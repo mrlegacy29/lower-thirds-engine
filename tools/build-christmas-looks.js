@@ -44,6 +44,38 @@ const PALETTES = {
   },
 };
 
+// The five decorated frames (overlays/christmas/frame.html?style=...). Each gets one framed
+// look, whose scripture plate is the frame's panel colour with the frame's plate outline,
+// so it docks like the lyrics panel. panel and plate MUST match that style's STYLES entry
+// in frame.html - the test suite compares them.
+const FRAME_STYLES = {
+  santa: {
+    name: 'Christmas - Frame - Santa Suit',
+    panel: '#8e0e1a', panel2: '#a5121e', gold: '#f2cf74', ink: '#fffaf0', muted: '#f6e9da',
+    plate: { color: '#fbf7f0', width: 6 },
+  },
+  tinsel: {
+    name: 'Christmas - Frame - Gold Tinsel',
+    panel: '#6e0a14', panel2: '#86101c', gold: '#f0cb6a', ink: '#fffaf0', muted: '#f3e3c8',
+    plate: { color: '#e6bd5c', width: 3 },
+  },
+  candycane: {
+    name: 'Christmas - Frame - Candy Cane',
+    panel: '#9c101d', panel2: '#b3141f', gold: '#ffe08a', ink: '#ffffff', muted: '#fbe9e9',
+    plate: { color: '#ffffff', width: 6 },
+  },
+  lights: {
+    name: 'Christmas - Frame - Tree Lights',
+    panel: '#0f2c20', panel2: '#17402e', gold: '#e6bd5c', ink: '#fffaf0', muted: '#e6dcc3',
+    plate: { color: '#e6bd5c', width: 2 },
+  },
+  ornaments: {
+    name: 'Christmas - Frame - Ornaments',
+    panel: '#7d0c17', panel2: '#951220', gold: '#f0cb6a', ink: '#fffaf0', muted: '#f3e3c8',
+    plate: { color: '#e6bd5c', width: 3 },
+  },
+};
+
 function look(p, framed) {
   // One panel treatment for every plated element: a soft two-tone gradient, a hairline
   // gold border and a gold rule down the leading edge. Small radius - it is a broadcast
@@ -165,8 +197,10 @@ function look(p, framed) {
     const scr = elements.find(e => e.type === 'scripture');
     const h = 1080 - FRAME.plateTop + 10;
     scr.layout = { x: FRAME.tabX, y: FRAME.plateTop, w: FRAME.tabW, h };
+    const edge = p.plate || { color: p.gold, width: 1.5 };
     scr.box = plate({ useGrad: false, fill1: '@panel', opacity: 1, radius: 18, shadow: false,
-                      borderW: 1.5, accent: false, align: 'center', padX: 70, padY: 30 });
+                      borderColor: edge.color, borderW: edge.width,
+                      accent: false, align: 'center', padX: 70, padY: 30 });
     // Fly at 90 degrees = starts straight BELOW its resting place, off the bottom of the
     // screen, and leaves the same way.
     scr.anim = anim({ in: 'fly', out: 'fly', angle: 90, dist: h + 20, durIn: 750, durOut: 550,
@@ -180,7 +214,7 @@ function look(p, framed) {
 
   return {
     format: 'lower-thirds-engine', version: 1, kind: 'look',
-    name: framed ? p.name.replace(/^Christmas - /, 'Christmas - Framed - ') : p.name,
+    name: framed && !p.plate ? p.name.replace(/^Christmas - /, 'Christmas - Framed - ') : p.name,
     config: {
       out: { bg: 'transparent', safe: false },
       theme: { accent: p.gold, ink: p.ink, muted: p.muted, panel: p.panel, display: SERIF, body: SERIF },
@@ -198,4 +232,9 @@ for (const [file, p] of Object.entries(PALETTES)) {
     fs.writeFileSync(dest, JSON.stringify(look(p, framed), null, 2) + '\n');
     console.log('wrote', path.relative(process.cwd(), dest));
   }
+}
+for (const [style, p] of Object.entries(FRAME_STYLES)) {
+  const dest = path.join(OUT, 'frame-' + style + '.json');
+  fs.writeFileSync(dest, JSON.stringify(look(p, true), null, 2) + '\n');
+  console.log('wrote', path.relative(process.cwd(), dest));
 }

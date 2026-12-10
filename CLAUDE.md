@@ -16,7 +16,7 @@ file; Electron hosts it plus a tiny relay and adds auto-update.
 | `build/icon.ico` / `icon.png` | App icon. | Replace if you want different art. |
 | `test/*.js` + `test/run-all.js` | 34 jsdom suites covering every control, clear-detection (F1/F2), media/motion, layering/dock, operator mode, take-state, glow/shape/bevel, source fallback across both render paths, the SDI surface, and the shipped Christmas look pack. | Add a suite when you add a feature. |
 | `looks/christmas/*.json` | Importable Christmas looks (Graphics → Import). **Generated** by `tools/build-christmas-looks.js` — edit the script, rerun it, commit both. | Via the generator only. |
-| `overlays/christmas/*.html` | Standalone full-screen OBS scenes (welcome/countdown, closing slate, snowfall layer). Not served by the relay; OBS opens them as local files. | Yes. |
+| `overlays/christmas/*.html` | Standalone OBS scenes (welcome/countdown, closing slate, snowfall layer, and `frame.html`: the edge frame in seven `style=`s, whose panel colours must match the `frame-*` / `*-framed` looks). Not served by the relay; OBS opens them as local files. | Yes. |
 | `.github/workflows/release.yml` | On a `v*` tag push: install → test → build Windows installer → publish GitHub Release. | Rarely. |
 
 ## Architecture in one paragraph

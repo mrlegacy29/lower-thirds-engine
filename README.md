@@ -177,10 +177,27 @@ you want to keep it. Then hit **Take**. The look contains:
 | `welcome.html` | Pre-service walk-in screen with a countdown and gentle snow | Its own scene |
 | `closing.html` | "Merry Christmas — thank you for worshiping with us" end slate | Its own scene |
 | `snowfall.html` | Transparent snowfall over the camera | A source above the camera, **below** the lower-thirds source |
-| `frame.html?mode=lyrics` | Full-edge frame with a raised panel at the bottom centre for song lyrics | Above the camera, below lyrics and lower thirds |
+| `frame.html?mode=lyrics` | Full-edge frame (seven styles, below) with a raised panel at the bottom centre for song lyrics | Above the camera, below lyrics and lower thirds |
 | `frame.html?mode=scripture` | The same frame with a flat bottom rail, for the scripture plate to dock onto | Above the camera, below lower thirds |
 
-**The edge frame.** Use the same source order in every scene, top to bottom:
+**The edge frame comes in seven styles.** Add `&style=` to the frame URL:
+
+| `style=` | Look | Matching scripture look |
+|----------|------|-------------------------|
+| `santa` (default) | Red velvet, fluffy white fur trim, black belt and gold buckle at the top | `frame-santa.json` |
+| `tinsel` | Deep red, wrapped in gold tinsel garland with a few slow sparkles | `frame-tinsel.json` |
+| `candycane` | Red-and-white stripes, white trim, holly sprig at the top | `frame-candycane.json` |
+| `lights` | Evergreen garland with a string of softly twinkling red, white and gold bulbs | `frame-lights.json` |
+| `ornaments` | Red, gold bead swags across the top, hanging baubles, ribbon bows in the corners | `frame-ornaments.json` |
+| `evergreen` | The plain pine-and-gold frame | `evergreen-gold-framed.json` |
+| `candlelight` | The plain navy-and-gold frame | `candlelight-framed.json` |
+
+For example, `frame.html?mode=lyrics&style=tinsel` and
+`frame.html?mode=scripture&style=tinsel`. Always pair a frame with its own
+scripture look: each look's scripture plate uses that frame's panel colour
+and outline, so it docks seamlessly.
+
+Use the same source order in every scene, top to bottom:
 
 1. ProPresenter lyrics (lyrics scene only)
 2. Lower Thirds: `http://localhost:7777/output`
@@ -191,9 +208,8 @@ you want to keep it. Then hit **Take**. The look contains:
 bottom of the screen. In ProPresenter, set the lyric text box to **x 300,
 y 850, w 1320, h 200**, centre-aligned, so the words sit centred on the panel.
 
-*Scripture:* import `looks/christmas/evergreen-gold-framed.json` (or
-`candlelight-framed.json`) and add the frame with `?mode=scripture` (add
-`&theme=candlelight` to match). When a verse goes live, the scripture plate
+*Scripture:* import the look that matches your frame style (table above)
+and add the frame with `?mode=scripture&style=...`. When a verse goes live, the scripture plate
 rises from below the screen and docks onto the frame's bottom rail. It has the
 same width, colour and gold outline as the lyrics panel, so the two scenes
 match. The framed looks keep the other layers (name, message title, countdown,
@@ -211,7 +227,7 @@ file:///C:/LowerThirds/overlays/christmas/closing.html?thanks=Grace%20Church&web
 file:///C:/LowerThirds/overlays/christmas/snowfall.html?amount=40
 ```
 
-`theme` is `evergreen` or `candlelight` (on every page, the frame included);
+`theme` is `evergreen` or `candlelight` on the welcome and closing pages (the frame uses `style=`);
 `snow=off` turns the snow off on the two full-screen pages. `time` is a 24-hour start time for today. Leave it
 empty to hide the countdown.
 

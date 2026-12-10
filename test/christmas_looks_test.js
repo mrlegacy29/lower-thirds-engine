@@ -54,8 +54,9 @@ function lost(src, dst, at, out) {
 
 (async () => {
   const files = fs.readdirSync(LOOK_DIR).filter(f => f.endsWith('.json')).sort();
-  ok('both palettes are present, plain and framed', JSON.stringify(files) === JSON.stringify(
-    ['candlelight-framed.json', 'candlelight.json', 'evergreen-gold-framed.json', 'evergreen-gold.json']));
+  ok('both palettes (plain and framed) and all five decorated frames are present', JSON.stringify(files) === JSON.stringify(
+    ['candlelight-framed.json', 'candlelight.json', 'evergreen-gold-framed.json', 'evergreen-gold.json',
+     'frame-candycane.json', 'frame-lights.json', 'frame-ornaments.json', 'frame-santa.json', 'frame-tinsel.json']));
 
   // Generator and committed files agree.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xmas-'));
@@ -74,8 +75,12 @@ function lost(src, dst, at, out) {
   // The frame page's geometry and colours, read from its source rather than restated here.
   const frameSrc = fs.readFileSync(path.join(OVL_DIR, 'frame.html'), 'utf8');
   const GEOM = Function('return ' + frameSrc.match(/const GEOM = (\{[\s\S]*?\n\});/)[1])();
-  const FRAME_THEMES = Function('return ' + frameSrc.match(/const THEMES = (\{[\s\S]*?\n\});/)[1])();
+  const FRAME_STYLES = Function('return ' + frameSrc.match(/const STYLES = (\{[\s\S]*?\n\});/)[1])();
+  // Which frame style each framed look is built for.
+  const styleOf = (f) => f.startsWith('frame-') ? f.slice(6, -5) : /candlelight/.test(f) ? 'candlelight' : 'evergreen';
   ok('frame.html exposes its geometry', GEOM && GEOM.tab && GEOM.band > 0);
+  const undrawn = Object.keys(FRAME_STYLES).filter(k => !new RegExp('\\n\\s+' + k + '\\(\\)\\s*\\{').test(frameSrc));
+  ok('every frame style has drawing code' + (undrawn.length ? ' — missing: ' + undrawn.join(',') : ''), undrawn.length === 0);
 
   const payloads = [];
   for (const f of files) {
@@ -113,15 +118,18 @@ function lost(src, dst, at, out) {
     ok(f + ': scripture follows the live slide', byType('scripture').source.kind === 'live');
     ok(f + ': no ProPresenter connection is carried in', !('conn' in res.payload.config) || !res.payload.config.conn.host);
 
-    if (/-framed\.json$/.test(f)) {
+    if (/-framed\.json$|^frame-/.test(f)) {
       const scr = byType('scripture'), L = scr.layout, b = scr.box;
-      const theme = /candlelight/.test(f) ? FRAME_THEMES.candlelight : FRAME_THEMES.evergreen;
+      const theme = FRAME_STYLES[styleOf(f)];
+      ok(f + ': is built for a style frame.html draws', !!theme);
+      if (!theme) continue;
       ok(f + ': plate takes the frame panel\'s x and width', L.x === GEOM.tab.x && L.w === GEOM.tab.w);
       ok(f + ': plate runs past the bottom edge (no bottom border on screen)', L.y + L.h > 1080);
       ok(f + ': plate top clears the frame band', L.y > GEOM.band && L.y + 40 < 1080 - GEOM.band);
       ok(f + ': plate is opaque, flat and the frame\'s colour',
          b.opacity === 1 && b.useGrad === false && cfg.theme.panel === theme.panel && b.shadow === false);
-      ok(f + ': plate outline is the frame\'s gold', b.border === true && b.borderColor === theme.gold);
+      ok(f + ': plate outline matches the frame panel\'s outline',
+         b.border === true && b.borderColor === theme.plate.color && b.borderW === theme.plate.width);
       ok(f + ': plate corners match the frame panel', b.radius === GEOM.tab.radius);
       ok(f + ': plate rises from below the screen and leaves the same way',
          scr.anim.in === 'fly' && scr.anim.out === 'fly' && scr.anim.angle === 90 && L.y + scr.anim.dist >= 1080);

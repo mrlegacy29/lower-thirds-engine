@@ -7,9 +7,20 @@
   Full-edge Christmas frame for OBS. 1920x1080, transparent centre, works offline.
 
     frame.html?mode=lyrics      raised panel at the bottom centre; song lyrics sit on it
-    frame.html?mode=scripture   flat bottom rail; the scripture plate from the
-                                "Framed" look slides up and docks onto it
-    &theme=evergreen | candlelight
+    frame.html?mode=scripture   flat bottom rail; the scripture plate from the matching
+                                "framed" look slides up and docks onto it
+    &style=...                  which frame (default santa):
+        santa       red velvet, white fur trim, belt and gold buckle
+        tinsel      deep red, wrapped in gold tinsel garland
+        candycane   red-and-white stripes, white trim, holly
+        lights      evergreen garland with a string of twinkling bulbs
+        ornaments   red, gold bead swags, hanging baubles, ribbon bows
+        evergreen   the plain pine-and-gold frame
+        candlelight the plain navy-and-gold frame
+    (theme=evergreen / theme=candlelight still work, for the original URLs)
+
+  Pair each style with its look: looks/christmas/frame-<style>.json for the five
+  decorated frames, evergreen-gold-framed.json / candlelight-framed.json for the plain two.
 
   OBS ORDER (top to bottom in the Sources list):
       ProPresenter lyrics        (lyrics scene only)
@@ -17,72 +28,290 @@
       Christmas frame  <- this page
       Camera
 
-  GEOMETRY. These numbers are shared with tools/build-christmas-looks.js, which places the
-  framed scripture plate on exactly the same edges. Change one, change both (the test
-  suite checks they agree).
+  GEOMETRY and each style's panel / plate colours are shared with
+  tools/build-christmas-looks.js. Change one, change both (the test suite checks they agree).
 -->
 <style>
   html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
   svg{position:absolute;inset:0;display:block}
+  .tw{animation:tw var(--d,3s) ease-in-out var(--o,0s) infinite}
+  @keyframes tw{0%,100%{opacity:1}50%{opacity:var(--lo,.35)}}
+  @media (prefers-reduced-motion:reduce){.tw{animation:none}}
 </style>
 </head>
 <body>
 <svg id="f" width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
 <script>
 const GEOM = {
-  band: 30,            // frame thickness on every edge
+  band: 30,            // frame thickness on every edge (decorations overhang it a little)
   radius: 22,          // rounding of the inner (picture) corners
   tab: { x: 260, w: 1400, top: 830, radius: 18 },   // lyrics panel: x..x+w, top edge, to the bottom of the screen
 };
-const THEMES = {
-  evergreen:   { panel: "#0d261e", gold: "#d4b26a" },
-  candlelight: { panel: "#0b1430", gold: "#e0bd73" },
+// panel      : the lyrics panel AND the framed scripture plate fill (must match exactly)
+// plate      : outline of that panel/plate - colour and width
+const STYLES = {
+  santa:       { panel: "#8e0e1a", plate: { color: "#fbf7f0", width: 6 } },
+  tinsel:      { panel: "#6e0a14", plate: { color: "#e6bd5c", width: 3 } },
+  candycane:   { panel: "#9c101d", plate: { color: "#ffffff", width: 6 } },
+  lights:      { panel: "#0f2c20", plate: { color: "#e6bd5c", width: 2 } },
+  ornaments:   { panel: "#7d0c17", plate: { color: "#e6bd5c", width: 3 } },
+  evergreen:   { panel: "#0d261e", plate: { color: "#d4b26a", width: 1.5 } },
+  candlelight: { panel: "#0b1430", plate: { color: "#e0bd73", width: 1.5 } },
 };
 
 const q = new URLSearchParams(location.search);
-const T = THEMES[q.get("theme")] || THEMES.evergreen;
+const STYLE = STYLES[q.get("style")] ? q.get("style") : (STYLES[q.get("theme")] && !q.get("style") ? q.get("theme") : "santa");
+const S = STYLES[STYLE];
 const lyrics = (q.get("mode") || "lyrics") !== "scripture";
-const W = 1920, H = 1080, B = GEOM.band, R = GEOM.radius;
+const W = 1920, H = 1080, B = GEOM.band, R = GEOM.radius, t = GEOM.tab, tr = t.radius;
+const svgEl = document.getElementById("f");
 
-// The picture opening: a rounded rectangle inset by the band.
+// Deterministic randomness, so a reload in OBS draws exactly the same tinsel.
+let seed = 20261225;
+const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+const pick = (a) => a[Math.floor(rnd() * a.length)];
+const f1 = (n) => n.toFixed(1);
+
+/* ---------- shapes ---------- */
 const ix = B, iy = B, iw = W - 2 * B, ih = H - 2 * B;
-const opening =
-  `M${ix + R},${iy} H${ix + iw - R} A${R},${R} 0 0 1 ${ix + iw},${iy + R} V${iy + ih - R} ` +
-  `A${R},${R} 0 0 1 ${ix + iw - R},${iy + ih} H${ix + R} A${R},${R} 0 0 1 ${ix},${iy + ih - R} ` +
-  `V${iy + R} A${R},${R} 0 0 1 ${ix + R},${iy} Z`;
-
-// The lyrics panel. Its sides run all the way to the bottom of the screen, exactly like
-// the scripture plate does, so the two scenes read as the same piece of furniture.
-const t = GEOM.tab, tr = t.radius;
-const tabFill = `M${t.x},${H} V${t.top + tr} A${tr},${tr} 0 0 1 ${t.x + tr},${t.top} H${t.x + t.w - tr} ` +
+// The picture opening. In lyrics mode its bottom edge detours up and around the panel, so
+// the band and the panel are one piece and every trim follows the panel's outline too.
+function contour(withTab){
+  let d = `M${ix + R},${iy} H${ix + iw - R} A${R},${R} 0 0 1 ${ix + iw},${iy + R} V${iy + ih - R} ` +
+          `A${R},${R} 0 0 1 ${ix + iw - R},${iy + ih} `;
+  if (withTab) d += `H${t.x + t.w} V${t.top + tr} A${tr},${tr} 0 0 0 ${t.x + t.w - tr},${t.top} ` +
+                    `H${t.x + tr} A${tr},${tr} 0 0 0 ${t.x},${t.top + tr} V${iy + ih} `;
+  return d + `H${ix + R} A${R},${R} 0 0 1 ${ix},${iy + ih - R} V${iy + R} A${R},${R} 0 0 1 ${ix + R},${iy} Z`;
+}
+const EDGE = contour(lyrics);
+const PLAIN = contour(false);
+const tabRect = `M${t.x},${H} V${t.top + tr} A${tr},${tr} 0 0 1 ${t.x + tr},${t.top} H${t.x + t.w - tr} ` +
                 `A${tr},${tr} 0 0 1 ${t.x + t.w},${t.top + tr} V${H} Z`;
-const tabEdge = `M${t.x + .5},${H} V${t.top + tr} A${tr - .5},${tr - .5} 0 0 1 ${t.x + tr},${t.top + .5} ` +
-                `H${t.x + t.w - tr} A${tr - .5},${tr - .5} 0 0 1 ${t.x + t.w - .5},${t.top + tr} V${H}`;
 
-// A small eight-point star at the top centre: the only ornament.
-const star = (cx, cy, r) => {
+// Points along a path with the inward (towards the picture) normal at each one.
+function sample(d, step){
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", d); svgEl.appendChild(p);
+  const L = p.getTotalLength(), out = [];
+  for (let s = 0; s < L; s += step) {
+    const a = p.getPointAtLength(s), b = p.getPointAtLength(Math.min(L, s + 1));
+    let tx = b.x - a.x, ty = b.y - a.y; const m = Math.hypot(tx, ty) || 1; tx /= m; ty /= m;
+    out.push({ x: a.x, y: a.y, nx: -ty, ny: tx, s });
+  }
+  p.remove(); return out;
+}
+// Everything below the band line at the bottom is the screen edge, not the picture: trims
+// there would hang off the bottom of the screen. Skip points that sit inside the bottom band.
+const onScreen = (p) => p.y < H - B + 1;
+
+const star = (cx, cy, r, fill) => {
   let d = "";
   for (let i = 0; i < 16; i++) {
     const a = -Math.PI / 2 + i * Math.PI / 8, rr = i % 2 ? r * 0.32 : (i % 4 ? r * 0.62 : r);
-    d += (i ? "L" : "M") + (cx + Math.cos(a) * rr).toFixed(2) + "," + (cy + Math.sin(a) * rr).toFixed(2);
+    d += (i ? "L" : "M") + f1(cx + Math.cos(a) * rr) + "," + f1(cy + Math.sin(a) * rr);
   }
-  return d + "Z";
+  return `<path d="${d}Z" fill="${fill}"/>`;
+};
+const band = (paint, extra) =>
+  `<path d="M0,0 H${W} V${H} H0 Z ${EDGE}" fill="${paint}" fill-rule="evenodd" ${extra || ""}/>`;
+// The lyrics panel is drawn over the band in the panel colour with the plate outline, so it
+// is exactly what the scripture plate looks like when it docks.
+const panel = () => lyrics
+  ? `<path d="${tabRect}" fill="${S.panel}"/>
+     <path d="M${t.x + S.plate.width / 2},${H} V${t.top + tr} A${tr - S.plate.width / 2},${tr - S.plate.width / 2} 0 0 1 ${t.x + tr},${t.top + S.plate.width / 2} H${t.x + t.w - tr} A${tr - S.plate.width / 2},${tr - S.plate.width / 2} 0 0 1 ${t.x + t.w - S.plate.width / 2},${t.top + tr} V${H}"
+           fill="none" stroke="${S.plate.color}" stroke-width="${S.plate.width}"/>`
+  : "";
+// Trims follow the plain opening, so in lyrics mode they run along the band and stop at the
+// panel's sides; the panel's own outline carries on around it.
+const trimPts = (step) => sample(PLAIN, step).filter(onScreen).filter(p => !(lyrics && p.y > t.top - 30 && p.x > t.x - 6 && p.x < t.x + t.w + 6));
+
+const SHADOW = `<filter id="sh" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="2" stdDeviation="5" flood-color="#000" flood-opacity=".45"/></filter>`;
+
+/* ---------- the styles ---------- */
+const DRAW = {
+
+  santa(){
+    // Red velvet: a soft sheen across the band, a white fur cuff on the inner edge, and a belt
+    // with a gold buckle across the top.
+    let fur = "", hi = "";
+    for (const p of trimPts(6)) {
+      const o = rnd() * 7 - 1, r = 9 + rnd() * 7;
+      fur += `<circle cx="${f1(p.x + p.nx * o)}" cy="${f1(p.y + p.ny * o)}" r="${f1(r)}"/>`;
+      if (rnd() < .6) hi += `<circle cx="${f1(p.x + p.nx * (o - 3) + (rnd() - .5) * 6)}" cy="${f1(p.y + p.ny * (o - 3) + (rnd() - .5) * 6)}" r="${f1(r * .55)}"/>`;
+    }
+    const bw = 14, by = B / 2 - bw / 2;
+    return `
+      <defs>${SHADOW}
+        <linearGradient id="vel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#b3141f"/><stop offset=".5" stop-color="#8e0e1a"/><stop offset="1" stop-color="#a5121e"/>
+        </linearGradient>
+        <filter id="fluff"><feGaussianBlur stdDeviation=".7"/></filter>
+      </defs>
+      ${band("url(#vel)", 'filter="url(#sh)"')}
+      <rect x="0" y="${by}" width="${W}" height="${bw}" fill="#141414"/>
+      ${panel()}
+      <g filter="url(#sh)"><g fill="#ece8e1" filter="url(#fluff)">${fur}</g><g fill="#ffffff" filter="url(#fluff)">${hi}</g></g>
+      <g transform="translate(${W / 2},${B / 2})">
+        <rect x="-28" y="-12" width="56" height="24" rx="4" fill="#141414" stroke="#e2b54f" stroke-width="5"/>
+        <rect x="-28" y="-12" width="56" height="24" rx="4" fill="none" stroke="#fff0b8" stroke-width="1" opacity=".7"/>
+        <rect x="-3" y="-8" width="6" height="16" rx="1.5" fill="#e2b54f"/>
+      </g>`;
+  },
+
+  tinsel(){
+    // Deep red with gold tinsel: thousands of short strands drawn as a few long paths (one per
+    // shade) so OBS treats it as a handful of shapes, plus a few slow sparkles.
+    const shades = ["#f7dc86", "#d8a83a", "#fff3c9", "#b5832a", "#eac25d"];
+    const paths = shades.map(() => "");
+    for (const p of trimPts(2.2)) {
+      const wave = Math.sin(p.s / 60) * 3;
+      for (let k = 0; k < 3; k++) {
+        const o = wave + (rnd() * 14 - 5), a = rnd() * Math.PI * 2, len = 6 + rnd() * 12;
+        const x = p.x + p.nx * o, y = p.y + p.ny * o, i = Math.floor(rnd() * shades.length);
+        paths[i] += `M${f1(x)},${f1(y)}l${f1(Math.cos(a) * len)},${f1(Math.sin(a) * len)}`;
+      }
+    }
+    let sparks = "";
+    for (const p of trimPts(170)) {
+      const d = (2 + rnd() * 3).toFixed(1), o = (rnd() * 4).toFixed(1);
+      sparks += `<g class="tw" style="--d:${d}s;--o:-${o}s;--lo:0">${star(p.x + p.nx * 4, p.y + p.ny * 4, 9, "#fffbe6")}</g>`;
+    }
+    return `
+      <defs>${SHADOW}
+        <linearGradient id="red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d0c17"/><stop offset="1" stop-color="#5e0911"/></linearGradient>
+      </defs>
+      ${band("url(#red)", 'filter="url(#sh)"')}
+      ${panel()}
+      <g filter="url(#sh)" stroke-width="1.3" stroke-linecap="round" fill="none">
+        ${paths.map((d, i) => `<path d="${d}" stroke="${shades[i]}"/>`).join("")}
+      </g>
+      ${sparks}
+      ${star(W / 2, B / 2, 13, "#f7dc86")}`;
+  },
+
+  candycane(){
+    // Red-and-white stripes, a white cuff on the inner edge and a sprig of holly at the top.
+    const holly = (cx, cy) => {
+      const leaf = (rot) => `<path transform="translate(${cx},${cy}) rotate(${rot})" fill="#1f6b3a" stroke="#0f3d20" stroke-width="1"
+        d="M0,0 C8,-6 14,-4 20,-10 C20,-4 26,-2 30,-6 C30,0 36,2 40,0 C36,4 30,4 30,8 C26,6 20,8 20,12 C14,6 8,8 0,0Z"/>`;
+      return leaf(-160) + leaf(-20) +
+        [[-6, 4], [6, 4], [0, -4]].map(([x, y]) => `<circle cx="${cx + x}" cy="${cy + y}" r="6.5" fill="#c4121f" stroke="#7a0a12" stroke-width="1"/>`).join("") +
+        `<circle cx="${cx - 2}" cy="${cy - 6}" r="1.8" fill="#fff" opacity=".8"/>`;
+    };
+    return `
+      <defs>${SHADOW}
+        <pattern id="cane" width="44" height="44" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="44" height="44" fill="#ffffff"/><rect width="22" height="44" fill="#c4121f"/>
+          <rect x="22" width="2" height="44" fill="#e9e3dc"/>
+        </pattern>
+      </defs>
+      ${band("url(#cane)", 'filter="url(#sh)"')}
+      <path d="${EDGE}" fill="none" stroke="#7a0a12" stroke-width="10" opacity=".35"/>
+      <path d="${EDGE}" fill="none" stroke="#ffffff" stroke-width="6"/>
+      ${panel()}
+      <g filter="url(#sh)">${holly(W / 2, B + 8)}</g>`;
+  },
+
+  lights(){
+    // An evergreen garland (layers of needles) with a string of bulbs on a dark wire. The bulbs
+    // breathe gently and out of step, like real mini lights - nothing flashes.
+    const greens = ["#0f3a22", "#174d2e", "#0b2c19", "#21613a"];
+    const needles = greens.map(() => "");
+    const pts = trimPts(2.6);
+    for (const p of pts) for (let k = 0; k < 2; k++) {
+      const o = rnd() * 20 - 12, a = Math.atan2(p.ny, p.nx) + (rnd() - .5) * 2.4, len = 8 + rnd() * 10;
+      const x = p.x + p.nx * o, y = p.y + p.ny * o, i = Math.floor(rnd() * greens.length);
+      needles[i] += `M${f1(x)},${f1(y)}l${f1(Math.cos(a) * len)},${f1(Math.sin(a) * len)}`;
+    }
+    let wire = "", bulbs = "";
+    const colors = [["#ff3b3b", "#a10e16"], ["#fff6e0", "#d9c9a0"], ["#ffcc5c", "#c48a1d"], ["#ffffff", "#cfcfcf"]];
+    let prev = null;
+    trimPts(4).forEach((p) => {
+      const o = 6 + Math.sin(p.s / 23) * 4;
+      const jump = !prev || Math.hypot(p.x - prev.x, p.y - prev.y) > 12;   // a gap = the panel: lift the pen
+      wire += (jump ? "M" : "L") + f1(p.x + p.nx * o) + "," + f1(p.y + p.ny * o);
+      prev = p;
+    });
+    trimPts(46).forEach((p, i) => {
+      const [c, edge] = colors[i % colors.length];
+      const o = 6 + Math.sin(p.s / 23) * 4 + 9, x = p.x + p.nx * o, y = p.y + p.ny * o;
+      const rot = Math.atan2(p.ny, p.nx) * 180 / Math.PI - 90;
+      const d = (2.4 + rnd() * 2.4).toFixed(1), off = (rnd() * 4).toFixed(1);
+      bulbs += `<g transform="translate(${f1(x)},${f1(y)}) rotate(${f1(rot)})">
+        <rect x="-3.5" y="-12" width="7" height="6" rx="1" fill="#2b2b2b"/>
+        <g class="tw" style="--d:${d}s;--o:-${off}s;--lo:.55">
+          <circle r="16" fill="url(#glow${i % colors.length})"/>
+          <ellipse cx="0" cy="2" rx="5.5" ry="8" fill="${c}" stroke="${edge}" stroke-width="1"/>
+          <ellipse cx="-1.8" cy="-.5" rx="1.4" ry="3" fill="#fff" opacity=".75"/>
+        </g></g>`;
+    });
+    return `
+      <defs>${SHADOW}
+        ${colors.map(([c], i) => `<radialGradient id="glow${i}"><stop offset="0" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join("")}
+      </defs>
+      ${band("#0c2a19", 'filter="url(#sh)"')}
+      ${panel()}
+      <g stroke-width="2.2" stroke-linecap="round" fill="none" filter="url(#sh)">
+        ${needles.map((d, i) => `<path d="${d}" stroke="${greens[i]}"/>`).join("")}
+      </g>
+      <path d="${wire}" fill="none" stroke="#1d1d1d" stroke-width="1.6"/>
+      ${bulbs}
+      ${star(W / 2, B / 2, 15, "#ffd76a")}`;
+  },
+
+  ornaments(){
+    // Red with a gold-and-white inner edge, gold bead garlands draped in swags along the top,
+    // a bauble hanging at each swag point and a ribbon bow in each top corner.
+    const swagN = 6, x0 = ix + 120, x1 = ix + iw - 120, span = (x1 - x0) / swagN, top = iy + 2, sag = 46;
+    let beads = "", balls = "";
+    for (let i = 0; i < swagN; i++) {
+      const a = x0 + i * span;
+      for (let k = 0; k <= 34; k++) {
+        const u = k / 34, x = a + u * span, y = top + Math.sin(u * Math.PI) * sag;
+        beads += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${k % 2 ? 3 : 4.2}"/>`;
+      }
+    }
+    const ballCols = [["#c4121f", "#ff6b6b"], ["#f4f1ea", "#ffffff"], ["#d9a63a", "#ffe9a8"]];
+    for (let i = 0; i <= swagN; i++) {
+      const x = x0 + i * span, len = 26 + (i % 2) * 22, [c, h] = ballCols[i % 3], r = 17 + (i % 2) * 3;
+      balls += `<line x1="${x}" y1="${top}" x2="${x}" y2="${top + len}" stroke="#d9a63a" stroke-width="1.5"/>
+        <rect x="${x - 5}" y="${top + len - 3}" width="10" height="7" rx="1.5" fill="#c9a24b"/>
+        <circle cx="${x}" cy="${top + len + 4 + r}" r="${r}" fill="url(#ball${i % 3})"/>
+        <ellipse cx="${x - r * .35}" cy="${top + len + 4 + r * .6}" rx="${r * .22}" ry="${r * .35}" fill="${h}" opacity=".7"/>`;
+    }
+    const bow = (cx, cy, flip) => `<g transform="translate(${cx},${cy}) scale(${flip},1)" filter="url(#sh)">
+      <path d="M0,0 C-30,-26 -52,-6 -40,10 C-30,22 -12,10 0,0Z M0,0 C30,-26 52,-6 40,10 C30,22 12,10 0,0Z" fill="#b3141f" stroke="#7a0a12" stroke-width="1.5"/>
+      <path d="M-4,4 L-22,46 L-12,42 L-6,52 Z M4,4 L18,48 L8,44 L4,54Z" fill="#9c101d" stroke="#7a0a12" stroke-width="1.2"/>
+      <circle r="8" fill="#c4121f" stroke="#7a0a12" stroke-width="1.5"/></g>`;
+    return `
+      <defs>${SHADOW}
+        <linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9c101d"/><stop offset="1" stop-color="#6e0a14"/></linearGradient>
+        ${ballCols.map(([c, h], i) => `<radialGradient id="ball${i}" cx=".35" cy=".35" r=".75"><stop offset="0" stop-color="${h}"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>`).join("")}
+      </defs>
+      ${band("url(#red)", 'filter="url(#sh)"')}
+      <path d="${EDGE}" fill="none" stroke="#e6bd5c" stroke-width="3"/>
+      <path d="${EDGE}" fill="none" stroke="#fff6dd" stroke-width="1" transform="translate(0,0)" opacity=".6"/>
+      ${panel()}
+      <g fill="#e6bd5c" filter="url(#sh)">${beads}</g>
+      <g filter="url(#sh)">${balls}</g>
+      ${bow(ix + 40, iy + 22, 1)}${bow(ix + iw - 40, iy + 22, -1)}`;
+  },
+
+  // The original plain frames.
+  evergreen(){ return DRAW.plain(); },
+  candlelight(){ return DRAW.plain(); },
+  plain(){
+    const g = S.plate.color;
+    return `<defs>${SHADOW}</defs>
+      ${band(S.panel, 'filter="url(#sh)"')}
+      <path d="${EDGE}" fill="none" stroke="${g}" stroke-width="1.5"/>
+      ${panel()}
+      ${star(W / 2, B / 2, 11, g)}
+      <path d="M${W / 2 - 150},${B / 2} H${W / 2 - 22} M${W / 2 + 22},${B / 2} H${W / 2 + 150}" stroke="${g}" stroke-width="1" opacity=".55"/>`;
+  },
 };
 
-document.getElementById("f").innerHTML = `
-  <defs>
-    <filter id="soft" x="-5%" y="-5%" width="110%" height="110%">
-      <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#000" flood-opacity=".45"/>
-    </filter>
-  </defs>
-  <path d="M0,0 H${W} V${H} H0 Z ${opening}" fill="${T.panel}" fill-rule="evenodd" filter="url(#soft)"/>
-  <path d="${opening}" fill="none" stroke="${T.gold}" stroke-width="1.5"/>
-  ${lyrics ? `<path d="${tabFill}" fill="${T.panel}" filter="url(#soft)"/>
-              <path d="${tabEdge}" fill="none" stroke="${T.gold}" stroke-width="1.5"/>` : ""}
-  <path d="${star(W / 2, B / 2, 11)}" fill="${T.gold}"/>
-  <path d="M${W / 2 - 150},${B / 2} H${W / 2 - 22} M${W / 2 + 22},${B / 2} H${W / 2 + 150}"
-        stroke="${T.gold}" stroke-width="1" opacity=".55"/>
-`;
+svgEl.innerHTML = DRAW[STYLE]();
 </script>
 </body>
 </html>
