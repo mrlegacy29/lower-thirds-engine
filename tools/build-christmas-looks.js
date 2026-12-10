@@ -51,27 +51,27 @@ const PALETTES = {
 const FRAME_STYLES = {
   santa: {
     name: 'Christmas - Frame - Santa Suit',
-    panel: '#8e0e1a', panel2: '#a5121e', gold: '#f2cf74', ink: '#fffaf0', muted: '#f6e9da',
+    panel: '#860c18', panelTop: '#a8131f', panel2: '#a5121e', gold: '#f2cf74', ink: '#fffaf0', muted: '#f6e9da',
     plate: { color: '#fbf7f0', width: 6 },
   },
   tinsel: {
     name: 'Christmas - Frame - Gold Tinsel',
-    panel: '#6e0a14', panel2: '#86101c', gold: '#f0cb6a', ink: '#fffaf0', muted: '#f3e3c8',
+    panel: '#5e0912', panelTop: '#801020', panel2: '#86101c', gold: '#f0cb6a', ink: '#fffaf0', muted: '#f3e3c8',
     plate: { color: '#e6bd5c', width: 3 },
   },
   candycane: {
     name: 'Christmas - Frame - Candy Cane',
-    panel: '#9c101d', panel2: '#b3141f', gold: '#ffe08a', ink: '#ffffff', muted: '#fbe9e9',
+    panel: '#8f0e1b', panelTop: '#b3141f', panel2: '#b3141f', gold: '#ffe08a', ink: '#ffffff', muted: '#fbe9e9',
     plate: { color: '#ffffff', width: 6 },
   },
   lights: {
     name: 'Christmas - Frame - Tree Lights',
-    panel: '#0f2c20', panel2: '#17402e', gold: '#e6bd5c', ink: '#fffaf0', muted: '#e6dcc3',
+    panel: '#0c2619', panelTop: '#15402b', panel2: '#17402e', gold: '#e6bd5c', ink: '#fffaf0', muted: '#e6dcc3',
     plate: { color: '#e6bd5c', width: 2 },
   },
   ornaments: {
     name: 'Christmas - Frame - Ornaments',
-    panel: '#7d0c17', panel2: '#951220', gold: '#f0cb6a', ink: '#fffaf0', muted: '#f3e3c8',
+    panel: '#6e0a14', panelTop: '#931220', panel2: '#951220', gold: '#f0cb6a', ink: '#fffaf0', muted: '#f3e3c8',
     plate: { color: '#e6bd5c', width: 3 },
   },
 };
@@ -198,7 +198,7 @@ function look(p, framed) {
     const h = 1080 - FRAME.plateTop + 10;
     scr.layout = { x: FRAME.tabX, y: FRAME.plateTop, w: FRAME.tabW, h };
     const edge = p.plate || { color: p.gold, width: 1.5 };
-    scr.box = plate({ useGrad: false, fill1: '@panel', opacity: 1, radius: 18, shadow: false,
+    scr.box = plate({ useGrad: !!p.panelTop, fill1: p.panelTop || '@panel', fill2: '@panel', gradAngle: 180, opacity: 1, radius: 18, shadow: false,
                       borderColor: edge.color, borderW: edge.width,
                       accent: false, align: 'center', padX: 70, padY: 30 });
     // Fly at 90 degrees = starts straight BELOW its resting place, off the bottom of the

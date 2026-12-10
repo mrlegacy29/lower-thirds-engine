@@ -184,11 +184,11 @@ you want to keep it. Then hit **Take**. The look contains:
 
 | `style=` | Look | Matching scripture look |
 |----------|------|-------------------------|
-| `santa` (default) | Red velvet, fluffy white fur trim, black belt and gold buckle at the top | `frame-santa.json` |
-| `tinsel` | Deep red, wrapped in gold tinsel garland with a few slow sparkles | `frame-tinsel.json` |
-| `candycane` | Red-and-white stripes, white trim, holly sprig at the top | `frame-candycane.json` |
-| `lights` | Evergreen garland with a string of softly twinkling red, white and gold bulbs | `frame-lights.json` |
-| `ornaments` | Red, gold bead swags across the top, hanging baubles, ribbon bows in the corners | `frame-ornaments.json` |
+| `santa` (default) | Red velvet, layered white fur cuff, stitched leather belt dipping through a gold-buckle crest | `frame-santa.json` |
+| `tinsel` | Burgundy velvet wrapped in two-tone gold tinsel, gold star medallion, slow glints | `frame-tinsel.json` |
+| `candycane` | Glossy candy-cane stripes, stitched white cuff, peppermint corners, holly roundel crest | `frame-candycane.json` |
+| `lights` | Full evergreen garland with berries, glowing glass bulbs and a lit star crest | `frame-lights.json` |
+| `ornaments` | Red velvet, gold rails and filigree corners, bead swags, gently swaying glass baubles, satin bow crest | `frame-ornaments.json` |
 | `evergreen` | The plain pine-and-gold frame | `evergreen-gold-framed.json` |
 | `candlelight` | The plain navy-and-gold frame | `candlelight-framed.json` |
 

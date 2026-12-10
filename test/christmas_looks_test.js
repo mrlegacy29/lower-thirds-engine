@@ -126,8 +126,13 @@ function lost(src, dst, at, out) {
       ok(f + ': plate takes the frame panel\'s x and width', L.x === GEOM.tab.x && L.w === GEOM.tab.w);
       ok(f + ': plate runs past the bottom edge (no bottom border on screen)', L.y + L.h > 1080);
       ok(f + ': plate top clears the frame band', L.y > GEOM.band && L.y + 40 < 1080 - GEOM.band);
-      ok(f + ': plate is opaque, flat and the frame\'s colour',
-         b.opacity === 1 && b.useGrad === false && cfg.theme.panel === theme.panel && b.shadow === false);
+      // Plain styles: a flat panel colour. Decorated styles: the same top-to-bottom shade as
+      // the frame's lyrics panel (panelTop at the top edge, panel at the bottom of the screen).
+      const shade = theme.panelTop
+        ? b.useGrad === true && b.gradAngle === 180 && b.fill1 === theme.panelTop && b.fill2 === '@panel'
+        : b.useGrad === false;
+      ok(f + ': plate is opaque and shaded exactly like the frame\'s panel',
+         b.opacity === 1 && shade && cfg.theme.panel === theme.panel && b.shadow === false);
       ok(f + ': plate outline matches the frame panel\'s outline',
          b.border === true && b.borderColor === theme.plate.color && b.borderW === theme.plate.width);
       ok(f + ': plate corners match the frame panel', b.radius === GEOM.tab.radius);
