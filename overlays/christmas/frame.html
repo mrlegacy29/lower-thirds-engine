@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Christmas - Edge frame</title>
+<!--
+  Full-edge Christmas frame for OBS. 1920x1080, transparent centre, works offline.
+
+    frame.html?mode=lyrics      raised panel at the bottom centre; song lyrics sit on it
+    frame.html?mode=scripture   flat bottom rail; the scripture plate from the
+                                "Framed" look slides up and docks onto it
+    &theme=evergreen | candlelight
+
+  OBS ORDER (top to bottom in the Sources list):
+      ProPresenter lyrics        (lyrics scene only)
+      Lower Thirds  -> http://localhost:7777/output
+      Christmas frame  <- this page
+      Camera
+
+  GEOMETRY. These numbers are shared with tools/build-christmas-looks.js, which places the
+  framed scripture plate on exactly the same edges. Change one, change both (the test
+  suite checks they agree).
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  svg{position:absolute;inset:0;display:block}
+</style>
+</head>
+<body>
+<svg id="f" width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+const GEOM = {
+  band: 30,            // frame thickness on every edge
+  radius: 22,          // rounding of the inner (picture) corners
+  tab: { x: 260, w: 1400, top: 830, radius: 18 },   // lyrics panel: x..x+w, top edge, to the bottom of the screen
+};
+const THEMES = {
+  evergreen:   { panel: "#0d261e", gold: "#d4b26a" },
+  candlelight: { panel: "#0b1430", gold: "#e0bd73" },
+};
+
+const q = new URLSearchParams(location.search);
+const T = THEMES[q.get("theme")] || THEMES.evergreen;
+const lyrics = (q.get("mode") || "lyrics") !== "scripture";
+const W = 1920, H = 1080, B = GEOM.band, R = GEOM.radius;
+
+// The picture opening: a rounded rectangle inset by the band.
+const ix = B, iy = B, iw = W - 2 * B, ih = H - 2 * B;
+const opening =
+  `M${ix + R},${iy} H${ix + iw - R} A${R},${R} 0 0 1 ${ix + iw},${iy + R} V${iy + ih - R} ` +
+  `A${R},${R} 0 0 1 ${ix + iw - R},${iy + ih} H${ix + R} A${R},${R} 0 0 1 ${ix},${iy + ih - R} ` +
+  `V${iy + R} A${R},${R} 0 0 1 ${ix + R},${iy} Z`;
+
+// The lyrics panel. Its sides run all the way to the bottom of the screen, exactly like
+// the scripture plate does, so the two scenes read as the same piece of furniture.
+const t = GEOM.tab, tr = t.radius;
+const tabFill = `M${t.x},${H} V${t.top + tr} A${tr},${tr} 0 0 1 ${t.x + tr},${t.top} H${t.x + t.w - tr} ` +
+                `A${tr},${tr} 0 0 1 ${t.x + t.w},${t.top + tr} V${H} Z`;
+const tabEdge = `M${t.x + .5},${H} V${t.top + tr} A${tr - .5},${tr - .5} 0 0 1 ${t.x + tr},${t.top + .5} ` +
+                `H${t.x + t.w - tr} A${tr - .5},${tr - .5} 0 0 1 ${t.x + t.w - .5},${t.top + tr} V${H}`;
+
+// A small eight-point star at the top centre: the only ornament.
+const star = (cx, cy, r) => {
+  let d = "";
+  for (let i = 0; i < 16; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 8, rr = i % 2 ? r * 0.32 : (i % 4 ? r * 0.62 : r);
+    d += (i ? "L" : "M") + (cx + Math.cos(a) * rr).toFixed(2) + "," + (cy + Math.sin(a) * rr).toFixed(2);
+  }
+  return d + "Z";
+};
+
+document.getElementById("f").innerHTML = `
+  <defs>
+    <filter id="soft" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#000" flood-opacity=".45"/>
+    </filter>
+  </defs>
+  <path d="M0,0 H${W} V${H} H0 Z ${opening}" fill="${T.panel}" fill-rule="evenodd" filter="url(#soft)"/>
+  <path d="${opening}" fill="none" stroke="${T.gold}" stroke-width="1.5"/>
+  ${lyrics ? `<path d="${tabFill}" fill="${T.panel}" filter="url(#soft)"/>
+              <path d="${tabEdge}" fill="none" stroke="${T.gold}" stroke-width="1.5"/>` : ""}
+  <path d="${star(W / 2, B / 2, 11)}" fill="${T.gold}"/>
+  <path d="M${W / 2 - 150},${B / 2} H${W / 2 - 22} M${W / 2 + 22},${B / 2} H${W / 2 + 150}"
+        stroke="${T.gold}" stroke-width="1" opacity=".55"/>
+`;
+</script>
+</body>
+</html>

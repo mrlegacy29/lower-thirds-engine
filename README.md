@@ -147,6 +147,74 @@ and never leave the Take button falsely pending. Each button reports what OBS is
 
 A layer added in the builder but not yet taken shows greyed as "— press Take."
 
+### Christmas graphics pack
+
+Ready-made, church-appropriate Christmas graphics in two palettes that share one
+layout: **Evergreen & Gold** (deep pine, warm gold, cream type) for Sunday
+services, and **Candlelight** (midnight navy and gold) for Christmas Eve. Type
+is Georgia, which ships with Windows and macOS, so nothing has to download.
+
+**Lower thirds (inside the app).** Choose **Graphics → Import** and pick
+`looks/christmas/evergreen-gold.json` or `looks/christmas/candlelight.json`
+(or a `-framed` version, for use with the edge frame below).
+Importing replaces the current Preview, so export your current look first if
+you want to keep it. Then hit **Take**. The look contains:
+
+| Layer | Notes |
+|-------|-------|
+| Scripture | Follows the live ProPresenter slide, like the stock scripture. |
+| Scripture reference list | Heading reads "Tonight's Readings". Rename it in the inspector. |
+| Name / title | Edit the name and role before the service. |
+| Message title | Top-left plate for the sermon title. |
+| Service countdown | **Off by default.** Set the start time (24h) in the inspector, then switch it on from the Layers row. It stays up through ProPresenter clears and hides itself at zero. |
+| Christmas greeting | **Off by default.** Corner "Merry Christmas" plate. Turn it on from the Logo / Slogan row. |
+| Give / connect QR | **Off by default.** Put your giving link in the inspector first. |
+
+**Full-screen scenes (add to OBS directly).** In `overlays/christmas/`:
+
+| File | Use it for | Add it in OBS as |
+|------|------------|------------------|
+| `welcome.html` | Pre-service walk-in screen with a countdown and gentle snow | Its own scene |
+| `closing.html` | "Merry Christmas — thank you for worshiping with us" end slate | Its own scene |
+| `snowfall.html` | Transparent snowfall over the camera | A source above the camera, **below** the lower-thirds source |
+| `frame.html?mode=lyrics` | Full-edge frame with a raised panel at the bottom centre for song lyrics | Above the camera, below lyrics and lower thirds |
+| `frame.html?mode=scripture` | The same frame with a flat bottom rail, for the scripture plate to dock onto | Above the camera, below lower thirds |
+
+**The edge frame.** Use the same source order in every scene, top to bottom:
+
+1. ProPresenter lyrics (lyrics scene only)
+2. Lower Thirds: `http://localhost:7777/output`
+3. Christmas frame (`frame.html`)
+4. Camera
+
+*Lyrics:* the raised panel runs from x=260 to x=1660, from y=830 down to the
+bottom of the screen. In ProPresenter, set the lyric text box to **x 300,
+y 850, w 1320, h 200**, centre-aligned, so the words sit centred on the panel.
+
+*Scripture:* import `looks/christmas/evergreen-gold-framed.json` (or
+`candlelight-framed.json`) and add the frame with `?mode=scripture` (add
+`&theme=candlelight` to match). When a verse goes live, the scripture plate
+rises from below the screen and docks onto the frame's bottom rail. It has the
+same width, colour and gold outline as the lyrics panel, so the two scenes
+match. The framed looks keep the other layers (name, message title, countdown,
+greeting, QR) clear of the scripture plate's area. Move the scripture plate
+in the inspector and it will no longer line up with the frame.
+
+Add each one as a **Browser Source**, 1920×1080. To use a page as it ships,
+tick **Local file** and browse to it. To set your own wording, either edit the
+`SETTINGS` block at the top of the file, or untick **Local file** and add URL
+settings to the file URL, e.g.
+
+```
+file:///C:/LowerThirds/overlays/christmas/welcome.html?church=Grace%20Church&title=Christmas%20Eve&sub=Candlelight%20Service&time=18:00&theme=candlelight
+file:///C:/LowerThirds/overlays/christmas/closing.html?thanks=Grace%20Church&web=gracechurch.org&next=Join%20us%20Sunday%20at%2010%20AM
+file:///C:/LowerThirds/overlays/christmas/snowfall.html?amount=40
+```
+
+`theme` is `evergreen` or `candlelight` (on every page, the frame included);
+`snow=off` turns the snow off on the two full-screen pages. `time` is a 24-hour start time for today. Leave it
+empty to hide the countdown.
+
 When a new version is published, the app shows **"Update available → downloading
 → Restart & Install."**
 

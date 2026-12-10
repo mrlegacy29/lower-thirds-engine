@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Christmas - Snowfall layer</title>
+<!--
+  Transparent, gentle snowfall to lay over a camera shot in OBS. 1920x1080.
+  Put it ABOVE the camera and BELOW your lower thirds, so it never falls across text.
+
+  Optional URL settings:
+    snowfall.html?amount=60&speed=1&size=1
+  amount : number of flakes on screen (default 60; 30 is very subtle, 120 is busy)
+  speed  : 0.5 = slower, 2 = faster (default 1)
+  size   : 0.7 = finer, 1.5 = larger (default 1)
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  canvas{position:absolute;inset:0}
+</style>
+</head>
+<body>
+<canvas id="snow" width="1920" height="1080"></canvas>
+<script>
+const q = new URLSearchParams(location.search);
+const num = (k, d, lo, hi) => { const v = parseFloat(q.get(k)); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+const AMOUNT = Math.round(num("amount", 60, 0, 400)), SPEED = num("speed", 1, 0.1, 5), SIZE = num("size", 1, 0.3, 4);
+
+const c = document.getElementById("snow"), x = c.getContext("2d"), W = c.width, H = c.height;
+// Each flake gets a depth: far flakes are small, slow and faint, near ones larger and
+// brighter. That parallax is what makes it read as snow rather than static noise.
+const flakes = Array.from({ length: AMOUNT }, () => {
+  const z = Math.random();
+  return { x: Math.random() * W, y: Math.random() * H, z,
+           r: (0.8 + z * 2.6) * SIZE, v: (0.3 + z * 0.9) * SPEED,
+           d: Math.random() * Math.PI * 2, a: 0.25 + z * 0.55 };
+});
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(50, now - last) / 16.67; last = now;
+  x.clearRect(0, 0, W, H);
+  for (const f of flakes) {
+    f.y += f.v * dt; f.d += 0.01 * dt; f.x += Math.sin(f.d) * (0.2 + f.z * 0.4) * dt;
+    if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+    if (f.x < -6) f.x = W + 6; else if (f.x > W + 6) f.x = -6;
+    x.beginPath(); x.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    x.fillStyle = "rgba(255,252,245," + f.a + ")"; x.fill();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

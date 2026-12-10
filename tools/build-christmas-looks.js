@@ -1,0 +1,201 @@
+// Builds the Christmas look pack in looks/christmas/.
+//
+//   node tools/build-christmas-looks.js
+//
+// Each output file is an ordinary "look" export (the same envelope the console's
+// Graphics -> Export look writes), so the operator brings it in with Graphics -> Import
+// and nothing in lt.html has to know these exist. The files only carry the fields that
+// differ from the factory defaults: parseGfx() rebuilds every element from a fresh
+// createElement() and deep-merges these values on top, so anything left out falls back
+// to a known-good default. test/christmas_looks_test.js pins that every file imports
+// clean and renders.
+//
+// Two palettes share one layout so a church can switch between them without moving a
+// single box:
+//   Evergreen & Gold  - deep pine panels, warm gold rules, cream type. Sunday services.
+//   Candlelight       - midnight navy panels, the same gold, ivory type. Christmas Eve.
+//
+// Type is Georgia throughout: it ships with Windows and macOS, so OBS renders it with no
+// web-font download, and it reads as traditional without looking costume-y. The Brand
+// theme dropdown lists exactly "Georgia,'Times New Roman',serif", so the theme panel
+// shows the right face after import.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const SERIF = "Georgia,'Times New Roman',serif";
+// LOOKS_OUT lets test/christmas_looks_test.js rebuild into a temp dir and diff against the
+// committed files, so a hand-edit to the JSON that the generator does not know about fails.
+const OUT = process.env.LOOKS_OUT || path.join(__dirname, '..', 'looks', 'christmas');
+
+// Shared with overlays/christmas/frame.html (its GEOM block). The framed scripture plate
+// takes the same x / width as the frame's lyrics panel and runs past the bottom of the
+// screen, so its sides meet the frame's bottom rail exactly as the lyrics panel's do.
+const FRAME = { band: 30, tabX: 260, tabW: 1400, plateTop: 790 };
+
+const PALETTES = {
+  'evergreen-gold': {
+    name: 'Christmas - Evergreen & Gold',
+    panel: '#0d261e', panel2: '#16392d', gold: '#d4b26a', ink: '#fbf6ea', muted: '#e6dcc3',
+  },
+  'candlelight': {
+    name: 'Christmas - Candlelight (Christmas Eve)',
+    panel: '#0b1430', panel2: '#17244a', gold: '#e0bd73', ink: '#fdf8ee', muted: '#e9e1cf',
+  },
+};
+
+function look(p, framed) {
+  // One panel treatment for every plated element: a soft two-tone gradient, a hairline
+  // gold border and a gold rule down the leading edge. Small radius - it is a broadcast
+  // plate, not an app card.
+  const plate = (over) => Object.assign({
+    style: 'solid', useGrad: true, fill1: '@panel', fill2: p.panel2, gradAngle: 100,
+    opacity: 0.94, radius: 4, padX: 48, padY: 28, shadow: true, blur: 0,
+    border: true, borderColor: p.gold, borderW: 1,
+    accent: true, accentColor: '@accent', accentW: 5, accentSide: 'left',
+    align: 'left', valign: 'center',
+  }, over || {});
+  // Slow, quiet moves. Nothing bounces in a candlelight service.
+  const anim = (over) => Object.assign({
+    in: 'slide-up', out: 'fade', durIn: 700, durOut: 500,
+    easing: 'cubic-bezier(.22,.61,.36,1)', dist: 40, delay: 0,
+  }, over || {});
+  const label = (over) => Object.assign({ font: '@display', color: '@accent', upper: true, letter: 4, weight: '400' }, over);
+
+  const elements = [
+    {
+      id: 'xScripture', type: 'scripture', name: 'Scripture',
+      layout: { x: 120, y: 700, w: 1160, h: 300 },
+      source: { kind: 'live', requireRef: true },
+      content: { ref: 'Luke 2:10-11', translation: 'KJV',
+        body: 'Fear not: for, behold, I bring you good tidings of great joy, which shall be to all people. For unto you is born this day in the city of David a Saviour, which is Christ the Lord.' },
+      style: {
+        ref: label({ size: 28 }),
+        body: { font: '@body', size: 42, weight: '400', color: '@ink', lh: 1.28, maxLines: 3 },
+      },
+      showTr: true,
+      box: plate(), anim: anim(),
+    },
+    {
+      id: 'xHistory', type: 'history', name: 'Scripture reference list',
+      layout: { x: 120, y: 330, w: 620, h: 350 },
+      source: { kind: 'history' },
+      content: { heading: 'Tonight’s Readings', max: 5, order: 'new' },
+      style: {
+        heading: label({ size: 22 }),
+        item: { font: '@display', size: 28, weight: '400', color: '@ink', letter: 1 },
+      },
+      chipBg: p.panel + 'e6', accentColor: p.gold,
+      histAnim: 'fade', histDur: 500,
+    },
+    {
+      id: 'xName', type: 'name', name: 'Name / title',
+      layout: { x: 120, y: 830, w: 860, h: 160 },
+      source: { kind: 'manual' },
+      content: { name: 'Pastor Name', title: 'Lead Pastor' },
+      style: {
+        name: { font: '@display', size: 54, weight: '400', color: '@ink' },
+        title: label({ font: '@body', size: 24, italic: false }),
+      },
+      box: plate(), anim: anim(),
+    },
+    {
+      id: 'xSermon', type: 'sermonTitle', name: 'Message title',
+      layout: { x: 120, y: 80, w: 1040, h: 150 },
+      source: { kind: 'manual' },
+      content: { title: 'Joy to the World', sub: 'A Christmas message' },
+      style: {
+        title: { font: '@display', size: 56, weight: '400', color: '@ink' },
+        sub: { font: '@body', size: 26, weight: '400', color: '@accent', italic: true },
+      },
+      box: plate(), anim: anim({ in: 'slide-down', dist: 30 }),
+    },
+    {
+      // The pre-service countdown. Stays up through ProPresenter clears (clearImmune) so the
+      // walk-in loop with no slide on screen does not take it down. Turn it off when the
+      // service starts.
+      id: 'xCountdown', type: 'clock', name: 'Service countdown',
+      layout: { x: 1420, y: 820, w: 380, h: 170 },
+      source: { kind: 'manual' },
+      content: { mode: 'countdown', label: 'Service begins in', target: '18:00', fmt: 'h:mm',
+                 hideAtZero: true, zeroText: '' },
+      style: {
+        label: label({ font: '@body', size: 20, letter: 3 }),
+        time: { font: '@display', size: 72, weight: '400', color: '@ink' },
+      },
+      box: plate({ align: 'center', accent: false, padX: 30, padY: 22 }),
+      anim: anim({ in: 'fade' }),
+      clearImmune: true, visible: false,
+    },
+    {
+      // Corner greeting, top right. Ships hidden: turn it on from the Logo / Slogan row.
+      id: 'xGreeting', type: 'logo', name: 'Christmas greeting',
+      layout: { x: 1380, y: 70, w: 420, h: 140 },
+      source: { kind: 'manual' },
+      content: { title: 'Merry Christmas', sub: 'from our church family' },
+      style: {
+        title: { font: '@display', size: 42, weight: '400', color: '@ink' },
+        sub: { font: '@body', size: 22, weight: '400', color: '@accent', italic: true },
+      },
+      // Plated like everything else, so it stays legible over a bright stage wash. The
+      // gold rule sits on the RIGHT edge, the side it hangs from.
+      box: plate({ align: 'right', accentSide: 'right', padX: 36, padY: 20, mediaFit: 'contain' }),
+      anim: anim({ in: 'fade', out: 'fade', durIn: 1200, durOut: 900 }),
+      vis: 'always', layer: 10, visible: false,
+    },
+    {
+      // Online giving / connect card. Change the link in the inspector.
+      id: 'xQr', type: 'qr', name: 'Give / connect QR',
+      layout: { x: 1540, y: 600, w: 280, h: 360 },
+      source: { kind: 'manual' },
+      content: { text: 'https://', label: 'Christmas Offering', fg: '#0d1a14', bg: p.ink, quiet: 4, plate: true },
+      style: { label: label({ font: '@body', size: 20, letter: 2, color: '@ink' }) },
+      anim: anim({ in: 'fade' }),
+      visible: false,
+    },
+  ];
+
+  if (framed) {
+    // FRAMED: the scripture becomes a panel that rises out of the bottom of the frame
+    // (overlays/christmas/frame.html?mode=scripture) and docks onto it. Opaque and flat in
+    // the frame's own colour so the two read as one piece; no shadow, which would draw a
+    // seam where they meet. It is 10px taller than the screen so its bottom border sits
+    // off the bottom edge, leaving only the top and sides outlined - the same shape as the
+    // frame's lyrics panel.
+    const scr = elements.find(e => e.type === 'scripture');
+    const h = 1080 - FRAME.plateTop + 10;
+    scr.layout = { x: FRAME.tabX, y: FRAME.plateTop, w: FRAME.tabW, h };
+    scr.box = plate({ useGrad: false, fill1: '@panel', opacity: 1, radius: 18, shadow: false,
+                      borderW: 1.5, accent: false, align: 'center', padX: 70, padY: 30 });
+    // Fly at 90 degrees = starts straight BELOW its resting place, off the bottom of the
+    // screen, and leaves the same way.
+    scr.anim = anim({ in: 'fly', out: 'fly', angle: 90, dist: h + 20, durIn: 750, durOut: 550,
+                      easing: 'cubic-bezier(.2,.7,.2,1)' });
+    // Keep the extras clear of the panel.
+    Object.assign(elements.find(e => e.type === 'clock').layout, { x: 1420, y: 560 });
+    Object.assign(elements.find(e => e.type === 'qr').layout, { x: 1540, y: 340 });
+    // The name plate keeps to the left of the panel's lane and above the rail.
+    Object.assign(elements.find(e => e.type === 'name').layout, { x: 90, y: 600, w: 760, h: 150 });
+  }
+
+  return {
+    format: 'lower-thirds-engine', version: 1, kind: 'look',
+    name: framed ? p.name.replace(/^Christmas - /, 'Christmas - Framed - ') : p.name,
+    config: {
+      out: { bg: 'transparent', safe: false },
+      theme: { accent: p.gold, ink: p.ink, muted: p.muted, panel: p.panel, display: SERIF, body: SERIF },
+      rules: [],
+      data: { sources: [] },
+      elements,
+    },
+  };
+}
+
+fs.mkdirSync(OUT, { recursive: true });
+for (const [file, p] of Object.entries(PALETTES)) {
+  for (const framed of [false, true]) {
+    const dest = path.join(OUT, file + (framed ? '-framed' : '') + '.json');
+    fs.writeFileSync(dest, JSON.stringify(look(p, framed), null, 2) + '\n');
+    console.log('wrote', path.relative(process.cwd(), dest));
+  }
+}

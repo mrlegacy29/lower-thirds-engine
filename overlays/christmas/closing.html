@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Christmas - Closing slate</title>
+<!--
+  Full-screen end-of-service slate for OBS. 1920x1080, works offline, no downloads.
+
+  Set your details in SETTINGS below, OR override any of them on the URL, e.g.
+    closing.html?church=Grace%20Church&web=gracechurch.org&theme=candlelight
+
+  theme  : evergreen (deep pine + gold) or candlelight (midnight navy + gold)
+  snow   : on / off
+-->
+<style>
+  :root{
+    --bg1:#0d261e; --bg2:#071510; --gold:#d4b26a; --ink:#fbf6ea; --muted:#e6dcc3;
+    --serif:Georgia,'Times New Roman',serif;
+    --line:rgba(212,178,106,.45); --line2:rgba(212,178,106,.18);
+  }
+  body.candlelight{ --bg1:#16224a; --bg2:#070c1e; --gold:#e0bd73; --ink:#fdf8ee; --muted:#e9e1cf;
+    --line:rgba(224,189,115,.45); --line2:rgba(224,189,115,.18); }
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:var(--bg2)}
+  body{
+    font-family:var(--serif); color:var(--ink);
+    background:radial-gradient(ellipse 75% 70% at 50% 42%,var(--bg1) 0%,var(--bg2) 100%);
+  }
+  canvas{position:absolute;inset:0}
+  .frame{position:absolute;inset:48px;border:1px solid var(--line);pointer-events:none}
+  .frame::after{content:"";position:absolute;inset:10px;border:1px solid var(--line2)}
+  main{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .kicker{font-size:30px;letter-spacing:.42em;text-transform:uppercase;color:var(--gold);margin-right:-.42em}
+  .church{font-size:40px;letter-spacing:.06em;color:var(--muted);margin-top:18px}
+  h1{font-weight:400;font-size:150px;line-height:1;margin:46px 0 0;letter-spacing:.01em}
+  .sub{font-style:italic;font-size:42px;color:var(--gold);margin-top:26px}
+  .rule{display:flex;align-items:center;gap:26px;margin:52px 0 44px;color:var(--gold)}
+  .rule i{display:block;width:220px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+  .rule i:last-child{background:linear-gradient(90deg,var(--gold),transparent)}
+  .rule svg{width:34px;height:34px}
+  .label{font-size:24px;letter-spacing:.38em;text-transform:uppercase;color:var(--muted);margin-right:-.38em}
+  .web{margin-top:22px;font-size:34px;color:var(--ink)}
+  .next{margin-top:34px;font-size:28px;font-style:italic;color:var(--muted)}
+  .verse{position:absolute;left:0;right:0;bottom:104px;text-align:center;font-size:30px;font-style:italic;color:var(--muted)}
+  .verse b{font-style:normal;font-weight:400;font-size:22px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin-left:18px}
+  .fade{animation:fade 2.4s ease both}
+  @keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.fade{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="snow" width="1920" height="1080"></canvas>
+<div class="frame"></div>
+<main class="fade">
+  <div class="kicker" id="kicker"></div>
+  <div class="church" id="church"></div>
+  <h1 id="title"></h1>
+  <div class="sub" id="sub"></div>
+  <div class="rule" aria-hidden="true"><i></i>
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5l1.6 7.3 7.3-2.6-5.6 5.8 5.6 5.8-7.3-2.6L12 22.5l-1.6-7.3-7.3 2.6 5.6-5.8-5.6-5.8 7.3 2.6z"/></svg>
+  <i></i></div>
+  <div class="label" id="thanks"></div>
+  <div class="church web" id="web"></div>
+  <div class="next" id="next"></div>
+</main>
+<div class="verse" id="verse"></div>
+
+<script>
+/* ===================== SETTINGS - edit these ===================== */
+const SETTINGS = {
+  theme:   "evergreen",                 // "evergreen" or "candlelight"
+  kicker:  "From our family to yours",
+  church:  "",
+  title:   "Merry Christmas",
+  sub:     "Thank you for worshiping with us",
+  thanks:  "Our Church Family",
+  web:     "",                          // e.g. "ourchurch.org"
+  next:    "",                          // e.g. "Join us Sunday at 10:00 AM"
+  verse:   "Glory to God in the highest, and on earth peace, good will toward men",
+  ref:     "Luke 2:14",
+  snow:    "on",
+};
+/* ================================================================= */
+
+const q = new URLSearchParams(location.search);
+const S = {}; for (const k in SETTINGS) S[k] = q.has(k) ? q.get(k) : SETTINGS[k];
+if (S.theme === "candlelight") document.body.classList.add("candlelight");
+const $ = (id) => document.getElementById(id);
+const setText = (id, v) => { $(id).textContent = v; $(id).style.display = v ? "" : "none"; };
+["kicker","church","title","sub","thanks","web","next"].forEach(k => setText(k, S[k]));
+$("verse").textContent = S.verse || "";
+if (S.verse && S.ref) { const b = document.createElement("b"); b.textContent = S.ref; $("verse").appendChild(b); }
+
+/* Gentle snowfall: sparse, slow, soft. Drawn on a canvas so it costs OBS almost nothing. */
+(function snow(){
+  if (S.snow === "off") return;
+  const c = $("snow"), x = c.getContext("2d"), W = c.width, H = c.height;
+  const flakes = Array.from({ length: 90 }, () => ({
+    x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 2.4,
+    v: 0.25 + Math.random() * 0.6, d: Math.random() * Math.PI * 2, a: 0.25 + Math.random() * 0.5 }));
+  let last = performance.now();
+  function frame(now){
+    const dt = Math.min(50, now - last) / 16.67; last = now;
+    x.clearRect(0, 0, W, H);
+    for (const f of flakes) {
+      f.y += f.v * dt; f.d += 0.008 * dt; f.x += Math.sin(f.d) * 0.35 * dt;
+      if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
+      x.beginPath(); x.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      x.fillStyle = "rgba(255,250,240," + f.a + ")"; x.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
