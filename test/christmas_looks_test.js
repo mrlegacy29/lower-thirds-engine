@@ -208,12 +208,17 @@ function lost(src, dst, at, out) {
     for (const f of ['frame.html', 'welcome.html', 'closing.html'])
       ok(f + ': loads the medallion from its own folder',
          /<script src="medallion\.js"><\/script>/.test(fs.readFileSync(path.join(OVL_DIR, f), 'utf8')));
-    ok('frame.html greets from Victory World Outreach, with the medallion on the crest by default',
-       frameSrc.includes('"Merry Christmas from Victory World Outreach"') && /\? q\.get\("logo"\) : FAMILY === "ornaments" \? "bottomleft" : "crest";/.test(frameSrc));
-    ok('the ornaments frames greet with just "Merry Christmas" and set the medallion in a corner badge (seal by default)',
-       /FAMILY === "ornaments" \? "Merry Christmas" :/.test(frameSrc) && /const BADGES = \["wreath", "poinsettia", "seal"\];/.test(frameSrc) &&
-       /\? q\.get\("badge"\) : "seal";/.test(frameSrc) && ['wreath(sp){', 'poinsettia(sp){', 'seal(sp){'].every(k => frameSrc.includes(k)) &&
+    ok('frame.html sets the medallion in a bottom-left corner badge on every style, and greets from Victory World Outreach only with it on the crest',
+       frameSrc.includes('"Merry Christmas from Victory World Outreach"') && /\? q\.get\("logo"\) : "bottomleft";/.test(frameSrc) &&
+       /FAMILY === "ornaments" \|\| CORNER_LOGO \? "Merry Christmas" :/.test(frameSrc));
+    ok('every frame style offers the seal, wreath and poinsettia badges (seal by default), the plain frames in gold line',
+       /const BADGES = \["wreath", "poinsettia", "seal"\];/.test(frameSrc) && /\? q\.get\("badge"\) : "seal";/.test(frameSrc) &&
+       ['BADGE_DRAW', 'PLAIN_BADGE'].every(set => { const i = frameSrc.indexOf('const ' + set + ' = {');
+         return i > 0 && ['wreath(sp){', 'poinsettia(sp){', 'seal(sp){'].every(k => frameSrc.indexOf(k, i) > i); }) &&
+       /CORNER_LOGO \? \(PLAIN_STYLE \? PLAIN_BADGE : BADGE_DRAW\)\[BADGE\]\(sp\)/.test(frameSrc) &&
        frameSrc.includes('VICTORY WORLD OUTREACH'));
+    ok('a corner badge keeps the moving bulbs, glints and sparkles off it',
+       (frameSrc.match(/clearOfBadge\(/g) || []).length >= 3);
     ok('frame.html offers every medallion spot',
        ['crest', 'topleft', 'topright', 'bottomleft', 'bottomright', 'plate', 'none'].every(k => frameSrc.includes('"' + k + '"')));
     ok('both slates name the church', /church: +"Victory World Outreach"/.test(fs.readFileSync(path.join(OVL_DIR, 'welcome.html'), 'utf8')) &&

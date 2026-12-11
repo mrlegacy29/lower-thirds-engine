@@ -257,6 +257,11 @@ function look(p, framed) {
     above('qr', { x: 1540, h: 360 });
     above('history', { x: 120, h: 350 });
     above('name', { x: 90, w: 760, h: 150 });
+    // And clear of the frame's medallion badge, which can sit in either top corner
+    // (frame.html &logo=topleft / topright) and reaches about 190px in from the side: the
+    // message title starts past it on the left, the greeting ends short of it on the right.
+    Object.assign(elements.find(e => e.type === 'sermonTitle').layout, { x: 220 });
+    Object.assign(elements.find(e => e.type === 'logo').layout, { x: 1700 - 420 });
   }
 
   return {
