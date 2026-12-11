@@ -187,12 +187,12 @@ you want to keep it. Then hit **Take**. The look contains:
 | `tinsel` | Burgundy velvet in gold tinsel, star crest, gold and red baubles in the corners, glints | `frame-tinsel.json` |
 | `candycane` | Candy-cane stripes, ribbon banner with a holly roundel, candy canes and peppermints in the corners | `frame-candycane.json` |
 | `lights` | Evergreen garland with glowing bulbs, a lit star, pinecones and baubles in the corners | `frame-lights.json` |
-| `ornaments` | Crimson velvet woven with a gold damask, a double gold rule, gold bead swags tied with little bows, swaying glass baubles and teardrops, a satin bow, ornament clusters in the corners | `frame-ornaments.json` |
+| `ornaments` | The pared-back one: crimson velvet woven with a gold damask, a double gold rule, gold bead swags tied with little bows, a satin bow, and pine and holly with a single glass bauble in each corner | `frame-ornaments.json` |
 | `ornaments-emerald` | The ornaments frame in pine-green velvet with red satin bows and gold | `frame-ornaments-emerald.json` |
-| `ornaments-midnight` | Navy velvet with silver beads, a silver rule and bow, ice-blue and silver glass | `frame-ornaments-midnight.json` |
-| `ornaments-royal` | Advent purple velvet, gold satin bows, plum and gold glass | `frame-ornaments-royal.json` |
-| `ornaments-onyx` | Black velvet and gold: gold bows, black and gold glass | `frame-ornaments-onyx.json` |
-| `ornaments-snow` | Ivory velvet and gold with crimson bows and baubles, a light plate with dark verse text and a crimson greeting | `frame-ornaments-snow.json` |
+| `ornaments-midnight` | Navy velvet with silver beads, a silver rule and bow, ice-blue glass | `frame-ornaments-midnight.json` |
+| `ornaments-royal` | Advent purple velvet, gold satin bows, plum glass | `frame-ornaments-royal.json` |
+| `ornaments-onyx` | Black velvet and gold: gold bows and gold glass | `frame-ornaments-onyx.json` |
+| `ornaments-snow` | Ivory velvet and gold with crimson bows and glass, a light plate with dark verse text and a crimson greeting | `frame-ornaments-snow.json` |
 | `evergreen` | The plain pine-and-gold frame | `evergreen-gold-framed.json` |
 | `candlelight` | The plain navy-and-gold frame | `candlelight-framed.json` |
 

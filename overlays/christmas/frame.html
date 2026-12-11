@@ -19,13 +19,13 @@
         tinsel      burgundy velvet wrapped in two-tone gold tinsel, star crest, glints
         candycane   glossy candy-cane stripes, peppermint corners, holly crest
         lights      full evergreen garland, glowing glass bulbs, berries, star crest
-        ornaments   red velvet, gold bead swags, glass baubles that sway, satin bow crest,
-                    a damask weave and a double gold rule (Crimson & Gold)
+        ornaments   red velvet, gold bead swags, satin bow crest, a damask weave and a
+                    double gold rule, one glass bauble in each corner (Crimson & Gold)
         ornaments-emerald   the same in pine-green velvet, red satin and gold
-        ornaments-midnight  navy velvet, silver beads and rule, ice-blue and silver glass
-        ornaments-royal     Advent purple velvet, gold satin bow, plum and gold glass
-        ornaments-onyx      black velvet with gold: gold bow, black and gold glass
-        ornaments-snow      ivory velvet, gold, crimson bow and baubles; a light plate
+        ornaments-midnight  navy velvet, silver beads and rule, ice-blue glass
+        ornaments-royal     Advent purple velvet, gold satin bow, plum glass
+        ornaments-onyx      black velvet with gold: gold bow, gold glass
+        ornaments-snow      ivory velvet, gold, crimson bow and bauble; a light plate
         evergreen   the plain pine-and-gold frame
         candlelight the plain navy-and-gold frame
     &greeting=...               the words on the top crest of the decorated styles, split
@@ -71,7 +71,7 @@
   test suite fails if the plates or looks are out of date.
 
   PERFORMANCE. The frame is drawn once into a static layer (#base). Only the few things
-  that move (glints, bulbs, swaying baubles) live in a second layer (#fx), and the medallion
+  that move (glints, bulbs) live in a second layer (#fx), and the medallion
   in its own small canvas on top, so OBS never has to repaint the textured border
   while the animations run.
 -->
@@ -80,9 +80,7 @@
   svg{position:absolute;inset:0;display:block}
   .tw{animation:tw var(--d,3s) ease-in-out var(--o,0s) infinite}
   @keyframes tw{0%,100%{opacity:1}50%{opacity:var(--lo,.35)}}
-  .sway{transform-box:view-box;animation:sway var(--d,5s) ease-in-out var(--o,0s) infinite alternate}
-  @keyframes sway{from{transform:rotate(calc(var(--a,2deg) * -1))}to{transform:rotate(var(--a,2deg))}}
-  @media (prefers-reduced-motion:reduce){.tw,.sway{animation:none}}
+  @media (prefers-reduced-motion:reduce){.tw{animation:none}}
   #coin{position:absolute;filter:drop-shadow(0 3px 3px rgba(0,0,0,.55))}
 </style>
 <script src="medallion.js"></script>
@@ -127,30 +125,25 @@ const S = STYLES[STYLE];
 // The ornaments colourways share one drawing; FAMILY is the drawing a style uses.
 const FAMILY = STYLE.startsWith("ornaments") ? "ornaments" : STYLE;
 // Each ornaments colourway: velvet (light, deep, light), its metal, the satin of the bows,
-// the glass baubles [colour, highlight, decoration], the damask weave's light and dark
-// threads, the crest lettering and the snowflakes woven into the band.
-const GOLD_BAUBLES = [["#c8121f", "#ff8a8a", "band"], ["#f4f1ea", "#ffffff", "dots"], ["#c9962e", "#fff0b8", "drop"],
-                      ["#8f0e1b", "#ff6b6b", "dots"], ["#e9e4dc", "#ffffff", "band"], ["#d9a63a", "#fff3c9", "drop"]];
+// the one glass bauble in each corner [colour, highlight, decoration], the damask weave's
+// light and dark threads, the crest lettering and the snowflakes woven into the band.
+const RED_BAUBLE = ["#c8121f", "#ff8a8a", "band"];
 const RED_SATIN = { satin: ["#e8343f", "#a50f1b", "#6a0810"], satinD: ["#b8121f", "#5a060d"], hi: "#ff9a9a" };
 const GOLD_SATIN = { satin: ["#fff0bd", "#d9ab45", "#8a6420"], satinD: ["#d1a243", "#6d4b12"], hi: "#fff8de" };
 const ORN = {
-  ornaments: Object.assign({ vel: ["#a8131f", "#6e0a14", "#951220"], baubles: GOLD_BAUBLES, dmk: ["#ffd9a0", "#000"] }, RED_SATIN),
+  ornaments: Object.assign({ vel: ["#a8131f", "#6e0a14", "#951220"], bauble: RED_BAUBLE, dmk: ["#ffd9a0", "#000"] }, RED_SATIN),
   "ornaments-emerald": Object.assign({ vel: ["#1a6644", "#0a3020", "#17593c"], dmk: ["#e8f5c8", "#000"],
-    baubles: [["#c8121f", "#ff8a8a", "band"], ["#d9a63a", "#fff3c9", "dots"], ["#f4f1ea", "#ffffff", "drop"],
-              ["#9b0f1c", "#ff6b6b", "dots"], ["#c9962e", "#fff0b8", "band"], ["#e9e4dc", "#ffffff", "drop"]] }, RED_SATIN),
+    bauble: RED_BAUBLE }, RED_SATIN),
   "ornaments-midnight": { vel: ["#24397a", "#0a1430", "#1f3270"], metal: "silver", dmk: ["#dfe8ff", "#000"],
     satin: ["#ffffff", "#b9c3d3", "#6b7487"], satinD: ["#c3ccdb", "#5d6678"], hi: "#ffffff",
-    baubles: [["#5d93d6", "#dcefff", "band"], ["#eef2f8", "#ffffff", "dots"], ["#aab4c2", "#ffffff", "drop"],
-              ["#1f4f9a", "#9cc7ff", "dots"], ["#dfe6ef", "#ffffff", "band"], ["#8fb8e8", "#f0f8ff", "drop"]] },
+    bauble: ["#5d93d6", "#dcefff", "band"] },
   "ornaments-royal": Object.assign({ vel: ["#5c2a86", "#2a0e42", "#512577"], dmk: ["#f0d9ff", "#000"],
-    baubles: [["#7a3bb0", "#d9b3ff", "band"], ["#f2e6c9", "#ffffff", "dots"], ["#c9962e", "#fff0b8", "drop"],
-              ["#4b1a73", "#b98be0", "dots"], ["#efe6d4", "#ffffff", "band"], ["#d9a63a", "#fff3c9", "drop"]] }, GOLD_SATIN),
+    bauble: ["#7a3bb0", "#d9b3ff", "band"] }, GOLD_SATIN),
   "ornaments-onyx": Object.assign({ vel: ["#2e2e33", "#0a0a0c", "#26262b"], dmk: ["#ffe7a8", "#000"],
-    baubles: [["#d4a53c", "#fff3c9", "band"], ["#16161a", "#9a9aa4", "dots"], ["#f4f1ea", "#ffffff", "drop"],
-              ["#b8892c", "#ffe7a6", "dots"], ["#26262b", "#b0b0ba", "band"], ["#e3c27a", "#fff6da", "drop"]] }, GOLD_SATIN),
+    bauble: ["#d4a53c", "#fff3c9", "band"] }, GOLD_SATIN),
   "ornaments-snow": Object.assign({ vel: ["#fffdf8", "#ece3d4", "#f8f3ea"], dmk: ["#ffffff", "#8a6a2e"], dmkOp: [.5, .2],
     flakes: "#c2a15e", text: { fill: "#a3111e", stroke: "#fffaf0" }, rail: "#8a6420",
-    baubles: GOLD_BAUBLES }, RED_SATIN),
+    bauble: RED_BAUBLE }, RED_SATIN),
 };
 const OP = ORN[STYLE] || ORN.ornaments;
 // Gold, or silver for the colourways that ask for it.
@@ -329,7 +322,6 @@ function cornerFlourishes(){
 }
 // A glass bauble with a metal cap, specular highlight and a faint reflection of the room.
 function bauble(x, y, r, c1, c2, deco){
-  if (deco === "drop") return drop(x, y, r, c1, c2);
   const id = "bb" + Math.round(x) + "_" + Math.round(y);
   return `<defs><radialGradient id="${id}" cx=".36" cy=".32" r=".78">
       <stop offset="0" stop-color="${c2}"/><stop offset=".35" stop-color="${c1}"/><stop offset=".85" stop-color="${c1}" stop-opacity=".95"/>
@@ -340,21 +332,6 @@ function bauble(x, y, r, c1, c2, deco){
     <ellipse cx="${x - r * .36}" cy="${y - r * .38}" rx="${r * .2}" ry="${r * .32}" transform="rotate(-30 ${x - r * .36} ${y - r * .38})" fill="#fff" opacity=".75"/>
     <path d="M${x + r * .55},${y + r * .15} a${r * .62},${r * .62} 0 0 1 ${-r * .35},${r * .6}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="${r * .06}"/>
     <rect x="${x - r * .28}" y="${y - r - r * .26}" width="${r * .56}" height="${r * .32}" rx="${r * .06}" fill="url(#goldV)" stroke="#7d5718" stroke-width=".8"/>`;
-}
-
-// A teardrop (finial) ornament: a glass drop with a gilded band and cap, tapering to a point.
-function drop(x, y, r, c1, c2){
-  const id = "bd" + Math.round(x) + "_" + Math.round(y), k = r * .92, top = y - k * 1.05;
-  const body = `M${f1(x)},${f1(top)} C${f1(x + k * 1.3)},${f1(top)} ${f1(x + k * 1.12)},${f1(y + k * .95)} ${f1(x)},${f1(y + k * 2.4)} ` +
-               `C${f1(x - k * 1.12)},${f1(y + k * .95)} ${f1(x - k * 1.3)},${f1(top)} ${f1(x)},${f1(top)}Z`;
-  return `<defs><radialGradient id="${id}" cx=".34" cy=".3" r=".85">
-      <stop offset="0" stop-color="${c2}"/><stop offset=".4" stop-color="${c1}"/><stop offset=".88" stop-color="${c1}" stop-opacity=".95"/>
-      <stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs>
-    <path d="${body}" fill="url(#${id})"/>
-    <path d="M${f1(x - k * .98)},${f1(y + k * .2)} Q${f1(x)},${f1(y + k * .62)} ${f1(x + k * .98)},${f1(y + k * .2)}" fill="none" stroke="url(#goldV)" stroke-width="${f1(k * .14)}"/>
-    <ellipse cx="${f1(x - k * .38)}" cy="${f1(y - k * .3)}" rx="${f1(k * .16)}" ry="${f1(k * .42)}" transform="rotate(-18 ${f1(x - k * .38)} ${f1(y - k * .3)})" fill="#fff" opacity=".7"/>
-    <circle cx="${f1(x)}" cy="${f1(y + k * 2.25)}" r="${f1(k * .12)}" fill="url(#goldV)"/>
-    <rect x="${f1(x - k * .26)}" y="${f1(top - k * .28)}" width="${f1(k * .52)}" height="${f1(k * .32)}" rx="${f1(k * .06)}" fill="url(#goldV)" stroke="#7d5718" stroke-width=".8"/>`;
 }
 
 // A damask weave for velvet: an ogee lattice with a four-petal fleuron in each cell and a
@@ -502,11 +479,10 @@ const CORNER = {
     extras: (P) => { const [a, b] = [P(92, 62), P(54, 100)];
       return `<g filter="url(#sh)">${bauble(+f1(a[0]), +f1(a[1]), 20, "#c8121f", "#ff9a9a", "band")}${bauble(+f1(b[0]), +f1(b[1]), 15, "#d4a53c", "#fff3c9", null)}</g>`; },
   },
+  // Kept spare: just the greenery and one glass bauble in the colourway's own colour.
   ornaments: {
-    flat: () => pinecone(140, 14, -80, 1.1) + bow(56, 56, .55),
-    extras: (P) => { const [a, b, c] = [P(108, 62), P(52, 118), P(166, 44)];
-      const k = OP.baubles, plain = (v) => v[2] === "drop" ? null : v[2];
-      return `<g filter="url(#sh)">${bauble(+f1(a[0]), +f1(a[1]), 22, k[0][0], k[0][1], plain(k[0]))}${bauble(+f1(b[0]), +f1(b[1]), 18, k[1][0], k[1][1], plain(k[1]))}${bauble(+f1(c[0]), +f1(c[1]), 13, k[2][0], k[2][1], null)}</g>`; },
+    extras: (P) => { const [a] = [P(80, 56)], [c1, c2, deco] = OP.bauble;
+      return `<g filter="url(#sh)">${bauble(+f1(a[0]), +f1(a[1]), 19, c1, c2, deco)}</g>`; },
   },
 };
 
@@ -621,8 +597,8 @@ function snowDust(n, op, col){
   }
   return `<path d="${d}" stroke="${col || "#fff"}" stroke-width="1.1" stroke-linecap="round" fill="none" opacity="${op}"/>`;
 }
-// Slow sparkles around the greeting and the corner arrangements (FX layer).
-function sparkles(n){
+// Slow sparkles around the greeting (n) and in each corner arrangement (perCorner), on the FX layer.
+function sparkles(n, perCorner = 3){
   if (PLATE) return "";
   let g = "";
   const spots = [];
@@ -631,7 +607,7 @@ function sparkles(n){
     spots.push([W / 2 + side * (C.w / 2 - 30 - rnd() * (C.w / 2 - 80)), 8 + rnd() * (C.bottom - 6)]);
   }
   [[ix, iy, 1, 1], [ix + iw, iy, -1, 1], [ix, iy + ih, 1, -1], [ix + iw, iy + ih, -1, -1]].forEach(([cx, cy, sx, sy]) => {
-    for (let i = 0; i < 3; i++) spots.push([cx + sx * (30 + rnd() * 120), cy + sy * (rnd() * 30 - 10)]);
+    for (let i = 0; i < perCorner; i++) spots.push([cx + sx * (30 + rnd() * 120), cy + sy * (rnd() * 30 - 10)]);
   });
   for (const [x, y] of spots) {
     const d = (3 + rnd() * 4).toFixed(1), o = (rnd() * 6).toFixed(1), r = 5 + rnd() * 5;
@@ -848,9 +824,9 @@ const DRAW = {
   },
 
   ornaments(){
-    // Red velvet with a gilded rail and corner filigree. Graduated gold bead garlands drape
-    // either side of the crest; glass baubles - plain, banded and spotted - hang at every
-    // swag point and sway very slightly; a satin bow with long tails sits on the crest.
+    // Velvet with a gilded rail, a damask weave and a second rule inside the edge. Graduated
+    // bead garlands drape either side of the crest, tied with a small bow where two meet;
+    // nothing hangs from them, so the top edge stays calm. A satin bow sits on the crest.
     const swags = [];
     const L0 = ix + 205, L1 = C.x - 10, R0 = C.x + C.w + 10, R1 = ix + iw - 205, n = Math.max(1, Math.min(3, Math.round((L1 - L0) / 150)));
     for (let i = 0; i < n; i++) swags.push([lerp(L0, L1, i / n), lerp(L0, L1, (i + 1) / n)], [lerp(R0, R1, i / n), lerp(R0, R1, (i + 1) / n)]);
@@ -861,18 +837,9 @@ const DRAW = {
       beads += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="url(#bead)"/>`;
     }
     const xs = [...new Set(swags.flat().map(Math.round))].sort((a, b) => a - b);
-    const kinds = OP.baubles;
-    let hang = "";
     // A small satin bow where each pair of swags meets (not at the crest or the corners,
     // which have their own).
     const knots = xs.filter((x) => swags.some(([a]) => Math.abs(a - x) < 2) && swags.some(([, b]) => Math.abs(b - x) < 2));
-    xs.forEach((x, i) => {
-      const len = 24 + (i % 3) * 18, [c1, c2, deco] = kinds[i % kinds.length], r = 18 + (i % 2) * 5;
-      const d = (4 + rnd() * 3).toFixed(1), o = (rnd() * 5).toFixed(1);
-      hang += `<g class="sway" style="--d:${d}s;--o:-${o}s;--a:${(1.5 + rnd() * 1.5).toFixed(1)}deg;transform-origin:${x}px ${top}px">
-        <line x1="${x}" y1="${top}" x2="${x}" y2="${top + len}" stroke="url(#gold)" stroke-width="1.6"/>
-        <g filter="url(#sh)">${bauble(x, top + len + r * 1.3, r, c1, c2, deco)}</g></g>`;
-    });
     const [dL, dD] = OP.dmk, [oL, oD] = OP.dmkOp || [.13, .22], txt = OP.text || { fill: "url(#goldV)", stroke: "#3b1a08" };
     return `<defs>${DEFS}${FESTIVE_DEFS}${SHEEN}
         <linearGradient id="vel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${OP.vel[0]}"/><stop offset=".5" stop-color="${OP.vel[1]}"/><stop offset="1" stop-color="${OP.vel[2]}"/></linearGradient>
@@ -881,7 +848,7 @@ const DRAW = {
         <pattern id="dmkD" patternUnits="userSpaceOnUse" width="60" height="90">${DAMASK(dD)}</pattern>
         <clipPath id="clipPlate"><path d="${PLATE_FILL}"/></clipPath></defs>
       ${frameBody("url(#vel)")}
-      <g clip-path="url(#clipBand)">${weave(oL, oD)}${snowDust(160, .3, OP.flakes)}</g>
+      <g clip-path="url(#clipBand)">${weave(oL, oD)}${snowDust(70, .22, OP.flakes)}</g>
       ${panel()}
       ${PLATE ? `<g clip-path="url(#clipPlate)">${weave(oL * .45, oD * .45)}</g>` : ""}
       ${picShadow()}
@@ -894,7 +861,7 @@ const DRAW = {
       ${panelHolly()}
       ${PLATE ? bow(W / 2, t.top, .6, true) : LOGO === "crest" ? "" : bow(W / 2, C.bottom / 2 + 2, .78)}
       ${coinMount()}
-      <!--FX-->${F(hang)}${sparkles(10)}`;
+      <!--FX-->${sparkles(4, 1)}`;
   },
 
   "ornaments-emerald"(){ return DRAW.ornaments(); },
