@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Christmas - Edge frame</title>
+<!--
+  Full-edge Christmas frame for OBS. 1920x1080, transparent centre, works offline.
+
+  ONE border for the whole service. Song lyrics from ProPresenter show over it, centred,
+  with nothing behind them. When a scripture is clicked, the scripture plate from the
+  matching "framed" look rises out of the bottom border like a puzzle piece: its trim
+  runs up its sides, across its top and curves back into the border, so it reads as part
+  of the frame. When the scripture clears it slides back down and the border is whole.
+
+    frame.html                  the border (mode=lyrics / mode=scripture still work for
+                                older OBS URLs and draw exactly the same thing)
+    &style=...                  which frame (default santa):
+        santa       red velvet, layered white fur, leather belt and gold buckle crest
+        tinsel      burgundy velvet wrapped in two-tone gold tinsel, star crest, glints
+        candycane   glossy candy-cane stripes, peppermint corners, holly crest
+        lights      full evergreen garland, glowing glass bulbs, berries, star crest
+        ornaments   the quiet one: red velvet, a damask weave and a double gold rule,
+                    "Merry Christmas" alone on the crest, pine, holly and one glass bauble
+                    in the corners (Crimson & Gold)
+        ornaments-emerald   the same in pine-green velvet, red satin and gold
+        ornaments-midnight  navy velvet, a silver rule and bezel, ice-blue glass
+        ornaments-royal     Advent purple velvet, gold satin bow, plum glass
+        ornaments-onyx      black velvet with gold: gold bow, gold glass
+        ornaments-snow      ivory velvet, gold, crimson bow and bauble; a light plate
+        evergreen   the plain pine-and-gold frame
+        candlelight the plain navy-and-gold frame
+    &greeting=...               the words on the top crest of the decorated styles, split
+                                either side of its emblem. The default is "Merry Christmas"
+                                (one centred line on the ornaments styles), or "Merry
+                                Christmas from Victory World Outreach" with logo=crest, where
+                                the medallion is the emblem. greeting=none leaves just the
+                                emblem on a smaller crest.
+    &logo=...                   where the church medallion (medallion.js) sits:
+        bottomleft  set into the bottom-left corner in a badge (below) - the default
+        topleft / topright / bottomright
+                    the same badge in that corner instead
+        crest       the centre of the top crest, between the words
+        plate       on the scripture plate (needs plates cut with logo=plate - see README)
+        none        no medallion
+    &badge=seal|wreath|poinsettia   (every style, medallion in a corner) its setting, in the
+                                frame's own materials (the plain frames draw it in gold line):
+        seal        a ring of the frame's cloth lettered VICTORY WORLD OUTREACH (default)
+        wreath      a small evergreen wreath with holly and a satin bow (plain: a gold laurel)
+        poinsettia  a poinsettia with the coin at its heart
+    &coin=black|white           black coin with a white figure (default) or the reverse
+    &turn=30                    seconds per turn of the medallion (slow, so it never pulls the
+                                eye); turn=0 holds it still
+    (theme=evergreen / theme=candlelight still work, for the original URLs)
+
+    frame.html?mode=plate&style=...   NOT for OBS: draws only that style's scripture
+                                plate (trim, holly and all) and exposes it as
+                                window.PLATE_SVG. tools/render-christmas-plates.js saves it to
+                                looks/christmas/plates/<style>.svg and the looks embed it, so
+                                the plate on air is cut from this very drawing.
+
+  Every decorated style also has full corner arrangements (pine, holly, berries and that
+  style's own pieces - bells, baubles, candy canes, pinecones), a greeting on the crest,
+  snowflakes woven into the band, slow sparkles, and holly on the scripture plate.
+
+  The medallion turns inside a fixed gold mount (the style's own ring, set into its badge in a
+  corner, or with a bow or glow on the crest), so the frame stays still and only the coin
+  moves. medallion.js must sit next to this file.
+
+  Pair each style with its look: looks/christmas/frame-<style>.json for the ten
+  decorated frames, evergreen-gold-framed.json / candlelight-framed.json for the plain two.
+
+  OBS ORDER (top to bottom in the Sources list):
+      ProPresenter lyrics
+      Lower Thirds  -> http://localhost:7777/output
+      Christmas frame  <- this page
+      Camera
+
+  AFTER EDITING THIS FILE run, in order:
+      node tools/render-christmas-plates.js     (re-cuts the plates; needs Playwright)
+      node tools/build-christmas-looks.js       (re-embeds them in the looks)
+  GEOM is read by the looks generator, and every plate carries a hash of this file, so the
+  test suite fails if the plates or looks are out of date.
+
+  PERFORMANCE. The frame is drawn once into a static layer (#base). Only the few things
+  that move (glints, bulbs) live in a second layer (#fx), and the medallion
+  in its own small canvas on top, so OBS never has to repaint the textured border
+  while the animations run.
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  svg{position:absolute;inset:0;display:block}
+  .tw{animation:tw var(--d,3s) ease-in-out var(--o,0s) infinite}
+  @keyframes tw{0%,100%{opacity:1}50%{opacity:var(--lo,.35)}}
+  @media (prefers-reduced-motion:reduce){.tw{animation:none}}
+  #coin{position:absolute;filter:drop-shadow(0 3px 3px rgba(0,0,0,.55))}
+</style>
+<script src="medallion.js"></script>
+</head>
+<body>
+<svg id="base" width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+<svg id="fx" width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+<canvas id="coin" hidden></canvas>
+<script>
+const GEOM = {
+  band: 30,            // frame thickness on every edge (decorations overhang it a little)
+  radius: 22,          // rounding of the inner (picture) corners
+  // The scripture plate: a tab of the frame that rises out of the bottom border. x..x+w,
+  // top edge, rounded top corners, concave "fillet" curves where it meets the border, and
+  // the margin around it that its trim overhangs. Its picture is drawn by mode=plate.
+  plate: { x: 260, w: 1400, top: 856, radius: 18, fillet: 24, margin: 44 },   // a low lower third: 224px of a 1080 screen
+  crest: { w: 260, depth: 66, radius: 18 },        // badge hanging from the top centre (decorated styles)
+  crestWide: { w: 1000, depth: 74, radius: 22 },   // the same badge carrying the greeting either side of it
+                                                   // (w is the most it grows to; it fits the words)
+};
+// panel    : the scripture plate's colour at the bottom of the screen; panelTop (decorated
+//            styles) is its colour at the plate's top edge.
+// plate    : the plate's outline - colour and width
+const STYLES = {
+  santa:       { panel: "#860c18", panelTop: "#a8131f", plate: { color: "#fbf7f0", width: 6 } },
+  tinsel:      { panel: "#5e0912", panelTop: "#801020", plate: { color: "#e6bd5c", width: 3 } },
+  candycane:   { panel: "#8f0e1b", panelTop: "#b3141f", plate: { color: "#ffffff", width: 6 } },
+  lights:      { panel: "#0c2619", panelTop: "#15402b", plate: { color: "#e6bd5c", width: 2 } },
+  ornaments:   { panel: "#6e0a14", panelTop: "#931220", plate: { color: "#e6bd5c", width: 3 } },
+  "ornaments-emerald":  { panel: "#0a3020", panelTop: "#14553a", plate: { color: "#e6bd5c", width: 3 } },
+  "ornaments-midnight": { panel: "#0a1430", panelTop: "#1a2c62", plate: { color: "#d3dbe8", width: 3 } },
+  "ornaments-royal":    { panel: "#2a0e42", panelTop: "#4b216e", plate: { color: "#e6bd5c", width: 3 } },
+  "ornaments-onyx":     { panel: "#0a0a0c", panelTop: "#25252a", plate: { color: "#e6bd5c", width: 3 } },
+  "ornaments-snow":     { panel: "#ece3d4", panelTop: "#fffdf8", plate: { color: "#cfa244", width: 3 } },
+  evergreen:   { panel: "#0d261e", plate: { color: "#d4b26a", width: 1.5 } },
+  candlelight: { panel: "#0b1430", plate: { color: "#e0bd73", width: 1.5 } },
+};
+
+const q = new URLSearchParams(location.search);
+const STYLE = STYLES[q.get("style")] ? q.get("style") : (STYLES[q.get("theme")] && !q.get("style") ? q.get("theme") : "santa");
+const S = STYLES[STYLE];
+// The ornaments colourways share one drawing; FAMILY is the drawing a style uses.
+const FAMILY = STYLE.startsWith("ornaments") ? "ornaments" : STYLE;
+// Each ornaments colourway: velvet (light, deep, light), its metal, the satin of the bows,
+// the one glass bauble in each corner [colour, highlight, decoration], the damask weave's
+// light and dark threads, the crest lettering and the snowflakes woven into the band.
+const RED_BAUBLE = ["#c8121f", "#ff8a8a", "band"];
+const RED_SATIN = { satin: ["#e8343f", "#a50f1b", "#6a0810"], satinD: ["#b8121f", "#5a060d"], hi: "#ff9a9a" };
+const GOLD_SATIN = { satin: ["#fff0bd", "#d9ab45", "#8a6420"], satinD: ["#d1a243", "#6d4b12"], hi: "#fff8de" };
+const ORN = {
+  ornaments: Object.assign({ vel: ["#a8131f", "#6e0a14", "#951220"], bauble: RED_BAUBLE, dmk: ["#ffd9a0", "#000"] }, RED_SATIN),
+  "ornaments-emerald": Object.assign({ vel: ["#1a6644", "#0a3020", "#17593c"], dmk: ["#e8f5c8", "#000"],
+    bauble: RED_BAUBLE }, RED_SATIN),
+  "ornaments-midnight": { vel: ["#24397a", "#0a1430", "#1f3270"], metal: "silver", dmk: ["#dfe8ff", "#000"],
+    satin: ["#ffffff", "#b9c3d3", "#6b7487"], satinD: ["#c3ccdb", "#5d6678"], hi: "#ffffff",
+    bauble: ["#5d93d6", "#dcefff", "band"] },
+  "ornaments-royal": Object.assign({ vel: ["#5c2a86", "#2a0e42", "#512577"], dmk: ["#f0d9ff", "#000"],
+    bauble: ["#7a3bb0", "#d9b3ff", "band"] }, GOLD_SATIN),
+  "ornaments-onyx": Object.assign({ vel: ["#2e2e33", "#0a0a0c", "#26262b"], dmk: ["#ffe7a8", "#000"],
+    bauble: ["#d4a53c", "#fff3c9", "band"] }, GOLD_SATIN),
+  "ornaments-snow": Object.assign({ vel: ["#fffdf8", "#ece3d4", "#f8f3ea"], dmk: ["#ffffff", "#8a6a2e"], dmkOp: [.5, .2],
+    flakes: "#c2a15e", text: { fill: "#a3111e", stroke: "#fffaf0" }, rail: "#8a6420",
+    bauble: RED_BAUBLE }, RED_SATIN),
+};
+const OP = ORN[STYLE] || ORN.ornaments;
+// Gold, or silver for the colourways that ask for it.
+const METAL = OP.metal === "silver" && FAMILY === "ornaments"
+  ? { bar: ["#4f5662", "#c9d1dc", "#ffffff", "#aab3c0", "#5d6472"], v: ["#ffffff", "#c7ced9", "#7f8896", "#e3e8ef"], key: "#f4f8ff" }
+  : { bar: ["#8a6420", "#e9c66d", "#fff4c8", "#d4a640", "#7d5718"], v: ["#fff1bf", "#e3b955", "#a97b25", "#f0cf78"], key: "#fff3c9" };
+const PLAIN_STYLE = !S.panelTop;
+// mode=lyrics and mode=scripture draw the same border (kept so existing OBS URLs still work).
+// mode=plate draws only the scripture plate - the piece the matching look shows on air.
+const PLATE = q.get("mode") === "plate";
+const W = 1920, H = 1080, B = GEOM.band, R = GEOM.radius, t = GEOM.plate, tr = t.radius;
+const PB = { x: t.x - t.margin, y: t.top - t.margin, w: t.w + 2 * t.margin, h: H - (t.top - t.margin) };
+const F = (svg) => PLATE ? "" : svg;   // border-only parts (crest, swags...)
+const FONT = "Georgia,'Times New Roman',serif";
+const LOGOS = ["crest", "topleft", "topright", "bottomleft", "bottomright", "plate", "none"];
+// Every style sets the medallion into the bottom-left corner by default and keeps the crest
+// for the greeting; logo=crest hangs it from the crest instead, between the words.
+const LOGO = LOGOS.includes(q.get("logo")) ? q.get("logo") : "bottomleft";
+const CORNER_LOGO = /^(top|bottom)(left|right)$/.test(LOGO);
+// How the medallion is set into its corner, on every style: a small wreath, a poinsettia with
+// the coin as its heart, or a seal lettered with the church's name.
+const BADGES = ["wreath", "poinsettia", "seal"];
+const BADGE = BADGES.includes(q.get("badge")) ? q.get("badge") : "seal";
+// The greeting on the crest, unless &greeting=... says otherwise (&greeting=none leaves just
+// the emblem). Its words split in two either side of the emblem - with the medallion there,
+// "Merry Christmas from  (medallion)  Victory World Outreach". With the medallion in a corner
+// (and on the ornaments styles) it is just "Merry Christmas".
+const GREET = (() => {
+  const g = q.get("greeting"); if (g === null) return FAMILY === "ornaments" || CORNER_LOGO ? "Merry Christmas" : "Merry Christmas from Victory World Outreach";
+  const v = g.trim(); return /^(none|off|no|0)?$/i.test(v) ? "" : v.slice(0, 60);
+})();
+const COIN = q.get("coin") === "white" ? "white" : "black";
+const TURN = q.get("turn") === null || isNaN(+q.get("turn")) ? (window.Medallion && Medallion.TURN) || 30 : Math.max(0, +q.get("turn"));   // medallion.js sets the shared speed
+// The crest lettering of each decorated style: half the width of the emblem the words sit
+// either side of, and the largest type size. On the crest, the medallion is the emblem.
+// pad is the room left at each end of the crest, past the words.
+const CREST_TEXT = { santa: { half: 56, size: 29, pad: 66 }, tinsel: { half: 38, size: 36, pad: 44 },
+                     candycane: { half: 44, size: 31, pad: 66 }, lights: { half: 40, size: 36, pad: 44 },
+                     ornaments: { half: 50, size: 36, pad: 48 } };
+const COIN_HALF = 62;   // the medallion and its mount
+const CT = Object.assign({ half: 40, size: 34, pad: 34 }, CREST_TEXT[FAMILY], LOGO === "crest" ? { half: COIN_HALF } : {});
+// Off the ornaments crest the medallion leaves no emblem to split the words around, so the
+// greeting is one centred line there ("Merry Christmas").
+const SOLO = FAMILY === "ornaments" && LOGO !== "crest";
+const GWORDS = SOLO ? [GREET, ""] : (() => { const w = GREET.split(/\s+/), k = Math.ceil(w.length / 2); return [w.slice(0, k).join(" "), w.slice(k).join(" ")]; })();
+const textWidth = (str, size) => {
+  const ctx = textWidth.ctx || (textWidth.ctx = document.createElement("canvas").getContext("2d"));
+  if (!ctx) return str.length * size * 0.5;            // no canvas: a fair estimate for Georgia italic
+  ctx.font = `italic 700 ${size}px ${FONT}`; return ctx.measureText(str).width || 1;
+};
+// The crest grows to fit the words, between the plain badge and GEOM.crestWide.w.
+const CG = GREET ? Object.assign({}, GEOM.crestWide, {
+  w: Math.round(Math.min(GEOM.crestWide.w, Math.max(GEOM.crest.w, SOLO ? textWidth(GREET, CT.size) + 2 * CT.pad :
+     2 * (CT.half + 16 + CT.pad + Math.max(...GWORDS.filter(Boolean).map(s => textWidth(s, CT.size))))))) }) : GEOM.crest;
+const C = { w: CG.w, x: W / 2 - CG.w / 2, bottom: CG.depth, r: CG.radius };
+const baseEl = document.getElementById("base"), fxEl = document.getElementById("fx");
+
+// Deterministic randomness, so a reload in OBS draws exactly the same frame.
+let seed = 20261225;
+const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+const f1 = (n) => n.toFixed(1);
+const lerp = (a, b, u) => a + (b - a) * u;
+
+/* ================================================================ shapes */
+const ix = B, iy = B, iw = W - 2 * B, ih = H - 2 * B;
+// The picture opening. Its top edge detours down around the crest, so the band and crest
+// are one piece and every trim follows both.
+function contour(withCrest){
+  let d = `M${ix + R},${iy} `;
+  if (withCrest) d += `H${C.x} V${C.bottom - C.r} A${C.r},${C.r} 0 0 0 ${C.x + C.r},${C.bottom} ` +
+                      `H${C.x + C.w - C.r} A${C.r},${C.r} 0 0 0 ${C.x + C.w},${C.bottom - C.r} V${iy} `;
+  d += `H${ix + iw - R} A${R},${R} 0 0 1 ${ix + iw},${iy + R} V${iy + ih - R} A${R},${R} 0 0 1 ${ix + iw - R},${iy + ih} `;
+  return d + `H${ix + R} A${R},${R} 0 0 1 ${ix},${iy + ih - R} V${iy + R} A${R},${R} 0 0 1 ${ix + R},${iy} Z`;
+}
+// The plate's outline, as an open path that trims follow exactly like the border's: from
+// where it leaves the bottom border on the right, up, across the top, down and back into
+// the border on the left. Walking it this way round puts the "inward" normal outside the
+// plate - towards the picture - just as the border's own trim faces the picture.
+const yb = H - B, tf = t.fillet, X0 = t.x, X1 = t.x + t.w;
+const PLATE_EDGE = `M${X1 + tf},${yb} A${tf},${tf} 0 0 1 ${X1},${yb - tf} V${t.top + tr} A${tr},${tr} 0 0 0 ${X1 - tr},${t.top} ` +
+                   `H${X0 + tr} A${tr},${tr} 0 0 0 ${X0},${t.top + tr} V${yb - tf} A${tf},${tf} 0 0 1 ${X0 - tf},${yb}`;
+const PLATE_FILL = `${PLATE_EDGE} V${H} H${X1 + tf} Z`;
+const CREST = !PLAIN_STYLE;
+const EDGE = PLATE ? PLATE_EDGE : contour(CREST);   // what strokes and rails follow
+const TRIM = EDGE;                                 // what trims follow
+const SCREEN = `M0,0 H${W} V${H} H0 Z`;
+
+// Points along a path with the inward (towards the picture) normal at each one.
+function sample(d, step){
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", d); baseEl.appendChild(p);
+  const L = p.getTotalLength(), out = [];
+  for (let s = 0; s < L; s += step) {
+    const a = p.getPointAtLength(s), b = p.getPointAtLength(Math.min(L, s + 1));
+    let tx = b.x - a.x, ty = b.y - a.y; const m = Math.hypot(tx, ty) || 1; tx /= m; ty /= m;
+    out.push({ x: a.x, y: a.y, nx: -ty, ny: tx, s });
+  }
+  p.remove(); return out;
+}
+// Trim points: on screen, not in the bottom band below the picture.
+const trimPts = (step) => sample(TRIM, step).filter(p => p.y < H - B + 1);
+// Break a polyline wherever the trim skipped a stretch.
+const polyline = (pts, off) => {
+  let d = "", prev = null;
+  for (const p of pts) {
+    const o = off(p), jump = !prev || Math.hypot(p.x - prev.x, p.y - prev.y) > 14;
+    d += (jump ? "M" : "L") + f1(p.x + p.nx * o) + "," + f1(p.y + p.ny * o); prev = p;
+  }
+  return d;
+};
+
+const star = (cx, cy, r, fill, inner) => {
+  let d = "";
+  for (let i = 0; i < 16; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 8, rr = i % 2 ? r * (inner || 0.32) : (i % 4 ? r * 0.6 : r);
+    d += (i ? "L" : "M") + f1(cx + Math.cos(a) * rr) + "," + f1(cy + Math.sin(a) * rr);
+  }
+  return `<path d="${d}Z" fill="${fill}"/>`;
+};
+
+/* ============================================================ shared parts */
+// Metallic gold: a short, reflected gradient in screen space, so long rails and small
+// emblems both catch "light" in bands rather than reading as flat yellow.
+const DEFS = `
+  <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="180" y2="90" spreadMethod="reflect">
+    <stop offset="0" stop-color="${METAL.bar[0]}"/><stop offset=".28" stop-color="${METAL.bar[1]}"/>
+    <stop offset=".5" stop-color="${METAL.bar[2]}"/><stop offset=".72" stop-color="${METAL.bar[3]}"/><stop offset="1" stop-color="${METAL.bar[4]}"/>
+  </linearGradient>
+  <linearGradient id="goldV" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="${METAL.v[0]}"/><stop offset=".35" stop-color="${METAL.v[1]}"/><stop offset=".7" stop-color="${METAL.v[2]}"/><stop offset="1" stop-color="${METAL.v[3]}"/>
+  </linearGradient>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -1.4 .9"/>
+  </filter>
+  <filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity=".5"/></filter>
+  <filter id="shs" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000" flood-opacity=".55"/></filter>
+  <filter id="soft"><feGaussianBlur stdDeviation="10"/></filter>
+  <filter id="soft4"><feGaussianBlur stdDeviation="3"/></filter>
+  <filter id="bloom" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+  <radialGradient id="recess" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#2b2b2e"/><stop offset="1" stop-color="#050506"/></radialGradient>
+  <radialGradient id="warmHalo"><stop offset=".62" stop-color="#ffe2a0" stop-opacity=".5"/><stop offset=".8" stop-color="#ffd88a" stop-opacity=".16"/><stop offset="1" stop-color="#ffd88a" stop-opacity="0"/></radialGradient>
+  <clipPath id="clipBand"><path d="${PLATE ? "M0,0Z" : `${SCREEN} ${EDGE}`}" clip-rule="evenodd"/></clipPath>
+  <clipPath id="clipPic"><path d="${PLATE ? "M0,0Z" : EDGE}"/></clipPath>
+  ${S.panelTop ? `<linearGradient id="panelGrad" gradientUnits="userSpaceOnUse" x1="0" y1="${t.top}" x2="0" y2="${H}">
+    <stop offset="0" stop-color="${S.panelTop}"/><stop offset="1" stop-color="${S.panel}"/></linearGradient>` : ""}`;
+
+// The border: base paint, fine grain, a soft light sheen, a bevelled rim, then the soft
+// shadow the frame throws onto the picture - which is what makes it sit IN FRONT.
+function frameBody(paint, opts){
+  if (PLATE) return "";
+  opts = opts || {};
+  return `
+    <path d="${SCREEN} ${EDGE}" fill="${paint}" fill-rule="evenodd"/>
+    <g clip-path="url(#clipBand)">
+      <rect width="${W}" height="${H}" filter="url(#grain)" opacity="${opts.grain == null ? .10 : opts.grain}"/>
+      ${opts.sheen === false ? "" : `<rect width="${W}" height="${H}" fill="url(#sheen)"/>`}
+      <path d="${EDGE}" fill="none" stroke="#000" stroke-width="12" opacity=".45" filter="url(#soft4)"/>
+      <rect x="1" y="1" width="${W - 2}" height="${H - 2}" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width="2"/>
+    </g>`;
+}
+const SHEEN = `<radialGradient id="sheen" gradientUnits="userSpaceOnUse" cx="560" cy="-200" r="1500">
+    <stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient>`;
+const picShadow = (o) => PLATE ? "" : `<g clip-path="url(#clipPic)"><path d="${EDGE}" fill="none" stroke="#000" stroke-width="44" opacity="${o || .55}" filter="url(#soft)"/></g>`;
+
+// The scripture plate's body: shaded top-to-bottom, outlined, with the fillets flaring into
+// the border. Only drawn in mode=plate; the border itself has no panel.
+function panel(){
+  if (!PLATE) return "";
+  return `<g filter="url(#sh)"><path d="${PLATE_FILL}" fill="${S.panelTop ? "url(#panelGrad)" : S.panel}"/></g>
+    <path d="${PLATE_EDGE}" fill="none" stroke="${S.plate.color}" stroke-width="${S.plate.width}"/>`;
+}
+// Thin metallic rails along the opening: a gold line and a dark keyline inside it.
+const rails = (w, key) => `
+  <path d="${EDGE}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="${w + 3}"/>
+  <path d="${EDGE}" fill="none" stroke="url(#gold)" stroke-width="${w}"/>
+  ${key ? `<path d="${EDGE}" fill="none" stroke="${key}" stroke-width="1"/>` : ""}`;
+
+// Gold filigree at the four picture corners: a curl that hugs the rounded corner.
+function cornerFlourishes(){
+  const one = (x, y, sx, sy) => `<g transform="translate(${x},${y}) scale(${sx},${sy})" filter="url(#shs)">
+    <path d="M6,76 V34 Q6,6 34,6 H76" fill="none" stroke="url(#goldV)" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M16,60 V38 Q16,16 38,16 H60" fill="none" stroke="url(#goldV)" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M76,6 l9,-5 l9,5 l-9,5z M6,76 l-5,9 l5,9 l5,-9z" fill="url(#goldV)"/>
+    <circle cx="27" cy="27" r="4.5" fill="url(#goldV)"/></g>`;
+  return one(ix + 4, iy + 4, 1, 1) + one(ix + iw - 4, iy + 4, -1, 1) +
+         one(ix + 4, iy + ih - 4, 1, -1) + one(ix + iw - 4, iy + ih - 4, -1, -1);
+}
+// A glass bauble with a metal cap, specular highlight and a faint reflection of the room.
+function bauble(x, y, r, c1, c2, deco){
+  const id = "bb" + Math.round(x) + "_" + Math.round(y);
+  return `<defs><radialGradient id="${id}" cx=".36" cy=".32" r=".78">
+      <stop offset="0" stop-color="${c2}"/><stop offset=".35" stop-color="${c1}"/><stop offset=".85" stop-color="${c1}" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient></defs>
+    <circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})"/>
+    ${deco === "band" ? `<path d="M${x - r * .98},${y + r * .05} Q${x},${y + r * .42} ${x + r * .98},${y + r * .05}" fill="none" stroke="url(#goldV)" stroke-width="${r * .18}" opacity=".9"/>` : ""}
+    ${deco === "dots" ? [[-.45, -.1], [0, .25], [.45, -.1], [-.2, .55], [.25, .55]].map(([a, b]) => `<circle cx="${x + a * r}" cy="${y + b * r}" r="${r * .07}" fill="#fff6d6" opacity=".85"/>`).join("") : ""}
+    <ellipse cx="${x - r * .36}" cy="${y - r * .38}" rx="${r * .2}" ry="${r * .32}" transform="rotate(-30 ${x - r * .36} ${y - r * .38})" fill="#fff" opacity=".75"/>
+    <path d="M${x + r * .55},${y + r * .15} a${r * .62},${r * .62} 0 0 1 ${-r * .35},${r * .6}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="${r * .06}"/>
+    <rect x="${x - r * .28}" y="${y - r - r * .26}" width="${r * .56}" height="${r * .32}" rx="${r * .06}" fill="url(#goldV)" stroke="#7d5718" stroke-width=".8"/>`;
+}
+
+// A damask weave for velvet: an ogee lattice with a four-petal fleuron in each cell and a
+// bead where the cells meet. Drawn twice, a dark thread a hair below a light one, so it
+// reads as embossed into the cloth rather than printed on it. Screen-space tiles, so the
+// plate's weave lines up with the border's.
+const DAMASK = (c) => `<g fill="none" stroke="${c}" stroke-width="1.3">
+    <path d="M30,0 C30,22 0,23 0,45 C0,67 30,68 30,90 M30,0 C30,22 60,23 60,45 C60,67 30,68 30,90"/>
+    <path d="M30,33 C35,38 35,52 30,57 C25,52 25,38 30,33Z M20,45 C25,40 35,40 40,45 C35,50 25,50 20,45Z"/></g>
+  <g fill="${c}"><circle cx="30" cy="45" r="2"/><circle cx="0" cy="0" r="2.6"/><circle cx="60" cy="0" r="2.6"/><circle cx="0" cy="90" r="2.6"/><circle cx="60" cy="90" r="2.6"/></g>`;
+const weave = (oL, oD) => `<rect width="${W}" height="${H}" fill="url(#dmkD)" opacity="${oD}" transform="translate(.8,1.1)"/>
+    <rect width="${W}" height="${H}" fill="url(#dmkL)" opacity="${oL}"/>`;
+// A fine second rule, off px in from the rail: inside the band on the border, and inside
+// the plate on the plate (each follows its own edge, so the two meet like a picture frame).
+function innerRule(off, w, paint){
+  return `<mask id="irm" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+      <path d="${EDGE}" fill="none" stroke="#fff" stroke-width="${2 * off + w}"/>
+      <path d="${EDGE}" fill="none" stroke="#000" stroke-width="${2 * off - w}"/></mask>
+    <g clip-path="url(#${PLATE ? "clipPlate" : "clipBand"})" filter="url(#shs)"><rect width="${W}" height="${H}" fill="${paint}" mask="url(#irm)"/></g>`;
+}
+
+/* ========================================================== festive parts */
+// Shared by every decorated style: lush corner arrangements, holly on the scripture plate,
+// the greeting on the crest, a dusting of snowflakes woven into the band, and sparkles.
+const SATIN = FAMILY === "ornaments" ? OP : RED_SATIN;
+const FESTIVE_DEFS = `
+  <linearGradient id="holly" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b9a58"/><stop offset=".55" stop-color="#1b6b37"/><stop offset="1" stop-color="#0d4723"/></linearGradient>
+  <radialGradient id="berry" cx=".35" cy=".33" r=".72"><stop offset="0" stop-color="#ff7a7a"/><stop offset=".45" stop-color="#d0121f"/><stop offset="1" stop-color="#5c060c"/></radialGradient>
+  <linearGradient id="satin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SATIN.satin[0]}"/><stop offset=".5" stop-color="${SATIN.satin[1]}"/><stop offset="1" stop-color="${SATIN.satin[2]}"/></linearGradient>
+  <linearGradient id="satinD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${SATIN.satinD[0]}"/><stop offset="1" stop-color="${SATIN.satinD[1]}"/></linearGradient>
+  <radialGradient id="bellG" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff6d0"/><stop offset=".35" stop-color="#ecc35e"/><stop offset=".8" stop-color="#a77a22"/><stop offset="1" stop-color="#5e400f"/></radialGradient>
+  <radialGradient id="coneG" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#a8723c"/><stop offset=".6" stop-color="#6b4220"/><stop offset="1" stop-color="#2e1a0b"/></radialGradient>
+  <radialGradient id="sparkG"><stop offset="0" stop-color="#fffbe6" stop-opacity=".95"/><stop offset="1" stop-color="#fffbe6" stop-opacity="0"/></radialGradient>`;
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const hollyLeaf = (x, y, rot, s) => `<g transform="translate(${f1(x)},${f1(y)}) rotate(${f1(rot)}) scale(${s})">
+  <path fill="url(#holly)" stroke="#0a3519" stroke-width="1" d="M0,0 C8,-7 14,-5 20,-11 C20,-4 26,-2 31,-7 C31,0 37,2 42,0 C37,5 31,5 31,9 C26,6 20,9 20,13 C14,6 8,8 0,0Z"/>
+  <path d="M2,1 C14,0 28,2 40,0" fill="none" stroke="#9fdcae" stroke-width=".9" opacity=".75"/></g>`;
+const berry = (x, y, r) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="url(#berry)" stroke="#3d0307" stroke-width=".5"/>
+  <circle cx="${f1(x - r * .32)}" cy="${f1(y - r * .35)}" r="${f1(r * .26)}" fill="#fff" opacity=".85"/>`;
+// A pine sprig: needles swept towards the tip, in four depths (shadow, mid, light, frost).
+const NEEDLE = [["#06190e", 3.2], ["#144a2b", 2.5], ["#2f7c4b", 1.8], ["#a9d6b4", 1.1]];
+function sprigs(list){
+  const d = NEEDLE.map(() => "");
+  for (const [x0, y0, deg, len] of list) {
+    const a = deg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    d[0] += `M${f1(x0)},${f1(y0)}l${f1(ca * len)},${f1(sa * len)}`;
+    for (let s = 2; s < len; s += 2.4) {
+      const u = s / len, x = x0 + ca * s, y = y0 + sa * s, nl = lerp(20, 7, u) * (.75 + rnd() * .5);
+      for (const side of [-1, 1]) {
+        const la = a + side * (.55 + rnd() * .4), r = rnd(), i = r < .22 ? 0 : r < .58 ? 1 : r < .9 ? 2 : 3;
+        d[i] += `M${f1(x)},${f1(y)}l${f1(Math.cos(la) * nl)},${f1(Math.sin(la) * nl)}`;
+      }
+    }
+  }
+  return `<g fill="none" stroke-linecap="round">${d.map((p, i) => `<path d="${p}" stroke="${NEEDLE[i][0]}" stroke-width="${NEEDLE[i][1]}"/>`).join("")}</g>`;
+}
+const pinecone = (x, y, rot, s) => {
+  let sc = "";
+  for (let r = 0; r < 7; r++) for (let c = -2; c <= 2; c++) {
+    const w = Math.sin((r + 1) / 8 * Math.PI) * 10, cx = c * w / 2.3 + (r % 2 ? 2 : 0), cy = -16 + r * 5.2;
+    if (Math.abs(cx) > w) continue;
+    sc += `M${f1(cx - 3.4)},${f1(cy)} q3.4,4.6 6.8,0`;
+  }
+  return `<g transform="translate(${f1(x)},${f1(y)}) rotate(${rot}) scale(${s})" filter="url(#shs)">
+    <ellipse rx="11" ry="20" fill="url(#coneG)"/>
+    <path d="${sc}" fill="#8a5a2b" stroke="#2a1608" stroke-width=".9"/>
+    <path d="M0,-20 v-6" stroke="#4a2f16" stroke-width="2.4" stroke-linecap="round"/></g>`;
+};
+const bell = (x, y, rot, s) => `<g transform="translate(${f1(x)},${f1(y)}) rotate(${rot}) scale(${s})" filter="url(#sh)">
+  <circle cy="-19" r="3.6" fill="none" stroke="url(#goldV)" stroke-width="2.2"/>
+  <path d="M0,-17 C-9,-17 -13,-9 -13,0 C-13,7 -15,10 -18,12 L18,12 C15,10 13,7 13,0 C13,-9 9,-17 0,-17Z" fill="url(#bellG)" stroke="#5e400f" stroke-width=".8"/>
+  <path d="M-16,11.4 H16" stroke="#fff1bf" stroke-width="1.3" opacity=".75"/>
+  <path d="M-12,4 Q0,8 12,4" fill="none" stroke="#5e400f" stroke-width=".8" opacity=".6"/>
+  <circle cy="15" r="4.2" fill="url(#bellG)" stroke="#5e400f" stroke-width=".6"/>
+  <ellipse cx="-6" cy="-6" rx="2.4" ry="6.5" transform="rotate(14 -6 -6)" fill="#fff" opacity=".6"/></g>`;
+const bow = (cx, cy, s, short) => `<g transform="translate(${f1(cx)},${f1(cy)}) scale(${s})" filter="url(#sh)">
+  ${short ? `<path d="M-5,5 C-12,14 -16,20 -22,26 L-14,25 L-12,32 C-7,22 -3,14 2,7Z M5,5 C12,14 16,20 22,26 L14,25 L12,32 C7,22 3,14 -2,7Z" fill="url(#satinD)"/>`
+  : `<path d="M-6,6 C-20,40 -30,62 -40,80 L-26,74 L-20,88 C-10,62 -4,36 2,8Z" fill="url(#satinD)"/>
+  <path d="M6,6 C20,40 30,62 40,80 L26,74 L20,88 C10,62 4,36 -2,8Z" fill="url(#satinD)"/>`}
+  <path d="M0,0 C-22,-34 -66,-26 -60,2 C-56,20 -26,16 0,0Z" fill="url(#satin)"/>
+  <path d="M0,0 C22,-34 66,-26 60,2 C56,20 26,16 0,0Z" fill="url(#satin)"/>
+  <path d="M-8,-2 C-24,-20 -48,-18 -50,-2" fill="none" stroke="${SATIN.hi}" stroke-width="2" opacity=".55"/>
+  <path d="M8,-2 C24,-20 48,-18 50,-2" fill="none" stroke="${SATIN.hi}" stroke-width="2" opacity=".55"/>
+  <rect x="-11" y="-11" width="22" height="22" rx="7" fill="url(#satinD)"/>
+  <path d="M-6,-6 Q0,-9 6,-6" stroke="${SATIN.hi}" stroke-width="1.5" fill="none" opacity=".6"/></g>`;
+const cane = (x, y, rot, s, flip) => {
+  const d = "M0,0 V-74 A14,14 0 0 1 28,-74 V-64";
+  return `<g transform="translate(${f1(x)},${f1(y)}) rotate(${rot}) scale(${flip ? -s : s},${s})" filter="url(#sh)">
+    <path d="${d}" fill="none" stroke="#fbfaf7" stroke-width="11" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="#c8121f" stroke-width="11" stroke-dasharray="6 7"/>
+    <path d="${d}" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="3.5" transform="translate(3,1)"/>
+    <path d="${d}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2" transform="translate(-2.5,0)"/></g>`;
+};
+const peppermint = (cx, cy, r) => {
+  let w = "";
+  for (let i = 0; i < 8; i++) {
+    const a0 = i * Math.PI / 4, a1 = a0 + Math.PI / 4;
+    w += `<path d="M${cx},${cy} Q${f1(cx + Math.cos(a0 + .5) * r * .55)},${f1(cy + Math.sin(a0 + .5) * r * .55)} ${f1(cx + Math.cos(a0) * r)},${f1(cy + Math.sin(a0) * r)} A${r},${r} 0 0 1 ${f1(cx + Math.cos(a1) * r)},${f1(cy + Math.sin(a1) * r)} Q${f1(cx + Math.cos(a1 + .5) * r * .55)},${f1(cy + Math.sin(a1 + .5) * r * .55)} ${cx},${cy}Z" fill="${i % 2 ? "#ffffff" : "#c8121f"}"/>`;
+  }
+  return `<g filter="url(#sh)"><circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="#fff"/>${w}
+    <circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="none" stroke="#e7e1da" stroke-width="1.5"/>
+    <ellipse cx="${f1(cx - r * .35)}" cy="${f1(cy - r * .4)}" rx="${f1(r * .35)}" ry="${f1(r * .18)}" transform="rotate(-35 ${f1(cx - r * .35)} ${f1(cy - r * .4)})" fill="#fff" opacity=".7"/></g>`;
+};
+
+// The corner arrangement. Greenery, holly and ribbon are drawn in the corner's own (mirrored)
+// coordinates; anything that hangs (baubles, bells) is placed upright in screen space.
+// kind.extras(P) returns those upright pieces; kind.flat returns mirrored extras.
+function corners(kind){
+  if (PLATE) return "";
+  const out = [];
+  [[ix, iy, 1, 1], [ix + iw, iy, -1, 1], [ix, iy + ih, 1, -1], [ix + iw, iy + ih, -1, -1]].forEach(([cx, cy, sx, sy], ci) => {
+    const P = (lx, ly) => [cx + sx * lx, cy + sy * ly];
+    const coin = LOGO === ["topleft", "topright", "bottomleft", "bottomright"][ci];   // the medallion's corner
+    if (coin) return;                                                                // its badge replaces it
+    const edge = sy < 0 ? 190 : 230;     // the bottom corners stop short of the scripture plate
+    const green = sprigs([[-10, -10, 0, edge], [-10, -10, 90, 230], [-8, -8, 12, 175], [-8, -8, 78, 175],
+                          [-6, -6, 26, 130], [-6, -6, 64, 130], [-4, -4, 40, 100], [-4, -4, 50, 100],
+                          [-14, -4, -8, 150], [-4, -14, 98, 150]]);
+    const holly = hollyLeaf(18, 18, 6, 1.35) + hollyLeaf(18, 18, 84, 1.35) + hollyLeaf(18, 18, 45, 1.45) +
+                  hollyLeaf(20, 20, 26, 1.05) + hollyLeaf(20, 20, 64, 1.05);
+    const berries = [[30, 30], [41, 24], [24, 41], [38, 38], [51, 32], [32, 51]].map(([x, y], i) => berry(x, y, i > 3 ? 7 : 8.5)).join("");
+    out.push(`<g transform="translate(${cx},${cy}) scale(${sx},${sy})">
+      <g filter="url(#sh)">${green}</g>${kind.flat ? kind.flat(ci) : ""}
+      <g filter="url(#sh)">${holly}</g><g filter="url(#shs)">${berries}</g></g>${kind.extras ? kind.extras(P, ci) : ""}`);
+  });
+  return out.join("");
+}
+const CORNER = {
+  santa: {
+    flat: () => bow(62, 62, .55),
+    extras: (P) => { const [a, b] = [P(122, 36), P(38, 124)]; return bell(a[0], a[1] + 8, -12, 1.45) + bell(b[0], b[1] + 8, 10, 1.3); },
+  },
+  tinsel: {
+    flat: () => pinecone(136, 14, -80, 1.1),
+    extras: (P) => { const [a, b, c] = [P(96, 54), P(46, 108), P(164, 40)];
+      return `<g filter="url(#sh)">${bauble(+f1(a[0]), +f1(a[1]), 22, "#d4a53c", "#fff3c9", "band")}${bauble(+f1(b[0]), +f1(b[1]), 18, "#c8121f", "#ff9a9a", "dots")}</g>` +
+             `<g filter="url(#shs)">${star(c[0], c[1], 15, "url(#goldV)", .36)}</g>`; },
+  },
+  candycane: {
+    flat: () => cane(196, 20, -90, 1.2) + cane(20, 196, 0, 1.2, true) + bow(58, 58, .5),
+    extras: (P) => { const a = P(92, 90); return peppermint(+f1(a[0]), +f1(a[1]), 22); },
+  },
+  lights: {
+    flat: () => pinecone(132, 12, -80, 1.15) + pinecone(12, 132, -10, 1.15),
+    extras: (P) => { const [a, b] = [P(92, 62), P(54, 100)];
+      return `<g filter="url(#sh)">${bauble(+f1(a[0]), +f1(a[1]), 20, "#c8121f", "#ff9a9a", "band")}${bauble(+f1(b[0]), +f1(b[1]), 15, "#d4a53c", "#fff3c9", null)}</g>`; },
+  },
+  // Kept spare: just the greenery and one glass bauble in the colourway's own colour.
+  ornaments: {
+    extras: (P) => { const [a] = [P(80, 56)], [c1, c2, deco] = OP.bauble;
+      return `<g filter="url(#sh)">${bauble(+f1(a[0]), +f1(a[1]), 19, c1, c2, deco)}</g>`; },
+  },
+};
+
+// Holly and a pine sprig tucked into the two top corners of the scripture plate.
+function panelHolly(){
+  if (!PLATE) return "";
+  const one = (x, sx) => `<g transform="translate(${x},${t.top}) scale(${sx},1)">
+    <g filter="url(#sh)">${sprigs([[-4, 2, -8, 70], [-4, 2, -40, 46]])}</g>
+    <g filter="url(#sh)">${hollyLeaf(2, 0, -12, .85)}${hollyLeaf(2, 0, -58, .8)}${hollyLeaf(2, 0, 20, .7)}</g>
+    <g filter="url(#shs)">${berry(6, -6, 5.5)}${berry(13, -3, 5.5)}${berry(8, 2, 5)}</g></g>`;
+  return (SPOT ? "" : one(t.x + 6, 1)) + one(t.x + t.w - 6, -1);
+}
+
+/* ============================================================== medallion */
+// Where the church medallion sits (&logo=...): the coin's centre and radius. Its mount - a
+// recess and a ring that stay still while the coin turns inside - is a little larger.
+// In a corner the coin sits `o` in from the picture's corner, small enough that its badge
+// (wreath, poinsettia or seal) has room round it.
+const CC = { o: 66, r: 44 };
+const COIN_SPOTS = {
+  crest:       PLAIN_STYLE ? { x: W / 2, y: 44, r: 35 } : { x: W / 2, y: 57, r: 46 },
+  topleft:     { x: ix + CC.o, y: iy + CC.o, r: CC.r },
+  topright:    { x: ix + iw - CC.o, y: iy + CC.o, r: CC.r },
+  bottomleft:  { x: ix + CC.o, y: iy + ih - CC.o, r: CC.r },
+  bottomright: { x: ix + iw - CC.o, y: iy + ih - CC.o, r: CC.r },
+  plate:       { x: t.x + 50, y: t.top + 8, r: 42 },
+};
+// The border shows every spot but the plate's; the plate picture (mode=plate) only that one.
+const SPOT = (PLATE ? LOGO === "plate" : LOGO !== "plate" && LOGO !== "none") ? COIN_SPOTS[LOGO] : null;
+// The things that move (bulbs, glints, sparkles) sit on a layer above the frame, so they keep
+// clear of a corner badge rather than shine through it. pad: the badge's reach past the coin.
+const clearOfBadge = (x, y, pad) => !(CORNER_LOGO && SPOT && Math.hypot(x - SPOT.x, y - SPOT.y) < SPOT.r + pad);
+// Each style's mount: the ring's paint and width, and what sits under it on the crest or the
+// plate (a bow, a glow...). In a corner the style's badge sits under it instead.
+const MOUNT = {
+  santa:     { ring: "url(#goldV)", width: 7 },
+  tinsel:    { ring: "url(#goldV)", width: 5, under: (sp) => `<circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 16}" fill="url(#glintGlow)" opacity=".7"/>` },
+  candycane: { ring: "url(#goldV)", width: 5, under: (sp) => {
+    const k = sp.r / 44;
+    return `<circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 13}" fill="#fbfaf7" stroke="#e7e1da" stroke-width="1.5"/>
+      <circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 10.5}" fill="none" stroke="#c8121f" stroke-width="1.2" stroke-dasharray="4 4"/>
+      ${hollyLeaf(sp.x - 18 * k, sp.y + sp.r + 4 * k, 150, .8 * k)}${hollyLeaf(sp.x + 18 * k, sp.y + sp.r + 4 * k, 30, .8 * k)}
+      ${berry(sp.x - 7 * k, sp.y + sp.r + 9 * k, 6 * k)}${berry(sp.x + 7 * k, sp.y + sp.r + 9 * k, 6 * k)}${berry(sp.x, sp.y + sp.r + 15 * k, 6 * k)}`; } },
+  lights:    { ring: "url(#goldV)", width: 8, bulbs: true, under: (sp) => `<circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 30}" fill="url(#warmHalo)"/>` },
+  ornaments: { ring: "url(#goldV)", width: 5, under: (sp) => bow(sp.x, sp.y + 2, sp.r / 44 * 1.18) },
+};
+const MOUNT_W = (MOUNT[FAMILY] || { width: 2 }).width;
+// How much of the dark recess stays behind the turning coin: a light smoked tint, so the
+// picture shows through the well and the coin still reads against it.
+const WELL = 0.4;
+// a blend of two #rrggbb colours, u of the way from a to b
+const mix = (a, b, u) => "#" + [1, 3, 5].map((i) => Math.round(lerp(parseInt(a.substr(i, 2), 16), parseInt(b.substr(i, 2), 16), u)).toString(16).padStart(2, "0")).join("");
+// What each decorated style's badges are made of: the seal's ring of cloth, its lettering and
+// fine rules, and the poinsettia's long bracts. (The plain frames draw theirs in gold line.)
+const BP = Object.assign({ ring: "url(#vel)", bract: "url(#vel)", ink: "url(#goldV)" }, {
+  tinsel:    { ring: "url(#burg)", bract: "url(#burg)" },
+  candycane: { ring: "#fbfaf7", ink: "#b3101c", dash: "4 3" },
+  lights:    { ring: "url(#pine)" },
+  ornaments: { ink: OP.rail || "url(#goldV)" },
+}[FAMILY]);
+// The seal's ring runs from r1 (just clear of the style's bezel) to r2, its words on an arc
+// between: a circle that starts at the bottom, so the middle of the text sits on top.
+const sealR = (sp) => { const r1 = sp.r + Math.max(8, MOUNT_W + 3), r2 = r1 + 30; return { r1, r2, rt: (r1 + r2) / 2 - 5 }; };
+const sealWords = (sp, rt, fill) => `<defs><path id="sealArc" d="M${f1(sp.x)},${f1(sp.y + rt)} A${f1(rt)},${f1(rt)} 0 1 1 ${f1(sp.x)},${f1(sp.y - rt)} A${f1(rt)},${f1(rt)} 0 1 1 ${f1(sp.x)},${f1(sp.y + rt)}"/></defs>
+  <text font-family="${FONT}" font-weight="700" font-size="14.5" letter-spacing="1.6" fill="${fill}" text-anchor="middle"><textPath href="#sealArc" startOffset="50%">VICTORY WORLD OUTREACH</textPath></text>`;
+const sealStars = (sp, rr, fill, big) => [-24, 0, 24].map((d) => { const a = (90 + d) * Math.PI / 180;
+  return star(sp.x + Math.cos(a) * rr, sp.y + Math.sin(a) * rr, d ? big * .75 : big, fill, .4); }).join("");
+// One bract of a poinsettia, out from the coin's centre along `deg` (SVG degrees): L long and
+// w wide, with a midrib from the coin's rim and two side veins.
+const bract = (sp, deg, L, w, fill, edge, ew, vein) => {
+  const side = (k) => `M0,${f1(-L * .45)} q${f1(k * w * .32)},${f1(-L * .1)} ${f1(k * w * .55)},${f1(-L * .1)}`;
+  return `<g transform="translate(${f1(sp.x)},${f1(sp.y)}) rotate(${f1(deg + 90)})">
+    <path d="M0,0 C${f1(w * 1.1)},${f1(-L * .28)} ${f1(w * .8)},${f1(-L * .74)} 0,${f1(-L)} C${f1(-w * .8)},${f1(-L * .74)} ${f1(-w * 1.1)},${f1(-L * .28)} 0,0Z" fill="${fill}" stroke="${edge}" stroke-width="${ew}"/>
+    <path d="M0,${f1(-sp.r)} L0,${f1(-L * .9)} ${side(1)} ${side(-1)}" fill="none" stroke="${vein}" stroke-width=".9" opacity=".7"/></g>`;
+};
+// The badges: what surrounds the medallion when it is set into a corner. That corner's own
+// arrangement makes way for it. GARNISH[LOGO] is the angle (SVG degrees) that points from the
+// corner into the picture; a badge's trimmings face that way or along the edges.
+const BADGE_DRAW = {
+  // A small evergreen wreath round the bezel, holly at either side and a satin bow at the
+  // top (the bottom, for a top corner) so it never hangs off the screen.
+  wreath(sp){
+    const s0 = seed; seed = 5151;
+    const R = sp.r + 19, ring = (rad, n, off, len) => Array.from({ length: n }, (_, i) => {
+      const a = (i + off) / n * 2 * Math.PI;
+      return [sp.x + Math.cos(a) * rad, sp.y + Math.sin(a) * rad, (a * 180 / Math.PI) + 100, len];
+    });
+    // A dark evergreen body first, so the needles over it read as a full wreath, not a fringe.
+    const body = `<circle cx="${sp.x}" cy="${sp.y}" r="${R}" fill="none" stroke="#0b2e19" stroke-width="22"/>
+      <circle cx="${sp.x}" cy="${sp.y}" r="${R}" fill="none" stroke="#144a2b" stroke-width="12" opacity=".7"/>`;
+    const pine = sprigs(ring(R + 6, 20, 0, 18).concat(ring(R - 4, 20, .5, 16), ring(R + 1, 20, .25, 14)));
+    seed = s0;
+    const up = sp.y > H / 2 ? -1 : 1, top = -90 * -up;            // the bow's side: away from the screen edge
+    const at = (deg, d) => [sp.x + Math.cos(deg * Math.PI / 180) * d, sp.y + Math.sin(deg * Math.PI / 180) * d];
+    const sprig = (deg) => { const [x, y] = at(deg, R + 2);
+      return `<g filter="url(#sh)">${hollyLeaf(x, y, deg + 60, .75)}${hollyLeaf(x, y, deg - 120, .75)}</g>
+        <g filter="url(#shs)">${berry(x - 4, y - 3, 5)}${berry(x + 4, y - 2, 5)}${berry(x, y + 4, 4.6)}</g>`; };
+    const [bx, by] = at(up < 0 ? -90 : 90, R + 6);
+    return `<g filter="url(#sh)">${body}${pine}</g>${sprig(top + 115)}${sprig(top - 115)}${bow(bx, by, .36, true)}`;
+  },
+  // A poinsettia: six long bracts in the frame's own cloth edged and veined in its metal,
+  // six short gilded ones over them, and dark leaves between; the medallion is its heart.
+  poinsettia(sp){
+    const In = GARNISH[LOGO];
+    let g = "";
+    for (let i = 0; i < 6; i++) g += bract(sp, In + 30 + i * 60, sp.r + 34, 12, "url(#holly)", "#0a3519", 1, "#9fdcae");
+    for (let i = 0; i < 6; i++) g += bract(sp, In + i * 60, sp.r + 44, 18, BP.bract, "url(#goldV)", 1.8, METAL.bar[1]);
+    for (let i = 0; i < 6; i++) g += bract(sp, In + 30 + i * 60, sp.r + 22, 11, "url(#goldV)", METAL.bar[4], 1, METAL.bar[0]);
+    return `<g filter="url(#sh)">${g}</g>`;
+  },
+  // A seal: a ring of the frame's cloth between two gilt rims round the bezel, "VICTORY WORLD
+  // OUTREACH" lettered over the top, three small stars under it and a sprig of holly at its side.
+  seal(sp){
+    const { r1, r2, rt } = sealR(sp), ink = BP.ink, dash = BP.dash ? ` stroke-dasharray="${BP.dash}"` : "";
+    // The holly sits on the rim where it faces along the bottom (or top) edge, towards the middle.
+    const In = GARNISH[LOGO], ha = { bottomleft: 45, bottomright: 135, topleft: -45, topright: -135 }[LOGO] * Math.PI / 180;
+    const hx = sp.x + Math.cos(ha) * r2, hy = sp.y + Math.sin(ha) * r2;
+    return `<circle cx="${sp.x}" cy="${sp.y}" r="${f1((r1 + r2) / 2)}" fill="none" stroke="${BP.ring}" stroke-width="${r2 - r1}"/>
+      <circle cx="${sp.x}" cy="${sp.y}" r="${r2}" fill="none" stroke="url(#gold)" stroke-width="3.2"/>
+      <circle cx="${sp.x}" cy="${sp.y}" r="${r2 - 4}" fill="none" stroke="${ink}" stroke-width=".9" opacity=".8"${dash}/>
+      <circle cx="${sp.x}" cy="${sp.y}" r="${r1 + 1}" fill="none" stroke="${ink}" stroke-width=".9" opacity=".8"${dash}/>
+      ${sealWords(sp, rt, ink)}${sealStars(sp, (r1 + r2) / 2, ink, 6)}
+      <g filter="url(#sh)">${hollyLeaf(hx, hy, In + 20, .8)}${hollyLeaf(hx, hy, In + 160, .8)}</g>
+      <g filter="url(#shs)">${berry(hx - 3, hy - 4, 5.2)}${berry(hx + 4, hy - 1, 5.2)}${berry(hx - 1, hy + 4, 4.8)}</g>`;
+  },
+};
+// The plain frames' badges, in the fine gold line of the frame itself: a seal of the frame's
+// own colour between gold rules, a gold laurel tied at the foot, and a poinsettia in outline.
+const PLAIN_BADGE = {
+  seal(sp){
+    const g = S.plate.color, { r1, r2, rt } = sealR(sp), ring = (r, w, o) => `<circle cx="${sp.x}" cy="${sp.y}" r="${f1(r)}" fill="none" stroke="${g}" stroke-width="${w}" opacity="${o}"/>`;
+    return `<circle cx="${sp.x}" cy="${sp.y}" r="${f1((r1 + r2) / 2)}" fill="none" stroke="${S.panel}" stroke-width="${r2 - r1}"/>
+      ${ring(r2, 1.6, 1)}${ring(r2 - 4, .7, .6)}${ring(r1 + 1.5, .7, .6)}${sealWords(sp, rt, g)}${sealStars(sp, (r1 + r2) / 2, g, 5.5)}`;
+  },
+  wreath(sp){
+    const g = S.plate.color, R = sp.r + 19, at = (deg, d) => [sp.x + Math.cos(deg * Math.PI / 180) * d, sp.y + Math.sin(deg * Math.PI / 180) * d];
+    const leaf = (x, y, rot, s) => `<path transform="translate(${f1(x)},${f1(y)}) rotate(${f1(rot)}) scale(${s})" d="M0,0 C4,-4 11,-4 15,0 C11,4 4,4 0,0Z"/>`;
+    let leaves = "", stems = "";
+    for (const side of [1, -1]) {      // right branch (angles falling), then left (rising)
+      const a0 = 90 - side * 10, a1 = 90 - side * 140, [sx, sy] = at(a0, R), [ex, ey] = at(a1, R);
+      stems += `M${f1(sx)},${f1(sy)} A${R},${R} 0 0 ${side > 0 ? 0 : 1} ${f1(ex)},${f1(ey)}`;
+      for (let i = 0; i < 9; i++) for (const k of [1, -1]) {           // a pair at each step: outside, inside
+        const deg = 90 - side * (18 + i * 15 + (k < 0 ? 7 : 0)), dir = deg - side * 90, [x, y] = at(deg, R);
+        leaves += leaf(x, y, dir + side * k * 32, 1 - i * .035);
+      }
+    }
+    const [kx, ky] = at(90, R), [tx, ty] = at(-90, R);
+    return `<g fill="${g}"><path d="${stems}" fill="none" stroke="${g}" stroke-width="1.4"/>${leaves}
+      <circle cx="${f1(kx)}" cy="${f1(ky)}" r="3.4"/></g>
+      <path d="M${f1(kx)},${f1(ky)} q-4,7 -11,10 M${f1(kx)},${f1(ky)} q4,7 11,10" fill="none" stroke="${g}" stroke-width="1.4" stroke-linecap="round"/>
+      ${star(tx, ty, 7, g, .4)}`;
+  },
+  poinsettia(sp){
+    const g = S.plate.color, In = GARNISH[LOGO];
+    let out = "";
+    for (let i = 0; i < 6; i++) out += bract(sp, In + i * 60, sp.r + 42, 17, mix(S.panel, g, .2), g, 1.5, g);
+    for (let i = 0; i < 6; i++) out += bract(sp, In + 30 + i * 60, sp.r + 24, 11, g, mix(S.panel, g, .45), 1, mix(S.panel, g, .3));
+    return out;
+  },
+};
+// A spray of holly and pine tucked behind the coin on the side facing the picture, for a coin
+// riding on the scripture plate (logo=plate). The angle each spot faces (degrees, SVG: 90 is
+// down); the corner badges use the corners' angles too.
+const GARNISH = { topleft: 45, topright: 135, bottomleft: -45, bottomright: -135, plate: 192 };
+function garnish(sp){
+  const A = GARNISH[LOGO];
+  if (A == null || CORNER_LOGO || PLAIN_STYLE || FAMILY === "candycane" || FAMILY === "ornaments") return "";
+  const k = sp.r / 60, ux = Math.cos(A * Math.PI / 180), uy = Math.sin(A * Math.PI / 180);
+  const at = (d, side) => [sp.x + ux * d - uy * side, sp.y + uy * d + ux * side];   // d out from the centre, side across
+  const [px, py] = at(sp.r - 8 * k, 0);                // the stems start tucked under the coin
+  const s0 = seed; seed = 4242;                        // its own needles; the border's stay put
+  const pine = sprigs([[px, py, A - 50, 58 * k], [px, py, A + 50, 58 * k], [px, py, A - 14, 44 * k], [px, py, A + 14, 44 * k]]);
+  seed = s0;
+  const B3 = [at(sp.r + 15 * k, -7 * k), at(sp.r + 15 * k, 7 * k), at(sp.r + 22 * k, 0)];
+  return `<g filter="url(#sh)">${pine}</g>
+    <g filter="url(#sh)">${hollyLeaf(px, py, A - 30, 1.15 * k)}${hollyLeaf(px, py, A + 30, 1.15 * k)}</g>
+    <g filter="url(#shs)">${B3.map(([x, y]) => berry(x, y, 6.5 * k)).join("")}</g>`;
+}
+// The lights mount: little bulbs set into its bezel (their glow is on the effects layer).
+const BULB_C = ["#ff4b4b", "#ffcf5c", "#fff3d8", "#ffcf5c"];
+const bezelBulbs = (sp, w) => {
+  const rr = sp.r + 2 + w / 2, n = 2 * Math.round(Math.PI * rr / 15);
+  return Array.from({ length: n }, (_, i) => { const a = (i + .5) / n * 2 * Math.PI - Math.PI / 2;
+    return { x: sp.x + Math.cos(a) * rr, y: sp.y + Math.sin(a) * rr, c: BULB_C[i % 4], i }; });
+};
+function coinMount(){
+  if (!SPOT) return "";
+  const sp = SPOT, M = MOUNT[FAMILY] || { ring: S.plate.color, width: 2, key: "none" }, w = M.width, r0 = sp.r + 2;
+  const under = CORNER_LOGO ? (PLAIN_STYLE ? PLAIN_BADGE : BADGE_DRAW)[BADGE](sp) : M.under ? M.under(sp) : "";
+  const bulbs = M.bulbs ? bezelBulbs(sp, w).map(b => `<circle cx="${f1(b.x)}" cy="${f1(b.y)}" r="2.6" fill="${b.c}" stroke="#3b2a0a" stroke-width=".6"/>
+    <circle cx="${f1(b.x - .7)}" cy="${f1(b.y - .8)}" r=".9" fill="#fff" opacity=".9"/>`).join("") : "";
+  // The well the coin turns in is see-through: the badge and its shadow are cut away inside
+  // the ring, and only a light smoked tint (WELL) stays, so as the coin turns edge-on the
+  // camera shows through behind it rather than a dark disc.
+  // (The ring itself still casts its shadow out over the badge.)
+  const hole = r0 + 1;
+  return `${garnish(sp)}<mask id="well" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+      <rect width="${W}" height="${H}" fill="#fff"/><circle cx="${sp.x}" cy="${sp.y}" r="${hole}" fill="#000"/></mask>
+    <g filter="url(#sh)" mask="url(#well)">${under}
+      <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w / 2}" fill="none" stroke="#000" stroke-width="${w}"/></g>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${hole}" fill="url(#recess)" opacity="${WELL}"/>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w / 2}" fill="none" stroke="${M.ring}" stroke-width="${w}"/>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w + .5}" fill="none" stroke="${M.key || "#5d4012"}" stroke-width="1"/>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + .5}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="1.5"/>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w - 1.2}" fill="none" stroke="#fff6d6" stroke-opacity=".45" stroke-width=".8"/>${bulbs}`;
+}
+// What of the mount moves: the bezel bulbs' glow, twinkling slowly.
+function coinFx(){
+  if (!SPOT || !(MOUNT[FAMILY] || {}).bulbs) return "";
+  return bezelBulbs(SPOT, MOUNT[FAMILY].width).map(b => `<circle class="tw" style="--d:${(2.6 + (b.i * 7 % 11) * .22).toFixed(2)}s;--o:-${(b.i * 0.37 % 3).toFixed(2)}s;--lo:.3" cx="${f1(b.x)}" cy="${f1(b.y)}" r="7" fill="${b.c}" opacity=".55" filter="url(#bloom)"/>`).join("");
+}
+// The coin's own picture box: the medallion fills 90% of the canvas it is drawn in.
+const coinBox = (sp) => { const d = sp.r * 2 / 0.9; return { x: sp.x - d / 2, y: sp.y - d / 2, d }; };
+
+// "Merry Christmas from  [emblem]  Victory World Outreach" - the words either side of the
+// emblem (or the medallion), at the style's size (CREST_TEXT) unless they need to shrink.
+function greeting(o){
+  if (!GREET || PLATE) return "";
+  const [L, Rw] = GWORDS;
+  o = Object.assign({}, o, { half: CT.half, size: CT.size });
+  const avail = SOLO ? C.w - 2 * CT.pad : C.w / 2 - o.half - 16 - CT.pad;
+  const size = Math.min(o.size, ...[L, Rw].filter(Boolean).map(s => o.size * avail / textWidth(s, o.size)));
+  const txt = (fill, extra) => {
+    const one = (s, x, a) => `<text x="${f1(x)}" y="${f1(o.y)}" text-anchor="${a}" font-family="${FONT}" font-style="italic" font-weight="700" font-size="${f1(size)}" letter-spacing=".5" fill="${fill}" ${extra || ""}>${esc(s)}</text>`;
+    if (SOLO) return one(L, W / 2, "middle");
+    return one(L, W / 2 - o.half - 16, "end") + (Rw ? one(Rw, W / 2 + o.half + 16, "start") : "");
+  };
+  return `${o.glow ? `<g filter="url(#bloom)" opacity=".8">${txt(o.glow)}</g>` : ""}
+    <g filter="url(#shs)">${txt(o.fill, o.stroke ? `stroke="${o.stroke}" stroke-width=".7" paint-order="stroke"` : "")}</g>`;
+}
+
+// Snowflakes woven faintly into the band (not on the crest or the panel - text sits there).
+function snowDust(n, op, col){
+  if (PLATE) return "";
+  let d = "", k = 0, guard = 0;
+  while (k < n && guard++ < 40000) {
+    const x = rnd() * W, y = rnd() * H;
+    const band = x < B - 2 || x > W - B + 2 || y < B - 2 || y > H - B + 2;
+    if (!band || (y < C.bottom + 4 && x > C.x - 10 && x < C.x + C.w + 10)) continue;
+    k++;
+    const r = 2.5 + rnd() * 4, a0 = rnd();
+    for (let a = 0; a < 3; a++) { const an = a0 + a * Math.PI / 3; d += `M${f1(x - Math.cos(an) * r)},${f1(y - Math.sin(an) * r)}L${f1(x + Math.cos(an) * r)},${f1(y + Math.sin(an) * r)}`; }
+  }
+  return `<path d="${d}" stroke="${col || "#fff"}" stroke-width="1.1" stroke-linecap="round" fill="none" opacity="${op}"/>`;
+}
+// Slow sparkles around the greeting (n) and in each corner arrangement (perCorner), on the FX layer.
+function sparkles(n, perCorner = 3){
+  if (PLATE) return "";
+  let g = "";
+  const spots = [];
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 ? 1 : -1;
+    spots.push([W / 2 + side * (C.w / 2 - 30 - rnd() * (C.w / 2 - 80)), 8 + rnd() * (C.bottom - 6), true]);
+  }
+  // The greeting's words (at full size; they only ever shrink): the crest's sparkles twinkle
+  // round them, never on a letter.
+  const wd = (str) => textWidth(str, CT.size), [gL, gR] = GWORDS, ga = W / 2 - CT.half - 16, gb = W / 2 + CT.half + 16;
+  const words = !GREET ? [] : SOLO ? [[W / 2 - wd(gL) / 2, W / 2 + wd(gL) / 2]] : [[ga - wd(gL), ga]].concat(gR ? [[gb, gb + wd(gR)]] : []);
+  [[ix, iy, 1, 1], [ix + iw, iy, -1, 1], [ix, iy + ih, 1, -1], [ix + iw, iy + ih, -1, -1]].forEach(([cx, cy, sx, sy]) => {
+    for (let i = 0; i < perCorner; i++) spots.push([cx + sx * (30 + rnd() * 120), cy + sy * (rnd() * 30 - 10)]);
+  });
+  for (const [x, y, crest] of spots) {
+    const d = (3 + rnd() * 4).toFixed(1), o = (rnd() * 6).toFixed(1), r = 5 + rnd() * 5;
+    if (crest && words.some(([a, b]) => x > a - r * 1.2 && x < b + r * 1.2)) continue;
+    if (SPOT && Math.hypot(x - SPOT.x, y - SPOT.y) < SPOT.r + 50 || !clearOfBadge(x, y, 70)) continue;   // clear of the medallion and its badge
+    g += `<g class="tw" style="--d:${d}s;--o:-${o}s;--lo:0"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * 1.15)}" fill="url(#sparkG)" opacity=".6"/>${star(x, y, r, "#fffdf0", .14)}</g>`;
+  }
+  return g;
+}
+
+/* ================================================================= styles */
+const DRAW = {
+
+  santa(){
+    // Velvet red; a belt of stitched leather across the top; a crest carrying a polished
+    // buckle; and a deep, layered fur cuff: a soft base, shaded puffs, then fine fibres.
+    const pts = trimPts(5);
+    let puffs = "", fibres = "";
+    for (const p of pts) {
+      const o = rnd() * 8 - 1, r = 9 + rnd() * 7, x = p.x + p.nx * o, y = p.y + p.ny * o;
+      puffs += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}"/>`;
+      for (let k = 0; k < 2; k++) {
+        const a = Math.atan2(p.ny, p.nx) + (rnd() - .5) * 2.6, len = 5 + rnd() * 9, ox = x + (rnd() - .5) * r, oy = y + (rnd() - .5) * r;
+        fibres += `M${f1(ox)},${f1(oy)}l${f1(Math.cos(a) * len)},${f1(Math.sin(a) * len)}`;
+      }
+    }
+    const base = polyline(pts, () => 3);
+    const bw = 18, yb = B / 2 - 1, yd = C.bottom / 2 + 2, dx = 60;
+    const beltPath = `M0,${yb} H${C.x - dx} C${C.x},${yb} ${C.x},${yd} ${C.x + dx},${yd} H${C.x + C.w - dx} C${C.x + C.w},${yd} ${C.x + C.w},${yb} ${C.x + C.w + dx},${yb} H${W}`;
+    return `<defs>${DEFS}${FESTIVE_DEFS}${SHEEN}
+        <linearGradient id="vel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c41a27"/><stop offset=".5" stop-color="#94101b"/><stop offset="1" stop-color="#b3161f"/></linearGradient>
+        <radialGradient id="puff" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f3efe8"/><stop offset="1" stop-color="#cfc8bd"/></radialGradient>
+        <linearGradient id="leather" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3330"/><stop offset=".45" stop-color="#141211"/><stop offset="1" stop-color="#050505"/></linearGradient>
+        <linearGradient id="leatherS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2522"/><stop offset="1" stop-color="#0b0a0a"/></linearGradient>
+        <filter id="fluff"><feGaussianBlur stdDeviation=".6"/></filter></defs>
+      ${frameBody("url(#vel)")}
+      <g clip-path="url(#clipBand)">
+        <path d="${beltPath}" fill="none" stroke="url(#leatherS)" stroke-width="${bw}"/>
+        <path d="${beltPath}" fill="none" stroke="#6d6058" stroke-width="${bw - 6}" stroke-dasharray="6 5" opacity=".8"/>
+        <path d="${beltPath}" fill="none" stroke="url(#leatherS)" stroke-width="${bw - 8}"/>
+      </g>
+      <g clip-path="url(#clipBand)">${snowDust(140, .35)}</g>
+      ${panel()}
+      ${picShadow()}
+      <g filter="url(#sh)">
+        <path d="${base}" fill="none" stroke="#ece7df" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+        <g fill="url(#puff)" filter="url(#fluff)">${puffs}</g>
+      </g>
+      <path d="${fibres}" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity=".75"/>
+      ${GREET && !PLATE ? `<g filter="url(#sh)">
+        <rect x="${C.x + 46}" y="${yd - 22}" width="${C.w - 92}" height="44" rx="10" fill="url(#leather)"/>
+        <path d="M${C.x + 56},${yd - 17} H${C.x + C.w - 56} M${C.x + 56},${yd + 17} H${C.x + C.w - 56}" stroke="#6d6058" stroke-width="1" stroke-dasharray="6 5" opacity=".85"/>
+      </g>` : ""}
+      ${greeting({ half: 56, y: yd + 9.5, size: 29, fill: "url(#goldV)", stroke: "#3b2a08" })}
+      ${corners(CORNER.santa)}
+      ${panelHolly()}
+      ${LOGO === "crest" ? "" : F(`<g transform="translate(${W / 2},${C.bottom / 2 + 2}) scale(.8)" filter="url(#sh)">
+        <rect x="-62" y="-30" width="124" height="60" rx="9" fill="url(#leather)"/>
+        <rect x="-62" y="-30" width="124" height="60" rx="9" fill="none" stroke="url(#goldV)" stroke-width="11"/>
+        <rect x="-56" y="-24" width="112" height="48" rx="5" fill="none" stroke="#fff5cf" stroke-width="1" opacity=".55"/>
+        <rect x="-67" y="-35" width="134" height="70" rx="12" fill="none" stroke="#5d4012" stroke-width="1"/>
+        <rect x="-5" y="-17" width="10" height="34" rx="3" fill="url(#goldV)" stroke="#7d5718" stroke-width=".8"/>
+      </g>`)}
+      ${coinMount()}
+      <!--FX-->${sparkles(10)}`;
+  },
+
+  tinsel(){
+    // Burgundy velvet wrapped in a two-tone tinsel rope: a darker back layer, a bright front
+    // layer that spirals (the wave), metallic highlights, and glints that come and go.
+    const back = ["#7a5518", "#9c7224", "#b5862c"], front = ["#f7dc86", "#e8bd52", "#fff3c9", "#d9a83a", "#ffe9a6"];
+    const pb = back.map(() => ""), pf = front.map(() => "");
+    const pts = trimPts(2);
+    for (const p of pts) {
+      const wave = Math.sin(p.s / 26) * 5;
+      for (let k = 0; k < 2; k++) {
+        const o = rnd() * 18 - 6, a = rnd() * Math.PI * 2, len = 8 + rnd() * 14, i = Math.floor(rnd() * back.length);
+        pb[i] += `M${f1(p.x + p.nx * o)},${f1(p.y + p.ny * o)}l${f1(Math.cos(a) * len)},${f1(Math.sin(a) * len)}`;
+      }
+      for (let k = 0; k < 3; k++) {
+        const o = wave + rnd() * 10 - 3, a = rnd() * Math.PI * 2, len = 5 + rnd() * 11, i = Math.floor(rnd() * front.length);
+        pf[i] += `M${f1(p.x + p.nx * o)},${f1(p.y + p.ny * o)}l${f1(Math.cos(a) * len)},${f1(Math.sin(a) * len)}`;
+      }
+    }
+    const core = polyline(pts, (p) => Math.sin(p.s / 26) * 5 + 2);
+    let glints = "";
+    for (const p of trimPts(120)) {
+      const d = (2.5 + rnd() * 3.5).toFixed(1), o = (rnd() * 5).toFixed(1), r = 7 + rnd() * 6;
+      const x = p.x + p.nx * (Math.sin(p.s / 26) * 5 + 2), y = p.y + p.ny * (Math.sin(p.s / 26) * 5 + 2);
+      if (!clearOfBadge(x, y, 64)) continue;
+      glints += `<g class="tw" style="--d:${d}s;--o:-${o}s;--lo:0"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * 1.6)}" fill="url(#glintGlow)"/>${star(x, y, r, "#fffdf0", .12)}</g>`;
+    }
+    return `<defs>${DEFS}${FESTIVE_DEFS}${SHEEN}
+        <linearGradient id="burg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a1222"/><stop offset=".5" stop-color="#5a0812"/><stop offset="1" stop-color="#7a0f1d"/></linearGradient>
+        <radialGradient id="glintGlow"><stop offset="0" stop-color="#fff6cf" stop-opacity=".9"/><stop offset="1" stop-color="#fff6cf" stop-opacity="0"/></radialGradient></defs>
+      ${frameBody("url(#burg)")}
+      <g clip-path="url(#clipBand)">${snowDust(160, .3)}</g>
+      ${panel()}
+      ${picShadow()}
+      <g filter="url(#sh)">
+        <path d="${core}" fill="none" stroke="#6b4a14" stroke-width="10" stroke-linecap="round" opacity=".9"/>
+        <g stroke-width="1.3" stroke-linecap="round" fill="none">${pb.map((d, i) => `<path d="${d}" stroke="${back[i]}"/>`).join("")}</g>
+      </g>
+      <g stroke-width="1.2" stroke-linecap="round" fill="none">${pf.map((d, i) => `<path d="${d}" stroke="${front[i]}"/>`).join("")}</g>
+      ${greeting({ half: 38, y: C.bottom / 2 + 16, size: 38, fill: "url(#goldV)", stroke: "#3b1a08" })}
+      ${corners(CORNER.tinsel)}
+      ${panelHolly()}
+      ${LOGO === "crest" ? "" : F(`<g transform="translate(${W / 2},${C.bottom / 2 + 4})" filter="url(#sh)">
+        <circle r="34" fill="url(#burg)" stroke="url(#goldV)" stroke-width="4"/>
+        ${star(0, 0, 26, "url(#goldV)", .38)}
+        <circle r="4" fill="#fff8dc"/>
+      </g>`)}
+      ${coinMount()}
+      <!--FX-->${glints}${sparkles(12)}`;
+  },
+
+  candycane(){
+    // Glossy candy-cane stripes: the band is shaded like a rounded stick (light down its
+    // middle, darker at both edges), with a white pinstriped inner cuff, peppermint swirls in
+    // the corners and a holly sprig on a gilded roundel in the crest.
+    const mid = `M${B / 2 + R},${B / 2} H${W - B / 2 - R} A${R},${R} 0 0 1 ${W - B / 2},${B / 2 + R} V${H - B / 2 - R} A${R},${R} 0 0 1 ${W - B / 2 - R},${H - B / 2} H${B / 2 + R} A${R},${R} 0 0 1 ${B / 2},${H - B / 2 - R} V${B / 2 + R} A${R},${R} 0 0 1 ${B / 2 + R},${B / 2} Z`;
+    return `<defs>${DEFS}${FESTIVE_DEFS}${SHEEN}
+        <pattern id="cane" width="46" height="46" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="46" height="46" fill="#fbfaf7"/><rect width="20" height="46" fill="#c8121f"/>
+          <rect x="20" width="3" height="46" fill="#e9b9bc"/><rect x="31" width="5" height="46" fill="#c8121f" opacity=".9"/></pattern>
+        <linearGradient id="vel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d21c28"/><stop offset=".5" stop-color="#9c0e19"/><stop offset="1" stop-color="#c0141f"/></linearGradient></defs>
+      ${frameBody("url(#cane)", { grain: .05, sheen: false })}
+      <g clip-path="url(#clipBand)">
+        <path d="${mid}" fill="none" stroke="#fff" stroke-width="10" opacity=".35" filter="url(#soft4)"/>
+        <rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#000" stroke-width="14" opacity=".22" filter="url(#soft4)"/>
+      </g>
+      ${panel()}
+      ${picShadow(.5)}
+      <path d="${EDGE}" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="12"/>
+      <path d="${EDGE}" fill="none" stroke="#ffffff" stroke-width="8"/>
+      <path d="${EDGE}" fill="none" stroke="#c8121f" stroke-width="1.5" stroke-dasharray="14 8"/>
+      ${GREET && !PLATE ? `<g filter="url(#sh)">
+        <path d="M${C.x + 30},${C.bottom / 2 - 20} H${C.x + C.w - 30} l-14,22 l14,22 H${C.x + 30} l14,-22z" fill="#fbfaf7"/>
+        <path d="M${C.x + 44},${C.bottom / 2 - 15} H${C.x + C.w - 44} M${C.x + 44},${C.bottom / 2 + 19} H${C.x + C.w - 44}" stroke="#c8121f" stroke-width="1.4" stroke-dasharray="10 6"/>
+      </g>` : ""}
+      ${greeting({ half: 44, y: C.bottom / 2 + 13, size: 32, fill: "#b3101c" })}
+      ${corners(CORNER.candycane)}
+      ${panelHolly()}
+      ${LOGO === "crest" ? "" : F(`<g transform="translate(${W / 2},${C.bottom / 2 + 4})" filter="url(#sh)">
+        <circle r="40" fill="#fbfaf7" stroke="url(#goldV)" stroke-width="5"/>
+        <circle r="33" fill="none" stroke="#c8121f" stroke-width="1.2" stroke-dasharray="4 4"/>
+        ${hollyLeaf(-2, 4, -155, .95)}${hollyLeaf(2, 4, -25, .95)}${hollyLeaf(0, 6, 90, .7)}
+        ${berry(-7, 3, 7)}${berry(7, 3, 7)}${berry(0, -5, 7)}
+      </g>`)}
+      ${coinMount()}
+      <!--FX-->${sparkles(8)}`;
+  },
+
+  lights(){
+    // A full evergreen garland: three depths of needles (dark under-layer, mid, frosted tips),
+    // red berries and small gold baubles tucked in, a twisted two-strand wire, and glass
+    // bulbs with metal caps that glow and breathe out of step.
+    const layers = [["#06180e", "#0a2414"], ["#0f3a22", "#174d2e", "#1d5c37"], ["#2a7346", "#3b8a57", "#9cc9a6"]];
+    const paths = layers.map(l => l.map(() => ""));
+    const pts = trimPts(2.2);
+    for (const p of pts) layers.forEach((cols, li) => {
+      const n = li === 2 ? 1 : 2;
+      for (let k = 0; k < n; k++) {
+        const o = (li === 0 ? 2 : li === 1 ? 4 : 7) + (rnd() * 22 - 12), a = Math.atan2(p.ny, p.nx) + (rnd() - .5) * 2.8;
+        const len = (li === 2 ? 5 : 9) + rnd() * (li === 2 ? 7 : 12), i = Math.floor(rnd() * cols.length);
+        paths[li][i] += `M${f1(p.x + p.nx * o)},${f1(p.y + p.ny * o)}l${f1(Math.cos(a) * len)},${f1(Math.sin(a) * len)}`;
+      }
+    });
+    let tucks = "";
+    trimPts(150).forEach((p, i) => {
+      const o = 4 + rnd() * 6, x = p.x + p.nx * o + 20 * p.ny, y = p.y + p.ny * o - 20 * p.nx;
+      tucks += i % 2 ? bauble(+f1(x), +f1(y), 7, "#c9a24b", "#fff0b8")
+        : [[0, 0], [6, 3], [2, 7]].map(([a, b]) => `<circle cx="${f1(x + a)}" cy="${f1(y + b)}" r="4" fill="url(#berry)"/>`).join("");
+    });
+    const wireOff = (k) => (p) => 7 + Math.sin(p.s / 23 + k) * 4;
+    const wirePts = trimPts(4);
+    const colors = [["#ff3a3a", "#ffd0d0"], ["#fff3d6", "#ffffff"], ["#ffc24a", "#fff0c2"], ["#ffffff", "#ffffff"], ["#ff3a3a", "#ffd0d0"], ["#4fb3ff", "#d8f0ff"]]
+      .filter(c => c[0] !== "#4fb3ff");     // red, warm white, gold, white - no blue: keep it red & white
+    let glow = "", bulbs = "";
+    trimPts(52).forEach((p, i) => {
+      const [c, h] = colors[i % colors.length];
+      const o = wireOff(0)(p) + 10, x = p.x + p.nx * o, y = p.y + p.ny * o;
+      const rot = Math.atan2(p.ny, p.nx) * 180 / Math.PI - 90;
+      const d = (2.6 + rnd() * 2.6).toFixed(1), off = (rnd() * 4).toFixed(1);
+      if (!clearOfBadge(x, y, 66)) return;
+      glow += `<circle class="tw" style="--d:${d}s;--o:-${off}s;--lo:.35" cx="${f1(x)}" cy="${f1(y)}" r="22" fill="${c}" opacity=".55" filter="url(#bloom)"/>`;
+      bulbs += `<g transform="translate(${f1(x)},${f1(y)}) rotate(${f1(rot)})">
+        <rect x="-4" y="-14" width="8" height="7" rx="1.2" fill="url(#cap)"/>
+        <path d="M0,-8 C7,-6 8,4 5,10 C3,14 -3,14 -5,10 C-8,4 -7,-6 0,-8Z" fill="${c}" stroke="#000" stroke-opacity=".25" stroke-width=".8"/>
+        <path d="M-2.5,-4 C-4,0 -4,5 -2.5,8" fill="none" stroke="${h}" stroke-width="1.8" stroke-linecap="round" opacity=".9"/>
+        <circle class="tw" style="--d:${d}s;--o:-${off}s;--lo:.55" cx="0" cy="3" r="3.2" fill="#fff" opacity=".85"/></g>`;
+    });
+    return `<defs>${DEFS}${FESTIVE_DEFS}${SHEEN}
+        <linearGradient id="pine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#103322"/><stop offset="1" stop-color="#071a10"/></linearGradient>
+        <linearGradient id="cap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a4a4a"/><stop offset=".5" stop-color="#bdbdbd"/><stop offset="1" stop-color="#3a3a3a"/></linearGradient>
+        <linearGradient id="vel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d21c28"/><stop offset=".5" stop-color="#9c0e19"/><stop offset="1" stop-color="#c0141f"/></linearGradient></defs>
+      ${frameBody("url(#pine)", { grain: .08 })}
+      <g clip-path="url(#clipBand)">${snowDust(140, .28)}</g>
+      ${panel()}
+      ${picShadow(.6)}
+      <g stroke-linecap="round" fill="none" filter="url(#sh)">
+        ${paths[0].map((d, i) => `<path d="${d}" stroke="${layers[0][i]}" stroke-width="3"/>`).join("")}
+        ${paths[1].map((d, i) => `<path d="${d}" stroke="${layers[1][i]}" stroke-width="2.4"/>`).join("")}
+      </g>
+      <g stroke-linecap="round" fill="none">${paths[2].map((d, i) => `<path d="${d}" stroke="${layers[2][i]}" stroke-width="1.6"/>`).join("")}</g>
+      <g filter="url(#shs)">${tucks}</g>
+      <path d="${polyline(wirePts, wireOff(0))}" fill="none" stroke="#151515" stroke-width="1.8"/>
+      <path d="${polyline(wirePts, wireOff(2.2))}" fill="none" stroke="#2a2a2a" stroke-width="1.4"/>
+      ${corners(CORNER.lights)}
+      ${panelHolly()}
+      ${greeting({ half: 40, y: C.bottom / 2 + 16, size: 38, fill: "#fff6dc", glow: "#ffcf6a" })}
+      ${LOGO === "crest" ? "" : F(`<g transform="translate(${W / 2},${C.bottom / 2 + 4})">
+        <circle r="46" fill="#ffe9a0" opacity=".35" filter="url(#bloom)"/>
+        <g filter="url(#sh)">${star(0, 0, 30, "url(#goldV)", .36)}</g>
+        ${star(0, 0, 12, "#fffbe8", .4)}
+      </g>`)}
+      ${coinMount()}
+      <!--FX-->${glow}${bulbs}${coinFx()}${sparkles(8)}`;
+  },
+
+  ornaments(){
+    // The quiet one: velvet with a gilded rail, a damask weave and a second rule inside the
+    // edge, "Merry Christmas" alone on the crest, pine and holly with one glass bauble in the
+    // corners, and the medallion set into a corner of its own (see BADGE).
+    const [dL, dD] = OP.dmk, [oL, oD] = OP.dmkOp || [.13, .22], txt = OP.text || { fill: "url(#goldV)", stroke: "#3b1a08" };
+    return `<defs>${DEFS}${FESTIVE_DEFS}${SHEEN}
+        <linearGradient id="vel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${OP.vel[0]}"/><stop offset=".5" stop-color="${OP.vel[1]}"/><stop offset="1" stop-color="${OP.vel[2]}"/></linearGradient>
+        <pattern id="dmkL" patternUnits="userSpaceOnUse" width="60" height="90">${DAMASK(dL)}</pattern>
+        <pattern id="dmkD" patternUnits="userSpaceOnUse" width="60" height="90">${DAMASK(dD)}</pattern>
+        <clipPath id="clipPlate"><path d="${PLATE_FILL}"/></clipPath></defs>
+      ${frameBody("url(#vel)")}
+      <g clip-path="url(#clipBand)">${weave(oL, oD)}${snowDust(70, .22, OP.flakes)}</g>
+      ${panel()}
+      ${PLATE ? `<g clip-path="url(#clipPlate)">${weave(oL * .45, oD * .45)}</g>` : ""}
+      ${picShadow()}
+      ${rails(3, OP.rail || METAL.key)}
+      ${innerRule(11, 1.4, "url(#gold)")}
+      ${greeting({ half: 50, y: C.bottom / 2 + 16, size: 38, fill: txt.fill, stroke: txt.stroke })}
+      ${corners(CORNER.ornaments)}
+      ${panelHolly()}
+      ${PLATE ? bow(W / 2, t.top, .6, true) : LOGO === "crest" || GREET ? "" : bow(W / 2, C.bottom / 2 + 2, .78)}
+      ${coinMount()}
+      <!--FX-->${sparkles(0, 1)}`;
+  },
+
+  "ornaments-emerald"(){ return DRAW.ornaments(); },
+  "ornaments-midnight"(){ return DRAW.ornaments(); },
+  "ornaments-royal"(){ return DRAW.ornaments(); },
+  "ornaments-onyx"(){ return DRAW.ornaments(); },
+  "ornaments-snow"(){ return DRAW.ornaments(); },
+
+  // The original plain frames.
+  evergreen(){ return DRAW.plain(); },
+  candlelight(){ return DRAW.plain(); },
+  plain(){
+    const g = S.plate.color;
+    return `<defs>${DEFS}</defs>
+      ${F(`<path d="${SCREEN} ${EDGE}" fill="${S.panel}" fill-rule="evenodd" filter="url(#sh)"/>
+      <path d="${EDGE}" fill="none" stroke="${g}" stroke-width="1.5"/>`)}
+      ${panel()}
+      ${F(`${LOGO === "crest" ? "" : star(W / 2, B / 2, 11, g)}
+      ${LOGO === "crest" ? `<path d="M${W / 2 - 190},${B / 2} H${W / 2 - 48} M${W / 2 + 48},${B / 2} H${W / 2 + 190}" stroke="${g}" stroke-width="1" opacity=".55"/>`
+        : `<path d="M${W / 2 - 150},${B / 2} H${W / 2 - 22} M${W / 2 + 22},${B / 2} H${W / 2 + 150}" stroke="${g}" stroke-width="1" opacity=".55"/>`}`)}
+      ${PLATE ? star(W / 2, t.top, 11, g) : ""}
+      ${coinMount()}`;
+  },
+};
+
+// Everything after <!--FX--> moves, so it goes on its own layer; it reuses the base layer's
+// gradients and filters by id, which works because both SVGs live in the same document.
+const [still, moving] = DRAW[STYLE]().split("<!--FX-->");
+baseEl.innerHTML = still;
+fxEl.innerHTML = moving || "";
+
+// The medallion turns in its own small canvas, over the frame and its FX layer.
+if (SPOT && !PLATE) {
+  const cv = document.getElementById("coin"), b = coinBox(SPOT);
+  Object.assign(cv.style, { left: b.x + "px", top: b.y + "px", width: b.d + "px", height: b.d + "px" });
+  cv.width = cv.height = Math.round(b.d * 2);          // drawn at twice the size, for clean edges
+  cv.hidden = false;
+  if (window.Medallion) Medallion.mount(cv, { finish: COIN, turn: TURN });
+  else console.warn("frame.html: medallion.js is missing - keep it in the same folder as this page");
+}
+
+// mode=plate: the plate as one self-contained SVG, cropped to the scripture element's box
+// (GEOM.plate + its margin). tools/render-christmas-plates.js saves it to
+// looks/christmas/plates/<style>.svg and the looks embed it as the plate's picture. The
+// twinkle animation travels with it: an <img> still runs CSS animations inside an SVG.
+// With logo=plate the medallion rides on the plate: a picture cannot run script, so the coin
+// is a still of it, turned by CSS (squeezed side to side, its edge showing past side-on).
+if (PLATE) {
+  let ANIM = ".tw{animation:tw var(--d,3s) ease-in-out var(--o,0s) infinite}" +
+             "@keyframes tw{0%,100%{opacity:1}50%{opacity:var(--lo,.35)}}";
+  const svg = (coin) => `<svg xmlns="http://www.w3.org/2000/svg" width="${PB.w}" height="${PB.h}" viewBox="${PB.x} ${PB.y} ${PB.w} ${PB.h}">` +
+                        `<style>${ANIM}@media (prefers-reduced-motion:reduce){.tw,.coin{animation:none}}</style>${still}${coin}${moving || ""}</svg>`;
+  window.PLATE_BOX = PB;
+  if (!SPOT) window.PLATE_SVG = svg("");
+  else (window.Medallion ? Medallion.still(Math.round(coinBox(SPOT).d * 2), { finish: COIN }) : Promise.resolve("")).then((url) => {
+    const b = coinBox(SPOT), o = `transform-box:view-box;transform-origin:${SPOT.x}px ${SPOT.y}px`;
+    if (TURN) {
+      const N = 24, step = (fn) => Array.from({ length: N + 1 }, (_, i) => `${(i * 100 / N).toFixed(2)}%{transform:scaleX(${fn(i * 2 * Math.PI / N).toFixed(3)})}`).join("");
+      ANIM += `.coin{animation:coin ${TURN}s linear infinite}@keyframes coin{${step(Math.cos)}}` +
+              `.coin-edge{animation:coinEdge ${TURN}s linear infinite}@keyframes coinEdge{${step((a) => Math.abs(Math.cos(a)) + .17 * Math.abs(Math.sin(a)))}}`;
+    }
+    window.PLATE_SVG = svg(url ? `<g class="coin-edge" style="${o}"><circle cx="${SPOT.x}" cy="${SPOT.y}" r="${SPOT.r}" fill="#7d7f86"/></g>` +
+      `<g class="coin" style="${o}"><image href="${url}" x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.d)}" height="${f1(b.d)}"/></g>` : "");
+  });
+}
+</script>
+</body>
+</html>

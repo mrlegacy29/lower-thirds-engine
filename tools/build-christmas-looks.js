@@ -1,0 +1,293 @@
+// Builds the Christmas look pack in looks/christmas/.
+//
+//   node tools/build-christmas-looks.js
+//
+// Each output file is an ordinary "look" export (the same envelope the console's
+// Graphics -> Export look writes), so the operator brings it in with Graphics -> Import
+// and nothing in lt.html has to know these exist. The files only carry the fields that
+// differ from the factory defaults: parseGfx() rebuilds every element from a fresh
+// createElement() and deep-merges these values on top, so anything left out falls back
+// to a known-good default. test/christmas_looks_test.js pins that every file imports
+// clean and renders.
+//
+// Two palettes share one layout so a church can switch between them without moving a
+// single box:
+//   Evergreen & Gold  - deep pine panels, warm gold rules, cream type. Sunday services.
+//   Candlelight       - midnight navy panels, the same gold, ivory type. Christmas Eve.
+//
+// Type is Georgia throughout: it ships with Windows and macOS, so OBS renders it with no
+// web-font download, and it reads as traditional without looking costume-y. The Brand
+// theme dropdown lists exactly "Georgia,'Times New Roman',serif", so the theme panel
+// shows the right face after import.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const SERIF = "Georgia,'Times New Roman',serif";
+// LOOKS_OUT lets test/christmas_looks_test.js rebuild into a temp dir and diff against the
+// committed files, so a hand-edit to the JSON that the generator does not know about fails.
+const OUT = process.env.LOOKS_OUT || path.join(__dirname, '..', 'looks', 'christmas');
+
+// The frame's geometry comes straight from overlays/christmas/frame.html (its GEOM block),
+// so the scripture plate can never drift from the border it docks onto.
+const FRAME_HTML = fs.readFileSync(path.join(__dirname, '..', 'overlays', 'christmas', 'frame.html'), 'utf8');
+const GEOM = Function('return ' + FRAME_HTML.match(/const GEOM = (\{[\s\S]*?\n\});/)[1])();
+// The plate pictures, drawn by frame.html itself (tools/render-christmas-plates.js).
+const PLATES = path.join(__dirname, '..', 'looks', 'christmas', 'plates');
+function plateArt(style) {
+  const file = path.join(PLATES, style + '.svg');
+  if (!fs.existsSync(file)) throw new Error('missing ' + file + ' - run node tools/render-christmas-plates.js first');
+  return 'data:image/svg+xml;base64,' + fs.readFileSync(file).toString('base64');
+}
+
+const PALETTES = {
+  'evergreen-gold': {
+    name: 'Christmas - Evergreen & Gold',
+    frameStyle: 'evergreen',
+    panel: '#0d261e', panel2: '#16392d', gold: '#d4b26a', ink: '#fbf6ea', muted: '#e6dcc3',
+  },
+  'candlelight': {
+    name: 'Christmas - Candlelight (Christmas Eve)',
+    frameStyle: 'candlelight',
+    panel: '#0b1430', panel2: '#17244a', gold: '#e0bd73', ink: '#fdf8ee', muted: '#e9e1cf',
+  },
+};
+
+// The decorated frames (overlays/christmas/frame.html?style=...). Each gets one framed
+// look, whose scripture plate is that frame's own plate render (looks/christmas/plates/,
+// made by tools/render-christmas-plates.js), so it locks into the border like a puzzle
+// piece. panel and plate MUST match that style's STYLES entry in frame.html - the test
+// suite compares them.
+const FRAME_STYLES = {
+  santa: {
+    name: 'Christmas - Frame - Santa Suit',
+    panel: '#860c18', panelTop: '#a8131f', panel2: '#a5121e', gold: '#f2cf74', ink: '#fffaf0', muted: '#f6e9da',
+    plate: { color: '#fbf7f0', width: 6 },
+  },
+  tinsel: {
+    name: 'Christmas - Frame - Gold Tinsel',
+    panel: '#5e0912', panelTop: '#801020', panel2: '#86101c', gold: '#f0cb6a', ink: '#fffaf0', muted: '#f3e3c8',
+    plate: { color: '#e6bd5c', width: 3 },
+  },
+  candycane: {
+    name: 'Christmas - Frame - Candy Cane',
+    panel: '#8f0e1b', panelTop: '#b3141f', panel2: '#b3141f', gold: '#ffe08a', ink: '#ffffff', muted: '#fbe9e9',
+    plate: { color: '#ffffff', width: 6 },
+  },
+  lights: {
+    name: 'Christmas - Frame - Tree Lights',
+    panel: '#0c2619', panelTop: '#15402b', panel2: '#17402e', gold: '#e6bd5c', ink: '#fffaf0', muted: '#e6dcc3',
+    plate: { color: '#e6bd5c', width: 2 },
+  },
+  ornaments: {
+    name: 'Christmas - Frame - Ornaments (Crimson)',
+    panel: '#6e0a14', panelTop: '#931220', panel2: '#951220', gold: '#f0cb6a', ink: '#fffaf0', muted: '#f3e3c8',
+    plate: { color: '#e6bd5c', width: 3 },
+  },
+  // The ornaments colourways: one drawing (frame.html's ORN palettes), five more colours.
+  'ornaments-emerald': {
+    name: 'Christmas - Frame - Ornaments (Emerald)',
+    panel: '#0a3020', panelTop: '#14553a', panel2: '#17593c', gold: '#f0cb6a', ink: '#fffaf0', muted: '#e9f0dc',
+    plate: { color: '#e6bd5c', width: 3 },
+  },
+  'ornaments-midnight': {
+    name: 'Christmas - Frame - Ornaments (Midnight Silver)',
+    panel: '#0a1430', panelTop: '#1a2c62', panel2: '#1f3270', gold: '#dfe7f3', ink: '#ffffff', muted: '#dfe6f0',
+    plate: { color: '#d3dbe8', width: 3 },
+  },
+  'ornaments-royal': {
+    name: 'Christmas - Frame - Ornaments (Royal Purple)',
+    panel: '#2a0e42', panelTop: '#4b216e', panel2: '#512577', gold: '#f0cb6a', ink: '#fffaf0', muted: '#efe2f5',
+    plate: { color: '#e6bd5c', width: 3 },
+  },
+  'ornaments-onyx': {
+    name: 'Christmas - Frame - Ornaments (Onyx & Gold)',
+    panel: '#0a0a0c', panelTop: '#25252a', panel2: '#26262b', gold: '#f0cb6a', ink: '#fffaf0', muted: '#eee6d6',
+    plate: { color: '#e6bd5c', width: 3 },
+  },
+  // The one light plate: dark ink, a deeper gold for the reference line.
+  'ornaments-snow': {
+    name: 'Christmas - Frame - Ornaments (Snow)',
+    panel: '#ece3d4', panelTop: '#fffdf8', panel2: '#f8f3ea', gold: '#9a6f1c', ink: '#2b1810', muted: '#5a4434',
+    plate: { color: '#cfa244', width: 3 },
+  },
+};
+
+function look(p, framed) {
+  // One panel treatment for every plated element: a soft two-tone gradient, a hairline
+  // gold border and a gold rule down the leading edge. Small radius - it is a broadcast
+  // plate, not an app card.
+  const plate = (over) => Object.assign({
+    style: 'solid', useGrad: true, fill1: '@panel', fill2: p.panel2, gradAngle: 100,
+    opacity: 0.94, radius: 4, padX: 48, padY: 28, shadow: true, blur: 0,
+    border: true, borderColor: p.gold, borderW: 1,
+    accent: true, accentColor: '@accent', accentW: 5, accentSide: 'left',
+    align: 'left', valign: 'center',
+  }, over || {});
+  // Slow, quiet moves. Nothing bounces in a candlelight service.
+  const anim = (over) => Object.assign({
+    in: 'slide-up', out: 'fade', durIn: 700, durOut: 500,
+    easing: 'cubic-bezier(.22,.61,.36,1)', dist: 40, delay: 0,
+  }, over || {});
+  const label = (over) => Object.assign({ font: '@display', color: '@accent', upper: true, letter: 4, weight: '400' }, over);
+
+  const elements = [
+    {
+      id: 'xScripture', type: 'scripture', name: 'Scripture',
+      layout: { x: 120, y: 700, w: 1160, h: 300 },
+      source: { kind: 'live', requireRef: true },
+      content: { ref: 'Luke 2:10-11', translation: 'KJV',
+        body: 'Fear not: for, behold, I bring you good tidings of great joy, which shall be to all people. For unto you is born this day in the city of David a Saviour, which is Christ the Lord.' },
+      style: {
+        ref: label({ size: 28 }),
+        body: { font: '@body', size: 42, weight: '400', color: '@ink', lh: 1.28, maxLines: 3 },
+      },
+      showTr: true,
+      box: plate(), anim: anim(),
+    },
+    {
+      id: 'xHistory', type: 'history', name: 'Scripture reference list',
+      layout: { x: 120, y: 330, w: 620, h: 350 },
+      source: { kind: 'history' },
+      content: { heading: 'Tonight’s Readings', max: 5, order: 'new' },
+      style: {
+        heading: label({ size: 22 }),
+        item: { font: '@display', size: 28, weight: '400', color: '@ink', letter: 1 },
+      },
+      chipBg: p.panel + 'e6', accentColor: p.gold,
+      histAnim: 'fade', histDur: 500,
+    },
+    {
+      id: 'xName', type: 'name', name: 'Name / title',
+      layout: { x: 120, y: 830, w: 860, h: 160 },
+      source: { kind: 'manual' },
+      content: { name: 'Pastor Name', title: 'Lead Pastor' },
+      style: {
+        name: { font: '@display', size: 54, weight: '400', color: '@ink' },
+        title: label({ font: '@body', size: 24, italic: false }),
+      },
+      box: plate(), anim: anim(),
+    },
+    {
+      id: 'xSermon', type: 'sermonTitle', name: 'Message title',
+      layout: { x: 120, y: 80, w: 1040, h: 150 },
+      source: { kind: 'manual' },
+      content: { title: 'Joy to the World', sub: 'A Christmas message' },
+      style: {
+        title: { font: '@display', size: 56, weight: '400', color: '@ink' },
+        sub: { font: '@body', size: 26, weight: '400', color: '@accent', italic: true },
+      },
+      box: plate(), anim: anim({ in: 'slide-down', dist: 30 }),
+    },
+    {
+      // The pre-service countdown. Stays up through ProPresenter clears (clearImmune) so the
+      // walk-in loop with no slide on screen does not take it down. Turn it off when the
+      // service starts.
+      id: 'xCountdown', type: 'clock', name: 'Service countdown',
+      layout: { x: 1420, y: 820, w: 380, h: 170 },
+      source: { kind: 'manual' },
+      content: { mode: 'countdown', label: 'Service begins in', target: '18:00', fmt: 'h:mm',
+                 hideAtZero: true, zeroText: '' },
+      style: {
+        label: label({ font: '@body', size: 20, letter: 3 }),
+        time: { font: '@display', size: 72, weight: '400', color: '@ink' },
+      },
+      box: plate({ align: 'center', accent: false, padX: 30, padY: 22 }),
+      anim: anim({ in: 'fade' }),
+      clearImmune: true, visible: false,
+    },
+    {
+      // Corner greeting, top right. Ships hidden: turn it on from the Logo / Slogan row.
+      id: 'xGreeting', type: 'logo', name: 'Christmas greeting',
+      layout: { x: 1380, y: 70, w: 420, h: 140 },
+      source: { kind: 'manual' },
+      content: { title: 'Merry Christmas', sub: 'from Victory World Outreach' },
+      style: {
+        title: { font: '@display', size: 42, weight: '400', color: '@ink' },
+        sub: { font: '@body', size: 22, weight: '400', color: '@accent', italic: true },
+      },
+      // Plated like everything else, so it stays legible over a bright stage wash. The
+      // gold rule sits on the RIGHT edge, the side it hangs from.
+      box: plate({ align: 'right', accentSide: 'right', padX: 36, padY: 20, mediaFit: 'contain' }),
+      anim: anim({ in: 'fade', out: 'fade', durIn: 1200, durOut: 900 }),
+      vis: 'always', layer: 10, visible: false,
+    },
+    {
+      // Online giving / connect card. Change the link in the inspector.
+      id: 'xQr', type: 'qr', name: 'Give / connect QR',
+      layout: { x: 1540, y: 600, w: 280, h: 360 },
+      source: { kind: 'manual' },
+      content: { text: 'https://', label: 'Christmas Offering', fg: '#0d1a14', bg: p.ink, quiet: 4, plate: true },
+      style: { label: label({ font: '@body', size: 20, letter: 2, color: '@ink' }) },
+      anim: anim({ in: 'fade' }),
+      visible: false,
+    },
+  ];
+
+  if (framed) {
+    // FRAMED: the scripture becomes a piece of the frame. Its picture is the plate that
+    // overlays/christmas/frame.html draws (mode=plate): the panel, with the border's own trim
+    // running up its sides and across its top and curving down into the bottom border - so
+    // when it rises it locks onto the frame like a puzzle piece. The element's box is that
+    // picture's exact rectangle (the plate plus the margin its trim overhangs), transparent
+    // everywhere else; no fill, border, shadow or accent of its own. The text is padded in
+    // past the trim. Its bottom edge is the bottom of the screen, where the art meets the
+    // border.
+    const P = GEOM.plate;
+    const scr = elements.find(e => e.type === 'scripture');
+    const box = { x: P.x - P.margin, y: P.top - P.margin, w: P.w + 2 * P.margin, h: 1080 - (P.top - P.margin) };
+    const h = box.h;
+    scr.layout = box;
+    scr.box = plate({ useGrad: false, fill1: '@panel', fill2: '@panel', gradAngle: 180, opacity: 1, radius: 0, shadow: false,
+                      border: false, accent: false, align: 'center', valign: 'bottom', padX: P.margin + 76, padY: 48,
+                      mediaSrc: plateArt(p.frameStyle), mediaType: 'image', mediaFit: 'stretch' });
+    // Fly at 90 degrees = starts straight BELOW its resting place, off the bottom of the
+    // screen, and leaves the same way.
+    scr.anim = anim({ in: 'fly', out: 'fly', angle: 90, dist: h + 20, durIn: 750, durOut: 550,
+                      easing: 'cubic-bezier(.2,.7,.2,1)' });
+    // The plate is a low strip along the bottom of the screen, so the camera shot still reads
+    // with a verse up. The verse sits at its foot (valign bottom): padY 48 leaves 18px
+    // between the last line and the border's 30px band. Three lines at 32px plus the
+    // reference fit under the plate's top trim; a longer passage goes on two slides.
+    Object.assign(scr.style.ref, { size: 22 });
+    Object.assign(scr.style.body, { size: 32, lh: 1.2, maxLines: 3 });
+    // Keep the extras clear of the plate: everything that shares its lane ends above it.
+    const lane = box.y - 16;
+    const above = (type, l) => Object.assign(elements.find(e => e.type === type).layout, l, { y: lane - l.h });
+    above('clock', { x: 1420, h: 170 });
+    above('qr', { x: 1540, h: 360 });
+    above('history', { x: 120, h: 350 });
+    above('name', { x: 90, w: 760, h: 150 });
+    // And clear of the frame's medallion badge, which can sit in either top corner
+    // (frame.html &logo=topleft / topright) and reaches about 190px in from the side: the
+    // message title starts past it on the left, the greeting ends short of it on the right.
+    Object.assign(elements.find(e => e.type === 'sermonTitle').layout, { x: 220 });
+    Object.assign(elements.find(e => e.type === 'logo').layout, { x: 1700 - 420 });
+  }
+
+  return {
+    format: 'lower-thirds-engine', version: 1, kind: 'look',
+    name: framed && !p.plate ? p.name.replace(/^Christmas - /, 'Christmas - Framed - ') : p.name,
+    config: {
+      out: { bg: 'transparent', safe: false },
+      theme: { accent: p.gold, ink: p.ink, muted: p.muted, panel: p.panel, display: SERIF, body: SERIF },
+      rules: [],
+      data: { sources: [] },
+      elements,
+    },
+  };
+}
+
+fs.mkdirSync(OUT, { recursive: true });
+for (const [file, p] of Object.entries(PALETTES)) {
+  for (const framed of [false, true]) {
+    const dest = path.join(OUT, file + (framed ? '-framed' : '') + '.json');
+    fs.writeFileSync(dest, JSON.stringify(look(p, framed), null, 2) + '\n');
+    console.log('wrote', path.relative(process.cwd(), dest));
+  }
+}
+for (const [style, p] of Object.entries(FRAME_STYLES)) {
+  const dest = path.join(OUT, 'frame-' + style + '.json');
+  fs.writeFileSync(dest, JSON.stringify(look(Object.assign({ frameStyle: style }, p), true), null, 2) + '\n');
+  console.log('wrote', path.relative(process.cwd(), dest));
+}

@@ -147,6 +147,169 @@ and never leave the Take button falsely pending. Each button reports what OBS is
 
 A layer added in the builder but not yet taken shows greyed as "— press Take."
 
+### Christmas graphics pack
+
+Ready-made, church-appropriate Christmas graphics in two palettes that share one
+layout: **Evergreen & Gold** (deep pine, warm gold, cream type) for Sunday
+services, and **Candlelight** (midnight navy and gold) for Christmas Eve. Type
+is Georgia, which ships with Windows and macOS, so nothing has to download.
+
+**Lower thirds (inside the app).** Choose **Graphics → Import** and pick
+`looks/christmas/evergreen-gold.json` or `looks/christmas/candlelight.json`
+(or a `-framed` version, for use with the edge frame below).
+Importing replaces the current Preview, so export your current look first if
+you want to keep it. Then hit **Take**. The look contains:
+
+| Layer | Notes |
+|-------|-------|
+| Scripture | Follows the live ProPresenter slide, like the stock scripture. |
+| Scripture reference list | Heading reads "Tonight's Readings". Rename it in the inspector. |
+| Name / title | Edit the name and role before the service. |
+| Message title | Top-left plate for the sermon title. |
+| Service countdown | **Off by default.** Set the start time (24h) in the inspector, then switch it on from the Layers row. It stays up through ProPresenter clears and hides itself at zero. |
+| Christmas greeting | **Off by default.** Corner "Merry Christmas from Victory World Outreach" plate. Turn it on from the Logo / Slogan row. |
+| Give / connect QR | **Off by default.** Put your giving link in the inspector first. |
+
+**Full-screen scenes (add to OBS directly).** In `overlays/christmas/`:
+
+| File | Use it for | Add it in OBS as |
+|------|------------|------------------|
+| `welcome.html` | Pre-service walk-in screen with a countdown, gentle snow and the church medallion | Its own scene |
+| `closing.html` | "Merry Christmas — thank you for worshiping with us" end slate with the church medallion | Its own scene |
+| `snowfall.html` | Transparent snowfall over the camera | A source above the camera, **below** the lower-thirds source |
+| `frame.html` | Full-edge Christmas border (twelve styles, below). One border for the whole service: lyrics show over it, and the scripture plate locks into it | Above the camera, below lyrics and lower thirds |
+
+**The edge frame comes in twelve styles.** Add `&style=` to the frame URL:
+
+| `style=` | Look | Matching scripture look |
+|----------|------|-------------------------|
+| `santa` (default) | Red velvet, white fur cuff, leather belt with gold buckle, gold bells and holly in the corners | `frame-santa.json` |
+| `tinsel` | Burgundy velvet in gold tinsel, star crest, gold and red baubles in the corners, glints | `frame-tinsel.json` |
+| `candycane` | Candy-cane stripes, ribbon banner with a holly roundel, candy canes and peppermints in the corners | `frame-candycane.json` |
+| `lights` | Evergreen garland with glowing bulbs, a lit star, pinecones and baubles in the corners | `frame-lights.json` |
+| `ornaments` | The quiet one: crimson velvet woven with a gold damask, a double gold rule, "Merry Christmas" in one line on the crest, pine and holly with a single glass bauble in the corners | `frame-ornaments.json` |
+| `ornaments-emerald` | The ornaments frame in pine-green velvet with red satin and gold | `frame-ornaments-emerald.json` |
+| `ornaments-midnight` | Navy velvet, a silver rule and bezel, ice-blue glass | `frame-ornaments-midnight.json` |
+| `ornaments-royal` | Advent purple velvet, gold satin, plum glass | `frame-ornaments-royal.json` |
+| `ornaments-onyx` | Black velvet and gold, with gold glass | `frame-ornaments-onyx.json` |
+| `ornaments-snow` | Ivory velvet and gold with crimson satin and glass, a light plate with dark verse text and a crimson greeting | `frame-ornaments-snow.json` |
+| `evergreen` | The plain pine-and-gold frame | `evergreen-gold-framed.json` |
+| `candlelight` | The plain navy-and-gold frame | `candlelight-framed.json` |
+
+For example, `frame.html?style=tinsel`. (Older URLs with `mode=lyrics` or
+`mode=scripture` still work and show exactly the same border.) Always pair a
+frame with its own scripture look: each look's scripture plate is cut from that
+frame's own drawing, so it fits it like a puzzle piece.
+
+The decorated styles carry **"Merry Christmas"** on the top crest, either side of
+the style's own emblem (buckle, star or holly roundel; on the ornaments styles, one
+centred line), plus full corner arrangements (pine, holly, berries and the style's
+own pieces), holly on the scripture plate and a light dusting of snowflakes. The
+church's name goes on the medallion's seal in the corner. With the medallion on the
+crest instead (`&logo=crest`) the crest reads **"Merry Christmas from (medallion)
+Victory World Outreach"**. Change the words with `&greeting=` (for example
+`&greeting=Merry Christmas from VWO`), or use `&greeting=none` for just the emblem.
+The crest grows or shrinks to fit them.
+
+**The church medallion.** The Victory World Outreach medallion (the raised-hands
+mark struck into a black-and-white 3-D coin, with a polished chrome rim) turns
+slowly in a gold bezel on the frame. On every style it sits in the bottom-left
+corner by default, set into a badge (below). Choose its spot with `&logo=`:
+
+| `logo=` | Where the medallion sits |
+|---------|--------------------------|
+| `bottomleft` (default), `bottomright` | Set into that bottom corner in its badge, beside the scripture plate (still visible with a verse up) |
+| `topleft`, `topright` | The same badge in that top corner, like a TV station logo |
+| `crest` | The centre of the top crest, between the words; the style's own emblem steps aside |
+| `plate` | On the scripture plate's top-left corner, rising with each verse. Cut the plates with the coin first: `node tools/render-christmas-plates.js --logo=plate`, then `node tools/build-christmas-looks.js`, and re-import the look |
+| `none` | No medallion |
+
+In a corner, the medallion gets a setting of its own in place of that corner's
+arrangement. Pick it with `&badge=`. It works on all twelve styles, in any corner, and
+is made in the style's own materials:
+
+| `badge=` | The medallion's corner setting |
+|----------|--------------------------------|
+| `seal` (default) | A ring of the frame's cloth between two gilt rims, lettered **VICTORY WORLD OUTREACH** over the top, three small stars under it and a sprig of holly at its side |
+| `wreath` | A small evergreen wreath with holly at either side and a satin bow |
+| `poinsettia` | A poinsettia in the frame's colour, edged and veined in its metal, with gilded inner bracts and dark leaves; the coin is its heart |
+
+The seal is red velvet on santa, burgundy on tinsel, white enamel with red
+lettering on candy cane, pine green on lights, and each ornaments colourway's own
+velvet (silver on Midnight, ivory on Snow). The two plain frames draw all three in
+the frame's fine gold line: a seal of the frame's colour between gold rules, a
+gold laurel in place of the wreath, and a poinsettia in gold outline. On lights,
+the bezel keeps its twinkling bulbs, and the border's bulbs, glints and sparkles
+step around any badge.
+
+Any style, badge and corner can be mixed: one URL each, and the frame's scripture
+look still matches (the badge never touches the plate). For example,
+`frame.html?style=ornaments-snow&badge=wreath`,
+`frame.html?style=candycane&badge=poinsettia&logo=bottomright`, or
+`frame.html?style=lights&logo=crest` for the old layout with the medallion on the crest.
+
+On the crest, each style dresses the bezel its own way: santa's is a plain gold ring,
+tinsel's glints, candy cane's sits on a white disc with holly, lights' has little bulbs
+set into it that twinkle, and ornaments' rides on a satin bow in the frame's own ribbon.
+
+`&coin=white` gives a white coin with a black figure, and `&turn=` sets the
+seconds per turn (default `30`, slow and subtle, the same on both slates; `turn=0`
+holds it still, facing the camera). Behind the coin the well is see-through, a light
+smoked tint over your picture, so nothing solid shows as the coin turns edge-on. The
+coin is drawn live in 3-D by `medallion.js`, so **keep `medallion.js` in the same
+folder** as the HTML pages. It uses the GPU (OBS: Settings → Advanced → "Enable
+Browser Source Hardware Acceleration", on by default); without it, a flat coin
+turns in its place instead.
+
+Use the same source order in every scene, top to bottom:
+
+1. ProPresenter lyrics
+2. Lower Thirds: `http://localhost:7777/output`
+3. Christmas frame (`frame.html`)
+4. Camera
+
+*Lyrics:* there is no lyrics box: the border stays clean and the words show
+over the picture. In ProPresenter, a centred lyric text box of about **x 260,
+y 800, w 1400, h 200** keeps them inside the frame, clear of the bottom trim.
+Give the text a soft drop shadow so it reads over the camera.
+
+*Scripture:* import the look that matches your frame style (table above).
+When a verse goes live, the scripture plate rises out of the bottom border and
+locks into it: the border's own trim (fur, tinsel, candy-cane cuff, garland,
+gold rail) runs up its sides, across its top and curves back into the bottom
+of the frame, so it looks like one piece. When the verse clears, it slides
+back down and the border is whole again. The plate is a low strip along the
+bottom (224px of the 1080) so your camera shot still works with a verse up, and
+the verse sits at its foot, just above the border. It holds up to **three lines**
+of verse (about 240 characters, e.g. Isaiah 9:6); anything longer is cut off with
+"…", so put longer passages on two slides in ProPresenter. The framed looks keep the other layers
+(name, message title, countdown, greeting, QR) clear of the plate's area. Move
+the scripture plate in the inspector and it will no longer line up with the
+frame.
+
+*Changing the frame:* the scripture plates are cut from `frame.html` itself.
+After editing it, run `node tools/render-christmas-plates.js` (needs
+Playwright) and then `node tools/build-christmas-looks.js`, and re-import the
+look. `npm test` fails if the plates are out of date.
+
+Add each one as a **Browser Source**, 1920×1080. To use a page as it ships,
+tick **Local file** and browse to it. To set your own wording, either edit the
+`SETTINGS` block at the top of the file, or untick **Local file** and add URL
+settings to the file URL, e.g.
+
+```
+file:///C:/LowerThirds/overlays/christmas/welcome.html?title=Christmas%20Eve&sub=Candlelight%20Service&time=18:00&theme=candlelight
+file:///C:/LowerThirds/overlays/christmas/closing.html?web=ourchurch.org&next=Join%20us%20Sunday%20at%2010%20AM
+file:///C:/LowerThirds/overlays/christmas/frame.html?style=lights&badge=wreath&logo=topright
+file:///C:/LowerThirds/overlays/christmas/snowfall.html?amount=40
+```
+
+`theme` is `evergreen` or `candlelight` on the welcome and closing pages (the frame uses `style=`);
+`snow=off` turns the snow off on the two full-screen pages. `time` is a 24-hour start time for today. Leave it
+empty to hide the countdown. Both pages say "Victory World Outreach" (`church=` on the welcome page,
+`thanks=` on the closing slate) and turn the church medallion in a gold bezel at the centre of the gold rule
+(`logo=off` puts the small star back; `coin=white` for the white coin).
+
 When a new version is published, the app shows **"Update available → downloading
 → Restart & Install."**
 
