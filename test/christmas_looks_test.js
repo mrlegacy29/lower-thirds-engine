@@ -209,7 +209,11 @@ function lost(src, dst, at, out) {
       ok(f + ': loads the medallion from its own folder',
          /<script src="medallion\.js"><\/script>/.test(fs.readFileSync(path.join(OVL_DIR, f), 'utf8')));
     ok('frame.html greets from Victory World Outreach, with the medallion on the crest by default',
-       frameSrc.includes('"Merry Christmas from Victory World Outreach"') && /\? q\.get\("logo"\) : "crest";/.test(frameSrc));
+       frameSrc.includes('"Merry Christmas from Victory World Outreach"') && /\? q\.get\("logo"\) : FAMILY === "ornaments" \? "bottomleft" : "crest";/.test(frameSrc));
+    ok('the ornaments frames greet with just "Merry Christmas" and set the medallion in a corner badge (seal by default)',
+       /FAMILY === "ornaments" \? "Merry Christmas" :/.test(frameSrc) && /const BADGES = \["wreath", "poinsettia", "seal"\];/.test(frameSrc) &&
+       /\? q\.get\("badge"\) : "seal";/.test(frameSrc) && ['wreath(sp){', 'poinsettia(sp){', 'seal(sp){'].every(k => frameSrc.includes(k)) &&
+       frameSrc.includes('VICTORY WORLD OUTREACH'));
     ok('frame.html offers every medallion spot',
        ['crest', 'topleft', 'topright', 'bottomleft', 'bottomright', 'plate', 'none'].every(k => frameSrc.includes('"' + k + '"')));
     ok('both slates name the church', /church: +"Victory World Outreach"/.test(fs.readFileSync(path.join(OVL_DIR, 'welcome.html'), 'utf8')) &&

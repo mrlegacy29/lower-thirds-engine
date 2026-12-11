@@ -187,12 +187,12 @@ you want to keep it. Then hit **Take**. The look contains:
 | `tinsel` | Burgundy velvet in gold tinsel, star crest, gold and red baubles in the corners, glints | `frame-tinsel.json` |
 | `candycane` | Candy-cane stripes, ribbon banner with a holly roundel, candy canes and peppermints in the corners | `frame-candycane.json` |
 | `lights` | Evergreen garland with glowing bulbs, a lit star, pinecones and baubles in the corners | `frame-lights.json` |
-| `ornaments` | The pared-back one: crimson velvet woven with a gold damask, a double gold rule, gold bead swags tied with little bows, a satin bow, and pine and holly with a single glass bauble in each corner | `frame-ornaments.json` |
-| `ornaments-emerald` | The ornaments frame in pine-green velvet with red satin bows and gold | `frame-ornaments-emerald.json` |
-| `ornaments-midnight` | Navy velvet with silver beads, a silver rule and bow, ice-blue glass | `frame-ornaments-midnight.json` |
-| `ornaments-royal` | Advent purple velvet, gold satin bows, plum glass | `frame-ornaments-royal.json` |
-| `ornaments-onyx` | Black velvet and gold: gold bows and gold glass | `frame-ornaments-onyx.json` |
-| `ornaments-snow` | Ivory velvet and gold with crimson bows and glass, a light plate with dark verse text and a crimson greeting | `frame-ornaments-snow.json` |
+| `ornaments` | The quiet one: crimson velvet woven with a gold damask, a double gold rule, just "Merry Christmas" on the crest, pine and holly with a single glass bauble in the corners, and the medallion set into a seal in the bottom-left corner (see below) | `frame-ornaments.json` |
+| `ornaments-emerald` | The ornaments frame in pine-green velvet with red satin and gold | `frame-ornaments-emerald.json` |
+| `ornaments-midnight` | Navy velvet, a silver rule, seal and bezel, ice-blue glass | `frame-ornaments-midnight.json` |
+| `ornaments-royal` | Advent purple velvet, gold satin, plum glass | `frame-ornaments-royal.json` |
+| `ornaments-onyx` | Black velvet and gold, with gold glass | `frame-ornaments-onyx.json` |
+| `ornaments-snow` | Ivory velvet and gold with crimson satin and glass, a light plate with dark verse text and a crimson greeting | `frame-ornaments-snow.json` |
 | `evergreen` | The plain pine-and-gold frame | `evergreen-gold-framed.json` |
 | `candlelight` | The plain navy-and-gold frame | `candlelight-framed.json` |
 
@@ -201,23 +201,25 @@ For example, `frame.html?style=tinsel`. (Older URLs with `mode=lyrics` or
 frame with its own scripture look: each look's scripture plate is cut from that
 frame's own drawing, so it fits it like a puzzle piece.
 
-The ten decorated styles carry **"Merry Christmas from Victory World Outreach"**
+The decorated styles carry **"Merry Christmas from Victory World Outreach"**
 on the top crest, plus full corner arrangements (pine, holly, berries and the
 style's own pieces), holly on the scripture plate and a light dusting of snowflakes.
+The six ornaments styles are quieter: their crest says just **"Merry Christmas"**,
+in one centred line, and the church's name goes on the medallion's seal instead.
 Change the words with `&greeting=` (for example `&greeting=Merry Christmas`), or
 use `&greeting=none` for just the emblem. The crest grows or shrinks to fit them.
 
 **The church medallion.** The Victory World Outreach medallion (the raised-hands
 mark struck into a black-and-white 3-D coin, with a polished chrome rim) turns
-slowly in a gold bezel on the frame, by default hanging from the middle of the crest:
-"Merry Christmas from (medallion) Victory World Outreach". Choose its spot with
-`&logo=`:
+slowly in a gold bezel on the frame. On most styles it hangs from the middle of the crest
+by default: "Merry Christmas from (medallion) Victory World Outreach". On the ornaments
+styles it sits in the bottom-left corner instead. Choose its spot with `&logo=`:
 
 | `logo=` | Where the medallion sits |
 |---------|--------------------------|
-| `crest` (default) | The centre of the top crest, between the words; the style's own emblem steps aside |
+| `crest` (default, except ornaments) | The centre of the top crest, between the words; the style's own emblem steps aside |
 | `topleft`, `topright` | Pinned into that top corner, like a TV station logo, with a spray of holly and pine tucked behind it |
-| `bottomleft`, `bottomright` | Pinned into that bottom corner, beside the scripture plate (still visible with a verse up) |
+| `bottomleft`, `bottomright` | Pinned into that bottom corner, beside the scripture plate (still visible with a verse up). `bottomleft` is the ornaments default |
 | `plate` | On the scripture plate's top-left corner, rising with each verse. Cut the plates with the coin first: `node tools/render-christmas-plates.js --logo=plate`, then `node tools/build-christmas-looks.js`, and re-import the look |
 | `none` | No medallion |
 
@@ -225,6 +227,18 @@ Each style dresses the bezel its own way: santa's is a plain gold ring, tinsel's
 glints, candy cane's sits on a white disc with holly, lights' has little bulbs set
 into it that twinkle, and ornaments' rides on a satin bow in the frame's own ribbon
 (red, gold or, on Midnight, silver, where the bezel turns silver too).
+
+On the ornaments styles, a corner medallion gets a setting of its own in place of that
+corner's pine and holly. Pick it with `&badge=`:
+
+| `badge=` | The medallion's corner setting (ornaments styles) |
+|----------|---------------------------------------------------|
+| `seal` (default) | A velvet ring between two gilt rims, lettered **VICTORY WORLD OUTREACH** over the top, three small stars under it and a sprig of holly at its side |
+| `wreath` | A small evergreen wreath with holly at either side and a satin bow |
+| `poinsettia` | A poinsettia in the frame's velvet, edged and veined in its metal, with gilded inner bracts and dark leaves; the coin is its heart |
+
+For example, `frame.html?style=ornaments-snow&badge=wreath`, or
+`frame.html?style=ornaments&logo=topleft` for the seal in the top-left corner.
 
 `&coin=white` gives a white coin with a black figure, and `&turn=` sets the
 seconds per turn (default `8`; `turn=0` holds it still, facing the camera). The
