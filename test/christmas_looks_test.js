@@ -191,6 +191,29 @@ function lost(src, dst, at, out) {
     out.window.close();
   }
 
+  // The church medallion: one shared script (overlays/christmas/medallion.js) that the frame
+  // and both slates load from their own folder. It carries the mark itself, so it works offline.
+  {
+    const med = fs.readFileSync(path.join(OVL_DIR, 'medallion.js'), 'utf8');
+    const chk = path.join(tmp, 'medallion.check.js');
+    fs.writeFileSync(chk, med);
+    let parsed = true; try { execFileSync('node', ['--check', chk], { stdio: 'pipe' }); } catch (e) { parsed = false; }
+    ok('medallion.js parses', parsed);
+    ok('medallion.js embeds the mark and offers the black and white finishes',
+       /const MASK = "data:image\/png;base64,[A-Za-z0-9+/=]{4000,}"/.test(med) && /\bblack: \{/.test(med) && /\bwhite: \{/.test(med));
+    ok('medallion.js falls back to a flat coin without WebGL, and holds still for reduced motion',
+       /function flatPainter/.test(med) && /prefers-reduced-motion/.test(med));
+    for (const f of ['frame.html', 'welcome.html', 'closing.html'])
+      ok(f + ': loads the medallion from its own folder',
+         /<script src="medallion\.js"><\/script>/.test(fs.readFileSync(path.join(OVL_DIR, f), 'utf8')));
+    ok('frame.html greets from Victory World Outreach, with the medallion on the crest by default',
+       frameSrc.includes('"Merry Christmas from Victory World Outreach"') && /\? q\.get\("logo"\) : "crest";/.test(frameSrc));
+    ok('frame.html offers every medallion spot',
+       ['crest', 'topleft', 'topright', 'bottomleft', 'bottomright', 'plate', 'none'].every(k => frameSrc.includes('"' + k + '"')));
+    ok('both slates name the church', /church: +"Victory World Outreach"/.test(fs.readFileSync(path.join(OVL_DIR, 'welcome.html'), 'utf8')) &&
+       /thanks: +"Victory World Outreach"/.test(fs.readFileSync(path.join(OVL_DIR, 'closing.html'), 'utf8')));
+  }
+
   // Overlay scenes: the inline script must parse, and the settings block must be there.
   for (const f of ['welcome.html', 'closing.html', 'snowfall.html', 'frame.html']) {
     const src = fs.readFileSync(path.join(OVL_DIR, f), 'utf8');

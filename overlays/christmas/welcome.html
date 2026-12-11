@@ -7,11 +7,14 @@
   Full-screen pre-service scene for OBS. 1920x1080, works offline, no downloads.
 
   Set your details in SETTINGS below, OR override any of them on the URL, e.g.
-    welcome.html?church=Grace%20Church&title=Christmas%20Eve&time=18:00&theme=candlelight
+    welcome.html?church=Victory%20World%20Outreach&title=Christmas%20Eve&time=18:00&theme=candlelight
 
   time   : 24-hour start time today ("18:00"). Leave blank to hide the countdown.
   theme  : evergreen (deep pine + gold) or candlelight (midnight navy + gold)
   snow   : on / off
+  logo   : on / off - the church medallion (medallion.js, keep it next to this file) turning
+           slowly at the centre of the gold rule; off puts the small star back
+  coin   : black / white - the medallion's finish
 -->
 <style>
   :root{
@@ -38,6 +41,7 @@
   .rule i{display:block;width:220px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
   .rule i:last-child{background:linear-gradient(90deg,var(--gold),transparent)}
   .rule svg{width:34px;height:34px}
+  .rule canvas{position:static;display:block;width:132px;height:132px;margin:-36px 0;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
   .label{font-size:24px;letter-spacing:.38em;text-transform:uppercase;color:var(--muted);margin-right:-.38em}
   .clock{font-size:112px;line-height:1.05;margin-top:10px;font-variant-numeric:tabular-nums}
   .verse{position:absolute;left:0;right:0;bottom:104px;text-align:center;font-size:30px;font-style:italic;color:var(--muted)}
@@ -46,6 +50,7 @@
   @keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion:reduce){.fade{animation:none}}
 </style>
+<script src="medallion.js"></script>
 </head>
 <body>
 <canvas id="snow" width="1920" height="1080"></canvas>
@@ -56,7 +61,8 @@
   <h1 id="title"></h1>
   <div class="sub" id="sub"></div>
   <div class="rule" aria-hidden="true"><i></i>
-    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5l1.6 7.3 7.3-2.6-5.6 5.8 5.6 5.8-7.3-2.6L12 22.5l-1.6-7.3-7.3 2.6 5.6-5.8-5.6-5.8 7.3 2.6z"/></svg>
+    <svg id="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5l1.6 7.3 7.3-2.6-5.6 5.8 5.6 5.8-7.3-2.6L12 22.5l-1.6-7.3-7.3 2.6 5.6-5.8-5.6-5.8 7.3 2.6z"/></svg>
+    <canvas id="medal" width="264" height="264" hidden></canvas>
   <i></i></div>
   <div id="countBlock">
     <div class="label" id="label"></div>
@@ -70,7 +76,7 @@
 const SETTINGS = {
   theme:   "evergreen",                 // "evergreen" or "candlelight"
   kicker:  "Welcome",
-  church:  "Our Church Family",
+  church:  "Victory World Outreach",
   title:   "Christmas Eve",
   sub:     "Candlelight Service",
   time:    "18:00",                     // 24-hour start time today; "" hides the countdown
@@ -79,6 +85,8 @@ const SETTINGS = {
   verse:   "For unto us a child is born, unto us a son is given",
   ref:     "Isaiah 9:6",
   snow:    "on",
+  logo:    "on",                        // the church medallion on the rule ("off" = a star)
+  coin:    "black",                     // "black" or "white"
 };
 /* ================================================================= */
 
@@ -103,6 +111,12 @@ function tick(){
   $("clock").textContent = h ? h + ":" + pad(mi) + ":" + pad(s) : mi + ":" + pad(s);
 }
 tick(); setInterval(tick, 250);
+
+/* The church medallion, turning slowly where the star was. */
+if (S.logo !== "off" && window.Medallion) {
+  $("star").style.display = "none"; $("medal").hidden = false;
+  Medallion.mount($("medal"), { finish: S.coin, turn: 8 });
+}
 
 /* Gentle snowfall: sparse, slow, soft. Drawn on a canvas so it costs OBS almost nothing. */
 (function snow(){

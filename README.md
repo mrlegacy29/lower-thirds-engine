@@ -167,15 +167,15 @@ you want to keep it. Then hit **Take**. The look contains:
 | Name / title | Edit the name and role before the service. |
 | Message title | Top-left plate for the sermon title. |
 | Service countdown | **Off by default.** Set the start time (24h) in the inspector, then switch it on from the Layers row. It stays up through ProPresenter clears and hides itself at zero. |
-| Christmas greeting | **Off by default.** Corner "Merry Christmas" plate. Turn it on from the Logo / Slogan row. |
+| Christmas greeting | **Off by default.** Corner "Merry Christmas from Victory World Outreach" plate. Turn it on from the Logo / Slogan row. |
 | Give / connect QR | **Off by default.** Put your giving link in the inspector first. |
 
 **Full-screen scenes (add to OBS directly).** In `overlays/christmas/`:
 
 | File | Use it for | Add it in OBS as |
 |------|------------|------------------|
-| `welcome.html` | Pre-service walk-in screen with a countdown and gentle snow | Its own scene |
-| `closing.html` | "Merry Christmas — thank you for worshiping with us" end slate | Its own scene |
+| `welcome.html` | Pre-service walk-in screen with a countdown, gentle snow and the church medallion | Its own scene |
+| `closing.html` | "Merry Christmas — thank you for worshiping with us" end slate with the church medallion | Its own scene |
 | `snowfall.html` | Transparent snowfall over the camera | A source above the camera, **below** the lower-thirds source |
 | `frame.html` | Full-edge Christmas border (seven styles, below). One border for the whole service: lyrics show over it, and the scripture plate locks into it | Above the camera, below lyrics and lower thirds |
 
@@ -184,7 +184,7 @@ you want to keep it. Then hit **Take**. The look contains:
 | `style=` | Look | Matching scripture look |
 |----------|------|-------------------------|
 | `santa` (default) | Red velvet, white fur cuff, leather belt with gold buckle, gold bells and holly in the corners | `frame-santa.json` |
-| `tinsel` | Burgundy velvet in gold tinsel, star medallion, gold and red baubles in the corners, glints | `frame-tinsel.json` |
+| `tinsel` | Burgundy velvet in gold tinsel, star crest, gold and red baubles in the corners, glints | `frame-tinsel.json` |
 | `candycane` | Candy-cane stripes, ribbon banner with a holly roundel, candy canes and peppermints in the corners | `frame-candycane.json` |
 | `lights` | Evergreen garland with glowing bulbs, a lit star, pinecones and baubles in the corners | `frame-lights.json` |
 | `ornaments` | Red velvet, gold bead swags, swaying glass baubles, satin bow, ornament clusters in the corners | `frame-ornaments.json` |
@@ -196,11 +196,32 @@ For example, `frame.html?style=tinsel`. (Older URLs with `mode=lyrics` or
 frame with its own scripture look: each look's scripture plate is cut from that
 frame's own drawing, so it fits it like a puzzle piece.
 
-The five decorated styles carry **"Merry Christmas"** on the top crest, either
-side of the emblem, plus full corner arrangements (pine, holly, berries and the
+The five decorated styles carry **"Merry Christmas from Victory World Outreach"**
+on the top crest, plus full corner arrangements (pine, holly, berries and the
 style's own pieces), holly on the scripture plate and a light dusting of snowflakes.
-Change the words with `&greeting=` (for example
-`&greeting=O Come Let Us Adore Him`), or use `&greeting=none` for just the emblem.
+Change the words with `&greeting=` (for example `&greeting=Merry Christmas`), or
+use `&greeting=none` for just the emblem. The crest grows or shrinks to fit them.
+
+**The church medallion.** The Victory World Outreach medallion (the raised-hands
+mark struck into a black-and-white 3-D coin) turns slowly in a gold mount on the
+frame, by default in the middle of the crest:
+"Merry Christmas from (medallion) Victory World Outreach". Choose its spot with
+`&logo=`:
+
+| `logo=` | Where the medallion sits |
+|---------|--------------------------|
+| `crest` (default) | The centre of the top crest, between the words; the style's own emblem steps aside |
+| `topleft`, `topright` | Pinned into that top corner, like a TV station logo |
+| `bottomleft`, `bottomright` | Pinned into that bottom corner, beside the scripture plate (still visible with a verse up) |
+| `plate` | On the scripture plate's top-left corner, rising with each verse. Cut the plates with the coin first: `node tools/render-christmas-plates.js --logo=plate`, then `node tools/build-christmas-looks.js`, and re-import the look |
+| `none` | No medallion |
+
+`&coin=white` gives a white coin with a black figure, and `&turn=` sets the
+seconds per turn (default `8`; `turn=0` holds it still, facing the camera). The
+coin is drawn live in 3-D by `medallion.js`, so **keep `medallion.js` in the same
+folder** as the HTML pages. It uses the GPU (OBS: Settings → Advanced → "Enable
+Browser Source Hardware Acceleration", on by default); without it, a flat coin
+turns in its place instead.
 
 Use the same source order in every scene, top to bottom:
 
@@ -238,14 +259,17 @@ tick **Local file** and browse to it. To set your own wording, either edit the
 settings to the file URL, e.g.
 
 ```
-file:///C:/LowerThirds/overlays/christmas/welcome.html?church=Grace%20Church&title=Christmas%20Eve&sub=Candlelight%20Service&time=18:00&theme=candlelight
-file:///C:/LowerThirds/overlays/christmas/closing.html?thanks=Grace%20Church&web=gracechurch.org&next=Join%20us%20Sunday%20at%2010%20AM
+file:///C:/LowerThirds/overlays/christmas/welcome.html?title=Christmas%20Eve&sub=Candlelight%20Service&time=18:00&theme=candlelight
+file:///C:/LowerThirds/overlays/christmas/closing.html?web=ourchurch.org&next=Join%20us%20Sunday%20at%2010%20AM
+file:///C:/LowerThirds/overlays/christmas/frame.html?style=lights&logo=topright
 file:///C:/LowerThirds/overlays/christmas/snowfall.html?amount=40
 ```
 
 `theme` is `evergreen` or `candlelight` on the welcome and closing pages (the frame uses `style=`);
 `snow=off` turns the snow off on the two full-screen pages. `time` is a 24-hour start time for today. Leave it
-empty to hide the countdown.
+empty to hide the countdown. Both pages say "Victory World Outreach" (`church=` on the welcome page,
+`thanks=` on the closing slate) and turn the church medallion at the centre of the gold rule
+(`logo=off` puts the small star back; `coin=white` for the white coin).
 
 When a new version is published, the app shows **"Update available → downloading
 → Restart & Install."**

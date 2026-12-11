@@ -23,9 +23,17 @@
         evergreen   the plain pine-and-gold frame
         candlelight the plain navy-and-gold frame
     &greeting=...               the words on the top crest of the decorated styles, split
-                                either side of its emblem (default "Merry Christmas";
-                                e.g. greeting=O Come Let Us Adore Him). greeting=none
-                                leaves just the emblem on a smaller crest.
+                                either side of its emblem (default "Merry Christmas from
+                                Victory World Outreach"; e.g. greeting=Merry Christmas).
+                                greeting=none leaves just the emblem on a smaller crest.
+    &logo=...                   where the church medallion (medallion.js) sits:
+        crest       the centre of the top crest, between the words (default)
+        topleft / topright / bottomleft / bottomright
+                    pinned into that corner of the frame
+        plate       on the scripture plate (needs plates cut with logo=plate - see README)
+        none        no medallion
+    &coin=black|white           black coin with a white figure (default) or the reverse
+    &turn=8                     seconds per turn of the medallion; turn=0 holds it still
     (theme=evergreen / theme=candlelight still work, for the original URLs)
 
     frame.html?mode=plate&style=...   NOT for OBS: draws only that style's scripture
@@ -35,8 +43,11 @@
                                 the plate on air is cut from this very drawing.
 
   Every decorated style also has full corner arrangements (pine, holly, berries and that
-  style's own pieces - bells, baubles, candy canes, pinecones), a "Merry Christmas" crest,
+  style's own pieces - bells, baubles, candy canes, pinecones), a greeting on the crest,
   snowflakes woven into the band, slow sparkles, and holly on the scripture plate.
+
+  The medallion turns inside a fixed gold mount (the style's own ring, bow or glow), so the
+  frame stays still and only the coin moves. medallion.js must sit next to this file.
 
   Pair each style with its look: looks/christmas/frame-<style>.json for the five
   decorated frames, evergreen-gold-framed.json / candlelight-framed.json for the plain two.
@@ -54,8 +65,9 @@
   test suite fails if the plates or looks are out of date.
 
   PERFORMANCE. The frame is drawn once into a static layer (#base). Only the few things
-  that move (glints, bulbs, swaying baubles) live in a second layer (#fx), so OBS never has
-  to repaint the textured border while the animations run.
+  that move (glints, bulbs, swaying baubles) live in a second layer (#fx), and the medallion
+  in its own small canvas on top, so OBS never has to repaint the textured border
+  while the animations run.
 -->
 <style>
   html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
@@ -65,11 +77,14 @@
   .sway{transform-box:view-box;animation:sway var(--d,5s) ease-in-out var(--o,0s) infinite alternate}
   @keyframes sway{from{transform:rotate(calc(var(--a,2deg) * -1))}to{transform:rotate(var(--a,2deg))}}
   @media (prefers-reduced-motion:reduce){.tw,.sway{animation:none}}
+  #coin{position:absolute;filter:drop-shadow(0 3px 3px rgba(0,0,0,.55))}
 </style>
+<script src="medallion.js"></script>
 </head>
 <body>
 <svg id="base" width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
 <svg id="fx" width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+<canvas id="coin" hidden></canvas>
 <script>
 const GEOM = {
   band: 30,            // frame thickness on every edge (decorations overhang it a little)
@@ -79,7 +94,8 @@ const GEOM = {
   // the margin around it that its trim overhangs. Its picture is drawn by mode=plate.
   plate: { x: 260, w: 1400, top: 760, radius: 18, fillet: 24, margin: 44 },   // lower third: 320px of a 1080 screen
   crest: { w: 260, depth: 66, radius: 18 },        // badge hanging from the top centre (decorated styles)
-  crestWide: { w: 660, depth: 74, radius: 22 },    // the same badge carrying the greeting either side of it
+  crestWide: { w: 1000, depth: 74, radius: 22 },   // the same badge carrying the greeting either side of it
+                                                   // (w is the most it grows to; it fits the words)
 };
 // panel    : the scripture plate's colour at the bottom of the screen; panelTop (decorated
 //            styles) is its colour at the plate's top edge.
@@ -104,13 +120,35 @@ const PLATE = q.get("mode") === "plate";
 const W = 1920, H = 1080, B = GEOM.band, R = GEOM.radius, t = GEOM.plate, tr = t.radius;
 const PB = { x: t.x - t.margin, y: t.top - t.margin, w: t.w + 2 * t.margin, h: H - (t.top - t.margin) };
 const F = (svg) => PLATE ? "" : svg;   // border-only parts (crest, swags...)
-// The greeting on the crest: "Merry Christmas" unless &greeting=... says otherwise
-// (&greeting=none leaves just the emblem). Words split either side of the emblem.
+const FONT = "Georgia,'Times New Roman',serif";
+// The greeting on the crest, unless &greeting=... says otherwise (&greeting=none leaves just
+// the emblem). Its words split in two either side of the emblem - with the medallion there,
+// "Merry Christmas from  (medallion)  Victory World Outreach".
 const GREET = (() => {
-  const g = q.get("greeting"); if (g === null) return "Merry Christmas";
+  const g = q.get("greeting"); if (g === null) return "Merry Christmas from Victory World Outreach";
   const v = g.trim(); return /^(none|off|no|0)?$/i.test(v) ? "" : v.slice(0, 60);
 })();
-const CG = GREET ? GEOM.crestWide : GEOM.crest;
+const LOGOS = ["crest", "topleft", "topright", "bottomleft", "bottomright", "plate", "none"];
+const LOGO = LOGOS.includes(q.get("logo")) ? q.get("logo") : "crest";
+const COIN = q.get("coin") === "white" ? "white" : "black";
+const TURN = q.get("turn") === null || isNaN(+q.get("turn")) ? 8 : Math.max(0, +q.get("turn"));
+// The crest lettering of each decorated style: half the width of the emblem the words sit
+// either side of, and the largest type size. On the crest, the medallion is the emblem.
+// pad is the room left at each end of the crest, past the words.
+const CREST_TEXT = { santa: { half: 56, size: 29, pad: 66 }, tinsel: { half: 38, size: 36, pad: 44 },
+                     candycane: { half: 44, size: 31, pad: 66 }, lights: { half: 40, size: 36, pad: 44 },
+                     ornaments: { half: 50, size: 36, pad: 48 } };
+const COIN_HALF = 60;   // the medallion and its mount
+const CT = Object.assign({ half: 40, size: 34, pad: 34 }, CREST_TEXT[STYLE], LOGO === "crest" ? { half: COIN_HALF } : {});
+const GWORDS = (() => { const w = GREET.split(/\s+/), k = Math.ceil(w.length / 2); return [w.slice(0, k).join(" "), w.slice(k).join(" ")]; })();
+const textWidth = (str, size) => {
+  const ctx = textWidth.ctx || (textWidth.ctx = document.createElement("canvas").getContext("2d"));
+  if (!ctx) return str.length * size * 0.5;            // no canvas: a fair estimate for Georgia italic
+  ctx.font = `italic 700 ${size}px ${FONT}`; return ctx.measureText(str).width || 1;
+};
+// The crest grows to fit the words, between the plain badge and GEOM.crestWide.w.
+const CG = GREET ? Object.assign({}, GEOM.crestWide, {
+  w: Math.round(Math.min(GEOM.crestWide.w, Math.max(GEOM.crest.w, 2 * (CT.half + 16 + CT.pad + Math.max(...GWORDS.filter(Boolean).map(s => textWidth(s, CT.size))))))) }) : GEOM.crest;
 const C = { w: CG.w, x: W / 2 - CG.w / 2, bottom: CG.depth, r: CG.radius };
 const baseEl = document.getElementById("base"), fxEl = document.getElementById("fx");
 
@@ -197,6 +235,7 @@ const DEFS = `
   <filter id="soft"><feGaussianBlur stdDeviation="10"/></filter>
   <filter id="soft4"><feGaussianBlur stdDeviation="3"/></filter>
   <filter id="bloom" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+  <radialGradient id="recess" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#2b2b2e"/><stop offset="1" stop-color="#050506"/></radialGradient>
   <clipPath id="clipBand"><path d="${PLATE ? "M0,0Z" : `${SCREEN} ${EDGE}`}" clip-rule="evenodd"/></clipPath>
   <clipPath id="clipPic"><path d="${PLATE ? "M0,0Z" : EDGE}"/></clipPath>
   ${S.panelTop ? `<linearGradient id="panelGrad" gradientUnits="userSpaceOnUse" x1="0" y1="${t.top}" x2="0" y2="${H}">
@@ -269,7 +308,6 @@ const FESTIVE_DEFS = `
   <radialGradient id="bellG" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff6d0"/><stop offset=".35" stop-color="#ecc35e"/><stop offset=".8" stop-color="#a77a22"/><stop offset="1" stop-color="#5e400f"/></radialGradient>
   <radialGradient id="coneG" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#a8723c"/><stop offset=".6" stop-color="#6b4220"/><stop offset="1" stop-color="#2e1a0b"/></radialGradient>
   <radialGradient id="sparkG"><stop offset="0" stop-color="#fffbe6" stop-opacity=".95"/><stop offset="1" stop-color="#fffbe6" stop-opacity="0"/></radialGradient>`;
-const FONT = "Georgia,'Times New Roman',serif";
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const hollyLeaf = (x, y, rot, s) => `<g transform="translate(${f1(x)},${f1(y)}) rotate(${f1(rot)}) scale(${s})">
@@ -349,6 +387,7 @@ function corners(kind){
   const out = [];
   [[ix, iy, 1, 1], [ix + iw, iy, -1, 1], [ix, iy + ih, 1, -1], [ix + iw, iy + ih, -1, -1]].forEach(([cx, cy, sx, sy], ci) => {
     const P = (lx, ly) => [cx + sx * lx, cy + sy * ly];
+    const coin = LOGO === ["topleft", "topright", "bottomleft", "bottomright"][ci];   // the medallion's corner
     const edge = sy < 0 ? 190 : 230;     // the bottom corners stop short of the scripture plate
     const green = sprigs([[-10, -10, 0, edge], [-10, -10, 90, 230], [-8, -8, 12, 175], [-8, -8, 78, 175],
                           [-6, -6, 26, 130], [-6, -6, 64, 130], [-4, -4, 40, 100], [-4, -4, 50, 100],
@@ -357,8 +396,8 @@ function corners(kind){
                   hollyLeaf(20, 20, 26, 1.05) + hollyLeaf(20, 20, 64, 1.05);
     const berries = [[30, 30], [41, 24], [24, 41], [38, 38], [51, 32], [32, 51]].map(([x, y], i) => berry(x, y, i > 3 ? 7 : 8.5)).join("");
     out.push(`<g transform="translate(${cx},${cy}) scale(${sx},${sy})">
-      <g filter="url(#sh)">${green}</g>${kind.flat ? kind.flat(ci) : ""}
-      <g filter="url(#sh)">${holly}</g><g filter="url(#shs)">${berries}</g></g>${kind.extras ? kind.extras(P, ci) : ""}`);
+      <g filter="url(#sh)">${green}</g>${kind.flat && !coin ? kind.flat(ci) : ""}
+      <g filter="url(#sh)">${holly}</g><g filter="url(#shs)">${berries}</g></g>${kind.extras && !coin ? kind.extras(P, ci) : ""}`);
   });
   return out.join("");
 }
@@ -396,18 +435,56 @@ function panelHolly(){
     <g filter="url(#sh)">${sprigs([[-4, 2, -8, 70], [-4, 2, -40, 46]])}</g>
     <g filter="url(#sh)">${hollyLeaf(2, 0, -12, .85)}${hollyLeaf(2, 0, -58, .8)}${hollyLeaf(2, 0, 20, .7)}</g>
     <g filter="url(#shs)">${berry(6, -6, 5.5)}${berry(13, -3, 5.5)}${berry(8, 2, 5)}</g></g>`;
-  return one(t.x + 6, 1) + one(t.x + t.w - 6, -1);
+  return (SPOT ? "" : one(t.x + 6, 1)) + one(t.x + t.w - 6, -1);
 }
 
-// "Merry  [emblem]  Christmas" - the words sized to fit either side of the emblem.
+/* ============================================================== medallion */
+// Where the church medallion sits (&logo=...): the coin's centre and radius. Its mount - a
+// recess and a ring that stay still while the coin turns inside - is a little larger.
+const COIN_SPOTS = {
+  crest:       PLAIN_STYLE ? { x: W / 2, y: 42, r: 34 } : { x: W / 2, y: 48, r: 44 },
+  topleft:     { x: ix + 46, y: iy + 46, r: 60 },
+  topright:    { x: ix + iw - 46, y: iy + 46, r: 60 },
+  bottomleft:  { x: ix + 46, y: iy + ih - 46, r: 60 },
+  bottomright: { x: ix + iw - 46, y: iy + ih - 46, r: 60 },
+  plate:       { x: t.x + 50, y: t.top + 8, r: 42 },
+};
+// The border shows every spot but the plate's; the plate picture (mode=plate) only that one.
+const SPOT = (PLATE ? LOGO === "plate" : LOGO !== "plate" && LOGO !== "none") ? COIN_SPOTS[LOGO] : null;
+// Each style's mount: the ring's paint and width, and what sits under it (a bow, a glow...).
+const MOUNT = {
+  santa:     { ring: "url(#goldV)", width: 7 },
+  tinsel:    { ring: "url(#goldV)", width: 5, under: (sp) => `<circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 16}" fill="url(#glintGlow)" opacity=".7"/>` },
+  candycane: { ring: "url(#goldV)", width: 5, under: (sp) => {
+    const k = sp.r / 44;
+    return `<circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 13}" fill="#fbfaf7" stroke="#e7e1da" stroke-width="1.5"/>
+      <circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 10.5}" fill="none" stroke="#c8121f" stroke-width="1.2" stroke-dasharray="4 4"/>
+      ${hollyLeaf(sp.x - 18 * k, sp.y + sp.r + 4 * k, 150, .8 * k)}${hollyLeaf(sp.x + 18 * k, sp.y + sp.r + 4 * k, 30, .8 * k)}
+      ${berry(sp.x - 7 * k, sp.y + sp.r + 9 * k, 6 * k)}${berry(sp.x + 7 * k, sp.y + sp.r + 9 * k, 6 * k)}${berry(sp.x, sp.y + sp.r + 15 * k, 6 * k)}`; } },
+  lights:    { ring: "url(#goldV)", width: 5, under: (sp) => `<circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 22}" fill="#ffe9a0" opacity=".35" filter="url(#bloom)"/>` },
+  ornaments: { ring: "url(#goldV)", width: 5, under: (sp) => bow(sp.x, sp.y + 2, sp.r / 44 * 1.18) },
+};
+function coinMount(){
+  if (!SPOT) return "";
+  const sp = SPOT, M = MOUNT[STYLE] || { ring: S.plate.color, width: 2, key: "none" }, w = M.width, r0 = sp.r + 2;
+  return `<g filter="url(#sh)">${M.under ? M.under(sp) : ""}
+      <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w}" fill="url(#recess)"/></g>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w / 2}" fill="none" stroke="${M.ring}" stroke-width="${w}"/>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w + .5}" fill="none" stroke="${M.key || "#5d4012"}" stroke-width="1"/>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + .5}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="1.5"/>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w - 1.2}" fill="none" stroke="#fff6d6" stroke-opacity=".45" stroke-width=".8"/>`;
+}
+// The coin's own picture box: the medallion fills 90% of the canvas it is drawn in.
+const coinBox = (sp) => { const d = sp.r * 2 / 0.9; return { x: sp.x - d / 2, y: sp.y - d / 2, d }; };
+
+// "Merry Christmas from  [emblem]  Victory World Outreach" - the words either side of the
+// emblem (or the medallion), at the style's size (CREST_TEXT) unless they need to shrink.
 function greeting(o){
   if (!GREET || PLATE) return "";
-  const words = GREET.split(/\s+/), k = Math.ceil(words.length / 2);
-  const L = words.slice(0, k).join(" "), Rw = words.slice(k).join(" ");
-  const ctx = document.createElement("canvas").getContext("2d");
-  const width = (s) => { ctx.font = `italic 700 ${o.size}px ${FONT}`; return ctx.measureText(s).width || 1; };
-  const avail = C.w / 2 - o.half - 16 - 34;
-  const size = Math.min(o.size, ...[L, Rw].filter(Boolean).map(s => o.size * avail / width(s)));
+  const [L, Rw] = GWORDS;
+  o = Object.assign({}, o, { half: CT.half, size: CT.size });
+  const avail = C.w / 2 - o.half - 16 - CT.pad;
+  const size = Math.min(o.size, ...[L, Rw].filter(Boolean).map(s => o.size * avail / textWidth(s, o.size)));
   const txt = (fill, extra) => {
     const one = (s, x, a) => `<text x="${f1(x)}" y="${f1(o.y)}" text-anchor="${a}" font-family="${FONT}" font-style="italic" font-weight="700" font-size="${f1(size)}" letter-spacing=".5" fill="${fill}" ${extra || ""}>${esc(s)}</text>`;
     return one(L, W / 2 - o.half - 16, "end") + (Rw ? one(Rw, W / 2 + o.half + 16, "start") : "");
@@ -495,13 +572,14 @@ const DRAW = {
       ${greeting({ half: 56, y: yd + 9.5, size: 29, fill: "url(#goldV)", stroke: "#3b2a08" })}
       ${corners(CORNER.santa)}
       ${panelHolly()}
-      ${F(`<g transform="translate(${W / 2},${C.bottom / 2 + 2}) scale(.8)" filter="url(#sh)">
+      ${LOGO === "crest" ? "" : F(`<g transform="translate(${W / 2},${C.bottom / 2 + 2}) scale(.8)" filter="url(#sh)">
         <rect x="-62" y="-30" width="124" height="60" rx="9" fill="url(#leather)"/>
         <rect x="-62" y="-30" width="124" height="60" rx="9" fill="none" stroke="url(#goldV)" stroke-width="11"/>
         <rect x="-56" y="-24" width="112" height="48" rx="5" fill="none" stroke="#fff5cf" stroke-width="1" opacity=".55"/>
         <rect x="-67" y="-35" width="134" height="70" rx="12" fill="none" stroke="#5d4012" stroke-width="1"/>
         <rect x="-5" y="-17" width="10" height="34" rx="3" fill="url(#goldV)" stroke="#7d5718" stroke-width=".8"/>
       </g>`)}
+      ${coinMount()}
       <!--FX-->${sparkles(10)}`;
   },
 
@@ -544,11 +622,12 @@ const DRAW = {
       ${greeting({ half: 38, y: C.bottom / 2 + 16, size: 38, fill: "url(#goldV)", stroke: "#3b1a08" })}
       ${corners(CORNER.tinsel)}
       ${panelHolly()}
-      ${F(`<g transform="translate(${W / 2},${C.bottom / 2 + 4})" filter="url(#sh)">
+      ${LOGO === "crest" ? "" : F(`<g transform="translate(${W / 2},${C.bottom / 2 + 4})" filter="url(#sh)">
         <circle r="34" fill="url(#burg)" stroke="url(#goldV)" stroke-width="4"/>
         ${star(0, 0, 26, "url(#goldV)", .38)}
         <circle r="4" fill="#fff8dc"/>
       </g>`)}
+      ${coinMount()}
       <!--FX-->${glints}${sparkles(12)}`;
   },
 
@@ -579,12 +658,13 @@ const DRAW = {
       ${greeting({ half: 44, y: C.bottom / 2 + 13, size: 32, fill: "#b3101c" })}
       ${corners(CORNER.candycane)}
       ${panelHolly()}
-      ${F(`<g transform="translate(${W / 2},${C.bottom / 2 + 4})" filter="url(#sh)">
+      ${LOGO === "crest" ? "" : F(`<g transform="translate(${W / 2},${C.bottom / 2 + 4})" filter="url(#sh)">
         <circle r="40" fill="#fbfaf7" stroke="url(#goldV)" stroke-width="5"/>
         <circle r="33" fill="none" stroke="#c8121f" stroke-width="1.2" stroke-dasharray="4 4"/>
         ${hollyLeaf(-2, 4, -155, .95)}${hollyLeaf(2, 4, -25, .95)}${hollyLeaf(0, 6, 90, .7)}
         ${berry(-7, 3, 7)}${berry(7, 3, 7)}${berry(0, -5, 7)}
       </g>`)}
+      ${coinMount()}
       <!--FX-->${sparkles(8)}`;
   },
 
@@ -644,11 +724,12 @@ const DRAW = {
       ${corners(CORNER.lights)}
       ${panelHolly()}
       ${greeting({ half: 40, y: C.bottom / 2 + 16, size: 38, fill: "#fff6dc", glow: "#ffcf6a" })}
-      ${F(`<g transform="translate(${W / 2},${C.bottom / 2 + 4})">
+      ${LOGO === "crest" ? "" : F(`<g transform="translate(${W / 2},${C.bottom / 2 + 4})">
         <circle r="46" fill="#ffe9a0" opacity=".35" filter="url(#bloom)"/>
         <g filter="url(#sh)">${star(0, 0, 30, "url(#goldV)", .36)}</g>
         ${star(0, 0, 12, "#fffbe8", .4)}
       </g>`)}
+      ${coinMount()}
       <!--FX-->${glow}${bulbs}${sparkles(8)}`;
   },
 
@@ -657,7 +738,7 @@ const DRAW = {
     // either side of the crest; glass baubles - plain, banded and spotted - hang at every
     // swag point and sway very slightly; a satin bow with long tails sits on the crest.
     const swags = [];
-    const L0 = ix + 205, L1 = C.x - 10, R0 = C.x + C.w + 10, R1 = ix + iw - 205, n = 3;
+    const L0 = ix + 205, L1 = C.x - 10, R0 = C.x + C.w + 10, R1 = ix + iw - 205, n = Math.max(1, Math.min(3, Math.round((L1 - L0) / 150)));
     for (let i = 0; i < n; i++) swags.push([lerp(L0, L1, i / n), lerp(L0, L1, (i + 1) / n)], [lerp(R0, R1, i / n), lerp(R0, R1, (i + 1) / n)]);
     const top = iy + 2, sag = 50;
     let beads = "";
@@ -688,7 +769,8 @@ const DRAW = {
       ${greeting({ half: 50, y: C.bottom / 2 + 16, size: 38, fill: "url(#goldV)", stroke: "#3b1a08" })}
       ${corners(CORNER.ornaments)}
       ${panelHolly()}
-      ${PLATE ? bow(W / 2, t.top + 2, .62) : bow(W / 2, C.bottom / 2 + 2, .78)}
+      ${PLATE ? bow(W / 2, t.top + 2, .62) : LOGO === "crest" ? "" : bow(W / 2, C.bottom / 2 + 2, .78)}
+      ${coinMount()}
       <!--FX-->${F(hang)}${sparkles(10)}`;
   },
 
@@ -701,9 +783,11 @@ const DRAW = {
       ${F(`<path d="${SCREEN} ${EDGE}" fill="${S.panel}" fill-rule="evenodd" filter="url(#sh)"/>
       <path d="${EDGE}" fill="none" stroke="${g}" stroke-width="1.5"/>`)}
       ${panel()}
-      ${F(`${star(W / 2, B / 2, 11, g)}
-      <path d="M${W / 2 - 150},${B / 2} H${W / 2 - 22} M${W / 2 + 22},${B / 2} H${W / 2 + 150}" stroke="${g}" stroke-width="1" opacity=".55"/>`)}
-      ${PLATE ? star(W / 2, t.top, 11, g) : ""}`;
+      ${F(`${LOGO === "crest" ? "" : star(W / 2, B / 2, 11, g)}
+      ${LOGO === "crest" ? `<path d="M${W / 2 - 190},${B / 2} H${W / 2 - 48} M${W / 2 + 48},${B / 2} H${W / 2 + 190}" stroke="${g}" stroke-width="1" opacity=".55"/>`
+        : `<path d="M${W / 2 - 150},${B / 2} H${W / 2 - 22} M${W / 2 + 22},${B / 2} H${W / 2 + 150}" stroke="${g}" stroke-width="1" opacity=".55"/>`}`)}
+      ${PLATE ? star(W / 2, t.top, 11, g) : ""}
+      ${coinMount()}`;
   },
 };
 
@@ -713,17 +797,39 @@ const [still, moving] = DRAW[STYLE]().split("<!--FX-->");
 baseEl.innerHTML = still;
 fxEl.innerHTML = moving || "";
 
+// The medallion turns in its own small canvas, over the frame and its FX layer.
+if (SPOT && !PLATE) {
+  const cv = document.getElementById("coin"), b = coinBox(SPOT);
+  Object.assign(cv.style, { left: b.x + "px", top: b.y + "px", width: b.d + "px", height: b.d + "px" });
+  cv.width = cv.height = Math.round(b.d * 2);          // drawn at twice the size, for clean edges
+  cv.hidden = false;
+  if (window.Medallion) Medallion.mount(cv, { finish: COIN, turn: TURN });
+  else console.warn("frame.html: medallion.js is missing - keep it in the same folder as this page");
+}
+
 // mode=plate: the plate as one self-contained SVG, cropped to the scripture element's box
 // (GEOM.plate + its margin). tools/render-christmas-plates.js saves it to
 // looks/christmas/plates/<style>.svg and the looks embed it as the plate's picture. The
 // twinkle animation travels with it: an <img> still runs CSS animations inside an SVG.
+// With logo=plate the medallion rides on the plate: a picture cannot run script, so the coin
+// is a still of it, turned by CSS (squeezed side to side, its edge showing past side-on).
 if (PLATE) {
-  const ANIM = ".tw{animation:tw var(--d,3s) ease-in-out var(--o,0s) infinite}" +
-               "@keyframes tw{0%,100%{opacity:1}50%{opacity:var(--lo,.35)}}" +
-               "@media (prefers-reduced-motion:reduce){.tw{animation:none}}";
-  window.PLATE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="${PB.w}" height="${PB.h}" viewBox="${PB.x} ${PB.y} ${PB.w} ${PB.h}">` +
-                     `<style>${ANIM}</style>${still}${moving || ""}</svg>`;
+  let ANIM = ".tw{animation:tw var(--d,3s) ease-in-out var(--o,0s) infinite}" +
+             "@keyframes tw{0%,100%{opacity:1}50%{opacity:var(--lo,.35)}}";
+  const svg = (coin) => `<svg xmlns="http://www.w3.org/2000/svg" width="${PB.w}" height="${PB.h}" viewBox="${PB.x} ${PB.y} ${PB.w} ${PB.h}">` +
+                        `<style>${ANIM}@media (prefers-reduced-motion:reduce){.tw,.coin{animation:none}}</style>${still}${coin}${moving || ""}</svg>`;
   window.PLATE_BOX = PB;
+  if (!SPOT) window.PLATE_SVG = svg("");
+  else (window.Medallion ? Medallion.still(Math.round(coinBox(SPOT).d * 2), { finish: COIN }) : Promise.resolve("")).then((url) => {
+    const b = coinBox(SPOT), o = `transform-box:view-box;transform-origin:${SPOT.x}px ${SPOT.y}px`;
+    if (TURN) {
+      const N = 24, step = (fn) => Array.from({ length: N + 1 }, (_, i) => `${(i * 100 / N).toFixed(2)}%{transform:scaleX(${fn(i * 2 * Math.PI / N).toFixed(3)})}`).join("");
+      ANIM += `.coin{animation:coin ${TURN}s linear infinite}@keyframes coin{${step(Math.cos)}}` +
+              `.coin-edge{animation:coinEdge ${TURN}s linear infinite}@keyframes coinEdge{${step((a) => Math.abs(Math.cos(a)) + .17 * Math.abs(Math.sin(a)))}}`;
+    }
+    window.PLATE_SVG = svg(url ? `<g class="coin-edge" style="${o}"><circle cx="${SPOT.x}" cy="${SPOT.y}" r="${SPOT.r}" fill="#7d7f86"/></g>` +
+      `<g class="coin" style="${o}"><image href="${url}" x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.d)}" height="${f1(b.d)}"/></g>` : "");
+  });
 }
 </script>
 </body>

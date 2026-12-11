@@ -174,7 +174,7 @@ function look(p, framed) {
       id: 'xGreeting', type: 'logo', name: 'Christmas greeting',
       layout: { x: 1380, y: 70, w: 420, h: 140 },
       source: { kind: 'manual' },
-      content: { title: 'Merry Christmas', sub: 'from our church family' },
+      content: { title: 'Merry Christmas', sub: 'from Victory World Outreach' },
       style: {
         title: { font: '@display', size: 42, weight: '400', color: '@ink' },
         sub: { font: '@body', size: 22, weight: '400', color: '@accent', italic: true },

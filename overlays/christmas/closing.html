@@ -7,10 +7,13 @@
   Full-screen end-of-service slate for OBS. 1920x1080, works offline, no downloads.
 
   Set your details in SETTINGS below, OR override any of them on the URL, e.g.
-    closing.html?church=Grace%20Church&web=gracechurch.org&theme=candlelight
+    closing.html?web=ourchurch.org&next=Join%20us%20Sunday%20at%2010%3A00%20AM&theme=candlelight
 
   theme  : evergreen (deep pine + gold) or candlelight (midnight navy + gold)
   snow   : on / off
+  logo   : on / off - the church medallion (medallion.js, keep it next to this file) turning
+           slowly at the centre of the gold rule; off puts the small star back
+  coin   : black / white - the medallion's finish
 -->
 <style>
   :root{
@@ -37,6 +40,7 @@
   .rule i{display:block;width:220px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
   .rule i:last-child{background:linear-gradient(90deg,var(--gold),transparent)}
   .rule svg{width:34px;height:34px}
+  .rule canvas{position:static;display:block;width:132px;height:132px;margin:-36px 0;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
   .label{font-size:24px;letter-spacing:.38em;text-transform:uppercase;color:var(--muted);margin-right:-.38em}
   .web{margin-top:22px;font-size:34px;color:var(--ink)}
   .next{margin-top:34px;font-size:28px;font-style:italic;color:var(--muted)}
@@ -46,6 +50,7 @@
   @keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion:reduce){.fade{animation:none}}
 </style>
+<script src="medallion.js"></script>
 </head>
 <body>
 <canvas id="snow" width="1920" height="1080"></canvas>
@@ -56,7 +61,8 @@
   <h1 id="title"></h1>
   <div class="sub" id="sub"></div>
   <div class="rule" aria-hidden="true"><i></i>
-    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5l1.6 7.3 7.3-2.6-5.6 5.8 5.6 5.8-7.3-2.6L12 22.5l-1.6-7.3-7.3 2.6 5.6-5.8-5.6-5.8 7.3 2.6z"/></svg>
+    <svg id="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5l1.6 7.3 7.3-2.6-5.6 5.8 5.6 5.8-7.3-2.6L12 22.5l-1.6-7.3-7.3 2.6 5.6-5.8-5.6-5.8 7.3 2.6z"/></svg>
+    <canvas id="medal" width="264" height="264" hidden></canvas>
   <i></i></div>
   <div class="label" id="thanks"></div>
   <div class="church web" id="web"></div>
@@ -72,12 +78,14 @@ const SETTINGS = {
   church:  "",
   title:   "Merry Christmas",
   sub:     "Thank you for worshiping with us",
-  thanks:  "Our Church Family",
+  thanks:  "Victory World Outreach",
   web:     "",                          // e.g. "ourchurch.org"
   next:    "",                          // e.g. "Join us Sunday at 10:00 AM"
   verse:   "Glory to God in the highest, and on earth peace, good will toward men",
   ref:     "Luke 2:14",
   snow:    "on",
+  logo:    "on",                        // the church medallion on the rule ("off" = a star)
+  coin:    "black",                     // "black" or "white"
 };
 /* ================================================================= */
 
@@ -89,6 +97,12 @@ const setText = (id, v) => { $(id).textContent = v; $(id).style.display = v ? ""
 ["kicker","church","title","sub","thanks","web","next"].forEach(k => setText(k, S[k]));
 $("verse").textContent = S.verse || "";
 if (S.verse && S.ref) { const b = document.createElement("b"); b.textContent = S.ref; $("verse").appendChild(b); }
+
+/* The church medallion, turning slowly where the star was. */
+if (S.logo !== "off" && window.Medallion) {
+  $("star").style.display = "none"; $("medal").hidden = false;
+  Medallion.mount($("medal"), { finish: S.coin, turn: 8 });
+}
 
 /* Gentle snowfall: sparse, slow, soft. Drawn on a canvas so it costs OBS almost nothing. */
 (function snow(){
