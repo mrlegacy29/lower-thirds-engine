@@ -14,9 +14,11 @@
 //     dropdown shows the wrong face after import);
 //   - the extras (countdown, greeting, QR) ship OFF so importing never puts them on air;
 //   - each look renders on the OBS output page without throwing;
-//   - the framed looks' scripture plate lines up with overlays/christmas/frame.html: same
-//     x and width as the frame's lyrics panel, the frame's own colours, opaque, and
-//     running past the bottom of the screen so it docks onto the rail with no seam;
+//   - the framed looks' scripture plate is a piece of overlays/christmas/frame.html: its
+//     art is the frame's own mode=plate render (looks/christmas/plates/<style>.svg, stamped
+//     with a hash of frame.html so a stale render fails here), embedded byte-for-byte,
+//     laid out on exactly the box the frame cut it from, and it docks on the bottom edge;
+//   - frame.html draws one border for every scene (no lyrics panel any more);
 //   - the overlay pages' scripts parse.
 const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -78,7 +80,18 @@ function lost(src, dst, at, out) {
   const FRAME_STYLES = Function('return ' + frameSrc.match(/const STYLES = (\{[\s\S]*?\n\});/)[1])();
   // Which frame style each framed look is built for.
   const styleOf = (f) => f.startsWith('frame-') ? f.slice(6, -5) : /candlelight/.test(f) ? 'candlelight' : 'evergreen';
-  ok('frame.html exposes its geometry', GEOM && GEOM.tab && GEOM.band > 0);
+  ok('frame.html exposes its geometry', GEOM && GEOM.plate && GEOM.band > 0 && GEOM.plate.margin > 0);
+  ok('frame.html has no lyrics panel: every scene draws the same border',
+     !/GEOM\.tab|const lyrics\b|mode"\) === "lyrics"/.test(frameSrc));
+  const { frameHash } = require(path.join(ROOT, 'tools', 'render-christmas-plates.js'));
+  const HASH = frameHash(frameSrc);
+  const PLATE_DIR = path.join(LOOK_DIR, 'plates');
+  const plateFile = (s) => path.join(PLATE_DIR, s + '.svg');
+  const noArt = Object.keys(FRAME_STYLES).filter(s => !fs.existsSync(plateFile(s)));
+  ok('every frame style has a rendered scripture plate' + (noArt.length ? ' — missing: ' + noArt.join(',') : ''), noArt.length === 0);
+  const stale = Object.keys(FRAME_STYLES).filter(s => fs.existsSync(plateFile(s)) && !fs.readFileSync(plateFile(s), 'utf8').includes('#' + HASH));
+  ok('the plate renders are current with frame.html (else run tools/render-christmas-plates.js)' +
+     (stale.length ? ' — stale: ' + stale.join(',') : ''), stale.length === 0);
   const undrawn = Object.keys(FRAME_STYLES).filter(k => !new RegExp('\\n\\s+' + k + '\\(\\)\\s*\\{').test(frameSrc));
   ok('every frame style has drawing code' + (undrawn.length ? ' — missing: ' + undrawn.join(',') : ''), undrawn.length === 0);
 
@@ -119,23 +132,32 @@ function lost(src, dst, at, out) {
     ok(f + ': no ProPresenter connection is carried in', !('conn' in res.payload.config) || !res.payload.config.conn.host);
 
     if (/-framed\.json$|^frame-/.test(f)) {
-      const scr = byType('scripture'), L = scr.layout, b = scr.box;
-      const theme = FRAME_STYLES[styleOf(f)];
+      const scr = byType('scripture'), L = scr.layout, b = scr.box, P = GEOM.plate;
+      const style = styleOf(f), theme = FRAME_STYLES[style];
       ok(f + ': is built for a style frame.html draws', !!theme);
       if (!theme) continue;
-      ok(f + ': plate takes the frame panel\'s x and width', L.x === GEOM.tab.x && L.w === GEOM.tab.w);
-      ok(f + ': plate runs past the bottom edge (no bottom border on screen)', L.y + L.h > 1080);
-      ok(f + ': plate top clears the frame band', L.y > GEOM.band && L.y + 40 < 1080 - GEOM.band);
-      // Plain styles: a flat panel colour. Decorated styles: the same top-to-bottom shade as
-      // the frame's lyrics panel (panelTop at the top edge, panel at the bottom of the screen).
-      const shade = theme.panelTop
-        ? b.useGrad === true && b.gradAngle === 180 && b.fill1 === theme.panelTop && b.fill2 === '@panel'
-        : b.useGrad === false;
-      ok(f + ': plate is opaque and shaded exactly like the frame\'s panel',
-         b.opacity === 1 && shade && cfg.theme.panel === theme.panel && b.shadow === false);
-      ok(f + ': plate outline matches the frame panel\'s outline',
-         b.border === true && b.borderColor === theme.plate.color && b.borderW === theme.plate.width);
-      ok(f + ': plate corners match the frame panel', b.radius === GEOM.tab.radius);
+      // The element's box is exactly the piece frame.html cut out: the plate plus the margin
+      // its trim overhangs, standing on the bottom edge of the screen.
+      ok(f + ': plate box is the box the frame cut the plate from',
+         L.x === P.x - P.margin && L.y === P.top - P.margin && L.w === P.w + 2 * P.margin && L.y + L.h === 1080);
+      ok(f + ': plate top clears the frame band', L.y > GEOM.band && P.top + 60 < 1080 - GEOM.band);
+      // Its picture is the frame's own render, byte for byte.
+      const pre = 'data:image/svg+xml;base64,';
+      const art = typeof b.mediaSrc === 'string' && b.mediaSrc.startsWith(pre) ? Buffer.from(b.mediaSrc.slice(pre.length), 'base64').toString('utf8') : '';
+      ok(f + ': plate picture is the frame\'s ' + style + ' plate render',
+         b.mediaType === 'image' && b.mediaFit === 'stretch' && fs.existsSync(plateFile(style)) && art === fs.readFileSync(plateFile(style), 'utf8'));
+      const svg = (art.match(/<svg [^>]*>/) || [''])[0];
+      ok(f + ': plate render is cut to the element box (no stretching)',
+         svg.includes(`width="${L.w}"`) && svg.includes(`height="${L.h}"`) && svg.includes(`viewBox="${L.x} ${L.y} ${L.w} ${L.h}"`));
+      ok(f + ': plate render is current with frame.html', art.includes('#' + HASH));
+      ok(f + ': plate render uses the frame\'s panel and outline colours',
+         art.includes(theme.panelTop || theme.panel) && art.includes(theme.plate.color) && cfg.theme.panel === theme.panel);
+      // The engine adds nothing of its own around the picture.
+      ok(f + ': engine draws no box, border, shadow or accent over the picture',
+         b.opacity === 1 && b.border === false && b.shadow === false && b.accent === false && b.radius === 0);
+      // The verse sits inside the plate's own trim, not on it.
+      ok(f + ': text sits inside the plate',
+         b.padX >= P.margin + 40 && b.padY >= P.margin + 16 && L.h - 2 * b.padY >= 120);
       ok(f + ': plate rises from below the screen and leaves the same way',
          scr.anim.in === 'fly' && scr.anim.out === 'fly' && scr.anim.angle === 90 && L.y + scr.anim.dist >= 1080);
     }

@@ -177,8 +177,7 @@ you want to keep it. Then hit **Take**. The look contains:
 | `welcome.html` | Pre-service walk-in screen with a countdown and gentle snow | Its own scene |
 | `closing.html` | "Merry Christmas — thank you for worshiping with us" end slate | Its own scene |
 | `snowfall.html` | Transparent snowfall over the camera | A source above the camera, **below** the lower-thirds source |
-| `frame.html?mode=lyrics` | Full-edge frame (seven styles, below) with a raised panel at the bottom centre for song lyrics | Above the camera, below lyrics and lower thirds |
-| `frame.html?mode=scripture` | The same frame with a flat bottom rail, for the scripture plate to dock onto | Above the camera, below lower thirds |
+| `frame.html` | Full-edge Christmas border (seven styles, below). One border for the whole service: lyrics show over it, and the scripture plate locks into it | Above the camera, below lyrics and lower thirds |
 
 **The edge frame comes in seven styles.** Add `&style=` to the frame URL:
 
@@ -192,35 +191,43 @@ you want to keep it. Then hit **Take**. The look contains:
 | `evergreen` | The plain pine-and-gold frame | `evergreen-gold-framed.json` |
 | `candlelight` | The plain navy-and-gold frame | `candlelight-framed.json` |
 
-For example, `frame.html?mode=lyrics&style=tinsel` and
-`frame.html?mode=scripture&style=tinsel`. Always pair a frame with its own
-scripture look: each look's scripture plate uses that frame's panel colour
-and outline, so it docks seamlessly.
+For example, `frame.html?style=tinsel`. (Older URLs with `mode=lyrics` or
+`mode=scripture` still work and show exactly the same border.) Always pair a
+frame with its own scripture look: each look's scripture plate is cut from that
+frame's own drawing, so it fits it like a puzzle piece.
 
 The five decorated styles carry **"Merry Christmas"** on the top crest, either
 side of the emblem, plus full corner arrangements (pine, holly, berries and the
-style's own pieces), holly on the lyrics panel and a light dusting of snowflakes.
+style's own pieces), holly on the scripture plate and a light dusting of snowflakes.
 Change the words with `&greeting=` (for example
 `&greeting=O Come Let Us Adore Him`), or use `&greeting=none` for just the emblem.
 
 Use the same source order in every scene, top to bottom:
 
-1. ProPresenter lyrics (lyrics scene only)
+1. ProPresenter lyrics
 2. Lower Thirds: `http://localhost:7777/output`
 3. Christmas frame (`frame.html`)
 4. Camera
 
-*Lyrics:* the raised panel runs from x=260 to x=1660, from y=830 down to the
-bottom of the screen. In ProPresenter, set the lyric text box to **x 300,
-y 850, w 1320, h 200**, centre-aligned, so the words sit centred on the panel.
+*Lyrics:* there is no lyrics box: the border stays clean and the words show
+over the picture. In ProPresenter, a centred lyric text box of about **x 260,
+y 800, w 1400, h 200** keeps them inside the frame, clear of the bottom trim.
+Give the text a soft drop shadow so it reads over the camera.
 
-*Scripture:* import the look that matches your frame style (table above)
-and add the frame with `?mode=scripture&style=...`. When a verse goes live, the scripture plate
-rises from below the screen and docks onto the frame's bottom rail. It has the
-same width, colour and gold outline as the lyrics panel, so the two scenes
-match. The framed looks keep the other layers (name, message title, countdown,
-greeting, QR) clear of the scripture plate's area. Move the scripture plate
-in the inspector and it will no longer line up with the frame.
+*Scripture:* import the look that matches your frame style (table above).
+When a verse goes live, the scripture plate rises out of the bottom border and
+locks into it: the border's own trim (fur, tinsel, candy-cane cuff, garland,
+gold rail) runs up its sides, across its top and curves back into the bottom
+of the frame, so it looks like one piece. When the verse clears, it slides
+back down and the border is whole again. The framed looks keep the other layers
+(name, message title, countdown, greeting, QR) clear of the plate's area. Move
+the scripture plate in the inspector and it will no longer line up with the
+frame.
+
+*Changing the frame:* the scripture plates are cut from `frame.html` itself.
+After editing it, run `node tools/render-christmas-plates.js` (needs
+Playwright) and then `node tools/build-christmas-looks.js`, and re-import the
+look. `npm test` fails if the plates are out of date.
 
 Add each one as a **Browser Source**, 1920×1080. To use a page as it ships,
 tick **Local file** and browse to it. To set your own wording, either edit the

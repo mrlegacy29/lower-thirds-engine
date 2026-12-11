@@ -6,9 +6,14 @@
 <!--
   Full-edge Christmas frame for OBS. 1920x1080, transparent centre, works offline.
 
-    frame.html?mode=lyrics      raised panel at the bottom centre; song lyrics sit on it
-    frame.html?mode=scripture   flat bottom rail; the scripture plate from the matching
-                                "framed" look slides up and docks onto it
+  ONE border for the whole service. Song lyrics from ProPresenter show over it, centred,
+  with nothing behind them. When a scripture is clicked, the scripture plate from the
+  matching "framed" look rises out of the bottom border like a puzzle piece: its trim
+  runs up its sides, across its top and curves back into the border, so it reads as part
+  of the frame. When the scripture clears it slides back down and the border is whole.
+
+    frame.html                  the border (mode=lyrics / mode=scripture still work for
+                                older OBS URLs and draw exactly the same thing)
     &style=...                  which frame (default santa):
         santa       red velvet, layered white fur, leather belt and gold buckle crest
         tinsel      burgundy velvet wrapped in two-tone gold tinsel, star crest, glints
@@ -23,21 +28,30 @@
                                 leaves just the emblem on a smaller crest.
     (theme=evergreen / theme=candlelight still work, for the original URLs)
 
+    frame.html?mode=plate&style=...   NOT for OBS: draws only that style's scripture
+                                plate (trim, holly and all) and exposes it as
+                                window.PLATE_SVG. tools/render-christmas-plates.js saves it to
+                                looks/christmas/plates/<style>.svg and the looks embed it, so
+                                the plate on air is cut from this very drawing.
+
   Every decorated style also has full corner arrangements (pine, holly, berries and that
-  style's own pieces - bells, baubles, candy canes, pinecones), holly on the lyrics panel's
-  top corners, snowflakes woven into the band and slow sparkles.
+  style's own pieces - bells, baubles, candy canes, pinecones), a "Merry Christmas" crest,
+  snowflakes woven into the band, slow sparkles, and holly on the scripture plate.
 
   Pair each style with its look: looks/christmas/frame-<style>.json for the five
   decorated frames, evergreen-gold-framed.json / candlelight-framed.json for the plain two.
 
   OBS ORDER (top to bottom in the Sources list):
-      ProPresenter lyrics        (lyrics scene only)
+      ProPresenter lyrics
       Lower Thirds  -> http://localhost:7777/output
       Christmas frame  <- this page
       Camera
 
-  GEOMETRY and each style's panel / plate colours are shared with
-  tools/build-christmas-looks.js. Change one, change both (the test suite checks they agree).
+  AFTER EDITING THIS FILE run, in order:
+      node tools/render-christmas-plates.js     (re-cuts the plates; needs Playwright)
+      node tools/build-christmas-looks.js       (re-embeds them in the looks)
+  GEOM is read by the looks generator, and every plate carries a hash of this file, so the
+  test suite fails if the plates or looks are out of date.
 
   PERFORMANCE. The frame is drawn once into a static layer (#base). Only the few things
   that move (glints, bulbs, swaying baubles) live in a second layer (#fx), so OBS never has
@@ -60,14 +74,16 @@
 const GEOM = {
   band: 30,            // frame thickness on every edge (decorations overhang it a little)
   radius: 22,          // rounding of the inner (picture) corners
-  tab: { x: 260, w: 1400, top: 830, radius: 18 },   // lyrics panel: x..x+w, top edge, to the bottom of the screen
+  // The scripture plate: a tab of the frame that rises out of the bottom border. x..x+w,
+  // top edge, rounded top corners, concave "fillet" curves where it meets the border, and
+  // the margin around it that its trim overhangs. Its picture is drawn by mode=plate.
+  plate: { x: 260, w: 1400, top: 770, radius: 18, fillet: 24, margin: 44 },
   crest: { w: 260, depth: 66, radius: 18 },        // badge hanging from the top centre (decorated styles)
   crestWide: { w: 660, depth: 74, radius: 22 },    // the same badge carrying the greeting either side of it
 };
-// panel    : the lyrics panel AND the framed scripture plate. "panel" is the colour at the
-//            bottom of the screen; panelTop (decorated styles) is the colour at the panel's
-//            top edge - both are shaded top-to-bottom identically, so they still match.
-// plate    : outline of that panel/plate - colour and width
+// panel    : the scripture plate's colour at the bottom of the screen; panelTop (decorated
+//            styles) is its colour at the plate's top edge.
+// plate    : the plate's outline - colour and width
 const STYLES = {
   santa:       { panel: "#860c18", panelTop: "#a8131f", plate: { color: "#fbf7f0", width: 6 } },
   tinsel:      { panel: "#5e0912", panelTop: "#801020", plate: { color: "#e6bd5c", width: 3 } },
@@ -82,8 +98,12 @@ const q = new URLSearchParams(location.search);
 const STYLE = STYLES[q.get("style")] ? q.get("style") : (STYLES[q.get("theme")] && !q.get("style") ? q.get("theme") : "santa");
 const S = STYLES[STYLE];
 const PLAIN_STYLE = !S.panelTop;
-const lyrics = (q.get("mode") || "lyrics") !== "scripture";
-const W = 1920, H = 1080, B = GEOM.band, R = GEOM.radius, t = GEOM.tab, tr = t.radius;
+// mode=lyrics and mode=scripture draw the same border (kept so existing OBS URLs still work).
+// mode=plate draws only the scripture plate - the piece the matching look shows on air.
+const PLATE = q.get("mode") === "plate";
+const W = 1920, H = 1080, B = GEOM.band, R = GEOM.radius, t = GEOM.plate, tr = t.radius;
+const PB = { x: t.x - t.margin, y: t.top - t.margin, w: t.w + 2 * t.margin, h: H - (t.top - t.margin) };
+const F = (svg) => PLATE ? "" : svg;   // border-only parts (crest, swags...)
 // The greeting on the crest: "Merry Christmas" unless &greeting=... says otherwise
 // (&greeting=none leaves just the emblem). Words split either side of the emblem.
 const GREET = (() => {
@@ -102,24 +122,27 @@ const lerp = (a, b, u) => a + (b - a) * u;
 
 /* ================================================================ shapes */
 const ix = B, iy = B, iw = W - 2 * B, ih = H - 2 * B;
-// The picture opening. Its top edge detours down around the crest, and in lyrics mode its
-// bottom edge detours up around the panel - so the band, crest and panel are one piece and
-// every trim follows all of them.
-function contour(withTab, withCrest){
+// The picture opening. Its top edge detours down around the crest, so the band and crest
+// are one piece and every trim follows both.
+function contour(withCrest){
   let d = `M${ix + R},${iy} `;
   if (withCrest) d += `H${C.x} V${C.bottom - C.r} A${C.r},${C.r} 0 0 0 ${C.x + C.r},${C.bottom} ` +
                       `H${C.x + C.w - C.r} A${C.r},${C.r} 0 0 0 ${C.x + C.w},${C.bottom - C.r} V${iy} `;
   d += `H${ix + iw - R} A${R},${R} 0 0 1 ${ix + iw},${iy + R} V${iy + ih - R} A${R},${R} 0 0 1 ${ix + iw - R},${iy + ih} `;
-  if (withTab) d += `H${t.x + t.w} V${t.top + tr} A${tr},${tr} 0 0 0 ${t.x + t.w - tr},${t.top} ` +
-                    `H${t.x + tr} A${tr},${tr} 0 0 0 ${t.x},${t.top + tr} V${iy + ih} `;
   return d + `H${ix + R} A${R},${R} 0 0 1 ${ix},${iy + ih - R} V${iy + R} A${R},${R} 0 0 1 ${ix + R},${iy} Z`;
 }
+// The plate's outline, as an open path that trims follow exactly like the border's: from
+// where it leaves the bottom border on the right, up, across the top, down and back into
+// the border on the left. Walking it this way round puts the "inward" normal outside the
+// plate - towards the picture - just as the border's own trim faces the picture.
+const yb = H - B, tf = t.fillet, X0 = t.x, X1 = t.x + t.w;
+const PLATE_EDGE = `M${X1 + tf},${yb} A${tf},${tf} 0 0 1 ${X1},${yb - tf} V${t.top + tr} A${tr},${tr} 0 0 0 ${X1 - tr},${t.top} ` +
+                   `H${X0 + tr} A${tr},${tr} 0 0 0 ${X0},${t.top + tr} V${yb - tf} A${tf},${tf} 0 0 1 ${X0 - tf},${yb}`;
+const PLATE_FILL = `${PLATE_EDGE} V${H} H${X1 + tf} Z`;
 const CREST = !PLAIN_STYLE;
-const EDGE = contour(lyrics, CREST);        // the opening as drawn
-const TRIM = contour(false, CREST);         // what trims follow (they stop at the panel's sides)
+const EDGE = PLATE ? PLATE_EDGE : contour(CREST);   // what strokes and rails follow
+const TRIM = EDGE;                                 // what trims follow
 const SCREEN = `M0,0 H${W} V${H} H0 Z`;
-const tabRect = `M${t.x},${H} V${t.top + tr} A${tr},${tr} 0 0 1 ${t.x + tr},${t.top} H${t.x + t.w - tr} ` +
-                `A${tr},${tr} 0 0 1 ${t.x + t.w},${t.top + tr} V${H} Z`;
 
 // Points along a path with the inward (towards the picture) normal at each one.
 function sample(d, step){
@@ -133,11 +156,8 @@ function sample(d, step){
   }
   p.remove(); return out;
 }
-// Trim points: on screen (not in the bottom band below the picture), and in lyrics mode not
-// across the panel - its own outline carries on around it.
-const trimPts = (step) => sample(TRIM, step)
-  .filter(p => p.y < H - B + 1)
-  .filter(p => !(lyrics && p.y > t.top - 30 && p.x > t.x - 6 && p.x < t.x + t.w + 6));
+// Trim points: on screen, not in the bottom band below the picture.
+const trimPts = (step) => sample(TRIM, step).filter(p => p.y < H - B + 1);
 // Break a polyline wherever the trim skipped a stretch.
 const polyline = (pts, off) => {
   let d = "", prev = null;
@@ -177,14 +197,15 @@ const DEFS = `
   <filter id="soft"><feGaussianBlur stdDeviation="10"/></filter>
   <filter id="soft4"><feGaussianBlur stdDeviation="3"/></filter>
   <filter id="bloom" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
-  <clipPath id="clipBand"><path d="${SCREEN} ${EDGE}" clip-rule="evenodd"/></clipPath>
-  <clipPath id="clipPic"><path d="${EDGE}"/></clipPath>
+  <clipPath id="clipBand"><path d="${PLATE ? "M0,0Z" : `${SCREEN} ${EDGE}`}" clip-rule="evenodd"/></clipPath>
+  <clipPath id="clipPic"><path d="${PLATE ? "M0,0Z" : EDGE}"/></clipPath>
   ${S.panelTop ? `<linearGradient id="panelGrad" gradientUnits="userSpaceOnUse" x1="0" y1="${t.top}" x2="0" y2="${H}">
     <stop offset="0" stop-color="${S.panelTop}"/><stop offset="1" stop-color="${S.panel}"/></linearGradient>` : ""}`;
 
 // The border: base paint, fine grain, a soft light sheen, a bevelled rim, then the soft
 // shadow the frame throws onto the picture - which is what makes it sit IN FRONT.
 function frameBody(paint, opts){
+  if (PLATE) return "";
   opts = opts || {};
   return `
     <path d="${SCREEN} ${EDGE}" fill="${paint}" fill-rule="evenodd"/>
@@ -197,15 +218,14 @@ function frameBody(paint, opts){
 }
 const SHEEN = `<radialGradient id="sheen" gradientUnits="userSpaceOnUse" cx="560" cy="-200" r="1500">
     <stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient>`;
-const picShadow = (o) => `<g clip-path="url(#clipPic)"><path d="${EDGE}" fill="none" stroke="#000" stroke-width="44" opacity="${o || .55}" filter="url(#soft)"/></g>`;
+const picShadow = (o) => PLATE ? "" : `<g clip-path="url(#clipPic)"><path d="${EDGE}" fill="none" stroke="#000" stroke-width="44" opacity="${o || .55}" filter="url(#soft)"/></g>`;
 
-// The lyrics panel: shaded top-to-bottom exactly like the scripture plate, outlined the same.
+// The scripture plate's body: shaded top-to-bottom, outlined, with the fillets flaring into
+// the border. Only drawn in mode=plate; the border itself has no panel.
 function panel(){
-  if (!lyrics) return "";
-  const w = S.plate.width, h2 = w / 2;
-  return `<path d="${tabRect}" fill="${S.panelTop ? "url(#panelGrad)" : S.panel}"/>
-    <path d="M${t.x + h2},${H} V${t.top + tr} A${tr - h2},${tr - h2} 0 0 1 ${t.x + tr},${t.top + h2} H${t.x + t.w - tr} A${tr - h2},${tr - h2} 0 0 1 ${t.x + t.w - h2},${t.top + tr} V${H}"
-          fill="none" stroke="${S.plate.color}" stroke-width="${w}"/>`;
+  if (!PLATE) return "";
+  return `<g filter="url(#sh)"><path d="${PLATE_FILL}" fill="${S.panelTop ? "url(#panelGrad)" : S.panel}"/></g>
+    <path d="${PLATE_EDGE}" fill="none" stroke="${S.plate.color}" stroke-width="${S.plate.width}"/>`;
 }
 // Thin metallic rails along the opening: a gold line and a dark keyline inside it.
 const rails = (w, key) => `
@@ -239,7 +259,7 @@ function bauble(x, y, r, c1, c2, deco){
 
 
 /* ========================================================== festive parts */
-// Shared by every decorated style: lush corner arrangements, holly on the lyrics panel,
+// Shared by every decorated style: lush corner arrangements, holly on the scripture plate,
 // the greeting on the crest, a dusting of snowflakes woven into the band, and sparkles.
 const FESTIVE_DEFS = `
   <linearGradient id="holly" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b9a58"/><stop offset=".55" stop-color="#1b6b37"/><stop offset="1" stop-color="#0d4723"/></linearGradient>
@@ -325,10 +345,11 @@ const peppermint = (cx, cy, r) => {
 // coordinates; anything that hangs (baubles, bells) is placed upright in screen space.
 // kind.extras(P) returns those upright pieces; kind.flat returns mirrored extras.
 function corners(kind){
+  if (PLATE) return "";
   const out = [];
   [[ix, iy, 1, 1], [ix + iw, iy, -1, 1], [ix, iy + ih, 1, -1], [ix + iw, iy + ih, -1, -1]].forEach(([cx, cy, sx, sy], ci) => {
     const P = (lx, ly) => [cx + sx * lx, cy + sy * ly];
-    const edge = sy < 0 ? 205 : 230;     // the bottom corners stop short of the lyrics panel
+    const edge = sy < 0 ? 190 : 230;     // the bottom corners stop short of the scripture plate
     const green = sprigs([[-10, -10, 0, edge], [-10, -10, 90, 230], [-8, -8, 12, 175], [-8, -8, 78, 175],
                           [-6, -6, 26, 130], [-6, -6, 64, 130], [-4, -4, 40, 100], [-4, -4, 50, 100],
                           [-14, -4, -8, 150], [-4, -14, 98, 150]]);
@@ -368,9 +389,9 @@ const CORNER = {
   },
 };
 
-// Holly and a pine sprig tucked into the two top corners of the lyrics panel.
+// Holly and a pine sprig tucked into the two top corners of the scripture plate.
 function panelHolly(){
-  if (!lyrics) return "";
+  if (!PLATE) return "";
   const one = (x, sx) => `<g transform="translate(${x},${t.top}) scale(${sx},1)">
     <g filter="url(#sh)">${sprigs([[-4, 2, -8, 70], [-4, 2, -40, 46]])}</g>
     <g filter="url(#sh)">${hollyLeaf(2, 0, -12, .85)}${hollyLeaf(2, 0, -58, .8)}${hollyLeaf(2, 0, 20, .7)}</g>
@@ -380,7 +401,7 @@ function panelHolly(){
 
 // "Merry  [emblem]  Christmas" - the words sized to fit either side of the emblem.
 function greeting(o){
-  if (!GREET) return "";
+  if (!GREET || PLATE) return "";
   const words = GREET.split(/\s+/), k = Math.ceil(words.length / 2);
   const L = words.slice(0, k).join(" "), Rw = words.slice(k).join(" ");
   const ctx = document.createElement("canvas").getContext("2d");
@@ -397,11 +418,12 @@ function greeting(o){
 
 // Snowflakes woven faintly into the band (not on the crest or the panel - text sits there).
 function snowDust(n, op){
+  if (PLATE) return "";
   let d = "", k = 0, guard = 0;
   while (k < n && guard++ < 40000) {
     const x = rnd() * W, y = rnd() * H;
     const band = x < B - 2 || x > W - B + 2 || y < B - 2 || y > H - B + 2;
-    if (!band || (y < C.bottom + 4 && x > C.x - 10 && x < C.x + C.w + 10) || (lyrics && y > t.top - 8 && x > t.x - 8 && x < t.x + t.w + 8)) continue;
+    if (!band || (y < C.bottom + 4 && x > C.x - 10 && x < C.x + C.w + 10)) continue;
     k++;
     const r = 2.5 + rnd() * 4, a0 = rnd();
     for (let a = 0; a < 3; a++) { const an = a0 + a * Math.PI / 3; d += `M${f1(x - Math.cos(an) * r)},${f1(y - Math.sin(an) * r)}L${f1(x + Math.cos(an) * r)},${f1(y + Math.sin(an) * r)}`; }
@@ -410,6 +432,7 @@ function snowDust(n, op){
 }
 // Slow sparkles around the greeting and the corner arrangements (FX layer).
 function sparkles(n){
+  if (PLATE) return "";
   let g = "";
   const spots = [];
   for (let i = 0; i < n; i++) {
@@ -465,20 +488,20 @@ const DRAW = {
         <g fill="url(#puff)" filter="url(#fluff)">${puffs}</g>
       </g>
       <path d="${fibres}" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity=".75"/>
-      ${GREET ? `<g filter="url(#sh)">
+      ${GREET && !PLATE ? `<g filter="url(#sh)">
         <rect x="${C.x + 46}" y="${yd - 22}" width="${C.w - 92}" height="44" rx="10" fill="url(#leather)"/>
         <path d="M${C.x + 56},${yd - 17} H${C.x + C.w - 56} M${C.x + 56},${yd + 17} H${C.x + C.w - 56}" stroke="#6d6058" stroke-width="1" stroke-dasharray="6 5" opacity=".85"/>
       </g>` : ""}
       ${greeting({ half: 56, y: yd + 9.5, size: 29, fill: "url(#goldV)", stroke: "#3b2a08" })}
       ${corners(CORNER.santa)}
       ${panelHolly()}
-      <g transform="translate(${W / 2},${C.bottom / 2 + 2}) scale(.8)" filter="url(#sh)">
+      ${F(`<g transform="translate(${W / 2},${C.bottom / 2 + 2}) scale(.8)" filter="url(#sh)">
         <rect x="-62" y="-30" width="124" height="60" rx="9" fill="url(#leather)"/>
         <rect x="-62" y="-30" width="124" height="60" rx="9" fill="none" stroke="url(#goldV)" stroke-width="11"/>
         <rect x="-56" y="-24" width="112" height="48" rx="5" fill="none" stroke="#fff5cf" stroke-width="1" opacity=".55"/>
         <rect x="-67" y="-35" width="134" height="70" rx="12" fill="none" stroke="#5d4012" stroke-width="1"/>
         <rect x="-5" y="-17" width="10" height="34" rx="3" fill="url(#goldV)" stroke="#7d5718" stroke-width=".8"/>
-      </g>
+      </g>`)}
       <!--FX-->${sparkles(10)}`;
   },
 
@@ -521,11 +544,11 @@ const DRAW = {
       ${greeting({ half: 38, y: C.bottom / 2 + 16, size: 38, fill: "url(#goldV)", stroke: "#3b1a08" })}
       ${corners(CORNER.tinsel)}
       ${panelHolly()}
-      <g transform="translate(${W / 2},${C.bottom / 2 + 4})" filter="url(#sh)">
+      ${F(`<g transform="translate(${W / 2},${C.bottom / 2 + 4})" filter="url(#sh)">
         <circle r="34" fill="url(#burg)" stroke="url(#goldV)" stroke-width="4"/>
         ${star(0, 0, 26, "url(#goldV)", .38)}
         <circle r="4" fill="#fff8dc"/>
-      </g>
+      </g>`)}
       <!--FX-->${glints}${sparkles(12)}`;
   },
 
@@ -549,19 +572,19 @@ const DRAW = {
       <path d="${EDGE}" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="12"/>
       <path d="${EDGE}" fill="none" stroke="#ffffff" stroke-width="8"/>
       <path d="${EDGE}" fill="none" stroke="#c8121f" stroke-width="1.5" stroke-dasharray="14 8"/>
-      ${GREET ? `<g filter="url(#sh)">
+      ${GREET && !PLATE ? `<g filter="url(#sh)">
         <path d="M${C.x + 30},${C.bottom / 2 - 20} H${C.x + C.w - 30} l-14,22 l14,22 H${C.x + 30} l14,-22z" fill="#fbfaf7"/>
         <path d="M${C.x + 44},${C.bottom / 2 - 15} H${C.x + C.w - 44} M${C.x + 44},${C.bottom / 2 + 19} H${C.x + C.w - 44}" stroke="#c8121f" stroke-width="1.4" stroke-dasharray="10 6"/>
       </g>` : ""}
       ${greeting({ half: 44, y: C.bottom / 2 + 13, size: 32, fill: "#b3101c" })}
       ${corners(CORNER.candycane)}
       ${panelHolly()}
-      <g transform="translate(${W / 2},${C.bottom / 2 + 4})" filter="url(#sh)">
+      ${F(`<g transform="translate(${W / 2},${C.bottom / 2 + 4})" filter="url(#sh)">
         <circle r="40" fill="#fbfaf7" stroke="url(#goldV)" stroke-width="5"/>
         <circle r="33" fill="none" stroke="#c8121f" stroke-width="1.2" stroke-dasharray="4 4"/>
         ${hollyLeaf(-2, 4, -155, .95)}${hollyLeaf(2, 4, -25, .95)}${hollyLeaf(0, 6, 90, .7)}
         ${berry(-7, 3, 7)}${berry(7, 3, 7)}${berry(0, -5, 7)}
-      </g>
+      </g>`)}
       <!--FX-->${sparkles(8)}`;
   },
 
@@ -621,11 +644,11 @@ const DRAW = {
       ${corners(CORNER.lights)}
       ${panelHolly()}
       ${greeting({ half: 40, y: C.bottom / 2 + 16, size: 38, fill: "#fff6dc", glow: "#ffcf6a" })}
-      <g transform="translate(${W / 2},${C.bottom / 2 + 4})">
+      ${F(`<g transform="translate(${W / 2},${C.bottom / 2 + 4})">
         <circle r="46" fill="#ffe9a0" opacity=".35" filter="url(#bloom)"/>
         <g filter="url(#sh)">${star(0, 0, 30, "url(#goldV)", .36)}</g>
         ${star(0, 0, 12, "#fffbe8", .4)}
-      </g>
+      </g>`)}
       <!--FX-->${glow}${bulbs}${sparkles(8)}`;
   },
 
@@ -661,12 +684,12 @@ const DRAW = {
       ${panel()}
       ${picShadow()}
       ${rails(3, "#fff3c9")}
-      <g filter="url(#shs)">${beads}</g>
+      ${F(`<g filter="url(#shs)">${beads}</g>`)}
       ${greeting({ half: 50, y: C.bottom / 2 + 16, size: 38, fill: "url(#goldV)", stroke: "#3b1a08" })}
       ${corners(CORNER.ornaments)}
       ${panelHolly()}
-      ${bow(W / 2, C.bottom / 2 + 2, .78)}
-      <!--FX-->${hang}${sparkles(10)}`;
+      ${PLATE ? bow(W / 2, t.top + 2, .62) : bow(W / 2, C.bottom / 2 + 2, .78)}
+      <!--FX-->${F(hang)}${sparkles(10)}`;
   },
 
   // The original plain frames.
@@ -675,11 +698,12 @@ const DRAW = {
   plain(){
     const g = S.plate.color;
     return `<defs>${DEFS}</defs>
-      <path d="${SCREEN} ${EDGE}" fill="${S.panel}" fill-rule="evenodd" filter="url(#sh)"/>
-      <path d="${EDGE}" fill="none" stroke="${g}" stroke-width="1.5"/>
+      ${F(`<path d="${SCREEN} ${EDGE}" fill="${S.panel}" fill-rule="evenodd" filter="url(#sh)"/>
+      <path d="${EDGE}" fill="none" stroke="${g}" stroke-width="1.5"/>`)}
       ${panel()}
-      ${star(W / 2, B / 2, 11, g)}
-      <path d="M${W / 2 - 150},${B / 2} H${W / 2 - 22} M${W / 2 + 22},${B / 2} H${W / 2 + 150}" stroke="${g}" stroke-width="1" opacity=".55"/>`;
+      ${F(`${star(W / 2, B / 2, 11, g)}
+      <path d="M${W / 2 - 150},${B / 2} H${W / 2 - 22} M${W / 2 + 22},${B / 2} H${W / 2 + 150}" stroke="${g}" stroke-width="1" opacity=".55"/>`)}
+      ${PLATE ? star(W / 2, t.top, 11, g) : ""}`;
   },
 };
 
@@ -688,6 +712,19 @@ const DRAW = {
 const [still, moving] = DRAW[STYLE]().split("<!--FX-->");
 baseEl.innerHTML = still;
 fxEl.innerHTML = moving || "";
+
+// mode=plate: the plate as one self-contained SVG, cropped to the scripture element's box
+// (GEOM.plate + its margin). tools/render-christmas-plates.js saves it to
+// looks/christmas/plates/<style>.svg and the looks embed it as the plate's picture. The
+// twinkle animation travels with it: an <img> still runs CSS animations inside an SVG.
+if (PLATE) {
+  const ANIM = ".tw{animation:tw var(--d,3s) ease-in-out var(--o,0s) infinite}" +
+               "@keyframes tw{0%,100%{opacity:1}50%{opacity:var(--lo,.35)}}" +
+               "@media (prefers-reduced-motion:reduce){.tw{animation:none}}";
+  window.PLATE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="${PB.w}" height="${PB.h}" viewBox="${PB.x} ${PB.y} ${PB.w} ${PB.h}">` +
+                     `<style>${ANIM}</style>${still}${moving || ""}</svg>`;
+  window.PLATE_BOX = PB;
+}
 </script>
 </body>
 </html>

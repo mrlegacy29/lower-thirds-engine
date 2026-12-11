@@ -28,26 +28,36 @@ const SERIF = "Georgia,'Times New Roman',serif";
 // committed files, so a hand-edit to the JSON that the generator does not know about fails.
 const OUT = process.env.LOOKS_OUT || path.join(__dirname, '..', 'looks', 'christmas');
 
-// Shared with overlays/christmas/frame.html (its GEOM block). The framed scripture plate
-// takes the same x / width as the frame's lyrics panel and runs past the bottom of the
-// screen, so its sides meet the frame's bottom rail exactly as the lyrics panel's do.
-const FRAME = { band: 30, tabX: 260, tabW: 1400, plateTop: 790 };
+// The frame's geometry comes straight from overlays/christmas/frame.html (its GEOM block),
+// so the scripture plate can never drift from the border it docks onto.
+const FRAME_HTML = fs.readFileSync(path.join(__dirname, '..', 'overlays', 'christmas', 'frame.html'), 'utf8');
+const GEOM = Function('return ' + FRAME_HTML.match(/const GEOM = (\{[\s\S]*?\n\});/)[1])();
+// The plate pictures, drawn by frame.html itself (tools/render-christmas-plates.js).
+const PLATES = path.join(__dirname, '..', 'looks', 'christmas', 'plates');
+function plateArt(style) {
+  const file = path.join(PLATES, style + '.svg');
+  if (!fs.existsSync(file)) throw new Error('missing ' + file + ' - run node tools/render-christmas-plates.js first');
+  return 'data:image/svg+xml;base64,' + fs.readFileSync(file).toString('base64');
+}
 
 const PALETTES = {
   'evergreen-gold': {
     name: 'Christmas - Evergreen & Gold',
+    frameStyle: 'evergreen',
     panel: '#0d261e', panel2: '#16392d', gold: '#d4b26a', ink: '#fbf6ea', muted: '#e6dcc3',
   },
   'candlelight': {
     name: 'Christmas - Candlelight (Christmas Eve)',
+    frameStyle: 'candlelight',
     panel: '#0b1430', panel2: '#17244a', gold: '#e0bd73', ink: '#fdf8ee', muted: '#e9e1cf',
   },
 };
 
 // The five decorated frames (overlays/christmas/frame.html?style=...). Each gets one framed
-// look, whose scripture plate is the frame's panel colour with the frame's plate outline,
-// so it docks like the lyrics panel. panel and plate MUST match that style's STYLES entry
-// in frame.html - the test suite compares them.
+// look, whose scripture plate is that frame's own plate render (looks/christmas/plates/,
+// made by tools/render-christmas-plates.js), so it locks into the border like a puzzle
+// piece. panel and plate MUST match that style's STYLES entry in frame.html - the test
+// suite compares them.
 const FRAME_STYLES = {
   santa: {
     name: 'Christmas - Frame - Santa Suit',
@@ -188,19 +198,22 @@ function look(p, framed) {
   ];
 
   if (framed) {
-    // FRAMED: the scripture becomes a panel that rises out of the bottom of the frame
-    // (overlays/christmas/frame.html?mode=scripture) and docks onto it. Opaque and flat in
-    // the frame's own colour so the two read as one piece; no shadow, which would draw a
-    // seam where they meet. It is 10px taller than the screen so its bottom border sits
-    // off the bottom edge, leaving only the top and sides outlined - the same shape as the
-    // frame's lyrics panel.
+    // FRAMED: the scripture becomes a piece of the frame. Its picture is the plate that
+    // overlays/christmas/frame.html draws (mode=plate): the panel, with the border's own trim
+    // running up its sides and across its top and curving down into the bottom border - so
+    // when it rises it locks onto the frame like a puzzle piece. The element's box is that
+    // picture's exact rectangle (the plate plus the margin its trim overhangs), transparent
+    // everywhere else; no fill, border, shadow or accent of its own. The text is padded in
+    // past the trim. Its bottom edge is the bottom of the screen, where the art meets the
+    // border.
+    const P = GEOM.plate;
     const scr = elements.find(e => e.type === 'scripture');
-    const h = 1080 - FRAME.plateTop + 10;
-    scr.layout = { x: FRAME.tabX, y: FRAME.plateTop, w: FRAME.tabW, h };
-    const edge = p.plate || { color: p.gold, width: 1.5 };
-    scr.box = plate({ useGrad: !!p.panelTop, fill1: p.panelTop || '@panel', fill2: '@panel', gradAngle: 180, opacity: 1, radius: 18, shadow: false,
-                      borderColor: edge.color, borderW: edge.width,
-                      accent: false, align: 'center', padX: 70, padY: 30 });
+    const box = { x: P.x - P.margin, y: P.top - P.margin, w: P.w + 2 * P.margin, h: 1080 - (P.top - P.margin) };
+    const h = box.h;
+    scr.layout = box;
+    scr.box = plate({ useGrad: false, fill1: '@panel', fill2: '@panel', gradAngle: 180, opacity: 1, radius: 0, shadow: false,
+                      border: false, accent: false, align: 'center', padX: P.margin + 76, padY: P.margin + 26,
+                      mediaSrc: plateArt(p.frameStyle), mediaType: 'image', mediaFit: 'stretch' });
     // Fly at 90 degrees = starts straight BELOW its resting place, off the bottom of the
     // screen, and leaves the same way.
     scr.anim = anim({ in: 'fly', out: 'fly', angle: 90, dist: h + 20, durIn: 750, durOut: 550,
@@ -235,6 +248,6 @@ for (const [file, p] of Object.entries(PALETTES)) {
 }
 for (const [style, p] of Object.entries(FRAME_STYLES)) {
   const dest = path.join(OUT, 'frame-' + style + '.json');
-  fs.writeFileSync(dest, JSON.stringify(look(p, true), null, 2) + '\n');
+  fs.writeFileSync(dest, JSON.stringify(look(Object.assign({ frameStyle: style }, p), true), null, 2) + '\n');
   console.log('wrote', path.relative(process.cwd(), dest));
 }
