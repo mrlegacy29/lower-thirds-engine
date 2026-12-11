@@ -158,6 +158,17 @@ function lost(src, dst, at, out) {
       // The verse sits inside the plate's own trim, not on it.
       ok(f + ': text sits inside the plate',
          b.padX >= P.margin + 40 && b.padY >= P.margin + 16 && L.h - 2 * b.padY >= 120);
+      // Longer verses: five lines of body plus the reference line (about 48px with its gap)
+      // fit inside the padding, so the clamp, not the plate edge, is what limits a verse.
+      const body = scr.style.body;
+      ok(f + ': plate holds a five-line verse',
+         body.maxLines >= 5 && L.h - 2 * b.padY >= 48 + body.maxLines * body.size * body.lh);
+      // Nothing else in the look lands on the plate.
+      const hits = cfg.elements.filter(e => e !== scr).filter(e => {
+        const o = e.layout;
+        return o.x < L.x + L.w && o.x + o.w > L.x && o.y < L.y + L.h && o.y + o.h > L.y;
+      }).map(e => e.type);
+      ok(f + ': the other layers stay clear of the plate' + (hits.length ? ' — ' + hits.join(',') : ''), hits.length === 0);
       ok(f + ': plate rises from below the screen and leaves the same way',
          scr.anim.in === 'fly' && scr.anim.out === 'fly' && scr.anim.angle === 90 && L.y + scr.anim.dist >= 1080);
     }

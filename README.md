@@ -219,7 +219,9 @@ When a verse goes live, the scripture plate rises out of the bottom border and
 locks into it: the border's own trim (fur, tinsel, candy-cane cuff, garland,
 gold rail) runs up its sides, across its top and curves back into the bottom
 of the frame, so it looks like one piece. When the verse clears, it slides
-back down and the border is whole again. The framed looks keep the other layers
+back down and the border is whole again. The plate holds up to **five lines** of
+verse (about 450 characters); anything longer is cut off with "…", so split very
+long passages across slides in ProPresenter. The framed looks keep the other layers
 (name, message title, countdown, greeting, QR) clear of the plate's area. Move
 the scripture plate in the inspector and it will no longer line up with the
 frame.

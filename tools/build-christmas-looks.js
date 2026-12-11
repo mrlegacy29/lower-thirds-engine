@@ -218,11 +218,15 @@ function look(p, framed) {
     // screen, and leaves the same way.
     scr.anim = anim({ in: 'fly', out: 'fly', angle: 90, dist: h + 20, durIn: 750, durOut: 550,
                       easing: 'cubic-bezier(.2,.7,.2,1)' });
-    // Keep the extras clear of the panel.
-    Object.assign(elements.find(e => e.type === 'clock').layout, { x: 1420, y: 560 });
-    Object.assign(elements.find(e => e.type === 'qr').layout, { x: 1540, y: 340 });
-    // The name plate keeps to the left of the panel's lane and above the rail.
-    Object.assign(elements.find(e => e.type === 'name').layout, { x: 90, y: 600, w: 760, h: 150 });
+    // The plate is tall enough for five lines of verse (the plain looks clamp at three).
+    scr.style.body.maxLines = 5;
+    // Keep the extras clear of the plate: everything that shares its lane ends above it.
+    const lane = box.y - 16;
+    const above = (type, l) => Object.assign(elements.find(e => e.type === type).layout, l, { y: lane - l.h });
+    above('clock', { x: 1420, h: 170 });
+    above('qr', { x: 1540, h: 360 });
+    above('history', { x: 120, h: 350 });
+    above('name', { x: 90, w: 760, h: 150 });
   }
 
   return {
