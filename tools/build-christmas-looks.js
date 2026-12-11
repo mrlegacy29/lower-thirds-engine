@@ -218,8 +218,11 @@ function look(p, framed) {
     // screen, and leaves the same way.
     scr.anim = anim({ in: 'fly', out: 'fly', angle: 90, dist: h + 20, durIn: 750, durOut: 550,
                       easing: 'cubic-bezier(.2,.7,.2,1)' });
-    // The plate is tall enough for five lines of verse (the plain looks clamp at three).
-    scr.style.body.maxLines = 5;
+    // The plate stays a true lower third (under a third of the screen) so the camera shot
+    // still reads with a verse up. Longer verses fit by setting the type a little tighter:
+    // four lines at 36px instead of the plain looks' three at 42px.
+    Object.assign(scr.style.ref, { size: 24 });
+    Object.assign(scr.style.body, { size: 36, lh: 1.22, maxLines: 4 });
     // Keep the extras clear of the plate: everything that shares its lane ends above it.
     const lane = box.y - 16;
     const above = (type, l) => Object.assign(elements.find(e => e.type === type).layout, l, { y: lane - l.h });

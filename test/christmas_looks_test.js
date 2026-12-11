@@ -158,11 +158,15 @@ function lost(src, dst, at, out) {
       // The verse sits inside the plate's own trim, not on it.
       ok(f + ': text sits inside the plate',
          b.padX >= P.margin + 40 && b.padY >= P.margin + 16 && L.h - 2 * b.padY >= 120);
-      // Longer verses: five lines of body plus the reference line (about 48px with its gap)
-      // fit inside the padding, so the clamp, not the plate edge, is what limits a verse.
-      const body = scr.style.body;
-      ok(f + ': plate holds a five-line verse',
-         body.maxLines >= 5 && L.h - 2 * b.padY >= 48 + body.maxLines * body.size * body.lh);
+      // Cameras: with a verse up the shot must still read, so the plate stays a true lower
+      // third - its visible height is under a third of the screen.
+      ok(f + ': plate stays within the lower third of the screen', 1080 - P.top <= 1080 / 3);
+      // Longer verses: four lines of body plus the reference line (about 1.75x the reference
+      // size with its gap) fit inside the padding, so the clamp, not the plate edge, is what
+      // limits a verse - and the type stays a readable size on a stream.
+      const body = scr.style.body, refH = scr.style.ref.size * 1.75;
+      ok(f + ': plate holds a four-line verse at a readable size',
+         body.maxLines >= 4 && body.size >= 34 && L.h - 2 * b.padY >= refH + body.maxLines * body.size * body.lh);
       // Nothing else in the look lands on the plate.
       const hits = cfg.elements.filter(e => e !== scr).filter(e => {
         const o = e.layout;
