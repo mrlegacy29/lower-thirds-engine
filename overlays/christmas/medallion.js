@@ -5,7 +5,8 @@
 
     Medallion.mount(canvas, { finish, turn })   spin a coin in <canvas> until the page closes
         finish  "black" (black field, white figure and rim - the default) or "white"
-        turn    seconds per full turn (default 8); 0 holds it still, facing the camera
+        turn    seconds per full turn (default Medallion.TURN, 30: slow and subtle, so the
+                logo never pulls the eye); 0 holds it still, facing the camera
     Medallion.still(px, { finish, yaw })        -> Promise of a PNG data URL of the coin
                                                 (for places that cannot run script, like the
                                                 scripture plate picture)
@@ -244,12 +245,16 @@ void main(){
     return (allowGL !== false && glPainter(canvas, img, F)) || flatPainter(canvas, img, F);
   }
 
+  // One speed for every overlay, so the frame and the slates always turn alike.
+  const TURN = 30;
+
   window.Medallion = {
+    TURN,
     FINISHES: Object.keys(FINISH),
     async mount(canvas, opts) {
       opts = opts || {};
       const F = FINISH[opts.finish] || FINISH.black;
-      const turn = opts.turn == null ? 8 : +opts.turn;
+      const turn = opts.turn == null ? TURN : +opts.turn;
       const img = await loadMask();
       const paint = painter(canvas, img, F, opts.webgl);
       // A fixed start angle, then time-based, so every reload and every layer agrees.

@@ -253,7 +253,9 @@ tinsel's glints, candy cane's sits on a white disc with holly, lights' has littl
 set into it that twinkle, and ornaments' rides on a satin bow in the frame's own ribbon.
 
 `&coin=white` gives a white coin with a black figure, and `&turn=` sets the
-seconds per turn (default `8`; `turn=0` holds it still, facing the camera). The
+seconds per turn (default `30`, slow and subtle, the same on both slates; `turn=0`
+holds it still, facing the camera). Behind the coin the well is see-through, a light
+smoked tint over your picture, so nothing solid shows as the coin turns edge-on. The
 coin is drawn live in 3-D by `medallion.js`, so **keep `medallion.js` in the same
 folder** as the HTML pages. It uses the GPU (OBS: Settings → Advanced → "Enable
 Browser Source Hardware Acceleration", on by default); without it, a flat coin
@@ -276,10 +278,11 @@ When a verse goes live, the scripture plate rises out of the bottom border and
 locks into it: the border's own trim (fur, tinsel, candy-cane cuff, garland,
 gold rail) runs up its sides, across its top and curves back into the bottom
 of the frame, so it looks like one piece. When the verse clears, it slides
-back down and the border is whole again. The plate is a true lower third (under a
-third of the screen) so your camera shot still works with a verse up, and holds
-up to **four lines** of verse (about 330 characters); anything longer is cut off
-with "…", so split very long passages across slides in ProPresenter. The framed looks keep the other layers
+back down and the border is whole again. The plate is a low strip along the
+bottom (224px of the 1080) so your camera shot still works with a verse up, and
+the verse sits at its foot, just above the border. It holds up to **three lines**
+of verse (about 240 characters, e.g. Isaiah 9:6); anything longer is cut off with
+"…", so put longer passages on two slides in ProPresenter. The framed looks keep the other layers
 (name, message title, countdown, greeting, QR) clear of the plate's area. Move
 the scripture plate in the inspector and it will no longer line up with the
 frame.

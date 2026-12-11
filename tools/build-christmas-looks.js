@@ -239,17 +239,18 @@ function look(p, framed) {
     const h = box.h;
     scr.layout = box;
     scr.box = plate({ useGrad: false, fill1: '@panel', fill2: '@panel', gradAngle: 180, opacity: 1, radius: 0, shadow: false,
-                      border: false, accent: false, align: 'center', padX: P.margin + 76, padY: P.margin + 26,
+                      border: false, accent: false, align: 'center', valign: 'bottom', padX: P.margin + 76, padY: 48,
                       mediaSrc: plateArt(p.frameStyle), mediaType: 'image', mediaFit: 'stretch' });
     // Fly at 90 degrees = starts straight BELOW its resting place, off the bottom of the
     // screen, and leaves the same way.
     scr.anim = anim({ in: 'fly', out: 'fly', angle: 90, dist: h + 20, durIn: 750, durOut: 550,
                       easing: 'cubic-bezier(.2,.7,.2,1)' });
-    // The plate stays a true lower third (under a third of the screen) so the camera shot
-    // still reads with a verse up. Longer verses fit by setting the type a little tighter:
-    // four lines at 36px instead of the plain looks' three at 42px.
-    Object.assign(scr.style.ref, { size: 24 });
-    Object.assign(scr.style.body, { size: 36, lh: 1.22, maxLines: 4 });
+    // The plate is a low strip along the bottom of the screen, so the camera shot still reads
+    // with a verse up. The verse sits at its foot (valign bottom): padY 48 leaves 18px
+    // between the last line and the border's 30px band. Three lines at 32px plus the
+    // reference fit under the plate's top trim; a longer passage goes on two slides.
+    Object.assign(scr.style.ref, { size: 22 });
+    Object.assign(scr.style.body, { size: 32, lh: 1.2, maxLines: 3 });
     // Keep the extras clear of the plate: everything that shares its lane ends above it.
     const lane = box.y - 16;
     const above = (type, l) => Object.assign(elements.find(e => e.type === type).layout, l, { y: lane - l.h });

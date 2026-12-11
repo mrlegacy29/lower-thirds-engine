@@ -157,18 +157,19 @@ function lost(src, dst, at, out) {
       // The engine adds nothing of its own around the picture.
       ok(f + ': engine draws no box, border, shadow or accent over the picture',
          b.opacity === 1 && b.border === false && b.shadow === false && b.accent === false && b.radius === 0);
-      // The verse sits inside the plate's own trim, not on it.
-      ok(f + ': text sits inside the plate',
-         b.padX >= P.margin + 40 && b.padY >= P.margin + 16 && L.h - 2 * b.padY >= 120);
-      // Cameras: with a verse up the shot must still read, so the plate stays a true lower
-      // third - its visible height is under a third of the screen.
-      ok(f + ': plate stays within the lower third of the screen', 1080 - P.top <= 1080 / 3);
-      // Longer verses: four lines of body plus the reference line (about 1.75x the reference
-      // size with its gap) fit inside the padding, so the clamp, not the plate edge, is what
-      // limits a verse - and the type stays a readable size on a stream.
+      // The verse sits at the foot of the plate, inside its trim: padded in from the sides,
+      // and clear of the border's bottom band with a little room to spare.
+      ok(f + ': text sits at the foot of the plate, clear of the bottom border',
+         b.valign === 'bottom' && b.padX >= P.margin + 40 && b.padY >= GEOM.band + 12 && L.y + b.padY >= P.top);
+      // Cameras: with a verse up the shot must still read, so the plate is a low strip along
+      // the bottom - 224px, 30% shorter than the first 320px plate.
+      ok(f + ': plate is a low strip along the bottom of the screen', 1080 - P.top <= 224);
+      // Longer verses: three lines of body plus the reference line (about 1.75x the reference
+      // size with its gap) fit between the bottom padding and the plate's top trim (20px under
+      // its edge), so the clamp, not the plate edge, is what limits a verse - at a readable size.
       const body = scr.style.body, refH = scr.style.ref.size * 1.75;
-      ok(f + ': plate holds a four-line verse at a readable size',
-         body.maxLines >= 4 && body.size >= 34 && L.h - 2 * b.padY >= refH + body.maxLines * body.size * body.lh);
+      ok(f + ': plate holds a three-line verse at a readable size',
+         body.maxLines >= 3 && body.size >= 30 && (1080 - b.padY) - (P.top + 20) >= refH + body.maxLines * body.size * body.lh);
       // Nothing else in the look lands on the plate.
       const hits = cfg.elements.filter(e => e !== scr).filter(e => {
         const o = e.layout;
@@ -217,6 +218,17 @@ function lost(src, dst, at, out) {
          return i > 0 && ['wreath(sp){', 'poinsettia(sp){', 'seal(sp){'].every(k => frameSrc.indexOf(k, i) > i); }) &&
        /CORNER_LOGO \? \(PLAIN_STYLE \? PLAIN_BADGE : BADGE_DRAW\)\[BADGE\]\(sp\)/.test(frameSrc) &&
        frameSrc.includes('VICTORY WORLD OUTREACH'));
+    // The medallion turns slowly and alike everywhere: one speed, set in medallion.js, that
+    // neither the frame nor the slates override.
+    const turnS = +((med.match(/const TURN = (\d+);/) || [])[1] || 0);
+    ok('the medallion turns slowly (one shared speed, ' + turnS + 's a turn) on the frame and both slates',
+       turnS >= 20 && /opts\.turn == null \? TURN :/.test(med) && /\? \(window\.Medallion && Medallion\.TURN\) \|\| 30 :/.test(frameSrc) &&
+       ['welcome.html', 'closing.html'].every(f => !/turn:/.test(fs.readFileSync(path.join(OVL_DIR, f), 'utf8'))));
+    // Behind the coin the well is see-through: the badge is cut away inside the ring and only a
+    // light tint stays, so the picture shows through as the coin turns edge-on.
+    const well = +((frameSrc.match(/const WELL = ([\d.]+);/) || [])[1] || 1);
+    ok('the medallion\'s well is see-through (badge cut away, a ' + Math.round(well * 100) + '% tint)',
+       well > 0 && well <= 0.5 && /<g filter="url\(#sh\)" mask="url\(#well\)">/.test(frameSrc) && /fill="url\(#recess\)" opacity="\$\{WELL\}"/.test(frameSrc));
     ok('a corner badge keeps the moving bulbs, glints and sparkles off it',
        (frameSrc.match(/clearOfBadge\(/g) || []).length >= 3);
     ok('frame.html offers every medallion spot',
