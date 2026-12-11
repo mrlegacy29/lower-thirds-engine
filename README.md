@@ -184,11 +184,11 @@ you want to keep it. Then hit **Take**. The look contains:
 
 | `style=` | Look | Matching scripture look |
 |----------|------|-------------------------|
-| `santa` (default) | Red velvet, layered white fur cuff, stitched leather belt dipping through a gold-buckle crest | `frame-santa.json` |
-| `tinsel` | Burgundy velvet wrapped in two-tone gold tinsel, gold star medallion, slow glints | `frame-tinsel.json` |
-| `candycane` | Glossy candy-cane stripes, stitched white cuff, peppermint corners, holly roundel crest | `frame-candycane.json` |
-| `lights` | Full evergreen garland with berries, glowing glass bulbs and a lit star crest | `frame-lights.json` |
-| `ornaments` | Red velvet, gold rails and filigree corners, bead swags, gently swaying glass baubles, satin bow crest | `frame-ornaments.json` |
+| `santa` (default) | Red velvet, white fur cuff, leather belt with gold buckle, gold bells and holly in the corners | `frame-santa.json` |
+| `tinsel` | Burgundy velvet in gold tinsel, star medallion, gold and red baubles in the corners, glints | `frame-tinsel.json` |
+| `candycane` | Candy-cane stripes, ribbon banner with a holly roundel, candy canes and peppermints in the corners | `frame-candycane.json` |
+| `lights` | Evergreen garland with glowing bulbs, a lit star, pinecones and baubles in the corners | `frame-lights.json` |
+| `ornaments` | Red velvet, gold bead swags, swaying glass baubles, satin bow, ornament clusters in the corners | `frame-ornaments.json` |
 | `evergreen` | The plain pine-and-gold frame | `evergreen-gold-framed.json` |
 | `candlelight` | The plain navy-and-gold frame | `candlelight-framed.json` |
 
@@ -196,6 +196,12 @@ For example, `frame.html?mode=lyrics&style=tinsel` and
 `frame.html?mode=scripture&style=tinsel`. Always pair a frame with its own
 scripture look: each look's scripture plate uses that frame's panel colour
 and outline, so it docks seamlessly.
+
+The five decorated styles carry **"Merry Christmas"** on the top crest, either
+side of the emblem, plus full corner arrangements (pine, holly, berries and the
+style's own pieces), holly on the lyrics panel and a light dusting of snowflakes.
+Change the words with `&greeting=` (for example
+`&greeting=O Come Let Us Adore Him`), or use `&greeting=none` for just the emblem.
 
 Use the same source order in every scene, top to bottom:
 

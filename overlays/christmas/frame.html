@@ -17,7 +17,15 @@
         ornaments   red velvet, gold bead swags, glass baubles that sway, satin bow crest
         evergreen   the plain pine-and-gold frame
         candlelight the plain navy-and-gold frame
+    &greeting=...               the words on the top crest of the decorated styles, split
+                                either side of its emblem (default "Merry Christmas";
+                                e.g. greeting=O Come Let Us Adore Him). greeting=none
+                                leaves just the emblem on a smaller crest.
     (theme=evergreen / theme=candlelight still work, for the original URLs)
+
+  Every decorated style also has full corner arrangements (pine, holly, berries and that
+  style's own pieces - bells, baubles, candy canes, pinecones), holly on the lyrics panel's
+  top corners, snowflakes woven into the band and slow sparkles.
 
   Pair each style with its look: looks/christmas/frame-<style>.json for the five
   decorated frames, evergreen-gold-framed.json / candlelight-framed.json for the plain two.
@@ -54,6 +62,7 @@ const GEOM = {
   radius: 22,          // rounding of the inner (picture) corners
   tab: { x: 260, w: 1400, top: 830, radius: 18 },   // lyrics panel: x..x+w, top edge, to the bottom of the screen
   crest: { w: 260, depth: 66, radius: 18 },        // badge hanging from the top centre (decorated styles)
+  crestWide: { w: 660, depth: 74, radius: 22 },    // the same badge carrying the greeting either side of it
 };
 // panel    : the lyrics panel AND the framed scripture plate. "panel" is the colour at the
 //            bottom of the screen; panelTop (decorated styles) is the colour at the panel's
@@ -75,7 +84,14 @@ const S = STYLES[STYLE];
 const PLAIN_STYLE = !S.panelTop;
 const lyrics = (q.get("mode") || "lyrics") !== "scripture";
 const W = 1920, H = 1080, B = GEOM.band, R = GEOM.radius, t = GEOM.tab, tr = t.radius;
-const C = { w: GEOM.crest.w, x: W / 2 - GEOM.crest.w / 2, bottom: GEOM.crest.depth, r: GEOM.crest.radius };
+// The greeting on the crest: "Merry Christmas" unless &greeting=... says otherwise
+// (&greeting=none leaves just the emblem). Words split either side of the emblem.
+const GREET = (() => {
+  const g = q.get("greeting"); if (g === null) return "Merry Christmas";
+  const v = g.trim(); return /^(none|off|no|0)?$/i.test(v) ? "" : v.slice(0, 60);
+})();
+const CG = GREET ? GEOM.crestWide : GEOM.crest;
+const C = { w: CG.w, x: W / 2 - CG.w / 2, bottom: CG.depth, r: CG.radius };
 const baseEl = document.getElementById("base"), fxEl = document.getElementById("fx");
 
 // Deterministic randomness, so a reload in OBS draws exactly the same frame.
@@ -221,6 +237,195 @@ function bauble(x, y, r, c1, c2, deco){
     <rect x="${x - r * .28}" y="${y - r - r * .26}" width="${r * .56}" height="${r * .32}" rx="${r * .06}" fill="url(#goldV)" stroke="#7d5718" stroke-width=".8"/>`;
 }
 
+
+/* ========================================================== festive parts */
+// Shared by every decorated style: lush corner arrangements, holly on the lyrics panel,
+// the greeting on the crest, a dusting of snowflakes woven into the band, and sparkles.
+const FESTIVE_DEFS = `
+  <linearGradient id="holly" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b9a58"/><stop offset=".55" stop-color="#1b6b37"/><stop offset="1" stop-color="#0d4723"/></linearGradient>
+  <radialGradient id="berry" cx=".35" cy=".33" r=".72"><stop offset="0" stop-color="#ff7a7a"/><stop offset=".45" stop-color="#d0121f"/><stop offset="1" stop-color="#5c060c"/></radialGradient>
+  <linearGradient id="satin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8343f"/><stop offset=".5" stop-color="#a50f1b"/><stop offset="1" stop-color="#6a0810"/></linearGradient>
+  <linearGradient id="satinD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8121f"/><stop offset="1" stop-color="#5a060d"/></linearGradient>
+  <radialGradient id="bellG" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff6d0"/><stop offset=".35" stop-color="#ecc35e"/><stop offset=".8" stop-color="#a77a22"/><stop offset="1" stop-color="#5e400f"/></radialGradient>
+  <radialGradient id="coneG" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#a8723c"/><stop offset=".6" stop-color="#6b4220"/><stop offset="1" stop-color="#2e1a0b"/></radialGradient>
+  <radialGradient id="sparkG"><stop offset="0" stop-color="#fffbe6" stop-opacity=".95"/><stop offset="1" stop-color="#fffbe6" stop-opacity="0"/></radialGradient>`;
+const FONT = "Georgia,'Times New Roman',serif";
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const hollyLeaf = (x, y, rot, s) => `<g transform="translate(${f1(x)},${f1(y)}) rotate(${f1(rot)}) scale(${s})">
+  <path fill="url(#holly)" stroke="#0a3519" stroke-width="1" d="M0,0 C8,-7 14,-5 20,-11 C20,-4 26,-2 31,-7 C31,0 37,2 42,0 C37,5 31,5 31,9 C26,6 20,9 20,13 C14,6 8,8 0,0Z"/>
+  <path d="M2,1 C14,0 28,2 40,0" fill="none" stroke="#9fdcae" stroke-width=".9" opacity=".75"/></g>`;
+const berry = (x, y, r) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="url(#berry)" stroke="#3d0307" stroke-width=".5"/>
+  <circle cx="${f1(x - r * .32)}" cy="${f1(y - r * .35)}" r="${f1(r * .26)}" fill="#fff" opacity=".85"/>`;
+// A pine sprig: needles swept towards the tip, in four depths (shadow, mid, light, frost).
+const NEEDLE = [["#06190e", 3.2], ["#144a2b", 2.5], ["#2f7c4b", 1.8], ["#a9d6b4", 1.1]];
+function sprigs(list){
+  const d = NEEDLE.map(() => "");
+  for (const [x0, y0, deg, len] of list) {
+    const a = deg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    d[0] += `M${f1(x0)},${f1(y0)}l${f1(ca * len)},${f1(sa * len)}`;
+    for (let s = 2; s < len; s += 2.4) {
+      const u = s / len, x = x0 + ca * s, y = y0 + sa * s, nl = lerp(20, 7, u) * (.75 + rnd() * .5);
+      for (const side of [-1, 1]) {
+        const la = a + side * (.55 + rnd() * .4), r = rnd(), i = r < .22 ? 0 : r < .58 ? 1 : r < .9 ? 2 : 3;
+        d[i] += `M${f1(x)},${f1(y)}l${f1(Math.cos(la) * nl)},${f1(Math.sin(la) * nl)}`;
+      }
+    }
+  }
+  return `<g fill="none" stroke-linecap="round">${d.map((p, i) => `<path d="${p}" stroke="${NEEDLE[i][0]}" stroke-width="${NEEDLE[i][1]}"/>`).join("")}</g>`;
+}
+const pinecone = (x, y, rot, s) => {
+  let sc = "";
+  for (let r = 0; r < 7; r++) for (let c = -2; c <= 2; c++) {
+    const w = Math.sin((r + 1) / 8 * Math.PI) * 10, cx = c * w / 2.3 + (r % 2 ? 2 : 0), cy = -16 + r * 5.2;
+    if (Math.abs(cx) > w) continue;
+    sc += `M${f1(cx - 3.4)},${f1(cy)} q3.4,4.6 6.8,0`;
+  }
+  return `<g transform="translate(${f1(x)},${f1(y)}) rotate(${rot}) scale(${s})" filter="url(#shs)">
+    <ellipse rx="11" ry="20" fill="url(#coneG)"/>
+    <path d="${sc}" fill="#8a5a2b" stroke="#2a1608" stroke-width=".9"/>
+    <path d="M0,-20 v-6" stroke="#4a2f16" stroke-width="2.4" stroke-linecap="round"/></g>`;
+};
+const bell = (x, y, rot, s) => `<g transform="translate(${f1(x)},${f1(y)}) rotate(${rot}) scale(${s})" filter="url(#sh)">
+  <circle cy="-19" r="3.6" fill="none" stroke="url(#goldV)" stroke-width="2.2"/>
+  <path d="M0,-17 C-9,-17 -13,-9 -13,0 C-13,7 -15,10 -18,12 L18,12 C15,10 13,7 13,0 C13,-9 9,-17 0,-17Z" fill="url(#bellG)" stroke="#5e400f" stroke-width=".8"/>
+  <path d="M-16,11.4 H16" stroke="#fff1bf" stroke-width="1.3" opacity=".75"/>
+  <path d="M-12,4 Q0,8 12,4" fill="none" stroke="#5e400f" stroke-width=".8" opacity=".6"/>
+  <circle cy="15" r="4.2" fill="url(#bellG)" stroke="#5e400f" stroke-width=".6"/>
+  <ellipse cx="-6" cy="-6" rx="2.4" ry="6.5" transform="rotate(14 -6 -6)" fill="#fff" opacity=".6"/></g>`;
+const bow = (cx, cy, s) => `<g transform="translate(${f1(cx)},${f1(cy)}) scale(${s})" filter="url(#sh)">
+  <path d="M-6,6 C-20,40 -30,62 -40,80 L-26,74 L-20,88 C-10,62 -4,36 2,8Z" fill="url(#satinD)"/>
+  <path d="M6,6 C20,40 30,62 40,80 L26,74 L20,88 C10,62 4,36 -2,8Z" fill="url(#satinD)"/>
+  <path d="M0,0 C-22,-34 -66,-26 -60,2 C-56,20 -26,16 0,0Z" fill="url(#satin)"/>
+  <path d="M0,0 C22,-34 66,-26 60,2 C56,20 26,16 0,0Z" fill="url(#satin)"/>
+  <path d="M-8,-2 C-24,-20 -48,-18 -50,-2" fill="none" stroke="#ff9a9a" stroke-width="2" opacity=".55"/>
+  <path d="M8,-2 C24,-20 48,-18 50,-2" fill="none" stroke="#ff9a9a" stroke-width="2" opacity=".55"/>
+  <rect x="-11" y="-11" width="22" height="22" rx="7" fill="url(#satinD)"/>
+  <path d="M-6,-6 Q0,-9 6,-6" stroke="#ff9a9a" stroke-width="1.5" fill="none" opacity=".6"/></g>`;
+const cane = (x, y, rot, s, flip) => {
+  const d = "M0,0 V-74 A14,14 0 0 1 28,-74 V-64";
+  return `<g transform="translate(${f1(x)},${f1(y)}) rotate(${rot}) scale(${flip ? -s : s},${s})" filter="url(#sh)">
+    <path d="${d}" fill="none" stroke="#fbfaf7" stroke-width="11" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="#c8121f" stroke-width="11" stroke-dasharray="6 7"/>
+    <path d="${d}" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="3.5" transform="translate(3,1)"/>
+    <path d="${d}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2" transform="translate(-2.5,0)"/></g>`;
+};
+const peppermint = (cx, cy, r) => {
+  let w = "";
+  for (let i = 0; i < 8; i++) {
+    const a0 = i * Math.PI / 4, a1 = a0 + Math.PI / 4;
+    w += `<path d="M${cx},${cy} Q${f1(cx + Math.cos(a0 + .5) * r * .55)},${f1(cy + Math.sin(a0 + .5) * r * .55)} ${f1(cx + Math.cos(a0) * r)},${f1(cy + Math.sin(a0) * r)} A${r},${r} 0 0 1 ${f1(cx + Math.cos(a1) * r)},${f1(cy + Math.sin(a1) * r)} Q${f1(cx + Math.cos(a1 + .5) * r * .55)},${f1(cy + Math.sin(a1 + .5) * r * .55)} ${cx},${cy}Z" fill="${i % 2 ? "#ffffff" : "#c8121f"}"/>`;
+  }
+  return `<g filter="url(#sh)"><circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="#fff"/>${w}
+    <circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="none" stroke="#e7e1da" stroke-width="1.5"/>
+    <ellipse cx="${f1(cx - r * .35)}" cy="${f1(cy - r * .4)}" rx="${f1(r * .35)}" ry="${f1(r * .18)}" transform="rotate(-35 ${f1(cx - r * .35)} ${f1(cy - r * .4)})" fill="#fff" opacity=".7"/></g>`;
+};
+
+// The corner arrangement. Greenery, holly and ribbon are drawn in the corner's own (mirrored)
+// coordinates; anything that hangs (baubles, bells) is placed upright in screen space.
+// kind.extras(P) returns those upright pieces; kind.flat returns mirrored extras.
+function corners(kind){
+  const out = [];
+  [[ix, iy, 1, 1], [ix + iw, iy, -1, 1], [ix, iy + ih, 1, -1], [ix + iw, iy + ih, -1, -1]].forEach(([cx, cy, sx, sy], ci) => {
+    const P = (lx, ly) => [cx + sx * lx, cy + sy * ly];
+    const edge = sy < 0 ? 205 : 230;     // the bottom corners stop short of the lyrics panel
+    const green = sprigs([[-10, -10, 0, edge], [-10, -10, 90, 230], [-8, -8, 12, 175], [-8, -8, 78, 175],
+                          [-6, -6, 26, 130], [-6, -6, 64, 130], [-4, -4, 40, 100], [-4, -4, 50, 100],
+                          [-14, -4, -8, 150], [-4, -14, 98, 150]]);
+    const holly = hollyLeaf(18, 18, 6, 1.35) + hollyLeaf(18, 18, 84, 1.35) + hollyLeaf(18, 18, 45, 1.45) +
+                  hollyLeaf(20, 20, 26, 1.05) + hollyLeaf(20, 20, 64, 1.05);
+    const berries = [[30, 30], [41, 24], [24, 41], [38, 38], [51, 32], [32, 51]].map(([x, y], i) => berry(x, y, i > 3 ? 7 : 8.5)).join("");
+    out.push(`<g transform="translate(${cx},${cy}) scale(${sx},${sy})">
+      <g filter="url(#sh)">${green}</g>${kind.flat ? kind.flat(ci) : ""}
+      <g filter="url(#sh)">${holly}</g><g filter="url(#shs)">${berries}</g></g>${kind.extras ? kind.extras(P, ci) : ""}`);
+  });
+  return out.join("");
+}
+const CORNER = {
+  santa: {
+    flat: () => bow(62, 62, .55),
+    extras: (P) => { const [a, b] = [P(122, 36), P(38, 124)]; return bell(a[0], a[1] + 8, -12, 1.45) + bell(b[0], b[1] + 8, 10, 1.3); },
+  },
+  tinsel: {
+    flat: () => pinecone(136, 14, -80, 1.1),
+    extras: (P) => { const [a, b, c] = [P(96, 54), P(46, 108), P(164, 40)];
+      return `<g filter="url(#sh)">${bauble(+f1(a[0]), +f1(a[1]), 22, "#d4a53c", "#fff3c9", "band")}${bauble(+f1(b[0]), +f1(b[1]), 18, "#c8121f", "#ff9a9a", "dots")}</g>` +
+             `<g filter="url(#shs)">${star(c[0], c[1], 15, "url(#goldV)", .36)}</g>`; },
+  },
+  candycane: {
+    flat: () => cane(196, 20, -90, 1.2) + cane(20, 196, 0, 1.2, true) + bow(58, 58, .5),
+    extras: (P) => { const a = P(92, 90); return peppermint(+f1(a[0]), +f1(a[1]), 22); },
+  },
+  lights: {
+    flat: () => pinecone(132, 12, -80, 1.15) + pinecone(12, 132, -10, 1.15),
+    extras: (P) => { const [a, b] = [P(92, 62), P(54, 100)];
+      return `<g filter="url(#sh)">${bauble(+f1(a[0]), +f1(a[1]), 20, "#c8121f", "#ff9a9a", "band")}${bauble(+f1(b[0]), +f1(b[1]), 15, "#d4a53c", "#fff3c9", null)}</g>`; },
+  },
+  ornaments: {
+    flat: () => pinecone(140, 14, -80, 1.1) + bow(56, 56, .55),
+    extras: (P) => { const [a, b, c] = [P(108, 62), P(52, 118), P(166, 44)];
+      return `<g filter="url(#sh)">${bauble(+f1(a[0]), +f1(a[1]), 22, "#c8121f", "#ff8a8a", "band")}${bauble(+f1(b[0]), +f1(b[1]), 18, "#f4f1ea", "#ffffff", "dots")}${bauble(+f1(c[0]), +f1(c[1]), 13, "#d4a53c", "#fff3c9", null)}</g>`; },
+  },
+};
+
+// Holly and a pine sprig tucked into the two top corners of the lyrics panel.
+function panelHolly(){
+  if (!lyrics) return "";
+  const one = (x, sx) => `<g transform="translate(${x},${t.top}) scale(${sx},1)">
+    <g filter="url(#sh)">${sprigs([[-4, 2, -8, 70], [-4, 2, -40, 46]])}</g>
+    <g filter="url(#sh)">${hollyLeaf(2, 0, -12, .85)}${hollyLeaf(2, 0, -58, .8)}${hollyLeaf(2, 0, 20, .7)}</g>
+    <g filter="url(#shs)">${berry(6, -6, 5.5)}${berry(13, -3, 5.5)}${berry(8, 2, 5)}</g></g>`;
+  return one(t.x + 6, 1) + one(t.x + t.w - 6, -1);
+}
+
+// "Merry  [emblem]  Christmas" - the words sized to fit either side of the emblem.
+function greeting(o){
+  if (!GREET) return "";
+  const words = GREET.split(/\s+/), k = Math.ceil(words.length / 2);
+  const L = words.slice(0, k).join(" "), Rw = words.slice(k).join(" ");
+  const ctx = document.createElement("canvas").getContext("2d");
+  const width = (s) => { ctx.font = `italic 700 ${o.size}px ${FONT}`; return ctx.measureText(s).width || 1; };
+  const avail = C.w / 2 - o.half - 16 - 34;
+  const size = Math.min(o.size, ...[L, Rw].filter(Boolean).map(s => o.size * avail / width(s)));
+  const txt = (fill, extra) => {
+    const one = (s, x, a) => `<text x="${f1(x)}" y="${f1(o.y)}" text-anchor="${a}" font-family="${FONT}" font-style="italic" font-weight="700" font-size="${f1(size)}" letter-spacing=".5" fill="${fill}" ${extra || ""}>${esc(s)}</text>`;
+    return one(L, W / 2 - o.half - 16, "end") + (Rw ? one(Rw, W / 2 + o.half + 16, "start") : "");
+  };
+  return `${o.glow ? `<g filter="url(#bloom)" opacity=".8">${txt(o.glow)}</g>` : ""}
+    <g filter="url(#shs)">${txt(o.fill, o.stroke ? `stroke="${o.stroke}" stroke-width=".7" paint-order="stroke"` : "")}</g>`;
+}
+
+// Snowflakes woven faintly into the band (not on the crest or the panel - text sits there).
+function snowDust(n, op){
+  let d = "", k = 0, guard = 0;
+  while (k < n && guard++ < 40000) {
+    const x = rnd() * W, y = rnd() * H;
+    const band = x < B - 2 || x > W - B + 2 || y < B - 2 || y > H - B + 2;
+    if (!band || (y < C.bottom + 4 && x > C.x - 10 && x < C.x + C.w + 10) || (lyrics && y > t.top - 8 && x > t.x - 8 && x < t.x + t.w + 8)) continue;
+    k++;
+    const r = 2.5 + rnd() * 4, a0 = rnd();
+    for (let a = 0; a < 3; a++) { const an = a0 + a * Math.PI / 3; d += `M${f1(x - Math.cos(an) * r)},${f1(y - Math.sin(an) * r)}L${f1(x + Math.cos(an) * r)},${f1(y + Math.sin(an) * r)}`; }
+  }
+  return `<path d="${d}" stroke="#fff" stroke-width="1.1" stroke-linecap="round" fill="none" opacity="${op}"/>`;
+}
+// Slow sparkles around the greeting and the corner arrangements (FX layer).
+function sparkles(n){
+  let g = "";
+  const spots = [];
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 ? 1 : -1;
+    spots.push([W / 2 + side * (C.w / 2 - 30 - rnd() * (C.w / 2 - 80)), 8 + rnd() * (C.bottom - 6)]);
+  }
+  [[ix, iy, 1, 1], [ix + iw, iy, -1, 1], [ix, iy + ih, 1, -1], [ix + iw, iy + ih, -1, -1]].forEach(([cx, cy, sx, sy]) => {
+    for (let i = 0; i < 3; i++) spots.push([cx + sx * (30 + rnd() * 120), cy + sy * (rnd() * 30 - 10)]);
+  });
+  for (const [x, y] of spots) {
+    const d = (3 + rnd() * 4).toFixed(1), o = (rnd() * 6).toFixed(1), r = 5 + rnd() * 5;
+    g += `<g class="tw" style="--d:${d}s;--o:-${o}s;--lo:0"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * 1.15)}" fill="url(#sparkG)" opacity=".6"/>${star(x, y, r, "#fffdf0", .14)}</g>`;
+  }
+  return g;
+}
+
 /* ================================================================= styles */
 const DRAW = {
 
@@ -240,7 +445,7 @@ const DRAW = {
     const base = polyline(pts, () => 3);
     const bw = 18, yb = B / 2 - 1, yd = C.bottom / 2 + 2, dx = 60;
     const beltPath = `M0,${yb} H${C.x - dx} C${C.x},${yb} ${C.x},${yd} ${C.x + dx},${yd} H${C.x + C.w - dx} C${C.x + C.w},${yd} ${C.x + C.w},${yb} ${C.x + C.w + dx},${yb} H${W}`;
-    return `<defs>${DEFS}${SHEEN}
+    return `<defs>${DEFS}${FESTIVE_DEFS}${SHEEN}
         <linearGradient id="vel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c41a27"/><stop offset=".5" stop-color="#94101b"/><stop offset="1" stop-color="#b3161f"/></linearGradient>
         <radialGradient id="puff" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f3efe8"/><stop offset="1" stop-color="#cfc8bd"/></radialGradient>
         <linearGradient id="leather" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3330"/><stop offset=".45" stop-color="#141211"/><stop offset="1" stop-color="#050505"/></linearGradient>
@@ -252,6 +457,7 @@ const DRAW = {
         <path d="${beltPath}" fill="none" stroke="#6d6058" stroke-width="${bw - 6}" stroke-dasharray="6 5" opacity=".8"/>
         <path d="${beltPath}" fill="none" stroke="url(#leatherS)" stroke-width="${bw - 8}"/>
       </g>
+      <g clip-path="url(#clipBand)">${snowDust(140, .35)}</g>
       ${panel()}
       ${picShadow()}
       <g filter="url(#sh)">
@@ -259,13 +465,21 @@ const DRAW = {
         <g fill="url(#puff)" filter="url(#fluff)">${puffs}</g>
       </g>
       <path d="${fibres}" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity=".75"/>
+      ${GREET ? `<g filter="url(#sh)">
+        <rect x="${C.x + 46}" y="${yd - 22}" width="${C.w - 92}" height="44" rx="10" fill="url(#leather)"/>
+        <path d="M${C.x + 56},${yd - 17} H${C.x + C.w - 56} M${C.x + 56},${yd + 17} H${C.x + C.w - 56}" stroke="#6d6058" stroke-width="1" stroke-dasharray="6 5" opacity=".85"/>
+      </g>` : ""}
+      ${greeting({ half: 56, y: yd + 9.5, size: 29, fill: "url(#goldV)", stroke: "#3b2a08" })}
+      ${corners(CORNER.santa)}
+      ${panelHolly()}
       <g transform="translate(${W / 2},${C.bottom / 2 + 2}) scale(.8)" filter="url(#sh)">
         <rect x="-62" y="-30" width="124" height="60" rx="9" fill="url(#leather)"/>
         <rect x="-62" y="-30" width="124" height="60" rx="9" fill="none" stroke="url(#goldV)" stroke-width="11"/>
         <rect x="-56" y="-24" width="112" height="48" rx="5" fill="none" stroke="#fff5cf" stroke-width="1" opacity=".55"/>
         <rect x="-67" y="-35" width="134" height="70" rx="12" fill="none" stroke="#5d4012" stroke-width="1"/>
         <rect x="-5" y="-17" width="10" height="34" rx="3" fill="url(#goldV)" stroke="#7d5718" stroke-width=".8"/>
-      </g>`;
+      </g>
+      <!--FX-->${sparkles(10)}`;
   },
 
   tinsel(){
@@ -292,10 +506,11 @@ const DRAW = {
       const x = p.x + p.nx * (Math.sin(p.s / 26) * 5 + 2), y = p.y + p.ny * (Math.sin(p.s / 26) * 5 + 2);
       glints += `<g class="tw" style="--d:${d}s;--o:-${o}s;--lo:0"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * 1.6)}" fill="url(#glintGlow)"/>${star(x, y, r, "#fffdf0", .12)}</g>`;
     }
-    return `<defs>${DEFS}${SHEEN}
+    return `<defs>${DEFS}${FESTIVE_DEFS}${SHEEN}
         <linearGradient id="burg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a1222"/><stop offset=".5" stop-color="#5a0812"/><stop offset="1" stop-color="#7a0f1d"/></linearGradient>
         <radialGradient id="glintGlow"><stop offset="0" stop-color="#fff6cf" stop-opacity=".9"/><stop offset="1" stop-color="#fff6cf" stop-opacity="0"/></radialGradient></defs>
       ${frameBody("url(#burg)")}
+      <g clip-path="url(#clipBand)">${snowDust(160, .3)}</g>
       ${panel()}
       ${picShadow()}
       <g filter="url(#sh)">
@@ -303,12 +518,15 @@ const DRAW = {
         <g stroke-width="1.3" stroke-linecap="round" fill="none">${pb.map((d, i) => `<path d="${d}" stroke="${back[i]}"/>`).join("")}</g>
       </g>
       <g stroke-width="1.2" stroke-linecap="round" fill="none">${pf.map((d, i) => `<path d="${d}" stroke="${front[i]}"/>`).join("")}</g>
-      <g transform="translate(${W / 2},${C.bottom / 2 + 6})" filter="url(#sh)">
+      ${greeting({ half: 38, y: C.bottom / 2 + 16, size: 38, fill: "url(#goldV)", stroke: "#3b1a08" })}
+      ${corners(CORNER.tinsel)}
+      ${panelHolly()}
+      <g transform="translate(${W / 2},${C.bottom / 2 + 4})" filter="url(#sh)">
         <circle r="34" fill="url(#burg)" stroke="url(#goldV)" stroke-width="4"/>
         ${star(0, 0, 26, "url(#goldV)", .38)}
         <circle r="4" fill="#fff8dc"/>
       </g>
-      <!--FX-->${glints}`;
+      <!--FX-->${glints}${sparkles(12)}`;
   },
 
   candycane(){
@@ -316,27 +534,11 @@ const DRAW = {
     // middle, darker at both edges), with a white pinstriped inner cuff, peppermint swirls in
     // the corners and a holly sprig on a gilded roundel in the crest.
     const mid = `M${B / 2 + R},${B / 2} H${W - B / 2 - R} A${R},${R} 0 0 1 ${W - B / 2},${B / 2 + R} V${H - B / 2 - R} A${R},${R} 0 0 1 ${W - B / 2 - R},${H - B / 2} H${B / 2 + R} A${R},${R} 0 0 1 ${B / 2},${H - B / 2 - R} V${B / 2 + R} A${R},${R} 0 0 1 ${B / 2 + R},${B / 2} Z`;
-    const mint = (cx, cy, r) => {
-      let wedges = "";
-      for (let i = 0; i < 8; i++) {
-        const a0 = i * Math.PI / 4, a1 = a0 + Math.PI / 4;
-        wedges += `<path d="M${cx},${cy} Q${f1(cx + Math.cos(a0 + .5) * r * .55)},${f1(cy + Math.sin(a0 + .5) * r * .55)} ${f1(cx + Math.cos(a0) * r)},${f1(cy + Math.sin(a0) * r)} A${r},${r} 0 0 1 ${f1(cx + Math.cos(a1) * r)},${f1(cy + Math.sin(a1) * r)} Q${f1(cx + Math.cos(a1 + .5) * r * .55)},${f1(cy + Math.sin(a1 + .5) * r * .55)} ${cx},${cy}Z" fill="${i % 2 ? "#ffffff" : "#c8121f"}"/>`;
-      }
-      return `<g filter="url(#sh)"><circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="#fff"/>${wedges}
-        <circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="url(#mintShade)"/><circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="none" stroke="#e7e1da" stroke-width="1.5"/>
-        <ellipse cx="${cx - r * .35}" cy="${cy - r * .4}" rx="${r * .35}" ry="${r * .18}" transform="rotate(-35 ${cx - r * .35} ${cy - r * .4})" fill="#fff" opacity=".7"/></g>`;
-    };
-    const leaf = (cx, cy, rot, s) => `<g transform="translate(${cx},${cy}) rotate(${rot}) scale(${s})">
-      <path fill="url(#holly)" stroke="#0b3a1d" stroke-width="1" d="M0,0 C8,-7 14,-5 20,-11 C20,-4 26,-2 31,-7 C31,0 37,2 42,0 C37,5 31,5 31,9 C26,6 20,9 20,13 C14,6 8,8 0,0Z"/>
-      <path d="M2,1 C14,0 28,2 40,0" fill="none" stroke="#8fd19e" stroke-width=".9" opacity=".7"/></g>`;
-    const berry = (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="url(#berry)"/><circle cx="${x - 2.2}" cy="${y - 2.4}" r="1.8" fill="#fff" opacity=".85"/>`;
-    return `<defs>${DEFS}${SHEEN}
+    return `<defs>${DEFS}${FESTIVE_DEFS}${SHEEN}
         <pattern id="cane" width="46" height="46" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="46" height="46" fill="#fbfaf7"/><rect width="20" height="46" fill="#c8121f"/>
           <rect x="20" width="3" height="46" fill="#e9b9bc"/><rect x="31" width="5" height="46" fill="#c8121f" opacity=".9"/></pattern>
-        <radialGradient id="mintShade" cx=".4" cy=".35" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>
-        <linearGradient id="holly" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2e8a4b"/><stop offset="1" stop-color="#11522a"/></linearGradient>
-        <radialGradient id="berry" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".5" stop-color="#c8121f"/><stop offset="1" stop-color="#5c060c"/></radialGradient></defs>
+</defs>
       ${frameBody("url(#cane)", { grain: .05, sheen: false })}
       <g clip-path="url(#clipBand)">
         <path d="${mid}" fill="none" stroke="#fff" stroke-width="10" opacity=".35" filter="url(#soft4)"/>
@@ -347,13 +549,20 @@ const DRAW = {
       <path d="${EDGE}" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="12"/>
       <path d="${EDGE}" fill="none" stroke="#ffffff" stroke-width="8"/>
       <path d="${EDGE}" fill="none" stroke="#c8121f" stroke-width="1.5" stroke-dasharray="14 8"/>
-      ${mint(ix + 18, iy + 18, 26)}${mint(ix + iw - 18, iy + 18, 26)}${mint(ix + 18, iy + ih - 18, 26)}${mint(ix + iw - 18, iy + ih - 18, 26)}
+      ${GREET ? `<g filter="url(#sh)">
+        <path d="M${C.x + 30},${C.bottom / 2 - 20} H${C.x + C.w - 30} l-14,22 l14,22 H${C.x + 30} l14,-22z" fill="#fbfaf7"/>
+        <path d="M${C.x + 44},${C.bottom / 2 - 15} H${C.x + C.w - 44} M${C.x + 44},${C.bottom / 2 + 19} H${C.x + C.w - 44}" stroke="#c8121f" stroke-width="1.4" stroke-dasharray="10 6"/>
+      </g>` : ""}
+      ${greeting({ half: 44, y: C.bottom / 2 + 13, size: 32, fill: "#b3101c" })}
+      ${corners(CORNER.candycane)}
+      ${panelHolly()}
       <g transform="translate(${W / 2},${C.bottom / 2 + 4})" filter="url(#sh)">
         <circle r="40" fill="#fbfaf7" stroke="url(#goldV)" stroke-width="5"/>
         <circle r="33" fill="none" stroke="#c8121f" stroke-width="1.2" stroke-dasharray="4 4"/>
-        ${leaf(-2, 4, -155, .95)}${leaf(2, 4, -25, .95)}${leaf(0, 6, 90, .7)}
-        ${berry(-7, 3)}${berry(7, 3)}${berry(0, -5)}
-      </g>`;
+        ${hollyLeaf(-2, 4, -155, .95)}${hollyLeaf(2, 4, -25, .95)}${hollyLeaf(0, 6, 90, .7)}
+        ${berry(-7, 3, 7)}${berry(7, 3, 7)}${berry(0, -5, 7)}
+      </g>
+      <!--FX-->${sparkles(8)}`;
   },
 
   lights(){
@@ -394,11 +603,11 @@ const DRAW = {
         <path d="M-2.5,-4 C-4,0 -4,5 -2.5,8" fill="none" stroke="${h}" stroke-width="1.8" stroke-linecap="round" opacity=".9"/>
         <circle class="tw" style="--d:${d}s;--o:-${off}s;--lo:.55" cx="0" cy="3" r="3.2" fill="#fff" opacity=".85"/></g>`;
     });
-    return `<defs>${DEFS}${SHEEN}
+    return `<defs>${DEFS}${FESTIVE_DEFS}${SHEEN}
         <linearGradient id="pine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#103322"/><stop offset="1" stop-color="#071a10"/></linearGradient>
-        <linearGradient id="cap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a4a4a"/><stop offset=".5" stop-color="#bdbdbd"/><stop offset="1" stop-color="#3a3a3a"/></linearGradient>
-        <radialGradient id="berry" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ff6b6b"/><stop offset=".5" stop-color="#c8121f"/><stop offset="1" stop-color="#5c060c"/></radialGradient></defs>
+        <linearGradient id="cap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a4a4a"/><stop offset=".5" stop-color="#bdbdbd"/><stop offset="1" stop-color="#3a3a3a"/></linearGradient></defs>
       ${frameBody("url(#pine)", { grain: .08 })}
+      <g clip-path="url(#clipBand)">${snowDust(140, .28)}</g>
       ${panel()}
       ${picShadow(.6)}
       <g stroke-linecap="round" fill="none" filter="url(#sh)">
@@ -409,12 +618,15 @@ const DRAW = {
       <g filter="url(#shs)">${tucks}</g>
       <path d="${polyline(wirePts, wireOff(0))}" fill="none" stroke="#151515" stroke-width="1.8"/>
       <path d="${polyline(wirePts, wireOff(2.2))}" fill="none" stroke="#2a2a2a" stroke-width="1.4"/>
-      <g transform="translate(${W / 2},${C.bottom / 2 + 6})">
+      ${corners(CORNER.lights)}
+      ${panelHolly()}
+      ${greeting({ half: 40, y: C.bottom / 2 + 16, size: 38, fill: "#fff6dc", glow: "#ffcf6a" })}
+      <g transform="translate(${W / 2},${C.bottom / 2 + 4})">
         <circle r="46" fill="#ffe9a0" opacity=".35" filter="url(#bloom)"/>
         <g filter="url(#sh)">${star(0, 0, 30, "url(#goldV)", .36)}</g>
         ${star(0, 0, 12, "#fffbe8", .4)}
       </g>
-      <!--FX-->${glow}${bulbs}`;
+      <!--FX-->${glow}${bulbs}${sparkles(8)}`;
   },
 
   ornaments(){
@@ -422,7 +634,7 @@ const DRAW = {
     // either side of the crest; glass baubles - plain, banded and spotted - hang at every
     // swag point and sway very slightly; a satin bow with long tails sits on the crest.
     const swags = [];
-    const L0 = ix + 110, L1 = C.x - 10, R0 = C.x + C.w + 10, R1 = ix + iw - 110, n = 3;
+    const L0 = ix + 205, L1 = C.x - 10, R0 = C.x + C.w + 10, R1 = ix + iw - 205, n = 3;
     for (let i = 0; i < n; i++) swags.push([lerp(L0, L1, i / n), lerp(L0, L1, (i + 1) / n)], [lerp(R0, R1, i / n), lerp(R0, R1, (i + 1) / n)]);
     const top = iy + 2, sag = 50;
     let beads = "";
@@ -441,28 +653,20 @@ const DRAW = {
         <line x1="${x}" y1="${top}" x2="${x}" y2="${top + len}" stroke="url(#gold)" stroke-width="1.6"/>
         <g filter="url(#sh)">${bauble(x, top + len + r * 1.3, r, c1, c2, deco)}</g></g>`;
     });
-    const bow = (cx, cy, s) => `<g transform="translate(${cx},${cy}) scale(${s})" filter="url(#sh)">
-      <path d="M-6,6 C-20,40 -30,62 -40,80 L-26,74 L-20,88 C-10,62 -4,36 2,8Z" fill="url(#satinD)"/>
-      <path d="M6,6 C20,40 30,62 40,80 L26,74 L20,88 C10,62 4,36 -2,8Z" fill="url(#satinD)"/>
-      <path d="M0,0 C-22,-34 -66,-26 -60,2 C-56,20 -26,16 0,0Z" fill="url(#satin)"/>
-      <path d="M0,0 C22,-34 66,-26 60,2 C56,20 26,16 0,0Z" fill="url(#satin)"/>
-      <path d="M-8,-2 C-24,-20 -48,-18 -50,-2" fill="none" stroke="#ff9a9a" stroke-width="2" opacity=".55"/>
-      <path d="M8,-2 C24,-20 48,-18 50,-2" fill="none" stroke="#ff9a9a" stroke-width="2" opacity=".55"/>
-      <rect x="-11" y="-11" width="22" height="22" rx="7" fill="url(#satinD)"/>
-      <path d="M-6,-6 Q0,-9 6,-6" stroke="#ff9a9a" stroke-width="1.5" fill="none" opacity=".6"/></g>`;
-    return `<defs>${DEFS}${SHEEN}
+    return `<defs>${DEFS}${FESTIVE_DEFS}${SHEEN}
         <linearGradient id="vel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8131f"/><stop offset=".5" stop-color="#6e0a14"/><stop offset="1" stop-color="#951220"/></linearGradient>
-        <radialGradient id="bead" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff6d0"/><stop offset=".45" stop-color="#e3b955"/><stop offset="1" stop-color="#6d4b12"/></radialGradient>
-        <linearGradient id="satin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0303c"/><stop offset=".5" stop-color="#a50f1b"/><stop offset="1" stop-color="#6a0810"/></linearGradient>
-        <linearGradient id="satinD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8121f"/><stop offset="1" stop-color="#5a060d"/></linearGradient></defs>
+        <radialGradient id="bead" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff6d0"/><stop offset=".45" stop-color="#e3b955"/><stop offset="1" stop-color="#6d4b12"/></radialGradient></defs>
       ${frameBody("url(#vel)")}
+      <g clip-path="url(#clipBand)">${snowDust(160, .3)}</g>
       ${panel()}
       ${picShadow()}
       ${rails(3, "#fff3c9")}
-      ${cornerFlourishes()}
       <g filter="url(#shs)">${beads}</g>
+      ${greeting({ half: 50, y: C.bottom / 2 + 16, size: 38, fill: "url(#goldV)", stroke: "#3b1a08" })}
+      ${corners(CORNER.ornaments)}
+      ${panelHolly()}
       ${bow(W / 2, C.bottom / 2 + 2, .78)}
-      <!--FX-->${hang}`;
+      <!--FX-->${hang}${sparkles(10)}`;
   },
 
   // The original plain frames.
