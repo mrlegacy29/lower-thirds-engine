@@ -19,7 +19,13 @@
         tinsel      burgundy velvet wrapped in two-tone gold tinsel, star crest, glints
         candycane   glossy candy-cane stripes, peppermint corners, holly crest
         lights      full evergreen garland, glowing glass bulbs, berries, star crest
-        ornaments   red velvet, gold bead swags, glass baubles that sway, satin bow crest
+        ornaments   red velvet, gold bead swags, glass baubles that sway, satin bow crest,
+                    a damask weave and a double gold rule (Crimson & Gold)
+        ornaments-emerald   the same in pine-green velvet, red satin and gold
+        ornaments-midnight  navy velvet, silver beads and rule, ice-blue and silver glass
+        ornaments-royal     Advent purple velvet, gold satin bow, plum and gold glass
+        ornaments-onyx      black velvet with gold: gold bow, black and gold glass
+        ornaments-snow      ivory velvet, gold, crimson bow and baubles; a light plate
         evergreen   the plain pine-and-gold frame
         candlelight the plain navy-and-gold frame
     &greeting=...               the words on the top crest of the decorated styles, split
@@ -106,6 +112,11 @@ const STYLES = {
   candycane:   { panel: "#8f0e1b", panelTop: "#b3141f", plate: { color: "#ffffff", width: 6 } },
   lights:      { panel: "#0c2619", panelTop: "#15402b", plate: { color: "#e6bd5c", width: 2 } },
   ornaments:   { panel: "#6e0a14", panelTop: "#931220", plate: { color: "#e6bd5c", width: 3 } },
+  "ornaments-emerald":  { panel: "#0a3020", panelTop: "#14553a", plate: { color: "#e6bd5c", width: 3 } },
+  "ornaments-midnight": { panel: "#0a1430", panelTop: "#1a2c62", plate: { color: "#d3dbe8", width: 3 } },
+  "ornaments-royal":    { panel: "#2a0e42", panelTop: "#4b216e", plate: { color: "#e6bd5c", width: 3 } },
+  "ornaments-onyx":     { panel: "#0a0a0c", panelTop: "#25252a", plate: { color: "#e6bd5c", width: 3 } },
+  "ornaments-snow":     { panel: "#ece3d4", panelTop: "#fffdf8", plate: { color: "#cfa244", width: 3 } },
   evergreen:   { panel: "#0d261e", plate: { color: "#d4b26a", width: 1.5 } },
   candlelight: { panel: "#0b1430", plate: { color: "#e0bd73", width: 1.5 } },
 };
@@ -113,6 +124,39 @@ const STYLES = {
 const q = new URLSearchParams(location.search);
 const STYLE = STYLES[q.get("style")] ? q.get("style") : (STYLES[q.get("theme")] && !q.get("style") ? q.get("theme") : "santa");
 const S = STYLES[STYLE];
+// The ornaments colourways share one drawing; FAMILY is the drawing a style uses.
+const FAMILY = STYLE.startsWith("ornaments") ? "ornaments" : STYLE;
+// Each ornaments colourway: velvet (light, deep, light), its metal, the satin of the bows,
+// the glass baubles [colour, highlight, decoration], the damask weave's light and dark
+// threads, the crest lettering and the snowflakes woven into the band.
+const GOLD_BAUBLES = [["#c8121f", "#ff8a8a", "band"], ["#f4f1ea", "#ffffff", "dots"], ["#c9962e", "#fff0b8", "drop"],
+                      ["#8f0e1b", "#ff6b6b", "dots"], ["#e9e4dc", "#ffffff", "band"], ["#d9a63a", "#fff3c9", "drop"]];
+const RED_SATIN = { satin: ["#e8343f", "#a50f1b", "#6a0810"], satinD: ["#b8121f", "#5a060d"], hi: "#ff9a9a" };
+const GOLD_SATIN = { satin: ["#fff0bd", "#d9ab45", "#8a6420"], satinD: ["#d1a243", "#6d4b12"], hi: "#fff8de" };
+const ORN = {
+  ornaments: Object.assign({ vel: ["#a8131f", "#6e0a14", "#951220"], baubles: GOLD_BAUBLES, dmk: ["#ffd9a0", "#000"] }, RED_SATIN),
+  "ornaments-emerald": Object.assign({ vel: ["#1a6644", "#0a3020", "#17593c"], dmk: ["#e8f5c8", "#000"],
+    baubles: [["#c8121f", "#ff8a8a", "band"], ["#d9a63a", "#fff3c9", "dots"], ["#f4f1ea", "#ffffff", "drop"],
+              ["#9b0f1c", "#ff6b6b", "dots"], ["#c9962e", "#fff0b8", "band"], ["#e9e4dc", "#ffffff", "drop"]] }, RED_SATIN),
+  "ornaments-midnight": { vel: ["#24397a", "#0a1430", "#1f3270"], metal: "silver", dmk: ["#dfe8ff", "#000"],
+    satin: ["#ffffff", "#b9c3d3", "#6b7487"], satinD: ["#c3ccdb", "#5d6678"], hi: "#ffffff",
+    baubles: [["#5d93d6", "#dcefff", "band"], ["#eef2f8", "#ffffff", "dots"], ["#aab4c2", "#ffffff", "drop"],
+              ["#1f4f9a", "#9cc7ff", "dots"], ["#dfe6ef", "#ffffff", "band"], ["#8fb8e8", "#f0f8ff", "drop"]] },
+  "ornaments-royal": Object.assign({ vel: ["#5c2a86", "#2a0e42", "#512577"], dmk: ["#f0d9ff", "#000"],
+    baubles: [["#7a3bb0", "#d9b3ff", "band"], ["#f2e6c9", "#ffffff", "dots"], ["#c9962e", "#fff0b8", "drop"],
+              ["#4b1a73", "#b98be0", "dots"], ["#efe6d4", "#ffffff", "band"], ["#d9a63a", "#fff3c9", "drop"]] }, GOLD_SATIN),
+  "ornaments-onyx": Object.assign({ vel: ["#2e2e33", "#0a0a0c", "#26262b"], dmk: ["#ffe7a8", "#000"],
+    baubles: [["#d4a53c", "#fff3c9", "band"], ["#16161a", "#9a9aa4", "dots"], ["#f4f1ea", "#ffffff", "drop"],
+              ["#b8892c", "#ffe7a6", "dots"], ["#26262b", "#b0b0ba", "band"], ["#e3c27a", "#fff6da", "drop"]] }, GOLD_SATIN),
+  "ornaments-snow": Object.assign({ vel: ["#fffdf8", "#ece3d4", "#f8f3ea"], dmk: ["#ffffff", "#8a6a2e"], dmkOp: [.5, .2],
+    flakes: "#c2a15e", text: { fill: "#a3111e", stroke: "#fffaf0" }, rail: "#8a6420",
+    baubles: GOLD_BAUBLES }, RED_SATIN),
+};
+const OP = ORN[STYLE] || ORN.ornaments;
+// Gold, or silver for the colourways that ask for it.
+const METAL = OP.metal === "silver" && FAMILY === "ornaments"
+  ? { bar: ["#4f5662", "#c9d1dc", "#ffffff", "#aab3c0", "#5d6472"], v: ["#ffffff", "#c7ced9", "#7f8896", "#e3e8ef"], bead: ["#ffffff", "#c3cbd6", "#505866"], key: "#f4f8ff" }
+  : { bar: ["#8a6420", "#e9c66d", "#fff4c8", "#d4a640", "#7d5718"], v: ["#fff1bf", "#e3b955", "#a97b25", "#f0cf78"], bead: ["#fff6d0", "#e3b955", "#6d4b12"], key: "#fff3c9" };
 const PLAIN_STYLE = !S.panelTop;
 // mode=lyrics and mode=scripture draw the same border (kept so existing OBS URLs still work).
 // mode=plate draws only the scripture plate - the piece the matching look shows on air.
@@ -139,7 +183,7 @@ const CREST_TEXT = { santa: { half: 56, size: 29, pad: 66 }, tinsel: { half: 38,
                      candycane: { half: 44, size: 31, pad: 66 }, lights: { half: 40, size: 36, pad: 44 },
                      ornaments: { half: 50, size: 36, pad: 48 } };
 const COIN_HALF = 62;   // the medallion and its mount
-const CT = Object.assign({ half: 40, size: 34, pad: 34 }, CREST_TEXT[STYLE], LOGO === "crest" ? { half: COIN_HALF } : {});
+const CT = Object.assign({ half: 40, size: 34, pad: 34 }, CREST_TEXT[FAMILY], LOGO === "crest" ? { half: COIN_HALF } : {});
 const GWORDS = (() => { const w = GREET.split(/\s+/), k = Math.ceil(w.length / 2); return [w.slice(0, k).join(" "), w.slice(k).join(" ")]; })();
 const textWidth = (str, size) => {
   const ctx = textWidth.ctx || (textWidth.ctx = document.createElement("canvas").getContext("2d"));
@@ -220,11 +264,11 @@ const star = (cx, cy, r, fill, inner) => {
 // emblems both catch "light" in bands rather than reading as flat yellow.
 const DEFS = `
   <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="180" y2="90" spreadMethod="reflect">
-    <stop offset="0" stop-color="#8a6420"/><stop offset=".28" stop-color="#e9c66d"/>
-    <stop offset=".5" stop-color="#fff4c8"/><stop offset=".72" stop-color="#d4a640"/><stop offset="1" stop-color="#7d5718"/>
+    <stop offset="0" stop-color="${METAL.bar[0]}"/><stop offset=".28" stop-color="${METAL.bar[1]}"/>
+    <stop offset=".5" stop-color="${METAL.bar[2]}"/><stop offset=".72" stop-color="${METAL.bar[3]}"/><stop offset="1" stop-color="${METAL.bar[4]}"/>
   </linearGradient>
   <linearGradient id="goldV" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#fff1bf"/><stop offset=".35" stop-color="#e3b955"/><stop offset=".7" stop-color="#a97b25"/><stop offset="1" stop-color="#f0cf78"/>
+    <stop offset="0" stop-color="${METAL.v[0]}"/><stop offset=".35" stop-color="${METAL.v[1]}"/><stop offset=".7" stop-color="${METAL.v[2]}"/><stop offset="1" stop-color="${METAL.v[3]}"/>
   </linearGradient>
   <filter id="grain" x="0" y="0" width="100%" height="100%">
     <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/>
@@ -285,6 +329,7 @@ function cornerFlourishes(){
 }
 // A glass bauble with a metal cap, specular highlight and a faint reflection of the room.
 function bauble(x, y, r, c1, c2, deco){
+  if (deco === "drop") return drop(x, y, r, c1, c2);
   const id = "bb" + Math.round(x) + "_" + Math.round(y);
   return `<defs><radialGradient id="${id}" cx=".36" cy=".32" r=".78">
       <stop offset="0" stop-color="${c2}"/><stop offset=".35" stop-color="${c1}"/><stop offset=".85" stop-color="${c1}" stop-opacity=".95"/>
@@ -297,15 +342,49 @@ function bauble(x, y, r, c1, c2, deco){
     <rect x="${x - r * .28}" y="${y - r - r * .26}" width="${r * .56}" height="${r * .32}" rx="${r * .06}" fill="url(#goldV)" stroke="#7d5718" stroke-width=".8"/>`;
 }
 
+// A teardrop (finial) ornament: a glass drop with a gilded band and cap, tapering to a point.
+function drop(x, y, r, c1, c2){
+  const id = "bd" + Math.round(x) + "_" + Math.round(y), k = r * .92, top = y - k * 1.05;
+  const body = `M${f1(x)},${f1(top)} C${f1(x + k * 1.3)},${f1(top)} ${f1(x + k * 1.12)},${f1(y + k * .95)} ${f1(x)},${f1(y + k * 2.4)} ` +
+               `C${f1(x - k * 1.12)},${f1(y + k * .95)} ${f1(x - k * 1.3)},${f1(top)} ${f1(x)},${f1(top)}Z`;
+  return `<defs><radialGradient id="${id}" cx=".34" cy=".3" r=".85">
+      <stop offset="0" stop-color="${c2}"/><stop offset=".4" stop-color="${c1}"/><stop offset=".88" stop-color="${c1}" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs>
+    <path d="${body}" fill="url(#${id})"/>
+    <path d="M${f1(x - k * .98)},${f1(y + k * .2)} Q${f1(x)},${f1(y + k * .62)} ${f1(x + k * .98)},${f1(y + k * .2)}" fill="none" stroke="url(#goldV)" stroke-width="${f1(k * .14)}"/>
+    <ellipse cx="${f1(x - k * .38)}" cy="${f1(y - k * .3)}" rx="${f1(k * .16)}" ry="${f1(k * .42)}" transform="rotate(-18 ${f1(x - k * .38)} ${f1(y - k * .3)})" fill="#fff" opacity=".7"/>
+    <circle cx="${f1(x)}" cy="${f1(y + k * 2.25)}" r="${f1(k * .12)}" fill="url(#goldV)"/>
+    <rect x="${f1(x - k * .26)}" y="${f1(top - k * .28)}" width="${f1(k * .52)}" height="${f1(k * .32)}" rx="${f1(k * .06)}" fill="url(#goldV)" stroke="#7d5718" stroke-width=".8"/>`;
+}
+
+// A damask weave for velvet: an ogee lattice with a four-petal fleuron in each cell and a
+// bead where the cells meet. Drawn twice, a dark thread a hair below a light one, so it
+// reads as embossed into the cloth rather than printed on it. Screen-space tiles, so the
+// plate's weave lines up with the border's.
+const DAMASK = (c) => `<g fill="none" stroke="${c}" stroke-width="1.3">
+    <path d="M30,0 C30,22 0,23 0,45 C0,67 30,68 30,90 M30,0 C30,22 60,23 60,45 C60,67 30,68 30,90"/>
+    <path d="M30,33 C35,38 35,52 30,57 C25,52 25,38 30,33Z M20,45 C25,40 35,40 40,45 C35,50 25,50 20,45Z"/></g>
+  <g fill="${c}"><circle cx="30" cy="45" r="2"/><circle cx="0" cy="0" r="2.6"/><circle cx="60" cy="0" r="2.6"/><circle cx="0" cy="90" r="2.6"/><circle cx="60" cy="90" r="2.6"/></g>`;
+const weave = (oL, oD) => `<rect width="${W}" height="${H}" fill="url(#dmkD)" opacity="${oD}" transform="translate(.8,1.1)"/>
+    <rect width="${W}" height="${H}" fill="url(#dmkL)" opacity="${oL}"/>`;
+// A fine second rule, off px in from the rail: inside the band on the border, and inside
+// the plate on the plate (each follows its own edge, so the two meet like a picture frame).
+function innerRule(off, w, paint){
+  return `<mask id="irm" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+      <path d="${EDGE}" fill="none" stroke="#fff" stroke-width="${2 * off + w}"/>
+      <path d="${EDGE}" fill="none" stroke="#000" stroke-width="${2 * off - w}"/></mask>
+    <g clip-path="url(#${PLATE ? "clipPlate" : "clipBand"})" filter="url(#shs)"><rect width="${W}" height="${H}" fill="${paint}" mask="url(#irm)"/></g>`;
+}
 
 /* ========================================================== festive parts */
 // Shared by every decorated style: lush corner arrangements, holly on the scripture plate,
 // the greeting on the crest, a dusting of snowflakes woven into the band, and sparkles.
+const SATIN = FAMILY === "ornaments" ? OP : RED_SATIN;
 const FESTIVE_DEFS = `
   <linearGradient id="holly" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b9a58"/><stop offset=".55" stop-color="#1b6b37"/><stop offset="1" stop-color="#0d4723"/></linearGradient>
   <radialGradient id="berry" cx=".35" cy=".33" r=".72"><stop offset="0" stop-color="#ff7a7a"/><stop offset=".45" stop-color="#d0121f"/><stop offset="1" stop-color="#5c060c"/></radialGradient>
-  <linearGradient id="satin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8343f"/><stop offset=".5" stop-color="#a50f1b"/><stop offset="1" stop-color="#6a0810"/></linearGradient>
-  <linearGradient id="satinD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8121f"/><stop offset="1" stop-color="#5a060d"/></linearGradient>
+  <linearGradient id="satin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SATIN.satin[0]}"/><stop offset=".5" stop-color="${SATIN.satin[1]}"/><stop offset="1" stop-color="${SATIN.satin[2]}"/></linearGradient>
+  <linearGradient id="satinD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${SATIN.satinD[0]}"/><stop offset="1" stop-color="${SATIN.satinD[1]}"/></linearGradient>
   <radialGradient id="bellG" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff6d0"/><stop offset=".35" stop-color="#ecc35e"/><stop offset=".8" stop-color="#a77a22"/><stop offset="1" stop-color="#5e400f"/></radialGradient>
   <radialGradient id="coneG" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#a8723c"/><stop offset=".6" stop-color="#6b4220"/><stop offset="1" stop-color="#2e1a0b"/></radialGradient>
   <radialGradient id="sparkG"><stop offset="0" stop-color="#fffbe6" stop-opacity=".95"/><stop offset="1" stop-color="#fffbe6" stop-opacity="0"/></radialGradient>`;
@@ -352,15 +431,16 @@ const bell = (x, y, rot, s) => `<g transform="translate(${f1(x)},${f1(y)}) rotat
   <path d="M-12,4 Q0,8 12,4" fill="none" stroke="#5e400f" stroke-width=".8" opacity=".6"/>
   <circle cy="15" r="4.2" fill="url(#bellG)" stroke="#5e400f" stroke-width=".6"/>
   <ellipse cx="-6" cy="-6" rx="2.4" ry="6.5" transform="rotate(14 -6 -6)" fill="#fff" opacity=".6"/></g>`;
-const bow = (cx, cy, s) => `<g transform="translate(${f1(cx)},${f1(cy)}) scale(${s})" filter="url(#sh)">
-  <path d="M-6,6 C-20,40 -30,62 -40,80 L-26,74 L-20,88 C-10,62 -4,36 2,8Z" fill="url(#satinD)"/>
-  <path d="M6,6 C20,40 30,62 40,80 L26,74 L20,88 C10,62 4,36 -2,8Z" fill="url(#satinD)"/>
+const bow = (cx, cy, s, short) => `<g transform="translate(${f1(cx)},${f1(cy)}) scale(${s})" filter="url(#sh)">
+  ${short ? `<path d="M-5,5 C-12,14 -16,20 -22,26 L-14,25 L-12,32 C-7,22 -3,14 2,7Z M5,5 C12,14 16,20 22,26 L14,25 L12,32 C7,22 3,14 -2,7Z" fill="url(#satinD)"/>`
+  : `<path d="M-6,6 C-20,40 -30,62 -40,80 L-26,74 L-20,88 C-10,62 -4,36 2,8Z" fill="url(#satinD)"/>
+  <path d="M6,6 C20,40 30,62 40,80 L26,74 L20,88 C10,62 4,36 -2,8Z" fill="url(#satinD)"/>`}
   <path d="M0,0 C-22,-34 -66,-26 -60,2 C-56,20 -26,16 0,0Z" fill="url(#satin)"/>
   <path d="M0,0 C22,-34 66,-26 60,2 C56,20 26,16 0,0Z" fill="url(#satin)"/>
-  <path d="M-8,-2 C-24,-20 -48,-18 -50,-2" fill="none" stroke="#ff9a9a" stroke-width="2" opacity=".55"/>
-  <path d="M8,-2 C24,-20 48,-18 50,-2" fill="none" stroke="#ff9a9a" stroke-width="2" opacity=".55"/>
+  <path d="M-8,-2 C-24,-20 -48,-18 -50,-2" fill="none" stroke="${SATIN.hi}" stroke-width="2" opacity=".55"/>
+  <path d="M8,-2 C24,-20 48,-18 50,-2" fill="none" stroke="${SATIN.hi}" stroke-width="2" opacity=".55"/>
   <rect x="-11" y="-11" width="22" height="22" rx="7" fill="url(#satinD)"/>
-  <path d="M-6,-6 Q0,-9 6,-6" stroke="#ff9a9a" stroke-width="1.5" fill="none" opacity=".6"/></g>`;
+  <path d="M-6,-6 Q0,-9 6,-6" stroke="${SATIN.hi}" stroke-width="1.5" fill="none" opacity=".6"/></g>`;
 const cane = (x, y, rot, s, flip) => {
   const d = "M0,0 V-74 A14,14 0 0 1 28,-74 V-64";
   return `<g transform="translate(${f1(x)},${f1(y)}) rotate(${rot}) scale(${flip ? -s : s},${s})" filter="url(#sh)">
@@ -425,7 +505,8 @@ const CORNER = {
   ornaments: {
     flat: () => pinecone(140, 14, -80, 1.1) + bow(56, 56, .55),
     extras: (P) => { const [a, b, c] = [P(108, 62), P(52, 118), P(166, 44)];
-      return `<g filter="url(#sh)">${bauble(+f1(a[0]), +f1(a[1]), 22, "#c8121f", "#ff8a8a", "band")}${bauble(+f1(b[0]), +f1(b[1]), 18, "#f4f1ea", "#ffffff", "dots")}${bauble(+f1(c[0]), +f1(c[1]), 13, "#d4a53c", "#fff3c9", null)}</g>`; },
+      const k = OP.baubles, plain = (v) => v[2] === "drop" ? null : v[2];
+      return `<g filter="url(#sh)">${bauble(+f1(a[0]), +f1(a[1]), 22, k[0][0], k[0][1], plain(k[0]))}${bauble(+f1(b[0]), +f1(b[1]), 18, k[1][0], k[1][1], plain(k[1]))}${bauble(+f1(c[0]), +f1(c[1]), 13, k[2][0], k[2][1], null)}</g>`; },
   },
 };
 
@@ -471,7 +552,7 @@ const MOUNT = {
 const GARNISH = { topleft: 45, topright: 135, bottomleft: -45, bottomright: -135, plate: 192 };
 function garnish(sp){
   const A = GARNISH[LOGO];
-  if (A == null || PLAIN_STYLE || STYLE === "candycane" || STYLE === "ornaments") return "";
+  if (A == null || PLAIN_STYLE || FAMILY === "candycane" || FAMILY === "ornaments") return "";
   const k = sp.r / 60, ux = Math.cos(A * Math.PI / 180), uy = Math.sin(A * Math.PI / 180);
   const at = (d, side) => [sp.x + ux * d - uy * side, sp.y + uy * d + ux * side];   // d out from the centre, side across
   const [px, py] = at(sp.r - 8 * k, 0);                // the stems start tucked under the coin
@@ -492,7 +573,7 @@ const bezelBulbs = (sp, w) => {
 };
 function coinMount(){
   if (!SPOT) return "";
-  const sp = SPOT, M = MOUNT[STYLE] || { ring: S.plate.color, width: 2, key: "none" }, w = M.width, r0 = sp.r + 2;
+  const sp = SPOT, M = MOUNT[FAMILY] || { ring: S.plate.color, width: 2, key: "none" }, w = M.width, r0 = sp.r + 2;
   const bulbs = M.bulbs ? bezelBulbs(sp, w).map(b => `<circle cx="${f1(b.x)}" cy="${f1(b.y)}" r="2.6" fill="${b.c}" stroke="#3b2a0a" stroke-width=".6"/>
     <circle cx="${f1(b.x - .7)}" cy="${f1(b.y - .8)}" r=".9" fill="#fff" opacity=".9"/>`).join("") : "";
   return `${garnish(sp)}<g filter="url(#sh)">${M.under ? M.under(sp) : ""}
@@ -504,8 +585,8 @@ function coinMount(){
 }
 // What of the mount moves: the bezel bulbs' glow, twinkling slowly.
 function coinFx(){
-  if (!SPOT || !(MOUNT[STYLE] || {}).bulbs) return "";
-  return bezelBulbs(SPOT, MOUNT[STYLE].width).map(b => `<circle class="tw" style="--d:${(2.6 + (b.i * 7 % 11) * .22).toFixed(2)}s;--o:-${(b.i * 0.37 % 3).toFixed(2)}s;--lo:.3" cx="${f1(b.x)}" cy="${f1(b.y)}" r="7" fill="${b.c}" opacity=".55" filter="url(#bloom)"/>`).join("");
+  if (!SPOT || !(MOUNT[FAMILY] || {}).bulbs) return "";
+  return bezelBulbs(SPOT, MOUNT[FAMILY].width).map(b => `<circle class="tw" style="--d:${(2.6 + (b.i * 7 % 11) * .22).toFixed(2)}s;--o:-${(b.i * 0.37 % 3).toFixed(2)}s;--lo:.3" cx="${f1(b.x)}" cy="${f1(b.y)}" r="7" fill="${b.c}" opacity=".55" filter="url(#bloom)"/>`).join("");
 }
 // The coin's own picture box: the medallion fills 90% of the canvas it is drawn in.
 const coinBox = (sp) => { const d = sp.r * 2 / 0.9; return { x: sp.x - d / 2, y: sp.y - d / 2, d }; };
@@ -527,7 +608,7 @@ function greeting(o){
 }
 
 // Snowflakes woven faintly into the band (not on the crest or the panel - text sits there).
-function snowDust(n, op){
+function snowDust(n, op, col){
   if (PLATE) return "";
   let d = "", k = 0, guard = 0;
   while (k < n && guard++ < 40000) {
@@ -538,7 +619,7 @@ function snowDust(n, op){
     const r = 2.5 + rnd() * 4, a0 = rnd();
     for (let a = 0; a < 3; a++) { const an = a0 + a * Math.PI / 3; d += `M${f1(x - Math.cos(an) * r)},${f1(y - Math.sin(an) * r)}L${f1(x + Math.cos(an) * r)},${f1(y + Math.sin(an) * r)}`; }
   }
-  return `<path d="${d}" stroke="#fff" stroke-width="1.1" stroke-linecap="round" fill="none" opacity="${op}"/>`;
+  return `<path d="${d}" stroke="${col || "#fff"}" stroke-width="1.1" stroke-linecap="round" fill="none" opacity="${op}"/>`;
 }
 // Slow sparkles around the greeting and the corner arrangements (FX layer).
 function sparkles(n){
@@ -780,9 +861,11 @@ const DRAW = {
       beads += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="url(#bead)"/>`;
     }
     const xs = [...new Set(swags.flat().map(Math.round))].sort((a, b) => a - b);
-    const kinds = [["#c8121f", "#ff8a8a", "band"], ["#f4f1ea", "#ffffff", "dots"], ["#c9962e", "#fff0b8", null],
-                   ["#8f0e1b", "#ff6b6b", "dots"], ["#e9e4dc", "#ffffff", "band"], ["#d9a63a", "#fff3c9", "band"]];
+    const kinds = OP.baubles;
     let hang = "";
+    // A small satin bow where each pair of swags meets (not at the crest or the corners,
+    // which have their own).
+    const knots = xs.filter((x) => swags.some(([a]) => Math.abs(a - x) < 2) && swags.some(([, b]) => Math.abs(b - x) < 2));
     xs.forEach((x, i) => {
       const len = 24 + (i % 3) * 18, [c1, c2, deco] = kinds[i % kinds.length], r = 18 + (i % 2) * 5;
       const d = (4 + rnd() * 3).toFixed(1), o = (rnd() * 5).toFixed(1);
@@ -790,22 +873,35 @@ const DRAW = {
         <line x1="${x}" y1="${top}" x2="${x}" y2="${top + len}" stroke="url(#gold)" stroke-width="1.6"/>
         <g filter="url(#sh)">${bauble(x, top + len + r * 1.3, r, c1, c2, deco)}</g></g>`;
     });
+    const [dL, dD] = OP.dmk, [oL, oD] = OP.dmkOp || [.13, .22], txt = OP.text || { fill: "url(#goldV)", stroke: "#3b1a08" };
     return `<defs>${DEFS}${FESTIVE_DEFS}${SHEEN}
-        <linearGradient id="vel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8131f"/><stop offset=".5" stop-color="#6e0a14"/><stop offset="1" stop-color="#951220"/></linearGradient>
-        <radialGradient id="bead" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff6d0"/><stop offset=".45" stop-color="#e3b955"/><stop offset="1" stop-color="#6d4b12"/></radialGradient></defs>
+        <linearGradient id="vel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${OP.vel[0]}"/><stop offset=".5" stop-color="${OP.vel[1]}"/><stop offset="1" stop-color="${OP.vel[2]}"/></linearGradient>
+        <radialGradient id="bead" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="${METAL.bead[0]}"/><stop offset=".45" stop-color="${METAL.bead[1]}"/><stop offset="1" stop-color="${METAL.bead[2]}"/></radialGradient>
+        <pattern id="dmkL" patternUnits="userSpaceOnUse" width="60" height="90">${DAMASK(dL)}</pattern>
+        <pattern id="dmkD" patternUnits="userSpaceOnUse" width="60" height="90">${DAMASK(dD)}</pattern>
+        <clipPath id="clipPlate"><path d="${PLATE_FILL}"/></clipPath></defs>
       ${frameBody("url(#vel)")}
-      <g clip-path="url(#clipBand)">${snowDust(160, .3)}</g>
+      <g clip-path="url(#clipBand)">${weave(oL, oD)}${snowDust(160, .3, OP.flakes)}</g>
       ${panel()}
+      ${PLATE ? `<g clip-path="url(#clipPlate)">${weave(oL * .45, oD * .45)}</g>` : ""}
       ${picShadow()}
-      ${rails(3, "#fff3c9")}
+      ${rails(3, OP.rail || METAL.key)}
+      ${innerRule(11, 1.4, "url(#gold)")}
       ${F(`<g filter="url(#shs)">${beads}</g>`)}
-      ${greeting({ half: 50, y: C.bottom / 2 + 16, size: 38, fill: "url(#goldV)", stroke: "#3b1a08" })}
+      ${F(knots.map((x) => bow(x, top + 1, .26)).join(""))}
+      ${greeting({ half: 50, y: C.bottom / 2 + 16, size: 38, fill: txt.fill, stroke: txt.stroke })}
       ${corners(CORNER.ornaments)}
       ${panelHolly()}
-      ${PLATE ? bow(W / 2, t.top + 2, .62) : LOGO === "crest" ? "" : bow(W / 2, C.bottom / 2 + 2, .78)}
+      ${PLATE ? bow(W / 2, t.top, .6, true) : LOGO === "crest" ? "" : bow(W / 2, C.bottom / 2 + 2, .78)}
       ${coinMount()}
       <!--FX-->${F(hang)}${sparkles(10)}`;
   },
+
+  "ornaments-emerald"(){ return DRAW.ornaments(); },
+  "ornaments-midnight"(){ return DRAW.ornaments(); },
+  "ornaments-royal"(){ return DRAW.ornaments(); },
+  "ornaments-onyx"(){ return DRAW.ornaments(); },
+  "ornaments-snow"(){ return DRAW.ornaments(); },
 
   // The original plain frames.
   evergreen(){ return DRAW.plain(); },

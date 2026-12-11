@@ -56,9 +56,11 @@ function lost(src, dst, at, out) {
 
 (async () => {
   const files = fs.readdirSync(LOOK_DIR).filter(f => f.endsWith('.json')).sort();
-  ok('both palettes (plain and framed) and all five decorated frames are present', JSON.stringify(files) === JSON.stringify(
+  ok('both palettes (plain and framed), all five decorated frames and the ornaments colourways are present', JSON.stringify(files) === JSON.stringify(
     ['candlelight-framed.json', 'candlelight.json', 'evergreen-gold-framed.json', 'evergreen-gold.json',
-     'frame-candycane.json', 'frame-lights.json', 'frame-ornaments.json', 'frame-santa.json', 'frame-tinsel.json']));
+     'frame-candycane.json', 'frame-lights.json', 'frame-ornaments-emerald.json', 'frame-ornaments-midnight.json',
+     'frame-ornaments-onyx.json', 'frame-ornaments-royal.json', 'frame-ornaments-snow.json', 'frame-ornaments.json',
+     'frame-santa.json', 'frame-tinsel.json']));
 
   // Generator and committed files agree.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xmas-'));
@@ -92,7 +94,7 @@ function lost(src, dst, at, out) {
   const stale = Object.keys(FRAME_STYLES).filter(s => fs.existsSync(plateFile(s)) && !fs.readFileSync(plateFile(s), 'utf8').includes('#' + HASH));
   ok('the plate renders are current with frame.html (else run tools/render-christmas-plates.js)' +
      (stale.length ? ' — stale: ' + stale.join(',') : ''), stale.length === 0);
-  const undrawn = Object.keys(FRAME_STYLES).filter(k => !new RegExp('\\n\\s+' + k + '\\(\\)\\s*\\{').test(frameSrc));
+  const undrawn = Object.keys(FRAME_STYLES).filter(k => !new RegExp('\\n\\s+"?' + k + '"?\\(\\)\\s*\\{').test(frameSrc));
   ok('every frame style has drawing code' + (undrawn.length ? ' — missing: ' + undrawn.join(',') : ''), undrawn.length === 0);
 
   const payloads = [];

@@ -177,9 +177,9 @@ you want to keep it. Then hit **Take**. The look contains:
 | `welcome.html` | Pre-service walk-in screen with a countdown, gentle snow and the church medallion | Its own scene |
 | `closing.html` | "Merry Christmas — thank you for worshiping with us" end slate with the church medallion | Its own scene |
 | `snowfall.html` | Transparent snowfall over the camera | A source above the camera, **below** the lower-thirds source |
-| `frame.html` | Full-edge Christmas border (seven styles, below). One border for the whole service: lyrics show over it, and the scripture plate locks into it | Above the camera, below lyrics and lower thirds |
+| `frame.html` | Full-edge Christmas border (twelve styles, below). One border for the whole service: lyrics show over it, and the scripture plate locks into it | Above the camera, below lyrics and lower thirds |
 
-**The edge frame comes in seven styles.** Add `&style=` to the frame URL:
+**The edge frame comes in twelve styles.** Add `&style=` to the frame URL:
 
 | `style=` | Look | Matching scripture look |
 |----------|------|-------------------------|
@@ -187,7 +187,12 @@ you want to keep it. Then hit **Take**. The look contains:
 | `tinsel` | Burgundy velvet in gold tinsel, star crest, gold and red baubles in the corners, glints | `frame-tinsel.json` |
 | `candycane` | Candy-cane stripes, ribbon banner with a holly roundel, candy canes and peppermints in the corners | `frame-candycane.json` |
 | `lights` | Evergreen garland with glowing bulbs, a lit star, pinecones and baubles in the corners | `frame-lights.json` |
-| `ornaments` | Red velvet, gold bead swags, swaying glass baubles, satin bow, ornament clusters in the corners | `frame-ornaments.json` |
+| `ornaments` | Crimson velvet woven with a gold damask, a double gold rule, gold bead swags tied with little bows, swaying glass baubles and teardrops, a satin bow, ornament clusters in the corners | `frame-ornaments.json` |
+| `ornaments-emerald` | The ornaments frame in pine-green velvet with red satin bows and gold | `frame-ornaments-emerald.json` |
+| `ornaments-midnight` | Navy velvet with silver beads, a silver rule and bow, ice-blue and silver glass | `frame-ornaments-midnight.json` |
+| `ornaments-royal` | Advent purple velvet, gold satin bows, plum and gold glass | `frame-ornaments-royal.json` |
+| `ornaments-onyx` | Black velvet and gold: gold bows, black and gold glass | `frame-ornaments-onyx.json` |
+| `ornaments-snow` | Ivory velvet and gold with crimson bows and baubles, a light plate with dark verse text and a crimson greeting | `frame-ornaments-snow.json` |
 | `evergreen` | The plain pine-and-gold frame | `evergreen-gold-framed.json` |
 | `candlelight` | The plain navy-and-gold frame | `candlelight-framed.json` |
 
@@ -196,7 +201,7 @@ For example, `frame.html?style=tinsel`. (Older URLs with `mode=lyrics` or
 frame with its own scripture look: each look's scripture plate is cut from that
 frame's own drawing, so it fits it like a puzzle piece.
 
-The five decorated styles carry **"Merry Christmas from Victory World Outreach"**
+The ten decorated styles carry **"Merry Christmas from Victory World Outreach"**
 on the top crest, plus full corner arrangements (pine, holly, berries and the
 style's own pieces), holly on the scripture plate and a light dusting of snowflakes.
 Change the words with `&greeting=` (for example `&greeting=Merry Christmas`), or
@@ -218,7 +223,8 @@ slowly in a gold bezel on the frame, by default hanging from the middle of the c
 
 Each style dresses the bezel its own way: santa's is a plain gold ring, tinsel's
 glints, candy cane's sits on a white disc with holly, lights' has little bulbs set
-into it that twinkle, and ornaments' rides on a red bow.
+into it that twinkle, and ornaments' rides on a satin bow in the frame's own ribbon
+(red, gold or, on Midnight, silver, where the bezel turns silver too).
 
 `&coin=white` gives a white coin with a black figure, and `&turn=` sets the
 seconds per turn (default `8`; `turn=0` holds it still, facing the camera). The

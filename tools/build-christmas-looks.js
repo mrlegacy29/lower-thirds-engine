@@ -53,7 +53,7 @@ const PALETTES = {
   },
 };
 
-// The five decorated frames (overlays/christmas/frame.html?style=...). Each gets one framed
+// The decorated frames (overlays/christmas/frame.html?style=...). Each gets one framed
 // look, whose scripture plate is that frame's own plate render (looks/christmas/plates/,
 // made by tools/render-christmas-plates.js), so it locks into the border like a puzzle
 // piece. panel and plate MUST match that style's STYLES entry in frame.html - the test
@@ -80,9 +80,36 @@ const FRAME_STYLES = {
     plate: { color: '#e6bd5c', width: 2 },
   },
   ornaments: {
-    name: 'Christmas - Frame - Ornaments',
+    name: 'Christmas - Frame - Ornaments (Crimson)',
     panel: '#6e0a14', panelTop: '#931220', panel2: '#951220', gold: '#f0cb6a', ink: '#fffaf0', muted: '#f3e3c8',
     plate: { color: '#e6bd5c', width: 3 },
+  },
+  // The ornaments colourways: one drawing (frame.html's ORN palettes), five more colours.
+  'ornaments-emerald': {
+    name: 'Christmas - Frame - Ornaments (Emerald)',
+    panel: '#0a3020', panelTop: '#14553a', panel2: '#17593c', gold: '#f0cb6a', ink: '#fffaf0', muted: '#e9f0dc',
+    plate: { color: '#e6bd5c', width: 3 },
+  },
+  'ornaments-midnight': {
+    name: 'Christmas - Frame - Ornaments (Midnight Silver)',
+    panel: '#0a1430', panelTop: '#1a2c62', panel2: '#1f3270', gold: '#dfe7f3', ink: '#ffffff', muted: '#dfe6f0',
+    plate: { color: '#d3dbe8', width: 3 },
+  },
+  'ornaments-royal': {
+    name: 'Christmas - Frame - Ornaments (Royal Purple)',
+    panel: '#2a0e42', panelTop: '#4b216e', panel2: '#512577', gold: '#f0cb6a', ink: '#fffaf0', muted: '#efe2f5',
+    plate: { color: '#e6bd5c', width: 3 },
+  },
+  'ornaments-onyx': {
+    name: 'Christmas - Frame - Ornaments (Onyx & Gold)',
+    panel: '#0a0a0c', panelTop: '#25252a', panel2: '#26262b', gold: '#f0cb6a', ink: '#fffaf0', muted: '#eee6d6',
+    plate: { color: '#e6bd5c', width: 3 },
+  },
+  // The one light plate: dark ink, a deeper gold for the reference line.
+  'ornaments-snow': {
+    name: 'Christmas - Frame - Ornaments (Snow)',
+    panel: '#ece3d4', panelTop: '#fffdf8', panel2: '#f8f3ea', gold: '#9a6f1c', ink: '#2b1810', muted: '#5a4434',
+    plate: { color: '#cfa244', width: 3 },
   },
 };
 
