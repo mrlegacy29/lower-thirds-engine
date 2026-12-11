@@ -29,7 +29,7 @@
     &logo=...                   where the church medallion (medallion.js) sits:
         crest       the centre of the top crest, between the words (default)
         topleft / topright / bottomleft / bottomright
-                    pinned into that corner of the frame
+                    pinned into that corner, in a spray of holly and pine
         plate       on the scripture plate (needs plates cut with logo=plate - see README)
         none        no medallion
     &coin=black|white           black coin with a white figure (default) or the reverse
@@ -138,7 +138,7 @@ const TURN = q.get("turn") === null || isNaN(+q.get("turn")) ? 8 : Math.max(0, +
 const CREST_TEXT = { santa: { half: 56, size: 29, pad: 66 }, tinsel: { half: 38, size: 36, pad: 44 },
                      candycane: { half: 44, size: 31, pad: 66 }, lights: { half: 40, size: 36, pad: 44 },
                      ornaments: { half: 50, size: 36, pad: 48 } };
-const COIN_HALF = 60;   // the medallion and its mount
+const COIN_HALF = 62;   // the medallion and its mount
 const CT = Object.assign({ half: 40, size: 34, pad: 34 }, CREST_TEXT[STYLE], LOGO === "crest" ? { half: COIN_HALF } : {});
 const GWORDS = (() => { const w = GREET.split(/\s+/), k = Math.ceil(w.length / 2); return [w.slice(0, k).join(" "), w.slice(k).join(" ")]; })();
 const textWidth = (str, size) => {
@@ -236,6 +236,7 @@ const DEFS = `
   <filter id="soft4"><feGaussianBlur stdDeviation="3"/></filter>
   <filter id="bloom" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
   <radialGradient id="recess" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#2b2b2e"/><stop offset="1" stop-color="#050506"/></radialGradient>
+  <radialGradient id="warmHalo"><stop offset=".62" stop-color="#ffe2a0" stop-opacity=".5"/><stop offset=".8" stop-color="#ffd88a" stop-opacity=".16"/><stop offset="1" stop-color="#ffd88a" stop-opacity="0"/></radialGradient>
   <clipPath id="clipBand"><path d="${PLATE ? "M0,0Z" : `${SCREEN} ${EDGE}`}" clip-rule="evenodd"/></clipPath>
   <clipPath id="clipPic"><path d="${PLATE ? "M0,0Z" : EDGE}"/></clipPath>
   ${S.panelTop ? `<linearGradient id="panelGrad" gradientUnits="userSpaceOnUse" x1="0" y1="${t.top}" x2="0" y2="${H}">
@@ -442,7 +443,7 @@ function panelHolly(){
 // Where the church medallion sits (&logo=...): the coin's centre and radius. Its mount - a
 // recess and a ring that stay still while the coin turns inside - is a little larger.
 const COIN_SPOTS = {
-  crest:       PLAIN_STYLE ? { x: W / 2, y: 42, r: 34 } : { x: W / 2, y: 48, r: 44 },
+  crest:       PLAIN_STYLE ? { x: W / 2, y: 44, r: 35 } : { x: W / 2, y: 57, r: 46 },
   topleft:     { x: ix + 46, y: iy + 46, r: 60 },
   topright:    { x: ix + iw - 46, y: iy + 46, r: 60 },
   bottomleft:  { x: ix + 46, y: iy + ih - 46, r: 60 },
@@ -461,18 +462,50 @@ const MOUNT = {
       <circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 10.5}" fill="none" stroke="#c8121f" stroke-width="1.2" stroke-dasharray="4 4"/>
       ${hollyLeaf(sp.x - 18 * k, sp.y + sp.r + 4 * k, 150, .8 * k)}${hollyLeaf(sp.x + 18 * k, sp.y + sp.r + 4 * k, 30, .8 * k)}
       ${berry(sp.x - 7 * k, sp.y + sp.r + 9 * k, 6 * k)}${berry(sp.x + 7 * k, sp.y + sp.r + 9 * k, 6 * k)}${berry(sp.x, sp.y + sp.r + 15 * k, 6 * k)}`; } },
-  lights:    { ring: "url(#goldV)", width: 5, under: (sp) => `<circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 22}" fill="#ffe9a0" opacity=".35" filter="url(#bloom)"/>` },
+  lights:    { ring: "url(#goldV)", width: 8, bulbs: true, under: (sp) => `<circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 30}" fill="url(#warmHalo)"/>` },
   ornaments: { ring: "url(#goldV)", width: 5, under: (sp) => bow(sp.x, sp.y + 2, sp.r / 44 * 1.18) },
+};
+// Off the crest, a spray of holly and pine tucked behind the coin on the side facing the
+// picture, so it sits in the border's greenery rather than on top of it. The angle each spot
+// faces (degrees, SVG: 90 is down). Candy-cane and ornaments mounts carry their own.
+const GARNISH = { topleft: 45, topright: 135, bottomleft: -45, bottomright: -135, plate: 192 };
+function garnish(sp){
+  const A = GARNISH[LOGO];
+  if (A == null || PLAIN_STYLE || STYLE === "candycane" || STYLE === "ornaments") return "";
+  const k = sp.r / 60, ux = Math.cos(A * Math.PI / 180), uy = Math.sin(A * Math.PI / 180);
+  const at = (d, side) => [sp.x + ux * d - uy * side, sp.y + uy * d + ux * side];   // d out from the centre, side across
+  const [px, py] = at(sp.r - 8 * k, 0);                // the stems start tucked under the coin
+  const s0 = seed; seed = 4242;                        // its own needles; the border's stay put
+  const pine = sprigs([[px, py, A - 50, 58 * k], [px, py, A + 50, 58 * k], [px, py, A - 14, 44 * k], [px, py, A + 14, 44 * k]]);
+  seed = s0;
+  const B3 = [at(sp.r + 15 * k, -7 * k), at(sp.r + 15 * k, 7 * k), at(sp.r + 22 * k, 0)];
+  return `<g filter="url(#sh)">${pine}</g>
+    <g filter="url(#sh)">${hollyLeaf(px, py, A - 30, 1.15 * k)}${hollyLeaf(px, py, A + 30, 1.15 * k)}</g>
+    <g filter="url(#shs)">${B3.map(([x, y]) => berry(x, y, 6.5 * k)).join("")}</g>`;
+}
+// The lights mount: little bulbs set into its bezel (their glow is on the effects layer).
+const BULB_C = ["#ff4b4b", "#ffcf5c", "#fff3d8", "#ffcf5c"];
+const bezelBulbs = (sp, w) => {
+  const rr = sp.r + 2 + w / 2, n = 2 * Math.round(Math.PI * rr / 15);
+  return Array.from({ length: n }, (_, i) => { const a = (i + .5) / n * 2 * Math.PI - Math.PI / 2;
+    return { x: sp.x + Math.cos(a) * rr, y: sp.y + Math.sin(a) * rr, c: BULB_C[i % 4], i }; });
 };
 function coinMount(){
   if (!SPOT) return "";
   const sp = SPOT, M = MOUNT[STYLE] || { ring: S.plate.color, width: 2, key: "none" }, w = M.width, r0 = sp.r + 2;
-  return `<g filter="url(#sh)">${M.under ? M.under(sp) : ""}
+  const bulbs = M.bulbs ? bezelBulbs(sp, w).map(b => `<circle cx="${f1(b.x)}" cy="${f1(b.y)}" r="2.6" fill="${b.c}" stroke="#3b2a0a" stroke-width=".6"/>
+    <circle cx="${f1(b.x - .7)}" cy="${f1(b.y - .8)}" r=".9" fill="#fff" opacity=".9"/>`).join("") : "";
+  return `${garnish(sp)}<g filter="url(#sh)">${M.under ? M.under(sp) : ""}
       <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w}" fill="url(#recess)"/></g>
     <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w / 2}" fill="none" stroke="${M.ring}" stroke-width="${w}"/>
     <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w + .5}" fill="none" stroke="${M.key || "#5d4012"}" stroke-width="1"/>
     <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + .5}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="1.5"/>
-    <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w - 1.2}" fill="none" stroke="#fff6d6" stroke-opacity=".45" stroke-width=".8"/>`;
+    <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w - 1.2}" fill="none" stroke="#fff6d6" stroke-opacity=".45" stroke-width=".8"/>${bulbs}`;
+}
+// What of the mount moves: the bezel bulbs' glow, twinkling slowly.
+function coinFx(){
+  if (!SPOT || !(MOUNT[STYLE] || {}).bulbs) return "";
+  return bezelBulbs(SPOT, MOUNT[STYLE].width).map(b => `<circle class="tw" style="--d:${(2.6 + (b.i * 7 % 11) * .22).toFixed(2)}s;--o:-${(b.i * 0.37 % 3).toFixed(2)}s;--lo:.3" cx="${f1(b.x)}" cy="${f1(b.y)}" r="7" fill="${b.c}" opacity=".55" filter="url(#bloom)"/>`).join("");
 }
 // The coin's own picture box: the medallion fills 90% of the canvas it is drawn in.
 const coinBox = (sp) => { const d = sp.r * 2 / 0.9; return { x: sp.x - d / 2, y: sp.y - d / 2, d }; };
@@ -730,7 +763,7 @@ const DRAW = {
         ${star(0, 0, 12, "#fffbe8", .4)}
       </g>`)}
       ${coinMount()}
-      <!--FX-->${glow}${bulbs}${sparkles(8)}`;
+      <!--FX-->${glow}${bulbs}${coinFx()}${sparkles(8)}`;
   },
 
   ornaments(){

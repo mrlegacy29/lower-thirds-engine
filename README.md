@@ -203,18 +203,22 @@ Change the words with `&greeting=` (for example `&greeting=Merry Christmas`), or
 use `&greeting=none` for just the emblem. The crest grows or shrinks to fit them.
 
 **The church medallion.** The Victory World Outreach medallion (the raised-hands
-mark struck into a black-and-white 3-D coin) turns slowly in a gold mount on the
-frame, by default in the middle of the crest:
+mark struck into a black-and-white 3-D coin, with a polished chrome rim) turns
+slowly in a gold bezel on the frame, by default hanging from the middle of the crest:
 "Merry Christmas from (medallion) Victory World Outreach". Choose its spot with
 `&logo=`:
 
 | `logo=` | Where the medallion sits |
 |---------|--------------------------|
 | `crest` (default) | The centre of the top crest, between the words; the style's own emblem steps aside |
-| `topleft`, `topright` | Pinned into that top corner, like a TV station logo |
+| `topleft`, `topright` | Pinned into that top corner, like a TV station logo, with a spray of holly and pine tucked behind it |
 | `bottomleft`, `bottomright` | Pinned into that bottom corner, beside the scripture plate (still visible with a verse up) |
 | `plate` | On the scripture plate's top-left corner, rising with each verse. Cut the plates with the coin first: `node tools/render-christmas-plates.js --logo=plate`, then `node tools/build-christmas-looks.js`, and re-import the look |
 | `none` | No medallion |
+
+Each style dresses the bezel its own way: santa's is a plain gold ring, tinsel's
+glints, candy cane's sits on a white disc with holly, lights' has little bulbs set
+into it that twinkle, and ornaments' rides on a red bow.
 
 `&coin=white` gives a white coin with a black figure, and `&turn=` sets the
 seconds per turn (default `8`; `turn=0` holds it still, facing the camera). The
@@ -268,7 +272,7 @@ file:///C:/LowerThirds/overlays/christmas/snowfall.html?amount=40
 `theme` is `evergreen` or `candlelight` on the welcome and closing pages (the frame uses `style=`);
 `snow=off` turns the snow off on the two full-screen pages. `time` is a 24-hour start time for today. Leave it
 empty to hide the countdown. Both pages say "Victory World Outreach" (`church=` on the welcome page,
-`thanks=` on the closing slate) and turn the church medallion at the centre of the gold rule
+`thanks=` on the closing slate) and turn the church medallion in a gold bezel at the centre of the gold rule
 (`logo=off` puts the small star back; `coin=white` for the white coin).
 
 When a new version is published, the app shows **"Update available → downloading

@@ -60,15 +60,20 @@ vec3 env(vec3 d){
   float k1=pow(max(dot(d,normalize(vec3(-0.35,0.72,0.55))),0.0),20.0)*3.4;
   float k2=pow(max(dot(d,normalize(vec3(0.85,0.15,0.38))),0.0),70.0)*1.25;
   float fl=pow(max(-d.y,0.0),3.0)*0.09;
-  return (grad+vec3(k1)+vec3(k2)+vec3(fl))*uGain;
+  float strip=smoothstep(0.30,0.36,d.y)*(1.0-smoothstep(0.44,0.50,d.y))*smoothstep(-0.2,0.5,d.z)*1.5;
+  float side=smoothstep(0.62,0.70,-d.x)*(1.0-smoothstep(0.80,0.88,-d.x))*smoothstep(-0.4,0.3,d.y)*0.8;
+  return (grad+vec3(k1)+vec3(k2)+vec3(fl)+vec3(strip)+vec3(side))*uGain;
 }
 vec2 capUv(vec2 pl){return vec2(pl.x*0.5+0.5,0.5-pl.y*0.5);}
 float figAt(vec2 uv){return texture2D(uTex,uv).g;}
+// The figure's height: a crisp bevelled edge (G) on a body that swells toward its thickest
+// parts (R, a medium blur), so the torso stands proud of the arms like a struck relief.
+float figH(vec2 uv){vec4 t=texture2D(uTex,uv);return t.g*(0.42+0.58*t.r);}
 float figWide(vec2 uv){return texture2D(uTex,uv).b;}
 float heightAt(vec2 pl){
   float r=length(pl);
   float rim=smoothstep(0.855,0.915,r)*(1.0-smoothstep(0.962,0.998,r));
-  float fig=figAt(capUv(pl))*(1.0-smoothstep(0.80,0.90,r));
+  float fig=figH(capUv(pl))*(1.0-smoothstep(0.80,0.90,r));
   return rim*0.55+uRelief*0.38*fig;
 }
 void main(){
@@ -167,8 +172,8 @@ void main(){
     const x = c.getContext("2d"); x.drawImage(img, 0, 0, S, S);
     const px = x.getImageData(0, 0, S, S).data, fig = new Float32Array(S * S);
     for (let i = 0; i < S * S; i++) fig[i] = px[i * 4 + 3] / 255;
-    const small = boxBlur(fig, S, S, 2, 1), wide = boxBlur(fig, S, S, 9, 3), out = new Uint8Array(S * S * 4);
-    for (let i = 0; i < S * S; i++) { out[i * 4 + 1] = Math.round(small[i] * 255); out[i * 4 + 2] = Math.round(wide[i] * 255); out[i * 4 + 3] = 255; }
+    const small = boxBlur(fig, S, S, 2, 1), mid = boxBlur(fig, S, S, 6, 3), wide = boxBlur(fig, S, S, 9, 3), out = new Uint8Array(S * S * 4);
+    for (let i = 0; i < S * S; i++) { out[i * 4] = Math.round(mid[i] * 255); out[i * 4 + 1] = Math.round(small[i] * 255); out[i * 4 + 2] = Math.round(wide[i] * 255); out[i * 4 + 3] = 255; }
     return (texData = { data: out, size: S });
   }
 
