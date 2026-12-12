@@ -180,6 +180,9 @@ function encoder(out, { alpha, loop, length }) {
   return { write: (buf) => new Promise((res) => (p.stdin.write(buf) ? res() : p.stdin.once('drain', res))), end: () => { p.stdin.end(); return done; } };
 }
 
+// Chrome writes an RGB PNG when nothing on the page is see-through (the slates), RGBA when
+// something is: read the PNG's colour type (IHDR byte 25: 4 grey+alpha, 6 RGBA).
+function pngAlpha(buf) { return buf.length > 25 && (buf[25] === 4 || buf[25] === 6); }
 async function shot(cdp, alpha) {
   const r = await cdp.send('Page.captureScreenshot', alpha
     ? { format: 'png', optimizeForSpeed: true, captureBeyondViewport: false }
@@ -201,8 +204,9 @@ async function renderItem(browser, it, outDir, opts) {
       await page.addScriptTag({ path: path.join(PACK, 'medallion.js') }).catch(() => {});
       const url = await page.evaluate((f) => window.Medallion.still(1024, { finish: f, yaw: 0 }), it.medallion);
       const file = path.join(outDir, 'christmas-' + it.id + '.png');
-      fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
-      results.push({ kind: 'image', file, w: 1024, h: 1024, alpha: true });
+      const png = Buffer.from(url.split(',')[1], 'base64');
+      fs.writeFileSync(file, png);
+      results.push({ kind: 'image', file, w: 1024, h: 1024, alpha: pngAlpha(png) });
       return results;
     }
     // A plate page is written to a file and loaded, not set with setContent: init scripts
@@ -222,7 +226,7 @@ async function renderItem(browser, it, outDir, opts) {
       const buf = await shot(cdp, true);
       const file = path.join(outDir, 'christmas-' + it.id + '.png');
       fs.writeFileSync(file, buf);
-      results.push({ kind: 'image', file, w: W, h: H, alpha: true });
+      results.push({ kind: 'image', file, w: W, h: H, alpha: pngAlpha(buf) });
     }
     if (it.video && !opts.stillsOnly) {
       // A fresh page, so the video starts from the same moment every run.

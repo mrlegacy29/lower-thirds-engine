@@ -336,7 +336,12 @@ function fakeRelay(S) {
     if (p === '/bin/zip' && m === 'POST') { const b = JSON.parse(opt.body); R.zips.push(b); return res(200, { id: 'z'.repeat(24), url: '/bin/zip/' + 'z'.repeat(24) + '/' + encodeURIComponent(b.name) + '.zip' }); }
     let mm;
     if ((mm = /^\/bin\/([0-9a-f]{64}\.[a-z0-9]{2,5})$/.exec(p)) && m === 'DELETE') { R.files.delete(mm[1]); return res(200, { ok: true }); }
-    if (p === '/packs') return res(200, { packs: [] });
+    // the bundled packs come from a real relay (the files on disk), as in the app
+    if (REAL_RELAY && (p === '/packs' || /^\/(overlays|looks)\//.test(p))) {
+      const r = await fetch(REAL_RELAY + p + url.search); const b = Buffer.from(await r.arrayBuffer());
+      return Promise.resolve({ ok: r.ok, status: r.status, json: () => Promise.resolve(JSON.parse(b.toString('utf8'))), text: () => Promise.resolve(b.toString('utf8')),
+        blob: () => Promise.resolve(new Blob([b], { type: r.headers.get('content-type') || '' })) });
+    }
     return res(200, {});
   };
   return R;
@@ -374,7 +379,10 @@ function boot(S, name, seed, url) {
   });
   return { dom, w: dom.window, st, R, log, name };
 }
+let REAL_RELAY = null;
 async function partC() {
+  const realSrv = relay.createServer(path.join(__dirname, '..', 'lt.html'), { mediaDir: fs.mkdtempSync(path.join(os.tmpdir(), 'lt-bin4-')) });
+  REAL_RELAY = await listen(realSrv);
   const S = fakeCloud(), L = S.makeLibrary('Lower thirds');
   const seed = (dev) => ({ 'pplt.cloud.v1': JSON.stringify({ url: URL0, key: KEY, code: L.code, device: dev }) });
   const mac = boot(S, 'Mac', seed('Mac'));
@@ -459,6 +467,18 @@ async function partC() {
   ok('1.9 wrote the library: the Mac\'s bin is untouched', mac.w.ltBin.list().items.length === 1 && mac.w.ltBin.list().items[0].name === 'Slide');
   ok('...and the Mac puts the bin back in the cloud', S.lib.get(L.id).data.bin && S.lib.get(L.id).data.bin.items.length === 1);
 
+  // the Christmas pack in the bin: every picture and video, with its thumbnail from the app
+  mac.w.ltBin.open({ view: 'pack:christmas' });
+  await waitFor(() => mac.w.document.querySelectorAll('.mb-card').length > 100, 6000);
+  const mjson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'overlays', 'christmas', 'media.json'), 'utf8'));
+  const srcs = [...mac.w.document.querySelectorAll('.mb-card img')].map(i => i.getAttribute('src') || '');
+  const packThumbs = srcs.filter(x => /\/overlays\/christmas\/thumbs\/[a-z0-9-]+\.jpg$/.test(x));
+  ok('pack view: a card for every picture and video', [...mac.w.document.querySelectorAll('.mb-card')].length >= mjson.items.length, mac.w.document.querySelectorAll('.mb-card').length);
+  ok('pack view: each shows its thumbnail from /overlays/christmas/thumbs/', mjson.items.every(m => packThumbs.indexOf('http://localhost:7777/overlays/christmas/' + m.thumb) >= 0),
+     packThumbs.length + ' of ' + mjson.items.length + ' e.g. ' + srcs.slice(0, 2).join(' '));
+  [...mac.w.document.querySelectorAll('.mb-head button')].find(b => b.textContent === 'Close').click();
+  realSrv.close();
+
   // the output page never reaches the cloud or the bin's management routes
   const out = boot(S, 'Output', {}, 'http://localhost:7777/output');
   await sleep(200);
@@ -480,7 +500,7 @@ async function partD() {
   ok('pack media: exactly what the render tool makes, in its order', mj.items.map(m => m.id).join() === want.join(),
      'missing ' + want.filter(id => !mj.items.some(m => m.id === id)).join(' ') + ' / extra ' + mj.items.filter(m => want.indexOf(m.id) < 0).map(m => m.id).join(' '));
   const bad = mj.items.filter(m => !(/^[0-9a-f]{64}$/.test(m.sha256) && TYPES[m.ext] && TYPES[m.ext] === m.mime && m.bytes > 0 &&
-    m.kind === (/^image\//.test(m.mime) ? 'image' : 'video') && m.file === 'christmas-' + m.id + '.' + m.ext &&
+    m.kind === (/^image\//.test(m.mime) ? 'image' : 'video') && m.item === m.id.replace(/-video$/, '') && m.file === 'christmas-' + m.item + '.' + m.ext &&
     typeof m.name === 'string' && m.name && typeof m.group === 'string' && m.group));
   ok('pack media: every entry well-formed (hash, type, size, kind, name)', bad.length === 0, bad.map(m => m.id).join(' '));
   ok('pack media: no file twice', new Set(mj.items.map(m => m.sha256)).size === mj.items.length);
@@ -492,6 +512,10 @@ async function partD() {
   ok('pack media: videos have a length; the countdowns run 5 minutes and do not loop', vidBad.length === 0, vidBad.map(m => m.id).join(' '));
   const thBad = mj.items.filter(m => { try { const b = fs.readFileSync(path.join(PACKDIR, m.thumb)); return !(/^thumbs\/[a-z0-9-]+\.jpg$/.test(m.thumb) && b[0] === 0xff && b[1] === 0xd8 && b.length < 80000); } catch (e) { return true; } });
   ok('pack media: every entry has a small JPEG thumbnail in the app', thBad.length === 0, thBad.map(m => m.id).join(' '));
+  // overlays/christmas/** is "text eol=lf" in .gitattributes; a picture under that rule gets its
+  // CR LF bytes rewritten on commit (it happened to three of these). Pictures must be binary.
+  let attr = null; try { attr = require('child_process').execFileSync('git', ['check-attr', 'text', '--', 'overlays/christmas/' + mj.items[0].thumb, 'overlays/christmas/thumbs/x.png'], { cwd: path.join(__dirname, '..'), stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (e) { attr = null; }
+  ok('pack media: git keeps the thumbnails binary (no line-ending rewrite)', attr === null || attr.trim().split('\n').every(l => /: text: unset$/.test(l)), attr);
   const stray = fs.readdirSync(path.join(PACKDIR, 'thumbs')).filter(f => !mj.items.some(m => m.thumb === 'thumbs/' + f));
   ok('pack media: no stray thumbnails', stray.length === 0, stray.join(' '));
   const server = relay.createServer(path.join(__dirname, '..', 'lt.html'), { mediaDir: fs.mkdtempSync(path.join(os.tmpdir(), 'lt-bin3-')) });
