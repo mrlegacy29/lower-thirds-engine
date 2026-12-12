@@ -18,7 +18,12 @@
 //     art is the frame's own mode=plate render (looks/christmas/plates/<style>.svg, stamped
 //     with a hash of frame.html so a stale render fails here), embedded byte-for-byte,
 //     laid out on exactly the box the frame cut it from, and it docks on the bottom edge;
-//   - frame.html draws one border for every scene (no lyrics panel any more);
+//   - every look has a Refined twin (<name>-refined.json): the same boxes, panels in
+//     frame.html's REFINED_STYLES colours (a shade deeper than classic), a slim gold rule
+//     and no outline; the framed ones carry the refined plate (plates/<style>-refined.svg),
+//     cut from frame.html?tone=refined and just as current;
+//   - frame.html draws one border for every scene (no lyrics panel any more), Classic unless
+//     tone=refined asks otherwise;
 //   - the overlay pages' scripts parse.
 const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -56,11 +61,13 @@ function lost(src, dst, at, out) {
 
 (async () => {
   const files = fs.readdirSync(LOOK_DIR).filter(f => f.endsWith('.json')).sort();
-  ok('both palettes (plain and framed), all five decorated frames and the ornaments colourways are present', JSON.stringify(files) === JSON.stringify(
-    ['candlelight-framed.json', 'candlelight.json', 'evergreen-gold-framed.json', 'evergreen-gold.json',
+  const CLASSIC = ['candlelight-framed.json', 'candlelight.json', 'evergreen-gold-framed.json', 'evergreen-gold.json',
      'frame-candycane.json', 'frame-lights.json', 'frame-ornaments-emerald.json', 'frame-ornaments-midnight.json',
      'frame-ornaments-onyx.json', 'frame-ornaments-royal.json', 'frame-ornaments-snow.json', 'frame-ornaments.json',
-     'frame-santa.json', 'frame-tinsel.json']));
+     'frame-santa.json', 'frame-tinsel.json'];
+  const twin = (f) => f.replace(/\.json$/, '-refined.json');
+  ok('both palettes (plain and framed), all five decorated frames and the ornaments colourways are present, each with its Refined twin',
+     JSON.stringify(files) === JSON.stringify(CLASSIC.concat(CLASSIC.map(twin)).sort()));
 
   // Generator and committed files agree.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xmas-'));
@@ -80,20 +87,40 @@ function lost(src, dst, at, out) {
   const frameSrc = fs.readFileSync(path.join(OVL_DIR, 'frame.html'), 'utf8');
   const GEOM = Function('return ' + frameSrc.match(/const GEOM = (\{[\s\S]*?\n\});/)[1])();
   const FRAME_STYLES = Function('return ' + frameSrc.match(/const STYLES = (\{[\s\S]*?\n\});/)[1])();
-  // Which frame style each framed look is built for.
-  const styleOf = (f) => f.startsWith('frame-') ? f.slice(6, -5) : /candlelight/.test(f) ? 'candlelight' : 'evergreen';
+  const REFINED_STYLES = Function('return ' + frameSrc.match(/const REFINED_STYLES = (\{[\s\S]*?\n\});/)[1])();
+  // Which frame style each framed look is built for, and in which tone.
+  const isRefined = (f) => /-refined\.json$/.test(f);
+  const styleOf = (f) => { f = f.replace(/-refined\.json$/, '.json');
+    return f.startsWith('frame-') ? f.slice(6, -5) : /candlelight/.test(f) ? 'candlelight' : 'evergreen'; };
+  ok('frame.html gives every style a refined colour (glass, band and accent)',
+     JSON.stringify(Object.keys(REFINED_STYLES)) === JSON.stringify(Object.keys(FRAME_STYLES)) &&
+     Object.values(REFINED_STYLES).every(r => ['glass', 'band', 'accent'].every(k => /^#[0-9a-f]{6}$/.test(r[k]))));
+  ok('frame.html is Classic unless tone=refined asks, and Classic draws exactly as before',
+     /const TONE = q\.get\("tone"\) === "refined" \? "refined" : "classic";/.test(frameSrc) &&
+     frameSrc.includes('(REFINED ? drawRefined : DRAW[STYLE])()') && /const CSPOT = REFINED \? RSPOT : SPOT;/.test(frameSrc));
+  ok('the refined frame has no crest, badge or bow: logo=crest goes to a corner, in a plain ring',
+     /const RLOGO = LOGO === "crest" \? "bottomleft" : LOGO;/.test(frameSrc) && /function rCoinRing\(sp\)/.test(frameSrc) &&
+     !/BADGE|bow\(|crest\(/.test(frameSrc.slice(frameSrc.indexOf('function rCoinRing'), frameSrc.indexOf('function drawRefined'))));
   ok('frame.html exposes its geometry', GEOM && GEOM.plate && GEOM.band > 0 && GEOM.plate.margin > 0);
   ok('frame.html has no lyrics panel: every scene draws the same border',
      !/GEOM\.tab|const lyrics\b|mode"\) === "lyrics"/.test(frameSrc));
-  const { frameHash } = require(path.join(ROOT, 'tools', 'render-christmas-plates.js'));
+  const { frameHash, TONES, plateName } = require(path.join(ROOT, 'tools', 'render-christmas-plates.js'));
   const HASH = frameHash(frameSrc);
   const PLATE_DIR = path.join(LOOK_DIR, 'plates');
   const plateFile = (s) => path.join(PLATE_DIR, s + '.svg');
-  const noArt = Object.keys(FRAME_STYLES).filter(s => !fs.existsSync(plateFile(s)));
-  ok('every frame style has a rendered scripture plate' + (noArt.length ? ' — missing: ' + noArt.join(',') : ''), noArt.length === 0);
-  const stale = Object.keys(FRAME_STYLES).filter(s => fs.existsSync(plateFile(s)) && !fs.readFileSync(plateFile(s), 'utf8').includes('#' + HASH));
+  ok('the plate tool cuts both tones', JSON.stringify(TONES) === '["classic","refined"]' && plateName('santa', 'classic') === 'santa' &&
+     plateName('santa', 'refined') === 'santa-refined');
+  const allPlates = Object.keys(FRAME_STYLES).flatMap(s => TONES.map(t => plateName(s, t)));
+  const noArt = allPlates.filter(s => !fs.existsSync(plateFile(s)));
+  ok('every frame style has a rendered scripture plate in both tones' + (noArt.length ? ' — missing: ' + noArt.join(',') : ''), noArt.length === 0);
+  const stale = allPlates.filter(s => fs.existsSync(plateFile(s)) && !fs.readFileSync(plateFile(s), 'utf8').includes('#' + HASH));
   ok('the plate renders are current with frame.html (else run tools/render-christmas-plates.js)' +
      (stale.length ? ' — stale: ' + stale.join(',') : ''), stale.length === 0);
+  // The refined plates are the style's glass, trimmed like the frame, with a little holly:
+  // nothing twinkles, no velvet or bow, and a fraction of the busiest classic plates' weight.
+  const busy = Object.keys(FRAME_STYLES).filter(s => { const t = fs.existsSync(plateFile(s + '-refined')) ? fs.readFileSync(plateFile(s + '-refined'), 'utf8') : '';
+    return !t || /class="tw"|url\(#goldV\)|url\(#vel\)|url\(#satin/.test(t) || !t.includes('url(#rGlass)') || !t.includes('url(#holly)') || t.length > 40000; });
+  ok('the refined plates are glass with a trim and a little holly, nothing more' + (busy.length ? ' — not: ' + busy.join(',') : ''), busy.length === 0);
   const undrawn = Object.keys(FRAME_STYLES).filter(k => !new RegExp('\\n\\s+"?' + k + '"?\\(\\)\\s*\\{').test(frameSrc));
   ok('every frame style has drawing code' + (undrawn.length ? ' — missing: ' + undrawn.join(',') : ''), undrawn.length === 0);
 
@@ -133,9 +160,23 @@ function lost(src, dst, at, out) {
     ok(f + ': scripture follows the live slide', byType('scripture').source.kind === 'live');
     ok(f + ': no ProPresenter connection is carried in', !('conn' in res.payload.config) || !res.payload.config.conn.host);
 
-    if (/-framed\.json$|^frame-/.test(f)) {
+    // Refined: the classic twin's boxes, a shade deeper. Every plated element has a slim gold
+    // rule and no outline; the theme is frame.html's refined colour.
+    if (isRefined(f)) {
+      const r = REFINED_STYLES[styleOf(f)], classic = JSON.parse(fs.readFileSync(path.join(LOOK_DIR, f.replace(/-refined\.json$/, '.json')), 'utf8'));
+      ok(f + ': is the Refined twin of ' + f.replace(/-refined/, ''), !!r && /Refined\)$/.test(raw.name) &&
+         raw.name.replace(/ \(Refined\)$|, Refined\)$/, (m) => m[0] === ',' ? ')' : '') === classic.name);
+      ok(f + ': same boxes as its classic twin (switching tone moves nothing)',
+         JSON.stringify(raw.config.elements.map(e => [e.id, e.type, e.layout])) === JSON.stringify(classic.config.elements.map(e => [e.id, e.type, e.layout])));
+      ok(f + ': theme is frame.html\'s refined glass and accent', !!r && cfg.theme.panel === r.glass && cfg.theme.accent === r.accent);
+      const plated = raw.config.elements.filter(e => e.box && !e.box.mediaSrc);
+      ok(f + ': every panel has a slim gold rule and no outline', plated.length >= 4 &&
+         plated.every(e => e.box.opacity < 0.94 && e.box.border === false && (!e.box.accent || e.box.accentW <= 3)));
+    }
+
+    if (/-framed(-refined)?\.json$|^frame-/.test(f)) {
       const scr = byType('scripture'), L = scr.layout, b = scr.box, P = GEOM.plate;
-      const style = styleOf(f), theme = FRAME_STYLES[style];
+      const style = styleOf(f), theme = FRAME_STYLES[style], R = isRefined(f), art0 = R ? style + '-refined' : style;
       ok(f + ': is built for a style frame.html draws', !!theme);
       if (!theme) continue;
       // The element's box is exactly the piece frame.html cut out: the plate plus the margin
@@ -146,12 +187,17 @@ function lost(src, dst, at, out) {
       // Its picture is the frame's own render, byte for byte.
       const pre = 'data:image/svg+xml;base64,';
       const art = typeof b.mediaSrc === 'string' && b.mediaSrc.startsWith(pre) ? Buffer.from(b.mediaSrc.slice(pre.length), 'base64').toString('utf8') : '';
-      ok(f + ': plate picture is the frame\'s ' + style + ' plate render',
-         b.mediaType === 'image' && b.mediaFit === 'stretch' && fs.existsSync(plateFile(style)) && art === fs.readFileSync(plateFile(style), 'utf8'));
+      ok(f + ': plate picture is the frame\'s ' + art0 + ' plate render',
+         b.mediaType === 'image' && b.mediaFit === 'stretch' && fs.existsSync(plateFile(art0)) && art === fs.readFileSync(plateFile(art0), 'utf8'));
       const svg = (art.match(/<svg [^>]*>/) || [''])[0];
       ok(f + ': plate render is cut to the element box (no stretching)',
          svg.includes(`width="${L.w}"`) && svg.includes(`height="${L.h}"`) && svg.includes(`viewBox="${L.x} ${L.y} ${L.w} ${L.h}"`));
       ok(f + ': plate render is current with frame.html', art.includes('#' + HASH));
+      if (R) {
+        const r = REFINED_STYLES[style];
+        ok(f + ': plate render is the refined glass standing on its band', art.includes(r.glass) && art.includes(r.band) &&
+           cfg.theme.panel === r.glass);
+      } else
       ok(f + ': plate render uses the frame\'s panel and outline colours',
          art.includes(theme.panelTop || theme.panel) && art.includes(theme.plate.color) && cfg.theme.panel === theme.panel);
       // The engine adds nothing of its own around the picture.
