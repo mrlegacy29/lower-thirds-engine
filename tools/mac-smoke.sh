@@ -71,9 +71,13 @@ run() {   # $1 = label, rest = command prefix (e.g. arch -x86_64)
     sleep 1
   done
   if [ -z "$up" ]; then cat "$work/app-$label.log"; fail "the app ($label) never served http://localhost:7777/"; fi
-  curl -fsS http://localhost:7777/ | grep -qi '<html' || fail "console page is not HTML"
+  # Save, then grep: `curl | grep -q` fails under pipefail, because grep stops reading at
+  # the first match and curl then reports a write error (23) on the 120 KB console page.
+  curl -fsS -o "$work/console.html" http://localhost:7777/ || fail "console page did not answer"
+  grep -qi '<html' "$work/console.html" || fail "console page is not HTML"
   curl -fsS -o /dev/null http://localhost:7777/output || fail "OBS output URL did not answer"
-  curl -fsS http://localhost:7777/packs | grep -q '"christmas"' || fail "/packs does not list the Christmas pack"
+  curl -fsS -o "$work/packs.json" http://localhost:7777/packs || fail "/packs did not answer"
+  grep -q '"christmas"' "$work/packs.json" || fail "/packs does not list the Christmas pack"
   curl -fsS -o /dev/null http://localhost:7777/overlays/christmas/frame.html || fail "Christmas frame scene did not answer"
   sleep 3   # let the window load; a crash shows up here
   kill -0 "$pid" 2>/dev/null || { cat "$work/app-$label.log"; fail "the app ($label) quit on its own"; }
