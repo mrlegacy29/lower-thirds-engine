@@ -56,9 +56,19 @@ function defaultHtmlFile() {
   return candidates[0];
 }
 
+// Packs live next to the app HTML (looks/<pack>/, overlays/<pack>/), so they ride
+// along in the installer and in every update.
+const PACK_ID = /^[a-z0-9][a-z0-9-]{0,40}$/;
+const OVERLAY_TYPES = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png",
+  ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2",
+};
+
 function createServer(htmlFile) {
   let programConfig = null;          // last config the console "took" to program
   const sseClients  = new Set();     // open /events connections (the outputs)
+  const PACK_ROOT   = path.dirname(htmlFile);
 
   function readHtml() {
     try { return fs.readFileSync(htmlFile); }
@@ -384,8 +394,78 @@ function createServer(htmlFile) {
       });
       return;
     }
+    /* ----- bundled packs ---------------------------------------------------------
+       Seasonal packs ship inside the app: looks/<pack>/*.json (load straight into
+       Preview) and overlays/<pack>/* (whole OBS scenes: frames, slates, snow). Serving
+       them here means OBS points at http://localhost:7777/overlays/... and an app update
+       delivers new ones, instead of the operator downloading files by hand.
+       Names are matched against strict patterns on the RAW path (url.parse leaves %xx
+       encoded), so "..", "%2e%2e", "\" and any second slash simply never match. Only
+       the listed types are served. */
+    if (req.method === "GET" && p === "/packs") {
+      cors(res, req);
+      res.writeHead(200, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-cache" });
+      return res.end(JSON.stringify({ packs: listPacks() }));
+    }
+    let pm;
+    if (req.method === "GET" && (pm = /^\/looks\/([a-z0-9][a-z0-9-]{0,40})\/([a-z0-9][a-z0-9._-]{0,80}\.json)$/i.exec(p))) {
+      return sendPackFile(path.join(PACK_ROOT, "looks", pm[1], pm[2]), "application/json", req, res);
+    }
+    if (req.method === "GET" && (pm = /^\/overlays\/([a-z0-9][a-z0-9-]{0,40})\/([a-z0-9][a-z0-9._-]{0,80})$/i.exec(p))) {
+      const type = OVERLAY_TYPES[path.extname(pm[2]).toLowerCase()];
+      if (!type) { res.writeHead(404); return res.end("not found"); }
+      return sendPackFile(path.join(PACK_ROOT, "overlays", pm[1], pm[2]), type, req, res);
+    }
     res.writeHead(404); res.end("not found");
   });
+
+  function listPacks() {
+    const ids = new Set();
+    for (const sub of ["looks", "overlays"]) {
+      // Plain readdir + stat, not withFileTypes: in the installed app these folders are read
+      // out of app.asar, and Electron's asar layer is surest with the plain calls.
+      let names = [];
+      try { names = fs.readdirSync(path.join(PACK_ROOT, sub)); } catch (e) {}
+      for (const n of names) {
+        if (!PACK_ID.test(n)) continue;
+        try { if (fs.statSync(path.join(PACK_ROOT, sub, n)).isDirectory()) ids.add(n); } catch (e) {}
+      }
+    }
+    const packs = [];
+    for (const id of [...ids].sort()) {
+      let man = {};
+      try { man = JSON.parse(fs.readFileSync(path.join(PACK_ROOT, "overlays", id, "pack.json"), "utf8")) || {}; } catch (e) {}
+      const looks = [];
+      let files = [];
+      try { files = fs.readdirSync(path.join(PACK_ROOT, "looks", id)).filter(f => /^[a-z0-9][a-z0-9._-]{0,80}\.json$/i.test(f)).sort(); } catch (e) {}
+      for (const f of files) {
+        try {
+          const j = JSON.parse(fs.readFileSync(path.join(PACK_ROOT, "looks", id, f), "utf8"));
+          if (j && j.kind === "look") looks.push({ file: f, name: String(j.name || f).slice(0, 80) });
+        } catch (e) { /* a broken file is skipped, never fatal */ }
+      }
+      const scenes = (Array.isArray(man.scenes) ? man.scenes : []).filter(s =>
+        s && typeof s.file === "string" && /^[a-z0-9][a-z0-9._-]{0,80}\.html$/i.test(s.file) &&
+        fs.existsSync(path.join(PACK_ROOT, "overlays", id, s.file)));
+      if (!looks.length && !scenes.length) continue;
+      packs.push({ id, name: String(man.name || id).slice(0, 60), about: String(man.about || "").slice(0, 400), scenes, looks });
+    }
+    return packs;
+  }
+  function sendPackFile(fp, type, req, res) {
+    fs.readFile(fp, (err, buf) => {
+      if (err) { res.writeHead(404); return res.end("not found"); }
+      const headers = { "Content-Type": type, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-cache" };
+      // An overlay page runs as an opaque, sandboxed origin: it can draw and animate, but
+      // it can never read the console's localStorage or call /config as the console's
+      // own origin. Its script tag for medallion.js still loads (a plain classic script).
+      if (/^text\/html/.test(type)) headers["Content-Security-Policy"] = "sandbox allow-scripts";
+      if (type === "image/svg+xml") headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'";
+      cors(res, req);
+      res.writeHead(200, headers);
+      res.end(buf);
+    });
+  }
 }
 
 /**

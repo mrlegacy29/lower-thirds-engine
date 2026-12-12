@@ -151,6 +151,12 @@
   .hint{font-size:11px;color:var(--faint);margin:6px 0 0;line-height:1.45}
   .row{display:flex;align-items:center;gap:9px;margin:8px 0}
   .row.split>*{flex:1;min-width:0}
+  .pk-looks{border:1px solid var(--line);border-radius:7px;max-height:232px;overflow:auto;background:var(--panel2)}
+  .pk-looks .preset{padding-left:10px}
+  .pk-looks .preset:first-child{border-top:0}
+  .pk-url{font-family:var(--mono);font-size:11.5px}
+  input.bad{border-color:#ff8a82}
+  .pk-warn{color:#ff8a82}
   .grp{border:1px solid var(--line);border-radius:9px;padding:4px 11px 11px;margin:11px 0;background:var(--panel)}
   .grp>.gh{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);
     font-weight:600;margin:9px 0 2px}
@@ -3936,6 +3942,7 @@ if(!isOutput){
     panels.append(secTheme());
     panels.append(secOutput());
     panels.append(secPresets());
+    panels.append(secPacks());
     // Adding, renaming or deleting a logo has to reach the operator row immediately — it
     // lives outside #panels, so nothing else would repaint it.
     renderLogoRow();
@@ -5770,13 +5777,7 @@ if(!isOutput){
           alert("Added 1 element to the preview.\n\nPress TAKE to send it live.");
         } else if(r.kind==="look"){
           if(!confirm("Replace the current preview with the imported look?\n\nYour presets are untouched, and this only affects Preview until you press TAKE."))return;
-          const keepConn=clone(preview.conn||{});
-          preview=r.payload.config; preview.conn=keepConn;
-          // same reason as loadPreset(): an imported .json carries the geometry it was saved
-          // with, and would otherwise restore the retired overlapping/clipping layout
-          migrateLayout(migrateClearRule(preview));
-          selectedId=preview.elements[0]?preview.elements[0].id:null;
-          savePreview(); applyPreview(); renderPanels();
+          replacePreviewWithLook(r.payload.config);
         } else if(r.kind==="library"){
           // Cancel/Escape must NOT be the destructive branch. It was wired as
           // "Cancel = REPLACE everything", so dismissing the dialog wiped the entire
@@ -5799,6 +5800,208 @@ if(!isOutput){
       rd.readAsText(f);
     };
     inp.click();
+  }
+
+  // Shared by Import and the bundled packs: a look from a file replaces Preview but keeps
+  // this PC's ProPresenter connection.
+  function replacePreviewWithLook(cfg){
+    const keepConn=clone(preview.conn||{});
+    preview=cfg; preview.conn=keepConn;
+    // same reason as loadPreset(): an imported .json carries the geometry it was saved
+    // with, and would otherwise restore the retired overlapping/clipping layout
+    migrateLayout(migrateClearRule(preview));
+    selectedId=preview.elements[0]?preview.elements[0].id:null;
+    savePreview(); applyPreview(); renderPanels();
+  }
+
+  /* ================= BUNDLED PACKS ============================================
+     Seasonal packs (Christmas first) ship INSIDE the app — looks/<pack>/*.json and
+     overlays/<pack>/* next to this file — and relay.js serves them, so an app update
+     delivers them. Nothing to download or import by hand:
+       • a pack's looks load straight into Preview, or all of them into the preset library
+         (and so into the operator Looks grid);
+       • its full-screen OBS scenes (an edge frame, slates, a snow layer) are served at
+         http://localhost:7777/overlays/<pack>/<page>, and this panel builds that address
+         from the scene's own choices, ready to paste into an OBS Browser Source.
+     It needs the relay. From a plain file:// copy of this page it says so and does
+     nothing else; a relay that can't be reached costs nothing but this one panel. */
+  const LS_PACKS="pplt.packs.v1";
+  // null = still asking the relay. A file:// copy has no relay to ask, so it knows at once.
+  let packs=SERVED?null:[], packsErr=SERVED?"":"file";
+  const packUI=(function(){ const s=lsGet(LS_PACKS,{scene:{},vals:{}});
+    const obj=(o)=>o&&typeof o==="object"&&!Array.isArray(o);
+    if(!obj(s.scene)) s.scene={};
+    if(!obj(s.vals)) s.vals={};
+    return s; })();
+  function savePackUI(){ lsSet(LS_PACKS,packUI); }
+  function loadPacks(){
+    if(!SERVED) return;
+    const done=()=>{ try{ renderPanels(); }catch(e){} };
+    try{
+      Promise.resolve(fetch(relayBase()+"/packs",{cache:"no-store"}))
+        .then(r=>{ if(!r||!r.ok) throw new Error("HTTP "+(r&&r.status)); return r.json(); })
+        .then(j=>{ packs=(j&&Array.isArray(j.packs)?j.packs:[]).filter(p=>p&&typeof p.id==="string"&&/^[a-z0-9][a-z0-9-]{0,40}$/.test(p.id)); packsErr=""; })
+        .catch(e=>{ packs=[]; packsErr=String((e&&e.message)||e||"unreachable"); })
+        .then(done);
+    }catch(e){ packs=[]; packsErr=String((e&&e.message)||e); }
+  }
+  function fetchPackLook(pk,file){
+    return Promise.resolve(fetch(relayBase()+"/looks/"+encodeURIComponent(pk.id)+"/"+encodeURIComponent(file),{cache:"no-store"}))
+      .then(r=>{ if(!r||!r.ok) throw new Error("The app couldn't find "+file+" (HTTP "+(r&&r.status)+")."); return r.text(); })
+      .then(t=>{ const g=parseGfx(String(t||""));
+        if(!g||!g.ok||g.kind!=="look") throw new Error((g&&g.error)||(file+" isn't a look."));
+        return g.payload; });
+  }
+  // "Christmas - Frame - Santa Suit" reads as "Frame - Santa Suit" inside the Christmas pack.
+  function packShortName(pk,name){ const pre=String(pk.name||"")+" - "; name=String(name||"");
+    return pre.length>3&&name.indexOf(pre)===0?name.slice(pre.length):name; }
+  function loadPackLook(pk,file){
+    fetchPackLook(pk,file).then(lk=>{
+      if(!confirm('Load "'+packShortName(pk,lk.name)+'" into Preview?\n\nIt replaces the current preview. Your presets are untouched, and nothing goes to air until you press TAKE.'))return;
+      replacePreviewWithLook(lk.config);
+    }).catch(e=>alert("Couldn't load that look.\n\n"+String((e&&e.message)||e)));
+  }
+  // Adds the pack's looks to a folder named after the pack. Running it again (say after an
+  // update that improved a look) refreshes the bundled looks in place instead of adding a
+  // second copy of each, and never touches anything else the operator saved there.
+  function addPackToPresets(pk,btn){
+    const looks=Array.isArray(pk.looks)?pk.looks:[];
+    if(!looks.length) return;
+    if(btn) btn.disabled=true;
+    Promise.all(looks.map(l=>fetchPackLook(pk,l.file).catch(()=>null))).then(list=>{
+      const got=list.filter(Boolean);
+      if(!got.length) throw new Error("None of the pack's looks could be read.");
+      const fname=String(pk.name||pk.id).slice(0,60);
+      let f=presets.folders.find(x=>x&&String(x.name||"").toLowerCase()===fname.toLowerCase());
+      const same=f?got.filter(l=>f.items.some(it=>it&&it.name===l.name)).length:0;
+      if(same&&!confirm(same+' look(s) in your "'+f.name+'" folder have the same name as one in this pack, and will be updated to the version that came with the app.\n\nEverything else in your presets stays as it is.'))return;
+      if(!f){ f={id:uid(),name:fname,items:[]}; presets.folders.push(f); }
+      let added=0, updated=0;
+      got.forEach(l=>{ const cfg=clone(l.config); delete cfg.conn;
+        const it=f.items.find(x=>x&&x.name===l.name);
+        if(it){ it.config=cfg; updated++; } else { f.items.push({id:uid(),name:l.name,config:cfg}); added++; } });
+      f._open=true;
+      savePresets(presets); renderPanels(); if(viewMode!=="builder")renderOpLooks();
+      alert('Your "'+f.name+'" preset folder now has the '+pk.name+' looks'+
+        " ("+added+" added"+(updated?", "+updated+" updated":"")+(got.length<looks.length?", "+(looks.length-got.length)+" couldn't be read":"")+").\n\n"+
+        "They're under Presets & folders, and as tiles in the operator view.");
+    }).catch(e=>alert("Couldn't add the pack's looks.\n\n"+String((e&&e.message)||e)))
+      .then(()=>{ if(btn&&btn.isConnected) btn.disabled=false; });
+  }
+  /* A scene's choices come from the pack's manifest (overlays/<pack>/pack.json): a list of
+     params, each a set of options or a free-text field, optionally shown only "when"
+     another param has one of some values. */
+  function packParamVal(p,vals){
+    const opts=Array.isArray(p.options)?p.options:null;
+    if(opts&&opts.length){
+      const has=(v)=>v!=null&&opts.some(o=>String(Array.isArray(o)?o[0]:o)===String(v));
+      const first=Array.isArray(opts[0])?opts[0][0]:opts[0];
+      return String(has(vals[p.key])?vals[p.key]:has(p.default)?p.default:first);
+    }
+    return vals[p.key]!=null?String(vals[p.key]):String(p.default||"");
+  }
+  function packParamShown(p,vals,params){
+    if(!p.when||typeof p.when!=="object") return true;
+    return Object.keys(p.when).every(k=>{ const q=params.find(x=>x&&x.key===k);
+      return Array.isArray(p.when[k])&&p.when[k].map(String).includes(q?packParamVal(q,vals):""); });
+  }
+  // Every shown choice goes in the address, so it says what it does when read back.
+  // A text field only when it differs from the page's own default, which keeps the
+  // address short — and a field cleared on purpose is sent EMPTY, which hides that line.
+  function packSceneURL(pk,sc,vals){
+    const params=(Array.isArray(sc.params)?sc.params:[]).filter(p=>p&&p.key);
+    const qs=[];
+    params.forEach(p=>{ if(!packParamShown(p,vals,params))return;
+      const v=packParamVal(p,vals), isSel=Array.isArray(p.options)&&p.options.length>0;
+      if(isSel||v!==String(p.default||"")) qs.push(encodeURIComponent(p.key)+"="+encodeURIComponent(v)); });
+    return relayBase()+"/overlays/"+encodeURIComponent(pk.id)+"/"+encodeURIComponent(sc.file)+(qs.length?"?"+qs.join("&"):"");
+  }
+  function packSceneBlock(pk){
+    const scenes=(Array.isArray(pk.scenes)?pk.scenes:[]).filter(s=>s&&typeof s.file==="string");
+    const sc=scenes.find(s=>s.file===packUI.scene[pk.id])||scenes[0];
+    const blk=el("div",{class:"pk-scene"});
+    if(!sc) return blk;
+    const key=pk.id+"/"+sc.file;
+    const vals=(packUI.vals[key]&&typeof packUI.vals[key]==="object")?packUI.vals[key]:(packUI.vals[key]={});
+    const params=(Array.isArray(sc.params)?sc.params:[]).filter(p=>p&&p.key);
+    // A choice that shows or hides another one rebuilds this block (only this block, so
+    // nothing else in the panels loses its place); typing only refreshes the address.
+    const rebuild=(focusKey)=>{ const n=packSceneBlock(pk); blk.replaceWith(n);
+      const f=focusKey&&n.querySelector('[data-pk="'+focusKey+'"]'); if(f)f.focus(); };
+    const sceneSel=rowSelect("OBS scene",sc.file,scenes.map(s=>[s.file,String(s.name||s.file)]),v=>{ packUI.scene[pk.id]=v; savePackUI(); rebuild("__scene"); });
+    sceneSel.querySelector("select").setAttribute("data-pk","__scene");
+    blk.append(sceneSel);
+    if(sc.hint) blk.append(el("p",{class:"hint",text:String(sc.hint)}));
+    const urlIn=el("input",{type:"text",class:"pk-url",readonly:"","aria-label":"OBS Browser Source URL"});
+    const refresh=()=>{ urlIn.value=packSceneURL(pk,sc,vals); };
+    params.forEach(p=>{
+      if(!packParamShown(p,vals,params)) return;
+      const label=String(p.label||p.key);
+      if(Array.isArray(p.options)&&p.options.length){
+        const r=rowSelect(label,packParamVal(p,vals),p.options.map(o=>Array.isArray(o)?[String(o[0]),String(o[1]!=null?o[1]:o[0])]:[String(o),String(o)]),
+          v=>{ vals[p.key]=v; savePackUI(); rebuild(p.key); });
+        r.querySelector("select").setAttribute("data-pk",p.key);
+        blk.append(r);
+      } else {
+        let re=null; try{ if(p.pattern) re=new RegExp(p.pattern); }catch(e){}
+        const warn=el("p",{class:"hint pk-warn",text:String(p.patternHint||"That doesn't look right for this field.")});
+        const check=(v)=>{ const bad=!!(re&&v&&!re.test(v)); inp.classList.toggle("bad",bad); warn.style.display=bad?"":"none"; };
+        const r=rowText(label,packParamVal(p,vals),v=>{ vals[p.key]=v; savePackUI(); check(v); refresh(); },p.placeholder?String(p.placeholder):"");
+        const inp=r.querySelector("input"); inp.setAttribute("data-pk",p.key);
+        blk.append(r,warn); check(inp.value);
+      }
+    });
+    // The frame's matching look: the lower thirds built to sit inside that border, with the
+    // scripture plate rising out of it.
+    const by=sc.look&&typeof sc.look==="object"?sc.look:null;
+    if(by&&by.files&&typeof by.files==="object"){
+      const bp=params.find(p=>p.key===by.by);
+      const file=bp?by.files[packParamVal(bp,vals)]:null;
+      const lk=file&&(pk.looks||[]).find(l=>l&&l.file===file);
+      if(lk) blk.append(el("div",{class:"row"},[el("button",{class:"btn sm",text:"Load the matching look: "+packShortName(pk,lk.name),
+        title:"Load the lower-thirds look made for this frame into Preview",onclick:()=>loadPackLook(pk,lk.file)})]));
+    }
+    blk.append(el("label",{class:"fld",text:"OBS Browser Source URL — 1920 × 1080"}),urlIn);
+    const copy=el("button",{class:"btn sm",text:"Copy",onclick:async(e)=>{ const b=e.currentTarget;
+      try{ await navigator.clipboard.writeText(urlIn.value); }
+      catch(err){ urlIn.select(); try{ document.execCommand&&document.execCommand("copy"); }catch(e2){} }
+      flash(b,"Copied ✓"); }});
+    const open=el("button",{class:"btn ghost sm",text:"Open",title:"Open this scene in your browser to check it",onclick:()=>window.open(urlIn.value,"_blank")});
+    blk.append(el("div",{class:"row"},[copy,open]));
+    blk.append(el("p",{class:"hint",text:"Paste it into an OBS Browser Source set to 1920 × 1080. The app has to be running, as it does for the lower thirds."}));
+    refresh();
+    return blk;
+  }
+  function packBlock(pk){
+    const g=el("div",{class:"grp"});
+    g.append(el("div",{class:"gh",text:String(pk.name||pk.id)}));
+    if(pk.about) g.append(el("p",{class:"hint",text:String(pk.about)}));
+    const looks=(Array.isArray(pk.looks)?pk.looks:[]).filter(l=>l&&typeof l.file==="string");
+    if(looks.length){
+      g.append(el("label",{class:"fld",text:"Looks — click one to load it into Preview"}));
+      const list=el("div",{class:"pk-looks"});
+      looks.forEach(l=>list.append(el("div",{class:"preset"},[
+        el("span",{class:"pn",title:"Load into Preview",text:packShortName(pk,l.name),onclick:()=>loadPackLook(pk,l.file)})])));
+      g.append(list);
+      g.append(el("div",{class:"row"},[el("button",{class:"btn sm",html:svg("plus")+" Add all to my presets",
+        title:"Put every look in this pack into a preset folder named after it (and into the operator Looks grid)",
+        onclick:(e)=>addPackToPresets(pk,e.currentTarget)})]));
+    }
+    if((pk.scenes||[]).length){
+      g.append(el("div",{class:"gh",text:"OBS scenes"}));
+      g.append(packSceneBlock(pk));
+    }
+    return g;
+  }
+  function secPacks(){
+    const body=[];
+    if(packs===null) body.push(el("p",{class:"hint",text:"Looking for the packs that came with the app…"}));
+    else if(!packs.length) body.push(el("p",{class:"hint",text: packsErr==="file"
+        ? "Seasonal packs come with the desktop app. Open the console from the app, or from http://localhost:"+RELAY_PORT+" while node relay.js is running, to use them."
+        : packsErr ? "Couldn't reach the app's relay for the seasonal packs ("+packsErr+")."
+        : "This version of the app has no seasonal packs."}));
+    (packs||[]).forEach(pk=>body.push(packBlock(pk)));
+    return section("Seasonal packs",body,false,"packs");
   }
 
   /* ---- OPERATOR MODE (Showcaller / Simple) ---- */
@@ -5837,6 +6040,7 @@ if(!isOutput){
 
   /* ---- go ---- */
   renderPanels();
+  loadPacks();
   applyBg(pgMon,program.out.bg); pgStage.setConfig(program); pgStage.setHistory(liveLog);
   applyPreview(); pvStage.setHistory(liveLog);
   const ro1=new ResizeObserver(()=>pvStage.setScale(fitScaler(pvScaler,pvMon))); ro1.observe(pvMon); pvStage.setScale(fitScaler(pvScaler,pvMon));

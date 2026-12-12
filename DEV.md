@@ -3,10 +3,10 @@
 Most suites run under **jsdom** (no browser) and load `lt.html` from `../lt.html`;
 `relay_test` and `relay_security_test` are plain Node and drive the real `relay.js`
 over HTTP instead. `npm test` runs `test/run-all.js`, which first syntax-checks the
-single-file app, then runs all 34 suites and aggregates pass/fail.
+single-file app, then runs all 35 suites and aggregates pass/fail.
 
-`test/_onair.js` is a **shared helper, not a suite** — which is why `test/` holds 35
-files but `run-all.js` registers 34. Read the **Hidden elements** bullet before you
+`test/_onair.js` is a **shared helper, not a suite** — which is why `test/` holds 36
+files but `run-all.js` registers 35. Read the **Hidden elements** bullet before you
 write any on-air assertion.
 
 ## Conventions that matter (jsdom quirks)
@@ -116,6 +116,7 @@ Listed in the order `run-all.js` runs them.
 | `local_media_test` | local-file media: the relay's `/media` endpoint over real HTTP — byte-exact serving with the real content type, `nosniff` and `Accept-Ranges`, the `file://` spelling of `src` served just as well, bounded/suffix/unsatisfiable `Range` (206 with `Content-Range`, 416), the extension allowlist (non-media 403 — never a generic file reader), cross-site and foreign-`Origin` 403, 404/400/directory refusals, no-script CSP on SVG — plus the console's two fields: a typed path stores the relay URL in `mediaSrc` while `mediaLocal` keeps the readable path, `boxDefaults` carries `mediaLocal` so import/export sanitize keeps it, an `.mp4` hidden behind the relay URL still renders as a `<video>`, **a `file://` paste in the web-URL field is rerouted through `/media` instead of reaching the renderer**, a later web URL clears the local link, and Remove clears src/type/path |
 | `big_look_test` | the 9 MB-look regression against the REAL relay over HTTP: a look carrying embedded media (past the old 5 MB `/config` cap) is accepted, broadcast over SSE with `mediaSrc` intact, and served to an output that connects later, while a 600 MB body is still refused; **a full localStorage never stops a Take** — `lsSet` swallows `QuotaExceededError`, returns `false` and warns once, not per keystroke — plus `ltClearAll` forwarding `/v1/clear/layer/{layer}` for all 7 ProPresenter layers |
 | `christmas_looks_test` | the Christmas look pack and its OBS scenes: every value in `looks/christmas/*.json` survives `parseGfx()` leaf by leaf (the importer silently drops unknown or wrong-typed fields, so a typo would ship factory colours), the committed JSON is exactly what `tools/build-christmas-looks.js` produces, every `@token` exists in the look's theme and the theme fonts match a `THEME_FONTS` entry, the extras (countdown, greeting, QR) ship off, each look renders on the output page, the framed looks' scripture plate is `frame.html`'s own `mode=plate` render (**stamped with a hash of `frame.html`, so a stale plate fails here** — rerun `tools/render-christmas-plates.js` then the look builder), laid out on the box it was cut from and docked on the bottom edge, plus the frame's badges, medallion speed and see-through well, and that the overlay pages' scripts parse |
+| `packs_test` | the bundled packs, end to end: the relay's `/packs`, `/looks/<pack>/` and `/overlays/<pack>/` over real HTTP (byte-exact files, overlay pages served `sandbox allow-scripts` with no `allow-same-origin`, `medallion.js` still loading cross-site for them, and two dozen traversal / wrong-type / plate / manifest requests all 404), a missing or broken pack folder never failing the relay, the Christmas `pack.json` offering only values its pages accept (with text defaults equal to the pages' own, since the console leaves defaults out of the URL), and the console's **Seasonal packs** panel booted against a REAL relay: the URL it builds, choices that hide others, focus kept while typing, the start-time warning, Load (asks first, keeps `conn`), Add all (one folder, refreshed in place on a second run, the operator's own looks kept), the dead-relay and `file://` messages, and `package.json` shipping `looks/**` and `overlays/**`. |
 
 ## The source-fallback rule (read before touching `setText` / `marqText`)
 
