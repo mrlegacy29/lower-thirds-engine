@@ -1,17 +1,77 @@
 name: Release
 
-# Push a version tag (e.g. v1.0.1) and this builds the Windows installer and
-# publishes a GitHub Release. Running copies of the app then see the update.
+# A new version reaching main releases itself: when package.json on main carries a version
+# that has no published GitHub Release yet, this builds the Windows installer and publishes
+# release v<version>. Running copies of the app then see the update. So shipping is: bump
+# "version" in package.json, merge to main. A push to main that leaves the version alone
+# finds its release already published and stops after the first job.
+#
+# Pushing a v* tag (`npm version patch && git push --tags`) still works too. Both can fire
+# for one version; they run one at a time (concurrency below), and whichever comes second
+# finds the release published and does nothing.
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    tags: ["v*"]
 
 permissions:
-  contents: write   # needed to create the GitHub Release
+  contents: write   # needed to create the GitHub Release (and, on publish, its tag)
+
+# One release run at a time, never cancelled half way: a cancelled run could leave a
+# draft with half its files uploaded.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      go: ${{ steps.plan.outputs.go }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Decide whether this push is a new release
+        id: plan
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          tag="v${version}"
+          # A tag push must name the version it builds: the installer and latest.yml take
+          # their version from package.json, so v1.9.0 on a 1.8.0 commit would publish a
+          # "1.9.0" release that every copy of the app reads as 1.8.0.
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "${tag}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${version} (expected ${tag})."
+            exit 1
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+          state="$(gh release view "${tag}" --json isDraft --jq 'if .isDraft then "draft" else "published" end' 2>/dev/null || echo none)"
+          if [ "${state}" = "published" ]; then
+            echo "::notice::${tag} is already released; nothing to do."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # A tag of that name on a DIFFERENT commit would publish this build's installer
+          # under a tag that points at other code. Refuse, and say what to do.
+          remote="$(git ls-remote origin "refs/tags/${tag}^{}" | cut -f1)"
+          [ -n "${remote}" ] || remote="$(git ls-remote origin "refs/tags/${tag}" | cut -f1)"
+          if [ -n "${remote}" ] && [ "${remote}" != "${GITHUB_SHA}" ]; then
+            echo "::error::Tag ${tag} already exists on ${remote}, not on this commit (${GITHUB_SHA}). Bump the version in package.json, or delete the stray tag."
+            exit 1
+          fi
+          echo "::notice::Releasing ${tag} from ${GITHUB_SHA}."
+          echo "go=true" >> "$GITHUB_OUTPUT"
+
   build-windows:
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
     runs-on: windows-latest
     steps:
       # @v5 or newer: the v4 actions run on Node 20, which GitHub deprecated and now
@@ -47,12 +107,18 @@ jobs:
       - name: Create release and upload assets
         shell: bash
         run: |
+          set -euo pipefail
           # Create as a DRAFT so /releases/latest never points at a release whose 100 MB
           # installer has not uploaded yet — latest.yml would send every deployed copy
-          # chasing a nonexistent asset if the upload failed.
-          gh release create "${{ github.ref_name }}" --draft --title "${{ github.ref_name }}" --notes "Lower Thirds Engine ${{ github.ref_name }}" || echo "release already exists"
-          gh release upload "${{ github.ref_name }}" release/latest.yml release/*Setup*.exe release/*Setup*.exe.blockmap --clobber
+          # chasing a nonexistent asset if the upload failed. A draft has no tag yet:
+          # GitHub makes the tag at --target (this exact commit) when it is published.
+          # A draft left by an earlier failed run is reused, re-pointed at this commit so
+          # the tag lands on the code these files were built from.
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TAG" --notes "Lower Thirds Engine $TAG" || echo "release already exists"
+          gh release edit "$TAG" --target "$GITHUB_SHA"
+          gh release upload "$TAG" release/latest.yml release/*Setup*.exe release/*Setup*.exe.blockmap --clobber
           # only now, with every asset uploaded, make it the published latest release
-          gh release edit "${{ github.ref_name }}" --draft=false
+          gh release edit "$TAG" --draft=false
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.plan.outputs.tag }}

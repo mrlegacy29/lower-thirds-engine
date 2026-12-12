@@ -76,16 +76,20 @@ git push -u origin main
 
 You have two ways. **The tag way is the one you'll use going forward.**
 
-### A) The tag way (recommended — fully automated)
-The repo already includes `.github/workflows/release.yml`. Just push a tag that
-matches the version in `package.json`:
+### A) The automatic way (recommended — fully automated)
+The repo already includes `.github/workflows/release.yml`. Whenever `main` gets a
+`version` in `package.json` that has no published release yet, it releases that
+version by itself, as `v<version>`. So: bump `version`, merge to `main`, done.
+(A push to `main` that keeps the same version does nothing.)
+
+Pushing a tag that matches the version still works too:
 
 ```bash
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-GitHub Actions will: install → `npm test` → build the Windows installer →
+Either way, GitHub Actions will: install → `npm test` → build the Windows installer →
 publish a **GitHub Release** with `Lower Thirds Engine-Setup-1.0.0.exe` and the
 `latest.yml` file the updater reads. Watch it under the repo's **Actions** tab.
 When it's done, download the `.exe` from the repo's **Releases** page and install
@@ -115,12 +119,11 @@ a "new update available" notification:
 
 1. Make your changes (usually in `lt.html`).
 2. `npm test` → must be green.
-3. Bump the version and tag in one step:
-   ```bash
-   npm version patch        # 1.0.0 -> 1.0.1 (use "minor"/"major" as needed)
-   git push && git push --tags
-   ```
-   (`npm version` edits `package.json`, commits, and creates the `v1.0.1` tag.)
+3. Bump `version` in `package.json` (and `package-lock.json`), e.g. 1.0.0 -> 1.0.1,
+   and get it onto `main` (merge the PR). That's the release: merging a new
+   version to `main` is going live, so test before you merge.
+   (`npm version patch && git push && git push --tags` still works as well; the
+   tag and the `main` push then release once, not twice.)
 4. GitHub Actions builds + publishes the new release automatically.
 5. Any open copy of the app checks GitHub on next launch, shows
    **"Update available → downloading…"**, then **"Update ready — Restart &
@@ -158,5 +161,5 @@ That's it. No re-sending files by hand.
 | Run the app locally | `npm start` |
 | Verify nothing broke | `npm test` |
 | Build an installer (no publish) | `npm run dist` → `release\` |
-| Build + publish a release | tag push (`npm version patch && git push --tags`) |
+| Build + publish a release | bump `version` in `package.json` and merge to `main` (or a tag push) |
 | See what shipped | repo → **Releases** |

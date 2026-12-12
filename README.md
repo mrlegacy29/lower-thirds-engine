@@ -337,8 +337,9 @@ npm start        # run the app locally
 npm run dist     # build a Windows installer locally -> release\
 ```
 
-Releasing is tag-driven: `npm version patch && git push --tags` → GitHub Actions
-builds and publishes the Windows installer, and running apps pick it up.
+Releasing is automatic: when `main` gets a new `version` in `package.json`,
+GitHub Actions builds and publishes the Windows installer as release
+`v<version>`, and running apps pick it up. (Pushing a `v*` tag still works too.)
 
 - **`CLAUDE.md`** — architecture + file map (start here).
 - **`CLAUDE_CODE_TASKS.md`** — finalize + release walkthrough.
