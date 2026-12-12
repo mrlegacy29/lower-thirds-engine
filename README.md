@@ -210,30 +210,32 @@ decorated frames feel like too much: add `&tone=refined` to any scene's address,
 **Tone → Refined** in **Seasonal packs → OBS scenes**, and load the Refined look to match
 (the panel's **Load the matching look** follows the tone). In Refined:
 
-- **The frame** is one thin rule in a muted accent, inset from the edge, with at most a
-  faint second line and a soft dark vignette outside it. No crest, plaque or bows:
-  "Merry Christmas" sits in small italics in a gap of the top rule (`&greeting=` and
-  `&greeting=none` still work). Each style keeps one idea, drawn as the rule itself:
-  Santa's is a soft white fur line on a muted red hairline, Candy cane's a slim red-and-white
-  stripe, Tinsel's a fine shimmering gold line with a few slow glints, Lights' a thin wire
-  of a few small bulbs along the top edge only, and the Ornaments colourways have one small
-  pine sprig with two glass baubles in the corner across from the medallion. Evergreen and
-  Candlelight are just the rule. The colours are desaturated (crimson becomes deep wine,
-  emerald pine, royal aubergine, midnight ink, gold a soft champagne).
-- **The medallion** is smaller, in a plain thin ring. There's no badge (`badge=` is a
+- **The frame** is a slim band of the style's colour round the screen with one trim along
+  its inner edge and a fine hairline inside that. No crest, plaque or bows: "Merry
+  Christmas" sits in italics on a small tab at the top centre (`&greeting=` and
+  `&greeting=none` still work). Each style keeps its own idea as the trim: Santa's is
+  white fur, Candy cane's a red-and-white stripe, Tinsel's shimmering gold with slow
+  glints, and the rest fine gold. Two corners (the top two, or the ones away from a
+  medallion up there) get a spray of pine and holly, about two thirds of Classic's, with
+  the style's one piece: gold bells for Santa, a candy cane, a gold bauble and star for
+  Tinsel, a pinecone for Lights, two glass baubles for the Ornaments colourways. Lights
+  also has a string of bulbs along the top and down each side to the middle. Evergreen
+  and Candlelight are just the band, the rule and the tab. The colours are a shade deeper
+  and calmer than Classic (crimson becomes wine, emerald pine, gold a warm soft gold).
+- **The medallion** is smaller, in a slim gold ring. There's no badge (`badge=` is a
   Classic setting) and no crest: `logo=crest` puts it bottom left.
-- **The scripture plate** is a pane of translucent dark glass, faintly tinted with the
-  frame's colour, standing on the bottom rule, with a hairline up its sides and across its
-  top: white verse, a small champagne reference. It's cut from `frame.html?tone=refined`
-  the same way, as `looks/christmas/plates/<style>-refined.svg`.
+- **The scripture plate** is a pane of the frame's colour rising off the bottom band,
+  trimmed like the frame (fur, stripe, tinsel or gold), with a little holly at its top
+  corners: white verse, a small gold reference. It's cut from `frame.html?tone=refined` the
+  same way, as `looks/christmas/plates/<style>-refined.svg`.
 - **The looks** are `<name>-refined.json`, "… (Refined)": the same boxes as their Classic
-  twin, so switching tone moves nothing, with translucent glass panels, a thin champagne
-  rule down the leading edge instead of the gold outline, no drop shadow, lighter type and
+  twin, so switching tone moves nothing, with panels a shade deeper in the frame's colour,
+  a slim gold rule down the leading edge instead of the gold outline, lighter type and
   small letter-spaced labels.
-- **The welcome and closing slates** lose the double gold frame (one faint hairline), get a
-  dimmer ground, fewer and fainter flakes, a lighter title with more air round it, and the
-  medallion in a thin ring. **Snowfall** at `tone=refined` keeps your amount, speed and size
-  choices but makes half as many, smaller, softer and slower flakes.
+- **The welcome and closing slates** keep the double gold frame, finer, on a slightly
+  softer ground, with a lighter title, gentler snow and the medallion a size down in its
+  gold bezel. **Snowfall** at `tone=refined` keeps your amount, speed and size choices but
+  makes three quarters as many flakes, a little smaller, softer and slower.
 
 For example, `frame.html?style=tinsel`. (Older URLs with `mode=lyrics` or
 `mode=scripture` still work and show exactly the same border.) Always pair a

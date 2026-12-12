@@ -18,10 +18,10 @@
 //     art is the frame's own mode=plate render (looks/christmas/plates/<style>.svg, stamped
 //     with a hash of frame.html so a stale render fails here), embedded byte-for-byte,
 //     laid out on exactly the box the frame cut it from, and it docks on the bottom edge;
-//   - every look has a Refined twin (<name>-refined.json): the same boxes, translucent glass
-//     panels in frame.html's REFINED_STYLES colours, a thin accent rule and no outline or
-//     shadow; the framed ones carry the refined plate (plates/<style>-refined.svg), cut
-//     from frame.html?tone=refined and just as current;
+//   - every look has a Refined twin (<name>-refined.json): the same boxes, panels in
+//     frame.html's REFINED_STYLES colours (a shade deeper than classic), a slim gold rule
+//     and no outline; the framed ones carry the refined plate (plates/<style>-refined.svg),
+//     cut from frame.html?tone=refined and just as current;
 //   - frame.html draws one border for every scene (no lyrics panel any more), Classic unless
 //     tone=refined asks otherwise;
 //   - the overlay pages' scripts parse.
@@ -92,9 +92,9 @@ function lost(src, dst, at, out) {
   const isRefined = (f) => /-refined\.json$/.test(f);
   const styleOf = (f) => { f = f.replace(/-refined\.json$/, '.json');
     return f.startsWith('frame-') ? f.slice(6, -5) : /candlelight/.test(f) ? 'candlelight' : 'evergreen'; };
-  ok('frame.html gives every style a refined colour (glass and accent)',
+  ok('frame.html gives every style a refined colour (glass, band and accent)',
      JSON.stringify(Object.keys(REFINED_STYLES)) === JSON.stringify(Object.keys(FRAME_STYLES)) &&
-     Object.values(REFINED_STYLES).every(r => /^#[0-9a-f]{6}$/.test(r.glass) && /^#[0-9a-f]{6}$/.test(r.accent)));
+     Object.values(REFINED_STYLES).every(r => ['glass', 'band', 'accent'].every(k => /^#[0-9a-f]{6}$/.test(r[k]))));
   ok('frame.html is Classic unless tone=refined asks, and Classic draws exactly as before',
      /const TONE = q\.get\("tone"\) === "refined" \? "refined" : "classic";/.test(frameSrc) &&
      frameSrc.includes('(REFINED ? drawRefined : DRAW[STYLE])()') && /const CSPOT = REFINED \? RSPOT : SPOT;/.test(frameSrc));
@@ -116,10 +116,11 @@ function lost(src, dst, at, out) {
   const stale = allPlates.filter(s => fs.existsSync(plateFile(s)) && !fs.readFileSync(plateFile(s), 'utf8').includes('#' + HASH));
   ok('the plate renders are current with frame.html (else run tools/render-christmas-plates.js)' +
      (stale.length ? ' — stale: ' + stale.join(',') : ''), stale.length === 0);
-  // The refined plates are glass and a hairline: nothing twinkles, no sprig, no bow.
+  // The refined plates are the style's glass, trimmed like the frame, with a little holly:
+  // nothing twinkles, no velvet or bow, and a fraction of the busiest classic plates' weight.
   const busy = Object.keys(FRAME_STYLES).filter(s => { const t = fs.existsSync(plateFile(s + '-refined')) ? fs.readFileSync(plateFile(s + '-refined'), 'utf8') : '';
-    return !t || /class="tw"|url\(#goldV\)|url\(#vel\)/.test(t) || !t.includes('url(#rGlass)') || t.length > 20000; });
-  ok('the refined plates are plain glass with a hairline edge' + (busy.length ? ' — not: ' + busy.join(',') : ''), busy.length === 0);
+    return !t || /class="tw"|url\(#goldV\)|url\(#vel\)|url\(#satin/.test(t) || !t.includes('url(#rGlass)') || !t.includes('url(#holly)') || t.length > 40000; });
+  ok('the refined plates are glass with a trim and a little holly, nothing more' + (busy.length ? ' — not: ' + busy.join(',') : ''), busy.length === 0);
   const undrawn = Object.keys(FRAME_STYLES).filter(k => !new RegExp('\\n\\s+"?' + k + '"?\\(\\)\\s*\\{').test(frameSrc));
   ok('every frame style has drawing code' + (undrawn.length ? ' — missing: ' + undrawn.join(',') : ''), undrawn.length === 0);
 
@@ -159,8 +160,8 @@ function lost(src, dst, at, out) {
     ok(f + ': scripture follows the live slide', byType('scripture').source.kind === 'live');
     ok(f + ': no ProPresenter connection is carried in', !('conn' in res.payload.config) || !res.payload.config.conn.host);
 
-    // Refined: the classic twin's boxes, in glass. Every plated element is translucent, with a
-    // thin accent rule and no outline or shadow; the theme is frame.html's refined colour.
+    // Refined: the classic twin's boxes, a shade deeper. Every plated element has a slim gold
+    // rule and no outline; the theme is frame.html's refined colour.
     if (isRefined(f)) {
       const r = REFINED_STYLES[styleOf(f)], classic = JSON.parse(fs.readFileSync(path.join(LOOK_DIR, f.replace(/-refined\.json$/, '.json')), 'utf8'));
       ok(f + ': is the Refined twin of ' + f.replace(/-refined/, ''), !!r && /Refined\)$/.test(raw.name) &&
@@ -169,8 +170,8 @@ function lost(src, dst, at, out) {
          JSON.stringify(raw.config.elements.map(e => [e.id, e.type, e.layout])) === JSON.stringify(classic.config.elements.map(e => [e.id, e.type, e.layout])));
       ok(f + ': theme is frame.html\'s refined glass and accent', !!r && cfg.theme.panel === r.glass && cfg.theme.accent === r.accent);
       const plated = raw.config.elements.filter(e => e.box && !e.box.mediaSrc);
-      ok(f + ': every panel is translucent glass with a thin rule, no outline and no shadow', plated.length >= 4 &&
-         plated.every(e => e.box.opacity < 0.9 && e.box.border === false && e.box.shadow === false && (!e.box.accent || e.box.accentW <= 2)));
+      ok(f + ': every panel has a slim gold rule and no outline', plated.length >= 4 &&
+         plated.every(e => e.box.opacity < 0.94 && e.box.border === false && (!e.box.accent || e.box.accentW <= 3)));
     }
 
     if (/-framed(-refined)?\.json$|^frame-/.test(f)) {
@@ -194,7 +195,7 @@ function lost(src, dst, at, out) {
       ok(f + ': plate render is current with frame.html', art.includes('#' + HASH));
       if (R) {
         const r = REFINED_STYLES[style];
-        ok(f + ': plate render is the refined glass with its hairline', art.includes(r.glass) && art.includes(r.edge || r.accent) &&
+        ok(f + ': plate render is the refined glass standing on its band', art.includes(r.glass) && art.includes(r.band) &&
            cfg.theme.panel === r.glass);
       } else
       ok(f + ': plate render uses the frame\'s panel and outline colours',

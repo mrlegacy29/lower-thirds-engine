@@ -16,9 +16,9 @@
 //   Candlelight       - midnight navy panels, the same gold, ivory type. Christmas Eve.
 //
 // Every look also has a Refined twin (<name>-refined.json, "... (Refined)"), the quieter
-// tone of the pack: translucent dark glass panels faintly tinted with the frame's colour, a
-// thin champagne rule down the leading edge instead of a gold outline, no drop shadow,
-// lighter type and small letter-spaced labels. Its colours are frame.html's REFINED_STYLES,
+// tone of the pack: panels a shade deeper than classic in the frame's own colour, a slim
+// gold rule down the leading edge instead of a gold outline (the shadow stays), lighter type
+// and small letter-spaced labels. Its colours are frame.html's REFINED_STYLES,
 // and the framed ones carry the refined scripture plate (plates/<style>-refined.svg), so
 // they sit in frame.html?tone=refined the way the classic looks sit in the classic frame.
 //
@@ -126,7 +126,8 @@ const FRAME_STYLES = {
 };
 
 // The refined twin of a palette: the same layout in the refined tone's colours. glass is the
-// panel; the ink is warm white (dark brown on the one light colourway, Snow).
+// panel, shading towards the frame's band; the ink is warm white (dark brown on the one light
+// colourway, Snow).
 function refinedOf(p) {
   const r = REFINED[p.frameStyle];
   if (!r) throw new Error('frame.html REFINED_STYLES has no ' + p.frameStyle);
@@ -134,8 +135,8 @@ function refinedOf(p) {
     refined: true,
     // "Frame - Ornaments (Crimson, Refined)", "Frame - Santa Suit (Refined)"
     name: /\)$/.test(p.name) ? p.name.replace(/\)$/, ', Refined)') : p.name + ' (Refined)',
-    panel: r.glass, panel2: r.light ? mix(r.glass, '#e6dac4', 0.35) : mix(r.glass, '#ffffff', 0.06),
-    gold: r.accent, ink: r.light ? '#2a211b' : '#f6f2ea', muted: r.light ? '#6b5a47' : '#c9c0ae',
+    panel: r.glass, panel2: r.light ? mix(r.glass, '#e6dac4', 0.35) : mix(r.band, '#ffffff', 0.05),
+    gold: r.accent, ink: r.light ? '#2a211b' : '#f8f3ea', muted: r.light ? '#6b5a47' : '#dccfb4',
     light: !!r.light,
   });
 }
@@ -145,12 +146,12 @@ function look(p, framed) {
   // One panel treatment for every plated element: a soft two-tone gradient, a hairline
   // gold border and a gold rule down the leading edge. Small radius - it is a broadcast
   // plate, not an app card.
-  // Refined: translucent glass, a 2px champagne rule down the leading edge and nothing
-  // else - no outline, no shadow - and a little more room inside.
+  // Refined: the frame's colour a shade deeper, a 3px gold rule down the leading edge and a
+  // soft shadow - no outline - and a little more room inside.
   const plate = (over) => Object.assign(R ? {
     style: 'solid', useGrad: true, fill1: '@panel', fill2: p.panel2, gradAngle: 100,
-    opacity: p.light ? 0.88 : 0.8, radius: 6, padX: 52, padY: 30, shadow: false, blur: 0,
-    border: false, accent: true, accentColor: '@accent', accentW: 2, accentSide: 'left',
+    opacity: 0.92, radius: 4, padX: 52, padY: 30, shadow: true, blur: 0,
+    border: false, accent: true, accentColor: '@accent', accentW: 3, accentSide: 'left',
     align: 'left', valign: 'center',
   } : {
     style: 'solid', useGrad: true, fill1: '@panel', fill2: p.panel2, gradAngle: 100,
