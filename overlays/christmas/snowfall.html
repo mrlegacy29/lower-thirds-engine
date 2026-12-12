@@ -12,6 +12,8 @@
   amount : number of flakes on screen (default 60; 30 is very subtle, 120 is busy)
   speed  : 0.5 = slower, 2 = faster (default 1)
   size   : 0.7 = finer, 1.5 = larger (default 1)
+  tone   : classic (default) or refined - three quarters as many flakes at the same amount,
+           a little smaller, softer-edged, fainter and slower
 -->
 <style>
   html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
@@ -23,7 +25,11 @@
 <script>
 const q = new URLSearchParams(location.search);
 const num = (k, d, lo, hi) => { const v = parseFloat(q.get(k)); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
-const AMOUNT = Math.round(num("amount", 60, 0, 400)), SPEED = num("speed", 1, 0.1, 5), SIZE = num("size", 1, 0.3, 4);
+// tone=refined scales every choice down rather than replacing it: Light / Normal / Heavy still
+// mean something, just quieter.
+const REFINED = q.get("tone") === "refined";
+const T = REFINED ? { n: 0.75, r: 0.85, v: 0.8, a: 0.8 } : { n: 1, r: 1, v: 1, a: 1 };
+const AMOUNT = Math.round(num("amount", 60, 0, 400) * T.n), SPEED = num("speed", 1, 0.1, 5) * T.v, SIZE = num("size", 1, 0.3, 4) * T.r;
 
 const c = document.getElementById("snow"), x = c.getContext("2d"), W = c.width, H = c.height;
 // Each flake gets a depth: far flakes are small, slow and faint, near ones larger and
@@ -32,7 +38,7 @@ const flakes = Array.from({ length: AMOUNT }, () => {
   const z = Math.random();
   return { x: Math.random() * W, y: Math.random() * H, z,
            r: (0.8 + z * 2.6) * SIZE, v: (0.3 + z * 0.9) * SPEED,
-           d: Math.random() * Math.PI * 2, a: 0.25 + z * 0.55 };
+           d: Math.random() * Math.PI * 2, a: (0.25 + z * 0.55) * T.a };
 });
 let last = performance.now();
 function frame(now){
@@ -42,6 +48,12 @@ function frame(now){
     f.y += f.v * dt; f.d += 0.01 * dt; f.x += Math.sin(f.d) * (0.2 + f.z * 0.4) * dt;
     if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
     if (f.x < -6) f.x = W + 6; else if (f.x > W + 6) f.x = -6;
+    if (REFINED) {   // a soft-edged flake: it fades out over twice its radius
+      const g = x.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 2);
+      g.addColorStop(0, "rgba(255,252,245," + f.a + ")"); g.addColorStop(1, "rgba(255,252,245,0)");
+      x.beginPath(); x.arc(f.x, f.y, f.r * 2, 0, Math.PI * 2); x.fillStyle = g; x.fill();
+      continue;
+    }
     x.beginPath(); x.arc(f.x, f.y, f.r, 0, Math.PI * 2);
     x.fillStyle = "rgba(255,252,245," + f.a + ")"; x.fill();
   }

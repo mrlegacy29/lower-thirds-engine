@@ -14,6 +14,8 @@
   logo   : on / off - the church medallion (medallion.js, keep it next to this file) turning
            slowly at the centre of the gold rule; off puts the small star back
   coin   : black / white - the medallion's finish
+  tone   : classic / refined - refined is the quieter slate: a finer gold frame, lighter
+           type, gentler snow and the medallion a size down in its gold bezel
 -->
 <style>
   :root{
@@ -54,6 +56,27 @@
   .verse b{font-style:normal;font-weight:400;font-size:22px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin-left:18px}
   .fade{animation:fade 2.4s ease both}
   @keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  /* tone=refined: a step quieter than classic - the double gold frame finer, the ground a
+     shade softer, lighter type with more air round it, fewer and finer flakes, and the
+     medallion a size down in its gold bezel with a fainter halo. */
+  body.refined{ --bg1:#123026; --bg2:#081610; --gold:#dcc07c; --ink:#f8f3ea; --muted:#d8cfbb; --line:rgba(220,192,124,.36); --line2:rgba(220,192,124,.14) }
+  body.refined.candlelight{ --bg1:#18254a; --bg2:#080d1c; --gold:#e2c788; --ink:#f9f5ec; --muted:#d6d1c4; --line:rgba(226,199,136,.36); --line2:rgba(226,199,136,.14) }
+  body.refined .frame{inset:54px}
+  body.refined .kicker{font-size:25px;letter-spacing:.52em;margin-right:-.52em}
+  body.refined .church{font-size:34px;letter-spacing:.1em;margin-top:20px}
+  body.refined h1, body.refined main.sealed h1{font-size:128px;margin-top:38px;letter-spacing:.015em}
+  body.refined .sub, body.refined main.sealed .sub{font-size:36px;margin-top:24px}
+  body.refined .rule i{width:190px;opacity:.75}
+  body.refined .rule.sealed{margin:96px 0 92px}
+  body.refined .seal{width:152px;height:152px;margin:-58px 0}
+  body.refined .seal::before{inset:-34px;opacity:.7}
+  body.refined .seal canvas{inset:6px;width:140px;height:140px}
+  body.refined .label{font-size:20px;letter-spacing:.44em;margin-right:-.44em}
+  body.refined .clock, body.refined main.sealed .clock{font-size:92px}
+  body.refined .web{font-size:31px;letter-spacing:.03em}
+  body.refined .next{font-size:27px}
+  body.refined .verse{font-size:27px;bottom:108px}
+  body.refined .verse b{font-size:19px;letter-spacing:.36em}
   @media (prefers-reduced-motion:reduce){.fade{animation:none}}
 </style>
 <script src="medallion.js"></script>
@@ -98,12 +121,15 @@ const SETTINGS = {
   snow:    "on",
   logo:    "on",                        // the church medallion on the rule ("off" = a star)
   coin:    "black",                     // "black" or "white"
+  tone:    "classic",                   // "classic" or "refined" (the quieter slate)
 };
 /* ================================================================= */
 
 const q = new URLSearchParams(location.search);
 const S = {}; for (const k in SETTINGS) S[k] = q.has(k) ? q.get(k) : SETTINGS[k];
 if (S.theme === "candlelight") document.body.classList.add("candlelight");
+const REFINED = S.tone === "refined";
+if (REFINED) document.body.classList.add("refined");
 const $ = (id) => document.getElementById(id);
 const setText = (id, v) => { $(id).textContent = v; $(id).style.display = v ? "" : "none"; };
 ["kicker","church","title","sub","thanks","web","next"].forEach(k => setText(k, S[k]));
@@ -120,7 +146,11 @@ if (S.logo !== "off" && window.Medallion) {
 (function snow(){
   if (S.snow === "off") return;
   const c = $("snow"), x = c.getContext("2d"), W = c.width, H = c.height;
-  const flakes = Array.from({ length: 90 }, () => ({
+  // Refined: fewer, finer, a little fainter and slower.
+  const flakes = REFINED ? Array.from({ length: 64 }, () => ({
+    x: Math.random() * W, y: Math.random() * H, r: 0.7 + Math.random() * 1.8,
+    v: 0.2 + Math.random() * 0.45, d: Math.random() * Math.PI * 2, a: 0.2 + Math.random() * 0.36 }))
+  : Array.from({ length: 90 }, () => ({
     x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 2.4,
     v: 0.25 + Math.random() * 0.6, d: Math.random() * Math.PI * 2, a: 0.25 + Math.random() * 0.5 }));
   let last = performance.now();

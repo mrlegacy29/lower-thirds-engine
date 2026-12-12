@@ -15,6 +15,13 @@
 //   Evergreen & Gold  - deep pine panels, warm gold rules, cream type. Sunday services.
 //   Candlelight       - midnight navy panels, the same gold, ivory type. Christmas Eve.
 //
+// Every look also has a Refined twin (<name>-refined.json, "... (Refined)"), the quieter
+// tone of the pack: panels a shade deeper than classic in the frame's own colour, a slim
+// gold rule down the leading edge instead of a gold outline (the shadow stays), lighter type
+// and small letter-spaced labels. Its colours are frame.html's REFINED_STYLES,
+// and the framed ones carry the refined scripture plate (plates/<style>-refined.svg), so
+// they sit in frame.html?tone=refined the way the classic looks sit in the classic frame.
+//
 // Type is Georgia throughout: it ships with Windows and macOS, so OBS renders it with no
 // web-font download, and it reads as traditional without looking costume-y. The Brand
 // theme dropdown lists exactly "Georgia,'Times New Roman',serif", so the theme panel
@@ -34,6 +41,11 @@ const FRAME_HTML = fs.readFileSync(path.join(__dirname, '..', 'overlays', 'chris
 const GEOM = Function('return ' + FRAME_HTML.match(/const GEOM = (\{[\s\S]*?\n\});/)[1])();
 // The plate pictures, drawn by frame.html itself (tools/render-christmas-plates.js).
 const PLATES = path.join(__dirname, '..', 'looks', 'christmas', 'plates');
+// The refined tone's colours, from frame.html's REFINED_STYLES block.
+const REFINED = Function('return ' + FRAME_HTML.match(/const REFINED_STYLES = (\{[\s\S]*?\n\});/)[1])();
+// a blend of two #rrggbb colours, u of the way from a to b (frame.html's mix())
+const mix = (a, b, u) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.substr(i, 2), 16) +
+  (parseInt(b.substr(i, 2), 16) - parseInt(a.substr(i, 2), 16)) * u).toString(16).padStart(2, '0')).join('');
 function plateArt(style) {
   const file = path.join(PLATES, style + '.svg');
   if (!fs.existsSync(file)) throw new Error('missing ' + file + ' - run node tools/render-christmas-plates.js first');
@@ -113,11 +125,35 @@ const FRAME_STYLES = {
   },
 };
 
+// The refined twin of a palette: the same layout in the refined tone's colours. glass is the
+// panel, shading towards the frame's band; the ink is warm white (dark brown on the one light
+// colourway, Snow).
+function refinedOf(p) {
+  const r = REFINED[p.frameStyle];
+  if (!r) throw new Error('frame.html REFINED_STYLES has no ' + p.frameStyle);
+  return Object.assign({}, p, {
+    refined: true,
+    // "Frame - Ornaments (Crimson, Refined)", "Frame - Santa Suit (Refined)"
+    name: /\)$/.test(p.name) ? p.name.replace(/\)$/, ', Refined)') : p.name + ' (Refined)',
+    panel: r.glass, panel2: r.light ? mix(r.glass, '#e6dac4', 0.35) : mix(r.band, '#ffffff', 0.05),
+    gold: r.accent, ink: r.light ? '#2a211b' : '#f8f3ea', muted: r.light ? '#6b5a47' : '#dccfb4',
+    light: !!r.light,
+  });
+}
+
 function look(p, framed) {
+  const R = !!p.refined;
   // One panel treatment for every plated element: a soft two-tone gradient, a hairline
   // gold border and a gold rule down the leading edge. Small radius - it is a broadcast
   // plate, not an app card.
-  const plate = (over) => Object.assign({
+  // Refined: the frame's colour a shade deeper, a 3px gold rule down the leading edge and a
+  // soft shadow - no outline - and a little more room inside.
+  const plate = (over) => Object.assign(R ? {
+    style: 'solid', useGrad: true, fill1: '@panel', fill2: p.panel2, gradAngle: 100,
+    opacity: 0.92, radius: 4, padX: 52, padY: 30, shadow: true, blur: 0,
+    border: false, accent: true, accentColor: '@accent', accentW: 3, accentSide: 'left',
+    align: 'left', valign: 'center',
+  } : {
     style: 'solid', useGrad: true, fill1: '@panel', fill2: p.panel2, gradAngle: 100,
     opacity: 0.94, radius: 4, padX: 48, padY: 28, shadow: true, blur: 0,
     border: true, borderColor: p.gold, borderW: 1,
@@ -130,6 +166,8 @@ function look(p, framed) {
     easing: 'cubic-bezier(.22,.61,.36,1)', dist: 40, delay: 0,
   }, over || {});
   const label = (over) => Object.assign({ font: '@display', color: '@accent', upper: true, letter: 4, weight: '400' }, over);
+  // Refined labels: small, widely spaced, in the muted ink (the verse reference stays champagne).
+  const small = (over) => Object.assign({ font: '@display', color: '@muted', upper: true, letter: 5, weight: '400', italic: false }, over);
 
   const elements = [
     {
@@ -224,6 +262,23 @@ function look(p, framed) {
     },
   ];
 
+  if (R) {
+    // Refined type: lighter and a size down, the labels small and widely spaced in the muted
+    // ink. Same boxes as the classic look, so switching tone moves nothing.
+    const by = (t) => elements.find(e => e.type === t);
+    const face = (font, size, color, over) => Object.assign({ font, size, weight: '400', color }, over || {});
+    by('scripture').style = { ref: label({ size: 20, letter: 5 }), body: face('@body', 38, '@ink', { lh: 1.34, maxLines: 3 }) };
+    by('history').style = { heading: small({ size: 18 }), item: face('@display', 26, '@ink', { letter: 0.5 }) };
+    by('history').chipBg = p.panel + 'cc';
+    by('name').style = { name: face('@display', 50, '@ink', { letter: 0.5 }), title: small({ font: '@body', size: 18 }) };
+    by('sermonTitle').style = { title: face('@display', 50, '@ink', { letter: 0.5 }), sub: face('@body', 22, '@muted', { italic: true }) };
+    by('clock').style = { label: small({ font: '@body', size: 15 }), time: face('@display', 62, '@ink') };
+    by('logo').style = { title: face('@display', 36, '@ink', { letter: 0.5 }), sub: face('@body', 18, '@muted', { italic: true }) };
+    // A plain black-on-ivory code, readable on every colourway.
+    Object.assign(by('qr').content, { fg: '#141414', bg: '#f7f3ea' });
+    by('qr').style = { label: small({ font: '@body', size: 18, letter: 3, color: '@ink' }) };
+  }
+
   if (framed) {
     // FRAMED: the scripture becomes a piece of the frame. Its picture is the plate that
     // overlays/christmas/frame.html draws (mode=plate): the panel, with the border's own trim
@@ -240,7 +295,7 @@ function look(p, framed) {
     scr.layout = box;
     scr.box = plate({ useGrad: false, fill1: '@panel', fill2: '@panel', gradAngle: 180, opacity: 1, radius: 0, shadow: false,
                       border: false, accent: false, align: 'center', valign: 'bottom', padX: P.margin + 76, padY: 48,
-                      mediaSrc: plateArt(p.frameStyle), mediaType: 'image', mediaFit: 'stretch' });
+                      mediaSrc: plateArt(p.frameStyle + (R ? '-refined' : '')), mediaType: 'image', mediaFit: 'stretch' });
     // Fly at 90 degrees = starts straight BELOW its resting place, off the bottom of the
     // screen, and leaves the same way.
     scr.anim = anim({ in: 'fly', out: 'fly', angle: 90, dist: h + 20, durIn: 750, durOut: 550,
@@ -249,7 +304,7 @@ function look(p, framed) {
     // with a verse up. The verse sits at its foot (valign bottom): padY 48 leaves 18px
     // between the last line and the border's 30px band. Three lines at 32px plus the
     // reference fit under the plate's top trim; a longer passage goes on two slides.
-    Object.assign(scr.style.ref, { size: 22 });
+    Object.assign(scr.style.ref, { size: R ? 20 : 22 });
     Object.assign(scr.style.body, { size: 32, lh: 1.2, maxLines: 3 });
     // Keep the extras clear of the plate: everything that shares its lane ends above it.
     const lane = box.y - 16;
@@ -279,15 +334,15 @@ function look(p, framed) {
 }
 
 fs.mkdirSync(OUT, { recursive: true });
-for (const [file, p] of Object.entries(PALETTES)) {
-  for (const framed of [false, true]) {
-    const dest = path.join(OUT, file + (framed ? '-framed' : '') + '.json');
-    fs.writeFileSync(dest, JSON.stringify(look(p, framed), null, 2) + '\n');
+// Each look in both tones: <name>.json (classic) and <name>-refined.json.
+const write = (name, p, framed) => {
+  for (const [suffix, q] of [['', p], ['-refined', refinedOf(p)]]) {
+    const dest = path.join(OUT, name + suffix + '.json');
+    fs.writeFileSync(dest, JSON.stringify(look(q, framed), null, 2) + '\n');
     console.log('wrote', path.relative(process.cwd(), dest));
   }
+};
+for (const [file, p] of Object.entries(PALETTES)) {
+  for (const framed of [false, true]) write(file + (framed ? '-framed' : ''), p, framed);
 }
-for (const [style, p] of Object.entries(FRAME_STYLES)) {
-  const dest = path.join(OUT, 'frame-' + style + '.json');
-  fs.writeFileSync(dest, JSON.stringify(look(Object.assign({ frameStyle: style }, p), true), null, 2) + '\n');
-  console.log('wrote', path.relative(process.cwd(), dest));
-}
+for (const [style, p] of Object.entries(FRAME_STYLES)) write('frame-' + style, Object.assign({ frameStyle: style }, p), true);

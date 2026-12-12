@@ -10,11 +10,13 @@
 //   - an overlay page is served SANDBOXED (an opaque origin: it can't read the console's
 //     localStorage or write /config as the console), while medallion.js still loads for it;
 //   - a missing or broken pack folder never breaks the relay;
-//   - the Christmas manifest only offers values its pages accept, and every frame style has
-//     a matching look file;
+//   - the Christmas manifest only offers values its pages accept, every scene offers both
+//     tones (Classic first, the default), and every frame style has a matching look file in
+//     each tone;
 //   - the panel: loads a look into Preview (keeping the ProPresenter connection), adds the
 //     pack to the presets without duplicating on a second click, builds the OBS address
-//     from the choices (hiding the ones that don't apply), keeps text-field focus, warns
+//     from the choices (hiding the ones that don't apply), loads the Refined look when the
+//     tone is Refined, keeps text-field focus, warns
 //     on a bad start time, and says what to do from a file:// copy or a dead relay;
 //   - the installer ships the pack folders.
 const http = require('http');
@@ -221,6 +223,19 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     ok('the frame\'s coin is black or white', opts(frame, 'coin').join() === 'black,white');
     ok('every frame style has a matching look, and the file exists',
        opts(frame, 'style').every(s => frame.look.files[s] && fs.existsSync(path.join(LOOK_DIR, frame.look.files[s]))));
+    // Both tones, everywhere: Classic first (the default), and every page understands both.
+    ok('every scene offers the tone, Classic first and the default', man.scenes.every(sc => opts(sc, 'tone').join() === 'classic,refined' &&
+       !sc.params.find(p => p.key === 'tone').default));
+    ok('frame.html and snowfall.html read tone=refined, and default to classic',
+       ['frame.html', 'snowfall.html'].every(f => fs.readFileSync(path.join(OVL_DIR, f), 'utf8').includes('q.get("tone") === "refined"')));
+    const refinedFiles = ((frame.look.variant || {}).files || {}).refined || {};
+    ok('the refined look map follows the tone', frame.look.variant && frame.look.variant.by === 'tone' &&
+       Object.keys(frame.look.variant.files).join() === 'refined');
+    ok('every frame style has a matching Refined look, and the file exists, named after its classic twin',
+       opts(frame, 'style').every(s => refinedFiles[s] && fs.existsSync(path.join(LOOK_DIR, refinedFiles[s])) &&
+         refinedFiles[s] === frame.look.files[s].replace(/\.json$/, '-refined.json')));
+    ok('Refined has no badge setting: it shows only with the Classic tone',
+       JSON.stringify(frame.params.find(p => p.key === 'badge').when.tone) === '["classic"]');
     ok('the "when" rules name real params and real values', man.scenes.every(sc => sc.params.every(p => !p.when ||
        Object.keys(p.when).every(k => { const q = sc.params.find(x => x.key === k); return q && p.when[k].every(v => opts(sc, k).includes(v)); }))));
     for (const f of ['welcome.html', 'closing.html']) {
@@ -232,6 +247,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
       // The console leaves a text field out of the address when it equals the default, so the
       // manifest default MUST be the page's own default or that value would silently change.
       ok(f + ': each text default is the page\'s own default', sc.params.filter(p => !p.options).every(p => String(p.default || '') === SET[p.key]));
+      ok(f + ': the page defaults to the classic tone and reads tone=refined', SET.tone === 'classic' && /S\.tone === "refined"/.test(src));
       ok(f + ': theme, coin and snow offer the page\'s values', opts(sc, 'theme').join() === 'evergreen,candlelight' &&
          opts(sc, 'coin').join() === 'black,white' && opts(sc, 'snow').join() === 'on,off');
     }
@@ -249,20 +265,21 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     ok('the console has a "Seasonal packs" section', !!sec);
     ok('it asked the relay for /packs', log.fetched.includes('http://localhost:7777/packs'));
     const rows = sec ? [...sec.querySelectorAll('.pk-looks .pn')] : [];
-    ok('it lists the 14 Christmas looks, without the "Christmas - " prefix', rows.length === 14 &&
-       rows.some(r => r.textContent === 'Frame - Santa Suit') && rows.every(r => !/^Christmas - /.test(r.textContent)));
+    ok('it lists the 28 Christmas looks (14 in each tone), without the "Christmas - " prefix', rows.length === 28 &&
+       rows.some(r => r.textContent === 'Frame - Santa Suit') && rows.some(r => r.textContent === 'Frame - Santa Suit (Refined)') &&
+       rows.every(r => !/^Christmas - /.test(r.textContent)));
     ok('it offers the four OBS scenes', byPk(D, '__scene') && byPk(D, '__scene').options.length === 4);
     ok('the frame address is built from its choices',
-       urlOf(D) === 'http://localhost:7777/overlays/christmas/frame.html?style=ornaments&logo=bottomleft&badge=seal&coin=black');
+       urlOf(D) === 'http://localhost:7777/overlays/christmas/frame.html?tone=classic&style=ornaments&logo=bottomleft&badge=seal&coin=black');
 
     choose(W, D, 'logo', 'crest');
     ok('a top-crest medallion has no setting to choose, so "Setting" goes away', !byPk(D, 'badge') && !!byPk(D, 'coin'));
-    ok('…and leaves the address', urlOf(D) === 'http://localhost:7777/overlays/christmas/frame.html?style=ornaments&logo=crest&coin=black');
+    ok('…and leaves the address', urlOf(D) === 'http://localhost:7777/overlays/christmas/frame.html?tone=classic&style=ornaments&logo=crest&coin=black');
     ok('the changed select keeps the focus', D.activeElement === byPk(D, 'logo'));
     choose(W, D, 'logo', 'none');
     ok('no medallion: no coin either', !byPk(D, 'coin') && /logo=none$/.test(urlOf(D)));
     choose(W, D, 'logo', 'topright'); choose(W, D, 'badge', 'wreath'); choose(W, D, 'style', 'santa');
-    ok('picking a style updates the address', urlOf(D) === 'http://localhost:7777/overlays/christmas/frame.html?style=santa&logo=topright&badge=wreath&coin=black');
+    ok('picking a style updates the address', urlOf(D) === 'http://localhost:7777/overlays/christmas/frame.html?tone=classic&style=santa&logo=topright&badge=wreath&coin=black');
     const match = [...sec.querySelectorAll('button')].find(b => /^Load the matching look:/.test(b.textContent));
     ok('the matching look follows the style', !!match && match.textContent === 'Load the matching look: Frame - Santa Suit');
     const st = lsJSON(W, 'pplt.packs.v1');
@@ -284,6 +301,24 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     ok('…keeping this PC\'s ProPresenter connection', JSON.stringify(after.conn) === keepConn);
     ok('the packs panel survived the re-render with its choices', urlOf(D).includes('style=santa'));
 
+    // The Refined tone: no badge to set, the address says so, and the matching look is the
+    // Refined twin. Back to Classic, everything is as it was.
+    choose(W, D, 'tone', 'refined');
+    ok('Refined: the badge setting goes away, and the address asks for the refined frame', !byPk(D, 'badge') &&
+       urlOf(D) === 'http://localhost:7777/overlays/christmas/frame.html?tone=refined&style=santa&logo=topright&coin=black');
+    const rMatch = () => [...packSec(D).querySelectorAll('button')].find(b => /^Load the matching look:/.test(b.textContent));
+    ok('Refined: the matching look is the Refined twin', !!rMatch() && rMatch().textContent === 'Load the matching look: Frame - Santa Suit (Refined)');
+    log.confirms.length = 0;
+    rMatch().click(); await sleep(300);
+    const santaR = JSON.parse(fs.readFileSync(path.join(LOOK_DIR, 'frame-santa-refined.json'), 'utf8'));
+    const prevR = lsJSON(W, 'pplt.preview.v2') || {};
+    ok('Refined: it loads the Refined look into Preview', /Santa Suit \(Refined\)/.test(log.confirms[0] || '') &&
+       JSON.stringify((prevR.theme || {}).panel) === JSON.stringify(santaR.config.theme.panel) &&
+       (prevR.elements || []).length === santaR.config.elements.length);
+    choose(W, D, 'tone', 'classic');
+    ok('back to Classic: the badge and its choice come back, and so does the classic look',
+       (byPk(D, 'badge') || {}).value === 'wreath' && rMatch().textContent === 'Load the matching look: Frame - Santa Suit');
+
     // a row in the list loads too
     [...packSec(D).querySelectorAll('.pk-looks .pn')].find(r => r.textContent === 'Candlelight (Christmas Eve)').click(); await sleep(300);
     const cand = JSON.parse(fs.readFileSync(path.join(LOOK_DIR, 'candlelight.json'), 'utf8'));
@@ -295,7 +330,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
 
     // welcome: text fields
     choose(W, D, '__scene', 'welcome.html');
-    ok('the welcome scene leaves defaults out of the address', urlOf(D) === 'http://localhost:7777/overlays/christmas/welcome.html?theme=evergreen&coin=black&snow=on');
+    ok('the welcome scene leaves defaults out of the address', urlOf(D) === 'http://localhost:7777/overlays/christmas/welcome.html?tone=classic&theme=evergreen&coin=black&snow=on');
     const title = type(W, D, 'title', 'Midnight Mass & Carols');
     ok('typing a title puts it in the address, encoded', urlOf(D).includes('title=Midnight%20Mass%20%26%20Carols'));
     ok('typing does not rebuild the panel (the field keeps its place)', title.isConnected && byPk(D, 'title') === title);
@@ -311,7 +346,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     choose(W, D, '__scene', 'welcome.html');
     ok('and the welcome slate keeps its own', urlOf(D).includes('title=Midnight%20Mass'));
 
-    // Add all to my presets: one folder, 14 looks, no duplicates on a second run.
+    // Add all to my presets: one folder, 28 looks (both tones), no duplicates on a second run.
     const presetsBefore = lsJSON(W, 'pplt.presets.v2');
     const ownFolders = presetsBefore ? presetsBefore.folders.length : 1;
     log.confirms.length = 0; log.alerts.length = 0;
@@ -319,9 +354,9 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     addBtn().click(); await sleep(500);
     let lib = lsJSON(W, 'pplt.presets.v2');
     let xf = lib && lib.folders.find(f => f.name === 'Christmas');
-    ok('"Add all" makes a Christmas folder with all 14 looks', !!xf && xf.items.length === 14 && lib.folders.length === ownFolders + 1);
+    ok('"Add all" makes a Christmas folder with all 28 looks', !!xf && xf.items.length === 28 && lib.folders.length === ownFolders + 1);
     ok('…named as the looks are named, without a connection inside', xf && xf.items.every(it => /^Christmas - /.test(it.name) && it.config && !it.config.conn && it.config.elements.length > 0));
-    ok('…with no confirm the first time, and a note of what it did', log.confirms.length === 0 && /14 added/.test(log.alerts[0] || ''));
+    ok('…with no confirm the first time, and a note of what it did', log.confirms.length === 0 && /28 added/.test(log.alerts[0] || ''));
     // the operator keeps something of their own in that folder
     xf.items.push({ id: 'mine1', name: 'My own Christmas look', config: xf.items[0].config });
     const safe3 = xf.items[3].config.out.safe, id3 = xf.items[3].id;
@@ -334,13 +369,13 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     add3.click(); await sleep(500);
     lib = lsJSON(b3.W, 'pplt.presets.v2');
     xf = lib.folders.find(f => f.name === 'Christmas');
-    ok('a second "Add all" asks before refreshing same-named looks', b3.log.confirms.length === 1 && /14 look\(s\)/.test(b3.log.confirms[0]));
-    ok('…and refreshes them in place: still 14, plus the operator\'s own', xf.items.length === 15 && lib.folders.filter(f => f.name === 'Christmas').length === 1 &&
+    ok('a second "Add all" asks before refreshing same-named looks', b3.log.confirms.length === 1 && /28 look\(s\)/.test(b3.log.confirms[0]));
+    ok('…and refreshes them in place: still 28, plus the operator\'s own', xf.items.length === 29 && lib.folders.filter(f => f.name === 'Christmas').length === 1 &&
        xf.items.some(it => it.id === 'mine1'));
     ok('…restoring the bundled version of a changed one, under the same id', xf.items[3].id === id3 && xf.items[3].config.out.safe === safe3);
     b3.D.querySelector('#viewSwitch button[data-view="simple"]').click(); await sleep(50);
     const tiles = [...b3.D.querySelectorAll('#opLookGrid .ol-tile .t-sub')].filter(x => x.textContent === 'Christmas').length;
-    ok('the looks are operator-view tiles too', tiles === 15);
+    ok('the looks are operator-view tiles too', tiles === 29);
     b3.D.querySelector('#viewSwitch button[data-view="builder"]').click(); await sleep(50);
     b3.log.confirms.length = 0; b3.log.confirmAnswer = false;
     [...packSec(b3.D).querySelectorAll('button')].find(b => /Add all to my presets/.test(b.textContent)).click(); await sleep(500);
