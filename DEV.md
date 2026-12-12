@@ -143,7 +143,8 @@ that is exactly how the manual-Scripture-scrolls-only-diamonds bug survived v1.0
 2. Add assertions to the closest existing suite, or a new `test/<name>.js`
    (and add its name to the `suites` array in `test/run-all.js`). For on-air
    assertions use `test/_onair.js`, never raw `textContent`.
-3. `npm test` must stay green before you bump the version and push a tag.
+3. `npm test` must stay green before you bump the version: a new version merged to
+   `main` releases itself (`.github/workflows/release.yml`).
 4. A new suite **must** call `process.exit()` when it finishes. Loading `lt.html`
    in jsdom starts the app's `setInterval` timers, which hold Node's event loop
    open forever — one ad-hoc probe ran for 44 HOURS before anyone noticed.
