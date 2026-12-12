@@ -10,15 +10,17 @@ file; Electron hosts it plus a tiny relay and adds auto-update.
 |------|------|----------|
 | `lt.html` | **THE app.** All operator-console + OBS-output UI, rendering, ProPresenter polling, Take/Program logic, every element type and control. ~123 KB, single file (HTML + CSS + JS). | **Yes — this is where features live.** |
 | `relay.js` | Tiny local HTTP server. Serves `lt.html` at `/` and `/output`, relays config console→OBS over SSE, proxies ProPresenter (kills CORS), and serves the bundled packs (`/packs`, `/looks/<pack>/*.json`, `/overlays/<pack>/*`, overlay pages sandboxed). Exports `start()` so Electron hosts it in-process; also runs standalone via `node relay.js`. | Rarely. It's stable. |
-| `main.js` | Electron main process. Starts the relay in-process on port **7777**, opens the console window, wires `electron-updater` (GitHub Releases), builds the menu, and exposes the SDI IPC. | For app-shell behavior only. |
+| `main.js` | Electron main process. Starts the relay in-process on port **7777**, opens the console window, wires `electron-updater` (GitHub Releases; Windows only, a Mac goes through `macupdate.js`), builds the menu, and exposes the SDI IPC. | For app-shell behavior only. |
+| `macupdate.js` | **Mac updates.** The Mac build is ad-hoc signed (no Apple Developer ID), and electron-updater can't install an update for that. This module checks github.com for a newer release that has a `-mac.dmg` and downloads it into the app's support folder. Its Install opens the `.dmg` and quits the app, and the operator drags the new copy onto Applications. Plain Node with Electron passed in, so `test/mac_update_test.js` drives all of it. | For Mac update behavior. |
 | `sdi.js` | **DeckLink fill + key output.** Renders `/output` in an offscreen window (BGRA, which is exactly DeckLink's keying format) and pumps it to the card via the optional `macadam` bridge, newest-frame-wins. Also computes the console's red/amber/green health lamp. Fail-soft: with no bridge/card it reports an actionable status and nothing else is affected. See `SDI-SETUP.md`. | Only for SDI/keying work. |
 | `preload.js` | Injects the "Update available" banner into the page and bridges updater IPC. Keeps `lt.html` clean (banner only appears in the desktop app). | For update-UI tweaks. |
 | `build/icon.ico` / `icon.png` | App icon. | Replace if you want different art. |
-| `test/*.js` + `test/run-all.js` | 35 jsdom suites covering every control, clear-detection (F1/F2), media/motion, layering/dock, operator mode, take-state, glow/shape/bevel, source fallback across both render paths, the SDI surface, the shipped Christmas look pack, and the bundled-packs routes + console panel. | Add a suite when you add a feature. |
+| `test/*.js` + `test/run-all.js` | 36 suites (mostly jsdom) covering every control, clear-detection (F1/F2), media/motion, layering/dock, operator mode, take-state, glow/shape/bevel, source fallback across both render paths, the SDI surface, the shipped Christmas look pack, the bundled-packs routes + console panel, and the Mac build settings + update flow. | Add a suite when you add a feature. |
 | `looks/christmas/*.json` | The Christmas looks. They ship in the app: the relay serves them and the console's **Seasonal packs** panel loads them into Preview or the presets (Graphics → Import also takes them). **Generated** by `tools/build-christmas-looks.js` — edit the script, rerun it, commit both. | Via the generator only. |
 | `looks/christmas/plates/*.svg` | The framed looks' scripture-plate art, one per frame style. **Generated** by `tools/render-christmas-plates.js` (Playwright renders `frame.html?mode=plate`), stamped with a hash of `frame.html`, and embedded in the looks by the generator. | Via the render tool only. |
 | `overlays/christmas/*.html` + `medallion.js` | Standalone OBS scenes (welcome/countdown, closing slate, snowfall layer, and `frame.html`: the edge border in twelve `style=`s, six of them the `ornaments` colourways; the `frame-*` / `*-framed` looks' scripture plate is cut from it). `medallion.js` draws the church's spinning Victory World Outreach medallion (WebGL, 2-D fallback) for the frame (`logo=` picks its spot, bottom-left by default; in a corner `badge=` sets it in a seal, wreath or poinsettia drawn in that style's own materials) and both slates; the HTML pages load it from their own folder. After editing `frame.html`, run `node tools/render-christmas-plates.js` then `node tools/build-christmas-looks.js` (the test fails on stale plates). The relay serves them at `http://localhost:7777/overlays/christmas/<page>` (as an opaque, sandboxed origin), and the console's **Seasonal packs** panel builds that OBS URL from `pack.json`, the scene manifest (each scene's choices, and the frame style → matching look map; `test/packs_test.js` checks it against the pages). They still work as local files. | Yes. |
-| `.github/workflows/release.yml` | When `main` gets a `package.json` version that has no published release yet (or on a `v*` tag push): install → test → build Windows installer → publish GitHub Release `v<version>`. So **bumping the version and merging to `main` ships it** — no tag needed (a cloud session can't create tags or releases; this way it never has to). | Rarely. |
+| `.github/workflows/release.yml` | When `main` gets a `package.json` version that has no published release yet (or on a `v*` tag push): test → build the Windows installer and the Mac `.dmg` (in parallel) → publish GitHub Release `v<version>` with both. So **bumping the version and merging to `main` ships it** — no tag needed (a cloud session can't create tags or releases; this way it never has to). Windows ships even if the Mac build fails. | Rarely. |
+| `.github/workflows/build.yml` + `tools/mac-smoke.sh` | Every PR into `main`: run the suites and build the installer on Windows; build the Mac `.dmg`, then `mac-smoke.sh` mounts it, checks it is universal and its ad-hoc signature verifies, starts it (and its Intel half under Rosetta) and asks its server for the console, `/output` and the Christmas pack. The `.dmg` is kept as the run's artifact for trying on a real Mac. | When the build changes. |
 
 ## Architecture in one paragraph
 
@@ -40,16 +42,17 @@ GitHub for updates.
    port without a reason; if you must, update `PORT` in both `main.js` and
    `relay.js` and tell the user to re-point OBS.
 3. **Always run `npm test` before building or releasing.** `run-all.js`
-   syntax-checks `lt.html` and runs all 35 suites. Green = safe to ship.
+   syntax-checks `lt.html` and runs all 36 suites. Green = safe to ship.
 4. **One source of truth.** There's no build step for `lt.html`; it ships as-is.
 
 ## Common commands
 
 ```bash
 npm install      # first time (pulls electron + electron-builder + updater)
-npm test         # syntax-check lt.html + run all 35 suites  (MUST be green)
+npm test         # syntax-check lt.html + run all 36 suites  (MUST be green)
 npm start        # run the desktop app locally (dev)
 npm run dist     # build a Windows installer locally, no publish  -> release/
+npm run dist:mac # build the Mac .dmg (needs a Mac), no publish   -> release/
 npm run release  # build + publish to GitHub Releases (needs GH_TOKEN)
 ```
 

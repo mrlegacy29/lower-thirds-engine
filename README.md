@@ -12,10 +12,10 @@ in-app relay and GitHub-Releases auto-update.
 
 ## For operators (using the app)
 
-1. Install **Lower Thirds Engine Setup.exe** from the
-   [Releases](../../releases) page. (First launch shows a Windows
+1. Install it from the [Releases](../../releases) page.
+   **Windows:** run **Lower Thirds Engine Setup.exe**. (First launch shows a Windows
    "unrecognized app" notice → **More info → Run anyway**; that's expected for an
-   unsigned build.)
+   unsigned build.) **Mac:** see [Installing on a Mac](#installing-on-a-mac).
 2. Open the app. The operator console loads.
 3. In ProPresenter: **Settings → Network → enable**, note the IP + port; enter
    them at the bottom of the console and Connect.
@@ -36,6 +36,33 @@ through ProPresenter clears** in its *Display & layering* panel. ProPresenter
 can only tell the two clears apart when something besides the slide is on
 screen (a background counts), so pick the detection rule under **Connection →
 Clear behavior** and watch the live layer readout while you test.
+
+### Installing on a Mac
+
+1. From the [Releases](../../releases) page, download
+   **Lower-Thirds-Engine-&lt;version&gt;-mac.dmg**. It's one file for every Mac (Apple
+   Silicon or Intel), macOS 12 or later.
+2. Open it and drag **Lower Thirds Engine** onto **Applications**.
+3. Open it from Applications. **The first time**, macOS says it "could not verify"
+   the app: it's signed, but not registered with Apple (that needs a paid Apple
+   developer account). Click **Done**, open **System Settings → Privacy & Security**,
+   scroll down and click **Open Anyway**, then enter your password. On macOS 14 or
+   earlier you can instead right-click the app → **Open** → **Open**. Or do it in
+   Terminal:
+   ```bash
+   xattr -dr com.apple.quarantine "/Applications/Lower Thirds Engine.app"
+   ```
+   After that it opens like any other app.
+4. When macOS asks whether it may find devices on your local network, click
+   **Allow**. That's how it reaches ProPresenter.
+
+Closing the window leaves the app running in the Dock, so OBS keeps its output;
+quit with **⌘Q**.
+
+**Updates on a Mac** download by themselves, then the app shows **Update ready →
+Install**. Install closes the app and opens the installer: drag Lower Thirds Engine
+onto **Applications** and choose **Replace**. The app downloaded that copy itself,
+so it opens straight away, without the Open Anyway step.
 
 ### Routing by ProPresenter group (or slide label)
 
@@ -324,7 +351,8 @@ empty to hide the countdown. Both pages say "Victory World Outreach" (`church=` 
 (`logo=off` puts the small star back; `coin=white` for the white coin).
 
 When a new version is published, the app shows **"Update available → downloading
-→ Restart & Install."**
+→ Restart & Install."** On Windows it also installs itself when you close the app;
+on a Mac, **Install** opens the installer (see [Installing on a Mac](#installing-on-a-mac)).
 
 ---
 
@@ -335,11 +363,14 @@ npm install      # electron + electron-builder + electron-updater
 npm test         # syntax-check lt.html + every jsdom suite  (keep green)
 npm start        # run the app locally
 npm run dist     # build a Windows installer locally -> release\
+npm run dist:mac # build the Mac .dmg (on a Mac)    -> release/
 ```
 
 Releasing is automatic: when `main` gets a new `version` in `package.json`,
-GitHub Actions builds and publishes the Windows installer as release
-`v<version>`, and running apps pick it up. (Pushing a `v*` tag still works too.)
+GitHub Actions builds and publishes the Windows installer and the Mac `.dmg` as
+release `v<version>`, and running apps pick it up. (Pushing a `v*` tag still works
+too.) Every pull request builds both first (Actions → **Build**); the Mac `.dmg` it
+made is under that run's **Artifacts**, to try on a Mac before merging.
 
 - **`CLAUDE.md`** — architecture + file map (start here).
 - **`CLAUDE_CODE_TASKS.md`** — finalize + release walkthrough.

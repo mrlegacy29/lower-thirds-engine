@@ -1,0 +1,84 @@
+name: Build
+
+# Every pull request into main builds the apps the release would build, before anything
+# ships:
+#   - windows: runs the test suites (some need Windows) and builds the installer.
+#   - mac: builds the .dmg, opens it and starts the app (tools/mac-smoke.sh), and keeps
+#     the .dmg on the run's page (Artifacts) so it can be tried on a real Mac first.
+# Nothing here publishes; release.yml does that once a new version reaches main.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build installer
+        run: npx --no-install electron-builder --win --publish never
+
+      # build.files no longer names vendor/ (so the Mac app leaves it out); win.files
+      # does. Make sure the DeckLink bridge still ships, unpacked, in the Windows app.
+      - name: Check the DeckLink bridge is packaged
+        shell: bash
+        run: ls -la release/win-unpacked/resources/app.asar.unpacked/vendor/macadam/build/Release/macadam.node
+
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      # electron-builder skips signing on pull requests unless told otherwise (a guard
+      # for secret certificates). Ad-hoc signing uses no secrets, and an unsigned build
+      # would not open on Apple Silicon, so sign the PR build the same way as the release.
+      CSC_FOR_PULL_REQUEST: "true"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Mac update suite
+        run: node test/mac_update_test.js
+
+      - name: Build the Mac app (.dmg, Apple Silicon + Intel)
+        run: npm run dist:mac
+
+      - name: Check the app starts and serves the console
+        run: bash tools/mac-smoke.sh release/*-mac.dmg
+
+      - name: Keep the .dmg for testing
+        uses: actions/upload-artifact@v5
+        with:
+          name: Lower-Thirds-Engine-mac
+          path: release/*-mac.dmg
+          if-no-files-found: error
+          retention-days: 14

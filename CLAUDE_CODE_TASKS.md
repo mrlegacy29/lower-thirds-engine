@@ -89,11 +89,13 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Either way, GitHub Actions will: install → `npm test` → build the Windows installer →
-publish a **GitHub Release** with `Lower Thirds Engine-Setup-1.0.0.exe` and the
-`latest.yml` file the updater reads. Watch it under the repo's **Actions** tab.
-When it's done, download the `.exe` from the repo's **Releases** page and install
-on the church PC.
+Either way, GitHub Actions will: install → `npm test` → build the Windows installer
+and the Mac `.dmg` → publish a **GitHub Release** with `Lower-Thirds-Engine-Setup-<version>.exe`,
+the `latest.yml` file the Windows updater reads, and `Lower-Thirds-Engine-<version>-mac.dmg`.
+Watch it under the repo's **Actions** tab. When it's done, download the `.exe` (or
+the `.dmg` on a Mac; see README → *Installing on a Mac*) from the repo's
+**Releases** page and install it. If only the Mac build fails, the release still
+ships for Windows, without a `.dmg`.
 
 ### B) The local way (build on your own Windows machine)
 If you'd rather build locally (or aren't using Actions):
@@ -108,7 +110,8 @@ npm run dist                           # installer lands in  release\
 
 > **You must build the Windows installer on Windows** (or via the Actions
 > workflow, which runs on Windows). You can't produce a working `.exe` from
-> macOS/Linux. The Actions route avoids needing a Windows machine at all.
+> macOS/Linux. Likewise the Mac `.dmg` needs a Mac (`npm run dist:mac`). The
+> Actions route builds both, so you need neither machine.
 
 ---
 
@@ -128,6 +131,11 @@ a "new update available" notification:
 5. Any open copy of the app checks GitHub on next launch, shows
    **"Update available → downloading…"**, then **"Update ready — Restart &
    Install."** The user clicks restart and they're on the new version.
+   On a Mac, **Install** opens the downloaded installer and closes the app; drag
+   it onto Applications → **Replace**. (The Mac build has no Apple Developer ID,
+   so it can't replace itself; see `macupdate.js`.)
+   Every pull request also builds both apps first (Actions → **Build**), and keeps
+   the Mac `.dmg` under that run's **Artifacts** for testing before you merge.
 
 That's it. No re-sending files by hand.
 

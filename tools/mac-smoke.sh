@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Checks a built Mac .dmg the way a church Mac will meet it, on a macOS CI runner:
+#   1) the .dmg mounts and holds the app,
+#   2) the app is universal (Apple Silicon + Intel) and its ad-hoc signature is intact;
+#      a broken signature is what makes macOS call an app "damaged",
+#   3) the Windows-only DeckLink binary was left out,
+#   4) the app starts, and its built-in server answers the console, the OBS output URL
+#      and the Christmas pack; on Apple Silicon runners with Rosetta, the Intel half is
+#      started too.
+# Usage: tools/mac-smoke.sh release/Lower-Thirds-Engine-<version>-mac.dmg
+set -euo pipefail
+
+dmg="${1:?usage: tools/mac-smoke.sh path/to/app.dmg}"
+want_version="$(node -p "require('./package.json').version")"
+work="$(mktemp -d)"
+mnt="$work/mnt"
+pid=""
+
+cleanup() {
+  if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi
+  hdiutil detach "$mnt" -quiet 2>/dev/null || true
+}
+trap cleanup EXIT
+fail() { echo "::error::$*"; exit 1; }
+
+echo "== mount $dmg"
+mkdir -p "$mnt"
+hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mnt" >/dev/null
+app_src="$(find "$mnt" -maxdepth 1 -name '*.app' | head -1)"
+[ -n "$app_src" ] || fail "no .app inside $dmg"
+ls -la "$mnt"
+
+# Run a copy, as dragging it to Applications would make.
+app="$work/$(basename "$app_src")"
+ditto "$app_src" "$app"
+plist="$app/Contents/Info.plist"
+exe="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")"
+version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")"
+echo "== $(basename "$app") $version"
+[ "$version" = "$want_version" ] || fail "app says $version, package.json says $want_version"
+/usr/libexec/PlistBuddy -c 'Print :NSLocalNetworkUsageDescription' "$plist" >/dev/null || fail "no Local Network usage text in Info.plist"
+
+echo "== architectures"
+archs="$(lipo -archs "$exe")"; echo "$archs"
+[[ "$archs" == *arm64* && "$archs" == *x86_64* ]] || fail "not universal: $archs"
+
+echo "== signature"
+codesign --verify --deep --strict --verbose=2 "$app" || fail "signature does not verify (macOS would call the app damaged)"
+codesign -dv "$app" 2>&1 | grep -E '^(Signature|Identifier|Format)' || true
+codesign -dv "$app" 2>&1 | grep -q 'Signature=adhoc' || fail "expected an ad-hoc signature"
+
+echo "== contents"
+if find "$app" -name 'macadam.node' | grep -q .; then fail "the Windows DeckLink binary was packaged"; fi
+asar="$app/Contents/Resources/app.asar"
+[ -f "$asar" ] || fail "no app.asar"
+node -e 'console.log(require("@electron/asar").listPackage(process.argv[1]).join("\n"))' "$asar" > "$work/asar.txt"
+for f in /main.js /macupdate.js /relay.js /lt.html /overlays/christmas/pack.json; do
+  grep -qx "$f" "$work/asar.txt" || fail "app.asar is missing $f"
+done
+echo "app.asar: $(wc -l < "$work/asar.txt") entries"
+
+run() {   # $1 = label, rest = command prefix (e.g. arch -x86_64)
+  local label="$1"; shift
+  echo "== start ($label)"
+  "$@" "$exe" > "$work/app-$label.log" 2>&1 &
+  pid=$!
+  local up=""
+  for _ in $(seq 1 90); do
+    if curl -fsS -o /dev/null http://localhost:7777/; then up=1; break; fi
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1
+  done
+  if [ -z "$up" ]; then cat "$work/app-$label.log"; fail "the app ($label) never served http://localhost:7777/"; fi
+  curl -fsS http://localhost:7777/ | grep -qi '<html' || fail "console page is not HTML"
+  curl -fsS -o /dev/null http://localhost:7777/output || fail "OBS output URL did not answer"
+  curl -fsS http://localhost:7777/packs | grep -q '"christmas"' || fail "/packs does not list the Christmas pack"
+  curl -fsS -o /dev/null http://localhost:7777/overlays/christmas/frame.html || fail "Christmas frame scene did not answer"
+  sleep 3   # let the window load; a crash shows up here
+  kill -0 "$pid" 2>/dev/null || { cat "$work/app-$label.log"; fail "the app ($label) quit on its own"; }
+  echo "ok: console, /output, /packs and the Christmas scenes answer"
+  kill "$pid"; wait "$pid" 2>/dev/null || true; pid=""
+  for _ in $(seq 1 20); do curl -fsS -o /dev/null http://localhost:7777/ 2>/dev/null || break; sleep 0.5; done
+}
+
+run native
+if [ "$(uname -m)" = "arm64" ] && arch -x86_64 /usr/bin/true 2>/dev/null; then
+  run intel arch -x86_64
+else
+  echo "(no Rosetta on this runner: skipped starting the Intel half)"
+fi
+echo "== Mac app OK"

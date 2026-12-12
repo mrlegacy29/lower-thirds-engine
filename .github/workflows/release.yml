@@ -1,8 +1,8 @@
 name: Release
 
 # A new version reaching main releases itself: when package.json on main carries a version
-# that has no published GitHub Release yet, this builds the Windows installer and publishes
-# release v<version>. Running copies of the app then see the update. So shipping is: bump
+# that has no published GitHub Release yet, this builds the Windows installer and the Mac
+# .dmg and publishes release v<version>. Running copies of the app then see the update. So shipping is: bump
 # "version" in package.json, merge to main. A push to main that leaves the version alone
 # finds its release already published and stops after the first job.
 #
@@ -104,21 +104,101 @@ jobs:
         shell: bash
         run: ls -la release/
 
+      - name: Check the DeckLink bridge is packaged
+        shell: bash
+        run: ls -la release/win-unpacked/resources/app.asar.unpacked/vendor/macadam/build/Release/macadam.node
+
+      - name: Keep the installer for the publish job
+        uses: actions/upload-artifact@v5
+        with:
+          name: windows
+          path: |
+            release/latest.yml
+            release/*Setup*.exe
+            release/*Setup*.exe.blockmap
+          if-no-files-found: error
+          retention-days: 7
+
+  build-mac:
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci
+
+      # No `npm test` here: the build-windows job runs the suites, and the DeckLink one
+      # needs the Windows bridge binary. Ad-hoc signed (package.json build.mac.identity "-"):
+      # no Apple account, but an intact signature, which Apple Silicon requires to open it.
+      - name: Build the Mac app (.dmg, Apple Silicon + Intel)
+        run: npm run dist:mac
+
+      - name: Check the app starts and serves the console
+        run: bash tools/mac-smoke.sh release/*-mac.dmg
+
+      - name: Keep the .dmg for the publish job
+        uses: actions/upload-artifact@v5
+        with:
+          name: mac
+          path: release/*-mac.dmg
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [plan, build-windows, build-mac]
+    # Windows is what runs the services, so it ships even if the Mac build failed: the
+    # release then has no .dmg, and the Mac app keeps waiting (macupdate.js reads a release
+    # without one as "up to date") until a later release carries one.
+    if: always() && needs.plan.outputs.go == 'true' && needs.build-windows.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the Windows installer
+        uses: actions/download-artifact@v5
+        with:
+          name: windows
+          path: dist
+
+      - name: Get the Mac .dmg
+        if: needs.build-mac.result == 'success'
+        uses: actions/download-artifact@v5
+        with:
+          name: mac
+          path: dist
+
       - name: Create release and upload assets
         shell: bash
         run: |
           set -euo pipefail
+          ls -la dist/
+          files=(dist/latest.yml dist/*Setup*.exe dist/*Setup*.exe.blockmap)
+          notes="Lower Thirds Engine $TAG"
+          if compgen -G "dist/*-mac.dmg" > /dev/null; then
+            files+=(dist/*-mac.dmg)
+          else
+            echo "::warning::The Mac build failed, so $TAG ships without a .dmg."
+            notes="$notes (Windows only: the Mac build failed for this release.)"
+          fi
           # Create as a DRAFT so /releases/latest never points at a release whose 100 MB
           # installer has not uploaded yet — latest.yml would send every deployed copy
           # chasing a nonexistent asset if the upload failed. A draft has no tag yet:
           # GitHub makes the tag at --target (this exact commit) when it is published.
           # A draft left by an earlier failed run is reused, re-pointed at this commit so
           # the tag lands on the code these files were built from.
-          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TAG" --notes "Lower Thirds Engine $TAG" || echo "release already exists"
-          gh release edit "$TAG" --target "$GITHUB_SHA"
-          gh release upload "$TAG" release/latest.yml release/*Setup*.exe release/*Setup*.exe.blockmap --clobber
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TAG" --notes "$notes" || echo "release already exists"
+          gh release edit "$TAG" --target "$GITHUB_SHA" --notes "$notes"
+          gh release upload "$TAG" "${files[@]}" --clobber
           # only now, with every asset uploaded, make it the published latest release
           gh release edit "$TAG" --draft=false
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.plan.outputs.tag }}
