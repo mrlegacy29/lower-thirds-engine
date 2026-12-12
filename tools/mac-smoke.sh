@@ -59,18 +59,20 @@ for f in /main.js /macupdate.js /relay.js /lt.html /overlays/christmas/pack.json
 done
 echo "app.asar: $(wc -l < "$work/asar.txt") entries"
 
-run() {   # $1 = label, rest = command prefix (e.g. arch -x86_64)
-  local label="$1"; shift
+run() {   # $1 = label, $2 = seconds to wait for it, rest = command prefix (e.g. arch -x86_64)
+  local label="$1" wait="$2"; shift 2
   echo "== start ($label)"
+  local t0=$SECONDS
   "$@" "$exe" > "$work/app-$label.log" 2>&1 &
   pid=$!
   local up=""
-  for _ in $(seq 1 90); do
-    if curl -fsS -o /dev/null http://localhost:7777/; then up=1; break; fi
+  for _ in $(seq 1 "$wait"); do
+    if curl -fsS -o /dev/null http://localhost:7777/ 2>/dev/null; then up=1; break; fi
     kill -0 "$pid" 2>/dev/null || break
     sleep 1
   done
-  if [ -z "$up" ]; then cat "$work/app-$label.log"; fail "the app ($label) never served http://localhost:7777/"; fi
+  if [ -z "$up" ]; then cat "$work/app-$label.log"; fail "the app ($label) never served http://localhost:7777/ (waited ${wait}s)"; fi
+  echo "serving after $((SECONDS - t0))s"
   # Save, then grep: `curl | grep -q` fails under pipefail, because grep stops reading at
   # the first match and curl then reports a write error (23) on the 120 KB console page.
   curl -fsS -o "$work/console.html" http://localhost:7777/ || fail "console page did not answer"
@@ -86,9 +88,12 @@ run() {   # $1 = label, rest = command prefix (e.g. arch -x86_64)
   for _ in $(seq 1 20); do curl -fsS -o /dev/null http://localhost:7777/ 2>/dev/null || break; sleep 0.5; done
 }
 
-run native
+run native 90
+# Rosetta translates the whole Electron framework the first time the Intel half starts:
+# on a CI runner that takes a minute and a half or more (96s in one run, past 105s in the
+# next), so it gets four minutes. Later starts on a real Mac are quick.
 if [ "$(uname -m)" = "arm64" ] && arch -x86_64 /usr/bin/true 2>/dev/null; then
-  run intel arch -x86_64
+  run intel 240 arch -x86_64
 else
   echo "(no Rosetta on this runner: skipped starting the Intel half)"
 fi
