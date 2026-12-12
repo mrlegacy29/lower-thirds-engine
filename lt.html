@@ -166,7 +166,7 @@
   .grp>.gh{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);
     font-weight:600;margin:9px 0 2px}
 
-  input[type=text],input[type=number],input[type=email],input[type=password],select,textarea{width:100%;background:var(--panel2);
+  input[type=text],input[type=number],input[type=password],select,textarea{width:100%;background:var(--panel2);
     border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:13px;outline:none}
   input:focus,select:focus,textarea:focus{border-color:var(--accent-d)}
   input[type=number]{font-family:var(--mono)}
@@ -1607,13 +1607,19 @@ function savePresets(p){lsSet(LS_PRESETS,p); if(_cloudTouch) _cloudTouch();}
 let _cloudTouch=null;
 
 /* ============================================================= CLOUD SYNC
-   The preset library (folders + saved looks) and the ProPresenter label list follow the
-   operator's LOGIN instead of living on one PC: sign in on the home Mac and on the church
-   stream PC with the same account and a look saved, renamed or deleted on either shows up on
-   the other within about 15 seconds. It talks straight to a Supabase project over its REST
-   API - no library, nothing to install - using the tables in supabase/lt-sync.sql, so it
-   works the same in the desktop app and in a plain browser copy. Only the CONSOLE syncs;
-   the OBS output never talks to it.
+   The preset library (folders + saved looks) and the ProPresenter label list live in a
+   database instead of on one PC: paste the same SETUP CODE into the home Mac and the church
+   stream PC and a look saved, renamed or deleted on either shows up on the other within
+   about 15 seconds. It talks straight to a Supabase project over its REST API - no library,
+   nothing to install - calling the lt_ functions in supabase/lt-sync.sql, so it works the
+   same in the desktop app and in a plain browser copy. Only the CONSOLE syncs; the OBS
+   output never talks to it.
+
+   There is no account and no password. The setup code holds the project's address, its
+   public key and the library's sync code - a long random secret that the server keeps only
+   a hash of, and the one thing that opens the library. The tables themselves can't be read
+   or written with the public key at all; every call goes through a function that wants the
+   sync code. So the setup code is handled like a password: shown only when asked for.
 
    What travels: folders, saved looks (embedded images included) and the label list.
    What stays on each PC: Preview, Program, the ProPresenter connection, SDI, hotkeys and the
@@ -1639,7 +1645,7 @@ const CLOUD_MEDIA_MIN=2048;                        // a data: URI shorter than t
 const CLOUD_REF=/^ltmedia:v1:([0-9a-f]{28})$/;
 // Two independent 53-bit hashes (cyrb53) = 106 bits: an accidental collision between two
 // images in one library is not a realistic event. Not cryptographic, and doesn't need to be:
-// every row is readable only by its own login.
+// a library's images are reachable only with its sync code, and every download is checked.
 function cloudHash(s){
   s=String(s);
   const one=(seed)=>{ let h1=0xdeadbeef^seed, h2=0x41c6ce57^seed;
@@ -1818,12 +1824,16 @@ function cloudDeviceGuess(){
   const ua=String((typeof navigator!=="undefined"&&(navigator.userAgent||navigator.platform))||"");
   return /Mac/i.test(ua)?"Mac":/Win/i.test(ua)?"Windows PC":"This PC";
 }
-// "lt-sync:<base64 {u,k}>" - the project's address and PUBLIC key in one paste, for
-// setting up the next PC. Holds nothing secret: the password never leaves the sign-in form.
-function cloudSetupCode(url,key){ try{ return "lt-sync:"+btoa(JSON.stringify({u:url,k:key})); }catch(e){ return ""; } }
+// "lt-sync:<base64 {u,k,c}>" - the project's address, its PUBLIC key and the library's sync
+// code in one paste. The sync code is the secret: whoever has the setup code can change the
+// presets, so it is handled like a password.
+const CLOUD_CODE=/^lt_[0-9a-f]{64}$/;
+function cloudSetupCode(url,key,code){ try{ return "lt-sync:"+btoa(JSON.stringify({u:url,k:key,c:code})); }catch(e){ return ""; } }
 function cloudParseSetup(s){
-  s=String(s||"").trim(); if(s.slice(0,8)!=="lt-sync:") return null;
-  try{ const j=JSON.parse(atob(s.slice(8))); return (j&&typeof j.u==="string"&&typeof j.k==="string")?{url:j.u,key:j.k}:null; }
+  s=String(s||"").replace(/\s+/g,""); if(s.slice(0,8)!=="lt-sync:") return null;
+  try{ const j=JSON.parse(atob(s.slice(8)));
+    return (j&&typeof j.u==="string"&&typeof j.k==="string"&&typeof j.c==="string"&&CLOUD_CODE.test(j.c))
+      ?{url:j.u.trim().replace(/\/+$/,""),key:j.k.trim(),code:j.c}:null; }
   catch(e){ return null; }
 }
 function cloudAgo(t,now){
@@ -1840,94 +1850,69 @@ function cloudAgo(t,now){
      o.applyRemote(lib,pp) -> false to say "not now", o.onStatus(status) */
 function createCloudSync(o){
   let st=Object.assign({},o.store.get()||{});
-  let status={state:st.rt?"idle":"off",msg:""};
+  let status={state:st.code?"idle":"off",msg:""};
   let busy=null, again=false, touched=true, gen=0, poll=null, soon=null, started=false;
   const known=new Set();            // image hashes the server is known to have
   const cache=Object.create(null);  // hash -> data: URI, every image this PC has seen
-  const enc=encodeURIComponent;
   function save(){ try{ o.store.set(st); }catch(e){} }
-  function pub(){ return {state:status.state,msg:status.msg,signedIn:!!st.rt,email:st.email||"",
-    device:st.device||"",url:st.url||"",key:st.key||"",last:st.last||0,by:st.by||"",rev:st.rev||0}; }
+  function pub(){ return {state:status.state,msg:status.msg,signedIn:!!st.code,library:st.name||"",
+    device:st.device||"",url:st.url||"",last:st.last||0,by:st.by||"",rev:st.rev||0}; }
   function emit(state,msg){ status={state,msg:msg||""}; try{ o.onStatus&&o.onStatus(pub()); }catch(e){} }
   function offline(){ const e=new Error("offline"); e.offline=true; return e; }
-  function takeSession(j){
-    if(!j||!j.access_token||!j.refresh_token) throw new Error("The sign-in server sent back no session.");
-    st.at=j.access_token; st.rt=j.refresh_token;
-    st.exp=o.now()+(Number(j.expires_in)||3600)*1000;
-    if(j.user&&j.user.id){ st.uid=j.user.id; if(j.user.email) st.email=j.user.email; }
-  }
   async function readErr(r){
     let t=""; try{ t=await r.text(); }catch(e){}
     let j=null; try{ j=JSON.parse(t); }catch(e){}
-    const m=(j&&(j.msg||j.message||j.error_description||j.error))||t||("HTTP "+r.status);
-    const err=new Error(String(m).slice(0,300)); err.status=r.status; err.code=j&&(j.code||j.error_code); return err;
+    const m=(j&&(j.message||j.msg||j.error_description||j.error))||t||("HTTP "+r.status);
+    const err=new Error(String(m).slice(0,300)); err.status=r.status; err.code=j&&j.code;
+    if(/unknown sync code/i.test(err.message)) err.badCode=true;
+    // no such function: lt-sync.sql hasn't been run in this project
+    else if(r.status===404||err.code==="PGRST202"||/lt_sync_|lt_media_/.test(err.message)&&/exist|schema cache/i.test(err.message)) err.noSetup=true;
+    else if(r.status===401||/api ?key/i.test(err.message)) err.badKey=true;
+    return err;
   }
-  async function refresh(){
+  // Every call is a POST to one of the lt_ functions, with the sync code in the body. The
+  // public key opens nothing by itself: the tables can't be read or written directly.
+  async function rpc(fn,args,c){
+    c=c||st;
     let r;
-    try{ r=await o.fetch(st.url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",
-      headers:{"apikey":st.key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:st.rt})}); }
+    try{ r=await o.fetch(c.url+"/rest/v1/rpc/"+fn,{method:"POST",cache:"no-store",
+      headers:{"apikey":c.key,"Content-Type":"application/json"},
+      body:JSON.stringify(Object.assign({p_code:c.code},args||{}))}); }
     catch(e){ throw offline(); }
-    if(!r.ok){
-      if(r.status>=500||r.status===429) throw await readErr(r);
-      // the session is dead (signed out elsewhere, revoked, expired): stop, keep the looks
-      st.at=""; st.rt=""; save();
-      const e=new Error("Signed out - sign in again to keep syncing. Your looks are still saved on this PC.");
-      e.signedOut=true; throw e;
-    }
-    takeSession(await r.json()); save();
-  }
-  async function call(path,opt,retried){
-    opt=opt||{};
-    const h={"apikey":st.key,"Authorization":"Bearer "+st.at};
-    if(opt.body!==undefined) h["Content-Type"]="application/json";
-    if(opt.prefer) h["Prefer"]=opt.prefer;
-    let r;
-    try{ r=await o.fetch(st.url+path,{method:opt.method||"GET",headers:h,cache:"no-store",
-      body:opt.body===undefined?undefined:JSON.stringify(opt.body)}); }
-    catch(e){ throw offline(); }
-    if(r.status===401&&!retried){ await refresh(); return call(path,opt,true); }
     if(!r.ok) throw await readErr(r);
-    const t=r.status===204?"":await r.text();
+    const t=await r.text();
     return t?JSON.parse(t):null;
   }
-  const mine=()=>"user_id=eq."+enc(st.uid);
   async function uploadMedia(doc){
     const need=[...cloudRefs(doc)].filter(h=>!known.has(h));
-    for(let i=0;i<need.length;i+=40){
-      const part=need.slice(i,i+40);
-      const have=await call("/rest/v1/lt_media?select=hash&"+mine()+"&hash=in.("+part.join(",")+")")||[];
-      have.forEach(x=>known.add(x.hash));
+    for(let i=0;i<need.length;i+=100){
+      const have=await rpc("lt_media_have",{p_hashes:need.slice(i,i+100)});
+      (Array.isArray(have)?have:[]).forEach(h=>known.add(String(h)));
     }
     for(const h of need){
       if(known.has(h)) continue;
       if(!(h in cache)) throw new Error("An image for a look went missing before it could be uploaded.");
-      await call("/rest/v1/lt_media?on_conflict=user_id,hash",{method:"POST",
-        prefer:"resolution=ignore-duplicates,return=minimal",body:{user_id:st.uid,hash:h,data:cache[h]}});
+      await rpc("lt_media_put",{p_hash:h,p_data:cache[h]});
       known.add(h);
     }
   }
   async function fetchMedia(doc){
     const need=[...cloudRefs(doc)].filter(h=>!(h in cache));
     for(let i=0;i<need.length;i+=6){
-      const got=await call("/rest/v1/lt_media?select=hash,data&"+mine()+"&hash=in.("+need.slice(i,i+6).join(",")+")")||[];
-      // a row only counts if its content really has that hash
-      got.forEach(x=>{ if(x&&typeof x.data==="string"&&cloudHash(x.data)===x.hash){ cache[x.hash]=x.data; known.add(x.hash); } });
+      const got=await rpc("lt_media_get",{p_hashes:need.slice(i,i+6)});
+      // an image only counts if its content really has that hash
+      (Array.isArray(got)?got:[]).forEach(x=>{ if(x&&typeof x.data==="string"&&cloudHash(x.data)===x.hash){ cache[x.hash]=x.data; known.add(x.hash); } });
     }
     const miss=need.filter(h=>!(h in cache));
     if(miss.length) throw new Error(miss.length+" image(s) for these looks couldn't be downloaded yet.");
   }
-  // false = the cloud moved on first (or the row appeared): pull + merge, then try again
+  // false = the cloud moved on first: pull + merge, then try again
   async function push(doc,rev){
     emit("syncing");
     await uploadMedia(doc);
-    const body={data:doc,rev:rev+1,updated_by:st.device||""};
-    const res=rev===0
-      ? await call("/rest/v1/lt_library?on_conflict=user_id&select=rev",{method:"POST",
-          prefer:"return=representation,resolution=ignore-duplicates",body:Object.assign({user_id:st.uid},body)})
-      : await call("/rest/v1/lt_library?"+mine()+"&rev=eq."+rev+"&select=rev",{method:"PATCH",
-          prefer:"return=representation",body});
-    if(!Array.isArray(res)||!res.length) return false;
-    st.rev=Number(res[0].rev)||rev+1; st.base=cloudIndex(doc); st.by=st.device||""; save();
+    const res=await rpc("lt_sync_put",{p_rev:rev,p_data:doc,p_by:st.device||""});
+    if(!res||res.ok!==true) return false;
+    st.rev=Number(res.rev)||rev+1; st.base=cloudIndex(doc); st.by=st.device||""; save();
     return true;
   }
   function localDoc(){
@@ -1937,10 +1922,8 @@ function createCloudSync(o){
     return doc;
   }
   async function once(){
-    if(st.exp&&o.now()>st.exp-60000) await refresh();
-    const head=await call("/rest/v1/lt_library?select=rev&"+mine());
-    const rRev=Array.isArray(head)&&head[0]?Number(head[0].rev)||0:0;
-    const myRev=st.rev||0;
+    const head=await rpc("lt_sync_head")||{};
+    const rRev=Number(head.rev)||0, myRev=st.rev||0;
     if(rRev===myRev&&!touched) return true;
     const g=gen; touched=false;
     const L=localDoc(), dirty=!st.base||!cloudSameIndex(cloudIndex(L),st.base);
@@ -1950,13 +1933,13 @@ function createCloudSync(o){
     }
     // the cloud moved on: pull it, merge in anything of ours, put the result here, push it back
     emit("syncing");
-    const rows=await call("/rest/v1/lt_library?select=rev,data,updated_by&"+mine());
-    const row=Array.isArray(rows)&&rows[0];
-    if(!row){ st.rev=0; st.base=null; save(); touched=true; return false; }   // the row went away: start over
+    const row=await rpc("lt_sync_get")||{};
     const rowRev=Number(row.rev)||0;
-    // Not a library at all (hand-edited, truncated)? Cleaned, it would read as "every look
-    // was deleted" and the merge would empty this PC. Never merge it: write this PC's back.
-    if(!row.data||typeof row.data!=="object"||!Array.isArray(row.data.folders)){
+    // an empty library (made fresh, never written): this PC's looks go up as they are
+    if(!rowRev||row.data==null){ st.rev=rowRev; st.base=null; save(); return await push(L,rowRev); }
+    // Not a library at all (hand-edited)? Cleaned, it would read as "every look was
+    // deleted" and the merge would empty this PC. Never merge it: write this PC's back.
+    if(typeof row.data!=="object"||!Array.isArray(row.data.folders)){
       st.rev=rowRev; st.base=null; save();
       return await push(L,rowRev);
     }
@@ -1973,12 +1956,12 @@ function createCloudSync(o){
     }
     // This PC now holds M, and R is what it was merged against, so R is the base. If the
     // push below fails (offline), the next round sees M != R and pushes it then.
-    st.rev=rowRev; st.base=cloudIndex(R); st.by=String(row.updated_by||""); save();
+    st.rev=rowRev; st.base=cloudIndex(R); st.by=String(row.by||""); save();
     if(!cloudSameIndex(cloudIndex(M),st.base)&&!(await push(M,rowRev))) return false;
     return true;
   }
   function syncNow(){
-    if(!st.rt) return Promise.resolve(pub());
+    if(!st.code) return Promise.resolve(pub());
     if(busy){ again=true; return busy; }
     busy=(async()=>{
       let n=0;
@@ -1987,59 +1970,55 @@ function createCloudSync(o){
         st.last=o.now(); save(); emit("ok");
       }catch(e){
         if(e.offline) emit("offline","No connection - your looks are saved on this PC and will sync when it's back.");
-        else if(e.signedOut){ stop(); emit("off",e.message); }
-        else if(e.status===404||/lt_library|lt_media/.test(e.message)&&/exist|schema cache/i.test(e.message))
-          emit("error","This database has no lower-thirds sync tables yet. Run supabase/lt-sync.sql in it first.");
+        else if(e.badCode){
+          // the code was replaced (lt_library_key run again): stop, keep every look here
+          st.code=""; save(); stop();
+          emit("off","This PC's sync code was replaced. Paste the new setup code to keep syncing - your looks are still saved on this PC.");
+        }
+        else if(e.noSetup) emit("error","This database has no lower-thirds sync yet. Run supabase/lt-sync.sql in it first.");
         else emit("error",e.message||String(e));
       }
     })().then(()=>{ busy=null; return pub(); });
     return busy;
   }
-  function touch(){ gen++; touched=true; if(!st.rt) return; clearTimeout(soon); soon=setTimeout(()=>syncNow(),1200); }
+  function touch(){ gen++; touched=true; if(!st.code) return; clearTimeout(soon); soon=setTimeout(()=>syncNow(),1200); }
   function onWake(){ syncNow(); }
   function start(){
-    if(!st.rt) return;
+    if(!st.code) return;
     if(!poll) poll=setInterval(()=>syncNow(),CLOUD_POLL_MS);
     if(!started&&typeof window!=="undefined"){ started=true;
       window.addEventListener("online",onWake); window.addEventListener("focus",onWake); }
     syncNow();
   }
   function stop(){ if(poll){ clearInterval(poll); poll=null; } clearTimeout(soon); }
-  async function signIn(url,key,email,password,device){
-    url=String(url||"").trim().replace(/\/+$/,""); key=String(key||"").trim(); email=String(email||"").trim();
-    if(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(url)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(url))
-      throw new Error("The address should look like https://xxxx.supabase.co");
-    if(!key) throw new Error("Paste the project's public key (it starts sb_publishable_).");
-    if(!email||!password) throw new Error("Enter the email and password of the account to sync with.");
-    let r;
-    try{ r=await o.fetch(url+"/auth/v1/token?grant_type=password",{method:"POST",
-      headers:{"apikey":key,"Content-Type":"application/json"},body:JSON.stringify({email,password})}); }
-    catch(e){ throw new Error("Couldn't reach "+url+" - check the address and this PC's internet."); }
-    if(!r.ok){
-      const e=await readErr(r);
-      if(/invalid.*credentials|invalid_grant/i.test(e.message+" "+(e.code||""))) throw new Error("Wrong email or password.");
-      if(r.status===401||/api ?key/i.test(e.message)) throw new Error("That public key isn't accepted by "+url+".");
+  // Checks the setup code against the server BEFORE taking it, so a typo leaves this PC as it was.
+  async function connect(setup,device){
+    const c=cloudParseSetup(setup);
+    if(!c) throw new Error("That isn't a setup code. It's one long line that starts with lt-sync: - paste all of it.");
+    if(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(c.url)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(c.url))
+      throw new Error("That setup code has a strange address in it ("+c.url+"). Copy it again.");
+    let head;
+    try{ head=await rpc("lt_sync_head",null,c)||{}; }
+    catch(e){
+      if(e.offline) throw new Error("Couldn't reach "+c.url+" - check this PC's internet.");
+      if(e.badCode) throw new Error("That setup code isn't valid any more - copy the current one from a PC that's syncing.");
+      if(e.noSetup) throw new Error("This database has no lower-thirds sync yet. Run supabase/lt-sync.sql in it first.");
+      if(e.badKey) throw new Error("The key in that setup code isn't accepted by "+c.url+".");
       throw e;
     }
-    const j=await r.json();
-    const prev={uid:st.uid,url:st.url};
-    st.url=url; st.key=key; st.email=email;
+    // a different library: what this PC last synced means nothing there
+    if(head.id!==st.lib||c.url!==st.url){ st.rev=0; st.base=null; st.by=""; st.last=0; known.clear(); }
+    st.url=c.url; st.key=c.key; st.code=c.code; st.lib=head.id||""; st.name=String(head.name||"");
     st.device=String(device||st.device||cloudDeviceGuess()).trim().slice(0,40)||cloudDeviceGuess();
-    takeSession(j);
-    // a different account or project: what this PC last synced means nothing there
-    if(prev.uid!==st.uid||prev.url!==st.url){ st.rev=0; st.base=null; st.by=""; st.last=0; known.clear(); }
     save(); touched=true; emit("idle");
     start();
     return syncNow();
   }
-  async function signOut(){
-    stop();
-    const at=st.at;
-    st.at=""; st.rt=""; save(); emit("off");
-    if(at&&st.url){ try{ await o.fetch(st.url+"/auth/v1/logout",{method:"POST",headers:{"apikey":st.key,"Authorization":"Bearer "+at}}); }catch(e){} }
-  }
+  // Only forgets the code on this PC: nothing changes on the server or on the other PCs.
+  function disconnect(){ stop(); st.code=""; save(); emit("off"); }
+  function setupCode(){ return st.code?cloudSetupCode(st.url,st.key,st.code):""; }
   function setDevice(name){ st.device=String(name||"").trim().slice(0,40)||cloudDeviceGuess(); save(); emit(status.state,status.msg); }
-  return {signIn,signOut,syncNow,touch,start,stop,setDevice,status:pub};
+  return {connect,disconnect,setupCode,syncNow,touch,start,stop,setDevice,status:pub};
 }
 
 // served by relay over http(s); standalone over file://
@@ -6179,7 +6158,7 @@ if(!isOutput){
   }
   function cloudLine(s){
     const now=Date.now();
-    if(!s.signedIn) return s.msg?{cls:"err",txt:"Cloud sync: signed out",op:"Sync signed out"}:{cls:"",txt:"Cloud sync: off",op:""};
+    if(!s.signedIn) return s.msg?{cls:"err",txt:"Cloud sync: stopped",op:"Sync stopped"}:{cls:"",txt:"Cloud sync: off",op:""};
     if(s.state==="syncing") return {cls:"warn",txt:"Cloud: syncing…",op:"Syncing looks…"};
     if(s.state==="idle") return {cls:"warn",txt:"Cloud: connecting…",op:"Connecting…"};
     if(s.state==="offline") return {cls:"warn",txt:"Cloud: offline · synced "+cloudAgo(s.last,now),op:"Sync offline"};
@@ -6219,46 +6198,42 @@ if(!isOutput){
     const fld=(label,inp)=>el("div",null,[el("label",{class:"fld",text:label}),inp]);
     if(s.signedIn){
       const stat=el("div",{class:"cloudstat",id:"cloudStat"}); paintCloudStat(stat,s); body.push(stat);
-      body.push(el("p",{class:"hint",text:"Signed in as "+s.email+". Every PC signed in to this account has the same presets."}));
+      body.push(el("p",{class:"hint",text:"Syncing with the \u201c"+(s.library||"Lower thirds")+"\u201d library. Every PC with its setup code has the same presets."}));
       const dev=el("input",{type:"text","data-cloud":"device",value:s.device,maxlength:"40"});
       dev.oninput=()=>cloud.setDevice(dev.value);
       body.push(fld("This PC's name (the other PCs see it)",dev));
       const now=el("button",{class:"btn sm","data-cloud":"sync",html:svg("refresh")+" Sync now"});
       now.onclick=()=>{ now.disabled=true; cloud.syncNow().then(()=>{ now.disabled=false; }); };
       const copy=el("button",{class:"btn ghost sm","data-cloud":"copy",text:"Copy setup code",
-        title:"The address and public key in one line, to paste on the next PC (no password in it)"});
+        title:"For setting up another PC. It's the key to these presets - keep it private, like a password."});
       copy.onclick=()=>{
-        const code=cloudSetupCode(s.url,s.key);
+        const code=cloud.setupCode();
         const done=()=>{ copy.textContent="Copied"; setTimeout(()=>{ copy.textContent="Copy setup code"; },1500); };
-        if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done,()=>askText("Setup code for the next PC:",code,"Done"));
-        else askText("Setup code for the next PC:",code,"Done");
+        const show=()=>askText("Setup code for another PC (private - anyone with it can change these presets):",code,"Done");
+        if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done,show);
+        else show();
       };
-      const out=el("button",{class:"btn ghost sm","data-cloud":"signout",text:"Sign out"});
+      const out=el("button",{class:"btn ghost sm","data-cloud":"signout",text:"Stop syncing"});
       out.onclick=()=>{
-        if(!confirm("Stop syncing this PC?\n\nIts presets stay here exactly as they are; they just stop following the other PCs until you sign in again."))return;
-        cloud.signOut().then(rerenderCloud);
+        if(!confirm("Stop syncing this PC?\n\nIts presets stay here exactly as they are; they just stop following the other PCs until you paste the setup code again. Nothing changes on the other PCs."))return;
+        cloud.disconnect(); rerenderCloud();
       };
       body.push(el("div",{class:"row",style:"flex-wrap:wrap;gap:8px;margin-top:8px"},[now,copy,out]));
     } else {
-      body.push(el("p",{class:"hint",text:"Keep the same presets on every PC. Sign in here and on your other PCs with the same account, and a look you save, change or delete on one shows up on the others within about 15 seconds."}));
+      body.push(el("p",{class:"hint",text:"Keep the same presets on every PC. Paste the setup code here and on your other PCs, and a look you save, change or delete on one shows up on the others within about 15 seconds."}));
       const msg=el("div",{class:"cloudmsg",id:"cloudMsg",text:s.msg||""});
-      const fUrl=el("input",{type:"text","data-cloud":"url",value:s.url||"",placeholder:"https://xxxx.supabase.co  or a setup code"});
-      const fKey=el("input",{type:"text","data-cloud":"key",value:s.key||"",placeholder:"sb_publishable_…"});
-      const fEmail=el("input",{type:"email","data-cloud":"email",value:s.email||"",autocomplete:"username"});
-      const fPass=el("input",{type:"password","data-cloud":"password",autocomplete:"current-password"});
+      const fCode=el("input",{type:"password","data-cloud":"code",placeholder:"lt-sync:…",autocomplete:"off",spellcheck:"false"});
       const fDev=el("input",{type:"text","data-cloud":"device",value:s.device||cloudDeviceGuess(),maxlength:"40"});
-      // a pasted setup code fills in the address AND the key
-      fUrl.oninput=()=>{ const c=cloudParseSetup(fUrl.value); if(c){ fUrl.value=c.url; fKey.value=c.key; fEmail.focus(); } };
-      const go=el("button",{class:"btn primary sm","data-cloud":"signin",text:"Sign in & sync"});
+      const go=el("button",{class:"btn primary sm","data-cloud":"signin",text:"Connect & sync"});
       go.onclick=()=>{
-        go.disabled=true; go.textContent="Signing in…"; msg.textContent="";
-        cloud.signIn(fUrl.value,fKey.value,fEmail.value,fPass.value,fDev.value)
-          .then(()=>{ fPass.value=""; rerenderCloud(); })
-          .catch(e=>{ go.disabled=false; go.textContent="Sign in & sync"; msg.textContent=String((e&&e.message)||e); });
+        go.disabled=true; go.textContent="Connecting…"; msg.textContent="";
+        cloud.connect(fCode.value,fDev.value)
+          .then(()=>{ fCode.value=""; rerenderCloud(); })
+          .catch(e=>{ go.disabled=false; go.textContent="Connect & sync"; msg.textContent=String((e&&e.message)||e); });
       };
-      fPass.onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); go.click(); } };
-      body.push(fld("Project address",fUrl),fld("Public key",fKey),fld("Email",fEmail),fld("Password",fPass),
-        fld("This PC's name",fDev),el("div",{class:"row",style:"margin-top:8px"},[go]),msg);
+      fCode.onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); go.click(); } };
+      body.push(fld("Setup code",fCode),fld("This PC's name",fDev),el("div",{class:"row",style:"margin-top:8px"},[go]),msg,
+        el("p",{class:"hint",text:"The setup code comes from a PC that's already syncing (Cloud sync \u2192 Copy setup code). Keep it private: anyone with it can change these presets."}));
     }
     body.push(el("p",{class:"hint",html:"<b>Syncs:</b> preset folders and saved looks (images you imported travel with them) and the ProPresenter label list. "+
       "<b>Stays on this PC:</b> Preview, Program, the ProPresenter connection, SDI and hotkeys. "+

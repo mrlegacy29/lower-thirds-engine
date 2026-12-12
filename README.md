@@ -66,20 +66,23 @@ so it opens straight away, without the Open Anyway step.
 
 ### Same presets on every PC (Cloud sync)
 
-Sign in on each PC (say the stream PC at church and the laptop at home) with the
-same account. Your saved looks then stay the same everywhere: save, change, rename
-or delete a look on one PC and the others have it within about 15 seconds. In
-Showcaller/Simple view the Looks grid updates by itself.
+Paste the same **setup code** into each PC (say the stream PC at church and the
+laptop at home). Your saved looks then stay the same everywhere: save, change,
+rename or delete a look on one PC and the others have it within about 15 seconds.
+In Showcaller/Simple view the Looks grid updates by itself. There's no account and
+no password: the setup code is the key.
 
-- **First PC:** open **Cloud sync** in the side panel. Enter the database's
-  **Project address** and **Public key**, then your **Email** and **Password**, and
-  click **Sign in & sync**. Give the PC a name ("Church PC", "Mac") so the other PCs
-  can show where a change came from.
-- **Each other PC:** on a PC that's already signed in, click **Copy setup code**.
-  Paste the code into **Project address** on the new PC; it fills in the address and
-  key. Then sign in. Looks that already existed on both PCs are matched by name, not
-  doubled. If the same name has different content, both copies are kept and this PC's
-  copy is named after it.
+- **Each PC:** open **Cloud sync** in the side panel, paste the **Setup code** (one
+  long line starting `lt-sync:`), give the PC a name ("Church PC", "Mac") so the
+  other PCs can show where a change came from, and click **Connect & sync**.
+- **Another PC later:** on a PC that's already syncing, click **Copy setup code**
+  and paste it on the new one. Looks that already existed on both PCs are matched
+  by name, not doubled. If the same name has different content, both copies are
+  kept and this PC's copy is named after it.
+- **Keep the setup code private**, like a password: anyone who has it can change
+  these presets. If it gets out, make a new one (below); every PC then stops
+  syncing, keeps its looks, and picks up where it left off once the new code is
+  pasted.
 - **What syncs:** preset folders, saved looks (imported images travel inside them),
   and the ProPresenter label list. So at home you can bind a look to a label you
   only saw at church.
@@ -92,13 +95,23 @@ Showcaller/Simple view the Looks grid updates by itself.
 - **Both PCs changed things?** Each look is merged on its own. Changes to different
   looks on the two PCs are both kept. A look deleted on one PC and edited on the
   other is kept. If both PCs edited the *same* look, the edit that syncs last wins.
+- **Stop syncing** (in the panel) only forgets the code on that PC. Its looks stay,
+  and nothing changes anywhere else.
 - **Undo a bad change:** the database keeps the last 40 versions of the library
   (`lt_library_history`).
 
-Setting up a database: any Supabase project works. Run
-[`supabase/lt-sync.sql`](supabase/lt-sync.sql) once in its SQL editor, and sign in
-with a user from its **Authentication** list. Each login sees only its own
-library, and the public key on its own reads nothing.
+Setting up a database: any Supabase project works, including one that already runs
+something else. [`supabase/lt-sync.sql`](supabase/lt-sync.sql) adds only its own
+three `lt_` tables and `lt_` functions and changes nothing else (no logins, no other
+tables, no migration history). Run it once in the project's SQL editor, then:
+
+```sql
+select public.lt_library_key('Lower thirds', 'https://<ref>.supabase.co', '<publishable key>');
+```
+
+It returns the setup code. Run the same line again to replace the code. The public
+key can't read or write the tables at all: every call goes through a function that
+needs the sync code, and the database stores only a hash of it.
 
 ### Routing by ProPresenter group (or slide label)
 

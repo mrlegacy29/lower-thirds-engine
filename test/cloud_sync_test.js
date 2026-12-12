@@ -1,23 +1,25 @@
-// Cloud sync: the preset library follows the LOGIN, so the home Mac and the church stream PC
-// have the same saved looks (lt.html "Cloud sync", tables in supabase/lt-sync.sql).
+// Cloud sync: the preset library follows a SETUP CODE, so the home Mac and the church stream
+// PC have the same saved looks (lt.html "Cloud sync", functions in supabase/lt-sync.sql).
 //
-// Two consoles in jsdom - "Mac" and "Church" - share a fake Supabase (auth + PostgREST, with
-// the row-level security and the rev compare-and-set the real tables enforce). Pinned here:
+// Two consoles in jsdom - "Mac" and "Church" - share a fake Supabase that behaves like the
+// lt_ functions: every call is POST /rest/v1/rpc/lt_..., the sync code picks the library (an
+// unknown one is refused), and lt_sync_put is a compare-and-set on rev. Pinned here:
 //   - the pure pieces: hashing, canonical JSON, image packing, the three-way merge (every
 //     edit/delete/move combination), first-sync adoption, cleaning a hostile cloud document,
-//     the setup code;
-//   - signing in (wrong password, bad key, setup code paste) and what is stored (never the
-//     password);
+//     the setup code (as the app makes it and as the database makes it);
+//   - connecting (not a setup code, a replaced code, a wrong key, a strange address, no
+//     internet) and what is stored (the code only in the sync settings, no login token sent);
 //   - the first upload: images stored once by hash, the doc holds references, per-PC things
 //     (the ProPresenter connection, Preview) never travel;
-//   - a second PC joining: one "My Presets", a pack added on both not doubled, duplicate ids
-//     made unique, images back inline;
+//   - a second PC joining with the code copied from the first: one "My Presets", a pack added
+//     on both not doubled, duplicate ids made unique, images back inline;
 //   - a look saved on one PC reaching the other's presets panel and operator grid, without
 //     stealing focus from the field being typed in;
 //   - concurrent edits on both PCs, delete-vs-edit, same-look-on-both, a save made while a
 //     download is in flight, a naming dialog holding the apply back;
-//   - offline, an expired session (refreshed), a dead session (signed out, looks kept), a
-//     database without the tables, a tampered image, a garbage cloud row;
+//   - offline, a replaced sync code (stopped, looks kept, the new code resumes), a database
+//     without the functions, a tampered image, a garbage cloud row, Stop syncing, another
+//     library's code;
 //   - the OBS output page never talks to the cloud.
 const fs = require('fs'), path = require('path');
 const { JSDOM } = require('jsdom');
@@ -33,88 +35,54 @@ async function waitFor(fn, ms) { const t0 = Date.now(); while (Date.now() - t0 <
 const URL0 = 'https://fake-project.supabase.co', KEY = 'sb_publishable_TESTKEY';
 function fakeSupabase() {
   const S = {
-    users: { 'brandon@example.org': { id: '11111111-1111-4111-8111-111111111111', password: 'right-password' },
-             'someone@example.org': { id: '22222222-2222-4222-8222-222222222222', password: 'pw2' } },
-    at: new Map(), rt: new Map(), lib: new Map(), media: new Map(), hist: [],
-    down: false, noTables: false, tamper: null, onRowRead: null, log: [], n: 0
+    codes: new Map(), lib: new Map(), media: new Map(), hist: [],
+    down: false, noSetup: false, tamper: null, onRowRead: null, sawAuth: false, log: [], n: 0
   };
-  const tok = (p) => p + (++S.n) + Math.random().toString(36).slice(2, 8);
-  function session(uid, email) {
-    const a = tok('at'), r = tok('rt');
-    S.at.set(a, { uid, exp: Date.now() + 3600e3 }); S.rt.set(r, uid);
-    return { access_token: a, refresh_token: r, expires_in: 3600, token_type: 'bearer', user: { id: uid, email } };
-  }
+  const newCode = () => 'lt_' + Array.from({ length: 64 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+  // lt_library_key: a new library, or a new code for an existing one (the old code stops working)
+  S.makeLibrary = (name) => { const id = 'lib-' + (++S.n), c = newCode(); S.lib.set(id, { id, name, data: null, rev: 0, by: '' }); S.codes.set(c, id); return { id, code: c }; };
+  S.rotate = (id) => { S.codes.forEach((v, k) => { if (v === id) S.codes.delete(k); }); const c = newCode(); S.codes.set(c, id); return c; };
   const res = (status, body) => Promise.resolve({ ok: status >= 200 && status < 300, status,
     text: () => Promise.resolve(body == null ? '' : (typeof body === 'string' ? body : JSON.stringify(body))),
     json: () => Promise.resolve(typeof body === 'string' ? JSON.parse(body) : body) });
-  const q = (u) => { const o = {}; new URL(u).searchParams.forEach((v, k) => { o[k] = v; }); return o; };
-  const pick = (row, sel) => { const o = {}; String(sel || '*').split(',').forEach(c => { if (c in row) o[c] = row[c]; }); return o; };
+  const copy = (o) => JSON.parse(JSON.stringify(o));
+  const FNS = ['lt_sync_head', 'lt_sync_get', 'lt_sync_put', 'lt_media_have', 'lt_media_get', 'lt_media_put'];
   S.fetch = async (u, opt) => {
     opt = opt || {}; const h = opt.headers || {}, m = opt.method || 'GET';
-    S.log.push(m + ' ' + u.replace(URL0, ''));
+    const p = new URL(u).pathname, fn = p.replace('/rest/v1/rpc/', '');
+    S.log.push(m + ' ' + p);
     await sleep(1);
     if (S.down) throw new TypeError('Failed to fetch');
+    if (h.Authorization || h.authorization) S.sawAuth = true;
     if (h.apikey !== KEY) return res(401, { message: 'Invalid API key' });
-    const p = new URL(u).pathname, Q = q(u);
-    const body = opt.body ? JSON.parse(opt.body) : null;
-    if (p === '/auth/v1/token' && Q.grant_type === 'password') {
-      const usr = S.users[body.email];
-      if (!usr || usr.password !== body.password) return res(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
-      return res(200, session(usr.id, body.email));
+    if (m !== 'POST' || p.indexOf('/rest/v1/rpc/') !== 0 || S.noSetup || FNS.indexOf(fn) < 0)
+      return res(404, { code: 'PGRST202', message: 'Could not find the function public.' + fn + '(p_code) in the schema cache' });
+    const b = JSON.parse(opt.body || '{}');
+    const id = S.codes.get(b.p_code), row = id && S.lib.get(id);
+    if (!row) return res(403, { code: '28000', message: 'lt_sync: unknown sync code' });
+    if (fn === 'lt_sync_head') return res(200, { id: row.id, name: row.name, rev: row.rev, by: row.by });
+    if (fn === 'lt_sync_get') {
+      if (S.onRowRead) { const f = S.onRowRead; S.onRowRead = null; await f(); }
+      return res(200, { rev: row.rev, by: row.by, data: row.data == null ? null : copy(row.data) });
     }
-    if (p === '/auth/v1/token' && Q.grant_type === 'refresh_token') {
-      const uid = S.rt.get(body.refresh_token);
-      if (!uid) return res(400, { code: 400, error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' });
-      S.rt.delete(body.refresh_token);                       // rotation: a refresh token works once
-      const email = Object.keys(S.users).find(e => S.users[e].id === uid);
-      return res(200, session(uid, email));
+    if (fn === 'lt_sync_put') {
+      const d = b.p_data;
+      if (!d || typeof d !== 'object' || Array.isArray(d) || !Array.isArray(d.folders)) return res(400, { code: '22023', message: 'lt_sync: that is not a preset library' });
+      if (row.rev !== b.p_rev) return res(200, { ok: false, rev: row.rev });
+      if (row.data != null) S.hist.push(copy(row));
+      Object.assign(row, { data: copy(d), rev: row.rev + 1, by: String(b.p_by || '').slice(0, 80) });
+      return res(200, { ok: true, rev: row.rev });
     }
-    if (p === '/auth/v1/logout') return res(204, null);
-    // PostgREST
-    const a = S.at.get(String(h.Authorization || '').replace(/^Bearer /, ''));
-    if (!a || a.exp < Date.now()) return res(401, { code: 'PGRST303', message: 'JWT expired' });
-    const uid = a.uid;
-    const table = p.replace('/rest/v1/', '');
-    if (S.noTables) return res(404, { code: 'PGRST205', message: "Could not find the table 'public." + table + "' in the schema cache" });
-    const own = (Q.user_id || '').replace(/^eq\./, '');
-    if (table === 'lt_library') {
-      const row = S.lib.get(uid);
-      if (m === 'GET') {
-        if (own !== uid || !row) return res(200, []);
-        if (/data/.test(Q.select) && S.onRowRead) { const f = S.onRowRead; S.onRowRead = null; await f(); }
-        return res(200, [pick(row, Q.select)]);
-      }
-      if (m === 'POST') {
-        if (body.user_id !== uid) return res(403, { code: '42501', message: 'new row violates row-level security policy for table "lt_library"' });
-        if (row) return res(201, []);                          // resolution=ignore-duplicates
-        S.lib.set(uid, { user_id: uid, data: JSON.parse(JSON.stringify(body.data)), rev: 1, updated_by: body.updated_by, updated_at: new Date().toISOString() });
-        return res(201, [{ rev: 1 }]);
-      }
-      if (m === 'PATCH') {
-        const want = Number((Q.rev || '').replace(/^eq\./, ''));
-        if (own !== uid || !row || row.rev !== want) return res(200, []);
-        if (body.rev !== row.rev + 1) return res(400, { code: 'P0001', message: 'lt_library: rev must go from ' + row.rev + ' to ' + (row.rev + 1) });
-        S.hist.push(JSON.parse(JSON.stringify(row)));
-        Object.assign(row, { data: JSON.parse(JSON.stringify(body.data)), rev: body.rev, updated_by: body.updated_by, updated_at: new Date().toISOString() });
-        return res(200, [{ rev: row.rev }]);
-      }
+    const hs = Array.isArray(b.p_hashes) ? b.p_hashes : [];
+    if (fn === 'lt_media_have') return res(200, hs.slice(0, 200).filter(x => S.media.has(id + ':' + x)));
+    if (fn === 'lt_media_get') return res(200, hs.slice(0, 12).filter(x => S.media.has(id + ':' + x)).map(x => {
+      let data = S.media.get(id + ':' + x); if (S.tamper === x) data = data.slice(0, -4) + 'AAAA';
+      return { hash: x, data }; }));
+    if (fn === 'lt_media_put') {
+      if (!/^[0-9a-f]{16,64}$/.test(b.p_hash) || String(b.p_data).slice(0, 5) !== 'data:') return res(400, { code: '22023', message: 'lt_sync: that is not an image' });
+      if (!S.media.has(id + ':' + b.p_hash)) S.media.set(id + ':' + b.p_hash, b.p_data);
+      return res(200, { ok: true });
     }
-    if (table === 'lt_media') {
-      if (m === 'GET') {
-        if (own !== uid) return res(200, []);
-        const hs = (Q.hash || '').replace(/^in\.\(|\)$/g, '').split(',').filter(Boolean);
-        return res(200, hs.filter(x => S.media.has(uid + ':' + x)).map(x => {
-          let data = S.media.get(uid + ':' + x); if (S.tamper === x) data = data.slice(0, -4) + 'AAAA';
-          return pick({ hash: x, data }, Q.select); }));
-      }
-      if (m === 'POST') {
-        if (body.user_id !== uid) return res(403, { code: '42501', message: 'row-level security' });
-        if (!/^[0-9a-f]{16,64}$/.test(body.hash) || String(body.data).slice(0, 5) !== 'data:') return res(400, { code: '23514', message: 'check constraint' });
-        if (!S.media.has(uid + ':' + body.hash)) S.media.set(uid + ':' + body.hash, body.data);
-        return res(201, null);
-      }
-    }
-    return res(404, { message: 'no route ' + m + ' ' + p });
   };
   return S;
 }
@@ -160,19 +128,22 @@ const lsJSON = (pc, k) => { try { return JSON.parse(pc.st.getItem(k)); } catch (
 const lib = (pc) => lsJSON(pc, 'pplt.presets.v2');
 const looks = (pc) => { const out = {}; ((lib(pc) || {}).folders || []).forEach(f => f.items.forEach(p => { out[p.id] = { name: p.name, folder: f.name, config: p.config }; })); return out; };
 const lookNames = (pc) => Object.values(looks(pc)).map(l => l.folder + '/' + l.name).sort();
-async function signIn(pc, email, pw, dev) {
-  type(pc, 'url', URL0); type(pc, 'key', KEY); type(pc, 'email', email); type(pc, 'password', pw);
+async function connect(pc, setup, dev) {
+  type(pc, 'code', setup);
   if (dev) type(pc, 'device', dev);
   field(pc, 'signin').click();
   await waitFor(() => status(pc).signedIn && status(pc).state === 'ok' || (cloudSec(pc).querySelector('#cloudMsg') || {}).textContent);
   await sleep(20);
 }
 async function sync(pc) { await pc.W.ltCloud.syncNow(); await sleep(5); return status(pc); }
-const serverDoc = (S, uid) => S.lib.get(uid || S.users['brandon@example.org'].id);
+let LIB = '';
+const serverDoc = (S, id) => S.lib.get(id || LIB);
 
 (async () => {
   const S = fakeSupabase();
-  const UID = S.users['brandon@example.org'].id;
+  const made = S.makeLibrary('Lower thirds');     // select public.lt_library_key('Lower thirds', ...)
+  LIB = made.id;
+  const CODE = made.code, SETUP = (c) => P.W.cloudSetupCode(URL0, KEY, c || CODE);
   // a throwaway console for the pure functions
   const P = boot(fakeSupabase(), 'pure', {});
   const W = P.W;
@@ -266,10 +237,17 @@ const serverDoc = (S, uid) => S.lib.get(uid || S.users['brandon@example.org'].id
     const cj = W.cloudCleanDoc(junk[5]);
     ok('a hostile cloud document is rebuilt from known-good pieces, never throws', fine && cj.folders.map(f => f.id).join() === 'ok,f2' &&
        cj.folders[1].items.map(p => p.id).join() === 'p3' && cj.pplib.labels.join() === 'a' && cj.pplib.groups.length === 0);
-    const code = W.cloudSetupCode(URL0, KEY);
-    ok('setup code round-trips the address and key, and holds nothing else', /^lt-sync:/.test(code) && JSON.stringify(W.cloudParseSetup(code)) === JSON.stringify({ url: URL0, key: KEY }) &&
-       Object.keys(JSON.parse(W.atob(code.slice(8)))).join() === 'u,k');
-    ok('a garbled setup code is ignored', W.cloudParseSetup('lt-sync:!!!') === null && W.cloudParseSetup('https://x') === null);
+    const C0 = 'lt_' + 'ab'.repeat(32);
+    const code = W.cloudSetupCode(URL0, KEY, C0);
+    ok('setup code round-trips the address, the key and the sync code', /^lt-sync:/.test(code) &&
+       JSON.stringify(W.cloudParseSetup(code)) === JSON.stringify({ url: URL0, key: KEY, code: C0 }) && Object.keys(JSON.parse(W.atob(code.slice(8)))).join() === 'u,k,c');
+    ok('a setup code pasted with line breaks or spaces in it still reads',
+       JSON.stringify(W.cloudParseSetup(' ' + code.slice(0, 30) + '\n  ' + code.slice(30) + ' ')) === JSON.stringify(W.cloudParseSetup(code)));
+    // what lt_library_key() hands back: jsonb text (its own key order and spacing), base64
+    const fromDb = 'lt-sync:' + Buffer.from('{"c": "' + C0 + '", "k": "' + KEY + '", "u": "' + URL0 + '"}').toString('base64');
+    ok('the setup code the database makes reads the same', JSON.stringify(W.cloudParseSetup(fromDb)) === JSON.stringify({ url: URL0, key: KEY, code: C0 }));
+    ok('a garbled setup code, or one without a proper sync code, is ignored', W.cloudParseSetup('lt-sync:!!!') === null && W.cloudParseSetup('https://x') === null &&
+       W.cloudParseSetup(W.cloudSetupCode(URL0, KEY, 'lt_short')) === null && W.cloudParseSetup(W.cloudSetupCode(URL0, KEY, '')) === null);
   }
 
   /* ======================================================= two PCs ================ */
@@ -297,51 +275,53 @@ const serverDoc = (S, uid) => S.lib.get(uid || S.users['brandon@example.org'].id
   const church = boot(S, 'Church', churchSeed(W));
   await sleep(80);
 
-  // ---------- signed out ----------
-  ok('signed out: the Cloud sync section offers a sign-in form', !!field(mac, 'url') && !!field(mac, 'password') && !!field(mac, 'signin'));
-  ok('signed out: the pill says off, the operator cell is hidden', mac.D.getElementById('cloudTxt').textContent === 'Cloud sync: off' && mac.D.getElementById('opCloud').style.display === 'none');
-  ok('signed out: booting makes no cloud request', S.log.length === 0);
+  // ---------- not connected ----------
+  ok('not connected: the Cloud sync section asks for the setup code (masked, like a password)', !!field(mac, 'code') && field(mac, 'code').type === 'password' && !!field(mac, 'signin'));
+  ok('not connected: the pill says off, the operator cell is hidden', mac.D.getElementById('cloudTxt').textContent === 'Cloud sync: off' && mac.D.getElementById('opCloud').style.display === 'none');
+  ok('not connected: booting makes no cloud request', S.log.length === 0);
   ok('the device name defaults to a guess for this PC', field(mac, 'device').value.length > 0);
 
-  // ---------- sign-in errors ----------
-  type(mac, 'url', URL0); type(mac, 'key', KEY); type(mac, 'email', 'brandon@example.org'); type(mac, 'password', 'nope');
-  field(mac, 'signin').click();
-  await waitFor(() => mac.D.getElementById('cloudMsg').textContent);
-  ok('a wrong password says so, and stays signed out', mac.D.getElementById('cloudMsg').textContent === 'Wrong email or password.' && !status(mac).signedIn);
-  type(mac, 'key', 'sb_publishable_WRONG'); type(mac, 'password', 'right-password');
-  field(mac, 'signin').click();
-  await waitFor(() => /key/.test(mac.D.getElementById('cloudMsg').textContent));
-  ok('a wrong public key says so', /public key isn't accepted/.test(mac.D.getElementById('cloudMsg').textContent));
-  type(mac, 'url', 'ftp://nope');
-  field(mac, 'signin').click();
-  await waitFor(() => /address/.test(mac.D.getElementById('cloudMsg').textContent));
-  ok('a malformed address is refused before anything is sent', /should look like https/.test(mac.D.getElementById('cloudMsg').textContent));
-  type(mac, 'url', W.cloudSetupCode(URL0, KEY));
-  ok('pasting a setup code fills in the address and the key', field(mac, 'url').value === URL0 && field(mac, 'key').value === KEY);
+  // ---------- connecting: errors ----------
+  const msgOf = (pc) => pc.D.getElementById('cloudMsg').textContent;
+  const tryCode = async (pc, setup, re) => { type(pc, 'code', setup); field(pc, 'signin').click(); await waitFor(() => re.test(msgOf(pc))); };
+  await tryCode(mac, 'hello there', /setup code/);
+  ok('something that isn\'t a setup code is refused before anything is sent', /isn't a setup code/.test(msgOf(mac)) && S.log.length === 0);
+  await tryCode(mac, W.cloudSetupCode('ftp://nope', KEY, CODE), /address/);
+  ok('a setup code with a strange address is refused before anything is sent', /strange address/.test(msgOf(mac)) && S.log.length === 0);
+  await tryCode(mac, SETUP('lt_' + '0'.repeat(64)), /valid/);
+  ok('a code the server doesn\'t know (replaced) says so, and stays off', /isn't valid any more/.test(msgOf(mac)) && !status(mac).signedIn);
+  await tryCode(mac, W.cloudSetupCode(URL0, 'sb_publishable_WRONG', CODE), /key/);
+  ok('a wrong public key says so', /key in that setup code isn't accepted/.test(msgOf(mac)));
+  S.down = true; await tryCode(mac, SETUP(), /reach/); S.down = false;
+  ok('no internet says so', /Couldn't reach/.test(msgOf(mac)) && !status(mac).signedIn);
+  ok('a failed paste leaves nothing behind on this PC', !(lsJSON(mac, 'pplt.cloud.v1') || {}).code && serverDoc(S).rev === 0);
 
-  // ---------- Mac signs in: the first upload ----------
+  // ---------- Mac connects: the first upload ----------
   const before = JSON.stringify(lib(mac));
-  await signIn(mac, 'brandon@example.org', 'right-password', 'Mac');
+  S.log.length = 0;
+  await connect(mac, SETUP(), 'Mac');
   let row = serverDoc(S);
-  ok('Mac signs in and syncs', status(mac).signedIn && status(mac).state === 'ok' && !!row, JSON.stringify(status(mac)));
-  ok('the library went up as revision 1, labelled with the PC', row && row.rev === 1 && row.updated_by === 'Mac');
+  ok('Mac connects and syncs', status(mac).signedIn && status(mac).state === 'ok' && !!row && row.rev > 0, JSON.stringify(status(mac)));
+  ok('the library went up as revision 1, labelled with the PC', row && row.rev === 1 && row.by === 'Mac');
+  ok('every request is a POST to an lt_ function, with the public key and no login token', S.log.length > 0 &&
+     S.log.every(l => /^POST \/rest\/v1\/rpc\/lt_(sync|media)_[a-z]+$/.test(l)) && !S.sawAuth, S.log.join(' '));
   const docTxt = JSON.stringify(row && row.data);
   ok('the cloud doc holds image REFERENCES, not the images', docTxt.indexOf('iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB') < 0 && /ltmedia:v1:[0-9a-f]{28}/.test(docTxt));
-  ok('each image is stored once, though two looks share it', [...S.media.keys()].filter(k => k.indexOf(UID) === 0).length === 2);
+  ok('each image is stored once, though two looks share it', [...S.media.keys()].filter(k => k.indexOf(LIB + ':') === 0).length === 2);
   ok('per-PC things never travel: no ProPresenter connection, no Preview, no folder open/closed state',
      docTxt.indexOf('10.0.0.99') < 0 && !/"conn"/.test(docTxt) && !/"_open"/.test(docTxt) && !('preview' in row.data));
   ok('Mac\'s own presets are untouched by the upload', JSON.stringify(lib(mac)) === before);
   ok('the labels went up too', JSON.stringify(row.data.pplib) === JSON.stringify({ labels: ['Scripture'], groups: ['Verse'] }));
-  const stored = mac.st.getItem('pplt.cloud.v1') || '';
-  ok('the password is stored nowhere', Object.values(mac.st._mem).every(v => v.indexOf('right-password') < 0) && stored.length > 0);
-  ok('signed in: the section says who, the pill says synced', /Signed in as brandon@example.org/.test(cloudSec(mac).textContent) &&
+  ok('the sync code is kept only in the sync settings', Object.keys(mac.st._mem).filter(k => mac.st._mem[k].indexOf(CODE) >= 0).join() === 'pplt.cloud.v1');
+  ok('connected: the section names the library, the pill says synced', /Syncing with the \u201cLower thirds\u201d library/.test(cloudSec(mac).textContent) &&
      /^Cloud: synced just now/.test(mac.D.getElementById('cloudTxt').textContent) && mac.D.getElementById('cloudPill').className === 'relaypill on');
-  ok('signed in: the form (and its password field) is gone', !field(mac, 'password') && !!field(mac, 'sync'));
-  ok('Copy setup code copies address + key', (field(mac, 'copy').click(), await sleep(10), W.cloudParseSetup(mac.log.copied || '') !== null));
+  ok('connected: the code field is gone', !field(mac, 'code') && !!field(mac, 'sync') && cloudSec(mac).textContent.indexOf(CODE) < 0);
+  ok('Copy setup code copies the whole setup code, and warns it\'s private', (field(mac, 'copy').click(), await sleep(10), (W.cloudParseSetup(mac.log.copied || '') || {}).code === CODE) &&
+     /private/.test(field(mac, 'copy').title));
 
-  // ---------- Church joins ----------
-  await signIn(church, 'brandon@example.org', 'right-password', 'Church PC');
-  ok('Church signs in and syncs', status(church).state === 'ok', JSON.stringify(status(church)));
+  // ---------- Church joins, with the code copied on the Mac ----------
+  await connect(church, mac.log.copied, 'Church PC');
+  ok('Church connects and syncs', status(church).state === 'ok', JSON.stringify(status(church)));
   const cl = lib(church);
   ok('Church now has Mac\'s looks AND its own', JSON.stringify(lookNames(church)) === JSON.stringify(
      ['Christmas/Snow', 'Imported/Copy one', 'Imported/Copy two', 'My Presets/Announcements', 'My Presets/Sermon', 'My Presets/Worship']), JSON.stringify(lookNames(church)));
@@ -349,7 +329,7 @@ const serverDoc = (S, uid) => S.lib.get(uid || S.users['brandon@example.org'].id
   const ids = []; cl.folders.forEach(f => f.items.forEach(p => ids.push(p.id)));
   ok('the two looks that shared an id now have their own', new Set(ids).size === ids.length);
   ok('images came back inline, byte for byte', looks(church).pA.config.bgImage === IMG && looks(church).x1.config.bgImage === IMG2);
-  ok('the merge went back up as revision 2', serverDoc(S).rev === 2 && serverDoc(S).updated_by === 'Church PC');
+  ok('the merge went back up as revision 2', serverDoc(S).rev === 2 && serverDoc(S).by === 'Church PC');
   ok('the label lists merged', JSON.stringify(lsJSON(church, 'pplt.pplib.v1').labels) === JSON.stringify(['Lyrics', 'scripture']) || lsJSON(church, 'pplt.pplib.v1').labels.length === 2);
   ok('the Church presets panel shows the new looks', /Announcements/.test(church.D.querySelector('details.sec[data-sec="presets"]').textContent));
   const xmasFolder = (pc) => [...pc.D.querySelectorAll('details.sec[data-sec="presets"] .folder')].find(f => /Christmas/.test(f.querySelector('.fn').textContent));
@@ -390,7 +370,7 @@ const serverDoc = (S, uid) => S.lib.get(uid || S.users['brandon@example.org'].id
   const mac2 = boot(S, 'Mac', Object.assign({}, mac.st._mem));
   mac.W.close();
   await sleep(80);
-  ok('a reloaded console stays signed in', status(mac2).signedIn);
+  ok('a reloaded console stays connected', status(mac2).signedIn);
   await sync(mac2); await sync(church);
   ok('operator view: a rename from the other PC re-tiles the grid', /Baptism Sunday \(2\)/.test(church.D.querySelector('.oplooks').textContent));
 
@@ -467,23 +447,23 @@ const serverDoc = (S, uid) => S.lib.get(uid || S.users['brandon@example.org'].id
     await sync(m8); await sync(ch3);
     ok('back online: what was made offline goes up and reaches the other PC', status(m8).state === 'ok' && lookNames(ch3).indexOf('My Presets/Made offline') >= 0);
 
-    // ---------- sessions ----------
-    S.at.forEach(v => { v.exp = 0; });                         // every access token expired
-    await sync(m8);
-    ok('an expired session is refreshed quietly', status(m8).state === 'ok' && status(m8).signedIn);
-    S.at.clear(); S.rt.clear();                                // signed out everywhere (password changed, revoked)
+    // ---------- the sync code is replaced (lt_library_key run again) ----------
+    const NEW = S.rotate(LIB);
     const keep = JSON.stringify(lib(m8));
     await sync(m8);
-    ok('a dead session signs this PC out and says so', !status(m8).signedIn && /sign in again/i.test(status(m8).msg) &&
-       m8.D.getElementById('cloudTxt').textContent === 'Cloud sync: signed out' && !!field(m8, 'password'));
+    ok('a replaced sync code stops this PC and says so', !status(m8).signedIn && /sync code was replaced/i.test(status(m8).msg) &&
+       m8.D.getElementById('cloudTxt').textContent === 'Cloud sync: stopped' && !!field(m8, 'code'));
     ok('...and the looks stay exactly as they were', JSON.stringify(lib(m8)) === keep);
-    ok('...and the form remembers the address, key and email (not the password)', field(m8, 'url').value === URL0 && field(m8, 'email').value === 'brandon@example.org' && field(m8, 'password').value === '');
+    ok('...and the old code is forgotten here', !(lsJSON(m8, 'pplt.cloud.v1') || {}).code && Object.values(m8.st._mem).every(v => v.indexOf(CODE) < 0));
     const n0 = S.log.length; await m8.W.ltCloud.syncNow();
-    ok('...and signed out, it sends nothing', S.log.length === n0);
-    await signIn(m8, 'brandon@example.org', 'right-password');
-    ok('signing back in resumes where it left off', status(m8).state === 'ok' && JSON.stringify(lib(m8)) === keep);
-    await sync(ch3);   // church's session died too
-    if (!status(ch3).signedIn) await signIn(ch3, 'brandon@example.org', 'right-password');
+    ok('...and stopped, it sends nothing', S.log.length === n0);
+    const n1 = S.log.length;
+    await connect(m8, SETUP(NEW));
+    ok('pasting the new setup code picks up where it left off (same library: nothing downloaded again)', status(m8).state === 'ok' && JSON.stringify(lib(m8)) === keep &&
+       S.log.slice(n1).every(l => !/lt_sync_get|lt_media_get/.test(l)), S.log.slice(n1).join(' '));
+    await sync(ch3);   // church had the old code too
+    ok('the other PC stops as well until it gets the new code', !status(ch3).signedIn);
+    await connect(ch3, SETUP(NEW));
 
     // ---------- tampered image, garbage row, missing tables ----------
     const t1 = lib(m8); t1.folders[0].items.push({ id: 'pT', name: 'New image', config: cfg(W, 'T', IMG.replace('AAAB', 'AAAC')) }); m8.st.setItem('pplt.presets.v2', JSON.stringify(t1));
@@ -504,34 +484,36 @@ const serverDoc = (S, uid) => S.lib.get(uid || S.users['brandon@example.org'].id
     ok('a garbage cloud row never empties this PC\'s presets...', JSON.stringify(lookNames(ch3)) === chLib, JSON.stringify(lookNames(ch3)));
     ok('...and is repaired from this PC', Array.isArray(serverDoc(S).data.folders) && serverDoc(S).data.folders.length === lib(ch3).folders.length);
 
-    S.noTables = true;
+    S.noSetup = true;
     await sync(ch3);
-    ok('a database without the tables says what to run', status(ch3).state === 'error' && /supabase\/lt-sync\.sql/.test(status(ch3).msg));
-    S.noTables = false;
+    ok('a database without the lt_ functions says what to run', status(ch3).state === 'error' && /supabase\/lt-sync\.sql/.test(status(ch3).msg) && status(ch3).signedIn);
+    S.noSetup = false;
 
-    // ---------- sign out ----------
-    const cKeep = JSON.stringify(lib(ch3));
+    // ---------- Stop syncing ----------
+    const cKeep = JSON.stringify(lib(ch3)), revKeep = serverDoc(S).rev;
     field(ch3, 'signout').click(); await sleep(20);
-    ok('Sign out: back to the form, the looks untouched', !status(ch3).signedIn && !!field(ch3, 'password') && JSON.stringify(lib(ch3)) === cKeep &&
-       !(lsJSON(ch3, 'pplt.cloud.v1') || {}).rt && ch3.D.getElementById('opCloud').style.display === 'none');
+    ok('Stop syncing: back to the code field, the looks untouched', !status(ch3).signedIn && !!field(ch3, 'code') && JSON.stringify(lib(ch3)) === cKeep &&
+       !(lsJSON(ch3, 'pplt.cloud.v1') || {}).code && ch3.D.getElementById('opCloud').style.display === 'none');
+    ok('...and nothing changed on the server', serverDoc(S).rev === revKeep);
 
-    // ---------- another account sees none of it ----------
+    // ---------- another library's code sees none of it ----------
+    const youth = S.makeLibrary('Youth');
     const other = boot(S, 'Other', {});
     await sleep(60);
-    await signIn(other, 'someone@example.org', 'pw2');
-    ok('another login starts from its own (empty) library', status(other).state === 'ok' && lookNames(other).indexOf('My Presets/Sermon (Mac)') < 0 &&
-       S.lib.get(S.users['someone@example.org'].id).rev === 1);
-    ok('no request ever asked for someone else\'s rows', S.log.every(l => !/user_id=eq\./.test(l) || new RegExp('user_id=eq\\.(' + UID + '|' + S.users['someone@example.org'].id + ')').test(l)));
+    await connect(other, SETUP(youth.code));
+    ok('another library\'s code starts from that (empty) library', status(other).state === 'ok' && lookNames(other).indexOf('My Presets/Sermon (Mac)') < 0 &&
+       serverDoc(S, youth.id).rev === 1 && /Youth/.test(cloudSec(other).textContent));
+    ok('...and the first library is untouched', serverDoc(S).rev === revKeep);
     other.W.close(); m9.W.close(); ch3.W.close();
   }
 
   // ---------- the OBS output page never talks to the cloud ----------
   {
-    const seeded = Object.assign({}, macSeed(W), { 'pplt.cloud.v1': JSON.stringify({ url: URL0, key: KEY, at: 'x', rt: 'y', uid: UID, exp: Date.now() + 1e6 }) });
+    const seeded = Object.assign({}, macSeed(W), { 'pplt.cloud.v1': JSON.stringify({ url: URL0, key: KEY, code: CODE, lib: LIB, rev: 1 }) });
     const n0 = S.log.length;
     const out = boot(S, 'Output', seeded, 'http://localhost:7777/output');
     await sleep(400);
-    ok('the output page makes no cloud request, even with a session stored', S.log.length === n0 && !out.log.strayCloud);
+    ok('the output page makes no cloud request, even with a setup code stored', S.log.length === n0 && !out.log.strayCloud);
     ok('the output page has no cloud sync object', out.W.ltCloud === undefined);
     out.W.close();
   }
