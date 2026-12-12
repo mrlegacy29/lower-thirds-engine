@@ -137,6 +137,9 @@
   .btn.danger{color:#ff8a82;border-color:#3a2a2a;background:transparent}
   .btn.sm{padding:6px 10px;font-size:12px}
   .btn.tiny{padding:4px 8px;font-size:11px;border-radius:6px}
+  /* svg() icons carry only a viewBox: without a size, one in a full-width button (Export this
+     element) grew to the width of the inspector, and one in a toolbar shrank to nothing */
+  .btn>svg{width:14px;height:14px;flex:0 0 auto}
 
   .scroll{overflow:auto;flex:1;min-height:0;padding-bottom:40px}
   .scroll::-webkit-scrollbar{width:10px}
@@ -162,6 +165,80 @@
   .pk-url{font-family:var(--mono);font-size:11.5px}
   input.bad{border-color:#ff8a82}
   .pk-warn{color:#ff8a82}
+
+  /* ============ Media bin window ============ */
+  .mb-back{position:fixed;inset:0;z-index:2147483000;background:rgba(4,8,16,.66);display:flex;align-items:center;justify-content:center}
+  .mb-win{position:relative;width:min(1320px,96vw);height:min(880px,93vh);background:var(--bg);border:1px solid #2f3a48;border-radius:14px;
+    display:grid;grid-template-columns:216px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;
+    box-shadow:0 30px 90px rgba(0,0,0,.6)}
+  .mb-head{grid-column:1/3;display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .mb-title{font-weight:700;font-size:14px;margin-right:4px;white-space:nowrap}
+  .mb-head input.mb-search{max-width:260px}
+  .mb-head .mb-seg{flex:0 0 auto}
+  .mb-head .mb-seg button{flex:0 0 auto;padding:7px 11px}
+  .mb-head select.mb-sort{width:auto;max-width:190px}
+  .mb-gap{flex:1}
+  .mb-side{border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:8px 8px 20px}
+  .mb-nav{display:flex;align-items:center;gap:9px;width:100%;padding:7px 9px;border:0;background:none;border-radius:7px;
+    font-size:13px;color:var(--ink);text-align:left}
+  .mb-nav .i{width:16px;text-align:center;color:var(--muted);flex:0 0 16px}
+  .mb-nav .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mb-nav .n{color:var(--faint);font-size:11px}
+  .mb-nav:hover{background:var(--panel2)}
+  .mb-nav.on{background:var(--panel3)}
+  .mb-nav.on .i{color:var(--accent)}
+  .mb-nav.add{color:var(--muted)}
+  .mb-nav.drop{outline:2px dashed var(--accent);outline-offset:-2px}
+  .mb-h{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin:16px 9px 5px;font-weight:600}
+  .mb-main{display:flex;flex-direction:column;min-height:0;min-width:0}
+  .mb-bar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+  .mb-path{font-weight:700;font-size:15px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mb-hint{font-size:12px;color:var(--muted)}
+  .mb-selbar{display:flex;gap:8px;align-items:center;padding:7px 16px;background:#2a2112;border-bottom:1px solid #4a3a1a;font-size:12.5px;font-weight:600}
+  .mb-selbar>span{margin-right:6px}
+  /* max-content rows: a card clips its overflow, so with auto rows a long list was squeezed
+     into the window's height instead of scrolling */
+  .mb-grid{flex:1;overflow:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
+    grid-auto-rows:max-content;gap:14px;align-content:start}
+  .mb-card{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden;user-select:none;outline:none}
+  .mb-card:hover,.mb-card:focus-visible{border-color:#3d4a5a}
+  .mb-card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .mb-thumb{position:relative;aspect-ratio:16/9;background:#0a0e14;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .mb-thumb.alpha{background-color:#151b23;background-image:conic-gradient(#1f2731 25%,#151b23 0 50%,#1f2731 0 75%,#151b23 0);background-size:14px 14px}
+  .mb-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+  .mb-ph{font-size:26px;color:#3a4654}
+  .mb-pending{position:absolute;inset:auto 0 0 0;padding:4px 8px;background:rgba(0,0,0,.72);font-size:11px;color:var(--standby);text-align:center}
+  .mb-badge{position:absolute;right:7px;bottom:7px;background:rgba(0,0,0,.72);font-size:10.5px;padding:2px 6px;border-radius:5px;font-family:var(--mono);color:#e6edf3}
+  .mb-star{position:absolute;right:6px;top:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.55);
+    color:#d5dce4;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .12s}
+  .mb-card:hover .mb-star,.mb-star.on{opacity:1}
+  .mb-star.on{color:var(--accent)}
+  .mb-check{position:absolute;left:7px;top:7px;width:20px;height:20px;border-radius:5px;border:1.5px solid rgba(255,255,255,.75);
+    background:rgba(0,0,0,.45);opacity:0;cursor:pointer;transition:opacity .12s}
+  .mb-card:hover .mb-check,.mb-card.sel .mb-check{opacity:1}
+  .mb-card.sel .mb-check{background:var(--accent);border-color:var(--accent)}
+  .mb-card.sel .mb-check::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #1a1205;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .mb-meta{padding:8px 10px 6px}
+  .mb-name{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mb-sub{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mb-acts{display:flex;gap:6px;padding:2px 10px 10px}
+  .mb-acts .btn{flex:1}
+  .mb-acts .mb-more{flex:0 0 auto;padding:4px 9px}
+  .mb-foot{grid-column:1/3;display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid var(--line);
+    background:var(--panel);font-size:11.5px;color:var(--muted);min-height:38px}
+  .mb-sync{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .mb-sync.err{color:#ff8a82}
+  .mb-empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:70px 20px;font-size:13.5px;line-height:1.7}
+  .mb-dim{color:var(--faint);font-size:12px}
+  .mb-drop{position:absolute;inset:8px;border:3px dashed var(--accent);border-radius:12px;background:rgba(255,176,46,.08);display:none;
+    align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--accent);pointer-events:none}
+  .mb-win.dragging .mb-drop{display:flex}
+  .mb-menu{position:fixed;z-index:2147483100;min-width:190px;background:var(--panel2);border:1px solid #3a4654;border-radius:9px;
+    padding:4px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+  .mb-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:6px;font-size:12.5px}
+  .mb-menu button:hover{background:var(--panel3)}
+  .mb-menu .danger{color:#ff8a82}
+  .mb-menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
   .grp{border:1px solid var(--line);border-radius:9px;padding:4px 11px 11px;margin:11px 0;background:var(--panel)}
   .grp>.gh{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);
     font-weight:600;margin:9px 0 2px}
@@ -1692,8 +1769,8 @@ function cloudUnpackMedia(v,media){
 function cloudBody(p){ const r={}; for(const k in p) if(k!=="id"&&k.charAt(0)!=="_") r[k]=p[k]; return r; }
 // Local library -> the cloud form: images swapped for references, folders down to
 // id/name/items (a folder's _open is this PC's business), the label list capped like ppLib.
-function cloudDocFromLocal(lib,pp,media){
-  return {v:1,
+function cloudDocFromLocal(lib,pp,media,bin){
+  return {v:1,bin:cloudPackMedia(binClean(bin),media),
     folders:((lib&&lib.folders)||[]).filter(f=>f&&typeof f==="object").map(f=>({id:String(f.id),
       name:String(f.name==null?"Folder":f.name).slice(0,60),
       items:(Array.isArray(f.items)?f.items:[]).filter(p=>p&&typeof p==="object")
@@ -1704,8 +1781,11 @@ function cloudDocFromLocal(lib,pp,media){
 // it, for the same reason loadPresets() validates localStorage: one malformed value must not
 // be able to kill the console.
 function cloudCleanDoc(d){
-  const out={v:1,folders:[],pplib:{labels:[],groups:[]}};
+  const out={v:1,folders:[],pplib:{labels:[],groups:[]},bin:null};
   if(!d||typeof d!=="object"||Array.isArray(d)) return out;
+  // No "bin" at all = written by a version without the Media bin (1.9). That is "the other
+  // PC didn't touch the bin", NOT "the other PC emptied it": cloudMerge keeps this PC's.
+  if(d.bin&&typeof d.bin==="object") out.bin=binClean(d.bin);
   const seenF=new Set(), seenP=new Set();
   (Array.isArray(d.folders)?d.folders:[]).forEach(f=>{
     if(!f||typeof f!=="object"||Array.isArray(f)||typeof f.id!=="string"||!f.id||seenF.has(f.id)) return;
@@ -1728,7 +1808,7 @@ function cloudPPKey(pp){
 // What this PC last synced, as fingerprints only (a few bytes a look) - enough for the
 // three-way merge to tell who changed what, without keeping a second copy of the library.
 function cloudIndex(doc){
-  const idx={folders:[],items:{},pp:cloudHash(cloudCanon(cloudPPKey(doc&&doc.pplib)))};
+  const idx={folders:[],items:{},pp:cloudHash(cloudCanon(cloudPPKey(doc&&doc.pplib))),bin:binIndex(doc&&doc.bin)};
   ((doc&&doc.folders)||[]).forEach(f=>{
     idx.folders.push({id:f.id,h:cloudHash(cloudCanon(f.name)),items:(f.items||[]).map(p=>p.id)});
     (f.items||[]).forEach(p=>{ idx.items[p.id]=cloudHash(cloudCanon(cloudBody(p))); });
@@ -1794,7 +1874,10 @@ function cloudMerge(B,L,R){
     [].concat(a||[],b||[]).forEach(s=>{ const k=String(s).trim().toLowerCase(); if(k&&!seen.has(k)){ seen.add(k); out.push(String(s)); } });
     return out.slice(0,120); };
   const Lp=L.pplib||{}, Rp=R.pplib||{};
-  return {v:1,folders,pplib:{labels:uni(Lp.labels,Rp.labels),groups:uni(Lp.groups,Rp.groups)}};
+  // the Media bin's list; a cloud copy without one (an older version wrote it) changed nothing
+  const out={v:1,folders,pplib:{labels:uni(Lp.labels,Rp.labels),groups:uni(Lp.groups,Rp.groups)}};
+  if(L.bin||R.bin) out.bin=binMerge(B.bin,L.bin||binEmpty(),R.bin||L.bin||binEmpty());
+  return out;
 }
 /* This PC's FIRST sync, when the cloud already has a library: there is nothing to merge
    against, so match up what is obviously the same thing - the "My Presets" folder every
@@ -1818,6 +1901,13 @@ function cloudAdopt(L,R,device){
       p.name=String(p.name)+" ("+(device||"this PC")+")"; return true;
     });
   });
+  if(out.bin&&R.bin){
+    const rb=new Map(), map=new Map();
+    (R.bin.folders||[]).forEach(f=>{ const k=String(f.name).trim().toLowerCase(); if(!rb.has(k)) rb.set(k,f.id); });
+    out.bin.folders.forEach(f=>{ const id=rb.get(String(f.name).trim().toLowerCase()); if(id&&id!==f.id){ map.set(f.id,id); f.id=id; } });
+    out.bin.items.forEach(it=>{ if(map.has(it.folder)) it.folder=map.get(it.folder); });
+    const seenF=new Set(); out.bin.folders=out.bin.folders.filter(f=>!seenF.has(f.id)&&seenF.add(f.id));
+  }
   return out;
 }
 function cloudDeviceGuess(){
@@ -1844,6 +1934,90 @@ function cloudAgo(t,now){
   if(s<36*3600) return Math.round(s/3600)+" h ago";
   return Math.round(s/86400)+" days ago";
 }
+/* ============================================================= MEDIA BIN (list)
+   The Media bin's FILES live with the relay (mediabin.js), one per distinct content, named
+   <sha256>.<ext>. What the console keeps - and what Cloud sync carries between PCs - is the
+   LIST: folders, and one item per entry the operator sees (name, folder, favourite, a small
+   thumbnail, size). Two items may point at the same file (the same logo in two folders).
+     {folders:[{id,name}], items:[{id,file,name,kind,bytes,w,h,dur,alpha,folder,fav,added,thumb}]}
+   thumb is the file name of a 320x180 WebP made at import, kept and synced like the rest. */
+const BIN_FILE=/^[0-9a-f]{64}\.(png|jpg|jpeg|gif|webp|avif|svg|mp4|m4v|webm|mov)$/;
+const BIN_PART=32*1024*1024;           // mediabin.js PART: bigger files travel to the cloud in parts
+function binEmpty(){ return {folders:[],items:[]}; }
+function binNum(v,max){ v=Number(v); return isFinite(v)&&v>0?Math.min(v,max||9e15):0; }
+// Rebuilt from known-good pieces, like cloudCleanDoc: a bad value from storage or the cloud
+// must never be able to take the console down.
+function binClean(d){
+  const out=binEmpty();
+  if(!d||typeof d!=="object"||Array.isArray(d)) return out;
+  const sf=new Set(), si=new Set();
+  (Array.isArray(d.folders)?d.folders:[]).forEach(f=>{
+    if(!f||typeof f!=="object"||Array.isArray(f)||typeof f.id!=="string"||!f.id||f.id.length>40||sf.has(f.id)) return;
+    sf.add(f.id); out.folders.push({id:f.id,name:String(f.name==null?"Folder":f.name).slice(0,60)}); });
+  (Array.isArray(d.items)?d.items:[]).forEach(it=>{
+    if(!it||typeof it!=="object"||Array.isArray(it)||typeof it.id!=="string"||!it.id||it.id.length>40||si.has(it.id)) return;
+    if(typeof it.file!=="string"||!BIN_FILE.test(it.file)) return;
+    si.add(it.id);
+    const vid=/\.(mp4|m4v|webm|mov)$/.test(it.file);
+    out.items.push({id:it.id,file:it.file,name:String(it.name==null||it.name===""?"Untitled":it.name).slice(0,120),
+      kind:vid?"video":"image",bytes:Math.round(binNum(it.bytes)),w:Math.round(binNum(it.w,1e5)),h:Math.round(binNum(it.h,1e5)),
+      dur:Math.round(binNum(it.dur,1e6)*10)/10,alpha:!!it.alpha,folder:(typeof it.folder==="string"&&sf.has(it.folder))?it.folder:"",
+      fav:!!it.fav,added:Math.round(binNum(it.added)),
+      // the thumbnail is itself a small bin file (so the list stays tiny in localStorage)
+      thumb:(typeof it.thumb==="string"&&BIN_FILE.test(it.thumb))?it.thumb:""});
+  });
+  return out;
+}
+function binBody(x){ const r={}; for(const k in x) if(k!=="id") r[k]=x[k]; return r; }
+function binIndex(b){
+  if(!b) return null;
+  const f={}, i={};
+  (b.folders||[]).forEach(x=>{ f[x.id]=cloudHash(cloudCanon(x.name)); });
+  (b.items||[]).forEach(x=>{ i[x.id]=cloudHash(cloudCanon(binBody(x))); });
+  return {f,i};
+}
+/* Three-way, entry by entry, by the same rules as the looks: an entry changed on one side
+   only takes that side; changed on both, this PC wins; gone from one side, it stays gone
+   unless the other side changed it since. An item left in a deleted folder moves to the top
+   level instead of disappearing. */
+function binMerge(B,L,R){
+  B=B||{f:{},i:{}}; L=L||binEmpty(); R=R||binEmpty();
+  const has=(o,k)=>!!o&&Object.prototype.hasOwnProperty.call(o,k);
+  const pick=(la,ra,bh,hash)=>{
+    const lm=new Map(la.map(x=>[x.id,x])), rm=new Map(ra.map(x=>[x.id,x])), out=[];
+    [...ra.map(x=>x.id),...la.map(x=>x.id).filter(id=>!rm.has(id))].forEach(id=>{
+      const l=lm.get(id), r=rm.get(id), inB=has(bh,id);
+      const lch=!!l&&(!inB||hash(l)!==bh[id]), rch=!!r&&(!inB||hash(r)!==bh[id]);
+      const x=(l&&r)?((rch&&!lch)?r:l):l?((inB&&!lch)?null:l):((inB&&!rch)?null:r);
+      if(x) out.push(x);
+    });
+    return out; };
+  const folders=pick(L.folders||[],R.folders||[],B.f||{},x=>cloudHash(cloudCanon(x.name)));
+  const fids=new Set(folders.map(x=>x.id)), seen=new Set();
+  const items=pick(L.items||[],R.items||[],B.i||{},x=>cloudHash(cloudCanon(binBody(x))))
+    .map(x=>(!x.folder||fids.has(x.folder))?x:Object.assign({},x,{folder:""}))
+    // the same file twice in one folder (added on both PCs before they met) is kept once
+    .filter(x=>{ const k=x.file+"|"+x.folder; if(seen.has(k)) return false; seen.add(k); return true; });
+  return {folders,items};
+}
+// The marker that says a file is complete in the cloud: the file itself, or its LAST part.
+function binMarker(file,bytes,part){ part=part||BIN_PART; const n=bytes>part?Math.ceil(bytes/part):0; return n?file+".p"+(n-1):file; }
+// Every /bin/<file> a look points at, so a file in use is never deleted from this PC.
+function binRefs(v,out){
+  out=out||new Set();
+  if(typeof v==="string"){ const m=/^\/bin\/([0-9a-f]{64}\.[a-z0-9]{2,5})$/.exec(v); if(m) out.add(m[1]); }
+  else if(v&&typeof v==="object") (Array.isArray(v)?v:Object.values(v)).forEach(x=>binRefs(x,out));
+  return out;
+}
+function binSize(n){
+  n=Number(n)||0;
+  if(n>=1073741824) return (n/1073741824).toFixed(n>=10737418240?0:1)+" GB";
+  if(n>=1048576) return (n/1048576).toFixed(n>=104857600?0:1)+" MB";
+  if(n>=1024) return Math.round(n/1024)+" KB";
+  return n+" B";
+}
+function binDur(s){ s=Math.round(Number(s)||0); const m=Math.floor(s/60); return m+":"+String(s%60).padStart(2,"0"); }
+
 /* The engine. Everything about the page comes in through `o`, so the tests drive it with a
    fake server and the console wires it to the real presets:
      o.fetch, o.now, o.store {get,set}, o.getLocal() -> {lib,pp},
@@ -1917,7 +2091,7 @@ function createCloudSync(o){
   }
   function localDoc(){
     const loc=o.getLocal()||{}, media={};
-    const doc=cloudDocFromLocal(loc.lib,loc.pp,media);
+    const doc=cloudDocFromLocal(loc.lib,loc.pp,media,loc.bin);
     Object.assign(cache,media);
     return doc;
   }
@@ -1944,14 +2118,17 @@ function createCloudSync(o){
       return await push(L,rowRev);
     }
     const R=cloudCleanDoc(row.data);
-    const M=!st.base?cloudMerge(cloudEmptyIndex(),cloudAdopt(L,R,st.device),R)
+    let M=!st.base?cloudMerge(cloudEmptyIndex(),cloudAdopt(L,R,st.device),R)
            :dirty?cloudMerge(st.base,L,R):R;
+    // written by a version without the Media bin: keep this PC's list, and put it back
+    if(!M.bin) M=Object.assign({},M,{bin:L.bin||binEmpty()});
     await fetchMedia(M);
     const lib={folders:M.folders.map(f=>({id:f.id,name:f.name,items:f.items.map(p=>cloudUnpackMedia(p,cache))}))};
     // the operator saved something while this was downloading: start the round again
     // rather than paint over it
     if(g!==gen){ touched=true; return false; }
-    if(o.applyRemote(lib,{labels:M.pplib.labels.slice(),groups:M.pplib.groups.slice()})===false){
+    const bin=cloudUnpackMedia(M.bin,cache);
+    if(o.applyRemote(lib,{labels:M.pplib.labels.slice(),groups:M.pplib.groups.slice()},bin)===false){
       touched=true; clearTimeout(soon); soon=setTimeout(()=>syncNow(),2000); return true;   // not now (a dialog is open)
     }
     // This PC now holds M, and R is what it was merged against, so R is the base. If the
@@ -2018,7 +2195,10 @@ function createCloudSync(o){
   function disconnect(){ stop(); st.code=""; save(); emit("off"); }
   function setupCode(){ return st.code?cloudSetupCode(st.url,st.key,st.code):""; }
   function setDevice(name){ st.device=String(name||"").trim().slice(0,40)||cloudDeviceGuess(); save(); emit(status.state,status.msg); }
-  return {connect,disconnect,setupCode,syncNow,touch,start,stop,setDevice,status:pub};
+  // For the Media bin's files, which go to Storage by the relay rather than through here.
+  function creds(){ return st.code?{url:st.url,key:st.key,code:st.code}:null; }
+  function binHave(names){ return rpc("lt_bin_have",{p_names:names}); }
+  return {connect,disconnect,setupCode,syncNow,touch,start,stop,setDevice,status:pub,creds,binHave};
 }
 
 // served by relay over http(s); standalone over file://
@@ -4370,6 +4550,7 @@ if(!isOutput){
     panels.append(secTheme());
     panels.append(secOutput());
     panels.append(secPresets());
+    panels.append(secMedia());
     panels.append(secCloud());
     panels.append(secPacks());
     // Adding, renaming or deleting a logo has to reach the operator row immediately — it
@@ -5075,7 +5256,8 @@ if(!isOutput){
   function normLocalPath(v){ return String(v||"").trim().replace(/^"(.*)"$/,"$1").trim(); }
   function mediaGroup(b,onCh){
     const hasM=!!b.mediaSrc, isLocal=hasM&&/^\/media\?/.test(b.mediaSrc),
-          isUrl=hasM&&/^https?:/i.test(b.mediaSrc);
+          isUrl=hasM&&/^https?:/i.test(b.mediaSrc), isBin=hasM&&/^\/bin\//.test(b.mediaSrc);
+    const binItem=isBin?binIdx.items.find(it=>"/bin/"+it.file===b.mediaSrc):null;
     const fileInput=el("input",{type:"file",accept:"image/*,video/*",style:"display:none"});
     fileInput.onchange=()=>{ const f=fileInput.files&&fileInput.files[0]; if(!f)return;
       // Guard EVERY media type, not just video. Media is inlined as a base64 data URI into
@@ -5123,6 +5305,12 @@ if(!isOutput){
         el("button",{class:"btn sm",style:"flex:1",text:hasM?"Replace image / video\u2026":"Import image / video\u2026",onclick:()=>fileInput.click()}),
         hasM?el("button",{class:"btn sm danger",text:"Remove",onclick:()=>{b.mediaSrc="";b.mediaType="";b.mediaLocal="";onCh();renderPanels();}}):null
       ]),
+      // The Media bin: full quality, any size, kept on this PC (and synced), and the look only
+      // carries its /bin/ address - so this is the way for big pictures and every video.
+      SERVED?el("div",{class:"row"},[el("button",{class:"btn sm",style:"flex:1",text:isBin?"Choose another from the Media bin\u2026":"Choose from the Media bin\u2026",
+        onclick:()=>openMediaBin({pick:(src,meta)=>{ b.mediaSrc=src; b.mediaType=meta&&meta.kind==="video"?"video":"image"; b.mediaLocal=""; onCh(); renderPanels(); }})})]):null,
+      isBin?el("p",{class:"hint",text:"From the Media bin"+(binItem?": \u201c"+binItem.name+"\u201d":"")+
+        ". Kept full quality on this PC, and on your other PCs through Cloud sync - the look itself stays tiny."}):null,
       fileInput,
       // rowText binds oninput, so calling renderPanels() from the handler destroyed the
       // very field being typed into \u2014 the URL box lost focus after one character and a
@@ -6133,14 +6321,24 @@ if(!isOutput){
         if(!p.id||seenP.has(String(p.id))){ p.id=uid(); fixed=true; } seenP.add(String(p.id)); });
     });
     if(fixed){ cloudApplying=true; try{ savePresets(presets); }finally{ cloudApplying=false; } }
-    return {lib:presets,pp:ppLib};
+    return {lib:presets,pp:ppLib,bin:binIdx};
   }
   // Puts what came from the cloud into the console. Only the presets panel and the operator
   // grid are repainted - never the whole sidebar, which would throw away a field the
   // operator is typing in. While a naming dialog is open it waits: that dialog holds a
   // folder by its position in the list, and a merge can move it.
-  function cloudApply(lib,pp){
+  function cloudApply(lib,pp,bin){
     if(document.querySelector(".lt-ask")) return false;
+    // the Media bin's list (null: the cloud copy predates it, leave this PC's alone)
+    if(bin){
+      const nb=binClean(bin), changed=cloudCanon(nb)!==cloudCanon(binIdx);
+      binIdx=nb; lsSet(LS_BIN,binIdx);
+      if(changed){
+        if(binWin) binWin.render();
+        const om=panels.querySelector('details.sec[data-sec="media"]'); if(om) om.replaceWith(secMedia());
+      }
+      binSyncSoon();
+    }
     const closed=new Set(presets.folders.filter(f=>f&&f._open===false).map(f=>f.id));
     presets.folders=lib.folders.map(f=>closed.has(f.id)?Object.assign(f,{_open:false}):f);
     const ppChanged=JSON.stringify(pp)!==JSON.stringify({labels:ppLib.labels,groups:ppLib.groups});
@@ -6539,6 +6737,11 @@ if(!isOutput){
         title:"Put every look in this pack into a preset folder named after it (and into the operator Looks grid)",
         onclick:(e)=>addPackToPresets(pk,e.currentTarget)})]));
     }
+    if(pk.media||looks.length){
+      g.append(el("div",{class:"row"},[el("button",{class:"btn sm",style:"flex:1",text:pk.media?"Stills, videos & look files\u2026":"Look files\u2026",
+        title:"Browse and download this pack's pictures, videos and look files in the Media bin",
+        onclick:()=>openMediaBin({view:"pack:"+pk.id})})]));
+    }
     if((pk.scenes||[]).length){
       g.append(el("div",{class:"gh",text:"OBS scenes"}));
       g.append(packSceneBlock(pk));
@@ -6554,6 +6757,720 @@ if(!isOutput){
         : "This version of the app has no seasonal packs."}));
     (packs||[]).forEach(pk=>body.push(packBlock(pk)));
     return section("Seasonal packs",body,false,"packs");
+  }
+
+  /* =========================================================== MEDIA BIN (console)
+     The operator's library of pictures and videos. The FILES are kept by the relay on this
+     PC (mediabin.js, /bin/<hash>.<ext>); this keeps the LIST (binIdx, engine at the top of
+     the script), which Cloud sync carries between PCs. With Cloud sync connected, the files
+     follow on their own: binSyncFiles() uploads what only this PC has and downloads what
+     another PC added, through the relay, so a big video never passes through page memory.
+     A look uses a bin file as /bin/<hash>.<ext>: about 80 bytes in the config, on air in
+     OBS through the same relay, and the same address on every PC once the file is there.
+     A pack's rendered stills and videos (overlays/<pack>/media.json) show here as a
+     read-only collection: they download from the pack's public storage the first time
+     they are used or saved. */
+  const LS_BIN="pplt.bin.v1", LS_BINUI="pplt.binui.v1";
+  let binIdx=(function(){ try{ return binClean(JSON.parse(localStorage.getItem(LS_BIN)||"null")); }catch(e){ return binEmpty(); } })();
+  let binLocal=null, binDirPath="";      // file -> bytes on this PC (null: not asked yet, or no relay)
+  let binPartSize=BIN_PART;              // the relay's, from GET /bin
+  const binXfer={busy:false,again:false,up:0,down:0,waiting:0,err:"",cur:"",cloud:false};
+  const binPackMedia={};                 // pack id -> media.json items, once fetched
+  const binUI=(function(){ const s=lsGet(LS_BINUI,{view:"all",kind:"all",sort:"new"});
+    if(typeof s.view!=="string") s.view="all";
+    if(["all","image","video","look"].indexOf(s.kind)<0) s.kind="all";
+    if(["new","name","size","kind"].indexOf(s.sort)<0) s.sort="new";
+    return s; })();
+  let binWin=null;                       // the open window: {close, render, paintFoot}
+  function saveBin(){ lsSet(LS_BIN,binIdx); if(_cloudTouch) _cloudTouch(); }
+  function binApi(p,opt){
+    return Promise.resolve(fetch(relayBase()+p,Object.assign({cache:"no-store"},opt||{}))).then(async r=>{
+      let j=null; try{ j=await r.json(); }catch(e){}
+      if(!r.ok) throw new Error((j&&j.error)||("The app's relay answered HTTP "+r.status+"."));
+      return j||{}; });
+  }
+  function binPost(p,body){ return binApi(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}); }
+  async function binRefreshLocal(){
+    if(!SERVED){ binLocal=null; return; }
+    const j=await binApi("/bin");
+    binLocal=new Map((j.files||[]).map(f=>[String(f.name),Number(f.bytes)||0]));
+    binDirPath=String(j.dir||"");
+    if(Number(j.part)>=1024) binPartSize=Number(j.part);
+  }
+  const binUrl=(file)=>relayBase()+"/bin/"+file;
+  function binExtOf(it){ return String(it.file||"").split(".").pop(); }
+  function binFileName(it){ const ext=binExtOf(it);
+    let n=String(it.name||"media").replace(/[\\/:*?"<>|\u0000-\u001f]/g,"_").trim()||"media";
+    return /\.[a-z0-9]{2,5}$/i.test(n)&&n.toLowerCase().endsWith("."+ext)?n:n+"."+ext; }
+  function binFolderName(id){ const f=binIdx.folders.find(x=>x.id===id); return f?f.name:""; }
+  // every file something still needs on this PC: the list, its thumbnails, the looks, the packs
+  function binUsedFiles(){
+    const used=new Set();
+    binIdx.items.forEach(it=>{ used.add(it.file); if(it.thumb) used.add(it.thumb); });
+    binRefs(presets,used); binRefs(preview,used); binRefs(program,used);
+    Object.keys(binPackMedia).forEach(k=>(binPackMedia[k]||[]).forEach(m=>used.add(m.sha256+"."+m.ext)));
+    return used;
+  }
+  function binLooksUsing(file){
+    let n=0; const ref="/bin/"+file;
+    (presets.folders||[]).forEach(f=>(f.items||[]).forEach(p=>{ if(binRefs(p).has(file)) n++; }));
+    if(binRefs(preview).has(file)) n++;
+    return n;
+  }
+
+  /* ---- importing: the relay hashes and keeps the file, the page makes a thumbnail ---- */
+  const BIN_MIME={"image/png":"png","image/jpeg":"jpg","image/gif":"gif","image/webp":"webp","image/avif":"avif",
+    "image/svg+xml":"svg","video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov","video/x-m4v":"m4v"};
+  function binExtFor(f){
+    const m=/\.([a-z0-9]{2,5})$/i.exec(String(f.name||"")); let e=m?m[1].toLowerCase():"";
+    if(e==="jpeg") e="jpg";
+    if(/^(png|jpg|gif|webp|avif|svg|mp4|m4v|webm|mov)$/.test(e)) return e;
+    return BIN_MIME[String(f.type||"").toLowerCase()]||"";
+  }
+  // Size, length, transparency and a 320x180 thumbnail (itself a small bin file, so the list
+  // stays small enough for localStorage and the thumbnail syncs like any other file).
+  function binProbe(file){
+    const vid=/\.(mp4|m4v|webm|mov)$/.test(file);
+    return new Promise((resolve)=>{
+      let settled=false;
+      const out=(o)=>{ if(settled) return; settled=true; clearTimeout(t); resolve(o); };
+      const t=setTimeout(()=>out({w:0,h:0,dur:0,alpha:false,blob:null}),20000);
+      const shoot=(node,w,h,dur)=>{
+        const r={w:Math.round(w)||0,h:Math.round(h)||0,dur:dur||0,alpha:false,blob:null};
+        try{
+          const tw=320,th=180,cv=document.createElement("canvas"); cv.width=tw; cv.height=th;
+          const ctx=cv.getContext("2d"), sw=w||tw, sh=h||th, sc=Math.min(tw/sw,th/sh);
+          const dw=Math.max(1,Math.round(sw*sc)), dh=Math.max(1,Math.round(sh*sc)), dx=(tw-dw)>>1, dy=(th-dh)>>1;
+          ctx.drawImage(node,dx,dy,dw,dh);
+          const px=ctx.getImageData(dx,dy,dw,dh).data;
+          for(let i=3;i<px.length;i+=4){ if(px[i]<250){ r.alpha=true; break; } }
+          cv.toBlob((b)=>{
+            if(b&&b.type==="image/webp"){ r.blob=b; out(r); }
+            else cv.toBlob((b2)=>{ r.blob=b2; out(r); },"image/png");
+          },"image/webp",0.82);
+        }catch(e){ out(r); }
+      };
+      if(vid){
+        const v=document.createElement("video"); v.muted=true; v.preload="auto"; v.playsInline=true;
+        v.onloadedmetadata=()=>{ const d=isFinite(v.duration)?v.duration:0; v.currentTime=Math.min(1.5,d/3||0); };
+        v.onseeked=()=>{ shoot(v,v.videoWidth,v.videoHeight,isFinite(v.duration)?v.duration:0); setTimeout(()=>{ v.removeAttribute("src"); try{ v.load(); }catch(e){} },0); };
+        v.onerror=()=>out({w:0,h:0,dur:0,alpha:false,blob:null});
+        v.src=binUrl(file);
+      } else {
+        const im=new Image();
+        im.onload=()=>{ let w=im.naturalWidth,h=im.naturalHeight; if(!w||!h){ w=1920; h=1080; } shoot(im,w,h,0); };
+        im.onerror=()=>out({w:0,h:0,dur:0,alpha:false,blob:null});
+        im.src=binUrl(file);
+      }
+    });
+  }
+  async function binImport(files,folder){
+    files=[...(files||[])];
+    if(!files.length) return;
+    if(!SERVED){ alert("The Media bin keeps its files with the desktop app. Open the console from the app (or from http://localhost:"+RELAY_PORT+" while node relay.js runs)."); return; }
+    const skipped=[], failed=[];
+    let added=0;
+    for(let i=0;i<files.length;i++){
+      const f=files[i], ext=binExtFor(f);
+      if(!ext){ skipped.push(f.name); continue; }
+      binXfer.cur="Adding "+(i+1)+" of "+files.length+": "+f.name; binPaint();
+      try{
+        const r=await binApi("/bin/upload?ext="+ext,{method:"POST",body:f});
+        const meta=await binProbe(r.name);
+        let thumb="";
+        if(meta.blob){ try{ thumb=(await binApi("/bin/upload?ext="+(meta.blob.type==="image/webp"?"webp":"png"),{method:"POST",body:meta.blob})).name; }catch(e){} }
+        binIdx.items.push({id:uid(),file:r.name,name:String(f.name||"Untitled").replace(/\.[a-z0-9]{2,5}$/i,"").slice(0,120)||"Untitled",
+          kind:/\.(mp4|m4v|webm|mov)$/.test(r.name)?"video":"image",bytes:r.bytes,w:meta.w,h:meta.h,dur:Math.round(meta.dur*10)/10,
+          alpha:meta.alpha,folder:folder||"",fav:false,added:Date.now(),thumb});
+        if(binLocal){ binLocal.set(r.name,r.bytes); if(thumb) binLocal.set(thumb,meta.blob.size); }
+        added++;
+        binIdx=binClean(binIdx); saveBin(); if(binWin) binWin.render();
+      }catch(e){ failed.push(f.name+" ("+String((e&&e.message)||e)+")"); }
+    }
+    binXfer.cur=""; binPaint();
+    if(skipped.length||failed.length)
+      alert((added?added+" added to the Media bin.\n\n":"")+
+        (skipped.length?"Not a picture or video the bin keeps (PNG, JPG, GIF, WebP, AVIF, SVG, MP4, WebM, MOV):\n  "+skipped.join("\n  ")+"\n\n":"")+
+        (failed.length?"Couldn't add:\n  "+failed.join("\n  "):""));
+    binSyncSoon();
+  }
+
+  /* ---- the files follow Cloud sync ---- */
+  let binSyncTimer=null;
+  function binSyncSoon(){ clearTimeout(binSyncTimer); binSyncTimer=setTimeout(()=>binSyncFiles(),1500); }
+  async function binSyncFiles(){
+    if(!SERVED) return;
+    if(binXfer.busy){ binXfer.again=true; return; }
+    binXfer.busy=true; binXfer.err="";
+    try{
+      do{
+        binXfer.again=false;
+        await binRefreshLocal();
+        const c=cloud&&cloud.creds();
+        binXfer.cloud=!!c;
+        if(!c){ binXfer.up=binXfer.down=binXfer.waiting=0; break; }
+        const need=new Map();
+        binIdx.items.forEach(it=>{ need.set(it.file,it.bytes||binLocal.get(it.file)||0); if(it.thumb&&!need.has(it.thumb)) need.set(it.thumb,binLocal.get(it.thumb)||0); });
+        const names=[...need.keys()];
+        if(!names.length){ binXfer.up=binXfer.down=binXfer.waiting=0; break; }
+        const mark=new Map(names.map(n=>[n,binMarker(n,need.get(n),binPartSize)]));
+        const have=new Set(); let folder="";
+        for(let i=0;i<names.length;i+=400){
+          const j=await cloud.binHave(names.slice(i,i+400).map(n=>mark.get(n)))||{};
+          folder=String(j.folder||""); (Array.isArray(j.have)?j.have:[]).forEach(x=>have.add(String(x)));
+        }
+        if(!/^[0-9a-f-]{36}$/.test(folder)) throw new Error("Cloud sync didn't name a folder for the media files.");
+        const up=names.filter(n=>binLocal.has(n)&&!have.has(mark.get(n)));
+        const down=names.filter(n=>!binLocal.has(n)&&have.has(mark.get(n)));
+        binXfer.waiting=names.filter(n=>!binLocal.has(n)&&!have.has(mark.get(n))).length;
+        binXfer.up=up.length; binXfer.down=down.length; binPaint();
+        const hdr={apikey:c.key,"x-lt-code":c.code}, base=c.url+"/storage/v1/object/";
+        for(const n of up){
+          binXfer.cur="Uploading "+binLabel(n)+" to the cloud"; binPaint();
+          await binPost("/bin/push",{url:base+"lt-media/"+folder+"/"+n,headers:hdr,name:n});
+          binXfer.up--;
+        }
+        for(const n of down){
+          binXfer.cur="Downloading "+binLabel(n)+" from the cloud"; binPaint();
+          await binPost("/bin/pull",{url:base+"authenticated/lt-media/"+folder+"/"+n,headers:hdr,name:n,bytes:need.get(n)});
+          binLocal.set(n,need.get(n)); binXfer.down--;
+          if(binWin) binWin.render();
+        }
+      }while(binXfer.again);
+    }catch(e){
+      binXfer.err=e&&e.noSetup?"The cloud database needs the updated supabase/lt-sync.sql for Media bin files."
+        :e&&e.offline?"Offline - media files will sync when the connection is back."
+        :String((e&&e.message)||e);
+    }finally{
+      binXfer.busy=false; binXfer.cur=""; binPaint();
+      if(binWin) binWin.render();
+    }
+  }
+  function binLabel(file){
+    const it=binIdx.items.find(x=>x.file===file);
+    if(it) return "“"+it.name+"”";
+    return binIdx.items.some(x=>x.thumb===file)?"a thumbnail":"a file";
+  }
+  function binStatusText(){
+    if(!SERVED) return "";
+    if(binXfer.cur) return binXfer.cur+"…";
+    if(binXfer.err) return binXfer.err;
+    if(!binXfer.cloud) return "Files stay on this PC. Connect Cloud sync to share the bin with your other PCs.";
+    const parts=[];
+    if(binXfer.up) parts.push(binXfer.up+" to upload");
+    if(binXfer.down) parts.push(binXfer.down+" to download");
+    if(binXfer.waiting) parts.push(binXfer.waiting+" waiting for the PC that added "+(binXfer.waiting===1?"it":"them"));
+    return parts.length?"Cloud: "+parts.join(", ")+".":"Cloud: every file is on this PC and in the cloud.";
+  }
+  function binPaint(){
+    try{
+      const s=document.querySelector('[data-binstat]'); if(s) s.textContent=binStatusText();
+      if(binWin) binWin.paintFoot();
+    }catch(e){}      // the page is going away
+  }
+
+  /* ---- pack media (read-only collections) ---- */
+  function binLoadPackMedia(pk){
+    if(binPackMedia[pk.id]) return Promise.resolve(binPackMedia[pk.id]);
+    return Promise.resolve(fetch(relayBase()+"/overlays/"+encodeURIComponent(pk.id)+"/media.json",{cache:"no-store"}))
+      .then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+      .then(j=>{
+        const ok=(m)=>m&&typeof m==="object"&&/^[0-9a-f]{64}$/.test(m.sha256||"")&&/^(png|jpg|webp|mp4|webm|mov)$/.test(m.ext||"")&&
+          typeof m.id==="string"&&/^[a-z0-9][a-z0-9-]{0,80}$/.test(m.id);
+        binPackMedia[pk.id]=(j&&Array.isArray(j.items)?j.items:[]).filter(ok).map(m=>({id:m.id,item:String(m.item||m.id),
+          name:String(m.name||m.id).slice(0,120),group:String(m.group||"").slice(0,40),kind:m.kind==="video"?"video":"image",
+          ext:m.ext,sha256:m.sha256,file:String(m.file||(m.id+"."+m.ext)),bytes:Number(m.bytes)||0,w:Number(m.w)||0,h:Number(m.h)||0,
+          dur:Number(m.dur)||0,alpha:!!m.alpha,loop:!!m.loop,
+          thumb:(t=>/^[a-z0-9][a-z0-9._-]{0,80}\.jpg$/.test(t)?t:"")(String(m.thumb||"").replace(/^thumbs\//,""))}));   // media.json says "thumbs/<id>.jpg"
+        return binPackMedia[pk.id];
+      });
+  }
+  // A pack file is fetched into this PC's bin the first time it's used or saved.
+  async function binEnsurePack(pk,m){
+    const file=m.sha256+"."+m.ext;
+    if(!binLocal) await binRefreshLocal();
+    if(binLocal&&binLocal.has(file)) return file;
+    const c=cloud&&cloud.creds();
+    if(!c) throw new Error("The pack's stills and videos download through Cloud sync. Paste your setup code in the Cloud sync panel first (the looks themselves work without it).");
+    binXfer.cur="Downloading "+m.name+" ("+binSize(m.bytes)+")"; binPaint();
+    try{
+      await binPost("/bin/pull",{url:c.url+"/storage/v1/object/public/lt-packs/"+pk.id+"/"+file,headers:{apikey:c.key},name:file,bytes:m.bytes});
+    }finally{ binXfer.cur=""; binPaint(); }
+    binLocal.set(file,m.bytes);
+    return file;
+  }
+  // a look's picture: its frame, or the scripture plate for a look without one
+  function binLookThumb(pk,file){
+    const media=binPackMedia[pk.id]||[], byId=(id)=>media.find(m=>m.id===id);
+    const scene=(pk.scenes||[]).find(s=>s&&s.look&&s.look.files);
+    let style="", refined=/-refined\.json$/.test(file);
+    if(scene){
+      const base=scene.look.files||{}, ref=(scene.look.variant&&scene.look.variant.files&&scene.look.variant.files.refined)||{};
+      const framed=file.replace(/(-refined)?\.json$/,"").replace(/$/,"");
+      Object.keys(base).forEach(k=>{ if(base[k]===file||ref[k]===file) style=k; });
+      if(!style) Object.keys(base).forEach(k=>{ if(String(base[k]).replace(/-framed/,"")===framed+".json") style="plate:"+k; });
+    }
+    const id=style?(style.indexOf("plate:")===0?"plate-"+style.slice(6):"frame-"+style)+(refined?"-refined":""):"";
+    const m=id&&byId(id);
+    return m&&m.thumb?relayBase()+"/overlays/"+pk.id+"/thumbs/"+m.thumb:"";
+  }
+
+  /* ---- using, saving ---- */
+  function binSaveAs(href,name){
+    const a=el("a",{href,download:name||""}); a.style.display="none";
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ try{ a.remove(); }catch(e){} },1000);
+  }
+  async function binDownloadItem(it){
+    if(!binLocal) await binRefreshLocal().catch(()=>{});
+    if(!binLocal||!binLocal.has(it.file)){
+      alert("“"+it.name+"” isn't on this PC yet - it's still coming from the cloud (or from the PC that added it). Try again in a moment.");
+      binSyncSoon(); return;
+    }
+    binSaveAs(binUrl(it.file)+"?dl="+encodeURIComponent(binFileName(it)),binFileName(it));
+  }
+  async function binDownloadPack(pk,m){
+    try{ const file=await binEnsurePack(pk,m); binSaveAs(binUrl(file)+"?dl="+encodeURIComponent(m.file),m.file); }
+    catch(e){ alert("Couldn't download "+m.name+".\n\n"+String((e&&e.message)||e)); }
+  }
+  // entries: [{name, file} | {name, look:"<pack>/<file>.json"} | {name, pack, m}]
+  async function binZip(zipName,entries){
+    try{
+      const ready=[];
+      for(const e of entries){
+        if(e.m){ ready.push({name:e.name,file:await binEnsurePack(e.pack,e.m)}); continue; }
+        if(e.file&&!(binLocal&&binLocal.has(e.file))) throw new Error("“"+e.name+"” isn't on this PC yet (still syncing). Try again once Cloud shows every file.");
+        ready.push(e);
+      }
+      binXfer.cur="Preparing "+zipName+".zip"; binPaint();
+      const j=await binPost("/bin/zip",{name:zipName,entries:ready});
+      binSaveAs(relayBase()+j.url,zipName+".zip");
+    }catch(e){ alert("Couldn't make the download.\n\n"+String((e&&e.message)||e)); }
+    finally{ binXfer.cur=""; binPaint(); }
+  }
+  // Into Preview: onto the selected Image / Media element, or as a new one. A full-frame
+  // picture (a frame, a slate, a 1920x1080 loop) becomes a full-frame layer.
+  function binUse(src,meta){
+    let d=selected();
+    if(!d||d.type!=="media"){
+      d=createElement("media"); preview.elements.push(d);
+      const w=meta.w||0, h=meta.h||0, full=w>=1280&&h>0&&Math.abs(w/h-16/9)<0.02;
+      if(full){ d.layout={x:0,y:0,w:1920,h:1080}; d.box.radius=0; }
+      else if(w&&h){ const sc=Math.min(1,620/w,560/h), lw=Math.round(w*sc), lh=Math.round(h*sc);
+        d.layout={x:Math.round((1920-lw)/2),y:Math.round((1080-lh)/2),w:lw,h:lh}; }
+    }
+    d.name=String(meta.name||"Media").slice(0,60);
+    d.box.mediaSrc=src; d.box.mediaType=meta.kind==="video"?"video":"image"; d.box.mediaLocal="";
+    if(!d.box.mediaFit||d.box.mediaFit==="cover") d.box.mediaFit="contain";
+    selectedId=d.id; applyPreview(); renderPanels();
+  }
+  async function binUsePack(pk,m,pick){
+    try{
+      const file=await binEnsurePack(pk,m);
+      const meta={name:m.name,kind:m.kind,w:m.w,h:m.h};
+      if(pick){ pick("/bin/"+file,meta); return true; }
+      binUse("/bin/"+file,meta); return true;
+    }catch(e){ alert("Couldn't use "+m.name+".\n\n"+String((e&&e.message)||e)); return false; }
+  }
+  async function binAddPackToMine(pk,list,folderName){
+    let f=binIdx.folders.find(x=>x.name.toLowerCase()===String(folderName).toLowerCase());
+    if(!f){ f={id:uid(),name:String(folderName).slice(0,60)}; binIdx.folders.push(f); }
+    let n=0;
+    for(const m of list){
+      try{
+        const file=await binEnsurePack(pk,m);
+        if(binIdx.items.some(it=>it.file===file&&it.folder===f.id)) continue;
+        let thumb="";
+        try{ const r=await fetch(relayBase()+"/overlays/"+pk.id+"/thumbs/"+m.thumb); if(r.ok){ const b=await r.blob();
+          thumb=(await binApi("/bin/upload?ext=jpg",{method:"POST",body:b})).name; } }catch(e){}
+        binIdx.items.push({id:uid(),file,name:m.name,kind:m.kind,bytes:m.bytes,w:m.w,h:m.h,dur:m.dur,alpha:m.alpha,folder:f.id,fav:false,added:Date.now(),thumb});
+        n++;
+      }catch(e){ alert("Stopped at "+m.name+".\n\n"+String((e&&e.message)||e)); break; }
+    }
+    binIdx=binClean(binIdx); saveBin(); binSyncSoon();
+    return {folder:f,n};
+  }
+
+  /* ---- the window ---- */
+  function openMediaBin(opt){
+    opt=opt||{};
+    if(binWin) binWin.close();
+    const pick=typeof opt.pick==="function"?opt.pick:null;
+    if(opt.view) binUI.view=opt.view;
+    if(pick&&binUI.kind==="look") binUI.kind="all";
+    let q="";
+    const sel=new Set();                 // item ids (mine) or "pk:<id>" / "lk:<file>" (pack)
+    const back=el("div",{class:"mb-back"});
+    const win=el("div",{class:"mb-win",role:"dialog","aria-modal":"true","aria-label":"Media bin"});
+    const fileIn=el("input",{type:"file",multiple:"",accept:"image/*,video/*,.mov,.webm",style:"display:none"});
+    fileIn.onchange=()=>{ const fs=[...(fileIn.files||[])]; fileIn.value=""; binImport(fs,curFolder()); };
+    const search=el("input",{type:"text",class:"mb-search",placeholder:"Search the bin…"});
+    search.oninput=()=>{ q=search.value.trim().toLowerCase(); renderGrid(); };
+    const kindSeg=el("div",{class:"seg mb-seg"});
+    const sortSel=el("select",{class:"mb-sort",title:"Sort"});
+    [["new","Newest first"],["name","Name"],["size","Largest first"],["kind","Pictures, then videos"]].forEach(([v,t])=>{
+      const o=el("option",{value:v,text:t}); if(binUI.sort===v) o.selected=true; sortSel.append(o); });
+    sortSel.onchange=()=>{ binUI.sort=sortSel.value; lsSet(LS_BINUI,binUI); renderGrid(); };
+    const head=el("div",{class:"mb-head"},[
+      el("div",{class:"mb-title",text:pick?"Choose from the Media bin":"Media bin"}),
+      search,kindSeg,sortSel,el("span",{class:"mb-gap"}),
+      el("button",{class:"btn sm primary",html:svg("plus")+" Import…",title:"Add pictures and videos from this PC (or drop files on this window)",onclick:()=>fileIn.click()}),
+      el("button",{class:"btn sm",text:"Close",onclick:()=>close()})]);
+    const side=el("div",{class:"mb-side"}), bar=el("div",{class:"mb-bar"}), grid=el("div",{class:"mb-grid"});
+    const selbar=el("div",{class:"mb-selbar",style:"display:none"});
+    const main=el("div",{class:"mb-main"},[bar,selbar,grid]);
+    const foot=el("div",{class:"mb-foot"});
+    const drop=el("div",{class:"mb-drop",text:"Drop pictures or videos to add them"});
+    win.append(head,side,main,foot,drop,fileIn); back.append(win);
+
+    function close(){
+      document.removeEventListener("keydown",onKey,true);
+      closeMenu(); try{ back.remove(); }catch(e){}
+      if(binWin===api) binWin=null;
+    }
+    function onKey(e){
+      if(document.querySelector(".lt-ask")) return;
+      if(e.key==="Escape"){ e.preventDefault(); if(menu) closeMenu(); else if(sel.size){ sel.clear(); renderGrid(); } else close(); }
+      else if((e.key==="a"||e.key==="A")&&(e.ctrlKey||e.metaKey)&&document.activeElement!==search){ e.preventDefault(); shown.forEach(x=>sel.add(x.key)); renderGrid(); }
+    }
+    let downOnBack=false;
+    back.addEventListener("mousedown",(e)=>{ downOnBack=(e.target===back); });
+    back.onclick=(e)=>{ if(e.target===back&&downOnBack) close(); };
+    // drop files anywhere on the window
+    let dragDepth=0;
+    const isFiles=(e)=>[...((e.dataTransfer&&e.dataTransfer.types)||[])].indexOf("Files")>=0;
+    win.addEventListener("dragenter",(e)=>{ if(!isFiles(e)) return; e.preventDefault(); dragDepth++; win.classList.add("dragging"); });
+    win.addEventListener("dragover",(e)=>{ if(isFiles(e)) e.preventDefault(); });
+    win.addEventListener("dragleave",(e)=>{ if(!isFiles(e)) return; if(--dragDepth<=0){ dragDepth=0; win.classList.remove("dragging"); } });
+    win.addEventListener("drop",(e)=>{ if(!isFiles(e)) return; e.preventDefault(); dragDepth=0; win.classList.remove("dragging");
+      binImport([...(e.dataTransfer.files||[])],curFolder()); });
+
+    const view=()=>binUI.view;
+    const packOf=()=>{ const m=/^pack:(.+)$/.exec(view()); return m?(packs||[]).find(p=>p.id===m[1]):null; };
+    function curFolder(){ const m=/^folder:(.+)$/.exec(view()); return m&&binIdx.folders.some(f=>f.id===m[1])?m[1]:""; }
+    function go(v){ binUI.view=v; lsSet(LS_BINUI,binUI); sel.clear(); render(); grid.scrollTop=0; }
+
+    /* context menu */
+    let menu=null;
+    function closeMenu(){ if(menu){ try{ menu.remove(); }catch(e){} menu=null; } }
+    function openMenu(x,y,items){
+      closeMenu();
+      menu=el("div",{class:"mb-menu"});
+      items.filter(Boolean).forEach(it=>{
+        if(it==="-"){ menu.append(el("hr")); return; }
+        menu.append(el("button",{class:it.danger?"danger":"",text:it.label,onclick:(e)=>{ e.stopPropagation(); closeMenu(); it.run(); }}));
+      });
+      document.body.append(menu);
+      const r=menu.getBoundingClientRect();
+      menu.style.left=Math.max(6,Math.min(x,innerWidth-r.width-6))+"px";
+      menu.style.top=Math.max(6,Math.min(y,innerHeight-r.height-6))+"px";
+      setTimeout(()=>document.addEventListener("mousedown",function off(ev){ if(menu&&!menu.contains(ev.target)){ closeMenu(); } document.removeEventListener("mousedown",off,true); },true),0);
+    }
+
+    /* sidebar */
+    function navBtn(v,label,count,icon){
+      const b=el("button",{class:"mb-nav"+(view()===v?" on":""),onclick:()=>go(v)},
+        [el("span",{class:"i",html:icon||""}),el("span",{class:"t",text:label}),count!=null?el("span",{class:"n",text:String(count)}):null]);
+      return b;
+    }
+    function renderSide(){
+      side.innerHTML="";
+      side.append(navBtn("all","All media",binIdx.items.length,"&#9638;"),
+        navBtn("fav","Favourites",binIdx.items.filter(x=>x.fav).length,"&#9733;"));
+      side.append(el("div",{class:"mb-h",text:"Folders"}));
+      binIdx.folders.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(f=>{
+        const b=navBtn("folder:"+f.id,f.name,binIdx.items.filter(x=>x.folder===f.id).length,"&#128193;");
+        b.oncontextmenu=(e)=>{ e.preventDefault(); folderMenu(f,e.clientX,e.clientY); };
+        // drag a card onto a folder to move it there
+        b.addEventListener("dragover",(e)=>{ if([...e.dataTransfer.types].indexOf("text/x-lt-bin")>=0){ e.preventDefault(); b.classList.add("drop"); } });
+        b.addEventListener("dragleave",()=>b.classList.remove("drop"));
+        b.addEventListener("drop",(e)=>{ const ids=String(e.dataTransfer.getData("text/x-lt-bin")||""); b.classList.remove("drop");
+          if(!ids) return; e.preventDefault(); moveTo(ids.split(","),f.id); });
+        side.append(b);
+      });
+      side.append(el("button",{class:"mb-nav add",onclick:newFolder},[el("span",{class:"i",text:"+"}),el("span",{class:"t",text:"New folder"})]));
+      const withMedia=(packs||[]).filter(p=>p.media||(p.looks||[]).length);
+      if(withMedia.length){
+        side.append(el("div",{class:"mb-h",text:"Seasonal packs"}));
+        withMedia.forEach(p=>side.append(navBtn("pack:"+p.id,p.name||p.id,null,"&#10052;")));
+      }
+    }
+    async function newFolder(){
+      const n=await askText("Name the new folder","","Create");
+      if(!n) return;
+      const f={id:uid(),name:n.slice(0,60)}; binIdx.folders.push(f); saveBin(); go("folder:"+f.id);
+    }
+    function folderMenu(f,x,y){
+      openMenu(x,y,[
+        {label:"Rename folder…",run:async()=>{ const n=await askText("Rename the folder",f.name,"Rename"); if(n){ f.name=n.slice(0,60); saveBin(); render(); } }},
+        {label:"Download folder (.zip)",run:()=>binZip(f.name,binIdx.items.filter(x=>x.folder===f.id).map(it=>({name:binFileName(it),file:it.file})))},
+        "-",
+        {label:"Delete folder (keeps its media)",danger:true,run:()=>{
+          if(!confirm("Delete the folder “"+f.name+"”?\n\nIts pictures and videos stay in the bin, under All media.")) return;
+          binIdx.items.forEach(it=>{ if(it.folder===f.id) it.folder=""; });
+          binIdx.folders=binIdx.folders.filter(x=>x.id!==f.id); saveBin(); if(view()==="folder:"+f.id) go("all"); else render(); }}
+      ]);
+    }
+
+    /* what's on screen */
+    let shown=[];
+    function mineShown(){
+      let list=binIdx.items.slice();
+      const v=view();
+      if(v==="fav") list=list.filter(x=>x.fav);
+      else if(/^folder:/.test(v)) list=list.filter(x=>x.folder===v.slice(7));
+      if(binUI.kind==="image"||binUI.kind==="video") list=list.filter(x=>x.kind===binUI.kind);
+      if(binUI.kind==="look") list=[];
+      if(q) list=list.filter(x=>x.name.toLowerCase().indexOf(q)>=0||binFolderName(x.folder).toLowerCase().indexOf(q)>=0);
+      const by={new:(a,b)=>b.added-a.added,name:(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}),
+        size:(a,b)=>b.bytes-a.bytes,kind:(a,b)=>(a.kind===b.kind?a.name.localeCompare(b.name,undefined,{numeric:true}):a.kind==="image"?-1:1)}[binUI.sort];
+      return list.sort(by).map(it=>({key:it.id,mine:it}));
+    }
+    function packShown(pk){
+      const media=binPackMedia[pk.id]||[];
+      let list=[];
+      if(binUI.kind!=="look") list=media.filter(m=>binUI.kind==="all"||m.kind===binUI.kind).map(m=>({key:"pk:"+m.id,pm:m}));
+      if(!pick&&(binUI.kind==="all"||binUI.kind==="look"))
+        list=list.concat((pk.looks||[]).map(l=>({key:"lk:"+l.file,look:l})));
+      if(q) list=list.filter(x=>String(x.pm?x.pm.name+" "+x.pm.group:packShortName(pk,x.look.name)).toLowerCase().indexOf(q)>=0);
+      if(binUI.sort==="name") list.sort((a,b)=>String(a.pm?a.pm.name:a.look.name).localeCompare(String(b.pm?b.pm.name:b.look.name),undefined,{numeric:true}));
+      else if(binUI.sort==="size") list.sort((a,b)=>(b.pm?b.pm.bytes:0)-(a.pm?a.pm.bytes:0));
+      return list;
+    }
+    function renderKinds(){
+      kindSeg.innerHTML="";
+      const pk=packOf();
+      const opts=[["all","All"],["image","Pictures"],["video","Videos"]].concat(pk&&!pick?[["look","Looks"]]:[]);
+      if(!pk&&binUI.kind==="look") binUI.kind="all";
+      opts.forEach(([v,t])=>kindSeg.append(el("button",{class:binUI.kind===v?"on":"",text:t,onclick:()=>{ binUI.kind=v; lsSet(LS_BINUI,binUI); sel.clear(); render(); }})));
+    }
+    function renderBar(){
+      bar.innerHTML="";
+      const pk=packOf(), v=view();
+      const title=pk?(pk.name||pk.id):v==="fav"?"Favourites":/^folder:/.test(v)?binFolderName(v.slice(7)):"All media";
+      bar.append(el("div",{class:"mb-path",text:title}));
+      if(pick) bar.append(el("span",{class:"mb-hint",text:"Click a picture or video to use it."}));
+      else if(pk){
+        bar.append(el("button",{class:"btn sm",text:"Add all to my bin",title:"Copy this pack's pictures and videos into a folder of your own bin (they download once)",
+          onclick:async(e)=>{ const btn=e.currentTarget; btn.disabled=true;
+            const media=(binPackMedia[pk.id]||[]).filter(m=>binUI.kind==="all"||m.kind===binUI.kind);
+            const r=await binAddPackToMine(pk,media,pk.name||pk.id); btn.disabled=false; if(r.n) go("folder:"+r.folder.id); }}));
+        bar.append(el("button",{class:"btn sm",text:"Download all (.zip)",onclick:()=>{
+          const name=pk.name||pk.id, list=shown;
+          if(!list.length) return;
+          const bytes=list.reduce((n,x)=>n+(x.pm?x.pm.bytes:0),0);
+          if(bytes>300*1048576&&!confirm("That's about "+binSize(bytes)+" to download"+(list.some(x=>x.pm)?" (the videos are long)":"")+". Go ahead?")) return;
+          binZip(name,list.map(x=>x.pm?{name:name+"/"+(x.pm.kind==="video"?"Videos":"Stills")+"/"+(x.pm.group?x.pm.group+"/":"")+x.pm.file,pack:pk,m:x.pm}
+            :{name:name+"/Looks/"+x.look.file,look:pk.id+"/"+x.look.file})); }}));
+      } else {
+        if(/^folder:/.test(v)) bar.append(el("button",{class:"btn sm ghost",text:"Folder…",onclick:(e)=>{ const f=binIdx.folders.find(x=>x.id===v.slice(7)); const r=e.currentTarget.getBoundingClientRect(); if(f) folderMenu(f,r.left,r.bottom+4); }}));
+        bar.append(el("button",{class:"btn sm",text:"Download all (.zip)",onclick:()=>{
+          if(!shown.length) return;
+          binZip(title,shown.map(x=>({name:(v==="all"&&x.mine.folder?binFolderName(x.mine.folder)+"/":"")+binFileName(x.mine),file:x.mine.file}))); }}));
+      }
+    }
+    function renderSelbar(){
+      selbar.innerHTML="";
+      if(!sel.size||pick){ selbar.style.display="none"; return; }
+      selbar.style.display="";
+      const pk=packOf();
+      const items=shown.filter(x=>sel.has(x.key));
+      selbar.append(el("span",{text:items.length+" selected"}));
+      selbar.append(el("button",{class:"btn tiny",text:"Download (.zip)",onclick:()=>{
+        if(pk) binZip(pk.name||pk.id,items.map(x=>x.pm?{name:x.pm.file,pack:pk,m:x.pm}:{name:x.look.file,look:pk.id+"/"+x.look.file}));
+        else binZip("Media",items.map(x=>({name:binFileName(x.mine),file:x.mine.file}))); }}));
+      if(pk){
+        selbar.append(el("button",{class:"btn tiny",text:"Add to my bin",onclick:async()=>{
+          const r=await binAddPackToMine(pk,items.filter(x=>x.pm).map(x=>x.pm),pk.name||pk.id); if(r.n) go("folder:"+r.folder.id); }}));
+      } else {
+        selbar.append(el("button",{class:"btn tiny",text:"Move to…",onclick:(e)=>{ const r=e.currentTarget.getBoundingClientRect(); moveMenu(items.map(x=>x.key),r.left,r.bottom+4); }}));
+        selbar.append(el("button",{class:"btn tiny",text:"★ Favourite",onclick:()=>{ const on=!items.every(x=>x.mine.fav); items.forEach(x=>{ x.mine.fav=on; }); saveBin(); render(); }}));
+        selbar.append(el("button",{class:"btn tiny danger",text:"Delete",onclick:()=>removeItems(items.map(x=>x.mine))}));
+      }
+      selbar.append(el("button",{class:"btn tiny ghost",text:"Clear selection",onclick:()=>{ sel.clear(); renderGrid(); }}));
+    }
+    function moveTo(ids,folder){
+      ids.forEach(id=>{ const it=binIdx.items.find(x=>x.id===id); if(it) it.folder=folder; });
+      saveBin(); sel.clear(); render();
+    }
+    function moveMenu(ids,x,y){
+      openMenu(x,y,[{label:"(no folder)",run:()=>moveTo(ids,"")}]
+        .concat(binIdx.folders.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(f=>({label:f.name,run:()=>moveTo(ids,f.id)})))
+        .concat(["-",{label:"New folder…",run:async()=>{ const n=await askText("Name the new folder","","Create"); if(!n) return;
+          const f={id:uid(),name:n.slice(0,60)}; binIdx.folders.push(f); moveTo(ids,f.id); }}]));
+    }
+    async function removeItems(list){
+      if(!list.length) return;
+      const inUse=list.filter(it=>binLooksUsing(it.file)>0);
+      if(!confirm((list.length===1?"Delete “"+list[0].name+"”":"Delete "+list.length+" items")+" from the Media bin?"+
+        (inUse.length?"\n\n"+(inUse.length===1?"It is":inUse.length+" of them are")+" used in a look, so the file stays on this PC and the look keeps working.":"")+
+        "\n\nWith Cloud sync on, this removes "+(list.length===1?"it":"them")+" from the bin on your other PCs too.")) return;
+      const ids=new Set(list.map(x=>x.id));
+      binIdx.items=binIdx.items.filter(x=>!ids.has(x.id));
+      saveBin(); sel.clear();
+      // a file nothing else needs is removed from this PC's disk as well
+      const used=binUsedFiles();
+      for(const it of list){
+        for(const f of [it.file,it.thumb]) if(f&&!used.has(f)){ try{ await binApi("/bin/"+f,{method:"DELETE"}); if(binLocal) binLocal.delete(f); }catch(e){} }
+      }
+      render();
+    }
+    function itemMenu(it,x,y){
+      openMenu(x,y,[
+        {label:"Use in Preview",run:()=>{ useMine(it); }},
+        {label:"Download",run:()=>binDownloadItem(it)},
+        "-",
+        {label:it.fav?"Remove from favourites":"Add to favourites",run:()=>{ it.fav=!it.fav; saveBin(); render(); }},
+        {label:"Rename…",run:async()=>{ const n=await askText("Rename",it.name,"Rename"); if(n){ it.name=n.slice(0,120); saveBin(); render(); } }},
+        {label:"Move to folder…",run:()=>moveMenu([it.id],x,y)},
+        "-",
+        {label:"Delete",danger:true,run:()=>removeItems([it])}
+      ]);
+    }
+    function useMine(it){
+      if(!binLocal||!binLocal.has(it.file)){ alert("“"+it.name+"” isn't on this PC yet - it's still coming from the cloud. Try again in a moment."); binSyncSoon(); return; }
+      if(pick){ pick("/bin/"+it.file,it); close(); return; }
+      binUse("/bin/"+it.file,it); close();
+    }
+
+    /* cards */
+    function card(x,pk){
+      const isSel=sel.has(x.key);
+      const c=el("div",{class:"mb-card"+(isSel?" sel":""),tabindex:"0"});
+      const th=el("div",{class:"mb-thumb"});
+      let name="", sub="", meta=null;
+      if(x.mine){
+        const it=x.mine, local=!!(binLocal&&binLocal.has(it.file));
+        name=it.name; meta=it;
+        if(it.alpha) th.classList.add("alpha");
+        if(it.thumb&&binLocal&&binLocal.has(it.thumb)) th.append(el("img",{src:binUrl(it.thumb),alt:"",loading:"lazy",draggable:"false"}));
+        else th.append(el("div",{class:"mb-ph",text:it.kind==="video"?"▶":"▣"}));
+        if(!local) th.append(el("div",{class:"mb-pending",text:binXfer.cloud?"syncing…":"not on this PC"}));
+        sub=[it.kind==="video"?"Video":"Picture",it.w&&it.h?it.w+"×"+it.h:"",binSize(it.bytes),view()==="all"&&it.folder?binFolderName(it.folder):""].filter(Boolean).join(" · ");
+        if(it.kind==="video"&&it.dur) th.append(el("span",{class:"mb-badge",text:binDur(it.dur)}));
+        if(!pick){
+          const star=el("button",{class:"mb-star"+(it.fav?" on":""),title:it.fav?"Remove from favourites":"Add to favourites",html:it.fav?"&#9733;":"&#9734;",
+            onclick:(e)=>{ e.stopPropagation(); it.fav=!it.fav; saveBin(); render(); }});
+          th.append(star);
+          c.draggable=true;
+          c.addEventListener("dragstart",(e)=>{ const ids=sel.has(x.key)?[...sel]:[x.key]; e.dataTransfer.setData("text/x-lt-bin",ids.join(",")); e.dataTransfer.effectAllowed="move"; });
+        }
+      } else if(x.pm){
+        const m=x.pm; name=m.name; meta=m;
+        if(m.alpha) th.classList.add("alpha");
+        if(m.thumb) th.append(el("img",{src:relayBase()+"/overlays/"+pk.id+"/thumbs/"+m.thumb,alt:"",loading:"lazy",draggable:"false"}));
+        if(m.kind==="video"&&m.dur) th.append(el("span",{class:"mb-badge",text:binDur(m.dur)+(m.loop?" loop":"")}));
+        sub=[m.kind==="video"?(m.alpha?"Video, transparent":"Video"):(m.alpha?"Picture, transparent":"Picture"),m.group,binSize(m.bytes)].filter(Boolean).join(" · ");
+      } else {
+        const l=x.look; name=packShortName(pk,l.name);
+        const t=binLookThumb(pk,l.file);
+        if(t) th.append(el("img",{src:t,alt:"",loading:"lazy",draggable:"false"}));
+        else th.append(el("div",{class:"mb-ph",text:"Aa"}));
+        th.append(el("span",{class:"mb-badge",text:"LOOK"}));
+        sub="Look file · "+l.file;
+      }
+      if(!pick) th.append(el("span",{class:"mb-check",onclick:(e)=>{ e.stopPropagation(); toggle(x.key); }}));
+      c.append(th,el("div",{class:"mb-meta"},[el("div",{class:"mb-name",title:name,text:name}),el("div",{class:"mb-sub",title:sub,text:sub})]));
+      // actions
+      const acts=el("div",{class:"mb-acts"});
+      if(pick){
+        c.onclick=()=>{ if(x.mine) useMine(x.mine); else if(x.pm) binUsePack(pk,x.pm,(src,meta)=>{ pick(src,meta); }).then(ok=>{ if(ok) close(); }); };
+      } else {
+        c.onclick=(e)=>{ if(sel.size||e.ctrlKey||e.metaKey||e.shiftKey) toggle(x.key); };
+        c.ondblclick=()=>{ if(x.mine) useMine(x.mine); else if(x.pm) binUsePack(pk,x.pm).then(ok=>{ if(ok) close(); }); else loadPackLook(pk,x.look.file); };
+        if(x.mine){
+          acts.append(el("button",{class:"btn tiny",text:"Use",title:"Put it in Preview (on the selected Image / Media layer, or as a new one)",onclick:(e)=>{ e.stopPropagation(); useMine(x.mine); }}),
+            el("button",{class:"btn tiny",text:"Download",onclick:(e)=>{ e.stopPropagation(); binDownloadItem(x.mine); }}),
+            el("button",{class:"btn tiny ghost mb-more",text:"⋯",title:"More",onclick:(e)=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect(); itemMenu(x.mine,r.left,r.bottom+4); }}));
+          c.oncontextmenu=(e)=>{ e.preventDefault(); itemMenu(x.mine,e.clientX,e.clientY); };
+        } else if(x.pm){
+          acts.append(el("button",{class:"btn tiny",text:"Use",title:"Put it in Preview as a layer",onclick:(e)=>{ e.stopPropagation(); binUsePack(pk,x.pm).then(ok=>{ if(ok) close(); }); }}),
+            el("button",{class:"btn tiny",text:"Download",onclick:(e)=>{ e.stopPropagation(); binDownloadPack(pk,x.pm); }}),
+            el("button",{class:"btn tiny ghost mb-more",text:"⋯",title:"More",onclick:(e)=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect();
+              openMenu(r.left,r.bottom+4,[{label:"Add to my bin",run:async()=>{ const res=await binAddPackToMine(pk,[x.pm],pk.name||pk.id); if(res.n) flashFoot("Added to “"+res.folder.name+"”"); }}]); }}));
+        } else {
+          acts.append(el("button",{class:"btn tiny",text:"Load",title:"Load this look into Preview",onclick:(e)=>{ e.stopPropagation(); loadPackLook(pk,x.look.file); }}),
+            el("button",{class:"btn tiny",text:"Download",title:"Save the look file (.json) - Graphics → Import takes it on any PC",onclick:(e)=>{ e.stopPropagation();
+              binSaveAs(relayBase()+"/looks/"+encodeURIComponent(pk.id)+"/"+encodeURIComponent(x.look.file),x.look.file); }}));
+        }
+      }
+      c.append(acts);
+      return c;
+    }
+    function toggle(key){ if(sel.has(key)) sel.delete(key); else sel.add(key); renderGrid(); }
+    function renderGrid(){
+      grid.innerHTML="";
+      const pk=packOf();
+      if(!SERVED){ grid.append(el("div",{class:"mb-empty",text:"The Media bin keeps its files with the desktop app. Open the console from the app (or from http://localhost:"+RELAY_PORT+" while node relay.js runs) to use it."})); renderSelbar(); return; }
+      if(pk&&!binPackMedia[pk.id]&&pk.media){
+        grid.append(el("div",{class:"mb-empty",text:"Loading the pack…"}));
+        binLoadPackMedia(pk).then(()=>{ if(binWin===api) renderGrid(); },(e)=>{ binPackMedia[pk.id]=[]; if(binWin===api) renderGrid(); });
+        return;
+      }
+      shown=pk?packShown(pk):mineShown();
+      [...sel].forEach(k=>{ if(!shown.some(x=>x.key===k)) sel.delete(k); });
+      if(!shown.length){
+        const v=view();
+        grid.append(el("div",{class:"mb-empty",html:q?"Nothing here matches “"+escHtml(q)+"”.":
+          pk?"Nothing of that kind in this pack.":
+          v==="fav"?"No favourites yet. Click the ☆ on a picture or video to keep it here.":
+          "Nothing here yet.<br>Drop pictures and videos on this window, or use <b>Import…</b>.<br>"+
+          "<span class='mb-dim'>Logos, backgrounds, loops, sponsor slides - anything you put on air. Files stay full quality.</span>"}));
+      }
+      shown.forEach(x=>grid.append(card(x,pk)));
+      renderSelbar();
+    }
+    let flashT=null, flashMsg="";
+    function flashFoot(m){ flashMsg=m; paintFoot(); clearTimeout(flashT); flashT=setTimeout(()=>{ flashMsg=""; paintFoot(); },3500); }
+    function paintFoot(){
+      foot.innerHTML="";
+      if(!SERVED) return;
+      let bytes=0, n=0;
+      if(binLocal) binLocal.forEach((b)=>{ bytes+=b; n++; });
+      foot.append(el("span",{class:"mb-store",title:binDirPath,text:binLocal?"On this PC: "+binSize(bytes)+" in "+n+" file"+(n===1?"":"s"):"…"}));
+      if(binLocal){
+        const used=binUsedFiles(); let ob=0, on=0;
+        binLocal.forEach((b,f)=>{ if(!used.has(f)){ ob+=b; on++; } });
+        if(on) foot.append(el("button",{class:"btn tiny ghost",text:"Free "+binSize(ob)+" ("+on+" unused file"+(on===1?"":"s")+")",
+          title:"Files on this PC that no bin item, look or pack uses any more",onclick:async()=>{
+            if(!confirm("Remove "+on+" file(s) ("+binSize(ob)+") that nothing in the bin or your looks uses?\n\nCopies in the cloud are kept.")) return;
+            await binRefreshLocal(); const u=binUsedFiles();
+            for(const f of [...binLocal.keys()]) if(!u.has(f)){ try{ await binApi("/bin/"+f,{method:"DELETE"}); }catch(e){} }
+            await binRefreshLocal(); paintFoot(); }}));
+      }
+      foot.append(el("span",{class:"mb-gap"}));
+      const st=flashMsg||binStatusText();
+      foot.append(el("span",{class:"mb-sync"+(binXfer.err&&!flashMsg?" err":""),text:st}));
+      if(binXfer.cloud&&!binXfer.busy) foot.append(el("button",{class:"btn tiny ghost",text:"Sync files now",onclick:()=>binSyncFiles()}));
+    }
+    function render(){ renderSide(); renderKinds(); renderBar(); renderGrid(); paintFoot(); }
+    const api={close,render,paintFoot};
+    binWin=api;
+    document.addEventListener("keydown",onKey,true);
+    document.body.append(back);
+    render();
+    binRefreshLocal().then(()=>{ if(binWin===api) render(); },()=>{});
+    binSyncSoon();
+    setTimeout(()=>{ try{ search.focus(); }catch(e){} },0);
+    return api;
+  }
+  function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+  function secMedia(){
+    const body=[];
+    if(!SERVED){
+      body.push(el("p",{class:"hint",text:"The Media bin keeps your pictures and videos with the desktop app. Open the console from the app, or from http://localhost:"+RELAY_PORT+" while node relay.js is running."}));
+      return section("Media bin",body,false,"media");
+    }
+    const n=binIdx.items.length, nv=binIdx.items.filter(x=>x.kind==="video").length;
+    const fileIn=el("input",{type:"file",multiple:"",accept:"image/*,video/*,.mov,.webm",style:"display:none"});
+    fileIn.onchange=()=>{ const fs=[...(fileIn.files||[])]; fileIn.value=""; binImport(fs,"").then(()=>{ const o=panels.querySelector('details.sec[data-sec="media"]'); if(o) o.replaceWith(secMedia()); }); };
+    body.push(el("div",{class:"row split"},[
+      el("button",{class:"btn sm primary",text:"Open Media bin",onclick:()=>openMediaBin()}),
+      el("button",{class:"btn sm",html:svg("plus")+" Import…",onclick:()=>fileIn.click()})]),fileIn);
+    body.push(el("p",{class:"hint",text:n?(n+" item"+(n===1?"":"s")+" ("+nv+" video"+(nv===1?"":"s")+") in "+binIdx.folders.length+" folder"+(binIdx.folders.length===1?"":"s")+"."):
+      "Keep logos, backgrounds, loops and slides here, full quality, in folders - then use them in any look, or download them."}));
+    body.push(el("p",{class:"hint","data-binstat":"",text:binStatusText()}));
+    return section("Media bin",body,false,"media");
   }
 
   /* ---- OPERATOR MODE (Showcaller / Simple) ---- */
@@ -6602,6 +7519,14 @@ if(!isOutput){
   renderPanels();
   loadPacks();
   paintCloud(); cloud.start();
+  if(SERVED){
+    binRefreshLocal().then(()=>binPaint(),()=>{});
+    binSyncSoon();
+    setInterval(()=>binSyncFiles(),120000);   // picks up files another PC added
+  }
+  // for the tests and for checking on a PC from the devtools console
+  window.ltBin={open:(o)=>openMediaBin(o),list:()=>clone(binIdx),syncFiles:()=>binSyncFiles(),status:()=>Object.assign({},binXfer),
+    importFiles:(files,folder)=>binImport(files,folder),win:()=>binWin};
   applyBg(pgMon,program.out.bg); pgStage.setConfig(program); pgStage.setHistory(liveLog);
   applyPreview(); pvStage.setHistory(liveLog);
   const ro1=new ResizeObserver(()=>pvStage.setScale(fitScaler(pvScaler,pvMon))); ro1.observe(pvMon); pvStage.setScale(fitScaler(pvScaler,pvMon));

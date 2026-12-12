@@ -102,8 +102,10 @@ no password: the setup code is the key.
 
 Setting up a database: any Supabase project works, including one that already runs
 something else. [`supabase/lt-sync.sql`](supabase/lt-sync.sql) adds only its own
-three `lt_` tables and `lt_` functions and changes nothing else (no logins, no other
-tables, no migration history). Run it once in the project's SQL editor, then:
+three `lt_` tables, `lt_` functions, two Storage buckets (`lt-media` for the Media bin,
+private, and `lt-packs` for the seasonal packs' pictures and videos, public) and two
+`lt_` Storage policies. It changes nothing else (no logins, no other tables or buckets,
+no migration history). Run it once in the project's SQL editor, then:
 
 ```sql
 select public.lt_library_key('Lower thirds', 'https://<ref>.supabase.co', '<publishable key>');
@@ -111,7 +113,57 @@ select public.lt_library_key('Lower thirds', 'https://<ref>.supabase.co', '<publ
 
 It returns the setup code. Run the same line again to replace the code. The public
 key can't read or write the tables at all: every call goes through a function that
-needs the sync code, and the database stores only a hash of it.
+needs the sync code, and the database stores only a hash of it. The same goes for the
+bin's files: Storage lets a PC read or add a file only inside its own library's folder,
+and only when the request carries that library's sync code. Files are never changed or
+deleted through the app, so a leaked code can't destroy them.
+
+### Media bin: your pictures and videos, in folders
+
+**Media bin** in the side panel (**Open Media bin**) is one place for the show's
+pictures and videos: logos, backgrounds, worship loops, sermon graphics.
+
+- **Add files:** click **Import**, or drag pictures and videos from Explorer / Finder
+  onto the window. PNG, JPG, GIF, WebP, AVIF, SVG, MP4, M4V, WebM and MOV, up to 4 GB
+  each. The bin keeps its own copy, so moving or deleting the original later doesn't
+  break anything. The same file added twice is stored once.
+- **Organize:** **New folder**, then drag cards onto a folder in the sidebar, or select
+  several (tick boxes, Ctrl/⌘+A) and use **Move to…**. Right-click a folder to rename
+  or delete it. A deleted folder's files move up to the top level and are not deleted.
+  Star a card to mark it a favourite. **Favourites** lists them all.
+- **Find:** search by name; show **All / Pictures / Videos**; sort by newest, name,
+  size, or pictures before videos. Each card shows the size, the length of a video,
+  and a checkerboard behind a picture that has transparency.
+- **Use one:** **Use** puts it in Preview: on the selected Image / Media layer, or as a
+  new layer (full-frame if it's a 16:9 picture or video). An Image / Media layer's
+  inspector also has **Choose from the Media bin…**. A look that uses a bin file
+  works in OBS like any other look, at any size, with no 5 MB limit.
+- **Download:** every card has **Download**, which saves the original under its
+  name. **Download (.zip)** saves the selected cards, and **Download all (.zip)**
+  saves everything in the current view, folders included.
+- **Storage:** the footer shows how much the bin uses on this PC. **Free … unused
+  files** deletes copies that no bin item, saved look or pack uses any more. The files are kept in
+  the app's data folder (`%APPDATA%\Lower Thirds Engine\media-bin` on Windows,
+  `~/Library/Application Support/Lower Thirds Engine/media-bin` on a Mac).
+- **On every PC (Cloud sync):** with Cloud sync connected, the bin's folders, names
+  and favourites sync like presets, and the files follow. A file added at home
+  uploads from that PC and downloads to the church PC by itself, and big videos go up
+  in pieces. The footer shows what's still to upload or download, and **Sync files
+  now** checks straight away. A file waits until the PC that added it is online
+  again. Deleting a card on one PC removes it everywhere, but a PC keeps its copy
+  while one of its saved looks still uses it. The files are stored privately with the
+  library: only PCs with the setup code can see or download them.
+
+**Seasonal packs** appear in the same window, under **Seasonal packs** in the
+sidebar (or **Stills, videos & look files…** in the Seasonal packs panel). The
+Christmas pack has every frame style, scripture plate, slate, snowfall and medallion
+as a transparent PNG and as a video (looping WebM with transparency for the frames,
+plates and snow; MP4 for the slates and the 5-minute countdown). It also has all 28
+look files. Each item has **Download** and **Use**, a look has **Load**, and **Download
+all (.zip)** saves the whole pack. The pictures and videos aren't inside the app (they're
+big). Each one downloads the first time you use or save it, then stays in the bin.
+They download through Cloud sync, so paste the setup code first. The looks work without
+it. **Add all to my bin** copies the whole pack into a folder of your own.
 
 ### Routing by ProPresenter group (or slide label)
 
@@ -234,7 +286,9 @@ is Georgia, which ships with Windows and macOS, so nothing has to download.
 **Seasonal packs** in the console and click a look to load it into Preview
 (the **Framed** ones are made for the edge frame below), then hit **Take**.
 Loading replaces the current Preview, so save your current look as a preset
-first if you want to keep it. **Add all to my presets** puts all twenty-eight (fourteen
+first if you want to keep it. Every look, frame, plate, slate and snow layer is also
+downloadable as a picture or video: **Stills, videos & look files…** opens the pack
+in the Media bin (see *Media bin* above). **Add all to my presets** puts all twenty-eight (fourteen
 in each tone, below) in a "Christmas" preset folder, so they're also tiles in the operator view; after an
 update, run it again and it refreshes them in place (your own looks in that
 folder are kept). On a copy of `lt.html` used without the app, choose
