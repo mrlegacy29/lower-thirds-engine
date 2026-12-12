@@ -158,8 +158,8 @@ is Georgia, which ships with Windows and macOS, so nothing has to download.
 **Seasonal packs** in the console and click a look to load it into Preview
 (the **Framed** ones are made for the edge frame below), then hit **Take**.
 Loading replaces the current Preview, so save your current look as a preset
-first if you want to keep it. **Add all to my presets** puts all fourteen in a
-"Christmas" preset folder, so they're also tiles in the operator view; after an
+first if you want to keep it. **Add all to my presets** puts all twenty-eight (fourteen
+in each tone, below) in a "Christmas" preset folder, so they're also tiles in the operator view; after an
 update, run it again and it refreshes them in place (your own looks in that
 folder are kept). On a copy of `lt.html` used without the app, choose
 **Graphics → Import** and pick a file in `looks/christmas/` instead. The look
@@ -203,6 +203,37 @@ matching look** loads the lower thirds made for that style. The scenes:
 | `ornaments-snow` | Ivory velvet and gold with crimson satin and glass, a light plate with dark verse text and a crimson greeting | `frame-ornaments-snow.json` |
 | `evergreen` | The plain pine-and-gold frame | `evergreen-gold-framed.json` |
 | `candlelight` | The plain navy-and-gold frame | `candlelight-framed.json` |
+
+**Two tones: Classic and Refined.** Everything in the pack comes in two tones. *Classic*
+(the default) is everything described here. *Refined* is the quieter one, for when the
+decorated frames feel like too much: add `&tone=refined` to any scene's address, or pick
+**Tone → Refined** in **Seasonal packs → OBS scenes**, and load the Refined look to match
+(the panel's **Load the matching look** follows the tone). In Refined:
+
+- **The frame** is one thin rule in a muted accent, inset from the edge, with at most a
+  faint second line and a soft dark vignette outside it. No crest, plaque or bows:
+  "Merry Christmas" sits in small italics in a gap of the top rule (`&greeting=` and
+  `&greeting=none` still work). Each style keeps one idea, drawn as the rule itself:
+  Santa's is a soft white fur line on a muted red hairline, Candy cane's a slim red-and-white
+  stripe, Tinsel's a fine shimmering gold line with a few slow glints, Lights' a thin wire
+  of a few small bulbs along the top edge only, and the Ornaments colourways have one small
+  pine sprig with two glass baubles in the corner across from the medallion. Evergreen and
+  Candlelight are just the rule. The colours are desaturated (crimson becomes deep wine,
+  emerald pine, royal aubergine, midnight ink, gold a soft champagne).
+- **The medallion** is smaller, in a plain thin ring. There's no badge (`badge=` is a
+  Classic setting) and no crest: `logo=crest` puts it bottom left.
+- **The scripture plate** is a pane of translucent dark glass, faintly tinted with the
+  frame's colour, standing on the bottom rule, with a hairline up its sides and across its
+  top: white verse, a small champagne reference. It's cut from `frame.html?tone=refined`
+  the same way, as `looks/christmas/plates/<style>-refined.svg`.
+- **The looks** are `<name>-refined.json`, "… (Refined)": the same boxes as their Classic
+  twin, so switching tone moves nothing, with translucent glass panels, a thin champagne
+  rule down the leading edge instead of the gold outline, no drop shadow, lighter type and
+  small letter-spaced labels.
+- **The welcome and closing slates** lose the double gold frame (one faint hairline), get a
+  dimmer ground, fewer and fainter flakes, a lighter title with more air round it, and the
+  medallion in a thin ring. **Snowfall** at `tone=refined` keeps your amount, speed and size
+  choices but makes half as many, smaller, softer and slower flakes.
 
 For example, `frame.html?style=tinsel`. (Older URLs with `mode=lyrics` or
 `mode=scripture` still work and show exactly the same border.) Always pair a
@@ -297,8 +328,8 @@ frame.
 
 *Changing the frame:* the scripture plates are cut from `frame.html` itself.
 After editing it, run `node tools/render-christmas-plates.js` (needs
-Playwright) and then `node tools/build-christmas-looks.js`, and re-import the
-look. `npm test` fails if the plates are out of date.
+Playwright; it cuts both tones) and then `node tools/build-christmas-looks.js`,
+and re-import the look. `npm test` fails if the plates are out of date.
 
 Add each one as a **Browser Source**, 1920×1080, with **Local file**
 unticked, at the address the console builds, e.g.
@@ -307,6 +338,7 @@ unticked, at the address the console builds, e.g.
 http://localhost:7777/overlays/christmas/welcome.html?theme=candlelight&title=Christmas%20Eve&time=18:00
 http://localhost:7777/overlays/christmas/closing.html?theme=evergreen&web=ourchurch.org&next=Join%20us%20Sunday%20at%2010%20AM
 http://localhost:7777/overlays/christmas/frame.html?style=lights&logo=topright&badge=wreath&coin=black
+http://localhost:7777/overlays/christmas/frame.html?tone=refined&style=ornaments-emerald&logo=bottomleft&coin=black
 http://localhost:7777/overlays/christmas/snowfall.html?amount=30
 ```
 

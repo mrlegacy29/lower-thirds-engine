@@ -5952,11 +5952,15 @@ if(!isOutput){
       }
     });
     // The frame's matching look: the lower thirds built to sit inside that border, with the
-    // scripture plate rising out of it.
+    // scripture plate rising out of it. A "variant" lets a second choice (the tone) swap in
+    // its own table of looks: variant.files[<that choice>], else the main table.
     const by=sc.look&&typeof sc.look==="object"?sc.look:null;
     if(by&&by.files&&typeof by.files==="object"){
+      const vr=by.variant&&typeof by.variant==="object"?by.variant:null, vp=vr&&params.find(p=>p.key===vr.by);
+      const alt=vp&&vr.files&&typeof vr.files==="object"?vr.files[packParamVal(vp,vals)]:null;
+      const files=alt&&typeof alt==="object"?alt:by.files;
       const bp=params.find(p=>p.key===by.by);
-      const file=bp?by.files[packParamVal(bp,vals)]:null;
+      const file=bp?files[packParamVal(bp,vals)]:null;
       const lk=file&&(pk.looks||[]).find(l=>l&&l.file===file);
       if(lk) blk.append(el("div",{class:"row"},[el("button",{class:"btn sm",text:"Load the matching look: "+packShortName(pk,lk.name),
         title:"Load the lower-thirds look made for this frame into Preview",onclick:()=>loadPackLook(pk,lk.file)})]));

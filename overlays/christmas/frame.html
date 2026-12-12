@@ -50,13 +50,20 @@
     &coin=black|white           black coin with a white figure (default) or the reverse
     &turn=30                    seconds per turn of the medallion (slow, so it never pulls the
                                 eye); turn=0 holds it still
+    &tone=classic|refined       classic (the default) is everything above. refined is the
+                                quieter tone: one hairline rule in a muted accent with a soft
+                                vignette outside it, the greeting in small italics in a gap of
+                                the top rule, one small motif per style, the medallion smaller
+                                in a plain ring (no badge; logo=crest sits bottom left), and a
+                                plate of tinted dark glass. See "tone=refined" below.
     (theme=evergreen / theme=candlelight still work, for the original URLs)
 
     frame.html?mode=plate&style=...   NOT for OBS: draws only that style's scripture
                                 plate (trim, holly and all) and exposes it as
                                 window.PLATE_SVG. tools/render-christmas-plates.js saves it to
                                 looks/christmas/plates/<style>.svg and the looks embed it, so
-                                the plate on air is cut from this very drawing.
+                                the plate on air is cut from this very drawing. With
+                                &tone=refined it draws the refined plate (<style>-refined.svg).
 
   Every decorated style also has full corner arrangements (pine, holly, berries and that
   style's own pieces - bells, baubles, candy canes, pinecones), a greeting on the crest,
@@ -128,6 +135,25 @@ const STYLES = {
   "ornaments-snow":     { panel: "#ece3d4", panelTop: "#fffdf8", plate: { color: "#cfa244", width: 3 } },
   evergreen:   { panel: "#0d261e", plate: { color: "#d4b26a", width: 1.5 } },
   candlelight: { panel: "#0b1430", plate: { color: "#e0bd73", width: 1.5 } },
+};
+
+// tone=refined: glass is the deep, quiet colour of the scripture plate's glass and of the soft
+// vignette outside the rule; accent is the hairline rule, the greeting and the scripture
+// reference; edge (where it is not the accent) the plate's outline. tools/build-christmas-looks.js
+// reads this block for the Refined looks' panels.
+const REFINED_STYLES = {
+  santa:       { glass: "#2e1016", accent: "#dcc9a0", edge: "#efe8dc" },
+  tinsel:      { glass: "#2c0f14", accent: "#d9c28f" },
+  candycane:   { glass: "#2e1016", accent: "#dcc9a0", edge: "#efe8dc" },
+  lights:      { glass: "#11241c", accent: "#d6c49b" },
+  ornaments:   { glass: "#2e1016", accent: "#d6c49b" },
+  "ornaments-emerald":  { glass: "#11241c", accent: "#d6c49b" },
+  "ornaments-midnight": { glass: "#121826", accent: "#c5ccd8" },
+  "ornaments-royal":    { glass: "#23172a", accent: "#d6c49b" },
+  "ornaments-onyx":     { glass: "#111113", accent: "#d6c49b" },
+  "ornaments-snow":     { glass: "#f7f2e8", accent: "#a68850", light: true },
+  evergreen:   { glass: "#10231b", accent: "#d2c096" },
+  candlelight: { glass: "#111827", accent: "#dcc69a" },
 };
 
 const q = new URLSearchParams(location.search);
@@ -1035,18 +1061,249 @@ const DRAW = {
   },
 };
 
+/* ============================================================ tone=refined */
+// The same twelve frames, pared back: one hairline rule in a muted accent, inset from the
+// edge, with a very soft vignette outside it; the greeting in small italics in a gap of the
+// top rule; at most one small motif, in the corner across from the medallion; and the
+// medallion itself smaller, in a plain thin ring. Each style keeps one idea of its own -
+// Santa's fur, the candy cane's stripe, the tinsel's shimmer, a few lights - drawn as the
+// rule itself rather than added to it. tone=classic (the default) is everything above.
+const TONE = q.get("tone") === "refined" ? "refined" : "classic";
+const REFINED = TONE === "refined";
+const RS = REFINED_STYLES[STYLE];
+const RI = 26, RR = 10;                     // the rule: inset from the screen edge, corner radius
+const RYB = H - RI;                         // the bottom rule, where the plate stands
+const RACC = RS.accent, REDGE = RS.edge || RS.accent, RLIGHT = !!RS.light;
+// No crest here: logo=crest sets the medallion in the bottom-left corner, and no badge is
+// drawn round it (badge= is a classic choice).
+const RLOGO = LOGO === "crest" ? "bottomleft" : LOGO;
+const RC = 30;                              // the coin's radius in a corner
+const R_SPOTS = {
+  topleft:     { x: RI + 58, y: RI + 58, r: RC },
+  topright:    { x: W - RI - 58, y: RI + 58, r: RC },
+  bottomleft:  { x: RI + 58, y: RYB - 58, r: RC },
+  bottomright: { x: W - RI - 58, y: RYB - 58, r: RC },
+  plate:       { x: t.x + 46, y: t.top, r: 24 },
+};
+const RSPOT = (PLATE ? RLOGO === "plate" : RLOGO !== "plate" && RLOGO !== "none") ? R_SPOTS[RLOGO] : null;
+// The one corner that carries a motif: across from the medallion.
+const RMOTIF = { topleft: "bottomright", topright: "bottomleft", bottomleft: "topright", bottomright: "topleft" }[RLOGO] || "topright";
+// The greeting: "Merry Christmas" unless &greeting= says otherwise (none: an unbroken rule).
+const RGREET = (() => {
+  const g = q.get("greeting"); if (g === null) return "Merry Christmas";
+  const v = g.trim(); return /^(none|off|no|0)?$/i.test(v) ? "" : v.slice(0, 60);
+})();
+const RG_SIZE = 22;
+const rTextWidth = (str) => {
+  const ctx = textWidth.ctx || (textWidth.ctx = document.createElement("canvas").getContext("2d"));
+  if (!ctx) return str.length * RG_SIZE * 0.46;
+  ctx.font = `italic 400 ${RG_SIZE}px ${FONT}`; return ctx.measureText(str).width + 1.2 * str.length || 1;
+};
+const RGAP = RGREET ? Math.round(rTextWidth(RGREET) + 64) : 0;
+
+// A rounded rectangle `i` in from the screen edge, clockwise from the top centre; with a gap,
+// it is left open across the middle of its top side.
+function rRect(i, r, gap){
+  const a = (x, y) => `A${r},${r} 0 0 1 ${f1(x)},${f1(y)}`, g = (gap || 0) / 2;
+  const d = `M${f1(W / 2 + g)},${i} H${W - i - r} ${a(W - i, i + r)} V${H - i - r} ${a(W - i - r, H - i)} ` +
+            `H${i + r} ${a(i, H - i - r)} V${i + r} ${a(i + r, i)} H${f1(W / 2 - g)}`;
+  return gap ? d : d + " Z";
+}
+const ruleD = rRect(RI, RR, RGAP);
+const inGap = (p) => RGAP && p.y < RI + 4 && Math.abs(p.x - W / 2) < RGAP / 2;
+
+// Each style's rule. Every one is drawn in screen space (gradients and patterns included),
+// so the stretch the plate repeats along its foot lines up exactly with the frame's.
+function rRule(){
+  const hair = (d, w, c, op) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-opacity="${op}" stroke-linecap="round"/>`;
+  const companion = (op) => hair(rRect(RI + 6, RR - 6, RGAP && RGAP + 14), .7, RACC, op || .32);
+  switch (FAMILY) {
+    case "santa": {
+      // A soft band of white fur lying on a muted red hairline.
+      let tufts = "";
+      for (const p of sample(rRect(RI + 2, RR - 2, 0), 2.6)) {
+        if (inGap(p)) continue;
+        const a = Math.atan2(p.ny, p.nx) + (rnd() - .5) * 2.2, L = 1.8 + rnd() * 2.6, c = (rnd() - .5) * 3.6;
+        const x = p.x + p.nx * c, y = p.y + p.ny * c;
+        if (PLATE && (y < RYB - 10 || x < X0 - RF - 8 || x > X1 + RF + 8)) continue;   // the plate repeats only its foot
+        tufts += `M${f1(x - Math.cos(a) * L / 2)},${f1(y - Math.sin(a) * L / 2)}l${f1(Math.cos(a) * L)},${f1(Math.sin(a) * L)}`;
+      }
+      return hair(rRect(RI - 2.5, RR + 2.5, RGAP), 1.4, "#8e3a40", .95) +
+        `<g filter="url(#rFur)">${hair(rRect(RI + 2, RR - 2, RGAP), 4.2, "#f4efe6", .9)}</g>
+        <path d="${tufts}" fill="none" stroke="#fffdf8" stroke-width=".8" stroke-linecap="round" opacity=".55"/>`;
+    }
+    case "candycane":
+      // A slim candy stripe, red on white, with a red hairline inside it.
+      return hair(ruleD, 3.6, "url(#rCane)", 1) + hair(rRect(RI + 5.5, RR - 5.5, RGAP && RGAP + 12), .7, "#9d3139", .5);
+    case "tinsel":
+      // A fine line of gold that shimmers: light and dark along its length, with pin-point
+      // glints (and a few slow twinkles on the moving layer).
+      return hair(ruleD, 2.1, "url(#rShim)", 1) +
+        `<path d="${ruleD}" fill="none" stroke="#fff7df" stroke-width="2.1" stroke-dasharray="1 11" opacity=".55"/>` + companion(.26);
+    default:
+      return hair(ruleD, 1.6, RACC, .9) + companion();
+  }
+}
+
+// The words in the gap of the top rule, a small mark at each end of the gap.
+function rGreeting(){
+  if (!RGREET || PLATE) return "";
+  const e = RGAP / 2 - 12;
+  const mark = (x) => FAMILY === "candlelight" ? star(x, RI, 5, RACC, .2)
+    : `<path d="M${f1(x - 3)},${RI} l3,-3 l3,3 l-3,3z" fill="${RACC}" opacity=".9"/>`;
+  return `${mark(W / 2 - e)}${mark(W / 2 + e)}
+    <text x="${W / 2}" y="${RI + 7}" text-anchor="middle" font-family="${FONT}" font-style="italic" font-size="${RG_SIZE}"
+      letter-spacing="1.2" fill="${RACC}" filter="url(#rSh)">${esc(RGREET)}</text>`;
+}
+
+// The ornaments styles' one motif: a small pine sprig along the rule from the corner, with
+// two baubles of the colourway's glass. Upright wherever it sits: below the rule at the top
+// they hang on threads, above it at the bottom they rest on the branch.
+const R_BAUBLE = {
+  ornaments: ["#7a2430", "#c88a8f"], "ornaments-emerald": ["#7a2430", "#c88a8f"], "ornaments-snow": ["#7a2430", "#c88a8f"],
+  "ornaments-midnight": ["#56709a", "#c6d3e6"], "ornaments-royal": ["#5c3f72", "#b39ac4"], "ornaments-onyx": ["#a68a52", "#eadbb3"],
+};
+function rSprig(){
+  if (PLATE || FAMILY !== "ornaments") return ["", ""];
+  const sx = /right/.test(RMOTIF) ? -1 : 1, sy = /bottom/.test(RMOTIF) ? -1 : 1;
+  const ox = sx > 0 ? RI : W - RI, oy = sy > 0 ? RI : RYB;
+  const P = (x, y) => [ox + sx * x, oy + sy * y];
+  const quad = (a, c, b, u) => [lerp(lerp(a[0], c[0], u), lerp(c[0], b[0], u), u), lerp(lerp(a[1], c[1], u), lerp(c[1], b[1], u), u)];
+  // Branches in the corner's own frame: x along the top or bottom rule, y into the picture.
+  const stems = [[[8, 10], [70, 3], [146, 16], 9], [[10, 8], [4, 48], [16, 84], 8], [[60, 7], [82, 20], [94, 34], 6]];
+  let back = "", front = "", wood = "";
+  for (const [a, c, b, len] of stems) {
+    const A = P(...a), Cc = P(...c), Bp = P(...b);
+    wood += `M${f1(A[0])},${f1(A[1])} Q${f1(Cc[0])},${f1(Cc[1])} ${f1(Bp[0])},${f1(Bp[1])}`;
+    const n = Math.round(Math.hypot(Bp[0] - A[0], Bp[1] - A[1]) / 3.2);
+    for (let i = 1; i <= n; i++) {
+      const u = i / n, p = quad(A, Cc, Bp, u), q2 = quad(A, Cc, Bp, Math.min(1, u + .01));
+      const ang = Math.atan2(q2[1] - p[1], q2[0] - p[0]), L = len * (1 - .45 * u) + rnd() * 1.5;
+      for (const s of [-1, 1]) {
+        const d = ang + s * (.8 + rnd() * .3), d2 = ang + s * (.6 + rnd() * .25);
+        back += `M${f1(p[0])},${f1(p[1])}l${f1(Math.cos(d) * L)},${f1(Math.sin(d) * L)}`;
+        front += `M${f1(p[0])},${f1(p[1])}l${f1(Math.cos(d2) * L * .78)},${f1(Math.sin(d2) * L * .78)}`;
+      }
+    }
+  }
+  const [c1, c2] = R_BAUBLE[STYLE] || R_BAUBLE.ornaments;
+  const ball = (x, y, r) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="url(#rBall)"/>
+    <ellipse cx="${f1(x - r * .36)}" cy="${f1(y - r * .38)}" rx="${f1(r * .2)}" ry="${f1(r * .3)}" transform="rotate(-30 ${f1(x - r * .36)} ${f1(y - r * .38)})" fill="#fff" opacity=".55"/>
+    <rect x="${f1(x - r * .28)}" y="${f1(y - r * 1.24)}" width="${f1(r * .56)}" height="${f1(r * .3)}" rx="1" fill="${RACC}" opacity=".9"/>`;
+  // Where each bauble meets the branch, then where it hangs or rests.
+  const balls = [[.4, 9.5, 20], [.66, 7, 34]].map(([u, r, drop]) => {
+    const p = quad(P(8, 9), P(70, 2), P(150, 15), u);
+    return sy > 0 ? { x: p[0], y: p[1] + drop + r, r, top: p[1] + 2 } : { x: p[0], y: p[1] - r - 5, r };
+  });
+  const threads = balls.filter(b => b.top).map(b => `M${f1(b.x)},${f1(b.top)}V${f1(b.y - b.r * 1.24)}`).join("");
+  const still = `<defs><radialGradient id="rBall" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="${c2}"/>
+      <stop offset=".45" stop-color="${c1}"/><stop offset="1" stop-color="${mix(c1, "#000000", .55)}"/></radialGradient></defs>
+    <g filter="url(#rSh)">
+      ${threads ? `<path d="${threads}" stroke="${RACC}" stroke-width=".8" opacity=".7"/>` : ""}
+      <path d="${wood}" fill="none" stroke="#4a3a2a" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="${back}" fill="none" stroke="#243b2e" stroke-width="2" stroke-linecap="round"/>
+      <path d="${front}" fill="none" stroke="#557560" stroke-width="1.3" stroke-linecap="round"/>
+      ${balls.map(b => ball(b.x, b.y, b.r)).join("")}
+    </g>`;
+  const b = balls[0];
+  const moving = `<g class="tw" style="--d:6.5s;--o:-2s;--lo:0">${star(b.x - b.r * .36, b.y - b.r * .38, 4.5, "#fffdf2", .14)}</g>`;
+  return [still, moving];
+}
+
+// The tree lights: a thin wire hung in shallow swags along the top rule only (it breaks for
+// the greeting and keeps clear of a medallion up there), one small bulb at the foot of each.
+const R_BULBS = ["#f3e0ae", "#c46a66", "#e2c27e", "#86ad91", "#93a8c8"];
+function rLights(){
+  if (PLATE || FAMILY !== "lights") return ["", ""];
+  const lo = RSPOT && RSPOT.y < H / 2 && RSPOT.x < W / 2 ? RSPOT.x + 70 : RI + 90;
+  const hi = RSPOT && RSPOT.y < H / 2 && RSPOT.x > W / 2 ? RSPOT.x - 70 : W - RI - 90;
+  const runs = RGAP ? [[lo, W / 2 - RGAP / 2 - 24], [W / 2 + RGAP / 2 + 24, hi]] : [[lo, hi]];
+  let wire = "", bulbs = "", glow = "", k = 0;
+  for (const [a, b] of runs) {
+    const n = Math.max(1, Math.round((b - a) / 150)), step = (b - a) / n;
+    for (let i = 0; i < n; i++) {
+      const x0 = a + i * step, x1 = x0 + step, xm = (x0 + x1) / 2, sag = 12;
+      wire += `M${f1(x0)},${RI}Q${f1(xm)},${RI + 2 * sag} ${f1(x1)},${RI}`;
+      const c = R_BULBS[k % R_BULBS.length], y = RI + sag + 1;
+      bulbs += `<rect x="${f1(xm - 2)}" y="${y}" width="4" height="4" rx="1" fill="#6d6250"/>
+        <ellipse cx="${f1(xm)}" cy="${y + 10}" rx="4.2" ry="6.2" fill="${c}"/>
+        <ellipse cx="${f1(xm - 1.4)}" cy="${y + 8.2}" rx="1.1" ry="2" fill="#fff" opacity=".7"/>`;
+      glow += `<circle class="tw" style="--d:${(4 + (k * 7 % 5) * .6).toFixed(1)}s;--o:-${(k * .9 % 4).toFixed(1)}s;--lo:.25" cx="${f1(xm)}" cy="${y + 10}" r="12" fill="${c}" opacity=".5" filter="url(#rGlow)"/>`;
+      k++;
+    }
+  }
+  return [`<g filter="url(#rSh)"><path d="${wire}" fill="none" stroke="#3a4a3e" stroke-width="1.1" opacity=".9"/>${bulbs}</g>`, glow];
+}
+
+// Tinsel's few slow glints along its rule.
+function rGlints(){
+  if (PLATE || FAMILY !== "tinsel") return "";
+  return sample(rRect(RI, RR, 0), 431).filter(p => !inGap(p) && !(RSPOT && Math.hypot(p.x - RSPOT.x, p.y - RSPOT.y) < 120))
+    .map((p, i) => `<g class="tw" style="--d:${(4.5 + (i * 7 % 5) * .5).toFixed(1)}s;--o:-${(i * 1.3 % 5).toFixed(1)}s;--lo:0">${star(p.x, p.y, 5, "#fff8e2", .12)}</g>`).join("");
+}
+
+// The medallion's setting: a plain thin ring, a faint smoked well inside it.
+function rCoinRing(sp){
+  if (!sp) return "";
+  return `<circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 3}" fill="${RS.glass}" fill-opacity="${RLIGHT ? .25 : .35}"/>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 4.5}" fill="none" stroke="${REDGE}" stroke-width="1.3" stroke-opacity=".9"/>`;
+}
+
+// The scripture plate (mode=plate&tone=refined): a pane of dark glass, faintly tinted with the
+// style's colour, standing on the bottom rule. A hairline runs up its sides and across its
+// top and turns out into the rule; along its foot it repeats the rule itself, so it sits on
+// the frame's own line. No sprigs, no bows.
+const RF = 12, RPR = 12;
+const R_PLATE_EDGE = `M${X1 + RF},${RYB} A${RF},${RF} 0 0 1 ${X1},${RYB - RF} V${t.top + RPR} A${RPR},${RPR} 0 0 0 ${X1 - RPR},${t.top} ` +
+                     `H${X0 + RPR} A${RPR},${RPR} 0 0 0 ${X0},${t.top + RPR} V${RYB - RF} A${RF},${RF} 0 0 1 ${X0 - RF},${RYB}`;
+function rPlate(){
+  return `<path d="${R_PLATE_EDGE} Z" fill="url(#rGlass)"/>
+    <path d="M${X0 + RPR},${t.top + 1.5} H${X1 - RPR}" stroke="#fff" stroke-opacity="${RLIGHT ? .7 : .1}" stroke-width="1"/>
+    <g clip-path="url(#rFoot)">${rRule()}</g>
+    <path d="${R_PLATE_EDGE}" fill="none" stroke="url(#rEdge)" stroke-width="1.5"/>
+    ${rCoinRing(RSPOT)}`;
+}
+
+function drawRefined(){
+  const defs = `<defs>
+    <filter id="rVig" filterUnits="userSpaceOnUse" x="-200" y="-200" width="${W + 400}" height="${H + 400}"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="rSh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#000" flood-opacity="${RLIGHT ? .25 : .5}"/></filter>
+    <filter id="rFur" x="-2%" y="-2%" width="104%" height="104%"><feGaussianBlur stdDeviation=".9"/></filter>
+    <filter id="rGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3.5"/></filter>
+    <pattern id="rCane" patternUnits="userSpaceOnUse" width="11" height="11" patternTransform="rotate(45)">
+      <rect width="11" height="11" fill="#f4eee8"/><rect width="4.5" height="11" fill="#9d3139"/></pattern>
+    <linearGradient id="rShim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="150" y2="70" spreadMethod="reflect">
+      <stop offset="0" stop-color="#8c754a"/><stop offset=".35" stop-color="#e8d9b0"/><stop offset=".5" stop-color="#b19765"/>
+      <stop offset=".75" stop-color="#f4e9cc"/><stop offset="1" stop-color="#8c754a"/></linearGradient>
+    <linearGradient id="rGlass" gradientUnits="userSpaceOnUse" x1="0" y1="${t.top}" x2="0" y2="${RYB}">
+      <stop offset="0" stop-color="${RS.glass}" stop-opacity="${RLIGHT ? .86 : .78}"/><stop offset="1" stop-color="${RS.glass}" stop-opacity="${RLIGHT ? .92 : .88}"/></linearGradient>
+    <linearGradient id="rEdge" gradientUnits="userSpaceOnUse" x1="0" y1="${t.top}" x2="0" y2="${RYB}">
+      <stop offset="0" stop-color="${REDGE}" stop-opacity=".95"/><stop offset="1" stop-color="${REDGE}" stop-opacity=".8"/></linearGradient>
+    <clipPath id="rFoot"><rect x="${X0 - RF - 4}" y="${RYB - 8}" width="${X1 - X0 + 2 * RF + 8}" height="${H - RYB + 8}"/></clipPath>
+  </defs>`;
+  if (PLATE) return defs + rPlate();
+  const vignette = `<path d="M-120,-120 H${W + 120} V${H + 120} H-120 Z ${rRect(RI - 8, RR + 8, 0)}" fill-rule="evenodd"
+      fill="${RLIGHT ? "#fffaf0" : RS.glass}" opacity="${RLIGHT ? .3 : .55}" filter="url(#rVig)"/>`;
+  const rule = rRule();             // first, so the fur is the same wherever it is drawn
+  const [sprig, sprigFx] = rSprig(), [lights, lightsFx] = rLights();
+  return `${defs}${vignette}${rule}${rGreeting()}${sprig}${lights}${rCoinRing(RSPOT)}<!--FX-->${sprigFx}${lightsFx}${rGlints()}`;
+}
+
 // Everything after <!--FX--> moves, so it goes on its own layer; it reuses the base layer's
 // gradients and filters by id, which works because both SVGs live in the same document.
-const [still, moving] = DRAW[STYLE]().split("<!--FX-->");
+const [still, moving] = (REFINED ? drawRefined : DRAW[STYLE])().split("<!--FX-->");
+// The spot the medallion turns in: the classic mounts above, or the refined ring.
+const CSPOT = REFINED ? RSPOT : SPOT;
 baseEl.innerHTML = still;
 fxEl.innerHTML = moving || "";
 
 // The medallion turns in its own small canvas, over the frame and its FX layer.
-if (SPOT && !PLATE) {
-  const cv = document.getElementById("coin"), b = coinBox(SPOT);
+if (CSPOT && !PLATE) {
+  const cv = document.getElementById("coin"), b = coinBox(CSPOT);
   Object.assign(cv.style, { left: b.x + "px", top: b.y + "px", width: b.d + "px", height: b.d + "px" });
   cv.width = cv.height = Math.round(b.d * 2);          // drawn at twice the size, for clean edges
   cv.hidden = false;
+  if (REFINED) cv.style.filter = "drop-shadow(0 2px 2px rgba(0,0,0,.4))";
   if (window.Medallion) Medallion.mount(cv, { finish: COIN, turn: TURN });
   else console.warn("frame.html: medallion.js is missing - keep it in the same folder as this page");
 }
@@ -1063,15 +1320,15 @@ if (PLATE) {
   const svg = (coin) => `<svg xmlns="http://www.w3.org/2000/svg" width="${PB.w}" height="${PB.h}" viewBox="${PB.x} ${PB.y} ${PB.w} ${PB.h}">` +
                         `<style>${ANIM}@media (prefers-reduced-motion:reduce){.tw,.coin{animation:none}}</style>${still}${coin}${moving || ""}</svg>`;
   window.PLATE_BOX = PB;
-  if (!SPOT) window.PLATE_SVG = svg("");
-  else (window.Medallion ? Medallion.still(Math.round(coinBox(SPOT).d * 2), { finish: COIN }) : Promise.resolve("")).then((url) => {
-    const b = coinBox(SPOT), o = `transform-box:view-box;transform-origin:${SPOT.x}px ${SPOT.y}px`;
+  if (!CSPOT) window.PLATE_SVG = svg("");
+  else (window.Medallion ? Medallion.still(Math.round(coinBox(CSPOT).d * 2), { finish: COIN }) : Promise.resolve("")).then((url) => {
+    const b = coinBox(CSPOT), o = `transform-box:view-box;transform-origin:${CSPOT.x}px ${CSPOT.y}px`;
     if (TURN) {
       const N = 24, step = (fn) => Array.from({ length: N + 1 }, (_, i) => `${(i * 100 / N).toFixed(2)}%{transform:scaleX(${fn(i * 2 * Math.PI / N).toFixed(3)})}`).join("");
       ANIM += `.coin{animation:coin ${TURN}s linear infinite}@keyframes coin{${step(Math.cos)}}` +
               `.coin-edge{animation:coinEdge ${TURN}s linear infinite}@keyframes coinEdge{${step((a) => Math.abs(Math.cos(a)) + .17 * Math.abs(Math.sin(a)))}}`;
     }
-    window.PLATE_SVG = svg(url ? `<g class="coin-edge" style="${o}"><circle cx="${SPOT.x}" cy="${SPOT.y}" r="${SPOT.r}" fill="#7d7f86"/></g>` +
+    window.PLATE_SVG = svg(url ? `<g class="coin-edge" style="${o}"><circle cx="${CSPOT.x}" cy="${CSPOT.y}" r="${CSPOT.r}" fill="#7d7f86"/></g>` +
       `<g class="coin" style="${o}"><image href="${url}" x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.d)}" height="${f1(b.d)}"/></g>` : "");
   });
 }
