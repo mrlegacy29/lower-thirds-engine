@@ -97,6 +97,11 @@
     display:flex;align-items:center;gap:6px}
   .relaypill .d{width:7px;height:7px;border-radius:50%;background:var(--faint)}
   .relaypill.on .d{background:var(--ok)}
+  .relaypill.warn .d{background:var(--standby)}
+  .relaypill.err .d{background:var(--live)}
+  .cloudstat{display:flex;align-items:center;gap:8px;font-size:12px;line-height:1.4}
+  .cloudmsg{font-size:12px;color:#ff8a80;margin-top:8px;line-height:1.4}
+  .cloudmsg:empty{display:none}
 
   .transbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;
     padding:12px 16px 6px;background:#0a0e14}
@@ -161,7 +166,7 @@
   .grp>.gh{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);
     font-weight:600;margin:9px 0 2px}
 
-  input[type=text],input[type=number],select,textarea{width:100%;background:var(--panel2);
+  input[type=text],input[type=number],input[type=email],input[type=password],select,textarea{width:100%;background:var(--panel2);
     border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:13px;outline:none}
   input:focus,select:focus,textarea:focus{border-color:var(--accent-d)}
   input[type=number]{font-family:var(--mono)}
@@ -332,6 +337,8 @@
   .ops-dot{width:11px;height:11px;border-radius:50%;background:#5c6773;box-shadow:0 0 0 0 rgba(0,0,0,0)}
   .ops-dot.ok{background:var(--ok);box-shadow:0 0 10px rgba(48,209,88,.7)}
   .ops-dot.err{background:var(--live)}
+  .ops-dot.warn{background:var(--standby)}
+  .ops-cloud{font-size:12.5px;color:var(--muted)}
   .ops-k{font-size:11px;color:var(--faint);letter-spacing:.1em;text-transform:uppercase}
   .ops-v{font-variant-numeric:tabular-nums}
   .ops-air{margin-left:auto;padding:6px 14px;border-radius:999px;border:1px solid var(--line);letter-spacing:.14em;font-size:12px}
@@ -407,6 +414,7 @@
       <div class="brand"><span class="dot" id="connDot"></span> Lower Thirds Engine</div>
       <div class="tag">ProPresenter 7 broadcast graphics</div>
       <div class="relaypill" id="relayPill"><span class="d"></span><span id="relayTxt">Relay: standalone (file mode)</span></div>
+      <div class="relaypill" id="cloudPill" title="Cloud sync keeps the presets the same on every PC"><span class="d"></span><span id="cloudTxt">Cloud sync: off</span></div>
     </div>
     <div class="scroll" id="panels"></div>
   </aside>
@@ -424,6 +432,7 @@
            on screen at all while the button still flashed green. .opstatus is inside .main,
            so it survives every skin. -->
       <div class="ops-cell ops-take" id="opTake" style="display:none"></div>
+      <div class="ops-cell ops-cloud" id="opCloud" style="display:none"><span class="ops-dot" id="opCloudDot"></span><span id="opCloudTxt"></span></div>
       <div class="ops-cell ops-clock" id="opClock">--:--</div>
     </div>
     <div class="topbar">
@@ -1593,7 +1602,445 @@ function loadPresets(){
   if(!p.folders.length) return fallback();
   return p;
 }
-function savePresets(p){lsSet(LS_PRESETS,p);}
+// The cloud sync (if signed in) hears about every saved change to the library.
+function savePresets(p){lsSet(LS_PRESETS,p); if(_cloudTouch) _cloudTouch();}
+let _cloudTouch=null;
+
+/* ============================================================= CLOUD SYNC
+   The preset library (folders + saved looks) and the ProPresenter label list follow the
+   operator's LOGIN instead of living on one PC: sign in on the home Mac and on the church
+   stream PC with the same account and a look saved, renamed or deleted on either shows up on
+   the other within about 15 seconds. It talks straight to a Supabase project over its REST
+   API - no library, nothing to install - using the tables in supabase/lt-sync.sql, so it
+   works the same in the desktop app and in a plain browser copy. Only the CONSOLE syncs;
+   the OBS output never talks to it.
+
+   What travels: folders, saved looks (embedded images included) and the label list.
+   What stays on each PC: Preview, Program, the ProPresenter connection, SDI, hotkeys and the
+   view - per-machine plumbing, exactly as before.
+
+   How it stays safe:
+     - localStorage is still the working copy, so the console boots, edits and goes to air
+       with the network down; whatever changed offline goes up when it's back.
+     - the cloud row carries a revision number and every write names the revision it was
+       based on (compare-and-set), so two PCs can never silently overwrite each other; the
+       one that loses pulls, merges and writes again.
+     - the merge is three-way, look by look, against what this PC last synced: a look edited
+       here and another edited there both survive; deleted on one side and untouched on the
+       other, it stays deleted; edited on one side and deleted on the other, it is kept. The
+       SAME look edited on both sides between syncs: this PC's edit wins.
+     - embedded images (base64 data: URIs) are stored once each, under their content hash,
+       in their own table, so renaming a look doesn't re-upload megabytes and two looks that
+       share a logo store it once.
+     - the server keeps the last 40 versions of the library, so a bad sync can be undone. */
+const LS_CLOUD="pplt.cloud.v1";
+const CLOUD_POLL_MS=15000;
+const CLOUD_MEDIA_MIN=2048;                        // a data: URI shorter than this stays inline
+const CLOUD_REF=/^ltmedia:v1:([0-9a-f]{28})$/;
+// Two independent 53-bit hashes (cyrb53) = 106 bits: an accidental collision between two
+// images in one library is not a realistic event. Not cryptographic, and doesn't need to be:
+// every row is readable only by its own login.
+function cloudHash(s){
+  s=String(s);
+  const one=(seed)=>{ let h1=0xdeadbeef^seed, h2=0x41c6ce57^seed;
+    for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); h1=Math.imul(h1^c,2654435761); h2=Math.imul(h2^c,1597334677); }
+    h1=Math.imul(h1^(h1>>>16),2246822507); h1^=Math.imul(h2^(h2>>>13),3266489909);
+    h2=Math.imul(h2^(h2>>>16),2246822507); h2^=Math.imul(h1^(h1>>>13),3266489909);
+    return (4294967296*(2097151&h2)+(h1>>>0)).toString(16).padStart(14,"0"); };
+  return one(0)+one((s.length+0x9e3779b9)|0);
+}
+// JSON with sorted keys. The server stores jsonb, which hands keys back in ITS order, so a
+// plain JSON.stringify would call every look "changed" on the first round trip.
+function cloudCanon(v){
+  if(v===undefined||typeof v==="function") return "null";
+  if(v===null||typeof v!=="object") return JSON.stringify(v);
+  if(Array.isArray(v)) return "["+v.map(cloudCanon).join(",")+"]";
+  return "{"+Object.keys(v).filter(k=>v[k]!==undefined&&typeof v[k]!=="function").sort()
+    .map(k=>JSON.stringify(k)+":"+cloudCanon(v[k])).join(",")+"}";
+}
+function cloudPackMedia(v,media){
+  if(typeof v==="string"){
+    if(v.length>=CLOUD_MEDIA_MIN&&v.slice(0,5)==="data:"){ const h=cloudHash(v); media[h]=v; return "ltmedia:v1:"+h; }
+    return v; }
+  if(!v||typeof v!=="object") return v;
+  if(Array.isArray(v)) return v.map(x=>cloudPackMedia(x,media));
+  const o={}; for(const k in v) if(Object.prototype.hasOwnProperty.call(v,k)) o[k]=cloudPackMedia(v[k],media);
+  return o;
+}
+function cloudRefs(v,out){
+  out=out||new Set();
+  if(typeof v==="string"){ const m=CLOUD_REF.exec(v); if(m) out.add(m[1]); }
+  else if(v&&typeof v==="object") (Array.isArray(v)?v:Object.values(v)).forEach(x=>cloudRefs(x,out));
+  return out;
+}
+function cloudUnpackMedia(v,media){
+  if(typeof v==="string"){ const m=CLOUD_REF.exec(v); if(!m) return v;
+    if(!(m[1] in media)) throw new Error("image "+m[1]+" is missing");
+    return media[m[1]]; }
+  if(!v||typeof v!=="object") return v;
+  if(Array.isArray(v)) return v.map(x=>cloudUnpackMedia(x,media));
+  const o={}; for(const k in v) if(Object.prototype.hasOwnProperty.call(v,k)) o[k]=cloudUnpackMedia(v[k],media);
+  return o;
+}
+// A look minus its id and the UI-only "_" keys: what "did this look change?" compares.
+function cloudBody(p){ const r={}; for(const k in p) if(k!=="id"&&k.charAt(0)!=="_") r[k]=p[k]; return r; }
+// Local library -> the cloud form: images swapped for references, folders down to
+// id/name/items (a folder's _open is this PC's business), the label list capped like ppLib.
+function cloudDocFromLocal(lib,pp,media){
+  return {v:1,
+    folders:((lib&&lib.folders)||[]).filter(f=>f&&typeof f==="object").map(f=>({id:String(f.id),
+      name:String(f.name==null?"Folder":f.name).slice(0,60),
+      items:(Array.isArray(f.items)?f.items:[]).filter(p=>p&&typeof p==="object")
+        .map(p=>cloudPackMedia(Object.assign(cloudBody(p),{id:String(p.id)}),media))})),
+    pplib:{labels:((pp&&pp.labels)||[]).slice(0,120).map(String),groups:((pp&&pp.groups)||[]).slice(0,120).map(String)}};
+}
+// Whatever the server hands back is rebuilt from known-good pieces before anything trusts
+// it, for the same reason loadPresets() validates localStorage: one malformed value must not
+// be able to kill the console.
+function cloudCleanDoc(d){
+  const out={v:1,folders:[],pplib:{labels:[],groups:[]}};
+  if(!d||typeof d!=="object"||Array.isArray(d)) return out;
+  const seenF=new Set(), seenP=new Set();
+  (Array.isArray(d.folders)?d.folders:[]).forEach(f=>{
+    if(!f||typeof f!=="object"||Array.isArray(f)||typeof f.id!=="string"||!f.id||seenF.has(f.id)) return;
+    seenF.add(f.id);
+    out.folders.push({id:f.id,name:String(f.name==null?"Folder":f.name).slice(0,60),
+      items:(Array.isArray(f.items)?f.items:[]).filter(p=>{
+        if(!p||typeof p!=="object"||Array.isArray(p)||typeof p.id!=="string"||!p.id||seenP.has(p.id)) return false;
+        if(!p.config||typeof p.config!=="object"||Array.isArray(p.config)) return false;
+        seenP.add(p.id); return true; }).map(p=>Object.assign({},p,{name:String(p.name==null?"Look":p.name)}))});
+  });
+  const pl=d.pplib&&typeof d.pplib==="object"?d.pplib:{};
+  out.pplib.labels=(Array.isArray(pl.labels)?pl.labels:[]).filter(x=>typeof x==="string").slice(0,120);
+  out.pplib.groups=(Array.isArray(pl.groups)?pl.groups:[]).filter(x=>typeof x==="string").slice(0,120);
+  return out;
+}
+function cloudPPKey(pp){
+  const n=a=>(Array.isArray(a)?a:[]).map(s=>String(s).trim().toLowerCase()).filter(Boolean).sort();
+  return {l:n(pp&&pp.labels),g:n(pp&&pp.groups)};
+}
+// What this PC last synced, as fingerprints only (a few bytes a look) - enough for the
+// three-way merge to tell who changed what, without keeping a second copy of the library.
+function cloudIndex(doc){
+  const idx={folders:[],items:{},pp:cloudHash(cloudCanon(cloudPPKey(doc&&doc.pplib)))};
+  ((doc&&doc.folders)||[]).forEach(f=>{
+    idx.folders.push({id:f.id,h:cloudHash(cloudCanon(f.name)),items:(f.items||[]).map(p=>p.id)});
+    (f.items||[]).forEach(p=>{ idx.items[p.id]=cloudHash(cloudCanon(cloudBody(p))); });
+  });
+  return idx;
+}
+function cloudEmptyIndex(){ return {folders:[],items:{},pp:""}; }
+function cloudSameIndex(a,b){ return !!a&&!!b&&cloudCanon(a)===cloudCanon(b); }
+/* The three-way merge. B = index of what both sides last agreed on, L = this PC, R = the
+   cloud. Decided look by look (and folder by folder), never "whole library wins". */
+function cloudMerge(B,L,R){
+  B=B||cloudEmptyIndex();
+  const hb=p=>cloudHash(cloudCanon(cloudBody(p))), hn=n=>cloudHash(cloudCanon(n));
+  const scan=(doc)=>{ const it=new Map(), fo=new Map();
+    (doc.folders||[]).forEach(f=>{ fo.set(f.id,f); (f.items||[]).forEach(p=>{ if(!it.has(p.id)) it.set(p.id,{p,f:f.id}); }); });
+    return {it,fo}; };
+  const Ls=scan(L), Rs=scan(R);
+  const bItem=B.items||{}, bFolder={}, bF=new Map();
+  (B.folders||[]).forEach(f=>{ bF.set(f.id,f); (f.items||[]).forEach(id=>{ bFolder[id]=f.id; }); });
+  // looks
+  const pick=new Map();
+  new Set([...Ls.it.keys(),...Rs.it.keys()]).forEach(id=>{
+    const l=Ls.it.get(id), r=Rs.it.get(id), inB=Object.prototype.hasOwnProperty.call(bItem,id);
+    const lch=!!l&&(!inB||hb(l.p)!==bItem[id]), rch=!!r&&(!inB||hb(r.p)!==bItem[id]);
+    let p;
+    if(l&&r) p=(rch&&!lch)?r.p:l.p;
+    else if(l) p=(inB&&!lch)?null:l.p;          // gone from the cloud: keep it only if it's new or edited here
+    else p=(inB&&!rch)?null:r.p;                // gone from here: keep it only if it's new or edited there
+    if(!p) return;
+    const folder=(l&&r)?((l.f!==bFolder[id])?l.f:r.f):(l||r).f;   // moved here? that wins
+    pick.set(id,{p,folder});
+  });
+  // folders
+  const used=new Set([...pick.values()].map(x=>x.folder)), keep=new Map();
+  new Set([...Ls.fo.keys(),...Rs.fo.keys()]).forEach(id=>{
+    const l=Ls.fo.get(id), r=Rs.fo.get(id), b=bF.get(id);
+    const lch=!!l&&(!b||hn(l.name)!==b.h), rch=!!r&&(!b||hn(r.name)!==b.h);
+    let f;
+    if(l&&r) f=(rch&&!lch)?r:l;
+    else if(l) f=(b&&!lch)?null:l;
+    else f=(b&&!rch)?null:r;
+    if(!f&&used.has(id)) f=l||r;                // deleted on one side, but the other put a look in it
+    if(f) keep.set(id,f);
+  });
+  // order: the cloud's, with anything new from here slotted in after its neighbour here
+  const order=(rIds,lIds)=>{ const out=rIds.slice();
+    lIds.forEach((id,i)=>{ if(out.includes(id)) return;
+      let j=i-1; while(j>=0&&!out.includes(lIds[j])) j--;
+      out.splice(j<0?0:out.indexOf(lIds[j])+1,0,id); });
+    return out; };
+  const fIds=order((R.folders||[]).map(f=>f.id).filter(id=>keep.has(id)),
+                   (L.folders||[]).map(f=>f.id).filter(id=>keep.has(id)));
+  [...keep.keys()].forEach(id=>{ if(!fIds.includes(id)) fIds.push(id); });
+  const inF=(doc,fid)=>{ const f=(doc.folders||[]).find(x=>x.id===fid);
+    return f?(f.items||[]).map(p=>p.id).filter(id=>pick.has(id)&&pick.get(id).folder===fid):[]; };
+  const folders=fIds.map(fid=>{
+    const ids=order(inF(R,fid),inF(L,fid));
+    pick.forEach((v,id)=>{ if(v.folder===fid&&!ids.includes(id)) ids.push(id); });
+    return {id:fid,name:keep.get(fid).name,items:ids.map(id=>pick.get(id).p)};
+  });
+  // labels: a union, this PC's newest first, capped like ppLib
+  const uni=(a,b)=>{ const out=[], seen=new Set();
+    [].concat(a||[],b||[]).forEach(s=>{ const k=String(s).trim().toLowerCase(); if(k&&!seen.has(k)){ seen.add(k); out.push(String(s)); } });
+    return out.slice(0,120); };
+  const Lp=L.pplib||{}, Rp=R.pplib||{};
+  return {v:1,folders,pplib:{labels:uni(Lp.labels,Rp.labels),groups:uni(Lp.groups,Rp.groups)}};
+}
+/* This PC's FIRST sync, when the cloud already has a library: there is nothing to merge
+   against, so match up what is obviously the same thing - the "My Presets" folder every
+   install starts with, a pack added on both PCs - instead of ending up with two of each. A
+   look with the same name in the same folder but DIFFERENT content keeps both, this PC's
+   copy renamed with its name, so nothing is lost and nothing is silently picked. */
+function cloudAdopt(L,R,device){
+  const out=JSON.parse(JSON.stringify(L));
+  const rIds=new Set(), byName=new Map(), took=new Set();
+  (R.folders||[]).forEach(f=>{ (f.items||[]).forEach(p=>rIds.add(p.id));
+    const k=String(f.name).trim().toLowerCase(); if(!byName.has(k)) byName.set(k,f); });
+  out.folders.forEach(f=>{
+    const m=byName.get(String(f.name).trim().toLowerCase());
+    if(!m||took.has(m.id)) return;
+    took.add(m.id); f.id=m.id;
+    f.items=f.items.filter(p=>{
+      if(rIds.has(p.id)) return true;
+      const twin=(m.items||[]).find(q=>String(q.name)===String(p.name));
+      if(!twin) return true;
+      if(cloudCanon(cloudBody(twin))===cloudCanon(cloudBody(p))) return false;
+      p.name=String(p.name)+" ("+(device||"this PC")+")"; return true;
+    });
+  });
+  return out;
+}
+function cloudDeviceGuess(){
+  const ua=String((typeof navigator!=="undefined"&&(navigator.userAgent||navigator.platform))||"");
+  return /Mac/i.test(ua)?"Mac":/Win/i.test(ua)?"Windows PC":"This PC";
+}
+// "lt-sync:<base64 {u,k}>" - the project's address and PUBLIC key in one paste, for
+// setting up the next PC. Holds nothing secret: the password never leaves the sign-in form.
+function cloudSetupCode(url,key){ try{ return "lt-sync:"+btoa(JSON.stringify({u:url,k:key})); }catch(e){ return ""; } }
+function cloudParseSetup(s){
+  s=String(s||"").trim(); if(s.slice(0,8)!=="lt-sync:") return null;
+  try{ const j=JSON.parse(atob(s.slice(8))); return (j&&typeof j.u==="string"&&typeof j.k==="string")?{url:j.u,key:j.k}:null; }
+  catch(e){ return null; }
+}
+function cloudAgo(t,now){
+  if(!t) return "never";
+  const s=Math.max(0,Math.round((now-t)/1000));
+  if(s<45) return "just now";
+  if(s<5400) return Math.max(1,Math.round(s/60))+" min ago";
+  if(s<36*3600) return Math.round(s/3600)+" h ago";
+  return Math.round(s/86400)+" days ago";
+}
+/* The engine. Everything about the page comes in through `o`, so the tests drive it with a
+   fake server and the console wires it to the real presets:
+     o.fetch, o.now, o.store {get,set}, o.getLocal() -> {lib,pp},
+     o.applyRemote(lib,pp) -> false to say "not now", o.onStatus(status) */
+function createCloudSync(o){
+  let st=Object.assign({},o.store.get()||{});
+  let status={state:st.rt?"idle":"off",msg:""};
+  let busy=null, again=false, touched=true, gen=0, poll=null, soon=null, started=false;
+  const known=new Set();            // image hashes the server is known to have
+  const cache=Object.create(null);  // hash -> data: URI, every image this PC has seen
+  const enc=encodeURIComponent;
+  function save(){ try{ o.store.set(st); }catch(e){} }
+  function pub(){ return {state:status.state,msg:status.msg,signedIn:!!st.rt,email:st.email||"",
+    device:st.device||"",url:st.url||"",key:st.key||"",last:st.last||0,by:st.by||"",rev:st.rev||0}; }
+  function emit(state,msg){ status={state,msg:msg||""}; try{ o.onStatus&&o.onStatus(pub()); }catch(e){} }
+  function offline(){ const e=new Error("offline"); e.offline=true; return e; }
+  function takeSession(j){
+    if(!j||!j.access_token||!j.refresh_token) throw new Error("The sign-in server sent back no session.");
+    st.at=j.access_token; st.rt=j.refresh_token;
+    st.exp=o.now()+(Number(j.expires_in)||3600)*1000;
+    if(j.user&&j.user.id){ st.uid=j.user.id; if(j.user.email) st.email=j.user.email; }
+  }
+  async function readErr(r){
+    let t=""; try{ t=await r.text(); }catch(e){}
+    let j=null; try{ j=JSON.parse(t); }catch(e){}
+    const m=(j&&(j.msg||j.message||j.error_description||j.error))||t||("HTTP "+r.status);
+    const err=new Error(String(m).slice(0,300)); err.status=r.status; err.code=j&&(j.code||j.error_code); return err;
+  }
+  async function refresh(){
+    let r;
+    try{ r=await o.fetch(st.url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",
+      headers:{"apikey":st.key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:st.rt})}); }
+    catch(e){ throw offline(); }
+    if(!r.ok){
+      if(r.status>=500||r.status===429) throw await readErr(r);
+      // the session is dead (signed out elsewhere, revoked, expired): stop, keep the looks
+      st.at=""; st.rt=""; save();
+      const e=new Error("Signed out - sign in again to keep syncing. Your looks are still saved on this PC.");
+      e.signedOut=true; throw e;
+    }
+    takeSession(await r.json()); save();
+  }
+  async function call(path,opt,retried){
+    opt=opt||{};
+    const h={"apikey":st.key,"Authorization":"Bearer "+st.at};
+    if(opt.body!==undefined) h["Content-Type"]="application/json";
+    if(opt.prefer) h["Prefer"]=opt.prefer;
+    let r;
+    try{ r=await o.fetch(st.url+path,{method:opt.method||"GET",headers:h,cache:"no-store",
+      body:opt.body===undefined?undefined:JSON.stringify(opt.body)}); }
+    catch(e){ throw offline(); }
+    if(r.status===401&&!retried){ await refresh(); return call(path,opt,true); }
+    if(!r.ok) throw await readErr(r);
+    const t=r.status===204?"":await r.text();
+    return t?JSON.parse(t):null;
+  }
+  const mine=()=>"user_id=eq."+enc(st.uid);
+  async function uploadMedia(doc){
+    const need=[...cloudRefs(doc)].filter(h=>!known.has(h));
+    for(let i=0;i<need.length;i+=40){
+      const part=need.slice(i,i+40);
+      const have=await call("/rest/v1/lt_media?select=hash&"+mine()+"&hash=in.("+part.join(",")+")")||[];
+      have.forEach(x=>known.add(x.hash));
+    }
+    for(const h of need){
+      if(known.has(h)) continue;
+      if(!(h in cache)) throw new Error("An image for a look went missing before it could be uploaded.");
+      await call("/rest/v1/lt_media?on_conflict=user_id,hash",{method:"POST",
+        prefer:"resolution=ignore-duplicates,return=minimal",body:{user_id:st.uid,hash:h,data:cache[h]}});
+      known.add(h);
+    }
+  }
+  async function fetchMedia(doc){
+    const need=[...cloudRefs(doc)].filter(h=>!(h in cache));
+    for(let i=0;i<need.length;i+=6){
+      const got=await call("/rest/v1/lt_media?select=hash,data&"+mine()+"&hash=in.("+need.slice(i,i+6).join(",")+")")||[];
+      // a row only counts if its content really has that hash
+      got.forEach(x=>{ if(x&&typeof x.data==="string"&&cloudHash(x.data)===x.hash){ cache[x.hash]=x.data; known.add(x.hash); } });
+    }
+    const miss=need.filter(h=>!(h in cache));
+    if(miss.length) throw new Error(miss.length+" image(s) for these looks couldn't be downloaded yet.");
+  }
+  // false = the cloud moved on first (or the row appeared): pull + merge, then try again
+  async function push(doc,rev){
+    emit("syncing");
+    await uploadMedia(doc);
+    const body={data:doc,rev:rev+1,updated_by:st.device||""};
+    const res=rev===0
+      ? await call("/rest/v1/lt_library?on_conflict=user_id&select=rev",{method:"POST",
+          prefer:"return=representation,resolution=ignore-duplicates",body:Object.assign({user_id:st.uid},body)})
+      : await call("/rest/v1/lt_library?"+mine()+"&rev=eq."+rev+"&select=rev",{method:"PATCH",
+          prefer:"return=representation",body});
+    if(!Array.isArray(res)||!res.length) return false;
+    st.rev=Number(res[0].rev)||rev+1; st.base=cloudIndex(doc); st.by=st.device||""; save();
+    return true;
+  }
+  function localDoc(){
+    const loc=o.getLocal()||{}, media={};
+    const doc=cloudDocFromLocal(loc.lib,loc.pp,media);
+    Object.assign(cache,media);
+    return doc;
+  }
+  async function once(){
+    if(st.exp&&o.now()>st.exp-60000) await refresh();
+    const head=await call("/rest/v1/lt_library?select=rev&"+mine());
+    const rRev=Array.isArray(head)&&head[0]?Number(head[0].rev)||0:0;
+    const myRev=st.rev||0;
+    if(rRev===myRev&&!touched) return true;
+    const g=gen; touched=false;
+    const L=localDoc(), dirty=!st.base||!cloudSameIndex(cloudIndex(L),st.base);
+    if(rRev===myRev){
+      if(dirty&&!(await push(L,myRev))) return false;
+      return true;
+    }
+    // the cloud moved on: pull it, merge in anything of ours, put the result here, push it back
+    emit("syncing");
+    const rows=await call("/rest/v1/lt_library?select=rev,data,updated_by&"+mine());
+    const row=Array.isArray(rows)&&rows[0];
+    if(!row){ st.rev=0; st.base=null; save(); touched=true; return false; }   // the row went away: start over
+    const rowRev=Number(row.rev)||0;
+    // Not a library at all (hand-edited, truncated)? Cleaned, it would read as "every look
+    // was deleted" and the merge would empty this PC. Never merge it: write this PC's back.
+    if(!row.data||typeof row.data!=="object"||!Array.isArray(row.data.folders)){
+      st.rev=rowRev; st.base=null; save();
+      return await push(L,rowRev);
+    }
+    const R=cloudCleanDoc(row.data);
+    const M=!st.base?cloudMerge(cloudEmptyIndex(),cloudAdopt(L,R,st.device),R)
+           :dirty?cloudMerge(st.base,L,R):R;
+    await fetchMedia(M);
+    const lib={folders:M.folders.map(f=>({id:f.id,name:f.name,items:f.items.map(p=>cloudUnpackMedia(p,cache))}))};
+    // the operator saved something while this was downloading: start the round again
+    // rather than paint over it
+    if(g!==gen){ touched=true; return false; }
+    if(o.applyRemote(lib,{labels:M.pplib.labels.slice(),groups:M.pplib.groups.slice()})===false){
+      touched=true; clearTimeout(soon); soon=setTimeout(()=>syncNow(),2000); return true;   // not now (a dialog is open)
+    }
+    // This PC now holds M, and R is what it was merged against, so R is the base. If the
+    // push below fails (offline), the next round sees M != R and pushes it then.
+    st.rev=rowRev; st.base=cloudIndex(R); st.by=String(row.updated_by||""); save();
+    if(!cloudSameIndex(cloudIndex(M),st.base)&&!(await push(M,rowRev))) return false;
+    return true;
+  }
+  function syncNow(){
+    if(!st.rt) return Promise.resolve(pub());
+    if(busy){ again=true; return busy; }
+    busy=(async()=>{
+      let n=0;
+      try{
+        do{ again=false; if(!(await once())) again=true; }while(again&&++n<4);
+        st.last=o.now(); save(); emit("ok");
+      }catch(e){
+        if(e.offline) emit("offline","No connection - your looks are saved on this PC and will sync when it's back.");
+        else if(e.signedOut){ stop(); emit("off",e.message); }
+        else if(e.status===404||/lt_library|lt_media/.test(e.message)&&/exist|schema cache/i.test(e.message))
+          emit("error","This database has no lower-thirds sync tables yet. Run supabase/lt-sync.sql in it first.");
+        else emit("error",e.message||String(e));
+      }
+    })().then(()=>{ busy=null; return pub(); });
+    return busy;
+  }
+  function touch(){ gen++; touched=true; if(!st.rt) return; clearTimeout(soon); soon=setTimeout(()=>syncNow(),1200); }
+  function onWake(){ syncNow(); }
+  function start(){
+    if(!st.rt) return;
+    if(!poll) poll=setInterval(()=>syncNow(),CLOUD_POLL_MS);
+    if(!started&&typeof window!=="undefined"){ started=true;
+      window.addEventListener("online",onWake); window.addEventListener("focus",onWake); }
+    syncNow();
+  }
+  function stop(){ if(poll){ clearInterval(poll); poll=null; } clearTimeout(soon); }
+  async function signIn(url,key,email,password,device){
+    url=String(url||"").trim().replace(/\/+$/,""); key=String(key||"").trim(); email=String(email||"").trim();
+    if(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(url)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(url))
+      throw new Error("The address should look like https://xxxx.supabase.co");
+    if(!key) throw new Error("Paste the project's public key (it starts sb_publishable_).");
+    if(!email||!password) throw new Error("Enter the email and password of the account to sync with.");
+    let r;
+    try{ r=await o.fetch(url+"/auth/v1/token?grant_type=password",{method:"POST",
+      headers:{"apikey":key,"Content-Type":"application/json"},body:JSON.stringify({email,password})}); }
+    catch(e){ throw new Error("Couldn't reach "+url+" - check the address and this PC's internet."); }
+    if(!r.ok){
+      const e=await readErr(r);
+      if(/invalid.*credentials|invalid_grant/i.test(e.message+" "+(e.code||""))) throw new Error("Wrong email or password.");
+      if(r.status===401||/api ?key/i.test(e.message)) throw new Error("That public key isn't accepted by "+url+".");
+      throw e;
+    }
+    const j=await r.json();
+    const prev={uid:st.uid,url:st.url};
+    st.url=url; st.key=key; st.email=email;
+    st.device=String(device||st.device||cloudDeviceGuess()).trim().slice(0,40)||cloudDeviceGuess();
+    takeSession(j);
+    // a different account or project: what this PC last synced means nothing there
+    if(prev.uid!==st.uid||prev.url!==st.url){ st.rev=0; st.base=null; st.by=""; st.last=0; known.clear(); }
+    save(); touched=true; emit("idle");
+    start();
+    return syncNow();
+  }
+  async function signOut(){
+    stop();
+    const at=st.at;
+    st.at=""; st.rt=""; save(); emit("off");
+    if(at&&st.url){ try{ await o.fetch(st.url+"/auth/v1/logout",{method:"POST",headers:{"apikey":st.key,"Authorization":"Bearer "+at}}); }catch(e){} }
+  }
+  function setDevice(name){ st.device=String(name||"").trim().slice(0,40)||cloudDeviceGuess(); save(); emit(status.state,status.msg); }
+  return {signIn,signOut,syncNow,touch,start,stop,setDevice,status:pub};
+}
 
 // served by relay over http(s); standalone over file://
 const SERVED=location.protocol!=="file:";
@@ -3293,6 +3740,7 @@ if(!isOutput){
   let program=migrateLayout(migrateClearRule(lsGet(LS_PROGRAM, clone(preview))));
   lsSet(LS_PREVIEW,preview); lsSet(LS_PROGRAM,program);   // persist the one-time clear-rule migration
   let presets=loadPresets();
+  let cloud=null, cloudApplying=false;    // cloud sync: created at "go" below
   let selectedId=preview.elements.length?preview.elements[0].id:null;
 
   const pvScaler=$("pv-scaler"), pgScaler=$("pg-scaler"), pvMon=$("pvMon"), pgMon=$("pgMon");
@@ -3737,6 +4185,7 @@ if(!isOutput){
     if(ppLib.labels.length>120) ppLib.labels.length=120;
     if(ppLib.groups.length>120) ppLib.groups.length=120;
     try{ localStorage.setItem(LS_PPLIB,JSON.stringify(ppLib)); }catch(e){}
+    if(grew&&_cloudTouch) _cloudTouch();     // a label first seen here goes to the other PCs
     if(grew) _ppSelRepaint.forEach(fn=>{ try{ fn(); }catch(e){} });
   }
   const pp=createPP({onUpdate:onSlide, onSignals:(s)=>renderClearDiag(s), onDeck:ppLibMerge,
@@ -3942,6 +4391,7 @@ if(!isOutput){
     panels.append(secTheme());
     panels.append(secOutput());
     panels.append(secPresets());
+    panels.append(secCloud());
     panels.append(secPacks());
     // Adding, renaming or deleting a logo has to reach the operator row immediately — it
     // lives outside #panels, so nothing else would repaint it.
@@ -3972,7 +4422,7 @@ if(!isOutput){
   function section(title,bodyNodes,open,key){
     key=key||title;
     const isOpen=(key in secState)?secState[key]:!!open;
-    const d=el("details",{class:"sec"}); if(isOpen)d.setAttribute("open","");
+    const d=el("details",{class:"sec","data-sec":key}); if(isOpen)d.setAttribute("open","");
     d.addEventListener("toggle",()=>{ secState[key]=d.open; });
     const sm=el("summary",null,[el("span",{text:title}),el("span",{class:"chev",html:"&#8250;"})]);
     const b=el("div",{class:"secbody"}); (bodyNodes||[]).forEach(n=>n&&b.append(n));
@@ -5692,6 +6142,129 @@ if(!isOutput){
     const note=el("p",{class:"hint",html:"<b>Export look</b> saves the current design (imported images travel inside the file, so it works on another PC). <b>Import</b> accepts a look, a single element, or a preset library — it validates the file first and won't overwrite anything if it's bad."});
     return section("Presets & folders",[wrap,actions,note],false,"presets");
   }
+  /* ---- cloud sync (engine: createCloudSync, top of the script) ---- */
+  // Every folder and look needs an id, unique across the library, before it can sync: an
+  // "Import... ADD" of a file exported from this same library brings the same ids in twice,
+  // and the merge would treat the two copies as one look.
+  function cloudLocal(){
+    let fixed=false; const seenF=new Set(), seenP=new Set();
+    presets.folders.forEach(f=>{
+      if(!f.id||seenF.has(String(f.id))){ f.id=uid(); fixed=true; } seenF.add(String(f.id));
+      (f.items||[]).forEach(p=>{ if(!p||typeof p!=="object") return;
+        if(!p.id||seenP.has(String(p.id))){ p.id=uid(); fixed=true; } seenP.add(String(p.id)); });
+    });
+    if(fixed){ cloudApplying=true; try{ savePresets(presets); }finally{ cloudApplying=false; } }
+    return {lib:presets,pp:ppLib};
+  }
+  // Puts what came from the cloud into the console. Only the presets panel and the operator
+  // grid are repainted - never the whole sidebar, which would throw away a field the
+  // operator is typing in. While a naming dialog is open it waits: that dialog holds a
+  // folder by its position in the list, and a merge can move it.
+  function cloudApply(lib,pp){
+    if(document.querySelector(".lt-ask")) return false;
+    const closed=new Set(presets.folders.filter(f=>f&&f._open===false).map(f=>f.id));
+    presets.folders=lib.folders.map(f=>closed.has(f.id)?Object.assign(f,{_open:false}):f);
+    const ppChanged=JSON.stringify(pp)!==JSON.stringify({labels:ppLib.labels,groups:ppLib.groups});
+    cloudApplying=true;
+    try{
+      savePresets(presets);
+      if(ppChanged){ ppLib.labels=pp.labels; ppLib.groups=pp.groups;
+        try{ localStorage.setItem(LS_PPLIB,JSON.stringify(ppLib)); }catch(e){} }
+    }finally{ cloudApplying=false; }
+    if(ppChanged) _ppSelRepaint.forEach(fn=>{ try{ fn(); }catch(e){} });
+    const old=panels.querySelector('details.sec[data-sec="presets"]');
+    if(old) old.replaceWith(secPresets());
+    if(viewMode!=="builder") renderOpLooks();
+    return true;
+  }
+  function cloudLine(s){
+    const now=Date.now();
+    if(!s.signedIn) return s.msg?{cls:"err",txt:"Cloud sync: signed out",op:"Sync signed out"}:{cls:"",txt:"Cloud sync: off",op:""};
+    if(s.state==="syncing") return {cls:"warn",txt:"Cloud: syncing…",op:"Syncing looks…"};
+    if(s.state==="idle") return {cls:"warn",txt:"Cloud: connecting…",op:"Connecting…"};
+    if(s.state==="offline") return {cls:"warn",txt:"Cloud: offline · synced "+cloudAgo(s.last,now),op:"Sync offline"};
+    if(s.state==="error") return {cls:"err",txt:"Cloud: problem — open Cloud sync",op:"Sync problem"};
+    return {cls:"on",txt:"Cloud: synced "+cloudAgo(s.last,now),op:"Looks synced"};
+  }
+  function paintCloudStat(n,s){
+    const L=cloudLine(s);
+    n.innerHTML="";
+    n.append(el("span",{class:"dot "+({on:"ok",warn:"try",err:"err"}[L.cls]||"")}),
+      el("span",{text:s.state==="error"||s.state==="offline"?(s.msg||L.txt):
+        L.txt+(s.by&&s.by!==s.device?" · last change from "+s.by:"")}));
+  }
+  let cloudWasIn=null;
+  function paintCloud(s){
+    s=s||(cloud&&cloud.status()); if(!s) return;
+    const L=cloudLine(s);
+    const pill=$("cloudPill"); if(pill){ pill.className="relaypill"+(L.cls?" "+L.cls:""); const t=$("cloudTxt"); if(t) t.textContent=L.txt; }
+    const oc=$("opCloud"); if(oc){ oc.style.display=s.signedIn?"":"none";
+      const d=$("opCloudDot"); if(d) d.className="ops-dot "+({on:"ok",warn:"warn",err:"err"}[L.cls]||"");
+      // healthy = just the green dot (words only when something needs the operator), so the
+      // operator bar keeps its line; hovering still says what the dot means
+      oc.title=L.cls==="on"?L.op+" · "+L.txt.replace(/^Cloud: /,""):L.txt; oc.setAttribute("aria-label",L.op);
+      const t=$("opCloudTxt"); if(t) t.textContent=L.cls==="on"?"":L.op; }
+    const stat=$("cloudStat"); if(stat) paintCloudStat(stat,s);
+    if(cloudWasIn!==null&&cloudWasIn!==s.signedIn) rerenderCloud();
+    cloudWasIn=s.signedIn;
+  }
+  function rerenderCloud(){
+    const old=panels.querySelector('details.sec[data-sec="cloud"]');
+    if(old) old.replaceWith(secCloud());
+  }
+  function secCloud(){
+    const body=[];
+    if(!cloud) return section("Cloud sync",[el("p",{class:"hint",text:"Starting…"})],false,"cloud");
+    const s=cloud.status();
+    const fld=(label,inp)=>el("div",null,[el("label",{class:"fld",text:label}),inp]);
+    if(s.signedIn){
+      const stat=el("div",{class:"cloudstat",id:"cloudStat"}); paintCloudStat(stat,s); body.push(stat);
+      body.push(el("p",{class:"hint",text:"Signed in as "+s.email+". Every PC signed in to this account has the same presets."}));
+      const dev=el("input",{type:"text","data-cloud":"device",value:s.device,maxlength:"40"});
+      dev.oninput=()=>cloud.setDevice(dev.value);
+      body.push(fld("This PC's name (the other PCs see it)",dev));
+      const now=el("button",{class:"btn sm","data-cloud":"sync",html:svg("refresh")+" Sync now"});
+      now.onclick=()=>{ now.disabled=true; cloud.syncNow().then(()=>{ now.disabled=false; }); };
+      const copy=el("button",{class:"btn ghost sm","data-cloud":"copy",text:"Copy setup code",
+        title:"The address and public key in one line, to paste on the next PC (no password in it)"});
+      copy.onclick=()=>{
+        const code=cloudSetupCode(s.url,s.key);
+        const done=()=>{ copy.textContent="Copied"; setTimeout(()=>{ copy.textContent="Copy setup code"; },1500); };
+        if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done,()=>askText("Setup code for the next PC:",code,"Done"));
+        else askText("Setup code for the next PC:",code,"Done");
+      };
+      const out=el("button",{class:"btn ghost sm","data-cloud":"signout",text:"Sign out"});
+      out.onclick=()=>{
+        if(!confirm("Stop syncing this PC?\n\nIts presets stay here exactly as they are; they just stop following the other PCs until you sign in again."))return;
+        cloud.signOut().then(rerenderCloud);
+      };
+      body.push(el("div",{class:"row",style:"flex-wrap:wrap;gap:8px;margin-top:8px"},[now,copy,out]));
+    } else {
+      body.push(el("p",{class:"hint",text:"Keep the same presets on every PC. Sign in here and on your other PCs with the same account, and a look you save, change or delete on one shows up on the others within about 15 seconds."}));
+      const msg=el("div",{class:"cloudmsg",id:"cloudMsg",text:s.msg||""});
+      const fUrl=el("input",{type:"text","data-cloud":"url",value:s.url||"",placeholder:"https://xxxx.supabase.co  or a setup code"});
+      const fKey=el("input",{type:"text","data-cloud":"key",value:s.key||"",placeholder:"sb_publishable_…"});
+      const fEmail=el("input",{type:"email","data-cloud":"email",value:s.email||"",autocomplete:"username"});
+      const fPass=el("input",{type:"password","data-cloud":"password",autocomplete:"current-password"});
+      const fDev=el("input",{type:"text","data-cloud":"device",value:s.device||cloudDeviceGuess(),maxlength:"40"});
+      // a pasted setup code fills in the address AND the key
+      fUrl.oninput=()=>{ const c=cloudParseSetup(fUrl.value); if(c){ fUrl.value=c.url; fKey.value=c.key; fEmail.focus(); } };
+      const go=el("button",{class:"btn primary sm","data-cloud":"signin",text:"Sign in & sync"});
+      go.onclick=()=>{
+        go.disabled=true; go.textContent="Signing in…"; msg.textContent="";
+        cloud.signIn(fUrl.value,fKey.value,fEmail.value,fPass.value,fDev.value)
+          .then(()=>{ fPass.value=""; rerenderCloud(); })
+          .catch(e=>{ go.disabled=false; go.textContent="Sign in & sync"; msg.textContent=String((e&&e.message)||e); });
+      };
+      fPass.onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); go.click(); } };
+      body.push(fld("Project address",fUrl),fld("Public key",fKey),fld("Email",fEmail),fld("Password",fPass),
+        fld("This PC's name",fDev),el("div",{class:"row",style:"margin-top:8px"},[go]),msg);
+    }
+    body.push(el("p",{class:"hint",html:"<b>Syncs:</b> preset folders and saved looks (images you imported travel with them) and the ProPresenter label list. "+
+      "<b>Stays on this PC:</b> Preview, Program, the ProPresenter connection, SDI and hotkeys. "+
+      "An image or video <i>linked</i> from a file on this PC doesn't travel; the other PC needs that file too."}));
+    return section("Cloud sync",body,false,"cloud");
+  }
   function snapshotForPreset(){ const c=clone(preview); delete c.conn; return c; }
   // Guard the empty-library case: the folder trash button splices unconditionally,
   // so after deleting every folder this threw on folders[0] and "Save preview as
@@ -6043,8 +6616,17 @@ if(!isOutput){
     c.textContent=p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()); } },1000);
 
   /* ---- go ---- */
+  cloud=createCloudSync({fetch:(u,o)=>fetch(u,o),now:()=>Date.now(),
+    store:{get:()=>{ try{ return JSON.parse(localStorage.getItem(LS_CLOUD)||"null"); }catch(e){ return null; } },
+           set:(v)=>{ try{ localStorage.setItem(LS_CLOUD,JSON.stringify(v)); }catch(e){} }},
+    getLocal:cloudLocal, applyRemote:cloudApply, onStatus:paintCloud});
+  _cloudTouch=()=>{ if(!cloudApplying) cloud.touch(); };
+  // for the tests and for checking on a PC from the devtools console
+  window.ltCloud={status:()=>cloud.status(),syncNow:()=>cloud.syncNow()};
+  setInterval(()=>paintCloud(),30000);    // keeps "synced 2 min ago" honest
   renderPanels();
   loadPacks();
+  paintCloud(); cloud.start();
   applyBg(pgMon,program.out.bg); pgStage.setConfig(program); pgStage.setHistory(liveLog);
   applyPreview(); pvStage.setHistory(liveLog);
   const ro1=new ResizeObserver(()=>pvStage.setScale(fitScaler(pvScaler,pvMon))); ro1.observe(pvMon); pvStage.setScale(fitScaler(pvScaler,pvMon));

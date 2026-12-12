@@ -64,6 +64,42 @@ Install**. Install closes the app and opens the installer: drag Lower Thirds Eng
 onto **Applications** and choose **Replace**. The app downloaded that copy itself,
 so it opens straight away, without the Open Anyway step.
 
+### Same presets on every PC (Cloud sync)
+
+Sign in on each PC (say the stream PC at church and the laptop at home) with the
+same account. Your saved looks then stay the same everywhere: save, change, rename
+or delete a look on one PC and the others have it within about 15 seconds. In
+Showcaller/Simple view the Looks grid updates by itself.
+
+- **First PC:** open **Cloud sync** in the side panel. Enter the database's
+  **Project address** and **Public key**, then your **Email** and **Password**, and
+  click **Sign in & sync**. Give the PC a name ("Church PC", "Mac") so the other PCs
+  can show where a change came from.
+- **Each other PC:** on a PC that's already signed in, click **Copy setup code**.
+  Paste the code into **Project address** on the new PC; it fills in the address and
+  key. Then sign in. Looks that already existed on both PCs are matched by name, not
+  doubled. If the same name has different content, both copies are kept and this PC's
+  copy is named after it.
+- **What syncs:** preset folders, saved looks (imported images travel inside them),
+  and the ProPresenter label list. So at home you can bind a look to a label you
+  only saw at church.
+- **What stays on each PC:** Preview, Program, the ProPresenter connection, SDI and
+  the hotkeys. An image or video *linked* from a file on the PC doesn't travel, so
+  the other PC needs that file too.
+- **No internet?** Nothing changes on air. The console keeps working from its own
+  copy, and anything you changed goes up when the connection is back. The pill
+  under the app name shows **Cloud: synced** / **offline** / **problem**.
+- **Both PCs changed things?** Each look is merged on its own. Changes to different
+  looks on the two PCs are both kept. A look deleted on one PC and edited on the
+  other is kept. If both PCs edited the *same* look, the edit that syncs last wins.
+- **Undo a bad change:** the database keeps the last 40 versions of the library
+  (`lt_library_history`).
+
+Setting up a database: any Supabase project works. Run
+[`supabase/lt-sync.sql`](supabase/lt-sync.sql) once in its SQL editor, and sign in
+with a user from its **Authentication** list. Each login sees only its own
+library, and the public key on its own reads nothing.
+
 ### Routing by ProPresenter group (or slide label)
 
 Name a position in ProPresenter — "Top Lower 3rds", "Bot Lower 3rds", whatever
