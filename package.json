@@ -1,6 +1,6 @@
 {
   "name": "lower-thirds-engine",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "ProPresenter 7 broadcast lower-thirds / graphics engine for OBS & ATEM — desktop app with auto-update.",
   "author": "Brandon <brandon@colegacy.co.site>",
   "license": "UNLICENSED",
@@ -15,7 +15,8 @@
     "relay": "node relay.js",
     "check": "node -e \"const fs=require('fs'),os=require('os'),p=require('path');const m=fs.readFileSync('lt.html','utf8').match(/<script\\b[^>]*>([\\s\\S]*)<\\/script>/i);if(!m){console.error('no <script> block');process.exit(1);}const f=p.join(os.tmpdir(),'_lt.js');fs.writeFileSync(f,m[1]);require('child_process').execSync('node --check '+f,{stdio:'inherit'});console.log('syntax OK')\"",
     "dist": "electron-builder --win --publish never",
-    "release": "electron-builder --win --publish always"
+    "release": "electron-builder --win --publish always",
+    "dist:mac": "electron-builder --mac --universal --publish never"
   },
   "build": {
     "appId": "com.lowerthirds.engine",
@@ -26,8 +27,8 @@
       "preload.js",
       "relay.js",
       "sdi.js",
+      "macupdate.js",
       "lt.html",
-      "vendor/**",
       "looks/**",
       "!looks/*/plates/**",
       "overlays/**",
@@ -44,7 +45,11 @@
       "target": [
         "nsis"
       ],
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "files": [
+        "vendor/**",
+        "!**/*.md"
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -53,6 +58,31 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Lower Thirds Engine"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.video",
+      "artifactName": "Lower-Thirds-Engine-${version}-mac.${ext}",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "darkModeSupport": true,
+      "minimumSystemVersion": "12.0",
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "Lower Thirds Engine connects to ProPresenter on your network to read the live slide."
+      }
+    },
+    "dmg": {
+      "title": "Lower Thirds Engine ${version}",
+      "writeUpdateInfo": false
     },
     "publish": [
       {

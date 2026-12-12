@@ -126,10 +126,19 @@ function render(s) {
     const key = "ready:" + (s.newVersion || "");
     bannerEl.dataset.key = key; if (dismissed === key) { hide(); return; }
     bannerEl.classList.add("ready");
-    // autoInstallOnAppQuit is on, so closing the app IS the update \u2014 say so, rather than
-    // implying the button is the only way. Dismissing this no longer strands the update.
-    textEl.innerHTML = "<b>Update ready</b>" + (s.newVersion ? " (v" + s.newVersion + ")" : "") +
-                       " \u2014 installs when you close the app.";
+    const ver = s.newVersion ? " (v" + s.newVersion + ")" : "";
+    if (s.manual) {
+      // macOS (see macupdate.js): the update can't apply itself, so the button opens the
+      // downloaded installer and closes the app, and the operator drags the new copy in.
+      textEl.innerHTML = "<b>Update ready</b>" + ver +
+                         " \u2014 Install closes the app and opens the installer: drag Lower Thirds Engine onto Applications, then choose Replace.";
+      btnEl.textContent = "Install";
+    } else {
+      // autoInstallOnAppQuit is on, so closing the app IS the update \u2014 say so, rather than
+      // implying the button is the only way. Dismissing this no longer strands the update.
+      textEl.innerHTML = "<b>Update ready</b>" + ver + " \u2014 installs when you close the app.";
+      btnEl.textContent = "Install now";
+    }
     btnEl.style.display = "";
     show();
   } else if (s.status === "current" && s.announce) {

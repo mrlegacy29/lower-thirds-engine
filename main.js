@@ -19,8 +19,13 @@ try { sdi = require("./sdi"); } catch (e) { sdi = null; }
 
 // electron-updater / electron-log are optional at dev-time; guard so `npm start`
 // works even before a publish target is configured.
-let autoUpdater = null, log = null;
-try { autoUpdater = require("electron-updater").autoUpdater; } catch (e) {}
+// macOS doesn't use electron-updater: it can only install an update signed with an Apple
+// Developer ID, and the Mac build is ad-hoc signed. macupdate.js does the Mac update
+// instead (download the new .dmg, then open it for the operator). See macCheck() below.
+const IS_MAC = process.platform === "darwin";
+let autoUpdater = null, log = null, macUpdate = null;
+if (IS_MAC) { try { macUpdate = require("./macupdate"); } catch (e) {} }
+else { try { autoUpdater = require("electron-updater").autoUpdater; } catch (e) {} }
 try { log = require("electron-log"); } catch (e) {}
 
 const PORT = 7777;
@@ -29,6 +34,7 @@ let relayServer = null;
 let updateState = { status: "idle" };   // idle|checking|current|available|downloading|ready|error
 let manualCheck = false;                 // true only for an explicit "Check for Updates" — gates whether a failed check shows a banner
 let updateTimer = null;                  // periodic background update check (every 5 min while running)
+let relayReady = false;                  // the relay is listening and the first window is open
 
 /* ----- single instance: don't double-bind the relay port ----- */
 const gotLock = app.requestSingleInstanceLock();
@@ -56,13 +62,14 @@ function boot() {
   relayServer.on("listening", () => {
     if (booted) return; booted = true;
     createWindow();
+    relayReady = true;
     buildMenu();
     setupUpdater();
     // live SDI status -> console (frame counter, key level, faults)
     if (sdi) sdi.onStatus((s) => { if (win && !win.isDestroyed()) win.webContents.send("sdi:status", s); });
     // check for updates shortly after launch, then every 5 minutes while running
     // (packaged builds only). Both are background checks, so a failed check stays quiet.
-    if (app.isPackaged && autoUpdater) {
+    if (app.isPackaged && (autoUpdater || macUpdate)) {
       setTimeout(() => { manualCheck = false; safeCheckForUpdates(); }, 3500);
       updateTimer = setInterval(() => { manualCheck = false; safeCheckForUpdates(); }, 5 * 60 * 1000);
     }
@@ -118,6 +125,7 @@ function pushUpdateState() {
 // latest.yml). A synchronous try/catch cannot see that, so a failed background check
 // surfaced as an unhandled rejection in the main process. Route every call here.
 function safeCheckForUpdates() {
+  if (IS_MAC && macUpdate) { macCheck(); return; }
   if (!autoUpdater) { updateState = { status: "error", message: "Updater not available in dev mode." }; pushUpdateState(); return; }
   try {
     const p = autoUpdater.checkForUpdates();
@@ -175,7 +183,7 @@ function setupUpdater() {
 /* ----- IPC from the renderer (preload) ----- */
 ipcMain.on("updater:check", () => {
   manualCheck = true;   // explicit user check (menu / banner) — surface the result, including failures
-  if (!autoUpdater) { updateState = { status: "error", message: "Updater not available in dev mode." }; pushUpdateState(); return; }
+  if (!autoUpdater && !macUpdate) { updateState = { status: "error", message: "Updater not available in dev mode." }; pushUpdateState(); return; }
   safeCheckForUpdates();
 });
 // quitAndInstall() defaults to isSilent=false on Windows, which pops the NSIS installer
@@ -183,9 +191,27 @@ ipcMain.on("updater:check", () => {
 // ("Install: isSilent: false" in the updater log). isSilent=true applies it in place;
 // isForceRunAfter=true relaunches the app afterwards, so the whole update is a restart.
 ipcMain.on("updater:install", () => {
+  if (IS_MAC) { macInstall(); return; }
   if (!autoUpdater) return;
   try { autoUpdater.quitAndInstall(true, true); } catch (e) {}
 });
+
+/* ---------------- Mac updates ----------------
+   The same banner states electron-updater gives Windows, from macupdate.js's controller.
+   Install opens the downloaded installer and closes the app (see macupdate.js for why). */
+const macUpdater = macUpdate && macUpdate.controller({
+  currentVersion: () => app.getVersion(),
+  isPackaged: () => app.isPackaged,
+  dir: () => path.join(app.getPath("userData"), "updates"),
+  setState: (s) => { updateState = s; pushUpdateState(); },
+  openPath: (file) => shell.openPath(file),
+  quit: () => app.quit(),
+  // the .dmg is on disk: stop the 5-minute poll, there is nothing left to find
+  onReady: () => { if (updateTimer) { clearInterval(updateTimer); updateTimer = null; } },
+});
+function macCheck() { if (macUpdater) macUpdater.check(manualCheck); }
+function macInstall() { if (macUpdater) macUpdater.install(); }
+
 ipcMain.handle("app:info", () => ({ version: app.getVersion(), name: app.getName(), port: PORT, packaged: app.isPackaged }));
 
 /* ---------------- dedicated "clear the scripture list" hotkey ----------------
@@ -375,4 +401,7 @@ app.on("browser-window-created", (_e, win) => {
     });
   });
 });
-app.on("activate", () => { if (visibleWindowCount() === 0) createWindow(); });
+// macOS also fires "activate" when the app first launches, possibly before the relay is
+// listening: opening a window then gave a dead page plus a second window once boot()
+// opened its own. Only reopen a window once boot() has opened the first one.
+app.on("activate", () => { if (relayReady && visibleWindowCount() === 0) createWindow(); });
