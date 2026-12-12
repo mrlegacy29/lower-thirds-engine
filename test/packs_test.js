@@ -1,0 +1,379 @@
+// Bundled packs: the seasonal looks and OBS scenes that ship INSIDE the app.
+//
+// relay.js serves looks/<pack>/*.json and overlays/<pack>/* (so OBS points at
+// http://localhost:7777/overlays/... and an app update delivers new ones), and the console's
+// "Seasonal packs" panel loads a pack's looks and builds the OBS address for its scenes.
+//
+// Pinned here:
+//   - the routes serve exactly the pack files and nothing else: no traversal in any
+//     spelling, no other file types, no plates, no manifest;
+//   - an overlay page is served SANDBOXED (an opaque origin: it can't read the console's
+//     localStorage or write /config as the console), while medallion.js still loads for it;
+//   - a missing or broken pack folder never breaks the relay;
+//   - the Christmas manifest only offers values its pages accept, and every frame style has
+//     a matching look file;
+//   - the panel: loads a look into Preview (keeping the ProPresenter connection), adds the
+//     pack to the presets without duplicating on a second click, builds the OBS address
+//     from the choices (hiding the ones that don't apply), keeps text-field focus, warns
+//     on a bad start time, and says what to do from a file:// copy or a dead relay;
+//   - the installer ships the pack folders.
+const http = require('http');
+const fs = require('fs'), path = require('path'), os = require('os');
+const { JSDOM } = require('jsdom');
+const relay = require('../relay');
+const ROOT = path.join(__dirname, '..');
+const HTML_FILE = path.join(ROOT, 'lt.html');
+const html = fs.readFileSync(HTML_FILE, 'utf8');
+const LOOK_DIR = path.join(ROOT, 'looks', 'christmas');
+const OVL_DIR = path.join(ROOT, 'overlays', 'christmas');
+
+let pass = 0, fail = 0;
+const ok = (n, c) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n); c ? pass++ : fail++; };
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const errors = [];
+
+function get(port, p, headers) {
+  return new Promise((res, rej) => {
+    const r = http.request({ host: '127.0.0.1', port, path: p, method: 'GET', headers: headers || {} }, (x) => {
+      const bufs = []; x.on('data', d => bufs.push(d));
+      x.on('end', () => res({ status: x.statusCode, body: Buffer.concat(bufs).toString('utf8'), headers: x.headers }));
+    });
+    r.on('error', rej); r.end();
+  });
+}
+async function listen(htmlFile) {
+  const s = relay.createServer(htmlFile);
+  await new Promise(r => s.listen(0, '127.0.0.1', r));
+  return s;
+}
+
+// The console in jsdom, with fetch answered by a REAL relay (the page thinks it is on :7777).
+function bootConsole(port, opts) {
+  opts = opts || {};
+  const log = { fetched: [], confirms: [], alerts: [], copied: [] };
+  log.confirmAnswer = true;
+  const dom = new JSDOM(html, {
+    url: opts.url || 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
+    beforeParse(w) {
+      if (opts.memoryStorage) {   // jsdom refuses localStorage on file://; browsers allow it
+        const mem = {};
+        const st = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); },
+                     removeItem: k => { delete mem[k]; }, clear: () => {}, key: () => null, get length() { return Object.keys(mem).length; } };
+        Object.defineProperty(w, 'localStorage', { configurable: true, get: () => st });
+      }
+      for (const k in (opts.seed || {})) w.localStorage.setItem(k, opts.seed[k]);
+      w.ResizeObserver = class { observe() {} };
+      w.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
+      w.requestAnimationFrame = (c) => setTimeout(c, 0);
+      w.confirm = (m) => { log.confirms.push(String(m)); return log.confirmAnswer; };
+      w.alert = (m) => { log.alerts.push(String(m)); };
+      w.open = () => null;
+      w.URL.createObjectURL = () => 'blob:x'; w.URL.revokeObjectURL = () => {};
+      w.Element.prototype.animate = function () { return { cancel() {}, finished: Promise.resolve() }; };
+      Object.defineProperty(w.navigator, 'clipboard', { configurable: true,
+        value: { writeText: (t) => { log.copied.push(String(t)); return Promise.resolve(); } } });
+      w.fetch = (u, o) => {
+        const s = String(u); log.fetched.push(s);
+        const m = /^http:\/\/localhost:7777(\/(?:packs|looks\/|overlays\/).*)$/.exec(s);
+        if (!m) return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}), text: () => Promise.resolve('{}') });
+        if (opts.deadRelay) return Promise.reject(new TypeError('Failed to fetch'));
+        return get(port, m[1]).then(r => ({ ok: r.status >= 200 && r.status < 300, status: r.status,
+          json: () => Promise.resolve(JSON.parse(r.body)), text: () => Promise.resolve(r.body) }));
+      };
+      w.console.error = (...a) => errors.push(a.join(' ')); w.onerror = (m) => errors.push(String(m));
+    }
+  });
+  return { dom, W: dom.window, D: dom.window.document, log };
+}
+const packSec = (D) => [...D.querySelectorAll('details.sec')].find(x => /Seasonal packs/.test(x.querySelector('summary')?.textContent || ''));
+const byPk = (D, k) => packSec(D) && packSec(D).querySelector('[data-pk="' + k + '"]');
+const urlOf = (D) => { const i = packSec(D) && packSec(D).querySelector('input.pk-url'); return i ? i.value : ''; };
+function choose(W, D, k, v) { const s = byPk(D, k); s.value = v; s.dispatchEvent(new W.Event('change')); }
+function type(W, D, k, v) { const i = byPk(D, k); i.value = v; i.dispatchEvent(new W.Event('input')); return i; }
+const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); } catch (e) { return null; } };
+
+(async () => {
+  /* ================================ relay routes ================================ */
+  const server = await listen(HTML_FILE);
+  const port = server.address().port;
+  {
+    const r = await get(port, '/packs');
+    let j = null; try { j = JSON.parse(r.body); } catch (e) {}
+    ok('/packs answers JSON', r.status === 200 && /application\/json/.test(r.headers['content-type']) && j && Array.isArray(j.packs));
+    const xm = j && j.packs.find(p => p.id === 'christmas');
+    const lookFiles = fs.readdirSync(LOOK_DIR).filter(f => f.endsWith('.json')).sort();
+    ok('/packs lists the Christmas pack by its manifest name', !!xm && xm.name === 'Christmas' && xm.about.length > 0);
+    ok('/packs lists every Christmas look file, each with its own name',
+       !!xm && JSON.stringify(xm.looks.map(l => l.file)) === JSON.stringify(lookFiles) &&
+       xm.looks.every(l => l.name === JSON.parse(fs.readFileSync(path.join(LOOK_DIR, l.file), 'utf8')).name));
+    ok('/packs lists the four OBS scenes', !!xm && xm.scenes.map(s => s.file).join() === 'frame.html,welcome.html,closing.html,snowfall.html');
+  }
+  {
+    const r = await get(port, '/overlays/christmas/frame.html?style=santa');
+    const csp = String(r.headers['content-security-policy'] || '');
+    ok('an overlay page is served as HTML', r.status === 200 && /^text\/html/.test(r.headers['content-type']) &&
+       r.body === fs.readFileSync(path.join(OVL_DIR, 'frame.html'), 'utf8'));
+    ok('an overlay page is SANDBOXED: scripts run, but as an opaque origin',
+       /(^|;)\s*sandbox allow-scripts\s*(;|$)/.test(csp) && !/allow-same-origin/.test(csp));
+    ok('an overlay page is nosniff + no-cache', r.headers['x-content-type-options'] === 'nosniff' && /no-cache/.test(r.headers['cache-control'] || ''));
+    const js = await get(port, '/overlays/christmas/medallion.js', { 'Sec-Fetch-Site': 'cross-site', Origin: 'null' });
+    ok('medallion.js loads for the sandboxed page (cross-site, Origin null)', js.status === 200 &&
+       /^text\/javascript/.test(js.headers['content-type']) && js.body === fs.readFileSync(path.join(OVL_DIR, 'medallion.js'), 'utf8'));
+    for (const f of ['welcome.html', 'closing.html', 'snowfall.html']) {
+      const x = await get(port, '/overlays/christmas/' + f);
+      ok('serves overlays/christmas/' + f, x.status === 200 && /sandbox allow-scripts/.test(x.headers['content-security-policy'] || ''));
+    }
+    const lk = await get(port, '/looks/christmas/frame-santa.json');
+    ok('a look is served as JSON, byte for byte', lk.status === 200 && /application\/json/.test(lk.headers['content-type']) &&
+       lk.headers['x-content-type-options'] === 'nosniff' && lk.body === fs.readFileSync(path.join(LOOK_DIR, 'frame-santa.json'), 'utf8'));
+  }
+  {
+    const refused = [
+      '/overlays/christmas/pack.json',            // the manifest is read through /packs only
+      '/looks/christmas/plates/santa.svg',        // build inputs, not served
+      '/looks/christmas/plates',
+      '/overlays/christmas/..%2f..%2frelay.js',
+      '/overlays/christmas/%2e%2e%2f%2e%2e%2frelay.js',
+      '/overlays/christmas/%2e%2e',
+      '/overlays/../relay.js',
+      '/overlays/christmas/../../relay.js',
+      '/looks/christmas/..%2f..%2fpackage.json',
+      '/looks/../package.json',
+      '/looks/christmas/%2e%2e%5c%2e%2e%5cpackage.json',
+      '/overlays/christmas/..\\..\\relay.js',
+      '/overlays/christmas/.hidden.js',
+      '/overlays/christmas/frame.html/',
+      '/overlays/christmas//frame.html',
+      '/overlays/christmas/frame.exe',
+      '/overlays/christmas/nope.html',
+      '/overlays/nope/frame.html',
+      '/overlays/.git/config',
+      '/looks/christmas/frame-santa.json.bak',
+      '/looks/christmas/frame-santa',
+      '/looks/christmas',
+      '/overlays/christmas',
+      '/overlays/christmas/frame.html%00.js',
+    ];
+    const secrets = [fs.readFileSync(path.join(ROOT, 'relay.js'), 'utf8').slice(0, 200), '"devDependencies"'];
+    for (const u of refused) {
+      const r = await get(port, u);
+      ok('refused: ' + u, r.status === 404 && !secrets.some(s => r.body.includes(s)));
+    }
+    const post = await new Promise((res) => {
+      const r = http.request({ host: '127.0.0.1', port, path: '/overlays/christmas/frame.html', method: 'POST' }, x => { x.resume(); x.on('end', () => res(x.statusCode)); });
+      r.end('x');
+    });
+    ok('a POST to an overlay is not served', post === 404);
+  }
+  server.close();
+
+  /* ========================= a missing or broken pack folder ======================== */
+  {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lt-packs-'));
+    fs.writeFileSync(path.join(tmp, 'lt.html'), '<!doctype html><title>x</title>');
+    let s = await listen(path.join(tmp, 'lt.html'));
+    let r = await get(s.address().port, '/packs');
+    ok('no looks/ or overlays/ folder: /packs is an empty list, not an error', r.status === 200 && JSON.parse(r.body).packs.length === 0);
+    r = await get(s.address().port, '/overlays/christmas/frame.html');
+    ok('no overlays/ folder: a scene is a plain 404', r.status === 404);
+    s.close();
+
+    fs.mkdirSync(path.join(tmp, 'looks', 'easter'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'overlays', 'easter'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'looks', 'Bad Name'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'looks', '.hidden'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'looks', 'Bad Name', 'a.json'), JSON.stringify({ kind: 'look', name: 'X', config: {} }));
+    fs.writeFileSync(path.join(tmp, 'looks', '.hidden', 'a.json'), JSON.stringify({ kind: 'look', name: 'X', config: {} }));
+    fs.writeFileSync(path.join(tmp, 'looks', 'easter', 'good.json'), JSON.stringify({ kind: 'look', name: 'Easter - Sunrise', config: { elements: [] } }));
+    fs.writeFileSync(path.join(tmp, 'looks', 'easter', 'broken.json'), '{ not json');
+    fs.writeFileSync(path.join(tmp, 'looks', 'easter', 'element.json'), JSON.stringify({ kind: 'element', element: {} }));
+    fs.writeFileSync(path.join(tmp, 'overlays', 'easter', 'pack.json'), JSON.stringify({ name: 'Easter',
+      scenes: [{ file: 'dawn.html', name: 'Dawn' }, { file: 'missing.html', name: 'Gone' }, { file: '../x.html' }, null, 5] }));
+    fs.writeFileSync(path.join(tmp, 'overlays', 'easter', 'dawn.html'), '<p>dawn</p>');
+    s = await listen(path.join(tmp, 'lt.html'));
+    r = await get(s.address().port, '/packs');
+    const pk = JSON.parse(r.body).packs;
+    ok('a pack folder with a bad name is ignored', pk.length === 1 && pk[0].id === 'easter');
+    ok('a broken look file is skipped, and a non-look file is not listed', pk[0].looks.length === 1 && pk[0].looks[0].file === 'good.json');
+    ok('a manifest scene whose page is missing (or is not a plain name) is dropped', pk[0].scenes.length === 1 && pk[0].scenes[0].file === 'dawn.html');
+    fs.writeFileSync(path.join(tmp, 'overlays', 'easter', 'pack.json'), '{ broken');
+    r = await get(s.address().port, '/packs');
+    ok('a broken manifest still lists the pack\'s looks', r.status === 200 && JSON.parse(r.body).packs[0].looks.length === 1 &&
+       JSON.parse(r.body).packs[0].name === 'easter');
+    s.close();
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+
+  /* ============================ the Christmas manifest ============================ */
+  {
+    const man = JSON.parse(fs.readFileSync(path.join(OVL_DIR, 'pack.json'), 'utf8'));
+    const frameSrc = fs.readFileSync(path.join(OVL_DIR, 'frame.html'), 'utf8');
+    const block = (name) => { const i = frameSrc.indexOf('const ' + name + ' = '); return frameSrc.slice(i, frameSrc.indexOf(';', i)); };
+    const STYLES = [...block('STYLES').matchAll(/^\s+"?([a-z-]+)"?\s*:\s*\{/gm)].map(m => m[1]);
+    const LOGOS = JSON.parse(block('LOGOS').replace(/^[^[]*/, ''));
+    const BADGES = JSON.parse(block('BADGES').replace(/^[^[]*/, ''));
+    ok('frame.html\'s own lists were read', STYLES.length === 12 && LOGOS.includes('bottomleft') && BADGES.includes('seal'));
+    const opts = (sc, k) => ((sc.params.find(p => p.key === k) || {}).options || []).map(o => o[0]);
+    const frame = man.scenes.find(s => s.file === 'frame.html');
+    ok('the frame offers all twelve styles, and only real ones', opts(frame, 'style').length === 12 && opts(frame, 'style').every(s => STYLES.includes(s)));
+    ok('the frame\'s medallion spots are real ones', opts(frame, 'logo').every(s => LOGOS.includes(s)));
+    ok('the frame\'s settings are real ones', opts(frame, 'badge').length === BADGES.length && opts(frame, 'badge').every(s => BADGES.includes(s)));
+    ok('the frame\'s coin is black or white', opts(frame, 'coin').join() === 'black,white');
+    ok('every frame style has a matching look, and the file exists',
+       opts(frame, 'style').every(s => frame.look.files[s] && fs.existsSync(path.join(LOOK_DIR, frame.look.files[s]))));
+    ok('the "when" rules name real params and real values', man.scenes.every(sc => sc.params.every(p => !p.when ||
+       Object.keys(p.when).every(k => { const q = sc.params.find(x => x.key === k); return q && p.when[k].every(v => opts(sc, k).includes(v)); }))));
+    for (const f of ['welcome.html', 'closing.html']) {
+      const src = fs.readFileSync(path.join(OVL_DIR, f), 'utf8');
+      const i = src.indexOf('const SETTINGS = {'); const body = src.slice(i, src.indexOf('};', i));
+      const SET = {}; for (const m of body.matchAll(/^\s+(\w+):\s+"([^"]*)"/gm)) SET[m[1]] = m[2];
+      const sc = man.scenes.find(s => s.file === f);
+      ok(f + ': every choice is one of the page\'s own settings', sc.params.every(p => p.key in SET));
+      // The console leaves a text field out of the address when it equals the default, so the
+      // manifest default MUST be the page's own default or that value would silently change.
+      ok(f + ': each text default is the page\'s own default', sc.params.filter(p => !p.options).every(p => String(p.default || '') === SET[p.key]));
+      ok(f + ': theme, coin and snow offer the page\'s values', opts(sc, 'theme').join() === 'evergreen,candlelight' &&
+         opts(sc, 'coin').join() === 'black,white' && opts(sc, 'snow').join() === 'on,off');
+    }
+    const snow = man.scenes.find(s => s.file === 'snowfall.html');
+    ok('snowfall amounts are numbers', opts(snow, 'amount').every(v => /^\d+$/.test(v)));
+  }
+
+  /* ================================ the console panel ================================ */
+  const srv2 = await listen(HTML_FILE);
+  const p2 = srv2.address().port;
+  {
+    const { W, D, log } = bootConsole(p2);
+    await sleep(600);
+    const sec = packSec(D);
+    ok('the console has a "Seasonal packs" section', !!sec);
+    ok('it asked the relay for /packs', log.fetched.includes('http://localhost:7777/packs'));
+    const rows = sec ? [...sec.querySelectorAll('.pk-looks .pn')] : [];
+    ok('it lists the 14 Christmas looks, without the "Christmas - " prefix', rows.length === 14 &&
+       rows.some(r => r.textContent === 'Frame - Santa Suit') && rows.every(r => !/^Christmas - /.test(r.textContent)));
+    ok('it offers the four OBS scenes', byPk(D, '__scene') && byPk(D, '__scene').options.length === 4);
+    ok('the frame address is built from its choices',
+       urlOf(D) === 'http://localhost:7777/overlays/christmas/frame.html?style=ornaments&logo=bottomleft&badge=seal&coin=black');
+
+    choose(W, D, 'logo', 'crest');
+    ok('a top-crest medallion has no setting to choose, so "Setting" goes away', !byPk(D, 'badge') && !!byPk(D, 'coin'));
+    ok('…and leaves the address', urlOf(D) === 'http://localhost:7777/overlays/christmas/frame.html?style=ornaments&logo=crest&coin=black');
+    ok('the changed select keeps the focus', D.activeElement === byPk(D, 'logo'));
+    choose(W, D, 'logo', 'none');
+    ok('no medallion: no coin either', !byPk(D, 'coin') && /logo=none$/.test(urlOf(D)));
+    choose(W, D, 'logo', 'topright'); choose(W, D, 'badge', 'wreath'); choose(W, D, 'style', 'santa');
+    ok('picking a style updates the address', urlOf(D) === 'http://localhost:7777/overlays/christmas/frame.html?style=santa&logo=topright&badge=wreath&coin=black');
+    const match = [...sec.querySelectorAll('button')].find(b => /^Load the matching look:/.test(b.textContent));
+    ok('the matching look follows the style', !!match && match.textContent === 'Load the matching look: Frame - Santa Suit');
+    const st = lsJSON(W, 'pplt.packs.v1');
+    ok('the choices are remembered', st && st.vals['christmas/frame.html'].style === 'santa' && st.vals['christmas/frame.html'].badge === 'wreath');
+
+    // Load the matching look: Preview is replaced, the ProPresenter connection kept.
+    const before = lsJSON(W, 'pplt.preview.v2') || {};
+    const keepConn = JSON.stringify(before.conn);
+    log.confirmAnswer = false;
+    match.click(); await sleep(250);
+    ok('loading a look asks first, and Cancel changes nothing', log.confirms.length === 1 && /Frame - Santa Suit/.test(log.confirms[0]) &&
+       JSON.stringify(lsJSON(W, 'pplt.preview.v2')) === JSON.stringify(before));
+    log.confirmAnswer = true;
+    [...packSec(D).querySelectorAll('button')].find(b => /^Load the matching look:/.test(b.textContent)).click(); await sleep(300);
+    const after = lsJSON(W, 'pplt.preview.v2') || {};
+    const santa = JSON.parse(fs.readFileSync(path.join(LOOK_DIR, 'frame-santa.json'), 'utf8'));
+    ok('OK loads the look into Preview', (after.elements || []).length === santa.config.elements.length &&
+       JSON.stringify((after.elements || []).map(e => e.type)) === JSON.stringify(santa.config.elements.map(e => e.type)));
+    ok('…keeping this PC\'s ProPresenter connection', JSON.stringify(after.conn) === keepConn);
+    ok('the packs panel survived the re-render with its choices', urlOf(D).includes('style=santa'));
+
+    // a row in the list loads too
+    [...packSec(D).querySelectorAll('.pk-looks .pn')].find(r => r.textContent === 'Candlelight (Christmas Eve)').click(); await sleep(300);
+    const cand = JSON.parse(fs.readFileSync(path.join(LOOK_DIR, 'candlelight.json'), 'utf8'));
+    ok('clicking a look in the list loads it', (lsJSON(W, 'pplt.preview.v2').elements || []).length === cand.config.elements.length);
+
+    // Copy
+    [...packSec(D).querySelectorAll('button')].find(b => b.textContent === 'Copy').click(); await sleep(50);
+    ok('Copy puts the address on the clipboard', log.copied.pop() === urlOf(D));
+
+    // welcome: text fields
+    choose(W, D, '__scene', 'welcome.html');
+    ok('the welcome scene leaves defaults out of the address', urlOf(D) === 'http://localhost:7777/overlays/christmas/welcome.html?theme=evergreen&coin=black&snow=on');
+    const title = type(W, D, 'title', 'Midnight Mass & Carols');
+    ok('typing a title puts it in the address, encoded', urlOf(D).includes('title=Midnight%20Mass%20%26%20Carols'));
+    ok('typing does not rebuild the panel (the field keeps its place)', title.isConnected && byPk(D, 'title') === title);
+    const t = type(W, D, 'time', '6pm');
+    const warn = t.parentNode.nextSibling;
+    ok('a start time that isn\'t 24-hour is flagged', t.classList.contains('bad') && warn && warn.style.display !== 'none' && /24-hour/.test(warn.textContent));
+    type(W, D, 'time', '18:30');
+    ok('a good one clears the flag', !t.classList.contains('bad') && warn.style.display === 'none' && urlOf(D).includes('time=18%3A30'));
+    type(W, D, 'time', '');
+    ok('an emptied start time is sent empty, which hides the countdown', /[?&]time=(&|$)/.test(urlOf(D)) && !t.classList.contains('bad'));
+    choose(W, D, '__scene', 'frame.html');
+    ok('switching back to the frame keeps its choices', urlOf(D).includes('style=santa&logo=topright&badge=wreath'));
+    choose(W, D, '__scene', 'welcome.html');
+    ok('and the welcome slate keeps its own', urlOf(D).includes('title=Midnight%20Mass'));
+
+    // Add all to my presets: one folder, 14 looks, no duplicates on a second run.
+    const presetsBefore = lsJSON(W, 'pplt.presets.v2');
+    const ownFolders = presetsBefore ? presetsBefore.folders.length : 1;
+    log.confirms.length = 0; log.alerts.length = 0;
+    const addBtn = () => [...packSec(D).querySelectorAll('button')].find(b => /Add all to my presets/.test(b.textContent));
+    addBtn().click(); await sleep(500);
+    let lib = lsJSON(W, 'pplt.presets.v2');
+    let xf = lib && lib.folders.find(f => f.name === 'Christmas');
+    ok('"Add all" makes a Christmas folder with all 14 looks', !!xf && xf.items.length === 14 && lib.folders.length === ownFolders + 1);
+    ok('…named as the looks are named, without a connection inside', xf && xf.items.every(it => /^Christmas - /.test(it.name) && it.config && !it.config.conn && it.config.elements.length > 0));
+    ok('…with no confirm the first time, and a note of what it did', log.confirms.length === 0 && /14 added/.test(log.alerts[0] || ''));
+    // the operator keeps something of their own in that folder
+    xf.items.push({ id: 'mine1', name: 'My own Christmas look', config: xf.items[0].config });
+    const safe3 = xf.items[3].config.out.safe, id3 = xf.items[3].id;
+    xf.items[3].config.out.safe = !safe3;
+    W.localStorage.setItem('pplt.presets.v2', JSON.stringify(lib));
+    // the console holds presets in memory: start a fresh one on this storage
+    const b3 = bootConsole(p2, { seed: { 'pplt.presets.v2': JSON.stringify(lib) } });
+    await sleep(600);
+    const add3 = [...packSec(b3.D).querySelectorAll('button')].find(b => /Add all to my presets/.test(b.textContent));
+    add3.click(); await sleep(500);
+    lib = lsJSON(b3.W, 'pplt.presets.v2');
+    xf = lib.folders.find(f => f.name === 'Christmas');
+    ok('a second "Add all" asks before refreshing same-named looks', b3.log.confirms.length === 1 && /14 look\(s\)/.test(b3.log.confirms[0]));
+    ok('…and refreshes them in place: still 14, plus the operator\'s own', xf.items.length === 15 && lib.folders.filter(f => f.name === 'Christmas').length === 1 &&
+       xf.items.some(it => it.id === 'mine1'));
+    ok('…restoring the bundled version of a changed one, under the same id', xf.items[3].id === id3 && xf.items[3].config.out.safe === safe3);
+    b3.D.querySelector('#viewSwitch button[data-view="simple"]').click(); await sleep(50);
+    const tiles = [...b3.D.querySelectorAll('#opLookGrid .ol-tile .t-sub')].filter(x => x.textContent === 'Christmas').length;
+    ok('the looks are operator-view tiles too', tiles === 15);
+    b3.D.querySelector('#viewSwitch button[data-view="builder"]').click(); await sleep(50);
+    b3.log.confirms.length = 0; b3.log.confirmAnswer = false;
+    [...packSec(b3.D).querySelectorAll('button')].find(b => /Add all to my presets/.test(b.textContent)).click(); await sleep(500);
+    ok('Cancel on that question changes nothing', JSON.stringify(lsJSON(b3.W, 'pplt.presets.v2')) === JSON.stringify(lib));
+  }
+  {
+    // A dead relay: the panel says so, and nothing else breaks.
+    const { W, D } = bootConsole(p2, { deadRelay: true });
+    await sleep(500);
+    const sec = packSec(D);
+    ok('a dead relay: the panel says it couldn\'t reach it', !!sec && /Couldn't reach the app's relay/.test(sec.textContent));
+    ok('…and the rest of the console is there', [...D.querySelectorAll('details.sec')].some(x => /Presets & folders/.test(x.textContent)));
+  }
+  {
+    // A plain file:// copy of lt.html never asks, and points at the app.
+    const { W, D, log } = bootConsole(p2, { url: 'file:///C:/Users/op/Desktop/lt.html', memoryStorage: true });
+    await sleep(500);
+    const sec = packSec(D);
+    ok('file://: the panel explains packs come with the app', !!sec && /come with the desktop app/.test(sec.textContent) && /localhost:7777/.test(sec.textContent));
+    ok('file://: it never asked for /packs', !log.fetched.some(u => /\/packs$/.test(u)));
+  }
+  srv2.close();
+
+  /* ================================ the installer ================================ */
+  {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    const files = (pkg.build && pkg.build.files) || [];
+    ok('the installer ships looks/** and overlays/**', files.includes('looks/**') && files.includes('overlays/**'));
+    ok('…but not the plate renders (they are already inside the looks)', files.includes('!looks/*/plates/**'));
+  }
+
+  ok('nothing threw', errors.length === 0);
+  console.log('\nPACKS RESULT  pass=' + pass + '  fail=' + fail +
+              '  ERRORS=' + (errors.length ? errors.slice(0, 3).join(' | ') : 'NONE'));
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.log('**FAIL**  threw: ' + (e && e.stack || e)); console.log('\nPACKS RESULT  pass=' + pass + '  fail=' + (fail + 1) + '  ERRORS=THREW'); process.exit(1); });

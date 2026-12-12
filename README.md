@@ -154,11 +154,16 @@ layout: **Evergreen & Gold** (deep pine, warm gold, cream type) for Sunday
 services, and **Candlelight** (midnight navy and gold) for Christmas Eve. Type
 is Georgia, which ships with Windows and macOS, so nothing has to download.
 
-**Lower thirds (inside the app).** Choose **Graphics → Import** and pick
-`looks/christmas/evergreen-gold.json` or `looks/christmas/candlelight.json`
-(or a `-framed` version, for use with the edge frame below).
-Importing replaces the current Preview, so export your current look first if
-you want to keep it. Then hit **Take**. The look contains:
+**Lower thirds (inside the app).** The looks come with the app. Open
+**Seasonal packs** in the console and click a look to load it into Preview
+(the **Framed** ones are made for the edge frame below), then hit **Take**.
+Loading replaces the current Preview, so save your current look as a preset
+first if you want to keep it. **Add all to my presets** puts all fourteen in a
+"Christmas" preset folder, so they're also tiles in the operator view; after an
+update, run it again and it refreshes them in place (your own looks in that
+folder are kept). On a copy of `lt.html` used without the app, choose
+**Graphics → Import** and pick a file in `looks/christmas/` instead. The look
+contains:
 
 | Layer | Notes |
 |-------|-------|
@@ -170,7 +175,10 @@ you want to keep it. Then hit **Take**. The look contains:
 | Christmas greeting | **Off by default.** Corner "Merry Christmas from Victory World Outreach" plate. Turn it on from the Logo / Slogan row. |
 | Give / connect QR | **Off by default.** Put your giving link in the inspector first. |
 
-**Full-screen scenes (add to OBS directly).** In `overlays/christmas/`:
+**Full-screen scenes (add to OBS directly).** The app serves these too. In
+**Seasonal packs → OBS scenes**, pick the scene and its settings, then **Copy**
+the address it builds into an OBS Browser Source. For the frame, **Load the
+matching look** loads the lower thirds made for that style. The scenes:
 
 | File | Use it for | Add it in OBS as |
 |------|------------|------------------|
@@ -292,17 +300,22 @@ After editing it, run `node tools/render-christmas-plates.js` (needs
 Playwright) and then `node tools/build-christmas-looks.js`, and re-import the
 look. `npm test` fails if the plates are out of date.
 
-Add each one as a **Browser Source**, 1920×1080. To use a page as it ships,
-tick **Local file** and browse to it. To set your own wording, either edit the
-`SETTINGS` block at the top of the file, or untick **Local file** and add URL
-settings to the file URL, e.g.
+Add each one as a **Browser Source**, 1920×1080, with **Local file**
+unticked, at the address the console builds, e.g.
 
 ```
-file:///C:/LowerThirds/overlays/christmas/welcome.html?title=Christmas%20Eve&sub=Candlelight%20Service&time=18:00&theme=candlelight
-file:///C:/LowerThirds/overlays/christmas/closing.html?web=ourchurch.org&next=Join%20us%20Sunday%20at%2010%20AM
-file:///C:/LowerThirds/overlays/christmas/frame.html?style=lights&badge=wreath&logo=topright
-file:///C:/LowerThirds/overlays/christmas/snowfall.html?amount=40
+http://localhost:7777/overlays/christmas/welcome.html?theme=candlelight&title=Christmas%20Eve&time=18:00
+http://localhost:7777/overlays/christmas/closing.html?theme=evergreen&web=ourchurch.org&next=Join%20us%20Sunday%20at%2010%20AM
+http://localhost:7777/overlays/christmas/frame.html?style=lights&logo=topright&badge=wreath&coin=black
+http://localhost:7777/overlays/christmas/snowfall.html?amount=30
 ```
+
+The app has to be running for them, as it does for the lower thirds, and app
+updates bring any changes to them. The console offers the common settings; any
+other setting below can be added to the address by hand. Without the app, tick
+**Local file** and browse to the page in `overlays/christmas/` (keep
+`medallion.js` next to it), and either edit the `SETTINGS` block at the top of
+the file or add the same settings to its `file:///` URL.
 
 `theme` is `evergreen` or `candlelight` on the welcome and closing pages (the frame uses `style=`);
 `snow=off` turns the snow off on the two full-screen pages. `time` is a 24-hour start time for today. Leave it
