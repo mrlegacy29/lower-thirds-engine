@@ -3,7 +3,7 @@
 Most suites run under **jsdom** (no browser) and load `lt.html` from `../lt.html`;
 `relay_test` and `relay_security_test` are plain Node and drive the real `relay.js`
 over HTTP instead. `npm test` runs `test/run-all.js`, which first syntax-checks the
-single-file app, then runs all 37 suites and aggregates pass/fail.
+single-file app, then runs all 38 suites and aggregates pass/fail.
 
 `test/_onair.js` is a **shared helper, not a suite** — which is why `test/` holds 38
 files but `run-all.js` registers 37. Read the **Hidden elements** bullet before you

@@ -21,6 +21,7 @@ const http = require("http");
 const fs   = require("fs");
 const path = require("path");
 const url  = require("url");
+const { createMediaBin } = require("./mediabin");
 
 /* Ceiling on a /config POST.
    This was 5,000,000 bytes and it was WRONG — not as a safety valve, but as a product
@@ -65,10 +66,13 @@ const OVERLAY_TYPES = {
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2",
 };
 
-function createServer(htmlFile) {
+function createServer(htmlFile, opts) {
+  opts = opts || {};
   let programConfig = null;          // last config the console "took" to program
   const sseClients  = new Set();     // open /events connections (the outputs)
   const PACK_ROOT   = path.dirname(htmlFile);
+  // The Media bin's files (see mediabin.js). Created lazily, on the first /bin request.
+  const bin = createMediaBin({ dir: opts.mediaDir, packRoot: PACK_ROOT });
 
   function readHtml() {
     try { return fs.readFileSync(htmlFile); }
@@ -111,7 +115,7 @@ function createServer(htmlFile) {
     // remote page cannot read the body.
     if (o && LOCAL_ORIGIN.test(o)) res.setHeader("Access-Control-Allow-Origin", o);
     res.setHeader("Vary", "Origin");
-    res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   }
   function deny(res, why) {
@@ -394,6 +398,12 @@ function createServer(htmlFile) {
       });
       return;
     }
+    /* ----- Media bin --------------------------------------------------------------
+       The console's own media library: files kept on this PC by content hash, served
+       to Preview, Program and OBS at /bin/<hash>.<ext>, downloadable one by one or as
+       a zip, and moved to/from Cloud sync storage. Same gates as /media: no cross-site
+       browser can load, write or drive it. */
+    if (bin.handle(req, res, u, { cors, deny, read: proxyAllowed, write: proxyAllowed })) return;
     /* ----- bundled packs ---------------------------------------------------------
        Seasonal packs ship inside the app: looks/<pack>/*.json (load straight into
        Preview) and overlays/<pack>/* (whole OBS scenes: frames, slates, snow). Serving
@@ -411,8 +421,11 @@ function createServer(htmlFile) {
     if (req.method === "GET" && (pm = /^\/looks\/([a-z0-9][a-z0-9-]{0,40})\/([a-z0-9][a-z0-9._-]{0,80}\.json)$/i.exec(p))) {
       return sendPackFile(path.join(PACK_ROOT, "looks", pm[1], pm[2]), "application/json", req, res);
     }
-    if (req.method === "GET" && (pm = /^\/overlays\/([a-z0-9][a-z0-9-]{0,40})\/([a-z0-9][a-z0-9._-]{0,80})$/i.exec(p))) {
-      const type = OVERLAY_TYPES[path.extname(pm[2]).toLowerCase()];
+    // one optional "thumbs/" level: the Media bin's previews of a pack's stills and videos
+    if (req.method === "GET" && (pm = /^\/overlays\/([a-z0-9][a-z0-9-]{0,40})\/((?:thumbs\/)?[a-z0-9][a-z0-9._-]{0,80})$/i.exec(p))) {
+      // media.json lists the pack's rendered stills and videos for the Media bin. It is the
+      // one JSON file served from here (pack.json is read by /packs, not handed out raw).
+      const type = pm[2] === "media.json" ? "application/json" : OVERLAY_TYPES[path.extname(pm[2]).toLowerCase()];
       if (!type) { res.writeHead(404); return res.end("not found"); }
       return sendPackFile(path.join(PACK_ROOT, "overlays", pm[1], pm[2]), type, req, res);
     }
@@ -448,7 +461,9 @@ function createServer(htmlFile) {
         s && typeof s.file === "string" && /^[a-z0-9][a-z0-9._-]{0,80}\.html$/i.test(s.file) &&
         fs.existsSync(path.join(PACK_ROOT, "overlays", id, s.file)));
       if (!looks.length && !scenes.length) continue;
-      packs.push({ id, name: String(man.name || id).slice(0, 60), about: String(man.about || "").slice(0, 400), scenes, looks });
+      // media.json: the pack's rendered stills and videos, for the Media bin
+      const media = fs.existsSync(path.join(PACK_ROOT, "overlays", id, "media.json"));
+      packs.push({ id, name: String(man.name || id).slice(0, 60), about: String(man.about || "").slice(0, 400), scenes, looks, media });
     }
     return packs;
   }
@@ -473,12 +488,14 @@ function createServer(htmlFile) {
  * opts.port      default 7777 (or PORT env when standalone)
  * opts.htmlFile  absolute path to the app HTML (defaults to lt.html next to this file)
  * opts.quiet     suppress the console banner (the desktop app sets this)
+ * opts.mediaDir  where the Media bin keeps its files (default: LT_MEDIA_DIR, else
+ *                ~/.lower-thirds-engine/media-bin; the desktop app passes its userData)
  */
 function start(opts) {
   opts = opts || {};
   const port = opts.port || (process.env.PORT ? parseInt(process.env.PORT) : 7777);
   const htmlFile = opts.htmlFile || defaultHtmlFile();
-  const server = createServer(htmlFile);
+  const server = createServer(htmlFile, { mediaDir: opts.mediaDir });
   // Bind to loopback only. OBS reads http://localhost:7777/output on the SAME PC,
   // so this keeps the open /pp proxy and writable /config off the church LAN.
   server.listen(port, "127.0.0.1", () => {

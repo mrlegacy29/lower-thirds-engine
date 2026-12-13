@@ -1,9 +1,10 @@
 -- Lower Thirds Engine: cloud sync for the preset library.
 --
--- Run this once in a Supabase project's SQL editor. It adds three lt_ tables and eight lt_
--- functions and changes nothing else in the project: no logins, no other table, no setting,
--- no migration history. Safe to run again: it only creates what is missing and replaces its
--- own functions.
+-- Run this once in a Supabase project's SQL editor. It adds three lt_ tables, ten lt_
+-- functions, two lt- Storage buckets and two lt_ Storage policies (for the Media bin's files,
+-- see the end), and changes nothing else in the project: no logins, no other table, bucket or
+-- policy, no setting, no migration history. Safe to run again: it only creates what is
+-- missing and replaces its own functions and policies.
 --
 -- Access is by SYNC CODE, not by login. Make a library and its setup code with
 --
@@ -264,3 +265,90 @@ comment on function public.lt_library_for(text) is
   'Lower Thirds Engine cloud sync: sync code -> library. Internal, not callable from the API.';
 comment on function public.lt_library_key(text, text, text) is
   'Lower Thirds Engine: admin-only (SQL editor). Makes a preset library, or replaces its sync code, and returns its setup code.';
+
+-- ---------------------------------------------------------------------------------------
+-- Media bin files (the console's Media bin; added in 1.10).
+--
+-- The bin's list (names, folders, favourites, thumbnails) rides in the library above. The
+-- files themselves go to Storage, in two buckets that are only ever lt-:
+--
+--   lt-media   PRIVATE. One folder per library (its id): <library id>/<sha256>.<ext>, and a
+--              file over 32 MB as numbered parts (.p0, .p1, ...). Read and written with the
+--              publishable key PLUS the sync code in an "x-lt-code" request header: the two
+--              lt_media_bin_* policies below let a request see a library's folder only when
+--              that header holds the library's code, so the key alone opens nothing and
+--              listing the bucket shows nothing. No update or delete: a file's name is its
+--              content, so it is written once.
+--   lt-packs   PUBLIC, read-only. The bundled packs' rendered stills and videos
+--              (christmas/<sha256>.<ext>), which hold nothing private. Filled by whoever
+--              ships a pack; the app only downloads from it.
+--
+-- These add rows to storage.buckets and two policies to storage.objects, both named lt_ and
+-- limited to bucket lt-media: no other bucket and no other policy is touched.
+
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('lt-media', 'lt-media', false, 52428800)
+on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('lt-packs', 'lt-packs', true, 52428800)
+on conflict (id) do nothing;
+
+-- Is this object name inside the folder of the library whose code came in the request's
+-- x-lt-code header? Used only by the two policies below.
+create or replace function public.lt_bin_ok(p_name text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare c text; v uuid;
+begin
+  begin
+    c := (nullif(current_setting('request.headers', true), '')::json) ->> 'x-lt-code';
+  exception when others then
+    return false;
+  end;
+  if c is null or c !~ '^lt_[0-9a-f]{64}$' then
+    return false;
+  end if;
+  select l.id into v from public.lt_library l
+   where l.code_hash = encode(sha256(convert_to(c, 'UTF8')), 'hex');
+  return v is not null
+     and p_name ~ ('^' || v::text || '/[0-9a-f]{64}\.[a-z0-9]{2,5}(\.p[0-9]{1,4})?$');
+end
+$$;
+
+drop policy if exists lt_media_bin_read on storage.objects;
+create policy lt_media_bin_read on storage.objects for select to anon, authenticated
+  using (bucket_id = 'lt-media' and public.lt_bin_ok(name));
+drop policy if exists lt_media_bin_write on storage.objects;
+create policy lt_media_bin_write on storage.objects for insert to anon, authenticated
+  with check (bucket_id = 'lt-media' and public.lt_bin_ok(name));
+
+-- Which of these files does the cloud already have? Also tells the console its folder.
+-- p_names: "<sha256>.<ext>" or, for a file in parts, its last part "<sha256>.<ext>.p<n>".
+create or replace function public.lt_bin_have(p_code text, p_names text[])
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare v uuid := public.lt_library_for(p_code);
+begin
+  return jsonb_build_object('folder', v::text, 'have', coalesce((
+    select jsonb_agg(substr(o.name, 38)) from storage.objects o
+     where o.bucket_id = 'lt-media'
+       and o.name in (select v::text || '/' || n from unnest(p_names[1:500]) as n)), '[]'::jsonb));
+end
+$$;
+
+revoke all on function public.lt_bin_ok(text)            from public;
+revoke all on function public.lt_bin_have(text, text[])  from public;
+grant execute on function public.lt_bin_ok(text)           to anon, authenticated;
+grant execute on function public.lt_bin_have(text, text[]) to anon, authenticated;
+comment on function public.lt_bin_ok(text) is
+  'Lower Thirds Engine media bin: the storage policies'' check that the x-lt-code header opens this library''s folder. Executable by anon ON PURPOSE (the policies run as the caller).';
+comment on function public.lt_bin_have(text, text[]) is
+  'Lower Thirds Engine cloud sync. Executable by anon ON PURPOSE: it needs a library''s sync code and reaches only that library. Do not revoke: the consoles call it.';

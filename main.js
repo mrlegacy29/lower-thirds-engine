@@ -50,7 +50,9 @@ function boot() {
 
   // 1) start the relay in-process (quiet — no console banner inside the app)
   try {
-    relayServer = relay.start({ port: PORT, htmlFile: path.join(__dirname, "lt.html"), quiet: true });
+    relayServer = relay.start({ port: PORT, htmlFile: path.join(__dirname, "lt.html"), quiet: true,
+                               // the Media bin's files live with the app's other user data
+                               mediaDir: path.join(app.getPath("userData"), "media-bin") });
   } catch (e) {
     dialog.showErrorBox("Startup error", String(e && e.message || e));
     app.quit(); return;
