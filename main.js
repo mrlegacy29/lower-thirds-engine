@@ -10,6 +10,7 @@
 
 const { app, BrowserWindow, Menu, dialog, shell, ipcMain, globalShortcut } = require("electron");
 const path = require("path");
+const fs = require("fs");
 const relay = require("./relay");
 // DeckLink fill+key output. Self-contained and fail-soft: if the optional native
 // bridge isn't present it reports an actionable status instead of throwing, so a
@@ -45,6 +46,15 @@ if (!gotLock) {
   app.whenReady().then(boot);
 }
 
+// The ffmpeg the installer carries (package.json build.*.extraResources, fetched at build
+// time by tools/fetch-ffmpeg.js); the Media bin uses it for "Download for ProPresenter".
+// From a source checkout, mediabin.js finds vendor/ffmpeg/ itself.
+function bundledFfmpeg() {
+  if (!app.isPackaged) return undefined;
+  const f = path.join(process.resourcesPath, "ffmpeg", process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg");
+  try { return fs.statSync(f).isFile() ? f : undefined; } catch (e) { return undefined; }
+}
+
 function boot() {
   if (log) { try { log.transports.file.level = "info"; if (autoUpdater) autoUpdater.logger = log; } catch (e) {} }
 
@@ -52,7 +62,8 @@ function boot() {
   try {
     relayServer = relay.start({ port: PORT, htmlFile: path.join(__dirname, "lt.html"), quiet: true,
                                // the Media bin's files live with the app's other user data
-                               mediaDir: path.join(app.getPath("userData"), "media-bin") });
+                               mediaDir: path.join(app.getPath("userData"), "media-bin"),
+                               ffmpeg: bundledFfmpeg() });
   } catch (e) {
     dialog.showErrorBox("Startup error", String(e && e.message || e));
     app.quit(); return;

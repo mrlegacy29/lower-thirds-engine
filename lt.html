@@ -6781,7 +6781,7 @@ if(!isOutput){
     if(["all","image","video","look"].indexOf(s.kind)<0) s.kind="all";
     if(["new","name","size","kind"].indexOf(s.sort)<0) s.sort="new";
     return s; })();
-  let binWin=null;                       // the open window: {close, render, paintFoot}
+  let binWin=null;                       // the open window: {close, render, paintFoot, flash}
   function saveBin(){ lsSet(LS_BIN,binIdx); if(_cloudTouch) _cloudTouch(); }
   function binApi(p,opt){
     return Promise.resolve(fetch(relayBase()+p,Object.assign({cache:"no-store"},opt||{}))).then(async r=>{
@@ -7032,6 +7032,51 @@ if(!isOutput){
     try{ const file=await binEnsurePack(pk,m); binSaveAs(binUrl(file)+"?dl="+encodeURIComponent(m.file),m.file); }
     catch(e){ alert("Couldn't download "+m.name+".\n\n"+String((e&&e.message)||e)); }
   }
+  /* ---- for ProPresenter ----
+     ProPresenter 7 keeps a video's transparency only for HAP Alpha or ProRes 4444 (.mov),
+     and the bin's transparent videos are WebM. The relay converts the bin's copy on this PC
+     (ffmpeg comes with the desktop app; see /bin/pp in mediabin.js); this follows it and
+     then saves the .mov. About 300 MB per 30 seconds, a few seconds to make. */
+  const binIsWebm=(file)=>/\.webm$/i.test(String(file||""));
+  const binPPBusy=new Set();
+  async function binDownloadPP(file,label){
+    label=String(label||"video").replace(/\.[a-z0-9]{2,5}$/i,"")||"video";
+    if(binPPBusy.has(file)) return;            // already on its way
+    binPPBusy.add(file);
+    try{
+      let j;
+      for(;;){
+        j=await binPost("/bin/pp",{name:file});
+        if(j.state==="ready") break;
+        if(j.state==="failed") throw new Error(j.error||"The conversion stopped.");
+        binXfer.cur="Making “"+label+"” for ProPresenter: "+(j.state==="waiting"?(j.ahead?"waiting for "+(j.ahead===1?"the one":"the "+j.ahead)+" before it":"starting"):(j.pct||0)+"%"); binPaint();
+        await new Promise(r=>setTimeout(r,700));
+      }
+      binXfer.cur=""; binPaint();
+      binSaveAs(relayBase()+j.url+"?dl="+encodeURIComponent(label+".mov"),label+".mov");
+      if(binWin) binWin.flash("Saved “"+label+".mov” (HAP Alpha): ProPresenter keeps its transparency");
+    }catch(e){ alert("Couldn't make the ProPresenter copy of “"+label+"”.\n\n"+String((e&&e.message)||e)); }
+    finally{ binPPBusy.delete(file); binXfer.cur=""; binPaint(); }
+  }
+  async function binDownloadItemPP(it){
+    if(!binLocal) await binRefreshLocal().catch(()=>{});
+    if(!binLocal||!binLocal.has(it.file)){
+      alert("“"+it.name+"” isn't on this PC yet - it's still coming from the cloud (or from the PC that added it). Try again in a moment.");
+      binSyncSoon(); return;
+    }
+    return binDownloadPP(it.file,binFileName(it));
+  }
+  async function binDownloadPackPP(pk,m){
+    let file;
+    try{ file=await binEnsurePack(pk,m); }
+    catch(e){ alert("Couldn't download "+m.name+".\n\n"+String((e&&e.message)||e)); return; }
+    return binDownloadPP(file,m.file);
+  }
+  // the two ways to save a WebM: as it is (OBS, the engine) or as a .mov for ProPresenter
+  function binDownloadChoices(asIs,forPP){
+    return [{label:"Download (.webm)",title:"As it is: for OBS and this app",run:asIs},
+            {label:"Download for ProPresenter (.mov)",title:"HAP Alpha: ProPresenter keeps the transparency. About 300 MB per 30 seconds.",run:forPP}];
+  }
   // entries: [{name, file} | {name, look:"<pack>/<file>.json"} | {name, pack, m}]
   async function binZip(zipName,entries){
     try{
@@ -7157,7 +7202,7 @@ if(!isOutput){
       menu=el("div",{class:"mb-menu"});
       items.filter(Boolean).forEach(it=>{
         if(it==="-"){ menu.append(el("hr")); return; }
-        menu.append(el("button",{class:it.danger?"danger":"",text:it.label,onclick:(e)=>{ e.stopPropagation(); closeMenu(); it.run(); }}));
+        menu.append(el("button",{class:it.danger?"danger":"",text:it.label,title:it.title||"",onclick:(e)=>{ e.stopPropagation(); closeMenu(); it.run(); }}));
       });
       document.body.append(menu);
       const r=menu.getBoundingClientRect();
@@ -7317,7 +7362,7 @@ if(!isOutput){
     function itemMenu(it,x,y){
       openMenu(x,y,[
         {label:"Use in Preview",run:()=>{ useMine(it); }},
-        {label:"Download",run:()=>binDownloadItem(it)},
+        ...(binIsWebm(it.file)?binDownloadChoices(()=>binDownloadItem(it),()=>binDownloadItemPP(it)):[{label:"Download",run:()=>binDownloadItem(it)}]),
         "-",
         {label:it.fav?"Remove from favourites":"Add to favourites",run:()=>{ it.fav=!it.fav; saveBin(); render(); }},
         {label:"Rename…",run:async()=>{ const n=await askText("Rename",it.name,"Rename"); if(n){ it.name=n.slice(0,120); saveBin(); render(); } }},
@@ -7379,14 +7424,19 @@ if(!isOutput){
         c.ondblclick=()=>{ if(x.mine) useMine(x.mine); else if(x.pm) binUsePack(pk,x.pm).then(ok=>{ if(ok) close(); }); else loadPackLook(pk,x.look.file); };
         if(x.mine){
           acts.append(el("button",{class:"btn tiny",text:"Use",title:"Put it in Preview (on the selected Image / Media layer, or as a new one)",onclick:(e)=>{ e.stopPropagation(); useMine(x.mine); }}),
-            el("button",{class:"btn tiny",text:"Download",onclick:(e)=>{ e.stopPropagation(); binDownloadItem(x.mine); }}),
+            el("button",{class:"btn tiny",text:"Download",title:binIsWebm(x.mine.file)?"Save it as it is, or as a .mov for ProPresenter":"",onclick:(e)=>{ e.stopPropagation();
+              if(!binIsWebm(x.mine.file)) return binDownloadItem(x.mine);
+              const r=e.currentTarget.getBoundingClientRect(); openMenu(r.left,r.bottom+4,binDownloadChoices(()=>binDownloadItem(x.mine),()=>binDownloadItemPP(x.mine))); }}),
             el("button",{class:"btn tiny ghost mb-more",text:"⋯",title:"More",onclick:(e)=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect(); itemMenu(x.mine,r.left,r.bottom+4); }}));
           c.oncontextmenu=(e)=>{ e.preventDefault(); itemMenu(x.mine,e.clientX,e.clientY); };
         } else if(x.pm){
           acts.append(el("button",{class:"btn tiny",text:"Use",title:"Put it in Preview as a layer",onclick:(e)=>{ e.stopPropagation(); binUsePack(pk,x.pm).then(ok=>{ if(ok) close(); }); }}),
-            el("button",{class:"btn tiny",text:"Download",onclick:(e)=>{ e.stopPropagation(); binDownloadPack(pk,x.pm); }}),
+            el("button",{class:"btn tiny",text:"Download",title:binIsWebm(x.pm.file)?"Save it as it is, or as a .mov for ProPresenter":"",onclick:(e)=>{ e.stopPropagation();
+              if(!binIsWebm(x.pm.file)) return binDownloadPack(pk,x.pm);
+              const r=e.currentTarget.getBoundingClientRect(); openMenu(r.left,r.bottom+4,binDownloadChoices(()=>binDownloadPack(pk,x.pm),()=>binDownloadPackPP(pk,x.pm))); }}),
             el("button",{class:"btn tiny ghost mb-more",text:"⋯",title:"More",onclick:(e)=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect();
-              openMenu(r.left,r.bottom+4,[{label:"Add to my bin",run:async()=>{ const res=await binAddPackToMine(pk,[x.pm],pk.name||pk.id); if(res.n) flashFoot("Added to “"+res.folder.name+"”"); }}]); }}));
+              openMenu(r.left,r.bottom+4,[{label:"Add to my bin",run:async()=>{ const res=await binAddPackToMine(pk,[x.pm],pk.name||pk.id); if(res.n) flashFoot("Added to “"+res.folder.name+"”"); }},
+                binIsWebm(x.pm.file)?{label:"Download for ProPresenter (.mov)",title:"HAP Alpha: ProPresenter keeps the transparency. About 300 MB per 30 seconds.",run:()=>binDownloadPackPP(pk,x.pm)}:null]); }}));
         } else {
           acts.append(el("button",{class:"btn tiny",text:"Load",title:"Load this look into Preview",onclick:(e)=>{ e.stopPropagation(); loadPackLook(pk,x.look.file); }}),
             el("button",{class:"btn tiny",text:"Download",title:"Save the look file (.json) - Graphics → Import takes it on any PC",onclick:(e)=>{ e.stopPropagation();
@@ -7443,7 +7493,7 @@ if(!isOutput){
       if(binXfer.cloud&&!binXfer.busy) foot.append(el("button",{class:"btn tiny ghost",text:"Sync files now",onclick:()=>binSyncFiles()}));
     }
     function render(){ renderSide(); renderKinds(); renderBar(); renderGrid(); paintFoot(); }
-    const api={close,render,paintFoot};
+    const api={close,render,paintFoot,flash:flashFoot};
     binWin=api;
     document.addEventListener("keydown",onKey,true);
     document.body.append(back);

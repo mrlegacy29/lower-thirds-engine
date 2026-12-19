@@ -32,10 +32,11 @@ const rejects = async (p) => { try { await p; return null; } catch (e) { return 
   // electron-builder copies build.files and a platform's own files as SEPARATE sets and
   // packs both: an exclusion in mac.files cannot remove what build.files includes (measured:
   // that put the tests, the plates and vendor/ in the Mac app). So vendor/ is only named in
-  // win.files, with the main list's "no .md" rule repeated there.
+  // win.files, with the main list's "no .md" rule repeated there. vendor/ffmpeg/ is not
+  // packed into app.asar at all: it goes in as an extra resource (a file ffmpeg can run).
   ok('the Windows-only DeckLink binary is packaged for Windows only',
      !pkg.build.files.some(f => /^vendor/.test(f)) && !mac.files &&
-     JSON.stringify((pkg.build.win || {}).files) === '["vendor/**","!**/*.md"]' &&
+     JSON.stringify((pkg.build.win || {}).files) === '["vendor/**","!vendor/ffmpeg/**","!**/*.md"]' &&
      (pkg.build.asarUnpack || []).includes('vendor/macadam/**'));
   ok('Local Network prompt explains itself (ProPresenter is on the LAN)',
      /ProPresenter/.test((mac.extendInfo || {}).NSLocalNetworkUsageDescription || ''));
