@@ -34,8 +34,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The ffmpeg the installer ships for the Media bin's "Download for ProPresenter"
+      # (pinned by SHA-256; see tools/fetch-ffmpeg.js). Before the tests, so the ProPresenter
+      # suite converts with the very ffmpeg that ships.
+      - name: Fetch ffmpeg
+        run: node tools/fetch-ffmpeg.js win
+
       - name: Run tests
         run: npm test
+        env:
+          LT_REQUIRE_FFMPEG: "1"
 
       - name: Build installer
         run: npx --no-install electron-builder --win --publish never
@@ -45,6 +53,19 @@ jobs:
       - name: Check the DeckLink bridge is packaged
         shell: bash
         run: ls -la release/win-unpacked/resources/app.asar.unpacked/vendor/macadam/build/Release/macadam.node
+
+      # ffmpeg must sit OUTSIDE app.asar (a program can't be run from inside it) and run.
+      - name: Check ffmpeg is packaged and runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -la release/win-unpacked/resources/ffmpeg/
+          release/win-unpacked/resources/ffmpeg/ffmpeg.exe -hide_banner -encoders > ffmpeg-encoders.txt
+          grep -qE '^\s*V\S*\s+hap\s' ffmpeg-encoders.txt || { echo "::error::the packaged ffmpeg has no HAP encoder"; exit 1; }
+          if node -e 'process.exit(require("@electron/asar").listPackage("release/win-unpacked/resources/app.asar").some(x => /ffmpeg/i.test(x)) ? 0 : 1)'; then
+            echo "::error::ffmpeg went into app.asar"; exit 1
+          fi
+          for f in LICENSE.txt SOURCE.txt; do [ -f "release/win-unpacked/resources/ffmpeg/$f" ] || { echo "::error::no $f beside ffmpeg"; exit 1; }; done
 
   mac:
     runs-on: macos-latest
@@ -69,8 +90,15 @@ jobs:
       - name: Mac update suite
         run: node test/mac_update_test.js
 
+      # npm runs predist:mac first: it fetches both Mac ffmpeg builds and joins them into one
+      # universal file (tools/fetch-ffmpeg.js).
       - name: Build the Mac app (.dmg, Apple Silicon + Intel)
         run: npm run dist:mac
+
+      - name: ProPresenter suite, with the Mac ffmpeg that ships
+        run: node test/propresenter_export_test.js
+        env:
+          LT_REQUIRE_FFMPEG: "1"
 
       - name: Check the app starts and serves the console
         run: bash tools/mac-smoke.sh release/*-mac.dmg

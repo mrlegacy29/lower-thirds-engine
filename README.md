@@ -141,6 +141,18 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
 - **Download:** every card has **Download**, which saves the original under its
   name. **Download (.zip)** saves the selected cards, and **Download all (.zip)**
   saves everything in the current view, folders included.
+- **Download for ProPresenter:** a WebM video (the transparent frames, plates and
+  snowfall) offers **Download (.webm)** or **Download for ProPresenter (.mov)**.
+  ProPresenter can't play WebM, and keeps transparency only in a few formats, so the
+  app converts it on this PC to **HAP Alpha**, which ProPresenter plays with the
+  transparency intact. It takes a few seconds (the status line shows how far along it
+  is), and the file is big: about 300 MB for 30 seconds of 1080p. The last few
+  conversions are kept, so asking again is instant. MP4s and pictures don't need
+  converting: ProPresenter takes them as they are. The .mov's transparency is
+  *straight* (not premultiplied): if soft edges look dark or haloed in ProPresenter,
+  check the video's alpha setting. This is a desktop-app feature (the app
+  ships its own copy of ffmpeg, a free GPL v3 program; its licence and where to get
+  its source are in the app's `resources/ffmpeg` folder).
 - **Storage:** the footer shows how much the bin uses on this PC. **Free … unused
   files** deletes copies that no bin item, saved look or pack uses any more. The files are kept in
   the app's data folder (`%APPDATA%\Lower Thirds Engine\media-bin` on Windows,
@@ -508,6 +520,11 @@ GitHub Actions builds and publishes the Windows installer and the Mac `.dmg` as
 release `v<version>`, and running apps pick it up. (Pushing a `v*` tag still works
 too.) Every pull request builds both first (Actions → **Build**); the Mac `.dmg` it
 made is under that run's **Artifacts**, to try on a Mac before merging.
+
+The build fetches a pinned ffmpeg first (`tools/fetch-ffmpeg.js`, run by
+`npm run dist` / `dist:mac` itself, into the git-ignored `vendor/ffmpeg/`), checked
+against its SHA-256, for **Download for ProPresenter**. It adds about 64 MB to each
+installer.
 
 - **`CLAUDE.md`** — architecture + file map (start here).
 - **`CLAUDE_CODE_TASKS.md`** — finalize + release walkthrough.

@@ -4,9 +4,11 @@
 #   2) the app is universal (Apple Silicon + Intel) and its ad-hoc signature is intact;
 #      a broken signature is what makes macOS call an app "damaged",
 #   3) the Windows-only DeckLink binary was left out,
-#   4) the app starts, and its built-in server answers the console, the OBS output URL
-#      and the Christmas pack; on Apple Silicon runners with Rosetta, the Intel half is
-#      started too.
+#   4) the ffmpeg it carries for "Download for ProPresenter" is universal, signed and runs
+#      (and its Intel half under Rosetta), outside app.asar, with its licence beside it,
+#   5) the app starts, and its built-in server answers the console, the OBS output URL
+#      and the Christmas pack, and turns a transparent clip into a HAP Alpha .mov; on Apple
+#      Silicon runners with Rosetta, the Intel half is started too.
 # Usage: tools/mac-smoke.sh release/Lower-Thirds-Engine-<version>-mac.dmg
 set -euo pipefail
 
@@ -58,6 +60,44 @@ for f in /main.js /macupdate.js /relay.js /lt.html /overlays/christmas/pack.json
   grep -qx "$f" "$work/asar.txt" || fail "app.asar is missing $f"
 done
 echo "app.asar: $(wc -l < "$work/asar.txt") entries"
+if grep -qi ffmpeg "$work/asar.txt"; then fail "ffmpeg went into app.asar (it can't run from there)"; fi
+
+echo "== ffmpeg (Download for ProPresenter)"
+ffdir="$app/Contents/Resources/ffmpeg"
+ff="$ffdir/ffmpeg"
+[ -x "$ff" ] || fail "no ffmpeg at Contents/Resources/ffmpeg/ffmpeg"
+for f in LICENSE.txt SOURCE.txt; do [ -f "$ffdir/$f" ] || fail "no $f beside ffmpeg"; done
+ffarchs="$(lipo -archs "$ff")"; echo "ffmpeg: $ffarchs, $(wc -c < "$ff") bytes"
+[[ "$ffarchs" == *arm64* && "$ffarchs" == *x86_64* ]] || fail "ffmpeg is not universal: $ffarchs"
+codesign --verify --strict --verbose=2 "$ff" || fail "ffmpeg's signature does not verify (Apple Silicon won't run it)"
+# to files, then grep: under pipefail, `ffmpeg | grep -q` fails when grep stops reading early
+"$ff" -hide_banner -encoders > "$work/ff-enc.txt" || fail "ffmpeg does not run"
+"$ff" -hide_banner -decoders > "$work/ff-dec.txt" || fail "ffmpeg does not run"
+grep -qE '^ *V[^ ]* +hap ' "$work/ff-enc.txt" || fail "ffmpeg has no HAP encoder"
+grep -qE '^ *V[^ ]* +libvpx-vp9 ' "$work/ff-dec.txt" || fail "ffmpeg cannot read transparent VP9 (no libvpx)"
+if [ "$(uname -m)" = "arm64" ] && arch -x86_64 /usr/bin/true 2>/dev/null; then
+  arch -x86_64 "$ff" -hide_banner -version > "$work/ff-intel.txt" || fail "the Intel half of ffmpeg does not run"
+  echo "ffmpeg's Intel half runs (Rosetta): $(head -1 "$work/ff-intel.txt")"
+fi
+echo "ok: ffmpeg is universal, signed, and has HAP + libvpx"
+
+# The app's relay converts a transparent clip (made with the same ffmpeg; $1 = seconds long,
+# so each run converts a new one) and serves a HAP Alpha .mov.
+pp_check() {
+  local label="$1" secs="$2" clip="$work/pp-$1.webm" name st url=""
+  "$ff" -hide_banner -loglevel error -nostdin -y -f lavfi -i "color=c=red@0.5:s=64x36:d=$secs:r=10,format=yuva420p" \
+    -c:v libvpx-vp9 -pix_fmt yuva420p -auto-alt-ref 0 "$clip" || fail "ffmpeg could not make a test clip"
+  name="$(curl -fsS -X POST --data-binary @"$clip" 'http://localhost:7777/bin/upload?ext=webm' | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).name')"
+  for _ in $(seq 1 120); do
+    st="$(curl -sS -X POST -H 'Content-Type: application/json' -d "{\"name\":\"$name\"}" http://localhost:7777/bin/pp || true)"
+    case "$st" in *'"ready"'*) break ;; *'"waiting"'*|*'"working"'*) sleep 0.5 ;; *) fail "Download for ProPresenter ($label): $st" ;; esac
+  done
+  url="$(node -pe 'JSON.parse(process.argv[1]).url || ""' "$st")"
+  [ -n "$url" ] || fail "Download for ProPresenter ($label) never finished: $st"
+  curl -fsS -o "$work/pp-$label.mov" "http://localhost:7777$url" || fail "could not download the .mov ($label)"
+  LC_ALL=C grep -aq Hap5 "$work/pp-$label.mov" || fail "the .mov is not HAP Alpha ($label)"
+  echo "ok: Download for ProPresenter made a HAP Alpha .mov ($(wc -c < "$work/pp-$label.mov") bytes)"
+}
 
 run() {   # $1 = label, $2 = seconds to wait for it, rest = command prefix (e.g. arch -x86_64)
   local label="$1" wait="$2"; shift 2
@@ -81,6 +121,7 @@ run() {   # $1 = label, $2 = seconds to wait for it, rest = command prefix (e.g.
   curl -fsS -o "$work/packs.json" http://localhost:7777/packs || fail "/packs did not answer"
   grep -q '"christmas"' "$work/packs.json" || fail "/packs does not list the Christmas pack"
   curl -fsS -o /dev/null http://localhost:7777/overlays/christmas/frame.html || fail "Christmas frame scene did not answer"
+  if [ "$label" = "native" ]; then pp_check "$label" 1; else pp_check "$label" 2; fi
   sleep 3   # let the window load; a crash shows up here
   kill -0 "$pid" 2>/dev/null || { cat "$work/app-$label.log"; fail "the app ($label) quit on its own"; }
   echo "ok: console, /output, /packs and the Christmas scenes answer"

@@ -72,7 +72,7 @@ function createServer(htmlFile, opts) {
   const sseClients  = new Set();     // open /events connections (the outputs)
   const PACK_ROOT   = path.dirname(htmlFile);
   // The Media bin's files (see mediabin.js). Created lazily, on the first /bin request.
-  const bin = createMediaBin({ dir: opts.mediaDir, packRoot: PACK_ROOT });
+  const bin = createMediaBin({ dir: opts.mediaDir, packRoot: PACK_ROOT, ffmpeg: opts.ffmpeg });
 
   function readHtml() {
     try { return fs.readFileSync(htmlFile); }
@@ -155,7 +155,7 @@ function createServer(htmlFile, opts) {
     preq.end();
   }
 
-  return http.createServer((req, res) => {
+  const server = http.createServer((req, res) => {
     const u = url.parse(req.url, true);
     const p = u.pathname;
 
@@ -431,6 +431,9 @@ function createServer(htmlFile, opts) {
     }
     res.writeHead(404); res.end("not found");
   });
+  // a conversion for ProPresenter still running stops with the server
+  server.on("close", () => bin.close());
+  return server;
 
   function listPacks() {
     const ids = new Set();
@@ -490,12 +493,14 @@ function createServer(htmlFile, opts) {
  * opts.quiet     suppress the console banner (the desktop app sets this)
  * opts.mediaDir  where the Media bin keeps its files (default: LT_MEDIA_DIR, else
  *                ~/.lower-thirds-engine/media-bin; the desktop app passes its userData)
+ * opts.ffmpeg    the ffmpeg that makes "Download for ProPresenter" files (the desktop
+ *                app passes the one it ships; else LT_FFMPEG, else vendor/ffmpeg/)
  */
 function start(opts) {
   opts = opts || {};
   const port = opts.port || (process.env.PORT ? parseInt(process.env.PORT) : 7777);
   const htmlFile = opts.htmlFile || defaultHtmlFile();
-  const server = createServer(htmlFile, { mediaDir: opts.mediaDir });
+  const server = createServer(htmlFile, { mediaDir: opts.mediaDir, ffmpeg: opts.ffmpeg });
   // Bind to loopback only. OBS reads http://localhost:7777/output on the SAME PC,
   // so this keeps the open /pp proxy and writable /config off the church LAN.
   server.listen(port, "127.0.0.1", () => {

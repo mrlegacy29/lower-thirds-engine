@@ -18,12 +18,23 @@
                                          PNG/MP4/WebM are compressed already)
      POST   /bin/pull  {url, headers, name}  download into the store (cloud -> PC)
      POST   /bin/push  {url, headers, name}  upload from the store (PC -> cloud)
+     GET    /bin/pp                      can this PC make ProPresenter files? {available, why}
+     POST   /bin/pp    {name}            turn <hash>.webm into a HAP Alpha .mov; answers
+                                         {state: waiting|working|ready|failed, pct, url};
+                                         post again to follow it (it runs once)
+     GET    /bin/pp/<hash>-hap1.mov[?dl=name]   the result
 
    pull/push are how the bin follows Cloud sync between PCs: the console says
    where, the relay streams it, so a big video never has to pass through page
    memory or a browser CORS check. Files over PART bytes travel as numbered
    parts (<url>.p0, .p1, ...) because a storage bucket caps one object's size.
    Every file that arrives is hashed and kept only if the hash matches its name.
+
+   "Download for ProPresenter": ProPresenter 7 keeps a video's transparency only for
+   HAP Alpha or ProRes 4444 (.mov), and the bin's transparent videos are WebM. /bin/pp
+   converts one on this PC with ffmpeg (the desktop app ships it: tools/fetch-ffmpeg.js),
+   one at a time, into <dir>/propresenter/. A HAP Alpha file is ~300 MB per 30 s, so
+   only the last PP_KEEP results are kept; a newer one pushes the oldest out.
    ========================================================================== */
 "use strict";
 const fs     = require("fs");
@@ -31,6 +42,7 @@ const path   = require("path");
 const os     = require("os");
 const crypto = require("crypto");
 const http   = require("http");
+const { spawn } = require("child_process");
 const https  = require("https");
 const zlib   = require("zlib");
 const url    = require("url");
@@ -48,6 +60,39 @@ const BIN_MAX = Math.max(1e6, parseInt(process.env.LT_BIN_MAX || "", 10) || 4 * 
 const ZIP_MAX = 0xFFFFFFFF - 1024 * 1024;           // no ZIP64: one zip stays under 4 GB
 const ZIP_TTL = 15 * 60 * 1000;
 const PASS_HEADERS = ["apikey", "authorization", "x-lt-code"];
+const PP_KEEP = 4;                // converted files kept for ProPresenter
+const PP_TAG = "hap1";            // part of each result's name: change it when the conversion changes
+const PP_IDLE = 120 * 1000;       // ffmpeg silent this long = stuck
+
+// The ffmpeg that converts for ProPresenter: the desktop app passes the one it ships;
+// LT_FFMPEG names another; a source checkout uses vendor/ffmpeg/<win|mac>/ once
+// tools/fetch-ffmpeg.js has put it there. None (or given === false): the bin works, and
+// the conversion says why it can't.
+function findFfmpeg(given) {
+  if (given === false) return null;
+  if (given) return given;
+  if (process.env.LT_FFMPEG) return process.env.LT_FFMPEG;
+  const plat = process.platform === "win32" ? "win" : process.platform === "darwin" ? "mac" : "";
+  if (plat) {
+    const f = path.join(__dirname, "vendor", "ffmpeg", plat, plat === "win" ? "ffmpeg.exe" : "ffmpeg");
+    try { if (fs.statSync(f).isFile()) return f; } catch (e) {}
+  }
+  return null;
+}
+// Run a program to the end: {code, out, err}. Never through a shell.
+function runTool(bin, args, onOut) {
+  return new Promise((resolve, reject) => {
+    let child;
+    try { child = spawn(bin, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); }
+    catch (e) { return reject(e); }
+    let out = "", err = "";
+    child.stdout.on("data", (c) => { out += c; if (out.length > 1e6) out = out.slice(-5e5); if (onOut) onOut(String(c), child); });
+    child.stderr.on("data", (c) => { err += c; if (err.length > 2e5) err = err.slice(-1e5); });
+    child.on("error", reject);
+    child.on("close", (code, sig) => resolve({ code, sig, out, err }));
+    if (onOut) onOut("", child);
+  });
+}
 
 function defaultDir() {
   if (process.env.LT_MEDIA_DIR) return process.env.LT_MEDIA_DIR;
@@ -80,6 +125,8 @@ function createMediaBin(opts) {
   opts = opts || {};
   const dir = path.resolve(opts.dir || defaultDir());
   const packRoot = opts.packRoot || null;
+  const ffmpeg = findFfmpeg(opts.ffmpeg);
+  const ppDir = path.join(dir, "propresenter");
   const zips = new Map();
   let ready = null;
 
@@ -162,17 +209,20 @@ function createMediaBin(opts) {
   function serveFile(name, req, res, query) {
     const m = NAME.exec(name); const type = m && TYPES[m[2]];
     if (!type) { res.writeHead(404); return res.end("not found"); }
-    fs.stat(fileOf(name), (err, st) => {
+    // content-addressed: the bytes behind a name never change
+    sendFile(fileOf(name), name, m[2], type, "private, max-age=31536000, immutable", req, res, query);
+  }
+  function sendFile(fp, name, ext, type, cache, req, res, query) {
+    fs.stat(fp, (err, st) => {
       if (err || !st.isFile()) return sendJson(res, 404, { error: "not in the media bin", name });
       const headers = {
         "Content-Type": type, "X-Content-Type-Options": "nosniff", "Accept-Ranges": "bytes",
-        // content-addressed: the bytes behind a name never change
-        "Cache-Control": "private, max-age=31536000, immutable",
+        "Cache-Control": cache,
       };
       if (type === "image/svg+xml") headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'";
       if (query && typeof query.dl === "string") {
         let dl = safeName(query.dl, name);
-        if (!/\.[a-z0-9]{2,5}$/i.test(dl)) dl += "." + m[2];
+        if (!new RegExp("\\." + ext + "$", "i").test(dl)) dl += "." + ext;
         const ascii = dl.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "_");
         headers["Content-Disposition"] = "attachment; filename=\"" + ascii + "\"; filename*=UTF-8''" + encodeURIComponent(dl);
       }
@@ -185,14 +235,14 @@ function createMediaBin(opts) {
         headers["Content-Length"] = end - start + 1;
         res.writeHead(206, headers);
         if (req.method === "HEAD") return res.end();
-        const rs = fs.createReadStream(fileOf(name), { start, end });
+        const rs = fs.createReadStream(fp, { start, end });
         rs.on("error", () => { try { res.destroy(); } catch (e) {} });
         return rs.pipe(res);
       }
       headers["Content-Length"] = st.size;
       res.writeHead(200, headers);
       if (req.method === "HEAD") return res.end();
-      const rs = fs.createReadStream(fileOf(name));
+      const rs = fs.createReadStream(fp);
       rs.on("error", () => { try { res.destroy(); } catch (e) {} });
       rs.pipe(res);
     });
@@ -380,6 +430,130 @@ function createMediaBin(opts) {
     return { ok: true, name, bytes: st.size, parts: n };
   }
 
+  /* ----- for ProPresenter -------------------------------------------------- */
+  const ppJobs = new Map();          // source name -> job
+  let ppQueue = Promise.resolve();   // one conversion at a time: each one uses every core
+  let ppChild = null, ppCheckP = null, ppSeq = 0, closed = false;
+
+  // Does this PC have an ffmpeg that can do it? (asked once; asked again after a failure)
+  function ppCheck() {
+    if (!ppCheckP) ppCheckP = (async () => {
+      if (!ffmpeg) return { available: false, why: "Converting for ProPresenter needs ffmpeg, which comes with the Lower Thirds Engine desktop app (Windows or Mac)." };
+      try {
+        const enc = await runTool(ffmpeg, ["-hide_banner", "-encoders"]);
+        const dec = await runTool(ffmpeg, ["-hide_banner", "-decoders"]);
+        if (!/^\s*V\S*\s+hap\s/m.test(enc.out)) return { available: false, why: "This PC's ffmpeg has no HAP encoder." };
+        if (!/^\s*V\S*\s+libvpx-vp9\s/m.test(dec.out)) return { available: false, why: "This PC's ffmpeg can't read transparent WebM (it has no libvpx)." };
+        return { available: true };
+      } catch (e) { return { available: false, why: "ffmpeg didn't start: " + ((e && e.message) || e) }; }
+    })().then((r) => { if (!r.available) ppCheckP = null; return r; });
+    return ppCheckP;
+  }
+  const ppOutName = (src) => NAME.exec(src)[1] + "-" + PP_TAG + ".mov";
+  function ppStatus(job) {
+    const o = { ok: true, state: job.state, pct: Math.round(job.pct || 0) };
+    // waiting: how many conversions are ahead of it (0 = it starts next)
+    if (job.state === "waiting") o.ahead = [...ppJobs.values()].filter(j => j !== job && j.seq < job.seq && (j.state === "working" || j.state === "waiting")).length;
+    if (job.state === "ready") { o.url = "/bin/pp/" + job.out; o.bytes = job.bytes; o.pct = 100; }
+    if (job.state === "failed") o.error = job.error;
+    return o;
+  }
+  // What's in the file: its codec (vp9 needs libvpx-vp9 to keep the alpha), alpha, length.
+  async function ppProbe(src) {
+    const r = await runTool(ffmpeg, ["-hide_banner", "-nostdin", "-i", src]);   // no output: exits 1, describes the input
+    const t = r.err;
+    const v = /Stream #\d+:\d+[^\n]*?: Video: (\w+)/.exec(t);
+    if (!v) throw new Error("ffmpeg found no video in it");
+    const d = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(t);
+    return { codec: v[1], alpha: /alpha_mode\s*:\s*1/.test(t), dur: d ? (+d[1]) * 3600 + (+d[2]) * 60 + (+d[3]) : 0 };
+  }
+  async function ppRun(job) {
+    if (closed) { job.state = "failed"; job.error = "the app is closing"; return; }
+    job.state = "working"; job.pct = 0;
+    const src = fileOf(job.src), out = path.join(ppDir, job.out);
+    const tmp = path.join(ppDir, ".tmp-" + crypto.randomBytes(8).toString("hex") + ".mov");
+    try {
+      await fs.promises.mkdir(ppDir, { recursive: true });
+      const info = await ppProbe(src);
+      job.alpha = info.alpha;
+      const args = ["-hide_banner", "-nostdin", "-y", "-loglevel", "error", "-nostats", "-progress", "pipe:1"];
+      // ffmpeg's own VP9/VP8 decoders drop the alpha; libvpx keeps it
+      if (info.codec === "vp9") args.push("-c:v", "libvpx-vp9"); else if (info.codec === "vp8") args.push("-c:v", "libvpx");
+      args.push("-i", src, "-map", "0:v:0", "-map", "0:a:0?",
+        // HAP works in 4x4 blocks: pad to a multiple of 4 with clear pixels (1920x1080 needs none)
+        "-vf", "pad=ceil(iw/4)*4:ceil(ih/4)*4:0:0:color=black@0,format=rgba",
+        "-c:v", "hap", "-format", info.alpha ? "hap_alpha" : "hap", "-compressor", "snappy",
+        "-c:a", "pcm_s16le", "-f", "mov", tmp);
+      let idle = null;
+      const kick = (child) => { clearTimeout(idle); idle = setTimeout(() => { job.stuck = true; try { child.kill(); } catch (e) {} }, PP_IDLE); };
+      const r = await runTool(ffmpeg, args, (chunk, child) => {
+        ppChild = child; kick(child);
+        // -progress writes key=value lines; out_time_us is how far it has got (microseconds)
+        const t = [...chunk.matchAll(/out_time_(?:us|ms)=(\d+)/g)].pop();
+        if (t && info.dur > 0) job.pct = Math.max(job.pct, Math.min(99, (Number(t[1]) / 1e6) / info.dur * 100));
+      });
+      clearTimeout(idle); ppChild = null;
+      if (r.code !== 0) {
+        const why = job.stuck ? "ffmpeg stopped responding" : closed ? "the app is closing"
+          : (r.err.trim().split(/\r?\n/).filter(Boolean).slice(-2).join(" ") || ("ffmpeg ended with code " + r.code));
+        throw new Error(why.slice(0, 400));
+      }
+      const st = await fs.promises.stat(tmp);
+      if (!st.size) throw new Error("ffmpeg wrote an empty file");
+      await fs.promises.rename(tmp, out);
+      Object.assign(job, { state: "ready", pct: 100, bytes: st.size });
+      ppPrune(job.out);
+    } catch (e) {
+      ppChild = null;
+      fs.promises.unlink(tmp).catch(() => {});
+      Object.assign(job, { state: "failed", error: String((e && e.message) || e) });
+    }
+  }
+  // Keep the newest PP_KEEP results (and always `keep`, the one just made).
+  async function ppPrune(keep) {
+    try {
+      const all = [];
+      for (const n of await fs.promises.readdir(ppDir)) {
+        const fp = path.join(ppDir, n);
+        if (/^\.tmp-/.test(n) && !ppChild) { fs.promises.unlink(fp).catch(() => {}); continue; }
+        if (!/\.mov$/.test(n) || n === keep) continue;
+        try { all.push({ n, t: (await fs.promises.stat(fp)).mtimeMs }); } catch (e) {}
+      }
+      all.sort((a, b) => b.t - a.t);
+      for (const f of all.slice(Math.max(0, PP_KEEP - 1))) {
+        await fs.promises.unlink(path.join(ppDir, f.n)).catch(() => {});   // in use on Windows: next time
+        for (const [k, j] of ppJobs) if (j.out === f.n) ppJobs.delete(k);
+      }
+    } catch (e) {}
+  }
+  async function ppStart(body) {
+    const name = String(body && body.name || "");
+    const m = NAME.exec(name);
+    if (!m || !TYPES[m[2]]) throw Object.assign(new Error("bad file name"), { status: 400 });
+    if (m[2] !== "webm") throw Object.assign(new Error("only WebM videos need converting: ProPresenter plays " + m[2].toUpperCase() + " as it is"), { status: 400 });
+    const cap = await ppCheck();
+    if (!cap.available) throw Object.assign(new Error(cap.why), { status: 503, unavailable: true });
+    const out = ppOutName(name), outFile = path.join(ppDir, out);
+    let job = ppJobs.get(name);
+    if (job && (job.state === "waiting" || job.state === "working")) return ppStatus(job);
+    if (fs.existsSync(outFile)) {
+      const now = new Date(); fs.promises.utimes(outFile, now, now).catch(() => {});   // used again: newest
+      job = { src: name, out, state: "ready", bytes: fs.statSync(outFile).size };
+      ppJobs.set(name, job);
+      return ppStatus(job);
+    }
+    if (job && job.state === "failed") { ppJobs.delete(name); return ppStatus(job); }   // say so once; the next ask tries again
+    if (!fs.existsSync(fileOf(name))) throw Object.assign(new Error("not in the media bin"), { status: 404 });
+    job = { src: name, out, state: "waiting", pct: 0, seq: ++ppSeq };
+    ppJobs.set(name, job);
+    ppQueue = ppQueue.then(() => ppRun(job), () => ppRun(job));
+    return ppStatus(job);
+  }
+  function close() {
+    closed = true;
+    if (ppChild) { try { ppChild.kill(); } catch (e) {} }
+  }
+
   /* ----- routing --------------------------------------------------------------
      gate: {cors(res,req), deny(res,why), read(req) -> bool, write(req) -> bool}
      read = proxyAllowed (no cross-site browser loads); write = the same, for anything
@@ -420,6 +594,22 @@ function createMediaBin(opts) {
       readJson(req, 64e3).then(p === "/bin/pull" ? pull : push).then(ok, fail);
       return true;
     }
+    if (p === "/bin/pp" && method === "GET") {
+      if (!gate.read(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
+      ppCheck().then((c) => ok(Object.assign({ ok: true }, c)), fail);
+      return true;
+    }
+    if (p === "/bin/pp" && method === "POST") {
+      if (!gate.write(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
+      readJson(req, 4e3).then(ppStart).then(ok, fail);
+      return true;
+    }
+    if ((m = /^\/bin\/pp\/([0-9a-f]{64}-[a-z0-9]{2,8}\.mov)$/.exec(p)) && (method === "GET" || method === "HEAD")) {
+      if (!gate.read(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
+      gate.cors(res, req);
+      sendFile(path.join(ppDir, m[1]), m[1], "mov", TYPES.mov, "private, no-cache", req, res, u.query);
+      return true;
+    }
     if ((m = /^\/bin\/([0-9a-f]{64}\.[a-z0-9]{2,5})$/.exec(p))) {
       if (method === "GET" || method === "HEAD") {
         if (!gate.read(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
@@ -429,7 +619,9 @@ function createMediaBin(opts) {
       if (method === "DELETE") {
         if (!gate.write(req)) { gate.deny(res, "cross-origin write to the media bin"); return true; }
         Promise.all([fs.promises.unlink(fileOf(m[1])).catch((e) => { if (e.code !== "ENOENT") throw e; }),
-                     fs.promises.unlink(fileOf(m[1]) + ".crc").catch(() => {})])
+                     fs.promises.unlink(fileOf(m[1]) + ".crc").catch(() => {}),
+                     // and what was made from it for ProPresenter
+                     /\.webm$/.test(m[1]) ? fs.promises.unlink(path.join(ppDir, ppOutName(m[1]))).catch(() => {}) : null])
           .then(() => ok({ ok: true }), fail);
         return true;
       }
@@ -438,7 +630,7 @@ function createMediaBin(opts) {
     return true;
   }
 
-  return { handle, dir, list, intake, pull, push, makeZip, PART };
+  return { handle, dir, list, intake, pull, push, makeZip, ppStart, ppCheck, close, PART, ffmpeg };
 }
 
-module.exports = { createMediaBin, defaultDir, partsFor, safeName, PART, TYPES };
+module.exports = { createMediaBin, defaultDir, partsFor, safeName, findFfmpeg, PART, TYPES, PP_KEEP };
