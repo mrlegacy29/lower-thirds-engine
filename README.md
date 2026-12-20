@@ -614,9 +614,26 @@ A box's accent bar can sit on the **left**, the **right** or **both sides** of t
 While connected, the console keeps re-reading ProPresenter: the groups in its library, and the
 slide labels in the live deck, the open deck and every deck in the active playlist. A group or
 label you add in ProPresenter shows up in the lists within seconds (playlist decks within
-about 15 seconds). A name that is no longer in ProPresenter stays selectable under **Older**,
-so nothing set up earlier is lost. ProPresenter doesn't share its Settings > Slide Labels list,
-so a label appears once it is on a slide in one of those decks; you can always type one in.
+about 15 seconds). Names that aren't current stay selectable, so nothing set up earlier is
+lost: a group ProPresenter no longer has is under **Older groups**, and a label that isn't on
+any of those decks is under **Older labels** (it may still be on another deck). ProPresenter
+doesn't share its Settings > Slide Labels list, so a label appears once it is on a slide in one
+of those decks; you can always type one in.
+
+### Changing the order of the layers
+
+The Layers list's order is how the layers stack on screen: the top card is drawn at the back,
+the bottom card in front. To move a card:
+
+- **drag it** by the grip at its left edge (or by its name): a blue line shows where it will
+  land, the list scrolls when you reach its top or bottom, and Escape cancels;
+- click its **up / down arrows**, or **Shift+click** them to send it to the top or bottom;
+- or click the grip and use the keyboard: **↑ ↓** one place, **Home / End** to the top or bottom.
+
+The moved card flashes where it landed. Each move is one Undo step, and like every edit it stays
+in Preview until you Take. If a layer has its own *Stacking layer* number (Layout), a move sets
+it between its new neighbours' numbers when theirs would otherwise hide the move, so what you
+see in the list is what you get on screen.
 
 ### Shrink to fit
 
