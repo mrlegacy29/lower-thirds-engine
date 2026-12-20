@@ -18,8 +18,12 @@ in-app relay and GitHub-Releases auto-update.
    unsigned build.) **Mac:** see [Installing on a Mac](#installing-on-a-mac).
 2. Open the app. The operator console loads.
 3. In ProPresenter: **Settings → Network → enable**, note the IP + port; enter
-   them in the console under **Setup → ProPresenter connection** and Connect. (Until
-   you do, the header reads **ProPresenter: not set up**; click it to go straight there.)
+   them in the console under **Setup → ProPresenter connection** and Connect. A new
+   install starts with the church's ProPresenter already filled in (**192.168.1.95**,
+   port **1025**). ProPresenter gets its address by DHCP, so it can change: if the header
+   reads **ProPresenter: no response**, check the IP and port in ProPresenter and type
+   them in. (With no address at all the header reads **ProPresenter: not set up**; click
+   it to go straight there.)
 4. In OBS: add a **Browser Source**, URL **`http://localhost:7777/output`**,
    1920×1080, and turn **off** "Shutdown source when not visible." The console walks
    you through it: **Setup → OBS & output** has the address with a **Copy** button and
@@ -73,23 +77,24 @@ so it opens straight away, without the Open Anyway step.
 
 ### Same presets on every PC (Cloud sync)
 
-Paste the same **setup code** into each PC (say the stream PC at church and the
+Type the same **sync code** into each PC (say the stream PC at church and the
 laptop at home). Your saved looks then stay the same everywhere: save, change,
 rename or delete a look on one PC and the others have it within about 15 seconds.
 In Showcaller/Simple view the Looks grid updates by itself. There's no account and
-no password: the setup code is the key.
+no password: the sync code is the key.
 
-- **Each PC:** open **Cloud sync** in the side panel, paste the **Setup code** (one
-  long line starting `lt-sync:`), give the PC a name ("Church PC", "Mac") so the
-  other PCs can show where a change came from, and click **Connect & sync**.
-- **Another PC later:** on a PC that's already syncing, click **Copy setup code**
-  and paste it on the new one. Looks that already existed on both PCs are matched
+- **Each PC:** open **Setup → Cloud sync**, type the **Sync code** (a word or a few;
+  capitals and extra spaces don't matter), give the PC a name ("Church PC", "Mac") so
+  the other PCs can show where a change came from, and click **Connect & sync**. The
+  long setup code (one line starting `lt-sync:`) works in the same box.
+- **Another PC later:** on a PC that's already syncing, **Copy sync code** gives you
+  what to type on the new one. Looks that already existed on both PCs are matched
   by name, not doubled. If the same name has different content, both copies are
   kept and this PC's copy is named after it.
-- **Keep the setup code private**, like a password: anyone who has it can change
+- **Keep the sync code private**, like a password: anyone who has it can change
   these presets. If it gets out, make a new one (below); every PC then stops
   syncing, keeps its looks, and picks up where it left off once the new code is
-  pasted.
+  entered.
 - **What syncs:** preset folders, saved looks (imported images travel inside them),
   and the ProPresenter label list. So at home you can bind a look to a label you
   only saw at church.
@@ -118,7 +123,21 @@ no migration history). Run it once in the project's SQL editor, then:
 select public.lt_library_key('Lower thirds', 'https://<ref>.supabase.co', '<publishable key>');
 ```
 
-It returns the setup code. Run the same line again to replace the code. The public
+It returns the setup code. Run the same line again to replace the code.
+
+A **short sync code** stands in for that long setup code. The app carries the library's
+setup code *encrypted* with the short code (`CLOUD_CODES` in `lt.html`: AES-GCM, with a key
+stretched from the short code by 600,000 rounds of PBKDF2), so typing the right word unlocks
+it on that PC and nothing readable is in the app or this repository. To make one:
+
+```bash
+LT_WORD='<the short code>' LT_SETUP='lt-sync:...' node tools/cloud-code.js
+```
+
+and put the entry it prints in `CLOUD_CODES` (then release, so every PC has it). Never commit
+the short code or the setup code themselves. The app is public, so a short code is only as
+private as it is hard to guess: pick a few unrelated words, not one common word. To retire
+one, replace the setup code (above) and make a new entry. The public
 key can't read or write the tables at all: every call goes through a function that
 needs the sync code, and the database stores only a hash of it. The same goes for the
 bin's files: Storage lets a PC read or add a file only inside its own library's folder,
@@ -171,7 +190,7 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
   now** checks straight away. A file waits until the PC that added it is online
   again. Deleting a card on one PC removes it everywhere, but a PC keeps its copy
   while one of its saved looks still uses it. The files are stored privately with the
-  library: only PCs with the setup code can see or download them.
+  library: only PCs with the sync code can see or download them.
 
 **Seasonal packs** appear in the same window, under **Seasonal packs** in the
 sidebar (or **Stills, videos & look files…** in the Seasonal packs panel). The
@@ -181,7 +200,7 @@ plates and snow; MP4 for the slates and the 5-minute countdown). It also has all
 look files. Each item has **Download** and **Use**, a look has **Load**, and **Download
 all (.zip)** saves the whole pack. The pictures and videos aren't inside the app (they're
 big). Each one downloads the first time you use or save it, then stays in the bin.
-They download through Cloud sync, so paste the setup code first. The looks work without
+They download through Cloud sync, so enter the sync code first. The looks work without
 it. **Add all to my bin** copies the whole pack into a folder of your own.
 
 ### Routing by ProPresenter group (or slide label)
@@ -369,6 +388,38 @@ Under it, two lists you can change on the fly:
   give it a background picture from the Media bin.
 
 **+ Add a layer** opens the list of layer types, grouped as Text, Lists and Graphics.
+
+### Right-click menu
+
+Right-click a layer on the **Preview** monitor (or its card in the Layers list; on a Mac,
+Control-click or a two-finger click) for the edits you reach for most:
+
+- **Transform**: center on screen, horizontally or vertically; line it up with the safe area
+  (left, right, top or bottom edge of the inner dashed guide); move it to the lower third or
+  a corner; full width; fill the screen; reset it to its first size; or open the exact
+  position and size.
+- **Arrange**: bring to front, bring forward, send backward, send to back, and its stacking
+  layer (behind the lower thirds, normal, on top of everything).
+- **Hide / Show this layer**, **Shows on** (the same choices as the card: any slide, always,
+  never, a slide label or group, or type one), and **Stay on through ProPresenter clears**.
+- **Animation**: how it comes in and goes out, its speed, and **Play it in Preview**.
+- **Background**: style, shape, opacity, drop shadow, border, accent bar, bevel.
+- **Text**: bigger or smaller (every line of it), align, vertical position, all capitals,
+  shrink to fit the graphic.
+- **Picture** (a layer with an image or video): how it fills the box.
+- **Edit**: opens the layer's settings on the Content, Style, Layout, Motion or All tab.
+- **Layers here**: when several layers sit under the pointer, pick the one underneath.
+- **Rename…**, **Copy look** / **Paste look**, **Duplicate**, **Export this layer…** and
+  **Delete**.
+
+Right-click empty Preview to **Add a layer here** (it lands where you clicked), **Select a
+layer**, or turn the **Safe-area guides** on and off. Like everything in Preview, nothing
+reaches OBS until you press **Take**.
+
+From the keyboard: the arrow keys move between entries, → opens a submenu, ← or Esc goes
+back, Enter picks. With a layer selected and no text field in use, **Shift+F10** (or the
+Menu key) opens the menu on it, the arrow keys nudge it (1 px, with Shift 10 px),
+**Ctrl+D** (**⌘D**) duplicates it and **Delete** deletes it (after asking).
 
 ### Linked graphics: a frame with its own lower thirds
 

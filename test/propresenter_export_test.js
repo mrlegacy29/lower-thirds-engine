@@ -325,8 +325,8 @@ async function partB() {
   ok('pack: a transparent WebM\'s Download offers the ProPresenter copy', !!menu && !!btn(C.doc, 'Download for ProPresenter (.mov)', menu));
   btn(C.doc, 'Download for ProPresenter (.mov)', menu).click();
   await waitFor(() => C.log.alerts.length > 0, 3000);
-  ok('pack: without Cloud sync it says the setup code is needed (the pack files come from the cloud)',
-     C.log.alerts.length === 1 && /setup code/.test(C.log.alerts[0]) && C.log.saved.length === before, C.log.alerts.join(' / '));
+  ok('pack: without Cloud sync it says the sync code is needed (the pack files come from the cloud)',
+     C.log.alerts.length === 1 && /sync code/.test(C.log.alerts[0]) && C.log.saved.length === before, C.log.alerts.join(' / '));
   C.log.alerts.length = 0;
   ok('pack: an MP4 slate\'s Download needs no choice', slate && (() => { const b = btn(C.doc, 'Download', slate); return b && !/ProPresenter/.test(b.title); })());
   btn(C.doc, '⋯', snow).click(); await sleep(30);

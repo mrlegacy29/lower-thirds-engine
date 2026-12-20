@@ -87,6 +87,12 @@ function boot(desktop) {
     const body = D.getElementById('sdiBody');
     ok('desktop/unsupported: the SDI group renders', !!D.getElementById('sdiGrp'));
     ok('desktop/unsupported: the reason is shown verbatim', !!body && /macadam is not installed/.test(body.textContent));
+    // on a laptop with no card (the Mac), the bridge's load error and require stack used to fill
+    // the panel: now a plain sentence leads and the raw reason waits behind "Technical details"
+    const more = body && body.querySelector('details.sdimore');
+    ok('desktop/unsupported: a plain sentence first, the raw reason folded away (closed)', !!more && !more.open &&
+       /macadam is not installed/.test(more.textContent) && /isn't set up on this computer/.test(body.firstElementChild.textContent) &&
+       !/macadam/.test(Array.from(body.children).filter(n => n !== more).map(n => n.textContent).join(' ')));
     ok('desktop/unsupported: the OBS fallback is offered', !!body && /DeckLink Output/i.test(body.textContent));
     ok('desktop/unsupported: it names the required Color Format', !!body && /RGB/.test(body.textContent));
     ok('desktop/unsupported: nothing threw', errors.length === 0);

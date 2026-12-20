@@ -53,6 +53,7 @@ function boot(port, seed) {
     url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
     beforeParse(w) {
       for (const k in (seed || {})) w.localStorage.setItem(k, seed[k]);
+      w.LT_PP_HOME = null;   // the blank-address boot this suite is about (lt.html seeds the church's ProPresenter otherwise)
       w.ResizeObserver = class { observe() {} };
       w.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
       w.requestAnimationFrame = (c) => setTimeout(c, 0);
