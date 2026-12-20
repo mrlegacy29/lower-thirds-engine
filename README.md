@@ -72,9 +72,13 @@ Closing the window leaves the app running in the Dock, so OBS keeps its output;
 quit with **⌘Q**.
 
 **Updates on a Mac** download by themselves, then the app shows **Update ready →
-Install**. Install closes the app and opens the installer: drag Lower Thirds Engine
-onto **Applications** and choose **Replace**. The app downloaded that copy itself,
-so it opens straight away, without the Open Anyway step.
+Restart now**, and restarting is the whole update (see
+[Updates: a restart, not a reinstall](#updates-a-restart-not-a-reinstall)). Only if
+the app can't replace itself (it's still running from the installer window, or it sits
+in a folder your account can't change) does it fall back to the old way: **Install**
+opens the installer, and you drag Lower Thirds Engine onto **Applications** and choose
+**Replace**. Either way the app downloaded the update itself, so it opens straight away,
+without the Open Anyway step.
 
 ### Same presets on every PC (Cloud sync)
 
@@ -328,8 +332,8 @@ tab, or the app's SDI output), so the light means OBS itself:
 - **Output: SDI** (green): only the app's SDI output is running.
 - **OBS: app server down** (red): close the app and open it again.
 
-An OBS source that loaded before an app update still counts as OBS until it is
-refreshed. Click the light, or the ProPresenter or Cloud sync status, to open its settings. In **Builder**, Preview is the big screen on the left, with the test
+An OBS source that loaded from a version older than 1.15 still counts as OBS until it is
+refreshed once. From 1.18, the OBS page reloads itself after an update. Click the light, or the ProPresenter or Cloud sync status, to open its settings. In **Builder**, Preview is the big screen on the left, with the test
 buttons (Sample verse, Verse 2...) under it; Program sits on the right with the Take key
 right below it; the **Layers on air** row fills the space underneath, and the **OBS
 address** sits at the foot of the page, since you only set it once. It has two modes:
@@ -485,6 +489,40 @@ Menu key) opens the menu on it, the arrow keys nudge it (1 px, with Shift 10 px)
   System Settings → Privacy & Security → **Local Network**.
 - **Attached lower thirds have their own Shows on**, right in the frame's attach row (see
   below).
+
+### Updates: a restart, not a reinstall
+
+From **1.18** on, an update is a restart. Nothing to download from the website,
+nothing to run, nothing to drag:
+
+1. The app checks for a new version when it opens and every five minutes after.
+2. It downloads it in the background (usually a megabyte or two) and checks every
+   file against the release's checksums.
+3. The banner says **Update ready (v…) — restart to use it**. Click **Restart now**,
+   or carry on: the next time the app opens, it's on the new version.
+
+Your presets, labels, ProPresenter address, Media bin and Cloud sync code stay as they
+are. **OBS updates by itself as well**: its page sees that the app has a newer
+version and reloads itself at a quiet moment, when nothing is on screen except
+always-on layers like a frame or a logo, which come straight back. It never cuts a
+verse. The verse list survives too.
+
+**If a new version doesn't start** on a computer (the console doesn't come up within
+45 seconds), the app goes back to the version that worked, restarts on it, and doesn't
+fetch that version again. The banner says **Update skipped** and which version it stays on.
+
+**Bigger updates** (a new Electron, which is the engine the app runs on, or a change to
+the app shell itself) can't come in this way. They download in the background too:
+- **Windows:** the installer runs silently when you click **Restart now** or close the
+  app. There's no setup wizard.
+- **Mac:** the app copies its new self out of the installer and swaps it in when you
+  click **Restart now**. There's nothing to drag.
+
+Installing **1.18.0** is the last time you run an installer by hand. Copies on 1.17 or
+older update to 1.18.0 the old way: on Windows by itself, on a Mac by dragging. After
+that, every update is a restart. **Help → About** shows the version you're running.
+When it came in as a restart, About also shows the version first installed, for example
+"Version 1.18.3 (app 1.18.0)".
 
 ### Linked graphics: a frame with its own lower thirds
 
@@ -747,9 +785,8 @@ empty to hide the countdown. Both pages say "Victory World Outreach" (`church=` 
 `thanks=` on the closing slate) and turn the church medallion in a gold bezel at the centre of the gold rule
 (`logo=off` puts the small star back; `coin=white` for the white coin).
 
-When a new version is published, the app shows **"Update available → downloading
-→ Restart & Install."** On Windows it also installs itself when you close the app;
-on a Mac, **Install** opens the installer (see [Installing on a Mac](#installing-on-a-mac)).
+When a new version is published, the app downloads it by itself and shows **Update
+ready → Restart now**. See [Updates: a restart, not a reinstall](#updates-a-restart-not-a-reinstall).
 
 ---
 
@@ -766,7 +803,13 @@ npm run dist:mac # build the Mac .dmg (on a Mac)    -> release/
 Releasing is automatic: when `main` gets a new `version` in `package.json`,
 GitHub Actions builds and publishes the Windows installer and the Mac `.dmg` as
 release `v<version>`, and running apps pick it up. (Pushing a `v*` tag still works
-too.) Every pull request builds both first (Actions → **Build**); the Mac `.dmg` it
+too.) Each release also carries a **hot update**: `lt-hot.json` and
+`lt-hot-<version>.bin` (`tools/hot-bundle.js`). These hold `lt.html`, the relay, the Media
+bin store, the looks and the OBS scenes, which every copy of the app on the same **shell**
+takes with a restart (`hotupdate.js`). The shell is `main.js`, `preload.js`, `sdi.js`,
+`macupdate.js`, `hotupdate.js`, the `dependencies` and the Electron version. Change any of
+them and that release goes out as a full install (silent on Windows, swapped in place on a
+Mac), so keep shell changes rare and batch them. Every pull request builds both first (Actions → **Build**); the Mac `.dmg` it
 made is under that run's **Artifacts**, to try on a Mac before merging.
 
 The build fetches a pinned ffmpeg first (`tools/fetch-ffmpeg.js`, run by

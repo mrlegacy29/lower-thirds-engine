@@ -61,13 +61,15 @@ function options(port, p) {
   const sse = await new Promise((resolve) => {
     let acc = '';
     const r = http.request({ host: '127.0.0.1', port, path: '/events', method: 'GET' }, (x) => {
-      x.on('data', d => { acc += d; if (/hello/.test(acc)) { r.destroy(); resolve(acc); } });
+      x.on('data', d => { acc += d; if (/"type":"program"[\s\S]*world/.test(acc)) { r.destroy(); resolve(acc); } });
     });
     r.on('error', () => resolve(acc));
     setTimeout(() => { try { r.destroy(); } catch (e) {} resolve(acc); }, 1500);
     r.end();
   });
-  ok('SSE /events replays last program to new subscriber', /"type":"program"/.test(sse) && /hello/.test(sse));
+  ok('SSE /events replays last program to new subscriber', /"type":"program"/.test(sse) && /"hello":"world"/.test(sse));
+  ok('SSE /events names its build first (an output page from an older build reloads itself)',
+     /^retry: \d+\n\ndata: \{"type":"hello","build":"[0-9a-f]{16}"\}\n\n/.test(sse) && sse.indexOf('"type":"hello"') < sse.indexOf('"type":"program"'));
 
   // 5) 404 fallthrough
   const nf = await get(port, '/nope');

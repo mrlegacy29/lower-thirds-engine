@@ -217,8 +217,8 @@ const rejects = async (p) => { try { await p; return null; } catch (e) { return 
   btn().click();
   ok('banner (Mac): Install sends updater:install', sent.includes('updater:install'));
   handlers['updater:status'](null, { status: 'ready', newVersion: '1.9.1' });
-  ok('banner (Windows): unchanged — installs when the app closes, "Install now"',
-     /installs when you close the app/.test(banner().textContent) && btn().textContent === 'Install now');
+  ok('banner (Windows): installs itself when the app closes, or "Restart now"',
+     /installs itself when you close the app/.test(banner().textContent) && btn().textContent === 'Restart now');
   handlers['updater:status'](null, { status: 'downloading', percent: 42, newVersion: '1.9.0', manual: true });
   ok('banner: download progress shows the same on a Mac', /42%/.test(banner().textContent) && btn().style.display === 'none');
 

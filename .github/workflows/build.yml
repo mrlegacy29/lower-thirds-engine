@@ -67,6 +67,15 @@ jobs:
           fi
           for f in LICENSE.txt SOURCE.txt; do [ -f "release/win-unpacked/resources/ffmpeg/$f" ] || { echo "::error::no $f beside ffmpeg"; exit 1; }; done
 
+      # The release publishes a hot update (hotupdate.js) built from this checkout. Make
+      # sure it would apply: the hot bundle builds, and this installer has its shell id.
+      - name: Check hot updates apply to this build
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tools/hot-bundle.js hot-out/
+          node tools/hot-bundle.js --verify release/win-unpacked/resources/app.asar
+
   mac:
     runs-on: macos-latest
     timeout-minutes: 45
@@ -87,8 +96,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Mac update suite
-        run: node test/mac_update_test.js
+      - name: Mac update suites (incl. the in-place swap script on macOS's own sh)
+        run: |
+          node test/mac_update_test.js
+          node test/hot_update_test.js
 
       # npm runs predist:mac first: it fetches both Mac ffmpeg builds and joins them into one
       # universal file (tools/fetch-ffmpeg.js).

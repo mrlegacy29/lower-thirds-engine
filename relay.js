@@ -99,6 +99,16 @@ function createServer(htmlFile, opts) {
   // The Media bin's files (see mediabin.js). Created lazily, on the first /bin request.
   const bin = createMediaBin({ dir: opts.mediaDir, packRoot: PACK_ROOT, ffmpeg: opts.ffmpeg });
 
+  // A short hash of the lt.html being served, recomputed only when the file changes.
+  let _build = { key: "", id: "" };
+  function buildId() {
+    try {
+      const st = fs.statSync(htmlFile);
+      const key = st.size + ":" + st.mtimeMs;
+      if (key !== _build.key) _build = { key, id: require("crypto").createHash("sha256").update(fs.readFileSync(htmlFile)).digest("hex").slice(0, 16) };
+    } catch (e) { return ""; }
+    return _build.id;
+  }
   function readHtml() {
     try { return fs.readFileSync(htmlFile); }
     catch (e) {
@@ -340,6 +350,9 @@ function createServer(htmlFile, opts) {
       cors(res, req);
       res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive" });
       res.write("retry: 2000\n\n");
+      // Which lt.html this relay serves. An output page that came from another build (the
+      // app has updated itself since OBS loaded it) reloads itself at a quiet moment.
+      res.write("data: " + JSON.stringify({ type: "hello", build: buildId() }) + "\n\n");
       if (programConfig) res.write("data: " + JSON.stringify({ type: "program", cfg: programConfig }) + "\n\n");
       // Default to "output": an OBS Browser Source added before this change (or any
       // third-party consumer) has no role param, and it IS an output.
