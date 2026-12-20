@@ -6,7 +6,7 @@
 // so the core check is that every value written in a file survives it, leaf by leaf.
 //
 // Pinned here:
-//   - the 30 looks (3 colourways x plated / text only / framed / full-screen background /
+//   - the 30 looks (3 colourways x plated / text only / framed / night sky background /
 //     background + text only x Classic and Refined) are exactly what
 //     tools/build-newyear-looks.js writes;
 //   - each imports clean, every @token is in its own theme, its fonts are Brand-theme fonts,
@@ -286,7 +286,7 @@ const local = (...a) => new Date(...a).getTime();
       ok(f + ': every other layer is inside the border and under the crest' + (out.length ? ' — ' + out.join(',') : ''), out.length === 0);
     }
 
-    // Full-screen background: the sky first (the back), up through clears, sky.js's own picture,
+    // Night sky background: the sky first (the back), up through clears, sky.js's own picture,
     // then exactly the plated / text-only look.
     if (kind === '-backdrop' || kind === '-backdrop-text') {
       const sky = cfg.elements[0], rs = raw.config.elements[0];

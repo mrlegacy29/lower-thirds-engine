@@ -1,6 +1,6 @@
 /*
   The night sky the New Year's Eve pages share: backdrop.html, frame.html&fill=backdrop, the
-  slates' full-screen ground and the "Full-screen background" looks. A deep gradient in the
+  slates' full-screen ground and the "Night sky background" looks. A deep gradient in the
   colourway, a field of stars, soft out-of-focus lights (bokeh) and, on the classic tone, faint
   distant fireworks. Also the slow glitter the slates use in place of snow.
 
@@ -10,7 +10,7 @@
                                        only that while they animate. id prefixes every SVG id.
     NYSky.svg({ theme, tone })      -> one self-contained SVG document of the sky with its
                                        animation CSS (an <img> still runs it). The picture the
-                                       "Full-screen background" looks carry.
+                                       "Night sky background" looks carry.
     NYSky.motion(canvas, opts)      drifting bokeh and the odd distant burst, on a canvas
     NYSky.sparkle(canvas, opts)     slow falling glitter (the slates' sparkle=on)
     NYSky.THEMES                    the three colourways
