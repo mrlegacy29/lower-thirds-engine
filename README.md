@@ -570,6 +570,54 @@ name the same layer, the one higher in the list wins.
 The layer that wears a look says so on its card ("Wears ... while ... is on air"), and its
 inspector explains that its own position and style show again once the frame is down.
 
+#### From 1.19: any design, a format, and fine-tuning
+
+- **Any design.** An attachment row's look list also offers the design of any other layer in
+  Preview ("Same as ..."). So the Pastor's name can wear exactly the scripture plate that goes
+  with the frame: the design is converted to the attached layer's kind (a name's two lines
+  take the verse's and the reference's styles).
+- **Format.** A second list picks a layout for the worn look: like the design, large, large
+  and centred, centred, left-aligned or compact.
+- **Fine-tune it.** Select the attached layer while its frame is in Preview: the inspector
+  edits *the look it wears* (position, size, box, text), and so do dragging and the arrow keys
+  on Preview. **Edit its own look** switches back to the layer's own settings.
+- **↺ Reset look** puts the worn look back to the matching one.
+- **On every frame** puts the same link on every frame layer, so whichever frame is up, the
+  name wears the same thing.
+
+### Choosing with a preview
+
+Point at a choice in a list and Preview shows it straight away: a layer's look list, a frame's
+graphic, an attachment's look, design and format, the inspector's lists (font, weight, box
+style, shape, fit, motion, glow, stacking...) and every choice in the right-click menu
+(position, size, arrange, background, text...). A tag on the Preview monitor says it is only a
+preview. Move off the list, or press Escape, and Preview goes back as it was. Nothing is saved,
+nothing is added to Undo and nothing reaches Program until you click the choice. The arrow keys
+preview too, and Enter picks.
+
+### Preview follows ProPresenter
+
+With a ProPresenter address set, the Preview feed starts LIVE. A layer whose slide is live in
+ProPresenter (its group or label, a verse for a scripture) shows those words in Preview, so
+you style what is really about to go out. A layer whose slide isn't live shows its own example
+words (the sample verse, "Pastor Mike Reynolds", and so on) instead of disappearing, so you
+never edit a blank. Program still shows only what is live. The feed switch under the monitors
+turns it off and brings back the sample buttons.
+
+### Accent on both sides
+
+A box's accent bar can sit on the **left**, the **right** or **both sides** of the words
+(the inspector's *Accent side*, or right-click > Background > Accent side).
+
+### ProPresenter lists stay current
+
+While connected, the console keeps re-reading ProPresenter: the groups in its library, and the
+slide labels in the live deck, the open deck and every deck in the active playlist. A group or
+label you add in ProPresenter shows up in the lists within seconds (playlist decks within
+about 15 seconds). A name that is no longer in ProPresenter stays selectable under **Older**,
+so nothing set up earlier is lost. ProPresenter doesn't share its Settings > Slide Labels list,
+so a label appears once it is on a slide in one of those decks; you can always type one in.
+
 ### Shrink to fit
 
 Long verses and quotes no longer spill out of the graphic. With **Shrink text to fit inside

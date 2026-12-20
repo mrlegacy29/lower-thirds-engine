@@ -370,6 +370,13 @@
   .axe{flex:none;width:26px;height:26px;border:0;background:transparent;color:var(--faint);border-radius:6px;font-size:12px;padding:0}
   .axe:hover{color:#ff8a82;background:rgba(240,68,58,.1)}
   .ahint{font-size:11.5px;color:var(--faint);padding-left:19px;line-height:1.45}
+  .aline.aopts{gap:10px;flex-wrap:wrap}
+  .aevery{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);cursor:pointer}
+  .aevery input{margin:0}
+  .areset{border:1px solid var(--line2);background:transparent;color:var(--muted);border-radius:7px;font-size:11.5px;padding:2px 8px;cursor:pointer}
+  .areset:hover{color:var(--ink);border-color:var(--pvline)}
+  .wearedit{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .wearedit button[aria-pressed="true"]{border-color:var(--pvline);color:var(--ink);background:var(--panel)}
   .addatt{align-self:flex-start;border:1px dashed var(--pvline);background:transparent;color:var(--pvink);
     border-radius:7px;padding:5px 11px;font-size:12px;font-weight:600}
   .addatt:hover{background:rgba(76,158,255,.08)}
@@ -780,6 +787,22 @@
     background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:4px;color:var(--ink);
     box-shadow:0 18px 46px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.25);font:13px/1.25 var(--ui)}
   .ctx-menu:focus{outline:none}
+  /* hover preview: a list that shows each choice on Preview as the pointer reaches it */
+  .hp-menu{position:fixed;z-index:2147483200;min-width:200px;max-width:380px;overflow-y:auto;
+    background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:4px;color:var(--ink);
+    box-shadow:0 18px 46px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.25);font:13px/1.25 var(--ui)}
+  .hp-menu:focus{outline:none}
+  .hp-gh{padding:7px 10px 3px 26px;font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hp-it{display:grid;grid-template-columns:16px minmax(0,1fr);align-items:center;gap:4px;width:100%;border:0;background:none;
+    padding:5px 8px 5px 6px;border-radius:6px;text-align:left;font:inherit;color:inherit;white-space:nowrap;cursor:pointer}
+  .hp-it span:last-child{overflow:hidden;text-overflow:ellipsis}
+  .hp-it .hp-ck{color:var(--pvink);font-size:12px;text-align:center}
+  .hp-it.hot{background:var(--selbg);box-shadow:inset 0 0 0 1px var(--pvline)}
+  .hp-it:disabled{opacity:.4;cursor:default}
+  .hp-it:focus{outline:none}
+  .pvtry-tag{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:30;pointer-events:none;white-space:nowrap;
+    background:rgba(10,14,20,.86);color:#fff;border:1px solid var(--pvline);border-radius:999px;padding:4px 12px;font:600 12px/1.2 var(--ui)}
+  #pvMon.pvtrying{box-shadow:0 0 0 2px var(--pvline)}
   .ctx-h{padding:6px 10px 4px 30px;font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ctx-root>.ctx-h:first-child{padding-top:5px;color:var(--ink);font-size:12.5px}
   .ctx-sep{height:1px;background:var(--line);margin:4px 6px}
@@ -1955,9 +1978,49 @@ function cleanAttachLook(l,type){
   if(e.box) e.box.mediaLocal="";
   return {layout,box:e.box,style:e.style,ttype:type};
 }
-const _attachMemo=new WeakMap();   // attach array -> cleaned copy (renderAll runs every second with a clock)
+/* ANY DESIGN ON ANY LOWER THIRD. A Name layer can wear the Scripture design cut for a frame
+   (the pastor's name on the verse plate), a Sermon title the Name design, and so on. Every
+   text type has a MAIN line and a SMALL line (a verse and its reference, a name and its
+   title); a design moves across by line: main to main, small to small, with the box,
+   position and plate as they are. A type with one line takes whichever the design has. */
+const LOOK_LINES={scripture:{main:"body",small:"ref"},reference:{main:null,small:"ref"},
+  name:{main:"name",small:"title"},sermonTitle:{main:"title",small:"sub"},
+  text:{main:"text",small:null},bulletList:{main:"item",small:"heading"}};
+const LOOK_MAIN_WORD={scripture:"verse",reference:"reference",name:"name",sermonTitle:"title",text:"text",bulletList:"items"};
+// How the worn design is laid out on the target: picked per attachment, applied on top of it.
+const LOOK_FORMATS=[["","Like the design"],["big","Large %"],["bigc","Large %, centred"],
+  ["center","Centred"],["left","Left-aligned"],["compact","Compact"]];
+function convertDesign(part,fromType,toType){
+  if(!part||fromType===toType||!LOOK_LINES[fromType]||!LOOK_LINES[toType]) return part;
+  const F=LOOK_LINES[fromType], T=LOOK_LINES[toType], st=clone(createElement(toType).style||{});
+  const S=part.style||{}, sm=F.main&&S[F.main], ss=F.small&&S[F.small];
+  if(T.main){ const s=sm||ss; if(s) st[T.main]=Object.assign({},st[T.main],clone(s)); }
+  if(T.small){
+    const s=ss||(sm&&Object.assign(clone(sm),{size:Math.max(12,Math.round((sm.size||40)*0.55)),maxLines:1}));
+    if(s) st[T.small]=Object.assign({},st[T.small],clone(s));
+  }
+  return {layout:clone(part.layout),box:clone(part.box),style:st};
+}
+function applyLookFormat(part,type,fmt){
+  if(!part||!fmt) return part;
+  const L=LOOK_LINES[type]||{}, mk=L.main||L.small, st=part.style||{}, bx=part.box||(part.box={});
+  const grow=(k,f)=>{ if(k&&st[k]&&typeof st[k].size==="number") st[k].size=Math.max(10,Math.min(220,Math.round(st[k].size*f))); };
+  if(fmt==="big"||fmt==="bigc") grow(mk,1.5);
+  if(fmt==="bigc"||fmt==="center") bx.align="center";
+  if(fmt==="left") bx.align="left";
+  if(fmt==="compact"){ grow(mk,0.85); if(L.main&&L.small) grow(L.small,0.9);
+    if(typeof bx.padX==="number") bx.padX=Math.round(bx.padX*0.6);
+    if(typeof bx.padY==="number") bx.padY=Math.round(bx.padY*0.6); }
+  return part;
+}
+/* The cleaned copy is kept per attach array AND per its contents: a worn look is fine-tuned in
+   place (the inspector, a drag on Preview), so the same array can carry new numbers. The key
+   leaves out the bulk of an embedded plate (a data URI), which never changes in place. */
+const _attachMemo=new WeakMap();   // attach array -> {fp, out} (renderAll runs every second with a clock)
+const _attachFp=(list)=>{ try{ return JSON.stringify(list,(k,v)=>(typeof v==="string"&&v.length>256)?v.length+":"+v.slice(0,48)+v.slice(-48):v); }catch(e){ return ""; } };
 function cleanAttach(list,typeOf){
-  if(Array.isArray(list)&&!typeOf&&_attachMemo.has(list)) return _attachMemo.get(list);
+  const fp=(Array.isArray(list)&&!typeOf)?_attachFp(list):"";
+  if(fp){ const m=_attachMemo.get(list); if(m&&m.fp===fp) return m.out; }
   const out=[], seen=new Set();
   (Array.isArray(list)?list:[]).forEach(a=>{
     if(out.length>=ATTACH_MAX||!a||typeof a!=="object"||Array.isArray(a)) return;
@@ -1977,9 +2040,13 @@ function cleanAttach(list,typeOf){
       if(!attachSrcOk(a.src)) return;
       o.src=a.src; o.type=a.type==="video"?"video":"image";
     }
+    // which type's design it wears (""/absent: its own), its format, and "on every frame"
+    if(typeof a.dt==="string"&&LOOK_LINES[a.dt]) o.dt=a.dt;
+    if(typeof a.fmt==="string"&&a.fmt&&LOOK_FORMATS.some(f=>f[0]===a.fmt)) o.fmt=a.fmt;
+    if(a.every===true) o.every=true;
     seen.add(a.to); out.push(o);
   });
-  if(Array.isArray(list)&&!typeOf) _attachMemo.set(list,out);
+  if(fp) _attachMemo.set(list,{fp,out});
   return out;
 }
 // Re-issuing ids breaks cross-references, so remap them together and drop any that
@@ -3272,6 +3339,7 @@ function createPP(opts){
               // offers exactly what ProPresenter is showing. Contained: a UI throw must
               // never stop the feed.
               try{ opts.onDeck && opts.onDeck(deckLib(presFlat)); }catch(e){}
+              reportNow();
             }
           }
         }
@@ -3289,6 +3357,8 @@ function createPP(opts){
       } else { slideGroup=""; slideLabel=""; }
       if(!running || myGen!==gen) return;
       await pollFocusedDeck(sig,myGen);
+      if(!running || myGen!==gen) return;
+      await pollPlaylistDecks(sig,myGen);
       if(!running || myGen!==gen) return;
       // Timers are only polled when a clock element is actually mirroring one, so
       // the common config pays nothing for this.
@@ -3376,8 +3446,9 @@ function createPP(opts){
       // what someone does when setting these up, and a uuid check would miss every edit.
       const sg=uuid+"|"+flat.map(s=>s.group+""+s.label).join("");
       if(sg===focusSig) return;
-      focusSig=sg;
-      try{ opts.onDeck(deckLib(flat)); }catch(e){}
+      focusSig=sg; focusLib=deckLib(flat);
+      try{ opts.onDeck(focusLib); }catch(e){}
+      reportNow();
     }catch(e){ /* optional enrichment — never let it affect the feed */ }
   }
   /* ProPresenter's GLOBAL group library — the list under Settings -> Groups. Verified on
@@ -3387,17 +3458,96 @@ function createPP(opts){
      There is NO equivalent for Settings -> Slide Labels: /v1/labels, /v1/slide_labels,
      /v1/status/labels and every variant tried return 404, and the server publishes no API
      documentation endpoint to prove otherwise. Labels therefore only ever come from a deck
-     the app has seen, or get typed in by hand.
-     Fetched once per connect — it is a preferences list, not live state. */
-  async function loadLibrary(myGen){
+     the app has seen (the live one, the one open in the editor, the service playlist's), or
+     get typed in by hand.
+     Read on connect and again every ~10 s (pollPlaylistDecks), so a group added in
+     ProPresenter shows up without reconnecting. */
+  async function loadLibrary(myGen,signal){
     try{
-      const r=await ppGet("/v1/groups");
-      if(!running || myGen!==gen || !r.ok) return;
+      const r=await ppGet("/v1/groups",signal);
+      if(!running || myGen!==gen) return;
+      if(!r.ok){ libTried=true; reportNow(); return; }
       const j=await r.json();
       const arr=Array.isArray(j)?j:(Array.isArray(j&&j.data)?j.data:[]);
       const groups=arr.map(g=>String((g&&g.id&&g.id.name)||(g&&g.name)||"").trim()).filter(Boolean);
+      libTried=true; libOk=true; libGroups=groups;
       if(groups.length) opts.onDeck && opts.onDeck({labels:[],groups});
+      reportNow();
     }catch(e){ /* optional enrichment — never let it affect the feed */ }
+  }
+  /* KEEPING THE DROPDOWNS CURRENT. The Groups library used to be read once per connect, so
+     a group made in ProPresenter -> Settings -> Groups during the week reached the dropdowns
+     only after a reconnect. It is now read again every ~10 s. And a label only ever came
+     from the live deck or the one open in the editor; ProPresenter publishes no list of its
+     Slide Labels (see loadLibrary), so the decks in the service PLAYLIST are read too, one
+     every ~1 s in turn, the playlist itself every ~15 s: a label put on any slide of any
+     deck in the playlist shows up without opening that deck.
+     All of it also builds what ProPresenter has RIGHT NOW (reportNow), so the console can
+     list a name that has since been deleted or renamed apart from the current ones.
+     Optional enrichment, like the focused deck: nothing here may disturb the feed. */
+  let libTried=false, libOk=false, libGroups=[], focusLib={labels:[],groups:[]};
+  let plDecks=new Map(), plQueue=[], plIdx=0, plTick=0, plTried=false, plPass=new Set(), nowSig="";
+  const pickUid=(o)=>String((o&&(o.uuid||(o.id&&o.id.uuid)))||"");
+  async function playlistUids(signal){
+    const ids=[];
+    for(const p of ["/v1/playlist/active","/v1/playlist/focused"]){
+      try{ const r=await ppGet(p,signal); if(!r.ok) continue; const j=await r.json();
+        const pl=(j&&j.presentation&&j.presentation.playlist)||(j&&j.playlist)||null;
+        const u=pickUid(pl); if(u&&ids.indexOf(u)<0) ids.push(u);
+      }catch(e){}
+    }
+    const decks=[];
+    for(const id of ids){
+      try{ const r=await ppGet("/v1/playlist/"+encodeURIComponent(id),signal); if(!r.ok) continue; const j=await r.json();
+        const items=(j&&Array.isArray(j.items))?j.items:((j&&j.playlist&&Array.isArray(j.playlist.items))?j.playlist.items:[]);
+        items.forEach(it=>{
+          if(!it||(it.type&&it.type!=="presentation")) return;
+          const u=String((it.presentation_info&&it.presentation_info.presentation_uuid)||"");
+          if(u&&decks.indexOf(u)<0) decks.push(u);
+        });
+      }catch(e){}
+    }
+    return decks.slice(0,80);
+  }
+  async function pollPlaylistDecks(signal,myGen){
+    if(!opts.onDeck) return;                       // the output page has no dropdown to fill
+    const n=plTick++;
+    if(n>0&&(n%50)===0) await loadLibrary(myGen,signal);                    // ~10 s
+    if(!running || myGen!==gen) return;
+    if((n%75)===2){                                                          // ~15 s
+      const q=await playlistUids(signal);
+      if(!running || myGen!==gen) return;
+      plQueue=q; plTried=true;
+      Array.from(plDecks.keys()).forEach(k=>{ if(q.indexOf(k)<0){ plDecks.delete(k); plPass.delete(k); } });
+      reportNow(); return;
+    }
+    if((n%5)!==4||!plQueue.length) return;                                  // ~1 s per deck
+    const uid=plQueue[plIdx++ % plQueue.length];
+    try{
+      const r=await ppGet("/v1/presentation/"+encodeURIComponent(uid),signal);
+      if(!running || myGen!==gen) return;
+      if(!r.ok){ plPass.add(uid); reportNow(); return; }
+      const j=await r.json();
+      const lib=deckLib(flattenGroups((j&&j.presentation)||j));
+      const was=plDecks.get(uid);
+      plDecks.set(uid,lib); plPass.add(uid);
+      if(!was||JSON.stringify(was)!==JSON.stringify(lib)){ try{ opts.onDeck(lib); }catch(e){} }
+      reportNow();
+    }catch(e){ /* optional enrichment */ }
+  }
+  // What ProPresenter carries now: its Groups library, and the labels and groups of the
+  // live deck, the deck open in the editor, and every playlist deck read so far. `ready`
+  // once each source has been read at least once, so nothing is called old before then.
+  function reportNow(){
+    if(!opts.onNow) return;
+    const labels=new Set(), groups=new Set(), add=(set,v)=>{ const k=String(v||"").trim().toLowerCase(); if(k) set.add(k); };
+    libGroups.forEach(g=>add(groups,g));
+    const libs=[deckLib(presFlat),focusLib].concat(Array.from(plDecks.values()));
+    libs.forEach(l=>{ (l.labels||[]).forEach(x=>add(labels,x)); (l.groups||[]).forEach(x=>add(groups,x)); });
+    const ready=libTried&&plTried&&plQueue.every(u=>plPass.has(u));
+    const sig=(ready?"1":"0")+(libOk?"1":"0")+"|"+Array.from(labels).sort().join("\u0001")+"|"+Array.from(groups).sort().join("\u0001");
+    if(sig===nowSig) return; nowSig=sig;
+    try{ opts.onNow({ready,groupsKnown:libOk,labels,groups}); }catch(e){}
   }
   return {
     connect(h,p,ms){ this.stop(); host=normPPAddr(h).host;port=p;pollMs=ms||200;running=true;supportsLayers=true;unknownLayers=0;layerFails=0;sawNonSlide=false;prevSlideOn=false;presTells=false;
@@ -3406,6 +3556,9 @@ function createPP(opts){
       // fire, and without clearing it a fresh connect to the same deck would leave the
       // dropdown empty until the operator changed presentations.
       presUid=null; presFlat=[]; presSig=""; focusSig=""; focusEvery=0;
+      libTried=false; libOk=false; libGroups=[]; focusLib={labels:[],groups:[]};
+      plDecks=new Map(); plQueue=[]; plIdx=0; plTick=0; plTried=false; plPass=new Set(); nowSig="";
+      if(opts.onNow){ try{ opts.onNow({ready:false,groupsKnown:false,labels:new Set(),groups:new Set()}); }catch(e){} }
       const myGen=++gen; tick(myGen); loadLibrary(myGen); },
     stop(){ running=false; gen++; if(timer){clearTimeout(timer);timer=null;} },
     setWantTimers(b){ wantTimers=!!b; },
@@ -3420,9 +3573,10 @@ function makeElRenderer(){
   const media=el("div",{class:"lt-media"});
   const scrim=el("div",{class:"lt-scrim"});
   const accent=el("span",{class:"lt-accent"});
+  const accent2=el("span",{class:"lt-accent lt-accent2"});     // the right-hand bar of "Both sides"
   const content=el("div",{class:"lt-content"});
   const shine=el("div",{class:"lt-shine"}); const gleam=el("div",{class:"gleam"}); shine.append(gleam);
-  box.append(media,scrim,accent,content,shine); root.append(box);
+  box.append(media,scrim,accent,content,accent2,shine); root.append(box);
   ["nw","ne","sw","se"].forEach(c=>root.append(el("span",{class:"lt-handle h-"+c,"data-h":c})));
   let def=null, visible=false, token=0, interactive=false;
   let histChips=[]; // [{id,node}] persistent for the event list
@@ -3537,6 +3691,10 @@ function makeElRenderer(){
     accent.style.display=showAcc?"block":"none";
     accent.style.width=b.accentW+"px"; accent.style.background=tok(b.accentColor);   // tok(): a brand token here rendered as the literal string "@accent" and the bar kept its old colour
     accent.style.order=(b.accentSide==="right")?2:0;
+    // "Both sides": a matching bar on the right as well
+    const both=showAcc&&b.accentSide==="both";
+    accent2.style.display=both?"block":"none";
+    if(both){ accent2.style.width=b.accentW+"px"; accent2.style.background=tok(b.accentColor); accent2.style.order=2; }
     setMedia(b);
     const sc=+(b.scrim||0);
     scrim.style.display=(hasMedia&&sc>0)?"block":"none";
@@ -4129,12 +4287,19 @@ function createStage(scaler,opts){
       return {clockText:text,clockLabel:label};
     }
     if(isLive(d)){
-      if(!live) return null;
-      if(d.type==="scripture"){ if(d.source.requireRef!==false && !live.ref) return null;
-        return {ref:live.ref,body:live.body,translation:live.translation}; }
-      if(d.type==="reference"){ if(!live.ref) return null; return {ref:live.ref,translation:live.translation}; }
-      if(d.type==="text"){ return {text:live.rawText}; }
-      if(d.type==="name"){ const ls=(live.rawText||"").split("\n").map(s=>s.trim()).filter(Boolean);
+      // PREVIEW FOLLOWING PROPRESENTER (the console's Preview only, while its feed is live):
+      // a layer shows the live slide's words when that slide is one it fires on (its group
+      // or label, a verse for a scripture), and otherwise (nothing live, or a slide meant
+      // for another layer) its own example words, so it is never edited blind. Program and
+      // OBS never do this: they show only what is live.
+      let L=live;
+      if(interactive&&exampleOn&&!(L&&ppMatches(d.ppMatch,slideMeta)&&liveFits(d,L))) L=exampleFor(d);
+      if(!L) return null;
+      if(d.type==="scripture"){ if(d.source.requireRef!==false && !L.ref) return null;
+        return {ref:L.ref,body:L.body,translation:L.translation}; }
+      if(d.type==="reference"){ if(!L.ref) return null; return {ref:L.ref,translation:L.translation}; }
+      if(d.type==="text"){ return {text:L.rawText}; }
+      if(d.type==="name"){ const ls=(L.rawText||"").split("\n").map(s=>s.trim()).filter(Boolean);
         return {name:ls[0]||"",title:ls.slice(1).join("  \u00b7  ")}; }
       return null;
     }
@@ -4360,6 +4525,24 @@ function createStage(scaler,opts){
     ruleState=evalRules(cfg&&cfg.rules, ruleCtx(live));
     renderAll();
   }
+  // Preview following ProPresenter: what a live-fed layer shows when the live slide isn't its own
+  let exampleOn=false;
+  function setExample(b){ b=!!b; if(b===exampleOn) return; exampleOn=b; renderAll(); }
+  function liveFits(d,L){
+    if(d.type==="scripture") return !(d.source&&d.source.requireRef!==false&&!L.ref);
+    if(d.type==="reference") return !!L.ref;
+    return !!String(L.rawText||"").trim();
+  }
+  function exampleFor(d){
+    const c=subVars(d.content||{}), S=(v,dv)=>String(v||"").trim()||dv;
+    if(d.type==="scripture"||d.type==="reference"){
+      const ref=S(c.ref,"John 3:16"), body=S(c.body,"For God so loved the world, that he gave his only begotten Son.");
+      return {ref,body,translation:String(c.translation||""),rawText:ref+"\n"+body};
+    }
+    if(d.type==="name"){ const t=S(c.name,"Pastor Name")+"\n"+S(c.title,"Title"); return {ref:"",body:t,translation:"",rawText:t}; }
+    if(d.type==="text"){ const t=S(c.text,"Your words show here"); return {ref:"",body:t,translation:"",rawText:t}; }
+    return null;
+  }
   function setLive(d,blank){
     live=d; liveBlank=!d && !!blank;
     // Recompute automation from the same slide that just landed, so a rule flips its
@@ -4421,6 +4604,17 @@ function createStage(scaler,opts){
   function select(id){ selectedId=id; renderers.forEach((r,eid)=>r.setSelected(interactive&&eid===id)); }
   function setScale(s){ scale=s; }
   function defById(id){ return cfg.elements.find(e=>e.id===id); }
+  // What a drag moves: a lower third wearing a frame's look moves THAT look (its slot in the
+  // frame), unless the console says to edit its own; anything else moves its own layout.
+  let dragLay=null;
+  function dragLayout(d){
+    const a=attachNow.get(d.id);
+    if(a&&a.look&&!(opts.editWorn&&!opts.editWorn(d.id))){
+      const o=byId(a.owner), raw=o&&Array.isArray(o.attach)&&o.attach.find(x=>x&&x.to===d.id&&x.look&&x.look.layout);
+      if(raw) return raw.look.layout;
+    }
+    return d.layout;
+  }
 
   /* ---- drag + resize (interactive) ---- */
   function wireInteract(r){
@@ -4431,7 +4625,7 @@ function createStage(scaler,opts){
       // the right button (or Ctrl+click on a Mac) selects for the menu; it never drags
       if(e.button===2||e.ctrlKey){ mode=null; e.stopPropagation(); return; }
       const h=e.target.getAttribute&&e.target.getAttribute("data-h");
-      mode=h?("rz-"+h):"mv"; sx=e.clientX; sy=e.clientY; orig=clone(d.layout); moved=false;
+      mode=h?("rz-"+h):"mv"; sx=e.clientX; sy=e.clientY; dragLay=dragLayout(d); orig=clone(dragLay); moved=false;
       e.preventDefault(); e.stopPropagation();
       r.root.setPointerCapture&&r.root.setPointerCapture(e.pointerId);
     });
@@ -4440,7 +4634,7 @@ function createStage(scaler,opts){
       // a click that wobbles a pixel or two selects; it does not move (or snap) the layer
       if(!moved){ if(Math.abs(e.clientX-sx)<3&&Math.abs(e.clientY-sy)<3) return; moved=true; }
       const dx=(e.clientX-sx)/scale, dy=(e.clientY-sy)/scale;
-      const d=defById(id); if(!d)return; const L=d.layout;
+      const d=defById(id); if(!d)return; const L=dragLay||d.layout;
       const snap=snapOk(e), T=snap?snapTargets(id):null, thr=SNAP_PX/scale;
       if(mode==="mv"){
         // Shift keeps the move to one axis, whichever the pointer has gone further along
@@ -4473,9 +4667,9 @@ function createStage(scaler,opts){
         const ex=[], ey=[]; if(c.includes("w"))ex.push(L.x); if(c.includes("e"))ex.push(L.x+L.w);
         if(c.includes("n"))ey.push(L.y); if(c.includes("s"))ey.push(L.y+L.h);
         showGuides(snap?hits(ex,T.xs):[],snap?hits(ey,T.ys):[],L,L.w+" \u00d7 "+L.h); }
-      r.applyLayout(d);
+      r.applyLayout({layout:L});
     });
-    function end(e){ hideGuides(); if(!mode)return; mode=null; onChange&&onChange(); }
+    function end(e){ hideGuides(); if(!mode)return; mode=null; dragLay=null; onChange&&onChange(); }
     r.root.addEventListener("pointerup",end);
     r.root.addEventListener("pointercancel",end);
     // right-click: the console's menu for this layer
@@ -4542,7 +4736,7 @@ function createStage(scaler,opts){
       if(shown) out.push(d.id); });
     return out;
   }
-  return { setConfig,setLive,setTimers,setVars,setHistory,setHeaderHold,setSlideMeta,setCleared,select,setScale,replayVisible,
+  return { setConfig,setLive,setExample,setTimers,setVars,setHistory,setHeaderHold,setSlideMeta,setCleared,select,setScale,replayVisible,
     hasClock, stopClockTick, showingIds,
     // What ProPresenter has cleared right now ("none"|"slide"|"all"). The console's Layers
     // row reads it so an armed-but-cleared layer cannot keep claiming "ON AIR".
@@ -4774,6 +4968,7 @@ if(!isOutput){
 
   const pvScaler=$("pv-scaler"), pgScaler=$("pg-scaler"), pvMon=$("pvMon"), pgMon=$("pgMon");
   const pvStage=createStage(pvScaler,{interactive:true,
+    editWorn:(id)=>!_editOwn.has(id),
     onChange:()=>{ savePreview(); rebuildInspectorLayoutOnly(); },
     onSelect:(id)=>{ selectedId=id; if(sideTab!=="layers") setSideTab("layers"); renderPanels();
       try{ pvMon.focus({preventScroll:true}); }catch(e){} },        // so the arrow keys nudge it
@@ -4837,7 +5032,7 @@ if(!isOutput){
   // applyPreview() — dragging on the stage, resizing, the connection fields, the SDI and
   // Live-data panels — and those all left the button reading "ON AIR" while the preview
   // had unsent changes.
-  function savePreview(){ lsSet(LS_PREVIEW,preview); histNote(); if(typeof updateTakeState==="function")updateTakeState(); }
+  function savePreview(){ if(_pvMute) return; lsSet(LS_PREVIEW,preview); histNote(); if(typeof updateTakeState==="function")updateTakeState(); }
   function applyPreview(){ applyBg(pvMon,preview.out.bg); $("pvSafe").style.display=preview.out.safe?"block":"none";
     pvStage.setConfig(preview); savePreview(); if(typeof updateTakeState==="function")updateTakeState();
     // adding/removing a PP-timer clock decides whether the poller fetches timers
@@ -4848,6 +5043,159 @@ if(!isOutput){
     // {{placeholders}} while the OBS output — which starts its own feed — showed the
     // real values. The operator was looking at a Preview that did not match air.
     if(typeof refreshDataFeed==="function")refreshDataFeed(); }
+
+  /* ---- HOVER PREVIEW ----
+     Pointing at a choice in a list (a look, a graphic, a design, a format, a font, a box
+     style...) or in the right-click menu shows it on Preview straight away; moving off it,
+     or closing the list, puts Preview back. Nothing is saved, no undo step is recorded and
+     Program / OBS never see it, until the choice is clicked. The Preview monitor wears a
+     tag meanwhile, so a hovered look is never mistaken for the real one. */
+  var _pvMute=false;
+  var _pvTry=null, _pvTok=0, _pvTag=null;
+  function pvTryShow(cfg){
+    if(!cfg||!Array.isArray(cfg.elements)){ pvTryEnd(); return; }
+    _pvTry={cfg};
+    try{ applyBg(pvMon,(cfg.out||preview.out).bg); }catch(e){}
+    pvStage.setConfig(cfg);
+    pvMon.classList.add("pvtrying");
+    if(!_pvTag) _pvTag=el("div",{class:"pvtry-tag",text:"Preview of the choice under the pointer: click it to use it"});
+    if(!_pvTag.isConnected) pvMon.append(_pvTag);
+  }
+  function pvTryEnd(){
+    _pvTok++;
+    if(!_pvTry) return;
+    _pvTry=null; pvMon.classList.remove("pvtrying"); if(_pvTag) _pvTag.remove();
+    try{ applyBg(pvMon,preview.out.bg); }catch(e){}
+    pvStage.setConfig(preview);
+  }
+  // Put t back to s (a plain copy of it) keeping t's own objects, so nothing that holds one
+  // of them (an inspector row, a menu item) ends up holding a stale copy.
+  function pvPutBack(t,s){
+    if(Array.isArray(t)){
+      if(!Array.isArray(s)) return;
+      if(t.length!==s.length){ t.length=0; s.forEach(v=>t.push(v)); return; }
+      for(let i=0;i<s.length;i++){ const a=t[i], b=s[i];
+        if(a&&b&&typeof a==="object"&&typeof b==="object"&&Array.isArray(a)===Array.isArray(b)) pvPutBack(a,b); else t[i]=b; }
+      return;
+    }
+    Object.keys(t).forEach(k=>{ if(!(k in s)) delete t[k]; });
+    Object.keys(s).forEach(k=>{ const a=t[k], b=s[k];
+      if(a&&b&&typeof a==="object"&&typeof b==="object"&&Array.isArray(a)===Array.isArray(b)) pvPutBack(a,b); else t[k]=b; });
+  }
+  // a choice that applies at once: run its own code on Preview, keep a copy of the result,
+  // and put Preview back exactly as it was
+  function pvTryMutate(run){
+    const snap=JSON.stringify(preview); let out=null;
+    _pvMute=true;
+    try{ run(); out=JSON.parse(JSON.stringify(preview)); }catch(e){ out=null; }
+    finally{ try{ pvPutBack(preview,JSON.parse(snap)); }catch(e){} _pvMute=false; }
+    if(typeof updateTakeState==="function") updateTakeState();
+    return out;
+  }
+  // a copy of Preview with a change made to the copy only
+  function pvCopy(fn){ const c=JSON.parse(JSON.stringify(preview)); fn(c,(id)=>c.elements.find(e=>e&&e.id===id)); return c; }
+  // what a hover hands back: nothing (Preview as it is), a function (run it, as above),
+  // a Promise of a copy (a look still to be fetched) or a copy
+  function pvTryResult(r){
+    if(r==null||r===false){ pvTryEnd(); return; }
+    if(typeof r==="function"){ _pvTok++; pvTryShow(pvTryMutate(r)); return; }
+    if(typeof r.then==="function"){ const tok=++_pvTok;
+      r.then(c=>{ if(tok===_pvTok) (c?pvTryShow(c):pvTryEnd()); },()=>{ if(tok===_pvTok) pvTryEnd(); }); return; }
+    _pvTok++; pvTryShow(r);
+  }
+  /* A <select> whose list shows each choice on Preview as the pointer (or the arrow keys)
+     reach it. The select stays the real control: a click sets its value and fires its own
+     change handler, as picking from the plain list did. fn(value) says what to show. */
+  var _hp=null;
+  function hpClose(commit){
+    const c=_hp; if(!c) return; _hp=null;
+    c.unbind(); try{ c.menu.remove(); }catch(e){}
+    pvTryEnd();
+    if(commit!=null){ c.sel.value=commit; c.sel.dispatchEvent(new Event("change",{bubbles:true})); }
+    else if(c.ranCode) renderPanels();      // a previewed choice may have touched an input's text
+    if(c.sel.isConnected) try{ c.sel.focus({preventScroll:true}); }catch(e){}
+  }
+  function hoverPick(sel,fn){
+    sel.classList.add("hpick");
+    const open=(byKey)=>{
+      if(_hp) hpClose(null);
+      if(typeof closeCtx==="function") closeCtx();
+      const m=el("div",{class:"hp-menu",role:"listbox",tabindex:"-1"});
+      const c={sel,menu:m,ranCode:false,unbind:()=>{},hov:0};
+      _hp=c;
+      const items=[];
+      const add=(o)=>{
+        const b=el("button",{type:"button",tabindex:"-1",class:"hp-it",role:"option",title:o.textContent},
+          [el("span",{class:"hp-ck","aria-hidden":"true",text:o.value===sel.value?"✓":""}),el("span",{text:o.textContent})]);
+        if(o.value===sel.value) b.setAttribute("aria-selected","true");
+        b._v=o.value; if(o.disabled) b.disabled=true;
+        b.addEventListener("mouseenter",()=>hot(b,true));
+        b.addEventListener("mousedown",(e)=>e.preventDefault());
+        b.addEventListener("click",(e)=>{ e.stopPropagation(); if(!b.disabled) hpClose(b._v); });
+        m.append(b); if(!b.disabled) items.push(b);
+      };
+      [...sel.children].forEach(n=>{
+        if(n.tagName==="OPTGROUP"){ m.append(el("div",{class:"hp-gh",text:n.label})); [...n.children].forEach(add); }
+        else if(n.tagName==="OPTION") add(n);
+      });
+      function hot(b,delay){
+        items.forEach(x=>{ if(x!==b) x.classList.remove("hot"); }); b.classList.add("hot");
+        try{ b.scrollIntoView({block:"nearest"}); }catch(e){}
+        clearTimeout(c.hov);
+        const go=()=>{ if(_hp!==c) return; let r=null; try{ r=fn(b._v); }catch(e){ r=null; }
+          if(typeof r==="function") c.ranCode=true; pvTryResult(r); };
+        if(delay) c.hov=setTimeout(go,70); else go();
+      }
+      m.addEventListener("mouseleave",()=>{ clearTimeout(c.hov); items.forEach(x=>x.classList.remove("hot")); pvTryEnd(); });
+      m.addEventListener("contextmenu",(e)=>e.preventDefault());
+      (document.getElementById("console-root")||document.body).append(m);
+      const r=sel.getBoundingClientRect(), vw=window.innerWidth||1280, vh=window.innerHeight||720;
+      m.style.minWidth=Math.max(200,Math.round(r.width))+"px";
+      const below=vh-r.bottom-8, above=r.top-8, h=Math.min(m.scrollHeight||400,Math.max(below,above,160));
+      m.style.maxHeight=Math.round(Math.max(160,below>=Math.min(h,320)||below>=above?below:above))+"px";
+      const mr=m.getBoundingClientRect();
+      m.style.left=Math.round(Math.max(6,Math.min(r.left,vw-mr.width-6)))+"px";
+      m.style.top=Math.round((below>=Math.min(mr.height,320)||below>=above)?r.bottom+2:Math.max(6,r.top-2-mr.height))+"px";
+      const cur=items.find(b=>b._v===sel.value);
+      if(cur){ cur.classList.add("hot"); try{ cur.scrollIntoView({block:"nearest"}); }catch(e){} }
+      try{ m.focus({preventScroll:true}); }catch(e){}
+      const onKey=(e)=>{
+        if(_hp!==c) return;
+        const k=e.key, i=items.findIndex(b=>b.classList.contains("hot"));
+        const stop=()=>{ e.preventDefault(); e.stopPropagation(); };
+        if(k==="Escape"||k==="Tab"){ stop(); hpClose(null); return; }
+        if(k==="ArrowDown"||k==="ArrowUp"){ stop(); if(!items.length) return;
+          hot(items[k==="ArrowDown"?Math.min(items.length-1,i+1):Math.max(0,i<0?items.length-1:i-1)],false); return; }
+        if(k==="Home"||k==="End"){ stop(); if(items.length) hot(items[k==="Home"?0:items.length-1],false); return; }
+        if(e.ctrlKey||e.metaKey||e.altKey){ if(k==="Enter") hpClose(null); return; }   // Ctrl/⌘+Enter is still Take
+        if(k==="Enter"||k===" "){ stop(); if(i>=0) hpClose(items[i]._v); return; }
+      };
+      const onDown=(e)=>{ if(_hp===c&&!m.contains(e.target)&&e.target!==sel) hpClose(null); };
+      const onWheel=(e)=>{ if(_hp===c&&!m.contains(e.target)) hpClose(null); };
+      const onGone=()=>{ if(_hp===c) hpClose(null); };
+      document.addEventListener("keydown",onKey,true);
+      document.addEventListener("mousedown",onDown,true);
+      document.addEventListener("wheel",onWheel,true);
+      window.addEventListener("blur",onGone); window.addEventListener("resize",onGone);
+      c.unbind=()=>{ clearTimeout(c.hov);
+        document.removeEventListener("keydown",onKey,true); document.removeEventListener("mousedown",onDown,true);
+        document.removeEventListener("wheel",onWheel,true); window.removeEventListener("blur",onGone); window.removeEventListener("resize",onGone); };
+      return c;
+    };
+    sel.addEventListener("mousedown",(e)=>{
+      if(e.button!==0||sel.disabled) return;
+      e.preventDefault(); e.stopPropagation();
+      if(_hp&&_hp.sel===sel){ hpClose(null); return; }
+      try{ sel.focus({preventScroll:true}); }catch(e2){}
+      open(false);
+    });
+    sel.addEventListener("keydown",(e)=>{
+      if(sel.disabled||_hp||e.ctrlKey||e.metaKey) return;
+      if(e.key===" "||e.key==="Enter"||(e.altKey&&(e.key==="ArrowDown"||e.key==="ArrowUp"))){ e.preventDefault(); e.stopPropagation(); open(true); }
+    });
+    sel._hpOpen=open;     // for tests
+    return sel;
+  }
 
   /* ---- Undo / Redo: Preview only ----
      Every change to Preview passes through savePreview(), so that is where a step is
@@ -5206,13 +5554,18 @@ if(!isOutput){
     if(!canShow) flash($("simName"),names.length?"Set Name source to Live":"Add a Name element");
   };
   $("simClear").onclick=()=>{ pvStage.setLive(null); setTally(pvMonTally,false); };
-  function toggleLive(v){
+  var _lastLive={seen:false,data:null,blank:false};          // the last slide ProPresenter sent
+  function toggleLive(v,quiet){
     // With no ProPresenter IP configured, startConsolePP() has nothing to poll — the switch
     // latched ON, read "Live ProPresenter feed: ON", and nothing ever arrived. Worse in the
     // operator skins, which have no host field to fix it with. Refuse and say why.
     if(v && !(preview&&preview.conn&&preview.conn.host)){
       flash($("simLive"),"Set the ProPresenter IP in Builder first"); return; }
     liveMode=v;
+    pvStage.setExample(v);
+    // Turning the feed on hands Preview the slide that is live NOW: waiting for the next slide
+    // change left Preview on the sample until ProPresenter moved.
+    if(v && _lastLive.seen){ pvStage.setLive(_lastLive.data,_lastLive.blank); setTally(pvMonTally,!!_lastLive.data); }
     // RED = live, GREEN = off, per the on-air convention. "on" is removed explicitly: it is
     // the generic accent style every other simbtn uses, and leaving it set painted the live
     // state in the same amber as an inert button.
@@ -5222,7 +5575,7 @@ if(!isOutput){
     sb.textContent=(v?"● ProPresenter feed: LIVE":"○ ProPresenter feed: OFF");
     sb.title=v?"LIVE — the Preview monitor is following ProPresenter. Click to go back to sample mode."
               :"OFF — Preview is in sample mode and ignores ProPresenter. Program and OBS are unaffected either way. Click to follow the live feed.";
-    if(v){ startConsolePP(); } }
+    if(v&&!quiet){ startConsolePP(); } }
   $("simLive").onclick=()=>toggleLive(!liveMode);
 
   /* ---- console PP client: live feed is the ONLY thing that logs scripture refs ---- */
@@ -5258,6 +5611,7 @@ if(!isOutput){
       }
     }
     const blankSlide=!text && !isClear(active);                 // a live slide with no words: rules hold
+    _lastLive={seen:true,data:liveData,blank:blankSlide};
     pgStage.setLive(liveData,blankSlide); setTally({el:$("pgTitle")}, !!liveData);
     if(liveMode){ pvStage.setLive(liveData,blankSlide); setTally(pvMonTally,!!liveData); }
     if(sc&&sc.ref)pushLog(sc.ref);                               // log AFTER setLive (clean exclude-live)
@@ -5324,6 +5678,20 @@ if(!isOutput){
   // operator edits a label in ProPresenter, and rebuilding the whole panel then would
   // blow away the field they are typing in and the section they have open.
   let _ppSelRepaint=[];
+  /* What ProPresenter carries RIGHT NOW (createPP's reportNow): lower-cased names. Until
+     `ready`, nothing is called old. A name the library kept but ProPresenter no longer has
+     (deleted, renamed) is listed apart, under the current ones, so a layer still bound to
+     it shows what it is bound to and can be re-pointed. */
+  let ppNow={ready:false,groupsKnown:false,labels:new Set(),groups:new Set()};
+  function ppNowSet(n){ ppNow=n||ppNow; _ppSelRepaint.forEach(fn=>{ try{ fn(); }catch(e){} }); }
+  // splits a list into [current, older] by what ProPresenter has now
+  function ppSplitNow(list,kind){
+    const known=kind==="G"?(ppNow.ready&&ppNow.groupsKnown):ppNow.ready;
+    if(!known) return [list.slice(),[]];
+    const set=kind==="G"?ppNow.groups:ppNow.labels, cur=[], old=[];
+    list.forEach(v=>(set.has(String(v).trim().toLowerCase())?cur:old).push(v));
+    return [cur,old];
+  }
   function ppLibMerge(inc){
     if(!inc) return;
     let grew=false;
@@ -5346,7 +5714,7 @@ if(!isOutput){
     if(grew&&_cloudTouch) _cloudTouch();     // a label first seen here goes to the other PCs
     if(grew) _ppSelRepaint.forEach(fn=>{ try{ fn(); }catch(e){} });
   }
-  const pp=createPP({onUpdate:onSlide, onSignals:(s)=>renderClearDiag(s), onDeck:ppLibMerge,
+  const pp=createPP({onUpdate:onSlide, onSignals:(s)=>renderClearDiag(s), onDeck:ppLibMerge, onNow:ppNowSet,
     // Live timers feed BOTH monitors so a mirrored PP countdown previews correctly.
     onTimers:(t)=>{ pvStage.setTimers(t); pgStage.setTimers(t); },
     onReach:(ok,info)=>{ const dot=$("connDot"); if(dot)dot.className="dot "+(ok?"ok":"err");
@@ -5623,6 +5991,7 @@ if(!isOutput){
   function selected(){ return sel(selectedId)||preview.elements[0]; }
 
   function renderPanels(){
+    if(_pvMute) return;                 // a hover preview runs a choice's own code; nothing redraws for it
     panels.innerHTML="";
     panels.append(secLayers());
     const s=selected();
@@ -5660,9 +6029,27 @@ if(!isOutput){
     // where the panel claimed. Null it so the panel shows "(pick an element)".
     (preview.rules||[]).forEach(r=>{ if(r&&r.target===deadId) r.target=null; });
   }
-  function rebuildInspectorLayoutOnly(){ const s=selected(); if(!s)return;
-    ["x","y","w","h"].forEach(k=>{ const inp=document.querySelector(`[data-lay="${k}"]`); if(inp)inp.value=Math.round(s.layout[k]);
-      const rv=document.querySelector(`[data-layv="${k}"]`); if(rv)rv.textContent=Math.round(s.layout[k]); }); }
+  function rebuildInspectorLayoutOnly(){ const s=selected(); if(!s)return; const L=layoutOf(s);
+    ["x","y","w","h"].forEach(k=>{ const inp=document.querySelector(`[data-lay="${k}"]`); if(inp)inp.value=Math.round(L[k]);
+      const rv=document.querySelector(`[data-layv="${k}"]`); if(rv)rv.textContent=Math.round(L[k]); }); }
+  /* FINE-TUNING A WORN LOOK. While its frame is up in Preview, a linked lower third shows the
+     look it wears, so editing it (the inspector, a drag, the arrow keys, the right-click
+     menu) edits THAT look by default, and its own design stays as it was for when the frame
+     is down. The inspector's switch hands it back to its own look (_editOwn). */
+  const _editOwn=new Set();
+  function wornEntry(d){
+    const on=(d&&typeof pvStage.attachedTo==="function")?pvStage.attachedTo(d.id):null;
+    if(!on||!on.look) return null;
+    const o=preview.elements.find(x=>x&&x.id===on.owner);
+    const a=o&&(o.attach||[]).find(x=>x&&x.to===d.id&&x.look&&typeof x.look==="object"&&x.look.layout&&x.look.box&&x.look.style);
+    return a?{owner:o,entry:a}:null;
+  }
+  function layoutOf(d){ const w=d&&!_editOwn.has(d.id)&&wornEntry(d); return w?w.entry.look.layout:d.layout; }
+  // the layer as the inspector edits it: its own fields, but the worn look's layout, box, style
+  function wornProxy(d,entry){
+    const K={layout:1,box:1,style:1};
+    return new Proxy(d,{get:(t,k)=>K[k]?entry.look[k]:t[k], set:(t,k,v)=>{ if(K[k]) entry.look[k]=v; else t[k]=v; return true; }});
+  }
 
   /* ---- side panel tabs ----
      Eleven sections in one scrolling column was the clutter: Connection and Automation sat
@@ -5814,8 +6201,15 @@ if(!isOutput){
         vals.forEach(v=>og.append(el("option",{value:pfx+v,text:(PP_KIND_PFX[pfx]||"")+v})));
         s.append(og);
       };
-      grp("L· Slide labels — from decks you have opened",ppLib.labels,"L:");
-      grp("G· Groups — ProPresenter's library",ppLib.groups,"G:");
+      const [lNow,lOld]=ppSplitNow(ppLib.labels,"L"), [gNow,gOld]=ppSplitNow(ppLib.groups,"G");
+      grp("L· Slide labels — in ProPresenter's decks",lNow,"L:");
+      grp("G· Groups — ProPresenter's library",gNow,"G:");
+      if(lOld.length||gOld.length){
+        const og=el("optgroup"); og.label="Older — not in ProPresenter now  ("+(lOld.length+gOld.length)+")";
+        lOld.forEach(v=>og.append(el("option",{value:"L:"+v,text:"L·"+v})));
+        gOld.forEach(v=>og.append(el("option",{value:"G:"+v,text:"G·"+v})));
+        s.append(og);
+      }
       // A binding whose label is not in the library yet — a look imported from another
       // machine, or one saved before this deck was ever opened here — must still show
       // what it is bound to. Without this the select falls back to the first option and
@@ -5931,10 +6325,14 @@ if(!isOutput){
     const l=(pk.looks||[]).find(x=>x&&x.file===file);
     return l?packShortName(pk,l.name):String(file).replace(/\.json$/,"");
   }
-  // one element of a look, as a design another layer can wear (or take on)
-  function lookPartFor(cfg,type){
-    const e=((cfg&&cfg.elements)||[]).find(x=>x&&x.type===type);
-    return e?cleanAttachLook({layout:e.layout,box:e.box,style:e.style},type):null;
+  // one element of a look, as a design another layer can wear (or take on). dt: wear the
+  // design of THAT type instead (a Name on the Scripture plate); fmt: a LOOK_FORMATS layout.
+  function lookPartFor(cfg,type,dt,fmt){
+    const st=dt||type;
+    const e=((cfg&&cfg.elements)||[]).find(x=>x&&x.type===st);
+    if(!e) return null;
+    const part=cleanAttachLook(convertDesign({layout:e.layout,box:e.box,style:e.style},st,type),type);
+    return part?applyLookFormat(part,type,fmt):null;
   }
   function presetsWith(type){
     const out=[];
@@ -5948,14 +6346,24 @@ if(!isOutput){
   // (Older looks saved "pr:<folder>:<item>", by position. That pointed at a different preset
   // after any delete, reorder or cloud update, so it is now read by the name it was picked
   // as when there is one, and the position only if that name is gone.)
-  function resolveLook(v,type,was){
-    const tl=TYPE_LABELS[type]||type;
+  function resolveLook(v,type,was,dt,fmt){
+    const tl=TYPE_LABELS[dt||type]||dt||type;
+    // "el:<id>": the design another layer in Preview has right now
+    const me=/^el:(.+)$/.exec(String(v||""));
+    if(me){
+      const e=preview.elements.find(x=>x&&x.id===me[1]);
+      if(!e) return Promise.reject(new Error("That layer isn't in Preview any more."));
+      const part=lookPartFor({elements:[e]},type,e.type===type?"":e.type,fmt);
+      const nm=e.name||TYPE_LABELS[e.type];
+      return part?Promise.resolve({part,name:"Same as "+nm})
+                 :Promise.reject(new Error("“"+nm+"” has no design a "+(TYPE_LABELS[type]||type)+" can wear."));
+    }
     let m=/^(?:pl|auto):([a-z0-9-]+):(.+)$/.exec(String(v||""));
     if(m){
       const pk=(packs||[]).find(p=>p&&p.id===m[1]);
       if(!pk) return Promise.reject(new Error("That pack isn't loaded."));
       return fetchPackLook(pk,m[2]).then(lk=>{
-        const part=lookPartFor(lk.config,type);
+        const part=lookPartFor(lk.config,type,dt,fmt);
         if(!part) throw new Error("“"+packShortName(pk,lk.name)+"” has no "+tl+" design.");
         return {part,name:packShortName(pk,lk.name)};
       });
@@ -5966,7 +6374,7 @@ if(!isOutput){
     if(m||byId){
       let p=byId?allPr().find(x=>x.id===byId[1]):(was&&allPr().find(x=>x.name===was));
       if(!p&&m){ const f=presets.folders[+m[1]]; p=f&&f.items&&f.items[+m[2]]; }
-      const part=p&&lookPartFor(p.config,type);
+      const part=p&&lookPartFor(p.config,type,dt,fmt);
       return part?Promise.resolve({part,name:p.name||"Preset"})
                  :Promise.reject(new Error("That preset has no "+tl+" design."));
     }
@@ -6008,14 +6416,47 @@ if(!isOutput){
     return repairAttach(d).then(()=>{ applyPreview(); renderPanels(); });
   }
   async function repairAttach(d){
-    const p=pairFor(d); if(!p) return;
+    const p=pairFor(d);
     const list=(d.attach||[]).slice(); let changed=false;
-    for(let i=0;i<list.length;i++){
+    if(p) for(let i=0;i<list.length;i++){
       const a=list[i]; if(!a||!/^auto:/.test(a.from||"")||a.from===p.v) continue;
       const t=preview.elements.find(e=>e&&e.id===a.to); if(!t) continue;
-      try{ const r=await resolveLook(p.v,t.type); list[i]={to:a.to,name:r.name,from:p.v,look:r.part}; changed=true; }catch(e){}
+      try{ const ne=await attachEntry(a.to,t.type,p.v,a.name,a.dt,a.fmt); if(a.every) ne.every=true; list[i]=ne; changed=true; }catch(e){}
+    }
+    // a lower third linked "on every frame" elsewhere comes along to this frame too
+    if(isFrameLayer(d)){
+      for(const o of preview.elements){
+        if(!o||o.id===d.id||!isGraphicLayer(o)) continue;
+        for(const a of cleanAttach(o.attach)){
+          if(!a.every||list.some(x=>x&&x.to===a.to)) continue;
+          const t=preview.elements.find(e=>e&&e.id===a.to); if(!t) continue;
+          try{ const ne=await attachEntry(a.to,t.type,p?p.v:a.from,a.name,a.dt,a.fmt); ne.every=true; list.push(ne); changed=true; }catch(e){}
+        }
+      }
     }
     if(changed) d.attach=list;          // a new array: cleanAttach memoises by array
+  }
+  // A frame: a graphic layer with a pack frame (it has a matching look) or a full-screen picture.
+  function isFrameLayer(g){
+    return !!g&&isGraphicLayer(g)&&!!(g.box&&g.box.mediaSrc)&&(!!pairFor(g)||!!(g.layout&&g.layout.w>=1900&&g.layout.h>=1000));
+  }
+  // ON EVERY FRAME: the same lower third linked on every other frame, each frame's own
+  // matching design when it has one (else the same look), the same design kind and format.
+  // A link a frame already has of its own is left alone.
+  async function spreadEvery(owner,entry){
+    const t=preview.elements.find(x=>x&&x.id===entry.to); if(!t) return;
+    for(const g of preview.elements.filter(isFrameLayer)){
+      if(g.id===owner.id) continue;
+      const list=cleanAttach(g.attach).slice(), i=list.findIndex(x=>x.to===entry.to);
+      if(i>=0&&!list[i].every) continue;
+      const p=pairFor(g);
+      try{ const ne=await attachEntry(entry.to,t.type,(p&&entry.look)?p.v:entry.from,entry.name,entry.dt,entry.fmt);
+        ne.every=true; if(i>=0) list[i]=ne; else list.push(ne); g.attach=list; }catch(e){}
+    }
+  }
+  function dropEvery(owner,to){
+    preview.elements.filter(isFrameLayer).forEach(g=>{ if(g.id===owner.id) return;
+      const L=cleanAttach(g.attach); if(L.some(x=>x.to===to&&x.every)) g.attach=L.filter(x=>!(x.to===to&&x.every)); });
   }
   function graphicSelect(d){
     const s=el("select",{class:"lsel",title:"The picture or video this layer shows. Pick one from the Media bin or a pack."});
@@ -6055,6 +6496,27 @@ if(!isOutput){
         binEnsurePack(pk,pm).then(file=>setGraphic(d,"/bin/"+file,pm)).catch(fail);
       }
     };
+    // hover: that picture on the layer, and its linked lower thirds wearing the frame's own
+    // matching design (a pack still not on this PC yet shows as its thumbnail)
+    hoverPick(s,(v)=>{
+      let src="", kind="image", pk=null, pm=null;
+      if(v===" none") src="";
+      else if(v.indexOf("bin:")===0){ const it=binPics().find(x=>x.file===v.slice(4)); if(!it) return null; src="/bin/"+it.file; kind=it.kind; }
+      else { const m=/^pk:([a-z0-9-]+):(.+)$/.exec(v); if(!m) return null;
+        pk=(packs||[]).find(p=>p.id===m[1]); pm=pk&&(binPackMedia[pk.id]||[]).find(x=>x.id===m[2]); if(!pm) return null;
+        const file=pm.sha256+"."+pm.ext;
+        if(binLocal&&binLocal.has(file)){ src="/bin/"+file; kind=pm.kind; }
+        else if(pm.thumb){ src=relayBase()+"/overlays/"+pk.id+"/thumbs/"+pm.thumb; kind="image"; }
+        else return null; }
+      const file=pk&&pm?pairedLook(pk,pm):"", pv="auto:"+(pk?pk.id:"")+":"+file;
+      const list=cleanAttach(d.attach);
+      return Promise.all(list.map(a=>{
+        if(!file||!/^auto:/.test(a.from||"")||a.from===pv) return Promise.resolve(a);
+        const t=preview.elements.find(e=>e&&e.id===a.to); if(!t) return Promise.resolve(a);
+        return attachEntry(a.to,t.type,pv,a.name,a.dt,a.fmt).then(ne=>{ if(a.every) ne.every=true; return ne; },()=>a);
+      })).then(L=>pvCopy((c,E)=>{ const e=E(d.id); if(!e) return;
+        e.box.mediaSrc=src; e.box.mediaLocal=""; e.box.mediaType=src?(kind==="video"?"video":"image"):""; e.attach=L; }));
+    });
     return s;
   }
   // a text layer's look: a pack look, a saved preset, or just a background picture
@@ -6091,6 +6553,15 @@ if(!isOutput){
         applyPreview(); renderPanels();
       }).catch(e=>{ alert("Couldn't use that look.\n\n"+String((e&&e.message)||e)); renderPanels(); });
     };
+    // hover: the layer wearing that look (or that background) on Preview
+    hoverPick(s,(v)=>{
+      const pic=(src,kind)=>pvCopy((c,E)=>{ const e=E(d.id); if(!e) return; e.box.mediaSrc=src; e.box.mediaLocal="";
+        e.box.mediaType=src?(kind==="video"?"video":"image"):""; if(src&&!e.box.mediaFit) e.box.mediaFit="cover"; });
+      if(v===" nobg") return pic("",null);
+      if(v.indexOf("bg:")===0){ const it=binPics().find(x=>x.file===v.slice(3)); return it?pic("/bin/"+it.file,it.kind):null; }
+      if(!/^(pl|pr|auto):/.test(v)) return null;
+      return resolveLook(v,d.type).then(r=>pvCopy((c,E)=>{ const e=E(d.id); if(e){ e.layout=r.part.layout; e.box=r.part.box; e.style=r.part.style; } }));
+    });
     return s;
   }
 
@@ -6103,7 +6574,7 @@ if(!isOutput){
   }
   function attachTargets(d){ return preview.elements.filter(e=>e&&e.id!==d.id&&ATTACH_TARGETS.indexOf(e.type)>=0); }
   // the look list an attachment picks from, for a target of type `type`
-  function attachLookSelect(d,type,cur,curName,onPick){
+  function attachLookSelect(d,type,cur,curName,onPick,to){
     const s=el("select",{class:"lsel alook"});
     const pair=pairFor(d);
     if(!cur) optAdder(s,"","Pick a look…");
@@ -6116,6 +6587,11 @@ if(!isOutput){
     });
     const pr=presetsWith(type);
     if(pr.length){ const og=el("optgroup"); og.label="Your presets"; pr.forEach(p=>optAdder(og,p.v,p.name)); s.append(og); }
+    // the design another layer in Preview has now: a Name made to match the Scripture beside it
+    const peers=preview.elements.filter(e=>e&&e.id!==d.id&&e.id!==to&&ATTACH_TARGETS.indexOf(e.type)>=0&&
+      (e.type===type||(LOOK_LINES[e.type]&&LOOK_LINES[type])));
+    if(peers.length){ const og=el("optgroup"); og.label="Same as a layer in Preview";
+      peers.forEach(e=>optAdder(og,"el:"+e.id,"Same as: "+(e.name||TYPE_LABELS[e.type]))); s.append(og); }
     binGroups(s,(og,v,t)=>optAdder(og,"bg"+v.slice(3),"Background: "+t),["image","video"]);
     if(cur&&!Array.prototype.some.call(s.querySelectorAll("option"),o=>o.value===cur)){
       const og=el("optgroup"); og.label="Current"; optAdder(og,cur,curName||"Current look"); s.insertBefore(og,s.firstChild);
@@ -6126,13 +6602,18 @@ if(!isOutput){
     return s;
   }
   // a look choice -> an attachment entry (Promise)
-  function attachEntry(to,type,v,was){
+  function attachEntry(to,type,v,was,dt,fmt){
     if(v.indexOf("bg:")===0){
       const it=binPics().find(x=>x.file===v.slice(3));
       if(!it) return Promise.reject(new Error("That picture isn't in the bin any more."));
       return Promise.resolve({to,name:it.name,from:v,src:"/bin/"+it.file,type:it.kind==="video"?"video":"image"});
     }
-    return resolveLook(v,type,was).then(r=>({to,name:r.name,from:v,look:r.part}));
+    return resolveLook(v,type,was,dt,fmt).then(r=>{
+      const o={to,name:r.name,from:v,look:r.part};
+      if(dt&&dt!==type&&!/^el:/.test(v)) o.dt=dt;
+      if(fmt) o.fmt=fmt;
+      return o;
+    });
   }
   function setAttach(d,list){ d.attach=list; applyPreview(); renderPanels(); }
   function attachBlock(d){
@@ -6147,7 +6628,7 @@ if(!isOutput){
       s.onchange=()=>{ const v=s.value; s.value=cur||""; if(v&&v!==cur) onPick(v); };
       return s;
     };
-    const rowOf=(t,tsel,lsel,onX)=>{
+    const rowOf=(t,tsel,lsel,onX,more)=>{
       const x=el("button",{class:"axe",title:"Detach: it goes back to its own look",text:"✕",onclick:(e)=>{e.stopPropagation();onX();}});
       /* WHEN it pops up, right here. The frame is the overlay that stays up; the lower third
          attached to it should pop up only on a ProPresenter group or label. That rule lives
@@ -6166,20 +6647,66 @@ if(!isOutput){
       return el("div",{class:"attrow"},[
         el("div",{class:"aline"},[el("span",{class:"arr",text:"↳"}),tsel,x]),
         shows?el("div",{class:"aline a2"},[el("span",{class:"aw",text:"shows on"}),shows]):null,
-        el("div",{class:"aline a2"},[el("span",{class:"aw",text:"wears"}),lsel]),
-        el("div",{class:"ahint"+(t&&t.visible===false?" warn":""),text:hint})]);
+        el("div",{class:"aline a2"},[el("span",{class:"aw",text:"wears"}),lsel])].concat(more||[],[
+        el("div",{class:"ahint"+(t&&t.visible===false?" warn":""),text:hint})]));
     };
+    const stop=(e)=>e.stopPropagation();
+    const line=(w,n)=>el("div",{class:"aline a2"},[el("span",{class:"aw",text:w}),n]);
     list.forEach((a,i)=>{
       const t=targets.find(x=>x.id===a.to); if(!t) return;
+      // a changed entry, kept "on every frame" when it was, and spread again if so
+      const keep=(ne)=>{ if(a.every) ne.every=true; const L=list.slice(); L[i]=ne; d.attach=L;
+        return (ne.every?spreadEvery(d,ne):Promise.resolve()).then(()=>{ applyPreview(); renderPanels(); }); };
+      const redo=(ch)=>{ const m=Object.assign({from:a.from,name:a.name,dt:a.dt,fmt:a.fmt},ch);
+        return attachEntry(a.to,t.type,m.from,m.name,m.dt,m.fmt).then(keep).catch(fail); };
       const tsel=tgtSelect(a.to,(nt)=>{
         const nt_=targets.find(x=>x.id===nt); if(!nt_) return;
-        const redo=a.from&&!/^bg:/.test(a.from)?attachEntry(nt,nt_.type,a.from,a.name):Promise.resolve(Object.assign({},a,{to:nt}));
-        redo.then(ne=>{ const L=list.slice(); L[i]=ne; setAttach(d,L); }).catch(fail);
+        const dt=(a.dt&&a.dt!==nt_.type&&LOOK_LINES[nt_.type])?a.dt:"";
+        const redo2=a.from&&!/^bg:/.test(a.from)?attachEntry(nt,nt_.type,a.from,a.name,dt,a.fmt):Promise.resolve(Object.assign({},a,{to:nt}));
+        redo2.then(ne=>{ if(a.every) ne.every=true; const L=list.slice(); L[i]=ne; setAttach(d,L); }).catch(fail);
       });
       const lsel=attachLookSelect(d,t.type,a.from||"",a.name,(v)=>{
-        attachEntry(a.to,t.type,v).then(ne=>{ const L=list.slice(); L[i]=ne; setAttach(d,L); }).catch(fail);
-      });
-      wrap.append(rowOf(t,tsel,lsel,()=>setAttach(d,list.filter((_,j)=>j!==i))));
+        redo({from:v,name:"",dt:/^(el|bg):/.test(v)?"":a.dt});
+      },a.to);
+      // hover: the linked layer wearing that choice (the frame has to be up in Preview to see it)
+      const tryEntry=(m)=>{ m=Object.assign({from:a.from,name:a.name,dt:a.dt,fmt:a.fmt},m);
+        if(!m.from) return null;
+        return attachEntry(a.to,t.type,m.from,m.name,m.dt,m.fmt).then(ne=>{ if(a.every) ne.every=true;
+          return pvCopy((c,E)=>{ const o=E(d.id); if(!o) return; const L=cleanAttach(o.attach).map(x=>Object.assign({},x)); L[i]=ne; o.attach=L; }); }); };
+      hoverPick(lsel,(v)=>(!v||v===a.from)?null:tryEntry({from:v,name:"",dt:/^(el|bg):/.test(v)?"":a.dt}));
+      const more=[];
+      // WHICH DESIGN from that look: its own kind's, or another's (the pastor's name on the
+      // Scripture plate made for this frame)
+      if(a.look&&LOOK_LINES[t.type]&&!/^(el|bg):/.test(a.from||"")){
+        const ds=el("select",{class:"lsel adesign",title:"Which of the look's designs it wears: its own kind's, or another kind's (a Name on the Scripture plate)"});
+        optAdder(ds,"","Its own ("+(TYPE_LABELS[t.type]||t.type)+")");
+        Object.keys(LOOK_LINES).filter(k=>k!==t.type).forEach(k=>optAdder(ds,k,(TYPE_LABELS[k]||k)+" design"));
+        ds.value=a.dt||""; ds.onclick=stop;
+        ds.onchange=()=>{ const v=ds.value; ds.disabled=true; redo({dt:v}); };
+        hoverPick(ds,(v)=>v===(a.dt||"")?null:tryEntry({dt:v}));
+        more.push(line("design",ds));
+      }
+      if(a.look){
+        const fs=el("select",{class:"lsel afmt",title:"How the design sits on this layer"});
+        const w=LOOK_MAIN_WORD[t.type]||"text";
+        LOOK_FORMATS.forEach(f=>optAdder(fs,f[0],f[1].replace("%",w)));
+        fs.value=a.fmt||""; fs.onclick=stop;
+        fs.onchange=()=>{ const v=fs.value; fs.disabled=true; redo({fmt:v}); };
+        hoverPick(fs,(v)=>v===(a.fmt||"")?null:tryEntry({fmt:v}));
+        more.push(line("format",fs));
+      }
+      const cb=el("input",{type:"checkbox"}); cb.checked=!!a.every; cb.onclick=stop;
+      cb.onchange=()=>{
+        const L=list.slice(), ne=Object.assign({},a);
+        if(cb.checked){ ne.every=true; L[i]=ne; d.attach=L; spreadEvery(d,ne).then(()=>{ applyPreview(); renderPanels(); }); }
+        else { delete ne.every; L[i]=ne; d.attach=L; dropEvery(d,a.to); applyPreview(); renderPanels(); }
+      };
+      const opts=[el("label",{class:"aevery",title:"Link it on every frame layer too: each frame's own matching design when it has one, with this design kind and format. Whichever frame is up, it wears that frame's look."},[cb,el("span",{text:"On every frame"})])];
+      if(a.look&&a.from) opts.push(el("button",{class:"areset",text:"↺ Reset look",
+        title:"Put it back to exactly "+(/^auto:/.test(a.from)?"the frame's matching design":"“"+(a.name||"the picked look")+"”")+" with this design and format, undoing any fine-tuning",
+        onclick:(e)=>{ e.stopPropagation(); e.currentTarget.disabled=true; redo({}); }}));
+      more.push(el("div",{class:"aline a2 aopts"},opts));
+      wrap.append(rowOf(t,tsel,lsel,()=>{ if(a.every) dropEvery(d,a.to); setAttach(d,list.filter((_,j)=>j!==i)); },more));
     });
     const draft=_attachDraft[d.id];
     const dt=draft&&targets.find(x=>x.id===draft&&!used.has(x.id));
@@ -6188,7 +6715,8 @@ if(!isOutput){
       const tsel=tgtSelect(dt.id,(nt)=>{ _attachDraft[d.id]=nt; renderPanels(); });
       const lsel=attachLookSelect(d,dt.type,"","",(v)=>{
         attachEntry(dt.id,dt.type,v).then(ne=>{ delete _attachDraft[d.id]; setAttach(d,list.concat([ne])); }).catch(fail);
-      });
+      },dt.id);
+      hoverPick(lsel,(v)=>!v?null:attachEntry(dt.id,dt.type,v).then(ne=>pvCopy((c,E)=>{ const o=E(d.id); if(o) o.attach=list.map(x=>Object.assign({},x)).concat([ne]); })));
       wrap.append(rowOf(dt,tsel,lsel,()=>{ delete _attachDraft[d.id]; renderPanels(); }));
     }
     const free=targets.filter(t=>!used.has(t.id)&&!(dt&&dt.id===t.id));
@@ -6360,6 +6888,7 @@ if(!isOutput){
   function closeCtx(){
     if(!_ctx) return;
     const c=_ctx; _ctx=null;
+    pvTryEnd();
     clearTimeout(c.hov); c.unbind();
     c.stack.forEach(m=>{ try{ m.remove(); }catch(e){} });
     const r=c.restore;
@@ -6377,6 +6906,9 @@ if(!isOutput){
       [...m.children].forEach(x=>{ if(x!==b) x.classList.remove("hot"); });
       b.classList.add("hot");
       try{ b.focus({preventScroll:true}); }catch(e){}
+      // a choice that changes how the layer looks shows on Preview while it's hovered
+      const pv=b._it&&!b.disabled&&b._it.run&&b._it.run.pv;
+      if(typeof pv==="function") pvTryResult(pv); else if(!(b._it&&Array.isArray(b._it.sub))) pvTryEnd();
     }
     function place(m,px,py,flipX){
       host.append(m);
@@ -6495,18 +7027,18 @@ if(!isOutput){
   const SAFE_T={x:192,y:108,w:1536,h:864};   // title safe: the inner dashed guide on Preview
   const KEY_MAC=/Mac|iPhone|iPad/.test(String(navigator.platform||navigator.userAgent||""));
   // Set the layer's box, kept on the stage and as big as a drag allows, and repaint.
-  function setLayout(d,fn){
-    const L=d.layout; fn(L);
+  function fitLayout(d,fn){
+    const L=layoutOf(d); fn(L);
     L.w=Math.round(Math.max(80,Math.min(STAGE_W,L.w))); L.h=Math.round(Math.max(50,Math.min(STAGE_H,L.h)));
     L.x=Math.round(Math.max(0,Math.min(STAGE_W-L.w,L.x))); L.y=Math.round(Math.max(0,Math.min(STAGE_H-L.h,L.y)));
-    applyPreview(); renderPanels();
   }
+  function setLayout(d,fn){ fitLayout(d,fn); applyPreview(); renderPanels(); }
   // The arrow keys: move without rebuilding the side panel (the same path a drag takes).
   function nudgeEl(d,dx,dy){
-    const L=d.layout;
+    const L=layoutOf(d);
     L.x=Math.round(Math.max(0,Math.min(STAGE_W-L.w,L.x+dx)));
     L.y=Math.round(Math.max(0,Math.min(STAGE_H-L.h,L.y+dy)));
-    const r=pvStage.getRenderer(d.id); if(r) r.applyLayout(d);
+    const r=pvStage.getRenderer(d.id); if(r) r.applyLayout({layout:L});
     savePreview(); rebuildInspectorLayoutOnly();
   }
   // Front / back: the end of the list draws on top. A stacking layer the others outrank
@@ -6574,10 +7106,11 @@ if(!isOutput){
   function pickLayer(id){ selectedId=id; pvStage.select(id); if(sideTab!=="layers") setSideTab("layers"); renderPanels(); }
 
   function layerMenuItems(d,pt){
-    const L=d.layout, b=d.box||(d.box=boxDefaults()), a=d.anim||(d.anim=animDefaults());
+    const L=layoutOf(d), b=d.box||(d.box=boxDefaults()), a=d.anim||(d.anim=animDefaults());
     const i=preview.elements.findIndex(e=>e&&e.id===d.id), last=preview.elements.length-1;
-    const pos=(fn)=>()=>setLayout(d,fn);
-    const set=(fn)=>()=>{ fn(); applyPreview(); renderPanels(); };
+    // each carries its bare change (.pv), which the menu shows on Preview while it's hovered
+    const pos=(fn)=>{ const r=()=>setLayout(d,fn); r.pv=()=>fitLayout(d,fn); return r; };
+    const set=(fn)=>{ const r=()=>{ fn(); applyPreview(); renderPanels(); }; r.pv=fn; return r; };
     const radio=(opts,cur,apply)=>opts.map(([v,label])=>({label,check:cur===v,run:set(()=>apply(v))}));
 
     const transform=[
@@ -6642,6 +7175,7 @@ if(!isOutput){
       {id:"bg-shadow",label:"Drop shadow",check:!!b.shadow,run:set(()=>{ b.shadow=!b.shadow; })},
       {id:"bg-border",label:"Border",check:!!b.border,run:set(()=>{ b.border=!b.border; })},
       {id:"bg-accent",label:"Accent bar",check:!!b.accent,run:set(()=>{ b.accent=!b.accent; })},
+      {id:"bg-accent-side",label:"Accent side",sub:radio([["left","Left"],["right","Right"],["both","Both sides"]],b.accent?(b.accentSide||"left"):"",(v)=>{ b.accent=true; b.accentSide=v; })},
       {id:"bg-bevel",label:"Bevel (3D edge)",check:!!b.bevel,run:set(()=>{ b.bevel=!b.bevel; })},
       "-",
       {label:"More style settings\u2026",run:()=>editTab(d,"style")}
@@ -6897,7 +7431,13 @@ if(!isOutput){
     if(!matches&&val!=null&&String(val).charAt(0)==="@")
       s.append(el("option",{value:String(val),text:"Brand theme ("+val+")",selected:true}));
     opts.forEach(o=>{const v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o; const op=el("option",{value:v,text:l}); if(String(v)===String(val))op.selected=true; s.append(op);});
-    s.onchange=()=>onCh(s.value); return el("div",null,[el("label",{class:"fld",text:label}),s]); }
+    s.onchange=()=>onCh(s.value);
+    if((ROW_PV||{})[label]) hoverPick(s,(v)=>String(v)===String(s.value)?null:()=>onCh(v));
+    return el("div",null,[el("label",{class:"fld",text:label}),s]); }
+  // the inspector lists whose choices show on Preview while hovered (each one's own setter
+  // runs on a throwaway pass: see pvTryMutate)
+  var ROW_PV={"Font":1,"Weight":1,"Style":1,"Shape":1,"Fit":1,"Continuous motion":1,"Glow color":1,"Direction":1,
+    "Display font":1,"Body font":1,"Stacking layer":1};
   function rowToggle(label,val,onCh){ const i=el("input",{type:"checkbox"}); i.checked=!!val;
     i.onchange=()=>onCh(i.checked);
     return el("label",{class:"sw"},[i,el("span",{class:"tk"}),document.createTextNode(" "+label)]); }
@@ -7109,15 +7649,27 @@ if(!isOutput){
     // the settings below shows no change until that layer is down. Say so, and say how.
     {
       const owners=preview.elements.filter(o=>o&&o.id!==d.id&&cleanAttach(o.attach).some(a=>a.to===d.id));
+      const worn=wornEntry(d);
       if(owners.length){
-        const o=owners[0], a=cleanAttach(o.attach).find(x=>x.to===d.id);
+        const o=worn?worn.owner:owners[0], a=cleanAttach(o.attach).find(x=>x.to===d.id)||{};
         const on=(typeof pvStage.attachedTo==="function")?pvStage.attachedTo(d.id):null;
-        nodes.push(el("div",{class:"wearnote"},[el("div",null,[
+        const fr="“"+(o.name||TYPE_LABELS[o.type])+"”", own=_editOwn.has(d.id);
+        const kids=[el("div",null,[
           el("b",{text:(on?"Wearing ":"Attached: wears ")+"“"+(a.name||"a graphic")+"”"}),
-          el("span",{text:" while “"+(o.name||TYPE_LABELS[o.type])+"” is on air"+(a.look?": its position, box and text style come from that look, so the settings below show while it's down.":": as its background picture.")})]),
-          el("button",{class:"btn ghost sm",text:"Change it on “"+(o.name||TYPE_LABELS[o.type])+"”",
-            onclick:()=>{ selectedId=o.id; pvStage.select(o.id); renderPanels(); }})]));
+          el("span",{text:" while "+fr+" is on air"+(!a.look?": as its background picture."
+            :worn?(own?". You're editing its own look (for when "+fr+" is down); Preview shows the worn one."
+                       :". The settings below fine-tune that look; its own look stays as it is for when "+fr+" is down.")
+            :": its position, box and text style come from that look, so the settings below show while it's down.")})])];
+        kids.push(el("button",{class:"btn ghost sm",text:"Change it on "+fr,
+            onclick:()=>{ selectedId=o.id; pvStage.select(o.id); renderPanels(); }}));
+        if(worn){
+          const sw=(v,t)=>el("button",{class:"btn ghost sm","aria-pressed":String(own===v),text:t,
+            onclick:()=>{ if(v) _editOwn.add(d.id); else _editOwn.delete(d.id); renderPanels(); }});
+          kids.push(el("div",{class:"wearedit"},[sw(false,"Edit the look it wears"),sw(true,"Edit its own look")]));
+        }
+        nodes.push(el("div",{class:"wearnote"},kids));
       }
+      if(worn&&!_editOwn.has(d.id)) d=wornProxy(d,worn.entry);
     }
 
     // CONTENT (per type)
@@ -7176,7 +7728,7 @@ if(!isOutput){
       rowToggle("Accent bar",b.accent,(v)=>{b.accent=v;onCh();}),
       split(rowColor("Accent color",b.accentColor,(v)=>{b.accentColor=v;onCh();}),
             rowRange("Accent w",b.accentW,0,40,1,"",(v)=>{b.accentW=v;onCh();})),
-      rowSeg("Accent side",b.accentSide,[["left","Left"],["right","Right"]],(v)=>{b.accentSide=v;onCh();}),
+      rowSeg("Accent side",b.accentSide||"left",[["left","Left"],["right","Right"],["both","Both sides"]],(v)=>{b.accentSide=v;onCh();}),
       split(rowSeg("Align",b.align,[["left","L"],["center","C"],["right","R"]],(v)=>{b.align=v;onCh();}),
             rowSeg("V-align",b.valign,[["top","Top"],["center","Mid"],["bottom","Bot"]],(v)=>{b.valign=v;onCh();}))
     ]));
@@ -9820,7 +10372,12 @@ if(!isOutput){
     try{ return JSON.parse(r); }catch(e){ return r; } }catch(e){ return "builder"; } })());
   updateTakeState();
   histReset();                        // Undo starts from the look as it opened
-  setTimeout(()=>{ if(!liveMode){ pvStage.setLive(SAMPLE1); setTally(pvMonTally,true); } },300);
+  // With a ProPresenter address, Preview follows ProPresenter from the start: the layers show
+  // the live slide's words where it's theirs, their own example words where it isn't. With
+  // none, it shows the sample verse as before.
+  setTimeout(()=>{ if(liveMode) return;
+    if(preview.conn&&preview.conn.host) toggleLive(true,true);
+    else { pvStage.setLive(SAMPLE1); setTally(pvMonTally,true); } },300);
 }
 </script>
 </body>

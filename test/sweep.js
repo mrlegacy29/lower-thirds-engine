@@ -25,9 +25,13 @@ setTimeout(async()=>{
   // John 3:16 — the SAME text as the Scripture element's factory placeholder — so this
   // assertion could not tell "the sample loaded" from "the placeholder is showing".
   // SAMPLE1 is now a different verse, which makes this check mean something.
-  const scrVisible=[...pvEls].some(e=>/The Lord is my shepherd/.test(e.textContent));
-  out.push(['boot: scripture sample visible on canvas', scrVisible]);
-  out.push(['boot: live-feed button defaults OFF', /OFF/.test(D.getElementById('simLive').textContent)]);
+  // From 1.19, with a ProPresenter address (a new install has one: PP_HOME) Preview follows
+  // ProPresenter from the start, and a layer whose slide isn't live shows its OWN example
+  // words, so the scripture shows its example verse rather than the sample button's. Without
+  // an address it is still the sample (test/hover_preview_test.js covers both).
+  const scrVisible=[...pvEls].some(e=>/For God so loved the world/.test(e.textContent));
+  out.push(['boot: scripture example visible on canvas', scrVisible]);
+  out.push(['boot: with a ProPresenter address the live feed starts LIVE', /LIVE/.test(D.getElementById('simLive').textContent)]);
 
   // ---- preset icon buttons are real SVG icons, not empty boxes ----
   const presetIcons=D.querySelectorAll('.folder .fh .ic svg, .folder .fh .ic');
