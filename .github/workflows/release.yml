@@ -2,7 +2,9 @@ name: Release
 
 # A new version reaching main releases itself: when package.json on main carries a version
 # that has no published GitHub Release yet, this builds the Windows installer and the Mac
-# .dmg and publishes release v<version>. Running copies of the app then see the update. So shipping is: bump
+# .dmg and publishes release v<version>, with the hot update (lt-hot.json + lt-hot-<version>.bin,
+# see hotupdate.js) that lets copies already running this shell update with a restart and no
+# installer. Running copies of the app then see the update. So shipping is: bump
 # "version" in package.json, merge to main. A push to main that leaves the version alone
 # finds its release already published and stops after the first job.
 #
@@ -129,6 +131,17 @@ jobs:
           fi
           for f in LICENSE.txt SOURCE.txt; do [ -f "release/win-unpacked/resources/ffmpeg/$f" ] || { echo "::error::no $f beside ffmpeg"; exit 1; }; done
 
+      # The hot update (hotupdate.js): this release's own files, which every copy of the app
+      # already running this shell fetches and uses from its next start, with no installer.
+      # --verify: the installer just built has the shell id the bundle names (else no copy
+      # of it would ever take a hot update).
+      - name: Build the hot update (lt-hot.json + .bin)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tools/hot-bundle.js release/
+          node tools/hot-bundle.js --verify release/win-unpacked/resources/app.asar
+
       - name: Keep the installer for the publish job
         uses: actions/upload-artifact@v5
         with:
@@ -137,6 +150,8 @@ jobs:
             release/latest.yml
             release/*Setup*.exe
             release/*Setup*.exe.blockmap
+            release/lt-hot.json
+            release/lt-hot-*.bin
           if-no-files-found: error
           retention-days: 7
 
@@ -201,7 +216,7 @@ jobs:
         run: |
           set -euo pipefail
           ls -la dist/
-          files=(dist/latest.yml dist/*Setup*.exe dist/*Setup*.exe.blockmap)
+          files=(dist/latest.yml dist/*Setup*.exe dist/*Setup*.exe.blockmap dist/lt-hot.json dist/lt-hot-*.bin)
           notes="Lower Thirds Engine $TAG"
           if compgen -G "dist/*-mac.dmg" > /dev/null; then
             files+=(dist/*-mac.dmg)

@@ -2843,7 +2843,7 @@ function outputVia(){
   return "browser";
 }
 function createBus(){
-  let onProg=null, es=null, relayOk=false, statusCb=null;
+  let onProg=null, es=null, relayOk=false, statusCb=null, onBuild=null;
   let bc=null; try{bc=new BroadcastChannel("pplt");}catch(e){}
   // This output's id, so a later "in the live scene?" report lands on its own connection.
   const sid=(Math.random().toString(36).slice(2)+"0000000000").slice(0,10);
@@ -2859,7 +2859,9 @@ function createBus(){
       // so without a role the relay would count the console as a connected output and
       // the OBS lamp would read green with nothing actually on air.
       es=new EventSource(relayBase()+"/events?role="+(isOutputMode()?"output&via="+outputVia()+"&sid="+sid:"console"));
-      es.onmessage=(ev)=>{ try{const d=JSON.parse(ev.data); if(d&&d.type==="program"&&onProg)onProg(d.cfg);}catch(e){} };
+      es.onmessage=(ev)=>{ try{const d=JSON.parse(ev.data);
+        if(d&&d.type==="program"&&onProg)onProg(d.cfg);
+        else if(d&&d.type==="hello"&&onBuild)onBuild(String(d.build||""));}catch(e){} };
       // (re)connected: a new connection on the relay, so tell it again what OBS last said
       es.onopen=()=>{ relayOk=true; statusCb&&statusCb(true); sendLive(); };
       es.onerror=()=>{ relayOk=false; statusCb&&statusCb(false); };
@@ -2868,6 +2870,7 @@ function createBus(){
   if(bc) bc.onmessage=(ev)=>{ const d=ev.data||{}; if(d.type==="program"&&onProg)onProg(d.cfg); };
   return {
     onStatus(cb){statusCb=cb;},
+    onBuild(cb){onBuild=cb;},
     subscribe(cb){ onProg=cb; connectSSE(); },
     publish(cfg){
       lsSet(LS_PROGRAM,cfg);
@@ -4467,8 +4470,19 @@ function createStage(scaler,opts){
   function hideGuides(){ if(guideEl&&guideEl.parentNode) guideEl.parentNode.removeChild(guideEl); }
 
   startClockTick();
+  // The ids of the layers that are painted right now (not display:none, hidden, or faded
+  // out). The output page uses it to reload itself for an update only at a quiet moment.
+  function showingIds(){
+    const out=[];
+    ((cfg&&cfg.elements)||[]).forEach(d=>{ if(!d) return; const r=renderers.get(d.id); if(!r||!r.root) return;
+      let n=r.root, shown=true;
+      while(n&&n!==scaler.parentNode&&n.nodeType===1){ const cs=getComputedStyle(n);
+        if(cs.display==="none"||cs.visibility==="hidden"||parseFloat(cs.opacity||"1")<0.02){ shown=false; break; } n=n.parentElement; }
+      if(shown) out.push(d.id); });
+    return out;
+  }
   return { setConfig,setLive,setTimers,setVars,setHistory,setHeaderHold,setSlideMeta,setCleared,select,setScale,replayVisible,
-    hasClock, stopClockTick,
+    hasClock, stopClockTick, showingIds,
     // What ProPresenter has cleared right now ("none"|"slide"|"all"). The console's Layers
     // row reads it so an armed-but-cleared layer cannot keep claiming "ON AIR".
     clearKind:()=>clearKind,
@@ -4639,6 +4653,30 @@ if(isOutput){
     if(merged._clearHist && merged._clearHist!==lastClearHist){ lastClearHist=merged._clearHist; history.length=0; histSkipRef=lastLiveRef; everShown=false; stage.setHistory(history); stage.setHeaderHold(false); }  // manual "Clear list": drop the HEADER too, or a bare plate is left on air
     if(merged._take && merged._take!==lastTake){ lastTake=merged._take; stage.replayVisible(); }
   });
+  /* AN UPDATE REACHES OBS BY ITSELF. The app updates its own files (hotupdate.js); after
+     the restart the relay serves a newer lt.html, but OBS keeps running the page it loaded
+     until someone refreshes the source by hand. The relay names its build (a hash of
+     lt.html) on every connection. When it's a different build from the one this page came
+     from, reload - at a quiet moment: nothing on screen apart from layers that are always
+     up (a frame, a logo), which come straight back. Waits while anything else is on air,
+     so an update never cuts a verse. The verse list survives (pplt.output.history.v1). */
+  let pageBuild=null, reloadFor="";
+  const alwaysUp=(d)=>!!d&&d.visible!==false&&d.clearImmune&&!d.ppMatch&&d.vis!=="linked";
+  function outputQuiet(){
+    const ids=stage.showingIds();
+    return (program.elements||[]).every(d=>!d||alwaysUp(d)||ids.indexOf(d.id)<0);
+  }
+  function reloadWhenQuiet(){
+    if(!reloadFor) return;
+    if(outputQuiet()){ try{ location.reload(); }catch(e){} return; }
+    setTimeout(reloadWhenQuiet,1500);
+  }
+  bus.onBuild((b)=>{
+    if(!b) return;
+    if(pageBuild===null){ pageBuild=b; return; }
+    if(b!==pageBuild&&!reloadFor){ reloadFor=b; setTimeout(reloadWhenQuiet,1200); }
+  });
+  try{ window.ltOutputBuild=()=>({build:pageBuild,reloadFor}); }catch(e){}
   // In OBS: is this Browser source in the scene that's on air? OBS fires this when that
   // changes (in Studio Mode, only Program counts). The console uses it to explain a Take
   // that reached OBS but not the stream. OBS doesn't say at load, so until the first

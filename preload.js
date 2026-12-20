@@ -127,7 +127,17 @@ function render(s) {
     bannerEl.dataset.key = key; if (dismissed === key) { hide(); return; }
     bannerEl.classList.add("ready");
     const ver = s.newVersion ? " (v" + s.newVersion + ")" : "";
-    if (s.manual) {
+    if (s.hot) {
+      // hotupdate.js: the new files are on disk and checked. A restart is the whole update,
+      // and closing the app applies it too (the next start uses them).
+      textEl.innerHTML = "<b>Update ready</b>" + ver +
+                         " \u2014 restart to use it. It takes a few seconds, and it applies anyway the next time you open the app.";
+      btnEl.textContent = "Restart now";
+    } else if (s.inPlace) {
+      // macupdate.js: the new app is copied out of the installer; restarting swaps it in.
+      textEl.innerHTML = "<b>Update ready</b>" + ver + " \u2014 restart and the app updates itself.";
+      btnEl.textContent = "Restart now";
+    } else if (s.manual) {
       // macOS (see macupdate.js): the update can't apply itself, so the button opens the
       // downloaded installer and closes the app, and the operator drags the new copy in.
       textEl.innerHTML = "<b>Update ready</b>" + ver +
@@ -136,8 +146,8 @@ function render(s) {
     } else {
       // autoInstallOnAppQuit is on, so closing the app IS the update \u2014 say so, rather than
       // implying the button is the only way. Dismissing this no longer strands the update.
-      textEl.innerHTML = "<b>Update ready</b>" + ver + " \u2014 installs when you close the app.";
-      btnEl.textContent = "Install now";
+      textEl.innerHTML = "<b>Update ready</b>" + ver + " \u2014 installs itself when you close the app, or restart now.";
+      btnEl.textContent = "Restart now";
     }
     btnEl.style.display = "";
     show();
@@ -157,6 +167,8 @@ function render(s) {
     bannerEl.dataset.key = "err"; if (dismissed === "err") { hide(); return; }
     bannerEl.classList.add("err");
     textEl.innerHTML = "<b>Update check failed.</b> Will retry shortly.";
+    // a reason worth reading (an update that didn't start here) is said in words
+    if (s.message && /didn't start/.test(s.message)) { textEl.textContent = ""; const b = document.createElement("b"); b.textContent = "Update skipped. "; textEl.append(b, s.message); }
     show();
     setTimeout(hide, 6000);
   } else {

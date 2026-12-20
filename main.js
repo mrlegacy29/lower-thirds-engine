@@ -4,14 +4,22 @@
    - Hosts the relay (relay.js) IN-PROCESS, so the OBS Browser Source URL
      (http://localhost:7777/output) is live whenever the app is running.
    - Loads the operator console in the app window.
-   - Checks GitHub Releases for updates via electron-updater and tells the
-     renderer (preload injects the "Update available" banner).
+   - Checks GitHub Releases for updates and tells the renderer (preload injects
+     the "Update available" banner). Most releases arrive HOT (hotupdate.js): a
+     small download of the app's own files, used from the next start, with no
+     installer. A release that changes this shell goes the long way: the
+     Windows installer (electron-updater, silent) or the Mac's in-place swap
+     (macupdate.js).
    ========================================================================== */
 
 const { app, BrowserWindow, Menu, dialog, shell, ipcMain, globalShortcut } = require("electron");
 const path = require("path");
 const fs = require("fs");
-const relay = require("./relay");
+// The relay is required in boot(): it is loaded from the hot-update folder when a newer
+// version of the app's own files is there (see hotupdate.js), else from the app itself.
+let relay = null;
+let hot = null;
+try { hot = require("./hotupdate"); } catch (e) { hot = null; }
 // DeckLink fill+key output. Self-contained and fail-soft: if the optional native
 // bridge isn't present it reports an actionable status instead of throwing, so a
 // stream PC without a card (or without the SDK) is completely unaffected.
@@ -46,6 +54,17 @@ let manualCheck = false;                 // true only for an explicit "Check for
 let updateTimer = null;                  // periodic background update check (every 5 min while running)
 let relayReady = false;                  // the relay is listening and the first window is open
 
+/* ----- hot updates (see hotupdate.js) -----
+   HOT: the version of the app's own files this run uses, when it isn't the shipped one:
+   { dir, version, trial }. trial = the first start on it, until the console comes up. */
+let HOT = null;
+let SHELL_ID = "";
+let hotBusy = false;
+function hotDir() { return path.join(app.getPath("userData"), "hot"); }
+// The version the operator is running: the hot files' when they are in use.
+function appVersion() { return (HOT && HOT.version) || app.getVersion(); }
+function logInfo(m) { try { if (log) log.info(m); else console.log(m); } catch (e) {} }
+
 /* ----- single instance: don't double-bind the relay port ----- */
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -67,13 +86,34 @@ function bundledFfmpeg() {
 function boot() {
   if (log) { try { log.transports.file.level = "info"; if (autoUpdater) autoUpdater.logger = log; } catch (e) {} }
 
+  // 0) which files to run: the newest hot version that works on this shell, else our own
+  if (hot && app.isPackaged) {
+    try { SHELL_ID = hot.shellId({ root: __dirname, electron: process.versions.electron }); } catch (e) { SHELL_ID = ""; }
+    // A version whose relay won't even load is marked bad, and the pick runs again: the
+    // version that last worked, else the app's own files.
+    for (let tries = 0; SHELL_ID && tries < 3 && !relay; tries++) {
+      try { HOT = hot.pickAtBoot({ dir: hotDir(), shell: SHELL_ID, bundledVersion: app.getVersion() }); } catch (e) { HOT = null; }
+      if (!HOT) break;
+      try { relay = require(path.join(HOT.dir, "relay.js")); logInfo("[hot] running " + HOT.version + (HOT.trial ? " (first start)" : "")); }
+      catch (e) {
+        logInfo("[hot] " + HOT.version + " won't load: " + ((e && e.message) || e));
+        try { hot.rollback(hotDir(), HOT.version); } catch (x) {}
+        HOT = null; relay = null;
+      }
+    }
+  }
+  if (!relay) relay = require("./relay");
+  const htmlFile = HOT ? path.join(HOT.dir, "lt.html") : path.join(__dirname, "lt.html");
+
   // 1) start the relay in-process (quiet — no console banner inside the app)
   try {
-    relayServer = relay.start({ port: PORT, htmlFile: path.join(__dirname, "lt.html"), quiet: true,
+    relayServer = relay.start({ port: PORT, htmlFile, quiet: true,
                                // the Media bin's files live with the app's other user data
                                mediaDir: path.join(app.getPath("userData"), "media-bin"),
                                ffmpeg: bundledFfmpeg() });
   } catch (e) {
+    // A hot version whose relay throws on start: back to the last version that worked.
+    if (HOT) { failTrial("its local server didn't start: " + ((e && e.message) || e)); return; }
     dialog.showErrorBox("Startup error", String(e && e.message || e));
     app.quit(); return;
   }
@@ -84,6 +124,7 @@ function boot() {
   relayServer.on("listening", () => {
     if (booted) return; booted = true;
     createWindow();
+    watchTrial();
     relayReady = true;
     buildMenu();
     setupUpdater();
@@ -137,9 +178,46 @@ function createWindow() {
   win.on("closed", () => { win = null; });
 }
 
+/* The first start on a new hot version is a trial: it becomes "the version that works"
+   only once the console has really come up (its Clear All and header exist). If that
+   doesn't happen within 45 s, or the relay won't start, the app goes back to the
+   version that last worked and restarts on it, and never fetches the bad one again. */
+function watchTrial() {
+  if (!HOT || !HOT.trial || !hot) return;
+  // Only time with a window open counts: on a Mac the window can be closed while the
+  // app keeps running in the Dock, and that is no reason to call the version broken.
+  let waited = 0, last = Date.now(), done = false;
+  const probe = () => {
+    if (done) return;
+    const now = Date.now();
+    const open = !!(win && !win.isDestroyed());
+    if (open) waited += now - last;
+    last = now;
+    if (waited > 45000) { done = true; clearInterval(t); failTrial("the console didn't start"); return; }
+    if (!open) return;
+    win.webContents.executeJavaScript('typeof window.ltClearAll==="function"&&!!document.querySelector(".apphead")', true)
+      .then((ok) => {
+        if (!ok || done) return;
+        done = true; clearInterval(t);
+        try { hot.confirm(hotDir()); } catch (e) {}
+        HOT.trial = false;
+        logInfo("[hot] " + HOT.version + " confirmed");
+      }).catch(() => {});
+  };
+  const t = setInterval(probe, 1500);
+  // ...and straight away once the page has loaded, so even a quick quit counts as a start
+  if (win && !win.isDestroyed()) win.webContents.on("did-finish-load", () => setTimeout(probe, 250));
+}
+function failTrial(why) {
+  logInfo("[hot] " + (HOT && HOT.version) + " failed: " + why + "; going back");
+  try { hot.rollback(hotDir(), HOT && HOT.version); } catch (e) {}
+  app.relaunch();
+  app.exit(0);
+}
+
 function pushUpdateState() {
   if (win && !win.isDestroyed()) {
-    win.webContents.send("updater:status", Object.assign({ version: app.getVersion() }, updateState));
+    win.webContents.send("updater:status", Object.assign({ version: appVersion() }, updateState));
   }
 }
 
@@ -147,6 +225,47 @@ function pushUpdateState() {
 // latest.yml). A synchronous try/catch cannot see that, so a failed background check
 // surfaced as an unhandled rejection in the main process. Route every call here.
 function safeCheckForUpdates() {
+  checkHotFirst().catch(() => {});
+}
+function stopUpdateTimer() { if (updateTimer) { clearInterval(updateTimer); updateTimer = null; } }
+// Hot first: a release that runs on this shell is fetched and applied without an
+// installer. Only a release that changes the shell goes to the installer path.
+async function checkHotFirst() {
+  const manual = manualCheck;
+  if (!hot || !app.isPackaged || !SHELL_ID) { fullCheck(); return; }
+  if (hotBusy) return;
+  if (updateState && updateState.status === "ready") { pushUpdateState(); return; }
+  hotBusy = true;
+  updateState = { status: "checking" }; pushUpdateState();
+  let r = null, err = null;
+  try {
+    r = await hot.check({ dir: hotDir(), shell: SHELL_ID, current: appVersion(),
+      onProgress: (percent) => { updateState = { status: "downloading", percent }; pushUpdateState(); } });
+  } catch (e) { err = e; }
+  finally { hotBusy = false; }
+  if (r && r.kind === "ready") {
+    stopUpdateTimer();
+    updateState = { status: "ready", newVersion: r.version, hot: true }; pushUpdateState();
+    return;
+  }
+  if (r && r.kind === "current") { updateState = { status: "current", announce: manual }; pushUpdateState(); return; }
+  if (r && r.kind === "bad") {
+    updateState = { status: "error", quiet: !manual,
+      message: "Version " + r.version + " didn't start on this computer, so the app stays on " + appVersion() + "." };
+    pushUpdateState(); return;
+  }
+  // Running hot files, and the release has none (or the check failed): the installer
+  // path compares against the SHIPPED version and would reinstall what we already run.
+  if (HOT && (!r || r.kind === "none")) {
+    updateState = err ? { status: "error", message: String((err && err.message) || err), quiet: !manual }
+                      : { status: "current", announce: manual };
+    pushUpdateState(); return;
+  }
+  // "full" (the release changes the shell), "none" (an older-style release), or a failed
+  // check on the shipped files: the installer path decides, and reports its own errors.
+  fullCheck();
+}
+function fullCheck() {
   if (IS_MAC && macUpdate) { macCheck(); return; }
   if (!autoUpdater) { updateState = { status: "error", message: "Updater not available in dev mode." }; pushUpdateState(); return; }
   try {
@@ -213,6 +332,8 @@ ipcMain.on("updater:check", () => {
 // ("Install: isSilent: false" in the updater log). isSilent=true applies it in place;
 // isForceRunAfter=true relaunches the app afterwards, so the whole update is a restart.
 ipcMain.on("updater:install", () => {
+  // A hot update is already on disk and checked: restarting is the whole update.
+  if (updateState && updateState.hot) { app.relaunch(); app.quit(); return; }
   if (IS_MAC) { macInstall(); return; }
   if (!autoUpdater) return;
   try { autoUpdater.quitAndInstall(true, true); } catch (e) {}
@@ -220,21 +341,27 @@ ipcMain.on("updater:install", () => {
 
 /* ---------------- Mac updates ----------------
    The same banner states electron-updater gives Windows, from macupdate.js's controller.
-   Install opens the downloaded installer and closes the app (see macupdate.js for why). */
+   For a release that changes the app itself: the new app is copied out of the .dmg, and
+   "Restart now" swaps it in place of this one and reopens it (see macupdate.js). Where
+   the app can't replace itself, Install opens the installer and closes the app. */
 const macUpdater = macUpdate && macUpdate.controller({
-  currentVersion: () => app.getVersion(),
+  currentVersion: () => appVersion(),
   isPackaged: () => app.isPackaged,
   dir: () => path.join(app.getPath("userData"), "updates"),
   setState: (s) => { updateState = s; pushUpdateState(); },
   openPath: (file) => shell.openPath(file),
   quit: () => app.quit(),
+  // the running .app, so the update can replace it (null in a dev checkout)
+  appPath: () => (app.isPackaged ? macUpdate.appBundleOf(process.execPath) : null),
+  pid: process.pid,
   // the .dmg is on disk: stop the 5-minute poll, there is nothing left to find
   onReady: () => { if (updateTimer) { clearInterval(updateTimer); updateTimer = null; } },
 });
 function macCheck() { if (macUpdater) macUpdater.check(manualCheck); }
 function macInstall() { if (macUpdater) macUpdater.install(); }
 
-ipcMain.handle("app:info", () => ({ version: app.getVersion(), name: app.getName(), port: PORT, packaged: app.isPackaged }));
+ipcMain.handle("app:info", () => ({ version: appVersion(), shellVersion: app.getVersion(), hot: !!HOT,
+                                     name: app.getName(), port: PORT, packaged: app.isPackaged }));
 
 /* ---------------- dedicated "clear the scripture list" hotkey ----------------
    ProPresenter's API CANNOT distinguish Clear All from Clear Slide when the slide is the
@@ -380,7 +507,7 @@ function buildMenu() {
             dialog.showMessageBox(win, {
               type: "info", title: "About",
               message: "Lower Thirds Engine",
-              detail: "Version " + app.getVersion() + "\n" +
+              detail: "Version " + appVersion() + (HOT ? " (app " + app.getVersion() + ")" : "") + "\n" +
                       "ProPresenter 7 broadcast graphics for OBS / ATEM.\n\n" +
                       "OBS Browser Source: http://localhost:" + PORT + "/output",
               buttons: ["OK"],

@@ -6,7 +6,10 @@
 #   3) the Windows-only DeckLink binary was left out,
 #   4) the ffmpeg it carries for "Download for ProPresenter" is universal, signed and runs
 #      (and its Intel half under Rosetta), outside app.asar, with its licence beside it,
-#   5) the app starts, and its built-in server answers the console, the OBS output URL
+#   5) hot updates apply to it (its shell id is this checkout's), and a full update can
+#      replace it in place: macupdate.js copies the app out of this .dmg and its swap
+#      script puts it where an older copy was, signature intact,
+#   6) the app starts, and its built-in server answers the console, the OBS output URL
 #      and the Christmas pack, and turns a transparent clip into a HAP Alpha .mov; on Apple
 #      Silicon runners with Rosetta, the Intel half is started too.
 # Usage: tools/mac-smoke.sh release/Lower-Thirds-Engine-<version>-mac.dmg
@@ -24,6 +27,27 @@ cleanup() {
 }
 trap cleanup EXIT
 fail() { echo "::error::$*"; exit 1; }
+
+echo "== in-place update (macupdate.js): copy the app out of the .dmg, swap it in"
+upd="$work/upd"; mkdir -p "$upd" "$work/swap/Applications"
+staged="$(node -e '
+  require("./macupdate").stageApp(process.argv[1], process.argv[2], { version: process.argv[3] })
+    .then((p) => console.log(p), (e) => { console.error(e.message); process.exit(1); });' "$dmg" "$upd" "$want_version")" \
+  || fail "stageApp could not copy the app out of the .dmg"
+[ -d "$staged" ] || fail "stageApp gave no app ($staged)"
+old_app="$work/swap/Applications/$(basename "$staged")"
+mkdir -p "$old_app/Contents"
+printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>0.0.1</string></dict></plist>' > "$old_app/Contents/Info.plist"
+swap_sh="$(node -e 'console.log(require("./macupdate").writeSwapScript(process.argv[1]))' "$upd")"
+sleep 2 & waiting=$!
+/bin/sh "$swap_sh" "$waiting" "$old_app" "$staged" no-open || fail "the swap script failed"
+swapped="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$old_app/Contents/Info.plist")"
+[ "$swapped" = "$want_version" ] || fail "after the swap the app says $swapped, not $want_version"
+[ ! -e "$old_app.previous" ] || fail "the swap left the old copy behind"
+[ ! -e "$staged" ] || fail "the staged copy is still there after the swap"
+codesign --verify --deep --strict "$old_app" || fail "the swapped-in app's signature does not verify"
+echo "swapped in $swapped; signature intact"
+rm -rf "$work/swap" "$upd"
 
 echo "== mount $dmg"
 mkdir -p "$mnt"
@@ -56,11 +80,14 @@ if find "$app" -name 'macadam.node' | grep -q .; then fail "the Windows DeckLink
 asar="$app/Contents/Resources/app.asar"
 [ -f "$asar" ] || fail "no app.asar"
 node -e 'console.log(require("@electron/asar").listPackage(process.argv[1]).join("\n"))' "$asar" > "$work/asar.txt"
-for f in /main.js /macupdate.js /relay.js /lt.html /overlays/christmas/pack.json; do
+for f in /main.js /macupdate.js /hotupdate.js /relay.js /lt.html /overlays/christmas/pack.json; do
   grep -qx "$f" "$work/asar.txt" || fail "app.asar is missing $f"
 done
 echo "app.asar: $(wc -l < "$work/asar.txt") entries"
 if grep -qi ffmpeg "$work/asar.txt"; then fail "ffmpeg went into app.asar (it can't run from there)"; fi
+
+echo "== hot updates apply to this build"
+node tools/hot-bundle.js --verify "$asar" || fail "this app's shell id is not the one its hot updates name"
 
 echo "== ffmpeg (Download for ProPresenter)"
 ffdir="$app/Contents/Resources/ffmpeg"
