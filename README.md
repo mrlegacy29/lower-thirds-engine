@@ -330,6 +330,11 @@ dropdown) if it should ignore F1/F2 entirely.
 | **F2** | Everything off air **except** the scripture reference list and event list, which keep their entries and title. |
 | **F5** | Clears the scripture list and its title on demand, from anywhere. |
 
+ProPresenter hears its own keys only while **its** window is in front. Press **F2** with the
+Lower Thirds Engine window in front and the app passes it on to ProPresenter as **Clear
+Slide** (the Take bar says so), so the verse goes on both. **F1** there is the app's Clear
+All. With ProPresenter in front, its keys work as they always have.
+
 **Why the app owns F1.** Measured against a live ProPresenter 21.2: triggering
 Clear Slide and Clear All produces *byte-identical* status — all seven layer
 booleans false and the presentation absent for both. Nothing in the API reports
@@ -476,6 +481,11 @@ Menu key) opens the menu on it, the arrow keys nudge it (1 px, with Shift 10 px)
   of the screen, the two safe-area guides, and the edges and centres of the other layers on
   screen. A thin line shows what it lined up with. Hold **Alt** (**⌥ Option**) to place it freely, and
   **Shift** to keep the move to one direction.
+- **Picking a layer under another:** a full-screen layer on top (a snowfall loop, an edge
+  frame) no longer gets in the way. A layer you picked in the Layers list drags from
+  anywhere inside its box (or resizes from its corner dots), even under the snow; a click
+  anywhere else picks the smaller layer under the pointer, and a full-screen layer only
+  where nothing else is. Right-click picks the same way.
 - **Keyboard shortcuts:** press **?** (or pick **Keyboard shortcuts** from the empty-Preview
   menu) for the full list. The desktop app also has an **Edit** menu, so copy, paste and undo
   work in every text field on a Mac.
