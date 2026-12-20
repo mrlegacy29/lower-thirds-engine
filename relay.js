@@ -100,8 +100,11 @@ const isLoopback = (h) => h === "127.0.0.1" || h === "::1" || h === "localhost";
    first that connects. Only the connection is raced, never the request: ProPresenter's API
    has GETs that DO things (/v1/clear/layer/...), and a race of requests would send them twice.
    cb(err, socket, host, tried) - tried lists what happened at each address tried, by its
-   error code ("ECONNREFUSED", "EHOSTUNREACH", "ETIMEDOUT", ...; "OK" for the winner). */
-const PP_CONNECT_MS = 1800, PP_STAGGER_MS = 250;
+   error code ("ECONNREFUSED", "EHOSTUNREACH", "ETIMEDOUT", ...; "OK" for the winner).
+   CONNECT_MS is long enough for Windows, which retries a refused connect for about 2 s
+   before it says ECONNREFUSED; the console's own wait (createPP's watchdog) is longer still,
+   so the 502 that says what each address did reaches it. */
+const PP_CONNECT_MS = 3000, PP_STAGGER_MS = 150;
 function ppConnect(hosts, port, cb) {
   const tried = [], socks = [];
   let done = false, next = 0, live = 0, stagger = null;
