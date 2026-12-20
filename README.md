@@ -758,9 +758,9 @@ Clicking a tile switches that layer on or off **in Preview**, like every other e
 keeps showing what is on air until you press **Take**. The tile then says so under its name
 ("on in Preview: Take to send", "off in Preview: Take to send"), and the Take button lights up.
 Clicking it again before the Take puts Preview back, and nothing is left pending. A Take
-re-plays the entrance of every layer it sends, so turning one tile on re-plays the verse's
-entrance too, as any Take does. **Clear scripture list** is the one button there that still
-acts at once. Each tile shows the same states as the cards, with the reason under it:
+only re-plays the entrance of the layers it changes, so turning the logo on doesn't send the
+verse already on screen through its entrance again (see *What a Take re-plays* below).
+**Clear scripture list** is the one button there that still acts at once. Each tile shows the same states as the cards, with the reason under it:
 
 - **LIVE**: painted right now ("wears ..." when it's wearing an attached look); click to
   switch it off in Preview, then Take.
@@ -770,6 +770,16 @@ acts at once. Each tile shows the same states as the cards, with the reason unde
   or it has nothing to show yet.
 - **OFF**: switched off; click to switch it on in Preview, then Take.
 - **NOT TAKEN**: added in Preview but not taken yet; press Take.
+
+### What a Take re-plays
+
+A Take plays the entrance again only on the layers it changes: one you edited, one you
+switched on or added, and any lower third attached to a layer that changed (its look comes
+from there). Everything else that is already on air stays exactly as it is, so switching the
+logo on, or fixing a typo in a name, leaves the verse alone. A new theme changes how every
+layer looks, so that Take re-plays them all. Pressing Play or Pause on a motion layer isn't a
+reason to fade it in again: the clip just plays or pauses. A Take with nothing changed
+re-plays nothing. OBS and the Program monitor work this out the same way.
 
 ### Christmas graphics pack
 

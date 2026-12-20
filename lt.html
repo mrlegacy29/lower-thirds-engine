@@ -3324,6 +3324,27 @@ const PB_END_OPTS=[["loop","Loop"],["hold","Hold the last frame"],["fadeout","Fa
 function pbEnd(d){ const e=d&&d.playback&&d.playback.end; return PB_ENDS.indexOf(e)>=0?e:"loop"; }
 function pbFade(d){ const f=Number(d&&d.playback&&d.playback.fade); return isFinite(f)?Math.max(0,Math.min(10000,f)):800; }
 function motionOn(d){ const P=d&&d._play; return !!P&&(P.state==="play"||P.state==="pause"); }
+/* WHAT A TAKE RE-PLAYS. A Take used to re-play the entrance of every layer on air, so
+   switching the logo on, or fixing a name, sent the verse already on screen through its
+   entrance again. Now only the layers the Take changes play it: a layer whose own settings
+   differ, a new one, one switched on, and the layers attached to a changed (or removed)
+   layer, since their look comes from it. A new theme changes how every layer looks, so it
+   re-plays them all. The player's state (_play) and the over-the-clear hint (_clearOver)
+   don't count: the player and the clear gate deal with those, and Play on a background
+   loop is no reason to fade it in again. The console's Program monitor and the output
+   page both use this, on the Program before the Take and the one it sends. */
+function takeChanged(prev,next){
+  const els=(c)=>((c&&c.elements)||[]).filter(Boolean);
+  const sig=(e)=>{ const x=clone(e); delete x._clearOver; delete x._play; return stableJSON(x); };
+  const out=new Set();
+  if(stableJSON((prev&&prev.theme)||null)!==stableJSON((next&&next.theme)||null)){ els(next).forEach(e=>out.add(e.id)); return out; }
+  const old=new Map(els(prev).map(e=>[e.id,sig(e)]));
+  els(next).forEach(e=>{ if(old.get(e.id)!==sig(e)) out.add(e.id); });
+  const nextIds=new Set(els(next).map(e=>e.id));
+  const owners=els(next).filter(e=>out.has(e.id)).concat(els(prev).filter(e=>!nextIds.has(e.id)));
+  owners.forEach(e=>{ (Array.isArray(e.attach)?e.attach:[]).forEach(a=>{ if(a&&a.to) out.add(a.to); }); });
+  return out;
+}
 // Seconds into the clip the player says it should be at, before looping or the end (null: no player)
 function playRaw(P,now){
   if(!P) return null;
@@ -5034,10 +5055,12 @@ function createStage(scaler,opts){
     // repeatedly while the operator may be mid-drag on the preview stage.
     if(!interactive) renderAll(); }
   // Re-play entrance on visible content elements (used by TAKE so animation changes are visible).
-  // Persistent / always-on elements (logos, watermarks) are intentionally skipped.
-  function replayVisible(){
+  // Persistent / always-on elements (logos, watermarks) are intentionally skipped. With `only`
+  // (a Set of ids, from takeChanged) just those layers re-play; the rest stay as they are.
+  function replayVisible(only){
     (cfg&&cfg.elements||[]).forEach(d=>{ if(!d)return;
       if(d.vis==="always")return;
+      if(only&&!only.has(d.id))return;
       const r=renderers.get(d.id); if(r&&r.isVisible())r.replay();
     });
   }
@@ -5386,6 +5409,7 @@ if(isOutput){
   bus.subscribe((cfg)=>{
     const merged=deepMerge(defaultConfig(),cfg||{});   // backfill out/conn so a partial broadcast can't throw on-air
     const connChanged=stableJSON(merged.conn)!==stableJSON(program.conn);
+    const before=program;      // what the Take changed is worked out against this (takeChanged)
     program=merged; applyBg(document.body,program.out.bg); stage.setConfig(program); stage.setHistory(history);
     pp.setWantTimers(wantsPpTimers(merged));
     // re-subscribe only when the source list actually changed, so a Take doesn't
@@ -5400,7 +5424,7 @@ if(isOutput){
       if(!program.conn.host) stage.setCleared("none");
       else pp.connect(program.conn.host,program.conn.port,program.conn.pollMs); }
     if(merged._clearHist && merged._clearHist!==lastClearHist){ lastClearHist=merged._clearHist; history.length=0; histSkipRef=lastLiveRef; everShown=false; stage.setHistory(history); stage.setHeaderHold(false); }  // manual "Clear list": drop the HEADER too, or a bare plate is left on air
-    if(merged._take && merged._take!==lastTake){ lastTake=merged._take; stage.replayVisible(); }
+    if(merged._take && merged._take!==lastTake){ lastTake=merged._take; stage.replayVisible(takeChanged(before,merged)); }
   });
   /* AN UPDATE REACHES OBS BY ITSELF. The app updates its own files (hotupdate.js); after
      the restart the relay serves a newer lt.html, but OBS keeps running the page it loaded
@@ -5433,7 +5457,7 @@ if(isOutput){
   window.addEventListener("obsSourceActiveChanged",(e)=>{ bus.setLive(!!(e&&e.detail&&e.detail.active)); });
   // storage event (same browser, other tab)
   window.addEventListener("storage",(e)=>{ if(e.key===LS_PROGRAM&&e.newValue){ try{const c=JSON.parse(e.newValue);
-    const cc=stableJSON(c.conn)!==stableJSON(program.conn); program=deepMerge(defaultConfig(),c);
+    const cc=stableJSON(c.conn)!==stableJSON(program.conn); const before=program; program=deepMerge(defaultConfig(),c);
     applyBg(document.body,program.out.bg); stage.setConfig(program); stage.setHistory(history);
     // Same wiring as the SSE path. This localStorage fallback is what runs when the
     // relay isn't reachable, and it used to skip both of these — so a PP-timer clock
@@ -5446,7 +5470,7 @@ if(isOutput){
     if(cc){pp.stop(); if(!program.conn.host) stage.setCleared("none");
       else pp.connect(program.conn.host,program.conn.port,program.conn.pollMs);}
     if(c._clearHist && c._clearHist!==lastClearHist){ lastClearHist=c._clearHist; history.length=0; histSkipRef=lastLiveRef; everShown=false; stage.setHistory(history); stage.setHeaderHold(false); }
-    if(c._take && c._take!==lastTake){ lastTake=c._take; stage.replayVisible(); } }catch(err){} } });
+    if(c._take && c._take!==lastTake){ lastTake=c._take; stage.replayVisible(takeChanged(before,program)); } }catch(err){} } });
 
   const ro=new ResizeObserver(()=>fitScaler(scaler,rootStage)); ro.observe(rootStage); fitScaler(scaler,rootStage);
 }
@@ -6697,12 +6721,13 @@ if(!isOutput){
       e.preventDefault(); b.click();
     });
   }
-  $("btnTrans").onclick=()=>{ _takeNonce=Math.max(Date.now(),_takeNonce+1);   // strictly increasing: a same-ms double-take still replays on Output
+  $("btnTrans").onclick=()=>{ _takeNonce=Math.max(Date.now(),_takeNonce+1);   // strictly increasing: a same-ms double-take still counts as a Take on Output
     // Preview's player goes to air with everything else (the same _play, so a clip Preview
     // left alone keeps running where it is). A clip Preview has no player state for (a config
     // from before the player moved to Preview) keeps Program's running, so a Take of a new
     // verse never restarts or stops the background loop.
     const running=new Map(); ((program&&program.elements)||[]).forEach(e=>{ if(e&&motionOn(e)) running.set(e.id,{p:e._play,src:(e.box||{}).mediaSrc}); });
+    const before=program;
     program=clone(preview); program._take=_takeNonce;
     (program.elements||[]).forEach(e=>{ const r=e&&running.get(e.id);
       if(r&&!e._play&&e.visible!==false&&(e.box||{}).mediaSrc===r.src) e._play=r.p; });
@@ -6712,7 +6737,7 @@ if(!isOutput){
         _takeFail=(SERVED&&r&&r.ok===false)?(r.msg||"Take failed"):""; updateTakeState(); }); }
     if(stableJSON(program.conn)!==_ppConnSig) startConsolePP();   // keep the console poller on the host we just published
     applyBg(pgMon,program.out.bg); pgStage.setConfig(program); pgStage.setHistory(liveLog);
-    pgStage.replayVisible();                 // re-play entrances so animation changes are visible on Program
+    pgStage.replayVisible(takeChanged(before,program));   // re-play the entrances of the layers this Take changed (the output page does the same)
     // flashTrans() used to run here, unconditionally — the operator saw success before the
     // publish had even resolved. The onStatus handler now flashes green on a confirmed send
     // and red on a refusal.
