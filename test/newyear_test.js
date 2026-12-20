@@ -569,7 +569,31 @@ const local = (...a) => new Date(...a).getTime();
       ok(f + ': loads the medallion from its own folder', /<script src="medallion\.js"><\/script>/.test(fs.readFileSync(path.join(OVL_DIR, f), 'utf8')));
     const fw = fs.readFileSync(path.join(OVL_DIR, 'fireworks.js'), 'utf8');
     ok('fireworks.js keeps a ceiling on sparks and paper, and holds still for reduced motion', /MAX_SPARKS = \d+, MAX_PAPER = \d+/.test(fw) && /prefers-reduced-motion/.test(fw));
-    ok('no glasses, bottles or toasts anywhere in the pack', !fs.readdirSync(OVL_DIR).some(f => /champagne glass|bottle|toast|\bcheers\b|wine/i.test(fs.readFileSync(path.join(OVL_DIR, f), 'utf8'))));
+    ok('no glasses, bottles or toasts anywhere in the pack', !fs.readdirSync(OVL_DIR).filter(f => /\.(html|js|json|css)$/.test(f))
+       .some(f => /champagne glass|bottle|toast|\bcheers\b|wine/i.test(fs.readFileSync(path.join(OVL_DIR, f), 'utf8'))));
+  }
+
+  /* ======================================================= the media list */
+  // overlays/newyear/media.json: the stills and videos tools/render-newyear-media.js made,
+  // which the Media bin lists under the pack (the files are in the pack store, not here).
+  if (fs.existsSync(path.join(OVL_DIR, 'media.json'))) {
+    const med = JSON.parse(fs.readFileSync(path.join(OVL_DIR, 'media.json'), 'utf8'));
+    const { items, seconds } = require(path.join(ROOT, 'tools', 'render-newyear-media.js'));
+    const want = items().flatMap(it => (it.still ? [it.id] : []).concat(it.video ? [it.id + '-video'] : []));
+    const got = (med.items || []).map(e => e.id);
+    ok('media.json is the New Year pack\'s list', med.format === 'lt-pack-media' && med.version === 1 && med.pack === 'newyear');
+    ok('media.json lists everything the renderer makes, in its order' + (JSON.stringify(got) === JSON.stringify(want) ? '' :
+       ' — missing: ' + want.filter(x => !got.includes(x)).slice(0, 5).join(',')), JSON.stringify(got) === JSON.stringify(want));
+    const bad = (med.items || []).filter(e => !/^[0-9a-f]{64}$/.test(e.sha256) || !(e.bytes > 0) || e.file !== 'newyear-' + e.item + '.' + e.ext ||
+      !fs.existsSync(path.join(OVL_DIR, e.thumb)) || e.w !== 1920 || e.h !== 1080 ||
+      { png: 'image/png', webm: 'video/webm', mp4: 'video/mp4' }[e.ext] !== e.mime || (e.kind === 'video') !== /webm|mp4/.test(e.ext));
+    ok('every entry has its hash, size, file name, shape and thumbnail' + (bad.length ? ' — not: ' + bad.map(e => e.id).slice(0, 5).join(',') : ''), bad.length === 0);
+    ok('the see-through pieces are see-through (frames, plates, the fireworks layer)', (med.items || []).filter(e => /^(frame|plate|celebrate)-/.test(e.item))
+       .every(e => e.alpha === true && (e.kind === 'image' || e.ext === 'webm')));
+    ok('the videos are as long as the renderer says', (med.items || []).filter(e => e.kind === 'video').every(e => {
+       const it = items().find(i => i.id === e.item); return it && (it.video.loop ? e.loop && e.dur === it.video.loop : e.dur === (it.video.reveal ? 7 : it.video.length)); }));
+    ok('the midnight video is the last minute and the celebration', (med.items || []).some(e => e.id === 'midnight-midnight-video' && e.dur === 90) &&
+       seconds(items().find(i => i.id === 'midnight-midnight')) === 90);
   }
 
   fs.rmSync(tmp, { recursive: true, force: true });

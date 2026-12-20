@@ -871,6 +871,92 @@ empty to hide the countdown. Both pages say "Victory World Outreach" (`church=` 
 `thanks=` on the closing slate) and turn the church medallion in a gold bezel at the centre of the gold rule
 (`logo=off` puts the small star back; `coin=white` for the white coin).
 
+### New Year's Eve graphics pack
+
+Everything for a watch-night service, in three colourways that share one layout:
+**Midnight & Gold** (navy and warm gold), **Black & Champagne** (onyx and pale
+champagne gold) and **Silver & Royal Blue**, each in two tones, **Classic** and the
+quieter **Refined**. Type is Georgia; the countdown figures are Helvetica / Arial.
+
+**Lower thirds (inside the app).** Open **Seasonal packs → New Year's Eve** and click
+a look to load it into Preview. There are 30: for each colourway, **plated** (a panel
+behind every line), **Text only** (no panel, a soft dark feather behind the words),
+**Framed** (made for the edge frame below), **Night sky background** and **Night sky,
+text only** (the same lower thirds over a full-screen night sky), each Classic and
+Refined. **Add all to my presets** puts them in a "New Year's Eve" folder.
+
+| Layer | Notes |
+|-------|-------|
+| Scripture | Follows the live ProPresenter slide (needs a reference). |
+| Quote | **Off.** A quote and its author in the verse's place (Tennyson's "Ring out the old…" to start). Turn it on and the Scripture off for the moment. |
+| Song lyrics | Follows the live slide, centred low. It goes down by itself whenever the live slide has a scripture reference, so a verse and a lyric never share the screen. Use **Shows on** to bind it to your song group. |
+| Name / title | "Pastor Name / Lead Pastor": edit before the service. |
+| Message title | Top left. |
+| Scripture reference list | "Tonight's Readings". |
+| Midnight countdown | **Off.** A corner clock to midnight that reads **Happy New Year!** at zero and stays up through ProPresenter clears: keep the camera up and the clock in the corner. |
+| Happy New Year greeting | **Off.** "Happy New Year! from Victory World Outreach", top right. |
+| Give / connect QR | **Off.** "Year-End Giving": put your link in first. |
+
+**OBS scenes.** In **Seasonal packs → New Year's Eve → OBS scenes**, pick the scene and
+its settings, then **Copy** the address into an OBS **Browser Source** (1920×1080,
+**Local file** unticked). Every scene takes the colourway (`theme=`, or `style=` on the
+frame) and `tone=refined`; the slates also take `bg=clear` (a see-through panel over the
+camera, `place=lower` to drop it), `frame=<colourway>` (the edge frame round them),
+`logo=off` (a star in place of the medallion), `coin=white` and `sparkle=off`.
+
+| File | Use it for | Where |
+|------|------------|-------|
+| `frame.html` | The edge frame: "Happy New Year! ✦ 2027" on the crest (`greeting=`, `year=`), the medallion in a corner badge (`logo=`, `badge=seal / starburst / laurel`). **Load the matching look** gives the Framed lower thirds: the verse rises on the frame's own plate. `fill=backdrop` fills the middle with the night sky. | Above the camera, below lyrics and lower thirds |
+| `backdrop.html` | A moving night sky: stars, drifting lights, distant fireworks (Classic). | Bottom of the scene |
+| `midnight.html` | **The countdown to midnight** (below). | Its own scene |
+| `countdown.html` | A 5- or 3-minute countdown (`min=5` / `min=3`) that ends on "Our service is beginning" (`end=`). It counts from when it is shown: tick **Refresh browser when scene becomes active**. | Its own scene |
+| `preservice.html` | Before the service: Welcome to Victory World Outreach, Watch Night Service (with `time=22:00`, "Tonight at 10:00 PM" and a countdown to it), and four verses (KJV) about the new year (`verses=off` leaves them out). | Its own scene |
+| `postservice.html` | After the service: Happy New Year 2027, thank you for worshiping with us, the next service (`next=`, `when=`), and your website / giving (`web=`, `give=`) when you fill them in. | Its own scene |
+| `celebrate.html` | Fireworks and confetti over a see-through screen (`amount=0.5` – `2`, `burst=once`). Tick **Refresh browser when scene becomes active**. | Top of the scene, at midnight |
+
+Source order in a scene, top to bottom: fireworks layer (only at midnight), ProPresenter
+lyrics, Lower Thirds (`http://localhost:7777/output`), New Year frame, camera (or the
+night sky).
+
+**Watch night, step by step.**
+
+1. Walk-in: the **Before the service** scene, with your start time (`time=22:00`).
+2. Five (or three) minutes out: the **countdown** scene; the service starts when it says
+   so.
+3. The service: camera, frame and lower thirds. Turn on the **Midnight countdown** layer
+   when you want the clock in the corner.
+4. Around 11:50 PM: the **Countdown to midnight** scene. It counts to 00:00 on 1 January
+   by **this PC's clock**, so check the time zone and that Windows / macOS has synced the
+   time that afternoon. The last ten seconds are one big number each; at midnight it says
+   **Happy New Year! 2027** and the fireworks start, and they stay up until you change
+   scene. Leave it in its own scene all night (it is right whenever it is shown).
+5. After: the **After the service** scene.
+
+**Rehearse any day.** Add `rehearse=60` to the midnight address (the console has a box
+for it) and the page opens 60 seconds before midnight and plays the end exactly as it
+will run, fireworks and all. **Take it off for the night**: with it, the page is not
+counting to the real midnight.
+
+**Pictures and videos** for ProPresenter or a media source: **Stills, videos & look
+files…** opens the pack in the Media bin: the frames and plates (see-through), the night
+skies, the 5- and 3-minute countdowns, **the last minute to midnight with the
+celebration** (90 seconds: start it at exactly 23:59:00), Happy New Year stills, the
+before / after slide loops and the fireworks layer (see-through), every colourway. The
+slates and countdown videos are the Classic tone.
+
+```
+http://localhost:7777/overlays/newyear/frame.html?tone=classic&style=royal&logo=bottomleft&badge=starburst&coin=black&fill=none
+http://localhost:7777/overlays/newyear/midnight.html?theme=midnight&frame=midnight
+http://localhost:7777/overlays/newyear/countdown.html?min=3&theme=champagne&bg=clear&place=lower
+http://localhost:7777/overlays/newyear/preservice.html?theme=royal&time=22:00
+http://localhost:7777/overlays/newyear/celebrate.html?theme=midnight&burst=once
+```
+
+*Changing the frame:* the plates are cut from `overlays/newyear/frame.html`. After editing
+it, run `node tools/render-newyear-plates.js`, then `node tools/build-newyear-looks.js`;
+`npm test` fails while a plate is out of date. `node tools/render-newyear-media.js`
+re-renders the media (`--list` shows what and how long).
+
 When a new version is published, the app downloads it by itself and shows **Update
 ready → Restart now**. See [Updates: a restart, not a reinstall](#updates-a-restart-not-a-reinstall).
 
