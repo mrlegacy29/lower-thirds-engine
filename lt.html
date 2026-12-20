@@ -229,6 +229,7 @@
   .fld{font-size:12px;color:var(--muted);display:block;margin:12px 0 6px;font-weight:550}
   .fld:first-child{margin-top:4px}
   .hint{font-size:12px;color:var(--faint);margin:8px 0 0;line-height:1.5}
+  #ppHelp{color:var(--muted)} #ppHelp b{color:var(--ink)} #ppHelp .pptried{color:var(--faint);font-size:11.5px}
   .row{display:flex;align-items:center;gap:10px;margin:8px 0}
   .row.split>*{flex:1;min-width:0}
   .empty{color:var(--faint);font-size:12.5px;padding:10px 2px;line-height:1.5}
@@ -1684,6 +1685,58 @@ function ppAddrProblem(h){
   }
   if(!/^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(h)) return "That address has a character an IP can't have";
   return "";
+}
+/* Why ProPresenter isn't answering, in words an operator can act on. `info` is what the
+   poller saw: {tried:[{host,code,loopback}]} from the relay when no address it tried took a
+   connection (the relay tries this computer's loopback too when the IP is this computer's
+   own), {status,via} when something answered but not with ProPresenter's API, {timeout:true}
+   when the console gave up waiting. Returns {status, lead, fix, tried, short}. */
+function ppReachHelp(info,host,port,mac){
+  info=info||{}; host=String(host||""); port=String(port||"");
+  const at=host+":"+port;
+  const BLOCK=/^(EHOSTUNREACH|ENETUNREACH|EPERM|EACCES)$/;
+  // IPv6 loopback on a computer without IPv6 says nothing about ProPresenter
+  const tried=(info.tried||[]).filter(t=>t&&t.code&&!(t.loopback&&/^(EAFNOSUPPORT|EADDRNOTAVAIL)$/.test(t.code)));
+  const word=(c)=>c==="ECONNREFUSED"?"refused":BLOCK.test(c)?(mac?"blocked by macOS":"no route")
+    :c==="ETIMEDOUT"?"no answer":/^(ENOTFOUND|EAI_AGAIN)$/.test(c)?"name not found":String(c);
+  const lan=tried.filter(t=>!t.loopback), loop=tried.filter(t=>t.loopback);
+  const here=loop.length>0;                       // the relay only tries loopback for this computer
+  const has=(arr,re)=>arr.some(t=>re.test(t.code));
+  const R={status:"No response",short:"ProPresenter: no response",lead:"Nothing answered at "+at+".",
+    fix:"In ProPresenter \u2192 Settings \u2192 Network, Enable Network must be on, and the IP and Port there must match these."
+      +(mac?" On a Mac, also allow Lower Thirds Engine in System Settings \u2192 Privacy & Security \u2192 Local Network.":""),
+    tried:tried.length?("Tried "+tried.map(t=>(t.host.indexOf(":")>=0?"["+t.host+"]":t.host)+" ("+word(t.code)+")").join(", ")+"."):""};
+  if(info.via&&info.status){
+    R.status="Not ProPresenter"; R.short="ProPresenter: wrong port?";
+    R.lead="Something answered at "+at+", but not ProPresenter's API (HTTP "+info.status+").";
+    R.fix="Use the Port from ProPresenter \u2192 Settings \u2192 Network, and check ProPresenter is version 7.9 or newer.";
+  } else if(info.timeout&&!tried.length){
+    R.status="No answer"; R.lead="ProPresenter didn't answer at "+at+" in time.";
+    R.fix="If it is opening a big presentation it will connect by itself. Otherwise check the IP and Port.";
+  } else if(has(lan,BLOCK)||(mac&&here&&has(lan,/^ETIMEDOUT$/))){
+    if(mac){
+      R.status="Blocked by macOS"; R.short="ProPresenter: blocked by macOS";
+      R.lead="macOS is blocking Lower Thirds Engine from the local network, so it can't reach "+at+".";
+      R.fix="Open System Settings \u2192 Privacy & Security \u2192 Local Network, turn on Lower Thirds Engine, then quit and reopen this app.";
+    } else {
+      R.status="No route"; R.lead="This computer has no route to "+host+".";
+      R.fix="Check the IP in ProPresenter \u2192 Settings \u2192 Network, and that both computers are on the same network.";
+    }
+  } else if(tried.length&&tried.every(t=>t.code==="ECONNREFUSED")){
+    R.status="Not listening"; R.short="ProPresenter: not listening";
+    R.lead=here?("Nothing on this computer is listening on port "+port+".")
+      :(host+" is there, but nothing on it is listening on port "+port+".");
+    R.fix="In ProPresenter \u2192 Settings \u2192 Network, check the Port is "+port
+      +", then turn Enable Network off and on again: ProPresenter sometimes doesn't start its network when it opens.";
+  } else if(has(tried,/^ETIMEDOUT$/)){
+    R.status="No answer";
+    R.fix="Check the IP is the ProPresenter computer's (ProPresenter \u2192 Settings \u2192 Network). A firewall on that computer can also block port "+port+".";
+  } else if(has(tried,/^(ENOTFOUND|EAI_AGAIN)$/)){
+    R.status="Name not found"; R.short="ProPresenter: name not found";
+    R.lead="There's no computer called "+host+" on this network.";
+    R.fix="Type the IP address from ProPresenter \u2192 Settings \u2192 Network instead.";
+  }
+  return R;
 }
 function migrateConnHost(cfg){
   const c=cfg&&cfg.conn; if(!c||typeof c.host!=="string"||!c.host) return cfg;
@@ -3146,15 +3199,21 @@ function createPP(opts){
     if(!running || myGen!==gen) return;
     const ctl=(typeof AbortController!=="undefined")?new AbortController():null;
     const sig=ctl?ctl.signal:undefined;
-    const watchdog=setTimeout(()=>{ try{ ctl&&ctl.abort(); }catch(e){} }, Math.max(2000,(pollMs||200)*8));
+    const watchdog=setTimeout(()=>{ try{ ctl&&ctl.abort(); }catch(e){} }, Math.max(3500,(pollMs||200)*8));
     try{
       let slideText="",active=null,allClr=null,slideOk=false,layersMap=lastLayers,presPop=lastPres;
       try{
         const r=await ppGet("/v1/status/slide",sig);
         if(r.ok){ const d=await r.json(); const dd=(d&&d.data&&(d.current||d.next)?d:(d.data||d));
           const cur=dd&&dd.current; slideText=cur&&cur.text!=null?cur.text:""; slideOk=true; opts.onReach&&opts.onReach(true); }
-        else { opts.onReach&&opts.onReach(false); }
-      }catch(e){ opts.onReach&&opts.onReach(false,e); }
+        else {
+          // What the relay found (see ppReachHelp): which address answered, or what each
+          // address it tried said.
+          const info={status:r.status,via:(r.headers&&r.headers.get&&r.headers.get("X-LT-PP"))||""};
+          if(r.status===502&&!info.via){ try{ const j=await r.json(); if(j&&Array.isArray(j.tried)) info.tried=j.tried; }catch(e){} }
+          opts.onReach&&opts.onReach(false,info);
+        }
+      }catch(e){ opts.onReach&&opts.onReach(false,{timeout:!!(e&&e.name==="AbortError")}); }
       if(!running || myGen!==gen) return;
       // A failed slide poll (network blip / PP busy) must NOT blank the on-air verse:
       // hold the last good state and try again next tick.
@@ -5288,18 +5347,21 @@ if(!isOutput){
   const pp=createPP({onUpdate:onSlide, onSignals:(s)=>renderClearDiag(s), onDeck:ppLibMerge,
     // Live timers feed BOTH monitors so a mirrored PP countdown previews correctly.
     onTimers:(t)=>{ pvStage.setTimers(t); pgStage.setTimers(t); },
-    onReach:(ok)=>{ const dot=$("connDot"); if(dot)dot.className="dot "+(ok?"ok":"err");
-      $("stStatus")&&($("stStatus").textContent=ok?"Connected":"No response");
-      const hp=$("ppHelp"); if(hp){ hp.style.display=ok?"none":"";
-        if(!ok){ hp.textContent="";
-          hp.append("Nothing answered at ",el("b",{text:String(preview.conn.host)+":"+String(preview.conn.port)}),
-            ". In ProPresenter \u2192 Settings \u2192 Network, ",el("b",{text:"Enable Network"}),
-            " must be on, and the IP and Port there must match these. On a Mac, also allow Lower Thirds Engine in System Settings \u2192 Privacy & Security \u2192 ",
-            el("b",{text:"Local Network"}),"."); } }
+    onReach:(ok,info)=>{ const dot=$("connDot"); if(dot)dot.className="dot "+(ok?"ok":"err");
+      // The reason, not just "no response": what the relay saw at each address it tried.
+      const R=ok?null:ppReachHelp(info,preview.conn.host,preview.conn.port,/Mac/.test(String(navigator.platform||navigator.userAgent||"")));
+      // Polled every ~100 ms: repaint only on a change, remembered on each element (Setup is
+      // built later than the first poll, and rebuilt whenever its panel is).
+      const sig=ok?"ok":JSON.stringify(R);
+      const st=$("stStatus"); if(st&&st.dataset.sig!==sig){ st.dataset.sig=sig; st.textContent=ok?"Connected":R.status; }
+      const hp=$("ppHelp"); if(hp&&hp.dataset.sig!==sig){ hp.dataset.sig=sig; hp.style.display=ok?"none":"";
+        hp.textContent="";
+        if(!ok){ hp.append(el("b",{text:R.lead})," ",R.fix);
+          if(R.tried) hp.append(el("br"),el("span",{class:"pptried",text:R.tried})); } }
       const od=$("opConnDot"); if(od)od.className="ops-dot "+(ok?"ok":"err");
-      const ot=$("opConnTxt"); if(ot)ot.textContent=ok?"ProPresenter connected":"ProPresenter: no response";
+      const ot=$("opConnTxt"); if(ot)ot.textContent=ok?"ProPresenter connected":R.short;
       const oc=$("opConn"); if(oc) oc.title=ok?("ProPresenter answers at "+preview.conn.host+":"+preview.conn.port)
-        :("ProPresenter isn't answering at "+preview.conn.host+":"+preview.conn.port+". Check it is open and its Network setting is on (Setup \u2192 ProPresenter connection)."); }});
+        :(R.lead+" "+R.fix+" (Setup \u2192 ProPresenter connection)"); }});
   let _ppConnSig="";
   // Poll PP timers only while some element on either side is mirroring one.
   function refreshWantTimers(){
@@ -5307,6 +5369,7 @@ if(!isOutput){
     try{ pp.setWantTimers(need(preview)||need(program)); }catch(e){}
   }
   function startConsolePP(){ pp.stop(); refreshWantTimers();
+    ["stStatus","ppHelp"].forEach(id=>{ const n=$(id); if(n) delete n.dataset.sig; });   // repaint on the next answer
     const od=$("opConnDot"), ot=$("opConnTxt"), oc=$("opConn");
     const bad=preview.conn.host?ppAddrProblem(preview.conn.host):"";
     if(bad){

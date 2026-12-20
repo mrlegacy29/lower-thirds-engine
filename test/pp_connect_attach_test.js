@@ -11,6 +11,11 @@
 //   D. the relay reaches a ProPresenter on THIS computer over loopback when the address typed
 //      is the machine's own LAN IP (macOS asks Local Network permission for that one), and
 //      "localhost" goes to 127.0.0.1 first; any other address is left as typed;
+//   F. (1.18.1) the relay races this computer's loopback addresses and the address as typed,
+//      connecting once (never a second request), remembers which answered, and when none does
+//      says what happened at each; the console turns that into the cause and the fix: macOS
+//      blocking the app (Local Network), ProPresenter not listening (its network didn't start,
+//      or another port), a wrong port that answers with something else, a name that isn't found;
 //   E. a frame's attached lower third has its own "Shows on" list in the attach row: set to
 //      "Never show" it warns, and picking a ProPresenter group there binds the attached layer
 //      itself, the same as its own card's list.
@@ -40,7 +45,8 @@ function boot(opts) {
       w.confirm = () => true; w.alert = () => {};
       w.Element.prototype.animate = function () { return { cancel() {}, finished: Promise.resolve() }; };
       w.Element.prototype.scrollIntoView = function () {};
-      w.fetch = (u) => { if (opts.fetches) opts.fetches.push(String(u)); return Promise.reject(new Error('offline')); };
+      w.fetch = opts.fetch ? ((u, o) => opts.fetch(String(u), o)) : ((u) => { if (opts.fetches) opts.fetches.push(String(u)); return Promise.reject(new Error('offline')); });
+      if (opts.platform) Object.defineProperty(w.navigator, 'platform', { configurable: true, get: () => opts.platform });
       const mon = (el) => el.id === 'pvMon' || el.id === 'pgMon';
       Object.defineProperty(w.HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return mon(this) ? 960 : 0; } });
       Object.defineProperty(w.HTMLElement.prototype, 'clientHeight', { configurable: true, get() { return mon(this) ? 540 : 0; } });
@@ -121,7 +127,8 @@ const PV = (W) => JSON.parse(W.localStorage.getItem('pplt.preview.v2'));
     ok('C: the box shows the clean address', (D.getElementById('ppHostIn') || {}).value === '192.168.0.113');
     for (let i = 0; i < 80 && !/Nothing answered/.test((D.getElementById('ppHelp') || {}).textContent || ''); i++) await sleep(100);
     const help = (D.getElementById('ppHelp') || {}).textContent || '';
-    ok('C: with nothing answering, Setup says what to check', /Nothing answered at 192\.168\.0\.113:60114/.test(help) && /Enable Network/.test(help) && /Local Network/.test(help), help.slice(0, 80));
+    // (not a Mac here, so no Local Network line: section F covers the Mac's words)
+    ok('C: with nothing answering, Setup says what to check', /Nothing answered at 192\.168\.0\.113:60114/.test(help) && /Enable Network/.test(help) && !/Local Network/.test(help), help.slice(0, 80));
     W.close();
   }
 
@@ -157,6 +164,140 @@ const PV = (W) => JSON.parse(W.localStorage.getItem('pplt.preview.v2'));
     r = await get('http://192,.168.0.113:' + fport + '/v1/status/slide');
     ok('D: an address no URL can hold is a 400, not a crash', r.code === 400, r.code);
     srv.close(); fake.close();
+  }
+
+  /* ======================================================= F. why it doesn't connect */
+  {
+    const relay = require('../relay');
+    const net = require('net');
+    const own = [];
+    Object.values(os.networkInterfaces()).forEach(l => (l || []).forEach(a => { if (a && (a.family === 'IPv4' || a.family === 4) && !a.internal) own.push(a.address); }));
+    const srv = relay.createServer(path.join(ROOT, 'lt.html'), { mediaDir: fs.mkdtempSync(path.join(os.tmpdir(), 'ltpp-')) });
+    await new Promise(r => srv.listen(0, '127.0.0.1', r));
+    const rport = srv.address().port;
+    const get = (target) => new Promise((res) => {
+      const q = http.get({ host: '127.0.0.1', port: rport, path: '/pp?target=' + encodeURIComponent(target), headers: { host: 'localhost:' + rport } }, (r) => {
+        let b = ''; r.on('data', d => b += d); r.on('end', () => { let j = null; try { j = JSON.parse(b); } catch (e) {} res({ code: r.statusCode, via: r.headers['x-lt-pp'], body: b, j }); });
+      });
+      q.on('error', (e) => res({ code: 0, body: String(e.message) }));
+    });
+    // every address the relay dials
+    const dialed = []; const realConnect = net.connect;
+    net.connect = function (o) { dialed.push(o && o.host); return realConnect.apply(this, arguments); };
+    if (own.length) {
+      // a ProPresenter that listens on the LAN address only (not on loopback)
+      let conns = 0, reqs = 0;
+      const lanOnly = http.createServer((q, r) => { reqs++; r.writeHead(200, { 'Content-Type': 'application/json' }); r.end('{"ok":true}'); });
+      lanOnly.on('connection', () => conns++);
+      await new Promise(r => lanOnly.listen(0, own[0], r));
+      const lp = lanOnly.address().port;
+      dialed.length = 0;
+      let r = await get('http://' + own[0] + ':' + lp + '/v1/status/slide');
+      ok('F: ProPresenter on this computer\'s LAN address only is still reached (loopback refused, then the address)', r.code === 200 && r.via === own[0], r.code + ' ' + r.body);
+      ok('F: ...trying loopback first', dialed[0] === '127.0.0.1' && dialed[dialed.length - 1] === own[0], dialed.join(','));
+      ok('F: ...over one connection, with one request (a GET that clears a layer is never sent twice)', conns === 1 && reqs === 1, conns + '/' + reqs);
+      dialed.length = 0;
+      r = await get('http://' + own[0] + ':' + lp + '/v1/status/layers');
+      ok('F: the next poll goes straight to the address that answered', r.code === 200 && dialed.length === 1 && dialed[0] === own[0], dialed.join(','));
+      lanOnly.close();
+      // nothing listening anywhere on this computer
+      const dead = await new Promise(res => { const t = net.createServer(); t.listen(0, '127.0.0.1', () => { const p = t.address().port; t.close(() => res(p)); }); });
+      r = await get('http://' + own[0] + ':' + dead + '/v1/status/slide');
+      const codes = (r.j && r.j.tried || []).map(t => t.host + '=' + t.code + (t.loopback ? '(lo)' : ''));
+      ok('F: nothing listening: 502 naming each address tried and what it said', r.code === 502 && r.j.error === 'pp unreachable' &&
+         r.j.tried.some(t => t.host === '127.0.0.1' && t.loopback && t.code === 'ECONNREFUSED') &&
+         r.j.tried.some(t => t.host === own[0] && !t.loopback && t.code === 'ECONNREFUSED'), codes.join(' '));
+    } else console.log('SKIP  F: no non-loopback IPv4 address here');
+    net.connect = realConnect;
+    // something answers, but it isn't ProPresenter's API
+    const other = http.createServer((q, r) => { r.writeHead(404); r.end('not here'); });
+    await new Promise(r => other.listen(0, '127.0.0.1', r));
+    let r = await get('http://127.0.0.1:' + other.address().port + '/v1/status/slide');
+    ok('F: a server that answers 404 is passed through, marked as answered (X-LT-PP)', r.code === 404 && r.via === '127.0.0.1', r.code + ' ' + r.via);
+    other.close();
+    r = await get('http://no-such-host.invalid:1025/v1/status/slide');
+    ok('F: a name that does not resolve: ENOTFOUND', r.code === 502 && r.j.tried.length === 1 && /ENOTFOUND|EAI_AGAIN/.test(r.j.tried[0].code), r.body);
+    srv.close();
+
+    // the race itself, with a stand-in for the network: an address that never answers
+    // doesn't hold up one that does, and when none answers it ends at the deadline
+    const fakeSock = (behave) => { const s = new (require('events'))(); s.destroy = () => { s.destroyed = true; }; s.removeAllListeners = require('events').prototype.removeAllListeners;
+      if (behave.connectAfter != null) setTimeout(() => s.emit('connect'), behave.connectAfter);
+      if (behave.errAfter != null) setTimeout(() => s.emit('error', Object.assign(new Error('x'), { code: behave.code })), behave.errAfter);
+      return s; };
+    const plan = {}; const started = {};
+    net.connect = function (o) { started[o.host] = Date.now(); return fakeSock(plan[o.host] || {}); };
+    const race = (hosts) => new Promise(res => { const t0 = Date.now(); relay.ppConnect(hosts, 1025, (err, sock, host, tried) => res({ err, host, tried, ms: Date.now() - t0, t0 })); });
+    plan.a = {}; plan.b = { connectAfter: 30 };
+    let x = await race(['a', 'b']);
+    ok('F: a hanging first address: the next one starts 150 ms later and wins', !x.err && x.host === 'b' && started.b - x.t0 >= 120 && x.ms < 600, JSON.stringify({ host: x.host, ms: x.ms }));
+    plan.a = { errAfter: 5, code: 'ECONNREFUSED' }; plan.b = { connectAfter: 5 };
+    x = await race(['a', 'b']);
+    ok('F: a refused first address: the next one starts at once', !x.err && x.host === 'b' && x.ms < 150, x.ms + ' ms');
+    plan.a = {}; plan.b = {};
+    x = await race(['a', 'b']);
+    ok('F: nothing answers: gives up at 3 s with ETIMEDOUT for each', !!x.err && x.ms >= 2900 && x.ms < 3800 && x.tried.every(t => t.code === 'ETIMEDOUT'), x.ms + ' ' + JSON.stringify(x.tried));
+    plan.a = { errAfter: 5, code: 'EHOSTUNREACH' };
+    x = await race(['a']);
+    ok('F: a blocked address fails fast with its code', !!x.err && x.ms < 300 && x.tried[0].code === 'EHOSTUNREACH', JSON.stringify(x.tried));
+    net.connect = realConnect;
+    ok('F: localhost tries both loopbacks; this computer\'s address tries loopback, then itself; others only themselves',
+       JSON.stringify(relay.ppHostsFor('localhost')) === '["127.0.0.1","::1"]' &&
+       (!own.length || JSON.stringify(relay.ppHostsFor(own[0])) === JSON.stringify(['127.0.0.1', '::1', own[0]])) &&
+       JSON.stringify(relay.ppHostsFor('192.168.1.95')) === '["192.168.1.95"]', JSON.stringify(relay.ppHostsFor('localhost')));
+
+    // the console's words for each cause
+    const { W } = boot(); await sleep(150);
+    const H = (info, mac) => W.ppReachHelp(info, '192.168.0.113', 60114, mac);
+    const lo = (code) => ({ host: '127.0.0.1', code, loopback: true }), lo6 = (code) => ({ host: '::1', code, loopback: true }), lan = (code) => ({ host: '192.168.0.113', code, loopback: false });
+    let h = H({ tried: [lo('ECONNREFUSED'), lo6('ECONNREFUSED'), lan('EHOSTUNREACH')] }, true);
+    ok('F: Mac, the address blocked: says macOS is blocking it and where to turn it on', h.status === 'Blocked by macOS' && /Privacy & Security \u2192 Local Network/.test(h.fix) && /quit and reopen/.test(h.fix), JSON.stringify(h));
+    ok('F: ...and lists what each address said', /127\.0\.0\.1 \(refused\)/.test(h.tried) && /\[::1\] \(refused\)/.test(h.tried) && /192\.168\.0\.113 \(blocked by macOS\)/.test(h.tried), h.tried);
+    h = H({ tried: [lo('ECONNREFUSED'), lo6('ECONNREFUSED'), lan('ETIMEDOUT')] }, true);
+    ok('F: Mac, this computer\'s own address just hangs: also Local Network', h.status === 'Blocked by macOS', h.status);
+    h = H({ tried: [lo('ECONNREFUSED'), lo6('EAFNOSUPPORT'), lan('ECONNREFUSED')] }, true);
+    ok('F: refused everywhere: ProPresenter is not listening; check the Port, turn Enable Network off and on', h.status === 'Not listening' && /this computer/.test(h.lead) && /60114/.test(h.fix) && /off and on again/.test(h.fix), JSON.stringify(h));
+    ok('F: ...a computer without IPv6 doesn\'t show [::1] as a cause', !/::1/.test(h.tried), h.tried);
+    h = W.ppReachHelp({ tried: [{ host: '192.168.1.95', code: 'ECONNREFUSED', loopback: false }] }, '192.168.1.95', 1025, false);
+    ok('F: another computer refused: it is there, nothing listens on the port', h.status === 'Not listening' && /192\.168\.1\.95 is there/.test(h.lead), h.lead);
+    h = W.ppReachHelp({ tried: [{ host: '192.168.1.95', code: 'ETIMEDOUT', loopback: false }] }, '192.168.1.95', 1025, false);
+    ok('F: another computer timed out: check the IP, or a firewall', h.status === 'No answer' && /firewall/.test(h.fix), JSON.stringify(h));
+    h = W.ppReachHelp({ tried: [{ host: '192.168.1.95', code: 'EHOSTUNREACH', loopback: false }] }, '192.168.1.95', 1025, false);
+    ok('F: Windows, no route: same network?', h.status === 'No route' && /same network/.test(h.fix) && !/macOS/.test(h.lead + h.fix), JSON.stringify(h));
+    h = H({ status: 404, via: '127.0.0.1' }, true);
+    ok('F: something else answered: wrong port, or an old ProPresenter', h.status === 'Not ProPresenter' && /HTTP 404/.test(h.lead) && /7\.9/.test(h.fix), JSON.stringify(h));
+    h = W.ppReachHelp({ tried: [{ host: 'propresenter.local', code: 'ENOTFOUND', loopback: false }] }, 'propresenter.local', 1025, false);
+    ok('F: a name nobody answers to: type the IP instead', h.status === 'Name not found' && /IP address/.test(h.fix), JSON.stringify(h));
+    h = H({ timeout: true }, true);
+    ok('F: the console gave up waiting: says so', h.status === 'No answer' && /in time/.test(h.lead), JSON.stringify(h));
+    W.close();
+
+    // end to end in the console: what the relay says lands in Setup and the header
+    let mode = 'blocked', polls = 0;
+    const fetchStub = (u) => {
+      if (!/\/pp\?target=/.test(u)) return Promise.reject(new Error('offline'));
+      polls++;
+      const hdr = (o) => ({ get: (k) => o[String(k).toLowerCase()] || null });
+      if (mode === 'ok') return Promise.resolve({ ok: true, status: 200, headers: hdr({ 'x-lt-pp': '127.0.0.1' }), json: () => Promise.resolve({ current: { text: '' } }) });
+      return Promise.resolve({ ok: false, status: 502, headers: hdr({}), json: () => Promise.resolve({ error: 'pp unreachable', port: 60114,
+        tried: [lo('ECONNREFUSED'), lo6('ECONNREFUSED'), lan('EHOSTUNREACH')] }) });
+    };
+    const seedCfg = { conn: { host: '192.168.0.113', port: 60114, pollMs: 100, _ppSeed: true }, elements: [] };
+    const B = boot({ fetch: fetchStub, platform: 'MacIntel', seed: { 'pplt.preview.v2': JSON.stringify(seedCfg) } });
+    await sleep(900);
+    tab(B.W, B.D, 'Setup'); await sleep(400);
+    const st = () => (B.D.getElementById('stStatus') || {}).textContent;
+    const help = () => B.D.getElementById('ppHelp');
+    ok('F: Setup\'s status says "Blocked by macOS"', st() === 'Blocked by macOS', st() + ' after ' + polls + ' polls');
+    ok('F: ...and its help names the fix and what was tried', help() && help().style.display !== 'none' && /Local Network/.test(help().textContent) && /blocked by macOS/.test(help().textContent), help() && help().textContent);
+    const opTxt = (B.D.getElementById('opConnTxt') || {}).textContent;
+    ok('F: the header pill says it too', opTxt === undefined || opTxt === 'ProPresenter: blocked by macOS', opTxt);
+    const node1 = help() && help().firstChild; const p0 = polls;
+    await sleep(500);
+    ok('F: the same answer poll after poll doesn\'t rebuild the help (' + (polls - p0) + ' polls)', polls - p0 >= 2 && help().firstChild === node1);
+    mode = 'ok'; await sleep(700);
+    ok('F: once ProPresenter answers: Connected, help hidden', st() === 'Connected' && help().style.display === 'none', st());
+    B.W.close();
   }
 
   /* ======================================================= E. Shows on, in the attach row */

@@ -22,8 +22,8 @@ in-app relay and GitHub-Releases auto-update.
    them in the console under **Setup → ProPresenter connection** and Connect. A new
    install starts with the church's ProPresenter already filled in (**192.168.1.95**,
    port **1025**). ProPresenter gets its address by DHCP, so it can change: if the header
-   reads **ProPresenter: no response**, check the IP and port in ProPresenter and type
-   them in. (With no address at all the header reads **ProPresenter: not set up**; click
+   says ProPresenter isn't answering, **Setup → ProPresenter connection → Status** says
+   why and what to do (see [When ProPresenter won't connect](#when-propresenter-wont-connect)). (With no address at all the header reads **ProPresenter: not set up**; click
    it to go straight there.)
 4. In OBS: add a **Browser Source**, URL **`http://localhost:7777/output`**,
    1920×1080, and turn **off** "Shutdown source when not visible." The console walks
@@ -489,6 +489,26 @@ Menu key) opens the menu on it, the arrow keys nudge it (1 px, with Shift 10 px)
   System Settings → Privacy & Security → **Local Network**.
 - **Attached lower thirds have their own Shows on**, right in the frame's attach row (see
   below).
+
+### When ProPresenter won't connect
+
+Setup's **Status** (and the header) says what the app found, not just "no response". It
+tries every way in: when the IP is this computer's own, it tries the computer's loopback
+(`127.0.0.1`, then `::1`) and the address as typed, and keeps whichever answers.
+
+| Status | What it means | What to do |
+|--------|---------------|------------|
+| **Not listening** | Nothing on that computer takes the port. | In ProPresenter → Settings → Network, check the **Port** matches, then turn **Enable Network** off and on again: ProPresenter sometimes doesn't start its network when it opens. |
+| **Blocked by macOS** | The Mac won't let the app onto the local network. | System Settings → Privacy & Security → **Local Network** → turn on **Lower Thirds Engine**, then quit and reopen the app. |
+| **No answer** | Nothing came back from that IP. | Check the IP is the ProPresenter computer's (ProPresenter → Settings → Network); a firewall there can also block the port. |
+| **Not ProPresenter** | Something answered, but not ProPresenter's API. | Use the Port from ProPresenter → Settings → Network; ProPresenter needs to be 7.9 or newer. |
+| **Name not found** | A computer name that doesn't resolve. | Type the IP address instead. |
+
+Under the advice, a grey line lists each address tried and what it said.
+
+From **1.18.1** the Mac app's program has an identity of its own. Electron apps used to share one, which can stop
+macOS asking for, or keeping, the Local Network permission. After installing 1.18.1 on a Mac,
+macOS may ask once more: click **Allow**.
 
 ### Updates: a restart, not a reinstall
 

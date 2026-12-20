@@ -213,6 +213,9 @@ function createMediaBin(opts) {
           // pushed to the cloud as is.
           if (werr) return fail(werr);
           if (ws.bytesWritten !== bytes) return fail(Object.assign(new Error("the file could not be written in full - is the disk full?"), { status: 507 }));
+          // Windows: let go of the temp file before it is renamed or removed, so it is gone
+          // by the time the answer goes out
+          if (!ws.closed) await new Promise((r) => { ws.once("close", r); ws.once("error", r); });
           try {
             if (!bytes) throw Object.assign(new Error("empty file"), { status: 400 });
             const name = sha.digest("hex") + "." + ext;
@@ -225,7 +228,7 @@ function createMediaBin(opts) {
             else await fs.promises.rename(tmp, fp);
             await fs.promises.writeFile(fp + ".crc", (crc >>> 0).toString(16).padStart(8, "0")).catch(() => {});
             resolve({ name, bytes });
-          } catch (e) { fs.promises.unlink(tmp).catch(() => {}); failed = true; reject(e); }
+          } catch (e) { failed = true; await fs.promises.unlink(tmp).catch(() => {}); reject(e); }
         });
       });
       ws.on("error", (e) => fail(e));

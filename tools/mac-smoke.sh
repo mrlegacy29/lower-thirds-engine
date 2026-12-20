@@ -70,6 +70,14 @@ echo "== architectures"
 archs="$(lipo -archs "$exe")"; echo "$archs"
 [[ "$archs" == *arm64* && "$archs" == *x86_64* ]] || fail "not universal: $archs"
 
+echo "== main executable UUID (its own, not the one every Electron app shares)"
+# macOS Local Network privacy uses it to tell apps apart (tools/mac-unique-uuid.js)
+want_uuids="$(node tools/mac-unique-uuid.js --expect "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")")"
+got_uuids="$(dwarfdump --uuid "$exe")"; echo "$got_uuids"
+while read -r arch u; do
+  grep -q "UUID: $u ($arch)" <<< "$got_uuids" || fail "the $arch executable doesn't carry its own UUID ($u)"
+done <<< "$want_uuids"
+
 echo "== signature"
 codesign --verify --deep --strict --verbose=2 "$app" || fail "signature does not verify (macOS would call the app damaged)"
 codesign -dv "$app" 2>&1 | grep -E '^(Signature|Identifier|Format)' || true
