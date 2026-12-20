@@ -362,7 +362,9 @@
   .aline{display:flex;align-items:center;gap:6px;min-width:0}
   .aline .arr{color:var(--pvink);flex:none;font-size:13px}
   .aline .aw{font-size:11.5px;color:var(--muted);flex:none}
-  .aline .lsel{flex:1 1 0}
+  .aline .lsel,.aline .ppbind{flex:1 1 0;min-width:0}
+  .aline .aw{min-width:52px}
+  .ahint.warn{color:var(--amber,#f5b041)}
   .aline.a2{padding-left:19px}
   .axe{flex:none;width:26px;height:26px;border:0;background:transparent;color:var(--faint);border-radius:6px;font-size:12px;padding:0}
   .axe:hover{color:#ff8a82;background:rgba(240,68,58,.1)}
@@ -1653,6 +1655,42 @@ function defaultConfig(){
    connection (it's shown in ProPresenter → Settings → Network). A test that needs the
    untouched blank address sets window.LT_PP_HOME = null before the page loads. */
 const PP_HOME=(typeof window!=="undefined"&&window.LT_PP_HOME!==undefined)?window.LT_PP_HOME:{host:"192.168.1.95",port:1025};
+/* The ProPresenter address is typed by hand, read off ProPresenter -> Settings -> Network.
+   A slip ("192,.168.0.113", a trailing space, "http://192.168.0.113:60114/" pasted whole)
+   made an address no URL can hold: the relay answered "bad target" and the console only
+   ever said "No response", with nothing pointing at the comma. normPPAddr cleans what a
+   person plausibly meant - commas and full stops from other keyboards become dots, spaces
+   and a scheme or path are dropped, a trailing :port is split off - and ppAddrProblem says
+   in words what is still wrong. */
+function normPPAddr(v){
+  let s=String(v==null?"":v).trim().toLowerCase();
+  s=s.replace(/^[a-z][a-z0-9+.-]*:\/\//,"");          // http://
+  s=s.replace(/[\/?#].*$/,"");                         // a path or query copied with it
+  let port=null;
+  const m=/^([^:]*):(\d{1,5})$/.exec(s);
+  if(m){ s=m[1]; const n=parseInt(m[2],10); if(n>0&&n<65536) port=n; }
+  s=s.replace(/:+$/,"").replace(/[,;\u3002\uff0e\uff61]/g,".").replace(/\s+/g,"")
+     .replace(/\.{2,}/g,".").replace(/^\.+|\.+$/g,"");
+  return {host:s,port:port};
+}
+function ppAddrProblem(h){
+  h=String(h||"");
+  if(!h) return "Enter the ProPresenter IP";
+  if(/^[\d.]+$/.test(h)){
+    const p=h.split(".");
+    if(p.length!==4) return "An IP has four numbers with dots between them, like 192.168.0.113";
+    if(p.some(x=>x===""||+x>255)) return "Each number in an IP is 0 to 255";
+    return "";
+  }
+  if(!/^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(h)) return "That address has a character an IP can't have";
+  return "";
+}
+function migrateConnHost(cfg){
+  const c=cfg&&cfg.conn; if(!c||typeof c.host!=="string"||!c.host) return cfg;
+  const a=normPPAddr(c.host);
+  if(a.host!==c.host){ c.host=a.host; if(a.port) c.port=a.port; }
+  return cfg;
+}
 function seedPPHome(cfg){
   const c=cfg&&cfg.conn; if(!c||c._ppSeed||!PP_HOME) return cfg;
   if(!String(c.host||"").trim()){ c.host=PP_HOME.host; c.port=PP_HOME.port; }
@@ -3298,7 +3336,7 @@ function createPP(opts){
     }catch(e){ /* optional enrichment — never let it affect the feed */ }
   }
   return {
-    connect(h,p,ms){ this.stop(); host=h;port=p;pollMs=ms||200;running=true;supportsLayers=true;unknownLayers=0;layerFails=0;sawNonSlide=false;prevSlideOn=false;presTells=false;
+    connect(h,p,ms){ this.stop(); host=normPPAddr(h).host;port=p;pollMs=ms||200;running=true;supportsLayers=true;unknownLayers=0;layerFails=0;sawNonSlide=false;prevSlideOn=false;presTells=false;
       lastKey="";lastSigKey="";lastActive=null;lastAllClr=null;lastLayers=null;lastPres=null;
       // A reconnect must re-offer the deck's labels: presSig is what suppresses a repeat
       // fire, and without clearing it a fresh connect to the same deck would leave the
@@ -4628,8 +4666,8 @@ if(isOutput){
 
 /* ============================================================= CONSOLE BOOTSTRAP */
 if(!isOutput){
-  let preview=seedPPHome(migrateLayout(migrateClearRule(lsGet(LS_PREVIEW,defaultConfig()))));
-  let program=seedPPHome(migrateLayout(migrateClearRule(lsGet(LS_PROGRAM, clone(preview)))));
+  let preview=migrateConnHost(seedPPHome(migrateLayout(migrateClearRule(lsGet(LS_PREVIEW,defaultConfig())))));
+  let program=migrateConnHost(seedPPHome(migrateLayout(migrateClearRule(lsGet(LS_PROGRAM, clone(preview))))));
   lsSet(LS_PREVIEW,preview); lsSet(LS_PROGRAM,program);   // persist the one-time clear-rule migration
   let presets=loadPresets();
   let cloud=null, cloudApplying=false;    // cloud sync: created at "go" below
@@ -5214,6 +5252,12 @@ if(!isOutput){
     onTimers:(t)=>{ pvStage.setTimers(t); pgStage.setTimers(t); },
     onReach:(ok)=>{ const dot=$("connDot"); if(dot)dot.className="dot "+(ok?"ok":"err");
       $("stStatus")&&($("stStatus").textContent=ok?"Connected":"No response");
+      const hp=$("ppHelp"); if(hp){ hp.style.display=ok?"none":"";
+        if(!ok){ hp.textContent="";
+          hp.append("Nothing answered at ",el("b",{text:String(preview.conn.host)+":"+String(preview.conn.port)}),
+            ". In ProPresenter \u2192 Settings \u2192 Network, ",el("b",{text:"Enable Network"}),
+            " must be on, and the IP and Port there must match these. On a Mac, also allow Lower Thirds Engine in System Settings \u2192 Privacy & Security \u2192 ",
+            el("b",{text:"Local Network"}),"."); } }
       const od=$("opConnDot"); if(od)od.className="ops-dot "+(ok?"ok":"err");
       const ot=$("opConnTxt"); if(ot)ot.textContent=ok?"ProPresenter connected":"ProPresenter: no response";
       const oc=$("opConn"); if(oc) oc.title=ok?("ProPresenter answers at "+preview.conn.host+":"+preview.conn.port)
@@ -5226,7 +5270,17 @@ if(!isOutput){
   }
   function startConsolePP(){ pp.stop(); refreshWantTimers();
     const od=$("opConnDot"), ot=$("opConnTxt"), oc=$("opConn");
-    if(preview.conn.host){ pp.connect(preview.conn.host,preview.conn.port,preview.conn.pollMs); _ppConnSig=stableJSON(preview.conn);
+    const bad=preview.conn.host?ppAddrProblem(preview.conn.host):"";
+    if(bad){
+      // An address that can't be right: say what's wrong instead of polling it and
+      // reporting "no response" forever.
+      if(od) od.className="ops-dot err"; if(ot) ot.textContent="ProPresenter: check the IP";
+      if(oc) oc.title=bad+" (Setup \u2192 ProPresenter connection).";
+      const st=$("stStatus"); if(st) st.textContent="Check the IP";
+      const dot=$("connDot"); if(dot) dot.className="dot err";
+      _clearKind="none"; pgStage.setCleared("none"); pvStage.setCleared("none"); renderLogoRow();
+    }
+    else if(preview.conn.host){ pp.connect(preview.conn.host,preview.conn.port,preview.conn.pollMs); _ppConnSig=stableJSON(preview.conn);
       if(od) od.className="ops-dot"; if(ot) ot.textContent="Connecting\u2026"; if(oc) oc.title="Connecting to ProPresenter at "+preview.conn.host+":"+preview.conn.port; }
     else {
       // say so, instead of "Connecting…" forever with nothing to connect to
@@ -5992,10 +6046,25 @@ if(!isOutput){
     };
     const rowOf=(t,tsel,lsel,onX)=>{
       const x=el("button",{class:"axe",title:"Detach: it goes back to its own look",text:"✕",onclick:(e)=>{e.stopPropagation();onX();}});
+      /* WHEN it pops up, right here. The frame is the overlay that stays up; the lower third
+         attached to it should pop up only on a ProPresenter group or label. That rule lives
+         on the attached layer's own card, further down the list, so an operator setting up
+         the frame saw "fires on never" and no way to change it from where they were. This
+         is the same list as that card's "Shows on" (ppBindSelect) and writes the same
+         layer, so the two always agree. */
+      const shows=t?ppBindSelect(t):null;
+      if(shows){ shows.classList.add("ashows"); shows.setAttribute("data-att-to",t.id); }
+      const frame="“"+(d.name||TYPE_LABELS[d.type])+"”";
+      const hint=!t?"":t.visible===false
+        ? "Set to Never show, so it won't pop up. Pick the ProPresenter group or label it should pop up on."
+        : (t.clearImmune&&!t.ppMatch)
+        ? "Always up, wearing this look while "+frame+" is on air. Pick a group or label to have it pop up only on those slides."
+        : "Pops up on "+firesOn(t)+", wearing this look while "+frame+" is on air.";
       return el("div",{class:"attrow"},[
         el("div",{class:"aline"},[el("span",{class:"arr",text:"↳"}),tsel,x]),
+        shows?el("div",{class:"aline a2"},[el("span",{class:"aw",text:"shows on"}),shows]):null,
         el("div",{class:"aline a2"},[el("span",{class:"aw",text:"wears"}),lsel]),
-        el("div",{class:"ahint",text:t?("Fires on "+firesOn(t)+", wearing this only while “"+(d.name||TYPE_LABELS[d.type])+"” is on air."):""})]);
+        el("div",{class:"ahint"+(t&&t.visible===false?" warn":""),text:hint})]);
     };
     list.forEach((a,i)=>{
       const t=targets.find(x=>x.id===a.to); if(!t) return;
@@ -6155,8 +6224,9 @@ if(!isOutput){
       // NEVER while the operator has this select focused: rebuilding a select's options
       // closes an open dropdown, and this runs on every slide change — i.e. repeatedly while
       // ProPresenter is being clicked through, which is exactly when they would be using it.
-      const sel=row.querySelector(".ppbind");
-      if(sel && sel._ppPaint && document.activeElement!==sel){ try{ sel._ppPaint(); }catch(e){} }
+      // every one in the card: its own, and the "shows on" of each lower third attached to it
+      row.querySelectorAll(".ppbind").forEach(sel=>{
+        if(sel._ppPaint && document.activeElement!==sel){ try{ sel._ppPaint(); }catch(e){} } });
     });
     refreshLayerChips();
   }
@@ -7652,19 +7722,34 @@ if(!isOutput){
   function secConnection(){
     const cn=preview.conn;
     return section("ProPresenter connection",[
-      split(rowText("ProPresenter IP",cn.host,(v)=>{cn.host=v;savePreview();},"192.168.1.100"),
-            rowText("Port",cn.port,(v)=>{cn.port=parseInt(v)||1025;savePreview();},"1025")),
-      el("p",{class:"hint",html:"ProPresenter &rarr; <b>Settings &rarr; Network</b> &rarr; enable, copy IP + port."}),
+      (function(){
+        const hi=el("input",{type:"text",id:"ppHostIn",value:cn.host||"",placeholder:"192.168.1.100",spellcheck:"false",autocomplete:"off"});
+        const pi=el("input",{type:"text",id:"ppPortIn",value:cn.port||"",placeholder:"1025",inputmode:"numeric",autocomplete:"off"});
+        const note=el("p",{class:"hint",id:"ppAddrNote",style:"color:var(--amber,#f5b041);display:none"});
+        const showNote=()=>{ const t=cn.host?ppAddrProblem(cn.host):""; note.textContent=t; note.style.display=t?"":"none"; };
+        hi.oninput=()=>{ const a=normPPAddr(hi.value); cn.host=a.host; if(a.port){ cn.port=a.port; pi.value=a.port; } savePreview(); };
+        // On leaving the box, show the address the app will really use ("192,.168.0.113"
+        // becomes "192.168.0.113"), so a slip is visible instead of silently failing.
+        hi.onchange=()=>{ hi.value=cn.host||""; showNote(); };
+        pi.oninput=()=>{ cn.port=parseInt(String(pi.value).replace(/\D+/g,""),10)||1025; savePreview(); };
+        pi.onchange=()=>{ pi.value=cn.port; };
+        setTimeout(showNote,0);
+        return el("div",null,[split(el("div",null,[el("label",{class:"fld",text:"ProPresenter IP"}),hi]),
+                                    el("div",null,[el("label",{class:"fld",text:"Port"}),pi])),note]);
+      })(),
+      el("p",{class:"hint",html:"ProPresenter &rarr; <b>Settings &rarr; Network</b> &rarr; turn on <b>Enable Network</b>, then copy its <b>IP Address</b> and <b>Port</b> here. ProPresenter on this same computer? <b>localhost</b> works as the IP."}),
       rowRange("Poll rate (ms)",cn.pollMs,80,1000,20,"ms",(v)=>{cn.pollMs=v;savePreview();}),
       // With an empty IP this silently tore down a working feed and then had nothing to
       // connect to, while the status line kept its last value ("ProPresenter connected").
       el("div",{class:"row"},[el("button",{class:"btn primary full",text:"Connect / reconnect",onclick:(e)=>{
         if(!(cn.host||"").trim()){ flash(e.currentTarget,"Enter the ProPresenter IP first"); return; }
-        startConsolePP(); }})]),
+        const bad=ppAddrProblem(cn.host); if(bad) flash(e.currentTarget,bad);
+        startConsolePP(); }})]),          // with a bad address this stops polling and says why
       el("div",{class:"grp"},[el("div",{class:"gh",text:"Status"}),
         statLine("Status","stStatus","Not connected"),
         statLine("Slide","stSlide","\u2014"),
-        statLine("Clear detect","stLayer","\u2014")]),
+        statLine("Clear detect","stLayer","\u2014"),
+        el("p",{class:"hint",id:"ppHelp",style:"display:none"})]),
       el("p",{class:"hint",html:"<b>Clear detect</b> is how the app sees ProPresenter's clear keys. <i>n/a (text mode)</i> means this version doesn't report layers, so the app watches for empty slide text instead."}),
       el("div",{class:"grp"},[el("div",{class:"gh",text:"Clear keys (F1 / F2) and the verse list"}),
         el("p",{class:"hint",html:"<b>Clear Slide (F2)</b> takes the verse off and keeps the list of earlier verses up. <b>Clear All (F1)</b> empties the list too. These settings decide how the app tells the two apart."}),

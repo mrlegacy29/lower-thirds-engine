@@ -287,7 +287,7 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
     ok('the scripture\'s card says what it wears and when', /Wears “Frame - Santa Suit” while “.*Santa.*” is on air/.test((scRow().querySelector('.lwear') || {}).textContent || ''));
     const ar = frameRow().querySelector('.attrow');
     ok('the attachment row shows the target, the look and when it fires', !!ar && ar.querySelector('select.atgt').value === sc.id &&
-       ar.querySelector('select.alook').value === 'auto:christmas:frame-santa.json' && /Fires on any slide/.test(ar.querySelector('.ahint').textContent));
+       ar.querySelector('select.alook').value === 'auto:christmas:frame-santa.json' && /Pops up on any slide/.test(ar.querySelector('.ahint').textContent));
 
     // switching the frame re-pairs the plate
     choose(W, frameRow().querySelector('.lopts select.lsel'), 'pk:christmas:frame-tinsel');

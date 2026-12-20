@@ -17,7 +17,8 @@ in-app relay and GitHub-Releases auto-update.
    "unrecognized app" notice → **More info → Run anyway**; that's expected for an
    unsigned build.) **Mac:** see [Installing on a Mac](#installing-on-a-mac).
 2. Open the app. The operator console loads.
-3. In ProPresenter: **Settings → Network → enable**, note the IP + port; enter
+3. In ProPresenter: **Settings → Network → enable**, note the IP + port (ProPresenter on
+   the same computer: the IP shown there works, and so does `localhost`); enter
    them in the console under **Setup → ProPresenter connection** and Connect. A new
    install starts with the church's ProPresenter already filled in (**192.168.1.95**,
    port **1025**). ProPresenter gets its address by DHCP, so it can change: if the header
@@ -466,6 +467,25 @@ Menu key) opens the menu on it, the arrow keys nudge it (1 px, with Shift 10 px)
   download is cancelled, and it says so when the disk is full instead of keeping half a
   file. A **DeckLink** output stopped while it was still starting now stops cleanly.
 
+### What 1.17.1 fixes
+
+- **The ProPresenter address is cleaned up as you type.** A slip like `192,.168.0.113` (a
+  comma), spaces, or a whole pasted `http://192.168.0.113:60114/...` becomes
+  `192.168.0.113`, and a pasted port goes into the Port box. When you leave the box it shows
+  the address the app will really use. An address that still can't be right
+  (`192.168.0`, a number over 255) says what's wrong under the box, and the status says
+  **Check the IP** instead of **No response**. An address saved with a slip in it is fixed
+  the next time the app starts.
+- **ProPresenter on the same computer.** When the IP you type is this computer's own
+  address (ProPresenter and the app on one laptop), the app reaches ProPresenter directly
+  on the computer, so the Mac's Local Network permission and firewalls don't get in the way.
+  You can also type **localhost** as the IP.
+- **When nothing answers**, Setup says what to check: **Enable Network** in ProPresenter,
+  the IP and Port matching ProPresenter's, and on a Mac, Lower Thirds Engine allowed under
+  System Settings → Privacy & Security → **Local Network**.
+- **Attached lower thirds have their own Shows on**, right in the frame's attach row (see
+  below).
+
 ### Linked graphics: a frame with its own lower thirds
 
 A graphic layer can carry **attached lower thirds**. Put a frame on an Image / Media
@@ -477,9 +497,14 @@ frame's border). While the frame is on air:
 - when it fires, it uses the frame's plate instead of its own look.
 
 Take the frame down and the scripture goes back to its own look. Switch the frame to another
-one and the plate follows it. Each attachment row has two lists: **which layer** (scripture,
-reference, name, sermon title, lyrics or any text layer...) and **what it wears** (the look
-made for this graphic, any pack look, one of your presets, or just a background picture).
+one and the plate follows it. Each attachment row has three lists: **which layer** (scripture,
+reference, name, sermon title, lyrics or any text layer...), **shows on** (when that layer
+pops up: a ProPresenter group or slide label, any slide, always, or never) and **what it
+wears** (the look made for this graphic, any pack look, one of your presets, or just a
+background picture). So the frame can stay up the whole time as the overlay while the
+scripture pops up only on the group or label you pick. **Shows on** here is the same setting
+as on the scripture's own card; change either and both follow. If it's set to **Never show**,
+the row says so in amber: it won't pop up until you pick a group or label.
 **✕** detaches it. Add as many as you need, one per layer. If two frames are on air and both
 name the same layer, the one higher in the list wins.
 
