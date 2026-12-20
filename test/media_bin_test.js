@@ -506,10 +506,15 @@ async function partD() {
   ok('pack media: no file twice', new Set(mj.items.map(m => m.sha256)).size === mj.items.length);
   const sizeBad = mj.items.filter(m => /^medallion-/.test(m.id) ? !(m.w === 1024 && m.h === 1024) : !(m.w === 1920 && m.h === 1080));
   ok('pack media: 1920x1080 (the medallion 1024 square)', sizeBad.length === 0, sizeBad.map(m => m.id).join(' '));
-  const alphaBad = mj.items.filter(m => !!m.alpha !== /^(frame|plate|snowfall|medallion)-?/.test(m.id));
-  ok('pack media: frames, plates, snow and medallion are transparent; slates are not', alphaBad.length === 0, alphaBad.map(m => m.id).join(' '));
-  const vidBad = mj.items.filter(m => m.kind === 'video' && !(m.dur > 0 && (/^countdown-/.test(m.id) ? m.dur >= 300 && !m.loop : true)));
-  ok('pack media: videos have a length; the countdowns run 5 minutes and do not loop', vidBad.length === 0, vidBad.map(m => m.id).join(' '));
+  const alphaBad = mj.items.filter(m => !!m.alpha !== (/^(frame|plate|snowfall|medallion)-?/.test(m.id) || /-clear(-|$)/.test(m.id)));
+  ok('pack media: frames, plates, snow, medallion and see-through slates are transparent; slates are not', alphaBad.length === 0, alphaBad.map(m => m.id).join(' '));
+  // countdown-<theme> is the welcome slate's 5 minutes; countdown5- / countdown3- are Christmas Eve's.
+  const cdMin = (id) => { const c = /^countdown(\d*)-/.exec(id); return c ? +(c[1] || 5) : 0; };
+  const vidBad = mj.items.filter(m => m.kind === 'video' && !(m.dur > 0 && (cdMin(m.id) ? m.dur >= cdMin(m.id) * 60 && !m.loop : true)));
+  ok('pack media: videos have a length; the countdowns run their minutes and do not loop', vidBad.length === 0, vidBad.map(m => m.id).join(' '));
+  ok('pack media: Christmas Eve has 5- and 3-minute countdowns, pre- and post-service loops and the candle lighting',
+     ['countdown5-evergreen-video', 'countdown3-candlelight-refined-video', 'preservice-evergreen-video', 'preservice2-candlelight', 'postservice3-evergreen-refined',
+      'postservice-candlelight-video', 'candle-candlelight', 'candle-candlelight-clear-video'].every(id => mj.items.some(m => m.id === id)));
   const thBad = mj.items.filter(m => { try { const b = fs.readFileSync(path.join(PACKDIR, m.thumb)); return !(/^thumbs\/[a-z0-9-]+\.jpg$/.test(m.thumb) && b[0] === 0xff && b[1] === 0xd8 && b.length < 80000); } catch (e) { return true; } });
   ok('pack media: every entry has a small JPEG thumbnail in the app', thBad.length === 0, thBad.map(m => m.id).join(' '));
   // overlays/christmas/** is "text eol=lf" in .gitattributes; a picture under that rule gets its

@@ -22,6 +22,16 @@
 // and the framed ones carry the refined scripture plate (plates/<style>-refined.svg), so
 // they sit in frame.html?tone=refined the way the classic looks sit in the classic frame.
 //
+// Text only: the two palettes also come without panels (<palette>-text.json and
+// <palette>-framed-text.json, "... (Text only)"): the words on the camera with only a soft
+// shadow behind them - a feathered pool of the palette's darkest colour, the layer's media,
+// so its Media opacity sets how much (0 for none). Framed, they keep to the frame's lanes.
+//
+// Every look carries a Song lyric layer: a Text layer fed by ProPresenter's live slide (there
+// is no song type - a song is words on a slide), centred along the foot of the screen, on
+// the frame's plate in the framed looks. It ships off: turn it on for the carols, or set its
+// Shows on to your songs' group or label, so it never repeats a verse or an announcement.
+//
 // Type is Georgia throughout: it ships with Windows and macOS, so OBS renders it with no
 // web-font download, and it reads as traditional without looking costume-y. The Brand
 // theme dropdown lists exactly "Georgia,'Times New Roman',serif", so the theme panel
@@ -43,6 +53,8 @@ const GEOM = Function('return ' + FRAME_HTML.match(/const GEOM = (\{[\s\S]*?\n\}
 const PLATES = path.join(__dirname, '..', 'looks', 'christmas', 'plates');
 // The refined tone's colours, from frame.html's REFINED_STYLES block.
 const REFINED = Function('return ' + FRAME_HTML.match(/const REFINED_STYLES = (\{[\s\S]*?\n\});/)[1])();
+// The classic frames' plate colours, from frame.html's STYLES block (panel, panelTop, outline).
+const CLASSIC_STYLES = Function('return ' + FRAME_HTML.match(/const STYLES = (\{[\s\S]*?\n\});/)[1])();
 // a blend of two #rrggbb colours, u of the way from a to b (frame.html's mix())
 const mix = (a, b, u) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.substr(i, 2), 16) +
   (parseInt(b.substr(i, 2), 16) - parseInt(a.substr(i, 2), 16)) * u).toString(16).padStart(2, '0')).join('');
@@ -50,6 +62,26 @@ function plateArt(style) {
   const file = path.join(PLATES, style + '.svg');
   if (!fs.existsSync(file)) throw new Error('missing ' + file + ' - run node tools/render-christmas-plates.js first');
   return 'data:image/svg+xml;base64,' + fs.readFileSync(file).toString('base64');
+}
+
+// The text-only looks' shadow: a feathered pool of the palette's darkest colour behind the
+// words, deepest where the text starts (left, centre or right) and gone at the edges.
+function softShadow(color, align) {
+  // No SVG filter: a blur stretched over a wide box (preserveAspectRatio none) leaves hard seams in
+  // Chromium. A rect whose fill fades top and bottom, masked by a fade along its length, is soft
+  // in both directions at any size. The fade along it follows the text: even when centred,
+  // strongest under the start of the line when it is left or right aligned.
+  const v = [[0, 0], [0.16, 0.24], [0.34, 0.52], [0.66, 0.52], [0.84, 0.24], [1, 0]];
+  const h = align === 'center' ? [[0, 0], [0.1, 0.45], [0.24, 1], [0.76, 1], [0.9, 0.45], [1, 0]]
+    : align === 'right' ? [[0, 0], [0.18, 0.45], [0.42, 0.85], [0.88, 1], [0.95, 0.75], [1, 0]]
+    : [[0, 0], [0.05, 0.75], [0.12, 1], [0.58, 0.85], [0.82, 0.45], [1, 0]];
+  const stops = (list, col) => list.map(([o, a]) => `<stop offset="${o}" stop-color="${col}" stop-opacity="${a}"/>`).join('');
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="200" viewBox="0 0 200 100" preserveAspectRatio="none"><defs>' +
+    '<linearGradient id="v" x1="0" y1="0" x2="0" y2="1">' + stops(v, color) + '</linearGradient>' +
+    '<linearGradient id="h">' + stops(h, '#fff') + '</linearGradient>' +
+    '<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="100"><rect width="200" height="100" fill="url(#h)"/></mask>' +
+    '</defs><rect width="200" height="100" fill="url(#v)" mask="url(#m)"/></svg>';
+  return 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
 }
 
 const PALETTES = {
@@ -148,7 +180,8 @@ function look(p, framed) {
   // plate, not an app card.
   // Refined: the frame's colour a shade deeper, a 3px gold rule down the leading edge and a
   // soft shadow - no outline - and a little more room inside.
-  const plate = (over) => Object.assign(R ? {
+  const T = !!p.textOnly;
+  const plate = (over) => T ? textOnly(over) : Object.assign(R ? {
     style: 'solid', useGrad: true, fill1: '@panel', fill2: p.panel2, gradAngle: 100,
     opacity: 0.92, radius: 4, padX: 52, padY: 30, shadow: true, blur: 0,
     border: false, accent: true, accentColor: '@accent', accentW: 3, accentSide: 'left',
@@ -160,6 +193,16 @@ function look(p, framed) {
     accent: true, accentColor: '@accent', accentW: 5, accentSide: 'left',
     align: 'left', valign: 'center',
   }, over || {});
+  // Text only: no panel, border or rule - the words, and the soft shadow behind them.
+  function textOnly(over) {
+    const b = Object.assign({
+      style: 'minimal', useGrad: false, fill1: '@panel', fill2: '@panel', gradAngle: 100,
+      opacity: 0, radius: 0, padX: R ? 52 : 48, padY: R ? 30 : 28, shadow: false, blur: 0,
+      border: false, accent: false, accentColor: '@accent', accentW: 0, accentSide: 'left',
+      align: 'left', valign: 'center',
+    }, over || {}, { accent: false, border: false, shadow: false, opacity: 0, style: 'minimal' });
+    return Object.assign(b, { mediaSrc: softShadow(p.panel, b.align), mediaType: 'image', mediaFit: 'stretch', mediaOpacity: 1 });
+  }
   // Slow, quiet moves. Nothing bounces in a candlelight service.
   const anim = (over) => Object.assign({
     in: 'slide-up', out: 'fade', durIn: 700, durOut: 500,
@@ -182,6 +225,19 @@ function look(p, framed) {
       },
       showTr: true,
       box: plate(), anim: anim(),
+    },
+    {
+      // The carols. A song is a Text layer fed by ProPresenter's live slide, centred along
+      // the foot of the screen. Ships OFF: on for the carols (or Shows on your songs' group
+      // or label), so it never repeats a verse or an announcement.
+      id: 'xSong', type: 'text', name: 'Song lyric',
+      layout: { x: 260, y: 830, w: 1400, h: 170 },
+      source: { kind: 'live' },
+      content: { text: 'Silent night, holy night\nAll is calm, all is bright' },
+      style: { text: { font: '@display', size: 46, weight: '400', color: '@ink', lh: 1.22, maxLines: 2 } },
+      fit: { on: true, min: 60 },     // a long verse of a carol shrinks to stay inside the plate
+      box: plate({ align: 'center', accentSide: 'both' }), anim: anim({ in: 'fade' }),
+      visible: false,
     },
     {
       id: 'xHistory', type: 'history', name: 'Scripture reference list',
@@ -277,6 +333,7 @@ function look(p, framed) {
     by('name').style = { name: face('@display', 50, '@ink', { letter: 0.5 }), title: small({ font: '@body', size: 18 }) };
     by('sermonTitle').style = { title: face('@display', 50, '@ink', { letter: 0.5 }), sub: face('@body', 22, '@muted', { italic: true }) };
     by('clock').style = { label: small({ font: '@body', size: 15 }), time: face('@display', 62, '@ink') };
+    by('text').style = { text: face('@display', 42, '@ink', { letter: 0.3, lh: 1.26, maxLines: 2 }) };
     by('logo').style = { title: face('@display', 36, '@ink', { letter: 0.5 }), sub: face('@body', 18, '@muted', { italic: true }) };
     // A plain black-on-ivory code, readable on every colourway.
     Object.assign(by('qr').content, { fg: '#141414', bg: '#f7f3ea' });
@@ -297,13 +354,46 @@ function look(p, framed) {
     const box = { x: P.x - P.margin, y: P.top - P.margin, w: P.w + 2 * P.margin, h: 1080 - (P.top - P.margin) };
     const h = box.h;
     scr.layout = box;
-    scr.box = plate({ useGrad: false, fill1: '@panel', fill2: '@panel', gradAngle: 180, opacity: 1, radius: 0, shadow: false,
-                      border: false, accent: false, align: 'center', valign: 'bottom', padX: P.margin + 76, padY: 48,
-                      mediaSrc: plateArt(p.frameStyle + (R ? '-refined' : '')), mediaType: 'image', mediaFit: 'stretch' });
-    // Fly at 90 degrees = starts straight BELOW its resting place, off the bottom of the
-    // screen, and leaves the same way.
-    scr.anim = anim({ in: 'fly', out: 'fly', angle: 90, dist: h + 20, durIn: 750, durOut: 550,
-                      easing: 'cubic-bezier(.2,.7,.2,1)' });
+    if (T) {
+      // Text only: the verse keeps the plate's lane at the foot of the frame, with no plate -
+      // just the words, centred, clear of the bottom band, easing up into place.
+      scr.box = plate({ align: 'center', valign: 'bottom', padX: P.margin + 76, padY: 48 });
+    } else {
+      scr.box = plate({ useGrad: false, fill1: '@panel', fill2: '@panel', gradAngle: 180, opacity: 1, radius: 0, shadow: false,
+                        border: false, accent: false, align: 'center', valign: 'bottom', padX: P.margin + 76, padY: 48,
+                        mediaSrc: plateArt(p.frameStyle + (R ? '-refined' : '')), mediaType: 'image', mediaFit: 'stretch' });
+      // Fly at 90 degrees = starts straight BELOW its resting place, off the bottom of the
+      // screen, and leaves the same way.
+      scr.anim = anim({ in: 'fly', out: 'fly', angle: 90, dist: h + 20, durIn: 750, durOut: 550,
+                        easing: 'cubic-bezier(.2,.7,.2,1)' });
+    }
+    // The song takes the plate's place: the same lane, in the plate's own colours and outline
+    // (its picture stays the verse's alone, so a look doesn't carry the art twice), rising out
+    // of the bottom border the way a verse does. Text only: the same lane, no panel. It ships
+    // off, so it never shares the lane with a verse unless the operator puts it there.
+    const song = elements.find(e => e.type === 'text');
+    song.style.text = Object.assign({}, song.style.text, { size: R ? 34 : 36, lh: 1.24, maxLines: 2 });
+    if (T) {
+      song.layout = Object.assign({}, box);
+      song.box = Object.assign({}, scr.box);
+      song.anim = Object.assign({}, scr.anim);
+    } else {
+      // Its foot runs past the bottom of the screen, so only the plate's top corners show.
+      const sl = { x: P.x, y: P.top, w: P.w, h: 1080 - P.top + 24 };
+      const C = CLASSIC_STYLES[p.frameStyle], RS = REFINED[p.frameStyle];
+      song.layout = sl;
+      song.box = plate(R ? {
+        useGrad: true, fill1: mix(RS.glass, RS.light ? '#ffffff' : RS.band, 0.25), fill2: RS.glass, gradAngle: 180, opacity: 1,
+        radius: P.radius, shadow: false, border: true, borderColor: RS.edge || RS.accent, borderW: 2, accent: false,
+        align: 'center', valign: 'bottom', padX: 90, padY: 24 + GEOM.band + 12,
+      } : {
+        useGrad: true, fill1: C.panelTop || C.panel, fill2: C.panel, gradAngle: 180, opacity: 1,
+        radius: P.radius, shadow: false, border: true, borderColor: C.plate.color, borderW: Math.max(2, C.plate.width), accent: false,
+        align: 'center', valign: 'bottom', padX: 90, padY: 24 + GEOM.band + 12,
+      });
+      song.anim = anim({ in: 'fly', out: 'fly', angle: 90, dist: sl.h + 20, durIn: 750, durOut: 550,
+                         easing: 'cubic-bezier(.2,.7,.2,1)' });
+    }
     // The plate is a low strip along the bottom of the screen, so the camera shot still reads
     // with a verse up. The verse sits at its foot (valign bottom): padY 48 leaves 18px
     // between the last line and the border's 30px band. Three lines at 32px plus the
@@ -353,5 +443,8 @@ const write = (name, p, framed) => {
 };
 for (const [file, p] of Object.entries(PALETTES)) {
   for (const framed of [false, true]) write(file + (framed ? '-framed' : ''), p, framed);
+  // ...and text only: "Christmas - Evergreen & Gold (Text only)", plain and framed.
+  const t = Object.assign({}, p, { textOnly: true, name: p.name.replace(/( \(.*\))?$/, (m) => m ? m.replace(/\)$/, ', Text only)') : ' (Text only)') });
+  for (const framed of [false, true]) write(file + (framed ? '-framed' : '') + '-text', t, framed);
 }
 for (const [style, p] of Object.entries(FRAME_STYLES)) write('frame-' + style, Object.assign({ frameStyle: style }, p), true);
