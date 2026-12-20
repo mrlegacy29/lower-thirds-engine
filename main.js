@@ -29,6 +29,15 @@ if (IS_MAC) { try { macUpdate = require("./macupdate"); } catch (e) {} }
 else { try { autoUpdater = require("electron-updater").autoUpdater; } catch (e) {} }
 try { log = require("electron-log"); } catch (e) {}
 
+// The relay runs inside this process. Electron's default for an uncaught error is a modal
+// "A JavaScript error occurred in the main process" box over the operator console, in the
+// middle of a service. Log it instead and keep serving OBS (the relay's own handler already
+// answers the request that failed).
+process.on("uncaughtException", (err) => {
+  const msg = "[main] uncaught: " + ((err && err.stack) || err);
+  try { if (log) log.error(msg); else console.error(msg); } catch (e) {}
+});
+
 const PORT = 7777;
 let win = null;
 let relayServer = null;
@@ -345,6 +354,10 @@ function buildMenu() {
         isMac ? { role: "close" } : { role: "quit" },
       ],
     },
+    // Without an Edit menu a Mac app has no Cmd+C / Cmd+V / Cmd+Z in its text fields at all
+    // (pasting a sync code or an address did nothing). The console still gets Cmd/Ctrl+Z
+    // first outside a field - it calls preventDefault - and uses it for Preview's Undo.
+    { role: "editMenu" },
     {
       label: "View",
       submenu: [

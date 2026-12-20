@@ -57,7 +57,7 @@ function fakeSupabase() {
     const p = new URL(u).pathname, fn = p.replace('/rest/v1/rpc/', '');
     S.log.push(m + ' ' + p);
     await sleep(1);
-    if (S.down) throw new TypeError('Failed to fetch');
+    if (S.down || (S.failFns && S.failFns.has(fn))) throw new TypeError('Failed to fetch');
     if (h.Authorization || h.authorization) S.sawAuth = true;
     if (h.apikey !== KEY) return res(401, { message: 'Invalid API key' });
     if (m !== 'POST' || p.indexOf('/rest/v1/rpc/') !== 0 || S.noSetup || FNS.indexOf(fn) < 0)
@@ -478,6 +478,22 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     S.down = false;
     await sync(m8); await sync(ch3);
     ok('back online: what was made offline goes up and reaches the other PC', status(m8).state === 'ok' && lookNames(ch3).indexOf('My Presets/Made offline') >= 0);
+
+    // ---------- the connection drops in the middle of a round ----------
+    // The head check answers, then the write fails. The edit that started the round has not
+    // reached the cloud, so the next round must still send it; it used to read "nothing to
+    // do" and leave it on this PC until the operator happened to change something else.
+    S.failFns = new Set(['lt_sync_put']);
+    [...m8.D.querySelectorAll('details.sec[data-sec="presets"] button')].find(x => /New folder/.test(x.textContent)).click(); await sleep(5);
+    { const dlg = m8.D.querySelector('.lt-ask'); dlg.querySelector('input').value = 'Mid-round'; dlg.querySelector('[data-ask="ok"]').click(); }
+    await sleep(10);
+    await sync(m8);
+    ok('a write that fails mid-round reads offline', status(m8).state === 'offline' && !(serverDoc(S).data.folders || []).some(f => f.name === 'Mid-round'));
+    S.failFns = null;
+    await sync(m8);
+    ok('...and the next round still sends that edit', status(m8).state === 'ok' && (serverDoc(S).data.folders || []).some(f => f.name === 'Mid-round'));
+    await sync(ch3);
+    ok('...which reaches the other PC', lib(ch3).folders.some(f => f.name === 'Mid-round'));
 
     // ---------- the sync code is replaced (lt_library_key run again) ----------
     const NEW = S.rotate(LIB);

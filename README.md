@@ -421,6 +421,51 @@ back, Enter picks. With a layer selected and no text field in use, **Shift+F10**
 Menu key) opens the menu on it, the arrow keys nudge it (1 px, with Shift 10 px),
 **Ctrl+D** (**⌘D**) duplicates it and **Delete** deletes it (after asking).
 
+### Undo, snapping and keyboard shortcuts
+
+- **Undo / Redo:** the **↶ / ↷** buttons by Preview, or **Ctrl+Z** / **Ctrl+Y** (on a Mac
+  **⌘Z** / **⇧⌘Z**), step back and forward through your Preview edits, up to 100 of them.
+  Typing a word or holding an arrow key counts as one step. Undo only changes Preview:
+  Program and OBS stay as they are until you press **Take**. It never changes the
+  ProPresenter address or the safe-area guides, and it is cleared when the app restarts.
+- **Snapping:** while you drag or resize a layer on Preview, it snaps to the edges and centre
+  of the screen, the two safe-area guides, and the edges and centres of the other layers on
+  screen. A thin line shows what it lined up with. Hold **Alt** (**⌥ Option**) to place it freely, and
+  **Shift** to keep the move to one direction.
+- **Keyboard shortcuts:** press **?** (or pick **Keyboard shortcuts** from the empty-Preview
+  menu) for the full list. The desktop app also has an **Edit** menu, so copy, paste and undo
+  work in every text field on a Mac.
+
+### What 1.17 fixes
+
+- **Announcements are not verses.** A slide like "Mark 6:30 PM – youth night" is no longer
+  read as Mark 6:30 in the translation "PM", and "Acts 2:00" is no longer a verse.
+- **More ways to write a reference:** "I John", "II Kings", "1st Peter", "Second Timothy",
+  "1John" and "2Cor" are the numbered books. A list ("John 3:16, 18"), a part verse
+  ("3:16a") and a lower-case book ("john 3:16") stay in the reference instead of showing up
+  at the start of the verse on air.
+- **Blank slides and automation rules.** A blank or picture-only slide in the middle of a
+  deck counts as a slide that doesn't match a rule. A layer that a rule shows only on certain
+  slides no longer pops up on every blank slide. A real clear still lets go of the rules.
+- An empty Name layer set to **Only with another layer** no longer goes on air as an empty
+  box.
+- **OBS keeps the Previously Referenced list** when it reloads the browser source (after a
+  scene edit or a restart). A list more than 6 hours old is not brought back.
+- A layer's exit animation is no longer cut short when an unrelated Take lands. A layer
+  set to **Shrink to fit** that is still moving re-fits once it lands.
+- **NOT SENT:** if the relay refuses a Take, the Take key says **NOT SENT** in red and the
+  caption says OBS didn't get it. Clear All with ProPresenter not answering says so in the
+  caption, and the Take key stays as it was.
+- **Ctrl/⌘+Enter** in a naming dialog belongs to the dialog; it no longer takes the edit to
+  air. Turning the safe-area guides on or off no longer counts as a change waiting for
+  Take, and **Add test verse** stays in Preview.
+- **Cloud sync** no longer drops a change you made while a save was failing (for example
+  offline). It sends it on the next try.
+- **The relay** only answers to `localhost`, so a web page you open can't reach it through
+  a look-alike address. It stays up when sent a malformed request. It closes files when a
+  download is cancelled, and it says so when the disk is full instead of keeping half a
+  file. A **DeckLink** output stopped while it was still starting now stops cleanly.
+
 ### Linked graphics: a frame with its own lower thirds
 
 A graphic layer can carry **attached lower thirds**. Put a frame on an Image / Media
