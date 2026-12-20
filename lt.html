@@ -145,7 +145,8 @@
   .relaypill.err{color:#ff8a82;border-color:#5a2a28}
   /* builder shows the links as pills; the operator views keep only the cloud dot */
   #console-root:not(.op) #opCloud{display:none!important}
-  #console-root.op .hpills{display:none}
+  #console-root.op #cloudPill{display:none}
+  #console-root.op #relayPill{cursor:default}
   #console-root.op .ops-clock{margin-left:auto}
   .viewswitch{display:flex;align-items:center;gap:2px;padding:3px;border-radius:9px;background:var(--field);border:1px solid var(--line);flex:none}
   .viewswitch .vs-lbl{display:none}
@@ -179,6 +180,7 @@
   #panels>details.sec[data-sec="presets"]{order:1} #panels>details.sec[data-sec="packs"]{order:2}
   #panels>details.sec[data-sec="media"]{order:3} #panels>details.sec[data-sec="theme"]{order:4}
   #panels>details.sec[data-sec="cloud"]{order:5}
+  #panels>details.sec[data-sec="output"]{order:-1}   /* Setup opens on OBS: the one thing everyone sets up */
   details.sec{border-bottom:1px solid var(--line)}
   details.sec>summary{list-style:none;padding:15px 18px;cursor:pointer;font-size:14px;font-weight:650;display:flex;
     align-items:center;justify-content:space-between;gap:10px;user-select:none;color:var(--ink)}
@@ -200,7 +202,22 @@
   .grp.shut>.gh.fold::after{transform:none}
   .grp.shut{padding-bottom:0}
   .grp .grp.shut{padding-bottom:10px}
-  .grp.shut>*:not(.gh){display:none!important}
+  .grp.shut>*:not(.gh:first-child){display:none!important}
+  /* the layer inspector's tabs (see inspectorTabs) */
+  .itabs{margin:4px 0 2px;position:sticky;top:0;z-index:3;box-shadow:0 6px 10px -6px rgba(0,0,0,.5)}
+  .itabs button{min-height:30px;font-size:12.5px}
+  details.sec[data-itab="content"] .secbody>.insp:not([data-cat~="content"]),
+  details.sec[data-itab="style"] .secbody>.insp:not([data-cat~="style"]),
+  details.sec[data-itab="layout"] .secbody>.insp:not([data-cat~="layout"]),
+  details.sec[data-itab="motion"] .secbody>.insp:not([data-cat~="motion"]){display:none}
+  /* Content groups with text wells: Content hides the wells, Style shows only the wells */
+  details.sec[data-itab="content"] .secbody>.insp.both>.tgrp{display:none}
+  details.sec[data-itab="style"] .secbody>.insp.both>*:not(.tgrp){display:none!important}
+  details.sec[data-itab="style"] .secbody>.insp.both>.tgrp{display:block!important}
+  details.sec[data-itab="style"] .secbody>.insp.both{border-top:0;margin-top:0;padding-top:0}
+  details.sec[data-itab="style"] .secbody>.insp.both>.tgrp:first-of-type{margin-top:12px}
+  .inspfoot{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+  .grp>.gh.gsub{margin:18px 0 4px;font-size:12.5px;color:var(--muted);font-weight:650}
 
   .fld{font-size:12px;color:var(--muted);display:block;margin:12px 0 6px;font-weight:550}
   .fld:first-child{margin-top:4px}
@@ -405,7 +422,7 @@
 
   /* the Take key: unlit when Program already matches Preview, lit red when there is
      something to send */
-  .transbar{grid-area:take;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"rev key" "cap cap";
+  .transbar{grid-area:take;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"rev key" "cap cap" "kbd kbd";
     gap:8px 10px;align-content:start;padding-top:14px}
   .tb-revert{grid-area:rev;min-height:56px;padding:0 16px;border:1px solid var(--line2);background:var(--panel2);border-radius:12px;
     font-size:13px;font-weight:600;color:var(--muted);transition:background .12s,color .12s}
@@ -433,6 +450,10 @@
   .transition.flashfail{background:linear-gradient(180deg,#ff5b52,#b9261e)!important;border-color:#ff7a72;color:#fff;animation:none;
     box-shadow:0 0 0 3px rgba(240,68,58,.4),0 6px 20px rgba(240,68,58,.55)}
   .tb-cap{grid-area:cap;text-align:center;font-size:12px;color:var(--faint);line-height:1.4}
+  .tb-kbd{grid-area:kbd;text-align:center;font-size:11.5px;color:var(--faint);margin-top:-4px}
+  .tb-kbd:empty{display:none}
+  kbd{display:inline-block;min-width:18px;padding:1px 5px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;
+    background:var(--panel2);color:var(--muted);font:600 10.5px/1.5 var(--ui);text-align:center}
   .tb-cap::first-letter{text-transform:uppercase}
 
   /* test the preview without ProPresenter */
@@ -510,9 +531,48 @@
   .ops-take{grid-area:msg;margin:0 -20px;padding:11px 20px;background:#3a1412;border-top:1px solid #7d241c;color:#ffd9d4;
     font-size:13px;font-weight:600;line-height:1.45}
   /* Visible in EVERY view, including the operator views that hide the whole builder panel —
-     this is the message that has to reach someone who cannot see the Output & keying section. */
-  .obsalert{grid-area:alert;margin:0 -20px;padding:11px 20px;background:#2c1513;border-top:1px solid #6b2620;color:#ffd9d4;
-    font-size:13px;font-weight:550;line-height:1.5}
+     this is the message that has to reach someone who cannot see the OBS & output section. */
+  .obsalert{grid-area:alert;display:flex;align-items:center;gap:8px 11px;flex-wrap:wrap;margin:0 -20px;padding:9px 20px;
+    background:#2c1513;border-top:1px solid #6b2620;color:#f4cfca;font-size:13px;line-height:1.5}
+  .obsalert b{font-weight:700;color:#fff}
+  .obsalert .oa-dot{width:8px;height:8px;border-radius:50%;background:var(--live);flex:none;box-shadow:0 0 8px rgba(240,68,58,.7)}
+  .obsalert .oa-t{flex:1 1 380px;min-width:0}
+  .obsalert .oa-acts{display:flex;gap:6px;flex:none}
+  .obsalert .btn{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);color:#fff}
+  .obsalert .btn:hover{background:rgba(255,255,255,.14)}
+  .obsalert.warn{background:#272010;border-top-color:#5a4617;color:#eedcb2}
+  .obsalert.warn .oa-dot{background:var(--standby);box-shadow:none}
+  #console-root.op .obsalert .oa-help{display:none}
+  /* the OBS card in Setup: is it listening, the address to paste, and the six steps */
+  .obsstat{display:flex;align-items:flex-start;gap:11px;padding:11px 13px;border-radius:10px;border:1px solid var(--line2);
+    background:var(--panel2);margin:6px 0 14px}
+  .obsstat .os-dot{width:10px;height:10px;border-radius:50%;background:var(--faint);flex:none;margin-top:4px}
+  .obsstat .os-t{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:12.5px;color:var(--muted);line-height:1.45}
+  .obsstat .os-t b{font-size:13.5px;color:var(--ink);font-weight:700}
+  .obsstat.ok{border-color:#235f43;background:rgba(56,205,130,.08)}
+  .obsstat.ok .os-dot{background:var(--ok);box-shadow:0 0 9px rgba(56,205,130,.65)}
+  .obsstat.warn{border-color:#5e4a1a;background:rgba(242,181,68,.08)}
+  .obsstat.warn .os-dot{background:var(--standby)}
+  .obsstat.err{border-color:#6b2620;background:rgba(240,68,58,.09)}
+  .obsstat.err .os-dot{background:var(--live);box-shadow:0 0 9px rgba(240,68,58,.6)}
+  .urlbox.obsaddr{margin:2px 0 14px;padding:3px 3px 3px 10px}
+  .urlbox.obsaddr{min-width:0}
+  .urlbox.obsaddr input{font-size:12px;color:var(--ink);min-width:0;text-overflow:ellipsis}
+  .urlbox.obsaddr .btn.ghost{padding:4px 9px;font-size:14px}
+  .obssteps{margin:4px 0 10px;padding:0;list-style:none;counter-reset:st}
+  .obssteps li{counter-increment:st;position:relative;padding:5px 0 5px 32px;font-size:12.5px;line-height:1.5;color:var(--muted)}
+  .obssteps li b{color:var(--ink);font-weight:650}
+  .obssteps li::before{content:counter(st);position:absolute;left:0;top:4px;width:21px;height:21px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--pvink);
+    background:var(--selbg);border:1px solid var(--pvline);font-variant-numeric:tabular-nums}
+  /* Setup's tab carries an amber dot while OBS isn't listening */
+  .stab.attn::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--standby);flex:none;
+    box-shadow:0 0 0 2px var(--field)}
+  .relaypill,#opConn{cursor:pointer}
+  #opConn:hover{color:var(--ink)}
+  #console-root.op #opConn{cursor:default}
+  .relaypill:hover{border-color:var(--line2);color:var(--ink)}
+  .relaypill.warn{color:#f6d690;border-color:#5a4617}
 
   /* ============ Operator views (Showcaller / Simple) ============
      The looks to pick from on the left; Preview, the Take key and Program stacked on the
@@ -545,7 +605,10 @@
   .ol-tile.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--selbg)}
   .ol-tile.sel::after{content:"In Preview";position:absolute;top:10px;right:11px;font-size:11px;font-weight:650;color:var(--pvink)}
   .ol-tile.blank{border-style:dashed;color:var(--muted);background:transparent}
-  .ol-empty{color:var(--faint);font-size:13px;padding:8px 2px;line-height:1.5;grid-column:1/-1}
+  .ol-empty{color:var(--muted);font-size:13px;line-height:1.5;grid-column:1/-1;max-width:560px;margin-top:6px;
+    padding:18px 20px;border:1px dashed var(--line2);border-radius:12px}
+  .ol-empty .ole-t{color:var(--ink);font-size:14.5px;font-weight:700;margin-bottom:4px}
+  .ol-empty .ole-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
   #console-root.op .transbar{padding-top:16px}
   #console-root.op .transition{min-height:64px;font-size:19px}
   #console-root.op .tb-revert{min-height:64px}
@@ -582,6 +645,11 @@
   #console-root.skin-simple .ltile.t-off{background:#fff}
   #console-root.skin-simple .ops-take{background:#fdeceb;border-color:#e8b4ae;color:#8a1c12}
   #console-root.skin-simple .obsalert{background:#fdeceb;border-color:#e8b4ae;color:#8a1c12}
+  #console-root.skin-simple .obsalert b{color:#6b1209}
+  #console-root.skin-simple .obsalert.warn{background:#fff5dc;border-color:#ebd08a;color:#6b4e00}
+  #console-root.skin-simple .obsalert.warn b{color:#4a3600}
+  #console-root.skin-simple .obsalert .btn{background:#fff;border-color:#e0b7b1;color:#6b1209}
+  #console-root.skin-simple .relaypill.warn{color:#8a6600;border-color:#ebd08a}
   #console-root.skin-simple .monitor{box-shadow:0 0 0 1px #c7d0da}
   #console-root.skin-simple #pgMon{box-shadow:0 0 0 3px var(--live)}
   #console-root.skin-simple #pgMon.pending-diff{box-shadow:0 0 0 3px #E7A800}
@@ -706,13 +774,13 @@
       <!-- \u2026 and \u2014 are JAVASCRIPT escapes, not HTML ones. Written in markup they
            render literally as "Connecting\u2026". Use the real characters/entities. -->
       <div class="ops-cell ops-air" id="opAir" title="Lit while ProPresenter's live slide is on air in OBS"><span class="ops-airdot"></span><span id="opAirTxt">STANDBY</span></div>
-      <div class="ops-cell ops-conn"><span class="ops-dot" id="opConnDot"></span><span id="opConnTxt">Connecting&hellip;</span></div>
+      <div class="ops-cell ops-conn" id="opConn" role="button" tabindex="0"><span class="ops-dot" id="opConnDot"></span><span id="opConnTxt">Connecting&hellip;</span></div>
       <div class="ops-cell ops-slide"><span class="ops-k">Slide</span><span class="ops-v" id="opSlideTxt">&mdash;</span></div>
       <div class="ops-cell ops-cloud" id="opCloud" style="display:none"><span class="ops-dot" id="opCloudDot"></span><span id="opCloudTxt"></span></div>
     </div>
     <div class="hpills">
-      <div class="relaypill" id="relayPill"><span class="d"></span><span id="relayTxt">Relay: standalone (file mode)</span></div>
-      <div class="relaypill" id="cloudPill" title="Cloud sync keeps the presets the same on every PC"><span class="d"></span><span id="cloudTxt">Cloud sync: off</span></div>
+      <div class="relaypill" id="relayPill" role="button" tabindex="0"><span class="d"></span><span id="relayTxt">OBS: checking&hellip;</span></div>
+      <div class="relaypill" id="cloudPill" role="button" tabindex="0" title="Cloud sync keeps the presets the same on every PC"><span class="d"></span><span id="cloudTxt">Cloud sync: off</span></div>
     </div>
     <div class="ops-clock" id="opClock">--:--</div>
     <div id="viewSwitch" class="viewswitch" role="tablist" aria-label="View">
@@ -758,6 +826,7 @@
         <span>TRANSITION</span>
       </button>
       <div class="tb-cap">send Preview to Program / OBS</div>
+      <div class="tb-kbd" id="tbKbd"></div>
     </div>
     <div class="simrow feedrow">
       <span class="lbl">Test Preview with</span>
@@ -776,10 +845,10 @@
     </div>
     <!-- Where OBS points. Set once, so it lives at the foot of the page, not above the monitors. -->
     <div class="topbar">
-      <span class="tlbl">OBS Browser Source</span>
+      <span class="tlbl">OBS address</span>
       <div class="seg urlmode" id="urlMode">
-        <button data-m="baked" class="on">No-relay URL</button>
-        <button data-m="relay">Auto-sync <span id="relDot" class="reldot"></span></button>
+        <button data-m="relay" title="One address that updates on every Take while this app is open">Auto-sync <span id="relDot" class="reldot"></span></button>
+        <button data-m="baked" class="on" title="A link with the look inside it, for OBS on a computer without this app">Standalone link</button>
       </div>
       <div class="urlbox">
         <input type="text" id="outUrl" readonly aria-label="OBS Browser Source address" />
@@ -4280,12 +4349,14 @@ if(!isOutput){
   let _takePending=false;
   // The header pill is short (it sits beside the clock); the whole story is its tooltip, and
   // a refused TAKE gets the #opTake row under the monitors, which every view shows.
-  bus.onStatus((ok,msg)=>{ const pill=$("relayPill"); pill.classList.toggle("on",ok);
-    pill.classList.toggle("err",!ok&&SERVED);
+  [["relayPill",()=>showObsSetup()],["cloudPill",()=>openSection("setup","cloud")],["opConn",()=>openSection("setup","conn")]].forEach(([id,go])=>{
+    const p=$(id); if(!p) return;
+    p.addEventListener("click",go);
+    p.addEventListener("keydown",(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } });
+  });
+  bus.onStatus((ok,msg)=>{
     const rd=$("relDot"); if(rd)rd.classList.toggle("on",ok);
-    $("relayTxt").textContent=ok?"OBS auto-sync: on":(SERVED?"OBS auto-sync: no answer":"File mode: no relay");
-    pill.title=ok?("Relay connected \u2014 OBS auto-syncs ("+relayBase()+")"):
-      (SERVED?(msg||"Relay: not responding"):"Relay: standalone (file mode). Use the No-relay URL in OBS.");
+    _relayOk=ok; paintObsPill();
     const cell=$("opTake");
     if(cell){                                    // visible in every skin
       // Opened as a plain file there is no relay to reach, and the No-relay URL carries the
@@ -4723,7 +4794,9 @@ if(!isOutput){
     onReach:(ok)=>{ const dot=$("connDot"); if(dot)dot.className="dot "+(ok?"ok":"err");
       $("stStatus")&&($("stStatus").textContent=ok?"Connected":"No response");
       const od=$("opConnDot"); if(od)od.className="ops-dot "+(ok?"ok":"err");
-      const ot=$("opConnTxt"); if(ot)ot.textContent=ok?"ProPresenter connected":"No response"; }});
+      const ot=$("opConnTxt"); if(ot)ot.textContent=ok?"ProPresenter connected":"ProPresenter: no response";
+      const oc=$("opConn"); if(oc) oc.title=ok?("ProPresenter answers at "+preview.conn.host+":"+preview.conn.port)
+        :("ProPresenter isn't answering at "+preview.conn.host+":"+preview.conn.port+". Check it is open and its Network setting is on (Setup \u2192 ProPresenter connection)."); }});
   let _ppConnSig="";
   // Poll PP timers only while some element on either side is mirroring one.
   function refreshWantTimers(){
@@ -4731,8 +4804,13 @@ if(!isOutput){
     try{ pp.setWantTimers(need(preview)||need(program)); }catch(e){}
   }
   function startConsolePP(){ pp.stop(); refreshWantTimers();
-    if(preview.conn.host){ pp.connect(preview.conn.host,preview.conn.port,preview.conn.pollMs); _ppConnSig=JSON.stringify(preview.conn); }
+    const od=$("opConnDot"), ot=$("opConnTxt"), oc=$("opConn");
+    if(preview.conn.host){ pp.connect(preview.conn.host,preview.conn.port,preview.conn.pollMs); _ppConnSig=JSON.stringify(preview.conn);
+      if(od) od.className="ops-dot"; if(ot) ot.textContent="Connecting\u2026"; if(oc) oc.title="Connecting to ProPresenter at "+preview.conn.host+":"+preview.conn.port; }
     else {
+      // say so, instead of "Connecting…" forever with nothing to connect to
+      if(od) od.className="ops-dot"; if(ot) ot.textContent="ProPresenter: not set up";
+      if(oc) oc.title="No ProPresenter address yet. Click to enter it (Setup \u2192 ProPresenter connection).";
       // No host = no poller = nothing asserting a clear. Same release rule as the output
       // page's conn handling: left in place, a clear latched before the disconnect kept the
       // monitors blank (and the Logo row saying "cleared") with nothing able to lift it.
@@ -4855,6 +4933,19 @@ if(!isOutput){
 
   /* ---- TRANSITION (take) / REVERT ---- */
   let _takeNonce=0;
+  // Ctrl+Enter (Cmd+Enter on a Mac) presses TAKE from anywhere in the console, exactly as a
+  // click does. Not while a dialog or the Media bin is open, so their own keys keep working.
+  {
+    const mac=/Mac|iPhone|iPad/.test(String(navigator.platform||navigator.userAgent||""));
+    const k=$("tbKbd"); if(k) k.innerHTML="<kbd>"+(mac?"\u2318":"Ctrl")+"</kbd> + <kbd>Enter</kbd> takes it too";
+    const b0=$("btnTrans"); if(b0) b0.title="Send Preview to Program and OBS ("+(mac?"\u2318":"Ctrl")+"+Enter)";
+    document.addEventListener("keydown",(e)=>{
+      if(e.key!=="Enter"||!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.repeat) return;
+      if(document.querySelector(".lt-ask,.mb-back")) return;
+      const b=$("btnTrans"); if(!b||b.disabled) return;
+      e.preventDefault(); b.click();
+    });
+  }
   $("btnTrans").onclick=()=>{ _takeNonce=Math.max(Date.now(),_takeNonce+1);   // strictly increasing: a same-ms double-take still replays on Output
     program=clone(preview); program._take=_takeNonce; lsSet(LS_PROGRAM,program); bus.publish(program);
     if(JSON.stringify(program.conn)!==_ppConnSig) startConsolePP();   // keep the console poller on the host we just published
@@ -4909,8 +5000,9 @@ if(!isOutput){
   function curURL(){ return urlMode==="relay"?relayURL():bakedURL(); }
   function refreshURL(){ $("outUrl").value=curURL();
     $("urlHint").innerHTML = urlMode==="relay"
-      ? "Updates OBS automatically every time you press <b>Take</b> &mdash; but needs <code>node relay.js</code> running, and OBS pointed here."
-      : "<b>No server needed.</b> Paste into an OBS Browser Source. Re-copy it whenever you change the <i>look</i> and press Take &mdash; verses still update live during service on their own."; }
+      ? (SERVED ? "<b>Recommended.</b> Paste it once into an OBS Browser source (1920&times;1080). Every <b>Take</b> updates OBS while this app is open."
+                : "Needs the desktop app running on this computer. Opened as a file like this, use the <b>Standalone link</b> instead.")
+      : "<b>Works without this app.</b> The look is inside the link, so copy it again after you change the look and press <b>Take</b>. Verses still update live on their own."; }
   document.querySelectorAll("#urlMode button").forEach(b=>b.onclick=()=>{
     document.querySelectorAll("#urlMode button").forEach(x=>x.classList.remove("on"));
     b.classList.add("on"); urlMode=b.getAttribute("data-m"); refreshURL(); });
@@ -4990,15 +5082,16 @@ if(!isOutput){
     bar.textContent="";
     SIDE_TABS.forEach(([k,label])=>{
       const n=k==="layers"?((preview&&preview.elements)||[]).filter(Boolean).length:0;
-      const b=el("button",{class:"stab"+(k===sideTab?" on":""),role:"tab","aria-selected":k===sideTab?"true":"false","data-tab":k,
+      const b=el("button",{class:"stab"+(k===sideTab?" on":"")+(k==="setup"&&_setupAttn?" attn":""),role:"tab","aria-selected":k===sideTab?"true":"false","data-tab":k,
         onclick:()=>setSideTab(k)},[el("span",{text:label})]);
       if(n) b.append(el("span",{class:"stn",text:String(n)}));
       bar.append(b);
     });
   }
-  /* The inspector's groups fold: click a group's heading. Animation, Motion and "Match
-     other layers" start folded, the rest open; each heading remembers what it was left as. */
-  const LS_GRPSHUT="pplt.grpshut.v1", GRP_SHUT_DEFAULT=/^(Animation|Motion|Match other layers)/;
+  /* Groups fold: click a group's heading. "Match other layers" and the clear-key tuning start
+     folded, the rest open (the inspector's tabs keep it short now, so Animation and Motion no
+     longer need to start shut); each heading remembers what it was left as. */
+  const LS_GRPSHUT="pplt.grpshut.v1", GRP_SHUT_DEFAULT=/^(Match other layers|Clear keys)/;
   let grpShut=(function(){ try{ const o=JSON.parse(localStorage.getItem(LS_GRPSHUT)||"{}"); return (o&&typeof o==="object"&&!Array.isArray(o))?o:{}; }catch(e){ return {}; } })();
   function grpIsShut(t){ return Object.prototype.hasOwnProperty.call(grpShut,t)?!!grpShut[t]:GRP_SHUT_DEFAULT.test(t); }
   function foldGroups(root){
@@ -5803,7 +5896,7 @@ if(!isOutput){
       return group("Match other layers",rows);
     }
     rows.push(el("p",{class:"hint",text:"Copied from “"+styleClip.fromName+"” ("+styleClip.fromType+")."}));
-    rows.push(el("div",{class:"gh",text:"What to paste"}));
+    rows.push(el("div",{class:"gh gsub",text:"What to paste"}));
     const part=(k,label)=>rowToggle(label,styleClipParts[k],(v)=>{styleClipParts[k]=v;});
     rows.push(part("shape","Background shape — fill, gradient, corners, border, accent, padding"));
     rows.push(part("media","Background image / video"));
@@ -5811,7 +5904,7 @@ if(!isOutput){
     rows.push(part("loop","Motion / loop"));
     rows.push(part("type","Text styles — font, size, weight, colour, spacing"));
 
-    rows.push(el("div",{class:"gh",text:"Paste onto which layers"}));
+    rows.push(el("div",{class:"gh gsub",text:"Paste onto which layers"}));
     if(!others.length){
       rows.push(el("p",{class:"hint",text:"There is only one layer in this look. Add another to paste onto."}));
       return group("Match other layers",rows);
@@ -5871,7 +5964,7 @@ if(!isOutput){
       ["'Trebuchet MS',sans-serif","Trebuchet"],["Impact,sans-serif","Impact"],["Verdana,sans-serif","Verdana"]];
     const customFont=el("input",{type:"text",value:styleObj.font,placeholder:"custom font-family"});
     customFont.oninput=()=>{styleObj.font=customFont.value;onCh();};
-    return group(title,[
+    const g=group(title,[
       rowSelect("Font",styleObj.font,fonts,(v)=>{styleObj.font=v;customFont.value=v;onCh();}),
       customFont,
       split(rowRange("Size",styleObj.size,10,160,1,"",(v)=>{styleObj.size=v;onCh();}),
@@ -5883,6 +5976,7 @@ if(!isOutput){
             rowToggle("Italic",styleObj.italic,(v)=>{styleObj.italic=v;onCh();})),
       rowRange("Max lines (0 = no limit)",styleObj.maxLines||0,0,12,1,"",(v)=>{styleObj.maxLines=v;onCh();})
     ]);
+    g.classList.add("tgrp"); return g;
   }
 
   /* ---- the inspector for the selected element ---- */
@@ -5891,12 +5985,6 @@ if(!isOutput){
     const nodes=[];
     nodes.push(rowText("Element name",d.name,(v)=>{d.name=v;applyPreview();
       const nm=document.querySelector(".elrow.sel .nm"); if(nm)nm.innerHTML=`${escapeHtml(v||TYPE_LABELS[d.type])} <span class="ty">${escapeHtml(d.type)}</span>`;}));
-    // Share or back up one designed lower third on its own; Import puts it back
-    // into any look (with a fresh id, so it can't collide with what's already there).
-    nodes.push(el("div",{class:"row"},[
-      el("button",{class:"btn ghost sm",style:"flex:1",html:svg("download")+" Export this element",
-        title:"Save just this element as a portable .json",onclick:()=>exportElement(d)})
-    ]));
     // WEARING AN ATTACHED LOOK. While the graphic layer that names it is up, this layer's
     // position, box and text style come from the attached look, so dragging it or changing
     // the settings below shows no change until that layer is down. Say so, and say how.
@@ -6000,7 +6088,62 @@ if(!isOutput){
     // COPY THIS LAYER'S LOOK ONTO OTHERS — last, because it acts on everything above it.
     nodes.push(copyLookGroup(d));
 
-    return section("Element: "+(d.name||TYPE_LABELS[d.type]),nodes,true,"element");
+    // Share or back up one designed lower third on its own; Import puts it back
+    // into any look (with a fresh id, so it can't collide with what's already there).
+    nodes.push(el("div",{class:"row inspfoot"},[
+      el("button",{class:"btn ghost sm",style:"flex:1",html:svg("download")+" Export this element",
+        title:"Save just this element as a portable .json",onclick:()=>exportElement(d)})
+    ]));
+
+    const sec=section("Element: "+(d.name||TYPE_LABELS[d.type]),nodes,true,"element");
+    inspectorTabs(sec);
+    return sec;
+  }
+
+  /* The layer's settings in tabs (Content, Style, Layout, Motion, All), so the inspector is
+     a screen, not a 4,000-pixel scroll. It is CSS over the groups: each gets a data-cat from
+     its heading and the section a data-itab, so every control stays in the page (the tests,
+     the fold state and "All" see exactly what they did before). A Content group that holds
+     text-style wells (typeGroup's .tgrp) belongs to both Content and Style; the Style tab
+     shows only its wells. The tab chosen is remembered across layers and launches. */
+  const LS_ITAB="pplt.itab.v1";
+  const ITABS=[["content","Content"],["style","Style"],["layout","Layout"],["motion","Motion"],["all","All"]];
+  function inspCat(t){
+    if(/^(Position|Display)/.test(t)) return "layout";
+    if(/^(Animation|Motion)/.test(t)) return "motion";
+    if(/^(Background|Match other)/.test(t)) return "style";
+    return "content";
+  }
+  function inspectorTabs(sec){
+    const body=sec.querySelector(".secbody"); if(!body) return;
+    const have={all:true};
+    let first=null;
+    [...body.children].forEach(g=>{
+      if(!g.classList.contains("grp")) return;
+      const kids=[...g.children], h=kids.find(c=>c.classList.contains("gh"));
+      let cats=inspCat(h?h.textContent.trim():"");
+      if(cats==="content"&&kids.some(c=>c.classList.contains("tgrp"))){ cats="content style"; g.classList.add("both"); }
+      g.classList.add("insp"); g.setAttribute("data-cat",cats);
+      cats.split(" ").forEach(c=>{ have[c]=true; });
+      if(!first) first=g;
+    });
+    if(!first) return;
+    let cur="content"; try{ cur=localStorage.getItem(LS_ITAB)||"content"; }catch(e){}
+    if(!have[cur]) cur="content";
+    sec.setAttribute("data-itab",cur);
+    const bar=el("div",{class:"seg itabs",role:"tablist","aria-label":"Layer settings"});
+    ITABS.forEach(([k,label])=>{
+      if(!have[k]) return;
+      const b=el("button",{type:"button",role:"tab",class:k===cur?"on":"","aria-selected":String(k===cur),"data-itab":k,text:label});
+      b.onclick=()=>{
+        sec.setAttribute("data-itab",k); try{ localStorage.setItem(LS_ITAB,k); }catch(e){}
+        [...bar.children].forEach(x=>{ const on=x===b; x.classList.toggle("on",on); x.setAttribute("aria-selected",String(on)); });
+      };
+      bar.append(b);
+    });
+    // under the name (and the "wearing" note, which applies to every tab)
+    const wear=body.querySelector(".wearnote");
+    body.insertBefore(bar, wear?wear.nextSibling:(body.children[1]||null));
   }
 
   /* Import a still or a video as a data URI.
@@ -6236,7 +6379,7 @@ if(!isOutput){
 
     // The same binding as the dropdown in the Layers list, spelled out. Both write d.ppMatch
     // and both call renderPanels(), so they cannot drift apart.
-    rows.push(el("div",{class:"gh",text:"ProPresenter slide label / group"}));
+    rows.push(el("div",{class:"gh gsub",text:"ProPresenter slide label / group"}));
     {
       // Same kinds, same order, same naming as the Layers-row select (ppBindSelect) — the
       // two write the same field, so if they describe it differently the operator learns
@@ -6284,16 +6427,16 @@ if(!isOutput){
       }
       rows.push(el("p",{class:"hint",text:ppLib.labels.length||ppLib.groups.length
         ? "Bind an element to a ProPresenter group or slide label and that verse lands in this element's position. GROUPS are the reliable route \u2014 ProPresenter publishes its whole Groups library, so a custom group appears here as soon as you connect. Slide labels are only offered once the app has seen a deck carrying them; type one in if it is missing. The builder preview always shows the element so you can still place it \u2014 the Program monitor and OBS obey the binding."
-        : "Connect to ProPresenter (Connection panel) and its Groups library plus the labels on any deck you have open appear here automatically \u2014 there is nothing to retype."}));
+        : "Connect to ProPresenter (Setup \u2192 ProPresenter connection) and its Groups library plus the labels on any deck you have open appear here automatically \u2014 there is nothing to retype."}));
     }
 
-    rows.push(el("div",{class:"gh",text:"Layering"}));
+    rows.push(el("div",{class:"gh gsub",text:"Layering"}));
     rows.push(rowSelect("Stacking layer",String(d.layer||0),[["-5","Behind (under lower-thirds)"],["0","Normal"],["10","On top of everything"]],(v)=>{d.layer=parseInt(v,10)||0;onCh();}));
     rows.push(rowToggle("Yield: drop beneath an overlapping scripture / lower-third",!!d.yieldTo,(v)=>{d.yieldTo=v;onCh();}));
 
     // DOCK / reflow
     const dk=d.dock||(d.dock=defaultDock(d));
-    rows.push(el("div",{class:"gh",text:"Move when a slide fires (dock)"}));
+    rows.push(el("div",{class:"gh gsub",text:"Move when a slide fires (dock)"}));
     rows.push(rowToggle("Shift to a second position while another element is active",!!dk.on,(v)=>{dk.on=v;onCh();renderPanels();}));
     if(dk.on){
       // The dropdown DISPLAYS the first option when dk.to is unset, but nothing ever
@@ -6446,7 +6589,7 @@ if(!isOutput){
         rowToggle("Show only prior verses (hide the one on screen now)",!!d.excludeLive,(v)=>{d.excludeLive=v;onCh();}),
         rowToggle("Clear this list on ProPresenter Clear All (F1)",d.clearOnAll!==false,(v)=>{d.clearOnAll=v;onCh();}),
         el("p",{class:"hint",text:"F2 / Clear Slide takes the verse off air and leaves this list up, contents and all. F1 (Clear All) empties it and drops the heading. Note: ProPresenter only distinguishes the two when something besides the slide is on screen (e.g. a background layer) — see Clear Behavior."}),
-        el("div",{class:"gh",text:"List transition"}),
+        el("div",{class:"gh gsub",text:"List transition"}),
         split(rowSelect("Add animation",d.histAnim||"slide-up",[["slide-up","Slide up"],["roll-up","Roll up"],["fade","Fade"],["slide-side","Slide in (side)"],["none","Instant"]],(v)=>{d.histAnim=v;onCh();}),
               rowRange("Speed (ms)",d.histDur!=null?d.histDur:450,0,1500,20,"",(v)=>{d.histDur=v;onCh();})),
         el("p",{class:"hint",text:"Only the new line animates in; the title and existing lines stay put."}),
@@ -6472,7 +6615,7 @@ if(!isOutput){
         rowArea("Items (one per line)",c.items,(v)=>{c.items=v;onCh();}),
         split(rowRange("Max shown",c.max,1,15,1,"",(v)=>{c.max=v;onCh();}),
               rowSelect("Order",c.order,[["old","Top to bottom"],["new","Bottom to top"]],(v)=>{c.order=v;onCh();})),
-        el("div",{class:"gh",text:"List transition"}),
+        el("div",{class:"gh gsub",text:"List transition"}),
         split(rowSelect("Add animation",d.histAnim||"slide-up",[["slide-up","Slide up"],["roll-up","Roll up"],["fade","Fade"],["slide-side","Slide in (side)"],["none","Instant"]],(v)=>{d.histAnim=v;onCh();}),
               rowRange("Speed (ms)",d.histDur!=null?d.histDur:450,0,1500,20,"",(v)=>{d.histDur=v;onCh();})),
         el("p",{class:"hint",text:"Adding a line animates just that line in. Editing a line updates it in place."}),
@@ -6562,7 +6705,7 @@ if(!isOutput){
   /* ---- connection ---- */
   function secConnection(){
     const cn=preview.conn;
-    return section("Connection",[
+    return section("ProPresenter connection",[
       split(rowText("ProPresenter IP",cn.host,(v)=>{cn.host=v;savePreview();},"192.168.1.100"),
             rowText("Port",cn.port,(v)=>{cn.port=parseInt(v)||1025;savePreview();},"1025")),
       el("p",{class:"hint",html:"ProPresenter &rarr; <b>Settings &rarr; Network</b> &rarr; enable, copy IP + port."}),
@@ -6576,9 +6719,9 @@ if(!isOutput){
         statLine("Status","stStatus","Not connected"),
         statLine("Slide","stSlide","\u2014"),
         statLine("Clear detect","stLayer","\u2014")]),
-      el("p",{class:"hint",html:"<b>Clear detect</b> reads ProPresenter's slide layer so F1/F2/clear actually hides the graphic. If it shows <i>n/a (text mode)</i>, your build didn't return layer status \u2014 it falls back to empty-text detection."}),
-      el("div",{class:"grp"},[el("div",{class:"gh",text:"Clear behavior \u2014 Previously-Referenced list"}),
-        el("p",{class:"hint",html:"<b>Clear Slide (F2)</b> takes the verse off air and leaves the list up. <b>Clear All (F1)</b> empties it and drops the header. Everything below is how the app tells those two apart — pick a rule and watch the live signals as you test."}),
+      el("p",{class:"hint",html:"<b>Clear detect</b> is how the app sees ProPresenter's clear keys. <i>n/a (text mode)</i> means this version doesn't report layers, so the app watches for empty slide text instead."}),
+      el("div",{class:"grp"},[el("div",{class:"gh",text:"Clear keys (F1 / F2) and the verse list"}),
+        el("p",{class:"hint",html:"<b>Clear Slide (F2)</b> takes the verse off and keeps the list of earlier verses up. <b>Clear All (F1)</b> empties the list too. These settings decide how the app tells the two apart."}),
         rowSeg("Detect a full Clear All by",cn.clearRule||"all",
           [["pres","Presentation cleared"],["all","All layers off"],["layer","A layer turns off"],["manual","Never (manual only)"]],
           // _ruleMig2 as well as _ruleMig: without it, an operator who picks "pres" here
@@ -6593,7 +6736,7 @@ if(!isOutput){
         (function(){ const n=el("div",{id:"clearDiag",style:"margin:6px 0 4px;min-height:22px",html:"<span style=\"font-size:12px;color:var(--faint,#8aa)\">Connect to ProPresenter to see live layer status</span>"});
           setTimeout(()=>{ try{ renderClearDiag(); }catch(e){} },0); return n; })(),
         el("div",{class:"row"},[el("button",{class:"btn sm full",text:"Clear scripture list now",onclick:()=>{manualClearList();}})]),
-        el("p",{class:"hint",html:"<b>All layers off</b> (recommended) keeps the list up on Clear Slide and removes it on Clear All. Measured on ProPresenter 21.2: Clear Slide leaves <i>media</i> on, Clear All turns everything off — while <i>presentation</i> reports cleared for <b>both</b>, so “Presentation cleared” cannot tell them apart on that build. Use it only if the live readout above shows otherwise on your rig. Changes reach the OBS output after the next <b>Take</b>."}),
+        el("p",{class:"hint",html:"<b>All layers off</b> is right for most setups (measured on ProPresenter 21.2, where “Presentation cleared” fires for both keys). Pick another rule only if the live readout above shows it works better on this computer. Changes reach OBS on the next <b>Take</b>."}),
 
         /* MEASURE THE RIG INSTEAD OF ARGUING ABOUT IT.
            Three releases were spent guessing which signal separates Clear All from Clear
@@ -6601,8 +6744,8 @@ if(!isOutput){
            already — so it can simply WATCH the operator press each key and report what
            actually changed, then pick the rule that works here. No more inference, and no
            more me being wrong about someone else's ProPresenter. */
-        el("div",{class:"gh",text:"Teach the app your clear keys"}),
-        el("p",{class:"hint",text:"Put a verse on screen, then follow the two steps. The app watches what ProPresenter reports for each key and picks the detection rule that actually separates them on THIS machine."}),
+        el("div",{class:"gh gsub",text:"Teach the app your clear keys"}),
+        el("p",{class:"hint",text:"Put a verse on screen and follow the two steps. The app watches what ProPresenter reports for each key and picks the rule that works on this computer."}),
         clearTrainRow(cn),
 
         /* THE AMBIGUOUS CASE, MADE EXPLICIT.
@@ -6612,21 +6755,21 @@ if(!isOutput){
            people: guessing "Clear All" destroyed the list on every F2 between sermon points;
            guessing "Clear Slide" left it up through F1. It is a coin toss, so it is the
            operator's coin, and the dedicated key below sidesteps it entirely. */
-        el("div",{class:"gh",text:"When F1 and F2 look identical"}),
+        el("div",{class:"gh gsub",text:"When F1 and F2 look identical"}),
         rowSeg("Then treat the clear as",(cn.ambigList==="all")?"all":"keep",
           [["keep","Clear Slide — keep the list"],["all","Clear All — empty the list"]],
           (v)=>{cn.ambigList=v;savePreview();renderPanels();}),
         el("p",{class:"hint",html:(cn.ambigList==="all")
-          ? "The list will empty on <b>F1 — and on F2 as well</b>, because on this rig ProPresenter reports them identically. Use the dedicated key below if you want F2 to keep the list."
-          : "The list survives a clear the app cannot attribute, so <b>F2 never destroys it</b> — and <b>F1 will not empty it either</b>. Use the dedicated key below to end the session."}),
+          ? "The list empties on F1 <b>and</b> on F2, because ProPresenter reports them the same here. Use a dedicated key below if F2 should keep it."
+          : "The list stays up when the app can't tell which key was pressed, so F2 never empties it, and F1 doesn't either. Use a dedicated key below to empty it."}),
 
-        el("div",{class:"gh",text:"Clear All (F1)"}),
+        el("div",{class:"gh gsub",text:"Clear All (F1)"}),
         clearAllKeyRow(),
-        el("p",{class:"hint",html:"ProPresenter's API reports only seven layer booleans and never says <i>which</i> clear you pressed — so with just a slide on screen, F1 and F2 look identical to any app watching. With this on, the app takes F1 and does the clearing itself: it empties the scripture list here and tells ProPresenter to clear every layer (its documented <i>clear layer</i> call), so ProPresenter, this engine and OBS all end up in the same state. Turn it off to hand F1 back to ProPresenter."}),
+        el("p",{class:"hint",html:"ProPresenter never says <i>which</i> clear key was pressed. With this on, the app handles F1 itself: it empties the verse list here and tells ProPresenter to clear every layer, so ProPresenter, the app and OBS all match. Turn it off to give F1 back to ProPresenter."}),
 
-        el("div",{class:"gh",text:"Clear scripture list (F5)"}),
+        el("div",{class:"gh gsub",text:"Clear scripture list (F5)"}),
         clearKeyRow(),
-        el("p",{class:"hint",html:"A key the APP watches directly, so it is exact — no guessing from ProPresenter. It works while ProPresenter has focus, and clears the list, its title and the event list immediately on air. <b>F5</b> is ProPresenter's <i>Clear Audio</i>; if you never use the audio layer that key is free, and this takes it over. Desktop app only."})
+        el("p",{class:"hint",html:"The app watches this key itself, so it is exact. It works while ProPresenter has focus and empties the list, its title and the event list on air at once. <b>F5</b> is ProPresenter's <i>Clear Audio</i>; if you don't use the audio layer, it's free to take. Desktop app only."})
       ])
     ],false,"conn");
   }
@@ -6889,83 +7032,142 @@ if(!isOutput){
 
   /* ---- output ---- */
   function secOutput(){
-    return section("Output & keying",[
-      rowSeg("Background",preview.out.bg,[["transparent","Transparent"],["green","Chroma green"],["black","Black"]],(v)=>{preview.out.bg=v;applyPreview();}),
-      el("p",{class:"hint",html:"<b>Transparent</b> for an OBS Browser Source (keys itself) and for <b>SDI fill + key</b> below. <b>Chroma green</b> / <b>Black</b> only if you luma/chroma key instead."}),
-      rowToggle("Show safe-area guides in preview",preview.out.safe,(v)=>{preview.out.safe=v;applyPreview();}),
+    // OBS first: it is the one destination every church uses, and "why is OBS blank?" is
+    // the question this section exists to answer.
+    return section("OBS & output",[
       obsGroup(),
+      group("Output background",[
+        rowSeg("Background",preview.out.bg,[["transparent","Transparent"],["green","Chroma green"],["black","Black"]],(v)=>{preview.out.bg=v;applyPreview();}),
+        el("p",{class:"hint",html:"Keep <b>Transparent</b> for OBS: the graphics sit over your cameras with no keying. <b>Chroma green</b> / <b>Black</b> only if you key in a switcher instead."}),
+        rowToggle("Show safe-area guides in preview",preview.out.safe,(v)=>{preview.out.safe=v;applyPreview();})
+      ]),
       sdiGroup()
-    ],false,"output");
+    ],true,"output");
   }
 
   /* ---- destination 1: OBS Browser Source ----
      Always available and always on — the relay serves /output whether or not any
      SDI hardware exists. This lamp answers "is OBS actually attached?", which the
      relay can genuinely tell us: it counts live SSE subscribers. */
-  let obsPoll=null;
+  var obsPoll=null;
   function obsGroup(){
-    const stat=el("div",{id:"obsStat"});
+    const stat=el("div",{id:"obsStat",class:"obsstat"});
+    const addr=el("input",{type:"text",readonly:"",value:relayURL(),"aria-label":"OBS Browser Source address"});
+    addr.addEventListener("focus",()=>addr.select());
+    const copy=el("button",{class:"btn sm primary",text:"Copy",title:"Copy the address to paste into OBS"});
+    copy.onclick=async()=>{ try{ await navigator.clipboard.writeText(relayURL()); flash(copy,"Copied \u2713"); }
+      catch(e){ addr.select(); try{ document.execCommand("copy"); flash(copy,"Copied \u2713"); }catch(_){} } };
+    const open=el("button",{class:"btn ghost sm",html:"&#8599;","aria-label":"Open the output in a browser tab",
+      title:"Open the output in a browser tab to check what OBS will show",onclick:()=>window.open(relayURL(),"pplt_out")});
+    const step=(h)=>el("li",{html:h});
     const box=el("div",{class:"grp",id:"obsGrp"},[
       el("div",{class:"gh",text:"OBS Browser Source"}),
       stat,
-      el("p",{class:"hint",html:"Add a <b>Browser</b> source in OBS at the URL in the top bar, 1920&times;1080, and turn <b>OFF</b> “Shutdown source when not visible”."})
+      el("label",{class:"fld",text:"Address for OBS"}),
+      el("div",{class:"urlbox obsaddr"},[addr,copy,open]),
+      el("div",{class:"fld",text:"Set up OBS once"}),
+      el("ol",{class:"obssteps"},[
+        step("In OBS, click <b>+</b> under <b>Sources</b> and choose <b>Browser</b>."),
+        step("Paste the address above into <b>URL</b>."),
+        step("Set <b>Width 1920</b> and <b>Height 1080</b>."),
+        step("Turn <b>off</b> “Shutdown source when not visible” and “Refresh browser when scene becomes active”."),
+        step("Keep it at the <b>top</b> of the scene's sources, above your cameras."),
+        step("Press <b>TAKE TO AIR</b> here to send your first look.")
+      ]),
+      el("p",{class:"hint",html:"Using it in several scenes? Add it once, then in each other scene choose <b>Add Existing</b>, so OBS keeps one copy."})
     ]);
-    startObsPoll(stat);
+    // the card is rebuilt with the panels; paint it from the last answer straight away
+    if(!SERVED||_obsState!==undefined) paintObsStatus(_obsState,stat);
+    startObsPoll();
     return box;
   }
+  // Opens a side-panel section on its tab and scrolls to it (the header pills, the alert bar).
+  function openSection(tab,key){
+    if(document.getElementById("console-root").classList.contains("op")) return;
+    setSideTab(tab);
+    const d=panels.querySelector('details.sec[data-sec="'+key+'"]'); if(!d) return;
+    d.open=true; setTimeout(()=>{ try{ d.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){} },30);
+  }
+  function showObsSetup(){ openSection("setup","output"); }
   // Holds the node itself rather than looking it up by id, and defers the first
   // tick: obsGroup() runs while the panel is still being BUILT, so at that moment
   // the node isn't in the document yet and an id lookup would come back empty.
-  function startObsPoll(node){
-    if(obsPoll){ clearInterval(obsPoll); obsPoll=null; }   // never stack timers across re-renders
+  /* ONE poll for the whole console, started with the first OBS card and never stopped. It
+     used to belong to the card and stop when the card left the page, which is how a panel
+     rebuilt twice in a row killed it: the first card's pending tick found its node gone and
+     cleared the shared timer the second card had just started. With the header pill and the
+     alert bar hanging off it, it has to outlive any one card. Each tick paints whatever
+     #obsStat is in the page now. */
+  function startObsPoll(){
+    if(obsPoll) return;
+    let busy=false;
     const tick=async()=>{
-      if(!node || !node.isConnected){ clearInterval(obsPoll); obsPoll=null; return; }  // panel rebuilt
+      if(busy) return; busy=true;
       let s=null;
-      if(SERVED){ try{ const r=await fetch(relayBase()+"/status",{cache:"no-store"}); if(r.ok) s=await r.json(); }catch(e){} }
-      paintObsStatus(s,node);
+      try{ if(SERVED){ const r=await fetch(relayBase()+"/status",{cache:"no-store"}); if(r.ok) s=await r.json(); } }catch(e){}
+      busy=false;
+      paintObsStatus(s);
     };
     obsPoll=setInterval(tick,2000);
-    setTimeout(tick,0);            // after the group is appended
+    setTimeout(tick,0);
   }
   /* The single fact that answers "why is OBS blank?", hoisted out of the collapsed
-     Output & keying panel and onto the main bar. The relay COUNTS its SSE subscribers, so
+     output panel and onto the main bar. The relay COUNTS its SSE subscribers, so
      it knows for certain whether an output is attached — but on the morning that mattered
      that answer was three clicks deep inside a closed <details>, and the operator was left
      guessing between ProPresenter, the app and OBS. It only appears when something is
      wrong, so it costs nothing on a normal Sunday. */
   function paintObsAlert(s){
     const bar=$("obsAlert"); if(!bar) return;
-    let msg="";
-    if(!SERVED) msg="FILE MODE — this page was opened from disk, so OBS cannot receive anything. Launch the desktop app instead.";
-    else if(!s) msg="RELAY NOT ANSWERING — the built-in server is down. Close the app completely and reopen it.";
-    else if(!s.clients) msg="NOTHING IS LISTENING — no OBS Browser Source is connected, so nothing you take can reach air. In OBS: add a Browser source at "+relayBase()+"/output (1920×1080), or right-click the existing one → Refresh.";
-    else if(!s.hasProgram) msg="OBS IS CONNECTED BUT HAS NO LOOK YET — press TAKE TO AIR to send one.";
-    bar.textContent=msg;
-    bar.style.display=msg?"":"none";
+    let k="",head="",msg="",fix=false;
+    if(!SERVED){ k="warn"; head="File mode."; msg=" This page was opened from disk, so OBS can't get live updates. Open the desktop app instead, or use the Standalone link at the foot of the page."; }
+    else if(!s){ k="err"; head="The app's server isn't answering."; msg=" Close the app completely and open it again."; }
+    else if(!s.clients){ k="err"; fix=true; head="OBS isn't connected."; msg=" Nothing you take reaches air until OBS has a Browser source at "+relayURL()+" (1920\u00d71080). Already added? Right-click it in OBS and choose Refresh."; }
+    else if(!s.hasProgram){ k="warn"; head="OBS is connected but has no look yet."; msg=" Press TAKE TO AIR to send one."; }
+    const key=k+"|"+msg;
+    if(bar._key===key) return;          // repainted every 2 s: leave the buttons alone unless it changed
+    bar._key=key; bar.className="obsalert"+(k?" "+k:""); bar.textContent="";
+    if(!k){ bar.style.display="none"; return; }
+    bar.append(el("span",{class:"oa-dot"}),el("span",{class:"oa-t"},[el("b",{text:head}),document.createTextNode(msg)]));
+    if(fix){
+      const cp=el("button",{class:"btn sm",text:"Copy OBS address"});
+      cp.onclick=async()=>{ try{ await navigator.clipboard.writeText(relayURL()); flash(cp,"Copied \u2713"); }catch(e){} };
+      bar.append(el("span",{class:"oa-acts"},[cp,el("button",{class:"btn sm ghost oa-help",text:"How to set up OBS",onclick:showObsSetup})]));
+    }
+    bar.style.display="";
+  }
+  // The header pill says whether OBS is actually listening, not just whether this app's
+  // server is up: the relay counts the outputs subscribed to it. Click it for the OBS card.
+  // var, not let: renderPanels can paint the side tabs before this line has run.
+  var _relayOk=false, _obsState;          // _obsState: undefined until the first /status answer, null if it failed
+  function paintObsPill(){
+    const pill=$("relayPill"), txt=$("relayTxt"); if(!pill||!txt) return;
+    let k="",t,tip;
+    if(!SERVED){ t="OBS: file mode"; tip="Opened from disk, so OBS gets no live updates from here. Use the Standalone link at the foot of the page, or open the desktop app."; }
+    else if(_obsState===null){ k="err"; t="OBS: app server down"; tip="The app's built-in server isn't answering. Close the app and open it again."; }
+    else if(_obsState===undefined){ k=_relayOk?"on":""; t="OBS: checking\u2026"; tip="Checking whether OBS is listening."; }
+    else if(!_obsState.clients){ k="warn"; t="OBS: not connected"; tip="No OBS Browser source is listening. Click for the setup steps."; }
+    else { k="on"; t="OBS: connected"; tip=_obsState.clients+" output"+(_obsState.clients===1?"":"s")+" listening at "+relayURL()+". Updates go out on every Take."; }
+    pill.className="relaypill"+(k?" "+k:""); txt.textContent=t; pill.title=tip;
+    setSetupAttn(SERVED&&(_obsState===null||(!!_obsState&&!_obsState.clients)));
   }
   function paintObsStatus(s,node){
-    paintObsAlert(s);
+    _obsState=SERVED?(s||null):undefined;
+    paintObsAlert(s); paintObsPill();
     const n=node||$("obsStat"); if(!n)return;
-    n.innerHTML="";
-    const lamp=(c)=>el("span",{style:"width:11px;height:11px;border-radius:50%;flex:0 0 auto;background:"+c+";box-shadow:0 0 10px "+c});
-    let col,head,sub;
-    if(!SERVED){
-      col=SDI_LAMP.amber; head="FILE MODE"; sub="Opened straight from disk — use the Baked URL, or run the desktop app / relay for live updates.";
-    } else if(!s){
-      col=SDI_LAMP.red; head="RELAY UNREACHABLE"; sub="The local server isn't answering. Restart the app.";
-    } else if(!s.clients){
-      col=SDI_LAMP.red; head="NO OUTPUT CONNECTED"; sub="Nothing is subscribed yet — add the Browser source in OBS (or open the output in a browser to test).";
-    } else {
-      col=SDI_LAMP.green; head="OBS CONNECTED"; sub=s.clients+" output"+(s.clients===1?"":"s")+" subscribed"+(s.hasProgram?" · program loaded":" · press TAKE to send a look");
-    }
-    const pill=el("div",{style:"display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:10px;"+
-      "background:"+col.bg+";border:1px solid "+col.bd});
-    pill.append(lamp(col.dot));
-    const t=el("div",{style:"font-size:12px;font-weight:700;color:"+col.ink}); t.append(document.createTextNode(head));
-    const d=el("div",{style:"font-size:11px;color:var(--muted);margin-top:1px"}); d.append(document.createTextNode(sub));
-    const colw=el("div",{style:"min-width:0"}); colw.append(t,d);
-    pill.append(colw); n.append(pill);
+    let k,head,sub;
+    if(!SERVED){ k="warn"; head="File mode"; sub="Opened straight from disk, so OBS can't get live updates. Use the Standalone link at the foot of the page, or open the desktop app."; }
+    else if(!s){ k="err"; head="The app's server isn't answering"; sub="Close the app completely and open it again."; }
+    else if(!s.clients){ k="err"; head="OBS isn't connected yet"; sub="Nothing is listening. Follow the steps below. Already set up? In OBS, right-click the Browser source and choose Refresh."; }
+    else { k="ok"; head="OBS is connected"; sub=s.clients+" output"+(s.clients===1?"":"s")+" listening"+(s.hasProgram?", showing your last Take.":". Press TAKE TO AIR to send a look."); }
+    const key=k+"|"+sub; if(n._key===key) return; n._key=key;
+    n.className="obsstat "+k; n.textContent="";
+    n.append(el("span",{class:"os-dot"}),el("div",{class:"os-t"},[el("b",{text:head}),el("span",{text:sub})]));
   }
+  // An amber dot on the Setup tab while something there needs doing (OBS not listening).
+  var _setupAttn=false;
+  function setSetupAttn(on){ on=!!on; if(on===_setupAttn) return; _setupAttn=on;
+    const b=document.querySelector('#sideTabs .stab[data-tab="setup"]'); if(b) b.classList.toggle("attn",on); }
 
   /* ---- SDI fill + key (DeckLink) ----
      Desktop app only: it drives the card from the Electron main process. In a
@@ -8388,7 +8590,15 @@ if(!isOutput){
           currentLookId=it.id; loadPreset(it); renderOpLooks(); }},
         [el("div",{class:"t-name",text:it.name||("Look "+n)}),el("div",{class:"t-sub",text:f.name||"Presets"})]);
       grid.append(tile); }); });
-    if(n===0) grid.append(el("div",{class:"ol-empty",text:"No saved looks yet. In Builder, style a look and Save it as a preset \u2014 it'll appear here as a tile."}));
+    // An empty grid is an invitation: say where looks come from and take the operator there.
+    if(n===0) grid.append(el("div",{class:"ol-empty"},[
+      el("div",{class:"ole-t",text:"No saved looks yet"}),
+      el("div",{text:"Looks you save as presets in Builder show up here as tiles, one tap to load. Ready-made seasonal looks (Christmas and more) are in Seasonal packs."}),
+      el("div",{class:"ole-acts"},[
+        el("button",{class:"btn sm primary",text:"Open Looks & media",onclick:()=>{ setView("builder"); openSection("looks","presets"); }}),
+        el("button",{class:"btn sm",text:"Seasonal packs",onclick:()=>{ setView("builder"); openSection("looks","packs"); }})
+      ])
+    ]));
   }
   { const vs=$("viewSwitch"); if(vs)[...vs.querySelectorAll("button")].forEach(b=>{ b.onclick=()=>setView(b.dataset.view); }); }
   setInterval(()=>{ const c=$("opClock"); if(c){ const d=new Date(),p=(x)=>String(x).padStart(2,"0");
