@@ -56,7 +56,9 @@ setTimeout(async()=>{
   //   - skip .ppbind, the Layers ProPresenter-label binding. It is not a value picker: its
   //     trailing entries are ACTIONS that open the "type a label" dialog, and a stray dialog
   //     left open here silently swallowed the preset-naming step much further down this file.
-  const select=[...D.querySelectorAll('.secbody select:not(.ppbind)')].find(s=>s.options.length>1);
+  //   - skip .lsel, the Layers cards' Graphic / Look / Attach lists: their entries fetch a
+  //     pack look or open the Media bin, which is not what this inspector sweep is testing.
+  const select=[...D.querySelectorAll('.secbody select:not(.ppbind):not(.lsel)')].find(s=>s.options.length>1);
   if(select){ select.value=select.options[1].value; select.dispatchEvent(new W.Event('change',{bubbles:true})); }
   // toggle (switch)
   const toggle=D.querySelector('.secbody .sw input[type=checkbox]'); if(toggle){ toggle.checked=!toggle.checked; toggle.dispatchEvent(new W.Event('change',{bubbles:true})); }
