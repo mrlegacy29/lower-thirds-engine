@@ -878,6 +878,14 @@
 const $=(id)=>document.getElementById(id);
 function clone(o){return JSON.parse(JSON.stringify(o));}
 function uid(){return 'e'+Math.random().toString(36).slice(2,9);}
+// JSON with object keys in sorted order, so two configs holding the same settings compare
+// equal whatever order their keys were written in. Arrays keep their order (it matters).
+function stableJSON(v){
+  if(v===null||typeof v!=="object") return JSON.stringify(v===undefined?null:v);
+  if(Array.isArray(v)) return "["+v.map(x=>(x===undefined||typeof x==="function")?"null":stableJSON(x)).join(",")+"]";
+  return "{"+Object.keys(v).filter(k=>v[k]!==undefined&&typeof v[k]!=="function").sort()
+    .map(k=>JSON.stringify(k)+":"+stableJSON(v[k])).join(",")+"}";
+}
 function deepMerge(base,over){const out=clone(base);for(const k in over){
   // Only recurse when the BASE side is a plain object too. `base[k]||{}` used to hand a
   // string to deepMerge, whose clone() returned a string, and assigning a property to it
@@ -4302,7 +4310,7 @@ if(isOutput){
   let lastLiveRef="";
 
   const dataFeed=createDataFeed((v)=>stage.setVars(v));
-  let lastDataSrc=JSON.stringify((program.data&&program.data.sources)||[]);
+  let lastDataSrc=stableJSON((program.data&&program.data.sources)||[]);
   dataFeed.setSources((program.data&&program.data.sources)||[]);
   const pp=createPP({onUpdate:onSlide,onReach:()=>{},onTimers:(t)=>stage.setTimers(t)});
   // only poll PP's timers when a clock element is actually mirroring one
@@ -4313,12 +4321,12 @@ if(isOutput){
   const bus=createBus();
   bus.subscribe((cfg)=>{
     const merged=deepMerge(defaultConfig(),cfg||{});   // backfill out/conn so a partial broadcast can't throw on-air
-    const connChanged=JSON.stringify(merged.conn)!==JSON.stringify(program.conn);
+    const connChanged=stableJSON(merged.conn)!==stableJSON(program.conn);
     program=merged; applyBg(document.body,program.out.bg); stage.setConfig(program); stage.setHistory(history);
     pp.setWantTimers(wantsPpTimers(merged));
     // re-subscribe only when the source list actually changed, so a Take doesn't
     // restart every poll and re-hit the endpoints
-    const nextSrc=JSON.stringify((merged.data&&merged.data.sources)||[]);
+    const nextSrc=stableJSON((merged.data&&merged.data.sources)||[]);
     if(nextSrc!==lastDataSrc){ lastDataSrc=nextSrc; dataFeed.setSources((merged.data&&merged.data.sources)||[]); }
     if(connChanged){ pp.stop();
       // Clearing the host STRANDS the output otherwise: the clear state is only ever changed
@@ -4337,13 +4345,13 @@ if(isOutput){
   window.addEventListener("obsSourceActiveChanged",(e)=>{ bus.setLive(!!(e&&e.detail&&e.detail.active)); });
   // storage event (same browser, other tab)
   window.addEventListener("storage",(e)=>{ if(e.key===LS_PROGRAM&&e.newValue){ try{const c=JSON.parse(e.newValue);
-    const cc=JSON.stringify(c.conn)!==JSON.stringify(program.conn); program=deepMerge(defaultConfig(),c);
+    const cc=stableJSON(c.conn)!==stableJSON(program.conn); program=deepMerge(defaultConfig(),c);
     applyBg(document.body,program.out.bg); stage.setConfig(program); stage.setHistory(history);
     // Same wiring as the SSE path. This localStorage fallback is what runs when the
     // relay isn't reachable, and it used to skip both of these — so a PP-timer clock
     // delivered this way never polled timers, and bound {{placeholders}} never resolved.
     pp.setWantTimers(wantsPpTimers(program));
-    { const sig=JSON.stringify((program.data&&program.data.sources)||[]);
+    { const sig=stableJSON((program.data&&program.data.sources)||[]);
       if(sig!==lastDataSrc){ lastDataSrc=sig; dataFeed.setSources((program.data&&program.data.sources)||[]); } }
     // Same release-the-clear rule as the SSE path above — this fallback runs when the relay
     // is unreachable, which is exactly when a stranded blank output is hardest to diagnose.
@@ -4834,7 +4842,7 @@ if(!isOutput){
   }
   function startConsolePP(){ pp.stop(); refreshWantTimers();
     const od=$("opConnDot"), ot=$("opConnTxt"), oc=$("opConn");
-    if(preview.conn.host){ pp.connect(preview.conn.host,preview.conn.port,preview.conn.pollMs); _ppConnSig=JSON.stringify(preview.conn);
+    if(preview.conn.host){ pp.connect(preview.conn.host,preview.conn.port,preview.conn.pollMs); _ppConnSig=stableJSON(preview.conn);
       if(od) od.className="ops-dot"; if(ot) ot.textContent="Connecting\u2026"; if(oc) oc.title="Connecting to ProPresenter at "+preview.conn.host+":"+preview.conn.port; }
     else {
       // say so, instead of "Connecting…" forever with nothing to connect to
@@ -4977,7 +4985,7 @@ if(!isOutput){
   }
   $("btnTrans").onclick=()=>{ _takeNonce=Math.max(Date.now(),_takeNonce+1);   // strictly increasing: a same-ms double-take still replays on Output
     program=clone(preview); program._take=_takeNonce; lsSet(LS_PROGRAM,program); bus.publish(program);
-    if(JSON.stringify(program.conn)!==_ppConnSig) startConsolePP();   // keep the console poller on the host we just published
+    if(stableJSON(program.conn)!==_ppConnSig) startConsolePP();   // keep the console poller on the host we just published
     applyBg(pgMon,program.out.bg); pgStage.setConfig(program); pgStage.setHistory(liveLog);
     pgStage.replayVisible();                 // re-play entrances so animation changes are visible on Program
     // flashTrans() used to run here, unconditionally — the operator saw success before the
@@ -5009,9 +5017,14 @@ if(!isOutput){
   // _clearOver is stripped for the same reason as the other two: it is a transient render
   // hint set on BOTH configs by the Logo / Slogan row and retired by the next live slide, so
   // counting it would flip TAKE to "pending" over something that is not un-taken work.
+  // Compared with keys SORTED. Plain JSON.stringify depends on key order, and the relay's
+  // echo of a Take comes back as deepMerge(defaultConfig(), cfg), in the defaults' order,
+  // while a loaded look or preset keeps its own. Same settings, different string: after
+  // taking any Christmas pack look the button read "TAKE TO AIR" for good, and the operator
+  // couldn't tell the Take had landed.
   function cfgSansMeta(c){ const x=clone(c||{}); delete x._take; delete x._clearHist;
     ((x.elements)||[]).forEach(e=>{ if(e) delete e._clearOver; });
-    return JSON.stringify(x); }
+    return stableJSON(x); }
   function updateTakeState(){
     const pending = cfgSansMeta(preview)!==cfgSansMeta(program);
     const b=$("btnTrans"); if(b){ b.classList.toggle("pending",pending); b.classList.toggle("synced",!pending);
@@ -5612,7 +5625,7 @@ if(!isOutput){
   }
 
   // How this layer stands against PROGRAM, what OBS is showing.
-  function elSig(e){ const x=clone(e||{}); delete x._clearOver; return JSON.stringify(x); }
+  function elSig(e){ const x=clone(e||{}); delete x._clearOver; return stableJSON(x); }   // key order must not count as an edit (see cfgSansMeta)
   function layerState(d){
     const pe=((program&&program.elements)||[]).find(e=>e&&e.id===d.id);
     if(!pe) return {k:"new",t:"Not taken",tip:"Only in Preview so far. Press TAKE TO AIR to send it to OBS."};
