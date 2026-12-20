@@ -55,6 +55,56 @@ const rejects = async (p) => { try { await p; return null; } catch (e) { return 
   const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
   ok('package-lock version matches package.json', lock.version === pkg.version && lock.packages[''].version === pkg.version);
 
+  /* ---------- 1b) the main executable gets a UUID of its own ---------- */
+  // Every Electron app ships the same executable, so ours shares its Mach-O UUID with all of
+  // them, and macOS Local Network privacy (which uses that UUID) "may behave weirdly": no
+  // prompt, or a permission that doesn't stick, and ProPresenter at the Mac's own address
+  // can't be reached. tools/mac-unique-uuid.js runs as electron-builder's afterPack.
+  {
+    const uu = require('../tools/mac-unique-uuid');
+    ok('afterPack hook is the UUID patcher', pkg.build.afterPack === './tools/mac-unique-uuid.js' && typeof require(path.join(ROOT, pkg.build.afterPack)) === 'function');
+    ok('...and the patcher is not packed into the app', !pkg.build.files.some(f => /^tools/.test(f)));
+    // a made-up universal binary: two 64-bit slices (arm64, x86_64), each with a segment
+    // command, an LC_UUID and a trailing command
+    const thin = (cputype, uuidByte) => {
+      const cmds = [];
+      const seg = Buffer.alloc(72); seg.writeUInt32LE(0x19, 0); seg.writeUInt32LE(72, 4); seg.write('__TEXT', 8); cmds.push(seg);
+      const u = Buffer.alloc(24); u.writeUInt32LE(0x1b, 0); u.writeUInt32LE(24, 4); u.fill(uuidByte, 8); cmds.push(u);
+      const ver = Buffer.alloc(16); ver.writeUInt32LE(0x32, 0); ver.writeUInt32LE(16, 4); cmds.push(ver);
+      const body = Buffer.concat(cmds);
+      const h = Buffer.alloc(32); h.writeUInt32LE(0xfeedfacf, 0); h.writeUInt32LE(cputype, 4); h.writeUInt32LE(2, 12);
+      h.writeUInt32LE(cmds.length, 16); h.writeUInt32LE(body.length, 20);
+      return Buffer.concat([h, body, Buffer.alloc(4096 - 32 - body.length, 0xee)]);
+    };
+    const A = thin(0x0100000c, 0xaa), X = thin(0x01000007, 0xbb);
+    const fat = Buffer.alloc(8 + 2 * 20); fat.writeUInt32BE(0xcafebabe, 0); fat.writeUInt32BE(2, 4);
+    [[0x0100000c, 4096, A.length], [0x01000007, 8192, X.length]].forEach(([c, off, size], i) => {
+      const e = 8 + i * 20; fat.writeUInt32BE(c, e); fat.writeUInt32BE(0, e + 4); fat.writeUInt32BE(off, e + 8); fat.writeUInt32BE(size, e + 12); fat.writeUInt32BE(12, e + 16);
+    });
+    const file = Buffer.concat([fat, Buffer.alloc(4096 - fat.length), A, X]);
+    const tmp = path.join(os.tmpdir(), 'lte-uuid-' + process.pid);
+    fs.writeFileSync(tmp, file);
+    const r1 = uu.patchFile(tmp, 'com.lowerthirds.engine');
+    const after = fs.readFileSync(tmp);
+    const want = (c) => uu.uuidFor('com.lowerthirds.engine', c);
+    ok('both slices of a universal binary get a new UUID',
+       r1.length === 2 && after.subarray(4096 + 32 + 72 + 8, 4096 + 32 + 72 + 24).equals(want(0x0100000c)) &&
+       after.subarray(8192 + 32 + 72 + 8, 8192 + 32 + 72 + 24).equals(want(0x01000007)), JSON.stringify(r1));
+    ok('...a different one per CPU, never the stock one', !want(0x0100000c).equals(want(0x01000007)) && r1[0].before === 'AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA');
+    let diff = 0; for (let i = 0; i < file.length; i++) if (file[i] !== after[i]) diff++;
+    ok('...and nothing else in the file changes', diff <= 32 && after.length === file.length, diff + ' bytes');
+    uu.patchFile(tmp, 'com.lowerthirds.engine');
+    ok('patching again (afterPack runs per arch and again for universal) changes nothing', fs.readFileSync(tmp).equals(after));
+    ok('the same UUID in every release (a Local Network permission keeps matching)', uu.hex(want(0x0100000c)) === uu.hex(uu.uuidFor('com.lowerthirds.engine', 0x0100000c)) &&
+       /^[0-9A-F]{8}-[0-9A-F]{4}-5[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/.test(uu.hex(want(0x0100000c))));
+    fs.writeFileSync(tmp, Buffer.from('#!/bin/sh\necho not a mach-o\n'));
+    ok('a file that is not Mach-O is refused, not mangled', !!(() => { try { uu.patchFile(tmp, 'x'); return null; } catch (e) { return e; } })() && /not a mach-o/.test(fs.readFileSync(tmp, 'utf8')));
+    fs.unlinkSync(tmp);
+    let skipped = true;
+    await uu({ electronPlatformName: 'win32', appOutDir: '/nonexistent', packager: { appInfo: { productFilename: 'X', id: 'x' } } }).catch(() => { skipped = false; });
+    ok('the hook does nothing for a Windows or Linux build', skipped);
+  }
+
   /* ---------- 2) versions ---------- */
   const cmp = [['1.8.1', '1.8.0', true], ['v1.9.0', '1.8.9', true], ['1.10.0', '1.9.9', true], ['2.0.0', '10.0.0', false],
                ['1.8.0', '1.8.0', false], ['1.8.0', '1.8.1', false], ['1.9.0', '1.9.0-beta', true],

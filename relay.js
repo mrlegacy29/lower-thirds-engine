@@ -18,6 +18,7 @@
    ========================================================================== */
 
 const http = require("http");
+const net  = require("net");
 const fs   = require("fs");
 const path = require("path");
 const os   = require("os");
@@ -85,11 +86,55 @@ function ownAddresses() {
 }
 function ppHostsFor(hostname) {
   const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
-  if (h === "localhost") return ["127.0.0.1", "localhost"];
+  if (h === "localhost") return ["127.0.0.1", "::1"];
   if (h === "127.0.0.1" || h === "::1") return [h];
-  if (ownAddresses().has(h)) return ["127.0.0.1", hostname];
-  return [hostname];
+  // ProPresenter on this computer: loopback both ways (IPv4 first; some builds listen on one
+  // family only), then the address as typed, which macOS may block (Local Network).
+  if (ownAddresses().has(h)) return ["127.0.0.1", "::1", h];
+  return [h];
 }
+const isLoopback = (h) => h === "127.0.0.1" || h === "::1" || h === "localhost";
+
+/* Open a TCP connection to the first of `hosts` that takes one ("happy eyeballs"): start the
+   first, start the next one STAGGER ms later or as soon as the one before fails, and keep the
+   first that connects. Only the connection is raced, never the request: ProPresenter's API
+   has GETs that DO things (/v1/clear/layer/...), and a race of requests would send them twice.
+   cb(err, socket, host, tried) - tried lists what happened at each address tried, by its
+   error code ("ECONNREFUSED", "EHOSTUNREACH", "ETIMEDOUT", ...; "OK" for the winner). */
+const PP_CONNECT_MS = 1800, PP_STAGGER_MS = 250;
+function ppConnect(hosts, port, cb) {
+  const tried = [], socks = [];
+  let done = false, next = 0, live = 0, stagger = null;
+  const finish = (err, sock, host) => {
+    if (done) return; done = true;
+    clearTimeout(stagger); clearTimeout(overall);
+    socks.forEach((s) => { if (s !== sock) { try { s.destroy(); } catch (e) {} } });
+    tried.forEach((t) => { if (!t.code) t.code = "ETIMEDOUT"; });
+    cb(err, sock, host, tried);
+  };
+  const start = () => {
+    if (done || next >= hosts.length) return;
+    const host = hosts[next++], rec = { host, code: "" };
+    tried.push(rec); live++;
+    let s;
+    try { s = net.connect({ host, port }); } catch (e) { rec.code = (e && e.code) || "EINVAL"; live--; return failed(); }
+    socks.push(s);
+    s.once("connect", () => { rec.code = "OK"; s.removeAllListeners("error"); s.on("error", () => {}); finish(null, s, host); });
+    s.once("error", (e) => { rec.code = (e && e.code) || "ERROR"; live--; failed(); });
+    clearTimeout(stagger);
+    if (next < hosts.length) stagger = setTimeout(start, PP_STAGGER_MS);
+  };
+  function failed() {
+    if (done) return;
+    if (next < hosts.length) { clearTimeout(stagger); start(); }
+    else if (live <= 0) finish(new Error("unreachable"));
+  }
+  const overall = setTimeout(() => finish(new Error("timeout")), PP_CONNECT_MS);
+  start();
+}
+// Which address answered for a typed ProPresenter address ("192.168.0.113:60114" -> "127.0.0.1"),
+// so every later poll goes straight to it instead of racing again.
+const _ppWinner = new Map();
 
 function createServer(htmlFile, opts) {
   opts = opts || {};
@@ -153,6 +198,7 @@ function createServer(htmlFile, opts) {
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Expose-Headers", "X-LT-PP");
   }
   /* DNS rebinding: a hostile site can point its own name at 127.0.0.1, and then its page's
      requests here look same-origin (no Origin header, Sec-Fetch-Site: same-origin) and pass
@@ -172,47 +218,63 @@ function createServer(htmlFile, opts) {
     let t;
     try { t = new url.URL(target); } catch (e) { res.writeHead(400); return res.end("bad target"); }
     if (t.protocol !== "http:") { res.writeHead(400); return res.end("http only"); }
-    const opts = { port: t.port || 80, path: t.pathname + t.search, method: "GET", timeout: 4000 };
-    /* ProPresenter on THIS computer (a laptop running both, as at home): the address
-       typed is the machine's own LAN IP, read off ProPresenter's Network page. Going out
-       to it can fail where loopback can't - macOS asks for Local Network permission for
-       a LAN address, even our own, and a firewall can sit on the interface - so try
-       127.0.0.1 first and the address as typed second. "localhost" goes to 127.0.0.1
-       first too: Node may try ::1 first, and ProPresenter listens on IPv4. */
-    const hosts = ppHostsFor(t.hostname);
+    const port = Number(t.port || 80);
+    /* ProPresenter on THIS computer (a laptop running both, as at home): the address typed is
+       the machine's own LAN IP, read off ProPresenter's Network page. Going out to it can fail
+       where loopback can't - macOS asks for Local Network permission for a LAN address, even
+       our own, and a firewall can sit on the interface - so loopback is tried too (see
+       ppHostsFor), raced with the address as typed (ppConnect). "localhost" goes to 127.0.0.1
+       and ::1 the same way. */
+    const key = t.hostname.toLowerCase() + ":" + port;
+    let hosts = ppHostsFor(t.hostname);
+    const best = _ppWinner.get(key);
+    if (best && hosts.indexOf(best) > 0) hosts = [best].concat(hosts.filter((h) => h !== best));
     // Fail safely whether or not the client response headers were already piped.
     // Writing headers a second time throws ERR_HTTP_HEADERS_SENT; unhandled, that
     // would crash the relay and take the OBS output offline mid-service.
-    const fail = () => {
+    // The body says what happened at each address, so the console can name the cause
+    // (refused = ProPresenter's network is off or on another port; EHOSTUNREACH on a Mac =
+    // Local Network permission; ETIMEDOUT = wrong IP or a firewall).
+    const fail = (tried) => {
+      _ppWinner.delete(key);
       if (res.headersSent) { try { res.end(); } catch (e) {} return; }
-      try { cors(res, req); res.writeHead(502, { "Content-Type": "application/json" }); res.end(JSON.stringify({ error: "pp unreachable" })); } catch (e) {}
+      try {
+        cors(res, req);
+        res.writeHead(502, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff" });
+        res.end(JSON.stringify({ error: "pp unreachable", port, tried: (tried || []).map((x) => ({ host: x.host, code: x.code, loopback: isLoopback(x.host) })) }));
+      } catch (e) {}
     };
-    const go = (i) => {
+    ppConnect(hosts, port, (err, sock, host, tried) => {
+      if (err) return fail(tried);
+      if (res.destroyed || res.writableEnded) { try { sock.destroy(); } catch (e) {} return; }
+      _ppWinner.set(key, host);
       let settled = false;
-      const next = () => {
-        if (settled) return; settled = true;
-        if (i + 1 < hosts.length && !res.headersSent) return go(i + 1);
-        fail();
-      };
-      const preq = http.request(Object.assign({ hostname: hosts[i] }, opts), (pres) => {
+      const preq = http.request({
+        host, port, path: t.pathname + t.search, method: "GET", timeout: 4000,
+        createConnection: () => sock, headers: { Host: t.host },   // no agent: use OUR socket
+      }, (pres) => {
         settled = true;
         cors(res, req);
         // Always application/json, never the upstream's Content-Type. Echoing it let
         // any http:// host serve HTML/JS on the relay's OWN origin, which would put
         // attacker script next to the console's localStorage.
+        // X-LT-PP says which address answered: with it, a 404 means "something answered,
+        // but it isn't ProPresenter's API" rather than "nothing there".
         res.writeHead(pres.statusCode || 502, {
           "Content-Type": "application/json",
           "X-Content-Type-Options": "nosniff",
+          "X-LT-PP": host,
         });
         pres.on("error", () => { try { res.destroy(); } catch (e) {} });   // upstream tore down mid-body
         pres.pipe(res);
       });
       // also ends a half-open (headers-then-stall) response
-      preq.on("timeout", () => { preq.destroy(); if (settled) fail(); else next(); });
-      preq.on("error", () => { if (settled) fail(); else next(); });
+      preq.on("timeout", () => { preq.destroy(); if (!settled) fail([{ host, code: "ETIMEDOUT" }]); else fail(); });
+      preq.on("error", (e) => { if (!settled) fail([{ host, code: (e && e.code) || "ERROR" }]); else fail(); });
+      // The console gave up (its own watchdog): drop the upstream request too.
+      res.on("close", () => { if (!res.writableFinished) { try { preq.destroy(); } catch (e) {} } });
       preq.end();
-    };
-    go(0);
+    });
   }
 
   const server = http.createServer((req, res) => {
@@ -644,7 +706,7 @@ function start(opts) {
   return server;
 }
 
-module.exports = { start, createServer, defaultHtmlFile };
+module.exports = { start, createServer, defaultHtmlFile, ppHostsFor, ppConnect };
 
 // Standalone: `node relay.js` keeps working exactly as before. Keep the relay
 // alive on an unexpected error so the OBS output never goes dark mid-service.
