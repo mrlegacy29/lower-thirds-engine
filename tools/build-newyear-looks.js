@@ -323,8 +323,9 @@ function look(style, p, kind) {
     });
   }
 
-  const KIND = { plated: '', text: ' - Text only', framed: ' - Framed', backdrop: ' - Full-screen background',
-    'backdrop-text': ' - Full-screen background, text only' };
+  // Names stay within the 80 characters parseGfx keeps (the longest is 69).
+  const KIND = { plated: '', text: ' - Text only', framed: ' - Framed', backdrop: ' - Night sky background',
+    'backdrop-text': ' - Night sky, text only' };
   return {
     format: 'lower-thirds-engine', version: 1, kind: 'look',
     name: "New Year's Eve - " + p.name + KIND[kind] + (R ? ' (Refined)' : ''),
