@@ -13,6 +13,11 @@
 //                    a transparent PNG and a 7-second WebM of it rising and settling back
 //   Slates           welcome and closing, in both colours and tones: a PNG and a 30-second
 //                    MP4 loop; the welcome slate also as a 5-minute countdown MP4
+//   Christmas Eve    the 5- and 3-minute countdowns (countdown.html, running past 0:00 to its
+//                    end line) as MP4s; the pre- and post-service loops as 30-second MP4
+//                    loops and a PNG of each slide; the Silent Night candle lighting as a PNG
+//                    and a 30-second loop, full screen in both colours and see-through
+//                    (low on the screen, transparent PNG + WebM) - all in both tones
 //   Snow             the snowfall layer, both tones: a 30-second transparent WebM loop
 //   Medallion        the church medallion, black and white: 1024 px transparent PNGs
 //
@@ -78,6 +83,29 @@ function items() {
       page: 'welcome.html', q: { theme, tone, time: '18:00' }, clockAt: [17, 55, 0], video: { length: 301 } });
     out.push({ id: 'closing-' + theme + toneSuffix(tone), group: 'Slates', name: 'Closing slate · ' + t + toneLabel(tone),
       page: 'closing.html', q: { theme, tone }, still: true, video: { loop: LOOP } });
+  }
+  // Christmas Eve: the slate.js scenes. The loops run past 5:00 PM (clockAt), so the start-time
+  // slide shows the time without a countdown that a recording would freeze at the wrong number.
+  for (const tone of TONES) for (const theme of ['evergreen', 'candlelight']) {
+    const t = optLabel('countdown.html', 'theme', theme), sfx = '-' + theme + toneSuffix(tone);
+    for (const min of [5, 3]) {
+      out.push({ id: 'countdown' + min + sfx, group: 'Countdowns', name: min + '-minute countdown · Christmas Eve · ' + t + toneLabel(tone),
+        page: 'countdown.html', q: { min: String(min), theme, tone }, video: { length: min * 60 + 5 } });
+    }
+    for (const [page, key, label, slides] of [
+      ['preservice.html', 'preservice', 'Pre-service', ['Welcome', 'Service begins', 'Find a seat']],
+      ['postservice.html', 'postservice', 'Post-service', ['Merry Christmas', 'Thank you', 'Watch Night']]]) {
+      slides.forEach((nm, i) => out.push({ id: key + (i + 1) + sfx, group: 'Christmas Eve', name: label + ' · ' + nm + ' · ' + t + toneLabel(tone),
+        page, q: { theme, tone, show: String(i + 1) }, clockAt: [17, 30, 0], still: true }));
+      out.push({ id: key + sfx, group: 'Christmas Eve', name: label + ' loop · ' + t + toneLabel(tone),
+        page, q: { theme, tone }, clockAt: [17, 30, 0], video: { loop: LOOP } });
+    }
+    out.push({ id: 'candle' + sfx, group: 'Christmas Eve', name: 'Candle lighting · ' + t + toneLabel(tone),
+      page: 'candlelight.html', q: { theme, tone }, still: true, video: { loop: LOOP } });
+  }
+  for (const tone of TONES) {
+    out.push({ id: 'candle-candlelight-clear' + toneSuffix(tone), group: 'Christmas Eve', name: 'Candle lighting, see-through · Candlelight' + toneLabel(tone),
+      page: 'candlelight.html', q: { theme: 'candlelight', tone, bg: 'clear', place: 'lower' }, still: true, video: { loop: LOOP, alpha: true } });
   }
   for (const tone of TONES) {
     out.push({ id: 'snowfall' + toneSuffix(tone), group: 'Snow', name: 'Snowfall layer' + toneLabel(tone),
@@ -216,7 +244,11 @@ async function renderItem(browser, it, outDir, opts) {
     await page.goto(url);
     await page.evaluate(() => document.fonts && document.fonts.ready);
     await page.waitForTimeout(400);                        // let images and the coin decode
-    const adv = (ms) => page.evaluate((m) => window.__lt.advance(m), ms);
+    // Every frame keeps time: a slate's edge frame is frame.html in an iframe, with its own clock.
+    const adv = async (ms) => {
+      await page.evaluate((m) => window.__lt.advance(m), ms);
+      for (const f of page.frames()) if (f !== page.mainFrame()) await f.evaluate((m) => window.__lt && window.__lt.advance(m), ms).catch(() => {});
+    };
     const reveal = () => page.evaluate(() => window.__reveal && window.__reveal(window.__lt.now()));
 
     if (it.still && !opts.videosOnly) {

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Christmas Eve - Candle lighting</title>
+<!--
+  The Silent Night candle-lighting slide, for OBS. 1920x1080, works offline. A candle burns
+  above the words, its flame drawn live (never a loop you can spot).
+
+  Set your details in SETTINGS below, OR override any of them on the URL, e.g.
+    candlelight.html?theme=candlelight&bg=clear&place=lower
+
+  title / sub / line : "Silent Night" / "Holy night · All is calm, all is bright" /
+                       "Please light your candle from your neighbor’s"
+  theme, tone, bg, place, frame, snow: as countdown.html (no medallion here: the candle
+  takes its place)
+  Needs slate.js and slate.css beside it (and frame.html for a frame).
+-->
+<link rel="stylesheet" href="slate.css">
+<script src="slate.js"></script>
+<style>
+  /* The candle: an ivory pillar, a wick, a flame that breathes, and the warm light it throws. */
+  .candle{position:relative;width:240px;height:330px;margin:34px 0 4px}
+  .candle .glow{position:absolute;left:50%;top:70px;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,222,150,.5) 0,rgba(255,196,104,.24) 16%,rgba(255,176,84,.09) 40%,rgba(255,170,80,0) 66%);pointer-events:none}
+  .candle svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  body.clear .card{overflow:hidden}      /* see-through: the candle's light stays on its panel */
+  body.clear .candle .glow{background:radial-gradient(circle,rgba(255,222,150,.4) 0,rgba(255,196,104,.18) 16%,rgba(255,176,84,.06) 40%,rgba(255,170,80,0) 62%)}
+  .candle + h1{margin-top:22px}
+  body.refined .candle{width:210px;height:290px}
+  body.refined .candle .glow{opacity:.8}
+</style>
+</head>
+<body>
+<div class="lines"></div>
+<main><div class="card fade" id="card">
+  <div class="kicker" id="kicker"></div>
+  <div class="candle" aria-hidden="true">
+    <div class="glow" id="glow"></div>
+    <svg viewBox="0 0 240 330">
+      <defs>
+        <linearGradient id="wax" x1="0" x2="1">
+          <stop offset="0" stop-color="#d9cdb4"/><stop offset=".35" stop-color="#fbf4e4"/>
+          <stop offset=".62" stop-color="#f3e8d0"/><stop offset="1" stop-color="#b9a98a"/></linearGradient>
+        <linearGradient id="waxTop" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#fff6dc"/><stop offset="1" stop-color="#efe2c4"/></linearGradient>
+        <radialGradient id="flame" cx=".5" cy=".72" r=".62">
+          <stop offset="0" stop-color="#ffffff"/><stop offset=".28" stop-color="#fff4c2"/>
+          <stop offset=".6" stop-color="#ffc35a"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="core" cx=".5" cy=".7" r=".5">
+          <stop offset="0" stop-color="#5a7bd8" stop-opacity=".7"/><stop offset="1" stop-color="#5a7bd8" stop-opacity="0"/></radialGradient>
+      </defs>
+      <!-- the pillar, its rim catching the light, a drip down one side -->
+      <rect x="76" y="132" width="88" height="198" rx="6" fill="url(#wax)"/>
+      <ellipse cx="120" cy="134" rx="44" ry="9" fill="url(#waxTop)"/>
+      <ellipse cx="120" cy="135" rx="30" ry="5" fill="#e8dcbf" opacity=".8"/>
+      <path d="M150 134c4 0 6 3 6 8v34c0 5-3 8-6 8s-6-3-6-8v-24c0-3-2-5-2-9 0-5 3-9 8-9z" fill="#fbf4e4" opacity=".9"/>
+      <path d="M120 135v-16" stroke="#2a2018" stroke-width="3" stroke-linecap="round"/>
+      <!-- the flame: redrawn every frame -->
+      <g id="fl" transform="translate(120 120)">
+        <path id="flOuter" fill="url(#flame)"/>
+        <ellipse cx="0" cy="-6" rx="5" ry="9" fill="url(#core)"/>
+      </g>
+    </svg>
+  </div>
+  <h1 id="title"></h1>
+  <div class="sub" id="sub"></div>
+  <div class="line" id="line"></div>
+</div></main>
+
+<script>
+/* ===================== SETTINGS - edit these ===================== */
+const SETTINGS = {
+  theme:   "candlelight",               // "evergreen" or "candlelight"
+  tone:    "classic",                   // "classic" or "refined" (the quieter slate)
+  kicker:  "Christmas Eve",
+  title:   "Silent Night",
+  sub:     "Holy night · All is calm, all is bright",
+  line:    "Please light your candle from your neighbor’s",
+  bg:      "full",                      // "full" or "clear" (see-through)
+  place:   "center",                    // see-through panel: "center" or "lower"
+  frame:   "none",                      // "none" or an edge frame style
+  snow:    "on",
+};
+/* ================================================================= */
+
+const S = Slate.settings(SETTINGS);
+Slate.setup();
+["kicker", "title", "sub", "line"].forEach((k) => Slate.text(k, S[k]));
+Slate.fitAll();
+
+// The flame: a teardrop that leans and stretches a little, on slow layered waves, so it
+// breathes like a real one and never repeats where the eye can catch it.
+(function flame() {
+  const path = document.getElementById("flOuter"), glow = document.getElementById("glow");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function draw(t) {
+    const s = still ? 0 : t / 1000;
+    const lean = Math.sin(s * 1.7) * 2.2 + Math.sin(s * 4.3 + 1) * 1.1;
+    const h = 66 + Math.sin(s * 2.3) * 4 + Math.sin(s * 7.1) * 1.6, w = 17 + Math.sin(s * 3.1 + 2) * 1.2;
+    path.setAttribute("d", `M0 12 C${-w} 6 ${-w * 0.9} -${h * 0.42} ${lean * 0.6} -${h * 0.78} ` +
+      `Q${lean} -${h * 0.92} ${lean * 1.2} -${h} Q${lean * 0.8 + 2} -${h * 0.86} ${w * 0.45 + lean * 0.4} -${h * 0.62} ` +
+      `C${w} -${h * 0.38} ${w * 0.95} 6 0 12Z`);
+    glow.style.opacity = (0.9 + Math.sin(s * 2.9) * 0.06 + Math.sin(s * 9.3) * 0.03).toFixed(3);
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

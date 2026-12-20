@@ -258,6 +258,44 @@ idea as OBS's media sources:
   the file to OBS, so it must be running and the file must stay at that path;
   a look exported to another computer needs the same file there.
 
+### Motion graphics and motion backgrounds
+
+A video layer (a snow or confetti loop, a moving background, a countdown clip) has its own
+player, shown in three places: the layer's card, the **Playback** group in its inspector
+(Content tab), and the **Motion** strip under the Layers on air tiles.
+
+- **Play** (green) puts the clip on air and runs it; it turns amber and becomes **Pause**
+  while it plays. **Stop** takes it off air and back to the start.
+- The **bar** shows how long the clip is, where it is now and how much is left. Click it to
+  jump; with the bar selected, **← / →** jump 5 seconds and **Home / End** go to the start
+  or the end.
+- **At the end** says what happens when the clip runs out: **Loop** (the default), **Hold the
+  last frame**, **Fade out**, **Fade to black** or **Cut off**. Fade out and Fade to black
+  have a **Fade length** (0.2 to 5 seconds) in the inspector.
+
+The player drives Program directly, like a tile: no Take needed, and the console's Program
+monitor, OBS and the SDI output all keep to the same clock, so they stay in step. A clip
+that's playing carries on through a Take. Switching the layer off (its tile or its eye)
+stops it.
+
+To add one, use **Add a layer → Motion background** (full screen, behind everything) or
+**Motion overlay** (full screen, in front of everything) and pick a video from the Media
+bin, or press **Use** on a video in the bin: an opaque full-screen video goes in at the back,
+a see-through one (snow, confetti) or one whose size the browser couldn't read goes in at
+the front. Motion layers stay up through ProPresenter clears (F1 / F2), so the snow keeps
+falling while the lyrics clear.
+
+**A video that won't play.** OBS's browser can't play some files, ProRes and HEVC `.mov`
+files above all. The player then says so, and for a file in the Media bin offers **Make a
+copy that plays**: the desktop app
+converts the clip (H.264 MP4, or VP9 WebM when the clip is see-through, so the
+transparency is kept), adds the copy to the bin as "*name* (plays in OBS)" and swaps the
+layer onto it. A 30-second 1080p clip takes under a minute. It needs the desktop app
+(which brings ffmpeg); in a plain browser the button says so.
+
+**Counting down to midnight.** A countdown's *Count down to* takes **24:00** for midnight
+at the end of today, for a watch night service.
+
 ### Matching layers to each other
 
 Styling four positions to look identical used to mean setting the same ~30
@@ -672,7 +710,7 @@ is Georgia, which ships with Windows and macOS, so nothing has to download.
 Loading replaces the current Preview, so save your current look as a preset
 first if you want to keep it. Every look, frame, plate, slate and snow layer is also
 downloadable as a picture or video: **Stills, videos & look files…** opens the pack
-in the Media bin (see *Media bin* above). **Add all to my presets** puts all twenty-eight (fourteen
+in the Media bin (see *Media bin* above). **Add all to my presets** puts all thirty-six (eighteen
 in each tone, below) in a "Christmas" preset folder, so they're also tiles in the operator view; after an
 update, run it again and it refreshes them in place (your own looks in that
 folder are kept). On a copy of `lt.html` used without the app, choose
@@ -681,13 +719,20 @@ contains:
 
 | Layer | Notes |
 |-------|-------|
-| Scripture | Follows the live ProPresenter slide, like the stock scripture. |
+| Scripture | Follows the live ProPresenter slide, like the stock scripture. Its example is Luke 2:10-11. |
+| Song lyric | **Off by default.** For carols: a Text layer that follows the live ProPresenter slide (the lyric slide's words), two centred lines along the foot of the screen. Switch it on for the songs and off for the sermon. On a framed look it rises out of the bottom border in the plate's colours, like the scripture plate. |
 | Scripture reference list | Heading reads "Tonight's Readings". Rename it in the inspector. |
 | Name / title | Edit the name and role before the service. |
 | Message title | Top-left plate for the sermon title. |
 | Service countdown | **Off by default.** Set the start time (24h) in the inspector, then switch it on from the Layers row. It stays up through ProPresenter clears and hides itself at zero. |
 | Christmas greeting | **Off by default.** Corner "Merry Christmas from Victory World Outreach" plate. Turn it on from the Logo / Slogan row. |
 | Give / connect QR | **Off by default.** Put your giving link in the inspector first. |
+
+**With or without a panel.** Every palette also comes as a **Text only** look
+(`<palette>-text.json` and `<palette>-framed-text.json`, "… (Text only)"): the same layers in
+the same places with no panel, border or rule, just the words over a soft shadow in the
+palette's colour, so the camera shows round them. The framed text-only look keeps the verse
+in the plate's lane, above the border's bottom band.
 
 **Full-screen scenes (add to OBS directly).** The app serves these too. In
 **Seasonal packs → OBS scenes**, pick the scene and its settings, then **Copy**
@@ -696,10 +741,39 @@ matching look** loads the lower thirds made for that style. The scenes:
 
 | File | Use it for | Add it in OBS as |
 |------|------------|------------------|
-| `welcome.html` | Pre-service walk-in screen with a countdown, gentle snow and the church medallion | Its own scene |
+| `preservice.html` | **Christmas Eve** pre-service loop: Welcome to Christmas Eve at Victory World Outreach; the Candlelight Service begins at 5:00 PM (with the minutes left until then); please find a seat and silence your phones; connect & give (only when you fill in a web or give line) | Its own scene, or over the camera (see-through) |
+| `welcome.html` | Pre-service walk-in screen with a countdown to the start time (5:00 PM unless you change it), gentle snow and the church medallion | Its own scene |
+| `countdown.html` | **Christmas Eve** 5- or 3-minute countdown: "Christmas Eve · Candlelight Service · 5:00 PM", the medallion and "Service begins in 4:59". It starts counting when it is shown; at 0:00 it says "Our service is beginning" (or holds 0:00) | Its own scene, or over the camera (see-through) |
+| `candlelight.html` | **Christmas Eve** candle lighting: a lit candle whose flame breathes, "Silent Night · Holy night · All is calm, all is bright" and "Please light your candle from your neighbor’s" | Its own scene, or over the camera (see-through) |
+| `postservice.html` | **Christmas Eve** post-service loop: Merry Christmas from Victory World Outreach; thank you for coming; see you at New Year’s Eve Watch Night (we count down to midnight together); connect & give | Its own scene, or over the camera (see-through) |
 | `closing.html` | "Merry Christmas — thank you for worshiping with us" end slate with the church medallion | Its own scene |
 | `snowfall.html` | Transparent snowfall over the camera | A source above the camera, **below** the lower-thirds source |
 | `frame.html` | Full-edge Christmas border (twelve styles, below). One border for the whole service: lyrics show over it, and the scripture plate locks into it | Above the camera, below lyrics and lower thirds |
+
+**Christmas Eve (Dec 24, 5:00 PM).** Four scenes are made for the Christmas Eve service:
+the pre-service loop, the 5- or 3-minute countdown, the candle lighting and the
+post-service loop. In **Seasonal packs → OBS scenes** each has the same choices:
+
+- **Tone**: Classic or Refined (a lighter title, finer gold, gentler snow).
+- **Colours**: Evergreen & Gold or Candlelight (navy and gold).
+- **Background**: **Full screen** (the slate's own ground, for a scene on its own) or
+  **See-through** (just a panel behind the words, the camera round it). See-through adds
+  **Place**: centred, or smaller and **low on the screen** so the camera keeps the middle.
+- **Edge frame**: none, or any of the twelve frame styles below, drawn round the slate in
+  the same tone.
+- The words: title, times, the web and give lines, the Watch Night date, all editable.
+
+*The countdown starts when it is shown.* In OBS, tick **Refresh browser when scene becomes
+active** on its Browser Source, so switching to the scene starts it from 5:00 (or 3:00).
+At 0:00 it shows its **At 0:00** words, "Our service is beginning"; leave them blank to hold
+0:00 on screen instead. (`welcome.html` is the other kind: it counts to a time of day.)
+
+*The loops* change slide every 10 seconds (8, 10, 15 or 20), or **Show** holds one slide.
+The pre-service loop's start-time slide counts the minutes to 5:00 PM and drops the count
+once the time has passed; the connect & give slide only appears when you fill in a web or
+give line. The Media bin has each of them ready-made too (the countdowns as 5- and 3-minute
+MP4s, the loops as 30-second MP4 loops and a picture of each slide, the candle lighting
+full screen and see-through), for ProPresenter or a video source.
 
 **The edge frame comes in twelve styles.** Add `&style=` to the frame URL:
 
@@ -851,7 +925,10 @@ Add each one as a **Browser Source**, 1920×1080, with **Local file**
 unticked, at the address the console builds, e.g.
 
 ```
-http://localhost:7777/overlays/christmas/welcome.html?theme=candlelight&title=Christmas%20Eve&time=18:00
+http://localhost:7777/overlays/christmas/welcome.html?theme=candlelight&title=Christmas%20Eve&time=17:00
+http://localhost:7777/overlays/christmas/countdown.html?tone=classic&min=5&theme=candlelight&bg=full&frame=none&coin=black&snow=on
+http://localhost:7777/overlays/christmas/preservice.html?tone=refined&theme=evergreen&web=ourchurch.org&secs=10&show=all&bg=clear&place=lower&frame=none
+http://localhost:7777/overlays/christmas/candlelight.html?theme=candlelight&bg=full&frame=candlelight
 http://localhost:7777/overlays/christmas/closing.html?theme=evergreen&web=ourchurch.org&next=Join%20us%20Sunday%20at%2010%20AM
 http://localhost:7777/overlays/christmas/frame.html?style=lights&logo=topright&badge=wreath&coin=black
 http://localhost:7777/overlays/christmas/frame.html?tone=refined&style=ornaments-emerald&logo=bottomleft&coin=black
@@ -865,7 +942,7 @@ other setting below can be added to the address by hand. Without the app, tick
 `medallion.js` next to it), and either edit the `SETTINGS` block at the top of
 the file or add the same settings to its `file:///` URL.
 
-`theme` is `evergreen` or `candlelight` on the welcome and closing pages (the frame uses `style=`);
+`theme` is `evergreen` or `candlelight` on the welcome, closing and Christmas Eve pages (the frame uses `style=`);
 `snow=off` turns the snow off on the two full-screen pages. `time` is a 24-hour start time for today. Leave it
 empty to hide the countdown. Both pages say "Victory World Outreach" (`church=` on the welcome page,
 `thanks=` on the closing slate) and turn the church medallion in a gold bezel at the centre of the gold rule
