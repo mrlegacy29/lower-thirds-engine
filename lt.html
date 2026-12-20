@@ -341,6 +341,26 @@
   /* order and delete stay quiet until the card is pointed at */
   .ic.q{border-color:transparent;background:transparent;width:24px;opacity:.45}
   .elrow:hover .ic.q,.ic.q:focus-visible{opacity:1}
+  /* the order arrows are the way to move a card, so they stay readable, not only on hover */
+  .elrow .ic.q.mvup,.elrow .ic.q.mvdn{opacity:.75;width:26px}
+  .elrow .ic.q.mvup:hover,.elrow .ic.q.mvdn:hover{opacity:1;color:var(--pvink);background:rgba(76,158,255,.1)}
+  .elrow .ic.q:disabled,.elrow .ic.q.mvup:disabled,.elrow .ic.q.mvdn:disabled{opacity:.18;cursor:default;pointer-events:none}
+  /* reordering: drag a card by its grip (or its name), or focus the grip and use the arrow keys */
+  .lgrip{width:18px;height:28px;margin-left:-9px;margin-right:-2px;display:inline-flex;align-items:center;justify-content:center;
+    flex:none;border:0;border-radius:5px;background:transparent;color:var(--muted);cursor:grab;padding:0;touch-action:none;opacity:.8}
+  .lgrip svg{width:14px;height:16px;display:block}
+  .elrow:hover .lgrip,.lgrip:focus-visible{opacity:1;color:var(--ink)}
+  .lgrip:hover{color:var(--ink);background:var(--panel3)}
+  .ellist{position:relative}
+  .ellist .elrow .nm{touch-action:pan-y}
+  .elrow.dragging{z-index:5;background:var(--panel3);border-color:var(--pvline);box-shadow:0 12px 30px rgba(0,0,0,.5);transition:none}
+  .lt-dropline{position:absolute;left:2px;right:2px;height:3px;margin-top:-1.5px;border-radius:2px;background:var(--pv);
+    box-shadow:0 0 10px rgba(76,158,255,.65);pointer-events:none;z-index:6}
+  body.lt-dragging,body.lt-dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+  .elrow.justmoved{animation:ltMoved 1s ease-out}
+  @keyframes ltMoved{0%{background:rgba(76,158,255,.24);border-color:var(--pvline)}100%{}}
+  @media (prefers-reduced-motion:reduce){ .elrow.justmoved{animation:none} }
+  .lorder{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--faint);margin:8px 2px -4px;font-stretch:90%}
   /* where a layer stands against PROGRAM (what OBS shows): the tally word */
   .lchip{display:inline-flex;align-items:center;gap:6px;flex:none;height:22px;padding:0 9px 0 8px;border-radius:999px;
     font-size:11px;font-weight:750;font-stretch:80%;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line2);
@@ -986,6 +1006,7 @@ const ICONS={
   eye:'<path d="M1 8s2.6-5 7-5 7 5 7 5-2.6 5-7 5-7-5-7-5z"/><circle cx="8" cy="8" r="2.1"/>',
   eyeoff:'<path d="M6.3 6.3a2.1 2.1 0 0 0 2.9 2.9"/><path d="M4.3 4.4C2.4 5.5 1 8 1 8s2.6 5 7 5c1.1 0 2.1-.2 3-.6"/><path d="M9.6 3.2C9.1 3.1 8.6 3 8 3 3.6 3 1 8 1 8M14 8s-1-1.9-2.9-3.3"/><path d="M2 2l12 12"/>',
   up:'<path d="M4 10l4-4 4 4"/>',
+  grip:'<path stroke-width="2.4" d="M5.8 3.5h.01M10.2 3.5h.01M5.8 8h.01M10.2 8h.01M5.8 12.5h.01M10.2 12.5h.01"/>',
   down:'<path d="M4 6l4 4 4-4"/>',
   trash:'<path d="M2.5 4.5h11M6 4.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M4 4.5l.6 8.5a1 1 0 0 0 1 .9h4.8a1 1 0 0 0 1-.9L13 4.5"/>',
   plus:'<path d="M8 3.2v9.6M3.2 8h9.6"/>',
@@ -4426,7 +4447,7 @@ function createStage(scaler,opts){
      Only an owner that is ACTIVE (on air on Output, showing in Preview) hands its graphic on,
      so a frame taken down by F1, its eye, a rule or its label takes its plate with it. When two
      live layers attach the same target, the one higher in the Layers list wins. */
-  let attachNow=new Map();
+  let attachNow=new Map(), attachSig="";
   function attachOverrides(els,state){
     const ov=new Map();
     els.forEach(d=>{ const s=state.get(d.id); if(!s||!s.active||!Array.isArray(d.attach)) return;
@@ -4456,6 +4477,10 @@ function createStage(scaler,opts){
     const state=new Map();
     els.forEach(d=>state.set(d.id,{active:resolveActive(d,new Set())}));
     attachNow=attachOverrides(els,state);
+    // who wears what changed (a frame came up or went down): the console's inspector may be
+    // editing the other look now
+    { const sig=[...attachNow].map(([k,v])=>k+">"+v.owner+(v.look?"*":"")).sort().join(",");
+      if(sig!==attachSig){ attachSig=sig; if(opts.onAttach) try{ opts.onAttach(); }catch(e){} } }
     // a worn LOOK brings its own position (the plate's slot inside its frame)
     els.forEach(d=>{ const a=attachNow.get(d.id); state.get(d.id).layout=(a&&a.look)?a.look.layout:effLayout(d); });
     // z-order: base layer, then "yield beneath" overlapping lower-thirds
@@ -4973,7 +4998,8 @@ if(!isOutput){
     onChange:()=>{ savePreview(); rebuildInspectorLayoutOnly(); },
     onSelect:(id)=>{ selectedId=id; if(sideTab!=="layers") setSideTab("layers"); renderPanels();
       try{ pvMon.focus({preventScroll:true}); }catch(e){} },        // so the arrow keys nudge it
-    onContext:(id,x,y)=>{ const d=preview.elements.find(e=>e&&e.id===id); if(d) openLayerMenu(d,x,y,stagePoint(x,y)); }});
+    onContext:(id,x,y)=>{ const d=preview.elements.find(e=>e&&e.id===id); if(d) openLayerMenu(d,x,y,stagePoint(x,y)); },
+    onAttach:()=>inspWornCheck()});
   const pgStage=createStage(pgScaler,{interactive:false});
 
   const bus=createBus();
@@ -5112,8 +5138,13 @@ if(!isOutput){
     const c=_hp; if(!c) return; _hp=null;
     c.unbind(); try{ c.menu.remove(); }catch(e){}
     pvTryEnd();
-    if(commit!=null){ c.sel.value=commit; c.sel.dispatchEvent(new Event("change",{bubbles:true})); }
-    else if(c.ranCode) renderPanels();      // a previewed choice may have touched an input's text
+    // Picking the choice that is already ticked changes nothing, as with a plain <select>
+    // (which fires no change for it). A change here would rebuild a linked layer's worn look
+    // from scratch and throw away its fine-tuning.
+    if(commit!=null&&String(commit)!==String(c.sel.value)){ c.sel.value=commit; c.sel.dispatchEvent(new Event("change",{bubbles:true})); }
+    // Nothing is redrawn on a close: pvPutBack already put the model back, and redrawing the
+    // side panel here would pull the control just pressed (to close the list) out from under
+    // the pointer, and drop the keyboard focus to the page.
     if(c.sel.isConnected) try{ c.sel.focus({preventScroll:true}); }catch(e){}
   }
   function hoverPick(sel,fn){
@@ -5122,7 +5153,7 @@ if(!isOutput){
       if(_hp) hpClose(null);
       if(typeof closeCtx==="function") closeCtx();
       const m=el("div",{class:"hp-menu",role:"listbox",tabindex:"-1"});
-      const c={sel,menu:m,ranCode:false,unbind:()=>{},hov:0};
+      const c={sel,menu:m,unbind:()=>{},hov:0};
       _hp=c;
       const items=[];
       const add=(o)=>{
@@ -5144,7 +5175,7 @@ if(!isOutput){
         try{ b.scrollIntoView({block:"nearest"}); }catch(e){}
         clearTimeout(c.hov);
         const go=()=>{ if(_hp!==c) return; let r=null; try{ r=fn(b._v); }catch(e){ r=null; }
-          if(typeof r==="function") c.ranCode=true; pvTryResult(r); };
+          pvTryResult(r); };
         if(delay) c.hov=setTimeout(go,70); else go();
       }
       m.addEventListener("mouseleave",()=>{ clearTimeout(c.hov); items.forEach(x=>x.classList.remove("hot")); pvTryEnd(); });
@@ -6205,12 +6236,11 @@ if(!isOutput){
       const [lNow,lOld]=ppSplitNow(ppLib.labels,"L"), [gNow,gOld]=ppSplitNow(ppLib.groups,"G");
       grp("L· Slide labels — in ProPresenter's decks",lNow,"L:");
       grp("G· Groups — ProPresenter's library",gNow,"G:");
-      if(lOld.length||gOld.length){
-        const og=el("optgroup"); og.label="Older — not in ProPresenter now  ("+(lOld.length+gOld.length)+")";
-        lOld.forEach(v=>og.append(el("option",{value:"L:"+v,text:"L·"+v})));
-        gOld.forEach(v=>og.append(el("option",{value:"G:"+v,text:"G·"+v})));
-        s.append(og);
-      }
+      // ProPresenter lists its Groups, so a group it no longer has is known to be gone. It has
+      // no list of slide labels, only the decks read here (live, open, in the playlist), so a
+      // label that isn't on them is only "not on these decks": it may well be on another.
+      grp("Older labels — not on the open or playlist decks",lOld,"L:");
+      grp("Older groups — not in ProPresenter now",gOld,"G:");
       // A binding whose label is not in the library yet — a look imported from another
       // machine, or one saved before this deck was ever opened here — must still show
       // what it is bound to. Without this the select falls back to the first option and
@@ -6443,15 +6473,18 @@ if(!isOutput){
   }
   // ON EVERY FRAME: the same lower third linked on every other frame, each frame's own
   // matching design when it has one (else the same look), the same design kind and format.
-  // A link a frame already has of its own is left alone.
+  // A link a frame already has of its own is left alone, and so is one that already wears
+  // that design in that format: its fine-tuning is that frame's own (a Reset, or a change
+  // made on another frame, must not undo it).
   async function spreadEvery(owner,entry){
     const t=preview.elements.find(x=>x&&x.id===entry.to); if(!t) return;
     for(const g of preview.elements.filter(isFrameLayer)){
       if(g.id===owner.id) continue;
       const list=cleanAttach(g.attach).slice(), i=list.findIndex(x=>x.to===entry.to);
       if(i>=0&&!list[i].every) continue;
-      const p=pairFor(g);
-      try{ const ne=await attachEntry(entry.to,t.type,(p&&entry.look)?p.v:entry.from,entry.name,entry.dt,entry.fmt);
+      const p=pairFor(g), src=(p&&entry.look)?p.v:entry.from;
+      if(i>=0&&list[i].from===src&&(list[i].dt||"")===(entry.dt||"")&&(list[i].fmt||"")===(entry.fmt||"")) continue;
+      try{ const ne=await attachEntry(entry.to,t.type,src,entry.name,entry.dt,entry.fmt);
         ne.every=true; if(i>=0) list[i]=ne; else list.push(ne); g.attach=list; }catch(e){}
     }
   }
@@ -6616,6 +6649,18 @@ if(!isOutput){
       return o;
     });
   }
+  // The design a newly linked layer wears from a look: its own kind's, else the look's
+  // Scripture design (a pastor's Name on the frame's Scripture plate), else any design the
+  // look has. Picking a look for a Name or a Text layer never dead-ends on "no Name design".
+  function attachEntryBest(to,type,v,fmt){
+    return attachEntry(to,type,v,"","",fmt).catch(err=>{
+      if(/^(bg|el):/.test(String(v||""))) throw err;
+      const kinds=["scripture"].concat(Object.keys(LOOK_LINES)).filter((k,i,a)=>k!==type&&a.indexOf(k)===i);
+      let p=Promise.reject(err);
+      kinds.forEach(k=>{ p=p.catch(()=>attachEntry(to,type,v,"",k,fmt)); });
+      return p.catch(()=>{ throw err; });
+    });
+  }
   function setAttach(d,list){ d.attach=list; applyPreview(); renderPanels(); }
   function attachBlock(d){
     const wrap=el("div",{class:"latt"});
@@ -6667,7 +6712,9 @@ if(!isOutput){
         redo2.then(ne=>{ if(a.every) ne.every=true; const L=list.slice(); L[i]=ne; setAttach(d,L); }).catch(fail);
       });
       const lsel=attachLookSelect(d,t.type,a.from||"",a.name,(v)=>{
-        redo({from:v,name:"",dt:/^(el|bg):/.test(v)?"":a.dt});
+        const ch={from:v,name:"",dt:/^(el|bg):/.test(v)?"":a.dt};
+        attachEntry(a.to,t.type,v,"",ch.dt,a.fmt)
+          .catch(()=>attachEntryBest(a.to,t.type,v,a.fmt)).then(keep).catch(fail);
       },a.to);
       // hover: the linked layer wearing that choice (the frame has to be up in Preview to see it)
       const tryEntry=(m)=>{ m=Object.assign({from:a.from,name:a.name,dt:a.dt,fmt:a.fmt},m);
@@ -6683,7 +6730,7 @@ if(!isOutput){
         optAdder(ds,"","Its own ("+(TYPE_LABELS[t.type]||t.type)+")");
         Object.keys(LOOK_LINES).filter(k=>k!==t.type).forEach(k=>optAdder(ds,k,(TYPE_LABELS[k]||k)+" design"));
         ds.value=a.dt||""; ds.onclick=stop;
-        ds.onchange=()=>{ const v=ds.value; ds.disabled=true; redo({dt:v}); };
+        ds.onchange=()=>{ const v=ds.value; if(v===(a.dt||"")) return; ds.disabled=true; redo({dt:v}); };
         hoverPick(ds,(v)=>v===(a.dt||"")?null:tryEntry({dt:v}));
         more.push(line("design",ds));
       }
@@ -6692,7 +6739,7 @@ if(!isOutput){
         const w=LOOK_MAIN_WORD[t.type]||"text";
         LOOK_FORMATS.forEach(f=>optAdder(fs,f[0],f[1].replace("%",w)));
         fs.value=a.fmt||""; fs.onclick=stop;
-        fs.onchange=()=>{ const v=fs.value; fs.disabled=true; redo({fmt:v}); };
+        fs.onchange=()=>{ const v=fs.value; if(v===(a.fmt||"")) return; fs.disabled=true; redo({fmt:v}); };
         hoverPick(fs,(v)=>v===(a.fmt||"")?null:tryEntry({fmt:v}));
         more.push(line("format",fs));
       }
@@ -6715,9 +6762,9 @@ if(!isOutput){
     if(dt){
       const tsel=tgtSelect(dt.id,(nt)=>{ _attachDraft[d.id]=nt; renderPanels(); });
       const lsel=attachLookSelect(d,dt.type,"","",(v)=>{
-        attachEntry(dt.id,dt.type,v).then(ne=>{ delete _attachDraft[d.id]; setAttach(d,list.concat([ne])); }).catch(fail);
+        attachEntryBest(dt.id,dt.type,v).then(ne=>{ delete _attachDraft[d.id]; setAttach(d,list.concat([ne])); }).catch(fail);
       },dt.id);
-      hoverPick(lsel,(v)=>!v?null:attachEntry(dt.id,dt.type,v).then(ne=>pvCopy((c,E)=>{ const o=E(d.id); if(o) o.attach=list.map(x=>Object.assign({},x)).concat([ne]); })));
+      hoverPick(lsel,(v)=>!v?null:attachEntryBest(dt.id,dt.type,v).then(ne=>pvCopy((c,E)=>{ const o=E(d.id); if(o) o.attach=list.map(x=>Object.assign({},x)).concat([ne]); })));
       wrap.append(rowOf(dt,tsel,lsel,()=>{ delete _attachDraft[d.id]; renderPanels(); }));
     }
     const free=targets.filter(t=>!used.has(t.id)&&!(dt&&dt.id===t.id));
@@ -6727,7 +6774,7 @@ if(!isOutput){
       onclick:(e)=>{ e.stopPropagation();
         const t=free.find(x=>x.type==="scripture")||free[0]; if(!t) return;
         const pair=pairFor(d);
-        if(pair){ btn.disabled=true; attachEntry(t.id,t.type,pair.v).then(ne=>setAttach(d,list.concat([ne])))
+        if(pair){ btn.disabled=true; attachEntryBest(t.id,t.type,pair.v).then(ne=>setAttach(d,list.concat([ne])))
           .catch(()=>{ _attachDraft[d.id]=t.id; renderPanels(); }); return; }
         _attachDraft[d.id]=t.id; renderPanels(); }});
     if(!free.length) btn.disabled=true;
@@ -6800,8 +6847,17 @@ if(!isOutput){
         // so an unescaped interpolation here was an HTML-injection sink.
         html:`${escapeHtml(d.name||TYPE_LABELS[d.type])} <span class="ty">${escapeHtml(d.type)}</span>`});
       const chip=el("span",{class:"lchip"}); paintChip(chip,d);
-      const up=iconBtn("up","Move up (draws behind the layers above it)",(e)=>{e.stopPropagation();moveEl(d.id,-1);},"q");
-      const dn=iconBtn("down","Move down",(e)=>{e.stopPropagation();moveEl(d.id,1);},"q");
+      // Order: the top card is drawn at the back, the bottom one in front. Shift+click goes all the way.
+      const at=preview.elements.indexOf(d), last=preview.elements.length-1;
+      const up=iconBtn("up","Move up the list: further back, drawn behind more layers (Shift+click: to the top)",
+        (e)=>{e.stopPropagation();placeEl(d.id,e.shiftKey?0:at-1,{focus:".ic.mvup"});},"q mvup");
+      const dn=iconBtn("down","Move down the list: further forward, drawn over more layers (Shift+click: to the bottom)",
+        (e)=>{e.stopPropagation();placeEl(d.id,e.shiftKey?last:at+1,{focus:".ic.mvdn"});},"q mvdn");
+      if(at<=0) up.disabled=true;
+      if(at>=last) dn.disabled=true;
+      const grip=el("button",{class:"lgrip",type:"button",html:svg("grip"),
+        title:"Drag to change the order (or focus it and use ↑ ↓, Home, End)",
+        "aria-label":"Reorder "+(d.name||TYPE_LABELS[d.type]||"layer")+": drag, or use the arrow keys"});
       const del=iconBtn("trash","Delete",(e)=>{e.stopPropagation(); deleteEl(d);},"danger q");
       row.setAttribute("data-el",d.id);   // so refreshPpRows can find it without a rebuild
       // right-click a card: the same menu as right-clicking the layer on Preview (a list or a
@@ -6816,7 +6872,9 @@ if(!isOutput){
       // positioned (see ppGateOk), so the ONLY signal that a binding is live is here. Green
       // = the slide ProPresenter has up right now would put this on air.
       if(d.ppMatch) row.classList.add(ppMatches(d.ppMatch,meta)?"ppon":"ppoff");
-      row.append(el("div",{class:"lhead"},[eye,nm,chip,up,dn,del]));
+      row.append(el("div",{class:"lhead"},[grip,eye,nm,chip,up,dn,del]));
+      wireReorder(row,d,grip,nm);
+      if(d.id===_movedId) row.classList.add("justmoved");
       paintChip(chip,d);              // again, now that the chip is in its card: the card's tally edge
       row.append(el("div",{class:"lopts"},[
         fieldOf("Shows on",bind,"When this layer goes on air: a ProPresenter slide label or group, any slide, always, or never."),
@@ -6839,7 +6897,10 @@ if(!isOutput){
     const legend=el("div",{class:"llegend",title:"Each card says where the layer stands in PROGRAM, what OBS shows.\nLive: on air now. Ready: armed, waiting for its slide or content. Off: switched off. Not taken: in Preview only, press TAKE TO AIR.\n\"edited\": changed in Preview since the last Take."},[
       el("span",{class:"lrkey"},[el("i",{class:"k-live"}),"Live ",el("i",{class:"k-ready"}),"Ready ",el("i",{class:"k-off"}),"Off ",el("i",{class:"k-new"}),"Not taken"]),
       el("span",{class:"llh",text:"in Program (OBS)"})]);
-    return section("Layers  ("+preview.elements.length+")",[legend,list,addWrap],true,"layers");
+    const order=preview.elements.length>1?el("div",{class:"lorder",title:"Drag a card by its grip to change the order. The order is how they stack on screen."},
+      [el("span",{text:"↑ Top of the list: drawn at the back"}),el("span",{text:"Bottom: in front ↓"})]):null;
+    _movedId=null;
+    return section("Layers  ("+preview.elements.length+")",[legend,order,list,addWrap].filter(Boolean),true,"layers");
   }
   /* Repaint the Layers rows' bound/live markers from whatever slide is up NOW. Called on
      every slide change, so it must not rebuild the panel — that would close the operator's
@@ -6871,8 +6932,109 @@ if(!isOutput){
       if(d&&c){ try{ paintChip(c,d); }catch(e){} }
     });
   }
-  function moveEl(id,dir){ const a=preview.elements; const idx=a.findIndex(e=>e&&e.id===id); if(idx<0)return;
-    const j=idx+dir; if(j<0||j>=a.length)return; [a[idx],a[j]]=[a[j],a[idx]]; applyPreview(); renderPanels(); }
+  function moveEl(id,dir){ const a=preview.elements; const idx=a.findIndex(e=>e&&e.id===id); if(idx<0)return; placeEl(id,idx+dir); }
+  /* Put a layer at place `to` in the list (its index in the new order). The list's order is
+     the stacking order, top card at the back. A layer's own stacking number (Layout >
+     Stacking layer) outranks the order, so when the new neighbours' numbers would hide the
+     move it is set between theirs: the move then always shows on Preview, as the list says.
+     The moved card flashes where it landed, and the keyboard stays on it. */
+  var _movedId=null;
+  function placeEl(id,to,o){ o=o||{};
+    const a=preview.elements=preview.elements.filter(Boolean), i=a.findIndex(e=>e.id===id); if(i<0) return false;
+    to=Math.max(0,Math.min(a.length-1,Math.round(+to||0))); if(to===i) return false;
+    const d=a.splice(i,1)[0]; a.splice(to,0,d);
+    const pv=a[to-1], nx=a[to+1], lo=pv?(+pv.layer||0):-Infinity, hi=nx?(+nx.layer||0):Infinity;
+    if(lo<=hi){ const L=Math.min(hi,Math.max(lo,+d.layer||0)); if(L!==(+d.layer||0)) d.layer=L; }
+    _movedId=id;
+    applyPreview(); renderPanels();
+    const row=[...document.querySelectorAll(".elrow[data-el]")].find(r=>r.getAttribute("data-el")===id);
+    if(row){
+      setTimeout(()=>row.classList.remove("justmoved"),1000);
+      try{ row.scrollIntoView({block:"nearest"}); }catch(e){}
+      const f=o.focus&&row.querySelector(o.focus);
+      if(f&&!f.disabled) f.focus(); else if(o.focus){ const g=row.querySelector(".lgrip"); if(g) g.focus(); }
+    }
+    return true;
+  }
+  /* Drag a card to a new place: press on its grip (or its name) and move. A line shows where
+     it will land; near the top or bottom of the panel the list scrolls. Escape cancels. The
+     grip also takes the keyboard: ↑ ↓ one place, Home / End to the top / bottom. */
+  function wireReorder(row,d,grip,handle){
+    grip.addEventListener("keydown",(e)=>{
+      if(e.ctrlKey||e.metaKey||e.altKey) return;
+      const a=preview.elements, i=a.indexOf(d);
+      const to={ArrowUp:i-1,ArrowDown:i+1,Home:0,End:a.length-1}[e.key];
+      if(to===undefined) return;
+      e.preventDefault(); e.stopPropagation();
+      if(to>=0&&to<a.length&&to!==i){ histBreak(); placeEl(d.id,to,{focus:".lgrip"}); }
+    });
+    const press=(e,fromGrip)=>{
+      if(e.button!==0||e.ctrlKey||e.metaKey||e.altKey||_hp||_ctx) return;
+      if(preview.elements.length<2) return;
+      const list=row.parentNode; if(!list) return;
+      const sx=e.clientX, sy=e.clientY, pid=e.pointerId;
+      const scroller=row.closest(".scroll")||document.scrollingElement||document.documentElement;
+      const st0=scroller.scrollTop||0;
+      let on=false, line=null, target=-1, lastY=sy, raf=0;
+      if(fromGrip) e.preventDefault();          // no text selection, no focus ring flicker
+      const others=()=>[...list.children].filter(r=>r.classList&&r.classList.contains("elrow")&&r!==row);
+      const place=()=>{
+        const os=others(), lr=list.getBoundingClientRect();
+        let k=os.length;
+        for(let j=0;j<os.length;j++){ const b=os[j].getBoundingClientRect(); if(lastY<b.top+b.height/2){ k=j; break; } }
+        let y;
+        if(!os.length) y=0;
+        else if(k<os.length){ const b=os[k].getBoundingClientRect(), p=k>0?os[k-1].getBoundingClientRect():null; y=(p?(p.bottom+b.top)/2:b.top-4)-lr.top; }
+        else { const b=os[os.length-1].getBoundingClientRect(); y=b.bottom+4-lr.top; }
+        if(line) line.style.top=y+"px";
+        target=k;
+        row.style.transform="translateY("+((lastY-sy)+((scroller.scrollTop||0)-st0))+"px)";
+      };
+      const tick=()=>{
+        if(!on) return;
+        const sr=scroller.getBoundingClientRect?scroller.getBoundingClientRect():{top:0,bottom:window.innerHeight};
+        const edge=44; let v=0;
+        if(lastY<sr.top+edge) v=-Math.ceil((sr.top+edge-lastY)/3); else if(lastY>sr.bottom-edge) v=Math.ceil((lastY-(sr.bottom-edge))/3);
+        if(v) scroller.scrollTop=(scroller.scrollTop||0)+Math.max(-24,Math.min(24,v));
+        place(); raf=requestAnimationFrame(tick);
+      };
+      const begin=()=>{
+        on=true; row.classList.add("dragging"); document.body.classList.add("lt-dragging");
+        try{ const s=window.getSelection&&window.getSelection(); if(s) s.removeAllRanges(); }catch(_){}
+        line=el("div",{class:"lt-dropline"}); list.append(line);
+        try{ (fromGrip?grip:handle).setPointerCapture(pid); }catch(_){}
+        tick();
+      };
+      const move=(ev)=>{
+        if(ev.pointerId!==pid) return;
+        lastY=ev.clientY;
+        if(!on){ if(Math.abs(ev.clientY-sy)<5&&Math.abs(ev.clientX-sx)<5) return; begin(); }
+        ev.preventDefault(); place();
+      };
+      const finish=(cancel)=>{
+        window.removeEventListener("pointermove",move,true); window.removeEventListener("pointerup",up,true);
+        window.removeEventListener("pointercancel",cx,true); window.removeEventListener("keydown",esc,true);
+        if(!on) return;
+        on=false; cancelAnimationFrame(raf);
+        row.classList.remove("dragging"); row.style.transform=""; document.body.classList.remove("lt-dragging");
+        if(line) line.remove();
+        // the click that ends a drag on the name must not also count as a click
+        const eat=(ce)=>{ ce.stopPropagation(); ce.preventDefault(); };
+        window.addEventListener("click",eat,true); setTimeout(()=>window.removeEventListener("click",eat,true),0);
+        if(cancel||target<0||!row.isConnected) return;
+        histBreak();
+        selectedId=d.id; pvStage.select(d.id);
+        if(!placeEl(d.id,target,{focus:".lgrip"})) renderPanels();
+      };
+      const up=(ev)=>{ if(ev.pointerId===pid) finish(false); };
+      const cx=(ev)=>{ if(ev.pointerId===pid) finish(true); };
+      const esc=(ev)=>{ if(ev.key==="Escape"&&on){ ev.preventDefault(); ev.stopPropagation(); finish(true); } };
+      window.addEventListener("pointermove",move,true); window.addEventListener("pointerup",up,true);
+      window.addEventListener("pointercancel",cx,true); window.addEventListener("keydown",esc,true);
+    };
+    grip.addEventListener("pointerdown",(e)=>press(e,true));
+    handle.addEventListener("pointerdown",(e)=>press(e,false));
+  }
 
   /* =========================================================== RIGHT-CLICK MENU
      Right-click a layer on the Preview monitor, or its card in the Layers list, for the
@@ -7107,7 +7269,11 @@ if(!isOutput){
   function pickLayer(id){ selectedId=id; pvStage.select(id); if(sideTab!=="layers") setSideTab("layers"); renderPanels(); }
 
   function layerMenuItems(d,pt){
-    const L=layoutOf(d), b=d.box||(d.box=boxDefaults()), a=d.anim||(d.anim=animDefaults());
+    // While its frame is up, a linked lower third shows the look it wears, and the menu edits
+    // THAT (as Transform, a drag and the inspector do): its background, text sizes and
+    // capitals, and Move to. "Edit its own look" in the inspector hands the menu back too.
+    const wn=!_editOwn.has(d.id)&&wornEntry(d), dv=wn?wornProxy(d,wn.entry):d;
+    const L=layoutOf(d), b=dv.box||(d.box=boxDefaults()), a=d.anim||(d.anim=animDefaults());
     const i=preview.elements.findIndex(e=>e&&e.id===d.id), last=preview.elements.length-1;
     // each carries its bare change (.pv), which the menu shows on Preview while it's hovered
     const pos=(fn)=>{ const r=()=>setLayout(d,fn); r.pv=()=>fitLayout(d,fn); return r; };
@@ -7125,9 +7291,9 @@ if(!isOutput){
         {id:"safe-top",label:"Top edge",run:pos(L=>{ L.y=SAFE_T.y; })},
         {id:"safe-bottom",label:"Bottom edge",run:pos(L=>{ L.y=SAFE_T.y+SAFE_T.h-L.h; })}]},
       {id:"place",label:"Move to",sub:[
-        {id:"to-lower",label:"Lower third",run:()=>quickPos(d,"lower")},
-        {id:"to-bl",label:"Bottom left",run:()=>quickPos(d,"bl")},
-        {id:"to-tl",label:"Top left",run:()=>quickPos(d,"tl")},
+        {id:"to-lower",label:"Lower third",run:()=>quickPos(dv,"lower")},
+        {id:"to-bl",label:"Bottom left",run:()=>quickPos(dv,"bl")},
+        {id:"to-tl",label:"Top left",run:()=>quickPos(dv,"tl")},
         {id:"to-tr",label:"Top right",run:pos(L=>{ L.x=STAGE_W-120-L.w; L.y=80; })}]},
       "-",
       {id:"fullw",label:"Full width",run:pos(L=>{ L.x=0; L.w=STAGE_W; })},
@@ -7181,10 +7347,10 @@ if(!isOutput){
       "-",
       {label:"More style settings\u2026",run:()=>editTab(d,"style")}
     ];
-    const ts=textStyles(d);
+    const ts=textStyles(dv);
     const text=ts.length?[
-      {id:"text-bigger",label:"Bigger",key:"+10%",run:()=>sizeText(d,1.1)},
-      {id:"text-smaller",label:"Smaller",key:"\u221210%",run:()=>sizeText(d,1/1.1)},
+      {id:"text-bigger",label:"Bigger",key:"+10%",run:()=>sizeText(dv,1.1)},
+      {id:"text-smaller",label:"Smaller",key:"\u221210%",run:()=>sizeText(dv,1/1.1)},
       "-",
       {id:"text-align",label:"Align",sub:radio([["left","Left"],["center","Center"],["right","Right"]],b.align||"left",(v)=>{ b.align=v; })},
       {id:"text-valign",label:"Vertical",sub:radio([["top","Top"],["center","Middle"],["bottom","Bottom"]],b.valign||"center",(v)=>{ b.valign=v; })},
@@ -7254,6 +7420,9 @@ if(!isOutput){
       ["While dragging a layer"],
       ["Place it freely, without snapping",k(A)],
       ["Keep the move to one direction",k("Shift")],
+      ["The Layers list (the top card is drawn at the back)"],
+      ["Move a card: drag it by its grip, or click the grip, then",k("\u2191","\u2193")],
+      ["Send it to the top or bottom",k("Home","/","End","/","Shift","+","click an arrow")],
       ["Menus and dialogs"],
       ["Move through a menu, open a submenu",k("\u2191","\u2193","\u2192")],
       ["Choose",k("Enter")],
@@ -7625,7 +7794,7 @@ if(!isOutput){
     const customFont=el("input",{type:"text",value:styleObj.font,placeholder:"custom font-family"});
     customFont.oninput=()=>{styleObj.font=customFont.value;onCh();};
     const g=group(title,[
-      rowSelect("Font",styleObj.font,fonts,(v)=>{styleObj.font=v;customFont.value=v;onCh();}),
+      rowSelect("Font",styleObj.font,fonts,(v)=>{styleObj.font=v;if(!_pvMute)customFont.value=v;onCh();}),
       customFont,
       split(rowRange("Size",styleObj.size,10,160,1,"",(v)=>{styleObj.size=v;onCh();}),
             rowSelect("Weight",styleObj.weight,["300","400","500","600","700","800","900"],(v)=>{styleObj.weight=v;onCh();})),
@@ -7639,6 +7808,23 @@ if(!isOutput){
     g.classList.add("tgrp"); return g;
   }
 
+  /* The inspector edits the worn look while the layer's frame is up in Preview, and its own
+     look while it's down. Now that Preview follows ProPresenter, the frame comes and goes on
+     its own (a clear, a rule, its label), so when it does, the inspector is rebuilt for the
+     other look - but never under a field being typed in, an open list or menu, or a drag. */
+  var _inspWorn="", _inspWornT=0;
+  function inspWornCheck(){
+    clearTimeout(_inspWornT);
+    _inspWornT=setTimeout(()=>{
+      if(_pvTry||_pvMute) return;                       // a hover is showing a copy, not Preview
+      if(_hp||_ctx||document.body.classList.contains("lt-dragging")||document.querySelector(".lt-ask")){ inspWornCheck(); return; }
+      const s=selected(); if(!s) return;
+      const w=wornEntry(s); if(s.id+">"+(w?w.owner.id:"")===_inspWorn) return;
+      const ae=document.activeElement;
+      if(ae&&panels.contains(ae)&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)){ ae.addEventListener("blur",inspWornCheck,{once:true}); return; }
+      renderPanels();
+    },150);
+  }
   /* ---- the inspector for the selected element ---- */
   function secInspector(d){
     const onCh=()=>applyPreview();
@@ -7651,6 +7837,7 @@ if(!isOutput){
     {
       const owners=preview.elements.filter(o=>o&&o.id!==d.id&&cleanAttach(o.attach).some(a=>a.to===d.id));
       const worn=wornEntry(d);
+      _inspWorn=d.id+">"+(worn?worn.owner.id:"");
       if(owners.length){
         const o=worn?worn.owner:owners[0], a=cleanAttach(o.attach).find(x=>x.to===d.id)||{};
         const on=(typeof pvStage.attachedTo==="function")?pvStage.attachedTo(d.id):null;

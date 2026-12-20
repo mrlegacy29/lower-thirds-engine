@@ -297,6 +297,144 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
     W.close();
   }
 
+  /* ============ fine-tuning survives, and everything edits what Preview shows ============ */
+  {
+    // a Santa frame, a Name in front of it, and a rule that takes the frame down on a Romans
+    // verse (so the frame comes and goes with the slide, as it does with ProPresenter)
+    const mk = boot(0); await sleep(200);
+    const frE = JSON.parse(JSON.stringify(mk.W.createElement('media'))), nmE = JSON.parse(JSON.stringify(mk.W.createElement('name')));
+    mk.W.close();
+    frE.name = 'Santa frame'; frE.layout = { x: 0, y: 0, w: 1920, h: 1080 };
+    frE.box.mediaSrc = '/bin/' + SHA1 + '.png'; frE.box.mediaType = 'image'; frE.box.radius = 0;
+    nmE.layout = { x: 120, y: 820, w: 900, h: 170 };
+    const seedCfg = { elements: [frE, nmE], rules: [{ id: 'r1', enabled: true, target: frE.id, on: 'ref', match: 'contains', pattern: 'Romans', act: 'hide' }] };
+    const { W, D } = boot(port, { seed: { 'pplt.preview.v2': JSON.stringify(seedCfg) } });
+    await until(() => D.querySelector('.elrow.gfx .addatt'), 4000);
+    await sleep(600);
+    const F = () => pv(W).elements.find(e => e.id === frE.id);
+    const nameEl = () => pv(W).elements.find(e => e.id === nmE.id);
+    const A = () => (F().attach || [])[0] || {};
+    const frRow = () => [...D.querySelectorAll('.elrow.gfx')].find(r => r.querySelector('.attrow')) || D.querySelector('.elrow.gfx');
+    click(W, D.getElementById('simV1')); await sleep(60);
+    click(W, frRow().querySelector('.addatt'));
+    await until(() => A().to === nmE.id && A().look, 4000);
+    ok('set up: the Name is linked to the Santa frame, wearing its Name design', A().to === nmE.id && A().look && A().look.ttype === 'name' && A().from === 'auto:christmas:frame-santa.json');
+    const nmRow = () => [...D.querySelectorAll('.elrow')].find(r => r.querySelector('.ty') && r.querySelector('.ty').textContent === 'name');
+    click(W, nmRow().querySelector('.nm')); await sleep(80);
+    const xIn = () => D.querySelector('[data-lay="x"]');
+    const sw = () => [...D.querySelectorAll('.wearnote .wearedit button')];
+    const setX = async (v) => { xIn().value = String(v); xIn().dispatchEvent(new W.Event('input', { bubbles: true })); xIn().dispatchEvent(new W.Event('change', { bubbles: true })); await sleep(60); };
+    await setX(200);
+    ok('fine-tuned: the worn look is at x 200', A().look.layout.x === 200 && nameEl().layout.x === 120, A().look.layout.x);
+
+    // the hover lists: clicking (or Entering) the choice that is already ticked changes nothing
+    const row = () => frRow().querySelector('.attrow');
+    const hpTicked = () => D.querySelector('.hp-menu .hp-it[aria-selected="true"]');
+    for (const cls of ['afmt', 'adesign']) {
+      const s = row().querySelector('select.' + cls);
+      s._hpOpen(false); await sleep(20);
+      click(W, hpTicked()); await sleep(200);
+      ok('re-picking the ticked "' + (cls === 'afmt' ? 'format' : 'design') + '" keeps the fine-tuning (a plain list fires no change for it)', A().look.layout.x === 200 && !D.querySelector('.hp-menu'), A().look.layout.x);
+    }
+    { const s = row().querySelector('select.afmt'); s.focus();
+      s.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(20);
+      D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(200);
+      ok('...and so does opening it and pressing Enter on the ticked one', A().look.layout.x === 200 && !D.querySelector('.hp-menu'), A().look.layout.x); }
+
+    // closing a hover list leaves the side panel alone: the next press lands, the focus stays
+    const findSel = (lab) => [...D.querySelectorAll('#panels select')].find(s => s.previousSibling && s.previousSibling.textContent === lab);
+    const ev = (n, type, o) => n.dispatchEvent(new W.MouseEvent(type, Object.assign({ bubbles: true, cancelable: true, button: 0 }, o || {})));
+    { const st = findSel('Style'), style0 = A().look.box.style; ev(st, 'mousedown'); await sleep(10);
+      const other = [...D.querySelectorAll('.hp-menu .hp-it')].find(b => b._v !== st.value);
+      ev(other, 'mouseenter'); await sleep(150);
+      const shape = findSel('Shape'); ev(shape, 'mousedown'); await sleep(20);
+      ok('a hovered choice, then a press on the next list: that list is still in the page, and its list opens', shape.isConnected && !!D.querySelector('.hp-menu') && st.isConnected);
+      D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(20);
+      ok('...and the hovered choice was never kept', A().look.box.style === style0 && findSel('Style').value === style0, A().look.box.style);
+      const st2 = findSel('Style'); st2.focus();
+      st2.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(20);
+      D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })); await sleep(120);
+      D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(20);
+      ok('Escape out of a list puts the focus back on it (not on the page, where an arrow key would move the layer)', D.activeElement === st2, D.activeElement && D.activeElement.tagName);
+      const y0 = A().look.layout.y;
+      D.activeElement.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })); await sleep(40);
+      ok('...so the next arrow key does not move the layer', A().look.layout.y === y0); }
+
+    // the right-click menu edits the look Preview shows (the worn one), like Transform does
+    const idx = () => pv(W).elements.findIndex(e => e.id === nmE.id);
+    const root = () => [...D.querySelectorAll('#pv-scaler .lt-el')][idx()];
+    const openMenu = async () => { root().dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 300 })); await sleep(30); };
+    const ctx = (id) => D.querySelector('.ctx-menu .ctx-it[data-ctx="' + id + '"]');
+    const ctxItem = (re) => [...D.querySelectorAll('.ctx-menu .ctx-it')].filter(b => re.test(b.textContent)).pop();
+    { const own0 = JSON.stringify(nameEl().box), want = A().look.box.style === 'solid' ? 'Flat bar' : 'Solid';
+      await openMenu(); click(W, ctx('bg')); await sleep(20); click(W, ctx('bg-style')); await sleep(20);
+      click(W, ctxItem(new RegExp('^.?' + want))); await sleep(60);
+      ok('right-click > Background > Style changes the worn look, not the Name\'s own', A().look.box.style === (want === 'Solid' ? 'solid' : 'bar') && JSON.stringify(nameEl().box) === own0, A().look.box.style);
+      const ownL = JSON.stringify(nameEl().layout), wornL = JSON.stringify(A().look.layout);
+      await openMenu(); click(W, ctx('transform')); await sleep(20); click(W, ctx('place')); await sleep(20); click(W, ctx('to-bl')); await sleep(60);
+      ok('...Move to > Bottom left moves the worn look', JSON.stringify(A().look.layout) !== wornL && A().look.layout.x === 120 && JSON.stringify(nameEl().layout) === ownL, JSON.stringify(A().look.layout));
+      const wSz = A().look.style.name.size, oSz = nameEl().style.name.size;
+      await openMenu(); click(W, ctx('text')); await sleep(20); click(W, ctx('text-bigger')); await sleep(60);
+      ok('...Text > Bigger makes the worn look\'s text bigger', A().look.style.name.size > wSz && nameEl().style.name.size === oSz, wSz + ' -> ' + A().look.style.name.size);
+      click(W, sw()[1]); await sleep(60);
+      await openMenu(); click(W, ctx('text')); await sleep(20); click(W, ctx('text-bigger')); await sleep(60);
+      ok('...and with "Edit its own look" on, the menu edits the Name\'s own design', nameEl().style.name.size > oSz && A().look.style.name.size > wSz, oSz + ' -> ' + nameEl().style.name.size);
+      click(W, sw()[0]); await sleep(60);
+      await setX(200); }
+
+    // the inspector follows the frame as it comes and goes (here a rule; in a service, ProPresenter)
+    ok('the inspector edits the worn look while the frame is up', sw().length === 2 && Number(xIn().value) === 200);
+    click(W, D.getElementById('simV2')); await until(() => !sw().length, 2000);
+    ok('a Romans verse takes the frame down: the inspector switches to the Name\'s own look by itself', !sw().length && Number(xIn().value) === nameEl().layout.x, xIn().value);
+    click(W, D.getElementById('simV1')); await until(() => sw().length === 2, 2000);
+    ok('...and back to the worn look when the frame comes up again', sw().length === 2 && Number(xIn().value) === 200, xIn().value);
+    xIn().focus(); const xNode = xIn();
+    click(W, D.getElementById('simV2')); await sleep(400);
+    ok('...never under a field being typed in', xNode.isConnected && D.activeElement === xNode);
+    xNode.blur(); await until(() => !sw().length, 2000);
+    ok('...it waits until the field is left', !sw().length);
+    click(W, D.getElementById('simV1')); await until(() => sw().length === 2, 2000);
+
+    // "On every frame": Reset on one frame leaves the other frames' fine-tuning alone
+    const addBtn = (t) => [...D.querySelectorAll('.addmenu button')].find(b => b.textContent.trim() === '+ ' + t);
+    click(W, D.querySelector('.addtog')); click(W, addBtn('Image / Media')); await sleep(50);
+    const gfxRows = () => [...D.querySelectorAll('.elrow.gfx')];
+    choose(W, gfxRows()[gfxRows().length - 1].querySelector('.lopts select.lsel'), 'pk:christmas:frame-tinsel');
+    await until(() => pv(W).elements.some(e => e.type === 'media' && e.box.mediaSrc === '/bin/' + SHA2 + '.png'), 3000);
+    const f2 = pv(W).elements.find(e => e.type === 'media' && e.box.mediaSrc === '/bin/' + SHA2 + '.png');
+    const F2 = () => pv(W).elements.find(e => e.id === f2.id), B = () => (F2().attach || [])[0] || {};
+    const rowOfFrame = (id) => [...D.querySelectorAll('.elrow.gfx')].find(r => { const s = r.querySelector('.lopts select.lsel'); return s && s.options[0] && (id === frE.id ? /Santa/i : /Tinsel/i).test(s.options[0].textContent); });
+    const every = rowOfFrame(frE.id).querySelector('.attrow .aevery input');
+    every.checked = true; every.dispatchEvent(new W.Event('change', { bubbles: true }));
+    await until(() => B().to === nmE.id, 4000);
+    ok('set up: "On every frame" links the Name on the Tinsel frame too', B().to === nmE.id && B().every === true && A().every === true);
+    const x1 = A().look.layout.x, x2 = B().look.layout.x;
+    ok('...the Santa frame keeps its fine-tuning through that', x1 === 200, x1);
+    click(W, rowOfFrame(f2.id).querySelector('.attrow .areset')); await sleep(600);
+    ok('Reset on the Tinsel frame leaves the Santa frame\'s fine-tuning alone', A().look.layout.x === 200 && B().look.layout.x === x2, A().look.layout.x + ' / ' + B().look.layout.x);
+    // fine-tune the Tinsel frame's own copy: take the Santa frame down so the Tinsel one paints
+    const eye = rowOfFrame(frE.id).querySelector('.lgrip').nextElementSibling;
+    click(W, eye); await sleep(80);
+    click(W, nmRow().querySelector('.nm')); await sleep(80);
+    await setX(345);
+    ok('with the Santa frame down, the inspector fine-tunes the Tinsel frame\'s copy', B().look.layout.x === 345 && A().look.layout.x === 200, B().look.layout.x);
+    click(W, rowOfFrame(frE.id).querySelector('.lgrip').nextElementSibling); await sleep(80);
+    click(W, rowOfFrame(frE.id).querySelector('.attrow .areset')); await sleep(600);
+    ok('Reset on the Santa frame puts that one back, and leaves the Tinsel frame\'s fine-tuning', A().look.layout.x !== 200 && B().look.layout.x === 345, A().look.layout.x + ' / ' + B().look.layout.x);
+    const fs2 = rowOfFrame(frE.id).querySelector('.attrow select.afmt');
+    choose(W, fs2, 'compact'); await until(() => B().fmt === 'compact', 3000);
+    ok('a format picked on one frame still goes to every frame (a real change)', A().fmt === 'compact' && B().fmt === 'compact');
+
+    // a lower third whose kind the frame's look has no design for wears its Scripture design
+    click(W, D.querySelector('.addtog')); click(W, addBtn('Text')); await sleep(50);
+    const tx = pv(W).elements.filter(e => e.type === 'text').pop();
+    click(W, rowOfFrame(frE.id).querySelector('.addatt'));
+    const T = () => (F().attach || []).find(a => a.to === tx.id) || {};
+    await until(() => T().look, 4000);
+    ok('"+ Attach" with a Text layer (the Santa look has no Text design) gives it the Scripture design, not an empty row', T().look && T().dt === 'scripture' && T().look.ttype === 'text', JSON.stringify({ dt: T().dt }));
+    W.close();
+  }
+
   /* ======================= ProPresenter's lists stay current ======================= */
   {
     const lib = { groups: ['Scripture', 'Worship'] };
@@ -333,7 +471,8 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
     const grp = (re) => [...sel().querySelectorAll('optgroup')].find(g => re.test(g.label));
     const vals = (g) => g ? [...g.querySelectorAll('option')].map(o => o.value) : [];
     const cur = () => vals(grp(/^L· Slide labels/)).concat(vals(grp(/^G· Groups/)));
-    const old = () => vals(grp(/^Older/));
+    const old = () => [...sel().querySelectorAll('optgroup')].filter(g => /^Older/.test(g.label)).reduce((o, g) => o.concat(vals(g)), []);
+    const oldL = () => vals(grp(/^Older labels — not on the open or playlist decks/)), oldG = () => vals(grp(/^Older groups — not in ProPresenter now/));
     ok('before ProPresenter has been read, nothing is called old', !grp(/^Older/));
     await until(() => cur().indexOf('L:Guest Speaker') >= 0 && cur().indexOf('L:Pastor Name') >= 0, 5000);
     ok('labels on the playlist\'s decks are offered without opening them', cur().indexOf('L:Pastor Name') >= 0 && cur().indexOf('L:Guest Speaker') >= 0, cur().join('|'));
@@ -342,6 +481,7 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
     await until(() => old().length === 2, 3000);
     ok('a saved name ProPresenter no longer has is listed apart, under "Older"', old().indexOf('L:Old Label') >= 0 && old().indexOf('G:Retired Group') >= 0 && cur().indexOf('L:Old Label') < 0, old().join('|'));
     ok('...and nothing current is called old', old().indexOf('L:Pastor Name') < 0);
+    ok('a label is only said to be off the decks read (ProPresenter has no list of labels), a group to be gone', oldL().indexOf('L:Old Label') >= 0 && oldG().indexOf('G:Retired Group') >= 0 && oldL().indexOf('G:Retired Group') < 0, oldL().join('|') + ' / ' + oldG().join('|'));
     ok('a deck not in the playlist is not read', cur().indexOf('L:Baptism Names') < 0);
 
     // during the week: a group made in Settings -> Groups, a label put on a playlist deck's slide,
