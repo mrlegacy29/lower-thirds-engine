@@ -113,6 +113,23 @@ function sendJson(res, code, obj) {
   res.writeHead(code, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" });
   res.end(JSON.stringify(obj));
 }
+// An error answered while the request body is still arriving (too large, disk full): keep
+// reading and dropping the rest for a while instead of closing at once. Closing a socket
+// that still has unread data sends a reset, and a reset can throw away the answer before
+// the client has read it (on Windows it does), so the console said "network error"
+// instead of why. Bounded, so a huge upload is not read to its end.
+const LINGER_BYTES = 256 * 1024 * 1024, LINGER_MS = 15000;
+function linger(req) {
+  if (!req || req.complete || req.destroyed || req._ltLinger) return;
+  req._ltLinger = true;
+  let left = LINGER_BYTES;
+  const stop = () => { clearTimeout(t); try { req.destroy(); } catch (e) {} };
+  const t = setTimeout(stop, LINGER_MS); if (t.unref) t.unref();
+  req.on("data", (c) => { left -= c.length; if (left <= 0) stop(); });
+  req.on("end", () => clearTimeout(t));
+  req.on("close", () => clearTimeout(t));
+  req.resume();
+}
 function readJson(req, max) {
   return new Promise((resolve, reject) => {
     const chunks = []; let len = 0;
@@ -168,9 +185,11 @@ function createMediaBin(opts) {
       let crc = 0, bytes = 0, failed = false;
       const fail = (err) => {
         if (failed) return; failed = true;
-        // Too large: let the rest of the upload drain so the 413 reaches the console (a
-        // destroyed request is just a connection reset). Anything else: stop it.
-        if (err && err.status === 413) { try { src.resume && src.resume(); } catch (e) {} }
+        if (err && err.code === "ENOSPC") err = Object.assign(new Error("the disk is full - free some space and try again"), { status: 507 });
+        // An upload from the console: let the rest of it drain so the answer reaches the
+        // console (a destroyed request is just a connection reset; the route lingers, then
+        // closes). A stream of ours (a cloud pull): stop it.
+        if ((err && err.status === 413) || src instanceof http.IncomingMessage) { try { src.resume && src.resume(); } catch (e) {} }
         else { try { src.destroy && src.destroy(); } catch (e) {} }
         ws.destroy(); fs.promises.unlink(tmp).catch(() => {});
         reject(err);
@@ -601,9 +620,8 @@ function createMediaBin(opts) {
     const p = u.pathname;
     if (p !== "/bin" && p.indexOf("/bin/") !== 0) return false;
     const fail = (e) => { gate.cors(res, req);
-      // the rest of an oversized upload is still arriving: close afterwards rather than read it all
-      if (e && e.status === 413 && !res.headersSent) res.setHeader("Connection", "close");
-      sendJson(res, (e && e.status) || 500, { ok: false, error: String((e && e.message) || e) }); };
+      sendJson(res, (e && e.status) || 500, { ok: false, error: String((e && e.message) || e) });
+      linger(req); };
     const ok = (obj) => { gate.cors(res, req); sendJson(res, 200, obj); };
     const method = req.method;
     let m;

@@ -42,6 +42,30 @@ function req(port, p, o) {
     if (o.body) r.end(o.body); else r.end();
   });
 }
+// Send a body in pieces, a pause between them, so the server answers while the rest is
+// still arriving - the way a big upload from the console meets a full disk or a limit.
+// `sendErr` records a reset while sending: the server cut the connection instead of
+// reading the rest (on Windows that reset also throws away the answer).
+function reqInPieces(port, p, parts, o) {
+  o = o || {};
+  return new Promise((resolve) => {
+    let out = null, sendErr = null, sent = false, over = false;
+    const done = () => { if (!over && out && sent) { over = true; clearTimeout(limit); resolve(Object.assign(out, { sendErr })); } };
+    // no answer at all is a failure too, never a hang
+    const limit = setTimeout(() => { if (over) return; over = true; try { r.destroy(); } catch (e) {} resolve(Object.assign(out || { status: 0, error: 'no answer in 10 s' }, { sendErr: sendErr || (out ? 'never finished sending' : 'no answer') })); }, 10000);
+    const r = http.request({ host: '127.0.0.1', port, path: p, method: o.method || 'POST', headers: Object.assign({ 'Content-Length': String(parts.reduce((n, b) => n + b.length, 0)) }, o.headers || {}) }, (res) => {
+      const ch = []; res.on('data', c => ch.push(c));
+      res.on('end', () => { const body = Buffer.concat(ch); let json = null; try { json = JSON.parse(body.toString('utf8')); } catch (e) {} out = { status: res.statusCode, headers: res.headers, json }; done(); });
+    });
+    r.on('error', (e) => { sendErr = e.code || e.message; if (!out) out = { status: 0, error: sendErr }; sent = true; done(); });
+    let i = 0;
+    (function next() {
+      if (r.destroyed) return;
+      if (i === parts.length - 1) { r.end(parts[i], () => { setTimeout(() => { sent = true; done(); }, 50); }); return; }
+      r.write(parts[i++]); setTimeout(next, o.gap || 80);
+    })();
+  });
+}
 // Start a download and drop it after the first chunk, the way a <video> does on a seek.
 function cancelAfterFirstChunk(port, p, o) {
   o = o || {};
@@ -138,6 +162,10 @@ function openFiles(dir) {
   try {
     r = await req(port, '/bin/upload?ext=png', { method: 'POST', body: logo });
     ok('D: an upload onto a full disk fails', r.status >= 400 && r.json && r.json.ok === false, r.status + ' ' + JSON.stringify(r.json));
+    // the disk fills while the upload is still arriving: the console must still be told why
+    r = await reqInPieces(port, '/bin/upload?ext=png', [logo.slice(0, 10000), logo.slice(10000, 20000), logo.slice(20000)]);
+    ok('D: ... and says the disk is full, even with the upload still arriving', r.status === 507 && r.json && /disk is full/.test(r.json.error || ''), r.status + ' ' + (r.error || JSON.stringify(r.json)));
+    ok('D: ... without resetting the connection under it', !r.sendErr, r.sendErr);
   } finally { fs.createWriteStream = realCWS; }
   ok('D: nothing is filed under the hash', !fs.existsSync(path.join(binDir, logoName)));
   ok('D: no temp file is left behind', !fs.readdirSync(binDir).some(n => /^\.tmp-/.test(n)), fs.readdirSync(binDir).join(','));
@@ -155,6 +183,10 @@ function openFiles(dir) {
   const huge = JSON.stringify({ name: 'x', entries: [], pad: 'x'.repeat(5e6) });
   r = await req(port, '/bin/zip', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: huge });
   ok('E: a zip request over its limit gets 413 with a reason', r.status === 413 && r.json && /too large/.test(r.json.error || ''), r.status + ' ' + (r.error || JSON.stringify(r.json)));
+  const pad = Buffer.from('x'.repeat(1.5e6));
+  r = await reqInPieces(port, '/bin/zip', [Buffer.from('{"name":"x","entries":[],"pad":"'), pad, pad, pad, Buffer.from('"}')], { headers: { 'Content-Type': 'application/json' } });
+  ok('E: ... also when the limit is passed with more still arriving', r.status === 413 && r.json && /too large/.test(r.json.error || ''), r.status + ' ' + (r.error || JSON.stringify(r.json)));
+  ok('E: ... and the rest is read, not reset (a reset loses the answer on Windows)', !r.sendErr, r.sendErr);
   r = await req(port, '/output');
   ok('E: the relay carries on after it', r.status === 200, r.status);
 
@@ -168,6 +200,9 @@ function openFiles(dir) {
   if (cport) {
     r = await req(cport, '/bin/upload?ext=mp4', { method: 'POST', body: crypto.randomBytes(3 * 1024 * 1024) });
     ok('E: an upload over the limit gets 413 with a reason, not a reset', r.status === 413 && r.json && /too large/.test(r.json.error || ''), r.status + ' ' + (r.error || JSON.stringify(r.json)));
+    const mb = crypto.randomBytes(800 * 1024);
+    r = await reqInPieces(cport, '/bin/upload?ext=mp4', [mb, mb, mb]);
+    ok('E: ... also sent in pieces, the limit passed mid-upload, with no reset', r.status === 413 && !r.sendErr, r.status + ' ' + (r.sendErr || r.error || ''));
     ok('E: ... and nothing was kept', fs.readdirSync(childDir).filter(n => !/^\./.test(n)).length === 0, fs.readdirSync(childDir).join(','));
     r = await req(cport, '/bin/upload?ext=png', { method: 'POST', body: logo });
     ok('E: an upload under the limit still works there', r.status === 200 && r.json && r.json.name === logoName, r.status);
