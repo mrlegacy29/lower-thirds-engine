@@ -47,6 +47,7 @@
   .lt-el{position:absolute;will-change:transform,opacity}
   .lt-box{width:100%;height:100%;display:flex;overflow:hidden;position:relative}
   .lt-media{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;background-position:center}
+  .lt-mfx{position:absolute;inset:0;z-index:0;pointer-events:none;background:#000;opacity:0;border-radius:inherit}
   /* Snap guides: drawn on Preview only while a layer is being dragged, never on air */
   .snap-guides{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none;z-index:2147483000}
   .snap-guides .sg{position:absolute;background:#FF4FD8;box-shadow:0 0 0 .5px rgba(0,0,0,.35)}
@@ -536,6 +537,38 @@
   .k-off{border:1.5px solid var(--faint);width:6px!important;height:6px!important}
   .k-new{border:1.5px dashed var(--pv);width:6px!important;height:6px!important}
   .lrhint{font-size:12px;color:var(--faint);margin-left:auto}
+  /* MOTION GRAPHICS player: Play / Pause, Stop, a time bar, the time and what happens at the end.
+     Red while it plays on air, amber while paused, plain when off. */
+  .mtr{display:flex;flex-direction:column;gap:6px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--field);min-width:0}
+  .mtr-row,.mtr-row2{display:flex;align-items:center;gap:8px;min-width:0}
+  .mtr-row2{flex-wrap:wrap;font-size:11.5px;color:var(--faint)}
+  .mtr-name{font-size:13px;font-weight:650;color:var(--ink);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mtr-b{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);cursor:pointer;padding:0}
+  .mtr-b svg{width:15px;height:15px}
+  .mtr-b:hover:not(:disabled){border-color:var(--muted)}
+  .mtr-b:disabled{opacity:.4;cursor:default}
+  .mtr-play{background:var(--ok);border-color:var(--ok);color:#06140c}
+  .mtr.on .mtr-play{background:var(--standby);border-color:var(--standby);color:#1a1204}
+  .mtr-track{position:relative;flex:1;min-width:80px;height:10px;border-radius:5px;background:var(--panel3);cursor:pointer;overflow:hidden}
+  .mtr-track:focus-visible{outline:2px solid var(--pv);outline-offset:2px}
+  .mtr-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--muted);border-radius:5px;transition:width .24s linear}
+  .mtr.on .mtr-fill{background:var(--live);box-shadow:0 0 10px rgba(240,68,58,.6)}
+  .mtr.paused .mtr-fill{background:var(--standby)}
+  .mtr-time{flex:none;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink);min-width:78px;text-align:right}
+  .mtr-st{font-weight:700;color:var(--muted)}
+  .mtr.on .mtr-st{color:#ff6a61} .mtr.paused .mtr-st{color:var(--standby)}
+  .mtr-left{font-variant-numeric:tabular-nums}
+  .mtr-endl{margin-left:auto;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .mtr-end{font-size:12px;padding:3px 6px;max-width:170px}
+  .mtr-warn{font-size:12px;line-height:1.4;color:#ffcf8a;background:rgba(242,181,68,.1);border:1px solid rgba(242,181,68,.35);border-radius:8px;padding:7px 9px}
+  .mtr-warn .btn{margin-top:6px}
+  .mtr-err{margin-top:4px;color:#ff8f88}
+  .mtr-job{color:var(--ink)}
+  .mstrip{display:flex;flex-direction:column;gap:8px;width:100%}
+  .mstrip-h{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .mstrip-h .lbl{font-size:13.5px;font-weight:650;color:var(--ink)}
+  .mstrip .mtr{max-width:760px}
+  .elrow .mtr{margin-top:8px}
   .logobtns{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
   .ltile{position:relative;display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;padding:11px 14px 10px 13px;
     min-width:156px;max-width:270px;text-align:left;border-radius:10px;overflow:hidden;background:var(--panel2)}
@@ -1192,6 +1225,8 @@ function createElement(type){
     base.name="Image / Media"; base.layout={x:640,y:230,w:620,h:560};
     base.source={kind:"manual"};
     base.content={};
+    // A video's end: loop / hold / fadeout / black / cut, and the fade's length (MOTION GRAPHICS)
+    base.playback={end:"loop",fade:800};
     base.box=boxDefaults({style:"minimal",useGrad:false,opacity:0,accent:false,shadow:false,blur:0,padX:0,padY:0,radius:8,
       mediaFit:"contain"});
   } else if(type==="qr"){
@@ -1875,6 +1910,8 @@ function fmtClock(d,fmt){
 function secsUntilClock(target,now){
   const mm=String(target||"").match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/); if(!mm)return null;
   const h=Number(mm[1]), m=Number(mm[2]), s=Number(mm[3]||0);
+  // 24:00 is the midnight at the END of today (New Year's watch night), not the one behind us
+  if(h===24&&m===0&&s===0){ const t=new Date(now.getTime()); t.setHours(24,0,0,0); return Math.round((t.getTime()-now.getTime())/1000); }
   if(h>23||m>59||s>59)return null;
   const t=new Date(now.getTime());
   t.setHours(h,m,s,0);
@@ -3112,6 +3149,34 @@ function isVideoSrc(src,mediaType){
   if(mediaType==="image") return false;
   return /^data:video/i.test(src||"") || /\.(mp4|webm|ogv|ogg|mov|m4v)(\?|#|$)/i.test(src||"");
 }
+/* MOTION GRAPHICS. A video layer plays by itself when it comes on air, from its first frame,
+   and what happens at its last frame is the layer's playback.end:
+     loop     start again (the default, and what every video did before)
+     hold     stop on the last frame and keep it up
+     fadeout  fade the video away (playback.fade ms); a layer the player started then goes off
+     black    fade the picture to black and hold black (a full-screen background goes to black)
+     cut      the video disappears at once
+   The operator can also run a video layer like a player: Play / Pause / Stop and a time bar,
+   on its card, in the bottom bar and in the inspector. That writes _play onto the PROGRAM copy
+   only ({state:"play", at:<the moment it was at 0:00>} or {state:"pause", pos:<seconds>}), and
+   every renderer (the Program monitor, OBS, the SDI output) puts the video at the same place
+   from it, so they stay together without talking to each other (they share this PC's clock).
+   A layer the player started is on air until Stop or its end: ProPresenter's clears and slide
+   bindings don't take it down, because the operator put it up by hand. */
+const PB_ENDS=["loop","hold","fadeout","black","cut"];
+const PB_END_OPTS=[["loop","Loop"],["hold","Hold the last frame"],["fadeout","Fade out"],["black","Fade to black"],["cut","Cut off"]];
+function pbEnd(d){ const e=d&&d.playback&&d.playback.end; return PB_ENDS.indexOf(e)>=0?e:"loop"; }
+function pbFade(d){ const f=Number(d&&d.playback&&d.playback.fade); return isFinite(f)?Math.max(0,Math.min(10000,f)):800; }
+function motionOn(d){ const P=d&&d._play; return !!P&&(P.state==="play"||P.state==="pause"); }
+// Seconds into the clip the player says it should be at, before looping or the end (null: no player)
+function playRaw(P,now){
+  if(!P) return null;
+  if(P.state==="pause") return Math.max(0,Number(P.pos)||0);
+  return Math.max(0,((now||Date.now())-(Number(P.at)||0))/1000);
+}
+// 75 -> "1:15", 3725 -> "1:02:05"
+function fmtMt(s){ s=Math.max(0,Math.floor(Number(s)||0)); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=String(s%60).padStart(2,"0");
+  return h?h+":"+String(m).padStart(2,"0")+":"+x:m+":"+x; }
 // Decide whether a clear event should wipe the scripture reference list, per the
 // operator's chosen rule. Evaluated only while the slide is in a cleared state.
 function isFullClear(rule, layer, signals){
@@ -3592,17 +3657,19 @@ function makeElRenderer(){
   const root=el("div",{class:"lt-el"});
   const box=el("div",{class:"lt-box"});
   const media=el("div",{class:"lt-media"});
+  const mfx=el("div",{class:"lt-mfx"});                       // a video layer's fade to black
   const scrim=el("div",{class:"lt-scrim"});
   const accent=el("span",{class:"lt-accent"});
   const accent2=el("span",{class:"lt-accent lt-accent2"});     // the right-hand bar of "Both sides"
   const content=el("div",{class:"lt-content"});
   const shine=el("div",{class:"lt-shine"}); const gleam=el("div",{class:"gleam"}); shine.append(gleam);
-  box.append(media,scrim,accent,content,accent2,shine); root.append(box);
+  box.append(media,mfx,scrim,accent,content,accent2,shine); root.append(box);
   ["nw","ne","sw","se"].forEach(c=>root.append(el("span",{class:"lt-handle h-"+c,"data-h":c})));
   let def=null, visible=false, token=0, interactive=false;
   let histChips=[]; // [{id,node}] persistent for the event list
   let mediaEl=null, mediaKind="";       // current <img>/<video> child + its kind
   let mediaFailed="";                   // src that raised an error event, so it is reported once
+  let endMode="", playT=0;              // a video's end effect in force; its sync timer (MOTION GRAPHICS)
   let loopAnims=[], loopSig="";          // continuous-motion handles
   let marqOn=false, marqTrack=null, marqSig="";  // is content currently a ticker/roll track
 
@@ -3638,13 +3705,17 @@ function makeElRenderer(){
     return `linear-gradient(${b.gradAngle}deg,${hexA(f1,b.opacity)},${hexA(f2,b.opacity)})`; }
   function setMedia(b){
     const src=b.mediaSrc||"";
-    if(!src){ if(mediaEl){mediaEl.remove();mediaEl=null;mediaKind="";} media.style.display="none"; media.style.backgroundImage="none"; return; }
+    if(!src){ if(mediaEl){mediaEl.remove();mediaEl=null;mediaKind="";} media.style.display="none"; media.style.backgroundImage="none"; stopSync(); clearEnd(); return; }
     media.style.display="block";
     const isVid=isVideoSrc(src,b.mediaType);
     const kind=isVid?"video":"image";
-    if(kind!==mediaKind){ if(mediaEl)mediaEl.remove();
+    if(kind!==mediaKind){ if(mediaEl)mediaEl.remove(); clearEnd(); stopSync();
       mediaEl=isVid?el("video",{autoplay:true,loop:true,playsinline:true}):el("img",{alt:""});
-      if(isVid){ mediaEl.muted=true; mediaEl.setAttribute("muted",""); }
+      if(isVid){ mediaEl.muted=true; mediaEl.setAttribute("muted","");
+        // the clip's length is known now: put it where the player says (MOTION GRAPHICS)
+        mediaEl.addEventListener("loadedmetadata",()=>syncPlay());
+        // a clip that doesn't loop has reached its last frame: do what the layer says
+        mediaEl.addEventListener("ended",()=>{ if(visible) atEnd(false); }); }
       // A media source that 404s, is blocked, or is a codec this build cannot play used to
       // fail in complete silence: the plate animates in around a hole, and the operator sees
       // an empty box on air with nothing anywhere saying why. Record it on the element so the
@@ -3658,7 +3729,7 @@ function makeElRenderer(){
       mediaEl.addEventListener("load",()=>{ if(mediaFailed===src) mediaFailed=""; });
       mediaEl.addEventListener("loadeddata",()=>{ if(mediaFailed===src) mediaFailed=""; });
       media.appendChild(mediaEl); mediaKind=kind; }
-    if(mediaEl.getAttribute("src")!==src){ mediaFailed=""; mediaEl.setAttribute("src",src); }
+    if(mediaEl.getAttribute("src")!==src){ mediaFailed=""; mediaEl.setAttribute("src",src); clearEnd(); }
     const fit=b.mediaFit||"cover";
     // "tile" paints the CSS background of the container and hides the child — which for a
     // VIDEO means nothing renders at all, because CSS cannot tile a video. Fall back to the
@@ -3679,9 +3750,58 @@ function makeElRenderer(){
       const fx=(b.mediaX==null?50:b.mediaX), fy=(b.mediaY==null?50:b.mediaY);
       mediaEl.style.objectPosition=`${fx}% ${fy}%`;
       mediaEl.style.transform=`scale(${b.mediaZoom||1})`; mediaEl.style.transformOrigin=`${fx}% ${fy}%`; }
-    media.style.opacity=(b.mediaOpacity==null?1:b.mediaOpacity);
+    // a clip that faded out or was cut off at its end stays gone until it plays again
+    if(endMode!=="fadeout"&&endMode!=="cut") media.style.opacity=(b.mediaOpacity==null?1:b.mediaOpacity);
     media.style.borderRadius=(b.style==="bar"?0:b.radius)+"px";
   }
+  /* MOTION GRAPHICS: put the video where it should be. With the player's _play, every renderer
+     works out the same place from the same clock; without it the clip runs from when it came on
+     air. Called when it shows, on every update, when its length becomes known, and once a second
+     while it is up (a decoder that lags or a page that slept is pulled back into step). */
+  function syncPlay(){
+    if(!mediaEl||mediaKind!=="video"||!def) return;
+    const d=def, end=pbEnd(d), loop=end==="loop", P=motionOn(d)?d._play:null;
+    if(mediaEl.loop!==loop) mediaEl.loop=loop;
+    if(!visible) return;
+    const dur=(mediaEl.duration&&isFinite(mediaEl.duration))?mediaEl.duration:0;
+    if(P){
+      const raw=playRaw(P);
+      if(dur&&!loop&&raw>=dur-0.04){
+        // past its end: the end effect, at once if the end was long enough ago (a page that
+        // loaded late, OBS reopening) or with its fade if it is happening now
+        atEnd(raw-dur>pbFade(d)/1000+0.5); return;
+      }
+      if(endMode) clearEnd();
+      const t=dur?(loop?raw%dur:Math.min(raw,dur)):raw;
+      if(dur&&Math.abs((mediaEl.currentTime||0)-t)>0.35){ try{ mediaEl.currentTime=t; }catch(e){} }
+      if(P.state==="pause"){ try{ mediaEl.pause(); }catch(e){} } else playMedia(true);
+      return;
+    }
+    // runs on its own: a loop that was set to stop and is now set to loop starts again
+    if(endMode&&loop){ clearEnd(); try{ mediaEl.currentTime=0; }catch(e){} }
+    if(!endMode&&!mediaEl.ended) playMedia(true);
+  }
+  // The last frame: hold it, fade it to black, fade it out, or cut it.
+  function atEnd(instant){
+    const end=pbEnd(def);
+    if(end==="loop"||endMode===end) return;
+    if(endMode) clearEnd();          // another end effect was in force (the setting changed): undo it first
+    endMode=end;
+    try{ mediaEl.pause(); const du=mediaEl.duration; if(du&&isFinite(du)&&Math.abs(mediaEl.currentTime-du)>0.1) mediaEl.currentTime=Math.max(0,du-0.04); }catch(e){}
+    const ms=instant?0:pbFade(def), tr=ms?"opacity "+ms+"ms linear":"none";
+    if(end==="black"){ mfx.style.transition=tr; mfx.style.opacity="1"; }
+    else if(end==="fadeout"){ media.style.transition=tr; media.style.opacity="0"; }
+    else if(end==="cut"){ media.style.transition="none"; media.style.opacity="0"; }
+  }
+  function clearEnd(){
+    if(!endMode) return;
+    endMode="";
+    mfx.style.transition="none"; mfx.style.opacity="0";
+    const b=(def&&def.box)||{};
+    media.style.transition="none"; media.style.opacity=String(b.mediaOpacity==null?1:b.mediaOpacity);
+  }
+  function startSync(){ if(!playT&&mediaKind==="video") playT=setInterval(syncPlay,1000); }
+  function stopSync(){ if(playT){ clearInterval(playT); playT=0; } }
   function applyBox(d){ const b=d.box;
     const hasMedia=!!(b.mediaSrc);
     // Set backgroundImage/backgroundColor, NOT the `background` shorthand. The shorthand
@@ -4096,7 +4216,8 @@ function makeElRenderer(){
   function show(d,data){
     setText(d,data);
     fitText(d); fitLast={d,data};
-    if(visible){ applyLoop(d); return; } // update text in place, refresh motion
+    if(visible){ applyLoop(d); syncPlay(); return; } // update text in place, refresh motion
+    if(mediaEl&&mediaKind==="video"&&!motionOn(d)){ clearEnd(); try{ mediaEl.currentTime=0; }catch(e){} }
     const a=d.anim; const my=++token;
     root.style.transition="none"; root.style.opacity="0"; root.style.transform=enterTf(a);
     root.style.filter=(a.in==="blur")?"blur(16px)":"none";
@@ -4107,7 +4228,7 @@ function makeElRenderer(){
     root.style.opacity="1"; root.style.transform="none"; root.style.filter="none";
     if(a.in==="wipe")root.style.clipPath="inset(0 0 0 0)";
     visible=true; if(my!==token)return;
-    playMedia(true);
+    syncPlay(); startSync();
     applyLoop(d);
   }
   /* An off-air <video> used to keep decoding for the whole service — hide() only fades the
@@ -4122,7 +4243,7 @@ function makeElRenderer(){
   }
   function hide(){
     cancelLoop();
-    playMedia(false);
+    playMedia(false); stopSync();
     if(!visible){ root.style.opacity="0"; return; }
     const a=def.anim; const my=++token;
     root.style.transition=`opacity ${a.durOut}ms ${a.easing},transform ${a.durOut}ms ${a.easing},clip-path ${a.durOut}ms ${a.easing},filter ${a.durOut}ms ${a.easing}`;
@@ -4186,7 +4307,16 @@ function makeElRenderer(){
 
   return {
     root,
-    update(d){ const rebuild=!def||def.type!==d.type; def=d; applyBox(d); if(rebuild)buildContent(d); },
+    update(d){ const rebuild=!def||def.type!==d.type; def=d; applyBox(d); if(rebuild)buildContent(d); if(visible){ syncPlay(); startSync(); } },
+    // A video layer's clip as this renderer is playing it: its length, where it is, whether it
+    // has reached its end, and whether this browser can play it at all (a ProRes or HAP .mov
+    // loads and shows nothing; the console offers a copy that plays). null: not a video.
+    mediaInfo(){
+      if(!mediaEl||mediaKind!=="video") return null;
+      const v=mediaEl, du=(v.duration&&isFinite(v.duration))?v.duration:0;
+      const failed=!!v.error||mediaFailed===v.getAttribute("src")||(v.readyState>=1&&!v.videoWidth);
+      return {dur:du,t:Number(v.currentTime)||0,paused:!!v.paused,ended:!!endMode,end:endMode,failed,ready:v.readyState>=1,src:v.getAttribute("src")||""};
+    },
     applyLayout, setLayout, applyZ, setText, replay,
     showContent(d,data){ this.update(d); show(d,data); },
     hide(){ hide(); },
@@ -4197,6 +4327,7 @@ function makeElRenderer(){
     // in Operator mode replaces the element set, so orphaned ticker/pulse/float
     // animations otherwise accumulated for the whole service.
     destroy(){
+      stopSync();
       try{ (root.getAnimations?root.getAnimations({subtree:true}):[]).forEach(a=>{try{a.cancel();}catch(e){}}); }catch(e){}
       root.remove(); }
   };
@@ -4402,6 +4533,9 @@ function createStage(scaler,opts){
   }
   function activeBase(d){
     if(!d || d.visible===false) return false;
+    // Started from the player (Play / Pause): on air until Stop, whatever ProPresenter does —
+    // the operator put it up by hand. Still needs a clip to show.
+    if(motionOn(d)) return contentFor(d)!==null;
     if(!ppGateOk(d)) return false;
     if(!clearGateOk(d)) return false;
     // A rule takes precedence over the element's own visibility mode, but NOT over
@@ -5879,6 +6013,7 @@ if(!isOutput){
         title:"Empty the Previously Referenced list and drop its title — the end-of-service clear. Takes effect on air immediately.",
         onclick:()=>{ if(confirm("Clear the scripture reference list?\n\nIt empties on air straight away. The verses already shown are not recoverable.")) manualClearList(); }}));
     }
+    renderMotionStrip();
   }
   function layerSetVisible(id,on){
     // Applied to BOTH configs. Program alone would leave TAKE reporting phantom pending
@@ -5897,6 +6032,7 @@ if(!isOutput){
     const apply=(cfg)=>{ ((cfg&&cfg.elements)||[]).forEach(e=>{ if(e&&e.id===id){
       e.visible=!!on;
       if(wantOver) e._clearOver=true; else delete e._clearOver;
+      if(!on) delete e._play;        // switching a video off stops its player too
     } }); };
     apply(preview); savePreview();
     apply(program); lsSet(LS_PROGRAM,program);
@@ -5906,6 +6042,233 @@ if(!isOutput){
     applyPreview(); pgStage.setConfig(program); pgStage.setHistory(liveLog);
     renderPanels();          // which repaints this row itself
     updateTakeState();
+  }
+
+  /* ---- MOTION GRAPHICS: the player ----
+     Every video layer gets Play / Pause, Stop and a time bar (how long the clip is, where it
+     is, how much is left; click it to jump), with what happens at its end. They act straight
+     on air like the layer tiles — no Take — through Program's _play (see motionOn/playRaw),
+     and the eye in Preview follows. The time is read off the Program monitor, which plays
+     exactly what OBS plays. Shown on the layer's card, in the bottom bar's "Motion" strip and
+     in the inspector. */
+  function isMotionLayer(e){ return !!e&&e.type==="media"&&!!(e.box&&e.box.mediaSrc)&&isVideoSrc(e.box.mediaSrc,e.box.mediaType); }
+  function pgEl(id){ return ((program&&program.elements)||[]).find(x=>x&&x.id===id)||null; }
+  // the clip as the Program monitor plays it; its length from Preview when it is not on air
+  function motionClip(id){
+    const r=pgStage.getRenderer(id), i=r&&r.mediaInfo?r.mediaInfo():null;
+    if(i&&i.dur) return i;
+    const p=pvStage.getRenderer(id), j=p&&p.mediaInfo?p.mediaInfo():null;
+    if(i) return Object.assign({},i,{dur:(j&&j.dur)||0,failed:i.failed||!!(j&&j.failed)});
+    return j?Object.assign({},j,{offair:true}):null;
+  }
+  // Where the clip is and what it is doing, in one place for every bar and the ticker.
+  function motionState(id){
+    const e=pgEl(id), i=motionClip(id), r=pgStage.getRenderer(id);
+    const onAir=!!e&&e.visible!==false&&!!r&&r.isVisible();
+    const dur=(i&&i.dur)||0, end=pbEnd(e||sel(id)), loop=end==="loop";
+    const P=e&&motionOn(e)?e._play:null;
+    let t=0;
+    if(P){ const raw=playRaw(P); t=dur?(loop?raw%dur:Math.min(raw,dur)):raw; }
+    else if(onAir&&i) t=i.t;
+    const ended=onAir&&!!i&&i.ended;
+    const playing=onAir&&!ended&&(P?P.state==="play":!!i&&!i.paused);
+    const paused=!!P&&P.state==="pause";
+    return {e,i,dur,t,end,loop,onAir,playing,paused,ended,taken:!!e,failed:!!(i&&i.failed)};
+  }
+  function motionApply(id,fn){
+    const e=pgEl(id); if(!e) return;
+    fn(e);
+    const p=sel(id); if(p){ p.visible=e.visible!==false; savePreview(); }
+    lsSet(LS_PROGRAM,program);
+    bus.publish(program);            // no _take bump: nothing else on air re-animates
+    applyPreview(); pgStage.setConfig(program); pgStage.setHistory(liveLog);
+    renderPanels(); updateTakeState(); paintMotion();
+  }
+  function motionPlay(id){ motionApply(id,(e)=>{ const P=e._play;
+    e._play=(P&&P.state==="pause")?{state:"play",at:Date.now()-(Number(P.pos)||0)*1000}:{state:"play",at:Date.now()};
+    e.visible=true; delete e._clearOver; }); }
+  function motionPause(id){ const s=motionState(id); motionApply(id,(e)=>{ e._play={state:"pause",pos:Math.max(0,s.t||0)}; e.visible=true; }); }
+  function motionStop(id){ motionApply(id,(e)=>{ delete e._play; e.visible=false; delete e._clearOver; }); }
+  function motionSeek(id,sec){
+    const s=motionState(id); if(!s.dur) return;
+    const t=Math.max(0,Math.min(s.dur-0.05,sec));
+    motionApply(id,(e)=>{ const P=e._play;
+      e._play=(P&&P.state==="pause")?{state:"pause",pos:t}:{state:"play",at:Date.now()-t*1000}; e.visible=true; });
+  }
+  // "At the end": on both configs and straight to air, like the eye. A clip the player has been
+  // looping for a while is counted from the start of the pass it is in, so "Hold" or "Fade out"
+  // ends THIS pass rather than one long gone.
+  function motionEnd(id,end){
+    if(PB_ENDS.indexOf(end)<0) return;
+    const s=motionState(id);
+    [preview,program].forEach(c=>{ const e=((c&&c.elements)||[]).find(x=>x&&x.id===id);
+      if(e) e.playback=Object.assign({fade:800},e.playback||{},{end}); });
+    const e=pgEl(id);
+    if(e&&motionOn(e)&&e._play.state==="play"&&s.dur) e._play={state:"play",at:Date.now()-s.t*1000};
+    savePreview(); lsSet(LS_PROGRAM,program); bus.publish(program);
+    applyPreview(); pgStage.setConfig(program); renderPanels(); updateTakeState(); paintMotion();
+  }
+  const MT_ICON={
+    play:'<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.8v10.4L13 8z"/></svg>',
+    pause:'<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3.5" y="2.8" width="3.2" height="10.4" rx=".8"/><rect x="9.3" y="2.8" width="3.2" height="10.4" rx=".8"/></svg>',
+    stop:'<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3.3" y="3.3" width="9.4" height="9.4" rx="1.2"/></svg>'};
+  // A player for one video layer. `o.name` puts the layer's name in front (the bottom bar).
+  function motionBar(d,o){
+    o=o||{};
+    const id=d.id;
+    const play=el("button",{class:"mtr-b mtr-play",type:"button",html:MT_ICON.play,"aria-label":"Play"});
+    play.onclick=(ev)=>{ ev.stopPropagation(); const s=motionState(id); if(s.playing) motionPause(id); else motionPlay(id); };
+    const stop=el("button",{class:"mtr-b mtr-stop",type:"button",html:MT_ICON.stop,"aria-label":"Stop",
+      title:"Stop: take it off air. Play starts it from the beginning."});
+    stop.onclick=(ev)=>{ ev.stopPropagation(); motionStop(id); };
+    const fill=el("i",{class:"mtr-fill"});
+    const track=el("div",{class:"mtr-track",role:"slider",tabindex:"0","aria-label":"Position in the clip",
+      title:"Click to jump there. Left / right arrows: 5 seconds back or on."},[fill]);
+    track.onclick=(ev)=>{ ev.stopPropagation(); const r=track.getBoundingClientRect(), s=motionState(id);
+      if(r.width>0&&s.dur) motionSeek(id,(ev.clientX-r.left)/r.width*s.dur); };
+    track.onkeydown=(ev)=>{ const s=motionState(id); if(!s.dur) return;
+      const k={ArrowLeft:-5,ArrowRight:5,Home:-1e9,End:1e9}[ev.key]; if(k==null) return;
+      ev.preventDefault(); motionSeek(id,s.t+k); };
+    const time=el("span",{class:"mtr-time"});
+    const st=el("span",{class:"mtr-st"}), left=el("span",{class:"mtr-left"});
+    const endSel=el("select",{class:"mtr-end","aria-label":"At the end of the clip"});
+    PB_END_OPTS.forEach(([v,l])=>endSel.append(el("option",{value:v,text:l})));
+    endSel.value=pbEnd(d);
+    endSel.onchange=()=>motionEnd(id,endSel.value);
+    endSel.onclick=(ev)=>ev.stopPropagation();
+    const warn=el("div",{class:"mtr-warn"}); warn.hidden=true;
+    const head=o.name?el("span",{class:"mtr-name",text:d.name||TYPE_LABELS[d.type]}):null;
+    const box=el("div",{class:"mtr","data-mtr":id},[
+      el("div",{class:"mtr-row"},[head,play,stop,track,time].filter(Boolean)),
+      el("div",{class:"mtr-row2"},[st,left,el("label",{class:"mtr-endl"},[el("span",{text:"At the end"}),endSel])]),
+      warn]);
+    box._p={play,stop,fill,track,time,st,left,endSel,warn};
+    paintBar(box);
+    return box;
+  }
+  function paintBar(box){
+    const id=box.getAttribute("data-mtr"), p=box._p; if(!p) return;
+    const s=motionState(id), d=s.e||sel(id);
+    if(!d){ box.hidden=true; return; }
+    box.classList.toggle("on",s.playing); box.classList.toggle("paused",s.paused&&s.onAir);
+    box.classList.toggle("ended",s.ended); box.classList.toggle("notaken",!s.taken);
+    p.play.innerHTML=s.playing?MT_ICON.pause:MT_ICON.play;
+    p.play.setAttribute("aria-label",s.playing?"Pause":"Play");
+    p.play.title=!s.taken?"Press Take first: this video is only in Preview."
+      :s.playing?"Pause: hold this frame on air":"Play"+(s.paused?" from here":" from the start")+": puts it on air now, no Take needed";
+    p.play.disabled=!s.taken; p.stop.disabled=!s.taken||(!s.onAir&&!s.paused);
+    const pct=s.dur?Math.max(0,Math.min(100,s.t/s.dur*100)):0;
+    p.fill.style.width=(s.onAir||s.paused?pct:0)+"%";
+    p.track.setAttribute("aria-valuemin","0"); p.track.setAttribute("aria-valuemax",String(Math.round(s.dur||0)));
+    p.track.setAttribute("aria-valuenow",String(Math.round(s.t||0)));
+    p.time.textContent=(s.onAir||s.paused?fmtMt(s.t):"0:00")+" / "+(s.dur?fmtMt(s.dur):"–:––");
+    p.st.textContent=!s.taken?"Not taken":s.failed?"Can't play":s.ended?(s.end==="black"?"Faded to black":s.end==="hold"?"Holding the last frame":"Ended")
+      :s.playing?"Playing":s.paused?"Paused":s.onAir?"On air":(s.e&&s.e.visible!==false?"Ready: press Play to put it on air":"Off air");
+    p.left.textContent=s.dur&&(s.onAir||s.paused)&&!s.ended?("\u2212"+fmtMt(Math.max(0,s.dur-s.t))+(s.loop?" to the loop":" left")):(s.dur?"Length "+fmtMt(s.dur):"");
+    if(document.activeElement!==p.endSel&&p.endSel.value!==s.end) p.endSel.value=s.end;
+    // A clip this browser can't decode shows nothing, on the monitors and in OBS alike.
+    const src=String(((d.box||{}).mediaSrc)||"");
+    if(s.failed){
+      const job=_playable.get(id);
+      if(p.warn.hidden||p.warn._job!==(job&&job.state)){
+        p.warn.hidden=false; p.warn._job=job&&job.state; p.warn.textContent="";
+        p.warn.append(el("span",{text:"This video won't play in OBS: it's a kind of file browsers can't show (a ProRes, HAP or HEVC .mov, most often). "}));
+        if(job&&(job.state==="waiting"||job.state==="working")) p.warn.append(el("b",{class:"mtr-job",text:"Making a copy that plays\u2026 "+(job.pct||0)+"%"}));
+        else if(/^\/bin\/[0-9a-f]{64}\.[a-z0-9]{2,5}$/.test(src)&&SERVED)
+          p.warn.append(el("button",{class:"btn tiny",type:"button",text:job&&job.state==="failed"?"Try again":"Make a copy that plays",
+            title:"Converts it on this PC (transparent videos stay transparent) and points this layer at the copy",
+            onclick:(ev)=>{ ev.stopPropagation(); makePlayable(id); }}));
+        else p.warn.append(el("span",{text:"Add it to the Media bin, choose it from there, and the bin can make a copy that plays."}));
+        if(job&&job.state==="failed") p.warn.append(el("div",{class:"mtr-err",text:job.error||"The conversion failed."}));
+      } else { const b=p.warn.querySelector(".mtr-job"); if(b&&job) b.textContent="Making a copy that plays\u2026 "+(job.pct||0)+"%"; }
+    } else if(!p.warn.hidden){ p.warn.hidden=true; p.warn.textContent=""; p.warn._job=undefined; }
+  }
+  function paintMotion(){ document.querySelectorAll(".mtr[data-mtr]").forEach(paintBar); }
+  // MAKE A COPY THAT PLAYS: the relay converts the bin file with ffmpeg (/bin/web), and both
+  // configs point the layer at the copy, which joins the bin beside the original.
+  const _playable=new Map();
+  async function makePlayable(id){
+    const d=sel(id)||pgEl(id); if(!d) return;
+    const src=String((d.box||{}).mediaSrc||""), m=/^\/bin\/([0-9a-f]{64}\.[a-z0-9]{2,5})$/.exec(src); if(!m) return;
+    const job={state:"waiting",pct:0}; _playable.set(id,job); paintMotion();
+    try{
+      let r;
+      for(;;){
+        r=await binPost("/bin/web",{name:m[1]});
+        Object.assign(job,{state:r.state,pct:r.pct||0,error:r.error}); paintMotion();
+        if(r.state==="ready"||r.state==="failed") break;
+        await new Promise(res=>setTimeout(res,1000));
+      }
+      if(r.state==="failed") throw new Error(r.error||"The conversion failed.");
+      const to="/bin/"+r.name, orig=(binIdx.items||[]).find(it=>it&&it.file===m[1]);
+      const vw=Number(r.w)||0, vh=Number(r.h)||0;
+      // the browser couldn't read the original, so the bin never knew its size: it does now
+      if(orig&&!orig.w&&vw&&vh){ orig.w=vw; orig.h=vh; if(!orig.dur&&r.dur) orig.dur=Math.round(Number(r.dur)*10)/10; }
+      if(!(binIdx.items||[]).some(it=>it&&it.file===r.name)){
+        binIdx.items.push({id:uid(),file:r.name,name:((orig&&orig.name)||d.name||"Video")+" (plays in OBS)",kind:"video",bytes:r.bytes||0,
+          w:vw||(orig&&orig.w)||0,h:vh||(orig&&orig.h)||0,dur:(orig&&orig.dur)||Math.round((Number(r.dur)||0)*10)/10,alpha:!!r.alpha,folder:(orig&&orig.folder)||"",fav:false,added:Date.now(),thumb:(orig&&orig.thumb)||""});
+        if(binLocal) binLocal.set(r.name,r.bytes||0);
+      }
+      binIdx=binClean(binIdx); saveBin(); if(binWin) binWin.render(); binSyncSoon();
+      // every layer showing the old file moves to the copy, in Preview and on air. One still at
+      // the size a new layer gets when its video's size is unknown, and the copy full HD 16:9,
+      // was meant to fill the screen (a snow or motion loop): it now does.
+      const full=vw>=1280&&vh>0&&Math.abs(vw/vh-16/9)<0.02, D0=createElement("media").layout;
+      [preview,program].forEach(c=>((c&&c.elements)||[]).forEach(e=>{ if(e&&e.box&&e.box.mediaSrc===src){
+        e.box.mediaSrc=to; e.box.mediaType="video"; e.box.mediaLocal="";
+        const L=e.layout||{};
+        if(full&&L.x===D0.x&&L.y===D0.y&&L.w===D0.w&&L.h===D0.h){ e.layout={x:0,y:0,w:STAGE_W,h:STAGE_H}; e.box.radius=0; }
+      } }));
+      _playable.delete(id);
+      savePreview(); lsSet(LS_PROGRAM,program); bus.publish(program);
+      applyPreview(); pgStage.setConfig(program); renderPanels(); updateTakeState(); paintMotion();
+    }catch(e){ Object.assign(job,{state:"failed",error:String((e&&e.message)||e)}); paintMotion(); }
+  }
+  // Four times a second: the bars move, and a clip the player started that fades out or cuts off
+  // at its end goes off air once it has (so its tile and card say Off).
+  setInterval(()=>{
+    if(document.querySelector(".mtr[data-mtr]")) paintMotion();
+    ((program&&program.elements)||[]).forEach(e=>{
+      if(!motionOn(e)||e._play.state!=="play") return;
+      const end=pbEnd(e); if(end!=="fadeout"&&end!=="cut") return;
+      const s=motionState(e.id); if(!s.dur) return;
+      if(playRaw(e._play)>=s.dur+(end==="fadeout"?pbFade(e)/1000:0)+0.25) motionStop(e.id);
+    });
+  },250);
+  // The bottom bar's Motion strip: one player per video layer on air (in Program). Rebuilt only
+  // when that list changes, so an open "At the end" list isn't closed under the operator.
+  let _mstripSig=null;
+  function renderMotionStrip(){
+    const row=$("logoRow"); if(!row) return;
+    let strip=$("motionStrip");
+    if(!strip){ strip=el("div",{id:"motionStrip",class:"mstrip"}); const btns=$("logoBtns"); row.insertBefore(strip,btns?btns.nextSibling:null); }
+    const list=((program&&program.elements)||[]).filter(isMotionLayer);
+    const sig=list.map(e=>e.id+"|"+(e.name||"")+"|"+e.box.mediaSrc).join("\n");
+    if(sig===_mstripSig&&!(strip.contains(document.activeElement))){ paintMotion(); return; }
+    if(sig===_mstripSig) return;
+    _mstripSig=sig; strip.textContent="";
+    strip.hidden=!list.length;
+    if(!list.length) return;
+    strip.append(el("div",{class:"mstrip-h"},[el("span",{class:"lbl",text:"Motion"}),
+      el("span",{class:"lrhint",text:"Play, pause and stop videos straight to air. The bar shows the clip, where it is and what's left."})]));
+    list.forEach(e=>strip.append(motionBar(e,{name:true})));
+  }
+  // A video from the Media bin as its own layer: a motion BACKGROUND goes at the back of the
+  // stack (behind the lower thirds), an OVERLAY in front of everything; either one full screen,
+  // looping, and on air through ProPresenter's clears — it is run by its player, not by slides.
+  function addMotionLayer(kind){
+    const make=(src,meta)=>{
+      const d=createElement("media");
+      d.name=String((meta&&meta.name)||(kind==="bg"?"Motion background":"Motion overlay")).slice(0,60);
+      d.layout={x:0,y:0,w:1920,h:1080}; d.box.radius=0;
+      d.box.mediaSrc=src||""; d.box.mediaType=(meta&&meta.kind==="image")?"image":"video"; d.box.mediaLocal=""; d.box.mediaFit="cover";
+      d.clearImmune=true; d.playback={end:"loop",fade:800};
+      if(kind==="bg"){ d.layer=Math.min(0,...preview.elements.map(e=>Number(e&&e.layer)||0)); preview.elements.unshift(d); }
+      else { d.layer=Math.max(0,...preview.elements.map(e=>Number(e&&e.layer)||0)); preview.elements.push(d); }
+      selectedId=d.id; addOpen=false; applyPreview(); renderPanels();
+    };
+    if(SERVED) openMediaBin({pick:(src,meta)=>make(src,meta)});
+    else make("",null);
   }
 
   /* ---- TRANSITION (take) / REVERT ---- */
@@ -5929,7 +6292,13 @@ if(!isOutput){
     });
   }
   $("btnTrans").onclick=()=>{ _takeNonce=Math.max(Date.now(),_takeNonce+1);   // strictly increasing: a same-ms double-take still replays on Output
-    program=clone(preview); program._take=_takeNonce; lsSet(LS_PROGRAM,program);
+    // A clip the player is running keeps running through a Take that leaves it on air with the
+    // same video: a Take of a new verse must not restart (or stop) the background loop.
+    const running=new Map(); ((program&&program.elements)||[]).forEach(e=>{ if(e&&motionOn(e)) running.set(e.id,{p:e._play,src:(e.box||{}).mediaSrc}); });
+    program=clone(preview); program._take=_takeNonce;
+    (program.elements||[]).forEach(e=>{ const r=e&&running.get(e.id);
+      if(r&&e.visible!==false&&(e.box||{}).mediaSrc===r.src) e._play=r.p; });
+    lsSet(LS_PROGRAM,program);
     { const mine=++_takeSeq;
       Promise.resolve(bus.publish(program)).then(r=>{ if(mine!==_takeSeq) return;   // a later Take speaks for itself
         _takeFail=(SERVED&&r&&r.ok===false)?(r.msg||"Take failed"):""; updateTakeState(); }); }
@@ -5945,7 +6314,8 @@ if(!isOutput){
     // longer what is loaded. Clear it rather than leave the grid pointing at a look the
     // operator is no longer editing - first, so the Undo step records it too.
     currentLookId=null;
-    preview=clone(program); delete preview._take; savePreview(); selectedId=preview.elements[0]?preview.elements[0].id:null;
+    preview=clone(program); delete preview._take; (preview.elements||[]).forEach(e=>{ if(e) delete e._play; });
+    savePreview(); selectedId=preview.elements[0]?preview.elements[0].id:null;
     applyPreview(); renderPanels(); updateTakeState(); if(viewMode!=="builder")renderOpLooks(); };
   function flashTrans(){ const b=$("btnTrans"); b.classList.add("flashok"); setTimeout(()=>b.classList.remove("flashok"),700); }
   // Idempotent and cancel-safe. Capturing textContent on EVERY call meant a second click
@@ -5976,7 +6346,7 @@ if(!isOutput){
   // couldn't tell the Take had landed.
   function cfgSansMeta(c){ const x=clone(c||{}); delete x._take; delete x._clearHist;
     if(x.out) delete x.out.safe;    // the dashed guides on Preview; the output never draws them
-    ((x.elements)||[]).forEach(e=>{ if(e) delete e._clearOver; });
+    ((x.elements)||[]).forEach(e=>{ if(e){ delete e._clearOver; delete e._play; } });
     return stableJSON(x); }
   function updateTakeState(){
     const pending = cfgSansMeta(preview)!==cfgSansMeta(program);
@@ -6790,7 +7160,7 @@ if(!isOutput){
   }
 
   // How this layer stands against PROGRAM, what OBS is showing.
-  function elSig(e){ const x=clone(e||{}); delete x._clearOver; return stableJSON(x); }   // key order must not count as an edit (see cfgSansMeta)
+  function elSig(e){ const x=clone(e||{}); delete x._clearOver; delete x._play; return stableJSON(x); }   // key order must not count as an edit (see cfgSansMeta)
   function layerState(d){
     const pe=((program&&program.elements)||[]).find(e=>e&&e.id===d.id);
     if(!pe) return {k:"new",t:"Not taken",tip:"Only in Preview so far. Press TAKE TO AIR to send it to OBS."};
@@ -6879,6 +7249,7 @@ if(!isOutput){
         fieldOf("Shows on",bind,"When this layer goes on air: a ProPresenter slide label or group, any slide, always, or never."),
         isGraphicLayer(d)?fieldOf("Graphic",graphicSelect(d)):fieldOf("Look",lookSelect(d))]));
       const w=wearsLine(d); if(w) row.append(w);
+      if(isMotionLayer(d)) row.append(motionBar(d));
       if(isGraphicLayer(d)||cleanAttach(d.attach).length) row.append(attachBlock(d));
       list.append(row);
     });
@@ -6889,6 +7260,9 @@ if(!isOutput){
         onclick:()=>{ const ne=createElement(t); preview.elements.push(ne); selectedId=ne.id; addOpen=false; applyPreview(); renderPanels(); }})));
       add.append(el("div",{class:"addgrp"},[el("span",{class:"addgl",text:g}),box]));
     });
+    add.append(el("div",{class:"addgrp"},[el("span",{class:"addgl",text:"Motion"}),el("div",{class:"addrow"},[
+      el("button",{class:"btn tiny",text:"+ Motion background",title:"A looping video, full screen, behind everything else. Choose it from the Media bin.",onclick:()=>addMotionLayer("bg")}),
+      el("button",{class:"btn tiny",text:"+ Motion overlay",title:"A video in front of everything (snow, confetti, light leaks): see-through where the video is. Choose it from the Media bin.",onclick:()=>addMotionLayer("fg")})])]));
     const addWrap=el("div",{class:"addwrap"+(addOpen?" open":"")});
     const tog=el("button",{class:"btn sm addtog",html:svg("plus")+"<span>Add a layer</span>",
       onclick:()=>{ addOpen=!addOpen; addWrap.classList.toggle("open",addOpen); }});
@@ -7477,6 +7851,9 @@ if(!isOutput){
           L.y=Math.round(Math.max(0,Math.min(STAGE_H-L.h,pt.y-L.h/2))); }
         preview.elements.push(ne); selectedId=ne.id; applyPreview(); renderPanels(); }}));
     });
+    add.push({heading:"Motion"},
+      {label:"Motion background",title:"A looping video, full screen, behind everything else",run:()=>addMotionLayer("bg")},
+      {label:"Motion overlay",title:"A video in front of everything (snow, confetti)",run:()=>addMotionLayer("fg")});
     const all=(preview.elements||[]).filter(Boolean);
     return [
       {heading:"Preview"},
@@ -7890,6 +8267,9 @@ if(!isOutput){
       ])
     ]));
 
+    // PLAYBACK (a video layer): the player, what happens at the end, how long a fade takes
+    if(isMotionLayer(d)) nodes.push(playbackGroup(d));
+
     // DISPLAY & LAYERING
     nodes.push(displayGroup(d,onCh));
 
@@ -8210,6 +8590,27 @@ if(!isOutput){
                       rowColor("Scrim color",b.scrimColor,(v)=>{b.scrimColor=v;onCh();})));
     }
     return group("Background image / video",rows);
+  }
+  // Play, Pause, Stop and At the end act on air at once, like the layer tiles; so does the fade
+  // length, which belongs with them. They are written to Preview too, so Take has nothing to send.
+  let _fadePub=0;
+  function playbackGroup(d){
+    const pb=Object.assign({end:"loop",fade:800},d.playback||{});
+    const fadeRow=rowRange("Fade length",pbFade(d)/1000,0.2,5,0.1,"s",(v)=>{
+      const ms=Math.round(Math.max(0,Math.min(10000,Number(v)*1000)));
+      [preview,program].forEach(c=>{ const e=((c&&c.elements)||[]).find(x=>x&&x.id===d.id);
+        if(e) e.playback=Object.assign({end:"loop"},e.playback||{},{fade:ms}); });
+      savePreview(); lsSet(LS_PROGRAM,program);
+      clearTimeout(_fadePub); _fadePub=setTimeout(()=>{ bus.publish(program); pgStage.setConfig(program); updateTakeState(); },250);
+    });
+    const end=pbEnd(d);
+    return group("Playback",[
+      motionBar(d),
+      (end==="fadeout"||end==="black")?fadeRow:null,
+      el("p",{class:"hint",text:"Play puts the video on air now, from the start (or from where you paused), with no Take, and it stays up through ProPresenter's clears until you press Stop. "+
+        "At the end: Loop plays it again and again; Hold stops on the last frame; Fade out fades the video away; Fade to black fades to black and stays there; Cut off takes it off at its last frame."}),
+      el("p",{class:"hint",text:pb.end==="loop"?"Without Play, a looping video simply runs whenever the layer is on air.":"Without Play, the video starts from the beginning each time the layer comes on air."})
+    ]);
   }
   function elementOpts(d){ // other elements, for link/dock pickers
     const list=(pvStage&&pvStage.cfg&&pvStage.cfg.elements||preview.elements||[]).filter(e=>e&&e.id!==d.id);
@@ -8536,7 +8937,7 @@ if(!isOutput){
       return group("Timer / clock",[
         rowSeg("Mode",c.mode||"time",[["time","Time of day"],["countdown","Countdown to"],["pptimer","ProPresenter timer"]],
           (v)=>{c.mode=v;onCh();renderPanels();}),
-        c.mode==="countdown"?rowText("Count down to (24h, e.g. 11:00)",c.target,(v)=>{c.target=v;onCh();},"11:00"):null,
+        c.mode==="countdown"?rowText("Count down to (24h, e.g. 11:00; 24:00 = midnight tonight)",c.target,(v)=>{c.target=v;onCh();},"11:00"):null,
         c.mode==="pptimer"?rowText("ProPresenter timer name",c.timerName,(v)=>{c.timerName=v;onCh();},"leave blank = first timer"):null,
         c.mode==="pptimer"?el("p",{class:"hint",html:"Mirrors a <b>live ProPresenter timer</b>, so what's on air is the same clock the stage is watching — not a second one that drifts. Needs the ProPresenter connection above. Leave the name blank to use the first timer it finds."}):null,
         rowSelect("Format",c.fmt||"h:mm",
@@ -10051,8 +10452,17 @@ if(!isOutput){
   function binUse(src,meta){
     let d=selected();
     if(!d||d.type!=="media"){
-      d=createElement("media"); preview.elements.push(d);
-      const w=meta.w||0, h=meta.h||0, full=w>=1280&&h>0&&Math.abs(w/h-16/9)<0.02;
+      d=createElement("media");
+      const w=meta.w||0, h=meta.h||0, vid=meta.kind==="video";
+      // A video whose size the browser couldn't read (a ProRes, HAP or HEVC .mov) is nearly
+      // always a full-screen motion loop: fill the screen rather than drop in a small box.
+      const full=(w>=1280&&h>0&&Math.abs(w/h-16/9)<0.02)||(vid&&!w&&!h);
+      // A video loop (snow, a motion background) is run by its player, not by slides: on air
+      // through ProPresenter's clears, or it never comes up while nothing is live. An opaque
+      // full-screen one is a background and goes at the back; a see-through one stays in front.
+      if(vid) d.clearImmune=true;
+      if(vid&&full&&w&&!meta.alpha){ d.layer=Math.min(0,...preview.elements.map(e=>Number(e&&e.layer)||0)); preview.elements.unshift(d); }
+      else preview.elements.push(d);
       if(full){ d.layout={x:0,y:0,w:1920,h:1080}; d.box.radius=0; }
       else if(w&&h){ const sc=Math.min(1,620/w,560/h), lw=Math.round(w*sc), lh=Math.round(h*sc);
         d.layout={x:Math.round((1920-lw)/2),y:Math.round((1080-lh)/2),w:lw,h:lh}; }

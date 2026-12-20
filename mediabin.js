@@ -23,6 +23,11 @@
                                          {state: waiting|working|ready|failed, pct, url};
                                          post again to follow it (it runs once)
      GET    /bin/pp/<hash>-hap1.mov[?dl=name]   the result
+     GET    /bin/web                     can this PC make a playable copy? {available, why}
+     POST   /bin/web   {name}            a copy of a video that browsers and OBS can play
+                                         (ProRes, HAP or HEVC .mov -> H.264 MP4, or VP9 WebM
+                                         when it has transparency), added to the bin; answers
+                                         {state, pct, name, bytes, alpha}; post again to follow
 
    pull/push are how the bin follows Cloud sync between PCs: the console says
    where, the relay streams it, so a big video never has to pass through page
@@ -35,6 +40,12 @@
    converts one on this PC with ffmpeg (the desktop app ships it: tools/fetch-ffmpeg.js),
    one at a time, into <dir>/propresenter/. A HAP Alpha file is ~300 MB per 30 s, so
    only the last PP_KEEP results are kept; a newer one pushes the oldest out.
+
+   "Make a copy that plays": the other way round. OBS's browser source (Chromium) can't
+   decode ProRes, HAP or (on most PCs) HEVC, which is what church motion loops usually are,
+   so such a layer shows nothing. /bin/web converts one into H.264 MP4, or VP9 WebM with
+   its alpha when it is see-through, files the result in the bin like an upload (by its
+   hash), and remembers which copy came from which file (web-copies.json).
    ========================================================================== */
 "use strict";
 const fs     = require("fs");
@@ -64,6 +75,9 @@ const PASS_HEADERS = ["apikey", "authorization", "x-lt-code"];
 const PP_KEEP = 4;                // converted files kept for ProPresenter
 const PP_TAG = "hap1";            // part of each result's name: change it when the conversion changes
 const PP_IDLE = 120 * 1000;       // ffmpeg silent this long = stuck
+const WEB_TAG = "web2";           // in web-copies.json: change it when the conversion changes
+// pixel formats that carry transparency (ProRes 4444, HAP Alpha, PNG/QuickTime Animation...)
+const ALPHA_PIX = /\b(yuva\w*|rgba\w*|bgra|argb|abgr|gbrap\w*|ya8|ya16\w*|pal8)\b/;
 
 // The ffmpeg that converts for ProPresenter: the desktop app passes the one it ships;
 // LT_FFMPEG names another; a source checkout uses vendor/ffmpeg/<win|mac>/ once
@@ -610,6 +624,116 @@ function createMediaBin(opts) {
     ppQueue = ppQueue.then(() => ppRun(job), () => ppRun(job));
     return ppStatus(job);
   }
+  /* ----- a copy that plays in OBS ------------------------------------------ */
+  const webJobs = new Map();         // source name -> job
+  const webMap = () => path.join(dir, "web-copies.json");
+  let webCheckP = null;
+  async function webKnown() {
+    try { const j = JSON.parse(await fs.promises.readFile(webMap(), "utf8")); return (j && typeof j === "object") ? j : {}; }
+    catch (e) { return {}; }
+  }
+  async function webRemember(src, rec) {
+    const j = await webKnown(); j[src] = rec;
+    const tmp = webMap() + ".tmp-" + crypto.randomBytes(4).toString("hex");
+    await fs.promises.writeFile(tmp, JSON.stringify(j));
+    await fs.promises.rename(tmp, webMap());
+  }
+  function webCheck() {
+    if (!webCheckP) webCheckP = (async () => {
+      if (!ffmpeg) return { available: false, why: "Making a copy that plays needs ffmpeg, which comes with the Lower Thirds Engine desktop app (Windows or Mac)." };
+      try {
+        const enc = await runTool(ffmpeg, ["-hide_banner", "-encoders"]);
+        const vp9 = /^\s*V\S*\s+libvpx-vp9\s/m.test(enc.out), x264 = /^\s*V\S*\s+libx264\s/m.test(enc.out);
+        if (!vp9) return { available: false, why: "This PC's ffmpeg can't write WebM (it has no libvpx)." };
+        return { available: true, h264: x264 };
+      } catch (e) { return { available: false, why: "ffmpeg didn't start: " + ((e && e.message) || e) }; }
+    })().then((r) => { if (!r.available) webCheckP = null; return r; });
+    return webCheckP;
+  }
+  function webStatus(job) {
+    const o = { ok: true, state: job.state, pct: Math.round(job.pct || 0) };
+    if (job.state === "waiting") o.ahead = [...webJobs.values(), ...ppJobs.values()].filter(j => j !== job && j.seq < job.seq && (j.state === "working" || j.state === "waiting")).length;
+    if (job.state === "ready") Object.assign(o, { pct: 100, name: job.name, bytes: job.bytes, alpha: !!job.alpha, w: job.w || 0, h: job.h || 0, dur: job.dur || 0 });
+    if (job.state === "failed") o.error = job.error;
+    return o;
+  }
+  async function webRun(job) {
+    if (closed) { job.state = "failed"; job.error = "the app is closing"; return; }
+    job.state = "working"; job.pct = 0;
+    const src = fileOf(job.src);
+    let tmp = null;
+    try {
+      const cap = await webCheck();
+      const r0 = await runTool(ffmpeg, ["-hide_banner", "-nostdin", "-i", src]);
+      const line = (/Stream #\d+:\d+[^\n]*?: Video: [^\n]*/.exec(r0.err) || [""])[0];
+      const codec = (/Video: (\w+)/.exec(line) || [])[1];
+      if (!codec) throw new Error("ffmpeg found no video in it");
+      const d = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(r0.err);
+      const dur = d ? (+d[1]) * 3600 + (+d[2]) * 60 + (+d[3]) : 0;
+      const alpha = ALPHA_PIX.test(line) || /alpha_mode\s*:\s*1/.test(r0.err);
+      // its size, which a browser can't read from a file it can't decode (the console sizes the layer from it)
+      const wh = /, (\d{2,5})x(\d{2,5})[ ,\[]/.exec(line);
+      const w = wh ? (+wh[1]) & ~1 : 0, h = wh ? (+wh[2]) & ~1 : 0;
+      const webm = alpha || !cap.h264;
+      tmp = fileOf(".tmp-" + crypto.randomBytes(8).toString("hex") + (webm ? ".webm" : ".mp4"));
+      await ensureDir();
+      const args = ["-hide_banner", "-nostdin", "-y", "-loglevel", "error", "-nostats", "-progress", "pipe:1"];
+      if (codec === "vp9") args.push("-c:v", "libvpx-vp9"); else if (codec === "vp8") args.push("-c:v", "libvpx");
+      args.push("-i", src, "-map", "0:v:0", "-an", "-sn", "-dn",
+        // even width and height (both encoders need it), and a pixel format a browser decodes
+        "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2," + (alpha ? "format=yuva420p" : "format=yuv420p"));
+      // VP9's realtime mode: about three times quicker than "good" (a 30 s 1080p loop in well
+      // under a minute on four cores), and crf 24 keeps the quality where "good" at 30 had it
+      if (webm) args.push("-c:v", "libvpx-vp9", "-pix_fmt", alpha ? "yuva420p" : "yuv420p", "-b:v", "0", "-crf", "24",
+        "-deadline", "realtime", "-cpu-used", "6", "-row-mt", "1", "-tile-columns", "2", "-auto-alt-ref", "0", "-f", "webm", tmp);
+      else args.push("-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart", "-f", "mp4", tmp);
+      let idle = null;
+      const kick = (child) => { clearTimeout(idle); idle = setTimeout(() => { job.stuck = true; try { child.kill(); } catch (e) {} }, PP_IDLE); };
+      const r = await runTool(ffmpeg, args, (chunk, child) => {
+        ppChild = child; kick(child);
+        const t = [...chunk.matchAll(/out_time_(?:us|ms)=(\d+)/g)].pop();
+        if (t && dur > 0) job.pct = Math.max(job.pct, Math.min(99, (Number(t[1]) / 1e6) / dur * 100));
+      });
+      clearTimeout(idle); ppChild = null;
+      if (r.code !== 0) {
+        const why = job.stuck ? "ffmpeg stopped responding" : closed ? "the app is closing"
+          : (r.err.trim().split(/\r?\n/).filter(Boolean).slice(-2).join(" ") || ("ffmpeg ended with code " + r.code));
+        throw new Error(why.slice(0, 400));
+      }
+      const got = await intake(fs.createReadStream(tmp), webm ? "webm" : "mp4", null);
+      await fs.promises.unlink(tmp).catch(() => {}); tmp = null;
+      await webRemember(job.src, { name: got.name, bytes: got.bytes, alpha, w, h, dur, tag: WEB_TAG }).catch(() => {});
+      Object.assign(job, { state: "ready", pct: 100, name: got.name, bytes: got.bytes, alpha, w, h, dur });
+    } catch (e) {
+      ppChild = null;
+      if (tmp) fs.promises.unlink(tmp).catch(() => {});
+      Object.assign(job, { state: "failed", error: String((e && e.message) || e) });
+    }
+  }
+  async function webStart(body) {
+    const name = String(body && body.name || "");
+    const m = NAME.exec(name);
+    if (!m || !TYPES[m[2]] || !/^video\//.test(TYPES[m[2]])) throw Object.assign(new Error("not a video in the media bin"), { status: 400 });
+    let job = webJobs.get(name);
+    if (job && (job.state === "waiting" || job.state === "working")) return webStatus(job);
+    // made before (this run or an earlier one) and still in the bin: that copy
+    const known = (await webKnown())[name];
+    if (known && known.tag === WEB_TAG && NAME.test(known.name) && fs.existsSync(fileOf(known.name))) {
+      job = { src: name, state: "ready", name: known.name, bytes: known.bytes, alpha: !!known.alpha, w: known.w || 0, h: known.h || 0, dur: known.dur || 0 };
+      webJobs.set(name, job);
+      return webStatus(job);
+    }
+    if (job && job.state === "failed") { webJobs.delete(name); return webStatus(job); }   // say so once; the next ask tries again
+    const cap = await webCheck();
+    if (!cap.available) throw Object.assign(new Error(cap.why), { status: 503, unavailable: true });
+    if (!fs.existsSync(fileOf(name))) throw Object.assign(new Error("not in the media bin"), { status: 404 });
+    job = { src: name, state: "waiting", pct: 0, seq: ++ppSeq };
+    webJobs.set(name, job);
+    ppQueue = ppQueue.then(() => webRun(job), () => webRun(job));
+    return webStatus(job);
+  }
+
   function close() {
     closed = true;
     if (ppChild) { try { ppChild.kill(); } catch (e) {} }
@@ -667,6 +791,16 @@ function createMediaBin(opts) {
       readJson(req, 4e3).then(ppStart).then(ok, fail);
       return true;
     }
+    if (p === "/bin/web" && method === "GET") {
+      if (!gate.read(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
+      webCheck().then((c) => ok(Object.assign({ ok: true }, c)), fail);
+      return true;
+    }
+    if (p === "/bin/web" && method === "POST") {
+      if (!gate.write(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
+      readJson(req, 4e3).then(webStart).then(ok, fail);
+      return true;
+    }
     if ((m = /^\/bin\/pp\/([0-9a-f]{64}-[a-z0-9]{2,8}\.mov)$/.exec(p)) && (method === "GET" || method === "HEAD")) {
       if (!gate.read(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
       gate.cors(res, req);
@@ -693,7 +827,7 @@ function createMediaBin(opts) {
     return true;
   }
 
-  return { handle, dir, list, intake, pull, push, makeZip, ppStart, ppCheck, close, PART, ffmpeg };
+  return { handle, dir, list, intake, pull, push, makeZip, ppStart, ppCheck, webStart, webCheck, close, PART, ffmpeg };
 }
 
 module.exports = { createMediaBin, defaultDir, partsFor, safeName, findFfmpeg, PART, TYPES, PP_KEEP };
