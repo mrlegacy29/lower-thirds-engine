@@ -258,6 +258,44 @@ idea as OBS's media sources:
   the file to OBS, so it must be running and the file must stay at that path;
   a look exported to another computer needs the same file there.
 
+### Motion graphics and motion backgrounds
+
+A video layer (a snow or confetti loop, a moving background, a countdown clip) has its own
+player, shown in three places: the layer's card, the **Playback** group in its inspector
+(Content tab), and the **Motion** strip under the Layers on air tiles.
+
+- **Play** (green) puts the clip on air and runs it; it turns amber and becomes **Pause**
+  while it plays. **Stop** takes it off air and back to the start.
+- The **bar** shows how long the clip is, where it is now and how much is left. Click it to
+  jump; with the bar selected, **← / →** jump 5 seconds and **Home / End** go to the start
+  or the end.
+- **At the end** says what happens when the clip runs out: **Loop** (the default), **Hold the
+  last frame**, **Fade out**, **Fade to black** or **Cut off**. Fade out and Fade to black
+  have a **Fade length** (0.2 to 5 seconds) in the inspector.
+
+The player drives Program directly, like a tile: no Take needed, and the console's Program
+monitor, OBS and the SDI output all keep to the same clock, so they stay in step. A clip
+that's playing carries on through a Take. Switching the layer off (its tile or its eye)
+stops it.
+
+To add one, use **Add a layer → Motion background** (full screen, behind everything) or
+**Motion overlay** (full screen, in front of everything) and pick a video from the Media
+bin, or press **Use** on a video in the bin: an opaque full-screen video goes in at the back,
+a see-through one (snow, confetti) or one whose size the browser couldn't read goes in at
+the front. Motion layers stay up through ProPresenter clears (F1 / F2), so the snow keeps
+falling while the lyrics clear.
+
+**A video that won't play.** OBS's browser can't play some files, ProRes and HEVC `.mov`
+files above all. The player then says so, and for a file in the Media bin offers **Make a
+copy that plays**: the desktop app
+converts the clip (H.264 MP4, or VP9 WebM when the clip is see-through, so the
+transparency is kept), adds the copy to the bin as "*name* (plays in OBS)" and swaps the
+layer onto it. A 30-second 1080p clip takes under a minute. It needs the desktop app
+(which brings ffmpeg); in a plain browser the button says so.
+
+**Counting down to midnight.** A countdown's *Count down to* takes **24:00** for midnight
+at the end of today, for a watch night service.
+
 ### Matching layers to each other
 
 Styling four positions to look identical used to mean setting the same ~30
