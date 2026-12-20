@@ -18,14 +18,19 @@ in-app relay and GitHub-Releases auto-update.
    unsigned build.) **Mac:** see [Installing on a Mac](#installing-on-a-mac).
 2. Open the app. The operator console loads.
 3. In ProPresenter: **Settings → Network → enable**, note the IP + port; enter
-   them in the console under **Setup → Connection** and Connect.
+   them in the console under **Setup → ProPresenter connection** and Connect. (Until
+   you do, the header reads **ProPresenter: not set up**; click it to go straight there.)
 4. In OBS: add a **Browser Source**, URL **`http://localhost:7777/output`**,
-   1920×1080, and turn **off** "Shutdown source when not visible."
-   (Menu **File → Copy OBS Output URL** copies it for you.)
+   1920×1080, and turn **off** "Shutdown source when not visible." The console walks
+   you through it: **Setup → OBS & output** has the address with a **Copy** button and
+   the six steps. (Menu **File → Copy OBS Output URL** copies it too.) The header's
+   **OBS** light says **OBS: connected** once OBS is listening; until then it reads
+   **OBS: not connected** and a bar under the monitors says what to do.
 5. Build your look in **Preview**, hit **Take** to send it live to **Program**
    (and OBS). The Take key, under the Program monitor, lights up red and reads
    **TAKE TO AIR** when you have changes to push; when Program already matches
-   Preview it goes dark and reads **ON AIR**.
+   Preview it goes dark and reads **ON AIR**. **Ctrl+Enter** (**⌘+Enter** on a Mac)
+   presses it from anywhere in the console.
 
 **F2 (Clear Slide)** takes **everything** off air except the running lists — the
 Scripture reference list and the Event list keep their title and their entries.
@@ -35,8 +40,8 @@ live slide brings every element back with nothing to re-arm. If one element
 should ride through clears (a countdown, a watermark), tick **Stay on air
 through ProPresenter clears** in its *Display & layering* panel. ProPresenter
 can only tell the two clears apart when something besides the slide is on
-screen (a background counts), so pick the detection rule under **Connection →
-Clear behavior** and watch the live layer readout while you test.
+screen (a background counts), so pick the detection rule under **Setup → ProPresenter
+connection → Clear keys** and watch the live layer readout while you test.
 
 ### Installing on a Mac
 
@@ -270,7 +275,7 @@ to clear every layer (its documented  call), so ProPresenter, this
 engine and OBS all end up in the same state.
 
 Both keys are configurable, or can be handed back to ProPresenter, under
-**Connection → Clear behavior**.
+**Setup → ProPresenter connection → Clear keys**.
 
 ### The console at a glance
 
@@ -282,18 +287,26 @@ the console is coloured:
 - **Amber** is ready or waiting: READY layers, and Program's border when Preview has
   changes you haven't taken.
 - **Blue** is Preview, and whatever you are editing or have selected.
-- **Green** is a link that works (ProPresenter, OBS auto-sync, Cloud sync).
+- **Green** is a link that works (ProPresenter, OBS, Cloud sync).
 
 One bar runs across the top in every view: the ON AIR sign, the ProPresenter link and live
-slide, the OBS auto-sync and Cloud sync status, the clock and the **Builder / Showcaller /
-Simple** switch. In **Builder**, Preview is the big screen on the left, with the test
+slide, the **OBS** light, Cloud sync, the clock and the **Builder / Showcaller / Simple**
+switch. The OBS light is the real answer to "is OBS listening?": the app's server counts
+the OBS outputs connected to it, so it reads **OBS: connected** (green), **OBS: not
+connected** (amber), or **OBS: app server down** (red). Click it, or the ProPresenter or
+Cloud sync status, to open its settings. In **Builder**, Preview is the big screen on the left, with the test
 buttons (Sample verse, Verse 2...) under it; Program sits on the right with the Take key
-right below it; the **Layers on air** row fills the space underneath, and the OBS Browser
-Source address sits at the foot of the page, since you only set it once. In **Showcaller**
+right below it; the **Layers on air** row fills the space underneath, and the **OBS
+address** sits at the foot of the page, since you only set it once. It has two modes:
+**Auto-sync** (the one to use: one address, updated on every Take while the app is open)
+and **Standalone link** (the look is inside the link itself, for an OBS on a computer
+without the app). In **Showcaller**
 and **Simple**, your looks fill the left with the Layers on air row under them, and the
 right column stacks Preview, the Take key and Program in the order a look travels. Simple is
-the light version with bigger targets. A refused Take shows its reason in a red bar under
-the monitors in every view.
+the light version with bigger targets. With no saved looks yet, the looks area offers
+buttons to your presets and the Seasonal packs. A refused Take shows its reason in a red
+bar under the monitors in every view, and so does an OBS that isn't listening (with a
+**Copy OBS address** button).
 
 The console uses Archivo, embedded in the app (SIL Open Font License 1.1), so it looks the
 same on every PC, offline too. The OBS output is untouched: every graphic keeps its own font.
@@ -304,12 +317,18 @@ The left panel is split by what you are doing:
 
 - **Layers**: a card for every layer, and the selected layer's settings under it.
 - **Looks & media**: your presets, the Seasonal packs, the Media bin and the brand theme.
-- **Setup**: the ProPresenter connection, live data, automation rules, output and keying,
-  and Cloud sync.
+- **Setup**: **OBS & output** first (is OBS listening, the address to paste, the setup
+  steps, the output background and SDI), then the ProPresenter connection, live data,
+  automation rules and Cloud sync. An amber dot on the Setup tab means OBS isn't
+  listening.
 
-Clicking a graphic in the Preview brings the Layers tab forward. The groups of settings in
-the inspector (Content, Position & size, Animation...) fold: click a group's heading.
-Animation, Motion and "Match other layers" start folded.
+Clicking a graphic in the Preview brings the Layers tab forward. The selected layer's
+settings have their own tabs: **Content** (what it says and where it comes from),
+**Style** (fonts and text colours, the background shape and picture, matching other
+layers), **Layout** (position, size, when it shows, stacking), **Motion** (entrance, exit
+and loops) and **All**. The tab you pick stays picked as you move between layers. Groups of
+settings fold: click a group's heading. "Match other layers" and the ProPresenter clear-key
+tuning start folded.
 
 ### Layer cards
 

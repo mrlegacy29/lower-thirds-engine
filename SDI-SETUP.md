@@ -130,7 +130,7 @@ in the ATEM keyer).
 
 ## 5. Configure the app
 
-In the console: **Output & keying → SDI fill + key — DeckLink → ATEM**
+In the console: **Setup → OBS & output → SDI fill + key — DeckLink → ATEM**
 
 1. **DeckLink device** — pick your card.
 2. **Video mode** — ⚠️ **must match the ATEM exactly.** A mismatch shows up as flicker or a

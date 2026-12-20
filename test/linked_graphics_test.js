@@ -313,8 +313,8 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
 
     // folding inspector groups
     const heads = [...D.querySelectorAll('details.sec[data-sec="element"] .grp>.gh.fold')];
-    const anim = heads.find(h => /^Animation/.test(h.textContent));
-    ok('inspector groups fold; Animation starts folded', heads.length > 3 && !!anim && anim.parentNode.classList.contains('shut'));
+    const anim = heads.find(h => /^Match other layers/.test(h.textContent));
+    ok('inspector groups fold; "Match other layers" starts folded', heads.length > 3 && !!anim && anim.parentNode.classList.contains('shut'));
     const pos = heads.find(h => /^Position/.test(h.textContent));
     ok('...Position & size starts open', !!pos && !pos.parentNode.classList.contains('shut'));
     click(W, pos);
