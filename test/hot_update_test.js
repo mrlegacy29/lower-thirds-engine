@@ -377,7 +377,10 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
   ok('stageApp: an installer holding another version is refused (and still unmounted)',
      e && /1\.18\.5, not 1\.19\.0/.test(e.message) && calls[calls.length - 1][1] === 'detach');
 
-  // the swap script, run for real with /bin/sh (fake `open` and `xattr` on PATH)
+  // the swap script, run for real with /bin/sh (fake `open` and `xattr` on PATH). It is a
+  // macOS script: on Windows there is no /bin/sh, so this part runs on the Mac and Linux.
+  if (process.platform === 'win32') console.log('SKIP  swap script (no /bin/sh on Windows; the Mac CI job runs it)');
+  else {
   const binDir = path.join(M, 'bin'); fs.mkdirSync(binDir);
   const logF = path.join(M, 'calls.log');
   for (const tool of ['open', 'xattr']) fs.writeFileSync(path.join(binDir, tool), '#!/bin/sh\necho "' + tool + ' $*" >> "' + logF + '"\n', { mode: 0o755 });
@@ -398,6 +401,7 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
   fs.writeFileSync(logF, '');
   code = await runSwap(999999, OLD, path.join(UPD, 'staged', 'gone.app'));
   ok('swap: with no new app it changes nothing (the app stays put)', code !== 0 && mu.bundleVersion(OLD) === '1.19.0');
+  }
 
   // the controller: in place when it can, the installer when it can't
   const BODY = Buffer.from('dmg bytes');

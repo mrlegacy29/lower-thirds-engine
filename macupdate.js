@@ -184,7 +184,8 @@ function run(cmd, args) {
 }
 // The .app bundle this process runs from (…/Lower Thirds Engine.app), or null.
 function appBundleOf(execPath) {
-  const p = path.resolve(String(execPath || ""), "..", "..", "..");
+  // a macOS path, whatever machine runs this (the test suite runs on Windows too)
+  const p = path.posix.resolve(String(execPath || "/"), "..", "..", "..");
   return /\.app$/i.test(p) ? p : null;
 }
 // Can this app replace itself? Not from a read-only place (App Translocation, a
