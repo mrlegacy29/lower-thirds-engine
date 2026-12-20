@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New Year's Eve - Background</title>
+<!--
+  A full-screen moving background for OBS: the colourway's night sky - stars that twinkle,
+  soft out-of-focus lights drifting up, and (classic) distant fireworks blooming now and then
+  - with slow falling glitter over it. 1920x1080, works offline, no downloads.
+  Put it at the BOTTOM of the scene, under the lower thirds (or under frame.html).
+
+  Set your choices in SETTINGS below, OR override any of them on the URL, e.g.
+    backdrop.html?theme=royal&tone=refined
+
+  theme   : midnight (Midnight & Gold), champagne (Black & Champagne), royal (Silver & Royal Blue)
+  tone    : classic / refined - refined is deeper and calmer: fewer stars and lights, no bursts
+  sparkle : on / off - the falling glitter
+  Needs sky.js beside it.
+
+  backdrop.html?mode=art&theme=...  NOT for OBS: exposes the sky's picture as
+  window.BACKDROP_SVG - the same picture the "Full-screen background" looks carry
+  (tools/build-newyear-looks.js draws it with sky.js directly).
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#030716}
+  #sky{position:absolute;inset:0}
+  #sky svg{display:block}
+  canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}
+</style>
+<script src="sky.js"></script>
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<canvas id="drift" width="1920" height="1080"></canvas>
+<canvas id="glitter" width="1920" height="1080"></canvas>
+<script>
+/* ===================== SETTINGS - edit these ===================== */
+const SETTINGS = {
+  theme:   "midnight",                  // "midnight", "champagne" or "royal"
+  tone:    "classic",                   // "classic" or "refined"
+  sparkle: "on",                        // the falling glitter
+};
+/* ================================================================= */
+const q = new URLSearchParams(location.search), S = {};
+for (const k in SETTINGS) S[k] = q.has(k) ? q.get(k) : SETTINGS[k];
+const opts = { theme: S.theme, tone: S.tone === "refined" ? "refined" : "classic" };
+const svg = NYSky.svg(opts);
+if (q.get("mode") === "art") {
+  window.BACKDROP_SVG = svg;
+} else {
+  document.getElementById("sky").innerHTML = svg;
+  document.body.style.background = NYSky.theme(opts.theme, opts.tone).sky[2];
+  NYSky.motion(document.getElementById("drift"), opts);
+  if (S.sparkle !== "off") NYSky.sparkle(document.getElementById("glitter"), Object.assign({ amount: .8 }, opts));
+}
+</script>
+</body>
+</html>

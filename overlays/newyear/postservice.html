@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New Year's Eve - After the service</title>
+<!--
+  The slides that loop after the Watch Night service, for OBS. 1920x1080, works offline.
+
+    1  Happy New Year - the year - from Victory World Outreach
+    2  Thank you for worshiping with us
+    3  Our next service (its day and time)
+    4  Stay connected (the website, giving) - only when there is one to show
+
+  Each slide stays `secs` seconds and fades into the next. show=1 holds slide 1. A blank
+  setting leaves its words out, and a slide with nothing left to say is left out.
+
+  Set your details in SETTINGS below, OR override any of them on the URL, e.g.
+    postservice.html?theme=champagne&web=ourchurch.org&bg=clear&place=lower
+
+  theme   : midnight (Midnight & Gold), champagne (Black & Champagne), royal (Silver & Royal Blue)
+  tone    : classic / refined - refined is the quieter slate
+  year    : auto (the year that has just begun), none, or the words to show
+  bg      : full (the night sky) or clear (see-through: a panel over the camera)
+  place   : center / lower - where that see-through panel sits
+  frame   : none, or an edge frame style (midnight, champagne, royal)
+  logo    : on / off - the church medallion; coin : black / white
+  sparkle : on / off - slow falling glitter
+  Needs slate.js, slate.css, sky.js and medallion.js beside it (and frame.html for a frame).
+-->
+<link rel="stylesheet" href="slate.css">
+<script src="medallion.js"></script>
+<script src="sky.js"></script>
+<script src="slate.js"></script>
+</head>
+<body>
+<div class="lines"></div>
+<main><div class="card fade" id="card">
+  <div class="rule"></div>
+  <div class="slides">
+    <section class="slide" id="s1">
+      <h1 class="greet" id="greet"></h1>
+      <div class="year metal" id="year" style="font-size:200px"></div>
+      <div class="sub" id="from"></div>
+    </section>
+    <section class="slide" id="s2">
+      <div class="label" id="thanksLabel"></div>
+      <h1 id="thanks"></h1>
+      <div class="sub" id="thanksSub"></div>
+    </section>
+    <section class="slide" id="s3">
+      <div class="label" id="nextLabel"></div>
+      <h1 id="next"></h1>
+      <div class="sub" id="nextWhen"></div>
+      <div class="line" id="nextLine"></div>
+    </section>
+    <section class="slide" id="s4">
+      <div class="label">Stay connected</div>
+      <h1>Connect &amp; give</h1>
+      <div class="line strong" id="web"></div>
+      <div class="line" id="give"></div>
+    </section>
+  </div>
+</div></main>
+
+<script>
+/* ===================== SETTINGS - edit these ===================== */
+const SETTINGS = {
+  theme:     "midnight",                  // "midnight", "champagne" or "royal"
+  tone:      "classic",                   // "classic" or "refined" (the quieter slate)
+  greeting:  "Happy New Year",
+  year:      "auto",                      // "auto", "none" or the words to show
+  church:    "Victory World Outreach",
+  thanksLabel: "Watch Night",
+  thanks:    "Thank you for worshiping with us",
+  sub:       "May God bless you in the year ahead",
+  nextLabel: "Join us",
+  next:      "Sunday Service",            // the next service
+  when:      "Sunday, January 3",         // its day (and time)
+  nextline:  "Our first Sunday of the new year",
+  web:       "",                          // e.g. "ourchurch.org"
+  give:      "",                          // e.g. "Give online at ourchurch.org/give"
+  secs:      "10",                        // seconds per slide
+  show:      "all",                       // "all", or 1-4 to hold one slide
+  bg:        "full",                      // "full" or "clear" (see-through)
+  place:     "center",                    // see-through panel: "center" or "lower"
+  frame:     "none",                      // "none" or an edge frame style
+  logo:      "on",                        // the church medallion on the rule ("off" = a star)
+  coin:      "black",                     // "black" or "white"
+  sparkle:   "on",                        // slow falling glitter
+};
+/* ================================================================= */
+
+const S = Slate.settings(SETTINGS);
+Slate.setup();
+const $ = (id) => document.getElementById(id);
+// After midnight it is the year just begun; before, the one about to.
+const now = Date.now(), d = new Date(now);
+const target = d.getMonth() === 0 && d.getDate() <= 15 ? new Date(d.getFullYear(), 0, 1).getTime() : Slate.newYearAt(now);
+Slate.text("greet", S.greeting);
+Slate.text("year", Slate.yearFor(S.year, target));
+Slate.text("from", S.church ? "from " + S.church : "");
+Slate.text("thanksLabel", S.thanksLabel);
+Slate.text("thanks", S.thanks);
+Slate.text("thanksSub", S.sub);
+Slate.text("nextLabel", S.nextLabel);
+Slate.text("next", S.next);
+Slate.text("nextWhen", S.when);
+Slate.text("nextLine", S.nextline);
+Slate.text("web", S.web);
+Slate.text("give", S.give);
+$("s1").hidden = !S.greeting;
+$("s2").hidden = !S.thanks;
+$("s3").hidden = !S.next && !S.when;
+$("s4").hidden = !S.web && !S.give;
+Slate.fitAll();
+Slate.rotate([...document.querySelectorAll(".slide")], S.secs, S.show === "all" ? 0 : S.show);
+</script>
+</body>
+</html>
