@@ -4650,7 +4650,7 @@ function createStage(scaler,opts){
         if(interactive) wireInteract(r); }
       r.update(d); r.setInteractive(interactive); r.setSelected(interactive&&d.id===selectedId);
     });
-    for(const [id,r] of renderers){ if(!ids.has(id)){ r.destroy(); renderers.delete(id); } }
+    for(const [id,r] of renderers){ if(!ids.has(id)){ r.destroy(); renderers.delete(id); pressers.delete(r); } }
     // Re-append in config order. Only NEW renderers were ever appended, so an existing
     // element could not be restacked: "Move up/down" changed the list but not the DOM,
     // and since every element defaults to layer 0 (equal z-index) paint order IS DOM
@@ -4776,19 +4776,72 @@ function createStage(scaler,opts){
     return d.layout;
   }
 
+  /* ---- which layer a press on Preview grabs ----
+     Every layer's box catches its own presses, so the topmost box always won: a full-screen
+     overlay on top (a snowfall loop, an edge frame) took every press on Preview, and the
+     lower third picked in the Layers list could not be dragged out from under it. A press
+     now goes, in this order, to:
+       1. the selected layer, on one of its corner handles or inside its box (unless it fills
+          the frame: then a smaller layer under the pointer still wins, or picking anything
+          else on Preview would take a trip to the Layers list);
+       2. the topmost layer showing under the pointer that does not fill the frame;
+       3. the selected layer when it fills the frame and the press is on it;
+       4. what the browser found: the topmost box.
+     A layer that is not showing is never picked through another one. Right-click picks the
+     same way, so its menu is for the layer a drag would have moved. */
+  const pressers=new Map();
+  function pressPoint(e){
+    const b=scaler.getBoundingClientRect&&scaler.getBoundingClientRect();
+    if(!b||!(b.width>=10)||!(b.height>=10)) return null;
+    return {x:(e.clientX-b.left)*STAGE_W/b.width, y:(e.clientY-b.top)*STAGE_H/b.height, k:STAGE_W/b.width};
+  }
+  function boxOf(r){ const s=r&&r.root.style; if(!s) return null;
+    const x=parseFloat(s.left), y=parseFloat(s.top), w=parseFloat(s.width), h=parseFloat(s.height);
+    return [x,y,w,h].every(isFinite)?{x,y,w,h}:null; }
+  const inBox=(b,p)=>!!b&&p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
+  const fillsFrame=(b)=>!!b&&b.w>=STAGE_W*0.9&&b.h>=STAGE_H*0.9;
+  // a corner handle under the pointer: they are 26 stage pixels across, so allow a little
+  // more, and never less than 10 screen pixels when Preview is small
+  function handleAt(b,p){ if(!b) return null; const t=Math.max(18,10*p.k);
+    const hs={nw:[b.x,b.y],ne:[b.x+b.w,b.y],sw:[b.x,b.y+b.h],se:[b.x+b.w,b.y+b.h]};
+    for(const c in hs){ if(Math.abs(p.x-hs[c][0])<=t&&Math.abs(p.y-hs[c][1])<=t) return c; }
+    return null; }
+  // the layers showing on Preview, topmost first: stacking number, then page order
+  function stackOrder(){
+    const kids=[...scaler.children];
+    return [...renderers.values()].filter(x=>x.isVisible()&&x.root.parentNode===scaler)
+      .map(x=>({x,z:parseFloat(x.root.style.zIndex)||0,i:kids.indexOf(x.root)}))
+      .sort((a,b)=>(b.z-a.z)||(b.i-a.i)).map(o=>o.x);
+  }
+  function pickPress(r,e){
+    const own=(e.target&&e.target.getAttribute&&e.target.getAttribute("data-h"))||null;
+    const sel=selectedId!=null?renderers.get(selectedId):null;
+    if(own&&sel===r) return {r,h:own};
+    const p=pressPoint(e); if(!p) return {r,h:own};
+    const sb=sel&&sel.isVisible()?boxOf(sel):null;
+    if(sb){ const h=handleAt(sb,p); if(h) return {r:sel,h}; }
+    if(sb&&!fillsFrame(sb)&&inBox(sb,p)) return {r:sel,h:null};
+    const top=stackOrder().find(x=>{ const b=boxOf(x); return !fillsFrame(b)&&inBox(b,p); });
+    if(top) return {r:top,h:top===r?own:null};
+    if(sb&&inBox(sb,p)) return {r:sel,h:null};
+    return {r,h:own};
+  }
+
   /* ---- drag + resize (interactive) ---- */
   function wireInteract(r){
     let mode=null,sx=0,sy=0,orig=null,id=null,moved=false;
-    r.root.addEventListener("pointerdown",(e)=>{
+    function press(e,h){
       const d=cfg.elements.find(x=>renderers.get(x.id)===r); if(!d)return;
       id=d.id; select(id); onSelect&&onSelect(id);
       // the right button (or Ctrl+click on a Mac) selects for the menu; it never drags
       if(e.button===2||e.ctrlKey){ mode=null; e.stopPropagation(); return; }
-      const h=e.target.getAttribute&&e.target.getAttribute("data-h");
       mode=h?("rz-"+h):"mv"; sx=e.clientX; sy=e.clientY; dragLay=dragLayout(d); orig=clone(dragLay); moved=false;
       e.preventDefault(); e.stopPropagation();
-      r.root.setPointerCapture&&r.root.setPointerCapture(e.pointerId);
-    });
+      // the rest of the drag comes to this layer even when the press landed on another box
+      try{ r.root.setPointerCapture&&r.root.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    pressers.set(r,press);
+    r.root.addEventListener("pointerdown",(e)=>{ const t=pickPress(r,e); (pressers.get(t.r)||press)(e,t.h); });
     r.root.addEventListener("pointermove",(e)=>{
       if(!mode)return;
       // a click that wobbles a pixel or two selects; it does not move (or snap) the layer
@@ -4834,7 +4887,8 @@ function createStage(scaler,opts){
     r.root.addEventListener("pointercancel",end);
     // right-click: the console's menu for this layer
     r.root.addEventListener("contextmenu",(e)=>{
-      const d=cfg&&cfg.elements.find(x=>renderers.get(x.id)===r); if(!d||!onContext)return;
+      const t=pickPress(r,e).r;
+      const d=cfg&&cfg.elements.find(x=>renderers.get(x.id)===t); if(!d||!onContext)return;
       e.preventDefault(); e.stopPropagation();
       if(selectedId!==d.id){ select(d.id); onSelect&&onSelect(d.id); }
       onContext(d.id,e.clientX,e.clientY);
@@ -5673,7 +5727,10 @@ if(!isOutput){
       fetch(ppUrl(c.host,c.port,"/v1/clear/layer/"+l),{cache:"no-store"}).catch(()=>null)
     )).then(rs=>rs.some(r=>r&&r.ok)).catch(()=>false);
   }
+  let _clearAllAt=0;
   function doClearAll(){
+    // one press, one clear: the global key and this page's own F1 can never both act on it
+    const now=Date.now(); if(now-_clearAllAt<500) return; _clearAllAt=now;
     // Empty the list FIRST so it cannot be re-logged by the verse still on screen during the
     // round trip; the layer clears then take the rest of the screen down through the normal
     // poll, exactly as a hand-pressed F1 would.
@@ -5687,6 +5744,33 @@ if(!isOutput){
     try{ window.ltDesktop.clearAllKey.onFire(doClearAll); }catch(e){}
     applyClearAllKey();
   }
+  /* F2 = Clear Slide, and F1 = Clear All, as in ProPresenter, with THIS window in front.
+     ProPresenter hears its keys only while its own window is in front: F2 pressed with the
+     console in front went nowhere, so ProPresenter kept the verse up and so did the output
+     (it follows ProPresenter). The console now passes F2 on through the documented
+     GET /v1/clear/layer/slide; the poll then sees the clear exactly as it sees an F2 pressed
+     in ProPresenter (the slide layers go, the verse list and layers kept up through clears
+     stay). F1 here is the app's Clear All; when the app owns F1 system-wide the key never
+     reaches this page, and doClearAll ignores a second call within half a second anyway. */
+  function ppClearSlide(){
+    const c=(preview&&preview.conn)||{};
+    if(!c.host) return Promise.resolve(null);
+    return fetch(ppUrl(c.host,c.port,"/v1/clear/layer/slide"),{cache:"no-store"})
+      .then(r=>!!(r&&r.ok)).catch(()=>false);
+  }
+  function doClearSlide(){
+    takeNote("Clear Slide (F2) sent to ProPresenter");
+    return ppClearSlide().then(ok=>{
+      if(ok===null) takeNote("F2: no ProPresenter address yet \u2014 add it in Setup");
+      else if(!ok) takeNote("F2: ProPresenter did not answer \u2014 nothing was cleared");
+      return ok; });
+  }
+  try{ window.ltClearSlide=doClearSlide; }catch(e){}
+  document.addEventListener("keydown",(e)=>{
+    if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey) return;
+    if(e.key==="F2"){ e.preventDefault(); doClearSlide(); return; }
+    if(e.key==="F1"){ e.preventDefault(); doClearAll(); }
+  });
   // Visible acknowledgement on the console, so a press that landed is distinguishable from
   // one that did not — the operator is watching ProPresenter, so they check afterwards.
   function flashClearKey(){
@@ -7802,6 +7886,9 @@ if(!isOutput){
       ["Choose",k("Enter")],
       ["Close",k("Esc")]
     ];
+    rows.push(["ProPresenter's keys, with this window in front"],
+      ["Clear Slide (the verse goes, the list stays)",k("F2")],
+      ["Clear All: empty the screen and the verse list",k("F1")]);
     if(window.ltDesktop&&(window.ltDesktop.clearAllKey||window.ltDesktop.clearKey)){
       rows.push(["Anywhere, even with ProPresenter in front"]);
       const a=clearAllKeyCfg(), c=clearKeyCfg();
