@@ -18,13 +18,14 @@ in-app relay and GitHub-Releases auto-update.
    unsigned build.) **Mac:** see [Installing on a Mac](#installing-on-a-mac).
 2. Open the app. The operator console loads.
 3. In ProPresenter: **Settings → Network → enable**, note the IP + port; enter
-   them at the bottom of the console and Connect.
+   them in the console under **Setup → Connection** and Connect.
 4. In OBS: add a **Browser Source**, URL **`http://localhost:7777/output`**,
    1920×1080, and turn **off** "Shutdown source when not visible."
    (Menu **File → Copy OBS Output URL** copies it for you.)
 5. Build your look in **Preview**, hit **Take** to send it live to **Program**
-   (and OBS). The Take button reads **ON AIR** (green) when Program matches
-   Preview, **TAKE TO AIR** (red) when you have changes to push.
+   (and OBS). The Take key, under the Program monitor, lights up red and reads
+   **TAKE TO AIR** when you have changes to push; when Program already matches
+   Preview it goes dark and reads **ON AIR**.
 
 **F2 (Clear Slide)** takes **everything** off air except the running lists — the
 Scripture reference list and the Event list keep their title and their entries.
@@ -270,6 +271,32 @@ engine and OBS all end up in the same state.
 
 Both keys are configurable, or can be handed back to ProPresenter, under
 **Connection → Clear behavior**.
+
+### The console at a glance
+
+The colours on screen are signals, like tally lights on a switcher, and nothing else in
+the console is coloured:
+
+- **Red** is on air: the Program monitor, the lit Take key, LIVE layers and the header's
+  **ON AIR** sign (lit while ProPresenter's live slide is on air).
+- **Amber** is ready or waiting: READY layers, and Program's border when Preview has
+  changes you haven't taken.
+- **Blue** is Preview, and whatever you are editing or have selected.
+- **Green** is a link that works (ProPresenter, OBS auto-sync, Cloud sync).
+
+One bar runs across the top in every view: the ON AIR sign, the ProPresenter link and live
+slide, the OBS auto-sync and Cloud sync status, the clock and the **Builder / Showcaller /
+Simple** switch. In **Builder**, Preview is the big screen on the left, with the test
+buttons (Sample verse, Verse 2...) under it; Program sits on the right with the Take key
+right below it; the **Layers on air** row fills the space underneath, and the OBS Browser
+Source address sits at the foot of the page, since you only set it once. In **Showcaller**
+and **Simple**, your looks fill the left with the Layers on air row under them, and the
+right column stacks Preview, the Take key and Program in the order a look travels. Simple is
+the light version with bigger targets. A refused Take shows its reason in a red bar under
+the monitors in every view.
+
+The console uses Archivo, embedded in the app (SIL Open Font License 1.1), so it looks the
+same on every PC, offline too. The OBS output is untouched: every graphic keeps its own font.
 
 ### The console's side panel: three tabs
 
