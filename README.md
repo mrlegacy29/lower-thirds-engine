@@ -20,9 +20,10 @@ in-app relay and GitHub-Releases auto-update.
 3. In ProPresenter: **Settings → Network → enable**, note the IP + port (ProPresenter on
    the same computer: the IP shown there works, and so does `localhost`); enter
    them in the console under **Setup → ProPresenter connection** and Connect. A new
-   install starts with the church's ProPresenter already filled in (**192.168.1.95**,
-   port **1025**). ProPresenter gets its address by DHCP, so it can change: if the header
-   says ProPresenter isn't answering, **Setup → ProPresenter connection → Status** says
+   install starts with the church's setup already filled in: **127.0.0.1** (ProPresenter
+   on this same computer) on port **51242**. Each computer keeps its own address (Cloud
+   sync doesn't carry it), and the port is whatever that computer's ProPresenter shows
+   under Settings → Network. If the header says ProPresenter isn't answering, **Setup → ProPresenter connection → Status** says
    why and what to do (see [When ProPresenter won't connect](#when-propresenter-wont-connect)). (With no address at all the header reads **ProPresenter: not set up**; click
    it to go straight there.)
 4. In OBS: add a **Browser Source**, URL **`http://localhost:7777/output`**,

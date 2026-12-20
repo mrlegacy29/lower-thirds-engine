@@ -1649,13 +1649,15 @@ function defaultConfig(){
    clears at all), everyone comes off it once. _ruleMig2 makes that a single event: an
    operator who re-picks "pres" afterwards keeps it permanently, because the segmented
    control stamps _ruleMig2 too (see the clearRule row in the connection panel). */
-/* The church's ProPresenter (the address measured on the real rig), so a PC with no address -
-   a new install, or one never set up - starts pointed at it instead of "not set up". Once only
-   (_ppSeed): an address the operator types or clears afterwards stays theirs. ProPresenter
-   gets its address by DHCP, so it can move: then type the new one in Setup → ProPresenter
-   connection (it's shown in ProPresenter → Settings → Network). A test that needs the
-   untouched blank address sets window.LT_PP_HOME = null before the page loads. */
-const PP_HOME=(typeof window!=="undefined"&&window.LT_PP_HOME!==undefined)?window.LT_PP_HOME:{host:"192.168.1.95",port:1025};
+/* The church's setup, so a PC with no address - a new install, or one never set up - starts
+   pointed at it instead of "not set up": ProPresenter runs on the same PC as this app, so the
+   app reaches it at 127.0.0.1 (this computer, never blocked by a firewall or macOS's Local
+   Network setting), on the port the church's ProPresenter uses. Once only (_ppSeed): an address
+   the operator types or clears afterwards stays theirs. Another computer's ProPresenter, or a
+   different port, is read off ProPresenter → Settings → Network and typed in Setup →
+   ProPresenter connection. A test that needs the untouched blank address sets
+   window.LT_PP_HOME = null before the page loads. */
+const PP_HOME=(typeof window!=="undefined"&&window.LT_PP_HOME!==undefined)?window.LT_PP_HOME:{host:"127.0.0.1",port:51242};
 /* The ProPresenter address is typed by hand, read off ProPresenter -> Settings -> Network.
    A slip ("192,.168.0.113", a trailing space, "http://192.168.0.113:60114/" pasted whole)
    made an address no URL can hold: the relay answered "bad target" and the console only
