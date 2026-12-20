@@ -425,13 +425,20 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
     choose(W, fs2, 'compact'); await until(() => B().fmt === 'compact', 3000);
     ok('a format picked on one frame still goes to every frame (a real change)', A().fmt === 'compact' && B().fmt === 'compact');
 
-    // a lower third whose kind the frame's look has no design for wears its Scripture design
+    // a Text layer wears the look's own Text design (the Christmas looks' Song lyric)...
     click(W, D.querySelector('.addtog')); click(W, addBtn('Text')); await sleep(50);
     const tx = pv(W).elements.filter(e => e.type === 'text').pop();
     click(W, rowOfFrame(frE.id).querySelector('.addatt'));
     const T = () => (F().attach || []).find(a => a.to === tx.id) || {};
     await until(() => T().look, 4000);
-    ok('"+ Attach" with a Text layer (the Santa look has no Text design) gives it the Scripture design, not an empty row', T().look && T().dt === 'scripture' && T().look.ttype === 'text', JSON.stringify({ dt: T().dt }));
+    ok('"+ Attach" with a Text layer gives it the Santa look\'s own Text design (its Song lyric)', T().look && !T().dt && T().look.ttype === 'text', JSON.stringify({ dt: T().dt }));
+    // ...and a lower third whose kind the frame's look has no design for wears its Scripture design
+    click(W, D.querySelector('.addtog')); click(W, addBtn('Bullet list')); await sleep(50);
+    const bl = pv(W).elements.filter(e => e.type === 'bulletList').pop();
+    click(W, rowOfFrame(frE.id).querySelector('.addatt'));
+    const BL = () => (F().attach || []).find(a => a.to === (bl && bl.id)) || {};
+    await until(() => BL().look, 4000);
+    ok('"+ Attach" with a Bullet list (the Santa look has no Bullet list design) gives it the Scripture design, not an empty row', !!bl && BL().look && BL().dt === 'scripture' && BL().look.ttype === 'bulletList', JSON.stringify({ bl: !!bl, dt: BL().dt }));
     W.close();
   }
 
