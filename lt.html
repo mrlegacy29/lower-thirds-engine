@@ -755,6 +755,27 @@
   .mb-menu .danger{color:#ff8a82}
   .mb-menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 
+  /* the right-click menu on Preview and the layer cards, with its submenus */
+  .ctx-menu{position:fixed;z-index:2147483200;min-width:214px;max-width:300px;max-height:calc(100vh - 12px);overflow-y:auto;
+    background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:4px;color:var(--ink);
+    box-shadow:0 18px 46px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.25);font:13px/1.25 var(--ui)}
+  .ctx-menu:focus{outline:none}
+  .ctx-h{padding:6px 10px 4px 30px;font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ctx-root>.ctx-h:first-child{padding-top:5px;color:var(--ink);font-size:12.5px}
+  .ctx-sep{height:1px;background:var(--line);margin:4px 6px}
+  .ctx-it{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:6px;width:100%;
+    border:0;background:none;padding:6px 8px 6px 6px;border-radius:6px;text-align:left;font:inherit;color:inherit;white-space:nowrap}
+  .ctx-it .ctx-l{overflow:hidden;text-overflow:ellipsis}
+  .ctx-it:focus{outline:none}
+  .ctx-it.hot,.ctx-it.open{background:var(--selbg);box-shadow:inset 0 0 0 1px var(--pvline)}
+  .ctx-it:disabled{opacity:.4;cursor:default;background:none;box-shadow:none}
+  .ctx-ck{color:var(--pvink);font-size:12px;text-align:center}
+  .ctx-k{color:var(--faint);font-size:11.5px;padding-left:16px;font-variant-numeric:tabular-nums}
+  .ctx-it.has-sub .ctx-k{font-size:16px;line-height:1;color:var(--muted)}
+  .ctx-it.danger{color:#ff8a82}
+  .skin-simple .ctx-it.danger{color:#c4362d}
+  #pvMon:focus,#pvMon:focus-visible{outline:none}
+
   /* the in-page "name this" dialog (Electron has no window.prompt) */
   .lt-ask{position:fixed;inset:0;z-index:2147483646;background:rgba(6,9,14,.66);display:flex;align-items:center;justify-content:center;font-family:var(--ui)}
   .lt-ask .ask-box{min-width:360px;max-width:90vw;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:18px 18px 16px;
@@ -1597,6 +1618,19 @@ function defaultConfig(){
    clears at all), everyone comes off it once. _ruleMig2 makes that a single event: an
    operator who re-picks "pres" afterwards keeps it permanently, because the segmented
    control stamps _ruleMig2 too (see the clearRule row in the connection panel). */
+/* The church's ProPresenter (the address measured on the real rig), so a PC with no address -
+   a new install, or one never set up - starts pointed at it instead of "not set up". Once only
+   (_ppSeed): an address the operator types or clears afterwards stays theirs. ProPresenter
+   gets its address by DHCP, so it can move: then type the new one in Setup → ProPresenter
+   connection (it's shown in ProPresenter → Settings → Network). A test that needs the
+   untouched blank address sets window.LT_PP_HOME = null before the page loads. */
+const PP_HOME=(typeof window!=="undefined"&&window.LT_PP_HOME!==undefined)?window.LT_PP_HOME:{host:"192.168.1.95",port:1025};
+function seedPPHome(cfg){
+  const c=cfg&&cfg.conn; if(!c||c._ppSeed||!PP_HOME) return cfg;
+  if(!String(c.host||"").trim()){ c.host=PP_HOME.host; c.port=PP_HOME.port; }
+  c._ppSeed=true;
+  return cfg;
+}
 function migrateClearRule(cfg){
   if(cfg&&cfg.conn&&cfg.conn.clearRule==="pres"&&!cfg.conn._ruleMig2){
     cfg.conn.clearRule="all"; cfg.conn._ruleMig2=true;
@@ -1635,6 +1669,8 @@ function migrateLayout(cfg){
 const TYPE_LABELS={scripture:"Scripture",reference:"Reference",sermonTitle:"Sermon title",
   bulletList:"Bullet list",history:"Scripture ref list",eventList:"Event list",name:"Name/title",text:"Text",media:"Image / Media",
   clock:"Timer / clock",qr:"QR code",logo:"Logo / Slogan"};
+// Entrance / exit animations, as the inspector and the right-click menu name them.
+const ANIM_CHOICES=[["fade","Fade"],["slide-up","Slide up"],["slide-down","Slide down"],["slide-left","Slide L"],["slide-right","Slide R"],["scale","Scale"],["zoom-in","Zoom in"],["zoom-out","Zoom out"],["pop","Pop"],["blur","Blur"],["wipe","Wipe"],["fly","Fly (angle)"]];
 const ADD_TYPES=["scripture","reference","name","sermonTitle","bulletList","history","eventList","text","media","clock","qr","logo"];
 // Types whose text can shrink to fit their box (see fitText in makeElRenderer).
 const FIT_TYPES=["scripture","reference","name","sermonTitle","text","bulletList","logo"];
@@ -2080,6 +2116,8 @@ let _cloudTouch=null;
    a hash of, and the one thing that opens the library. The tables themselves can't be read
    or written with the public key at all; every call goes through a function that wants the
    sync code. So the setup code is handled like a password: shown only when asked for.
+   The operator doesn't have to paste it: a SHORT sync code - a word or two - unlocks the
+   church's setup code, which this file carries encrypted (CLOUD_CODES, below).
 
    What travels: folders, saved looks (embedded images included) and the label list.
    What stays on each PC: Preview, Program, the ProPresenter connection, SDI, hotkeys and the
@@ -2309,6 +2347,36 @@ function cloudParseSetup(s){
       ?{url:j.u.trim().replace(/\/+$/,""),key:j.k.trim(),code:j.c}:null; }
   catch(e){ return null; }
 }
+// SHORT sync codes: a word or two the operator can type instead of pasting the long code.
+// Each entry is a library's setup code ENCRYPTED with its short code (AES-GCM; the key is
+// PBKDF2-SHA256 of the short code, n rounds, salt s). Typing the short code unlocks it here, on
+// this PC; the short code is never sent anywhere and never written in this file. Case and
+// extra spaces don't matter. Made by tools/cloud-code.js - a new short code is a new entry and
+// a release. The short code is all that protects an entry and this file is public, so a
+// guessable one keeps out only people who don't try it.
+const CLOUD_CODES=[
+  {"n":600000,"s":"xupOIQHjdc/QEJskXjwOtw==","i":"rCei6gD9bczeED73","d":"E4puhlwUhHAPa9per8SCEg6zE0XKf3L00SS3m0szewImeBA7yBRNlgRQzD+/22iB7tZj3wo7yAntBm5bqbjGzvOTfPiwR9FAcuKTRUozAqraE6v42jUuqouhY336ljcKLlambJdfkONtiBL0dkDcMTEyarHyOcNtlfFLGAx5cc5OOR4/F645iRPDdYm3Z5iIH+HmSbXfro2NQGxIz3au2mMko0qilF/xPV33M1YBy3BMmrf9u+YaoKYbJ6xUIkX7ts+NHt8kmmJtDbQv9HL7fQgEDu3BD8sBWdu+NM+d+ZTFl2244D4Pynd/CXwGshwMKgc+7pkxrsSeOHvniiXdt4TDITjc9DqP"}
+];
+function cloudWord(s){ return String(s||"").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase(); }
+function cloudBytes(b64){ const b=atob(b64), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
+function cloudUtf8(s){ return typeof TextEncoder!=="undefined"?new TextEncoder().encode(s):cloudBytes(btoa(unescape(encodeURIComponent(s)))); }
+// -> {url,key,code} when the short code opens one of the entries, else null
+async function cloudUnlock(w,list){
+  w=cloudWord(w); if(!w) return null;
+  const subtle=typeof crypto!=="undefined"&&crypto&&crypto.subtle;
+  if(!subtle){ const e=new Error("This copy can't unlock a short sync code. Paste the long code that starts with lt-sync: instead."); e.noCrypto=true; throw e; }
+  for(const x of (Array.isArray(list)?list:[])){
+    try{
+      const base=await subtle.importKey("raw",cloudUtf8(w),"PBKDF2",false,["deriveKey"]);
+      const k=await subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:cloudBytes(x.s),iterations:Math.max(100000,x.n|0)},
+        base,{name:"AES-GCM",length:256},false,["decrypt"]);
+      const pt=new Uint8Array(await subtle.decrypt({name:"AES-GCM",iv:cloudBytes(x.i)},k,cloudBytes(x.d)));
+      let t=""; for(let i=0;i<pt.length;i++) t+=String.fromCharCode(pt[i]);
+      const c=cloudParseSetup(t); if(c) return c;
+    }catch(e){}
+  }
+  return null;
+}
 function cloudAgo(t,now){
   if(!t) return "never";
   const s=Math.max(0,Math.round((now-t)/1000));
@@ -2532,8 +2600,8 @@ function createCloudSync(o){
         if(e.offline) emit("offline","No connection - your looks are saved on this PC and will sync when it's back.");
         else if(e.badCode){
           // the code was replaced (lt_library_key run again): stop, keep every look here
-          st.code=""; save(); stop();
-          emit("off","This PC's sync code was replaced. Paste the new setup code to keep syncing - your looks are still saved on this PC.");
+          st.code=""; st.word=""; save(); stop();
+          emit("off","This PC's sync code was replaced. Enter the new sync code to keep syncing - your looks are still saved on this PC.");
         }
         else if(e.noSetup) emit("error","This database has no lower-thirds sync yet. Run supabase/lt-sync.sql in it first.");
         else emit("error",e.message||String(e));
@@ -2551,37 +2619,48 @@ function createCloudSync(o){
     syncNow();
   }
   function stop(){ if(poll){ clearInterval(poll); poll=null; } clearTimeout(soon); }
-  // Checks the setup code against the server BEFORE taking it, so a typo leaves this PC as it was.
+  // Takes a short sync code (unlocked here from CLOUD_CODES) or a whole setup code, and checks
+  // it against the server BEFORE taking it, so a typo leaves this PC as it was.
   async function connect(setup,device){
-    const c=cloudParseSetup(setup);
-    if(!c) throw new Error("That isn't a setup code. It's one long line that starts with lt-sync: - paste all of it.");
+    const raw=String(setup||"").trim(), long=/^lt-sync:/i.test(raw);
+    let c=long?cloudParseSetup(raw):null, word="";
+    if(!raw) throw new Error("Type the sync code first.");
+    if(long&&!c) throw new Error("That long code is cut short or changed. Copy all of it again - it's one line that starts with lt-sync:.");
+    if(!long){
+      c=await cloudUnlock(raw,o.codes);
+      if(!c) throw new Error("That sync code didn't work. Check the spelling (capitals don't matter), or paste the long code that starts with lt-sync:.");
+      word=raw.replace(/\s+/g," ");
+    }
     if(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(c.url)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(c.url))
       throw new Error("That setup code has a strange address in it ("+c.url+"). Copy it again.");
     let head;
     try{ head=await rpc("lt_sync_head",null,c)||{}; }
     catch(e){
       if(e.offline) throw new Error("Couldn't reach "+c.url+" - check this PC's internet.");
-      if(e.badCode) throw new Error("That setup code isn't valid any more - copy the current one from a PC that's syncing.");
+      if(e.badCode) throw new Error(word?"That sync code isn't valid any more - update this app, or ask for the current code."
+        :"That setup code isn't valid any more - copy the current one from a PC that's syncing.");
       if(e.noSetup) throw new Error("This database has no lower-thirds sync yet. Run supabase/lt-sync.sql in it first.");
       if(e.badKey) throw new Error("The key in that setup code isn't accepted by "+c.url+".");
       throw e;
     }
     // a different library: what this PC last synced means nothing there
     if(head.id!==st.lib||c.url!==st.url){ st.rev=0; st.base=null; st.by=""; st.last=0; known.clear(); }
-    st.url=c.url; st.key=c.key; st.code=c.code; st.lib=head.id||""; st.name=String(head.name||"");
+    st.url=c.url; st.key=c.key; st.code=c.code; st.word=word; st.lib=head.id||""; st.name=String(head.name||"");
     st.device=String(device||st.device||cloudDeviceGuess()).trim().slice(0,40)||cloudDeviceGuess();
     save(); touched=true; emit("idle");
     start();
     return syncNow();
   }
   // Only forgets the code on this PC: nothing changes on the server or on the other PCs.
-  function disconnect(){ stop(); st.code=""; save(); emit("off"); }
+  function disconnect(){ stop(); st.code=""; st.word=""; save(); emit("off"); }
   function setupCode(){ return st.code?cloudSetupCode(st.url,st.key,st.code):""; }
+  // what another PC types: the short code this PC joined with, else the whole setup code
+  function shareCode(){ return st.code?(st.word||setupCode()):""; }
   function setDevice(name){ st.device=String(name||"").trim().slice(0,40)||cloudDeviceGuess(); save(); emit(status.state,status.msg); }
   // For the Media bin's files, which go to Storage by the relay rather than through here.
   function creds(){ return st.code?{url:st.url,key:st.key,code:st.code}:null; }
   function binHave(names){ return rpc("lt_bin_have",{p_names:names}); }
-  return {connect,disconnect,setupCode,syncNow,touch,start,stop,setDevice,status:pub,creds,binHave};
+  return {connect,disconnect,setupCode,shareCode,syncNow,touch,start,stop,setDevice,status:pub,creds,binHave};
 }
 
 // served by relay over http(s); standalone over file://
@@ -3784,7 +3863,7 @@ function createStage(scaler,opts){
   let dataVars={}; // {name:value} from bound live-data sources
   let timers=[];   // live ProPresenter timer objects, for clock elements in "pptimer" mode
   let history=[];
-  let onChange=opts.onChange||null, onSelect=opts.onSelect||null;
+  let onChange=opts.onChange||null, onSelect=opts.onSelect||null, onContext=opts.onContext||null;
   let scale=1;
 
   function isLive(d){ return (d.source&&d.source.kind==="live"); }
@@ -4159,6 +4238,8 @@ function createStage(scaler,opts){
     r.root.addEventListener("pointerdown",(e)=>{
       const d=cfg.elements.find(x=>renderers.get(x.id)===r); if(!d)return;
       id=d.id; select(id); onSelect&&onSelect(id);
+      // the right button (or Ctrl+click on a Mac) selects for the menu; it never drags
+      if(e.button===2||e.ctrlKey){ mode=null; e.stopPropagation(); return; }
       const h=e.target.getAttribute&&e.target.getAttribute("data-h");
       mode=h?("rz-"+h):"mv"; sx=e.clientX; sy=e.clientY; orig=clone(d.layout);
       e.preventDefault(); e.stopPropagation();
@@ -4183,6 +4264,13 @@ function createStage(scaler,opts){
     function end(e){ if(!mode)return; mode=null; onChange&&onChange(); }
     r.root.addEventListener("pointerup",end);
     r.root.addEventListener("pointercancel",end);
+    // right-click: the console's menu for this layer
+    r.root.addEventListener("contextmenu",(e)=>{
+      const d=cfg&&cfg.elements.find(x=>renderers.get(x.id)===r); if(!d||!onContext)return;
+      e.preventDefault(); e.stopPropagation();
+      if(selectedId!==d.id){ select(d.id); onSelect&&onSelect(d.id); }
+      onContext(d.id,e.clientX,e.clientY);
+    });
   }
   function clampN(v,a,b){return Math.max(a,Math.min(b,v));}
 
@@ -4366,8 +4454,8 @@ if(isOutput){
 
 /* ============================================================= CONSOLE BOOTSTRAP */
 if(!isOutput){
-  let preview=migrateLayout(migrateClearRule(lsGet(LS_PREVIEW,defaultConfig())));
-  let program=migrateLayout(migrateClearRule(lsGet(LS_PROGRAM, clone(preview))));
+  let preview=seedPPHome(migrateLayout(migrateClearRule(lsGet(LS_PREVIEW,defaultConfig()))));
+  let program=seedPPHome(migrateLayout(migrateClearRule(lsGet(LS_PROGRAM, clone(preview)))));
   lsSet(LS_PREVIEW,preview); lsSet(LS_PROGRAM,program);   // persist the one-time clear-rule migration
   let presets=loadPresets();
   let cloud=null, cloudApplying=false;    // cloud sync: created at "go" below
@@ -4376,7 +4464,9 @@ if(!isOutput){
   const pvScaler=$("pv-scaler"), pgScaler=$("pg-scaler"), pvMon=$("pvMon"), pgMon=$("pgMon");
   const pvStage=createStage(pvScaler,{interactive:true,
     onChange:()=>{ savePreview(); rebuildInspectorLayoutOnly(); },
-    onSelect:(id)=>{ selectedId=id; if(sideTab!=="layers") setSideTab("layers"); renderPanels(); }});
+    onSelect:(id)=>{ selectedId=id; if(sideTab!=="layers") setSideTab("layers"); renderPanels();
+      try{ pvMon.focus({preventScroll:true}); }catch(e){} },        // so the arrow keys nudge it
+    onContext:(id,x,y)=>{ const d=preview.elements.find(e=>e&&e.id===id); if(d) openLayerMenu(d,x,y,stagePoint(x,y)); }});
   const pgStage=createStage(pgScaler,{interactive:false});
 
   const bus=createBus();
@@ -5285,27 +5375,31 @@ if(!isOutput){
     s.onclick=(e)=>e.stopPropagation();      // the row itself selects the element
     s.onchange=()=>{
       const v=s.value;
-      if(v===PP_ASK_L||v===PP_ASK_G){
-        s.value=ppEffValue(d);               // never leave the sentinel showing as the binding
-        ppAskCustom(v===PP_ASK_G?"G":"L").then(nv=>{
-          if(nv){ d.ppMatch=nv; d.visible=true; d.clearImmune=false; applyPreview(); }
-          renderPanels();                    // repaint either way — cancel must restore the row
-        });
-        return;
-      }
-      if(v===PP_ALWAYS){ d.visible=true; d.clearImmune=true; d.ppMatch="";
-        // "Always live" and "only with another element" cannot both be true. Leave the link
-        // in place and the element still follows its target off air while the dropdown
-        // claims it is always up — so the link is what gives way.
-        if(d.vis==="linked"){ d.vis="auto"; delete d.visWith; }
-        applyPreview(); renderPanels(); return; }
-      if(v===PP_NEVER){ d.visible=false; applyPreview(); renderPanels(); return; }
-      // A binding (or "Any slide") is a statement about WHEN to show — so it also un-hides
-      // and drops the always-live immunity. Leaving either in place would make the pick a
-      // silent no-op: a hidden element stays hidden no matter what it is bound to.
-      d.visible=true; d.clearImmune=false; d.ppMatch=v; applyPreview(); renderPanels();
+      if(v===PP_ASK_L||v===PP_ASK_G) s.value=ppEffValue(d);   // never leave the sentinel showing as the binding
+      applyPpBind(d,v);
     };
     return s;
+  }
+  // What picking a "Shows on" choice does, from the card's list or the right-click menu.
+  function applyPpBind(d,v){
+    if(v===PP_ASK_L||v===PP_ASK_G){
+      ppAskCustom(v===PP_ASK_G?"G":"L").then(nv=>{
+        if(nv){ d.ppMatch=nv; d.visible=true; d.clearImmune=false; applyPreview(); }
+        renderPanels();                    // repaint either way — cancel must restore the row
+      });
+      return;
+    }
+    if(v===PP_ALWAYS){ d.visible=true; d.clearImmune=true; d.ppMatch="";
+      // "Always live" and "only with another element" cannot both be true. Leave the link
+      // in place and the element still follows its target off air while the dropdown
+      // claims it is always up — so the link is what gives way.
+      if(d.vis==="linked"){ d.vis="auto"; delete d.visWith; }
+      applyPreview(); renderPanels(); return; }
+    if(v===PP_NEVER){ d.visible=false; applyPreview(); renderPanels(); return; }
+    // A binding (or "Any slide") is a statement about WHEN to show — so it also un-hides
+    // and drops the always-live immunity. Leaving either in place would make the pick a
+    // silent no-op: a hidden element stays hidden no matter what it is bound to.
+    d.visible=true; d.clearImmune=false; d.ppMatch=v; applyPreview(); renderPanels();
   }
   /* ---- layers list ----
      One card per layer. The top line answers "is it on air?": show/hide, the name, a chip
@@ -5684,12 +5778,15 @@ if(!isOutput){
       const chip=el("span",{class:"lchip"}); paintChip(chip,d);
       const up=iconBtn("up","Move up (draws behind the layers above it)",(e)=>{e.stopPropagation();moveEl(d.id,-1);},"q");
       const dn=iconBtn("down","Move down",(e)=>{e.stopPropagation();moveEl(d.id,1);},"q");
-      const del=iconBtn("trash","Delete",(e)=>{e.stopPropagation();
-        if(confirm("Delete \""+(d.name||d.type)+"\"?")){ const i=preview.elements.findIndex(x=>x&&x.id===d.id); if(i<0)return;
-          preview.elements.splice(i,1);
-          releaseRefsTo(d.id);      // or anything linked/docked/attached to it is hidden forever
-          if(selectedId===d.id)selectedId=preview.elements[0]?preview.elements[0].id:null; applyPreview();renderPanels();}},"danger q");
+      const del=iconBtn("trash","Delete",(e)=>{e.stopPropagation(); deleteEl(d);},"danger q");
       row.setAttribute("data-el",d.id);   // so refreshPpRows can find it without a rebuild
+      // right-click a card: the same menu as right-clicking the layer on Preview (a list or a
+      // field in the card keeps the system's own menu, for copy and paste)
+      row.addEventListener("contextmenu",(e)=>{
+        const tn=String(e.target&&e.target.tagName||"").toLowerCase();
+        if(tn==="select"||tn==="option"||tn==="input"||tn==="textarea") return;
+        e.preventDefault(); openLayerMenu(d,e.clientX,e.clientY,null);
+      });
       const bind=ppBindSelect(d);
       // The builder preview deliberately keeps a bound element on screen so it can still be
       // positioned (see ppGateOk), so the ONLY signal that a binding is live is here. Green
@@ -5751,6 +5848,417 @@ if(!isOutput){
   }
   function moveEl(id,dir){ const a=preview.elements; const idx=a.findIndex(e=>e&&e.id===id); if(idx<0)return;
     const j=idx+dir; if(j<0||j>=a.length)return; [a[idx],a[j]]=[a[j],a[idx]]; applyPreview(); renderPanels(); }
+
+  /* =========================================================== RIGHT-CLICK MENU
+     Right-click a layer on the Preview monitor, or its card in the Layers list, for the
+     things an operator reaches for most, in one place: where it sits (Transform), how it
+     stacks (Arrange), whether and when it shows, how it comes in and goes out, its background
+     and text, copy / paste look, duplicate, rename, export, delete, and a way into each of the
+     inspector's tabs. Right-click empty Preview to add a layer at that spot, pick any layer
+     (handy when one hides under another) or turn the safe-area guides on and off.
+     Like the inspector it edits PREVIEW only: Take sends it.
+     It works from the keyboard too: arrows, Enter, Escape, and Shift+F10 (or the Menu key)
+     opens it on the selected layer. Del deletes the selected layer, Ctrl/Cmd+D duplicates it
+     and the arrow keys nudge it (Shift: 10 px) - only while no field has the keyboard. */
+  let _ctx=null;
+  function closeCtx(){
+    if(!_ctx) return;
+    const c=_ctx; _ctx=null;
+    clearTimeout(c.hov); c.unbind();
+    c.stack.forEach(m=>{ try{ m.remove(); }catch(e){} });
+    const r=c.restore;
+    if(r&&r!==document.body&&r.isConnected&&!document.querySelector(".lt-ask")){ try{ r.focus({preventScroll:true}); }catch(e){} }
+  }
+  function openCtx(x,y,list,byKey){
+    closeCtx();
+    const host=$("console-root")||document.body;           // inside it, so the Simple skin's colours apply
+    const c={stack:[],hov:0,unbind:()=>{},restore:document.activeElement};
+    _ctx=c;
+    const kids=(m)=>[...m.children].filter(b=>b.classList.contains("ctx-it")&&!b.disabled);
+    const menuOf=(b)=>c.stack.find(m=>m.contains(b))||null;
+    function hot(b){
+      const m=b.parentNode;
+      [...m.children].forEach(x=>{ if(x!==b) x.classList.remove("hot"); });
+      b.classList.add("hot");
+      try{ b.focus({preventScroll:true}); }catch(e){}
+    }
+    function place(m,px,py,flipX){
+      host.append(m);
+      const r=m.getBoundingClientRect(), vw=window.innerWidth||1280, vh=window.innerHeight||720;
+      let left=px;
+      if(left+r.width>vw-6) left=(flipX!=null)?flipX-r.width:vw-r.width-6;
+      m.style.left=Math.round(Math.max(6,left))+"px";
+      m.style.top=Math.round(Math.max(6,Math.min(py,vh-r.height-6)))+"px";
+    }
+    function closeFrom(depth){
+      while(c.stack.length>depth){ const m=c.stack.pop(); try{ m.remove(); }catch(e){} }
+      const p=c.stack[c.stack.length-1];
+      if(p) [...p.children].forEach(x=>x.classList.remove("open"));
+    }
+    function openSub(b,focusFirst){
+      const m=b.parentNode, depth=c.stack.indexOf(m)+1;
+      if(depth<1) return;
+      let sub=c.stack[depth];
+      if(!(sub&&sub._from===b)){
+        closeFrom(depth);
+        sub=build(b._it.sub); sub._from=b; c.stack.push(sub);
+        b.classList.add("open"); b.setAttribute("aria-expanded","true");
+        const r=b.getBoundingClientRect(), mr=m.getBoundingClientRect();
+        place(sub,mr.right-3,r.top-5,mr.left+3);
+      }
+      if(focusFirst){ const f=kids(sub)[0]; if(f) hot(f); }
+    }
+    function back(m){                       // close submenu m, back to the item that opened it
+      const i=c.stack.indexOf(m); if(i<1) return false;
+      const from=m._from; closeFrom(i); if(from){ from.setAttribute("aria-expanded","false"); hot(from); }
+      return true;
+    }
+    function run(b){
+      if(!b||b.disabled) return;
+      if(Array.isArray(b._it.sub)){ openSub(b,true); return; }
+      const fn=b._it.run;
+      closeCtx();
+      if(typeof fn==="function") fn();
+    }
+    function build(items){
+      const m=el("div",{class:"ctx-menu",role:"menu",tabindex:"-1"});
+      m.addEventListener("contextmenu",(e)=>e.preventDefault());
+      m.addEventListener("mouseenter",()=>clearTimeout(c.hov));
+      let sep=true;
+      (items||[]).forEach(it=>{
+        if(!it) return;
+        if(it==="-"){ if(!sep) m.append(el("div",{class:"ctx-sep",role:"separator"})); sep=true; return; }
+        sep=false;
+        if(it.heading!=null){ m.append(el("div",{class:"ctx-h",role:"presentation",text:it.heading,title:it.title||it.heading})); return; }
+        const hasSub=Array.isArray(it.sub);
+        const b=el("button",{type:"button",tabindex:"-1",
+          class:"ctx-it"+(it.danger?" danger":"")+(hasSub?" has-sub":""),
+          role:it.check!=null?"menuitemradio":"menuitem",title:it.title||""});
+        if(it.check!=null) b.setAttribute("aria-checked",it.check?"true":"false");
+        if(it.id) b.setAttribute("data-ctx",it.id);
+        if(hasSub){ b.setAttribute("aria-haspopup","menu"); b.setAttribute("aria-expanded","false"); }
+        if(it.disabled||(hasSub&&!it.sub.some(s=>s&&s!=="-"&&s.heading==null))) b.disabled=true;
+        b.append(el("span",{class:"ctx-ck","aria-hidden":"true",text:it.check?"\u2713":""}),
+                 el("span",{class:"ctx-l",text:it.label}),
+                 el("span",{class:"ctx-k","aria-hidden":"true",text:hasSub?"\u203a":(it.key||"")}));
+        b._it=it;
+        b.addEventListener("mouseenter",()=>{
+          if(b.disabled||!_ctx) return;
+          hot(b);
+          clearTimeout(c.hov);
+          const depth=c.stack.indexOf(m)+1;
+          // a short pause, so the pointer can cross other items on its way into a submenu
+          c.hov=setTimeout(()=>{ if(_ctx!==c) return; if(hasSub) openSub(b,false); else closeFrom(depth); },hasSub?90:180);
+        });
+        b.addEventListener("click",(e)=>{ e.stopPropagation(); run(b); });
+        m.append(b);
+      });
+      while(m.lastChild&&m.lastChild.classList.contains("ctx-sep")) m.lastChild.remove();
+      return m;
+    }
+    const root=build(list); root.classList.add("ctx-root"); c.stack.push(root);
+    place(root,x,y,null);
+    if(byKey){ const f=kids(root)[0]; if(f) hot(f); } else { try{ root.focus({preventScroll:true}); }catch(e){} }
+
+    function onKey(e){
+      if(_ctx!==c) return;
+      const k=e.key;
+      const a=document.activeElement;
+      const cur=(a&&a._it&&menuOf(a))||c.stack[c.stack.length-1];
+      const items=kids(cur), i=items.indexOf(a);
+      const stop=()=>{ e.preventDefault(); e.stopPropagation(); };
+      if(k==="Escape"){ stop(); if(!back(cur)) closeCtx(); return; }
+      if(k==="ArrowDown"||k==="ArrowUp"){ stop(); if(!items.length) return;
+        hot(items[k==="ArrowDown"?(i+1)%items.length:(i<=0?items.length-1:i-1)]); return; }
+      if(k==="Home"||k==="End"){ stop(); if(items.length) hot(items[k==="Home"?0:items.length-1]); return; }
+      if(k==="ArrowRight"){ if(a&&a._it&&Array.isArray(a._it.sub)){ stop(); openSub(a,true); } return; }
+      if(k==="ArrowLeft"){ if(c.stack.indexOf(cur)>0){ stop(); back(cur); } return; }
+      if((k==="Enter"||k===" ")&&!e.ctrlKey&&!e.metaKey){ if(a&&a._it&&menuOf(a)){ stop(); run(a); } return; }
+      if(k==="Tab"){ stop(); closeCtx(); }
+    }
+    const onDown=(e)=>{ if(_ctx===c&&!c.stack.some(m=>m.contains(e.target))) closeCtx(); };
+    const onWheel=(e)=>{ if(_ctx===c&&!c.stack.some(m=>m.contains(e.target))) closeCtx(); };
+    const onGone=()=>{ if(_ctx===c) closeCtx(); };
+    document.addEventListener("keydown",onKey,true);
+    document.addEventListener("mousedown",onDown,true);
+    document.addEventListener("wheel",onWheel,true);
+    window.addEventListener("blur",onGone);
+    window.addEventListener("resize",onGone);
+    c.unbind=()=>{
+      document.removeEventListener("keydown",onKey,true);
+      document.removeEventListener("mousedown",onDown,true);
+      document.removeEventListener("wheel",onWheel,true);
+      window.removeEventListener("blur",onGone);
+      window.removeEventListener("resize",onGone);
+    };
+    return root;
+  }
+
+  /* ---- what the menu does to a layer ---- */
+  const SAFE_T={x:192,y:108,w:1536,h:864};   // title safe: the inner dashed guide on Preview
+  const KEY_MAC=/Mac|iPhone|iPad/.test(String(navigator.platform||navigator.userAgent||""));
+  // Set the layer's box, kept on the stage and as big as a drag allows, and repaint.
+  function setLayout(d,fn){
+    const L=d.layout; fn(L);
+    L.w=Math.round(Math.max(80,Math.min(STAGE_W,L.w))); L.h=Math.round(Math.max(50,Math.min(STAGE_H,L.h)));
+    L.x=Math.round(Math.max(0,Math.min(STAGE_W-L.w,L.x))); L.y=Math.round(Math.max(0,Math.min(STAGE_H-L.h,L.y)));
+    applyPreview(); renderPanels();
+  }
+  // The arrow keys: move without rebuilding the side panel (the same path a drag takes).
+  function nudgeEl(d,dx,dy){
+    const L=d.layout;
+    L.x=Math.round(Math.max(0,Math.min(STAGE_W-L.w,L.x+dx)));
+    L.y=Math.round(Math.max(0,Math.min(STAGE_H-L.h,L.y+dy)));
+    const r=pvStage.getRenderer(d.id); if(r) r.applyLayout(d);
+    savePreview(); rebuildInspectorLayoutOnly();
+  }
+  // Front / back: the end of the list draws on top. A stacking layer the others outrank
+  // would keep it under them anyway, so front and back also lift or lower that.
+  function arrangeEl(d,how){
+    const a=preview.elements, i=a.findIndex(e=>e&&e.id===d.id); if(i<0) return;
+    if(how==="forward"||how==="backward"){ moveEl(d.id,how==="forward"?1:-1); return; }
+    const others=a.filter(e=>e&&e.id!==d.id).map(e=>e.layer||0);
+    a.splice(i,1);
+    if(how==="front"){ a.push(d); if(others.length) d.layer=Math.max(d.layer||0,...others); }
+    else { a.unshift(d); if(others.length) d.layer=Math.min(d.layer||0,...others); }
+    applyPreview(); renderPanels();
+  }
+  function duplicateEl(d){
+    const a=preview.elements, i=a.findIndex(e=>e&&e.id===d.id); if(i<0) return null;
+    const n=clone(d); n.id=uid();
+    n.name=(d.name||TYPE_LABELS[d.type]||"Layer")+" copy";
+    // a little down and to the right, so the copy is seen to be there (if there's room)
+    n.layout.x=Math.max(0,Math.min(STAGE_W-n.layout.w,n.layout.x+30));
+    n.layout.y=Math.max(0,Math.min(STAGE_H-n.layout.h,n.layout.y+30));
+    a.splice(i+1,0,n); selectedId=n.id;
+    applyPreview(); renderPanels();
+    return n;
+  }
+  function deleteEl(d){
+    if(!d||!confirm("Delete \""+(d.name||d.type)+"\"?")) return false;
+    const i=preview.elements.findIndex(x=>x&&x.id===d.id); if(i<0) return false;
+    preview.elements.splice(i,1);
+    releaseRefsTo(d.id);      // or anything linked/docked/attached to it is hidden forever
+    if(selectedId===d.id) selectedId=preview.elements[0]?preview.elements[0].id:null;
+    applyPreview(); renderPanels();
+    return true;
+  }
+  function renameEl(d){
+    return askText("Name this layer",d.name||TYPE_LABELS[d.type]||"","Rename").then(v=>{
+      if(v==null) return;
+      d.name=v; applyPreview(); renderPanels();
+    });
+  }
+  // Open the inspector on one of its tabs (Content / Style / Layout / Motion / All).
+  function editTab(d,k){
+    selectedId=d.id;
+    try{ localStorage.setItem(LS_ITAB,k); }catch(e){}
+    if(viewMode!=="builder") setView("builder");
+    secState.element=true;
+    if(sideTab!=="layers") setSideTab("layers");
+    renderPanels();
+    const s=panels.querySelector('details.sec[data-sec="element"]');
+    if(s){ s.open=true; try{ s.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){} }
+  }
+  // Every text style the layer has (a verse and its reference, a name and its title...).
+  const textStyles=(d)=>Object.keys(STYLE_ROLES[d.type]||{}).map(k=>d.style&&d.style[k]).filter(s=>s&&typeof s==="object");
+  function sizeText(d,f){
+    textStyles(d).forEach(s=>{ s.size=Math.max(8,Math.min(400,Math.round((+s.size||40)*f))); });
+    applyPreview(); renderPanels();
+  }
+  // Where a right-click landed, in stage pixels (null where there's no layout to measure).
+  function stagePoint(cx,cy){
+    const r=pvScaler.getBoundingClientRect();
+    if(!r||r.width<10||r.height<10) return null;
+    return {x:(cx-r.left)*STAGE_W/r.width, y:(cy-r.top)*STAGE_H/r.height};
+  }
+  const layersAt=(pt)=>pt?preview.elements.filter(e=>e&&e.layout&&pt.x>=e.layout.x&&pt.x<=e.layout.x+e.layout.w&&pt.y>=e.layout.y&&pt.y<=e.layout.y+e.layout.h):[];
+  const layerLabel=(e)=>(e.name||TYPE_LABELS[e.type]||e.type)+(e.visible===false?"  (hidden)":"");
+  function pickLayer(id){ selectedId=id; pvStage.select(id); if(sideTab!=="layers") setSideTab("layers"); renderPanels(); }
+
+  function layerMenuItems(d,pt){
+    const L=d.layout, b=d.box||(d.box=boxDefaults()), a=d.anim||(d.anim=animDefaults());
+    const i=preview.elements.findIndex(e=>e&&e.id===d.id), last=preview.elements.length-1;
+    const pos=(fn)=>()=>setLayout(d,fn);
+    const set=(fn)=>()=>{ fn(); applyPreview(); renderPanels(); };
+    const radio=(opts,cur,apply)=>opts.map(([v,label])=>({label,check:cur===v,run:set(()=>apply(v))}));
+
+    const transform=[
+      {id:"center",label:"Center on screen",run:pos(L=>{ L.x=(STAGE_W-L.w)/2; L.y=(STAGE_H-L.h)/2; })},
+      {id:"centerh",label:"Center horizontally",run:pos(L=>{ L.x=(STAGE_W-L.w)/2; })},
+      {id:"centerv",label:"Center vertically",run:pos(L=>{ L.y=(STAGE_H-L.h)/2; })},
+      "-",
+      {id:"align",label:"Line up with the safe area",title:"The inner dashed guide on Preview (title safe): nothing inside it gets cut off on any screen",sub:[
+        {id:"safe-left",label:"Left edge",run:pos(L=>{ L.x=SAFE_T.x; })},
+        {id:"safe-right",label:"Right edge",run:pos(L=>{ L.x=SAFE_T.x+SAFE_T.w-L.w; })},
+        {id:"safe-top",label:"Top edge",run:pos(L=>{ L.y=SAFE_T.y; })},
+        {id:"safe-bottom",label:"Bottom edge",run:pos(L=>{ L.y=SAFE_T.y+SAFE_T.h-L.h; })}]},
+      {id:"place",label:"Move to",sub:[
+        {id:"to-lower",label:"Lower third",run:()=>quickPos(d,"lower")},
+        {id:"to-bl",label:"Bottom left",run:()=>quickPos(d,"bl")},
+        {id:"to-tl",label:"Top left",run:()=>quickPos(d,"tl")},
+        {id:"to-tr",label:"Top right",run:pos(L=>{ L.x=STAGE_W-120-L.w; L.y=80; })}]},
+      "-",
+      {id:"fullw",label:"Full width",run:pos(L=>{ L.x=0; L.w=STAGE_W; })},
+      {id:"fill",label:"Fill the screen",run:pos(L=>{ L.x=0; L.y=0; L.w=STAGE_W; L.h=STAGE_H; })},
+      {id:"resetsize",label:"Reset to its first size",title:"The size a new "+(TYPE_LABELS[d.type]||d.type)+" layer starts at, kept centred where it is",
+        run:pos(L=>{ const D=createElement(d.type).layout, cx=L.x+L.w/2, cy=L.y+L.h/2; L.w=D.w; L.h=D.h; L.x=cx-D.w/2; L.y=cy-D.h/2; })},
+      "-",
+      {id:"exact",label:"Exact position and size\u2026",run:()=>editTab(d,"layout")}
+    ];
+    const arrange=[
+      {id:"front",label:"Bring to front",disabled:i===last&&(d.layer||0)>=Math.max(0,...preview.elements.map(e=>e&&e.layer||0)),run:()=>arrangeEl(d,"front")},
+      {id:"forward",label:"Bring forward",disabled:i>=last,run:()=>arrangeEl(d,"forward")},
+      {id:"backward",label:"Send backward",disabled:i<=0,run:()=>arrangeEl(d,"backward")},
+      {id:"back",label:"Send to back",disabled:i===0&&(d.layer||0)<=Math.min(0,...preview.elements.map(e=>e&&e.layer||0)),run:()=>arrangeEl(d,"back")},
+      "-",{heading:"Stacking layer"},
+      ...radio([[-5,"Behind the lower thirds"],[0,"Normal"],[10,"On top of everything"]],d.layer||0,(v)=>{ d.layer=v; })
+    ];
+
+    // when it shows: the same choices, and the same rules, as the card's "Shows on" list
+    const eff=ppEffValue(d), meta=(typeof pgStage.slideMeta==="function")?pgStage.slideMeta():{group:"",label:""};
+    const lL=String(meta.label||"").trim(), lG=String(meta.group||"").trim();
+    const bind=(v,label)=>({label,check:eff===v,run:()=>applyPpBind(d,v)});
+    const showsOn=[bind("","Any slide"),bind(PP_ALWAYS,"Always on air"),bind(PP_NEVER,"Never show")];
+    if(lL||lG){ showsOn.push("-",{heading:"On the live slide"}); if(lL) showsOn.push(bind("L:"+lL,"Label: "+lL)); if(lG) showsOn.push(bind("G:"+lG,"Group: "+lG)); }
+    if(ppLib.labels.length){ showsOn.push("-",{heading:"Slide labels"}); ppLib.labels.forEach(v=>showsOn.push(bind("L:"+v,v))); }
+    if(ppLib.groups.length){ showsOn.push("-",{heading:"Groups"}); ppLib.groups.forEach(v=>showsOn.push(bind("G:"+v,v))); }
+    const cur=String(d.ppMatch||"");
+    if(cur&&eff===cur&&!showsOn.some(x=>x&&x.check)) showsOn.push("-",{heading:"Not in the current deck"},bind(cur,ppOptText(cur)||cur));
+    showsOn.push("-",{label:"Type a label\u2026",run:()=>applyPpBind(d,PP_ASK_L)},{label:"Type a group\u2026",run:()=>applyPpBind(d,PP_ASK_G)});
+
+    const speeds=[[300,"Quick"],[520,"Normal"],[900,"Slow"]];
+    const anim=[
+      {id:"anim-in",label:"Comes in with",sub:radio(ANIM_CHOICES,a.in,(v)=>{ a.in=v; })},
+      {id:"anim-out",label:"Goes out with",sub:radio(ANIM_CHOICES,a.out,(v)=>{ a.out=v; })},
+      {id:"anim-speed",label:"Speed",sub:speeds.map(([ms,label])=>({label:label+"  ("+ms+" ms)",check:a.durIn===ms,run:set(()=>{ a.durIn=ms; a.durOut=Math.round(ms*0.8); })}))},
+      "-",
+      {id:"anim-test",label:"Play it in Preview",run:()=>testAnim(d)},
+      {label:"More animation settings\u2026",run:()=>editTab(d,"motion")}
+    ];
+    const op=Math.round((+b.opacity||0)*100);
+    const bg=[
+      {id:"bg-style",label:"Style",sub:radio([["glass","Glass (blur)"],["solid","Solid"],["bar","Flat bar"],["minimal","None (text only)"]],b.style,(v)=>{ b.style=v; })},
+      {id:"bg-shape",label:"Shape",sub:radio([["rect","Rectangle"],["pill","Pill"],["cut","Cut corners"],["parallelogram","Slanted \u2571"],["parallelogramR","Slanted \u2572"],["chevron","Chevron"],["tab","Tab corner"]],b.shape||"rect",(v)=>{ b.shape=v; })},
+      {id:"bg-opacity",label:"Opacity",sub:[100,90,75,50,25,0].map(p=>({label:p+"%",check:op===p,run:set(()=>{ b.opacity=p/100; })}))},
+      "-",
+      {id:"bg-shadow",label:"Drop shadow",check:!!b.shadow,run:set(()=>{ b.shadow=!b.shadow; })},
+      {id:"bg-border",label:"Border",check:!!b.border,run:set(()=>{ b.border=!b.border; })},
+      {id:"bg-accent",label:"Accent bar",check:!!b.accent,run:set(()=>{ b.accent=!b.accent; })},
+      {id:"bg-bevel",label:"Bevel (3D edge)",check:!!b.bevel,run:set(()=>{ b.bevel=!b.bevel; })},
+      "-",
+      {label:"More style settings\u2026",run:()=>editTab(d,"style")}
+    ];
+    const ts=textStyles(d);
+    const text=ts.length?[
+      {id:"text-bigger",label:"Bigger",key:"+10%",run:()=>sizeText(d,1.1)},
+      {id:"text-smaller",label:"Smaller",key:"\u221210%",run:()=>sizeText(d,1/1.1)},
+      "-",
+      {id:"text-align",label:"Align",sub:radio([["left","Left"],["center","Center"],["right","Right"]],b.align||"left",(v)=>{ b.align=v; })},
+      {id:"text-valign",label:"Vertical",sub:radio([["top","Top"],["center","Middle"],["bottom","Bottom"]],b.valign||"center",(v)=>{ b.valign=v; })},
+      {id:"text-caps",label:"All capitals",check:ts.every(s=>s.upper),run:set(()=>{ const on=!ts.every(s=>s.upper); ts.forEach(s=>{ s.upper=on; }); })},
+      FIT_TYPES.indexOf(d.type)>=0?{id:"text-fit",label:"Shrink to fit the graphic",check:!!(d.fit&&d.fit.on),
+        title:"A long verse or quote gets smaller until all of it fits inside this layer",
+        run:set(()=>{ d.fit=Object.assign({on:false,min:55},d.fit||{}); d.fit.on=!d.fit.on; })}:null,
+      "-",
+      {label:"Edit the words\u2026",run:()=>editTab(d,"content")}
+    ]:null;
+    const media=b.mediaSrc?[
+      {heading:"Fit the picture"},
+      ...radio([["cover","Fill and crop"],["contain","Fit inside"],["stretch","Stretch"],["center","Actual size"],["tile","Tile"]],b.mediaFit||"cover",(v)=>{ b.mediaFit=v; })
+    ]:null;
+    const here=layersAt(pt);
+    const canPaste=!!styleClip&&styleClip.fromId!==d.id;
+    const mod=KEY_MAC?"\u2318":"Ctrl+";
+    return [
+      {heading:d.name||TYPE_LABELS[d.type]||d.type,title:TYPE_LABELS[d.type]||d.type},
+      {id:"transform",label:"Transform",sub:transform},
+      {id:"arrange",label:"Arrange",sub:arrange},
+      "-",
+      {id:"visible",label:d.visible===false?"Show this layer":"Hide this layer",run:set(()=>{ d.visible=d.visible===false; })},
+      {id:"shows",label:"Shows on",sub:showsOn},
+      {id:"immune",label:"Stay on through ProPresenter clears",check:!!d.clearImmune,title:"Clear Slide (F2) and Clear All (F1) leave it on air: for a countdown or a watermark",
+        run:set(()=>{ d.clearImmune=!d.clearImmune; })},
+      "-",
+      {id:"anim",label:"Animation",sub:anim},
+      {id:"bg",label:"Background",sub:bg},
+      text?{id:"text",label:"Text",sub:text}:null,
+      media?{id:"media",label:"Picture",sub:media}:null,
+      {id:"edit",label:"Edit",sub:[
+        {label:"Content",run:()=>editTab(d,"content")},{label:"Style",run:()=>editTab(d,"style")},
+        {label:"Layout",run:()=>editTab(d,"layout")},{label:"Motion",run:()=>editTab(d,"motion")},
+        "-",{label:"All settings",run:()=>editTab(d,"all")}]},
+      here.length>1?{id:"here",label:"Layers here",sub:here.slice().reverse().map(e=>({label:layerLabel(e),check:e.id===d.id,run:()=>pickLayer(e.id)}))}:null,
+      "-",
+      {id:"rename",label:"Rename\u2026",run:()=>renameEl(d)},
+      {id:"copylook",label:"Copy look",title:"Background, picture, animation, motion and text styling - not the words, position or ProPresenter binding",
+        run:()=>{ copyLookFrom(d); renderPanels(); }},
+      {id:"pastelook",label:canPaste?"Paste look from \u201c"+styleClip.fromName+"\u201d":"Paste look",disabled:!canPaste,
+        run:()=>{ if(pasteLookOnto(d,styleClip,styleClipParts)){ applyPreview(); renderPanels(); } }},
+      {id:"duplicate",label:"Duplicate",key:mod+"D",run:()=>duplicateEl(d)},
+      {id:"export",label:"Export this layer\u2026",run:()=>exportElement(d)},
+      "-",
+      {id:"delete",label:"Delete",key:KEY_MAC?"\u232b":"Del",danger:true,run:()=>deleteEl(d)}
+    ];
+  }
+  function openLayerMenu(d,x,y,pt,byKey){
+    if(!d) return null;
+    if(selectedId!==d.id){ selectedId=d.id; renderPanels(); }
+    pvStage.select(d.id);
+    return openCtx(x,y,layerMenuItems(d,pt),byKey);
+  }
+  function stageMenuItems(pt){
+    const add=[];
+    LAYER_GROUPS.forEach(([g,types])=>{
+      add.push({heading:g});
+      types.forEach(t=>add.push({label:TYPE_LABELS[t],run:()=>{
+        const ne=createElement(t);
+        if(pt){ const L=ne.layout;
+          L.x=Math.round(Math.max(0,Math.min(STAGE_W-L.w,pt.x-L.w/2)));
+          L.y=Math.round(Math.max(0,Math.min(STAGE_H-L.h,pt.y-L.h/2))); }
+        preview.elements.push(ne); selectedId=ne.id; applyPreview(); renderPanels(); }}));
+    });
+    const all=(preview.elements||[]).filter(Boolean);
+    return [
+      {heading:"Preview"},
+      {id:"add",label:pt?"Add a layer here":"Add a layer",sub:add},
+      {id:"select",label:"Select a layer",sub:all.slice().reverse().map(e=>({label:layerLabel(e),check:e.id===selectedId,run:()=>pickLayer(e.id)}))},
+      "-",
+      {id:"safe",label:"Safe-area guides",check:!!(preview.out&&preview.out.safe),
+        title:"The dashed boxes on Preview: keep text inside the inner one. Preview only, never on air",
+        run:()=>{ preview.out.safe=!preview.out.safe; applyPreview(); renderPanels(); }}
+    ];
+  }
+  // Empty Preview (a layer's own right-click stops before it gets here).
+  pvMon.setAttribute("tabindex","-1");
+  pvMon.addEventListener("contextmenu",(e)=>{
+    e.preventDefault();
+    openCtx(e.clientX,e.clientY,stageMenuItems(stagePoint(e.clientX,e.clientY)));
+  });
+  // The selected layer, from the keyboard. Never while a field, a dialog or the Media bin
+  // has the keyboard: their own keys come first.
+  document.addEventListener("keydown",(e)=>{
+    if(_ctx||e.defaultPrevented) return;
+    if(document.querySelector(".lt-ask,.mb-back")) return;
+    const t=e.target, tag=String(t&&t.tagName||"").toLowerCase();
+    if(tag==="input"||tag==="textarea"||tag==="select"||(t&&t.isContentEditable)) return;
+    const d=sel(selectedId); if(!d) return;
+    const onStage=t===document.body||t===document.documentElement||!t||pvMon.contains(t)||!!(t.closest&&t.closest(".elrow"));
+    if(e.key==="ContextMenu"||(e.key==="F10"&&e.shiftKey)){
+      e.preventDefault();
+      const r=pvStage.getRenderer(d.id), rc=r&&r.root.getBoundingClientRect();
+      const m=pvMon.getBoundingClientRect();
+      const x=(rc&&rc.width)?rc.left+Math.min(24,rc.width/2):m.left+24, y=(rc&&rc.height)?rc.top+Math.min(24,rc.height/2):m.top+24;
+      openLayerMenu(d,x,y,null,true); return;
+    }
+    if(e.altKey) return;
+    if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="d"||e.key==="D")){ if(!onStage) return; e.preventDefault(); duplicateEl(d); return; }
+    if(e.ctrlKey||e.metaKey||!onStage) return;
+    if(e.key==="Delete"||e.key==="Backspace"){ e.preventDefault(); deleteEl(d); return; }
+    const step=e.shiftKey?10:1;
+    const mv={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];
+    if(mv){ e.preventDefault(); nudgeEl(d,mv[0],mv[1]); }
+  });
 
   /* ---- control builders ---- */
   function rowRange(label,val,min,max,step,unit,onCh,key){
@@ -6110,7 +6618,7 @@ if(!isOutput){
 
     // ANIMATION (entrance / exit)
     const a=d.anim;
-    const ANOPTS=[["fade","Fade"],["slide-up","Slide up"],["slide-down","Slide down"],["slide-left","Slide L"],["slide-right","Slide R"],["scale","Scale"],["zoom-in","Zoom in"],["zoom-out","Zoom out"],["pop","Pop"],["blur","Blur"],["wipe","Wipe"],["fly","Fly (angle)"]];
+    const ANOPTS=ANIM_CHOICES;
     const animRows=[
       split(rowSelect("In",a.in,ANOPTS,(v)=>{a.in=v;onCh();renderPanels();}),
             rowSelect("Out",a.out,ANOPTS,(v)=>{a.out=v;onCh();renderPanels();})),
@@ -7282,9 +7790,12 @@ if(!isOutput){
     body.innerHTML="";
 
     if(!st.supported){
-      body.append(el("p",{class:"hint",html:"<b>Not available on this machine.</b>"}));
-      body.append(el("pre",{style:"white-space:pre-wrap;font-size:11px;line-height:1.5;color:var(--muted);margin:6px 0 0",text:st.reason||"Unknown reason."}));
-      body.append(el("p",{class:"hint",html:"Until then, OBS can drive the card: add a Browser source pointing at the output URL, set <b>Settings → Advanced → Color Format = RGB</b>, then <b>Tools → DeckLink Output</b> with <b>Keyer = External</b>."}));
+      // a plain sentence first; the bridge's own long explanation (a load error, a require
+      // stack) only for whoever opens it - on a laptop with no card it is just noise
+      body.append(el("p",{class:"hint",html:"<b>SDI output isn't set up on this computer.</b> It needs a Blackmagic DeckLink card. Nothing else depends on it: OBS works without it."}));
+      body.append(el("p",{class:"hint",html:"To key over an ATEM, let OBS drive the card: add a Browser source pointing at the output URL, set <b>Settings → Advanced → Color Format = RGB</b>, then <b>Tools → DeckLink Output</b> with <b>Keyer = External</b>."}));
+      body.append(el("details",{class:"obshow sdimore"},[el("summary",{html:"Technical details <span class=\"chev\">&#8250;</span>"}),
+        el("pre",{style:"white-space:pre-wrap;font-size:11px;line-height:1.5;color:var(--muted);margin:6px 0 0",text:st.reason||"Unknown reason."})]));
       return;
     }
 
@@ -7514,31 +8025,31 @@ if(!isOutput){
     const fld=(label,inp)=>el("div",null,[el("label",{class:"fld",text:label}),inp]);
     if(s.signedIn){
       const stat=el("div",{class:"cloudstat",id:"cloudStat"}); paintCloudStat(stat,s); body.push(stat);
-      body.push(el("p",{class:"hint",text:"Syncing with the \u201c"+(s.library||"Lower thirds")+"\u201d library. Every PC with its setup code has the same presets."}));
+      body.push(el("p",{class:"hint",text:"Syncing with the \u201c"+(s.library||"Lower thirds")+"\u201d library. Every PC with its sync code has the same presets."}));
       const dev=el("input",{type:"text","data-cloud":"device",value:s.device,maxlength:"40"});
       dev.oninput=()=>cloud.setDevice(dev.value);
       body.push(fld("This PC's name (the other PCs see it)",dev));
       const now=el("button",{class:"btn sm","data-cloud":"sync",html:svg("refresh")+" Sync now"});
       now.onclick=()=>{ now.disabled=true; cloud.syncNow().then(()=>{ now.disabled=false; }); };
-      const copy=el("button",{class:"btn ghost sm","data-cloud":"copy",text:"Copy setup code",
+      const copy=el("button",{class:"btn ghost sm","data-cloud":"copy",text:"Copy sync code",
         title:"For setting up another PC. It's the key to these presets - keep it private, like a password."});
       copy.onclick=()=>{
-        const code=cloud.setupCode();
-        const done=()=>{ copy.textContent="Copied"; setTimeout(()=>{ copy.textContent="Copy setup code"; },1500); };
-        const show=()=>askText("Setup code for another PC (private - anyone with it can change these presets):",code,"Done");
+        const code=cloud.shareCode();
+        const done=()=>{ copy.textContent="Copied"; setTimeout(()=>{ copy.textContent="Copy sync code"; },1500); };
+        const show=()=>askText("Sync code for another PC (private - anyone with it can change these presets):",code,"Done");
         if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done,show);
         else show();
       };
       const out=el("button",{class:"btn ghost sm","data-cloud":"signout",text:"Stop syncing"});
       out.onclick=()=>{
-        if(!confirm("Stop syncing this PC?\n\nIts presets stay here exactly as they are; they just stop following the other PCs until you paste the setup code again. Nothing changes on the other PCs."))return;
+        if(!confirm("Stop syncing this PC?\n\nIts presets stay here exactly as they are; they just stop following the other PCs until you enter the sync code again. Nothing changes on the other PCs."))return;
         cloud.disconnect(); rerenderCloud();
       };
       body.push(el("div",{class:"row",style:"flex-wrap:wrap;gap:8px;margin-top:8px"},[now,copy,out]));
     } else {
-      body.push(el("p",{class:"hint",text:"Keep the same presets on every PC. Paste the setup code here and on your other PCs, and a look you save, change or delete on one shows up on the others within about 15 seconds."}));
+      body.push(el("p",{class:"hint",text:"Keep the same presets on every PC. Enter the sync code here and on your other PCs, and a look you save, change or delete on one shows up on the others within about 15 seconds."}));
       const msg=el("div",{class:"cloudmsg",id:"cloudMsg",text:s.msg||""});
-      const fCode=el("input",{type:"password","data-cloud":"code",placeholder:"lt-sync:…",autocomplete:"off",spellcheck:"false"});
+      const fCode=el("input",{type:"password","data-cloud":"code",placeholder:"Sync code",autocomplete:"off",spellcheck:"false",autocapitalize:"off"});
       const fDev=el("input",{type:"text","data-cloud":"device",value:s.device||cloudDeviceGuess(),maxlength:"40"});
       const go=el("button",{class:"btn primary sm","data-cloud":"signin",text:"Connect & sync"});
       go.onclick=()=>{
@@ -7548,8 +8059,8 @@ if(!isOutput){
           .catch(e=>{ go.disabled=false; go.textContent="Connect & sync"; msg.textContent=String((e&&e.message)||e); });
       };
       fCode.onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); go.click(); } };
-      body.push(fld("Setup code",fCode),fld("This PC's name",fDev),el("div",{class:"row",style:"margin-top:8px"},[go]),msg,
-        el("p",{class:"hint",text:"The setup code comes from a PC that's already syncing (Cloud sync \u2192 Copy setup code). Keep it private: anyone with it can change these presets."}));
+      body.push(fld("Sync code",fCode),fld("This PC's name",fDev),el("div",{class:"row",style:"margin-top:8px"},[go]),msg,
+        el("p",{class:"hint",text:"Ask whoever set up the first PC for the sync code (on a PC that's syncing: Cloud sync \u2192 Copy sync code). Capitals don't matter. A long code that starts with lt-sync: works here too. Keep it private: anyone with it can change these presets."}));
     }
     body.push(el("p",{class:"hint",html:"<b>Syncs:</b> preset folders and saved looks (images you imported travel with them) and the ProPresenter label list. "+
       "<b>Stays on this PC:</b> Preview, Program, the ProPresenter connection, SDI and hotkeys. "+
@@ -8109,7 +8620,7 @@ if(!isOutput){
     if(!binLocal) await binRefreshLocal();
     if(binLocal&&binLocal.has(file)) return file;
     const c=cloud&&cloud.creds();
-    if(!c) throw new Error("The pack's stills and videos download through Cloud sync. Paste your setup code in the Cloud sync panel first (the looks themselves work without it).");
+    if(!c) throw new Error("The pack's stills and videos download through Cloud sync. Enter your sync code in the Cloud sync panel first (the looks themselves work without it).");
     binXfer.cur="Downloading "+m.name+" ("+binSize(m.bytes)+")"; binPaint();
     try{
       await binPost("/bin/pull",{url:c.url+"/storage/v1/object/public/lt-packs/"+pk.id+"/"+file,headers:{apikey:c.key},name:file,bytes:m.bytes});
@@ -8692,6 +9203,7 @@ if(!isOutput){
 
   /* ---- go ---- */
   cloud=createCloudSync({fetch:(u,o)=>fetch(u,o),now:()=>Date.now(),
+    codes:Array.isArray(window.LT_CLOUD_CODES)?window.LT_CLOUD_CODES:CLOUD_CODES,   // the tests bring their own
     store:{get:()=>{ try{ return JSON.parse(localStorage.getItem(LS_CLOUD)||"null"); }catch(e){ return null; } },
            set:(v)=>{ try{ localStorage.setItem(LS_CLOUD,JSON.stringify(v)); }catch(e){} }},
     getLocal:cloudLocal, applyRemote:cloudApply, onStatus:paintCloud});

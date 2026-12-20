@@ -20,8 +20,13 @@
 //   - offline, a replaced sync code (stopped, looks kept, the new code resumes), a database
 //     without the functions, a tampered image, a garbage cloud row, Stop syncing, another
 //     library's code;
+//   - a SHORT sync code typed instead of the long one: unlocked on the PC from the entries the
+//     app carries (tools/cloud-code.js makes them), any capitals or spacing, a wrong one refused
+//     before anything is sent, Copy hands over the short code; lt.html holds no database
+//     address or key in clear;
 //   - the OBS output page never talks to the cloud.
 const fs = require('fs'), path = require('path');
+const cloudCode = require('../tools/cloud-code.js');
 const { JSDOM } = require('jsdom');
 const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 
@@ -86,6 +91,8 @@ function fakeSupabase() {
   };
   return S;
 }
+const setupOf = (url, key, code) => 'lt-sync:' + Buffer.from(JSON.stringify({ u: url, k: key, c: code })).toString('base64');
+let TEST_CODES = [];   // the short-code entries the test consoles carry (in place of the church's)
 
 /* ======================================================= the consoles ============== */
 function memStorage(seed) {
@@ -101,6 +108,8 @@ function boot(S, name, seed, url) {
     url: url || 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
     beforeParse(w) {
       Object.defineProperty(w, 'localStorage', { configurable: true, get: () => st });
+      Object.defineProperty(w, 'crypto', { configurable: true, value: require('crypto').webcrypto });
+      w.LT_CLOUD_CODES = TEST_CODES;
       w.ResizeObserver = class { observe() {} };
       w.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
       w.requestAnimationFrame = (c) => setTimeout(c, 0);
@@ -144,6 +153,11 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
   const made = S.makeLibrary('Lower thirds');     // select public.lt_library_key('Lower thirds', ...)
   LIB = made.id;
   const CODE = made.code, SETUP = (c) => P.W.cloudSetupCode(URL0, KEY, c || CODE);
+  // a second library reached by a short code; a decoy entry first (the first that opens wins)
+  const desk = S.makeLibrary('Front desk');
+  const WORD = 'Front Desk';
+  TEST_CODES = [await cloudCode.seal('youth room', setupOf(URL0, KEY, 'lt_' + 'cd'.repeat(32)), { rounds: 100000 }),
+                await cloudCode.seal(WORD, setupOf(URL0, KEY, desk.code), { rounds: 100000 })];
   // a throwaway console for the pure functions
   const P = boot(fakeSupabase(), 'pure', {});
   const W = P.W;
@@ -248,6 +262,20 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     ok('the setup code the database makes reads the same', JSON.stringify(W.cloudParseSetup(fromDb)) === JSON.stringify({ url: URL0, key: KEY, code: C0 }));
     ok('a garbled setup code, or one without a proper sync code, is ignored', W.cloudParseSetup('lt-sync:!!!') === null && W.cloudParseSetup('https://x') === null &&
        W.cloudParseSetup(W.cloudSetupCode(URL0, KEY, 'lt_short')) === null && W.cloudParseSetup(W.cloudSetupCode(URL0, KEY, '')) === null);
+    // short sync codes
+    ok('a short code ignores capitals and extra spaces', W.cloudWord('  Front   DESK ') === 'front desk' && W.cloudWord('') === '');
+    const un = async (w) => JSON.stringify(await W.cloudUnlock(w, TEST_CODES));
+    const want = JSON.stringify({ url: URL0, key: KEY, code: desk.code });
+    ok('the right short code unlocks its setup code (the entry tools/cloud-code.js made)', await un('front desk') === want && await un(' FRONT  Desk ') === want, await un('front desk'));
+    ok('a wrong or empty short code unlocks nothing', await un('front') === 'null' && await un('front desk2') === 'null' && await un('') === 'null' &&
+       JSON.stringify(await W.cloudUnlock('front desk', [{ n: 100000, s: 'AAAA', i: 'AAAA', d: 'AAAA' }])) === 'null');
+    ok('tools/cloud-code.js opens what it seals, and only with the right word', await cloudCode.open('FRONT DESK', TEST_CODES[1]) === setupOf(URL0, KEY, desk.code) &&
+       await cloudCode.open('front', TEST_CODES[1]) === null);
+    const shipped = W.eval('CLOUD_CODES');
+    const b = (x) => Buffer.from(String(x || ''), 'base64').length;
+    ok('the shipped short-code entries are well formed (600,000 rounds, 16-byte salt, 12-byte nonce)', Array.isArray(shipped) && shipped.length >= 1 &&
+       shipped.every(e => e.n >= 600000 && b(e.s) === 16 && b(e.i) === 12 && b(e.d) > 100), JSON.stringify(shipped).slice(0, 200));
+    ok('lt.html holds no database address, key or setup code in clear (the repo is public)', !/supabase\.co|sb_publishable_|sb_secret_|lt-sync:eyJ|"lt_[0-9a-f]{64}"/.test(html));
   }
 
   /* ======================================================= two PCs ================ */
@@ -284,8 +312,12 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
   // ---------- connecting: errors ----------
   const msgOf = (pc) => pc.D.getElementById('cloudMsg').textContent;
   const tryCode = async (pc, setup, re) => { type(pc, 'code', setup); field(pc, 'signin').click(); await waitFor(() => re.test(msgOf(pc))); };
-  await tryCode(mac, 'hello there', /setup code/);
-  ok('something that isn\'t a setup code is refused before anything is sent', /isn't a setup code/.test(msgOf(mac)) && S.log.length === 0);
+  await tryCode(mac, 'hello there', /didn't work/);
+  ok('a short code that unlocks nothing is refused before anything is sent', /sync code didn't work/.test(msgOf(mac)) && S.log.length === 0);
+  await tryCode(mac, SETUP().slice(0, 40), /cut short/);
+  ok('a long code cut short is refused before anything is sent', /cut short/.test(msgOf(mac)) && S.log.length === 0);
+  await tryCode(mac, '   ', /first/);
+  ok('an empty field asks for the code', /Type the sync code first/.test(msgOf(mac)) && S.log.length === 0);
   await tryCode(mac, W.cloudSetupCode('ftp://nope', KEY, CODE), /address/);
   ok('a setup code with a strange address is refused before anything is sent', /strange address/.test(msgOf(mac)) && S.log.length === 0);
   await tryCode(mac, SETUP('lt_' + '0'.repeat(64)), /valid/);
@@ -505,6 +537,25 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
        serverDoc(S, youth.id).rev === 1 && /Youth/.test(cloudSec(other).textContent));
     ok('...and the first library is untouched', serverDoc(S).rev === revKeep);
     other.W.close(); m9.W.close(); ch3.W.close();
+  }
+
+  // ---------- a short sync code: typed, not pasted ----------
+  {
+    const lap = boot(S, 'Laptop', {});
+    await sleep(60);
+    ok('the field asks for the sync code', field(lap, 'code').placeholder === 'Sync code' && /Sync code/.test(cloudSec(lap).textContent));
+    const n0 = S.log.length;
+    await tryCode(lap, 'front des', /didn't work/);
+    ok('a mistyped short code is refused on this PC, before anything is sent', S.log.length === n0 && !status(lap).signedIn);
+    await connect(lap, '  Front   DESK ', 'Laptop');
+    ok('a short code (any capitals, extra spaces) connects to its library', status(lap).state === 'ok' &&
+       /Syncing with the \u201cFront desk\u201d library/.test(cloudSec(lap).textContent), JSON.stringify(status(lap)) + ' ' + (cloudSec(lap).querySelector('#cloudMsg') || {}).textContent);
+    const saved = lsJSON(lap, 'pplt.cloud.v1') || {};
+    ok('...it keeps the unlocked sync code, as a pasted code would', saved.code === desk.code && saved.url === URL0 && saved.key === KEY);
+    ok('...the other library is untouched', serverDoc(S, desk.id).rev === 1 && serverDoc(S).rev > 0 && lookNames(lap).indexOf('My Presets/Sermon (Mac)') < 0);
+    field(lap, 'copy').click(); await sleep(10);
+    ok('Copy sync code hands over the short code, not the long one', lap.log.copied === 'Front DESK' && field(lap, 'copy').textContent === 'Copied');
+    lap.W.ltCloud && lap.W.close();
   }
 
   // ---------- the OBS output page never talks to the cloud ----------

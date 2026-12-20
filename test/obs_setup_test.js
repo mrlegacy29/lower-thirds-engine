@@ -11,7 +11,8 @@
 //   - the layer inspector's tabs (Content / Style / Layout / Motion / All), remembered;
 //   - Ctrl+Enter (Cmd+Enter on a Mac) presses TAKE, but not while a dialog is open;
 //   - the footer names its two modes plainly and no longer mentions node relay.js;
-//   - the header's ProPresenter cell says "not set up" with no address, and opens its settings.
+//   - the header's ProPresenter cell says "not set up" with no address, and opens its settings;
+//   - a fresh install starts at the church's ProPresenter address, once (a typed or cleared one is kept).
 const { JSDOM } = require('jsdom');
 const path = require('path');
 const html = require('fs').readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
@@ -28,6 +29,7 @@ const errors = [];
 const dom = new JSDOM(html, {
   url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
   beforeParse(w) {
+    w.LT_PP_HOME = null;   // the blank-address boot (lt.html seeds the church's ProPresenter otherwise; pinned at the end)
     w.ResizeObserver = class { observe() {} };
     w.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
     w.requestAnimationFrame = (c) => setTimeout(c, 0); w.confirm = () => true; w.alert = () => {};
@@ -181,6 +183,42 @@ const setupTab = () => D.querySelector('#sideTabs .stab[data-tab="setup"]');
 
   ok('no console errors', errors.length === 0);
   if (errors.length) console.log(errors.slice(0, 5).join('\n'));
+
+  /* ---- the church's ProPresenter is the starting address ----
+     A new install (or a PC never set up) starts pointed at the ProPresenter measured on the
+     real rig instead of "not set up". Once only: an address the operator typed is kept, and
+     one they cleared stays clear. */
+  {
+    const boot = (seed) => {
+      const d = new JSDOM(html, {
+        url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
+        beforeParse(w) {
+          for (const k in (seed || {})) w.localStorage.setItem(k, seed[k]);
+          w.ResizeObserver = class { observe() {} };
+          w.EventSource = class { constructor() {} close() {} };
+          w.requestAnimationFrame = (c) => setTimeout(c, 0); w.confirm = () => true; w.alert = () => {};
+          w.Element.prototype.animate = function () { return { cancel() {}, finished: Promise.resolve() }; };
+          w.fetch = () => Promise.reject(new Error('offline'));
+        }
+      });
+      return d.window;
+    };
+    const stored = (w) => JSON.parse(w.localStorage.getItem('pplt.preview.v2')).conn;
+    const ipField = (w) => w.document.querySelector('input[placeholder="192.168.1.100"]');
+    const portField = (w) => w.document.querySelector('input[placeholder="1025"]');
+    const w1 = boot(); await sleep(500);
+    ok('a fresh install starts at the church ProPresenter, 192.168.1.95', ipField(w1).value === '192.168.1.95' && stored(w1).host === '192.168.1.95');
+    ok('...on port 1025', portField(w1).value === '1025' && stored(w1).port === 1025);
+    ok('...so the header does not say "not set up"', w1.document.getElementById('opConnTxt').textContent !== 'ProPresenter: not set up');
+    ok('...and it is marked as seeded, once', stored(w1)._ppSeed === true);
+    w1.close();
+    const w2 = boot({ 'pplt.preview.v2': JSON.stringify({ conn: { host: '10.0.0.5', port: 50001 } }) }); await sleep(500);
+    ok('an address the operator typed is kept', ipField(w2).value === '10.0.0.5' && stored(w2).port === 50001);
+    w2.close();
+    const w3 = boot({ 'pplt.preview.v2': JSON.stringify({ conn: { host: '', port: 1025, _ppSeed: true } }) }); await sleep(500);
+    ok('one the operator cleared after the seed stays clear', ipField(w3).value === '' && stored(w3).host === '');
+    w3.close();
+  }
   console.log('\nOBS-SETUP RESULT  pass=' + pass + '  fail=' + fail);
   process.exit(fail ? 1 : 0);
 })().catch(e => {
