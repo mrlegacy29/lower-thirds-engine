@@ -20,6 +20,7 @@
 const http = require("http");
 const fs   = require("fs");
 const path = require("path");
+const os   = require("os");
 const url  = require("url");
 const { pipeline } = require("stream");
 const { createMediaBin } = require("./mediabin");
@@ -66,6 +67,29 @@ const OVERLAY_TYPES = {
   ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png",
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2",
 };
+
+/* This computer's own addresses, so a ProPresenter address that is really "here" can be
+   reached over loopback (see proxyPP). Re-read at most every 30 s: a laptop changes
+   networks, and DHCP hands out a new address. */
+let _ownAt = 0, _own = new Set();
+function ownAddresses() {
+  const now = Date.now();
+  if (now - _ownAt > 30000) {
+    _ownAt = now; _own = new Set();
+    try {
+      const ifs = os.networkInterfaces();
+      Object.keys(ifs).forEach((k) => (ifs[k] || []).forEach((a) => { if (a && a.address) _own.add(String(a.address).toLowerCase()); }));
+    } catch (e) {}
+  }
+  return _own;
+}
+function ppHostsFor(hostname) {
+  const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
+  if (h === "localhost") return ["127.0.0.1", "localhost"];
+  if (h === "127.0.0.1" || h === "::1") return [h];
+  if (ownAddresses().has(h)) return ["127.0.0.1", hostname];
+  return [hostname];
+}
 
 function createServer(htmlFile, opts) {
   opts = opts || {};
@@ -138,7 +162,14 @@ function createServer(htmlFile, opts) {
     let t;
     try { t = new url.URL(target); } catch (e) { res.writeHead(400); return res.end("bad target"); }
     if (t.protocol !== "http:") { res.writeHead(400); return res.end("http only"); }
-    const opts = { hostname: t.hostname, port: t.port || 80, path: t.pathname + t.search, method: "GET", timeout: 4000 };
+    const opts = { port: t.port || 80, path: t.pathname + t.search, method: "GET", timeout: 4000 };
+    /* ProPresenter on THIS computer (a laptop running both, as at home): the address
+       typed is the machine's own LAN IP, read off ProPresenter's Network page. Going out
+       to it can fail where loopback can't - macOS asks for Local Network permission for
+       a LAN address, even our own, and a firewall can sit on the interface - so try
+       127.0.0.1 first and the address as typed second. "localhost" goes to 127.0.0.1
+       first too: Node may try ::1 first, and ProPresenter listens on IPv4. */
+    const hosts = ppHostsFor(t.hostname);
     // Fail safely whether or not the client response headers were already piped.
     // Writing headers a second time throws ERR_HTTP_HEADERS_SENT; unhandled, that
     // would crash the relay and take the OBS output offline mid-service.
@@ -146,21 +177,32 @@ function createServer(htmlFile, opts) {
       if (res.headersSent) { try { res.end(); } catch (e) {} return; }
       try { cors(res, req); res.writeHead(502, { "Content-Type": "application/json" }); res.end(JSON.stringify({ error: "pp unreachable" })); } catch (e) {}
     };
-    const preq = http.request(opts, (pres) => {
-      cors(res, req);
-      // Always application/json, never the upstream's Content-Type. Echoing it let
-      // any http:// host serve HTML/JS on the relay's OWN origin, which would put
-      // attacker script next to the console's localStorage.
-      res.writeHead(pres.statusCode || 502, {
-        "Content-Type": "application/json",
-        "X-Content-Type-Options": "nosniff",
+    const go = (i) => {
+      let settled = false;
+      const next = () => {
+        if (settled) return; settled = true;
+        if (i + 1 < hosts.length && !res.headersSent) return go(i + 1);
+        fail();
+      };
+      const preq = http.request(Object.assign({ hostname: hosts[i] }, opts), (pres) => {
+        settled = true;
+        cors(res, req);
+        // Always application/json, never the upstream's Content-Type. Echoing it let
+        // any http:// host serve HTML/JS on the relay's OWN origin, which would put
+        // attacker script next to the console's localStorage.
+        res.writeHead(pres.statusCode || 502, {
+          "Content-Type": "application/json",
+          "X-Content-Type-Options": "nosniff",
+        });
+        pres.on("error", () => { try { res.destroy(); } catch (e) {} });   // upstream tore down mid-body
+        pres.pipe(res);
       });
-      pres.on("error", () => { try { res.destroy(); } catch (e) {} });   // upstream tore down mid-body
-      pres.pipe(res);
-    });
-    preq.on("timeout", () => { preq.destroy(); fail(); });   // also ends a half-open (headers-then-stall) response
-    preq.on("error", fail);
-    preq.end();
+      // also ends a half-open (headers-then-stall) response
+      preq.on("timeout", () => { preq.destroy(); if (settled) fail(); else next(); });
+      preq.on("error", () => { if (settled) fail(); else next(); });
+      preq.end();
+    };
+    go(0);
   }
 
   const server = http.createServer((req, res) => {
