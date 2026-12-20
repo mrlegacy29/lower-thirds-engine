@@ -95,6 +95,7 @@ function createServer(htmlFile, opts) {
      and loopback origins. "null" (file:// and sandboxed iframes) is refused for
      writes, because any hostile page can produce it from a sandboxed frame. */
   const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+  const SID_RE = /^[A-Za-z0-9]{4,32}$/;      // an output page's id for /presence
   function originOf(req) { return (req && req.headers && req.headers.origin) || ""; }
   function originAllowed(req) { const o = originOf(req); return !o || LOCAL_ORIGIN.test(o); }
   // A no-Origin allowance is right for curl/OBS/tests, but a browser also omits Origin
@@ -220,17 +221,59 @@ function createServer(htmlFile, opts) {
     if (p === "/status" && req.method === "GET") {
       // Count OUTPUTS separately from consoles. The console subscribes to /events
       // as well, so a raw client count would show "connected" with nothing on air.
+      // `kinds` sorts the outputs by what is showing them (see /events), so the console's
+      // OBS light can say "connected" for OBS itself and not for a browser tab someone
+      // opened with Open, or for the SDI renderer. "other" is an output page that didn't
+      // say: one loaded before this version (OBS keeps its page across an app update until
+      // the source is refreshed) or a third-party consumer.
       let outputs = 0;
-      for (const c of sseClients) if (c._role === "output") outputs++;
+      const kinds = { obs: 0, sdi: 0, browser: 0, other: 0, obsLive: 0, obsOff: 0 };
+      for (const c of sseClients) {
+        if (c._role !== "output") continue;
+        outputs++;
+        if (c._via === "obs") {
+          kinds.obs++;
+          if (c._live === true) kinds.obsLive++; else if (c._live === false) kinds.obsOff++;
+        } else if (c._via === "sdi") kinds.sdi++;
+        else if (c._via === "browser") kinds.browser++;
+        else kinds.other++;
+      }
       cors(res, req); res.writeHead(200, { "Content-Type": "application/json" });
       return res.end(JSON.stringify({
         ok: true,
         clients: outputs,                 // what the OBS lamp reads
+        kinds,
         totalClients: sseClients.size,
         consoles: sseClients.size - outputs,
         hasProgram: !!programConfig,
         uptime: Math.round(process.uptime()),
       }));
+    }
+    /* An OBS Browser source tells the relay whether it is in the scene OBS has on air
+       (OBS fires obsSourceActiveChanged in the page). The console uses it to explain a
+       Take that reached OBS but not the stream. Same-site only, a tiny body, and it only
+       ever sets a flag on an output that already exists: it can't add a listener or change
+       what is on air. */
+    if (p === "/presence" && req.method === "POST") {
+      if (!proxyAllowed(req)) return deny(res, "cross-origin presence report");
+      const chunks = []; let len = 0, big = false;
+      req.on("data", (c) => { len += c.length; if (len > 1024) big = true; else chunks.push(c); });
+      req.on("aborted", () => {});
+      req.on("end", () => {
+        cors(res, req);
+        if (big) { res.writeHead(413, { "Content-Type": "application/json" }); return res.end('{"ok":false,"error":"too large"}'); }
+        let b = null; try { b = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch (e) {}
+        const sid = b && typeof b.sid === "string" && SID_RE.test(b.sid) ? b.sid : "";
+        if (!sid || typeof b.live !== "boolean") {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          return res.end('{"ok":false,"error":"bad presence"}');
+        }
+        let found = 0;
+        for (const c of sseClients) if (c._role === "output" && c._sid === sid) { c._live = b.live; found++; }
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: true, found }));
+      });
+      return;
     }
     if (p === "/events" && req.method === "GET") {
       cors(res, req);
@@ -246,6 +289,14 @@ function createServer(htmlFile, opts) {
       const sfs = (req.headers && req.headers["sec-fetch-site"]) || "";
       const foreign = sfs && sfs !== "same-origin" && sfs !== "same-site" && sfs !== "none";
       res._role = foreign ? "foreign" : ((u.query.role === "console") ? "console" : "output");
+      // What is showing this output, as the page reports it: "obs" (it found OBS's
+      // window.obsstudio), "sdi" (the app's own SDI renderer) or "browser". Absent on a page
+      // from before this version. Like the role, a hint for the lamp and nothing else.
+      // sid ties a later /presence report to this connection.
+      const via = typeof u.query.via === "string" ? u.query.via : "";
+      res._via = /^(obs|sdi|browser)$/.test(via) ? via : (via ? "browser" : "");
+      res._sid = typeof u.query.sid === "string" && SID_RE.test(u.query.sid) ? u.query.sid : "";
+      res._live = null;                    // unknown until OBS reports a change
       sseClients.add(res);
       const ka = setInterval(() => { try { res.write(": ping\n\n"); } catch (e) {} }, 25000);
       req.on("close", () => { clearInterval(ka); sseClients.delete(res); });

@@ -559,6 +559,12 @@
   .urlbox.obsaddr{min-width:0}
   .urlbox.obsaddr input{font-size:12px;color:var(--ink);min-width:0;text-overflow:ellipsis}
   .urlbox.obsaddr .btn.ghost{padding:4px 9px;font-size:14px}
+  .obshow{margin:0}
+  .obshow>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;padding:6px 0;font-size:12px;font-weight:650;color:var(--muted)}
+  .obshow>summary::-webkit-details-marker{display:none}
+  .obshow>summary:hover{color:var(--ink)}
+  .obshow>summary .chev{color:var(--faint);font-size:15px;line-height:1;transition:transform .18s}
+  .obshow[open]>summary .chev{transform:rotate(90deg)}
   .obssteps{margin:4px 0 10px;padding:0;list-style:none;counter-reset:st}
   .obssteps li{counter-increment:st;position:relative;padding:5px 0 5px 32px;font-size:12.5px;line-height:1.5;color:var(--muted)}
   .obssteps li b{color:var(--ink);font-weight:650}
@@ -2635,17 +2641,34 @@ function createDataFeed(onVars){
            vars(){ return combine(); }, status(){ return status; } };
 }
 
+/* What is showing this output page: OBS puts window.obsstudio into its Browser sources,
+   the app's SDI renderer opens /output?via=sdi, and anything else is a browser tab. The
+   relay counts outputs by it, so the console's OBS light means OBS and not just "a page". */
+function outputVia(){
+  const m=/(?:^|[?&])via=([a-z]{1,12})/.exec(location.search||""); if(m) return m[1];
+  try{ if(window.obsstudio) return "obs"; }catch(e){}
+  return "browser";
+}
 function createBus(){
   let onProg=null, es=null, relayOk=false, statusCb=null;
   let bc=null; try{bc=new BroadcastChannel("pplt");}catch(e){}
+  // This output's id, so a later "in the live scene?" report lands on its own connection.
+  const sid=(Math.random().toString(36).slice(2)+"0000000000").slice(0,10);
+  let live=null;                                   // OBS: is this source in the scene on air? null = not reported
+  function sendLive(){
+    if(live===null||!SERVED||!isOutputMode()) return;
+    try{ fetch(relayBase()+"/presence",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({sid,live})}).catch(()=>{}); }catch(e){}
+  }
   function connectSSE(){
     try{
       // Declare which kind of client this is. The console subscribes to /events too,
       // so without a role the relay would count the console as a connected output and
       // the OBS lamp would read green with nothing actually on air.
-      es=new EventSource(relayBase()+"/events?role="+(isOutputMode()?"output":"console"));
+      es=new EventSource(relayBase()+"/events?role="+(isOutputMode()?"output&via="+outputVia()+"&sid="+sid:"console"));
       es.onmessage=(ev)=>{ try{const d=JSON.parse(ev.data); if(d&&d.type==="program"&&onProg)onProg(d.cfg);}catch(e){} };
-      es.onopen=()=>{ relayOk=true; statusCb&&statusCb(true); };
+      // (re)connected: a new connection on the relay, so tell it again what OBS last said
+      es.onopen=()=>{ relayOk=true; statusCb&&statusCb(true); sendLive(); };
       es.onerror=()=>{ relayOk=false; statusCb&&statusCb(false); };
     }catch(e){ relayOk=false; statusCb&&statusCb(false); }
   }
@@ -2672,7 +2695,8 @@ function createBus(){
         .catch((e)=>{ relayOk=false;
           statusCb&&statusCb(false,"Take failed: the local server is not reachable. Is the app still running?"); });
     },
-    isRelay(){return relayOk;}
+    isRelay(){return relayOk;},
+    setLive(v){ live=!!v; sendLive(); }
   };
 }
 
@@ -4306,6 +4330,11 @@ if(isOutput){
     if(merged._clearHist && merged._clearHist!==lastClearHist){ lastClearHist=merged._clearHist; history.length=0; histSkipRef=lastLiveRef; everShown=false; stage.setHistory(history); stage.setHeaderHold(false); }  // manual "Clear list": drop the HEADER too, or a bare plate is left on air
     if(merged._take && merged._take!==lastTake){ lastTake=merged._take; stage.replayVisible(); }
   });
+  // In OBS: is this Browser source in the scene that's on air? OBS fires this when that
+  // changes (in Studio Mode, only Program counts). The console uses it to explain a Take
+  // that reached OBS but not the stream. OBS doesn't say at load, so until the first
+  // change neither does the console.
+  window.addEventListener("obsSourceActiveChanged",(e)=>{ bus.setLive(!!(e&&e.detail&&e.detail.active)); });
   // storage event (same browser, other tab)
   window.addEventListener("storage",(e)=>{ if(e.key===LS_PROGRAM&&e.newValue){ try{const c=JSON.parse(e.newValue);
     const cc=JSON.stringify(c.conn)!==JSON.stringify(program.conn); program=deepMerge(defaultConfig(),c);
@@ -7065,7 +7094,10 @@ if(!isOutput){
       stat,
       el("label",{class:"fld",text:"Address for OBS"}),
       el("div",{class:"urlbox obsaddr"},[addr,copy,open]),
-      el("div",{class:"fld",text:"Set up OBS once"}),
+      // Open while OBS isn't connected; folds away once it is (paintObsStatus), so a working
+      // setup isn't six steps long.
+      el("details",{class:"obshow",open:""},[
+      el("summary",{html:"How to add it to OBS <span class=\"chev\">&#8250;</span>"}),
       el("ol",{class:"obssteps"},[
         step("In OBS, click <b>+</b> under <b>Sources</b> and choose <b>Browser</b>."),
         step("Paste the address above into <b>URL</b>."),
@@ -7075,6 +7107,7 @@ if(!isOutput){
         step("Press <b>TAKE TO AIR</b> here to send your first look.")
       ]),
       el("p",{class:"hint",html:"Using it in several scenes? Add it once, then in each other scene choose <b>Add Existing</b>, so OBS keeps one copy."})
+      ])
     ]);
     // the card is rebuilt with the panels; paint it from the last answer straight away
     if(!SERVED||_obsState!==undefined) paintObsStatus(_obsState,stat);
@@ -7123,6 +7156,7 @@ if(!isOutput){
     if(!SERVED){ k="warn"; head="File mode."; msg=" This page was opened from disk, so OBS can't get live updates. Open the desktop app instead, or use the Standalone link at the foot of the page."; }
     else if(!s){ k="err"; head="The app's server isn't answering."; msg=" Close the app completely and open it again."; }
     else if(!s.clients){ k="err"; fix=true; head="OBS isn't connected."; msg=" Nothing you take reaches air until OBS has a Browser source at "+relayURL()+" (1920\u00d71080). Already added? Right-click it in OBS and choose Refresh."; }
+    else if(obsView(s).st==="browser"){ k="warn"; fix=true; head="Only a browser tab is showing the output."; msg=" OBS isn't listening, so takes won't reach the stream. Add a Browser source at "+relayURL()+" in OBS, or right-click the one you have and choose Refresh."; }
     else if(!s.hasProgram){ k="warn"; head="OBS is connected but has no look yet."; msg=" Press TAKE TO AIR to send one."; }
     const key=k+"|"+msg;
     if(bar._key===key) return;          // repainted every 2 s: leave the buttons alone unless it changed
@@ -7146,10 +7180,33 @@ if(!isOutput){
     if(!SERVED){ t="OBS: file mode"; tip="Opened from disk, so OBS gets no live updates from here. Use the Standalone link at the foot of the page, or open the desktop app."; }
     else if(_obsState===null){ k="err"; t="OBS: app server down"; tip="The app's built-in server isn't answering. Close the app and open it again."; }
     else if(_obsState===undefined){ k=_relayOk?"on":""; t="OBS: checking\u2026"; tip="Checking whether OBS is listening."; }
-    else if(!_obsState.clients){ k="warn"; t="OBS: not connected"; tip="No OBS Browser source is listening. Click for the setup steps."; }
-    else { k="on"; t="OBS: connected"; tip=_obsState.clients+" output"+(_obsState.clients===1?"":"s")+" listening at "+relayURL()+". Updates go out on every Take."; }
+    else { const v=obsView(_obsState);
+      if(v.st==="none"){ k="warn"; t="OBS: not connected"; tip="No OBS Browser source is listening. Click for the setup steps."; }
+      else if(v.st==="browser"){ k="warn"; t="OBS: not detected"; tip="The output is open in "+outsText(v)+", but no OBS Browser source is listening. Click for the setup steps. (Not using OBS? Ignore this.)"; }
+      else if(v.st==="sdi"){ k="on"; t="Output: SDI"; tip="The SDI output is running. No OBS Browser source is listening; add one if you also stream through OBS."; }
+      else if(v.st==="offair"){ k="warn"; t="OBS: not in live scene"; tip="OBS has the Browser source, but the scene on air doesn't show it. Takes still go out, and appear once a scene with the source is live."; }
+      else { k="on"; t="OBS: connected"; tip=outsText(v)+" listening at "+relayURL()+". Updates go out on every Take."; } }
     pill.className="relaypill"+(k?" "+k:""); txt.textContent=t; pill.title=tip;
-    setSetupAttn(SERVED&&(_obsState===null||(!!_obsState&&!_obsState.clients)));
+    setSetupAttn(SERVED&&(_obsState===null||(!!_obsState&&/^(none|browser)$/.test(obsView(_obsState).st))));
+  }
+  /* Reads /status: what is listening, and is it OBS? The relay sorts its outputs by what the
+     page reported (see outputVia). "other" is a page from before that, almost always an OBS
+     source that hasn't been refreshed since the app updated, so it counts as OBS. A relay
+     that doesn't sort (no `kinds`) is read the old way: any output means connected.
+     st: none | obs | offair (every OBS source said it isn't in the live scene) | sdi | browser */
+  function obsView(s){
+    const n=(s&&s.clients)|0, k=s&&s.kinds;
+    if(!n) return {st:"none",n};
+    if(!k) return {st:"obs",n,any:true};
+    const obs=(k.obs|0)+(k.other|0), sdi=k.sdi|0, browser=k.browser|0;
+    if(obs) return {st:((k.obs|0)>0&&!(k.other|0)&&(k.obsOff|0)===(k.obs|0))?"offair":"obs",n,obs,sdi,browser};
+    return {st:sdi?"sdi":"browser",n,obs:0,sdi,browser};
+  }
+  function outsText(v){
+    const pl=(c,w)=>c+" "+w+(c===1?"":"s");
+    if(v.any) return pl(v.n,"output");
+    const p=[]; if(v.obs) p.push(pl(v.obs,"OBS source")); if(v.browser) p.push(pl(v.browser,"browser tab")); if(v.sdi) p.push("the SDI output");
+    return p.length>1? p.slice(0,-1).join(", ")+" and "+p[p.length-1] : (p[0]||pl(v.n,"output"));
   }
   function paintObsStatus(s,node){
     _obsState=SERVED?(s||null):undefined;
@@ -7158,8 +7215,16 @@ if(!isOutput){
     let k,head,sub;
     if(!SERVED){ k="warn"; head="File mode"; sub="Opened straight from disk, so OBS can't get live updates. Use the Standalone link at the foot of the page, or open the desktop app."; }
     else if(!s){ k="err"; head="The app's server isn't answering"; sub="Close the app completely and open it again."; }
-    else if(!s.clients){ k="err"; head="OBS isn't connected yet"; sub="Nothing is listening. Follow the steps below. Already set up? In OBS, right-click the Browser source and choose Refresh."; }
-    else { k="ok"; head="OBS is connected"; sub=s.clients+" output"+(s.clients===1?"":"s")+" listening"+(s.hasProgram?", showing your last Take.":". Press TAKE TO AIR to send a look."); }
+    else { const v=obsView(s);
+      if(v.st==="none"){ k="err"; head="OBS isn't connected yet"; sub="Nothing is listening. Follow the steps below. Already set up? In OBS, right-click the Browser source and choose Refresh."; }
+      else if(v.st==="browser"){ k="warn"; head="Only a browser tab is listening"; sub="The output is open in "+outsText(v)+", not in OBS, so takes won't reach the stream. Add the Browser source in OBS with the steps below, or right-click it and choose Refresh."; }
+      else if(v.st==="sdi"){ k="warn"; head="OBS isn't connected"; sub="The SDI output is running"+(v.browser?" (and "+outsText({browser:v.browser})+")":"")+". If you also stream through OBS, follow the steps below."; }
+      else if(v.st==="offair"){ k="warn"; head="OBS has the source, but it isn't on air"; sub="The scene live in OBS doesn't include the Browser source. Takes still go out and show once a scene with it is live. To show graphics in every scene, add the source to each one with Add Existing."; }
+      else { k="ok"; head="OBS is connected"; sub=outsText(v)+" listening"+(s.hasProgram?", showing your last Take.":". Press TAKE TO AIR to send a look."); } }
+    // the setup steps fold away while OBS is connected, and open again when it isn't; set only
+    // when that changes, so steps the operator opened by hand stay open across the 2-s poll
+    const how=n.parentElement&&n.parentElement.querySelector(".obshow");
+    if(how){ const want=k!=="ok"; if(how._auto!==want){ how._auto=want; how.open=want; } }
     const key=k+"|"+sub; if(n._key===key) return; n._key=key;
     n.className="obsstat "+k; n.textContent="";
     n.append(el("span",{class:"os-dot"}),el("div",{class:"os-t"},[el("b",{text:head}),el("span",{text:sub})]));

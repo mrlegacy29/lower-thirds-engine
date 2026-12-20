@@ -304,7 +304,8 @@ ipcMain.handle("sdi:devices", async () => (sdi ? await sdi.listDevices() : []));
 ipcMain.handle("sdi:start",   async (_e, opts) => {
   if (!sdi) return sdiUnavailable();
   try {
-    const o = Object.assign({}, opts, { url: "http://localhost:" + PORT + "/output" });
+    // ?via=sdi: the relay counts this renderer as the SDI output, not as OBS (see /status)
+    const o = Object.assign({}, opts, { url: "http://localhost:" + PORT + "/output?via=sdi" });
     return await sdi.start(o);
   } catch (e) { return sdi.status(); }   // status already carries the human-readable error
 });
