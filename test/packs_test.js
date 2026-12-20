@@ -108,7 +108,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     ok('/packs lists every Christmas look file, each with its own name',
        !!xm && JSON.stringify(xm.looks.map(l => l.file)) === JSON.stringify(lookFiles) &&
        xm.looks.every(l => l.name === JSON.parse(fs.readFileSync(path.join(LOOK_DIR, l.file), 'utf8')).name));
-    ok('/packs lists the four OBS scenes', !!xm && xm.scenes.map(s => s.file).join() === 'frame.html,welcome.html,closing.html,snowfall.html');
+    ok('/packs lists the eight OBS scenes, in service order', !!xm && xm.scenes.map(s => s.file).join() === 'frame.html,preservice.html,welcome.html,countdown.html,candlelight.html,postservice.html,closing.html,snowfall.html');
   }
   {
     const r = await get(port, '/overlays/christmas/frame.html?style=santa');
@@ -121,9 +121,15 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     const js = await get(port, '/overlays/christmas/medallion.js', { 'Sec-Fetch-Site': 'cross-site', Origin: 'null' });
     ok('medallion.js loads for the sandboxed page (cross-site, Origin null)', js.status === 200 &&
        /^text\/javascript/.test(js.headers['content-type']) && js.body === fs.readFileSync(path.join(OVL_DIR, 'medallion.js'), 'utf8'));
-    for (const f of ['welcome.html', 'closing.html', 'snowfall.html']) {
+    for (const f of ['welcome.html', 'closing.html', 'snowfall.html', 'countdown.html', 'preservice.html', 'candlelight.html', 'postservice.html']) {
       const x = await get(port, '/overlays/christmas/' + f);
       ok('serves overlays/christmas/' + f, x.status === 200 && /sandbox allow-scripts/.test(x.headers['content-security-policy'] || ''));
+    }
+    // The Christmas Eve slates' shared script and style load for the sandboxed pages too.
+    for (const [f, type] of [['slate.js', /^text\/javascript/], ['slate.css', /^text\/css/]]) {
+      const x = await get(port, '/overlays/christmas/' + f, { 'Sec-Fetch-Site': 'cross-site', Origin: 'null' });
+      ok(f + ' loads for the sandboxed slates (cross-site, Origin null)', x.status === 200 && type.test(x.headers['content-type']) &&
+         x.body === fs.readFileSync(path.join(OVL_DIR, f), 'utf8'));
     }
     const lk = await get(port, '/looks/christmas/frame-santa.json');
     ok('a look is served as JSON, byte for byte', lk.status === 200 && /application\/json/.test(lk.headers['content-type']) &&
@@ -251,6 +257,42 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
       ok(f + ': theme, coin and snow offer the page\'s values', opts(sc, 'theme').join() === 'evergreen,candlelight' &&
          opts(sc, 'coin').join() === 'black,white' && opts(sc, 'snow').join() === 'on,off');
     }
+    // The Christmas Eve slates: their own settings, both tones (through slate.js), the frame
+    // styles frame.html draws, full screen or see-through, and the panel's place only when
+    // see-through.
+    const slateSrc = fs.readFileSync(path.join(OVL_DIR, 'slate.js'), 'utf8');
+    ok('slate.js reads tone=refined, bg=clear, place=lower and the frame styles', /S\.tone === "refined"/.test(slateSrc) &&
+       /S\.bg === "clear"/.test(slateSrc) && /S\.place === "lower"/.test(slateSrc) && /FRAMES\.includes\(S\.frame\)/.test(slateSrc));
+    for (const f of ['countdown.html', 'preservice.html', 'candlelight.html', 'postservice.html']) {
+      const src = fs.readFileSync(path.join(OVL_DIR, f), 'utf8');
+      const i = src.indexOf('const SETTINGS = {'); const body = src.slice(i, src.indexOf('};', i));
+      const SET = {}; for (const m of body.matchAll(/^\s+(\w+):\s+"([^"]*)"/gm)) SET[m[1]] = m[2];
+      const sc = man.scenes.find(s => s.file === f);
+      ok(f + ': is in the manifest', !!sc);
+      if (!sc) continue;
+      ok(f + ': every choice is one of the page\'s own settings', sc.params.every(p => p.key in SET));
+      ok(f + ': each text default is the page\'s own default', sc.params.filter(p => !p.options).every(p => String(p.default || '') === SET[p.key]));
+      ok(f + ': the page defaults to the classic tone, full screen, no frame, and runs on slate.js', SET.tone === 'classic' && SET.bg === 'full' &&
+         SET.frame === 'none' && SET.place === 'center' && /Slate\.settings\(SETTINGS\)/.test(src) && /Slate\.setup\(\)/.test(src));
+      ok(f + ': offers full screen or see-through, and the panel\'s place only when see-through', opts(sc, 'bg').join() === 'full,clear' &&
+         opts(sc, 'place').join() === 'center,lower' && JSON.stringify(sc.params.find(p => p.key === 'place').when) === '{"bg":["clear"]}');
+      ok(f + ': offers no edge frame, or any style frame.html draws', opts(sc, 'frame')[0] === 'none' &&
+         JSON.stringify(opts(sc, 'frame').slice(1)) === JSON.stringify(opts(frame, 'style')));
+      ok(f + ': both colours, and snow on or off', opts(sc, 'theme').slice().sort().join() === 'candlelight,evergreen' && opts(sc, 'snow').join() === 'on,off');
+      if (sc.params.some(p => p.key === 'coin')) ok(f + ': the coin is black or white', opts(sc, 'coin').join() === 'black,white');
+      if (sc.params.some(p => p.key === 'show')) ok(f + ': can take turns or hold any one of its four slides',
+        opts(sc, 'show').join() === 'all,1,2,3,4' && (src.match(/<section class="slide"/g) || []).length === 4 &&
+        opts(sc, 'secs').every(v => /^\d+$/.test(v)) && opts(sc, 'secs').includes(SET.secs));
+    }
+    {
+      const cd = man.scenes.find(s => s.file === 'countdown.html');
+      ok('the countdown runs 5 or 3 minutes, from when it is shown, and says what it shows at 0:00',
+         opts(cd, 'min').join() === '5,3' && /Refresh browser when scene becomes active/.test(cd.hint) && /0:00/.test(cd.hint) &&
+         cd.params.find(p => p.key === 'end').label === 'At 0:00');
+      const pre = man.scenes.find(s => s.file === 'preservice.html'), welcome = man.scenes.find(s => s.file === 'welcome.html');
+      ok('the Christmas Eve service starts at 17:00 (5 PM) on the welcome countdown and the pre-service loop',
+         welcome.params.find(p => p.key === 'time').default === '17:00' && pre.params.find(p => p.key === 'time').default === '17:00');
+    }
     const snow = man.scenes.find(s => s.file === 'snowfall.html');
     ok('snowfall amounts are numbers', opts(snow, 'amount').every(v => /^\d+$/.test(v)));
   }
@@ -265,10 +307,10 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     ok('the console has a "Seasonal packs" section', !!sec);
     ok('it asked the relay for /packs', log.fetched.includes('http://localhost:7777/packs'));
     const rows = sec ? [...sec.querySelectorAll('.pk-looks .pn')] : [];
-    ok('it lists the 28 Christmas looks (14 in each tone), without the "Christmas - " prefix', rows.length === 28 &&
+    ok('it lists the 36 Christmas looks (18 in each tone), without the "Christmas - " prefix', rows.length === 36 &&
        rows.some(r => r.textContent === 'Frame - Santa Suit') && rows.some(r => r.textContent === 'Frame - Santa Suit (Refined)') &&
        rows.every(r => !/^Christmas - /.test(r.textContent)));
-    ok('it offers the four OBS scenes', byPk(D, '__scene') && byPk(D, '__scene').options.length === 4);
+    ok('it offers the eight OBS scenes', byPk(D, '__scene') && byPk(D, '__scene').options.length === 8);
     ok('the frame address is built from its choices',
        urlOf(D) === 'http://localhost:7777/overlays/christmas/frame.html?tone=classic&style=ornaments&logo=bottomleft&badge=seal&coin=black');
 
@@ -346,7 +388,22 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     choose(W, D, '__scene', 'welcome.html');
     ok('and the welcome slate keeps its own', urlOf(D).includes('title=Midnight%20Mass'));
 
-    // Add all to my presets: one folder, 28 looks (both tones), no duplicates on a second run.
+    // A Christmas Eve countdown: the see-through panel's place shows only when see-through.
+    choose(W, D, '__scene', 'countdown.html');
+    ok('the countdown\'s address is built from its choices',
+       urlOf(D) === 'http://localhost:7777/overlays/christmas/countdown.html?tone=classic&min=5&theme=evergreen&bg=full&frame=none&coin=black&snow=on');
+    ok('full screen: no panel place to choose', !byPk(D, 'place'));
+    choose(W, D, 'bg', 'clear'); choose(W, D, 'min', '3'); choose(W, D, 'frame', 'santa');
+    ok('see-through: the panel\'s place appears, and the address says 3 minutes over the Santa frame', !!byPk(D, 'place') &&
+       urlOf(D) === 'http://localhost:7777/overlays/christmas/countdown.html?tone=classic&min=3&theme=evergreen&bg=clear&place=center&frame=santa&coin=black&snow=on');
+    choose(W, D, '__scene', 'preservice.html');
+    ok('the pre-service loop starts at 17:00 and takes turns every 10 seconds by default', /^http:\/\/localhost:7777\/overlays\/christmas\/preservice\.html\?/.test(urlOf(D)) &&
+       !/time=/.test(urlOf(D)) && /secs=10/.test(urlOf(D)) && /show=all/.test(urlOf(D)) && byPk(D, 'time').value === '17:00');
+    type(W, D, 'web', 'vwo.church');
+    ok('a website typed in goes into the address', /web=vwo\.church/.test(urlOf(D)));
+    choose(W, D, '__scene', 'welcome.html');
+
+    // Add all to my presets: one folder, 36 looks (both tones), no duplicates on a second run.
     const presetsBefore = lsJSON(W, 'pplt.presets.v2');
     const ownFolders = presetsBefore ? presetsBefore.folders.length : 1;
     log.confirms.length = 0; log.alerts.length = 0;
@@ -354,9 +411,9 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     addBtn().click(); await sleep(500);
     let lib = lsJSON(W, 'pplt.presets.v2');
     let xf = lib && lib.folders.find(f => f.name === 'Christmas');
-    ok('"Add all" makes a Christmas folder with all 28 looks', !!xf && xf.items.length === 28 && lib.folders.length === ownFolders + 1);
+    ok('"Add all" makes a Christmas folder with all 36 looks', !!xf && xf.items.length === 36 && lib.folders.length === ownFolders + 1);
     ok('…named as the looks are named, without a connection inside', xf && xf.items.every(it => /^Christmas - /.test(it.name) && it.config && !it.config.conn && it.config.elements.length > 0));
-    ok('…with no confirm the first time, and a note of what it did', log.confirms.length === 0 && /28 added/.test(log.alerts[0] || ''));
+    ok('…with no confirm the first time, and a note of what it did', log.confirms.length === 0 && /36 added/.test(log.alerts[0] || ''));
     // the operator keeps something of their own in that folder
     xf.items.push({ id: 'mine1', name: 'My own Christmas look', config: xf.items[0].config });
     const safe3 = xf.items[3].config.out.safe, id3 = xf.items[3].id;
@@ -369,13 +426,13 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     add3.click(); await sleep(500);
     lib = lsJSON(b3.W, 'pplt.presets.v2');
     xf = lib.folders.find(f => f.name === 'Christmas');
-    ok('a second "Add all" asks before refreshing same-named looks', b3.log.confirms.length === 1 && /28 look\(s\)/.test(b3.log.confirms[0]));
-    ok('…and refreshes them in place: still 28, plus the operator\'s own', xf.items.length === 29 && lib.folders.filter(f => f.name === 'Christmas').length === 1 &&
+    ok('a second "Add all" asks before refreshing same-named looks', b3.log.confirms.length === 1 && /36 look\(s\)/.test(b3.log.confirms[0]));
+    ok('…and refreshes them in place: still 36, plus the operator\'s own', xf.items.length === 37 && lib.folders.filter(f => f.name === 'Christmas').length === 1 &&
        xf.items.some(it => it.id === 'mine1'));
     ok('…restoring the bundled version of a changed one, under the same id', xf.items[3].id === id3 && xf.items[3].config.out.safe === safe3);
     b3.D.querySelector('#viewSwitch button[data-view="simple"]').click(); await sleep(50);
     const tiles = [...b3.D.querySelectorAll('#opLookGrid .ol-tile .t-sub')].filter(x => x.textContent === 'Christmas').length;
-    ok('the looks are operator-view tiles too', tiles === 29);
+    ok('the looks are operator-view tiles too', tiles === 37);
     b3.D.querySelector('#viewSwitch button[data-view="builder"]').click(); await sleep(50);
     b3.log.confirms.length = 0; b3.log.confirmAnswer = false;
     [...packSec(b3.D).querySelectorAll('button')].find(b => /Add all to my presets/.test(b.textContent)).click(); await sleep(500);

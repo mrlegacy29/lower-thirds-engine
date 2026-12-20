@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Christmas Eve - Pre-service loop</title>
+<!--
+  Slides that take turns before the service, for OBS. 1920x1080, works offline.
+
+    1  Welcome to Christmas Eve at Victory World Outreach
+    2  The service begins at 5:00 PM - with a live countdown to it ("time", 24-hour)
+    3  Please find a seat and silence your phones
+    4  Connect & give - your website and how to give ("web", "give"); left out when both
+       are blank
+
+  Set your details in SETTINGS below, OR override any of them on the URL, e.g.
+    preservice.html?time=17:00&web=ourchurch.org&give=Text%20GIVE%20to%2012345&secs=10
+
+  secs   : seconds each slide stays up (8, 10, 15 or 20)
+  show   : all (take turns) or 1, 2, 3, 4 - hold that one slide
+  theme, tone, bg, place, frame, logo, coin, snow: as countdown.html
+  Needs slate.js, slate.css and medallion.js beside it (and frame.html for a frame).
+-->
+<link rel="stylesheet" href="slate.css">
+<script src="medallion.js"></script>
+<script src="slate.js"></script>
+</head>
+<body>
+<div class="lines"></div>
+<main><div class="card fade" id="card">
+  <div class="rule"></div>
+  <div class="slides">
+    <section class="slide" id="s1">
+      <div class="label" id="welcome"></div>
+      <h1 id="title"></h1>
+      <div class="sub" id="at"></div>
+    </section>
+    <section class="slide" id="s2">
+      <div class="label" id="begins"></div>
+      <h1 id="time"></h1>
+      <div class="line strong" id="left"></div>
+    </section>
+    <section class="slide" id="s3">
+      <div class="label">Before we begin</div>
+      <h1>Please find a seat</h1>
+      <div class="sub">and silence your phones</div>
+    </section>
+    <section class="slide" id="s4">
+      <div class="label">Stay connected</div>
+      <h1>Connect &amp; give</h1>
+      <div class="line strong" id="web"></div>
+      <div class="line" id="give"></div>
+    </section>
+  </div>
+</div></main>
+
+<script>
+/* ===================== SETTINGS - edit these ===================== */
+const SETTINGS = {
+  theme:   "evergreen",                 // "evergreen" or "candlelight"
+  tone:    "classic",                   // "classic" or "refined" (the quieter slate)
+  church:  "Victory World Outreach",
+  title:   "Christmas Eve",
+  service: "Candlelight Service",
+  time:    "17:00",                     // 24-hour start time today; "" leaves slide 2 out
+  web:     "",                          // e.g. "ourchurch.org"
+  give:    "",                          // e.g. "Give online at ourchurch.org/give"
+  secs:    "10",                        // seconds per slide
+  show:    "all",                       // "all", or 1-4 to hold one slide
+  bg:      "full",                      // "full" or "clear" (see-through)
+  place:   "center",                    // see-through panel: "center" or "lower"
+  frame:   "none",                      // "none" or an edge frame style
+  logo:    "on",                        // the church medallion on the rule ("off" = a star)
+  coin:    "black",                     // "black" or "white"
+  snow:    "on",
+};
+/* ================================================================= */
+
+const S = Slate.settings(SETTINGS);
+Slate.setup();
+const $ = (id) => document.getElementById(id);
+Slate.text("welcome", "Welcome to");
+Slate.text("title", S.title);
+Slate.text("at", S.church ? "at " + S.church : "");
+Slate.text("begins", (S.service || "The service") + " begins at");
+Slate.text("time", Slate.ampm(S.time));
+Slate.text("web", S.web);
+Slate.text("give", S.give);
+$("s2").hidden = !Slate.ampm(S.time);
+$("s4").hidden = !S.web && !S.give;
+
+// Slide 2 counts down to the start; once it is past, the line goes.
+function tick() {
+  const left = Slate.until(S.time);
+  Slate.text("left", left > 0 ? "in " + Slate.clock(left) : "");
+}
+tick(); setInterval(tick, 250);
+Slate.fitAll();
+Slate.rotate([...document.querySelectorAll(".slide")], S.secs, S.show === "all" ? 0 : S.show);
+</script>
+</body>
+</html>

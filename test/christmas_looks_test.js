@@ -22,6 +22,10 @@
 //     frame.html's REFINED_STYLES colours (a shade deeper than classic), a slim gold rule
 //     and no outline; the framed ones carry the refined plate (plates/<style>-refined.svg),
 //     cut from frame.html?tone=refined and just as current;
+//   - every look has a Song lyric layer (a Text layer on the live slide, centred, shipping
+//     off), on the plate's lane in the framed looks, in the plate's own colours;
+//   - the two palettes also come text only (<palette>[-framed]-text.json): no panel, border
+//     or rule, only a soft shadow behind the words, the framed ones on the frame's lanes;
 //   - frame.html draws one border for every scene (no lyrics panel any more), Classic unless
 //     tone=refined asks otherwise;
 //   - the overlay pages' scripts parse.
@@ -35,6 +39,9 @@ const OVL_DIR = path.join(ROOT, 'overlays', 'christmas');
 
 let pass = 0, fail = 0;
 const ok = (n, c) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n); c ? pass++ : fail++; };
+// A Song lyric is a Text layer: its lines come from ProPresenter's slide, so a text layer keeps
+// its line breaks (it used to run "Silent night, holy night All is calm" into one line).
+ok('lt.html: a text layer keeps its line breaks (.t-text white-space: pre-line)', /\.t-text\{white-space:pre-line\}/.test(html));
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const errors = [];
 const boot = (url) => new JSDOM(html, {
@@ -64,9 +71,10 @@ function lost(src, dst, at, out) {
   const CLASSIC = ['candlelight-framed.json', 'candlelight.json', 'evergreen-gold-framed.json', 'evergreen-gold.json',
      'frame-candycane.json', 'frame-lights.json', 'frame-ornaments-emerald.json', 'frame-ornaments-midnight.json',
      'frame-ornaments-onyx.json', 'frame-ornaments-royal.json', 'frame-ornaments-snow.json', 'frame-ornaments.json',
-     'frame-santa.json', 'frame-tinsel.json'];
+     'frame-santa.json', 'frame-tinsel.json',
+     'candlelight-text.json', 'candlelight-framed-text.json', 'evergreen-gold-text.json', 'evergreen-gold-framed-text.json'];
   const twin = (f) => f.replace(/\.json$/, '-refined.json');
-  ok('both palettes (plain and framed), all five decorated frames and the ornaments colourways are present, each with its Refined twin',
+  ok('both palettes (plain and framed, plated and text only), all five decorated frames and the ornaments colourways are present, each with its Refined twin',
      JSON.stringify(files) === JSON.stringify(CLASSIC.concat(CLASSIC.map(twin)).sort()));
 
   // Generator and committed files agree.
@@ -158,6 +166,34 @@ function lost(src, dst, at, out) {
        byType('clock').visible === false && byType('logo').visible === false && byType('qr').visible === false);
     ok(f + ': countdown stays up through ProPresenter clears', byType('clock').clearImmune === true);
     ok(f + ': scripture follows the live slide', byType('scripture').source.kind === 'live');
+    // The carols: a Song is a Text layer on the live slide, centred, shipping off.
+    {
+      const song = byType('text'), rawSong = raw.config.elements.find(e => e.type === 'text');
+      ok(f + ': has a Song lyric layer on the live slide, centred, shipping OFF', !!song && song.name === 'Song lyric' &&
+         song.source.kind === 'live' && song.visible === false && song.box.align === 'center' &&
+         /Silent night/.test(song.content.text) && song.style.text.maxLines === 2 && song.style.text.size >= 34);
+      ok(f + ': a long verse of a carol shrinks to fit rather than being cut off', !!rawSong && !!rawSong.fit && rawSong.fit.on === true && rawSong.fit.min >= 50);
+      ok(f + ': the song sits along the foot of the screen', !!rawSong && rawSong.layout.y >= 800 && rawSong.layout.y + rawSong.layout.h >= 1000 &&
+         Math.abs(rawSong.layout.x + rawSong.layout.w / 2 - 960) <= 1);
+    }
+    // Text only: no panel, border, rule or box shadow - only the soft shadow behind the words.
+    if (/-text(-refined)?\.json$/.test(f)) {
+      const boxed = raw.config.elements.filter(e => e.box);
+      const shadowOf = (e) => { const m = /^data:image\/svg\+xml;base64,(.+)$/.exec(e.box.mediaSrc || ''); return m ? Buffer.from(m[1], 'base64').toString('utf8') : ''; };
+      ok(f + ': is named text only', /Text only(, Refined)?\)$/.test(raw.name));
+      ok(f + ': text only - every layer is words with no panel, border, rule or box shadow', boxed.length >= 6 &&
+         boxed.every(e => e.box.style === 'minimal' && e.box.opacity === 0 && !e.box.border && !e.box.accent && !e.box.shadow));
+      ok(f + ': text only - a soft shadow in the palette\'s own dark colour sits behind the words, and can be turned down', boxed.every(e =>
+         /<mask /.test(shadowOf(e)) && !/<filter/.test(shadowOf(e)) && shadowOf(e).includes(cfg.theme.panel) && e.box.mediaFit === 'stretch' && e.box.mediaOpacity === 1));
+      if (/-framed-text/.test(f)) {
+        const P = GEOM.plate, L = byType('scripture').layout;
+        ok(f + ': framed text only - the verse keeps the plate\'s lane, clear of the bottom band', L.x === P.x - P.margin && L.y === P.top - P.margin &&
+           L.y + L.h === 1080 && byType('scripture').box.valign === 'bottom' && byType('scripture').box.padY >= GEOM.band + 12);
+        const hits = cfg.elements.filter(e => e.type !== 'scripture' && e.type !== 'text').filter(e => { const o = e.layout;
+          return o.x < L.x + L.w && o.x + o.w > L.x && o.y < L.y + L.h && o.y + o.h > L.y; }).map(e => e.type);
+        ok(f + ': framed text only - the other layers stay clear of that lane' + (hits.length ? ' — ' + hits.join(',') : ''), hits.length === 0);
+      }
+    }
     // The layers that ship ON never land on each other. Two did: in the plain looks the name
     // bar sat inside the verse plate's box, so "Pastor Name" was painted over the scripture;
     // in the framed ones the reference list ended on the name bar's line, so two or more
@@ -186,7 +222,9 @@ function lost(src, dst, at, out) {
       ok(f + ': same boxes as its classic twin (switching tone moves nothing)',
          JSON.stringify(raw.config.elements.map(e => [e.id, e.type, e.layout])) === JSON.stringify(classic.config.elements.map(e => [e.id, e.type, e.layout])));
       ok(f + ': theme is frame.html\'s refined glass and accent', !!r && cfg.theme.panel === r.glass && cfg.theme.accent === r.accent);
-      const plated = raw.config.elements.filter(e => e.box && !e.box.mediaSrc);
+      // (Text only has no panels; a framed song stands in for the plate, in its colours.)
+      const plated = raw.config.elements.filter(e => e.box && !e.box.mediaSrc && !(e.type === 'text' && /-framed|^frame-/.test(f)));
+      if (!/-text-refined\.json$/.test(f))
       ok(f + ': every panel has a slim gold rule and no outline', plated.length >= 4 &&
          plated.every(e => e.box.opacity < 0.94 && e.box.border === false && (!e.box.accent || e.box.accentW <= 3)));
     }
@@ -233,8 +271,20 @@ function lost(src, dst, at, out) {
       const body = scr.style.body, refH = scr.style.ref.size * 1.75;
       ok(f + ': plate holds a three-line verse at a readable size',
          body.maxLines >= 3 && body.size >= 30 && (1080 - b.padY) - (P.top + 20) >= refH + body.maxLines * body.size * body.lh);
-      // Nothing else in the look lands on the plate.
-      const hits = cfg.elements.filter(e => e !== scr).filter(e => {
+      // The song takes the plate's place when the carols are on: the plate's own lane, its own
+      // colours and outline, rising out of the bottom border - without carrying its art twice.
+      {
+        const sg = byType('text'), sl = sg.layout, sb = sg.box, C = R ? REFINED_STYLES[style] : theme;
+        ok(f + ': the song stands where the plate stands, its top corners on screen and its foot past the bottom',
+           sl.x === P.x && sl.w === P.w && sl.y === P.top && sl.y + sl.h > 1080 && sb.radius === P.radius &&
+           sg.anim.in === 'fly' && sg.anim.angle === 90 && sl.y + sg.anim.dist >= 1080);
+        ok(f + ': the song wears the plate\'s own colours and outline, and no second copy of its picture',
+           !sb.mediaSrc && sb.opacity === 1 && sb.border === true && sb.fill2 === (R ? C.glass : C.panel) &&
+           sb.borderColor === (R ? (C.edge || C.accent) : C.plate.color));
+        ok(f + ': the song\'s words sit above the bottom band', sb.valign === 'bottom' && sl.y + sl.h - sb.padY <= 1080 - GEOM.band - 8);
+      }
+      // Nothing else in the look lands on the plate (the song, off, is the plate's stand-in).
+      const hits = cfg.elements.filter(e => e !== scr && e.type !== 'text').filter(e => {
         const o = e.layout;
         return o.x < L.x + L.w && o.x + o.w > L.x && o.y < L.y + L.h && o.y + o.h > L.y;
       }).map(e => e.type);
@@ -301,7 +351,8 @@ function lost(src, dst, at, out) {
   }
 
   // Overlay scenes: the inline script must parse, and the settings block must be there.
-  for (const f of ['welcome.html', 'closing.html', 'snowfall.html', 'frame.html']) {
+  for (const f of ['welcome.html', 'closing.html', 'snowfall.html', 'frame.html',
+                   'countdown.html', 'preservice.html', 'candlelight.html', 'postservice.html']) {
     const src = fs.readFileSync(path.join(OVL_DIR, f), 'utf8');
     const m = src.match(/<script>([\s\S]*)<\/script>/);
     const chk = path.join(tmp, f + '.js');
@@ -309,6 +360,24 @@ function lost(src, dst, at, out) {
     let parsed = true; try { execFileSync('node', ['--check', chk], { stdio: 'pipe' }); } catch (e) { parsed = false; }
     ok(f + ': script parses', parsed);
     ok(f + ': no color-mix() (older OBS builds cannot render it)', !/color-mix\(/.test(src));
+  }
+
+  // The Christmas Eve slates share slate.js and slate.css: both parse/load, and avoid what
+  // older OBS builds can't draw.
+  {
+    const sj = fs.readFileSync(path.join(OVL_DIR, 'slate.js'), 'utf8'), sc = fs.readFileSync(path.join(OVL_DIR, 'slate.css'), 'utf8');
+    const chk = path.join(tmp, 'slate.check.js'); fs.writeFileSync(chk, sj);
+    let parsed = true; try { execFileSync('node', ['--check', chk], { stdio: 'pipe' }); } catch (e) { parsed = false; }
+    ok('slate.js parses', parsed);
+    ok('slate.css and slate.js use no color-mix()', !/color-mix\(/.test(sc) && !/color-mix\(/.test(sj));
+    for (const f of ['countdown.html', 'preservice.html', 'candlelight.html', 'postservice.html']) {
+      const src = fs.readFileSync(path.join(OVL_DIR, f), 'utf8');
+      ok(f + ': loads slate.css and slate.js from its own folder', /<link rel="stylesheet" href="slate\.css">/.test(src) && /<script src="slate\.js"><\/script>/.test(src));
+    }
+    ok('the slates that carry the medallion load it from their own folder', ['countdown.html', 'preservice.html', 'postservice.html'].every(f =>
+       /<script src="medallion\.js"><\/script>/.test(fs.readFileSync(path.join(OVL_DIR, f), 'utf8'))));
+    ok('the slates\' edge frames are frame.html\'s own styles', JSON.stringify(Function(sj.match(/const FRAMES = (\[[\s\S]*?\]);/)[0] + '; return FRAMES;')().slice().sort()) ===
+       JSON.stringify(Object.keys(FRAME_STYLES).sort()));
   }
 
   ok('nothing threw', errors.length === 0);
