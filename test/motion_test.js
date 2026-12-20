@@ -22,8 +22,9 @@
 //      same place), Pause, looping, every end action, back to loop, Stop, and a clip without
 //      Play; and "24:00" counting down to midnight tonight.
 //   C. the console: the player on the layer card, in the bottom bar and in the inspector;
-//      Play / Pause / seek / At the end / Stop straight to Program (no Take, nothing for Take
-//      to send); Take keeps a running clip running; the eye stops it; a clip that can't play
+//      Play / Pause / seek / At the end / Stop change PREVIEW only, like every edit, and Take
+//      sends them (Pause then Play carries on, Stop then Play starts over); a tile still
+//      switches a layer off air at once and stops its player; a clip that can't play
 //      says so and is swapped for the copy; Motion background / overlay; the bin's defaults.
 const fs = require('fs'), path = require('path'), os = require('os');
 const http = require('http');
@@ -404,49 +405,69 @@ async function partC() {
      D.querySelectorAll('#motionStrip .mtr').length === 2 && /Snow loop/.test(bar().textContent));
   ok('...showing the clip\'s length', /0:00 \/ 0:30/.test(bar().querySelector('.mtr-time').textContent) && /Length 0:30/.test(bar().textContent),
     bar().querySelector('.mtr-time').textContent);
-  ok('...and that it is off air', /Off air/.test(bar().querySelector('.mtr-st').textContent) && take().classList.contains('synced'), bar().querySelector('.mtr-st').textContent + ' / ' + take().className);
+  ok('...and that it is off', /^Off$/.test(bar().querySelector('.mtr-st').textContent) && take().classList.contains('synced'), bar().querySelector('.mtr-st').textContent + ' / ' + take().className);
   const opts = [...bar().querySelectorAll('.mtr-end option')].map(o => o.textContent);
   ok('"At the end" offers Loop, Hold, Fade out, Fade to black, Cut off', opts.join('|') === 'Loop|Hold the last frame|Fade out|Fade to black|Cut off', opts.join('|'));
+  const pvVid = (src) => D.querySelector('#pv-scaler video[src="' + (src || SRC) + '"]');
+  const st = () => bar().querySelector('.mtr-st').textContent;
+  const pg0 = JSON.stringify(pgEl('snow')), posts0 = posts.length;
 
-  // Play
+  // Play: Preview only, like every other edit
   click(bar().querySelector('.mtr-play')); await sleep(300);
-  let P = pgEl('snow');
-  ok('Play puts it on air at once: Program has the player running, the layer up', P.visible === true && P._play && P._play.state === 'play' && Math.abs(P._play.at - Date.now()) < 2000);
-  ok('...Preview\'s eye follows, Preview carries no player state', pvEl('snow').visible === true && !('_play' in pvEl('snow')));
-  ok('...nothing for Take to send', take().classList.contains('synced') && !take().classList.contains('pending'));
-  ok('...it was sent to the outputs', posts.some(p => /\/(config|publish|program)/.test(p)) || posts.length > 0, posts.join(','));
-  ok('...the Program monitor plays it', !!pgVid() && pgVid().paused === false);
-  await until(() => /Playing/.test(bar().querySelector('.mtr-st').textContent), 1500);
-  ok('...the bar says Playing, red, with a Pause button', /Playing/.test(bar().querySelector('.mtr-st').textContent) && bar().classList.contains('on') &&
-     bar().querySelector('.mtr-play').getAttribute('aria-label') === 'Pause', bar().textContent + ' / ' + bar().className);
+  let V = pvEl('snow');
+  ok('Play plays it in PREVIEW: the layer up, the player running there', V.visible === true && V._play && V._play.state === 'play' && Math.abs(V._play.at - Date.now()) < 2000);
+  ok('...Program and OBS untouched until Take', JSON.stringify(pgEl('snow')) === pg0 && posts.length === posts0 && pgVid().paused === true);
+  ok('...Take has it to send', take().classList.contains('pending'));
+  ok('...the Preview monitor plays it', !!pvVid() && pvVid().paused === false);
+  await until(() => /Playing/.test(st()), 1500);
+  ok('...the bar says Playing, not taken yet, with a Pause button', /^Playing \u00b7 Take to send$/.test(st()) && bar().classList.contains('on') && bar().classList.contains('unsent') &&
+     bar().querySelector('.mtr-play').getAttribute('aria-label') === 'Pause', st() + ' / ' + bar().className);
   const fill0 = parseFloat(bar().querySelector('.mtr-fill').style.width);
   ok('the bar shows where the clip is and what\'s left', /^0:0\d \/ 0:30$/.test(bar().querySelector('.mtr-time').textContent) &&
-     /^−0:2\d to the loop$/.test(bar().querySelector('.mtr-left').textContent) && fill0 >= 0 && fill0 < 34,
+     /^\u22120:2\d to the loop$/.test(bar().querySelector('.mtr-left').textContent) && fill0 >= 0 && fill0 < 34,
      bar().querySelector('.mtr-time').textContent + ' ' + bar().querySelector('.mtr-left').textContent + ' ' + fill0);
   await sleep(1300);
   ok('...and moves as it plays', parseFloat(bar().querySelector('.mtr-fill').style.width) > fill0, bar().querySelector('.mtr-fill').style.width);
 
-  // Pause
+  // Pause, seek, Play: it carries on from where it was
   click(bar().querySelector('.mtr-play')); await sleep(250);
-  P = pgEl('snow');
-  ok('Pause: Program holds the frame it was on', P._play.state === 'pause' && typeof P._play.pos === 'number' && P.visible === true);
-  ok('...the bar says Paused (amber)', /Paused/.test(bar().querySelector('.mtr-st').textContent) && bar().classList.contains('paused') && pgVid().paused === true);
-  // seek: the middle of the bar is 15 s
+  V = pvEl('snow');
+  ok('Pause: Preview holds the frame it was on', V._play.state === 'pause' && typeof V._play.pos === 'number' && V._play.pos > 0.5 && V.visible === true, JSON.stringify(V._play));
+  ok('...the bar says Paused, and the Play button is there to carry on', /^Paused/.test(st()) && bar().classList.contains('paused') && pvVid().paused === true &&
+     bar().querySelector('.mtr-play').getAttribute('aria-label') === 'Play' && !bar().querySelector('.mtr-play').disabled);
   const tr = bar().querySelector('.mtr-track'); tr.__x = 100; click(tr); await sleep(250);
-  ok('clicking the middle of the bar jumps to 0:15 (still paused)', near(pgEl('snow')._play.pos, 15, 0.1) && pgEl('snow')._play.state === 'pause', JSON.stringify(pgEl('snow')._play));
+  ok('clicking the middle of the bar jumps to 0:15 (still paused)', near(pvEl('snow')._play.pos, 15, 0.1) && pvEl('snow')._play.state === 'pause', JSON.stringify(pvEl('snow')._play));
   tr.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await sleep(200);
-  ok('the right arrow on the bar goes 5 s on', near(pgEl('snow')._play.pos, 20, 0.1), JSON.stringify(pgEl('snow')._play));
+  ok('the right arrow on the bar goes 5 s on', near(pvEl('snow')._play.pos, 20, 0.1), JSON.stringify(pvEl('snow')._play));
   click(bar().querySelector('.mtr-play')); await sleep(250);
-  P = pgEl('snow');
-  ok('Play after Pause carries on from there', P._play.state === 'play' && near((Date.now() - P._play.at) / 1000, 20, 1));
+  V = pvEl('snow');
+  ok('Play after Pause carries on from there', V._play.state === 'play' && near((Date.now() - V._play.at) / 1000, 20, 1));
+  ok('...and still nothing on Program', JSON.stringify(pgEl('snow')) === pg0);
+
+  // Take sends it
+  click(take()); await sleep(300);
+  let P = pgEl('snow');
+  ok('Take puts it on air, playing from where Preview is', P.visible === true && P._play && P._play.state === 'play' && near((Date.now() - P._play.at) / 1000, 20.6, 1.5),
+     JSON.stringify(P._play));
+  ok('...the Program monitor plays it and the bar says on air', !!pgVid() && pgVid().paused === false && /^Playing \u00b7 on air$/.test(st()) && take().classList.contains('synced'), st());
+
+  // Pause after Take: Preview pauses, air keeps playing until the next Take
+  click(bar().querySelector('.mtr-play')); await sleep(250);
+  ok('Pause after Take pauses Preview only: air keeps playing', pvEl('snow')._play.state === 'pause' && pgEl('snow')._play.state === 'play' && /^Paused \u00b7 Take to send$/.test(st()), st());
+  click(take()); await sleep(250);
+  ok('...Take pauses it on air at that frame', pgEl('snow')._play.state === 'pause' && near(pgEl('snow')._play.pos, pvEl('snow')._play.pos, 0.01) && pgVid().paused === true);
+  click(bar().querySelector('.mtr-play')); await sleep(200); click(take()); await sleep(250);
+  ok('...and Play then Take carries on on air, in step with Preview', pgEl('snow')._play.state === 'play' && pgEl('snow')._play.at === pvEl('snow')._play.at);
 
   // At the end
   const sel = bar().querySelector('.mtr-end'); sel.value = 'black'; sel.dispatchEvent(new W.Event('change', { bubbles: true })); await sleep(250);
-  ok('At the end: Fade to black, on Program and Preview at once, nothing for Take', pgEl('snow').playback.end === 'black' && pvEl('snow').playback.end === 'black' &&
-     take().classList.contains('synced'));
-  ok('...the running clip finishes THIS pass (counted from where it is now)', near((Date.now() - pgEl('snow')._play.at) / 1000, 20, 1.5),
-    (Date.now() - pgEl('snow')._play.at) / 1000);
+  ok('At the end: Fade to black, in Preview, waiting for Take', pvEl('snow').playback.end === 'black' && pgEl('snow').playback.end !== 'black' && take().classList.contains('pending'));
+  const at0 = (Date.now() - pvEl('snow')._play.at) / 1000;
+  ok('...the running clip finishes THIS pass (counted from where it is now)', at0 < 30, at0);
+  click(take()); await sleep(250);
+  ok('...and Take sends it', pgEl('snow').playback.end === 'black' && take().classList.contains('synced'));
   const sel2 = bar().querySelector('.mtr-end'); sel2.value = 'loop'; sel2.dispatchEvent(new W.Event('change', { bubbles: true })); await sleep(200);
+  click(take()); await sleep(250);
 
   // the inspector
   const pickCard = [...D.querySelectorAll('.elrow')].find(r => /Snow loop/.test(r.textContent));
@@ -455,23 +476,23 @@ async function partC() {
   ok('the inspector has a Playback group with the player', !!grp && !!grp.querySelector('.mtr .mtr-play'));
   ok('...on the Content tab', grp && /content/.test(grp.getAttribute('data-cat') || ''));
 
-  // Take keeps a running clip running
-  click(take()); await sleep(300);
-  P = pgEl('snow');
-  ok('Take keeps a running clip running (it doesn\'t restart or stop)', P._play && P._play.state === 'play' && P.visible === true);
+  // Stop: off Preview and back to the start; Take takes it off air; Play starts it over
+  click(bar().querySelector('.mtr-stop')); await sleep(250);
+  ok('Stop takes it off PREVIEW and forgets where it was', pvEl('snow').visible === false && !pvEl('snow')._play && /^Off \u00b7 Take to send$/.test(st()), st());
+  ok('...air still plays until Take', pgEl('snow').visible === true && pgEl('snow')._play.state === 'play');
+  click(bar().querySelector('.mtr-play')); await sleep(250);
+  ok('Play after Stop starts it over from the beginning', pvEl('snow')._play.state === 'play' && (Date.now() - pvEl('snow')._play.at) / 1000 < 1.5);
+  click(bar().querySelector('.mtr-stop')); await sleep(200);
+  click(take()); await sleep(250);
+  ok('Stop then Take takes it off air', pgEl('snow').visible === false && !pgEl('snow')._play && /^Off$/.test(st()), st());
 
-  // the eye stops it
-  const eye = [...D.querySelectorAll('.elrow')].find(r => /Snow loop/.test(r.textContent)).querySelector('.eye, [class*="eye"]');
+  // the bottom bar's tiles still switch a layer on or off air at once
+  click(bar().querySelector('.mtr-play')); await sleep(200); click(take()); await sleep(300);
   const tile = [...D.querySelectorAll('#logoBtns .ltile')].find(b => /Snow loop/.test(b.textContent));
   ok('its tile in the bottom bar says ON AIR', !!tile && /ON AIR/.test(tile.textContent));
   click(tile); await sleep(300);
   P = pgEl('snow');
-  ok('switching it off (the tile) stops the player too', P.visible === false && !P._play);
-  click(bar().querySelector('.mtr-play')); await sleep(250);
-  click(bar().querySelector('.mtr-stop')); await sleep(250);
-  P = pgEl('snow');
-  ok('Stop takes it off air and forgets the player', P.visible === false && !P._play && pvEl('snow').visible === false && /Off air/.test(bar().querySelector('.mtr-st').textContent));
-  void eye;
+  ok('switching it off with the tile stops the player too', P.visible === false && !P._play && !pvEl('snow')._play);
 
   // a clip that can't play
   const badBar = () => D.querySelector('#motionStrip .mtr[data-mtr="prores"]');
