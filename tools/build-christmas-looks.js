@@ -185,7 +185,11 @@ function look(p, framed) {
     },
     {
       id: 'xHistory', type: 'history', name: 'Scripture reference list',
-      layout: { x: 120, y: 330, w: 620, h: 350 },
+      // Stacked so the layers that ship on never land on each other: the verse plate along
+      // the bottom, the name bar on top of it, this list above that, the message title at
+      // the top. The name bar used to sit INSIDE the verse plate's box (830 in 700-1000), so
+      // with a verse up "Pastor Name" was painted over the scripture.
+      layout: { x: 120, y: 246, w: 620, h: 262 },
       source: { kind: 'history' },
       content: { heading: 'Tonight’s Readings', max: 5, order: 'new' },
       style: {
@@ -197,7 +201,7 @@ function look(p, framed) {
     },
     {
       id: 'xName', type: 'name', name: 'Name / title',
-      layout: { x: 120, y: 830, w: 860, h: 160 },
+      layout: { x: 120, y: 524, w: 860, h: 160 },
       source: { kind: 'manual' },
       content: { name: 'Pastor Name', title: 'Lead Pastor' },
       style: {
@@ -311,8 +315,13 @@ function look(p, framed) {
     const above = (type, l) => Object.assign(elements.find(e => e.type === type).layout, l, { y: lane - l.h });
     above('clock', { x: 1420, h: 170 });
     above('qr', { x: 1540, h: 360 });
-    above('history', { x: 120, h: 350 });
     above('name', { x: 90, w: 760, h: 150 });
+    // The reference list stacks ABOVE the name bar, not behind it. Both live in the left of
+    // the lane, and with the list ending on the lane too, two or more readings ran down under
+    // "Pastor Name" (seen in v1.14.0's output: Isaiah 9:6 and John 3:16 hidden behind it).
+    // 300px holds the heading and the five readings it keeps.
+    { const nm = elements.find(e => e.type === 'name').layout;
+      Object.assign(elements.find(e => e.type === 'history').layout, { x: 120, h: 300, y: nm.y - 16 - 300 }); }
     // And clear of the frame's medallion badge, which can sit in either top corner
     // (frame.html &logo=topleft / topright) and reaches about 190px in from the side: the
     // message title starts past it on the left, the greeting ends short of it on the right.

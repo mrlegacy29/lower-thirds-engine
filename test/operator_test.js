@@ -189,6 +189,40 @@ let pass=0,fail=0; const ok=(n,c)=>{console.log((c?'PASS':'**FAIL**')+'  '+n);c?
   // they need a FRESH boot, and by this point this suite has already added a live Name
   // element and configured a host, so both would assert against the wrong state)
 
+  /* ---- pack looks: the tile doesn't repeat the folder name ---- */
+  // "Christmas - Framed - Candlelight" in a folder named "Christmas" reads "Framed - Candlelight",
+  // with "Christmas" underneath and the full name on hover. A look whose name only happens to
+  // contain a dash, or starts with another word, keeps its whole name.
+  {
+    const cfg={elements:[]};
+    const d2=new JSDOM(html,{url:'http://localhost:7777/',runScripts:"dangerously",pretendToBeVisual:true,
+      beforeParse(w){
+        w.ResizeObserver=class{observe(){}};
+        w.EventSource=class{constructor(){}close(){}};
+        w.requestAnimationFrame=(c)=>setTimeout(c,0); w.confirm=()=>true; w.alert=()=>{};
+        w.fetch=()=>Promise.resolve({ok:true,json:()=>Promise.resolve({})});
+        w.console.error=(...a)=>errors.push('ERR(packs):'+a.join(' '));
+        w.Element.prototype.animate=function(){return {cancel(){},finished:Promise.resolve()};};
+        w.localStorage.setItem('pplt.presets.v2',JSON.stringify({folders:[
+          {id:'f1',name:'Christmas',items:[
+            {id:'a',name:'Christmas - Framed - Candlelight (Christmas Eve)',config:cfg},
+            {id:'b',name:'Christmas Eve - Welcome',config:cfg},
+            {id:'c',name:'Christmas',config:cfg}]},
+          {id:'f2',name:'Sunday',items:[{id:'d',name:'Pastor - Name only',config:cfg}]}]}));
+      }});
+    await sleep(360);
+    const D2=d2.window.document;
+    click([...D2.querySelectorAll('#viewSwitch button')].find(b=>b.dataset.view==='showcaller')); await sleep(30);
+    const t2=[...D2.querySelectorAll('#opLookGrid .ol-tile:not(.blank)')];
+    const nm=(t)=>t.querySelector('.t-name').textContent, sub=(t)=>t.querySelector('.t-sub').textContent;
+    ok('pack look tile drops the repeated folder name', !!t2[0] && nm(t2[0])==='Framed - Candlelight (Christmas Eve)' && sub(t2[0])==='Christmas');
+    ok('...and keeps the full name on hover', !!t2[0] && t2[0].title==='Christmas - Framed - Candlelight (Christmas Eve)');
+    ok('a name that only starts with a longer word keeps its whole name', !!t2[1] && nm(t2[1])==='Christmas Eve - Welcome');
+    ok('a name that is just the folder name stays', !!t2[2] && nm(t2[2])==='Christmas');
+    ok('another folder\'s names are untouched', !!t2[3] && nm(t2[3])==='Pastor - Name only' && sub(t2[3])==='Sunday');
+    d2.window.close();
+  }
+
   ok('no runtime errors during operator workflow', errors.length===0);
   console.log('\nOPERATOR RESULT  pass='+pass+'  fail='+fail+'  ERRORS='+(errors.length?errors.slice(0,5).join(' | '):'NONE'));
   process.exit(fail||errors.length?1:0);

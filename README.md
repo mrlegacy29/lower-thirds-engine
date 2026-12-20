@@ -23,9 +23,10 @@ in-app relay and GitHub-Releases auto-update.
 4. In OBS: add a **Browser Source**, URL **`http://localhost:7777/output`**,
    1920×1080, and turn **off** "Shutdown source when not visible." The console walks
    you through it: **Setup → OBS & output** has the address with a **Copy** button and
-   the six steps. (Menu **File → Copy OBS Output URL** copies it too.) The header's
-   **OBS** light says **OBS: connected** once OBS is listening; until then it reads
-   **OBS: not connected** and a bar under the monitors says what to do.
+   the six steps (they fold away once OBS is connected). (Menu **File → Copy OBS
+   Output URL** copies it too.) The header's **OBS** light says **OBS: connected** once
+   OBS itself is listening; until then it reads **OBS: not connected** and a bar under
+   the monitors says what to do.
 5. Build your look in **Preview**, hit **Take** to send it live to **Program**
    (and OBS). The Take key, under the Program monitor, lights up red and reads
    **TAKE TO AIR** when you have changes to push; when Program already matches
@@ -292,9 +293,23 @@ the console is coloured:
 One bar runs across the top in every view: the ON AIR sign, the ProPresenter link and live
 slide, the **OBS** light, Cloud sync, the clock and the **Builder / Showcaller / Simple**
 switch. The OBS light is the real answer to "is OBS listening?": the app's server counts
-the OBS outputs connected to it, so it reads **OBS: connected** (green), **OBS: not
-connected** (amber), or **OBS: app server down** (red). Click it, or the ProPresenter or
-Cloud sync status, to open its settings. In **Builder**, Preview is the big screen on the left, with the test
+the outputs connected to it, and each output page says what is showing it (OBS, a browser
+tab, or the app's SDI output), so the light means OBS itself:
+
+- **OBS: connected** (green): an OBS Browser source is listening.
+- **OBS: not connected** (amber, with a red bar under the monitors): nothing is listening.
+- **OBS: not detected** (amber, with a bar): the output is only open in a browser tab
+  (for example from **Open**), so takes won't reach the stream.
+- **OBS: not in live scene** (amber): OBS has the source, but the scene it has on air
+  doesn't show it (in Studio Mode, Program is what counts). Takes still go out and appear
+  once a scene with the source is live. No bar: a pre-service scene without graphics is
+  normal. OBS only reports this when the scene changes, so after OBS starts the light
+  says connected until the first switch.
+- **Output: SDI** (green): only the app's SDI output is running.
+- **OBS: app server down** (red): close the app and open it again.
+
+An OBS source that loaded before an app update still counts as OBS until it is
+refreshed. Click the light, or the ProPresenter or Cloud sync status, to open its settings. In **Builder**, Preview is the big screen on the left, with the test
 buttons (Sample verse, Verse 2...) under it; Program sits on the right with the Take key
 right below it; the **Layers on air** row fills the space underneath, and the **OBS
 address** sits at the foot of the page, since you only set it once. It has two modes:

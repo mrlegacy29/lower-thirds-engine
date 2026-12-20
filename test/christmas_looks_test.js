@@ -158,6 +158,23 @@ function lost(src, dst, at, out) {
        byType('clock').visible === false && byType('logo').visible === false && byType('qr').visible === false);
     ok(f + ': countdown stays up through ProPresenter clears', byType('clock').clearImmune === true);
     ok(f + ': scripture follows the live slide', byType('scripture').source.kind === 'live');
+    // The layers that ship ON never land on each other. Two did: in the plain looks the name
+    // bar sat inside the verse plate's box, so "Pastor Name" was painted over the scripture;
+    // in the framed ones the reference list ended on the name bar's line, so two or more
+    // readings ran down under it. Now: verse plate, name bar on it, readings above, title on top.
+    {
+      const on = cfg.elements.filter(e => e.visible !== false);
+      const clash = [];
+      on.forEach((a, i) => on.slice(i + 1).forEach(b => { const p = a.layout, q = b.layout;
+        if (p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y) clash.push(a.type + '/' + b.type); }));
+      ok(f + ': the layers that ship on don\'t overlap' + (clash.length ? ' — ' + clash.join(',') : ''), clash.length === 0);
+      const hl = byType('history').layout, nl = byType('name').layout, sl = byType('scripture').layout;
+      ok(f + ': stacked top to bottom: readings, name bar, verse plate',
+         hl.y + hl.h <= nl.y && nl.y + nl.h <= sl.y);
+      // 262px holds the heading and five readings at these sizes (checked on the output page)
+      ok(f + ': the reading list has room for the five readings it keeps',
+         hl.h >= 262 && byType('history').content.max <= 5);
+    }
     ok(f + ': no ProPresenter connection is carried in', !('conn' in res.payload.config) || !res.payload.config.conn.host);
 
     // Refined: the classic twin's boxes, a shade deeper. Every plated element has a slim gold

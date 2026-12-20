@@ -227,7 +227,7 @@ async function start(opts) {
   const mode = modeById(opts.mode);
   const deviceIndex = Number(opts.deviceIndex) || 0;
   const level = Math.max(0, Math.min(255, opts.level == null ? 255 : Number(opts.level)));
-  const url = opts.url || "http://localhost:7777/output";
+  const url = opts.url || "http://localhost:7777/output?via=sdi";
 
   state = { on: false, device: deviceIndex, mode: mode.id, level, frames: 0, dropped: 0, error: null, reference: null };
   state._bytes = mode.w * mode.h * 4;
