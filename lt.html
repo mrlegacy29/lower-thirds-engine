@@ -47,6 +47,13 @@
   .lt-el{position:absolute;will-change:transform,opacity}
   .lt-box{width:100%;height:100%;display:flex;overflow:hidden;position:relative}
   .lt-media{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;background-position:center}
+  /* Snap guides: drawn on Preview only while a layer is being dragged, never on air */
+  .snap-guides{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none;z-index:2147483000}
+  .snap-guides .sg{position:absolute;background:#FF4FD8;box-shadow:0 0 0 .5px rgba(0,0,0,.35)}
+  .snap-guides .sg.v{top:0;height:1080px}
+  .snap-guides .sg.h{left:0;width:1920px}
+  .snap-guides .sg-tag{position:absolute;background:rgba(12,16,22,.88);color:#fff;font-family:var(--mono);font-weight:600;
+    white-space:nowrap;line-height:1.25;border-radius:4px}
   .lt-media img,.lt-media video{width:100%;height:100%;display:block}
   .lt-scrim{position:absolute;inset:0;z-index:1;pointer-events:none;display:none}
   .lt-accent{flex:none;align-self:stretch;position:relative;z-index:2}
@@ -401,6 +408,12 @@
   .montitle.pv .lamp{background:var(--pv);box-shadow:0 0 0 3px rgba(76,158,255,.18)}
   .montitle.pg .lamp{background:var(--faint)}
   .montitle.pg.on .lamp{background:var(--live);box-shadow:0 0 0 3px rgba(240,68,58,.2),0 0 12px var(--live);animation:pulse 1.4s infinite}
+  /* Undo / Redo sit on Preview's own title bar: they only ever change Preview */
+  .montitle .mt-acts{margin-left:auto;display:flex;gap:4px}
+  .mt-btn{width:30px;height:24px;display:grid;place-items:center;padding:0;border:1px solid var(--line2);background:var(--panel2);
+    color:var(--muted);border-radius:7px;cursor:pointer}
+  .mt-btn:hover:not(:disabled){background:var(--panel3);color:var(--ink)}
+  .mt-btn:disabled{opacity:.35;cursor:default}
   .monitor{width:100%;aspect-ratio:16/9;position:relative;background:#0B0E12;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--line2)}
   /* never so tall that the Take key and the dock drop off a short window */
   .pvcol .monitor{max-width:calc((100vh - 330px) * 16 / 9)}
@@ -450,7 +463,11 @@
   .transition.flashfail{background:linear-gradient(180deg,#ff5b52,#b9261e)!important;border-color:#ff7a72;color:#fff;animation:none;
     box-shadow:0 0 0 3px rgba(240,68,58,.4),0 6px 20px rgba(240,68,58,.55)}
   .tb-cap{grid-area:cap;text-align:center;font-size:12px;color:var(--faint);line-height:1.4}
+  .tb-cap.note{color:var(--standby)}
+  .transition.notsent+.tb-cap{color:var(--live)}
   .tb-kbd{grid-area:kbd;text-align:center;font-size:11.5px;color:var(--faint);margin-top:-4px}
+  .tb-keys{border:0;background:none;padding:0;font:inherit;color:var(--muted);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+  .tb-keys:hover{color:var(--ink)}
   .tb-kbd:empty{display:none}
   kbd{display:inline-block;min-width:18px;padding:1px 5px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;
     background:var(--panel2);color:var(--muted);font:600 10.5px/1.5 var(--ui);text-align:center}
@@ -782,6 +799,13 @@
     box-shadow:0 24px 70px rgba(0,0,0,.55);color:var(--ink)}
   .lt-ask .ask-h{font-size:14px;font-weight:650;margin-bottom:12px}
   .lt-ask .ask-row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  /* the Keyboard shortcuts sheet (press ?) */
+  .lt-ask .kbd-box{width:min(580px,92vw);max-height:86vh;overflow:auto}
+  .kbd-list{display:grid;grid-template-columns:1fr auto;gap:8px 28px;align-items:center;font-size:13px;margin:0}
+  .kbd-list .kh{grid-column:1/-1;color:var(--faint);font-size:12px;font-weight:600;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+  .kbd-list .kh:first-child{margin-top:0;padding-top:0;border-top:0}
+  .kbd-list dt{color:var(--ink);font-weight:500}
+  .kbd-list dd{margin:0;display:flex;gap:4px;align-items:center;justify-content:flex-end;flex-wrap:wrap;color:var(--faint);font-size:12px}
 </style>
 </head>
 <body class="console">
@@ -833,7 +857,11 @@
     </section>
     <div class="mons">
       <div class="moncol pvcol">
-        <div class="montitle pv"><span class="lamp"></span><span class="mt">Preview</span><span class="ms">edit here</span></div>
+        <div class="montitle pv"><span class="lamp"></span><span class="mt">Preview</span><span class="ms">edit here</span>
+          <span class="mt-acts">
+            <button class="mt-btn" id="btnUndo" type="button" aria-label="Undo" disabled><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5L3 8.5l4 4"/><path d="M3 8.5h8.5a4.5 4.5 0 0 1 0 9H9"/></svg></button>
+            <button class="mt-btn" id="btnRedo" type="button" aria-label="Redo" disabled><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4.5l4 4-4 4"/><path d="M17 8.5H8.5a4.5 4.5 0 0 0 0 9H11"/></svg></button>
+          </span></div>
         <div class="monitor" id="pvMon"><div class="bg"></div><div class="pstage"><div class="scaler" id="pv-scaler"></div></div>
           <svg class="safe" id="pvSafe" viewBox="0 0 1920 1080" preserveAspectRatio="none">
             <rect x="96" y="54" width="1728" height="972" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-dasharray="10 8"/>
@@ -1976,8 +2004,8 @@ function askText(label,def,okLabel){
       resolve(v);
     }
     function onKey(e){
-      if(e.key==="Escape"){ e.preventDefault(); finish(null); }
-      else if(e.key==="Enter"){ e.preventDefault(); finish(inp.value.trim()||null); }
+      if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); finish(null); }
+      else if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); finish(inp.value.trim()||null); }
     }
     okb.onclick=()=>finish(inp.value.trim()||null);
     cancel.onclick=()=>finish(null);
@@ -2014,36 +2042,66 @@ const BOOKS=("Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|1 
  "Zech|Mal|Matt|Mt|Mk|Lk|Jn|Rom|1 Cor|2 Cor|Gal|Eph|Phil|Col|1 Thess|2 Thess|1 Tim|2 Tim|Tit|"+
  "Phlm|Heb|Jas|1 Pet|2 Pet|1 Jn|2 Jn|3 Jn|Rev").split("|").map(s=>s.trim());
 BOOKS.sort((a,b)=>b.length-a.length);
-const BOOK_RE=BOOKS.map(b=>b.replace(/ /g,"\\s+").replace(/\./g,"\\.")).join("|");
+// "1John" / "2Cor" (no space after the number) are common in slide text, so that one space is optional.
+const BOOK_RE=BOOKS.map(b=>b.replace(/^(\d) /,"$1\\s*").replace(/ /g,"\\s+").replace(/\./g,"\\.")).join("|");
+// The numbered books also come as "I John", "II Kings", "1st Peter", "Second Timothy". The ordinal
+// is only accepted in front of a book that has numbered forms, so a plain "I" before "Mark" is not one.
+const NUM_STEMS=[...new Set(BOOKS.filter(b=>/^\d /.test(b)).map(b=>b.slice(2)))].sort((a,b)=>b.length-a.length);
+const ORD_RE="(?:I{1,3}|1st|2nd|3rd|First|Second|Third)\\s+";
+const BOOK_ANY="(?:"+ORD_RE+"(?:"+NUM_STEMS.map(b=>b.replace(/ /g,"\\s+")).join("|")+")|(?:"+BOOK_RE+"))";
 // The range tail accepts a bare verse (3:16-18) OR a second chapter:verse (1:1-2:3).
 // Without the cross-chapter branch the match stopped after "1:1-2" and the leftover ":3"
 // was painted at the START of the verse body on air.
-const REF_CORE="((?:"+BOOK_RE+")\\.?)\\s+(\\d+)\\s*[:.]\\s*(\\d+)(?:\\s*[\\-\\u2013\\u2014]\\s*(\\d+(?:\\s*[:.]\\s*\\d+)?))?";
+// A verse may carry a part letter (16a, 16b) and a list of more verses after a comma
+// ("3:16, 18", "8:28, 12:2"); both used to be left glued to the front of the body on air.
+const V_RE="\\d+(?:[ab]\\b)?", DASH_RE="\\s*[\\-\\u2013\\u2014]\\s*";
+const REF_CORE="("+BOOK_ANY+"\\.?)\\s+(\\d+)\\s*[:.]\\s*("+V_RE+")(?:"+DASH_RE+"(\\d+(?:\\s*[:.]\\s*\\d+)?(?:[ab]\\b)?))?"+
+ "((?:\\s*,\\s*\\d+(?:\\s*[:.]\\s*\\d+)?(?:[ab]\\b)?(?:"+DASH_RE+"\\d+(?:[ab]\\b)?)?)*)";
 // \d{0,2}, not \d? — real tags carry two digits (NASB95, NIV84). With one digit the regex
 // consumed "NASB9" and left the stray "5" glued to the front of the verse body.
 const TR_RE="(?:\\s*\\(?([A-Z]{2,6}\\d{0,2})\\)?)?";
-const REF_FULL=new RegExp("\\b"+REF_CORE+TR_RE,"i");
+const REF_FULL=new RegExp("\\b"+REF_CORE+TR_RE,"gi");
 const REF_LINE=new RegExp("^\\s*"+REF_CORE+TR_RE+"\\s*$","i");
-const REF_CORE_ONLY=new RegExp("\\b"+REF_CORE,"i");   // reference without the optional translation tag
+const REF_CORE_AT=new RegExp(REF_CORE,"iy");   // the reference without its translation tag, at a given spot
 // A real translation tag is UPPERCASE (KJV, NIV, ESV, NASB95). The reference regexes are
 // case-insensitive, so [A-Z]{2,6} also matches lowercase — without this guard the parser
 // eats the first verse word (e.g. "John 3:16 For God..." -> tag "For", body "God...").
 function isTr(s){ return !!s && /^[A-Z]{2,6}\d{0,2}$/.test(s); }
-function tidyRef(m){let book=m[1].replace(/\s+/g," ").replace(/\.$/,"");
+const ORD_NUM={i:1,"1st":1,first:1,ii:2,"2nd":2,second:2,iii:3,"3rd":3,third:3};
+const BOOK_CANON=new Map(BOOKS.map(b=>[b.toLowerCase(),b]));
+function tidyBook(b){
+  b=b.replace(/\s+/g," ").replace(/\.$/,"").trim();
+  const o=b.match(/^(\S+) (.+)$/); if(o&&ORD_NUM[o[1].toLowerCase()]) b=ORD_NUM[o[1].toLowerCase()]+" "+o[2];
+  b=b.replace(/^([123]) ?/,"$1 ");
+  return BOOK_CANON.get(b.toLowerCase())||b;
+}
+const tidyNum=v=>String(v).replace(/\s*[:.]\s*/,":").replace(/\s+/g,"").toLowerCase();
+function tidyRef(m){
   // m[4] is either "18" or a cross-chapter "2:3" (possibly spaced) — normalise the separator.
-  let r=book+" "+m[2]+":"+m[3]; if(m[4])r+="-"+String(m[4]).replace(/\s*[:.]\s*/,":").replace(/\s+/g,""); return r;}
+  let r=tidyBook(m[1])+" "+m[2]+":"+tidyNum(m[3]); if(m[4])r+="-"+tidyNum(m[4]);
+  if(m[5]&&m[5].trim()) r+=", "+m[5].split(",").map(x=>tidyNum(x.trim().replace(/\s*[\-\u2013\u2014]\s*/,"-"))).filter(Boolean).join(", ");
+  return r;}
+// "Mark 6:30 PM" on an announcement slide is a time, not a verse; nor is chapter or verse 0 ("Acts 2:00").
+function refOk(m,after){
+  if(!(+m[2]>0)||!(parseInt(m[3],10)>0)) return false;
+  if(m[6]&&/^[ap]m$/i.test(m[6])) return false;
+  return !/^\s*[ap]\.?\s?m\b/i.test(after||"");
+}
 function parseScripture(text){
   if(!text)return null; const raw=text.replace(/\r/g,""); const lines=raw.split("\n");
   for(let i=0;i<lines.length;i++){const m=lines[i].match(REF_LINE);
-    if(m){const tr=isTr(m[5])?m[5]:"";
+    if(m&&refOk(m)){const tr=isTr(m[6])?m[6]:"";
       const rest=lines.slice(0,i).concat(lines.slice(i+1)).join("\n").trim();
       return {ref:tidyRef(m),translation:tr,body:rest,rawText:raw.trim()};}}
-  const m=raw.match(REF_FULL);
-  if(m){const tr=isTr(m[5])?m[5]:"";
-    // when m[5] isn't a real (uppercase) tag it's actually the first body word —
+  REF_FULL.lastIndex=0;
+  for(const m of raw.matchAll(REF_FULL)){
+    if(!refOk(m,raw.slice(m.index+m[0].length))) continue;
+    const tr=isTr(m[6])?m[6]:"";
+    // when m[6] isn't a real (uppercase) tag it's actually the first body word —
     // strip only the reference itself so that word stays in the body.
-    const refSpan=tr?m[0]:(raw.match(REF_CORE_ONLY)||[m[0]])[0];
-    const body=raw.replace(refSpan,"").replace(/\s{2,}/g," ").trim();
+    let span=m[0];
+    if(!tr){ REF_CORE_AT.lastIndex=m.index; const c=REF_CORE_AT.exec(raw); if(c) span=c[0]; }
+    const body=(raw.slice(0,m.index)+raw.slice(m.index+span.length)).replace(/\s{2,}/g," ").trim().replace(/^[,;:\u2013\u2014-]\s*/,"");
     return {ref:tidyRef(m),translation:tr,body,rawText:raw.trim()};}
   return null;
 }
@@ -2551,6 +2609,12 @@ function createCloudSync(o){
     const rRev=Number(head.rev)||0, myRev=st.rev||0;
     if(rRev===myRev&&!touched) return true;
     const g=gen; touched=false;
+    // If this round throws (offline mid-push, a timeout), the edit that started it has still
+    // not reached the cloud: put the flag back, or the next poll sees "nothing to do" and the
+    // change sits on this PC until the operator happens to edit something else.
+    try{ return await onceBody(g,rRev,myRev); }catch(e){ touched=true; throw e; }
+  }
+  async function onceBody(g,rRev,myRev){
     const L=localDoc(), dirty=!st.base||!cloudSameIndex(cloudIndex(L),st.base);
     if(rRev===myRev){
       if(dirty&&!(await push(L,myRev))) return false;
@@ -2595,7 +2659,10 @@ function createCloudSync(o){
       let n=0;
       try{
         do{ again=false; if(!(await once())) again=true; }while(again&&++n<4);
-        st.last=o.now(); save(); emit("ok");
+        if(again){
+          // four rounds and still not settled (another PC kept saving): not "synced" yet.
+          touched=true; clearTimeout(soon); soon=setTimeout(()=>syncNow(),3000);
+        } else { st.last=o.now(); save(); emit("ok"); }
       }catch(e){
         if(e.offline) emit("offline","No connection - your looks are saved on this PC and will sync when it's back.");
         else if(e.badCode){
@@ -2770,18 +2837,21 @@ function createBus(){
       // A resolved fetch is NOT a successful Take. The relay answers 400 on bad JSON,
       // 413 when the config is over the cap and 403 on a refused origin — all of which
       // resolve, so the operator was told "on air" when nothing had been sent.
-      fetch(relayBase()+"/config",{method:"POST",headers:{"Content-Type":"application/json"},
+      // Resolves {ok,msg}, so a Take can say it was not sent rather than read ON AIR.
+      return fetch(relayBase()+"/config",{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify(cfg)})
         .then((r)=>{
-          if(r&&r.ok){ relayOk=true; statusCb&&statusCb(true); return; }
+          if(r&&r.ok){ relayOk=true; statusCb&&statusCb(true); return {ok:true}; }
           relayOk=false;
           const code=(r&&r.status)||0;
-          statusCb&&statusCb(false,code===413
+          const msg=code===413
             ?"Take failed: the look is too large for the local server. Link a background video as a local file instead of importing it (Background image / video → “…or a local file on this PC”)."
-            :("Take failed: the local server answered "+code+"."));
+            :("Take failed: the local server answered "+code+".");
+          statusCb&&statusCb(false,msg); return {ok:false,msg};
         })
         .catch((e)=>{ relayOk=false;
-          statusCb&&statusCb(false,"Take failed: the local server is not reachable. Is the app still running?"); });
+          const msg="Take failed: the local server is not reachable. Is the app still running?";
+          statusCb&&statusCb(false,msg); return {ok:false,msg}; });
     },
     isRelay(){return relayOk;},
     setLive(v){ live=!!v; sendLive(); }
@@ -3274,7 +3344,10 @@ function makeElRenderer(){
       root.style.transition=`left ${ms}ms ${ease},top ${ms}ms ${ease},width ${ms}ms ${ease},height ${ms}ms ${ease}`;
       root.style.left=L.x+"px"; root.style.top=L.y+"px"; root.style.width=L.w+"px"; root.style.height=L.h+"px";
       layoutClearT=setTimeout(()=>{ layoutClearT=null;
-        if(root.style.transition && /left/.test(root.style.transition)) root.style.transition=""; }, ms+50);
+        if(root.style.transition && /left/.test(root.style.transition)) root.style.transition="";
+        // Shrink to fit measured the box where it STARTED; now it has arrived, fit again.
+        // (setText first: it puts back the design sizes the fit starts from.)
+        if(fitLast&&visible&&fitLast.d.fit&&fitLast.d.fit.on){ setText(fitLast.d,fitLast.data); fitText(fitLast.d); } }, ms+50);
     } else {
       root.style.left=L.x+"px"; root.style.top=L.y+"px"; root.style.width=L.w+"px"; root.style.height=L.h+"px";
     }
@@ -3711,7 +3784,7 @@ function makeElRenderer(){
      not merely inside its outline. A binary search on one scale factor keeps the parts in
      proportion (the reference stays smaller than the verse). Nothing to measure (no layout —
      jsdom, or an element with no size yet) leaves the text exactly as typeCss set it. */
-  let fitSig="", fitF=1;
+  let fitSig="", fitF=1, fitLast=null;
   function fitText(d){
     if(!d||!d.fit||!d.fit.on||FIT_TYPES.indexOf(d.type)<0||marqOn) { fitSig=""; return; }
     if(!(content.clientHeight>0&&content.clientWidth>0)) return;
@@ -3726,7 +3799,9 @@ function makeElRenderer(){
     unclamp();
     // the same words in the same box come out the same: reuse the last answer (renderAll runs
     // every second while a clock is on screen, and every search forces a few layouts)
-    const sig=content.textContent+"|"+base.join(",")+"|"+content.clientWidth+"x"+content.clientHeight+"|"+d.fit.min;
+    // Each node's whole inline style is in the key, not just its size: a new font, weight,
+    // line height or letter spacing changes what fits, and the old answer would stick.
+    const sig=content.textContent+"|"+nodes.map(n=>n.style.cssText).join("\u00a6")+"|"+content.clientWidth+"x"+content.clientHeight+"|"+d.fit.min;
     if(sig===fitSig){ set(fitF); if(!over()) return; }
     fitSig=sig; fitF=1;
     if(!over()) return;                                  // it already fits at full size
@@ -3739,7 +3814,7 @@ function makeElRenderer(){
   }
   function show(d,data){
     setText(d,data);
-    fitText(d);
+    fitText(d); fitLast={d,data};
     if(visible){ applyLoop(d); return; } // update text in place, refresh motion
     const a=d.anim; const my=++token;
     root.style.transition="none"; root.style.opacity="0"; root.style.transform=enterTf(a);
@@ -4057,7 +4132,9 @@ function createStage(scaler,opts){
     // is added to this guard for the same reason as the clock: it SHIPS vis:"always", so
     // without it an unconfigured one is pinned on air permanently by default.
     if(d.vis==="always") return !((d.type==="clock"||d.type==="logo") && contentFor(d)===null);
-    if(d.vis==="linked") return null;        // resolve through target
+    // "Only with another layer" follows its target, but it still needs something of its own
+    // to show: an empty Name layer linked to the scripture was put up as a bare plate.
+    if(d.vis==="linked") return contentFor(d)===null ? false : null;   // null = resolve through target
     return contentFor(d)!==null;
   }
   function resolveActive(d,seen){
@@ -4151,13 +4228,24 @@ function createStage(scaler,opts){
     // element could not be restacked: "Move up/down" changed the list but not the DOM,
     // and since every element defaults to layer 0 (equal z-index) paint order IS DOM
     // order — so Preview and a freshly-loaded OBS output could stack differently.
-    (cfg.elements||[]).forEach(d=>{ if(!d)return; const r=renderers.get(d.id); if(r&&r.root)scaler.appendChild(r.root); });
+    // Only when the order is actually wrong, though: moving a node in the DOM cancels its
+    // running CSS transitions, so re-appending on EVERY config cut short a layer's exit or
+    // glide whenever an unrelated Take landed mid-animation.
+    const want=(cfg.elements||[]).map(d=>d&&renderers.get(d.id)).filter(r=>r&&r.root).map(r=>r.root);
+    const wantSet=new Set(want), have=[...scaler.children].filter(n=>wantSet.has(n));
+    if(want.some((n,i)=>have[i]!==n)) want.forEach(n=>scaler.appendChild(n));
     renderAll();
   }
   // ONE place that builds the rule context. It was inlined at both call sites, which is
   // exactly how they drift — group/label would have had to be added twice.
+  // liveBlank: ProPresenter is showing a slide that simply has no text (an image slide, a
+  // blank slide mid-deck). That is NOT a clear: a rule holding a layer on air keeps holding
+  // it, exactly as the layers themselves stay up. Only a real clear (or nothing live yet)
+  // releases every rule.
+  let liveBlank=false;
   function ruleCtx(d){
-    if(!d) return {cleared:true};
+    if(!d) return liveBlank ? { text:"", ref:"", group:slideMeta.group||"", label:slideMeta.label||"", cleared:false }
+                            : {cleared:true};
     return { text:d.rawText||d.body||"", ref:d.ref||"",
              group:slideMeta.group||"", label:slideMeta.label||"", cleared:false };
   }
@@ -4170,8 +4258,8 @@ function createStage(scaler,opts){
     ruleState=evalRules(cfg&&cfg.rules, ruleCtx(live));
     renderAll();
   }
-  function setLive(d){
-    live=d;
+  function setLive(d,blank){
+    live=d; liveBlank=!d && !!blank;
     // Recompute automation from the same slide that just landed, so a rule flips its
     // target in the SAME render — not one slide late.
     ruleState=evalRules(cfg&&cfg.rules, ruleCtx(d));
@@ -4234,34 +4322,58 @@ function createStage(scaler,opts){
 
   /* ---- drag + resize (interactive) ---- */
   function wireInteract(r){
-    let mode=null,sx=0,sy=0,orig=null,id=null;
+    let mode=null,sx=0,sy=0,orig=null,id=null,moved=false;
     r.root.addEventListener("pointerdown",(e)=>{
       const d=cfg.elements.find(x=>renderers.get(x.id)===r); if(!d)return;
       id=d.id; select(id); onSelect&&onSelect(id);
       // the right button (or Ctrl+click on a Mac) selects for the menu; it never drags
       if(e.button===2||e.ctrlKey){ mode=null; e.stopPropagation(); return; }
       const h=e.target.getAttribute&&e.target.getAttribute("data-h");
-      mode=h?("rz-"+h):"mv"; sx=e.clientX; sy=e.clientY; orig=clone(d.layout);
+      mode=h?("rz-"+h):"mv"; sx=e.clientX; sy=e.clientY; orig=clone(d.layout); moved=false;
       e.preventDefault(); e.stopPropagation();
       r.root.setPointerCapture&&r.root.setPointerCapture(e.pointerId);
     });
     r.root.addEventListener("pointermove",(e)=>{
-      if(!mode)return; const dx=(e.clientX-sx)/scale, dy=(e.clientY-sy)/scale;
+      if(!mode)return;
+      // a click that wobbles a pixel or two selects; it does not move (or snap) the layer
+      if(!moved){ if(Math.abs(e.clientX-sx)<3&&Math.abs(e.clientY-sy)<3) return; moved=true; }
+      const dx=(e.clientX-sx)/scale, dy=(e.clientY-sy)/scale;
       const d=defById(id); if(!d)return; const L=d.layout;
-      if(mode==="mv"){ L.x=Math.round(clampN(orig.x+dx,0,STAGE_W-L.w)); L.y=Math.round(clampN(orig.y+dy,0,STAGE_H-L.h)); }
+      const snap=snapOk(e), T=snap?snapTargets(id):null, thr=SNAP_PX/scale;
+      if(mode==="mv"){
+        // Shift keeps the move to one axis, whichever the pointer has gone further along
+        let mx=dx, my=dy; if(e.shiftKey){ if(Math.abs(dx)>=Math.abs(dy)) my=0; else mx=0; }
+        let x=clampN(orig.x+mx,0,STAGE_W-L.w), y=clampN(orig.y+my,0,STAGE_H-L.h);
+        if(snap){
+          if(!(e.shiftKey&&mx===0)){ const b=nearestSnap([x,x+L.w/2,x+L.w],T.xs,thr); if(b) x=clampN(x+b,0,STAGE_W-L.w); }
+          if(!(e.shiftKey&&my===0)){ const b=nearestSnap([y,y+L.h/2,y+L.h],T.ys,thr); if(b) y=clampN(y+b,0,STAGE_H-L.h); }
+        }
+        L.x=Math.round(x); L.y=Math.round(y);
+        showGuides(snap?hits([L.x,L.x+L.w/2,L.x+L.w],T.xs):[],snap?hits([L.y,L.y+L.h/2,L.y+L.h],T.ys):[],L,"X "+L.x+"   Y "+L.y);
+      }
       else { let x=orig.x,y=orig.y,w=orig.w,h=orig.h; const c=mode.slice(3);
         if(c.includes("e"))w=orig.w+dx; if(c.includes("s"))h=orig.h+dy;
         if(c.includes("w")){w=orig.w-dx;x=orig.x+dx;} if(c.includes("n")){h=orig.h-dy;y=orig.y+dy;}
+        // the edges being dragged lock onto the same lines a move does
+        if(snap){
+          if(c.includes("e")){ const b=nearestSnap([x+w],T.xs,thr); if(b) w+=b; }
+          if(c.includes("w")){ const b=nearestSnap([x],T.xs,thr); if(b){ x+=b; w-=b; } }
+          if(c.includes("s")){ const b=nearestSnap([y+h],T.ys,thr); if(b) h+=b; }
+          if(c.includes("n")){ const b=nearestSnap([y],T.ys,thr); if(b){ y+=b; h-=b; } }
+        }
         w=Math.max(80,w); h=Math.max(50,h);
         // Clamp to the stage like the move branch already does. Without this a resize
         // could push an element off the 1920x1080 frame into a position the inspector
         // sliders (which are bounded to the stage) could not represent or recover.
         w=Math.min(w,STAGE_W); h=Math.min(h,STAGE_H);
         x=clampN(x,0,STAGE_W-w); y=clampN(y,0,STAGE_H-h);
-        L.x=Math.round(x); L.y=Math.round(y); L.w=Math.round(w); L.h=Math.round(h); }
+        L.x=Math.round(x); L.y=Math.round(y); L.w=Math.round(w); L.h=Math.round(h);
+        const ex=[], ey=[]; if(c.includes("w"))ex.push(L.x); if(c.includes("e"))ex.push(L.x+L.w);
+        if(c.includes("n"))ey.push(L.y); if(c.includes("s"))ey.push(L.y+L.h);
+        showGuides(snap?hits(ex,T.xs):[],snap?hits(ey,T.ys):[],L,L.w+" \u00d7 "+L.h); }
       r.applyLayout(d);
     });
-    function end(e){ if(!mode)return; mode=null; onChange&&onChange(); }
+    function end(e){ hideGuides(); if(!mode)return; mode=null; onChange&&onChange(); }
     r.root.addEventListener("pointerup",end);
     r.root.addEventListener("pointercancel",end);
     // right-click: the console's menu for this layer
@@ -4273,6 +4385,48 @@ function createStage(scaler,opts){
     });
   }
   function clampN(v,a,b){return Math.max(a,Math.min(b,v));}
+
+  /* Snapping, on Preview only. While a layer is dragged or resized, an edge or centre that
+     comes within SNAP_PX screen pixels of the frame's edges and centre, the two safe-area
+     boxes, or another visible layer's edges and centre locks onto it, and a pink line shows
+     where. The box's position (or size) rides beside it. Alt (Option on a Mac) places
+     freely. Lines and numbers are drawn only during the drag and never reach Program. */
+  const SNAP_PX=6;
+  const SNAP_X=[0,STAGE_W/2,STAGE_W,96,STAGE_W-96,192,STAGE_W-192];
+  const SNAP_Y=[0,STAGE_H/2,STAGE_H,54,STAGE_H-54,108,STAGE_H-108];
+  let guideEl=null;
+  function snapOk(e){ return opts.snap!==false && !(e&&e.altKey) && scale>0 && isFinite(scale); }
+  function snapTargets(skipId){
+    const xs=SNAP_X.slice(), ys=SNAP_Y.slice();
+    ((cfg&&cfg.elements)||[]).forEach(o=>{
+      if(!o||o.id===skipId||!o.layout) return;
+      const r=renderers.get(o.id); if(!r||!r.isVisible()) return;
+      const L=o.layout; xs.push(L.x,L.x+L.w/2,L.x+L.w); ys.push(L.y,L.y+L.h/2,L.y+L.h);
+    });
+    return {xs,ys};
+  }
+  // the smallest shift (or 0) that puts one of `anchors` on one of `targets`
+  function nearestSnap(anchors,targets,thr){
+    let best=null;
+    anchors.forEach(a=>targets.forEach(t=>{ const dd=t-a; if(Math.abs(dd)<=thr&&(best===null||Math.abs(dd)<Math.abs(best))) best=dd; }));
+    return best||0;
+  }
+  function hits(anchors,targets){ const out=[];
+    targets.forEach(t=>{ if(anchors.some(a=>Math.abs(a-t)<0.75)&&!out.some(o=>Math.abs(o-t)<0.75)) out.push(t); });
+    return out; }
+  function showGuides(vx,hy,L,tag){
+    if(!guideEl){ guideEl=document.createElement("div"); guideEl.className="snap-guides"; guideEl.setAttribute("aria-hidden","true"); }
+    if(guideEl.parentNode!==scaler) scaler.appendChild(guideEl);
+    const k=1/(scale||1), t=Math.max(1,1.5*k);
+    guideEl.textContent="";
+    vx.forEach(x=>{ const g=document.createElement("div"); g.className="sg v"; g.style.left=(x-t/2)+"px"; g.style.width=t+"px"; guideEl.appendChild(g); });
+    hy.forEach(y=>{ const g=document.createElement("div"); g.className="sg h"; g.style.top=(y-t/2)+"px"; g.style.height=t+"px"; guideEl.appendChild(g); });
+    if(tag){ const b=document.createElement("div"); b.className="sg-tag"; b.textContent=tag;
+      b.style.fontSize=(11*k)+"px"; b.style.padding=(2*k)+"px "+(6*k)+"px";
+      const above=L.y-22*k>=0; b.style.left=Math.min(L.x,STAGE_W-160*k)+"px";
+      b.style.top=(above?L.y-20*k:L.y+L.h+4*k)+"px"; guideEl.appendChild(b); }
+  }
+  function hideGuides(){ if(guideEl&&guideEl.parentNode) guideEl.parentNode.removeChild(guideEl); }
 
   startClockTick();
   return { setConfig,setLive,setTimers,setVars,setHistory,setHeaderHold,setSlideMeta,setCleared,select,setScale,replayVisible,
@@ -4331,6 +4485,25 @@ if(isOutput){
   // Has the reference list actually had anything in it since the last FULL clear? headerHold
   // only makes sense once something has been referenced — see onSlide below.
   let everShown=false;
+  // The list survives a reload of THIS page. OBS refreshes a browser source when its scene
+  // is edited, its cache is cleared, or OBS restarts, and the list used to be page memory
+  // only: one refresh mid-sermon and every verse referenced so far was gone. Kept per output
+  // (OBS, SDI and a browser tab each have their own storage) and only for 6 hours from the
+  // last change, so last week's list never comes back on Sunday morning.
+  const HIST_LS="pplt.output.history.v1", HIST_TTL=6*3600e3;
+  try{
+    const sv=JSON.parse(localStorage.getItem(HIST_LS)||"null");
+    if(sv&&Array.isArray(sv.list)&&Date.now()-Number(sv.t)<HIST_TTL){
+      sv.list.forEach(ref=>{ if(typeof ref==="string"&&ref) history.push({id:++histId,ref}); });
+      if(history.length){ everShown=true; stage.setHistory(history); stage.setHeaderHold(true); }
+    }
+  }catch(e){}
+  { const setHist=stage.setHistory;
+    let saved=JSON.stringify(history.map(h=>h.ref));
+    stage.setHistory=(h)=>{ setHist(h);
+      const now=JSON.stringify(history.map(x=>x.ref).slice(-200));
+      if(now===saved) return; saved=now;
+      try{ localStorage.setItem(HIST_LS,JSON.stringify({t:Date.now(),list:JSON.parse(now)})); }catch(e){} }; }
   function histWantsClear(){ return (program&&program.elements||[]).some(e=>e&&e.type==="history"&&e.clearOnAll!==false); }
   function onSlide(text,active,clearAll,signals){
     const sc=text?parseScripture(text):null;
@@ -4365,7 +4538,8 @@ if(isOutput){
       // running list goes off air on either kind, so the screen still blanks on F2 and F1
       // exactly as before.
       stage.setCleared(isClear(active)?(listClr?"all":"slide"):"none");
-      stage.setLive(null); return;
+      lastLiveRef="";                                          // no verse on screen any more
+      stage.setLive(null,!isClear(active)); return;
     }
     // Live slide: everything comes back, and any manual "show it anyway" override from the
     // Logo / Slogan row retires here — that is what keeps it transient, so the NEXT F1 still
@@ -4382,7 +4556,7 @@ if(isOutput){
     if(sc&&sc.ref&&sc.ref!==histSkipRef) everShown=true;
     stage.setHeaderHold(everShown);
     if(sc){ stage.setLive(sc); if(sc.ref){ lastLiveRef=sc.ref; pushHist(sc.ref); } }    // set live first, then log (clean exclude-live)
-    else { stage.setLive({ref:"",body:text.trim(),translation:"",rawText:text.trim()}); } // non-scripture slide
+    else { lastLiveRef=""; stage.setLive({ref:"",body:text.trim(),translation:"",rawText:text.trim()}); } // non-scripture slide
   }
   /* histSkipRef: the verse that was ON SCREEN when the operator cleared the list by hand.
      A BACKSTOP, not the main mechanism — the poller already suppresses a repeat onUpdate for
@@ -4475,6 +4649,10 @@ if(!isOutput){
   // messages were dead in EVERY view. It also only wrote to #relayPill/#relayTxt/#relDot,
   // which are display:none in the operator skins.
   let _takePending=false;
+  // Why the last Take never reached the relay ("" = it did). Program is copied from Preview
+  // the moment TAKE is pressed, so without this a refused or lost Take read "ON AIR -
+  // Program matches Preview - you are live" while OBS still showed the previous look.
+  let _takeFail="", _takeSeq=0;
   // The header pill is short (it sits beside the clock); the whole story is its tooltip, and
   // a refused TAKE gets the #opTake row under the monitors, which every view shows.
   [["relayPill",()=>showObsSetup()],["cloudPill",()=>openSection("setup","cloud")],["opConn",()=>openSection("setup","conn")]].forEach(([id,go])=>{
@@ -4507,9 +4685,12 @@ if(!isOutput){
   // pending/dirty indicator — so the TAKE button read "Program matches Preview — you are
   // live" while the two monitors visibly differed, and the stored program was stale on the
   // next boot.
-  bus.subscribe((cfg)=>{ program=deepMerge(defaultConfig(),cfg||{}); lsSet(LS_PROGRAM,program);
+  // The relay sending Program out is proof it has it, so a failed Take before is behind us.
+  // The logo row reads Program too, so it follows a Take made on another console.
+  bus.subscribe((cfg)=>{ program=deepMerge(defaultConfig(),cfg||{}); lsSet(LS_PROGRAM,program); _takeFail="";
     applyBg(pgMon,program.out.bg); pgStage.setConfig(program); pgStage.setHistory(liveLog);
-    if(typeof updateTakeState==="function") updateTakeState(); });
+    if(typeof updateTakeState==="function") updateTakeState();
+    if(typeof renderLogoRow==="function") try{ renderLogoRow(); }catch(e){} });
   // seed the relay/localStorage with the current program so a freshly-opened
   // OBS output shows the right look right away (before any Take)
   setTimeout(()=>bus.publish(program),250);
@@ -4519,7 +4700,7 @@ if(!isOutput){
   // applyPreview() — dragging on the stage, resizing, the connection fields, the SDI and
   // Live-data panels — and those all left the button reading "ON AIR" while the preview
   // had unsent changes.
-  function savePreview(){ lsSet(LS_PREVIEW,preview); if(typeof updateTakeState==="function")updateTakeState(); }
+  function savePreview(){ lsSet(LS_PREVIEW,preview); histNote(); if(typeof updateTakeState==="function")updateTakeState(); }
   function applyPreview(){ applyBg(pvMon,preview.out.bg); $("pvSafe").style.display=preview.out.safe?"block":"none";
     pvStage.setConfig(preview); savePreview(); if(typeof updateTakeState==="function")updateTakeState();
     // adding/removing a PP-timer clock decides whether the poller fetches timers
@@ -4530,6 +4711,114 @@ if(!isOutput){
     // {{placeholders}} while the OBS output — which starts its own feed — showed the
     // real values. The operator was looking at a Preview that did not match air.
     if(typeof refreshDataFeed==="function")refreshDataFeed(); }
+
+  /* ---- Undo / Redo: Preview only ----
+     Every change to Preview passes through savePreview(), so that is where a step is
+     recorded: a snapshot of Preview WITHOUT this PC's ProPresenter connection (undoing a
+     layer edit must never move the address). Changes less than UNDO_GAP ms apart are one
+     step - a typed word, a held arrow key - and a press of the mouse, a menu command or a
+     new field starts the next. Program and OBS are never touched: an undone edit still
+     waits for TAKE like any other. Memory only, capped by count and by size, because a
+     look can carry embedded pictures. */
+  const UNDO_MAX=100, UNDO_CHARS=30e6, UNDO_GAP=800;
+  const U_MAC=/Mac|iPhone|iPad/.test(String(navigator.platform||navigator.userAgent||""));
+  let uPast=[], uFuture=[], uCur=null, uAt=0, uBreak=true, uBusy=false;
+  function prevSnap(){ const o=preview.out;
+    return JSON.stringify(preview,function(k,v){ return ((this===preview&&k==="conn")||(this===o&&k==="safe"))?undefined:v; }); }
+  function lookNow(){ try{ return currentLookId; }catch(e){ return null; } }
+  function histNote(){
+    if(uBusy||!uCur) return;             // uCur is set once the console has booted
+    let s; try{ s=prevSnap(); }catch(e){ return; }
+    if(s===uCur.s){ uCur.look=lookNow(); return; }
+    const now=Date.now();
+    if(uBreak||now-uAt>UNDO_GAP){ uPast.push(uCur); uTrim(); }
+    uFuture=[]; uCur={s,look:lookNow()}; uAt=now; uBreak=false; paintUndo();
+  }
+  function uTrim(){
+    while(uPast.length>UNDO_MAX) uPast.shift();
+    let n=0; uPast.forEach(x=>{ n+=x.s.length; });
+    while(n>UNDO_CHARS&&uPast.length>1) n-=uPast.shift().s.length;
+  }
+  function histBreak(){ uBreak=true; }
+  function histReset(){ uPast=[]; uFuture=[]; uBreak=true;
+    try{ uCur={s:prevSnap(),look:lookNow()}; }catch(e){ uCur=null; } paintUndo(); }
+  // The layer a step changed, so Undo shows what it put back.
+  function stepFocus(a,b){
+    const A=new Map((a.elements||[]).filter(Boolean).map(e=>[e.id,JSON.stringify(e)]));
+    for(const e of (b.elements||[])){ if(!e) continue; const was=A.get(e.id); if(was===undefined||was!==JSON.stringify(e)) return e.id; }
+    return null;
+  }
+  function histGo(back){
+    if(!uCur) return false;
+    histNote();                                  // anything not yet recorded
+    const from=back?uPast:uFuture, to=back?uFuture:uPast;
+    if(!from.length) return false;
+    const next=from[from.length-1];
+    let cfg; try{ cfg=JSON.parse(next.s); }catch(e){ return false; }
+    from.pop(); to.push(uCur); uCur=next; uBreak=true;
+    const before=preview;
+    cfg.conn=preview.conn;
+    if(cfg.out&&preview.out) cfg.out.safe=preview.out.safe;
+    uBusy=true;
+    try{
+      preview=cfg;
+      const hit=stepFocus(before,cfg);
+      if(hit) selectedId=hit;
+      else if(!preview.elements.some(e=>e&&e.id===selectedId)) selectedId=preview.elements[0]?preview.elements[0].id:null;
+      try{ currentLookId=next.look; }catch(e){}
+      applyPreview(); renderPanels();
+      try{ if(viewMode!=="builder") renderOpLooks(); }catch(e){}
+      try{ uCur.s=prevSnap(); }catch(e){}       // as the panels left it, so it is not a step of its own
+    } finally { uBusy=false; }
+    paintUndo();
+    return true;
+  }
+  // "move \u201cScripture\u201d": what one step did, for the buttons and the menu.
+  function stepLabel(aS,bS){
+    let a,b; try{ a=JSON.parse(aS); b=JSON.parse(bS); }catch(e){ return ""; }
+    const ea=(a.elements||[]).filter(Boolean), eb=(b.elements||[]).filter(Boolean);
+    const A=new Map(ea.map(e=>[e.id,e])), B=new Map(eb.map(e=>[e.id,e]));
+    const nm=(e)=>"\u201c"+(e.name||TYPE_LABELS[e.type]||e.type||"layer")+"\u201d";
+    const added=eb.filter(e=>!A.has(e.id)), gone=ea.filter(e=>!B.has(e.id));
+    if(added.length===1&&!gone.length) return "add "+nm(added[0]);
+    if(gone.length===1&&!added.length) return "delete "+nm(gone[0]);
+    if(added.length||gone.length) return "look change";
+    const diff=(p,q)=>Object.keys(Object.assign({},p,q)).filter(k=>JSON.stringify(p[k])!==JSON.stringify(q[k]));
+    const changed=eb.filter(e=>JSON.stringify(e)!==JSON.stringify(A.get(e.id)));
+    const order=ea.map(e=>e.id).join()!==eb.map(e=>e.id).join();
+    if(order&&changed.every(e=>diff(A.get(e.id),e).every(k=>k==="layer"))) return "arrange";
+    const restSame=JSON.stringify(Object.assign({},a,{elements:0}))===JSON.stringify(Object.assign({},b,{elements:0}));
+    if(changed.length===1&&restSame){
+      const p=A.get(changed[0].id), q=changed[0], keys=diff(p,q);
+      if(keys.length===1&&keys[0]==="layout"){ const L=p.layout||{}, M=q.layout||{};
+        return ((L.w!==M.w||L.h!==M.h)?"resize ":"move ")+nm(q); }
+      if(keys.length===1&&keys[0]==="name") return "rename "+nm(p);
+      if(keys.length===1&&keys[0]==="visible") return (q.visible===false?"hide ":"show ")+nm(q);
+      return "edit "+nm(q);
+    }
+    if(!changed.length) return "settings change";
+    return changed.length>1?"edits to "+changed.length+" layers":"change";
+  }
+  function undoLabel(back){
+    const st=back?uPast:uFuture; if(!uCur||!st.length) return back?"Undo":"Redo";
+    const top=st[st.length-1].s, l=back?stepLabel(top,uCur.s):stepLabel(uCur.s,top);
+    return (back?"Undo":"Redo")+(l?" "+l:"");
+  }
+  const UNDO_KEY=U_MAC?"\u2318Z":"Ctrl+Z", REDO_KEY=U_MAC?"\u21e7\u2318Z":"Ctrl+Y";
+  function paintUndo(){
+    const u=$("btnUndo"), r=$("btnRedo");
+    if(u){ u.disabled=!uPast.length; u.title=uPast.length?"Undo ("+UNDO_KEY+")":"Nothing to undo"; }
+    if(r){ r.disabled=!uFuture.length; r.title=uFuture.length?"Redo ("+REDO_KEY+")":"Nothing to redo"; }
+  }
+  [["btnUndo",true],["btnRedo",false]].forEach(([id,back])=>{ const b=$(id); if(!b) return;
+    b.addEventListener("click",()=>{ histBreak(); histGo(back); });
+    // the full "Undo move \u201cScripture\u201d" is worked out only when someone looks
+    const tip=()=>{ if(!b.disabled) b.title=undoLabel(back)+" ("+(back?UNDO_KEY:REDO_KEY)+")"; };
+    b.addEventListener("mouseenter",tip); b.addEventListener("focus",tip);
+  });
+  // A press of the mouse anywhere, or moving to another field, starts a new step.
+  document.addEventListener("pointerdown",histBreak,true);
+  document.addEventListener("focusin",histBreak,true);
 
   /* ---- preview live/sample feed ---- */
   let liveMode=false;
@@ -4560,11 +4849,17 @@ if(!isOutput){
   // "● ON AIR". Rendering still gates on the stage's own copy, not this one.
   let _clearKind="none";
   function pushLog(ref){ if(!ref)return; const last=liveLog[liveLog.length-1]; if(last&&last.ref===ref)return;
-    liveLog.push({id:++logId,ref}); pvStage.setHistory(liveLog); pgStage.setHistory(liveLog); }
+    liveLog.push({id:++logId,ref}); pvStage.setHistory(pvLog()); pgStage.setHistory(liveLog); }
+  // "Add test verse" is for styling the list: Preview only. On Program it read ON AIR while
+  // OBS - whose list comes from ProPresenter alone - showed nothing at all.
+  let testLog=[];
+  function pvLog(){ return testLog.length?liveLog.concat(testLog):liveLog; }
+  function addTestVerse(ref){ const all=pvLog(), last=all[all.length-1]; if(!ref||(last&&last.ref===ref)) return;
+    testLog.push({id:++logId,ref}); pvStage.setHistory(pvLog()); }
   // NOTE: this runs on EVERY clear, including a Clear SLIDE — so it must NOT touch
   // logEverShown. Resetting it here dropped the header on F2, which is the one case the
   // header is supposed to survive. The manual "Clear list now" does that instead.
-  function clearLog(){ liveLog.length=0; pvStage.setHistory(liveLog); pgStage.setHistory(liveLog); }
+  function clearLog(){ liveLog.length=0; testLog.length=0; pvStage.setHistory(liveLog); pgStage.setHistory(liveLog); }
   // manual "Clear list now" — clears the console log AND tells the OBS output to clear (nonce on the published config)
   let _clearNonce=0;
   // The operator asked for the list to GO, so the header goes with it. clearLog() alone
@@ -4732,10 +5027,7 @@ if(!isOutput){
     // round trip; the layer clears then take the rest of the screen down through the normal
     // poll, exactly as a hand-pressed F1 would.
     manualClearList();
-    ppClearAll().then(ok=>{
-      const b=$("btnTrans");
-      if(!ok && b) flash(b,"Cleared here — ProPresenter did not answer");
-    });
+    ppClearAll().then(ok=>{ if(!ok) takeNote("Cleared here \u2014 ProPresenter did not answer"); });
   }
   // Exposed so the behaviour can be exercised without a global hotkey — the forwarding to
   // ProPresenter IS the mechanism that makes F1 exact, so it has to be testable.
@@ -4828,8 +5120,9 @@ if(!isOutput){
         pgStage.setCleared("none"); pvStage.setCleared("none");
       }
     }
-    pgStage.setLive(liveData); setTally({el:$("pgTitle")}, !!liveData);
-    if(liveMode){ pvStage.setLive(liveData); setTally(pvMonTally,!!liveData); }
+    const blankSlide=!text && !isClear(active);                 // a live slide with no words: rules hold
+    pgStage.setLive(liveData,blankSlide); setTally({el:$("pgTitle")}, !!liveData);
+    if(liveMode){ pvStage.setLive(liveData,blankSlide); setTally(pvMonTally,!!liveData); }
     if(sc&&sc.ref)pushLog(sc.ref);                               // log AFTER setLive (clean exclude-live)
     // On any clear the running list empties; the header stays through a Clear Slide and hides
     // on a Clear All (full clear) so nothing floats on air. On PP 21.2 the discriminator is
@@ -5065,17 +5358,25 @@ if(!isOutput){
   // click does. Not while a dialog or the Media bin is open, so their own keys keep working.
   {
     const mac=/Mac|iPhone|iPad/.test(String(navigator.platform||navigator.userAgent||""));
-    const k=$("tbKbd"); if(k) k.innerHTML="<kbd>"+(mac?"\u2318":"Ctrl")+"</kbd> + <kbd>Enter</kbd> takes it too";
+    const k=$("tbKbd"); if(k){ k.innerHTML="<kbd>"+(mac?"\u2318":"Ctrl")+"</kbd> + <kbd>Enter</kbd> takes it too \u00b7 ";
+      k.append(el("button",{class:"tb-keys",type:"button",text:"All shortcuts",title:"Every key the console answers to (?)",
+        onclick:()=>{ if(typeof window.ltShortcuts==="function") window.ltShortcuts(); }})); }
     const b0=$("btnTrans"); if(b0) b0.title="Send Preview to Program and OBS ("+(mac?"\u2318":"Ctrl")+"+Enter)";
     document.addEventListener("keydown",(e)=>{
       if(e.key!=="Enter"||!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.repeat) return;
+      // Enter that a dialog or a field already acted on (naming a preset, a sync code) is
+      // theirs: it used to save the name AND send Preview to air.
+      if(e.defaultPrevented) return;
       if(document.querySelector(".lt-ask,.mb-back")) return;
       const b=$("btnTrans"); if(!b||b.disabled) return;
       e.preventDefault(); b.click();
     });
   }
   $("btnTrans").onclick=()=>{ _takeNonce=Math.max(Date.now(),_takeNonce+1);   // strictly increasing: a same-ms double-take still replays on Output
-    program=clone(preview); program._take=_takeNonce; lsSet(LS_PROGRAM,program); bus.publish(program);
+    program=clone(preview); program._take=_takeNonce; lsSet(LS_PROGRAM,program);
+    { const mine=++_takeSeq;
+      Promise.resolve(bus.publish(program)).then(r=>{ if(mine!==_takeSeq) return;   // a later Take speaks for itself
+        _takeFail=(SERVED&&r&&r.ok===false)?(r.msg||"Take failed"):""; updateTakeState(); }); }
     if(stableJSON(program.conn)!==_ppConnSig) startConsolePP();   // keep the console poller on the host we just published
     applyBg(pgMon,program.out.bg); pgStage.setConfig(program); pgStage.setHistory(liveLog);
     pgStage.replayVisible();                 // re-play entrances so animation changes are visible on Program
@@ -5083,11 +5384,12 @@ if(!isOutput){
     // publish had even resolved. The onStatus handler now flashes green on a confirmed send
     // and red on a refusal.
     _takePending=true; refreshURL(); updateTakeState(); renderLogoRow(); };
-  $("btnRevert").onclick=()=>{ preview=clone(program); delete preview._take; savePreview(); selectedId=preview.elements[0]?preview.elements[0].id:null;
+  $("btnRevert").onclick=()=>{
     // Revert copies PROGRAM back over Preview, so whatever look tile was highlighted is no
     // longer what is loaded. Clear it rather than leave the grid pointing at a look the
-    // operator is no longer editing.
+    // operator is no longer editing - first, so the Undo step records it too.
     currentLookId=null;
+    preview=clone(program); delete preview._take; savePreview(); selectedId=preview.elements[0]?preview.elements[0].id:null;
     applyPreview(); renderPanels(); updateTakeState(); if(viewMode!=="builder")renderOpLooks(); };
   function flashTrans(){ const b=$("btnTrans"); b.classList.add("flashok"); setTimeout(()=>b.classList.remove("flashok"),700); }
   // Idempotent and cancel-safe. Capturing textContent on EVERY call meant a second click
@@ -5095,6 +5397,9 @@ if(!isOutput){
   // button kept that label permanently — "Sample name" got stuck reading "Add a Name
   // element" for the rest of the session.
   function flash(btn,txt){ if(!btn)return;
+    // Only plain text is swapped. On a button with an icon and a <span> label, textContent
+    // deleted both for good: the TAKE button lost its label and never showed a state again.
+    if(btn.firstElementChild){ const sp=btn.querySelector("span"); if(!sp) return; btn=sp; }
     if(btn._flashOrig===undefined) btn._flashOrig=btn.textContent;
     clearTimeout(btn._flashT);
     btn.textContent=txt;
@@ -5114,15 +5419,26 @@ if(!isOutput){
   // taking any Christmas pack look the button read "TAKE TO AIR" for good, and the operator
   // couldn't tell the Take had landed.
   function cfgSansMeta(c){ const x=clone(c||{}); delete x._take; delete x._clearHist;
+    if(x.out) delete x.out.safe;    // the dashed guides on Preview; the output never draws them
     ((x.elements)||[]).forEach(e=>{ if(e) delete e._clearOver; });
     return stableJSON(x); }
   function updateTakeState(){
     const pending = cfgSansMeta(preview)!==cfgSansMeta(program);
-    const b=$("btnTrans"); if(b){ b.classList.toggle("pending",pending); b.classList.toggle("synced",!pending);
-      const span=b.querySelector("span"); if(span)span.textContent=pending?"TAKE TO AIR":"ON AIR"; }
-    const cap=document.querySelector(".tb-cap"); if(cap)cap.textContent=pending?"Preview has changes \u2014 press to send live to OBS":"Program matches Preview \u2014 you are live";
+    const failed = !pending && !!_takeFail;      // the same look, but OBS never got it
+    const b=$("btnTrans"); if(b){ b.classList.toggle("pending",pending||failed); b.classList.toggle("synced",!pending&&!failed);
+      b.classList.toggle("notsent",failed);
+      const span=b.querySelector("span"); if(span)span.textContent=pending?"TAKE TO AIR":failed?"NOT SENT":"ON AIR"; }
+    const cap=document.querySelector(".tb-cap"); if(cap){ cap.classList.remove("note");
+      cap.textContent=pending?"Preview has changes \u2014 press to send live to OBS"
+        :failed?"OBS didn't get the last Take \u2014 press to send it again"
+        :"Program matches Preview \u2014 you are live"; }
     const pgt=$("pgMon"); if(pgt)pgt.classList.toggle("pending-diff",pending);
   }
+
+  // A short message in the Take key's caption; the next state change, or 4 seconds, puts it back.
+  function takeNote(msg){ const cap=document.querySelector(".tb-cap"); if(!cap) return;
+    cap.textContent=msg; cap.classList.add("note"); clearTimeout(takeNote._t);
+    takeNote._t=setTimeout(()=>{ if(cap.classList.contains("note")) updateTakeState(); },4000); }
 
   /* ---- output URL: two modes ---- */
   let urlMode = SERVED ? "relay" : "baked";
@@ -5467,12 +5783,15 @@ if(!isOutput){
     const out=[];
     ((presets&&presets.folders)||[]).forEach((f,fi)=>((f&&f.items)||[]).forEach((p,ii)=>{
       if(p&&p.config&&Array.isArray(p.config.elements)&&p.config.elements.some(e=>e&&e.type===type))
-        out.push({v:"pr:"+fi+":"+ii,name:(f.name?f.name+" / ":"")+(p.name||"Preset")});
+        out.push({v:p.id?"pr:"+p.id:"pr:"+fi+":"+ii,name:(f.name?f.name+" / ":"")+(p.name||"Preset")});
     }));
     return out;
   }
-  // "pl:<pack>:<file>" | "auto:<pack>:<file>" | "pr:<folder>:<item>" -> {part, name}
-  function resolveLook(v,type){
+  // "pl:<pack>:<file>" | "auto:<pack>:<file>" | "pr:<preset id>" -> {part, name}
+  // (Older looks saved "pr:<folder>:<item>", by position. That pointed at a different preset
+  // after any delete, reorder or cloud update, so it is now read by the name it was picked
+  // as when there is one, and the position only if that name is gone.)
+  function resolveLook(v,type,was){
     const tl=TYPE_LABELS[type]||type;
     let m=/^(?:pl|auto):([a-z0-9-]+):(.+)$/.exec(String(v||""));
     if(m){
@@ -5484,9 +5803,13 @@ if(!isOutput){
         return {part,name:packShortName(pk,lk.name)};
       });
     }
+    const allPr=()=>[].concat(...((presets&&presets.folders)||[]).map(f=>(f&&f.items)||[])).filter(Boolean);
     m=/^pr:(\d+):(\d+)$/.exec(String(v||""));
-    if(m){
-      const f=presets.folders[+m[1]], p=f&&f.items&&f.items[+m[2]], part=p&&lookPartFor(p.config,type);
+    const byId=!m&&/^pr:([A-Za-z0-9_-]+)$/.exec(String(v||""));
+    if(m||byId){
+      let p=byId?allPr().find(x=>x.id===byId[1]):(was&&allPr().find(x=>x.name===was));
+      if(!p&&m){ const f=presets.folders[+m[1]]; p=f&&f.items&&f.items[+m[2]]; }
+      const part=p&&lookPartFor(p.config,type);
       return part?Promise.resolve({part,name:p.name||"Preset"})
                  :Promise.reject(new Error("That preset has no "+tl+" design."));
     }
@@ -5646,13 +5969,13 @@ if(!isOutput){
     return s;
   }
   // a look choice -> an attachment entry (Promise)
-  function attachEntry(to,type,v){
+  function attachEntry(to,type,v,was){
     if(v.indexOf("bg:")===0){
       const it=binPics().find(x=>x.file===v.slice(3));
       if(!it) return Promise.reject(new Error("That picture isn't in the bin any more."));
       return Promise.resolve({to,name:it.name,from:v,src:"/bin/"+it.file,type:it.kind==="video"?"video":"image"});
     }
-    return resolveLook(v,type).then(r=>({to,name:r.name,from:v,look:r.part}));
+    return resolveLook(v,type,was).then(r=>({to,name:r.name,from:v,look:r.part}));
   }
   function setAttach(d,list){ d.attach=list; applyPreview(); renderPanels(); }
   function attachBlock(d){
@@ -5678,7 +6001,7 @@ if(!isOutput){
       const t=targets.find(x=>x.id===a.to); if(!t) return;
       const tsel=tgtSelect(a.to,(nt)=>{
         const nt_=targets.find(x=>x.id===nt); if(!nt_) return;
-        const redo=a.from&&!/^bg:/.test(a.from)?attachEntry(nt,nt_.type,a.from):Promise.resolve(Object.assign({},a,{to:nt}));
+        const redo=a.from&&!/^bg:/.test(a.from)?attachEntry(nt,nt_.type,a.from,a.name):Promise.resolve(Object.assign({},a,{to:nt}));
         redo.then(ne=>{ const L=list.slice(); L[i]=ne; setAttach(d,L); }).catch(fail);
       });
       const lsel=attachLookSelect(d,t.type,a.from||"",a.name,(v)=>{
@@ -5918,6 +6241,7 @@ if(!isOutput){
       if(Array.isArray(b._it.sub)){ openSub(b,true); return; }
       const fn=b._it.run;
       closeCtx();
+      histBreak();
       if(typeof fn==="function") fn();
     }
     function build(items){
@@ -6198,7 +6522,66 @@ if(!isOutput){
       {id:"duplicate",label:"Duplicate",key:mod+"D",run:()=>duplicateEl(d)},
       {id:"export",label:"Export this layer\u2026",run:()=>exportElement(d)},
       "-",
+      ...undoItems(),
+      "-",
       {id:"delete",label:"Delete",key:KEY_MAC?"\u232b":"Del",danger:true,run:()=>deleteEl(d)}
+    ];
+  }
+  /* Every key the console answers to, in one place (press ? outside a field). The two
+     global clear keys are listed only in the desktop app, which is where they work. */
+  function showShortcuts(){
+    if(document.querySelector(".lt-ask")) return;
+    const M=KEY_MAC?"\u2318":"Ctrl", A=KEY_MAC?"\u2325 Option":"Alt";
+    const k=(...ks)=>ks.map(x=>x==="/"?document.createTextNode("or"):x==="+"?document.createTextNode("+"):el("kbd",{text:x}));
+    const rows=[
+      ["Preview and Take"],
+      ["Send Preview to Program and OBS (Take)",k(M,"+","Enter")],
+      ["Undo the last change to Preview",k(M,"+","Z")],
+      ["Redo",KEY_MAC?k("\u21e7","+","\u2318","+","Z"):k("Ctrl","+","Y","/","Ctrl","+","Shift","+","Z")],
+      ["The selected layer"],
+      ["Move it 1 pixel (10 with Shift)",k("\u2190","\u2191","\u2192","\u2193")],
+      ["Duplicate it",k(M,"+","D")],
+      ["Delete it",KEY_MAC?k("\u232b"):k("Del")],
+      ["Open its menu",k("Shift","+","F10","/","Right-click")],
+      ["While dragging a layer"],
+      ["Place it freely, without snapping",k(A)],
+      ["Keep the move to one direction",k("Shift")],
+      ["Menus and dialogs"],
+      ["Move through a menu, open a submenu",k("\u2191","\u2193","\u2192")],
+      ["Choose",k("Enter")],
+      ["Close",k("Esc")]
+    ];
+    if(window.ltDesktop&&(window.ltDesktop.clearAllKey||window.ltDesktop.clearKey)){
+      rows.push(["Anywhere, even with ProPresenter in front"]);
+      const a=clearAllKeyCfg(), c=clearKeyCfg();
+      if(window.ltDesktop.clearAllKey&&a.on) rows.push(["Clear All: empty the screen and the verse list",k(a.key.replace("CommandOrControl",M))]);
+      if(window.ltDesktop.clearKey&&c.on) rows.push(["Clear the scripture list",k(c.key.replace("CommandOrControl",M))]);
+    }
+    rows.push(["This list"],["Show these shortcuts",k("?")]);
+    const dl=el("dl",{class:"kbd-list"});
+    rows.forEach(r=>{ if(r.length===1) dl.append(el("div",{class:"kh",text:r[0]}));
+      else dl.append(el("dt",{text:r[0]}),el("dd",null,r[1])); });
+    const back=el("div",{class:"lt-ask",role:"dialog","aria-modal":"true","aria-label":"Keyboard shortcuts"});
+    const close=el("button",{class:"btn sm primary","data-ask":"ok",text:"Done"});
+    const was=document.activeElement;
+    back.append(el("div",{class:"ask-box kbd-box"},[el("div",{class:"ask-h",text:"Keyboard shortcuts"}),dl,el("div",{class:"ask-row"},[close])]));
+    function done(){ document.removeEventListener("keydown",onKey,true); back.remove();
+      try{ if(was&&was.isConnected) was.focus({preventScroll:true}); }catch(e){} }
+    function onKey(e){ if(e.key==="Escape"||e.key==="?"||e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); done(); }
+      else if(e.key==="Tab"){ e.preventDefault(); close.focus(); } }
+    close.onclick=done;
+    let downOnBack=false;
+    back.addEventListener("mousedown",(e)=>{ downOnBack=(e.target===back); });
+    back.onclick=(e)=>{ if(e.target===back&&downOnBack) done(); };
+    document.addEventListener("keydown",onKey,true);
+    document.body.appendChild(back);
+    setTimeout(()=>{ try{ close.focus(); }catch(e){} },0);
+  }
+  window.ltShortcuts=showShortcuts;
+  function undoItems(){
+    return [
+      {id:"undo",label:undoLabel(true),key:UNDO_KEY,disabled:!uPast.length,run:()=>histGo(true)},
+      {id:"redo",label:undoLabel(false),key:REDO_KEY,disabled:!uFuture.length,run:()=>histGo(false)}
     ];
   }
   function openLayerMenu(d,x,y,pt,byKey){
@@ -6221,12 +6604,15 @@ if(!isOutput){
     const all=(preview.elements||[]).filter(Boolean);
     return [
       {heading:"Preview"},
+      ...undoItems(),
+      "-",
       {id:"add",label:pt?"Add a layer here":"Add a layer",sub:add},
       {id:"select",label:"Select a layer",sub:all.slice().reverse().map(e=>({label:layerLabel(e),check:e.id===selectedId,run:()=>pickLayer(e.id)}))},
       "-",
       {id:"safe",label:"Safe-area guides",check:!!(preview.out&&preview.out.safe),
         title:"The dashed boxes on Preview: keep text inside the inner one. Preview only, never on air",
-        run:()=>{ preview.out.safe=!preview.out.safe; applyPreview(); renderPanels(); }}
+        run:()=>{ preview.out.safe=!preview.out.safe; applyPreview(); renderPanels(); }},
+      {id:"keys",label:"Keyboard shortcuts",key:"?",run:()=>showShortcuts()}
     ];
   }
   // Empty Preview (a layer's own right-click stops before it gets here).
@@ -6241,7 +6627,16 @@ if(!isOutput){
     if(_ctx||e.defaultPrevented) return;
     if(document.querySelector(".lt-ask,.mb-back")) return;
     const t=e.target, tag=String(t&&t.tagName||"").toLowerCase();
+    // Undo / Redo: anywhere but where text is being typed (that keeps the field's own undo).
+    // A slider, a tick box or a list still has the keyboard after it is used, so those count.
+    const typing=tag==="textarea"||(t&&t.isContentEditable)||
+      (tag==="input"&&!/^(range|checkbox|radio|color|button|submit|reset|file)$/i.test(String(t.type||"")));
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&!typing){
+      const k=String(e.key||"").toLowerCase();
+      if(k==="z"||(k==="y"&&!e.shiftKey)){ e.preventDefault(); histBreak(); histGo(k==="z"&&!e.shiftKey); return; }
+    }
     if(tag==="input"||tag==="textarea"||tag==="select"||(t&&t.isContentEditable)) return;
+    if(e.key==="?"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ e.preventDefault(); showShortcuts(); return; }
     const d=sel(selectedId); if(!d) return;
     const onStage=t===document.body||t===document.documentElement||!t||pvMon.contains(t)||!!(t.closest&&t.closest(".elrow"));
     if(e.key==="ContextMenu"||(e.key==="F10"&&e.shiftKey)){
@@ -6252,9 +6647,9 @@ if(!isOutput){
       openLayerMenu(d,x,y,null,true); return;
     }
     if(e.altKey) return;
-    if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="d"||e.key==="D")){ if(!onStage) return; e.preventDefault(); duplicateEl(d); return; }
+    if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="d"||e.key==="D")){ if(!onStage) return; e.preventDefault(); histBreak(); duplicateEl(d); return; }
     if(e.ctrlKey||e.metaKey||!onStage) return;
-    if(e.key==="Delete"||e.key==="Backspace"){ e.preventDefault(); deleteEl(d); return; }
+    if(e.key==="Delete"||e.key==="Backspace"){ e.preventDefault(); histBreak(); deleteEl(d); return; }
     const step=e.shiftKey?10:1;
     const mv={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];
     if(mv){ e.preventDefault(); nudgeEl(d,mv[0],mv[1]); }
@@ -7149,14 +7544,14 @@ if(!isOutput){
         typeGroup("Heading style",st.heading,onCh),
         typeGroup("Item style",st.item,onCh),
         el("div",{class:"row"},[
-          el("button",{class:"btn ghost sm",style:"flex:1",text:"Add test verse",onclick:()=>{const arr=["John 1:1","Psalm 46:1","Isaiah 40:31","Matthew 5:9","Romans 12:2","Philippians 4:13"];pushLog(arr[Math.floor(Math.random()*arr.length)]);}}),
+          el("button",{class:"btn ghost sm",style:"flex:1",text:"Add test verse",onclick:()=>{const arr=["John 1:1","Psalm 46:1","Isaiah 40:31","Matthew 5:9","Romans 12:2","Philippians 4:13"];addTestVerse(arr[Math.floor(Math.random()*arr.length)]);}}),
           // Use the same publish path as the Connection panel's "Clear scripture list
           // now". Calling clearLog() alone only emptied the CONSOLE's copy — the OBS
           // output keeps its own list, so the operator cleared it here and it stayed up
           // on air.
           el("button",{class:"btn ghost sm",style:"flex:1",text:"Clear log",onclick:()=>manualClearList()})
         ]),
-        el("p",{class:"hint",text:"“Add test verse” is a builder aid — it fills the local log so you can style the list. Only the live ProPresenter feed puts verses on air."})
+        el("p",{class:"hint",text:"“Add test verse” is a builder aid — it fills Preview's list so you can style it. Only the live ProPresenter feed puts verses on Program and on air."})
       ]);
     }
     if(t==="eventList"){
@@ -7961,8 +8356,10 @@ if(!isOutput){
     // the Media bin's list (null: the cloud copy predates it, leave this PC's alone)
     if(bin){
       const nb=binClean(bin), changed=cloudCanon(nb)!==cloudCanon(binIdx);
-      binIdx=nb; lsSet(LS_BIN,binIdx);
-      if(changed){
+      // Swapped only when it changed: the open bin window's buttons hold the items they
+      // were drawn with, so a new-but-equal list made every star or rename after an
+      // unrelated sync land on objects nothing saved any more.
+      if(changed){ binIdx=nb; lsSet(LS_BIN,binIdx);
         if(binWin) binWin.render();
         const om=panels.querySelector('details.sec[data-sec="media"]'); if(om) om.replaceWith(secMedia());
       }
@@ -8058,7 +8455,7 @@ if(!isOutput){
           .then(()=>{ fCode.value=""; rerenderCloud(); })
           .catch(e=>{ go.disabled=false; go.textContent="Connect & sync"; msg.textContent=String((e&&e.message)||e); });
       };
-      fCode.onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); go.click(); } };
+      fCode.onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); go.click(); } };
       body.push(fld("Sync code",fCode),fld("This PC's name",fDev),el("div",{class:"row",style:"margin-top:8px"},[go]),msg,
         el("p",{class:"hint",text:"Ask whoever set up the first PC for the sync code (on a PC that's syncing: Cloud sync \u2192 Copy sync code). Capitals don't matter. A long code that starts with lt-sync: works here too. Keep it private: anyone with it can change these presets."}));
     }
@@ -8181,6 +8578,7 @@ if(!isOutput){
   // this PC's ProPresenter connection.
   function replacePreviewWithLook(cfg){
     const keepConn=clone(preview.conn||{});
+    try{ currentLookId=null; }catch(e){}     // the Looks grid must not keep highlighting the old one
     preview=cfg; preview.conn=keepConn;
     // same reason as loadPreset(): an imported .json carries the geometry it was saved
     // with, and would otherwise restore the retired overlapping/clipping layout
@@ -9233,6 +9631,7 @@ if(!isOutput){
   setView((function(){ try{ const r=localStorage.getItem(LS_VIEW); if(!r)return "builder";
     try{ return JSON.parse(r); }catch(e){ return r; } }catch(e){ return "builder"; } })());
   updateTakeState();
+  histReset();                        // Undo starts from the look as it opened
   setTimeout(()=>{ if(!liveMode){ pvStage.setLive(SAMPLE1); setTally(pvMonTally,true); } },300);
 }
 </script>

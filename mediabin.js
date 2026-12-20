@@ -46,6 +46,7 @@ const { spawn } = require("child_process");
 const https  = require("https");
 const zlib   = require("zlib");
 const url    = require("url");
+const { pipeline } = require("stream");
 
 const NAME = /^([0-9a-f]{64})\.([a-z0-9]{2,5})$/;
 const TYPES = {
@@ -115,8 +116,11 @@ function sendJson(res, code, obj) {
 function readJson(req, max) {
   return new Promise((resolve, reject) => {
     const chunks = []; let len = 0;
-    req.on("data", (c) => { len += c.length; if (len > max) { reject(Object.assign(new Error("request too large"), { status: 413 })); req.destroy(); return; } chunks.push(c); });
-    req.on("end", () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}")); } catch (e) { reject(Object.assign(new Error("bad json"), { status: 400 })); } });
+    // Over the limit: stop keeping it, but let the rest drain. req.destroy() here reset the
+    // connection, so the console saw "network error" instead of the 413 that says why.
+    let over = false;
+    req.on("data", (c) => { if (over) return; len += c.length; if (len > max) { over = true; chunks.length = 0; reject(Object.assign(new Error("request too large"), { status: 413 })); return; } chunks.push(c); });
+    req.on("end", () => { if (over) return; try { resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}")); } catch (e) { reject(Object.assign(new Error("bad json"), { status: 400 })); } });
     req.on("error", reject);
   });
 }
@@ -164,11 +168,15 @@ function createMediaBin(opts) {
       let crc = 0, bytes = 0, failed = false;
       const fail = (err) => {
         if (failed) return; failed = true;
-        try { src.destroy && src.destroy(); } catch (e) {}
+        // Too large: let the rest of the upload drain so the 413 reaches the console (a
+        // destroyed request is just a connection reset). Anything else: stop it.
+        if (err && err.status === 413) { try { src.resume && src.resume(); } catch (e) {} }
+        else { try { src.destroy && src.destroy(); } catch (e) {} }
         ws.destroy(); fs.promises.unlink(tmp).catch(() => {});
         reject(err);
       };
       src.on("data", (c) => {
+        if (failed) return;
         bytes += c.length;
         if (bytes > (max || BIN_MAX)) return fail(Object.assign(new Error("file too large for the media bin"), { status: 413 }));
         sha.update(c); crc = zlib.crc32(c, crc);
@@ -178,14 +186,23 @@ function createMediaBin(opts) {
       src.on("aborted", () => fail(new Error("upload interrupted")));
       src.on("end", () => {
         if (failed) return;
-        ws.end(async () => {
+        ws.end(async (werr) => {
           if (failed) return;
+          // A write that failed (a full disk) still calls this, sometimes before 'error'.
+          // Filing that half-written temp file under the content's hash made it permanent:
+          // served as immutable, "already have it" to every later upload and pull, and
+          // pushed to the cloud as is.
+          if (werr) return fail(werr);
+          if (ws.bytesWritten !== bytes) return fail(Object.assign(new Error("the file could not be written in full - is the disk full?"), { status: 507 }));
           try {
             if (!bytes) throw Object.assign(new Error("empty file"), { status: 400 });
             const name = sha.digest("hex") + "." + ext;
             if (expectName && name !== expectName) throw Object.assign(new Error("the file that arrived is not " + expectName), { status: 422 });
             const fp = fileOf(name);
-            if (fs.existsSync(fp)) await fs.promises.unlink(tmp);
+            // same content already here - unless what is here is a short copy left by an
+            // older version on a full disk: then this good one replaces it
+            let have = -1; try { have = (await fs.promises.stat(fp)).size; } catch (e) {}
+            if (have === bytes) await fs.promises.unlink(tmp);
             else await fs.promises.rename(tmp, fp);
             await fs.promises.writeFile(fp + ".crc", (crc >>> 0).toString(16).padStart(8, "0")).catch(() => {});
             resolve({ name, bytes });
@@ -235,16 +252,14 @@ function createMediaBin(opts) {
         headers["Content-Length"] = end - start + 1;
         res.writeHead(206, headers);
         if (req.method === "HEAD") return res.end();
-        const rs = fs.createReadStream(fp, { start, end });
-        rs.on("error", () => { try { res.destroy(); } catch (e) {} });
-        return rs.pipe(res);
+        // pipeline, not pipe: a cancelled request (a seek, a video swapped by a Take, a
+        // stopped download) otherwise leaves the file open for the life of the app
+        return pipeline(fs.createReadStream(fp, { start, end }), res, () => {});
       }
       headers["Content-Length"] = st.size;
       res.writeHead(200, headers);
       if (req.method === "HEAD") return res.end();
-      const rs = fs.createReadStream(fp);
-      rs.on("error", () => { try { res.destroy(); } catch (e) {} });
-      rs.pipe(res);
+      pipeline(fs.createReadStream(fp), res, () => {});
     });
   }
 
@@ -301,7 +316,17 @@ function createMediaBin(opts) {
       "Content-Type": "application/zip", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
       "Content-Disposition": "attachment; filename=\"" + job.name.replace(/[^\x20-\x7e]/g, "_").replace(/"/g, "_") + "\"; filename*=UTF-8''" + encodeURIComponent(job.name),
     });
-    const write = (buf) => new Promise((resolve) => { if (res.write(buf)) resolve(); else res.once("drain", resolve); });
+    // A cancelled download never drains: every wait below also ends when the response closes,
+    // or the loop sat forever holding its file open.
+    let gone = false;
+    res.on("close", () => { gone = true; });
+    const isGone = () => gone || res.destroyed;
+    const write = (buf) => new Promise((resolve, reject) => {
+      if (isGone()) return reject(new Error("download cancelled"));
+      if (res.write(buf)) return resolve();
+      const done = () => { res.off("drain", done); res.off("close", done); isGone() ? reject(new Error("download cancelled")) : resolve(); };
+      res.on("drain", done); res.on("close", done);
+    });
     (async () => {
       for (const en of job.entries) {
         const nameBuf = Buffer.from(en.path, "utf8");
@@ -321,9 +346,13 @@ function createMediaBin(opts) {
         if (en.kind === "buf") { await write(en.buf); }
         else {
           await new Promise((resolve, reject) => {
+            if (isGone()) return reject(new Error("download cancelled"));
             const rs = fs.createReadStream(fileOf(en.file));
+            const onClose = () => { rs.destroy(); reject(new Error("download cancelled")); };
+            res.once("close", onClose);
             rs.on("data", (chunk) => { if (!res.write(chunk)) { rs.pause(); res.once("drain", () => rs.resume()); } });
-            rs.on("end", resolve); rs.on("error", reject);
+            rs.on("end", () => { res.off("close", onClose); resolve(); });
+            rs.on("error", (e) => { res.off("close", onClose); reject(e); });
           });
         }
         offset += en.bytes;
@@ -360,7 +389,11 @@ function createMediaBin(opts) {
         path: t.pathname + t.search, method, headers, timeout: 60000 }, (r) => resolve(r));
       rq.on("timeout", () => rq.destroy(new Error("the cloud stopped answering")));
       rq.on("error", reject);
-      if (body && typeof body.pipe === "function") body.pipe(rq);
+      if (body && typeof body.pipe === "function") {
+        // a request that fails mid-upload must close the file it was reading
+        rq.on("error", () => { try { body.destroy && body.destroy(); } catch (e) {} });
+        body.pipe(rq);
+      }
       else rq.end(body || undefined);
     });
   }
@@ -383,6 +416,8 @@ function createMediaBin(opts) {
     const { PassThrough } = require("stream");
     const pipe = new PassThrough();
     const done = intake(pipe, m[2], name);
+    let storeErr = null;
+    done.catch((e) => { storeErr = e; });          // seen at once, never an unhandled rejection
     try {
       for (let i = 0; i < Math.max(1, n); i++) {
         const tu = n ? target(t.href + ".p" + i) : t;
@@ -394,9 +429,13 @@ function createMediaBin(opts) {
           throw Object.assign(new Error(missing ? "not in the cloud yet" : e.text), { status: missing ? 404 : 502, missing });
         }
         await new Promise((resolve, reject) => {
-          r.on("data", (c) => { if (!pipe.write(c)) { r.pause(); pipe.once("drain", () => r.resume()); } });
+          // the store gave up (a full disk): stop downloading and say why
+          const storeFailed = () => { r.destroy(); reject(storeErr || new Error("could not save the file")); };
+          done.catch(storeFailed);
+          r.on("data", (c) => { if (storeErr) return storeFailed(); if (!pipe.write(c)) { r.pause(); pipe.once("drain", () => r.resume()); } });
           r.on("end", resolve); r.on("error", reject); r.on("aborted", () => reject(new Error("download interrupted")));
         });
+        if (storeErr) throw storeErr;
       }
       pipe.end();
     } catch (e) { pipe.destroy(e); done.catch(() => {}); throw e; }
@@ -561,7 +600,10 @@ function createMediaBin(opts) {
   function handle(req, res, u, gate) {
     const p = u.pathname;
     if (p !== "/bin" && p.indexOf("/bin/") !== 0) return false;
-    const fail = (e) => { gate.cors(res, req); sendJson(res, (e && e.status) || 500, { ok: false, error: String((e && e.message) || e) }); };
+    const fail = (e) => { gate.cors(res, req);
+      // the rest of an oversized upload is still arriving: close afterwards rather than read it all
+      if (e && e.status === 413 && !res.headersSent) res.setHeader("Connection", "close");
+      sendJson(res, (e && e.status) || 500, { ok: false, error: String((e && e.message) || e) }); };
     const ok = (obj) => { gate.cors(res, req); sendJson(res, 200, obj); };
     const method = req.method;
     let m;

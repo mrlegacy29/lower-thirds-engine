@@ -26,8 +26,9 @@ function run(){
   selType('history');
   click([...D.querySelectorAll('.secbody button')].find(b=>/Add test verse/.test(b.textContent)));
   out.push(['Add test verse -> preview list 1', pv().flat().length===1]);
-  out.push(['Add test verse -> program list 1 (shared)', pg().flat().length===1]);
-  out.push(['preview list === program list', JSON.stringify(pv())===JSON.stringify(pg())]);
+  // v1.17: a test verse is for styling the list, so it stays in Preview. On Program it read
+  // ON AIR while OBS (whose list comes from ProPresenter alone) showed nothing.
+  out.push(['Add test verse stays off Program (OBS never shows it)', pg().flat().length===0]);
 
   const addEvent=[...D.querySelectorAll('.addmenu .btn')].find(b=>/\+ Event list/.test(b.textContent));
   out.push(['"Event list" in add menu', !!addEvent]);

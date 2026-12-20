@@ -21,6 +21,7 @@ const http = require("http");
 const fs   = require("fs");
 const path = require("path");
 const url  = require("url");
+const { pipeline } = require("stream");
 const { createMediaBin } = require("./mediabin");
 
 /* Ceiling on a /config POST.
@@ -119,6 +120,12 @@ function createServer(htmlFile, opts) {
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   }
+  /* DNS rebinding: a hostile site can point its own name at 127.0.0.1, and then its page's
+     requests here look same-origin (no Origin header, Sec-Fetch-Site: same-origin) and pass
+     every check above. What gives it away is the Host header, which still carries the
+     hostile name. The relay only listens on loopback, so only loopback names are real. */
+  const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+  function hostAllowed(req) { const h = (req && req.headers && req.headers.host) || ""; return !h || LOCAL_HOST.test(h); }
   function deny(res, why) {
     res.writeHead(403, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ error: "forbidden", detail: why }));
@@ -157,7 +164,19 @@ function createServer(htmlFile, opts) {
   }
 
   const server = http.createServer((req, res) => {
-    const u = url.parse(req.url, true);
+    // One bad request must never take the relay down: in the desktop app it runs inside
+    // Electron's main process, where an uncaught throw is a modal error box over the
+    // console. Answer 500 and carry on serving OBS.
+    try { return route(req, res); }
+    catch (e) {
+      console.error("[relay] " + req.method + " " + String(req.url).slice(0, 200) + ":", (e && e.message) || e);
+      try { if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" }); res.end(JSON.stringify({ error: "relay error" })); } catch (_) {}
+    }
+  });
+  function route(req, res) {
+    if (!hostAllowed(req)) return deny(res, "this server only answers to localhost");
+    let u;
+    try { u = url.parse(req.url, true); } catch (e) { res.writeHead(400); return res.end("bad request"); }
     const p = u.pathname;
 
     if (req.method === "OPTIONS") { cors(res, req); res.writeHead(204); return res.end(); }
@@ -395,6 +414,8 @@ function createServer(htmlFile, opts) {
       if (!proxyAllowed(req)) return deny(res, "cross-origin use of local media");
       let fp = String(u.query.src || "");
       if (!fp) { res.writeHead(400); return res.end("missing src"); }
+      // fs throws (synchronously, not via the callback) on a NUL byte in a path
+      if (fp.indexOf("\0") >= 0) { res.writeHead(400); return res.end("bad src"); }
       // Accept a file:// URL as well as a plain path — both spellings are offered in
       // the console UI, and "Copy as path"/drag-and-drop produce either.
       if (/^file:\/\//i.test(fp)) {
@@ -437,15 +458,14 @@ function createServer(htmlFile, opts) {
           headers["Content-Range"] = "bytes " + start + "-" + end + "/" + st.size;
           headers["Content-Length"] = end - start + 1;
           res.writeHead(206, headers);
-          const rs = fs.createReadStream(fp, { start, end });
-          rs.on("error", () => { try { res.destroy(); } catch (e) {} });
-          return rs.pipe(res);
+          // pipeline, not pipe: when the player cancels (a seek, a Take that swaps or drops
+          // the video) pipe() leaves the file open for the life of the app, and enough of
+          // those and nothing can be opened at all, the console's own page included.
+          return pipeline(fs.createReadStream(fp, { start, end }), res, () => {});
         }
         headers["Content-Length"] = st.size;
         res.writeHead(200, headers);
-        const rs = fs.createReadStream(fp);
-        rs.on("error", () => { try { res.destroy(); } catch (e) {} });
-        rs.pipe(res);
+        pipeline(fs.createReadStream(fp), res, () => {});
       });
       return;
     }
@@ -481,7 +501,7 @@ function createServer(htmlFile, opts) {
       return sendPackFile(path.join(PACK_ROOT, "overlays", pm[1], pm[2]), type, req, res);
     }
     res.writeHead(404); res.end("not found");
-  });
+  }
   // a conversion for ProPresenter still running stops with the server
   server.on("close", () => bin.close());
   return server;

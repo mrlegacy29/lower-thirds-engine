@@ -171,7 +171,18 @@ function startRenderer(url, mode) {
     notify();
   });
   win.webContents.on("unresponsive", () => { state.error = "Output renderer is unresponsive."; notify(); });
-  return win.loadURL(url);
+  // loadURL() never settles if the window is destroyed mid-load (Stop pressed while the page
+  // is still coming up), and start() then waited forever with `starting` set, so every later
+  // Start said "already starting" until the app was restarted. End it when the window closes
+  // (destroy() always emits 'closed'), or when the page takes far too long.
+  const w = win;
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const end = (fn, v) => { if (done) return; done = true; clearTimeout(t); fn(v); };
+    const t = setTimeout(() => end(reject, new Error("the output page took more than 20 s to load")), 20000);
+    w.once("closed", () => end(reject, new Error("the output window closed while loading")));
+    w.loadURL(url).then((v) => end(resolve, v), (e) => end(reject, e));
+  });
 }
 
 /* --------------------------------------------------------------- frame pump
@@ -211,6 +222,10 @@ async function pump() {
 
 /* -------------------------------------------------------------- start / stop */
 let starting = false;
+// Bumped by stop(). start() awaits three slow things (device list, the offscreen page, the
+// card itself); Stop pressed during any of them used to be undone when the await landed:
+// the card opened anyway, the lamp went amber and it keyed nothing until Stop and Start again.
+let startGen = 0;
 async function start(opts) {
   opts = opts || {};
   if (!macadam) { const a = available(); state.error = a.reason; notify(); throw new Error(a.reason); }
@@ -223,6 +238,7 @@ async function start(opts) {
   starting = true;
   try {
   if (running) await stop();
+  const gen = startGen, cancelled = () => gen !== startGen;
 
   const mode = modeById(opts.mode);
   const deviceIndex = Number(opts.deviceIndex) || 0;
@@ -233,17 +249,21 @@ async function start(opts) {
   state._bytes = mode.w * mode.h * 4;
   latest = null; lastPaintAt = 0; lastFrameAt = 0; rendererDead = false;
   try { deviceCaps = (await listDevices()).find((d) => d.index === deviceIndex) || null; } catch (e) { deviceCaps = null; }
+  if (cancelled()) return status();
 
   try {
     await startRenderer(url, mode);
+    if (cancelled()) { await teardown(); return status(); }
   } catch (e) {
     await teardown();
+    if (cancelled()) return status();       // Stop closed the page while it was loading
     state.error = "Couldn't load the output page: " + String((e && e.message) || e);
     notify(); throw e;
   }
 
+  let pb;
   try {
-    playback = await macadam.playback({
+    pb = await macadam.playback({
       deviceIndex,
       displayMode: macadam[mode.id],
       pixelFormat: macadam.bmdFormat8BitBGRA,   // matches Electron's offscreen bitmap exactly
@@ -252,6 +272,7 @@ async function start(opts) {
       level,
     });
   } catch (e) {
+    if (cancelled()) { await teardown(); return status(); }
     await teardown();
     state.error =
       "The DeckLink wouldn't open for fill+key: " + String((e && e.message) || e) +
@@ -261,6 +282,11 @@ async function start(opts) {
     notify(); throw e;
   }
 
+  if (cancelled()) {             // stopped while the card was opening: give it straight back
+    try { if (pb && pb.stop) pb.stop(); } catch (e) {}
+    await teardown(); state.on = false; notify(); return status();
+  }
+  playback = pb;
   running = true; state.on = true;
   state.error = null;         // a clean start clears any error left by a previous run
   lastFrameAt = Date.now();   // so health() doesn't read "no frame in Infinity s" before the first one lands
@@ -289,6 +315,7 @@ async function teardown() {
 }
 
 async function stop() {
+  startGen++;                    // a start() still opening things gives them back
   await teardown();
   state.on = false;
   notify();
