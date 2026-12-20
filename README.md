@@ -271,21 +271,87 @@ engine and OBS all end up in the same state.
 Both keys are configurable, or can be handed back to ProPresenter, under
 **Connection → Clear behavior**.
 
-### The Layers row — every layer, one click
+### The console's side panel: three tabs
 
-The **Layers** row under the monitors gives **every layer** the same
-straight-to-air on/off button the logo has: clicks apply immediately, no Take,
-and never leave the Take button falsely pending. Each button reports what OBS is
-*actually* painting, not just what's enabled:
+The left panel is split by what you are doing:
 
-- **● ON AIR** — painted right now; click to clear it
-- **◐ cleared by F1 / F2** — armed, but a ProPresenter clear is holding it down
-  (next slide returns it; click twice to force it up now)
-- **◐ waiting for its slide** — bound to a label/group the live slide doesn't carry
-- **◐ standby** — armed but nothing to show (no live verse, empty content)
-- **○ off** — hidden by hand; click to show
+- **Layers**: a card for every layer, and the selected layer's settings under it.
+- **Looks & media**: your presets, the Seasonal packs, the Media bin and the brand theme.
+- **Setup**: the ProPresenter connection, live data, automation rules, output and keying,
+  and Cloud sync.
 
-A layer added in the builder but not yet taken shows greyed as "— press Take."
+Clicking a graphic in the Preview brings the Layers tab forward. The groups of settings in
+the inspector (Content, Position & size, Animation...) fold: click a group's heading.
+Animation, Motion and "Match other layers" start folded.
+
+### Layer cards
+
+Each layer is a card. Its top line answers "is this on air?": the eye (shown or hidden in
+Preview), the name, and a chip saying where the layer stands in **Program**, which is what
+OBS shows:
+
+- **LIVE** (red): on air in OBS right now.
+- **READY** (amber): taken and armed, waiting for its slide or for something to show.
+- **OFF** (grey): switched off on air.
+- **NOT TAKEN** (blue, dashed): only in Preview so far. Press **TAKE TO AIR**.
+
+"edited" on a chip means you have changed that layer in Preview since the last Take.
+
+Under it, two lists you can change on the fly:
+
+- **Shows on**: when the layer goes on air. A ProPresenter slide label or group, any
+  slide, always, or never.
+- **Graphic** (Image / Media and Logo layers): the picture or video it shows. Pick one
+  from your Media bin or straight from a pack (the Christmas frames, plates, slates...).
+- **Look** (text layers): restyle the layer from a pack look or one of your presets
+  (position, box and text style; its words and its ProPresenter label stay as they are), or
+  give it a background picture from the Media bin.
+
+**+ Add a layer** opens the list of layer types, grouped as Text, Lists and Graphics.
+
+### Linked graphics: a frame with its own lower thirds
+
+A graphic layer can carry **attached lower thirds**. Put a frame on an Image / Media
+layer, then on its card click **+ Attach a lower third**: the scripture is attached, wearing
+the look cut for that frame (for a Christmas frame, its matching scripture plate, inside the
+frame's border). While the frame is on air:
+
+- the scripture still fires on its **own** ProPresenter label, as it always did;
+- when it fires, it uses the frame's plate instead of its own look.
+
+Take the frame down and the scripture goes back to its own look. Switch the frame to another
+one and the plate follows it. Each attachment row has two lists: **which layer** (scripture,
+reference, name, sermon title, lyrics or any text layer...) and **what it wears** (the look
+made for this graphic, any pack look, one of your presets, or just a background picture).
+**✕** detaches it. Add as many as you need, one per layer. If two frames are on air and both
+name the same layer, the one higher in the list wins.
+
+The layer that wears a look says so on its card ("Wears ... while ... is on air"), and its
+inspector explains that its own position and style show again once the frame is down.
+
+### Shrink to fit
+
+Long verses and quotes no longer spill out of the graphic. With **Shrink text to fit inside
+the graphic** on (in the layer's *Fit long text* group), text that would run past the box's
+edges gets smaller until it all fits inside the box's padding, down to the smallest size you
+allow (55% of the set size by default); only past that is it cut off. It is on for every new
+text layer and for every pack look you load; layers saved by an older version keep their
+behaviour until you turn it on. Max lines is ignored while it's on.
+
+### The Layers row under the monitors
+
+The **Layers on air** row under the monitors has a tile for **every layer** in Program.
+Clicking a tile switches that layer on or off air immediately, with no Take, and never leaves
+the Take button falsely pending. Each tile shows the same states as the cards, with the reason
+under it:
+
+- **LIVE**: painted right now ("wears ..." when it's wearing an attached look); click to
+  take it off.
+- **READY**: armed but off air, because a ProPresenter clear (F1 / F2) is holding it down
+  (the next slide returns it; click twice to force it up now), it is waiting for its slide,
+  or it has nothing to show yet.
+- **OFF**: switched off; click to put it on air.
+- **NOT TAKEN**: added in Preview but not taken yet; press Take.
 
 ### Christmas graphics pack
 
