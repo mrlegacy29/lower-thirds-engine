@@ -280,8 +280,8 @@ bar and At the end all wait for **Take**; the player's status says where things 
 playing (or paused) exactly where Preview has it, and the console's Program monitor, OBS
 and the SDI output all keep to the same clock, so they stay in step. A clip that's playing
 on air carries on through a Take that didn't touch it, and a Stop then a Take takes it off
-air. The **Layers on air** tiles under the monitors are the one exception: they act on air
-straight away, so switching a tile off stops the clip on air at once.
+air. The **Layers on air** tiles under the monitors work the same way: switching a tile off
+stops the clip in Preview, and the Take takes it off air.
 
 To add one, use **Add a layer → Motion background** (full screen, behind everything) or
 **Motion overlay** (full screen, in front of everything) and pick a video from the Media
@@ -754,16 +754,21 @@ one scripture or reference layer to another.
 ### The Layers row under the monitors
 
 The **Layers on air** row under the monitors has a tile for **every layer** in Program.
-Clicking a tile switches that layer on or off air immediately, with no Take, and never leaves
-the Take button falsely pending. Each tile shows the same states as the cards, with the reason
-under it:
+Clicking a tile switches that layer on or off **in Preview**, like every other edit: Program
+keeps showing what is on air until you press **Take**. The tile then says so under its name
+("on in Preview: Take to send", "off in Preview: Take to send"), and the Take button lights up.
+Clicking it again before the Take puts Preview back, and nothing is left pending. A Take
+re-plays the entrance of every layer it sends, so turning one tile on re-plays the verse's
+entrance too, as any Take does. **Clear scripture list** is the one button there that still
+acts at once. Each tile shows the same states as the cards, with the reason under it:
 
 - **LIVE**: painted right now ("wears ..." when it's wearing an attached look); click to
-  take it off.
+  switch it off in Preview, then Take.
 - **READY**: armed but off air, because a ProPresenter clear (F1 / F2) is holding it down
-  (the next slide returns it; click twice to force it up now), it is waiting for its slide,
+  (the next slide returns it; click to put it up over the clear in Preview, then Take), it is
+  waiting for its slide,
   or it has nothing to show yet.
-- **OFF**: switched off; click to put it on air.
+- **OFF**: switched off; click to switch it on in Preview, then Take.
 - **NOT TAKEN**: added in Preview but not taken yet; press Take.
 
 ### Christmas graphics pack

@@ -976,11 +976,11 @@
       <button class="simbtn" id="simClear">Clear</button>
       <button class="simbtn feedoff" id="simLive">&#9675; ProPresenter feed: OFF</button>
     </div>
-    <!-- Per-layer show/hide, straight to air on click. Hidden until a layer exists. -->
+    <!-- Per-layer show/hide: a click switches the layer in Preview, Take sends it. Hidden until a layer exists. -->
     <div class="simrow logorow" id="logoRow" style="display:none">
       <div class="lrhead"><span class="lbl">Layers on air</span>
         <span class="lrkey"><i class="k-live"></i>Live <i class="k-ready"></i>Ready <i class="k-off"></i>Off <i class="k-new"></i>Not taken</span>
-        <span class="lrhint">Click a tile to switch it on or off right now. No Take needed.</span></div>
+        <span class="lrhint">Click a tile to switch it on or off in Preview, then Take to send it.</span></div>
       <span id="logoBtns" class="logobtns"></span>
     </div>
     <!-- Where OBS points. Set once, so it lives at the foot of the page, not above the monitors. -->
@@ -6303,17 +6303,20 @@ if(!isOutput){
       _clearKind="none"; pgStage.setCleared("none"); pvStage.setCleared("none"); renderLogoRow();
     } }
 
-  /* ---- LAYERS row: one show/hide button per layer, straight to air ----
+  /* ---- LAYERS row: one show/hide button per layer ----
      Born as the Logo / Slogan row and generalised at Brandon's request: EVERY layer gets the
-     same immediate on/off control. Clicks go straight to air with no TAKE (applied to both
-     Preview and Program, like the logo button always did), and the button reports what the
+     same on/off control. Like every other edit, a click switches the layer in PREVIEW and
+     TAKE sends it (it used to go straight to air; changed in 1.23.2 at Brandon's request,
+     "all edits only affect the preview side until I hit Take"). The tile says what the click
+     changed and that it waits for Take. The button reports what the
      PROGRAM monitor is actually painting — pgStage mirrors the OBS output exactly, so
      r.isVisible() is ground truth, not a guess from the config. That matters because an
      ARMED layer can still be off air for three different reasons, and the operator standing
      at an empty screen needs the button to say which:
        ● ON AIR                    painted right now; click hides it
        ◐ cleared by F1 / F2        a ProPresenter clear is holding it down (next slide
-                                   returns it; click twice to force it up now — _clearOver)
+                                   returns it; click, then Take, to put it up over the
+                                   clear now — _clearOver)
        ◐ waiting for its slide     bound to a label/group the live slide doesn't carry
        ◐ standby                   armed but nothing to show (no live verse, empty content,
                                    a rule, or its linked element is down)
@@ -6353,25 +6356,34 @@ if(!isOutput){
       const att=(typeof pgStage.attachedTo==="function")?pgStage.attachedTo(e.id):null;
       const wears=att&&att.name?"wears “"+att.name+"”":"";
       let cls,state,sub,title;
-      if(!armed){ cls="t-off"; state="off"; sub="click to put it on air";
-        title="Switched off. Click to put it on air now (no Take needed)."; }
+      const held=armed && !isOn && _clearKind!=="none" && !(typeof pgStage.clearGateOk==="function"&&pgStage.clearGateOk(e));
+      if(!armed){ cls="t-off"; state="off"; sub="click to switch it on";
+        title="Switched off. Click to switch it on in Preview, then Take to put it on air."; }
       else if(isOn){
-        cls="t-live"; state=over?"ON AIR (held up)":"ON AIR"; sub=wears||"click to take it off";
-        title=over?"On air over a cleared screen, because you put it up by hand. The next live slide hands control back to ProPresenter. Click to clear it."
-                  :"On air in OBS right now. Click to take it off (no Take needed)."+(att?"\nWearing “"+att.name+"” from the layer it is attached to.":"");
-      } else if(_clearKind!=="none" && !(typeof pgStage.clearGateOk==="function"&&pgStage.clearGateOk(e))){
+        cls="t-live"; state=over?"ON AIR (held up)":"ON AIR"; sub=wears||"click to switch it off";
+        title=over?"On air over a cleared screen, because you put it up by hand. The next live slide hands control back to ProPresenter. Click to switch it off in Preview, then Take."
+                  :"On air in OBS right now. Click to switch it off in Preview, then Take to take it off air."+(att?"\nWearing “"+att.name+"” from the layer it is attached to.":"");
+      } else if(held){
         cls="t-ready"; state="ready"; sub="cleared by "+(_clearKind==="all"?"F1":"F2");
         title="Armed, but ProPresenter's "+(_clearKind==="all"?"Clear All (F1)":"Clear Slide (F2)")+
-              " has it off air. It comes back on the next slide, or click twice to force it up now.";
+              " has it off air. It comes back on the next slide, or click to put it up over the clear in Preview, then Take.";
       } else if(e.ppMatch && !ppMatches(e.ppMatch,meta)){
         cls="t-ready"; state="ready"; sub="waiting for its slide: "+ppOptText(e.ppMatch);
-        title="Armed, bound to “"+String(e.ppMatch).slice(2)+"”. It goes on air when ProPresenter's live slide carries it. Click to switch it off.";
+        title="Armed, bound to “"+String(e.ppMatch).slice(2)+"”. It goes on air when ProPresenter's live slide carries it. Click to switch it off in Preview, then Take.";
       } else {
         cls="t-ready"; state="ready"; sub="nothing to show yet";
-        title="Armed, but it has nothing to show right now: no live verse, empty content, an automation rule, or the layer it is linked to is down. Click to switch it off.";
+        title="Armed, but it has nothing to show right now: no live verse, empty content, an automation rule, or the layer it is linked to is down. Click to switch it off in Preview, then Take.";
       }
-      if(edited){ sub=(sub?sub+" · ":"")+"edited: Take to send"; title+="\nChanged in Preview: press TAKE TO AIR to send the change."; }
-      box.append(tile(cls+(edited?" edited":""),nm,state,sub,title,()=>layerSetVisible(e.id,!armed)));
+      // What Preview holds for it, so the tile says what a Take will do. A click acts on
+      // Preview's own state: a layer switched off in Preview switches back on, and one held
+      // down by a clear goes up over it.
+      const pvOn=!!pv&&pv.visible!==false, pvOver=!!pv&&!!pv._clearOver;
+      const pend=!pv?"removed in Preview":pvOn!==armed?(pvOn?"on in Preview":"off in Preview")
+        :(pvOn&&pvOver&&!e._clearOver&&_clearKind!=="none")?"up over the clear in Preview":"";
+      if(pend){ sub=pend+": Take to send"; title+="\n"+pend.charAt(0).toUpperCase()+pend.slice(1)+": press TAKE TO AIR to send it."; }
+      else if(edited){ sub=(sub?sub+" · ":"")+"edited: Take to send"; title+="\nChanged in Preview: press TAKE TO AIR to send the change."; }
+      const act=!pv?null:(pvOn&&held&&!pvOver)?()=>layerOverClear(e.id):()=>layerSetVisible(e.id,!pvOn);
+      box.append(tile(cls+((pend||edited)?" edited":"")+(pend?" pend":""),nm,state,sub,title,act));
     });
     pending.forEach(e=>{
       box.append(tile("t-new",(e.name||TYPE_LABELS[e.type]||e.type),"not taken","press Take to send it",
@@ -6391,8 +6403,8 @@ if(!isOutput){
     renderMotionStrip();
   }
   function layerSetVisible(id,on){
-    // Applied to BOTH configs. Program alone would leave TAKE reporting phantom pending
-    // changes for the rest of the service; Preview alone would never reach OBS.
+    // Preview only, like every edit: Take sends it. (Until 1.23.2 it went straight to air,
+    // written into both configs.)
     //
     // _clearOver is what makes this button work while ProPresenter is holding a clear. F1
     // now takes the logo down with everything else, so without it, clicking "on" after the
@@ -6409,14 +6421,24 @@ if(!isOutput){
       if(wantOver) e._clearOver=true; else delete e._clearOver;
       if(!on) delete e._play;        // switching a video off stops its player too
     } }); };
-    apply(preview); savePreview();
-    apply(program); lsSet(LS_PROGRAM,program);
-    // Deliberately does NOT bump _take: the output page replays every entrance on a new
-    // take, so a logo toggle would re-animate the verse that is on air mid-service.
-    bus.publish(program);
-    applyPreview(); pgStage.setConfig(program); pgStage.setHistory(liveLog);
-    renderPanels();          // which repaints this row itself
+    apply(preview);
+    applyPreview(); renderPanels();          // which repaints this row itself
     updateTakeState();
+  }
+  // A layer that is on in Preview but held down by F1 / F2: put it up over the clear (in
+  // Preview; Take sends it). Retired, like the rest of the override, by the next live slide.
+  function layerOverClear(id){
+    if(_clearKind==="none") return;
+    ((preview&&preview.elements)||[]).forEach(e=>{ if(e&&e.id===id){ e.visible=true; e._clearOver=true; } });
+    applyPreview(); renderPanels(); updateTakeState();
+  }
+  // _clearOver is left out of the Preview/Program comparison (a transient hint, retired on
+  // both by the next live slide), so one Preview holds and Program doesn't is counted here:
+  // it is a click on a tile waiting for Take.
+  function overPending(){
+    try{ if(_clearKind==="none") return false; }catch(e){ return false; }   // called by savePreview before the clear state exists
+    const pg=new Map(((program&&program.elements)||[]).filter(Boolean).map(e=>[e.id,e]));
+    return ((preview&&preview.elements)||[]).some(e=>e&&e._clearOver&&e.visible!==false&&pg.has(e.id)&&!pg.get(e.id)._clearOver);
   }
 
   /* ---- MOTION GRAPHICS: the player ----
@@ -6735,7 +6757,7 @@ if(!isOutput){
     ((x.elements)||[]).forEach(e=>{ if(e){ delete e._clearOver; if(!motionOn(e)) delete e._play; } });
     return stableJSON(x); }
   function updateTakeState(){
-    const pending = cfgSansMeta(preview)!==cfgSansMeta(program);
+    const pending = cfgSansMeta(preview)!==cfgSansMeta(program) || (typeof overPending==="function"&&overPending());
     const failed = !pending && !!_takeFail;      // the same look, but OBS never got it
     const b=$("btnTrans"); if(b){ b.classList.toggle("pending",pending||failed); b.classList.toggle("synced",!pending&&!failed);
       b.classList.toggle("notsent",failed);

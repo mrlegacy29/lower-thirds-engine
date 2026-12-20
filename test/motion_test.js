@@ -23,8 +23,8 @@
 //      Play; and "24:00" counting down to midnight tonight.
 //   C. the console: the player on the layer card, in the bottom bar and in the inspector;
 //      Play / Pause / seek / At the end / Stop change PREVIEW only, like every edit, and Take
-//      sends them (Pause then Play carries on, Stop then Play starts over); a tile still
-//      switches a layer off air at once and stops its player; a clip that can't play
+//      sends them (Pause then Play carries on, Stop then Play starts over); a tile switches
+//      a layer off in Preview and stops its player there, and Take sends it; a clip that can't play
 //      says so and is swapped for the copy; Motion background / overlay; the bin's defaults.
 const fs = require('fs'), path = require('path'), os = require('os');
 const http = require('http');
@@ -486,13 +486,16 @@ async function partC() {
   click(take()); await sleep(250);
   ok('Stop then Take takes it off air', pgEl('snow').visible === false && !pgEl('snow')._play && /^Off$/.test(st()), st());
 
-  // the bottom bar's tiles still switch a layer on or off air at once
+  // the bottom bar's tiles wait for Take too
   click(bar().querySelector('.mtr-play')); await sleep(200); click(take()); await sleep(300);
-  const tile = [...D.querySelectorAll('#logoBtns .ltile')].find(b => /Snow loop/.test(b.textContent));
-  ok('its tile in the bottom bar says ON AIR', !!tile && /ON AIR/.test(tile.textContent));
-  click(tile); await sleep(300);
+  const tile = () => [...D.querySelectorAll('#logoBtns .ltile')].find(b => /Snow loop/.test(b.textContent));
+  ok('its tile in the bottom bar says ON AIR', !!tile() && /ON AIR/.test(tile().textContent));
+  click(tile()); await sleep(300);
+  ok('switching it off with the tile stops it in Preview only', pvEl('snow').visible === false && !pvEl('snow')._play &&
+     pgEl('snow').visible === true && pgEl('snow')._play.state === 'play' && /off in Preview: Take to send/.test(tile().textContent));
+  click(take()); await sleep(300);
   P = pgEl('snow');
-  ok('switching it off with the tile stops the player too', P.visible === false && !P._play && !pvEl('snow')._play);
+  ok('...and Take takes it off air, player and all', P.visible === false && !P._play);
 
   // a clip that can't play
   const badBar = () => D.querySelector('#motionStrip .mtr[data-mtr="prores"]');

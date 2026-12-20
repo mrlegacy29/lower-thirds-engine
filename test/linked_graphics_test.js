@@ -331,8 +331,11 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
     ok('the bottom bar has a LIVE tile for it, "<name>  ON AIR"', !!tile() && tile().classList.contains('t-live') && /^.*Santa.*  ON AIR/.test(tile().textContent));
     ok('the bar has a key for the four states', /Live/.test(D.querySelector('.lrkey').textContent) && /Not taken/.test(D.querySelector('.lrkey').textContent));
     click(W, tile()); await sleep(80);
-    ok('clicking the tile takes it off air: an OFF tile and an Off chip', tile().classList.contains('t-off') && /off/i.test(tile().textContent) && /Off/i.test(frameRow().querySelector('.lhead .lchip').textContent));
-    click(W, tile()); await sleep(80);
+    ok('clicking the tile switches it off in Preview: still LIVE, waiting for Take', tile().classList.contains('t-live') && /off in Preview: Take to send/.test(tile().textContent));
+    click(W, D.getElementById('btnTrans')); await sleep(150);
+    ok('...and Take takes it off air: an OFF tile and an Off chip', tile().classList.contains('t-off') && /off/i.test(tile().textContent) && /Off/i.test(frameRow().querySelector('.lhead .lchip').textContent));
+    click(W, tile()); await sleep(80); click(W, D.getElementById('btnTrans')); await sleep(150);
+    ok('...a click and a Take put it back', tile().classList.contains('t-live'));
     // an edit in Preview: "edited"
     choose(W, frameRow().querySelector('.lopts select.lsel'), 'pk:christmas:frame-tinsel');
     await until(() => fEl().box.mediaSrc === '/bin/' + SHA2 + '.png', 3000); await sleep(100);
