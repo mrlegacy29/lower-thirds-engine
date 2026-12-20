@@ -87,7 +87,12 @@ function bootConsole(port, opts) {
   });
   return { dom, W: dom.window, D: dom.window.document, log };
 }
-const packSec = (D) => [...D.querySelectorAll('details.sec')].find(x => /Seasonal packs/.test(x.querySelector('summary')?.textContent || ''));
+// The Seasonal packs section lists every pack the app ships, one block each (.grp, headed by
+// the pack's name). This suite drives the Christmas block; packIn() reaches any other.
+const packsSection = (D) => [...D.querySelectorAll('details.sec')].find(x => /Seasonal packs/.test(x.querySelector('summary')?.textContent || ''));
+const packIn = (D, name) => { const s = packsSection(D);
+  return s && [...s.querySelectorAll('.grp')].find(g => (g.querySelector('.gh') || {}).textContent === name); };
+const packSec = (D) => packIn(D, 'Christmas') || packsSection(D);
 const byPk = (D, k) => packSec(D) && packSec(D).querySelector('[data-pk="' + k + '"]');
 const urlOf = (D) => { const i = packSec(D) && packSec(D).querySelector('input.pk-url'); return i ? i.value : ''; };
 function choose(W, D, k, v) { const s = byPk(D, k); s.value = v; s.dispatchEvent(new W.Event('change')); }
@@ -109,6 +114,21 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
        !!xm && JSON.stringify(xm.looks.map(l => l.file)) === JSON.stringify(lookFiles) &&
        xm.looks.every(l => l.name === JSON.parse(fs.readFileSync(path.join(LOOK_DIR, l.file), 'utf8')).name));
     ok('/packs lists the eight OBS scenes, in service order', !!xm && xm.scenes.map(s => s.file).join() === 'frame.html,preservice.html,welcome.html,countdown.html,candlelight.html,postservice.html,closing.html,snowfall.html');
+    // The New Year's Eve pack rides the same routes (test/newyear_test.js checks its content).
+    const ny = j && j.packs.find(p => p.id === 'newyear');
+    const nyFiles = fs.readdirSync(path.join(ROOT, 'looks', 'newyear')).filter(f => f.endsWith('.json')).sort();
+    ok('/packs lists the New Year\'s Eve pack after Christmas, with its 30 looks and seven scenes', !!ny && ny.name === "New Year's Eve" &&
+       j.packs.findIndex(p => p.id === 'christmas') < j.packs.findIndex(p => p.id === 'newyear') &&
+       JSON.stringify(ny.looks.map(l => l.file)) === JSON.stringify(nyFiles) && nyFiles.length === 30 && ny.scenes.length === 7);
+    for (const f of ['frame.html', 'midnight.html', 'countdown.html', 'preservice.html', 'postservice.html', 'backdrop.html', 'celebrate.html']) {
+      const x = await get(port, '/overlays/newyear/' + f);
+      ok('serves overlays/newyear/' + f + ', sandboxed', x.status === 200 && /sandbox allow-scripts/.test(x.headers['content-security-policy'] || ''));
+    }
+    for (const [f, t] of [['slate.js', /javascript/], ['sky.js', /javascript/], ['fireworks.js', /javascript/], ['medallion.js', /javascript/], ['slate.css', /^text\/css/]]) {
+      const x = await get(port, '/overlays/newyear/' + f);
+      ok('serves overlays/newyear/' + f, x.status === 200 && t.test(x.headers['content-type'] || ''));
+    }
+    ok('serves a New Year look', (await get(port, '/looks/newyear/royal-framed.json')).status === 200);
   }
   {
     const r = await get(port, '/overlays/christmas/frame.html?style=santa');
@@ -311,6 +331,31 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
        rows.some(r => r.textContent === 'Frame - Santa Suit') && rows.some(r => r.textContent === 'Frame - Santa Suit (Refined)') &&
        rows.every(r => !/^Christmas - /.test(r.textContent)));
     ok('it offers the eight OBS scenes', byPk(D, '__scene') && byPk(D, '__scene').options.length === 8);
+    // The New Year's Eve block, under the Christmas one: its looks and its edge frame.
+    {
+      const ny = () => packIn(D, "New Year's Eve");
+      const nyPk = (k) => ny() && ny().querySelector('[data-pk="' + k + '"]');
+      const nyURL = () => { const i = ny() && ny().querySelector('input.pk-url'); return i ? i.value : ''; };
+      const nyPick = (k, v) => { const x = nyPk(k); x.value = v; x.dispatchEvent(new W.Event('change')); };
+      const grps = [...packsSection(D).querySelectorAll('.grp')].map(g => (g.querySelector('.gh') || {}).textContent);
+      ok('the New Year\'s Eve pack is listed under Christmas', grps.indexOf('Christmas') >= 0 && grps.indexOf("New Year's Eve") > grps.indexOf('Christmas'));
+      const nyRows = ny() ? [...ny().querySelectorAll('.pk-looks .pn')].map(r => r.textContent) : [];
+      ok('it lists its 30 looks without the "New Year\'s Eve - " prefix', nyRows.length === 30 &&
+         nyRows.includes('Silver & Royal Blue - Framed (Refined)') && nyRows.includes('Midnight & Gold') && nyRows.every(r => !/^New Year/.test(r)));
+      ok('its seven scenes, and the frame address from its choices', !!nyPk('__scene') && nyPk('__scene').options.length === 7 &&
+         nyURL() === 'http://localhost:7777/overlays/newyear/frame.html?tone=classic&style=midnight&logo=bottomleft&badge=seal&coin=black&fill=none');
+      nyPick('style', 'royal');
+      const nyMatch = () => ny() && [...ny().querySelectorAll('button')].find(b => /^Load the matching look:/.test(b.textContent));
+      ok('the matching look follows the style', !!nyMatch() && nyMatch().textContent === 'Load the matching look: Silver & Royal Blue - Framed');
+      nyPick('tone', 'refined');
+      ok('…and the tone', !nyPk('badge') && nyMatch().textContent === 'Load the matching look: Silver & Royal Blue - Framed (Refined)' &&
+         nyURL() === 'http://localhost:7777/overlays/newyear/frame.html?tone=refined&style=royal&logo=bottomleft&coin=black&fill=none');
+      nyPick('tone', 'classic');
+      nyPick('__scene', 'midnight.html');
+      const yr = nyPk('rehearse'); yr.value = '60'; yr.dispatchEvent(new W.Event('input'));
+      ok('the midnight countdown\'s address carries rehearse= when typed', /\/overlays\/newyear\/midnight\.html\?tone=classic&theme=midnight&bg=full&frame=none&rehearse=60&fireworks=on&logo=on&coin=black&sparkle=on$/.test(nyURL()));
+      ok('the Christmas block is untouched by all that', urlOf(D) === 'http://localhost:7777/overlays/christmas/frame.html?tone=classic&style=ornaments&logo=bottomleft&badge=seal&coin=black');
+    }
     ok('the frame address is built from its choices',
        urlOf(D) === 'http://localhost:7777/overlays/christmas/frame.html?tone=classic&style=ornaments&logo=bottomleft&badge=seal&coin=black');
 

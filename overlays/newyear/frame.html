@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New Year's Eve - Edge frame</title>
+<!--
+  Full-edge New Year's Eve frame for OBS. 1920x1080, transparent centre, works offline.
+
+  The same frame border system as the Christmas pack (overlays/christmas/frame.html): ONE
+  border for the whole service. Song lyrics from ProPresenter show over it, centred, with
+  nothing behind them. When a scripture is clicked, the scripture plate from the matching
+  "Framed" look rises out of the bottom border like a puzzle piece: its trim runs up its
+  sides, across its top and curves back into the border, so it reads as part of the frame.
+
+    frame.html                  the border
+    &style=...                  which colourway (default midnight):
+        midnight    Midnight & Gold: navy velvet, warm gold
+        champagne   Black & Champagne: onyx velvet, pale champagne gold
+        royal       Silver & Royal Blue: royal-blue velvet, silver
+                    Each has a fine diamond lattice woven into the velvet, a metal rail and
+                    inner rule, "Happy New Year!" with the year on the top crest, and in the
+                    corners an art-deco sunburst, a firework and confetti, with ribbon
+                    swagged along the top either side of the crest.
+    &greeting=...               the words on the crest (default "Happy New Year!");
+                                greeting=none leaves the crest bare
+    &year=2027                  the year beside the greeting (classic). year=auto is the year
+                                that begins at the coming New Year (in December) or this year
+                                (otherwise); year=none leaves it off
+    &logo=...                   where the church medallion (medallion.js) sits:
+        bottomleft  set into the bottom-left corner in a badge (below) - the default
+        topleft / topright / bottomright
+                    the same badge in that corner instead
+        crest       the centre of the top crest: the greeting to its left, the year to its right
+        plate       on the scripture plate (needs plates cut with logo=plate - see README)
+        none        no medallion
+    &badge=seal|starburst|laurel   (classic, medallion in a corner) its setting:
+        seal        a ring of the frame's velvet lettered VICTORY WORLD OUTREACH (default)
+        starburst   an art-deco sunburst of metal rays round the coin
+        laurel      a metal laurel wreath tied at its foot, a star at its crown
+    &coin=black|white           black coin with a white figure (default) or the reverse
+    &turn=30                    seconds per turn of the medallion; turn=0 holds it still
+    &tone=classic|refined       classic (the default) is everything above. refined is the
+                                quieter tone: a slim band of the colourway with one fine metal
+                                trim, "Happy New Year!" on a small tab (no year), a small fan
+                                with a little confetti in two corners only, the medallion in a
+                                slim ring (no badge; logo=crest sits bottom left), and a plate
+                                of the colourway's glass.
+    &fill=none|backdrop         none (default): the picture shows through. backdrop: the
+                                colourway's night sky (sky.js) fills the middle - the frame as
+                                a full-screen background of its own
+
+    frame.html?mode=plate&style=...   NOT for OBS: draws only that style's scripture plate and
+                                exposes it as window.PLATE_SVG. tools/render-newyear-plates.js
+                                saves it to looks/newyear/plates/<style>[-refined].svg and the
+                                looks embed it, so the plate on air is cut from this very
+                                drawing (&tone=refined draws the refined plate).
+
+  Pair each colourway with its look: looks/newyear/<style>-framed.json
+  (and <style>-framed-refined.json for tone=refined).
+
+  OBS ORDER (top to bottom in the Sources list):
+      ProPresenter lyrics
+      Lower Thirds  -> http://localhost:7777/output
+      New Year frame  <- this page
+      Camera
+
+  AFTER EDITING THIS FILE run, in order:
+      node tools/render-newyear-plates.js     (re-cuts the plates; needs Playwright)
+      node tools/build-newyear-looks.js       (re-embeds them in the looks)
+  GEOM, STYLES and REFINED_STYLES are read by the looks generator, and every plate carries a
+  hash of this file, so the test suite fails if the plates or looks are out of date.
+
+  PERFORMANCE. The frame is drawn once into a static layer (#base). Only what moves
+  (twinkles, the corner fireworks blooming) lives in a second layer (#fx), and the medallion
+  in its own small canvas on top, so OBS never repaints the textured border while they run.
+  prefers-reduced-motion stops all of it.
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  svg{position:absolute;inset:0;display:block}
+  .tw{animation:tw var(--d,3s) ease-in-out var(--o,0s) infinite}
+  @keyframes tw{0%,100%{opacity:1}50%{opacity:var(--lo,.35)}}
+  .bl{transform-box:fill-box;transform-origin:center;opacity:0;animation:bl var(--d,9s) cubic-bezier(.2,.7,.3,1) var(--o,0s) infinite}
+  @keyframes bl{0%{opacity:0;transform:scale(.15)}6%{opacity:1}40%{opacity:0;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){.tw,.bl{animation:none}}
+  #coin{position:absolute;filter:drop-shadow(0 3px 3px rgba(0,0,0,.55))}
+</style>
+<script src="medallion.js"></script>
+<script src="sky.js"></script>
+</head>
+<body>
+<svg id="base" width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+<svg id="fx" width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+<canvas id="coin" hidden></canvas>
+<script>
+const GEOM = {
+  band: 30,            // frame thickness on every edge (decorations overhang it a little)
+  radius: 22,          // rounding of the inner (picture) corners
+  // The scripture plate: a tab of the frame that rises out of the bottom border. x..x+w,
+  // top edge, rounded top corners, concave "fillet" curves where it meets the border, and
+  // the margin around it that its trim overhangs. Its picture is drawn by mode=plate.
+  plate: { x: 260, w: 1400, top: 856, radius: 18, fillet: 24, margin: 44 },   // a low lower third: 224px of a 1080 screen
+  crest: { w: 260, depth: 66, radius: 18 },        // badge hanging from the top centre
+  crestWide: { w: 1000, depth: 74, radius: 22 },   // the same badge carrying the greeting
+                                                   // (w is the most it grows to; it fits the words)
+};
+// panel    : the scripture plate's colour at the bottom of the screen; panelTop its colour at
+//            the plate's top edge.
+// plate    : the plate's outline - colour and width
+const STYLES = {
+  midnight:  { panel: "#0a1330", panelTop: "#1b2b62", plate: { color: "#e6c46a", width: 3 } },
+  champagne: { panel: "#0b0b0d", panelTop: "#27262b", plate: { color: "#e2cf9f", width: 3 } },
+  royal:     { panel: "#0c1f5e", panelTop: "#1f3e9e", plate: { color: "#dfe6f0", width: 3 } },
+};
+
+// tone=refined: glass is the colour of the scripture plate and of the Refined looks' panels,
+// a shade deeper and quieter than classic; band is the slim border round the screen; accent
+// is the companion hairline, the greeting and the scripture reference (the metal itself is
+// the colourway's, toned towards it). tools/build-newyear-looks.js reads this block.
+const REFINED_STYLES = {
+  midnight:  { glass: "#101a38", band: "#141f45", accent: "#e3c57f" },
+  champagne: { glass: "#141316", band: "#1c1b1f", accent: "#e6d5a8" },
+  royal:     { glass: "#0f2258", band: "#17318a", accent: "#d9e0ea" },
+};
+
+// Each colourway's materials: its metal, the velvet (light, deep, light), the lattice thread,
+// and the confetti and streamer colours ([light, shade] per streamer).
+const METALS = {
+  gold:      { bar: ["#8a6420", "#e9c66d", "#fff4c8", "#d4a640", "#7d5718"], v: ["#fff1bf", "#e3b955", "#a97b25", "#f0cf78"], key: "#fff3c9", dark: "#5d4012" },
+  champagne: { bar: ["#776545", "#e3d0a0", "#fffaea", "#c8b280", "#665536"], v: ["#fbf3dc", "#dcc89c", "#988260", "#ecdcb6"], key: "#fff8e6", dark: "#4e4129" },
+  silver:    { bar: ["#4f5662", "#c9d1dc", "#ffffff", "#aab3c0", "#5d6472"], v: ["#ffffff", "#c7ced9", "#7f8896", "#e3e8ef"], key: "#f4f8ff", dark: "#3c424c" },
+};
+const LOOK = {
+  midnight:  { metal: "gold", vel: ["#22357a", "#080f2a", "#1b2c66"], lat: "#ffe2a0",
+               confetti: ["#f0cf78", "#fff6dc", "#d9a93f", "#a9bcff", "#ffffff"],
+               ribbon: [["#f6dc8e", "#9c7323"], ["#e6ebff", "#7f8ec4"]], text: "#2a1a05" },
+  champagne: { metal: "champagne", vel: ["#38373d", "#0b0b0d", "#2d2c32"], lat: "#f3e4bf",
+               confetti: ["#e6d3a3", "#fbf6ea", "#c9ab6c", "#d8dce3", "#b9946a"],
+               ribbon: [["#f0e2bc", "#9d8659"], ["#f7f3ea", "#a29b8e"]], text: "#2b2416" },
+  royal:     { metal: "silver", vel: ["#3363d9", "#0e2574", "#2a55c2"], lat: "#e3ecff",
+               confetti: ["#ffffff", "#dfe6f0", "#bfe0ff", "#9fb4d8", "#7fa6ff"],
+               ribbon: [["#f6f8fc", "#8e98a8"], ["#c4dcff", "#4d6fb8"]], text: "#1b2440" },
+};
+
+const q = new URLSearchParams(location.search);
+const STYLE = STYLES[q.get("style")] ? q.get("style") : "midnight";
+const S = STYLES[STYLE], L = LOOK[STYLE], METAL = METALS[L.metal];
+// mode=plate draws only the scripture plate - the piece the matching look shows on air.
+const PLATE = q.get("mode") === "plate";
+const W = 1920, H = 1080, B = GEOM.band, R = GEOM.radius, t = GEOM.plate, tr = t.radius;
+const PB = { x: t.x - t.margin, y: t.top - t.margin, w: t.w + 2 * t.margin, h: H - (t.top - t.margin) };
+const F = (svg) => PLATE ? "" : svg;   // border-only parts (crest, corners...)
+const FONT = "Georgia,'Times New Roman',serif";
+// Lining, even-width figures for the year: Georgia's old-style figures rise and fall.
+const NUM = "'Segoe UI','Helvetica Neue',Helvetica,Arial,'Liberation Sans',sans-serif";
+const LOGOS = ["crest", "topleft", "topright", "bottomleft", "bottomright", "plate", "none"];
+const LOGO = LOGOS.includes(q.get("logo")) ? q.get("logo") : "bottomleft";
+const CORNER_LOGO = /^(top|bottom)(left|right)$/.test(LOGO);
+const BADGES = ["seal", "starburst", "laurel"];
+const BADGE = BADGES.includes(q.get("badge")) ? q.get("badge") : "seal";
+const FILL = q.get("fill") === "backdrop" && !PLATE;
+const GREET = (() => {
+  const g = q.get("greeting"); if (g === null) return "Happy New Year!";
+  const v = g.trim(); return /^(none|off|no|0)?$/i.test(v) ? "" : v.slice(0, 60);
+})();
+const YEAR = (() => {
+  const y = q.get("year"); if (y === null) return "2027";
+  const v = y.trim(); if (/^(none|off|no|0)?$/i.test(v)) return "";
+  if (/^auto$/i.test(v)) { const d = new Date(); return String(d.getFullYear() + (d.getMonth() === 11 ? 1 : 0)); }
+  return v.replace(/[^0-9A-Za-z' ]/g, "").slice(0, 10) || "2027";
+})();
+const COIN = q.get("coin") === "white" ? "white" : "black";
+const TURN = q.get("turn") === null || isNaN(+q.get("turn")) ? (window.Medallion && Medallion.TURN) || 30 : Math.max(0, +q.get("turn"));
+
+// The crest's words. Off the crest the greeting and the year share one centred line, a small
+// star between them; with the medallion on the crest, the greeting sits to its left and the
+// year to its right.
+const COIN_HALF = 62;   // the medallion and its mount
+const CREST_COIN = LOGO === "crest";
+const CT = { size: CREST_COIN ? 34 : 36, pad: 52, half: COIN_HALF, ys: .8, ytrack: 4, gap: 40 };
+const GWORDS = !GREET ? ["", ""] : !CREST_COIN ? [GREET, ""] : YEAR ? [GREET, YEAR] :
+  (() => { const w = GREET.split(/\s+/), k = Math.ceil(w.length / 2); return [w.slice(0, k).join(" "), w.slice(k).join(" ")]; })();
+const textWidth = (str, size, font, weight, italic) => {
+  const ctx = textWidth.ctx || (textWidth.ctx = document.createElement("canvas").getContext("2d"));
+  if (!ctx) return str.length * size * 0.5;
+  ctx.font = `${italic === false ? "" : "italic "}${weight || 700} ${size}px ${font || FONT}`; return ctx.measureText(str).width || 1;
+};
+// The year's width: lining figures, tracked out.
+const yearWidth = (size) => textWidth(YEAR, size, NUM, 400, false) + YEAR.length * CT.ytrack;
+const wordWidth = (s, size) => s === YEAR && CREST_COIN ? yearWidth(size * CT.ys) : textWidth(s, size);
+// The greeting and the year side by side, at type size `size`.
+const lineWidth = (size) => textWidth(GREET, size) + (YEAR ? CT.gap + yearWidth(size * CT.ys) : 0);
+// The crest grows to fit the words, between the plain badge and GEOM.crestWide.w.
+const CG = GREET ? Object.assign({}, GEOM.crestWide, {
+  w: Math.round(Math.min(GEOM.crestWide.w, Math.max(GEOM.crest.w, CREST_COIN
+     ? 2 * (CT.half + 16 + CT.pad + Math.max(...GWORDS.filter(Boolean).map(s => wordWidth(s, CT.size))))
+     : lineWidth(CT.size) + 2 * CT.pad))) }) : GEOM.crest;
+const C = { w: CG.w, x: W / 2 - CG.w / 2, bottom: CG.depth, r: CG.radius };
+const baseEl = document.getElementById("base"), fxEl = document.getElementById("fx");
+
+// Deterministic randomness, so a reload in OBS draws exactly the same frame.
+let seed = 20270101;
+const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+const f1 = (n) => n.toFixed(1);
+const lerp = (a, b, u) => a + (b - a) * u;
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// a blend of two #rrggbb colours, u of the way from a to b
+const mix = (a, b, u) => "#" + [1, 3, 5].map((i) => Math.round(lerp(parseInt(a.substr(i, 2), 16), parseInt(b.substr(i, 2), 16), u)).toString(16).padStart(2, "0")).join("");
+
+/* ================================================================ shapes */
+const ix = B, iy = B, iw = W - 2 * B, ih = H - 2 * B;
+// The picture opening. Its top edge detours down around the crest, so the band and crest
+// are one piece and every trim follows both.
+function contour(withCrest){
+  let d = `M${ix + R},${iy} `;
+  if (withCrest) d += `H${C.x} V${C.bottom - C.r} A${C.r},${C.r} 0 0 0 ${C.x + C.r},${C.bottom} ` +
+                      `H${C.x + C.w - C.r} A${C.r},${C.r} 0 0 0 ${C.x + C.w},${C.bottom - C.r} V${iy} `;
+  d += `H${ix + iw - R} A${R},${R} 0 0 1 ${ix + iw},${iy + R} V${iy + ih - R} A${R},${R} 0 0 1 ${ix + iw - R},${iy + ih} `;
+  return d + `H${ix + R} A${R},${R} 0 0 1 ${ix},${iy + ih - R} V${iy + R} A${R},${R} 0 0 1 ${ix + R},${iy} Z`;
+}
+// The plate's outline, as an open path that trims follow exactly like the border's: from
+// where it leaves the bottom border on the right, up, across the top, down and back into
+// the border on the left.
+const yb = H - B, tf = t.fillet, X0 = t.x, X1 = t.x + t.w;
+const PLATE_EDGE = `M${X1 + tf},${yb} A${tf},${tf} 0 0 1 ${X1},${yb - tf} V${t.top + tr} A${tr},${tr} 0 0 0 ${X1 - tr},${t.top} ` +
+                   `H${X0 + tr} A${tr},${tr} 0 0 0 ${X0},${t.top + tr} V${yb - tf} A${tf},${tf} 0 0 1 ${X0 - tf},${yb}`;
+const PLATE_FILL = `${PLATE_EDGE} V${H} H${X1 + tf} Z`;
+const EDGE = PLATE ? PLATE_EDGE : contour(true);   // what strokes and rails follow
+const SCREEN = `M0,0 H${W} V${H} H0 Z`;
+
+// Points along a path with the inward (towards the picture) normal at each one.
+function sample(d, step){
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", d); baseEl.appendChild(p);
+  const Ln = p.getTotalLength(), out = [];
+  for (let s = 0; s < Ln; s += step) {
+    const a = p.getPointAtLength(s), b = p.getPointAtLength(Math.min(Ln, s + 1));
+    let tx = b.x - a.x, ty = b.y - a.y; const m = Math.hypot(tx, ty) || 1; tx /= m; ty /= m;
+    out.push({ x: a.x, y: a.y, nx: -ty, ny: tx, s });
+  }
+  p.remove(); return out;
+}
+// An eight- (or sixteen-) point star.
+const star = (cx, cy, r, fill, inner, n) => {
+  let d = ""; const k = n || 16;
+  for (let i = 0; i < k; i++) {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / k, rr = i % 2 ? r * (inner || 0.32) : (k === 16 && i % 4 ? r * 0.6 : r);
+    d += (i ? "L" : "M") + f1(cx + Math.cos(a) * rr) + "," + f1(cy + Math.sin(a) * rr);
+  }
+  return `<path d="${d}Z" fill="${fill}"/>`;
+};
+// A four-point glint with concave sides.
+const glint = (x, y, r) => `M${f1(x)},${f1(y - r)}Q${f1(x)},${f1(y)} ${f1(x + r)},${f1(y)}Q${f1(x)},${f1(y)} ${f1(x)},${f1(y + r)}` +
+                           `Q${f1(x)},${f1(y)} ${f1(x - r)},${f1(y)}Q${f1(x)},${f1(y)} ${f1(x)},${f1(y - r)}Z`;
+
+/* ============================================================ shared parts */
+// Metal: a short, reflected gradient in screen space, so long rails and small emblems both
+// catch "light" in bands rather than reading as flat colour.
+const DEFS = `
+  <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="180" y2="90" spreadMethod="reflect">
+    <stop offset="0" stop-color="${METAL.bar[0]}"/><stop offset=".28" stop-color="${METAL.bar[1]}"/>
+    <stop offset=".5" stop-color="${METAL.bar[2]}"/><stop offset=".72" stop-color="${METAL.bar[3]}"/><stop offset="1" stop-color="${METAL.bar[4]}"/>
+  </linearGradient>
+  <linearGradient id="goldV" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="${METAL.v[0]}"/><stop offset=".35" stop-color="${METAL.v[1]}"/><stop offset=".7" stop-color="${METAL.v[2]}"/><stop offset="1" stop-color="${METAL.v[3]}"/>
+  </linearGradient>
+  <linearGradient id="vel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${L.vel[0]}"/><stop offset=".5" stop-color="${L.vel[1]}"/><stop offset="1" stop-color="${L.vel[2]}"/></linearGradient>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -1.4 .9"/>
+  </filter>
+  <filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity=".5"/></filter>
+  <filter id="shs" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000" flood-opacity=".55"/></filter>
+  <filter id="soft"><feGaussianBlur stdDeviation="10"/></filter>
+  <filter id="soft4"><feGaussianBlur stdDeviation="3"/></filter>
+  <filter id="bloom" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+  <radialGradient id="recess" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#2b2b2e"/><stop offset="1" stop-color="#050506"/></radialGradient>
+  <radialGradient id="sparkG"><stop offset="0" stop-color="#fffbe6" stop-opacity=".95"/><stop offset="1" stop-color="#fffbe6" stop-opacity="0"/></radialGradient>
+  <radialGradient id="halo"><stop offset=".55" stop-color="${METAL.v[0]}" stop-opacity=".45"/><stop offset=".8" stop-color="${METAL.v[0]}" stop-opacity=".12"/><stop offset="1" stop-color="${METAL.v[0]}" stop-opacity="0"/></radialGradient>
+  <pattern id="latL" patternUnits="userSpaceOnUse" width="36" height="36">${LATTICE(L.lat)}</pattern>
+  <pattern id="latD" patternUnits="userSpaceOnUse" width="36" height="36">${LATTICE("#000")}</pattern>
+  <clipPath id="clipBand"><path d="${PLATE ? "M0,0Z" : `${SCREEN} ${EDGE}`}" clip-rule="evenodd"/></clipPath>
+  <clipPath id="clipPic"><path d="${PLATE ? "M0,0Z" : EDGE}"/></clipPath>
+  <clipPath id="clipPlate"><path d="${PLATE_FILL}"/></clipPath>
+  <linearGradient id="panelGrad" gradientUnits="userSpaceOnUse" x1="0" y1="${t.top}" x2="0" y2="${H}">
+    <stop offset="0" stop-color="${S.panelTop}"/><stop offset="1" stop-color="${S.panel}"/></linearGradient>
+  <radialGradient id="sheen" gradientUnits="userSpaceOnUse" cx="560" cy="-200" r="1500">
+    <stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient>`;
+// A fine art-deco lattice woven into the velvet: diamonds with a bead at each crossing and a
+// small four-point star in each cell. Drawn twice, a dark thread a hair below a light one,
+// so it reads as embossed into the cloth. Screen-space tiles: the plate's weave lines up
+// with the border's.
+function LATTICE(c){
+  return `<path d="M18,0 L36,18 L18,36 L0,18 Z" fill="none" stroke="${c}" stroke-width="1.1"/>
+    <path d="M18,12 Q18,18 24,18 Q18,18 18,24 Q18,18 12,18 Q18,18 18,12Z" fill="${c}"/>
+    <g fill="${c}"><circle cx="18" cy="0" r="1.6"/><circle cx="36" cy="18" r="1.6"/><circle cx="18" cy="36" r="1.6"/><circle cx="0" cy="18" r="1.6"/></g>`;
+}
+const weave = (oL, oD) => `<rect width="${W}" height="${H}" fill="url(#latD)" opacity="${oD}" transform="translate(.8,1.1)"/>
+    <rect width="${W}" height="${H}" fill="url(#latL)" opacity="${oL}"/>`;
+
+// The border: velvet, fine grain, a soft sheen, a bevelled rim, then the soft shadow the
+// frame throws onto the picture - which is what makes it sit IN FRONT.
+function frameBody(paint){
+  if (PLATE) return "";
+  return `
+    <path d="${SCREEN} ${EDGE}" fill="${paint}" fill-rule="evenodd"/>
+    <g clip-path="url(#clipBand)">
+      <rect width="${W}" height="${H}" filter="url(#grain)" opacity=".10"/>
+      <rect width="${W}" height="${H}" fill="url(#sheen)"/>
+      <path d="${EDGE}" fill="none" stroke="#000" stroke-width="12" opacity=".45" filter="url(#soft4)"/>
+      <rect x="1" y="1" width="${W - 2}" height="${H - 2}" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width="2"/>
+    </g>`;
+}
+const picShadow = (o) => PLATE ? "" : `<g clip-path="url(#clipPic)"><path d="${EDGE}" fill="none" stroke="#000" stroke-width="44" opacity="${o || .55}" filter="url(#soft)"/></g>`;
+// The scripture plate's body: shaded top-to-bottom, outlined, the fillets flaring into the
+// border. Only drawn in mode=plate.
+function panel(){
+  if (!PLATE) return "";
+  return `<g filter="url(#sh)"><path d="${PLATE_FILL}" fill="url(#panelGrad)"/></g>
+    <g clip-path="url(#clipPlate)">${weave(.06, .1)}</g>
+    <path d="${PLATE_EDGE}" fill="none" stroke="${S.plate.color}" stroke-width="${S.plate.width}"/>`;
+}
+// Thin metal rails along the opening: the metal line and a keyline inside it.
+const rails = (w, key) => `
+  <path d="${EDGE}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="${w + 3}"/>
+  <path d="${EDGE}" fill="none" stroke="url(#gold)" stroke-width="${w}"/>
+  ${key ? `<path d="${EDGE}" fill="none" stroke="${key}" stroke-width="1"/>` : ""}`;
+// A fine second rule, off px in from the rail: inside the band on the border, and inside the
+// plate on the plate (each follows its own edge, so the two meet like a picture frame).
+function innerRule(off, w, paint){
+  return `<mask id="irm" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+      <path d="${EDGE}" fill="none" stroke="#fff" stroke-width="${2 * off + w}"/>
+      <path d="${EDGE}" fill="none" stroke="#000" stroke-width="${2 * off - w}"/></mask>
+    <g clip-path="url(#${PLATE ? "clipPlate" : "clipBand"})" filter="url(#shs)"><rect width="${W}" height="${H}" fill="${paint}" mask="url(#irm)"/></g>`;
+}
+
+/* ========================================================== festive parts */
+// An art-deco sunburst fan, drawn in a corner's own coordinates (0,0 at the corner, x and y
+// running along its two edges): tapering metal rays, alternately long and short, inside two
+// fine arcs, and a quarter-disc at the root. k scales it.
+function fan(k, rays){
+  const n = rays || 15, r0 = 36 * k;
+  let d = "";
+  for (let i = 0; i < n; i++) {
+    const a = (4 + i * 82 / (n - 1)) * Math.PI / 180, long = i % 2 === 0, r1 = (long ? 160 : 112) * k;
+    const c = Math.cos(a), s = Math.sin(a), w0 = .9 * k, w1 = (long ? 3.2 : 2.2) * k;
+    d += `M${f1(c * r0 - s * w0)},${f1(s * r0 + c * w0)}L${f1(c * r1 - s * w1)},${f1(s * r1 + c * w1)}` +
+         `L${f1(c * r1 + s * w1)},${f1(s * r1 - c * w1)}L${f1(c * r0 + s * w0)},${f1(s * r0 - c * w0)}Z`;
+  }
+  const arc = (r) => `M${f1(r)},0 A${f1(r)},${f1(r)} 0 0 1 0,${f1(r)}`;
+  return `<g filter="url(#shs)"><path d="${d}" fill="url(#gold)"/>
+    <path d="${arc(30 * k)} ${arc(170 * k)}" fill="none" stroke="url(#gold)" stroke-width="${f1(1.4 * k)}"/>
+    <path d="M0,0 H${f1(24 * k)} A${f1(24 * k)},${f1(24 * k)} 0 0 1 0,${f1(24 * k)}Z" fill="url(#gold)"/></g>`;
+}
+// A firework seen whole: fine rays from a point, alternately long and short, a bead at each tip.
+function burst(x, y, r, n, c1, c2, w){
+  let a1 = "", a2 = "", dots = "";
+  for (let i = 0; i < n; i++) {
+    const a = i * 2 * Math.PI / n + .2, c = Math.cos(a), s = Math.sin(a), k = i % 2 ? .74 : 1;
+    const seg = `M${f1(x + c * r * .28)},${f1(y + s * r * .28)}L${f1(x + c * r * k)},${f1(y + s * r * k)}`;
+    if (i % 2) a2 += seg; else a1 += seg;
+    dots += `M${f1(x + c * r * k * 1.14)},${f1(y + s * r * k * 1.14)}h0`;
+  }
+  return `<g stroke-linecap="round" fill="none"><path d="${a1}" stroke="${c1}" stroke-width="${w || 1.6}"/><path d="${a2}" stroke="${c2}" stroke-width="${(w || 1.6) * .8}"/>
+    <path d="${dots}" stroke="${c1}" stroke-width="${(w || 1.6) * 2.4}"/></g><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * .1)}" fill="${c2}"/>`;
+}
+// Confetti: little tumbling slips (each with a lighter fold), dots and tiny stars.
+function confettiPiece(x, y, col){
+  const kind = rnd(), rot = f1(rnd() * 180);
+  if (kind < .62) {
+    const w = 7 + rnd() * 6, h = 3.2 + rnd() * 2.2;
+    return `<g transform="translate(${f1(x)},${f1(y)}) rotate(${rot})"><rect x="${f1(-w / 2)}" y="${f1(-h / 2)}" width="${f1(w)}" height="${f1(h)}" rx=".8" fill="${col}"/>` +
+           `<rect x="${f1(-w / 2)}" y="${f1(-h / 2)}" width="${f1(w * .45)}" height="${f1(h)}" rx=".8" fill="#fff" opacity=".28"/></g>`;
+  }
+  if (kind < .86) return `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(2.2 + rnd() * 1.6)}" fill="${col}"/>`;
+  return `<path d="${glint(x, y, 4.5 + rnd() * 2.5)}" fill="${col}"/>`;
+}
+// A ribbon along a centreline: it twists as it goes, so it narrows to an edge and shows its
+// other (shaded) side in turn - the look of a real streamer rather than a line.
+function ribbon(pts, pal, w, period, phase){
+  const sides = ["", ""];
+  let s = 0;
+  const at = (i) => {
+    const p = pts[i], q2 = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)];
+    let tx = q2[0] - o[0], ty = q2[1] - o[1]; const m = Math.hypot(tx, ty) || 1;
+    return { x: p[0], y: p[1], nx: -ty / m, ny: tx / m };
+  };
+  let prev = at(0), prevC = Math.cos(phase);
+  for (let i = 1; i < pts.length; i++) {
+    const cur = at(i);
+    s += Math.hypot(cur.x - prev.x, cur.y - prev.y);
+    const c = Math.cos(phase + s / period * 2 * Math.PI);
+    const w0 = w * (.18 + .82 * Math.abs(prevC)) / 2, w1 = w * (.18 + .82 * Math.abs(c)) / 2;
+    sides[(prevC + c) >= 0 ? 0 : 1] += `M${f1(prev.x + prev.nx * w0)},${f1(prev.y + prev.ny * w0)}L${f1(cur.x + cur.nx * w1)},${f1(cur.y + cur.ny * w1)}` +
+      `L${f1(cur.x - cur.nx * w1)},${f1(cur.y - cur.ny * w1)}L${f1(prev.x - prev.nx * w0)},${f1(prev.y - prev.ny * w0)}Z`;
+    prev = cur; prevC = c;
+  }
+  return `<path d="${sides[1]}" fill="${pal[1]}" stroke="${pal[1]}" stroke-width=".6"/><path d="${sides[0]}" fill="${pal[0]}" stroke="${pal[0]}" stroke-width=".6"/>`;
+}
+// Festoons of ribbon swagged along the top band either side of the crest: two ribbons in the
+// colourway's two streamer colours, caught up at a metal star between swags.
+function swags(){
+  if (PLATE) return "";
+  const yA = iy - 7, runs = [[ix + 214, C.x - 22], [C.x + C.w + 22, ix + iw - 214]];
+  let g = "", knots = "";
+  for (const [a, b] of runs) {
+    const n = Math.max(1, Math.round((b - a) / 300)), step = (b - a) / n;
+    for (let k = 0; k < n; k++) {
+      const x0 = a + k * step, x1 = x0 + step;
+      const line = (sag, lift) => Array.from({ length: 61 }, (_, i) => { const u = i / 60; return [lerp(x0, x1, u), yA + lift + sag * Math.sin(Math.PI * u)]; });
+      g += ribbon(line(22, 3), L.ribbon[1], 6, 64, k * 1.7) + ribbon(line(32, 0), L.ribbon[0], 8, 78, 1 + k * 2.3);
+    }
+    for (let k = 0; k <= n; k++) knots += star(a + k * step, yA + 1, 8, "url(#goldV)", .34, 8);
+  }
+  return `<g filter="url(#shs)">${g}</g><g filter="url(#shs)">${knots}</g>`;
+}
+// One corner arrangement. name: topleft... In the corner holding the medallion the fan makes
+// way for the badge, and the confetti keeps clear of it.
+function corner(name){
+  if (PLATE) return "";
+  const sx = /right/.test(name) ? -1 : 1, sy = /bottom/.test(name) ? -1 : 1;
+  const cx = sx > 0 ? ix : ix + iw, cy = sy > 0 ? iy : iy + ih;
+  const badge = CORNER_LOGO && LOGO === name;
+  const s0 = seed; seed = { topleft: 11, topright: 23, bottomleft: 37, bottomright: 53 }[name] * 977;
+  const toScreen = (lx, ly) => [cx + sx * lx, cy + sy * ly];
+  let local = "";                                   // drawn in the corner's mirrored coordinates
+  if (!badge) local += fan(1);
+  let up = "";                                      // drawn upright in screen space
+  const [bx, by] = toScreen(badge ? 250 : 206, badge ? 150 : 82);
+  up += `<g filter="url(#shs)">${burst(bx, by, 30, 20, METAL.v[0], L.confetti[1])}</g>`;
+  if (!badge) { const [x2, y2] = toScreen(86, 214); up += `<g filter="url(#shs)">${burst(x2, y2, 20, 16, L.confetti[3], METAL.v[0], 1.3)}</g>`; }
+  let conf = "";
+  for (let i = 0; i < 26; i++) {
+    const a = rnd() * Math.PI / 2, r = 70 + rnd() * 210, [x, y] = toScreen(Math.cos(a) * r, Math.sin(a) * r);
+    if (badge && Math.hypot(x - SPOT.x, y - SPOT.y) < SPOT.r + 92) continue;
+    conf += confettiPiece(x, y, L.confetti[i % L.confetti.length]);
+  }
+  const stars = [[150, 38, 7], [40, 150, 6], [118, 118, 5]].map(([lx, ly, r]) => {
+    const [x, y] = toScreen(lx, ly); return badge && Math.hypot(x - SPOT.x, y - SPOT.y) < SPOT.r + 70 ? "" : star(x, y, r, "url(#goldV)", .3, 8); }).join("");
+  seed = s0;
+  return `<g transform="translate(${cx},${cy}) scale(${sx},${sy})">${local}</g>${up}<g filter="url(#shs)">${conf}${stars}</g>`;
+}
+// What moves in a corner: two fireworks that bloom and fade, out of step with every other.
+function cornerFx(name, i){
+  if (PLATE) return "";
+  const sx = /right/.test(name) ? -1 : 1, sy = /bottom/.test(name) ? -1 : 1;
+  const cx = sx > 0 ? ix : ix + iw, cy = sy > 0 ? iy : iy + ih;
+  const badge = CORNER_LOGO && LOGO === name;
+  return [[288, 150, 34], [130, 290, 26]].map(([lx, ly, r], k) => {
+    const x = cx + sx * lx, y = cy + sy * ly;
+    if (badge && Math.hypot(x - SPOT.x, y - SPOT.y) < SPOT.r + 110) return "";
+    const c = k ? L.confetti[3] : METAL.v[0];
+    return `<g class="bl" style="--d:${(8.5 + i * 1.3 + k * 2.1).toFixed(1)}s;--o:-${(i * 2.3 + k * 4.4).toFixed(1)}s">` +
+      `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r * 1.2}" fill="url(#sparkG)" opacity=".35"/>${burst(x, y, r, 18, c, L.confetti[1], 1.5)}</g>`;
+  }).join("");
+}
+// Star dust woven faintly into the band (not on the crest - the words sit there).
+function starDust(n, op){
+  if (PLATE) return "";
+  let d = "", k = 0, guard = 0;
+  while (k < n && guard++ < 40000) {
+    const x = rnd() * W, y = rnd() * H;
+    const band = x < B - 3 || x > W - B + 3 || y < B - 3 || y > H - B + 3;
+    if (!band || (y < C.bottom + 4 && x > C.x - 10 && x < C.x + C.w + 10)) continue;
+    k++; d += glint(x, y, 1.8 + rnd() * 2.4);
+  }
+  return `<path d="${d}" fill="${METAL.v[0]}" opacity="${op}"/>`;
+}
+
+/* ============================================================== medallion */
+// Where the church medallion sits (&logo=...): the coin's centre and radius. Its mount - a
+// recess and a ring that stay still while the coin turns inside - is a little larger.
+const CC = { o: 66, r: 44 };
+const COIN_SPOTS = {
+  crest:       { x: W / 2, y: 57, r: 46 },
+  topleft:     { x: ix + CC.o, y: iy + CC.o, r: CC.r },
+  topright:    { x: ix + iw - CC.o, y: iy + CC.o, r: CC.r },
+  bottomleft:  { x: ix + CC.o, y: iy + ih - CC.o, r: CC.r },
+  bottomright: { x: ix + iw - CC.o, y: iy + ih - CC.o, r: CC.r },
+  plate:       { x: t.x + 50, y: t.top + 8, r: 42 },
+};
+// The border shows every spot but the plate's; the plate picture (mode=plate) only that one.
+const SPOT = (PLATE ? LOGO === "plate" : LOGO !== "plate" && LOGO !== "none") ? COIN_SPOTS[LOGO] : null;
+const clearOfBadge = (x, y, pad) => !(CORNER_LOGO && SPOT && Math.hypot(x - SPOT.x, y - SPOT.y) < SPOT.r + pad);
+const MOUNT_W = 5;
+// How much of the dark recess stays behind the turning coin: a light smoked tint, so the
+// picture shows through the well and the coin still reads against it.
+const WELL = 0.4;
+// The angle (SVG degrees) that points from each corner into the picture.
+const INWARD = { topleft: 45, topright: 135, bottomleft: -45, bottomright: -135, plate: 192 };
+// The seal's ring runs from r1 (just clear of the bezel) to r2, its words on an arc between.
+const sealR = (sp) => { const r1 = sp.r + MOUNT_W + 3, r2 = r1 + 30; return { r1, r2, rt: (r1 + r2) / 2 - 5 }; };
+const sealWords = (sp, rt, fill) => `<defs><path id="sealArc" d="M${f1(sp.x)},${f1(sp.y + rt)} A${f1(rt)},${f1(rt)} 0 1 1 ${f1(sp.x)},${f1(sp.y - rt)} A${f1(rt)},${f1(rt)} 0 1 1 ${f1(sp.x)},${f1(sp.y + rt)}"/></defs>
+  <text font-family="${FONT}" font-weight="700" font-size="14.5" letter-spacing="1.6" fill="${fill}" text-anchor="middle"><textPath href="#sealArc" startOffset="50%">VICTORY WORLD OUTREACH</textPath></text>`;
+const sealStars = (sp, rr, fill, big) => [-24, 0, 24].map((d) => { const a = (90 + d) * Math.PI / 180;
+  return star(sp.x + Math.cos(a) * rr, sp.y + Math.sin(a) * rr, d ? big * .75 : big, fill, .4); }).join("");
+// The badges: what surrounds the medallion when it is set into a corner.
+const BADGE_DRAW = {
+  // A ring of the frame's velvet between two metal rims, VICTORY WORLD OUTREACH lettered over
+  // the top and three small stars under it.
+  seal(sp){
+    const { r1, r2, rt } = sealR(sp);
+    return `<circle cx="${sp.x}" cy="${sp.y}" r="${f1((r1 + r2) / 2)}" fill="none" stroke="url(#vel)" stroke-width="${r2 - r1}"/>
+      <circle cx="${sp.x}" cy="${sp.y}" r="${r2}" fill="none" stroke="url(#gold)" stroke-width="3.2"/>
+      <circle cx="${sp.x}" cy="${sp.y}" r="${r2 - 4}" fill="none" stroke="url(#goldV)" stroke-width=".9" opacity=".8"/>
+      <circle cx="${sp.x}" cy="${sp.y}" r="${r1 + 1}" fill="none" stroke="url(#goldV)" stroke-width=".9" opacity=".8"/>
+      ${sealWords(sp, rt, "url(#goldV)")}${sealStars(sp, (r1 + r2) / 2, "url(#goldV)", 6)}`;
+  },
+  // An art-deco sunburst round the coin: tapering metal rays, alternately long and short,
+  // from a fine ring, with a bead at each long ray's tip. A soft dark ground behind it keeps
+  // it legible on any picture.
+  starburst(sp){
+    const r0 = sp.r + MOUNT_W + 4, n = 36;
+    let d = "", dots = "";
+    for (let i = 0; i < n; i++) {
+      const a = i * 2 * Math.PI / n, long = i % 2 === 0, r1 = r0 + (long ? 40 : 24), c = Math.cos(a), s = Math.sin(a), w0 = 1.1, w1 = long ? 3 : 2.1;
+      d += `M${f1(sp.x + c * r0 - s * w0)},${f1(sp.y + s * r0 + c * w0)}L${f1(sp.x + c * r1 - s * w1)},${f1(sp.y + s * r1 + c * w1)}` +
+           `L${f1(sp.x + c * r1 + s * w1)},${f1(sp.y + s * r1 - c * w1)}L${f1(sp.x + c * r0 + s * w0)},${f1(sp.y + s * r0 - c * w0)}Z`;
+      if (long) dots += `<circle cx="${f1(sp.x + c * (r1 + 6))}" cy="${f1(sp.y + s * (r1 + 6))}" r="2.4"/>`;
+    }
+    return `<circle cx="${sp.x}" cy="${sp.y}" r="${r0 + 46}" fill="${L.vel[1]}" opacity=".45" filter="url(#soft)"/>
+      <path d="${d}" fill="url(#gold)"/><g fill="url(#goldV)">${dots}</g>
+      <circle cx="${sp.x}" cy="${sp.y}" r="${r0}" fill="none" stroke="url(#gold)" stroke-width="2.4"/>`;
+  },
+  // A metal laurel: two branches of paired leaves rising from a tie at the foot, a star at
+  // the crown.
+  laurel(sp){
+    const Rr = sp.r + 21, at = (deg, dd) => [sp.x + Math.cos(deg * Math.PI / 180) * dd, sp.y + Math.sin(deg * Math.PI / 180) * dd];
+    const leaf = (x, y, rot, s) => `<path transform="translate(${f1(x)},${f1(y)}) rotate(${f1(rot)}) scale(${s})" d="M0,0 C5,-5 14,-5 19,0 C14,5 5,5 0,0Z"/>`;
+    let leaves = "", stems = "";
+    for (const side of [1, -1]) {
+      const a0 = 90 - side * 10, a1 = 90 - side * 150, [sx2, sy2] = at(a0, Rr), [ex, ey] = at(a1, Rr);
+      stems += `M${f1(sx2)},${f1(sy2)} A${Rr},${Rr} 0 0 ${side > 0 ? 0 : 1} ${f1(ex)},${f1(ey)}`;
+      for (let i = 0; i < 10; i++) for (const k of [1, -1]) {
+        const deg = 90 - side * (18 + i * 14 + (k < 0 ? 6 : 0)), dir = deg - side * 90, [x, y] = at(deg, Rr);
+        leaves += leaf(x, y, dir + side * k * 34, 1 - i * .03);
+      }
+    }
+    const [kx, ky] = at(90, Rr), [tx, ty] = at(-90, Rr + 2);
+    return `<g filter="url(#sh)"><path d="${stems}" fill="none" stroke="url(#gold)" stroke-width="2"/><g fill="url(#gold)">${leaves}</g>
+      <path d="M${f1(kx)},${f1(ky)} q-6,9 -15,13 M${f1(kx)},${f1(ky)} q6,9 15,13" fill="none" stroke="${L.ribbon[0][0]}" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="${f1(kx)}" cy="${f1(ky)}" r="4.2" fill="url(#goldV)"/>${star(tx, ty, 9, "url(#goldV)", .38, 10)}</g>`;
+  },
+};
+function coinMount(){
+  if (!SPOT) return "";
+  const sp = SPOT, w = MOUNT_W, r0 = sp.r + 2;
+  const under = CORNER_LOGO ? BADGE_DRAW[BADGE](sp)
+    : `<circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 26}" fill="url(#halo)"/>`;
+  // The well the coin turns in is see-through: the badge and its shadow are cut away inside
+  // the ring, and only a light smoked tint (WELL) stays, so as the coin turns edge-on the
+  // camera shows through behind it rather than a dark disc.
+  const hole = r0 + 1;
+  return `<mask id="well" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+      <rect width="${W}" height="${H}" fill="#fff"/><circle cx="${sp.x}" cy="${sp.y}" r="${hole}" fill="#000"/></mask>
+    <g filter="url(#sh)" mask="url(#well)">${under}
+      <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w / 2}" fill="none" stroke="#000" stroke-width="${w}"/></g>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${hole}" fill="url(#recess)" opacity="${WELL}"/>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w / 2}" fill="none" stroke="url(#goldV)" stroke-width="${w}"/>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w + .5}" fill="none" stroke="${METAL.dark}" stroke-width="1"/>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + .5}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="1.5"/>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${r0 + w - 1.2}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".8"/>`;
+}
+// The coin's own picture box: the medallion fills 90% of the canvas it is drawn in.
+const coinBox = (sp) => { const d = sp.r * 2 / 0.9; return { x: sp.x - d / 2, y: sp.y - d / 2, d }; };
+
+/* ================================================================== crest */
+// "Happy New Year!" on the crest in metal type and the year beside it in tracked lining
+// figures, a small star between - or, with the medallion on the crest, the greeting to its
+// left and the year to its right.
+function greeting(){
+  if (!GREET || PLATE) return "";
+  const txt = (s, x, y, a, size, extra) => `<text x="${f1(x)}" y="${f1(y)}" text-anchor="${a}" font-family="${FONT}" font-style="italic" font-weight="700" font-size="${f1(size)}" letter-spacing=".5" ${extra}>${esc(s)}</text>`;
+  const metalText = (s, x, y, a, size) => `<g filter="url(#bloom)" opacity=".35">${txt(s, x, y, a, size, `fill="${METAL.v[0]}"`)}</g>
+    <g filter="url(#shs)">${txt(s, x, y, a, size, `fill="url(#goldV)" stroke="${L.text}" stroke-width=".7" paint-order="stroke"`)}</g>`;
+  // The year in lining figures, tracked out (the tracking trails the last figure, so the
+  // start is nudged to keep it centred where it is).
+  const yearText = (x, y, a, size) => `<g filter="url(#shs)"><text x="${f1(x)}" y="${f1(y)}" text-anchor="${a}" font-family="${NUM}" font-weight="400" font-size="${f1(size)}"
+      letter-spacing="${CT.ytrack}" style="font-variant-numeric:lining-nums tabular-nums" fill="url(#goldV)" stroke="${L.text}" stroke-width=".5" paint-order="stroke">${esc(YEAR)}</text></g>`;
+  const y = C.bottom / 2 + 16;
+  if (CREST_COIN) {
+    const [Lw, Rw] = GWORDS, avail = C.w / 2 - CT.half - 16 - CT.pad;
+    const size = Math.min(CT.size, ...[Lw, Rw].filter(Boolean).map(s => CT.size * avail / wordWidth(s, CT.size)));
+    const xl = W / 2 - CT.half - 16, xr = W / 2 + CT.half + 16;
+    return metalText(Lw, xl, y, "end", size) + (Rw && Rw === YEAR ? yearText(xr, y - 1, "start", size * CT.ys)
+      : Rw ? metalText(Rw, xr, y, "start", size) : "");
+  }
+  const size = Math.min(CT.size, CT.size * (C.w - 2 * CT.pad) / lineWidth(CT.size));
+  if (!YEAR) return metalText(GREET, W / 2, y, "middle", size);
+  const x0 = W / 2 - lineWidth(size) / 2, gw = textWidth(GREET, size), sx = x0 + gw + CT.gap / 2;
+  return metalText(GREET, x0, y, "start", size) +
+    `<g filter="url(#shs)">${star(sx, y - size * .34, 6, "url(#goldV)", .3, 8)}</g>` +
+    yearText(x0 + gw + CT.gap, y - 1, "start", size * CT.ys);
+}
+// Slow sparkles around the greeting (n) and in each corner (perCorner), on the FX layer.
+function sparkles(n, perCorner){
+  if (PLATE) return "";
+  let g = "";
+  const spots = [];
+  for (let i = 0; i < n; i++) {
+    const side = i % 2 ? 1 : -1;
+    spots.push([W / 2 + side * (C.w / 2 - 26 - rnd() * 60), 10 + rnd() * (C.bottom - 16), true]);
+  }
+  [[ix, iy, 1, 1], [ix + iw, iy, -1, 1], [ix, iy + ih, 1, -1], [ix + iw, iy + ih, -1, -1]].forEach(([cx, cy, sx, sy]) => {
+    for (let i = 0; i < perCorner; i++) { const a = rnd() * Math.PI / 2, r = 60 + rnd() * 240; spots.push([cx + sx * Math.cos(a) * r, cy + sy * Math.sin(a) * r]); }
+  });
+  for (const [x, y] of spots) {
+    const d = (3 + rnd() * 4).toFixed(1), o = (rnd() * 6).toFixed(1), r = 5 + rnd() * 5;
+    if (SPOT && Math.hypot(x - SPOT.x, y - SPOT.y) < SPOT.r + 50 || !clearOfBadge(x, y, 80)) continue;
+    g += `<g class="tw" style="--d:${d}s;--o:-${o}s;--lo:0"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * 1.2)}" fill="url(#sparkG)" opacity=".6"/>` +
+         `<path d="${glint(x, y, r)}" fill="#fffdf0"/></g>`;
+  }
+  return g;
+}
+
+/* ================================================================= classic */
+// The plate's own ornament: quarter-fans in its two top corners, small and quiet (the verse
+// is padded in well past them), and a star at the top centre of its rule.
+function plateOrnament(){
+  if (!PLATE) return "";
+  const one = (x, sx) => `<g transform="translate(${x},${t.top + 2}) scale(${sx * .42},.42)" opacity=".75">${fan(1, 11)}</g>`;
+  return `${SPOT ? "" : one(X0 + 3, 1)}${one(X1 - 3, -1)}
+    <g filter="url(#shs)"><circle cx="${W / 2}" cy="${t.top}" r="13" fill="${S.panelTop}" stroke="url(#gold)" stroke-width="1.6"/>
+    ${star(W / 2, t.top, 9, "url(#goldV)", .34, 8)}${star(W / 2 - 30, t.top, 4, "url(#goldV)", .3, 8)}${star(W / 2 + 30, t.top, 4, "url(#goldV)", .3, 8)}</g>`;
+}
+function drawClassic(){
+  const corners = ["topleft", "topright", "bottomleft", "bottomright"];
+  return `<defs>${DEFS}</defs>
+    ${frameBody("url(#vel)")}
+    <g clip-path="url(#clipBand)">${F(weave(.12, .22))}${starDust(90, .5)}</g>
+    ${panel()}
+    ${picShadow()}
+    ${rails(3, METAL.key)}
+    ${innerRule(11, 1.4, "url(#gold)")}
+    ${PLATE ? "" : corners.map(corner).join("")}
+    ${swags()}
+    ${plateOrnament()}
+    ${greeting()}
+    ${coinMount()}
+    <!--FX-->${PLATE ? "" : corners.map(cornerFx).join("")}${sparkles(6, 2)}`;
+}
+
+/* ============================================================ tone=refined */
+// The same three colourways a step down: a slim band with one fine metal trim and a hairline
+// inside it, "Happy New Year!" on a small tab at the top centre (no year), a small fan with a
+// little confetti in two corners, the medallion in a slim ring, and a plate of the
+// colourway's glass. tone=classic (the default) is everything above.
+const TONE = q.get("tone") === "refined" ? "refined" : "classic";
+const REFINED = TONE === "refined";
+const RS = REFINED_STYLES[STYLE];
+const RI = 24, RR = 14;                     // the band's width (the trim's inset) and the picture's corner radius
+const RYB = H - RI;                         // the bottom of the picture, where the plate stands
+const RACC = RS.accent, RBAND = RS.band;
+const RLOGO = LOGO === "crest" ? "bottomleft" : LOGO;
+const RC = 32;                              // the coin's radius in a corner
+const R_SPOTS = {
+  topleft:     { x: RI + 64, y: RI + 64, r: RC },
+  topright:    { x: W - RI - 64, y: RI + 64, r: RC },
+  bottomleft:  { x: RI + 64, y: RYB - 64, r: RC },
+  bottomright: { x: W - RI - 64, y: RYB - 64, r: RC },
+  plate:       { x: t.x + 46, y: t.top, r: 24 },
+};
+const RSPOT = (PLATE ? RLOGO === "plate" : RLOGO !== "plate" && RLOGO !== "none") ? R_SPOTS[RLOGO] : null;
+// The two corners that carry a fan: the top two, unless the medallion is up there - then the
+// other top corner and the one below the medallion.
+const R_CORNERS = { topleft: ["topright", "bottomleft"], topright: ["topleft", "bottomright"] }[RLOGO] || ["topleft", "topright"];
+const RGREET = GREET;
+const RG_SIZE = 26;
+const rTextWidth = (str) => {
+  const ctx = textWidth.ctx || (textWidth.ctx = document.createElement("canvas").getContext("2d"));
+  if (!ctx) return str.length * RG_SIZE * 0.46;
+  ctx.font = `italic 400 ${RG_SIZE}px ${FONT}`; return ctx.measureText(str).width + 1.4 * str.length || 1;
+};
+const RTW = RGREET ? Math.round(rTextWidth(RGREET) + 104) : 0;   // the tab's width
+const RTD = 30;                                                   // how far it drops below the band
+const rTab = (o) => RGREET ? { hw: RTW / 2 + o, dep: RTD, rb: 12 + o, rf: Math.max(1, 12 - o) } : null;
+// The picture's outline `i` in from the screen edge, clockwise from the bottom of the tab (or
+// the top centre, with no tab). Everything in the band follows it.
+function rRect(i, r, tab){
+  const a = (rr, x, y, sw) => `A${f1(rr)},${f1(rr)} 0 0 ${sw} ${f1(x)},${f1(y)}`, c = W / 2;
+  let d = tab ? `M${c},${i + tab.dep} H${f1(c + tab.hw - tab.rb)} ${a(tab.rb, c + tab.hw, i + tab.dep - tab.rb, 0)} ` +
+                `V${f1(i + tab.rf)} ${a(tab.rf, c + tab.hw + tab.rf, i, 1)} ` : `M${c},${i} `;
+  d += `H${W - i - r} ${a(r, W - i, i + r, 1)} V${H - i - r} ${a(r, W - i - r, H - i, 1)} ` +
+       `H${i + r} ${a(r, i, H - i - r, 1)} V${i + r} ${a(r, i + r, i, 1)} `;
+  if (tab) d += `H${f1(c - tab.hw - tab.rf)} ${a(tab.rf, c - tab.hw, i + tab.rf, 1)} V${f1(i + tab.dep - tab.rb)} ${a(tab.rb, c - tab.hw + tab.rb, i + tab.dep, 0)} `;
+  return d + "Z";
+}
+const rEdge = (o, r) => rRect(RI + o, r == null ? RR - o : r, rTab(o));
+const RPIC = rEdge(0);                      // the picture's edge: where the band ends
+// The plate (mode=plate): a pane of the colourway's glass rising off the bottom band, its
+// edge trimmed like the frame's and turning out into it with a small fillet.
+const RF = 12, RPR = 12;
+const R_PLATE_EDGE = `M${X1 + RF},${RYB} A${RF},${RF} 0 0 1 ${X1},${RYB - RF} V${t.top + RPR} A${RPR},${RPR} 0 0 0 ${X1 - RPR},${t.top} ` +
+                     `H${X0 + RPR} A${RPR},${RPR} 0 0 0 ${X0},${t.top + RPR} V${RYB - RF} A${RF},${RF} 0 0 1 ${X0 - RF},${RYB}`;
+const rTrim = (d) => `<path d="${d}" fill="none" stroke="url(#rGold)" stroke-width="2.4" stroke-linecap="round"/>`;
+const rCompanion = () => `<path d="${rEdge(6)}" fill="none" stroke="${RACC}" stroke-width=".8" stroke-opacity=".4"/>`;
+function rBand(){
+  return `<g clip-path="url(#rPicClip)"><path d="${RPIC}" fill="none" stroke="#000" stroke-width="30" opacity=".4" filter="url(#rVig)"/></g>
+    <path d="M0,0 H${W} V${H} H0 Z ${RPIC}" fill-rule="evenodd" fill="url(#rBandG)"/>
+    <path d="M0,0 H${W} V${H} H0 Z ${RPIC}" fill-rule="evenodd" fill="url(#rSheen)"/>`;
+}
+// The words on the tab, a small star either side of them.
+function rGreeting(){
+  if (!RGREET || PLATE) return "";
+  const e = RTW / 2 - 26, y = (RI + RTD) / 2 + 2;
+  return `${star(W / 2 - e, y, 7, "url(#rGold)", .3)}${star(W / 2 + e, y, 7, "url(#rGold)", .3)}
+    <text x="${W / 2}" y="${f1(y + RG_SIZE * .34)}" text-anchor="middle" font-family="${FONT}" font-style="italic" font-size="${RG_SIZE}"
+      letter-spacing="1.2" fill="${RACC}" filter="url(#rSh)">${esc(RGREET)}</text>`;
+}
+// A small fan in each of two corners, a firework above it, a little confetti and two stars.
+function rCorners(){
+  if (PLATE) return "";
+  return R_CORNERS.map((name) => {
+    const sx = /right/.test(name) ? -1 : 1, sy = /bottom/.test(name) ? -1 : 1;
+    const cx = sx > 0 ? RI : W - RI, cy = sy > 0 ? RI : RYB;
+    const P = (lx, ly) => [cx + sx * lx, cy + sy * ly];
+    const s0 = seed; seed = { topleft: 7, topright: 19, bottomleft: 31, bottomright: 43 }[name] * 911;
+    let conf = "";
+    for (let i = 0; i < 12; i++) { const a = rnd() * Math.PI / 2, r = 60 + rnd() * 140, [x, y] = P(Math.cos(a) * r, Math.sin(a) * r);
+      conf += confettiPiece(x, y, L.confetti[i % L.confetti.length]); }
+    const [bx, by] = P(150, 64), [s1x, s1y] = P(110, 26), [s2x, s2y] = P(30, 120);
+    seed = s0;
+    return `<g transform="translate(${cx},${cy}) scale(${sx * .62},${sy * .62})">${fan(1, 13)}</g>
+      <g filter="url(#shs)" opacity=".9">${burst(bx, by, 18, 16, "url(#rGold)", RACC, 1.2)}${conf}
+      ${star(s1x, s1y, 5, "url(#rGold)", .3, 8)}${star(s2x, s2y, 4, "url(#rGold)", .3, 8)}</g>`;
+  }).join("");
+}
+// Twinkles along the trim, clear of the medallion.
+function rGlints(){
+  if (PLATE) return "";
+  return sample(RPIC, 233).filter(p => !(RSPOT && Math.hypot(p.x - RSPOT.x, p.y - RSPOT.y) < 120) && !(RGREET && p.y < RI + RTD + 8 && Math.abs(p.x - W / 2) < RTW / 2 + 30))
+    .map((p, i) => `<g class="tw" style="--d:${(4.5 + (i * 7 % 5) * .5).toFixed(1)}s;--o:-${(i * 1.3 % 5).toFixed(1)}s;--lo:0"><path d="${glint(p.x, p.y, 6)}" fill="#fffbea"/></g>`).join("");
+}
+// The medallion's setting: a slim metal ring with a fine line outside it, a smoked well inside.
+function rCoinRing(sp){
+  if (!sp) return "";
+  return `<circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 4}" fill="${RS.glass}" fill-opacity=".45"/>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 5.5}" fill="none" stroke="url(#rGold)" stroke-width="3.4" filter="url(#rSh)"/>
+    <circle cx="${sp.x}" cy="${sp.y}" r="${sp.r + 10}" fill="none" stroke="${RACC}" stroke-width=".8" stroke-opacity=".6"/>`;
+}
+// The scripture plate (mode=plate&tone=refined): the colourway's glass, its top edge catching
+// the light, its edge trimmed like the frame, standing on the band, which it repeats at its
+// foot, and a small star at the top centre.
+function rPlate(){
+  return `<path d="${R_PLATE_EDGE} Z" fill="url(#rGlass)"/>
+    <path d="M${X0 + RPR},${t.top + 2} H${X1 - RPR}" stroke="#fff" stroke-opacity=".14" stroke-width="1.2"/>
+    <g clip-path="url(#rFoot)"><path d="M0,0 H${W} V${H} H0 Z ${RPIC}" fill-rule="evenodd" fill="url(#rBandG)"/>
+      <path d="M0,0 H${W} V${H} H0 Z ${RPIC}" fill-rule="evenodd" fill="url(#rSheen)"/>${rTrim(RPIC)}</g>
+    ${rTrim(R_PLATE_EDGE)}
+    <g filter="url(#rSh)"><circle cx="${W / 2}" cy="${t.top}" r="9" fill="${RS.glass}" stroke="url(#rGold)" stroke-width="1.4"/>${star(W / 2, t.top, 6, "url(#rGold)", .34, 8)}</g>
+    ${rCoinRing(RSPOT)}`;
+}
+function drawRefined(){
+  const G = METAL.bar.map((c) => mix(c, RACC, .45));
+  const defs = `<defs>
+    <filter id="rVig" filterUnits="userSpaceOnUse" x="-200" y="-200" width="${W + 400}" height="${H + 400}"><feGaussianBlur stdDeviation="10"/></filter>
+    <filter id="rSh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#000" flood-opacity=".5"/></filter>
+    <linearGradient id="rGold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="160" y2="80" spreadMethod="reflect">
+      ${G.map((c, i) => `<stop offset="${[0, .28, .5, .72, 1][i]}" stop-color="${c}"/>`).join("")}</linearGradient>
+    <linearGradient id="rBandG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="${H}">
+      <stop offset="0" stop-color="${mix(RBAND, "#000000", .18)}"/><stop offset=".5" stop-color="${RBAND}"/><stop offset="1" stop-color="${mix(RBAND, "#000000", .22)}"/></linearGradient>
+    <linearGradient id="rSheen" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="420" y2="160" spreadMethod="reflect">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="rGlass" gradientUnits="userSpaceOnUse" x1="0" y1="${t.top}" x2="0" y2="${RYB}">
+      <stop offset="0" stop-color="${mix(RS.glass, RBAND, .35)}" stop-opacity=".9"/><stop offset="1" stop-color="${RS.glass}" stop-opacity=".94"/></linearGradient>
+    <clipPath id="rPicClip"><path d="${RPIC}"/></clipPath>
+    <clipPath id="rFoot"><rect x="${X0 - RF - 4}" y="${RYB - 10}" width="${X1 - X0 + 2 * RF + 8}" height="${H - RYB + 10}"/></clipPath>
+  </defs>`;
+  if (PLATE) return `${defs}<defs>${DEFS}</defs>${rPlate()}`;
+  return `${defs}<defs>${DEFS}</defs>${rBand()}${rTrim(RPIC)}${rCompanion()}${rGreeting()}${rCorners()}${rCoinRing(RSPOT)}<!--FX-->${rGlints()}`;
+}
+
+/* ================================================================ assembly */
+// Everything after <!--FX--> moves, so it goes on its own layer; it reuses the base layer's
+// gradients and filters by id, which works because both SVGs live in the same document.
+let [still, moving] = (REFINED ? drawRefined : drawClassic)().split("<!--FX-->");
+// fill=backdrop: the colourway's night sky behind everything (its twinkles on the FX layer).
+if (FILL) {
+  const sky = window.NYSky ? NYSky.art({ theme: STYLE, tone: TONE, id: "sky" })
+    : { defs: `<radialGradient id="skyG"><stop offset="0" stop-color="${S.panelTop}"/><stop offset="1" stop-color="${S.panel}"/></radialGradient>`,
+        still: `<rect width="${W}" height="${H}" fill="url(#skyG)"/>`, moving: "" };
+  still = `<defs>${sky.defs}</defs>${sky.still}${still}`;
+  moving = sky.moving + (moving || "");
+}
+const CSPOT = REFINED ? RSPOT : SPOT;
+baseEl.innerHTML = still;
+fxEl.innerHTML = moving || "";
+
+// The medallion turns in its own small canvas, over the frame and its FX layer.
+if (CSPOT && !PLATE) {
+  const cv = document.getElementById("coin"), b = coinBox(CSPOT);
+  Object.assign(cv.style, { left: b.x + "px", top: b.y + "px", width: b.d + "px", height: b.d + "px" });
+  cv.width = cv.height = Math.round(b.d * 2);          // drawn at twice the size, for clean edges
+  cv.hidden = false;
+  if (REFINED) cv.style.filter = "drop-shadow(0 2px 2px rgba(0,0,0,.4))";
+  if (window.Medallion) Medallion.mount(cv, { finish: COIN, turn: TURN });
+  else console.warn("frame.html: medallion.js is missing - keep it in the same folder as this page");
+}
+
+// mode=plate: the plate as one self-contained SVG, cropped to the scripture element's box
+// (GEOM.plate + its margin). tools/render-newyear-plates.js saves it to
+// looks/newyear/plates/<style>.svg and the looks embed it as the plate's picture.
+// With logo=plate the medallion rides on the plate: a picture cannot run script, so the coin
+// is a still of it, turned by CSS (squeezed side to side, its edge showing past side-on).
+if (PLATE) {
+  let ANIM = ".tw{animation:tw var(--d,3s) ease-in-out var(--o,0s) infinite}" +
+             "@keyframes tw{0%,100%{opacity:1}50%{opacity:var(--lo,.35)}}";
+  const svg = (coin) => `<svg xmlns="http://www.w3.org/2000/svg" width="${PB.w}" height="${PB.h}" viewBox="${PB.x} ${PB.y} ${PB.w} ${PB.h}">` +
+                        `<style>${ANIM}@media (prefers-reduced-motion:reduce){.tw,.coin{animation:none}}</style>${still}${coin}${moving || ""}</svg>`;
+  window.PLATE_BOX = PB;
+  if (!CSPOT) window.PLATE_SVG = svg("");
+  else (window.Medallion ? Medallion.still(Math.round(coinBox(CSPOT).d * 2), { finish: COIN }) : Promise.resolve("")).then((url) => {
+    const b = coinBox(CSPOT), o = `transform-box:view-box;transform-origin:${CSPOT.x}px ${CSPOT.y}px`;
+    if (TURN) {
+      const N = 24, step = (fn) => Array.from({ length: N + 1 }, (_, i) => `${(i * 100 / N).toFixed(2)}%{transform:scaleX(${fn(i * 2 * Math.PI / N).toFixed(3)})}`).join("");
+      ANIM += `.coin{animation:coin ${TURN}s linear infinite}@keyframes coin{${step(Math.cos)}}` +
+              `.coin-edge{animation:coinEdge ${TURN}s linear infinite}@keyframes coinEdge{${step((a) => Math.abs(Math.cos(a)) + .17 * Math.abs(Math.sin(a)))}}`;
+    }
+    window.PLATE_SVG = svg(url ? `<g class="coin-edge" style="${o}"><circle cx="${CSPOT.x}" cy="${CSPOT.y}" r="${CSPOT.r}" fill="#7d7f86"/></g>` +
+      `<g class="coin" style="${o}"><image href="${url}" x="${f1(b.x)}" y="${f1(b.y)}" width="${f1(b.d)}" height="${f1(b.d)}"/></g>` : "");
+  });
+}
+</script>
+</body>
+</html>

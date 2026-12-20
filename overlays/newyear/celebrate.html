@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New Year's Eve - Fireworks &amp; confetti</title>
+<!--
+  A see-through layer of fireworks and confetti for OBS: put it over the camera (or over
+  anything) at midnight. 1920x1080, works offline, no downloads; one canvas, light on OBS.
+
+  burst=loop keeps the sky busy until you hide it; burst=once fires one salvo, lets the
+  confetti settle and leaves the screen clear. Either way it starts with a bang the moment it
+  is shown: in OBS, tick "Refresh browser when scene becomes active" on this browser source
+  (and "Shutdown source when not visible") so it starts afresh each time.
+
+  Set your choices in SETTINGS below, OR override any of them on the URL, e.g.
+    celebrate.html?theme=royal&amount=1.5&burst=once
+
+  tone     : classic / refined - refined is calmer: fewer fireworks and less paper
+  theme    : midnight (gold, white, a little blue), champagne (champagne, ivory, silver),
+             royal (silver, white, blue) - the sparks' and the paper's colours
+  amount   : 0.5 (a few) - 1 - 2 (a lot)
+  burst    : loop / once
+  rockets  : on / off - off: confetti only
+  confetti : on / off - off: fireworks only
+  Needs fireworks.js beside it.
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}
+</style>
+<script src="fireworks.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+/* ===================== SETTINGS - edit these ===================== */
+const SETTINGS = {
+  tone:     "classic",                  // "classic" or "refined" (calmer)
+  theme:    "midnight",                 // "midnight", "champagne" or "royal"
+  amount:   "1",                        // 0.5 - 2
+  burst:    "loop",                     // "loop" or "once"
+  rockets:  "on",                       // "off" = confetti only
+  confetti: "on",                       // "off" = fireworks only
+};
+/* ================================================================= */
+const q = new URLSearchParams(location.search), S = {};
+for (const k in SETTINGS) S[k] = q.has(k) ? q.get(k) : SETTINGS[k];
+// The colourways' sparks and paper (the same as slate.js's).
+const COLOURS = {
+  midnight: { palette: ["#f6d98a", "#fff3d6", "#9fb4ff", "#ffc768"], confetti: ["#e6c46a", "#f6e3a6", "#ffffff", "#8fa8ff", "#c99a3c"] },
+  champagne: { palette: ["#ecdcb2", "#fff7e6", "#d8dce3", "#f2c98a"], confetti: ["#e2cf9f", "#f6ecd2", "#ffffff", "#b9a274", "#2b2a30"] },
+  royal: { palette: ["#ffffff", "#cfe0ff", "#8fb4ff", "#e6ecf5"], confetti: ["#dfe6f0", "#ffffff", "#5c86ef", "#b7c4d8", "#2a55c2"] },
+};
+const C = COLOURS[S.theme] || COLOURS.midnight;
+window.show = NYFireworks.mount(document.getElementById("c"), {
+  palette: C.palette, confetti: S.confetti === "off" ? [] : C.confetti,
+  amount: (+S.amount || 1) * (S.tone === "refined" ? 0.6 : 1), burst: S.burst === "once" ? "once" : "loop", rockets: S.rockets !== "off",
+  seed: q.has("seed") ? +q.get("seed") : undefined,
+});
+</script>
+</body>
+</html>

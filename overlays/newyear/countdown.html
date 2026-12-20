@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New Year's Eve - Countdown</title>
+<!--
+  A 5- or 3-minute countdown for OBS. 1920x1080, works offline, no downloads.
+
+  It counts from the moment the page opens, so it starts again every time it is shown: in
+  OBS, tick "Refresh browser when scene becomes active" on this browser source.
+  At 0:00 the clock gives way to the "end" line ("Our service is beginning"); leave end
+  blank to hold 0:00 on screen instead. (For the countdown to midnight, use midnight.html.)
+
+  Set your details in SETTINGS below, OR override any of them on the URL, e.g.
+    countdown.html?min=3&theme=royal&frame=royal&bg=clear
+
+  min     : 5 or 3 (any whole number of minutes from 1 to 60 works)
+  theme   : midnight (Midnight & Gold), champagne (Black & Champagne), royal (Silver & Royal Blue)
+  tone    : classic / refined - refined is the quieter slate
+  bg      : full (the night sky) or clear (see-through: a panel over the camera)
+  place   : center / lower - where that see-through panel sits
+  frame   : none, or an edge frame style (midnight, champagne, royal)
+  logo    : on / off - the church medallion; coin : black / white
+  sparkle : on / off - slow falling glitter
+  Needs slate.js, slate.css, sky.js and medallion.js beside it (and frame.html for a frame).
+-->
+<link rel="stylesheet" href="slate.css">
+<script src="medallion.js"></script>
+<script src="sky.js"></script>
+<script src="slate.js"></script>
+</head>
+<body>
+<div class="lines"></div>
+<main><div class="card fade" id="card">
+  <div class="kicker" id="kicker"></div>
+  <h1 id="title"></h1>
+  <div class="sub" id="sub"></div>
+  <div class="rule"></div>
+  <div class="count">
+    <div class="label" id="label"></div>
+    <div class="clock metal" id="clock"></div>
+    <div class="ended fade" id="ended" hidden></div>
+  </div>
+</div></main>
+
+<script>
+/* ===================== SETTINGS - edit these ===================== */
+const SETTINGS = {
+  min:     "5",                         // minutes: 5 or 3
+  theme:   "midnight",                  // "midnight", "champagne" or "royal"
+  tone:    "classic",                   // "classic" or "refined" (the quieter slate)
+  kicker:  "Victory World Outreach",
+  title:   "New Year's Eve",
+  sub:     "Watch Night Service",
+  when:    "",                          // shown after the subtitle, e.g. "10:00 PM"
+  label:   "Service begins in",
+  end:     "Our service is beginning",  // shown at 0:00 in place of the clock ("" holds 0:00)
+  bg:      "full",                      // "full" or "clear" (see-through)
+  place:   "center",                    // see-through panel: "center" or "lower"
+  frame:   "none",                      // "none" or an edge frame style
+  logo:    "on",                        // the church medallion on the rule ("off" = a star)
+  coin:    "black",                     // "black" or "white"
+  sparkle: "on",                        // slow falling glitter
+};
+/* ================================================================= */
+
+const S = Slate.settings(SETTINGS);
+Slate.setup();
+Slate.text("kicker", S.kicker);
+Slate.text("title", S.title);
+Slate.text("sub", [S.sub, S.when].filter(Boolean).join("  ·  "));
+Slate.text("label", S.label);
+Slate.fitAll();
+
+// From the moment the page opened: OBS reloads it each time the scene goes live.
+const total = Math.min(60, Math.max(1, Math.round(+S.min) || 5)) * 60;
+const start = Date.now();
+let done = false;
+function tick() {
+  if (done) return;
+  const left = total - (Date.now() - start) / 1000;
+  if (left > 0) { document.getElementById("clock").textContent = Slate.clock(left); return; }
+  done = true;
+  if (S.end) {
+    // 0:00: the clock and its label give way to the end line.
+    document.getElementById("label").hidden = true;
+    document.getElementById("clock").hidden = true;
+    Slate.text("ended", S.end);
+    Slate.fit(document.getElementById("ended"));
+  } else document.getElementById("clock").textContent = "0:00";
+}
+tick(); setInterval(tick, 200);
+</script>
+</body>
+</html>
