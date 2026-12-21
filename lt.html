@@ -69,7 +69,12 @@
   /* Preview only: the line picked on its own (double-click the reference or the verse) */
   .part-sel{position:absolute;pointer-events:none;z-index:2147482999;border:solid #4DA3FF;border-radius:3px;
     box-shadow:0 0 0 1px rgba(0,0,0,.5);background:rgba(77,163,255,.08)}
-  .part-sel .ps-tag{position:absolute;left:0;bottom:100%;background:#4DA3FF;color:#04101C;font-family:var(--mono);
+  /* Preview only: the graphic's text box, picked by clicking its words (dashed until it is its own) */
+  .tbox-sel{position:absolute;pointer-events:none;z-index:2147482998;box-sizing:border-box;border:dashed #4DA3FF;
+    background:rgba(77,163,255,.05)}
+  .tbox-sel.own{border-style:solid}
+  .tbox-sel i{position:absolute;box-sizing:content-box;background:#fff;border:solid #4DA3FF;border-radius:2px}
+  .part-sel .ps-tag,.tbox-sel .ps-tag{position:absolute;left:0;bottom:100%;background:#4DA3FF;color:#04101C;font-family:var(--mono);
     font-weight:700;white-space:nowrap;line-height:1.25;border-radius:3px 3px 3px 0}
   .lt-shine{position:absolute;inset:0;z-index:3;pointer-events:none;display:none;overflow:hidden;border-radius:inherit}
   .lt-shine .gleam{position:absolute;top:-25%;bottom:-25%;left:0;width:38%;transform:translateX(-130%) skewX(-18deg);
@@ -450,6 +455,8 @@
   .partpos{margin:2px 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line2)}
   .partpos .partbtns{justify-content:space-between;margin-top:-2px}
   .tgrp.psel{box-shadow:inset 3px 0 0 #4DA3FF}
+  .tboxrow{margin-top:4px;padding:2px 0 2px 0;border-radius:4px}
+  .tboxrow.psel{box-shadow:inset 3px 0 0 #4DA3FF;padding-left:8px}
   .tgrp.psel>.gh{color:#4DA3FF}
   .areset.on{border-color:#4DA3FF;color:#4DA3FF}
   .areset{border:1px solid var(--line2);background:transparent;color:var(--muted);border-radius:7px;font-size:11.5px;padding:2px 8px;cursor:pointer}
@@ -5510,6 +5517,24 @@ function makeElRenderer(){
     // itself is written when the drag ends (onTextBox)
     liveTextBox(tb){ if(!def) return; const b=Object.assign({},def.box,{tbox:tb}); delete b.textX; delete b.textY;
       placeContent(b); if(fitLast) fitText(def); },
+    // where the words sit inside the graphic, as parts of it: its text box, or where the
+    // padding, the accent bar and Move text put them; with the graphic's place on the stage
+    // (as laid out now: docked, or wearing a frame's look). null for a layer with no words
+    // to box (a picture, a QR code, a ticker that scrolls).
+    wordsBox(){
+      if(!def||!layoutSig||TBOX_SKIP.indexOf(def.type)>=0||marqOn) return null;
+      const [X,Y,W,H]=layoutSig.split(",").map(Number); if(!(W>0&&H>0)) return null;
+      const b=def.box||{}, tb=tboxOf(b), tx=+b.textX||0, ty=+b.textY||0;
+      let x,y,w,h;
+      if(tb){ x=tb.x*W+tx; y=tb.y*H+ty; w=tb.w*W; h=tb.h*H; }
+      else{
+        const acc=!!b.accent&&b.style!=="minimal"&&!b.mediaSrc, aw=acc?(+b.accentW||0):0;
+        const aL=(acc&&b.accentSide!=="right")?aw:0, aR=(acc&&(b.accentSide==="right"||b.accentSide==="both"))?aw:0;
+        const px=+b.padX||0, py=+b.padY||0;
+        x=aL+px+tx; y=py+ty; w=Math.max(8,W-aL-aR-2*px); h=Math.max(8,H-2*py);
+      }
+      return {X,Y,W,H,own:!!tb,t:{x:x/W,y:y/H,w:w/W,h:h/H}};
+    },
     // a line that moves on its own (TEXT_PARTS), as it is on screen now; null when the layer
     // has no such line, it is a ticker, or the line is empty
     partNode(key){ const p=def&&partOf(def.type,key); if(!p||marqOn) return null;
@@ -5837,6 +5862,7 @@ function createStage(scaler,opts){
       if(interactive) r.root.classList.toggle("lt-ex",exShown.has(d.id));
     });
     if(selPart) drawPart();
+    if(selTb) drawTb();
   }
 
   function setConfig(next){
@@ -5854,8 +5880,9 @@ function createStage(scaler,opts){
         if(interactive) wireInteract(r); }
       r.update(d); r.setInteractive(interactive); r.setSelected(interactive&&d.id===selectedId);
     });
-    for(const [id,r] of renderers){ if(!ids.has(id)){ r.destroy(); renderers.delete(id); pressers.delete(r); partPressers.delete(r); } }
+    for(const [id,r] of renderers){ if(!ids.has(id)){ r.destroy(); renderers.delete(id); pressers.delete(r); partPressers.delete(r); tbPressers.delete(r); } }
     if(selPart){ const pd=(cfg.elements||[]).find(x=>x&&x.id===selPart.id); if(!pd||!partOf(pd.type,selPart.key)) selectPart(null); }
+    if(selTb){ const tr=renderers.get(selTb); if(!tr||!(tr.wordsBox&&tr.wordsBox())) selectTb(null); }
     // Re-append in config order. Only NEW renderers were ever appended, so an existing
     // element could not be restacked: "Move up/down" changed the list but not the DOM,
     // and since every element defaults to layer 0 (equal z-index) paint order IS DOM
@@ -5971,9 +5998,10 @@ function createStage(scaler,opts){
   }
   function select(id){ const was=selectedId; selectedId=id; renderers.forEach((r,eid)=>r.setSelected(interactive&&eid===id));
     if(selPart&&selPart.id!==id) selectPart(null);
+    if(selTb&&selTb!==id) selectTb(null);
     // following ProPresenter, a layer whose slide isn't live shows only while it is selected
     if(interactive&&exampleOn&&was!==id) renderAll(); }
-  function setScale(s){ scale=s; if(selPart) drawPart(); }
+  function setScale(s){ scale=s; if(selPart) drawPart(); if(selTb) drawTb(); }
   function defById(id){ return cfg.elements.find(e=>e.id===id); }
   // What a drag moves: a lower third wearing a frame's look moves THAT look (its slot in the
   // frame), unless the console says to edit its own; anything else moves its own layout.
@@ -6040,9 +6068,11 @@ function createStage(scaler,opts){
 
   /* ---- drag + resize (interactive) ---- */
   function wireInteract(r){
-    let mode=null,sx=0,sy=0,orig=null,id=null,moved=false;
+    let mode=null,sx=0,sy=0,orig=null,id=null,moved=false,tbClick=false;
     function press(e,h){
       const d=cfg.elements.find(x=>renderers.get(x.id)===r); if(!d)return;
+      // a click (no drag) on the words of the graphic already selected picks its text box
+      tbClick=!h&&e.button===0&&!e.ctrlKey&&selectedId===d.id&&!selTb&&tbHit(r,e)!=null;
       id=d.id; select(id); onSelect&&onSelect(id);
       // the right button (or Ctrl+click on a Mac) selects for the menu; it never drags
       if(e.button===2||e.ctrlKey){ mode=null; e.stopPropagation(); return; }
@@ -6065,7 +6095,23 @@ function createStage(scaler,opts){
       try{ r.root.setPointerCapture&&r.root.setPointerCapture(e.pointerId); }catch(err){}
     }
     partPressers.set(r,partPress);
+    /* The graphic's text box, once picked: a press inside it moves it, on its edge or a
+       handle resizes it (tbHit). Measured from the box as it is, in parts of the graphic. */
+    let tbh=null, tbo=null, tbcur=null, tbg=null;
+    function tbPress(e,h){
+      const d=defOf(r), g=r.wordsBox&&r.wordsBox(); if(!d||!g) return;
+      id=d.id; mode="tb"; tbh=h; sx=e.clientX; sy=e.clientY; moved=false; tbg=g;
+      tbo=Object.assign({},g.t); tbcur=Object.assign({},g.t);
+      e.preventDefault(); e.stopPropagation();
+      try{ r.root.setPointerCapture&&r.root.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    tbPressers.set(r,tbPress);
     r.root.addEventListener("pointerdown",(e)=>{
+      if(selTb&&e.button===0&&!e.ctrlKey){
+        const tr=renderers.get(selTb), h=tr&&tr.isVisible()?tbHit(tr,e):null;
+        if(h){ (tbPressers.get(tr)||tbPress)(e,h); return; }
+        selectTb(null);   // a press anywhere else: back to the whole graphic
+      }
       if(selPart&&e.button===0&&!e.ctrlKey){
         const pr=renderers.get(selPart.id), k=pr&&pr.isVisible()?partHitKey(pr,e):null;
         if(k){ if(k!==selPart.key) selectPart(selPart.id,k); (partPressers.get(pr)||partPress)(e,k); return; }
@@ -6079,6 +6125,45 @@ function createStage(scaler,opts){
       e.preventDefault(); e.stopPropagation(); selectPart(d.id,k);
     });
     r.root.addEventListener("pointermove",(e)=>{
+      if(mode==="tb"){
+        if(!moved){ if(Math.abs(e.clientX-sx)<3&&Math.abs(e.clientY-sy)<3) return; moved=true; }
+        const G=tbg, k=1/(scale||1), o=tbo, c=tbh;
+        let dx=(e.clientX-sx)*k/G.W, dy=(e.clientY-sy)*k/G.H, t;
+        // it snaps to the graphic's edges and centre, and to where the padding puts the words
+        const snap=snapOk(e), thx=SNAP_PX*k/G.W, thy=SNAP_PX*k/G.H;
+        const b=(defOf(r)||{}).box||{}, px=(+b.padX||0)/G.W, py=(+b.padY||0)/G.H;
+        const XS=[0,px,0.5,1-px,1], YS=[0,py,0.5,1-py,1];
+        let vx=[], hy=[];
+        if(c==="mv"){
+          if(e.shiftKey){ if(Math.abs(dx*G.W)>=Math.abs(dy*G.H)) dy=0; else dx=0; }
+          t={x:clampN(o.x+dx,0,1-o.w),y:clampN(o.y+dy,0,1-o.h),w:o.w,h:o.h};
+          const ax=()=>[t.x,t.x+t.w/2,t.x+t.w], ay=()=>[t.y,t.y+t.h/2,t.y+t.h];
+          if(snap&&!(e.shiftKey&&dx===0)){ const s=nearestSnap(ax(),XS,thx); if(s) t.x=clampN(t.x+s,0,1-t.w); vx=hits(ax(),XS); }
+          if(snap&&!(e.shiftKey&&dy===0)){ const s=nearestSnap(ay(),YS,thy); if(s) t.y=clampN(t.y+s,0,1-t.h); hy=hits(ay(),YS); }
+        } else {
+          let x0=o.x, y0=o.y, x1=o.x+o.w, y1=o.y+o.h;
+          if(c.includes("w")) x0+=dx; if(c.includes("e")) x1+=dx; if(c.includes("n")) y0+=dy; if(c.includes("s")) y1+=dy;
+          if(snap){
+            if(c.includes("w")){ const s=nearestSnap([x0],XS,thx); if(s) x0+=s; }
+            if(c.includes("e")){ const s=nearestSnap([x1],XS,thx); if(s) x1+=s; }
+            if(c.includes("n")){ const s=nearestSnap([y0],YS,thy); if(s) y0+=s; }
+            if(c.includes("s")){ const s=nearestSnap([y1],YS,thy); if(s) y1+=s; }
+          }
+          x0=clampN(x0,0,1); x1=clampN(x1,0,1); y0=clampN(y0,0,1); y1=clampN(y1,0,1);
+          if(c.includes("w")) x0=Math.max(0,Math.min(x0,x1-TBOX_MIN)); if(c.includes("e")) x1=Math.min(1,Math.max(x1,x0+TBOX_MIN));
+          if(c.includes("n")) y0=Math.max(0,Math.min(y0,y1-TBOX_MIN)); if(c.includes("s")) y1=Math.min(1,Math.max(y1,y0+TBOX_MIN));
+          t={x:x0,y:y0,w:x1-x0,h:y1-y0};
+          if(snap){ const ex=[], ey=[];
+            if(c.includes("w")) ex.push(x0); if(c.includes("e")) ex.push(x1); if(c.includes("n")) ey.push(y0); if(c.includes("s")) ey.push(y1);
+            vx=hits(ex,XS); hy=hits(ey,YS); }
+        }
+        tbcur=tboxOf({tbox:t})||t;
+        r.liveTextBox(tbcur);
+        const R={x:G.X+tbcur.x*G.W,y:G.Y+tbcur.y*G.H,w:tbcur.w*G.W,h:tbcur.h*G.H};
+        showGuides(vx.map(v=>G.X+v*G.W),hy.map(v=>G.Y+v*G.H),R,"Text box   "+Math.round(R.w)+" \u00d7 "+Math.round(R.h));
+        drawTb(tbcur);
+        return;
+      }
       if(mode==="pt"){
         if(!moved){ if(Math.abs(e.clientX-sx)<3&&Math.abs(e.clientY-sy)<3) return; moved=true; }
         let mx=(e.clientX-sx)/scale, my=(e.clientY-sy)/scale;
@@ -6146,6 +6231,10 @@ function createStage(scaler,opts){
       r.applyLayout({layout:L});
     });
     function end(e){ hideGuides(); if(!mode)return;
+      if(mode==="tb"){ mode=null; const t=tbcur; tbcur=null;
+        if(moved&&t&&opts.onTextBox) opts.onTextBox(id,tboxRound(t)); else drawTb();
+        return; }
+      if(mode==="mv"&&!moved&&tbClick){ tbClick=false; mode=null; dragLay=null; onChange&&onChange(); selectTb(id); return; }
       if(mode==="pt"){ mode=null; const k=pk; pk=null;
         if(moved&&pcur&&opts.onPartMove) opts.onPartMove(id,k,pcur.x,pcur.y);
         drawPart(); return; }
@@ -6202,6 +6291,7 @@ function createStage(scaler,opts){
     const nxt=d&&partOf(d.type,key)?{id,key}:null;
     const same=(!selPart&&!nxt)||(selPart&&nxt&&selPart.id===nxt.id&&selPart.key===nxt.key);
     selPart=nxt;
+    if(nxt&&selTb) selectTb(null);
     if(nxt&&selectedId!==nxt.id){ select(nxt.id); onSelect&&onSelect(nxt.id); }
     drawPart();
     if(!same&&opts.onPart) opts.onPart(nxt?{id:nxt.id,key:nxt.key}:null);
@@ -6222,7 +6312,62 @@ function createStage(scaler,opts){
     partEl.style.width=(nb.width*f+2*g)+"px"; partEl.style.height=(nb.height*f+2*g)+"px";
   }
   // a press on empty Preview goes back to the whole layer too
-  if(interactive) scaler.addEventListener("pointerdown",(e)=>{ if(selPart&&e.target===scaler) selectPart(null); });
+  if(interactive) scaler.addEventListener("pointerdown",(e)=>{ if(e.target!==scaler) return; if(selPart) selectPart(null); if(selTb) selectTb(null); });
+
+  /* ---- the graphic's TEXT BOX ----
+     A click (no drag) on the words of the graphic already selected picks its text box: a blue
+     dashed frame with eight handles. A drag inside it moves the box the words sit in, its edges
+     and handles resize it; it stays inside the graphic, snaps to the graphic's edges and centre
+     and to where the padding puts the words (Alt places freely, Shift keeps a move to one
+     axis), and the words refit to it as it goes (Text size). The edit is written when the drag
+     ends (opts.onTextBox), onto the look a linked lower third wears. Esc, a press outside it,
+     a line picked on its own or another layer goes back to the whole graphic. */
+  let selTb=null, tbEl=null;
+  const tbPressers=new Map();
+  const TB_HANDLES=["nw","n","ne","e","se","s","sw","w"];
+  // the text box on screen (client pixels), or null when the layer has none to show
+  function tbRect(r){
+    const g=r&&r.isVisible()&&r.wordsBox&&r.wordsBox(); if(!g) return null;
+    const sb=scaler.getBoundingClientRect&&scaler.getBoundingClientRect(); if(!sb||!(sb.width>=10)) return null;
+    const k=sb.width/STAGE_W, l=sb.left+(g.X+g.t.x*g.W)*k, t=sb.top+(g.Y+g.t.y*g.H)*k;
+    return {l,t,r:l+g.t.w*g.W*k,b:t+g.t.h*g.H*k};
+  }
+  // what a press there does: "mv" inside, an edge or corner ("n", "se"...) on its border
+  function tbHit(r,e){
+    const R=tbRect(r); if(!R) return null;
+    const x=e.clientX, y=e.clientY, s=6;
+    if(x<R.l-s||x>R.r+s||y<R.t-s||y>R.b+s) return null;
+    const nx=Math.abs(x-R.l)<=s?"w":(Math.abs(x-R.r)<=s?"e":""), ny=Math.abs(y-R.t)<=s?"n":(Math.abs(y-R.b)<=s?"s":"");
+    if(nx||ny) return ny+nx;
+    return (x>=R.l&&x<=R.r&&y>=R.t&&y<=R.b)?"mv":null;
+  }
+  function selectTb(id){
+    const r=id!=null?renderers.get(id):null, nxt=(r&&r.wordsBox&&r.wordsBox())?id:null;
+    const same=selTb===nxt;
+    selTb=nxt;
+    if(nxt){ if(selPart) selectPart(null); if(selectedId!==nxt){ select(nxt); onSelect&&onSelect(nxt); } }
+    drawTb();
+    if(!same&&opts.onTextBoxSel) opts.onTextBoxSel(nxt);
+  }
+  function drawTb(cur){
+    const r=selTb&&renderers.get(selTb), g=r&&r.isVisible()&&r.wordsBox?r.wordsBox():null;
+    if(!g){ if(tbEl&&tbEl.parentNode) tbEl.parentNode.removeChild(tbEl); return; }
+    if(!tbEl){ tbEl=document.createElement("div"); tbEl.className="tbox-sel"; tbEl.setAttribute("aria-hidden","true");
+      const tg=document.createElement("span"); tg.className="ps-tag"; tbEl.appendChild(tg);
+      TB_HANDLES.forEach(h=>{ const i=document.createElement("i"); i.setAttribute("data-h",h); tbEl.appendChild(i); }); }
+    if(tbEl.parentNode!==scaler) scaler.appendChild(tbEl);
+    const t=cur||g.t, k=1/(scale||1), hs=9*k, own=g.own||!!cur;
+    tbEl.classList.toggle("own",own);
+    const tag=tbEl.firstChild; tag.textContent=own?"Text box":"Text box \u00b7 set by the padding";
+    tag.style.fontSize=(11*k)+"px"; tag.style.padding=(1*k)+"px "+(6*k)+"px";
+    const bw=Math.max(1,1.5*k); tbEl.style.borderWidth=bw+"px";
+    const W=t.w*g.W, H=t.h*g.H;
+    tbEl.style.left=(g.X+t.x*g.W)+"px"; tbEl.style.top=(g.Y+t.y*g.H)+"px"; tbEl.style.width=W+"px"; tbEl.style.height=H+"px";
+    tbEl.querySelectorAll("i").forEach(i=>{ const h=i.getAttribute("data-h");
+      i.style.width=i.style.height=hs+"px"; i.style.borderWidth=bw+"px";
+      i.style.left=((h.includes("w")?0:h.includes("e")?W:W/2)-hs/2-bw)+"px";
+      i.style.top=((h.includes("n")?0:h.includes("s")?H:H/2)-hs/2-bw)+"px"; });
+  }
 
   /* Snapping, on Preview only. While a layer is dragged or resized, an edge or centre that
      comes within SNAP_PX screen pixels of the frame's edges and centre, the two safe-area
@@ -6305,7 +6450,8 @@ function createStage(scaler,opts){
     attachedTo:(id)=>{ const a=attachNow.get(id); return a?{owner:a.owner,name:a.name||"",from:a.from||"",look:!!a.look,src:a.look?(a.look.box.mediaSrc||""):a.src}:null; },
     get cfg(){return cfg;}, getRenderer:(id)=>renderers.get(id),
     // the line picked on its own ({id,key}) or null; pick one (null: back to the whole layer)
-    partSel:()=>selPart?{id:selPart.id,key:selPart.key}:null, selectPart:(id,key)=>selectPart(id,key) };
+    partSel:()=>selPart?{id:selPart.id,key:selPart.key}:null, selectPart:(id,key)=>selectPart(id,key),
+    tbSel:()=>selTb, selectTb:(id)=>selectTb(id) };
 }
 
 function fitScaler(scaler,container){ const cw=container.clientWidth,ch=container.clientHeight;
@@ -6539,6 +6685,9 @@ if(!isOutput){
     // a line dragged on its own (the reference, the verse): its move, onto the look it wears
     onPartMove:(id,key,x,y)=>{ const d=preview.elements.find(e=>e&&e.id===id); if(d) setPartPos(d,key,x,y); },
     onPart:(ps)=>paintPartSel(ps,true),
+    // the graphic's text box dragged or resized on Preview: onto the look it wears
+    onTextBox:(id,t)=>{ const d=preview.elements.find(e=>e&&e.id===id); if(d) setTextBox(d,t); },
+    onTextBoxSel:(id)=>paintTbSel(id),
     onAttach:()=>inspWornCheck()});
   const pgStage=createStage(pgScaler,{interactive:false});
 
@@ -8084,7 +8233,12 @@ if(!isOutput){
       const m=/^p-(.+)-(dx|dy)$/.exec(inp.getAttribute("data-lay")||""); if(!m) return;
       const v=Math.round(+(ST[m[1]]&&ST[m[1]][m[2]])||0); inp.value=v;
       const rv=document.querySelector(`[data-layv="${inp.getAttribute("data-lay")}"]`); if(rv) rv.textContent=v;
-      const g=inp.closest(".partpos"), b=g&&g.querySelector("[data-pback]"); if(b) b.disabled=!partMoved(ST[m[1]]); }); }
+      const g=inp.closest(".partpos"), b=g&&g.querySelector("[data-pback]"); if(b) b.disabled=!partMoved(ST[m[1]]); });
+    // the text box's rows
+    const T=tboxOf(B);
+    if(T) [["tboxX","x"],["tboxY","y"],["tboxW","w"],["tboxH","h"]].forEach(([key,k])=>{ const v=Math.round(T[k]*1000)/10;
+      const inp=document.querySelector(`[data-lay="${key}"]`); if(inp) inp.value=v;
+      const rv=document.querySelector(`[data-layv="${key}"]`); if(rv) rv.textContent=v+"%"; }); }
   /* MOVE TEXT. The words inside a graphic move left / right / up / down on their own, without
      touching the padding: two sliders under Pad X / Pad Y (the inspector's Style tab), with a
      button that puts them back, and Alt (Option) + the arrow keys on Preview (Shift: 10 at a
@@ -8153,6 +8307,52 @@ if(!isOutput){
             rowRange("Move \u2195",Math.round(+s.dy||0),-PART_MOVE_Y,PART_MOVE_Y,1,"",(v)=>{ if(v) s.dy=v; else delete s.dy; onCh(); upd(); },"p-"+key+"-dy")),
       el("div",{class:"row partbtns"},[pick,back])
     ]);
+  }
+  /* THE TEXT BOX. A graphic's words can have a box of their own inside it (box.tbox: x, y, w, h
+     as parts of the graphic), drawn and sized on Preview (click the words of the selected
+     graphic), set in the inspector's Text box rows, or from the right-click menu's Text >
+     Text box. Text size fits the words to it. Writing one folds Move text into it. */
+  function setTextBox(d,t){
+    const B=boxOfEl(d); if(!B) return;
+    const had=!!tboxOf(B);
+    if(t){ const c=tboxRound(t); if(!c) return; B.tbox=c; delete B.textX; delete B.textY; } else delete B.tbox;
+    applyPreview();
+    // a box made or removed changes the inspector's rows; a box moved only their numbers
+    if(had!==!!t) renderPanels(); else rebuildInspectorLayoutOnly();
+    if(t&&!had) setTimeout(()=>takeNote("The words have their own box now: Text size fits them to it. Text \u203a Text box \u203a Remove it puts the padding back in charge."),0);
+  }
+  // the arrow keys while the text box is picked: one stage pixel (Shift: ten)
+  function nudgeTextBox(d,dx,dy){
+    const r=pvStage.getRenderer(d.id), g=r&&r.wordsBox&&r.wordsBox(); if(!g) return;
+    const t=Object.assign({},g.t);
+    t.x=Math.max(0,Math.min(1-t.w,t.x+dx/g.W)); t.y=Math.max(0,Math.min(1-t.h,t.y+dy/g.H));
+    setTextBox(d,t);
+  }
+  // the inspector's Text box rows follow the pick on Preview
+  function paintTbSel(id){
+    document.querySelectorAll(".tboxrow").forEach(g=>{
+      const on=!!id&&g.getAttribute("data-el")===id; g.classList.toggle("psel",on);
+      const b=g.querySelector(".tb-edit"); if(b){ b.textContent=on?"Done":"Edit on Preview"; b.setAttribute("aria-pressed",on?"true":"false"); } });
+  }
+  function textBoxRow(d,b,onCh){
+    if(TBOX_SKIP.indexOf(d.type)>=0) return null;
+    const t=tboxOf(b), pct=(v)=>Math.round(v*1000)/10, on=!!(pvStage.tbSel&&pvStage.tbSel()===d.id);
+    const edit=el("button",{class:"areset tb-edit",type:"button",text:on?"Done":"Edit on Preview","aria-pressed":on?"true":"false",
+      title:"Shows the box the words sit in on Preview: drag inside it to move it, drag an edge or a handle to resize it. Text size fits the words to it. Clicking the words of the selected graphic does the same. Esc goes back to the whole layer.",
+      onclick:()=>{ const cur=pvStage.tbSel&&pvStage.tbSel()===d.id; pvStage.selectTb(cur?null:d.id); try{ pvMon.focus({preventScroll:true}); }catch(e){} }});
+    const back=el("button",{class:"areset",type:"button",text:"\u21ba Use the padding",title:"Removes the text box: the padding and alignment place the words again",
+      onclick:()=>{ histBreak(); delete b.tbox; onCh(); renderPanels(); }});
+    back.disabled=!t;
+    const set=(k)=>(v)=>{ const c=tboxOf(b)||t; if(!c) return; const n=Object.assign({},c); n[k]=v/100; b.tbox=tboxRound(n); onCh(); };
+    const rows=[el("div",{class:"row",style:"justify-content:space-between;gap:6px;margin-top:-2px"},[
+      el("span",{class:"hint",style:"margin:0",text:t?"The words have a box of their own inside the graphic.":"The padding places the words. Give them a box of their own: Edit on Preview, or click the words of the selected graphic."}),
+      edit, back])];
+    if(t) rows.push(
+      split(rowRange("Text box left",pct(t.x),0,96,0.5,"%",set("x"),"tboxX"),rowRange("Text box top",pct(t.y),0,96,0.5,"%",set("y"),"tboxY")),
+      split(rowRange("Text box width",pct(t.w),4,100,0.5,"%",set("w"),"tboxW"),rowRange("Text box height",pct(t.h),4,100,0.5,"%",set("h"),"tboxH")));
+    const g=el("div",{class:"tboxrow"+(on?" psel":"")},[el("label",{class:"fld",text:"Text box"})].concat(rows));
+    g.setAttribute("data-el",d.id);
+    return g;
   }
   function nudgeText(d,dx,dy){
     const B=boxOfEl(d); if(!B) return;
@@ -9498,6 +9698,13 @@ if(!isOutput){
       d.type==="scripture"?{id:"text-red",label:"Words of Jesus in red",check:!!(d.scr&&d.scr.red),
         run:set(()=>{ const o=d.scr||(d.scr={}); if(o.red) delete o.red; else o.red=true; if(!Object.keys(o).length) delete d.scr; })}:null,
       (+b.textX||+b.textY)?{id:"text-center",label:"Center the text",title:"Put the words back where the padding puts them",run:set(()=>{ delete b.textX; delete b.textY; })}:null,
+      TBOX_SKIP.indexOf(d.type)<0?(()=>{ const tbOn=!!(pvStage.tbSel&&pvStage.tbSel()===d.id);
+        return {id:"text-box",label:"Text box",title:"The box the words sit in, inside the graphic",sub:[
+          {id:"text-box-edit",label:"Move or resize it on Preview",check:tbOn,
+            title:"Shows the text box on Preview: drag inside it to move it, drag an edge or a handle to resize it. Text size fits the words to it. Esc goes back to the whole layer.",
+            run:()=>{ pvStage.selectTb(tbOn?null:d.id); try{ pvMon.focus({preventScroll:true}); }catch(e){} }},
+          tboxOf(b)?{id:"text-box-reset",label:"Remove it (use the padding)",title:"The padding and alignment place the words again",run:set(()=>{ delete b.tbox; })}:null
+        ]}; })():null,
       // how the words' size may change to fit: each line (reference, verse) on its own
       FIT_TYPES.indexOf(d.type)>=0?(()=>{ const P=TEXT_PARTS[d.type]||[], keys=fitKeys(d);
         const pick=(k)=>radio(FIT_MODES,fitModeOf(d,k),(v)=>setFitMode(d,k,v));
@@ -9714,9 +9921,16 @@ if(!isOutput){
     }
     if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="d"||e.key==="D")){ if(!onStage) return; e.preventDefault(); histBreak(); duplicateEl(d); return; }
     if(e.ctrlKey||e.metaKey||!onStage) return;
+    // the text box picked on Preview: the arrows move it, Esc lets go, Delete removes the box
+    // (never the layer)
+    const tbOn=!!(pvStage.tbSel&&pvStage.tbSel()===d.id);
+    if(tbOn&&e.key==="Escape"){ e.preventDefault(); pvStage.selectTb(null); return; }
+    if(tbOn&&(e.key==="Delete"||e.key==="Backspace")){ e.preventDefault(); histBreak();
+      const B=boxOfEl(d); if(B&&B.tbox){ setTextBox(d,null); takeNote("Text box removed: the padding places the words again"); } return; }
     if(e.key==="Delete"||e.key==="Backspace"){ e.preventDefault(); histBreak(); deleteEl(d); return; }
     const step=e.shiftKey?10:1;
     const mv={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];
+    if(tbOn&&mv){ e.preventDefault(); nudgeTextBox(d,mv[0],mv[1]); return; }
     // a line picked on its own (the reference, the verse): the arrows move it, Esc lets go
     const ps=pvStage.partSel&&pvStage.partSel(), pOn=!!ps&&ps.id===d.id;
     if(pOn&&e.key==="Escape"){ e.preventDefault(); pvStage.selectPart(null); return; }
@@ -10341,6 +10555,7 @@ if(!isOutput){
       split(rowRange("Pad X",b.padX,0,160,2,"",(v)=>{b.padX=v;onCh();}),
             rowRange("Pad Y",b.padY,0,160,2,"",(v)=>{b.padY=v;onCh();})),
       textMoveRow(b,onCh),
+      textBoxRow(d,b,onCh),
       split(shadowRow,
             rowRange("Glass blur",b.blur,0,40,1,"",(v)=>{b.blur=v;if(v>0)show("blur");onCh();})),
       split(rowRange("Shadow softness",b.shadowBlur!=null?b.shadowBlur:46,0,120,1,"px",(v)=>{b.shadowBlur=v;shadowOn();onCh();}),
