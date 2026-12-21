@@ -178,7 +178,7 @@ async function press(x, y, dx, dy, o) {
   key('F2');
   await until(() => pp.length, 1000); await sleep(40);
   ok('F2 in the console sends ProPresenter its Clear Slide', pp.join(',') === 'slide', pp.join(','));
-  ok('...and says so in the Take caption', /Clear Slide \(F2\) sent to ProPresenter/.test(D.querySelector('.tb-cap').textContent), D.querySelector('.tb-cap').textContent);
+  ok('...and says so in the Take caption', /Clear Slide \(F2\): taken down on air and sent to ProPresenter/.test(D.querySelector('.tb-cap').textContent), D.querySelector('.tb-cap').textContent);
   pp.length = 0;
   key('F2', { repeat: true }); key('F2', { shiftKey: true }); key('F2', { ctrlKey: true }); await sleep(80);
   ok('a held-down F2 or F2 with a modifier sends nothing', pp.length === 0, pp.join(','));
@@ -188,7 +188,7 @@ async function press(x, y, dx, dy, o) {
   ok('F2 works while a field has the keyboard too', pp.join(',') === 'slide', pp.join(','));
   clearOk = false; pp.length = 0;
   key('F2'); await until(() => pp.length, 1000); await sleep(60);
-  ok('when ProPresenter does not answer, the caption says nothing was cleared', /did not answer/.test(D.querySelector('.tb-cap').textContent), D.querySelector('.tb-cap').textContent);
+  ok('when ProPresenter does not answer, the caption says so, and that it came down on air anyway', /taken down on air .*ProPresenter did not answer/.test(D.querySelector('.tb-cap').textContent), D.querySelector('.tb-cap').textContent);
   clearOk = true;
 
   pp.length = 0;
