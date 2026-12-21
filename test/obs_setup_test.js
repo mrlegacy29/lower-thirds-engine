@@ -116,7 +116,7 @@ const setupTab = () => D.querySelector('#sideTabs .stab[data-tab="setup"]');
   const modes = [...D.querySelectorAll('#urlMode button')].map(b => b.textContent.trim());
   ok('the footer calls its modes Auto-sync and Standalone link', modes[0] === 'Auto-sync' && modes[1] === 'Standalone link');
   ok('...Auto-sync is the one selected when served', D.querySelector('#urlMode button.on').getAttribute('data-m') === 'relay');
-  ok('...and its hint no longer says to run node relay.js', !/relay\.js/.test($('urlHint').textContent) && /Take/.test($('urlHint').textContent));
+  ok('...and its hint no longer says to run node relay.js, and stays out of the way (the address\'s tooltip says it)', !/relay\.js/.test($('urlHint').textContent) && !$('urlHint').textContent.trim() && /Take/.test($('outUrl').title));
 
   /* ---- the layer inspector's tabs ---- */
   click($('sideTabs').querySelector('.stab[data-tab="layers"]')); await sleep(50);

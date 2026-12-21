@@ -20,6 +20,7 @@
     --accent:#4C9EFF; --accent-d:#2F7FE0;
     --live:#F0443A; --ok:#38CD82; --standby:#F2B544; --pv:#4C9EFF;
     --brass:#C8A24E; --selbg:#1B2A3D; --pvink:#8FC3FF; --pvline:#2E5682;
+    --pencil:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M11.3 1.6a1.6 1.6 0 0 1 2.3 0l.8.8a1.6 1.6 0 0 1 0 2.3L5.6 13.5 1.8 14.2l.7-3.8z'/%3E%3C/svg%3E");
     --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
     --ui:"LTE Archivo",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   }
@@ -314,11 +315,14 @@
   .elrow[data-state^="ready"]::before{background:var(--standby)}
   .elrow[data-state^="new"]::before{background:repeating-linear-gradient(var(--pv) 0 4px,transparent 4px 7px)}
   .elrow.sel{border-color:var(--accent);background:var(--selbg);box-shadow:inset 0 0 0 1px var(--accent)}
-  .lhead{display:flex;align-items:center;gap:6px;min-width:0}
+  .lhead{display:flex;align-items:center;gap:5px;min-width:0}
   /* the whole name, wrapped if it must: truncating it to "Scriptur..." hid which layer was which */
-  .elrow .nm{flex:1;min-width:0;cursor:pointer;font-weight:600;font-size:13.5px;line-height:1.25;overflow-wrap:anywhere}
+  /* one line per name: a long one ends in an ellipsis and the full name is in the tooltip */
+  .elrow .nm{flex:1;min-width:0;display:flex;cursor:pointer;font-weight:600;font-size:13.5px;line-height:1.25}
+  .elrow .nmt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .elrow .nm:hover{color:var(--pvink)}
-  .elrow .ty{font-size:11.5px;color:var(--faint);font-weight:500;font-stretch:85%;margin-left:4px}
+  /* the layer's kind stays in the card for anything that reads it, but the name says enough */
+  .elrow .ty{display:none}
   .lopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .lfld{display:flex;flex-direction:column;gap:4px;min-width:0;margin:0}
   .lfl{font-size:11.5px;color:var(--faint);font-weight:600;font-stretch:88%}
@@ -346,7 +350,12 @@
   .ic.q{border-color:transparent;background:transparent;width:24px;opacity:.45}
   .elrow:hover .ic.q,.ic.q:focus-visible{opacity:1}
   /* the order arrows are the way to move a card, so they stay readable, not only on hover */
-  .elrow .ic.q.mvup,.elrow .ic.q.mvdn{opacity:.75;width:26px}
+  /* up / down as one narrow column, so the name keeps the room */
+  .lmv{display:flex;flex-direction:column;flex:none;gap:0}
+  .elrow .lmv .ic.q{width:24px;height:14px;border-radius:4px}
+  .elrow .lmv .ic svg{width:13px;height:13px}
+  .elrow .ic.q.mvup,.elrow .ic.q.mvdn{opacity:.5}
+  .elrow:hover .ic.q.mvup,.elrow:hover .ic.q.mvdn,.elrow.sel .ic.q.mvup,.elrow.sel .ic.q.mvdn,.elrow:focus-within .ic.q{opacity:1}
   .elrow .ic.q.mvup:hover,.elrow .ic.q.mvdn:hover{opacity:1;color:var(--pvink);background:rgba(76,158,255,.1)}
   .elrow .ic.q:disabled,.elrow .ic.q.mvup:disabled,.elrow .ic.q.mvdn:disabled{opacity:.18;cursor:default;pointer-events:none}
   /* reordering: drag a card by its grip (or its name), or focus the grip and use the arrow keys */
@@ -376,11 +385,17 @@
   .lchip.off{color:var(--faint)}
   .lchip.off .ld{background:transparent;border:1.5px solid currentColor;width:5px;height:5px}
   .lchip.new{color:var(--pvink);border-style:dashed;border-color:var(--pvline);background:rgba(76,158,255,.07)}
-  .lchip .led{font-weight:650;text-transform:none;letter-spacing:0;font-stretch:90%;padding-left:6px;margin-left:1px;
-    border-left:1px solid currentColor;opacity:.9}
+  .lchip{gap:5px;padding:0 8px 0 7px}
+  .lchip .led{flex:none;width:11px;height:11px;margin-left:1px;overflow:hidden;font-size:0;color:transparent;background:currentColor;
+    -webkit-mask:var(--pencil) center/contain no-repeat;mask:var(--pencil) center/contain no-repeat}
+  .lchip.live .led{background:#fff}
+  .lchip.ready .led{background:var(--standby)}
+  .lchip.off .led,.lchip.new .led{background:var(--pvink)}
   .llegend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:11.5px;color:var(--faint);margin:0 0 2px}
-  .wearnote{border:1px solid var(--line2);background:var(--panel2);border-radius:10px;padding:11px 12px;margin:12px 0 4px;
-    font-size:12.5px;line-height:1.5;color:var(--muted);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+  .wearnote{border:1px solid var(--line2);background:var(--panel2);border-radius:10px;padding:10px 12px;margin:10px 0 4px;
+    font-size:12.5px;line-height:1.45;color:var(--muted);display:flex;flex-direction:column;gap:8px;align-items:stretch}
+  .wearnote .wgo{border:0;background:none;padding:0;font:inherit;color:var(--pvink);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+  .wearnote .wgo:hover{color:var(--ink)}
   .wearnote b{color:var(--ink)}
   /* attached lower thirds */
   .latt{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
@@ -394,20 +409,31 @@
   .aline.a2{padding-left:19px}
   .axe{flex:none;width:26px;height:26px;border:0;background:transparent;color:var(--faint);border-radius:6px;font-size:12px;padding:0}
   .axe:hover{color:#ff8a82;background:rgba(240,68,58,.1)}
-  .ahint{font-size:11.5px;color:var(--faint);padding-left:19px;line-height:1.45}
+  .ahint{flex:1;min-width:0;font-size:11.5px;color:var(--faint);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ahint.warn{white-space:normal}
+  .afoot{display:flex;align-items:center;gap:8px;padding-left:19px;min-height:22px}
+  .amoretog{flex:none;display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:2px 4px;border-radius:6px;
+    font:inherit;font-size:11.5px;font-weight:600;color:var(--muted);cursor:pointer}
+  .amoretog:hover{color:var(--ink);background:var(--panel3)}
+  .amoretog .chev{display:inline-block;transition:transform .15s}
+  .amoretog[aria-expanded="true"] .chev{transform:rotate(90deg)}
+  .amore{display:flex;flex-direction:column;gap:4px}
+  .amore[hidden]{display:none}
   .aline.aopts{gap:10px;flex-wrap:wrap}
   .aevery{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);cursor:pointer}
   .aevery input{margin:0}
   .areset{border:1px solid var(--line2);background:transparent;color:var(--muted);border-radius:7px;font-size:11.5px;padding:2px 8px;cursor:pointer}
   .areset:hover{color:var(--ink);border-color:var(--pvline)}
   .areset:disabled{opacity:.45;cursor:default;color:var(--muted);border-color:var(--line2)}
-  .wearedit{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-  .wearedit button[aria-pressed="true"]{border-color:var(--pvline);color:var(--ink);background:var(--panel)}
+  .wearedit{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--field)}
+  .wearedit button{border:0;border-radius:6px;background:transparent;color:var(--muted);min-height:28px;font-size:12px;font-weight:600}
+  .wearedit button:hover{color:var(--ink)}
+  .wearedit button[aria-pressed="true"]{color:var(--ink);background:var(--panel3);box-shadow:0 1px 2px rgba(0,0,0,.3)}
   .addatt{align-self:flex-start;border:1px dashed var(--pvline);background:transparent;color:var(--pvink);
     border-radius:7px;padding:5px 11px;font-size:12px;font-weight:600}
   .addatt:hover{background:rgba(76,158,255,.08)}
   .addatt:disabled{color:var(--faint);border-color:var(--line);cursor:default;background:transparent}
-  .lwear{font-size:12px;color:var(--muted);line-height:1.45}
+  .lwear{font-size:12px;color:var(--faint);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:-2px}
   /* add a layer */
   .addwrap{margin-top:10px}
   .addtog{width:100%;border-style:dashed}
@@ -438,8 +464,9 @@
   .mons{display:contents}
   .moncol{display:flex;flex-direction:column;min-width:0}
   .pvcol{grid-area:pv} .pgcol{grid-area:pg}
-  .montitle{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;font-weight:650;color:var(--ink);white-space:nowrap}
+  .montitle{display:flex;align-items:center;gap:8px;margin:0 0 8px;min-height:28px;font-size:13px;font-weight:650;color:var(--ink);white-space:nowrap}
   .montitle .ms{font-weight:500;color:var(--faint);font-size:12.5px}
+  .montitle .ms:empty{display:none}
   .montitle .lamp{width:9px;height:9px;border-radius:50%;background:var(--faint);flex:none}
   .montitle.pv .lamp{background:var(--pv);box-shadow:0 0 0 3px rgba(76,158,255,.18)}
   .montitle.pg .lamp{background:var(--faint)}
@@ -506,7 +533,7 @@
 
   /* the Take key: unlit when Program already matches Preview, lit red when there is
      something to send */
-  .transbar{grid-area:take;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"rev key" "cap cap" "kbd kbd";
+  .transbar{grid-area:take;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"rev key key" "cap cap kbd";
     gap:8px 10px;align-content:start;padding-top:14px}
   .tb-revert{grid-area:rev;min-height:56px;padding:0 16px;border:1px solid var(--line2);background:var(--panel2);border-radius:12px;
     font-size:13px;font-weight:600;color:var(--muted);transition:background .12s,color .12s}
@@ -533,12 +560,14 @@
      still showing the previous look */
   .transition.flashfail{background:linear-gradient(180deg,#ff5b52,#b9261e)!important;border-color:#ff7a72;color:#fff;animation:none;
     box-shadow:0 0 0 3px rgba(240,68,58,.4),0 6px 20px rgba(240,68,58,.55)}
-  .tb-cap{grid-area:cap;text-align:center;font-size:12px;color:var(--faint);line-height:1.4}
+  .tb-cap{grid-area:cap;align-self:center;font-size:12px;color:var(--faint);line-height:1.4;min-width:0}
   .tb-cap.note{color:var(--standby)}
   .transition.notsent+.tb-cap{color:var(--live)}
-  .tb-kbd{grid-area:kbd;text-align:center;font-size:11.5px;color:var(--faint);margin-top:-4px}
-  .tb-keys{border:0;background:none;padding:0;font:inherit;color:var(--muted);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-  .tb-keys:hover{color:var(--ink)}
+  .tb-kbd{grid-area:kbd;display:inline-flex;align-items:center;gap:3px;font-size:11.5px;color:var(--faint);white-space:nowrap}
+  .tb-keys{display:inline-grid;place-items:center;width:20px;height:20px;margin-left:4px;border:1px solid var(--line2);border-radius:50%;
+    background:transparent;padding:0;font:700 11px/1 var(--ui);color:var(--muted);cursor:pointer}
+  .tb-keys:hover{color:var(--ink);border-color:var(--muted)}
+  .vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
   .tb-kbd:empty{display:none}
   kbd{display:inline-block;min-width:18px;padding:1px 5px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;
     background:var(--panel2);color:var(--muted);font:600 10.5px/1.5 var(--ui);text-align:center}
@@ -553,7 +582,10 @@
   .simbtn:hover{background:var(--panel3)}
   .simbtn.on{border-color:var(--accent);color:var(--pvink)}
   .simbtn:disabled{cursor:default}
-  #simLive{margin-left:auto}
+  .feedrow{gap:6px}
+  .feedrow .samp{margin-left:auto;font-weight:500;color:var(--faint);font-size:12px}
+  .simbtn.smp{min-height:28px;padding:3px 10px;background:transparent;font-weight:550;color:var(--muted)}
+  .simbtn.smp:hover{color:var(--ink);background:var(--panel2)}
   /* The ProPresenter feed toggle read "Live ProPresenter feed: ON/OFF" in the same grey as
      every other button, so which state it was in came down to reading one word — the thing
      nobody does mid-service. Colour-coded on the broadcast convention Brandon asked for:
@@ -646,6 +678,7 @@
   .reldot.on{background:var(--ok)}
   .urlhint{flex-basis:100%;font-size:12px;color:var(--faint);line-height:1.5}
   .urlhint code{font-size:11px}
+  .urlhint:empty{display:none}
   /* A TAKE failure, shown in every view. Loud on purpose: it means what OBS is showing is
      NOT what the operator just sent. */
   .ops-take{grid-area:msg;margin:0 -20px;padding:11px 20px;background:#3a1412;border-top:1px solid #7d241c;color:#ffd9d4;
@@ -987,7 +1020,7 @@
     </section>
     <div class="mons">
       <div class="moncol pvcol">
-        <div class="montitle pv"><span class="lamp"></span><span class="mt">Preview</span><span class="ms">edit here</span>
+        <div class="montitle pv"><span class="lamp"></span><span class="mt">Preview</span><span class="ms"></span>
           <span class="mt-acts">
             <button class="mt-btn" id="btnUndo" type="button" aria-label="Undo" disabled><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5L3 8.5l4 4"/><path d="M3 8.5h8.5a4.5 4.5 0 0 1 0 9H9"/></svg></button>
             <button class="mt-btn" id="btnRedo" type="button" aria-label="Redo" disabled><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4.5l4 4-4 4"/><path d="M17 8.5H8.5a4.5 4.5 0 0 0 0 9H11"/></svg></button>
@@ -1000,7 +1033,7 @@
         </div>
       </div>
       <div class="moncol pgcol">
-        <div class="montitle pg" id="pgTitle"><span class="lamp"></span><span class="mt">Program</span><span class="ms">live to OBS</span></div>
+        <div class="montitle pg" id="pgTitle"><span class="lamp"></span><span class="mt">Program</span><span class="ms"></span></div>
         <div class="monitor" id="pgMon"><div class="bg"></div><div class="pstage"><div class="scaler" id="pg-scaler"></div></div></div>
       </div>
     </div>
@@ -1015,18 +1048,17 @@
       <div class="tb-kbd" id="tbKbd"></div>
     </div>
     <div class="simrow feedrow">
-      <span class="lbl">Test Preview with</span>
-      <button class="simbtn" id="simV1">Sample verse</button>
-      <button class="simbtn" id="simV2">Verse 2</button>
-      <button class="simbtn" id="simName">Sample name</button>
-      <button class="simbtn" id="simClear">Clear</button>
       <button class="simbtn feedoff" id="simLive">&#9675; ProPresenter feed: OFF</button>
+      <span class="lbl samp" title="Try the look in Preview without ProPresenter">Samples</span>
+      <button class="simbtn smp" id="simV1" title="A sample verse in Preview">Verse 1</button>
+      <button class="simbtn smp" id="simV2" title="Another sample verse in Preview">Verse 2</button>
+      <button class="simbtn smp" id="simName" title="A sample name in the Name layer">Name</button>
+      <button class="simbtn smp" id="simClear" title="Clear the sample from Preview">Clear</button>
     </div>
     <!-- Per-layer show/hide: a click switches the layer in Preview, Take sends it. Hidden until a layer exists. -->
     <div class="simrow logorow" id="logoRow" style="display:none">
       <div class="lrhead"><span class="lbl">Layers on air</span>
-        <span class="lrkey"><i class="k-live"></i>Live <i class="k-ready"></i>Ready <i class="k-off"></i>Off <i class="k-new"></i>Not taken</span>
-        <span class="lrhint">Click a tile to switch it on or off in Preview, then Take to send it.</span></div>
+        <span class="lrkey" title="Where each layer stands in Program, what OBS shows. Click a tile to switch it on or off in Preview, then Take to send it."><i class="k-live"></i>Live <i class="k-ready"></i>Ready <i class="k-off"></i>Off <i class="k-new"></i>Not taken</span></div>
       <span id="logoBtns" class="logobtns"></span>
     </div>
     <!-- Where OBS points. Set once, so it lives at the foot of the page, not above the monitors. -->
@@ -5967,7 +5999,15 @@ if(!isOutput){
     // importing a look) the console never fetched anything and both monitors showed raw
     // {{placeholders}} while the OBS output — which starts its own feed — showed the
     // real values. The operator was looking at a Preview that did not match air.
-    if(typeof refreshDataFeed==="function")refreshDataFeed(); }
+    if(typeof refreshDataFeed==="function")refreshDataFeed();
+    // An edit made in a field (a name, a colour, a slider) leaves the cards' chips and the
+    // bottom bar's tiles saying what they said before it, so "edited" never showed until the
+    // next Take or slide. Repaint them once the typing settles, never under a focused tile.
+    clearTimeout(applyPreview._t);
+    applyPreview._t=setTimeout(()=>{ try{
+      const box=$("logoBtns");
+      if(box&&box.contains(document.activeElement)) refreshLayerChips(); else renderLogoRow();
+    }catch(e){} },180); }
 
   /* ---- HOVER PREVIEW ----
      Pointing at a choice in a list (a look, a graphic, a design, a format, a font, a box
@@ -6810,10 +6850,10 @@ if(!isOutput){
       const wears=att&&att.name?"wears “"+att.name+"”":"";
       let cls,state,sub,title;
       const held=armed && !isOn && _clearKind!=="none" && !(typeof pgStage.clearGateOk==="function"&&pgStage.clearGateOk(e));
-      if(!armed){ cls="t-off"; state="off"; sub="click to switch it on";
+      if(!armed){ cls="t-off"; state="off"; sub="";
         title="Switched off. Click to switch it on in Preview, then Take to put it on air."; }
       else if(isOn){
-        cls="t-live"; state=over?"ON AIR (held up)":"ON AIR"; sub=wears||"click to switch it off";
+        cls="t-live"; state=over?"ON AIR (held up)":"ON AIR"; sub="";
         title=over?"On air over a cleared screen, because you put it up by hand. The next live slide hands control back to ProPresenter. Click to switch it off in Preview, then Take."
                   :"On air in OBS right now. Click to switch it off in Preview, then Take to take it off air."+(att?"\nWearing “"+att.name+"” from the layer it is attached to.":"");
       } else if(held){
@@ -6839,7 +6879,7 @@ if(!isOutput){
       box.append(tile(cls+((pend||edited)?" edited":"")+(pend?" pend":""),nm,state,sub,title,act));
     });
     pending.forEach(e=>{
-      box.append(tile("t-new",(e.name||TYPE_LABELS[e.type]||e.type),"not taken","press Take to send it",
+      box.append(tile("t-new",(e.name||TYPE_LABELS[e.type]||e.type),"not taken","press Take to send",
         "This layer is in Preview only. Press TAKE TO AIR to send it to OBS first.",null));
     });
     // END THE SESSION, DETERMINISTICALLY. ProPresenter cannot always tell Clear All from
@@ -7108,8 +7148,8 @@ if(!isOutput){
     _mstripSig=sig; strip.textContent="";
     strip.hidden=!list.length;
     if(!list.length) return;
-    strip.append(el("div",{class:"mstrip-h"},[el("span",{class:"lbl",text:"Motion"}),
-      el("span",{class:"lrhint",text:"Play, pause and stop videos in Preview; Take puts them on air. The bar shows the clip, where it is and what's left."})]));
+    strip.append(el("div",{class:"mstrip-h"},[el("span",{class:"lbl",text:"Motion",
+      title:"Play, pause and stop videos in Preview; Take puts them on air. The bar shows the clip, where it is and what's left."})]));
     list.forEach(e=>strip.append(motionBar(e,{name:true})));
   }
   // A video from the Media bin as its own layer: a motion BACKGROUND goes at the back of the
@@ -7136,8 +7176,10 @@ if(!isOutput){
   // click does. Not while a dialog or the Media bin is open, so their own keys keep working.
   {
     const mac=/Mac|iPhone|iPad/.test(String(navigator.platform||navigator.userAgent||""));
-    const k=$("tbKbd"); if(k){ k.innerHTML="<kbd>"+(mac?"\u2318":"Ctrl")+"</kbd> + <kbd>Enter</kbd> takes it too \u00b7 ";
-      k.append(el("button",{class:"tb-keys",type:"button",text:"All shortcuts",title:"Every key the console answers to (?)",
+    const k=$("tbKbd"); if(k){ k.innerHTML="<kbd>"+(mac?"\u2318":"Ctrl")+"</kbd>+<kbd>Enter</kbd>";
+      k.title=(mac?"\u2318":"Ctrl")+"+Enter takes it too";
+      k.append(el("button",{class:"tb-keys",type:"button",title:"All shortcuts (?)",
+        html:'<span aria-hidden="true">?</span><span class="vh">All shortcuts</span>',
         onclick:()=>{ if(typeof window.ltShortcuts==="function") window.ltShortcuts(); }})); }
     const b0=$("btnTrans"); if(b0) b0.title="Send Preview to Program and OBS ("+(mac?"\u2318":"Ctrl")+"+Enter)";
     document.addEventListener("keydown",(e)=>{
@@ -7225,9 +7267,9 @@ if(!isOutput){
       b.classList.toggle("notsent",failed);
       const span=b.querySelector("span"); if(span)span.textContent=pending?"TAKE TO AIR":failed?"NOT SENT":"ON AIR"; }
     const cap=document.querySelector(".tb-cap"); if(cap){ cap.classList.remove("note");
-      cap.textContent=pending?"Preview has changes \u2014 press to send live to OBS"
+      cap.textContent=pending?"Preview has changes to send"
         :failed?"OBS didn't get the last Take \u2014 press to send it again"
-        :"Program matches Preview \u2014 you are live"; }
+        :"Program matches Preview"; }
     const pgt=$("pgMon"); if(pgt)pgt.classList.toggle("pending-diff",pending);
   }
 
@@ -7245,7 +7287,7 @@ if(!isOutput){
   function curURL(){ return urlMode==="relay"?relayURL():bakedURL(); }
   function refreshURL(){ $("outUrl").value=curURL();
     $("urlHint").innerHTML = urlMode==="relay"
-      ? (SERVED ? "<b>Recommended.</b> Paste it once into an OBS Browser source (1920&times;1080). Every <b>Take</b> updates OBS while this app is open."
+      ? (SERVED ? ""
                 : "Needs the desktop app running on this computer. Opened as a file like this, use the <b>Standalone link</b> instead.")
       : "<b>Works without this app.</b> The look is inside the link, so copy it again after you change the look and press <b>Take</b>. Verses still update live on their own."; }
   document.querySelectorAll("#urlMode button").forEach(b=>b.onclick=()=>{
@@ -7254,6 +7296,7 @@ if(!isOutput){
   document.querySelectorAll("#urlMode button").forEach(b=>b.classList.toggle("on",b.getAttribute("data-m")===urlMode));
   $("btnCopyUrl").onclick=async()=>{ try{await navigator.clipboard.writeText(curURL()); flash($("btnCopyUrl"),"Copied \u2713");}catch(e){$("outUrl").select();document.execCommand&&document.execCommand("copy");} };
   $("btnOpenOut").onclick=()=>window.open(curURL(),"pplt_out");
+  $("outUrl").title="Paste it once into an OBS Browser source (1920\u00d71080). Every Take updates OBS while this app is open.";
   refreshURL();
 
   /* =========================================================== PANELS (left) */
@@ -7932,6 +7975,7 @@ if(!isOutput){
     });
   }
   function setAttach(d,list){ d.attach=list; applyPreview(); renderPanels(); }
+  const _attMore=new Set();          // attach rows whose Options are open, kept across a rebuild
   function attachBlock(d){
     const wrap=el("div",{class:"latt"});
     const targets=attachTargets(d), list=cleanAttach(d.attach);
@@ -7955,16 +7999,36 @@ if(!isOutput){
       const shows=t?ppBindSelect(t):null;
       if(shows){ shows.classList.add("ashows"); shows.setAttribute("data-att-to",t.id); }
       const frame="“"+(d.name||TYPE_LABELS[d.type])+"”";
-      const hint=!t?"":t.visible===false
+      // one short line under the row; the long form is its tooltip
+      const warn=!!t&&t.visible===false;
+      const hint=!t?"":warn
+        ? "Set to Never show, so it won't pop up. Pick a group or label for it."
+        : (t.clearImmune&&!t.ppMatch)
+        ? "Always up while this layer is on air."
+        : "Pops up on "+firesOn(t)+" while this layer is on air.";
+      const tip=!t?"":warn
         ? "Set to Never show, so it won't pop up. Pick the ProPresenter group or label it should pop up on."
         : (t.clearImmune&&!t.ppMatch)
         ? "Always up, wearing this look while "+frame+" is on air. Pick a group or label to have it pop up only on those slides."
         : "Pops up on "+firesOn(t)+", wearing this look while "+frame+" is on air.";
+      // the fine detail (which design, the format, every frame, reset) folds away
+      const foot=[el("div",{class:"ahint"+(warn?" warn":""),text:hint,title:tip})];
+      let box=null;
+      if(more&&more.length){
+        const key=d.id+">"+(t?t.id:""), open=_attMore.has(key);
+        box=el("div",{class:"amore"},more); if(!open) box.hidden=true;
+        const tog=el("button",{class:"amoretog",type:"button","aria-expanded":String(open),
+          title:"Which of the look's designs, its format, every frame, reset",html:'Options <span class="chev">&#8250;</span>'});
+        tog.onclick=(e)=>{ e.stopPropagation(); const on=!_attMore.has(key);
+          if(on) _attMore.add(key); else _attMore.delete(key);
+          box.hidden=!on; tog.setAttribute("aria-expanded",String(on)); };
+        foot.push(tog);
+      }
       return el("div",{class:"attrow"},[
         el("div",{class:"aline"},[el("span",{class:"arr",text:"↳"}),tsel,x]),
         shows?el("div",{class:"aline a2"},[el("span",{class:"aw",text:"shows on"}),shows]):null,
-        el("div",{class:"aline a2"},[el("span",{class:"aw",text:"wears"}),lsel])].concat(more||[],[
-        el("div",{class:"ahint"+(t&&t.visible===false?" warn":""),text:hint})]));
+        el("div",{class:"aline a2"},[el("span",{class:"aw",text:"wears"}),lsel]),
+        el("div",{class:"afoot"},foot),box]);
     };
     const stop=(e)=>e.stopPropagation();
     const line=(w,n)=>el("div",{class:"aline a2"},[el("span",{class:"aw",text:w}),n]);
@@ -8057,7 +8121,7 @@ if(!isOutput){
     if(!owners.length) return null;
     const txt=owners.map(o=>{ const a=cleanAttach(o.attach).find(x=>x.to===d.id);
       return "“"+(a.name||"a graphic")+"” while “"+(o.name||TYPE_LABELS[o.type])+"” is on air"; }).join("; or ");
-    return el("div",{class:"lwear",text:"Wears "+txt,title:"Set on the graphic layer's card. When more than one is on air, the higher one in this list wins."});
+    return el("div",{class:"lwear",text:"Wears "+txt,title:"Wears "+txt+".\nSet on the graphic layer's card. When more than one is on air, the higher one in this list wins."});
   }
 
   // How this layer stands against PROGRAM, what OBS is showing.
@@ -8087,6 +8151,10 @@ if(!isOutput){
     const card=c.closest&&c.closest(".elrow"); if(card) card.setAttribute("data-state",s.k+(s.edited?" edited":""));
   }
   const fieldOf=(label,node,tip)=>el("label",{class:"lfld",title:tip||""},[el("span",{class:"lfl",text:label}),node]);
+  // A card's name: one line, the full name and its kind in the tooltip.
+  function nmHtml(name,type){ return `<span class="nmt">${escapeHtml(name||TYPE_LABELS[type]||type)}</span><span class="ty">${escapeHtml(type)}</span>`; }
+  function nmTitle(d){ const n=d.name||TYPE_LABELS[d.type]||d.type, k=TYPE_LABELS[d.type]||d.type;
+    return n+(String(n).toLowerCase()===String(k).toLowerCase()?"":" ("+k+")")+"\nClick to edit it. Drag the grip to restack it."; }
 
   function secLayers(){
     preview.elements=preview.elements.filter(Boolean);   // never render holes
@@ -8112,10 +8180,10 @@ if(!isOutput){
       const eye=iconBtn(d.visible?(heldOff?"eyeoff":"eye"):"eyeoff", eyeTitle,
         (e)=>{e.stopPropagation();d.visible=!d.visible;applyPreview();renderPanels();},
         (d.visible&&!heldOff)?"on":"");
-      const nm=el("div",{class:"nm",title:"Select to edit it in the inspector",onclick:()=>{selectedId=d.id;pvStage.select(d.id);renderPanels();},
+      const nm=el("div",{class:"nm",title:nmTitle(d),onclick:()=>{selectedId=d.id;pvStage.select(d.id);renderPanels();},
         // d.type is escaped too: it arrives from imported files and broadcast configs,
         // so an unescaped interpolation here was an HTML-injection sink.
-        html:`${escapeHtml(d.name||TYPE_LABELS[d.type])} <span class="ty">${escapeHtml(d.type)}</span>`});
+        html:nmHtml(d.name,d.type)});
       const chip=el("span",{class:"lchip"}); paintChip(chip,d);
       // Order: the top card is drawn at the back, the bottom one in front. Shift+click goes all the way.
       const at=preview.elements.indexOf(d), last=preview.elements.length-1;
@@ -8126,7 +8194,7 @@ if(!isOutput){
       if(at<=0) up.disabled=true;
       if(at>=last) dn.disabled=true;
       const grip=el("button",{class:"lgrip",type:"button",html:svg("grip"),
-        title:"Drag to change the order (or focus it and use ↑ ↓, Home, End)",
+        title:"Drag to change the order (or focus it and use ↑ ↓, Home, End).\nThe top of the list is drawn at the back, the bottom in front.",
         "aria-label":"Reorder "+(d.name||TYPE_LABELS[d.type]||"layer")+": drag, or use the arrow keys"});
       const del=iconBtn("trash","Delete",(e)=>{e.stopPropagation(); deleteEl(d);},"danger q");
       row.setAttribute("data-el",d.id);   // so refreshPpRows can find it without a rebuild
@@ -8142,7 +8210,7 @@ if(!isOutput){
       // positioned (see ppGateOk), so the ONLY signal that a binding is live is here. Green
       // = the slide ProPresenter has up right now would put this on air.
       if(d.ppMatch) row.classList.add(ppMatches(d.ppMatch,meta)?"ppon":"ppoff");
-      row.append(el("div",{class:"lhead"},[grip,eye,nm,chip,up,dn,del]));
+      row.append(el("div",{class:"lhead"},[grip,eye,nm,chip,el("div",{class:"lmv"},[up,dn]),del]));
       wireReorder(row,d,grip,nm);
       if(d.id===_movedId) row.classList.add("justmoved");
       paintChip(chip,d);              // again, now that the chip is in its card: the card's tally edge
@@ -8168,13 +8236,11 @@ if(!isOutput){
     const tog=el("button",{class:"btn sm addtog",html:svg("plus")+"<span>Add a layer</span>",
       onclick:()=>{ addOpen=!addOpen; addWrap.classList.toggle("open",addOpen); }});
     addWrap.append(tog,add);
-    const legend=el("div",{class:"llegend",title:"Each card says where the layer stands in PROGRAM, what OBS shows.\nLive: on air now. Ready: armed, waiting for its slide or content. Off: switched off. Not taken: in Preview only, press TAKE TO AIR.\n\"edited\": changed in Preview since the last Take."},[
-      el("span",{class:"lrkey"},[el("i",{class:"k-live"}),"Live ",el("i",{class:"k-ready"}),"Ready ",el("i",{class:"k-off"}),"Off ",el("i",{class:"k-new"}),"Not taken"]),
-      el("span",{class:"llh",text:"in Program (OBS)"})]);
-    const order=preview.elements.length>1?el("div",{class:"lorder",title:"Drag a card by its grip to change the order. The order is how they stack on screen."},
-      [el("span",{text:"↑ Top of the list: drawn at the back"}),el("span",{text:"Bottom: in front ↓"})]):null;
+    // Each card's chip says where the layer stands in PROGRAM (what OBS shows); the order of
+    // the cards is the stacking order, top at the back. Both are in the tooltips.
+    list.setAttribute("aria-label","Layers, back to front");
     _movedId=null;
-    return section("Layers  ("+preview.elements.length+")",[legend,order,list,addWrap].filter(Boolean),true,"layers");
+    return section("Layers",[list,addWrap],true,"layers");
   }
   /* Repaint the Layers rows' bound/live markers from whatever slide is up NOW. Called on
      every slide change, so it must not rebuild the panel — that would close the operator's
@@ -9267,8 +9333,8 @@ if(!isOutput){
   function secInspector(d){
     const onCh=()=>applyPreview();
     const nodes=[];
-    nodes.push(rowText("Element name",d.name,(v)=>{d.name=v;applyPreview();
-      const nm=document.querySelector(".elrow.sel .nm"); if(nm)nm.innerHTML=`${escapeHtml(v||TYPE_LABELS[d.type])} <span class="ty">${escapeHtml(d.type)}</span>`;}));
+    nodes.push(rowText("Name",d.name,(v)=>{d.name=v;applyPreview();
+      const nm=document.querySelector(".elrow.sel .nm"); if(nm){ nm.innerHTML=nmHtml(v,d.type); nm.title=nmTitle(d); }}));
     // WEARING AN ATTACHED LOOK. While the graphic layer that names it is up, this layer's
     // position, box and text style come from the attached look, so dragging it or changing
     // the settings below shows no change until that layer is down. Say so, and say how.
@@ -9280,18 +9346,18 @@ if(!isOutput){
         const o=worn?worn.owner:owners[0], a=cleanAttach(o.attach).find(x=>x.to===d.id)||{};
         const on=(typeof pvStage.attachedTo==="function")?pvStage.attachedTo(d.id):null;
         const fr="“"+(o.name||TYPE_LABELS[o.type])+"”", own=_editOwn.has(d.id);
-        const kids=[el("div",null,[
-          el("b",{text:(on?"Wearing ":"Attached: wears ")+"“"+(a.name||"a graphic")+"”"}),
-          el("span",{text:" while "+fr+" is on air"+(!a.look?": as its background picture."
-            :worn?(own?". You're editing its own look (for when "+fr+" is down); Preview shows the worn one."
-                       :". The settings below fine-tune that look; its own look stays as it is for when "+fr+" is down.")
-            :": its position, box and text style come from that look, so the settings below show while it's down.")})])];
-        kids.push(el("button",{class:"btn ghost sm",text:"Change it on "+fr,
-            onclick:()=>{ selectedId=o.id; pvStage.select(o.id); renderPanels(); }}));
+        const go=el("button",{class:"wgo",type:"button",text:"Change it",title:"Open "+fr+", where the look it wears is picked",
+            onclick:()=>{ selectedId=o.id; pvStage.select(o.id); renderPanels(); }});
+        const kids=[el("div",{title:!a.look?"":worn?(own?"You're editing its own look, for when "+fr+" is down. Preview shows the worn one."
+                       :"The settings below fine-tune the worn look. Its own look stays as it is for when "+fr+" is down.")
+            :"Its position, box and text style come from that look, so the settings below show while "+fr+" is down."},[
+          el("b",{text:(on?"Wearing ":"Wears ")+"“"+(a.name||"a graphic")+"”"}),
+          el("span",{text:" while "+fr+" is on air"+(!a.look?", as its background picture. ":". ")}),go])];
         if(worn){
-          const sw=(v,t)=>el("button",{class:"btn ghost sm","aria-pressed":String(own===v),text:t,
+          const sw=(v,t)=>el("button",{type:"button","aria-pressed":String(own===v),text:t,
+            title:v?"Edit its own look, for when "+fr+" is down":"Fine-tune the look it wears while "+fr+" is on air",
             onclick:()=>{ if(v) _editOwn.add(d.id); else _editOwn.delete(d.id); renderPanels(); }});
-          kids.push(el("div",{class:"wearedit"},[sw(false,"Edit the look it wears"),sw(true,"Edit its own look")]));
+          kids.push(el("div",{class:"wearedit",role:"group","aria-label":"Which look the settings edit"},[sw(false,"Edit the look it wears"),sw(true,"Edit its own look")]));
         }
         nodes.push(el("div",{class:"wearnote"},kids));
       }
@@ -9396,7 +9462,7 @@ if(!isOutput){
         title:"Save just this element as a portable .json",onclick:()=>exportElement(d)})
     ]));
 
-    const sec=section("Element: "+(d.name||TYPE_LABELS[d.type]),nodes,true,"element");
+    const sec=section(d.name||TYPE_LABELS[d.type]||d.type,nodes,true,"element");
     inspectorTabs(sec);
     return sec;
   }
@@ -10046,7 +10112,7 @@ if(!isOutput){
         return el("div",null,[split(el("div",null,[el("label",{class:"fld",text:"ProPresenter IP"}),hi]),
                                     el("div",null,[el("label",{class:"fld",text:"Port"}),pi])),note]);
       })(),
-      el("p",{class:"hint",html:"ProPresenter &rarr; <b>Settings &rarr; Network</b> &rarr; turn on <b>Enable Network</b>, then copy its <b>IP Address</b> and <b>Port</b> here. ProPresenter on this same computer? <b>localhost</b> works as the IP."}),
+      el("p",{class:"hint",html:"In ProPresenter: <b>Settings &rarr; Network &rarr; Enable Network</b>, then copy its IP and Port here. On this same computer, use <b>localhost</b>."}),
       rowRange("Poll rate (ms)",cn.pollMs,80,1000,20,"ms",(v)=>{cn.pollMs=v;savePreview();}),
       // With an empty IP this silently tore down a working feed and then had nothing to
       // connect to, while the status line kept its last value ("ProPresenter connected").
@@ -10057,9 +10123,10 @@ if(!isOutput){
       el("div",{class:"grp"},[el("div",{class:"gh",text:"Status"}),
         statLine("Status","stStatus","Not connected"),
         statLine("Slide","stSlide","\u2014"),
-        statLine("Clear detect","stLayer","\u2014"),
+        (()=>{ const r=statLine("Clear detect","stLayer","\u2014");
+          r.title="How the app sees ProPresenter's clear keys. \u201cn/a (text mode)\u201d means this version doesn't report layers, so the app watches for empty slide text instead.";
+          return r; })(),
         el("p",{class:"hint",id:"ppHelp",style:"display:none"})]),
-      el("p",{class:"hint",html:"<b>Clear detect</b> is how the app sees ProPresenter's clear keys. <i>n/a (text mode)</i> means this version doesn't report layers, so the app watches for empty slide text instead."}),
       el("div",{class:"grp"},[el("div",{class:"gh",text:"Clear keys (F1 / F2) and the verse list"}),
         el("p",{class:"hint",html:"<b>Clear Slide (F2)</b> takes the verse off and keeps the list of earlier verses up. <b>Clear All (F1)</b> empties the list too. These settings decide how the app tells the two apart."}),
         rowSeg("Detect a full Clear All by",cn.clearRule||"all",
@@ -10378,7 +10445,7 @@ if(!isOutput){
       obsGroup(),
       group("Output background",[
         rowSeg("Background",preview.out.bg,[["transparent","Transparent"],["green","Chroma green"],["black","Black"]],(v)=>{preview.out.bg=v;applyPreview();}),
-        el("p",{class:"hint",html:"Keep <b>Transparent</b> for OBS: the graphics sit over your cameras with no keying. <b>Chroma green</b> / <b>Black</b> only if you key in a switcher instead."}),
+        el("p",{class:"hint",html:"<b>Transparent</b> for OBS. <b>Chroma green</b> or <b>Black</b> only for a hardware keyer."}),
         rowToggle("Show safe-area guides in preview",preview.out.safe,(v)=>{preview.out.safe=v;applyPreview();})
       ]),
       sdiGroup()
@@ -10466,7 +10533,7 @@ if(!isOutput){
     let k="",head="",msg="",fix=false;
     if(!SERVED){ k="warn"; head="File mode."; msg=" This page was opened from disk, so OBS can't get live updates. Open the desktop app instead, or use the Standalone link at the foot of the page."; }
     else if(!s){ k="err"; head="The app's server isn't answering."; msg=" Close the app completely and open it again."; }
-    else if(!s.clients){ k="err"; fix=true; head="OBS isn't connected."; msg=" Nothing you take reaches air until OBS has a Browser source at "+relayURL()+" (1920\u00d71080). Already added? Right-click it in OBS and choose Refresh."; }
+    else if(!s.clients){ k="err"; fix=true; head="OBS isn't connected."; msg=" Add a Browser source at "+relayURL()+" (1920\u00d71080), or right-click the one you have and choose Refresh."; }
     else if(obsView(s).st==="browser"){ k="warn"; fix=true; head="Only a browser tab is showing the output."; msg=" OBS isn't listening, so takes won't reach the stream. Add a Browser source at "+relayURL()+" in OBS, or right-click the one you have and choose Refresh."; }
     else if(!s.hasProgram){ k="warn"; head="OBS is connected but has no look yet."; msg=" Press TAKE TO AIR to send one."; }
     const key=k+"|"+msg;
@@ -10527,7 +10594,7 @@ if(!isOutput){
     if(!SERVED){ k="warn"; head="File mode"; sub="Opened straight from disk, so OBS can't get live updates. Use the Standalone link at the foot of the page, or open the desktop app."; }
     else if(!s){ k="err"; head="The app's server isn't answering"; sub="Close the app completely and open it again."; }
     else { const v=obsView(s);
-      if(v.st==="none"){ k="err"; head="OBS isn't connected yet"; sub="Nothing is listening. Follow the steps below. Already set up? In OBS, right-click the Browser source and choose Refresh."; }
+      if(v.st==="none"){ k="err"; head="OBS isn't connected yet"; sub="Follow the steps below. Already added? In OBS, right-click the Browser source and choose Refresh."; }
       else if(v.st==="browser"){ k="warn"; head="Only a browser tab is listening"; sub="The output is open in "+outsText(v)+", not in OBS, so takes won't reach the stream. Add the Browser source in OBS with the steps below, or right-click it and choose Refresh."; }
       else if(v.st==="sdi"){ k="warn"; head="OBS isn't connected"; sub="The SDI output is running"+(v.browser?" (and "+outsText({browser:v.browser})+")":"")+". If you also stream through OBS, follow the steps below."; }
       else if(v.st==="offair"){ k="warn"; head="OBS has the source, but it isn't on air"; sub="The scene live in OBS doesn't include the Browser source. Takes still go out and show once a scene with it is live. To show graphics in every scene, add the source to each one with Add Existing."; }
@@ -11138,9 +11205,9 @@ if(!isOutput){
     { const pt=document.querySelector(".montitle.pv .mt"), ps=document.querySelector(".montitle.pv .ms"),
             gt=document.querySelector("#pgTitle .mt"), gs=document.querySelector("#pgTitle .ms");
       if(pt) pt.textContent=remote?"Preview \u00b7 "+remote.name:"Preview";
-      if(ps) ps.textContent=remote?"editing it from here":"edit here";
+      if(ps) ps.textContent=remote?"editing it from here":"";
       if(gt) gt.textContent=remote?"Program \u00b7 "+remote.name:"Program";
-      if(gs) gs.textContent=remote?(compOnline(remote.dev)?"live on its OBS":"offline"):"live to OBS"; }
+      if(gs) gs.textContent=remote?(compOnline(remote.dev)?"live on its OBS":"offline"):""; }
     const me={dev:s?s.dev:"",name:compMyName(),me:true,online:true};
     const tabs=[me].concat(remote&&!others.some(d=>d.dev===remote.dev)?[{dev:remote.dev,name:remote.name,online:compOnline(remote.dev)}]:[],others);
     const st=remote&&remote.status||{};
