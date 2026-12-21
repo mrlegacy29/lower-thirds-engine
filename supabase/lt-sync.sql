@@ -1,10 +1,10 @@
 -- Lower Thirds Engine: cloud sync for the preset library.
 --
--- Run this once in a Supabase project's SQL editor. It adds three lt_ tables, ten lt_
--- functions, two lt- Storage buckets and two lt_ Storage policies (for the Media bin's files,
--- see the end), and changes nothing else in the project: no logins, no other table, bucket or
--- policy, no setting, no migration history. Safe to run again: it only creates what is
--- missing and replaces its own functions and policies.
+-- Run this once in a Supabase project's SQL editor. It adds five lt_ tables, eighteen lt_
+-- functions, two lt- Storage buckets and two lt_ Storage policies (for the Media bin's files
+-- and the computer tabs, see the end), and changes nothing else in the project: no logins, no
+-- other table, bucket or policy, no setting, no migration history. Safe to run again: it only
+-- creates what is missing and replaces its own functions and policies.
 --
 -- Access is by SYNC CODE, not by login. Make a library and its setup code with
 --
@@ -352,3 +352,301 @@ comment on function public.lt_bin_ok(text) is
   'Lower Thirds Engine media bin: the storage policies'' check that the x-lt-code header opens this library''s folder. Executable by anon ON PURPOSE (the policies run as the caller).';
 comment on function public.lt_bin_have(text, text[]) is
   'Lower Thirds Engine cloud sync. Executable by anon ON PURPOSE: it needs a library''s sync code and reaches only that library. Do not revoke: the consoles call it.';
+
+-- ---------------------------------------------------------------------------------------
+-- Computers (the console's computer tabs; added in 1.25).
+--
+-- Every console with this library's sync code has a row in lt_device: its name, its own
+-- Preview and Program (images replaced by lt_media references, as in the library), a few
+-- settings and a small status (ProPresenter, OBS, the live slide). A console sees the other
+-- computers as tabs: it can open one, edit that computer's Preview, and ask it to Take or
+-- Clear. Asking is a row in lt_device_cmd, which that computer runs on its next poll and
+-- answers. Nothing here ever reaches an OBS output by itself: only the computer that owns a
+-- row puts its Program on air, from its own Take.
+--
+--   lt_device      one row per computer (library + the console's own random id, "dev").
+--                  preview_rev goes up by one per write, and every write names the rev it
+--                  was based on (compare-and-set), like the library.
+--   lt_device_cmd  Take / Clear / settings asked of a computer by another. Answered within
+--                  seconds or never: one older than 45 s is not run, and an hour later it is
+--                  deleted.
+--
+-- No policies and no grants, as above: reached only through the lt_dev_* functions, by sync
+-- code, and only within that one library.
+
+create table if not exists public.lt_device (
+  library_id  uuid not null references public.lt_library(id) on delete cascade,
+  dev         text not null check (dev ~ '^[a-z0-9]{8,40}$'),
+  name        text not null default '' check (char_length(name) <= 40),
+  hidden      boolean not null default false,
+  preview     jsonb,
+  preview_rev bigint not null default 0 check (preview_rev >= 0),
+  preview_by  text not null default '' check (char_length(preview_by) <= 40),
+  program     jsonb,
+  program_rev bigint not null default 0 check (program_rev >= 0),
+  settings    jsonb,
+  status      jsonb,
+  seen_at     timestamptz not null default now(),
+  watch_at    timestamptz,
+  primary key (library_id, dev)
+);
+comment on table public.lt_device is
+  'Lower Thirds Engine: one row per console computer (its Preview, Program, settings and status). Reached only through the lt_dev_* functions, by sync code.';
+
+create table if not exists public.lt_device_cmd (
+  id          bigint generated always as identity primary key,
+  library_id  uuid not null,
+  dev         text not null,
+  kind        text not null check (kind in ('take', 'clear', 'clearall', 'clearlist', 'settings')),
+  arg         jsonb,
+  by_dev      text not null check (char_length(by_dev) <= 40),
+  created_at  timestamptz not null default now(),
+  done_at     timestamptz,
+  result      jsonb,
+  foreign key (library_id, dev) references public.lt_device(library_id, dev) on delete cascade
+);
+create index if not exists lt_device_cmd_dev_idx on public.lt_device_cmd (library_id, dev, id);
+create index if not exists lt_device_cmd_by_idx on public.lt_device_cmd (library_id, by_dev, id);
+comment on table public.lt_device_cmd is
+  'Lower Thirds Engine: Take / Clear asked of one console computer by another, and its answer. Written by lt_dev_cmd, answered by lt_dev_done.';
+
+alter table public.lt_device     enable row level security;
+alter table public.lt_device_cmd enable row level security;
+revoke all on public.lt_device, public.lt_device_cmd from anon, authenticated;
+revoke all on sequence public.lt_device_cmd_id_seq from anon, authenticated;
+
+-- What every console calls every few seconds: "I'm here (with this status), and I have that
+-- computer open". Returns the computers of the library, whether someone has this one open,
+-- the Take / Clear asked of it, and the answers to what it asked of others.
+create or replace function public.lt_dev_poll(p_code text, p_dev text, p_name text, p_status jsonb, p_watch text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v uuid := public.lt_library_for(p_code); me record; was boolean;
+begin
+  if p_dev is null or p_dev !~ '^[a-z0-9]{8,40}$' then
+    raise exception 'lt_sync: that is not a computer id' using errcode = '22023';
+  end if;
+  if p_status is not null and octet_length(p_status::text) > 8000 then
+    p_status := null;
+  end if;
+  was := exists (select 1 from public.lt_device d where d.library_id = v and d.dev = p_dev);
+  if not was and (select count(*) from public.lt_device d where d.library_id = v) >= 24 then
+    raise exception 'lt_sync: this library already has 24 computers' using errcode = '54000';
+  end if;
+  insert into public.lt_device as d (library_id, dev, name, status, seen_at)
+  values (v, p_dev, left(coalesce(nullif(trim(p_name), ''), 'Computer'), 40), p_status, now())
+  on conflict (library_id, dev) do update
+     set name = coalesce(nullif(left(trim(p_name), 40), ''), d.name),
+         status = coalesce(excluded.status, d.status),
+         seen_at = now();
+  if p_watch is not null and p_watch <> p_dev then
+    update public.lt_device d set watch_at = now() where d.library_id = v and d.dev = p_watch;
+  end if;
+  select d.preview_rev, d.preview_by, d.program_rev, d.watch_at into me
+    from public.lt_device d where d.library_id = v and d.dev = p_dev;
+  return jsonb_build_object(
+    'me', jsonb_build_object('preview_rev', me.preview_rev, 'preview_by', me.preview_by,
+                             'program_rev', me.program_rev, 'new', not was,
+                             'watched', coalesce(me.watch_at > now() - interval '20 seconds', false)),
+    'devices', coalesce((select jsonb_agg(jsonb_build_object(
+        'dev', d.dev, 'name', d.name, 'hidden', d.hidden,
+        'seen', floor(extract(epoch from now() - d.seen_at)),
+        'preview_rev', d.preview_rev, 'program_rev', d.program_rev, 'status', d.status) order by d.name, d.dev)
+      from public.lt_device d where d.library_id = v), '[]'::jsonb),
+    'cmds', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'kind', c.kind, 'arg', c.arg, 'by', c.by_dev) order by c.id)
+      from public.lt_device_cmd c
+     where c.library_id = v and c.dev = p_dev and c.done_at is null
+       and c.created_at > now() - interval '45 seconds'), '[]'::jsonb),
+    'sent', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'dev', c.dev, 'kind', c.kind,
+        'done', c.done_at is not null, 'result', c.result) order by c.id)
+      from public.lt_device_cmd c
+     where c.library_id = v and c.by_dev = p_dev and c.created_at > now() - interval '2 minutes'), '[]'::jsonb));
+end
+$$;
+
+-- One computer's Preview, Program, settings and status.
+create or replace function public.lt_dev_get(p_code text, p_dev text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare v uuid := public.lt_library_for(p_code); r record;
+begin
+  select d.dev, d.name, d.preview, d.preview_rev, d.preview_by, d.program, d.program_rev, d.settings, d.status,
+         floor(extract(epoch from now() - d.seen_at)) as seen
+    into r from public.lt_device d where d.library_id = v and d.dev = p_dev;
+  if r.dev is null then
+    raise exception 'lt_sync: no such computer' using errcode = 'P0002';
+  end if;
+  return jsonb_build_object('dev', r.dev, 'name', r.name, 'preview', r.preview, 'preview_rev', r.preview_rev,
+    'preview_by', r.preview_by, 'program', r.program, 'program_rev', r.program_rev,
+    'settings', r.settings, 'status', r.status, 'seen', r.seen);
+end
+$$;
+
+-- Write a computer's Preview: its own console, or another one editing it. ok=false: it moved
+-- on since p_rev (pull, merge, try again).
+create or replace function public.lt_dev_put(p_code text, p_dev text, p_rev bigint, p_preview jsonb, p_by text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v uuid := public.lt_library_for(p_code); cur bigint;
+begin
+  if p_preview is null or jsonb_typeof(p_preview) <> 'object' or jsonb_typeof(p_preview -> 'elements') is distinct from 'array' then
+    raise exception 'lt_sync: that is not a Preview' using errcode = '22023';
+  end if;
+  if octet_length(p_preview::text) > 6000000 then
+    raise exception 'lt_sync: that Preview is too big to send' using errcode = '54000';
+  end if;
+  select d.preview_rev into cur from public.lt_device d where d.library_id = v and d.dev = p_dev for update;
+  if cur is null then
+    raise exception 'lt_sync: no such computer' using errcode = 'P0002';
+  end if;
+  if cur is distinct from p_rev then
+    return jsonb_build_object('ok', false, 'rev', cur);
+  end if;
+  update public.lt_device d
+     set preview = p_preview, preview_rev = cur + 1, preview_by = left(coalesce(p_by, ''), 40)
+   where d.library_id = v and d.dev = p_dev;
+  return jsonb_build_object('ok', true, 'rev', cur + 1);
+end
+$$;
+
+-- A console's own Program (after a Take) and settings. Either may be null: left as it is.
+create or replace function public.lt_dev_state(p_code text, p_dev text, p_program jsonb, p_settings jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v uuid := public.lt_library_for(p_code); r bigint;
+begin
+  if (p_program is not null and octet_length(p_program::text) > 6000000)
+     or (p_settings is not null and octet_length(p_settings::text) > 64000) then
+    raise exception 'lt_sync: that is too big to send' using errcode = '54000';
+  end if;
+  update public.lt_device d
+     set program = coalesce(p_program, d.program),
+         program_rev = d.program_rev + case when p_program is not null and p_program is distinct from d.program then 1 else 0 end,
+         settings = coalesce(p_settings, d.settings)
+   where d.library_id = v and d.dev = p_dev
+  returning d.program_rev into r;
+  if r is null then
+    raise exception 'lt_sync: no such computer' using errcode = 'P0002';
+  end if;
+  return jsonb_build_object('ok', true, 'program_rev', r);
+end
+$$;
+
+-- Ask a computer to Take, Clear or take on settings. Returns the request's id.
+create or replace function public.lt_dev_cmd(p_code text, p_dev text, p_kind text, p_arg jsonb, p_by text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v uuid := public.lt_library_for(p_code); i bigint;
+begin
+  if not exists (select 1 from public.lt_device d where d.library_id = v and d.dev = p_dev) then
+    raise exception 'lt_sync: no such computer' using errcode = 'P0002';
+  end if;
+  if p_arg is not null and octet_length(p_arg::text) > 64000 then
+    raise exception 'lt_sync: that is too big to send' using errcode = '54000';
+  end if;
+  delete from public.lt_device_cmd c where c.library_id = v and c.created_at < now() - interval '1 hour';
+  if (select count(*) from public.lt_device_cmd c where c.library_id = v and c.dev = p_dev and c.done_at is null) >= 50 then
+    raise exception 'lt_sync: that computer has 50 requests waiting' using errcode = '54000';
+  end if;
+  insert into public.lt_device_cmd (library_id, dev, kind, arg, by_dev)
+  values (v, p_dev, p_kind, p_arg, left(coalesce(p_by, ''), 40))
+  returning id into i;
+  return jsonb_build_object('ok', true, 'id', i);
+end
+$$;
+
+-- The computer that ran a request answers it.
+create or replace function public.lt_dev_done(p_code text, p_dev text, p_id bigint, p_result jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v uuid := public.lt_library_for(p_code);
+begin
+  update public.lt_device_cmd c
+     set done_at = now(), result = case when p_result is null or octet_length(p_result::text) > 8000 then '{}'::jsonb else p_result end
+   where c.library_id = v and c.dev = p_dev and c.id = p_id and c.done_at is null;
+  return jsonb_build_object('ok', true);
+end
+$$;
+
+-- Rename a computer, or hide it from the tabs (an old PC). Null leaves that one as it is.
+create or replace function public.lt_dev_set(p_code text, p_dev text, p_name text, p_hidden boolean)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v uuid := public.lt_library_for(p_code);
+begin
+  update public.lt_device d
+     set name = coalesce(nullif(left(trim(p_name), 40), ''), d.name),
+         hidden = coalesce(p_hidden, d.hidden)
+   where d.library_id = v and d.dev = p_dev;
+  return jsonb_build_object('ok', true);
+end
+$$;
+
+-- Forget a computer (it comes back by itself if it is still syncing).
+create or replace function public.lt_dev_forget(p_code text, p_dev text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v uuid := public.lt_library_for(p_code);
+begin
+  delete from public.lt_device d where d.library_id = v and d.dev = p_dev;
+  return jsonb_build_object('ok', true);
+end
+$$;
+
+revoke all on function public.lt_dev_poll(text, text, text, jsonb, text)      from public;
+revoke all on function public.lt_dev_get(text, text)                        from public;
+revoke all on function public.lt_dev_put(text, text, bigint, jsonb, text)    from public;
+revoke all on function public.lt_dev_state(text, text, jsonb, jsonb)         from public;
+revoke all on function public.lt_dev_cmd(text, text, text, jsonb, text)      from public;
+revoke all on function public.lt_dev_done(text, text, bigint, jsonb)         from public;
+revoke all on function public.lt_dev_set(text, text, text, boolean)          from public;
+revoke all on function public.lt_dev_forget(text, text)                     from public;
+grant execute on function public.lt_dev_poll(text, text, text, jsonb, text)   to anon, authenticated;
+grant execute on function public.lt_dev_get(text, text)                     to anon, authenticated;
+grant execute on function public.lt_dev_put(text, text, bigint, jsonb, text) to anon, authenticated;
+grant execute on function public.lt_dev_state(text, text, jsonb, jsonb)      to anon, authenticated;
+grant execute on function public.lt_dev_cmd(text, text, text, jsonb, text)   to anon, authenticated;
+grant execute on function public.lt_dev_done(text, text, bigint, jsonb)      to anon, authenticated;
+grant execute on function public.lt_dev_set(text, text, text, boolean)       to anon, authenticated;
+grant execute on function public.lt_dev_forget(text, text)                  to anon, authenticated;
+comment on function public.lt_dev_poll(text, text, text, jsonb, text) is
+  'Lower Thirds Engine computer tabs. Executable by anon ON PURPOSE: it needs a library''s sync code and reaches only that library. Do not revoke: the consoles call it.';
+comment on function public.lt_dev_get(text, text) is
+  'Lower Thirds Engine computer tabs. Executable by anon ON PURPOSE: it needs a library''s sync code and reaches only that library. Do not revoke: the consoles call it.';
+comment on function public.lt_dev_put(text, text, bigint, jsonb, text) is
+  'Lower Thirds Engine computer tabs. Executable by anon ON PURPOSE: it needs a library''s sync code and reaches only that library. Do not revoke: the consoles call it.';
+comment on function public.lt_dev_state(text, text, jsonb, jsonb) is
+  'Lower Thirds Engine computer tabs. Executable by anon ON PURPOSE: it needs a library''s sync code and reaches only that library. Do not revoke: the consoles call it.';
+comment on function public.lt_dev_cmd(text, text, text, jsonb, text) is
+  'Lower Thirds Engine computer tabs. Executable by anon ON PURPOSE: it needs a library''s sync code and reaches only that library. Do not revoke: the consoles call it.';
+comment on function public.lt_dev_done(text, text, bigint, jsonb) is
+  'Lower Thirds Engine computer tabs. Executable by anon ON PURPOSE: it needs a library''s sync code and reaches only that library. Do not revoke: the consoles call it.';
+comment on function public.lt_dev_set(text, text, text, boolean) is
+  'Lower Thirds Engine computer tabs. Executable by anon ON PURPOSE: it needs a library''s sync code and reaches only that library. Do not revoke: the consoles call it.';
+comment on function public.lt_dev_forget(text, text) is
+  'Lower Thirds Engine computer tabs. Executable by anon ON PURPOSE: it needs a library''s sync code and reaches only that library. Do not revoke: the consoles call it.';
