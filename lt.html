@@ -1978,14 +1978,35 @@ function safeName(s){ return String(s||"graphic").replace(/[^\w\- ]+/g,"").trim(
 
 // Rebuild from a fresh, known-good default of the DECLARED type, so unknown or
 // hostile fields in a file can never reach the renderer.
+/* Settings a fresh element leaves out, because missing means "off" or "as designed": Move
+   text (the box's textX / textY), each text style's effects (outline, shadow, glow, text
+   opacity, word spacing, space above, letter case), a scripture's own options (d.scr) and
+   its verse numbers' style (style.vnum). sanitizeElement keeps only what its template has, so
+   without these every look that passes through it dropped them: the look a linked lower
+   third wears while its frame is up (the words stayed put however far Move text was set), a
+   pack or preset look from a card's Look list, "Same as" another layer, a look file. */
+const OPT_TEXT={stroke:0,strokeColor:"",shadow:false,shadowColor:"",shadowAlpha:0,shadowBlur:0,shadowX:0,shadowY:0,
+  glow:false,glowColor:"",glowAlpha:0,glowSize:0,opacity:0,word:0,space:0,case:""};
+const OPT_SCR={refPos:"",quotes:false,trWrap:"",trPos:"",trSize:0,trOpacity:0,trColor:"",
+  vn:"",vnPos:"",vnFirst:false,vnBreak:false,red:false,redColor:""};
+function sanitizeTemplate(base,type){
+  const t=clone(base);
+  if(t.box&&typeof t.box==="object") Object.assign(t.box,{textX:0,textY:0});
+  const st=(t.style&&typeof t.style==="object")?t.style:null;
+  if(st) Object.keys(st).forEach(k=>{ if(st[k]&&typeof st[k]==="object"&&!Array.isArray(st[k])) st[k]=Object.assign({},OPT_TEXT,st[k]); });
+  if(type==="scripture"){ if(st) st.vnum=Object.assign({},OPT_TEXT,VNUM_DEF); t.scr=Object.assign({},OPT_SCR); }
+  return t;
+}
 function sanitizeElement(raw){
   if(!raw||typeof raw!=="object")return null;
   if(ADD_TYPES.indexOf(raw.type)<0)return null;         // unknown type -> drop it
   const base=createElement(raw.type);
   // Allowlist the keys from a FRESHLY BUILT element of this type, so the list
   // maintains itself as features are added and anything a file invented is
-  // dropped rather than merged into live state.
-  const allowed=new Set(Object.keys(base).concat(["id","type"]));
+  // dropped rather than merged into live state. The template adds the settings that
+  // are only there once set (sanitizeTemplate); the element itself starts from `base`.
+  const tmpl=sanitizeTemplate(base,raw.type);
+  const allowed=new Set(Object.keys(tmpl).concat(["id","type"]));
   const filtered={};
   // Allowlisting key NAMES is not enough — a file can carry the right key with the
   // wrong TYPE (a number or object where a colour string belongs), which then reaches
@@ -2007,7 +2028,7 @@ function sanitizeElement(raw){
   Object.keys(raw).forEach(k=>{
     if(!allowed.has(k))return;
     if(k==="id"||k==="type"){ filtered[k]=raw[k]; return; }
-    const c=coerce(raw[k],base[k]);
+    const c=coerce(raw[k],tmpl[k]);
     if(c!==undefined) filtered[k]=c;
   });
   const e=deepMerge(base,filtered);
@@ -5764,8 +5785,22 @@ if(!isOutput){
   // The layer a step changed, so Undo shows what it put back.
   function stepFocus(a,b){
     const A=new Map((a.elements||[]).filter(Boolean).map(e=>[e.id,JSON.stringify(e)]));
-    for(const e of (b.elements||[])){ if(!e) continue; const was=A.get(e.id); if(was===undefined||was!==JSON.stringify(e)) return e.id; }
+    for(const e of (b.elements||[])){ if(!e) continue; const was=A.get(e.id);
+      if(was===undefined) return e.id;
+      if(was!==JSON.stringify(e)) return wornFocus(JSON.parse(was),e,b)||e.id; }
     return null;
+  }
+  // A step that only fine-tuned the look a linked lower third wears (Move text, a size, an
+  // effect) changed its FRAME's attach list, not the layer: Undo shows the layer wearing it,
+  // the one being edited, rather than jumping to the frame. Attaching or detaching (the list
+  // itself changes) still shows the frame.
+  function wornFocus(p,q,cfg){
+    const bare=(x)=>JSON.stringify(Object.assign({},x,{attach:0}));
+    if(bare(p)!==bare(q)) return null;
+    const P=Array.isArray(p.attach)?p.attach:[], Q=Array.isArray(q.attach)?q.attach:[];
+    if(P.length!==Q.length||Q.some((x,i)=>!x||!P[i]||x.to!==P[i].to)) return null;
+    const ch=Q.filter((x,i)=>JSON.stringify(x)!==JSON.stringify(P[i]));
+    return (ch.length===1&&(cfg.elements||[]).some(e=>e&&e.id===ch[0].to))?ch[0].to:null;
   }
   function histGo(back){
     if(!uCur) return false;
