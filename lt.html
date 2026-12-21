@@ -98,6 +98,7 @@
   .h-items{display:flex;flex-direction:column;gap:.32em}
   .h-chip{display:flex;align-items:center;gap:.55em;border-radius:8px;will-change:transform,opacity}
   .h-chip .bar{width:4px;align-self:stretch;border-radius:3px;flex:none}
+  .h-chip .h-tr{font-size:.62em;font-weight:500;opacity:.72;letter-spacing:.08em;margin-left:.2em;text-transform:none}
 
   /* selection + handles (preview only) */
   .lt-el.interactive{cursor:move}
@@ -2003,6 +2004,10 @@ const ANIM_CHOICES=[["fade","Fade"],["slide-up","Slide up"],["slide-down","Slide
 const ADD_TYPES=["scripture","reference","name","sermonTitle","bulletList","history","eventList","text","media","clock","qr","logo"];
 // Types whose text can shrink to fit their box (see fitText in makeElRenderer).
 const FIT_TYPES=["scripture","reference","name","sermonTitle","text","bulletList","logo"];
+// A typical verse (about 180 letters, KJV: longer than three verses in four). A scripture is
+// sized so this fits, and every verse that fits at that size gets it: one size from slide to
+// slide (see fitText0).
+const STEADY_SAMPLE="For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life. For God sent not his Son into the world";
 // Types that can scroll as a ticker / credits-roll. Shared by setText (which decides
 // whether to hand off to renderMarquee) and applyBox (which needs the same answer one
 // step EARLIER, from the config alone).
@@ -3816,24 +3821,33 @@ function ppUrl(host,port,path){
   if(location.protocol==="file:") return target;            // direct
   return relayBase()+"/pp?target="+encodeURIComponent(target); // via relay proxy (no CORS)
 }
+/* The slide layer's state, read the same way as every other layer (layerOn). `!!layers.slide`
+   read an object-shaped entry ({slide:{active:false}}) as ON forever, so F1 / F2 in
+   ProPresenter never took anything down on such a build; a string "false" did the same. */
 function slideLayerActive(layers){
   if(layers==null) return null;
   if(layers.data!==undefined) return slideLayerActive(layers.data);
   if(Array.isArray(layers)){
-    for(const x of layers){ const nm=(x.name||x.id||x.layer||"").toString().toLowerCase();
-      if(nm==="slide"||nm==="slides") return !!(x.status??x.active??x.value??x.on??x.enabled); }
+    for(const x of layers){ const nm=(x&&(x.name||x.id||x.layer)||"").toString().toLowerCase();
+      if(nm==="slide"||nm==="slides") return layerOn(x); }
     return null;
   }
   if(typeof layers==="object"){
-    if("slide" in layers) return !!layers.slide;
-    if("Slide" in layers) return !!layers.Slide;
+    for(const k of ["slide","Slide","slides"]) if(k in layers){ const v=layerOn(layers[k]); if(v!==null) return v; }
   }
   return null;
 }
+// One layer's on/off: a boolean, 0 / 1, "true" / "off", or an object carrying one of those.
+// null = can't tell.
+function layerOn(v){ if(typeof v==="boolean")return v;
+  if(typeof v==="number")return v!==0;
+  if(typeof v==="string"){ const s=v.trim().toLowerCase();
+    if(/^(true|on|yes|active|enabled|1)$/.test(s))return true;
+    if(/^(false|off|no|inactive|disabled|cleared|0)$/.test(s))return false; return null; }
+  if(v&&typeof v==="object")return layerOn(v.status??v.active??v.value??v.on??v.enabled??v.state);
+  return null; }
 // True when EVERY visual layer is inactive (i.e. ProPresenter "Clear All" / F1).
 // Audio is ignored (background music doesn't count as on-screen content).
-function layerOn(v){ if(typeof v==="boolean")return v;
-  if(v&&typeof v==="object")return !!(v.status??v.active??v.value??v.on??v.enabled); return null; }
 function allLayersClear(layers){
   if(layers==null) return null;
   if(layers.data!==undefined) return allLayersClear(layers.data);
@@ -4096,6 +4110,22 @@ function createPP(opts){
   // separately from unrecognised-shape reads — see the degrade-to-text-mode branch in tick().
   let layerFails=0;
   const UNKNOWN_LAYERS_LIMIT=3;
+  /* TEXT MODE IS NEVER FOR GOOD.
+     Three odd layer readings in a row (ProPresenter starting up, a 200 with an error body)
+     used to switch the layer check off for the rest of the session. In text mode the only
+     clear is "no slide text", and ProPresenter keeps the slide's text after F1 / F2, so from
+     then on neither key took the scripture down; only a slide with no words (or one outside
+     the layer's group) did, until the app was restarted. Now text mode asks again every few
+     seconds, and the first reading it understands puts the layer check back. */
+  const LAYERS_RETRY_MS=(typeof window!=="undefined"&&Number(window.LT_LAYERS_RETRY_MS))||4000;   // a test may shorten it
+  let layersRetryAt=0;
+  // the last layers answer as ProPresenter sent it, for Setup and the computer tabs
+  let layersRaw="";
+  /* With no layer reading (text mode), a presentation that WAS live and now isn't is a clear:
+     on ProPresenter 21 F1 and F2 both empty /v1/presentation/active while the slide's text
+     stays. Armed only once this rig has reported a live presentation, so a build that never
+     fills the field can't read as cleared. */
+  let presSeen=false, presText="";
 
   // No timeout on a fetch means one request that never settles stalls the feed
   // forever while the console still says "Connected". Abort well inside the poll
@@ -4127,16 +4157,23 @@ function createPP(opts){
       // A failed slide poll (network blip / PP busy) must NOT blank the on-air verse:
       // hold the last good state and try again next tick.
       if(!slideOk){ return; }
-      if(supportsLayers){
+      const probing=!supportsLayers && Date.now()>=layersRetryAt;
+      if(supportsLayers||probing){
         let layerOkThisTick=false;
         try{ const lr=await ppGet("/v1/status/layers",sig);
           if(lr.ok){ const lj=await lr.json(); const a=slideLayerActive(lj);
-            if(a===null){ if(++unknownLayers>=UNKNOWN_LAYERS_LIMIT) supportsLayers=false; }
-            else { unknownLayers=0; active=a; allClr=allLayersClear(lj); layersMap=normLayers(lj); lastActive=active; lastAllClr=allClr; lastLayers=layersMap; layerOkThisTick=true; } }
-          else layerFails++;                 // a 404 / 500 / 502 IS a failure, not a shrug
-        }catch(e){ layerFails++; }           // abort (the watchdog above), timeout, socket reset
+            try{ layersRaw=JSON.stringify(lj).slice(0,240); }catch(e){ layersRaw="?"; }
+            if(a===null){ if(probing) layersRetryAt=Date.now()+LAYERS_RETRY_MS;
+              else if(++unknownLayers>=UNKNOWN_LAYERS_LIMIT){ supportsLayers=false; layersRetryAt=Date.now()+LAYERS_RETRY_MS; } }
+            else { supportsLayers=true; unknownLayers=0; active=a; allClr=allLayersClear(lj); layersMap=normLayers(lj); lastActive=active; lastAllClr=allClr; lastLayers=layersMap; layerOkThisTick=true; } }
+          else { layerFails++; layersRaw="HTTP "+lr.status; }   // a 404 / 500 / 502 IS a failure, not a shrug
+        }catch(e){ layerFails++; layersRaw=(e&&e.name==="AbortError")?"timed out":"no answer"; }   // abort (the watchdog above), timeout, socket reset
         if(!running || myGen!==gen) return;
-        if(layerOkThisTick) layerFails=0;
+        if(!supportsLayers){
+          // still in text mode: this was only a probe, ask again in a few seconds
+          if(!layerOkThisTick){ layersRetryAt=Date.now()+LAYERS_RETRY_MS; active=null; allClr=null; }
+        }
+        else if(layerOkThisTick) layerFails=0;
         else if(layerFails>=UNKNOWN_LAYERS_LIMIT){
           /* A STALE "the slide layer is off" must never keep asserting a clear.
              Holding the last good reading is right for ONE bad tick, but if the layers
@@ -4222,7 +4259,12 @@ function createPP(opts){
         if(!running || myGen!==gen) return;
       }
       // clear when layer inactive (preferred) OR no text;  clearAll = every visual layer off (F1)
-      const cleared = (active===false) || (active===null && !slideText.trim());
+      if(presPop===true && slideText.trim()) presSeen=true;
+      // NEW words arriving with no presentation: this rig puts slides up without one (the
+      // Bible panel, say), so an empty presentation field means nothing here. Disarm.
+      else if(presPop===false && slideText.trim() && slideText!==presText) presSeen=false;
+      presText=slideText;
+      const cleared = (active===false) || (active===null && (!slideText.trim() || (presSeen && presPop===false)));
       const clearAll = (allClr===true);
       const _wasSlideOn=prevSlideOn;      // capture BEFORE noteLayerEvidence advances it
       noteLayerEvidence(layersMap, active===true);
@@ -4238,11 +4280,11 @@ function createPP(opts){
       // allOffSure: an all-off reading we can actually ATTRIBUTE to Clear All, because
       // something besides the slide was on screen a moment ago and went down with it. When
       // false the two keys are indistinguishable — see sawNonSlide.
-      const signals = { layers:layersMap, presPopulated:presPop, allOff:clearAll,
+      const signals = { layers:layersMap, presPopulated:presPop, allOff:clearAll, raw:layersRaw, textMode:!supportsLayers,
                         allOffSure: clearAll && sawNonSlide,
                         presTells: presTells,
                         group:slideGroup, label:slideLabel };
-      const sigKey = active+"|"+presPop+"|"+JSON.stringify(layersMap||0);
+      const sigKey = active+"|"+presPop+"|"+JSON.stringify(layersMap||0)+"|"+layersRaw+"|"+supportsLayers;
       // Callback exceptions are contained: a render error must never stop the feed.
       if(sigKey!==lastSigKey){ lastSigKey=sigKey; try{ opts.onSignals && opts.onSignals(signals); }catch(e){} }
       // group/label are part of the key: moving between two slides that share the same TEXT
@@ -4391,7 +4433,7 @@ function createPP(opts){
   }
   return {
     connect(h,p,ms){ this.stop(); host=normPPAddr(h).host;port=p;pollMs=ms||200;running=true;supportsLayers=true;unknownLayers=0;layerFails=0;sawNonSlide=false;prevSlideOn=false;presTells=false;
-      lastKey="";lastSigKey="";lastActive=null;lastAllClr=null;lastLayers=null;lastPres=null;
+      lastKey="";lastSigKey="";lastActive=null;lastAllClr=null;lastLayers=null;lastPres=null;layersRetryAt=0;layersRaw="";presSeen=false;presText="";
       // A reconnect must re-offer the deck's labels: presSig is what suppresses a repeat
       // fire, and without clearing it a fresh connect to the same deck would leave the
       // dropdown empty until the operator changed presentations.
@@ -4402,7 +4444,9 @@ function createPP(opts){
       const myGen=++gen; tick(myGen); loadLibrary(myGen); },
     stop(){ running=false; gen++; if(timer){clearTimeout(timer);timer=null;} },
     setWantTimers(b){ wantTimers=!!b; },
-    layersSupported(){return supportsLayers;}
+    layersSupported(){return supportsLayers;},
+    // what the last /v1/status/layers answer was, for Setup and the computer tabs
+    layersRaw(){return layersRaw;}
   };
 }
 
@@ -5010,12 +5054,15 @@ function makeElRenderer(){
 
   function buildChip(){ const chip=el("div",{class:"h-chip"});
     chip.append(el("span",{class:"bar"}),el("span",{class:"tx"})); return chip; }
-  function styleChip(node,ref,d,newest,st){
+  function styleChip(node,it,d,newest,st){
+    const ref=typeof it==="string"?it:((it&&it.ref)||""), tr=(it&&typeof it==="object"&&it.tr)||"";
     node.style.background=tok(d.chipBg)||"#0b1220cc"; node.style.padding=".3em .6em";
     const bar=node.querySelector(".bar"),tx=node.querySelector(".tx");
     const acc=tok(d.accentColor)||"#c9a24b";
     bar.style.background=newest?acc:hexA(acc,.5);
     tx.textContent=ref; const sty=Object.assign({},st.item); if(newest)sty.weight="700"; typeCss(tx,sty);
+    // the Bible version each verse was read from (it can change verse to verse); off with showTr:false
+    if(tr&&d.type==="history"&&d.showTr!==false) tx.append(" ",el("span",{class:"h-tr",text:tr}));
   }
   function chipIn(node,mode,dur,ease,d){
     if(dur<=0||mode==="none"){ node.style.opacity="1"; node.style.transform=""; return; }
@@ -5057,7 +5104,7 @@ function makeElRenderer(){
     // (re)style each chip incl. newest highlight + typography (no re-animation)
     win.forEach((it,i)=>{ const c=histChips.find(x=>x.id===it.id); if(!c)return;
       const newest=(d.content.order==="new")?(i===0):(i===win.length-1);
-      styleChip(c.node,it.ref,d,newest,st); });
+      styleChip(c.node,it,d,newest,st); });
     // PLAY: FLIP existing chips from old position to new
     histChips.forEach(c=>{ if(newOnes.indexOf(c)>=0)return;
       const last=c.node.offsetTop; const first=firstPos.has(c.id)?firstPos.get(c.id):last; const dy=first-last;
@@ -5081,7 +5128,7 @@ function makeElRenderer(){
      not merely inside its outline. A binary search on one scale factor keeps the parts in
      proportion (the reference stays smaller than the verse). Nothing to measure (no layout —
      jsdom, or an element with no size yet) leaves the text exactly as typeCss set it. */
-  let fitSig="", fitF=1, fitLast=null;
+  let fitSig="", fitF=1, fitLast=null, steadySig="", steadyF=1;
   function fitText(d){
     const pm=[...content.querySelectorAll("[data-pmove]")], tf=pm.map(n=>n.style.transform), was=content.classList.contains("pmoved");
     pm.forEach(n=>{ n.style.transform=""; }); content.classList.remove("pmoved");
@@ -5097,7 +5144,17 @@ function makeElRenderer(){
     const reclamp=()=>clamped.forEach(n=>{ n.classList.add("clamp"); n.style.display="-webkit-box"; });
     const base=nodes.map(n=>parseFloat(n.style.fontSize)||0);
     const set=(f)=>nodes.forEach((n,i)=>{ n.style.fontSize=(Math.round(base[i]*f*10)/10)+"px"; });
-    const over=()=>content.scrollHeight>content.clientHeight+1||content.scrollWidth>content.clientWidth+1;
+    /* Over = the words run past the box's padding. scrollHeight sees that only for a
+       top-aligned box: a bottom- or centre-aligned one grows UPWARD, into the top padding and
+       past the top edge, and scrollHeight never counts it. So a long verse on a plate aligned
+       to the bottom was never shrunk at all. Also look for any text above the padding's top. */
+    const over=()=>{
+      if(content.scrollHeight>content.clientHeight+1||content.scrollWidth>content.clientWidth+1) return true;
+      const r=content.getBoundingClientRect(); if(!r.height) return false;
+      const k=r.height/(content.offsetHeight||r.height)||1;          // the stage is scaled
+      const top=r.top+(parseFloat(getComputedStyle(content).paddingTop)||0)*k-1;
+      return nodes.some(n=>{ if(n.style.display==="none") return false; const nr=n.getBoundingClientRect(); return nr.height>0&&nr.top<top; });
+    };
     unclamp();
     // the same words in the same box come out the same: reuse the last answer (renderAll runs
     // every second while a clock is on screen, and every search forces a few layouts)
@@ -5106,11 +5163,34 @@ function makeElRenderer(){
     const sig=content.textContent+"|"+nodes.map(n=>n.style.cssText).join("\u00a6")+"|"+content.clientWidth+"x"+content.clientHeight+"|"+d.fit.min;
     if(sig===fitSig){ set(fitF); if(!over()) return; }
     fitSig=sig; fitF=1;
-    if(!over()) return;                                  // it already fits at full size
     const min=Math.max(0.3,Math.min(1,(Number(d.fit.min)||55)/100));
+    /* ONE SIZE FOR EVERY VERSE. Fitting each verse as big as it will go made a short verse
+       big and the next, longer one small: the size changed on every slide. A scripture is
+       now sized once, for a typical verse (STEADY_SAMPLE, about 220 letters) in this box
+       with these styles, and every verse that fits at that size gets exactly that size; only
+       a verse too long for it goes smaller. The answer depends on the box and styles alone,
+       so it is worked out once and kept (steadySig). fit.steady:false = the old way. */
+    let cap=1;
+    if(d.type==="scripture"&&d.fit.steady!==false){
+      const body=content.querySelector(".r-body");
+      if(body&&body.style.display!=="none"){
+        const ssig=nodes.map(n=>n.style.cssText).join("\u00a6")+"|"+((content.querySelector(".r-ref")||{}).textContent||"").length+"|"+content.clientWidth+"x"+content.clientHeight+"|"+d.fit.min;
+        if(ssig!==steadySig){
+          steadySig=ssig;
+          const keep=[...body.childNodes]; body.textContent=STEADY_SAMPLE;
+          set(1); let f=1;
+          if(over()){ set(min); if(over()) f=min; else { let lo=min, hi=1; for(let i=0;i<7;i++){ const mid=(lo+hi)/2; set(mid); if(over()) hi=mid; else lo=mid; } f=lo; } }
+          body.textContent=""; keep.forEach(n=>body.appendChild(n));
+          steadyF=f;
+        }
+        cap=steadyF;
+      }
+    }
+    set(cap); fitF=cap;
+    if(!over()) return;                                  // it fits at the steady (or full) size
     set(min);
     if(over()){ fitF=min; reclamp(); return; }           // too long even at the smallest: clip as before
-    let lo=min, hi=1;
+    let lo=min, hi=cap;
     for(let i=0;i<7;i++){ const mid=(lo+hi)/2; set(mid); if(over()) hi=mid; else lo=mid; }
     set(lo); fitF=lo;
   }
@@ -6043,14 +6123,17 @@ if(isOutput){
   try{
     const sv=JSON.parse(localStorage.getItem(HIST_LS)||"null");
     if(sv&&Array.isArray(sv.list)&&Date.now()-Number(sv.t)<HIST_TTL){
-      sv.list.forEach(ref=>{ if(typeof ref==="string"&&ref) history.push({id:++histId,ref}); });
+      // a reference, or {r, t} with the Bible version it was read from
+      sv.list.forEach(x=>{ if(typeof x==="string"&&x) history.push({id:++histId,ref:x});
+        else if(x&&typeof x.r==="string"&&x.r) history.push({id:++histId,ref:x.r,tr:String(x.t||"")}); });
       if(history.length){ everShown=true; stage.setHistory(history); stage.setHeaderHold(true); }
     }
   }catch(e){}
   { const setHist=stage.setHistory;
-    let saved=JSON.stringify(history.map(h=>h.ref));
+    const keep=(x)=>x.tr?{r:x.ref,t:x.tr}:x.ref;
+    let saved=JSON.stringify(history.map(keep));
     stage.setHistory=(h)=>{ setHist(h);
-      const now=JSON.stringify(history.map(x=>x.ref).slice(-200));
+      const now=JSON.stringify(history.map(keep).slice(-200));
       if(now===saved) return; saved=now;
       try{ localStorage.setItem(HIST_LS,JSON.stringify({t:Date.now(),list:JSON.parse(now)})); }catch(e){} }; }
   function histWantsClear(){ return (program&&program.elements||[]).some(e=>e&&e.type==="history"&&e.clearOnAll!==false); }
@@ -6104,7 +6187,7 @@ if(isOutput){
     // fought twice already. The header comes back with the next real entry.
     if(sc&&sc.ref&&sc.ref!==histSkipRef) everShown=true;
     stage.setHeaderHold(everShown);
-    if(sc){ stage.setLive(sc); if(sc.ref){ lastLiveRef=sc.ref; pushHist(sc.ref); } }    // set live first, then log (clean exclude-live)
+    if(sc){ stage.setLive(sc); if(sc.ref){ lastLiveRef=sc.ref; pushHist(sc.ref,sc.translation); } }    // set live first, then log (clean exclude-live)
     else { lastLiveRef=""; stage.setLive({ref:"",body:text.trim(),translation:"",rawText:text.trim()}); } // non-scripture slide
   }
   /* histSkipRef: the verse that was ON SCREEN when the operator cleared the list by hand.
@@ -6115,10 +6198,10 @@ if(isOutput){
      emptied repopulates itself with the verse still on screen. Cleared as soon as any OTHER
      reference appears, so the next verse logs normally. */
   let histSkipRef="";
-  function pushHist(ref){ if(!ref)return;
+  function pushHist(ref,tr){ if(!ref)return; tr=tr||"";
     if(ref===histSkipRef) return;
     histSkipRef="";
-    const last=history[history.length-1]; if(last&&last.ref===ref)return; history.push({id:++histId,ref}); stage.setHistory(history); }
+    const last=history[history.length-1]; if(last&&last.ref===ref&&(last.tr||"")===tr)return; history.push({id:++histId,ref,tr}); stage.setHistory(history); }
   let lastLiveRef="";
 
   const dataFeed=createDataFeed((v)=>stage.setVars(v));
@@ -6639,8 +6722,8 @@ if(!isOutput){
   // and a logo the operator armed but that F1 has since taken down must not keep saying
   // "● ON AIR". Rendering still gates on the stage's own copy, not this one.
   let _clearKind="none";
-  function pushLog(ref){ if(!ref)return; const last=liveLog[liveLog.length-1]; if(last&&last.ref===ref)return;
-    liveLog.push({id:++logId,ref}); pvStage.setHistory(pvLog()); pgStage.setHistory(liveLog); }
+  function pushLog(ref,tr){ if(!ref)return; tr=tr||""; const last=liveLog[liveLog.length-1]; if(last&&last.ref===ref&&(last.tr||"")===tr)return;
+    liveLog.push({id:++logId,ref,tr}); pvStage.setHistory(pvLog()); pgStage.setHistory(liveLog); }
   // "Add test verse" is for styling the list: Preview only. On Program it read ON AIR while
   // OBS - whose list comes from ProPresenter alone - showed nothing at all.
   let testLog=[];
@@ -6871,7 +6954,10 @@ if(!isOutput){
   }
   // live readout of the clear-detection signals (layer states + presentation status) for the Clear Behavior panel
   let _lastSignals=null;
-  function renderClearDiag(s){ if(s)_lastSignals=s; const box=$("clearDiag"); if(!box||!_lastSignals)return;
+  function renderClearDiag(s){ if(s)_lastSignals=s;
+    // what ProPresenter's layer status said, word for word (Setup, and the computer tabs)
+    const rw=$("stLayRaw"); if(rw&&_lastSignals) rw.textContent=_lastSignals.raw||"\u2014";
+    const box=$("clearDiag"); if(!box||!_lastSignals)return;
     const m=_lastSignals.layers||{};
     const chip=(n)=>{ const on=m[n]===true; return '<span style="display:inline-block;padding:2px 7px;margin:2px;border-radius:6px;font-family:var(--mono,monospace);font-size:11px;'+(on?'color:#06210f;background:#48e08a;font-weight:700':'color:var(--muted,#8aa);background:rgba(255,255,255,.05)')+'">'+n+'</span>'; };
     const names=["slide","media","props","messages","announcements","audio","video_input"];
@@ -6956,7 +7042,7 @@ if(!isOutput){
     _lastLive={seen:true,data:liveData,blank:blankSlide};
     pgStage.setLive(liveData,blankSlide); setTally({el:$("pgTitle")}, !!liveData);
     if(liveMode){ pvStage.setLive(liveData,blankSlide); setTally(pvMonTally,!!liveData); }
-    if(sc&&sc.ref)pushLog(sc.ref);                               // log AFTER setLive (clean exclude-live)
+    if(sc&&sc.ref)pushLog(sc.ref,sc.translation);                // log AFTER setLive (clean exclude-live)
     // On any clear the running list empties; the header stays through a Clear Slide and hides
     // on a Clear All (full clear) so nothing floats on air. On PP 21.2 the discriminator is
     // the MEDIA layer, not presentation/active — see migrateClearRule.
@@ -6999,7 +7085,7 @@ if(!isOutput){
     }
     renderLogoRow();   // an armed-but-cleared logo must stop claiming "ON AIR"
     $("stSlide")&&($("stSlide").textContent=text?(text.length>42?text.slice(0,42)+"\u2026":text):"(clear)");
-    $("stLayer")&&($("stLayer").textContent=active===null?"n/a (text mode)":active?"slide ON":"slide CLEAR");
+    $("stLayer")&&($("stLayer").textContent=active===null?"n/a (text mode) \u2014 checking again":active?"slide ON":"slide CLEAR");
     const on=(active===null)?!!text:!!active;
     $("opSlideTxt")&&($("opSlideTxt").textContent=text?(text.length>34?text.slice(0,34)+"\u2026":text):"(clear)");
     const air=$("opAir"); if(air){ air.classList.toggle("live",on); const at=$("opAirTxt"); if(at)at.textContent=on?"ON AIR":"STANDBY"; }
@@ -9762,8 +9848,12 @@ if(!isOutput){
       const f=Object.assign({on:false,min:55},d.fit||{});
       const minRow=rowRange("Smallest it may get",f.min,30,100,5,"%",(v)=>{ d.fit=Object.assign({},f,d.fit||{},{min:v}); onCh(); });
       minRow.style.display=f.on?"":"none";
+      // scripture: one size for every verse (fitText0's steady size), on unless turned off
+      const steadyRow=d.type==="scripture"?rowToggle("Same size for every verse",f.steady!==false,(v)=>{ d.fit=Object.assign({},f,d.fit||{},{steady:v}); onCh(); }):null;
+      if(steadyRow){ steadyRow.title="Sized so a typical verse fits, and every verse that fits gets that one size. Only a verse too long for the graphic goes smaller. Off: each verse as big as it will go."; steadyRow.style.display=f.on?"":"none"; }
       nodes.push(group("Fit long text",[
-        rowToggle("Shrink text to fit inside the graphic",f.on,(v)=>{ d.fit=Object.assign({},f,d.fit||{},{on:v}); minRow.style.display=v?"":"none"; onCh(); }),
+        rowToggle("Shrink text to fit inside the graphic",f.on,(v)=>{ d.fit=Object.assign({},f,d.fit||{},{on:v}); minRow.style.display=v?"":"none"; if(steadyRow) steadyRow.style.display=v?"":"none"; onCh(); }),
+        steadyRow,
         minRow,
         el("div",{class:"hint",text:"A long verse or quote gets smaller until all of it fits inside this layer's box (inside its padding), so it never spills past the graphic. Past the smallest size it is cut off as before. While this is on, Max lines is ignored."})
       ]));
@@ -10366,6 +10456,7 @@ if(!isOutput){
         split(rowRange("Max items",c.max,1,12,1,"",(v)=>{c.max=v;onCh();}),
               rowSelect("Order",c.order,[["new","Newest first"],["old","Oldest first"]],(v)=>{c.order=v;onCh();})),
         rowToggle("Show only prior verses (hide the one on screen now)",!!d.excludeLive,(v)=>{d.excludeLive=v;onCh();}),
+        rowToggle("Show each verse's Bible version (KJV, NIV\u2026)",d.showTr!==false,(v)=>{d.showTr=v;onCh();}),
         rowToggle("Clear this list on ProPresenter Clear All (F1)",d.clearOnAll!==false,(v)=>{d.clearOnAll=v;onCh();}),
         el("p",{class:"hint",text:"F2 / Clear Slide takes the verse off air and leaves this list up, contents and all. F1 (Clear All) empties it and drops the heading. Note: ProPresenter only distinguishes the two when something besides the slide is on screen (e.g. a background layer) — see Clear Behavior."}),
         el("div",{class:"gh gsub",text:"List transition"}),
@@ -10512,7 +10603,10 @@ if(!isOutput){
         statLine("Status","stStatus","Not connected"),
         statLine("Slide","stSlide","\u2014"),
         (()=>{ const r=statLine("Clear detect","stLayer","\u2014");
-          r.title="How the app sees ProPresenter's clear keys. \u201cn/a (text mode)\u201d means this version doesn't report layers, so the app watches for empty slide text instead.";
+          r.title="How the app sees ProPresenter's clear keys. \u201cn/a (text mode)\u201d means ProPresenter's layer status can't be read right now, so the app watches for empty slide text instead, and asks for the layers again every few seconds.";
+          return r; })(),
+        (()=>{ const r=statLine("Layers say","stLayRaw",(_lastSignals&&_lastSignals.raw)||"\u2014");
+          r.title="ProPresenter's own answer to \u201cwhich layers are on\u201d, as it came. After F1 or F2 in ProPresenter, slide should read false.";
           return r; })(),
         el("p",{class:"hint",id:"ppHelp",style:"display:none"})]),
       el("div",{class:"grp"},[el("div",{class:"gh",text:"Clear keys (F1 / F2) and the verse list"}),
@@ -11457,8 +11551,11 @@ if(!isOutput){
     const t=(id)=>{ const n=$(id); return n?String(n.textContent||"").trim().slice(0,80):""; };
     const pd=$("opConnDot"), op=$("relayPill");
     return {pp:t("opConnTxt"),ppOk:!!(pd&&/\bok\b/.test(pd.className)),obs:t("relayTxt"),obsOk:!!(op&&/\bon\b/.test(op.className)),
-      slide:t("opSlideTxt"),v:String((window.ltDesktop&&window.ltDesktop.version)||"")};
+      slide:t("opSlideTxt"),v:String((window.ltDesktop&&window.ltDesktop.version)||""),
+      // how this computer sees ProPresenter's clear keys, and the layer answer it is reading
+      clr:!_lastSignals?"":_lastSignals.textMode?"text mode":(_lastSignals.layers&&_lastSignals.layers.slide===true)?"slide ON":(_lastSignals.layers&&_lastSignals.layers.slide===false)?"slide CLEAR":"?",lay:String((_lastSignals&&_lastSignals.raw)||"").slice(0,240)};
   }
+  try{ window.ltCompStatus=compStatus; }catch(e){}     // what the computer tabs report (and tests read)
   // The settings "Copy settings to" carries: the clear keys, the clear rules and the pack choices.
   const COMP_CLEAR=["clearRule","clearLayer","pollMs","ambigList"];
   function compSettingsNow(){
