@@ -64,6 +64,13 @@
   .lt-content.va-top{justify-content:flex-start}
   .lt-content.va-bottom{justify-content:flex-end}
   .lt-content.marqfill{justify-content:center}
+  /* a line moved on its own (the reference, the verse) may go into the padding: the box still clips */
+  .lt-content.pmoved{overflow:visible}
+  /* Preview only: the line picked on its own (double-click the reference or the verse) */
+  .part-sel{position:absolute;pointer-events:none;z-index:2147482999;border:solid #4DA3FF;border-radius:3px;
+    box-shadow:0 0 0 1px rgba(0,0,0,.5);background:rgba(77,163,255,.08)}
+  .part-sel .ps-tag{position:absolute;left:0;bottom:100%;background:#4DA3FF;color:#04101C;font-family:var(--mono);
+    font-weight:700;white-space:nowrap;line-height:1.25;border-radius:3px 3px 3px 0}
   .lt-shine{position:absolute;inset:0;z-index:3;pointer-events:none;display:none;overflow:hidden;border-radius:inherit}
   .lt-shine .gleam{position:absolute;top:-25%;bottom:-25%;left:0;width:38%;transform:translateX(-130%) skewX(-18deg);
     background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent)}
@@ -422,6 +429,11 @@
   .aline.aopts{gap:10px;flex-wrap:wrap}
   .aevery{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);cursor:pointer}
   .aevery input{margin:0}
+  .partpos{margin:2px 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line2)}
+  .partpos .partbtns{justify-content:space-between;margin-top:-2px}
+  .tgrp.psel{box-shadow:inset 3px 0 0 #4DA3FF}
+  .tgrp.psel>.gh{color:#4DA3FF}
+  .areset.on{border-color:#4DA3FF;color:#4DA3FF}
   .areset{border:1px solid var(--line2);background:transparent;color:var(--muted);border-radius:7px;font-size:11.5px;padding:2px 8px;cursor:pointer}
   .areset:hover{color:var(--ink);border-color:var(--pvline)}
   .areset:disabled{opacity:.45;cursor:default;color:var(--muted);border-color:var(--line2)}
@@ -2094,7 +2106,7 @@ function safeName(s){ return String(s||"graphic").replace(/[^\w\- ]+/g,"").trim(
    third wears while its frame is up (the words stayed put however far Move text was set), a
    pack or preset look from a card's Look list, "Same as" another layer, a look file. */
 const OPT_TEXT={stroke:0,strokeColor:"",shadow:false,shadowColor:"",shadowAlpha:0,shadowBlur:0,shadowX:0,shadowY:0,
-  glow:false,glowColor:"",glowAlpha:0,glowSize:0,opacity:0,word:0,space:0,case:""};
+  glow:false,glowColor:"",glowAlpha:0,glowSize:0,opacity:0,word:0,space:0,case:"",dx:0,dy:0,align:""};
 const OPT_SCR={refPos:"",quotes:false,trWrap:"",trPos:"",trSize:0,trOpacity:0,trColor:"",
   vn:"",vnPos:"",vnFirst:false,vnBreak:false,red:false,redColor:""};
 function sanitizeTemplate(base,type){
@@ -2182,6 +2194,20 @@ function cleanAttachLook(l,type){
 const LOOK_LINES={scripture:{main:"body",small:"ref"},reference:{main:null,small:"ref"},
   name:{main:"name",small:"title"},sermonTitle:{main:"title",small:"sub"},
   text:{main:"text",small:null},bulletList:{main:"item",small:"heading"}};
+/* The lines of a layer that move on their own: the reference and the verse, a name and its
+   title, a title and its subtitle. Each is [its text style's key, what it is called, its node
+   in the renderer]. A line's place is three keys on its own text style: dx / dy (stage pixels
+   from where the graphic puts it) and align ("" follows the graphic's Align, else left /
+   center / right). All optional, so a look made before them renders exactly as it did; being
+   on the style, they ride with the look everywhere a look goes (a Take, a preset, a worn
+   look, Copy look, Cloud sync). */
+const TEXT_PARTS={scripture:[["ref","Reference",".r-ref"],["body","Verse",".r-body"]],
+  name:[["name","Name",".n-name"],["title","Title",".n-title"]],
+  sermonTitle:[["title","Title",".s-title"],["sub","Subtitle",".s-sub"]],
+  logo:[["title","Logo text",".s-title"],["sub","Slogan",".s-sub"]]};
+const PART_MOVE_X=1000, PART_MOVE_Y=600;
+function partOf(type,key){ return (TEXT_PARTS[type]||[]).find(p=>p[0]===key)||null; }
+function partMoved(s){ return !!(s&&((+s.dx||0)||(+s.dy||0)||s.align)); }
 const LOOK_MAIN_WORD={scripture:"verse",reference:"reference",name:"name",sermonTitle:"title",text:"text",bulletList:"items"};
 // How the worn design is laid out on the target: picked per attachment, applied on top of it.
 const LOOK_FORMATS=[["","Like the design"],["big","Large %"],["bigc","Large %, centred"],
@@ -2192,7 +2218,8 @@ function convertDesign(part,fromType,toType){
   const S=part.style||{}, sm=F.main&&S[F.main], ss=F.small&&S[F.small];
   if(T.main){ const s=sm||ss; if(s) st[T.main]=Object.assign({},st[T.main],clone(s)); }
   if(T.small){
-    const s=ss||(sm&&Object.assign(clone(sm),{size:Math.max(12,Math.round((sm.size||40)*0.55)),maxLines:1}));
+    // a small line made from the main one starts where the graphic puts it, not where the main line was moved
+    const s=ss||(sm&&Object.assign(clone(sm),{size:Math.max(12,Math.round((sm.size||40)*0.55)),maxLines:1,dx:0,dy:0,align:""}));
     if(s) st[T.small]=Object.assign({},st[T.small],clone(s));
   }
   return {layout:clone(part.layout),box:clone(part.box),style:st};
@@ -4832,7 +4859,24 @@ function makeElRenderer(){
     wrap.append(track); content.append(wrap); marqTrack=track;
   }
 
+  /* A line moved on its own: a translate (so the lines around it stay where they are, and no
+     motion loop animates these nodes) and its own alignment. fitText measures with the moves
+     taken off, so moving the reference never shrinks the verse. */
+  function partPos(node,s){
+    const x=Math.round(+(s&&s.dx)||0), y=Math.round(+(s&&s.dy)||0), a=(s&&s.align)||"";
+    node.style.transform=(x||y)?"translate("+x+"px,"+y+"px)":"";
+    if(x||y) node.setAttribute("data-pmove",""); else node.removeAttribute("data-pmove");
+    node.style.alignSelf=a?({left:"flex-start",center:"center",right:"flex-end"}[a]||""):"";
+    node.style.textAlign=a&&({left:1,center:1,right:1}[a])?a:"";
+  }
   function setText(d,data){
+    setText0(d,data);
+    if(marqOn) return;
+    const st=d.style||{};
+    (TEXT_PARTS[d.type]||[]).forEach(([k,,sel])=>{ const n=content.querySelector(sel); if(n) partPos(n,st[k]); });
+    content.classList.toggle("pmoved",!!content.querySelector("[data-pmove]"));
+  }
+  function setText0(d,data){
     const t=d.type, st=d.style||{};
     const lt=d.loop&&d.loop.type;
     const canMarq=MARQ_TYPES.indexOf(t)>=0;
@@ -5039,6 +5083,11 @@ function makeElRenderer(){
      jsdom, or an element with no size yet) leaves the text exactly as typeCss set it. */
   let fitSig="", fitF=1, fitLast=null;
   function fitText(d){
+    const pm=[...content.querySelectorAll("[data-pmove]")], tf=pm.map(n=>n.style.transform), was=content.classList.contains("pmoved");
+    pm.forEach(n=>{ n.style.transform=""; }); content.classList.remove("pmoved");
+    try{ fitText0(d); } finally { pm.forEach((n,i)=>{ n.style.transform=tf[i]; }); if(was) content.classList.add("pmoved"); }
+  }
+  function fitText0(d){
     if(!d||!d.fit||!d.fit.on||FIT_TYPES.indexOf(d.type)<0||marqOn) { fitSig=""; return; }
     if(!(content.clientHeight>0&&content.clientWidth>0)) return;
     const nodes=[...content.querySelectorAll("*")].filter(n=>n.style&&/px$/.test(n.style.fontSize||"")&&n.style.display!=="none");
@@ -5170,6 +5219,10 @@ function makeElRenderer(){
       return {dur:du,t:Number(v.currentTime)||0,paused:!!v.paused,ended:!!endMode,end:endMode,failed,ready:v.readyState>=1,src:v.getAttribute("src")||""};
     },
     applyLayout, setLayout, applyZ, setText, replay,
+    // a line that moves on its own (TEXT_PARTS), as it is on screen now; null when the layer
+    // has no such line, it is a ticker, or the line is empty
+    partNode(key){ const p=def&&partOf(def.type,key); if(!p||marqOn) return null;
+      const n=content.querySelector(p[2]); return n&&n.style.display!=="none"?n:null; },
     showContent(d,data){ this.update(d); show(d,data); },
     hide(){ hide(); },
     isVisible(){return visible;},
@@ -5484,6 +5537,7 @@ function createStage(scaler,opts){
         r.showContent(withAttach(d), contentFor(d));
       } else { r.hide(); }
     });
+    if(selPart) drawPart();
   }
 
   function setConfig(next){
@@ -5501,7 +5555,8 @@ function createStage(scaler,opts){
         if(interactive) wireInteract(r); }
       r.update(d); r.setInteractive(interactive); r.setSelected(interactive&&d.id===selectedId);
     });
-    for(const [id,r] of renderers){ if(!ids.has(id)){ r.destroy(); renderers.delete(id); pressers.delete(r); } }
+    for(const [id,r] of renderers){ if(!ids.has(id)){ r.destroy(); renderers.delete(id); pressers.delete(r); partPressers.delete(r); } }
+    if(selPart){ const pd=(cfg.elements||[]).find(x=>x&&x.id===selPart.id); if(!pd||!partOf(pd.type,selPart.key)) selectPart(null); }
     // Re-append in config order. Only NEW renderers were ever appended, so an existing
     // element could not be restacked: "Move up/down" changed the list but not the DOM,
     // and since every element defaults to layer 0 (equal z-index) paint order IS DOM
@@ -5614,8 +5669,9 @@ function createStage(scaler,opts){
       const r=renderers.get(d.id); if(r&&r.isVisible())r.replay();
     });
   }
-  function select(id){ selectedId=id; renderers.forEach((r,eid)=>r.setSelected(interactive&&eid===id)); }
-  function setScale(s){ scale=s; }
+  function select(id){ selectedId=id; renderers.forEach((r,eid)=>r.setSelected(interactive&&eid===id));
+    if(selPart&&selPart.id!==id) selectPart(null); }
+  function setScale(s){ scale=s; if(selPart) drawPart(); }
   function defById(id){ return cfg.elements.find(e=>e.id===id); }
   // What a drag moves: a lower third wearing a frame's look moves THAT look (its slot in the
   // frame), unless the console says to edit its own; anything else moves its own layout.
@@ -5694,8 +5750,60 @@ function createStage(scaler,opts){
       try{ r.root.setPointerCapture&&r.root.setPointerCapture(e.pointerId); }catch(err){}
     }
     pressers.set(r,press);
-    r.root.addEventListener("pointerdown",(e)=>{ const t=pickPress(r,e); (pressers.get(t.r)||press)(e,t.h); });
+    /* A line of this layer picked on its own (double-click it): a press on it moves just
+       that line; a press on the layer's other line picks that one instead. The press is
+       measured from the line's own transform, so the line never jumps. */
+    let pk=null, porig=null, pcur=null, pgeo=null;
+    function partPress(e,key){
+      const d=defOf(r), n=r.partNode(key); if(!d||!n) return;
+      id=d.id; mode="pt"; pk=key; sx=e.clientX; sy=e.clientY; moved=false;
+      const m=/translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px/.exec(n.style.transform||"");
+      porig={x:m?+m[1]:0,y:m?+m[2]:0}; pcur={x:porig.x,y:porig.y}; pgeo=partGeom(r,n,porig);
+      e.preventDefault(); e.stopPropagation();
+      try{ r.root.setPointerCapture&&r.root.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    partPressers.set(r,partPress);
+    r.root.addEventListener("pointerdown",(e)=>{
+      if(selPart&&e.button===0&&!e.ctrlKey){
+        const pr=renderers.get(selPart.id), k=pr&&pr.isVisible()?partHitKey(pr,e):null;
+        if(k){ if(k!==selPart.key) selectPart(selPart.id,k); (partPressers.get(pr)||partPress)(e,k); return; }
+      }
+      if(selPart&&e.button!==2&&!e.ctrlKey) selectPart(null);   // a press anywhere else: back to the whole layer
+      const t=pickPress(r,e); (pressers.get(t.r)||press)(e,t.h); });
+    // double-click the reference or the verse (a name's title, a subtitle…): pick that line
+    r.root.addEventListener("dblclick",(e)=>{
+      const t=pickPress(r,e).r, d=defOf(t); if(!d||!TEXT_PARTS[d.type]) return;
+      const k=partHitKey(t,e); if(!k) return;
+      e.preventDefault(); e.stopPropagation(); selectPart(d.id,k);
+    });
     r.root.addEventListener("pointermove",(e)=>{
+      if(mode==="pt"){
+        if(!moved){ if(Math.abs(e.clientX-sx)<3&&Math.abs(e.clientY-sy)<3) return; moved=true; }
+        let mx=(e.clientX-sx)/scale, my=(e.clientY-sy)/scale;
+        if(e.shiftKey){ if(Math.abs(mx)>=Math.abs(my)) my=0; else mx=0; }
+        let x=porig.x+mx, y=porig.y+my, vx=[], hy=[];
+        const G=pgeo;
+        if(G&&snapOk(e)){ const thr=SNAP_PX/scale;
+          // the line's centre on the graphic's centre, its edges on the text area's edges, and
+          // on the edges and centre of the layer's other lines (to line the reference up with the verse)
+          const XS=[G.bx+G.bw/2,G.cx,G.cx+G.cw].concat(G.ox), YS=[G.by+G.bh/2,G.cy,G.cy+G.ch].concat(G.oy);
+          const ax=()=>[G.nx+x,G.nx+x+G.nw/2,G.nx+x+G.nw], ay=()=>[G.ny+y,G.ny+y+G.nh/2,G.ny+y+G.nh];
+          if(!(e.shiftKey&&mx===0)){ const b=nearestSnap(ax(),XS,thr); if(b) x+=b; vx=hits(ax(),XS); }
+          if(!(e.shiftKey&&my===0)){ const b=nearestSnap(ay(),YS,thr); if(b) y+=b; hy=hits(ay(),YS); }
+        }
+        // it stays inside the graphic, which would cut off anything past its edge
+        if(G){ const x0=G.bx-G.nx, x1=G.bx+G.bw-G.nx-G.nw, y0=G.by-G.ny, y1=G.by+G.bh-G.ny-G.nh;
+          if(x1>=x0) x=clampN(x,x0,x1); if(y1>=y0) y=clampN(y,y0,y1); }
+        x=Math.round(clampN(x,-PART_MOVE_X,PART_MOVE_X)); y=Math.round(clampN(y,-PART_MOVE_Y,PART_MOVE_Y));
+        pcur={x,y};
+        const n=r.partNode(pk);
+        if(n){ n.style.transform=(x||y)?"translate("+x+"px,"+y+"px)":""; n.setAttribute("data-pmove","");
+          const c=n.closest(".lt-content"); if(c) c.classList.add("pmoved"); }
+        const d=defOf(r), p=d&&partOf(d.type,pk);
+        if(G) showGuides(vx,hy,{x:G.nx+x,y:G.ny+y,w:G.nw,h:G.nh},(p?p[1]:pk)+"   X "+x+"   Y "+y);
+        drawPart();
+        return;
+      }
       if(!mode)return;
       // a click that wobbles a pixel or two selects; it does not move (or snap) the layer
       if(!moved){ if(Math.abs(e.clientX-sx)<3&&Math.abs(e.clientY-sy)<3) return; moved=true; }
@@ -5735,7 +5843,11 @@ function createStage(scaler,opts){
         showGuides(snap?hits(ex,T.xs):[],snap?hits(ey,T.ys):[],L,L.w+" \u00d7 "+L.h); }
       r.applyLayout({layout:L});
     });
-    function end(e){ hideGuides(); if(!mode)return; mode=null; dragLay=null; onChange&&onChange(); }
+    function end(e){ hideGuides(); if(!mode)return;
+      if(mode==="pt"){ mode=null; const k=pk; pk=null;
+        if(moved&&pcur&&opts.onPartMove) opts.onPartMove(id,k,pcur.x,pcur.y);
+        drawPart(); return; }
+      mode=null; dragLay=null; onChange&&onChange(); }
     r.root.addEventListener("pointerup",end);
     r.root.addEventListener("pointercancel",end);
     // right-click: the console's menu for this layer
@@ -5748,6 +5860,67 @@ function createStage(scaler,opts){
     });
   }
   function clampN(v,a,b){return Math.max(a,Math.min(b,v));}
+
+  /* ---- one line on its own ----
+     Double-click the reference or the verse on Preview and that line is picked by itself: a
+     blue outline with its name, a drag moves only that line (it snaps to the graphic's
+     centre and the text area's edges; Alt places freely, Shift keeps to one axis), and the
+     console's arrow keys nudge it. A press anywhere else, Esc, or another layer goes back to
+     the whole layer. The move is the line's own dx / dy, written by the console
+     (opts.onPartMove), which knows which look a linked lower third is wearing. */
+  let selPart=null, partEl=null;
+  const partPressers=new Map();
+  function defOf(r){ return (cfg&&cfg.elements||[]).find(x=>x&&renderers.get(x.id)===r)||null; }
+  // which of the layer's lines is under the pointer: the smallest one, so a reference moved
+  // over the verse is still the reference
+  function partHitKey(r,e){
+    const d=defOf(r); if(!d||!r.partNode) return null;
+    let best=null, area=Infinity;
+    (TEXT_PARTS[d.type]||[]).forEach(([k])=>{ const n=r.partNode(k); if(!n) return;
+      const b=n.getBoundingClientRect(); if(!(b.width>0&&b.height>0)) return;
+      if(e.clientX>=b.left-4&&e.clientX<=b.right+4&&e.clientY>=b.top-4&&e.clientY<=b.bottom+4&&b.width*b.height<area){ best=k; area=b.width*b.height; } });
+    return best;
+  }
+  // where the line sits with its move taken off, the graphic, and the text area inside the
+  // padding, in stage pixels: what a line snaps to
+  function partGeom(r,n,o){
+    const sb=scaler.getBoundingClientRect&&scaler.getBoundingClientRect(); if(!sb||!(sb.width>=10)) return null;
+    const f=STAGE_W/sb.width, nb=n.getBoundingClientRect(), bb=r.root.getBoundingClientRect();
+    const c=n.closest(".lt-content"), cb=c?c.getBoundingClientRect():bb, cs=c?getComputedStyle(c):null;
+    const pl=cs?parseFloat(cs.paddingLeft)||0:0, pr=cs?parseFloat(cs.paddingRight)||0:0, pt=cs?parseFloat(cs.paddingTop)||0:0, pb=cs?parseFloat(cs.paddingBottom)||0:0;
+    const ox=[], oy=[], d=defOf(r);
+    (TEXT_PARTS[d&&d.type]||[]).forEach(([k])=>{ const m=r.partNode(k); if(!m||m===n) return; const q=m.getBoundingClientRect(); if(!(q.width>0)) return;
+      ox.push((q.left-sb.left)*f,(q.left-sb.left+q.width/2)*f,(q.right-sb.left)*f); oy.push((q.top-sb.top)*f,(q.top-sb.top+q.height/2)*f,(q.bottom-sb.top)*f); });
+    return {ox, oy, nx:(nb.left-sb.left)*f-o.x, ny:(nb.top-sb.top)*f-o.y, nw:nb.width*f, nh:nb.height*f,
+      bx:(bb.left-sb.left)*f, by:(bb.top-sb.top)*f, bw:bb.width*f, bh:bb.height*f,
+      cx:(cb.left-sb.left)*f+pl, cy:(cb.top-sb.top)*f+pt, cw:cb.width*f-pl-pr, ch:cb.height*f-pt-pb};
+  }
+  function selectPart(id,key){
+    const d=id!=null&&key?(cfg&&cfg.elements||[]).find(x=>x&&x.id===id):null;
+    const nxt=d&&partOf(d.type,key)?{id,key}:null;
+    const same=(!selPart&&!nxt)||(selPart&&nxt&&selPart.id===nxt.id&&selPart.key===nxt.key);
+    selPart=nxt;
+    if(nxt&&selectedId!==nxt.id){ select(nxt.id); onSelect&&onSelect(nxt.id); }
+    drawPart();
+    if(!same&&opts.onPart) opts.onPart(nxt?{id:nxt.id,key:nxt.key}:null);
+  }
+  function drawPart(){
+    const r=selPart&&renderers.get(selPart.id), n=r&&r.isVisible()?r.partNode(selPart.key):null;
+    if(!n){ if(partEl&&partEl.parentNode) partEl.parentNode.removeChild(partEl); return; }
+    if(!partEl){ partEl=document.createElement("div"); partEl.className="part-sel"; partEl.setAttribute("aria-hidden","true");
+      const t=document.createElement("span"); t.className="ps-tag"; partEl.appendChild(t); }
+    if(partEl.parentNode!==scaler) scaler.appendChild(partEl);
+    const d=defOf(r), p=d&&partOf(d.type,selPart.key), k=1/(scale||1);
+    partEl.setAttribute("data-part",selPart.key);
+    const tag=partEl.firstChild; tag.textContent=p?p[1]:selPart.key;
+    tag.style.fontSize=(11*k)+"px"; tag.style.padding=(1*k)+"px "+(6*k)+"px";
+    partEl.style.borderWidth=Math.max(1,2*k)+"px";
+    const sb=scaler.getBoundingClientRect(), nb=n.getBoundingClientRect(), f=sb.width>0?STAGE_W/sb.width:1, g=4*k;
+    partEl.style.left=((nb.left-sb.left)*f-g)+"px"; partEl.style.top=((nb.top-sb.top)*f-g)+"px";
+    partEl.style.width=(nb.width*f+2*g)+"px"; partEl.style.height=(nb.height*f+2*g)+"px";
+  }
+  // a press on empty Preview goes back to the whole layer too
+  if(interactive) scaler.addEventListener("pointerdown",(e)=>{ if(selPart&&e.target===scaler) selectPart(null); });
 
   /* Snapping, on Preview only. While a layer is dragged or resized, an edge or centre that
      comes within SNAP_PX screen pixels of the frame's edges and centre, the two safe-area
@@ -5828,7 +6001,9 @@ function createStage(scaler,opts){
     // The attached graphic this element is wearing right now, if any ({src,type,from,name}).
     // The Layers row and the bottom bar read it to say "uses the Santa plate (from Frame)".
     attachedTo:(id)=>{ const a=attachNow.get(id); return a?{owner:a.owner,name:a.name||"",from:a.from||"",look:!!a.look,src:a.look?(a.look.box.mediaSrc||""):a.src}:null; },
-    get cfg(){return cfg;}, getRenderer:(id)=>renderers.get(id) };
+    get cfg(){return cfg;}, getRenderer:(id)=>renderers.get(id),
+    // the line picked on its own ({id,key}) or null; pick one (null: back to the whole layer)
+    partSel:()=>selPart?{id:selPart.id,key:selPart.key}:null, selectPart:(id,key)=>selectPart(id,key) };
 }
 
 function fitScaler(scaler,container){ const cw=container.clientWidth,ch=container.clientHeight;
@@ -6046,6 +6221,9 @@ if(!isOutput){
     onSelect:(id)=>{ selectedId=id; if(sideTab!=="layers") setSideTab("layers"); renderPanels();
       try{ pvMon.focus({preventScroll:true}); }catch(e){} },        // so the arrow keys nudge it
     onContext:(id,x,y)=>{ const d=preview.elements.find(e=>e&&e.id===id); if(d) openLayerMenu(d,x,y,stagePoint(x,y)); },
+    // a line dragged on its own (the reference, the verse): its move, onto the look it wears
+    onPartMove:(id,key,x,y)=>{ const d=preview.elements.find(e=>e&&e.id===id); if(d) setPartPos(d,key,x,y); },
+    onPart:(ps)=>paintPartSel(ps,true),
     onAttach:()=>inspWornCheck()});
   const pgStage=createStage(pgScaler,{interactive:false});
 
@@ -7479,7 +7657,14 @@ if(!isOutput){
       const rv=document.querySelector(`[data-layv="${k}"]`); if(rv)rv.textContent=Math.round(L[k]); });
     ["textX","textY"].forEach(k=>{ const v=Math.round(+B[k]||0);
       const inp=document.querySelector(`[data-lay="${k}"]`); if(inp)inp.value=v;
-      const rv=document.querySelector(`[data-layv="${k}"]`); if(rv)rv.textContent=v; }); }
+      const rv=document.querySelector(`[data-layv="${k}"]`); if(rv)rv.textContent=v; });
+    // each line's own move (the reference, the verse)
+    const ST=styleOfEl(s)||{};
+    document.querySelectorAll('input[data-lay^="p-"]').forEach(inp=>{
+      const m=/^p-(.+)-(dx|dy)$/.exec(inp.getAttribute("data-lay")||""); if(!m) return;
+      const v=Math.round(+(ST[m[1]]&&ST[m[1]][m[2]])||0); inp.value=v;
+      const rv=document.querySelector(`[data-layv="${inp.getAttribute("data-lay")}"]`); if(rv) rv.textContent=v;
+      const g=inp.closest(".partpos"), b=g&&g.querySelector("[data-pback]"); if(b) b.disabled=!partMoved(ST[m[1]]); }); }
   /* MOVE TEXT. The words inside a graphic move left / right / up / down on their own, without
      touching the padding: two sliders under Pad X / Pad Y (the inspector's Style tab), with a
      button that puts them back, and Alt (Option) + the arrow keys on Preview (Shift: 10 at a
@@ -7499,6 +7684,54 @@ if(!isOutput){
       el("div",{class:"row",style:"justify-content:space-between;margin-top:-2px"},[
         el("span",{class:"hint",style:"margin:0",text:"Moves the words inside the graphic. Padding stays as it is. "+(KEY_MAC?"\u2325":"Alt")+" + arrow keys on Preview do it too."}),
         back])
+    ]);
+  }
+  /* ONE LINE ON ITS OWN. The reference and the verse (a name and its title, a title and its
+     subtitle) each have a place of their own: Line up (Auto follows the graphic's Align) and
+     Move left / right / up / down, in stage pixels, on top of where the graphic puts them.
+     Set in the inspector's Position rows, by dragging the line on Preview once it is picked
+     (double-click it, or Pick on Preview), with the arrow keys while it is picked, or from the
+     right-click menu. Like every edit, it lands on the look a linked lower third wears. */
+  function styleOfEl(d){ const w=d&&!_editOwn.has(d.id)&&wornEntry(d); return w?w.entry.look.style:(d&&d.style); }
+  function partStyle(d,key){ const st=styleOfEl(d); return d&&st&&partOf(d.type,key)&&st[key]&&typeof st[key]==="object"?st[key]:null; }
+  function setPartPos(d,key,x,y){
+    const s=partStyle(d,key); if(!s) return;
+    x=Math.round(Math.max(-PART_MOVE_X,Math.min(PART_MOVE_X,+x||0))); y=Math.round(Math.max(-PART_MOVE_Y,Math.min(PART_MOVE_Y,+y||0)));
+    if(x) s.dx=x; else delete s.dx; if(y) s.dy=y; else delete s.dy;
+    applyPreview(); rebuildInspectorLayoutOnly();
+  }
+  function nudgePart(d,key,dx,dy){ const s=partStyle(d,key); if(s) setPartPos(d,key,(+s.dx||0)+dx,(+s.dy||0)+dy); }
+  function alignPart(d,key,a){ const s=partStyle(d,key); if(!s) return; if(a) s.align=a; else delete s.align; applyPreview(); renderPanels(); }
+  function resetPart(d,key){ const s=partStyle(d,key); if(!s) return; delete s.dx; delete s.dy; delete s.align; applyPreview(); renderPanels(); }
+  // the inspector's groups follow the line picked on Preview: it is marked, and its group shown
+  function paintPartSel(ps,fromStage){
+    document.querySelectorAll(".tgrp[data-part]").forEach(g=>{
+      const on=!!ps&&ps.id===selectedId&&g.getAttribute("data-part")===ps.key;
+      g.classList.toggle("psel",on);
+      const b=g.querySelector("[data-pick]");
+      if(b){ b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); b.textContent=on?"Picked on Preview":"Pick on Preview"; } });
+    if(!ps||!fromStage) return;
+    const g=document.querySelector(`.tgrp[data-part="${ps.key}"]`), sec=g&&g.closest("details.sec");
+    if(sec&&!/^(style|all)$/.test(sec.getAttribute("data-itab")||"")){ const t=sec.querySelector('.itabs [data-itab="style"]'); if(t) t.click(); }
+    try{ g&&g.scrollIntoView&&g.scrollIntoView({block:"nearest"}); }catch(e){}
+  }
+  function partRows(d,key,s,onCh){
+    const p=partOf(d.type,key); if(!p||!s) return null;
+    const ps=pvStage.partSel&&pvStage.partSel(), picked=!!ps&&ps.id===d.id&&ps.key===key;
+    const back=el("button",{class:"areset",type:"button","data-pback":"1",text:"\u21ba Put back",title:"Back where the graphic places it",
+      onclick:()=>{ delete s.dx; delete s.dy; delete s.align; onCh(); renderPanels(); }});
+    back.disabled=!partMoved(s);
+    const upd=()=>{ back.disabled=!partMoved(s); };
+    const pick=el("button",{class:"areset",type:"button","data-pick":"1","aria-pressed":String(picked),text:picked?"Picked on Preview":"Pick on Preview",
+      title:"Then drag it on Preview, or move it with the arrow keys (Shift: 10 at a time). Double-clicking it on Preview does the same. Esc goes back to the whole layer.",
+      onclick:()=>{ const cur=pvStage.partSel(); if(cur&&cur.id===d.id&&cur.key===key) pvStage.selectPart(null); else pvStage.selectPart(d.id,key);
+        try{ pvMon.focus({preventScroll:true}); }catch(e){} }});
+    if(picked) pick.classList.add("on");
+    return el("div",{class:"partpos"},[
+      rowSeg("Line up",s.align||"",[["","Auto"],["left","Left"],["center","Center"],["right","Right"]],(v)=>{ if(v) s.align=v; else delete s.align; onCh(); upd(); }),
+      split(rowRange("Move \u2194",Math.round(+s.dx||0),-PART_MOVE_X,PART_MOVE_X,1,"",(v)=>{ if(v) s.dx=v; else delete s.dx; onCh(); upd(); },"p-"+key+"-dx"),
+            rowRange("Move \u2195",Math.round(+s.dy||0),-PART_MOVE_Y,PART_MOVE_Y,1,"",(v)=>{ if(v) s.dy=v; else delete s.dy; onCh(); upd(); },"p-"+key+"-dy")),
+      el("div",{class:"row partbtns"},[pick,back])
     ]);
   }
   function nudgeText(d,dx,dy){
@@ -8838,6 +9071,16 @@ if(!isOutput){
       "-",
       {label:"Edit the words\u2026",run:()=>editTab(d,"content")}
     ]:null;
+    // each line that moves on its own (the reference, the verse): pick it, line it up, put it back
+    const psel=pvStage.partSel&&pvStage.partSel();
+    const parts=(TEXT_PARTS[d.type]||[]).map(([k,name])=>{ const s=partStyle(d,k); if(!s) return null;
+      const on=!!psel&&psel.id===d.id&&psel.key===k;
+      return {id:"part-"+k,label:name,sub:[
+        {id:"part-"+k+"-pick",label:"Move it on its own",check:on,title:"Then drag it on Preview, or use the arrow keys. Esc goes back to the whole layer.",
+          run:()=>{ pvStage.selectPart(on?null:d.id,on?null:k); try{ pvMon.focus({preventScroll:true}); }catch(e){} }},
+        {id:"part-"+k+"-align",label:"Line up",sub:radio([["","Auto (like the graphic)"],["left","Left"],["center","Center"],["right","Right"]],s.align||"",(v)=>{ if(v) s.align=v; else delete s.align; })},
+        partMoved(s)?{id:"part-"+k+"-reset",label:"Put it back",title:"Back where the graphic places it",run:set(()=>{ delete s.dx; delete s.dy; delete s.align; })}:null
+      ]}; }).filter(Boolean);
     const media=b.mediaSrc?[
       {heading:"Fit the picture"},
       ...radio([["cover","Fill and crop"],["contain","Fit inside"],["stretch","Stretch"],["center","Actual size"],["tile","Tile"]],b.mediaFit||"cover",(v)=>{ b.mediaFit=v; })
@@ -8858,6 +9101,7 @@ if(!isOutput){
       {id:"anim",label:"Animation",sub:anim},
       {id:"bg",label:"Background",sub:bg},
       text?{id:"text",label:"Text",sub:text}:null,
+      ...parts,
       media?{id:"media",label:"Picture",sub:media}:null,
       {id:"edit",label:"Edit",sub:[
         {label:"Content",run:()=>editTab(d,"content")},{label:"Style",run:()=>editTab(d,"style")},
@@ -8894,6 +9138,9 @@ if(!isOutput){
       ["The selected layer"],
       ["Move it 1 pixel (10 with Shift)",k("\u2190","\u2191","\u2192","\u2193")],
       ["Move the text inside it, not the graphic",k(A,"+","\u2190","\u2191","\u2192","\u2193")],
+      ["Pick the reference or the verse on its own (a name's title, a subtitle)","Double-click it on Preview"],
+      ["Move the picked line 1 pixel (10 with Shift), or drag it",k("\u2190","\u2191","\u2192","\u2193")],
+      ["Back to the whole layer",k("Esc")],
       ["Duplicate it",k(M,"+","D")],
       ["Copy it (to paste here, or on another computer's tab)",k(M,"+","C")],
       ["Paste the copied layer",k(M,"+","V")],
@@ -9034,7 +9281,10 @@ if(!isOutput){
     if(e.key==="Delete"||e.key==="Backspace"){ e.preventDefault(); histBreak(); deleteEl(d); return; }
     const step=e.shiftKey?10:1;
     const mv={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];
-    if(mv){ e.preventDefault(); nudgeEl(d,mv[0],mv[1]); }
+    // a line picked on its own (the reference, the verse): the arrows move it, Esc lets go
+    const ps=pvStage.partSel&&pvStage.partSel(), pOn=!!ps&&ps.id===d.id;
+    if(pOn&&e.key==="Escape"){ e.preventDefault(); pvStage.selectPart(null); return; }
+    if(mv){ e.preventDefault(); if(pOn) nudgePart(d,ps.key,mv[0],mv[1]); else nudgeEl(d,mv[0],mv[1]); }
   });
 
   /* ---- control builders ---- */
@@ -9300,7 +9550,7 @@ if(!isOutput){
     return group("Match other layers",rows);
   }
 
-  function typeGroup(title,styleObj,onCh){
+  function typeGroup(title,styleObj,onCh,part){
     const fonts=[["'Oswald','Arial Narrow',sans-serif","Oswald (condensed)"],["'Bebas Neue',sans-serif","Bebas Neue"],
       ["'Barlow Condensed',sans-serif","Barlow Condensed"],["Georgia,'Times New Roman',serif","Georgia (serif)"],
       ["'Helvetica Neue',Arial,sans-serif","Helvetica / Arial"],["'Libre Franklin',sans-serif","Libre Franklin"],
@@ -9308,6 +9558,7 @@ if(!isOutput){
     const customFont=el("input",{type:"text",value:styleObj.font,placeholder:"custom font-family"});
     customFont.oninput=()=>{styleObj.font=customFont.value;onCh();};
     const g=group(title,[
+      part?partRows(part,partKeyFor(part.type,title),styleObj,onCh):null,
       rowSelect("Font",styleObj.font,fonts,(v)=>{styleObj.font=v;if(!_pvMute)customFont.value=v;onCh();}),
       customFont,
       split(rowRange("Size",styleObj.size,10,160,1,"",(v)=>{styleObj.size=v;onCh();}),
@@ -9325,8 +9576,14 @@ if(!isOutput){
             rowRange("Space above (0 = as designed)",+styleObj.space||0,-40,120,1,"",(v)=>{ if(v) styleObj.space=v; else delete styleObj.space; onCh();})),
       textFxRows(styleObj,onCh)
     ]);
-    g.classList.add("tgrp"); return g;
+    g.classList.add("tgrp");
+    if(part){ const k=partKeyFor(part.type,title); if(k){ g.setAttribute("data-part",k);
+      const ps=pvStage.partSel&&pvStage.partSel(); if(ps&&ps.id===part.id&&ps.key===k) g.classList.add("psel"); } }
+    return g;
   }
+  // which line a style group is for, by the style object it edits
+  function partKeyFor(type,title){ const m={"Reference style":"ref","Verse body style":"body","Name style":"name","Title style":"title",
+    "Subtitle style":"sub","Logo text style":"title","Slogan style":"sub"}[title]; return m&&partOf(type,m)?m:null; }
   /* A scripture layer's own options (d.scr, made only when one is set, so a layer nobody
      touched stays exactly as it was): where the reference goes, the translation tag's look,
      quotation marks, verse numbers and red letter. The verse numbers' text style is the
@@ -10060,8 +10317,8 @@ if(!isOutput){
         d.source.kind==="manual"?rowText("Translation",c.translation,(v)=>{c.translation=v;onCh();}):null,
         d.source.kind==="manual"?rowArea("Verse body",c.body,(v)=>{c.body=v;onCh();}):null,
         scriptureGroup(d,onCh),
-        typeGroup("Reference style",st.ref,onCh),
-        typeGroup("Verse body style",st.body,onCh),
+        typeGroup("Reference style",st.ref,onCh,d),
+        typeGroup("Verse body style",st.body,onCh,d),
         verseNumGroup(d,onCh)
       ]);
     }
@@ -10079,8 +10336,8 @@ if(!isOutput){
       return group("Content",[
         rowText("Title",c.title,(v)=>{c.title=v;onCh();}),
         rowText("Subtitle / speaker",c.sub,(v)=>{c.sub=v;onCh();}),
-        typeGroup("Title style",st.title,onCh),
-        typeGroup("Subtitle style",st.sub,onCh)
+        typeGroup("Title style",st.title,onCh,d),
+        typeGroup("Subtitle style",st.sub,onCh,d)
       ]);
     }
     if(t==="logo"){
@@ -10088,8 +10345,8 @@ if(!isOutput){
         el("p",{class:"hint",text:"Rides above everything. Its on/off button lives in the Layers row under the monitors — clicks go straight to air, no Take. A ProPresenter Clear All (F1) takes it down with the rest of the screen unless you set the layer to “Always live” in the Layers panel dropdown. Leave the text blank and use a PNG or MP4 in Background image / video for a logo bug."}),
         rowText("Logo text",c.title,(v)=>{c.title=v;onCh();}),
         rowText("Slogan",c.sub,(v)=>{c.sub=v;onCh();}),
-        typeGroup("Logo text style",st.title,onCh),
-        typeGroup("Slogan style",st.sub,onCh)
+        typeGroup("Logo text style",st.title,onCh,d),
+        typeGroup("Slogan style",st.sub,onCh,d)
       ]);
     }
     if(t==="bulletList"){
@@ -10156,8 +10413,8 @@ if(!isOutput){
         // second line. Leaving it hidden meant the factory default ("Lead Pastor") could go
         // on air under a guest speaker with no way for the operator to see or clear it.
         d.source.kind==="live"?el("p",{class:"hint",text:"Shown under the name when the live slide has only one line. Leave empty for no role label."}):null,
-        typeGroup("Name style",st.name,onCh),
-        typeGroup("Title style",st.title,onCh)
+        typeGroup("Name style",st.name,onCh,d),
+        typeGroup("Title style",st.title,onCh,d)
       ]);
     }
     if(t==="text"){
