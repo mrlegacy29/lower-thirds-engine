@@ -25,6 +25,9 @@ try { hot = require("./hotupdate"); } catch (e) { hot = null; }
 // stream PC without a card (or without the SDK) is completely unaffected.
 let sdi = null;
 try { sdi = require("./sdi"); } catch (e) { sdi = null; }
+// Shows' display screens: a frameless full-screen window per screen on a chosen monitor
+let displays = null, displaysApi = null;
+try { displays = require("./displays"); } catch (e) { displays = null; }
 
 // electron-updater / electron-log are optional at dev-time; guard so `npm start`
 // works even before a publish target is configured.
@@ -123,6 +126,12 @@ function boot() {
   // (and the OBS /output URL) never load against a port that failed to bind.
   relayServer.on("listening", () => {
     if (booted) return; booted = true;
+    if (displays && !displaysApi) {
+      try {
+        displaysApi = displays.install(require("electron"), { port: PORT,
+          notify: (list) => { if (win && !win.isDestroyed()) win.webContents.send("displays:changed", list); } });
+      } catch (e) { displaysApi = null; }
+    }
     createWindow();
     watchTrial();
     relayReady = true;
@@ -175,7 +184,7 @@ function createWindow() {
     if (/^https?:\/\//i.test(url)) { Promise.resolve(shell.openExternal(url)).catch(() => {}); return { action: "deny" }; }
     return { action: "allow" };
   });
-  win.on("closed", () => { win = null; });
+  win.on("closed", () => { win = null; if (displaysApi) { try { displaysApi.closeAll(); } catch (e) {} } });
 }
 
 /* The first start on a new hot version is a trial: it becomes "the version that works"
@@ -441,7 +450,9 @@ ipcMain.handle("sdi:start",   async (_e, opts) => {
   if (!sdi) return sdiUnavailable();
   try {
     // ?via=sdi: the relay counts this renderer as the SDI output, not as OBS (see /status)
-    const o = Object.assign({}, opts, { url: "http://localhost:" + PORT + "/output?via=sdi" });
+    // &screen=: the Shows screen it shows (its own look), when one was chosen
+    const scr = opts && typeof opts.screen === "string" && /^[a-z0-9_-]{1,40}$/i.test(opts.screen) ? opts.screen : "";
+    const o = Object.assign({}, opts, { url: "http://localhost:" + PORT + "/output?via=sdi" + (scr && scr !== "main" ? "&screen=" + scr : "") });
     return await sdi.start(o);
   } catch (e) { return sdi.status(); }   // status already carries the human-readable error
 });
