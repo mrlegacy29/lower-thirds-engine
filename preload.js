@@ -46,6 +46,14 @@ contextBridge.exposeInMainWorld("ltDesktop", {
     test:    (seconds) => ipcRenderer.invoke("sdi:test", seconds),
     onStatus:(cb) => ipcRenderer.on("sdi:status", (_e, s) => { try { cb(s); } catch (e) {} }),
   },
+  // Shows' display screens (displays.js): the monitors, and a full-screen window per screen
+  displays: {
+    list:    () => ipcRenderer.invoke("displays:list"),
+    status:  () => ipcRenderer.invoke("displays:status"),
+    open:    (req) => ipcRenderer.invoke("displays:open", req),
+    close:   (screen) => ipcRenderer.invoke("displays:close", screen),
+    onChange:(cb) => ipcRenderer.on("displays:changed", (_e, l) => { try { cb(l); } catch (e) {} }),
+  },
 });
 
 /* ---------------- update banner (injected, dark, top-center) ---------------- */
