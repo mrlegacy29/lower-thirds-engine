@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion overlays - Rain</title>
+<!--
+  Rain over a see-through screen: fine streaks slanting a little in the wind, the near drops
+  longer, wider and out of focus, the far ones short and faint; the wind leans the rain back
+  and forth now and then. 1920x1080, a 30-second seamless loop.
+
+  Optional URL settings:
+    rain.html?amount=steady
+  amount : drizzle (light, fine) / steady (default) / heavy (a downpour)
+  speed  : 0.5 = slower ... 2 = faster (default 1)
+  seed   : another whole number gives another arrangement
+  Needs motion.js beside it.
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  canvas{position:absolute;left:0;top:0}
+</style>
+</head>
+<body>
+<script src="motion.js"></script>
+<script>
+(() => {
+  const M = window.Motion, { W, H, TAU, LOOP, rnd, fall } = M;
+  const AMOUNTS = {
+    //         far streaks  near drops  speed  slant (x per y)  streak alpha  gusts
+    drizzle: { n: 260,  near: 4,  spd: 0.62, slant: 0.1,  a: 1.2,  gust: 0.25, len: 0.75 },
+    steady:  { n: 560,  near: 14, spd: 1,    slant: 0.14, a: 1.3,  gust: 0.5,  len: 1 },
+    heavy:   { n: 1300, near: 34, spd: 1.2,  slant: 0.22, a: 1.35, gust: 1,    len: 1.15 },
+  };
+  const A = AMOUNTS[M.pick('amount', Object.keys(AMOUNTS), 'steady')];
+  // A gust leans all the rain together; g() is how far (px) it has pushed a drop since time 0
+  // of the loop. The lean is its rate, so the streaks tilt with it.
+  const g = (t) => A.gust * (110 * Math.sin(TAU * 2 * t / LOOP) + 45 * Math.sin(TAU * 5 * t / LOOP + 2.1));
+  const dg = (t) => A.gust * (110 * TAU * 2 / LOOP * Math.cos(TAU * 2 * t / LOOP) + 45 * TAU * 5 / LOOP * Math.cos(TAU * 5 * t / LOOP + 2.1));
+
+  // A streak: bright at the head, fading to nothing at the tail. Drawn pointing up from its
+  // head (0,0), 1 px of sprite = 1 unit; stretched to length when stamped.
+  function streak(w, soft) {
+    const L = 256, pad = Math.ceil(soft * 2.5) + 2;
+    const s = M.sprite(w + pad * 2, L + pad * 2, (x, cw, ch) => {
+      const g = x.createLinearGradient(0, pad, 0, ch - pad);
+      g.addColorStop(0, 'rgba(225,232,242,0)'); g.addColorStop(0.55, 'rgba(225,232,242,0.45)'); g.addColorStop(0.92, 'rgba(235,240,248,1)'); g.addColorStop(1, 'rgba(235,240,248,0)');
+      x.fillStyle = g;
+      x.beginPath(); x.moveTo(cw / 2, pad); x.lineTo(cw / 2 + w / 2, ch - pad - w); x.arc(cw / 2, ch - pad - w, w / 2, 0, Math.PI); x.closePath(); x.fill();
+    });
+    if (!soft) return { c: s, w, L };
+    const b = M.blurred(s, soft); return { c: b, w, L, pad: b.pad };
+  }
+  const FINE = streak(2, 0), MID = streak(3, 0.6), NEAR = [streak(7, 3), streak(10, 5)];
+  // Stamp a streak with its head at (x, y), pointing back along (dx, dy), `len` px long, `wid` px wide.
+  function draw(ctx, S, x, y, dx, dy, len, wid, alpha) {
+    if (alpha <= 0.003) return;
+    const d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;   // unit vector along the fall
+    const sx = wid / S.w, sy = len / S.L;
+    // sprite's +y (toward its head) maps to the fall direction
+    ctx.setTransform(uy * sx, -ux * sx, ux * sy, uy * sy, x, y);
+    ctx.globalAlpha = alpha > 1 ? 1 : alpha;
+    const ch = S.c.height, cw = S.c.width, pad = (ch - S.L) / 2;
+    ctx.drawImage(S.c, -cw / 2, -ch + pad);
+  }
+
+  const drops = [];
+  for (let j = 0; j < A.n; j++) {
+    const i = j, z = Math.pow(rnd(i, 1), 1.4);
+    drops.push({ i, near: false, z, v: (1150 + z * 900) * A.spd, len: (24 + z * 46) * A.len, wid: 0.8 + z * 1.4, a: (0.12 + z * 0.3) * A.a, S: z > 0.6 ? MID : FINE });
+  }
+  for (let j = 0; j < A.near; j++) {
+    const i = 20000 + j, z = rnd(i, 1);
+    drops.push({ i, near: true, z: 1 + z, v: (2300 + z * 700) * A.spd, len: (150 + z * 140) * A.len, wid: 7 + z * 6, a: (0.1 + z * 0.08) * A.a, S: NEAR[j % 2] });
+  }
+
+  M.run((ctx, t) => {
+    for (const d of drops) {
+      const P = fall(d.i, t, d.v, d.len + 40);
+      const y = P.d;
+      if (y < -10 || y - d.len > H) continue;
+      // wind: a steady slant, plus the gusts since this drop's pass began (nearer = pushed more)
+      const lean = 0.6 + 0.5 * Math.min(d.z, 1.5);
+      const span = P.span, drift = A.slant * span + Math.abs(g(0)) * 3;
+      const x0 = -drift - 40 + rnd(d.i, 2, P.p) * (W + 80 + drift * 2);
+      const x = x0 + A.slant * P.v * P.age + (g(t) - g(t - P.age)) * lean;
+      const vx = A.slant * P.v + dg(t) * lean, vy = P.v;
+      // flicker: a drop catches the light, then doesn't
+      const fl = 0.75 + 0.25 * Math.sin(P.age * (9 + d.z * 5) + TAU * rnd(d.i, 3, P.p));
+      draw(ctx, d.S, x, y, vx, vy, d.len, d.wid, d.a * fl);
+    }
+  });
+})();
+</script>
+</body>
+</html>

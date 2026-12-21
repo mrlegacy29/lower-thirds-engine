@@ -1034,6 +1034,36 @@ it, run `node tools/render-newyear-plates.js`, then `node tools/build-newyear-lo
 `npm test` fails while a plate is out of date. `node tools/render-newyear-media.js`
 re-renders the media (`--list` shows what and how long).
 
+### Motion overlays
+
+See-through weather and atmosphere for any time of year, to lay over the camera (or over
+everything): **Seasonal packs → Motion overlays**. Each one loops every 30 seconds without
+a jump.
+
+| Scene | Choices |
+|---|---|
+| `snow.html` | Snowfall, the soft dots of the Christmas snowfall: **Flurries / Light / Medium / Heavy / Blizzard** (wind-driven), finer or larger flakes |
+| `flakes.html` | Real six-armed snowflakes (stellar, fern, plate crystals) tumbling as they fall: Light / Medium / Heavy |
+| `particles.html` | Soft bokeh snow, sparkle dust, or large floating orbs of light |
+| `rain.html` | Light drizzle / Steady / Heavy downpour, with gusts |
+| `haze.html` | Low fog, soft haze, drifting clouds, rolling mist; thin, normal or thick |
+| `fireflies.html` | A few / Some / Lots, warm gold or yellow-green (best over an evening picture) |
+| `motes.html` | Dust motes (with or without beams of light), rising embers, gold glitter |
+| `leaves.html` | Autumn leaves, cherry blossom, rose petals |
+
+Every scene also takes a speed. In OBS: a Browser source, 1920 × 1080, above the camera.
+**Stills, videos & look files…** opens the same effects in the Media bin as see-through
+30-second videos (29 of them) for ProPresenter or a motion layer: **Use** puts one in
+full screen on Preview.
+
+```
+http://localhost:7777/overlays/motion/snow.html?amount=heavy&size=1&speed=1
+http://localhost:7777/overlays/motion/haze.html?style=fog&density=1&speed=1
+```
+
+`node tools/render-motion-media.js` re-renders the videos (`--list` shows what and how
+long; `--only=rain --jobs=3`).
+
 When a new version is published, the app downloads it by itself and shows **Update
 ready → Restart now**. See [Updates: a restart, not a reinstall](#updates-a-restart-not-a-reinstall).
 
