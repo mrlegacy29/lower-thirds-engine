@@ -159,8 +159,7 @@ const W = dom.window, D = dom.window.document;
     ok('UI: "Export look" is offered', /Export look/.test(t));
     ok('UI: "Export all presets" is offered', /Export all presets/.test(t));
     ok('UI: "Import" is offered', /Import/.test(t));
-    const insp = [...D.querySelectorAll('details.sec')]
-      .find(x => /^Element:/.test(x.querySelector('summary')?.textContent || ''));
+    const insp = D.querySelector('details.sec[data-sec="element"]');
     ok('UI: per-element export is offered in the inspector',
        !!insp && /Export this element/.test(insp.textContent));
   }

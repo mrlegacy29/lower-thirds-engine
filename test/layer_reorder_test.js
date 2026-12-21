@@ -79,8 +79,8 @@ async function run(dom2) {
   ok('four named layers, A to D', same(names(), ['A', 'B', 'C', 'D']) && same(stored(), ['A', 'B', 'C', 'D']), names().join(','));
   ok('every card has a grip to drag it by', rows().every(r => r.querySelector('.lhead .lgrip')));
   ok('...the grip says what it does', /Drag/.test(card('A').querySelector('.lgrip').title) && /arrow keys/.test(card('A').querySelector('.lgrip').getAttribute('aria-label')));
-  ok('the list says which end is the back and which the front', /drawn at the back/.test((D.querySelector('.lorder') || {}).textContent || '') &&
-     /in front/.test(D.querySelector('.lorder').textContent));
+  ok('the grip says which end is the back and which the front', /drawn at the back/.test(card('A').querySelector('.lgrip').title) &&
+     /in front/.test(card('A').querySelector('.lgrip').title));
   ok('the top card\'s up arrow and the bottom card\'s down arrow are off', card('A').querySelector('.ic.mvup').disabled &&
      card('D').querySelector('.ic.mvdn').disabled && !card('A').querySelector('.ic.mvdn').disabled && !card('D').querySelector('.ic.mvup').disabled);
   ok('the arrows say which way is back and front', /further back/.test(card('B').querySelector('.ic.mvup').title) && /further forward/.test(card('B').querySelector('.ic.mvdn').title));
