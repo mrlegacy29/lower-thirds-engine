@@ -38,7 +38,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o));
 /* ======================================================= the fake Supabase ======== */
 const URL0 = 'https://fake-project.supabase.co', KEY = 'sb_publishable_TESTKEY';
 function fakeSupabase() {
-  const S = { codes: new Map(), lib: new Map(), media: new Map(), devs: new Map(), cmds: [], cmdN: 0, log: [], n: 0, down: false, clock: 0 };
+  const S = { codes: new Map(), lib: new Map(), media: new Map(), devs: new Map(), cmds: [], cmdN: 0, log: [], n: 0, down: false, clock: 0, off: new Set() };
   const newCode = () => 'lt_' + Array.from({ length: 64 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
   S.makeLibrary = (name) => { const id = 'lib-' + (++S.n), c = newCode(); S.lib.set(id, { id, name, data: null, rev: 0, by: '' }); S.codes.set(c, id); return { id, code: c }; };
   S.now = () => Date.now() + S.clock;          // tests move the server's clock to make a computer "offline"
@@ -60,6 +60,7 @@ function fakeSupabase() {
     if (m !== 'POST' || p.indexOf('/rest/v1/rpc/') !== 0 || FNS.indexOf(fn) < 0)
       return res(404, { code: 'PGRST202', message: 'Could not find the function public.' + fn });
     const b = JSON.parse(opt.body || '{}');
+    if (fn === 'lt_dev_poll' && S.off.has(String(b.p_dev || ''))) throw new TypeError('Failed to fetch');   // a computer that is switched off never checks in
     const id = S.codes.get(b.p_code), row = id && S.lib.get(id);
     if (!row) return res(403, { code: '28000', message: 'lt_sync: unknown sync code' });
     const now = S.now();
@@ -452,6 +453,8 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
 
   /* ---- offline */
   S.clock = 0;
+  // the Mac goes quiet (its own 1.5 s heartbeat would otherwise bring it back before Windows looks)
+  S.off.add(macId);
   const macDev = S.dev(LIB, macId); macDev.seen_at = S.now() - 120000;
   await rounds(1, WIN);
   ok('a computer not seen for two minutes: its tab is grey', tabOf(WIN, 'Mac').classList.contains('off'));
@@ -461,6 +464,7 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   WIN.W.ltClearAll && WIN.W.ltClearAll();
   await sleep(30);
   ok("Clear All isn't sent to an offline computer", S.cmds.length === cmds0 && /offline/.test(note(WIN)), note(WIN));
+  S.off.delete(macId);
   await rounds(1, MAC, WIN);
   ok('back online, TAKE is back', !takeBtn(WIN).disabled);
   tabOf(WIN, 'Windows').click(); await sleep(20);
