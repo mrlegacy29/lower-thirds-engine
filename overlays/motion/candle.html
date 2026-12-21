@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion overlays - Corner candle</title>
+<!--
+  A small lit candle for a corner of the stream, over a see-through screen: keep it up through
+  a candlelight service. 1920x1080, a 30-second seamless loop. Five looks, plain to rich:
+
+    flame   The flame alone      just a flame and its glow, like a light in the corner
+    taper   A taper              a slim candle in a small gold holder
+    pillar  A church candle      a wide pillar, its wax lit from inside, a drip down the side
+    trio    Three candles        three pillars of different heights, each flame its own
+    wreath  In a wreath          a pillar in a ring of evergreen with red berries and gold
+
+  Optional URL settings:
+    candle.html?style=taper&corner=tr&size=medium&flicker=candle&wax=ivory&glow=soft
+  style   : flame / taper / pillar (default) / trio / wreath
+  corner  : tr (top right, default) / tl / br / bl
+  size    : small / medium (default) / large
+  flicker : still / gentle / candle (default: a real flame's quick, uneven flutter)
+  wax     : ivory (default) / red / gold
+  glow    : none / soft (default) / warm (the light spills into the corner)
+  speed   : 0.5 = slower ... 2 = faster (default 1)
+  seed    : another whole number gives another flicker
+  Needs motion.js beside it.
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  canvas{position:absolute;left:0;top:0}
+</style>
+</head>
+<body>
+<script src="motion.js"></script>
+<script>
+(() => {
+  const M = window.Motion, { W, H, TAU, LOOP, rnd, lerp, clamp } = M;
+  const STYLE = M.pick('style', ['flame', 'taper', 'pillar', 'trio', 'wreath'], 'pillar');
+  const CORNER = M.pick('corner', ['tr', 'tl', 'br', 'bl'], 'tr');
+  const SIZE = { small: 0.74, medium: 1, large: 1.36 }[M.pick('size', ['small', 'medium', 'large'], 'medium')];
+  const FLICKER = M.pick('flicker', ['still', 'gentle', 'candle'], 'candle');
+  const WAX = M.pick('wax', ['ivory', 'red', 'gold'], 'ivory');
+  const GLOW = M.pick('glow', ['none', 'soft', 'warm'], 'soft');
+  const rgba = (c, a) => 'rgba(' + c + ',' + (+a.toFixed(4)) + ')';   // (rounded: the canvas keeps 8 bits anyway)
+
+  // A wave that repeats a whole number of times per loop (so the loop has no seam).
+  const wave = (i, t, hz, salt) => { const n = Math.max(1, Math.round(hz * LOOP)); return Math.sin(TAU * (n * t / LOOP + rnd(i, 700 + (salt | 0)))); };
+  // How bright a flame is just now, about 1 (as candles.html).
+  function flicker(i, t) {
+    if (FLICKER === 'still') return 1;
+    if (FLICKER === 'gentle') return 0.86 + 0.1 * wave(i, t, 0.18 + 0.12 * rnd(i, 81), 1) + 0.04 * wave(i, t, 0.7, 2);
+    const shiver = 0.5 * wave(i, t, 1.3 + 0.8 * rnd(i, 82), 3) + 0.3 * wave(i, t, 3.1 + 1.6 * rnd(i, 83), 4) + 0.2 * wave(i, t, 7.4 + 3 * rnd(i, 84), 5);
+    const gust = Math.pow(Math.max(0, wave(i, t, 0.07 + 0.06 * rnd(i, 85), 6)), 12);
+    return 0.9 + 0.09 * shiver - 0.26 * gust * (0.6 + 0.4 * wave(i, t, 5.3, 7));
+  }
+  const motion = FLICKER === 'candle' ? 1 : FLICKER === 'gentle' ? 0.45 : 0.12;
+
+  // Wax: [shadow, body, light, lit-from-inside]
+  const WAXES = {
+    ivory: ['176,156,126', '236,224,200', '255,250,238', '255,206,140'],
+    red:   ['92,14,20', '168,28,36', '226,92,84', '255,128,92'],
+    gold:  ['150,112,44', '214,176,96', '255,234,170', '255,206,120'],
+  }[WAX];
+
+  // ---- the flame, its wick at (x, y), h px tall at rest
+  function flame(ctx, i, t, x, y, h) {
+    const fl = flicker(i, t);
+    const L = h * (0.9 + 0.12 * fl + 0.04 * motion * wave(i, t, 2.3, 12));
+    const w = h * 0.3 * (0.96 + 0.06 * wave(i, t, 1.9, 16));
+    const lean = motion * (0.07 * wave(i, t, 0.47, 13) + 0.04 * wave(i, t, 1.7, 14));
+    const tip = motion * L * 0.07 * wave(i, t, 3.1, 15);
+    const b = h * 0.1;
+    const shape = (s, dy) => {
+      const l = L * s, ww = w * s, bb = b * s + dy;
+      ctx.beginPath();
+      ctx.moveTo(tip * s, -l + dy);
+      ctx.bezierCurveTo(tip * s * 0.6 + ww * 0.2, -l * 0.62 + dy, ww * 0.56, -l * 0.33 + dy, ww * 0.5, -l * 0.1 + dy);
+      ctx.bezierCurveTo(ww * 0.46, bb * 0.9, ww * 0.22, bb, 0, bb);
+      ctx.bezierCurveTo(-ww * 0.22, bb, -ww * 0.46, bb * 0.9, -ww * 0.5, -l * 0.1 + dy);
+      ctx.bezierCurveTo(-ww * 0.56, -l * 0.33 + dy, tip * s * 0.6 - ww * 0.2, -l * 0.62 + dy, tip * s, -l + dy);
+      ctx.closePath();
+    };
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(lean);
+    // the glow round it
+    ctx.globalCompositeOperation = 'lighter';
+    const g0 = ctx.createRadialGradient(0, -L * 0.35, 0, 0, -L * 0.35, h * 1.3);
+    g0.addColorStop(0, rgba('255,196,110', 0.34 * fl)); g0.addColorStop(0.35, rgba('255,160,70', 0.13 * fl)); g0.addColorStop(1, rgba('255,140,50', 0));
+    ctx.fillStyle = g0; ctx.fillRect(-h * 1.3, -L * 0.35 - h * 1.3, h * 2.6, h * 2.6);
+    ctx.globalCompositeOperation = 'source-over';
+    // the outer flame: soft at its edge, fading out at the tip
+    ctx.filter = 'blur(' + (h * 0.022).toFixed(2) + 'px)';
+    shape(1, 0);
+    const g1 = ctx.createLinearGradient(0, b, 0, -L);
+    g1.addColorStop(0, rgba('255,150,60', 0.55)); g1.addColorStop(0.16, rgba('255,214,130', 0.96)); g1.addColorStop(0.5, rgba('255,182,74', 0.9));
+    g1.addColorStop(0.82, rgba('246,120,36', 0.55)); g1.addColorStop(1, rgba('230,90,24', 0));
+    ctx.fillStyle = g1; ctx.fill();
+    // the bright heart, low in the flame
+    shape(0.62, h * 0.02);
+    const g2 = ctx.createLinearGradient(0, b, 0, -L * 0.62);
+    g2.addColorStop(0, rgba('255,250,236', 0.2)); g2.addColorStop(0.25, rgba('255,252,240', 0.95)); g2.addColorStop(0.75, rgba('255,240,196', 0.75)); g2.addColorStop(1, rgba('255,226,160', 0));
+    ctx.fillStyle = g2; ctx.fill();
+    ctx.filter = 'none';
+    // the blue at its root
+    ctx.globalCompositeOperation = 'lighter';
+    const g3 = ctx.createRadialGradient(0, b * 0.2, 0, 0, b * 0.2, w * 0.32);
+    g3.addColorStop(0, rgba('120,150,255', 0.42)); g3.addColorStop(1, rgba('80,110,255', 0));
+    ctx.fillStyle = g3; ctx.fillRect(-w * 0.4, b * 0.2 - w * 0.4, w * 0.8, w * 0.8);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.restore();
+    // the wick, bent a little, its tip an ember
+    ctx.save(); ctx.translate(x, y);
+    ctx.strokeStyle = 'rgba(34,24,18,0.95)'; ctx.lineWidth = Math.max(1.2, h * 0.032); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, h * 0.14); ctx.quadraticCurveTo(0, -h * 0.02, h * 0.035, -h * 0.07); ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter';
+    const ge = ctx.createRadialGradient(h * 0.035, -h * 0.07, 0, h * 0.035, -h * 0.07, h * 0.05);
+    ge.addColorStop(0, rgba('255,140,60', 0.9)); ge.addColorStop(1, rgba('255,90,30', 0));
+    ctx.fillStyle = ge; ctx.fillRect(-h * 0.05, -h * 0.15, h * 0.18, h * 0.18);
+    ctx.restore();
+    return fl;
+  }
+
+  // ---- candle bodies. Each is drawn upright from its top centre (x, y): w wide, h tall.
+  // The wax is lit from inside near the flame, and that light breathes with it.
+  function waxBody(ctx, x, y, w, h, topW, fl, drips, seedI) {
+    const tw = topW || w, ry = w * 0.16;
+    const path = () => {
+      ctx.beginPath();
+      ctx.moveTo(x - tw / 2, y); ctx.lineTo(x - w / 2, y + h);
+      ctx.ellipse(x, y + h, w / 2, ry, 0, Math.PI, 0, true);
+      ctx.lineTo(x + tw / 2, y);
+      ctx.ellipse(x, y, tw / 2, ry * tw / w, 0, 0, Math.PI, true);
+      ctx.closePath();
+    };
+    ctx.save();
+    path();
+    const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+    g.addColorStop(0, rgba(WAXES[0], 1)); g.addColorStop(0.3, rgba(WAXES[2], 1)); g.addColorStop(0.55, rgba(WAXES[1], 1)); g.addColorStop(1, rgba(WAXES[0], 1));
+    ctx.fillStyle = g; ctx.fill();
+    ctx.clip();
+    // the flame is the only light: the wax falls into shade further down
+    const gs = ctx.createLinearGradient(0, y, 0, y + h + ry);
+    gs.addColorStop(0, 'rgba(14,9,6,0)'); gs.addColorStop(clamp(w * 1.2 / h, 0.35, 0.9), 'rgba(14,9,6,0.16)'); gs.addColorStop(1, 'rgba(14,9,6,0.48)');
+    ctx.fillStyle = gs; ctx.fillRect(x - w, y - ry * 2, w * 2, h + ry * 4);
+    // lit from inside, strongest at the top
+    ctx.globalCompositeOperation = 'lighter';
+    const gl = ctx.createLinearGradient(0, y - ry, 0, y + Math.min(h, w * 1.4));
+    gl.addColorStop(0, rgba(WAXES[3], 0.58 * fl)); gl.addColorStop(0.35, rgba(WAXES[3], 0.2 * fl)); gl.addColorStop(1, rgba(WAXES[3], 0));
+    ctx.fillStyle = gl; ctx.fillRect(x - w, y - ry * 2, w * 2, h + ry * 4);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.restore();
+    // drips of wax over the rim
+    for (let d = 0; d < (drips || 0); d++) {
+      const side = d % 2 ? 0.26 : -0.3, dx = x + tw * side, len = h * (0.18 + 0.2 * rnd(seedI, 40 + d)), dw = w * 0.07;
+      ctx.beginPath(); ctx.moveTo(dx - dw, y + ry * 0.6);
+      ctx.lineTo(dx - dw * 0.8, y + len); ctx.arc(dx, y + len, dw * 0.85, Math.PI, 0, true); ctx.lineTo(dx + dw, y + ry * 0.6); ctx.closePath();
+      const gd = ctx.createLinearGradient(dx - dw, 0, dx + dw, 0);
+      gd.addColorStop(0, rgba(WAXES[1], 1)); gd.addColorStop(0.4, rgba(WAXES[2], 1)); gd.addColorStop(1, rgba(WAXES[1], 1));
+      ctx.fillStyle = gd; ctx.fill();
+      ctx.strokeStyle = rgba(WAXES[0], 0.45); ctx.lineWidth = Math.max(0.8, w * 0.012); ctx.stroke();
+    }
+    // the top: a shallow pool round the wick, glowing
+    ctx.beginPath(); ctx.ellipse(x, y, tw / 2, ry * tw / w, 0, 0, TAU);
+    const gt = ctx.createRadialGradient(x, y, 0, x, y, tw / 2);
+    gt.addColorStop(0, rgba(WAXES[3], 0.95)); gt.addColorStop(0.45, rgba(WAXES[2], 0.95)); gt.addColorStop(0.86, rgba(WAXES[1], 1)); gt.addColorStop(1, rgba(WAXES[2], 1));
+    ctx.fillStyle = gt; ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.beginPath(); ctx.ellipse(x, y, tw * 0.3, ry * 0.3 * tw / w + 1, 0, 0, TAU);
+    ctx.fillStyle = rgba(WAXES[3], 0.35 * fl); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // A small gold dish (the taper's holder): centre (x, y), w across.
+  function dish(ctx, x, y, w, fl) {
+    const ry = w * 0.2;
+    ctx.beginPath(); ctx.ellipse(x, y + ry * 0.55, w * 0.32, ry * 0.5, 0, 0, TAU);
+    ctx.fillStyle = 'rgba(96,66,24,1)'; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x, y, w / 2, ry, 0, 0, Math.PI); ctx.lineTo(x - w / 2, y);
+    ctx.ellipse(x, y + ry * 0.35, w / 2, ry, 0, Math.PI, 0); ctx.closePath();
+    const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+    g.addColorStop(0, '#6d4d1c'); g.addColorStop(0.3, '#f6dc94'); g.addColorStop(0.55, '#c99a42'); g.addColorStop(1, '#5c3f14');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x, y, w / 2, ry, 0, 0, TAU);
+    const g2 = ctx.createLinearGradient(0, y - ry, 0, y + ry);
+    g2.addColorStop(0, '#8a6424'); g2.addColorStop(1, '#e8c778');
+    ctx.fillStyle = g2; ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.beginPath(); ctx.ellipse(x, y - ry * 0.1, w * 0.36, ry * 0.6, 0, 0, TAU);
+    ctx.fillStyle = rgba('255,200,120', 0.22 * fl); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // ---- the wreath: a ring of evergreen seen from a little above, in two halves (back, front),
+  // drawn once. rx across the ring's middle; the candle stands in it.
+  function wreathHalves(rx) {
+    const ry = rx * 0.36, pad = rx * 0.5, ww = (rx + pad) * 2, hh = (ry + pad) * 2;
+    const cx = ww / 2, cy = hh / 2;
+    // sprigs of fir round the ring: a stem with needles both sides, shorter towards its tip
+    const sprigs = [];
+    const N = 230;
+    for (let k = 0; k < N; k++) {
+      const th = TAU * (k + rnd(k, 1)) / N, rr = lerp(0.72, 1.26, rnd(k, 2));
+      const px = cx + Math.cos(th) * rx * rr, py = cy + Math.sin(th) * ry * rr - rx * 0.1 * rnd(k, 3);
+      const dir = th + (rnd(k, 4) < 0.5 ? 1 : -1) * Math.PI / 2 + (rnd(k, 5) - 0.5) * 1.3 - 0.35;
+      sprigs.push({ th, px, py, dir, len: rx * (0.19 + 0.13 * rnd(k, 6)), shade: rnd(k, 7), k });
+    }
+    const clusters = [];
+    for (let k = 0; k < 7; k++) {
+      const th = TAU * (k + 0.4 * rnd(k, 11)) / 7 + 0.35, rr = lerp(0.9, 1.08, rnd(k, 12));
+      const c = { th, px: cx + Math.cos(th) * rx * rr, py: cy + Math.sin(th) * ry * rr - rx * 0.12, gold: k % 3 === 1 };
+      clusters.push(c);
+    }
+    const back = (th) => Math.sin(th) < -0.05;
+    const half = (isBack) => M.sprite(ww, hh, (x) => {
+      x.lineCap = 'round';
+      const list = sprigs.filter((n) => back(n.th) === isBack).sort((a, b) => a.py - b.py);
+      for (const n of list) {
+        const lit = (isBack ? 0.5 : 0.78) + 0.32 * n.shade + (isBack ? 0 : 0.12 * Math.sin(n.th));
+        const col = (f) => 'rgb(' + Math.round(lerp(14, 50, n.shade) * f) + ',' + Math.round(lerp(46, 104, n.shade) * f) + ',' + Math.round(lerp(26, 54, n.shade) * f) + ')';
+        const ex = n.px + Math.cos(n.dir) * n.len, ey = n.py + Math.sin(n.dir) * n.len * 0.55;
+        x.strokeStyle = col(lit * 0.7); x.lineWidth = rx * 0.012;
+        x.beginPath(); x.moveTo(n.px, n.py); x.lineTo(ex, ey); x.stroke();
+        x.lineWidth = rx * 0.017;
+        for (let s = 0.06; s < 1; s += 0.085) {
+          const sx = lerp(n.px, ex, s), sy = lerp(n.py, ey, s), l = n.len * 0.3 * (1 - s * 0.7);
+          for (const side of [-1, 1]) {
+            const a = n.dir + side * (0.9 + 0.25 * rnd(n.k, 20 + Math.round(s * 40))), f = lit * (side > 0 ? 1 : 0.82);
+            x.strokeStyle = col(f);
+            x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + Math.cos(a) * l, sy + Math.sin(a) * l * 0.55); x.stroke();
+          }
+        }
+      }
+      // berries in threes, and a few gold beads
+      for (const c of clusters.filter((q) => back(q.th) === isBack)) {
+        const r = rx * 0.05;
+        const spots = c.gold ? [[0, 0, 1.25]] : [[-0.9, 0.2, 1], [0.85, 0.35, 0.95], [0, -0.7, 1.05]];
+        for (const [dx, dy, k] of spots) {
+          const bx = c.px + dx * r, by = c.py + dy * r, rr = r * k * (isBack ? 0.9 : 1);
+          const g = x.createRadialGradient(bx - rr * 0.35, by - rr * 0.4, 0, bx, by, rr);
+          if (c.gold) { g.addColorStop(0, '#fff6d2'); g.addColorStop(0.35, '#e2bd62'); g.addColorStop(1, '#5e3f10'); }
+          else { g.addColorStop(0, '#ff9a8e'); g.addColorStop(0.3, '#d21f2c'); g.addColorStop(1, '#4e060c'); }
+          x.fillStyle = g; x.beginPath(); x.arc(bx, by, rr, 0, TAU); x.fill();
+        }
+      }
+    });
+    return { back: half(true), front: half(false), ww, hh, ry };
+  }
+
+  // ---- the looks: each lays itself out in a box (w x h at medium size), drawn from its
+  // bottom centre; draw(ctx, t) paints it there.
+  const U = SIZE;
+  const looks = {
+    flame() {
+      const h = 78 * U;
+      return { w: 110 * U, h: 150 * U, draw: (ctx, t, bx, by) => flame(ctx, 1, t, bx, by - 34 * U, h) };
+    },
+    taper() {
+      const cw = 24 * U, ch = 150 * U, fh = 58 * U;
+      return { w: 100 * U, h: ch + fh + 40 * U, draw(ctx, t, bx, by) {
+        const fl = flicker(1, t), top = by - 14 * U - ch;
+        dish(ctx, bx, by - 12 * U, 78 * U, fl);
+        waxBody(ctx, bx, top, cw, ch, cw * 0.86, fl, 1, 1);
+        flame(ctx, 1, t, bx, top - 4 * U, fh);
+      } };
+    },
+    pillar() {
+      const cw = 82 * U, ch = 118 * U, fh = 60 * U;
+      return { w: 140 * U, h: ch + fh + 34 * U, draw(ctx, t, bx, by) {
+        const fl = flicker(1, t), top = by - 10 * U - ch;
+        waxBody(ctx, bx, top, cw, ch, cw, fl, 2, 1);
+        flame(ctx, 1, t, bx, top - 3 * U, fh);
+      } };
+    },
+    trio() {
+      const C = [ // back, front left, front right: [dx, width, height]
+        [8, 66, 156], [-52, 62, 106], [56, 56, 74],
+      ].map(([dx, w, h], k) => ({ dx: dx * U, w: w * U, h: h * U, i: k + 1 }));
+      return { w: 210 * U, h: 156 * U + 60 * U + 40 * U, draw(ctx, t, bx, by) {
+        for (const c of C) {
+          const fl = flicker(c.i, t), base = by - 10 * U + (c.i > 1 ? 4 * U : -10 * U), top = base - c.h;
+          waxBody(ctx, bx + c.dx, top, c.w, c.h, c.w, fl, c.i === 3 ? 1 : 2, c.i);
+          flame(ctx, c.i, t, bx + c.dx, top - 3 * U, (c.i === 1 ? 56 : 50) * U);
+        }
+      } };
+    },
+    wreath() {
+      const cw = 66 * U, ch = 112 * U, fh = 56 * U, rx = 104 * U, wr = wreathHalves(rx);
+      return { w: wr.ww, h: ch + fh + 40 * U + wr.ry, draw(ctx, t, bx, by) {
+        const fl = flicker(1, t), ringY = by - wr.ry * 1.3, top = ringY - ch + wr.ry * 0.4;
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+        ctx.drawImage(wr.back, bx - wr.ww / 2, ringY - wr.hh / 2);
+        waxBody(ctx, bx, top, cw, ch - wr.ry * 0.4, cw, fl, 1, 1);
+        ctx.drawImage(wr.front, bx - wr.ww / 2, ringY - wr.hh / 2);
+        // the flame lights the greens near it
+        ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(bx, ringY - wr.ry, 0, bx, ringY - wr.ry, rx * 1.3);
+        g.addColorStop(0, rgba('255,180,90', 0.16 * fl)); g.addColorStop(1, rgba('255,150,60', 0));
+        ctx.fillStyle = g; ctx.fillRect(bx - rx * 1.4, ringY - wr.ry - rx * 1.3, rx * 2.8, rx * 2.6);
+        ctx.globalCompositeOperation = 'source-over';
+        flame(ctx, 1, t, bx, top - 3 * U, fh);
+      } };
+    },
+  };
+  const look = looks[STYLE]();
+
+  // Where it stands: its box in the corner, 80 px from the side and 60 px from the top or bottom.
+  const right = CORNER[1] === 'r', top = CORNER[0] === 't';
+  const bx = right ? W - 80 - look.w / 2 : 80 + look.w / 2;
+  const by = top ? 60 + look.h : H - 60;
+  // The light it gives: a warm pool round it, bigger for warm.
+  const pool = GLOW === 'none' ? null : M.glow(256, [[0, rgba('255,176,96', 0.5)], [0.25, rgba('255,160,80', 0.22)], [0.6, rgba('255,140,60', 0.06)], [1, rgba('255,130,50', 0)]]);
+  const poolSize = (GLOW === 'warm' ? 980 : 560) * U, poolA = GLOW === 'warm' ? 0.42 : 0.26;
+
+  M.run((ctx, t) => {
+    if (pool) {
+      ctx.globalCompositeOperation = 'lighter';
+      M.stamp(ctx, pool, bx, by - look.h * 0.62, poolSize, 0, 1, poolA * flicker(1, t));
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    }
+    look.draw(ctx, t, bx, by);
+  });
+})();
+</script>
+</body>
+</html>

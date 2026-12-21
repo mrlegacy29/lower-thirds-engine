@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion overlays - Warm light</title>
+<!--
+  Warm light over a see-through screen, the way light leaks into a film camera: a glow at the
+  edges, soft leaks drifting across, or a full wash of light that can cover a change of shot.
+  1920x1080, a 30-second seamless loop. Four looks, plain to rich:
+
+    edges   A glow at the edges     warm light breathing slowly at the sides of the picture
+    leaks   Drifting light leaks    soft blooms of amber and rose drifting in, swelling and
+                                    fading, now from one side, now the other
+    wash    A wash of light         every few seconds a warm wash sweeps over the whole
+                                    picture and clears: switch cameras at its brightest
+    flare   A sweep of light        a long streak of light crosses the picture with a warm
+                                    bloom and soft lens rings moving the other way
+
+  For a wash or a sweep that plays once each time the source is shown (to cover a change of
+  shot): play=once, and in OBS tick "Refresh browser when scene becomes active". It is at its
+  brightest a second after it starts.
+
+  Optional URL settings:
+    lightleak.html?style=leaks&color=amber&side=both&every=10&play=loop
+  style  : edges / leaks (default) / wash / flare
+  color  : amber (default: amber and gold) / rose (amber and rose, like film) / gold /
+           white (a soft warm white)
+  side   : left / right / both (default) - where the light comes from (edges and leaks;
+           a wash or a sweep crosses from this side, both takes turns)
+  every  : 6 / 10 (default) / 15 / 30 - seconds from one wash or sweep to the next
+  play   : loop (default) / once - a wash or sweep only once, when the page opens
+  speed  : 0.5 = slower ... 2 = faster (default 1)
+  seed   : another whole number gives another arrangement
+  Needs motion.js beside it.
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  canvas{position:absolute;left:0;top:0}
+</style>
+</head>
+<body>
+<script src="motion.js"></script>
+<script>
+(() => {
+  const M = window.Motion, { W, H, TAU, LOOP, SPEED, rnd, lerp, clamp, ss, fade, life } = M;
+  const STYLE = M.pick('style', ['edges', 'leaks', 'wash', 'flare'], 'leaks');
+  const COLOR = M.pick('color', ['amber', 'rose', 'gold', 'white'], 'amber');
+  const SIDE = M.pick('side', ['left', 'right', 'both'], 'both');
+  const EVERY = +M.pick('every', ['6', '10', '15', '30'], '10');
+  const ONCE = M.pick('play', ['loop', 'once'], 'loop') === 'once';
+  // Each colour: a few tints the light takes, warmest last.
+  const TINTS = {
+    amber: ['255,214,150', '255,176,86', '255,140,56', '255,110,40'],
+    rose:  ['255,206,150', '255,160,96', '255,118,104', '240,84,96'],
+    gold:  ['255,232,170', '255,204,110', '246,176,70', '226,146,46'],
+    white: ['255,250,240', '255,236,210', '255,220,182', '250,200,160'],
+  }[COLOR];
+  const rgba = (c, a) => 'rgba(' + c + ',' + (+a.toFixed(4)) + ')';   // (rounded: the canvas keeps 8 bits anyway)
+  const wave = (i, t, hz, salt) => { const n = Math.max(1, Math.round(hz * LOOP)); return Math.sin(TAU * (n * t / LOOP + rnd(i, 700 + (salt | 0)))); };
+  // a soft bloom: very bright in the middle, a long gentle fall-off (light, not a disc)
+  const blooms = TINTS.map((c) => M.glow(256, [[0, rgba(c, 0.95)], [0.12, rgba(c, 0.7)], [0.3, rgba(c, 0.34)], [0.55, rgba(c, 0.12)], [0.8, rgba(c, 0.03)], [1, rgba(c, 0)]]));
+  const streak = M.glow(256, [[0, rgba(TINTS[0], 1)], [0.1, rgba(TINTS[0], 0.8)], [0.35, rgba(TINTS[1], 0.35)], [0.7, rgba(TINTS[2], 0.08)], [1, rgba(TINTS[2], 0)]]);
+  // which side a thing comes from: -1 left, 1 right
+  const sideOf = (k) => SIDE === 'left' ? -1 : SIDE === 'right' ? 1 : (k % 2 ? 1 : -1);
+  const SWEEPS = Math.max(1, Math.round(LOOP / EVERY)), GAP = LOOP / SWEEPS;
+  // In once mode: only the first wash or sweep, counted from when the page opened.
+  const opened = performance.now();
+  const spent = () => ONCE && (performance.now() - opened) / 1000 * SPEED > GAP;
+
+  const looks = {
+    // Warm light breathing at the sides: two or three big blooms off each edge, rising and
+    // falling slowly, never still.
+    edges(ctx, t) {
+      for (let k = 0; k < 6; k++) {
+        const s = SIDE === 'both' ? (k < 3 ? -1 : 1) : sideOf(0);
+        const y = H * (0.18 + 0.32 * (k % 3)) + 120 * wave(k, t, 1 / 30, 1);
+        const x = s < 0 ? -140 + 60 * wave(k, t, 2 / 30, 2) : W + 140 - 60 * wave(k, t, 2 / 30, 2);
+        const a = 0.34 + 0.14 * wave(k, t, 1 / 15 + (k % 2) / 30, 3);
+        M.stamp(ctx, blooms[(k + 1) % 4], x, y, 1100 + 260 * wave(k, t, 1 / 30, 4), 0, 1.35, a);
+      }
+    },
+    // Blooms drifting in from the side, swelling, crossing a little way and fading; a few at once.
+    leaks(ctx, t) {
+      // Each leak bleeds in from an edge: a long, soft fan of light centred just off the
+      // picture, swelling and fading while it slides along the edge and reaches inward.
+      const N = 6;
+      for (let k = 0; k < N; k++) {
+        const P = life(k, t, 10, 1, N), p = P.p, f = P.f;
+        const s = sideOf(k + p);
+        const reach = 120 + 260 * Math.sin(Math.PI * f) * (0.6 + 0.4 * rnd(k, 3, p));
+        const x = s < 0 ? -380 + reach : W + 380 - reach;
+        const y0 = H * (0.05 + 0.9 * rnd(k, 4, p)), y = y0 + (rnd(k, 5, p) < 0.5 ? -1 : 1) * 240 * f;
+        const a = Math.pow(Math.sin(Math.PI * f), 1.4) * (0.5 + 0.25 * rnd(k, 6, p));
+        const size = lerp(1700, 2600, rnd(k, 7, p));
+        const rot = Math.PI / 2 + (rnd(k, 8, p) - 0.5) * 0.7;
+        M.stamp(ctx, blooms[1 + (k + p) % 3], x, y, size, rot, 0.42 + 0.2 * rnd(k, 9, p), a);
+        M.stamp(ctx, blooms[0], x - s * 60, y, size * 0.55, rot, 0.36, a * 0.5);
+      }
+    },
+    // A wash: a wide front of warm light comes in from the side, floods the picture (at its
+    // brightest a second in), and clears from the far side; ~2.4 s in all.
+    wash(ctx, t) {
+      if (spent()) return;
+      for (let j = 0; j < SWEEPS; j++) {
+        const tau = ((t - j * GAP) % LOOP + LOOP) % LOOP, D = 2.4;
+        if (tau > D) continue;
+        const s = sideOf(j), f = tau / D;
+        const peak = Math.pow(Math.sin(Math.PI * clamp(f * 1.08, 0, 1)), 1.6);
+        // the front: a huge bloom travelling across, then a flood behind it
+        const x = s < 0 ? lerp(-500, W + 300, ss(0, 1, f)) : lerp(W + 500, -300, ss(0, 1, f));
+        M.stamp(ctx, blooms[2], x, H * 0.5, 2600, 0, 0.75, 0.85 * peak);
+        M.stamp(ctx, blooms[1], x - s * 200, H * 0.45, 1800, 0, 0.9, 0.8 * peak);
+        M.stamp(ctx, blooms[0], x - s * 100, H * 0.52, 1000, 0, 1, 0.75 * peak);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 0.5 * Math.pow(peak, 2); ctx.fillStyle = rgba(TINTS[0], 1); ctx.fillRect(0, 0, W, H);
+        ctx.globalAlpha = 1;
+      }
+    },
+    // A sweep: a long horizontal streak with a bloom at its head and lens rings going the
+    // other way, about 3 s to cross.
+    flare(ctx, t) {
+      if (spent()) return;
+      for (let j = 0; j < SWEEPS; j++) {
+        const tau = ((t - j * GAP) % LOOP + LOOP) % LOOP, D = 3;
+        if (tau > D) continue;
+        const s = sideOf(j), f = tau / D, a = Math.sin(Math.PI * f);
+        const x = s < 0 ? lerp(-300, W + 300, f) : lerp(W + 300, -300, f);
+        const y = H * (0.36 + 0.18 * rnd(j, 1));
+        // the streak: a long, thin line of light through the head, soft above and below
+        M.stamp(ctx, streak, x, y, 3400, 0, 0.03, 0.5 * a);
+        M.stamp(ctx, streak, x, y, 2600, 0, 0.007, 0.95 * a);
+        // the bloom at its head
+        M.stamp(ctx, blooms[1], x, y, 900, 0, 0.5, 0.55 * a);
+        M.stamp(ctx, blooms[0], x, y, 260, 0, 1, 0.85 * a);
+        // lens rings: soft discs and rings strung along the line through the centre, opposite
+        for (let k = 0; k < 6; k++) {
+          const u = [-0.6, -0.32, -0.12, 0.25, 0.55, 0.9][k];
+          const rx = W / 2 + (W / 2 - x) * u, ry = H / 2 + (H / 2 - y) * u;
+          const r = [70, 130, 40, 180, 60, 110][k];
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.globalAlpha = a * 0.22;
+          const rg = ctx.createRadialGradient(rx, ry, r * 0.2, rx, ry, r);
+          rg.addColorStop(0, rgba(TINTS[k % 4], k % 2 ? 0.05 : 0.5)); rg.addColorStop(0.8, rgba(TINTS[k % 4], k % 2 ? 0.55 : 0.25)); rg.addColorStop(1, rgba(TINTS[k % 4], 0));
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(rx, ry, r, 0, TAU); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+    },
+  };
+  const draw = looks[STYLE];
+  M.run((ctx, t) => { ctx.globalCompositeOperation = 'lighter'; draw(ctx, t); });
+})();
+</script>
+</body>
+</html>

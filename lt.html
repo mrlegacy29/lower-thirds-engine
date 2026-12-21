@@ -69,7 +69,19 @@
   /* Preview only: the line picked on its own (double-click the reference or the verse) */
   .part-sel{position:absolute;pointer-events:none;z-index:2147482999;border:solid #4DA3FF;border-radius:3px;
     box-shadow:0 0 0 1px rgba(0,0,0,.5);background:rgba(77,163,255,.08)}
-  .part-sel .ps-tag{position:absolute;left:0;bottom:100%;background:#4DA3FF;color:#04101C;font-family:var(--mono);
+  /* Preview only: the graphic's text box, picked by clicking its words (dashed until it is its own) */
+  .tbox-sel{position:absolute;pointer-events:none;z-index:2147482998;box-sizing:border-box;border:dashed #4DA3FF;
+    background:rgba(77,163,255,.05)}
+  .tbox-sel.own{border-style:solid}
+  /* the hover tip bubble (startTipBubble): the control's own title, sooner and easier to read */
+  #ltTip{position:fixed;left:0;top:0;z-index:2147483600;max-width:300px;padding:7px 10px;border-radius:7px;
+    background:#0C1117;color:#E8ECF1;border:1px solid #364050;box-shadow:0 8px 24px rgba(0,0,0,.45);
+    font:500 12.5px/1.45 "LTE Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.005em;
+    pointer-events:none;opacity:0;transform:translateY(-3px);transition:opacity .12s ease,transform .12s ease}
+  #ltTip.on{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){#ltTip{transition:none;transform:none}}
+  .tbox-sel i{position:absolute;box-sizing:content-box;background:#fff;border:solid #4DA3FF;border-radius:2px}
+  .part-sel .ps-tag,.tbox-sel .ps-tag{position:absolute;left:0;bottom:100%;background:#4DA3FF;color:#04101C;font-family:var(--mono);
     font-weight:700;white-space:nowrap;line-height:1.25;border-radius:3px 3px 3px 0}
   .lt-shine{position:absolute;inset:0;z-index:3;pointer-events:none;display:none;overflow:hidden;border-radius:inherit}
   .lt-shine .gleam{position:absolute;top:-25%;bottom:-25%;left:0;width:38%;transform:translateX(-130%) skewX(-18deg);
@@ -425,6 +437,15 @@
   /* attached lower thirds */
   .latt{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
   .attrow{display:flex;flex-direction:column;gap:4px}
+  .attrow.lnk{position:relative;padding:7px 8px 8px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:default;transition:border-color .12s,background .12s}
+  .attrow.lnk:hover{border-color:var(--line2)}
+  .attrow.lnk.sel{border-color:var(--accent);background:var(--selbg);box-shadow:inset 0 0 0 1px var(--accent)}
+  .attrow.lnk::before{content:"";position:absolute;left:-1px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:transparent}
+  .attrow.lnk[data-state^="live"]::before{background:var(--live);box-shadow:0 0 10px rgba(240,68,58,.55)}
+  .attrow.lnk[data-state^="ready"]::before{background:var(--standby)}
+  .attrow.lnk[data-state^="new"]::before{background:repeating-linear-gradient(var(--pv) 0 4px,transparent 4px 7px)}
+  .attrow.lnk .aline .ic{width:26px;height:26px;flex:none}
+  .attrow.lnk .lchip .led{display:none}
   .aline{display:flex;align-items:center;gap:6px;min-width:0}
   .aline .arr{color:var(--pvink);flex:none;font-size:13px}
   .aline .aw{font-size:11.5px;color:var(--muted);flex:none}
@@ -450,6 +471,8 @@
   .partpos{margin:2px 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line2)}
   .partpos .partbtns{justify-content:space-between;margin-top:-2px}
   .tgrp.psel{box-shadow:inset 3px 0 0 #4DA3FF}
+  .tboxrow{margin-top:4px;padding:2px 0 2px 0;border-radius:4px}
+  .tboxrow.psel{box-shadow:inset 3px 0 0 #4DA3FF;padding-left:8px}
   .tgrp.psel>.gh{color:#4DA3FF}
   .areset.on{border-color:#4DA3FF;color:#4DA3FF}
   .areset{border:1px solid var(--line2);background:transparent;color:var(--muted);border-radius:7px;font-size:11.5px;padding:2px 8px;cursor:pointer}
@@ -1332,7 +1355,7 @@
     </div>
     <!-- The Take key sits under Program: the button that changes that screen. -->
     <div class="transbar">
-      <button class="tb-revert" id="btnRevert" title="Discard preview edits — copy Program back into Preview">Revert</button>
+      <button class="tb-revert" id="btnRevert" title="Throws away your Preview changes: Preview goes back to what is on air now (Program). Nothing on air changes.">Revert</button>
       <button class="transition" id="btnTrans">
         <svg viewBox="0 0 24 16" width="22" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h16"/><path d="M14 3l5 5-5 5"/></svg>
         <span>TRANSITION</span>
@@ -5805,6 +5828,24 @@ function makeElRenderer(){
     // itself is written when the drag ends (onTextBox)
     liveTextBox(tb){ if(!def) return; const b=Object.assign({},def.box,{tbox:tb}); delete b.textX; delete b.textY;
       placeContent(b); if(fitLast) fitText(def); },
+    // where the words sit inside the graphic, as parts of it: its text box, or where the
+    // padding, the accent bar and Move text put them; with the graphic's place on the stage
+    // (as laid out now: docked, or wearing a frame's look). null for a layer with no words
+    // to box (a picture, a QR code, a ticker that scrolls).
+    wordsBox(){
+      if(!def||!layoutSig||TBOX_SKIP.indexOf(def.type)>=0||marqOn) return null;
+      const [X,Y,W,H]=layoutSig.split(",").map(Number); if(!(W>0&&H>0)) return null;
+      const b=def.box||{}, tb=tboxOf(b), tx=+b.textX||0, ty=+b.textY||0;
+      let x,y,w,h;
+      if(tb){ x=tb.x*W+tx; y=tb.y*H+ty; w=tb.w*W; h=tb.h*H; }
+      else{
+        const acc=!!b.accent&&b.style!=="minimal"&&!b.mediaSrc, aw=acc?(+b.accentW||0):0;
+        const aL=(acc&&b.accentSide!=="right")?aw:0, aR=(acc&&(b.accentSide==="right"||b.accentSide==="both"))?aw:0;
+        const px=+b.padX||0, py=+b.padY||0;
+        x=aL+px+tx; y=py+ty; w=Math.max(8,W-aL-aR-2*px); h=Math.max(8,H-2*py);
+      }
+      return {X,Y,W,H,own:!!tb,t:{x:x/W,y:y/H,w:w/W,h:h/H}};
+    },
     // a line that moves on its own (TEXT_PARTS), as it is on screen now; null when the layer
     // has no such line, it is a ticker, or the line is empty
     partNode(key){ const p=def&&partOf(def.type,key); if(!p||marqOn) return null;
@@ -6145,6 +6186,7 @@ function createStage(scaler,opts){
       if(interactive) r.root.classList.toggle("lt-ex",exShown.has(d.id));
     });
     if(selPart) drawPart();
+    if(selTb) drawTb();
   }
 
   function setConfig(next){
@@ -6156,6 +6198,7 @@ function createStage(scaler,opts){
     ruleState=evalRules(cfg&&cfg.rules, ruleCtx(live));
     syncRenderers();
     if(selPart){ const pd=(cfg.elements||[]).find(x=>x&&x.id===selPart.id); if(!pd||!partOf(pd.type,selPart.key)) selectPart(null); }
+    if(selTb){ const tr=renderers.get(selTb); if(!tr||!(tr.wordsBox&&tr.wordsBox())) selectTb(null); }
     // Re-append in config order. Only NEW renderers were ever appended, so an existing
     // element could not be restacked: "Move up/down" changed the list but not the DOM,
     // and since every element defaults to layer 0 (equal z-index) paint order IS DOM
@@ -6177,7 +6220,7 @@ function createStage(scaler,opts){
         if(act) wireInteract(r); }
       r.update(d); r.setInteractive(act); r.setSelected(act&&d.id===selectedId);
     });
-    for(const [id,r] of renderers){ if(!ids.has(id)){ r.destroy(); renderers.delete(id); pressers.delete(r); partPressers.delete(r); } }
+    for(const [id,r] of renderers){ if(!ids.has(id)){ r.destroy(); renderers.delete(id); pressers.delete(r); partPressers.delete(r); tbPressers.delete(r); } }
   }
   function restack(){
     const want=allEls().map(d=>d&&renderers.get(d.id)).filter(r=>r&&r.root).map(r=>r.root);
@@ -6298,9 +6341,10 @@ function createStage(scaler,opts){
   }
   function select(id){ const was=selectedId; selectedId=id; renderers.forEach((r,eid)=>r.setSelected(interactive&&eid===id));
     if(selPart&&selPart.id!==id) selectPart(null);
+    if(selTb&&selTb!==id) selectTb(null);
     // following ProPresenter, a layer whose slide isn't live shows only while it is selected
     if(interactive&&exampleOn&&was!==id) renderAll(); }
-  function setScale(s){ scale=s; if(selPart) drawPart(); }
+  function setScale(s){ scale=s; if(selPart) drawPart(); if(selTb) drawTb(); }
   function defById(id){ return cfg.elements.find(e=>e.id===id); }
   // What a drag moves: a lower third wearing a frame's look moves THAT look (its slot in the
   // frame), unless the console says to edit its own; anything else moves its own layout.
@@ -6367,9 +6411,11 @@ function createStage(scaler,opts){
 
   /* ---- drag + resize (interactive) ---- */
   function wireInteract(r){
-    let mode=null,sx=0,sy=0,orig=null,id=null,moved=false;
+    let mode=null,sx=0,sy=0,orig=null,id=null,moved=false,tbClick=false;
     function press(e,h){
       const d=cfg.elements.find(x=>renderers.get(x.id)===r); if(!d)return;
+      // a click (no drag) on the words of the graphic already selected picks its text box
+      tbClick=!h&&e.button===0&&!e.ctrlKey&&selectedId===d.id&&!selTb&&tbHit(r,e)!=null;
       id=d.id; select(id); onSelect&&onSelect(id);
       // the right button (or Ctrl+click on a Mac) selects for the menu; it never drags
       if(e.button===2||e.ctrlKey){ mode=null; e.stopPropagation(); return; }
@@ -6392,7 +6438,23 @@ function createStage(scaler,opts){
       try{ r.root.setPointerCapture&&r.root.setPointerCapture(e.pointerId); }catch(err){}
     }
     partPressers.set(r,partPress);
+    /* The graphic's text box, once picked: a press inside it moves it, on its edge or a
+       handle resizes it (tbHit). Measured from the box as it is, in parts of the graphic. */
+    let tbh=null, tbo=null, tbcur=null, tbg=null;
+    function tbPress(e,h){
+      const d=defOf(r), g=r.wordsBox&&r.wordsBox(); if(!d||!g) return;
+      id=d.id; mode="tb"; tbh=h; sx=e.clientX; sy=e.clientY; moved=false; tbg=g;
+      tbo=Object.assign({},g.t); tbcur=Object.assign({},g.t);
+      e.preventDefault(); e.stopPropagation();
+      try{ r.root.setPointerCapture&&r.root.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    tbPressers.set(r,tbPress);
     r.root.addEventListener("pointerdown",(e)=>{
+      if(selTb&&e.button===0&&!e.ctrlKey){
+        const tr=renderers.get(selTb), h=tr&&tr.isVisible()?tbHit(tr,e):null;
+        if(h){ (tbPressers.get(tr)||tbPress)(e,h); return; }
+        selectTb(null);   // a press anywhere else: back to the whole graphic
+      }
       if(selPart&&e.button===0&&!e.ctrlKey){
         const pr=renderers.get(selPart.id), k=pr&&pr.isVisible()?partHitKey(pr,e):null;
         if(k){ if(k!==selPart.key) selectPart(selPart.id,k); (partPressers.get(pr)||partPress)(e,k); return; }
@@ -6406,6 +6468,45 @@ function createStage(scaler,opts){
       e.preventDefault(); e.stopPropagation(); selectPart(d.id,k);
     });
     r.root.addEventListener("pointermove",(e)=>{
+      if(mode==="tb"){
+        if(!moved){ if(Math.abs(e.clientX-sx)<3&&Math.abs(e.clientY-sy)<3) return; moved=true; }
+        const G=tbg, k=1/(scale||1), o=tbo, c=tbh;
+        let dx=(e.clientX-sx)*k/G.W, dy=(e.clientY-sy)*k/G.H, t;
+        // it snaps to the graphic's edges and centre, and to where the padding puts the words
+        const snap=snapOk(e), thx=SNAP_PX*k/G.W, thy=SNAP_PX*k/G.H;
+        const b=(defOf(r)||{}).box||{}, px=(+b.padX||0)/G.W, py=(+b.padY||0)/G.H;
+        const XS=[0,px,0.5,1-px,1], YS=[0,py,0.5,1-py,1];
+        let vx=[], hy=[];
+        if(c==="mv"){
+          if(e.shiftKey){ if(Math.abs(dx*G.W)>=Math.abs(dy*G.H)) dy=0; else dx=0; }
+          t={x:clampN(o.x+dx,0,1-o.w),y:clampN(o.y+dy,0,1-o.h),w:o.w,h:o.h};
+          const ax=()=>[t.x,t.x+t.w/2,t.x+t.w], ay=()=>[t.y,t.y+t.h/2,t.y+t.h];
+          if(snap&&!(e.shiftKey&&dx===0)){ const s=nearestSnap(ax(),XS,thx); if(s) t.x=clampN(t.x+s,0,1-t.w); vx=hits(ax(),XS); }
+          if(snap&&!(e.shiftKey&&dy===0)){ const s=nearestSnap(ay(),YS,thy); if(s) t.y=clampN(t.y+s,0,1-t.h); hy=hits(ay(),YS); }
+        } else {
+          let x0=o.x, y0=o.y, x1=o.x+o.w, y1=o.y+o.h;
+          if(c.includes("w")) x0+=dx; if(c.includes("e")) x1+=dx; if(c.includes("n")) y0+=dy; if(c.includes("s")) y1+=dy;
+          if(snap){
+            if(c.includes("w")){ const s=nearestSnap([x0],XS,thx); if(s) x0+=s; }
+            if(c.includes("e")){ const s=nearestSnap([x1],XS,thx); if(s) x1+=s; }
+            if(c.includes("n")){ const s=nearestSnap([y0],YS,thy); if(s) y0+=s; }
+            if(c.includes("s")){ const s=nearestSnap([y1],YS,thy); if(s) y1+=s; }
+          }
+          x0=clampN(x0,0,1); x1=clampN(x1,0,1); y0=clampN(y0,0,1); y1=clampN(y1,0,1);
+          if(c.includes("w")) x0=Math.max(0,Math.min(x0,x1-TBOX_MIN)); if(c.includes("e")) x1=Math.min(1,Math.max(x1,x0+TBOX_MIN));
+          if(c.includes("n")) y0=Math.max(0,Math.min(y0,y1-TBOX_MIN)); if(c.includes("s")) y1=Math.min(1,Math.max(y1,y0+TBOX_MIN));
+          t={x:x0,y:y0,w:x1-x0,h:y1-y0};
+          if(snap){ const ex=[], ey=[];
+            if(c.includes("w")) ex.push(x0); if(c.includes("e")) ex.push(x1); if(c.includes("n")) ey.push(y0); if(c.includes("s")) ey.push(y1);
+            vx=hits(ex,XS); hy=hits(ey,YS); }
+        }
+        tbcur=tboxOf({tbox:t})||t;
+        r.liveTextBox(tbcur);
+        const R={x:G.X+tbcur.x*G.W,y:G.Y+tbcur.y*G.H,w:tbcur.w*G.W,h:tbcur.h*G.H};
+        showGuides(vx.map(v=>G.X+v*G.W),hy.map(v=>G.Y+v*G.H),R,"Text box   "+Math.round(R.w)+" \u00d7 "+Math.round(R.h));
+        drawTb(tbcur);
+        return;
+      }
       if(mode==="pt"){
         if(!moved){ if(Math.abs(e.clientX-sx)<3&&Math.abs(e.clientY-sy)<3) return; moved=true; }
         let mx=(e.clientX-sx)/scale, my=(e.clientY-sy)/scale;
@@ -6473,6 +6574,10 @@ function createStage(scaler,opts){
       r.applyLayout({layout:L});
     });
     function end(e){ hideGuides(); if(!mode)return;
+      if(mode==="tb"){ mode=null; const t=tbcur; tbcur=null;
+        if(moved&&t&&opts.onTextBox) opts.onTextBox(id,tboxRound(t)); else drawTb();
+        return; }
+      if(mode==="mv"&&!moved&&tbClick){ tbClick=false; mode=null; dragLay=null; onChange&&onChange(); selectTb(id); return; }
       if(mode==="pt"){ mode=null; const k=pk; pk=null;
         if(moved&&pcur&&opts.onPartMove) opts.onPartMove(id,k,pcur.x,pcur.y);
         drawPart(); return; }
@@ -6529,6 +6634,7 @@ function createStage(scaler,opts){
     const nxt=d&&partOf(d.type,key)?{id,key}:null;
     const same=(!selPart&&!nxt)||(selPart&&nxt&&selPart.id===nxt.id&&selPart.key===nxt.key);
     selPart=nxt;
+    if(nxt&&selTb) selectTb(null);
     if(nxt&&selectedId!==nxt.id){ select(nxt.id); onSelect&&onSelect(nxt.id); }
     drawPart();
     if(!same&&opts.onPart) opts.onPart(nxt?{id:nxt.id,key:nxt.key}:null);
@@ -6549,7 +6655,62 @@ function createStage(scaler,opts){
     partEl.style.width=(nb.width*f+2*g)+"px"; partEl.style.height=(nb.height*f+2*g)+"px";
   }
   // a press on empty Preview goes back to the whole layer too
-  if(interactive) scaler.addEventListener("pointerdown",(e)=>{ if(selPart&&e.target===scaler) selectPart(null); });
+  if(interactive) scaler.addEventListener("pointerdown",(e)=>{ if(e.target!==scaler) return; if(selPart) selectPart(null); if(selTb) selectTb(null); });
+
+  /* ---- the graphic's TEXT BOX ----
+     A click (no drag) on the words of the graphic already selected picks its text box: a blue
+     dashed frame with eight handles. A drag inside it moves the box the words sit in, its edges
+     and handles resize it; it stays inside the graphic, snaps to the graphic's edges and centre
+     and to where the padding puts the words (Alt places freely, Shift keeps a move to one
+     axis), and the words refit to it as it goes (Text size). The edit is written when the drag
+     ends (opts.onTextBox), onto the look a linked lower third wears. Esc, a press outside it,
+     a line picked on its own or another layer goes back to the whole graphic. */
+  let selTb=null, tbEl=null;
+  const tbPressers=new Map();
+  const TB_HANDLES=["nw","n","ne","e","se","s","sw","w"];
+  // the text box on screen (client pixels), or null when the layer has none to show
+  function tbRect(r){
+    const g=r&&r.isVisible()&&r.wordsBox&&r.wordsBox(); if(!g) return null;
+    const sb=scaler.getBoundingClientRect&&scaler.getBoundingClientRect(); if(!sb||!(sb.width>=10)) return null;
+    const k=sb.width/STAGE_W, l=sb.left+(g.X+g.t.x*g.W)*k, t=sb.top+(g.Y+g.t.y*g.H)*k;
+    return {l,t,r:l+g.t.w*g.W*k,b:t+g.t.h*g.H*k};
+  }
+  // what a press there does: "mv" inside, an edge or corner ("n", "se"...) on its border
+  function tbHit(r,e){
+    const R=tbRect(r); if(!R) return null;
+    const x=e.clientX, y=e.clientY, s=6;
+    if(x<R.l-s||x>R.r+s||y<R.t-s||y>R.b+s) return null;
+    const nx=Math.abs(x-R.l)<=s?"w":(Math.abs(x-R.r)<=s?"e":""), ny=Math.abs(y-R.t)<=s?"n":(Math.abs(y-R.b)<=s?"s":"");
+    if(nx||ny) return ny+nx;
+    return (x>=R.l&&x<=R.r&&y>=R.t&&y<=R.b)?"mv":null;
+  }
+  function selectTb(id){
+    const r=id!=null?renderers.get(id):null, nxt=(r&&r.wordsBox&&r.wordsBox())?id:null;
+    const same=selTb===nxt;
+    selTb=nxt;
+    if(nxt){ if(selPart) selectPart(null); if(selectedId!==nxt){ select(nxt); onSelect&&onSelect(nxt); } }
+    drawTb();
+    if(!same&&opts.onTextBoxSel) opts.onTextBoxSel(nxt);
+  }
+  function drawTb(cur){
+    const r=selTb&&renderers.get(selTb), g=r&&r.isVisible()&&r.wordsBox?r.wordsBox():null;
+    if(!g){ if(tbEl&&tbEl.parentNode) tbEl.parentNode.removeChild(tbEl); return; }
+    if(!tbEl){ tbEl=document.createElement("div"); tbEl.className="tbox-sel"; tbEl.setAttribute("aria-hidden","true");
+      const tg=document.createElement("span"); tg.className="ps-tag"; tbEl.appendChild(tg);
+      TB_HANDLES.forEach(h=>{ const i=document.createElement("i"); i.setAttribute("data-h",h); tbEl.appendChild(i); }); }
+    if(tbEl.parentNode!==scaler) scaler.appendChild(tbEl);
+    const t=cur||g.t, k=1/(scale||1), hs=9*k, own=g.own||!!cur;
+    tbEl.classList.toggle("own",own);
+    const tag=tbEl.firstChild; tag.textContent=own?"Text box":"Text box \u00b7 set by the padding";
+    tag.style.fontSize=(11*k)+"px"; tag.style.padding=(1*k)+"px "+(6*k)+"px";
+    const bw=Math.max(1,1.5*k); tbEl.style.borderWidth=bw+"px";
+    const W=t.w*g.W, H=t.h*g.H;
+    tbEl.style.left=(g.X+t.x*g.W)+"px"; tbEl.style.top=(g.Y+t.y*g.H)+"px"; tbEl.style.width=W+"px"; tbEl.style.height=H+"px";
+    tbEl.querySelectorAll("i").forEach(i=>{ const h=i.getAttribute("data-h");
+      i.style.width=i.style.height=hs+"px"; i.style.borderWidth=bw+"px";
+      i.style.left=((h.includes("w")?0:h.includes("e")?W:W/2)-hs/2-bw)+"px";
+      i.style.top=((h.includes("n")?0:h.includes("s")?H:H/2)-hs/2-bw)+"px"; });
+  }
 
   /* Snapping, on Preview only. While a layer is dragged or resized, an edge or centre that
      comes within SNAP_PX screen pixels of the frame's edges and centre, the two safe-area
@@ -6634,7 +6795,8 @@ function createStage(scaler,opts){
     attachedTo:(id)=>{ const a=attachNow.get(id); return a?{owner:a.owner,name:a.name||"",from:a.from||"",look:!!a.look,src:a.look?(a.look.box.mediaSrc||""):a.src}:null; },
     get cfg(){return cfg;}, getRenderer:(id)=>renderers.get(id),
     // the line picked on its own ({id,key}) or null; pick one (null: back to the whole layer)
-    partSel:()=>selPart?{id:selPart.id,key:selPart.key}:null, selectPart:(id,key)=>selectPart(id,key) };
+    partSel:()=>selPart?{id:selPart.id,key:selPart.key}:null, selectPart:(id,key)=>selectPart(id,key),
+    tbSel:()=>selTb, selectTb:(id)=>selectTb(id) };
 }
 
 function fitScaler(scaler,container){ const cw=container.clientWidth,ch=container.clientHeight;
@@ -7210,6 +7372,820 @@ if(isOutput){
   const ro=new ResizeObserver(()=>fitScaler(scaler,rootStage)); ro.observe(rootStage); fitScaler(scaler,rootStage);
 }
 
+/* ================= HOVER TIPS =================================================
+   Every control says what it does before it is clicked. The words live here, in one
+   place, keyed by the control's own label, so a new control gets its tip by being
+   named like an old one and no builder has to remember to pass one.
+
+   HOW A CONTROL FINDS ITS TIP (tipFor), most specific first:
+     data-tipk="key"         a builder that needs a word of its own (the layer's Name)
+     #<menu id>              a right-click menu item, by its id
+     tab:<k> / view:<k>      the inspector's tabs and the header's view switch
+     <seg label> = <choice>  one button of a segmented control (Source = Manual)
+     <group> > <label>       a label that means different things in different groups
+     <label>                 everything else
+   A control with no entry still gets a plain one from its kind ("Turns X on or off"),
+   and is listed in window.__tipMiss so tooltip_test can say which words are missing.
+
+   A control that already has a title keeps it: those were written next to the code
+   that knows exactly what the control does at that moment.
+
+   THE BUBBLE. The browser's own tooltip waits about a second and a half and can't be
+   read on a projector-bright monitor. startTipBubble shows the same words after 0.4 s
+   in a dark bubble under the control (above it near the bottom of the screen). While
+   it is up the title is parked in data-tipx so the browser doesn't draw a second one;
+   it goes back when the pointer leaves. A press, a key, a scroll or the wheel hides it.
+   Console only: the OBS output never loads any of this. */
+const TIP_RAW={
+  /* ---- header and views */
+  "view:builder":"Builder: design and arrange the layers. Every change shows on Preview, and goes on air only when you press Take.",
+  "view:showcaller":"Showcaller: a calmer screen for running the service, with a big Take button and the layer tiles. Your layers stay as they are.",
+  "view:simple":"Simple: the plainest screen, with large buttons and a light theme, for a volunteer running the graphics.",
+  "ProPresenter feed":"Turns the live feed from ProPresenter on or off. On: layers fed by ProPresenter follow its live slide. Off: they keep the words they have now.",
+  "Copy OBS address":"Copies the address to paste into an OBS Browser Source (http://localhost:7777/output).",
+  "Open":"Opens it in your web browser, so you can see exactly what OBS will show.",
+  "How to set up OBS":"Shows the steps to add this app to OBS as a Browser Source.",
+  "sum:How to add it to OBS":"Shows the steps to add this scene to OBS as a Browser Source.",
+  "Blank / Clear empty the screen":"Takes every layer off the screen at once (except ones set to stay up through clears).",
+  "Blank / Clear":"Takes every layer off the screen at once (except ones set to stay up through clears).",
+  "Open Looks & media":"Opens the Looks & media tab: saved looks, the Media bin and the seasonal packs.",
+  "Open Media bin":"Opens the Media bin, where your pictures and videos are kept.",
+  "Seasonal packs":"Opens the Christmas, New Year's Eve and motion graphics packs that come with the app.",
+  "Keyboard shortcuts":"Shows every keyboard shortcut. Press ? at any time to see them.",
+  "Update OBS now":"Reloads the OBS output page so it runs this version of the app. Anything on air comes straight back.",
+
+  /* ---- side tabs and inspector tabs */
+  "Layers":"The layers that make up Preview: their order, what they show and their settings.",
+  "Looks & media":"Saved looks, the Media bin and the seasonal packs.",
+  "Setup":"ProPresenter, OBS, the F1 / F2 clear keys, Cloud sync and this computer's settings.",
+  "tab:content":"Shows the settings for what this layer says and where its words come from.",
+  "tab:style":"Shows the settings for how it looks: fonts, colours and the panel behind the words.",
+  "tab:layout":"Shows the settings for where it sits, how big it is, and when it is on air.",
+  "tab:motion":"Shows the settings for how it comes in and goes out, and any moving effect.",
+  "tab:all":"Shows every setting for this layer on one page.",
+
+  /* ---- layers */
+  "Add a layer":"Adds a new layer to Preview: scripture, a name, a list, a picture or video, a QR code, a clock and more.",
+  "+ Scripture":"Adds a scripture layer: the reference and the verse from ProPresenter's live slide.",
+  "+ Reference":"Adds a layer that shows only the scripture reference (John 3:16).",
+  "+ Name/title":"Adds a name and title lower third, for a speaker or a host.",
+  "+ Sermon title":"Adds a sermon title with a line under it for the series or the speaker.",
+  "+ Text":"Adds a plain text layer: type the words, or show the live slide's words.",
+  "+ Bullet list":"Adds a list of points, one per line.",
+  "+ Scripture ref list":"Adds a running list of the verses read so far in the service.",
+  "+ Event list":"Adds a list of upcoming events or announcements.",
+  "+ Image / Media":"Adds a picture or video layer.",
+  "+ Logo / Slogan":"Adds your logo with a line of text.",
+  "+ QR code":"Adds a QR code made from a web address or any text.",
+  "+ Timer / clock":"Adds a clock, a countdown to a time, or a ProPresenter timer.",
+  "+ Motion background":"Adds a full-screen video behind everything. It stays up through ProPresenter's clears.",
+  "+ Motion overlay":"Adds a full-screen video on top, such as falling snow. It stays up through ProPresenter's clears.",
+  "Motion background":"Adds a full-screen video behind everything. It stays up through ProPresenter's clears.",
+  "Motion overlay":"Adds a full-screen video on top, such as falling snow. It stays up through ProPresenter's clears.",
+  "+ Attach a lower third":"Links a lower third to this layer: while this layer is on air, that lower third wears the look picked for it here.",
+  "Save preview as preset":"Saves everything on Preview as a look you can load again later.",
+  "Import":"Brings files from this computer into the app.",
+  "layer name":"This layer's name in the Layers list and on the tiles. Only you see it; it never goes on air.",
+
+  /* ---- content: where the words come from */
+  "Source = Live ProPresenter":"Shows the verse that is live in ProPresenter, and follows it slide by slide.",
+  "Cancel":"Closes this without changing anything.",
+  "Make presentation":"Makes a new presentation from these lyrics: a slide per stanza (or per the lines you chose), in groups, in the order they come.",
+  "Replace its slides":"Swaps this presentation's slides for the ones made from these lyrics. Its name, theme and notes stay.",
+  "Source = Live slide":"Shows the verse on the live slide, and follows it slide by slide. Fed by says whether that slide comes from ProPresenter, Shows or either.",
+  "Source = Manual text":"Shows words you type here, whatever ProPresenter shows.",
+  "Source = Manual":"Shows what you type here, whatever ProPresenter shows.",
+  "Source = Live (mirror current verse)":"Shows the reference of the verse that is live in ProPresenter.",
+  "Source = Live (current slide lines)":"Fills the name and the title from the first two lines of ProPresenter's live slide.",
+  "Source = Live (raw current slide)":"Shows ProPresenter's live slide exactly as it is.",
+  "Only show on scripture slides (needs reference)":"Puts this layer up only when the live slide has a Bible reference, so song lyrics never land in the scripture graphic.",
+  "Show translation tag (KJV, NIV…)":"Shows the Bible version (KJV, NIV…) with the reference.",
+  "Show translation tag":"Shows the Bible version (KJV, NIV…) with the reference.",
+  "Translation tag":"Shows the Bible version (KJV, NIV…) with the reference.",
+  "Translation":"The Bible version written with the reference (KJV, NIV…).",
+  "Reference":"The scripture reference to show (John 3:16).",
+  "Verse body":"The verse text to show.",
+  "Reference goes":"Where the reference sits: above the verse, below it or beside it. Hover a choice to see it on Preview.",
+  "Tag shows as":"How the Bible version is written: short (KJV) or in full. Hover a choice to see it on Preview.",
+  "Tag goes":"Where the Bible version sits: after the reference, on a line of its own, and so on.",
+  "Tag color":"Colour of the Bible version.",
+  "Tag size (% of reference)":"Size of the Bible version, as a share of the reference's size.",
+  "Tag opacity":"How solid the Bible version is: 1 is solid, 0 is invisible.",
+  "Verse numbers":"Whether the verse numbers show in the text, and how.",
+  "Verse number place":"Where each verse number sits: raised in front of the verse, or on the line.",
+  "Verse number font":"Typeface of the verse numbers.",
+  "Verse number color":"Colour of the verse numbers.",
+  "Size (% of verse)":"Size of the verse numbers, as a share of the verse text.",
+  "Raise":"How far each verse number is raised above the line.",
+  "Space after":"Space between a verse number and the word after it.",
+  "Reset verse number style":"Puts the verse numbers' size, place, colour and spacing back to the look's own.",
+  "Add the verse number when the slide has none":"Puts the verse number in front of the text when ProPresenter's slide doesn't show one.",
+  "Each verse on its own line":"Starts each verse on a new line.",
+  "Quotation marks round the verse":"Puts quotation marks round the verse text.",
+  "Words of Jesus in red":"Shows the words of Jesus in red where the Bible text marks them.",
+  "Red letter color":"Colour used for the words of Jesus.",
+  "Same size for every verse":"Keeps the text the same size from verse to verse; it shrinks only when a verse won't fit.",
+  "Text size":"How the text size follows the words: grow and shrink to fill the box, shrink only, grow only, or a fixed size.",
+  "Size changes":"How the text size follows the words: grow and shrink to fill the box, shrink only, grow only, or a fixed size. Hover a choice to see it on Preview.",
+  "Smallest it may get":"The smallest the text may shrink to when the words are long.",
+  "Largest it may get":"The largest the text may grow to when the words are short.",
+  "Max lines (0 = no limit)":"The most lines the text may use before it shrinks to fit. 0 means no limit.",
+  "Space above (0 = as designed)":"Space above this text. 0 keeps the look's own spacing.",
+  "Name":"The person's name, as it shows on screen.",
+  "Title / role":"The person's title or role, under the name (Lead Pastor).",
+  "Title":"The title, as it shows on screen.",
+  "Subtitle / speaker":"The line under the title: a series name or the speaker.",
+  "Text":"The words this layer shows. Each new line here is a new line on screen.",
+  "Show heading":"Shows a heading line above the list.",
+  "Heading":"The heading above the list.",
+  "Bullets (one per line)":"The points, one per line. Each line becomes one point.",
+  "Bullet marker":"The mark in front of each point, such as • or —.",
+  "Items (one per line)":"The events, one per line.",
+  "Max shown":"How many lines show at once.",
+  "Max items":"How many verses the list keeps on screen.",
+  "Order":"Which way the list runs: newest first or oldest first.",
+  "Add animation":"How a new verse joins the list. Hover a choice to see it.",
+  "Speed (ms)":"How long a new line takes to come in, in milliseconds (1000 is one second).",
+  "Show only prior verses (hide the one on screen now)":"Leaves out the verse that is on screen now, so the list shows only the earlier ones.",
+  "Show each verse's Bible version (KJV, NIV…)":"Writes each verse's Bible version beside it (John 3:16 · KJV).",
+  "Clear this list on ProPresenter Clear All (F1)":"Empties this list when Clear All (F1) is pressed in ProPresenter.",
+  "Add test verse":"Adds a sample verse to the list on Preview, to see how it looks. It doesn't go on air.",
+  "Clear log":"Empties the list of verses read so far.",
+  "Line color":"Colour of the background behind each line of the list.",
+  "Line opacity":"How solid the background behind each line is.",
+  "Line corners":"How rounded each line's background is.",
+  "Line blur":"Blurs what is behind each line, like frosted glass.",
+  "Line shadow":"Puts a soft shadow under each line.",
+  "Bar on each line":"Shows a coloured bar at the start of each line.",
+  "Bar color":"Colour of the bar at the start of each line.",
+  "Logo text":"The words with the logo.",
+  "Slogan":"The line of text under the logo.",
+  "Link or text":"What the QR code opens: a web address, or any text.",
+  "Caption":"Words under the code, such as SCAN TO GIVE.",
+  "Code colour":"Colour of the code's squares.",
+  "White backing plate (recommended)":"Puts the code on a white square, so phones can read it on any background.",
+  "Quiet margin (modules)":"The empty border round the code. Phones read it most easily with 4.",
+  "Mode = Time of day":"Shows the time now on this computer's clock.",
+  "Mode = Countdown to":"Counts down to a time of day you set.",
+  "Mode = ProPresenter timer":"Shows one of ProPresenter's timers.",
+  "timer / clock > Format":"How the time is written (1:05, 01:05:00 and so on).",
+  "Format":"How it is written or read.",
+  "Countdown to (24h, e.g. 11:00; 24:00 = midnight tonight)":"The time to count down to, on a 24-hour clock. 24:00 is midnight tonight.",
+  "Count down to (24h, e.g. 11:00; 24:00 = midnight tonight)":"The time to count down to, on a 24-hour clock. 24:00 is midnight tonight.",
+  "Label above the time":"Optional words above the time, such as SERVICE STARTS IN.",
+  "ProPresenter timer name":"The name of the ProPresenter timer to show, written exactly as ProPresenter has it.",
+  "Show at zero":"What the countdown shows when it reaches zero.",
+  "Hide the element when it reaches zero":"Takes the countdown off the screen when it reaches zero.",
+
+  /* ---- pictures and video */
+  "Import image / video":"Brings a picture or video from this computer into the Media bin and puts it on this layer.",
+  "Choose from the Media bin":"Picks a picture or video you already have in the Media bin.",
+  "or paste a web URL":"Uses a picture or video from a web address (https://…).",
+  "or a local file on this PC":"Uses a file on this computer by its path. It only works on this computer.",
+  "URL":"The web address to read it from.",
+  "Treat as = Auto":"Decides from the file whether it is a picture or a video.",
+  "Treat as = Image":"Treats the file as a picture.",
+  "Treat as = Video":"Treats the file as a video.",
+  "Fit":"How the picture fills the layer: fill and crop, fit inside, stretch, centre, or tile. Hover a choice to see it on Preview.",
+  "Zoom / crop":"Zooms in on the picture. Focal X and Y choose which part stays in view.",
+  "Focal X":"Which part of the picture stays in view when it is cropped, left to right.",
+  "Focal Y":"Which part of the picture stays in view when it is cropped, top to bottom.",
+  "Media opacity":"How solid the picture or video is.",
+  "Dark scrim":"Darkens the picture so words on top are easier to read.",
+  "Scrim color":"Colour of the darkening layer over the picture.",
+
+  /* ---- text style */
+  "Font":"Typeface of this text. Hover a choice to see it on Preview.",
+  "custom font-family":"Type any font installed on this computer, by name. OBS's computer needs it installed too.",
+  "Weight":"How bold the text is. Hover a choice to see it on Preview.",
+  "Color":"Colour of this text. Type @accent to follow the brand colour instead.",
+  "Letter case":"Shows the words as typed, in capitals, or in small capitals.",
+  "Italic":"Slants the text.",
+  "Size":"Size of this text, in pixels on the 1920 × 1080 screen.",
+  "Tracking":"Space between the letters.",
+  "Line ht":"Space between the lines of text.",
+  "Word space":"Space between the words.",
+  "Text opacity":"How solid the text is: 1 is solid, 0 is invisible.",
+  "Move ↔":"Moves this text left or right inside the graphic. The graphic stays where it is.",
+  "Move ↕":"Moves this text up or down inside the graphic. The graphic stays where it is.",
+  "sum:Classic":"Shows or hides the Classic looks.",
+  "sum:Refined":"Shows or hides the Refined looks: quieter versions of the same designs.",
+  "sum:Outline, shadow & glow":"Shows the outline, shadow and glow settings for this text.",
+  "Outline, shadow & glow":"Shows the outline, shadow and glow settings for this text.",
+  "Outline":"Width of a line drawn round each letter. 0 is none.",
+  "Outline color":"Colour of the line round the letters.",
+  "Text shadow":"Puts a shadow behind the letters.",
+  "Shadow blur":"How soft the text's shadow is.",
+  "Shadow strength":"How dark the text's shadow is.",
+  "Shadow ↔":"Moves the text's shadow left or right.",
+  "Shadow ↕":"Moves the text's shadow up or down.",
+  "Shadow color":"Colour of the text's shadow.",
+  "Text glow":"Puts a soft glow round the letters.",
+  "Text glow size":"How far the glow spreads round the letters.",
+  "Text glow strength":"How bright the glow round the letters is.",
+  "Text glow color":"Colour of the glow round the letters.",
+  "Clear effects":"Takes the outline, shadow and glow off this text.",
+  "Line up = Auto":"Lines this text up the way the graphic does.",
+  "Line up = Left":"Lines this text up on the left.",
+  "Line up = Center":"Centres this text.",
+  "Line up = Right":"Lines this text up on the right.",
+
+  /* ---- the panel behind the words */
+  "Style":"The panel behind the words: solid, glass (blurs what is behind it), a flat bar, or none. Hover a choice to see it on Preview.",
+  "Shape":"The panel's outline: rectangle, rounded, pill, slanted and more. Hover a choice to see it on Preview.",
+  "Gradient fill":"Fills the panel with a blend of two colours.",
+  "Fill":"Colour of the panel behind the words.",
+  "Fill 2":"The second colour of the blend.",
+  "Gradient angle":"Which way the blend of colours runs.",
+  "Opacity":"How solid the panel is: 1 is solid, 0 is invisible.",
+  "Corner radius":"How rounded the panel's corners are.",
+  "Pad X":"Space between the words and the panel's left and right edges.",
+  "Pad Y":"Space between the words and the panel's top and bottom edges.",
+  "Move text ↔":"Moves the words left or right inside the panel. The panel stays where it is.",
+  "Move text ↕":"Moves the words up or down inside the panel. The panel stays where it is.",
+  "Center text":"Puts the words back in the middle of the panel.",
+  "Glass blur":"How much the glass panel blurs what is behind it.",
+  "Drop shadow":"Puts a soft shadow under the panel.",
+  "Shadow softness":"How soft the panel's shadow is.",
+  "Shadow distance":"How far below the panel its shadow falls.",
+  "Shadow darkness":"How dark the panel's shadow is.",
+  "Panel shadow color":"Colour of the panel's shadow.",
+  "Bevel (3D edge)":"Gives the panel a raised 3D edge.",
+  "Bevel depth":"How deep the 3D edge is.",
+  "Border":"Draws a line round the panel.",
+  "Border color":"Colour of the line round the panel.",
+  "Border w":"Width of the line round the panel.",
+  "Accent bar":"Shows a coloured bar on the side of the panel.",
+  "Accent color":"Colour of the accent bar.",
+  "Accent w":"Width of the accent bar.",
+  "Accent side = Left":"Puts the accent bar on the left.",
+  "Accent side = Right":"Puts the accent bar on the right.",
+  "Accent side = Both sides":"Puts an accent bar on both sides.",
+  "Align = L":"Lines the words up on the left of the panel.",
+  "Align = C":"Centres the words in the panel.",
+  "Align = R":"Lines the words up on the right of the panel.",
+  "V-align = Top":"Puts the words at the top of the panel.",
+  "V-align = Mid":"Puts the words in the middle of the panel, top to bottom.",
+  "V-align = Bot":"Puts the words at the bottom of the panel.",
+  "Text box":"A box of its own for the words inside the graphic. Click the words on Preview to move or resize it.",
+  "Edit on Preview":"Shows the words' box on Preview with handles, to move or resize it.",
+  "Done":"Finishes editing.",
+  "Use the padding":"Removes the words' own box, so they fill the panel inside its padding again.",
+  "Text box left":"Where the words' box starts, from the left of the graphic, in %.",
+  "Text box top":"Where the words' box starts, from the top of the graphic, in %.",
+  "Text box width":"Width of the words' box, as a share of the graphic.",
+  "Text box height":"Height of the words' box, as a share of the graphic.",
+
+  /* ---- position and size */
+  "X":"Distance from the left edge of the screen, in pixels. You can also drag the layer on Preview.",
+  "Y":"Distance from the top of the screen, in pixels. You can also drag the layer on Preview.",
+  "Width":"Width of the layer, in pixels. You can also drag its corner on Preview.",
+  "Height":"Height of the layer, in pixels. You can also drag its corner on Preview.",
+  "Lower third":"Puts it in the lower third: along the bottom of the screen, centred.",
+  "Bottom L":"Puts it at the bottom left of the screen.",
+  "Top L":"Puts it at the top left of the screen.",
+
+  /* ---- display and layering */
+  "When to show":"When this layer is on air: with its ProPresenter slide, always, never, or together with another layer.",
+  "Show together with":"The layer this one comes and goes with.",
+  "Stay on air through ProPresenter clears (F1 / F2)":"Keeps this layer up when Clear All (F1) or Clear Slide (F2) is pressed. Take it down yourself.",
+  "Stay on through ProPresenter clears":"Keeps this layer up when Clear All (F1) or Clear Slide (F2) is pressed. Take it down yourself.",
+  "Only on air when the live slide is":"Limits this layer to slides with one ProPresenter label or group.",
+  "Stacking layer":"Where this layer sits in the stack: behind the lower thirds, normal, or on top of everything. Hover a choice to see it on Preview.",
+  "Yield: drop beneath an overlapping scripture / lower-third":"When this layer overlaps a scripture or lower third that is on air, it goes behind it.",
+  "Shift to a second position while another element is active":"Moves this layer to a second spot while another layer is on air, so the two never overlap.",
+  "Triggered by":"The layer that, while it is on air, moves this one to its second spot.",
+  "Docked X":"Where it moves to while the other layer is on air: distance from the left, in pixels.",
+  "Docked Y":"Where it moves to while the other layer is on air: distance from the top, in pixels.",
+  "Docked W":"Its width while the other layer is on air.",
+  "Docked H":"Its height while the other layer is on air.",
+  "Set docked position = where it is now":"Uses where the layer sits now as its second spot.",
+
+  /* ---- animation and motion */
+  "In":"How the layer comes on screen. Hover a choice to see it on Preview.",
+  "Out":"How the layer leaves the screen.",
+  "Easing":"How the movement speeds up and slows down.",
+  "In ms":"How long the entrance takes, in milliseconds (1000 is one second).",
+  "Out ms":"How long the exit takes, in milliseconds (1000 is one second).",
+  "Start delay":"Waits this long after Take before it comes in.",
+  "Fly angle":"The direction it flies in from, in degrees.",
+  "Fly distance":"How far away it starts when it flies in.",
+  "Test animation in preview":"Plays the entrance and the exit on Preview. Nothing goes on air.",
+  "Continuous motion":"A moving effect while the layer is up: a pulsing glow, a light sweep, a scroll and more. Hover a choice to see it on Preview.",
+  "Intensity":"How strong the moving effect is.",
+  "Speed":"How fast it moves.",
+  "Glow color":"Colour of the moving glow: the accent colour, one colour, two colours, or a rainbow.",
+  "Color A":"The first colour of the moving glow.",
+  "Color B":"The second colour of the moving glow.",
+  "Direction":"Which way the effect moves.",
+  "Angle":"The angle it moves at, in degrees.",
+  "Scroll direction = Right-to-left":"Scrolls the text from right to left.",
+  "Scroll direction = Left-to-right":"Scrolls the text from left to right.",
+  "Fade length":"How long the fade takes, in seconds.",
+
+  /* ---- setup: ProPresenter */
+  "ProPresenter IP":"The address of the computer running ProPresenter, such as 192.168.1.20, or localhost when it is this computer.",
+  "Port":"ProPresenter's network port, from ProPresenter → Settings → Network.",
+  "Poll rate (ms)":"How often the app asks ProPresenter for the live slide, in milliseconds. Lower is quicker.",
+  "Connect / reconnect":"Connects to ProPresenter at the address above.",
+  "Refresh now":"Reads ProPresenter's labels, groups and playlists again now.",
+  "Detect a full Clear All by = Presentation cleared":"Treats it as Clear All when ProPresenter says the presentation was cleared.",
+  "Detect a full Clear All by = All layers off":"Treats it as Clear All when every ProPresenter layer turns off. Right for most setups.",
+  "Detect a full Clear All by = A layer turns off":"Treats it as Clear All when the ProPresenter layer picked below turns off.",
+  "Detect a full Clear All by = Never (manual only)":"Never empties the verse list by itself. Use Clear scripture list now instead.",
+  "this layer turns off":"The ProPresenter layer whose turning off means Clear All.",
+  "Clear scripture list now":"Empties the list of earlier verses now.",
+  "Clear scripture list":"Empties the list of earlier verses now.",
+  "I pressed F1 (Clear All)":"Click after pressing F1 in ProPresenter, so the app learns what Clear All looks like on this computer.",
+  "I pressed F2 (Clear Slide)":"Click after pressing F2 in ProPresenter, so the app learns what Clear Slide looks like on this computer.",
+  "Then treat the clear as = Clear Slide — keep the list":"When F1 and F2 can't be told apart, keeps the verse list up.",
+  "Then treat the clear as = Clear All — empty the list":"When F1 and F2 can't be told apart, empties the verse list.",
+  "Let the app own Clear All":"Gives Clear All a key of its own in this app: it clears ProPresenter and empties the verse list together.",
+  "Use a dedicated key to clear the scripture list":"Gives emptying the verse list a key of its own, so F1 and F2 never have to decide it.",
+  "Key":"The key to press for it.",
+  "Show safe-area guides in preview":"Shows the title-safe and action-safe lines on Preview. They never go on air.",
+
+  /* ---- setup: OBS, output, SDI */
+  "Address for OBS":"The address to paste into an OBS Browser Source, set to 1920 × 1080.",
+  "OBS Browser Source URL — 1920 × 1080":"The address to paste into an OBS Browser Source, set to 1920 × 1080.",
+  "Background = Transparent":"A see-through background, for OBS.",
+  "Background = Chroma green":"A solid green background, for a hardware keyer that keys on green.",
+  "Background = Black":"A solid black background, for a keyer that keys on black.",
+  "DeckLink device":"The Blackmagic DeckLink card that sends fill and key to your switcher.",
+  "Video mode":"The SDI format to send: resolution and frame rate, matched to your switcher.",
+  "Key level":"How strong the key signal is: 255 is full.",
+  "Send test pattern (10s)":"Sends colour bars to the card for 10 seconds, to check the wiring.",
+
+  /* ---- setup: brand theme */
+  "Display font":"The brand's heading typeface, used by every layer set to follow the theme.",
+  "Body font":"The brand's body typeface, used by every layer set to follow the theme.",
+  "Accent":"The brand colour: references, role labels and bars.",
+  "brand theme > Text":"Main text colour: verses, names and titles.",
+  "Muted":"Colour of secondary text.",
+  "Panel fill":"Colour of the panels and chips behind the words.",
+  "Apply theme to all elements":"Makes every layer follow the brand fonts and colours above.",
+  "Reset theme to defaults":"Puts the brand fonts and colours back to the app's own.",
+
+  /* ---- setup: cloud sync and computers */
+  "This PC's name":"This computer's name on the computer tabs and in Cloud sync.",
+  "Sync code":"Your church's Cloud sync code. Every computer with the same code shares the looks, presets and Media bin.",
+  "Connect & sync":"Signs this computer in to Cloud sync with the code above.",
+  "Copy sync code":"Copies the code, to sign in on another computer.",
+  "Copy code":"Copies the code, to sign in on another computer.",
+  "Sync files now":"Uploads and downloads Media bin files now, without waiting.",
+  "Sign in":"Signs in with the code above.",
+  "Turn on":"Lets this person's code sign in again.",
+  "Turn off":"Stops this person's code from signing in. Their work stays.",
+
+  /* ---- setup: live data and rules */
+  "Add source":"Adds a live data source: a Google Sheet, a CSV or JSON web address, or plain text.",
+  "live data > Format":"What kind of data the source is: a CSV or Google Sheet, JSON, or plain text.",
+  "Path into the JSON (optional)":"Where in the JSON the values are, such as data.totals.",
+  "Refresh every (seconds)":"How often the data is read again.",
+  "Sheet layout":"How the sheet's rows and columns become values.",
+  "Name (optional prefix)":"A short name put in front of this source's values, to tell sources apart.",
+  "Add rule":"Adds a rule that shows or hides a layer when the live slide matches something.",
+  "When the live":"What to look at in the live slide: its words, its label or its group.",
+  "Pattern":"The words to look for. Capitals don't matter.",
+  "Then":"Whether a match shows the layer or hides it.",
+  "Element":"The layer the rule shows or hides.",
+
+  /* ---- seasonal packs */
+  "OBS scene":"The scene to add to OBS: a frame, a countdown, slides and more.",
+  "Tone":"Classic, or Refined: a quieter version with a slimmer band and deeper colours.",
+  "Frame":"The style of the frame round the edge of the screen.",
+  "Medallion":"Where the church's spinning medallion sits, or none.",
+  "Setting":"The badge or wreath the medallion sits in.",
+  "Coin":"The look of the medallion.",
+  "Year":"The year written on the frame.",
+  "Words on the crest":"The words on the crest at the top of the frame.",
+  "Copy":"Copies the address, to paste into an OBS Browser Source.",
+  "Load":"Loads this look into Preview.",
+  "Load the matching look":"Loads the look made to match this frame into Preview.",
+  "Classic":"Shows the Classic looks.",
+  "Refined":"Shows the Refined looks: quieter versions of the same designs.",
+  "Christmas":"Shows the Christmas pictures, videos and looks that come with the app.",
+  "Christmas Eve":"Shows the Christmas Eve graphics: countdowns, candlelight and service slides.",
+  "Motion overlays":"Shows the moving overlays: snow, candlelight, fireworks and corner countdowns.",
+  "New Year's Eve":"Shows the New Year's Eve graphics: the midnight countdown, frames and looks.",
+
+  /* ---- media bin */
+  "Search the bin":"Finds files by name.",
+  "All":"Shows every kind of file.",
+  "Pictures":"Shows pictures only.",
+  "Videos":"Shows videos only.",
+  "Looks":"Shows only the pack's looks.",
+  "Close":"Closes this window.",
+  "All media":"Shows everything in the bin.",
+  "Favourites":"Shows the files you starred.",
+  "Favourite":"Stars it, so it shows under Favourites.",
+  "+ New folder":"Makes a new folder in the bin.",
+  "New folder":"Makes a new folder.",
+  "New folder inside":"Makes a new folder inside this one.",
+  "Add to my bin":"Copies this pack file into your own Media bin.",
+  "Add all to my bin":"Copies all of these into your own Media bin.",
+  "Use":"Puts it on Preview.",
+  "Use in Preview":"Puts it on Preview.",
+  "Download":"Saves it to this computer's Downloads folder.",
+  "Download (.webm)":"Saves the video to this computer (.webm, with its see-through background).",
+  "Download (.zip)":"Saves the files to this computer in one .zip.",
+  "Download all (.zip)":"Saves every file here to this computer in one .zip.",
+  "Download folder (.zip)":"Saves this folder's files to this computer in one .zip.",
+  "Download for ProPresenter (.mov)":"Makes a copy ProPresenter can play with its see-through background (HAP Alpha .mov), then saves it.",
+  "Move to folder":"Moves it into a folder.",
+  "Move to":"Moves it into a folder.",
+  "Folder":"Moves it into a folder.",
+  "Move folder to":"Moves this folder inside another one.",
+  "Rename folder":"Renames this folder.",
+  "Delete folder (keeps its media)":"Deletes the folder. Its pictures and videos stay in the bin.",
+  "Top level":"Puts it at the top level, outside every folder.",
+  "(no folder)":"Takes it out of its folder.",
+  "Remove":"Removes it.",
+  "Rename":"Gives it a new name.",
+  "Sort into folders by kind":"Puts this folder's pack pictures and videos into folders of their own: edge frames, scripture plates, countdowns and so on.",
+
+  /* ---- right-click menu, by item id */
+  "#transform":"Centre it, line it up, move it to a corner, or type its exact position and size.",
+  "#center":"Puts the layer in the middle of the screen.",
+  "#centerh":"Centres the layer from left to right.",
+  "#centerv":"Centres the layer from top to bottom.",
+  "#align":"Lines the layer up with an edge of the safe area.",
+  "#safe-left":"Lines the layer up with the left edge of the safe area.",
+  "#safe-right":"Lines the layer up with the right edge of the safe area.",
+  "#safe-top":"Lines the layer up with the top edge of the safe area.",
+  "#safe-bottom":"Lines the layer up with the bottom edge of the safe area.",
+  "#place":"Moves the layer to a standard spot on the screen.",
+  "#to-lower":"Puts it in the lower third: along the bottom of the screen, centred.",
+  "#to-bl":"Puts it at the bottom left of the screen.",
+  "#to-tl":"Puts it at the top left of the screen.",
+  "#to-tr":"Puts it at the top right of the screen.",
+  "#fullw":"Makes the layer as wide as the safe area.",
+  "#fill":"Makes the layer fill the whole screen.",
+  "#resetsize":"Puts the layer back to the size it was made at.",
+  "#exact":"Type the layer's exact position and size, in pixels.",
+  "#arrange":"Moves the layer in front of or behind the others.",
+  "#front":"Puts this layer in front of all the others.",
+  "#forward":"Moves this layer one step forward.",
+  "#backward":"Moves this layer one step back.",
+  "#back":"Puts this layer behind all the others.",
+  "#visible":"Hides this layer, or shows it again. A hidden layer never goes on air.",
+  "#shows":"Picks the ProPresenter slides this layer shows on.",
+  "#immune":"Keeps this layer up when Clear All (F1) or Clear Slide (F2) is pressed.",
+  "#anim":"How the layer comes in and goes out, and how fast.",
+  "#anim-in":"How the layer comes on screen. Hover a choice to see it on Preview.",
+  "#anim-out":"How the layer leaves the screen.",
+  "#anim-speed":"How fast it comes in and goes out.",
+  "#anim-test":"Plays the entrance and the exit on Preview. Nothing goes on air.",
+  "#bg":"The panel behind the words: its style, shape, opacity, shadow, border and accent bar.",
+  "#bg-style":"Solid, glass, a flat bar, or no panel. Hover a choice to see it on Preview.",
+  "#bg-shape":"The panel's outline. Hover a choice to see it on Preview.",
+  "#bg-opacity":"How solid the panel is.",
+  "#bg-shadow":"Puts a soft shadow under the panel, or takes it off.",
+  "#bg-border":"Draws a line round the panel, or takes it off.",
+  "#bg-accent":"Shows a coloured bar on the side of the panel, or takes it off.",
+  "#bg-accent-side":"Which side the accent bar is on: left, right or both.",
+  "#bg-bevel":"Gives the panel a raised 3D edge, or takes it off.",
+  "#text":"Size, alignment, capitals, outline, shadow and glow for the words.",
+  "#text-bigger":"Makes the text a little bigger.",
+  "#text-smaller":"Makes the text a little smaller.",
+  "#text-align":"Lines the words up left, centre or right.",
+  "#text-valign":"Puts the words at the top, middle or bottom of the panel.",
+  "#text-caps":"Shows the words in capitals, or as typed.",
+  "#text-outline":"Draws a line round the letters, or takes it off.",
+  "#text-shadow":"Puts a shadow behind the letters, or takes it off.",
+  "#text-glow":"Puts a soft glow round the letters, or takes it off.",
+  "#text-red":"Shows the words of Jesus in red, or not.",
+  "#text-center":"Puts the words back in the middle of the panel.",
+  "#text-box":"A box of its own for the words inside the graphic.",
+  "#text-box-edit":"Shows the words' box on Preview with handles, to move or resize it.",
+  "#text-box-reset":"Removes the words' own box, so they fill the panel inside its padding again.",
+  "#text-fit":"How the text size follows the words: grow and shrink, shrink only, grow only, or fixed.",
+  "#part-*":"This part of the layer: select it to move it on its own, line it up, or put it back.",
+  "#part-*-pick":"Selects this part, so a drag or the arrow keys move it on its own.",
+  "#part-*-align":"Lines this part up left, centre or right.",
+  "#part-*-reset":"Puts this part back where the look puts it.",
+  "#media":"Change the picture or video, or how it fills the layer.",
+  "#edit":"Edit the words, or open all of this layer's settings.",
+  "#here":"Picks one of the layers under the pointer.",
+  "#rename":"Renames this layer in the Layers list.",
+  "#copylook":"Copies this layer's look (colours, fonts, panel), to paste onto another layer.",
+  "#pastelook":"Gives this layer the look you copied. Its words and its place stay as they are.",
+  "#duplicate":"Makes a copy of this layer on Preview.",
+  "#copylayer":"Copies the whole layer, to paste here or on another computer's tab.",
+  "#export":"Saves this layer to a file, to load into another console.",
+  "#delete":"Deletes this layer from Preview. Undo (Ctrl+Z) brings it back.",
+  "#undo":"Undoes your last change on Preview.",
+  "#redo":"Does again the change you just undid.",
+  "#pastelayer":"Pastes the layer you copied onto Preview.",
+  "#add":"Adds a new layer.",
+  "#select":"Selects one of the layers on Preview.",
+  "#safe":"Shows or hides the safe-area guides on Preview. They never go on air.",
+  "#keys":"Shows every keyboard shortcut.",
+  "#sendto":"Sends a copy of this layer, with its look and settings, to another computer's Preview.",
+  /* right-click choices with no id of their own */
+  "Any slide":"Shows on any slide.",
+  "Always on air":"Stays on air whatever slide is live.",
+  "Never show":"Never goes on air.",
+  "Type a label":"Type a ProPresenter slide label for it to show on.",
+  "Type a group":"Type a ProPresenter group for it to show on.",
+  "Behind the lower thirds":"Puts it behind the lower thirds, like a frame or a background.",
+  "Normal":"The usual place in the stack.",
+  "On top of everything":"Puts it in front of every other layer.",
+  "More animation settings":"Opens all the animation settings in the side panel.",
+  "More style settings":"Opens all the panel settings in the side panel.",
+  "Edit the words":"Opens the words for editing.",
+  "All settings":"Opens all of this layer's settings in the side panel.",
+  "Play it in Preview":"Plays the entrance and the exit on Preview. Nothing goes on air.",
+  "Line up":"Lines this part up left, centre or right.",
+  "Put it back":"Puts this part back where the look puts it.",
+  "Move it on its own":"Selects this part, so a drag or the arrow keys move it on its own.",
+  "Hide this layer":"Hides this layer. A hidden layer never goes on air.",
+  "Show this layer":"Shows this layer again.",
+  "Paste look":"Gives this layer the look you copied. Copy a look first.",
+  "Export this layer":"Saves this layer to a file, to load into another console.",
+  "Duplicate":"Makes a copy of it.",
+  "Delete":"Deletes it. Undo (Ctrl+Z) brings a layer back.",
+  "Undo":"Undoes your last change on Preview.",
+  "Redo":"Does again the change you just undid.",
+  "Shows on":"Picks the ProPresenter slides this layer shows on.",
+  "Animation":"How the layer comes in and goes out, and how fast.",
+  "Background":"The panel behind the words.",
+  "Transform":"Centre it, line it up, move it to a corner, or type its exact position and size.",
+  "Arrange":"Moves the layer in front of or behind the others.",
+  "Edit":"Edit the words, or open all of this layer's settings.",
+  "Verse":"The verse part of the scripture: select it to move it on its own, line it up, or put it back.",
+  "ctx:Reference":"The reference part of the scripture: select it to move it on its own, line it up, or put it back.",
+  "ctx:Text":"Size, alignment, capitals, outline, shadow and glow for the words.",
+  "ctx:Outline":"Draws a line round the letters, or takes it off.",
+  "ctx:Opacity":"How solid the panel is.",
+  "ctx:Border":"Draws a line round the panel, or takes it off.",
+  "ctx:Style":"Solid, glass, a flat bar, or no panel.",
+  "ctx:Shape":"The panel's outline.",
+  "ctx:Speed":"How fast it comes in and goes out.",
+  "Comes in with":"How the layer comes on screen.",
+  "Goes out with":"How the layer leaves the screen.",
+  "Bigger":"Makes the text a little bigger.",
+  "Smaller":"Makes the text a little smaller.",
+  "Align":"Lines the words up left, centre or right.",
+  "Vertical":"Puts the words at the top, middle or bottom of the panel.",
+  "All capitals":"Shows the words in capitals, or as typed.",
+  "Glow":"Puts a soft glow round the letters, or takes it off.",
+  "Accent side":"Which side the accent bar is on: left, right or both.",
+  "Center on screen":"Puts the layer in the middle of the screen.",
+  "Center horizontally":"Centres the layer from left to right.",
+  "Center vertically":"Centres the layer from top to bottom.",
+  "Full width":"Makes the layer as wide as the safe area.",
+  "Fill the screen":"Makes the layer fill the whole screen.",
+  "Exact position and size":"Type the layer's exact position and size, in pixels.",
+  "Bring to front":"Puts this layer in front of all the others.",
+  "Bring forward":"Moves this layer one step forward.",
+  "Send backward":"Moves this layer one step back.",
+  "Send to back":"Puts this layer behind all the others.",
+  "Rename layer":"Renames this layer in the Layers list.",
+  "Layers here":"Picks one of the layers under the pointer.",
+  "Select a layer":"Selects one of the layers on Preview.",
+  "Safe-area guides":"Shows or hides the safe-area guides on Preview. They never go on air.",
+  "Send to":"Sends a copy of this layer, with its look and settings, to another computer's Preview.",
+  "Copy look":"Copies this layer's look (colours, fonts, panel), to paste onto another layer.",
+  "Copy layer":"Copies the whole layer, to paste here or on another computer's tab.",
+  "Copy this layer's look":"Copies this layer's look (colours, fonts, panel), to paste onto another layer.",
+  "Reset to its first size":"Puts the layer back to the size it was made at.",
+  "Line up with the safe area":"Lines the layer up with an edge of the safe area.",
+  "Left edge":"Lines the layer up with the left edge of the safe area.",
+  "Right edge":"Lines the layer up with the right edge of the safe area.",
+  "Top edge":"Lines the layer up with the top edge of the safe area.",
+  "Bottom edge":"Lines the layer up with the bottom edge of the safe area.",
+  "Bottom left":"Puts it at the bottom left of the screen.",
+  "Top left":"Puts it at the top left of the screen.",
+  "Top right":"Puts it at the top right of the screen.",
+  "Picture":"Change the picture or video, or how it fills the layer.",
+  "Move or resize it on Preview":"Shows the words' box on Preview with handles, to move or resize it.",
+  "Remove it (use the padding)":"Removes the words' own box, so they fill the panel inside its padding again.",
+  "Center the text":"Puts the words back in the middle of the panel.",
+
+  "Center":"Puts it in the middle of the screen.",
+  "Vertical = Top":"Puts the words at the top of the panel.",
+  "Vertical = Middle":"Puts the words in the middle of the panel, top to bottom.",
+  "Vertical = Bottom":"Puts the words at the bottom of the panel.",
+  "Plate colour":"Colour of the square behind the code.",
+  "OBS Browser Source address":"The address to paste into an OBS Browser Source, set to 1920 × 1080.",
+  "OBS Browser Source URL":"The address to paste into an OBS Browser Source, set to 1920 × 1080.",
+
+  /* ---- a seasonal pack scene's own choices (packTip), by their label in pack.json */
+  "pack Tone":"Classic, or Refined: a quieter version with a slimmer band and deeper colours.",
+  "pack Frame":"The style of the frame round the edge of the screen.",
+  "pack Medallion":"Where the church's spinning medallion sits, or none.",
+  "pack Setting":"What the medallion sits in when it is in a corner: a seal, a wreath and so on.",
+  "pack Coin":"The medallion's colour: black or white.",
+  "pack Colour":"The scene's colours.",
+  "pack Background":"Full screen, or see-through so the camera shows behind it.",
+  "pack Panel":"Where the words' panel sits: in the centre, or low on the screen.",
+  "pack Edge frame":"A frame round the edge of the screen, or none.",
+  "pack Title":"The big words on the scene.",
+  "pack Subtitle":"The smaller line under the title.",
+  "pack Starts at (24-hour)":"The time the service starts, on a 24-hour clock (17:00 is 5 PM).",
+  "pack Website":"Your website, shown on the slides.",
+  "pack How to give":"How people can give, shown on the slides.",
+  "pack Giving":"How people can give, shown on the slides.",
+  "pack Each slide":"How long each slide stays up before the next one.",
+  "pack Slides":"Take turns through the slides, or hold one of them.",
+  "pack Snow":"Falling snow over the scene, or none.",
+  "pack Length":"How long the countdown runs, from when it is shown.",
+  "pack Minutes":"How long the countdown runs, from when it is shown.",
+  "pack Service time":"The service time written under the subtitle.",
+  "pack Time (after the subtitle)":"The service time written under the subtitle.",
+  "pack At 0:00":"The words shown when the countdown reaches zero.",
+  "pack Line":"A line of text on the slide.",
+  "pack Watch Night":"The Watch Night service's name, on the slides.",
+  "pack Watch Night line":"The line under the Watch Night name.",
+  "pack Next service":"Your next service, shown on the slides.",
+  "pack Its day and time":"The next service's day and time.",
+  "pack Amount":"How many there are on the screen.",
+  "pack Flakes":"How big the snowflakes are.",
+  "pack Speed":"How fast they move.",
+  "pack Look":"Which design to use.",
+  "pack Density":"How thick it is.",
+  "pack Light beams":"Soft beams of light through the dust, or none.",
+  "pack Flicker":"How the lights flicker: still, gently, or like a candle.",
+  "pack Where":"Where on the screen the lights float.",
+  "pack Size":"How big it is.",
+  "pack Middle":"The middle of the frame: see-through, or the night sky.",
+  "pack Words on the crest":"The words on the crest at the top of the frame.",
+  "pack Year":"The year written on the frame.",
+  "pack Glitter":"Glitter sparkling over the scene, or none.",
+  "pack Rehearse (seconds before midnight)":"To practise: the page starts this many seconds before midnight. Leave it empty for the real night.",
+  "pack Rehearse (seconds before zero)":"To practise: the clock starts this many seconds before zero. Leave it empty for the real thing.",
+  "pack Fireworks at midnight":"Fireworks over the screen at midnight, or none.",
+  "pack Verses":"Shows verses on the slides, or none.",
+  "pack Play":"Plays the fireworks over and over, or once.",
+  "pack Fireworks":"Fireworks, or confetti only.",
+  "pack Confetti":"Confetti, or fireworks only.",
+  "pack Corner":"Which corner of the screen the clock sits in.",
+  "pack Words over the clock":"Words above the time, such as Midnight in.",
+  "pack Count to":"What the clock counts down to: midnight, or a time today on a 24-hour clock, such as 19:00.",
+  "pack Words at zero":"The words shown when the clock reaches zero.",
+  "pack At zero":"What happens at zero: a few sparks round the clock, fireworks over the screen, or nothing.",
+  "pack Afterwards":"What the clock does after zero: stays up, or fades away after a while.",
+
+  /* ---- linked graphics (a frame's attach row) */
+  "Every frame":"Gives every frame layer this same linked lower third and look. A frame already wearing it keeps its fine-tuning.",
+  "On every frame":"Gives every frame layer this same linked lower third and look. A frame already wearing it keeps its fine-tuning.",
+  "Reset look":"Puts the look this layer wears back to the matching look, undoing your fine-tuning.",
+  "Change it":"Opens the frame where the look this layer wears is picked."
+};
+// "Align = L" and "align = l" are one key: labels are matched without case, decoration
+// (❄ ★ ▦ ○ ↺ ✕ ⋯ › ↗ …), a trailing ": ON/OFF" or a button's count badge.
+function tipKey(s,btn){
+  s=String(s==null?"":s).replace(/\s+/g," ").trim()
+    .replace(/^[\u2744\u2605\u25a6\u25cb\u25cf\u21ba\u2715\u22ef\u2026\u2022\u25c0\u25b6\s]+/,"")
+    .replace(/[\u203a\u2197\u2026\u25b6\u25c0\s]+$/,"").replace(/:\s*(on|off)$/i,"");
+  if(btn) s=s.replace(/\s+\d+$/,"");
+  return s.replace(/^\+\s*/,"+ ").toLowerCase();
+}
+const TIPS=(()=>{ const t={}; for(const k in TIP_RAW){
+  const m=/^([^:#]*?)\s(=|>)\s(.*)$/.exec(k);
+  t[m?tipKey(m[1])+" "+m[2]+" "+tipKey(m[3]):(/^[a-z]+:|^#/.test(k)?k.slice(0,k.search(/[:#]/)+1)+tipKey(k.slice(k.search(/[:#]/)+1)):tipKey(k))]=TIP_RAW[k]; }
+  return t; })();
+// a control's words, read as the operator sees them: the text of each piece, spaced
+function tipText(n){
+  const out=[]; (function walk(x){ x.childNodes.forEach(c=>{
+    if(c.nodeType===3){ const v=c.nodeValue.trim(); if(v) out.push(v); }
+    else if(c.nodeType===1&&!/^(SVG|svg|STYLE|SCRIPT)$/.test(c.tagName)&&!c.hidden) walk(c); }); })(n);
+  return out.join(" ");
+}
+// the row a control builder made: a div whose first child is its label
+function tipRow(n){
+  let p=n.parentElement;
+  for(let i=0;i<3&&p;i++,p=p.parentElement){ const f=p.firstElementChild; if(f&&f!==n&&f.matches("label.fld,.fld")) return p; }
+  return null;
+}
+function tipGroup(n){
+  const g=n.closest(".grp"), h=g&&g.querySelector(":scope > .gh");
+  if(h) return tipText(h);
+  const d=n.closest("details"), s=d&&d.querySelector(":scope > summary");
+  return s?tipText(s):"";
+}
+// What a control is called and where its tip goes (the row, so its label shows it too).
+function tipName(n){
+  if(n.classList.contains("ctx-it")){ const l=n.querySelector(".ctx-l"); return {name:l?tipText(l):tipText(n),btn:false}; }
+  const tag=n.tagName, role=n.getAttribute("role");
+  if(tag==="BUTTON"||tag==="SUMMARY"||tag==="A"||role==="tab"||role==="button")
+    return {name:tipText(n)||n.getAttribute("aria-label")||"",btn:true};
+  if(tag==="INPUT"&&(n.type==="checkbox"||n.type==="radio")){ const lab=n.closest("label"); if(lab) return {name:tipText(lab),btn:false}; }
+  const row=tipRow(n); if(row) return {name:tipText(row.firstElementChild),btn:false,row};
+  return {name:n.getAttribute("aria-label")||n.getAttribute("placeholder")||"",btn:false};
+}
+function tipFor(n){
+  const T=TIPS, own=n.getAttribute("data-tipk")||(n.parentElement&&n.parentElement.closest("[data-tipk]")||{getAttribute:()=>null}).getAttribute("data-tipk");
+  if(own&&T[tipKey(own)]) return T[tipKey(own)];
+  const nm=tipName(n), key=tipKey(nm.name,nm.btn);
+  if(n.classList.contains("ctx-it")){
+    const id=n.getAttribute("data-ctx");
+    if(id){ const g=id.replace(/^part-[^-]+/,"part-*").replace(/^text-fit-.+$/,"text-fit-*");
+      if(T["#"+id]) return T["#"+id]; if(T["#"+g]) return T["#"+g]; }
+    if(T["ctx:"+key]) return T["ctx:"+key];
+    const menu=n.parentElement, from=menu&&menu._from;
+    if(from&&!id){
+      const pk=tipKey(tipName(from).name), pv=n._it&&n._it.run&&typeof n._it.run.pv==="function";
+      return T[pk+" = "+key]||T[key]||(tipName(from).name.replace(/\u2026$/,"")+": "+nm.name+"."+(pv?" Hover to see it on Preview; click to use it.":""));
+    }
+    return T[key]||null;
+  }
+  const it=n.getAttribute("data-itab"); if(it&&T["tab:"+it]) return T["tab:"+it];
+  const vw=n.getAttribute("data-view"); if(vw&&T["view:"+vw]) return T["view:"+vw];
+  if(n.parentElement&&n.parentElement.classList.contains("seg")){
+    const row=tipRow(n.parentElement), sl=row?tipText(row.firstElementChild):"";
+    if(sl&&T[tipKey(sl)+" = "+key]) return T[tipKey(sl)+" = "+key];
+  }
+  const gk=tipKey(tipGroup(n)); if(gk&&T[gk+" > "+key]) return T[gk+" > "+key];
+  if(n.tagName==="SUMMARY") return T["sum:"+key]||(nm.name?"Opens or closes the "+nm.name.replace(/[\s\u203a\u2026]+$/,"").replace(/\s+\d+$/,"")+" settings.":null);
+  return T[key]||null;
+}
+// the plain words a control gets when nothing above names it
+function tipFallback(n){
+  const nm=tipName(n).name.replace(/[\u203a\u2026:]+$/,"").trim(); if(!nm) return null;
+  if(n.type==="checkbox") return "Turns \u201c"+nm+"\u201d on or off.";
+  if(n.type==="range") return nm+". Drag, or click and use the arrow keys for small steps.";
+  if(n.type==="color") return "Pick the colour for "+nm+". You can also type it, such as #ffcc00.";
+  if(n.tagName==="SELECT") return "Choose "+nm+".";
+  if(n.tagName==="INPUT"||n.tagName==="TEXTAREA") return "Type "+nm+".";
+  if(n.parentElement&&n.parentElement.classList.contains("seg")){
+    const row=tipRow(n.parentElement), sl=row?tipText(row.firstElementChild):"";
+    return sl?sl+": "+nm+".":null; }
+  return null;
+}
+const TIP_SEL="button,select,input:not([type=hidden]),textarea,summary,[role=tab],.ctx-it";
+const _tipDone=new WeakSet();
+function tipSweep(root){
+  const miss=(window.__tipMiss=window.__tipMiss||new Set());
+  (root||document).querySelectorAll(TIP_SEL).forEach(n=>{
+    if(_tipDone.has(n)) return;
+    if(n.closest("#pv-scaler,#pg-scaler,.lt-gate")) return;
+    _tipDone.add(n);
+    const nm=tipName(n), host=nm.row||(n.type==="checkbox"&&n.closest("label"))||null;
+    const has=(x)=>x&&(x.getAttribute("title")||x.getAttribute("data-tipx")||"").trim();
+    if(has(n)||has(host)) return;
+    let t=tipFor(n);
+    if(!t){ t=tipFallback(n); if(nm.name) miss.add(tipKey(nm.name,nm.btn)); }
+    if(!t) return;
+    n.setAttribute("title",t);
+    if(host) host.setAttribute("title",t);
+  });
+}
+function startTips(){
+  let q=0;
+  const run=()=>{ q=0; try{ tipSweep(document); }catch(e){} };
+  const mo=new MutationObserver((recs)=>{
+    if(q) return;
+    // the two monitors redraw all the time and hold no controls
+    if(recs.every(r=>r.target.closest&&r.target.closest("#pv-scaler,#pg-scaler"))) return;
+    q=setTimeout(run,60);
+  });
+  mo.observe(document.body,{childList:true,subtree:true});
+  run();
+  startTipBubble();
+  return {sweep:run,stop:()=>mo.disconnect()};
+}
+function startTipBubble(){
+  let box=null, cur=null, tm=0, keyAt=0;
+  const park=(n)=>{ const t=n.getAttribute("title"); if(t&&t.trim()){ n.setAttribute("data-tipx",t); n.removeAttribute("title"); } };
+  const unpark=(n)=>{ if(!n) return; const t=n.getAttribute("data-tipx"); n.removeAttribute("data-tipx");
+    if(t!=null&&!n.hasAttribute("title")) n.setAttribute("title",t); };
+  const hide=()=>{ clearTimeout(tm); tm=0; if(box) box.classList.remove("on"); unpark(cur); cur=null; };
+  function show(n){
+    if(cur!==n||!n.isConnected) return;
+    const t=n.getAttribute("data-tipx"); if(!t) return;
+    if(!box){ box=document.createElement("div"); box.id="ltTip"; box.setAttribute("role","tooltip"); document.body.appendChild(box); }
+    box.textContent=t; box.classList.add("on");
+    const r=n.getBoundingClientRect(), b=box.getBoundingClientRect(), vw=window.innerWidth||1280, vh=window.innerHeight||720;
+    let x=r.left+r.width/2-b.width/2; x=Math.max(6,Math.min(x,vw-b.width-6));
+    let y=r.bottom+8; if(y+b.height>vh-6) y=r.top-b.height-8;
+    box.style.left=Math.round(x)+"px"; box.style.top=Math.round(Math.max(6,y))+"px";
+  }
+  function arm(n,ms){ hide(); cur=n; park(n); tm=setTimeout(()=>show(n),ms); }
+  document.addEventListener("pointerover",(e)=>{
+    if(e.pointerType==="touch") return;
+    const n=e.target&&e.target.closest?e.target.closest("[title],[data-tipx]"):null;
+    if(n===cur) return;
+    if(!n||!(n.getAttribute("title")||"").trim()){ hide(); return; }
+    arm(n,400);
+  },true);
+  document.addEventListener("pointerout",(e)=>{
+    if(!cur) return; const to=e.relatedTarget;
+    if(to&&cur.contains(to)) return;
+    hide();
+  },true);
+  document.addEventListener("keydown",()=>{ keyAt=Date.now(); hide(); },true);
+  document.addEventListener("focusin",(e)=>{
+    if(Date.now()-keyAt>500) return;             // keyboard moves only: a click focuses too
+    const n=e.target&&e.target.closest?e.target.closest("[title]"):null;
+    if(n&&(n.getAttribute("title")||"").trim()) arm(n,600);
+  },true);
+  ["pointerdown","wheel","scroll"].forEach(t=>document.addEventListener(t,hide,true));
+  window.addEventListener("blur",hide);
+  return {hide};
+}
+
 /* ============================================================= CONSOLE BOOTSTRAP */
 if(!isOutput){
   let preview=migrateConnHost(seedPPHome(migrateLayout(migrateClearRule(lsGet(LS_PREVIEW,defaultConfig())))));
@@ -7234,6 +8210,9 @@ if(!isOutput){
     // a line dragged on its own (the reference, the verse): its move, onto the look it wears
     onPartMove:(id,key,x,y)=>{ const d=preview.elements.find(e=>e&&e.id===id); if(d) setPartPos(d,key,x,y); },
     onPart:(ps)=>paintPartSel(ps,true),
+    // the graphic's text box dragged or resized on Preview: onto the look it wears
+    onTextBox:(id,t)=>{ const d=preview.elements.find(e=>e&&e.id===id); if(d) setTextBox(d,t); },
+    onTextBoxSel:(id)=>paintTbSel(id),
     onAttach:()=>inspWornCheck()});
   const pgStage=createStage(pgScaler,{interactive:false});
 
@@ -8609,10 +9588,10 @@ if(!isOutput){
     const mac=/Mac|iPhone|iPad/.test(String(navigator.platform||navigator.userAgent||""));
     const k=$("tbKbd"); if(k){ k.innerHTML="<kbd>"+(mac?"\u2318":"Ctrl")+"</kbd>+<kbd>Enter</kbd>";
       k.title=(mac?"\u2318":"Ctrl")+"+Enter takes it too";
-      k.append(el("button",{class:"tb-keys",type:"button",title:"All shortcuts (?)",
+      k.append(el("button",{class:"tb-keys",type:"button",title:"Shows every keyboard shortcut (or press ?)",
         html:'<span aria-hidden="true">?</span><span class="vh">All shortcuts</span>',
         onclick:()=>{ if(typeof window.ltShortcuts==="function") window.ltShortcuts(); }})); }
-    const b0=$("btnTrans"); if(b0) b0.title="Send Preview to Program and OBS ("+(mac?"\u2318":"Ctrl")+"+Enter)";
+    const b0=$("btnTrans"); if(b0) b0.title="Puts Preview on air: OBS and Program show exactly what Preview shows ("+(mac?"\u2318":"Ctrl")+"+Enter)";
     document.addEventListener("keydown",(e)=>{
       if(e.key!=="Enter"||!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.repeat) return;
       // Enter that a dialog or a field already acted on (naming a preset, a sync code) is
@@ -8788,7 +9767,12 @@ if(!isOutput){
       const m=/^p-(.+)-(dx|dy)$/.exec(inp.getAttribute("data-lay")||""); if(!m) return;
       const v=Math.round(+(ST[m[1]]&&ST[m[1]][m[2]])||0); inp.value=v;
       const rv=document.querySelector(`[data-layv="${inp.getAttribute("data-lay")}"]`); if(rv) rv.textContent=v;
-      const g=inp.closest(".partpos"), b=g&&g.querySelector("[data-pback]"); if(b) b.disabled=!partMoved(ST[m[1]]); }); }
+      const g=inp.closest(".partpos"), b=g&&g.querySelector("[data-pback]"); if(b) b.disabled=!partMoved(ST[m[1]]); });
+    // the text box's rows
+    const T=tboxOf(B);
+    if(T) [["tboxX","x"],["tboxY","y"],["tboxW","w"],["tboxH","h"]].forEach(([key,k])=>{ const v=Math.round(T[k]*1000)/10;
+      const inp=document.querySelector(`[data-lay="${key}"]`); if(inp) inp.value=v;
+      const rv=document.querySelector(`[data-layv="${key}"]`); if(rv) rv.textContent=v+"%"; }); }
   /* MOVE TEXT. The words inside a graphic move left / right / up / down on their own, without
      touching the padding: two sliders under Pad X / Pad Y (the inspector's Style tab), with a
      button that puts them back, and Alt (Option) + the arrow keys on Preview (Shift: 10 at a
@@ -8842,7 +9826,7 @@ if(!isOutput){
   function partRows(d,key,s,onCh){
     const p=partOf(d.type,key); if(!p||!s) return null;
     const ps=pvStage.partSel&&pvStage.partSel(), picked=!!ps&&ps.id===d.id&&ps.key===key;
-    const back=el("button",{class:"areset",type:"button","data-pback":"1",text:"\u21ba Put back",title:"Back where the graphic places it",
+    const back=el("button",{class:"areset",type:"button","data-pback":"1",text:"\u21ba Put back",title:"Puts this part back where the graphic places it",
       onclick:()=>{ delete s.dx; delete s.dy; delete s.align; onCh(); renderPanels(); }});
     back.disabled=!partMoved(s);
     const upd=()=>{ back.disabled=!partMoved(s); };
@@ -8857,6 +9841,52 @@ if(!isOutput){
             rowRange("Move \u2195",Math.round(+s.dy||0),-PART_MOVE_Y,PART_MOVE_Y,1,"",(v)=>{ if(v) s.dy=v; else delete s.dy; onCh(); upd(); },"p-"+key+"-dy")),
       el("div",{class:"row partbtns"},[pick,back])
     ]);
+  }
+  /* THE TEXT BOX. A graphic's words can have a box of their own inside it (box.tbox: x, y, w, h
+     as parts of the graphic), drawn and sized on Preview (click the words of the selected
+     graphic), set in the inspector's Text box rows, or from the right-click menu's Text >
+     Text box. Text size fits the words to it. Writing one folds Move text into it. */
+  function setTextBox(d,t){
+    const B=boxOfEl(d); if(!B) return;
+    const had=!!tboxOf(B);
+    if(t){ const c=tboxRound(t); if(!c) return; B.tbox=c; delete B.textX; delete B.textY; } else delete B.tbox;
+    applyPreview();
+    // a box made or removed changes the inspector's rows; a box moved only their numbers
+    if(had!==!!t) renderPanels(); else rebuildInspectorLayoutOnly();
+    if(t&&!had) setTimeout(()=>takeNote("The words have their own box now: Text size fits them to it. Text \u203a Text box \u203a Remove it puts the padding back in charge."),0);
+  }
+  // the arrow keys while the text box is picked: one stage pixel (Shift: ten)
+  function nudgeTextBox(d,dx,dy){
+    const r=pvStage.getRenderer(d.id), g=r&&r.wordsBox&&r.wordsBox(); if(!g) return;
+    const t=Object.assign({},g.t);
+    t.x=Math.max(0,Math.min(1-t.w,t.x+dx/g.W)); t.y=Math.max(0,Math.min(1-t.h,t.y+dy/g.H));
+    setTextBox(d,t);
+  }
+  // the inspector's Text box rows follow the pick on Preview
+  function paintTbSel(id){
+    document.querySelectorAll(".tboxrow").forEach(g=>{
+      const on=!!id&&g.getAttribute("data-el")===id; g.classList.toggle("psel",on);
+      const b=g.querySelector(".tb-edit"); if(b){ b.textContent=on?"Done":"Edit on Preview"; b.setAttribute("aria-pressed",on?"true":"false"); } });
+  }
+  function textBoxRow(d,b,onCh){
+    if(TBOX_SKIP.indexOf(d.type)>=0) return null;
+    const t=tboxOf(b), pct=(v)=>Math.round(v*1000)/10, on=!!(pvStage.tbSel&&pvStage.tbSel()===d.id);
+    const edit=el("button",{class:"areset tb-edit",type:"button",text:on?"Done":"Edit on Preview","aria-pressed":on?"true":"false",
+      title:"Shows the box the words sit in on Preview: drag inside it to move it, drag an edge or a handle to resize it. Text size fits the words to it. Clicking the words of the selected graphic does the same. Esc goes back to the whole layer.",
+      onclick:()=>{ const cur=pvStage.tbSel&&pvStage.tbSel()===d.id; pvStage.selectTb(cur?null:d.id); try{ pvMon.focus({preventScroll:true}); }catch(e){} }});
+    const back=el("button",{class:"areset",type:"button",text:"\u21ba Use the padding",title:"Removes the text box: the padding and alignment place the words again",
+      onclick:()=>{ histBreak(); delete b.tbox; onCh(); renderPanels(); }});
+    back.disabled=!t;
+    const set=(k)=>(v)=>{ const c=tboxOf(b)||t; if(!c) return; const n=Object.assign({},c); n[k]=v/100; b.tbox=tboxRound(n); onCh(); };
+    const rows=[el("div",{class:"row",style:"justify-content:space-between;gap:6px;margin-top:-2px"},[
+      el("span",{class:"hint",style:"margin:0",text:t?"The words have a box of their own inside the graphic.":"The padding places the words. Give them a box of their own: Edit on Preview, or click the words of the selected graphic."}),
+      edit, back])];
+    if(t) rows.push(
+      split(rowRange("Text box left",pct(t.x),0,96,0.5,"%",set("x"),"tboxX"),rowRange("Text box top",pct(t.y),0,96,0.5,"%",set("y"),"tboxY")),
+      split(rowRange("Text box width",pct(t.w),4,100,0.5,"%",set("w"),"tboxW"),rowRange("Text box height",pct(t.h),4,100,0.5,"%",set("h"),"tboxH")));
+    const g=el("div",{class:"tboxrow"+(on?" psel":"")},[el("label",{class:"fld",text:"Text box"})].concat(rows));
+    g.setAttribute("data-el",d.id);
+    return g;
   }
   function nudgeText(d,dx,dy){
     const B=boxOfEl(d); if(!B) return;
@@ -9473,8 +10503,8 @@ if(!isOutput){
       s.onchange=()=>{ const v=s.value; s.value=cur||""; if(v&&v!==cur) onPick(v); };
       return s;
     };
-    const rowOf=(t,tsel,lsel,onX,more)=>{
-      const x=el("button",{class:"axe",title:"Detach: it goes back to its own look",text:"✕",onclick:(e)=>{e.stopPropagation();onX();}});
+    const rowOf=(t,tsel,lsel,onX,more,linked)=>{
+      const x=el("button",{class:"axe",title:linked?"Unlink: it goes back to its own look and gets its own card in the list again":"Detach: it goes back to its own look",text:"✕",onclick:(e)=>{e.stopPropagation();onX();}});
       /* WHEN it pops up, right here. The frame is the overlay that stays up; the lower third
          attached to it should pop up only on a ProPresenter group or label. That rule lives
          on the attached layer's own card, further down the list, so an operator setting up
@@ -9503,17 +10533,46 @@ if(!isOutput){
         const key=d.id+">"+(t?t.id:""), open=_attMore.has(key);
         box=el("div",{class:"amore"},more); if(!open) box.hidden=true;
         const tog=el("button",{class:"amoretog",type:"button","aria-expanded":String(open),
-          title:"Which of the look's designs, its format, every frame, reset",html:'Options <span class="chev">&#8250;</span>'});
+          title:"More choices for this linked lower third: which design it wears, how it fits, whether every frame gets it, and reset",html:'Options <span class="chev">&#8250;</span>'});
         tog.onclick=(e)=>{ e.stopPropagation(); const on=!_attMore.has(key);
           if(on) _attMore.add(key); else _attMore.delete(key);
           box.hidden=!on; tog.setAttribute("aria-expanded",String(on)); };
         foot.push(tog);
       }
-      return el("div",{class:"attrow"},[
-        el("div",{class:"aline"},[el("span",{class:"arr",text:"↳"}),tsel,x]),
+      /* A LINKED lower third lives here, inside its frame's card, not as a second card of its
+         own further down the list (two cards for one layer was confusing): its eye, where it
+         stands on air, and Edit, which selects it for the inspector and Preview. Right-click
+         it for its own menu (rename, duplicate, delete...). Unlink (✕) gives it its card back. */
+      let head;
+      if(linked&&t){
+        const shown=t.visible!==false;    // as the renderer reads it
+        const eye=iconBtn(shown?"eye":"eyeoff",shown
+            ?"Shown in Preview: click to hide this lower third (Take sends it)"
+            :"Hidden: click to show this lower third again (Take sends it)",
+          (e)=>{e.stopPropagation(); t.visible=!shown; applyPreview(); renderPanels();},(shown?"on ":"")+"aeye");
+        const chip=el("span",{class:"lchip"});
+        const edit=iconBtn("pencil","Edit this lower third: selects it, so its words, look and place can be changed in the panel below and on Preview",
+          (e)=>{e.stopPropagation(); pickLinked(t);},"aedit");
+        head=el("div",{class:"aline"},[el("span",{class:"arr",text:"↳"}),eye,tsel,chip,edit,x]);
+        chip._paint=()=>paintChip(chip,t);
+      } else head=el("div",{class:"aline"},[el("span",{class:"arr",text:"↳"}),tsel,x]);
+      const row=el("div",{class:"attrow"+(linked&&t?" lnk"+(t.id===selectedId?" sel":""):"")},[head,
         shows?el("div",{class:"aline a2"},[el("span",{class:"aw",text:"shows on"}),shows]):null,
         el("div",{class:"aline a2"},[el("span",{class:"aw",text:"wears"}),lsel]),
         el("div",{class:"afoot"},foot),box]);
+      if(linked&&t){
+        row.setAttribute("data-link-el",t.id);
+        const c=head.querySelector(".lchip"); if(c) paintChip(c,t);
+        // a click on the row (not on one of its controls) selects the lower third, like a card's name
+        row.addEventListener("click",(e)=>{ if(e.target.closest&&e.target.closest("button,select,input,label,textarea,.amore")) return;
+          e.stopPropagation(); pickLinked(t); });
+        row.addEventListener("contextmenu",(e)=>{
+          const tn=String(e.target&&e.target.tagName||"").toLowerCase();
+          if(tn==="select"||tn==="option"||tn==="input"||tn==="textarea") return;
+          e.preventDefault(); e.stopPropagation(); openLayerMenu(t,e.clientX,e.clientY,null);
+        });
+      }
+      return row;
     };
     const stop=(e)=>e.stopPropagation();
     const line=(w,n)=>el("div",{class:"aline a2"},[el("span",{class:"aw",text:w}),n]);
@@ -9545,7 +10604,7 @@ if(!isOutput){
       // WHICH DESIGN from that look: its own kind's, or another's (the pastor's name on the
       // Scripture plate made for this frame)
       if(a.look&&LOOK_LINES[t.type]&&!/^(el|bg):/.test(a.from||"")){
-        const ds=el("select",{class:"lsel adesign",title:"Which of the look's designs it wears: its own kind's, or another kind's (a Name on the Scripture plate)"});
+        const ds=el("select",{class:"lsel adesign",title:"Which design from the look this lower third wears. Usually its own kind; it can also borrow another one, such as a name on the scripture plate. Hover a choice to see it on Preview."});
         optAdder(ds,"","Its own ("+(TYPE_LABELS[t.type]||t.type)+")");
         Object.keys(LOOK_LINES).filter(k=>k!==t.type).forEach(k=>optAdder(ds,k,(TYPE_LABELS[k]||k)+" design"));
         ds.value=a.dt||""; ds.onclick=stop;
@@ -9554,7 +10613,7 @@ if(!isOutput){
         more.push(line("design",ds));
       }
       if(a.look){
-        const fs=el("select",{class:"lsel afmt",title:"How the design sits on this layer"});
+        const fs=el("select",{class:"lsel afmt",title:"How the design fits this layer: like the design, large, centred, left-aligned or compact. Hover a choice to see it on Preview."});
         const w=LOOK_MAIN_WORD[t.type]||"text";
         LOOK_FORMATS.forEach(f=>optAdder(fs,f[0],f[1].replace("%",w)));
         fs.value=a.fmt||""; fs.onclick=stop;
@@ -9568,12 +10627,17 @@ if(!isOutput){
         if(cb.checked){ ne.every=true; L[i]=ne; d.attach=L; spreadEvery(d,ne).then(()=>{ applyPreview(); renderPanels(); }); }
         else { delete ne.every; L[i]=ne; d.attach=L; dropEvery(d,a.to); applyPreview(); renderPanels(); }
       };
-      const opts=[el("label",{class:"aevery",title:"Link it on every frame layer too: each frame's own matching design when it has one, with this design kind and format. Whichever frame is up, it wears that frame's look."},[cb,el("span",{text:"On every frame"})])];
+      const opts=[el("label",{class:"aevery",title:"Links this lower third to every frame layer, not just this one. Whichever frame is on air, the lower third wears that frame's matching look, in this design and format. Untick to link it to this frame only."},[cb,el("span",{text:"On every frame"})])];
       if(a.look&&a.from) opts.push(el("button",{class:"areset",text:"↺ Reset look",
         title:"Put it back to exactly "+(/^auto:/.test(a.from)?"the frame's matching design":"“"+(a.name||"the picked look")+"”")+" with this design and format, undoing any fine-tuning",
         onclick:(e)=>{ e.stopPropagation(); e.currentTarget.disabled=true; redo({}); }}));
       more.push(el("div",{class:"aline a2 aopts"},opts));
-      wrap.append(rowOf(t,tsel,lsel,()=>{ if(a.every) dropEvery(d,a.to); setAttach(d,list.filter((_,j)=>j!==i)); },more));
+      if(!isGraphicLayer(t)){
+        const own=lookSelect(t);
+        own.title="Its own look: what it wears when no frame it's linked to is on air. A pack look, one of your presets, or a background picture. Hover a choice to see it on Preview.";
+        more.push(el("div",{class:"aline a2"},[el("span",{class:"aw",text:"own look"}),own]));
+      }
+      wrap.append(rowOf(t,tsel,lsel,()=>{ if(a.every) dropEvery(d,a.to); setAttach(d,list.filter((_,j)=>j!==i)); },more,true));
     });
     const draft=_attachDraft[d.id];
     const dt=draft&&targets.find(x=>x.id===draft&&!used.has(x.id));
@@ -9633,8 +10697,28 @@ if(!isOutput){
     c.append(el("span",{class:"ld"}),el("span",{class:"lt",text:s.t}));
     if(s.edited) c.append(el("span",{class:"led",text:"edited"}));
     // the card wears the same state as a lit edge (CSS keys off data-state)
-    const card=c.closest&&c.closest(".elrow"); if(card) card.setAttribute("data-state",s.k+(s.edited?" edited":""));
+    const lnk=c.closest&&c.closest(".attrow.lnk");
+    const card=lnk||(c.closest&&c.closest(".elrow")); if(card) card.setAttribute("data-state",s.k+(s.edited?" edited":""));
   }
+  // select a lower third that lives in its frame's card (its Edit button, or a click on its row)
+  function pickLinked(t){ selectedId=t.id; pvStage.select(t.id); renderPanels();
+    const r=document.querySelector('.attrow.lnk[data-link-el="'+t.id+'"]');
+    if(r){ try{ r.scrollIntoView({block:"nearest"}); }catch(e){} } }
+  /* Which layers live inside a frame's card instead of a card of their own: a lower third
+     linked to a layer whose own card is in the list. Kept for the list's arrows and drag,
+     which step over them. */
+  var _linkedIn=new Set();
+  function linkedInCards(){
+    const els=preview.elements.filter(Boolean);
+    const owners=(id)=>els.filter(o=>o.id!==id&&cleanAttach(o.attach).some(a=>a.to===id));
+    const out=new Set();
+    els.forEach(d=>{ if(ATTACH_TARGETS.indexOf(d.type)<0) return;
+      if(owners(d.id).some(o=>ATTACH_TARGETS.indexOf(o.type)<0||!owners(o.id).length)) out.add(d.id); });
+    return out;
+  }
+  // the next card up (dir -1) or down (+1) the list from place i, stepping over linked layers
+  function shownStep(i,dir){ const a=preview.elements;
+    for(let j=i+dir;j>=0&&j<a.length;j+=dir){ if(a[j]&&!_linkedIn.has(a[j].id)) return j; } return -1; }
   const fieldOf=(label,node,tip)=>el("label",{class:"lfld",title:tip||""},[el("span",{class:"lfl",text:label}),node]);
   // A card's name: one line, the full name and its kind in the tooltip.
   function nmHtml(name,type){ return `<span class="nmt">${escapeHtml(name||TYPE_LABELS[type]||type)}</span><span class="ty">${escapeHtml(type)}</span>`; }
@@ -9648,8 +10732,10 @@ if(!isOutput){
     const meta=(typeof pgStage.slideMeta==="function")?pgStage.slideMeta():{group:"",label:""};
     const list=el("div",{class:"ellist"});
     if(!preview.elements.length) list.append(el("div",{class:"empty",text:"No layers yet. Add one below."}));
+    _linkedIn=linkedInCards();
     preview.elements.forEach((d)=>{
       if(!d)return;
+      if(_linkedIn.has(d.id)) return;     // it lives in its frame's card (attachBlock)
       const row=el("div",{class:"elrow"+(d.id===selectedId?" sel":"")+(isGraphicLayer(d)?" gfx":"")});
       // A rule can be holding this element off air, in which case the eye toggle looks
       // inert — the operator clicks it and nothing changes on the monitors — while the
@@ -9672,12 +10758,13 @@ if(!isOutput){
       const chip=el("span",{class:"lchip"}); paintChip(chip,d);
       // Order: the top card is drawn at the back, the bottom one in front. Shift+click goes all the way.
       const at=preview.elements.indexOf(d), last=preview.elements.length-1;
+      const prevI=shownStep(at,-1), nextI=shownStep(at,1);
       const up=iconBtn("up","Move up the list: further back, drawn behind more layers (Shift+click: to the top)",
-        (e)=>{e.stopPropagation();placeEl(d.id,e.shiftKey?0:at-1,{focus:".ic.mvup"});},"q mvup");
+        (e)=>{e.stopPropagation();placeEl(d.id,e.shiftKey?0:prevI,{focus:".ic.mvup"});},"q mvup");
       const dn=iconBtn("down","Move down the list: further forward, drawn over more layers (Shift+click: to the bottom)",
-        (e)=>{e.stopPropagation();placeEl(d.id,e.shiftKey?last:at+1,{focus:".ic.mvdn"});},"q mvdn");
-      if(at<=0) up.disabled=true;
-      if(at>=last) dn.disabled=true;
+        (e)=>{e.stopPropagation();placeEl(d.id,e.shiftKey?last:nextI,{focus:".ic.mvdn"});},"q mvdn");
+      if(prevI<0) up.disabled=true;
+      if(nextI<0) dn.disabled=true;
       const grip=el("button",{class:"lgrip",type:"button",html:svg("grip"),
         title:"Drag to change the order (or focus it and use ↑ ↓, Home, End).\nThe top of the list is drawn at the back, the bottom in front.",
         "aria-label":"Reorder "+(d.name||TYPE_LABELS[d.type]||"layer")+": drag, or use the arrow keys"});
@@ -9756,6 +10843,11 @@ if(!isOutput){
       const c=row.querySelector(".lhead .lchip");
       if(d&&c){ try{ paintChip(c,d); }catch(e){} }
     });
+    document.querySelectorAll(".attrow.lnk[data-link-el]").forEach(row=>{
+      const d=(preview.elements||[]).find(e=>e&&e.id===row.getAttribute("data-link-el"));
+      const c=row.querySelector(".aline .lchip");
+      if(d&&c){ try{ paintChip(c,d); }catch(e){} }
+    });
   }
   function moveEl(id,dir){ const a=preview.elements; const idx=a.findIndex(e=>e&&e.id===id); if(idx<0)return; placeEl(id,idx+dir); }
   /* Put a layer at place `to` in the list (its index in the new order). The list's order is
@@ -9788,7 +10880,7 @@ if(!isOutput){
     grip.addEventListener("keydown",(e)=>{
       if(e.ctrlKey||e.metaKey||e.altKey) return;
       const a=preview.elements, i=a.indexOf(d);
-      const to={ArrowUp:i-1,ArrowDown:i+1,Home:0,End:a.length-1}[e.key];
+      const to={ArrowUp:shownStep(i,-1),ArrowDown:shownStep(i,1),Home:0,End:a.length-1}[e.key];
       if(to===undefined) return;
       e.preventDefault(); e.stopPropagation();
       if(to>=0&&to<a.length&&to!==i){ histBreak(); placeEl(d.id,to,{focus:".lgrip"}); }
@@ -9863,9 +10955,14 @@ if(!isOutput){
           return;
         }
         if(cancel||target<0||!row.isConnected||preview.elements.length<2) return;
+        // the drop is a place among the CARDS; a linked layer (in its frame's card) has none,
+        // so it becomes the place in the whole list just before the card dropped above
+        const os=others(), a=preview.elements, i=a.indexOf(d);
+        let to=a.length-1;
+        if(target<os.length){ const j=a.findIndex(x=>x&&x.id===os[target].getAttribute("data-el")); if(j>=0) to=j>i?j-1:j; }
         histBreak();
         selectedId=d.id; pvStage.select(d.id);
-        if(!placeEl(d.id,target,{focus:".lgrip"})) renderPanels();
+        if(!placeEl(d.id,to,{focus:".lgrip"})) renderPanels();
       };
       const up=(ev)=>{ if(ev.pointerId===pid) finish(false); };
       const cx=(ev)=>{ if(ev.pointerId===pid) finish(true); };
@@ -10202,6 +11299,13 @@ if(!isOutput){
       d.type==="scripture"?{id:"text-red",label:"Words of Jesus in red",check:!!(d.scr&&d.scr.red),
         run:set(()=>{ const o=d.scr||(d.scr={}); if(o.red) delete o.red; else o.red=true; if(!Object.keys(o).length) delete d.scr; })}:null,
       (+b.textX||+b.textY)?{id:"text-center",label:"Center the text",title:"Put the words back where the padding puts them",run:set(()=>{ delete b.textX; delete b.textY; })}:null,
+      TBOX_SKIP.indexOf(d.type)<0?(()=>{ const tbOn=!!(pvStage.tbSel&&pvStage.tbSel()===d.id);
+        return {id:"text-box",label:"Text box",title:"The box the words sit in, inside the graphic",sub:[
+          {id:"text-box-edit",label:"Move or resize it on Preview",check:tbOn,
+            title:"Shows the text box on Preview: drag inside it to move it, drag an edge or a handle to resize it. Text size fits the words to it. Esc goes back to the whole layer.",
+            run:()=>{ pvStage.selectTb(tbOn?null:d.id); try{ pvMon.focus({preventScroll:true}); }catch(e){} }},
+          tboxOf(b)?{id:"text-box-reset",label:"Remove it (use the padding)",title:"The padding and alignment place the words again",run:set(()=>{ delete b.tbox; })}:null
+        ]}; })():null,
       // how the words' size may change to fit: each line (reference, verse) on its own
       FIT_TYPES.indexOf(d.type)>=0?(()=>{ const P=TEXT_PARTS[d.type]||[], keys=fitKeys(d);
         const pick=(k)=>radio(FIT_MODES,fitModeOf(d,k),(v)=>setFitMode(d,k,v));
@@ -10218,7 +11322,7 @@ if(!isOutput){
         {id:"part-"+k+"-pick",label:"Move it on its own",check:on,title:"Then drag it on Preview, or use the arrow keys. Esc goes back to the whole layer.",
           run:()=>{ pvStage.selectPart(on?null:d.id,on?null:k); try{ pvMon.focus({preventScroll:true}); }catch(e){} }},
         {id:"part-"+k+"-align",label:"Line up",sub:radio([["","Auto (like the graphic)"],["left","Left"],["center","Center"],["right","Right"]],s.align||"",(v)=>{ if(v) s.align=v; else delete s.align; })},
-        partMoved(s)?{id:"part-"+k+"-reset",label:"Put it back",title:"Back where the graphic places it",run:set(()=>{ delete s.dx; delete s.dy; delete s.align; })}:null
+        partMoved(s)?{id:"part-"+k+"-reset",label:"Put it back",title:"Puts this part back where the graphic places it",run:set(()=>{ delete s.dx; delete s.dy; delete s.align; })}:null
       ]}; }).filter(Boolean);
     const media=b.mediaSrc?[
       {heading:"Fit the picture"},
@@ -10249,12 +11353,12 @@ if(!isOutput){
       here.length>1?{id:"here",label:"Layers here",sub:here.slice().reverse().map(e=>({label:layerLabel(e),check:e.id===d.id,run:()=>pickLayer(e.id)}))}:null,
       "-",
       {id:"rename",label:"Rename\u2026",run:()=>renameEl(d)},
-      {id:"copylook",label:"Copy look",title:"Background, picture, animation, motion and text styling - not the words, position or ProPresenter binding",
+      {id:"copylook",label:"Copy look",title:"Copies this layer's look (panel, picture, animation and text style), to paste onto other layers. Its words, place and ProPresenter label aren't copied.",
         run:()=>{ copyLookFrom(d); renderPanels(); }},
       {id:"pastelook",label:canPaste?"Paste look from \u201c"+styleClip.fromName+"\u201d":"Paste look",disabled:!canPaste,
         run:()=>{ if(pasteLookOnto(d,styleClip,styleClipParts)){ applyPreview(); renderPanels(); } }},
       {id:"duplicate",label:"Duplicate",key:mod+"D",run:()=>duplicateEl(d)},
-      {id:"copylayer",label:"Copy layer",key:mod+"C",title:"Paste it here, or on another computer's tab",run:()=>copyLayer(d)},
+      {id:"copylayer",label:"Copy layer",key:mod+"C",title:"Copies the whole layer, to paste here or on another computer's tab",run:()=>copyLayer(d)},
       pasteLayerItem(),
       sendToItems(d),
       {id:"export",label:"Export this layer\u2026",run:()=>exportElement(d)},
@@ -10418,9 +11522,16 @@ if(!isOutput){
     }
     if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==="d"||e.key==="D")){ if(!onStage) return; e.preventDefault(); histBreak(); duplicateEl(d); return; }
     if(e.ctrlKey||e.metaKey||!onStage) return;
+    // the text box picked on Preview: the arrows move it, Esc lets go, Delete removes the box
+    // (never the layer)
+    const tbOn=!!(pvStage.tbSel&&pvStage.tbSel()===d.id);
+    if(tbOn&&e.key==="Escape"){ e.preventDefault(); pvStage.selectTb(null); return; }
+    if(tbOn&&(e.key==="Delete"||e.key==="Backspace")){ e.preventDefault(); histBreak();
+      const B=boxOfEl(d); if(B&&B.tbox){ setTextBox(d,null); takeNote("Text box removed: the padding places the words again"); } return; }
     if(e.key==="Delete"||e.key==="Backspace"){ e.preventDefault(); histBreak(); deleteEl(d); return; }
     const step=e.shiftKey?10:1;
     const mv={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];
+    if(tbOn&&mv){ e.preventDefault(); nudgeTextBox(d,mv[0],mv[1]); return; }
     // a line picked on its own (the reference, the verse): the arrows move it, Esc lets go
     const ps=pvStage.partSel&&pvStage.partSel(), pOn=!!ps&&ps.id===d.id;
     if(pOn&&e.key==="Escape"){ e.preventDefault(); pvStage.selectPart(null); return; }
@@ -10674,7 +11785,7 @@ if(!isOutput){
     const rows=[];
     rows.push(el("div",{class:"row"},[
       el("button",{class:"btn sm",style:"flex:1",text:"Copy this layer's look",
-        title:"Background, media, animation, motion and text styling — not its content, position or ProPresenter binding",
+        title:"Copies this layer's look (panel, picture, animation and text style), to paste onto other layers. Its words, place and ProPresenter label aren't copied.",
         onclick:()=>{ copyLookFrom(d); renderPanels(); }})
     ]));
     if(!styleClip){
@@ -10930,7 +12041,9 @@ if(!isOutput){
     const onCh=()=>applyPreview();
     const nodes=[];
     nodes.push(rowText("Name",d.name,(v)=>{d.name=v;applyPreview();
-      const nm=document.querySelector(".elrow.sel .nm"); if(nm){ nm.innerHTML=nmHtml(v,d.type); nm.title=nmTitle(d); }}));
+      const nm=document.querySelector(".elrow.sel .nm"); if(nm){ nm.innerHTML=nmHtml(v,d.type); nm.title=nmTitle(d); }
+      document.querySelectorAll('.attrow select.atgt option[value="'+d.id+'"]').forEach(o=>{ o.textContent=v||TYPE_LABELS[d.type]; }); }));
+    nodes[nodes.length-1].setAttribute("data-tipk","layer name");
     // WEARING AN ATTACHED LOOK. While the graphic layer that names it is up, this layer's
     // position, box and text style come from the attached look, so dragging it or changing
     // the settings below shows no change until that layer is down. Say so, and say how.
@@ -11051,6 +12164,7 @@ if(!isOutput){
       split(rowRange("Pad X",b.padX,0,160,2,"",(v)=>{b.padX=v;onCh();}),
             rowRange("Pad Y",b.padY,0,160,2,"",(v)=>{b.padY=v;onCh();})),
       textMoveRow(b,onCh),
+      textBoxRow(d,b,onCh),
       split(shadowRow,
             rowRange("Glass blur",b.blur,0,40,1,"",(v)=>{b.blur=v;if(v>0)show("blur");onCh();})),
       split(rowRange("Shadow softness",b.shadowBlur!=null?b.shadowBlur:46,0,120,1,"px",(v)=>{b.shadowBlur=v;shadowOn();onCh();}),
@@ -11100,7 +12214,7 @@ if(!isOutput){
     // into any look (with a fresh id, so it can't collide with what's already there).
     nodes.push(el("div",{class:"row inspfoot"},[
       el("button",{class:"btn ghost sm",style:"flex:1",html:svg("download")+" Export this element",
-        title:"Save just this element as a portable .json",onclick:()=>exportElement(d)})
+        title:"Saves just this layer to a .json file, to load into another console",onclick:()=>exportElement(d)})
     ]));
 
     const sec=section(d.name||TYPE_LABELS[d.type]||d.type,nodes,true,"element");
@@ -12072,7 +13186,7 @@ if(!isOutput){
       rowSelect("Body font",th.body,THEME_FONTS,(v)=>{th.body=v;applyPreview();}),
       el("div",{class:"row"},[
         el("button",{class:"btn primary full",text:"Apply theme to all elements",
-          title:"Repoint every element's colours and fonts at the tokens above",
+          title:"Makes every layer follow the brand fonts and colours above. Preview only, until you press Take.",
           onclick:()=>{ if(confirm("Repoint every element's colours and fonts at the theme tokens?\n\nThis overwrites per-element colour/font choices in Preview. Your presets are untouched, and nothing reaches air until you press TAKE."))
             { const n=applyThemeToAll(); alert("Themed "+n+" style group"+(n===1?"":"s")+".\n\nPress TAKE to send it live."); } }})
       ]),
@@ -12461,9 +13575,9 @@ if(!isOutput){
     const actions=el("div",{class:"row",style:"flex-wrap:wrap;gap:8px"},[
       el("button",{class:"btn sm",html:svg("plus")+" New folder",onclick:()=>{askText("New folder name:","Folder","Create").then(n=>{if(n){presets.folders.push({id:uid(),name:n,items:[]});savePresets(presets);renderPanels();}});}}),
       el("button",{class:"btn sm",html:svg("save")+" Save preview as preset",onclick:()=>savePresetTo(0)}),
-      el("button",{class:"btn ghost sm",html:svg("download")+" Export look",title:"Save the current preview design as a portable .json",onclick:exportLook}),
-      el("button",{class:"btn ghost sm",html:svg("download")+" Export all presets",title:"Save the whole preset library",onclick:exportPresets}),
-      el("button",{class:"btn ghost sm",html:svg("upload")+" Import…",title:"Import a look, a single element, or a preset library",onclick:importGraphics})
+      el("button",{class:"btn ghost sm",html:svg("download")+" Export look",title:"Saves everything on Preview to a .json file, to load into another console",onclick:exportLook}),
+      el("button",{class:"btn ghost sm",html:svg("download")+" Export all presets",title:"Saves all your presets to one .json file",onclick:exportPresets}),
+      el("button",{class:"btn ghost sm",html:svg("upload")+" Import…",title:"Loads a look, a single layer or a preset library from a .json file",onclick:importGraphics})
     ]);
     const note=el("p",{class:"hint",html:"<b>Export look</b> saves the current design (imported images travel inside the file, so it works on another PC). <b>Import</b> accepts a look, a single element, or a preset library — it validates the file first and won't overwrite anything if it's bad."});
     return section("Presets & folders",[wrap,actions,note],false,"presets");
@@ -13387,6 +14501,8 @@ if(!isOutput){
     if(sc.hint) blk.append(el("p",{class:"hint",text:String(sc.hint)}));
     const urlIn=el("input",{type:"text",class:"pk-url",readonly:"","aria-label":"OBS Browser Source URL"});
     const refresh=()=>{ urlIn.value=packSceneURL(pk,sc,vals); };
+    // a choice's hover tip: the pack's own words ("tip" in pack.json), else HOVER TIPS' "pack <label>"
+    const packTip=(r,p,label)=>{ if(p.tip) r.setAttribute("title",String(p.tip)); else r.setAttribute("data-tipk","pack "+label); };
     params.forEach(p=>{
       if(!packParamShown(p,vals,params)) return;
       const label=String(p.label||p.key);
@@ -13394,14 +14510,14 @@ if(!isOutput){
         const r=rowSelect(label,packParamVal(p,vals),p.options.map(o=>Array.isArray(o)?[String(o[0]),String(o[1]!=null?o[1]:o[0])]:[String(o),String(o)]),
           v=>{ vals[p.key]=v; savePackUI(); rebuild(p.key); });
         r.querySelector("select").setAttribute("data-pk",p.key);
-        blk.append(r);
+        packTip(r,p,label); blk.append(r);
       } else {
         let re=null; try{ if(p.pattern) re=new RegExp(p.pattern); }catch(e){}
         const warn=el("p",{class:"hint pk-warn",text:String(p.patternHint||"That doesn't look right for this field.")});
         const check=(v)=>{ const bad=!!(re&&v&&!re.test(v)); inp.classList.toggle("bad",bad); warn.style.display=bad?"":"none"; };
         const r=rowText(label,packParamVal(p,vals),v=>{ vals[p.key]=v; savePackUI(); check(v); refresh(); },p.placeholder?String(p.placeholder):"");
         const inp=r.querySelector("input"); inp.setAttribute("data-pk",p.key);
-        blk.append(r,warn); check(inp.value);
+        packTip(r,p,label); blk.append(r,warn); check(inp.value);
       }
     });
     // The frame's matching look: the lower thirds built to sit inside that border, with the
@@ -13964,14 +15080,14 @@ if(!isOutput){
     const search=el("input",{type:"text",class:"mb-search",placeholder:"Search the bin…"});
     search.oninput=()=>{ q=search.value.trim().toLowerCase(); renderGrid(); };
     const kindSeg=el("div",{class:"seg mb-seg"});
-    const sortSel=el("select",{class:"mb-sort",title:"Sort"});
+    const sortSel=el("select",{class:"mb-sort",title:"How the files are sorted: newest first, by name, largest first, or pictures then videos"});
     [["new","Newest first"],["name","Name"],["size","Largest first"],["kind","Pictures, then videos"]].forEach(([v,t])=>{
       const o=el("option",{value:v,text:t}); if(binUI.sort===v) o.selected=true; sortSel.append(o); });
     sortSel.onchange=()=>{ binUI.sort=sortSel.value; lsSet(LS_BINUI,binUI); renderGrid(); };
     const head=el("div",{class:"mb-head"},[
       el("div",{class:"mb-title",text:pick?"Choose from the Media bin":"Media bin"}),
       search,kindSeg,sortSel,el("span",{class:"mb-gap"}),
-      el("button",{class:"btn sm primary",html:svg("plus")+" Import…",title:"Add pictures and videos from this PC (or drop files on this window)",onclick:()=>fileIn.click()}),
+      el("button",{class:"btn sm primary",html:svg("plus")+" Import…",title:"Adds pictures and videos from this computer to the Media bin (or drop files on this window)",onclick:()=>fileIn.click()}),
       el("button",{class:"btn sm",text:"Close",onclick:()=>close()})]);
     const side=el("div",{class:"mb-side"}), bar=el("div",{class:"mb-bar"}), grid=el("div",{class:"mb-grid"});
     const selbar=el("div",{class:"mb-selbar",style:"display:none"});
@@ -14437,7 +15553,7 @@ if(!isOutput){
     fileIn.onchange=()=>{ const fs=[...(fileIn.files||[])]; fileIn.value=""; binImport(fs,"").then(()=>{ const o=panels.querySelector('details.sec[data-sec="media"]'); if(o) o.replaceWith(secMedia()); }); };
     body.push(el("div",{class:"row split"},[
       el("button",{class:"btn sm primary",text:"Open Media bin",onclick:()=>openMediaBin()}),
-      el("button",{class:"btn sm",html:svg("plus")+" Import…",onclick:()=>fileIn.click()})]),fileIn);
+      el("button",{class:"btn sm",html:svg("plus")+" Import…",title:"Adds pictures and videos from this computer to the Media bin (or drop files on this window)",onclick:()=>fileIn.click()})]),fileIn);
     body.push(el("p",{class:"hint",text:n?(n+" item"+(n===1?"":"s")+" ("+nv+" video"+(nv===1?"":"s")+") in "+binIdx.folders.length+" folder"+(binIdx.folders.length===1?"":"s")+"."):
       "Keep logos, backgrounds, loops and slides here, full quality, in folders - then use them in any look, or download them."}));
     body.push(el("p",{class:"hint","data-binstat":"",text:binStatusText()}));
@@ -14492,6 +15608,8 @@ if(!isOutput){
     ]));
   }
   { const vs=$("viewSwitch"); if(vs)[...vs.querySelectorAll("button")].forEach(b=>{ b.onclick=()=>setView(b.dataset.view); }); }
+  // every control's hover tip, and the bubble that shows it (HOVER TIPS above)
+  window.ltTips=startTips();
   setInterval(()=>{ const c=$("opClock"); if(c){ const d=new Date(),p=(x)=>String(x).padStart(2,"0");
     c.textContent=p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()); } },1000);
 
@@ -15458,8 +16576,8 @@ if(!isOutput){
 
   /* ---- paste lyrics / .txt in and out ---- */
   function shLyricsDialog(into){
-    const nm=el("input",{type:"text",placeholder:"Song title",value:into?into.name:""});
-    const ta=el("textarea",{class:"lyr",placeholder:"Verse 1\nAmazing grace, how sweet the sound\nThat saved a wretch like me\n\nChorus\n…\n\nA blank line starts a new slide. A line like [Chorus], Chorus: or Verse 2 starts a group; when a group comes round again it plays again."});
+    const nm=el("input",{type:"text",placeholder:"Song title",value:into?into.name:"",title:"The song's name in the library. Leave it empty and the first line of the lyrics (or a Title: line) names it."});
+    const ta=el("textarea",{class:"lyr",title:"Paste or type the lyrics. A blank line starts a new slide; a heading such as Chorus or [Verse 2] starts a group.",placeholder:"Verse 1\nAmazing grace, how sweet the sound\nThat saved a wretch like me\n\nChorus\n…\n\nA blank line starts a new slide. A line like [Chorus], Chorus: or Verse 2 starts a group; when a group comes round again it plays again."});
     const per=el("select",{title:"Split long stanzas into slides of this many lines"});
     [["0","One slide per stanza"],["2","2 lines a slide"],["3","3 lines a slide"],["4","4 lines a slide"]].forEach(([v,t])=>per.append(el("option",{value:v,text:t})));
     const kind=el("select",{title:"What kind of presentation to make"}); SH_KINDS.forEach(([k,t])=>{ const o=el("option",{value:k,text:t}); if(k===(into?into.kind:"song")) o.selected=true; kind.append(o); });

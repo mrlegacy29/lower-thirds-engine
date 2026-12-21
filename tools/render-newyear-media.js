@@ -121,6 +121,16 @@ function items() {
     out.push({ id: 'celebrate-' + theme, group: 'Fireworks layer', name: 'Fireworks & confetti · ' + optLabel('celebrate.html', 'theme', theme),
       page: 'celebrate.html', q: { theme }, video: { loop: LOOP, alpha: true } });
   }
+  // The midnight pieces, each played once over the camera (the bin's player: At the end - Cut off).
+  for (const theme of themes) {
+    const t = optLabel('yearflip.html', 'theme', theme);
+    out.push({ id: 'yearflip-' + theme, group: 'Midnight pieces', name: 'The year turns over · ' + t,
+      page: 'yearflip.html', q: { theme }, video: { length: 10, alpha: true }, thumbAt: 9 });
+    out.push({ id: 'cannons-' + theme, group: 'Midnight pieces', name: 'Confetti cannons · ' + t,
+      page: 'cannons.html', q: { theme }, video: { length: 18, alpha: true }, thumbAt: 1.3 });
+    out.push({ id: 'balloons-' + theme, group: 'Midnight pieces', name: 'Balloon drop from a net · ' + t,
+      page: 'balloons.html', q: { theme, style: 'net' }, video: { length: 16, alpha: true }, thumbAt: 5 });
+  }
   return out;
 }
 // Seconds of video an item makes (for --list).
@@ -284,7 +294,9 @@ async function renderItem(browser, it, outDir, opts) {
 
 function thumb(src, dst, isVideo, at) {
   const pick = isVideo ? ['-ss', String(at == null ? 3 : at)] : [];
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...pick, '-i', src, '-f', 'lavfi', '-i', 'color=c=0x1d2230:s=' + W + 'x' + H,
+  // libvpx reads a see-through WebM's alpha (ffmpeg's own VP9 decoder drops it: a black picture)
+  const dec = /\.webm$/.test(src) ? ['-c:v', 'libvpx-vp9'] : [];
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...pick, ...dec, '-i', src, '-f', 'lavfi', '-i', 'color=c=0x1d2230:s=' + W + 'x' + H,
     '-filter_complex', '[1][0]overlay=shortest=1,scale=320:180:flags=lanczos', '-frames:v', '1', '-q:v', '5', dst]);
 }
 
@@ -319,7 +331,7 @@ if (require.main === module) (async () => {
         const id = it.id + (r.kind === 'video' ? '-video' : '');
         const th = path.join(THUMBS, id + '.jpg');
         // The countdowns' and midnight's pictures from a moment that says what they are.
-        thumb(r.file, th, r.kind === 'video', /^midnight-/.test(it.id) ? 63 : 3);
+        thumb(r.file, th, r.kind === 'video', it.thumbAt != null ? it.thumbAt : /^midnight-/.test(it.id) ? 63 : 3);
         const e = {
           id, item: it.id, name: it.name, group: it.group, kind: r.kind, ext,
           mime: { png: 'image/png', webm: 'video/webm', mp4: 'video/mp4' }[ext],

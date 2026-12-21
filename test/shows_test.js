@@ -322,6 +322,12 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     const els = (k) => JSON.stringify(((k && JSON.parse(k)) || {}).elements || []);
     ok('...and Preview\'s own look comes back', els(W.localStorage.getItem('pplt.preview.v2')) === els(pvBefore), els(W.localStorage.getItem('pplt.preview.v2')).slice(0, 80));
 
+    // hover tips: every control Shows drew on the way (library, slides, run bar, dialogs, the
+    // editor's bar) has words of its own, not the generic fallback
+    await sleep(250);
+    const tipMiss = [...(W.__tipMiss || [])];
+    ok('every Shows control has its own hover tip', tipMiss.length === 0, tipMiss.join(' | '));
+
     // the Fed by row
     click(W, D.querySelector('#viewSwitch button[data-view="builder"]')); await sleep(60);
     ok('back in Builder, Program is home again', !!D.querySelector('.mons #pgMon') && !D.querySelector('#shMons #pgMon') && D.getElementById('showsRoot').hidden);
