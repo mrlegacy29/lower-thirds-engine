@@ -11423,7 +11423,9 @@ if(!isOutput){
   function peopleFill(box){
     box=box||$("peopleList"); if(!box||!cloud) return;
     peopleAt=Date.now();
+    const gone=()=>typeof document==="undefined"||!document||!box.isConnected;
     cloud.peopleList().then(list=>{
+      if(gone()) return;
       box.innerHTML="";
       if(!list.length){ box.append(el("p",{class:"people-empty",text:"No one else yet. Add a person to give them a code of their own."})); return; }
       const now=Date.now();
@@ -11454,7 +11456,7 @@ if(!isOutput){
         box.append(el("div",{class:"people-row"+(p.off?" off":""),"data-person":p.id},[name,el("div",{class:"pa"},acts),
           el("div",{class:"pm",text:meta,title:meta})]));
       });
-    },e=>{ box.innerHTML=""; box.append(el("p",{class:"people-empty",text:"Couldn't load the people: "+String((e&&e.message)||e)})); });
+    },e=>{ if(gone()) return; box.innerHTML=""; box.append(el("p",{class:"people-empty",text:"Couldn't load the people: "+String((e&&e.message)||e)})); });
   }
   function peopleBox(){
     const add=el("button",{class:"btn sm",type:"button","data-people":"add",html:svg("plus")+" Add a person"});
