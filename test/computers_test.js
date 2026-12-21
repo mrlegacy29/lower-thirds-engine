@@ -578,9 +578,13 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   cloudSec(WIN).querySelector('[data-comp-hide="' + macId + '"]').click();
   await rounds(2, WIN);
   ok('Show tab brings it back', !!tabOf(WIN, 'Studio Mac'));
+  // Forget is for a computer that isn't used any more: hold the Mac quiet while Windows
+  // looks, or its own 1.5 s heartbeat can sign it back in first on a slow machine
+  S.off.add(macId);
   cloudSec(WIN).querySelector('[data-comp-forget="' + macId + '"]').click();
   await sleep(30); await rounds(1, WIN);
   ok('Forget takes it off the list', !S.dev(LIB, macId) && !tabOf(WIN, 'Studio Mac'));
+  S.off.delete(macId);
   await rounds(1, MAC); await rounds(1, WIN);
   ok('a forgotten computer that is still syncing comes back', !!S.dev(LIB, macId) && !!tabOf(WIN, 'Studio Mac'));
 
