@@ -388,7 +388,9 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
     const c2 = (sel) => r2(sel).querySelector('.lt-content'), b2 = (sel) => r2(sel).querySelector('.r-body');
     const worn = () => P2().elements.find(e => e.id === fr.id).attach[0].look;
     ok('the Scripture wears the frame\'s look on Preview', r2().style.left === lkC.layout.x + 'px' && r2().style.width === lkC.layout.w + 'px', r2().style.left);
-    click(W2, D2.querySelector('.elrow[data-el="' + s2.id + '"] .nm')); await sleep(80);
+    // linked to the frame, it has no card of its own: Edit in the frame's card selects it
+    ok('the linked Scripture is in the frame\'s card, not a card of its own', !D2.querySelector('.elrow[data-el="' + s2.id + '"]') && !!D2.querySelector('.attrow.lnk[data-link-el="' + s2.id + '"]'));
+    click(W2, D2.querySelector('.attrow.lnk[data-link-el="' + s2.id + '"] .ic.aedit')); await sleep(80);
     const grp2 = (t) => [...D2.querySelectorAll('#panels .grp')].find(g => g.querySelector('.gh') && g.querySelector('.gh').textContent === t);
     const mv = () => [...D2.querySelectorAll('#panels .grp')].find(g => [...g.querySelectorAll('label.fld')].some(l => l.textContent === 'Move text \u2194'));
     const rng = (g, label) => { const l = [...g.querySelectorAll('label.fld')].find(x => x.textContent === label); return l && l.nextElementSibling.querySelector('input[type=range]'); };
@@ -414,7 +416,7 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
     W2.Date.now = realNow2;
     ok('Undo puts the worn look\'s text back', c2().style.left === '-50px' && worn().box.textX === -50, c2().style.left);
     ok('...and stays on the Scripture (it used to jump to the frame)', !!grp2('Verse body style') &&
-       D2.querySelector('.elrow.sel') && D2.querySelector('.elrow.sel').getAttribute('data-el') === s2.id);
+       !D2.querySelector('.elrow.sel') && !!D2.querySelector('.attrow.lnk.sel[data-link-el="' + s2.id + '"]'));
     click(W2, D2.getElementById('btnTrans')); await sleep(400);
     ok('Take: Program shows the moved words with their effects, still wearing the frame\'s look',
        c2('#pg-scaler').style.left === '-50px' && c2('#pg-scaler').style.top === '-46px' && /rgba/.test(b2('#pg-scaler').style.textShadow) &&

@@ -331,7 +331,8 @@ const PV = (W) => JSON.parse(W.localStorage.getItem('pplt.preview.v2'));
     ar = frameRow().querySelector('.attrow');
     ok('E: the row now says when it pops up', /Pops up on G·Scripture/.test(ar.querySelector('.ahint').textContent) && !ar.querySelector('.ahint').classList.contains('warn'), ar.querySelector('.ahint').textContent);
     ok('E: the attach row\'s list shows the new rule', shows().value === 'G:Scripture');
-    ok('E: the scripture\'s own card agrees', scRow().querySelector('.lopts select.ppbind').value === 'G:Scripture', scRow().querySelector('.lopts select.ppbind').value);
+    ok('E: the scripture has no second card to disagree: it lives in the frame\'s card', !scRow() && !!frameRow().querySelector('.attrow.lnk[data-link-el="' + sc.id + '"]'));
+    ok('E: ...and its eye there shows it is on again', !!frameRow().querySelector('.attrow.lnk[data-link-el="' + sc.id + '"] .ic.aeye.on'));
     W.close();
   }
 
