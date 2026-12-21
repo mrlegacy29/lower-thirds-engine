@@ -204,8 +204,11 @@ async function consolePart() {
   how().open = true; await sleep(2300);
   ok('...but stay open across polls when the operator opens them', how().open);
 
-  await go(K({ other: 2 }), 'OBS: connected');
-  ok('console, pages from before the update (no via): counted as OBS', pk() === 'relaypill on' && /2 OBS sources listening/.test(card().textContent));
+  // A page with no via is from before 1.15: OBS, on an older build. Since 1.31 the console
+  // says so, with the way to fix it (obs_update_test covers the rest).
+  await go(K({ other: 2 }), 'OBS: older version');
+  ok('console, pages from before the update (no via): counted as OBS, and called an older version to refresh',
+    pk() === 'relaypill warn' && /older version/.test(card().textContent) && /Refresh/.test(card().textContent));
 
   await go(K({ obs: 1, obsOff: 1 }), 'OBS: not in live scene');
   ok('console, the OBS source left the live scene: amber "OBS: not in live scene"', pk() === 'relaypill warn');
@@ -215,8 +218,8 @@ async function consolePart() {
   await go(K({ obs: 2, obsOff: 1, obsLive: 1 }), 'OBS: connected');
   ok('console, two OBS sources and one is live: connected', pk() === 'relaypill on');
   await go(K({ obs: 1, obsOff: 1 }), 'OBS: not in live scene');
-  await go(K({ obs: 1, other: 1, obsOff: 1 }), 'OBS: connected');
-  ok('console, an unreported older page alongside: no "not in live scene" claim', pk() === 'relaypill on');
+  await go(K({ obs: 1, other: 1, obsOff: 1 }), 'OBS: older version');
+  ok('console, an unreported older page alongside: no "not in live scene" claim', !/not in live scene/.test(pill()));
 
   await go(K({ sdi: 1 }), 'Output: SDI');
   ok('console, only the SDI output: "Output: SDI", green, no alert or dot', pk() === 'relaypill on' && !shown(bar()) && !dot());

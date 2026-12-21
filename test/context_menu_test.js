@@ -285,9 +285,15 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
   ok('Text > All capitals: every style in capitals', byName('Scripture').style.body.upper === true && byName('Scripture').style.ref.upper === true);
   await menuFor('Scripture'); await pick(['#text', 'All capitals']);
   ok('...and off again', byName('Scripture').style.body.upper === false && byName('Scripture').style.ref.upper === false);
-  const fit0 = !!(byName('Scripture').fit && byName('Scripture').fit.on);
-  await menuFor('Scripture'); await pick(['#text', 'Shrink to fit the graphic']);
-  ok('Text > Shrink to fit the graphic toggles', !!byName('Scripture').fit.on === !fit0);
+  // Text size: each line of a scripture (the reference, the verse) picks how its size may change
+  await menuFor('Scripture'); await pick(['#text', 'Text size', 'Reference', 'No scaling']);
+  ok('Text > Text size > Reference > No scaling', byName('Scripture').fit.parts.ref === 'none');
+  await menuFor('Scripture'); await pick(['#text', 'Text size', 'Verse', 'Up or down']);
+  ok('Text > Text size > Verse > Up or down (and the old switch reads on)', byName('Scripture').fit.parts.body === 'both' && byName('Scripture').fit.on === true);
+  await menuFor('Scripture'); await pick(['#text', 'Text size', 'Verse', 'No scaling']);
+  ok('...both lines at No scaling turn the old switch off', byName('Scripture').fit.parts.body === 'none' && byName('Scripture').fit.on === false);
+  await menuFor('Scripture'); await pick(['#text', 'Text size', 'Verse', 'Down only']);
+  ok('...and Down only (the old Shrink to fit) turns it back on', byName('Scripture').fit.parts.body === 'down' && byName('Scripture').fit.on === true);
   await menuFor('Scripture'); await pick(['#text', 'Edit the words\u2026']);
   ok('Edit the words opens the Content tab', D.querySelector('details.sec[data-sec="element"]').getAttribute('data-itab') === 'content');
 
