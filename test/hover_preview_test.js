@@ -99,8 +99,12 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
     const menu = () => D.querySelector('.hp-menu');
     ok('pressing it opens the preview list in place of the plain one', !!menu());
     const items = () => [...menu().querySelectorAll('.hp-it')];
-    ok('...with every choice of the list and its group headings', items().length === lsel().querySelectorAll('option').length &&
-       menu().querySelectorAll('.hp-gh').length === lsel().querySelectorAll('optgroup').length, items().length + ' / ' + lsel().querySelectorAll('option').length);
+    // a long list: every choice is in it, and its folder groups are folders that open in place
+    ok('...with every choice of the list', items().length === lsel().querySelectorAll('option').length, items().length + ' / ' + lsel().querySelectorAll('option').length);
+    const folders = () => [...menu().querySelectorAll('.hp-fold')];
+    ok('...its pack looks in a folder (Classic and Refined inside), closed until opened', folders().some(f => /Christmas looks/.test(f.textContent)) &&
+       folders().some(f => /Classic/.test(f.textContent)) && folders().some(f => /Refined/.test(f.textContent)) &&
+       folders().every(f => f.getAttribute('aria-expanded') === 'false'), folders().map(f => f.textContent).join(' | '));
     const it = items().find(b => b._v === 'pl:christmas:frame-santa.json');
     ok('...including the pack looks', !!it);
     mouse(W, it, 'mouseenter');
@@ -120,7 +124,7 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
     lsel().focus(); key(W, lsel(), 'Enter'); await sleep(20);
     ok('Enter on the list opens it from the keyboard', !!menu());
     key(W, D.body, 'ArrowDown'); await sleep(20);
-    ok('...the arrow keys move through it', !!menu().querySelector('.hp-it.hot'));
+    ok('...the arrow keys move through it (choices and folders)', !!menu().querySelector('.hp-it.hot,.hp-fold.hot'));
     key(W, D.body, 'Escape'); await sleep(20);
 
     // a click picks it, as the plain list did

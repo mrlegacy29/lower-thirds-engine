@@ -86,25 +86,28 @@ function items() {
   }
   // Christmas Eve: the slate.js scenes. The loops run past 5:00 PM (clockAt), so the start-time
   // slide shows the time without a countdown that a recording would freeze at the wrong number.
+  // They are a set of their own (set: 'Christmas Eve'): the Media bin shows them apart from the
+  // first Christmas set, with groups of their own inside.
+  const EVE = 'Christmas Eve';
   for (const tone of TONES) for (const theme of ['evergreen', 'candlelight']) {
     const t = optLabel('countdown.html', 'theme', theme), sfx = '-' + theme + toneSuffix(tone);
     for (const min of [5, 3]) {
-      out.push({ id: 'countdown' + min + sfx, group: 'Countdowns', name: min + '-minute countdown · Christmas Eve · ' + t + toneLabel(tone),
+      out.push({ id: 'countdown' + min + sfx, group: 'Countdowns', set: EVE, name: min + '-minute countdown · Christmas Eve · ' + t + toneLabel(tone),
         page: 'countdown.html', q: { min: String(min), theme, tone }, video: { length: min * 60 + 5 } });
     }
     for (const [page, key, label, slides] of [
       ['preservice.html', 'preservice', 'Pre-service', ['Welcome', 'Service begins', 'Find a seat']],
       ['postservice.html', 'postservice', 'Post-service', ['Merry Christmas', 'Thank you', 'Watch Night']]]) {
-      slides.forEach((nm, i) => out.push({ id: key + (i + 1) + sfx, group: 'Christmas Eve', name: label + ' · ' + nm + ' · ' + t + toneLabel(tone),
+      slides.forEach((nm, i) => out.push({ id: key + (i + 1) + sfx, group: label, set: EVE, name: label + ' · ' + nm + ' · ' + t + toneLabel(tone),
         page, q: { theme, tone, show: String(i + 1) }, clockAt: [17, 30, 0], still: true }));
-      out.push({ id: key + sfx, group: 'Christmas Eve', name: label + ' loop · ' + t + toneLabel(tone),
+      out.push({ id: key + sfx, group: label, set: EVE, name: label + ' loop · ' + t + toneLabel(tone),
         page, q: { theme, tone }, clockAt: [17, 30, 0], video: { loop: LOOP } });
     }
-    out.push({ id: 'candle' + sfx, group: 'Christmas Eve', name: 'Candle lighting · ' + t + toneLabel(tone),
+    out.push({ id: 'candle' + sfx, group: 'Candle lighting', set: EVE, name: 'Candle lighting · ' + t + toneLabel(tone),
       page: 'candlelight.html', q: { theme, tone }, still: true, video: { loop: LOOP } });
   }
   for (const tone of TONES) {
-    out.push({ id: 'candle-candlelight-clear' + toneSuffix(tone), group: 'Christmas Eve', name: 'Candle lighting, see-through · Candlelight' + toneLabel(tone),
+    out.push({ id: 'candle-candlelight-clear' + toneSuffix(tone), group: 'Candle lighting', set: 'Christmas Eve', name: 'Candle lighting, see-through · Candlelight' + toneLabel(tone),
       page: 'candlelight.html', q: { theme: 'candlelight', tone, bg: 'clear', place: 'lower' }, still: true, video: { loop: LOOP, alpha: true } });
   }
   for (const tone of TONES) {
@@ -320,12 +323,14 @@ if (require.main === module) (async () => {
         const id = it.id + (r.kind === 'video' ? '-video' : '');
         const th = path.join(THUMBS, id + '.jpg');
         thumb(r.file, th, r.kind === 'video');
-        const e = {
-          id, item: it.id, name: it.name, group: it.group, kind: r.kind, ext,
+        const e = { id, item: it.id, name: it.name, group: it.group };
+        if (it.set) e.set = it.set;
+        Object.assign(e, {
+          kind: r.kind, ext,
           mime: { png: 'image/png', webm: 'video/webm', mp4: 'video/mp4' }[ext],
           file: path.basename(r.file), bytes: fs.statSync(r.file).size, sha256: sha256(r.file),
           w: r.w, h: r.h, alpha: !!r.alpha, thumb: 'thumbs/' + id + '.jpg',
-        };
+        });
         if (r.kind === 'video') { e.dur = r.dur; e.loop = !!r.loop; }
         byId.set(id, e);
       }

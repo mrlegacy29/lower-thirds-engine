@@ -475,11 +475,27 @@ async function partC() {
   mac.w.ltBin.open({ view: 'pack:christmas' });
   await waitFor(() => mac.w.document.querySelectorAll('.mb-card').length > 100, 6000);
   const mjson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'overlays', 'christmas', 'media.json'), 'utf8'));
+  const thumbsNow = () => [...mac.w.document.querySelectorAll('.mb-card img')].map(i => i.getAttribute('src') || '').filter(x => /\/overlays\/christmas\/thumbs\/[a-z0-9-]+\.jpg$/.test(x));
   const srcs = [...mac.w.document.querySelectorAll('.mb-card img')].map(i => i.getAttribute('src') || '');
-  const packThumbs = srcs.filter(x => /\/overlays\/christmas\/thumbs\/[a-z0-9-]+\.jpg$/.test(x));
-  ok('pack view: a card for every picture and video', [...mac.w.document.querySelectorAll('.mb-card')].length >= mjson.items.length, mac.w.document.querySelectorAll('.mb-card').length);
-  ok('pack view: each shows its thumbnail from /overlays/christmas/thumbs/', mjson.items.every(m => packThumbs.indexOf('http://localhost:7777/overlays/christmas/' + m.thumb) >= 0),
-     packThumbs.length + ' of ' + mjson.items.length + ' e.g. ' + srcs.slice(0, 2).join(' '));
+  const packThumbs = thumbsNow();
+  // the first Christmas set here; the Christmas Eve set ("set" in media.json) is a collection of its own
+  const firstSet = mjson.items.filter(m => !m.set), eveSet = mjson.items.filter(m => m.set === 'Christmas Eve');
+  ok('pack view: a card for every picture and video of the first Christmas set', [...mac.w.document.querySelectorAll('.mb-card')].length >= firstSet.length, mac.w.document.querySelectorAll('.mb-card').length);
+  ok('pack view: each shows its thumbnail from /overlays/christmas/thumbs/', firstSet.every(m => packThumbs.indexOf('http://localhost:7777/overlays/christmas/' + m.thumb) >= 0),
+     packThumbs.length + ' of ' + firstSet.length + ' e.g. ' + srcs.slice(0, 2).join(' '));
+  ok('pack view: ...and none of the Christmas Eve set', eveSet.length > 40 && eveSet.every(m => packThumbs.indexOf('http://localhost:7777/overlays/christmas/' + m.thumb) < 0));
+  const findEve = () => [...mac.w.document.querySelectorAll('.mb-side .mb-nav')].find(b => b.querySelector('.t') && b.querySelector('.t').textContent === 'Christmas Eve');
+  await waitFor(findEve, 4000);
+  const eveNav = findEve();
+  ok('pack view: Christmas Eve is its own entry under Seasonal packs', !!eveNav && eveNav.querySelector('.t').textContent === 'Christmas Eve');
+  eveNav.click();
+  await waitFor(() => thumbsNow().length >= eveSet.length && thumbsNow().length < firstSet.length, 4000);
+  ok('pack view: Christmas Eve shows exactly its own pictures and videos', thumbsNow().length === eveSet.length && eveSet.every(m => thumbsNow().indexOf('http://localhost:7777/overlays/christmas/' + m.thumb) >= 0),
+     thumbsNow().length + ' of ' + eveSet.length);
+  ok('pack view: ...titled Christmas Eve, with no looks of its own', mac.w.document.querySelector('.mb-path').textContent === 'Christmas Eve' &&
+     ![...mac.w.document.querySelectorAll('.mb-badge')].some(b => b.textContent === 'LOOK'), mac.w.document.querySelector('.mb-path').textContent);
+  mac.w.ltBin.open({ view: 'pack:christmas' });
+  await waitFor(() => mac.w.document.querySelectorAll('.mb-card').length > 100, 6000);
 
   // play on hover: a pack video plays from the cloud over its still while the pointer is on it
   const D = mac.w.document, PE = (n, t) => n.dispatchEvent(new mac.w.PointerEvent(t, { pointerType: 'mouse' }));
@@ -541,6 +557,15 @@ async function partD() {
   ok('pack media: Christmas Eve has 5- and 3-minute countdowns, pre- and post-service loops and the candle lighting',
      ['countdown5-evergreen-video', 'countdown3-candlelight-refined-video', 'preservice-evergreen-video', 'preservice2-candlelight', 'postservice3-evergreen-refined',
       'postservice-candlelight-video', 'candle-candlelight', 'candle-candlelight-clear-video'].every(id => mj.items.some(m => m.id === id)));
+  // ...as a set of its own, apart from the first Christmas set, with groups of its own inside
+  const eve = mj.items.filter(m => m.set);
+  const eveId = (id) => /^(countdown[53]|preservice|postservice|candle)/.test(id);
+  ok('pack media: the Christmas Eve items carry set "Christmas Eve"; nothing else has a set', eve.length === 52 && eve.every(m => m.set === 'Christmas Eve' && eveId(m.item)) &&
+     mj.items.filter(m => !m.set).every(m => !eveId(m.item)), eve.length);
+  ok('pack media: ...grouped as Countdowns, Pre-service, Post-service and Candle lighting',
+     [...new Set(eve.map(m => m.group))].sort().join() === 'Candle lighting,Countdowns,Post-service,Pre-service', [...new Set(eve.map(m => m.group))].join());
+  const gen = require('../tools/render-christmas-media.js').items();
+  ok('pack media: the render tool gives the same sets and groups', gen.every(it => mj.items.filter(m => m.item === it.id).every(m => (m.set || '') === (it.set || '') && m.group === it.group)));
   const thBad = mj.items.filter(m => { try { const b = fs.readFileSync(path.join(PACKDIR, m.thumb)); return !(/^thumbs\/[a-z0-9-]+\.jpg$/.test(m.thumb) && b[0] === 0xff && b[1] === 0xd8 && b.length < 80000); } catch (e) { return true; } });
   ok('pack media: every entry has a small JPEG thumbnail in the app', thBad.length === 0, thBad.map(m => m.id).join(' '));
   // overlays/christmas/** is "text eol=lf" in .gitattributes; a picture under that rule gets its

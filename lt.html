@@ -309,6 +309,18 @@
   .pk-looks{border:1px solid var(--line);border-radius:9px;max-height:240px;overflow:auto;background:var(--field)}
   .pk-looks .preset{padding-left:12px}
   .pk-looks .preset:first-child{border-top:0}
+  /* a pack with many looks lists them in folders (Classic, Refined) that open in place */
+  .pk-grp{border-top:1px solid var(--line)}
+  .pk-grp:first-child{border-top:0}
+  .pk-grp>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:13px;font-weight:600;cursor:pointer;user-select:none}
+  .pk-grp>summary::-webkit-details-marker{display:none}
+  .pk-grp>summary::before{content:"\25B8";font-size:10px;color:var(--muted);transition:transform .12s}
+  .pk-grp[open]>summary::before{transform:rotate(90deg)}
+  .pk-grp>summary .n{margin-left:auto;font-weight:500;font-size:11.5px;color:var(--muted)}
+  .pk-grp>summary:hover{color:var(--pvink)}
+  .pk-grp>summary:focus-visible{outline:2px solid var(--pvline);outline-offset:-2px}
+  .pk-looks .pk-grp .preset{padding-left:28px}
+  @media (prefers-reduced-motion:reduce){.pk-grp>summary::before{transition:none}}
   .pk-url{font-family:var(--mono);font-size:11.5px}
   .pk-warn{color:#ff8a82}
 
@@ -871,9 +883,22 @@
   .mb-nav.on .i{color:var(--pvink)}
   .mb-nav.add{color:var(--muted)}
   .mb-nav.drop{outline:2px dashed var(--accent);outline-offset:-2px}
+  .mb-nav.mb-f{padding-left:calc(4px + var(--d,0) * 14px);gap:5px}
+  .mb-tw{flex:0 0 14px;width:14px;text-align:center;font-size:10px;color:var(--muted);cursor:pointer;transition:transform .12s}
+  .mb-tw.open{transform:rotate(90deg)}
+  @media (prefers-reduced-motion:reduce){.mb-tw{transition:none}}
+  .mb-crumb{border:0;background:none;padding:0;font:inherit;color:var(--muted);cursor:pointer}
+  .mb-crumb:hover{color:var(--ink);text-decoration:underline}
+  .mb-crumbsep{color:var(--faint);margin:0 6px}
+  .mb-subs{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;margin-top:2px}
+  .mb-subf{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;
+    background:var(--panel2);color:var(--ink);font:13px/1 var(--ui);cursor:pointer}
+  .mb-subf:hover{background:var(--panel3)}
+  .mb-subf .i{color:var(--muted)}
+  .mb-subf .n{color:var(--faint);font-size:11.5px;font-variant-numeric:tabular-nums}
   .mb-h{font-size:12px;font-weight:600;font-stretch:88%;color:var(--faint);margin:18px 10px 6px}
   .mb-main{display:flex;flex-direction:column;min-height:0;min-width:0}
-  .mb-bar{display:flex;align-items:center;gap:8px;padding:11px 18px;border-bottom:1px solid var(--line)}
+  .mb-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:11px 18px;border-bottom:1px solid var(--line)}
   .mb-path{font-weight:700;font-size:15px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .mb-hint{font-size:12.5px;color:var(--muted)}
   .mb-selbar{display:flex;gap:8px;align-items:center;padding:8px 18px;background:#13243A;border-bottom:1px solid #24426a;font-size:13px;font-weight:600}
@@ -949,6 +974,22 @@
   .hp-it.hot{background:var(--selbg);box-shadow:inset 0 0 0 1px var(--pvline)}
   .hp-it:disabled{opacity:.4;cursor:default}
   .hp-it:focus{outline:none}
+  /* a long list's groups as folders that open in place, and a box to find a choice */
+  .hp-it,.hp-fold{padding-left:calc(6px + var(--d,0) * 14px)}
+  .hp-fold{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:4px;width:100%;border:0;background:none;
+    padding-top:6px;padding-bottom:6px;padding-right:8px;border-radius:6px;text-align:left;font:600 12.5px/1.25 var(--ui);color:var(--ink);cursor:pointer}
+  .hp-fold .hp-car{color:var(--muted);font-size:10px;text-align:center;transition:transform .12s}
+  .hp-fold[aria-expanded="true"] .hp-car{transform:rotate(90deg);color:var(--pvink)}
+  .hp-fold .hp-fn{overflow:hidden;text-overflow:ellipsis}
+  .hp-fold .hp-n{color:var(--faint);font-weight:500;font-size:11px;font-variant-numeric:tabular-nums;padding-left:8px}
+  .hp-fold.hot{background:var(--selbg);box-shadow:inset 0 0 0 1px var(--pvline)}
+  .hp-fold:focus{outline:none}
+  .hp-sub[hidden],.hp-it[hidden],.hp-fold[hidden],.hp-gh[hidden]{display:none}
+  .hp-findrow{position:sticky;top:-4px;z-index:1;margin:-4px -4px 4px;padding:6px 6px 6px;background:var(--panel2);border-bottom:1px solid var(--line)}
+  .hp-find{width:100%;box-sizing:border-box;height:28px;padding:0 9px;border:1px solid var(--line2);border-radius:7px;background:var(--panel);
+    color:var(--ink);font:13px/1 var(--ui)}
+  .hp-find:focus{outline:none;border-color:var(--pvline);box-shadow:0 0 0 2px var(--selbg)}
+  @media (prefers-reduced-motion:reduce){.hp-fold .hp-car{transition:none}}
   .pvtry-tag{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:30;pointer-events:none;white-space:nowrap;
     background:rgba(10,14,20,.86);color:#fff;border:1px solid var(--pvline);border-radius:999px;padding:4px 12px;font:600 12px/1.2 var(--ui)}
   #pvMon.pvtrying{box-shadow:0 0 0 2px var(--pvline)}
@@ -2923,8 +2964,13 @@ function cloudAdopt(L,R,device){
   });
   if(out.bin&&R.bin){
     const rb=new Map(), map=new Map();
-    (R.bin.folders||[]).forEach(f=>{ const k=String(f.name).trim().toLowerCase(); if(!rb.has(k)) rb.set(k,f.id); });
-    out.bin.folders.forEach(f=>{ const id=rb.get(String(f.name).trim().toLowerCase()); if(id&&id!==f.id){ map.set(f.id,id); f.id=id; } });
+    // a folder's place: the names from the top down ("christmas / edge frames")
+    const placeOf=(list)=>{ const by=new Map(list.map(f=>[f.id,f]));
+      return (f)=>{ const p=[], seen=new Set(); let x=f; while(x&&!seen.has(x.id)){ seen.add(x.id); p.unshift(String(x.name).trim().toLowerCase()); x=x.parent?by.get(x.parent):null; } return p.join("\u0000"); }; };
+    const rPlace=placeOf(R.bin.folders||[]), lPlace=placeOf(out.bin.folders);
+    (R.bin.folders||[]).forEach(f=>{ const k=rPlace(f); if(!rb.has(k)) rb.set(k,f.id); });
+    out.bin.folders.map(f=>[f,lPlace(f)]).forEach(([f,k])=>{ const id=rb.get(k); if(id&&id!==f.id){ map.set(f.id,id); f.id=id; } });
+    out.bin.folders.forEach(f=>{ if(f.parent&&map.has(f.parent)) f.parent=map.get(f.parent); });
     out.bin.items.forEach(it=>{ if(map.has(it.folder)) it.folder=map.get(it.folder); });
     const seenF=new Set(); out.bin.folders=out.bin.folders.filter(f=>!seenF.has(f.id)&&seenF.add(f.id));
   }
@@ -3049,7 +3095,8 @@ function cloudAgo(t,now){
    <sha256>.<ext>. What the console keeps - and what Cloud sync carries between PCs - is the
    LIST: folders, and one item per entry the operator sees (name, folder, favourite, a small
    thumbnail, size). Two items may point at the same file (the same logo in two folders).
-     {folders:[{id,name}], items:[{id,file,name,kind,bytes,w,h,dur,alpha,folder,fav,added,thumb}]}
+     {folders:[{id,name,parent?}], items:[{id,file,name,kind,bytes,w,h,dur,alpha,folder,fav,added,thumb}]}
+   A folder may sit inside another (parent: that folder's id); a top-level folder has no parent.
    thumb is the file name of a 320x180 WebP made at import, kept and synced like the rest. */
 const BIN_FILE=/^[0-9a-f]{64}\.(png|jpg|jpeg|gif|webp|avif|svg|mp4|m4v|webm|mov)$/;
 const BIN_PART=32*1024*1024;           // mediabin.js PART: bigger files travel to the cloud in parts
@@ -3063,7 +3110,14 @@ function binClean(d){
   const sf=new Set(), si=new Set();
   (Array.isArray(d.folders)?d.folders:[]).forEach(f=>{
     if(!f||typeof f!=="object"||Array.isArray(f)||typeof f.id!=="string"||!f.id||f.id.length>40||sf.has(f.id)) return;
-    sf.add(f.id); out.folders.push({id:f.id,name:String(f.name==null?"Folder":f.name).slice(0,60)}); });
+    sf.add(f.id); const o={id:f.id,name:String(f.name==null?"Folder":f.name).slice(0,60)};
+    if(typeof f.parent==="string"&&f.parent&&f.parent!==f.id) o.parent=f.parent;
+    out.folders.push(o); });
+  // a folder's parent is another folder of the list, and no folder ends up inside itself
+  const fby=new Map(out.folders.map(f=>[f.id,f]));
+  out.folders.forEach(f=>{ if(f.parent&&!fby.has(f.parent)) delete f.parent; });
+  out.folders.forEach(f=>{ const seen=new Set([f.id]); let p=f.parent;
+    while(p){ if(seen.has(p)){ delete f.parent; break; } seen.add(p); const q=fby.get(p); p=q?q.parent:""; } });
   (Array.isArray(d.items)?d.items:[]).forEach(it=>{
     if(!it||typeof it!=="object"||Array.isArray(it)||typeof it.id!=="string"||!it.id||it.id.length>40||si.has(it.id)) return;
     if(typeof it.file!=="string"||!BIN_FILE.test(it.file)) return;
@@ -3079,10 +3133,13 @@ function binClean(d){
   return out;
 }
 function binBody(x){ const r={}; for(const k in x) if(k!=="id") r[k]=x[k]; return r; }
+// A folder's fingerprint for the merge: its name, and where it sits once it is inside another
+// (a top-level folder hashes as before, so a library from an older version reads unchanged).
+function binFolderHash(x){ return cloudHash(cloudCanon(x.parent?{name:x.name,parent:x.parent}:x.name)); }
 function binIndex(b){
   if(!b) return null;
   const f={}, i={};
-  (b.folders||[]).forEach(x=>{ f[x.id]=cloudHash(cloudCanon(x.name)); });
+  (b.folders||[]).forEach(x=>{ f[x.id]=binFolderHash(x); });
   (b.items||[]).forEach(x=>{ i[x.id]=cloudHash(cloudCanon(binBody(x))); });
   return {f,i};
 }
@@ -3102,7 +3159,7 @@ function binMerge(B,L,R){
       if(x) out.push(x);
     });
     return out; };
-  const folders=pick(L.folders||[],R.folders||[],B.f||{},x=>cloudHash(cloudCanon(x.name)));
+  const folders=pick(L.folders||[],R.folders||[],B.f||{},binFolderHash);
   const fids=new Set(folders.map(x=>x.id)), seen=new Set();
   const items=pick(L.items||[],R.items||[],B.i||{},x=>cloudHash(cloudCanon(binBody(x))))
     .map(x=>(!x.folder||fids.has(x.folder))?x:Object.assign({},x,{folder:""}))
@@ -6477,6 +6534,18 @@ if(!isOutput){
     // the pointer, and drop the keyboard focus to the page.
     if(c.sel.isConnected) try{ c.sel.focus({preventScroll:true}); }catch(e){}
   }
+  // A list longer than this shows its folder groups (optFolder) as folders that open in place.
+  const HP_FOLD=14;
+  function hpPath(og){ try{ const p=JSON.parse(og.getAttribute("data-path")||"null");
+    if(Array.isArray(p)&&p.length) return p.map(x=>String(x)); }catch(e){} return [String(og.label||"")]; }
+  // an <optgroup> that a hover list shows as a folder at that path: ["Media bin","Christmas"]
+  function optFolder(path){ const og=el("optgroup"); og.label=path.join(" / "); og.setAttribute("data-path",JSON.stringify(path)); return og; }
+  // rows [{path,v,t}] into folder groups, in order
+  function optFolders(sel,rows){
+    const by=new Map();
+    rows.forEach(r=>{ const k=r.path.join("\u0000"); let og=by.get(k); if(!og){ og=optFolder(r.path); by.set(k,og); sel.append(og); }
+      og.append(el("option",{value:r.v,text:r.t})); });
+  }
   function hoverPick(sel,fn){
     sel.classList.add("hpick");
     const open=(byKey)=>{
@@ -6485,52 +6554,140 @@ if(!isOutput){
       const m=el("div",{class:"hp-menu",role:"listbox",tabindex:"-1"});
       const c={sel,menu:m,unbind:()=>{},hov:0};
       _hp=c;
-      const items=[];
-      const add=(o)=>{
+      // A long list shows its groups that carry a folder path (data-path) as folders that open
+      // in place: sub-lists, one open at a time on each level, with a box to find a choice by
+      // name. A short list, or a group with no path, stays flat with a heading, as before.
+      const fold=sel.querySelectorAll("option").length>HP_FOLD&&!!sel.querySelector("optgroup[data-path]");
+      const add=(o,into,depth,path)=>{
         const b=el("button",{type:"button",tabindex:"-1",class:"hp-it",role:"option",title:o.textContent},
           [el("span",{class:"hp-ck","aria-hidden":"true",text:o.value===sel.value?"✓":""}),el("span",{text:o.textContent})]);
         if(o.value===sel.value) b.setAttribute("aria-selected","true");
-        b._v=o.value; if(o.disabled) b.disabled=true;
+        if(depth) b.style.setProperty("--d",depth);
+        b._v=o.value; b._path=path||""; if(o.disabled) b.disabled=true;
         b.addEventListener("mouseenter",()=>hot(b,true));
         b.addEventListener("mousedown",(e)=>e.preventDefault());
         b.addEventListener("click",(e)=>{ e.stopPropagation(); if(!b.disabled) hpClose(b._v); });
-        m.append(b); if(!b.disabled) items.push(b);
+        into.append(b); return b;
       };
-      [...sel.children].forEach(n=>{
-        if(n.tagName==="OPTGROUP"){ m.append(el("div",{class:"hp-gh",text:n.label})); [...n.children].forEach(add); }
-        else if(n.tagName==="OPTION") add(n);
-      });
+      const flatHead=(og)=>{ const h=el("div",{class:"hp-gh",text:hpPath(og).join(" / ")}); m.append(h);
+        h._items=[...og.children].map(o=>add(o,m,0,og.label)); };
+      let find=null;
+      if(!fold){
+        [...sel.children].forEach(n=>{
+          if(n.tagName==="OPTGROUP") flatHead(n);
+          else if(n.tagName==="OPTION") add(n,m,0,"");
+        });
+      } else {
+        // the folders, in the order they first appear; inside one, its folders come first
+        const root={kids:[],items:[],by:new Map()}, order=[];
+        const nodeAt=(path)=>{ let n=root;
+          path.forEach((name,i)=>{ let k=n.by.get(name);
+            if(!k){ k={name,kids:[],items:[],by:new Map(),path:path.slice(0,i+1)}; n.by.set(name,k); n.kids.push(k); if(n===root) order.push({node:k}); }
+            n=k; });
+          return n; };
+        [...sel.children].forEach(n=>{
+          if(n.tagName==="OPTION") order.push({opt:n});
+          else if(n.tagName==="OPTGROUP"){
+            if(n.hasAttribute("data-path")) [...n.children].forEach(o=>nodeAt(hpPath(n)).items.push(o));
+            else order.push({flat:n});
+          }
+        });
+        const count=(n)=>n.items.length+n.kids.reduce((s,k)=>s+count(k),0);
+        const folder=(n,into,depth)=>{
+          const row=el("button",{type:"button",tabindex:"-1",class:"hp-gh hp-fold","aria-expanded":"false",title:n.path.join(" / ")},
+            [el("span",{class:"hp-car","aria-hidden":"true",text:"▸"}),el("span",{class:"hp-fn",text:n.name}),el("span",{class:"hp-n",text:String(count(n))})]);
+          if(depth) row.style.setProperty("--d",depth);
+          const sub=el("div",{class:"hp-sub",role:"group"}); sub.hidden=true;
+          row._sub=sub;
+          row.addEventListener("mouseenter",()=>hot(row,true));
+          row.addEventListener("mousedown",(e)=>e.preventDefault());
+          row.addEventListener("click",(e)=>{ e.stopPropagation(); hot(row,false); setOpen(row,row.getAttribute("aria-expanded")!=="true"); });
+          into.append(row,sub);
+          n.kids.forEach(k=>folder(k,sub,depth+1));
+          n.items.forEach(o=>add(o,sub,depth+1,n.path.join(" / ")));
+        };
+        find=el("input",{type:"search",class:"hp-find",placeholder:"Find…","aria-label":"Find in this list",autocomplete:"off",spellcheck:"false"});
+        find.addEventListener("mousedown",(e)=>e.stopPropagation());
+        find.addEventListener("input",()=>applyFind());
+        m.append(el("div",{class:"hp-findrow"},[find]));
+        order.forEach(x=>{ if(x.opt) add(x.opt,m,0,""); else if(x.flat) flatHead(x.flat); else folder(x.node,m,0); });
+      }
+      const rowsAll=()=>[...m.querySelectorAll(".hp-it,.hp-fold")];
+      // what the arrow keys walk: the choices and folders on show
+      const shown=()=>rowsAll().filter(b=>!b.hidden&&!b.disabled&&!b.closest(".hp-sub[hidden]"));
+      function setOpen(row,on){
+        if(on) [...row.parentNode.children].forEach(x=>{ if(x!==row&&x.classList&&x.classList.contains("hp-fold")&&x.getAttribute("aria-expanded")==="true") setOpen(x,false); });
+        row.setAttribute("aria-expanded",on?"true":"false"); row._sub.hidden=!on;
+        if(on) try{ (row._sub.lastElementChild||row).scrollIntoView({block:"nearest"}); row.scrollIntoView({block:"nearest"}); }catch(e){}
+      }
+      // a folder row's own folder (the row of the sub-list it sits in)
+      const upRow=(b)=>{ const s=b.parentNode; return s&&s.classList&&s.classList.contains("hp-sub")?s.previousElementSibling:null; };
+      function applyFind(){
+        const q=find.value.trim().toLowerCase(), words=q.split(/\s+/).filter(Boolean);
+        const folders=[...m.querySelectorAll(".hp-fold")];
+        // while finding, the folders holding a match show open; emptied, each is as it was
+        if(!words.length){
+          m.querySelectorAll(".hp-it").forEach(b=>{ b.hidden=false; });
+          folders.forEach(r=>{ if(r._was!=null){ r.setAttribute("aria-expanded",r._was); r._was=null; }
+            r.hidden=false; r._sub.hidden=r.getAttribute("aria-expanded")!=="true"; });
+        } else {
+          m.querySelectorAll(".hp-it").forEach(b=>{ const t=(b._path+" "+b.textContent).toLowerCase(); b.hidden=!words.every(w=>t.indexOf(w)>=0); });
+          folders.reverse().forEach(r=>{ const any=[...r._sub.querySelectorAll(".hp-it")].some(b=>!b.hidden);
+            if(r._was==null) r._was=r.getAttribute("aria-expanded")||"false";
+            r.hidden=!any; r._sub.hidden=!any; r.setAttribute("aria-expanded",any?"true":"false"); });
+        }
+        m.querySelectorAll(".hp-gh:not(.hp-fold)").forEach(h=>{ if(h._items) h.hidden=h._items.every(b=>b.hidden); });
+        const first=shown().find(b=>b.classList.contains("hp-it"));
+        if(first&&words.length) hot(first,false); else { clearTimeout(c.hov); rowsAll().forEach(x=>x.classList.remove("hot")); }
+      }
       function hot(b,delay){
-        items.forEach(x=>{ if(x!==b) x.classList.remove("hot"); }); b.classList.add("hot");
+        rowsAll().forEach(x=>{ if(x!==b) x.classList.remove("hot"); }); b.classList.add("hot");
         try{ b.scrollIntoView({block:"nearest"}); }catch(e){}
         clearTimeout(c.hov);
+        if(b.classList.contains("hp-fold")) return;        // a folder shows nothing of its own
         const go=()=>{ if(_hp!==c) return; let r=null; try{ r=fn(b._v); }catch(e){ r=null; }
           pvTryResult(r); };
         if(delay) c.hov=setTimeout(go,70); else go();
       }
-      m.addEventListener("mouseleave",()=>{ clearTimeout(c.hov); items.forEach(x=>x.classList.remove("hot")); pvTryEnd(); });
+      m.addEventListener("mouseleave",()=>{ clearTimeout(c.hov); rowsAll().forEach(x=>x.classList.remove("hot")); pvTryEnd(); });
       m.addEventListener("contextmenu",(e)=>e.preventDefault());
       (document.getElementById("console-root")||document.body).append(m);
+      // the folders that hold the ticked choice start open
+      const cur=[...m.querySelectorAll(".hp-it")].find(b=>b._v===sel.value);
+      if(cur){ const ups=[]; let r=upRow(cur); while(r){ ups.unshift(r); r=upRow(r); } ups.forEach(r=>setOpen(r,true)); }
       const r=sel.getBoundingClientRect(), vw=window.innerWidth||1280, vh=window.innerHeight||720;
-      m.style.minWidth=Math.max(200,Math.round(r.width))+"px";
+      m.style.minWidth=Math.max(fold?240:200,Math.round(r.width))+"px";
       const below=vh-r.bottom-8, above=r.top-8, h=Math.min(m.scrollHeight||400,Math.max(below,above,160));
-      m.style.maxHeight=Math.round(Math.max(160,below>=Math.min(h,320)||below>=above?below:above))+"px";
+      const down=below>=Math.min(h,320)||below>=above;
+      // a folded list grows as its folders open: below the control it grows down, above it, up
+      m.style.maxHeight=Math.round(Math.max(160,down?below:above))+"px";
       const mr=m.getBoundingClientRect();
       m.style.left=Math.round(Math.max(6,Math.min(r.left,vw-mr.width-6)))+"px";
-      m.style.top=Math.round((below>=Math.min(mr.height,320)||below>=above)?r.bottom+2:Math.max(6,r.top-2-mr.height))+"px";
-      const cur=items.find(b=>b._v===sel.value);
+      if(down) m.style.top=Math.round(r.bottom+2)+"px";
+      else if(fold){ m.style.top="auto"; m.style.bottom=Math.round(Math.max(6,vh-r.top+2))+"px"; }
+      else m.style.top=Math.round(Math.max(6,r.top-2-mr.height))+"px";
       if(cur){ cur.classList.add("hot"); try{ cur.scrollIntoView({block:"nearest"}); }catch(e){} }
-      try{ m.focus({preventScroll:true}); }catch(e){}
+      try{ (find||m).focus({preventScroll:true}); }catch(e){}
       const onKey=(e)=>{
         if(_hp!==c) return;
-        const k=e.key, i=items.findIndex(b=>b.classList.contains("hot"));
+        const k=e.key, vis=shown(), i=vis.findIndex(b=>b.classList.contains("hot")), cb=i>=0?vis[i]:null;
         const stop=()=>{ e.preventDefault(); e.stopPropagation(); };
+        const inFind=find&&e.target===find;
+        if(k==="Escape"&&inFind&&find.value){ stop(); find.value=""; applyFind(); return; }
         if(k==="Escape"||k==="Tab"){ stop(); hpClose(null); return; }
-        if(k==="ArrowDown"||k==="ArrowUp"){ stop(); if(!items.length) return;
-          hot(items[k==="ArrowDown"?Math.min(items.length-1,i+1):Math.max(0,i<0?items.length-1:i-1)],false); return; }
-        if(k==="Home"||k==="End"){ stop(); if(items.length) hot(items[k==="Home"?0:items.length-1],false); return; }
+        if(k==="ArrowDown"||k==="ArrowUp"){ stop(); if(!vis.length) return;
+          hot(vis[k==="ArrowDown"?Math.min(vis.length-1,i+1):Math.max(0,i<0?vis.length-1:i-1)],false); return; }
+        // → opens a folder (again: into it), ← closes it or goes up to the folder it's in
+        if(cb&&(k==="ArrowRight"||k==="ArrowLeft")&&!(inFind&&find.value)){
+          const isF=cb.classList.contains("hp-fold"), isOpen=isF&&cb.getAttribute("aria-expanded")==="true";
+          if(k==="ArrowRight"&&isF){ stop(); if(!isOpen) setOpen(cb,true); else { const f=shown()[shown().indexOf(cb)+1]; if(f&&cb._sub.contains(f)) hot(f,false); } return; }
+          if(k==="ArrowLeft"){ if(isOpen){ stop(); setOpen(cb,false); return; } const up=upRow(cb); if(up){ stop(); hot(up,false); return; } }
+        }
+        if((k==="Home"||k==="End")&&!inFind){ stop(); if(vis.length) hot(vis[k==="Home"?0:vis.length-1],false); return; }
         if(e.ctrlKey||e.metaKey||e.altKey){ if(k==="Enter") hpClose(null); return; }   // Ctrl/⌘+Enter is still Take
-        if(k==="Enter"||k===" "){ stop(); if(i>=0) hpClose(items[i]._v); return; }
+        if(k===" "&&inFind) return;                                   // a space in the Find box is a space
+        if(k==="Enter"||k===" "){ stop(); if(!cb) return;
+          if(cb.classList.contains("hp-fold")) setOpen(cb,cb.getAttribute("aria-expanded")!=="true"); else hpClose(cb._v); return; }
       };
       const onDown=(e)=>{ if(_hp===c&&!m.contains(e.target)&&e.target!==sel) hpClose(null); };
       const onWheel=(e)=>{ if(_hp===c&&!m.contains(e.target)) hpClose(null); };
@@ -8131,9 +8288,22 @@ if(!isOutput){
     const out=[];
     ((presets&&presets.folders)||[]).forEach((f,fi)=>((f&&f.items)||[]).forEach((p,ii)=>{
       if(p&&p.config&&Array.isArray(p.config.elements)&&p.config.elements.some(e=>e&&e.type===type))
-        out.push({v:p.id?"pr:"+p.id:"pr:"+fi+":"+ii,name:(f.name?f.name+" / ":"")+(p.name||"Preset")});
+        out.push({v:p.id?"pr:"+p.id:"pr:"+fi+":"+ii,name:(f.name?f.name+" / ":"")+(p.name||"Preset"),
+          folder:String(f.name||"Presets"),label:String(p.name||"Preset")});
     }));
     return out;
+  }
+  // a look list's rows, in folders: a pack's looks (Classic, then Refined, when there are many),
+  // and the presets (by their own folder when there is more than one)
+  function packLookRows(pk){
+    const ls=(pk.looks||[]).filter(l=>l&&l.file), split=ls.length>12;
+    const tone=(l)=>/-refined\.json$/.test(l.file)?"Refined":"Classic";
+    return (split?ls.filter(l=>tone(l)==="Classic").concat(ls.filter(l=>tone(l)==="Refined")):ls)
+      .map(l=>({path:[pk.name+" looks"].concat(split?[tone(l)]:[]),v:"pl:"+pk.id+":"+l.file,t:packShortName(pk,l.name)}));
+  }
+  function presetRows(type){
+    const pr=presetsWith(type), many=new Set(pr.map(p=>p.folder)).size>1;
+    return pr.map(p=>({path:["Your presets"].concat(many?[p.folder]:[]),v:p.v,t:many?p.label:p.name}));
   }
   // "pl:<pack>:<file>" | "auto:<pack>:<file>" | "pr:<preset id>" -> {part, name}
   // (Older looks saved "pr:<folder>:<item>", by position. That pointed at a different preset
@@ -8174,15 +8344,16 @@ if(!isOutput){
     return Promise.reject(new Error("Pick a look from the list."));
   }
   const binPics=()=>((binIdx&&binIdx.items)||[]).filter(it=>it&&(it.kind==="image"||it.kind==="video"));
+  // the bin's pictures, folder by folder (a folder inside a folder is a folder inside it in
+  // the list too): "Media bin" > "Christmas" > "Edge frames"
   function binGroups(sel,addOpt,kinds){
-    const byF={};
-    binPics().filter(it=>kinds.indexOf(it.kind)>=0).forEach(it=>{ (byF[it.folder||""]=byF[it.folder||""]||[]).push(it); });
-    Object.keys(byF).forEach(fid=>{
-      const f=(binIdx.folders||[]).find(x=>x.id===fid);
-      const og=el("optgroup"); og.label="Media bin"+(f?" / "+f.name:"");
-      byF[fid].forEach(it=>addOpt(og,"bin:"+it.file,it.name+(it.kind==="video"?"  (video)":"")));
-      sel.append(og);
-    });
+    const byF=new Map();
+    binPics().filter(it=>kinds.indexOf(it.kind)>=0).forEach(it=>{ const f=it.folder||""; if(!byF.has(f)) byF.set(f,[]); byF.get(f).push(it); });
+    [...byF.keys()].map(fid=>({fid,p:["Media bin"].concat(fid?binFolderPath(fid):[])}))
+      .sort((a,b)=>a.p.join("\u0000").localeCompare(b.p.join("\u0000"),undefined,{numeric:true}))
+      .forEach(({fid,p})=>{ const og=optFolder(p);
+        byF.get(fid).forEach(it=>addOpt(og,"bin:"+it.file,it.name+(it.kind==="video"?"  (video)":"")));
+        sel.append(og); });
   }
   const optAdder=(parent,v,t)=>parent.append(el("option",{value:v,text:t}));
   function graphicName(d){
@@ -8259,15 +8430,10 @@ if(!isOutput){
     const nm=graphicName(d);
     optAdder(s,"",nm?nm:"(none yet)");
     binGroups(s,optAdder,["image","video"]);
+    // each pack, and each set inside it (Christmas Eve), as a folder of its own, by group
     (packs||[]).forEach(pk=>{
       const list=binPackMedia[pk.id]; if(!list||!list.length) return;
-      const groups={};
-      list.forEach(m=>{ (groups[m.group||"Media"]=groups[m.group||"Media"]||[]).push(m); });
-      Object.keys(groups).forEach(g=>{
-        const og=el("optgroup"); og.label=pk.name+" / "+g;
-        groups[g].forEach(m=>optAdder(og,"pk:"+pk.id+":"+m.id,m.name+(m.kind==="video"?"  (video)":"")));
-        s.append(og);
-      });
+      optFolders(s,list.map(m=>({path:[packSetName(pk,m),m.group||"Media"],v:"pk:"+pk.id+":"+m.id,t:m.name+(m.kind==="video"?"  (video)":"")})));
     });
     const og=el("optgroup"); og.label="More";
     if(SERVED) optAdder(og," browse","Browse the Media bin…");
@@ -8321,14 +8487,8 @@ if(!isOutput){
     const s=el("select",{class:"lsel",title:"Restyle this layer: a look from a pack or one of your presets (position, box and text style), or a background picture. Its content and ProPresenter label stay as they are."});
     const bg=graphicName(d);
     optAdder(s,"",d.lookFrom?d.lookFrom:(bg?"Background: "+bg:"As designed"));
-    (packs||[]).forEach(pk=>{
-      const ls=(pk.looks||[]).filter(l=>l&&l.file); if(!ls.length) return;
-      const og=el("optgroup"); og.label=pk.name+" looks";
-      ls.forEach(l=>optAdder(og,"pl:"+pk.id+":"+l.file,packShortName(pk,l.name)));
-      s.append(og);
-    });
-    const pr=presetsWith(d.type);
-    if(pr.length){ const og=el("optgroup"); og.label="Your presets"; pr.forEach(p=>optAdder(og,p.v,p.name)); s.append(og); }
+    (packs||[]).forEach(pk=>optFolders(s,packLookRows(pk)));
+    optFolders(s,presetRows(d.type));
     binGroups(s,(og,v,t)=>optAdder(og,"bg"+v.slice(3),"Background: "+t),["image"]);
     const og=el("optgroup"); og.label="More";
     if(SERVED) optAdder(og," browse","Background picture from the Media bin…");
@@ -8376,14 +8536,8 @@ if(!isOutput){
     const pair=pairFor(d);
     if(!cur) optAdder(s,"","Pick a look…");
     if(pair){ const og=el("optgroup"); og.label="Made for this graphic"; optAdder(og,pair.v,"Matching: "+pair.name); s.append(og); }
-    (packs||[]).forEach(pk=>{
-      const ls=(pk.looks||[]).filter(l=>l&&l.file); if(!ls.length) return;
-      const og=el("optgroup"); og.label=pk.name+" looks";
-      ls.forEach(l=>optAdder(og,"pl:"+pk.id+":"+l.file,packShortName(pk,l.name)));
-      s.append(og);
-    });
-    const pr=presetsWith(type);
-    if(pr.length){ const og=el("optgroup"); og.label="Your presets"; pr.forEach(p=>optAdder(og,p.v,p.name)); s.append(og); }
+    (packs||[]).forEach(pk=>optFolders(s,packLookRows(pk)));
+    optFolders(s,presetRows(type));
     // the design another layer in Preview has now: a Name made to match the Scripture beside it
     const peers=preview.elements.filter(e=>e&&e.id!==d.id&&e.id!==to&&ATTACH_TARGETS.indexOf(e.type)>=0&&
       (e.type===type||(LOOK_LINES[e.type]&&LOOK_LINES[type])));
@@ -11423,7 +11577,9 @@ if(!isOutput){
   function peopleFill(box){
     box=box||$("peopleList"); if(!box||!cloud) return;
     peopleAt=Date.now();
+    const gone=()=>typeof document==="undefined"||!document||!box.isConnected;
     cloud.peopleList().then(list=>{
+      if(gone()) return;
       box.innerHTML="";
       if(!list.length){ box.append(el("p",{class:"people-empty",text:"No one else yet. Add a person to give them a code of their own."})); return; }
       const now=Date.now();
@@ -11454,7 +11610,7 @@ if(!isOutput){
         box.append(el("div",{class:"people-row"+(p.off?" off":""),"data-person":p.id},[name,el("div",{class:"pa"},acts),
           el("div",{class:"pm",text:meta,title:meta})]));
       });
-    },e=>{ box.innerHTML=""; box.append(el("p",{class:"people-empty",text:"Couldn't load the people: "+String((e&&e.message)||e)})); });
+    },e=>{ if(gone()) return; box.innerHTML=""; box.append(el("p",{class:"people-empty",text:"Couldn't load the people: "+String((e&&e.message)||e)})); });
   }
   function peopleBox(){
     const add=el("button",{class:"btn sm",type:"button","data-people":"add",html:svg("plus")+" Add a person"});
@@ -12170,8 +12326,15 @@ if(!isOutput){
     if(looks.length){
       g.append(el("label",{class:"fld",text:"Looks — click one to load it into Preview"}));
       const list=el("div",{class:"pk-looks"});
-      looks.forEach(l=>list.append(el("div",{class:"preset"},[
-        el("span",{class:"pn",title:"Load into Preview",text:packShortName(pk,l.name),onclick:()=>loadPackLook(pk,l.file)})])));
+      const row=(l)=>el("div",{class:"preset"},[
+        el("span",{class:"pn",title:"Load into Preview",text:packShortName(pk,l.name),onclick:()=>loadPackLook(pk,l.file)})]);
+      // many looks: in folders by tone (the same split as the Look lists), each opening in place
+      const rows=packLookRows(pk), tones=[...new Set(rows.map(r=>r.path[1]).filter(Boolean))];
+      if(tones.length>1) tones.forEach(t=>{
+        const mine=looks.filter(l=>rows.some(r=>r.path[1]===t&&r.v==="pl:"+pk.id+":"+l.file));
+        list.append(el("details",{class:"pk-grp","data-tone":t},[el("summary",{},[el("span",{text:t}),el("span",{class:"n",text:String(mine.length)})])].concat(mine.map(row))));
+      });
+      else looks.forEach(l=>list.append(row(l)));
       g.append(list);
       g.append(el("div",{class:"row"},[el("button",{class:"btn sm",html:svg("plus")+" Add all to my presets",
         title:"Put every look in this pack into a preset folder named after it (and into the operator Looks grid)",
@@ -12220,6 +12383,7 @@ if(!isOutput){
     if(typeof s.view!=="string") s.view="all";
     if(["all","image","video","look"].indexOf(s.kind)<0) s.kind="all";
     if(["new","name","size","kind"].indexOf(s.sort)<0) s.sort="new";
+    if(!s.open||typeof s.open!=="object"||Array.isArray(s.open)) s.open={};      // folders shown open in the sidebar
     return s; })();
   let binWin=null;                       // the open window: {close, render, paintFoot, flash}
   function saveBin(){ lsSet(LS_BIN,binIdx); if(_cloudTouch) _cloudTouch(); }
@@ -12242,7 +12406,24 @@ if(!isOutput){
   function binFileName(it){ const ext=binExtOf(it);
     let n=String(it.name||"media").replace(/[\\/:*?"<>|\u0000-\u001f]/g,"_").trim()||"media";
     return /\.[a-z0-9]{2,5}$/i.test(n)&&n.toLowerCase().endsWith("."+ext)?n:n+"."+ext; }
-  function binFolderName(id){ const f=binIdx.folders.find(x=>x.id===id); return f?f.name:""; }
+  function binFolderById(id){ return (id&&binIdx.folders.find(x=>x.id===id))||null; }
+  // the names from the top folder down to this one: ["Christmas","Edge frames"]
+  function binFolderPath(id){ const out=[], seen=new Set(); let f=binFolderById(id);
+    while(f&&!seen.has(f.id)){ seen.add(f.id); out.unshift(f.name); f=binFolderById(f.parent); } return out; }
+  function binFolderName(id){ return binFolderPath(id).join(" / "); }
+  // the folders right inside one ("" for the top level), by name
+  function binFolderKids(id){ return binIdx.folders.filter(f=>(f.parent||"")===(id||""))
+    .sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})); }
+  // a folder and every folder inside it
+  function binFolderTree(id){ const out=new Set([id]); let grew=true;
+    while(grew){ grew=false; binIdx.folders.forEach(f=>{ if(f.parent&&out.has(f.parent)&&!out.has(f.id)){ out.add(f.id); grew=true; } }); }
+    return out; }
+  // the folder of that name in that place, made if there is none
+  function binFolderIn(name,parent){
+    name=String(name||"Folder").slice(0,60);
+    let f=binIdx.folders.find(x=>(x.parent||"")===(parent||"")&&x.name.toLowerCase()===name.toLowerCase());
+    if(!f){ f={id:uid(),name}; if(parent) f.parent=parent; binIdx.folders.push(f); }
+    return f; }
   // every file something still needs on this PC: the list, its thumbnails, the looks, the packs
   function binUsedFiles(){
     const used=new Set();
@@ -12409,7 +12590,15 @@ if(!isOutput){
     }catch(e){}      // the page is going away
   }
 
-  /* ---- pack media (read-only collections) ---- */
+  /* ---- pack media (read-only collections) ----
+     A pack's media may hold sets of their own (media.json's "set": the Christmas Eve slates,
+     countdowns and candle lighting inside Christmas): the bin lists each set apart from the
+     pack's first collection, and the pickers show it as a folder of its own. */
+  function packSetKey(name){ return String(name||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,""); }
+  function packSetName(pk,m){ return (m&&m.set)||pk.name||pk.id; }
+  function packSets(pk){ const out=[];
+    (binPackMedia[pk.id]||[]).forEach(m=>{ if(m.set&&!out.some(x=>x.name===m.set)) out.push({key:packSetKey(m.set),name:m.set}); });
+    return out; }
   function binLoadPackMedia(pk){
     if(binPackMedia[pk.id]) return Promise.resolve(binPackMedia[pk.id]);
     return Promise.resolve(fetch(relayBase()+"/overlays/"+encodeURIComponent(pk.id)+"/media.json",{cache:"no-store"}))
@@ -12418,7 +12607,7 @@ if(!isOutput){
         const ok=(m)=>m&&typeof m==="object"&&/^[0-9a-f]{64}$/.test(m.sha256||"")&&/^(png|jpg|webp|mp4|webm|mov)$/.test(m.ext||"")&&
           typeof m.id==="string"&&/^[a-z0-9][a-z0-9-]{0,80}$/.test(m.id);
         binPackMedia[pk.id]=(j&&Array.isArray(j.items)?j.items:[]).filter(ok).map(m=>({id:m.id,item:String(m.item||m.id),
-          name:String(m.name||m.id).slice(0,120),group:String(m.group||"").slice(0,40),kind:m.kind==="video"?"video":"image",
+          name:String(m.name||m.id).slice(0,120),group:String(m.group||"").slice(0,40),set:String(m.set||"").slice(0,40),kind:m.kind==="video"?"video":"image",
           ext:m.ext,sha256:m.sha256,file:String(m.file||(m.id+"."+m.ext)),bytes:Number(m.bytes)||0,w:Number(m.w)||0,h:Number(m.h)||0,
           dur:Number(m.dur)||0,alpha:!!m.alpha,loop:!!m.loop,
           thumb:(t=>/^[a-z0-9][a-z0-9._-]{0,80}\.jpg$/.test(t)?t:"")(String(m.thumb||"").replace(/^thumbs\//,""))}));   // media.json says "thumbs/<id>.jpg"
@@ -12622,23 +12811,30 @@ if(!isOutput){
       binUse("/bin/"+file,meta); return true;
     }catch(e){ alert("Couldn't use "+m.name+".\n\n"+String((e&&e.message)||e)); return false; }
   }
-  async function binAddPackToMine(pk,list,folderName){
-    let f=binIdx.folders.find(x=>x.name.toLowerCase()===String(folderName).toLowerCase());
-    if(!f){ f={id:uid(),name:String(folderName).slice(0,60)}; binIdx.folders.push(f); }
-    let n=0;
+  // Pack media into my own bin: a folder named after its collection (the pack, or its set:
+  // "Christmas Eve"), and inside it a folder per group (Edge frames, Countdowns...) when the
+  // collection has more than one. Something already somewhere in that folder isn't added twice.
+  async function binAddPackToMine(pk,list){
+    let f=null, n=0;
+    const all=binPackMedia[pk.id]||list;
     for(const m of list){
       try{
+        const top=binFolderIn(packSetName(pk,m),"");
+        f=f||top;
+        const groups=new Set(all.filter(x=>(x.set||"")===(m.set||"")).map(x=>x.group||""));
+        const dest=(groups.size>1&&m.group)?binFolderIn(m.group,top.id):top;
         const file=await binEnsurePack(pk,m);
-        if(binIdx.items.some(it=>it.file===file&&it.folder===f.id)) continue;
+        const inside=binFolderTree(top.id);
+        if(binIdx.items.some(it=>it.file===file&&inside.has(it.folder))) continue;
         let thumb="";
         try{ const r=await fetch(relayBase()+"/overlays/"+pk.id+"/thumbs/"+m.thumb); if(r.ok){ const b=await r.blob();
           thumb=(await binApi("/bin/upload?ext=jpg",{method:"POST",body:b})).name; } }catch(e){}
-        binIdx.items.push({id:uid(),file,name:m.name,kind:m.kind,bytes:m.bytes,w:m.w,h:m.h,dur:m.dur,alpha:m.alpha,folder:f.id,fav:false,added:Date.now(),thumb});
+        binIdx.items.push({id:uid(),file,name:m.name,kind:m.kind,bytes:m.bytes,w:m.w,h:m.h,dur:m.dur,alpha:m.alpha,folder:dest.id,fav:false,added:Date.now(),thumb});
         n++;
       }catch(e){ alert("Stopped at "+m.name+".\n\n"+String((e&&e.message)||e)); break; }
     }
     binIdx=binClean(binIdx); saveBin(); binSyncSoon();
-    return {folder:f,n};
+    return {folder:f||{id:"",name:""},n};
   }
 
   /* ---- the window ---- */
@@ -12696,7 +12892,10 @@ if(!isOutput){
       binImport([...(e.dataTransfer.files||[])],curFolder()); });
 
     const view=()=>binUI.view;
-    const packOf=()=>{ const m=/^pack:(.+)$/.exec(view()); return m?(packs||[]).find(p=>p.id===m[1]):null; };
+    // "pack:<id>" is a pack's own collection, "pack:<id>:<set>" a set inside it (Christmas Eve)
+    const packOf=()=>{ const m=/^pack:([^:]+)/.exec(view()); return m?(packs||[]).find(p=>p.id===m[1]):null; };
+    const setOf=()=>{ const m=/^pack:[^:]+:(.+)$/.exec(view()); return m?m[1]:""; };
+    const collName=(pk)=>{ const k=setOf(), s=k&&packSets(pk).find(x=>x.key===k); return s?s.name:k?k:(pk.name||pk.id); };
     function curFolder(){ const m=/^folder:(.+)$/.exec(view()); return m&&binIdx.folders.some(f=>f.id===m[1])?m[1]:""; }
     function go(v){ binUI.view=v; lsSet(LS_BINUI,binUI); sel.clear(); render(); grid.scrollTop=0; }
 
@@ -12728,38 +12927,114 @@ if(!isOutput){
       side.append(navBtn("all","All media",binIdx.items.length,"&#9638;"),
         navBtn("fav","Favourites",binIdx.items.filter(x=>x.fav).length,"&#9733;"));
       side.append(el("div",{class:"mb-h",text:"Folders"}));
-      binIdx.folders.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(f=>{
-        const b=navBtn("folder:"+f.id,f.name,binIdx.items.filter(x=>x.folder===f.id).length,"&#128193;");
+      // A folder with folders inside has an arrow that shows or hides them; the folder open in
+      // the window is always shown. Drag a card onto a folder to move it there, or a folder onto
+      // another to put it inside (onto All media: back to the top level).
+      const curUp=new Set(); { let f=binFolderById(curFolder()); while(f&&f.parent&&!curUp.has(f.parent)){ curUp.add(f.parent); f=binFolderById(f.parent); } }
+      const tree=(pid,depth)=>binFolderKids(pid).forEach(f=>{
+        const kids=binFolderKids(f.id).length, inTree=binFolderTree(f.id);
+        const isOpen=kids&&(!!binUI.open[f.id]||curUp.has(f.id));
+        const b=navBtn("folder:"+f.id,f.name,binIdx.items.filter(x=>inTree.has(x.folder)).length,"&#128193;");
+        b.classList.add("mb-f"); if(depth) b.style.setProperty("--d",depth);
+        b.setAttribute("data-folder",f.id); b.title=binFolderName(f.id);
+        b.insertBefore(el("span",{class:"mb-tw"+(isOpen?" open":""),text:kids?"▸":"",title:kids?(isOpen?"Hide the folders inside":"Show the folders inside"):"",
+          onclick:(e)=>{ if(!kids) return; e.stopPropagation(); if(isOpen) delete binUI.open[f.id]; else binUI.open[f.id]=1; lsSet(LS_BINUI,binUI); renderSide(); }}),b.firstChild);
         b.oncontextmenu=(e)=>{ e.preventDefault(); folderMenu(f,e.clientX,e.clientY); };
-        // drag a card onto a folder to move it there
-        b.addEventListener("dragover",(e)=>{ if([...e.dataTransfer.types].indexOf("text/x-lt-bin")>=0){ e.preventDefault(); b.classList.add("drop"); } });
+        b.draggable=true;
+        b.addEventListener("dragstart",(e)=>{ e.dataTransfer.setData("text/x-lt-binf",f.id); e.dataTransfer.effectAllowed="move"; });
+        b.addEventListener("dragover",(e)=>{ const t=[...e.dataTransfer.types];
+          if(t.indexOf("text/x-lt-bin")>=0||t.indexOf("text/x-lt-binf")>=0){ e.preventDefault(); b.classList.add("drop"); } });
         b.addEventListener("dragleave",()=>b.classList.remove("drop"));
-        b.addEventListener("drop",(e)=>{ const ids=String(e.dataTransfer.getData("text/x-lt-bin")||""); b.classList.remove("drop");
+        b.addEventListener("drop",(e)=>{ b.classList.remove("drop");
+          const fid=String(e.dataTransfer.getData("text/x-lt-binf")||""), ids=String(e.dataTransfer.getData("text/x-lt-bin")||"");
+          if(fid){ e.preventDefault(); moveFolder(fid,f.id); return; }
           if(!ids) return; e.preventDefault(); moveTo(ids.split(","),f.id); });
         side.append(b);
+        if(isOpen) tree(f.id,depth+1);
       });
-      side.append(el("button",{class:"mb-nav add",onclick:newFolder},[el("span",{class:"i",text:"+"}),el("span",{class:"t",text:"New folder"})]));
+      tree("",0);
+      side.append(el("button",{class:"mb-nav add",onclick:()=>newFolder("")},[el("span",{class:"i",text:"+"}),el("span",{class:"t",text:"New folder"})]));
+      const allBtn=side.querySelector(".mb-nav");
+      if(allBtn){
+        allBtn.addEventListener("dragover",(e)=>{ if([...e.dataTransfer.types].indexOf("text/x-lt-binf")>=0){ e.preventDefault(); allBtn.classList.add("drop"); } });
+        allBtn.addEventListener("dragleave",()=>allBtn.classList.remove("drop"));
+        allBtn.addEventListener("drop",(e)=>{ allBtn.classList.remove("drop"); const fid=String(e.dataTransfer.getData("text/x-lt-binf")||""); if(fid){ e.preventDefault(); moveFolder(fid,""); } });
+      }
       const withMedia=(packs||[]).filter(p=>p.media||(p.looks||[]).length);
       if(withMedia.length){
         side.append(el("div",{class:"mb-h",text:"Seasonal packs"}));
-        withMedia.forEach(p=>side.append(navBtn("pack:"+p.id,p.name||p.id,null,"&#10052;")));
+        withMedia.forEach(p=>{
+          side.append(navBtn("pack:"+p.id,p.name||p.id,null,"&#10052;"));
+          // a set inside the pack (Christmas Eve) is a collection of its own
+          packSets(p).forEach(st=>side.append(navBtn("pack:"+p.id+":"+st.key,st.name,null,"&#10052;")));
+        });
       }
     }
-    async function newFolder(){
-      const n=await askText("Name the new folder","","Create");
+    // put a folder inside another ("" = the top level); never inside itself or its own folders
+    function moveFolder(fid,to){
+      const f=binFolderById(fid); if(!f||fid===to) return;
+      if(to&&binFolderTree(fid).has(to)) return;
+      if((f.parent||"")===(to||"")) return;
+      const clash=binIdx.folders.find(x=>x.id!==f.id&&(x.parent||"")===(to||"")&&x.name.toLowerCase()===f.name.toLowerCase());
+      if(clash&&!confirm("There is already a folder called “"+f.name+"” there. Put this one there as well?")) return;
+      if(to){ f.parent=to; binUI.open[to]=1; lsSet(LS_BINUI,binUI); } else delete f.parent;
+      saveBin(); render();
+    }
+    // a pack's pictures and videos kept in a folder, sorted into folders by their kind:
+    // Edge frames, Scripture plates, Countdowns... (a set's own go in a folder named after it)
+    function packSortable(f){ return binIdx.items.some(it=>it.folder===f.id&&packItemOf("/bin/"+it.file)&&packItemOf("/bin/"+it.file).m.group); }
+    function sortFolder(f){
+      let n=0;
+      binIdx.items.forEach(it=>{
+        if(it.folder!==f.id) return;
+        const pi=packItemOf("/bin/"+it.file); if(!pi||!pi.m.group) return;
+        let into=f;
+        if(pi.m.set&&pi.m.set.toLowerCase()!==f.name.toLowerCase()) into=binFolderIn(pi.m.set,into.id);
+        into=binFolderIn(pi.m.group,into.id);
+        it.folder=into.id; n++;
+      });
       if(!n) return;
-      const f={id:uid(),name:n.slice(0,60)}; binIdx.folders.push(f); saveBin(); go("folder:"+f.id);
+      binUI.open[f.id]=1; lsSet(LS_BINUI,binUI); saveBin(); render();
+      flashFoot("Sorted "+n+" item"+(n===1?"":"s")+" into folders by kind");
+    }
+    function zipFolder(f){
+      const inTree=binFolderTree(f.id), base=binFolderPath(f.id).length;
+      binZip(f.name,binIdx.items.filter(x=>inTree.has(x.folder)).map(it=>({
+        name:binFolderPath(it.folder).slice(base).map(n=>n.replace(/[\\/:*?"<>|\u0000-\u001f]/g,"_")).concat([binFileName(it)]).join("/"),file:it.file})));
+    }
+    // a new folder at the top level, or inside another
+    async function newFolder(parent){
+      const pf=binFolderById(parent);
+      const n=await askText(pf?"Name the new folder inside “"+pf.name+"”":"Name the new folder","","Create");
+      if(!n) return;
+      const f={id:uid(),name:n.slice(0,60)};
+      if(pf){ f.parent=pf.id; binUI.open[pf.id]=1; lsSet(LS_BINUI,binUI); }
+      binIdx.folders.push(f); saveBin(); go("folder:"+f.id);
     }
     function folderMenu(f,x,y){
+      const kids=binFolderKids(f.id).length;
       openMenu(x,y,[
+        {label:"New folder inside…",run:()=>newFolder(f.id)},
         {label:"Rename folder…",run:async()=>{ const n=await askText("Rename the folder",f.name,"Rename"); if(n){ f.name=n.slice(0,60); saveBin(); render(); } }},
-        {label:"Download folder (.zip)",run:()=>binZip(f.name,binIdx.items.filter(x=>x.folder===f.id).map(it=>({name:binFileName(it),file:it.file})))},
+        {label:"Move folder to…",run:()=>moveFolderMenu(f,x,y)},
+        packSortable(f)?{label:"Sort into folders by kind",title:"Puts this folder's pack pictures and videos into folders of their own: Edge frames, Scripture plates, Countdowns…",run:()=>sortFolder(f)}:null,
+        {label:"Download folder (.zip)",run:()=>zipFolder(f)},
         "-",
         {label:"Delete folder (keeps its media)",danger:true,run:()=>{
-          if(!confirm("Delete the folder “"+f.name+"”?\n\nIts pictures and videos stay in the bin, under All media.")) return;
-          binIdx.items.forEach(it=>{ if(it.folder===f.id) it.folder=""; });
-          binIdx.folders=binIdx.folders.filter(x=>x.id!==f.id); saveBin(); if(view()==="folder:"+f.id) go("all"); else render(); }}
+          const up=binFolderById(f.parent), where=up?"in “"+up.name+"”":"under All media";
+          if(!confirm("Delete the folder “"+f.name+"”?\n\nIts pictures and videos"+(kids?" and the folders inside it":"")+" stay in the bin, "+where+".")) return;
+          binIdx.items.forEach(it=>{ if(it.folder===f.id) it.folder=f.parent||""; });
+          binIdx.folders.forEach(x=>{ if(x.parent===f.id){ if(f.parent) x.parent=f.parent; else delete x.parent; } });
+          delete binUI.open[f.id]; lsSet(LS_BINUI,binUI);
+          binIdx.folders=binIdx.folders.filter(x=>x.id!==f.id); saveBin(); if(view()==="folder:"+f.id) go(f.parent?"folder:"+f.parent:"all"); else render(); }}
       ]);
+    }
+    function moveFolderMenu(f,x,y){
+      const no=binFolderTree(f.id);
+      openMenu(x,y,[{label:"Top level",check:!f.parent,run:()=>moveFolder(f.id,"")}]
+        .concat(binIdx.folders.filter(t=>!no.has(t.id)).map(t=>({t,p:binFolderName(t.id)}))
+          .sort((a,b)=>a.p.localeCompare(b.p,undefined,{numeric:true}))
+          .map(({t,p})=>({label:p,run:()=>moveFolder(f.id,t.id)}))));
     }
 
     /* what's on screen */
@@ -12771,16 +13046,16 @@ if(!isOutput){
       else if(/^folder:/.test(v)) list=list.filter(x=>x.folder===v.slice(7));
       if(binUI.kind==="image"||binUI.kind==="video") list=list.filter(x=>x.kind===binUI.kind);
       if(binUI.kind==="look") list=[];
-      if(q) list=list.filter(x=>x.name.toLowerCase().indexOf(q)>=0||binFolderName(x.folder).toLowerCase().indexOf(q)>=0);
+      if(q) list=list.filter(x=>x.name.toLowerCase().indexOf(q)>=0||binFolderName(x.folder).toLowerCase().indexOf(q)>=0);   // the folder's whole path
       const by={new:(a,b)=>b.added-a.added,name:(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}),
         size:(a,b)=>b.bytes-a.bytes,kind:(a,b)=>(a.kind===b.kind?a.name.localeCompare(b.name,undefined,{numeric:true}):a.kind==="image"?-1:1)}[binUI.sort];
       return list.sort(by).map(it=>({key:it.id,mine:it}));
     }
     function packShown(pk){
-      const media=binPackMedia[pk.id]||[];
+      const sk=setOf(), media=(binPackMedia[pk.id]||[]).filter(m=>sk?packSetKey(m.set)===sk:!m.set);
       let list=[];
       if(binUI.kind!=="look") list=media.filter(m=>binUI.kind==="all"||m.kind===binUI.kind).map(m=>({key:"pk:"+m.id,pm:m}));
-      if(!pick&&(binUI.kind==="all"||binUI.kind==="look"))
+      if(!pick&&!sk&&(binUI.kind==="all"||binUI.kind==="look"))
         list=list.concat((pk.looks||[]).map(l=>({key:"lk:"+l.file,look:l})));
       if(q) list=list.filter(x=>String(x.pm?x.pm.name+" "+x.pm.group:packShortName(pk,x.look.name)).toLowerCase().indexOf(q)>=0);
       if(binUI.sort==="name") list.sort((a,b)=>String(a.pm?a.pm.name:a.look.name).localeCompare(String(b.pm?b.pm.name:b.look.name),undefined,{numeric:true}));
@@ -12790,33 +13065,53 @@ if(!isOutput){
     function renderKinds(){
       kindSeg.innerHTML="";
       const pk=packOf();
-      const opts=[["all","All"],["image","Pictures"],["video","Videos"]].concat(pk&&!pick?[["look","Looks"]]:[]);
-      if(!pk&&binUI.kind==="look") binUI.kind="all";
+      const opts=[["all","All"],["image","Pictures"],["video","Videos"]].concat(pk&&!pick&&!setOf()?[["look","Looks"]]:[]);
+      if((!pk||setOf())&&binUI.kind==="look") binUI.kind="all";
       opts.forEach(([v,t])=>kindSeg.append(el("button",{class:binUI.kind===v?"on":"",text:t,onclick:()=>{ binUI.kind=v; lsSet(LS_BINUI,binUI); sel.clear(); render(); }})));
     }
     function renderBar(){
       bar.innerHTML="";
       const pk=packOf(), v=view();
-      const title=pk?(pk.name||pk.id):v==="fav"?"Favourites":/^folder:/.test(v)?binFolderName(v.slice(7)):"All media";
-      bar.append(el("div",{class:"mb-path",text:title}));
+      const title=pk?collName(pk):v==="fav"?"Favourites":/^folder:/.test(v)?binFolderName(v.slice(7)):"All media";
+      if(/^folder:/.test(v)&&!pk){
+        // where the folder sits: each folder above it opens with a click
+        const path=el("div",{class:"mb-path"}), chain=[]; let f=binFolderById(v.slice(7)); const seen=new Set();
+        while(f&&!seen.has(f.id)){ seen.add(f.id); chain.unshift(f); f=binFolderById(f.parent); }
+        chain.forEach((x,i)=>{ if(i) path.append(el("span",{class:"mb-crumbsep",text:"/"}));
+          path.append(i<chain.length-1?el("button",{class:"mb-crumb",text:x.name,onclick:()=>go("folder:"+x.id)}):el("span",{text:x.name})); });
+        bar.append(path);
+      } else bar.append(el("div",{class:"mb-path",text:title}));
       if(pick) bar.append(el("span",{class:"mb-hint",text:"Click a picture or video to use it."}));
       else if(pk){
-        bar.append(el("button",{class:"btn sm",text:"Add all to my bin",title:"Copy this pack's pictures and videos into a folder of your own bin (they download once)",
+        bar.append(el("button",{class:"btn sm",text:"Add all to my bin",title:"Copy these pictures and videos into a folder of your own bin, “"+collName(pk)+"”, sorted into folders by kind (they download once)",
           onclick:async(e)=>{ const btn=e.currentTarget; btn.disabled=true;
-            const media=(binPackMedia[pk.id]||[]).filter(m=>binUI.kind==="all"||m.kind===binUI.kind);
-            const r=await binAddPackToMine(pk,media,pk.name||pk.id); btn.disabled=false; if(r.n) go("folder:"+r.folder.id); }}));
+            const media=shown.filter(x=>x.pm).map(x=>x.pm);
+            const r=await binAddPackToMine(pk,media); btn.disabled=false; if(r.folder.id){ binUI.open[r.folder.id]=1; lsSet(LS_BINUI,binUI); go("folder:"+r.folder.id); } }}));
         bar.append(el("button",{class:"btn sm",text:"Download all (.zip)",onclick:()=>{
-          const name=pk.name||pk.id, list=shown;
+          const name=collName(pk), list=shown;
           if(!list.length) return;
           const bytes=list.reduce((n,x)=>n+(x.pm?x.pm.bytes:0),0);
           if(bytes>300*1048576&&!confirm("That's about "+binSize(bytes)+" to download"+(list.some(x=>x.pm)?" (the videos are long)":"")+". Go ahead?")) return;
           binZip(name,list.map(x=>x.pm?{name:name+"/"+(x.pm.kind==="video"?"Videos":"Stills")+"/"+(x.pm.group?x.pm.group+"/":"")+x.pm.file,pack:pk,m:x.pm}
             :{name:name+"/Looks/"+x.look.file,look:pk.id+"/"+x.look.file})); }}));
       } else {
-        if(/^folder:/.test(v)) bar.append(el("button",{class:"btn sm ghost",text:"Folder…",onclick:(e)=>{ const f=binIdx.folders.find(x=>x.id===v.slice(7)); const r=e.currentTarget.getBoundingClientRect(); if(f) folderMenu(f,r.left,r.bottom+4); }}));
+        if(/^folder:/.test(v)){
+          const fid=v.slice(7);
+          bar.append(el("button",{class:"btn sm ghost",text:"New folder inside…",onclick:()=>newFolder(fid)}));
+          bar.append(el("button",{class:"btn sm ghost",text:"Folder…",onclick:(e)=>{ const f=binFolderById(fid); const r=e.currentTarget.getBoundingClientRect(); if(f) folderMenu(f,r.left,r.bottom+4); }}));
+        }
         bar.append(el("button",{class:"btn sm",text:"Download all (.zip)",onclick:()=>{
+          const fo=/^folder:/.test(v)&&!q&&binUI.kind!=="image"&&binUI.kind!=="video"?binFolderById(v.slice(7)):null;
+          if(fo&&binFolderKids(fo.id).length){ zipFolder(fo); return; }
           if(!shown.length) return;
-          binZip(title,shown.map(x=>({name:(v==="all"&&x.mine.folder?binFolderName(x.mine.folder)+"/":"")+binFileName(x.mine),file:x.mine.file}))); }}));
+          binZip(title,shown.map(x=>({name:(v==="all"&&x.mine.folder?binFolderPath(x.mine.folder).join("/")+"/":"")+binFileName(x.mine),file:x.mine.file}))); }}));
+        // the folders inside this one, to open with a click
+        if(/^folder:/.test(v)){
+          const kids=binFolderKids(v.slice(7));
+          if(kids.length) bar.append(el("div",{class:"mb-subs"},kids.map(k=>{ const t=binFolderTree(k.id);
+            return el("button",{class:"mb-subf",title:"Open “"+k.name+"”",onclick:()=>go("folder:"+k.id)},
+              [el("span",{class:"i",html:"&#128193;"}),el("span",{text:k.name}),el("span",{class:"n",text:String(binIdx.items.filter(x=>t.has(x.folder)).length)})]); })));
+        }
       }
     }
     function renderSelbar(){
@@ -12827,11 +13122,11 @@ if(!isOutput){
       const items=shown.filter(x=>sel.has(x.key));
       selbar.append(el("span",{text:items.length+" selected"}));
       selbar.append(el("button",{class:"btn tiny",text:"Download (.zip)",onclick:()=>{
-        if(pk) binZip(pk.name||pk.id,items.map(x=>x.pm?{name:x.pm.file,pack:pk,m:x.pm}:{name:x.look.file,look:pk.id+"/"+x.look.file}));
+        if(pk) binZip(collName(pk),items.map(x=>x.pm?{name:x.pm.file,pack:pk,m:x.pm}:{name:x.look.file,look:pk.id+"/"+x.look.file}));
         else binZip("Media",items.map(x=>({name:binFileName(x.mine),file:x.mine.file}))); }}));
       if(pk){
         selbar.append(el("button",{class:"btn tiny",text:"Add to my bin",onclick:async()=>{
-          const r=await binAddPackToMine(pk,items.filter(x=>x.pm).map(x=>x.pm),pk.name||pk.id); if(r.n) go("folder:"+r.folder.id); }}));
+          const r=await binAddPackToMine(pk,items.filter(x=>x.pm).map(x=>x.pm)); if(r.n) go("folder:"+r.folder.id); }}));
       } else {
         selbar.append(el("button",{class:"btn tiny",text:"Move to…",onclick:(e)=>{ const r=e.currentTarget.getBoundingClientRect(); moveMenu(items.map(x=>x.key),r.left,r.bottom+4); }}));
         selbar.append(el("button",{class:"btn tiny",text:"★ Favourite",onclick:()=>{ const on=!items.every(x=>x.mine.fav); items.forEach(x=>{ x.mine.fav=on; }); saveBin(); render(); }}));
@@ -12845,7 +13140,8 @@ if(!isOutput){
     }
     function moveMenu(ids,x,y){
       openMenu(x,y,[{label:"(no folder)",run:()=>moveTo(ids,"")}]
-        .concat(binIdx.folders.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(f=>({label:f.name,run:()=>moveTo(ids,f.id)})))
+        .concat(binIdx.folders.map(f=>({f,p:binFolderName(f.id)})).sort((a,b)=>a.p.localeCompare(b.p,undefined,{numeric:true}))
+          .map(({f,p})=>({label:p,run:()=>moveTo(ids,f.id)})))
         .concat(["-",{label:"New folder…",run:async()=>{ const n=await askText("Name the new folder","","Create"); if(!n) return;
           const f={id:uid(),name:n.slice(0,60)}; binIdx.folders.push(f); moveTo(ids,f.id); }}]));
     }
@@ -12943,7 +13239,7 @@ if(!isOutput){
               if(!binIsWebm(x.pm.file)) return binDownloadPack(pk,x.pm);
               const r=e.currentTarget.getBoundingClientRect(); openMenu(r.left,r.bottom+4,binDownloadChoices(()=>binDownloadPack(pk,x.pm),()=>binDownloadPackPP(pk,x.pm))); }}),
             el("button",{class:"btn tiny ghost mb-more",text:"⋯",title:"More",onclick:(e)=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect();
-              openMenu(r.left,r.bottom+4,[{label:"Add to my bin",run:async()=>{ const res=await binAddPackToMine(pk,[x.pm],pk.name||pk.id); if(res.n) flashFoot("Added to “"+res.folder.name+"”"); }},
+              openMenu(r.left,r.bottom+4,[{label:"Add to my bin",run:async()=>{ const res=await binAddPackToMine(pk,[x.pm]); if(res.n) flashFoot("Added to “"+res.folder.name+"”"); }},
                 binIsWebm(x.pm.file)?{label:"Download for ProPresenter (.mov)",title:"HAP Alpha: ProPresenter keeps the transparency. About 300 MB per 30 seconds.",run:()=>binDownloadPackPP(pk,x.pm)}:null]); }}));
         } else {
           acts.append(el("button",{class:"btn tiny",text:"Load",title:"Load this look into Preview",onclick:(e)=>{ e.stopPropagation(); loadPackLook(pk,x.look.file); }}),
@@ -12967,8 +13263,10 @@ if(!isOutput){
       shown=pk?packShown(pk):mineShown();
       [...sel].forEach(k=>{ if(!shown.some(x=>x.key===k)) sel.delete(k); });
       if(!shown.length){
-        const v=view();
+        const v=view(), fo=/^folder:/.test(v)?binFolderById(v.slice(7)):null;
         grid.append(el("div",{class:"mb-empty",html:q?"Nothing here matches “"+escHtml(q)+"”.":
+          fo&&binFolderKids(fo.id).length?"What’s in “"+escHtml(fo.name)+"” is in the folders above.<br>"+
+            "<span class='mb-dim'>Open one, or drop pictures and videos here to keep them in this folder itself.</span>":
           pk?"Nothing of that kind in this pack.":
           v==="fav"?"No favourites yet. Click the ☆ on a picture or video to keep it here.":
           "Nothing here yet.<br>Drop pictures and videos on this window, or use <b>Import…</b>.<br>"+
@@ -13007,6 +13305,10 @@ if(!isOutput){
     document.body.append(back);
     render();
     binRefreshLocal().then(()=>{ if(binWin===api) render(); },()=>{});
+    // every pack's list: its sets (Christmas Eve) show in the sidebar, and pack items in a
+    // folder can be sorted by kind
+    if(SERVED) Promise.all((packs||[]).filter(p=>p&&p.media&&!binPackMedia[p.id]).map(p=>binLoadPackMedia(p).catch(()=>{})))
+      .then(()=>{ if(binWin===api) renderSide(); });
     binSyncSoon();
     setTimeout(()=>{ try{ search.focus(); }catch(e){} },0);
     return api;
