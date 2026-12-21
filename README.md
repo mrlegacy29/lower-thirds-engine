@@ -708,6 +708,13 @@ without touching the padding or the graphic itself; **↺ Center text** puts it 
 layer selected on Preview, **Alt** (**⌥ Option**) + the arrow keys do the same, 1 pixel at a time
 (10 with Shift). The right-click menu's *Text → Center the text* resets it too.
 
+On a lower third that wears a frame's look (a linked Scripture while its Christmas frame is up),
+these move the words of the look it is wearing, like every other edit to it, and Program and
+OBS show them moved after Take. (Before 1.24.1 the setting was saved but the words stayed where
+they were on a linked layer; the text effects, the verse numbers' style and the scripture options
+were also lost when a look passed from one layer to another. Undo on a linked layer now stays on
+that layer instead of jumping to its frame.)
+
 ### Text effects and lettering
 
 Every text style (a lower third's name and title, the verse and its reference, a quote, a
