@@ -451,6 +451,102 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   ok('the Mac has the clear keys', canon(LSJ(MAC, 'pplt.clearkey.v1')) === canon({ on: true, key: 'F9' }), MAC.st.getItem('pplt.clearkey.v1'));
   ok('Windows says so', /Mac has Windows's settings now/.test(note(WIN)), note(WIN));
 
+  /* ---- Send to: one layer, with its look and settings, into the other computer's Preview */
+  {
+    if (remoteOn(WIN)) { tabOf(WIN, 'Windows').click(); await sleep(20); }
+    await rounds(2, WIN, MAC);
+    const ev = (pc, n, type, o) => n.dispatchEvent(new pc.W.MouseEvent(type, Object.assign({ bubbles: true, cancelable: true, clientX: 30, clientY: 30, button: 0 }, o || {})));
+    const card = (pc, nm) => [...pc.D.querySelectorAll('.ellist > .elrow')].find(r => r.querySelector('.nm').firstChild.textContent.trim() === nm);
+    const menus = (pc) => [...pc.D.querySelectorAll('.ctx-menu')];
+    const itemIn = (m, label) => [...m.querySelectorAll('.ctx-it')].find(b => b.querySelector('.ctx-l').textContent === label);
+    async function sendVia(pc, nm, label) {
+      ev(pc, card(pc, nm), 'contextmenu', { button: 2 }); await sleep(60);
+      const it = menus(pc)[0] && menus(pc)[0].querySelector('.ctx-it[data-ctx="sendto"]');
+      if (!it) return false;
+      ev(pc, it, 'mouseover'); it.dispatchEvent(new pc.W.MouseEvent('mouseenter')); await sleep(130);
+      const sub = menus(pc)[menus(pc).length - 1], b = itemIn(sub, label);
+      if (!b) { closeMenus(pc); return [...sub.querySelectorAll('.ctx-l')].map(x => x.textContent); }
+      ev(pc, b, 'click'); await sleep(40); return true;
+    }
+    async function renameVia(pc, from, to) {
+      ev(pc, card(pc, from), 'contextmenu', { button: 2 }); await sleep(60);
+      const it = menus(pc)[0] && menus(pc)[0].querySelector('.ctx-it[data-ctx="rename"]'); if (!it) return false;
+      ev(pc, it, 'click'); await sleep(40);
+      const inp = pc.D.querySelector('.lt-ask input'); if (!inp) return false;
+      inp.value = to; ev(pc, pc.D.querySelector('.lt-ask [data-ask="ok"]'), 'click'); await sleep(60);
+      return !!card(pc, to);
+    }
+    // Windows' own first layer, renamed so it is easy to find; the Mac has no layer with its id
+    const first = ownPV(WIN).elements[0].name;
+    ok('(set-up) renamed on Windows', await renameVia(WIN, first, 'Sent lower third'), first);
+    await sleep(1400);
+    const mine = ownPV(WIN).elements.find(e => e.name === 'Sent lower third');
+    const SID = mine && mine.id;
+    // "Copy all layers to" above gave the Mac the same layers (same ids): sending replaces its copy
+    const macHad = (ownPV(MAC).elements || []).some(e => e.id === SID);
+    const before = names(ownPV(MAC)).length;
+    const hasCard = !!card(WIN, 'Sent lower third');
+    const programMac0 = canon(ownPG(MAC));
+    let r = hasCard ? await sendVia(WIN, 'Sent lower third', 'Mac') : 'no card';
+    ok('the layer menu has Send to -> Mac', r === true, JSON.stringify(r));
+    for (let i = 0; i < 4; i++) await rounds(1, WIN, MAC);
+    await sleep(2600); await rounds(2, MAC, WIN);
+    const got = (ownPV(MAC).elements || []).find(e => e.id === SID);
+    const strip = (e) => { const c = JSON.parse(JSON.stringify(e)); delete c._play; delete c._clearOver; return canon(c); };
+    ok('Send to Mac: the layer is in the Mac\'s Preview, look, words and settings all as on Windows', !!got && strip(got) === strip(mine),
+       JSON.stringify(got && { n: got.name }));
+    ok('...in place of the Mac\'s copy of it, or added beside its own layers', names(ownPV(MAC)).length === before + (macHad ? 0 : 1), names(ownPV(MAC)).join());
+    ok("...and the Mac's Program (on air) is untouched", canon(ownPG(MAC)) === programMac0);
+    ok('Windows says it was sent', /Sent .Sent lower third. to Mac/.test(note(WIN)), note(WIN));
+    // sending it again, changed, replaces the Mac's copy, in its place
+    ok('(set-up) renamed again on Windows', await renameVia(WIN, 'Sent lower third', 'Sent lower third v2'));
+    await sleep(1400);
+    const n0 = names(ownPV(MAC)).length, at0 = ownPV(MAC).elements.findIndex(e => e.id === SID);
+    r = await sendVia(WIN, 'Sent lower third v2', 'Mac');
+    for (let i = 0; i < 4; i++) await rounds(1, WIN, MAC);
+    await sleep(2600); await rounds(2, MAC, WIN);
+    const got2 = ownPV(MAC).elements.find(e => e.id === SID);
+    ok('sent again: it replaces the Mac\'s copy of that layer, in the same place, no duplicate',
+       r === true && got2 && got2.name === 'Sent lower third v2' && names(ownPV(MAC)).length === n0 && ownPV(MAC).elements.findIndex(e => e.id === SID) === at0,
+       JSON.stringify([r, names(ownPV(MAC))]));
+    ok('...and Windows says it replaced it', /replaced Mac's own/.test(note(WIN)), note(WIN));
+    // as a new layer: a copy beside it, with its own id
+    r = await sendVia(WIN, 'Sent lower third v2', 'Mac, as a new layer');
+    for (let i = 0; i < 4; i++) await rounds(1, WIN, MAC);
+    await sleep(2600); await rounds(2, MAC, WIN);
+    const copies = ownPV(MAC).elements.filter(e => /^Sent lower third/.test(e.name));
+    ok('"Mac, as a new layer": a second copy, with its own id', r === true && copies.length === 2 && copies[0].id !== copies[1].id && copies.some(e => e.name === 'Sent lower third v2 copy'),
+       JSON.stringify(copies.map(e => [e.id, e.name])));
+    // drag the card onto the Mac's tab
+    const macTab = tabOf(WIN, 'Mac');
+    ok('(set-up) renamed a third time', await renameVia(WIN, 'Sent lower third v2', 'Dropped on the tab'));
+    await sleep(1400);
+    const pv3 = ownPV(WIN);
+    const grip = card(WIN, 'Dropped on the tab').querySelector('.lgrip');
+    WIN.D.elementFromPoint = () => macTab;
+    ev(WIN, grip, 'pointerdown', { clientX: 20, clientY: 400 });
+    WIN.W.dispatchEvent(new WIN.W.MouseEvent('pointermove', { bubbles: true, cancelable: true, clientX: 300, clientY: 20 }));
+    await sleep(20);
+    ok('dragging a card over the Mac\'s tab lights the tab up', macTab.classList.contains('drop') && WIN.D.body.classList.contains('lt-sending'));
+    WIN.W.dispatchEvent(new WIN.W.MouseEvent('pointerup', { bubbles: true, cancelable: true, clientX: 300, clientY: 20 }));
+    await sleep(20);
+    delete WIN.D.elementFromPoint;
+    ok('...and dropping it leaves nothing behind', !macTab.classList.contains('drop') && !WIN.D.body.classList.contains('lt-sending') && !WIN.D.querySelector('.lt-dropline'));
+    for (let i = 0; i < 4; i++) await rounds(1, WIN, MAC);
+    await sleep(2600); await rounds(2, MAC, WIN);
+    const got3 = ownPV(MAC).elements.find(e => e.id === SID);
+    ok('dropped on the Mac\'s tab: sent there (replacing its copy)', got3 && got3.name === 'Dropped on the tab', JSON.stringify(got3 && got3.name));
+    ok("Windows' own layer order didn't change from the drop", ownPV(WIN).elements.map(e => e.id).join() === pv3.elements.map(e => e.id).join());
+    // from the Mac's tab, "This computer" is a target too
+    tabOf(WIN, 'Mac').click(); await waitFor(() => remoteOn(WIN)); await sleep(30);
+    const sub = await sendVia(WIN, 'Sent lower third v2 copy', 'This computer');
+    ok("on the Mac's tab, Send to -> This computer is offered", sub === true, JSON.stringify(sub));
+    tabOf(WIN, 'Windows').click(); await sleep(40);
+    const back = ownPV(WIN).elements.filter(e => e.name === 'Sent lower third v2 copy');
+    ok('...and the layer lands in Windows\' own Preview', back.length === 1, names(ownPV(WIN)).join());
+    await rounds(2, WIN, MAC);
+  }
+
   /* ---- offline */
   S.clock = 0;
   // the Mac goes quiet (its own 1.5 s heartbeat would otherwise bring it back before Windows looks)
@@ -476,7 +572,8 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   ok('renamed on the Mac, the tab on Windows follows', !!tabOf(WIN, 'Studio Mac'), tabs(WIN).map(t => t.textContent).join('|'));
   cloudSec(WIN).querySelector('[data-comp-hide="' + macId + '"]').click();
   await rounds(2, WIN);
-  ok('Hide tab: its tab goes (and with no other computer, the strip)', !tabOf(WIN, 'Studio Mac') && WIN.D.getElementById('compTabs').hidden);
+  ok('Hide tab: its tab goes; the strip keeps only this computer, with the hint where the others will appear', !tabOf(WIN, 'Studio Mac') && !WIN.D.getElementById('compTabs').hidden
+    && tabs(WIN).length === 1 && /appear here once they open the app/.test(WIN.D.getElementById('compTabs').textContent), tabs(WIN).map(t => t.textContent).join('|'));
   ok('it is still in Cloud sync -> Computers, "tab hidden"', /tab hidden|Show tab/.test(cloudSec(WIN).querySelector('#compList').textContent));
   cloudSec(WIN).querySelector('[data-comp-hide="' + macId + '"]').click();
   await rounds(2, WIN);

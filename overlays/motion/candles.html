@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion overlays - Candlelight</title>
+<!--
+  Small floating lights for a candlelight service, over a see-through screen. 1920x1080, a
+  30-second seamless loop. Six looks, from a quiet one to a rich one:
+
+    glow      Soft glow       a few large, very soft warm lights drifting up, breathing
+    twinkle   Starlight       tiny points of light, still, each twinkling in its own time
+    bokeh     Candle bokeh    out-of-focus candle lights at three depths, slowly drifting
+    rising    Rising lights   small flames rising from below, smaller as they go, swaying
+    lanterns  Sky lanterns    paper lanterns lit from inside, rising far and near
+    vigil     Candles in the room   rows of candle flames out of focus along the bottom, as
+                              if the camera looks past the congregation's candles
+
+  Optional URL settings:
+    candles.html?style=bokeh&amount=some&flicker=candle&color=candle&area=full
+  style   : glow / twinkle / bokeh (default) / rising / lanterns / vigil
+  amount  : few / some (default) / many
+  flicker : still (a steady glow) / gentle (slow breathing) / candle (default: the quick,
+            uneven flutter of a real flame)
+  color   : candle (default: amber and gold) / gold / white (a soft warm white)
+  area    : full (default) / sides (keeps the middle clear for a speaker or a lower third) /
+            lower (the bottom half) / upper (the top half). The vigil look stays at the bottom.
+  speed   : 0.5 = slower ... 2 = faster (default 1)
+  seed    : another whole number gives another arrangement
+  Needs motion.js beside it.
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  canvas{position:absolute;left:0;top:0}
+</style>
+</head>
+<body>
+<script src="motion.js"></script>
+<script>
+(() => {
+  const M = window.Motion, { W, H, TAU, LOOP, rnd, life, fall, fade, ss, clamp, lerp } = M;
+  const STYLE = M.pick('style', ['glow', 'twinkle', 'bokeh', 'rising', 'lanterns', 'vigil'], 'bokeh');
+  const AMOUNT = { few: 0.5, some: 1, many: 1.8 }[M.pick('amount', ['few', 'some', 'many'], 'some')];
+  const FLICKER = M.pick('flicker', ['still', 'gentle', 'candle'], 'candle');
+  const COLOR = M.pick('color', ['candle', 'gold', 'white'], 'candle');
+  const AREA = M.pick('area', ['full', 'sides', 'lower', 'upper'], 'full');
+
+  // [core, glow] per tint, warmest last
+  const TINTS = {
+    candle: [['255,236,196', '255,182,84'], ['255,226,170', '255,160,60'], ['255,244,214', '255,198,110'], ['255,214,150', '240,128,40']],
+    gold:   [['255,240,196', '236,186,82'], ['255,232,176', '224,168,64'], ['255,246,214', '246,204,112'], ['255,226,160', '214,150,50']],
+    white:  [['255,252,244', '255,232,196'], ['255,250,238', '252,222,180'], ['255,253,248', '255,240,214'], ['255,246,228', '248,212,160']],
+  }[COLOR];
+  const rgba = (c, a) => 'rgba(' + c + ',' + a + ')';
+  const tintOf = (i) => { const r = rnd(i, 90); return r < 0.45 ? 0 : r < 0.75 ? 1 : r < 0.92 ? 2 : 3; };
+
+  // A wave that repeats a whole number of times per loop (so the loop has no seam), about
+  // `hz` times a second.
+  const wave = (i, t, hz, salt) => { const n = Math.max(1, Math.round(hz * LOOP)); return Math.sin(TAU * (n * t / LOOP + rnd(i, 700 + (salt | 0)))); };
+  // How bright a flame is just now, about 1: steady, breathing, or a real flame's flutter
+  // (quick small shivers, and now and then a short dip as if a draught caught it).
+  function flicker(i, t) {
+    if (FLICKER === 'still') return 1;
+    if (FLICKER === 'gentle') return 0.84 + 0.12 * wave(i, t, 0.18 + 0.12 * rnd(i, 81), 1) + 0.04 * wave(i, t, 0.7, 2);
+    const shiver = 0.5 * wave(i, t, 1.3 + 0.8 * rnd(i, 82), 3) + 0.3 * wave(i, t, 3.1 + 1.6 * rnd(i, 83), 4) + 0.2 * wave(i, t, 7.4 + 3 * rnd(i, 84), 5);
+    const gust = Math.pow(Math.max(0, wave(i, t, 0.07 + 0.06 * rnd(i, 85), 6)), 12);
+    return 0.9 + 0.09 * shiver - 0.28 * gust * (0.6 + 0.4 * wave(i, t, 5.3, 7));
+  }
+  // Where across the screen a light may be, and how high (0 = top), for the chosen area.
+  function placeX(r) {
+    if (AREA !== 'sides') return 50 + r * (W - 100);
+    return r < 0.5 ? 30 + (r / 0.5) * W * 0.27 : W * 0.71 + ((r - 0.5) / 0.5) * (W * 0.29 - 30);
+  }
+  const Y0 = AREA === 'lower' ? H * 0.5 : 0, Y1 = AREA === 'upper' ? H * 0.52 : H;
+  const placeY = (r) => Y0 + 40 + r * (Y1 - Y0 - 80);
+  // a soft fade near the edge of a half-screen area, so lights don't stop on a line
+  const bandFade = (y) => AREA === 'lower' ? ss(Y0 - 40, Y0 + 140, y) : AREA === 'upper' ? 1 - ss(Y1 - 140, Y1 + 40, y) : 1;
+
+  // ---- sprites
+  const orb = TINTS.map((t) => M.glow(128, [[0, rgba(t[0], 0.9)], [0.12, rgba(t[0], 0.7)], [0.3, rgba(t[1], 0.38)], [0.55, rgba(t[1], 0.12)], [0.8, rgba(t[1], 0.03)], [1, rgba(t[1], 0)]]));
+  const point = TINTS.map((t) => M.glow(16, [[0, rgba(t[0], 1)], [0.25, rgba(t[0], 0.9)], [0.5, rgba(t[1], 0.4)], [1, rgba(t[1], 0)]]));
+  const halo = TINTS.map((t) => M.glow(64, [[0, rgba(t[1], 0.7)], [0.15, rgba(t[1], 0.45)], [0.4, rgba(t[1], 0.14)], [0.7, rgba(t[1], 0.04)], [1, rgba(t[1], 0)]]));
+  // A lens's out-of-focus disc: a seven-bladed aperture, a little brighter at its rim, with a
+  // faint warmer fringe, as a real lens draws a candle far behind the plane of focus.
+  function disc(t, soft) {
+    const R = 120, spr = M.sprite(R * 2 + 8, R * 2 + 8, (x, w) => {
+      const c = w / 2, k = 7, rot = 0.21;
+      const poly = (r) => { x.beginPath(); for (let j = 0; j <= 48; j++) { const a = rot + TAU * j / 48;
+        const blade = Math.cos(Math.PI / k) / Math.cos(((a - rot) % (TAU / k)) - Math.PI / k);
+        const rr = r * lerp(1, blade, 0.35); x.lineTo(c + rr * Math.cos(a), c + rr * Math.sin(a)); } x.closePath(); };
+      const g = x.createRadialGradient(c, c, 0, c, c, R);
+      g.addColorStop(0, rgba(t[1], 0.34)); g.addColorStop(0.6, rgba(t[1], 0.4)); g.addColorStop(0.84, rgba(t[0], 0.58));
+      g.addColorStop(0.94, rgba(t[1], 0.8)); g.addColorStop(1, rgba(t[1], 0.0));
+      poly(R); x.fillStyle = g; x.fill();
+      // a faint onion ring inside, as real bokeh has
+      x.globalCompositeOperation = 'lighter'; x.strokeStyle = rgba(t[0], 0.07); x.lineWidth = 3; poly(R * 0.62); x.stroke();
+    });
+    return soft ? M.blurred(spr, soft) : M.blurred(spr, 1.2);
+  }
+  // A candle flame out of focus: a tall soft teardrop, white-gold at the heart.
+  function flame(t, soft) {
+    const spr = M.sprite(90, 180, (x, w, h) => {
+      x.save(); x.translate(w / 2, h * 0.66);
+      const g = x.createRadialGradient(0, 0, 0, 0, -h * 0.08, h * 0.38);
+      g.addColorStop(0, rgba('255,252,240', 1)); g.addColorStop(0.22, rgba(t[0], 0.95)); g.addColorStop(0.55, rgba(t[1], 0.6)); g.addColorStop(1, rgba(t[1], 0));
+      x.beginPath(); x.moveTo(0, -h * 0.6);
+      x.bezierCurveTo(w * 0.2, -h * 0.34, w * 0.36, -h * 0.06, w * 0.32, h * 0.1);
+      x.bezierCurveTo(w * 0.28, h * 0.3, -w * 0.28, h * 0.3, -w * 0.32, h * 0.1);
+      x.bezierCurveTo(-w * 0.36, -h * 0.06, -w * 0.2, -h * 0.34, 0, -h * 0.6);
+      x.fillStyle = g; x.fill(); x.restore();
+    });
+    return M.blurred(spr, soft);
+  }
+  // A sky lantern: a paper shade wider at the top, lit from the flame in its open bottom.
+  function lantern(t, soft) {
+    const spr = M.sprite(120, 160, (x, w, h) => {
+      const top = 14, bot = h - 34, wt = w * 0.42, wb = w * 0.3;
+      const shade = () => { x.beginPath(); x.moveTo(w / 2 - wt, top + 10); x.quadraticCurveTo(w / 2, top - 8, w / 2 + wt, top + 10);
+        x.lineTo(w / 2 + wb, bot); x.quadraticCurveTo(w / 2, bot + 6, w / 2 - wb, bot); x.closePath(); };
+      const g = x.createLinearGradient(0, top, 0, bot);
+      g.addColorStop(0, rgba(t[1], 0.62)); g.addColorStop(0.55, rgba(t[1], 0.84)); g.addColorStop(1, rgba(t[0], 0.98));
+      shade(); x.fillStyle = g; x.fill();
+      // the light inside, brightest low in the middle
+      x.save(); shade(); x.clip(); x.globalCompositeOperation = 'lighter';
+      const r = x.createRadialGradient(w / 2, bot - 10, 2, w / 2, bot - 30, h * 0.75);
+      r.addColorStop(0, rgba('255,250,230', 0.75)); r.addColorStop(0.35, rgba(t[0], 0.3)); r.addColorStop(1, rgba(t[0], 0));
+      x.fillStyle = r; x.fillRect(0, 0, w, h);
+      // the paper's seams, faint
+      x.globalCompositeOperation = 'source-over'; x.strokeStyle = 'rgba(120,52,18,0.18)'; x.lineWidth = 1.4;
+      for (const f of [-0.5, 0, 0.5]) { x.beginPath(); x.moveTo(w / 2 + f * wt, top + 6); x.lineTo(w / 2 + f * wb, bot); x.stroke(); }
+      x.restore();
+      // the flame in the open bottom
+      const fg = x.createRadialGradient(w / 2, bot + 6, 0, w / 2, bot + 6, 16);
+      fg.addColorStop(0, 'rgba(255,255,245,1)'); fg.addColorStop(0.4, rgba(t[0], 0.9)); fg.addColorStop(1, rgba(t[1], 0));
+      x.fillStyle = fg; x.fillRect(w / 2 - 18, bot - 12, 36, 36);
+    });
+    return soft ? M.blurred(spr, soft) : spr;
+  }
+
+  // ---- the looks
+  const looks = {
+    // A few large soft lights, drifting up and breathing.
+    glow() {
+      const N = Math.round(16 * AMOUNT);
+      const L = []; for (let j = 0; j < N; j++) L.push({ i: j, z: rnd(j, 1), tint: tintOf(j) });
+      L.sort((a, b) => a.z - b.z);
+      return (ctx, t) => {
+        ctx.globalCompositeOperation = 'lighter';
+        for (const o of L) {
+          const P = life(o.i, t, 15, 1, N), p = P.p, age = P.age;
+          const w = M.wander(o.i, p, age, 40 + 40 * o.z, 0.12, 2);
+          const x = placeX(rnd(o.i, 3, p)) + w.x, y = placeY(rnd(o.i, 4, p)) + w.y - (10 + 18 * o.z) * age;
+          const a = fade(P.f, 0.3) * (0.42 + 0.34 * o.z) * flicker(o.i, t) * bandFade(y);
+          M.stamp(ctx, orb[o.tint], x, y, lerp(110, 300, o.z), 0, 1, a);
+        }
+      };
+    },
+    // Tiny still points, each twinkling in its own time; the brightest with a faint cross.
+    twinkle() {
+      const N = Math.round(120 * AMOUNT);
+      const S = []; for (let j = 0; j < N; j++) S.push({ i: j, z: Math.pow(rnd(j, 1), 2.2), tint: tintOf(j) });
+      const cross = M.sprite(96, 96, (x, w) => {
+        for (const [dx, dy] of [[1, 0], [0, 1]]) { const g = x.createLinearGradient(w / 2 - dx * w / 2, w / 2 - dy * w / 2, w / 2 + dx * w / 2, w / 2 + dy * w / 2);
+          g.addColorStop(0, 'rgba(255,240,210,0)'); g.addColorStop(0.5, 'rgba(255,246,226,0.55)'); g.addColorStop(1, 'rgba(255,240,210,0)');
+          x.fillStyle = g; if (dx) x.fillRect(0, w / 2 - 1, w, 2); else x.fillRect(w / 2 - 1, 0, 2, w); }
+      });
+      return (ctx, t) => {
+        ctx.globalCompositeOperation = 'lighter';
+        for (const s of S) {
+          const P = life(s.i, t, 20, 1, N), p = P.p;
+          const x = placeX(rnd(s.i, 3, p)) + 6 * wave(s.i, t, 0.05, 8), y = placeY(rnd(s.i, 4, p)) + 4 * wave(s.i, t, 0.04, 9);
+          // twinkle: a slow swell, with a quicker shimmer on top when the flames flicker
+          const tw = 0.5 + 0.5 * wave(s.i, t, 0.15 + 0.5 * rnd(s.i, 5), 10);
+          const sh = FLICKER === 'still' ? 1 : FLICKER === 'gentle' ? 0.9 + 0.1 * wave(s.i, t, 1.1, 11) : 0.8 + 0.2 * wave(s.i, t, 2.6 + 2 * rnd(s.i, 6), 11);
+          const b = fade(P.f, 0.15) * (0.25 + 0.75 * Math.pow(tw, 2)) * sh * bandFade(y);
+          const sz = 7 + 15 * s.z;
+          M.stamp(ctx, halo[s.tint], x, y, sz * 6, 0, 1, b * (0.25 + 0.3 * s.z));
+          M.stamp(ctx, point[s.tint], x, y, sz, 0, 1, b);
+          if (s.z > 0.55 && tw > 0.8) M.stamp(ctx, cross, x, y, 50 + 70 * s.z, 0.12, 1, b * (tw - 0.8) * 4 * 0.7);
+        }
+      };
+    },
+    // Out-of-focus candle lights at three depths, drifting slowly sideways and up.
+    bokeh() {
+      const N = Math.round(46 * AMOUNT);
+      const sharp = TINTS.map((t) => disc(t, 0)), soft = TINTS.map((t) => disc(t, 7));
+      const B = []; for (let j = 0; j < N; j++) B.push({ i: j, z: rnd(j, 1), tint: tintOf(j) });
+      B.sort((a, b) => a.z - b.z);
+      return (ctx, t) => {
+        ctx.globalCompositeOperation = 'lighter';
+        for (const o of B) {
+          const P = life(o.i, t, 12, 1, N), p = P.p, age = P.age;
+          const dir = rnd(o.i, 6, p) < 0.5 ? -1 : 1;
+          const w = M.wander(o.i, p, age, 18 + 26 * o.z, 0.1, 3);
+          const x = placeX(rnd(o.i, 3, p)) + w.x + dir * (4 + 10 * o.z) * age, y = placeY(rnd(o.i, 4, p)) + w.y - (3 + 6 * o.z) * age;
+          const size = o.z < 0.55 ? lerp(22, 64, o.z / 0.55) : o.z < 0.9 ? lerp(76, 150, (o.z - 0.55) / 0.35) : lerp(190, 280, (o.z - 0.9) / 0.1);
+          const fl = flicker(o.i, t);
+          const a = fade(P.f, 0.25) * (o.z < 0.9 ? 0.75 - 0.35 * o.z : 0.26) * fl * bandFade(y);
+          M.stamp(ctx, halo[o.tint], x, y, size * 1.9, 0, 1, a * 0.35);
+          M.stamp(ctx, (o.z > 0.7 ? soft : sharp)[o.tint], x, y, size, 0, 1, a);
+        }
+      };
+    },
+    // Small flames rising from below, getting smaller and fainter as they climb.
+    rising() {
+      const N = Math.round(56 * AMOUNT);
+      const R = []; for (let j = 0; j < N; j++) R.push({ i: j, z: rnd(j, 1), tint: tintOf(j) });
+      R.sort((a, b) => a.z - b.z);
+      return (ctx, t) => {
+        ctx.globalCompositeOperation = 'lighter';
+        for (const o of R) {
+          const F = fall(o.i, t, 28 + 46 * o.z, 60, 1), p = F.p;
+          // the climb, 0 at the bottom: it slows as it gets far away
+          const yb = Y1 + 60 - F.d;
+          const h = clamp((Y1 + 60 - yb) / (Y1 - Y0 + 120), 0, 1);
+          const sway = M.wander(o.i, p, F.age, 26 + 30 * o.z, 0.22, 4);
+          const x = placeX(rnd(o.i, 3, p)) + sway.x + (rnd(o.i, 5, p) - 0.5) * 120 * h;
+          const y = yb + sway.y * 0.3;
+          const k = lerp(1, 0.35, Math.pow(h, 0.8)) * (0.6 + 0.6 * o.z);
+          const fl = flicker(o.i, t);
+          const a = (1 - ss(0.62, 0.98, h)) * ss(0, 0.06, h) * bandFade(y) * (0.55 + 0.4 * o.z);
+          M.stamp(ctx, halo[o.tint], x, y, 190 * k * (0.85 + 0.15 * fl), 0, 1, a * 0.85 * fl);
+          M.stamp(ctx, halo[o.tint], x, y + 10 * k, 60 * k, 0, 0.5, a * 0.6 * fl);
+          M.stamp(ctx, point[o.tint], x, y, 26 * k, 0, 1, a * fl);
+        }
+      };
+    },
+    // Paper lanterns lit from inside, rising and turning a little; near ones big and soft.
+    lanterns() {
+      const N = Math.round(24 * AMOUNT);
+      const crisp = TINTS.map((t) => lantern(t, 0)), soft = TINTS.map((t) => lantern(t, 5));
+      const Lt = []; for (let j = 0; j < N; j++) Lt.push({ i: j, z: Math.pow(rnd(j, 1), 1.6), tint: tintOf(j) });
+      Lt.sort((a, b) => a.z - b.z);
+      return (ctx, t) => {
+        for (const o of Lt) {
+          const F = fall(o.i, t, 22 + 60 * o.z, 160, 2), p = F.p;
+          const yb = Y1 + 160 - F.d;
+          const h = clamp((Y1 + 160 - yb) / (Y1 - Y0 + 320), 0, 1);
+          const sway = M.wander(o.i, p, F.age, 18 + 40 * o.z, 0.16, 5);
+          const x = placeX(rnd(o.i, 3, p)) + sway.x + (rnd(o.i, 5, p) - 0.5) * 160 * h, y = yb;
+          const size = lerp(14, 150, o.z) * lerp(1, 0.55, h);
+          const fl = flicker(o.i, t);
+          const a = (1 - ss(0.7, 1, h)) * bandFade(y) * (0.75 + 0.25 * o.z);
+          ctx.globalCompositeOperation = 'lighter';
+          M.stamp(ctx, halo[o.tint], x, y + size * 0.2, size * 3.2, 0, 1, a * 0.55 * fl);
+          if (size < 22) { M.stamp(ctx, point[o.tint], x, y, size * 0.9, 0, 1, a * fl); continue; }
+          ctx.globalCompositeOperation = 'source-over';
+          M.stamp(ctx, (o.z > 0.8 ? soft : crisp)[o.tint], x, y, size, 0.08 * sway.x / 40, 1, a * (0.86 + 0.14 * fl));
+        }
+      };
+    },
+    // Candle flames out of focus along the bottom: back rows small and high, front rows large,
+    // soft and low, each flame fluttering on its own, with a warm haze rising off them.
+    vigil() {
+      const rows = [
+        { n: 22, y: H * 0.79, h: 34, soft: 2, a: 0.7, spread: 46 },
+        { n: 16, y: H * 0.86, h: 62, soft: 5, a: 0.62, spread: 64 },
+        { n: 10, y: H * 0.95, h: 120, soft: 11, a: 0.5, spread: 90 },
+        { n: 5, y: H * 1.07, h: 250, soft: 22, a: 0.4, spread: 110 },
+      ];
+      const spr = rows.map((r) => TINTS.map((t) => flame(t, r.soft)));
+      const F = [];
+      rows.forEach((r, ri) => { const n = Math.max(3, Math.round(r.n * (0.5 + AMOUNT / 2)));
+        for (let j = 0; j < n; j++) { const i = ri * 100 + j;
+          // people stand where they stand: gaps here, two close together there, candles held high and low
+          if (rnd(i, 4) < 0.14) continue;
+          F.push({ i, ri, x: (j + rnd(i, 1) * 1.1 - 0.05) / n * (W + 160) - 80, y: r.y + (rnd(i, 2) - 0.5) * r.spread, k: 0.75 + 0.5 * rnd(i, 5), tint: tintOf(i) }); } });
+      const haze = M.sprite(W, 420, (x, w, h) => { const g = x.createLinearGradient(0, h, 0, 0);
+        g.addColorStop(0, rgba(TINTS[1][1], 0.2)); g.addColorStop(0.45, rgba(TINTS[1][1], 0.07)); g.addColorStop(1, rgba(TINTS[1][1], 0)); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+      return (ctx, t) => {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.85 + 0.1 * wave(1, t, 0.05, 20); ctx.drawImage(haze, 0, H - 420);
+        for (const f of F) {
+          const r = rows[f.ri], fl = flicker(f.i, t);
+          // a flame leans and stretches a little as it flutters
+          const lean = 0.04 * wave(f.i, t, 0.9 + rnd(f.i, 3), 21) * (FLICKER === 'candle' ? 1 : 0.4);
+          const x = f.x + 3 * wave(f.i, t, 0.06, 22) * (1 + f.ri), y = f.y;
+          const h = r.h * f.k;
+          M.stamp(ctx, halo[f.tint], x, y - h * 0.15, h * 3, 0, 1, r.a * 0.55 * fl);
+          M.stamp(ctx, spr[f.ri][f.tint], x, y, h * (0.94 + 0.08 * fl), lean, 1, r.a * fl);
+        }
+      };
+    },
+  };
+
+  M.run(looks[STYLE]());
+})();
+</script>
+</body>
+</html>

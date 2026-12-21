@@ -103,6 +103,11 @@
   /* selection + handles (preview only) */
   .lt-el.interactive{cursor:move}
   .lt-el.selected{outline:2px solid var(--pv);outline-offset:2px}
+  /* Preview only: a live-fed layer whose slide isn't live, shown because it is the one being
+     edited (its example words). It is off on Program and OBS; the dashes and the tag say so. */
+  .lt-el.lt-ex{outline:3px dashed var(--pv);outline-offset:4px}
+  .lt-el.lt-ex::after{content:"Example words \00b7  not on air: its slide isn't live";position:absolute;left:0;bottom:100%;margin-bottom:10px;
+    padding:4px 12px;border-radius:6px;background:rgba(11,14,18,.86);color:#cfe3ff;font:600 22px/1.3 system-ui,sans-serif;white-space:nowrap;pointer-events:none;z-index:5}
   .lt-handle{position:absolute;width:26px;height:26px;border-radius:50%;
     background:var(--pv);border:3px solid #0a0e14;display:none;z-index:50;
     transform:translate(-50%,-50%)}
@@ -523,6 +528,9 @@
   .ctab.on{color:var(--ink);background:var(--panel);border-color:var(--line)}
   #console-root.remote .ctab.on{box-shadow:inset 0 2px 0 var(--remote)}
   .ctab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .ctab.drop{color:var(--ink);background:rgba(77,163,255,.16);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  .chint{font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  body.lt-dragging.lt-sending .lt-dropline{display:none}
   .cacts{margin-left:auto;display:flex;align-items:center;gap:6px;padding:0 0 6px;min-width:0}
   .cstat{display:flex;align-items:center;gap:6px;margin-right:6px;font-size:12px;color:var(--muted);white-space:nowrap;min-width:0;overflow:hidden}
   .cstat span{overflow:hidden;text-overflow:ellipsis;max-width:220px}
@@ -1235,6 +1243,10 @@ function styleDefaults(over){return Object.assign({
 // fit takes it down with the words; raise and gap are in the verse's em.
 const VNUM_DEF={font:"",color:"",weight:"700",scale:0.6,raise:0.45,gap:0.25,italic:false};
 const RED_DEF="#e0453a";
+// Each line of a running list (the scripture reference list, the event list) has its own
+// background, apart from the panel behind the whole list (box): see styleChip.
+const LINE_BG_DEF={chipRadius:8,chipBlur:0,chipShadow:false,chipBar:true};
+const LINE_BG_KEYS=["chipBg","chipRadius","chipBlur","chipShadow","chipBar"];
 function boxDefaults(over){return Object.assign({
   style:"glass", useGrad:true, fill1:"#0b1220", fill2:"#1b2c4a", gradAngle:105,
   opacity:0.9, radius:14, padX:46, padY:28, shadow:true, blur:14,
@@ -1247,7 +1259,9 @@ function boxDefaults(over){return Object.assign({
   // graphics import sanitizer (coerce matches on typeof against this template) lets it
   // round-trip through export/import.
   mediaSrc:"", mediaType:"", mediaLocal:"", mediaFit:"cover", mediaZoom:1, mediaX:50, mediaY:50, mediaOpacity:1,
-  scrim:0, scrimColor:"#000000", bevel:false, bevelDepth:4, shape:"rect"
+  scrim:0, scrimColor:"#000000", bevel:false, bevelDepth:4, shape:"rect",
+  // the drop shadow's own settings (softness and distance in stage px, strength 0-1)
+  shadowBlur:46, shadowY:16, shadowAlpha:0.45, shadowColor:"#000000"
 },over||{});}
 
 function loopDefaults(over){return Object.assign({
@@ -1369,6 +1383,7 @@ function createElement(type){
                  item:styleDefaults({font:"'Oswald','Arial Narrow',sans-serif",size:30,weight:"500",color:"#e6edf3",letter:1}) };
     base.box=boxDefaults({style:"minimal",useGrad:false,opacity:0,accent:false,shadow:false,padX:6,padY:6});
     base.chipBg="#0b1220cc"; base.accentColor="#c9a24b";
+    Object.assign(base,LINE_BG_DEF);
     base.histAnim="slide-up"; base.histDur=450; base.excludeLive=false; base.clearOnAll=true;
   } else if(type==="eventList"){
     // twin of the reference list — same reason it clears the scripture box
@@ -1379,6 +1394,7 @@ function createElement(type){
                  item:styleDefaults({font:"'Oswald','Arial Narrow',sans-serif",size:30,weight:"500",color:"#e6edf3",letter:1}) };
     base.box=boxDefaults({style:"minimal",useGrad:false,opacity:0,accent:false,shadow:false,padX:6,padY:6});
     base.chipBg="#0b1220cc"; base.accentColor="#3aa0ff";
+    Object.assign(base,LINE_BG_DEF);
     base.histAnim="slide-up"; base.histDur=450;
   } else if(type==="name"){
     base.name="Name / title"; base.layout={x:120,y:820,w:900,h:170};
@@ -2050,6 +2066,20 @@ const FIT_TYPES=["scripture","reference","name","sermonTitle","text","bulletList
    each, TEXT_PARTS) or for the whole layer. "down" is the old Shrink to fit: never bigger than
    the size set, smaller when the words don't fit. "up": never smaller, bigger when they leave
    room. "both": as big as fits. "none": always the size set, whatever the words. */
+/* A graphic's TEXT BOX: where its words go inside it, as parts of the graphic's width and height
+   (x, y from its top-left corner), so it stays in place when the graphic is moved, resized or
+   docked. Drawn and sized on Preview (click the words of the selected graphic); kept inside
+   the graphic. Missing = the padding decides, as before. */
+const TBOX_MIN=0.04;
+const TBOX_SKIP=["media","qr"];
+function tboxOf(b){
+  const t=b&&b.tbox; if(!t||typeof t!=="object") return null;
+  const n=(v)=>typeof v==="number"&&isFinite(v);
+  if(!n(t.x)||!n(t.y)||!n(t.w)||!n(t.h)) return null;
+  const x=Math.max(0,Math.min(1-TBOX_MIN,t.x)), y=Math.max(0,Math.min(1-TBOX_MIN,t.y));
+  return {x,y,w:Math.max(TBOX_MIN,Math.min(1-x,t.w)),h:Math.max(TBOX_MIN,Math.min(1-y,t.h))};
+}
+function tboxRound(t){ const r=(v)=>Math.round(v*10000)/10000; const c=tboxOf({tbox:t}); return c?{x:r(c.x),y:r(c.y),w:r(c.w),h:r(c.h)}:null; }
 const FIT_MODES=[["both","Up or down"],["up","Up only"],["down","Down only"],["none","No scaling"]];
 const FIT_MODE_TIPS={both:"Grows or shrinks so the words fill the graphic",up:"Never smaller than the size you set: short words grow to fill the graphic",
   down:"Never bigger than the size you set: words too long for the graphic get smaller",none:"Always exactly the size you set, however many words there are"};
@@ -3774,6 +3804,23 @@ function createComputers(o){
       throw new Error("It kept changing there. Try again.");
     }).then(r=>{ schedule(300); return r; });
   }
+  // One change to another computer's Preview (fn edits it in place and returns what to
+  // resolve with; false leaves it alone): read, changed, written only if nothing else wrote
+  // in between, else read again. Its Program and settings stay its own.
+  function editPreview(dev,fn){
+    return serial(async()=>{
+      for(let i=0;i<4;i++){
+        const row=await o.cloud.call("lt_dev_get",{p_dev:dev})||{};
+        if(!isCfg(row.preview)) throw new Error(String(row.name||nameOf(dev)||"That computer")+" hasn't sent its Preview yet. Open the app on it once, with Cloud sync on.");
+        const cfg=await o.cloud.unpack(row.preview);
+        const out=fn(cfg); if(out===false) return false;
+        const P=o.cloud.pack(compStrip(cfg)); await o.cloud.upload(P);
+        const res=await o.cloud.call("lt_dev_put",{p_dev:dev,p_rev:Number(row.preview_rev)||0,p_preview:P,p_by:st.dev})||{};
+        if(res.ok===true) return out;
+      }
+      throw new Error("It kept changing there. Try again.");
+    }).then(r=>{ schedule(300); return r; });
+  }
   function setDevice(dev,name,hidden){
     return serial(()=>o.cloud.call("lt_dev_set",{p_dev:dev,p_name:name==null?null:String(name).trim().slice(0,40),p_hidden:hidden==null?null:!!hidden}))
       .then(()=>schedule(0));
@@ -3781,7 +3828,7 @@ function createComputers(o){
   function forget(dev){ return serial(()=>o.cloud.call("lt_dev_forget",{p_dev:dev})).then(()=>schedule(0)); }
   function start(){ if(!stopped) return; stopped=false; schedule(0); }
   function stop(){ stopped=true; T.clear(timer); timer=null; }
-  return {start,stop,open,close,ownChanged,viewChanged,send,copyTo,setDevice,forget,
+  return {start,stop,open,close,ownChanged,viewChanged,send,copyTo,editPreview,setDevice,forget,
     status:pub,syncNow:()=>tick(),poke:()=>schedule(300),id:()=>st.dev};
 }
 
@@ -4722,7 +4769,15 @@ function makeElRenderer(){
     else { box.style.backgroundImage="none"; box.style.backgroundColor=bgv; }
     const rad=(b.shape==="pill")?999:(b.style==="bar"?0:b.radius);
     box.style.borderRadius=rad+"px";
-    let sh=b.shadow?"0 16px 46px rgba(0,0,0,.45)":"";
+    // Drop shadow: its softness, distance, strength and colour. On a shape cut by clip-path
+    // (chevron, cut corners...) a box-shadow is clipped away with the box, so the shadow
+    // goes on the layer itself as a drop-shadow filter that follows the cut shape.
+    const sBlur=b.shadowBlur!=null?Math.max(0,+b.shadowBlur):46, sY=b.shadowY!=null?+b.shadowY:16,
+          sA=b.shadowAlpha!=null?Math.max(0,Math.min(1,+b.shadowAlpha)):0.45, sCol=hexA(tok(b.shadowColor||"#000000"),sA);
+    const clipped=shapeClip(b.shape,0)!=="none";
+    shapeShadow=(b.shadow&&clipped)?`drop-shadow(0 ${sY}px ${Math.round(sBlur/2)}px ${sCol})`:"";
+    setRootFilter(animFilter);
+    let sh=(b.shadow&&!clipped)?`0 ${sY}px ${sBlur}px ${sCol}`:"";
     if(b.bevel){ const d2=Math.max(1,b.bevelDepth||4);
       const bev=`inset 0 ${d2}px 0 rgba(255,255,255,.30), inset ${d2}px 0 0 rgba(255,255,255,.12), inset 0 -${d2}px 0 rgba(0,0,0,.38), inset -${d2}px 0 0 rgba(0,0,0,.22)`;
       sh = sh ? sh+", "+bev : bev; }
@@ -4730,12 +4785,7 @@ function makeElRenderer(){
     box.style.border=b.border?`${b.borderW}px solid ${tok(b.borderColor)}`:"none";
     box.style.clipPath=shapeClip(b.shape,rad);
     box.style.backdropFilter=box.style.webkitBackdropFilter=(b.style==="glass"&&!hasMedia?`blur(${b.blur}px)`:"none");
-    content.style.padding=`${b.padY}px ${b.padX}px`;
-    // Move text: the words shift inside the graphic without touching the padding (or the
-    // box's size, so Shrink to fit measures exactly as before). textX / textY are stage
-    // pixels; missing means 0, so older looks and configs are unchanged.
-    const tx=+b.textX||0, ty=+b.textY||0;
-    content.style.left=tx?tx+"px":""; content.style.top=ty?ty+"px":"";
+    placeContent(b);
     content.style.textAlign=b.align;
     content.style.alignItems=b.align==="center"?"center":(b.align==="right"?"flex-end":"flex-start");
     // Derive the marquee class from the CONFIG, not from marqOn. applyBox runs before
@@ -4757,6 +4807,30 @@ function makeElRenderer(){
     scrim.style.background=hexA(b.scrimColor||"#000000",sc);
     scrim.style.borderRadius=rad+"px";
   }
+  /* Where the words go inside the graphic. With a TEXT BOX (box.tbox: x, y, w, h as parts of
+     the graphic, so it keeps its place when the graphic is resized or docked) the text area is
+     exactly that box: no padding, and Text size fits the words to it. Without one, the
+     padding decides, as it always has, and Move text (textX / textY, stage pixels) shifts
+     the words inside it. */
+  function placeContent(b){
+    const tb=tboxOf(b), tx=+b.textX||0, ty=+b.textY||0;
+    if(tb){
+      const pc=(v)=>(Math.round(v*100000)/1000)+"%";
+      content.style.position="absolute"; content.style.padding="0px";
+      content.style.left=tx?"calc("+pc(tb.x)+" + "+tx+"px)":pc(tb.x);
+      content.style.top=ty?"calc("+pc(tb.y)+" + "+ty+"px)":pc(tb.y);
+      content.style.width=pc(tb.w); content.style.height=pc(tb.h);
+      content.setAttribute("data-tbox","");
+      return;
+    }
+    content.style.position=""; content.style.width=""; content.style.height=""; content.removeAttribute("data-tbox");
+    content.style.padding=`${b.padY}px ${b.padX}px`;
+    content.style.left=tx?tx+"px":""; content.style.top=ty?ty+"px":"";
+  }
+  // The layer's filter: the animation's (a blur in or out) and a cut shape's drop shadow.
+  let animFilter="none", shapeShadow="";
+  function setRootFilter(f){ animFilter=f||"none";
+    root.style.filter=[animFilter!=="none"?animFilter:"",shapeShadow].filter(Boolean).join(" ")||"none"; }
   function shapeClip(shape,rad){
     if(!shape||shape==="rect"||shape==="pill")return "none";
     if(shape==="parallelogram")return "polygon(7% 0, 100% 0, 93% 100%, 0 100%)";
@@ -5164,12 +5238,19 @@ function makeElRenderer(){
     }
   }
 
+  // A list line's background: its colour, whose own alpha (#RRGGBBAA) is the line opacity.
+  function lineFill(d){ return tok(d.chipBg)||"#0b1220cc"; }
   function buildChip(){ const chip=el("div",{class:"h-chip"});
     chip.append(el("span",{class:"bar"}),el("span",{class:"tx"})); return chip; }
   function styleChip(node,it,d,newest,st){
     const ref=typeof it==="string"?it:((it&&it.ref)||""), tr=(it&&typeof it==="object"&&it.tr)||"";
-    node.style.background=tok(d.chipBg)||"#0b1220cc"; node.style.padding=".3em .6em";
+    node.style.background=lineFill(d); node.style.padding=".3em .6em";
+    node.style.borderRadius=(d.chipRadius!=null?Math.max(0,+d.chipRadius):8)+"px";
+    const lb=Math.max(0,+d.chipBlur||0);
+    node.style.backdropFilter=node.style.webkitBackdropFilter=lb>0?"blur("+lb+"px)":"";
+    node.style.boxShadow=d.chipShadow?"0 6px 18px rgba(0,0,0,.45)":"";
     const bar=node.querySelector(".bar"),tx=node.querySelector(".tx");
+    bar.style.display=d.chipBar===false?"none":"";
     const acc=tok(d.accentColor)||"#c9a24b";
     bar.style.background=newest?acc:hexA(acc,.5);
     tx.textContent=ref; const sty=Object.assign({},st.item); if(newest)sty.weight="700"; typeCss(tx,sty);
@@ -5325,12 +5406,12 @@ function makeElRenderer(){
     if(mediaEl&&mediaKind==="video"&&!motionOn(d)){ clearEnd(); try{ mediaEl.currentTime=0; }catch(e){} }
     const a=d.anim; const my=++token;
     root.style.transition="none"; root.style.opacity="0"; root.style.transform=enterTf(a);
-    root.style.filter=(a.in==="blur")?"blur(16px)":"none";
+    setRootFilter((a.in==="blur")?"blur(16px)":"none");
     root.style.clipPath=(a.in==="wipe")?"inset(0 100% 0 0)":"none";
     void root.offsetWidth;
     const dl=Math.max(0,a.delay||0);
     root.style.transition=`opacity ${a.durIn}ms ${a.easing} ${dl}ms,transform ${a.durIn}ms ${a.easing} ${dl}ms,clip-path ${a.durIn}ms ${a.easing} ${dl}ms,filter ${a.durIn}ms ${a.easing} ${dl}ms`;
-    root.style.opacity="1"; root.style.transform="none"; root.style.filter="none";
+    root.style.opacity="1"; root.style.transform="none"; setRootFilter("none");
     if(a.in==="wipe")root.style.clipPath="inset(0 0 0 0)";
     visible=true; if(my!==token)return;
     syncPlay(); startSync();
@@ -5353,7 +5434,7 @@ function makeElRenderer(){
     const a=def.anim; const my=++token;
     root.style.transition=`opacity ${a.durOut}ms ${a.easing},transform ${a.durOut}ms ${a.easing},clip-path ${a.durOut}ms ${a.easing},filter ${a.durOut}ms ${a.easing}`;
     root.style.opacity="0"; root.style.transform=exitTf(a);
-    root.style.filter=(a.out==="blur")?"blur(16px)":"none";
+    setRootFilter((a.out==="blur")?"blur(16px)":"none");
     if(a.out==="wipe")root.style.clipPath="inset(0 0 0 100%)";
     visible=false; if(my!==token)return;
   }
@@ -5362,12 +5443,12 @@ function makeElRenderer(){
     if(!visible||!def)return;
     const a=def.anim; const my=++token;
     root.style.transition="none"; root.style.opacity="0"; root.style.transform=enterTf(a);
-    root.style.filter=(a.in==="blur")?"blur(16px)":"none";
+    setRootFilter((a.in==="blur")?"blur(16px)":"none");
     root.style.clipPath=(a.in==="wipe")?"inset(0 100% 0 0)":"none";
     void root.offsetWidth;
     const dl=Math.max(0,a.delay||0);
     root.style.transition=`opacity ${a.durIn}ms ${a.easing} ${dl}ms,transform ${a.durIn}ms ${a.easing} ${dl}ms,clip-path ${a.durIn}ms ${a.easing} ${dl}ms,filter ${a.durIn}ms ${a.easing} ${dl}ms`;
-    root.style.opacity="1"; root.style.transform="none"; root.style.filter="none";
+    root.style.opacity="1"; root.style.transform="none"; setRootFilter("none");
     if(a.in==="wipe")root.style.clipPath="inset(0 0 0 0)";
     if(my!==token)return;
   }
@@ -5423,6 +5504,12 @@ function makeElRenderer(){
       return {dur:du,t:Number(v.currentTime)||0,paused:!!v.paused,ended:!!endMode,end:endMode,failed,ready:v.readyState>=1,src:v.getAttribute("src")||""};
     },
     applyLayout, setLayout, applyZ, setText, replay,
+    // the text area (the words' box) and the graphic it sits in, for Preview's text box
+    textArea(){ return content; }, boxNode(){ return box; },
+    // while the text box is dragged on Preview: the words move and refit at once; the edit
+    // itself is written when the drag ends (onTextBox)
+    liveTextBox(tb){ if(!def) return; const b=Object.assign({},def.box,{tbox:tb}); delete b.textX; delete b.textY;
+      placeContent(b); if(fitLast) fitText(def); },
     // a line that moves on its own (TEXT_PARTS), as it is on screen now; null when the layer
     // has no such line, it is a ticker, or the line is empty
     partNode(key){ const p=def&&partOf(def.type,key); if(!p||marqOn) return null;
@@ -5554,7 +5641,13 @@ function createStage(scaler,opts){
       // for another layer) its own example words, so it is never edited blind. Program and
       // OBS never do this: they show only what is live.
       let L=live;
-      if(interactive&&exampleOn&&!(L&&ppMatches(d.ppMatch,slideMeta)&&liveFits(d,L))) L=exampleFor(d);
+      if(interactive&&exampleOn&&!(L&&ppMatches(d.ppMatch,slideMeta)&&liveFits(d,L))){
+        // its slide isn't live (cleared, F1 / F2, another group): off here as on Program, so
+        // Preview shows what a Take would put on air. The layer being edited still shows,
+        // with its example words and marked so (lt-ex), so it is never styled blind.
+        if(d.id!==selectedId) return null;
+        L=exampleFor(d); if(L) exShown.add(d.id);
+      }
       if(!L) return null;
       if(d.type==="scripture"){ if(d.source.requireRef!==false && !L.ref) return null;
         return {ref:L.ref,body:L.body,translation:L.translation}; }
@@ -5718,6 +5811,7 @@ function createStage(scaler,opts){
     const els=(cfg.elements||[]).filter(Boolean);
     const state=new Map();
     els.forEach(d=>state.set(d.id,{active:resolveActive(d,new Set())}));
+    exShown.clear();
     attachNow=attachOverrides(els,state);
     // who wears what changed (a frame came up or went down): the console's inspector may be
     // editing the other look now
@@ -5740,6 +5834,7 @@ function createStage(scaler,opts){
         r.setLayout(s.layout, wasVisible, ms, ease);   // animate the move only if already on screen
         r.showContent(withAttach(d), contentFor(d));
       } else { r.hide(); }
+      if(interactive) r.root.classList.toggle("lt-ex",exShown.has(d.id));
     });
     if(selPart) drawPart();
   }
@@ -5797,6 +5892,7 @@ function createStage(scaler,opts){
   }
   // Preview following ProPresenter: what a live-fed layer shows when the live slide isn't its own
   let exampleOn=false;
+  const exShown=new Set();           // the layers showing example words on this pass (see contentFor)
   function setExample(b){ b=!!b; if(b===exampleOn) return; exampleOn=b; renderAll(); }
   function liveFits(d,L){
     if(d.type==="scripture") return !(d.source&&d.source.requireRef!==false&&!L.ref);
@@ -5873,8 +5969,10 @@ function createStage(scaler,opts){
       const r=renderers.get(d.id); if(r&&r.isVisible())r.replay();
     });
   }
-  function select(id){ selectedId=id; renderers.forEach((r,eid)=>r.setSelected(interactive&&eid===id));
-    if(selPart&&selPart.id!==id) selectPart(null); }
+  function select(id){ const was=selectedId; selectedId=id; renderers.forEach((r,eid)=>r.setSelected(interactive&&eid===id));
+    if(selPart&&selPart.id!==id) selectPart(null);
+    // following ProPresenter, a layer whose slide isn't live shows only while it is selected
+    if(interactive&&exampleOn&&was!==id) renderAll(); }
   function setScale(s){ scale=s; if(selPart) drawPart(); }
   function defById(id){ return cfg.elements.find(e=>e.id===id); }
   // What a drag moves: a lower third wearing a frame's look moves THAT look (its slot in the
@@ -8993,12 +9091,21 @@ if(!isOutput){
     });
     const press=(e,fromGrip)=>{
       if(e.button!==0||e.ctrlKey||e.metaKey||e.altKey||_hp||_ctx) return;
-      if(preview.elements.length<2) return;
+      // a lone layer can't be reordered, but it can still be dropped on another computer's tab
+      if(preview.elements.length<2&&!compTargets().length) return;
       const list=row.parentNode; if(!list) return;
       const sx=e.clientX, sy=e.clientY, pid=e.pointerId;
       const scroller=row.closest(".scroll")||document.scrollingElement||document.documentElement;
       const st0=scroller.scrollTop||0;
-      let on=false, line=null, target=-1, lastY=sy, raf=0;
+      let on=false, line=null, target=-1, lastY=sy, lastX=sx, raf=0, tab=null;
+      // over another computer's tab: dropping sends the layer there instead of moving it
+      const overTab=()=>{
+        let t=null;
+        try{ const hit=document.elementFromPoint(lastX,lastY), b=hit&&hit.closest&&hit.closest("#compTabs .ctab");
+          if(b&&!b.classList.contains("on")) t=b; }catch(_){}
+        if(t!==tab){ if(tab) tab.classList.remove("drop"); tab=t; if(tab) tab.classList.add("drop");
+          document.body.classList.toggle("lt-sending",!!tab); }
+      };
       if(fromGrip) e.preventDefault();          // no text selection, no focus ring flicker
       const others=()=>[...list.children].filter(r=>r.classList&&r.classList.contains("elrow")&&r!==row);
       const place=()=>{
@@ -9015,9 +9122,11 @@ if(!isOutput){
       };
       const tick=()=>{
         if(!on) return;
-        const sr=scroller.getBoundingClientRect?scroller.getBoundingClientRect():{top:0,bottom:window.innerHeight};
+        const sr=scroller.getBoundingClientRect?scroller.getBoundingClientRect():{top:0,bottom:window.innerHeight,left:0,right:window.innerWidth};
         const edge=44; let v=0;
-        if(lastY<sr.top+edge) v=-Math.ceil((sr.top+edge-lastY)/3); else if(lastY>sr.bottom-edge) v=Math.ceil((lastY-(sr.bottom-edge))/3);
+        const inside=!tab&&!(sr.right>sr.left&&(lastX<sr.left||lastX>sr.right));   // no scrolling while out over the monitors
+        if(!inside) v=0;
+        else if(lastY<sr.top+edge) v=-Math.ceil((sr.top+edge-lastY)/3); else if(lastY>sr.bottom-edge) v=Math.ceil((lastY-(sr.bottom-edge))/3);
         if(v) scroller.scrollTop=(scroller.scrollTop||0)+Math.max(-24,Math.min(24,v));
         place(); raf=requestAnimationFrame(tick);
       };
@@ -9030,21 +9139,26 @@ if(!isOutput){
       };
       const move=(ev)=>{
         if(ev.pointerId!==pid) return;
-        lastY=ev.clientY;
+        lastY=ev.clientY; lastX=ev.clientX;
         if(!on){ if(Math.abs(ev.clientY-sy)<5&&Math.abs(ev.clientX-sx)<5) return; begin(); }
-        ev.preventDefault(); place();
+        ev.preventDefault(); overTab(); place();
       };
       const finish=(cancel)=>{
         window.removeEventListener("pointermove",move,true); window.removeEventListener("pointerup",up,true);
         window.removeEventListener("pointercancel",cx,true); window.removeEventListener("keydown",esc,true);
         if(!on) return;
         on=false; cancelAnimationFrame(raf);
-        row.classList.remove("dragging"); row.style.transform=""; document.body.classList.remove("lt-dragging");
+        row.classList.remove("dragging"); row.style.transform=""; document.body.classList.remove("lt-dragging","lt-sending");
         if(line) line.remove();
+        const sendTo=tab&&tab.getAttribute("data-dev"); if(tab) tab.classList.remove("drop"); tab=null;
         // the click that ends a drag on the name must not also count as a click
         const eat=(ce)=>{ ce.stopPropagation(); ce.preventDefault(); };
         window.addEventListener("click",eat,true); setTimeout(()=>window.removeEventListener("click",eat,true),0);
-        if(cancel||target<0||!row.isConnected) return;
+        if(!cancel&&sendTo!==null&&sendTo!==undefined){
+          const t=compTargets().find(x=>x.dev===sendTo); if(t) compSendLayer(d,t,false);
+          return;
+        }
+        if(cancel||target<0||!row.isConnected||preview.elements.length<2) return;
         histBreak();
         selectedId=d.id; pvStage.select(d.id);
         if(!placeEl(d.id,target,{focus:".lgrip"})) renderPanels();
@@ -9358,9 +9472,9 @@ if(!isOutput){
     ];
     const op=Math.round((+b.opacity||0)*100);
     const bg=[
-      {id:"bg-style",label:"Style",sub:radio([["glass","Glass (blur)"],["solid","Solid"],["bar","Flat bar"],["minimal","None (text only)"]],b.style,(v)=>{ b.style=v; })},
+      {id:"bg-style",label:"Style",sub:radio([["glass","Glass (blur)"],["solid","Solid"],["bar","Flat bar"],["minimal","None (text only)"]],b.style,(v)=>{ b.style=v; bgShowFor(b,"style"); })},
       {id:"bg-shape",label:"Shape",sub:radio([["rect","Rectangle"],["pill","Pill"],["cut","Cut corners"],["parallelogram","Slanted \u2571"],["parallelogramR","Slanted \u2572"],["chevron","Chevron"],["tab","Tab corner"]],b.shape||"rect",(v)=>{ b.shape=v; })},
-      {id:"bg-opacity",label:"Opacity",sub:[100,90,75,50,25,0].map(p=>({label:p+"%",check:op===p,run:set(()=>{ b.opacity=p/100; })}))},
+      {id:"bg-opacity",label:"Opacity",sub:[100,90,75,50,25,0].map(p=>({label:p+"%",check:b.style!=="minimal"&&op===p,run:set(()=>{ b.opacity=p/100; if(p>0) bgShowFor(b,"opacity"); })}))},
       "-",
       {id:"bg-shadow",label:"Drop shadow",check:!!b.shadow,run:set(()=>{ b.shadow=!b.shadow; })},
       {id:"bg-border",label:"Border",check:!!b.border,run:set(()=>{ b.border=!b.border; })},
@@ -9438,6 +9552,7 @@ if(!isOutput){
       {id:"duplicate",label:"Duplicate",key:mod+"D",run:()=>duplicateEl(d)},
       {id:"copylayer",label:"Copy layer",key:mod+"C",title:"Paste it here, or on another computer's tab",run:()=>copyLayer(d)},
       pasteLayerItem(),
+      sendToItems(d),
       {id:"export",label:"Export this layer\u2026",run:()=>exportElement(d)},
       "-",
       ...undoItems(),
@@ -9696,6 +9811,50 @@ if(!isOutput){
       seg.append(b);});
     return el("div",null,[el("label",{class:"fld",text:label}),seg]); }
   function split(a,b){ return el("div",{class:"row split"},[a,b]); }
+  // put a rowRange's slider and its number to v without firing it
+  function setRange(row,v){ const r=row&&row.querySelector("input[type=range]"), o=row&&row.querySelector(".rv");
+    if(r) r.value=v; if(o) o.textContent=v; }
+  /* A layer's background panel can't be seen with Style None or Opacity near 0 (the two
+     lists ship that way). A control that only shows on a visible panel turns it on, and the
+     Take bar says what changed. Returns true when it changed something. */
+  function bgShowFor(b,why){
+    const none=b.style==="minimal", faint=!(+b.opacity>0.04);
+    // after the change's own Take-state update, which would put the caption back at once
+    const note=(m)=>{ if(!_pvMute) setTimeout(()=>takeNote(m),0); };
+    if(why==="style"){ if(none||!faint) return false; b.opacity=b.style==="glass"?0.85:1;
+      note("The panel's opacity was 0, so it is now "+b.opacity+": you can see the "+(b.style==="glass"?"glass":b.style==="bar"?"bar":"fill")+"."); return true; }
+    if(why==="blur"){ if(b.style==="glass") return false; const was=b.style;
+      b.style="glass"; if(faint) b.opacity=0.85;
+      note("Blur only shows on a Glass panel, so Style is now Glass"+(was==="minimal"?" (it was None)":"")+"."); return true; }
+    if(!none&&!faint) return false;
+    if(none) b.style="solid"; if(faint&&why!=="opacity") b.opacity=1;
+    note("The panel was "+(none?"off (Style None)":"see-through (Opacity 0)")+", so changing its "+why+" turned it on: Style "+
+      ({glass:"Glass",solid:"Solid",bar:"Flat bar"}[b.style]||b.style)+", Opacity "+b.opacity+".");
+    return true; }
+  // The two running lists: each line sits on its own background (styleChip), apart from
+  // the panel behind the whole list (Background shape).
+  function lineBgGroup(d,onCh){
+    const alphaOf=(c)=>{ const m=/^#[0-9a-f]{6}([0-9a-f]{2})$/i.exec(String(c||"").trim()); return m?Math.round(parseInt(m[1],16)/2.55)/100:1; };
+    const k=(n,dv)=>d[n]!=null?d[n]:dv;
+    let quiet=false;
+    const colRow=rowColor("Line color",d.chipBg||"#0b1220cc",(v)=>{ if(quiet) return; d.chipBg=v; setRange(opRow,alphaOf(v)); onCh(); });
+    const opRow=rowRange("Line opacity",alphaOf(d.chipBg||"#0b1220cc"),0,1,0.05,"",(v)=>{
+      const base=toHex(resolveTok(d.chipBg||"#0b1220cc",(preview&&preview.theme)||null));
+      const a=Math.round(Math.max(0,Math.min(1,v))*255);
+      d.chipBg=a>=255?base:base+a.toString(16).padStart(2,"0");
+      // the colour row keeps its own alpha for the picker: put the new one in it
+      const t=colRow.querySelector("input[type=text]"); if(t){ quiet=true; t.value=d.chipBg; t.oninput(); quiet=false; }
+      onCh(); });
+    return group("Background of each line",[
+      el("p",{class:"hint",text:"Each line of the list sits on its own background. The panel behind the whole list is under Background shape."}),
+      split(colRow,opRow),
+      split(rowRange("Line corners",k("chipRadius",8),0,40,1,"px",(v)=>{d.chipRadius=v;onCh();}),
+            rowRange("Line blur",k("chipBlur",0),0,30,1,"px",(v)=>{d.chipBlur=v;onCh();})),
+      split(rowToggle("Line shadow",!!d.chipShadow,(v)=>{d.chipShadow=v;onCh();}),
+            rowToggle("Bar on each line",d.chipBar!==false,(v)=>{d.chipBar=v;onCh();})),
+      rowColor("Bar color",d.accentColor||(d.type==="eventList"?"#3aa0ff":"#c9a24b"),(v)=>{d.accentColor=v;onCh();})
+    ]);
+  }
   function group(title,nodes){ const g=el("div",{class:"grp"}); g.append(el("div",{class:"gh",text:title})); nodes.forEach(n=>n&&g.append(n)); return g; }
   function toHex(v){ v=v||"#000000"; return v[0]==="#"?v.slice(0,7):"#"+v.slice(0,6); }
   function escapeHtml(s){return (s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
@@ -9750,7 +9909,8 @@ if(!isOutput){
       box:clone(d.box||{}), anim:clone(d.anim||{}), loop:clone(d.loop||{}),
       style:clone(d.style||{}), scr:d.scr?clone(d.scr):null,
       // chip chrome + list animation, for the two list types that have them
-      chipBg:d.chipBg, accentColor:d.accentColor, histAnim:d.histAnim, histDur:d.histDur
+      chipBg:d.chipBg, accentColor:d.accentColor, histAnim:d.histAnim, histDur:d.histDur,
+      lineBg:LINE_BG_KEYS.reduce((o,k)=>{ if(d[k]!==undefined) o[k]=d[k]; return o; },{})
     };
     styleClipTargets=new Set();
   }
@@ -9793,7 +9953,8 @@ if(!isOutput){
         else if(clip.fromType==="scripture") delete d.style.vnum;
         touched=true; }
       // chip chrome only where the target actually has it (the two list types)
-      if(clip.chipBg!==undefined && d.chipBg!==undefined){ d.chipBg=clip.chipBg; touched=true; }
+      if(clip.chipBg!==undefined && d.chipBg!==undefined){ d.chipBg=clip.chipBg; touched=true;
+        Object.keys(clip.lineBg||{}).forEach(k=>{ d[k]=clip.lineBg[k]; }); }
       if(clip.accentColor!==undefined && d.accentColor!==undefined){ d.accentColor=clip.accentColor; touched=true; }
     }
     return touched;
@@ -10145,19 +10306,47 @@ if(!isOutput){
 
     // BACKGROUND
     const b=d.box;
+    if(d.type==="history"||d.type==="eventList") nodes.push(lineBgGroup(d,onCh));
+    // A fill, gradient, opacity or blur changed while the panel can't be seen (Style None,
+    // or Opacity at 0, as the two lists ship) turns the panel on, and the Style and Opacity
+    // controls show it: before, those controls looked dead.
+    const bgSync=()=>{ const s=styleRow.querySelector("select"); if(s) s.value=b.style;
+      setRange(opRow,b.opacity); noneHint.style.display=b.style==="minimal"?"":"none"; };
+    // (a hovered choice runs this on a throwaway pass: leave the controls as they are then)
+    const show=(why)=>{ if(bgShowFor(b,why)&&!_pvMute) bgSync(); };
+    const styleRow=rowSelect("Style",b.style,[["glass","Glass (blur)"],["solid","Solid"],["bar","Flat bar"],["minimal","None / text only"]],(v)=>{b.style=v;show("style");if(!_pvMute)bgSync();onCh();});
+    const opRow=rowRange("Opacity",b.opacity,0,1,0.02,"",(v)=>{b.opacity=v;if(v>0)show("opacity");onCh();});
+    const noneHint=el("p",{class:"hint",text:"None: no panel behind the words. Pick a Style, or change a fill, the opacity or the blur, and the panel comes back."});
+    const shadowRow=rowToggle("Drop shadow",b.shadow,(v)=>{b.shadow=v;onCh();});
+    const shadowOn=()=>{ if(!b.shadow){ b.shadow=true; const i=shadowRow.querySelector("input"); if(i) i.checked=true; } };
+    noneHint.style.display=b.style==="minimal"?"":"none";
+    const gradRow=rowToggle("Gradient fill",b.useGrad,(v)=>{b.useGrad=v;show("gradient");onCh();});
+    // Fill 2 and the angle only show in a gradient: changing one turns it on
+    const gradOn=(what)=>{ if(b.useGrad) return; b.useGrad=true; const i=gradRow.querySelector("input"); if(i) i.checked=true;
+      setTimeout(()=>takeNote(what+" belongs to the gradient, so Gradient fill is now on."),0); };
     nodes.push(group("Background shape",[
-      rowSelect("Style",b.style,[["glass","Glass (blur)"],["solid","Solid"],["bar","Flat bar"],["minimal","None / text only"]],(v)=>{b.style=v;onCh();}),
+      (d.type==="history"||d.type==="eventList")?el("p",{class:"hint",text:"The panel behind the whole list. Each line's own background is under Background of each line."}):null,
+      styleRow,
+      noneHint,
       rowSelect("Shape",b.shape||"rect",[["rect","Rectangle"],["pill","Pill (full round)"],["cut","Cut corners"],["parallelogram","Parallelogram \u2571"],["parallelogramR","Parallelogram \u2572"],["chevron","Chevron \u25b6"],["tab","Tab corner"]],(v)=>{b.shape=v;onCh();}),
-      rowToggle("Gradient fill",b.useGrad,(v)=>{b.useGrad=v;onCh();}),
-      split(rowColor("Fill",b.fill1,(v)=>{b.fill1=v;onCh();}),rowColor("Fill 2",b.fill2,(v)=>{b.fill2=v;onCh();})),
-      rowRange("Gradient angle",b.gradAngle,0,360,5,"\u00b0",(v)=>{b.gradAngle=v;onCh();}),
-      split(rowRange("Opacity",b.opacity,0,1,0.02,"",(v)=>{b.opacity=v;onCh();}),
-            rowRange("Corner radius",b.radius,0,80,1,"",(v)=>{b.radius=v;onCh();})),
+      gradRow,
+      split(rowColor("Fill",b.fill1,(v)=>{b.fill1=v;show("fill");onCh();}),rowColor("Fill 2",b.fill2,(v)=>{b.fill2=v;gradOn("Fill 2");show("fill");onCh();})),
+      rowRange("Gradient angle",b.gradAngle,0,360,5,"\u00b0",(v)=>{b.gradAngle=v;gradOn("The angle");show("gradient");onCh();}),
+      split(opRow,
+            rowRange("Corner radius",b.radius,0,80,1,"",(v)=>{b.radius=v;
+              // a Flat bar is square whatever the radius says: round corners need Solid
+              if(b.style==="bar"&&v>0){ b.style="solid"; bgSync();
+                setTimeout(()=>takeNote("A Flat bar has square corners, so Style is now Solid and the corners round."),0); }
+              onCh();})),
       split(rowRange("Pad X",b.padX,0,160,2,"",(v)=>{b.padX=v;onCh();}),
             rowRange("Pad Y",b.padY,0,160,2,"",(v)=>{b.padY=v;onCh();})),
       textMoveRow(b,onCh),
-      split(rowToggle("Drop shadow",b.shadow,(v)=>{b.shadow=v;onCh();}),
-            rowRange("Blur",b.blur,0,40,1,"",(v)=>{b.blur=v;onCh();})),
+      split(shadowRow,
+            rowRange("Glass blur",b.blur,0,40,1,"",(v)=>{b.blur=v;if(v>0)show("blur");onCh();})),
+      split(rowRange("Shadow softness",b.shadowBlur!=null?b.shadowBlur:46,0,120,1,"px",(v)=>{b.shadowBlur=v;shadowOn();onCh();}),
+            rowRange("Shadow distance",b.shadowY!=null?b.shadowY:16,-40,80,1,"px",(v)=>{b.shadowY=v;shadowOn();onCh();})),
+      split(rowRange("Shadow darkness",b.shadowAlpha!=null?b.shadowAlpha:0.45,0,1,0.05,"",(v)=>{b.shadowAlpha=v;shadowOn();onCh();}),
+            rowColor("Panel shadow color",b.shadowColor||"#000000",(v)=>{b.shadowColor=v;shadowOn();onCh();})),
       split(rowToggle("Bevel (3D edge)",!!b.bevel,(v)=>{b.bevel=v;onCh();}),
             rowRange("Bevel depth",b.bevelDepth,1,12,1,"",(v)=>{b.bevelDepth=v;onCh();})),
       split(rowToggle("Border",b.border,(v)=>{b.border=v;onCh();}),
@@ -10728,8 +10917,6 @@ if(!isOutput){
         split(rowSelect("Add animation",d.histAnim||"slide-up",[["slide-up","Slide up"],["roll-up","Roll up"],["fade","Fade"],["slide-side","Slide in (side)"],["none","Instant"]],(v)=>{d.histAnim=v;onCh();}),
               rowRange("Speed (ms)",d.histDur!=null?d.histDur:450,0,1500,20,"",(v)=>{d.histDur=v;onCh();})),
         el("p",{class:"hint",text:"Only the new line animates in; the title and existing lines stay put."}),
-        rowColor("Chip background",d.chipBg||"#0b1220cc",(v)=>{d.chipBg=v;onCh();}),
-        rowColor("Accent / bar color",d.accentColor||"#c9a24b",(v)=>{d.accentColor=v;onCh();}),
         typeGroup("Heading style",st.heading,onCh),
         typeGroup("Item style",st.item,onCh),
         el("div",{class:"row"},[
@@ -10754,8 +10941,6 @@ if(!isOutput){
         split(rowSelect("Add animation",d.histAnim||"slide-up",[["slide-up","Slide up"],["roll-up","Roll up"],["fade","Fade"],["slide-side","Slide in (side)"],["none","Instant"]],(v)=>{d.histAnim=v;onCh();}),
               rowRange("Speed (ms)",d.histDur!=null?d.histDur:450,0,1500,20,"",(v)=>{d.histDur=v;onCh();})),
         el("p",{class:"hint",text:"Adding a line animates just that line in. Editing a line updates it in place."}),
-        rowColor("Chip background",d.chipBg||"#0b1220cc",(v)=>{d.chipBg=v;onCh();}),
-        rowColor("Accent / bar color",d.accentColor||"#3aa0ff",(v)=>{d.accentColor=v;onCh();}),
         typeGroup("Heading style",st.heading,onCh),
         typeGroup("Item style",st.item,onCh)
       ]);
@@ -12099,11 +12284,22 @@ if(!isOutput){
     ].filter(Boolean);
   }
   let _compSig="";
+  // The tabs over the monitors: this computer first, then every other one on the sync code
+  // (and the one open here, if it was hidden meanwhile).
+  function compTabsList(){
+    const s=comp?comp.status():null;
+    const others=s?s.list.filter(d=>!d.me&&!d.hidden):[];
+    const me={dev:s?s.dev:"",name:compMyName(),me:true,online:true};
+    return [me].concat(remote&&!others.some(d=>d.dev===remote.dev)?[{dev:remote.dev,name:remote.name,online:compOnline(remote.dev)}]:[],others);
+  }
+  // Where a layer can be sent from here: every tab but the one on screen.
+  function compTargets(){ return comp?compTabsList().filter(d=>!(remote?remote.dev===d.dev:d.me)):[]; }
   function compPaint(){
     const box=$("compTabs"); if(!box) return;
     const s=comp?comp.status():null;
     const others=s?s.list.filter(d=>!d.me&&!d.hidden):[];
-    const show=others.length>0||!!remote;
+    // shown once Cloud sync answers, so it is clear where the other computers will appear
+    const show=others.length>0||!!remote||!!(s&&s.list.some(d=>d.me));
     const root=$("console-root"); if(root) root.classList.toggle("remote",!!remote);
     { const pt=document.querySelector(".montitle.pv .mt"), ps=document.querySelector(".montitle.pv .ms"),
             gt=document.querySelector("#pgTitle .mt"), gs=document.querySelector("#pgTitle .ms");
@@ -12111,8 +12307,7 @@ if(!isOutput){
       if(ps) ps.textContent=remote?"editing it from here":"";
       if(gt) gt.textContent=remote?"Program \u00b7 "+remote.name:"Program";
       if(gs) gs.textContent=remote?(compOnline(remote.dev)?"live on its OBS":"offline"):""; }
-    const me={dev:s?s.dev:"",name:compMyName(),me:true,online:true};
-    const tabs=[me].concat(remote&&!others.some(d=>d.dev===remote.dev)?[{dev:remote.dev,name:remote.name,online:compOnline(remote.dev)}]:[],others);
+    const tabs=compTabsList();
     const st=remote&&remote.status||{};
     const sig=JSON.stringify([show,remote&&remote.dev,tabs.map(d=>[d.dev,d.name,d.online]),remote?[st.pp,st.ppOk,st.obs,st.obsOk]:0]);
     if(sig===_compSig) return; _compSig=sig;
@@ -12122,9 +12317,9 @@ if(!isOutput){
       const on=remote?remote.dev===d.dev:!!d.me;
       const b=el("button",{class:"ctab"+(on?" on":"")+(d.me?" me":"")+(d.online?"":" off"),type:"button",role:"tab",
         "aria-selected":on?"true":"false","data-dev":d.dev,
-        title:d.me?"This computer's own Preview and Program"
-          :d.online?"Open "+d.name+"'s Preview and Program here: edit it, and Take on it, from this computer"
-          :d.name+" is offline (seen "+compAgo(d)+"). Its Preview can still be edited: it gets the change when it's back."},
+        title:d.me?"This computer's own Preview and Program.\nDrag a layer card onto another computer's tab to send it there."
+          :d.online?"Open "+d.name+"'s Preview and Program here: edit it, and Take on it, from this computer.\nDrag a layer card onto this tab to send that layer to "+d.name+"."
+          :d.name+" is offline (seen "+compAgo(d)+"). Its Preview can still be edited, and layers sent to it: it gets them when it's back."},
         [el("span",{class:"cd"}),el("span",{class:"cn",text:d.name}),d.me?el("span",{class:"cme",text:"this computer"}):null]);
       b.onclick=()=>compOpen(d.me?null:d.dev);
       b.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,compTabMenu(d)); };
@@ -12145,6 +12340,8 @@ if(!isOutput){
       el("i",{class:st.ppOk?"ok":""}),el("span",{text:st.pp||"ProPresenter: not reported"}),
       el("i",{class:st.obsOk?"ok":""}),el("span",{text:st.obs||"OBS: not reported"})]));
     if(targets.length) acts.append(pick("layers",compCopyAll),pick("settings",compCopySettings));
+    else acts.append(el("span",{class:"chint",text:"Your other computers appear here once they open the app with this sync code",
+      title:"Each computer keeps its own layers. Open the app on the other computer (it updates itself) with the same sync code, and its tab appears here: open it to see and edit its layers, or send layers to it."}));
     box.append(acts);
   }
   function copyLayer(d){
@@ -12152,21 +12349,73 @@ if(!isOutput){
     layerClip={el:clone(d),from:remote?remote.name:compMyName()};
     takeNote("Copied \u201c"+(d.name||TYPE_LABELS[d.type]||"layer")+"\u201d: "+(KEY_MAC?"\u2318":"Ctrl+")+"V pastes it, here or on another computer's tab");
   }
-  // A copied layer, into the Preview on screen. Keeps its id when that's free there (so a
-  // layer copied between computers stays the same layer); a link to a layer that isn't there
-  // is let go, as when that layer is deleted.
-  function pasteLayer(){
-    if(!layerClip) return null;
-    const n=clone(layerClip.el); delete n._clearOver;
-    if(preview.elements.some(e=>e&&e.id===n.id)){
-      n.id=uid(); n.name=(n.name||TYPE_LABELS[n.type]||"Layer")+" copy";
-      if(n.layout){ n.layout.x=Math.max(0,Math.min(STAGE_W-n.layout.w,n.layout.x+30)); n.layout.y=Math.max(0,Math.min(STAGE_H-n.layout.h,n.layout.y+30)); }
+  // A layer into a Preview (cfg), as a copy or a paste puts it. mode "replace": the layer
+  // with its id there becomes it, in its place in the stack ("replaced"), else it goes on top
+  // ("added"). Otherwise it keeps its id when that's free there (so a layer copied between
+  // computers stays the same layer), and is a copy beside it when not (offset by 30 px with
+  // nudge). A link to a layer that isn't there is let go, as when that layer is deleted.
+  function placeLayerIn(cfg,layer,mode,nudge){
+    const n=clone(layer); delete n._clearOver;
+    if(!Array.isArray(cfg.elements)) cfg.elements=[];
+    const els=cfg.elements, at=els.findIndex(e=>e&&e.id===n.id);
+    let how="added";
+    if(at>=0&&mode==="replace"){ els[at]=n; how="replaced"; }
+    else {
+      if(at>=0){
+        n.id=uid(); n.name=(n.name||TYPE_LABELS[n.type]||"Layer")+" copy";
+        if(nudge&&n.layout){ n.layout.x=Math.max(0,Math.min(STAGE_W-n.layout.w,n.layout.x+30)); n.layout.y=Math.max(0,Math.min(STAGE_H-n.layout.h,n.layout.y+30)); }
+      }
+      els.push(n);
     }
-    const ids=new Set(preview.elements.filter(Boolean).map(e=>e.id).concat([n.id]));
+    const ids=new Set(els.filter(Boolean).map(e=>e.id));
     if(n.visWith&&!ids.has(n.visWith)){ delete n.visWith; if(n.vis==="linked") n.vis="normal"; }
     if(n.dock&&n.dock.to&&!ids.has(n.dock.to)){ n.dock.to=null; n.dock.on=false; }
     if(Array.isArray(n.attach)) n.attach=n.attach.filter(a=>a&&ids.has(a.to));
-    preview.elements.push(n); selectedId=n.id;
+    return {how,el:n,name:n.name||TYPE_LABELS[n.type]||"layer"};
+  }
+  // "Send to": a layer, with its look, words and settings, into another computer's Preview.
+  // asNew: a copy beside its own layers; otherwise it replaces that computer's own copy of the
+  // same layer, or is added. Its Program (on air) changes only when it is taken there, and its
+  // Undo puts its Preview back. From another computer's tab, "this computer" is a target too.
+  function compSendLayer(d,t,asNew){
+    if(!d||!t||!comp) return Promise.resolve(null);
+    const nm=d.name||TYPE_LABELS[d.type]||"layer", mode=asNew?"add":"replace";
+    const said=(r,to)=>{ if(!r) return r;
+      takeNote(r.how==="replaced"?"Sent \u201c"+nm+"\u201d to "+to+": it replaced "+to+"'s own \u201c"+nm+"\u201d in its Preview. Take it there to put it on air."
+        :"Sent \u201c"+nm+"\u201d to "+to+"'s Preview"+(r.name!==nm?" as \u201c"+r.name+"\u201d":"")+". Take it there to put it on air.");
+      return r; };
+    if(t.me){
+      const s=remote&&remote.stash; if(!s) return Promise.resolve(null);
+      const cfg=clone(s.preview), r=placeLayerIn(cfg,d,mode,false);
+      s.preview=compUse(cfg,s.preview); lsOwn(LS_PREVIEW,s.preview); s.stale=true; comp.ownChanged();
+      return Promise.resolve(said(r,"this computer"));
+    }
+    if(remote&&remote.dev===t.dev){ takeNote(t.name+" is the one open here: the layer is already in its Preview"); return Promise.resolve(null); }
+    takeNote("Sending \u201c"+nm+"\u201d to "+t.name+"\u2026");
+    const src=clone(d);
+    return comp.editPreview(t.dev,(cfg)=>placeLayerIn(cfg,src,mode,false)).then(r=>said(r,t.name),
+      e=>{ takeNote("Couldn't send \u201c"+nm+"\u201d to "+t.name+": "+String((e&&e.message)||e)); return null; });
+  }
+  // The right-click menu's "Send to": each other computer, and each as a new layer.
+  function sendToItems(d){
+    const T=compTargets(); if(!T.length) return null;
+    const nm=d.name||TYPE_LABELS[d.type]||"layer", items=[];
+    T.forEach(t=>{
+      const who=t.me?"this computer":t.name;
+      items.push({label:(t.me?"This computer":t.name)+(t.online?"":" (offline)"),
+        title:"Puts \u201c"+nm+"\u201d, with its look, words and settings, in "+who+"'s Preview. If it already has this layer, this replaces it; if not, it's added. Nothing goes on air there until it is taken there."+(t.online?"":" It gets it when it's back on."),
+        run:()=>{ compSendLayer(d,t,false); }});
+    });
+    items.push("-");
+    T.forEach(t=>items.push({label:(t.me?"This computer":t.name)+", as a new layer",
+      title:"Adds a copy of \u201c"+nm+"\u201d beside "+(t.me?"this computer":t.name)+"'s own layers, even if it already has this one",
+      run:()=>{ compSendLayer(d,t,true); }}));
+    return {id:"sendto",label:"Send to",title:"Send this layer to another computer on this sync code (its Preview, not on air)",sub:items};
+  }
+  // A copied layer, into the Preview on screen (see placeLayerIn).
+  function pasteLayer(){
+    if(!layerClip) return null;
+    const n=placeLayerIn(preview,layerClip.el,"add",true).el; selectedId=n.id;
     applyPreview(); renderPanels();
     takeNote("Pasted \u201c"+(n.name||TYPE_LABELS[n.type]||"layer")+"\u201d"+(layerClip.from&&layerClip.from!==(remote?remote.name:compMyName())?" from "+layerClip.from:""));
     return n;

@@ -36,8 +36,14 @@ const snow = media('snow', 'Snowfall layer');
 const list = MW.createElement('name');
 Object.assign(list, { id: 'list', name: 'Reference list', layout: { x: 100, y: 100, w: 400, h: 300 }, visible: true });
 const sc = cfg.elements.find(e => e.type === 'scripture');
-Object.assign(sc, { id: 'sc', name: 'Scripture', layout: { x: 400, y: 720, w: 1100, h: 280 } });
-cfg.elements = [frame, list, sc, snow];
+// the verse typed in (manual), so it shows whatever ProPresenter does: this rig is about picking
+Object.assign(sc, { id: 'sc', name: 'Scripture', layout: { x: 400, y: 720, w: 1100, h: 280 }, source: { kind: 'manual' },
+  content: Object.assign({}, sc.content, { ref: 'John 1:5', body: 'The light shines in the darkness.' }) });
+// and a lower third fed by ProPresenter whose slide isn't live: off on Preview, as on Program,
+// until it is selected (then it shows its example words, marked so)
+const nm = MW.createElement('name');
+Object.assign(nm, { id: 'nm', name: 'Pastor', layout: { x: 1400, y: 60, w: 400, h: 140 }, visible: true, source: { kind: 'live' } });
+cfg.elements = [frame, list, sc, nm, snow];
 cfg.conn = Object.assign({}, cfg.conn, { host: '127.0.0.1', port: 51242 });
 const seed = JSON.stringify(cfg);
 MW.close();
@@ -101,9 +107,10 @@ async function press(x, y, dx, dy, o) {
   await until(() => D.querySelector('.elrow'), 4000);
   await sleep(400);
   $('pv-scaler').getBoundingClientRect = () => ({ left: 0, top: 0, width: 960, height: 540, right: 960, bottom: 540, x: 0, y: 0 });
-  const vis = PV().elements.map(e => e.id + ':' + (rootOf(e.id).style.opacity === '1' ? 'up' : 'down')).join(' ');
-  ok('the test rig: four layers on Preview, all showing, the snowfall loop on top', roots().length === 4 && !/down/.test(vis) &&
-     roots()[3] === rootOf('snow'), vis);
+  const up = (id) => rootOf(id).style.opacity === '1';
+  const vis = PV().elements.map(e => e.id + ':' + (up(e.id) ? 'up' : 'down')).join(' ');
+  ok('the test rig: five layers on Preview, four showing, the snowfall loop on top', roots().length === 5 &&
+     vis === 'frame:up list:up sc:up nm:down snow:up' && roots()[4] === rootOf('snow'), vis);
   const snowL = lay('snow'), frameL = lay('frame');
 
   /* ---- clicking what is under the snow ---- */
@@ -155,6 +162,16 @@ async function press(x, y, dx, dy, o) {
   await press(700, 700);
   ok('...and a press where it is (but not showing) does not pick it through the snow', selId() === 'snow', selId());
   ev(D.querySelector('.elrow[data-el="list"] .lhead').children[1], 'click'); await sleep(80);
+
+  /* ---- a live-fed layer whose slide isn't live ---- */
+  await press(1600, 130);
+  ok('a lower third whose slide isn\'t live is off on Preview, and a press there picks the snow', !up('nm') && selId() === 'snow', selId());
+  ev(D.querySelector('.elrow[data-el="nm"] .nm'), 'click'); await sleep(60);
+  ok('picked in the Layers list, it shows its example words, marked as not on air', up('nm') && rootOf('nm').classList.contains('lt-ex'));
+  await press(1600, 130);
+  ok('...and now a press on it picks it, though the snow is on top', selId() === 'nm', selId());
+  await press(1700, 600);
+  ok('picking something else puts it off Preview again', selId() === 'snow' && !up('nm'), selId());
 
   /* ---- F2 / F1 with the console in front ---- */
   pp.length = 0;
