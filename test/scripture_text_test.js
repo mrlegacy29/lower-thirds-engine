@@ -91,10 +91,11 @@ const marked = (body, ref, opt) => {
 }
 
 /* ============================== the console ============================== */
-function boot() {
+function boot(seed) {
   const dom = new JSDOM(html, {
     url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
     beforeParse(w) {
+      for (const k in (seed || {})) w.localStorage.setItem(k, seed[k]);
       w.LT_PP_HOME = null;
       w.ResizeObserver = class { observe() {} };
       w.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
@@ -325,6 +326,101 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
   await sleep(50);
   ok('...and Undo walks all the way back to the start of the session', info().steps === 0 && n >= 150, n + ' / ' + JSON.stringify(info()));
   W.Date.now = realNow;
+
+  /* ---------- 1.24.1: the settings survive every look that passes through the sanitizer ----------
+     sanitizeElement keeps only what a fresh element has. Move text, the text effects, the
+     scripture options and the verse numbers' style are only there once set, so they were
+     dropped from the look a linked lower third wears (its words never moved), a pack or
+     preset look picked from a card, "Same as" another layer, and a look file. */
+  {
+    const FX = { stroke: 2, strokeColor: '#112233', shadow: true, shadowColor: '#000000', shadowAlpha: 0.5, shadowBlur: 9, shadowX: 2, shadowY: 4,
+                 glow: true, glowColor: '#ffcc00', glowAlpha: 0.7, glowSize: 20, opacity: 0.8, word: 3, space: 12, case: 'title' };
+    const SCR = { refPos: 'below', quotes: true, trWrap: 'paren', trPos: 'below', trSize: 80, trOpacity: 0.5, trColor: '#ffffff',
+                  vn: 'style', vnPos: 'margin', vnFirst: true, vnBreak: true, red: true, redColor: '#ff0000' };
+    const VN = Object.assign({ font: 'Impact,sans-serif', color: '#c9a24b', weight: '800', scale: 0.7, raise: 0.3, gap: 0.4, italic: true }, FX);
+    const raw = W.createElement('scripture');
+    raw.box.textX = -50; raw.box.textY = -46;
+    Object.assign(raw.style.body, FX); Object.assign(raw.style.ref, { glow: true, case: 'smallcaps' });
+    raw.style.vnum = JSON.parse(JSON.stringify(VN)); raw.scr = JSON.parse(JSON.stringify(SCR));
+    const e = W.sanitizeElement(JSON.parse(JSON.stringify(raw)));
+    ok('sanitizeElement keeps Move text', e.box.textX === -50 && e.box.textY === -46, JSON.stringify([e.box.textX, e.box.textY]));
+    ok('...every text effect', JSON.stringify(Object.keys(FX).map(k => e.style.body[k])) === JSON.stringify(Object.values(FX)) &&
+       e.style.ref.glow === true && e.style.ref.case === 'smallcaps', JSON.stringify(e.style.body));
+    ok('...the verse numbers\' own style', JSON.stringify(e.style.vnum) === JSON.stringify(VN), JSON.stringify(e.style.vnum));
+    ok('...and the scripture options', JSON.stringify(e.scr) === JSON.stringify(SCR), JSON.stringify(e.scr));
+    const bad = JSON.parse(JSON.stringify(raw));
+    bad.box.textX = 'far'; bad.box.zap = 1; bad.style.body.glow = 'yes'; bad.style.body.zap = 1; bad.scr.red = 'yes'; bad.scr.zap = 1; bad.style.vnum.zap = 1;
+    const eb = W.sanitizeElement(bad);
+    ok('...while a wrong type or an invented key is still dropped', !('textX' in eb.box) && !('zap' in eb.box) && !('glow' in eb.style.body) &&
+       !('zap' in eb.style.body) && !('red' in eb.scr) && !('zap' in eb.scr) && !('zap' in eb.style.vnum));
+    const plain = W.sanitizeElement(W.createElement('scripture'));
+    ok('...and a layer with none of them set gets none', !('textX' in plain.box) && !('scr' in plain) && !('vnum' in plain.style) && !('glow' in plain.style.body));
+    const nm = W.createElement('name'); nm.scr = { red: true }; nm.style.name.glow = true; nm.box.textY = 8;
+    const en = W.sanitizeElement(JSON.parse(JSON.stringify(nm)));
+    ok('a Name keeps its effects and Move text, and no scripture options', en.style.name.glow === true && en.box.textY === 8 && !('scr' in en));
+    const lk = W.cleanAttachLook({ layout: raw.layout, box: raw.box, style: raw.style }, 'scripture');
+    ok('cleanAttachLook (the look a linked lower third wears) keeps Move text, effects and the verse numbers\' style',
+       lk.box.textX === -50 && lk.box.textY === -46 && lk.style.body.glow === true && lk.style.body.stroke === 2 && lk.style.vnum.color === '#c9a24b');
+    const asName = W.cleanAttachLook(W.convertDesign({ layout: raw.layout, box: raw.box, style: raw.style }, 'scripture', 'name'), 'name');
+    ok('...and so does the Scripture design worn by a Name', asName.box.textX === -50 && asName.style.name.glow === true && asName.style.name.case === 'title');
+    const file = JSON.stringify({ format: 'lower-thirds-engine', kind: 'element', element: raw });
+    const g = W.parseGfx(file);
+    ok('a look file keeps them too', g.ok && g.payload.box.textX === -50 && g.payload.style.body.glow === true && g.payload.scr.red === true, JSON.stringify(g).slice(0, 200));
+  }
+
+  /* ---------- a linked Scripture wearing a frame's look (the report: "the text didn't even move") ---------- */
+  {
+    const lkC = JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/frame-ornaments.json'), 'utf8')).config.elements.find(e => e.type === 'scripture');
+    const cfg = W.defaultConfig();
+    const s2 = W.createElement('scripture'); s2.source = { kind: 'manual' };
+    s2.content = { ref: 'John 14:6', translation: 'KJV', body: 'Jesus saith unto him, I am the way, the truth, and the life: no man cometh unto the Father, but by me.' };
+    const fr = W.createElement('media'); fr.name = 'Frame'; fr.layout = { x: 0, y: 0, w: 1920, h: 1080 }; fr.clearImmune = true;
+    fr.box.mediaSrc = 'data:image/png;base64,iVBORw0KGgo='; fr.box.mediaType = 'image';
+    fr.attach = [{ to: s2.id, name: 'Frame - Ornaments (Crimson)', from: 'auto:christmas:frame-ornaments.json',
+                   look: { layout: lkC.layout, box: lkC.box, style: lkC.style, ttype: 'scripture' } }];
+    cfg.elements = [fr, s2];
+    const B = boot({ 'pplt.preview.v2': JSON.stringify(cfg) });
+    const W2 = B.W, D2 = B.D;
+    await until(() => D2.querySelector('.elrow'), 4000); await sleep(400);
+    const P2 = () => JSON.parse(W2.localStorage.getItem('pplt.preview.v2'));
+    const i2 = () => P2().elements.findIndex(e => e.id === s2.id);
+    const r2 = (sel) => [...D2.querySelectorAll((sel || '#pv-scaler') + ' .lt-el')][i2()];
+    const c2 = (sel) => r2(sel).querySelector('.lt-content'), b2 = (sel) => r2(sel).querySelector('.r-body');
+    const worn = () => P2().elements.find(e => e.id === fr.id).attach[0].look;
+    ok('the Scripture wears the frame\'s look on Preview', r2().style.left === lkC.layout.x + 'px' && r2().style.width === lkC.layout.w + 'px', r2().style.left);
+    click(W2, D2.querySelector('.elrow[data-el="' + s2.id + '"] .nm')); await sleep(80);
+    const grp2 = (t) => [...D2.querySelectorAll('#panels .grp')].find(g => g.querySelector('.gh') && g.querySelector('.gh').textContent === t);
+    const mv = () => [...D2.querySelectorAll('#panels .grp')].find(g => [...g.querySelectorAll('label.fld')].some(l => l.textContent === 'Move text \u2194'));
+    const rng = (g, label) => { const l = [...g.querySelectorAll('label.fld')].find(x => x.textContent === label); return l && l.nextElementSibling.querySelector('input[type=range]'); };
+    const setR = async (r, v) => { r.value = String(v); r.dispatchEvent(new W2.Event('input', { bubbles: true })); await sleep(40); };
+    await setR(rng(mv(), 'Move text \u2194'), -50);
+    await setR(rng(mv(), 'Move text \u2195'), -46);
+    ok('Move text moves the words of the look it wears', c2().style.left === '-50px' && c2().style.top === '-46px', JSON.stringify([c2().style.left, c2().style.top]));
+    ok('...saved on the worn look, the layer\'s own look untouched', worn().box.textX === -50 && worn().box.textY === -46 &&
+       !P2().elements.find(e => e.id === s2.id).box.textX);
+    await setR(rng(grp2('Verse body style'), 'Outline'), 2);
+    const tg = [...grp2('Verse body style').querySelectorAll('label.sw')].find(x => x.textContent.trim() === 'Text glow').querySelector('input');
+    tg.checked = true; tg.dispatchEvent(new W2.Event('change', { bubbles: true })); await sleep(60);
+    ok('the text effects show on the worn look', (b2().style.textShadow.match(/rgba\(/g) || []).length >= 17 && worn().style.body.glow === true, b2().style.textShadow.slice(0, 60));
+    const so2 = () => grp2('Scripture options');
+    const red = [...so2().querySelectorAll('label.sw')].find(x => x.textContent.trim() === 'Words of Jesus in red').querySelector('input');
+    red.checked = true; red.dispatchEvent(new W2.Event('change', { bubbles: true })); await sleep(60);
+    ok('...and red letter', b2().querySelectorAll('.rl').length >= 1);
+    // edits a moment apart are one Undo step; this one comes later
+    const realNow2 = W2.Date.now; let t2 = Date.now() + 10000; W2.Date.now = () => (t2 += 5000);
+    await setR(rng(mv(), 'Move text \u2194'), -30);
+    ok('a later nudge of the worn look\'s text', c2().style.left === '-30px');
+    click(W2, D2.getElementById('btnUndo')); await sleep(80);
+    W2.Date.now = realNow2;
+    ok('Undo puts the worn look\'s text back', c2().style.left === '-50px' && worn().box.textX === -50, c2().style.left);
+    ok('...and stays on the Scripture (it used to jump to the frame)', !!grp2('Verse body style') &&
+       D2.querySelector('.elrow.sel') && D2.querySelector('.elrow.sel').getAttribute('data-el') === s2.id);
+    click(W2, D2.getElementById('btnTrans')); await sleep(400);
+    ok('Take: Program shows the moved words with their effects, still wearing the frame\'s look',
+       c2('#pg-scaler').style.left === '-50px' && c2('#pg-scaler').style.top === '-46px' && /rgba/.test(b2('#pg-scaler').style.textShadow) &&
+       r2('#pg-scaler').style.left === lkC.layout.x + 'px', JSON.stringify([c2('#pg-scaler').style.left, r2('#pg-scaler').style.left]));
+    W2.close();
+  }
 
   const errs = errors.filter(e => !/Not implemented|Could not parse CSS/.test(e));
   ok('no errors', errs.length === 0, errs.slice(0, 3).join(' | '));
