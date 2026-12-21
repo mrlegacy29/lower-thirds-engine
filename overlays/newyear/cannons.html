@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New Year's Eve - Confetti cannons</title>
+<!--
+  Confetti cannons that fire from the bottom corners of the screen, for OBS: see-through,
+  1920x1080, works offline, one canvas. Paper in the colourway's colours flies up, slows,
+  and flutters down past the camera with curling foil streamers; then the screen is clear.
+  It fires once, at midnight by THIS COMPUTER's clock (when=midnight) or a moment after it
+  is shown (when=show). In OBS tick "Refresh browser when scene becomes active" so it fires
+  afresh each time it is shown.
+
+  Three looks, plain to rich (style=):
+    burst   one pop from each corner
+    salvo   six pops, left and right in turn, the last two together
+    finale  the salvo, two more from the bottom, then a slow rain of glitter
+
+  Rehearse any day: cannons.html?when=midnight&rehearse=10 opens 10 seconds before midnight.
+
+  style    : burst / salvo / finale
+  side     : both / left / right - which corners fire
+  theme    : midnight (Midnight & Gold), champagne (Black & Champagne), royal (Silver & Royal Blue)
+  tone     : classic / refined - refined is quieter: less paper, fewer streamers
+  amount   : few / some / lots
+  when     : show (delay= seconds after it is shown, 0 by default) or midnight
+  Needs slate.js beside it.
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}
+</style>
+<script src="slate.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+/* ===================== SETTINGS - edit these ===================== */
+const SETTINGS = {
+  style:    "salvo",                    // "burst", "salvo" or "finale"
+  side:     "both",                     // "both", "left" or "right"
+  theme:    "midnight",                 // "midnight", "champagne" or "royal"
+  tone:     "classic",                  // "classic" or "refined" (quieter)
+  amount:   "some",                     // "few", "some" or "lots"
+  when:     "show",                     // "show" or "midnight"
+  delay:    "0",                        // when=show: seconds after it is shown
+  rehearse: "",                         // when=midnight: seconds before midnight to start at
+  seed:     "1",                        // another whole number throws the paper another way
+};
+/* ================================================================= */
+const S = Slate.settings(SETTINGS);
+const W = 1920, H = 1080, TAU = Math.PI * 2;
+const STYLE = ["burst", "salvo", "finale"].includes(S.style) ? S.style : "salvo";
+const SIDE = ["both", "left", "right"].includes(S.side) ? S.side : "both";
+const K = ({ few: 0.6, some: 1, lots: 1.5 }[S.amount] || 1) * (S.tone === "refined" ? 0.7 : 1);
+const SEED = Math.max(1, Math.floor(+S.seed) || 1);
+
+// A fixed random number for each piece: the same piece flies the same way every frame.
+function rnd(i, s) {
+  let h = Math.imul((i + SEED * 7919) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(s + 0x632be5ab, 0xc2b2ae35);
+  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+const lerp = (a, b, f) => a + (b - a) * f;
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+
+// The colourway's paper, each in eight shades (a piece is darker as it turns edge-on).
+const PAPER = (Slate.SPARKS[S.theme] || Slate.SPARKS.midnight).confetti.map(hex);
+const FOIL = { midnight: ["#f7e2a0", "#c99a3c"], champagne: ["#f6ecd2", "#a8915f"], royal: ["#ffffff", "#8d9db5"] }[S.theme] || ["#f7e2a0", "#c99a3c"];
+const shades = (c, shine) => Array.from({ length: 9 }, (_, q) => {
+  const f = 0.5 + 0.5 * q / 8, s = shine && q === 8 ? 0.35 : 0;
+  return "rgb(" + c.map((v) => Math.round(lerp(v * f, 255, s))).join(",") + ")";
+});
+const SH = PAPER.map((c, i) => shades(c, i < 3));
+const RIB = [hex(FOIL[0]), hex(FOIL[1])];
+
+// The pops: when (s after the moment), where from, which way, how many pieces.
+const CORNER = { left: { x: -30, y: H + 30, a: -Math.PI / 2 + 0.52 }, right: { x: W + 30, y: H + 30, a: -Math.PI / 2 - 0.52 } };
+function plan() {
+  const pops = [];
+  const add = (t, side, n, rib, x) => {
+    if (side !== "mid" && SIDE !== "both" && side !== SIDE) return;
+    const c = side === "mid" ? { x, y: H + 30, a: -Math.PI / 2 + (x < W / 2 ? 0.1 : -0.1) } : CORNER[side];
+    pops.push({ t, x: c.x, y: c.y, a: c.a, side, n: Math.round(n * K), rib: Math.max(2, Math.round(rib * K)), spread: side === "mid" ? 0.34 : 0.42 });
+  };
+  if (STYLE === "burst") { add(0, "left", 420, 12); add(0.08, "right", 420, 12); }
+  else {
+    add(0, "left", 180, 7); add(0.38, "right", 180, 7); add(0.95, "left", 170, 6); add(1.32, "right", 170, 6);
+    add(1.95, "left", 200, 8); add(1.98, "right", 200, 8);
+    if (STYLE === "finale") { add(2.75, "mid", 160, 6, W * 0.3); add(3.1, "mid", 160, 6, W * 0.7); }
+  }
+  // A single corner fires the whole show from that side.
+  if (SIDE !== "both") pops.forEach((p) => { p.n = Math.round(p.n * 1.35); });
+  return pops;
+}
+const POPS = plan();
+
+// Each piece: launched at its pop, slowed by the air, then falling at its own pace with a
+// flutter that grows as it slows. Closed form, so any moment can be drawn on its own.
+const pieces = [], ribbons = [], glints = [];
+POPS.forEach((p, k) => {
+  for (let j = 0; j < p.n; j++) {
+    const i = k * 1000 + j;
+    const a = p.a + (rnd(i, 1) + rnd(i, 2) + rnd(i, 3) - 1.5) * p.spread * 1.3;
+    const v = lerp(1300, 2900, Math.pow(rnd(i, 4), 0.8)), dr = lerp(1.9, 3.1, rnd(i, 5)), fall = lerp(105, 175, rnd(i, 6));
+    const kind = rnd(i, 7) < 0.14 ? 1 : rnd(i, 7) < 0.24 ? 2 : 0;          // 0 a square of paper, 1 a strip, 2 a round sequin
+    pieces.push({ t0: p.t + rnd(i, 8) * 0.06, x0: p.x + (rnd(i, 9) - 0.5) * 30, y0: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: dr, g: fall * dr,
+      w: kind === 1 ? lerp(4, 7, rnd(i, 10)) : lerp(12, 20, rnd(i, 10)), h: kind === 1 ? lerp(20, 32, rnd(i, 11)) : lerp(7, 12, rnd(i, 11)), kind,
+      col: Math.floor(rnd(i, 12) * PAPER.length), rot: rnd(i, 13) * TAU, spin: lerp(-5, 5, rnd(i, 14)), flip: rnd(i, 15) * TAU, flipV: lerp(4, 11, rnd(i, 16)),
+      sw: lerp(22, 52, rnd(i, 17)), swV: lerp(1.8, 3.4, rnd(i, 18)), swP: rnd(i, 19) * TAU });
+  }
+  for (let j = 0; j < p.rib; j++) {
+    const i = k * 1000 + 700 + j;
+    const a = p.a + (rnd(i, 1) - 0.5) * p.spread * 1.6, v = lerp(1600, 2600, rnd(i, 2)), dr = lerp(1.5, 2.1, rnd(i, 3));
+    ribbons.push({ t0: p.t + rnd(i, 4) * 0.05, x0: p.x, y0: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, k: dr, g: lerp(150, 210, rnd(i, 5)) * dr,
+      len: lerp(170, 300, rnd(i, 6)), wd: lerp(8, 13, rnd(i, 7)), tw: lerp(0.03, 0.055, rnd(i, 8)), twV: lerp(4, 8, rnd(i, 9)), ph: rnd(i, 10) * TAU,
+      sw: lerp(30, 70, rnd(i, 11)), swV: lerp(1.2, 2.2, rnd(i, 12)), col: rnd(i, 13) < 0.5 ? 0 : 1 });
+  }
+});
+// The finale's last word: fine glitter drifting down from the top.
+if (STYLE === "finale") for (let j = 0, n = Math.round(380 * K); j < n; j++) {
+  const i = 90000 + j;
+  glints.push({ t0: 3.4 + Math.pow(rnd(i, 1), 1.4) * 5.5, x: rnd(i, 2) * W, v: lerp(70, 150, rnd(i, 3)), s: lerp(3, 8, rnd(i, 4)),
+    sw: lerp(10, 30, rnd(i, 5)), swV: lerp(0.8, 1.8, rnd(i, 6)), ph: rnd(i, 7) * TAU, tw: lerp(3, 9, rnd(i, 8)) });
+}
+// Where a launched thing is `u` seconds after its launch.
+function at(p, u) {
+  const e = Math.exp(-p.k * u), f = (1 - e) / p.k, vt = p.g / p.k;
+  return [p.x0 + p.vx * f, p.y0 + vt * u + (p.vy - vt) * f, 1 - e];
+}
+// The last moment anything is still on the screen.
+const END = Math.max(...pieces.map((p) => p.t0 + (H + 260) / (p.g / p.k) + 2), ...ribbons.map((r) => r.t0 + (H + 600) / (r.g / r.k) + 2),
+  ...glints.map((g) => g.t0 + (H + 40) / g.v), 1);
+
+const glow = (() => {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.18, "rgba(255,240,205,.85)"); g.addColorStop(0.5, "rgba(255,214,140,.22)"); g.addColorStop(1, "rgba(255,214,140,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c;
+})();
+
+const ctx = document.getElementById("c").getContext("2d");
+function paint(t) {
+  if (!ctx) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  if (t < 0 || t > END) return;
+  ctx.lineWidth = 0.9; ctx.lineJoin = "round";
+  // The flash at each muzzle: a short swell of warm light.
+  ctx.globalCompositeOperation = "lighter";
+  for (const p of POPS) {
+    const u = t - p.t;
+    if (u < 0 || u > 0.6) continue;
+    const a = Math.pow(1 - u / 0.6, 2), s = 420 + 500 * u;
+    ctx.globalAlpha = a * 0.75; ctx.drawImage(glow, p.x - s / 2 + Math.cos(p.a) * 140, p.y - s / 2 + Math.sin(p.a) * 140, s, s);
+  }
+  for (const g of glints) {
+    const u = t - g.t0;
+    if (u < 0) continue;
+    const y = -20 + g.v * u;
+    if (y > H + 20) continue;
+    const x = g.x + Math.sin(g.swV * u + g.ph) * g.sw, a = Math.min(1, u * 2) * (0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(g.tw * u + g.ph * 3), 3));
+    ctx.globalAlpha = a; ctx.drawImage(glow, x - g.s, y - g.s, g.s * 2, g.s * 2);
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  // Streamers: a foil ribbon along the path its head took, twisting as it goes.
+  for (const r of ribbons) {
+    const u = t - r.t0;
+    if (u <= 0) continue;
+    const pts = [];
+    let dist = 0, prev = null;
+    for (let q = u; q >= 0 && dist < r.len; q -= 0.008) {
+      const [x, y, s] = at(r, q);
+      const wob = Math.sin(r.swV * q * TAU * 0.5 + r.ph) * r.sw * s;
+      const p = [x + wob, y];
+      if (prev) dist += Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+      if (!prev || dist - (pts.length ? pts[pts.length - 1][2] : 0) >= 7) pts.push([p[0], p[1], dist]);
+      prev = p;
+    }
+    if (pts.length < 3 || pts[0][1] - 40 > H && pts[pts.length - 1][1] - 40 > H) continue;
+    const c0 = RIB[r.col], n = pts.length;
+    // Each point's edges, so neighbouring pieces of the ribbon share them and it bends smoothly.
+    const ed = pts.map(([x, y, d], j) => {
+      const a = pts[Math.max(0, j - 1)], b = pts[Math.min(n - 1, j + 1)];
+      const tw = Math.cos(d * r.tw + u * r.twV + r.ph), w = r.wd * (0.22 + 0.78 * Math.abs(tw)) / 2;
+      const nx = -(b[1] - a[1]), ny = b[0] - a[0], nl = Math.hypot(nx, ny) || 1;
+      return [x + nx / nl * w, y + ny / nl * w, x - nx / nl * w, y - ny / nl * w, Math.abs(tw)];
+    });
+    for (let j = 0; j < n - 1; j++) {
+      const A = ed[j], B = ed[j + 1], f = (A[4] + B[4]) / 2, hi = f > 0.94 ? 0.4 : 0;
+      ctx.fillStyle = ctx.strokeStyle = "rgb(" + c0.map((v) => Math.round(lerp(v * (0.45 + 0.55 * f), 255, hi))).join(",") + ")";
+      // (a hairline round each piece of the ribbon closes the seams between them)
+      ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(B[2], B[3]); ctx.lineTo(A[2], A[3]); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+  // The paper.
+  for (const p of pieces) {
+    const u = t - p.t0;
+    if (u <= 0) continue;
+    const [x0, y, s] = at(p, u);
+    if (y > H + 40 || y < -60) continue;
+    const x = x0 + Math.sin(p.swV * u + p.swP) * p.sw * s * s;
+    const rot = p.rot + p.spin * u, fl = Math.cos(p.flip + p.flipV * u), cr = Math.cos(rot), sr = Math.sin(rot);
+    ctx.fillStyle = SH[p.col][Math.round(Math.abs(fl) * 8)];
+    if (p.kind === 2) {
+      ctx.setTransform(cr, sr, -sr * fl, cr * fl, x, y);
+      ctx.beginPath(); ctx.arc(0, 0, p.w * 0.38, 0, TAU); ctx.fill();
+    } else {
+      ctx.setTransform(cr * fl, sr * fl, -sr, cr, x, y);
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+// When it fires: a moment after it is shown, or at midnight.
+const opened = Date.now();
+const M = S.when === "midnight" ? Slate.midnight(S.rehearse) : { target: opened + Math.max(0, +S.delay || 0) * 1000, now: () => Date.now() };
+let done = false;
+function tick() {
+  const t = (M.now() - M.target) / 1000;
+  paint(t);
+  if (t > END) done = true;
+  return t;
+}
+window.__show = { paint, end: END, pops: POPS.length, pieces: pieces.length, ribbons: ribbons.length, glints: glints.length, tick, target: M.target };
+(function frame() { tick(); if (!done) requestAnimationFrame(frame); })();
+</script>
+</body>
+</html>

@@ -75,6 +75,8 @@ function fake2d(canvas) {
       if (typeof k !== 'string') return undefined;
       if (k === 'measureText') return () => ({ width: 0 });
       if (k === 'getImageData' || k === 'createImageData') return (a, b, w, h) => ({ data: new Uint8ClampedArray(4 * (w || 1) * (h || 1)) });
+      // drawing calls are counted on the canvas, so a test can tell a clear screen from a busy one
+      if (/^(fill|fillRect|stroke|drawImage|fillText)$/.test(k)) return () => { canvas.__draws = (canvas.__draws || 0) + 1; };
       return () => ({ addColorStop() {} });
     },
     set(o, k, v) { o[k] = v; return true; },
@@ -324,8 +326,8 @@ const local = (...a) => new Date(...a).getTime();
   const man = JSON.parse(fs.readFileSync(path.join(OVL_DIR, 'pack.json'), 'utf8'));
   const opts = (sc, k) => ((sc.params.find(p => p.key === k) || {}).options || []).map(o => o[0]);
   ok('the pack is called New Year\'s Eve and says what is in it', man.name === "New Year's Eve" && /Happy New Year!/.test(man.about));
-  ok('it offers the eight OBS scenes, the frame first', man.scenes.map(s => s.file).join() ===
-     'frame.html,backdrop.html,midnight.html,countdown.html,preservice.html,postservice.html,celebrate.html,corner.html');
+  ok('it offers the eleven OBS scenes, the frame first', man.scenes.map(s => s.file).join() ===
+     'frame.html,backdrop.html,midnight.html,countdown.html,preservice.html,postservice.html,celebrate.html,yearflip.html,cannons.html,balloons.html,corner.html');
   ok('every scene names a page that is there', man.scenes.every(s => fs.existsSync(path.join(OVL_DIR, s.file)) && s.name && s.hint));
   ok('every scene offers the tone, Classic first and the default', man.scenes.every(sc => opts(sc, 'tone').join() === 'classic,refined' &&
      !sc.params.find(p => p.key === 'tone').default));
@@ -382,7 +384,7 @@ const local = (...a) => new Date(...a).getTime();
     if (opts(sc, 'theme').length) ok(f + ': the colourways are the three', opts(sc, 'theme').join() === COLOURS.join());
     if (opts(sc, 'frame').length) ok(f + ': the edge frame is none or one of frame.html\'s', opts(sc, 'frame').join() === ['none'].concat(Object.keys(STYLES)).join());
     if (opts(sc, 'coin').length) ok(f + ': the coin shows only with the medallion on', JSON.stringify(sc.params.find(p => p.key === 'coin').when) === '{"logo":["on"]}');
-    if (opts(sc, 'place').length) ok(f + ': the panel\'s place shows only when see-through', JSON.stringify(sc.params.find(p => p.key === 'place').when) === '{"bg":["clear"]}');
+    if (opts(sc, 'place').length && opts(sc, 'bg').length) ok(f + ': the panel\'s place shows only when see-through', JSON.stringify(sc.params.find(p => p.key === 'place').when) === '{"bg":["clear"]}');
   }
   {
     const mid = man.scenes.find(s => s.file === 'midnight.html'), cd = man.scenes.find(s => s.file === 'countdown.html');
@@ -630,6 +632,122 @@ const local = (...a) => new Date(...a).getTime();
     const re = new RegExp(cs.params.find(p => p.key === 'to').pattern);
     ok('corner: "count to" takes midnight or a 24-hour time', re.test('midnight') && re.test('19:00') && re.test('9:30') && !re.test('7pm') && !re.test('24:00') && !re.test(''));
     ok('corner: the medallion is offered only for the looks that carry it', JSON.stringify(cs.params.find(p => p.key === 'logo').when) === '{"style":["pill","card"]}');
+  }
+
+  /* ================================================ the midnight pieces */
+  // Each plays once: a moment after it is shown (when=show), or at midnight by this computer's
+  // clock (when=midnight, rehearse= opens it that many seconds before). Everything on them is a
+  // function of the time since that moment, so the test moves the clock and asks for a tick.
+  const drawsOn = (pg) => [...pg.D.querySelectorAll('canvas')].reduce((n, c) => n + (c.__draws || 0), 0);
+  const zero = (pg) => pg.D.querySelectorAll('canvas').forEach(c => { c.__draws = 0; });
+  const busy = (pg) => { zero(pg); pg.W.__show.tick(); return drawsOn(pg); };
+  {
+    const clock = { t: local(2026, 11, 31, 21, 0, 0) };
+    const pg = await openPage('yearflip.html', '', clock);
+    const S = pg.W.__show, q = (sel) => pg.D.querySelector(sel);
+    ok('yearflip.html opens on 2026 in the light look, see-through, no sky or frame' + (pg.errs.length ? ' — ' + pg.errs[0] : ''),
+       pg.errs.length === 0 && S.style === 'light' && S.old === '2026' && S.year === '2027' && pg.D.body.classList.contains('clear') &&
+       !q('.sky') && !q('iframe') && S.tick().phase === 'old' && S.state(-1).shows === '2026');
+    ok('it never wears slate.css\'s full-size year or star rule (its own class names)', !q('.year') && !q('.rule') && !!q('#year') && !!q('#rule'));
+    clock.t += 3000 + 400; const mid = S.tick();
+    ok('3 seconds after it is shown it turns over', mid.phase === 'turning' && mid.shows === '');
+    clock.t += Math.ceil(S.landed * 1000) + 2000; const end = S.tick();
+    ok('…and lands on 2027 with Happy New Year! under it, and stays', end.phase === 'new' && end.shows === '2027' && !end.gone &&
+       q('#greet').textContent.replace(/\s+/g, ' ').trim() === 'Happy New Year!' && +q('#yf').style.opacity === 1 && pg.errs.length === 0);
+    pg.close();
+  }
+  for (const st of ['fade', 'roll', 'flap', 'light']) {
+    const clock = { t: local(2026, 11, 31, 21, 0, 0) };
+    const pg = await openPage('yearflip.html', 'style=' + st + '&panel=glass&place=lower&size=large&theme=royal&tone=refined&after=10', clock);
+    const S = pg.W.__show, yf = pg.D.getElementById('yf');
+    clock.t += 3000 + Math.ceil(S.landed * 1000) + 300; const a = S.tick();
+    clock.t += 12000; const b = S.tick();
+    ok('year flip ' + st + ': turns to 2027 on a glass panel, low, large, royal, refined, then fades after 10 s' + (pg.errs.length ? ' — ' + pg.errs[0] : ''),
+       pg.errs.length === 0 && S.style === st && a.phase === 'new' && !a.gone && b.gone && +yf.style.opacity === 0 &&
+       yf.classList.contains('panel') && yf.classList.contains('l') && yf.classList.contains('s-large') &&
+       pg.D.body.classList.contains('t-royal') && pg.D.body.classList.contains('refined'));
+    pg.close();
+  }
+  {
+    const clock = { t: local(2026, 11, 31, 23, 59, 30) };
+    const pg = await openPage('yearflip.html', 'when=midnight&rehearse=10&year=2030&greeting=', clock);
+    const S = pg.W.__show;
+    ok('when=midnight, rehearse=10: 10 seconds of 2029 first (year=2030), then it turns', S.old === '2029' && S.year === '2030' &&
+       S.tick().phase === 'old' && Math.abs(S.target - local(2027, 0, 1, 0, 0, 0)) < 1);
+    clock.t += 10000 + Math.ceil(S.landed * 1000) + 2000;
+    ok('…with no words under it when the greeting is blank', S.tick().shows === '2030' && pg.D.getElementById('greet').textContent.trim() === '' && pg.errs.length === 0);
+    pg.close();
+  }
+  {
+    const clock = { t: local(2026, 11, 31, 22, 0, 0) };
+    const pg = await openPage('cannons.html', '', clock);
+    const S = pg.W.__show;
+    ok('cannons.html: a salvo of six pops, paper and streamers' + (pg.errs.length ? ' — ' + pg.errs[0] : ''),
+       pg.errs.length === 0 && S.pops === 6 && S.pieces > 500 && S.ribbons > 20 && S.end > 3 && S.end < 20);
+    clock.t += 1200;
+    ok('it fires as soon as it is shown: a second in, the screen is full of paper', busy(pg) > 300);
+    clock.t += Math.ceil(S.end * 1000);
+    ok('…and once the last piece has fallen the screen is clear', busy(pg) === 0 && pg.errs.length === 0);
+    pg.close();
+    const counts = {};
+    for (const q of ['style=burst', 'style=finale', 'style=burst&side=left', 'tone=refined', 'amount=lots']) {
+      const p2 = await openPage('cannons.html', q, { t: local(2026, 11, 31, 22, 0, 0) });
+      counts[q] = p2.W.__show; if (p2.errs.length) counts[q] = { err: p2.errs[0] };
+      p2.close();
+    }
+    ok('cannons: a burst is two pops, one from each corner; one from the left alone; the finale more, with glitter after',
+       counts['style=burst'].pops === 2 && counts['style=burst&side=left'].pops === 1 && counts['style=finale'].pops > 5 &&
+       counts['style=finale'].glints > 100 && counts['style=burst'].glints === 0);
+    ok('cannons: refined throws less, lots throws more', counts['tone=refined'].pieces < S.pieces && counts['amount=lots'].pieces > S.pieces);
+    const c3 = { t: local(2026, 11, 31, 23, 59, 55) };
+    const p3 = await openPage('cannons.html', 'when=midnight&delay=99', c3);
+    ok('when=midnight: nothing before midnight', busy(p3) === 0 && Math.abs(p3.W.__show.target - local(2027, 0, 1)) < 1);
+    c3.t += 6000;
+    ok('…and fires at midnight', busy(p3) > 300 && p3.errs.length === 0);
+    p3.close();
+  }
+  {
+    const clock = { t: local(2026, 11, 31, 22, 0, 0) };
+    const pg = await openPage('balloons.html', '', clock);
+    const S = pg.W.__show;
+    ok('balloons.html: a full drop' + (pg.errs.length ? ' — ' + pg.errs[0] : ''), pg.errs.length === 0 && S.balloons > 40 && S.end > 5 && S.end < 30);
+    clock.t += 2500;
+    ok('balloons are falling a moment after it is shown', busy(pg) > 40);
+    clock.t += Math.ceil(S.end * 1000);
+    ok('…and once they have fallen past the camera the screen is clear', busy(pg) === 0 && pg.errs.length === 0);
+    pg.close();
+    const few = await openPage('balloons.html', 'style=few', { t: local(2026, 11, 31, 22, 0, 0) });
+    ok('balloons: style=few is a dozen or so', few.W.__show.balloons >= 10 && few.W.__show.balloons <= 16 && few.errs.length === 0);
+    few.close();
+    const c2 = { t: local(2026, 11, 31, 22, 0, 0) };
+    const net = await openPage('balloons.html', 'style=net', c2);
+    const N = net.W.__show;
+    c2.t += 1500;
+    ok('balloons: the net hangs full across the top for 3 seconds before it opens', N.lead === 3 && N.paper > 0 && busy(net) > 60 &&
+       Math.abs(N.target - (local(2026, 11, 31, 22, 0, 0) + 3000)) < 1);
+    net.close();
+    const r = await openPage('balloons.html', 'style=net&tone=refined', { t: local(2026, 11, 31, 22, 0, 0) });
+    ok('balloons: refined drops fewer and leaves out the confetti', r.W.__show.balloons < N.balloons && r.W.__show.paper === 0 && r.errs.length === 0);
+    r.close();
+    const c4 = { t: local(2026, 11, 31, 23, 59, 50) };
+    const m = await openPage('balloons.html', 'style=net&when=midnight', c4);
+    ok('when=midnight: the net comes down 6 seconds before', m.W.__show.lead === 6 && busy(m) === 0);
+    c4.t += 5000;
+    ok('…and is up there, full, as midnight comes', busy(m) > 60 && m.errs.length === 0);
+    m.close();
+  }
+  {
+    const man3 = JSON.parse(fs.readFileSync(path.join(OVL_DIR, 'pack.json'), 'utf8'));
+    for (const f of ['yearflip.html', 'cannons.html', 'balloons.html']) {
+      const sc = man3.scenes.find(s => s.file === f), src = fs.readFileSync(path.join(OVL_DIR, f), 'utf8');
+      const SET = Function('return ' + src.match(/const SETTINGS = (\{[\s\S]*?\n\});/)[1])();
+      const bad = sc.params.filter(p => !(p.key in SET) || (p.default != null && String(p.default) !== String(SET[p.key])) ||
+        (!p.type && p.default == null && String(p.options[0][0]) !== String(SET[p.key])));
+      ok(f + ': every choice in pack.json is one the page reads, with its default first or named', !bad.length, bad.map(p => p.key).join(','));
+      const reh = sc.params.find(p => p.key === 'rehearse'), rx = new RegExp(reh.pattern);
+      ok(f + ': rehearse takes a number of seconds, offered only when it plays at midnight',
+         rx.test('10') && !rx.test('ten') && reh.default === '' && JSON.stringify(reh.when) === '{"when":["midnight"]}');
+    }
   }
 
   /* ============================================================ the scripts */

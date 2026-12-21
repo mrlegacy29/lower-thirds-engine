@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New Year's Eve - Balloon drop</title>
+<!--
+  A balloon drop for OBS: see-through, 1920x1080, works offline, one canvas. Balloons in the
+  colourway's colours - foil, pearl and plain - drift down from above the screen, swaying on
+  their ribbons, and fall past the camera; then the screen is clear. It drops once, at
+  midnight by THIS COMPUTER's clock (when=midnight) or a moment after it is shown (when=show).
+  In OBS tick "Refresh browser when scene becomes active" so it drops afresh each time.
+
+  Three looks, plain to rich (style=):
+    few    a dozen big balloons, one after another
+    drop   a full drop: balloons near and far, all at once
+    net    the net: it hangs full of balloons across the top of the screen, opens from the
+           middle at the moment, and the balloons pour out with confetti
+
+  Rehearse any day: balloons.html?when=midnight&rehearse=10 opens 10 seconds before midnight.
+
+  style    : few / drop / net
+  theme    : midnight (Midnight & Gold), champagne (Black & Champagne), royal (Silver & Royal Blue)
+  tone     : classic / refined - refined is quieter: fewer balloons, no confetti
+  amount   : few / some / lots
+  when     : show (delay= seconds after it is shown; the net hangs 3 seconds first) or midnight
+             (the net comes down 6 seconds before)
+  Needs slate.js beside it.
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}
+</style>
+<script src="slate.js"></script>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+/* ===================== SETTINGS - edit these ===================== */
+const SETTINGS = {
+  style:    "drop",                     // "few", "drop" or "net"
+  theme:    "midnight",                 // "midnight", "champagne" or "royal"
+  tone:     "classic",                  // "classic" or "refined" (quieter)
+  amount:   "some",                     // "few", "some" or "lots"
+  when:     "show",                     // "show" or "midnight"
+  delay:    "0",                        // when=show: seconds after it is shown
+  rehearse: "",                         // when=midnight: seconds before midnight to start at
+  seed:     "1",                        // another whole number drops them another way
+};
+/* ================================================================= */
+const S = Slate.settings(SETTINGS);
+const W = 1920, H = 1080, TAU = Math.PI * 2;
+const STYLE = ["few", "drop", "net"].includes(S.style) ? S.style : "drop";
+const REFINED = S.tone === "refined";
+const K = ({ few: 0.6, some: 1, lots: 1.45 }[S.amount] || 1) * (REFINED ? 0.72 : 1);
+const SEED = Math.max(1, Math.floor(+S.seed) || 1);
+function rnd(i, s) {
+  let h = Math.imul((i + SEED * 7919) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(s + 0x632be5ab, 0xc2b2ae35);
+  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+const lerp = (a, b, f) => a + (b - a) * f;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (f) => (f = clamp(f, 0, 1), f * f * (3 - 2 * f));
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (c, d, f) => c.map((v, i) => Math.round(lerp(v, d[i], f)));
+const rgb = (c, a) => "rgba(" + c.join(",") + "," + (a == null ? 1 : a) + ")";
+const WHITE = [255, 255, 255], INK = [8, 8, 14];
+
+// The colourway's balloons: [colour, finish] - foil (metal), pearl or latex (plain, glossy).
+const SETS = {
+  midnight:  [["#d8b15a", "foil"], ["#ecd59c", "foil"], ["#f3efe6", "pearl"], ["#21306e", "latex"], ["#d8b15a", "foil"], ["#16172a", "latex"]],
+  champagne: [["#dcc79a", "foil"], ["#f4eee2", "pearl"], ["#1b1b20", "latex"], ["#c9ced6", "foil"], ["#e8d8b2", "foil"]],
+  royal:     [["#cfd6e2", "foil"], ["#f6f7fa", "pearl"], ["#2a55c2", "latex"], ["#88a9ee", "latex"], ["#18265e", "latex"], ["#e6ebf3", "foil"]],
+};
+const PAL = (SETS[S.theme] || SETS.midnight).map(([c, f]) => ({ c: hex(c), f }));
+const RIBBON = { midnight: "#e8c66e", champagne: "#e6d3a6", royal: "#dfe6f0" }[S.theme] || "#e8c66e";
+const PAPER = (Slate.SPARKS[S.theme] || Slate.SPARKS.midnight).confetti.map(hex);
+
+// Each balloon drawn once, lit from the upper left, onto its own small canvas.
+const BW = 220, BH = 290;           // the sprite: the balloon 200 wide, its knot at the bottom
+function sprite(c, finish) {
+  const cv = document.createElement("canvas"); cv.width = BW; cv.height = BH;
+  const x = cv.getContext("2d");
+  if (!x) return cv;
+  const body = () => {
+    x.beginPath(); x.moveTo(110, 12);
+    x.bezierCurveTo(178, 12, 206, 72, 202, 124); x.bezierCurveTo(198, 182, 152, 232, 114, 254);
+    x.lineTo(106, 254); x.bezierCurveTo(68, 232, 22, 182, 18, 124); x.bezierCurveTo(14, 72, 42, 12, 110, 12); x.closePath();
+  };
+  body();
+  const g = x.createRadialGradient(78, 80, 4, 104, 128, 150);
+  if (finish === "foil") {
+    // metal: a bright face, a dark band, a second reflection near the rim
+    g.addColorStop(0, rgb(mix(c, WHITE, 0.85))); g.addColorStop(0.18, rgb(mix(c, WHITE, 0.4))); g.addColorStop(0.42, rgb(c));
+    g.addColorStop(0.66, rgb(mix(c, INK, 0.45))); g.addColorStop(0.84, rgb(mix(c, WHITE, 0.25))); g.addColorStop(1, rgb(mix(c, INK, 0.5)));
+  } else if (finish === "pearl") {
+    g.addColorStop(0, rgb(mix(c, WHITE, 0.9))); g.addColorStop(0.35, rgb(c)); g.addColorStop(0.75, rgb(mix(mix(c, [214, 206, 228], 0.5), INK, 0.12)));
+    g.addColorStop(1, rgb(mix(c, INK, 0.32)));
+  } else {
+    g.addColorStop(0, rgb(mix(c, WHITE, 0.55))); g.addColorStop(0.3, rgb(mix(c, WHITE, 0.12))); g.addColorStop(0.7, rgb(c)); g.addColorStop(1, rgb(mix(c, INK, 0.45)));
+  }
+  x.fillStyle = g; x.fill();
+  x.save(); body(); x.clip();
+  // light coming back off the room, low on the right
+  const b = x.createRadialGradient(158, 206, 2, 158, 206, 70);
+  b.addColorStop(0, rgb(mix(c, WHITE, 0.45), finish === "latex" ? 0.35 : 0.5)); b.addColorStop(1, rgb(c, 0));
+  x.fillStyle = b; x.fillRect(0, 0, BW, BH);
+  // the shine: a soft oval and a sharp point
+  x.translate(70, 66); x.rotate(-0.55);
+  const s = x.createRadialGradient(0, 0, 0, 0, 0, 40);
+  s.addColorStop(0, "rgba(255,255,255," + (finish === "foil" ? 0.95 : 0.8) + ")"); s.addColorStop(0.45, "rgba(255,255,255,.28)"); s.addColorStop(1, "rgba(255,255,255,0)");
+  x.scale(0.62, 1); x.fillStyle = s; x.beginPath(); x.arc(0, 0, 40, 0, TAU); x.fill();
+  x.restore();
+  x.fillStyle = "rgba(255,255,255,.9)"; x.beginPath(); x.ellipse(64, 54, 5, 8, -0.55, 0, TAU); x.fill();
+  // the knot
+  x.fillStyle = rgb(mix(c, INK, 0.3));
+  x.beginPath(); x.moveTo(106, 252); x.lineTo(114, 252); x.lineTo(119, 266); x.quadraticCurveTo(110, 270, 101, 266); x.closePath(); x.fill();
+  return cv;
+}
+const SPR = PAL.map((p) => sprite(p.c, p.f));
+
+// The balloons. Depth: far ones small, dim and slow; near ones big and quicker.
+const N = Math.round(({ few: 13, drop: 64, net: 92 }[STYLE]) * K);
+const NET_LEAD = STYLE === "net" ? (S.when === "midnight" ? 6 : 3) : 0;
+const netY = (x) => 70 + 170 * Math.sin(Math.PI * clamp(x / W, 0, 1));     // the bottom of the full net
+const balloons = [];
+// few: let go in a shuffled order, not left to right
+const order = Array.from({ length: N }, (_, i) => i).sort((a, b) => rnd(a, 77) - rnd(b, 77));
+for (let i = 0; i < N; i++) {
+  const z = STYLE === "few" ? lerp(0.85, 1.2, rnd(i, 1)) : rnd(i, 1) < 0.3 ? lerp(0.42, 0.58, rnd(i, 2)) : rnd(i, 1) < 0.7 ? lerp(0.66, 0.86, rnd(i, 2)) : lerp(0.95, 1.18, rnd(i, 2));
+  const k = Math.floor(rnd(i, 3) * PAL.length), x0 = STYLE === "few" ? (i + 0.5) / N * W + (rnd(i, 4) - 0.5) * W / N * 0.8 : lerp(-40, W + 40, rnd(i, 4));
+  const b = { i, z, k, x0, A: lerp(22, 64, rnd(i, 5)) * z, w: lerp(0.8, 1.5, rnd(i, 6)), ph: rnd(i, 7) * TAU, vt: lerp(230, 360, rnd(i, 8)) * (0.55 + 0.45 * z),
+    tilt: (rnd(i, 9) - 0.5) * 0.2, str: lerp(150, 230, rnd(i, 10)), sph: rnd(i, 11) * TAU };
+  if (STYLE === "net") {
+    // packed in the net: the bottom of each balloon somewhere above the net's sag
+    b.y0 = netY(b.x0) - lerp(6, 120, rnd(i, 12)) * (0.5 + 0.5 * z) - BH * z * 0.93;
+    b.t0 = 0.05 + Math.abs(b.x0 - W / 2) / W * 1.7 + rnd(i, 13) * 0.3;     // the net opens from the middle
+  } else {
+    b.y0 = -BH * z - rnd(i, 12) * (STYLE === "few" ? 60 : 380);
+    b.t0 = STYLE === "few" ? order[i] / N * 3.2 + rnd(i, 13) * 0.4 : rnd(i, 13) * 2.2;
+  }
+  balloons.push(b);
+}
+balloons.sort((a, b) => a.z - b.z);
+// Where a balloon is `u` seconds after it is let go: it gathers speed to its own steady fall.
+function pos(b, u) {
+  const kk = 1.3, uu = Math.max(0, u);
+  const y = b.y0 + b.vt * (uu - (1 - Math.exp(-kk * uu)) / kk);
+  const sw = Math.min(1, uu * 0.8 + (STYLE === "net" ? 0.15 : 0.4));
+  return { x: b.x0 + Math.sin(b.w * uu + b.ph) * b.A * sw, y, r: b.tilt - 0.2 * Math.cos(b.w * uu + b.ph) * sw, vx: Math.cos(b.w * uu + b.ph) * b.A * b.w * sw };
+}
+// The net's confetti, shaken out as it opens.
+const paper = [];
+if (STYLE === "net" && !REFINED) for (let j = 0, n = Math.round(240 * K); j < n; j++) {
+  const i = 50000 + j, x = rnd(i, 1) * W;
+  paper.push({ t0: Math.abs(x - W / 2) / W * 1.5 + rnd(i, 2) * 1.2, x, y0: netY(x) - rnd(i, 3) * 120, v: lerp(110, 180, rnd(i, 4)), w: lerp(11, 18, rnd(i, 5)), h: lerp(6, 11, rnd(i, 6)),
+    col: Math.floor(rnd(i, 7) * PAPER.length), rot: rnd(i, 8) * TAU, spin: lerp(-4, 4, rnd(i, 9)), flip: rnd(i, 10) * TAU, flipV: lerp(4, 10, rnd(i, 11)),
+    sw: lerp(20, 45, rnd(i, 12)), swV: lerp(1.6, 3, rnd(i, 13)), ph: rnd(i, 14) * TAU });
+}
+const END = Math.max(...balloons.map((b) => {
+  // the time its ribbon has left the bottom of the screen
+  const need = H + 60 - b.y0, kk = 1.3;
+  return b.t0 + need / b.vt + 1 / kk + 1;
+}), ...paper.map((p) => p.t0 + (H + 40 - p.y0) / p.v), 1);
+
+const ctx = document.getElementById("c").getContext("2d");
+function drawNet(t) {
+  // In view NET_LEAD seconds before the moment: it comes down, hangs, then lifts away as it opens.
+  const inn = ease((t + NET_LEAD) / 1.2), out = ease(t / 1.1);
+  if (inn <= 0 || out >= 1) return;
+  const dy = -320 * (1 - inn) - 300 * out;
+  ctx.save();
+  ctx.globalAlpha = (1 - out) * (REFINED ? 0.5 : 0.62);
+  ctx.translate(0, dy);
+  // the mesh: diamonds, clipped to the sag of the net
+  ctx.beginPath(); ctx.moveTo(-20, -20);
+  for (let x = -20; x <= W + 20; x += 40) ctx.lineTo(x, netY(x));
+  ctx.lineTo(W + 20, -20); ctx.closePath(); ctx.clip();
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let x = -400; x <= W + 400; x += 64) { ctx.moveTo(x, -20); ctx.lineTo(x + 300, 280); ctx.moveTo(x, -20); ctx.lineTo(x - 300, 280); }
+  ctx.stroke();
+  ctx.restore();
+  // its hem, a cord along the bottom
+  ctx.save(); ctx.translate(0, dy); ctx.globalAlpha = (1 - out) * 0.75;
+  ctx.strokeStyle = RIBBON; ctx.lineWidth = 3; ctx.beginPath();
+  for (let x = -20; x <= W + 20; x += 20) x < 0 ? ctx.moveTo(x, netY(x)) : ctx.lineTo(x, netY(x));
+  ctx.stroke(); ctx.restore();
+}
+function paint(t) {
+  if (!ctx) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  ctx.clearRect(0, 0, W, H);
+  if (t < -NET_LEAD || t > END) return;
+  const slide = STYLE === "net" ? -320 * (1 - ease((t + NET_LEAD) / 1.2)) : 0;    // the full net comes down with them
+  for (const b of balloons) {
+    const u = t - b.t0, p = pos(b, u);
+    const y = p.y + (u < 0 ? slide : 0);
+    if (y > H + 40 || y + BH * b.z < -40) continue;
+    const s = b.z, sw = BW * s, sh = BH * s;
+    // the ribbon: curls hanging from the knot, trailing the sway
+    const kx = p.x + Math.sin(p.r) * sh * 0.47, ky = y + sh * 0.46 * Math.cos(p.r);
+    const foil = PAL[b.k].f === "foil";
+    ctx.globalAlpha = (0.55 + 0.45 * s) * (b.z < 0.6 ? 0.8 : 1);
+    ctx.strokeStyle = foil ? RIBBON : "rgba(255,255,255,.75)"; ctx.lineWidth = (foil ? 2.4 : 1.3) * s;
+    ctx.beginPath(); ctx.moveTo(kx, ky);
+    const L = b.str * s, n = 16;
+    for (let j = 1; j <= n; j++) {
+      const f = j / n, ph = b.sph + j * 0.9 + Math.max(0, u) * 2.2;
+      ctx.lineTo(kx + Math.sin(ph) * (3 + 9 * f) * s - p.vx * 0.12 * f * f, ky + f * L);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = b.z < 0.6 ? 0.82 : 1;
+    ctx.setTransform(Math.cos(p.r), Math.sin(p.r), -Math.sin(p.r), Math.cos(p.r), p.x, y + sh / 2);
+    ctx.drawImage(SPR[b.k], -sw / 2, -sh / 2, sw, sh);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  ctx.globalAlpha = 1;
+  for (const q of paper) {
+    const u = t - q.t0;
+    if (u <= 0) continue;
+    const y = q.y0 + q.v * u, x = q.x + Math.sin(q.swV * u + q.ph) * q.sw;
+    if (y > H + 30) continue;
+    const r = q.rot + q.spin * u, fl = Math.cos(q.flip + q.flipV * u), cr = Math.cos(r), sr = Math.sin(r);
+    const sh = 0.5 + 0.5 * Math.abs(fl);
+    ctx.fillStyle = rgb(PAPER[q.col].map((v) => Math.round(v * sh)));
+    ctx.setTransform(cr * fl, sr * fl, -sr, cr, x, y); ctx.fillRect(-q.w / 2, -q.h / 2, q.w, q.h);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (STYLE === "net") drawNet(t);
+}
+
+// When it drops: a moment after it is shown (the net hangs first), or at midnight.
+const opened = Date.now();
+const M = S.when === "midnight" ? Slate.midnight(S.rehearse)
+  : { target: opened + Math.max(NET_LEAD, +S.delay || 0) * 1000, now: () => Date.now() };
+let done = false;
+function tick() {
+  const t = (M.now() - M.target) / 1000;
+  paint(t);
+  if (t > END) done = true;
+  return t;
+}
+window.__show = { paint, end: END, lead: NET_LEAD, balloons: N, paper: paper.length, tick, target: M.target };
+(function frame() { tick(); if (!done) requestAnimationFrame(frame); })();
+</script>
+</body>
+</html>

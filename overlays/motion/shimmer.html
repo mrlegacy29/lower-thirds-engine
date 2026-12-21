@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion overlays - Glitter shimmer</title>
+<!--
+  A shimmer of light that sweeps across the screen now and then, like light running over
+  glass or gold leaf, over a see-through screen. 1920x1080, a 30-second seamless loop.
+  Three looks, plain to rich:
+
+    sheen    A soft sheen        a broad, gentle band of light crossing the picture
+    glints   Sheen and glints    the sheen, and points of light that flash as it passes
+    glitter  A sweep of glitter  a band of glitter catching the light, shedding sparkles
+                                 that drift down behind it
+
+  Optional URL settings:
+    shimmer.html?style=glints&color=gold&every=10&direction=ltr&amount=some
+  style     : sheen / glints (default) / glitter
+  color     : gold (default) / champagne / silver / white (a soft warm white)
+  every     : 6 / 10 (default) / 15 / 30 - seconds from one sweep to the next
+  direction : ltr (left to right, default) / rtl
+  amount    : few / some (default) / many - how many glints or how much glitter
+  speed     : 0.5 = slower ... 2 = faster (default 1)
+  seed      : another whole number gives another arrangement
+  Needs motion.js beside it.
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  canvas{position:absolute;left:0;top:0}
+</style>
+</head>
+<body>
+<script src="motion.js"></script>
+<script>
+(() => {
+  const M = window.Motion, { W, H, TAU, LOOP, rnd, lerp, clamp, ss, fade } = M;
+  const STYLE = M.pick('style', ['sheen', 'glints', 'glitter'], 'glints');
+  const COLOR = M.pick('color', ['gold', 'champagne', 'silver', 'white'], 'gold');
+  const EVERY = +M.pick('every', ['6', '10', '15', '30'], '10');
+  const RTL = M.pick('direction', ['ltr', 'rtl'], 'ltr') === 'rtl';
+  const AMOUNT = { few: 0.5, some: 1, many: 1.8 }[M.pick('amount', ['few', 'some', 'many'], 'some')];
+  // [core, glow, deep] per colour
+  const C = {
+    gold:      ['255,246,214', '240,196,104', '214,150,50'],
+    champagne: ['255,251,238', '232,214,170', '196,170,120'],
+    silver:    ['255,255,255', '214,226,244', '160,180,214'],
+    white:     ['255,253,248', '255,240,220', '250,222,186'],
+  }[COLOR];
+  const rgba = (c, a) => 'rgba(' + c + ',' + (+a.toFixed(4)) + ')';   // (rounded: the canvas keeps 8 bits anyway)
+
+  const SWEEPS = Math.max(1, Math.round(LOOP / EVERY)), GAP = LOOP / SWEEPS;
+  const DUR = 2.8;                        // seconds a sweep takes to cross
+  const LIFE = Math.min(3.2, GAP - DUR);  // seconds the glitter it sheds lives
+  const TILT = Math.tan(0.3);             // the band leans about 17 degrees
+  const BAND = 260;                       // half-width of the band, px
+  const S0 = -BAND - H / 2 * TILT, S1 = W + H / 2 * TILT + BAND;
+  // where across a point is, measured square to the band (left to right, or mirrored)
+  const across = (x, y) => (RTL ? W - x : x) + (y - H / 2) * TILT;
+  const atX = (s, y) => { const x = s - (y - H / 2) * TILT; return RTL ? W - x : x; };
+  // the band's centre, `tau` seconds into a sweep: it eases in, glides, and eases out
+  const ease = (f) => f < 0 ? 0 : f > 1 ? 1 : f * f * f * (f * (f * 6 - 15) + 10) * 0.35 + f * 0.65;
+  const centre = (tau) => lerp(S0, S1, ease(tau / DUR));
+  // A wave that repeats a whole number of times per loop
+  const wave = (i, t, hz, salt) => { const n = Math.max(1, Math.round(hz * LOOP)); return Math.sin(TAU * (n * t / LOOP + rnd(i, 700 + (salt | 0)))); };
+
+  // ---- sprites
+  const point = M.glow(16, [[0, rgba(C[0], 1)], [0.3, rgba(C[0], 0.85)], [0.6, rgba(C[1], 0.35)], [1, rgba(C[1], 0)]]);
+  const halo = M.glow(64, [[0, rgba(C[1], 0.6)], [0.2, rgba(C[1], 0.28)], [0.5, rgba(C[2], 0.08)], [1, rgba(C[2], 0)]]);
+  // a four-pointed glint: long thin rays, fading to their tips
+  const star = M.sprite(160, 160, (x, w) => {
+    const c = w / 2;
+    for (const [len, th, a] of [[c, 2.2, 0.9], [c * 0.62, 1.4, 0.55]]) {
+      for (let k = 0; k < (th > 2 ? 2 : 2); k++) {
+        x.save(); x.translate(c, c); x.rotate(k * Math.PI / 2 + (th > 2 ? 0 : Math.PI / 4));
+        const g = x.createLinearGradient(-len, 0, len, 0);
+        g.addColorStop(0, rgba(C[1], 0)); g.addColorStop(0.5, rgba(C[0], a)); g.addColorStop(1, rgba(C[1], 0));
+        x.fillStyle = g; x.beginPath(); x.moveTo(-len, 0); x.quadraticCurveTo(0, -th, len, 0); x.quadraticCurveTo(0, th, -len, 0); x.fill();
+        x.restore();
+      }
+    }
+    const g = x.createRadialGradient(c, c, 0, c, c, c * 0.22);
+    g.addColorStop(0, rgba(C[0], 1)); g.addColorStop(1, rgba(C[0], 0));
+    x.fillStyle = g; x.fillRect(0, 0, w, w);
+  });
+  // glitter: a tiny facet, a little long, catching the light as it turns
+  const facet = M.sprite(12, 12, (x, w) => {
+    const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    g.addColorStop(0, rgba(C[0], 1)); g.addColorStop(0.45, rgba(C[1], 0.9)); g.addColorStop(1, rgba(C[2], 0));
+    x.fillStyle = g; x.fillRect(0, 0, w, w);
+  });
+
+  // The band of light itself, at s (square-to-band), `a` bright.
+  function sheen(ctx, s, a, width) {
+    if (a <= 0.003) return;
+    const bw = BAND * (width || 1);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+    // a gradient running square to the band: x' = s
+    const x0 = atX(s - bw, H / 2), x1 = atX(s + bw, H / 2);
+    const g = ctx.createLinearGradient(x0, H / 2 - (RTL ? -1 : 1) * 0, x1, H / 2);
+    g.addColorStop(0, rgba(C[2], 0)); g.addColorStop(0.28, rgba(C[1], a * 0.2)); g.addColorStop(0.43, rgba(C[0], a * 0.5));
+    g.addColorStop(0.5, rgba(C[0], a * 0.66)); g.addColorStop(0.57, rgba(C[0], a * 0.5)); g.addColorStop(0.72, rgba(C[1], a * 0.2)); g.addColorStop(1, rgba(C[2], 0));
+    ctx.save();
+    // lean the gradient with the band: shear so that a vertical line in gradient space follows the tilt
+    ctx.transform(1, 0, (RTL ? 1 : -1) * TILT, 1, (RTL ? -1 : 1) * TILT * H / 2, 0);
+    ctx.fillStyle = g; ctx.fillRect(-W, 0, W * 3, H);
+    ctx.restore();
+  }
+
+  // Each sweep's own arrangement: glints and glitter sit where they sit, lit as the band passes.
+  const NG = Math.round(46 * AMOUNT), NF = Math.round(2400 * AMOUNT), NT = Math.round(760 * AMOUNT);
+  const profile = (d, w) => Math.exp(-(d * d) / (2 * w * w));
+
+  M.run((ctx, t) => {
+    ctx.globalCompositeOperation = 'lighter';
+    for (let j = 0; j < SWEEPS; j++) {
+      const tau = ((t - j * GAP - 0.4) % LOOP + LOOP) % LOOP;
+      if (tau > DUR + LIFE) continue;
+      const c = centre(tau), live = ss(0, 0.35, tau) * (1 - ss(DUR - 0.35, DUR, tau));
+      // the sheen: brightest mid-screen, never harsh
+      if (tau <= DUR) sheen(ctx, c, (STYLE === 'sheen' ? 0.34 : STYLE === 'glints' ? 0.26 : 0.2) * live, STYLE === 'glitter' ? 0.7 : 1);
+      if (STYLE === 'glints' && tau <= DUR + 0.6) {
+        for (let k = 0; k < NG; k++) {
+          const x = 40 + rnd(k, 1, j) * (W - 80), y = 40 + rnd(k, 2, j) * (H - 80);
+          const d = across(x, y) - c, b = profile(d, BAND * 0.26);
+          if (b < 0.02) continue;
+          const z = Math.pow(rnd(k, 3, j), 1.8), tw = 0.75 + 0.25 * wave(k, t, 6 + 4 * rnd(k, 4), 1);
+          const a = b * tw * (0.5 + 0.5 * z);
+          M.stamp(ctx, halo, x, y, 70 + 130 * z, 0, 1, a * 0.5);
+          M.stamp(ctx, star, x, y, 60 + 150 * z, (rnd(k, 5, j) - 0.5) * 0.5 + d * 0.0006, 1, a);
+        }
+      }
+      if (STYLE === 'glitter') {
+        // glitter in the band, each facet flashing as it turns to the light
+        if (tau <= DUR + 0.3) {
+          for (let k = 0; k < NF; k++) {
+            const y = rnd(k, 2, j) * H, s = S0 + 120 + rnd(k, 1, j) * (S1 - S0 - 240);
+            const d = s + (rnd(k, 6, j) - 0.5) * BAND * 0.5 - c;
+            const b = profile(d, BAND * 0.22);
+            if (b < 0.03) continue;
+            const x = atX(s, y), ph = (rnd(k, 3, j) + t * (1.5 + 2.5 * rnd(k, 4, j))) % 1;
+            const flash = Math.pow(Math.max(0, Math.sin(TAU * ph)), 6);
+            const a = b * (0.32 + 0.68 * flash);
+            const sz = 5 + 9 * Math.pow(rnd(k, 5, j), 2);
+            M.stamp(ctx, facet, x, y, sz * (0.8 + 0.6 * flash), 0, 1, a);
+            if (flash > 0.85 && rnd(k, 7, j) < 0.18) M.stamp(ctx, star, x, y, 36 + 40 * rnd(k, 8, j), 0.2, 1, a * (flash - 0.85) * 5);
+          }
+        }
+        // and the sparkles it sheds, drifting down and going out
+        for (let k = 0; k < NT; k++) {
+          const f = rnd(k, 11, j), born = f * DUR, age = tau - born;
+          if (age < 0 || age > LIFE) continue;
+          const y0 = rnd(k, 12, j) * H, x0 = atX(centre(born) + (rnd(k, 13, j) - 0.5) * BAND * 0.4, y0);
+          const vx = (rnd(k, 14, j) - 0.5) * 30 + (RTL ? -1 : 1) * 14, vy = 16 + 26 * rnd(k, 15, j);
+          const x = x0 + vx * age + 8 * Math.sin(age * 2.2 + 6 * rnd(k, 16, j)), y = y0 + vy * age + 9 * age * age;
+          const ph = (rnd(k, 17, j) + age * (2 + 3 * rnd(k, 18, j))) % 1;
+          const flash = Math.pow(Math.max(0, Math.sin(TAU * ph)), 4);
+          const a = fade(age / LIFE, 0.05, 0.6) * (0.2 + 0.8 * flash) * 0.85;
+          M.stamp(ctx, facet, x, y, 4 + 6 * rnd(k, 19, j), 0, 1, a);
+          if (flash > 0.92 && rnd(k, 20, j) < 0.12) M.stamp(ctx, star, x, y, 28 + 26 * rnd(k, 21, j), 0.2, 1, a * 0.8);
+        }
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>

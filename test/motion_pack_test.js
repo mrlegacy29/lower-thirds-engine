@@ -123,7 +123,7 @@ const draws = (log) => log.filter(c => /^(drawImage|fill|stroke|fillRect|putImag
   ok('…and its about fits the relay (400 characters: never cut mid-sentence)', typeof man.about === 'string' && man.about.length > 40 && man.about.length <= 400);
   const scenes = Array.isArray(man.scenes) ? man.scenes : [];
   const pages = fs.readdirSync(PACK).filter(f => /\.html$/.test(f)).sort();
-  ok('every page in the pack is a scene, and every scene a page', JSON.stringify(scenes.map(s => s.file).sort()) === JSON.stringify(pages) && pages.length === 10,
+  ok('every page in the pack is a scene, and every scene a page', JSON.stringify(scenes.map(s => s.file).sort()) === JSON.stringify(pages) && pages.length === 14,
     pages.join(','));
   ok('scene files are names the relay serves', scenes.every(s => /^[a-z0-9][a-z0-9._-]{0,80}\.html$/i.test(s.file)));
   ok('every scene has a name and a hint', scenes.every(s => s.name && s.hint));
@@ -180,20 +180,36 @@ const draws = (log) => log.filter(c => /^(drawImage|fill|stroke|fillRect|putImag
       }
       ok(name + ': every choice in pack.json is one the page reads and accepts, with the same default', !bad.length, bad.slice(0, 3).join(' | '));
       ok(name + ': also takes speed= and seed= (motion.js)', P.used.speed && P.used.seed && P.used.loop);
-      const a = P.paint(0), b = P.paint(tool.LOOP), mid = P.paint(tool.LOOP / 3);
-      ok(name + ': draws something', draws(a) > 0 && draws(mid) > 0);
+      // Some pages are clear between moments (a shimmer every 10 s, a wash of light): they are
+      // sampled through the loop, and the moments compared are ones that draw.
+      const a = P.paint(0), b = P.paint(tool.LOOP);
+      const times = [0.7, 2.1, 4.2, 5.6, 7.3, 8.9, 10, 11.8, 13.4, 15.5, 17.2, 19.6, 22.3, 24.1, 26.7, 28.5];
+      const lit = times.map(t => [t, P.paint(t)]).filter(x => draws(x[1]) > 0);
+      ok(name + ': draws something', lit.length >= 2, lit.length + ' of ' + times.length + ' moments');
       const seam = sameDrawing(a, b);
       ok(name + ': the end of the loop is its start, call for call (no jump)', !seam, seam);
-      ok(name + ': …and it moves in between', !!sameDrawing(a, mid));
-      ok(name + ': painting is a function of time alone (repaint t=7.3 = t=7.3)', !sameDrawing(P.paint(7.3), P.paint(7.3)));
+      ok(name + ': …and it moves in between', lit.length >= 2 && !!sameDrawing(lit[0][1], lit[lit.length - 1][1]));
+      const at = lit.length ? lit.reduce((m, x) => draws(x[1]) > draws(m[1]) ? x : m)[0] : 4.2;   // the busiest moment
+      ok(name + ': painting is a function of time alone (repaint t=' + at + ' = t=' + at + ')', !sameDrawing(P.paint(at), P.paint(at)));
       const Q = loadPage(s.file, {});
-      ok(name + ': the same picture on every load', !sameDrawing(P.paint(4.2), Q.paint(4.2)));
+      ok(name + ': the same picture on every load', !sameDrawing(P.paint(at), Q.paint(at)));
       Q.close();
       const R = loadPage(s.file, { seed: 2 });
-      ok(name + ': seed=2 arranges it differently', !!sameDrawing(P.paint(4.2), R.paint(4.2)) && !R.errs.length);
+      ok(name + ': seed=2 arranges it differently', !!sameDrawing(P.paint(at), R.paint(at)) && !R.errs.length);
       R.close();
       if (P.errs.length) errors.push(name + ': ' + P.errs[0]);
     } finally { P.close(); }
+  }
+
+  // Warm light, play=once (to cover a change of shot): one wash when the source is shown, then clear.
+  {
+    const P = loadPage('lightleak.html', { style: 'wash', play: 'once' });
+    const times = [...Array(40)].map((_, i) => i * 0.25);
+    ok('lightleak.html?play=once: its wash plays when the source is shown', times.some(t => draws(P.paint(t)) > 0) && !P.errs.length, P.errs[0]);
+    const real = P.win.performance.now.bind(P.win.performance);
+    P.win.performance.now = () => real() + 60000;
+    ok('…and once it has played, the screen stays clear', times.every(t => draws(P.paint(t)) === 0));
+    P.close();
   }
 
   // every video the tool renders: a page, a query the page reads, and a seamless loop

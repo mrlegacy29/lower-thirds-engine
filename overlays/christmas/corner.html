@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Christmas Eve - Corner countdown</title>
+<!--
+  A small countdown to the start of the service for a corner of the stream, for OBS:
+  see-through, 1920x1080, works offline. Leave it up over the camera before the service; it
+  counts by THIS COMPUTER's clock to a time today (to=, 17:00 by default).
+    - the clock until the last 10 seconds, then the seconds one by one
+    - at zero: "Merry Christmas" (greeting=) with a small gold star, a few gold glints round
+      it, and it fades away a minute later (after=), or stays
+
+  Five looks, plain to rich (style=), the same as the New Year's corner countdown:
+    minimal  the numbers alone, with a hairline and the words over them
+    pill     a slim glass pill with the church medallion
+    card     a small panel: hours, minutes and seconds, each with its word, and the medallion
+    ring     a round dial: the seconds tick away round the rim, the hour as an arc inside it
+    flip     a split-flap clock whose digits fall over as they change
+
+  Rehearse any day: corner.html?rehearse=20 opens 20 seconds before the start.
+
+  style    : minimal / pill / card / ring / flip
+  corner   : tr (top right), tl, br, bl
+  size     : small / medium / large
+  theme    : evergreen (deep pine + gold) or candlelight (midnight navy + gold)
+  tone     : classic / refined - refined is quieter: finer lines, no glow
+  label    : the words over the clock
+  to       : a 24-hour time today (17:00), or midnight
+  greeting : the words at zero
+  logo     : on / off - the church medallion (pill and card); coin : black / white
+  sparkle  : glints (a few gold glints round it at zero) or off
+  after    : stay, or 1 / 5 / 15 - minutes before it fades away once it reaches zero
+  Needs slate.js, slate.css and medallion.js beside it.
+-->
+<link rel="stylesheet" href="slate.css">
+<script src="medallion.js"></script>
+<script src="slate.js"></script>
+<style>
+  /* Gold type, lit from above (the Christmas slates' gold, as the New Year's metal). */
+  :root{--metal:var(--gold);--m1:#fff1c8;--m2:#e3bd62;--m3:#a77a2c;
+    --num:"Segoe UI","Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif}
+  body.candlelight{--m1:#fff4d8;--m2:#e6c47c;--m3:#ab8136}
+  body.refined{--m1:#fbf1d4;--m2:#dcc07c;--m3:#a38245}
+  .metal{background:linear-gradient(180deg,var(--m1) 8%,var(--m2) 52%,var(--m3) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+  canvas.layer{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+  .star{display:inline-block;flex:none;color:var(--gold);filter:drop-shadow(0 0 6px rgba(255,214,140,.55))}
+  .star svg{display:block;width:100%;height:100%}
+  body.refined .star{filter:none}
+  html,body{background:transparent!important}
+  body{font-family:var(--serif);color:var(--ink)}
+  .num{font-family:var(--num);font-weight:400;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+  .w{position:absolute;z-index:3;transform:scale(var(--k,1));transition:opacity 1.6s ease}
+  .w.gone{opacity:0}
+  .v{opacity:0;animation:wIn .9s cubic-bezier(.2,.7,.2,1) .2s forwards}
+  body.c-tr .w{top:60px;right:80px;transform-origin:100% 0}
+  body.c-tl .w{top:60px;left:80px;transform-origin:0 0}
+  body.c-br .w{bottom:60px;right:80px;transform-origin:100% 100%}
+  body.c-bl .w{bottom:60px;left:80px;transform-origin:0 100%}
+  body.c-br .v,body.c-bl .v{animation-name:wInUp}
+  /* (transform, not translate: older OBS builds draw with an older Chromium) */
+  @keyframes wIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+  @keyframes wInUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  body.right .w{text-align:right}
+  .face{position:relative}
+  .lab{white-space:nowrap}
+  .greet{font-style:italic;white-space:nowrap}
+  /* the last 10 seconds: each number lands */
+  .pop{animation:pop .55s cubic-bezier(.2,.9,.25,1.2)}
+  @keyframes pop{from{transform:scale(1.35);opacity:.2}to{transform:scale(1);opacity:1}}
+  /* zero: one swell of light from the clock */
+  .v.cheer .face{animation:cheer 1.8s ease-out}
+  @keyframes cheer{0%{filter:brightness(1)}18%{filter:brightness(1.55) drop-shadow(0 0 26px var(--metal))}100%{filter:brightness(1)}}
+
+  /* The medallion, set in a fine metal ring. */
+  .coin{position:relative;flex:none;width:46px;height:46px;border-radius:50%;
+    box-shadow:0 0 0 1.5px var(--metal),0 3px 8px rgba(0,0,0,.55)}
+  .coin canvas{display:block;width:100%;height:100%;border-radius:50%}
+  body.refined .coin{box-shadow:0 0 0 1px var(--line),0 3px 8px rgba(0,0,0,.5)}
+
+  /* ---------- minimal: the numbers alone ---------- */
+  .st-minimal .face{filter:drop-shadow(0 2px 10px rgba(0,0,0,.55)) drop-shadow(0 0 1.5px rgba(0,0,0,.7))}
+  .st-minimal .lab{font-style:italic;font-size:27px;line-height:1;color:var(--ink)}
+  .st-minimal .hl{display:block;height:1px;width:84px;margin:12px 0 10px;background:linear-gradient(90deg,var(--metal),transparent)}
+  body.right .st-minimal .hl{margin-left:auto;background:linear-gradient(90deg,transparent,var(--metal))}
+  .st-minimal .t{font-size:76px;line-height:1;font-weight:300}
+  .st-minimal .t.last{font-size:112px}
+  .st-minimal .greet{display:block;font-size:50px;line-height:1.05}
+  body.refined .st-minimal .t{font-weight:200}
+
+  /* ---------- pill: glass, the medallion, one line ---------- */
+  .st-pill .face{display:flex;align-items:center;gap:16px;height:68px;padding:0 30px 0 11px;border-radius:34px;
+    background:linear-gradient(180deg,var(--c1),var(--c2));
+    box-shadow:0 12px 34px rgba(0,0,0,.42),0 0 0 1px var(--line),inset 0 1px 0 rgba(255,255,255,.08)}
+  .st-pill.nologo .face{padding-left:30px}
+  .st-pill .lab{font-style:italic;font-size:23px;color:var(--muted)}
+  .st-pill .t{font-size:38px;line-height:1}
+  .st-pill .t.last{font-size:44px}
+  .st-pill .greet{font-size:27px;color:var(--ink)}
+  .st-pill .star{width:22px;height:22px;margin-left:-2px}
+  .st-pill .soon .face,.st-pill.soon .face{box-shadow:0 12px 34px rgba(0,0,0,.42),0 0 0 1px var(--metal),0 0 26px -6px var(--metal),inset 0 1px 0 rgba(255,255,255,.08)}
+  body.refined .st-pill.soon .face{box-shadow:0 12px 34px rgba(0,0,0,.42),0 0 0 1px var(--metal),inset 0 1px 0 rgba(255,255,255,.06)}
+
+  /* ---------- card: a small panel, the units named ---------- */
+  .st-card .face{display:flex;align-items:center;gap:22px;padding:18px 30px 16px 22px;border-radius:6px;text-align:left;
+    background:linear-gradient(180deg,var(--c1),var(--c2));box-shadow:0 18px 44px rgba(0,0,0,.5),0 0 0 1px var(--line)}
+  .st-card .face::after{content:"";position:absolute;inset:6px;border:1px solid var(--line2);border-radius:3px;pointer-events:none}
+  .st-card.nologo .face{padding-left:30px}
+  .st-card .coin{width:74px;height:74px}
+  .st-card .div{align-self:stretch;width:1px;margin:2px 0;background:linear-gradient(180deg,transparent,var(--line),transparent)}
+  .st-card .lab{font-style:italic;font-size:22px;line-height:1;color:var(--metal)}
+  .st-card .groups{display:flex;align-items:flex-start;gap:6px;margin-top:10px}
+  .st-card .g{display:flex;flex-direction:column;align-items:center}
+  .st-card .g b{font-size:56px;line-height:1;font-weight:300}
+  .st-card .g small{font-size:11.5px;letter-spacing:.24em;margin-right:-.24em;text-transform:uppercase;color:var(--muted);margin-top:7px}
+  .st-card .colon{font-family:var(--num);font-weight:300;font-size:42px;line-height:52px;color:var(--line)}
+  .st-card .big{font-size:84px;line-height:1;font-weight:300;margin-top:6px;min-width:212px;text-align:center}
+  .st-card .body{display:flex;flex-direction:column;align-items:center}
+  .st-card .star{width:26px;height:26px;margin-bottom:8px}
+  .st-card .greet{display:block;font-size:38px;line-height:1.1;padding:0 6px}
+  .st-card.soon .face{box-shadow:0 18px 44px rgba(0,0,0,.5),0 0 0 1px var(--metal),0 0 30px -8px var(--metal)}
+  body.refined .st-card.soon .face{box-shadow:0 18px 44px rgba(0,0,0,.5),0 0 0 1px var(--metal)}
+
+  /* ---------- ring: a round dial ---------- */
+  .st-ring .face{width:236px;height:236px;border-radius:50%;
+    background:radial-gradient(circle at 50% 34%,var(--c1),var(--c2) 74%);box-shadow:0 16px 40px rgba(0,0,0,.5),0 0 0 1px var(--line)}
+  .st-ring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .st-ring .tk{stroke:var(--line2);stroke-width:2;stroke-linecap:round;transition:stroke .3s}
+  .st-ring .tk.q{stroke-width:2.6}
+  .st-ring .tk.on{stroke:var(--metal)}
+  .st-ring .trk{fill:none;stroke:var(--line2);stroke-width:3}
+  .st-ring .arc{fill:none;stroke:var(--metal);stroke-width:3;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+  .st-ring .ticks{transform-origin:118px 118px}
+  .st-ring .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .st-ring .lab{font-style:italic;font-size:17px;color:var(--muted)}
+  .st-ring .t{line-height:1;margin-top:7px;font-weight:300}
+  .st-ring .star{width:30px;height:30px;margin-bottom:10px}
+  .st-ring .greet{display:block;font-size:30px;line-height:1.08;white-space:normal;max-width:170px}
+  .st-ring.new .ticks{animation:turn 24s linear infinite}
+  @keyframes turn{to{transform:rotate(360deg)}}
+
+  /* ---------- flip: a split-flap clock ---------- */
+  .st-flip .lab{font-style:italic;font-size:25px;line-height:1;color:var(--ink);margin-bottom:12px;
+    filter:drop-shadow(0 2px 8px rgba(0,0,0,.7))}
+  .st-flip .row{display:flex;gap:16px;align-items:flex-start;max-height:140px;transition:opacity .8s ease,max-height .9s ease .5s}
+  .st-flip .row.out{opacity:0;max-height:0}
+  .st-flip .lab{transition:font-size .9s ease .5s,margin .9s ease .5s}
+  .st-flip.new .lab{font-size:40px;margin-bottom:0}
+  body.right .st-flip .row{justify-content:flex-end}
+  .st-flip .pair{display:flex;flex-direction:column;align-items:center}
+  .st-flip .tiles{display:flex;gap:4px}
+  .st-flip .pair small{font-size:11.5px;letter-spacing:.24em;margin-right:-.24em;text-transform:uppercase;color:var(--muted);margin-top:9px;
+    filter:drop-shadow(0 1px 4px rgba(0,0,0,.8))}
+  .tile{--th:72px;position:relative;width:52px;height:var(--th);perspective:300px;border-radius:7px;
+    box-shadow:0 10px 22px rgba(0,0,0,.5),0 0 0 1px var(--line)}
+  .tile .h{position:absolute;left:0;right:0;height:50%;overflow:hidden;backface-visibility:hidden;
+    background:linear-gradient(180deg,var(--c1),var(--c2) 200%)}
+  .tile .up,.tile .fu{top:0;border-radius:7px 7px 0 0}
+  .tile .dn,.tile .fd{bottom:0;border-radius:0 0 7px 7px;background:linear-gradient(180deg,var(--c2) -100%,var(--c2) 100%)}
+  .tile b{position:absolute;left:0;right:0;height:var(--th);line-height:var(--th);text-align:center;
+    font-family:var(--num);font-weight:400;font-size:54px;font-variant-numeric:tabular-nums lining-nums;filter:none}
+  .tile .dn b,.tile .fd b{top:calc(var(--th) / -2)}
+  .tile .up b,.tile .fu b{top:0}
+  .tile .fu{z-index:2;transform-origin:50% 100%}
+  .tile .fd{z-index:2;transform-origin:50% 0;transform:rotateX(90deg)}
+  .tile.go .fu{animation:fu .25s ease-in forwards}
+  .tile.go .fd{animation:fd .25s ease-out .25s forwards}
+  @keyframes fu{to{transform:rotateX(-90deg)}}
+  @keyframes fd{from{transform:rotateX(90deg)}to{transform:rotateX(0)}}
+  .tile::after{content:"";position:absolute;left:0;right:0;top:calc(50% - .5px);height:1px;background:rgba(0,0,0,.65);z-index:3}
+  .st-flip.soon .tile{box-shadow:0 10px 22px rgba(0,0,0,.5),0 0 0 1px var(--metal)}
+</style>
+</head>
+<body>
+<div class="w" id="w"><div class="v" id="v"><div class="face" id="face"></div></div></div>
+
+<script>
+/* ===================== SETTINGS - edit these ===================== */
+const SETTINGS = {
+  style:    "pill",                          // "minimal", "pill", "card", "ring" or "flip"
+  corner:   "tr",                            // "tr" top right, "tl" top left, "br", "bl"
+  size:     "medium",                        // "small", "medium" or "large"
+  theme:    "evergreen",                     // "evergreen" or "candlelight"
+  tone:     "classic",                       // "classic" or "refined" (quieter)
+  label:    "Service starts in",             // the words over the clock
+  to:       "17:00",                         // a 24-hour time today, or "midnight"
+  greeting: "Merry Christmas",               // the words at zero
+  logo:     "on",                            // the church medallion (pill and card)
+  coin:     "black",                         // "black" or "white"
+  sparkle:  "glints",                        // at zero: "glints" or "off"
+  after:    "1",                             // at zero: "stay", or minutes until it fades: "1", "5", "15"
+  rehearse: "",                              // seconds before zero to start at ("" = the real time)
+};
+/* ================================================================= */
+
+const S = Slate.settings(SETTINGS);
+S.bg = "clear"; S.frame = "none"; S.snow = "off";   // a corner piece: always see-through
+Slate.setup();
+const $ = (id) => document.getElementById(id);
+// the star of Bethlehem: four points, the lower one longest
+const STAR = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l1.3 8.7L20 10.5l-6.7 1.8L12 24l-1.3-11.7L4 10.5l6.7-1.8z"/></svg>';
+const STYLES = ["minimal", "pill", "card", "ring", "flip"];
+const STYLE = STYLES.includes(S.style) ? S.style : "pill";
+const CORNER = ["tr", "tl", "br", "bl"].includes(S.corner) ? S.corner : "tr";
+document.body.classList.add("c-" + CORNER);
+if (CORNER[1] === "r") document.body.classList.add("right");
+$("w").style.setProperty("--k", { small: 0.78, medium: 1, large: 1.3 }[S.size] || 1);
+const V = $("v"), F = $("face");
+V.classList.add("st-" + STYLE);
+
+// What it counts to: a time today, or the coming midnight. Rehearse opens that many seconds before.
+const C = (() => {
+  const opened = Date.now(), t = new Date(opened);
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(S.to || "").trim());
+  if (m) t.setHours(+m[1], +m[2], 0, 0); else t.setHours(24, 0, 0, 0);
+  const n = String(S.rehearse || "").trim();
+  const offset = /^\d+(\.\d+)?$/.test(n) ? t.getTime() - Math.min(86400 * 400, +n) * 1000 - opened : 0;
+  return { target: t.getTime(), offset, now: () => Date.now() + offset };
+})();
+const LOGO = S.logo !== "off" && (STYLE === "pill" || STYLE === "card");
+if (!LOGO) V.classList.add("nologo");
+
+const pad = (n) => (n < 10 ? "0" : "") + n;
+// hours (all of them), minutes and seconds left
+const hms = (left) => { const s = Math.max(0, Math.ceil(left)); return [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60]; };
+const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+function coin() {
+  const c = mk("span", "coin"), cv = document.createElement("canvas");
+  cv.width = cv.height = STYLE === "card" ? 148 : 92;
+  c.appendChild(cv);
+  if (window.Medallion) Medallion.mount(cv, { finish: S.coin === "white" ? "white" : "black" });
+  return c;
+}
+function star() { const s = mk("span", "star"); s.innerHTML = STAR; return s; }
+function pop(el) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+
+/* ---- each look: build it, then count(left), last(n) for the final ten, and hello() at zero ---- */
+const LOOKS = {
+  minimal() {
+    const lab = mk("div", "lab", S.label), hl = mk("span", "hl"), t = mk("div", "t num metal");
+    F.append(lab, hl, t);
+    return {
+      count(left) { t.textContent = Slate.clock(left); },
+      last(n) { t.classList.add("last"); t.textContent = n; pop(t); },
+      hello() { F.textContent = ""; F.append(mk("span", "greet", S.greeting), mk("span", "hl")); },
+    };
+  },
+  pill() {
+    if (LOGO) F.append(coin());
+    const lab = mk("span", "lab", S.label), t = mk("span", "t num metal");
+    F.append(lab, t);
+    return {
+      count(left) { t.textContent = Slate.clock(left); },
+      last(n) { t.classList.add("last"); t.textContent = n; pop(t); },
+      hello() { lab.className = "greet"; lab.textContent = S.greeting; t.replaceWith(star()); },
+    };
+  },
+  card() {
+    if (LOGO) F.append(coin(), mk("span", "div"));
+    const box = mk("div", "body"), lab = mk("div", "lab", S.label), groups = mk("div", "groups");
+    const cells = ["hours", "minutes", "seconds"].map((w, i) => {
+      if (i) groups.append(mk("span", "colon", ":"));
+      const g = mk("span", "g"), b = mk("b", "num metal");
+      g.append(b, mk("small", "", w)); groups.append(g);
+      return b;
+    });
+    box.append(lab, groups); F.append(box);
+    let big = null;
+    return {
+      count(left) { hms(left).forEach((v, i) => { const s = pad(v); if (cells[i].textContent !== s) cells[i].textContent = s; }); },
+      last(n) { if (!big) { groups.replaceWith(big = mk("div", "big num metal")); } big.textContent = n; pop(big); },
+      hello() { box.textContent = ""; box.append(star(), mk("span", "greet", S.greeting)); },
+    };
+  },
+  ring() {
+    const NS = "http://www.w3.org/2000/svg", R = 118;
+    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 236 236");
+    const ticks = document.createElementNS(NS, "g"); ticks.setAttribute("class", "ticks");
+    const tk = [];
+    for (let i = 0; i < 60; i++) {
+      const a = i / 60 * Math.PI * 2, q = i % 5 === 0, r0 = q ? 99 : 103, r1 = 111;
+      const l = document.createElementNS(NS, "line");
+      l.setAttribute("x1", R + Math.sin(a) * r0); l.setAttribute("y1", R - Math.cos(a) * r0);
+      l.setAttribute("x2", R + Math.sin(a) * r1); l.setAttribute("y2", R - Math.cos(a) * r1);
+      l.setAttribute("class", "tk" + (q ? " q" : ""));
+      ticks.appendChild(l); tk.push(l);
+    }
+    const circ = 2 * Math.PI * 90;
+    const trk = document.createElementNS(NS, "circle"), arc = document.createElementNS(NS, "circle");
+    [trk, arc].forEach((c) => { c.setAttribute("cx", R); c.setAttribute("cy", R); c.setAttribute("r", 90); });
+    trk.setAttribute("class", "trk"); arc.setAttribute("class", "arc");
+    arc.setAttribute("stroke-dasharray", circ.toFixed(1)); arc.setAttribute("transform", "rotate(-90 118 118)");
+    svg.append(ticks, trk, arc);
+    const ctr = mk("div", "ctr"), lab = mk("div", "lab", S.label), t = mk("div", "t num metal");
+    ctr.append(lab, t); F.append(svg, ctr);
+    let lit = -1;
+    const light = (n) => { if (n === lit) return; lit = n; tk.forEach((l, i) => l.classList.toggle("on", i < n)); };
+    const size = (s) => { t.style.fontSize = (s.length <= 2 ? 92 : s.length <= 5 ? 52 : s.length <= 7 ? 42 : 36) + "px"; };
+    return {
+      count(left) {
+        const s = Slate.clock(left); if (t.textContent !== s) { t.textContent = s; size(s); }
+        const secs = Math.max(0, Math.ceil(left));
+        light(secs % 60 || 60);
+        // the hour as an arc: what is left of it, emptying towards the top
+        const frac = (Math.max(0, left) % 3600) / 3600;
+        arc.setAttribute("stroke-dashoffset", (circ * (1 - (left >= 3600 && frac === 0 ? 1 : frac))).toFixed(1));
+      },
+      last(n) { lab.hidden = true; t.textContent = n; size(String(n)); pop(t); light(n); arc.setAttribute("stroke-dashoffset", (circ * (1 - n / 3600)).toFixed(1)); },
+      hello() {
+        V.classList.add("new"); light(60); arc.setAttribute("stroke-dashoffset", "0");
+        ctr.textContent = ""; ctr.append(star(), mk("span", "greet", S.greeting));
+      },
+    };
+  },
+  flip() {
+    const lab = mk("div", "lab", S.label), row = mk("div", "row");
+    F.append(lab, row);
+    const tile = (ch) => {
+      const el = mk("span", "tile"), parts = {};
+      ["up", "dn", "fu", "fd"].forEach((k) => { const h = mk("span", "h " + k), b = mk("b", "metal", ch); h.appendChild(b); el.appendChild(h); parts[k] = b; });
+      return { el, ch, parts, tm: 0 };
+    };
+    const set = (T, ch, quiet) => {
+      if (T.ch === ch) return;
+      const old = T.ch; T.ch = ch;
+      const p = T.parts;
+      if (quiet) { p.up.textContent = p.dn.textContent = p.fu.textContent = p.fd.textContent = ch; return; }
+      p.up.textContent = ch; p.fd.textContent = ch; p.fu.textContent = old; p.dn.textContent = old;
+      T.el.classList.remove("go"); void T.el.offsetWidth; T.el.classList.add("go");
+      clearTimeout(T.tm);
+      T.tm = setTimeout(() => { p.dn.textContent = ch; p.fu.textContent = ch; T.el.classList.remove("go"); }, 520);
+    };
+    let tiles = [], shape = "";
+    const lay = (groups) => {   // groups: [[digits, word], ...]
+      const key = groups.map((g) => g[0].length + g[1]).join();
+      if (key === shape) return; shape = key;
+      row.textContent = ""; tiles = [];
+      groups.forEach(([d, w]) => {
+        const p = mk("span", "pair"), ts = mk("span", "tiles");
+        for (const ch of d) { const T = tile(ch); ts.appendChild(T.el); tiles.push(T); }
+        p.appendChild(ts); if (w) p.appendChild(mk("small", "", w)); row.appendChild(p);
+      });
+    };
+    let first = true;
+    return {
+      count(left) {
+        const [h, m, s] = hms(left);
+        const g = [[pad(h), "hours"], [pad(m), "minutes"], [pad(s), "seconds"]];
+        lay(g);
+        g.map((x) => x[0]).join("").split("").forEach((ch, i) => set(tiles[i], ch, first));
+        first = false;
+      },
+      last(n) { this.count(n); },
+      hello() {
+        // the tiles fold away and the words take their place
+        V.classList.add("new"); lab.textContent = S.greeting; row.classList.add("out");
+      },
+    };
+  },
+};
+const L = LOOKS[STYLE]();
+
+/* ---- the glints at zero: a few soft bursts of gold round the clock, drifting down ---- */
+const GLINTS = {
+  evergreen: ["#f3d68c", "#fff3d6", "#e8c060", "#ffffff"],
+  candlelight: ["#f6dd9a", "#fff6e2", "#ffcf86", "#dfe6ff"],
+};
+function sparkle() {
+  if (S.sparkle === "off") return;
+  const c = document.createElement("canvas");
+  c.width = 1920; c.height = 1080; c.className = "layer"; c.style.zIndex = 2;
+  document.body.appendChild(c);
+  const g = c.getContext("2d"), pal = GLINTS[S.theme] || GLINTS.evergreen;
+  const dot = pal.map((col) => {
+    const s = document.createElement("canvas"); s.width = s.height = 32;
+    const x = s.getContext("2d"), r = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    r.addColorStop(0, "#ffffff"); r.addColorStop(0.22, col); r.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = r; x.fillRect(0, 0, 32, 32); return s;
+  });
+  // a four-point glint for the brightest few
+  const cross = (() => {
+    const s = document.createElement("canvas"); s.width = s.height = 64;
+    const x = s.getContext("2d");
+    for (const [w, h] of [[64, 3], [3, 64]]) {
+      const r = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      r.addColorStop(0, "rgba(255,250,235,1)"); r.addColorStop(0.5, "rgba(255,224,150,.35)"); r.addColorStop(1, "rgba(255,224,150,0)");
+      x.fillStyle = r; x.fillRect(32 - w / 2, 32 - h / 2, w, h);
+    }
+    return s;
+  })();
+  const box = F.getBoundingClientRect(), ox = box.left + box.width / 2, oy = box.top + box.height / 2;
+  const rx = box.width / 2, ry = box.height / 2;
+  const k = S.tone === "refined" ? 0.6 : 1, P = [];
+  const burst = (n) => {
+    for (let i = 0; i < Math.round(n * k); i++) {
+      // from round the edge of the clock, outwards and a little up, then a slow fall
+      const a = Math.random() * Math.PI * 2, sp = 50 + Math.random() * 170;
+      const x = ox + Math.cos(a) * rx * (0.7 + 0.4 * Math.random()), y = oy + Math.sin(a) * ry * (0.7 + 0.4 * Math.random());
+      P.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.7 - 40, age: 0, life: 1.6 + Math.random() * 1.8,
+        s: 5 + Math.random() * 7, im: dot[i % dot.length], tw: Math.random() * 6, hot: Math.random() < 0.1 });
+    }
+  };
+  [[0, 40], [0.7, 26], [1.6, 18]].forEach(([t, n]) => setTimeout(() => burst(n), t * 1000));
+  let last = performance.now(), quiet = 0;
+  (function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    g.clearRect(0, 0, 1920, 1080);
+    g.globalCompositeOperation = "lighter";
+    for (let i = P.length - 1; i >= 0; i--) {
+      const p = P[i]; p.age += dt;
+      if (p.age >= p.life) { P.splice(i, 1); continue; }
+      const drag = Math.exp(-2.4 * dt);
+      p.vx *= drag; p.vy = p.vy * drag + 60 * dt;
+      p.x += p.vx * dt + Math.sin(p.tw + p.age * 2) * 8 * dt; p.y += p.vy * dt;
+      const f = 1 - p.age / p.life, a = Math.min(1, p.age * 6) * Math.pow(f, 1.2) * (0.6 + 0.4 * Math.sin(p.tw + p.age * 14));
+      g.globalAlpha = a; const s = p.s * (0.6 + 0.4 * f);
+      g.drawImage(p.im, p.x - s, p.y - s, s * 2, s * 2);
+      if (p.hot) { const q = s * 3.2; g.globalAlpha = a * 0.8; g.drawImage(cross, p.x - q, p.y - q, q * 2, q * 2); }
+    }
+    g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+    quiet = P.length ? 0 : quiet + dt;
+    if (quiet < 3) requestAnimationFrame(frame); else c.remove();
+  })(last);
+}
+
+/* ---- the clock ---- */
+let phase = "", lastN = 0;
+function tick() {
+  const left = (C.target - C.now()) / 1000;
+  const p = left > 10 ? "count" : left > 0 ? "last" : "new";
+  V.classList.toggle("soon", left > 0 && left <= 60);
+  if (p === "count") L.count(left);
+  else if (p === "last") { const n = Math.ceil(left); if (n !== lastN) { lastN = n; L.last(n); } }
+  else if (phase !== "new") {
+    L.hello();
+    // a page opened long after zero just says it; the moment itself gets the glints
+    if (left > -30) { sparkle(); V.classList.add("cheer"); }
+    const mins = +S.after;
+    if (mins > 0) setTimeout(() => $("w").classList.add("gone"), Math.max(0, mins * 60000 + left * 1000));
+  }
+  phase = p;
+  return { phase: p, left };
+}
+window.Corner = { tick, target: C.target, now: C.now, style: STYLE };
+tick(); setInterval(tick, 100);
+</script>
+</body>
+</html>
