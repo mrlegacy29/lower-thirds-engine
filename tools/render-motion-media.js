@@ -39,7 +39,7 @@ const THUMBS = path.join(PACK, 'thumbs');
 const FFMPEG = process.env.LT_FFMPEG || 'ffmpeg';
 const W = 1920, H = 1080, FPS = 30;
 const LOOP = 30;              // seconds: every page's default loop (motion.js LOOP)
-const THUMB_AT = 3;           // seconds in: the moment each thumbnail shows
+const THUMB_AT = 3;           // seconds in: the moment each thumbnail shows (an item's `at` moves it)
 
 const arg = (k, d) => { const a = process.argv.find((x) => x === '--' + k || x.startsWith('--' + k + '=')); return a ? (a.includes('=') ? a.slice(a.indexOf('=') + 1) : true) : d; };
 
@@ -49,13 +49,14 @@ const arg = (k, d) => { const a = process.argv.find((x) => x === '--' + k || x.s
 const FILL = {
   'snow.html': '255,252,245', 'flakes.html': '236,246,255', 'particles.html': '255,244,225', 'rain.html': '228,236,246',
   'haze.html': '236,240,245', 'fireflies.html': '255,200,80', 'motes.html': '255,244,224', 'leaves.html': '214,124,56',
-  'candles.html': '255,190,100', 'fireworks.html': '255,214,150',
+  'candles.html': '255,190,100', 'fireworks.html': '255,214,150', 'candle.html': '255,190,100',
+  'shimmer.html': '255,226,160', 'lightleak.html': '255,190,120', 'stardust.html': '255,228,170',
 };
 
 // The list of videos. `id` names the files and the bin entries; `crf` trades size for detail
 // (VP9: higher = smaller): the busy ones (heavy rain, blizzard) get a little more squeeze.
 function items() {
-  const v = (id, group, name, page, q, crf, fill) => ({ id, group, name, page, q, crf: crf || 30, fill: fill || FILL[page] });
+  const v = (id, group, name, page, q, crf, fill, at) => ({ id, group, name, page, q, crf: crf || 30, fill: fill || FILL[page], at: at || THUMB_AT });
   return [
     v('snow-flurries', 'Snow', 'Snowfall \u2014 flurries', 'snow.html', { amount: 'flurries' }),
     v('snow-light', 'Snow', 'Snowfall \u2014 light', 'snow.html', { amount: 'light' }),
@@ -102,6 +103,24 @@ function items() {
     v('fireworks-crackle', 'Fireworks', 'Fireworks \u2014 crackle & glitter', 'fireworks.html', { style: 'crackle' }, 34),
     v('fireworks-edges', 'Fireworks', 'Fireworks \u2014 at the sides only', 'fireworks.html', { style: 'edges' }, 33),
     v('fireworks-finale', 'Fireworks', 'Fireworks \u2014 finale', 'fireworks.html', { style: 'finale' }, 35),
+    v('candle-flame', 'Corner candle', 'Corner candle \u2014 the flame alone', 'candle.html', { style: 'flame' }, 32),
+    v('candle-taper', 'Corner candle', 'Corner candle \u2014 a taper', 'candle.html', { style: 'taper' }, 32),
+    v('candle-pillar', 'Corner candle', 'Corner candle \u2014 a church candle', 'candle.html', { style: 'pillar' }, 32),
+    v('candle-trio', 'Corner candle', 'Corner candle \u2014 three candles', 'candle.html', { style: 'trio' }, 32),
+    v('candle-wreath', 'Corner candle', 'Corner candle \u2014 in a wreath', 'candle.html', { style: 'wreath' }, 32),
+    v('shimmer-sheen', 'Glitter shimmer', 'Shimmer \u2014 a soft sheen, gold', 'shimmer.html', { style: 'sheen' }, 32, null, 1.8),
+    v('shimmer-glints', 'Glitter shimmer', 'Shimmer \u2014 sheen and glints, gold', 'shimmer.html', { style: 'glints' }, 32, null, 1.8),
+    v('shimmer-glitter', 'Glitter shimmer', 'Shimmer \u2014 a sweep of glitter, gold', 'shimmer.html', { style: 'glitter' }, 33, null, 1.8),
+    v('shimmer-silver', 'Glitter shimmer', 'Shimmer \u2014 sheen and glints, silver', 'shimmer.html', { style: 'glints', color: 'silver' }, 32, '236,240,248', 1.8),
+    v('light-edges', 'Warm light', 'Warm light \u2014 a glow at the edges', 'lightleak.html', { style: 'edges' }, 32),
+    v('light-leaks', 'Warm light', 'Warm light \u2014 drifting light leaks', 'lightleak.html', { style: 'leaks' }, 32),
+    v('light-leaks-rose', 'Warm light', 'Warm light \u2014 light leaks, amber & rose', 'lightleak.html', { style: 'leaks', color: 'rose' }, 32, '255,170,150'),
+    v('light-wash', 'Warm light', 'Warm light \u2014 a wash every 10 seconds', 'lightleak.html', { style: 'wash' }, 32, null, 1.2),
+    v('light-flare', 'Warm light', 'Warm light \u2014 a sweep of light', 'lightleak.html', { style: 'flare' }, 32, null, 1.5),
+    v('stardust-dust', 'Star dust', 'Star dust \u2014 fine dust along the top', 'stardust.html', { style: 'dust' }, 32),
+    v('stardust-garland', 'Star dust', 'Star dust \u2014 a garland of light', 'stardust.html', { style: 'garland' }, 32),
+    v('stardust-ribbon', 'Star dust', 'Star dust \u2014 a ribbon of stars', 'stardust.html', { style: 'ribbon' }, 33),
+    v('stardust-both', 'Star dust', 'Star dust \u2014 top and bottom, silver', 'stardust.html', { style: 'garland', edge: 'both', color: 'silver' }, 32, '236,240,248'),
   ];
 }
 
@@ -191,7 +210,10 @@ async function renderItem(browser, it, outDir, opts) {
     // The seam: the picture one whole loop on must be the picture at the start.
     const seam = await page.evaluate(() => window.__motion.seam());
     if (seam.max > 0) throw new Error(it.id + ': the loop would jump (' + seam.diff + ' pixels differ at ' + LOOP + ' s, by up to ' + seam.max + ')');
-    if (!seam.lit) throw new Error(it.id + ': the page draws nothing');
+    // (a page that is clear between sweeps is checked at its thumbnail's moment instead)
+    const lit = seam.lit || await page.evaluate((t) => { const c = document.getElementById('motion'); window.__motion.paint(t);
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let j = 3; j < d.length; j += 4) if (d[j]) return 1; return 0; }, it.at);
+    if (!lit) throw new Error(it.id + ': the page draws nothing');
     if (errors.length) throw new Error(it.id + ': ' + errors[0]);
     const file = path.join(outDir, 'motion-' + it.id + '.webm');
     const still = path.join(outDir, '.thumb-' + it.id + '.png');
@@ -201,7 +223,7 @@ async function renderItem(browser, it, outDir, opts) {
     for (let i = 0; i < n; i++) {
       await page.evaluate((ms) => window.__lt.to(ms), (i * 1000) / FPS);
       const buf = await shot(cdp);
-      if (i === THUMB_AT * FPS) fs.writeFileSync(still, buf);
+      if (i === Math.round(it.at * FPS)) fs.writeFileSync(still, buf);
       await enc.write(buf);
       if (opts.progress && i && i % (FPS * 10) === 0) console.log('  [' + it.id + '] ' + Math.round(i / n * 100) + '%  ' + ((Date.now() - t0) / i).toFixed(0) + ' ms/frame');
     }
@@ -217,7 +239,8 @@ async function renderItem(browser, it, outDir, opts) {
 // fog show (a see-through picture alone would look empty). Shrunk to 320x180, a 3 px snowflake
 // or raindrop would vanish, so for the groups made of small specks each speck is first grown
 // a little (ffmpeg's dilation, `grow` times): the thumbnail reads as the effect, not as noise.
-const GROW = { Snow: 2, Snowflakes: 1, Particles: 2, Rain: 2, Fireflies: 2, 'Dust, embers & glitter': 2, Candlelight: 1, Fireworks: 1 };
+const GROW = { Snow: 2, Snowflakes: 1, Particles: 2, Rain: 2, Fireflies: 2, 'Dust, embers & glitter': 2, Candlelight: 1, Fireworks: 1,
+  'Glitter shimmer': 1, 'Star dust': 2 };
 function thumb(src, dst, grow) {
   const pre = '[0]format=rgba' + ',dilation'.repeat(grow || 0) + '[o];';
   execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', src, '-f', 'lavfi', '-i', 'color=c=0x1d2230:s=' + W + 'x' + H,

@@ -113,14 +113,17 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     ok('/packs lists every Christmas look file, each with its own name',
        !!xm && JSON.stringify(xm.looks.map(l => l.file)) === JSON.stringify(lookFiles) &&
        xm.looks.every(l => l.name === JSON.parse(fs.readFileSync(path.join(LOOK_DIR, l.file), 'utf8')).name));
-    ok('/packs lists the eight OBS scenes, in service order', !!xm && xm.scenes.map(s => s.file).join() === 'frame.html,preservice.html,welcome.html,countdown.html,candlelight.html,postservice.html,closing.html,snowfall.html');
+    ok('/packs lists the nine OBS scenes, in service order', !!xm && xm.scenes.map(s => s.file).join() === 'frame.html,preservice.html,welcome.html,countdown.html,corner.html,candlelight.html,postservice.html,closing.html,snowfall.html');
+    ok('every pack\'s description fits the 400 characters /packs gives it (never cut mid-sentence)',
+       !!j && j.packs.length >= 3 && j.packs.every(p => { const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'overlays', p.id, 'pack.json'), 'utf8')); return m.about.length <= 400 && p.about === m.about; }));
     // The New Year's Eve pack rides the same routes (test/newyear_test.js checks its content).
     const ny = j && j.packs.find(p => p.id === 'newyear');
     const nyFiles = fs.readdirSync(path.join(ROOT, 'looks', 'newyear')).filter(f => f.endsWith('.json')).sort();
-    ok('/packs lists the New Year\'s Eve pack after Christmas, with its 30 looks and eight scenes', !!ny && ny.name === "New Year's Eve" &&
+    ok('/packs lists the New Year\'s Eve pack after Christmas, with its 30 looks and eleven scenes', !!ny && ny.name === "New Year's Eve" &&
        j.packs.findIndex(p => p.id === 'christmas') < j.packs.findIndex(p => p.id === 'newyear') &&
-       JSON.stringify(ny.looks.map(l => l.file)) === JSON.stringify(nyFiles) && nyFiles.length === 30 && ny.scenes.length === 8);
-    for (const f of ['frame.html', 'midnight.html', 'countdown.html', 'preservice.html', 'postservice.html', 'backdrop.html', 'celebrate.html', 'corner.html']) {
+       JSON.stringify(ny.looks.map(l => l.file)) === JSON.stringify(nyFiles) && nyFiles.length === 30 && ny.scenes.length === 11);
+    for (const f of ['frame.html', 'midnight.html', 'countdown.html', 'preservice.html', 'postservice.html', 'backdrop.html', 'celebrate.html', 'corner.html',
+      'yearflip.html', 'cannons.html', 'balloons.html']) {
       const x = await get(port, '/overlays/newyear/' + f);
       ok('serves overlays/newyear/' + f + ', sandboxed', x.status === 200 && /sandbox allow-scripts/.test(x.headers['content-security-policy'] || ''));
     }
@@ -141,7 +144,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     const js = await get(port, '/overlays/christmas/medallion.js', { 'Sec-Fetch-Site': 'cross-site', Origin: 'null' });
     ok('medallion.js loads for the sandboxed page (cross-site, Origin null)', js.status === 200 &&
        /^text\/javascript/.test(js.headers['content-type']) && js.body === fs.readFileSync(path.join(OVL_DIR, 'medallion.js'), 'utf8'));
-    for (const f of ['welcome.html', 'closing.html', 'snowfall.html', 'countdown.html', 'preservice.html', 'candlelight.html', 'postservice.html']) {
+    for (const f of ['welcome.html', 'closing.html', 'snowfall.html', 'countdown.html', 'preservice.html', 'candlelight.html', 'postservice.html', 'corner.html']) {
       const x = await get(port, '/overlays/christmas/' + f);
       ok('serves overlays/christmas/' + f, x.status === 200 && /sandbox allow-scripts/.test(x.headers['content-security-policy'] || ''));
     }
@@ -315,6 +318,77 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     }
     const snow = man.scenes.find(s => s.file === 'snowfall.html');
     ok('snowfall amounts are numbers', opts(snow, 'amount').every(v => /^\d+$/.test(v)));
+    {
+      // The corner countdown to the start of the service: its manifest against its own settings.
+      const cs = man.scenes.find(s => s.file === 'corner.html');
+      const src = fs.readFileSync(path.join(OVL_DIR, 'corner.html'), 'utf8');
+      const i = src.indexOf('const SETTINGS = {'); const body = src.slice(i, src.indexOf('};', i));
+      const SET = {}; for (const m of body.matchAll(/^\s+(\w+):\s+"([^"]*)"/gm)) SET[m[1]] = m[2];
+      ok('corner.html: every choice is one of its settings, with its default first or named', !!cs && cs.params.every(p => p.key in SET &&
+         String(p.default != null ? p.default : p.options[0][0]) === SET[p.key]));
+      ok('corner.html: counts to 17:00 (5 PM) and says Merry Christmas at zero', SET.to === '17:00' && SET.greeting === 'Merry Christmas' &&
+         SET.label === 'Service starts in');
+      const re = new RegExp(cs.params.find(p => p.key === 'to').pattern);
+      ok('corner.html: "count to" takes a 24-hour time or midnight', re.test('17:00') && re.test('9:30') && re.test('midnight') && !re.test('5pm') && !re.test('24:00'));
+      ok('corner.html: five looks, plain to rich; both colours; the medallion only for the looks that carry it',
+         opts(cs, 'style').join() === 'minimal,pill,card,ring,flip' && opts(cs, 'theme').join() === 'evergreen,candlelight' &&
+         JSON.stringify(cs.params.find(p => p.key === 'logo').when) === '{"style":["pill","card"]}');
+    }
+  }
+
+  /* ============================ the corner countdown, on a clock the test moves ============================ */
+  {
+    const fake2d = () => new Proxy({}, { get: (o, k) => k in o ? o[k] : k === 'measureText' ? () => ({ width: 0 })
+      : k === 'getImageData' || k === 'createImageData' ? (a, b, w, h) => ({ data: new Uint8ClampedArray(4 * (w || 1) * (h || 1)) })
+      : () => ({ addColorStop() {} }), set: (o, k, v) => { o[k] = v; return true; } });
+    const open = async (query, clock) => {
+      const errs = [];
+      const full = path.join(OVL_DIR, 'corner.html');
+      const vc = new (require('jsdom').VirtualConsole)();
+      vc.on('jsdomError', (e) => { if (!/Not implemented/.test(e.message)) errs.push(e.message); });
+      const dom = await JSDOM.fromFile(full, { url: 'file://' + full + (query ? '?' + query : ''), runScripts: 'dangerously', resources: 'usable',
+        pretendToBeVisual: true, virtualConsole: vc,
+        beforeParse(w) { w.Date.now = () => clock.t; w.HTMLCanvasElement.prototype.getContext = function (k) { return k === '2d' ? fake2d() : null; }; } });
+      await new Promise((r) => { if (dom.window.document.readyState === 'complete') r(); else dom.window.addEventListener('load', r); });
+      await sleep(30);
+      return { W: dom.window, D: dom.window.document, errs, q: (sel) => dom.window.document.querySelector(sel), close: () => dom.window.close() };
+    };
+    const local = (...a) => new Date(...a).getTime();
+    const clock = { t: local(2026, 11, 24, 16, 15, 0) };
+    const pg = await open('', clock);
+    ok('Christmas corner.html opens as a glass pill in the top right, see-through, with the medallion, no snow' + (pg.errs.length ? ' — ' + pg.errs[0] : ''),
+       pg.errs.length === 0 && pg.W.Corner.style === 'pill' && pg.D.body.classList.contains('c-tr') && pg.D.body.classList.contains('clear') &&
+       !!pg.q('.st-pill .coin canvas') && !pg.q('.snow, canvas.snow') && !pg.q('iframe'));
+    ok('at 4:15 PM on Christmas Eve: Service starts in 45:00', pg.q('.lab').textContent === 'Service starts in' && pg.q('.t').textContent === '45:00');
+    clock.t = local(2026, 11, 24, 16, 59, 15); pg.W.Corner.tick();
+    ok('the last minute is marked', pg.q('.v').classList.contains('soon') && pg.q('.t').textContent === '0:45');
+    clock.t = local(2026, 11, 24, 16, 59, 52, 500); pg.W.Corner.tick();
+    ok('7.5 seconds out: 8, on its own', pg.q('.t').textContent === '8' && pg.q('.t').classList.contains('last'));
+    clock.t = local(2026, 11, 24, 17, 0, 0, 50); pg.W.Corner.tick();
+    ok('at 5 PM: Merry Christmas with a gold star, and glints round it', pg.q('.greet').textContent === 'Merry Christmas' && !!pg.q('.star svg') &&
+       !!pg.q('canvas.layer') && pg.q('.v').classList.contains('cheer') && pg.errs.length === 0);
+    pg.close();
+    for (const [st, want] of [['minimal', (q) => q('.t').textContent === '45:00' && !!q('.hl')],
+      ['card', (q, D) => [...D.querySelectorAll('.g b')].map(b => b.textContent).join() === '00,45,00' && !!q('.coin')],
+      ['ring', (q, D) => D.querySelectorAll('line.tk').length === 60 && q('.t').textContent === '45:00'],
+      ['flip', (q, D) => [...D.querySelectorAll('.tile .up b')].map(b => b.textContent).join('') === '004500']]) {
+      const p = await open('style=' + st + '&corner=bl&theme=candlelight&tone=refined&size=large', { t: local(2026, 11, 24, 16, 15, 0) });
+      ok('Christmas corner ' + st + ': draws its clock, bottom left, candlelight, refined' + (p.errs.length ? ' — ' + p.errs[0] : ''), p.errs.length === 0 &&
+         want(p.q, p.D) && p.D.body.classList.contains('c-bl') && p.D.body.classList.contains('candlelight') && p.D.body.classList.contains('refined') &&
+         p.q('.w').style.getPropertyValue('--k') === '1.3');
+      p.close();
+    }
+    {
+      const c2 = { t: local(2026, 11, 24, 10, 0, 0) };
+      const p = await open('rehearse=20&greeting=Welcome&sparkle=off&after=stay', c2);
+      ok('rehearse=20 opens 20 seconds before the start, any time of day', p.q('.t').textContent === '0:20');
+      c2.t += 20100; p.W.Corner.tick();
+      ok('…then the greeting, no glints with sparkle=off, and it stays', p.q('.greet').textContent === 'Welcome' && !p.q('canvas.layer') && !p.q('.w.gone'));
+      p.close();
+      const late = await open('', { t: local(2026, 11, 24, 18, 30, 0) });
+      ok('opened after 5 PM it just says Merry Christmas (no glints for a moment long gone)', late.q('.greet').textContent === 'Merry Christmas' && !late.q('canvas.layer'));
+      late.close();
+    }
   }
 
   /* ================================ the console panel ================================ */
@@ -330,7 +404,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     ok('it lists the 36 Christmas looks (18 in each tone), without the "Christmas - " prefix', rows.length === 36 &&
        rows.some(r => r.textContent === 'Frame - Santa Suit') && rows.some(r => r.textContent === 'Frame - Santa Suit (Refined)') &&
        rows.every(r => !/^Christmas - /.test(r.textContent)));
-    ok('it offers the eight OBS scenes', byPk(D, '__scene') && byPk(D, '__scene').options.length === 8);
+    ok('it offers the nine OBS scenes', byPk(D, '__scene') && byPk(D, '__scene').options.length === 9);
     // The New Year's Eve block, under the Christmas one: its looks and its edge frame.
     {
       const ny = () => packIn(D, "New Year's Eve");
@@ -342,7 +416,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
       const nyRows = ny() ? [...ny().querySelectorAll('.pk-looks .pn')].map(r => r.textContent) : [];
       ok('it lists its 30 looks without the "New Year\'s Eve - " prefix', nyRows.length === 30 &&
          nyRows.includes('Silver & Royal Blue - Framed (Refined)') && nyRows.includes('Midnight & Gold') && nyRows.every(r => !/^New Year/.test(r)));
-      ok('its eight scenes, and the frame address from its choices', !!nyPk('__scene') && nyPk('__scene').options.length === 8 &&
+      ok('its eleven scenes, and the frame address from its choices', !!nyPk('__scene') && nyPk('__scene').options.length === 11 &&
          nyURL() === 'http://localhost:7777/overlays/newyear/frame.html?tone=classic&style=midnight&logo=bottomleft&badge=seal&coin=black&fill=none');
       nyPick('style', 'royal');
       const nyMatch = () => ny() && [...ny().querySelectorAll('button')].find(b => /^Load the matching look:/.test(b.textContent));
