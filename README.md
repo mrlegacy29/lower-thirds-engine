@@ -205,6 +205,11 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
 - **Find:** search by name; show **All / Pictures / Videos**; sort by newest, name,
   size, or pictures before videos. Each card shows the size, the length of a video,
   and a checkerboard behind a picture that has transparency.
+- **See a video move:** point at a video's card (or Tab to it) and it plays, muted and
+  looping, with a thin bar showing where it is. Move away and the still comes back. A pack
+  video that isn't on this PC yet plays straight from the cloud (with Cloud sync set up),
+  without downloading it. A layer's **Graphic** list does the same on Preview while you
+  point at a video in it.
 - **Use one:** **Use** puts it in Preview: on the selected Image / Media layer, or as a
   new layer (full-frame if it's a 16:9 picture or video). An Image / Media layer's
   inspector also has **Choose from the Media bin…**. A look that uses a bin file

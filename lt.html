@@ -843,6 +843,15 @@
   .mb-thumb.alpha{background-color:#151b23;background-image:conic-gradient(#1f2731 25%,#151b23 0 50%,#1f2731 0 75%,#151b23 0);background-size:14px 14px}
   .mb-thumb img{width:100%;height:100%;object-fit:contain;display:block}
   .mb-ph{font-size:26px;color:#3a4654}
+  /* play on hover (hoverPlay): the clip over its still, the still hidden once a frame is up */
+  .hv-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .15s;pointer-events:none}
+  .hv-on>.hv-vid{opacity:1}
+  .hv-on>img{visibility:hidden}
+  .hv-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(0,0,0,.45);pointer-events:none}
+  .hv-bar>i{display:block;height:100%;width:0;background:var(--accent)}
+  .hv-wait>.hv-bar>i{width:28%;animation:hvload 1.1s ease-in-out infinite alternate}
+  @keyframes hvload{from{margin-left:0}to{margin-left:72%}}
+  @media (prefers-reduced-motion:reduce){ .hv-wait>.hv-bar>i{animation:none;width:100%;opacity:.4} }
   .mb-pending{position:absolute;inset:auto 0 0 0;padding:4px 8px;background:rgba(0,0,0,.72);font-size:11px;color:var(--standby);text-align:center}
   .mb-badge{position:absolute;right:7px;bottom:7px;background:rgba(0,0,0,.72);font-size:10.5px;padding:2px 6px;border-radius:5px;font-family:var(--mono);color:#e6edf3}
   .mb-star{position:absolute;right:6px;top:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.55);
@@ -7765,6 +7774,7 @@ if(!isOutput){
         pk=(packs||[]).find(p=>p.id===m[1]); pm=pk&&(binPackMedia[pk.id]||[]).find(x=>x.id===m[2]); if(!pm) return null;
         const file=pm.sha256+"."+pm.ext;
         if(binLocal&&binLocal.has(file)){ src="/bin/"+file; kind=pm.kind; }
+        else if(pm.kind==="video"&&binPackPlayUrl(pk,pm)){ src=binPackPlayUrl(pk,pm); kind="video"; }
         else if(pm.thumb){ src=relayBase()+"/overlays/"+pk.id+"/thumbs/"+pm.thumb; kind="image"; }
         else return null; }
       const file=pk&&pm?pairedLook(pk,pm):"", pv="auto:"+(pk?pk.id:"")+":"+file;
@@ -11719,6 +11729,63 @@ if(!isOutput){
     binLocal.set(file,m.bytes);
     return file;
   }
+  // Where a pack video can be watched before it is used: this PC's copy, else the pack's file in
+  // the cloud (public; one stored in parts plays its first part). Needs Cloud sync's address.
+  function binPackPlayUrl(pk,m){
+    const file=m.sha256+"."+m.ext;
+    if(binLocal&&binLocal.has(file)) return binUrl(file);
+    const c=cloud&&cloud.creds&&cloud.creds();
+    if(!c||!c.url) return "";
+    return c.url+"/storage/v1/object/public/lt-packs/"+encodeURIComponent(pk.id)+"/"+file+(m.bytes>binPartSize?".p0":"");
+  }
+  /* Play on hover. A video's tile plays its clip, muted and looping, while the pointer is over it
+     or the tile has keyboard focus: the still stays until the first frame is up, a bar along the
+     bottom shows where it is, and leaving puts the still back and lets the file go. One at a time;
+     a clip that can't play here (ProRes, HEVC) just keeps its still. srcFn() gives "" for none. */
+  let hvStop=null;
+  function hoverStop(){ if(hvStop) hvStop(); }
+  function hoverPlay(tile,thumb,srcFn){
+    let timer=0, v=null, bar=null, raf=0;
+    const stop=()=>{
+      clearTimeout(timer); timer=0; cancelAnimationFrame(raf);
+      if(hvStop===stop) hvStop=null;
+      thumb.classList.remove("hv-on","hv-wait");
+      if(bar){ bar.remove(); bar=null; }
+      if(!v) return;
+      const x=v; v=null;
+      try{ x.pause(); x.removeAttribute("src"); x.load(); }catch(e){}
+      x.remove();
+    };
+    const tick=()=>{ if(!v||!bar) return; const d=v.duration;
+      if(isFinite(d)&&d>0) bar.firstChild.style.width=Math.min(100,100*v.currentTime/d).toFixed(2)+"%";
+      raf=requestAnimationFrame(tick); };
+    const start=()=>{
+      timer=0;
+      const src=srcFn(); if(!src||!thumb.isConnected) return;
+      if(hvStop&&hvStop!==stop) hvStop();
+      hvStop=stop;
+      v=document.createElement("video");
+      v.className="hv-vid"; v.muted=true; v.defaultMuted=true; v.loop=true; v.playsInline=true; v.preload="auto";
+      v.setAttribute("muted",""); v.setAttribute("playsinline",""); v.setAttribute("aria-hidden","true");
+      bar=el("div",{class:"hv-bar"},[el("i")]);
+      v.addEventListener("playing",()=>{ if(!v) return; thumb.classList.remove("hv-wait"); thumb.classList.add("hv-on"); cancelAnimationFrame(raf); tick(); });
+      v.addEventListener("waiting",()=>{ if(v) thumb.classList.add("hv-wait"); });
+      v.addEventListener("error",()=>{ if(v) stop(); });
+      thumb.classList.add("hv-wait");
+      const still=thumb.querySelector("img,.mb-ph");          // under the badges, star and tick
+      thumb.insertBefore(v,still?still.nextSibling:thumb.firstChild);
+      thumb.append(bar);
+      v.src=src;
+      try{ const p=v.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
+    };
+    const arm=()=>{ if(v||timer) return; timer=setTimeout(start,140); };
+    const is=(q)=>{ try{ return tile.matches(q); }catch(e){ return false; } };
+    tile.addEventListener("pointerenter",(e)=>{ if(e.pointerType!=="touch") arm(); });
+    tile.addEventListener("pointerleave",()=>{ if(!is(":focus-visible")) stop(); });
+    tile.addEventListener("focus",()=>{ if(is(":focus-visible")) arm(); });
+    tile.addEventListener("blur",()=>{ if(!is(":hover")) stop(); });
+    return stop;
+  }
   // a look's picture: its frame, or the scripture plate for a look without one
   function binLookThumb(pk,file){
     const media=binPackMedia[pk.id]||[], byId=(id)=>media.find(m=>m.id===id);
@@ -11898,7 +11965,7 @@ if(!isOutput){
 
     function close(){
       document.removeEventListener("keydown",onKey,true);
-      closeMenu(); try{ back.remove(); }catch(e){}
+      closeMenu(); hoverStop(); try{ back.remove(); }catch(e){}
       if(binWin===api) binWin=null;
     }
     function onKey(e){
@@ -12121,6 +12188,7 @@ if(!isOutput){
         if(!local) th.append(el("div",{class:"mb-pending",text:binXfer.cloud?"syncing…":"not on this PC"}));
         sub=[it.kind==="video"?"Video":"Picture",it.w&&it.h?it.w+"×"+it.h:"",binSize(it.bytes),view()==="all"&&it.folder?binFolderName(it.folder):""].filter(Boolean).join(" · ");
         if(it.kind==="video"&&it.dur) th.append(el("span",{class:"mb-badge",text:binDur(it.dur)}));
+        if(it.kind==="video") hoverPlay(c,th,()=>binLocal&&binLocal.has(it.file)?binUrl(it.file):"");
         if(!pick){
           const star=el("button",{class:"mb-star"+(it.fav?" on":""),title:it.fav?"Remove from favourites":"Add to favourites",html:it.fav?"&#9733;":"&#9734;",
             onclick:(e)=>{ e.stopPropagation(); it.fav=!it.fav; saveBin(); render(); }});
@@ -12133,6 +12201,7 @@ if(!isOutput){
         if(m.alpha) th.classList.add("alpha");
         if(m.thumb) th.append(el("img",{src:relayBase()+"/overlays/"+pk.id+"/thumbs/"+m.thumb,alt:"",loading:"lazy",draggable:"false"}));
         if(m.kind==="video"&&m.dur) th.append(el("span",{class:"mb-badge",text:binDur(m.dur)+(m.loop?" loop":"")}));
+        if(m.kind==="video") hoverPlay(c,th,()=>binPackPlayUrl(pk,m));
         sub=[m.kind==="video"?(m.alpha?"Video, transparent":"Video"):(m.alpha?"Picture, transparent":"Picture"),m.group,binSize(m.bytes)].filter(Boolean).join(" · ");
       } else {
         const l=x.look; name=packShortName(pk,l.name);
@@ -12177,7 +12246,7 @@ if(!isOutput){
     }
     function toggle(key){ if(sel.has(key)) sel.delete(key); else sel.add(key); renderGrid(); }
     function renderGrid(){
-      grid.innerHTML="";
+      hoverStop(); grid.innerHTML="";
       const pk=packOf();
       if(!SERVED){ grid.append(el("div",{class:"mb-empty",text:"The Media bin keeps its files with the desktop app. Open the console from the app (or from http://localhost:"+RELAY_PORT+" while node relay.js runs) to use it."})); renderSelbar(); return; }
       if(pk&&!binPackMedia[pk.id]&&pk.media){

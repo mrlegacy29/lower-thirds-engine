@@ -362,6 +362,10 @@ function boot(S, name, seed, url) {
       w.requestAnimationFrame = (c) => setTimeout(c, 0);
       w.confirm = () => true; w.alert = (m) => log.other.push('alert: ' + m); w.open = () => null;
       w.Element.prototype.animate = function () { return { cancel() {}, finished: Promise.resolve() }; };
+      // a <video> that "plays" (play on hover): it says so, as a browser does once a frame is up
+      w.HTMLMediaElement.prototype.play = function () { this._playing = true; setTimeout(() => this.dispatchEvent(new w.Event('playing')), 3); return Promise.resolve(); };
+      w.HTMLMediaElement.prototype.pause = function () { this._playing = false; };
+      w.HTMLMediaElement.prototype.load = function () {};
       // what the browser does with pictures, enough for the bin's probe: a size, a thumbnail
       w.Image = class { set src(v) { this._s = v; setTimeout(() => { this.naturalWidth = 1920; this.naturalHeight = 1080; this.onload && this.onload(); }, 2); } get src() { return this._s; } };
       w.HTMLCanvasElement.prototype.getContext = function () { return { drawImage() {}, getImageData: (x, y, ww, hh) => ({ data: new Uint8ClampedArray(ww * hh * 4).fill(255) }) }; };
@@ -476,7 +480,29 @@ async function partC() {
   ok('pack view: a card for every picture and video', [...mac.w.document.querySelectorAll('.mb-card')].length >= mjson.items.length, mac.w.document.querySelectorAll('.mb-card').length);
   ok('pack view: each shows its thumbnail from /overlays/christmas/thumbs/', mjson.items.every(m => packThumbs.indexOf('http://localhost:7777/overlays/christmas/' + m.thumb) >= 0),
      packThumbs.length + ' of ' + mjson.items.length + ' e.g. ' + srcs.slice(0, 2).join(' '));
+
+  // play on hover: a pack video plays from the cloud over its still while the pointer is on it
+  const D = mac.w.document, PE = (n, t) => n.dispatchEvent(new mac.w.PointerEvent(t, { pointerType: 'mouse' }));
+  let n0c = -1; await waitFor(() => { const n = D.querySelectorAll('.mb-card img').length, same = n === n0c; n0c = n; return same; }, 3000);   // the grid has settled
+  await sleep(400);
+  const vCard = [...D.querySelectorAll('.mb-card')].find(c => /^Video/.test(c.querySelector('.mb-sub').textContent));
+  const pCard = [...D.querySelectorAll('.mb-card')].find(c => /^Picture/.test(c.querySelector('.mb-sub').textContent));
+  const vItem = mjson.items.find(m => m.kind === 'video' && m.name === vCard.querySelector('.mb-name').textContent);
+  ok('hover: a video card has no player until the pointer comes', !!vItem && !vCard.querySelector('video'));
+  PE(vCard, 'pointerenter'); await sleep(60);
+  ok('hover: ...nor in the first moment (a pointer passing over starts nothing)', !vCard.querySelector('video'));
+  await waitFor(() => vCard.querySelector('.mb-thumb.hv-on'), 2000);
+  const hv = vCard.querySelector('video.hv-vid');
+  ok('hover: a pack video plays its file from the cloud (the first part of one kept in parts), muted and looping', !!hv && hv.getAttribute('src') === URL0 + '/storage/v1/object/public/lt-packs/christmas/' + vItem.sha256 + '.' + vItem.ext + (vItem.bytes > PART ? '.p0' : '') &&
+     hv.muted && hv.loop && hv._playing, hv && hv.getAttribute('src'));
+  ok('hover: ...over its still, with the bar along the bottom', vCard.querySelector('.mb-thumb').classList.contains('hv-on') && !!vCard.querySelector('.hv-bar'));
+  PE(pCard, 'pointerenter'); PE(vCard, 'pointerleave'); await sleep(250);
+  ok('hover: leaving puts the still back and lets the file go; a picture plays nothing', !D.querySelector('video.hv-vid') && !vCard.querySelector('.hv-on,.hv-bar') && !hv._playing && !hv.getAttribute('src'));
+  const vCard2 = [...D.querySelectorAll('.mb-card')].filter(c => /^Video/.test(c.querySelector('.mb-sub').textContent))[1];
+  PE(vCard, 'pointerenter'); await sleep(200); PE(vCard2, 'pointerenter'); await sleep(200);
+  ok('hover: one clip at a time', D.querySelectorAll('video.hv-vid').length === 1 && !!vCard2.querySelector('video.hv-vid'), D.querySelectorAll('video.hv-vid').length);
   [...mac.w.document.querySelectorAll('.mb-head button')].find(b => b.textContent === 'Close').click();
+  ok('hover: closing the bin stops it', !D.querySelector('video.hv-vid'));
   realSrv.close();
 
   // the output page never reaches the cloud or the bin's management routes
