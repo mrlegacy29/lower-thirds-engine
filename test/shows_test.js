@@ -301,6 +301,17 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     const saved = JSON.parse(W.localStorage.getItem('pplt.shows.v1'));
     ok('the library is kept in localStorage (pplt.shows.v1)', saved && saved.pres.length === n0 && saved.pres[0].name === 'Amazing Grace');
 
+    // the slide editor: Builder with the slide's layers on Preview, then back
+    const ed = W.ltShows.doc().pres[0], edSlide = ed.groups[0].slides[0];
+    const pvBefore = W.localStorage.getItem('pplt.preview.v2');
+    W.ltShows.editLayers(ed.id, edSlide.id); await sleep(60);
+    ok('slide editor: Builder opens with a "Designing a slide" bar and one live text layer to start from', D.getElementById('showsRoot').hidden && !!D.getElementById('shEdBar'));
+    W.ltShows.layersDone(true); await sleep(60);
+    const edAfter = W.ltShows.doc().pres[0].groups[0].slides[0];
+    ok('...Save to slide puts the layers on the slide and goes back to Shows', Array.isArray(edAfter.layers) && edAfter.layers.length === 1 && edAfter.layers[0].source.kind === 'live' && !D.getElementById('showsRoot').hidden && !D.getElementById('shEdBar'));
+    const els = (k) => JSON.stringify(((k && JSON.parse(k)) || {}).elements || []);
+    ok('...and Preview\'s own look comes back', els(W.localStorage.getItem('pplt.preview.v2')) === els(pvBefore), els(W.localStorage.getItem('pplt.preview.v2')).slice(0, 80));
+
     // the Fed by row
     click(W, D.querySelector('#viewSwitch button[data-view="builder"]')); await sleep(60);
     ok('back in Builder, Program is home again', !!D.querySelector('.mons #pgMon') && !D.querySelector('#shMons #pgMon') && D.getElementById('showsRoot').hidden);
