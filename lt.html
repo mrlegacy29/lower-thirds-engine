@@ -720,6 +720,8 @@
   .ltile.t-new .tn{color:var(--muted)}
   .ltile.edited .tsub{color:var(--pvink)}
   .logobtns .clrlist{align-self:center;margin-left:auto}
+  .logobtns .clrslide{align-self:center;margin-left:auto}
+  .logobtns .clrslide+.clrlist{margin-left:0}
 
   /* where OBS points: set once, so it lives at the foot of the page */
   .topbar{grid-area:obs;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 -20px;padding:11px 20px 12px;
@@ -743,6 +745,7 @@
      this is the message that has to reach someone who cannot see the OBS & output section. */
   .obsalert{grid-area:alert;display:flex;align-items:center;gap:8px 11px;flex-wrap:wrap;margin:0 -20px;padding:9px 20px;
     background:#2c1513;border-top:1px solid #6b2620;color:#f4cfca;font-size:13px;line-height:1.5}
+  .alertstack{grid-area:alert;display:flex;flex-direction:column;min-width:0}
   .obsalert b{font-weight:700;color:#fff}
   .obsalert .oa-dot{width:8px;height:8px;border-radius:50%;background:var(--live);flex:none;box-shadow:0 0 8px rgba(240,68,58,.7)}
   .obsalert .oa-t{flex:1 1 380px;min-width:0}
@@ -1396,7 +1399,11 @@
     <div class="ops-take" id="opTake" style="display:none"></div>
     <!-- "Why is OBS blank?" answered on the main bar. The relay counts its own SSE
          subscribers, so this is a fact, not a guess. Shown only when something is wrong. -->
-    <div class="obsalert" id="obsAlert" style="display:none"></div>
+    <div class="alertstack">
+      <!-- ProPresenter not answering: the slide on air can't be cleared from ProPresenter. -->
+      <div class="obsalert ppalert" id="ppAlert" role="alert" style="display:none"></div>
+      <div class="obsalert" id="obsAlert" style="display:none"></div>
+    </div>
   </main>
   <section id="showsRoot" class="shows" hidden aria-label="Shows"></section>
 </div>
@@ -3785,7 +3792,7 @@ function compNewId(){
 // settings (conn), its safe-area guides, or the Take and clear stamps.
 function compStrip(cfg){
   const c=JSON.parse(JSON.stringify(cfg||{}));
-  delete c.conn; delete c._take; delete c._clearHist;
+  delete c.conn; delete c._take; delete c._clearHist; delete c._clearLive;
   if(c.out&&typeof c.out==="object") delete c.out.safe;
   return c;
 }
@@ -4377,6 +4384,7 @@ function fmtMt(s){ s=Math.max(0,Math.floor(Number(s)||0)); const h=Math.floor(s/
 // operator's chosen rule. Evaluated only while the slide is in a cleared state.
 function isFullClear(rule, layer, signals){
   if(!signals) return false;
+  if(signals.force) return signals.force==="all";                // taken down from the console: it says which clear
   if(signals.shows) return signals.shows==="all";   // a clear from the Shows section names itself
   switch(rule){
     case "manual": return false;
@@ -4401,6 +4409,7 @@ function isFullClear(rule, layer, signals){
    which signal to trust, and "manual" already means "never auto-clear". */
 function isListClear(rule, layer, signals, ambig){
   if(!signals) return false;
+  if(signals.force) return signals.force==="all";                // F1 / F2 / Clear slide from the console: no guessing
   if(signals.shows) return signals.shows==="all";   // Shows' Clear All is positive evidence; its Clear Slide never is
   if(rule==="all"||!rule){
     /* BEST AVAILABLE EVIDENCE, IN ORDER.
@@ -4427,6 +4436,20 @@ function isListClear(rule, layer, signals, ambig){
     return (ambig==="all") && signals.allOff===true;
   }
   return isFullClear(rule, layer, signals);
+}
+/* A CLEAR THE CONSOLE MADE ITSELF (F1, F2 or Clear slide). The verse comes down on the
+   console and in OBS at once, without waiting for ProPresenter to report the clear: when
+   ProPresenter stops answering, the poller keeps the last slide (it cannot tell a silent
+   ProPresenter from an unchanged one), so a clear pressed there never reached the graphics
+   and the verse stayed on air. The console publishes {n, kind} as Program's _clearLive; each
+   page then holds that slide down until ProPresenter shows something else (heldDown), so a
+   ProPresenter that comes back still showing it can't put it back up. A _clearLive older
+   than CLEAR_LIVE_FRESH is one the relay replayed to a page that reconnected: not acted on. */
+const CLEAR_LIVE_FRESH=20000;
+function localClearSignals(kind){
+  const all=kind==="all";
+  return {force:all?"all":"slide",local:true,layers:null,allOff:all,allOffSure:all,presTells:false,
+    presPopulated:null,raw:"",textMode:false,group:"",label:""};
 }
 /* ProPresenter's presentation payload nests slides inside named groups, but the live
    position (/v1/presentation/slide_index) is a FLAT index across the whole deck. Flatten
@@ -7170,6 +7193,7 @@ if(isOutput){
   function outCfg(){ return screenConfig(program,curScreen()); }
   applyBg(document.body,program.out.bg); stage.setConfig(outCfg());
   let lastTake=program._take||0, lastClearHist=program._clearHist||0;
+  let lastClearLive=(program._clearLive&&program._clearLive.n)||0;
 
   const history=[]; let histId=0;
   // Has the reference list actually had anything in it since the last FULL clear? headerHold
@@ -7273,6 +7297,24 @@ if(isOutput){
     }
     history.push({id:++histId,ref,tr}); stage.setHistory(history); }
   let lastLiveRef="";
+  /* The console's own clear (see localClearSignals). feedText: the slide ProPresenter last
+     gave this page. heldDown: the slide taken down by hand, kept down until ProPresenter
+     shows anything else, a clear included. */
+  let feedText="", heldDown=null;
+  function feedSlide(text,active,clearAll,signals){
+    if(heldDown!==null){ if(text&&text===heldDown) return; heldDown=null; }
+    feedText=text||"";
+    mux.pp(text,active,clearAll,signals);
+  }
+  function onClearLive(cl){
+    if(!cl||!cl.n||cl.n===lastClearLive) return; lastClearLive=cl.n;
+    if(Math.abs(Date.now()-Number(cl.n))>CLEAR_LIVE_FRESH) return;
+    const kind=cl.kind==="all"?"all":"slide";
+    heldDown=feedText||null;
+    // as if ProPresenter had cleared: through the mux, so a later switch back from Shows
+    // can't bring the slide that was taken down back up
+    mux.pp("",false,kind==="all",localClearSignals(kind));
+  }
 
   const dataFeed=createDataFeed((v)=>stage.setVars(v));
   let lastDataSrc=stableJSON((program.data&&program.data.sources)||[]);
@@ -7287,7 +7329,8 @@ if(isOutput){
     stage.setShow({src,own:screenOwnsSlides(scr,c,st),layers:showLayersFor(st,scr,src,c),tx:still?null:(st&&st.tx)});
   }
   const mux=createSourceMux({onSlide,onShow:(st,src)=>outOnShow(st,src)});
-  const pp=createPP({onUpdate:(t,a,c,s)=>mux.pp(t,a,c,s),onReach:()=>{},onTimers:(t)=>stage.setTimers(t)});
+  // ProPresenter's slides: through the hand-clear hold (feedSlide), then the mux
+  const pp=createPP({onUpdate:feedSlide,onReach:()=>{},onTimers:(t)=>stage.setTimers(t)});
   // only poll PP's timers when a clock element is actually mirroring one
   const wantsPpTimers=(c)=>(c&&c.elements||[]).some(d=>d&&d.type==="clock"&&d.content&&d.content.mode==="pptimer");
   pp.setWantTimers(wantsPpTimers(program));
@@ -7316,6 +7359,7 @@ if(isOutput){
       if(!program.conn.host) stage.setCleared("none");
       else pp.connect(program.conn.host,program.conn.port,program.conn.pollMs); }
     if(merged._clearHist && merged._clearHist!==lastClearHist){ lastClearHist=merged._clearHist; history.length=0; histSkipRef=lastLiveRef; everShown=false; stage.setHistory(history); stage.setHeaderHold(false); }  // manual "Clear list": drop the HEADER too, or a bare plate is left on air
+    onClearLive(merged._clearLive);    // F1 / F2 / Clear slide on the console: down now, not when ProPresenter answers
     if(merged._take && merged._take!==lastTake){ lastTake=merged._take; stage.replayVisible(takeChanged(before,merged)); }
   });
   /* AN UPDATE REACHES OBS BY ITSELF. The app updates its own files (hotupdate.js); after
@@ -7367,6 +7411,7 @@ if(isOutput){
     if(cc){pp.stop(); if(!program.conn.host) stage.setCleared("none");
       else pp.connect(program.conn.host,program.conn.port,program.conn.pollMs);}
     if(c._clearHist && c._clearHist!==lastClearHist){ lastClearHist=c._clearHist; history.length=0; histSkipRef=lastLiveRef; everShown=false; stage.setHistory(history); stage.setHeaderHold(false); }
+    onClearLive(c._clearLive);
     if(c._take && c._take!==lastTake){ lastTake=c._take; stage.replayVisible(takeChanged(before,program)); } }catch(err){} } });
 
   const ro=new ResizeObserver(()=>fitScaler(scaler,rootStage)); ro.observe(rootStage); fitScaler(scaler,rootStage);
@@ -8881,11 +8926,19 @@ if(!isOutput){
   }
   // here: this computer's own, whichever tab is open (the global key). Pressed on another
   // computer's tab, it is asked of that computer.
-  function manualClearList(here){
+  // live: "all" or "slide" also takes the slide down on air (takeDownHere), in the same message.
+  function manualClearList(here,live){
     if(remote&&here!==true){ compAsk("clearlist"); return; }
     clearLog();
     logEverShown=false; pvStage.setHeaderHold(false); pgStage.setHeaderHold(false);
-    _clearNonce=Math.max(Date.now(),_clearNonce+1); const c=clone(remote?remote.stash.program:program); c._clearHist=_clearNonce; publishOwn(c); }
+    _clearNonce=Math.max(Date.now(),_clearNonce+1); const c=clone(remote?remote.stash.program:program); c._clearHist=_clearNonce;
+    if(live){ takeDownHere(live); c._clearLive={n:_clearNonce,kind:live}; }
+    publishOwn(c); }
+  // F2 / Clear slide: the slide comes down on the console and in OBS now; the list stays.
+  function takeDownLive(kind){
+    _clearNonce=Math.max(Date.now(),_clearNonce+1);
+    takeDownHere(kind);
+    const c=clone(remote?remote.stash.program:program); c._clearLive={n:_clearNonce,kind}; publishOwn(c); }
   // Arm the dedicated key at boot, and clear on every press. No confirm(): this is a key the
   // operator chose and pressed deliberately, and a modal in front of ProPresenter mid-service
   // is worse than the thing it is guarding.
@@ -8913,12 +8966,15 @@ if(!isOutput){
     // one press, one clear: the global key and this page's own F1 can never both act on it
     const now=Date.now(); if(now-_clearAllAt<500) return; _clearAllAt=now;
     if(remote&&here!==true){ compAsk("clearall"); return; }     // another computer's tab: asked of it
-    if(showsOwnsAir()) shClear("all");     // a Shows slide on air: it and its background go too
-    // Empty the list FIRST so it cannot be re-logged by the verse still on screen during the
-    // round trip; the layer clears then take the rest of the screen down through the normal
-    // poll, exactly as a hand-pressed F1 would.
-    manualClearList(true);
-    ppClearAll().then(ok=>{ if(!ok) takeNote("Cleared here \u2014 ProPresenter did not answer"); });
+    const shAir=showsOwnsAir();
+    if(shAir) shClear("all");     // a Shows slide on air: it and its background go too
+    // Empty the list and take the screen down HERE and in OBS first, so nothing waits on the
+    // round trip: a ProPresenter that has stopped answering used to leave the verse on air.
+    // The layer clears then bring ProPresenter itself into line. With a Shows slide up,
+    // nothing of ProPresenter's is on air to take down, and passing its clear through the
+    // source mux would hand air back to ProPresenter's last slide for a moment.
+    manualClearList(true,shAir?undefined:"all");
+    ppClearAll().then(ok=>{ if(!ok) takeNote("Cleared on air \u2014 ProPresenter did not answer, so its own screen may still show the slide"); });
   }
   // Exposed so the behaviour can be exercised without a global hotkey — the forwarding to
   // ProPresenter IS the mechanism that makes F1 exact, so it has to be testable.
@@ -8946,10 +9002,11 @@ if(!isOutput){
     // A Shows slide on air is this engine's own: F2 takes it down here and leaves
     // ProPresenter alone (its slide is not the one on screen)
     if(showsOwnsAir()&&!remote){ shClear("slide"); takeNote("Clear Slide (F2): the Shows slide is down"); return Promise.resolve(true); }
-    takeNote("Clear Slide (F2) sent to ProPresenter");
+    takeDownLive("slide");                                   // off air now, whatever ProPresenter does
+    takeNote("Clear Slide (F2): taken down on air and sent to ProPresenter");
     return ppClearSlide().then(ok=>{
-      if(ok===null) takeNote("F2: no ProPresenter address yet \u2014 add it in Setup");
-      else if(!ok) takeNote("F2: ProPresenter did not answer \u2014 nothing was cleared");
+      if(ok===null) takeNote("F2: taken down on air \u2014 no ProPresenter address yet, add it in Setup");
+      else if(!ok) takeNote("F2: taken down on air \u2014 ProPresenter did not answer, so its own screen may still show the slide");
       return ok; });
   }
   try{ window.ltClearSlide=doClearSlide; }catch(e){}
@@ -9019,6 +9076,54 @@ if(!isOutput){
   $("simLive").onclick=()=>toggleLive(!liveMode);
 
   /* ---- console PP client: live feed is the ONLY thing that logs scripture refs ---- */
+  /* The twin of the output page's feedSlide / onClearLive (see localClearSignals): this
+     console takes its own clear at once, and holds that slide down until ProPresenter
+     shows something else. */
+  let _feedText="", _heldDown=null;
+  function feedSlide(text,active,clearAll,signals){
+    if(_heldDown!==null){ if(text&&text===_heldDown) return; _heldDown=null; }
+    _feedText=text||"";
+    showsPP(text,active,clearAll,signals);
+    paintPPAlert();
+  }
+  function takeDownHere(kind){
+    _heldDown=_feedText||null;
+    showsPP("",false,kind==="all",localClearSignals(kind));
+    paintPPAlert();
+  }
+  /* WHEN PROPRESENTER STOPS ANSWERING the graphics keep the last slide, and F1 / F2 pressed
+     in ProPresenter can't reach them. Said plainly, under the monitors, after a moment of
+     silence (one slow answer is not an outage), with the way to take the slide down here. */
+  const PP_ALERT_MS=2500;
+  let _ppDownAt=0, _ppAlertT=null;
+  function ppReachSeen(ok){
+    if(ok){ _ppDownAt=0; }
+    else if(!_ppDownAt){ _ppDownAt=Date.now(); clearTimeout(_ppAlertT); _ppAlertT=setTimeout(paintPPAlert,PP_ALERT_MS+50); }
+    paintPPAlert();
+  }
+  function paintPPAlert(){
+    const bar=$("ppAlert"); if(!bar) return;
+    const host=(preview&&preview.conn&&preview.conn.host)||"";
+    const down=!!host&&!!_ppDownAt&&Date.now()-_ppDownAt>=PP_ALERT_MS;
+    let shAir=false; try{ shAir=showsOwnsAir(); }catch(e){}   // a Shows slide on air is this engine's own
+    const up=down&&!shAir&&!!_feedText&&_heldDown===null;   // a slide from ProPresenter is still on air
+    const sc=up?parseScripture(_feedText):null, what=sc&&sc.ref?"verse":"slide";
+    const key=down?(up?"up:"+what:"down"):"";
+    if(bar._key===key) return; bar._key=key; bar.textContent="";
+    if(!down){ bar.style.display="none"; return; }
+    bar.className="obsalert ppalert"+(up?"":" warn");
+    bar.append(el("span",{class:"oa-dot"}),el("span",{class:"oa-t"},[el("b",{text:"ProPresenter isn't answering."}),
+      document.createTextNode(up?" The "+what+" on air stays up, and F1 or F2 pressed in ProPresenter can't take it down. Take it down here, or press F1 or F2 with this window in front."
+        :" F1 and F2 pressed in ProPresenter can't reach the graphics until it answers. Press them with this window in front instead.")]));
+    const acts=[];
+    if(up) acts.push(el("button",{class:"btn sm pa-down",text:"Take "+what+" down",
+      title:"Takes the "+what+" off air now, on this console and in OBS, as F2 does, and asks ProPresenter to clear its slide.",
+      onclick:()=>doClearSlide()}));
+    acts.push(el("button",{class:"btn sm ghost",text:"Check connection",title:"Opens Setup at the ProPresenter connection, which says what went wrong.",
+      onclick:()=>openSection("setup","conn")}));
+    bar.append(el("span",{class:"oa-acts"},acts));
+    bar.style.display="";
+  }
   function historyWantsClear(cfg){ return (cfg&&cfg.elements||[]).some(e=>e&&e.type==="history"&&e.clearOnAll!==false); }
   function onSlide(text,active,clearAll,signals){
     const sc=text?parseScripture(text):null;
@@ -9155,12 +9260,13 @@ if(!isOutput){
     if(grew&&_cloudTouch) _cloudTouch();     // a label first seen here goes to the other PCs
     if(grew) _ppSelRepaint.forEach(fn=>{ try{ fn(); }catch(e){} });
   }
-  // ProPresenter's slides go through Shows' source mux first: while a Shows slide is on air
-  // they wait, and ProPresenter moving on takes air back (createSourceMux)
-  const pp=createPP({onUpdate:(t,a,c,s)=>showsPP(t,a,c,s), onSignals:(s)=>renderClearDiag(s), onDeck:ppLibMerge, onNow:ppNowSet,
+  // ProPresenter's slides: through the hand-clear hold (feedSlide), then Shows' source mux:
+  // while a Shows slide is on air they wait, and ProPresenter moving on takes air back
+  const pp=createPP({onUpdate:feedSlide, onSignals:(s)=>renderClearDiag(s), onDeck:ppLibMerge, onNow:ppNowSet,
     // Live timers feed BOTH monitors so a mirrored PP countdown previews correctly.
     onTimers:(t)=>{ pvStage.setTimers(t); pgStage.setTimers(t); },
     onReach:(ok,info)=>{ const dot=$("connDot"); if(dot)dot.className="dot "+(ok?"ok":"err");
+      ppReachSeen(ok);
       // The reason, not just "no response": what the relay saw at each address it tried.
       const R=ok?null:ppReachHelp(info,preview.conn.host,preview.conn.port,/Mac/.test(String(navigator.platform||navigator.userAgent||"")));
       // Polled every ~100 ms: repaint only on a change, remembered on each element (Setup is
@@ -9181,7 +9287,7 @@ if(!isOutput){
     const need=(c)=>(c&&c.elements||[]).some(d=>d&&d.type==="clock"&&d.content&&d.content.mode==="pptimer");
     try{ pp.setWantTimers(need(preview)||need(program)); }catch(e){}
   }
-  function startConsolePP(){ pp.stop(); refreshWantTimers();
+  function startConsolePP(){ pp.stop(); refreshWantTimers(); _ppDownAt=0; paintPPAlert();
     ["stStatus","ppHelp"].forEach(id=>{ const n=$(id); if(n) delete n.dataset.sig; });   // repaint on the next answer
     const od=$("opConnDot"), ot=$("opConnTxt"), oc=$("opConn");
     const bad=preview.conn.host?ppAddrProblem(preview.conn.host):"";
@@ -9297,6 +9403,10 @@ if(!isOutput){
     // deliberately refuses to empty on a clear it cannot attribute (see isListClear). This
     // is the control that always works, and it belongs beside the layers rather than buried
     // in the Connection panel where it used to be the only copy.
+    // F2 as a button: the slide comes down on air now, and ProPresenter is told to clear it.
+    box.append(el("button",{class:"simbtn clrslide",text:"Clear slide",
+      title:"Takes the verse or lyric off air now, on this console and in OBS, and asks ProPresenter to clear its slide. The same as F2 with this window in front. The scripture list stays.",
+      onclick:()=>doClearSlide()}));
     if(els.some(e=>e&&e.type==="history")){
       box.append(el("button",{class:"simbtn clrlist",
         text:"Clear scripture list",
@@ -9666,7 +9776,7 @@ if(!isOutput){
   // while a loaded look or preset keeps its own. Same settings, different string: after
   // taking any Christmas pack look the button read "TAKE TO AIR" for good, and the operator
   // couldn't tell the Take had landed.
-  function cfgSansMeta(c){ const x=clone(c||{}); delete x._take; delete x._clearHist;
+  function cfgSansMeta(c){ const x=clone(c||{}); delete x._take; delete x._clearHist; delete x._clearLive;
     if(x.out) delete x.out.safe;    // the dashed guides on Preview; the output never draws them
     ((x.elements)||[]).forEach(e=>{ if(e){ delete e._clearOver; if(!motionOn(e)) delete e._play; } });
     return stableJSON(x); }
@@ -15700,6 +15810,7 @@ if(!isOutput){
   function shOnShow(st,src){
     const main=shMain(), tx=st&&st.tx;
     pgStage.setShow({src,own:screenOwnsSlides(main,program,st),layers:showLayersFor(st,main,src,program),tx});
+    try{ paintPPAlert(); }catch(e){}       // the not-answering bar offers Take down only for ProPresenter's slide
     if(!shLive.pend) pvStage.setShow(liveMode?{src,own:screenOwnsSlides(main,preview,st),layers:showLayersFor(st,main,src,preview),tx}:{src:"pp",own:false,layers:[]});
     shPaintLive();
   }

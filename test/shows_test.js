@@ -196,6 +196,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     W.close();
   }
 
+  let keptDoc = null;
   /* ======================= the console, the relay and the output ======================= */
   {
     const S = { text: '' };
@@ -331,7 +332,54 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     // the Fed by row
     click(W, D.querySelector('#viewSwitch button[data-view="builder"]')); await sleep(60);
     ok('back in Builder, Program is home again', !!D.querySelector('.mons #pgMon') && !D.querySelector('#shMons #pgMon') && D.getElementById('showsRoot').hidden);
+    keptDoc = W.ltShows.doc();
     W.close(); O.W.close();
+  }
+
+  /* ===== F1 / F2 taken down at once (the console's own clear) with Shows in the path =====
+     A look with a live-fed scripture layer; this stand-in ProPresenter ignores the clear, as
+     one that has stopped answering would. The slide F2 takes down must stay down through a
+     Shows slide and F1, and ProPresenter moving on must be followed again. */
+  {
+    const S2 = { text: '' };
+    const pp2 = (p) => {
+      if (p === '/v1/status/slide') return { current: { text: S2.text }, next: { text: '' } };
+      if (p === '/v1/status/layers') return { slide: !!S2.text, media: false, props: false, messages: false, announcements: false, audio: false, video_input: false };
+      if (p === '/v1/presentation/active') return S2.text ? { presentation: { id: { uuid: 'pp-deck' }, groups: [{ name: 'Sermon', slides: [{ label: '' }] }] } } : { presentation: null };
+      if (p === '/v1/presentation/slide_index') return { presentation_index: { index: 0, presentation_id: { uuid: 'pp-deck' } } };
+      if (p === '/v1/groups') return [];
+      return undefined;
+    };
+    const T = boot({ name: 'tmp' }); await sleep(150);
+    const look = T.W.defaultConfig();
+    const sc = T.W.createElement('scripture'); sc.source = { kind: 'live', requireRef: true }; sc.anim = Object.assign({}, sc.anim, { durIn: 0, durOut: 0 });
+    look.elements = [sc]; look.conn = Object.assign({}, look.conn, { host: '127.0.0.1', port: 1025, pollMs: 80 });
+    const lookJ = JSON.stringify(look); T.W.close();
+    const C2 = boot({ name: 'console2', pp: pp2, sse: false, seed: { 'pplt.preview.v2': lookJ, 'pplt.program.v2': lookJ } });
+    const O2 = boot({ name: 'output2', url: 'http://localhost:7777/output', pp: pp2, sse: true, seed: { 'pplt.program.v2': lookJ } });
+    const W = C2.W, D = C2.D;
+    await sleep(400);
+    click(W, D.getElementById('btnTrans')); await sleep(200);          // Program (with the layer) to the relay and the output
+    W.ltShows.set(keptDoc); await sleep(40);
+    const song = W.ltShows.doc().pres[0];
+    const { onAirText } = require('./_onair');   // only the words actually painted, not a hidden layer's
+    const out2 = () => onAirText(O2.D, O2.W, '#out-scaler'), pg2 = () => onAirText(D, W, '#pg-scaler');
+    S2.text = 'Romans 8:28 And we know that all things work together for good';
+    ok('F2 hold: ProPresenter\'s verse reaches the console and the output', await until(() => /all things work together/.test(out2()) && /all things work together/.test(pg2()), 4000), out2().slice(0, 80));
+    key(W, 'F2');
+    ok('F2 takes ProPresenter\'s verse off at once, though ProPresenter still shows it', await until(() => !/all things work together/.test(out2()) && !/all things work together/.test(pg2()), 3000) && /all things work/.test(S2.text));
+    await sleep(500);
+    ok('...and it stays down while ProPresenter keeps it up', !/all things work together/.test(out2()) && !/all things work together/.test(pg2()) && W.ltShows.src() === 'pp', out2().slice(0, 80));
+    W.ltShows.go(song.id, 0); await sleep(60);
+    ok('a Shows slide goes up after it', await until(() => /Amazing grace how sweet/.test(out2()), 3000), out2().slice(0, 80));
+    W.ltClearAll(true);
+    let flashed = false; const tF = Date.now();
+    while (Date.now() - tF < 900) { if (/all things work together/.test(out2()) || /all things work together/.test(pg2())) flashed = true; await sleep(15); }
+    ok('F1 with the Shows slide up takes it down, and the verse F2 took down never comes back', !flashed && !/Amazing grace how sweet/.test(out2()), out2().slice(0, 80));
+    S2.text = 'Psalm 23:1 The LORD is my shepherd; I shall not want.';
+    ok('...ProPresenter moving on is followed again, on the output', await until(() => /my shepherd/.test(out2()), 3000), out2().slice(0, 80));
+    ok('...and on the console\'s Program', await until(() => /my shepherd/.test(pg2()), 3000), pg2().slice(0, 80));
+    W.close(); O2.W.close();
   }
 
   /* ======================= ProPresenter import ======================= */
