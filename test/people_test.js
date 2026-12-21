@@ -315,7 +315,7 @@ const key = (pc, k, o) => { const t = (o && o.target) || pc.D.body;
     ok('person: her console keeps no copyable sync code', !Object.values(P.st._mem).some(v => /lt-sync:/.test(v)) && !/lt_[0-9a-f]{64}/.test(JSON.stringify(P.st._mem)));
     for (let i = 0; i < 3; i++) { await P.W.ltComp.syncNow(); await O.W.ltComp.syncNow(); await sleep(10); }
     await waitFor(() => tabNames(O).includes('Maria PC'), 3000);
-    ok('person: she sees only her own computer (no tab strip with one)', !tabNames(P).includes('Mac') && P.D.getElementById('compTabs').hidden, JSON.stringify(tabNames(P)));
+    ok('person: she sees only her own computer (one tab: hers)', !tabNames(P).includes('Mac') && tabNames(P).length === 1 && tabNames(P)[0] === 'Maria PC', JSON.stringify(tabNames(P)));
     ok('person: her console never got another computer\'s list', (P.W.ltComp.status().list || []).length === 1 && !(P.W.ltComp.status().list || []).some(d => d.name === 'Mac'));
     ok('owner: the owner sees both computers', tabNames(O).includes('Mac') && tabNames(O).includes('Maria PC'), JSON.stringify(tabNames(O)));
     ok('person: the shared library is the same one', status(P).library === status(O).library);

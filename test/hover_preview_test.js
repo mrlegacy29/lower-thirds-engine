@@ -229,18 +229,32 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
     await until(() => /In the beginning/.test(pvText('r-body')), 5000);
     ok('with a ProPresenter address, Preview follows it from the start', /LIVE/.test(D.getElementById('simLive').textContent));
     ok('the scripture (on "Scripture") shows the live verse in Preview', /In the beginning was the Word/.test(pvText('r-body')) && /John 1:1/i.test(pvText('r-ref')), pvText('r-body'));
-    const nmName = () => { const els = [...D.querySelectorAll('#pv-scaler .lt-el')]; const n = els[1]; return n ? n.textContent : ''; };
-    ok('the Name (on "Pastor", not live) shows its own example words, not the verse', /Pastor Mike Reynolds/.test(nmName()) && !/beginning/.test(nmName()), nmName());
+    // what Preview SHOWS of a layer: nothing when it is off (opacity 0)
+    const pvEl = (i) => [...D.querySelectorAll('#pv-scaler .lt-el')][i];
+    const shownText = (i) => { const n = pvEl(i); return n && n.style.opacity !== '0' ? n.textContent : ''; };
+    const nmName = () => shownText(1), scShown = () => shownText(0);
+    const row = (ty) => [...D.querySelectorAll('.elrow')].find(r => r.querySelector('.ty') && r.querySelector('.ty').textContent === ty);
+    const pick = async (ty) => { click(W, row(ty).querySelector('.nm')); await sleep(80); };
+    await pick('scripture');
+    ok('the Name (on "Pastor", not live, not selected) is off in Preview, as on Program', nmName() === '', nmName());
+    await pick('name');
+    ok('selected, the Name shows its own example words, not the verse', /Pastor Mike Reynolds/.test(nmName()) && !/beginning/.test(nmName()), nmName());
+    ok('...marked as an example that is not on air', pvEl(1).classList.contains('lt-ex') && !pvEl(0).classList.contains('lt-ex'));
     const pgHas = () => (D.getElementById('pg-scaler') || D.getElementById('pgMon')).textContent;
 
     S.text = 'Pastor John Smith\nSenior Pastor'; S.group = 'Pastor';
     await until(() => /John Smith/.test(nmName()), 4000);
     ok('a slide in "Pastor" goes live: the Name shows those words in Preview', /Pastor John Smith/.test(nmName()) && /Senior Pastor/.test(nmName()), nmName());
-    ok('...and the scripture, whose slide isn\'t live, shows its example verse', /For God so loved the world/.test(pvText('r-body')), pvText('r-body'));
+    ok('...not marked as an example', !pvEl(1).classList.contains('lt-ex'));
+    ok('...and the scripture, whose slide isn\'t live, is off in Preview', scShown() === '', scShown());
+    await pick('scripture');
+    ok('selected, the scripture shows its example verse, marked', /For God so loved the world/.test(scShown()) && pvEl(0).classList.contains('lt-ex'), scShown());
+    ok('...while the live Name keeps showing', /Pastor John Smith/.test(nmName()), nmName());
 
     S.text = '';
-    await until(() => /Pastor Mike Reynolds/.test(nmName()), 4000);
-    ok('nothing live: every layer shows its example words in Preview', /Pastor Mike Reynolds/.test(nmName()) && /For God so loved/.test(pvText('r-body')), nmName() + ' | ' + pvText('r-body'));
+    await until(() => nmName() === '', 4000);
+    ok('cleared (F1 / F2): the Name goes off Preview, as on Program', nmName() === '', nmName());
+    ok('...and only the selected layer shows, as its example', /For God so loved/.test(scShown()) && pvEl(0).classList.contains('lt-ex'), scShown());
     ok('...while Program shows nothing (only what is live goes there)', !/Pastor Mike Reynolds|For God so loved/.test(pgHas()));
     click(W, D.getElementById('simLive')); await sleep(80);
     ok('switching the feed off goes back to the sample buttons\' Preview', /OFF/.test(D.getElementById('simLive').textContent));

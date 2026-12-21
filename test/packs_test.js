@@ -117,10 +117,10 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     // The New Year's Eve pack rides the same routes (test/newyear_test.js checks its content).
     const ny = j && j.packs.find(p => p.id === 'newyear');
     const nyFiles = fs.readdirSync(path.join(ROOT, 'looks', 'newyear')).filter(f => f.endsWith('.json')).sort();
-    ok('/packs lists the New Year\'s Eve pack after Christmas, with its 30 looks and seven scenes', !!ny && ny.name === "New Year's Eve" &&
+    ok('/packs lists the New Year\'s Eve pack after Christmas, with its 30 looks and eight scenes', !!ny && ny.name === "New Year's Eve" &&
        j.packs.findIndex(p => p.id === 'christmas') < j.packs.findIndex(p => p.id === 'newyear') &&
-       JSON.stringify(ny.looks.map(l => l.file)) === JSON.stringify(nyFiles) && nyFiles.length === 30 && ny.scenes.length === 7);
-    for (const f of ['frame.html', 'midnight.html', 'countdown.html', 'preservice.html', 'postservice.html', 'backdrop.html', 'celebrate.html']) {
+       JSON.stringify(ny.looks.map(l => l.file)) === JSON.stringify(nyFiles) && nyFiles.length === 30 && ny.scenes.length === 8);
+    for (const f of ['frame.html', 'midnight.html', 'countdown.html', 'preservice.html', 'postservice.html', 'backdrop.html', 'celebrate.html', 'corner.html']) {
       const x = await get(port, '/overlays/newyear/' + f);
       ok('serves overlays/newyear/' + f + ', sandboxed', x.status === 200 && /sandbox allow-scripts/.test(x.headers['content-security-policy'] || ''));
     }
@@ -342,7 +342,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
       const nyRows = ny() ? [...ny().querySelectorAll('.pk-looks .pn')].map(r => r.textContent) : [];
       ok('it lists its 30 looks without the "New Year\'s Eve - " prefix', nyRows.length === 30 &&
          nyRows.includes('Silver & Royal Blue - Framed (Refined)') && nyRows.includes('Midnight & Gold') && nyRows.every(r => !/^New Year/.test(r)));
-      ok('its seven scenes, and the frame address from its choices', !!nyPk('__scene') && nyPk('__scene').options.length === 7 &&
+      ok('its eight scenes, and the frame address from its choices', !!nyPk('__scene') && nyPk('__scene').options.length === 8 &&
          nyURL() === 'http://localhost:7777/overlays/newyear/frame.html?tone=classic&style=midnight&logo=bottomleft&badge=seal&coin=black&fill=none');
       nyPick('style', 'royal');
       const nyMatch = () => ny() && [...ny().querySelectorAll('button')].find(b => /^Load the matching look:/.test(b.textContent));
