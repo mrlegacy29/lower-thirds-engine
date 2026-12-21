@@ -47,7 +47,7 @@ class RelayEventSource {
   constructor(url) {
     const u = new URL(url); this.closed = false;
     this.req = http.get({ host: '127.0.0.1', port: PORT, path: u.pathname + u.search }, (res) => {
-      if (this.onopen) setTimeout(() => this.onopen && this.onopen(), 0);
+      if (this.onopen) setTimeout(() => !this.closed && this.onopen && this.onopen(), 0);
       let buf = '';
       res.on('data', (d) => {
         buf += d.toString('utf8'); let i;
@@ -63,17 +63,24 @@ class RelayEventSource {
   close() { this.closed = true; try { this.req.destroy(); } catch (e) {} }
 }
 
+// Everything a page gets from Node (the relay's answers, SSE, frames) is tied to the window's life:
+// once the test closes a window, nothing of Node's calls into it again. jsdom clears the window's
+// own timers on close, but not a promise Node resolves later; on a slow machine (Windows CI) the
+// console's /status poll (startObsPoll) used to land after close() and paint into a dead document.
 function boot(opts) {
   opts = opts || {};
-  const anims = [];
+  const anims = [], streams = [];
+  let dead = false;
+  const alive = (p) => p.then((v) => dead ? new Promise(() => {}) : v, (e) => dead ? new Promise(() => {}) : Promise.reject(e));
   const dom = new JSDOM(html, {
     url: opts.url || 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
     beforeParse(w) {
       for (const k in (opts.seed || {})) w.localStorage.setItem(k, opts.seed[k]);
       w.LT_PP_HOME = null;
       w.ResizeObserver = class { observe() {} };
-      w.EventSource = opts.sse ? RelayEventSource : class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
-      w.requestAnimationFrame = (c) => setTimeout(c, 0);
+      w.EventSource = opts.sse ? class extends RelayEventSource { constructor(u) { super(u); streams.push(this); } }
+        : class { constructor() { w.setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
+      w.requestAnimationFrame = (c) => w.setTimeout(() => c(Date.now()), 0);
       w.confirm = () => true; w.alert = (m) => errors.push('alert: ' + m); w.open = () => null;
       w.URL.createObjectURL = () => 'blob:x'; w.URL.revokeObjectURL = () => {};
       w.Element.prototype.animate = function (k, o) { anims.push({ el: this, k, o }); return { cancel() {}, finish() {}, finished: Promise.resolve(), onfinish: null }; };
@@ -86,7 +93,8 @@ function boot(opts) {
       Object.defineProperty(w.HTMLElement.prototype, 'clientHeight', { configurable: true, get() { return mon(this) ? 540 : 0; } });
       const J = (o, st) => Promise.resolve({ ok: (st || 200) < 300, status: st || 200, headers: { get: () => null },
         json: () => Promise.resolve(o), text: () => Promise.resolve(JSON.stringify(o)) });
-      w.fetch = (u, init) => {
+      w.fetch = (u, init) => alive(fetchStub(u, init));
+      const fetchStub = (u, init) => {
         const s = String(u);
         const pp = /\/pp\?target=([^&]+)/.exec(s);
         if (pp) {
@@ -106,6 +114,8 @@ function boot(opts) {
     }
   });
   const W = dom.window;
+  const close0 = W.close.bind(W);
+  W.close = () => { dead = true; streams.forEach((x) => x.close()); close0(); };
   W.addEventListener('error', (e) => errors.push((opts.name || 'page') + ': ' + (e.message || e.error)));
   return { W, D: W.document, anims };
 }
