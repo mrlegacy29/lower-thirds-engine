@@ -39,6 +39,9 @@ const { createMediaBin } = require("./mediabin");
    above any real look and far below the point where a modern PC is in trouble.
    Env override for anyone who genuinely needs more. */
 const CONFIG_MAX = Math.max(5e6, parseInt(process.env.LT_CONFIG_MAX || "", 10) || 512 * 1024 * 1024);
+// A Shows state is a slide, its background and the screens: small. A custom slide can carry
+// an embedded picture, so there is room for that, and no more.
+const SHOW_MAX = 64 * 1024 * 1024;
 
 // Headers for the two routes that serve the app itself (/ and /output). frame-ancestors
 // 'none' + X-Frame-Options DENY stop any other page on the machine from framing the
@@ -142,6 +145,11 @@ const _ppWinner = new Map();
 function createServer(htmlFile, opts) {
   opts = opts || {};
   let programConfig = null;          // last config the console "took" to program
+  /* SHOWS: what the console's Shows section has on air (the live slide, its background,
+     the transition, which source is live, the screens). Kept apart from the Program config
+     because a slide click must reach OBS at once and stay small: posting the whole look on
+     every slide would send megabytes per click. Same gate and same SSE stream as /config. */
+  let showState = null;
   const sseClients  = new Set();     // open /events connections (the outputs)
   const PACK_ROOT   = path.dirname(htmlFile);
   // The Media bin's files (see mediabin.js). Created lazily, on the first /bin request.
@@ -217,6 +225,10 @@ function createServer(htmlFile, opts) {
   }
   function broadcast(cfg) {
     const payload = "data: " + JSON.stringify({ type: "program", cfg }) + "\n\n";
+    for (const res of sseClients) { try { res.write(payload); } catch (e) {} }
+  }
+  function broadcastShow(state) {
+    const payload = "data: " + JSON.stringify({ type: "show", state }) + "\n\n";
     for (const res of sseClients) { try { res.write(payload); } catch (e) {} }
   }
   function proxyPP(target, res, req) {
@@ -354,6 +366,40 @@ function createServer(htmlFile, opts) {
       });
       return;
     }
+    if (p === "/show" && req.method === "GET") {
+      cors(res, req); res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify(showState || {}));
+    }
+    if (p === "/show" && req.method === "POST") {
+      if (!originAllowed(req)) return deny(res, "cross-origin write to /show");
+      const chunks = []; let len = 0; let tooBig = false;
+      req.on("data", (c) => {
+        if (tooBig) return;
+        len += c.length;
+        if (len > SHOW_MAX) {
+          tooBig = true; chunks.length = 0;
+          cors(res, req);
+          res.writeHead(413, { "Content-Type": "application/json", "Connection": "close" });
+          res.end(JSON.stringify({ ok: false, error: "show state too large", limit: SHOW_MAX }));
+          return;
+        }
+        chunks.push(c);
+      });
+      req.on("aborted", () => {});
+      req.on("end", () => {
+        if (tooBig) return;
+        let ok = true, detail = null;
+        try {
+          const st = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+          if (!st || typeof st !== "object" || Array.isArray(st)) throw new Error("not an object");
+          showState = st; broadcastShow(showState);
+        } catch (e) { ok = false; detail = String((e && e.message) || e); }
+        cors(res, req);
+        res.writeHead(ok ? 200 : 400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(ok ? { ok: true } : { ok: false, error: "bad json", detail }));
+      });
+      return;
+    }
     // Lightweight health probe for the console: how many outputs (OBS browser
     // sources / output tabs) are actually subscribed right now.
     if (p === "/status" && req.method === "GET") {
@@ -369,7 +415,7 @@ function createServer(htmlFile, opts) {
       // which build it came from, POST /presence) reload when told to (POST /reload-outputs);
       // a page from before that says nothing, and after STALE_MS with no word it counts as
       // old too ("unreported"): only a Refresh in OBS updates it.
-      const kinds = { obs: 0, sdi: 0, browser: 0, other: 0, obsLive: 0, obsOff: 0, old: 0, obsOld: 0, unreported: 0, obsUnreported: 0 };
+      const kinds = { obs: 0, sdi: 0, display: 0, browser: 0, other: 0, obsLive: 0, obsOff: 0, old: 0, obsOld: 0, unreported: 0, obsUnreported: 0 };
       const cur = buildId(), now = Date.now();
       for (const c of sseClients) {
         if (c._role !== "output") continue;
@@ -383,6 +429,7 @@ function createServer(htmlFile, opts) {
           kinds.obs++;
           if (c._live === true) kinds.obsLive++; else if (c._live === false) kinds.obsOff++;
         } else if (c._via === "sdi") kinds.sdi++;
+        else if (c._via === "display") kinds.display++;   // a Shows screen on a monitor (displays.js)
         else if (c._via === "browser") kinds.browser++;
         else kinds.other++;
       }
@@ -454,6 +501,7 @@ function createServer(htmlFile, opts) {
       // app has updated itself since OBS loaded it) reloads itself at a quiet moment.
       res.write("data: " + JSON.stringify({ type: "hello", build: buildId() }) + "\n\n");
       if (programConfig) res.write("data: " + JSON.stringify({ type: "program", cfg: programConfig }) + "\n\n");
+      if (showState) res.write("data: " + JSON.stringify({ type: "show", state: showState }) + "\n\n");
       // Default to "output": an OBS Browser Source added before this change (or any
       // third-party consumer) has no role param, and it IS an output.
       // The role is a self-declared hint used only for the console's "is OBS attached?"
@@ -468,7 +516,7 @@ function createServer(htmlFile, opts) {
       // from before this version. Like the role, a hint for the lamp and nothing else.
       // sid ties a later /presence report to this connection.
       const via = typeof u.query.via === "string" ? u.query.via : "";
-      res._via = /^(obs|sdi|browser)$/.test(via) ? via : (via ? "browser" : "");
+      res._via = /^(obs|sdi|display|browser)$/.test(via) ? via : (via ? "browser" : "");
       res._sid = typeof u.query.sid === "string" && SID_RE.test(u.query.sid) ? u.query.sid : "";
       res._live = null;                    // unknown until OBS reports a change
       res._build = "";                     // which build its page came from, once it says (POST /presence)
