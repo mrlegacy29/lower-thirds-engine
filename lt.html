@@ -437,6 +437,15 @@
   /* attached lower thirds */
   .latt{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
   .attrow{display:flex;flex-direction:column;gap:4px}
+  .attrow.lnk{position:relative;padding:7px 8px 8px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:default;transition:border-color .12s,background .12s}
+  .attrow.lnk:hover{border-color:var(--line2)}
+  .attrow.lnk.sel{border-color:var(--accent);background:var(--selbg);box-shadow:inset 0 0 0 1px var(--accent)}
+  .attrow.lnk::before{content:"";position:absolute;left:-1px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:transparent}
+  .attrow.lnk[data-state^="live"]::before{background:var(--live);box-shadow:0 0 10px rgba(240,68,58,.55)}
+  .attrow.lnk[data-state^="ready"]::before{background:var(--standby)}
+  .attrow.lnk[data-state^="new"]::before{background:repeating-linear-gradient(var(--pv) 0 4px,transparent 4px 7px)}
+  .attrow.lnk .aline .ic{width:26px;height:26px;flex:none}
+  .attrow.lnk .lchip .led{display:none}
   .aline{display:flex;align-items:center;gap:6px;min-width:0}
   .aline .arr{color:var(--pvink);flex:none;font-size:13px}
   .aline .aw{font-size:11.5px;color:var(--muted);flex:none}
@@ -9786,8 +9795,8 @@ if(!isOutput){
       s.onchange=()=>{ const v=s.value; s.value=cur||""; if(v&&v!==cur) onPick(v); };
       return s;
     };
-    const rowOf=(t,tsel,lsel,onX,more)=>{
-      const x=el("button",{class:"axe",title:"Detach: it goes back to its own look",text:"✕",onclick:(e)=>{e.stopPropagation();onX();}});
+    const rowOf=(t,tsel,lsel,onX,more,linked)=>{
+      const x=el("button",{class:"axe",title:linked?"Unlink: it goes back to its own look and gets its own card in the list again":"Detach: it goes back to its own look",text:"✕",onclick:(e)=>{e.stopPropagation();onX();}});
       /* WHEN it pops up, right here. The frame is the overlay that stays up; the lower third
          attached to it should pop up only on a ProPresenter group or label. That rule lives
          on the attached layer's own card, further down the list, so an operator setting up
@@ -9822,11 +9831,40 @@ if(!isOutput){
           box.hidden=!on; tog.setAttribute("aria-expanded",String(on)); };
         foot.push(tog);
       }
-      return el("div",{class:"attrow"},[
-        el("div",{class:"aline"},[el("span",{class:"arr",text:"↳"}),tsel,x]),
+      /* A LINKED lower third lives here, inside its frame's card, not as a second card of its
+         own further down the list (two cards for one layer was confusing): its eye, where it
+         stands on air, and Edit, which selects it for the inspector and Preview. Right-click
+         it for its own menu (rename, duplicate, delete...). Unlink (✕) gives it its card back. */
+      let head;
+      if(linked&&t){
+        const shown=t.visible!==false;    // as the renderer reads it
+        const eye=iconBtn(shown?"eye":"eyeoff",shown
+            ?"Shown in Preview: click to hide this lower third (Take sends it)"
+            :"Hidden: click to show this lower third again (Take sends it)",
+          (e)=>{e.stopPropagation(); t.visible=!shown; applyPreview(); renderPanels();},(shown?"on ":"")+"aeye");
+        const chip=el("span",{class:"lchip"});
+        const edit=iconBtn("pencil","Edit this lower third: selects it, so its words, look and place can be changed in the panel below and on Preview",
+          (e)=>{e.stopPropagation(); pickLinked(t);},"aedit");
+        head=el("div",{class:"aline"},[el("span",{class:"arr",text:"↳"}),eye,tsel,chip,edit,x]);
+        chip._paint=()=>paintChip(chip,t);
+      } else head=el("div",{class:"aline"},[el("span",{class:"arr",text:"↳"}),tsel,x]);
+      const row=el("div",{class:"attrow"+(linked&&t?" lnk"+(t.id===selectedId?" sel":""):"")},[head,
         shows?el("div",{class:"aline a2"},[el("span",{class:"aw",text:"shows on"}),shows]):null,
         el("div",{class:"aline a2"},[el("span",{class:"aw",text:"wears"}),lsel]),
         el("div",{class:"afoot"},foot),box]);
+      if(linked&&t){
+        row.setAttribute("data-link-el",t.id);
+        const c=head.querySelector(".lchip"); if(c) paintChip(c,t);
+        // a click on the row (not on one of its controls) selects the lower third, like a card's name
+        row.addEventListener("click",(e)=>{ if(e.target.closest&&e.target.closest("button,select,input,label,textarea,.amore")) return;
+          e.stopPropagation(); pickLinked(t); });
+        row.addEventListener("contextmenu",(e)=>{
+          const tn=String(e.target&&e.target.tagName||"").toLowerCase();
+          if(tn==="select"||tn==="option"||tn==="input"||tn==="textarea") return;
+          e.preventDefault(); e.stopPropagation(); openLayerMenu(t,e.clientX,e.clientY,null);
+        });
+      }
+      return row;
     };
     const stop=(e)=>e.stopPropagation();
     const line=(w,n)=>el("div",{class:"aline a2"},[el("span",{class:"aw",text:w}),n]);
@@ -9886,7 +9924,12 @@ if(!isOutput){
         title:"Put it back to exactly "+(/^auto:/.test(a.from)?"the frame's matching design":"“"+(a.name||"the picked look")+"”")+" with this design and format, undoing any fine-tuning",
         onclick:(e)=>{ e.stopPropagation(); e.currentTarget.disabled=true; redo({}); }}));
       more.push(el("div",{class:"aline a2 aopts"},opts));
-      wrap.append(rowOf(t,tsel,lsel,()=>{ if(a.every) dropEvery(d,a.to); setAttach(d,list.filter((_,j)=>j!==i)); },more));
+      if(!isGraphicLayer(t)){
+        const own=lookSelect(t);
+        own.title="Its own look: what it wears when no frame it's linked to is on air. A pack look, one of your presets, or a background picture. Hover a choice to see it on Preview.";
+        more.push(el("div",{class:"aline a2"},[el("span",{class:"aw",text:"own look"}),own]));
+      }
+      wrap.append(rowOf(t,tsel,lsel,()=>{ if(a.every) dropEvery(d,a.to); setAttach(d,list.filter((_,j)=>j!==i)); },more,true));
     });
     const draft=_attachDraft[d.id];
     const dt=draft&&targets.find(x=>x.id===draft&&!used.has(x.id));
@@ -9946,8 +9989,28 @@ if(!isOutput){
     c.append(el("span",{class:"ld"}),el("span",{class:"lt",text:s.t}));
     if(s.edited) c.append(el("span",{class:"led",text:"edited"}));
     // the card wears the same state as a lit edge (CSS keys off data-state)
-    const card=c.closest&&c.closest(".elrow"); if(card) card.setAttribute("data-state",s.k+(s.edited?" edited":""));
+    const lnk=c.closest&&c.closest(".attrow.lnk");
+    const card=lnk||(c.closest&&c.closest(".elrow")); if(card) card.setAttribute("data-state",s.k+(s.edited?" edited":""));
   }
+  // select a lower third that lives in its frame's card (its Edit button, or a click on its row)
+  function pickLinked(t){ selectedId=t.id; pvStage.select(t.id); renderPanels();
+    const r=document.querySelector('.attrow.lnk[data-link-el="'+t.id+'"]');
+    if(r){ try{ r.scrollIntoView({block:"nearest"}); }catch(e){} } }
+  /* Which layers live inside a frame's card instead of a card of their own: a lower third
+     linked to a layer whose own card is in the list. Kept for the list's arrows and drag,
+     which step over them. */
+  var _linkedIn=new Set();
+  function linkedInCards(){
+    const els=preview.elements.filter(Boolean);
+    const owners=(id)=>els.filter(o=>o.id!==id&&cleanAttach(o.attach).some(a=>a.to===id));
+    const out=new Set();
+    els.forEach(d=>{ if(ATTACH_TARGETS.indexOf(d.type)<0) return;
+      if(owners(d.id).some(o=>ATTACH_TARGETS.indexOf(o.type)<0||!owners(o.id).length)) out.add(d.id); });
+    return out;
+  }
+  // the next card up (dir -1) or down (+1) the list from place i, stepping over linked layers
+  function shownStep(i,dir){ const a=preview.elements;
+    for(let j=i+dir;j>=0&&j<a.length;j+=dir){ if(a[j]&&!_linkedIn.has(a[j].id)) return j; } return -1; }
   const fieldOf=(label,node,tip)=>el("label",{class:"lfld",title:tip||""},[el("span",{class:"lfl",text:label}),node]);
   // A card's name: one line, the full name and its kind in the tooltip.
   function nmHtml(name,type){ return `<span class="nmt">${escapeHtml(name||TYPE_LABELS[type]||type)}</span><span class="ty">${escapeHtml(type)}</span>`; }
@@ -9961,8 +10024,10 @@ if(!isOutput){
     const meta=(typeof pgStage.slideMeta==="function")?pgStage.slideMeta():{group:"",label:""};
     const list=el("div",{class:"ellist"});
     if(!preview.elements.length) list.append(el("div",{class:"empty",text:"No layers yet. Add one below."}));
+    _linkedIn=linkedInCards();
     preview.elements.forEach((d)=>{
       if(!d)return;
+      if(_linkedIn.has(d.id)) return;     // it lives in its frame's card (attachBlock)
       const row=el("div",{class:"elrow"+(d.id===selectedId?" sel":"")+(isGraphicLayer(d)?" gfx":"")});
       // A rule can be holding this element off air, in which case the eye toggle looks
       // inert — the operator clicks it and nothing changes on the monitors — while the
@@ -9985,12 +10050,13 @@ if(!isOutput){
       const chip=el("span",{class:"lchip"}); paintChip(chip,d);
       // Order: the top card is drawn at the back, the bottom one in front. Shift+click goes all the way.
       const at=preview.elements.indexOf(d), last=preview.elements.length-1;
+      const prevI=shownStep(at,-1), nextI=shownStep(at,1);
       const up=iconBtn("up","Move up the list: further back, drawn behind more layers (Shift+click: to the top)",
-        (e)=>{e.stopPropagation();placeEl(d.id,e.shiftKey?0:at-1,{focus:".ic.mvup"});},"q mvup");
+        (e)=>{e.stopPropagation();placeEl(d.id,e.shiftKey?0:prevI,{focus:".ic.mvup"});},"q mvup");
       const dn=iconBtn("down","Move down the list: further forward, drawn over more layers (Shift+click: to the bottom)",
-        (e)=>{e.stopPropagation();placeEl(d.id,e.shiftKey?last:at+1,{focus:".ic.mvdn"});},"q mvdn");
-      if(at<=0) up.disabled=true;
-      if(at>=last) dn.disabled=true;
+        (e)=>{e.stopPropagation();placeEl(d.id,e.shiftKey?last:nextI,{focus:".ic.mvdn"});},"q mvdn");
+      if(prevI<0) up.disabled=true;
+      if(nextI<0) dn.disabled=true;
       const grip=el("button",{class:"lgrip",type:"button",html:svg("grip"),
         title:"Drag to change the order (or focus it and use ↑ ↓, Home, End).\nThe top of the list is drawn at the back, the bottom in front.",
         "aria-label":"Reorder "+(d.name||TYPE_LABELS[d.type]||"layer")+": drag, or use the arrow keys"});
@@ -10069,6 +10135,11 @@ if(!isOutput){
       const c=row.querySelector(".lhead .lchip");
       if(d&&c){ try{ paintChip(c,d); }catch(e){} }
     });
+    document.querySelectorAll(".attrow.lnk[data-link-el]").forEach(row=>{
+      const d=(preview.elements||[]).find(e=>e&&e.id===row.getAttribute("data-link-el"));
+      const c=row.querySelector(".aline .lchip");
+      if(d&&c){ try{ paintChip(c,d); }catch(e){} }
+    });
   }
   function moveEl(id,dir){ const a=preview.elements; const idx=a.findIndex(e=>e&&e.id===id); if(idx<0)return; placeEl(id,idx+dir); }
   /* Put a layer at place `to` in the list (its index in the new order). The list's order is
@@ -10101,7 +10172,7 @@ if(!isOutput){
     grip.addEventListener("keydown",(e)=>{
       if(e.ctrlKey||e.metaKey||e.altKey) return;
       const a=preview.elements, i=a.indexOf(d);
-      const to={ArrowUp:i-1,ArrowDown:i+1,Home:0,End:a.length-1}[e.key];
+      const to={ArrowUp:shownStep(i,-1),ArrowDown:shownStep(i,1),Home:0,End:a.length-1}[e.key];
       if(to===undefined) return;
       e.preventDefault(); e.stopPropagation();
       if(to>=0&&to<a.length&&to!==i){ histBreak(); placeEl(d.id,to,{focus:".lgrip"}); }
@@ -10176,9 +10247,14 @@ if(!isOutput){
           return;
         }
         if(cancel||target<0||!row.isConnected||preview.elements.length<2) return;
+        // the drop is a place among the CARDS; a linked layer (in its frame's card) has none,
+        // so it becomes the place in the whole list just before the card dropped above
+        const os=others(), a=preview.elements, i=a.indexOf(d);
+        let to=a.length-1;
+        if(target<os.length){ const j=a.findIndex(x=>x&&x.id===os[target].getAttribute("data-el")); if(j>=0) to=j>i?j-1:j; }
         histBreak();
         selectedId=d.id; pvStage.select(d.id);
-        if(!placeEl(d.id,target,{focus:".lgrip"})) renderPanels();
+        if(!placeEl(d.id,to,{focus:".lgrip"})) renderPanels();
       };
       const up=(ev)=>{ if(ev.pointerId===pid) finish(false); };
       const cx=(ev)=>{ if(ev.pointerId===pid) finish(true); };
@@ -11251,7 +11327,8 @@ if(!isOutput){
     const onCh=()=>applyPreview();
     const nodes=[];
     nodes.push(rowText("Name",d.name,(v)=>{d.name=v;applyPreview();
-      const nm=document.querySelector(".elrow.sel .nm"); if(nm){ nm.innerHTML=nmHtml(v,d.type); nm.title=nmTitle(d); }}));
+      const nm=document.querySelector(".elrow.sel .nm"); if(nm){ nm.innerHTML=nmHtml(v,d.type); nm.title=nmTitle(d); }
+      document.querySelectorAll('.attrow select.atgt option[value="'+d.id+'"]').forEach(o=>{ o.textContent=v||TYPE_LABELS[d.type]; }); }));
     nodes[nodes.length-1].setAttribute("data-tipk","layer name");
     // WEARING AN ATTACHED LOOK. While the graphic layer that names it is up, this layer's
     // position, box and text style come from the attached look, so dragging it or changing

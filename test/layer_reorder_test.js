@@ -192,6 +192,44 @@ async function run(dom2) {
   ok('...and a pinned layer moved to the back comes down to its new neighbour\'s', Dl.layer === 0 && PV3().elements.map(e => e.name).join('') === 'DBCA',
      Dl.layer + ' ' + PV3().elements.map(e => e.name).join(''));
 
+  W3.close();
+
+  /* ---- a linked lower third has no card of its own: the arrows and a drag step over it ----
+     N, S, F, T from the top of the list, S linked to the frame F: the cards read N, F, T. */
+  {
+    const d0 = boot(); await sleep(500);
+    const mk = (t, n) => { const e = JSON.parse(JSON.stringify(d0.window.createElement(t))); e.name = n; return e; };
+    const N = mk('name', 'N'), S = mk('scripture', 'S'), F = mk('media', 'F'), T = mk('text', 'T');
+    d0.window.close();
+    F.attach = [{ to: S.id, name: 'Plate', from: 'bg:plate.png', src: '/bin/plate.png', type: 'image' }];
+    const dom4 = boot({ 'pplt.preview.v2': JSON.stringify({ elements: [N, S, F, T] }) });
+    const W4 = dom4.window, D4 = W4.document;
+    await sleep(700);
+    const PV4 = () => JSON.parse(W4.localStorage.getItem('pplt.preview.v2'));
+    const order = () => PV4().elements.map(e => e.name).join('');
+    const rows4 = () => [...D4.querySelectorAll('.ellist > .elrow')];
+    const cards = () => rows4().map(r => r.querySelector('.nm').firstChild.textContent.trim()).join('');
+    const card4 = (n) => rows4().find(r => r.querySelector('.nm').firstChild.textContent.trim() === n);
+    const click4 = (n, o) => n && n.dispatchEvent(new W4.MouseEvent('click', Object.assign({ bubbles: true, cancelable: true }, o || {})));
+    const key4 = (n, k) => n.dispatchEvent(new W4.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    ok('linked: the scripture has no card of its own; the cards read N F T', cards() === 'NFT' && order() === 'NSFT', cards() + ' / ' + order());
+    ok('...it is in the frame\'s card instead', !!card4('F').querySelector('.attrow.lnk[data-link-el="' + S.id + '"]'));
+    click4(card4('T').querySelector('.ic.mvup')); await sleep(30);
+    ok('T\'s up arrow passes F in one press (stepping over S, which has no card)', cards() === 'NTF' && order() === 'NSTF', cards() + ' / ' + order());
+    click4(card4('N').querySelector('.ic.mvdn')); await sleep(30);
+    ok('N\'s down arrow lands it below the next card, T', cards() === 'TNF' && order() === 'STNF', cards() + ' / ' + order());
+    const gF = card4('F').querySelector('.lgrip'); gF.focus(); key4(gF, 'ArrowUp'); await sleep(30);
+    ok('F\'s grip, Arrow up: one card up', cards() === 'TFN' && order() === 'STFN', cards() + ' / ' + order());
+    ok('...and the first card\'s up arrow is off even with S above it', card4('T').querySelector('.ic.mvup').disabled);
+    // drag N (third card) to the top: the drop line sits above T
+    const ptr4 = (n, type, y) => n.dispatchEvent(new W4.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, button: 0, buttons: 1, clientX: 10, clientY: y }));
+    const gN = card4('N').querySelector('.lgrip');
+    ptr4(gN, 'pointerdown', 245); ptr4(W4, 'pointermove', 200); ptr4(W4, 'pointermove', 20); await sleep(40);
+    ptr4(W4, 'pointerup', 20); await sleep(40);
+    ok('a drag to the top of the cards puts it first', cards() === 'NTF' && order().indexOf('N') < order().indexOf('T'), cards() + ' / ' + order());
+    W4.close();
+  }
+
   ok('nothing threw', errors.length === 0, errors.slice(0, 4).join(' | '));
   console.log('\nLAYER-REORDER RESULT  pass=' + pass + '  fail=' + fail + '  ERRORS=' + (errors.length ? errors.slice(0, 3).join(' | ') : 'NONE'));
   process.exit(fail ? 1 : 0);

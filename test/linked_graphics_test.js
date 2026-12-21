@@ -286,7 +286,13 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
        /^data:image\/svg\+xml;base64,/.test(at1.look.box.mediaSrc) && at1.look.box.padX === santa.box.padX);
     ok('the scripture itself is untouched (it still fires on its own label)', JSON.stringify(pv(W).elements.find(e => e.id === sc.id).layout) === JSON.stringify(sc.layout));
     const scRow = () => rowByType(D, 'scripture');
-    ok('the scripture\'s card says what it wears and when', /Wears “Frame - Santa Suit” while “.*Santa.*” is on air/.test((scRow().querySelector('.lwear') || {}).textContent || ''));
+    // a linked lower third lives inside its frame's card: no second card of its own
+    const scLink = () => frameRow().querySelector('.attrow.lnk[data-link-el="' + sc.id + '"]');
+    ok('the linked scripture has no card of its own any more', !scRow());
+    ok('...it is inside the frame\'s card, with its eye, its on-air chip and Edit', !!scLink() && !!scLink().querySelector('.ic.aeye') &&
+       /Not taken|Ready|Live|Off/.test(scLink().querySelector('.lchip').textContent) && !!scLink().querySelector('.ic.aedit'));
+    ok('...its row has the tally edge of its own state, and the frame card keeps its own', /^(new|ready|live|off)/.test(scLink().getAttribute('data-state') || '') &&
+       /^(new|ready|live|off)/.test(frameRow().getAttribute('data-state') || ''));
     const ar = frameRow().querySelector('.attrow');
     ok('the attachment row shows the target, the look and when it fires', !!ar && ar.querySelector('select.atgt').value === sc.id &&
        ar.querySelector('select.alook').value === 'auto:christmas:frame-santa.json' && /Pops up on any slide/.test(ar.querySelector('.ahint').textContent));
@@ -307,8 +313,18 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
     await sleep(400);
     ok('a hand-picked look is NOT re-paired when the frame changes', ((fEl().attach || [])[0] || {}).from === 'pl:christmas:candlelight-framed.json');
 
+    // Edit selects it: its row lights up and the inspector shows it
+    click(W, scLink().querySelector('.ic.aedit')); await sleep(50);
+    ok('Edit in the frame\'s card selects the linked scripture', scLink().classList.contains('sel') && !D.querySelector('.elrow.sel'));
+    // the eye hides it in Preview
+    click(W, scLink().querySelector('.ic.aeye')); await sleep(50);
+    ok('its eye hides it in Preview', pv(W).elements.find(e => e.id === sc.id).visible === false);
+    click(W, scLink().querySelector('.ic.aeye')); await sleep(50);
+    ok('...and shows it again', pv(W).elements.find(e => e.id === sc.id).visible !== false);
+    // own look, under Options
+    click(W, scLink().querySelector('.amoretog')); await sleep(20);
+    ok('Options has its own look, for when no frame is on air', !!scLink().querySelector('.amore select.lsel:not(.adesign):not(.afmt)'));
     // the inspector's note on the scripture
-    click(W, scRow().querySelector('.nm')); await sleep(50);
     const note = D.querySelector('.wearnote');
     ok('selecting the scripture shows a "wears ... while ... is on air" note in the inspector', !!note && /Candlelight/.test(note.textContent) && /is on air/.test(note.textContent));
     click(W, note.querySelector('button')); await sleep(50);
@@ -361,22 +377,29 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
        !!fEl().attach[1].look && fEl().attach[1].look.ttype === 'name');
     const x0 = frameRow().querySelector('.attrow .axe');
     click(W, x0); await sleep(50);
-    ok('✕ detaches the first one: the scripture goes back to its own look', !(fEl().attach || []).some(a => a.to === sc.id) && !scRow().querySelector('.lwear'));
+    ok('✕ unlinks the first one: the scripture goes back to its own look and its own card', !(fEl().attach || []).some(a => a.to === sc.id) && !!scRow() && !scRow().querySelector('.lwear'));
+    ok('...and the still-linked Name has no card of its own', !rowByType(D, 'name') && !!frameRow().querySelector('.attrow.lnk[data-link-el="' + nmId + '"]'));
 
-    // the Look list on a text layer restyles it from a pack look
+    // its own Look list (under Options) restyles it from a pack look
     const nmEl = () => pv(W).elements.filter(e => e.type === 'name').pop();
-    const nlook = [...D.querySelectorAll('.elrow')].pop().querySelector('.lopts select.lsel');
+    const nmLink = () => frameRow().querySelector('.attrow.lnk[data-link-el="' + nmId + '"]');
+    const ownLook = () => { const r = nmLink(); if (r.querySelector('.amore[hidden]')) click(W, r.querySelector('.amoretog')); return r.querySelector('.amore select.lsel:not(.adesign):not(.afmt)'); };
+    const nlook = ownLook();
     ok('a text layer\'s Look list offers the pack looks', [...nlook.options].some(o => o.value === 'pl:christmas:frame-santa.json'));
     choose(W, nlook, 'pl:christmas:frame-santa.json');
     const santaName = JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/frame-santa.json'), 'utf8')).config.elements.find(e => e.type === 'name');
     await until(() => nmEl().lookFrom, 3000);
     ok('picking a look restyles the layer (position, box) and remembers its name', nmEl().layout.x === santaName.layout.x && nmEl().box.padX === santaName.box.padX && /Santa/.test(nmEl().lookFrom));
-    ok('...and the list now says what it wears', /Santa/.test([...D.querySelectorAll('.elrow')].pop().querySelector('.lopts select.lsel').options[0].textContent));
+    ok('...and the list now says what it wears', /Santa/.test(ownLook().options[0].textContent));
 
     // delete the Name: the frame's attachment to it is released
     ok('before deleting, the frame still holds an attachment to the Name', (fEl().attach || []).some(a => a.to === nmEl().id));
     const nid = nmEl().id;
-    click(W, [...D.querySelectorAll('.elrow')].pop().querySelectorAll('.ic')[3]); await sleep(50);
+    // its right-click menu is its own (not the frame's): Delete
+    nmLink().dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: 40, clientY: 40 })); await sleep(30);
+    ok('right-clicking the linked row opens a menu', !!D.querySelector('.ctx-menu .ctx-it[data-ctx="delete"]'));
+    click(W, D.querySelector('.ctx-menu .ctx-it[data-ctx="delete"]')); await sleep(50);
+    ok('...the Name\'s own: its Delete asks about the Name, not the frame', /Delete "/.test(log.confirms[log.confirms.length - 1] || '') && !!fEl());
     ok('deleting a layer releases every attachment to it', !pv(W).elements.some(e => e.id === nid) && !(fEl().attach || []).some(a => a.to === nid));
 
     // older saved layers keep their behaviour: no fit field, no shrink

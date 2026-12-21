@@ -214,7 +214,8 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
 
     // fine-tuning: the frame is up in Preview, so the Name wears the look; editing edits it
     const nmRow = () => [...D.querySelectorAll('.elrow')].filter(r => r.querySelector('.ty') && r.querySelector('.ty').textContent === 'name').pop();
-    click(W, nmRow().querySelector('.nm')); await sleep(80);
+    ok('the linked Name has no card of its own: it lives in the frame\'s card', !nmRow() && !!F1row().querySelector('.attrow.lnk[data-link-el="' + nm.id + '"]'));
+    click(W, F1row().querySelector('.attrow.lnk[data-link-el="' + nm.id + '"] .ic.aedit')); await sleep(80);
     const sw = () => [...D.querySelectorAll('.wearnote .wearedit button')];
     ok('the Name\'s inspector offers "Edit the look it wears" / "Edit its own look"', sw().length === 2 && sw()[0].getAttribute('aria-pressed') === 'true' && /look it wears/.test(sw()[0].textContent));
     const xIn = () => D.querySelector('[data-lay="x"]');
@@ -320,7 +321,7 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
     await until(() => A().to === nmE.id && A().look, 4000);
     ok('set up: the Name is linked to the Santa frame, wearing its Name design', A().to === nmE.id && A().look && A().look.ttype === 'name' && A().from === 'auto:christmas:frame-santa.json');
     const nmRow = () => [...D.querySelectorAll('.elrow')].find(r => r.querySelector('.ty') && r.querySelector('.ty').textContent === 'name');
-    click(W, nmRow().querySelector('.nm')); await sleep(80);
+    click(W, nmRow() ? nmRow().querySelector('.nm') : D.querySelector('.attrow.lnk[data-link-el="' + nmE.id + '"] .ic.aedit')); await sleep(80);
     const xIn = () => D.querySelector('[data-lay="x"]');
     const sw = () => [...D.querySelectorAll('.wearnote .wearedit button')];
     const setX = async (v) => { xIn().value = String(v); xIn().dispatchEvent(new W.Event('input', { bubbles: true })); xIn().dispatchEvent(new W.Event('change', { bubbles: true })); await sleep(60); };
@@ -415,7 +416,7 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
     // fine-tune the Tinsel frame's own copy: take the Santa frame down so the Tinsel one paints
     const eye = rowOfFrame(frE.id).querySelector('.lgrip').nextElementSibling;
     click(W, eye); await sleep(80);
-    click(W, nmRow().querySelector('.nm')); await sleep(80);
+    click(W, nmRow() ? nmRow().querySelector('.nm') : D.querySelector('.attrow.lnk[data-link-el="' + nmE.id + '"] .ic.aedit')); await sleep(80);
     await setX(345);
     ok('with the Santa frame down, the inspector fine-tunes the Tinsel frame\'s copy', B().look.layout.x === 345 && A().look.layout.x === 200, B().look.layout.x);
     click(W, rowOfFrame(frE.id).querySelector('.lgrip').nextElementSibling); await sleep(80);
