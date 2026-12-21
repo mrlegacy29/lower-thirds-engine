@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion overlays - Fireflies</title>
+<!--
+  Fireflies over a see-through screen: warm glowing dots wandering slowly and pulsing, each
+  in its own rhythm; near ones bigger and softer, far ones tiny. 1920x1080, a 30-second
+  seamless loop.
+
+  Optional URL settings:
+    fireflies.html?amount=some
+  amount : few / some (default) / many
+  color  : gold (default) - warm yellow-gold; green - the yellow-green of real fireflies
+  speed  : 0.5 = slower ... 2 = faster (default 1)
+  seed   : another whole number gives another arrangement
+  Needs motion.js beside it.
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  canvas{position:absolute;left:0;top:0}
+</style>
+</head>
+<body>
+<script src="motion.js"></script>
+<script>
+(() => {
+  const M = window.Motion, { W, H, TAU, rnd, life, fade } = M;
+  const AMOUNTS = { few: 16, some: 44, many: 100 };
+  const N = AMOUNTS[M.pick('amount', Object.keys(AMOUNTS), 'some')];
+  const COLOR = M.pick('color', ['gold', 'green'], 'gold');
+  // [core, glow] per tint; most fireflies the main tint, a few the other for life
+  const TINTS = COLOR === 'green'
+    ? [['250,255,215', '190,255,90'], ['255,250,205', '225,240,80'], ['255,240,190', '255,205,80']]
+    : [['255,250,220', '255,196,70'], ['255,246,205', '255,176,52'], ['250,255,215', '214,240,96']];
+  const rgba = (c, a) => 'rgba(' + c + ',' + a + ')';
+  const halo = TINTS.map((t) => M.glow(64, [[0, rgba(t[1], 0.95)], [0.1, rgba(t[1], 0.7)], [0.28, rgba(t[1], 0.3)], [0.55, rgba(t[1], 0.1)], [1, rgba(t[1], 0)]]));
+  const core = TINTS.map((t) => M.glow(16, [[0, rgba(t[0], 1)], [0.3, rgba(t[0], 0.95)], [0.6, rgba(t[1], 0.5)], [1, rgba(t[1], 0)]]));
+
+  const flies = [];
+  for (let j = 0; j < N; j++) {
+    const z = Math.pow(rnd(j, 1), 1.3);
+    flies.push({ i: j, z, tint: rnd(j, 2) < 0.8 ? 0 : 1 + (j % 2),
+      size: 0.55 + z * 0.9, rate: 0.35 + rnd(j, 3) * 0.45, duty: 0.3 + rnd(j, 4) * 0.25 });
+  }
+  flies.sort((a, b) => a.z - b.z);
+
+  M.run((ctx, t) => {
+    ctx.globalCompositeOperation = 'lighter';
+    for (const f of flies) {
+      const P = life(f.i, t, 10, 1, N), p = P.p, age = P.age;
+      // a lazy path: a slow drift with loops and dips in it
+      const w = M.wander(f.i, p, age, 50 + f.z * 50, 0.32, 1);
+      const x = 60 + rnd(f.i, 5, p) * (W - 120) + w.x + (rnd(f.i, 6, p) - 0.5) * 50 * age / 10;
+      const y = 80 + Math.pow(rnd(f.i, 7, p), 0.8) * (H - 140) + w.y - (6 + 10 * rnd(f.i, 8, p)) * age / 10 * 4;
+      // the flash: a slow swell and fall, then dark for a while, in each one's own rhythm
+      const ph = (f.rate * age + rnd(f.i, 9, p)) % 1;
+      const flash = ph < f.duty ? Math.pow(Math.sin(Math.PI * ph / f.duty), 2) : 0;
+      const b = (0.1 + 0.9 * flash) * fade(P.f, 0.12);
+      if (b < 0.01) continue;
+      const s = f.size;
+      M.stamp(ctx, halo[f.tint], x, y, 190 * s * (0.65 + 0.35 * flash), 0, 1, b * (0.6 + 0.3 * f.z));
+      M.stamp(ctx, core[f.tint], x, y, 20 * s, 0, 1, Math.min(1, b * 1.3));
+    }
+  });
+})();
+</script>
+</body>
+</html>

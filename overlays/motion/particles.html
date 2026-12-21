@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion overlays - Particles</title>
+<!--
+  Glowing particles over a see-through screen, as a camera sees them with a shallow depth of
+  field: soft out-of-focus discs (bokeh) near the lens, fine sharp specks far away.
+  1920x1080, a 30-second seamless loop.
+
+  Optional URL settings:
+    particles.html?style=bokeh
+  style : bokeh   - soft bokeh snow: white discs and specks drifting down (default)
+          sparkle - sparkle dust: fine twinkling points, silver and gold, with star glints
+          dreamy  - floating orbs: big soft lights in warm and cool tints rising slowly
+  amount: 0.5 = half as many ... 2 = twice as many (default 1)
+  speed : 0.5 = slower ... 2 = faster (default 1)
+  seed  : another whole number gives another arrangement
+  Needs motion.js beside it.
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  canvas{position:absolute;left:0;top:0}
+</style>
+</head>
+<body>
+<script src="motion.js"></script>
+<script>
+(() => {
+  const M = window.Motion, { W, H, TAU, rnd, fall, life, fade } = M;
+  const STYLE = M.pick('style', ['bokeh', 'sparkle', 'dreamy'], 'bokeh');
+  const AMT = M.num('amount', 1, 0.2, 3);
+  const rgba = (c, a) => 'rgba(' + c + ',' + a + ')';
+
+  // A lens's out-of-focus highlight: a disc a little brighter at its rim, soft at the edge.
+  function disc(c, r, soft) {
+    const s = M.sprite(r * 2 + 8, r * 2 + 8, (x, w) => {
+      const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, r);
+      g.addColorStop(0, rgba(c, 0.5)); g.addColorStop(0.6, rgba(c, 0.56)); g.addColorStop(0.84, rgba(c, 0.82));
+      g.addColorStop(0.93, rgba(c, 0.55)); g.addColorStop(1, rgba(c, 0));
+      x.fillStyle = g; x.beginPath(); x.arc(w / 2, w / 2, r, 0, TAU); x.fill();
+    });
+    const b = M.blurred(s, soft); b.pad += 4; return b;
+  }
+  const dot = (c) => M.glow(16, [[0, rgba(c, 1)], [0.18, rgba(c, 0.95)], [0.4, rgba(c, 0.35)], [1, rgba(c, 0)]]);
+  // A star glint: four long, thin rays and a bright core.
+  function glint(c) {
+    return M.sprite(96, 96, (x, w) => {
+      const m = w / 2;
+      x.globalCompositeOperation = 'lighter';
+      for (const [dx, dy, L] of [[1, 0, 1], [0, 1, 1], [0.7071, 0.7071, 0.45], [0.7071, -0.7071, 0.45]]) {
+        const g = x.createLinearGradient(m - dx * m * L, m - dy * m * L, m + dx * m * L, m + dy * m * L);
+        g.addColorStop(0, rgba(c, 0)); g.addColorStop(0.5, rgba(c, 0.9)); g.addColorStop(1, rgba(c, 0));
+        x.strokeStyle = g; x.lineWidth = L === 1 ? 1.6 : 1.1;
+        x.beginPath(); x.moveTo(m - dx * m * L, m - dy * m * L); x.lineTo(m + dx * m * L, m + dy * m * L); x.stroke();
+      }
+      const g = x.createRadialGradient(m, m, 0, m, m, 14);
+      g.addColorStop(0, rgba(c, 1)); g.addColorStop(0.3, rgba(c, 0.5)); g.addColorStop(1, rgba(c, 0));
+      x.fillStyle = g; x.fillRect(m - 14, m - 14, 28, 28);
+    });
+  }
+
+  const layers = [];   // each: { n, make(i) -> particle, draw(ctx, p, t) }
+  const N = (n) => Math.max(1, Math.round(n * AMT));
+
+  if (STYLE === 'bokeh') {
+    const COOL = '246,250,255', WARM = '255,251,242';
+    const discs = [disc(COOL, 60, 3), disc(WARM, 60, 3), disc(COOL, 60, 7)];
+    const soft = dot('250,252,255');
+    // big discs near the lens, drifting down slowly and fading in and out on the way
+    layers.push({ n: N(16), base: 0, draw(ctx, i, t, n) {
+      const P = life(i, t, 15, 1, n), z = rnd(i, 1, P.p);
+      const r = 26 + z * 50, x = rnd(i, 2, P.p) * W + 30 * Math.sin(0.25 * P.age + TAU * rnd(i, 3, P.p)), y = -80 + rnd(i, 4, P.p) * (H + 80) + (14 + z * 22) * P.age;
+      ctx.globalCompositeOperation = 'lighter';
+      M.stamp(ctx, discs[i % 3], x, y, r * 2, 0, 1, (0.3 + 0.22 * (1 - z)) * fade(P.f, 0.3));
+    } });
+    // soft snow in the middle distance, falling
+    layers.push({ n: N(70), base: 1000, draw(ctx, i, t) {
+      const z = rnd(i, 1), P = fall(i, t, 42 + z * 60, 30);
+      const x = rnd(i, 2, P.p) * W + (8 + z * 16) * Math.sin((0.4 + rnd(i, 3) * 0.5) * P.age + TAU * rnd(i, 4, P.p));
+      ctx.globalCompositeOperation = 'lighter';
+      M.stamp(ctx, soft, x, P.d, (8 + z * 14), 0, 1, 0.35 + z * 0.4);
+    } });
+    // fine specks far away, twinkling a little
+    layers.push({ n: N(130), base: 3000, draw(ctx, i, t) {
+      const z = rnd(i, 1), P = fall(i, t, 38 + z * 22, 10);
+      const x = rnd(i, 2, P.p) * W + 6 * Math.sin(0.5 * P.age + TAU * rnd(i, 4, P.p));
+      const tw = 0.55 + 0.45 * Math.sin((1.5 + rnd(i, 5) * 2) * P.age + TAU * rnd(i, 6));
+      ctx.globalCompositeOperation = 'lighter';
+      M.stamp(ctx, soft, x, P.d, 3 + z * 3, 0, 1, (0.4 + 0.4 * z) * tw);
+    } });
+  } else if (STYLE === 'sparkle') {
+    const SILVER = '240,246,255', GOLD = '255,216,140', PALE = '255,240,205';
+    const dots = [dot(SILVER), dot(GOLD), dot(PALE)];
+    const stars = [glint(SILVER), glint(GOLD), glint(PALE)];
+    const discs = [disc(GOLD, 48, 4), disc(SILVER, 48, 4)];
+    // a few soft lights far behind
+    layers.push({ n: N(10), base: 0, draw(ctx, i, t, n) {
+      const P = life(i, t, 15, 1, n), z = rnd(i, 1, P.p);
+      const x = rnd(i, 2, P.p) * W + 12 * P.age, y = rnd(i, 4, P.p) * H + 8 * P.age;
+      ctx.globalCompositeOperation = 'lighter';
+      M.stamp(ctx, discs[i % 2], x, y, 40 + z * 60, 0, 1, 0.1 * fade(P.f, 0.35));
+    } });
+    // the dust: drifting down and across, twinkling; the brightest moments flash a star
+    layers.push({ n: N(220), base: 1000, draw(ctx, i, t, n) {
+      const P = life(i, t, 10, 2, n), z = rnd(i, 1, P.p);
+      const w = M.wander(i, P.p, P.age, 12 + z * 18, 0.35, 3);
+      const x = -60 + rnd(i, 2, P.p) * (W + 60) + (14 + z * 20) * P.age + w.x;
+      const y = -40 + rnd(i, 4, P.p) * (H + 40) + (10 + z * 22) * P.age + w.y;
+      const ph = (0.7 + rnd(i, 5, P.p) * 1.6) * P.age + rnd(i, 6, P.p) * 9;
+      const tw = Math.pow(0.5 + 0.5 * Math.sin(ph * TAU * 0.5), 4);
+      const env = fade(P.f, 0.15), c = i % 3;
+      ctx.globalCompositeOperation = 'lighter';
+      M.stamp(ctx, dots[c], x, y, 5 + z * 7, 0, 1, (0.3 + 0.7 * tw) * env * (0.55 + 0.45 * z));
+      if (i % 4 === 0 && tw > 0.55) M.stamp(ctx, stars[c], x, y, (34 + z * 40) * tw, ph * 0.08, 1, (tw - 0.55) / 0.45 * env * 0.9);
+    } });
+  } else {   // dreamy
+    const TINTS = ['255,226,178', '255,246,228', '200,224,255', '255,200,150', '232,220,255'];
+    const big = TINTS.map((c) => disc(c, 80, 10)), mid = TINTS.map((c) => disc(c, 40, 3));
+    const fine = dot('255,248,235');
+    layers.push({ n: N(14), base: 0, draw(ctx, i, t, n) {
+      const P = life(i, t, 30, 1, n), z = rnd(i, 1, P.p);
+      const w = M.wander(i, P.p, P.age, 40, 0.12, 1);
+      const x = rnd(i, 2, P.p) * W + w.x, y = 120 + rnd(i, 4, P.p) * (H - 40) - (8 + z * 10) * P.age + w.y;
+      ctx.globalCompositeOperation = 'lighter';
+      M.stamp(ctx, big[i % 5], x, y, 110 + z * 120, 0, 1, (0.2 + 0.12 * z) * fade(P.f, 0.35));
+    } });
+    layers.push({ n: N(26), base: 500, draw(ctx, i, t, n) {
+      const P = life(i, t, 15, 2, n), z = rnd(i, 1, P.p);
+      const w = M.wander(i, P.p, P.age, 26, 0.2, 2);
+      const x = rnd(i, 2, P.p) * W + w.x, y = 60 + rnd(i, 4, P.p) * (H + 40) - (14 + z * 16) * P.age + w.y;
+      ctx.globalCompositeOperation = 'lighter';
+      M.stamp(ctx, mid[(i + 2) % 5], x, y, 34 + z * 50, 0, 1, (0.26 + 0.16 * z) * fade(P.f, 0.3));
+    } });
+    layers.push({ n: N(90), base: 2000, draw(ctx, i, t, n) {
+      const P = life(i, t, 10, 3, n), z = rnd(i, 1, P.p);
+      const w = M.wander(i, P.p, P.age, 10, 0.4, 3);
+      const x = rnd(i, 2, P.p) * W + w.x, y = 40 + rnd(i, 4, P.p) * (H + 20) - (18 + z * 20) * P.age + w.y;
+      const tw = 0.6 + 0.4 * Math.sin((1 + rnd(i, 5) * 2) * P.age + TAU * rnd(i, 6));
+      ctx.globalCompositeOperation = 'lighter';
+      M.stamp(ctx, fine, x, y, 4 + z * 5, 0, 1, (0.35 + 0.4 * z) * tw * fade(P.f, 0.2));
+    } });
+  }
+
+  M.run((ctx, t) => {
+    for (const L of layers) for (let j = 0; j < L.n; j++) L.draw(ctx, L.base + j, t, L.n);
+  });
+})();
+</script>
+</body>
+</html>
