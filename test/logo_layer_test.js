@@ -4,7 +4,9 @@
 //
 // Two halves, and both have to hold:
 //   1. ON AIR: no ProPresenter clear may take it down — not Clear Slide, not Clear All.
-//   2. The operator's own button must take it down IMMEDIATELY, without a TAKE.
+//   2. The operator's own button must take it down. Since 1.23.2 it does so like every
+//      other edit: the click switches it in Preview and TAKE sends it ("all edits only
+//      affect the preview side until I hit Take"), and the tile says it is waiting.
 // Half 1 is what makes half 2 load-bearing: if the row is the only way down and the row is
 // broken, a logo is stuck on air for the whole service with no way to remove it.
 const { JSDOM } = require('jsdom');
@@ -89,15 +91,19 @@ const setText = (inp, v) => { inp.value = v; inp.dispatchEvent(new W.Event('inpu
   ok('a new logo starts OFF air', /off/i.test(btn().textContent));
   ok('...and is not on the Program monitor', !/VICTORY WORSHIP/.test(stageText('pg-scaler')));
 
-  /* ---- the operator button puts it up, with no second TAKE ---- */
+  /* ---- the operator button switches it in Preview; TAKE puts it up ---- */
   const takeLabel = () => { const b = D.getElementById('btnTrans'); const s = b && b.querySelector('span'); return s ? s.textContent : ''; };
+  const take = async () => { click(D.getElementById('btnTrans')); await sleep(350); };
   click(btn()); await sleep(300);
-  ok('clicking it puts the logo on air', /VICTORY WORSHIP/.test(stageText('pg-scaler')));
+  ok('clicking it switches the logo on in Preview', /VICTORY WORSHIP/.test(stageText('pv-scaler')));
+  ok('...but leaves air alone until Take', !/VICTORY WORSHIP/.test(stageText('pg-scaler')));
+  ok('...the tile says it waits for Take', /on in Preview: Take to send/.test(btn().textContent) && btn().classList.contains('pend'));
+  ok('...and TAKE goes pending', /TAKE TO AIR/i.test(takeLabel()));
+  await take();
+  ok('Take puts the logo on air', /VICTORY WORSHIP/.test(stageText('pg-scaler')));
   ok('...the slogan too', /Come as you are/.test(stageText('pg-scaler')));
-  ok('...the button says ON AIR', /ON AIR/i.test(btn().textContent));
-  // Applied to Preview AND Program: Program-only would leave TAKE stuck reporting phantom
-  // pending changes for the rest of the service.
-  ok('...and TAKE does not go pending from it', /ON AIR/i.test(takeLabel()));
+  ok('...the button says ON AIR', /ON AIR/i.test(btn().textContent) && !btn().classList.contains('pend'));
+  ok('...and TAKE is live again', /ON AIR/i.test(takeLabel()));
 
   /* ---- a ProPresenter clear takes it down WITH the screen ----
      CHANGED 2026-08-09 at Brandon's request ("F1 clears everything"). This used to assert
@@ -110,9 +116,9 @@ const setText = (inp, v) => { inp.value = v; inp.dispatchEvent(new W.Event('inpu
   layersObj = { slide: true, media: true }; await sleep(500);
   ok('a live verse does not disturb the logo', /VICTORY WORSHIP/.test(stageText('pg-scaler')));
 
-  /* ---- EVERY layer gets the same button, and it is just as immediate ----
-     The generalisation is only real if a non-logo layer behaves identically: straight to
-     air, straight off air, no Take pending either way. The scripture layer is the probe —
+  /* ---- EVERY layer gets the same button, and it waits for Take just the same ----
+     The generalisation is only real if a non-logo layer behaves identically: off in
+     Preview, then off air on Take, and back the same way. The scripture layer is the probe —
      a live verse is up, so its button must read ON AIR right now. Asserted on the verse
      BODY, not "John 3:16": the reference list carries the reference as a chip, so a
      reference-based check could pass on the list alone. */
@@ -120,13 +126,20 @@ const setText = (inp, v) => { inp.value = v; inp.dispatchEvent(new W.Event('inpu
     const scrBtn = () => logoBtns().find(b => b.textContent.startsWith('Scripture  '));
     ok('the scripture layer has its own button, reading ON AIR', !!scrBtn() && /ON AIR/.test(scrBtn().textContent));
     click(scrBtn()); await sleep(300);
-    ok('clicking it takes the verse off air immediately', !/For God so loved/.test(stageText('pg-scaler')));
+    ok('clicking it switches the verse off in Preview, not on air', /For God so loved/.test(stageText('pg-scaler')) &&
+       !/For God so loved/.test(stageText('pv-scaler')) && /off in Preview: Take to send/.test(scrBtn().textContent));
+    ok('...and TAKE goes pending', /TAKE TO AIR/i.test(takeLabel()));
+    await take();
+    ok('Take takes the verse off air', !/For God so loved/.test(stageText('pg-scaler')));
     ok('...the button says off', /off/i.test(scrBtn().textContent));
     ok('...without touching the logo', /VICTORY WORSHIP/.test(stageText('pg-scaler')));
-    ok('...and without leaving TAKE pending', /ON AIR/i.test(takeLabel()));
     click(scrBtn()); await sleep(300);
-    ok('a second click puts the verse straight back', /For God so loved/.test(stageText('pg-scaler')));
-    ok('...and TAKE is still not pending', /ON AIR/i.test(takeLabel()));
+    ok('a second click switches it back on in Preview', !/For God so loved/.test(stageText('pg-scaler')) && /on in Preview/.test(scrBtn().textContent));
+    click(scrBtn()); await sleep(300);
+    ok('...a third puts Preview back as it was, so nothing waits for Take', !/in Preview/.test(scrBtn().textContent) && /ON AIR/i.test(takeLabel()));
+    click(scrBtn()); await sleep(300); await take();
+    ok('...and Take puts the verse back on air', /For God so loved/.test(stageText('pg-scaler')));
+    ok('...with TAKE live', /ON AIR/i.test(takeLabel()));
   }
   // F2 / Clear Slide
   slideText = ''; slideActive = false; presActive = false; layersObj = { slide: false, media: true };
@@ -141,19 +154,27 @@ const setText = (inp, v) => { inp.value = v; inp.dispatchEvent(new W.Event('inpu
   ok('...and the Logo row names F1 as what cleared it', /cleared by F1/i.test(btn().textContent));
   ok('...and the verse really did clear (so the check above means something)',
      !/John 3:16/.test(stageText('pg-scaler')));
+  // put it up over the cleared screen: in Preview first, on air with Take
+  click(btn()); await sleep(300);
+  ok('a click on a tile held down by F1 puts it up over the clear in Preview', /up over the clear in Preview/.test(btn().textContent) &&
+     /VICTORY WORSHIP/.test(stageText('pv-scaler')) && !/VICTORY WORSHIP/.test(stageText('pg-scaler')));
+  ok('...and TAKE goes pending for it', /TAKE TO AIR/i.test(takeLabel()));
+  await take();
+  ok('...Take puts it on air over the cleared screen', /VICTORY WORSHIP/.test(stageText('pg-scaler')) && /held up/.test(btn().textContent));
+  ok('...with TAKE live', /ON AIR/i.test(takeLabel()));
   // Still ARMED: no clear may have written visible=false.
   slideText = 'Psalm 23:1\nThe Lord is my shepherd.'; slideActive = true; presActive = true;
   layersObj = { slide: true, media: true }; await sleep(700);
   ok('the logo returns by itself on the next live slide', /VICTORY WORSHIP/.test(stageText('pg-scaler')));
   ok('...and the row says ON AIR again', /ON AIR/i.test(btn().textContent));
 
-  /* ---- the operator's own button still disarms it outright ---- */
-  click(btn()); await sleep(300);
-  ok('the operator button clears the logo', !/VICTORY WORSHIP/.test(stageText('pg-scaler')));
+  /* ---- the operator's own button still disarms it outright, on Take ---- */
+  click(btn()); await sleep(300); await take();
+  ok('the operator button + Take clears the logo', !/VICTORY WORSHIP/.test(stageText('pg-scaler')));
   ok('...and says so', /off/i.test(btn().textContent));
-  ok('...without leaving TAKE pending', /ON AIR/i.test(takeLabel()));
-  click(btn()); await sleep(300);
-  ok('it comes straight back on a second click', /VICTORY WORSHIP/.test(stageText('pg-scaler')));
+  ok('...with TAKE live', /ON AIR/i.test(takeLabel()));
+  click(btn()); await sleep(300); await take();
+  ok('it comes back on a second click + Take', /VICTORY WORSHIP/.test(stageText('pg-scaler')));
 
   /* ---- media: a logo is usually a PNG or an MP4 with no text at all ---- */
   {

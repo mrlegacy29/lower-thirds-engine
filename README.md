@@ -264,8 +264,9 @@ A video layer (a snow or confetti loop, a moving background, a countdown clip) h
 player, shown in three places: the layer's card, the **Playback** group in its inspector
 (Content tab), and the **Motion** strip under the Layers on air tiles.
 
-- **Play** (green) puts the clip on air and runs it; it turns amber and becomes **Pause**
-  while it plays. **Stop** takes it off air and back to the start.
+- **Play** (green) runs the clip in Preview; it turns amber and becomes **Pause** while it
+  plays. **Play** after a Pause carries on from where it stopped. **Stop** takes the clip off
+  Preview and back to the start, and **Play** after a Stop starts it again from the top.
 - The **bar** shows how long the clip is, where it is now and how much is left. Click it to
   jump; with the bar selected, **← / →** jump 5 seconds and **Home / End** go to the start
   or the end.
@@ -273,10 +274,14 @@ player, shown in three places: the layer's card, the **Playback** group in its i
   last frame**, **Fade out**, **Fade to black** or **Cut off**. Fade out and Fade to black
   have a **Fade length** (0.2 to 5 seconds) in the inspector.
 
-The player drives Program directly, like a tile: no Take needed, and the console's Program
-monitor, OBS and the SDI output all keep to the same clock, so they stay in step. A clip
-that's playing carries on through a Take. Switching the layer off (its tile or its eye)
-stops it.
+**The player only changes Preview**, like every other edit. Play, Pause, Stop, a jump on the
+bar and At the end all wait for **Take**; the player's status says where things stand:
+*Playing · not taken yet*, *Paused · Take to send* or *Playing · on air*. Take sends the clip
+playing (or paused) exactly where Preview has it, and the console's Program monitor, OBS
+and the SDI output all keep to the same clock, so they stay in step. A clip that's playing
+on air carries on through a Take that didn't touch it, and a Stop then a Take takes it off
+air. The **Layers on air** tiles under the monitors work the same way: switching a tile off
+stops the clip in Preview, and the Take takes it off air.
 
 To add one, use **Add a layer → Motion background** (full screen, behind everything) or
 **Motion overlay** (full screen, in front of everything) and pick a video from the Media
@@ -329,6 +334,11 @@ dropdown) if it should ignore F1/F2 entirely.
 | **F1** | Everything off air — scripture list and title included. The app owns this key and clears ProPresenter itself. |
 | **F2** | Everything off air **except** the scripture reference list and event list, which keep their entries and title. |
 | **F5** | Clears the scripture list and its title on demand, from anywhere. |
+
+ProPresenter hears its own keys only while **its** window is in front. Press **F2** with the
+Lower Thirds Engine window in front and the app passes it on to ProPresenter as **Clear
+Slide** (the Take bar says so), so the verse goes on both. **F1** there is the app's Clear
+All. With ProPresenter in front, its keys work as they always have.
 
 **Why the app owns F1.** Measured against a live ProPresenter 21.2: triggering
 Clear Slide and Clear All produces *byte-identical* status — all seven layer
@@ -449,7 +459,8 @@ Control-click or a two-finger click) for the edits you reach for most:
 - **Animation**: how it comes in and goes out, its speed, and **Play it in Preview**.
 - **Background**: style, shape, opacity, drop shadow, border, accent bar, bevel.
 - **Text**: bigger or smaller (every line of it), align, vertical position, all capitals,
-  shrink to fit the graphic.
+  shrink to fit the graphic, outline, drop shadow, glow, **Words of Jesus in red** (a
+  scripture layer) and **Center the text** (when the text has been moved inside the graphic).
 - **Picture** (a layer with an image or video): how it fills the box.
 - **Edit**: opens the layer's settings on the Content, Style, Layout, Motion or All tab.
 - **Layers here**: when several layers sit under the pointer, pick the one underneath.
@@ -468,14 +479,21 @@ Menu key) opens the menu on it, the arrow keys nudge it (1 px, with Shift 10 px)
 ### Undo, snapping and keyboard shortcuts
 
 - **Undo / Redo:** the **↶ / ↷** buttons by Preview, or **Ctrl+Z** / **Ctrl+Y** (on a Mac
-  **⌘Z** / **⇧⌘Z**), step back and forward through your Preview edits, up to 100 of them.
-  Typing a word or holding an arrow key counts as one step. Undo only changes Preview:
-  Program and OBS stay as they are until you press **Take**. It never changes the
+  **⌘Z** / **⇧⌘Z**), step back and forward through your Preview edits, all the way back to
+  when the app started: there is no limit on the number of steps. Typing a word or holding
+  an arrow key counts as one step, and a picture or video in a layer is kept once however
+  many steps it appears in, so a long session doesn't fill the memory. Undo only changes
+  Preview: Program and OBS stay as they are until you press **Take**. It never changes the
   ProPresenter address or the safe-area guides, and it is cleared when the app restarts.
 - **Snapping:** while you drag or resize a layer on Preview, it snaps to the edges and centre
   of the screen, the two safe-area guides, and the edges and centres of the other layers on
   screen. A thin line shows what it lined up with. Hold **Alt** (**⌥ Option**) to place it freely, and
   **Shift** to keep the move to one direction.
+- **Picking a layer under another:** a full-screen layer on top (a snowfall loop, an edge
+  frame) no longer gets in the way. A layer you picked in the Layers list drags from
+  anywhere inside its box (or resizes from its corner dots), even under the snow; a click
+  anywhere else picks the smaller layer under the pointer, and a full-screen layer only
+  where nothing else is. Right-click picks the same way.
 - **Keyboard shortcuts:** press **?** (or pick **Keyboard shortcuts** from the empty-Preview
   menu) for the full list. The desktop app also has an **Edit** menu, so copy, paste and undo
   work in every text field on a Mac.
@@ -682,20 +700,86 @@ allow (55% of the set size by default); only past that is it cut off. It is on f
 text layer and for every pack look you load; layers saved by an older version keep their
 behaviour until you turn it on. Max lines is ignored while it's on.
 
+### Moving the text inside a graphic
+
+The words no longer have to sit where the padding puts them. In a layer's **Style** tab
+(the *Background shape* group, under the padding), **Move text ↔** and **Move text ↕** slide the text inside the graphic, left/right and up/down,
+without touching the padding or the graphic itself; **↺ Center text** puts it back. With the
+layer selected on Preview, **Alt** (**⌥ Option**) + the arrow keys do the same, 1 pixel at a time
+(10 with Shift). The right-click menu's *Text → Center the text* resets it too.
+
+### Text effects and lettering
+
+Every text style (a lower third's name and title, the verse and its reference, a quote, a
+lyric, a clock) now has, besides font, size, colour and spacing:
+
+- **Letter case**: as typed, UPPERCASE, lowercase, Title Case or Small caps.
+- **Word space**, **Text opacity**, **Max lines** and **Space above** (0 keeps the design's own gap).
+- **Outline, shadow & glow**: an **Outline** round the letters (its width and colour), a
+  **Text shadow** (colour, blur, strength and how far it falls ↔ / ↕) and a **Text glow**
+  (colour, size, strength). Each one's settings show only while it's on; **↺ Clear effects** takes them all
+  off. The outline is drawn so it looks the same in every OBS version.
+
+A look saved before these existed renders exactly as it did.
+
+### Scripture options and red letter
+
+A scripture layer's **Content** tab has a **Scripture options** group:
+
+- **Reference goes** above the verse (as before), below it, at the end of the verse
+  ("… might be saved. — JOHN 3:16-17"), or hidden.
+- **Quotation marks round the verse.**
+- **Translation tag**: how it shows (KJV, (KJV), · KJV, — KJV), after the reference or under
+  it, its size, opacity and colour.
+- **Verse numbers**: as ProPresenter sends them, **Styled**, or **Hidden**. Styled numbers go
+  **raised**, **in line**, **lowered** or **in the left margin** (each verse then starts on its own
+  line with its number hanging in the margin), and can add the first verse's number when the
+  slide has none. Their look is a full text style of its own, **Verse number style**: font (or
+  the verse's own), size as a share of the verse, weight, colour, how far raised, the space
+  after, italic, and outline / shadow / glow. Turn ProPresenter's verse numbers on for its
+  Bible slides so there are numbers to style.
+- **Each verse on its own line.**
+- **Words of Jesus in red**, with its own colour. Which words are Jesus speaking comes from a
+  verse index of the World English Bible (public domain) built into the app. A verse that is
+  all His words always works; for part of a verse it follows the slide's quotation marks (or,
+  in the KJV, the "said unto them," before His words), and when the words don't line up
+  they stay white rather than guess. A slide with several verses needs ProPresenter's verse
+  numbers, unless every verse on it is Jesus speaking. In **Manual** text, put `{braces}`
+  round any words to make them red by hand.
+
+None of it is set on a layer until you change it, so existing looks are unchanged. **Copy
+look** / **Paste look** (text styling) carries these options and the verse number style from
+one scripture or reference layer to another.
+
 ### The Layers row under the monitors
 
 The **Layers on air** row under the monitors has a tile for **every layer** in Program.
-Clicking a tile switches that layer on or off air immediately, with no Take, and never leaves
-the Take button falsely pending. Each tile shows the same states as the cards, with the reason
-under it:
+Clicking a tile switches that layer on or off **in Preview**, like every other edit: Program
+keeps showing what is on air until you press **Take**. The tile then says so under its name
+("on in Preview: Take to send", "off in Preview: Take to send"), and the Take button lights up.
+Clicking it again before the Take puts Preview back, and nothing is left pending. A Take
+only re-plays the entrance of the layers it changes, so turning the logo on doesn't send the
+verse already on screen through its entrance again (see *What a Take re-plays* below).
+**Clear scripture list** is the one button there that still acts at once. Each tile shows the same states as the cards, with the reason under it:
 
 - **LIVE**: painted right now ("wears ..." when it's wearing an attached look); click to
-  take it off.
+  switch it off in Preview, then Take.
 - **READY**: armed but off air, because a ProPresenter clear (F1 / F2) is holding it down
-  (the next slide returns it; click twice to force it up now), it is waiting for its slide,
+  (the next slide returns it; click to put it up over the clear in Preview, then Take), it is
+  waiting for its slide,
   or it has nothing to show yet.
-- **OFF**: switched off; click to put it on air.
+- **OFF**: switched off; click to switch it on in Preview, then Take.
 - **NOT TAKEN**: added in Preview but not taken yet; press Take.
+
+### What a Take re-plays
+
+A Take plays the entrance again only on the layers it changes: one you edited, one you
+switched on or added, and any lower third attached to a layer that changed (its look comes
+from there). Everything else that is already on air stays exactly as it is, so switching the
+logo on, or fixing a typo in a name, leaves the verse alone. A new theme changes how every
+layer looks, so that Take re-plays them all. Pressing Play or Pause on a motion layer isn't a
+reason to fade it in again: the clip just plays or pauses. A Take with nothing changed
+re-plays nothing. OBS and the Program monitor work this out the same way.
 
 ### Christmas graphics pack
 
