@@ -179,6 +179,8 @@ function createServer(htmlFile, opts) {
      writes, because any hostile page can produce it from a sandboxed frame. */
   const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
   const SID_RE = /^[A-Za-z0-9]{4,32}$/;      // an output page's id for /presence
+  const BUILD_RE = /^[0-9a-f]{8,64}$/;       // a build id (buildId: 16 hex)
+  const STALE_MS = opts.staleMs > 0 ? opts.staleMs : 10000;   // an output page that hasn't named its build by then is from before 1.31
   function originOf(req) { return (req && req.headers && req.headers.origin) || ""; }
   function originAllowed(req) { const o = originOf(req); return !o || LOCAL_ORIGIN.test(o); }
   // A no-Origin allowance is right for curl/OBS/tests, but a browser also omits Origin
@@ -363,10 +365,20 @@ function createServer(htmlFile, opts) {
       // say: one loaded before this version (OBS keeps its page across an app update until
       // the source is refreshed) or a third-party consumer.
       let outputs = 0;
-      const kinds = { obs: 0, sdi: 0, browser: 0, other: 0, obsLive: 0, obsOff: 0 };
+      // obsOld / old: outputs on a page from another build. "Reported" ones (their page says
+      // which build it came from, POST /presence) reload when told to (POST /reload-outputs);
+      // a page from before that says nothing, and after STALE_MS with no word it counts as
+      // old too ("unreported"): only a Refresh in OBS updates it.
+      const kinds = { obs: 0, sdi: 0, browser: 0, other: 0, obsLive: 0, obsOff: 0, old: 0, obsOld: 0, unreported: 0, obsUnreported: 0 };
+      const cur = buildId(), now = Date.now();
       for (const c of sseClients) {
         if (c._role !== "output") continue;
         outputs++;
+        if (c._via) {
+          const isObs = c._via === "obs";
+          if (c._build) { if (c._build !== cur) { kinds.old++; if (isObs) kinds.obsOld++; } }
+          else if (now - (c._t0 || now) > STALE_MS) { kinds.unreported++; if (isObs) kinds.obsUnreported++; }
+        }
         if (c._via === "obs") {
           kinds.obs++;
           if (c._live === true) kinds.obsLive++; else if (c._live === false) kinds.obsOff++;
@@ -382,6 +394,7 @@ function createServer(htmlFile, opts) {
         totalClients: sseClients.size,
         consoles: sseClients.size - outputs,
         hasProgram: !!programConfig,
+        build: cur,
         uptime: Math.round(process.uptime()),
       }));
     }
@@ -400,16 +413,38 @@ function createServer(htmlFile, opts) {
         if (big) { res.writeHead(413, { "Content-Type": "application/json" }); return res.end('{"ok":false,"error":"too large"}'); }
         let b = null; try { b = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch (e) {}
         const sid = b && typeof b.sid === "string" && SID_RE.test(b.sid) ? b.sid : "";
-        if (!sid || typeof b.live !== "boolean") {
+        // live: is this OBS source in the scene on air; build: which lt.html its page came from
+        const live = b && typeof b.live === "boolean" ? b.live : null;
+        const build = b && typeof b.build === "string" && BUILD_RE.test(b.build) ? b.build : "";
+        if (!sid || (live === null && !build)) {
           res.writeHead(400, { "Content-Type": "application/json" });
           return res.end('{"ok":false,"error":"bad presence"}');
         }
         let found = 0;
-        for (const c of sseClients) if (c._role === "output" && c._sid === sid) { c._live = b.live; found++; }
+        for (const c of sseClients) if (c._role === "output" && c._sid === sid) {
+          if (live !== null) c._live = live;
+          if (build) c._build = build;
+          found++;
+        }
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ ok: true, found }));
       });
       return;
+    }
+    /* "Update OBS now": every output whose page came from another build reloads at once,
+       whatever is on air (the operator asked; on its own a page waits for a quiet moment).
+       Same-site only; it can only make a page load this relay's own lt.html again. A page
+       from before 1.31 doesn't know the message: it needs a Refresh in OBS. */
+    if (p === "/reload-outputs" && req.method === "POST") {
+      if (!proxyAllowed(req)) return deny(res, "cross-origin reload");
+      req.resume();
+      const cur = buildId(); let sent = 0;
+      for (const c of sseClients) {
+        if (c._role !== "output" || !c._build || c._build === cur) continue;
+        try { c.write("data: " + JSON.stringify({ type: "reload", build: cur }) + "\n\n"); sent++; } catch (e) {}
+      }
+      cors(res, req); res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ ok: true, sent }));
     }
     if (p === "/events" && req.method === "GET") {
       cors(res, req);
@@ -436,6 +471,8 @@ function createServer(htmlFile, opts) {
       res._via = /^(obs|sdi|browser)$/.test(via) ? via : (via ? "browser" : "");
       res._sid = typeof u.query.sid === "string" && SID_RE.test(u.query.sid) ? u.query.sid : "";
       res._live = null;                    // unknown until OBS reports a change
+      res._build = "";                     // which build its page came from, once it says (POST /presence)
+      res._t0 = Date.now();
       sseClients.add(res);
       const ka = setInterval(() => { try { res.write(": ping\n\n"); } catch (e) {} }, 25000);
       req.on("close", () => { clearInterval(ka); sseClients.delete(res); });

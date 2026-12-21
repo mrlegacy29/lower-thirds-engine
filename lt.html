@@ -727,6 +727,7 @@
   .obsstat .os-dot{width:10px;height:10px;border-radius:50%;background:var(--faint);flex:none;margin-top:4px}
   .obsstat .os-t{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:12.5px;color:var(--muted);line-height:1.45}
   .obsstat .os-t b{font-size:13.5px;color:var(--ink);font-weight:700}
+  .obsstat .os-update{align-self:flex-start;margin-top:6px}
   .obsstat.ok{border-color:#235f43;background:rgba(56,205,130,.08)}
   .obsstat.ok .os-dot{background:var(--ok);box-shadow:0 0 9px rgba(56,205,130,.65)}
   .obsstat.warn{border-color:#5e4a1a;background:rgba(242,181,68,.08)}
@@ -2045,6 +2046,33 @@ const ANIM_CHOICES=[["fade","Fade"],["slide-up","Slide up"],["slide-down","Slide
 const ADD_TYPES=["scripture","reference","name","sermonTitle","bulletList","history","eventList","text","media","clock","qr","logo"];
 // Types whose text can shrink to fit their box (see fitText in makeElRenderer).
 const FIT_TYPES=["scripture","reference","name","sermonTitle","text","bulletList","logo"];
+/* How a line's size may change to fit its box, chosen per line (the reference and the verse
+   each, TEXT_PARTS) or for the whole layer. "down" is the old Shrink to fit: never bigger than
+   the size set, smaller when the words don't fit. "up": never smaller, bigger when they leave
+   room. "both": as big as fits. "none": always the size set, whatever the words. */
+const FIT_MODES=[["both","Up or down"],["up","Up only"],["down","Down only"],["none","No scaling"]];
+const FIT_MODE_TIPS={both:"Grows or shrinks so the words fill the graphic",up:"Never smaller than the size you set: short words grow to fill the graphic",
+  down:"Never bigger than the size you set: words too long for the graphic get smaller",none:"Always exactly the size you set, however many words there are"};
+function fitModeOk(m){ return m==="both"||m==="up"||m==="down"||m==="none"; }
+// d.fit.parts[key] for one line, else the layer's d.fit.mode, else the old on/off switch
+function fitModeOf(d,key){
+  const f=(d&&d.fit)||{};
+  if(key&&f.parts&&typeof f.parts==="object"&&fitModeOk(f.parts[key])) return f.parts[key];
+  if(fitModeOk(f.mode)) return f.mode;
+  return f.on?"down":"none";
+}
+// the lines of a layer that may change size: its parts, or the layer as one
+function fitKeys(d){ const P=(d&&TEXT_PARTS[d.type])||[]; return P.length?P.map(p=>p[0]):[null]; }
+function fitAny(d){ return !!d&&FIT_TYPES.indexOf(d.type)>=0&&fitKeys(d).some(k=>fitModeOf(d,k)!=="none"); }
+// set one line's way (key) or the layer's (key null); `on` follows, for older copies of the app
+function setFitMode(d,key,v){
+  if(!d||!fitModeOk(v)) return;
+  const f=Object.assign({on:false,min:55},d.fit||{});
+  if(key){ f.parts=Object.assign({},f.parts&&typeof f.parts==="object"?f.parts:{}); f.parts[key]=v; }
+  else { f.mode=v; delete f.parts; }
+  d.fit=f;
+  f.on=fitAny(d);
+}
 // A typical verse (about 180 letters, KJV: longer than three verses in four). A scripture is
 // sized so this fits, and every verse that fits at that size gets it: one size from slide to
 // slide (see fitText0).
@@ -2161,7 +2189,22 @@ function sanitizeTemplate(base,type){
   const st=(t.style&&typeof t.style==="object")?t.style:null;
   if(st) Object.keys(st).forEach(k=>{ if(st[k]&&typeof st[k]==="object"&&!Array.isArray(st[k])) st[k]=Object.assign({},OPT_TEXT,st[k]); });
   if(type==="scripture"){ if(st) st.vnum=Object.assign({},OPT_TEXT,VNUM_DEF); t.scr=Object.assign({},OPT_SCR); }
+  // Text size: the settings a fit only has once chosen (Same size for every verse, the
+  // largest size, the size change for the whole layer or for each line); their values are
+  // checked after the merge (fitClean), since a string here may be any string.
+  if(t.fit&&typeof t.fit==="object"){ const parts={};
+    ((typeof TEXT_PARTS!=="undefined"&&TEXT_PARTS[type])||[]).forEach(p=>{ parts[p[0]]="down"; });
+    Object.assign(t.fit,{steady:true,max:160,mode:"down",parts}); }
   return t;
+}
+function fitClean(e){
+  const f=e&&e.fit; if(!f||typeof f!=="object") return;
+  if(f.mode!==undefined&&!fitModeOk(f.mode)) delete f.mode;
+  if(f.parts&&typeof f.parts==="object"){ Object.keys(f.parts).forEach(k=>{ if(!fitModeOk(f.parts[k])) delete f.parts[k]; });
+    if(!Object.keys(f.parts).length) delete f.parts; }
+  if(f.max!==undefined){ if(typeof f.max!=="number"||!isFinite(f.max)) delete f.max; else f.max=Math.min(300,Math.max(100,f.max)); }
+  if(typeof f.min==="number"&&isFinite(f.min)) f.min=Math.min(100,Math.max(30,f.min));
+  if(f.mode!==undefined||f.parts) f.on=fitAny(e);
 }
 function sanitizeElement(raw){
   if(!raw||typeof raw!=="object")return null;
@@ -2198,6 +2241,7 @@ function sanitizeElement(raw){
     if(c!==undefined) filtered[k]=c;
   });
   const e=deepMerge(base,filtered);
+  fitClean(e);
   e.attach=cleanAttach(raw.attach).map(a=>Object.assign({},a));   // coerce passes arrays through unchecked
   e.type=raw.type; e.id=uid();                          // always re-id: incoming ids can collide
   return e;
@@ -3816,7 +3860,7 @@ function outputVia(){
   return "browser";
 }
 function createBus(){
-  let onProg=null, es=null, relayOk=false, statusCb=null, onBuild=null;
+  let onProg=null, es=null, relayOk=false, statusCb=null, onBuild=null, onReload=null;
   let bc=null; try{bc=new BroadcastChannel("pplt");}catch(e){}
   // This output's id, so a later "in the live scene?" report lands on its own connection.
   const sid=(Math.random().toString(36).slice(2)+"0000000000").slice(0,10);
@@ -3826,6 +3870,15 @@ function createBus(){
     try{ fetch(relayBase()+"/presence",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({sid,live})}).catch(()=>{}); }catch(e){}
   }
+  /* Which build this page came from: the first the relay named. Told to the relay on every
+     connection, so the console can say when OBS is still showing the page from before an
+     update (and "Update OBS now" can reload it). */
+  let pageBuild=null;
+  function sendBuild(){
+    if(!pageBuild||!SERVED||!isOutputMode()) return;
+    try{ fetch(relayBase()+"/presence",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({sid,build:pageBuild})}).catch(()=>{}); }catch(e){}
+  }
   function connectSSE(){
     try{
       // Declare which kind of client this is. The console subscribes to /events too,
@@ -3834,7 +3887,8 @@ function createBus(){
       es=new EventSource(relayBase()+"/events?role="+(isOutputMode()?"output&via="+outputVia()+"&sid="+sid:"console"));
       es.onmessage=(ev)=>{ try{const d=JSON.parse(ev.data);
         if(d&&d.type==="program"&&onProg)onProg(d.cfg);
-        else if(d&&d.type==="hello"&&onBuild)onBuild(String(d.build||""));}catch(e){} };
+        else if(d&&d.type==="hello"){ const b=String(d.build||""); if(pageBuild===null&&b) pageBuild=b; sendBuild(); if(onBuild) onBuild(b); }
+        else if(d&&d.type==="reload"&&onReload&&isOutputMode()) onReload(String(d.build||""));}catch(e){} };
       // (re)connected: a new connection on the relay, so tell it again what OBS last said
       es.onopen=()=>{ relayOk=true; statusCb&&statusCb(true); sendLive(); };
       es.onerror=()=>{ relayOk=false; statusCb&&statusCb(false); };
@@ -3844,6 +3898,7 @@ function createBus(){
   return {
     onStatus(cb){statusCb=cb;},
     onBuild(cb){onBuild=cb;},
+    onReload(cb){onReload=cb;},
     subscribe(cb){ onProg=cb; connectSSE(); },
     publish(cfg){
       lsSet(LS_PROGRAM,cfg);
@@ -4546,7 +4601,7 @@ function makeElRenderer(){
         if(root.style.transition && /left/.test(root.style.transition)) root.style.transition="";
         // Shrink to fit measured the box where it STARTED; now it has arrived, fit again.
         // (setText first: it puts back the design sizes the fit starts from.)
-        if(fitLast&&visible&&fitLast.d.fit&&fitLast.d.fit.on){ setText(fitLast.d,fitLast.data); fitText(fitLast.d); } }, ms+50);
+        if(fitLast&&visible&&fitAny(fitLast.d)){ setText(fitLast.d,fitLast.data); fitText(fitLast.d); } }, ms+50);
     } else {
       root.style.left=L.x+"px"; root.style.top=L.y+"px"; root.style.width=L.w+"px"; root.style.height=L.h+"px";
     }
@@ -5192,15 +5247,29 @@ function makeElRenderer(){
     try{ fitText0(d); } finally { pm.forEach((n,i)=>{ n.style.transform=tf[i]; }); if(was) content.classList.add("pmoved"); }
   }
   function fitText0(d){
-    if(!d||!d.fit||!d.fit.on||FIT_TYPES.indexOf(d.type)<0||marqOn) { fitSig=""; return; }
+    if(!fitAny(d)||marqOn) { fitSig=""; return; }
     if(!(content.clientHeight>0&&content.clientWidth>0)) return;
     const nodes=[...content.querySelectorAll("*")].filter(n=>n.style&&/px$/.test(n.style.fontSize||"")&&n.style.display!=="none");
     if(!nodes.length) return;
-    const clamped=nodes.filter(n=>n.classList.contains("clamp"));
+    /* EACH LINE ITS OWN WAY (FIT_MODES). One scale g is searched for, as before, and each line
+       follows it only as far as its way lets it: a "down" line between min and 1, "up" between
+       1 and max, "both" the whole range, "none" stays at 1. Every line's size still only grows
+       with g, so the search works as it did. A line inside another (the reference written after
+       the verse, a verse number) goes the way of the line it sits in. */
+    const fo=d.fit||{}, P=TEXT_PARTS[d.type]||[];
+    const min=Math.max(0.3,Math.min(1,(Number(fo.min)||55)/100));
+    const max=Math.max(1,Math.min(3,(Number(fo.max)||160)/100));
+    const modeOf=(n)=>{ for(const p of P){ if(n.closest(p[2])) return fitModeOf(d,p[0]); } return fitModeOf(d,null); };
+    const rng=nodes.map(n=>{ const m=modeOf(n); return [(m==="down"||m==="both")?min:1,(m==="up"||m==="both")?max:1]; });
+    const gLo=Math.min(...rng.map(r=>r[0])), gHi=Math.max(...rng.map(r=>r[1]));
+    if(gLo===1&&gHi===1){ fitSig=""; return; }            // every line keeps the size it was set to
+    const fk=[fo.min,fo.max,fo.steady,rng.map(r=>r.join("-")).join(",")].join("|");
+    // Max lines still cuts a line that keeps its size; one that may change is fitted instead
+    const clamped=nodes.filter((n,i)=>n.classList.contains("clamp")&&!(rng[i][0]===1&&rng[i][1]===1));
     const unclamp=()=>clamped.forEach(n=>{ n.classList.remove("clamp"); n.style.webkitLineClamp=""; if(n.style.display==="-webkit-box") n.style.display="block"; });
     const reclamp=()=>clamped.forEach(n=>{ n.classList.add("clamp"); n.style.display="-webkit-box"; });
     const base=nodes.map(n=>parseFloat(n.style.fontSize)||0);
-    const set=(f)=>nodes.forEach((n,i)=>{ n.style.fontSize=(Math.round(base[i]*f*10)/10)+"px"; });
+    const set=(g)=>nodes.forEach((n,i)=>{ const k=Math.max(rng[i][0],Math.min(rng[i][1],g)); n.style.fontSize=(Math.round(base[i]*k*10)/10)+"px"; });
     /* Over = the words run past the box's padding. scrollHeight sees that only for a
        top-aligned box: a bottom- or centre-aligned one grows UPWARD, into the top padding and
        past the top edge, and scrollHeight never counts it. So a long verse on a plate aligned
@@ -5217,39 +5286,37 @@ function makeElRenderer(){
     // every second while a clock is on screen, and every search forces a few layouts)
     // Each node's whole inline style is in the key, not just its size: a new font, weight,
     // line height or letter spacing changes what fits, and the old answer would stick.
-    const sig=content.textContent+"|"+nodes.map(n=>n.style.cssText).join("\u00a6")+"|"+content.clientWidth+"x"+content.clientHeight+"|"+d.fit.min;
+    const sig=content.textContent+"|"+nodes.map(n=>n.style.cssText).join("\u00a6")+"|"+content.clientWidth+"x"+content.clientHeight+"|"+fk;
     if(sig===fitSig){ set(fitF); if(!over()) return; }
     fitSig=sig; fitF=1;
-    const min=Math.max(0.3,Math.min(1,(Number(d.fit.min)||55)/100));
+    // the biggest g between a and b at which the words fit (a when even that is too big)
+    const best=(a,b)=>{ set(b); if(!over()) return b; if(b<=a) return a; set(a); if(over()) return a;
+      let lo=a, hi=b; for(let i=0;i<8;i++){ const mid=(lo+hi)/2; set(mid); if(over()) hi=mid; else lo=mid; } return lo; };
     /* ONE SIZE FOR EVERY VERSE. Fitting each verse as big as it will go made a short verse
        big and the next, longer one small: the size changed on every slide. A scripture is
        now sized once, for a typical verse (STEADY_SAMPLE, about 220 letters) in this box
        with these styles, and every verse that fits at that size gets exactly that size; only
        a verse too long for it goes smaller. The answer depends on the box and styles alone,
        so it is worked out once and kept (steadySig). fit.steady:false = the old way. */
-    let cap=1;
-    if(d.type==="scripture"&&d.fit.steady!==false){
+    let cap=gHi;
+    if(d.type==="scripture"&&fo.steady!==false&&fitModeOf(d,"body")!=="none"){
       const body=content.querySelector(".r-body");
       if(body&&body.style.display!=="none"){
-        const ssig=nodes.map(n=>n.style.cssText).join("\u00a6")+"|"+((content.querySelector(".r-ref")||{}).textContent||"").length+"|"+content.clientWidth+"x"+content.clientHeight+"|"+d.fit.min;
+        const ssig=nodes.map(n=>n.style.cssText).join("\u00a6")+"|"+((content.querySelector(".r-ref")||{}).textContent||"").length+"|"+content.clientWidth+"x"+content.clientHeight+"|"+fk;
         if(ssig!==steadySig){
           steadySig=ssig;
           const keep=[...body.childNodes]; body.textContent=STEADY_SAMPLE;
-          set(1); let f=1;
-          if(over()){ set(min); if(over()) f=min; else { let lo=min, hi=1; for(let i=0;i<7;i++){ const mid=(lo+hi)/2; set(mid); if(over()) hi=mid; else lo=mid; } f=lo; } }
+          steadyF=best(gLo,gHi);
           body.textContent=""; keep.forEach(n=>body.appendChild(n));
-          steadyF=f;
         }
         cap=steadyF;
       }
     }
-    set(cap); fitF=cap;
-    if(!over()) return;                                  // it fits at the steady (or full) size
-    set(min);
-    if(over()){ fitF=min; reclamp(); return; }           // too long even at the smallest: clip as before
-    let lo=min, hi=cap;
-    for(let i=0;i<7;i++){ const mid=(lo+hi)/2; set(mid); if(over()) hi=mid; else lo=mid; }
-    set(lo); fitF=lo;
+    // the steady size when it fits (every verse alike), else the biggest that does; past the
+    // smallest the words are cut as before
+    const g=best(gLo,Math.max(gLo,cap));
+    set(g); fitF=g;
+    if(over()) reclamp();
   }
   function show(d,data){
     setText(d,data);
@@ -6258,7 +6325,15 @@ if(isOutput){
   function pushHist(ref,tr){ if(!ref)return; tr=tr||"";
     if(ref===histSkipRef) return;
     histSkipRef="";
-    const last=history[history.length-1]; if(last&&last.ref===ref&&(last.tr||"")===tr)return; history.push({id:++histId,ref,tr}); stage.setHistory(history); }
+    const last=history[history.length-1];
+    if(last&&last.ref===ref){
+      if((last.tr||"")===tr) return;
+      // the same verse, now with its Bible version: a line kept from before the version was
+      // recorded (an OBS page from an older build saved only the reference) gets it, rather
+      // than the verse being listed twice
+      if(!last.tr&&tr){ last.tr=tr; stage.setHistory(history); return; }
+    }
+    history.push({id:++histId,ref,tr}); stage.setHistory(history); }
   let lastLiveRef="";
 
   const dataFeed=createDataFeed((v)=>stage.setVars(v));
@@ -6314,6 +6389,8 @@ if(isOutput){
     if(pageBuild===null){ pageBuild=b; return; }
     if(b!==pageBuild&&!reloadFor){ reloadFor=b; setTimeout(reloadWhenQuiet,1200); }
   });
+  // "Update OBS now" in the console: the operator chose the moment, so reload straight away
+  bus.onReload((b)=>{ if(pageBuild!==null&&b&&b===pageBuild) return; try{ location.reload(); }catch(e){} });
   try{ window.ltOutputBuild=()=>({build:pageBuild,reloadFor}); }catch(e){}
   // In OBS: is this Browser source in the scene that's on air? OBS fires this when that
   // changes (in Studio Mode, only Program counts). The console uses it to explain a Take
@@ -6879,7 +6956,9 @@ if(!isOutput){
   // and a logo the operator armed but that F1 has since taken down must not keep saying
   // "● ON AIR". Rendering still gates on the stage's own copy, not this one.
   let _clearKind="none";
-  function pushLog(ref,tr){ if(!ref)return; tr=tr||""; const last=liveLog[liveLog.length-1]; if(last&&last.ref===ref&&(last.tr||"")===tr)return;
+  function pushLog(ref,tr){ if(!ref)return; tr=tr||""; const last=liveLog[liveLog.length-1];
+    if(last&&last.ref===ref){ if((last.tr||"")===tr) return;
+      if(!last.tr&&tr){ last.tr=tr; pvStage.setHistory(pvLog()); pgStage.setHistory(liveLog); return; } }   // same verse, version now known: fill it in
     liveLog.push({id:++logId,ref,tr}); pvStage.setHistory(pvLog()); pgStage.setHistory(liveLog); }
   // "Add test verse" is for styling the list: Preview only. On Program it read ON AIR while
   // OBS - whose list comes from ProPresenter alone - showed nothing at all.
@@ -9305,9 +9384,11 @@ if(!isOutput){
       d.type==="scripture"?{id:"text-red",label:"Words of Jesus in red",check:!!(d.scr&&d.scr.red),
         run:set(()=>{ const o=d.scr||(d.scr={}); if(o.red) delete o.red; else o.red=true; if(!Object.keys(o).length) delete d.scr; })}:null,
       (+b.textX||+b.textY)?{id:"text-center",label:"Center the text",title:"Put the words back where the padding puts them",run:set(()=>{ delete b.textX; delete b.textY; })}:null,
-      FIT_TYPES.indexOf(d.type)>=0?{id:"text-fit",label:"Shrink to fit the graphic",check:!!(d.fit&&d.fit.on),
-        title:"A long verse or quote gets smaller until all of it fits inside this layer",
-        run:set(()=>{ d.fit=Object.assign({on:false,min:55},d.fit||{}); d.fit.on=!d.fit.on; })}:null,
+      // how the words' size may change to fit: each line (reference, verse) on its own
+      FIT_TYPES.indexOf(d.type)>=0?(()=>{ const P=TEXT_PARTS[d.type]||[], keys=fitKeys(d);
+        const pick=(k)=>radio(FIT_MODES,fitModeOf(d,k),(v)=>setFitMode(d,k,v));
+        return {id:"text-fit",label:"Text size",title:"How the words' size may change to fit the graphic",
+          sub:keys[0]===null?pick(null):keys.map(k=>({id:"text-fit-"+k,label:((P.find(p=>p[0]===k)||[])[1]||k),sub:pick(k)}))}; })():null,
       "-",
       {label:"Edit the words\u2026",run:()=>editTab(d,"content")}
     ]:null;
@@ -9603,7 +9684,8 @@ if(!isOutput){
   // runs on a throwaway pass: see pvTryMutate)
   var ROW_PV={"Font":1,"Weight":1,"Letter case":1,"Reference goes":1,"Verse numbers":1,"Verse number place":1,
     "Tag shows as":1,"Tag goes":1,"Verse number font":1,"Style":1,"Shape":1,"Fit":1,"Continuous motion":1,"Glow color":1,"Direction":1,
-    "Display font":1,"Body font":1,"Stacking layer":1};
+    "Display font":1,"Body font":1,"Stacking layer":1,
+    "Size changes":1,"Reference size":1,"Verse size":1,"Name size":1,"Title size":1,"Subtitle size":1,"Logo text size":1,"Slogan size":1};
   function rowToggle(label,val,onCh){ const i=el("input",{type:"checkbox"}); i.checked=!!val;
     i.onchange=()=>onCh(i.checked);
     return el("label",{class:"sw"},[i,el("span",{class:"tk"}),document.createTextNode(" "+label)]); }
@@ -9803,6 +9885,9 @@ if(!isOutput){
       customFont,
       split(rowRange("Size",styleObj.size,10,160,1,"",(v)=>{styleObj.size=v;onCh();}),
             rowSelect("Weight",styleObj.weight,["300","400","500","600","700","800","900"],(v)=>{styleObj.weight=v;onCh();})),
+      // how this line's size may change to fit (the same choice as in the Text size group)
+      (part&&FIT_TYPES.indexOf(part.type)>=0&&partKeyFor(part.type,title))?fitModeRow(part,partKeyFor(part.type,title),"Size changes",onCh,
+        ()=>{ const g=document.querySelector(".grp.fitgrp"); if(g&&g._vis) g._vis(); }):null,
       rowColor("Color",styleObj.color,(v)=>{styleObj.color=v;onCh();}),
       split(rowRange("Tracking",styleObj.letter||0,-3,16,0.5,"",(v)=>{styleObj.letter=v;onCh();}),
             rowRange("Line ht",styleObj.lh||1.2,0.9,2.2,0.02,"",(v)=>{styleObj.lh=v;onCh();})),
@@ -9820,6 +9905,18 @@ if(!isOutput){
     if(part){ const k=partKeyFor(part.type,title); if(k){ g.setAttribute("data-part",k);
       const ps=pvStage.partSel&&pvStage.partSel(); if(ps&&ps.id===part.id&&ps.key===k) g.classList.add("psel"); } }
     return g;
+  }
+  /* How a line's size may change (FIT_MODES), for one line (key) or the whole layer (null).
+     The same choice shows in the Text size group and in that line's own style group; a pick
+     in one is shown in the other at once. after(): the caller's own follow-up. */
+  function fitModeRow(d,key,label,onCh,after){
+    const r=rowSelect(label,fitModeOf(d,key),FIT_MODES,(v)=>{ setFitMode(d,key,v); if(_pvMute) return;
+      document.querySelectorAll('select[data-fitmode="'+(key||"*")+'"]').forEach(s=>{ if(s.value!==v) s.value=v; });
+      if(typeof after==="function") after(); onCh(); });
+    const s=r.querySelector("select"); if(s){ s.setAttribute("data-fitmode",key||"*"); s.title=FIT_MODE_TIPS[fitModeOf(d,key)]||"";
+      [...s.options].forEach(o=>{ if(FIT_MODE_TIPS[o.value]) o.title=FIT_MODE_TIPS[o.value]; }); }
+    r.classList.add("fitmode");
+    return r;
   }
   // which line a style group is for, by the style object it edits
   function partKeyFor(type,title){ const m={"Reference style":"ref","Verse body style":"body","Name style":"name","Title style":"title",
@@ -9995,22 +10092,35 @@ if(!isOutput){
     // CONTENT (per type)
     nodes.push(contentGroup(d,onCh));
 
-    // FIT LONG TEXT — right under the content it governs, because it is the answer to "my verse
-    // runs off the plate". Older saved layers have no `fit` and keep their old behaviour; the
-    // first touch here writes one.
+    // TEXT SIZE — right under the content it governs, because it is the answer to "my verse
+    // runs off the plate" and to "the size keeps changing". Each line (the reference, the
+    // verse) picks how its size may change: Up or down, Up only, Down only, No scaling
+    // (FIT_MODES). Older saved layers have no `fit` and keep their old behaviour; the first
+    // touch here writes one.
     if(FIT_TYPES.indexOf(d.type)>=0){
-      const f=Object.assign({on:false,min:55},d.fit||{});
-      const minRow=rowRange("Smallest it may get",f.min,30,100,5,"%",(v)=>{ d.fit=Object.assign({},f,d.fit||{},{min:v}); onCh(); });
-      minRow.style.display=f.on?"":"none";
+      const f0=()=>Object.assign({on:false,min:55},d.fit||{});
+      const P=TEXT_PARTS[d.type]||[], keys=fitKeys(d);
+      const any=(t)=>keys.some(k=>t(fitModeOf(d,k)));
+      const minRow=rowRange("Smallest it may get",f0().min,30,100,5,"%",(v)=>{ d.fit=Object.assign(f0(),{min:v}); onCh(); });
+      const maxRow=rowRange("Largest it may get",f0().max||160,100,300,5,"%",(v)=>{ d.fit=Object.assign(f0(),{max:v}); onCh(); });
       // scripture: one size for every verse (fitText0's steady size), on unless turned off
-      const steadyRow=d.type==="scripture"?rowToggle("Same size for every verse",f.steady!==false,(v)=>{ d.fit=Object.assign({},f,d.fit||{},{steady:v}); onCh(); }):null;
-      if(steadyRow){ steadyRow.title="Sized so a typical verse fits, and every verse that fits gets that one size. Only a verse too long for the graphic goes smaller. Off: each verse as big as it will go."; steadyRow.style.display=f.on?"":"none"; }
-      nodes.push(group("Fit long text",[
-        rowToggle("Shrink text to fit inside the graphic",f.on,(v)=>{ d.fit=Object.assign({},f,d.fit||{},{on:v}); minRow.style.display=v?"":"none"; if(steadyRow) steadyRow.style.display=v?"":"none"; onCh(); }),
+      const steadyRow=d.type==="scripture"?rowToggle("Same size for every verse",f0().steady!==false,(v)=>{ d.fit=Object.assign(f0(),{steady:v}); onCh(); }):null;
+      if(steadyRow) steadyRow.title="Sized so a typical verse fits, and every verse that fits gets that one size. Only a verse that doesn't fit changes. Off: each verse as big or small as it needs.";
+      const vis=()=>{
+        minRow.style.display=any(m=>m==="down"||m==="both")?"":"none";
+        maxRow.style.display=any(m=>m==="up"||m==="both")?"":"none";
+        if(steadyRow) steadyRow.style.display=fitModeOf(d,"body")!=="none"?"":"none"; };
+      const rows=keys.map(k=>fitModeRow(d,k,k?((P.find(p=>p[0]===k)||[])[1]||k)+" size":"Size changes",onCh,vis));
+      vis();
+      const fg=group("Text size",[
+        ...rows,
         steadyRow,
         minRow,
-        el("div",{class:"hint",text:"A long verse or quote gets smaller until all of it fits inside this layer's box (inside its padding), so it never spills past the graphic. Past the smallest size it is cut off as before. While this is on, Max lines is ignored."})
-      ]));
+        maxRow,
+        el("div",{class:"hint",text:"Up or down: as big as fits the graphic. Up only: never smaller than the size you set, bigger when there's room. Down only: never bigger, smaller when the words don't fit. No scaling: always the size you set. A line that may change ignores Max lines; past the smallest size the words are cut off."})
+      ]);
+      fg.classList.add("fitgrp"); fg._vis=vis;
+      nodes.push(fg);
     }
 
     // POSITION & SIZE
@@ -10111,6 +10221,7 @@ if(!isOutput){
     if(/^(Position|Display)/.test(t)) return "layout";
     if(/^(Animation|Motion)/.test(t)) return "motion";
     if(/^(Background|Match other)/.test(t)) return "style";
+    if(/^Text size/.test(t)) return "content style";
     return "content";
   }
   function inspectorTabs(sec){
@@ -11166,12 +11277,15 @@ if(!isOutput){
      wrong, so it costs nothing on a normal Sunday. */
   function paintObsAlert(s){
     const bar=$("obsAlert"); if(!bar) return;
-    let k="",head="",msg="",fix=false;
+    let k="",head="",msg="",fix=false,up=false;
     if(!SERVED){ k="warn"; head="File mode."; msg=" This page was opened from disk, so OBS can't get live updates. Open the desktop app instead, or use the Standalone link at the foot of the page."; }
     else if(!s){ k="err"; head="The app's server isn't answering."; msg=" Close the app completely and open it again."; }
     else if(!s.clients){ k="err"; fix=true; head="OBS isn't connected."; msg=" Add a Browser source at "+relayURL()+" (1920\u00d71080), or right-click the one you have and choose Refresh."; }
     else if(obsView(s).st==="browser"){ k="warn"; fix=true; head="Only a browser tab is showing the output."; msg=" OBS isn't listening, so takes won't reach the stream. Add a Browser source at "+relayURL()+" in OBS, or right-click the one you have and choose Refresh."; }
     else if(!s.hasProgram){ k="warn"; head="OBS is connected but has no look yet."; msg=" Press TAKE TO AIR to send one."; }
+    else { const o=obsOld(s);
+      if(o.manual){ k="warn"; head="OBS is still showing an older version of the graphics."; msg=" Fixes from the last update won't show in OBS until it reloads. In OBS, right-click the Browser source and choose Refresh. You only need to do this once: after that OBS updates itself."; }
+      else if(o.auto){ k="warn"; up=true; head="OBS is on the version from before the update."; msg=" It updates itself once nothing but always-up graphics is on air. To update it now, press Update OBS now (what's on air blinks once)."; } }
     const key=k+"|"+msg;
     if(bar._key===key) return;          // repainted every 2 s: leave the buttons alone unless it changed
     bar._key=key; bar.className="obsalert"+(k?" "+k:""); bar.textContent="";
@@ -11182,7 +11296,25 @@ if(!isOutput){
       cp.onclick=async()=>{ try{ await navigator.clipboard.writeText(relayURL()); flash(cp,"Copied \u2713"); }catch(e){} };
       bar.append(el("span",{class:"oa-acts"},[cp,el("button",{class:"btn sm ghost oa-help",text:"How to set up OBS",onclick:showObsSetup})]));
     }
+    if(up){ const b=el("button",{class:"btn sm oa-update",text:"Update OBS now"}); b.onclick=()=>updateObsNow(b);
+      bar.append(el("span",{class:"oa-acts"},[b])); }
     bar.style.display="";
+  }
+  /* OBS sources on a page from another build (the relay's /status kinds). auto: pages that
+     reload when told (POST /reload-outputs, and by themselves at a quiet moment); manual:
+     pages from before 1.31, or ones that never said what they are, which only a Refresh in
+     OBS updates. */
+  function obsOld(s){
+    const k=(s&&s.kinds)||{};
+    return {auto:(k.obsOld|0), manual:(k.obsUnreported|0)+(k.other|0)};
+  }
+  function updateObsNow(btn){
+    if(!SERVED) return;
+    if(btn){ btn.disabled=true; btn.textContent="Updating\u2026"; }
+    fetch(relayBase()+"/reload-outputs",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})
+      .then(r=>r.ok?r.json():null).then(j=>{
+        if(btn){ btn.disabled=false; btn.textContent=(j&&j.sent)?"Sent \u2713":"Refresh it in OBS"; }
+      },()=>{ if(btn){ btn.disabled=false; btn.textContent="Couldn't reach the app's server"; } });
   }
   // The header pill says whether OBS is actually listening, not just whether this app's
   // server is up: the relay counts the outputs subscribed to it. Click it for the OBS card.
@@ -11199,7 +11331,8 @@ if(!isOutput){
       else if(v.st==="browser"){ k="warn"; t="OBS: not detected"; tip="The output is open in "+outsText(v)+", but no OBS Browser source is listening. Click for the setup steps. (Not using OBS? Ignore this.)"; }
       else if(v.st==="sdi"){ k="on"; t="Output: SDI"; tip="The SDI output is running. No OBS Browser source is listening; add one if you also stream through OBS."; }
       else if(v.st==="offair"){ k="warn"; t="OBS: not in live scene"; tip="OBS has the Browser source, but the scene on air doesn't show it. Takes still go out, and appear once a scene with the source is live."; }
-      else { k="on"; t="OBS: connected"; tip=outsText(v)+" listening at "+relayURL()+". Updates go out on every Take."; } }
+      else { k="on"; t="OBS: connected"; tip=outsText(v)+" listening at "+relayURL()+". Updates go out on every Take.";
+        const o=obsOld(_obsState); if(o.manual||o.auto){ k="warn"; t="OBS: older version"; tip="OBS is still showing the graphics page from before the last update. "+(o.manual?"In OBS, right-click the Browser source and choose Refresh.":"It updates itself when nothing is on air, or use Update OBS now."); } } }
     pill.className="relaypill"+(k?" "+k:""); txt.textContent=t; pill.title=tip;
     setSetupAttn(SERVED&&(_obsState===null||(!!_obsState&&/^(none|browser)$/.test(obsView(_obsState).st))));
   }
@@ -11234,14 +11367,20 @@ if(!isOutput){
       else if(v.st==="browser"){ k="warn"; head="Only a browser tab is listening"; sub="The output is open in "+outsText(v)+", not in OBS, so takes won't reach the stream. Add the Browser source in OBS with the steps below, or right-click it and choose Refresh."; }
       else if(v.st==="sdi"){ k="warn"; head="OBS isn't connected"; sub="The SDI output is running"+(v.browser?" (and "+outsText({browser:v.browser})+")":"")+". If you also stream through OBS, follow the steps below."; }
       else if(v.st==="offair"){ k="warn"; head="OBS has the source, but it isn't on air"; sub="The scene live in OBS doesn't include the Browser source. Takes still go out and show once a scene with it is live. To show graphics in every scene, add the source to each one with Add Existing."; }
-      else { k="ok"; head="OBS is connected"; sub=outsText(v)+" listening"+(s.hasProgram?", showing your last Take.":". Press TAKE TO AIR to send a look."); } }
+      else { k="ok"; head="OBS is connected"; sub=outsText(v)+" listening"+(s.hasProgram?", showing your last Take.":". Press TAKE TO AIR to send a look."); }
+      const o=obsOld(s);
+      if((v.st==="obs"||v.st==="offair")&&(o.manual||o.auto)){ k="warn"; head="OBS is connected, on an older version";
+        sub=o.manual?"It is still showing the graphics page from before the last update, so the newest fixes don't show in OBS. In OBS, right-click the Browser source and choose Refresh (once: after that it updates itself)."
+          :"It is still showing the graphics page from before the last update. It reloads by itself once nothing but always-up graphics is on air, or press Update OBS now."; } }
     // the setup steps fold away while OBS is connected, and open again when it isn't; set only
     // when that changes, so steps the operator opened by hand stay open across the 2-s poll
     const how=n.parentElement&&n.parentElement.querySelector(".obshow");
     if(how){ const want=k!=="ok"; if(how._auto!==want){ how._auto=want; how.open=want; } }
     const key=k+"|"+sub; if(n._key===key) return; n._key=key;
     n.className="obsstat "+k; n.textContent="";
-    n.append(el("span",{class:"os-dot"}),el("div",{class:"os-t"},[el("b",{text:head}),el("span",{text:sub})]));
+    const t=el("div",{class:"os-t"},[el("b",{text:head}),el("span",{text:sub})]);
+    if(s&&obsOld(s).auto&&!obsOld(s).manual&&/older version/.test(head)){ const b=el("button",{class:"btn sm os-update",text:"Update OBS now"}); b.onclick=()=>updateObsNow(b); t.append(b); }
+    n.append(el("span",{class:"os-dot"}),t);
   }
   // An amber dot on the Setup tab while something there needs doing (OBS not listening).
   var _setupAttn=false;
