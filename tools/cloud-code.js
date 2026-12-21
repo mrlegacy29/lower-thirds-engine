@@ -18,7 +18,17 @@
    that unlocks wins), then run npm test. A new short code means a new entry and a release.
 
    The same functions are used by test/cloud_sync_test.js, so what this makes is exactly what
-   the app unlocks. */
+   the app unlocks.
+
+   PERSON CODES (lt.html's CLOUD_PEOPLE). The codes the owner gives people in Cloud sync ->
+   People end in 8 characters that are the same for everyone; they unlock the database's address
+   and public key (not the library's code), which lt.html carries encrypted with them. Those 8
+   are made from the library's code, so make the entry from the library's setup code:
+
+     LT_SETUP='lt-sync:...' node tools/cloud-code.js --people
+
+   prints the entry for CLOUD_PEOPLE. It changes only when the library's code is replaced
+   (lt_library_key), which also removes every person code. */
 const { webcrypto } = require('crypto');
 const subtle = webcrypto.subtle;
 const ROUNDS = 600000;
@@ -52,11 +62,51 @@ async function open(w, entry) {
   } catch (e) { return null; }
 }
 
-module.exports = { word, seal, open, ROUNDS };
+// the same as lt.html's cloudSha / cloudCrock / cloudPeopleKey
+const sha = (s) => require('crypto').createHash('sha256').update(String(s), 'utf8').digest('hex');
+const CROCK = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function crock(hex, n) {
+  let bits = ''; for (let i = 0; i < Math.ceil(n * 5 / 4); i++) bits += parseInt(hex[i], 16).toString(2).padStart(4, '0');
+  let out = ''; for (let i = 0; i < n; i++) out += CROCK[parseInt(bits.slice(i * 5, i * 5 + 5), 2)];
+  return out;
+}
+function peopleKey(code) { return crock(sha('lt-people:' + code), 8); }
+function personOwn(code, id) { return crock(sha('lt-person:' + code + ':' + id), 8); }
+function parseSetup(setup) {
+  const t = String(setup || '').replace(/\s+/g, '');
+  if (t.slice(0, 8) !== 'lt-sync:') throw new Error('that is not a setup code (lt-sync:...)');
+  const j = JSON.parse(Buffer.from(t.slice(8), 'base64').toString('utf8'));
+  if (!j || typeof j.u !== 'string' || typeof j.k !== 'string' || !/^lt_[0-9a-f]{64}$/.test(j.c)) throw new Error('that setup code is not whole');
+  return { url: j.u.trim().replace(/\/+$/, ''), key: j.k.trim(), code: j.c };
+}
+// the CLOUD_PEOPLE entry for a library: its address + key, sealed with the shared 8 characters
+async function sealPeople(setup, opt) {
+  const c = parseSetup(setup);
+  const addr = 'lt-addr:' + Buffer.from(JSON.stringify({ u: c.url, k: c.key })).toString('base64');
+  return sealText(peopleKey(c.code), addr, opt);
+}
+async function sealText(w, text, opt) {
+  opt = opt || {};
+  const rounds = opt.rounds || ROUNDS;
+  const salt = webcrypto.getRandomValues(new Uint8Array(16)), iv = webcrypto.getRandomValues(new Uint8Array(12));
+  const key = await keyFor(w, salt, rounds, 'encrypt');
+  const d = await subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text));
+  return { n: rounds, s: b64(salt), i: b64(iv), d: b64(new Uint8Array(d)) };
+}
+
+module.exports = { word, seal, open, ROUNDS, peopleKey, personOwn, sealPeople, sealText, parseSetup };
 
 if (require.main === module) {
   (async () => {
     const w = process.env.LT_WORD, setup = process.env.LT_SETUP;
+    if (process.argv.includes('--people')) {
+      if (!setup) { console.error("usage: LT_SETUP='lt-sync:...' node tools/cloud-code.js --people"); process.exit(2); }
+      const entry = await sealPeople(setup);
+      const c = parseSetup(setup), back = await open(peopleKey(c.code), entry);
+      if (back !== 'lt-addr:' + Buffer.from(JSON.stringify({ u: c.url, k: c.key })).toString('base64')) throw new Error('round trip failed');
+      console.log(JSON.stringify(entry));
+      return;
+    }
     if (!w || !setup) {
       console.error("usage: LT_WORD='<short code>' LT_SETUP='lt-sync:...' node tools/cloud-code.js");
       process.exit(2);

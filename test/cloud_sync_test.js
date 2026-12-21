@@ -51,7 +51,7 @@ function fakeSupabase() {
     text: () => Promise.resolve(body == null ? '' : (typeof body === 'string' ? body : JSON.stringify(body))),
     json: () => Promise.resolve(typeof body === 'string' ? JSON.parse(body) : body) });
   const copy = (o) => JSON.parse(JSON.stringify(o));
-  const FNS = ['lt_sync_head', 'lt_sync_get', 'lt_sync_put', 'lt_media_have', 'lt_media_get', 'lt_media_put'];
+  const FNS = ['lt_sync_head', 'lt_sync_get', 'lt_sync_put', 'lt_media_have', 'lt_media_get', 'lt_media_put', 'lt_people_list'];
   S.fetch = async (u, opt) => {
     opt = opt || {}; const h = opt.headers || {}, m = opt.method || 'GET';
     const p = new URL(u).pathname, fn = p.replace('/rest/v1/rpc/', '');
@@ -65,7 +65,8 @@ function fakeSupabase() {
     const b = JSON.parse(opt.body || '{}');
     const id = S.codes.get(b.p_code), row = id && S.lib.get(id);
     if (!row) return res(403, { code: '28000', message: 'lt_sync: unknown sync code' });
-    if (fn === 'lt_sync_head') return res(200, { id: row.id, name: row.name, rev: row.rev, by: row.by });
+    if (fn === 'lt_sync_head') return res(200, { id: row.id, name: row.name, rev: row.rev, by: row.by, owner: true, person: null });
+    if (fn === 'lt_people_list') return res(200, []);   // an owner's Cloud sync card lists its People (people_test covers them)
     if (fn === 'lt_sync_get') {
       if (S.onRowRead) { const f = S.onRowRead; S.onRowRead = null; await f(); }
       return res(200, { rev: row.rev, by: row.by, data: row.data == null ? null : copy(row.data) });
@@ -336,7 +337,7 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
   ok('Mac connects and syncs', status(mac).signedIn && status(mac).state === 'ok' && !!row && row.rev > 0, JSON.stringify(status(mac)));
   ok('the library went up as revision 1, labelled with the PC', row && row.rev === 1 && row.by === 'Mac');
   ok('every request is a POST to an lt_ function, with the public key and no login token', S.log.length > 0 &&
-     S.log.every(l => /^POST \/rest\/v1\/rpc\/lt_(sync|media)_[a-z]+$/.test(l)) && !S.sawAuth, S.log.join(' '));
+     S.log.every(l => /^POST \/rest\/v1\/rpc\/lt_(sync|media|people)_[a-z]+$/.test(l)) && !S.sawAuth, S.log.join(' '));
   const docTxt = JSON.stringify(row && row.data);
   ok('the cloud doc holds image REFERENCES, not the images', docTxt.indexOf('iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB') < 0 && /ltmedia:v1:[0-9a-f]{28}/.test(docTxt));
   ok('each image is stored once, though two looks share it', [...S.media.keys()].filter(k => k.indexOf(LIB + ':') === 0).length === 2);

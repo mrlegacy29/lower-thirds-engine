@@ -956,11 +956,41 @@
   #pvMon:focus,#pvMon:focus-visible{outline:none}
 
   /* the in-page "name this" dialog (Electron has no window.prompt) */
+  /* sign-in screen: the console's own colours (the Simple skin's too); the name sits on an
+     accent bar, set like a lower third */
+  .lt-gate{position:fixed;inset:0;z-index:2147483645;background:var(--bg);display:flex;align-items:center;justify-content:center;
+    padding:24px;font-family:var(--ui);color:var(--ink);overflow:auto}
+  .lt-gate .gate-card{width:min(400px,100%);display:flex;flex-direction:column;gap:6px;margin:auto}
+  .lt-gate .gate-mark{border-left:4px solid var(--accent);padding:2px 0 3px 14px;margin:0 0 26px}
+  .lt-gate .gate-name{font-size:24px;font-weight:700;letter-spacing:-.01em;line-height:1.15}
+  .lt-gate .gate-sub{font-size:13px;color:var(--muted);margin-top:4px}
+  .lt-gate .gate-lbl{font-size:12px;font-weight:600;color:var(--muted);margin-top:10px}
+  .lt-gate input{width:100%;height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--field);font-size:15px}
+  .lt-gate input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent)}
+  .lt-gate .gate-code{position:relative}
+  .lt-gate .gate-code input{padding-right:64px;font-family:var(--mono);letter-spacing:.06em}
+  .lt-gate .gate-eye{position:absolute;right:6px;top:6px;height:28px;padding:0 10px;border-radius:6px;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:600}
+  .lt-gate .gate-eye:hover,.lt-gate .gate-eye:focus-visible{background:var(--panel3);color:var(--ink);outline:none}
+  .lt-gate .gate-go{height:42px;margin-top:18px;font-size:15px;font-weight:650;justify-content:center}
+  .lt-gate .gate-msg{min-height:18px;margin:8px 0 0;font-size:13px;line-height:1.4;color:var(--muted)}
+  .lt-gate .gate-msg.err{color:var(--live)}
+  .lt-gate .gate-help{margin:14px 0 0;font-size:12px;line-height:1.5;color:var(--faint)}
+  .people{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  .people-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .people-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:7px 0;border-bottom:1px solid var(--line)}
+  .people-row:last-child{border-bottom:0}
+  .people-row .pn{font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;padding:0;text-align:left;color:var(--ink)}
+  .people-row .pn:hover{text-decoration:underline}
+  .people-row .pm{grid-column:1;font-size:11.5px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .people-row .pa{grid-column:2;grid-row:1 / span 2;display:flex;gap:6px}
+  .people-row.off .pn{color:var(--muted)}
+  .people-empty{font-size:12px;color:var(--muted);margin:2px 0 4px}
   .lt-ask{position:fixed;inset:0;z-index:2147483646;background:rgba(6,9,14,.66);display:flex;align-items:center;justify-content:center;font-family:var(--ui)}
   .lt-ask .ask-box{min-width:360px;max-width:90vw;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:18px 18px 16px;
     box-shadow:0 24px 70px rgba(0,0,0,.55);color:var(--ink)}
   .lt-ask .ask-h{font-size:14px;font-weight:650;margin-bottom:12px}
   .lt-ask .ask-row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  .lt-ask input.ask-show{font-family:var(--mono);font-size:20px;letter-spacing:.08em;text-align:center;padding:12px 10px}
   /* the Keyboard shortcuts sheet (press ?) */
   .lt-ask .kbd-box{width:min(580px,92vw);max-height:86vh;overflow:auto}
   .kbd-list{display:grid;grid-template-columns:1fr auto;gap:8px 28px;align-items:center;font-size:13px;margin:0}
@@ -2309,7 +2339,8 @@ function parseGfx(text){
    those buttons silently did nothing while working fine in a browser. This is a
    real in-page dialog, so naming works everywhere.
    Returns a Promise<string|null>; null means the operator cancelled. */
-function askText(label,def,okLabel){
+function askText(label,def,okLabel,opt){
+  opt=opt||{};
   return new Promise((resolve)=>{
     let done=false;
     // styled by .lt-ask in the console's stylesheet, so it wears the console's look
@@ -2318,10 +2349,13 @@ function askText(label,def,okLabel){
     const h=el("div",{class:"ask-h"});
     h.append(document.createTextNode(String(label||"Enter a value")));
     const inp=el("input",{type:"text",value:def==null?"":String(def)});
+    // opt.show: a value to read or copy, not to edit (a person's code): read-only, one button
+    if(opt.show){ inp.readOnly=true; inp.classList.add("ask-show"); inp.spellcheck=false; }
     const row=el("div",{class:"ask-row"});
     const cancel=el("button",{class:"btn sm","data-ask":"cancel",text:"Cancel"});
     const okb=el("button",{class:"btn sm primary","data-ask":"ok",text:okLabel||"OK"});
-    row.append(cancel,okb); box.append(h,inp,row); back.append(box);
+    if(opt.show) row.append(okb); else row.append(cancel,okb);
+    box.append(h,inp,row); back.append(box);
 
     function finish(v){
       if(done)return; done=true;
@@ -2872,11 +2906,13 @@ function cloudDeviceGuess(){
 // code in one paste. The sync code is the secret: whoever has the setup code can change the
 // presets, so it is handled like a password.
 const CLOUD_CODE=/^lt_[0-9a-f]{64}$/;
+// a PERSON code as the server sees it: "lp_" + the person's own 8 characters (see cloudPerson*)
+const CLOUD_PCODE=/^lp_[0-9A-HJKMNP-TV-Z]{8}$/;
 function cloudSetupCode(url,key,code){ try{ return "lt-sync:"+btoa(JSON.stringify({u:url,k:key,c:code})); }catch(e){ return ""; } }
 function cloudParseSetup(s){
   s=String(s||"").replace(/\s+/g,""); if(s.slice(0,8)!=="lt-sync:") return null;
   try{ const j=JSON.parse(atob(s.slice(8)));
-    return (j&&typeof j.u==="string"&&typeof j.k==="string"&&typeof j.c==="string"&&CLOUD_CODE.test(j.c))
+    return (j&&typeof j.u==="string"&&typeof j.k==="string"&&typeof j.c==="string"&&(CLOUD_CODE.test(j.c)||CLOUD_PCODE.test(j.c)))
       ?{url:j.u.trim().replace(/\/+$/,""),key:j.k.trim(),code:j.c}:null; }
   catch(e){ return null; }
 }
@@ -2890,23 +2926,81 @@ function cloudParseSetup(s){
 const CLOUD_CODES=[
   {"n":600000,"s":"xupOIQHjdc/QEJskXjwOtw==","i":"rCei6gD9bczeED73","d":"E4puhlwUhHAPa9per8SCEg6zE0XKf3L00SS3m0szewImeBA7yBRNlgRQzD+/22iB7tZj3wo7yAntBm5bqbjGzvOTfPiwR9FAcuKTRUozAqraE6v42jUuqouhY336ljcKLlambJdfkONtiBL0dkDcMTEyarHyOcNtlfFLGAx5cc5OOR4/F645iRPDdYm3Z5iIH+HmSbXfro2NQGxIz3au2mMko0qilF/xPV33M1YBy3BMmrf9u+YaoKYbJ6xUIkX7ts+NHt8kmmJtDbQv9HL7fQgEDu3BD8sBWdu+NM+d+ZTFl2244D4Pynd/CXwGshwMKgc+7pkxrsSeOHvniiXdt4TDITjc9DqP"}
 ];
+// PERSON CODES' shared half unlocks this: the database's address and public key (not the
+// library's code), encrypted the same way. Made by tools/cloud-code.js --people from the
+// library's setup code; it changes only when the library's code is replaced.
+const CLOUD_PEOPLE=[
+  {"n":600000,"s":"mf7DXUxE9YNAUffX7xHhQw==","i":"x9qqHMWnmBvFv47u","d":"P42hlqbrl+1IQM8nQhE0pOb2qb/tZ7rhPOviUFqAoTS+0OhHGW/qN8WhTZ9p0/O094gTSrpNsZmOjM3Qh3dbSOGsaMHowfIA8KTK2IC9nPjEEz5MpfOMbS2+198AM8J2cHn7pJ/MxL3TdC+ZYCIo4ZKrbTr38g2tYpn4NvbI510Z+jeJmdqYyr+0kSdWROYhcMofBSqCpX1gbZC4M3tfRQ=="}
+];
 function cloudWord(s){ return String(s||"").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase(); }
 function cloudBytes(b64){ const b=atob(b64), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
 function cloudUtf8(s){ return typeof TextEncoder!=="undefined"?new TextEncoder().encode(s):cloudBytes(btoa(unescape(encodeURIComponent(s)))); }
+function cloudSubtle(){
+  const subtle=typeof crypto!=="undefined"&&crypto&&crypto.subtle;
+  if(!subtle){ const e=new Error("This copy can't unlock a short sync code. Paste the long code that starts with lt-sync: instead."); e.noCrypto=true; throw e; }
+  return subtle;
+}
+// the text an entry holds, when the word opens it, else null
+async function cloudOpenEntry(w,x){
+  try{
+    const subtle=cloudSubtle();
+    const base=await subtle.importKey("raw",cloudUtf8(w),"PBKDF2",false,["deriveKey"]);
+    const k=await subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:cloudBytes(x.s),iterations:Math.max(100000,x.n|0)},
+      base,{name:"AES-GCM",length:256},false,["decrypt"]);
+    const pt=new Uint8Array(await subtle.decrypt({name:"AES-GCM",iv:cloudBytes(x.i)},k,cloudBytes(x.d)));
+    let t=""; for(let i=0;i<pt.length;i++) t+=String.fromCharCode(pt[i]);
+    return t;
+  }catch(e){ if(e&&e.noCrypto) throw e; return null; }
+}
 // -> {url,key,code} when the short code opens one of the entries, else null
 async function cloudUnlock(w,list){
   w=cloudWord(w); if(!w) return null;
-  const subtle=typeof crypto!=="undefined"&&crypto&&crypto.subtle;
-  if(!subtle){ const e=new Error("This copy can't unlock a short sync code. Paste the long code that starts with lt-sync: instead."); e.noCrypto=true; throw e; }
+  cloudSubtle();
   for(const x of (Array.isArray(list)?list:[])){
-    try{
-      const base=await subtle.importKey("raw",cloudUtf8(w),"PBKDF2",false,["deriveKey"]);
-      const k=await subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:cloudBytes(x.s),iterations:Math.max(100000,x.n|0)},
-        base,{name:"AES-GCM",length:256},false,["decrypt"]);
-      const pt=new Uint8Array(await subtle.decrypt({name:"AES-GCM",iv:cloudBytes(x.i)},k,cloudBytes(x.d)));
-      let t=""; for(let i=0;i<pt.length;i++) t+=String.fromCharCode(pt[i]);
-      const c=cloudParseSetup(t); if(c) return c;
-    }catch(e){}
+    const c=cloudParseSetup(await cloudOpenEntry(w,x)); if(c) return c;
+  }
+  return null;
+}
+/* PERSON CODES. The owner (signed in with the library's own code) gives each person a code of
+   their own in Cloud sync -> People: 16 letters and digits, typed once on each of their
+   computers, e.g. "7KQ2-M9XD-4HTR-PW3N". The first 8 are the person's own: the server checks
+   them ("lp_" + those 8; it stores only their SHA-256) and the owner can turn them off. The last
+   8 are the same for everyone and unlock the database's address, which this file carries
+   encrypted with them (CLOUD_PEOPLE), so the address is never written here in the clear. Both
+   halves are made from the library's own code with SHA-256, so the owner's console can show a
+   person's code again and nothing else can. Crockford's letters: no I, L, O or U, and a typed
+   I or L reads as 1, an O as 0; dashes and spaces don't matter. */
+const CLOUD_CROCK="0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+async function cloudSha(s){
+  const b=new Uint8Array(await cloudSubtle().digest("SHA-256",cloudUtf8(String(s))));
+  let h=""; for(let i=0;i<b.length;i++) h+=b[i].toString(16).padStart(2,"0");
+  return h;
+}
+// the first n*5 bits of a hex string, as n Crockford characters
+function cloudCrock(hex,n){
+  let bits=""; for(let i=0;i<Math.ceil(n*5/4);i++) bits+=parseInt(hex[i],16).toString(2).padStart(4,"0");
+  let out=""; for(let i=0;i<n;i++) out+=CLOUD_CROCK[parseInt(bits.slice(i*5,i*5+5),2)];
+  return out;
+}
+async function cloudPeopleKey(code){ return cloudCrock(await cloudSha("lt-people:"+code),8); }
+async function cloudPersonOwn(code,id){ return cloudCrock(await cloudSha("lt-person:"+code+":"+id),8); }
+function cloudPersonShow(s){ s=String(s||""); return [0,4,8,12].map(i=>s.slice(i,i+4)).filter(Boolean).join("-"); }
+// what the owner hands out: the person's 8, then the shared 8
+async function cloudPersonCode(code,id){ return cloudPersonShow((await cloudPersonOwn(code,id))+(await cloudPeopleKey(code))); }
+// a typed person code -> {own, key}, else null
+function cloudPersonParse(raw){
+  const s=String(raw||"").toUpperCase().replace(/[\s.\-_]+/g,"").replace(/[IL]/g,"1").replace(/O/g,"0");
+  return /^[0-9A-HJKMNP-TV-Z]{16}$/.test(s)?{own:s.slice(0,8),key:s.slice(8)}:null;
+}
+// -> {url,key} when the shared half opens one of the entries ("lt-addr:<base64 {u,k}>")
+async function cloudUnlockAddr(k,list){
+  k=cloudWord(k); if(!k) return null;
+  cloudSubtle();
+  for(const x of (Array.isArray(list)?list:[])){
+    const t=String(await cloudOpenEntry(k,x)||"");
+    if(t.slice(0,8)!=="lt-addr:") continue;
+    try{ const j=JSON.parse(atob(t.slice(8)));
+      if(j&&typeof j.u==="string"&&typeof j.k==="string") return {url:j.u.trim().replace(/\/+$/,""),key:j.k.trim()}; }catch(e){}
   }
   return null;
 }
@@ -3013,8 +3107,10 @@ function createCloudSync(o){
   const known=new Set();            // image hashes the server is known to have
   const cache=Object.create(null);  // hash -> data: URI, every image this PC has seen
   function save(){ try{ o.store.set(st); }catch(e){} }
+  // owner: signed in with the library's own code (it can make person codes); else a person
   function pub(){ return {state:status.state,msg:status.msg,signedIn:!!st.code,library:st.name||"",
-    device:st.device||"",url:st.url||"",last:st.last||0,by:st.by||"",rev:st.rev||0}; }
+    device:st.device||"",url:st.url||"",last:st.last||0,by:st.by||"",rev:st.rev||0,
+    owner:!!st.code&&CLOUD_CODE.test(st.code),person:st.code&&CLOUD_PCODE.test(st.code)?(st.who||"Person"):""}; }
   function emit(state,msg){ status={state,msg:msg||""}; try{ o.onStatus&&o.onStatus(pub()); }catch(e){} }
   function offline(){ const e=new Error("offline"); e.offline=true; return e; }
   async function readErr(r){
@@ -3022,7 +3118,8 @@ function createCloudSync(o){
     let j=null; try{ j=JSON.parse(t); }catch(e){}
     const m=(j&&(j.message||j.msg||j.error_description||j.error))||t||("HTTP "+r.status);
     const err=new Error(String(m).slice(0,300)); err.status=r.status; err.code=j&&j.code;
-    if(/unknown sync code/i.test(err.message)) err.badCode=true;
+    if(/unknown sync code|code was turned off/i.test(err.message)){ err.badCode=true; err.off=/turned off/i.test(err.message); }
+    else if(/only the owner/i.test(err.message)) err.notOwner=true;
     // no such function: lt-sync.sql hasn't been run in this project
     else if(r.status===404||err.code==="PGRST202"||/lt_sync_|lt_media_/.test(err.message)&&/exist|schema cache/i.test(err.message)) err.noSetup=true;
     else if(r.status===401||/api ?key/i.test(err.message)) err.badKey=true;
@@ -3081,6 +3178,8 @@ function createCloudSync(o){
   }
   async function once(){
     const head=await rpc("lt_sync_head")||{};
+    // the owner may have renamed this person
+    if(typeof head.person==="string"&&head.person&&head.person!==st.who){ st.who=head.person; save(); }
     const rRev=Number(head.rev)||0, myRev=st.rev||0;
     if(rRev===myRev&&!touched) return true;
     const g=gen; touched=false;
@@ -3141,9 +3240,13 @@ function createCloudSync(o){
       }catch(e){
         if(e.offline) emit("offline","No connection - your looks are saved on this PC and will sync when it's back.");
         else if(e.badCode){
-          // the code was replaced (lt_library_key run again): stop, keep every look here
-          st.code=""; st.word=""; save(); stop();
-          emit("off","This PC's sync code was replaced. Enter the new sync code to keep syncing - your looks are still saved on this PC.");
+          // the code was turned off, or replaced (lt_library_key run again): stop, keep every
+          // look here. With the sign-in screen on, the console locks until someone signs in.
+          const person=CLOUD_PCODE.test(st.code);
+          st.code=""; st.word=""; st.who=""; save(); stop();
+          emit("off",e.off?"This computer's code was turned off. Ask for a new one - your looks are still saved here."
+            :person?"This computer's code doesn't work any more. Ask for a new one - your looks are still saved here."
+            :"This PC's sync code was replaced. Enter the new sync code to keep syncing - your looks are still saved on this PC.");
         }
         else if(e.noSetup) emit("error","This database has no lower-thirds sync yet. Run supabase/lt-sync.sql in it first.");
         else emit("error",e.message||String(e));
@@ -3168,9 +3271,16 @@ function createCloudSync(o){
     let c=long?cloudParseSetup(raw):null, word="";
     if(!raw) throw new Error("Type the sync code first.");
     if(long&&!c) throw new Error("That long code is cut short or changed. Copy all of it again - it's one line that starts with lt-sync:.");
-    if(!long){
+    const pc=long?null:cloudPersonParse(raw);
+    if(pc){
+      // a person code: its shared half unlocks the address, its own half is the code
+      const a=await cloudUnlockAddr(pc.key,o.people);
+      if(a){ c={url:a.url,key:a.key,code:"lp_"+pc.own}; word=cloudPersonShow(pc.own+pc.key); }
+    }
+    if(!long&&!c){
       c=await cloudUnlock(raw,o.codes);
-      if(!c) throw new Error("That sync code didn't work. Check the spelling (capitals don't matter), or paste the long code that starts with lt-sync:.");
+      if(!c) throw new Error(pc?"That code didn't work. Check each letter and number (dashes don't matter), or ask for a new one."
+        :"That sync code didn't work. Check the spelling (capitals don't matter), or paste the long code that starts with lt-sync:.");
       word=raw.replace(/\s+/g," ");
     }
     if(!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(c.url)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(c.url))
@@ -3179,6 +3289,8 @@ function createCloudSync(o){
     try{ head=await rpc("lt_sync_head",null,c)||{}; }
     catch(e){
       if(e.offline) throw new Error("Couldn't reach "+c.url+" - check this PC's internet.");
+      if(e.badCode&&CLOUD_PCODE.test(c.code)) throw new Error(e.off?"That code was turned off. Ask for a new one."
+        :"That code isn't valid. Check it, or ask for a new one.");
       if(e.badCode) throw new Error(word?"That sync code isn't valid any more - update this app, or ask for the current code."
         :"That setup code isn't valid any more - copy the current one from a PC that's syncing.");
       if(e.noSetup) throw new Error("This database has no lower-thirds sync yet. Run supabase/lt-sync.sql in it first.");
@@ -3188,16 +3300,35 @@ function createCloudSync(o){
     // a different library: what this PC last synced means nothing there
     if(head.id!==st.lib||c.url!==st.url){ st.rev=0; st.base=null; st.by=""; st.last=0; known.clear(); }
     st.url=c.url; st.key=c.key; st.code=c.code; st.word=word; st.lib=head.id||""; st.name=String(head.name||"");
+    st.who=typeof head.person==="string"?head.person:"";
     st.device=String(device||st.device||cloudDeviceGuess()).trim().slice(0,40)||cloudDeviceGuess();
     save(); touched=true; emit("idle");
     start();
     return syncNow();
   }
   // Only forgets the code on this PC: nothing changes on the server or on the other PCs.
-  function disconnect(){ stop(); st.code=""; st.word=""; save(); emit("off"); }
+  function disconnect(){ stop(); st.code=""; st.word=""; st.who=""; save(); emit("off"); }
   function setupCode(){ return st.code?cloudSetupCode(st.url,st.key,st.code):""; }
-  // what another PC types: the short code this PC joined with, else the whole setup code
-  function shareCode(){ return st.code?(st.word||setupCode()):""; }
+  // what another PC types: the short code this PC joined with, else the whole setup code.
+  // A person's code is theirs: the console never shows it back (only the owner hands them out).
+  function shareCode(){ return st.code&&CLOUD_CODE.test(st.code)?(st.word||setupCode()):""; }
+  // People (person codes): the owner's code only; the server refuses a person's.
+  function owner(){ if(!st.code||!CLOUD_CODE.test(st.code)) throw new Error("Only the owner's code can do that."); return st.code; }
+  async function peopleList(){
+    const code=owner(), l=await rpc("lt_people_list");
+    const out=[];
+    for(const p of (Array.isArray(l)?l:[])) out.push(Object.assign({},p,{code:await cloudPersonCode(code,p.id)}));
+    return out;
+  }
+  async function peopleAdd(name){
+    const code=owner(); name=String(name||"").trim().slice(0,40);
+    if(!name) throw new Error("Type the person's name first.");
+    const id=compNewId(), own=await cloudPersonOwn(code,id);
+    await rpc("lt_people_add",{p_id:id,p_name:name,p_hash:await cloudSha("lp_"+own)});
+    return {id,name,code:await cloudPersonCode(code,id)};
+  }
+  function peopleSet(id,name,off){ owner(); return rpc("lt_people_set",{p_id:id,p_name:name==null?null:String(name),p_off:off==null?null:!!off}); }
+  function peopleDrop(id){ owner(); return rpc("lt_people_drop",{p_id:id}); }
   function setDevice(name){ st.device=String(name||"").trim().slice(0,40)||cloudDeviceGuess(); save(); emit(status.state,status.msg); }
   // For the Media bin's files, which go to Storage by the relay rather than through here.
   function creds(){ return st.code?{url:st.url,key:st.key,code:st.code}:null; }
@@ -3208,7 +3339,7 @@ function createCloudSync(o){
   function upload(v){ return uploadMedia(v); }
   async function unpack(v){ await fetchMedia(v); return cloudUnpackMedia(v,cache); }
   return {connect,disconnect,setupCode,shareCode,syncNow,touch,start,stop,setDevice,status:pub,creds,binHave,
-    call,pack,upload,unpack};
+    call,pack,upload,unpack,peopleList,peopleAdd,peopleSet,peopleDrop};
 }
 
 /* ============================================================= COMPUTER TABS
@@ -7187,7 +7318,7 @@ if(!isOutput){
       // Enter that a dialog or a field already acted on (naming a preset, a sync code) is
       // theirs: it used to save the name AND send Preview to air.
       if(e.defaultPrevented) return;
-      if(document.querySelector(".lt-ask,.mb-back")) return;
+      if(document.querySelector(".lt-ask,.mb-back,.lt-gate")) return;
       const b=$("btnTrans"); if(!b||b.disabled) return;
       e.preventDefault(); b.click();
     });
@@ -8865,7 +8996,7 @@ if(!isOutput){
   // has the keyboard: their own keys come first.
   document.addEventListener("keydown",(e)=>{
     if(_ctx||e.defaultPrevented) return;
-    if(document.querySelector(".lt-ask,.mb-back")) return;
+    if(document.querySelector(".lt-ask,.mb-back,.lt-gate")) return;
     const t=e.target, tag=String(t&&t.tagName||"").toLowerCase();
     // Undo / Redo: anywhere but where text is being typed (that keeps the field's own undo).
     // A slider, a tick box or a list still has the keyboard after it is used, so those count.
@@ -10871,6 +11002,124 @@ if(!isOutput){
     const stat=$("cloudStat"); if(stat) paintCloudStat(stat,s);
     if(cloudWasIn!==null&&cloudWasIn!==s.signedIn) rerenderCloud();
     cloudWasIn=s.signedIn;
+    paintGate(s);
+    // keep "Used … on …" and "Turned off" current while People is open (not mid-dialog)
+    const pl=$("peopleList"), pd=pl&&pl.closest("details");
+    if(pl&&s.owner&&s.state==="ok"&&(!pd||pd.open)&&Date.now()-peopleAt>20000&&!document.querySelector(".lt-ask")) peopleFill(pl);
+  }
+  /* ---- sign-in screen ----
+     The console asks for a code once per computer, and stays signed in until someone signs
+     out (or the owner turns that code off). The OBS output never asks. While it is up the rest
+     of the console is inert, but F1 / F2 still clear, so a graphic on air can always come
+     down. A test in jsdom gets no sign-in screen unless it sets window.LT_SIGNIN = true. */
+  const SIGNIN_ON=window.LT_SIGNIN!==undefined?!!window.LT_SIGNIN:!/\bjsdom\b/i.test(String(navigator.userAgent||""));
+  let gateEl=null, gateInert=[];
+  function gateBuild(){
+    const code=el("input",{type:"password",id:"gateCode","data-gate":"code",autocomplete:"off",spellcheck:"false",
+      autocapitalize:"off","aria-describedby":"gateMsg"});
+    const eye=el("button",{type:"button",class:"gate-eye","data-gate":"show","aria-pressed":"false","aria-controls":"gateCode",text:"Show"});
+    eye.onclick=()=>{ const show=code.type==="password"; code.type=show?"text":"password";
+      eye.textContent=show?"Hide":"Show"; eye.setAttribute("aria-pressed",String(show)); code.focus(); };
+    const dev=el("input",{type:"text",id:"gateDev","data-gate":"device",maxlength:"40",autocomplete:"off"});
+    const go=el("button",{type:"submit",class:"btn primary gate-go","data-gate":"signin",text:"Sign in"});
+    const msg=el("p",{class:"gate-msg",id:"gateMsg","aria-live":"polite"});
+    const form=el("form",{class:"gate-card",novalidate:""},[
+      el("div",{class:"gate-mark"},[el("div",{class:"gate-name",id:"gateT",text:"Lower Thirds Engine"}),
+        el("div",{class:"gate-sub",text:"Sign in to this computer"})]),
+      el("label",{class:"gate-lbl",for:"gateCode",text:"Code"}),
+      el("div",{class:"gate-code"},[code,eye]),
+      el("label",{class:"gate-lbl",for:"gateDev",text:"This computer's name"}),
+      dev,go,msg,
+      el("p",{class:"gate-help",text:"Type the code you were given. This computer remembers it until someone signs out. No code? Ask whoever runs graphics at your church."})]);
+    form.onsubmit=(e)=>{
+      e.preventDefault(); if(go.disabled) return;
+      go.disabled=true; go.textContent="Signing in…"; msg.textContent=""; msg.classList.remove("err");
+      cloud.connect(code.value,dev.value)
+        .then(()=>{ code.value=""; go.disabled=false; go.textContent="Sign in"; rerenderCloud(); })
+        .catch(err=>{ go.disabled=false; go.textContent="Sign in";
+          const m=String((err&&err.message)||err);
+          msg.textContent=/sync code didn't work/.test(m)?"That code didn't work. Check it and try again - capitals, spaces and dashes don't matter.":m;
+          msg.classList.add("err"); try{ code.focus(); code.select(); }catch(x){} });
+    };
+    return el("div",{class:"lt-gate",role:"dialog","aria-modal":"true","aria-labelledby":"gateT"},[form]);
+  }
+  function gateShow(note){
+    if(!gateEl) gateEl=gateBuild();
+    const msg=gateEl.querySelector(".gate-msg");
+    if(note&&!msg.classList.contains("err")){ msg.textContent=note; msg.classList.add("err"); }
+    if(gateEl.isConnected) return;
+    const dev=gateEl.querySelector('[data-gate="device"]'); dev.value=(cloud&&cloud.status().device)||cloudDeviceGuess();
+    [...document.body.children].forEach(n=>{ if(n!==gateEl&&!n.inert){ n.inert=true; gateInert.push(n); } });
+    document.body.appendChild(gateEl);
+    setTimeout(()=>{ try{ gateEl.querySelector('[data-gate="code"]').focus(); }catch(e){} },0);
+  }
+  function gateHide(){
+    if(!gateEl||!gateEl.isConnected) return;
+    gateEl.remove(); gateInert.forEach(n=>{ n.inert=false; }); gateInert=[];
+    const msg=gateEl.querySelector(".gate-msg"); msg.textContent=""; msg.classList.remove("err");
+  }
+  function paintGate(s){ if(!SIGNIN_ON||!s) return; if(s.signedIn) gateHide(); else gateShow(s.msg); }
+  window.ltGate={open:()=>!!(gateEl&&gateEl.isConnected),on:SIGNIN_ON};
+
+  /* ---- People: the owner's person codes ---- */
+  function peopleCopy(btn,p){
+    const done=()=>{ const t=btn.textContent; btn.textContent="Copied"; setTimeout(()=>{ btn.textContent=t; },1500); };
+    const show=()=>askText(p.name+"'s code. They type it once on each of their computers:",p.code,"Done",{show:true});
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(p.code).then(done,show);
+    else show();
+  }
+  let peopleAt=0;
+  function peopleFill(box){
+    box=box||$("peopleList"); if(!box||!cloud) return;
+    peopleAt=Date.now();
+    cloud.peopleList().then(list=>{
+      box.innerHTML="";
+      if(!list.length){ box.append(el("p",{class:"people-empty",text:"No one else yet. Add a person to give them a code of their own."})); return; }
+      const now=Date.now();
+      list.forEach(p=>{
+        const name=el("button",{class:"pn",type:"button","data-people":"rename",text:p.name,title:"Rename"});
+        name.onclick=()=>askText("Rename "+p.name+":",p.name,"Rename").then(v=>{ if(v&&v!==p.name) cloud.peopleSet(p.id,v,null).then(()=>peopleFill(),e=>alert(e.message||e)); });
+        const pcs=(p.computers||[]).join(", ");
+        const meta=p.off?"Turned off":p.seen==null?"Not used yet":"Used "+cloudAgo(now-p.seen*1000,now)+(pcs?" on "+pcs:"");
+        const acts=[];
+        if(!p.off){
+          const cp=el("button",{class:"btn ghost sm",type:"button","data-people":"copy",text:"Copy code"}); cp.onclick=()=>peopleCopy(cp,p);
+          const off=el("button",{class:"btn ghost sm",type:"button","data-people":"off",text:"Turn off"});
+          off.onclick=()=>{
+            if(!confirm("Turn off "+p.name+"'s code?\n\nTheir computers lock within about 15 seconds and ask for a code. Whatever is on air there stays on air. You can turn it on again later."))return;
+            cloud.peopleSet(p.id,null,true).then(()=>peopleFill(),e=>alert(e.message||e));
+          };
+          acts.push(cp,off);
+        } else {
+          const on=el("button",{class:"btn ghost sm",type:"button","data-people":"on",text:"Turn on"});
+          on.onclick=()=>cloud.peopleSet(p.id,null,false).then(()=>peopleFill(),e=>alert(e.message||e));
+          const rm=el("button",{class:"btn ghost sm",type:"button","data-people":"remove",text:"Remove"});
+          rm.onclick=()=>{
+            if(!confirm("Remove "+p.name+"'s code for good?\n\nIt can't be turned on again; add them again for a new code."))return;
+            cloud.peopleDrop(p.id).then(()=>peopleFill(),e=>alert(e.message||e));
+          };
+          acts.push(on,rm);
+        }
+        box.append(el("div",{class:"people-row"+(p.off?" off":""),"data-person":p.id},[name,el("div",{class:"pa"},acts),
+          el("div",{class:"pm",text:meta,title:meta})]));
+      });
+    },e=>{ box.innerHTML=""; box.append(el("p",{class:"people-empty",text:"Couldn't load the people: "+String((e&&e.message)||e)})); });
+  }
+  function peopleBox(){
+    const add=el("button",{class:"btn sm",type:"button","data-people":"add",html:svg("plus")+" Add a person"});
+    add.onclick=()=>askText("Who is this code for? Their name:","","Make a code").then(name=>{
+      if(!name) return;
+      add.disabled=true;
+      cloud.peopleAdd(name).then(p=>{ add.disabled=false; peopleFill();
+        return askText(p.name+"'s code. They type it once on each of their computers. Only you can see it, here in People:",p.code,"Done",{show:true}); },
+        e=>{ add.disabled=false; alert(e.message||e); });
+    });
+    const list=el("div",{id:"peopleList","aria-live":"polite"});
+    peopleFill(list);
+    return el("div",{class:"people","data-cloud":"people"},[
+      el("div",{class:"people-h"},[el("span",{class:"lbl",text:"People",
+        title:"Codes of their own for the people who run graphics. A person sees the saved looks and the Media bin, and only their own computers. Turn a code off and their computers lock."}),add]),
+      list]);
   }
   function rerenderCloud(){
     const old=panels.querySelector('details.sec[data-sec="cloud"]');
@@ -10883,7 +11132,9 @@ if(!isOutput){
     const fld=(label,inp)=>el("div",null,[el("label",{class:"fld",text:label}),inp]);
     if(s.signedIn){
       const stat=el("div",{class:"cloudstat",id:"cloudStat"}); paintCloudStat(stat,s); body.push(stat);
-      body.push(el("p",{class:"hint",text:"Syncing with the \u201c"+(s.library||"Lower thirds")+"\u201d library. Every PC with its sync code has the same presets."}));
+      body.push(el("p",{class:"hint",text:s.person
+        ?"Signed in as "+s.person+". You share the saved looks and the Media bin, and see your own computers."
+        :"Syncing with the \u201c"+(s.library||"Lower thirds")+"\u201d library. Every PC with its sync code has the same presets."}));
       const dev=el("input",{type:"text","data-cloud":"device",value:s.device,maxlength:"40"});
       dev.oninput=()=>cloud.setDevice(dev.value);
       body.push(fld("This PC's name (the other PCs see it)",dev));
@@ -10898,13 +11149,16 @@ if(!isOutput){
         if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done,show);
         else show();
       };
-      const out=el("button",{class:"btn ghost sm","data-cloud":"signout",text:"Stop syncing"});
+      const out=el("button",{class:"btn ghost sm","data-cloud":"signout",text:SIGNIN_ON?"Sign out":"Stop syncing"});
       out.onclick=()=>{
-        if(!confirm("Stop syncing this PC?\n\nIts presets stay here exactly as they are; they just stop following the other PCs until you enter the sync code again. Nothing changes on the other PCs."))return;
+        if(!confirm(SIGNIN_ON
+          ?"Sign out of this computer?\n\nThe app locks until someone signs in with a code. Whatever is on air stays on air, and the saved looks stay on this computer."
+          :"Stop syncing this PC?\n\nIts presets stay here exactly as they are; they just stop following the other PCs until you enter the sync code again. Nothing changes on the other PCs."))return;
         cloud.disconnect(); rerenderCloud();
       };
-      body.push(el("div",{class:"row",style:"flex-wrap:wrap;gap:8px;margin-top:8px"},[now,copy,out]));
+      body.push(el("div",{class:"row",style:"flex-wrap:wrap;gap:8px;margin-top:8px"},s.owner?[now,copy,out]:[now,out]));
       const cl=el("div",{class:"complist",id:"compList"}); compFillList(cl); body.push(cl);
+      if(s.owner) body.push(peopleBox());
     } else {
       body.push(el("p",{class:"hint",text:"Keep the same presets on every PC. Enter the sync code here and on your other PCs, and a look you save, change or delete on one shows up on the others within about 15 seconds."}));
       const msg=el("div",{class:"cloudmsg",id:"cloudMsg",text:s.msg||""});
@@ -10987,7 +11241,7 @@ if(!isOutput){
   document.addEventListener("input",()=>{ _compTyped=Date.now(); },true);
   function compBusy(){
     try{ if(_ctx) return true; }catch(e){}
-    return _compPointer||Date.now()-_compTyped<2500||!!document.querySelector(".lt-ask,.mb-back");
+    return _compPointer||Date.now()-_compTyped<2500||!!document.querySelector(".lt-ask,.mb-back,.lt-gate");
   }
   function compUse(cfg,keepFrom){
     const c=deepMerge(defaultConfig(),cfg||{});
@@ -12475,6 +12729,7 @@ if(!isOutput){
   /* ---- go ---- */
   cloud=createCloudSync({fetch:(u,o)=>fetch(u,o),now:()=>Date.now(),
     codes:Array.isArray(window.LT_CLOUD_CODES)?window.LT_CLOUD_CODES:CLOUD_CODES,   // the tests bring their own
+    people:Array.isArray(window.LT_CLOUD_PEOPLE)?window.LT_CLOUD_PEOPLE:CLOUD_PEOPLE,
     store:{get:()=>{ try{ return JSON.parse(localStorage.getItem(LS_CLOUD)||"null"); }catch(e){ return null; } },
            set:(v)=>{ try{ localStorage.setItem(LS_CLOUD,JSON.stringify(v)); }catch(e){} }},
     getLocal:cloudLocal, applyRemote:cloudApply, onStatus:paintCloud});
