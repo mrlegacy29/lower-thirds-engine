@@ -434,6 +434,32 @@ function setClearAllKey(accel) {
 }
 ipcMain.handle("clearallkey:set", (_e, accel) => setClearAllKey(accel));
 ipcMain.handle("clearallkey:get", () => ({ key: clearAllKey, registered: !!clearAllKey }));
+
+/* ---------------- Clear Slide (F2), driven FROM the app ----------------
+   F2 pressed in ProPresenter reached the lower third only when the console's poll saw
+   ProPresenter's slide go off, and a ProPresenter that has stopped answering ("no response")
+   never shows that: the verse stayed up in OBS while ProPresenter's own screen cleared, and
+   F1 (owned above) was the only key that worked. So the app owns F2 the same way. Pressing
+   it takes the lower third down here and in OBS at once and keeps the scripture list, and the
+   renderer tells ProPresenter to clear its slide with GET /v1/clear/layer/slide. */
+let clearSlideKey = null;
+function setClearSlideKey(accel) {
+  const next = (typeof accel === "string" && accel.trim()) ? accel.trim() : null;
+  if (clearSlideKey && clearSlideKey !== next) {
+    try { globalShortcut.unregister(clearSlideKey); } catch (e) {}
+    clearSlideKey = null;
+  }
+  if (!next) return { ok: true, key: null, registered: false };
+  if (clearSlideKey === next) return { ok: true, key: next, registered: true };
+  let registered = false;
+  try { registered = globalShortcut.register(next, () => {
+    if (win && !win.isDestroyed()) win.webContents.send("lt:clear-slide");
+  }); } catch (e) { registered = false; }
+  clearSlideKey = registered ? next : null;
+  return { ok: registered, key: next, registered };
+}
+ipcMain.handle("clearslidekey:set", (_e, accel) => setClearSlideKey(accel));
+ipcMain.handle("clearslidekey:get", () => ({ key: clearSlideKey, registered: !!clearSlideKey }));
 // Windows keeps system-wide hotkeys alive past quit unless they are released.
 app.on("will-quit", () => { try { globalShortcut.unregisterAll(); } catch (e) {} });
 

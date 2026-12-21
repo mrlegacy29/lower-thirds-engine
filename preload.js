@@ -32,6 +32,13 @@ contextBridge.exposeInMainWorld("ltDesktop", {
     get: () => ipcRenderer.invoke("clearallkey:get"),
     onFire: (cb) => ipcRenderer.on("lt:clear-all", () => { try { cb(); } catch (e) {} }),
   },
+  // Clear Slide. The app owns the key too, so F2 takes the lower third down even while
+  // ProPresenter isn't answering, and keeps the scripture list — see main.js.
+  clearSlideKey: {
+    set: (accel) => ipcRenderer.invoke("clearslidekey:set", accel),
+    get: () => ipcRenderer.invoke("clearslidekey:get"),
+    onFire: (cb) => ipcRenderer.on("lt:clear-slide", () => { try { cb(); } catch (e) {} }),
+  },
 
   // DeckLink fill + key. Present only in the desktop app — lt.html feature-detects
   // this, so the same file still runs in a plain browser and in OBS.

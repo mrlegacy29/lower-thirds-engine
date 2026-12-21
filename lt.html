@@ -4446,6 +4446,13 @@ function isListClear(rule, layer, signals, ambig){
    ProPresenter that comes back still showing it can't put it back up. A _clearLive older
    than CLEAR_LIVE_FRESH is one the relay replayed to a page that reconnected: not acted on. */
 const CLEAR_LIVE_FRESH=20000;
+/* ProPresenter's own report of a Clear Slide the console asked for (F2, Clear slide, Take
+   verse down) is still a Clear Slide. When ProPresenter answers, the slide it then reports
+   cleared can read as "every layer off", which the rules may take for Clear All and empty the
+   scripture list. Until ProPresenter shows new words, or for CLEAR_ECHO_MS, a clear it
+   reports is read as the Clear Slide it is, and the list and its earlier verses stay. */
+const CLEAR_ECHO_MS=15000;
+function slideClearEcho(signals){ return Object.assign({},signals||{},{force:"slide"}); }
 function localClearSignals(kind){
   const all=kind==="all";
   return {force:all?"all":"slide",local:true,layers:null,allOff:all,allOffSure:all,presTells:false,
@@ -7300,10 +7307,12 @@ if(isOutput){
   /* The console's own clear (see localClearSignals). feedText: the slide ProPresenter last
      gave this page. heldDown: the slide taken down by hand, kept down until ProPresenter
      shows anything else, a clear included. */
-  let feedText="", heldDown=null;
+  let feedText="", heldDown=null, slideClearAt=0;
   function feedSlide(text,active,clearAll,signals){
     if(heldDown!==null){ if(text&&text===heldDown) return; heldDown=null; }
     feedText=text||"";
+    if(text) slideClearAt=0;
+    else if(slideClearAt&&Date.now()-slideClearAt<CLEAR_ECHO_MS){ clearAll=false; signals=slideClearEcho(signals); }
     mux.pp(text,active,clearAll,signals);
   }
   function onClearLive(cl){
@@ -7311,6 +7320,7 @@ if(isOutput){
     if(Math.abs(Date.now()-Number(cl.n))>CLEAR_LIVE_FRESH) return;
     const kind=cl.kind==="all"?"all":"slide";
     heldDown=feedText||null;
+    slideClearAt=kind==="slide"?Date.now():0;
     // as if ProPresenter had cleared: through the mux, so a later switch back from Shows
     // can't bring the slide that was taken down back up
     mux.pp("",false,kind==="all",localClearSignals(kind));
@@ -7745,6 +7755,7 @@ const TIP_RAW={
   "I pressed F2 (Clear Slide)":"Click after pressing F2 in ProPresenter, so the app learns what Clear Slide looks like on this computer.",
   "Then treat the clear as = Clear Slide — keep the list":"When F1 and F2 can't be told apart, keeps the verse list up.",
   "Then treat the clear as = Clear All — empty the list":"When F1 and F2 can't be told apart, empties the verse list.",
+  "Let the app own Clear Slide":"Gives Clear Slide a key of its own in this app: the lower third comes down at once, the verse list stays, and ProPresenter clears its slide.",
   "Let the app own Clear All":"Gives Clear All a key of its own in this app: it clears ProPresenter and empties the verse list together.",
   "Use a dedicated key to clear the scripture list":"Gives emptying the verse list a key of its own, so F1 and F2 never have to decide it.",
   "Key":"The key to press for it.",
@@ -8811,6 +8822,7 @@ if(!isOutput){
     Promise.resolve(d.clearAllKey.set(c.on?c.key:null)).then(r=>{
       _clearAllKeyState={registered:!!(r&&r.registered),conflict:!!(c.on&&r&&!r.registered)};
       const n=$("clearAllKeyStat"); if(n) paintClearAllKeyStat(n);
+      try{ paintPPAlert(); }catch(e){}
     }).catch(()=>{});
   }
   function paintClearAllKeyStat(n){
@@ -8832,6 +8844,51 @@ if(!isOutput){
       c.on?rowSelect("Key",c.key,KEYS.map(k=>[k,k]),(v)=>{ lsSet(LS_CLEARALLKEY,{key:v,on:true}); applyClearAllKey(); renderPanels(); }):null,
       el("div",{class:"row",style:"justify-content:space-between"},[el("span",{class:"fld",text:"Status"}),stat])
     ]);
+  }
+  /* CLEAR SLIDE (F2), owned by the app like Clear All. F2 pressed in ProPresenter used to
+     reach the lower third only through the poll, so with ProPresenter not answering the verse
+     stayed up in OBS while F1 (owned) worked. Now the app takes F2 wherever it is pressed:
+     the lower third comes down here and in OBS at once, the scripture list stays, and
+     ProPresenter is asked to clear its slide (doClearSlide). */
+  const LS_CLEARSLIDEKEY="pplt.clearslidekey.v1";
+  const CLEARSLIDEKEY_DEF={key:"F2",on:true};
+  function clearSlideKeyCfg(){ const c=lsGet(LS_CLEARSLIDEKEY,CLEARSLIDEKEY_DEF); return {key:c.key||"F2",on:c.on!==false}; }
+  let _clearSlideKeyState={registered:false,conflict:false};
+  function applyClearSlideKey(){
+    const d=window.ltDesktop; if(!d||!d.clearSlideKey) return;
+    const c=clearSlideKeyCfg();
+    Promise.resolve(d.clearSlideKey.set(c.on?c.key:null)).then(r=>{
+      _clearSlideKeyState={registered:!!(r&&r.registered),conflict:!!(c.on&&r&&!r.registered)};
+      const n=$("clearSlideKeyStat"); if(n) paintClearSlideKeyStat(n);
+      try{ paintPPAlert(); }catch(e){}
+    }).catch(()=>{});
+  }
+  function paintClearSlideKeyStat(n){
+    const c=clearSlideKeyCfg();
+    if(!c.on){ n.textContent="off \u2014 ProPresenter keeps F2"; n.style.color="var(--faint)"; return; }
+    if(_clearSlideKeyState.conflict){ n.textContent="\u2715 "+c.key+" is taken by another app"; n.style.color="var(--live)"; return; }
+    if(_clearSlideKeyState.registered){ n.textContent="\u25CF "+c.key+" armed"; n.style.color="var(--ok)"; return; }
+    n.textContent="\u2026"; n.style.color="var(--faint)";
+  }
+  function clearSlideKeyRow(){
+    if(!(window.ltDesktop&&window.ltDesktop.clearSlideKey))
+      return el("p",{class:"hint",text:window.ltDesktop?"Needs the latest version of the app: install the update to use it.":"Available in the desktop app only."});
+    const c=clearSlideKeyCfg();
+    const KEYS=["F2","F6","F7","F8","F9","F10","F11","F12","CommandOrControl+F2"];
+    const stat=el("b",{id:"clearSlideKeyStat",style:"font-family:var(--mono);font-size:11px"});
+    setTimeout(()=>{ try{ paintClearSlideKeyStat(stat); }catch(e){} },0);
+    return el("div",null,[
+      rowToggle("Let the app own Clear Slide",c.on,(v)=>{ lsSet(LS_CLEARSLIDEKEY,{key:clearSlideKeyCfg().key,on:v}); applyClearSlideKey(); renderPanels(); }),
+      c.on?rowSelect("Key",c.key,KEYS.map(k=>[k,k]),(v)=>{ lsSet(LS_CLEARSLIDEKEY,{key:v,on:true}); applyClearSlideKey(); renderPanels(); }):null,
+      el("div",{class:"row",style:"justify-content:space-between"},[el("span",{class:"fld",text:"Status"}),stat])
+    ]);
+  }
+  // The keys this app takes system-wide right now, for the ProPresenter alert's wording
+  function ownedClearKeys(){
+    const k=[];
+    if(_clearSlideKeyState.registered) k.push(clearSlideKeyCfg().key);
+    if(_clearAllKeyState.registered) k.push(clearAllKeyCfg().key);
+    return k;
   }
   let _clearKeyState={registered:false,conflict:false};
   function applyClearKey(){
@@ -8991,6 +9048,8 @@ if(!isOutput){
      in ProPresenter (the slide layers go, the verse list and layers kept up through clears
      stay). F1 here is the app's Clear All; when the app owns F1 system-wide the key never
      reaches this page, and doClearAll ignores a second call within half a second anyway. */
+  // ONE request, never retried: a retry that lands after ProPresenter has come back and the
+  // operator has put up the next verse would clear THAT verse from ProPresenter's screens.
   function ppClearSlide(){
     const c=(preview&&preview.conn)||{};
     if(!c.host) return Promise.resolve(null);
@@ -9010,9 +9069,23 @@ if(!isOutput){
       return ok; });
   }
   try{ window.ltClearSlide=doClearSlide; }catch(e){}
+  // One press, one clear: a press heard by both the app's own F2 (system-wide) and this
+  // page's F2 within half a second acts once. Two presses on the same path are two presses.
+  let _clearSlideAt=0, _clearSlideBy="";
+  function keyClearSlide(by,here){
+    const now=Date.now();
+    if(now-_clearSlideAt<500&&_clearSlideBy&&_clearSlideBy!==by) return;
+    _clearSlideAt=now; _clearSlideBy=by;
+    doClearSlide(here);
+  }
+  // F2 wherever it is pressed (ProPresenter in front, most of all): this computer's own clear
+  if(window.ltDesktop&&window.ltDesktop.clearSlideKey){
+    try{ window.ltDesktop.clearSlideKey.onFire(()=>keyClearSlide("app",true)); }catch(e){}
+    applyClearSlideKey();
+  }
   document.addEventListener("keydown",(e)=>{
     if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey) return;
-    if(e.key==="F2"){ e.preventDefault(); doClearSlide(); return; }
+    if(e.key==="F2"){ e.preventDefault(); keyClearSlide("page"); return; }
     if(e.key==="F1"){ e.preventDefault(); doClearAll(); }
   });
   // Visible acknowledgement on the console, so a press that landed is distinguishable from
@@ -9079,15 +9152,18 @@ if(!isOutput){
   /* The twin of the output page's feedSlide / onClearLive (see localClearSignals): this
      console takes its own clear at once, and holds that slide down until ProPresenter
      shows something else. */
-  let _feedText="", _heldDown=null;
+  let _feedText="", _heldDown=null, _slideClearAt=0;
   function feedSlide(text,active,clearAll,signals){
     if(_heldDown!==null){ if(text&&text===_heldDown) return; _heldDown=null; }
     _feedText=text||"";
+    if(text) _slideClearAt=0;
+    else if(_slideClearAt&&Date.now()-_slideClearAt<CLEAR_ECHO_MS){ clearAll=false; signals=slideClearEcho(signals); }
     showsPP(text,active,clearAll,signals);
     paintPPAlert();
   }
   function takeDownHere(kind){
     _heldDown=_feedText||null;
+    _slideClearAt=kind==="slide"?Date.now():0;
     showsPP("",false,kind==="all",localClearSignals(kind));
     paintPPAlert();
   }
@@ -9108,13 +9184,21 @@ if(!isOutput){
     let shAir=false; try{ shAir=showsOwnsAir(); }catch(e){}   // a Shows slide on air is this engine's own
     const up=down&&!shAir&&!!_feedText&&_heldDown===null;   // a slide from ProPresenter is still on air
     const sc=up?parseScripture(_feedText):null, what=sc&&sc.ref?"verse":"slide";
-    const key=down?(up?"up:"+what:"down"):"";
+    // F2 owned by the app (system-wide) still takes the slide down here and in OBS; only
+    // ProPresenter's own screen waits on it answering
+    let own=[]; try{ own=ownedClearKeys(); }catch(e){}
+    const ownF2=_clearSlideKeyState.registered;
+    const keys=own.join(" and ");
+    const key=down?(up?"up:"+what:"down")+"|"+(ownF2?keys:""):"";
     if(bar._key===key) return; bar._key=key; bar.textContent="";
     if(!down){ bar.style.display="none"; return; }
     bar.className="obsalert ppalert"+(up?"":" warn");
     bar.append(el("span",{class:"oa-dot"}),el("span",{class:"oa-t"},[el("b",{text:"ProPresenter isn't answering."}),
-      document.createTextNode(up?" The "+what+" on air stays up, and F1 or F2 pressed in ProPresenter can't take it down. Take it down here, or press F1 or F2 with this window in front."
-        :" F1 and F2 pressed in ProPresenter can't reach the graphics until it answers. Press them with this window in front instead.")]));
+      document.createTextNode(ownF2
+        ?(up?" The "+what+" on air stays up until you take it down: "+keys+" still do that from anywhere, because this app owns them. ProPresenter's own screen won't clear until it answers."
+            :" "+keys+" still take the graphics down from anywhere, because this app owns them, but ProPresenter's own screen won't clear until it answers.")
+        :(up?" The "+what+" on air stays up, and F1 or F2 pressed in ProPresenter can't take it down. Take it down here, or press F1 or F2 with this window in front."
+            :" F1 and F2 pressed in ProPresenter can't reach the graphics until it answers. Press them with this window in front instead."))]));
     const acts=[];
     if(up) acts.push(el("button",{class:"btn sm pa-down",text:"Take "+what+" down",
       title:"Takes the "+what+" off air now, on this console and in OBS, as F2 does, and asks ProPresenter to clear its slide.",
@@ -13043,6 +13127,10 @@ if(!isOutput){
         el("div",{class:"gh gsub",text:"Clear All (F1)"}),
         clearAllKeyRow(),
         el("p",{class:"hint",html:"ProPresenter never says <i>which</i> clear key was pressed. With this on, the app handles F1 itself: it empties the verse list here and tells ProPresenter to clear every layer, so ProPresenter, the app and OBS all match. Turn it off to give F1 back to ProPresenter."}),
+
+        el("div",{class:"gh gsub",text:"Clear Slide (F2)"}),
+        clearSlideKeyRow(),
+        el("p",{class:"hint",html:"With this on, the app handles F2 itself, wherever you press it: the lower third comes down here and in OBS at once, the scripture list and its earlier verses stay, and ProPresenter is told to clear its slide. It works even while ProPresenter isn't answering, though ProPresenter's own screen then keeps the slide. Turn it off to give F2 back to ProPresenter."}),
 
         el("div",{class:"gh gsub",text:"Clear scripture list (F5)"}),
         clearKeyRow(),
