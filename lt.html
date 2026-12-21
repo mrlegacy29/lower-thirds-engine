@@ -14976,6 +14976,9 @@ if(!isOutput){
   function shRenderRight(){
     const box=$("shInsp"); if(!box) return;
     const keep=document.activeElement&&box.contains(document.activeElement)?document.activeElement.id:"";
+    // a redraw keeps the column where the operator left it (emptying it, then focusing, used to scroll Program out of view)
+    const col=box.closest(".sh-right"), top=col?col.scrollTop:0;
+    const settle=()=>{ if(col&&col.scrollTop!==top) col.scrollTop=top; };
     box.innerHTML="";
     const p=shPres(shUI.pres);
     if(!p){ box.append(el("p",{class:"hint",text:"Open a presentation to edit its slides here."})); shRenderNext(); return; }
@@ -14984,8 +14987,8 @@ if(!isOutput){
         onclick:()=>{ shUI.insp=v; shSaveUI(); shRenderRight(); }})));
     box.append(seg);
     if(shUI.insp==="pres") shPresEditor(box,p); else shSlideEditor(box,p);
-    if(keep){ const n=$(keep); if(n) try{ n.focus(); }catch(e){} }
-    shRenderNext();
+    if(keep){ const n=$(keep); if(n) try{ n.focus({preventScroll:true}); }catch(e){} }
+    shRenderNext(); settle();
   }
   const fld=(t,title)=>el("label",{class:"fld",text:t,title:title||""});
   function shSlideEditor(box,p){
