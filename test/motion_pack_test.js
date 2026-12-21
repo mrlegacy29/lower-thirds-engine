@@ -123,7 +123,7 @@ const draws = (log) => log.filter(c => /^(drawImage|fill|stroke|fillRect|putImag
   ok('…and its about fits the relay (400 characters: never cut mid-sentence)', typeof man.about === 'string' && man.about.length > 40 && man.about.length <= 400);
   const scenes = Array.isArray(man.scenes) ? man.scenes : [];
   const pages = fs.readdirSync(PACK).filter(f => /\.html$/.test(f)).sort();
-  ok('every page in the pack is a scene, and every scene a page', JSON.stringify(scenes.map(s => s.file).sort()) === JSON.stringify(pages) && pages.length === 8,
+  ok('every page in the pack is a scene, and every scene a page', JSON.stringify(scenes.map(s => s.file).sort()) === JSON.stringify(pages) && pages.length === 10,
     pages.join(','));
   ok('scene files are names the relay serves', scenes.every(s => /^[a-z0-9][a-z0-9._-]{0,80}\.html$/i.test(s.file)));
   ok('every scene has a name and a hint', scenes.every(s => s.name && s.hint));

@@ -324,8 +324,8 @@ const local = (...a) => new Date(...a).getTime();
   const man = JSON.parse(fs.readFileSync(path.join(OVL_DIR, 'pack.json'), 'utf8'));
   const opts = (sc, k) => ((sc.params.find(p => p.key === k) || {}).options || []).map(o => o[0]);
   ok('the pack is called New Year\'s Eve and says what is in it', man.name === "New Year's Eve" && /Happy New Year!/.test(man.about));
-  ok('it offers the seven OBS scenes, the frame first', man.scenes.map(s => s.file).join() ===
-     'frame.html,backdrop.html,midnight.html,countdown.html,preservice.html,postservice.html,celebrate.html');
+  ok('it offers the eight OBS scenes, the frame first', man.scenes.map(s => s.file).join() ===
+     'frame.html,backdrop.html,midnight.html,countdown.html,preservice.html,postservice.html,celebrate.html,corner.html');
   ok('every scene names a page that is there', man.scenes.every(s => fs.existsSync(path.join(OVL_DIR, s.file)) && s.name && s.hint));
   ok('every scene offers the tone, Classic first and the default', man.scenes.every(sc => opts(sc, 'tone').join() === 'classic,refined' &&
      !sc.params.find(p => p.key === 'tone').default));
@@ -551,6 +551,87 @@ const local = (...a) => new Date(...a).getTime();
     pg.close();
   }
 
+  /* ===================================================== the corner countdown */
+  {
+    // corner.html: a small see-through countdown for a corner, kept up all evening.
+    const clock = { t: local(2026, 11, 31, 22, 0, 0) };
+    const pg = await openPage('corner.html', '', clock);
+    const q = (sel) => pg.D.querySelector(sel);
+    ok('corner.html opens as a glass pill in the top right, see-through, with the medallion' + (pg.errs.length ? ' — ' + pg.errs[0] : ''),
+       pg.errs.length === 0 && pg.W.Corner.style === 'pill' && pg.D.body.classList.contains('c-tr') && pg.D.body.classList.contains('right') &&
+       pg.D.body.classList.contains('clear') && !q('.sky') && !!q('.st-pill .coin canvas'));
+    ok('two hours out: Midnight in 2:00:00', q('.lab').textContent === 'Midnight in' && q('.t').textContent === '2:00:00');
+    clock.t = local(2026, 11, 31, 23, 59, 52, 500); pg.W.Corner.tick();
+    ok('7.5 seconds out: 8, on its own', q('.t').textContent === '8' && q('.t').classList.contains('last'));
+    ok('the last minute is marked', q('.v').classList.contains('soon'));
+    clock.t = local(2027, 0, 1, 0, 0, 0, 50); pg.W.Corner.tick();
+    ok('at midnight: Happy New Year! 2027, with sparks round it', q('.greet').textContent === 'Happy New Year!' && q('.yr').textContent === '2027' &&
+       !!q('canvas.layer') && q('.v').classList.contains('cheer') && !q('.v').classList.contains('soon'));
+    clock.t += 60000; pg.W.Corner.tick();
+    ok('…and it stays (after=stay), no error' + (pg.errs.length ? ' — ' + pg.errs[0] : ''), q('.greet').textContent === 'Happy New Year!' && !q('.w.gone') && pg.errs.length === 0);
+    pg.close();
+  }
+  for (const [st, want] of [['minimal', (q) => q('.t').textContent === '2:00:00' && !!q('.hl')],
+    ['card', (q, D) => [...D.querySelectorAll('.g b')].map(b => b.textContent).join() === '02,00,00' && [...D.querySelectorAll('.g small')].map(x => x.textContent).join() === 'hours,minutes,seconds' && !!q('.coin')],
+    ['ring', (q, D) => D.querySelectorAll('line.tk').length === 60 && q('.t').textContent === '2:00:00' && D.querySelectorAll('line.tk.on').length === 60],
+    ['flip', (q, D) => [...D.querySelectorAll('.tile .up b')].map(b => b.textContent).join('') === '020000' && D.querySelectorAll('.pair small').length === 3]]) {
+    const pg = await openPage('corner.html', 'style=' + st + '&corner=bl&theme=champagne&tone=refined&size=large', { t: local(2026, 11, 31, 22, 0, 0) });
+    const q = (sel) => pg.D.querySelector(sel);
+    ok('corner ' + st + ': draws its clock, bottom left, champagne, refined' + (pg.errs.length ? ' — ' + pg.errs[0] : ''), pg.errs.length === 0 &&
+       want(q, pg.D) && pg.D.body.classList.contains('c-bl') && !pg.D.body.classList.contains('right') && pg.D.body.classList.contains('t-champagne') &&
+       pg.D.body.classList.contains('refined') && q('.w').style.getPropertyValue('--k') === '1.3');
+    pg.close();
+  }
+  {
+    // the ring: the seconds go round the rim, the rest of the hour is the arc
+    const clock = { t: local(2026, 11, 31, 23, 30, 15) };
+    const pg = await openPage('corner.html', 'style=ring', clock);
+    const D = pg.D, arc = D.querySelector('circle.arc'), circ = +arc.getAttribute('stroke-dasharray');
+    ok('ring: 29:45 to go - 45 ticks lit, the arc about half the hour', D.querySelector('.t').textContent === '29:45' &&
+       D.querySelectorAll('line.tk.on').length === 45 && Math.abs(+arc.getAttribute('stroke-dashoffset') - circ * (1 - 1785 / 3600)) < 1);
+    pg.close();
+  }
+  {
+    // the flip clock turns over to the new year
+    const clock = { t: local(2027, 0, 1, 0, 0, 0, 20) };
+    const pg = await openPage('corner.html', 'style=flip&rehearse=1', clock);
+    clock.t += 1100; pg.W.Corner.tick(); await sleep(1300);
+    const D = pg.D;
+    ok('flip: at zero the words become the greeting and the tiles turn over to 2027',
+       D.querySelector('.lab').textContent === 'Happy New Year!' && [...D.querySelectorAll('.tile .up b')].map(b => b.textContent).join('') === '2027' &&
+       [...D.querySelectorAll('.tile .dn b')].map(b => b.textContent).join('') === '2027' && pg.errs.length === 0);
+    pg.close();
+  }
+  {
+    // counting to a time today instead: rehearse opens it that many seconds before
+    const clock = { t: local(2026, 11, 31, 18, 20, 0) };
+    const pg = await openPage('corner.html', 'to=19:00&label=Service%20starts%20in&greeting=Welcome&rehearse=30&fireworks=off&logo=off', clock);
+    const q = (sel) => pg.D.querySelector(sel);
+    ok('to=19:00, rehearse=30: Service starts in 0:30, no medallion', q('.lab').textContent === 'Service starts in' && q('.t').textContent === '0:30' && !q('.coin'));
+    clock.t += 30100; pg.W.Corner.tick();
+    ok('…then Welcome, with no year and no sparks', q('.greet').textContent === 'Welcome' && q('.yr').hidden && !q('canvas.layer'));
+    pg.close();
+    const p2 = await openPage('corner.html', 'to=19:00', { t: local(2026, 11, 31, 18, 0, 0) });
+    ok('to=19:00 without rehearse counts to 7 PM today: 1:00:00', p2.D.querySelector('.t').textContent === '1:00:00' && p2.W.Corner.year === '');
+    p2.close();
+    const c3 = { t: local(2026, 11, 31, 23, 59, 59, 500) };
+    const p3 = await openPage('corner.html', 'fireworks=full', c3);
+    c3.t += 700; p3.W.Corner.tick();
+    ok('fireworks=full: the fireworks over the whole screen at zero', !!p3.D.getElementById('fireworks') && p3.errs.length === 0);
+    p3.close();
+  }
+  {
+    const man2 = JSON.parse(fs.readFileSync(path.join(OVL_DIR, 'pack.json'), 'utf8'));
+    const cs = man2.scenes.find(s => s.file === 'corner.html');
+    const src = fs.readFileSync(path.join(OVL_DIR, 'corner.html'), 'utf8');
+    const PAGE = JSON.parse(src.match(/const STYLES = (\[[^\]]*\]);/)[1].replace(/'/g, '"'));
+    ok('corner: the looks are the page\'s, plain to rich', opts(cs, 'style').join() === PAGE.join() && PAGE.join() === 'minimal,pill,card,ring,flip');
+    ok('corner: four corners, top right first', opts(cs, 'corner').join() === 'tr,tl,br,bl');
+    const re = new RegExp(cs.params.find(p => p.key === 'to').pattern);
+    ok('corner: "count to" takes midnight or a 24-hour time', re.test('midnight') && re.test('19:00') && re.test('9:30') && !re.test('7pm') && !re.test('24:00') && !re.test(''));
+    ok('corner: the medallion is offered only for the looks that carry it', JSON.stringify(cs.params.find(p => p.key === 'logo').when) === '{"style":["pill","card"]}');
+  }
+
   /* ============================================================ the scripts */
   for (const f of fs.readdirSync(OVL_DIR).filter(f => /\.(html|js)$/.test(f))) {
     const src = fs.readFileSync(path.join(OVL_DIR, f), 'utf8');
@@ -565,7 +646,7 @@ const local = (...a) => new Date(...a).getTime();
   {
     const med = fs.readFileSync(path.join(OVL_DIR, 'medallion.js'), 'utf8');
     ok('medallion.js carries the church mark and its flat fallback', /const MASK = "data:image\/png;base64,[A-Za-z0-9+/=]{4000,}"/.test(med) && /function flatPainter/.test(med));
-    for (const f of ['frame.html', 'midnight.html', 'countdown.html', 'preservice.html', 'postservice.html'])
+    for (const f of ['frame.html', 'midnight.html', 'countdown.html', 'preservice.html', 'postservice.html', 'corner.html'])
       ok(f + ': loads the medallion from its own folder', /<script src="medallion\.js"><\/script>/.test(fs.readFileSync(path.join(OVL_DIR, f), 'utf8')));
     const fw = fs.readFileSync(path.join(OVL_DIR, 'fireworks.js'), 'utf8');
     ok('fireworks.js keeps a ceiling on sparks and paper, and holds still for reduced motion', /MAX_SPARKS = \d+, MAX_PAPER = \d+/.test(fw) && /prefers-reduced-motion/.test(fw));

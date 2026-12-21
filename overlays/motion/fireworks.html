@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion overlays - Fireworks</title>
+<!--
+  Fireworks over a see-through screen, for New Year's Eve and New Year's Day. 1920x1080, a
+  30-second seamless loop: every shell is worked out from the time alone (motion.js), so the
+  video and the live page match and the loop has no seam. Six looks:
+
+    distant   Far away        small shells low over the horizon, no rockets: quiet, behind things
+    classic   Classic show    round peonies, chrysanthemums with trails, rings, rockets rising
+    willow    Golden willow   slow gold willows and brocade, long drooping glittering trails
+    crackle   Glitter & crackle  white-gold bursts that crackle and strobe as they fall
+    edges     Around the edges  bursts only at the sides and the top corners: the middle stays
+                              clear for a speaker or a lower third
+    finale    Grand finale    many shells at once, every kind, crossettes splitting, crackle
+
+  Optional URL settings:
+    fireworks.html?style=classic&amount=some&color=mixed
+  style  : distant / classic (default) / willow / crackle / edges / finale
+  amount : few / some (default) / many
+  color  : mixed (default: red, gold, blue, green, white) / gold / midnight (gold, white and
+           blue: the New Year's Midnight & Gold) / champagne / royal (silver and royal blue)
+  size   : 0.8 = smaller bursts ... 1.3 = bigger (default 1)
+  speed  : 0.5 = slower ... 2 = faster (default 1)
+  seed   : another whole number gives another show
+  Needs motion.js beside it.
+-->
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:transparent}
+  canvas{position:absolute;left:0;top:0}
+</style>
+</head>
+<body>
+<script src="motion.js"></script>
+<script>
+(() => {
+  const M = window.Motion, { W, H, TAU, rnd, life, ss, clamp, lerp } = M;
+  const STYLE = M.pick('style', ['distant', 'classic', 'willow', 'crackle', 'edges', 'finale'], 'classic');
+  const AMOUNT = { few: 0.55, some: 1, many: 1.7 }[M.pick('amount', ['few', 'some', 'many'], 'some')];
+  const COLOR = M.pick('color', ['mixed', 'gold', 'midnight', 'champagne', 'royal'], 'mixed');
+  const SIZE = M.num('size', 1, 0.6, 1.6);
+
+  const PALETTES = {
+    mixed: ['255,72,72', '255,196,80', '90,150,255', '110,240,140', '255,255,255', '255,120,220', '255,160,60'],
+    gold: ['255,214,120', '255,190,80', '255,236,180', '250,170,60'],
+    midnight: ['246,217,138', '255,243,214', '159,180,255', '255,199,104'],
+    champagne: ['236,220,178', '255,247,230', '216,220,227', '242,201,138'],
+    royal: ['255,255,255', '207,224,255', '120,160,255', '70,110,240'],
+  };
+  const COLS = PALETTES[COLOR];
+  const GOLD = COLOR === 'royal' ? '230,236,255' : COLOR === 'champagne' ? '246,228,190' : '255,196,96';
+  const rgba = (c, a) => 'rgba(' + c + ',' + a + ')';
+  const cache = {};
+  // a spark: white-hot heart, its colour round it
+  const spark = (c) => cache[c] || (cache[c] = M.glow(24, [[0, 'rgba(255,255,250,1)'], [0.16, rgba(c, 1)], [0.4, rgba(c, 0.5)], [0.7, rgba(c, 0.12)], [1, rgba(c, 0)]]));
+  // a streak from (x0, y0) to (x1, y1): the trail a spark leaves, as a long exposure sees it
+  function streak(ctx, c, x0, y0, x1, y1, w, a) {
+    if (a <= 0.01) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a > 1 ? 1 : a;
+    ctx.strokeStyle = 'rgb(' + c + ')'; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+  const flash = M.glow(128, [[0, 'rgba(255,250,235,0.9)'], [0.12, 'rgba(255,240,210,0.5)'], [0.4, 'rgba(255,220,170,0.14)'], [1, 'rgba(255,210,160,0)']]);
+
+  // What each look fires: [kind, weight] to draw from, how many shells per loop, where they burst.
+  const KINDS = {
+    peony:   { n: 110, v: 300, drag: 1.7, g: 70, life: 2.2, trail: 2, tdt: 0.035 },
+    chrysan: { n: 90,  v: 320, drag: 1.5, g: 80, life: 2.6, trail: 6, tdt: 0.05 },
+    ring:    { n: 64,  v: 300, drag: 1.6, g: 60, life: 2.0, trail: 3, tdt: 0.035 },
+    willow:  { n: 80,  v: 270, drag: 1.1, g: 95, life: 4.6, trail: 11, tdt: 0.09, gold: true, glitter: 0.6 },
+    brocade: { n: 70,  v: 300, drag: 1.3, g: 85, life: 3.4, trail: 8, tdt: 0.07, gold: true, glitter: 0.35 },
+    crackle: { n: 120, v: 290, drag: 1.8, g: 75, life: 2.4, trail: 1, tdt: 0.03, crackle: true },
+    crossette: { n: 14, v: 260, drag: 1.4, g: 70, life: 2.6, trail: 3, tdt: 0.04, split: 4 },
+    small:   { n: 60,  v: 150, drag: 1.8, g: 40, life: 1.7, trail: 2, tdt: 0.035 },
+  };
+  const LOOKS = {
+    distant: { shells: 26, len: 7, kinds: [['small', 6], ['ring', 1], ['crackle', 1]], y: [0.56, 0.78], x: 'full', rocket: false, scale: 0.5 },
+    classic: { shells: 20, len: 7.5, kinds: [['peony', 4], ['chrysan', 3], ['ring', 1], ['brocade', 1]], y: [0.14, 0.46], x: 'full', rocket: true, scale: 1 },
+    willow:  { shells: 12, len: 10, kinds: [['willow', 3], ['brocade', 2]], y: [0.12, 0.36], x: 'full', rocket: true, scale: 1.05 },
+    crackle: { shells: 16, len: 7.5, kinds: [['crackle', 4], ['peony', 1]], y: [0.14, 0.42], x: 'full', rocket: true, scale: 0.95 },
+    edges:   { shells: 16, len: 7.5, kinds: [['peony', 3], ['chrysan', 2], ['crackle', 1], ['willow', 1]], y: [0.1, 0.5], x: 'edges', rocket: true, scale: 0.85 },
+    finale:  { shells: 60, len: 7.5, kinds: [['peony', 4], ['chrysan', 3], ['crackle', 3], ['crossette', 2], ['ring', 1], ['willow', 2], ['brocade', 1]], y: [0.1, 0.5], x: 'full', rocket: true, scale: 1.05 },
+  };
+  const LOOK = LOOKS[STYLE];
+  const N = Math.max(3, Math.round(LOOK.shells * (STYLE === 'finale' ? Math.min(AMOUNT, 1.3) : AMOUNT)));
+  const totalW = LOOK.kinds.reduce((s, k) => s + k[1], 0);
+  const kindOf = (r) => { let a = r * totalW; for (const k of LOOK.kinds) { if ((a -= k[1]) < 0) return k[0]; } return LOOK.kinds[0][0]; };
+  const burstX = (r) => {
+    if (LOOK.x !== 'edges') return 140 + r * (W - 280);
+    return r < 0.5 ? 90 + (r / 0.5) * W * 0.2 : W * 0.75 + ((r - 0.5) / 0.5) * (W * 0.2 - 90);
+  };
+
+  // where a spark is tau seconds after the burst: thrown out at v, slowed by the air (drag c),
+  // pulled down by gravity g
+  const reach = (tau, c) => (1 - Math.exp(-c * tau)) / c;
+  const drop = (tau, c, g) => g / c * (tau - reach(tau, c));
+
+  function shell(ctx, j, t) {
+    const P = life(j, t, LOOK.len, 1, N), p = P.p, age = P.age;
+    const K = KINDS[kindOf(rnd(j, 1, p))];
+    const sc = LOOK.scale * SIZE * (0.75 + 0.5 * rnd(j, 2, p));
+    const bx = burstX(rnd(j, 3, p)), by = H * lerp(LOOK.y[0], LOOK.y[1], rnd(j, 4, p));
+    const rise = LOOK.rocket ? 1.1 + 0.6 * rnd(j, 5, p) : 0;
+    const start = 0.2 + rnd(j, 6, p) * Math.max(0.1, P.len - rise - K.life - 0.6);
+    const tb = start + rise;
+    const c1 = COLS[Math.floor(rnd(j, 7, p) * COLS.length)], c2 = rnd(j, 8, p) < 0.35 ? COLS[Math.floor(rnd(j, 9, p) * COLS.length)] : c1;
+    // the rocket: a bright head climbing on a slight curve, slowing, a fading trail behind it
+    if (LOOK.rocket && age >= start && age < tb) {
+      const u = (age - start) / rise, x0 = bx + (rnd(j, 10, p) - 0.5) * 120;
+      const pos = (uu) => { const e = 1 - Math.pow(1 - uu, 2.2); return [lerp(x0, bx, e) + 8 * Math.sin(uu * 7 + j), lerp(H + 30, by, e)]; };
+      let [px, py] = pos(u);
+      M.stamp(ctx, spark(GOLD), px, py, 12 * Math.min(1, sc + 0.2), 0, 1, 0.75 + 0.25 * Math.sin(age * 60));
+      for (let k = 1; k < 10; k++) {
+        const uu = u - k * 0.02; if (uu < 0) break;
+        const [x, y] = pos(uu);
+        streak(ctx, GOLD, px, py, x, y, 2.2 * Math.min(1, sc + 0.2), 0.55 * Math.pow(1 - k / 10, 1.6));
+        px = x; py = y;
+      }
+      return;
+    }
+    const tau = age - tb;
+    if (tau < 0 || tau > K.life + 0.2) return;
+    // the burst lights the air for a moment
+    if (tau < 0.5) M.stamp(ctx, flash, bx, by, 520 * sc, 0, 1, (1 - tau / 0.5) * (STYLE === 'distant' ? 0.25 : 0.42));
+    const n = Math.round(K.n * (STYLE === 'finale' ? 0.8 : 1));
+    const tilt = rnd(j, 11, p) * 0.9, turn = rnd(j, 12, p) * TAU;
+    const fadeOut = 1 - ss(K.life * 0.55, K.life, tau);
+    for (let k = 0; k < n; k++) {
+      // its direction: over a sphere (a peony seen from the ground is a disc with a brighter
+      // rim), or round a tipped circle for a ring
+      let dx, dy;
+      if (K === KINDS.ring) { const a = TAU * k / n + rnd(j, 13, p) * 0.2; const rx = Math.cos(a), ry = Math.sin(a) * Math.cos(tilt + 0.5);
+        dx = rx * Math.cos(turn) - ry * Math.sin(turn); dy = rx * Math.sin(turn) + ry * Math.cos(turn); }
+      else { const z = rnd(j * 977 + k, 14, p) * 2 - 1, a = TAU * rnd(j * 977 + k, 15, p), s = Math.sqrt(1 - z * z); dx = s * Math.cos(a); dy = s * Math.sin(a); }
+      const v = K.v * sc * (0.9 + 0.1 * rnd(j * 977 + k, 16, p)) * (K.crackle ? 0.75 + 0.35 * rnd(j * 977 + k, 17, p) : 1);
+      const col = (k & 1) ? c1 : c2, sp = spark(K.gold ? GOLD : col);
+      const spLife = K.life * (0.75 + 0.25 * rnd(j * 977 + k, 18, p));
+      if (tau > spLife) continue;
+      const own = 1 - ss(spLife * 0.6, spLife, tau);
+      // glitter and crackle: sparks that strobe as they fall
+      let tw = 1;
+      if (K.crackle && tau > 0.45) tw = rnd(j * 977 + k, Math.floor(tau * 16), p) < 0.45 ? 1 : 0.06;
+      else if (K.glitter && tau > 0.6) tw = 0.55 + 0.45 * (rnd(j * 977 + k, Math.floor(tau * 22), p) < K.glitter ? 1 : 0.2);
+      const hot = tau < 0.12 ? 1.4 : 1;
+      if (K.split && tau > 0.9) {
+        // a crossette: each star splits into four, which fly off at right angles
+        const t0 = 0.9, x0 = bx + dx * v * reach(t0, K.drag), y0 = by + dy * v * reach(t0, K.drag) + drop(t0, K.drag, K.g);
+        const ta = tau - t0, base = Math.atan2(dy, dx) + Math.PI / 4;
+        for (let q = 0; q < K.split; q++) {
+          const a = base + q * TAU / K.split, vv = v * 0.55;
+          let px = 0, py = 0;
+          for (let m = 0; m < 5; m++) { const tt = ta - m * 0.035; if (tt < 0) break;
+            const x = x0 + Math.cos(a) * vv * reach(tt, K.drag), y = y0 + Math.sin(a) * vv * reach(tt, K.drag) + drop(tt, K.drag, K.g);
+            if (!m) M.stamp(ctx, sp, x, y, 11 * sc, 0, 1, own * fadeOut * 0.95);
+            else streak(ctx, col, px, py, x, y, 1.8 * sc, own * fadeOut * 0.5 * (1 - m / 5));
+            px = x; py = y; }
+        }
+        continue;
+      }
+      const tc = K.gold ? GOLD : col, lw = (K.gold ? 1.7 : 2) * Math.min(1.25, sc + 0.15);
+      let px = 0, py = 0;
+      for (let m = 0; m <= K.trail; m++) {
+        const tt = tau - m * K.tdt; if (tt < 0) break;
+        const x = bx + dx * v * reach(tt, K.drag), y = by + dy * v * reach(tt, K.drag) + drop(tt, K.drag, K.g * sc);
+        if (!m) M.stamp(ctx, sp, x, y, 12 * Math.min(1.25, sc + 0.15) * hot, 0, 1, own * fadeOut * tw);
+        else streak(ctx, tc, px, py, x, y, lw * (1 - 0.6 * m / (K.trail + 1)), 0.6 * Math.pow(1 - (m - 1) / K.trail, 1.5) * own * fadeOut * (K.crackle ? 1 : tw));
+        px = x; py = y;
+      }
+    }
+  }
+
+  M.run((ctx, t) => {
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    for (let j = 0; j < N; j++) shell(ctx, j, t);
+  });
+})();
+</script>
+</body>
+</html>

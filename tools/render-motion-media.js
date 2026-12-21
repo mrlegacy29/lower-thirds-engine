@@ -1,6 +1,6 @@
 // Renders the Motion overlays pack's videos - the full-screen, see-through loops the console's
 // Media bin lists under "Motion overlays" (snow, snowflakes, particles, rain, haze and clouds,
-// fireflies, dust and embers, leaves and petals) - and writes overlays/motion/media.json, the
+// fireflies, dust and embers, leaves and petals, candlelight, fireworks) - and writes overlays/motion/media.json, the
 // list the bin reads, plus a small thumbnail of each (overlays/motion/thumbs/<id>.jpg).
 //
 //   node tools/render-motion-media.js                     everything, into ./media-out/motion
@@ -49,6 +49,7 @@ const arg = (k, d) => { const a = process.argv.find((x) => x === '--' + k || x.s
 const FILL = {
   'snow.html': '255,252,245', 'flakes.html': '236,246,255', 'particles.html': '255,244,225', 'rain.html': '228,236,246',
   'haze.html': '236,240,245', 'fireflies.html': '255,200,80', 'motes.html': '255,244,224', 'leaves.html': '214,124,56',
+  'candles.html': '255,190,100', 'fireworks.html': '255,214,150',
 };
 
 // The list of videos. `id` names the files and the bin entries; `crf` trades size for detail
@@ -85,6 +86,22 @@ function items() {
     v('leaves-autumn', 'Leaves & petals', 'Falling leaves \u2014 autumn', 'leaves.html', { style: 'autumn' }, 32),
     v('petals-blossom', 'Leaves & petals', 'Falling petals \u2014 cherry blossom', 'leaves.html', { style: 'blossom' }, 32, '255,214,224'),
     v('petals-roses', 'Leaves & petals', 'Falling petals \u2014 red roses', 'leaves.html', { style: 'roses' }, 32, '180,30,50'),
+    v('candles-glow', 'Candlelight', 'Candlelight \u2014 soft glows', 'candles.html', { style: 'glow' }, 32),
+    v('candles-twinkle', 'Candlelight', 'Candlelight \u2014 twinkling points', 'candles.html', { style: 'twinkle' }, 32),
+    v('candles-white', 'Candlelight', 'Candlelight \u2014 soft white twinkle, still', 'candles.html', { style: 'twinkle', color: 'white', flicker: 'still', amount: 'few' }, 32, '255,244,226'),
+    v('candles-bokeh', 'Candlelight', 'Candlelight \u2014 warm bokeh', 'candles.html', { style: 'bokeh' }, 32),
+    v('candles-bokeh-sides', 'Candlelight', 'Candlelight \u2014 bokeh at the sides', 'candles.html', { style: 'bokeh', area: 'sides' }, 32),
+    v('candles-rising', 'Candlelight', 'Candlelight \u2014 rising lights', 'candles.html', { style: 'rising' }, 32),
+    v('candles-lanterns', 'Candlelight', 'Candlelight \u2014 floating lanterns', 'candles.html', { style: 'lanterns' }, 32),
+    v('candles-vigil', 'Candlelight', 'Candlelight \u2014 a vigil of candles', 'candles.html', { style: 'vigil' }, 32),
+    v('fireworks-distant', 'Fireworks', 'Fireworks \u2014 far away', 'fireworks.html', { style: 'distant' }, 33),
+    v('fireworks-classic', 'Fireworks', 'Fireworks \u2014 classic bursts', 'fireworks.html', { style: 'classic' }, 33),
+    v('fireworks-gold', 'Fireworks', 'Fireworks \u2014 all gold', 'fireworks.html', { style: 'classic', color: 'gold' }, 33),
+    v('fireworks-royal', 'Fireworks', 'Fireworks \u2014 silver & royal blue', 'fireworks.html', { style: 'classic', color: 'royal' }, 33, '214,226,255'),
+    v('fireworks-willow', 'Fireworks', 'Fireworks \u2014 golden willows', 'fireworks.html', { style: 'willow' }, 33),
+    v('fireworks-crackle', 'Fireworks', 'Fireworks \u2014 crackle & glitter', 'fireworks.html', { style: 'crackle' }, 34),
+    v('fireworks-edges', 'Fireworks', 'Fireworks \u2014 at the sides only', 'fireworks.html', { style: 'edges' }, 33),
+    v('fireworks-finale', 'Fireworks', 'Fireworks \u2014 finale', 'fireworks.html', { style: 'finale' }, 35),
   ];
 }
 
@@ -200,7 +217,7 @@ async function renderItem(browser, it, outDir, opts) {
 // fog show (a see-through picture alone would look empty). Shrunk to 320x180, a 3 px snowflake
 // or raindrop would vanish, so for the groups made of small specks each speck is first grown
 // a little (ffmpeg's dilation, `grow` times): the thumbnail reads as the effect, not as noise.
-const GROW = { Snow: 2, Snowflakes: 1, Particles: 2, Rain: 2, Fireflies: 2, 'Dust, embers & glitter': 2 };
+const GROW = { Snow: 2, Snowflakes: 1, Particles: 2, Rain: 2, Fireflies: 2, 'Dust, embers & glitter': 2, Candlelight: 1, Fireworks: 1 };
 function thumb(src, dst, grow) {
   const pre = '[0]format=rgba' + ',dilation'.repeat(grow || 0) + '[o];';
   execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', src, '-f', 'lavfi', '-i', 'color=c=0x1d2230:s=' + W + 'x' + H,
