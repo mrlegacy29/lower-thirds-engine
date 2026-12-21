@@ -433,8 +433,8 @@
      the Take key right under it. The layers dock takes whatever height is left. */
   .main{grid-area:main;display:grid;min-height:0;min-width:0;overflow:auto;background:var(--bg);
     grid-template-columns:minmax(0,1.62fr) minmax(260px,1fr);
-    grid-template-areas:"pv pg" "pv take" "feed take" "dock dock" "obs obs" "msg msg" "alert alert";
-    grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto;column-gap:20px;padding:16px 20px 0}
+    grid-template-areas:"tabs tabs" "pv pg" "pv take" "feed take" "dock dock" "obs obs" "msg msg" "alert alert";
+    grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto auto;column-gap:20px;padding:16px 20px 0}
   .mons{display:contents}
   .moncol{display:flex;flex-direction:column;min-width:0}
   .pvcol{grid-area:pv} .pgcol{grid-area:pg}
@@ -446,6 +446,41 @@
   .montitle.pg.on .lamp{background:var(--live);box-shadow:0 0 0 3px rgba(240,68,58,.2),0 0 12px var(--live);animation:pulse 1.4s infinite}
   /* Undo / Redo sit on Preview's own title bar: they only ever change Preview */
   .montitle .mt-acts{margin-left:auto;display:flex;gap:4px}
+  .complist{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  .complist .cl-h{font-size:12.5px;font-weight:650;color:var(--ink);margin-bottom:6px}
+  .cl-row{display:flex;align-items:center;gap:8px;min-height:32px;font-size:12.5px}
+  .cl-row .cd{width:7px;height:7px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px var(--faint)}
+  .cl-row.on .cd{background:var(--ok);box-shadow:none}
+  .cl-row .cl-n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .cl-row .cl-s{color:var(--faint);white-space:nowrap}
+  .cl-row.hid .cl-n{color:var(--muted)}
+  .cl-row .cl-a{margin-left:auto;display:flex;gap:2px}
+  /* ---- computer tabs: one per computer on this sync code. Violet means the monitors show
+     ANOTHER computer's Preview and Program, and TAKE / the clears act on it. ---- */
+  #console-root{--remote:#B593FF}
+  .comptabs{grid-area:tabs;display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px;margin:0 0 14px;border-bottom:1px solid var(--line);min-width:0}
+  .comptabs[hidden]{display:none}
+  .ctab{display:flex;align-items:center;gap:8px;padding:7px 14px 8px;margin-bottom:-1px;border:1px solid transparent;border-bottom:0;
+    border-radius:8px 8px 0 0;background:none;font-size:13px;font-weight:600;color:var(--muted);max-width:260px;min-width:0}
+  .ctab .cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ctab .cme{font-size:11.5px;font-weight:500;color:var(--faint);white-space:nowrap}
+  .ctab .cd{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+  .ctab.off .cd{background:none;box-shadow:inset 0 0 0 1.5px var(--faint)}
+  .ctab.off .cn{color:var(--faint)}
+  .ctab:hover{color:var(--ink);background:var(--panel)}
+  .ctab.on{color:var(--ink);background:var(--panel);border-color:var(--line)}
+  #console-root.remote .ctab.on{box-shadow:inset 0 2px 0 var(--remote)}
+  .ctab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .cacts{margin-left:auto;display:flex;align-items:center;gap:6px;padding:0 0 6px;min-width:0}
+  .cstat{display:flex;align-items:center;gap:6px;margin-right:6px;font-size:12px;color:var(--muted);white-space:nowrap;min-width:0;overflow:hidden}
+  .cstat span{overflow:hidden;text-overflow:ellipsis;max-width:220px}
+  .cstat i{width:6px;height:6px;border-radius:50%;background:var(--standby);flex:none}
+  .cstat i.ok{background:var(--ok)}
+  #console-root.remote .montitle.pv .lamp{background:var(--remote);box-shadow:0 0 0 3px rgba(181,147,255,.22)}
+  #console-root.remote .montitle .mt{color:#D9C8FF}
+  #console-root.remote .pvcol .monitor{outline:2px solid rgba(181,147,255,.55);outline-offset:2px}
+  #console-root.skin-simple{--remote:#7B4FE0}
+  #console-root.skin-simple.remote .montitle .mt{color:#5A2FC0}
   .mt-btn{width:30px;height:24px;display:grid;place-items:center;padding:0;border:1px solid var(--line2);background:var(--panel2);
     color:var(--muted);border-radius:7px;cursor:pointer}
   .mt-btn:hover:not(:disabled){background:var(--panel3);color:var(--ink)}
@@ -672,8 +707,8 @@
   /* the right column is as wide as two stacked 16:9 monitors, the Take key and their titles
      allow in the window's height; the layers dock sits under the looks, beside Program */
   #console-root.op .main{grid-template-columns:minmax(0,1fr) minmax(300px,min(46vw,calc((100vh - 316px) * .889)));
-    grid-template-areas:"looks pv" "looks take" "looks pg" "dock pg" "feed pg" "msg msg" "alert alert";
-    grid-template-rows:auto auto minmax(0,1fr) auto auto auto auto;column-gap:24px;padding:18px 22px 0}
+    grid-template-areas:"tabs tabs" "looks pv" "looks take" "looks pg" "dock pg" "feed pg" "msg msg" "alert alert";
+    grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto auto;column-gap:24px;padding:18px 22px 0}
   #console-root.op .oplooks{display:flex;flex-direction:column;min-height:0;contain:size;overflow:auto;padding-right:4px}
   #console-root.op .topbar{display:none}
   #console-root.op .pgcol{padding-top:14px}
@@ -757,7 +792,8 @@
     .scroll{overflow:visible}
     #console-root.op .logorow{max-height:none}
     .main,#console-root.op .main{overflow:visible;grid-template-columns:minmax(0,1fr);
-      grid-template-areas:"looks" "pv" "take" "pg" "feed" "dock" "obs" "msg" "alert";grid-template-rows:none}
+      grid-template-areas:"tabs" "looks" "pv" "take" "pg" "feed" "dock" "obs" "msg" "alert";grid-template-rows:none}
+    .cacts{flex-basis:100%;margin-left:0;flex-wrap:wrap}
     #console-root.op .oplooks{contain:none}
     .pvcol .monitor{max-width:none}
     .pgcol{padding-top:16px}
@@ -932,6 +968,7 @@
   </aside>
 
   <main class="main">
+    <div class="comptabs" id="compTabs" role="tablist" aria-label="Computers" hidden></div>
     <section class="oplooks" id="opLooks">
       <div class="ol-head">
         <span class="ol-title">Looks</span>
@@ -2491,7 +2528,11 @@ let _lsWarned=false;
    says so ONCE, and lets the caller carry on putting graphics on air.
    The alert names the fix that actually works now (link the file instead of embedding it)
    rather than telling the operator to delete their artwork. */
+// While another computer's tab is open, ITS Preview and Program are on screen here: the console
+// sets this so they are never saved as this computer's own.
+let LS_HOLD=null;
 function lsSet(k,v){
+  if(LS_HOLD&&LS_HOLD(k)) return true;
   try{ localStorage.setItem(k,JSON.stringify(v)); _lsWarned=false; return true; }
   catch(e){
     if(!_lsWarned){
@@ -3099,7 +3140,323 @@ function createCloudSync(o){
   // For the Media bin's files, which go to Storage by the relay rather than through here.
   function creds(){ return st.code?{url:st.url,key:st.key,code:st.code}:null; }
   function binHave(names){ return rpc("lt_bin_have",{p_names:names}); }
-  return {connect,disconnect,setupCode,shareCode,syncNow,touch,start,stop,setDevice,status:pub,creds,binHave};
+  // For the computer tabs (createComputers): the same functions, sync code and image store.
+  function call(fn,args){ return st.code?rpc(fn,args):Promise.reject(new Error("Cloud sync is off.")); }
+  function pack(v){ const media={}, p=cloudPackMedia(v,media); Object.assign(cache,media); return p; }
+  function upload(v){ return uploadMedia(v); }
+  async function unpack(v){ await fetchMedia(v); return cloudUnpackMedia(v,cache); }
+  return {connect,disconnect,setupCode,shareCode,syncNow,touch,start,stop,setDevice,status:pub,creds,binHave,
+    call,pack,upload,unpack};
+}
+
+/* ============================================================= COMPUTER TABS
+   Every console with Cloud sync on is one of its library's computers (lt_device in
+   supabase/lt-sync.sql). It sends its own Preview, its Program, a few settings and a small
+   status, and polls: every 8 s, every 1.5 s while it has another computer open or another
+   computer has it open. Another computer can edit its Preview (compare-and-set on the row's
+   rev; merged here, layer by layer, with this computer's own unsent edits, which win) and
+   ask it to Take or Clear, which it then does itself: an OBS output only ever gets a Program
+   from its own console. Plain functions over an injected cloud (call / pack / upload /
+   unpack) and console (own / shown / applyOwn / applyView / runCmd), so the tests drive two
+   of them against a fake of the lt_dev_* functions. */
+const COMP_FAST_MS=1500, COMP_SLOW_MS=8000, COMP_ONLINE_S=30, COMP_CMD_WAIT_MS=20000;
+function compNewId(){
+  const a="abcdefghijklmnopqrstuvwxyz0123456789";
+  let r=null; try{ r=crypto.getRandomValues(new Uint8Array(16)); }catch(e){}
+  let s=""; for(let i=0;i<16;i++) s+=a[(r?r[i]:Math.floor(Math.random()*256))%36];
+  return s;
+}
+// A Preview or Program as it travels: never this computer's ProPresenter address and clear
+// settings (conn), its safe-area guides, or the Take and clear stamps.
+function compStrip(cfg){
+  const c=JSON.parse(JSON.stringify(cfg||{}));
+  delete c.conn; delete c._take; delete c._clearHist;
+  if(c.out&&typeof c.out==="object") delete c.out.safe;
+  return c;
+}
+// Three-way merge of two Previews (B = what both started from, L = this side, R = the other).
+// Per layer and per top-level setting: whichever side changed it wins, and where both did,
+// L does. A layer deleted on one side and untouched on the other goes; one edited on this
+// side survives a delete over there. With no B (nothing in common is known), every layer of
+// either side is kept and L wins wherever both have it.
+// One value, three ways: the side that changed it wins; both changed an object: key by key
+// (a layer moved here and recoloured there keeps both); both changed the same value: this side.
+function compMergeVal(b,l,r){
+  const c=cloudCanon, obj=(x)=>!!x&&typeof x==="object"&&!Array.isArray(x);
+  if(c(l)===c(r)) return l;
+  if(b===undefined) return l!==undefined?l:r;
+  if(c(l)===c(b)) return r;
+  if(c(r)===c(b)) return l;
+  if(obj(b)&&obj(l)&&obj(r)){
+    const o={};
+    new Set([...Object.keys(l),...Object.keys(r)]).forEach(k=>{ const v=compMergeVal(b[k],l[k],r[k]); if(v!==undefined) o[k]=v; });
+    return o;
+  }
+  return l;
+}
+function compMerge(B,L,R){
+  const c=cloudCanon, out={};
+  L=L||{}; R=R||{};
+  const keys=new Set([...Object.keys(L),...Object.keys(R)]); keys.delete("elements");
+  keys.forEach(k=>{
+    const l=L[k], r=R[k], b=B?B[k]:undefined;
+    const v=B?compMergeVal(b,l,r):(l!==undefined?l:r);
+    if(v!==undefined) out[k]=v;
+  });
+  const arr=(x)=>(Array.isArray(x&&x.elements)?x.elements:[]).filter(e=>e&&e.id!=null);
+  const le=arr(L), re=arr(R), be=arr(B);
+  const Lm=new Map(le.map(e=>[e.id,e])), Rm=new Map(re.map(e=>[e.id,e])), Bm=new Map(be.map(e=>[e.id,e]));
+  const keep=new Map();
+  new Set([...Lm.keys(),...Rm.keys()]).forEach(id=>{
+    const l=Lm.get(id), r=Rm.get(id), b=Bm.get(id);
+    if(l&&r) keep.set(id,B&&b?compMergeVal(b,l,r):l);
+    else if(l){ if(!(B&&b&&c(l)===c(b))) keep.set(id,l); }   // gone there: goes here too, unless edited here
+    else if(!(B&&b)) keep.set(id,r);                         // new there (not one deleted here)
+  });
+  // the stacking order: theirs if this side didn't reorder, else this side's; a layer only
+  // the other side has goes in after its nearest neighbour there
+  const inB=new Set(be.map(e=>e.id));
+  const lOrd=le.filter(e=>inB.has(e.id)).map(e=>e.id).join("\u0001");
+  const bOrd=be.filter(e=>Lm.has(e.id)).map(e=>e.id).join("\u0001");
+  const first=B&&lOrd===bOrd?re:le, second=first===re?le:re;
+  const order=[];
+  first.forEach(e=>{ if(keep.has(e.id)&&order.indexOf(e.id)<0) order.push(e.id); });
+  second.forEach((e,i)=>{
+    if(!keep.has(e.id)||order.indexOf(e.id)>=0) return;
+    let at=0;
+    for(let j=i-1;j>=0;j--){ const k=order.indexOf(second[j].id); if(k>=0){ at=k+1; break; } }
+    order.splice(at,0,e.id);
+  });
+  out.elements=order.map(id=>keep.get(id));
+  return out;
+}
+function createComputers(o){
+  const T=o.timers||{set:(f,ms)=>setTimeout(f,ms),clear:(t)=>clearTimeout(t)};
+  const now=o.now||(()=>Date.now());
+  let st=Object.assign({dev:"",rev:0,hash:"",name:null},(o.store&&o.store.get())||{});
+  function save(){ try{ o.store&&o.store.set({dev:st.dev,rev:st.rev,hash:st.hash,name:st.name}); }catch(e){} }
+  if(!/^[a-z0-9]{8,40}$/.test(String(st.dev||""))){ st.dev=compNewId(); st.rev=0; st.hash=""; save(); }
+  let list=[], watched=false, lastErr="", lastOk=0, timer=null, dueAt=0, stopped=true;
+  let ownBase=null, ownDirty=true, stateSig="", progObj=null, progPack=null;
+  let view=null;                     // the computer open here: {dev,name,rev,base,hash,progRev,dirty}
+  const ran=new Set(), waiting=new Map();
+  let chain=Promise.resolve();
+  function serial(fn){ const p=chain.then(fn); chain=p.catch(()=>{}); return p; }
+  const hashOf=(v)=>cloudHash(cloudCanon(v));
+  const errText=(e)=>String((e&&e.message)||e||"").slice(0,300);
+  const isCfg=(v)=>!!v&&typeof v==="object"&&Array.isArray(v.elements);
+  function nameOf(dev){ const d=list.find(x=>x.dev===dev); return d?d.name:""; }
+  function pub(){ return {dev:st.dev,list:list.map(d=>Object.assign({},d)),open:view?view.dev:null,watched,error:lastErr,ok:lastOk}; }
+  function emit(){ try{ o.onChange&&o.onChange(pub()); }catch(e){} }
+  function schedule(ms){
+    if(stopped) return;
+    const at=now()+ms;
+    if(timer&&dueAt<=at) return;
+    T.clear(timer); dueAt=at; timer=T.set(()=>{ timer=null; tick(); },ms);
+  }
+  function tick(){ return serial(round).catch(()=>{}).then(()=>schedule(view||watched?COMP_FAST_MS:COMP_SLOW_MS)); }
+  function packProgram(p){ if(p!==progObj){ progObj=p; progPack=p?o.cloud.pack(compStrip(p)):null; } return progPack; }
+  async function round(){
+    if(!o.ready()){
+      if(view){ const v=view; view=null; try{ o.onLost&&o.onLost(v.dev); }catch(e){} }
+      list=[]; watched=false; lastErr=""; emit(); return;
+    }
+    const nm=String(o.name()||"").trim().slice(0,40), sendName=nm&&nm!==st.name?nm:null;
+    let r;
+    try{
+      let status=null; try{ status=o.status?o.status():null; }catch(e){}
+      r=await o.cloud.call("lt_dev_poll",{p_dev:st.dev,p_name:sendName,p_status:status,p_watch:view?view.dev:null})||{};
+    }catch(e){ lastErr=errText(e); emit(); return; }
+    lastErr=""; lastOk=now();
+    const me=r.me||{}; watched=!!me.watched;
+    // forgotten while it was running: its row came back as "Computer", so its name goes back too
+    if(me.new&&nm&&sendName===null){ try{ await o.cloud.call("lt_dev_set",{p_dev:st.dev,p_name:nm,p_hidden:null});
+      (r.devices||[]).forEach(d=>{ if(d&&d.dev===st.dev) d.name=nm; }); }catch(e){} }
+    list=(Array.isArray(r.devices)?r.devices:[]).filter(d=>d&&d.dev).map(d=>({dev:String(d.dev),
+      name:String(d.name||"Computer"),hidden:!!d.hidden,seen:Number(d.seen)||0,
+      online:(Number(d.seen)||0)<=COMP_ONLINE_S,me:d.dev===st.dev,
+      previewRev:Number(d.preview_rev)||0,programRev:Number(d.program_rev)||0,
+      status:d.status&&typeof d.status==="object"?d.status:{}}));
+    // this computer's name: sent when it was renamed here; renamed from another computer, it comes back
+    if(sendName!==null){ st.name=nm; save(); }
+    else { const mine=list.find(d=>d.me); if(mine&&mine.name&&mine.name!==st.name){ st.name=mine.name; save(); try{ o.onRename&&o.onRename(mine.name); }catch(e){} } }
+    try{
+      if((Number(me.preview_rev)||0)!==st.rev) await pullOwn(false);
+      if(ownDirty) await pushOwn();
+      await pushState();
+      for(const c of (Array.isArray(r.cmds)?r.cmds:[])){
+        const id=Number(c&&c.id); if(!id||ran.has(id)) continue;
+        ran.add(id); await runOne(c);
+      }
+      for(const s of (Array.isArray(r.sent)?r.sent:[])){
+        const w=waiting.get(Number(s&&s.id));
+        if(w&&s.done){ waiting.delete(Number(s.id)); w(s.result&&typeof s.result==="object"?s.result:{}); }
+      }
+      if(view) await syncView(view);
+    }catch(e){ lastErr=errText(e); }
+    emit();
+  }
+  // This computer's Preview as the cloud has it, edited from another computer: merged in.
+  async function pullOwn(force){
+    const row=await o.cloud.call("lt_dev_get",{p_dev:st.dev})||{};
+    const rRev=Number(row.preview_rev)||0, R=isCfg(row.preview)?row.preview:null;
+    if(!R){ st.rev=rRev; st.hash=""; ownBase=null; save(); ownDirty=true; return; }
+    const L=o.cloud.pack(compStrip(o.own().preview));
+    const B=ownBase||(st.hash&&hashOf(L)===st.hash?L:null);
+    const M=compMerge(B,L,R), mc=cloudCanon(M);
+    if(mc!==cloudCanon(L)){
+      const full=await o.cloud.unpack(M);
+      if(o.applyOwn(full,String(row.preview_by||""),nameOf(row.preview_by),!!force)===false) return;   // not now: next round
+    }
+    st.rev=rRev; st.hash=hashOf(R); ownBase=R; save();
+    ownDirty=mc!==cloudCanon(R);
+  }
+  async function pushOwn(){
+    for(let i=0;i<3;i++){
+      ownDirty=false;
+      const P=o.cloud.pack(compStrip(o.own().preview)), h=hashOf(P);
+      if(h===st.hash){ if(!ownBase) ownBase=P; return; }
+      await o.cloud.upload(P);
+      const res=await o.cloud.call("lt_dev_put",{p_dev:st.dev,p_rev:st.rev,p_preview:P,p_by:st.dev})||{};
+      if(res.ok===true){ st.rev=Number(res.rev)||st.rev+1; st.hash=h; ownBase=P; save(); return; }
+      ownDirty=true;
+      const was=st.rev; await pullOwn(false);
+      if(st.rev===was||!ownDirty) return;
+    }
+  }
+  async function pushState(){
+    const own=o.own(), P=packProgram(own.program||null), S=own.settings||null;
+    const sig=hashOf({p:P,s:S});
+    if(sig===stateSig) return;
+    if(P) await o.cloud.upload(P);
+    await o.cloud.call("lt_dev_state",{p_dev:st.dev,p_program:P,p_settings:S});
+    stateSig=sig;
+  }
+  async function runOne(c){
+    const kind=String(c.kind||""), arg=c.arg&&typeof c.arg==="object"?c.arg:{};
+    let res;
+    try{
+      if(kind==="take"&&Number(arg.rev)>st.rev) await pullOwn(true);
+      if(kind==="take"&&Number(arg.rev)>st.rev) res={ok:false,msg:"its Preview hadn't arrived there yet"};
+      else res=await o.runCmd({id:Number(c.id),kind,arg,by:String(c.by||""),byName:nameOf(c.by)});
+    }catch(e){ res={ok:false,msg:errText(e)}; }
+    if(!res||typeof res!=="object") res={ok:!!res};
+    try{ await o.cloud.call("lt_dev_done",{p_dev:st.dev,p_id:Number(c.id),p_result:res}); }catch(e){}
+    try{ await pushState(); }catch(e){}
+  }
+  // The open computer: what it changed comes in here (merged with what is being edited here,
+  // which wins), and what is edited here goes to it.
+  async function pullView(v){
+    const row=await o.cloud.call("lt_dev_get",{p_dev:v.dev})||{};
+    if(view!==v) return;
+    const upd={dev:v.dev,status:row.status&&typeof row.status==="object"?row.status:{},name:String(row.name||v.name),settings:row.settings||null};
+    const rRev=Number(row.preview_rev)||0, R=isCfg(row.preview)?row.preview:null;
+    let merged=null;
+    if(R&&rRev!==v.rev){
+      const shown=o.shown(v.dev); if(!shown) return;
+      const L=o.cloud.pack(compStrip(shown)), M=compMerge(v.base,L,R);
+      if(cloudCanon(M)!==cloudCanon(L)) upd.preview=await o.cloud.unpack(M);
+      merged={rev:rRev,base:R,dirty:cloudCanon(M)!==cloudCanon(R)};
+    }
+    const pRev=Number(row.program_rev)||0;
+    if(pRev!==v.progRev&&isCfg(row.program)) upd.program=await o.cloud.unpack(row.program);
+    if(view!==v) return;
+    const ok=o.applyView(upd)!==false;
+    v.name=upd.name; v.settings=upd.settings; v.status=upd.status; v.progRev=pRev;
+    if(merged&&ok){ v.rev=merged.rev; v.base=merged.base; v.hash=hashOf(merged.base); if(merged.dirty) v.dirty=true; }
+  }
+  async function pushView(v,cfg){
+    for(let i=0;i<3;i++){
+      v.dirty=false;
+      const shown=cfg||(view===v?o.shown(v.dev):null); if(!shown) return;
+      const P=o.cloud.pack(compStrip(shown)), h=hashOf(P);
+      if(h===v.hash) return;
+      await o.cloud.upload(P);
+      const res=await o.cloud.call("lt_dev_put",{p_dev:v.dev,p_rev:v.rev,p_preview:P,p_by:st.dev})||{};
+      if(res.ok===true){ v.rev=Number(res.rev)||v.rev+1; v.base=P; v.hash=h; return; }
+      v.dirty=true;
+      if(cfg){
+        // closing: what was on screen goes over what it changed meanwhile, merged layer by layer
+        const row=await o.cloud.call("lt_dev_get",{p_dev:v.dev})||{};
+        if(!isCfg(row.preview)) return;
+        cfg=await o.cloud.unpack(compMerge(v.base,P,row.preview));
+        v.rev=Number(row.preview_rev)||0; v.base=row.preview; v.hash=hashOf(row.preview);
+        continue;
+      }
+      const was=v.rev; await pullView(v);
+      if(view!==v||v.rev===was) return;
+    }
+  }
+  async function syncView(v){
+    const d=list.find(x=>x.dev===v.dev);
+    if(!d||d.previewRev!==v.rev||d.programRev!==v.progRev) await pullView(v);
+    else try{ o.applyView({dev:v.dev,status:d.status,name:d.name}); }catch(e){}
+    if(view===v&&v.dirty) await pushView(v);
+  }
+  // Opens another computer here: resolves with its Preview, Program, settings and status.
+  function open(dev){
+    return serial(async()=>{
+      if(view&&view.dev===dev&&view.data) return view.data;
+      const row=await o.cloud.call("lt_dev_get",{p_dev:dev})||{};
+      const nm=String(row.name||nameOf(dev)||"That computer");
+      if(!isCfg(row.preview)) throw new Error(nm+" hasn't sent its Preview yet. Open the app on it once, with Cloud sync on.");
+      const preview=await o.cloud.unpack(row.preview);
+      const program=isCfg(row.program)?await o.cloud.unpack(row.program):null;
+      view={dev,name:nm,rev:Number(row.preview_rev)||0,base:row.preview,hash:hashOf(row.preview),
+        progRev:Number(row.program_rev)||0,dirty:false,settings:row.settings||null,
+        status:row.status&&typeof row.status==="object"?row.status:{}};
+      view.data={dev,name:nm,preview,program,settings:view.settings,status:view.status};
+      emit();
+      return view.data;
+    }).then(r=>{ schedule(0); return r; });
+  }
+  // Back to this computer's own tab. cfg: the other computer's Preview as it was on screen,
+  // so an edit made just before is not lost.
+  function close(cfg){
+    const v=view; view=null; emit();
+    if(!v) return Promise.resolve();
+    return serial(()=>pushView(v,cfg)).catch(e=>{ lastErr=errText(e); emit(); }).then(()=>schedule(0));
+  }
+  function ownChanged(){ ownDirty=true; schedule(1200); }
+  function viewChanged(){ if(view){ view.dirty=true; schedule(500); } }
+  // Take / Clear / settings on another computer. Resolves with its answer ({ok,msg}), or
+  // {ok:false,timeout:true} when none came.
+  function send(dev,kind,arg){
+    return serial(async()=>{
+      let a=arg||null;
+      if(kind==="take"&&view&&view.dev===dev){ await pushView(view); a=Object.assign({},a,{rev:view.rev}); }
+      const r=await o.cloud.call("lt_dev_cmd",{p_dev:dev,p_kind:kind,p_arg:a,p_by:st.dev})||{};
+      return Number(r.id)||0;
+    }).then(id=>{
+      if(!id) return {ok:false,msg:"it wasn't sent"};
+      schedule(300);
+      return new Promise(res=>{
+        const t=T.set(()=>{ if(waiting.has(id)){ waiting.delete(id); res({ok:false,timeout:true}); } },COMP_CMD_WAIT_MS);
+        waiting.set(id,(x)=>{ T.clear(t); res(x); });
+      });
+    });
+  }
+  // Replaces another computer's Preview (its Program and ProPresenter settings stay its own).
+  function copyTo(dev,cfg){
+    return serial(async()=>{
+      const P=o.cloud.pack(compStrip(cfg)); await o.cloud.upload(P);
+      for(let i=0;i<4;i++){
+        const row=await o.cloud.call("lt_dev_get",{p_dev:dev})||{};
+        const res=await o.cloud.call("lt_dev_put",{p_dev:dev,p_rev:Number(row.preview_rev)||0,p_preview:P,p_by:st.dev})||{};
+        if(res.ok===true) return true;
+      }
+      throw new Error("It kept changing there. Try again.");
+    }).then(r=>{ schedule(300); return r; });
+  }
+  function setDevice(dev,name,hidden){
+    return serial(()=>o.cloud.call("lt_dev_set",{p_dev:dev,p_name:name==null?null:String(name).trim().slice(0,40),p_hidden:hidden==null?null:!!hidden}))
+      .then(()=>schedule(0));
+  }
+  function forget(dev){ return serial(()=>o.cloud.call("lt_dev_forget",{p_dev:dev})).then(()=>schedule(0)); }
+  function start(){ if(!stopped) return; stopped=false; schedule(0); }
+  function stop(){ stopped=true; T.clear(timer); timer=null; }
+  return {start,stop,open,close,ownChanged,viewChanged,send,copyTo,setDevice,forget,
+    status:pub,syncNow:()=>tick(),poke:()=>schedule(300),id:()=>st.dev};
 }
 
 // served by relay over http(s); standalone over file://
@@ -5482,6 +5839,11 @@ if(!isOutput){
   lsSet(LS_PREVIEW,preview); lsSet(LS_PROGRAM,program);   // persist the one-time clear-rule migration
   let presets=loadPresets();
   let cloud=null, cloudApplying=false;    // cloud sync: created at "go" below
+  // Computer tabs: the engine (createComputers, made at "go"), the other computer open here
+  // ({dev,name,status,settings,stash:this computer's own preview/program/undo}), a copied layer.
+  let comp=null, remote=null, layerClip=null, _lsOwn=false;
+  LS_HOLD=(k)=>!!remote&&!_lsOwn&&(k===LS_PREVIEW||k===LS_PROGRAM);
+  function lsOwn(k,v){ _lsOwn=true; try{ return lsSet(k,v); }finally{ _lsOwn=false; } }
   let selectedId=preview.elements.length?preview.elements[0].id:null;
 
   const pvScaler=$("pv-scaler"), pgScaler=$("pg-scaler"), pvMon=$("pvMon"), pgMon=$("pgMon");
@@ -5495,6 +5857,12 @@ if(!isOutput){
   const pgStage=createStage(pgScaler,{interactive:false});
 
   const bus=createBus();
+  // With another computer's tab open, Program on screen is THAT computer's: it never goes to
+  // this computer's relay (this computer's own OBS). A Take there is a request (compTake).
+  const busOwnPublish=bus.publish;
+  bus.publish=(cfg)=>remote?Promise.resolve({ok:true,held:true}):busOwnPublish(cfg);
+  // this computer's own Program to its own OBS, whichever tab is open (the clear keys)
+  function publishOwn(cfg){ _lsOwn=true; try{ return busOwnPublish(cfg); }finally{ _lsOwn=false; } }
   // (ok,msg) \u2014 publish() computes a specific failure string ("over 5 MB", "not reachable",
   // "answered N"). The old one-arg signature threw all of that away, so the three authored
   // messages were dead in EVERY view. It also only wrote to #relayPill/#relayTxt/#relDot,
@@ -5538,7 +5906,12 @@ if(!isOutput){
   // next boot.
   // The relay sending Program out is proof it has it, so a failed Take before is behind us.
   // The logo row reads Program too, so it follows a Take made on another console.
-  bus.subscribe((cfg)=>{ program=deepMerge(defaultConfig(),cfg||{}); lsSet(LS_PROGRAM,program); _takeFail="";
+  bus.subscribe((cfg)=>{
+    if(remote){       // this computer's own Program, while another computer's tab is open
+      remote.stash.program=deepMerge(defaultConfig(),cfg||{}); lsOwn(LS_PROGRAM,remote.stash.program); _takeFail="";
+      if(comp) comp.poke(); return; }
+    program=deepMerge(defaultConfig(),cfg||{}); lsSet(LS_PROGRAM,program); _takeFail="";
+    if(comp) comp.poke();
     applyBg(pgMon,program.out.bg); pgStage.setConfig(program); pgStage.setHistory(liveLog);
     if(typeof updateTakeState==="function") updateTakeState();
     if(typeof renderLogoRow==="function") try{ renderLogoRow(); }catch(e){} });
@@ -5551,7 +5924,10 @@ if(!isOutput){
   // applyPreview() — dragging on the stage, resizing, the connection fields, the SDI and
   // Live-data panels — and those all left the button reading "ON AIR" while the preview
   // had unsent changes.
-  function savePreview(){ if(_pvMute) return; lsSet(LS_PREVIEW,preview); histNote(); if(typeof updateTakeState==="function")updateTakeState(); }
+  function savePreview(){ if(_pvMute) return;
+    if(remote) compKeepLocal(); else lsSet(LS_PREVIEW,preview);
+    histNote(); if(typeof updateTakeState==="function")updateTakeState();
+    if(comp){ if(remote) comp.viewChanged(); else comp.ownChanged(); } }
   function applyPreview(){ applyBg(pvMon,preview.out.bg); $("pvSafe").style.display=preview.out.safe?"block":"none";
     pvStage.setConfig(preview); savePreview(); if(typeof updateTakeState==="function")updateTakeState();
     // adding/removing a PP-timer clock decides whether the poller fetches timers
@@ -5759,6 +6135,9 @@ if(!isOutput){
   function histBreak(){ uBreak=true; }
   window.ltUndoInfo=()=>({steps:uPast.length,redo:uFuture.length,pictures:uBigs.length,
     chars:uPast.reduce((n,x)=>n+x.s.length,0)});      // for tests
+  // Each computer's tab has its own Undo: this computer's is put away while another's is open.
+  function histSave(){ return {uPast,uFuture,uCur,uAt}; }
+  function histLoad(h){ if(!h) return histReset(); uPast=h.uPast; uFuture=h.uFuture; uCur=h.uCur; uAt=h.uAt; uBreak=true; paintUndo(); }
   function histReset(){ uPast=[]; uFuture=[]; uBreak=true;
     try{ uCur={s:prevSnap(),look:lookNow()}; }catch(e){ uCur=null; } paintUndo(); }
   // The layer a step changed, so Undo shows what it put back.
@@ -6016,14 +6395,18 @@ if(!isOutput){
       el("div",{class:"row",style:"justify-content:space-between"},[el("span",{class:"fld",text:"Status"}),stat])
     ]);
   }
-  function manualClearList(){ clearLog();
+  // here: this computer's own, whichever tab is open (the global key). Pressed on another
+  // computer's tab, it is asked of that computer.
+  function manualClearList(here){
+    if(remote&&here!==true){ compAsk("clearlist"); return; }
+    clearLog();
     logEverShown=false; pvStage.setHeaderHold(false); pgStage.setHeaderHold(false);
-    _clearNonce=Math.max(Date.now(),_clearNonce+1); const c=clone(program); c._clearHist=_clearNonce; bus.publish(c); }
+    _clearNonce=Math.max(Date.now(),_clearNonce+1); const c=clone(remote?remote.stash.program:program); c._clearHist=_clearNonce; publishOwn(c); }
   // Arm the dedicated key at boot, and clear on every press. No confirm(): this is a key the
   // operator chose and pressed deliberately, and a modal in front of ProPresenter mid-service
   // is worse than the thing it is guarding.
   if(window.ltDesktop&&window.ltDesktop.clearKey){
-    try{ window.ltDesktop.clearKey.onFire(()=>{ manualClearList(); flashClearKey(); }); }catch(e){}
+    try{ window.ltDesktop.clearKey.onFire(()=>{ manualClearList(true); flashClearKey(); }); }catch(e){}
     applyClearKey();
   }
   /* CLEAR ALL, initiated here rather than detected.
@@ -6042,20 +6425,21 @@ if(!isOutput){
     )).then(rs=>rs.some(r=>r&&r.ok)).catch(()=>false);
   }
   let _clearAllAt=0;
-  function doClearAll(){
+  function doClearAll(here){
     // one press, one clear: the global key and this page's own F1 can never both act on it
     const now=Date.now(); if(now-_clearAllAt<500) return; _clearAllAt=now;
+    if(remote&&here!==true){ compAsk("clearall"); return; }     // another computer's tab: asked of it
     // Empty the list FIRST so it cannot be re-logged by the verse still on screen during the
     // round trip; the layer clears then take the rest of the screen down through the normal
     // poll, exactly as a hand-pressed F1 would.
-    manualClearList();
+    manualClearList(true);
     ppClearAll().then(ok=>{ if(!ok) takeNote("Cleared here \u2014 ProPresenter did not answer"); });
   }
   // Exposed so the behaviour can be exercised without a global hotkey — the forwarding to
   // ProPresenter IS the mechanism that makes F1 exact, so it has to be testable.
   try{ window.ltClearAll=doClearAll; window.ltClearList=manualClearList; }catch(e){}
   if(window.ltDesktop&&window.ltDesktop.clearAllKey){
-    try{ window.ltDesktop.clearAllKey.onFire(doClearAll); }catch(e){}
+    try{ window.ltDesktop.clearAllKey.onFire(()=>doClearAll(true)); }catch(e){}
     applyClearAllKey();
   }
   /* F2 = Clear Slide, and F1 = Clear All, as in ProPresenter, with THIS window in front.
@@ -6072,7 +6456,8 @@ if(!isOutput){
     return fetch(ppUrl(c.host,c.port,"/v1/clear/layer/slide"),{cache:"no-store"})
       .then(r=>!!(r&&r.ok)).catch(()=>false);
   }
-  function doClearSlide(){
+  function doClearSlide(here){
+    if(remote&&here!==true) return compAsk("clear").then(r=>!!(r&&r.ok!==false));   // another computer's tab: asked of it
     takeNote("Clear Slide (F2) sent to ProPresenter");
     return ppClearSlide().then(ok=>{
       if(ok===null) takeNote("F2: no ProPresenter address yet \u2014 add it in Setup");
@@ -6721,7 +7106,10 @@ if(!isOutput){
       e.preventDefault(); b.click();
     });
   }
-  $("btnTrans").onclick=()=>{ _takeNonce=Math.max(Date.now(),_takeNonce+1);   // strictly increasing: a same-ms double-take still counts as a Take on Output
+  // On another computer's tab, TAKE asks that computer to take its Preview (compTake).
+  $("btnTrans").onclick=()=>{ if(remote) compTake(); else doTake(); };
+  // Resolves with the relay's answer ({ok,msg}), for a Take asked from another computer.
+  function doTake(){ _takeNonce=Math.max(Date.now(),_takeNonce+1);   // strictly increasing: a same-ms double-take still counts as a Take on Output
     // Preview's player goes to air with everything else (the same _play, so a clip Preview
     // left alone keeps running where it is). A clip Preview has no player state for (a config
     // from before the player moved to Preview) keeps Program's running, so a Take of a new
@@ -6732,16 +7120,19 @@ if(!isOutput){
     (program.elements||[]).forEach(e=>{ const r=e&&running.get(e.id);
       if(r&&!e._play&&e.visible!==false&&(e.box||{}).mediaSrc===r.src) e._play=r.p; });
     lsSet(LS_PROGRAM,program);
+    let sent;
     { const mine=++_takeSeq;
-      Promise.resolve(bus.publish(program)).then(r=>{ if(mine!==_takeSeq) return;   // a later Take speaks for itself
-        _takeFail=(SERVED&&r&&r.ok===false)?(r.msg||"Take failed"):""; updateTakeState(); }); }
+      sent=Promise.resolve(bus.publish(program)).then(r=>{ if(mine!==_takeSeq) return r;   // a later Take speaks for itself
+        _takeFail=(SERVED&&r&&r.ok===false)?(r.msg||"Take failed"):""; updateTakeState(); return r; }); }
     if(stableJSON(program.conn)!==_ppConnSig) startConsolePP();   // keep the console poller on the host we just published
     applyBg(pgMon,program.out.bg); pgStage.setConfig(program); pgStage.setHistory(liveLog);
     pgStage.replayVisible(takeChanged(before,program));   // re-play the entrances of the layers this Take changed (the output page does the same)
     // flashTrans() used to run here, unconditionally — the operator saw success before the
     // publish had even resolved. The onStatus handler now flashes green on a confirmed send
     // and red on a refusal.
-    _takePending=true; refreshURL(); updateTakeState(); renderLogoRow(); };
+    _takePending=true; refreshURL(); updateTakeState(); renderLogoRow();
+    if(comp) comp.poke();
+    return sent; }
   $("btnRevert").onclick=()=>{
     // Revert copies PROGRAM back over Preview, so whatever look tile was highlighted is no
     // longer what is loaded. Clear it rather than leave the grid pointing at a look the
@@ -6782,6 +7173,8 @@ if(!isOutput){
     ((x.elements)||[]).forEach(e=>{ if(e){ delete e._clearOver; if(!motionOn(e)) delete e._play; } });
     return stableJSON(x); }
   function updateTakeState(){
+    if(remote) return compTakeState();
+    { const b=$("btnTrans"); if(b&&b.disabled) b.disabled=false; }
     const pending = cfgSansMeta(preview)!==cfgSansMeta(program) || (typeof overPending==="function"&&overPending());
     const failed = !pending && !!_takeFail;      // the same look, but OBS never got it
     const b=$("btnTrans"); if(b){ b.classList.toggle("pending",pending||failed); b.classList.toggle("synced",!pending&&!failed);
@@ -6797,7 +7190,7 @@ if(!isOutput){
   // A short message in the Take key's caption; the next state change, or 4 seconds, puts it back.
   function takeNote(msg){ const cap=document.querySelector(".tb-cap"); if(!cap) return;
     cap.textContent=msg; cap.classList.add("note"); clearTimeout(takeNote._t);
-    takeNote._t=setTimeout(()=>{ if(cap.classList.contains("note")) updateTakeState(); },4000); }
+    takeNote._t=setTimeout(()=>{ if(cap.classList.contains("note")){ cap.classList.remove("note"); updateTakeState(); } },4000); }
 
   /* ---- output URL: two modes ---- */
   let urlMode = SERVED ? "relay" : "baked";
@@ -8236,6 +8629,8 @@ if(!isOutput){
       {id:"pastelook",label:canPaste?"Paste look from \u201c"+styleClip.fromName+"\u201d":"Paste look",disabled:!canPaste,
         run:()=>{ if(pasteLookOnto(d,styleClip,styleClipParts)){ applyPreview(); renderPanels(); } }},
       {id:"duplicate",label:"Duplicate",key:mod+"D",run:()=>duplicateEl(d)},
+      {id:"copylayer",label:"Copy layer",key:mod+"C",title:"Paste it here, or on another computer's tab",run:()=>copyLayer(d)},
+      pasteLayerItem(),
       {id:"export",label:"Export this layer\u2026",run:()=>exportElement(d)},
       "-",
       ...undoItems(),
@@ -8258,6 +8653,8 @@ if(!isOutput){
       ["Move it 1 pixel (10 with Shift)",k("\u2190","\u2191","\u2192","\u2193")],
       ["Move the text inside it, not the graphic",k(A,"+","\u2190","\u2191","\u2192","\u2193")],
       ["Duplicate it",k(M,"+","D")],
+      ["Copy it (to paste here, or on another computer's tab)",k(M,"+","C")],
+      ["Paste the copied layer",k(M,"+","V")],
       ["Delete it",KEY_MAC?k("\u232b"):k("Del")],
       ["Open its menu",k("Shift","+","F10","/","Right-click")],
       ["While dragging a layer"],
@@ -8313,6 +8710,11 @@ if(!isOutput){
     pvStage.select(d.id);
     return openCtx(x,y,layerMenuItems(d,pt),byKey);
   }
+  function pasteLayerItem(){
+    const n=layerClip&&layerClip.el;
+    return {id:"pastelayer",label:n?"Paste \u201c"+(n.name||TYPE_LABELS[n.type]||"layer")+"\u201d"+(layerClip.from&&layerClip.from!==(remote?remote.name:compMyName())?" from "+layerClip.from:""):"Paste layer",
+      key:(KEY_MAC?"\u2318":"Ctrl+")+"V",disabled:!n,title:n?"":"Copy a layer first (its right-click menu, or "+(KEY_MAC?"\u2318":"Ctrl+")+"C)",run:()=>pasteLayer()};
+  }
   function stageMenuItems(pt){
     const add=[];
     LAYER_GROUPS.forEach(([g,types])=>{
@@ -8333,6 +8735,7 @@ if(!isOutput){
       ...undoItems(),
       "-",
       {id:"add",label:pt?"Add a layer here":"Add a layer",sub:add},
+      pasteLayerItem(),
       {id:"select",label:"Select a layer",sub:all.slice().reverse().map(e=>({label:layerLabel(e),check:e.id===selectedId,run:()=>pickLayer(e.id)}))},
       "-",
       {id:"safe",label:"Safe-area guides",check:!!(preview.out&&preview.out.safe),
@@ -8363,6 +8766,13 @@ if(!isOutput){
     }
     if(tag==="input"||tag==="textarea"||tag==="select"||(t&&t.isContentEditable)) return;
     if(e.key==="?"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ e.preventDefault(); showShortcuts(); return; }
+    // Copy / paste a whole layer, here or between computers' tabs. Text picked on the page
+    // copies as text, as it always did.
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey){
+      const k=String(e.key||"").toLowerCase(), picked=String((window.getSelection&&window.getSelection())||"");
+      if(k==="v"&&layerClip&&!picked){ e.preventDefault(); pasteLayer(); return; }
+      if(k==="c"&&!picked&&sel(selectedId)){ e.preventDefault(); copyLayer(sel(selectedId)); return; }
+    }
     const d=sel(selectedId); if(!d) return;
     const onStage=t===document.body||t===document.documentElement||!t||pvMon.contains(t)||!!(t.closest&&t.closest(".elrow"));
     if(e.key==="ContextMenu"||(e.key==="F10"&&e.shiftKey)){
@@ -10382,6 +10792,7 @@ if(!isOutput){
         cloud.disconnect(); rerenderCloud();
       };
       body.push(el("div",{class:"row",style:"flex-wrap:wrap;gap:8px;margin-top:8px"},[now,copy,out]));
+      const cl=el("div",{class:"complist",id:"compList"}); compFillList(cl); body.push(cl);
     } else {
       body.push(el("p",{class:"hint",text:"Keep the same presets on every PC. Enter the sync code here and on your other PCs, and a look you save, change or delete on one shows up on the others within about 15 seconds."}));
       const msg=el("div",{class:"cloudmsg",id:"cloudMsg",text:s.msg||""});
@@ -10399,9 +10810,351 @@ if(!isOutput){
         el("p",{class:"hint",text:"Ask whoever set up the first PC for the sync code (on a PC that's syncing: Cloud sync \u2192 Copy sync code). Capitals don't matter. A long code that starts with lt-sync: works here too. Keep it private: anyone with it can change these presets."}));
     }
     body.push(el("p",{class:"hint",html:"<b>Syncs:</b> preset folders and saved looks (images you imported travel with them) and the ProPresenter label list. "+
-      "<b>Stays on this PC:</b> Preview, Program, the ProPresenter connection, SDI and hotkeys. "+
+      "<b>Each computer keeps its own</b> Preview, Program, ProPresenter connection, SDI and hotkeys. The tabs over the monitors open another computer's Preview and Program here, to edit and Take on it. "+
       "An image or video <i>linked</i> from a file on this PC doesn't travel; the other PC needs that file too."}));
     return section("Cloud sync",body,false,"cloud");
+  }
+  /* ---- computer tabs (engine: createComputers, top of the script) ----
+     Every computer on this sync code gets a tab over the monitors. Opening another computer's
+     tab puts ITS Preview and Program on the two monitors here: every edit made on Preview goes
+     to that computer's Preview, and TAKE, Clear Slide, Clear All and Clear scripture list are
+     asked of it, which does them itself. This computer's own Preview, Program and Undo wait in
+     remote.stash; nothing of the other computer is ever saved here or sent to this computer's
+     OBS (LS_HOLD, bus.publish). The ProPresenter address and clear settings and the safe-area
+     guides are this computer's on every tab, and the slides shown are this computer's
+     ProPresenter's. A key pressed outside the app (the global clear keys) is this computer's. */
+  const LS_COMP="pplt.comp.v1";
+  function lsRaw(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
+  function compMyName(){ const s=cloud&&cloud.status(); return (s&&s.device)||cloudDeviceGuess(); }
+  function compDev(dev){ const s=comp&&comp.status(); return s?s.list.find(d=>d.dev===dev)||null:null; }
+  function compOnline(dev){ const d=compDev(dev); return !!(d&&d.online); }
+  function compAgo(d){ return d&&d.seen?cloudAgo(Date.now()-d.seen*1000,Date.now()):"a while ago"; }
+  // What the other computers see of this one, beside its Preview and Program.
+  function compStatus(){
+    const t=(id)=>{ const n=$(id); return n?String(n.textContent||"").trim().slice(0,80):""; };
+    const pd=$("opConnDot"), op=$("relayPill");
+    return {pp:t("opConnTxt"),ppOk:!!(pd&&/\bok\b/.test(pd.className)),obs:t("relayTxt"),obsOk:!!(op&&/\bon\b/.test(op.className)),
+      slide:t("opSlideTxt"),v:String((window.ltDesktop&&window.ltDesktop.version)||"")};
+  }
+  // The settings "Copy settings to" carries: the clear keys, the clear rules and the pack choices.
+  const COMP_CLEAR=["clearRule","clearLayer","pollMs","ambigList"];
+  function compSettingsNow(){
+    const conn=((remote?remote.stash.preview:preview).conn)||{}, clear={};
+    COMP_CLEAR.forEach(k=>{ if(conn[k]!==undefined) clear[k]=conn[k]; });
+    return {clearKey:lsRaw(LS_CLEARKEY),clearAllKey:lsRaw(LS_CLEARALLKEY),packs:clone(packUI),clear};
+  }
+  function compSettingsApply(s,who){
+    if(!s||typeof s!=="object") return false;
+    const obj=(v)=>v&&typeof v==="object"&&!Array.isArray(v);
+    if(obj(s.clearKey)){ lsSet(LS_CLEARKEY,s.clearKey); try{ applyClearKey(); }catch(e){} }
+    if(obj(s.clearAllKey)){ lsSet(LS_CLEARALLKEY,s.clearAllKey); try{ applyClearAllKey(); }catch(e){} }
+    if(obj(s.packs)){ Object.keys(packUI).forEach(k=>{ delete packUI[k]; }); Object.assign(packUI,clone(s.packs));
+      if(!obj(packUI.scene)) packUI.scene={}; if(!obj(packUI.vals)) packUI.vals={}; savePackUI(); }
+    if(obj(s.clear)){
+      const tgt=remote?remote.stash.preview:preview;
+      COMP_CLEAR.forEach(k=>{ if(s.clear[k]!==undefined) tgt.conn[k]=s.clear[k]; });
+      if(remote){ preview.conn=clone(tgt.conn); lsOwn(LS_PREVIEW,tgt); } else savePreview();
+    }
+    renderPanels(); updateTakeState();
+    takeNote("Clear keys, clear rules and pack choices from "+(who||"another computer")+(cfgSansMeta(remote?remote.stash.preview:preview)!==cfgSansMeta(remote?remote.stash.program:program)?": Take to put the clear rules on air":""));
+    return true;
+  }
+  // The ProPresenter settings and guides are this computer's on every tab: changed on another
+  // computer's tab, they are saved as this computer's own.
+  function compKeepLocal(){
+    const s=remote.stash.preview, g=!!(preview.out&&preview.out.safe);
+    if(stableJSON(preview.conn)!==stableJSON(s.conn)||g!==!!(s.out&&s.out.safe)){
+      s.conn=clone(preview.conn); s.out.safe=g; lsOwn(LS_PREVIEW,s); }
+  }
+  // Busy: an edit coming in from another computer waits while the operator is dragging, in a
+  // menu or a dialog, or typed within the last 2.5 s.
+  let _compPointer=false, _compTyped=0;
+  pvMon.addEventListener("pointerdown",()=>{ _compPointer=true; },true);
+  window.addEventListener("pointerup",()=>{ _compPointer=false; },true);
+  window.addEventListener("pointercancel",()=>{ _compPointer=false; },true);
+  document.addEventListener("input",()=>{ _compTyped=Date.now(); },true);
+  function compBusy(){
+    try{ if(_ctx) return true; }catch(e){}
+    return _compPointer||Date.now()-_compTyped<2500||!!document.querySelector(".lt-ask,.mb-back");
+  }
+  function compUse(cfg,keepFrom){
+    const c=deepMerge(defaultConfig(),cfg||{});
+    c.conn=clone(keepFrom.conn); c.out.safe=!!(keepFrom.out&&keepFrom.out.safe);
+    return c;
+  }
+  function compShowPreview(next){
+    const keep=selectedId; preview=next;
+    if(!preview.elements.some(e=>e&&e.id===keep)) selectedId=preview.elements[0]?preview.elements[0].id:null;
+    applyPreview(); renderPanels();
+    try{ if(viewMode!=="builder") renderOpLooks(); }catch(e){}
+  }
+  function compShowProgram(next,replay){
+    const before=program; program=next;
+    applyBg(pgMon,program.out.bg); pgStage.setConfig(program); pgStage.setHistory(liveLog);
+    if(replay) pgStage.replayVisible(takeChanged(before,program));
+    try{ renderLogoRow(); }catch(e){}
+  }
+  // This computer's Preview, edited from another computer: one Undo step here.
+  function compApplyOwn(cfg,by,byName,force){
+    if(!force&&compBusy()) return false;
+    if(remote){ const s=remote.stash; s.preview=compUse(cfg,s.preview); lsOwn(LS_PREVIEW,s.preview); s.stale=true; return true; }
+    histBreak(); compShowPreview(compUse(cfg,preview)); histBreak();
+    takeNote((byName||"Another computer")+" changed this Preview");
+    return true;
+  }
+  // The open computer's Preview (merged) / Program / status, as it changed there.
+  function compApplyView(u){
+    if(!remote||!u||remote.dev!==u.dev) return false;
+    if(u.name) remote.name=u.name;
+    if(u.status) remote.status=u.status;
+    if(u.settings!==undefined) remote.settings=u.settings;
+    if(u.program){ remote.fail=""; compShowProgram(compUse(u.program,remote.stash.program),true); }
+    let ok=true;
+    if(u.preview){ if(compBusy()) ok=false; else { histBreak(); compShowPreview(compUse(u.preview,preview)); histBreak(); } }
+    compPaint(); compTakeState(true);
+    return ok;
+  }
+  function compEnter(d){
+    if(!remote) remote={stash:{preview,program,hist:histSave(),sel:selectedId,look:currentLookId}};
+    Object.assign(remote,{dev:d.dev,name:d.name,status:d.status||{},settings:d.settings||null,fail:"",taking:false});
+    const s=remote.stash;
+    preview=compUse(d.preview,s.preview);
+    selectedId=preview.elements[0]?preview.elements[0].id:null; currentLookId=null;
+    applyPreview(); renderPanels();
+    compShowProgram(compUse(d.program||{elements:[]},s.program),false);
+    histReset();
+    try{ if(viewMode!=="builder") renderOpLooks(); }catch(e){}
+    compPaint(); updateTakeState();
+  }
+  function compLeave(){
+    if(!remote) return;
+    const s=remote.stash, shown=preview;
+    compKeepLocal();
+    remote=null;
+    if(comp) comp.close(shown);           // an edit made just before goes to that computer first
+    preview=s.preview; selectedId=s.sel; currentLookId=s.look;
+    applyPreview(); renderPanels();
+    compShowProgram(s.program,false);
+    histLoad(s.hist); if(s.stale) histNote();
+    try{ if(viewMode!=="builder") renderOpLooks(); }catch(e){}
+    compPaint(); updateTakeState();
+  }
+  let _compSeq=0;
+  function compOpen(dev){
+    if(!comp) return;
+    const seq=++_compSeq;
+    if(!dev||dev===comp.id()){ compLeave(); return; }
+    if(remote&&remote.dev===dev) return;
+    compLeave();                          // one computer at a time
+    const d=compDev(dev), nm=(d&&d.name)||"that computer";
+    takeNote("Opening "+nm+"\u2026");
+    comp.open(dev).then(x=>{
+      if(seq!==_compSeq){ if(!remote||remote.dev!==dev) comp.close(null); return; }
+      compEnter(x); takeNote(nm+": its Preview and Program. Edits here go to it; TAKE takes it there.");
+    },e=>{ if(seq===_compSeq) takeNote("Couldn't open "+nm+": "+String((e&&e.message)||e)); });
+  }
+  // A Take / Clear asked of this computer by another one. Back to this computer's own tab
+  // first: someone is working it from elsewhere.
+  async function compRun(c){
+    const who=c.byName||"Another computer";
+    if(remote) compLeave();
+    if(c.kind==="take"){
+      const r=await doTake();
+      takeNote(who+" took this Preview to air");
+      return {ok:!(r&&r.ok===false),msg:(r&&r.msg)||""};
+    }
+    if(c.kind==="clear"){
+      const ok=await doClearSlide(true);
+      return {ok:ok===true,msg:ok===null?"it has no ProPresenter address":ok===false?"its ProPresenter didn't answer":""};
+    }
+    if(c.kind==="clearall"){ _clearAllAt=0; doClearAll(true); takeNote(who+": Clear All"); return {ok:true}; }
+    if(c.kind==="clearlist"){ manualClearList(true); try{ flashClearKey(); }catch(e){} takeNote(who+": Clear scripture list"); return {ok:true}; }
+    if(c.kind==="settings") return {ok:compSettingsApply(c.arg,who)};
+    return {ok:false,msg:"it doesn't know that request"};
+  }
+  function compTake(){
+    const r=remote; if(!r||!comp||r.taking) return;
+    if(!compOnline(r.dev)){ takeNote(r.name+" is offline: it can't take now"); return; }
+    r.taking=true; r.fail=""; updateTakeState(); takeNote("Asking "+r.name+" to take\u2026");
+    comp.send(r.dev,"take",null).then(res=>{
+      r.taking=false; if(remote!==r) return;
+      if(res&&res.ok!==false){ r.taken=Date.now(); takeNote(r.name+" took it to air"); flashTrans(); }
+      else { r.fail=res&&res.timeout?"no answer (is the app open there?)":(res&&res.msg)||"it didn't take"; takeNote(r.name+" didn't take it: "+r.fail); }
+      updateTakeState(); comp.poke();
+    });
+  }
+  function compAsk(kind){
+    const r=remote; if(!r||!comp) return Promise.resolve(null);
+    const what={clear:"Clear Slide",clearall:"Clear All",clearlist:"Clear scripture list"}[kind]||kind;
+    if(!compOnline(r.dev)){ takeNote(r.name+" is offline: "+what+" wasn't sent"); return Promise.resolve({ok:false,msg:"offline"}); }
+    takeNote(what+" sent to "+r.name+"\u2026");
+    return comp.send(r.dev,kind,null).then(res=>{
+      takeNote(res&&res.ok!==false?what+": done on "+r.name:what+" on "+r.name+": "+(res&&res.timeout?"no answer":(res&&res.msg)||"failed"));
+      return res; });
+  }
+  // TAKE on another computer's tab: says whose Program it changes.
+  function compTakeState(quiet){
+    const r=remote, b=$("btnTrans"), cap0=document.querySelector(".tb-cap"), cap=quiet&&cap0&&cap0.classList.contains("note")?null:cap0;
+    const nm=r.name||"that computer", off=!compOnline(r.dev);
+    const pending=cfgSansMeta(preview)!==cfgSansMeta(program)||(typeof overPending==="function"&&overPending());
+    const failed=!pending&&!!r.fail;
+    if(b){ b.disabled=off||!!r.taking;
+      b.classList.toggle("pending",pending||failed); b.classList.toggle("synced",!pending&&!failed); b.classList.toggle("notsent",failed);
+      const span=b.querySelector("span");
+      if(span) span.textContent=off?"OFFLINE":r.taking?"TAKING\u2026":pending?"TAKE ON "+nm.toUpperCase().slice(0,18):failed?"NOT TAKEN":"ON AIR"; }
+    if(cap){ cap.classList.remove("note");
+      cap.textContent=off?nm+" is offline (seen "+compAgo(compDev(r.dev))+"): it can't take now"
+        :pending?"Sends this Preview to "+nm+"'s Program and its OBS"
+        :failed?nm+" didn't take it: "+r.fail
+        :nm+"'s Program matches this Preview"; }
+    const pgt=$("pgMon"); if(pgt) pgt.classList.toggle("pending-diff",pending);
+  }
+  function compCopyAll(t){
+    const src=remote?remote.name:compMyName();
+    if(!confirm("Copy all of "+src+"'s layers to "+t.name+"?\n\n"+t.name+"'s Preview becomes this one. Its Program (on air) and its ProPresenter settings stay as they are, and Undo there puts its Preview back.")) return;
+    const cfg=clone(preview);
+    if(t.me){
+      compLeave();
+      histBreak(); compShowPreview(compUse(compStrip(cfg),preview)); histBreak(); currentLookId=null;
+      takeNote("Copied "+src+"'s layers into this Preview. Undo puts it back.");
+      return;
+    }
+    comp.copyTo(t.dev,cfg).then(()=>takeNote("Copied to "+t.name+"'s Preview. Take it there, or on its tab, to put it on air."),
+      e=>takeNote("Couldn't copy to "+t.name+": "+String((e&&e.message)||e)));
+  }
+  function compCopySettings(t){
+    const src=remote?remote.name:compMyName();
+    const s=remote?remote.settings:compSettingsNow();
+    if(!s){ takeNote(src+" hasn't sent its settings yet"); return; }
+    if(!confirm("Copy "+src+"'s clear keys, clear rules and pack choices to "+t.name+"?")) return;
+    if(t.me){ compSettingsApply(s,src); return; }
+    if(!compOnline(t.dev)){ takeNote(t.name+" is offline: its settings weren't changed"); return; }
+    takeNote("Sending the settings to "+t.name+"\u2026");
+    comp.send(t.dev,"settings",s).then(res=>takeNote(res&&res.ok!==false?t.name+" has "+src+"'s settings now"
+      :"Couldn't change "+t.name+"'s settings: "+(res&&res.timeout?"no answer":(res&&res.msg)||"failed")));
+  }
+  // Cloud sync -> Computers: every computer on this sync code, with Show / Hide and Forget.
+  function compFillList(box){
+    box=box||$("compList"); if(!box) return;
+    const s=comp&&comp.status(), L=s?s.list:[];
+    const sig=JSON.stringify(L.map(d=>[d.dev,d.name,d.hidden,d.online,d.me,d.online?0:Math.floor(d.seen/60)]));
+    if(box.dataset.sig===sig) return; box.dataset.sig=sig; box.textContent="";
+    box.append(el("div",{class:"cl-h",text:"Computers on this sync code"}));
+    if(!L.some(d=>!d.me)){
+      box.append(el("p",{class:"hint",text:"Only this computer so far. Turn on Cloud sync on your other computer with the same sync code: it gets a tab over the monitors here, and this one gets a tab there."}));
+      return;
+    }
+    L.slice().sort((a,b)=>(b.me-a.me)||a.name.localeCompare(b.name)).forEach(d=>{
+      const acts=[];
+      if(!d.me){
+        const hb=el("button",{class:"btn ghost sm","data-comp-hide":d.dev,text:d.hidden?"Show tab":"Hide tab",
+          title:d.hidden?"Put its tab back over the monitors":"Take its tab off the monitors (for a computer that isn't used now)"});
+        hb.onclick=()=>compHide(d,!d.hidden);
+        const fb=el("button",{class:"btn ghost sm","data-comp-forget":d.dev,text:"Forget",
+          title:"Take it off this list. A computer that is still syncing comes back the next time it starts."});
+        fb.onclick=()=>{ if(!confirm("Forget "+d.name+"?\n\nIt goes from this list and its tab goes, with the copy of its Preview kept in the cloud. Nothing changes on that computer itself; if it is still syncing, it comes back the next time it runs.")) return;
+          if(remote&&remote.dev===d.dev) compLeave();
+          comp.forget(d.dev).then(()=>{},e=>takeNote(String((e&&e.message)||e))); };
+        acts.push(hb,fb);
+      }
+      box.append(el("div",{class:"cl-row"+(d.online?" on":"")+(d.hidden?" hid":""),"data-comp-row":d.dev},[
+        el("span",{class:"cd"}),
+        el("span",{class:"cl-n",text:d.name}),
+        el("span",{class:"cl-s",text:d.me?"this computer":d.online?"online":"seen "+compAgo(d)+(d.hidden?" \u00b7 tab hidden":"")}),
+        el("span",{class:"cl-a"},acts)]));
+    });
+  }
+  function compRename(d){
+    askText(d.me?"Name this computer (the other computers see it)":"Name for "+d.name,d.name,"Rename").then(v=>{
+      v=String(v||"").trim().slice(0,40); if(!v||v===d.name) return;
+      if(d.me){ cloud.setDevice(v); rerenderCloud(); comp.poke(); }
+      else comp.setDevice(d.dev,v,null).catch(e=>takeNote(String((e&&e.message)||e)));
+    });
+  }
+  function compHide(d,hide){
+    if(hide&&remote&&remote.dev===d.dev) compLeave();
+    comp.setDevice(d.dev,null,hide).then(()=>{ rerenderCloud(); },e=>takeNote(String((e&&e.message)||e)));
+  }
+  function compTabMenu(d){
+    const open=remote?remote.dev===d.dev:d.me;
+    return [{heading:d.name+(d.me?" (this computer)":"")},
+      open?null:{label:"Open",run:()=>compOpen(d.me?null:d.dev)},
+      {label:"Rename\u2026",run:()=>compRename(d)},
+      d.me?null:{label:"Hide this tab",title:"For a computer that isn't used any more. Cloud sync \u2192 Computers shows it again.",run:()=>compHide(d,true)}
+    ].filter(Boolean);
+  }
+  let _compSig="";
+  function compPaint(){
+    const box=$("compTabs"); if(!box) return;
+    const s=comp?comp.status():null;
+    const others=s?s.list.filter(d=>!d.me&&!d.hidden):[];
+    const show=others.length>0||!!remote;
+    const root=$("console-root"); if(root) root.classList.toggle("remote",!!remote);
+    { const pt=document.querySelector(".montitle.pv .mt"), ps=document.querySelector(".montitle.pv .ms"),
+            gt=document.querySelector("#pgTitle .mt"), gs=document.querySelector("#pgTitle .ms");
+      if(pt) pt.textContent=remote?"Preview \u00b7 "+remote.name:"Preview";
+      if(ps) ps.textContent=remote?"editing it from here":"edit here";
+      if(gt) gt.textContent=remote?"Program \u00b7 "+remote.name:"Program";
+      if(gs) gs.textContent=remote?(compOnline(remote.dev)?"live on its OBS":"offline"):"live to OBS"; }
+    const me={dev:s?s.dev:"",name:compMyName(),me:true,online:true};
+    const tabs=[me].concat(remote&&!others.some(d=>d.dev===remote.dev)?[{dev:remote.dev,name:remote.name,online:compOnline(remote.dev)}]:[],others);
+    const st=remote&&remote.status||{};
+    const sig=JSON.stringify([show,remote&&remote.dev,tabs.map(d=>[d.dev,d.name,d.online]),remote?[st.pp,st.ppOk,st.obs,st.obsOk]:0]);
+    if(sig===_compSig) return; _compSig=sig;
+    box.hidden=!show; box.textContent="";
+    if(!show) return;
+    tabs.forEach(d=>{
+      const on=remote?remote.dev===d.dev:!!d.me;
+      const b=el("button",{class:"ctab"+(on?" on":"")+(d.me?" me":"")+(d.online?"":" off"),type:"button",role:"tab",
+        "aria-selected":on?"true":"false","data-dev":d.dev,
+        title:d.me?"This computer's own Preview and Program"
+          :d.online?"Open "+d.name+"'s Preview and Program here: edit it, and Take on it, from this computer"
+          :d.name+" is offline (seen "+compAgo(d)+"). Its Preview can still be edited: it gets the change when it's back."},
+        [el("span",{class:"cd"}),el("span",{class:"cn",text:d.name}),d.me?el("span",{class:"cme",text:"this computer"}):null]);
+      b.onclick=()=>compOpen(d.me?null:d.dev);
+      b.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,compTabMenu(d)); };
+      box.append(b);
+    });
+    const targets=tabs.filter(d=>!(remote?remote.dev===d.dev:d.me));
+    const pick=(label,fn)=>{
+      const b=el("button",{class:"btn ghost sm",type:"button","data-comp":label==="layers"?"copyall":"copysettings",
+        text:(label==="layers"?"Copy all layers to":"Copy settings to")+(targets.length===1?" "+targets[0].name:"\u2026"),
+        title:label==="layers"?"Replace another computer's Preview with this one (its Program and ProPresenter settings stay)"
+          :"Its clear keys, clear rules and pack choices become these"});
+      b.onclick=(e)=>{ if(targets.length===1) fn(targets[0]);
+        else { const r=b.getBoundingClientRect(); openCtx(r.left,r.bottom+4,targets.map(t=>({label:t.name,run:()=>fn(t)}))); } };
+      return b;
+    };
+    const acts=el("div",{class:"cacts"});
+    if(remote) acts.append(el("span",{class:"cstat",title:"What "+remote.name+" reports"},[
+      el("i",{class:st.ppOk?"ok":""}),el("span",{text:st.pp||"ProPresenter: not reported"}),
+      el("i",{class:st.obsOk?"ok":""}),el("span",{text:st.obs||"OBS: not reported"})]));
+    if(targets.length) acts.append(pick("layers",compCopyAll),pick("settings",compCopySettings));
+    box.append(acts);
+  }
+  function copyLayer(d){
+    if(!d) return;
+    layerClip={el:clone(d),from:remote?remote.name:compMyName()};
+    takeNote("Copied \u201c"+(d.name||TYPE_LABELS[d.type]||"layer")+"\u201d: "+(KEY_MAC?"\u2318":"Ctrl+")+"V pastes it, here or on another computer's tab");
+  }
+  // A copied layer, into the Preview on screen. Keeps its id when that's free there (so a
+  // layer copied between computers stays the same layer); a link to a layer that isn't there
+  // is let go, as when that layer is deleted.
+  function pasteLayer(){
+    if(!layerClip) return null;
+    const n=clone(layerClip.el); delete n._clearOver;
+    if(preview.elements.some(e=>e&&e.id===n.id)){
+      n.id=uid(); n.name=(n.name||TYPE_LABELS[n.type]||"Layer")+" copy";
+      if(n.layout){ n.layout.x=Math.max(0,Math.min(STAGE_W-n.layout.w,n.layout.x+30)); n.layout.y=Math.max(0,Math.min(STAGE_H-n.layout.h,n.layout.y+30)); }
+    }
+    const ids=new Set(preview.elements.filter(Boolean).map(e=>e.id).concat([n.id]));
+    if(n.visWith&&!ids.has(n.visWith)){ delete n.visWith; if(n.vis==="linked") n.vis="normal"; }
+    if(n.dock&&n.dock.to&&!ids.has(n.dock.to)){ n.dock.to=null; n.dock.on=false; }
+    if(Array.isArray(n.attach)) n.attach=n.attach.filter(a=>a&&ids.has(a.to));
+    preview.elements.push(n); selectedId=n.id;
+    applyPreview(); renderPanels();
+    takeNote("Pasted \u201c"+(n.name||TYPE_LABELS[n.type]||"layer")+"\u201d"+(layerClip.from&&layerClip.from!==(remote?remote.name:compMyName())?" from "+layerClip.from:""));
+    return n;
   }
   function snapshotForPreset(){ const c=clone(preview); delete c.conn;
     (c.elements||[]).forEach(e=>{ if(e){ delete e._play; delete e._clearOver; } }); return c; }
@@ -11561,6 +12314,21 @@ if(!isOutput){
   renderPanels();
   loadPacks();
   paintCloud(); cloud.start();
+  comp=createComputers({cloud:{call:(fn,a)=>cloud.call(fn,a),pack:(v)=>cloud.pack(v),upload:(v)=>cloud.upload(v),unpack:(v)=>cloud.unpack(v)},
+    ready:()=>!!(cloud&&cloud.status().signedIn), name:()=>compMyName(),
+    store:{get:()=>lsRaw(LS_COMP),set:(v)=>{ try{ localStorage.setItem(LS_COMP,JSON.stringify(v)); }catch(e){} }},
+    status:compStatus,
+    own:()=>({preview:remote?remote.stash.preview:preview,program:remote?remote.stash.program:program,settings:compSettingsNow()}),
+    shown:(dev)=>remote&&remote.dev===dev?preview:null,
+    applyOwn:compApplyOwn, applyView:compApplyView, runCmd:compRun,
+    onChange:()=>{ compPaint(); compFillList(); if(remote) compTakeState(true); },
+    onLost:()=>compLeave(),
+    onRename:(n)=>{ cloud.setDevice(n); rerenderCloud(); compPaint(); }});
+  // for the tests and for checking on a PC from the devtools console
+  window.ltComp={status:()=>comp.status(),open:(dev)=>compOpen(dev),remote:()=>remote?{dev:remote.dev,name:remote.name}:null,
+    syncNow:()=>comp.syncNow(),clip:()=>layerClip?clone(layerClip):null,
+    shown:()=>({preview:clone(preview),program:clone(program),selected:selectedId})};
+  comp.start();
   if(SERVED){
     binRefreshLocal().then(()=>binPaint(),()=>{});
     binSyncSoon();

@@ -106,7 +106,8 @@ no password: the sync code is the key.
   only saw at church.
 - **What stays on each PC:** Preview, Program, the ProPresenter connection, SDI and
   the hotkeys. An image or video *linked* from a file on the PC doesn't travel, so
-  the other PC needs that file too.
+  the other PC needs that file too. To see and work another PC's Preview and Program,
+  use its tab over the monitors (next section).
 - **No internet?** Nothing changes on air. The console keeps working from its own
   copy, and anything you changed goes up when the connection is back. The pill
   under the app name shows **Cloud: synced** / **offline** / **problem**.
@@ -120,7 +121,7 @@ no password: the sync code is the key.
 
 Setting up a database: any Supabase project works, including one that already runs
 something else. [`supabase/lt-sync.sql`](supabase/lt-sync.sql) adds only its own
-three `lt_` tables, `lt_` functions, two Storage buckets (`lt-media` for the Media bin,
+five `lt_` tables, `lt_` functions, two Storage buckets (`lt-media` for the Media bin,
 private, and `lt-packs` for the seasonal packs' pictures and videos, public) and two
 `lt_` Storage policies. It changes nothing else (no logins, no other tables or buckets,
 no migration history). Run it once in the project's SQL editor, then:
@@ -149,6 +150,44 @@ needs the sync code, and the database stores only a hash of it. The same goes fo
 bin's files: Storage lets a PC read or add a file only inside its own library's folder,
 and only when the request carries that library's sync code. Files are never changed or
 deleted through the app, so a leaked code can't destroy them.
+
+### Working another computer from this one (computer tabs)
+
+With Cloud sync on, every computer on the same sync code gets a **tab over the
+monitors**, named after it (the name in **Setup → Cloud sync**). Say the Mac runs the
+stream and the Windows PC is at the back of the room: either one can work the other.
+
+- **Click the other computer's tab.** Its Preview and Program fill the two monitors,
+  outlined in violet, and the titles say whose they are ("Preview · Mac"). Everything
+  you do on Preview here happens to *its* Preview: drag, restyle, add or delete layers,
+  load a look, Undo. Its operator sees the change within a couple of seconds.
+- **TAKE** reads **TAKE ON MAC** and asks that computer to take: it sends its own
+  Preview to its own OBS, exactly as if someone pressed TAKE there. **Clear Slide (F2)**,
+  **Clear All (F1)** and **Clear scripture list** are done by that computer too. Your own
+  OBS is never touched from another computer's tab, and the global clear keys (pressed
+  with ProPresenter in front) always act on the computer they were pressed on.
+- **Back to your own tab** puts your own Preview, Program and Undo back exactly as you
+  left them.
+- **Both editing at once?** Each layer is merged on its own, and inside a layer each
+  setting: one moves a layer while the other recolours it, and both stay. If both change
+  the very same setting, the computer it's on wins. A change coming in waits while you
+  are dragging, in a menu or a dialog, or typing.
+- **Copy and paste a layer between computers:** select it, **Ctrl/⌘+C** (or right-click →
+  **Copy layer**), open the other tab, **Ctrl/⌘+V** (or right-click → **Paste**). A link to
+  a layer the other computer doesn't have is let go.
+- **Copy all layers to …** (beside the tabs) makes another computer's Preview the same
+  as the one on screen. Its Program and its ProPresenter address stay its own, and one
+  Undo there puts its Preview back.
+- **Copy settings to …** hands over the clear keys, the clear rules and the seasonal
+  pack choices.
+- A grey tab is a computer that hasn't been seen for half a minute: its Preview can still
+  be edited (it picks the change up when it's back), but it can't take. Right-click a tab
+  to **Rename** or **Hide** it; **Setup → Cloud sync → Computers** shows them all, with
+  **Show tab** and **Forget**.
+
+The ProPresenter address and the safe-area guides are always this computer's own, on
+every tab. The OBS output page never takes part: only the computer it belongs to ever
+sends it a Program.
 
 ### Media bin: your pictures and videos, in folders
 
