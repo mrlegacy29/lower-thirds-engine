@@ -232,6 +232,7 @@ very first setup, on Windows. They are done. Don't follow them.
   layer and `by` on a transition; the real text nodes are put back when the last has arrived. A transition with `by`
   is never `txBig`: nothing is drawn over the picture. `r.outMs()` is only right after `r.hide()`.
   In a box where words are typed Ctrl+B is bold; everywhere else it still opens the Bible.
+  - **Video from the web, a fault from 1.56.0**: parts that still came in from a fetch that had just been stopped turned its state back to "on" with nobody watching, and a part of the old one could have been the first of the next. `mediabin.js` drops whatever comes from a run that isn't the stream's own any more. Found by the Windows machine on GitHub (`web_and_folders_test`), where the end of a process is slow; the test now makes it happen every time.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

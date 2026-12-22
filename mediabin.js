@@ -913,7 +913,7 @@ function createMediaBin(opts) {
           const p = f.at.find((x) => x.t.pic) || f.at[0]; if (p) { const now = (Date.now() - run.t0) / 1000; const lead = p.v / p.t.scale - now; run.base = run.base == null ? lead : Math.min(lead, run.base + 0.005 * (now - run.at)); run.at = now; }      // back at once when it runs late, forward again only little by little
           if (!i.video) { run.tail.push(f); if (run.tail.length > 6) run.tail.shift(); } else if (f.key) run.tail = []; if (i.video) if (f.key || run.tail.length) run.tail.push(f); if (run.tail.length > 400) run.tail = [];      // a camera that sends a whole picture too seldom: the next one starts it again
           s.views.forEach((v) => streamGive(s, v, f)); } });
-      kid.stdout.on("data", (c) => { run.last = Date.now(); try { take(c); } catch (e) { run.err = String(e.message || e); streamStop(s, run); } });
+      kid.stdout.on("data", (c) => { if (s.run !== run) return; run.last = Date.now(); try { take(c); } catch (e) { run.err = String(e.message || e); streamStop(s, run); } });
       kid.stderr.on("data", (c) => { run.err = (run.err + c).slice(-2000); });
       kid.on("error", (e) => { run.err = String((e && e.message) || e); streamStop(s, run); }); kid.on("close", () => streamStop(s, run));
       run.t = setInterval(() => { if (Date.now() - run.last > STALL) { run.err = "Nothing came in for " + Math.round(STALL / 1000) + " seconds."; streamStop(s, run); } }, Math.min(1000, STALL / 2)); if (run.t.unref) run.t.unref();
