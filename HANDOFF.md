@@ -40,8 +40,9 @@ very first setup, on Windows. They are done. Don't follow them.
   asks ProPresenter to clear: its answer would arrive late and take the new slide down. F5 clears the
   scripture list, so the Audio button has no key.
   In the cloud, what a computer on an older version leaves out of its copy is not a deletion: a part
-  added later says what was deleted (`gone`), and a macro or a time taken away stays as `""` or `0`
-  (`showsHeal`, `showsGone`, `showsLean`). Do the same with every field or part added to Shows.
+  added later says what was deleted (`gone`: a count for each id, odd is deleted, even is back, the
+  bigger number is the later news), and a macro or a time taken away stays as `""` or `0`
+  (`showsHeal`, `showsCount`, `showsLean`). Do the same with every field or part added to Shows.
 - **1.42.0 is stage 5, the screens**: stage screens (`stageLayers`; what they need rides in the state as
   `stg`, sent only while there is one), one-tap screen looks (`slooks`, kept on each computer), black,
   turned, mirrored and other shapes, a live picture of each in the Screens window, and the Room and
