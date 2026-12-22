@@ -55,7 +55,13 @@ very first setup, on Windows. They are done. Don't follow them.
   or the timers is sent until the console has read back what is on air (`shReady`, `shRestore`):
   sent sooner, it blanked every screen. The stage follows the song (`shStageOut`): not a presentation
   that is only open to look at, nor an announcement over it.
-- **What is left**, one release each: a full slide editor; a two-way OBS link and phone control;
+- **1.43.0 is stage 6, the slide editor** (`.sh-ed` on the console's root; `shEd…` in `lt.html`): it is
+  Builder's own Preview, layer list and inspector, laid out inside Shows, holding a slide instead of the
+  look (`shLayerEdit`, with `here` set). So whatever Builder's Preview learns, the editor can do. The look
+  on Preview is put aside and comes back; a slide gets `layers` only once something was changed.
+  `source.part` ("ref" or "body") is which of the slide's words a layer shows. A picture imported on a
+  slide or a prop goes in the Media bin: they are sent again with everything that goes up.
+- **What is left**, one release each: a two-way OBS link and phone control;
   PowerPoint, Planning Center and SongSelect; timelines, Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of

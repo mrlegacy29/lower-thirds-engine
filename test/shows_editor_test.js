@@ -25,7 +25,7 @@ function boot(seed) {
       w.LT_PP_HOME = null; w.ResizeObserver = class { observe() {} };
       w.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
       w.requestAnimationFrame = (c) => setTimeout(c, 0); w.confirm = () => true; w.alert = (m) => errors.push('alert: ' + m);
-      w.fetch = (u, q) => { u = String(u); let j = {}; if (/\/bin$/.test(u)) j = { files: [], dir: '/x' };
+      w.fetch = (u, q) => { u = String(u); let j = {}; if (/\/bin$/.test(u)) j = { files: [], dir: '/x' }; if (/\/bin\/upload/.test(u)) j = { name: 'c'.repeat(64) + '.png', bytes: 9 };
         if (/\/show$/.test(u) && q && q.method === 'POST') posts.push(JSON.parse(q.body));
         return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(j), text: () => Promise.resolve(JSON.stringify(j)) }); };
       w.Element.prototype.animate = function () { return { cancel() {}, finished: Promise.resolve() }; };
@@ -139,6 +139,11 @@ const page = (ui) => boot({ 'pplt.shows.v1': DOC(), 'pplt.view.v1': '"shows"', '
   { const d = JSON.parse(JSON.stringify(T.doc())); d.pres.find(p => p.id === 'pa').groups[0].slides.find(s => s.id === 'a1').text = 'from the other computer'; T.sync(d); await sleep(30);
     ok('Words changed on another computer show here', editing() && $('shEdTa').value === 'from the other computer', $('shEdTa').value); }
   click($('shEdShape')); await sleep(340); const m = slide('a1').layers.length; T.undo(); await sleep(30); ok('An Undo from outside shows here at once', editing() && slide('a1').layers.length === m - 1 && all('#panels .elrow,.elrow').length === m - 1, [slide('a1').layers.length, all('.elrow').length]);
+  { // a picture imported onto a slide goes in the Media bin: slides are sent again with everything that goes up
+    const Im = W.Image; W.Image = class { set src(v) { setTimeout(() => this.onload && this.onload(), 0); } get naturalWidth() { return 40; } get naturalHeight() { return 40; } };
+    const id = slide('a1').layers.slice(-1)[0].id; let inp = null; for (const t of all('.elrow')) { click(t); await sleep(20); inp = all('#panels input[type=file]').find(n => /image/.test(n.accept || '')); if (inp) break; }
+    if (inp) { Object.defineProperty(inp, 'files', { value: [new W.File(['x'.repeat(9)], 'Logo.png', { type: 'image/png' })] }); inp.onchange(); await sleep(500); }
+    const js = JSON.stringify(slide('a1').layers); ok('A picture from this computer put on a slide goes in the Media bin, the slide only points at it', !!inp && js.includes('/bin/' + 'c'.repeat(64) + '.png') && !js.includes('data:image'), [!!inp, id, js.slice(0, 200)]); W.Image = Im; }
   { const d = JSON.parse(JSON.stringify(T.doc())); d.pres = d.pres.filter(p => p.id !== 'pa'); T.sync(d); await sleep(40);
     ok('Its presentation deleted meanwhile: the editor closes, nothing breaks', !editing() && !errors.length, errors.slice(0, 2)); }
   ok('The look is untouched after all of it', W.localStorage.getItem('pplt.preview.v2') === look && JSON.stringify(Object.assign(kept('pplt.program.v2'), { _clearHist: undefined })) === JSON.stringify(Object.assign(JSON.parse(prog), { _clearHist: undefined })));   // (F1 empties the verse list)

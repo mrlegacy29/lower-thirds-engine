@@ -1457,7 +1457,7 @@
   #console-root.sh-ed .sidetabs,#console-root.sh-ed .pgcol,#console-root.sh-ed .main>*:not(.mons):not(.sh-ef):not(.alertstack):not(#opTake){display:none!important}
   #console-root.sh-ed .main{grid-template-columns:minmax(0,1fr);grid-template-areas:"pv" "eform" "msg" "alert";grid-template-rows:auto auto auto minmax(0,1fr);padding:14px 22px 0}
   #console-root.sh-ed .pvcol{width:100%;max-width:calc((100vh - 390px)*16/9);min-width:min(420px,100%);margin:0 auto} #console-root.sh-ed .pvcol .monitor{max-width:none}
-  #console-root.sh-ed .montitle.pv .lamp,#console-root.sh-ed .montitle.pv .ms,#console-root.sh-ed .elrow .lchip,#console-root.sh-ed .elrow .lopts{display:none}
+  #console-root.sh-ed .montitle.pv .lamp,#console-root.sh-ed .montitle.pv .ms,#console-root.sh-ed .elrow .lchip,#console-root.sh-ed .elrow .lopts,#console-root.sh-ed .elrow .latt:not(:has(.aline)){display:none}
   #console-root.sh-ed .elrow::before{display:none}
   .sh-eb{grid-area:ebar;display:flex;align-items:center;gap:4px;padding:4px 12px;background:linear-gradient(#2A2A2E,#232327);border-bottom:1px solid var(--line);min-width:0;overflow-x:auto}
   .sh-eb .et{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:300px;padding:0 14px 0 4px} .sh-eb .et b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-eb .et span{font-size:11.5px;color:var(--muted);white-space:nowrap}
@@ -13489,6 +13489,8 @@ if(!isOutput){
       // big embed is that localStorage cannot hold the look: it still goes to air, it just
       // will not survive restarting the app. Say that, offer the linked-file alternative
       // that has no downside at all, and let the operator decide.
+      // on a slide or a prop it goes in the Media bin: they are sent again with everything that goes up
+      if(shLayerEdit&&SERVED){ fileInput.value=""; binImport([f],"").then(l=>{ if(!l||!l[0]) return; b.mediaSrc=binUrl(l[0].file); b.mediaType=l[0].kind; b.mediaLocal=""; onCh(); renderPanels(); }); return; }
       const isVideo=/^video\//.test(f.type), isGif=/gif$/i.test(f.type);
       const what=isVideo?"video":isGif?"GIF":"image";
       const askEmbed=(bytes)=>confirm(
@@ -13950,8 +13952,12 @@ if(!isOutput){
       ]);
     }
     if(t==="media"){
+      const b=d.box||(d.box={}), has=!!b.mediaSrc, item=/^\/bin\//.test(b.mediaSrc||"")?binIdx.items.find(it=>"/bin/"+it.file===b.mediaSrc):null;
       return group("Image / Media",[
-        el("p",{class:"hint",text:"Import or link a picture/video in \u201cBackground image / video\u201d below, then choose how it Fits and crop with Zoom + Focal point."}),
+        SERVED?el("button",{type:"button",class:"btn sm",style:"width:100%",id:"mediaPick",text:has?"Choose another picture or video\u2026":"Choose a picture or video\u2026",title:"From the Media bin. Import in its window adds one from this computer.",
+          onclick:()=>openMediaBin({pick:(src,meta)=>{ b.mediaSrc=src; b.mediaType=meta&&meta.kind==="video"?"video":"image"; b.mediaLocal=""; onCh(); renderPanels(); }})}):null,
+        item?el("p",{class:"hint",text:"Now: \u201c"+item.name+"\u201d."}):null,
+        el("p",{class:"hint",text:"How it fits, zoom and its focal point are in Style, under \u201cBackground image / video\u201d. A web address or a linked file goes there too."}),
         el("p",{class:"hint",text:"Add Motion \u2192 Float for a slow Ken-Burns drift, Spin for a rotating logo, or Pulse to draw the eye."})
       ]);
     }
@@ -15828,7 +15834,7 @@ if(!isOutput){
     const sounds=files.filter(f=>!binExtFor(f)&&auExtFor(f)); if(sounds.length){ files=files.filter(f=>sounds.indexOf(f)<0); shAuImport(sounds,true); }      // a song dropped here goes where the sounds are
     if(!files.length) return;
     if(!SERVED){ alert("The Media bin keeps its files with the desktop app. Open the console from the app (or from http://localhost:"+RELAY_PORT+" while node relay.js runs)."); return; }
-    const skipped=[], failed=[];
+    const skipped=[], failed=[], got=[];
     let added=0;
     for(let i=0;i<files.length;i++){
       const f=files[i], ext=binExtFor(f);
@@ -15843,7 +15849,7 @@ if(!isOutput){
           kind:/\.(mp4|m4v|webm|mov)$/.test(r.name)?"video":"image",bytes:r.bytes,w:meta.w,h:meta.h,dur:Math.round(meta.dur*10)/10,
           alpha:meta.alpha,folder:folder||"",fav:false,added:Date.now(),thumb});
         if(binLocal){ binLocal.set(r.name,r.bytes); if(thumb) binLocal.set(thumb,meta.blob.size); }
-        added++;
+        added++; got.push(binIdx.items[binIdx.items.length-1]);
         binIdx=binClean(binIdx); saveBin(); if(binWin) binWin.render(); showsBin();
       }catch(e){ failed.push(f.name+" ("+String((e&&e.message)||e)+")"); }
     }
@@ -15852,7 +15858,7 @@ if(!isOutput){
       alert((added?added+" added to the Media bin.\n\n":"")+
         (skipped.length?"Not a picture or video the bin keeps (PNG, JPG, GIF, WebP, AVIF, SVG, MP4, WebM, MOV):\n  "+skipped.join("\n  ")+"\n\n":"")+
         (failed.length?"Couldn't add:\n  "+failed.join("\n  "):""));
-    binSyncSoon();
+    binSyncSoon(); return got;
   }
 
   /* ---- the files follow Cloud sync ---- */

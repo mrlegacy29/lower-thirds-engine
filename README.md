@@ -455,9 +455,9 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
 
 **Shows**, at the top left, runs your own slides beside ProPresenter, and is laid out like it.
 
-- **Toolbar** (top): **Search** finds a song by its name or its words, **Text** goes to the
-  selected slide's words, **Theme** sets how the open presentation looks full screen,
-  **Bible** looks up a verse (below). A timer is in the middle: click it to start or pause it, or to pick another. **Media** shows or hides your pictures and videos along the foot of
+- **Toolbar** (top): **Search** finds a song by its name or its words, **Edit** opens the slide
+  editor (below), **Text** goes to the selected slide's words, **Theme** sets how the open
+  presentation looks full screen, **Bible** looks up a verse (below). A timer is in the middle: click it to start or pause it, or to pick another. **Media** shows or hides your pictures and videos along the foot of
   the page, **Looks** opens your saved looks, **Screens** says what each output shows.
   With projectors or stage screens set up, **Room** and **Stage** beside it open or close them all
   at once.
@@ -481,6 +481,23 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
 - **Slide / Presentation / Looks / Stage / Props / Messages / Timers / Macros / Audio** (right): the selected slide's words, group,
   background, transition and macro; the presentation's settings; and every saved look as a tile, by
   folder. One tap puts a look on air (or on Preview, if that is where clicks go).
+
+**The slide editor** (**Edit** in the toolbar, or Ctrl/⌘+E) opens on the selected slide, inside Shows.
+Nothing you do in it moves what is on air. If the slide you change is up, the change goes out when you
+go to another slide or press **Done**.
+
+- The slides are down the left: click one, or Page Up and Page Down. **New slide** adds one after it.
+- **Words, Shape, Picture, Timer, QR code** and **More** put something on the slide. Drag it, pull its
+  corners, and set the rest on the right: font, colour, size, place, how it moves in and out. A picture
+  comes from the Media bin, and one you import goes in there.
+- A slide starts in the presentation's theme. Change anything and it has a design of its own (its
+  tile says so); **Use the theme again** takes that off. **Use on…** gives this design to the slides you
+  choose, each keeping its own words.
+- A words layer shows **the slide's words**, all of them, only the reference of a verse, or all but the
+  reference. Or it says something of **its own**.
+- **All the words** is the whole presentation as text. Type anywhere; an empty line starts a new
+  slide, and Backspace at the start of one joins it to the one above.
+- **Undo** and **Redo** (Ctrl/⌘+Z) are there on both pages.
 
 **The layers**, from the top down: messages, props, announcements, the slide, and the media
 behind it. Each stays up until you take it down, whatever the others do.

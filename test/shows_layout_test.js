@@ -188,7 +188,7 @@ const page = (ui, doc) => { const o = { 'pplt.shows.v1': doc || DOC(), 'pplt.vie
   D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); { const x = q('.lt-ask'); if (x) { const cb = [...x.querySelectorAll('button')].find(z => /Cancel|Close/i.test(z.textContent + z.title)); if (cb) click(cb); else x.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } } await sleep(20);
   click(q('#shInsp > .seg button:nth-child(3)')); await sleep(10); click($('shTextBtn')); await sleep(60);
   ok('Text goes straight to the selected slide\'s words', D.activeElement === $('shText') && !!$('shText').value, T.ui().insp); $('shText').blur();
-  click($('shThemeBtn')); await sleep(10); await pick(/^Gold/);
+  click($('shThemeBtn')); await sleep(10); { const g = all('.sh-pop .sh-tp button').find(x => /Gold/.test(x.textContent)); if (!g) throw new Error('no picture of the Gold theme'); click(g); await sleep(20); }
   ok('Theme sets the open presentation\'s', T.doc().pres.find(p => p.id === T.ui().pres).theme === 't1');
 
   /* ---- the columns ---- */
