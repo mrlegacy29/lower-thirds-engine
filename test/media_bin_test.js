@@ -315,6 +315,7 @@ function fakeRelay(S) {
     opt = opt || {}; const url = new URL(u), p = url.pathname, m = opt.method || 'GET';
     R.log.push(m + ' ' + p);
     await sleep(1);
+    if (R.shut) return new Promise(() => {});
     if (p === '/bin' && m === 'GET') return res(200, { ok: true, dir: '/fake/media-bin', part: PART, files: [...R.files].map(([name, b]) => ({ name, bytes: b.length })) });
     if (p === '/bin/upload' && m === 'POST') {
       const buf = Buffer.from(await opt.body.arrayBuffer()), name = sha(buf) + '.' + url.searchParams.get('ext');
@@ -527,6 +528,8 @@ async function partC() {
   const out = boot(S, 'Output', {}, 'http://localhost:7777/output');
   await sleep(200);
   ok('output page: no cloud calls, no /bin management', !out.R.log.some(l => /\/bin/.test(l)) && !out.log.cloud, JSON.stringify(out.R.log) + ' cloud=' + out.log.cloud);
+  // nothing more is answered, and what is under way gets to stop first: a window closed in the middle of a sync has no page left to draw on
+  [mac, church, out].forEach(x => { x.R.shut = true; }); await sleep(400);
   [mac, church, out].forEach(x => x.w.close());
 }
 
