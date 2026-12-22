@@ -29,14 +29,14 @@ const { createMediaBin } = require("./mediabin");
 /* ----- Bibles for Shows -------------------------------------------------------
    Whole Bibles, one gzipped JSON file each (tools/build-bibles.js makes them). The list,
    looks/bibles/index.json, ships with the app, and so do KJV and Reina-Valera 1909. The rest
-   are files of the GitHub release "bibles-1": one is downloaded when it is asked for, checked
+   are files of the GitHub release "bibles-2": one is downloaded when it is asked for, checked
    against the size and hash in the list, and kept beside the Media bin, so it works with no
    internet from then on. Nothing else is ever fetched, and no address comes from the page.
      GET    /bibles        what there is, and which are here ("app", "here" or "")
      GET    /bibles/<id>   that Bible
      POST   /bibles/<id>   download it
      DELETE /bibles/<id>   take a downloaded one off this computer                        */
-const BIBLES_URL = "https://github.com/mrlegacy29/lower-thirds-engine/releases/download/bibles-1/";
+const BIBLES_URL = "https://github.com/mrlegacy29/lower-thirds-engine/releases/download/bibles-2/";
 const BIBLE_ID = /^[a-z0-9][a-z0-9-]{1,23}$/, BIBLE_MAX = 8 * 1024 * 1024;
 function createBibles(o) {
   const base = o.url || BIBLES_URL, local = /^http:\/\/127\.0\.0\.1:\d+\//.test(base);   // (the tests' own server)
