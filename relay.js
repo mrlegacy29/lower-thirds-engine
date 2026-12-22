@@ -1005,11 +1005,16 @@ function createAtem(o) {
                 {do:"pj",host,port,data,pw}                   a projector (PJLink), which may want a password
                 {do:"http",url,method,body}
                 {do:"dmx",k,proto,host,uni,set:[[channel,value],...],ms}   and {do:"dmxoff",k}
+                {do:"listen",proto,uni}   a light desk that runs Shows; {do:"listenoff"}, {do:"listened"} (how it is)
    The answer is {ok:true,text} or {ok:false,error}, in words for the operator.
    Lights: Art-Net (UDP 6454) and streaming ACN, E1.31 (UDP 5568). A light node goes dark, or back to
    the desk, when it hears nothing for a few seconds, so what was sent last is sent again, all of the
    universe each time. A change fades from what the channels have now.
-   o: gearPorts {artnet,sacn} for the tests */
+   Listening: a port is only open while it is on. What the desk sends goes to the console in use (o.host)
+   as {type:"desk",all} (every channel: to begin with, and when it comes back after a silence, so nothing
+   is done for faders that were up already), then {type:"desk",ch:{channel:value}}, what changed.
+   Of two that send the same universe the first one counts, and what this app sends itself never does.
+   o: gearPorts {artnet,sacn} for the tests, host() */
 const gearHost = (h) => { h = String(h || ""); return h.length <= 253 && /^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*$/.test(h) ? h : ""; };
 const gearPort = (p) => Number.isInteger(p) && p > 0 && p < 65536 ? p : 0;
 function artnetPacket(uni, seq, d) { const b = Buffer.alloc(18 + 512); b.write("Art-Net\0", 0, "latin1"); b.writeUInt16LE(0x5000, 8); b.writeUInt16BE(14, 10); b[12] = seq; b[14] = uni & 255; b[15] = (uni >> 8) & 127; b.writeUInt16BE(512, 16); Buffer.from(d).copy(b, 18); return b; }
@@ -1018,6 +1023,12 @@ function sacnPacket(uni, seq, d, cid, end) {
   b.writeUInt16BE(0x7000 | 600, 38); b.writeUInt32BE(2, 40); b.write("Lower Thirds Engine", 44, "latin1"); b[108] = 100; b[111] = seq; b[112] = end ? 0x40 : 0; b.writeUInt16BE(uni, 113);
   b.writeUInt16BE(0x7000 | 523, 115); b[117] = 2; b[118] = 0xa1; b.writeUInt16BE(1, 121); b.writeUInt16BE(513, 123); Buffer.from(d).copy(b, 126); return b;
 }
+// what came in: {uni, d: the channels, end}, or null
+function artnetRead(b) { if (b.length < 20 || b.toString("latin1", 0, 8) !== "Art-Net\0" || b.readUInt16LE(8) !== 0x5000) return null; const n = Math.min(512, b.readUInt16BE(16), b.length - 18), d = Buffer.alloc(512); b.copy(d, 0, 18, 18 + n); return { uni: b[14] | ((b[15] & 127) << 8), d }; }
+function sacnRead(b) { if (b.length < 126 || b.toString("latin1", 4, 13) !== "ASC-E1.17" || b.readUInt32BE(18) !== 4 || b.readUInt32BE(40) !== 2 || b[117] !== 2 || b[125] !== 0 || b[112] & 0x80) return null; const n = Math.min(512, b.readUInt16BE(123) - 1, b.length - 126), d = Buffer.alloc(512); b.copy(d, 0, 126, 126 + Math.max(0, n)); return { uni: b.readUInt16BE(113), d, end: !!(b[112] & 0x40), cid: b.toString("hex", 22, 38) }; }
+// "Is anybody there?" (ArtPoll): many desks send only to what answers it
+function artnetHere(ip, uni) { const b = Buffer.alloc(239); b.write("Art-Net\0", 0, "latin1"); b.writeUInt16LE(0x2100, 8); ip.split(".").forEach((n, i) => { b[10 + i] = b[207 + i] = +n; }); b.writeUInt16LE(0x1936, 14); b[18] = (uni >> 8) & 127; b[19] = (uni >> 4) & 15; b[23] = 0xd0; b.write("Lower Thirds", 26, 17, "latin1"); b.write("Lower Thirds Engine: Shows", 44, 63, "latin1"); b.write("#0001 [0001] OK", 108, 63, "latin1"); b[173] = 1; b[174] = 0x80; b[182] = 0x80; b[190] = uni & 15; b[211] = 1; b[212] = 8; return b; }
+const ownIps = () => [].concat(...Object.values(require("os").networkInterfaces())).filter((a) => a && (a.family === "IPv4" || a.family === 4));
 function createGear(o) {
   const dgram = require("dgram"), cr = require("crypto"), ports = Object.assign({ artnet: 6454, sacn: 5568 }, o.ports), WAIT = o.wait || 4000, STEP = 25, AGAIN = 800, lit = new Map(), cid = cr.randomBytes(16);
   let sock = null, tick = null, shut = false; const say = (t) => Object.assign(new Error(t), { say: true });
@@ -1052,7 +1063,27 @@ function createGear(o) {
   }
   // the lights are the desk's again: for sACN it is said (three times, as the standard has it), Art-Net has no word for it
   function dark(k) { const u = lit.get(String(k || "")); if (!u) return Promise.resolve("Done"); lit.delete(String(k)); const d = u.to; return u.proto === "sacn" ? light(u, d, true).then(() => light(u, d, true)).then(() => light(u, d, true)).then(() => "Done") : Promise.resolve("Done"); }
+  /* ---- a light desk that runs Shows ---- */
+  const SILENT = o.silent || 3000; let ear = null, tEar = null, told = null;
+  const earSay = () => ({ on: !!ear, proto: ear ? ear.proto : "", uni: ear ? ear.uni : 0, from: ear && ear.last ? ear.from : "", err: ear ? ear.err : "", ip: ownIps().filter((a) => !a.internal).map((a) => a.address) });
+  function earTell(m) { const c = o.host && o.host(); if (!c) { told = null; return; } if (ear && ear.last && told !== c && !m.all) m = { all: ear.last.toString("base64") }; told = c; try { c.write("data: " + JSON.stringify(Object.assign({ type: "desk", s: earSay() }, m)) + "\n\n"); } catch (e) {} }
+  function heard(e, r, who) {
+    if (ear !== e || !r || r.uni !== e.uni) return; const now = Date.now(); if (e.who !== who && e.last) return; if (r.end) { if (e.last) { e.last = null; earTell({}); } return; }
+    e.at = now; const was = e.last; e.who = who; e.from = who.split(" ")[0]; e.last = r.d; if (!was) { e.ch = {}; return earTell({ all: r.d.toString("base64") }); }
+    let any = false; for (let i = 0; i < 512; i++) if (was[i] !== r.d[i]) { e.ch[i + 1] = r.d[i]; any = true; } if (any && !e.t) { const go = () => { e.t = null; if (ear !== e) return; const ch = e.ch; e.ch = {}; earTell({ ch }); }; e.t = setTimeout(go, 25); e.t.unref(); } }
+  function deaf() { const e = ear; ear = null; clearInterval(tEar); tEar = null; if (e) { clearTimeout(e.t); if (e.sock) try { e.sock.close(); } catch (x) {} } }
+  function listen(q) { const proto = q.proto === "sacn" ? "sacn" : "artnet", uni = Number(q.uni); if (!Number.isInteger(uni) || uni < (proto === "sacn" ? 1 : 0) || uni > (proto === "sacn" ? 63999 : 32767)) throw say("There is no such universe.");
+    if (ear && ear.proto === proto && ear.uni === uni && ear.sock) { told = null; if (ear.last) earTell({}); return Promise.resolve(""); } deaf();
+    const e = ear = { proto, uni, sock: null, last: null, from: "", who: "", at: 0, err: "", ch: {}, t: null }, s = dgram.createSocket({ type: "udp4", reuseAddr: true });
+    s.on("message", (b, w) => { const who = w.address + " " + w.port; if (sock && w.port === sock.address().port && ownIps().some((a) => a.address === w.address)) return;
+      if (proto === "sacn") { const r = sacnRead(b); if (r && r.cid !== cid.toString("hex")) heard(e, r, w.address + " " + r.cid); return; }
+      if (b.length >= 12 && b.toString("latin1", 0, 8) === "Art-Net\0" && b.readUInt16LE(8) === 0x2000) { const l = ownIps(), near = l.find((a) => !a.internal && a.address.split(".").slice(0, 3).join() === w.address.split(".").slice(0, 3).join()) || l.find((a) => a.address === w.address) || l.find((a) => !a.internal); if (near) try { s.send(artnetHere(near.address, uni), w.port, w.address, () => {}); } catch (x) {} return; }
+      heard(e, artnetRead(b), who); });
+    return new Promise((ok, no) => { let up = false; s.on("error", (x) => { if (e.sock === s) { e.sock = null; e.err = words(x); earTell({}); } try { s.close(); } catch (y) {} if (!up) { if (ear === e) deaf(); no(x.code === "EADDRINUSE" ? say("Another program on this computer has the lighting port to itself. Close it first.") : x); } });
+      s.bind(ports[proto], o.earHost, () => { up = true; if (ear !== e || shut) { try { s.close(); } catch (x) {} return ok(""); } e.sock = s; if (proto === "sacn") { const g = "239.255." + (uni >> 8) + "." + (uni & 255); ownIps().forEach((a) => { try { s.addMembership(g, a.address); } catch (x) {} }); }
+        tEar = setInterval(() => { if (ear === e && e.last && Date.now() - e.at > SILENT) { e.last = null; e.who = ""; earTell({}); } }, 500); tEar.unref(); s.unref(); ok(""); }); }); }
   function run(q) {
+    if (q.do === "listen") return listen(q).then(() => earSay()); if (q.do === "listenoff") { deaf(); return Promise.resolve(earSay()); } if (q.do === "listened") return Promise.resolve(earSay());
     if (q.do === "dmx") return dmx(q); if (q.do === "dmxoff") return dark(q.k); if (q.do === "http") return web(q);
     const host = gearHost(q.host), port = gearPort(q.port); if (!host) throw say("It has no address yet."); if (!port) throw say("It has no port yet.");
     const data = (Array.isArray(q.data) ? q.data : [q.data]).slice(0, 8).map((d) => Buffer.from(String(d || ""), "base64")).filter((b) => b.length); if (!data.length) throw say("There is nothing to send.");
@@ -1068,10 +1099,10 @@ function createGear(o) {
     if (req.method !== "POST") return json(405, { ok: false, error: "no such thing" });
     const parts = []; let n = 0; req.on("data", (c) => { n += c.length; if (n <= 65536) parts.push(c); });
     req.on("end", () => { let q = null; try { q = n > 65536 ? null : JSON.parse(Buffer.concat(parts).toString("utf8")); } catch (e) {} if (!q || typeof q !== "object") return json(400, { ok: false, error: "bad json" });
-      Promise.resolve().then(() => run(q)).then((text) => json(200, { ok: true, text: text || "" }), (e) => json(200, { ok: false, error: words(e) })); });
+      Promise.resolve().then(() => run(q)).then((text) => json(200, text && typeof text === "object" ? { ok: true, desk: text } : { ok: true, text: text || "" }), (e) => json(200, { ok: false, error: words(e) })); });
     return true;
   }
-  return { handle, run, close() { shut = true; clearTimeout(tick); lit.clear(); if (sock) { try { sock.close(); } catch (e) {} sock = null; } } };
+  return { handle, run, close() { shut = true; deaf(); clearTimeout(tick); lit.clear(); if (sock) { try { sock.close(); } catch (e) {} sock = null; } } };
 }
 
 /* WINDOWS OF OTHER PROGRAMS as a live input, "input:win:<id>": a call in Zoom, Teams or FaceTime,
@@ -1242,7 +1273,7 @@ function createServer(htmlFile, opts) {
   const planning = createPlanning({ file: opts.planningFile || path.join(path.dirname(bin.dir), "planning.json"), url: opts.planningUrl, second: opts.planningSecond });
   const wins = createWins({ file: opts.winsFile || path.join(path.dirname(bin.dir), "windows.json"), desk: opts.desk, port: () => { const a = server.address(); return (a && a.port) || 0; }, consoles: () => [...sseClients].filter((c) => c._role === "console"),
     look: opts.winLook, idle: opts.winIdle, hold: opts.winHold, first: opts.winFirst, dead: opts.winDead, still: opts.winStill });
-  const gear = createGear({ ports: opts.gearPorts, wait: opts.gearWait });
+  const gear = createGear({ ports: opts.gearPorts, wait: opts.gearWait, silent: opts.gearSilent, earHost: opts.gearEar, host: () => remote.host() });
   const atem = createAtem({ file: opts.atemFile || path.join(path.dirname(bin.dir), "atem.json"), port: opts.atemPort, silent: opts.atemSilent, again: opts.atemAgain, first: opts.atemFirst, host: () => remote.host(), consoles: () => [...sseClients].filter((c) => c._role === "console") });
   const online = createOnline({ file: opts.bibleKeysFile || path.join(path.dirname(bin.dir), "bible-keys.json"), esvUrl: opts.esvUrl, apiUrl: opts.apiBibleUrl, fumsUrl: opts.fumsUrl, quiet: opts.bibleQuiet, whole: opts.bibleWhole, taken: () => bibles.list().map((b) => b.id) });
   const bibles = createBibles({ packRoot: PACK_ROOT, dir: opts.biblesDir || path.join(path.dirname(bin.dir), "bibles"), url: opts.biblesUrl, more: () => online.list() });

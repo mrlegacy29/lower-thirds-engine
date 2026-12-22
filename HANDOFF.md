@@ -346,6 +346,19 @@ very first setup, on Windows. They are done. Don't follow them.
   **Keys**: `pplt.keys.v1` {map: {"Ctrl+Alt+K": action}}, this computer's own. `shKeyOf` names a key by its place when a modifier
   changes what it types. `shKeyNo` says why one can't be taken. The listener is on the window, so it comes before the page's own.
   Tests: `shows_equipment_test`, with pretend equipment on this computer. Never tried on real lights, a camera or a projector.
+- **1.66.0: what tells Shows when: timecode and a light desk (round 5, third part).** `lt.html` and `relay.js`.
+  **Timecode**: a presentation has `tc` {at, f, on}: at which time its timeline begins, in seconds, and the frame rate it was typed
+  with ("" = it had one). `shTc` is what comes in now: `shTcGot(s,f,df)` is the one way in, from `mtcReader` (MIDI's quarter
+  messages, inputs through `shGearMidi`) or `ltcReader` (the sound of it, in an AudioWorklet made from the function's own text, so
+  that function may use nothing from outside itself). Only one window reads it (the lock `lt-timecode`). A timeline that follows it
+  has `shTl.tc`: no sound of its own, its place set by `shTcGot`. 500 ms without timecode it stands still, after 6 s it lets go.
+  F1 while it runs: that presentation is left alone (`shTc.no`) until one of its slides is put up, the timecode has been away, or
+  it is another one's time. Of two that overlap, the one that began last. Where it comes from is this computer's own (`shUI.tc`).
+  **Light desk**: `POST /gear` {do:"listen", proto, uni}: relay.js opens the Art-Net or sACN port only while it is on, takes one
+  universe from one sender, and sends the console in use `desk` on the bus: first all 512 (what is up already does nothing), then
+  what changed. It passes over what this app sends itself. In the page `shDeskGot`: a channel is a button like a MIDI pad (`d<channel>`
+  in `pplt.midi.v1`), and six channels from `shUI.desk.at` pick by number (`DESK_NUMS`), 120 ms after they stand still.
+  Tests: `shows_timecode_test`, with timecode made in the test and a pretend desk. Never tried with real tracks or a real desk.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

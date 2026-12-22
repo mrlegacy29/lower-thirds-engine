@@ -1144,6 +1144,28 @@ It works on every page of the app, on this computer. A letter or a number on its
 uses (F1 to F4, F6, F7, Ctrl+C and the like) can't be taken. Yours are also in the list of shortcuts (press **?**). Right-click a
 macro, prop, message, timer or sound and choose **Key, button or pedal** to go straight to it.
 
+### Timecode: slides that follow the tracks
+
+If the band plays to tracks (Ableton, MultiTracks Playback, a recorder) and those send timecode, a song's slides can follow it.
+
+1. **Remote**, **Equipment**, **Timecode**: turn on **This computer follows timecode** and choose how it comes:
+   **MIDI (MTC)** and which input, or **Sound (LTC, SMPTE)** and which sound input and channel. A Mac asks once for the microphone.
+   The big clock runs when it arrives.
+2. Open the song, press **Timeline**, then **Timecode**. Type at what time it begins, or press **The time now**.
+3. Press **Record** and let the tracks play: go through the slides once. From then on they go up by themselves.
+
+- Jump in the tracks and the slides jump too. When the tracks stop, the slide stays.
+- Each song has a time of its own (01:00:00:00, 02:00:00:00...). When the next one's time comes, its slides take over.
+- The pause button beside the slides holds them while the tracks play on. F1 takes it all down, and it stays down.
+- The timeline's own sound isn't played while timecode runs: the tracks are what is heard.
+
+### A light desk that runs the slides
+
+**Remote**, **Equipment**, **Light desk**: turn it on, choose Art-Net or sACN and the universe, and send the desk's output to the
+address it shows. Then either press **Learn** beside anything a button can do and bring a channel up past half, or give it six
+channels in a row that pick by number: slide, playlist item, macro, look, prop and clear. What is up already when the desk is
+first heard does nothing. Use a universe the lights don't.
+
 ### Timelines: slides that follow a song or a recording
 
 For a song that plays from a track, or a reading with music: go through the slides once while it
