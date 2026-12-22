@@ -1001,9 +1001,9 @@
      it, what is next, and the editor and the looks on the right. Colour keeps its meaning: red
      is on air, amber is next, blue is what you are working on or staging. The greys are
      neutral here, so nothing tints the slides. */
-  #console-root.shows-v{--bg:#1A1A1C;--panel:#232326;--panel2:#2D2D31;--panel3:#3A3A40;--field:#161618;--line:#35353A;--line2:#48484F;
-    --ink:#EDEDEF;--muted:#A9A9B1;--faint:#7B7B84;--selbg:#22436F;--pvink:#A9D0FF;--pvline:#3A6FAE;
-    grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "shows"}
+  #console-root.shows-v,#console-root.sh-ed{--bg:#1A1A1C;--panel:#232326;--panel2:#2D2D31;--panel3:#3A3A40;--field:#161618;--line:#35353A;--line2:#48484F;
+    --ink:#EDEDEF;--muted:#A9A9B1;--faint:#7B7B84;--selbg:#22436F;--pvink:#A9D0FF;--pvline:#3A6FAE}
+  #console-root.shows-v{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "shows"}
   #console-root.shows-v .side,#console-root.shows-v .main{display:none}
   .shows{display:none}
   #console-root.shows-v .shows{grid-area:shows;display:grid;min-height:0;min-width:0;
@@ -1266,7 +1266,7 @@
   @container (max-width:600px){ .sh-size,.sh-run > .sh-chip{display:none} .sh-sh .sh-chip,.sh-sh .n{display:none} .v-table .sh-tile{grid-template-columns:22px var(--tz,80px) minmax(0,1fr) auto} .v-table .sh-tile .gn,.v-table .bn,.v-table .nt,.v-table .sh-tile .lb{display:none} }
   .sh-toast{position:absolute;left:50%;bottom:64px;z-index:30;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:min(560px,calc(100% - 32px));
     padding:9px 10px 9px 14px;border:1px solid var(--line2);border-radius:10px;background:var(--panel3);color:var(--ink);font-size:13px;line-height:1.4;box-shadow:0 12px 34px rgba(0,0,0,.42)}
-  .sh-toast.warn{border-color:var(--standby)}
+  .sh-toast.warn{border-color:var(--standby)} #console-root.sh-ed>.sh-toast{position:fixed;bottom:28px}
   .sh-toast .btn{flex:none}
   .sh-toast .sh-tx{flex:none;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);font-size:17px;line-height:1}
   .sh-toast .sh-tx:hover{color:var(--ink);background:var(--panel2)}
@@ -1451,6 +1451,30 @@
   .sh-pop .ph{font-size:12.5px;font-weight:700;margin-bottom:4px}
   .sh-edbar{grid-area:tabs;display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px 12px;border-radius:10px;
     background:var(--selbg);border:1px solid var(--pvline);font-size:13px}
+  /* the slide editor: the slides down the left, the one being designed large, its controls right */
+  #console-root.sh-ed{grid-template-columns:228px minmax(0,1fr) 392px;grid-template-rows:52px auto minmax(0,1fr);grid-template-areas:"head head head" "ebar ebar ebar" "estrip main side"}
+  #console-root.sh-ed .side{border-right:0;border-left:1px solid var(--line)}
+  #console-root.sh-ed .sidetabs,#console-root.sh-ed .pgcol,#console-root.sh-ed .main>*:not(.mons):not(.sh-ef):not(.alertstack):not(#opTake){display:none!important}
+  #console-root.sh-ed .main{grid-template-columns:minmax(0,1fr);grid-template-areas:"pv" "eform" "msg" "alert";grid-template-rows:auto auto auto minmax(0,1fr);padding:14px 22px 0}
+  #console-root.sh-ed .pvcol{width:100%;max-width:calc((100vh - 390px)*16/9);min-width:min(420px,100%);margin:0 auto} #console-root.sh-ed .pvcol .monitor{max-width:none}
+  #console-root.sh-ed .montitle.pv .lamp,#console-root.sh-ed .montitle.pv .ms,#console-root.sh-ed .elrow .lchip,#console-root.sh-ed .elrow .lopts{display:none}
+  #console-root.sh-ed .elrow::before{display:none}
+  .sh-eb{grid-area:ebar;display:flex;align-items:center;gap:4px;padding:4px 12px;background:linear-gradient(#2A2A2E,#232327);border-bottom:1px solid var(--line);min-width:0;overflow-x:auto}
+  .sh-eb .et{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:300px;padding:0 14px 0 4px} .sh-eb .et b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-eb .et span{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .sh-eb .sp{flex:1} .sh-eb .seg{margin:0 10px;flex:none} .sh-eb .seg button{padding:0 14px;white-space:nowrap} .sh-eb .btn{flex:none} .sh-eb .vr{width:1px;height:30px;background:var(--line2);margin:0 6px;flex:none} .sh-eb .sh-tb{flex:none}
+  .sh-es{grid-area:estrip;display:flex;flex-direction:column;min-height:0;background:var(--panel);border-right:1px solid var(--line)}
+  .sh-es .el{flex:1;min-height:0;overflow:auto;padding:4px 12px 14px} .sh-es .ef{padding:9px 12px;border-top:1px solid var(--line)} .sh-es .ef .btn{width:100%}
+  .sh-eg{display:flex;align-items:center;gap:7px;margin:12px 0 7px;font-size:12px;font-weight:650} .sh-eg i{width:9px;height:9px;border-radius:3px;flex:none}
+  .sh-et{display:block;width:100%;padding:0;margin:0 0 9px;border:0;border-radius:8px;background:none;text-align:left;box-shadow:0 0 0 1px var(--line2);overflow:hidden;position:relative}
+  .sh-et .sh-th{display:block;width:100%;aspect-ratio:16/9;border-radius:0} .sh-et .en{display:flex;gap:6px;padding:4px 8px;font-size:11px;color:#fff;font-weight:650} .sh-et .en .ow{margin-left:auto;font-weight:550;opacity:.9}
+  .sh-et:hover{box-shadow:0 0 0 1px var(--muted)} .sh-et.on{box-shadow:0 0 0 2.5px var(--accent)} .sh-et.off .sh-th{opacity:.4} .sh-et.air::after{content:"";position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--live);box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+  .sh-ef{grid-area:eform;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr);gap:4px 18px;width:100%;max-width:calc((100vh - 390px)*16/9);min-width:min(420px,100%);margin:2px auto 14px} .sh-ef textarea{min-height:92px;font-size:15px} .sh-ef .acts{margin-top:8px}
+  .sh-ew{display:none;grid-column:1/-1;grid-row:3;min-height:0;overflow:auto;padding:8px 0 80px;background:var(--bg)} #console-root.sh-ed.sh-words .sh-ew{display:block} #console-root.sh-ed.sh-words .side,#console-root.sh-ed.sh-words .main,#console-root.sh-ed.sh-words .sh-es{display:none}
+  .sh-ew .wi{max-width:920px;margin:0 auto;padding:0 20px} .sh-ew .wh{color:var(--muted);font-size:12.5px;margin:10px 0 2px}
+  .sh-wg{display:flex;align-items:center;gap:8px;margin:20px 0 8px;font-weight:650;font-size:14px} .sh-wg i{width:11px;height:11px;border-radius:3px}
+  .sh-wr{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;align-items:start;margin-bottom:8px;border-left:3px solid var(--gc,#6E7B8B);padding-left:12px} .sh-wr .sh-et{margin:0} .sh-wr textarea{min-height:107px;font-size:16.5px;line-height:1.45;resize:none;overflow:hidden;background:var(--field)}
+  .sh-eb .on2{color:#fff} .sh-tp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-height:min(60vh,460px);overflow:auto;padding:2px} .sh-tp button{display:block;padding:0;border:0;border-radius:8px;background:none;overflow:hidden;box-shadow:0 0 0 1px var(--line2);text-align:left} .sh-tp button.on{box-shadow:0 0 0 2.5px var(--accent)} .sh-tp button:hover{box-shadow:0 0 0 1px var(--muted)} .sh-tp .sh-th{display:block;width:100%;aspect-ratio:16/9;border-radius:0;--k:.075} .sh-tp .nm{display:block;padding:5px 8px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-pop.wide{width:470px;max-width:calc(100vw - 16px)}
+  @media(max-width:1000px){ #console-root.sh-ed{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto;grid-template-areas:"head" "ebar" "estrip" "main" "side"} .sh-es .el{display:flex;gap:10px;overflow-x:auto} .sh-es .el>*{flex:0 0 150px} .sh-es .sh-eg{flex:none} .sh-ef{grid-template-columns:minmax(0,1fr)} .sh-wr{grid-template-columns:minmax(0,1fr)} }
   .sh-edbar b{color:var(--pvink)}
   .sh-edbar .sp{flex:1}
 </style>
@@ -6507,6 +6531,7 @@ function createStage(scaler,opts){
       if(d.type==="scripture"){ if(d.source.requireRef!==false && !L.ref) return null;
         return {ref:L.ref,body:L.body,translation:L.translation}; }
       if(d.type==="reference"){ if(!L.ref) return null; return {ref:L.ref,translation:L.translation}; }
+      if(d.type==="text"&&d.source.part){ const w=wordsPart(L.rawText,d.source.part); return w?{text:w,tick:!!L.tick}:null; }
       if(d.type==="text"){ return L.tick?{text:L.rawText||" ",tick:true}:{text:L.rawText}; }
       if(d.type==="name"){ const ls=(L.rawText||"").split("\n").map(s=>s.trim()).filter(Boolean);
         return {name:ls[0]||"",title:ls.slice(1).join("  \u00b7  ")}; }
@@ -7826,6 +7851,8 @@ function refSpot(th,text){
   const size=Math.round(Math.max(26,t.size*.6)), rh=Math.round(size*1.35), gap=Math.round(t.size*.35);
   if(L.h-2*t.padY-rh-gap<Math.max(t.size*t.lh,3*40*t.lh)) return null;      // (40: the smallest themeElement goes)
   return {ref:m.ref,body:m.body,size,at:{x:L.x,y:L.y+(m.above?rh+gap:0),w:L.w,h:L.h-rh-gap},box:{x:L.x,y:m.above?L.y+t.padY:L.y+L.h-t.padY-rh,w:L.w,h:rh}}; }
+// a text layer set to Live can have a part of the slide: just the reference line, or the words without it (source.part)
+function wordsPart(t,part){ t=String(t||""); if(part!=="ref"&&part!=="body") return t; const m=bibRefLine(t); return m?(part==="ref"?m.ref:m.body):part==="ref"?"":t; }
 // layers of a slide's (or a prop's) own; a layer set to Live says the slide's words
 function ownLayers(out,layers,text,id,z){
   layers.forEach((d,i)=>{ if(!d||!d.type) return;
@@ -7834,7 +7861,7 @@ function ownLayers(out,layers,text,id,z){
     if(e.source&&e.source.kind==="live"){ e.source={kind:"manual"};
       const t=String(text||""), c=e.content=Object.assign({},e.content||{});
       if(text==null){}                        // no slide behind it: what the layer itself says
-      else if(e.type==="text") c.text=t; else if(e.type==="scripture"){ const sc=parseScripture(t)||{}; c.ref=sc.ref||""; c.body=sc.body||t; c.translation=sc.translation||""; }
+      else if(e.type==="text") c.text=wordsPart(t,d.source.part); else if(e.type==="scripture"){ const sc=parseScripture(t)||{}; c.ref=sc.ref||""; c.body=sc.body||t; c.translation=sc.translation||""; }
       else if(e.type==="name"){ const ls=t.split("\n"); c.name=ls[0]||""; c.title=ls.slice(1).join("  \u00b7  "); } }
     out.push(e); });
 }
@@ -8283,6 +8310,9 @@ const TIP_RAW={
   "Source = Live (mirror current verse)":"Shows the reference of the verse that is live in ProPresenter.",
   "Source = Live (current slide lines)":"Fills the name and the title from the first two lines of ProPresenter's live slide.",
   "Source = Live (raw current slide)":"Shows ProPresenter's live slide exactly as it is.",
+  "Source = The slide's words":"Says what this slide says, and changes when its words do.",
+  "Source = Its own":"Words that are only in this layer, typed below.",
+  "Which words":"All of the slide's words, or just a Bible verse or its reference.",
   "Only show on scripture slides (needs reference)":"Puts this layer up only when the live slide has a Bible reference, so song lyrics never land in the scripture graphic.",
   "Show translation tag (KJV, NIV…)":"Shows the Bible version (KJV, NIV…) with the reference.",
   "Show translation tag":"Shows the Bible version (KJV, NIV…) with the reference.",
@@ -8988,6 +9018,8 @@ function startTipBubble(){
     let x=r.left+r.width/2-b.width/2; x=Math.max(6,Math.min(x,vw-b.width-6));
     let y=r.bottom+8; if(y+b.height>vh-6) y=r.top-b.height-8;
     box.style.left=Math.round(x)+"px"; box.style.top=Math.round(Math.max(6,y))+"px";
+    // never on top of an open menu
+    if([...document.querySelectorAll(".ctx-menu,.sh-pop")].some(m=>{ if(m.contains(n)) return false; const q=m.getBoundingClientRect(); return x<q.right&&x+b.width>q.left&&y<q.bottom&&y+b.height>q.top; })) box.classList.remove("on");
   }
   function arm(n,ms){ hide(); cur=n; park(n); tm=setTimeout(()=>show(n),ms); }
   document.addEventListener("pointerover",(e)=>{
@@ -9114,7 +9146,7 @@ if(!isOutput){
   // a slide being designed on Preview (Shows: Design in Builder), with the look it stands in for
   var shLayerEdit=null;
   function savePreview(){ if(_pvMute) return;
-    if(shLayerEdit){ histNote(); if(typeof updateTakeState==="function") updateTakeState(); return; }     // the saved Preview stays the look
+    if(shLayerEdit){ histNote(); if(typeof updateTakeState==="function") updateTakeState(); shEdSoon(); return; }     // the saved Preview stays the look
     if(remote) compKeepLocal(); else lsSet(LS_PREVIEW,preview);
     histNote(); if(typeof updateTakeState==="function")updateTakeState();
     if(comp){ if(remote) comp.viewChanged(); else comp.ownChanged(); } }
@@ -10097,7 +10129,7 @@ if(!isOutput){
     _lastLive={seen:true,data:liveData,blank:blankSlide};
     const _tx=signals&&signals.tx;            // a Shows slide brings its transition
     pgStage.setLive(liveData,blankSlide,_tx); setTally({el:$("pgTitle")}, !!liveData||showsBgOnAir()||showsTopOnAir());
-    if(liveMode&&!showsTakePending()){ pvStage.setLive(liveData,blankSlide,_tx); setTally(pvMonTally,!!liveData); }
+    if(shLayerEdit) shEdShow(); else if(liveMode&&!showsTakePending()){ pvStage.setLive(liveData,blankSlide,_tx); setTally(pvMonTally,!!liveData); }
     if(sc&&sc.ref)pushLog(sc.ref,sc.translation);                // log AFTER setLive (clean exclude-live)
     // On any clear the running list empties; the header stays through a Clear Slide and hides
     // on a Clear All (full clear) so nothing floats on air. On PP 21.2 the discriminator is
@@ -12695,7 +12727,11 @@ if(!isOutput){
     return el("div",null,[el("label",{class:"fld",text:label}),seg]); }
   // Which live slide a live-fed layer follows: either (the most recent wins), only
   // ProPresenter's, or only a Shows slide (the Shows view)
+  const srcNames=(l)=>!shLayerEdit?l:l.map(([v])=>[v,v==="live"?"The slide's words":"Its own"]);
   function feedRow(d,onCh){ if(!d.source||d.source.kind!=="live") return null;
+    if(shLayerEdit){ if(d.type!=="text"||shLayerEdit.prop) return null;
+      const r=rowSelect("Which words",d.source.part||"",[["","All of them"],["ref","Only the reference (John 3:16)"],["body","Without the reference"]],(v)=>{ if(v) d.source.part=v; else delete d.source.part; onCh(); });
+      r.title="On a Bible slide the verse and its reference can each have a layer of their own"; return r; }
     const r=rowSelect("Fed by",d.source.feed||"auto",[["auto","Any live slide"],["pp","ProPresenter only"],["shows","Shows only"]],(v)=>{ d.source.feed=v; onCh(); });
     r.title="Where this layer's words come from: the slide on air from ProPresenter or from Shows (whichever went live last), or only one of them";
     return r; }
@@ -13746,7 +13782,7 @@ if(!isOutput){
     const t=d.type, st=d.style, c=d.content;
     if(t==="scripture"){
       return group("Content",[
-        rowSeg("Source",d.source.kind,[["live","Live slide"],["manual","Manual text"]],(v)=>{d.source.kind=v;onCh();renderPanels();}),
+        rowSeg("Source",d.source.kind,srcNames([["live","Live slide"],["manual","Manual text"]]),(v)=>{d.source.kind=v;onCh();renderPanels();}),
         feedRow(d,onCh),
         d.source.kind==="live"?rowToggle("Only show on scripture slides (needs reference)",d.source.requireRef!==false,(v)=>{d.source.requireRef=v;onCh();}):null,
         rowToggle("Show translation tag (KJV, NIV\u2026)",d.showTr!==false,(v)=>{d.showTr=v;onCh();}),
@@ -13761,7 +13797,7 @@ if(!isOutput){
     }
     if(t==="reference"){
       return group("Content",[
-        rowSeg("Source",d.source.kind,[["live","Live (mirror current verse)"],["manual","Manual"]],(v)=>{d.source.kind=v;onCh();renderPanels();}),
+        rowSeg("Source",d.source.kind,srcNames([["live","Live (mirror current verse)"],["manual","Manual"]]),(v)=>{d.source.kind=v;onCh();renderPanels();}),
         feedRow(d,onCh),
         rowToggle("Show translation tag",d.showTr!==false,(v)=>{d.showTr=v;onCh();}),
         d.source.kind==="manual"?rowText("Reference",c.ref,(v)=>{c.ref=v;onCh();}):null,
@@ -13841,7 +13877,7 @@ if(!isOutput){
     }
     if(t==="name"){
       return group("Content",[
-        rowSeg("Source",d.source.kind,[["manual","Manual"],["live","Live (current slide lines)"]],(v)=>{d.source.kind=v;onCh();renderPanels();}),
+        rowSeg("Source",d.source.kind,srcNames([["manual","Manual"],["live","Live (current slide lines)"]]),(v)=>{d.source.kind=v;onCh();renderPanels();}),
         feedRow(d,onCh),
         d.source.kind==="manual"?rowText("Name",c.name,(v)=>{c.name=v;onCh();}):null,
         rowText("Title / role",c.title,(v)=>{c.title=v;onCh();}),
@@ -13855,7 +13891,7 @@ if(!isOutput){
     }
     if(t==="text"){
       return group("Content",[
-        rowSeg("Source",d.source.kind,[["manual","Manual"],["live","Live (raw current slide)"]],(v)=>{d.source.kind=v;onCh();renderPanels();}),
+        rowSeg("Source",d.source.kind,srcNames([["manual","Manual"],["live","Live (raw current slide)"]]),(v)=>{d.source.kind=v;onCh();renderPanels();}),
         feedRow(d,onCh),
         d.source.kind==="manual"?rowArea("Text",c.text,(v)=>{c.text=v;onCh();}):null,
         typeGroup("Text style",st.text,onCh)
@@ -15212,7 +15248,7 @@ if(!isOutput){
     const root=$("console-root"); if(root) root.classList.toggle("remote",!!remote);
     { const pt=document.querySelector(".montitle.pv .mt"), ps=document.querySelector(".montitle.pv .ms"),
             gt=document.querySelector("#pgTitle .mt"), gs=document.querySelector("#pgTitle .ms");
-      if(pt) pt.textContent=remote?"Preview \u00b7 "+remote.name:"Preview";
+      if(pt) pt.textContent=remote?"Preview \u00b7 "+remote.name:shLayerEdit&&shLayerEdit.here?"Slide":"Preview";
       if(ps) ps.textContent=remote?"editing it from here":"";
       if(gt) gt.textContent=remote?"Program \u00b7 "+remote.name:"Program";
       if(gs) gs.textContent=remote?(compOnline(remote.dev)?"live on its OBS":"offline"):""; }
@@ -16640,7 +16676,7 @@ if(!isOutput){
   function blankLook(){ const c=defaultConfig(); c.elements=[]; return c; }
   function setView(m){
     if(m!=="shows") m="builder";          // also a computer last left on Showcaller or Simple, which are gone
-    if(m!=="builder"&&shLayerEdit) shLayersDone(true,true);
+    if(shLayerEdit&&(m!=="builder"||shEdOn())) shLayersDone(true,true);
     viewMode=m; lsSet(LS_VIEW,m);
     const root=$("console-root");
     root.classList.toggle("shows-v",m==="shows");
@@ -16785,7 +16821,7 @@ if(!isOutput){
         list.forEach((x,n)=>{ if(at.has(x.id)) return; let p=-1; for(let j=n-1;j>=0&&p<0;j--) p=out.indexOf(list[j]); out.splice(p+1,0,x); });   // one the step never knew stays by its neighbor
         list.length=0; out.forEach(x=>list.push(x)); }
     });
-    shSnapAll(); shToastGone(); shPosSync(); shSave(); shLiveText(); shRender(); return true;
+    shSnapAll(); shToastGone(); shPosSync(); shSave(); shLiveText(); if(shEdOn()) shEdPulled(); else shRender(); return true;
   }
   document.addEventListener("pointerdown",()=>{ shHist.merge=""; },true);
   /* Makes cur say what next says, keeping the objects themselves (and, in a list, the entries
@@ -16914,7 +16950,7 @@ if(!isOutput){
     pgStage.setShow(showFor(st,main,src,program,tx));
     paintAir(); if($("pgTitle")) $("pgTitle").classList.toggle("on",_slideOnAir||showsBgOnAir()||showsTopOnAir());
     try{ paintPPAlert(); }catch(e){}       // the not-answering bar offers Take down only for ProPresenter's slide
-    if(!shLive.pend) pvStage.setShow(liveMode?showFor(st,main,src,preview,tx):{src:"pp",own:false,layers:[],timers:shTmOut()});
+    if(!shLive.pend&&!shLayerEdit) pvStage.setShow(liveMode?showFor(st,main,src,preview,tx):{src:"pp",own:false,layers:[],timers:shTmOut()});
     shPaintLive();
   }
   // ProPresenter took over (it moved to another slide or cleared): say so to every output, so
@@ -17390,7 +17426,7 @@ if(!isOutput){
   function shToastGone(){ const t=$("shToast"); if(t&&t._undo) t.remove(); }
   function shToast(msg,opt){
     opt=opt||{};
-    const mid=shRoot&&viewMode==="shows"?shRoot.querySelector(".sh-mid"):null;
+    const mid=shEdOn()?$("console-root"):shRoot&&viewMode==="shows"?shRoot.querySelector(".sh-mid"):null;
     if(!mid){ try{ takeNote(msg); }catch(e){} return; }
     const was=$("shToast"); if(was) was.remove();
     const t=el("div",{class:"sh-toast"+(opt.warn?" warn":""),id:"shToast",role:opt.warn?"alert":"status"},[el("span",{text:msg})]);
@@ -17435,6 +17471,8 @@ if(!isOutput){
     edit:'<path d="M3 13l.6-2.800L10.700 3.100a1 1 0 0 1 1.400 0l.8.8a1 1 0 0 1 0 1.400L5.800 12.400z"/>',
     macro:'<path d="M9 1.800L3.400 9h4.200L7 14.200 12.600 7H8.400z"/>',
     note:'<path d="M6 11.800V3.400l7-1.400v8.200"/><circle cx="4.300" cy="11.800" r="1.700"/><circle cx="11.300" cy="10.200" r="1.700"/>',
+    shape:'<rect x="2" y="2.600" width="8" height="7" rx="1.2"/><circle cx="10.600" cy="10.200" r="3.600"/>', copy:'<rect x="5.600" y="5.600" width="8" height="8" rx="1.2"/><path d="M3.600 10.400H3A.8.8 0 0 1 2.200 9.600V3A.8.8 0 0 1 3 2.200h6.600a.8.8 0 0 1 .8.8v.6"/>',
+    qr:'<path d="M2.400 2.400h4v4h-4zM9.600 2.400h4v4h-4zM2.400 9.600h4v4h-4zM9.800 9.800h1.200v1.200H9.800zM12.400 12.400h1.200v1.200h-1.200zM12.600 9.800h1M9.800 12.800v.8"/>', undo:'<path d="M5.600 3L2.600 6l3 3M2.800 6h6.400a3.600 3.600 0 0 1 0 7.200H7"/>', redo:'<path d="M10.400 3l3 3-3 3M13.200 6H6.800a3.600 3.600 0 0 0 0 7.200H9"/>',
     small:'<rect x="4.6" y="5.4" width="6.8" height="5.2" rx="1"/>', big:'<rect x="1.8" y="3.2" width="12.4" height="9.6" rx="1.2"/>'
   };
   function shSvg(n){ return ICONS[n]?svg(n):'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+(SH_ICONS[n]||"")+'</svg>'; }
@@ -17491,9 +17529,13 @@ if(!isOutput){
     if(b.mediaSrc&&!(lite&&b.mediaSrc.length>300000)&&!/^input:/.test(b.mediaSrc)&&!isVideoSrc(b.mediaSrc,b.mediaType)) n.style.background=shCssUrl(b.mediaSrc)+" center/cover";
     else if(b.style&&b.style!=="minimal") n.style.background=hexA(b.fill1||"#000",b.opacity==null?1:b.opacity);
     const live=d.source&&d.source.kind==="live";
-    const w=live?text:(c.text||c.body||c.name||c.title||"");
-    if(w) n.textContent=String(w).slice(0,200);
+    let w=live?(d.type==="text"&&d.source.part?wordsPart(text,d.source.part):text):(c.text||c.body||c.name||c.title||""); if(w&&hasShowTok(w)) w=showTokens(w,shTmOut(),Date.now());
     const st=(d.style&&(d.style.text||d.style.body||d.style.name))||{};
+    if(d.type==="text"&&!lite){ const px=+b.padX||0, py=+b.padY||0, cw=st.upper?.66:.52, W=Math.max(60,L.w-2*px), H=Math.max(30,L.h-2*py), ls=String(w||"").split("\n").map(x=>x.length), lh=+st.lh||1.2; let size=+st.size||48;
+      for(;size>14;size-=2){ const per=Math.max(1,Math.floor(W/(size*cw+(+st.letter||0)))); if(ls.reduce((k,l)=>k+Math.max(1,Math.ceil(l/per)),0)*size*lh<=H*1.04) break; }
+      const t=el("div",{class:"sh-tlw",text:String(w||"").slice(0,600)}), al=b.align||"center", va=b.valign||"center"; Object.assign(n.style,{display:"flex",padding:py+"px "+px+"px",alignItems:va==="top"?"flex-start":va==="bottom"?"flex-end":"center",justifyContent:al==="left"?"flex-start":al==="right"?"flex-end":"center",overflow:"hidden"});
+      Object.assign(t.style,{fontFamily:st.font||"",fontWeight:st.weight||"",fontSize:size+"px",lineHeight:String(lh),letterSpacing:(+st.letter||0)+"px",textAlign:al,color:st.color||"#fff",textTransform:st.upper?"uppercase":"",fontStyle:st.italic?"italic":"",whiteSpace:"pre-wrap",textShadow:st.shadow?"0 4px 14px rgba(0,0,0,.6)":""}); if(w) n.append(t); return n; }
+    if(w) n.textContent=String(w).slice(0,200); else if(d.type==="qr"||d.type==="clock"){ n.textContent=d.type==="qr"?"QR":"0:00"; if(d.type==="qr") Object.assign(n.style,{background:"#fff",color:"#111",display:"grid",placeItems:"center"}); }
     if(st.color) n.style.color=st.color; if(st.size) n.style.fontSize=Math.min(160,+st.size||48)+"px";
     return n;
   }
@@ -17519,7 +17561,7 @@ if(!isOutput){
     shUI.sel=f?f.s.id:""; shUI.at=f?f.i:0; }
   function shRender(){ if(!shRoot||viewMode!=="shows") return; shFixUI(); shRenderLib(); shRenderMid(); shRenderRight(); }
   // after a sync: everything but the field or list the operator is in the middle of
-  function shRenderSoft(){ if(!shRoot||viewMode!=="shows") return;
+  function shRenderSoft(){ if(shEdOn()){ shEdPulled(); return; } if(!shRoot||viewMode!=="shows") return;
     const a=document.activeElement, busy=a&&shRoot.contains(a)&&/^(input|textarea|select)$/i.test(a.tagName);
     const grid=$("shGrid"), insp=$("shInsp"), run=$("shRun");
     shFixUI();
@@ -17573,8 +17615,9 @@ if(!isOutput){
     bar.append(
       el("div",{class:"tg"},[
         b("shFindBtn","search","Search","Find a song, reading or announcement by its name or its words ("+shKey("F")+")",()=>shQuickOpen()),
+        b("shEditBtn","edit","Edit","Design the open presentation's slides, or edit all its words ("+shKey("E")+")",()=>shEdOpen()),
         b("shTextBtn","text","Text","Type the selected slide's words",()=>shEditWords()),
-        b("shThemeBtn","theme","Theme","How the open presentation's slides look on a screen that draws them full screen",(e)=>shMenuAt(e.currentTarget,shThemeMenu(shPres(shUI.pres)))),
+        b("shThemeBtn","theme","Theme","How the open presentation's slides look on a screen that draws them full screen",(e)=>shThemePop(e.currentTarget,shPres(shUI.pres))),
         b("shBibBtn","book","Bible",SERVED?"Look up a verse or a passage and put it up ("+shKey("B")+")":"The Bible needs the app",()=>shBibToggle())]),
       el("span",{class:"sp"}),tm,el("span",{class:"sp"}),
       el("div",{class:"tg"},[
@@ -18476,7 +18519,7 @@ if(!isOutput){
     const s=e.s;
     return [{label:"Put it on air",run:()=>shGo(p.id,e.i,Object.assign(shOpenCtx(),{now:true}))},
       {label:"Show it on Preview",title:"Take sends it",run:()=>{ if(!shUI.clickPv) shSetClick(true); shStage(p,e.i,shOpenCtx()); }},
-      "-",{label:"Edit its words",run:()=>{ shUI.insp="slide"; shSaveUI(); shUI.sel=s.id; shUI.at=e.i; shRenderRight(); setTimeout(()=>{ const ta=$("shText"); if(ta) ta.focus(); },20); }},
+      "-",{label:"Edit slide\u2026",title:"Design it: words, shapes, pictures, timers",run:()=>shEdOpen(s.id)},{label:"Edit all the words\u2026",title:"The whole presentation on one page",run:()=>shEdOpen(s.id,true)},{label:"Edit its words",run:()=>{ shUI.insp="slide"; shSaveUI(); shUI.sel=s.id; shUI.at=e.i; shRenderRight(); setTimeout(()=>{ const ta=$("shText"); if(ta) ta.focus(); },20); }},
       {label:"Insert a slide after",run:()=>shAddSlide(p,s.id)},
       {label:"Duplicate",run:()=>{ const c=normSlide(JSON.parse(JSON.stringify(s))); c.id=shId("s"); shEdit(()=>{ e.g.slides.splice(e.g.slides.indexOf(s)+1,0,c); }); shShow(p,c.id); }},
       {label:"Split at each blank line",disabled:!/\n\s*\n/.test(s.text),run:()=>{ const parts=s.text.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
@@ -18995,6 +19038,7 @@ if(!isOutput){
     const nl=(s.layers||[]).length, set=(els)=>{ shEdit(()=>{ s.layers=els&&els.length?els:null; }); shRenderRight(); shRepaintTile(p,s); shLiveText(); };
     const looks=presets.folders.filter(f=>(f.items||[]).length);
     const lay=el("div",{class:"acts"},[
+      el("button",{type:"button",class:"btn tiny primary",id:"shEdSlide",text:"Edit slide",title:"Design it here: words, shapes, pictures, timers",onclick:()=>shEdOpen(s.id)}),
       el("button",{type:"button",class:"btn tiny",text:nl?"Edit in Builder":"Design in Builder",title:"Open its layers in Builder with every tool the lower thirds have; Save brings them back",onclick:()=>shEditLayers(p,s)}),
       el("button",{type:"button",class:"btn tiny",text:"Copy from",title:"Take layers from Preview or from a saved look",onclick:(e)=>shMenuAt(e.currentTarget,[
         {label:"Preview's layers",disabled:!(preview.elements||[]).length,run:()=>set(clone(preview.elements||[]))}].concat(looks.length?["-"]:[],looks.map(f=>({label:f.name||"Looks",sub:f.items.map(it=>({label:it.name||"Look",run:()=>{ const c=it.config||it; set(clone((c&&c.elements)||[])); }}))}))))}),
@@ -19115,33 +19159,166 @@ if(!isOutput){
   function shEditProp(p){
     let els=p.layers; if(!els){ const out=[]; propLayers(out,p,0); els=out.map((d,i)=>{ const c=clone(d); c.id=shId("e"); c.layer=i; c.clearImmune=false; c.source={kind:"manual"}; return c; }); }
     shEditLayers({id:"",name:p.name,prop:p.id},{id:"",layers:els}); }
-  function shEditLayers(p,s){
+  // the layers a slide starts from: its own, or what the theme makes of its words, so nothing moves when it is opened
+  function shEdStart(p,s){
+    if(s.layers&&s.layers.length) return clone(s.layers);
+    const out=[], th=shTheme(p.theme)||{}; themedSlide(out,{text:s.text.trim()?s.text:"Words",kind:p.kind==="scripture"?"scripture":"",themeObj:th},{},{},"",0,true);
+    return out.filter(x=>x.id==="text"||x.id==="ref").map((x,i,all)=>{ const c=clone(x), ref=x.id==="ref"; c.id=shId("e"); c.name=ref?"Reference":"Slide words"; c.layer=50+i; c.clearImmune=false; c.source={kind:"live"}; if(all.length>1) c.source.part=ref?"ref":"body"; c.content={text:""}; return c; }); }
+  function shEditLayers(p,s,here){
     if(shLayerEdit) return;
     if(remote){ shToast("Go back to this computer's own tab first: a slide is designed on its Preview.",{warn:true}); return; }
     const look=clone(preview), sel=selectedId, hist=histSave();
-    const els=clone(s.layers&&s.layers.length?s.layers:[]);
-    if(!els.length){ const t=createElement("text"); t.name="Slide words"; t.source={kind:"live"}; t.layout={x:160,y:380,w:1600,h:320}; els.push(t); }
     // from here Preview holds the slide: its saved copy stays the look (savePreview), and it has an Undo of its own
-    shLayerEdit={pres:p.id,slide:s.id,prop:p.prop||"",preview:look,selected:sel,hist,from:JSON.stringify(els)};
-    preview.elements=els; selectedId=els[0]?els[0].id:null;
-    applyPreview(); renderPanels(); histReset(); setView("builder");
+    const L={pres:p.id,slide:s.id,prop:p.prop||"",preview:look,selected:sel,hist,from:""};
+    setView("builder"); shLayerEdit=L; if(sideTab!=="layers") setSideTab("layers");
+    if(here&&!p.prop){ L.here=true; lsSet(LS_VIEW,"shows"); $("console-root").classList.add("sh-ed"); const vs=$("viewSwitch"); if(vs) [...vs.querySelectorAll("button")].forEach(b=>b.classList.toggle("on",b.dataset.view==="shows")); shEdBuild(); shEdPut(p,s); shScaleMons(); return; }
+    shEdPut(p,s);
     const bar=el("div",{class:"sh-edbar",id:"shEdBar"},[el("span",null,[el("b",{text:p.prop?"Designing a prop":"Designing a slide"})," \u2014 "+p.name+(p.prop?".":". A layer set to Live shows the slide's words.")]),el("span",{class:"sp"}),
       el("button",{type:"button",class:"btn sm",text:"Cancel",title:"Put the look back on Preview and leave the "+(p.prop?"prop":"slide")+" as it was",onclick:()=>shLayersDone(false)}),
       el("button",{type:"button",class:"btn sm primary",text:p.prop?"Save the prop":"Save to slide",title:"Keep these layers and go back to Shows",onclick:()=>shLayersDone(true)})]);
     const main=document.querySelector("#console-root .main"); if(main) main.insertBefore(bar,main.firstChild);
   }
+  // a slide's layers onto Preview, with its words and its background behind them
+  function shEdPut(p,s){ const L=shLayerEdit, els=p.prop?clone(s.layers||[]):shEdStart(p,s); L.slide=s.id; L.was=JSON.stringify(s.layers||null); L.busy=true; shHist.merge="";
+    L.from=JSON.stringify(els); preview.elements=els; selectedId=els[0]?els[0].id:null; applyPreview(); renderPanels(); histReset(); L.busy=false; shEdShow(); if(L.here) shEdPaint(); }
+  const shEdFind=()=>{ const L=shLayerEdit, p=L&&shPres(L.pres), f=p&&shFind(p,L.slide); return f?{p,s:f.s,g:f.g,i:f.i}:null; };
+  function shEdShow(){ const f=shEdFind(); if(!f){ if(shLayerEdit&&shLayerEdit.prop){ pvStage.setLive(null,false); pvStage.setShow({src:"pp",own:false,layers:[],timers:shTmOut()}); } return; }
+    const out=[], bg=f.s.bg&&f.s.bg.src?f.s.bg:null, tx={type:"cut",dur:0,ease:"linear",dir:"left"}; themedSlide(out,{text:"",themeObj:shTheme(f.p.theme)||null},{},{},"sh:",0,!!bg); if(bg) out.push(mediaElement("sh:bg:"+shHash(bg.src),bg,-900,tx));
+    pvStage.setCleared("none"); pvStage.setSlideMeta(f.g.name||"",f.s.label||""); pvStage.setShow({src:"shows",own:false,over:false,layers:out,timers:shTmOut(),tx}); pvStage.setLive(shTextData(f.s.text),!f.s.text.trim(),tx); setTally(pvMonTally,false); }
+  function shEdOn(){ return !!(shLayerEdit&&shLayerEdit.here); }
+  /* Kept as it is made: what is on Preview goes onto the slide a moment after each change, and out to
+     the screens (if the slide is up) when you leave it. A slide that was only looked at is left as it was. */
+  let shEdT=0;
+  function shEdSoon(){ if(!shEdOn()||shLayerEdit.busy) return; clearTimeout(shEdT); shEdT=setTimeout(shEdKeep,300); }
+  function shEdKeep(){ clearTimeout(shEdT); if(!shEdOn()) return false; const L=shLayerEdit, f=shEdFind(); if(!f) return false;
+    const now=JSON.stringify(preview.elements||[]); if(now===L.from) return false; L.from=now;
+    shEdit(()=>{ f.s.layers=preview.elements.length?clone(preview.elements):null; },"ed:"+f.s.id); L.was=JSON.stringify(f.s.layers||null); shEdThumb(f.p,f.s); shEdForm(true); return true; }
   // stay: Builder was left some other way (the view switch, another computer's tab); what was
   // changed is kept on the slide, where Undo can take it back
   function shLayersDone(save,stay){
-    const L=shLayerEdit; if(!L) return; shLayerEdit=null;
-    if(stay) save=JSON.stringify(preview.elements||[])!==L.from;
-    const b=$("shEdBar"); if(b) b.remove();
+    const L=shLayerEdit; if(!L) return; const here=!!L.here; if(here){ shEdKeep(); save=false; } shLayerEdit=null;
+    if(stay&&!here) save=JSON.stringify(preview.elements||[])!==L.from;
+    ["shEdBar","shEdStrip","shEdForm","shEdWords"].forEach(id=>{ const n=$(id); if(n) n.remove(); }); $("console-root").classList.remove("sh-ed","sh-words"); const pt=document.querySelector(".montitle.pv .mt"); if(pt) pt.textContent="Preview";
     const pr=L.prop?shDoc.props.find(x=>x.id===L.prop):null, p=shPres(L.pres), f=pr?{s:pr}:p&&shFind(p,L.slide);
     if(save&&f){ const els=clone(preview.elements||[]); shEdit(()=>{ f.s.layers=els.length?els:null; }); }
     preview=L.preview; selectedId=L.selected; savePreview(); applyPreview(); renderPanels(); histLoad(L.hist);
+    // Preview goes back to what it was following
+    { const st=shLive.last; if(shLive.pend) shRestage(); else { if(st) shOnShow(st,shMux.src()); else pvStage.setShow({src:"pp",own:false,layers:[],timers:shTmOut()});
+        const back=liveMode&&_lastLive.seen?_lastLive:null; pvStage.setLive(back?back.data:null,back?back.blank:false); setTally(pvMonTally,!!(back&&back.data)); } }
+    if(here&&f){ shUI.pres=p.id; shUI.sel=f.s.id; const i=showSeq(p,shOpenArr()).findIndex(x=>x.s===f.s); if(i>=0) shUI.at=i; shSaveUI(); }
     if(!stay) setView("shows");
-    if(save&&f) shLiveText(); else if(save) shToast("That "+(L.prop?"prop":"slide")+" has been deleted, so its layers weren't kept.",{warn:true});
+    if(here||(save&&f)) shLiveText(); else if(save) shToast("That "+(L.prop?"prop":"slide")+" has been deleted, so its layers weren't kept.",{warn:true});
   }
+
+  /* ---- the slide editor's page ----
+     ProPresenter's Edit, with our own tools: Preview, its layer controls and its Undo are Builder's
+     (so everything a lower third can do, a slide can), laid out round one presentation. */
+  function shEdOpen(sid,words){
+    const p=shPres(shUI.pres); if(!p){ shToast("Open a presentation first, then press Edit."); return; }
+    if(shTmp(p)){ shToast("Keep this passage first (Save, at the top of it), then its slides can be edited."); return; }
+    let f=shFind(p,sid||shUI.sel); if(!f){ shPickSlide(p); f=shFind(p,shUI.sel); }
+    if(!f){ shAddSlide(p,"",p.groups[0]); f=shFind(p,shUI.sel); if(!f) return; }
+    shEditLayers(p,f.s,true); if(shEdOn()&&words) shEdMode(true); }
+  // the library changed under it: an Undo from here, or another computer
+  function shEdPulled(){ const L=shLayerEdit, p=shPres(L.pres), all=p?[].concat(...p.groups.map(g=>g.slides)):[]; if(!all.length){ shLayersDone(false); return; } const words=$("console-root").classList.contains("sh-words");
+    if(!all.some(s=>s.id===L.slide)) L.slide=all[Math.min(L.at||0,all.length-1)].id; const f=shEdFind(); L.at=all.indexOf(f.s);
+    if(words){ const a=document.activeElement, at=a&&a.dataset&&a.dataset.slide&&$("shEdWords").contains(a)?a.dataset.slide:null; shEdWords(at||"",at?a.selectionStart:0); shEdBar(); return; }
+    if(JSON.stringify(f.s.layers||null)!==L.was||$("shEdForm").dataset.at!==f.s.id) shEdPut(p,f.s); else { shEdShow(); shEdBar(); shEdStrip(); shEdForm(true); } }
+  function shEdGo(sid){ if(!shEdOn()||sid===shLayerEdit.slide) return; const p=shPres(shLayerEdit.pres), f=p&&shFind(p,sid); if(!f) return;
+    if(shEdKeep()) shLiveText(); shEdPut(p,f.s); }
+  function shEdStep(d){ const p=shPres(shLayerEdit.pres); if(!p) return; const all=[].concat(...p.groups.map(g=>g.slides)), i=all.findIndex(s=>s.id===shLayerEdit.slide), n=all[i+d]; if(n) shEdGo(n.id); }
+  function shEdMode(words){ const root=$("console-root"), on=root.classList.contains("sh-words"); if(on===words) return; if(words) shEdKeep(); root.classList.toggle("sh-words",words); if(words) shEdWords(); else { const f=shEdFind(); if(f) shEdPut(f.p,f.s); } shEdBar(); shScaleMons(); }
+  function shEdBuild(){ const root=$("console-root"), main=root.querySelector(".main");
+    root.append(el("div",{class:"sh-eb",id:"shEdBar",role:"toolbar","aria-label":"Slide editor"}),el("div",{class:"sh-es",id:"shEdStrip"},[el("div",{class:"el"}),el("div",{class:"ef"},[el("button",{type:"button",class:"btn sm",id:"shEdAdd",html:svg("plus")+" New slide",title:"After this one, with the same design",onclick:()=>shEdNew()})])]),el("div",{class:"sh-ew",id:"shEdWords"}));
+    main.append(el("div",{class:"sh-ef",id:"shEdForm"})); const pt=document.querySelector(".montitle.pv .mt"); if(pt) pt.textContent="Slide"; }
+  function shEdPaint(){ shEdBar(); shEdStrip(); shEdForm(); }
+  function shEdBar(){ const bar=$("shEdBar"), f=shEdFind(); if(!bar||!f) return; bar.innerHTML=""; const words=$("console-root").classList.contains("sh-words");
+    const b=(id,icon,t,title,fn)=>el("button",{type:"button",class:"sh-tb",id,title,onclick:fn},[el("i",{html:shSvg(icon)}),el("span",{class:"t",text:t})]), all=[].concat(...f.p.groups.map(g=>g.slides));
+    bar.append(el("div",{class:"et"},[el("b",{text:f.p.name,title:f.p.name}),el("span",{text:words?shN(all.length,"slide"):"Slide "+(all.indexOf(f.s)+1)+" of "+all.length+(f.g.name?", "+f.g.name:"")})]),
+      el("div",{class:"seg",role:"group","aria-label":"What to edit"},[[false,"Slide","Design one slide"],[true,"All the words","The whole presentation's words on one page"]].map(([v,t,title])=>el("button",{type:"button",class:words===v?"on":"","aria-pressed":String(words===v),"data-words":v?"1":"0",text:t,title,onclick:()=>shEdMode(v)}))));
+    if(!words) bar.append(el("span",{class:"vr"}),b("shEdText","text","Words","Words that are only on this slide. The slide's own words are typed under it.",()=>shEdPiece("words")),b("shEdShape","shape","Shape","A box of color: behind words, a bar, a line",()=>shEdPiece("shape")),
+      b("shEdPic","image","Picture","A picture or a video from the Media bin",()=>shEdPiece("media")),b("shEdTm","clock","Timer","A timer, or the time of day",(ev)=>shMenuAt(ev.currentTarget,shDoc.timers.map(t=>({label:t.name,title:shTmKind(t),run:()=>shEdPiece("timer",t)})).concat(shDoc.timers.length?["-"]:[],[{label:"Time of day",run:()=>shEdPiece("clock")},{label:"New timer\u2026",title:"Make one in the Timers tab first",run:()=>{ shLayersDone(true); shUI.insp="timers"; shSaveUI(); shRenderRight(); }}]))),
+      b("shEdQr","qr","QR code","Opens a page on a phone that points at it",()=>shEdPiece("qr")),b("shEdMore","plus","More","Every other kind of layer: name, list, logo, motion",()=>{ addOpen=true; renderPanels(); const n=panels.querySelector(".addwrap"); if(n) try{ n.scrollIntoView({block:"nearest"}); }catch(x){} }));
+    else bar.append(el("span",{class:"vr"}),b("shEdUndo","undo","Undo","Undo the last change ("+shKey("Z")+")",()=>shEdUndo(false)),b("shEdRedo","redo","Redo","",()=>shEdUndo(true)));
+    bar.append(el("span",{class:"sp"}),b("shEdTheme","theme","Theme","How the words look when a slide has no design of its own",(ev)=>shThemePop(ev.currentTarget,f.p,()=>{ const g=shEdFind(); if(!g) return; if(!(g.s.layers&&g.s.layers.length)&&!$("console-root").classList.contains("sh-words")) shEdPut(g.p,g.s); else { shEdShow(); shEdPaint(); if($("console-root").classList.contains("sh-words")) shEdWords(); } })));
+    if(!words) bar.append(b("shEdUse","copy","Use on\u2026","Give other slides this design; their words stay their own",(ev)=>shMenuAt(ev.currentTarget,shEdUseMenu())));
+    bar.append(el("span",{class:"vr"}),el("button",{type:"button",class:"btn sm primary",id:"shEdDone",text:"Done",title:"Everything is already kept. Back to the show.",onclick:()=>shLayersDone(true)})); }
+  function shEdTile(p,g,s,n,pick){ const own=!!(s.layers&&s.layers.length), t=shThumb(s,shTheme(p.theme)||{},0,p.kind), e=el("button",{type:"button",class:"sh-et"+(s.off?" off":""),"data-slide":s.id,title:(s.text.split("\n")[0]||"(no words)")+(s.off?"\nSkipped":""),onclick:()=>pick(s)},[t,el("span",{class:"en",style:"background:"+g.color},[el("span",{text:String(n)}),own?el("span",{class:"ow",text:"Own design"}):null])]);
+    t.style.setProperty("--k","0.106"); if(shLive.slide===s.id&&showsOwnsAir()) e.classList.add("air"); return e; }
+  function shEdStrip(){ const box=$("shEdStrip"), f=shEdFind(); if(!box||!f) return; const l=box.querySelector(".el"), top=l.scrollTop; l.innerHTML=""; let n=0;
+    f.p.groups.forEach(g=>{ if(!g.slides.length) return; l.append(el("div",{class:"sh-eg"},[el("i",{style:"background:"+g.color}),el("span",{text:g.name||"Slides"})])); g.slides.forEach(s=>{ const t=shEdTile(f.p,g,s,++n,(x)=>shEdGo(x.id)); t.classList.toggle("on",s===f.s); if(s===f.s) t.setAttribute("aria-current","true");
+        t.oncontextmenu=(ev)=>{ ev.preventDefault(); shEdGo(s.id); openCtx(ev.clientX,ev.clientY,shEdMenu(s)); }; l.append(t); }); });
+    l.scrollTop=top; const on=l.querySelector(".on"); if(on) try{ on.scrollIntoView({block:"nearest",inline:"nearest"}); }catch(x){} }
+  function shEdThumb(p,s){ document.querySelectorAll('#shEdStrip .sh-et[data-slide="'+s.id+'"],#shEdWords .sh-et[data-slide="'+s.id+'"]').forEach(t=>{ const f=shFind(p,s.id); if(!f) return; const n=shEdTile(p,f.g,s,+t.querySelector(".en span").textContent,()=>0); t.replaceChildren(...n.childNodes); t.classList.toggle("off",!!s.off); }); }
+  function shEdMenu(s){ const f=shEdFind(), p=f.p, nx=()=>{ const g=shFind(p,s.id), all=[].concat(...p.groups.map(x=>x.slides)), i=all.indexOf(g.s); return all[i+1]||all[i-1]; };
+    return [{label:"New slide after",run:()=>shEdNew()},{label:"Duplicate",run:()=>{ shEdKeep(); const g=shFind(p,s.id), c=normSlide(clone(g.s)); c.id=shId("s"); shEdit(()=>{ g.g.slides.splice(g.i+1,0,c); }); shEdGo(c.id); }},
+      {label:"Use the theme again",disabled:!(s.layers&&s.layers.length),title:"Takes this slide's own design away; its words stay",run:()=>shEdPlain()},{label:s.off?"Use this slide again":"Skip this slide",title:"A skipped slide stays here but the arrow keys pass it",run:()=>{ shEdit(()=>{ s.off=!s.off; }); shEdStrip(); }},
+      "-",{label:"Delete slide",danger:true,disabled:[].concat(...p.groups.map(g=>g.slides)).length<2,title:"Undo in Shows brings it back",run:()=>{ const to=nx(), g=shFind(p,s.id); shEdKeep(); shEdit(()=>{ g.g.slides.splice(g.i,1); }); shEdPut(p,to); shToast("Slide deleted.",{undo:true}); }}]; }
+  // under the slide: its words, and what is behind them
+  function shEdForm(soft){ const box=$("shEdForm"), f=shEdFind(); if(!box||!f) return; const own=!!(f.s.layers&&f.s.layers.length);
+    if(soft&&box.dataset.at===f.s.id){ const r=$("shEdReset"), h=$("shEdHow"), w=$("shEdTa"); if(w&&w!==document.activeElement&&w.value!==f.s.text) w.value=f.s.text; if(r) r.style.display=own?"":"none"; if(h) h.textContent=own?"This slide has its own design.":"Drawn in the theme. Change anything and it has its own design."; return; }
+    box.innerHTML=""; box.dataset.at=f.s.id; const s=f.s, ta=el("textarea",{id:"shEdTa",spellcheck:"true",title:"What the slide says. Each line stays a line.","aria-label":"The slide's words",placeholder:"The slide's words"}); ta.value=s.text;
+    ta.oninput=()=>{ shEdit(()=>{ s.text=ta.value; },"text:"+s.id); shEdShow(); shEdThumb(f.p,s); shLiveSoon(); };
+    const m=el("div",{class:"sh-media"},[el("span",{class:"mn"+(s.bg?"":" none"),text:s.bg?s.bg.name||s.bg.src.split("/").pop():"None: what is up already stays"}),el("button",{type:"button",class:"btn tiny",id:"shEdBg",text:s.bg?"Change":"Choose",title:"A picture, video or live input under this slide",onclick:(ev)=>shMenuAt(ev.currentTarget,shBgMenu((v)=>{ shEdit(()=>{ s.bg=v; }); shEdShow(); shEdThumb(f.p,s); box.dataset.at=""; shEdForm(); },!!s.bg))})]);
+    box.append(el("div",null,[fld("Words"),ta]),el("div",null,[fld("Background","Comes up with this slide, behind everything on it"),m,el("p",{class:"hint",id:"shEdHow"}),el("button",{type:"button",class:"btn tiny",id:"shEdReset",text:"Use the theme again",title:"Takes this slide's own design away; its words stay",onclick:()=>shEdPlain()})])); shEdForm(true); }
+  function shEdPlain(){ const f=shEdFind(); if(!f) return; clearTimeout(shEdT); shEdit(()=>{ f.s.layers=null; }); shEdPut(f.p,f.s); shLiveText(); shToast("The slide is drawn in the theme again.",{undo:true}); }
+  function shEdNew(){ const f=shEdFind(); if(!f) return; shEdKeep(); const s=shNewSlide(""), live=(f.s.layers||[]).some(d=>d.source&&d.source.kind==="live"); if(live) s.layers=clone(f.s.layers);
+    shEdit(()=>{ const g=shFind(f.p,f.s.id); g.g.slides.splice(g.i+1,0,s); }); shEdGo(s.id); setTimeout(()=>{ const t=$("shEdTa"); if(t) t.focus(); },20); }
+  // something new on the slide, in the middle, picked and ready to move
+  function shEdPiece(kind,t){
+    const put=(d)=>{ const top=Math.max(50,...(preview.elements||[]).map(x=>+x.layer||0)); d.layer=top+1; preview.elements.push(d); selectedId=d.id; applyPreview(); renderPanels(); pvStage.select(d.id); };
+    const words=(name,text,L,o)=>{ const d=themeElement(Object.assign({size:80,weight:"700",padX:20,padY:10,shadow:true},o),text,null); d.id=shId("e"); d.name=name; d.clearImmune=false; d.layout=L; d.anim=animDefaults({in:"fade",out:"fade",durIn:400,durOut:400}); return d; }, mid=(w,h)=>({x:Math.round((1920-w)/2),y:Math.round((1080-h)/2),w,h});
+    if(kind==="words") put(words("Words","Type here",mid(900,160)));
+    else if(kind==="timer"||kind==="clock") put(words(t?t.name:"Time of day",t?"{timer: "+t.name+"}":"{time}",mid(700,200),{size:130}));
+    else if(kind==="shape"){ const d=words("Shape","",mid(700,260)); d.box=boxDefaults({style:"solid",useGrad:false,fill1:"#2E7CF6",opacity:1,radius:18,shadow:false,blur:0,accent:false,padX:0,padY:0}); put(d); }
+    else if(kind==="qr"){ const d=createElement("qr"); d.layout=mid(360,360); put(d); }
+    else if(kind==="media"){ if(!SERVED){ shToast("The Media bin needs the app."); return; } openMediaBin({pick:(src,meta)=>{ if(!shEdOn()) return; const d=createElement("media"); d.name=String((meta&&meta.name)||"Picture").slice(0,60); d.layout=mid(960,540); d.box.radius=0; d.box.mediaSrc=src; d.box.mediaType=meta&&meta.kind==="video"?"video":"image"; d.box.mediaLocal=""; d.box.mediaFit="contain"; d.playback={end:"loop",fade:800}; put(d); }}); } }
+  // one design for many: the layers go over, each slide keeps its own words
+  function shEdUseMenu(){ const f=shEdFind(), all=[].concat(...f.p.groups.map(g=>g.slides)), some=(l)=>l.filter(s=>s!==f.s), plain=!(f.s.layers&&f.s.layers.length)&&JSON.stringify(preview.elements||[])===shLayerEdit.from;
+    if(plain) return [{label:"This slide has no design of its own yet",disabled:true,title:"Change something on it first"}];
+    const go=(l,what)=>({label:what,sub:null,disabled:!l.length,title:shN(l.length,"slide"),run:()=>shEdSpread(l)});
+    return [go(some(f.g.slides),"The rest of "+(f.g.name||"this group")),go(some(all),"Every slide of this presentation"),go(some(all).filter(s=>!(s.layers&&s.layers.length)),"Slides without a design of their own"),"-",{label:"Make it a theme",title:"The font, colors and place of the words, for any presentation",run:()=>shEdToTheme()}]; }
+  function shEdSpread(l){ shEdKeep(); const f=shEdFind(), els=f.s.layers; if(!els) return; const live=els.some(d=>d.source&&d.source.kind==="live"); shEdit(()=>{ l.forEach(s=>{ s.layers=clone(els); }); }); shEdStrip(); shLiveText();
+    shToast("Used on "+shN(l.length,"more slide")+"."+(live?"":" This design has no layer for the slide's words, so they won't show."),{undo:true}); }
+  // the theme nearest to a design: its words layer's font, colors and place
+  function shThemeOf(els,bg,name){ const d=els.find(x=>x.type==="text"&&x.source&&x.source.kind==="live"&&x.source.part!=="ref")||els.find(x=>x.type==="text"&&String((x.content||{}).text||"").trim()); if(!d) return null;
+    const L=d.layout, b=d.box||{}, s=(d.style&&d.style.text)||{}, low=L.y>=600, up=!low&&L.y+L.h<=480, H0=low?680:0, H=low||up?400:1080, plate=b.style==="solid"&&+b.opacity>0;
+    return normTheme({name,area:low?"lower":up?"upper":"full",font:s.font,size:s.size,weight:s.weight,color:s.color,upper:s.upper,italic:s.italic,lh:s.lh,letter:s.letter,shadow:!!s.shadow,stroke:s.stroke,strokeColor:s.strokeColor,align:b.align,valign:b.valign,
+      padX:Math.round(Math.max(0,Math.min(L.x,1920-L.x-L.w))+(+b.padX||0)),padY:Math.round(Math.max(0,Math.min(L.y-H0,H0+H-L.y-L.h))+(+b.padY||0)),plate,plateColor:b.fill1,plateOpacity:plate?+b.opacity:undefined,bg}); }
+  function shEdToTheme(){ const f=shEdFind(); if(!f) return; askText("Name this theme",f.p.name,"Make theme").then(n=>{ if(!n) return; const t=shThemeOf(preview.elements||[],f.s.bg,n.slice(0,80)); if(!t){ shToast("There are no words on this slide to make a theme from.",{warn:true}); return; }
+      shEdit(()=>{ shDoc.themes.push(t); }); shToast("Made the theme \u201c"+t.name+"\u201d. It is under Theme now, for any presentation.",{undo:true}); }); }
+  /* The themes, as pictures of the open presentation's first words. */
+  function shThemePop(anchor,p,done){
+    const old=document.querySelector(".sh-pop"); if(old){ old.remove(); if(old._for===anchor) return; } const s0=p&&[].concat(...p.groups.map(g=>g.slides)).find(s=>s.text.trim()), text=s0?s0.text:"Amazing grace, how sweet the sound";
+    const pop=el("div",{class:"sh-pop wide",role:"dialog","aria-label":"Theme"}), off=()=>{ pop.remove(); document.removeEventListener("pointerdown",out,true); document.removeEventListener("keydown",esc,true); }; pop._for=anchor;
+    const out=(e)=>{ if(!pop.contains(e.target)&&!anchor.contains(e.target)) off(); }, esc=(e)=>{ if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); off(); anchor.focus(); } }, cur=p&&shTheme(p.theme)?p.theme:"";
+    const set=(v)=>{ off(); if(!p) return; shEdit(()=>{ p.theme=v; }); if(shTmp(p)) shUI.bib.theme=v; shSaveUI(); if(done) done(); shRender(); shLiveText(); };
+    pop.append(el("div",{class:"ph",text:p?"Theme for \u201c"+shCut(p.name,40)+"\u201d":"Themes"}),el("div",{class:"sh-tp"},[["","Default theme",{}]].concat(shDoc.themes.map(t=>[t.id,t.name,t])).map(([v,n,t])=>el("button",{type:"button",class:p&&cur===v?"on":"","data-theme":v,"aria-pressed":String(!!p&&cur===v),title:n,onclick:()=>set(v)},[shThumb({text},t,0,p&&p.kind),el("span",{class:"nm",text:n})]))),
+      el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm",id:"shThEdit",text:"Edit themes\u2026",title:"Fonts, colors, margins, backgrounds; make and delete them",onclick:()=>{ off(); shThemesDialog(cur); }})]));
+    document.body.append(pop); const r=anchor.getBoundingClientRect(), vw=window.innerWidth||1280, vh=window.innerHeight||720; pop.style.left=Math.max(8,Math.min(r.left,vw-486))+"px"; pop.style.top=Math.max(8,Math.min(r.bottom+6,vh-(pop.offsetHeight||360)-8))+"px";
+    setTimeout(()=>{ document.addEventListener("pointerdown",out,true); document.addEventListener("keydown",esc,true); },0); }
+
+  /* ---- all the words on one page ----
+     ProPresenter's Reflow. A blank line makes a new slide there; Backspace at the start of a slide
+     joins it to the one before. Every slide keeps its background, notes, macro and design. */
+  const SH_SPLIT=/\n[ \t]*\n+/;
+  function shEdWords(at,caret){ const box=$("shEdWords"), f=shEdFind(); if(!box||!f) return; const top=box.scrollTop, p=f.p, w=el("div",{class:"wi"},[el("p",{class:"wh",text:"Type anywhere. An empty line starts a new slide; Backspace at the start of a slide joins it to the one above."})]); let n=0; const tas=[];
+    p.groups.forEach(g=>{ if(!g.slides.length) return; w.append(el("div",{class:"sh-wg"},[el("i",{style:"background:"+g.color}),el("span",{text:g.name||"Slides"})]));
+      g.slides.forEach(s=>{ const ta=el("textarea",{spellcheck:"true","data-slide":s.id,"aria-label":"Slide "+(n+1),placeholder:"(no words)"}), row=el("div",{class:"sh-wr"},[shEdTile(p,g,s,++n,(x)=>{ if(shLayerEdit.slide!==x.id) shLayerEdit.slide=x.id; shEdMode(false); }),ta]); row.style.setProperty("--gc",g.color); ta.value=s.text; tas.push(ta); w.append(row);
+        ta.onfocus=()=>{ shLayerEdit.slide=s.id; }; ta.oninput=()=>{ if(!ta.isConnected) return; if(SH_SPLIT.test(ta.value)) return shEdSplit(p,s,ta); shEdit(()=>{ s.text=ta.value; },"text:"+s.id); shEdGrow(ta); shEdThumb(p,s); shLiveSoon(); };
+        ta.onkeydown=(e)=>shEdKeys(e,p,s,ta,tas); }); });
+    box.replaceChildren(w); tas.forEach(shEdGrow); box.scrollTop=top; const t=at&&tas.find(x=>x.dataset.slide===at); if(t){ t.focus({preventScroll:!!top}); const c=caret==null?t.value.length:caret; try{ t.setSelectionRange(c,c); t.scrollIntoView({block:"nearest"}); }catch(x){} } }
+  function shEdGrow(ta){ ta.style.height="auto"; ta.style.height=Math.max(107,ta.scrollHeight+2)+"px"; }
+  function shEdSplit(p,s,ta){ const v=ta.value, c=ta.selectionStart==null?v.length:ta.selectionStart, parts=v.split(SH_SPLIT); let k=0, pos=0; for(let i=0, a=0;i<parts.length;i++){ const from=v.indexOf(parts[i],a); if(c>=from){ k=i; pos=Math.min(parts[i].length,c-from); } a=from+parts[i].length; }
+    const live=(s.layers||[]).some(d=>d.source&&d.source.kind==="live"), made=parts.slice(1).map(t=>Object.assign(shNewSlide(""),{text:t,layers:live?clone(s.layers):null,off:s.off})), f=shFind(p,s.id); if(!f) return;
+    shHist.merge=""; shEdit(()=>{ s.text=parts[0]; f.g.slides.splice(f.i+1,0,...made); }); shEdWords(k?made[k-1].id:s.id,pos); shEdBar(); shLiveSoon(); }
+  function shEdJoin(p,a,b){ const f=shFind(p,b.id); if(!f) return; const at=a.text.length+(a.text&&b.text?1:0); shHist.merge=""; shEdit(()=>{ a.text=[a.text,b.text].filter(Boolean).join("\n"); if(!a.bg&&b.bg) a.bg=b.bg; if(!a.notes&&b.notes) a.notes=b.notes; if(!a.mac&&b.mac) a.mac=b.mac; f.g.slides.splice(f.i,1); }); if(shLayerEdit.slide===b.id) shLayerEdit.slide=a.id; shEdWords(a.id,at); shEdBar(); shLiveSoon(); }
+  function shEdKeys(e,p,s,ta,tas){ const none=ta.selectionStart===ta.selectionEnd, c=ta.selectionStart, f=shFind(p,s.id), i=tas.indexOf(ta), mod=e.ctrlKey||e.metaKey, k=String(e.key||"").toLowerCase();
+    if(e.isComposing||!f) return; if(mod&&(k==="z"||k==="y")){ e.preventDefault(); e.stopPropagation(); shEdUndo(e.shiftKey||k==="y"); return; } if(mod||e.altKey) return;
+    if(e.key==="Backspace"&&none&&c===0&&f.i>0){ e.preventDefault(); shEdJoin(p,f.g.slides[f.i-1],s); } else if(e.key==="Delete"&&none&&c===ta.value.length&&f.g.slides[f.i+1]){ e.preventDefault(); shEdJoin(p,s,f.g.slides[f.i+1]); }
+    else if(e.key==="ArrowUp"&&!e.shiftKey&&none&&ta.value.lastIndexOf("\n",c-1)<0&&c<=ta.value.length&&tas[i-1]&&!(c>0&&ta.scrollHeight>140)){ e.preventDefault(); const t=tas[i-1]; t.focus(); t.setSelectionRange(t.value.length,t.value.length); }
+    else if(e.key==="ArrowDown"&&!e.shiftKey&&none&&ta.value.indexOf("\n",c)<0&&tas[i+1]&&!(c<ta.value.length&&ta.scrollHeight>140)){ e.preventDefault(); const t=tas[i+1]; t.focus(); t.setSelectionRange(0,0); } }
+  function shEdUndo(redo){ shUndo(redo); }
 
   /* ---- a small dialog on the console's backdrop ---- */
   function shDialog(title,body,buttons,opt){
@@ -19626,6 +19803,8 @@ if(!isOutput){
 
   /* ---- keys while Shows is open ---- */
   document.addEventListener("keydown",(e)=>{
+    if(shEdOn()&&!e.defaultPrevented&&!_ctx&&!document.querySelector(".lt-ask,.mb-back,.lt-gate,.sh-pop")){ const m=e.ctrlKey||e.metaKey, box=/^(input|textarea|select)$/i.test(String(e.target&&e.target.tagName||""));
+      if(m&&!e.altKey&&!e.shiftKey&&String(e.key||"").toLowerCase()==="e"){ e.preventDefault(); shLayersDone(true); } else if(!m&&!box&&/^Page(Up|Down)$/.test(e.key)&&!$("console-root").classList.contains("sh-words")){ e.preventDefault(); shEdStep(e.key==="PageDown"?1:-1); } return; }
     if(viewMode!=="shows"||e.defaultPrevented) return;
     if(_ctx||document.querySelector(".lt-ask,.mb-back,.lt-gate,.sh-pop")) return;
     const t=e.target, tag=String(t&&t.tagName||"").toLowerCase();
@@ -19636,6 +19815,7 @@ if(!isOutput){
     const typing=tag==="textarea"||(tag==="select"&&!inList)||(t&&t.isContentEditable)||
       (tag==="input"&&!/^(range|checkbox|radio|color|button|submit|reset|file)$/i.test(String(t.type||"")));
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&String(e.key||"").toLowerCase()==="f"){ e.preventDefault(); e.stopPropagation(); shQuickOpen(); return; }
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&String(e.key||"").toLowerCase()==="e"){ e.preventDefault(); e.stopPropagation(); shEdOpen(); return; }
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&String(e.key||"").toLowerCase()==="b"&&SERVED){ e.preventDefault(); e.stopPropagation(); if(shUI.bib.on) shBibFocus(); else shBibToggle(true); return; }
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&!typing){ const k=String(e.key||"").toLowerCase();
       if(k==="z"||(k==="y"&&!e.shiftKey)){ e.preventDefault(); e.stopPropagation(); shUndo(!(k==="z"&&!e.shiftKey)); return; } }
