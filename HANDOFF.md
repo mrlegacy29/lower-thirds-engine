@@ -218,6 +218,20 @@ very first setup, on Windows. They are done. Don't follow them.
   an address that is on air. **Watched folders**: the relay remembers what it has seen (`watch.json`); the page takes the
   files in one at a time (`binWatchTick`), because only a page can draw their little pictures. New server code goes in
   `mediabin.js` or `relay.js`: a new `.js` file can't be part of a quick update.
+- **1.57.0: slides that come in by parts, and a look for some of the words (round 3, first part).**
+  **Marks**: `mk` on a slide, and `content.mk` on a layer with words of its own: `{a, e, t, w, i, u, s, c, h, z, v}`.
+  `t` is what stood there, so `markHeal` finds the words again; `slideSay(s, text)` is the only way to type into a
+  slide (it moves the marks along). `paintWords` draws a text layer: with nothing special it is plain `textContent`, as
+  it always was, and it leaves alone what is already there (a layer is drawn again each second while a clock is up).
+  **Builds**: `build` on a layer (`{i, o}`: in and out) and `bw` on a slide in its theme (`"line"`, `"ul"`).
+  `buildPlan` makes it into groups, one for each click; **the console keeps the time** (`shBl`) and says how far the
+  slide has come: `slide.bld`, `{layer id: 0 | lines | "u2"}`, sent with `ev:"build"`, which does not forward the words
+  to the lower thirds again. No `bld` means everything is there: going back to a slide, and every app before this one.
+  `shBlStep` comes before `shStep` goes anywhere; auto-advance, the phone and an announcement go through it too.
+  **Pieces** (`pcsCut`, `pcsGo` in the renderer): the words cut into spans that move on their own, for `anim.by` on a
+  layer and `by` on a transition; the real text nodes are put back when the last has arrived. A transition with `by`
+  is never `txBig`: nothing is drawn over the picture. `r.outMs()` is only right after `r.hide()`.
+  In a box where words are typed Ctrl+B is bold; everywhere else it still opens the Bible.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

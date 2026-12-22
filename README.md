@@ -918,6 +918,42 @@ button beside **Next** counts down; press it to hold the slides where they are, 
 go on. Clearing them ends the hold too. Clicking a slide and the arrow keys work as always. Announcements run on their own layer, so
 they keep going while you work on something else.
 
+### Slides that come in by parts
+
+A slide can come in a piece at a time: one line, then the next, with each click on Next (or the right arrow).
+
+- **The quick way**: right-click a slide, **Words come in**, then **One line at a time**. The first line comes with the
+  slide, each click brings the next one, and after the last one Next goes on to the next slide.
+- **Blanks to fill in**: underline some words (pick them where the slide's words are typed and press **U**), then
+  right-click, **Words come in**, **The underlined words, one at a time**. The slide comes up with the lines showing and
+  the words missing; each click fills one in.
+- **Anything on the slide**: in the slide editor (**Edit**), **Comes in by parts** is under the slide. **Add a part**
+  picks a shape, a picture or words, and how it comes in, or goes out. Each part starts on a click, with the one before
+  it, or after it, and can wait some seconds first. The arrows change the order. **Play** shows it all on the slide you
+  are editing; nothing goes on air.
+
+A slide's picture shows how many clicks it has, and "1/3" while it is up. The Next box says when a part of this slide
+comes first. The left arrow takes the last part back, and going back to a slide brings it up with everything there; a
+click on it starts it over. The phone, slides that go on by themselves and announcements do the same. The stage screen
+always has all of the words.
+
+### Some words in another color, size or font style
+
+Over every box where a slide's words are typed is a small toolbar: bold, italic, underlined, struck through, a color, a
+marker behind the words, bigger or smaller, raised or lowered. Pick the words first (or just click in one). Typing
+before or after them leaves them as they are. **Ctrl+B**, **Ctrl+I** and **Ctrl+U** (Command on a Mac) work there too;
+anywhere else Ctrl+B still opens the Bible.
+
+For all the words of a text layer, its **Content** tab has underlining, lists (dots, dashes, ticks, numbers, letters, roman
+numerals; a tab at the start of a line goes one level deeper), the space between lines, a marker behind each line, and
+how wide a tab is.
+
+### Words that arrive letter by letter
+
+In the transition picker, **Words** says whether a slide's words change all at once, or line by line, word by word, letter
+by letter, or the underlined words last; the slider next to it is the time from one to the next. With **Cut** they are
+typed out, like a typewriter. A layer has the same under **Motion**: **Words come**.
+
 ### Timelines: slides that follow a song or a recording
 
 For a song that plays from a track, or a reading with music: go through the slides once while it
