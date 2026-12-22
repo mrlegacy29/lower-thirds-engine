@@ -1087,6 +1087,33 @@ All of this is in **Screens** (at the top of Shows), on the screen you click.
   never the stream unless you tick it.
 - **All in a window** shows every screen, live, in a window you can put on another monitor. Click one to see it alone.
 
+### The calendar: things that are done by themselves
+
+**Calendar** (at the top of Shows) does something on a day, or every week, at a time: the countdown five minutes before the
+service, the slides in the lobby at half past eight, everything off at noon.
+
+- Click a day. Type a name, choose **Once** or **Every week**, set the time, and under **What is done** add the same things a
+  macro can do. **Try it now** does it once, on the screens.
+- A weekly one can have a last day (**Until**). Click it on the day it shouldn't happen and choose **Leave this day out**.
+- The calendar is the same on all your computers, but only the ones where **This computer goes by the calendar** is on do
+  what it says. Turn it on at the one that runs the screens. The app has to be open there.
+- If the app was closed or the computer asleep, nothing is done late. A note says what was missed, with **Do it now**.
+- Right-click a macro or a playlist and choose **Put it on the calendar**.
+- A macro can also **run when the app opens**, on this computer (the switch is under its steps).
+
+### Folders, and props and messages that come down by themselves
+
+- **New folder** under Macros, Props or Messages keeps things together. Drag onto its name, or right-click and choose
+  **Folder**. The arrow folds it away.
+- A folder of props can be **Only one at a time** (the dots beside its name): putting one up takes the last one down.
+- A prop or a message can come down by itself after some seconds, and have a transition of its own.
+- A message can be a bar, as it was, or use one of your themes (**Look**).
+- A timer can **change color as time runs low**, for example yellow with a minute left and red at the end, on every screen
+  where a line is only the timer. **Start all**, **Pause all** and **Reset all** are above the timers; **+1 min** and the others
+  change what is left while it runs.
+- New things a macro, a slide or the calendar can do: start a playlist, set a timer or give it more time, every timer at
+  once, and the play controls (pause the video, go to the last 30 seconds).
+
 ### Timelines: slides that follow a song or a recording
 
 For a song that plays from a track, or a reading with music: go through the slides once while it

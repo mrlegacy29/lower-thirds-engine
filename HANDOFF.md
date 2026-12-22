@@ -317,6 +317,21 @@ very first setup, on Windows. They are done. Don't follow them.
   clock, less the sound output's own delay; the page flashes on the same clock.
   **Every screen in a window**: `window.open("about:blank")`, which `main.js` allows, filled by us with the same `via=look` pages.
   A saved screen look keeps which mask is on (`mask`, "" for none); one saved before doesn't say, and leaves it.
+- **1.64.0: what is done by itself (round 5, first part).** `lt.html` only.
+  **The calendar** is a part of the library (`cals`, `normCal`): once (`d`) or every week (`w`, `to`, `skip`), a time and steps as
+  a macro's. `calNext` and `calLast` do the sums. Which computers go by it is each one's own (`shUI.cal`); `shCalTick` looks every
+  second and writes down what it has dealt with (`pplt.cal.v1`: `done`, by entry) BEFORE doing it, so a second window, or the
+  app opened again within the minute, doesn't do it twice. More than 90 seconds late it is not done: a note asks. An entry
+  never seen here before with its time gone is passed over without a word.
+  `at` in the same note is when the app was last open: a macro for when the app opens (`shUI.boot`) is not run when that is less
+  than ten minutes ago (an update, a reload).
+  **Folders** of macros, props and messages are `cols` {k: macros | props | msgs, one}; an item has `col`. All three tabs are
+  drawn by `shColList`. `one` (props): putting one up takes the others of the folder down (`shToggleTop`).
+  **Props and messages** share `topMore`: `secs`, `tx`, `col`. A message with `th` goes out with that theme's layers (`lay`) or how it
+  writes (`lk`), put on by `shMsgTh`; the page doesn't know themes. Taken away, the fields stay, empty, for the sync.
+  **Timers**: `low` [{s, c}], the color with that much left. `timerInk` says which; a page uses it for a clock and for words that
+  are only a timer (`inkOf`).
+  **New steps**: `tset` (a timer to a length, or more or less), `timer` with id `*` (every one), `list` (a playlist), `tr` (the play controls).
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same
