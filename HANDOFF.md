@@ -152,8 +152,17 @@ very first setup, on Windows. They are done. Don't follow them.
   What is being looked up is `shBV.want`; anything the operator does instead calls `shBibStop`, so a late
   answer never opens over it. Verses printed as one ("16-18") are `bible.join`, and a chapter with a verse
   more or fewer than the KJV has is only set beside another Bible up to where `bibOff` finds the difference.
-- **What is left**, one release each:
-  calls, phone screens and an ATEM switcher. ProPresenter stays connected as a backup. Follow how ProPresenter works
+- **1.52.0: a Blackmagic ATEM.** `createAtem` (relay.js) speaks the switcher's own UDP protocol (port 9910),
+  written from its public descriptions (docs.openswitcher.org; sofie-atem-connection, MIT): hello, the
+  whole state, then changes; every packet acknowledged, ours sent again until the ATEM says it has them,
+  numbers that wrap at 32768. It opens only once a console is open, and a command is refused, not kept,
+  while the link is down. The page (`shAtemTab`) shows what the ATEM says, never what was asked. An input
+  runs its macro only on `atemair`, sent to the window in use when the programme changed and no macro of
+  ours had asked for it (`by:"macro"`, `asks`), or for the ATEM macro behind it (`MRPr`): otherwise one
+  would set off the next without end. The real switcher says "received" first and shows the change a
+  frame or more later, so nothing may be concluded from the answer to a command.
+- **What is left**, one release:
+  calls and phone screens. ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of
   main". They aren't: each is exactly a pull request that was squash-merged (checked one by one).
@@ -206,7 +215,7 @@ npm test
 
 - `sdi_test` **always fails** on a Mac: "the vendored macadam bridge is loadable". That file is
   a Windows program (`vendor/macadam`). The Windows build runs it.
-- Everything else passes (88 suites, 22 December 2026). Any *other* failure is yours.
+- Everything else passes (89 suites, 22 December 2026). Any *other* failure is yours.
 - `big_look_test` used to pass and fail by turns: it gave a 9 MB look 120 ms to be read. It now
   waits for the look itself, up to 5 seconds.
 

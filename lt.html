@@ -1337,9 +1337,9 @@
   .sh-mac .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
   .sh-macs .sh-macw .ed{position:absolute;top:3px;right:3px;width:24px;height:22px;min-height:0;border:0;background:none;box-shadow:none;color:inherit;opacity:.8} .sh-macs .sh-macw .ed:hover,.sh-macs .sh-macw .ed:focus-visible{opacity:1;background:rgba(0,0,0,.24)}
   .sh-obsh{margin:10px 0 2px;font-weight:650;font-size:14px} .sh-obsol{margin:6px 0 4px;padding-left:20px;font-size:12.5px;line-height:1.7} .sh-obsad{display:grid;grid-template-columns:1fr 84px;gap:8px} .hint.warn{color:#f6d690}
-  .sh-obsos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px} .sh-obso{display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px} .sh-obso .dot{width:9px;height:9px;border-radius:50%;background:var(--live);flex:none} .sh-obso.live{background:var(--live);border-color:var(--live);color:#fff} .sh-obso.live .dot{background:#fff;border-radius:2px} .sh-obso .tm{font:600 11.5px/1 var(--mono)}
+  .sh-obsos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px} .sh-obsft{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--faint)} .sh-obsft span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-obso{display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px} .sh-obso .dot{width:9px;height:9px;border-radius:50%;background:var(--live);flex:none} .sh-obso.live{background:var(--live);border-color:var(--live);color:#fff} .sh-obso.live .dot{background:#fff;border-radius:2px} .sh-obso .tm{font:600 11.5px/1 var(--mono)}
   .sh-obsadd{display:flex;align-items:center;gap:10px;margin:10px 0 2px;padding:9px 10px;border-radius:8px;background:var(--panel2);box-shadow:0 0 0 1px var(--line);font-size:12.5px} .sh-obsadd span{flex:1;min-width:0;line-height:1.35} .sh-obsadd .btn{flex:none}
-  .sh-obss{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px} .sh-obsw{position:relative} .sh-obsw .ed{position:absolute;top:3px;right:3px;width:24px;height:22px;min-height:0;border:0;background:none;box-shadow:none;color:inherit;opacity:.65} .sh-obsw .ed:hover,.sh-obsw .ed:focus-visible{opacity:1}
+  .seg + .sh-obss{margin-top:8px} .sh-obss{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px} .sh-obsw{position:relative} .sh-obsw .ed{position:absolute;top:3px;right:3px;width:24px;height:22px;min-height:0;border:0;background:none;box-shadow:none;color:inherit;opacity:.65} .sh-obsw .ed:hover,.sh-obsw .ed:focus-visible{opacity:1}
   .sh-obsc{display:flex;flex-direction:column;justify-content:flex-end;gap:3px;width:100%;min-height:54px;padding:8px 26px 8px 10px;border:0;border-radius:7px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-size:12.5px;font-weight:600;line-height:1.25;text-align:left} .sh-obsc:hover{box-shadow:inset 0 0 0 1px var(--line2)} .sh-obsc .nm{overflow-wrap:anywhere} .sh-obsc.pv{box-shadow:inset 0 0 0 2px var(--ok)} .sh-obsc.live{background:var(--live);box-shadow:none;color:#fff}
   .sh-obsc .mc{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:500;opacity:.85} .sh-obsc .mc svg{width:12px;height:12px;flex:none} .sh-obsc .mc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sh-obsc.going{box-shadow:inset 0 0 0 2px var(--live);animation:airpulse 1s ease-in-out infinite} .sh-obsr.in{padding-left:28px} .obslive.lostl{background:#8a5a00;border-color:#f0b429;color:#fff} .sh-obso.busy{opacity:.75}
@@ -7794,13 +7794,15 @@ function createOBS(on){
     use(x){ set=x||null; wait=0; S.lost=null; if(set) { S.st="off"; open(); } else { close(); to("off"); } }};
 }
 const SH_OBSACTS=[["scene","Go to"],["show","Show"],["hide","Hide"],["rec","Start recording"],["recstop","Stop recording"]];
-const SH_STEPS=/^(clear|bg|audio|look|prop|msg|slide|timer|scr|obs)$/;
+const SH_STEPS=/^(clear|bg|audio|look|prop|msg|slide|timer|scr|obs|atem)$/;
 function normStep(s){ if(!s||typeof s!=="object") return null; const id=shStr(s.id,80), k=s.do;
   if(!SH_STEPS.test(k)){ const t=typeof k==="string"&&/^[a-z][a-z0-9]{0,19}$/i.test(k)?JSON.stringify(s):""; return t&&t.length<4000?JSON.parse(t):null; }
   if(k==="clear") return SH_CLEARS.some(x=>x[0]===s.what)?{do:k,what:s.what}:null;
   if(k==="bg"){ const m=normMedia(s.media); return m?{do:k,media:m}:null; }
   if(k==="audio") return s.act==="fade"?{do:k,act:"fade"}:id?{do:k,act:"play",id}:null;
   if(k==="obs"){ const act=SH_OBSACTS.some(x=>x[0]===s.act)?s.act:"", name=shStr(s.name,200), scene=shStr(s.scene,200); return !act?null:/^rec/.test(act)?{do:k,act}:!name?null:Object.assign({do:k,act,name},act!=="scene"&&scene?{scene}:{}); }
+  if(k==="atem"){ const n=Number.isInteger(s.n)&&s.n>=0&&s.n<65536?s.n:-1, a=s.act, name=shStr(s.name,60);      // n: the input's, key's or macro's number in the ATEM; the name is for reading
+    return a==="black"?{do:k,act:a,on:s.on!==false}:n<0?null:a==="in"?{do:k,act:a,n,how:s.how==="auto"?"auto":"cut",name}:a==="macro"?{do:k,act:a,n,name}:a==="key"&&n<4?{do:k,act:a,n,up:s.up===true,on:s.on!==false}:null; }
   if(!id) return null;
   if(k==="scr") return {do:k,id,name:shStr(s.name,60)};      // name: screen looks stay on each computer, so another one finds its own by it
   return k==="look"?{do:k,id}:k==="prop"||k==="msg"?{do:k,id,on:s.on!==false}:k==="slide"?{do:k,id,slide:shStr(s.slide,40)}
@@ -9808,7 +9810,7 @@ if(!isOutput){
     p.addEventListener("click",go);
     p.addEventListener("keydown",(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } });
   });
-  bus.onMsg((m)=>{ if(m.type==="netinfo"){ shNetInfo(m.info); if(m.first) shNetBack(); } else if(m.type==="netneed") shNetSoon(true); else if(m.type==="net") shNetGot(m); else if(m.type==="btn") shBtnGot(m); });
+  bus.onMsg((m)=>{ if(m.type==="netinfo"){ shNetInfo(m.info); if(m.first) shNetBack(); } else if(m.type==="netneed") shNetSoon(true); else if(m.type==="net") shNetGot(m); else if(m.type==="btn") shBtnGot(m); else if(/^atem/.test(m.type)) shAtGot(m); });
   bus.onStatus((ok,msg)=>{
     const rd=$("relDot"); if(rd)rd.classList.toggle("on",ok);
     _relayOk=ok; paintObsPill();
@@ -18278,6 +18280,8 @@ if(!isOutput){
     if(s.do==="timer") return (s.act==="pause"?"Pause":s.act==="reset"?"Reset":"Start")+" the timer "+q(()=>x.name)+(s.act==="restart"?" from the top":"");
     if(s.do==="audio") return s.act==="fade"?"Fade the music out":"Play "+q(()=>x.name);
     if(s.do==="obs") return "OBS: "+(s.act==="scene"?"go to \u201c"+shCut(s.name,40)+"\u201d":s.act==="rec"?"start recording":s.act==="recstop"?"stop recording":s.act+" \u201c"+shCut(s.name,40)+"\u201d"+(s.scene?" in \u201c"+shCut(s.scene,30)+"\u201d":""));
+    if(s.do==="atem"){ const at=(l)=>{ const o=shAt.st==="ok"&&l.find(o=>(o.id==null?o.i:o.id)===s.n); return "\u201c"+shCut(o?o.name:s.name||"number "+s.n,40)+"\u201d"; };
+      return "ATEM: "+(s.act==="in"?(s.how==="auto"?"transition to ":"cut to ")+at(shAt.inputs):s.act==="macro"?"run its macro "+at(shAt.macros):s.act==="key"?(s.on?"put on ":"take off ")+shAtKey(s.n,s.up).toLowerCase():s.on?"fade to black":"bring the picture back from black"); }
     return "Slide "+(x?"\u201c"+shCut((s.slide&&x.e.s.text.trim().split("\n")[0])||x.p.name,40)+"\u201d"+(s.slide?" from "+shCut(x.p.name,30):", the first slide"):"(deleted)"); }
   const shCut=(t,n)=>{ t=String(t||"").replace(/\s+/g," ").trim(); return t.length>n?t.slice(0,n-1).trim()+"\u2026":t; };
   function shLoadLook(it){ if(it&&!it.blank) loadPreset(it);
@@ -18305,6 +18309,10 @@ if(!isOutput){
       if(shObs.S.st!=="ok") return shObsSet.on?"OBS isn't answering":"this computer isn't linked to OBS";
       if(s.act==="scene"&&shObs.S.scenes.indexOf(s.name)<0) return "OBS has no scene with that name";
       shObsStep(s); return ""; }
+    if(s.do==="atem"){ if(!shAt.on&&x.from&&shAtTold) return ""; if(!shAt.on) shAtTold=true;
+      if(shAt.st!=="ok") return shAt.on?"the ATEM isn't answering":"this computer isn't linked to an ATEM";
+      if(s.act==="in"&&!shAt.inputs.some(i=>i.id===s.n)) return "this ATEM has no such input"; if(s.act==="macro"&&!shAt.macros.some(m=>m.i===s.n)) return "the ATEM has no such macro"; if(s.act==="key"&&!(s.up?shAt.ukeys:shAt.keys)[s.n]) return "this ATEM has no such key";
+      shAtStep(s); return ""; }
     if(s.do==="audio"){ if(s.act==="fade"){ const u=shAuNow(); if(u) shAuFade(u,SH_AUFADE); return ""; }
       const u=shAuNow(); if(u&&u.id===o.id&&!u.out){ if(u.a.paused) shAuHold(u); return ""; }      // already playing: it isn't begun again at every slide
       return shAuPlay(o); }
@@ -18536,7 +18544,7 @@ if(!isOutput){
     shRenderList(); shRenderBib();
     if(!(busy&&grid&&grid.contains(a))) shRenderGrid(); else shPaintLive();
     if(!(busy&&run&&run.contains(a))) shRenderRun();
-    const p=shPres(shUI.pres), gone=!/^(looks|props|msgs|timers|macros|audio|obs)$/.test(shUI.insp)&&(!p||(shUI.insp!=="pres"&&!shFind(p,shUI.sel)))||[["props","prop"],["msgs","msg"],["timers","tm"],["macros","mac"],["audio","au"]].some(([k,s])=>shUI.insp===k&&shUI[s]&&!shDoc[k].some(x=>x.id===shUI[s]));
+    const p=shPres(shUI.pres), gone=!/^(looks|props|msgs|timers|macros|audio|obs|atem)$/.test(shUI.insp)&&(!p||(shUI.insp!=="pres"&&!shFind(p,shUI.sel)))||[["props","prop"],["msgs","msg"],["timers","tm"],["macros","mac"],["audio","au"]].some(([k,s])=>shUI.insp===k&&shUI[s]&&!shDoc[k].some(x=>x.id===shUI[s]));
     if(!(busy&&insp&&insp.contains(a))||gone) shRenderRight(); }
   function shBuild(){
     if(!shRoot||shRoot.firstChild) return;
@@ -19738,14 +19746,14 @@ if(!isOutput){
     const box=$("shInsp"); if(!box) return; if(shHeld){ shAfter=true; return; }
     const act=document.activeElement, keep=act&&box.contains(act)?act.id:"", draft=keep&&act.dataset.draft?act.value:null, caret=keep&&typeof act.selectionStart==="number"?[act.selectionStart,act.selectionEnd]:null;
     // a redraw keeps the column where the operator left it (emptying it, then focusing, used to scroll Program out of view)
-    const col=box.closest(".sh-right"), top=col?col.scrollTop:0, v=/^(pres|looks|stage|props|msgs|timers|macros|audio|obs)$/.test(shUI.insp)?shUI.insp:"slide", p=shPres(shUI.pres), of=v+"|"+(v==="obs"?shObs.S.st==="ok":/^(looks|stage|props|msgs|timers|macros|audio)$/.test(v)?"":shUI.pres), own=box.dataset.tab===of?box.scrollTop:0;
+    const col=box.closest(".sh-right"), top=col?col.scrollTop:0, v=/^(pres|looks|stage|props|msgs|timers|macros|audio|obs|atem)$/.test(shUI.insp)?shUI.insp:"slide", p=shPres(shUI.pres), of=v+"|"+(v==="obs"?shObs.S.st==="ok":v==="atem"?shAt.st==="ok":/^(looks|stage|props|msgs|timers|macros|audio)$/.test(v)?"":shUI.pres), own=box.dataset.tab===of?box.scrollTop:0;
     const settle=()=>{ if(col&&col.scrollTop!==top) col.scrollTop=top; if(box.scrollTop!==own) box.scrollTop=own; };
     shDrawing=true; try{ box.innerHTML=""; }finally{ shDrawing=false; } box.dataset.tab=of; box.dataset.of=shOf();
     const tb=$("shLooksBtn"); if(tb) tb.classList.toggle("on",v==="looks");
-    box.append(el("div",{class:"seg",role:"tablist"},[["slide","Slide","The selected slide: words, group, background, transition"],["pres","Presentation","The whole presentation: kind, folder, theme, transition, arrangements"],["looks","Looks","Your saved looks: one tap puts one on air"],["stage","Stage","A private message for the platform, and what its screens show"],["-"],
-      ["props","Props","Logos, corner bugs and words that stay up over everything"],["msgs","Messages","A line of words across the screen: a car to move, a parent to find"],["timers","Timers","Count down to the service, or time a sermon"],["macros","Macros","Several things with one click"],["audio","Audio","Music and sound effects, played by this computer"],["obs","OBS","Scenes, sources, streaming and recording in OBS"]].map(([k,t,title])=>k==="-"?el("i",{class:"br"}):
+    box.append(el("div",{class:"seg",role:"tablist"},[["slide","Slide","The selected slide: words, group, background, transition"],["pres","Presentation","The whole presentation: kind, folder, theme, transition, arrangements"],["looks","Looks","Your saved looks: one tap puts one on air"],["stage","Stage","A private message for the platform, and what its screens show"],["props","Props","Logos, corner bugs and words that stay up over everything"],["-"],
+      ["msgs","Messages","A line of words across the screen: a car to move, a parent to find"],["timers","Timers","Count down to the service, or time a sermon"],["macros","Macros","Several things with one click"],["audio","Audio","Music and sound effects, played by this computer"],["obs","OBS","Scenes, sources, streaming and recording in OBS"],["atem","ATEM","Cameras, keys and macros in a Blackmagic ATEM switcher"]].map(([k,t,title])=>k==="-"?el("i",{class:"br"}):
       el("button",{type:"button",role:"tab","data-tab":k,"aria-selected":String(v===k),class:v===k?"on":"",text:t,title,onclick:()=>{ shUI.insp=k; shSaveUI(); shRenderRight(); }}))));
-    if(v==="looks") shLooksTab(box); else if(v==="stage") shStageTab(box); else if(v==="props") shPropsTab(box); else if(v==="msgs") shMsgsTab(box); else if(v==="timers") shTimersTab(box); else if(v==="macros") shMacrosTab(box); else if(v==="audio") shAudioTab(box); else if(v==="obs") shObsTab(box);
+    if(v==="looks") shLooksTab(box); else if(v==="stage") shStageTab(box); else if(v==="props") shPropsTab(box); else if(v==="msgs") shMsgsTab(box); else if(v==="timers") shTimersTab(box); else if(v==="macros") shMacrosTab(box); else if(v==="audio") shAudioTab(box); else if(v==="obs") shObsTab(box); else if(v==="atem") shAtemTab(box);
     else if(!p) box.append(el("p",{class:"hint",text:"Open a presentation to edit its slides here."}));
     else if(v==="pres") shPresEditor(box,p); else shSlideEditor(box,p);
     if(keep){ const n=$(keep); if(n) try{ if(draft!=null) n.value=draft; n.focus({preventScroll:true}); if(caret) n.setSelectionRange(caret[0],caret[1]); }catch(e){} }
@@ -19934,6 +19942,9 @@ if(!isOutput){
       {label:"OBS",title:"Goes to a scene, shows or hides a source, records",sub:shObs.S.st!=="ok"?[{label:shObsSet.on?"OBS isn't answering":"Link to OBS first\u2026",disabled:shObsSet.on,title:"In the OBS tab",run:()=>shObsOpen()}]:[
         {label:"Go to a scene",sub:list(shObs.S.scenes,x=>x,x=>({do:"obs",act:"scene",name:x}))}].concat([["show","Show a source"],["hide","Hide a source"]].map(([a,t])=>({label:t,title:"From the scene on air now, \u201c"+shObs.S.cur+"\u201d",sub:shObs.S.items.length?list(shObs.S.items,x=>x.name,x=>({do:"obs",act:a,name:x.name,scene:shObs.S.cur})):none("This scene is empty")})),
         ["-",{label:"Start recording",run:add({do:"obs",act:"rec"})},{label:"Stop recording",run:add({do:"obs",act:"recstop"})}])},
+      {label:"ATEM",title:"Puts a camera on air, a key, fades to black, runs a macro in the ATEM",sub:shAt.st!=="ok"?[{label:shAt.on?"The ATEM isn't answering":"Link to an ATEM first\u2026",disabled:shAt.on,title:"In the ATEM tab",run:()=>shAtOpen()}]
+        :[["cut","Cut to"],["auto","Go to, with its transition"]].map(([how,label])=>({label,sub:list(shAt.inputs,x=>x.name,x=>({do:"atem",act:"in",n:x.id,how,name:x.name}))})).concat(shAtKeys().length?[["Put a key on",true],["Take a key off",false]].map(([label,on])=>({label,sub:list(shAtKeys(),k=>shAtKey(k.n,k.up),k=>({do:"atem",act:"key",n:k.n,up:k.up,on}))})):[],
+          shAt.macros.length?[{label:"Run a macro in the ATEM",sub:list(shAt.macros,x=>x.name,x=>({do:"atem",act:"macro",n:x.i,name:x.name}))}]:[],["-",{label:"Fade to black",run:add({do:"atem",act:"black",on:true})},{label:"Bring the picture back",run:add({do:"atem",act:"black",on:false})}])},
       "-",{label:"Clear",sub:SH_CLEARS.map(([k,n])=>({label:n.charAt(0).toUpperCase()+n.slice(1),run:add({do:"clear",what:k})}))}]; }
   function shMacrosTab(box){
     const g=el("div",{class:"sh-macs",id:"shMacList"});
@@ -20127,6 +20138,62 @@ if(!isOutput){
     if(!S.items.length) l.append(el("p",{class:"hint",text:"Nothing in it."}));
     w.append(el("div",{class:"acts"},[S.page&&!shObsAway()?el("button",{type:"button",class:"btn sm ghost",id:"shObsFresh",text:"Reload the graphics",title:"Reloads this app's page in OBS, as Refresh does there. What is up blinks once.",onclick:shObsFresh}):null,
       el("button",{type:"button",class:"btn sm ghost",id:"shObsOff",text:"Unlink",title:"OBS "+S.ver+". Stops the link; nothing changes in OBS.",onclick:()=>{ shObsUse({on:false}); shRenderRight(); }})])); }
+
+  /* ---- the ATEM: a Blackmagic switcher ----
+     The link itself is the server's (createAtem in relay.js): one for this computer, whichever
+     windows are open. It sends what the ATEM has ({type:"atem"}), and, to the window in use, that
+     somebody put another input on air there ({type:"atemair"}). What a click does and which macro
+     goes with an input stay on this computer (LS_ATEM), never in Cloud sync. */
+  const LS_ATEM="pplt.atem.v1", shAtRead=()=>{ let x={}; try{ x=JSON.parse(localStorage.getItem(LS_ATEM))||{}; }catch(e){} const r={}; Object.keys((x.rules&&typeof x.rules==="object")?x.rules:{}).forEach(k=>{ if(typeof x.rules[k]==="string") r[k]=x.rules[k]; }); return {how:/^(auto|prev)$/.test(x.how)?x.how:"cut",rules:r}; }, shAtSet=shAtRead();
+  const shAtSave=(f)=>{ Object.assign(shAtSet,shAtRead()); f(shAtSet); try{ localStorage.setItem(LS_ATEM,JSON.stringify(shAtSet)); }catch(e){} };
+  window.addEventListener("storage",(e)=>{ if(e.key===LS_ATEM){ Object.assign(shAtSet,shAtRead()); shAtDraw(); } });
+  let shAt={on:false,host:"",st:"off",why:"",model:"",prog:0,prev:0,moving:false,black:false,blacking:false,keys:[],ukeys:[],inputs:[],macros:[]}, shAtTold=false, shAtRuns=[], shAtRest=0, shAtT=0, shAtQ=Promise.resolve();
+  const shAtKey=(n,up)=>(up?"Upstream key ":"Downstream key ")+(n+1), shAtKeys=()=>shAt.ukeys.map((k,n)=>({n,up:true,on:k.on})).concat(shAt.keys.map((k,n)=>({n,up:false,on:k.on,moving:k.moving})));
+  const shAtNew=(s)=>{ if(s.v<shAt.v&&shAt.v-s.v<60000) return; shAt=Object.assign({},shAt,s); shAtDraw(); };      // (an answer can come after newer news)
+  function shAtGot(m){ if(m.type==="atem"&&m.s&&Array.isArray(m.s.inputs)) shAtNew(m.s); else if(m.type==="atemair") shAtAir(m.id); }
+  function shAtAsk(q){ return fetch(relayBase()+"/atem",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(q)}).then(r=>r.json().catch(()=>({})).then(j=>{ if(!r.ok||!j.ok) throw new Error(j.error||"The app answered "+r.status+"."); if(j.s) shAtNew(j.s); return true; }),()=>{ throw new Error("The app didn't answer."); }); }
+  const shAtTry=(p)=>p.catch(e=>{ shToast(String((e&&e.message)||e).replace(/\.?$/,"."),{warn:true}); return false; }), shAtDo=(q)=>shAtTry(shAtAsk(q));
+  // a macro's steps go one after the other, in their order
+  function shAtStep(s){ const q=s.act==="in"?{do:"go",id:s.n,how:s.how}:s.act==="macro"?{do:"macro",i:s.n}:s.act==="key"?{do:s.up?"ukey":"key",i:s.n,on:s.on,how:"auto"}:{do:"black",on:s.on}; q.by="macro"; shAtQ=shAtQ.then(()=>shAtDo(q)); }
+  function shAtOpen(){ if(viewMode!=="shows") setView("shows"); shUI.insp="atem"; shSaveUI(); shRenderRight(); }
+  // somebody put another input on air, at the switcher or in another program
+  function shAtAir(id){ const m=shMacById(shAtSet.rules[id]), t=Date.now(), i=shAt.inputs.find(i=>i.id===id); if(!m||t<shAtRest) return;
+    if(remote){ shToast("The ATEM went to \u201c"+(i?i.name:id)+"\u201d, but \u201c"+m.name+"\u201d wasn't run: this is another computer's tab.",{warn:true}); return; }
+    shAtRuns=shAtRuns.filter(x=>t-x.t<15000); shAtRuns.push({t,id}); if(shAtRuns.filter(x=>x.id===id).length>8){ shAtRuns=[]; shAtRest=t+30000; shToast("\u201c"+(i?i.name:id)+"\u201d comes on air again and again, so the ATEM's inputs don't run macros for the next 30 seconds. Is another computer linked to the ATEM too?",{warn:true}); return; }
+    shMacRun(m); }
+  // while the address is on the page it isn't drawn again: a try that fails must not take what is being typed
+  function shAtDraw(){ clearTimeout(shAtT); shAtT=setTimeout(()=>{ if(viewMode!=="shows"||shUI.insp!=="atem"||!$("shAtBox")) return; if(shAt.st!=="ok"&&$("shAtGo")&&!!$("shAtStop")===shAt.on){ shAtSay(); return; } shRenderRight(); },30); }
+  function shAtSay(){ const n=$("shAtSay"); if(!n) return; const S=shAt, bad=S.on&&/^(lost|refused)$/.test(S.st); n.className="hint"+(bad?" warn":"");
+    n.textContent=!S.on?"":S.st==="refused"?"The ATEM has no room for another program. Close ATEM Software Control on a computer that doesn't need it. This keeps trying.":S.st!=="lost"?"Looking for the ATEM\u2026":S.why==="net"?"This computer can't get to "+S.host+". Is the ATEM on, and on the same network as this computer?"+(/Mac/.test(navigator.platform||"")?" On a Mac, also look in System Settings, Privacy & Security, Local Network: this app has to be on there.":"")+" This keeps trying.":"Nothing answers at "+S.host+". Is the ATEM on, plugged into the network, and is that its address? This keeps trying."; }
+  function shAtRule(i){ const set=(id)=>{ shAtSave(x=>{ if(id) x.rules[i.id]=id; else delete x.rules[i.id]; }); shRenderRight(); };
+    return [{heading:"When it goes on air, run"},{label:"Nothing",check:!shMacById(shAtSet.rules[i.id]),run:()=>set("")}].concat(shDoc.macros.length?shDoc.macros.map(m=>({label:m.name,check:shAtSet.rules[i.id]===m.id,run:()=>set(m.id)})):[{label:"No macros yet",disabled:true}]); }
+  function shAtemTab(box){
+    const S=shAt, w=el("div",{id:"shAtBox"}); box.append(w);
+    if(!S.on||S.st!=="ok"){
+      const ho=el("input",{type:"text",id:"shAtHost",value:S.host,placeholder:"192.168.10.240",inputmode:"decimal",title:"The ATEM's own address on the network","aria-label":"The ATEM's address",autocomplete:"off",spellcheck:"false"}), go=()=>{ const v=ho.value.trim(); if(!v){ ho.focus(); return; } shAtDo({do:"use",host:v}); };
+      ho.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); go(); } };
+      w.append(el("p",{class:"sh-obsh",text:"Link an ATEM and this app"}),el("p",{class:"hint",text:"Change cameras from here, have a macro do it, or have a camera run a macro: its lower third comes up with it. For a Blackmagic ATEM switcher."}),
+        el("ol",{class:"sh-obsol"},[el("li",{text:"Plug the ATEM into your network with a cable. A USB cable alone isn't enough."}),el("li",{text:"Open Blackmagic's ATEM Setup program: it shows the switcher's IP address."}),el("li",{text:"Type that address here."})]),
+        fld("Address"),ho,el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm primary",id:"shAtGo",text:"Link",title:"Connect to the ATEM now, and from now on by itself",onclick:go})].concat(S.on?[el("button",{type:"button",class:"btn sm ghost",id:"shAtStop",text:"Stop trying",title:"Leave the ATEM alone",onclick:()=>shAtDo({do:"off"})})]:[])),
+        el("p",{class:"hint",id:"shAtSay",role:"status"})); shAtSay(); return; }
+    if(S.black) w.append(el("p",{class:"hint warn",id:"shAtDark",text:"The ATEM is faded to black: nobody sees a picture."}));
+    const how=shAtSet.how, click=(i)=>shAtDo(how==="prev"?{do:"prev",id:i.id}:{do:"go",id:i.id,how});
+    w.append(fld("Inputs","Red is on air, green is on preview"),el("div",{class:"seg",role:"group","aria-label":"What a click on an input does"},[["cut","Cut","A click on an input puts it on air at once"],["auto","Auto","A click on an input brings it on air with the transition set in the ATEM"],["prev","Preview","A click on an input only puts it on preview. Then press Cut or Auto below."]].map(([v,t,title])=>
+      el("button",{type:"button","data-how":v,class:how===v?"on":"","aria-pressed":String(how===v),text:t,title,onclick:()=>{ shAtSave(x=>{ x.how=v; }); shRenderRight(); }}))));
+    const g=el("div",{class:"sh-obss",id:"shAtIns"}); w.append(g);
+    S.inputs.forEach(i=>{ const m=shMacById(shAtSet.rules[i.id]), air=i.id===S.prog, pv=i.id===S.prev;
+      const b=el("button",{type:"button",id:"shAtIn-"+i.id,class:"sh-obsc"+(air?" live":pv?" pv":"")+(pv&&!air&&S.moving?" going":""),"aria-pressed":String(air),title:(air?"On air":how==="prev"?"Click to put it on preview":how==="auto"?"Click to bring it on air with the ATEM's transition":"Click to cut to it")+(m?"\nRuns \u201c"+m.name+"\u201d when it goes on air, from here or at the switcher":"")+"\nRight-click for more",onclick:()=>click(i)},[el("span",{class:"nm",text:i.name})].concat(m?[el("span",{class:"mc",html:shSvg("macro")+"<span></span>"})]:[]));
+      if(m) b.querySelector(".mc span").textContent=m.name;
+      const more=()=>[{label:"Cut to it",disabled:air,run:()=>shAtDo({do:"go",id:i.id,how:"cut"})},{label:"Bring it on with the transition",disabled:air,run:()=>shAtDo({do:"go",id:i.id,how:"auto"})},{label:"Put it on preview",disabled:pv,run:()=>shAtDo({do:"prev",id:i.id})},"-"].concat(shAtRule(i));
+      const k=shIb("more","More for "+i.name,()=>shMenuAt(k,more()),"ed"), c=el("div",{class:"sh-obsw"},[b,k]); c.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,more()); }; g.append(c); });
+    const pv=S.inputs.find(i=>i.id===S.prev), to=pv?"\u201c"+pv.name+"\u201d":"what is on preview";
+    w.append(el("div",{class:"sh-obsos"},[el("button",{type:"button",class:"btn sm sh-obso",id:"shAtCut",text:"Cut",title:"Puts "+to+" on air at once",onclick:()=>shAtDo({do:"cut"})}),el("button",{type:"button",class:"btn sm sh-obso"+(S.moving?" busy":""),id:"shAtAuto",text:S.moving?"On its way\u2026":"Auto",title:S.moving?"A transition is under way":"Brings "+to+" on air with the transition set in the ATEM",onclick:()=>shAtDo({do:"auto"})})]));
+    if(S.keyOnly) w.append(el("p",{class:"hint warn",id:"shAtKo",text:"At the ATEM, the next transition is set to move a key, not the picture: Cut and Auto do that. Press BKGD there to change it."}));
+    const ks=shAtKeys(); if(ks.length){ const l=el("div",{class:"sh-obsi",id:"shAtKeys"}); w.append(fld("Keys","What the ATEM lays over the picture. Lower thirds from this app usually come in on one of these."),l);
+      ks.forEach(k=>l.append(el("button",{type:"button",id:"shAtKey-"+(k.up?"u":"d")+k.n,class:"sh-obsr"+(k.on?"":" off"),"aria-pressed":String(k.on),title:k.moving?"On its way":(k.on?"On. Click to take it off.":"Off. Click to put it on.")+(k.up?"":" It fades."),onclick:()=>{ if(!k.moving) shAtDo({do:k.up?"ukey":"key",i:k.n,on:!k.on,how:"auto"}); },html:svg(k.on?"eye":"eyeoff")},[el("span",{text:shAtKey(k.n,k.up)})]))); }
+    if(S.macros.length){ const l=el("div",{class:"sh-obsi",id:"shAtMacs"}); w.append(fld("Macros in the ATEM"),l); S.macros.forEach(m=>l.append(el("button",{type:"button",id:"shAtMac-"+m.i,class:"sh-obsr",title:"Runs \u201c"+m.name+"\u201d in the ATEM",onclick:()=>shAtDo({do:"macro",i:m.i}),html:shSvg("macro")},[el("span",{text:m.name})]))); }
+    w.append(el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm"+(S.black?" danger":""),id:"shAtBlack",text:S.blacking?"Fading\u2026":S.black?"Bring the picture back":"Fade to black",title:S.black?"Fades everything back in":"Fades the ATEM's whole picture to black, keys too",onclick:()=>{ if(!shAt.blacking) shAtDo({do:"black",on:!shAt.black}); }})]),
+      el("div",{class:"sh-obsft"},[el("span",{text:(S.model||"ATEM")+", "+S.host}),el("button",{type:"button",class:"btn sm ghost",id:"shAtOff",text:"Unlink",title:"Stops the link; nothing changes in the ATEM",onclick:()=>shAtDo({do:"off"})})])); }
 
   /* ---- looks: every saved look as a tile, by folder ----
      A click loads the look onto Preview and, unless clicks only go to Preview, takes it. The

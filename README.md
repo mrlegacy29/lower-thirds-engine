@@ -683,6 +683,28 @@ streaming). A stream that doesn't start, or stops without being stopped here, is
 The password, the address and which scene runs which macro stay on this computer. They are not in
 Cloud sync.
 
+### A Blackmagic ATEM switcher
+
+In Shows, open the **ATEM** tab (at the right). The ATEM has to be on the church's network, with a
+cable: a USB cable to the computer isn't enough. Blackmagic's **ATEM Setup** program shows its IP
+address. Type that in the tab and press **Link**. From then on it links by itself.
+
+- **Inputs**, with the names they have in the ATEM: red is on air, green is on preview. What a click
+  does is set above them: **Cut** puts it on air at once, **Auto** brings it on with the transition
+  set in the ATEM, **Preview** only puts it on preview, for the **Cut** and **Auto** buttons below.
+- **Keys**: an eye for each, to put it on or take it off. Lower thirds usually come in on one of these.
+- **Macros in the ATEM**, and **Fade to black**.
+- A **macro** here can change the input, put a key on or off, run a macro in the ATEM, or fade to black
+  (**Add a step** → **ATEM**).
+- An input can run a macro: the **⋯** on it, then the macro. The camera on the pastor goes on air, and
+  the pastor's name comes up with it. It runs whether you click the input here or somebody presses it
+  at the switcher, once the input is fully on air. It doesn't run when a macro of yours put the input
+  on air: a macro that needs both has both steps.
+
+Working the switcher by hand, or with ATEM Software Control, goes on as before: both show the same.
+The address and which input runs which macro stay on this computer. They are not in Cloud sync. Link
+one computer to the ATEM, not two that both run macros.
+
 ### A Stream Deck, a MIDI pad or a foot pedal
 
 **Remote**, then **Stream Deck and MIDI**: next, back, Take, clearing, a macro, a prop, a message, a

@@ -876,6 +876,121 @@ function createButtons(o) {
   return { info, control, run, did, done, close() { asks.forEach((q) => clearTimeout(q.t)); asks.clear(); } };
 }
 
+/* THE ATEM: a link to a Blackmagic ATEM switcher on the network, the way its own control panel has
+   one: over UDP, to the address typed in Shows (and nowhere else: the socket is tied to it, so
+   nothing else is heard either). The switcher sends all it has when the link opens, and after that
+   every change; a browser can't speak UDP, so that is done here and the console gets it as
+   {type:"atem"}. Blackmagic doesn't publish how it works; this follows what two open projects found
+   out (OpenSwitcher's notes, and Sofie's atem-connection, MIT).
+   A packet: 5 flags and an 11-bit length, the session, the packet this one acknowledges, the one it
+   wants again, two bytes nobody knows, its own number (15 bits, then from 0 again). Then commands: a length, two empty
+   bytes, a name of four letters, its data. What isn't acknowledged is sent again.
+   o: file, port, consoles(), host() the console in use */
+const ATEM_HELLO = Buffer.from("101453ab00000000003a00000100000000000000", "hex");
+const atemIp = (h) => { const n = String(h || "").split("."); return n.length === 4 && n.every((x) => /^\d{1,3}$/.test(x) && String(+x) === x && +x < 256) && +n[0] > 0 && +n[0] < 224; };
+function createAtem(o) {
+  const ALL = 32768, F_ACKME = 1, F_HELLO = 2, F_AGAIN = 8, F_ACK = 16, AGAIN = 60, TRIES = 10, SILENT = o.silent || 5000, far = (a, b) => (a - b + ALL) % ALL;
+  let set = { on: false, host: "" }, loaded = false, sock = null, st = "off", why = "", sid = 0, heard = 0, last = 0, next = 1, flight = [], ahead = new Map(), tries = 0, owed = 0, tAck = null, tFly = null, tLook = null, tAgain = null, tTell = null, tAir = null, shut = false, gap = 0, netAt = 0, seq = 0, S = fresh(), C = calm();
+  // what was asked and hasn't shown yet: inputs a macro asked for, a macro of the ATEM's own that one of ours started, a mix, a cut
+  function calm() { return { mine: [], mac: null, autoAt: 0, autoTo: null, progAt: 0, cutAt: 0, held: null }; }
+  function fresh() { return { ver: 0, model: "", prog: 0, prev: 0, moving: false, bkgd: true, black: false, blacking: false, inputs: new Map(), keys: [], ukeys: [], macros: new Map() }; }
+  function load() { if (loaded) return; loaded = true; try { const j = JSON.parse(fs.readFileSync(o.file, "utf8")); if (atemIp(j.host)) set = { on: j.on === true, host: j.host }; } catch (e) {} }
+  function save() { try { fs.mkdirSync(path.dirname(o.file), { recursive: true }); const tmp = o.file + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(Object.assign({ v: 1 }, set))); fs.renameSync(tmp, o.file); } catch (e) { console.error("[atem] can't be saved: " + ((e && e.message) || e)); } }
+  // what the console is told: the inputs the first mix effect can take, not outputs and key signals
+  const info = () => { load(); return { v: seq = Math.max(seq + 1, Date.now()), on: set.on, host: set.host, st, why, model: S.model, prog: S.prog, prev: S.prev, moving: S.moving, keyOnly: !S.bkgd, black: S.black, blacking: S.blacking, keys: S.keys.map((k) => ({ on: !!k.on, moving: !!k.moving })), ukeys: S.ukeys.map((k) => ({ on: !!k.on })),
+    inputs: [...S.inputs.values()].filter((i) => i.type <= 128 && i.type !== 5 && i.me).sort((a, b) => (a.type ? 1 : 0) - (b.type ? 1 : 0) || a.id - b.id).map((i) => ({ id: i.id, name: i.name, short: i.short, type: i.type })), macros: [...S.macros].sort((a, b) => a[0] - b[0]).map(([i, name]) => ({ i, name })) }; };
+  function tell(now) { if (shut) return; const go = () => { tTell = null; const m = "data: " + JSON.stringify({ type: "atem", s: info() }) + "\n\n"; o.consoles().forEach((c) => { try { c.write(m); } catch (e) {} }); }; if (now) { clearTimeout(tTell); go(); } else if (!tTell) tTell = setTimeout(go, 25); }
+  const put = (b) => { const k = sock; if (k) try { k.send(b, (e) => { if (e) wrong(k, e); }); } catch (e) {} };
+  // the network said no. While linked that may be over in a moment: silence decides then
+  function wrong(k, e) { if (sock !== k) return; const net = /HOSTUNREACH|HOSTDOWN|NETUNREACH|EACCES|EPERM|NETDOWN|ADDRNOTAVAIL/.test(e.code || ""); if (net) netAt = Date.now(); if (st !== "ok" && st !== "dump") lost(net ? "net" : "none"); }
+  const ack = () => { clearTimeout(tAck); tAck = null; owed = 0; const b = Buffer.alloc(12); b.writeUInt16BE((F_ACK << 11) | 12, 0); b.writeUInt16BE(sid, 2); b.writeUInt16BE(last, 4); put(b); };
+  const ackSoon = () => { if (++owed >= 16) ack(); else if (!tAck) tAck = setTimeout(ack, 5); };
+  function drop() { const k = sock; sock = null; [tAck, tLook, tAgain].forEach(clearTimeout); clearInterval(tFly); tAck = tFly = tLook = tAgain = null; owed = gap = 0; ahead.clear(); clearTimeout(tAir); C = calm(); const f = flight; flight = []; if (k) { k.removeAllListeners(); k.on("error", () => {}); try { k.close(); } catch (e) {} } f.forEach((x) => x.over(false)); }
+  function open() {
+    drop(); if (!set.on || shut) return; if (st !== "lost" && st !== "refused") st = "opening"; heard = Date.now(); let mine;
+    try { mine = sock = require("dgram").createSocket({ type: "udp4", recvBufferSize: 1 << 20 }); } catch (e) { return lost("net"); }
+    mine.on("error", (e) => wrong(mine, e));
+    mine.on("message", (b) => { if (sock === mine) try { hear(b); } catch (e) { console.error("[atem] " + ((e && e.message) || e)); } });
+    mine.connect(o.port || 9910, set.host, (e) => { if (e) wrong(mine, e); else if (sock === mine) put(ATEM_HELLO); });
+    const look = () => { if (sock !== mine) return; const t = Date.now(); if (t - heard >= SILENT || (gap && t - gap >= SILENT)) return lost(t - netAt < SILENT ? "net" : "none"); if (st !== "ok" && st !== "dump") put(ATEM_HELLO); tLook = setTimeout(look, Math.min(1000, SILENT / 5)); }; tLook = setTimeout(look, Math.min(1000, SILENT / 5));
+  }
+  // not there, or gone: said once, and tried again by itself, a little later each time
+  function lost(w) { const was = st + why, refused = w === "refused"; drop(); st = refused ? w : "lost"; why = refused ? "" : w; S.moving = S.blacking = false; tAgain = setTimeout(open, Math.min(o.again || 10000, (o.again ? 50 : 1000) * 2 ** Math.min(tries++, 5))); if (was !== st + why) tell(true); }
+  function hear(b) {
+    if (b.length < 12 || (b.readUInt16BE(0) & 0x7ff) !== b.length) return; const f = b[0] >> 3, id = b.readUInt16BE(10); if (st === "ok" || st === "dump") heard = Date.now();
+    if (f & F_HELLO) { if (st === "ok" || st === "dump") { if (st === "dump" && id === last) ack(); return; } if (b.length < 20 || b[12] === 1) return; if (b[12] !== 2) return lost("refused"); heard = Date.now();      // (1 is our own hello, sent back by something that isn't an ATEM)
+      sid = b.readUInt16BE(2); last = id; next = o.first || 1; st = "dump"; S = fresh(); ack(); return; }
+    if (st !== "ok" && st !== "dump") return; sid = b.readUInt16BE(2);
+    if (f & F_ACK) { const n = b.readUInt16BE(4); flight = flight.filter((x) => { if (far(n, x.id) < ALL / 2) { x.over(true); return false; } return true; }); if (!flight.length) { clearInterval(tFly); tFly = null; } }
+    if (f & F_AGAIN) { const from = b.readUInt16BE(6) % ALL, i = flight.findIndex((x) => x.id === from); if (i >= 0) flight.slice(i).forEach((x) => { x.at = Date.now(); put(x.b); }); else if (flight.length) return lost("none"); }
+    if (!(f & F_ACKME) || id >= ALL) return; const d = far(id, last);
+    if (d === 1) { last = id; read(b.subarray(12)); let had = false; for (let n = (last + 1) % ALL; ahead.has(n); n = (last + 1) % ALL) { const x = ahead.get(n); ahead.delete(n); last = n; had = true; read(x); } gap = ahead.size ? gap || Date.now() : 0; if (had) ack(); else ackSoon(); }
+    else if (d > 1 && d < ALL / 2) { gap = gap || Date.now(); if (d <= 256 && !ahead.has(id)) ahead.set(id, Buffer.from(b.subarray(12))); }      // one before it is missing: the switcher sends that again
+    else ackSoon();
+  }
+  const text = (b) => { const z = b.indexOf(0); return b.toString("utf8", 0, z < 0 ? b.length : z).replace(/[\u0000-\u001f\u007f]/g, "").trim(); };
+  function read(b) { let n = false; while (b.length >= 8) { const len = b.readUInt16BE(0); if (len < 8 || len > b.length) break; const d = b.subarray(8, len), was = st; try { n = take(b.toString("latin1", 4, 8), d) || n; } catch (e) {} if (was !== st) tell(true); b = b.subarray(len); } if (n && st === "ok") tell(); }
+  // (one that is shorter than expected throws, and is left)
+  function take(name, d) { const need = (n) => { if (d.length < n) throw new Error("short"); };
+    switch (name) {
+      case "_ver": need(4); S.ver = d.readUInt32BE(0); return false;
+      case "_pin": S.model = text(d.subarray(0, 40)); return true;
+      case "_top": need(3); while (S.keys.length < Math.min(d[2], 4)) S.keys.push({}); return true;
+      case "InPr": { need(33); const id = d.readUInt16BE(0), short = text(d.subarray(22, 26)); S.inputs.set(id, { id, name: text(d.subarray(2, 22)) || short || String(id), short, type: d[32], me: d.length < 36 || !!(d[35] & 1) }); return true; }
+      case "PrgI": { need(4); if (d[0]) return false; const id = d.readUInt16BE(2), was = S.prog; S.prog = id; if (st === "ok" && id !== was) aired(id); return true; }
+      case "PrvI": need(4); if (d[0]) return false; S.prev = d.readUInt16BE(2); return true;
+      case "TrPs": { need(2); if (d[0]) return false; const m = d[1] === 1, was = S.moving; S.moving = m; if (m || was) C.autoAt = 0; if (!m && was) { const t = Date.now(); C.autoTo = null; C.mine.forEach((x) => { if (x.auto) x.till = t + 500; }); if (C.held !== null) airs(); } return was !== m; }
+      case "TrSS": { need(5); if (d[0]) return false; const was = S.bkgd; S.bkgd = !!(d[4] & 1); return was !== S.bkgd; }      // what the next transition moves: the picture, or only keys
+      case "MRPr": { need(4); if (!C.mac) return false; if ((d[0] & 3) === 1 && d.readUInt16BE(2) === C.mac.i) C.mac.till = Infinity; else if (C.mac.till === Infinity) C.mac.till = Date.now() + 500; return false; }
+      case "FtbS": { need(3); if (d[0]) return false; const x = [S.black, S.blacking].join(); S.black = d[1] === 1; S.blacking = d[2] === 1; return x !== [S.black, S.blacking].join(); }
+      case "DskS": { need(3); if (d[0] > 3) return false; while (S.keys.length <= d[0]) S.keys.push({}); const k = S.keys[d[0]], x = [k.on, k.moving].join(); k.on = d[1] === 1; k.moving = d[2] === 1; return x !== [k.on, k.moving].join(); }
+      case "_MeC": need(2); if (!d[0]) while (S.ukeys.length < Math.min(d[1], 4)) S.ukeys.push({}); return true;
+      case "KeOn": { need(3); if (d[0] || d[1] > 3) return false; while (S.ukeys.length <= d[1]) S.ukeys.push({}); S.ukeys[d[1]].on = d[2] === 1; return true; }
+      case "MPrp": { need(8); const i = d.readUInt16BE(0), n = d.readUInt16BE(4); if (d[2]) S.macros.set(i, text(d.subarray(8, 8 + n)) || "Macro " + (i + 1)); else S.macros.delete(i); return true; }
+      case "InCm": if (st === "dump") { st = "ok"; why = ""; tries = 0; } return true;
+    } return false; }
+  // another input is on air: whoever uses the console may want a macro with it. Not when a macro asked
+  // for it, here or by way of one in the ATEM: each would set off the next, without end
+  const asks = (q, id, auto) => { if (q.by !== "macro") return () => {}; const x = { id, auto, till: Date.now() + 2500 }; C.mine.push(x); return () => { C.mine = C.mine.filter((y) => y !== x); }; };
+  function aired(id) { const t = Date.now(); C.mine = C.mine.filter((x) => t < x.till || (x.auto && S.moving)); const i = C.mine.findIndex((x) => x.id === id); if (i >= 0) { C.mine.splice(i, 1); return; } if (C.mac && t < C.mac.till) return;
+    C.held = id; clearTimeout(tAir); if (S.moving) tAir = setTimeout(airs, 1000); else airs(); }      // (at the end of a mix, so that the macro can start one)
+  function airs() { clearTimeout(tAir); const id = C.held; C.held = null; if (id === null || id !== S.prog) return; const c = o.host(); if (c) try { c.write("data: " + JSON.stringify({ type: "atemair", id }) + "\n\n"); } catch (e) {} }
+  const cmd = (name, ...d) => { const b = Buffer.alloc(12); b.writeUInt16BE(12, 0); b.write(name, 4, "latin1"); d.forEach((x, i) => { b[8 + i] = x; }); return b; }, two = (n) => [(n >> 8) & 255, n & 255];
+  // sent, and sent again until the switcher says it has it
+  function send(list) { return new Promise((yes, no) => { if (st !== "ok") return no(say("The ATEM isn't answering.")); if (flight.length > 60) return no(say("The ATEM isn't keeping up."));
+    const body = Buffer.concat(list), b = Buffer.alloc(12); b.writeUInt16BE((F_ACKME << 11) | (12 + body.length), 0); b.writeUInt16BE(sid, 2); b.writeUInt16BE(next, 10); const x = { id: next, b: Buffer.concat([b, body]), t0: Date.now(), at: Date.now(), n: 0, over: (ok) => ok ? yes() : no(say("The ATEM didn't answer, so it may not have been done.")) }; next = (next + 1) % ALL; flight.push(x); put(x.b);
+    if (!tFly) tFly = setInterval(() => { const t = Date.now(); if (!flight.length || t - flight[0].at < AGAIN) return; if (flight[0].n >= TRIES || t - flight[0].t0 > 1500) return lost("none");      // (the computer slept meanwhile: a cut that late would be wrong)
+       flight.forEach((y) => { y.at = t; y.n++; put(y.b); }); }, 10); }); }
+  const say = (m, code) => Object.assign(new Error(m), { status: code || 409 });
+  async function run(q) {
+    load(); if (q.do === "use") { const host = String(q.host || "").trim(); if (!atemIp(host)) throw say("That isn't an address. One looks like this: 192.168.10.240", 400); set = { on: true, host }; save(); tries = 0; st = "opening"; why = ""; S = fresh(); open(); tell(true); return; }
+    if (q.do === "off") { set.on = false; save(); drop(); st = "off"; why = ""; S = fresh(); tell(true); return; }
+    if (!set.on) throw say("The ATEM isn't linked on this computer."); if (st !== "ok") throw say("The ATEM isn't answering.");
+    const id = Number(q.id), known = () => { if (!info().inputs.some((i) => i.id === id)) throw say("The ATEM has no such input."); }, now = Date.now(), mixing = () => S.moving || now - C.autoAt < 1000, still = () => { if (mixing()) throw say("The ATEM is in the middle of a transition. If it stays there, its T-bar is part way."); };
+    const mix = (to, list) => { C.autoAt = now; C.autoTo = to; return send(list).catch((e) => { C.autoAt = 0; C.autoTo = null; throw e; }); };
+    if (q.do === "prev") { known(); return send([cmd("CPvI", 0, 0, ...two(id))]); }
+    if (q.do === "cut") { if (now - C.cutAt < 300) return; C.cutAt = C.progAt = now; return send([cmd("DCut", 0)]); }      // (a double click would go there and back)
+    if (q.do === "auto") { if (!S.moving && mixing()) return; still(); return mix(null, [cmd("DAut", 0)]); }
+    if (q.do === "go") { known(); if (S.prog === id && !mixing() && now - C.progAt > 500) return;
+      if (q.how !== "auto") { C.progAt = now; const no = asks(q, id); return send([cmd("CPgI", 0, 0, ...two(id))]).catch((e) => { no(); throw e; }); }
+      if (mixing() && (C.autoTo === id || (C.autoTo === null && S.prev === id))) return; still();
+      if (!S.bkgd) throw say("At the ATEM, the next transition is set to move a key, not the picture. Press BKGD there under Next Transition, or choose Cut here.");
+      const no = asks(q, id, true); return mix(id, [cmd("CPvI", 0, 0, ...two(id)), cmd("DAut", 0)]).catch((e) => { no(); throw e; }); }
+    if (q.do === "black") { if (S.blacking) throw say("The ATEM is fading already."); if (typeof q.on === "boolean" && q.on === S.black) return; return send([cmd("FtbA", 0)]); }
+    if (q.do === "key") { const i = Number(q.i), k = S.keys[i], on = q.on === true; if (!k) throw say("The ATEM has no such key."); if (q.how !== "auto") return send([cmd("CDsL", i, on ? 1 : 0)]); if (k.moving) throw say("That key is fading already."); if (!!k.on === on) return; return send([S.ver >= 0x2001d ? cmd("DDsA", 1, i, on ? 1 : 0) : cmd("DDsA", i)]); }
+    if (q.do === "ukey") { const i = Number(q.i), on = q.on === true; if (!S.ukeys[i]) throw say("The ATEM has no such key."); return send([cmd("CKOn", 0, i, on ? 1 : 0)]); }
+    if (q.do === "macro") { const i = Number(q.i); if (!S.macros.has(i)) throw say("The ATEM has no such macro."); if (q.by === "macro") C.mac = { i, till: now + 3000 }; return send([cmd("MAct", ...two(i), 0)]).catch((e) => { C.mac = null; throw e; }); }
+    throw say("There is no such thing to do.", 400);
+  }
+  function handle(req, res, p, gate) {
+    if (p !== "/atem") return false; const json = (code, obj) => { if (res.writableEnded) return true; gate.cors(res, req); res.writeHead(code, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); return true; };
+    if (!gate.allowed(req)) { gate.deny(res, "cross-origin use of the ATEM"); return true; }
+    if (req.method === "GET") return json(200, { ok: true, s: info() }); if (req.method !== "POST") return json(405, { ok: false, error: "no such thing" });
+    const parts = []; let n = 0; req.on("data", (c) => { n += c.length; if (n <= 4096) parts.push(c); }); req.on("end", () => { let q = null; try { q = n > 4096 ? null : JSON.parse(Buffer.concat(parts).toString("utf8")); } catch (e) {} if (!q || typeof q !== "object") return json(400, { ok: false, error: "bad request" }); run(q).then(() => json(200, { ok: true, s: info() }), (e) => json(e.status || 500, { ok: false, error: e.status ? e.message : "something went wrong" })); }); return true;
+  }
+  return { handle, info, wake() { load(); if (set.on && st === "off" && !shut) { st = "opening"; open(); } }, close() { shut = true; clearTimeout(tTell); drop(); } };
+}
+
 function createServer(htmlFile, opts) {
   opts = opts || {};
   let programConfig = null;          // last config the console "took" to program
@@ -894,6 +1009,7 @@ function createServer(htmlFile, opts) {
     ping: opts.netPing, program: () => programConfig, show: () => showState, consoles: () => [...sseClients].filter((c) => c._role === "console") });
   const buttons = createButtons({ file: opts.buttonsFile || path.join(path.dirname(bin.dir), "buttons.json"), host: () => remote.host(), port: () => { const a = server.address(); return (a && a.port) || 0; } });
   const planning = createPlanning({ file: opts.planningFile || path.join(path.dirname(bin.dir), "planning.json"), url: opts.planningUrl, second: opts.planningSecond });
+  const atem = createAtem({ file: opts.atemFile || path.join(path.dirname(bin.dir), "atem.json"), port: opts.atemPort, silent: opts.atemSilent, again: opts.atemAgain, first: opts.atemFirst, host: () => remote.host(), consoles: () => [...sseClients].filter((c) => c._role === "console") });
   const online = createOnline({ file: opts.bibleKeysFile || path.join(path.dirname(bin.dir), "bible-keys.json"), esvUrl: opts.esvUrl, apiUrl: opts.apiBibleUrl, fumsUrl: opts.fumsUrl, quiet: opts.bibleQuiet, whole: opts.bibleWhole, taken: () => bibles.list().map((b) => b.id) });
   const bibles = createBibles({ packRoot: PACK_ROOT, dir: opts.biblesDir || path.join(path.dirname(bin.dir), "bibles"), url: opts.biblesUrl, more: () => online.list() });
 
@@ -1282,6 +1398,7 @@ function createServer(htmlFile, opts) {
       res._t0 = Date.now();
       sseClients.add(res);
       if (res._role === "console") res.write("data: " + JSON.stringify({ type: "netinfo", first: true, info: remote.info() }) + "\n\n");
+      if (res._role === "console") { atem.wake(); res.write("data: " + JSON.stringify({ type: "atem", s: atem.info() }) + "\n\n"); }
       const ka = setInterval(() => { try { res.write(": ping\n\n"); } catch (e) {} }, 25000);
       req.on("close", () => { clearInterval(ka); sseClients.delete(res); if (res._role === "console") remote.left(res); });
       return;
@@ -1477,6 +1594,7 @@ function createServer(htmlFile, opts) {
     const own = ownName(req);
     if (own) cors(res, req);
     if (bin.handle(req, res, u, { cors, deny, read: own ? () => true : proxyAllowed, write: proxyAllowed })) return;
+    if (atem.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     if (online.handle(req, res, p, u.query, { cors, deny, allowed: proxyAllowed })) return;
     if (bibles.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     if (planning.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
@@ -1511,7 +1629,7 @@ function createServer(htmlFile, opts) {
   server.on("close", () => bin.close());
   // the network goes first, and at once: it must never outlive the app
   const close = server.close.bind(server);
-  server.close = (cb) => { remote.close(); buttons.close(); return close(cb); };
+  server.close = (cb) => { remote.close(); buttons.close(); atem.close(); return close(cb); };
   server.remote = remote;
   return server;
 
