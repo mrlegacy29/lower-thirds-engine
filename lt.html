@@ -1348,6 +1348,20 @@
   .sh-sw{display:inline-block;width:14px;height:14px;margin-right:7px;border-radius:4px;vertical-align:-2px}
   .sh-tile .adv{font-size:11px;font-weight:600;opacity:.92;font-variant-numeric:tabular-nums;white-space:nowrap}
   .sh-tile .adv::before{content:"";display:inline-block;width:8px;height:8px;margin-right:4px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-1px}
+  .sh-tile .adv.tl::before{border:0;border-left:7px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;border-radius:0;width:0;height:0;vertical-align:0}
+  .sh-tln{display:none;flex:none;padding:8px 12px 9px;border-top:1px solid #0E0E10;background:var(--panel)} .sh-tln.on{display:block}
+  .tl-a,.tl-b{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap} .tl-a > *,.tl-b > *{flex:none} .tl-a .sp{flex:1 1 0} .tl-a .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;font-weight:600;color:var(--muted)}
+  .tl-a .sh-ib{width:30px;height:28px;border-radius:6px} .tl-a .tm{min-width:58px;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums} .tl-a select{width:auto;max-width:min(200px,24cqw);min-height:28px;padding:2px 28px 2px 9px;font-size:12px;border-radius:6px;text-overflow:ellipsis} .tl-a .sh-ck{margin:0;font-size:12px}
+  .sh-tlrec{display:inline-flex;align-items:center;gap:7px} .sh-tlrec i{width:9px;height:9px;border-radius:50%;background:#FF453A} .sh-tlrec.on{background:#B3261E;border-color:#B3261E;color:#fff} .sh-tlrec.on i{border-radius:1px;background:#fff}
+  .tl-t{position:relative;height:52px;margin:8px 0;border-radius:6px;background:#17171A;border:1px solid var(--line);cursor:pointer;touch-action:none} .tl-t.rec{cursor:default;border-color:#B3261E}
+  .tl-t svg{position:absolute;left:0;right:0;top:16px;bottom:0;width:100%;height:35px;display:block} .tl-t svg path{stroke:#4E5B6C;stroke-width:.7;fill:none}
+  .tl-t .fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px 0 0 5px;background:rgba(255,255,255,.07);pointer-events:none} .tl-t .now{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;z-index:3;pointer-events:none}
+  .tl-m{position:absolute;top:0;bottom:0;width:18px;margin-left:-1px;padding:0;border:0;background:none;color:var(--gi,#fff);cursor:ew-resize;touch-action:none;z-index:2} .tl-m::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--gc,#6E7B8B)}
+  .tl-m span{position:absolute;left:0;top:0;min-width:16px;height:16px;padding:0 4px;border-radius:0 4px 4px 0;background:var(--gc,#6E7B8B);font-size:10.5px;font-weight:700;line-height:16px;text-align:center;font-variant-numeric:tabular-nums} .tl-m:hover,.tl-m.sel,.tl-m.mv{z-index:4} .tl-m.sel span,.tl-m.mv span{box-shadow:0 0 0 2px #fff} .tl-m.gone,.tl-m.off{opacity:.55} .tl-m.off span{text-decoration:line-through}
+  .tl-r{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;pointer-events:none}
+  .tl-b{min-height:26px;font-size:12.5px;color:var(--muted)} .tl-b .wh{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-weight:600} .tl-b .kd{width:8px;height:8px;border-radius:2px} .tl-b input{width:74px;min-height:26px;padding:2px 8px;font-size:12.5px;font-variant-numeric:tabular-nums} .tl-b .hint{flex:1 1 0;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis}
+  .sh-sh .sh-tlgo{width:28px;height:26px} .sh-sh .sh-tlgo.on{color:var(--ok,#4CD37B)}
+  @container (max-width:820px){ .tl-a .nm,.tl-a .sh-ck{display:none} } @container (max-width:560px){ .tl-b > span:not(.wh):not(.hint),.tl-b #shTlHere{display:none} }
   .sh-tile .adv-b{position:absolute;left:0;right:0;bottom:22px;height:4px;z-index:3;background:#fff;transform-origin:0 50%;animation:shAdvB 8s linear forwards;pointer-events:none}
   .v-easy .sh-tile .adv-b,.v-table .sh-tile .adv-b{bottom:0;height:3px} .sh-tile .adv-b.held{animation:none;opacity:.35}
   @keyframes shAdvB{from{transform:scaleX(0)}to{transform:scaleX(1)}}
@@ -3929,7 +3943,7 @@ function showsHeal(M,L,R,g,B){
   const slides=(p)=>new Map([].concat(...((p&&p.groups)||[]).map(g=>g.slides||[])).map(s=>[s.id,s])), lp=byId(L.pres), rp=byId(R.pres);
   out.pres=(M.pres||[]).map(p=>{ const l=lp.get(p.id), r=rp.get(p.id); if(!l) return p; const ls=slides(l), rs=slides(r);
     const n=Object.assign({},p,{groups:(p.groups||[]).map(g=>Object.assign({},g,{slides:(g.slides||[]).map(s=>{ const a=ls.get(s.id), x=fill(fill(s,"mac",[a,rs.get(s.id)]),"adv",[a,rs.get(s.id)]), b=old&&a?front(x.bg,a.bg):x.bg; return b===x.bg?x:Object.assign({},x,{bg:b}); })}))});
-    const w=fill(fill(n,"pco",[l,r]),"adv",[l,r]); return old?fill(w,"dest",[l]):w; });
+    const w=["pco","adv","tl"].reduce((x,k)=>fill(x,k,[l,r]),n); return old?fill(w,"dest",[l]):w; });
   { const ll=byId(L.playlists), rl=byId(R.playlists); out.playlists=(M.playlists||[]).map(p=>{ const a=ll.get(p.id), b=rl.get(p.id), q=a&&a.pco?a:b&&b.pco?b:null; if(!q) return p; const qi=byId(q.items); let ch=!p.pco; const items=(p.items||[]).map(i=>{ const o=qi.get(i.id); if(!o||!o.pco||i.pco) return i; ch=true; return ["pco","pcoArr","pcoRef","pcoIs"].reduce((x,k)=>fill(x,k,[o]),i); }); return ch?Object.assign({},p,{pco:p.pco||q.pco,items}):p; }); }
   if(out.msgs){ const lm=byId(L.msgs), rm=byId(R.msgs); out.msgs=out.msgs.map(m=>fill(m,"secs",[lm.get(m.id),rm.get(m.id)])); }
   if(old){ const ll=byId(L.playlists); out.playlists=(out.playlists||[]).map(p=>{ const q=ll.get(p.id); if(!q) return p; const li=byId(q.items); return Object.assign({},p,{items:(p.items||[]).map(i=>{ const a=li.get(i.id), m=a?front(i.media,a.media):i.media; return m===i.media?i:Object.assign({},i,{media:m}); })}); }); }
@@ -7535,7 +7549,7 @@ function normPres(p){ p=(p&&typeof p==="object")?p:{};
     order:(Array.isArray(a.order)?a.order:[]).map(String).filter(id=>gids.has(id))}));
   const kind=SH_KINDS.some(k=>k[0]===p.kind)?p.kind:"song";
   return {id:shStr(p.id,40)||shId("p"),name:shStr(p.name,160)||"Untitled",kind,folder:shStr(p.folder,40),
-    theme:shStr(p.theme,40),...(p.dest==="ann"?{dest:"ann"}:{}),...(typeof p.adv==="number"?{}:advOf(p,"adv")),tx:p.tx?normTx(p.tx):null,groups,arrs,
+    theme:shStr(p.theme,40),...(p.dest==="ann"?{dest:"ann"}:{}),...(typeof p.adv==="number"?{}:advOf(p,"adv")),...tlOf(p),tx:p.tx?normTx(p.tx):null,groups,arrs,
     arr:arrs.some(a=>a.id===p.arr)?String(p.arr):"",notes:shStr(p.notes,20000),copyright:shStr(p.copyright,2000),
     pp:(p.pp&&p.pp.uuid)?{uuid:shStr(p.pp.uuid,80),lib:shStr(p.pp.lib,160)}:null,
     ...(p.bib&&p.bib.ref?{bib:{ref:shStr(p.bib.ref,6000),a:shStr(p.bib.a,24),b:shStr(p.bib.b,24)}}:{}),      // looked up in the Bible: the passage and the translation(s)
@@ -7551,6 +7565,18 @@ function advOf(s,k){ if(!s||!(k in s)) return {}; const v=s[k];
   if(typeof v==="object"){ const n=advSecs(v.s); return {[k]:n?{s:n,end:SH_ENDS.some(x=>x[0]===v.end)?v.end:"stop"}:""}; }
   return typeof v==="number"&&isFinite(v)?{[k]:advSecs(v)}:{}; }
 // how long this slide of p stays up before the next one (0: until somebody clicks)
+/* A TIMELINE: a presentation whose slides follow a recording. tl on it: {a: the sound, by its id in
+   the Audio list, or "" for a clock with no sound; len: how long that clock was recorded for; go:
+   it starts when its first slide is put up; t: [{s, i, at}], in order of time: a slide's
+   id, which time it comes round (0 the first: a chorus comes more than once), and the second it
+   goes up}. Not there, or "" (it had one: showsHeal): none. */
+function tlOf(p){ if(!p||!("tl" in p)) return {}; const v=p.tl; if(v==="") return {tl:""}; if(!v||typeof v!=="object") return {};
+  const sec=(n)=>{ n=Math.round(+n*100)/100; return n>0?Math.min(86400,n):0; }, a=shStr(v.a,40), t=(Array.isArray(v.t)?v.t:[]).slice(0,3000).filter(c=>c&&typeof c==="object"&&c.s).map(c=>({i:Math.max(0,Math.min(99999,Math.floor(+c.i)||0)),s:shStr(c.s,40),at:sec(c.at)})).sort((x,y)=>x.at-y.at);
+  return {tl:t.length||a?{a,...(!a&&sec(v.len)?{len:sec(v.len)}:{}),...(v.go?{go:true}:{}),t}:""}; }
+const presTl=(p)=>p&&p.tl&&typeof p.tl==="object"?p.tl:null;
+// 0:42.3, and back: "42.3", "1:05"
+const tlText=(n)=>{ n=Math.round(Math.max(0,n)*10)/10; const m=Math.floor(n/60), s=(n-m*60).toFixed(1); return m+":"+(s.length<4?"0":"")+s; };
+function tlParse(v){ const m=/^(?:(\d{1,4}):)?(\d{1,5}(?:[.,]\d*)?|[.,]\d+)$/.exec(String(v||"").trim()); return m?Math.round((+(m[1]||0)*60+parseFloat(m[2].replace(",",".")))*100)/100:null; }
 const slideAdv=(p,s)=>typeof s.adv==="number"?s.adv:p&&p.adv&&p.adv.s?p.adv.s:0;
 // "8", "8s", "1:30", "2 min" -> seconds; null: not a time
 function advParse(v){ v=String(v||"").trim().toLowerCase().replace(",","."); let m=/^(\d+):(\d{1,2})$/.exec(v); if(m) return advSecs(+m[1]*60+ +m[2])||null;
@@ -10527,7 +10553,7 @@ if(!isOutput){
      next: a macro's, with another slide about to go up: the one that is up is left for it to
      replace, so the change has its transition and nothing flashes. */
   function clearAllHere(next){
-    const shAir=showsOwnsAir(); shAuStop();
+    const shAir=showsOwnsAir(); if(shTl) shTlEnd(true); shAuStop();
     if(shAir&&!next) shClear("all");     // a Shows slide on air: it and its background go too
     else if(shAir||shLive.bg||showsTop()) shClear("rest");   // ... or what is left up around ProPresenter's slide
     manualClearList(true,shAir||next?undefined:"all");
@@ -17486,7 +17512,7 @@ if(!isOutput){
   }
   // a slide's macro and a message's time that this takes away say so (see showsHeal)
   function shTaken(k,cur,want){ let n=0; if(k==="msgs"&&"secs" in cur&&!("secs" in want)){ want.secs=0; n++; }
-    if(k==="pres"){ const was=new Map(); cur.groups.forEach(g=>g.slides.forEach(s=>was.set(s.id,s))); (want.groups||[]).forEach(g=>(g.slides||[]).forEach(s=>{ const o=was.get(s.id); if(!o) return; ["mac","adv"].forEach(f=>{ if(f in o&&!(f in s)){ s[f]=""; n++; } }); })); if("adv" in cur&&!("adv" in want)){ want.adv=""; n++; } } return n; }
+    if(k==="pres"){ const was=new Map(); cur.groups.forEach(g=>g.slides.forEach(s=>was.set(s.id,s))); (want.groups||[]).forEach(g=>(g.slides||[]).forEach(s=>{ const o=was.get(s.id); if(!o) return; ["mac","adv"].forEach(f=>{ if(f in o&&!(f in s)){ s[f]=""; n++; } }); })); ["adv","tl"].forEach(f=>{ if(f in cur&&!(f in want)){ want[f]=""; n++; } }); } return n; }
   function shUndo(redo){
     const from=redo?shHist.fwd:shHist.back, to=redo?shHist.back:shHist.fwd;
     if(!from.length) return false;
@@ -17546,7 +17572,8 @@ if(!isOutput){
   function shFolders(kind){ return shDoc.folders.filter(f=>f.kind===kind); }
   function shCopyPres(p){ const c=normPres(JSON.parse(JSON.stringify(p)));
     c.id=shId("p"); c.pp=null; const map={};
-    c.groups.forEach(g=>{ const o=g.id; g.id=shId("g"); map[o]=g.id; g.slides.forEach(s=>{ s.id=shId("s"); }); });
+    c.groups.forEach(g=>{ const o=g.id; g.id=shId("g"); map[o]=g.id; g.slides.forEach(s=>{ const q=s.id; s.id=shId("s"); map["s:"+q]=s.id; }); });
+    if(presTl(c)) c.tl.t.forEach(x=>{ x.s=map["s:"+x.s]||x.s; });
     c.arrs.forEach(a=>{ const o=a.id; a.id=shId("a"); if(c.arr===o) c.arr=a.id; a.order=a.order.map(id=>map[id]||id); });
     return c; }
   function shDupPres(p){ const c=shCopyPres(p); c.name=p.name+" copy"; return shAddPres(c); }
@@ -17793,8 +17820,9 @@ if(!isOutput){
     const p=shPres(pid); if(!p) return false;
     const at="arr" in opt||"item" in opt?{list:opt.list||"",item:opt.item||"",arr:opt.arr||""}:(p.id===shUI.pres?shOpenCtx():{list:"",item:"",arr:""});
     const seq=showSeq(p,at.arr), e=seq[idx]; if(!e) return false;
+    if(!opt.auto&&!opt.tl) shTlMark(p,idx,e.s.id);
     if(shUI.clickPv&&!opt.now){ shStage(p,idx,Object.assign(at,{over:!!opt.over})); return true; }
-    const L=shLive; shBibOn(p);
+    const L=shLive; shBibOn(p); if(!opt.auto&&!opt.tl&&presTl(p)) setTimeout(()=>{ const u=shAutoUp(p.dest==="ann"?"a":"s"); if(u&&u.p===p&&u.idx===idx) shTlFirst(p,idx,at); },0);
     if(e.s.mac&&!opt.nomac) shMacRun(shMacById(e.s.mac),p);      // its macro first, so the slide has the last word
     shAuto.n[p.dest==="ann"?"a":"s"]++; const run=opt.auto?L.run:null;
     if(p.dest==="ann"){                       // its own layer: the slide under it is left as it is
@@ -17918,8 +17946,8 @@ if(!isOutput){
     let i=next(u.idx+1); if(i>=0) return {i}; if(end==="loop"){ i=next(0); return i>=0&&i!==u.idx?{i}:null; }
     if(end==="on"&&k==="s"){ const L=shLive, l=shList(L.list), at=L.cue?L.item:L.of, n=l&&at?shNextItem(1,{pres:u.p.id,list:L.list,item:at,itemAt:l.items.findIndex(x=>x.id===at)}):null; return n?{n}:null; }
     return null; }
-  function shAutoSync(){ let ch=false;
-    ["s","a"].forEach(k=>{ const u=shAutoUp(k), was=shAuto[k], secs=u?slideAdv(u.p,u.s):0;
+  function shAutoSync(){ let ch=false; shTlStay();
+    ["s","a"].forEach(k=>{ const u=shAutoUp(k), was=shAuto[k], secs=u&&!shTlHas(u.p)&&shTlIdle.stay!==k+shAuto.n[k]?slideAdv(u.p,u.s):0;
       if(shUI.hold[k]&&(u||shReady)&&shUI.hold[k]!==shAutoOf(k)){ delete shUI.hold[k]; shSaveUI(); }
       const go=secs&&shAutoTo(k,u)?{key:[shAuto.n[k],u.p.id,u.s.id].join("|"),p:u.p.id,sid:u.s.id,secs}:null, held=!!go&&shUI.hold[k]===go.p;
       if(was&&go&&was.key===go.key&&was.secs===go.secs&&was.held===held) return;
@@ -17927,13 +17955,13 @@ if(!isOutput){
       ch=true; if(was&&was.off) was.off(); shAuto[k]=null; if(!go) return;
       const from=was&&was.key===go.key&&!was.held?was.at:Date.now();      // its time was changed while it is up: counted from when it went up
       go.held=held; go.at=from; go.off=held?null:shAlarm(()=>shAutoGo(k,go),Math.max(60,go.secs*1000-(Date.now()-from))); shAuto[k]=go; });
-    if(ch) shAutoPaint(); }
+    shTlLive(); if(ch) shAutoPaint(); }
   function shAutoGo(k,a){ if(shAuto[k]!==a) return; a.off=null;
     const go=()=>{ if(shAuto[k]!==a) return; let u=shAutoUp(k), to=u&&u.s.id===a.sid?shAutoTo(k,u):null; const see=!!u&&shAutoSee(u); shAuto[k]=null;
       for(let n=0;to&&to.n&&to.n.cue&&n<200;n++){ shCue(to.n.l,to.n.it,{now:true}); u=shAutoUp(k); to=u&&u.s.id===a.sid?shAutoTo(k,u):null; }      // (a video that plays in front takes the words down: that is where it stops)
       if(shAuto[k]&&shAuto[k].off) shAuto[k].off(); shAuto[k]=null; if(!to){ shAutoSync(); shAutoPaint(); return; }
       const L=shLive, A=L.ann, n=to.n, p=n?n.p:u.p, i=n?n.i:to.i, arr=n?n.arr:u.arr, list=k==="a"?A.list:L.list, item=n?n.item:k==="a"?A.item:L.of, e=showSeq(p,arr)[i];
-      shGo(p.id,i,{now:true,auto:true,list,item,arr,after:!n&&k==="s"&&L.cue&&shList(L.list)?{list:L.list,item:L.item}:null});
+      shGo(p.id,i,{now:true,auto:true,list,item,arr,after:!n&&k==="s"&&L.cue&&shList(L.list)?{list:L.list,item:L.item}:null}); if(n) shTlFirst(p,i,{list,item,arr});
       if(see&&e){ if(n){ if(list&&shUI.mid===list) shActivate(shSecs.find(x=>x.item===item)||{p,item,list}); else shOpen(p.id,{list,item}); } if(shUI.pres===p.id) shSelect(e.s.id,true,i); } };
     // another window of this app on the same computer may have moved it on: then it is that one's
     if(!SERVED){ go(); return; }
@@ -17942,13 +17970,13 @@ if(!isOutput){
   // the slides on the page follow along only while the operator is looking at that slide and isn't in the middle of something
   function shAutoSee(u){ const a=document.activeElement; if(viewMode!=="shows"||shEdOn()||shDrag||shUI.pres!==u.p.id||shUI.sel!==u.s.id) return false;
     return !(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)&&!/^(checkbox|range|button)$/i.test(a.type||""))&&!document.querySelector(".ctx-menu,.sh-dlg,.lt-ask,.sh-pop"); }
-  function shAutoHold(on){ const run=["s","a"].filter(k=>shAuto[k]); run.forEach(k=>{ if(on) shUI.hold[k]=shAuto[k].p; else delete shUI.hold[k]; }); shSaveUI(); shAutoSync(); if(on&&run.length) shAutoTell(); }
+  function shAutoHold(on){ if(shTlOn()) shTlHold(on); const run=["s","a"].filter(k=>shAuto[k]); run.forEach(k=>{ if(on) shUI.hold[k]=shAuto[k].p; else delete shUI.hold[k]; }); shSaveUI(); shAutoSync(); if(on&&run.length) shAutoTell(); }
   // another window counts too, from when it opened: what is on air is said once more, so it sees that this one has it (shAutoGo)
   function shAutoTell(){ if(!SERVED) return; fetch(relayBase()+"/show").then(r=>r&&r.ok?r.json():null).then(st=>{ if(!(st&&st.v===1&&+st.seq>shSeqN)&&["s","a"].some(k=>shUI.hold[k])) shRepubScreens(); }).catch(()=>{}); }
   const shAutoLeft=(a)=>a.held?a.secs:Math.max(0,a.secs-(Date.now()-a.at)/1000);
   // the button beside Next, and the line that fills under the slide that is up
   function shAutoPaint(){ const b=$("shAutoBtn"), a=shAuto.s||shAuto.a;
-    if(b){ b.style.display=a?"":"none"; if(a){ const held=["s","a"].filter(k=>shAuto[k]).every(k=>shAuto[k].held), w=held?"Held":timerText(Math.ceil(shAutoLeft(shAuto.s&&!shAuto.s.held?shAuto.s:shAuto.a&&!shAuto.a.held?shAuto.a:a)));
+    if(b&&!(shTlOn()&&shTlBtn(b))){ b.style.display=a?"":"none"; if(a){ const held=["s","a"].filter(k=>shAuto[k]).every(k=>shAuto[k].held), w=held?"Held":timerText(Math.ceil(shAutoLeft(shAuto.s&&!shAuto.s.held?shAuto.s:shAuto.a&&!shAuto.a.held?shAuto.a:a)));
       if(b._w!==w){ b._w=w; b.lastChild.textContent=w; } if(b.dataset.on!==String(held)){ b.dataset.on=String(held); b.firstChild.innerHTML=shSvg(held?"go":"hold"); b.classList.toggle("held",held); b.setAttribute("aria-label",held?"Let the slides go on by themselves":"Hold the slides"); }
       b.title=held?"These slides are held. Click to let them go on by themselves.":"The next slide comes by itself. Click to hold this one. Clicking a slide, or the arrow keys, still work."; } }
     if(viewMode!=="shows"||!$("shGrid")) return;
@@ -17956,6 +17984,137 @@ if(!isOutput){
       if((old?old.dataset.sig:"")===sig) return; if(old) old.remove(); if(!x) return;
       const i=el("i",{class:"adv-b"+(x.held?" held":""),"data-sig":sig}); if(!x.held){ i.style.animationDuration=x.secs+"s"; i.style.animationDelay=-(Date.now()-x.at)/1000+"s"; } t.append(i); }); }); }
   setInterval(()=>{ if(viewMode==="shows"&&(shAuto.s||shAuto.a)) shAutoPaint(); },250);
+
+  /* ---- timelines: slides that follow a recording ----
+     shTl is the one that is running, or paused: {pid, list, item, arr: where it is played from; u:
+     the sound (one of shAu), or null for a clock of its own (base, t0); on: it is moving; rec: it
+     is being recorded (from: where that began, made: what it has so far); seen: one of its slides
+     has been up; held: "btn", held by the button beside Next, or "let", something else went up or
+     its slide was cleared; k: the last mark that was done; off: takes the alarm away; n0, own: what
+     was on air when it began (shTlLive); tl: its marks as they were looked at last}.
+     Where it has got to is asked of the sound itself, so a pause, a jump or a slow start of it can
+     never leave the slides behind. */
+  let shTl=null; const shTlIdle={pid:"",pos:0}, TL_SLIP=.03;
+  const shTlOn=()=>!!shTl&&!shTl.rec&&shTl.on, shTlHas=(p)=>!!shTl&&shTl.pid===p.id;
+  const shTlPos=()=>{ const T=shTl; if(!T) return 0; if(T.u) return T.u.gone?T.last||0:(T.last=T.u.a.currentTime||0); return T.on?T.base+(Date.now()-T.t0)/1000:T.base; };
+  const shTlNth=(seq,i)=>{ let n=0; for(let j=0;j<i;j++) if(seq[j].s.id===seq[i].s.id) n++; return n; };
+  // its marks with the place in the order each one means now. i: -1 when its slide is gone
+  function shTlMarks(p,arr){ const t=presTl(p); if(!t) return []; const seq=showSeq(p,arr), at=new Map(); seq.forEach((e,i)=>{ const l=at.get(e.s.id); if(l) l.push(i); else at.set(e.s.id,[i]); });
+    return t.t.map(c=>{ const l=at.get(c.s), i=l?l[Math.min(c.i,l.length-1)]:-1; return {c,at:c.at,i,go:i>=0&&!seq[i].s.off}; }); }
+  const shTlLen=(p)=>{ const t=presTl(p), x=t&&t.a?shAuById(t.a):null, T=shTl&&shTl.pid===p.id?shTl:null, last=t&&t.t.length?t.t[t.t.length-1].at:0; return (T&&T.u&&!T.u.gone&&shAuLen(T.u))||(x&&x.dur)||Math.max(t&&t.len||0,last+(t&&t.len?0:10),T?shTlPos()+10:0,60); };
+  const shTlP=(p)=>shPres(p.id)||p;      // the library may have been replaced (Undo, a sync) since a button was drawn
+  const shTlSig=(p)=>{ const t=presTl(p); return t?t.t.map(c=>[c.s,c.i,c.at].join(" ")).join():""; };
+  const shTlKey=(m)=>m?[m.c.s,m.c.i,m.at].join("|"):"";
+  // starts it at pos. where: {list, item, arr}; o: {rec, seen}. false: it couldn't be
+  function shTlPlay(p,where,pos,o){ o=o||{}; p=shTlP(p); const t=presTl(p)||{a:"",t:[]}, x=t.a?shAuById(t.a):null;
+    if(t.a&&!x){ shToast("The sound \u201c"+p.name+"\u201d follows has been deleted. Choose another one in its timeline, or \u201cNo sound\u201d.",{warn:true}); return false; }
+    const was=shTl&&shTl.u, L=p.dest==="ann"?"a":"s"; shTlEnd(); let u=null; const quiet=()=>{ if(was&&!was.gone&&!was.out) shAuFade(was,x?150:500); }; if(!x) quiet();
+    if(x){ const why=shAuPlay(x); if(why){ shToast("\u201c"+x.name+"\u201d wasn't played: "+why+".",{warn:true}); return false; } u=shAu[shAu.length-1]; if(!u||u.id!==x.id) return false; quiet(); if(o.rec) u.a.loop=false;      // (recorded once through: a second round would write over the first)
+      if(pos>0) try{ u.a.currentTime=pos; }catch(e){} ["play","playing","pause","seeked","ended"].forEach(n=>u.a.addEventListener(n,()=>{ if(shTl&&shTl.u===u) shTlSee(); })); }
+    shTl={pid:p.id,name:p.name,list:where.list||"",item:where.item||"",arr:where.arr||"",u,last:pos||0,base:pos||0,t0:Date.now(),on:true,rec:!!o.rec,from:pos||0,made:[],seen:!!o.seen,held:"",k:null,off:null,n0:shAuto.n[L],own:showsOwnsAir(),tl:shTlSig(p)};
+    // recorded from the start with its first slide up already: that one is there from the start. Any other is only left over from before
+    if(o.rec&&!shTl.from){ const up=shAutoUp(L); if(up&&up.p===p&&up.idx===showSeq(p,up.arr).findIndex(e=>!e.s.off)) shTlMark(p,up.idx,up.s.id,0); }
+    shAutoSync(); shTlSee(); shTlRender(); return true; }
+  // looks where it is: puts up the slide that is due, and sets the alarm for the next one
+  function shTlSee(){ const T=shTl; if(!T) return; const p=shPres(T.pid); if(!p||(T.u&&(T.u.gone||T.u.out))){ shTlEnd(); return; }
+    if(T.u) T.on=!T.u.a.paused; if(T.off){ T.off(); T.off=null; }
+    if(!T.rec&&T.on&&T.held!=="btn"){ T.tl=shTlSig(p); const l=shTlMarks(p,T.arr).filter(m=>m.go), now=shTlPos(); let k=-1; l.forEach((m,i)=>{ if(m.at<=now+TL_SLIP) k=i; });
+      if(shTlKey(l[k])!==T.k){ T.k=shTlKey(l[k]); if(k>=0&&!T.held) shTlGo(T,p,l[k]); if(shTl!==T) return; }
+      const n=l[k+1], end=T.u?shAuLen(T.u):0;
+      if(n) T.off=shAlarm(()=>{ T.off=null; shTlSee(); },Math.max(15,(n.at-shTlPos())*1000)); else if(!T.u){ shTlEnd(); return; }
+      else if(T.u.a.loop&&end>now) T.off=shAlarm(()=>{ T.off=null; shTlSee(); },(end-now)*1000+80); }
+    shTlPaint(); shAutoPaint(); }
+  function shTlGo(T,p,m){ const u=shAutoUp(p.dest==="ann"?"a":"s"), mine=u&&u.p===p; if(mine&&u.s.id===m.c.s&&(u.arr!==T.arr||u.idx===m.i)){ T.seen=true; return; }      // the operator was there first
+    const see=shAutoSee({p,s:mine?u.s:{id:shUI.sel}})&&(shUI.listItem||"")===T.item, e=showSeq(p,T.arr)[m.i];
+    T.busy=true; try{ shGo(p.id,m.i,{now:true,auto:T.seen,tl:true,list:T.list,item:T.item,arr:T.arr}); }finally{ T.busy=false; } T.seen=true;
+    if(see&&e) shSelect(e.s.id,true,m.i); }
+  /* Something else has gone up, or its slide was cleared: the sound plays on, but the slides are left
+     alone until one of its own is put up again. Before its first slide, clearing what was left over
+     from the song before is not that; somebody putting something else up is. */
+  function shTlLive(){ const T=shTl; if(!T||T.busy) return; const p=shPres(T.pid); if(p&&shTlSig(p)!==T.tl){ setTimeout(shTlSee,0); }      // its marks came back with Undo, or changed on another computer
+    if(T.rec) return; const k=p&&p.dest==="ann"?"a":"s", L=shLive, u=p&&shAutoUp(k), mine=!!u&&u.p===p;
+    if(!T.seen){ if(!T.held&&!mine&&((u&&shAuto.n[k]!==T.n0)||(k==="s"&&T.own&&!showsOwnsAir()&&shLive.slide))){ T.held="let"; setTimeout(shTlSee,0); } return; }
+    if(!u&&p&&shAutoOf(k)===p.id) return;      // the slide that is up was deleted: the next one comes at its time
+    if(!mine&&!T.held){ T.held="let"; setTimeout(shTlSee,0); } else if(mine&&T.held==="let"){ T.held=""; setTimeout(shTlSee,0); } }
+  // shUI.stay: the slide a timeline ended on. Loaded again and still up, it stays; once anything else has been put up there, that is over
+  function shTlStay(){ const y=shUI.stay; if(!y) return; const k=y.k==="a"?"a":"s", u=shAutoUp(k); if(!shTlIdle.stay&&!shAuto.n[k]){ if(!u&&!shReady) return; if(u&&u.p.id===y.p&&u.s.id===y.s){ shTlIdle.stay=k+"0"; return; } }
+    if(shTlIdle.stay!==k+shAuto.n[k]||!u){ shUI.stay=null; shSaveUI(); } }
+  function shTlHold(on){ const T=shTl; if(!T) return; T.held=on?"btn":""; if(!on) T.k=null; shTlSee(); }
+  function shTlPause(){ const T=shTl; if(!T) return; if(T.rec){ shTlEnd(); return; } if(!T.on&&T.held==="let"){ T.held=""; T.k=null; }      // played again by hand: its slides come again
+    if(T.u){ shAuHold(T.u); T.on=!T.u.a.paused; } else if(T.on){ T.base=shTlPos(); T.on=false; } else { T.t0=Date.now(); T.on=true; } shAutoSync(); shTlSee(); }
+  function shTlSeek(p,pos){ p=shTlP(p); pos=Math.max(0,Math.min(shTlLen(p),pos)); const T=shTl; if(T&&T.pid===p.id){ if(T.rec) return; if(T.u) shAuSeek(T.u,pos); else { T.base=pos; T.t0=Date.now(); } shTlSee(); } else { shTlIdle.pid=p.id; shTlIdle.pos=pos; } shTlPaint(); }
+  // it is over: the sound ended or was stopped, or another one starts. A recording is kept
+  function shTlEnd(stop){ const T=shTl; if(!T) return; const pos=shTlPos(), p=shPres(T.pid); if(T.off) T.off(); shTl=null; shTlIdle.pid=T.pid; shTlIdle.pos=0; { const k=p&&p.dest==="ann"?"a":"s", u=p&&!T.rec&&shAutoUp(k); shTlIdle.stay=u&&u.p===p?k+shAuto.n[k]:""; shUI.stay=shTlIdle.stay?{k,p:p.id,s:u.s.id}:null; shSaveUI(); }
+    if(T.u&&!T.u.gone&&!T.u.out&&(T.rec||!p||stop)) shAuFade(T.u,150);
+    if(T.rec&&p){ if(!T.made.length) shToast("Nothing was recorded: no slide went up while it played.");
+      else { const t=presTl(p)||{a:"",t:[]}, keep=T.from>0?t.t.filter(c=>c.at<T.from||(c.at>pos&&!(T.u&&T.u.gone))):[], n=T.made.length;
+        shEdit(()=>{ p.tl=tlOf({tl:Object.assign({},t,{t:keep.concat(T.made)},t.a?{}:{len:Math.max(pos,keep.length?t.len||0:0)})}).tl; }); shRenderGrid(); shToast(shN(n,"slide")+" recorded. Press play to see "+(n===1?"it":"them")+" follow along.",{undo:true}); } }
+    shAutoSync(); shAutoPaint(); shTlRender(); }
+  // a slide has been put up by hand
+  function shTlMark(p,idx,sid,at){ const T=shTl; if(!T||!T.rec||T.pid!==p.id) return; const seq=showSeq(p,T.arr), i=seq[idx]&&seq[idx].s.id===sid?shTlNth(seq,idx):0, l=T.made[T.made.length-1]; if(l&&l.i===i&&l.s===sid) return; T.made.push({i,s:sid,at:at==null?shTlPos():at}); shTlPaint(); }
+  function shTlFirst(p,idx,at){ const t=presTl(p); if(!t||!t.go||!t.t.length||(shTl&&(shTl.rec||(shTl.pid===p.id&&shTl.on)))) return; const m=shTlMarks(p,at.arr).find(x=>x.go); if(m&&m.i===idx) shTlPlay(p,at,0,{seen:true}); }
+  // the slide Next puts up first in a recording: the first one, or the one after what is kept. (What is on air then is left over from before)
+  function shTlNext(){ const T=shTl, p=T&&T.rec&&!T.made.length&&shPres(T.pid); if(!p) return null; const seq=showSeq(p,T.arr), was=T.from>0?shTlMarks(p,T.arr).filter(m=>m.go&&m.at<T.from).pop():null;
+    let i=was?was.i+1:0; while(i<seq.length&&seq[i].s.off) i++; return seq[i]?{p,i,e:seq[i],list:T.list,item:T.item,arr:T.arr}:null; }
+  // the button beside Next, while one is running. false: there is nothing left for it to hold
+  function shTlBtn(b){ const T=shTl, p=shPres(T.pid), now=shTlPos(), n=p&&shTlMarks(p,T.arr).find(m=>m.go&&m.at>now+TL_SLIP), held=!!T.held, w=held?"Held":n?timerText(Math.ceil(n.at-now)):""; if(!held&&!n) return false;
+    b.style.display=""; if(b._w!==w){ b._w=w; b.lastChild.textContent=w; } if(b.dataset.on!==String(held)){ b.dataset.on=String(held); b.firstChild.innerHTML=shSvg(held?"go":"hold"); b.classList.toggle("held",held); b.setAttribute("aria-label",held?"Let the slides follow the sound":"Hold the slides"); }
+    b.title=held?"The sound plays on, but its slides are held. Click to let them follow it again.":"The next slide comes with the sound. Click to hold the slides where they are; the sound plays on."; return true; }
+
+  /* The panel under the slides: play, record, the track with a mark for each slide, and the mark
+     that is picked. It is the open presentation's; while one is being recorded, that one's. */
+  const shTlUI={sel:-1,sig:""}, shTlPk=new Map();
+  const shTlOf=()=>shTl&&shTl.rec?shPres(shTl.pid):shUI.tlp?shPres(shUI.pres):null;
+  const shTlWhere=(p)=>shTl&&shTl.pid===p.id?{list:shTl.list,item:shTl.item,arr:shTl.arr}:p.id===shUI.pres?shOpenCtx():{list:"",item:"",arr:""};
+  const shTlGone=(p)=>{ const pos=shTl&&shTl.pid===p.id?shTlPos():shTlIdle.pid===p.id?shTlIdle.pos:0; return pos; };
+  function shTlOpen(p){ shUI.tlp=true; shSaveUI(); if(p&&shUI.pres!==p.id) shOpen(p.id); shTlUI.sel=-1; shTlRender(); }
+  // the shape of a sound, to see where its verses are. It is worked out here, once, and not kept
+  function shTlWave(x){ const f=x.file; if(shTlPk.has(f)) return shTlPk.get(f); const O=window.OfflineAudioContext; if(!SERVED||!O||x.dur>2400||x.bytes>12e7) return null; shTlPk.set(f,null);
+    fetch(binUrl(f)).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>new O(1,1,8000).decodeAudioData(b)).then(b=>{ const d=b.getChannelData(0), n=900, w=d.length/n, pk=[]; let top=.01; for(let i=0;i<n;i++){ let m=0; for(let j=Math.floor(i*w),z=Math.floor((i+1)*w);j<z;j+=3){ const v=Math.abs(d[j]); if(v>m) m=v; } pk.push(m); if(m>top) top=m; }
+      if(shTlPk.size>6) shTlPk.delete(shTlPk.keys().next().value); shTlPk.set(f,pk.map((m,i)=>{ const h=Math.max(.6,m/top*19); return "M"+i+" "+(20-h).toFixed(1)+"v"+(h*2).toFixed(1); }).join("")); shTlUI.sig=""; shTlRender(); }).catch(()=>{}); return null; }
+  function shTlSet(p,fn,key){ p=shTlP(p); shEdit(()=>{ const t=JSON.parse(JSON.stringify(presTl(p)||{a:"",t:[]})); fn(t); p.tl=tlOf({tl:t}).tl; },key); shRenderGrid(); shTlRender(); if(shTl&&shTl.pid===p.id) shTlSee(); }
+  // moves mark k to a time, and keeps it picked: they are kept in order of time
+  function shTlMove(p,k,at,key){ p=shTlP(p); const c=presTl(p)&&p.tl.t[k]; if(!c) return; at=Math.round(Math.max(0,Math.min(p.tl.a?shTlLen(p):36000,at))*100)/100; const same=(x)=>x.s===c.s&&x.i===c.i&&x.at===at; if(at===c.at) return; const i=c.i, s=c.s; shTlSet(p,(t)=>{ t.t[k].at=at; },key); shTlUI.sel=p.tl.t.findIndex(x=>x.s===s&&x.i===i&&x.at===at); shTlUI.sig=""; shTlRender(); }
+  function shTlRender(){ const box=$("shTlBox"); if(!box) return; if(box.querySelector(".tl-m.dr")){ shTlUI.late=true; return; }      // a mark is being dragged: when it is let go
+    const p=shTlOf(), show=!!p&&!shTmp(p)&&!shEdOn()&&(!!shUI.tlp||!!(shTl&&shTl.rec)); if(!show){ if(shTlUI.sig){ shTlUI.sig=""; box.innerHTML=""; } box.classList.remove("on"); return; }
+    const t=presTl(p)||{a:"",t:[]}, w=shTlWhere(p), T=shTl&&shTl.pid===p.id?shTl:null, x=t.a?shAuById(t.a):null, rec=!!(T&&T.rec), wave=x?shTlWave(x):null, marks=rec?[]:shTlMarks(p,w.arr), seq=showSeq(p,w.arr), len=shTlLen(p), mid=shTlGone(p)>0;
+    if(shTlUI.of!==p.id){ shTlUI.of=p.id; shTlUI.sel=-1; } if(!marks[shTlUI.sel]) shTlUI.sel=-1;
+    const sig=JSON.stringify([p.id,p.name,t,w,rec,!!T,!!wave,x&&x.dur,shDoc.audio.map(a=>[a.id,a.name]),seq.map(e=>[e.s.id,e.g.color,e.g.name,e.s.text.slice(0,40)]),seq.map(e=>e.s.off?1:0).join(""),mid,shTlUI.sel,shUI.sel,T&&T.u?Math.round(len):0]); if(sig===shTlUI.sig&&box.firstChild){ box.classList.add("on"); shTlPaint(); return; }
+    const typed=$("shTlAt"), of=JSON.stringify([p.id,t,shTlUI.sel]); if(typed&&document.activeElement===typed&&typed.value!==typed.dataset.was&&of===shTlUI.tof){ shTlUI.late=true; shTlPaint(); return; } shTlUI.tof=of;      // when it is left (onblur)
+    const f=document.activeElement, had=f&&box.contains(f)?f.id:""; shTlUI.sig=sig; box.innerHTML=""; box.classList.add("on");
+    const play=el("button",{type:"button",class:"sh-ib",id:"shTlPlay",onclick:()=>{ play.blur(); if(shTl&&shTl.pid===p.id) shTlPause(); else { const pos=shTlGone(p); shTlPlay(p,w,pos>=len-.3?0:pos); } }},[el("i")]);
+    const recB=el("button",{type:"button",class:"btn sm sh-tlrec"+(rec?" on":""),id:"shTlRec",title:rec?"Stop, and keep what was recorded":mid?"Record from the line on: what is there from that point is recorded again, until you stop":"It plays from the start, and remembers when you put each slide up",
+      onclick:()=>{ recB.blur(); if(shTl&&shTl.pid===p.id&&shTl.rec){ shTlEnd(); return; } const pos=shTlGone(p); shTlPlay(p,w,pos>=len-.3?0:pos,{rec:true}); }},[el("i"),el("span",{text:rec?"Stop":t.t.length&&mid?"Record from here":t.t.length?"Record again":"Record"})]);
+    const au=el("select",{id:"shTlAu",title:"The sound its slides follow, from the Audio list. A video with its own sound: choose No sound","aria-label":"Sound",...(T?{disabled:""}:{})}); [["","No sound (a clock)"]].concat(shDoc.audio.map(a=>[a.id,a.name]),t.a&&!x?[[t.a,"(deleted)"]]:[],SERVED?[["+","Add a sound\u2026"]]:[]).forEach(([v,n])=>{ const o=el("option",{value:v,text:n}); if(v===t.a) o.selected=true; au.append(o); });
+    au.onchange=()=>{ const v=au.value; au.blur(); if(v==="+"){ au.value=t.a; shPickFiles("audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac",(fs)=>shAuImport(fs.slice(0,1)).then(m=>{ if(m&&m[0]&&shPres(p.id)) shTlSet(p,(q)=>{ q.a=m[0].id; }); })); return; } shTlSet(p,(q)=>{ q.a=v; }); };
+    const go=el("input",{type:"checkbox",id:"shTlGo"}); go.checked=!!t.go; if(!t.t.length) go.disabled=true; go.onchange=()=>{ go.blur(); shTlSet(p,(q)=>{ if(go.checked) q.go=true; else delete q.go; }); };
+    const more=shIb("more","Add a mark, or take them all off\u2026",(e)=>shMenuAt(e.currentTarget,[{label:"Mark the selected slide here",title:"At "+tlText(shTlGone(p))+", where the line is",disabled:rec||shUI.pres!==p.id||shSelAt(seq)<0,run:()=>{ const n=shSelAt(seq), at=Math.round(shTlGone(p)*100)/100; if(n<0) return; const i=shTlNth(seq,n), s=seq[n].s.id; shTlSet(p,(q)=>{ q.t.push({i,s,at}); }); shTlUI.sel=presTl(shTlP(p)).t.findIndex(c=>c.s===s&&c.i===i&&c.at===at); shTlRender(); }},
+      marks.some(m=>m.i<0)?{label:"Take off the marks of deleted slides",run:()=>shTlSet(p,(q)=>{ q.t=q.t.filter((c,i)=>marks[i].i>=0); })}:null,"-",{label:"Remove the timeline",danger:true,disabled:!presTl(p)||rec,title:"Its slides and its sound are kept; Undo brings it back",run:()=>{ if(shTl&&shTl.pid===p.id) shTlEnd(true); shEdit(()=>{ shTlP(p).tl=""; }); shRender(); shTlRender(); shToast("Timeline removed.",{undo:true}); }}].filter(Boolean)),"ghost");
+    box.append(el("div",{class:"tl-a"},[play,shIb("reset","Back to the start",()=>shTlSeek(p,0)),recB,el("span",{class:"tm",id:"shTlTime"}),el("b",{class:"nm",text:p.name,title:"The timeline of \u201c"+p.name+"\u201d"}),el("span",{class:"sp"}),el("label",{class:"sh-ck",title:"Put its first slide up, and the sound starts and the rest follow"},[go,el("span",{text:"Start with the first slide"})]),au,more,shIb("x","Close the timeline. If it is playing, it plays on.",()=>{ if(shTl&&shTl.rec) shTlEnd(); shUI.tlp=false; shSaveUI(); shTlRender(); },"ghost")]));
+    const track=el("div",{class:"tl-t"+(rec?" rec":""),id:"shTlTrack",title:rec?"":"Click to go to that point"}); if(wave) track.innerHTML='<svg viewBox="0 0 900 40" preserveAspectRatio="none" aria-hidden="true"><path d="'+wave+'"/></svg>';
+    const X=(ev)=>{ const r=track.getBoundingClientRect(); return r.width>0?Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width))*len:0; };
+    track.append(el("i",{class:"fill"}),el("i",{class:"now"})); track.onclick=(ev)=>{ if(rec||ev.target.closest(".tl-m")) return; shTlUI.sel=-1; shTlSeek(p,X(ev)); shTlRender(); };
+    marks.forEach((m,k)=>{ const e2=m.i>=0?seq[m.i]:null, b=el("button",{type:"button",class:"tl-m"+(k===shTlUI.sel?" sel":"")+(e2?m.go?"":" off":" gone"),"data-k":String(k),title:(e2?"Slide "+(m.i+1)+(e2.g.name?", "+e2.g.name:"")+": "+(e2.s.text.split("\n")[0]||"(blank)"):"This slide has been deleted")+(e2&&!m.go?" (skipped)":"")+"\nAt "+tlText(m.at)+". Click to change it, or drag it."},[el("span",{text:e2?String(m.i+1):"?"})]);
+      b.style.left=Math.min(100,m.at/len*100)+"%"; if(e2){ b.style.setProperty("--gc",e2.g.color); b.style.setProperty("--gi",shInk(e2.g.color)); }
+      let from=null, to=m.at; b.onpointerdown=(ev)=>{ if(ev.button) return; from=ev.clientX; to=m.at; b.classList.add("dr"); try{ b.setPointerCapture(ev.pointerId); }catch(x){} }; b.onpointermove=(ev)=>{ if(from==null||(Math.abs(ev.clientX-from)<3&&!b.classList.contains("mv"))) return; b.classList.add("mv"); const r=track.getBoundingClientRect(); to=Math.max(0,Math.min(len,m.at+(r.width>0?(ev.clientX-from)/r.width*len:0))); b.style.left=to/len*100+"%"; const n=$("shTlAt"); if(n&&k===shTlUI.sel) n.value=tlText(to); else b.title=tlText(to); };
+      b.onpointerup=b.onpointercancel=(ev)=>{ const mv=b.classList.contains("mv"), late=shTlUI.late; from=null; b.classList.remove("mv","dr"); shTlUI.late=false; if(late) setTimeout(shTlRender,0); if(mv&&ev.type==="pointerup") shTlMove(p,k,to); else if(mv) b.style.left=m.at/len*100+"%"; };
+      b.onclick=()=>{ if(b.isConnected){ shTlUI.sel=k; if(!shTl) shTlSeek(p,m.at); shTlRender(); } }; track.append(b); });
+    box.append(track);
+    const m=marks[shTlUI.sel], gone=marks.filter(q=>q.i<0).length, low=el("div",{class:"tl-b"});
+    if(m){ const e2=m.i>=0?seq[m.i]:null, k=shTlUI.sel, at=el("input",{type:"text",id:"shTlAt",value:tlText(m.at),autocomplete:"off",title:"When it goes up: minutes and seconds","aria-label":"When it goes up"});
+      at.onchange=()=>{ const n=tlParse(at.value); if(n==null){ at.value=tlText(m.at); shToast("Type a time such as 0:42 or 1:05.5."); return; } shTlMove(p,k,n); const c=presTl(shTlP(p)).t[shTlUI.sel>=0?shTlUI.sel:k]; if(c){ at.value=tlText(c.at); if(c.at<n-.05) shToast("The sound is only "+tlText(shTlLen(shTlP(p)))+" long."); } }; at.onkeydown=(ev)=>{ if(ev.key==="Enter"){ ev.preventDefault(); at.blur(); } }; at.dataset.was=at.value; at.onblur=()=>{ if(shTlUI.late){ shTlUI.late=false; setTimeout(shTlRender,0); } };
+      const bt=(id,text,title,fn,cls)=>el("button",{type:"button",class:"btn tiny"+(cls?" "+cls:""),id,text,title,onclick:(ev)=>{ ev.currentTarget.blur(); fn(); }});
+      low.append(el("span",{class:"wh"},[el("i",{class:"kd",style:"background:"+(e2?e2.g.color:"#6E7B8B")}),el("span",{text:e2?"Slide "+(m.i+1)+(e2.g.name?", "+e2.g.name:""):"A deleted slide"})]),el("span",{text:"goes up at"}),at,bt("shTlM","\u2212 0.1","A tenth of a second earlier",()=>shTlMove(p,k,m.at-.1,"tl:"+p.id)),bt("shTlP","+ 0.1","A tenth of a second later",()=>shTlMove(p,k,m.at+.1,"tl:"+p.id)),
+        bt("shTlHere","Move to the line","To where the sound is now",()=>shTlMove(p,k,shTlGone(p))),bt("shTlDel","Take off","The slide is kept; it just doesn't come by itself",()=>{ shTlSet(p,(q)=>{ q.t.splice(k,1); }); shTlUI.sel=-1; shTlRender(); },"danger")); }
+    else low.append(el("span",{class:"hint",id:"shTlHint",text:rec?"Recording. Put each slide up at its place: Next, the arrow keys, Space, or a click. Press Stop at the end.":!t.t.length?"Press Record and go through the slides as it plays, once. From then on they follow by themselves."+(shUI.clickPv?" With Click on Preview nothing goes on air while you record.":""):gone?shN(gone,"mark")+(gone===1?" is":" are")+" of a slide that was deleted.":"Click a mark to change its time, or drag it. Click the track to go to a point."}));
+    box.append(low); if(had&&$(had)) $(had).focus({preventScroll:true}); shTlPaint(); }
+  // what moves: nothing is rebuilt
+  function shTlPaint(){ const h=document.querySelectorAll("#shGrid .sh-tlgo"); h.forEach(b=>{ const on=!!shTl&&shTl.pid===b.dataset.pres&&shTl.on&&(shTl.rec?2:1); if(b._on!==on){ b._on=on; b.innerHTML=shSvg(on?"hold":"go"); b.title=!on?"Play the timeline: the slides follow the sound":shTl.rec?"Stop recording, and keep what was recorded":"Pause the timeline"; b.setAttribute("aria-label",b.title); b.classList.toggle("on",!!on); } });
+    const tm=$("shTlTime"), p=tm&&shTlOf(); if(!p) return; const T=shTl&&shTl.pid===p.id?shTl:null, pos=shTlGone(p), len=shTlLen(p), pl=$("shTlPlay"), on=!!(T&&T.on), pc=Math.min(100,pos/len*100)+"%", tr=$("shTlTrack"); tm.textContent=tlText(pos)+(presTl(p)&&(p.tl.a||p.tl.len)?" / "+tlText(len):"")+(T&&T.rec?"  \u00b7  "+shN(T.made.length,"slide"):"");
+    if(pl._on!==on){ pl._on=on; pl.firstChild.innerHTML=shSvg(on?"hold":"go"); pl.title=T&&T.rec?"Stop, and keep what was recorded":on?"Pause it":"Play it: the slides follow"; pl.setAttribute("aria-label",pl.title); }
+    pl.disabled=!T&&!(presTl(p)&&p.tl.t.length); tr.querySelector(".fill").style.width=pc; tr.querySelector(".now").style.left=pc;
+    if(T&&T.rec){ while(tr.querySelectorAll(".tl-r").length<T.made.length){ const m=T.made[tr.querySelectorAll(".tl-r").length], e=showSeq(p,T.arr).find(e=>e.s.id===m.s), r=el("i",{class:"tl-r"}); r.style.left=Math.min(100,m.at/len*100)+"%"; r.style.background=e?e.g.color:"#fff"; tr.append(r); } } }
+  setInterval(()=>{ if(viewMode==="shows"&&shTl){ shTlPaint(); if(shTlOn()) shAutoPaint(); } },100);
 
   /* next / previous, past the end into the playlist's next item. They follow what is live (or
      waiting on Preview). With no playlist running, the open presentation when that isn't the
@@ -17972,6 +18131,7 @@ if(!isOutput){
   // where → would go: {p, i, e, list, item, arr} or a cue {l, it}; null at the end
   // up: from what is on air, whatever else is open to look at
   function shNextFrom(d,up){
+    if(d>0){ const n=shTlNext(); if(n) return n; }
     let c=up?shCurLive(true):shCur(); const A=shLive.ann, B=shUI.bib;
     if(!B.on&&shTmp(c.pres)&&shLive.pend) c=shCurLive();      // the Bible was closed with a verse still waiting on Preview: that one was left behind
     const bf=shBibBack(c);
@@ -18136,7 +18296,7 @@ if(!isOutput){
   if(!(shUI.auVol>=0&&shUI.auVol<=100)) shUI.auVol=100;
   const shAuNow=()=>shAu.find(u=>!u.fx&&!u.old)||null, shAuOn=(id)=>shAu.find(u=>u.id===id&&!u.old)||null, shAuPlaying=()=>shAu.some(u=>!u.out);
   const shAuLen=(u)=>{ const d=u.a.duration, x=shAuById(u.id); return isFinite(d)&&d>0?d:(x&&x.dur)||0; };
-  function shAuLevels(){ shAu.forEach(u=>{ const x=shAuById(u.id); u.a.volume=Math.max(0,Math.min(1,(x?x.vol:u.vol)/100*shUI.auVol/100*u.k)); u.a.loop=!!x&&x.end==="loop"; }); }
+  function shAuLevels(){ shAu.forEach(u=>{ const x=shAuById(u.id); u.a.volume=Math.max(0,Math.min(1,(x?x.vol:u.vol)/100*shUI.auVol/100*u.k)); u.a.loop=!!x&&x.end==="loop"&&!(shTl&&shTl.rec&&shTl.u===u); }); }
   function shAuEnd(u){ if(u.gone) return; u.gone=true; clearInterval(u.t); const i=shAu.indexOf(u); if(i>=0) shAu.splice(i,1);
     try{ u.a.pause(); u.a.removeAttribute("src"); u.a.load(); }catch(e){} shAuDraw(); }
   // down to nothing over ms, then gone
@@ -18350,7 +18510,7 @@ if(!isOutput){
       el("div",{class:"sh-top",id:"shTop"}),
       el("div",{class:"sh-msgs",id:"shMsgs"}),
       el("div",{class:"sh-col sh-lib",id:"shLib"}),
-      el("div",{class:"sh-col sh-mid"},[el("div",{class:"sh-bib",id:"shBib"}),el("div",{class:"sh-grid",id:"shGrid"}),el("div",{class:"sh-bin",id:"shBin"}),el("div",{class:"sh-run",id:"shRun"})]),
+      el("div",{class:"sh-col sh-mid"},[el("div",{class:"sh-bib",id:"shBib"}),el("div",{class:"sh-grid",id:"shGrid"}),el("div",{class:"sh-tln",id:"shTlBox",role:"group","aria-label":"Timeline"}),el("div",{class:"sh-bin",id:"shBin"}),el("div",{class:"sh-run",id:"shRun"})]),
       el("div",{class:"sh-col sh-right"},[v("l","Drag to make this column wider or narrower; double-click puts it back","wr",300,640,-1),
         el("div",{class:"sh-prog"},[el("div",{class:"sh-mons",id:"shMons"}),el("div",{class:"sh-clr",id:"shClr",role:"group","aria-label":"Clear"})]),
         el("div",{id:"shNext"}),el("div",{class:"sh-insp",id:"shInsp"})]));
@@ -18945,6 +19105,7 @@ if(!isOutput){
       {label:"Kind",sub:SH_KINDS.map(([k,t])=>({label:t,check:p.kind===k,run:()=>{ shEdit(()=>{ p.kind=k; }); shRender(); }}))},
       {label:"Goes to",title:"The layer its slides are shown in",sub:SH_DESTS.map(([k,t,title])=>({label:t,title,check:(p.dest||"")===k,run:()=>shSetDest(p,!!k)}))},
       {label:"Slides go on",title:"By themselves after a time, or when you click",sub:shAdvMenu(p,null)},
+      {label:"Timeline\u2026",title:"Slides that follow a song or a recording by themselves",run:()=>shTlOpen(p)},
       {label:"Move to folder",sub:fol},
       {label:"Add to playlist",sub:lists.length?lists:[{label:"No playlists yet",disabled:true}]},
       {label:"Save as text\u2026",title:"The words as a .txt file, groups in [brackets]",run:()=>shSaveTxt(p)},
@@ -19105,7 +19266,7 @@ if(!isOutput){
   function shActivate(s){
     if(!s||!s.p) return;
     if(shUI.pres===s.p.id&&shUI.listItem===(s.item||"")){ if(shUI.auto){ shUI.auto=false; shSaveUI(); shPaintLive(); } return; }
-    shUI.auto=false; shUI.pres=s.p.id; shUI.listItem=s.item||""; shUI.sel=""; shPickSlide(s.p); shSaveUI(); shRenderItems(); shPaintSel(); shRightSync();
+    shUI.auto=false; shUI.pres=s.p.id; shUI.listItem=s.item||""; shUI.sel=""; shPickSlide(s.p); shSaveUI(); shRenderItems(); shPaintSel(); shRightSync(); shTlRender();
   }
   // the right column belongs to the selected slide of the open presentation, at its place in the playlist
   const shOf=()=>[shUI.pres,shUI.sel,shUI.at,shUI.listItem,(shOpenIn()||{}).id||""].join("|");
@@ -19160,11 +19321,15 @@ if(!isOutput){
       s.l?shIb("down",s.shut?"Show its slides":"Fold its slides away",()=>{ if(shUI.closed[key]) delete shUI.closed[key]; else shUI.closed[key]=true; shSaveUI(); shRenderGrid(); },"ghost chev"):null,
       el("i",{class:"kd",style:"background:"+(SH_KIND_COL[p.kind]||"#6E7B8B"),title:shKindName(p.kind)}),t,el("i",{class:"air",title:"On air"}),p.dest?el("span",{class:"sh-dest",title:"Its slides go to the Announcements layer",html:shSvg("ann")+"Announcements"}):null,el("span",{class:"n",text:shN(n,"slide")}),el("span",{class:"sp"}),
       shTmp(p)?null:p.arrs.length||p.groups.length>1?shArrSelect(p,s.it):null,          // one group has only one order
-      ...(shTmp(p)?shBibActs(p):[]),txb,shIb("more","More: undo, add a slide or group, paste lyrics into it, theme, save as text\u2026",(e)=>{ const b=e.currentTarget; shActivate(s); shMenuAt(b,shSecMenu(s)); },"ghost")]);
+      ...(shTmp(p)?shBibActs(p):[]),...shTlHead(p,s),txb,shIb("more","More: undo, add a slide or group, paste lyrics into it, theme, save as text\u2026",(e)=>{ const b=e.currentTarget; shActivate(s); shMenuAt(b,shSecMenu(s)); },"ghost")]);
     if(shTmp(p)) shDragFrom(h,()=>({t:"pres",id:p.id}),p.name);
     h.oncontextmenu=(e)=>{ if(/^(select|option)$/i.test(e.target.tagName)) return; e.preventDefault(); shActivate(s); openCtx(e.clientX,e.clientY,shSecMenu(s)); };
     return h;
   }
+  // one that has a timeline: play it from here, and open it
+  function shTlHead(p,s){ if(!presTl(p)||shTmp(p)) return []; const b=el("button",{type:"button",class:"sh-ib sh-tlgo","data-pres":p.id,html:shSvg("go"),title:"Play the timeline: the slides follow the sound","aria-label":"Play the timeline",...(p.tl.t.length?{}:{disabled:""})});
+    b.onclick=()=>{ b.blur(); if(shTl&&shTl.pid===p.id) shTlPause(); else { shActivate(s); shTlPlay(p,{list:s.list,item:s.item,arr:s.arr},0); } };
+    return [b,el("button",{type:"button",class:"sh-chip",text:"Timeline",title:"Open the timeline: record it, or change when a slide goes up",onclick:()=>{ shActivate(s); if(shUI.tlp&&!shTl){ shUI.tlp=false; shSaveUI(); shTlRender(); } else shTlOpen(p); }})]; }
   function shTxName(t){ t=normTx(t); const n=(TX_TYPES.find(x=>x[0]===t.type)||["","Cut"])[1];
     return t.type==="cut"?n:n+((t.type==="push"||t.type==="slide"||t.type==="wipe")?" "+t.dir:"")+" \u00b7 "+(t.dur/1000).toFixed(t.dur%100?2:1)+"s"; }
   function shNewArr(p,at){
@@ -19234,6 +19399,7 @@ if(!isOutput){
         gone?null:el("button",{type:"button",class:"btn tiny",text:"Choose a presentation",title:"Fill this place from the library",onclick:()=>shItemMenu(l,it)[0].run()}),shIb("more",gone?"Take it out of the playlist\u2026":"Placeholder: fill, rename, remove\u2026",(e)=>shMenuAt(e.currentTarget,shItemMenu(l,it)),"ghost")])))); return box; }
     box.append(takes(shSecHead(s))); if(s.shut){ box.classList.add("shut"); return box; }
     const body=el("div",{class:"sh-tiles"}), th=shTheme(p.theme)||{}, arr=showArr(p,s.arr), seq=showSeq(p,s.arr);
+    s.tlAt=new Map(); shTlMarks(p,s.arr).forEach(m=>{ if(m.i>=0&&!s.tlAt.has(m.i)) s.tlAt.set(m.i,m.at); });
     // the slides run on, row after row, in the order they play; a group that comes round again is
     // there again, and an empty one still has its place
     const byId=new Map(p.groups.map(g=>[g.id,g])), order=arr?arr.order.map(id=>byId.get(id)).filter(Boolean):p.groups;
@@ -19261,7 +19427,7 @@ if(!isOutput){
     t.style.setProperty("--gc",g.color); t.style.setProperty("--gi",shInk(g.color));
     const no=el("span",{class:"no",text:String(e.i+1)}), gn=el("span",{class:"gn",text:first?g.name:""}), lb=el("span",{class:"lb",text:s.label}), key=kb?el("span",{class:"kb",title:"Press "+kb+" to jump here",text:kb}):null, words=()=>el("span",{class:"wd"+(s.text.trim()?"":" none"),text:s.text.trim()||(tag?"("+tag.toLowerCase()+")":"(blank)")});
     const mac=shMacById(s.mac); if(mac) t.title+="\nRuns the macro \u201c"+mac.name+"\u201d.";
-    const secs=slideAdv(p,s), adv=secs?el("span",{class:"adv",text:advText(secs)}):null; if(secs) t.title+="\nGoes on by itself after "+advText(secs)+".";
+    const mk=sec.tlAt?sec.tlAt.get(e.i):undefined, secs=slideAdv(p,s), adv=mk!==undefined?el("span",{class:"adv tl",text:timerText(Math.floor(mk))}):secs?el("span",{class:"adv",text:advText(secs)}):null; if(mk!==undefined) t.title+="\nIn the timeline it goes up at "+tlText(mk)+"."; if(secs) t.title+="\nGoes on by itself after "+advText(secs)+".";
     if(v==="grid"){ t.append(shThumb(s,th,0,p.kind)); if(mac) t.append(el("span",{class:"mk",html:shSvg("macro")})); if(tag) t.append(el("span",{class:"tag",text:tag})); t.append(el("div",{class:"ft"},[no,gn,lb,adv,key])); }
     else if(v==="easy") t.append(no,gn,words(),adv?el("span",{class:"lb"},[s.label?s.label+" ":"",adv]):lb,key||el("span"));
     else t.append(no,shThumb(s,th,0,p.kind),gn,words(),lb,el("span",{class:"bn",text:[s.bg&&s.bg.src?(s.bg.name||tag):s.layers&&s.layers.length?shN(s.layers.length,"layer"):"",mac?"Macro: "+mac.name:"",secs?"Next after "+advText(secs):""].filter(Boolean).join(", ")}),el("span",{class:"nt",text:s.notes||""}),key||el("span"));
@@ -19332,7 +19498,7 @@ if(!isOutput){
 
   // red = on air, amber = next, blue = staged on Preview: class flips only, no rebuild
   function shPaintLive(){
-    shAutoSync();
+    shAutoSync(); if(viewMode==="shows") shTlRender();
     shNetSoon(); if($("shInsp")) shTopPaint(); shBinMark();
     if(!shRoot||viewMode!=="shows"||!$("shGrid")) return;
     const L=shLive, n=shNextFrom(1), pd=L.pend, up=showsOwnsAir(), here=(id)=>!!id&&shSecs.some(s=>s.item===id);
@@ -19684,7 +19850,7 @@ if(!isOutput){
   function shAuOutFill(s){ const o=shUI.auOut&&shUI.auOut.id?shUI.auOut:null, l=shAuDevs.list; s.innerHTML="";
     [["","This computer's usual output"]].concat(l.map(d=>[d.id,d.label]),o&&!l.some(d=>d.id===o.id)?[[o.id,(o.label||"Another output")+(shAuDevs.seen?" (not connected)":"")]]:[]).forEach(([v,t])=>s.append(el("option",{value:v,text:t}))); s.value=o?o.id:""; }
   const shAuKind=(x)=>[x.fx?"Effect":"Music",x.end==="loop"?"repeats":x.end==="next"&&!x.fx?"then the next one":"",SERVED&&binLocal&&!binLocal.has(x.file)?"still coming from the cloud":""].filter(Boolean).join(", ");
-  function shAuDraw(){ shPaintClr(); if(shUI.insp==="audio"&&viewMode==="shows"&&$("shAuList")) shRenderRight(); }
+  function shAuDraw(){ if(shTl&&shTl.u&&(shTl.u.gone||shTl.u.out)) shTlEnd(); shPaintClr(); if(shUI.insp==="audio"&&viewMode==="shows"&&$("shAuList")) shRenderRight(); }
   function shAuPaint(){                    // the times, and what is playing: nothing is rebuilt
     const box=$("shAuList"); if(!box) return; const now=shAuNow(), c=$("shAuPos");
     if(c&&now){ const d=shAuLen(now), t=now.a.currentTime||0; c.max=String(Math.max(1,Math.round(d*10)/10)); c.value=String(t); $("shAuGone").textContent=timerText(Math.floor(t)); $("shAuLeft").textContent=d?"-"+timerText(Math.max(0,Math.ceil(d-t))):""; const h=$("shAuHold"); if(h) h.textContent=now.a.paused?"Play":"Pause"; }
@@ -20008,6 +20174,7 @@ if(!isOutput){
     if(tmp) return;
     { const n=p.adv&&p.adv.s||0, b=shAdvBtn(p,null), es=n?pick("What happens after its last slide",SH_ENDS.filter(x=>x[0]!=="on"||p.dest!=="ann"),p.adv.end==="on"&&p.dest==="ann"?"stop":p.adv.end,(v)=>{ shEdit(()=>{ p.adv={s:p.adv.s,end:v}; }); shPaintLive(); }):null; if(es) es.id="shAdvEnd";
       box.append(n?el("div",{class:"row2"},[el("div",null,[fld("Next slide","It can come by itself after a time"),b]),el("div",null,[fld("At the end"),es])]):fld("Next slide","It can come by itself after a time"),...(n?[]:[b])); }
+    { const t=presTl(p), x=t&&t.a?shAuById(t.a):null; box.append(fld("Timeline","Slides that follow a song or a recording"),el("button",{type:"button",class:"sh-chip",id:"shTlBtn",title:"Record when each slide goes up, once. After that they follow the sound by themselves.",text:t&&t.t.length?shN(t.t.length,"slide")+(x?" with \u201c"+x.name+"\u201d":""):"Record one\u2026",onclick:()=>shTlOpen(p)})); }
     // arrangements
     const as=shArrSelect(p);
     box.append(fld("Arrangement","The order its groups play in; a group can come round again"),as);

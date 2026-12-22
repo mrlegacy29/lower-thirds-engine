@@ -129,9 +129,15 @@ very first setup, on Windows. They are done. Don't follow them.
   alarm: a window says so when it is clicked in or gets the focus (`shNetClaim`), and says again after its
   link to the relay comes back (`shNetBack`, `lt.used` in `sessionStorage`), with the time it was used and
   not the time it came back.
+- **1.49.0 is the second part of stage 9: timelines.** `tl` on a presentation is `{a,len,go,t:[{s,i,at}]}`: the
+  sound's id in the Audio list (`""`: a clock), and a slide's id, which time it comes round, and its second.
+  `shTl` is the one that runs. Where it is is asked of the sound's own `currentTime` each time (`shTlSee`),
+  never counted, so a pause, a jump or a slow start can't leave the slides behind. Buttons in the panel look
+  the presentation up again (`shTlP`): Undo and a sync replace the library under them. `held:"let"` is
+  the state in which its slides leave the screen alone; `shTlLive` puts it there and takes it out.
 - **What is left**, one release each:
   more Bibles (ESV by its own service; NIV, NLT, NASB and CSB through API.Bible: the NLT's own service
-  closes on January 1, 2027); timelines (slides that follow a recording), Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
+  closes on January 1, 2027); Stream Deck and MIDI; calls, phone screens and an ATEM switcher. ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of
   main". They aren't: each is exactly a pull request that was squash-merged (checked one by one).
@@ -184,7 +190,7 @@ npm test
 
 - `sdi_test` **always fails** on a Mac: "the vendored macadam bridge is loadable". That file is
   a Windows program (`vendor/macadam`). The Windows build runs it.
-- Everything else passes (84 suites, 22 December 2026). Any *other* failure is yours.
+- Everything else passes (85 suites, 22 December 2026). Any *other* failure is yours.
 - `big_look_test` used to pass and fail by turns: it gave a 9 MB look 120 ms to be read. It now
   waits for the look itself, up to 5 seconds.
 

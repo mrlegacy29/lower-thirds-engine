@@ -752,6 +752,31 @@ button beside **Next** counts down; press it to hold the slides where they are, 
 go on. Clearing them ends the hold too. Clicking a slide and the arrow keys work as always. Announcements run on their own layer, so
 they keep going while you work on something else.
 
+### Timelines: slides that follow a song or a recording
+
+For a song that plays from a track, or a reading with music: go through the slides once while it
+plays, and from then on they follow by themselves.
+
+1. Right-click the presentation and choose **Timeline…** (or **Record one…** under **Presentation**
+   on the right). A panel opens under the slides.
+2. Choose the sound. It comes from the **Audio** list; **Add a sound…** brings in a new one. **No
+   sound** uses a clock, for a video that has its own sound.
+3. Press **Record** and put each slide up at its place: **Next**, the arrow keys, Space or a click.
+   Press **Stop** at the end. With **Click** set to **Preview**, nothing goes on air while you record.
+4. Press play, there or in the bar above the slides.
+
+Every slide has a mark on the track. Click a mark to type its time or move it by a tenth of a second,
+or drag it. Click the track to go to a point; from there, **Record from here** records the rest again
+and keeps what is before it. **⋯** adds a mark for the selected slide, or removes the timeline.
+**Start with the first slide**: put the first slide up, and the sound starts and the rest follow.
+
+While it plays, clicking a slide and the arrow keys still work, and the next mark comes at its time.
+The button beside **Next** holds the slides while the music goes on. Clear the slide (F2) or show
+something else, and the music goes on but the slides leave the screen alone until you put one of them
+up again. F1 stops everything, a recording too: what was recorded up to then is kept. A slide you
+**skip** keeps its mark but doesn't come up. When it has played to its end, the last slide stays.
+The sound comes out of this computer, as for everything in **Audio**.
+
 ### Planning Center: a planned service becomes a playlist
 
 Press **+** beside **Playlists** and choose **From Planning Center…**. The first time, connect it:
