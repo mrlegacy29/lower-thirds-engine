@@ -501,6 +501,19 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
     its fades are here. The sound comes out of the computer that put the video up, through the output
     chosen in the **Audio** tab.
   - **Markers**: a place in the video where something happens by itself: a prop comes up, a timer starts, OBS changes scene.
+- **Media playlists** (**Media**, on the left): pictures and videos that follow each other by themselves, for
+  before the service. **+** makes one, then drag things onto it. Set how many seconds a picture stays, shuffle, and what comes after the
+  last one: from the top again, stay, take it down, or go to the next slide. Click to play it, or drag it to a
+  slide, a playlist or a macro. While it plays, the play bar has back, next and which one it is.
+- **Music playlists** (**Audio** tab): choose one at the top, or **+** for a new one. Its songs play one after another, shuffled if you
+  like, with a **Crossfade** of up to 15 seconds. Right-click a song for **Trim, fades and markers…**:
+  where it starts and ends, how it comes up and goes down, and what happens on the way.
+- **From the web**: **Media**, **Live inputs**, **Add from the web…** takes the address of a live stream, a camera on
+  your network, or a video. It goes on a slide or on air like any picture. One that isn't live can be
+  kept as a copy in the Media bin. In the **Audio** tab, **From the web…** adds a radio station or a song. A YouTube
+  page can't be played this way: open it in a browser and choose **Add a window…**.
+- **Watch a folder** (**Media**, **…**): what you save into that folder of this computer comes into the Media bin by itself, and
+  a file you change there is changed wherever it is used. **Replace the file…** (right-click a picture or a video) does the same by hand.
 - **Slide / Presentation / Looks / Stage / Props / Timers / Messages / Macros / Actions / Audio** (right): the selected slide's words, group,
   background, transition and macro; the presentation's settings; and every saved look as a tile, by
   folder. One tap puts a look on air (or on Preview, if that is where clicks go).

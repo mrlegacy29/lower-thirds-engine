@@ -204,6 +204,20 @@ very first setup, on Windows. They are done. Don't follow them.
   it there only. A soft or a cut loop has two players (`mxB`) that take turns. **Sound** is an `Audio` on the
   computer that put the video up (`shVsTick`); the screens stay silent. **Markers and what comes after** are one alarm at a
   time (`shMedPlan`), and only in the window whose turn it is (`shVsMine`, and `seq` on the relay).
+- **1.56.0: lists that play by themselves, watched folders, video and radio from the web (round 2, second half).**
+  Three new parts of `shDoc`: `mls` (media playlists), `auls` (music playlists), `webs` (addresses). All three are
+  in `SHOWS_LATER`, so an older app keeps them. **A media playlist** goes out as the one item whose turn it is, with `ml`
+  (the list), `mi` (the item) and `mo` (the number its shuffled order comes from: `mlOrder`, the same on every
+  computer); `shMlNext` is the only way on. **Music**: `shAuPlay` starts everything; `u.l` and `u.i` say which list and
+  place. One alarm per song (`shAuPlan`, `shAuDue`) does its markers, its end and the crossfade. A song's start, end,
+  fades and markers are in `shDoc.med` under its file name, like a video's. The timeline plays it `raw`, without
+  them. **The web** (`mediabin.js`, "videos from the web"): the app's own ffmpeg takes an address in once, however many
+  screens show it, and each gets an MP4 stream whose clock starts at 0 (`fragFor`). `/at` says where a screen should be, and
+  `webFeed` keeps it there by playing 6% faster or slower. No `-reconnect` (it asks for an ended playlist for ever), and the sound is
+  always encoded again (AAC as it comes in an HLS stream can't go into an MP4). A phone or TV on the Wi-Fi may only have
+  an address that is on air. **Watched folders**: the relay remembers what it has seen (`watch.json`); the page takes the
+  files in one at a time (`binWatchTick`), because only a page can draw their little pictures. New server code goes in
+  `mediabin.js` or `relay.js`: a new `.js` file can't be part of a quick update.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

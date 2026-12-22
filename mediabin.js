@@ -28,6 +28,16 @@
                                          (ProRes, HAP or HEVC .mov -> H.264 MP4, or VP9 WebM
                                          when it has transparency), added to the bin; answers
                                          {state, pct, name, bytes, alpha}; post again to follow
+     GET    /bin/dirs[?at=<folder>]      the folders of this PC, to choose one from
+     GET    /bin/watch                   the folders being watched, and the files in them that
+                                         are not in the bin yet
+     POST   /bin/watch {add|remove|to|take|done}   watch one, stop, file it elsewhere; bring a
+                                         file in (take), and say it is in the bin (done)
+     GET    /bin/streams                 the videos from the web, and how each is doing
+     POST   /bin/streams {list|look|copy}   which there are ({id, url}); what is at an address
+                                         {live, dur, w, h, sound}; keep a copy of one in the bin
+     GET    /bin/stream/<id>?v=<key>     the video itself, as it comes in
+     GET    /bin/stream/<id>/at?v=<key>  where that one should be by now, so that all are in step
 
    pull/push are how the bin follows Cloud sync between PCs: the console says
    where, the relay streams it, so a big video never has to pass through page
@@ -46,6 +56,21 @@
    so such a layer shows nothing. /bin/web converts one into H.264 MP4, or VP9 WebM with
    its alpha when it is see-through, files the result in the bin like an upload (by its
    hash), and remembers which copy came from which file (web-copies.json).
+
+   "Watch a folder": pictures and videos saved into a folder of this PC come into the bin by
+   themselves. The console asks every few seconds; a file counts once it has stopped growing.
+   What has come in is remembered by its size and time (watch.json), so one deleted from the
+   bin stays deleted, and one saved again under the same name comes in again, in place of the
+   old one. Only the folder itself, not the ones inside it; nothing in it is ever changed.
+
+   "A video from the web": a live stream or a video by its address (HLS, RTMP, RTSP, SRT, a
+   plain MP4...). OBS and the browsers can't open most of those, so ffmpeg reads the address
+   once and passes it on as fragmented MP4, to as many screens as show it: each starts at the
+   last whole picture with its clock at zero. H.264 goes through as it is, anything else is
+   turned into it. It runs while a screen shows it, and is tried again when it breaks off.
+   A screen asks now and then where it should be, and runs a little faster or slower to get
+   there: the same moment on every screen, and in the sound.
+   Only the addresses the console gave are opened, and never a file of this PC.
    ========================================================================== */
 "use strict";
 const fs     = require("fs");
@@ -736,8 +761,216 @@ function createMediaBin(opts) {
     return webStatus(job);
   }
 
+  /* ----- watched folders ----------------------------------------------------- */
+  const KEEPS = new Set(Object.keys(TYPES).filter((x) => /^(image|video)\//.test(TYPES[x])));
+  const extOf = (n) => { const e = path.extname(n).slice(1).toLowerCase(); return e === "jpeg" ? "jpg" : e; };
+  const isMedia = (n) => !/^(\.|~\$)/.test(n) && KEEPS.has(extOf(n));
+  const watchFile = path.join(dir, "watch.json"), claims = new Map(), sizes = new Map(), QUIET = opts.watchQuiet == null ? 2500 : opts.watchQuiet;
+  let watch = null, watchSave = Promise.resolve();
+  function watchLoad() {
+    if (watch) return Promise.resolve(watch);
+    return ensureDir().then(() => fs.promises.readFile(watchFile, "utf8")).then((t) => JSON.parse(t), () => null).then((j) => {
+      if (watch) return watch;
+      const l = j && Array.isArray(j.dirs) ? j.dirs : [];
+      watch = { dirs: l.filter((d) => d && typeof d.path === "string" && path.isAbsolute(d.path)).slice(0, 30).map((d) => ({ id: String(d.id || "").slice(0, 24) || crypto.randomBytes(6).toString("hex"), path: d.path, folder: String(d.folder || "").slice(0, 40), seen: d.seen && typeof d.seen === "object" ? d.seen : {} })) };
+      return watch; });
+  }
+  // written whole, then put in place of the old one, one after another
+  function watchKeep() {
+    watchSave = watchSave.catch(() => {}).then(async () => { const tmp = watchFile + ".new"; await fs.promises.writeFile(tmp, JSON.stringify({ v: 1, dirs: watch.dirs })); await fs.promises.rename(tmp, watchFile); });
+    return watchSave;
+  }
+  const why = (e) => (e && (e.code === "EPERM" || e.code === "EACCES") ? "denied" : "gone");
+  // the pictures and videos of a folder: [{file, key, bytes, quiet}]
+  async function mediaIn(at) {
+    const names = (await fs.promises.readdir(at)).filter(isMedia).slice(0, 5000), out = [];
+    for (let i = 0; i < names.length; i += 32) (await Promise.all(names.slice(i, i + 32).map((n) => fs.promises.stat(path.join(at, n)).then((st) => (st.isFile() && st.size ? { file: n, key: st.size + ":" + Math.round(st.mtimeMs), bytes: st.size, quiet: Date.now() - st.mtimeMs > QUIET } : null), () => null)))).forEach((x) => { if (x) out.push(x); });
+    return out.sort((a, b) => a.file.localeCompare(b.file, undefined, { numeric: true }));
+  }
+  async function watchList() {
+    await watchLoad(); const fresh = [], dirs = []; let more = 0; const now = Date.now();
+    for (const d of watch.dirs) {
+      const o = { id: d.id, path: d.path, name: path.basename(d.path) || d.path, folder: d.folder, state: "" }; dirs.push(o);
+      let l; try { l = await mediaIn(d.path); } catch (e) { o.state = why(e); continue; }
+      for (const f of l) {
+        const id = d.id + "/" + f.file, was = d.seen[f.file]; if (was && was.k === f.key) continue;
+        const before = sizes.get(id); sizes.set(id, f.key); if (!f.quiet || (QUIET && before !== f.key)) { more++; continue; }      // still being copied, or just now seen
+        const c = claims.get(id); if (c && now - c.t < 120000) { more++; continue; }
+        if (fresh.length < 40) fresh.push({ id: d.id, file: f.file, bytes: f.bytes, was: (was && was.n) || "" }); else more++;
+      }
+    }
+    return { ok: true, dirs, fresh, more };
+  }
+  async function watchPost(b) {
+    await watchLoad(); const bad = (m, s) => Object.assign(new Error(m), { status: s || 400 }), of = (id) => { const d = watch.dirs.find((x) => x.id === id); if (!d) throw bad("that folder is not being watched", 404); return d; };
+    if (b && b.add) {
+      const at = path.normalize(String(b.add.path || "")); if (!path.isAbsolute(at) || /^\\\\/.test(at)) throw bad("not a folder of this computer");
+      const same = watch.dirs.find((d) => path.relative(d.path, at) === ""); if (same) return { ok: true, id: same.id, had: true };
+      if (watch.dirs.length >= 30) throw bad("30 folders are being watched already"); if (path.relative(dir, at) === "") throw bad("that is the folder the Media bin keeps its own files in");
+      try { await fs.promises.readdir(at); } catch (e) { throw bad(why(e) === "denied" ? "denied" : "that folder can't be read", 403); }
+      const d = { id: crypto.randomBytes(6).toString("hex"), path: at, folder: String(b.add.folder || "").slice(0, 40), seen: {} }; watch.dirs.push(d); await watchKeep(); return { ok: true, id: d.id };
+    }
+    if (b && b.remove) { const d = of(b.remove); watch.dirs = watch.dirs.filter((x) => x !== d); await watchKeep(); return { ok: true }; }
+    if (b && b.to) { of(b.to.id).folder = String(b.to.folder || "").slice(0, 40); await watchKeep(); return { ok: true }; }
+    if (b && b.take) {
+      const d = of(b.take.id), n = String(b.take.file || ""); if (n !== path.basename(n) || !isMedia(n)) throw bad("not a picture or video");
+      const id = d.id + "/" + n, c = claims.get(id); if (c && Date.now() - c.t < 120000) return { ok: true, taken: true };
+      const fp = path.join(d.path, n), st = await fs.promises.stat(fp), k = st.size + ":" + Math.round(st.mtimeMs), was = d.seen[n]; if (was && was.k === k) return { ok: true, taken: true };
+      claims.set(id, { t: Date.now(), k, n: "" });
+      try { const r = await intake(fs.createReadStream(fp), extOf(n), null); claims.set(id, { t: Date.now(), k, n: r.name }); return { ok: true, name: r.name, bytes: r.bytes, was: (was && was.n) || "" }; }
+      catch (e) { claims.delete(id); if (e && e.status === 413) { d.seen[n] = { k, n: "" }; await watchKeep(); } throw e; }
+    }
+    if (b && b.done) { const d = of(b.done.id), n = String(b.done.file || ""), id = d.id + "/" + n, c = claims.get(id); if (!c) return { ok: true }; claims.delete(id); d.seen[n] = { k: c.k, n: c.n }; await watchKeep(); return { ok: true }; }
+    throw bad("nothing to do");
+  }
+  // the folders of this PC, one level at a time, for the window that chooses one
+  const soon = (p, ms) => Promise.race([p, new Promise((r) => { const t = setTimeout(() => r(null), ms); if (t.unref) t.unref(); })]);
+  const isDir = (p) => soon(fs.promises.stat(p).then((s) => s.isDirectory(), () => false), 1200);
+  async function places() {
+    const h = opts.home || os.homedir(), win = process.platform === "win32", out = [], add = async (name, p) => { if (await isDir(p)) out.push({ name, path: p }); };
+    for (const n of ["Desktop", "Documents", "Downloads", "Pictures", win ? "Videos" : "Movies"]) await add(n, path.join(h, n));
+    await add("Home", h);
+    const cloud = path.join(h, "Library", "CloudStorage"); for (const n of await fs.promises.readdir(cloud).catch(() => [])) if (!/^\./.test(n)) await add(n.replace(/-.*$/, "").replace(/([a-z])([A-Z])/g, "$1 $2"), path.join(cloud, n));
+    if (win) { for (const n of await fs.promises.readdir(h).catch(() => [])) if (/^(OneDrive|Dropbox|Google Drive)/i.test(n)) await add(n, path.join(h, n)); await Promise.all("CDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((c) => add(c + ":", c + ":\\"))); }
+    else for (const n of await fs.promises.readdir("/Volumes").catch(() => [])) if (!/^\./.test(n)) await add(n, path.join("/Volumes", n));
+    return out;
+  }
+  async function dirsAt(at) {
+    const o = { ok: true, places: await places(), at: "", name: "", up: "", dirs: [], count: 0, bytes: 0, state: "" }; if (!at) return o;
+    at = path.normalize(at); if (!path.isAbsolute(at) || /^\\\\/.test(at)) throw Object.assign(new Error("not a folder of this computer"), { status: 400 });
+    o.at = at; o.name = path.basename(at) || at; const up = path.dirname(at); o.up = up === at ? "" : up;
+    try { const l = await fs.promises.readdir(at, { withFileTypes: true }); o.dirs = l.filter((d) => (d.isDirectory() || d.isSymbolicLink()) && !/^[.$]/.test(d.name) && !/\.(app|photoslibrary|bundle)$/i.test(d.name)).slice(0, 2000).map((d) => ({ name: d.name, path: path.join(at, d.name), link: d.isSymbolicLink() }));
+      for (const d of o.dirs.filter((x) => x.link)) if (!(await isDir(d.path))) d.gone = true; o.dirs = o.dirs.filter((d) => !d.gone).map((d) => ({ name: d.name, path: d.path })).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+      const m = await mediaIn(at); o.files = m.slice(0, 80).map((x) => x.file); o.count = m.length; o.bytes = m.reduce((a, x) => a + x.bytes, 0); }
+    catch (e) { o.state = why(e); }
+    return o;
+  }
+
+  /* ----- videos from the web ------------------------------------------------- */
+  const STREAM = /^(https?|rtsps?|rtmps?|srt|udp|rtp):\/\/[^\s"'<>\\]{3,2000}$/i, PRE = opts.ffmpegPre || [];
+  const streamFile = path.join(dir, "streams.json"), streams = new Map(), copies = new Map(); let streamP = null, streamSave = Promise.resolve();
+  function streamLoad() {
+    if (!streamP) streamP = ensureDir().then(() => fs.promises.readFile(streamFile, "utf8")).then((t) => JSON.parse(t), () => null).then((j) => { (j && Array.isArray(j.list) ? j.list : []).forEach((x) => { if (x && /^[a-z0-9]{4,40}$/i.test(x.id) && STREAM.test(x.url) && !streams.has(x.id)) streams.set(x.id, { id: x.id, url: x.url, info: x.info || null }); }); });
+    return streamP;
+  }
+  function streamKeep() { streamSave = streamSave.catch(() => {}).then(() => fs.promises.writeFile(streamFile, JSON.stringify({ v: 1, list: [...streams.values()].map((s) => ({ id: s.id, url: s.url, info: s.info })) })).catch(() => {})); }
+  function streamIn(u) {
+    const s = u.split(":")[0].toLowerCase(), a = ["-protocol_whitelist", "http,https,httpproxy,tcp,tls,crypto,data,rtp,srtp,udp,rtsp,rtmp,rtmps,rtmpt,srt", "-analyzeduration", "4000000", "-probesize", "8000000"];
+    if (/^http/.test(s)) a.push("-rw_timeout", "15000000");      // no -reconnect: it asks for a playlist that has ended over and over
+    else if (/^rtsp/.test(s)) a.push("-rtsp_transport", "tcp", "-timeout", "15000000"); else if (/^rtmp/.test(s)) a.push("-rw_timeout", "15000000");
+    return a;
+  }
+  // what is at an address: {live, dur, w, h, video, audio, plain}
+  async function streamLook(u) {
+    if (!STREAM.test(u)) throw Object.assign(new Error("not a web address of a video"), { status: 400 });
+    if (!ffmpeg) throw Object.assign(new Error("Videos from the web need the Lower Thirds Engine desktop app."), { status: 501 });
+    let kid = null; const t = setTimeout(() => { try { kid && kid.kill(); } catch (e) {} }, 25000);
+    const run = new Promise((resolve, reject) => { let err = ""; try { kid = spawn(ffmpeg, PRE.concat(["-hide_banner", "-nostdin"], streamIn(u), ["-i", u]), { windowsHide: true, stdio: ["ignore", "ignore", "pipe"] }); } catch (e) { return reject(e); }
+      kid.stderr.on("data", (c) => { err = (err + c).slice(-64e3); }); kid.on("error", reject); kid.on("close", () => resolve(err)); });
+    let err; try { err = await run; } finally { clearTimeout(t); }
+    const v = (/Stream #\d+:\d+[^\n]*?: Video: [^\n]*/.exec(err) || [""])[0], a = (/Stream #\d+:\d+[^\n]*?: Audio: (\w+)/.exec(err) || [])[1] || "", codec = /\(attached pic\)/.test(v) ? "" : (/Video: (\w+)/.exec(v) || [])[1] || "";      // (a song's cover is no video)
+    if (!codec && !a) {
+      const said = /40[13] |401|403 Forbidden|Unauthorized/i.test(err) ? "It asks for a password." : /404|Not Found/i.test(err) ? "There is nothing at that address." : /Failed to resolve|Name or service|nodename|No address/i.test(err) ? "That address can't be found. Check it, and the internet connection." : /refused|timed out|timeout|unreachable|Input\/output/i.test(err) || !err.trim() ? "Nothing answered at that address." : "There is no video and no sound at that address.";
+      throw Object.assign(new Error(said), { status: 422 }); }
+    const d = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(err), dur = d ? (+d[1]) * 3600 + (+d[2]) * 60 + (+d[3]) : 0, wh = /, (\d{2,5})x(\d{2,5})[ ,\[]/.exec(v);
+    return { live: !dur, dur: Math.round(dur * 10) / 10, w: wh && codec ? +wh[1] : 0, h: wh && codec ? +wh[2] : 0, video: codec, audio: a, name: codec ? "" : ((/icy-name\s*: ([^\n]+)/.exec(err) || [])[1] || "").trim().slice(0, 80), plain: codec === "h264" && /yuvj?420p[,( ]/.test(v) };
+  }
+  // the parts of an MP4 as they arrive: whole boxes, one after another
+  function boxes(on) {
+    let parts = [], have = 0;
+    return (c) => { parts.push(c); have += c.length;
+      for (;;) { if (have < 8) return; if (parts[0].length < 16 && parts.length > 1) parts = [Buffer.concat(parts)]; const h = parts[0]; let n = h.readUInt32BE(0); if (n === 1) { if (h.length < 16) return; n = Number(h.readBigUInt64BE(8)); } if (n < 8 || n > 256e6) throw new Error("not an MP4"); if (have < n) return;
+        const all = parts.length > 1 ? Buffer.concat(parts) : h; on(all.toString("latin1", 4, 8), all.subarray(0, n)); parts = all.length > n ? [all.subarray(n)] : []; have -= n; } };
+  }
+  // the boxes inside b from i on: [type, start, end]
+  function inside(b, i, end) { const out = []; while (i + 8 <= end) { const n = b.readUInt32BE(i); if (n < 8 || i + n > end) break; out.push([b.toString("latin1", i + 4, i + 8), i, i + n]); i += n; } return out; }
+  const find = (b, i, end, t) => inside(b, i, end).filter((x) => x[0] === t);
+  // each track's clock, and which one is the picture
+  function tracksOf(moov) { const m = new Map(); find(moov, 8, moov.length, "trak").forEach(([, s, e]) => { const tk = find(moov, s + 8, e, "tkhd")[0], md = find(moov, s + 8, e, "mdia")[0]; if (!tk || !md) return; const mh = find(moov, md[1] + 8, md[2], "mdhd")[0], hd = find(moov, md[1] + 8, md[2], "hdlr")[0];
+    m.set(moov.readUInt32BE(tk[1] + (moov[tk[1] + 8] ? 28 : 20)), { scale: moov.readUInt32BE(mh[1] + (moov[mh[1] + 8] ? 28 : 20)), pic: moov.toString("latin1", hd[1] + 16, hd[1] + 20) === "vide" }); }); return m; }
+  // a fragment: where each track's time is written, and whether it starts with a whole picture
+  function fragOf(moof, tracks) { const at = []; let key = false, pic = false; find(moof, 8, moof.length, "traf").forEach(([, s, e]) => { const tf = find(moof, s + 8, e, "tfhd")[0], td = find(moof, s + 8, e, "tfdt")[0], tr = find(moof, s + 8, e, "trun")[0]; if (!tf || !td) return; const id = moof.readUInt32BE(tf[1] + 12), t = tracks.get(id); if (!t) return;
+      const big = moof[td[1] + 8] === 1; at.push({ p: td[1] + 12, big, v: big ? Number(moof.readBigUInt64BE(td[1] + 12)) : moof.readUInt32BE(td[1] + 12), t }); if (!t.pic || !tr) return; pic = true;
+      const ff = moof.readUInt32BE(tf[1] + 8) & 0xffffff, rf = moof.readUInt32BE(tr[1] + 8) & 0xffffff; let fl = 0, p = tr[1] + 16 + (rf & 1 ? 4 : 0);
+      if (rf & 4) fl = moof.readUInt32BE(p); else if (rf & 0x400) fl = moof.readUInt32BE(p + (rf & 0x100 ? 4 : 0) + (rf & 0x200 ? 4 : 0)); else if (ff & 0x20) fl = moof.readUInt32BE(tf[1] + 16 + (ff & 1 ? 8 : 0) + (ff & 2 ? 4 : 0) + (ff & 8 ? 4 : 0) + (ff & 0x10 ? 4 : 0)); key = !(fl & 0x10000); }); if (![...tracks.values()].some((t) => t.pic)) key = true; return { at, key, pic }; }
+  // the same fragment for one screen, its clock counted from when that screen came in
+  function fragFor(f, zero) { const m = Buffer.from(f.moof); f.at.forEach((x) => { const v = Math.max(0, x.v - Math.round(zero * x.t.scale)); if (x.big) m.writeBigUInt64BE(BigInt(v), x.p); else m.writeUInt32BE(v, x.p); }); return m; }
+  const STALL = opts.streamStall || 20000, LEAVE = opts.streamLeave || 5000;
+  function streamStart(s) {
+    if (s.run || closed) return; const run = s.run = { init: [], tracks: null, tail: [], moof: null, last: Date.now(), err: "", bytes: 0, t0: Date.now(), base: null, at: 0 }; s.state = "starting";
+    (async () => {
+      if (!s.info) { s.info = await streamLook(s.url); streamKeep(); } if (s.run !== run) return;
+      const i = s.info, own = /^(rtsp|rtmp|srt|udp|rtp)/i.test(s.url);
+      const args = PRE.concat(["-hide_banner", "-nostdin", "-loglevel", "error"], streamIn(s.url), own ? ["-fflags", "nobuffer"] : ["-readrate", "1", "-readrate_initial_burst", "3"], ["-i", s.url], i.video ? ["-map", "0:v:0", "-map", "0:a:0?"] : ["-map", "0:a:0", "-vn"], ["-sn", "-dn"],
+        !i.video ? [] : i.plain ? ["-c:v", "copy"] : ["-vf", "scale='min(1920,iw)':-2,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency", "-crf", "21", "-g", "30"], ["-c:a", "aac", "-b:a", "160k", "-ac", "2", "-af", "aresample=async=1"],      // sound that is AAC already too: a stream's can't be put in a fragmented MP4 as it is
+        ["-max_muxing_queue_size", "1024", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-frag_duration", "400000", "-f", "mp4", "pipe:1"]);
+      const kid = run.kid = spawn(ffmpeg, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+      const take = boxes((t, b) => {
+        if (t === "ftyp") run.init = [Buffer.from(b)]; else if (t === "moov") { run.init.push(Buffer.from(b)); run.tracks = tracksOf(b); }
+        else if (t === "moof") run.moof = Buffer.from(b);
+        else if (t === "mdat" && run.moof && run.tracks) {
+          const f = Object.assign({ moof: run.moof, mdat: Buffer.from(b) }, fragOf(run.moof, run.tracks)); run.moof = null; s.state = "on"; s.said = ""; run.bytes += b.length;
+          const p = f.at.find((x) => x.t.pic) || f.at[0]; if (p) { const now = (Date.now() - run.t0) / 1000; const lead = p.v / p.t.scale - now; run.base = run.base == null ? lead : Math.min(lead, run.base + 0.005 * (now - run.at)); run.at = now; }      // back at once when it runs late, forward again only little by little
+          if (!i.video) { run.tail.push(f); if (run.tail.length > 6) run.tail.shift(); } else if (f.key) run.tail = []; if (i.video) if (f.key || run.tail.length) run.tail.push(f); if (run.tail.length > 400) run.tail = [];      // a camera that sends a whole picture too seldom: the next one starts it again
+          s.views.forEach((v) => streamGive(s, v, f)); } });
+      kid.stdout.on("data", (c) => { run.last = Date.now(); try { take(c); } catch (e) { run.err = String(e.message || e); streamStop(s, run); } });
+      kid.stderr.on("data", (c) => { run.err = (run.err + c).slice(-2000); });
+      kid.on("error", (e) => { run.err = String((e && e.message) || e); streamStop(s, run); }); kid.on("close", () => streamStop(s, run));
+      run.t = setInterval(() => { if (Date.now() - run.last > STALL) { run.err = "Nothing came in for " + Math.round(STALL / 1000) + " seconds."; streamStop(s, run); } }, Math.min(1000, STALL / 2)); if (run.t.unref) run.t.unref();
+    })().catch((e) => { run.err = String((e && e.message) || e); streamStop(s, run); });
+  }
+  function streamGive(s, v, f) {
+    const run = s.run; if (!v.on) { if (!f.key) return; const p = f.at.find((x) => x.t.pic) || f.at[0]; v.zero = p ? p.v / p.t.scale : 0; v.on = true; run.init.forEach((b) => v.res.write(b)); }
+    v.res.write(fragFor(f, v.zero)); v.res.write(f.mdat); if (v.res.writableLength > 48e6) { s.views.delete(v); v.res.destroy(); }      // it can't keep up: it comes back and starts afresh
+  }
+  function streamStop(s, run) {
+    if (s.run !== run) return; s.run = null; clearInterval(run.t); if (run.kid) { try { run.kid.kill(run.bytes ? "SIGTERM" : "SIGKILL"); } catch (e) {} }
+    s.state = s.views.size ? "again" : ""; s.said = run.err ? run.err.trim().split(/\r?\n/).pop().replace(/[a-z]+:\/\/\S+/gi, "the address").slice(0, 200) : ""; s.views.forEach((v) => { try { v.res.end(); } catch (e) {} }); s.views.clear();
+  }
+  // where a screen should be: as late in the stream as can be had without running dry, going by how it has come in
+  function streamAt(id, key) {
+    const s = streams.get(id), v = s && s.views && [...s.views].find((x) => x.key === key && x.on); if (!v || !s.run || s.run.base == null) return { ok: true, pos: null };
+    return { ok: true, pos: Math.max(0, (Date.now() - s.run.t0) / 1000 + s.run.base - 0.35 - v.zero) };
+  }
+  function streamServe(id, key, req, res) {
+    const s = streams.get(id); if (!s || !ffmpeg) { res.writeHead(404); return res.end("not found"); }
+    if (!s.views) s.views = new Set();
+    res.writeHead(200, { "Content-Type": "video/mp4", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Accept-Ranges": "none" }); if (req.method === "HEAD") return res.end();
+    const v = { res, on: false, zero: 0, key }; s.views.add(v); clearTimeout(s.leave);
+    res.on("close", () => { s.views.delete(v); if (!s.views.size) { clearTimeout(s.leave); s.leave = setTimeout(() => { if (!s.views.size && s.run) streamStop(s, s.run); }, LEAVE); if (s.leave.unref) s.leave.unref(); } }); res.on("error", () => {});
+    if (s.run && s.run.tail.length) s.run.tail.slice().forEach((f) => streamGive(s, v, f)); else if (!s.run) streamStart(s);
+  }
+  const streamSays = () => ({ ok: true, able: !!ffmpeg, list: [...streams.values()].map((s) => ({ id: s.id, url: s.url, state: s.state || "", said: s.said || "", views: s.views ? s.views.size : 0, info: s.info || null })) });
+  async function streamsPost(b) {
+    await streamLoad();
+    if (b && Array.isArray(b.list)) {
+      const want = new Map(b.list.slice(0, 200).filter((x) => x && /^[a-z0-9]{4,40}$/i.test(x.id) && STREAM.test(x.url)).map((x) => [x.id, x.url])); let moved = false;
+      [...streams.keys()].forEach((id) => { if (!want.has(id)) { const s = streams.get(id); if (s.run) streamStop(s, s.run); streams.delete(id); moved = true; } });
+      want.forEach((u, id) => { const s = streams.get(id); if (s && s.url === u) return; if (s && s.run) { s.url = u; s.info = null; streamStop(s, s.run); } else streams.set(id, { id, url: u, info: null }); moved = true; });
+      if (moved) streamKeep(); return streamSays();
+    }
+    if (b && b.look) return Object.assign({ ok: true }, await streamLook(String(b.look)));
+    if (b && b.copy) return streamCopy(String(b.copy), b.sound === true);
+    throw Object.assign(new Error("nothing to do"), { status: 400 });
+  }
+  // a copy of it in the bin: {state, pct, name, bytes, dur}; ask again to follow it. snd: only its sound
+  function streamCopy(u, snd) {
+    const at = (snd ? "s " : "v ") + u, j0 = copies.get(at); if (j0 && (j0.state === "working" || (j0.state === "ready" && fs.existsSync(fileOf(j0.name))))) return Object.assign({ ok: true }, j0);
+    if (j0 && j0.state === "failed") { copies.delete(at); if (Date.now() - j0.t < 20000) return Object.assign({ ok: true }, j0); }      // why is told once; asked again after that, it is tried again
+    if (!STREAM.test(u)) throw Object.assign(new Error("not a web address of a video"), { status: 400 });
+    const job = { state: "working", pct: 0 }; copies.set(at, job); const tmp = fileOf(".tmp-" + crypto.randomBytes(8).toString("hex") + ".mp4");
+    (async () => { const i = await streamLook(u); if (!i.dur) throw new Error("A live stream has no end, so it can't be copied."); if (i.dur > 4 * 3600) throw new Error("That is longer than four hours."); await ensureDir();
+      const pic = !!i.video && !snd, ext = pic ? "mp4" : i.audio === "mp3" ? "mp3" : "m4a";
+      const r = await new Promise((resolve, reject) => { let err = "", idle = 0; const kid = spawn(ffmpeg, PRE.concat(["-hide_banner", "-nostdin", "-y", "-loglevel", "error", "-nostats", "-progress", "pipe:1"], streamIn(u), ["-i", u, ...(pic ? ["-map", "0:v:0", "-map", "0:a:0?"] : ["-map", "0:a:0", "-vn"]), "-sn", "-dn"], !pic ? [] : i.plain ? ["-c:v", "copy"] : ["-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "19"], i.audio === "aac" || ext === "mp3" ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", "192k"], ext === "mp3" ? ["-f", "mp3", tmp] : ["-movflags", "+faststart", "-f", "mp4", tmp]), { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+        job.kid = () => { try { kid.kill(); } catch (e) {} }; const kick = () => { clearTimeout(idle); idle = setTimeout(job.kid, PP_IDLE); }; kick();
+        kid.stdout.on("data", (c) => { kick(); const t = [...String(c).matchAll(/out_time_(?:us|ms)=(\d+)/g)].pop(); if (t) job.pct = Math.max(job.pct, Math.min(99, Math.round(Number(t[1]) / 1e4 / i.dur))); }); kid.stderr.on("data", (c) => { err = (err + c).slice(-4000); }); kid.on("error", reject); kid.on("close", (code) => { clearTimeout(idle); resolve({ code, err }); }); });
+      if (r.code !== 0) throw new Error("It broke off before the end. Try again."); const got = await intake(fs.createReadStream(tmp), ext, null); Object.assign(job, { state: "ready", pct: 100, name: got.name, bytes: got.bytes, dur: i.dur }); })()
+      .catch((e) => { Object.assign(job, { state: "failed", t: Date.now(), error: String((e && e.message) || e) }); }).then(() => fs.promises.unlink(tmp).catch(() => {}));
+    return Object.assign({ ok: true }, job);
+  }
+
   function close() {
-    closed = true;
+    closed = true; streams.forEach((s) => { clearTimeout(s.leave); if (s.run) streamStop(s, s.run); }); copies.forEach((j) => { if (j.state === "working" && j.kid) j.kid(); });
     if (ppChild) { try { ppChild.kill(); } catch (e) {} }
   }
 
@@ -803,6 +1036,32 @@ function createMediaBin(opts) {
       readJson(req, 4e3).then(webStart).then(ok, fail);
       return true;
     }
+    if (p === "/bin/dirs" && method === "GET") {
+      if (!gate.write(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
+      dirsAt(String(u.query.at || "")).then(ok, fail);
+      return true;
+    }
+    if (p === "/bin/watch" && method === "GET") {
+      if (!gate.write(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
+      watchList().then(ok, fail);
+      return true;
+    }
+    if (p === "/bin/watch" && method === "POST") {
+      if (!gate.write(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
+      readJson(req, 64e3).then(watchPost).then(ok, fail);
+      return true;
+    }
+    if (p === "/bin/streams" && (method === "GET" || method === "POST")) {
+      if (!gate.write(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
+      if (method === "GET") streamLoad().then(() => ok(streamSays()), fail); else readJson(req, 1e6).then(streamsPost).then(ok, fail);
+      return true;
+    }
+    if ((m = /^\/bin\/stream\/([a-z0-9]{4,40})(\/at)?$/i.exec(p)) && (method === "GET" || method === "HEAD")) {
+      if (!gate.read(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
+      const key = String((u.query && u.query.v) || "").slice(0, 40), id = m[1], where = m[2];
+      streamLoad().then(() => { if (where) return ok(streamAt(id, key)); gate.cors(res, req); streamServe(id, key, req, res); }, fail);
+      return true;
+    }
     if ((m = /^\/bin\/pp\/([0-9a-f]{64}-[a-z0-9]{2,8}\.mov)$/.exec(p)) && (method === "GET" || method === "HEAD")) {
       if (!gate.read(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
       gate.cors(res, req);
@@ -829,7 +1088,7 @@ function createMediaBin(opts) {
     return true;
   }
 
-  return { handle, dir, list, intake, pull, push, makeZip, ppStart, ppCheck, webStart, webCheck, close, PART, ffmpeg };
+  return { handle, dir, list, intake, pull, push, makeZip, ppStart, ppCheck, webStart, webCheck, watchList, watchPost, dirsAt, streamsPost, streamSays, close, PART, ffmpeg };
 }
 
 module.exports = { createMediaBin, defaultDir, partsFor, safeName, findFfmpeg, PART, TYPES, PP_KEEP };

@@ -729,6 +729,8 @@ function createNet(o) {
   }
   const wins = new WeakMap();
   function usesWin(id) { return [o.program(), o.show()].some((x) => { if (!x) return false; let s = wins.get(x); if (!s) { s = new Set(JSON.stringify(x, (k, v) => (k === "themes" && !x.slide && !x.ann ? null : v)).match(/input:win:[a-z0-9]{6,20}/g) || []); wins.set(x, s); } return s.has("input:win:" + id); }); }
+  const webs = new WeakMap();
+  function usesWeb(id) { return [o.program(), o.show()].some((x) => { if (!x) return false; let s = webs.get(x); if (!s) { s = new Set(JSON.stringify(x, (k, v) => (k === "themes" && !x.slide && !x.ann ? null : v)).match(/input:web:[a-z0-9]{4,40}/gi) || []); webs.set(x, s); } return s.has("input:web:" + id); }); }
   /* ProPresenter, for a screen: each asks five times a second, as every output page does. The same
      question from several screens is asked once, and its answer is good for 150 ms. */
   const pps = new Map();
@@ -818,6 +820,7 @@ function createNet(o) {
     if (get && p === "/media") return typeof u.query.src === "string" && usesMedia(u.query.src) ? own(req, res) : json(res, 403, { ok: false, error: "forbidden" });
     if (!post && /^\/bin\/[0-9a-f]{64}\.[a-z0-9]{2,5}$/.test(p)) return own(req, res);
     if (get && /^\/win\/[a-z0-9]{6,20}$/.test(p) && usesWin(p.slice(5))) { req.ltMay = () => usesWin(p.slice(5)); return own(req, res); }      // it waits for the next picture, and may be off air by then
+    if (get && /^\/bin\/stream\/[a-z0-9]{4,40}(\/at)?$/i.test(p) && usesWeb(p.split("/")[3])) return own(req, res);      // a video from the web
     if (get && /^\/(looks|overlays)\/[a-z0-9-]+\/[a-z0-9._\/-]+$/i.test(p)) return own(req, res);
     req.resume(); return json(res, 404, { ok: false, error: "not found" });
   }
