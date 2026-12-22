@@ -274,6 +274,14 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     st = W.ltShows.state();
     ok('F2 takes the Shows slide down (ProPresenter left alone)', st.ev === 'clear' && st.clear === 'slide' && !W.ltShows.live().slide);
     ok('...on the output too', await until(() => !/Twas grace|My chains/.test(outText()), 3000), outText().slice(0, 80));
+    // the app's own system-wide F2: pressed in ProPresenter it clears ProPresenter too, as it
+    // always did there; pressed with the app in front it still leaves ProPresenter alone
+    { const real = W.fetch, sent = []; W.fetch = function (u) { const t = decodeURIComponent(String(u)); if (/clear\/layer/.test(t)) sent.push(t.replace(/^.*layer\//, '')); return real.apply(this, arguments); };
+      W.ltShows.go(song.id, 0); await sleep(60); await W.ltClearSlide(true, true, false); await sleep(60);
+      ok('F2 (system-wide) with the app in front: only the Shows slide', !W.ltShows.live().slide && sent.length === 0, sent.join());
+      W.ltShows.go(song.id, 0); await sleep(60); W.ltClearSlide(true, true, true); await sleep(60);
+      ok('F2 pressed in ProPresenter with a Shows slide up: both are cleared', !W.ltShows.live().slide && sent.join() === 'slide', sent.join());
+      W.fetch = real; }
     W.ltShows.bg({ src: '/bin/loop.mp4', type: 'video', name: 'Loop' }); await sleep(50);
     ok('a background goes up on its own', W.ltShows.state().ev === 'bg' && W.ltShows.state().bg.src === '/bin/loop.mp4');
     W.ltShows.go(song.id, 0); await sleep(1);

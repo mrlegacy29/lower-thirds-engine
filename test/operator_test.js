@@ -27,6 +27,11 @@ let pass=0,fail=0; const ok=(n,c)=>{console.log((c?'PASS':'**FAIL**')+'  '+n);c?
 (async()=>{
   await sleep(360);
 
+  /* ---- the view switch sits top left, right after the name, the same in every view ---- */
+  { const kids=[...D.querySelector('.apphead').children];
+    ok('the view switch is first in the header after the name', kids[0].classList.contains('brand')&&kids[1].id==='viewSwitch');
+    ok('...and only once', D.querySelectorAll('#viewSwitch').length===1&&D.querySelectorAll('#viewSwitch button').length===4); }
+
   /* ---- view switching toggles the right classes ---- */
   click(vbtn('showcaller')); await sleep(20);
   ok('Showcaller adds op + skin-showcaller', root().classList.contains('op')&&root().classList.contains('skin-showcaller'));

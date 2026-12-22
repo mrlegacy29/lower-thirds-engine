@@ -30,7 +30,21 @@ contextBridge.exposeInMainWorld("ltDesktop", {
   clearAllKey: {
     set: (accel) => ipcRenderer.invoke("clearallkey:set", accel),
     get: () => ipcRenderer.invoke("clearallkey:get"),
-    onFire: (cb) => ipcRenderer.on("lt:clear-all", () => { try { cb(); } catch (e) {} }),
+    onFire: (cb) => ipcRenderer.on("lt:clear-all", (_e, info) => { try { cb(info); } catch (e) {} }),
+  },
+  // Clear Slide. The app owns the key too, so F2 takes the lower third down even while
+  // ProPresenter isn't answering, and keeps the scripture list — see main.js.
+  clearSlideKey: {
+    set: (accel) => ipcRenderer.invoke("clearslidekey:set", accel),
+    get: () => ipcRenderer.invoke("clearslidekey:get"),
+    onFire: (cb) => ipcRenderer.on("lt:clear-slide", (_e, info) => { try { cb(info); } catch (e) {} }),
+  },
+  // F1 / F2 handed on to ProPresenter while it isn't answering, so its own screen clears
+  // too — see keypass.js. ask: macOS's question about sending key presses.
+  passKey: {
+    send: (key) => ipcRenderer.invoke("passkey:send", key),
+    status: () => ipcRenderer.invoke("passkey:status"),
+    ask: () => ipcRenderer.invoke("passkey:ask"),
   },
 
   // DeckLink fill + key. Present only in the desktop app — lt.html feature-detects

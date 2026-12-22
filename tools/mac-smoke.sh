@@ -66,6 +66,13 @@ echo "== $(basename "$app") $version"
 [ "$version" = "$want_version" ] || fail "app says $version, package.json says $want_version"
 /usr/libexec/PlistBuddy -c 'Print :NSLocalNetworkUsageDescription' "$plist" >/dev/null || fail "no Local Network usage text in Info.plist"
 
+echo "== F1 / F2 handed on to ProPresenter (keypass.js): macOS runs the script (nothing is pressed)"
+keys="$(node -e '
+  const k = require("./keypass"), c = k.passCommand("F2", "darwin", true);
+  require("child_process").execFile(c.cmd, c.args, { timeout: 30000 }, (e, o) => { if (e) { console.error(e.message); process.exit(1); } console.log(String(o).trim()); });')" \
+  || fail "macOS would not run the key-press script"
+[ "$keys" = "120,120" ] || fail "the key-press script made key '$keys', not F2 (120) down and up"
+
 echo "== architectures"
 archs="$(lipo -archs "$exe")"; echo "$archs"
 [[ "$archs" == *arm64* && "$archs" == *x86_64* ]] || fail "not universal: $archs"
