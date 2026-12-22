@@ -4,6 +4,9 @@ This is a **desktop app** (Electron) wrapper around a single-file broadcast
 graphics engine for ProPresenter 7 → OBS / ATEM. The engine itself is one HTML
 file; Electron hosts it plus a tiny relay and adds auto-update.
 
+Setting up a computer to work on it, running it beside the installed app, and what is still
+unproven on the real rig: `HANDOFF.md`. To release: `/ship`.
+
 ## What each file is
 
 | File | Role | Edit it? |
