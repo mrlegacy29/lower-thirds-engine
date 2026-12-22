@@ -21211,7 +21211,7 @@ if(!isOutput){
       else why="Update Lower Thirds Engine on this computer first."; }catch(err){ console.error("[buttons]",err); why="That didn\u2019t work."; }
     return why?{err:why}:{data:null}; }
   // one that waited here (a box of the computer's own was open) isn't done any more: the button has been told so (WAIT in relay.js)
-  function shBtnGot(m){ const r=typeof m.t==="number"&&Date.now()-m.t>3000?{err:"That took too long, so it wasn\u2019t done."}:shBtnDo(String(m.a||"")); if(r.err) shToast("Stream Deck: "+r.err,{warn:true});
+  function shBtnGot(m){ const r=typeof m.t==="number"&&Date.now()-m.t>3000?{err:"That took too long, so it wasn\u2019t done."}:shBtnDo(String(m.a||"")); if(r.err&&!/The computer says which\.$/.test(r.err)) shToast("Stream Deck: "+r.err,{warn:true});      // (a macro has just said it itself, with the step and why)
     shNetSend("/buttons/done",{id:m.id,err:r.err||"",name:r.err?"":shBtnName(String(m.a||""))}).catch(()=>{}); }
   function shStrmHeard(i){ if(!i||typeof i.on!=="boolean") return false; shStrm.on=i.on; shStrm.key=String(i.key||""); shStrm.port=+i.port||0; if(shMidi.paint) shMidi.paint(); return true; }
   const shStrmAsk=(b)=>shNetSend("/buttons",b).then(i=>{ if(!shStrmHeard(i)) throw new Error("no answer"); if(i.ok===false) shToast("It couldn\u2019t be saved on this computer: is the disk full? The addresses work until the app is closed.",{warn:true}); shNetClaim(); return i; }).catch(()=>{ shToast("The app\u2019s own server didn\u2019t answer. Close the app and open it again.",{warn:true}); return null; });
