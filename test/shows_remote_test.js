@@ -46,7 +46,7 @@ const api = (p, b) => fetch('http://127.0.0.1:' + PORT + p, b ? { method: 'POST'
 
   /* ---- the box ---- */
   ok('The button is there, and says it is off', !!$('shNetBtn') && !$('shNetBtn').classList.contains('go') && /It is off/.test($('shNetBtn').title), $('shNetBtn') && $('shNetBtn').title); click($('shNetBtn')); await until(() => $('shNetGo')); ok('Off: one button, and what it is for', /from a phone or an iPad/.test($('shNetBox').textContent) && !$('shNetCode'));
-  await fetch('http://127.0.0.1:' + PORT + '/net', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: 'on', port: NET }) }).then(r => r.json()); await fetch('http://127.0.0.1:' + PORT + '/net', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"do":"off"}' }); click($('shNetGo'));
+  await fetch('http://127.0.0.1:' + PORT + '/net', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: 'on', port: NET }) }).then(r => r.json()); await fetch('http://127.0.0.1:' + PORT + '/net', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"do":"off"}' }); await sleep(120); await until(() => $('shNetGo')); click($('shNetGo'));
   await until(() => /^\d{3} \d{3}$/.test(($('shNetCode') || {}).textContent)); const code = () => $('shNetCode').textContent.replace(' ', ''), first = code(); ok('Switched on: an address, six numbers and their QR code', /^\d{6}$/.test(first) && $('shNetUrl').textContent === '127.0.0.1:' + NET && !!D.querySelector('#shNetBox .qr svg'), $('shNetBox').textContent); ok('...and the button is lit', $('shNetBtn').classList.contains('go'));
 
   /* ---- a phone comes in ---- */
