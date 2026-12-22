@@ -1427,6 +1427,7 @@
   .sh-tile .bd::before{content:"";display:inline-block;width:5px;height:5px;margin-right:5px;background:currentColor;border-radius:1px;box-shadow:0 -4px 0 -1px currentColor,4px 0 0 -1px currentColor;vertical-align:0}
   .sh-nb{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:0;border-bottom:1px solid var(--line);background:none;color:#fff;font-size:12.5px;font-weight:600;text-align:left} .sh-nb i{display:grid;place-items:center} .sh-nb svg{width:16px;height:16px} .sh-nb:hover{background:rgba(255,255,255,.07)}
   .sh-wb{display:flex;align-items:center;gap:2px;margin:0 0 5px;position:relative} .sh-wb button{min-width:28px;height:26px;padding:0 6px;border:0;border-radius:5px;background:none;color:var(--ink);font-size:13px;line-height:1} .sh-wb button:hover{background:var(--panel2)} .sh-wb button.on{background:var(--accent);color:#fff}
+  .sh-tx{height:62px;overflow:auto;white-space:pre-wrap;border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:var(--panel2);font-size:13px;margin:0 0 10px} .wh{display:flex;align-items:flex-start;gap:4px;border:1px solid var(--line);border-radius:8px;padding:8px 4px 2px 10px;margin:0 0 8px} .wh .whr{flex:1;min-width:0} .sh-wb .wb-l{display:inline-grid;place-items:center} .sh-wb .wb-l svg{width:15px;height:15px}
   .sh-wb .wb-w{font-weight:800} .sh-wb .wb-i{font-style:italic;font-family:Georgia,serif} .sh-wb .wb-u{text-decoration:underline;text-underline-offset:2px} .sh-wb .wb-s{text-decoration:line-through} .sh-wb .wb-c,.sh-wb .wb-h{font-weight:700;position:relative} .sh-wb .wb-c{box-shadow:inset 0 -3px 0 -0px var(--wc,transparent)} .sh-wb .wb-h{background:linear-gradient(var(--wc,transparent),var(--wc,transparent)) center/16px 16px no-repeat;text-decoration:none;outline:1px dashed var(--line2);outline-offset:-5px} .sh-wb .wb-z{font-size:11.5px;font-variant-numeric:tabular-nums} .sh-wb .vr{width:1px;height:16px;background:var(--line2);margin:0 4px} .sh-wb input[type=color]{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;padding:0;border:0;pointer-events:none}
   .wi .sh-wb{position:sticky;top:0;z-index:4;background:var(--bg);padding:6px 0;margin:0 0 6px}
   .sh-bls{grid-column:1/-1;margin-top:6px} .sh-bls .bh{display:flex;align-items:center;gap:8px} .sh-bls .bh .sp{flex:1} .sh-bls .bh .fld{margin:0} .sh-bls .bl{display:grid;grid-template-columns:24px minmax(80px,1fr) auto auto auto 26px 26px 26px;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line)} .sh-bls .bn{font-size:12px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums} .sh-bls .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px} .sh-bls .bl.out .nm{color:var(--muted)} .sh-bls .wt{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--muted)} .sh-bls .bl .sh-ib{width:26px;height:26px;min-width:0;padding:0;justify-self:end} .sh-bls .wt input{width:56px;margin:0;padding:3px 5px;font-size:12.5px;text-align:right}
@@ -4040,11 +4041,11 @@ function binBody(x){ const r={}; for(const k in x) if(k!=="id") r[k]=x[k]; retur
    plugged into, so screens stay on each PC). Merged entry by entry like the bin's list: a
    presentation changed on one PC only takes that PC's, changed on both this PC wins, deleted
    on one side stays deleted unless the other side changed it since. */
-const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","clears","tpls","med","fxs","mls","webs","auls"];
+const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","clears","tpls","med","fxs","mls","webs","auls","txts"];
 // parts added after the first version: a copy without one was written by an app that doesn't
 // know it, which is not the same as having deleted everything in it
-const SHOWS_LATER=["props","msgs","timers","macros","audio","clears","tpls","med","fxs","mls","webs","auls"];
-function showsEmpty(){ return {v:1,folders:[],pres:[],playlists:[],themes:[],props:[],msgs:[],timers:[],macros:[],audio:[],clears:[],tpls:[],med:[],fxs:[],mls:[],webs:[],auls:[]}; }
+const SHOWS_LATER=["props","msgs","timers","macros","audio","clears","tpls","med","fxs","mls","webs","auls","txts"];
+function showsEmpty(){ return {v:1,folders:[],pres:[],playlists:[],themes:[],props:[],msgs:[],timers:[],macros:[],audio:[],clears:[],tpls:[],med:[],fxs:[],mls:[],webs:[],auls:[],txts:[]}; }
 /* What an older version leaves out. It saves only what it knows, so its copy comes back without
    the timers, without the macro on a slide... and once that computer is updated, its own library
    is without them too. So what is missing is not enough to read "deleted":
@@ -6930,7 +6931,7 @@ function createStage(scaler,opts){
       }
       if(!L) return null;
       // a timer or the time in a Shows slide's words, whatever kind of layer shows them
-      if(showSrc==="shows"&&hasShowTok(L.rawText)){ const n=showNow(), f=(s)=>showTokens(s,showTimers,n); L=Object.assign({},L,{ref:f(L.ref),body:f(L.body),translation:f(L.translation),rawText:f(L.rawText),tick:true}); }
+      if(showSrc==="shows"&&hasShowTok(L.rawText)){ const n=showNow(), f=(s)=>showTokens(s,showTimers,n,showLn); L=Object.assign({},L,{ref:f(L.ref),body:f(L.body),translation:f(L.translation),rawText:f(L.rawText),tick:true}); }
       if(d.type==="scripture"){ if(d.source.requireRef!==false && !L.ref) return null;
         return {ref:L.ref,body:L.body,translation:L.translation}; }
       if(d.type==="reference"){ if(!L.ref) return null; return {ref:L.ref,translation:L.translation}; }
@@ -6940,7 +6941,7 @@ function createStage(scaler,opts){
         return {name:ls[0]||"",title:ls.slice(1).join("  \u00b7  ")}; }
       return null;
     }
-    if(d.type==="text"&&d.content&&hasShowTok(d.content.text)) return {text:showTokens(subVars(d.content).text,showTimers,showNow())||" ",tick:true,...(d.content.mk?{mk:d.content.mk}:{})};
+    if(d.type==="text"&&d.content&&hasShowTok(d.content.text)){ const raw=subVars(d.content).text, t=showTokens(raw,showTimers,showNow(),lnNow(),edOn()); if(!t.trim()&&linkBare(raw)) return null; return {text:t||" ",tick:true,...(d.content.mk?{mk:d.content.mk}:{})}; }
     return {}; // manual: content comes from def
   }
   /* {time} and {timer: Name} in the words of any other layer typed by hand (a name, a title, a
@@ -6948,7 +6949,7 @@ function createStage(scaler,opts){
      own way above; a clock is one already; a QR code's link is a link. */
   const TOK_IN=["name","title","sub","heading","bullets","items","label","ref","body"];
   const tokIn=(d)=>d&&d.content&&d.type!=="text"&&d.type!=="clock"?TOK_IN.filter(k=>typeof d.content[k]==="string"&&hasShowTok(d.content[k])):[];
-  function withWords(d){ const ks=tokIn(d); if(!ks.length) return d; const c=Object.assign({},d.content), n=showNow(); ks.forEach(k=>{ c[k]=showTokens(c[k],showTimers,n); }); return Object.assign({},d,{content:c}); }
+  function withWords(d){ const ks=tokIn(d); if(!ks.length) return d; const c=Object.assign({},d.content), n=showNow(); const ln=lnNow(), ex=edOn(); ks.forEach(k=>{ c[k]=showTokens(c[k],showTimers,n,ln,ex); }); return Object.assign({},d,{content:c}); }
   const LOWER_TYPES={scripture:1,reference:1,name:1,sermonTitle:1,bulletList:1,text:1};
   function byId(id){ return (cfg&&cfg.elements||[]).find(e=>e&&e.id===id)||null; }
   /* A per-element binding to a ProPresenter slide LABEL or GROUP: the operator files the
@@ -7023,8 +7024,12 @@ function createStage(scaler,opts){
     }
     return false;
   }
+  // what is going on, for linked text: with ProPresenter on air, the slide is its slide
+  const lnNow=()=>showSrc==="shows"||edOn()?showLn:Object.assign({},showLn,{slide:{words:live&&live.rawText||"",group:slideMeta.group||"",label:slideMeta.label||""}});
+  function whenHere(d){ return whenOk(d.when,{timers:showTimers,now:showNow(),ln:lnNow(),slide:!!live||liveBlank,text:(id)=>{ const e=!id?d:showEls.concat(cfg&&cfg.elements||[]).find(x=>x&&(x.id===id||String(x.id).endsWith(":"+id))); if(!e) return ""; const c=contentFor(e); return !c?"":[c,e.source&&e.source.kind==="live"?null:e.content].filter(Boolean).map(o=>["text","body","ref","name","title"].map(k=>typeof o[k]==="string"&&!hasShowTok(o[k])?o[k]:"").join("")).join(""); }}); }
   function activeBase(d){
     if(!d || d.visible===false) return false;
+    if(d.when&&!interactive&&!whenHere(d)) return false;      // (on the slide editor's canvas it stays, to be worked on)
     // Started from the player (Play / Pause): on air until Stop, whatever ProPresenter does —
     // the operator put it up by hand. Still needs a clip to show.
     if(motionOn(d)) return contentFor(d)!==null;
@@ -7045,7 +7050,7 @@ function createStage(scaler,opts){
     // "Always on screen" must not override an element that explicitly asked to hide. A logo
     // is added to this guard for the same reason as the clock: it SHIPS vis:"always", so
     // without it an unconfigured one is pinned on air permanently by default.
-    if(d.vis==="always") return !((d.type==="clock"||d.type==="logo") && contentFor(d)===null);
+    if(d.vis==="always") return !((d.type==="clock"||d.type==="logo"||(d.type==="text"&&d.content&&linkBare(d.content.text))) && contentFor(d)===null);
     // "Only with another layer" follows its target, but it still needs something of its own
     // to show: an empty Name layer linked to the scripture was put up as a bare plate.
     if(d.vis==="linked") return contentFor(d)===null ? false : null;   // null = resolve through target
@@ -7201,7 +7206,7 @@ function createStage(scaler,opts){
   function setShow(s){
     s=s||{};
     showSrc=s.src==="shows"?"shows":"pp"; showOwn=!!s.own; showOver=!!s.over;
-    showEls=(Array.isArray(s.layers)?s.layers:[]).filter(d=>d&&d.id); showTimers=Array.isArray(s.timers)?s.timers:[];
+    showEls=(Array.isArray(s.layers)?s.layers:[]).filter(d=>d&&d.id); showTimers=Array.isArray(s.timers)?s.timers:[]; showLn=s.ln&&typeof s.ln==="object"?s.ln:{};
     if(s.warm) txWarm(s.warm); if(s.tx) txWarm(s.tx);
     if(!cfg) return;
     const was=showAt; showAt=s.at||""; showFresh=!!was&&!!s.at&&was!==s.at&&txBig(s.tx);
@@ -7212,6 +7217,7 @@ function createStage(scaler,opts){
   }
   /* What a transition draws over the picture is drawn once: over the whole of it when a slide or a
      background came in, or over the words that changed inside one graphic. */
+  let showLn={};
   let showAt="", showFresh=false, slideTx=null, bgTx=null, fxStop=null;
   function withTx(tx,run,whole){ const boxes=[]; curTx=tx; fxAsk=boxes; try{ run(); } finally{ curTx=null; fxAsk=null; }
     const all=whole&&whole(), big=all?(slideTx||bgTx||{}).tx||tx:tx; if(!big||(!all&&!boxes.length)) return; const f=txFrames(big); if(!f||(!f.fx&&!f.panel)) return;
@@ -7286,14 +7292,14 @@ function createStage(scaler,opts){
      external event, so they need their own heartbeat. It only runs while a clock
      element actually exists, and only re-renders on the second boundary, so a
      config without one costs nothing. */
-  function hasClock(){ return (cfg&&cfg.elements||[]).some(d=>d&&(d.type==="clock"||(d.type==="text"&&d.content&&hasShowTok(d.content.text))||tokIn(d).length))||showEls.some(d=>d.type==="clock"||(d.type==="text"&&d.content&&hasShowTok(d.content.text))||tokIn(d).length)||!!(live&&showSrc==="shows"&&hasShowTok(live.rawText)); }
+  function hasClock(){ return (cfg&&cfg.elements||[]).some(d=>d&&(d.when||d.type==="clock"||(d.type==="text"&&d.content&&hasShowTok(d.content.text))||tokIn(d).length))||showEls.some(d=>d.when||d.type==="clock"||(d.type==="text"&&d.content&&hasShowTok(d.content.text))||tokIn(d).length)||!!(live&&showSrc==="shows"&&hasShowTok(live.rawText)); }
   let clockTimer=null,lastTickSec=-1;
   function startClockTick(){
     if(clockTimer)return;
     clockTimer=setInterval(()=>{
       if(!hasClock())return;
       // a timer of Shows' changes on its own second, not the wall clock's
-      const n=showNow(), s=Math.floor(Date.now()/1000)+showTimers.map(t=>"|"+timerSecs(t,t,n)).join("");
+      const n=showNow(), s=Math.floor(Date.now()/1000)+showTimers.map(t=>"|"+timerSecs(t,t,n)).join("")+["video","audio"].map(k=>showLn[k]?"|"+Math.floor(linkAt(showLn[k],n))+Math.ceil(linkLeft(showLn[k],n)||0):"").join("")+(showLn.slide&&showLn.slide.auto?"|"+Math.ceil((showLn.slide.auto-n)/1000):"");
       if(s===lastTickSec)return;            // one repaint per second, not per interval
       lastTickSec=s;
       try{ renderAll(); }catch(e){}
@@ -8406,7 +8412,7 @@ function fillWords(node,s,col,plain){ const f=!plain&&s&&s.fill, on=f&&(f.k==="g
   // a shadow would show through letters that are not a color: it goes round them instead
   st.textShadow="none"; st.filter=s.shadow?"drop-shadow("+(+s.shadowX||0)+"px "+(s.shadowY==null?3:+s.shadowY)+"px "+Math.round((s.shadowBlur==null?8:+s.shadowBlur)/2)+"px "+hexA(col(s.shadowColor||"#000000"),s.shadowAlpha==null?.6:+s.shadowAlpha)+")":""; }
 
-function layerNorm(e){ if(!e) return e; shapeClean(e); if("build" in e){ const b=normBuild(e.build); if(b) e.build=b; else delete e.build; } if(e.content&&"mk" in e.content){ const m=normMarks(e.content.mk,e.content.text); if(m.length) e.content.mk=m; else delete e.content.mk; } return e; }
+function layerNorm(e){ if(!e) return e; shapeClean(e); if("when" in e){ const w=normWhen(e.when); if(w) e.when=w; else delete e.when; } if("build" in e){ const b=normBuild(e.build); if(b) e.build=b; else delete e.build; } if(e.content&&"mk" in e.content){ const m=normMarks(e.content.mk,e.content.text); if(m.length) e.content.mk=m; else delete e.content.mk; } return e; }
 
 function normSlide(s){ s=(s&&typeof s==="object")?s:{};
   return {id:shStr(s.id,40)||shId("s"),text:shStr(s.text,20000),label:shStr(s.label,120),notes:shStr(s.notes,8000),
@@ -8503,13 +8509,59 @@ const timerText=(s)=>fmtDur(s,"h:mm");
 function timerNamed(list,name){ const n=String(name||"").trim().toLowerCase(), is=(x)=>String(x).toLowerCase()===n; return list.find(x=>is(x.name))||list.find(x=>Array.isArray(x.aka)&&x.aka.some(is)); }
 /* A timer or the time of day inside a message's, a prop's or a slide's words: {timer: Countdown},
    {timer} (the first one), {time}. One with a name no timer has is left out: braces never go up. */
-const SHOW_TOK=/(?<!\{)\{\s*(time|timer)\s*(?::\s*([^{}]*?)\s*)?\}(?!\})/gi;
+const SHOW_TOK=/(?<!\{)\{\s*(time|timer|(?:slide|next|show|playlist|video|audio|stage|date|file|feed)(?=\s*:))\s*(?::\s*([^{}]*?)\s*)?\}(?!\})/gi;
 const hasShowTok=(s)=>{ SHOW_TOK.lastIndex=0; return SHOW_TOK.test(String(s||"")); };
-function showTokens(text,list,now){ return String(text||"").replace(SHOW_TOK,(m,k,name)=>{
-  if(k.toLowerCase()==="time") return fmtClock(new Date(now),"h:mm"); const L=list||[], t=name?timerNamed(L,name):L[0];
+// ln: what is going on (below). ex: where there is nothing to say, an example of it (the slide editor)
+function showTokens(text,list,now,ln,ex){ return String(text||"").replace(SHOW_TOK,(m,k,name)=>{ k=k.toLowerCase();
+  if(k==="time") return fmtClock(new Date(now),"h:mm"); if(k!=="timer") return linkSay(k,name,ln,now)||(ex?linkEx(k,name):""); const L=list||[], t=name?timerNamed(L,name):L[0];
   return t?timerText(timerSecs(t,t,now)):""; }); }
+/* LINKED TEXT: words that say what is going on: {next: words}, {playlist: item}, {video: left}. Always with a
+   colon, so none of them can be a message's blank. The console says what they are (state.ln, shLnMake), and
+   only what something on a screen asks for; a time goes out as when it started, and each screen counts for itself. */
+const LINK_MT=[["left","Time left","1:24"],["gone","Time gone by","0:36"],["length","Its length","2:00"],["name","Its name","Welcome"],["marker","The next marker","Song starts"],["marker left","Time to the next marker","0:12"]];
+const LINKS=[["slide","The slide that is up",[["words","Its words","Amazing grace, how sweet the sound"],["notes","Its notes","Notes for this slide"],["group","Its group","Verse 1"],["label","Its label","Quiet"],["number","Its number","3"],["count","How many slides there are","12"],["left","How many are left","9"],["auto","Time until it goes on by itself","0:08"]]],
+  ["next","The next slide",[["words","Its words","That saved a wretch like me"],["notes","Its notes","Notes for the next slide"],["group","Its group","Chorus"],["label","Its label","Loud"]]],
+  ["show","The presentation",[["name","Its name","Amazing Grace"],["copyright","Its copyright lines","Words: John Newton. Public domain"]]],
+  ["playlist","The playlist",[["name","Its name","Sunday morning"],["item","The item that is up","Amazing Grace"],["next","The next item","The sermon"],["header","The header it is under","Worship"],["next header","The next header","Message"]]],
+  ["video","The video that is playing",LINK_MT],["audio","The music that is playing",LINK_MT],
+  ["stage","The stage message",[["message","Its words","Please wrap up"]]],
+  ["date","The date",[["long","Sunday, December 24","Sunday, December 24"],["short","12/24","12/24"],["day","Sunday","Sunday"]]]];
+const linkOf=(k,f)=>{ const g=LINKS.find(x=>x[0]===k); return g&&g[2].find(x=>x[0]===String(f||"").toLowerCase().replace(/\s+/g," ").trim())||null; };
+const linkEx=(k,f)=>{ const x=linkOf(k,f); return x?x[2]:k==="file"||k==="feed"?"The words of \u201c"+String(f||"")+"\u201d":""; };
+const linkName=(k,f)=>{ const g=LINKS.find(x=>x[0]===k), x=linkOf(k,f); return x?k==="date"?"The date, as "+x[1]:g[1]+": "+x[1].toLowerCase():k==="file"?"The file \u201c"+f+"\u201d":k==="feed"?"The news feed \u201c"+f+"\u201d":""; };
+// how far a video or a song is now: {n: name, d: length, t: where it was, s: at that moment, on, lp: goes round for good, r: its speed, m: [[place, marker]]}
+const linkAt=(r,now)=>{ let t=(+r.t||0)+(r.on?Math.max(0,now-r.s)/1000*(r.r||1):0); if(r.d>0) t=r.lp?t%r.d:Math.min(t,r.d); return t; };
+const linkLeft=(r,now)=>!r||!(r.d>0)||r.lp?null:Math.max(0,(r.d-linkAt(r,now))/(r.r||1));
+function linkSay(k,f,ln,now){ f=String(f||"").toLowerCase().replace(/\s+/g," ").trim(); ln=ln||{}; const clock=(s)=>fmtDur(Math.max(0,s),"h:mm");
+  if(k==="date"){ const d=new Date(now); try{ return f==="day"?d.toLocaleDateString("en-US",{weekday:"long"}):f==="short"?(d.getMonth()+1)+"/"+d.getDate():f==="long"?d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"}):""; }catch(e){ return ""; } }
+  if(k==="video"||k==="audio"){ const r=ln[k]; if(!r) return ""; if(f==="name") return String(r.n||""); if(f==="length") return r.d>0?clock(Math.round(r.d)):""; const t=linkAt(r,now); if(f==="gone") return clock(Math.floor(t));
+    if(f==="left"){ const l=linkLeft(r,now); return l==null?"":clock(Math.ceil(l-.05)); } const m=(r.m||[]).find(x=>x[0]>t+.05); return !m?"":f==="marker"?String(m[1]||""):f==="marker left"?clock(Math.ceil((m[0]-t)/(r.r||1)-.05)):""; }
+  const g=ln[k]; if(k==="slide"&&f==="auto") return g&&g.auto?clock(Math.ceil((g.auto-now)/1000-.05)):"";
+  const v=g&&Object.prototype.hasOwnProperty.call(g,f)?g[f]:""; return v==null?"":String(v); }
+// words that are nothing but links (and what joins them): with nothing to say, the layer isn't up
+const linkBare=(s)=>{ let n=0; const r=String(s||"").replace(SHOW_TOK,(m,k)=>{ if(!/^timer?$/i.test(k)) n++; else n=-99; return ""; }); return n>0&&!/[\p{L}\p{N}]/u.test(r); };
+/* SHOWN ONLY WHEN: {m: all|any|none, c: [{k, is, ...}]} on a layer. What it asks about:
+   a timer (id), the video, the music, words (of: a layer of the same slide, "" itself; or ln: a link), the slide, an input. */
+const WHEN=[["timer","A timer",[["run","is running"],["stop","is not running"],["left","has time left"],["done","has run out"]]],["video","The video",[["on","is playing"],["off","is not playing"],["soon","is nearly over"],["loop","goes round and round"],["once","plays once"]]],
+  ["audio","The music",[["on","is playing"],["off","is not playing"],["soon","is nearly over"]]],["text","Some words",[["has","say something"],["none","are empty"]]],["slide","A slide",[["up","is up"],["none","is not up"]]],["input","A camera or other input",[["on","is up"],["off","is not up"]]]];
+function normWhen(w){ if(!w||typeof w!=="object"||!Array.isArray(w.c)) return null; const c=w.c.slice(0,12).map(q=>{ const g=q&&WHEN.find(x=>x[0]===q.k), is=g&&(g[2].find(x=>x[0]===q.is)||g[2][0])[0]; if(!g) return null; const o={k:q.k,is};
+    if(q.k==="timer"){ o.id=shStr(q.id,40); if(q.n) o.n=shStr(q.n,60); } if(q.k==="text"){ if(typeof q.ln==="string"&&/^[a-z]+: ?[^{}]+$/i.test(q.ln)) o.ln=shStr(q.ln,60); else o.of=shStr(q.of,40); } if(q.k==="input"&&q.id){ o.id=shStr(q.id,300); if(q.n) o.n=shStr(q.n,120); } if(is==="soon") o.s=Math.max(1,Math.min(3600,Math.round(+q.s)||10)); return o; }).filter(Boolean);
+  return c.length?{m:/^(any|none)$/.test(w.m)?w.m:"all",c}:null; }
+// x: {timers, now, ln, text(id), slide: is one up}
+function whenOk(w,x){ const r=w.c.map(q=>{ const ln=x.ln||{};
+    if(q.k==="timer"){ const t=(x.timers||[]).find(y=>y.id===q.id)||(q.n?timerNamed(x.timers||[],q.n):null); if(!t) return false; const s=timerSecs(t,t,x.now); return q.is==="run"?t.kind==="to"||!!t.r:q.is==="stop"?t.kind!=="to"&&!t.r:q.is==="left"?t.kind!=="up"&&s>0:t.kind!=="up"&&s<=0; }
+    if(q.k==="video"||q.k==="audio"){ const v=ln[q.k], l=linkLeft(v,x.now), on=!!v&&v.on&&!(l!=null&&l<=0); return q.is==="on"?on:q.is==="off"?!on:q.is==="loop"?!!v&&!!v.lp:q.is==="once"?!!v&&!v.lp:on&&l!=null&&l<=q.s; }
+    if(q.k==="text"){ const m=q.ln&&/^([a-z]+):\s*(.+)$/i.exec(q.ln), t=m?linkSay(m[1].toLowerCase(),m[2],ln,x.now):x.text?x.text(q.of||""):"", has=!!String(t||"").trim(); return q.is==="has"?has:!has; }
+    if(q.k==="slide") return (q.is==="up")===!!x.slide; const inp=ln.input, on=!!inp&&(!q.id||inp[0]===q.id||(!!q.n&&inp[1]===q.n)); return q.is==="on"?on:!on; });
+  return w.m==="any"?r.some(Boolean):w.m==="none"?!r.some(Boolean):r.every(Boolean); }
+// which of it some layers, or some words, ask for
+const LINK_ASK=/(?<!\{)\{\s*(slide|next|show|playlist|video|audio|stage|file|feed)\s*:/gi;
+const linkAsk=(s,o)=>{ if(typeof s==="string"&&s.indexOf("{")>=0) s.replace(LINK_ASK,(m,k)=>{ o.add(k.toLowerCase()); return m; }); return o; };
+function linkNeeds(els,o){ (Array.isArray(els)?els:[]).forEach(d=>{ if(!d||d.visible===false) return; const c=d.content; if(c&&typeof c==="object") for(const k in c) linkAsk(c[k],o);
+    ((d.when&&d.when.c)||[]).forEach(q=>{ if(/^(video|audio|input)$/.test(q.k)) o.add(q.k); else if(q.ln) o.add(q.ln.split(":")[0].trim().toLowerCase()); }); }); return o; }
 /* A BLANK in a message, filled in when it goes up: "Parent of {child}, please come to {room}".
    Anything in single braces that isn't a timer or the time. */
+// (a link has a colon: never one of these)
 const SHOW_BLANK=/(?<!\{)\{\s*(?!(?:time|timer)\s*[:}])([^{}:\n]{1,40}?)\s*\}(?!\})/gi;
 function msgBlanks(text){ const out=[]; String(text||"").replace(SHOW_BLANK,(m,n)=>{ if(!out.some(x=>x.toLowerCase()===n.toLowerCase())) out.push(n); return m; }); return out; }
 // a message as ProPresenter gives it: {message, tokens:[{name, text|timer|clock}]}
@@ -8525,6 +8577,11 @@ function normMsg(m){ m=(m&&typeof m==="object")?m:{};
    its entry in the list. fx: an effect, heard over the music instead of in its place. end: what
    happens at its end: nothing, the same again (loop), or the next one in the list (next). */
 const AU_FILE=/^[0-9a-f]{64}\.(mp3|m4a|aac|wav|ogg|flac)$/;
+// a text file on this computer, or a news feed, whose words a layer can say: {file: Name}, {feed: Name}
+function normTxt(x){ x=(x&&typeof x==="object")?x:{}; const k=x.k==="feed"?"feed":"file", at=shStr(x.at,2000).trim(); if(!at||(k==="feed"&&!/^https?:\/\/\S+$/i.test(at))) return null; return {id:shStr(x.id,40)||shId("x"),k,name:shStr(x.name,60).replace(/[{}]/g,"").replace(/\s+/g," ").trim()||(k==="feed"?"News":"File"),at}; }
+// the headlines of a news feed (RSS or Atom), or the lines of anything else that is plain words
+function feedText(s){ s=String(s||""); let d=null; try{ d=new DOMParser().parseFromString(s.replace(/^\s+/,""),"text/xml"); }catch(e){} const all=d?[...d.getElementsByTagName("*")]:[], it=all.filter(n=>/^(item|entry)$/i.test(n.localName)).slice(0,60);
+  const l=it.map(n=>{ const t=[...n.children].find(c=>/^title$/i.test(c.localName)); const b=document.createElement("textarea"); b.innerHTML=t?t.textContent.replace(/<[^>]*>/g,""):""; return b.value.replace(/\s+/g," ").trim(); }).filter(Boolean); if(l.length) return l.join("   \u2022   "); if(/^\s*</.test(s)) throw new Error("there are no headlines at that address"); return s.trim().slice(0,20000); }
 function normAudio(a){ a=(a&&typeof a==="object")?a:{}; if(!AU_FILE.test(String(a.file||""))) return null; const v=a.vol==null?NaN:+a.vol;
   return {id:shStr(a.id,40)||shId("a"),name:shStr(a.name,120)||"Sound",file:String(a.file),bytes:Math.round(binNum(a.bytes)),dur:Math.round(binNum(a.dur,1e6)*10)/10,
     vol:isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):100,end:/^(loop|next)$/.test(a.end)?a.end:"",...(a.fx?{fx:true}:{})}; }
@@ -8723,7 +8780,7 @@ function normShows(doc){
   const macros=shUniq((Array.isArray(doc.macros)?doc.macros:[]).map(normMacro)), audio=shUniq((Array.isArray(doc.audio)?doc.audio:[]).map(normAudio).filter(Boolean)), clears=shUniq((Array.isArray(doc.clears)?doc.clears:[]).map(normClear));
   const screens=(Array.isArray(doc.screens)?doc.screens:[]).map(normScreen);
   if(!screens.some(s=>s.id==="main")) screens.unshift(normScreen({id:"main"}));
-  return {v:1,folders,pres,playlists,themes,props,msgs,timers,macros,audio,clears,tpls,med:shUniq((Array.isArray(doc.med)?doc.med:[]).map(normMed).filter(Boolean)),fxs:shUniq((Array.isArray(doc.fxs)?doc.fxs:[]).map(normFxs).filter(Boolean)),mls:shUniq((Array.isArray(doc.mls)?doc.mls:[]).map(normMl)),webs:shUniq((Array.isArray(doc.webs)?doc.webs:[]).map(normWeb).filter(Boolean)),auls:shUniq((Array.isArray(doc.auls)?doc.auls:[]).map(normAul)),screens,slooks:shUniq((Array.isArray(doc.slooks)?doc.slooks:[]).map(normSlook)),
+  return {v:1,folders,pres,playlists,themes,props,msgs,timers,macros,audio,clears,tpls,med:shUniq((Array.isArray(doc.med)?doc.med:[]).map(normMed).filter(Boolean)),fxs:shUniq((Array.isArray(doc.fxs)?doc.fxs:[]).map(normFxs).filter(Boolean)),mls:shUniq((Array.isArray(doc.mls)?doc.mls:[]).map(normMl)),webs:shUniq((Array.isArray(doc.webs)?doc.webs:[]).map(normWeb).filter(Boolean)),auls:shUniq((Array.isArray(doc.auls)?doc.auls:[]).map(normAul)),txts:shUniq((Array.isArray(doc.txts)?doc.txts:[]).map(normTxt).filter(Boolean)),screens,slooks:shUniq((Array.isArray(doc.slooks)?doc.slooks:[]).map(normSlook)),
     // passages looked up in the Bible and not saved: this computer's, never synced
     ...(Array.isArray(doc.bibs)&&doc.bibs.length?{bibs:shUniq(doc.bibs.map(normPres)).filter(p=>/^bib:/.test(p.id))}:{}),
     // the dictionary a re-import keys by: ProPresenter's library/playlist uuid -> ours
@@ -9520,8 +9577,8 @@ function screenOwnsSlides(screen,cfg,state){ const s=screenMode(screen,cfg,state
 /* Everything a stage needs to know about Shows (see setShow). over: an announcement is up on this
    screen, so the words in the look's lower thirds stand back for it, whoever sent them. */
 function showFor(state,screen,src,cfg,tx,layersOn,feed){
-  if(screen&&(screen.dark||screen.role==="stage")) return {src,own:true,over:false,timers:(state&&state.timers)||[],layers:screen.dark?[]:stageLayers(state,screen,feed),tx:null};
-  return {src,own:screenOwnsSlides(screen,cfg,state),over:!!(state&&state.ann&&screen&&screen.show&&screen.show.ann!==false),timers:(state&&state.timers)||[],layers:showLayersFor(state,layersOn||screen,src,cfg),tx,step:!!(state&&state.ev==="build"),
+  if(screen&&(screen.dark||screen.role==="stage")) return {src,own:true,over:false,timers:(state&&state.timers)||[],ln:state&&state.ln,layers:screen.dark?[]:stageLayers(state,screen,feed),tx:null};
+  return {src,own:screenOwnsSlides(screen,cfg,state),over:!!(state&&state.ann&&screen&&screen.show&&screen.show.ann!==false),timers:(state&&state.timers)||[],ln:state&&state.ln,layers:showLayersFor(state,layersOn||screen,src,cfg),tx,step:!!(state&&state.ev==="build"),
     at:state?[state.slide&&state.slide.id,state.ann&&state.ann.id].join("|"):"",warm:(state&&state.txw)||null}; }
 
 /* ============================================================= MODE SWITCH */
@@ -10753,7 +10810,7 @@ if(!isOutput){
   // a slide being designed on Preview (Shows: Design in Builder), with the look it stands in for
   var shLayerEdit=null;
   function savePreview(){ if(_pvMute) return;
-    if(shLayerEdit){ histNote(); if(typeof updateTakeState==="function") updateTakeState(); shEdSoon(); return; }     // the saved Preview stays the look
+    if(shLayerEdit){ histNote(); if(typeof updateTakeState==="function") updateTakeState(); shEdSoon(); shEdLnNew(); return; }     // the saved Preview stays the look
     if(remote) compKeepLocal(); else lsSet(LS_PREVIEW,preview);
     histNote(); if(typeof updateTakeState==="function")updateTakeState();
     if(comp){ if(remote) comp.viewChanged(); else comp.ownChanged(); } }
@@ -15000,7 +15057,7 @@ if(!isOutput){
     if(isMotionLayer(d)) nodes.push(playbackGroup(d));
 
     // DISPLAY & LAYERING
-    nodes.push(displayGroup(d,onCh));
+    nodes.push(displayGroup(d,onCh)); if(shLayerEdit) nodes.push(whenGroup(d,onCh));
 
     // BACKGROUND
     const b=d.box;
@@ -15114,7 +15171,7 @@ if(!isOutput){
   const LS_ITAB="pplt.itab.v1";
   const ITABS=[["content","Content"],["style","Style"],["layout","Layout"],["motion","Motion"],["all","All"]];
   function inspCat(t){
-    if(/^(Position|Display)/.test(t)) return "layout";
+    if(/^(Position|Display|Shown only)/.test(t)) return "layout";
     if(/^(Animation|Motion)/.test(t)) return "motion";
     if(/^(Background|Match other)/.test(t)) return "style";
     if(/^Text size/.test(t)) return "content style";
@@ -18546,8 +18603,8 @@ if(!isOutput){
      kept in localStorage (pplt.shows.v1) and rides in the Cloud sync document as `shows`;
      media is referenced by its Media bin address, never copied. */
   const LS_SHOWS="pplt.shows.v1", LS_SHOWSUI="pplt.showsui.v1", LS_SHOWSLATE="pplt.shows.unsaved";
-  const SH_PARTS=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","clears","tpls","med","fxs","mls","webs","auls","screens","slooks"];
-  const SH_UNDO=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","clears","tpls","med","fxs","mls","webs","auls","bibs"];     // screens are this computer's set-up, with windows open on them: saved, never undone
+  const SH_PARTS=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","clears","tpls","med","fxs","mls","webs","auls","txts","screens","slooks"];
+  const SH_UNDO=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","clears","tpls","med","fxs","mls","webs","auls","txts","bibs"];     // screens are this computer's set-up, with windows open on them: saved, never undone
   const shLack=(()=>{ const d=shLsObj(LS_SHOWS); return SHOWS_LATER.filter(k=>!d||!Array.isArray(d[k])); })();      // the parts whoever saved it last didn't know (cloud.forgetShows)
   let shDoc=normShows(shLsObj(LS_SHOWS)); if(!shDoc.bibs) shDoc.bibs=[];
   let shSeen=null;                       // the displays there were last time they were listed (shDisplaysChanged)
@@ -18838,12 +18895,44 @@ if(!isOutput){
      and the platform's own message. Only sent while there is a stage screen to read it. */
   if(!shUI.stm||typeof shUI.stm!=="object") shUI.stm={text:"",on:false};
   const shStages=()=>shDoc.screens.filter(s=>s.role==="stage");
+  // what comes next: the one waiting on Preview, else the one the arrow key would bring
+  function shUpNext(){ const L=shLive, pd=L.pend, w=pd&&!pd.cue&&!pd.ann?shPres(pd.pres):null, wf=w&&shFind(w,pd.slide);
+    return wf?{p:w,e:{s:wf.s,g:wf.g}}:pd&&pd.cue&&pd.list?{cue:true,it:{name:(pd.bg&&pd.bg.name)||""}}:(L.slide&&showsOwnsAir()&&shNextFrom(1,true))||shNextFrom(1); }
   function shStageOut(){ if(!shStages().length) return null;
-    const L=shLive, p=L.slide?shPres(L.pres):null, f=p&&L.at?shFind(p,L.at):null, pd=L.pend, w=pd&&!pd.cue&&!pd.ann?shPres(pd.pres):null, wf=w&&shFind(w,pd.slide);
-    const n=wf?{p:w,e:{s:wf.s}}:pd&&pd.cue&&pd.list?{cue:true,it:{name:(pd.bg&&pd.bg.name)||""}}:(L.slide&&showsOwnsAir()&&shNextFrom(1,true))||shNextFrom(1);
+    const L=shLive, p=L.slide?shPres(L.pres):null, f=p&&L.at?shFind(p,L.at):null, n=shUpNext();
     return {next:!n?null:n.cue?{text:"",label:n.it.name||"Media"}:{text:n.e.s.text||"",label:shTag(n.e.s)||"(blank)",...(n.p.id!==L.pres&&L.slide?{pres:n.p.name}:{})},
       ...(f&&shStgOnly(p,f.s)?{now:String(f.s.text||"")}:{}),pres:p?p.name:"",notes:f?String(f.s.notes||""):"",timer:shUI.tmr||"",msg:shUI.stm.on?String(shUI.stm.text||""):""}; }
-  function shPublish(st){ shVsMine=true; try{ sessionStorage.setItem("lt-mine",String(st.seq)); }catch(e){} setTimeout(()=>{ shMedPlan(); shVsTick(); },0); const g=shStageOut(); if(g) st.stg=g; else delete st.stg; shLive.last=st; shMux.show(st); return shSend(st); }
+  /* ---- what linked text says (LINKS), sent as ln: only the kinds that something up, or a look of Builder's,
+     asks for. What changes with nothing going up (a song ends, the next slide is another one, a file is
+     saved) is noticed once a second, and only while something asks. ---- */
+  let shLnWas={}, shLnT=0; const shLnTx=new Map();      // shLnTx: a file or a feed, by its name: {text, at: when it was read, k, busy}
+  function shLnNeeds(st){ const o=new Set(), one=(s)=>{ if(!s) return; linkAsk(s.text,o); linkNeeds(s.layers,o); };
+    if(st){ one(st.slide); one(st.ann); (st.props||[]).forEach(one); (st.msgs||[]).forEach(one); } linkNeeds(program.elements,o); if(!shLayerEdit) linkNeeds(preview.elements,o); return o; }
+  // a video or a song: the same words as last time while it only runs on, so that nothing is sent for that
+  function shLnMt(k,x){ if(!x) return null; const a=shMtAt(x), X=(x.u?shAuMx(x.u):x.m.mx)||{}, now=Date.now(), rate=x.u?1:X.rate||1, from=!x.u&&a.q?X.in||0:0;
+    const o={n:String(x.name||"").replace(/\.(mp4|m4v|mov|webm|mp3|m4a|wav|aac|flac|ogg)$/i,""),d:Math.round((a.dur||0)*100)/100,t:Math.round((a.t||0)*100)/100,s:now,on:!!a.on,...(a.loop&&!x.u?{lp:1}:{}),...(rate!==1?{r:rate}:{})}, m=(X.marks||[]).map(y=>[Math.round((y.t-from)*100)/100,y.name||""]).filter(y=>y[0]>=0&&(!o.d||y[0]<=o.d)); if(m.length) o.m=m;
+    const w=shLnWas[k], like=(v)=>JSON.stringify([v.n,v.d,v.on,v.lp||0,v.r||1,v.m||0]); if(w&&like(w)===like(o)){ const d=Math.abs(linkAt(w,now)-linkAt(o,now)); if(d<.6||(o.lp&&o.d&&o.d-d<.6)) return w; } return o; }
+  // w: {p, i} the slide to speak of when it isn't the one that is up (it waits on Preview, or is being designed)
+  function shLnOut(st,w,all){ const need=all||shLnNeeds(st); if(!need.size) return null; const o={}, L=shLive, on=L.slide&&!w, p=w?w.p:on?shPres(L.pres):null, seq=p?showSeq(p,w?w.arr:L.arr):[], i=w?w.i:p?(seq[L.idx]&&seq[L.idx].s.id===L.at?L.idx:seq.findIndex(x=>x.s.id===L.at)):-1, e=seq[i]||null;
+    const it=(x)=>!x?"":x.kind==="pres"?(shPres(x.ref)||{}).name||x.name||"":x.name||(x.media&&x.media.name)||"";
+    if(need.has("slide")&&e){ const l=seq.filter(x=>!x.s.off), n=l.indexOf(e), A=shAuto.s; o.slide={words:e.s.text||"",notes:e.s.notes||"",group:e.g.name||"",label:e.s.label||"",number:n<0?"":n+1,count:l.length,left:n<0?"":l.length-1-n,...(!w&&A&&!A.held&&A.at?{auto:Math.round(A.at+A.secs*1000)}:{})}; }
+    if(need.has("next")){ let n=null; if(w){ const j=seq.findIndex((x,k)=>k>i&&!x.s.off); n=j<0?null:{e:seq[j]}; } else n=shUpNext(); if(n) o.next=n.cue?{words:"",notes:"",group:"",label:n.it.name||"Media"}:{words:n.e.s.text||"",notes:n.e.s.notes||"",group:(n.e.g&&n.e.g.name)||"",label:n.e.s.label||""}; }
+    if(need.has("show")&&p) o.show={name:p.name,copyright:String(p.copyright||"").trim()};
+    if(need.has("playlist")){ const l=shList(w?w.list:L.list), at=w?w.item:L.cue?L.item:L.of||L.item, j=l?l.items.findIndex(x=>x.id===at):-1; if(l){ const heads=l.items.map((x,k)=>x.kind==="header"?k:-1).filter(k=>k>=0), up=heads.filter(k=>k<j).pop(), dn=heads.find(k=>k>j), nx=l.items.find((x,k)=>k>j&&x.kind!=="header"&&!x.hid);
+        o.playlist={name:l.name,item:it(l.items[j]),next:it(nx),header:up==null?"":l.items[up].name,"next header":dn==null?"":l.items[dn].name}; } }
+    if(need.has("video")||need.has("audio")){ const l=shMtList(), v=shLnMt("video",l.find(x=>x.k==="bg")||l.find(x=>x.k==="ann")), a=shLnMt("audio",l.find(x=>x.k==="audio")); if(need.has("video")&&v) o.video=v; if(need.has("audio")&&a) o.audio=a; if(!all&&!w) shLnWas={video:v,audio:a}; }
+    if(need.has("stage")&&shUI.stm.on) o.stage={message:String(shUI.stm.text||"")};
+    if(need.has("input")){ const b=st&&st.bg||null; if(b&&b.type==="input") o.input=[b.src,b.name||""]; }
+    ["file","feed"].forEach(k=>{ if(!need.has(k)) return; o[k]={}; shDoc.txts.forEach(t=>{ const x=shLnTx.get(t.id); if(t.k===k&&x&&x.text) o[k][t.name.toLowerCase().replace(/\s+/g," ").trim()]=x.text; }); });
+    return o; }
+  function shLnTick(){ if(remote||!shReady||(!shVsMine&&shLive.last)) return; const st=shLive.last, need=shLnNeeds(st||{}); if(!need.size&&!(st&&st.ln)) return;
+    if(need.has("file")||need.has("feed")) shLnRead(); if(JSON.stringify(shLnOut(st||{}))!==JSON.stringify((st&&st.ln)||null)) shTopSend(); }
+  setInterval(shLnTick,1000);
+  // the words of a file on this computer, or the headlines of a news feed
+  function shLnRead(all){ if(!SERVED) return; const now=Date.now(); shDoc.txts.forEach(t=>{ let x=shLnTx.get(t.id); if(!x||x.src!==t.at) shLnTx.set(t.id,x={text:"",at:0,src:t.at,err:"",busy:false}); if(x.busy||(!all&&now-x.at<(t.k==="feed"?120000:2500))) return; x.busy=true; shTxtGet(t).then(s=>{ if(x.src===t.at){ x.text=s; x.err=""; } },(e)=>{ x.err=String((e&&e.message)||e); }).then(()=>{ x.busy=false; x.at=Date.now(); shEdLnSoon(); }); }); }
+  async function shTxtGet(t){ if(t.k==="file"){ const j=await binApi("/bin/text?at="+encodeURIComponent(t.at)); return String(j.text||"").replace(/\s+$/,""); }
+    const c=new AbortController(), k=setTimeout(()=>c.abort(),12000); try{ const r=await fetch(relayBase()+"/fetch?target="+encodeURIComponent(t.at),{signal:c.signal}); if(!r.ok) throw new Error("that address didn\u2019t answer"); return feedText(await r.text()); } finally{ clearTimeout(k); } }
+  function shPublish(st){ const ln=shLnOut(st); if(ln) st.ln=ln; else delete st.ln; shVsMine=true; try{ sessionStorage.setItem("lt-mine",String(st.seq)); }catch(e){} setTimeout(()=>{ shMedPlan(); shVsTick(); },0); const g=shStageOut(); if(g) st.stg=g; else delete st.stg; shLive.last=st; shMux.show(st); return shSend(st); }
   // what comes next can change with nothing going up: the platform is told soon after
   // (once it has stopped changing, or after a second and a half of typing; and never before what is on air has been read back: shRestore)
   let shStageT=0, shStageAt=0, shStageWas="", shReady=!SERVED;
@@ -18868,7 +18957,7 @@ if(!isOutput){
     pgStage.setShow(showFor(st,main,src,program,tx));
     paintAir(); if($("pgTitle")) $("pgTitle").classList.toggle("on",_slideOnAir||showsBgOnAir()||showsTopOnAir());
     try{ paintPPAlert(); }catch(e){}       // the not-answering bar offers Take down only for ProPresenter's slide
-    if(!shLive.pend&&!shLayerEdit) pvStage.setShow(liveMode?showFor(st,main,src,preview,tx):{src:"pp",own:false,layers:[],timers:shTmOut()});
+    if(!shLive.pend&&!shLayerEdit) pvStage.setShow(liveMode?showFor(st,main,src,preview,tx):{src:"pp",own:false,layers:[],timers:shTmOut(),ln:(shLive.last||{}).ln});
     shPaintLive();
   }
   // ProPresenter took over (it moved to another slide or cleared): say so to every output, so
@@ -19062,7 +19151,8 @@ if(!isOutput){
     shLive.pend={pres:p.id,ann,over,arr:at.arr,idx,slide:e.s.id,near:seq.map(x=>x.s.id),list:at.list,item:at.item,bg,after:(still&&was&&was.after)||null,out:JSON.stringify(shSlideOut(p,e))};
     const main=shMain(), tx=still?{type:"cut",dur:0,ease:"linear",dir:"left"}:shTxFor(p,e.s);
     const last=shLive.last, on=showsOwnsAir()&&!!shLive.slide;
-    const st=Object.assign({src:ann&&!on?"pp":"shows",ev:"slide",slide:ann?(on&&last?last.slide:null):shSlideOut(p,e),bg:bg||own||(shLive.bg&&shLive.bg.fg?null:shLive.bg),tx,screens:shDoc.screens,themes:shThemesFor(p)},shTop(),ann?{ann:shAnnOut(p,e)}:over?{ann:null}:{});
+    const st=Object.assign({src:ann&&!on?"pp":"shows",ev:"slide",slide:ann?(on&&last?last.slide:null):shSlideOut(p,e),bg:bg||own||(shLive.bg&&shLive.bg.fg?null:shLive.bg),tx,screens:shDoc.screens,themes:shThemesFor(p),timers:shTmOut()},shTop(),ann?{ann:shAnnOut(p,e)}:over?{ann:null}:{});
+    { const ln=shLnOut(st,ann?null:{p,i:idx,arr:at.arr,list:at.list,item:at.item}); if(ln) st.ln=ln; }
     pvStage.setShow(showFor(st,main,st.src,preview,tx,bg?shWithBg(main):main));
     if(!ann){ pvStage.setSlideMeta(e.g.name||"",e.s.label||"");
       const words=shSlideOut(p,e).text; pvStage.setLive(shTextData(words,e.s.mk),!String(words||"").trim(),tx); }
@@ -19622,6 +19712,7 @@ if(!isOutput){
   /* ---- the view ---- */
   const shRoot=$("showsRoot");
   const SH_ICONS={
+    link:'<path d="M6.700 9.300a2.600 2.600 0 0 0 3.700 0l2.300-2.300a2.600 2.600 0 0 0-3.700-3.700l-.9.900"/><path d="M9.300 6.700a2.600 2.600 0 0 0-3.700 0L3.300 9a2.600 2.600 0 0 0 3.700 3.700l.9-.9"/>',
     build:'<rect x="2.400" y="8.600" width="5" height="5" rx="1"/><path d="M5.200 6V4.600a1 1 0 0 1 1-1h1.900M9.600 9.900h2.800a1 1 0 0 0 1-1V8"/><rect x="8.600" y="2.400" width="5" height="5" rx="1" stroke-dasharray="1.700 1.300"/>',
     book:'<path d="M3 3.600A1.600 1.600 0 0 1 4.600 2H13v10H4.600A1.600 1.600 0 0 0 3 13.600z"/><path d="M3 13.200A1.300 1.300 0 0 0 4.300 14.200H13M8.200 4.400v5M6.500 6h3.400"/>',
     tune:'<path d="M2.500 5h5.600M11.400 5h2.100M2.500 11h2.100M7.900 11h5.600"/><circle cx="9.700" cy="5" r="1.600"/><circle cx="6.300" cy="11" r="1.600"/>',
@@ -19719,7 +19810,7 @@ if(!isOutput){
     if(th.plate&&text.trim()){ t.style.background=hexA(th.plateColor,th.plateOpacity); t.style.padding="20px 40px"; t.style.borderRadius="18px"; }
     const own=s&&Array.isArray(s.layers)&&s.layers.length;
     if(!own&&s&&s.mk&&s.mk.length) paintWords(t,text,{mk:markPart(s.mk,s.text,text),st:{color:th.color}});
-    if(own) s.layers.forEach(d=>{ const n=shSketch(d,text,false,s.mk); if(n) inner.append(n); });   // a custom slide is its layers
+    if(own) { let ln=null; const of=()=>ln||(ln=shLnTile(s)||{}); s.layers.forEach(d=>{ const n=shSketch(d,text,false,s.mk,of); if(n) inner.append(n); }); }   // a custom slide is its layers
     else { area.append(t); inner.append(area);
       if(rl){ const r=el("div",{class:"sh-tr",text:rl.ref}); Object.assign(r.style,{top:rl.box.y+"px",height:rl.box.h+"px",padding:"0 "+th.padX+"px",fontFamily:th.font,fontSize:rl.size+"px",fontWeight:th.weight,color:th.color,textAlign:th.align,textTransform:th.upper?"uppercase":"none"}); if(th.shadow) r.style.textShadow="0 4px 14px rgba(0,0,0,.6)"; inner.append(r); } }
     box.append(inner);
@@ -19727,7 +19818,9 @@ if(!isOutput){
   }
   const shLayerSolid=(b)=>!!b.style&&b.style!=="minimal";
   // a custom slide's layer, sketched: its box, its color and its words
-  function shSketch(d,text,lite,mk){
+  // for a tile's linked text: the slide itself, its presentation and what follows it there
+  function shLnTile(s){ for(const p of shDoc.pres){ const seq=showSeq(p,""), i=seq.findIndex(e=>e.s===s); if(i>=0) return shLnOut({},{p,i,arr:""},new Set(["slide","next","show","file","feed"])); } return null; }
+  function shSketch(d,text,lite,mk,ln){
     if(!d||!d.layout||d.visible===false) return null; const L=d.layout, b=d.box||{}, c=d.content||{};
     const n=el("div",{class:"sh-tl"});
     Object.assign(n.style,{left:L.x+"px",top:L.y+"px",width:L.w+"px",height:L.h+"px",borderRadius:(b.radius||0)+"px"});
@@ -19738,7 +19831,7 @@ if(!isOutput){
     { const cut=shapeCut(b,L.w,L.h), id=(c)=>c; if(cut){ n.style.borderRadius="0"; n.style.clipPath=cut; if(cut==="none"&&!b.mediaSrc) n.style.background="none"; const o=shapeLine(b,L.w,L.h,colOk(b.borderColor)?b.borderColor:"#fff"); if(o) n.append(o); } else if(b.border&&+b.borderW&&shLayerSolid(b)) Object.assign(n.style,{border:b.borderW+"px "+(b.dash==="dash"?"dashed":b.dash==="dot"?"dotted":"solid")+" "+(b.borderColor||"#fff"),boxSizing:"border-box"});
       if(!b.mediaSrc&&b.style!=="minimal"&&b.useGrad&&b.grad&&cut!=="none") n.style.background=gradCss(b.grad,b.gradAngle,b.opacity==null?1:b.opacity,id); if(d.rot) n.style.rotate=d.rot+"deg"; if(d.flip&&!(c.text&&String(c.text).trim())&&!(d.source&&d.source.kind==="live")) n.style.scale=(/h/.test(d.flip)?-1:1)+" "+(/v/.test(d.flip)?-1:1); const m=featherCss(b); if(m.length){ n.style.maskImage=n.style.webkitMaskImage=m.join(","); if(m.length>1) n.style.maskComposite="intersect"; } }
     const live=d.source&&d.source.kind==="live";
-    let w=live?(d.type==="text"&&d.source.part?wordsPart(text,d.source.part,d.source.n):text):(c.text||c.body||c.name||c.title||""); if(w&&hasShowTok(w)) w=showTokens(w,shTmOut(),Date.now());
+    let w=live?(d.type==="text"&&d.source.part?wordsPart(text,d.source.part,d.source.n):text):(c.text||c.body||c.name||c.title||""); if(w&&hasShowTok(w)) w=showTokens(w,shTmOut(),Date.now(),ln?ln():null,true);
     const st=(d.style&&(d.style.text||d.style.body||d.style.name))||{};
     if(d.type==="text"&&!lite){ const px=+b.padX||0, py=+b.padY||0, cw=st.upper?.66:.52, W=Math.max(60,L.w-2*px), H=Math.max(30,L.h-2*py), ls=String(w||"").split("\n").map(x=>x.length), lh=+st.lh||1.2; let size=+st.size||48;
       for(;size>14;size-=2){ const per=Math.max(1,Math.floor(W/(size*cw+(+st.letter||0)))); if(ls.reduce((k,l)=>k+Math.max(1,Math.ceil(l/per)),0)*size*lh<=H*1.04) break; }
@@ -22205,11 +22298,16 @@ if(!isOutput){
   function shEdPut(p,s){ pvStage.penEnd(); edPenBar(""); const L=shLayerEdit, els=p.prop?clone(s.layers||[]):shEdStart(p,s); L.slide=L.of=s.id; L.was=JSON.stringify(s.layers||null); L.busy=true; shHist.merge="";
     L.from=JSON.stringify(els); L.start=s.layers&&s.layers.length?"":L.from; L.th=shEdTh(p); preview.elements=els; selectedId=els[0]?els[0].id:null; applyPreview(); renderPanels(); histReset(); L.busy=false; shEdShow(); if(L.here) shEdPaint(); }
   const shEdFind=()=>{ const L=shLayerEdit, p=L&&shPres(L.pres), f=p&&shFind(p,L.slide); return f?{p,s:f.s,g:f.g,i:f.i}:null; };
-  function shEdShow(){ const f=shEdFind(); if(!f){ if(shLayerEdit&&shLayerEdit.prop){ pvStage.setLive(null,false); pvStage.setShow({src:"pp",own:false,layers:[],timers:shTmOut()}); } return; }
+  function shEdShow(){ const f=shEdFind(); if(!f){ if(shLayerEdit&&shLayerEdit.prop){ pvStage.setLive(null,false); pvStage.setShow({src:"pp",own:false,layers:[],timers:shTmOut(),ln:shEdLn(null)}); } return; }
     // (its background with the size and effects it has there, going round and round)
     const back=()=>{ if(!f.s.bg||!f.s.bg.src) return null; const b=clone(f.s.bg), m=medOut(b)||b; if(m.mx){ m.mx=clone(m.mx); ["in","out","end","lp","n","marks","fade"].forEach(k=>delete m.mx[k]); } return m; };
     const out=[], bg=back(), tx={type:"cut",dur:0,ease:"linear",dir:"left"}; themedSlide(out,{text:"",themeObj:shTheme(f.p.theme)||null},{},{},"sh:",0,!!bg); if(bg) out.push(mediaElement("sh:bg:"+shHash(bg.src),bg,-900,tx));
-    pvStage.setCleared("none"); pvStage.setSlideMeta(f.g.name||"",f.s.label||""); pvStage.setShow({src:"shows",own:false,over:false,layers:out,timers:shTmOut(),tx}); pvStage.setLive(shTextData(f.s.text,f.s.mk),!f.s.text.trim(),tx); setTally(pvMonTally,false); }
+    pvStage.setCleared("none"); pvStage.setSlideMeta(f.g.name||"",f.s.label||""); pvStage.setShow({src:"shows",own:false,over:false,layers:out,timers:shTmOut(),ln:shEdLn(f),tx}); pvStage.setLive(shTextData(f.s.text,f.s.mk),!f.s.text.trim(),tx); setTally(pvMonTally,false); }
+  // for the canvas: this slide and what follows it; what isn't going on now shows an example
+  function shEdLn(f){ const all=linkNeeds(preview.elements,new Set()); if(f) linkAsk(f.s.text,all); if(!all.size) return null; if(all.has("file")||all.has("feed")) shLnRead(); const x=f?shOpenCtx():null, seq=f?showSeq(f.p,shOpenArr()):[]; return shLnOut(shLive.last||{},f?{p:f.p,i:seq.findIndex(y=>y.s===f.s),arr:shOpenArr(),list:x&&x.list||"",item:x&&x.item||""}:null,all); }
+  // a layer now asks for something the canvas wasn't told
+  let shEdLnHas=""; function shEdLnNew(){ const s=[...linkNeeds(preview.elements,new Set())].sort().join(); if(s!==shEdLnHas){ shEdLnHas=s; if(s) shEdLnSoon(); } }
+  let shEdLnT=0; function shEdLnSoon(){ if(!shLayerEdit||shEdLnT) return; shEdLnT=setTimeout(()=>{ shEdLnT=0; if(shLayerEdit) shEdShow(); },60); }
   function shEdOn(){ return !!(shLayerEdit&&shLayerEdit.here); }
   function shEdWordsOn(){ return shEdOn()&&$("console-root").classList.contains("sh-words"); }
   const shEdTh=(p)=>p.prop?"":JSON.stringify(shTheme(p.theme)||null);
@@ -22278,6 +22376,7 @@ if(!isOutput){
       el("div",{class:"seg",role:"group","aria-label":"What to edit"},[[false,"Slide","Design one slide"],[true,"All the words","The whole presentation's words on one page"]].map(([v,t,title])=>el("button",{type:"button",class:words===v?"on":"","aria-pressed":String(words===v),"data-words":v?"1":"0",text:t,title,onclick:()=>shEdMode(v)}))));
     if(!words) bar.append(el("span",{class:"vr"}),b("shEdText","text","Words","Words that are only on this slide. The slide's own words are typed under it.",()=>shEdPiece("words")),b("shEdShape","shape","Shape","Boxes, circles, arrows, lines, or draw your own",(ev)=>edShapePop(ev.currentTarget)),
       b("shEdPic","image","Picture","A picture or a video from the Media bin",()=>shEdPiece("media")),b("shEdTm","clock","Timer","A timer, or the time of day",(ev)=>shMenuAt(ev.currentTarget,shDoc.timers.map(t=>({label:t.name,title:shTmKind(t),run:()=>shEdPiece("timer",t)})).concat(shDoc.timers.length?["-"]:[],[{label:"Time of day",run:()=>shEdPiece("clock")},{label:"New timer\u2026",title:"Make one in the Timers tab first",run:()=>{ shLayersDone(true); shUI.insp="timers"; shSaveUI(); shRenderRight(); }}]))),
+      b("shEdLink","link","Linked","Words that fill themselves in: the next slide, time left, the date, a file, a news feed",(ev)=>shMenuAt(ev.currentTarget,shLinkMenu((t,name)=>shEdPiece("link",{t,name})))),
       b("shEdQr","qr","QR code","Opens a page on a phone that points at it",()=>shEdPiece("qr")),b("shEdMore","plus","More","Every other kind of layer: name, list, logo, motion",()=>{ addOpen=true; renderPanels(); const n=panels.querySelector(".addwrap"); if(n) try{ n.scrollIntoView({block:"nearest"}); }catch(x){} }));
     if(!words) bar.append(el("span",{class:"vr"}),b("shEdArr","arrange","Arrange","Line up, space evenly, turn, flip, group, lock, in front or behind",(ev)=>{ if(!edAll().length){ shToast("Pick something on the slide first."); return; } shMenuAt(ev.currentTarget,edArrangeMenu()); }),b("shEdView","view",edZ.z===1?"View":Math.round(edZ.z*100)+"%","How large it is, the grid, guides and rulers",(ev)=>shMenuAt(ev.currentTarget,edViewMenu())));
     if(words) bar.append(el("span",{class:"vr"}),b("shEdUndo","undo","Undo","Undo the last change ("+shKey("Z")+")",()=>shEdUndo(false)),b("shEdRedo","redo","Redo","",()=>shEdUndo(true)));
@@ -22313,6 +22412,7 @@ if(!isOutput){
     B("w","B","Bold ("+shKey("B")+"): the picked words",()=>flip("w")); B("i","I","Italic ("+shKey("I")+"): the picked words",()=>flip("i")); B("u","U","Underline ("+shKey("U")+"): the picked words. Underlined words can come in one at a time, like blanks to fill in.",()=>flip("u")); B("s","S","Struck through: the picked words",()=>flip("s"));
     bar.append(el("span",{class:"vr"})); B("c","A","Color: the picked words",colors("c","The same as the rest")); B("h","A","Marker: a color behind the picked words",colors("h","None"));
     B("z","100%","Size: the picked words, next to the rest",(b)=>{ const z=now().z||100; shMenuAt(b,[50,75,90,100,110,125,150,200,300].map(v=>({label:v===100?"The same as the rest":v+"%",check:z===v,run:()=>put({z:v===100?null:v})}))); });
+    { const lb=B("l","","Linked text: words that fill themselves in",(b)=>shMenuAt(b,shLinkMenu((t)=>{ const x=ta(); if(!x) return; const v=x.value, i=x.selectionStart==null?v.length:x.selectionStart; x.setRangeText(t,i,x.selectionEnd==null?i:x.selectionEnd,"end"); x.dispatchEvent(new Event("input",{bubbles:true})); try{ x.focus({preventScroll:true}); }catch(e){} }))); lb.innerHTML=shSvg("link"); }
     B("m","\u2026","More: raised, lowered, a tab, take it all off",(b)=>{ const m=now(); shMenuAt(b,[{label:"Raised",check:m.v==="up",title:"Small and high, like a verse number",run:()=>put({v:m.v==="up"?null:"up"})},{label:"Lowered",check:m.v==="down",run:()=>put({v:m.v==="down"?null:"down"})},"-",{label:"Put in a tab",title:"Lines words up in columns; how wide it is: Tab width, with the text style",run:()=>{ const t=ta(); if(!t) return; t.setRangeText("\t",t.selectionStart,t.selectionEnd,"end"); t.dispatchEvent(new Event("input",{bubbles:true})); t.focus(); }},"-",{label:"Take their look off",title:"The picked words look like the rest again",run:()=>put({w:null,i:null,u:null,s:null,c:null,h:null,z:null,v:null})}]); });
     const sync=()=>{ const m=now(), b=shWordBase(p,of()), on={w:m.w?+m.w>=600:b.bold,i:"i" in m?!!m.i:b.italic,u:!!m.u,s:!!m.s}; bar.querySelectorAll("button").forEach(x=>{ if(x._k in on){ x.classList.toggle("on",on[x._k]); x.setAttribute("aria-pressed",String(on[x._k])); } if(x._k==="c") x.style.setProperty("--wc",m.c||"currentColor"); if(x._k==="h") x.style.setProperty("--wc",m.h||"transparent"); if(x._k==="z") x.textContent=(m.z||100)+"%"; }); };
     bar.append(col); bar._flip=flip; bar._sync=sync; if(typeof box!=="function") shWordKeys(box,bar); return bar; }
@@ -22356,12 +22456,47 @@ if(!isOutput){
   function shEdNew(){ const f=shEdFind(); if(!f) return; shEdKeep(); const s=shNewSlide(""), live=(f.s.layers||[]).some(d=>d.source&&d.source.kind==="live"); if(live) s.layers=clone(f.s.layers);
     shEdit(()=>{ const g=shFind(f.p,f.s.id); g.g.slides.splice(g.i+1,0,s); }); shEdGo(s.id); setTimeout(()=>{ const t=$("shEdTa"); if(t) t.focus(); },20); }
   // something new on the slide, in the middle, picked and ready to move
+  /* ---- linked text: the menu of what there is to say. put(token, its name) ---- */
+  function shLinkMenu(put){ const one=(k,x,label)=>({label:label||x[1],run:()=>put("{"+k+": "+x[0]+"}",linkName(k,x[0]))}), sub=(k)=>{ const g=LINKS.find(x=>x[0]===k); return {id:"ln-"+k,label:g[1],sub:g[2].map(x=>one(k,x))}; };
+    const txt=(k)=>{ const l=shDoc.txts.filter(t=>t.k===k); return l.map(t=>({label:t.name,title:t.at,run:()=>put("{"+k+": "+t.name+"}",linkName(k,t.name))})).concat(l.length?["-"]:[],[{id:"ln-new-"+k,label:k==="file"?"Choose a file\u2026":"Add a feed\u2026",disabled:!SERVED||!!remote,run:()=>shTxtDlg(k,null,(t)=>put("{"+k+": "+t.name+"}",linkName(k,t.name)))}],l.length?[{id:"ln-ed-"+k,label:"Change or remove",sub:l.map(t=>({label:t.name,title:t.at,run:()=>shTxtDlg(k,t)}))}]:[]); };
+    return [sub("next"),sub("slide"),sub("show"),sub("playlist"),"-",sub("video"),sub("audio"),{id:"ln-time",label:"A timer, or the time",sub:shDoc.timers.map(t=>({label:t.name,run:()=>put("{timer: "+t.name+"}",t.name)})).concat(shDoc.timers.length?["-"]:[],[{label:"Time of day",run:()=>put("{time}","Time of day")}])},sub("date"),"-",{id:"ln-stage",label:"The stage message",run:()=>put("{stage: message}","The stage message")},{id:"ln-file",label:"A text file",sub:txt("file")},{id:"ln-feed",label:"A news feed",sub:txt("feed")}]; }
+  // a file or a feed: which one, its name, and what it says now. t: one that is here already
+  function shTxtDlg(k,t,done){ let j=null, at=t?t.at:"", shut=false, named=!!t, n=0, T=0; const feed=k==="feed", nm=el("input",{type:"text",id:"shTxtName",maxlength:"60",value:t?t.name:"",placeholder:feed?"News":"File",title:"What it is called in Shows","aria-label":"Name"}), say=el("p",{class:"hint",role:"status"}), look=el("div",{class:"sh-tx",id:"shTxtSays",role:"group",tabindex:"0","aria-label":"What it says now"});
+    const tell=(s,bad)=>{ say.className="hint"+(bad?" warn":""); say.textContent=s; }, base=(p)=>String(p).split(/[\\/]/).pop().replace(/\.[a-z0-9]+$/i,""), host=(u)=>{ try{ return new URL(u).hostname.replace(/^www\./,""); }catch(e){ return "News"; } };
+    const read=()=>{ const i=++n; look.textContent=""; if(!at){ tell(feed?"Paste the address of the feed. It often ends in /feed, /rss or .xml.":"Choose a text file (.txt, .csv or .md). When it is saved again, the screens follow within a few seconds."); btns(); return; } tell("Looking at it\u2026"); shTxtGet({k,at}).then(s=>{ if(shut||i!==n) return; look.textContent=s.slice(0,600); tell(s?(feed?"It is read again every two minutes.":"The screens follow within a few seconds of it being saved."):"It is empty just now."); btns(); },(e)=>{ if(shut||i!==n) return; tell(e.message,true); btns(); }); btns(); };
+    const nameNow=()=>{ let s=(nm.value.trim()||(at?feed?host(at):base(at):"")).replace(/[{}]/g,"").replace(/\s+/g," ").trim()||(feed?"News":"File"), b=s, q=2; const other=(x)=>shDoc.txts.some(y=>y!==t&&y.k===k&&y.name.toLowerCase()===x.toLowerCase()); while(other(s)) s=b+" "+q++; return s; };
+    const save=()=>{ const v=normTxt({id:t?t.id:shId("x"),k,at,name:nameNow()}); if(!v) return; const was=t?t.name:""; shEdit(()=>{ if(t){ t.at=v.at; if(was!==v.name){ t.name=v.name; shTxtName(k,was,v.name); } } else shDoc.txts.push(v); }); shLnTx.delete(v.id); dlg.close(); if(done) done(t||v); else shToast("Saved."); shEdLnSoon(); };
+    const gone=()=>{ shEdit(()=>{ shDoc.txts=shDoc.txts.filter(x=>x.id!==t.id); }); dlg.close(); shToast("\u201c"+t.name+"\u201d is removed. "+(feed?"":"The file itself is still there. ")+"Slides that say it show nothing in its place.",{undo:true}); shEdLnSoon(); };
+    let body; if(feed){ const ad=el("input",{type:"text",id:"shTxtAt",value:at,placeholder:"https://\u2026",spellcheck:"false",autocomplete:"off",autocapitalize:"off",title:"The address of the feed","aria-label":"Its address"}); ad.oninput=()=>{ clearTimeout(T); const u=ad.value.trim(); n++; if(!u){ at=""; read(); return; } if(!/^https?:\/\/\S+\.\S+/i.test(u)){ at=""; look.textContent=""; tell("That isn't a web address. It begins with https://.",true); btns(); return; } at=u; if(!named) nm.placeholder=host(u); T=setTimeout(read,600); btns(); }; body=[fld("Address"),ad]; }
+    else { const pl=el("div",{class:"sh-fp",role:"group","aria-label":"Places"}), ls=el("div",{class:"sh-fl",role:"group","aria-label":"Folders and files"}), hd=el("div",{class:"sh-fa"});
+      const go=(p)=>binApi("/bin/dirs?texts=1"+(p?"&at="+encodeURIComponent(p):"")).then(r=>{ if(shut) return; j=r; paint(); },(e)=>{ if(!shut) tell(e.message,true); });
+      const line=(d,ic,on,fn)=>el("button",{type:"button",class:"sh-row"+(on?" on":""),title:d.path,"aria-pressed":String(!!on),onclick:fn},[el("i",{html:shSvg(ic)}),el("span",{class:"nm",text:d.name})]);
+      const paint=()=>{ pl.innerHTML=ls.innerHTML=hd.innerHTML=""; j.places.forEach(d=>pl.append(line(d,"folder",j.at===d.path,()=>go(d.path)))); if(j.at){ hd.append(shIb("prev","The folder this one is in",()=>go(j.up),"ghost"),el("b",{text:j.name}),el("span",{text:j.at})); hd.firstChild.disabled=!j.up; }
+        j.dirs.forEach(d=>ls.append(line(d,"folder",false,()=>go(d.path)))); (j.texts||[]).forEach(d=>ls.append(line(d,"text",at===d.path,()=>{ at=d.path; if(!named) nm.placeholder=base(at); paint(); read(); }))); if(!ls.firstChild) ls.append(el("div",{class:"sh-empty",text:!j.at?"Choose a place on the left.":j.state?"That folder can't be read.":"No text files or folders are in this one."})); };
+      body=[el("div",{class:"sh-fd"},[pl,el("div",{class:"r"},[hd,ls])])]; go(at?at.replace(/[\\/][^\\/]*$/,"")||"/":""); }
+    nm.oninput=()=>{ named=!!nm.value.trim(); };
+    const dlg=shDialog(t?t.name:feed?"Add a news feed":"Choose a text file",body.concat([say,look,fld("Name"),nm]),[...(t?[["Remove",gone,"","Slides that say it show nothing in its place"]]:[]),["Cancel",()=>dlg.close()],[t?"Save":feed?"Add it":"Use this file",save,"primary"]],{wide:!feed,gone:()=>{ shut=true; clearTimeout(T); }}), ok=dlg.foot.querySelector(".primary"), btns=()=>{ if(ok) ok.disabled=!at; }; read(); return dlg; }
+  // it has another name: what says it is changed too
+  function shTxtName(k,was,to){ const key=(s)=>String(s||"").toLowerCase().replace(/\s+/g," ").trim(), fix=(s)=>String(s||"").replace(SHOW_TOK,(m,a,b)=>a.toLowerCase()===k&&key(b)===key(was)?"{"+k+": "+to+"}":m), els=(l)=>(l||[]).forEach(d=>{ const c=d&&d.content; if(c) Object.keys(c).forEach(n=>{ if(typeof c[n]==="string"&&c[n].indexOf("{")>=0) c[n]=fix(c[n]); }); ((d&&d.when&&d.when.c)||[]).forEach(q=>{ if(q.ln) q.ln=fix("{"+q.ln+"}").slice(1,-1); }); });
+    shDoc.pres.forEach(p=>p.groups.forEach(g=>g.slides.forEach(s=>{ if(s.text.indexOf("{")>=0) s.text=fix(s.text); els(s.layers); }))); shDoc.props.forEach(p=>els(p.layers)); shDoc.msgs.forEach(m=>{ m.text=fix(m.text); els(m.layers); }); if(shLayerEdit) els(preview.elements); }
+  /* ---- shown only when: what has to be so for this layer to be up ---- */
+  function whenGroup(d,onCh){ const W=d.when&&d.when.c&&d.when.c.length?d.when:null, again=()=>{ onCh(); renderPanels(); }, others=(preview.elements||[]).filter(e=>e&&e.id!==d.id&&/^(text|scripture|reference|name)$/.test(e.type)), nameOf=(e)=>e.name||e.type;
+    const add=(ev)=>shMenuAt(ev.currentTarget,WHEN.map(g=>({label:g[1],run:()=>{ const q={k:g[0],is:g[2][0][0]}; if(g[0]==="timer"){ const t=shDoc.timers[0]; if(!t){ shToast("There is no timer yet. Make one in the Timers tab first."); return; } q.id=t.id; q.n=t.name; } if(g[0]==="text"&&!others.length) q.ln="next: words"; else if(g[0]==="text") q.of=others[0].id; if(!d.when) d.when={m:"all",c:[]}; d.when.c.push(q); again(); }})));
+    const row=(q,i)=>{ const g=WHEN.find(x=>x[0]===q.k); if(!g) return null; const o=[], sel=(label,val,opts,fn)=>rowSelect(label,val,opts,fn);
+      if(q.k==="timer") o.push(sel("Which timer",q.id,shDoc.timers.map(t=>[t.id,t.name]).concat(shDoc.timers.some(t=>t.id===q.id)?[]:[[q.id,(q.n||"A timer")+" (gone)"]]),(v)=>{ q.id=v; const t=shDoc.timers.find(x=>x.id===v); if(t) q.n=t.name; again(); }));
+      if(q.k==="input"){ const l=shInputs.list.filter(x=>x.kind==="videoinput").map(x=>["input:"+x.deviceId,x.label||"Camera"]).concat(shLws.list.map(w=>[shLwMedia(w).src,w.name])), at=q.id||""; o.push(sel("Which input",at,[["","Any of them"]].concat(l,at&&!l.some(x=>x[0]===at)?[[at,q.n||"An input"]]:[]),(v)=>{ if(v){ q.id=v; q.n=(l.find(x=>x[0]===v)||["",""])[1]; } else { delete q.id; delete q.n; } again(); })); }
+      if(q.k==="text"){ const links=[].concat(...LINKS.filter(x=>x[0]!=="date").map(x=>x[2].map(y=>["ln:"+x[0]+": "+y[0],linkName(x[0],y[0])]))).concat(shDoc.txts.map(t=>["ln:"+t.k+": "+t.name,linkName(t.k,t.name)])), at=q.ln?"ln:"+q.ln:q.of||""; o.push(sel("Which words",at,[["","This layer\u2019s own"]].concat(others.map(e=>[e.id,"The layer \u201c"+nameOf(e)+"\u201d"]),links,at&&![...others.map(e=>e.id),...links.map(x=>x[0])].includes(at)?[[at,"A layer that is gone"]]:[]),(v)=>{ if(/^ln:/.test(v)){ q.ln=v.slice(3); delete q.of; } else { q.of=v; delete q.ln; } again(); })); }
+      o.push(sel(g[1],q.is,g[2],(v)=>{ q.is=v; if(v==="soon"&&!q.s) q.s=10; again(); })); if(q.is==="soon") o.push(rowRange("Seconds before the end",q.s||10,1,120,1,"s",(v)=>{ q.s=v; onCh(); }));
+      return el("div",{class:"wh",role:"group","aria-label":g[1]},[el("div",{class:"whr"},o),shIb("x","Take this condition away",()=>{ d.when.c.splice(i,1); if(!d.when.c.length) delete d.when; again(); },"ghost")]); };
+    return group("Shown only when\u2026",[...(W?W.c.map(row):[el("p",{class:"hint",text:"Nothing here: it is up as long as "+(shLayerEdit&&shLayerEdit.prop?"the prop":"the slide")+" is."})]),W&&W.c.length>1?rowSeg("It is shown when",W.m||"all",[["all","All are so"],["any","Any is so"],["none","None is so"]],(v)=>{ d.when.m=v; onCh(); }):W?rowToggle("Turn it round",W.m==="none",(v)=>{ d.when.m=v?"none":"all"; onCh(); }):null,
+      el("button",{type:"button",class:"btn tiny",id:"whAdd",text:"+ A condition",title:"A timer, the video, the music, some words, a camera",onclick:add}),W?el("p",{class:"hint",text:"Here it is always drawn, to work on. The screens follow the conditions."}):null]); }
   function shEdPiece(kind,t,own){
     const put=(d)=>{ edTop(d); preview.elements.push(d); selectedId=d.id; applyPreview(); renderPanels(); pvStage.select(d.id); };
     const words=(name,text,L,o)=>{ const d=themeElement(Object.assign({size:80,weight:"700",padX:20,padY:10,shadow:true},o),text,null); d.id=shId("e"); d.name=name; d.clearImmune=false; d.layout=L; d.anim=animDefaults({in:"fade",out:"fade",durIn:400,durOut:400}); return d; }, mid=(w,h)=>({x:Math.round((1920-w)/2),y:Math.round((1080-h)/2),w,h});
     if(kind==="words"){ try{ localStorage.setItem(LS_ITAB,"content"); }catch(x){} }
     if(kind==="words") put(words("Words","Type here",mid(900,160)));
     else if(kind==="timer"||kind==="clock") put(words(t?t.name:"Time of day",t?"{timer: "+t.name+"}":"{time}",mid(700,200),{size:130}));
+    else if(kind==="link"){ const time=/left|gone|length|auto|time|timer|number|count/.test(t.t)&&!/marker\}/.test(t.t), long=/words|notes|copyright|message|file|feed/.test(t.t); const w=time?600:1300, h=time?200:long?220:140; put(words(String(t.name||"Linked").slice(0,60),t.t,{x:Math.round((1920-w)/2),y:1080-h-50,w,h},{size:time?130:long?52:64})); }
     else if(kind==="shape"){ const k=t||"rect", z={ellipse:[420,420],rhombus:[420,420],polygon:[440,400],star:[460,440],triangle:[460,400],rtriangle:[460,400],arrow:[640,260],arrow2:[700,240],line:[800,40],pill:[640,200]}[k]||[700,260], d=words(k==="rect"?"Shape":(SHAPE_KINDS.find(x=>x[0]===k)||["","Shape"])[1].replace("Circle or oval","Circle").replace("Drawn by hand","Drawing"),"",own&&own.L||mid(z[0],z[1])); d.box=edShape(k,own); try{ localStorage.setItem(LS_ITAB,"style"); }catch(x){} put(d); }
     else if(kind==="qr"){ const d=createElement("qr"); d.layout=mid(360,360); put(d); }
     else if(kind==="media"){ if(!SERVED){ shToast("The Media bin needs the app."); return; } openMediaBin({pick:(src,meta)=>{ if(!shEdOn()) return; const d=createElement("media"); d.name=String((meta&&meta.name)||"Picture").slice(0,60); d.layout=mid(960,540); d.box.radius=0; d.box.mediaSrc=src; d.box.mediaType=meta&&meta.kind==="video"?"video":"image"; d.box.mediaLocal=""; d.box.mediaFit="contain"; d.playback={end:"loop",fade:800}; put(d); }}); } }

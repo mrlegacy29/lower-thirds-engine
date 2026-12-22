@@ -603,8 +603,8 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
        a message without its time, and says nothing about what was deleted. */
     const swap = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('older version: ' + a.slice(0, 50) + ' x' + (s.split(a).length - 1)); return s.replace(a, () => b); };
     let OLD = html;
-    [['const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","clears","tpls","med","fxs","mls","webs","auls"]', 'const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs"]'],
-      ['const SHOWS_LATER=["props","msgs","timers","macros","audio","clears","tpls","med","fxs","mls","webs","auls"]', 'const SHOWS_LATER=["props","msgs"]'],
+    [['const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","clears","tpls","med","fxs","mls","webs","auls","txts"]', 'const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs"]'],
+      ['const SHOWS_LATER=["props","msgs","timers","macros","audio","clears","tpls","med","fxs","mls","webs","auls","txts"]', 'const SHOWS_LATER=["props","msgs"]'],
       ['...(typeof s.mac==="string"?{mac:shStr(s.mac,40)}:{}),', ''],
       ['...(m.secs!=null&&+m.secs>=0?{secs:Math.min(3600,Math.round(+m.secs))}:{})}; }', '}; }'],
       ['const o=Object.assign({},s,{gone:gone||{}}); SHOWS_LATER.forEach(k=>{ if(!(o[k]||[]).length&&(has||[]).indexOf(k)<0) delete o[k]; }); return o; }', 'return s; }'],

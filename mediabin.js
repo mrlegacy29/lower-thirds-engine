@@ -33,6 +33,8 @@
                                          are not in the bin yet
      POST   /bin/watch {add|remove|to|take|done}   watch one, stop, file it elsewhere; bring a
                                          file in (take), and say it is in the bin (done)
+     GET    /bin/text?at=<path>          the words of a text file on this computer, for a layer
+                                         that says them (/bin/dirs?texts=1 lists them)
      GET    /bin/streams                 the videos from the web, and how each is doing
      POST   /bin/streams {list|look|copy}   which there are ({id, url}); what is at an address
                                          {live, dur, w, h, sound}; keep a copy of one in the bin
@@ -835,12 +837,33 @@ function createMediaBin(opts) {
     else for (const n of await fs.promises.readdir("/Volumes").catch(() => [])) if (!/^\./.test(n)) await add(n, path.join("/Volumes", n));
     return out;
   }
-  async function dirsAt(at) {
+  /* The words of a text file, for a layer that says them. Only files that are plain words, by their name and
+     by where a link really leads; never a hidden one, or one in a hidden folder. */
+  const WORDS = /\.(txt|text|csv|tsv|md)$/i, WORDS_MAX = 64 * 1024;
+  async function textAt(at) {
+    const bad = (m) => Object.assign(new Error(m), { status: 400 }), hidden = (p) => p.split(/[\\/]/).some((x) => /^\.[^.]/.test(x));
+    at = path.normalize(String(at || "")); if (!path.isAbsolute(at) || /^\\\\/.test(at) || !WORDS.test(at) || hidden(at)) throw bad("That is not a text file on this computer.");
+    let fh = null; const out = { ok: true, text: "", at };
+    try { const real = await soon(fs.promises.realpath(at), 4000); if (!real) throw bad("That file isn\u2019t answering just now."); if (!WORDS.test(real) || hidden(real)) throw bad("That is not a text file on this computer.");
+      fh = await fs.promises.open(real, "r"); const st = await fh.stat(); if (!st.isFile()) throw bad("That is not a text file on this computer.");
+      const b = Buffer.alloc(Math.min(WORDS_MAX, st.size)), r = b.length ? await fh.read(b, 0, b.length, 0) : { bytesRead: 0 }; out.text = wordsOf(b.subarray(0, r.bytesRead)); out.more = st.size > WORDS_MAX; }
+    catch (e) { if (e && e.status) throw e; throw bad(e && e.code === "ENOENT" ? "That file isn\u2019t there any more." : /^(EACCES|EPERM)$/.test((e && e.code) || "") ? "This computer doesn\u2019t let the app read that file." : "That file can\u2019t be read."); }
+    finally { if (fh) await fh.close().catch(() => {}); }
+    return out;
+  }
+  // as it was saved: Notepad and Excel don't always write UTF-8
+  function wordsOf(b) {
+    const as = (n, x) => new TextDecoder(n).decode(x); if (b[0] === 0xff && b[1] === 0xfe) return as("utf-16le", b); if (b[0] === 0xfe && b[1] === 0xff) return as("utf-16be", b);
+    for (let cut = 0; cut < 4; cut++) { try { return new TextDecoder("utf-8", { fatal: true }).decode(b.subarray(0, b.length - cut)); } catch (e) { if (b.length < WORDS_MAX) break; } }      // (a long one can end in the middle of a letter)
+    return as("windows-1252", b);
+  }
+  async function dirsAt(at, words) {
     const o = { ok: true, places: await places(), at: "", name: "", up: "", dirs: [], count: 0, bytes: 0, state: "" }; if (!at) return o;
     at = path.normalize(at); if (!path.isAbsolute(at) || /^\\\\/.test(at)) throw Object.assign(new Error("not a folder of this computer"), { status: 400 });
     o.at = at; o.name = path.basename(at) || at; const up = path.dirname(at); o.up = up === at ? "" : up;
     try { const l = await fs.promises.readdir(at, { withFileTypes: true }); o.dirs = l.filter((d) => (d.isDirectory() || d.isSymbolicLink()) && !/^[.$]/.test(d.name) && !/\.(app|photoslibrary|bundle)$/i.test(d.name)).slice(0, 2000).map((d) => ({ name: d.name, path: path.join(at, d.name), link: d.isSymbolicLink() }));
       for (const d of o.dirs.filter((x) => x.link)) if (!(await isDir(d.path))) d.gone = true; o.dirs = o.dirs.filter((d) => !d.gone).map((d) => ({ name: d.name, path: d.path })).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+      if (words) { o.texts = l.filter((d) => (d.isFile() || d.isSymbolicLink()) && !/^[.$]/.test(d.name) && WORDS.test(d.name)).slice(0, 2000).map((d) => ({ name: d.name, path: path.join(at, d.name) })).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })); return o; }
       const m = await mediaIn(at); o.files = m.slice(0, 80).map((x) => x.file); o.count = m.length; o.bytes = m.reduce((a, x) => a + x.bytes, 0); }
     catch (e) { o.state = why(e); }
     return o;
@@ -1038,7 +1061,12 @@ function createMediaBin(opts) {
     }
     if (p === "/bin/dirs" && method === "GET") {
       if (!gate.write(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
-      dirsAt(String(u.query.at || "")).then(ok, fail);
+      dirsAt(String(u.query.at || ""), !!u.query.texts).then(ok, fail);
+      return true;
+    }
+    if (p === "/bin/text" && method === "GET") {
+      if (!gate.write(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
+      textAt(String(u.query.at || "")).then(ok, fail);
       return true;
     }
     if (p === "/bin/watch" && method === "GET") {
@@ -1088,7 +1116,7 @@ function createMediaBin(opts) {
     return true;
   }
 
-  return { handle, dir, list, intake, pull, push, makeZip, ppStart, ppCheck, webStart, webCheck, watchList, watchPost, dirsAt, streamsPost, streamSays, close, PART, ffmpeg };
+  return { handle, dir, list, intake, pull, push, makeZip, ppStart, ppCheck, webStart, webCheck, watchList, watchPost, dirsAt, textAt, streamsPost, streamSays, close, PART, ffmpeg };
 }
 
 module.exports = { createMediaBin, defaultDir, partsFor, safeName, findFfmpeg, PART, TYPES, PP_KEEP };

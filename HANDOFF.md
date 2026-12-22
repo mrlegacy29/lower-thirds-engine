@@ -250,6 +250,19 @@ very first setup, on Windows. They are done. Don't follow them.
   `ed...` in the console has everything else. How it is looked at (`pplt.edview.v1`) is this computer's and never on a slide.
   A setting changed with several picked goes to all of them (`edSpread`), but not what is each one's own (`ED_OWN`).
   The packing of the Mac app is tried twice in both workflows: `hdiutil` on GitHub's machines is sometimes busy.
+- **1.59.0: linked text, and layers that are shown only when something is so (round 3, third part).** `lt.html`, `mediabin.js`.
+  **Linked text** is a token inside any words: `{next: words}`, `{video: left}`, `{file: Name}`... (`LINKS` lists them). They
+  use `SHOW_TOK` like `{time}` and `{timer: Name}`, and always have a colon, so none can be a message's blank (`SHOW_BLANK`).
+  The console works out what they say (`shLnOut`) and sends it as `ln` in the state, only the kinds that something up, or a
+  look of Builder's, asks for (`shLnNeeds`). A video or a song goes out once, as where it was and when (`linkAt`); each
+  screen counts for itself. `shLnTick` looks once a second for what changes with nothing going up. With ProPresenter on
+  air, `{slide: ...}` is its slide (`lnNow`). Words that are only links and have nothing to say take the layer down
+  (`linkBare`); the slide editor shows an example instead (`linkEx`), and the real thing where there is one (`shEdLn`).
+  **Files and feeds** are a new synced part of the library, `txts` (`{id, k, name, at}`). A file is read by
+  `GET /bin/text?at=` (only .txt .csv .tsv .md, never hidden, also not through a link; 64 KB; UTF-8, UTF-16 or Windows
+  text), every 2.5 s while something says it; a feed through `/fetch`, every two minutes.
+  **Shown only when**: `when: {m: all|any|none, c: [...]}` on a layer (`normWhen`, `whenOk`), asked in `activeBase`.
+  An older app shows such a layer always, and a link as it is written.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

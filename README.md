@@ -991,6 +991,29 @@ on the right then goes to all of them, and one Undo takes it back.
 
 On a Mac it is the Command key instead of Ctrl.
 
+### Words that fill themselves in
+
+In the slide editor, **Linked** puts words on a slide that say what is going on by themselves:
+
+- the **next slide**: its words, notes, group or label; the slide that is up, and which one of how many it is;
+- the **presentation**: its name and its copyright lines;
+- the **playlist**: its name, the item that is up, the next one, and the headers they are under;
+- the **video** or the **music** that is playing: time left, time gone by, its name, the next marker;
+- a **timer**, the time of day, the **date**, the message for the stage;
+- a **text file** on this computer. Save the file again and the screens follow within a few seconds;
+- a **news feed**, by its address: its headlines in one line.
+
+The same list is behind the link button over any words box, so they can be put in the middle of a sentence. With
+nothing to say (no video is playing), the layer isn't shown at all. The slide editor shows an example there, so there is
+something to design with.
+
+### Layers that come and go by themselves
+
+A layer of a slide or a prop can be **Shown only when** something is so. Pick the layer, and under **Layout** or **All**
+choose **+ A condition**: a timer (running, has run out), the video or the music (playing, nearly over), some words (say
+something, are empty), a slide being up, a camera. With more than one, choose whether all, any or none of them have to be so.
+In the editor the layer is always drawn, to work on; the screens follow the conditions.
+
 ### Timelines: slides that follow a song or a recording
 
 For a song that plays from a track, or a reading with music: go through the slides once while it
