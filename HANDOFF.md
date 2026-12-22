@@ -195,6 +195,19 @@ very first setup, on Windows. They are done. Don't follow them.
   `SH_UNDO` and `normShows`.
 - **A Mac release with no Apple Silicon Mac free**: `needs.build-mac.result` isn't `cancelled` then, so
   1.53.1 went out with no `.dmg` although the Intel one was built. `build-mac` now says when it `began`.
+- **1.55.0: transitions and media settings (round 2, first half).** Transitions are `TX_LIST` and `txFrames`;
+  one node at a time goes through `txNode`, and what is drawn over it is `TX_FX`. `txMask` draws its masks once
+  and keeps them (`txWarm` gets them ready before they are needed: `shState` sends `txw`). **Settings of a
+  file** are `shDoc.med`, by file name (`medKey`), cleaned by `normMx`, and a slide's own is `bg.mx`, which stands
+  in for all of them. `medOut` puts them on what goes out, so a screen never needs the library. `mxAt` is the
+  one clock (in, out, speed, times, soft loop) for the screens, the play bar, the sound and the alarms: change
+  it there only. A soft or a cut loop has two players (`mxB`) that take turns. **Sound** is an `Audio` on the
+  computer that put the video up (`shVsTick`); the screens stay silent. **Markers and what comes after** are one alarm at a
+  time (`shMedPlan`), and only in the window whose turn it is (`shVsMine`, and `seq` on the relay).
+- **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
+  `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
+  `media_bin_test`, on a busy computer. A failure there that passed on the same
+  commit before is a race: look at it, then run that job again.
 - **The nine stages of the Shows rebuild are done.** ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of

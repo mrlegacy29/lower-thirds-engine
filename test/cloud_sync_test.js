@@ -462,8 +462,8 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     // ---------- a naming dialog holds the apply back ----------
     const y = lib(m6); y.folders[0].items.push({ id: 'pY', name: 'While naming', config: cfg(W, 'Y') }); m6.st.setItem('pplt.presets.v2', JSON.stringify(y));
     const m7 = boot(S, 'Mac', Object.assign({}, m6.st._mem)); m6.W.close(); await sleep(60);
+    [...ch3.D.querySelectorAll('details.sec[data-sec="presets"] button')].find(x => /New folder/.test(x.textContent)).click(); await sleep(5);      // open before the other PC sends it: on a slow machine this one may look by itself in between
     await sync(m7);
-    [...ch3.D.querySelectorAll('details.sec[data-sec="presets"] button')].find(x => /New folder/.test(x.textContent)).click(); await sleep(5);
     await sync(ch3);
     ok('while a naming dialog is open, an incoming change waits', lookNames(ch3).indexOf('My Presets/While naming') < 0 && !!ch3.D.querySelector('.lt-ask'));
     const dlg = ch3.D.querySelector('.lt-ask'); dlg.querySelector('input').value = 'Easter'; dlg.querySelector('[data-ask="ok"]').click();
@@ -603,8 +603,8 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
        a message without its time, and says nothing about what was deleted. */
     const swap = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('older version: ' + a.slice(0, 50) + ' x' + (s.split(a).length - 1)); return s.replace(a, () => b); };
     let OLD = html;
-    [['const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","clears","tpls"]', 'const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs"]'],
-      ['const SHOWS_LATER=["props","msgs","timers","macros","audio","clears","tpls"]', 'const SHOWS_LATER=["props","msgs"]'],
+    [['const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","clears","tpls","med","fxs"]', 'const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs"]'],
+      ['const SHOWS_LATER=["props","msgs","timers","macros","audio","clears","tpls","med","fxs"]', 'const SHOWS_LATER=["props","msgs"]'],
       ['...(typeof s.mac==="string"?{mac:shStr(s.mac,40)}:{}),', ''],
       ['...(m.secs!=null&&+m.secs>=0?{secs:Math.min(3600,Math.round(+m.secs))}:{})}; }', '}; }'],
       ['const o=Object.assign({},s,{gone:gone||{}}); SHOWS_LATER.forEach(k=>{ if(!(o[k]||[]).length&&(has||[]).indexOf(k)<0) delete o[k]; }); return o; }', 'return s; }'],

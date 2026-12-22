@@ -483,6 +483,24 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
 - **The play bar** (under the clear buttons, while a video or music is playing): pause, 15 seconds back
   or on, drag to any place, and in its menu (**…**) the last 10, 20, 30 or 60 seconds. Every screen
   goes to the same moment.
+- **Transitions**: 66 of them, in groups (Basic, Color, Move, 3D, Wipe, Texture, Light, Seasons). Click
+  the one at the foot of the page and each shows itself moving. Search by name, keep the ones you like
+  with the star, set the length (up to 5 seconds), the direction, and for some a color. **Backgrounds** can
+  have one of their own there. A presentation, a slide and a picture or video can each have its own too.
+- **Settings of a picture or a video**: right-click it in **Media** and choose **Picture settings…** or
+  **Video settings…** (for the video that is playing: **…** on the play bar). They hold wherever that file is
+  used, and what is on air changes as you go. From a slide's background menu, **Its settings…** can also be
+  for that slide only. **Put everything back** takes them all away.
+  - **Place**: fill, fit inside, fit over a blurred copy of itself, stretch, zoom, where it sits, turn, flip, cut off the edges.
+  - **Look**: ready-made looks (Behind words, Dim, Old film, Two-tone gold and more), or your own mix of
+    brightness, color, blur, glow, dark corners, grain, slow zoom and others. **Keep this one…** saves it by name.
+  - **Playing**: where it starts and ends (type it, or drag the ends of the strip), its speed, how many
+    times or how long, **Melts into itself** (the end fades over the beginning, so nobody sees where it
+    comes round), and what comes after it: hold, fade to black, take it down, or go on to the next slide.
+  - **Sound**: a video that plays in front is heard; a background isn't, unless you turn it on. Its volume and
+    its fades are here. The sound comes out of the computer that put the video up, through the output
+    chosen in the **Audio** tab.
+  - **Markers**: a place in the video where something happens by itself: a prop comes up, a timer starts, OBS changes scene.
 - **Slide / Presentation / Looks / Stage / Props / Timers / Messages / Macros / Actions / Audio** (right): the selected slide's words, group,
   background, transition and macro; the presentation's settings; and every saved look as a tile, by
   folder. One tap puts a look on air (or on Preview, if that is where clicks go).

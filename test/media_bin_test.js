@@ -517,7 +517,7 @@ async function partC() {
   PE(pCard, 'pointerenter'); PE(vCard, 'pointerleave'); await sleep(250);
   ok('hover: leaving puts the still back and lets the file go; a picture plays nothing', !D.querySelector('video.hv-vid') && !vCard.querySelector('.hv-on,.hv-bar') && !hv._playing && !hv.getAttribute('src'));
   const vCard2 = [...D.querySelectorAll('.mb-card')].filter(c => /^Video/.test(c.querySelector('.mb-sub').textContent))[1];
-  PE(vCard, 'pointerenter'); await sleep(200); PE(vCard2, 'pointerenter'); await sleep(200);
+  PE(vCard, 'pointerenter'); await waitFor(() => vCard.querySelector('video.hv-vid'), 3000); PE(vCard2, 'pointerenter'); await waitFor(() => vCard2.querySelector('video.hv-vid'), 3000); await sleep(100);
   ok('hover: one clip at a time', D.querySelectorAll('video.hv-vid').length === 1 && !!vCard2.querySelector('video.hv-vid'), D.querySelectorAll('video.hv-vid').length);
   [...mac.w.document.querySelectorAll('.mb-head button')].find(b => b.textContent === 'Close').click();
   ok('hover: closing the bin stops it', !D.querySelector('video.hv-vid'));

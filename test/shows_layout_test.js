@@ -164,7 +164,7 @@ const page = (ui, doc) => { const o = { 'pplt.shows.v1': doc || DOC(), 'pplt.vie
   T.set(Object.assign(T.doc(), {})); const ui0 = T.ui();
   ok('the usual transition is the built-in one until it is chosen', !ui0.tx && /Dissolve/.test($('shTxBtn').textContent));
   click($('shTxBtn')); await sleep(20);
-  { const s = q('.sh-pop select'); s.value = 'cut'; s.dispatchEvent(new W.Event('change', { bubbles: true })); }
+  click(q('.sh-pop [data-tx="cut"]'));
   await sleep(20); D.body.dispatchEvent(new W.Event('pointerdown', { bubbles: true })); ok('...its box closes with a click elsewhere', !q('.sh-pop')); T.go('pa', 0, { list: 'l1', item: 'i2', arr: '' }); await sleep(10);
   ok('chosen at the foot of the page, every slide without its own uses it', T.ui().tx && T.state().tx.type === T.ui().tx.type && /Cut/i.test($('shTxBtn').textContent) && T.state().tx.type !== 'dissolve', JSON.stringify([T.ui().tx, T.state().tx]));
   { const d = T.doc(); d.pres[0].tx = { type: 'dissolve', dur: 900 }; T.set(d); await sleep(10); T.go('pa', 1, { list: 'l1', item: 'i2', arr: '' }); await sleep(10); }
@@ -272,7 +272,7 @@ const page = (ui, doc) => { const o = { 'pplt.shows.v1': doc || DOC(), 'pplt.vie
     // changes drawn by hand go back with Undo
     x.set($('shPName'), 'Renamed'); await sleep(10); ok('a new name shows in the title row at once', sec('i3').querySelector('.sh-title').textContent === 'Renamed'); T.undo(); await sleep(20);
     ok('...and Undo takes it back there too', sec('i3').querySelector('.sh-title').textContent === 'Reading B');
-    const chip = () => sec('i3').querySelector('.sh-sh .sh-chip'), was = chip().textContent; click(chip()); await sleep(10); x.set(q('.sh-pop select'), 'push', 'change'); await sleep(10); click(chip()); await sleep(10);
+    const chip = () => sec('i3').querySelector('.sh-sh .sh-chip'), was = chip().textContent; click(chip()); await sleep(10); click(q('.sh-pop [data-tx="push"]')); await sleep(10); click(chip()); await sleep(10);
     click(chip()); await sleep(10); x.set(q('.sh-pop input[type=range]'), '900'); await sleep(10);
     ok('a song\'s own transition: opened again, only the length changes', T.doc().pres[1].tx.type === 'push' && T.doc().pres[1].tx.dur === 900, JSON.stringify(T.doc().pres[1].tx)); click(chip()); await sleep(10);
     T.undo(); T.undo(); await sleep(20); ok('...and Undo takes that back in the title row', !T.doc().pres[1].tx && chip().textContent === was, chip().textContent);
