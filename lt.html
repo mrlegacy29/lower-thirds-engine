@@ -17013,6 +17013,7 @@ if(!isOutput){
     more:'<path stroke-width="2.6" d="M3.5 8h.01M8 8h.01M12.5 8h.01"/>',
     screen:'<rect x="1.8" y="2.6" width="12.4" height="8.6" rx="1.2"/><path d="M5.5 13.6h5M8 11.2v2.4"/>',
     image:'<rect x="1.8" y="2.6" width="12.4" height="10.8" rx="1.2"/><circle cx="5.6" cy="6.2" r="1.2"/><path d="M14 11l-3.6-3.6L3 13.2"/>',
+    go:'<path fill="currentColor" stroke-linejoin="round" d="M5.200 3.400v9.200l7.200-4.600z"/>', hold:'<path stroke-width="2.600" d="M5.600 3.800v8.400M10.400 3.800v8.400"/>',
     reset:'<path d="M3.200 8a4.900 4.900 0 1 0 1.500-3.500L3 6.100M3 2.800v3.300h3.300"/>',
     clock:'<circle cx="8" cy="9" r="5"/><path d="M8 6.4V9l1.7 1.2M6.4 1.8h3.2"/>',
     list:'<path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01" stroke-width="1.7"/>',
@@ -18161,7 +18162,7 @@ if(!isOutput){
     const box=$("shTmList"); if(!box) return;
     shDoc.timers.forEach(x=>{ const r=box.querySelector('[data-tm="'+x.id+'"]'); if(!r) return; const s=shTmSecs(x), on=shTmOn(x)&&!shTmDone(x);
       r.querySelector(".tm").textContent=timerText(s); r.classList.toggle("run",on); r.classList.toggle("over",s<0||(shTmDone(x)&&shTmOn(x)));
-      const b=r.querySelector(".go"); if(b&&b.dataset.on!==String(on)){ b.dataset.on=String(on); b.innerHTML=shSvg(on?"pause":"play"); b.title=(on?"Pause ":"Start ")+x.name; b.setAttribute("aria-label",b.title); } });
+      const b=r.querySelector(".go"); if(b&&b.dataset.on!==String(on)){ b.dataset.on=String(on); b.innerHTML=shSvg(on?"hold":"go"); b.title=(on?"Pause ":"Start ")+x.name; b.setAttribute("aria-label",b.title); } });
   }
   setInterval(()=>{ if(viewMode==="shows"&&shDoc.timers.some(shTmOn)) shTmPaint(); },250);
 
@@ -18303,7 +18304,7 @@ if(!isOutput){
       const r=el("div",{class:"sh-tmr"+(t.id===shUI.tm?" sel":""),role:"group","aria-label":t.name},[
         el("button",{type:"button",class:"pk",title:"Edit "+t.name,onclick:()=>{ shUI.tm=t.id; shTmPick(t); shSaveUI(); shRenderRight(); }},[el("span",{class:"nm",text:t.name}),el("span",{class:"kd",text:shTmKind(t)})]),
         el("span",{class:"tm"})].concat(t.kind==="to"?[]:[
-        shIb("play","Start",()=>{ shTmPick(t); shTmPlay(t); },"go"),shIb("reset","Reset "+t.name,()=>shTmReset(t))]));
+        shIb("go","Start",()=>{ shTmPick(t); shTmPlay(t); },"go"),shIb("reset","Reset "+t.name,()=>shTmReset(t))]));
       r.dataset.tm=t.id;
       r.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{label:"Duplicate",run:()=>{ const c=Object.assign({},t,{id:shId("t"),name:shTmName(t.name)}); shEdit(()=>{ shDoc.timers.splice(i+1,0,c); }); shUI.tm=c.id; shSaveUI(); shRenderRight(); }},"-",{label:"Delete timer",danger:true,title:"Undo brings it back",run:()=>shTmDel(t)}]); };
       shDragFrom(r,()=>({t:"tm",i}),t.name); shDropOn(r,"drag-over",(d)=>d.t==="tm"&&d.i!==i,(d)=>{ shEdit(()=>{ const [x]=shDoc.timers.splice(d.i,1); shDoc.timers.splice(i,0,x); }); shRenderRight(); });
