@@ -9,10 +9,28 @@ very first setup, on Windows. They are done. Don't follow them.
 
 ## Where things stand (22 December 2026)
 
-- **1.37.0** is the current version. Everything is on `main`; no branch holds unmerged work.
+- **1.37.0 is released** for Windows and Mac (22 December, 03:47 UTC). Its files were checked: the
+  hot update carries the `lt.html` on `main`, and a copy already on 1.36.2 needs a restart, not an
+  installer. The next fix is 1.37.1; the next feature is 1.38.0.
 - 1.36.2 fixed "ProPresenter isn't answering" after a clear: ProPresenter can answer with
-  nothing at all when no slide is up, and the app now reads that as "no slide".
-- 1.37.0 rebuilt **Shows** (library, playlists, slides, run bar, import).
+  nothing at all when no slide is up, and the app now reads that as "no slide". Seen since on
+  the owner's Mac: with the screen clear it stays connected and reads the slide as clear.
+- 1.37.0 rebuilt **Shows** (library, playlists, slides, run bar, import) and fixed 26 bugs in it.
+- **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of
+  main". They aren't: each is exactly a pull request that was squash-merged (checked one by one).
+  Don't merge them, build on them, or delete them without being asked.
+- Known gap: a computer's status in the cloud (`lt_device.status`) has an empty version, because
+  `preload.js` never gives the page one. So nobody can tell from there which version a computer
+  runs; ask the person. Fixing it in `preload.js` makes that release a full install.
+
+### One place at a time
+
+This was built in a cloud session. Once work moves to the Mac, work there, and don't have both
+changing the app at once. Start every job from the latest `main`, on a new branch:
+
+```bash
+git fetch origin && git switch -c <short-name> origin/main
+```
 
 ## Set up the Mac (once)
 
@@ -116,7 +134,7 @@ and the computer tabs. Most changes don't touch Supabase.
 Tests and a real browser pass. These need the actual ProPresenter, OBS and projector:
 
 1. A verse cleared **with the mouse in ProPresenter** takes the lower third down, and the
-   previous-scriptures list stays.
+   previous-scriptures list stays. (F2 doing both was confirmed by the owner on 1.36.1.)
 2. F2 and F1 pressed in ProPresenter while the app says it isn't answering: the key is handed on.
    On a Mac this needs **Setup → ProPresenter connection → Clear Slide (F2) → Allow in macOS…**.
 3. Shows, end to end: one song and one reading, stepped with the arrow keys, then F2 and F1 on
