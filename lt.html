@@ -1313,6 +1313,16 @@
   .sh-pos button{height:15px;padding:0;border:0;border-radius:3px;background:var(--panel3)} .sh-pos button:hover{background:#5A5A63} .sh-pos button.on{background:var(--accent)}
   .sh-cols{display:flex;gap:8px} .sh-cols input{flex:1;height:32px}
   .sh-mlist{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+  .sh-insp > .seg{flex-wrap:wrap;row-gap:3px} .sh-insp > .seg .br{flex:0 0 100%;height:0}
+  .sh-tmr{display:flex;align-items:center;gap:4px;min-height:46px;padding:4px 6px 4px 0;border-radius:6px;background:var(--panel2);box-shadow:0 0 0 1px var(--line)}
+  .sh-tmr:hover{background:var(--panel3)} .sh-tmr.sel{box-shadow:0 0 0 2px var(--line2)} .sh-tmr.drag-over{outline:2px solid var(--accent);outline-offset:2px}
+  .sh-tmr .pk{flex:1;min-width:0;align-self:stretch;padding:4px 4px 4px 11px;border:0;background:none;color:var(--ink);text-align:left}
+  .sh-tmr .nm{display:block;font-size:13px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-tmr .kd{display:block;margin-top:1px;font-size:11px;color:var(--muted);line-height:1.3}
+  .sh-tmr .tm{flex:none;min-width:54px;padding-right:4px;font:650 17px/1 var(--mono);font-variant-numeric:tabular-nums;text-align:right;color:var(--muted)}
+  .sh-tmr.run .tm{color:var(--ok)} .sh-tmr.over .tm{color:var(--live)}
+  .sh-fills{display:grid;gap:8px;margin-top:8px} .sh-fills label{display:grid;grid-template-columns:minmax(64px,auto) 1fr;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)} .sh-fills input{width:100%}
+  .sh-insrow{margin-top:6px} #shMsgLeft{display:block;margin-top:5px;font-variant-numeric:tabular-nums} #shMsgLeft:empty{display:none}
+  .sh-ck{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px} .sh-ck input{width:auto;margin:0}
   .sh-msgr{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 10px 8px 0;border:0;border-radius:6px;background:var(--panel2);color:var(--ink);text-align:left;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
   .sh-msgr:hover{background:var(--panel3)} .sh-msgr.sel{box-shadow:0 0 0 2px var(--line2)}
   .sh-msgr .bar{align-self:stretch;flex:none;width:6px;margin:-8px 0} .sh-msgr .nm{flex:1;min-width:0;font-size:13px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
@@ -5807,6 +5817,7 @@ function makeElRenderer(){
       const tx=content.querySelector(".t-text"); const mc=manualContent(d);
       const v=(data&&data.text)||(mc&&mc.text)||"";
       tx.textContent=v; typeCss(tx,st.text);
+      tx.style.fontVariantNumeric=(data&&data.tick)?"tabular-nums":"";     // a timer's words don't shift about as it counts
     } else if(t==="bulletList"){
       const hd=content.querySelector(".b-head"), ul=content.querySelector(".b-list");
       const mc=manualContent(d)||subVars(d.content||{});   // fill {{placeholders}}
@@ -6368,12 +6379,12 @@ function createStage(scaler,opts){
       if(d.type==="scripture"){ if(d.source.requireRef!==false && !L.ref) return null;
         return {ref:L.ref,body:L.body,translation:L.translation}; }
       if(d.type==="reference"){ if(!L.ref) return null; return {ref:L.ref,translation:L.translation}; }
-      if(d.type==="text"){ return {text:L.rawText}; }
+      if(d.type==="text"){ return showSrc==="shows"&&hasShowTok(L.rawText)?{text:showTokens(L.rawText,showTimers,showNow())||" ",tick:true}:{text:L.rawText}; }
       if(d.type==="name"){ const ls=(L.rawText||"").split("\n").map(s=>s.trim()).filter(Boolean);
         return {name:ls[0]||"",title:ls.slice(1).join("  \u00b7  ")}; }
       return null;
     }
-    if(d.type==="text"&&d.content&&hasShowTok(d.content.text)) return {text:showTokens(subVars(d.content).text,showTimers,showNow())};
+    if(d.type==="text"&&d.content&&hasShowTok(d.content.text)) return {text:showTokens(subVars(d.content).text,showTimers,showNow())||" ",tick:true};
     return {}; // manual: content comes from def
   }
   const LOWER_TYPES={scripture:1,reference:1,name:1,sermonTitle:1,bulletList:1,text:1};
@@ -6694,13 +6705,14 @@ function createStage(scaler,opts){
      external event, so they need their own heartbeat. It only runs while a clock
      element actually exists, and only re-renders on the second boundary, so a
      config without one costs nothing. */
-  function hasClock(){ return (cfg&&cfg.elements||[]).some(d=>d&&(d.type==="clock"||(d.type==="text"&&d.content&&hasShowTok(d.content.text))))||showEls.some(d=>d.type==="text"&&d.content&&hasShowTok(d.content.text)); }
+  function hasClock(){ return (cfg&&cfg.elements||[]).some(d=>d&&(d.type==="clock"||(d.type==="text"&&d.content&&hasShowTok(d.content.text))))||showEls.some(d=>d.type==="text"&&d.content&&hasShowTok(d.content.text))||!!(live&&showSrc==="shows"&&hasShowTok(live.rawText)); }
   let clockTimer=null,lastTickSec=-1;
   function startClockTick(){
     if(clockTimer)return;
     clockTimer=setInterval(()=>{
       if(!hasClock())return;
-      const s=Math.floor(Date.now()/1000);
+      // a timer of Shows' changes on its own second, not the wall clock's
+      const n=showNow(), s=Math.floor(Date.now()/1000)+showTimers.map(t=>"|"+timerSecs(t,t,n)).join("");
       if(s===lastTickSec)return;            // one repaint per second, not per interval
       lastTickSec=s;
       try{ renderAll(); }catch(e){}
@@ -7337,16 +7349,24 @@ function timerSecs(t,run,now){
 const timerText=(s)=>fmtDur(s,"h:mm");
 /* A timer or the time of day inside a message's, a prop's or a slide's words: {timer: Countdown},
    {timer} (the first one), {time}. One with a name no timer has is left out: braces never go up. */
-const SHOW_TOK=/\{\s*(time|timer)\s*(?::\s*([^{}]*?)\s*)?\}/gi;
+const SHOW_TOK=/(?<!\{)\{\s*(time|timer)\s*(?::\s*([^{}]*?)\s*)?\}(?!\})/gi;
 const hasShowTok=(s)=>{ SHOW_TOK.lastIndex=0; return SHOW_TOK.test(String(s||"")); };
 function showTokens(text,list,now){ return String(text||"").replace(SHOW_TOK,(m,k,name)=>{
   if(k.toLowerCase()==="time") return fmtClock(new Date(now),"h:mm"); const L=list||[], n=String(name||"").toLowerCase(), t=n?L.find(x=>String(x.name).toLowerCase()===n):L[0];
   return t?timerText(timerSecs(t,t,now)):""; }); }
+/* A BLANK in a message, filled in when it goes up: "Parent of {child}, please come to {room}".
+   Anything in single braces that isn't a timer or the time. */
+const SHOW_BLANK=/(?<!\{)\{\s*(?!(?:time|timer)\s*[:}])([^{}:\n]{1,40}?)\s*\}(?!\})/gi;
+function msgBlanks(text){ const out=[]; String(text||"").replace(SHOW_BLANK,(m,n)=>{ if(!out.some(x=>x.toLowerCase()===n.toLowerCase())) out.push(n); return m; }); return out; }
+// a message as ProPresenter gives it: {message, tokens:[{name, text|timer|clock}]}
+function ppMsgText(m){ let s=String((m&&m.message)||""); (Array.isArray(m&&m.tokens)?m.tokens:[]).forEach(t=>{ const n=String((t&&t.name)||"").trim(); if(!n||(!t.timer&&!t.clock)) return;
+    s=s.split("{"+n+"}").join(t.clock?"{time}":"{timer: "+(ppTimerName(t.timer)||n)+"}"); }); return s; }
+function msgFill(text,val,none){ return String(text||"").replace(SHOW_BLANK,(m,n)=>String((val&&val[n.toLowerCase()])||"").trim()||none||""); }
 // this computer's clock against the one Shows runs on (ms), so a TV on another computer counts with it
 let SHOW_SKEW=0; const showNow=()=>Date.now()-SHOW_SKEW;
 function normMsg(m){ m=(m&&typeof m==="object")?m:{};
   return {id:shStr(m.id,40)||shId("m"),name:shStr(m.name,80),text:shStr(m.text,2000),pos:m.pos==="top"?"top":"bottom",
-    color:shHex(m.color,"#B3261E"),ink:shHex(m.ink,"#FFFFFF")}; }
+    color:shHex(m.color,"#B3261E"),ink:shHex(m.ink,"#FFFFFF"),...(+m.secs>0?{secs:Math.min(3600,Math.round(+m.secs))}:{})}; }     // secs: it comes down by itself after that long
 /* A SCREEN is a place a show goes and what it shows there, as in ProPresenter's Screens:
    the OBS browser source (main, today's /output), another OBS source (/output?screen=<id>),
    a display (a projector, a TV, an AirPlay receiver macOS extends to), DeckLink SDI fill +
@@ -13628,10 +13648,10 @@ if(!isOutput){
     }
     if(t==="clock"){
       return group("Timer / clock",[
-        rowSeg("Mode",c.mode||"time",[["time","Time of day"],["countdown","Countdown to"],["pptimer","ProPresenter timer"]],
+        rowSeg("Mode",c.mode||"time",[["time","Time of day"],["countdown","Countdown to"],["pptimer","A timer"]],
           (v)=>{c.mode=v;onCh();renderPanels();}),
         c.mode==="countdown"?rowText("Count down to (24h, e.g. 11:00; 24:00 = midnight tonight)",c.target,(v)=>{c.target=v;onCh();},"11:00"):null,
-        c.mode==="pptimer"?rowText("ProPresenter timer name",c.timerName,(v)=>{c.timerName=v;onCh();},"leave blank = first timer"):null,
+        c.mode==="pptimer"?rowText("Timer name, from Shows or ProPresenter",c.timerName,(v)=>{c.timerName=v;onCh();},"leave blank = first timer"):null,
         c.mode==="pptimer"?el("p",{class:"hint",html:"Mirrors a <b>live ProPresenter timer</b>, so what's on air is the same clock the stage is watching — not a second one that drifts. Needs the ProPresenter connection above. Leave the name blank to use the first timer it finds."}):null,
         rowSelect("Format",c.fmt||"h:mm",
           (c.mode==="time")
@@ -16410,6 +16430,9 @@ if(!isOutput){
   const shUI=Object.assign({tab:"library",folder:"*",pres:"",list:"",listItem:"",sel:"",at:0,q:"",kind:"",size:188,view:"grid",clickPv:false,closed:{},insp:"slide",tx:null,look:null,auto:false,wl:0,wr:0,ht:0},
     (function(){ return shLsObj(LS_SHOWSUI)||{}; })());
   if(!shUI.closed||typeof shUI.closed!=="object") shUI.closed={};
+  { const f=shUI.fill&&typeof shUI.fill==="object"&&!Array.isArray(shUI.fill)?shUI.fill:{}; shUI.fill={}; for(const id in f) if(f[id]&&f[id].v&&typeof f[id].v==="object"&&+f[id].at>Date.now()-432e5) shUI.fill[id]=f[id]; }
+  { const r=shUI.tr&&typeof shUI.tr==="object"&&!Array.isArray(shUI.tr)?shUI.tr:{}; shUI.tr={};      // id -> how it is running (normTimer)
+    for(const id in r){ const x=r[id]; if(x&&isFinite(+x.b)&&(!x.r||(+x.f>Date.now()-864e5&&+x.f<=Date.now()+6e4))) shUI.tr[id]={r:x.r?1:0,f:+x.f||0,b:Math.max(0,+x.b||0)}; } }
   // the Bible panel: a and b are the translation and the second one under it; the rest is how its slides are made (bibSlides)
   shUI.bib=Object.assign({on:false,a:"kjv",b:"",theme:"",recent:[],back:null},BIB_OPT,shUI.bib&&typeof shUI.bib==="object"?shUI.bib:{}); if(!Array.isArray(shUI.bib.recent)) shUI.bib.recent=[];
   /* tab, folder and list are the left column: the folder or playlist whose contents are listed.
@@ -16582,7 +16605,16 @@ if(!isOutput){
   const shAnnUp=()=>shLive.ann&&shLive.ann.up?shLive.ann.out:null;
   // (copies: what the outputs were told must not change with the original, or a correction would never be sent)
   const shUpOf=(k)=>JSON.parse(JSON.stringify(shLive[k].map(id=>shDoc[k].find(x=>x.id===id)).filter(Boolean)));
-  const shPropsUp=()=>shUpOf("props"), shMsgsUp=()=>shUpOf("msgs");
+  const shPropsUp=()=>shUpOf("props"), shMsgsUp=()=>shUpOf("msgs").map(m=>{ m.text=msgFill(m.text,shFill(m.id)); return m; });
+  // what is typed in a message's blanks: this computer's, and gone by the next day (yesterday's name never goes up)
+  const shFill=(id)=>(shUI.fill[id]&&shUI.fill[id].v)||{};
+  // up when each message went up (ms), for the ones that take themselves down
+  const shMsgAt={};
+  function shMsgTick(){ if(!shLive.msgs.length) return; const now=Date.now();
+    shLive.msgs.slice().forEach(id=>{ const m=shDoc.msgs.find(x=>x.id===id); if(!m||!m.secs) return; if(!shMsgAt[id]) shMsgAt[id]=now;
+      if(now-shMsgAt[id]>=m.secs*1000){ shToggleTop("msgs",id,false); shTopPaint(); } });
+    const n=$("shMsgLeft"), m=n&&shDoc.msgs.find(x=>x.id===n.dataset.of); if(m) n.textContent=shLive.msgs.indexOf(m.id)>=0&&m.secs&&shMsgAt[m.id]?"Comes down in "+timerText(Math.max(0,Math.ceil(m.secs-(now-shMsgAt[m.id])/1000))):""; }
+  setInterval(shMsgTick,250);
   const shTop=()=>({ann:shAnnUp(),props:shPropsUp(),msgs:shMsgsUp()});
   let shSeqN=Date.now();
   // the main OBS screen: what the console's own Program monitor shows
@@ -16597,7 +16629,7 @@ if(!isOutput){
   function shPosNow(){ const L=shLive, A=L.ann; return L.pres||L.item||A?{run:L.run,ann:A?{pres:A.pres,arr:A.arr,idx:A.idx,at:A.at,list:A.list,item:A.item}:null,pres:L.pres,arr:L.arr,idx:L.idx,slide:L.at,gap:L.gap,list:L.list,item:L.item,of:L.of,cue:L.cue}:null; }
   function shState(ev,o){ o=o||{};
     return {v:1,seq:++shSeqN,at:Date.now(),src:o.src||"shows",ppSig:shMux.ppSig(),ev,
-      slide:("slide" in o)?(o.slide||null):((shLive.slide&&shLive.last)?shLive.last.slide:null),bg:("bg" in o)?o.bg:shLive.bg,clear:o.clear||"",tx:o.tx||TX_DEF,...shTop(),
+      slide:("slide" in o)?(o.slide||null):((shLive.slide&&shLive.last)?shLive.last.slide:null),bg:("bg" in o)?o.bg:shLive.bg,clear:o.clear||"",tx:o.tx||TX_DEF,...shTop(),timers:shTmOut(),
       screens:shDoc.screens,themes:o.themes||shThemesFor(shPres(shLive.pres)),pos:shPosNow()}; }
   function shPublish(st){ shLive.last=st; shMux.show(st); return shSend(st); }
   // to the outputs, through the relay: once more if it didn't take, then say so
@@ -16617,7 +16649,7 @@ if(!isOutput){
     pgStage.setShow(showFor(st,main,src,program,tx));
     paintAir(); if($("pgTitle")) $("pgTitle").classList.toggle("on",_slideOnAir||showsBgOnAir()||showsTopOnAir());
     try{ paintPPAlert(); }catch(e){}       // the not-answering bar offers Take down only for ProPresenter's slide
-    if(!shLive.pend) pvStage.setShow(liveMode?showFor(st,main,src,preview,tx):{src:"pp",own:false,layers:[]});
+    if(!shLive.pend) pvStage.setShow(liveMode?showFor(st,main,src,preview,tx):{src:"pp",own:false,layers:[],timers:shTmOut()});
     shPaintLive();
   }
   // ProPresenter took over (it moved to another slide or cleared): say so to every output, so
@@ -16723,8 +16755,9 @@ if(!isOutput){
   let shTopT=null;
   function shTopSoon(){
     const L=shLive, last=L.last; L.props=L.props.filter(id=>shDoc.props.some(x=>x.id===id)); L.msgs=L.msgs.filter(id=>shDoc.msgs.some(x=>x.id===id));
-    if(!last||shTopT||JSON.stringify([last.props||[],last.msgs||[]])===JSON.stringify([shPropsUp(),shMsgsUp()])) return;
-    shTopT=setTimeout(()=>{ shTopT=null; if(JSON.stringify([(L.last||{}).props||[],(L.last||{}).msgs||[]])!==JSON.stringify([shPropsUp(),shMsgsUp()])) shTopSend(); shTopPaint(); },250); }
+    const was=()=>{ const l=L.last||{}; return JSON.stringify([l.props||[],l.msgs||[],l.timers||[]]); }, now=()=>JSON.stringify([shPropsUp(),shMsgsUp(),shTmOut()]);
+    if((!last&&!shDoc.timers.length)||shTopT||was()===now()) return;
+    shTopT=setTimeout(()=>{ shTopT=null; if(was()!==now()) shTopSend(); shTopPaint(); },250); }
   function shTopSend(tx){ shPublish(shState("top",{src:shMux.src(),tx})); shPaintLive(); }
   /* The announcement is down: the arrow keys go back to the slide under it, if there is one. Its
      place in the playlist is its own again, unless it had been played to its end. */
@@ -16733,11 +16766,11 @@ if(!isOutput){
     const l=L.of&&shDoc.playlists.find(l=>l.items.some(x=>x.id===L.of&&x.ref===p.id)); if(l) shPlace(l.id,L.of,false); else if(!L.of) shPlace("","",false); }
   // an announcement hides the slide on at least one screen
   const shAnnOver=()=>!!shAnnUp()&&shDoc.screens.some(s=>s.show.ann&&s.show.slides!=="off");
-  function shTopDown(k){ const L=shLive; if(k!=="props"&&k!=="msgs"&&L.ann){ L.ann.up=false; shRunBack(); } if(!k||k==="props") L.props=[]; if(!k||k==="msgs") L.msgs=[]; }
+  function shTopDown(k){ const L=shLive; if(k!=="props"&&k!=="msgs"&&L.ann){ L.ann.up=false; shRunBack(); } if(!k||k==="props") L.props=[]; if(!k||k==="msgs"){ L.msgs=[]; for(const id in shMsgAt) delete shMsgAt[id]; } }
   // up if it was down, down if it was up; on: that and nothing else
   function shToggleTop(k,id,on){
     const L=shLive, has=L[k].indexOf(id)>=0; if(on==null) on=!has; if(on===has||(on&&!shDoc[k].some(x=>x.id===id))) return has;
-    L[k]=on?L[k].concat(id):L[k].filter(x=>x!==id); shTopSend();
+    L[k]=on?L[k].concat(id):L[k].filter(x=>x!==id); if(k==="msgs"){ if(on) shMsgAt[id]=Date.now(); else delete shMsgAt[id]; } shTopSend();
     const off=on&&!shDoc.screens.some(s=>s.show[k]); if(off) shToast((k==="props"?"Props are":"Messages are")+" off on every screen, so this one isn't showing. Turn them on for a screen in Screens.",{warn:true,screens:true});
     return on; }
   // is entry e of this presentation's order the announcement that is up?
@@ -16769,7 +16802,7 @@ if(!isOutput){
       if(opt.bg) L.bg=opt.bg; else if(L.bg&&L.bg.fg) L.bg=null;
       L.ann={past,pres:p.id,arr:at.arr,idx,at:e.s.id,near:seq.map(x=>x.s.id),list:at.list,item:at.item,out:shAnnOut(p,e),up:true}; L.run="ann";
       if(L.pend&&L.pend.slide===e.s.id) shUnstage();
-      shTopSend(shTxFor(p,e.s)); shTimer.slideAt=Date.now();
+      shTopSend(shTxFor(p,e.s));
       if(!shDoc.screens.some(s=>s.show.ann)) shToast("Announcements are off on every screen, so this one isn't showing. Turn them on for a screen in Screens.",{warn:true,screens:true});
       return true;
     }
@@ -16781,7 +16814,6 @@ if(!isOutput){
     else if(L.bg&&L.bg.fg) L.bg=null;           // a video that was playing in front has had its turn
     if(L.pend&&L.pend.slide===e.s.id) shUnstage();
     shPublish(shState("slide",{slide:shSlideOut(p,e),tx:shTxFor(p,e.s),themes:shThemesFor(p)}));
-    shTimer.slideAt=Date.now();
     return true;
   }
   /* Preview mode: the slide waits on Preview until Take. A background picked before it or after
@@ -16824,7 +16856,7 @@ if(!isOutput){
     updateTakeState(); shPaintLive(); return true;
   }
   function shUnstage(){ if(!shLive.pend) return; shLive.pend=null;
-    const st=shLive.last; if(st) shOnShow(st,shMux.src()); else pvStage.setShow({src:"pp",own:false,layers:[]});
+    const st=shLive.last; if(st) shOnShow(st,shMux.src()); else pvStage.setShow({src:"pp",own:false,layers:[],timers:shTmOut()});
     // and its words: back to what is live
     const back=liveMode&&_lastLive.seen?_lastLive:null; pvStage.setLive(back?back.data:null,back?back.blank:false); setTally(pvMonTally,!!(back&&back.data));
     updateTakeState(); shPaintLive(); }
@@ -16932,11 +16964,28 @@ if(!isOutput){
     shSelect(seq[j].s.id,true,j); return shGo(p.id,j,x);
   }
   /* ---- a simple timer in the run bar: counts up, or down from a set time ---- */
-  const shTimer={mode:"up",run:false,base:0,from:0,dur:300,slideAt:0};
-  function shTimerSecs(){ const el_=shTimer.run?(Date.now()-shTimer.from)/1000+shTimer.base:shTimer.base;
-    return shTimer.mode==="down"?shTimer.dur-el_:el_; }
-  function shTimerText(){ const s=shTimerSecs(), neg=s<0, a=Math.abs(Math.round(s));
-    return (neg?"-":"")+fmtMt(a); }
+  /* ---- timers ----
+     Any number, by name (normTimer). They run here and are counted by each screen for itself:
+     starting, stopping or changing one is what is sent, never the seconds. */
+  const shTmRun=(id)=>shUI.tr[id]||{r:0,f:0,b:0}, shTmById=(id)=>shDoc.timers.find(t=>t.id===id)||null;
+  const shTmOut=()=>shDoc.timers.map(t=>Object.assign({},t,shTmRun(t.id)));
+  const shTmSecs=(t)=>timerSecs(t,shTmRun(t.id),Date.now()), shTmMain=()=>shTmById(shUI.tmr)||shDoc.timers[0]||null;
+  const shTmOn=(t)=>t.kind==="to"||!!shTmRun(t.id).r;
+  // counted all the way down, and set to stop there
+  const shTmDone=(t)=>t.kind!=="up"&&!t.over&&shTmSecs(t)<=0;
+  function shTmSet(t,run){ shUI.tr[t.id]=run; for(const id in shUI.tr) if(!shTmById(id)) delete shUI.tr[id]; shSaveUI(); shTopSend(); shTmPaint(); }
+  function shTmStart(t){ if(t.kind==="to") return; const r=shTmRun(t.id); if(r.r&&!shTmDone(t)) return; shTmSet(t,{r:1,f:Date.now(),b:shTmDone(t)?0:r.b}); }
+  function shTmPause(t){ const r=shTmRun(t.id); if(t.kind==="to"||!r.r) return; shTmSet(t,{r:0,f:0,b:r.b+Math.max(0,(Date.now()-r.f)/1000)}); }
+  function shTmReset(t){ const r=shTmRun(t.id); if(t.kind!=="to") shTmSet(t,{r:r.r&&!shTmDone(t)?1:0,f:Date.now(),b:0}); }     // one that is running goes on, from the top
+  const shTmPlay=(t)=>shTmOn(t)&&!shTmDone(t)?shTmPause(t):shTmStart(t);
+  function shTmPick(t){ if(shUI.tmr!==t.id){ shUI.tmr=t.id; shSaveUI(); } }
+  function shTmName(name,but){ const has=(n)=>shDoc.timers.some(t=>t!==but&&t.name.toLowerCase()===n.toLowerCase()); let n=name, i=2; while(has(n)) n=name+" "+i++; return n; }
+  function shTmNew(o){ const t=normTimer(Object.assign({},o)); t.name=shTmName(t.name); shEdit(()=>{ shDoc.timers.push(t); }); shTmPick(t); return t; }
+  // "5", "5:00", "1:30:00", "90s": minutes when it is only a number
+  function shTmParse(v){ v=String(v||"").trim().toLowerCase(); let m=/^(\d+(?:\.\d+)?)\s*(s|sec|secs|seconds?|h|hr|hrs|hours?|m|min|mins|minutes?)?$/.exec(v);
+    if(m) return Math.round(m[1]*(/^s/.test(m[2]||"")?1:/^h/.test(m[2]||"")?3600:60));
+    m=/^(?:(\d+):)?(\d{1,3}):([0-5]?\d)$/.exec(v); return m?(+m[1]||0)*3600+m[2]*60+ +m[3]:0; }
+  const shTmKind=(t)=>t.kind==="to"?"Down to "+fmtClock(new Date(2000,0,1,...t.at.split(":").map(Number)),"h:mm"):t.kind==="up"?"Counts up":"Down from "+timerText(t.secs);
 
   /* ---- a short message in the view, over the run bar, with Undo where the change can be taken back ---- */
   let shToastT=0;
@@ -16964,6 +17013,7 @@ if(!isOutput){
     more:'<path stroke-width="2.6" d="M3.5 8h.01M8 8h.01M12.5 8h.01"/>',
     screen:'<rect x="1.8" y="2.6" width="12.4" height="8.6" rx="1.2"/><path d="M5.5 13.6h5M8 11.2v2.4"/>',
     image:'<rect x="1.8" y="2.6" width="12.4" height="10.8" rx="1.2"/><circle cx="5.6" cy="6.2" r="1.2"/><path d="M14 11l-3.6-3.6L3 13.2"/>',
+    reset:'<path d="M3.200 8a4.900 4.900 0 1 0 1.500-3.500L3 6.100M3 2.800v3.300h3.300"/>',
     clock:'<circle cx="8" cy="9" r="5"/><path d="M8 6.4V9l1.7 1.2M6.4 1.8h3.2"/>',
     list:'<path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01" stroke-width="1.7"/>',
     filter:'<path d="M2.5 4.2h11M4.7 8h6.6M6.9 11.8h2.2"/>',
@@ -17073,7 +17123,7 @@ if(!isOutput){
     shRenderList(); shRenderBib();
     if(!(busy&&grid&&grid.contains(a))) shRenderGrid(); else shPaintLive();
     if(!(busy&&run&&run.contains(a))) shRenderRun();
-    const p=shPres(shUI.pres), gone=!/^(looks|props|msgs)$/.test(shUI.insp)&&(!p||(shUI.insp!=="pres"&&!shFind(p,shUI.sel)))||[["props","prop"],["msgs","msg"]].some(([k,s])=>shUI.insp===k&&shUI[s]&&!shDoc[k].some(x=>x.id===shUI[s]));
+    const p=shPres(shUI.pres), gone=!/^(looks|props|msgs|timers)$/.test(shUI.insp)&&(!p||(shUI.insp!=="pres"&&!shFind(p,shUI.sel)))||[["props","prop"],["msgs","msg"],["timers","tm"]].some(([k,s])=>shUI.insp===k&&shUI[s]&&!shDoc[k].some(x=>x.id===shUI[s]));
     if(!(busy&&insp&&insp.contains(a))||gone) shRenderRight(); }
   function shBuild(){
     if(!shRoot||shRoot.firstChild) return;
@@ -17109,13 +17159,11 @@ if(!isOutput){
   function shRenderTop(){
     const bar=$("shTop"); if(!bar) return; bar.innerHTML="";
     const b=(id,icon,t,title,fn)=>el("button",{type:"button",class:"sh-tb",id,title,onclick:fn},[el("i",{html:shSvg(icon)}),el("span",{class:"t",text:t})]);
-    const tm=el("button",{type:"button",class:"sh-timer",id:"shTimer",title:"Timer: click to start or pause, right-click to reset or count down"},[el("i",{html:shSvg("clock")}),el("span")]);
-    tm.onclick=()=>{ if(shTimer.run){ shTimer.base+=(Date.now()-shTimer.from)/1000; shTimer.run=false; } else { shTimer.from=Date.now(); shTimer.run=true; } shPaintRun(); };
-    tm.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[
-      {label:"Reset",run:()=>{ shTimer.base=0; shTimer.from=Date.now(); shPaintRun(); }},
-      {label:"Count up",check:shTimer.mode==="up",run:()=>{ shTimer.mode="up"; shTimer.base=0; shTimer.from=Date.now(); shPaintRun(); }},
-      {label:"Count down from\u2026",check:shTimer.mode==="down",run:()=>askText("Count down from (minutes)",String(Math.round(shTimer.dur/60)),"Set").then(v=>{ const m=parseFloat(v); if(!(m>0)) return;
-        shTimer.mode="down"; shTimer.dur=Math.round(m*60); shTimer.base=0; shTimer.from=Date.now(); shPaintRun(); })}]); };
+    const tm=el("button",{type:"button",class:"sh-timer",id:"shTimer"},[el("i",{html:shSvg("clock")}),el("span")]);
+    tm.onclick=()=>shTmPlay(shTmMain()||shTmNew({name:"Timer",kind:"up"}));
+    tm.oncontextmenu=(e)=>{ e.preventDefault(); const t=shTmMain(), show=()=>{ shUI.insp="timers"; shSaveUI(); shRenderRight(); };
+      openCtx(e.clientX,e.clientY,(t&&t.kind!=="to"?[{label:shTmOn(t)&&!shTmDone(t)?"Pause":"Start",run:()=>shTmPlay(t)},{label:"Reset",run:()=>shTmReset(t)},"-"]:[])
+        .concat(shDoc.timers.map(x=>({label:x.name,check:x===t,title:shTmKind(x),run:()=>{ shTmPick(x); shTmPaint(); }})),shDoc.timers.length?["-"]:[],[{label:"All timers\u2026",run:show}])); };
     const scr=b("shScrBtn","screen","Screens","Screens: where shows go (OBS, displays, SDI) and what each one shows; inputs too",()=>shScreensDialog()); scr.append(el("span",{class:"n"}));
     bar.append(
       el("div",{class:"tg"},[
@@ -18101,28 +18149,38 @@ if(!isOutput){
       const t=up?(!p?"On air":L.gap?"Deleted slide":(L.idx+1)+" of "+n):(a&&a[0]&&a[1]!==false?"ProPresenter":L.pend?"Ready":showsBgOnAir()?"Background":"Clear");
       pos.textContent=t; pos.classList.toggle("live",up);
       pos.title=up?(p?"On air: "+p.name+(L.gap?". The slide has been deleted here; it stays up until the next one.":", slide "+(L.idx+1)+" of "+n):"On air"):(t==="ProPresenter"?"ProPresenter's slide is on air":L.pend?"A slide is waiting on Preview: Take sends it":t==="Background"?"Only the background is on air":"No slide is on air"); }
-    const tm=$("shTimer"); if(tm){ tm.lastChild.textContent=shTimerText(); tm.classList.toggle("run",shTimer.run); tm.classList.toggle("over",shTimerSecs()<0); }
+    shTmPaint();
     const sb=$("shScrBtn"); if(sb){ const on=shDoc.screens.filter(s=>s.id==="main"||s.on).length; sb.lastChild.textContent=String(on); }
     shPaintClr();
   }
-  setInterval(()=>{ if(viewMode==="shows"&&shTimer.run) shPaintRun(); },500);
+  // every timer on the page says its time: the toolbar's, and the rows of the Timers tab
+  function shTmPaint(){
+    const tm=$("shTimer"), t=shTmMain();
+    if(tm){ const s=t?shTmSecs(t):0; tm.lastChild.textContent=timerText(s); tm.classList.toggle("run",!!t&&shTmOn(t)&&!shTmDone(t)); tm.classList.toggle("over",!!t&&(s<0||(shTmDone(t)&&shTmOn(t))));
+      tm.title=(t?t.name+(t.kind==="to"?"":": click to "+(shTmOn(t)&&!shTmDone(t)?"pause":"start")):"Timer: click to start counting up")+". Right-click for the others."; }
+    const box=$("shTmList"); if(!box) return;
+    shDoc.timers.forEach(x=>{ const r=box.querySelector('[data-tm="'+x.id+'"]'); if(!r) return; const s=shTmSecs(x), on=shTmOn(x)&&!shTmDone(x);
+      r.querySelector(".tm").textContent=timerText(s); r.classList.toggle("run",on); r.classList.toggle("over",s<0||(shTmDone(x)&&shTmOn(x)));
+      const b=r.querySelector(".go"); if(b&&b.dataset.on!==String(on)){ b.dataset.on=String(on); b.innerHTML=shSvg(on?"pause":"play"); b.title=(on?"Pause ":"Start ")+x.name; b.setAttribute("aria-label",b.title); } });
+  }
+  setInterval(()=>{ if(viewMode==="shows"&&shDoc.timers.some(shTmOn)) shTmPaint(); },250);
 
   /* ---- right: the editor ---- */
   function shRenderRight(){
     const box=$("shInsp"); if(!box) return;
-    const act=document.activeElement, keep=act&&box.contains(act)?act.id:"", caret=keep&&typeof act.selectionStart==="number"?[act.selectionStart,act.selectionEnd]:null;
+    const act=document.activeElement, keep=act&&box.contains(act)?act.id:"", draft=keep&&act.dataset.draft?act.value:null, caret=keep&&typeof act.selectionStart==="number"?[act.selectionStart,act.selectionEnd]:null;
     // a redraw keeps the column where the operator left it (emptying it, then focusing, used to scroll Program out of view)
-    const col=box.closest(".sh-right"), top=col?col.scrollTop:0, v=/^(pres|looks|props|msgs)$/.test(shUI.insp)?shUI.insp:"slide", p=shPres(shUI.pres), of=v+"|"+(/^(looks|props|msgs)$/.test(v)?"":shUI.pres), own=box.dataset.tab===of?box.scrollTop:0;
+    const col=box.closest(".sh-right"), top=col?col.scrollTop:0, v=/^(pres|looks|props|msgs|timers)$/.test(shUI.insp)?shUI.insp:"slide", p=shPres(shUI.pres), of=v+"|"+(/^(looks|props|msgs|timers)$/.test(v)?"":shUI.pres), own=box.dataset.tab===of?box.scrollTop:0;
     const settle=()=>{ if(col&&col.scrollTop!==top) col.scrollTop=top; if(box.scrollTop!==own) box.scrollTop=own; };
     box.innerHTML=""; box.dataset.tab=of; box.dataset.of=shOf();
     const tb=$("shLooksBtn"); if(tb) tb.classList.toggle("on",v==="looks");
-    box.append(el("div",{class:"seg",role:"tablist"},[["slide","Slide","The selected slide: words, group, background, transition"],["pres","Presentation","The whole presentation: kind, folder, theme, transition, arrangements"],["looks","Looks","Your saved looks: one tap puts one on air"],
-      ["props","Props","Logos, corner bugs and words that stay up over everything"],["msgs","Messages","A line of words across the screen: a car to move, a parent to find"]].map(([k,t,title])=>
+    box.append(el("div",{class:"seg",role:"tablist"},[["slide","Slide","The selected slide: words, group, background, transition"],["pres","Presentation","The whole presentation: kind, folder, theme, transition, arrangements"],["looks","Looks","Your saved looks: one tap puts one on air"],["-"],
+      ["props","Props","Logos, corner bugs and words that stay up over everything"],["msgs","Messages","A line of words across the screen: a car to move, a parent to find"],["timers","Timers","Count down to the service, or time a sermon"]].map(([k,t,title])=>k==="-"?el("i",{class:"br"}):
       el("button",{type:"button",role:"tab","data-tab":k,"aria-selected":String(v===k),class:v===k?"on":"",text:t,title,onclick:()=>{ shUI.insp=k; shSaveUI(); shRenderRight(); }}))));
-    if(v==="looks") shLooksTab(box); else if(v==="props") shPropsTab(box); else if(v==="msgs") shMsgsTab(box);
+    if(v==="looks") shLooksTab(box); else if(v==="props") shPropsTab(box); else if(v==="msgs") shMsgsTab(box); else if(v==="timers") shTimersTab(box);
     else if(!p) box.append(el("p",{class:"hint",text:"Open a presentation to edit its slides here."}));
     else if(v==="pres") shPresEditor(box,p); else shSlideEditor(box,p);
-    if(keep){ const n=$(keep); if(n) try{ n.focus({preventScroll:true}); if(caret) n.setSelectionRange(caret[0],caret[1]); }catch(e){} }
+    if(keep){ const n=$(keep); if(n) try{ if(draft!=null) n.value=draft; n.focus({preventScroll:true}); if(caret) n.setSelectionRange(caret[0],caret[1]); }catch(e){} }
     shRenderNext(); settle();
   }
 
@@ -18181,26 +18239,92 @@ if(!isOutput){
     box.append(el("div",{class:"acts"},[el("button",{type:"button",class:"btn tiny",text:"Design in Builder\u2026",title:"Turn it into layers and place them freely",onclick:()=>shEditProp(p)}),
       el("button",{type:"button",class:"btn tiny danger",text:"Delete",title:"Undo brings it back",onclick:()=>shDelTop("props",p,"Prop")})]));
   }
+  // what a message says in the lists here: blanks as filled, or as a gap
+  const shMsgSay=(m)=>msgFill(m.text,shFill(m.id),"____").trim()||"(no words yet)";
+  const shMsgGap=(m)=>msgBlanks(m.text).find(n=>!String(shFill(m.id)[n.toLowerCase()]||"").trim());
+  // puts it up; with a blank still empty, goes to that blank instead
+  function shMsgGo(m,on){
+    const up=shLive.msgs.indexOf(m.id)>=0, gap=!up&&on!==false?shMsgGap(m):null;
+    if(gap){ shRenderRight(); const i=msgBlanks(m.text).indexOf(gap), n=$("shFill"+i); if(n) n.focus(); return null; }
+    return shToggleTop("msgs",m.id,on); }
+  function shMsgBlanks(box,m){
+    const names=msgBlanks(m.text), up=shLive.msgs.indexOf(m.id)>=0; if(!names.length) return;
+    const paint=()=>{ const r=box.querySelector('[data-top="'+m.id+'"] .nm'); if(r) r.textContent=shMsgSay(m); };
+    const g=el("div",{class:"sh-fills",role:"group","aria-label":"Fill in the message"});
+    names.forEach((n,i)=>{ const k=n.toLowerCase(), t=el("input",{type:"text",id:"shFill"+i,value:shFill(m.id)[k]||"",placeholder:n,"aria-label":n,autocomplete:"off",title:"What goes in place of {"+n+"}. Enter goes on to the next one, then shows the message."});
+      t.oninput=()=>{ const f=shUI.fill[m.id]||(shUI.fill[m.id]={v:{}}); f.v[k]=t.value.slice(0,200); f.at=Date.now(); shSaveUI(); paint(); shTopSoon(); };
+      t.onkeydown=(e)=>{ if(e.key!=="Enter"||e.isComposing) return; e.preventDefault(); const nx=$("shFill"+(i+1)); if(nx){ nx.focus(); nx.select(); } else if(shMsgGo(m,true)){ t.blur(); shRenderRight(); } };
+      g.append(el("label",null,[el("span",{text:n}),t])); });
+    box.append(el("h4",{class:"sh-h",text:"Fill in"}),g,el("div",{class:"acts"},[
+      el("button",{type:"button",class:"btn sm"+(up?" live":" primary"),id:"shFillGo",text:up?"Take it down":"Show it",onclick:()=>{ if(up||shMsgGo(m,true)){ if(up) shToggleTop("msgs",m.id,false); shRenderRight(); } }}),
+      el("button",{type:"button",class:"btn tiny",text:"Empty the blanks",onclick:()=>{ delete shUI.fill[m.id]; shSaveUI(); shTopSoon(); shRenderRight(); const n=$("shFill0"); if(n) n.focus(); }})])); }
   function shMsgsTab(box){
     const g=el("div",{class:"sh-mlist",id:"shMsgsList"});
     shDoc.msgs.forEach((m,i)=>{
-      const b=el("button",{type:"button",class:"sh-msgr",title:"Click to show it, click again to take it down. Right-click for more."},[el("i",{class:"bar",style:"background:"+m.color}),el("span",{class:"nm",text:m.text||"(no words yet)"}),el("span",{class:"st"})]);
+      const b=el("button",{type:"button",class:"sh-msgr",title:"Click to show it, click again to take it down. Right-click for more."},[el("i",{class:"bar",style:"background:"+m.color}),el("span",{class:"nm",text:shMsgSay(m)}),el("span",{class:"st"})]);
       b.dataset.top=m.id; b.dataset.k="msgs"; if(m.id===shUI.msg) b.classList.add("sel");
-      b.onclick=()=>{ shUI.msg=m.id; shSaveUI(); if(!m.text.trim()&&shLive.msgs.indexOf(m.id)<0){ shRenderRight(); const t=$("shMsgText"); if(t) t.focus(); return; } shToggleTop("msgs",m.id); shRenderRight(); };
+      b.onclick=()=>{ shUI.msg=m.id; shSaveUI(); if(!m.text.trim()&&shLive.msgs.indexOf(m.id)<0){ shRenderRight(); const t=$("shMsgText"); if(t) t.focus(); return; } if(shMsgGo(m)!=null) shRenderRight(); };
       b.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{label:"Edit",title:"Without showing it",run:()=>{ shUI.msg=m.id; shSaveUI(); shRenderRight(); }},{label:"Duplicate",run:()=>shDupTop("msgs",m)},"-",{label:"Delete message",danger:true,title:"Undo brings it back",run:()=>shDelTop("msgs",m,"Message")}]); };
       shDragFrom(b,()=>({t:"msg",i}),m.text||"message"); shDropOn(b,"drag-over",(d)=>d.t==="msg"&&d.i!==i,(d)=>{ shEdit(()=>{ const [x]=shDoc.msgs.splice(d.i,1); shDoc.msgs.splice(i,0,x); }); shRenderRight(); });
       g.append(b); });
     if(!shDoc.msgs.length) g.append(el("div",{class:"sh-empty"},[el("b",{text:"No messages yet"}),"A message is a line across the top or the foot of the screen: \u201cBlue Honda, your lights are on\u201d."]));
     box.append(g,el("button",{type:"button",class:"btn sm"+(shDoc.msgs.length?"":" primary"),id:"shMsgAdd",html:svg("plus")+" New message",title:"Type it, then click it to show it",onclick:()=>{ const m=normMsg({}); shEdit(()=>{ shDoc.msgs.push(m); }); shUI.msg=m.id; shSaveUI(); shRenderRight(); const t=$("shMsgText"); if(t) t.focus(); }}));
     const m=shMsgSel(); if(!m){ shTopPaint(); return; }
-    const set=(fn,key)=>{ shEdit(fn,key); const r=box.querySelector('[data-top="'+m.id+'"]'); if(r){ r.querySelector(".nm").textContent=m.text||"(no words yet)"; r.querySelector(".bar").style.background=m.color; } };
+    shMsgBlanks(box,m);
+    const set=(fn,key)=>{ shEdit(fn,key); const r=box.querySelector('[data-top="'+m.id+'"]'); if(r){ r.querySelector(".nm").textContent=shMsgSay(m); r.querySelector(".bar").style.background=m.color; } };
     const ta=el("textarea",{class:"notes",id:"shMsgText",placeholder:"What it says","aria-label":"Message words",title:"What it says. Enter shows it; Shift+Enter starts a new line."}); ta.value=m.text; ta.oninput=()=>set(()=>{ m.text=ta.value; },"mt:"+m.id);
-    ta.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); if(m.text.trim()){ shToggleTop("msgs",m.id,true); ta.blur(); shTopPaint(); } } };
+    ta.onchange=()=>{ if(msgBlanks(m.text).join("|")!==was) setTimeout(()=>{ if(box.isConnected&&shUI.insp==="msgs"&&shUI.msg===m.id) shRenderRight(); },0); }; const was=msgBlanks(m.text).join("|");     // a blank was added or taken out: the boxes for them follow
+    ta.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); if(m.text.trim()&&shMsgGo(m,true)){ ta.blur(); shTopPaint(); } } };
+    const put=(s,a,z)=>{ const i=ta.selectionStart==null?ta.value.length:ta.selectionStart, j=ta.selectionEnd==null?i:ta.selectionEnd; ta.value=ta.value.slice(0,i)+s+ta.value.slice(j); ta.oninput(); ta.focus(); ta.setSelectionRange(i+(a==null?s.length:a),i+(z==null?s.length:z)); };
+    const ins=el("button",{type:"button",class:"btn tiny",id:"shMsgIns",html:svg("plus")+" Insert",title:"Put a blank to fill in, a timer or the time of day in the words",onclick:()=>shMenuAt(ins,[{label:"A blank to fill in",title:"Asked for each time the message goes up",run:()=>put("{name}",1,5)},{label:"The time of day",run:()=>put("{time}")},"-"].concat(shDoc.timers.map(t=>({label:"Timer: "+t.name,run:()=>put("{timer: "+t.name+"}")})),[{label:"New timer\u2026",run:()=>{ const t=shTmNew({name:"Countdown"}); put("{timer: "+t.name+"}"); shUI.tm=t.id; shUI.insp="timers"; shSaveUI(); shRenderRight(); }}]))});
+    const off=el("select",{id:"shMsgOff","aria-label":"Take it down",title:"How long it stays up"}); [[0,"When I take it down"],[10,"After 10 seconds"],[15,"After 15 seconds"],[30,"After 30 seconds"],[60,"After 1 minute"],[120,"After 2 minutes"],[300,"After 5 minutes"]].concat(m.secs&&[10,15,30,60,120,300].indexOf(m.secs)<0?[[m.secs,"After "+timerText(m.secs)]]:[]).forEach(([v,t])=>off.append(el("option",{value:String(v),text:t})));
+    off.value=String(m.secs||0); off.onchange=()=>{ set(()=>{ if(+off.value) m.secs=+off.value; else delete m.secs; }); if(shLive.msgs.indexOf(m.id)>=0) shMsgAt[m.id]=Date.now(); shMsgTick(); };
+    const left=el("span",{class:"hint",id:"shMsgLeft"}); left.dataset.of=m.id;
     const pos=el("div",{class:"seg",role:"group","aria-label":"Where it sits"},[["top","Top"],["bottom","Bottom"]].map(([v,t])=>el("button",{type:"button",class:m.pos===v?"on":"","aria-pressed":String(m.pos===v),text:t,onclick:()=>{ set(()=>{ m.pos=v; }); shRenderRight(); }})));
     const col=(k,t)=>{ const c=el("input",{type:"color",value:m[k],title:t,"aria-label":t}); c.oninput=()=>set(()=>{ m[k]=c.value; },"mc:"+k+m.id); return c; };
-    box.append(el("h4",{class:"sh-h",text:"Edit message"}),fld("Words"),ta,el("div",{class:"row2"},[el("div",null,[fld("Place"),pos]),el("div",null,[fld("Colors"),el("div",{class:"sh-cols"},[col("color","The bar's color"),col("ink","The words' color")])])]),
+    box.append(el("h4",{class:"sh-h",text:"Edit message"}),fld("Words"),ta,el("div",{class:"acts sh-insrow"},[ins]),el("div",{class:"row2"},[el("div",null,[fld("Place"),pos]),el("div",null,[fld("Colors"),el("div",{class:"sh-cols"},[col("color","The bar's color"),col("ink","The words' color")])])]),
+      fld("Comes down"),off,left,
       el("div",{class:"acts"},[el("button",{type:"button",class:"btn tiny danger",text:"Delete",title:"Undo brings it back",onclick:()=>shDelTop("msgs",m,"Message")})]));
     shTopPaint(); }
+
+  function shTmDel(t){ const i=shDoc.timers.indexOf(t); shEdit(()=>{ shDoc.timers.splice(i,1); }); delete shUI.tr[t.id]; shSaveUI(); shTopSend(); shRenderRight(); shTmPaint(); shToast("Timer deleted.",{undo:true}); }
+  // the name is what the words of a message or a slide call it by: they are changed with it
+  function shTmRename(t,name){ name=normTimer({name}).name; if(name===t.name) return; name=shTmName(name,t); const was=t.name.toLowerCase();
+    const re=(s)=>s.replace(SHOW_TOK,(m,k,n)=>k.toLowerCase()==="timer"&&String(n||"").toLowerCase()===was?"{timer: "+name+"}":m), all=(l)=>l.forEach(x=>{ if(x.text&&hasShowTok(x.text)) x.text=re(x.text); });
+    shEdit(()=>{ t.name=name; all(shDoc.msgs); all(shDoc.props); shDoc.pres.forEach(p=>p.groups.forEach(g=>all(g.slides))); }); shLiveText(); shTopSend(); }
+  // puts it on the screens: the message that has it, or a new one
+  function shTmShow(t){ const tok="{timer: "+t.name+"}"; let m=shDoc.msgs.find(x=>x.text.toLowerCase().indexOf(tok.toLowerCase())>=0);
+    if(!m){ m=normMsg({text:(t.kind==="up"?"":"Starting in ")+tok,color:"#1F2937"}); shEdit(()=>{ shDoc.msgs.push(m); }); }
+    shToggleTop("msgs",m.id); shRenderRight(); }
+  const shTmMsg=(t)=>shDoc.msgs.find(m=>shLive.msgs.indexOf(m.id)>=0&&m.text.toLowerCase().indexOf("{timer: "+t.name.toLowerCase()+"}")>=0);
+  function shTimersTab(box){
+    const g=el("div",{class:"sh-mlist",id:"shTmList"});
+    shDoc.timers.forEach((t,i)=>{
+      const r=el("div",{class:"sh-tmr"+(t.id===shUI.tm?" sel":""),role:"group","aria-label":t.name},[
+        el("button",{type:"button",class:"pk",title:"Edit "+t.name,onclick:()=>{ shUI.tm=t.id; shTmPick(t); shSaveUI(); shRenderRight(); }},[el("span",{class:"nm",text:t.name}),el("span",{class:"kd",text:shTmKind(t)})]),
+        el("span",{class:"tm"})].concat(t.kind==="to"?[]:[
+        shIb("play","Start",()=>{ shTmPick(t); shTmPlay(t); },"go"),shIb("reset","Reset "+t.name,()=>shTmReset(t))]));
+      r.dataset.tm=t.id;
+      r.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{label:"Duplicate",run:()=>{ const c=Object.assign({},t,{id:shId("t"),name:shTmName(t.name)}); shEdit(()=>{ shDoc.timers.splice(i+1,0,c); }); shUI.tm=c.id; shSaveUI(); shRenderRight(); }},"-",{label:"Delete timer",danger:true,title:"Undo brings it back",run:()=>shTmDel(t)}]); };
+      shDragFrom(r,()=>({t:"tm",i}),t.name); shDropOn(r,"drag-over",(d)=>d.t==="tm"&&d.i!==i,(d)=>{ shEdit(()=>{ const [x]=shDoc.timers.splice(d.i,1); shDoc.timers.splice(i,0,x); }); shRenderRight(); });
+      g.append(r); });
+    if(!shDoc.timers.length) g.append(el("div",{class:"sh-empty"},[el("b",{text:"No timers yet"}),"Count down to the service, time a sermon, or both at once. Any screen can show one."]));
+    box.append(g,el("button",{type:"button",class:"btn sm"+(shDoc.timers.length?"":" primary"),id:"shTmAdd",html:svg("plus")+" New timer",title:"Five minutes to begin with: change it below",onclick:()=>{ const t=shTmNew({name:"Countdown"}); shUI.tm=t.id; shSaveUI(); shRenderRight(); const n=$("shTmName"); if(n){ n.focus(); n.select(); } }}));
+    const t=shTmById(shUI.tm); if(!t){ shTmPaint(); return; }
+    const inp=(id,v,label,title,set,ph)=>{ const n=el("input",{type:"text",id,value:v,title,"aria-label":label,placeholder:ph||"",autocomplete:"off"}); n.dataset.draft="1"; n.onchange=()=>{ set(n.value,n); }; n.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); n.blur(); } }; return n; };
+    const send=()=>{ shTopSend(); shRenderRight(); };
+    const nm=inp("shTmName",t.name,"Timer name","What it is called, here and in a message's words",(v)=>{ shTmRename(t,v); shRenderRight(); });
+    const kind=el("div",{class:"seg",role:"group","aria-label":"Kind of timer"},[["down","Down","Counts down for a length of time"],["to","To a time","Counts down to a time of day"],["up","Up","Counts up from zero"]].map(([v,l,title])=>el("button",{type:"button",class:t.kind===v?"on":"","aria-pressed":String(t.kind===v),text:l,title,onclick:()=>{ if(t.kind===v) return; shEdit(()=>{ t.kind=v; }); shUI.tr[t.id]={r:0,f:0,b:0}; shSaveUI(); send(); }})));
+    const len=t.kind==="down"?inp("shTmLen",timerText(t.secs),"How long","Minutes, or 5:00, or 1:30:00",(v,n)=>{ const s=shTmParse(v); if(!(s>0)){ n.value=timerText(t.secs); shToast("Type how long as minutes (5), or as 5:00 or 1:30:00.",{warn:true}); return; } shEdit(()=>{ t.secs=Math.min(s,359999); }); send(); },"5:00"):null;
+    let at=null; if(t.kind==="to"){ at=el("input",{type:"time",id:"shTmAt",value:t.at==="24:00"?"00:00":t.at,title:"The time of day it counts down to","aria-label":"Count down to"}); at.onchange=()=>{ if(!/^\d\d:\d\d/.test(at.value)) return; shEdit(()=>{ t.at=at.value.slice(0,5)==="00:00"?"24:00":at.value.slice(0,5); }); send(); }; }
+    const up=shTmMsg(t);
+    box.append(el("h4",{class:"sh-h",text:"Edit timer"}),fld("Name"),nm,fld("Kind"),kind);
+    if(len) box.append(fld("How long"),len); if(at) box.append(fld("Until"),at);
+    if(t.kind!=="up"){ const c=el("input",{type:"checkbox",id:"shTmOver"}); c.checked=t.over; c.onchange=()=>{ shEdit(()=>{ t.over=c.checked; }); send(); }; box.append(el("label",{class:"sh-ck",title:"Off, it stops at 0:00"},[c,el("span",{text:"Keep counting past zero"})])); }
+    box.append(el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm"+(up?" live":""),id:"shTmShow",text:up?"Take it off the screens":"Show on the screens",title:up?"Takes down the message it is in":"Puts up a message with this timer in it. Change its words under Messages.",onclick:()=>shTmShow(t)}),
+      el("button",{type:"button",class:"btn tiny danger",text:"Delete",title:"Undo brings it back",onclick:()=>shTmDel(t)})]),
+      el("p",{class:"hint",text:"To put it in any message, prop or slide, type {timer: "+t.name+"} in the words. {time} is the time of day."}));
+    shTmPaint(); }
 
   /* ---- looks: every saved look as a tile, by folder ----
      A click loads the look onto Preview and, unless clicks only go to Preview, takes it. The
@@ -18756,7 +18880,7 @@ if(!isOutput){
         return Promise.all((Array.isArray(libs)?libs:[]).map(l=>{ const id=ppIdOf(l); return shPP("/v1/library/"+encodeURIComponent(id.uuid)).then(j=>({uuid:id.uuid,name:id.name||"Library",bad:!j,
           items:((j&&j.items)||[]).map(x=>{ const i=ppIdOf(x); return {uuid:i.uuid,name:i.name||"Untitled"}; }).filter(x=>x.uuid)})); }))
         .then(libList=>({libs:libList,playlists:ppFlatPlaylists(pls,"",[]),themes:ppFlatThemes(ths,[]),
-          messages:(Array.isArray(msgs)?msgs:[]).map(m=>{ const i=ppIdOf(m); return {uuid:i.uuid,name:i.name||"Message",text:String(m.message||"")}; }).filter(x=>x.uuid),
+          messages:(Array.isArray(msgs)?msgs:[]).map(m=>{ const i=ppIdOf(m); return {uuid:i.uuid,name:i.name||"Message",text:ppMsgText(m)}; }).filter(x=>x.uuid),
           groups:(Array.isArray(grps)?grps:[]).map(g=>{ const i=ppIdOf(g); return {uuid:i.uuid,name:i.name||"",color:ppColorHex(g.color)}; }).filter(x=>x.name),
           other:[["Looks",looks],["Props",props],["Stage layouts",stage],["Timers",timers],["Media playlists",media],["Video inputs",vins]].map(([n,l])=>({name:n,items:(Array.isArray(l)?l:[]).map(x=>ppIdOf(x).name||"").filter(Boolean)}))}));
       });
