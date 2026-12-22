@@ -372,6 +372,18 @@ very first setup, on Windows. They are done. Don't follow them.
   In the settings window, write under a list with `tell(...)`: a paint makes that line anew.
   Tests: `shows_library_test`; `cloud_sync_test` has both parts through an older version. Not tried on a real printer.
   Two tests that were too quick for a slow machine wait properly now (`shows_timeline_test`, `propresenter_export_test`).
+- **1.68.0: lighting consoles, cues from a slide's right-click menu.** `lt.html` and `relay.js`.
+  A new kind of equipment, `desk` (`DESKS` has each make: how it is sent, its port, the words it knows, what to turn on in it).
+  `deskOut(g,c,pw)` says a command in the make's own way, `deskMsg` makes it ready for relay.js, `deskText` is the same to read
+  (never with a password), `deskSay` is a few words. A slide's cue is a step of its own, `{do:"lx",id,c}`, with the whole command in
+  it: nothing has to be listed in the console's `cmds` first. Older versions keep both without knowing them.
+  `shLxMenu` is the menu (slides, macros, calendar), `shLxDialog` the window, `shLxPut` puts it on: a cue for the same list
+  replaces the one there. The sources are the makers' own manuals; `/eos/key/stop` and `/eos/macro/<n>/fire` are the two that no
+  page confirmed. relay.js: `http` takes `next` (more addresses, one after another: Avolites wants two), `listen` takes `osc`
+  (`oscRead`). `/shows/next`, `/shows/slide 3` and the like are in `DESK_OSC`, done by `shDeskOsc`.
+  Fixed: the button on "wasn't done" (since 1.65.0) showed one letter and did nothing.
+  Tests: `shows_lighting_test`. Not tried on a real console. 1.64.0 and 1.65.0 went out inside 1.66.0: each time another
+  check was too quick for GitHub's Windows machine. Four of those wait longer now.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

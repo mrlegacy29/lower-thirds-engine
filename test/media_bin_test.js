@@ -219,6 +219,7 @@ async function partA() {
   ok('pull: not in the cloud -> 404 "not in the cloud yet"', r.status === 404 && /not in the cloud yet/.test(r.json.error));
   fake.objects.set('lt-media/' + folder + '/' + 'd'.repeat(64) + '.png', Buffer.from('not what the name says'));
   r = await pull(base2, { url: sbase + '/storage/v1/object/authenticated/lt-media/' + folder + '/' + 'd'.repeat(64) + '.png', headers: hdr, name: 'd'.repeat(64) + '.png', bytes: 22 });
+  for (let i = 0; i < 100 && fs.readdirSync(dir2).some(f => /^\.tmp-/.test(f)); i++) await new Promise(q => setTimeout(q, 20));      // (Windows lets go of a file a moment later)
   ok('pull: content that doesn\'t match its name is thrown away', r.status === 422 && !fs.existsSync(path.join(dir2, 'd'.repeat(64) + '.png')) &&
      !fs.readdirSync(dir2).some(f => /^\.tmp-/.test(f)));
   r = await pull(base2, { url: sbase + '/storage/v1/object/authenticated/lt-media/' + folder + '/' + name, headers: { apikey: 'k' }, name: 'f'.repeat(64) + '.png', bytes: 5 });

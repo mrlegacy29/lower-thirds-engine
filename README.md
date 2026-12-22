@@ -1159,12 +1159,30 @@ If the band plays to tracks (Ableton, MultiTracks Playback, a recorder) and thos
 - The pause button beside the slides holds them while the tracks play on. F1 takes it all down, and it stays down.
 - The timeline's own sound isn't played while timecode runs: the tracks are what is heard.
 
-### A light desk that runs the slides
+### Lighting cues on slides
 
-**Remote**, **Equipment**, **Light desk**: turn it on, choose Art-Net or sACN and the universe, and send the desk's output to the
-address it shows. Then either press **Learn** beside anything a button can do and bring a channel up past half, or give it six
-channels in a row that pick by number: slide, playlist item, macro, look, prop and clear. What is up already when the desk is
-first heard does nothing. Use a universe the lights don't.
+Right-click a slide, then **Lighting cue**. The first time, pick your console and type its address; the window says what to turn on
+in the console. Then type the cue's number and press Enter. The number is shown on the slide, and the console goes to that cue as
+the slide goes up.
+
+- **Which consoles**: ETC Eos, Ion, Element, Gio and Nomad, ETC ColorSource, grandMA2 and grandMA3, ChamSys MagicQ and QuickQ,
+  Obsidian ONYX, Hog 4, Avolites Titan and Lightkey, over the network. Any other that knows MIDI Show Control (Vista, older ETC
+  and Strand) or OSC (LightShark, QLC+) works too.
+- **The next one**: on a later slide, the next number is in the menu, one click. **Go: the next cue** just presses Go.
+- **Something else**: stop, release, run a macro, set a level, or a command of your own, as far as that console knows them.
+- **Several slides**: select them, right-click, **Lighting cue**. A switch gives each slide the cue after the last one.
+- **Try it** sends it now. Right-click the slide again to change it, send it or take it off.
+- The same menu is in macros and in the calendar. Cues with a name (**Remote**, **Equipment**) are for buttons, pedals and keys.
+- Only one computer should control the equipment: the switch is in the Equipment window.
+
+### A lighting console that runs the slides
+
+**Remote**, **Equipment**, **Lighting console** under **Comes in**: turn it on and choose what the console speaks.
+With **OSC**, put `/shows/next`, `/shows/slide 3` or `/shows/macro Offering` in a cue of the console; the window has the whole list.
+With **Art-Net** or **sACN**, choose the universe and send the console's output to the address it shows. Then either press
+**Learn** beside anything a button can do and bring a channel up past half, or give it six channels in a row that pick by number:
+slide, playlist item, macro, look, prop and clear. What is up already when the console is first heard does nothing. Use a universe
+the lights don't.
 
 ### Library settings: groups, labels, copyright lines, songs used
 
