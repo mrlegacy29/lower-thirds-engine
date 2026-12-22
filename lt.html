@@ -1393,6 +1393,35 @@
   .lt-ask .sh-dlg{width:min(760px,94vw);max-height:88vh;display:flex;flex-direction:column;padding:0}
   .lt-ask .sh-dlg.wide{width:min(1060px,96vw)}
   .sh-busy{margin:4px 0;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums} .sh-left{max-height:44vh;overflow:auto} .sh-left p{display:grid;grid-template-columns:minmax(74px,max-content) minmax(0,1fr);gap:14px;margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.45} .sh-left p:first-child{border-top:0} .sh-left b{max-width:220px;overflow-wrap:anywhere}
+/* Planning Center: the services on the left, what each item becomes on the right */
+.sh-dlg .sh-plan{min-height:300px}
+.sh-plan:has(>.who){display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;height:min(62vh,560px)}
+.sh-plan .who{display:flex;flex-direction:column;gap:8px;min-height:0}
+.sh-plan .who .l,.sh-plan .v{overflow:auto;min-height:0}
+.sh-plan .sh-row.pl{height:auto;min-height:44px;padding:6px 8px;text-align:left}
+.sh-plan .sh-row.pl .nm{display:flex;flex-direction:column;gap:1px;white-space:normal}
+.sh-plan .sh-row.pl b{font-weight:600}
+.sh-plan .sh-row.pl small{color:var(--muted);font-size:11px}
+.sh-plan .v .t{display:flex;flex-direction:column;gap:2px;padding:2px 2px 10px}
+.sh-plan .v .t span{color:var(--muted);font-size:12px}
+.sh-plan .i{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:7px;cursor:pointer}
+.sh-plan .i:hover{background:rgba(255,255,255,.05)}
+.sh-plan .i .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-plan .i .w{color:var(--muted);font-size:12px;white-space:nowrap}
+.sh-plan .i.header{background:rgba(255,255,255,.06);font-weight:600;margin-top:4px}
+.sh-plan .i.new .w,.sh-plan .i.verse .w{color:#7fd6a2}
+.sh-plan .i.gap .w{color:#e6b566}
+.sh-plan .i:has(input:not(:checked)) .nm,.sh-plan .i:has(input:not(:checked)) .w{opacity:.45}
+.sh-plan .key{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:7px}
+.sh-plan .key p{margin:0}
+.sh-plan .key a{color:#8ab8ff}
+.sh-plan .key .fld{margin:4px 0 -2px}
+.sh-dlg .df .btn[hidden]{display:none}
+.sh-plan .key ol{margin:2px 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:5px}
+.sh-plan .key .r{display:flex;align-items:center;gap:12px;margin-top:6px}
+.sh-plan .key .say.bad{color:#ff9d9d}
+.sh-dlg .dh .org{color:var(--muted);font-size:12px;margin-right:10px;font-weight:400}
+@media (max-width:760px){.sh-plan:has(>.who){grid-template-columns:1fr;height:auto}.sh-plan .who .l{max-height:180px}}
   #showsRoot.filedrop::after{content:"Drop to add to the library";position:absolute;inset:8px;z-index:60;display:grid;place-items:center;border:2px dashed var(--accent);border-radius:12px;background:rgba(12,18,30,.72);font-size:17px;font-weight:700;color:#fff;pointer-events:none}
   .sh-dlg:focus{outline:none} .sh-dlg .dh{display:flex;align-items:center;gap:10px;padding:16px 18px 12px;font-size:15px;font-weight:700;border-bottom:1px solid var(--line)}
   .sh-dlg .dh .sp{flex:1}
@@ -3894,9 +3923,10 @@ function showsHeal(M,L,R,g,B){
   const slides=(p)=>new Map([].concat(...((p&&p.groups)||[]).map(g=>g.slides||[])).map(s=>[s.id,s])), lp=byId(L.pres), rp=byId(R.pres);
   out.pres=(M.pres||[]).map(p=>{ const l=lp.get(p.id), r=rp.get(p.id); if(!l) return p; const ls=slides(l), rs=slides(r);
     const n=Object.assign({},p,{groups:(p.groups||[]).map(g=>Object.assign({},g,{slides:(g.slides||[]).map(s=>{ const a=ls.get(s.id), x=fill(s,"mac",[a,rs.get(s.id)]), b=old&&a?front(x.bg,a.bg):x.bg; return b===x.bg?x:Object.assign({},x,{bg:b}); })}))});
-    return old?fill(n,"dest",[l]):n; });
+    const w=fill(n,"pco",[l,r]); return old?fill(w,"dest",[l]):w; });
+  { const ll=byId(L.playlists), rl=byId(R.playlists); out.playlists=(M.playlists||[]).map(p=>{ const a=ll.get(p.id), b=rl.get(p.id), q=a&&a.pco?a:b&&b.pco?b:null; if(!q) return p; const qi=byId(q.items); let ch=!p.pco; const items=(p.items||[]).map(i=>{ const o=qi.get(i.id); if(!o||!o.pco||i.pco) return i; ch=true; return ["pco","pcoArr","pcoRef","pcoIs"].reduce((x,k)=>fill(x,k,[o]),i); }); return ch?Object.assign({},p,{pco:p.pco||q.pco,items}):p; }); }
   if(out.msgs){ const lm=byId(L.msgs), rm=byId(R.msgs); out.msgs=out.msgs.map(m=>fill(m,"secs",[lm.get(m.id),rm.get(m.id)])); }
-  if(old){ const ll=byId(L.playlists); out.playlists=(M.playlists||[]).map(p=>{ const q=ll.get(p.id); if(!q) return p; const li=byId(q.items); return Object.assign({},p,{items:(p.items||[]).map(i=>{ const a=li.get(i.id), m=a?front(i.media,a.media):i.media; return m===i.media?i:Object.assign({},i,{media:m}); })}); }); }
+  if(old){ const ll=byId(L.playlists); out.playlists=(out.playlists||[]).map(p=>{ const q=ll.get(p.id); if(!q) return p; const li=byId(q.items); return Object.assign({},p,{items:(p.items||[]).map(i=>{ const a=li.get(i.id), m=a?front(i.media,a.media):i.media; return m===i.media?i:Object.assign({},i,{media:m}); })}); }); }
   return out;
 }
 /* As it goes up: with what was deleted, and without a part this library has nothing in and the
@@ -7503,6 +7533,7 @@ function normPres(p){ p=(p&&typeof p==="object")?p:{};
     arr:arrs.some(a=>a.id===p.arr)?String(p.arr):"",notes:shStr(p.notes,20000),copyright:shStr(p.copyright,2000),
     pp:(p.pp&&p.pp.uuid)?{uuid:shStr(p.pp.uuid,80),lib:shStr(p.pp.lib,160)}:null,
     ...(p.bib&&p.bib.ref?{bib:{ref:shStr(p.bib.ref,6000),a:shStr(p.bib.a,24),b:shStr(p.bib.b,24)}}:{}),      // looked up in the Bible: the passage and the translation(s)
+    ...(p.pco?{pco:shStr(p.pco,24)}:{}),      // the song in Planning Center it is
     updated:+p.updated||0}; }
 const SH_THEME_DEF={name:"Clean white",area:"full",font:"'Montserrat','Segoe UI',Arial,sans-serif",size:72,weight:"700",
   color:"#ffffff",align:"center",valign:"center",upper:false,italic:false,lh:1.22,letter:0,
@@ -7743,11 +7774,11 @@ function normShows(doc){
   const ids=new Set(pres.map(p=>p.id));
   const playlists=(Array.isArray(doc.playlists)?doc.playlists:[]).filter(p=>p&&typeof p==="object").map(p=>({
     id:shStr(p.id,40)||shId("l"),name:shStr(p.name,120)||"Playlist",folder:shStr(p.folder,40),
-    pp:(p.pp&&p.pp.uuid)?{uuid:shStr(p.pp.uuid,80)}:null,
+    pp:(p.pp&&p.pp.uuid)?{uuid:shStr(p.pp.uuid,80)}:null,...(p.pco&&/^\d{1,20}$/.test(p.pco.p)&&/^\d{1,20}$/.test(p.pco.t)?{pco:{t:String(p.pco.t),p:String(p.pco.p),...(Array.isArray(p.pco.seen)?{seen:p.pco.seen.slice(0,1000).map(x=>shStr(x,24)).filter(Boolean)}:{})}}:{}),
     items:shUniq((Array.isArray(p.items)?p.items:[]).filter(it=>it&&typeof it==="object").map(it=>{
       const kind=/^(pres|header|media|placeholder)$/.test(it.kind)?it.kind:"pres";
       return {id:shStr(it.id,40)||shId("i"),kind,ref:kind==="pres"&&ids.has(String(it.ref))?String(it.ref):"",
-        arr:shStr(it.arr,80),name:shStr(it.name,160),color:shHex(it.color,"#6E7B8B"),media:kind==="media"?normMedia(it.media):null};
+        arr:shStr(it.arr,80),name:shStr(it.name,160),color:shHex(it.color,"#6E7B8B"),media:kind==="media"?normMedia(it.media):null,...(it.pco?{pco:shStr(it.pco,24)}:{}),...(typeof it.pcoArr==="string"?{pcoArr:shStr(it.pcoArr,80)}:{}),...(typeof it.pcoRef==="string"?{pcoRef:shStr(it.pcoRef,40)}:{}),...(typeof it.pcoIs==="string"?{pcoIs:shStr(it.pcoIs,240)}:{})};
     }).filter(it=>it.kind!=="pres"||it.ref))}));
   const themes=(Array.isArray(doc.themes)?doc.themes:[]).map(normTheme);
   const props=shUniq((Array.isArray(doc.props)?doc.props:[]).map(normProp)), msgs=shUniq((Array.isArray(doc.msgs)?doc.msgs:[]).map(normMsg)), timers=shUniq((Array.isArray(doc.timers)?doc.timers:[]).map(normTimer));
@@ -7780,6 +7811,69 @@ function showSeq(p,arrId){
   return out;
 }
 
+/* ---- a service plan from Planning Center, as a playlist ----
+   The relay hands over the plan (createPlanning in relay.js); these decide what each of its items
+   is here. planRows says it, for the window that shows it first; planBuild makes it. */
+const planKey=(s)=>noAccents(String(s||"")).toLowerCase().replace(/&/g," and ").replace(/[^\p{L}\p{N}\p{M}]+/gu,""), planBare=(s)=>planKey(String(s||"").replace(/\([^)]*\)|\[[^\]]*\]/g," "))||planKey(s);
+/* The song here that this one is: brought in from there before, the same CCLI number, or the same
+   name ("Holy (Live)" is "Holy", but not "Holy (Wedding Day)"). Two different CCLI numbers are two songs. */
+function planMatch(pres,s){ if(!s) return null; const songs=pres.filter(p=>p.kind==="song"||p.pco), num=(p)=>{ const m=/ccli\D{0,24}?0*(\d{3,})/i.exec(p.copyright||""); return m?m[1]:""; }, c=String(s.ccli||"").replace(/^0+/,""), k=planKey(s.title), b=planBare(s.title), other=(p)=>!!c&&!!num(p)&&num(p)!==c;
+  return songs.find(p=>p.pco&&p.pco===s.id)||(c&&songs.find(p=>num(p)===c))||(k&&(songs.find(p=>planKey(p.name)===k&&!other(p))||songs.find(p=>{ const n=planKey(p.name), m=planBare(p.name); return !!m&&m===b&&(n===m||k===b)&&!other(p); })))||null; }
+// it is surely that song, not only one of the same name: from now on it is known by its number there
+const planSure=(p,s)=>{ const c=String(s.ccli||"").replace(/^0+/,""), m=/ccli\D{0,24}?0*(\d{3,})/i.exec(p.copyright||""); return !!c&&!!m&&m[1]===c; };
+const PLAN_NOWORDS=/^(intro|outro|ending|instrumental|interlude|turnaround|vamp|solo|break|count(\s*(in|off))?|rest|pause)\b/i;
+// the plan's order in this song's own groups: their ids, or null when a part of it isn't one of them
+function planOrder(p,order){ if(!order||!order.length) return null; const name=(s)=>titleCase(lyricHeading(s)||String(s)).toLowerCase().replace(/[-\s]+/g," ").replace(/\b(pre|post) (?=chorus)/,"$1").trim(), by=new Map(); p.groups.forEach(g=>{ const k=name(g.name); if(k&&!by.has(k)) by.set(k,g.id); }); const ids=[];
+  for(const o of order){ const k=name(o.replace(/\s*\(?x\s*\d+\)?$/i,"")), one=/^(.*\D)\s+1$/.exec(k); let id=by.get(k)||(one&&!by.has(one[1]+" 2")?by.get(one[1]):"")||(/\d$/.test(k)?"":by.get(k+" 1"))||""; if(!id&&PLAN_NOWORDS.test(k)) continue; if(!id) return null; const x=/x\s*([2-9])\)?$/i.exec(o); for(let i=0;i<(x?+x[1]:1);i++) ids.push(id); }
+  return ids.length?ids:null; }
+// what Planning Center puts among the words that isn't sung
+const planWords=(t)=>String(t||"").replace(/\r\n?/g,"\n").replace(/^[ \t]*(COLUMN_BREAK|PAGE_BREAK|(TRANSPOSE|REDEFINE) KEY\b.*)[ \t]*$/gm,"").replace(/<\/?(b|i|u|h|hl|color|size|font)\b[^>\n]{0,40}>/gi,"");
+function planSong(s,w){ const t=planWords(w&&w.lyrics); let r=parseLyrics(t);
+  // lines above the first heading that aren't this song's title are sung
+  if(r.title&&s.title){ const a=planBare(r.title), b=planBare(s.title); if(a!==b) r=parseLyrics("Verse\n"+t.replace(/^\s+/,"")); }
+  if(!r.groups.length) return null; const c=[s.copyright?(/^(\u00a9|\(c\)|copyright|public domain)/i.test(s.copyright)?"":"\u00a9 ")+s.copyright.trim():"",r.copyright,s.author?"Words and music: "+s.author:"",s.ccli?"CCLI Song # "+s.ccli:""].filter(Boolean).join("\n");
+  const p=normPres({name:s.title||r.title||"Song",kind:"song",groups:r.groups,copyright:c,pco:s.id}); if(r.arrangement){ p.arrs=[{id:shId("a"),name:"As sung",order:r.arrangement.filter(id=>p.groups.some(g=>g.id===id))}]; p.arr=p.arrs[0].id; } return p; }
+/* A reading named in an item: "Scripture Reading: Luke 2:1-14", or in the line under it. Not the
+   text of a sermon (its own slides go there), and not a time of day ("Dan 7:15 AM", "Band A 9:15"). */
+const PLAN_SERMON=/\b(message|sermon|teaching|homily|preach\w*|mensaje|serm[o\u00f3]n|predica\w*)(?!\p{L})/iu, PLAN_BOOK=/^([1-3]|I{1,3}|1st|2nd|3rd|first|second|third)$/i, PLAN_SHORT=/^(Gn|Ex|Lv|Nm|Dt|Jb|Ps|Pr|Mt|Mk|Lk|Jn|Ro|Ga|Jm|Rv)\.?$/;
+function planPassage(it){ if(PLAN_SERMON.test(it.title||"")&&!/\b(scripture|reading|lesson|lectura|escritura)s?\b/i.test(it.title)) return null;
+  for(const t of [it.title,String(it.about||"").split("\n")[0]]){ let s=String(t||"").slice(0,400).replace(/\b\d{1,2}[:.]\d{2}(\s*[-\u2013]\s*\d{1,2}[:.]\d{2})?\s*(am|pm|a\.m\.?|p\.m\.?)(?![a-z])/gi," ").replace(/[()\[\]]/g," ").replace(/\s*(?:[\/|+]|\bthen\b|\s[-\u2013\u2014]\s)\s*(?=(?:[1-3]\s*)?\p{L})/giu,"; ");
+    if(!/\d\s*:\s*\d/.test(s)) continue; const w=s.split(/\s+/).filter(Boolean).slice(0,40), book=(i)=>{ const a=(w[i]||"").replace(/^[1-3](?=\p{L})/u,""), b=PLAN_BOOK.test(a)?w[i+1]||"":a; if(/^mics?$/i.test(b)) return false; if(/^songs?$/i.test(b)) return /^of$/i.test(w[w.indexOf(b)+1]||""); return PLAN_SHORT.test(b)||(b.match(/\p{L}/gu)||[]).length>=3; };
+    for(let i=0;i<w.length;i++){ if(!book(i)) continue; for(let n=w.length;n>i;n--){ const r=bibParse(w.slice(i,n).join(" ").replace(/[;,\s]+$/,"")); if(r&&r.items.length&&r.items.every(x=>x.v1)) return r.items; } } } return null; }
+/* Each item with what it becomes: header, here (a song in the library), new (its words come along),
+   verse (a reading, when the Bible in use has it), gap (a placeholder with its name). list: the
+   playlist this plan made before. was: its item there; mine: something else was put in that place
+   here; stay: it is the same song or passage it was then, so what stands for it stays; an item taken out of it starts unticked (out), and fresh is one the plan didn't have then. */
+const planIs=(it,v)=>(it.song?"s"+(it.song.id||planKey(it.song.title)):it.kind==="song"?"n"+planKey(it.title):v?"v"+v.map(x=>[x.b,x.c1,x.v1,x.c2,x.v2].join(".")).join(","):"").slice(0,240);
+const planMine=(x)=>x.kind!=="placeholder"&&x.kind!=="header"&&(x.kind!=="pres"||x.ref!==(x.pcoRef||""));
+function planRows(plan,pres,bible,list){ const items=list&&list.items||[], seen=list&&list.pco&&list.pco.seen||null, ids=new Set(plan.items.map(i=>i.id)), used=new Set(), lost=items.filter(x=>x.pco&&!ids.has(x.pco)&&planMine(x)&&x.name), own=(r)=>{ const w=r.it.words&&r.it.words.order; if(w&&w.length&&r.p&&!planOrder(r.p,w)) r.own=true; return r; };
+  return plan.items.map(it=>{ const o={it,on:true}; if(list){ let w=items.find(x=>x.pco===it.id)||null; if(!w&&it.kind!=="header"){ w=lost.find(x=>!used.has(x)&&planKey(x.name)===planKey(it.title))||null; if(w) used.add(w); }      // made again over there: what was put in its place here goes with it
+      if(w){ o.was=w; if(planMine(w)){ o.mine=true; return Object.assign(o,{as:"mine",p:w.kind==="pres"&&pres.find(p=>p.id===w.ref)||null}); } } else if(seen){ if(seen.indexOf(it.id)>=0){ o.on=false; o.out=true; } else o.fresh=true; } }
+    const sung=it.kind==="song"||!!it.song, v=sung||it.kind==="header"?null:planPassage(it), w=o.was; o.is=planIs(it,v);
+    if(w&&w.kind==="pres"&&o.is&&w.pcoIs===o.is){ const p=pres.find(p=>p.id===w.ref); if(p) return own(Object.assign(o,{as:sung?"here":"verse",p,stay:true})); } if(it.kind==="header") return Object.assign(o,{as:"header"});
+    if(it.kind==="song"||it.song){ const s=it.song||{id:"",title:it.title}, p=planMatch(pres,s); if(p) return own(Object.assign(o,{as:"here",p})); const q=it.song&&it.words?planSong(it.song,it.words):null; return q?own(Object.assign(o,{as:"new",p:q})):Object.assign(o,{as:"gap",song:true}); }
+    const good=bible&&v&&v.filter(x=>!bibWhy(bible,x)); if(good&&good.length&&good.length===v.length){ const m=bibMake(bible,null,good,{}); if(m.groups.length) return Object.assign(o,{as:"verse",p:pres.find(p=>p.bib&&p.bib.ref===m.bib.ref&&p.bib.a===m.bib.a&&!p.bib.b)||null,make:m}); }
+    return Object.assign(o,{as:"gap"}); }); }
+/* The rows as a playlist's items. was: the items of the playlist this plan made before: what was
+   filled in or chosen there is kept, and what was added by hand stays after what it stood behind. */
+function planBuild(rows,doc,was){ const out=[], inPlan=new Set(rows.map(r=>r.it.id)), taken=new Set(), made=new Map(), item=(o)=>Object.assign({id:shId("i"),kind:"pres",ref:"",arr:"",name:"",color:"#6E7B8B",media:null},o);
+  rows.forEach(r=>{ if(r.was) taken.add(r.was.id); });
+  rows.filter(r=>r.on).forEach(r=>{ const it=r.it, o=r.was&&(was||[]).find(x=>x.id===r.was.id)||null, name=(it.title||(it.song&&it.song.title)||"").slice(0,160);
+    if(o&&planMine(o)){ o.pco=it.id; out.push(o); return; }
+    if(r.as==="header"){ out.push(item({id:o?o.id:shId("i"),kind:"header",name:name||"Header",color:o&&o.kind==="header"?o.color:"#3A4A5E",pco:it.id})); return; }
+    if(r.as==="gap"){ out.push(item({id:o?o.id:shId("i"),kind:"placeholder",name:name||"Item",pco:it.id})); return; }
+    let p=r.p&&doc.pres.find(x=>x.id===r.p.id)||null; const k=p?"":r.as==="new"?"s"+it.song.id:r.as==="verse"?"v"+r.make.bib.ref:""; if(!p&&k) p=made.get(k)||null;
+    if(!p){ p=r.as==="verse"?normPres(Object.assign({},r.make,{id:shId("p")})):r.p; p.updated=Date.now(); doc.pres.push(p); if(k) made.set(k,p); }
+    if(r.as==="here"&&it.song&&it.song.id&&!p.pco&&planSure(p,it.song)) p.pco=it.song.id;
+    let arr=""; const ids=r.as==="verse"?null:planOrder(p,it.words&&it.words.order), eq=(a)=>a.length===ids.length&&a.every((x,i)=>x===ids[i]);
+    if(ids){ const cur=p.arrs.find(a=>a.id===p.arr), a=p.arrs.find(x=>eq(x.order)); if(cur?eq(cur.order):eq(p.groups.map(g=>g.id))) arr=""; else if(eq(p.groups.map(g=>g.id))) arr="*"; else if(a) arr=a.id;
+      else { const base=(it.words.name||"Planning Center").slice(0,70); let n=base, i=1; while(p.arrs.some(x=>x.name===n)) n=base+" "+(++i); const x={id:shId("a"),name:n,order:ids}; p.arrs.push(x); arr=x.id; } }
+    // an order chosen here by hand for a song that is still the same one is kept
+    const given=arr; if(o&&o.kind==="pres"&&o.ref===p.id&&(!ids||(o.arr||"")!==(o.pcoArr||""))) arr=o.arr||"";
+    out.push(item({id:o&&o.kind==="pres"&&o.ref===p.id?o.id:shId("i"),ref:p.id,arr,pco:it.id,pcoArr:given,pcoRef:p.id,pcoIs:r.is||""})); });
+  (was||[]).forEach((x,i)=>{ if(taken.has(x.id)||(x.pco&&(inPlan.has(x.pco)||!planMine(x)))) return; let at=0; for(let j=i-1;j>=0;j--){ const k=out.findIndex(y=>y.id===was[j].id||(was[j].pco&&y.pco===was[j].pco)); if(k>=0){ at=k+1; break; } } out.splice(at,0,x); });
+  return out; }
+const planName=(plan,type)=>[plan.title||plan.series||type||"Service",plan.dates].filter(Boolean).join(", ").slice(0,120);
 /* ---- paste-in lyrics / .txt ----
    A blank line starts a new slide. A line on its own that names a section ("Verse 1",
    "[Chorus]", "Bridge:", "(Tag)", "Chorus (x2)") starts a group. When a section comes round
@@ -18661,6 +18755,7 @@ if(!isOutput){
        {label:"Paste lyrics\u2026",title:"Paste a song's words: a blank line starts a slide, [Chorus] or Chorus: starts a group",run:()=>shLyricsDialog()},
        {label:"Import files\u2026",title:"PowerPoint, SongSelect, ChordPro, Word and text files: one presentation for each",run:()=>shPickFiles(SH_FILES,(l)=>shImportFiles(l))},
        {label:"Pictures as slides\u2026",title:SERVED?"One slide for each picture: slides saved as pictures from PowerPoint, Keynote or Canva":"Pictures need the app",disabled:!SERVED,run:()=>shPickFiles("image/*",(l)=>shPicSlides(l))},
+       {label:"Planning Center\u2026",title:"Turn a service planned there into a playlist, with its songs, their order and the readings",disabled:!SERVED,run:()=>shPlanDialog()},
        {label:"Import from ProPresenter\u2026",title:"Bring in libraries, playlists, themes and messages from ProPresenter, choosing what to bring",run:()=>shPPImportDialog()},
        "-",{label:"New folder\u2026",title:"A folder in the library",run:()=>shNewFolder("library")},
        {label:"Themes\u2026",title:"The looks a full-screen slide is drawn in",run:()=>shThemesDialog()}]);
@@ -18671,6 +18766,7 @@ if(!isOutput){
       shEdit(()=>{ shDoc.playlists.push(l); }); shShowList(l); }); }
   function shNewListMenu(){
     return [{label:"New playlist\u2026",title:"A running order for a service",run:()=>shNewList()},
+      {label:"From Planning Center\u2026",title:"A service planned there, as a playlist",disabled:!SERVED,run:()=>shPlanDialog()},
       {label:"New folder\u2026",title:"A folder of playlists",run:()=>shNewFolder("playlist")}];
   }
   function shNewFolder(kind,then){ askText("Folder name","","Create").then(n=>{ if(!n) return; const f={id:shId("f"),name:n.slice(0,80),kind};
@@ -18775,7 +18871,8 @@ if(!isOutput){
       {label:"Move to folder",sub:[{label:"Not in a folder",check:!l.folder,run:()=>{ shEdit(()=>{ l.folder=""; }); shRenderList(); }}]
         .concat(shFolders("playlist").map(f=>({label:f.name,check:l.folder===f.id,run:()=>{ shEdit(()=>{ l.folder=f.id; }); shRenderList(); }})),
           ["-",{label:"New folder\u2026",run:()=>shNewFolder("playlist",(f)=>{ l.folder=f.id; })}])},
-      {label:"Duplicate",title:"A copy to change for the next service",run:()=>{ const c=JSON.parse(JSON.stringify(l)); c.id=shId("l"); c.name=l.name+" copy"; c.pp=null; c.items.forEach(it=>{ it.id=shId("i"); });
+      ...(l.pco&&SERVED?[{label:"Update from Planning Center…",title:"Bring in what changed in the plan. What you filled in or added here stays.",run:()=>shPlanDialog(l)}]:[]),
+      {label:"Duplicate",title:"A copy to change for the next service",run:()=>{ const c=JSON.parse(JSON.stringify(l)); c.id=shId("l"); c.name=l.name+" copy"; c.pp=null; delete c.pco; c.items.forEach(it=>{ it.id=shId("i"); shItemOwn(it); });
         shEdit(()=>{ shDoc.playlists.splice(shDoc.playlists.indexOf(l)+1,0,c); }); shShowList(c); }},
       "-",{label:"Delete playlist",danger:true,title:"Its presentations stay in the library; Undo brings it back",run:()=>{
         shEdit(()=>{ shDoc.playlists=shDoc.playlists.filter(x=>x!==l); });
@@ -18800,13 +18897,15 @@ if(!isOutput){
     return el("div",{class:"sh-lrow"},[r,shIb("more","Playlist: rename, duplicate, move, delete\u2026",(e)=>shMenuAt(e.currentTarget,shListMenu(l)),"ghost")]);
   }
   // puts what is dragged at place i of the playlist
+  // it no longer stands for an item of a plan
+  function shItemOwn(it){ delete it.pco; delete it.pcoArr; delete it.pcoRef; delete it.pcoIs; return it; }
   function shDropItem(l,i,d){
     if(d.t==="media"&&!d.m){ const at=l.items[i]; shDragMedia(d,(m)=>shDropItem(l,at?l.items.indexOf(at):l.items.length,{t:"media",m})); return; }
     shEdit(()=>{
       if(d.t==="pres"){ l.items.splice(i,0,shItem({ref:shKeep(d.id)})); return; }
       if(d.m){ l.items.splice(i,0,shItem({kind:"media",name:d.m.name,media:d.m})); return; }
       const src=shList(d.list), from=src?src.items.findIndex(x=>x.id===d.id):-1; if(from<0) return;
-      const [m]=src.items.splice(from,1); l.items.splice(src===l&&from<i?i-1:i,0,m); });
+      const [m]=src.items.splice(from,1); if(src!==l) shItemOwn(m); l.items.splice(src===l&&from<i?i-1:i,0,m); });
     shLists(); }
   const shTakes=(d)=>d.t==="item"||d.t==="pres"||d.t==="media";
   // what was dragged from the media drawer, ready to use (a pack's file is fetched first)
@@ -18863,7 +18962,7 @@ if(!isOutput){
     const rm={label:"Remove from playlist",danger:true,title:"The presentation stays in the library",run:()=>{ const n=it.kind==="pres"?(shPres(it.ref)||{name:"It"}).name:(it.name||"It");
       shEdit(()=>{ l.items=l.items.filter(x=>x!==it); }); shFixUI(); shSaveUI(); shRender(); shToast("Removed \u201c"+n+"\u201d from "+l.name+".",{undo:true}); }};
     const ren={label:"Rename\u2026",run:()=>askText("Name",it.name,"Rename").then(n=>{ if(n){ shEdit(()=>{ it.name=n.slice(0,160); }); shLists(); } })};
-    const dup={label:"Duplicate",run:()=>{ const c=JSON.parse(JSON.stringify(it)); c.id=shId("i"); shEdit(()=>{ l.items.splice(l.items.indexOf(it)+1,0,c); }); shLists(); }};
+    const dup={label:"Duplicate",run:()=>{ const c=shItemOwn(JSON.parse(JSON.stringify(it))); c.id=shId("i"); shEdit(()=>{ l.items.splice(l.items.indexOf(it)+1,0,c); }); shLists(); }};
     if(it.kind==="pres"){ const p=shPres(it.ref);
       const cur=!p||!it.arr?"":it.arr==="*"?"*":(p.arrs.find(a=>a.id===it.arr||a.name===it.arr)||{id:""}).id;
       return [{label:"Open",disabled:!p,run:()=>shOpen(p.id,{list:l.id,item:it.id})},
@@ -20566,6 +20665,45 @@ if(!isOutput){
         const n=normShows(shDoc); SH_PARTS.forEach(k=>shRecon(shDoc[k],n[k]));
       });
       shRender(); return out; });
+  }
+  /* ---- Planning Center: pick a service, see what each item becomes, make the playlist ---- */
+  const shPlanAsk=(what,o)=>fetch(relayBase()+"/planning"+what,Object.assign({cache:"no-store"},o)).then(r=>r.json().catch(()=>({})).then(j=>{ if(!r.ok||!j.ok) throw Object.assign(new Error(j.error||"the app answered "+r.status),{key:!!j.key}); return j; }),()=>{ throw new Error("the app didn't answer"); });
+  const SH_PLAN_SAYS={header:"Header",here:"In your library",new:"New song",verse:"Reading",gap:"To fill in"};
+  function shPlanDialog(from){
+    if(!SERVED){ shToast("Planning Center needs the app.",{warn:true}); return; }
+    let types=[], type=from?from.pco.t:shUI.pcoT||"", kind="", past=false, plan=null, rows=[], tk=0, bible=null, org=""; const body=el("div",{class:"sh-plan"}), head=el("span");
+    const dlg=shDialog("Planning Center",[body],[["Cancel",()=>dlg.close(),"","Close without changing anything"],["Make the playlist",()=>make(),"primary","Add this service to Shows as a playlist"]],{wide:true,head,gone:()=>{ tk++; },note:"This only reads. Nothing in Planning Center is changed."}), go=dlg.foot.lastChild; go.disabled=true;
+    const cap=(t)=>{ t=String(t||""); return t?t[0].toUpperCase()+t.slice(1).replace(/\.$/,"")+".":""; }, bad=(box,err,again)=>{ if(err.key){ connect(err.message); return; } box.innerHTML=""; box.append(el("div",{class:"sh-empty"},[el("b",{text:cap(err.message)}),el("button",{type:"button",class:"btn sm",text:"Try again",title:"Ask Planning Center again",onclick:again})])); };
+    function connect(why){ tk++; plan=null; go.disabled=true; go.hidden=true; head.innerHTML=""; body.innerHTML=""; const id=el("input",{type:"text",id:"shPlanId",autocomplete:"off",spellcheck:"false","aria-label":"Client ID",title:"The Client ID from Planning Center (also called Application ID)"}), sec=el("input",{type:"password",id:"shPlanSecret",autocomplete:"off","aria-label":"Secret",title:"The Secret from Planning Center"}), msg=el("div",{class:"say",role:"status",text:why&&!/isn't connected/.test(why)?cap(why):""}), b=el("button",{type:"button",class:"btn sm primary",id:"shPlanGo",text:"Connect",title:"Try them, and keep them on this computer"});
+      const run=()=>{ if(b.disabled) return; if(!id.value.trim()||!sec.value.trim()){ (id.value.trim()?sec:id).focus(); return; } b.disabled=true; msg.className="say"; msg.textContent="Asking Planning Center\u2026"; const t=tk; shPlanAsk("",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:id.value.trim(),secret:sec.value.trim()})}).then(j=>{ if(t!==tk) return; sec.value=""; org=j.org; start(); },err=>{ if(t!==tk) return; b.disabled=false; msg.className="say bad"; msg.textContent=cap(err.message); }); };
+      [id,sec].forEach(n=>{ n.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); run(); } }; }); b.onclick=run;
+      body.append(el("div",{class:"key"},[el("p",{text:"Connect once, and your service plans can become playlists: the songs with their words and order, the readings, and everything else in its place."}),
+        el("ol",null,[el("li",null,["Open ",el("a",{href:"https://api.planningcenteronline.com/personal_access_tokens",target:"_blank",rel:"noopener noreferrer",text:"Planning Center's token page",title:"Opens in your web browser"})," and sign in."]),el("li",{text:"Under Personal Access Tokens, make a new one. Any name will do, such as Lower thirds."}),el("li",{text:"Copy its Client ID and its Secret into the boxes here."})]),
+        el("label",{class:"fld",for:"shPlanId",text:"Client ID (also called Application ID)"}),id,el("label",{class:"fld",for:"shPlanSecret",text:"Secret"}),sec,el("div",{class:"r"},[b,msg]),
+        el("p",{class:"hint",text:"They stay on this computer. They aren't in Cloud sync, and they are only sent to Planning Center."})])); setTimeout(()=>{ if(id.isConnected) id.focus(); },30); }
+    function start(){ const t=++tk; go.hidden=false; head.innerHTML=""; head.append(el("span",{class:"org",text:org}),el("button",{type:"button",class:"btn tiny",text:"Disconnect",title:"Forget the Client ID and Secret on this computer",onclick:()=>shPlanAsk("",{method:"DELETE"}).then(()=>{ org=""; connect(""); },err=>shToast(cap(err.message),{warn:true}))}));
+      body.innerHTML=""; body.append(el("div",{class:"sh-empty",text:"Asking Planning Center\u2026"})); shPlanAsk("/types").then(j=>{ if(t!==tk) return; types=j.types; if(!types.length){ body.innerHTML=""; body.append(el("div",{class:"sh-empty"},[el("b",{text:"No services there yet"}),"Planning Center Services has no kinds of service this account can see."])); return; } if(!types.some(x=>x.id===type)) type=types[0].id; frame(!!from); },err=>{ if(t===tk) bad(body,err,start); }); }
+    let list=null, view=null;
+    function frame(first){ body.innerHTML=""; const s=el("select",{id:"shPlanType","aria-label":"Kind of service",title:"Kind of service"},types.map(x=>el("option",{value:x.id,text:x.name}))); s.value=type; s.onchange=()=>{ type=s.value; shUI.pcoT=type; shSaveUI(); plans(); };
+      const seg=el("div",{class:"seg"},[[false,"Coming up","Services still to come"],[true,"Past","Services that have been, the latest first"]].map(([v,t,h])=>el("button",{type:"button",class:past===v?"on":"","aria-pressed":String(past===v),text:t,title:h,onclick:()=>{ past=v; frame(); }})));
+      list=el("div",{class:"l",role:"listbox","aria-label":"Services"}); view=el("div",{class:"v"}); body.append(el("div",{class:"who"},[s,seg,list]),view); plans(first); }
+    // first: the window was opened to update a playlist, so its plan is shown whether it is listed or not
+    function plans(first){ const t=++tk; plan=null; rows=[]; go.disabled=true; list.innerHTML=""; list.append(el("div",{class:"sh-empty",text:"Looking\u2026"})); view.innerHTML=""; shPlanAsk("/plans?type="+type+(past?"&past=1":"")).then(j=>{ if(t!==tk) return; list.innerHTML=""; if(!j.plans.length){ list.append(el("div",{class:"sh-empty",text:past?"No past services.":"Nothing planned yet."})); if(first) open(from.pco.p,from.pco.t); return; }
+        j.plans.forEach(p=>{ const mine=shDoc.playlists.some(l=>l.pco&&l.pco.p===p.id), b=el("button",{type:"button",role:"option",class:"sh-row pl","data-plan":p.id,title:p.dates},[el("span",{class:"nm"},[el("b",{text:p.dates||"No date"}),el("small",{text:[p.title||p.series,shN(p.items,"item")].filter(Boolean).join(" \u00b7 ")+(mine?" \u00b7 In Shows":"")})])]); b.onclick=()=>open(p.id); list.append(b); });
+        const want=from&&j.plans.find(p=>p.id===from.pco.p); if(first&&!want) open(from.pco.p,from.pco.t); else open((want||j.plans[0]).id); },err=>{ if(t===tk) bad(list,err,()=>plans(first)); }); }
+    // a playlist keeps the Bible its readings were made in, whatever the Bible panel is on now
+    const bibOf=(l)=>{ const p=l&&l.items.map(x=>x.pco&&x.kind==="pres"?shPres(x.ref):null).find(p=>p&&p.bib&&p.bib.a); return p?p.bib.a:""; };
+    const bibGet=(l)=>shBibList().then(()=>shBibGet(bibOf(l)||shUI.bib.a)).catch(()=>null);
+    function open(id,of){ const t=++tk; plan=null; go.disabled=true; [...list.querySelectorAll("[data-plan]")].forEach(b=>{ const on=b.dataset.plan===id; b.classList.toggle("on",on); b.setAttribute("aria-selected",String(on)); }); view.innerHTML=""; view.append(el("div",{class:"sh-empty",text:"Reading the plan\u2026"})); Promise.all([shPlanAsk("/plan?type="+(of||type)+"&id="+id),bibGet(listOf(id))]).then(([j,b])=>{ if(t!==tk) return; plan=j.plan; kind=of||type; bible=b||null; rows=planRows(plan,shDoc.pres,bible,mineOf()); show(); },err=>{ if(t===tk) bad(view,err,()=>open(id,of)); }); }
+    const listOf=(id)=>{ const f=from&&shDoc.playlists.find(l=>l.id===from.id); return f&&f.pco&&f.pco.p===id?f:shDoc.playlists.find(l=>l.pco&&l.pco.p===id)||null; }, mineOf=()=>plan?listOf(plan.id):null;
+    function show(){ const l=mineOf(); view.innerHTML=""; view.append(el("div",{class:"t"},[el("b",{text:planName(plan,(types.find(x=>x.id===type)||{}).name)}),el("span",{text:l?"This is in Shows already. What you filled in or added there stays, and what you took out stays out unless you tick it.":"Untick what you don't want in the playlist."})])); if(!plan.items.length) view.append(el("div",{class:"sh-empty",text:"This plan has nothing in it yet."}));
+      rows.forEach(r=>{ const it=r.it, n=r.p?shSlideCount(r.p):r.make?r.make.groups.reduce((a,g)=>a+g.slides.length,0):0, said=r.as==="mine"?"Filled in"+(r.p||r.was.name?": "+shCut(r.p?r.p.name:r.was.name,40):""):r.as==="gap"&&r.song?"No words there: to fill in":r.as==="new"?"New song, "+shN(n,"slide"):r.as==="verse"?"Reading ("+(r.p&&r.p.bib&&r.p.bib.a&&bible&&r.p.bib.a!==bible.id?r.p.name.replace(/^.*\(([^()]*)\)$/,"$1"):bible?bible.short:"")+"), "+shN(n,"slide"):r.as==="here"&&r.p.name!==it.title?"In your library as \u201c"+shCut(r.p.name,40)+"\u201d":SH_PLAN_SAYS[r.as], says=(r.fresh?"New in the plan. ":r.out?"Not in the playlist. ":"")+said+(r.own?", in its own order":""), c=el("input",{type:"checkbox","aria-label":it.title||SH_PLAN_SAYS[r.as],...(r.on?{checked:""}:{})}); c.onchange=()=>{ r.on=c.checked; sum(); }; view.append(el("label",{class:"i "+r.as,"data-as":r.as,title:r.own?"The plan's order names a part this song doesn't have, so it plays in its own order.":""},[c,el("span",{class:"nm",text:it.title||(it.song&&it.song.title)||"No name"}),el("span",{class:"w",text:says})])); }); sum(); }
+    function sum(){ const n=rows.filter(r=>r.on).length, l=mineOf(); go.disabled=!n; go.textContent=l?"Update the playlist":"Make the playlist"; go.title=l?"Bring \u201c"+l.name+"\u201d up to date with this plan":"Add this service to Shows as a playlist"; }
+    function make(){ if(!plan||!rows.some(r=>r.on)) return; const l0=mineOf(), had=shDoc.pres.length; let l=null; rows.forEach(r=>{ if(!r.stay&&(r.as==="new"||r.as==="here")){ const p=planMatch(shDoc.pres,r.it.song||{title:r.it.title}); if(p){ r.as="here"; r.p=p; } } });
+      const did=shEdit(()=>{ l=l0&&shDoc.playlists.find(x=>x.id===l0.id)||null; const items=planBuild(rows,shDoc,l?l.items:null); const seen=plan.items.map(i=>i.id); if(l){ l.items=items; l.pco={t:kind,p:plan.id,seen}; } else { l={id:shId("l"),name:planName(plan,(types.find(x=>x.id===kind)||{}).name),folder:"",pp:null,pco:{t:kind,p:plan.id,seen},items}; shDoc.playlists.push(l); } });
+      if(!shSaveNow()){ if(did) shUndo(false); shToast("There is no room on this computer to keep this service, so nothing was added.",{warn:true}); return; }
+      const fresh=shDoc.pres.length-had, gaps=l.items.filter(x=>x.kind==="placeholder").length; dlg.close(); shUI.tab="playlists"; shUI.list=shUI.mid=l.id; shSaveUI(); shRender(); shToast(!did?"\u201c"+shCut(l.name,60)+"\u201d is up to date. Nothing in the plan has changed.":(l0?"Brought \u201c":"Made \u201c")+shCut(l.name,60)+(l0?"\u201d up to date.":"\u201d.")+(fresh?" "+shN(fresh,"new presentation")+" in your library.":"")+(gaps?" "+shN(gaps,"item")+" to fill in.":""),{undo:did}); }
+    body.append(el("div",{class:"sh-empty",text:"One moment\u2026"})); const t0=tk; shPlanAsk("").then(j=>{ if(t0!==tk) return; org=j.org; if(j.on) start(); else connect(""); },err=>{ if(t0===tk) bad(body,err,()=>{ dlg.close(); shPlanDialog(from); }); });
   }
   function shPPImportDialog(){
     const c=(preview&&preview.conn)||{};

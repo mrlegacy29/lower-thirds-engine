@@ -295,6 +295,107 @@ const NET_LATE = 4000;                             // ms: a tap older than this 
 const NET_PP = /^\/v1\/(status\/(slide|layers)|presentation\/(active|slide_index)|timers\/current)$/;   // all an output page asks ProPresenter; every one only reads
 const NET_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
+/* ----- Planning Center: this church's service plans, read only -----------------
+   Planning Center gives each account a token of its own: a Client ID (or Application ID) and a Secret, made on
+   its site by the person who types them here. They are tried once, then kept in planning.json in
+   the app's data folder on this computer. They are never given back to a page, never synced, and
+   never sent anywhere but Planning Center's own address (no redirect is followed).
+   A page can ask four things and nothing else: is there a token, the kinds of service, one kind's
+   plans, one plan. Every one of them is a GET there: nothing in Planning Center is changed. */
+const PLAN_URL = "https://api.planningcenteronline.com/services/v2/", PLAN_ID = /^\d{1,20}$/, PLAN_KEY = /^[\x21-\x7e]{8,200}$/;
+function createPlanning(o) {
+  const base = o.url && /^http:\/\/127\.0\.0\.1:\d+\//.test(o.url) ? o.url : PLAN_URL;      // (the tests' own server)
+  const say = (m, status, more) => Object.assign(new Error(m), { status }, more);
+  let key;                                 // {id, secret, org}, or null: read once
+  function saved() {
+    if (key !== undefined) return key;
+    try { const j = JSON.parse(fs.readFileSync(o.file, "utf8")); key = j && PLAN_KEY.test(j.id) && PLAN_KEY.test(j.secret) ? { id: j.id, secret: j.secret, org: String(j.org || "").slice(0, 200) } : null; }
+    catch (e) { key = null; }
+    return key;
+  }
+  async function keep(k) {
+    await fs.promises.mkdir(path.dirname(o.file), { recursive: true });
+    const tmp = o.file + ".tmp-" + process.pid + "-" + Date.now();
+    try { await fs.promises.writeFile(tmp, JSON.stringify(k), { mode: 0o600 }); await fs.promises.rename(tmp, o.file); }
+    catch (e) { await fs.promises.unlink(tmp).catch(() => {}); throw say(e.code === "ENOSPC" ? "this computer's disk is full" : "it couldn't be kept on this computer", 500); }
+    key = k;
+  }
+  const get = (at, k) => new Promise((resolve, reject) => {
+    const t = new url.URL(base + at), mod = t.protocol === "https:" ? require("https") : http;
+    const rq = mod.get(t, { headers: { "User-Agent": "LowerThirdsEngine", Accept: "application/json", Authorization: "Basic " + Buffer.from(k.id + ":" + k.secret).toString("base64") }, timeout: 20000 }, (r) => {
+      const parts = []; let n = 0;
+      r.on("data", (c) => { n += c.length; if (n > 12e6) { rq.destroy(); return reject(say("that plan is bigger than this can read", 502)); } parts.push(c); });
+      r.on("aborted", () => reject(say("the answer was cut off", 502))); r.on("error", reject);
+      r.on("end", () => {
+        const c = r.statusCode;
+        if (c === 401) return reject(say("Planning Center doesn't know that Client ID and Secret", 401, { key: true }));
+        if (c === 403) return reject(say("that Planning Center account isn't allowed to see Services", 403));
+        if (c === 404) return reject(say("that isn't in Planning Center any more", 404));
+        if (c === 429) return reject(say("Planning Center asked for a short wait. Try again in a minute", 429, { wait: Math.min(20, Math.max(1, +r.headers["retry-after"] || 5)) }));
+        if (c !== 200) return reject(say("Planning Center answered " + c + ". Try again in a minute", 502));
+        try { resolve(JSON.parse(Buffer.concat(parts).toString("utf8")) || {}); } catch (e) { reject(say("Planning Center's answer couldn't be read", 502)); }
+      });
+    });
+    rq.on("timeout", () => rq.destroy(say("Planning Center stopped answering", 504)));
+    rq.on("error", (e) => reject(e.status ? e : say(/ENOTFOUND|EAI_AGAIN|ENETUNREACH|ENETDOWN|EHOSTUNREACH/.test(e.code || "") ? "there is no internet connection" : "Planning Center couldn't be reached", 502)));
+  });
+  // asked to wait, it waits once
+  const ask = (at, k) => get(at, k).catch((e) => e.wait ? new Promise((r) => setTimeout(r, e.wait * (o.second || 1000))).then(() => get(at, k)) : Promise.reject(e));
+  async function all(at, k, most) {        // a list longer than one page
+    const data = [], included = [];
+    for (let i = 0; i < most; i += 100) {
+      const j = await ask(at + (at.includes("?") ? "&" : "?") + "per_page=100&offset=" + i, k), d = Array.isArray(j.data) ? j.data : [];
+      data.push(...d); if (Array.isArray(j.included)) included.push(...j.included);
+      if (d.length < 100) break;
+    }
+    return { data, included };
+  }
+  const str = (v, n) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "").slice(0, n || 300), at = (x) => (x && x.attributes) || {};
+  const seq = (v) => (Array.isArray(v) ? v : []).map((x) => str(x, 60).trim()).filter(Boolean).slice(0, 200);
+  async function types(k) { const r = await all("service_types?order=sequence", k, 300); return r.data.filter((x) => PLAN_ID.test(x.id) && !at(x).archived_at && !at(x).deleted_at).map((x) => ({ id: String(x.id), name: str(at(x).name) || "Services" })); }
+  async function plans(k, type, past) {
+    const j = await ask("service_types/" + type + "/plans?per_page=" + (past ? 25 : 50) + "&filter=" + (past ? "past&order=-sort_date" : "future&order=sort_date"), k);
+    return (Array.isArray(j.data) ? j.data : []).filter((x) => PLAN_ID.test(x.id)).map((x) => ({ id: String(x.id), dates: str(at(x).dates), at: str(at(x).sort_date, 40), title: str(at(x).title), series: str(at(x).series_title), items: +at(x).items_count || 0 }));
+  }
+  async function plan(k, type, id) {
+    const where = "service_types/" + type + "/plans/" + id, [head, r] = await Promise.all([ask(where, k), all(where + "/items?include=song,arrangement", k, 500)]);
+    const has = new Map(r.included.map((x) => [x.type + ":" + x.id, x])), of = (x, rel, kind) => { const d = x.relationships && x.relationships[rel] && x.relationships[rel].data; return d ? has.get(kind + ":" + d.id) : null; };
+    const h = at(head.data);
+    return { id, type, dates: str(h.dates), at: str(h.sort_date, 40), title: str(h.title), series: str(h.series_title), items: r.data.filter((x) => PLAN_ID.test(x.id)).sort((a, b) => (+at(a).sequence || 0) - (+at(b).sequence || 0)).map((x) => {
+      const a = at(x), s = of(x, "song", "Song"), v = of(x, "arrangement", "Arrangement"), own = seq(a.custom_arrangement_sequence);
+      return { id: String(x.id), kind: /^(song|header|media|item)$/.test(a.item_type) ? a.item_type : "item", title: str(a.title), when: /^(pre|post)$/.test(a.service_position) ? a.service_position : "", secs: Math.max(0, +a.length || 0), about: str(a.description, 2000),
+        song: s ? { id: String(s.id), title: str(at(s).title), author: str(at(s).author, 1000), ccli: str(at(s).ccli_number, 20).replace(/\D/g, ""), copyright: str(at(s).copyright, 1000) } : null,
+        words: v ? { id: String(v.id), name: str(at(v).name), lyrics: str(at(v).lyrics, 60000), order: own.length ? own : seq(at(v).sequence) } : null }; }) };
+  }
+  function handle(req, res, p, gate) {
+    if (p !== "/planning" && p.indexOf("/planning/") !== 0) return false;
+    const json = (code, obj) => { gate.cors(res, req); res.writeHead(code, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); return true; };
+    if (!gate.allowed(req)) { gate.deny(res, "cross-origin use of Planning Center"); return true; }
+    const fail = (e) => { if (e.key && p !== "/planning") return json(401, { ok: false, key: true, error: e.message }); json(e.status || 500, { ok: false, error: e.status ? e.message : "something went wrong" }); };
+    if (p === "/planning" && req.method === "GET") { const k = saved(); return json(200, { ok: true, on: !!k, org: k ? k.org : "" }); }
+    if (p === "/planning" && req.method === "DELETE") { fs.promises.unlink(o.file).catch((e) => { if (e.code !== "ENOENT") throw say("it couldn't be taken off this computer", 500); }).then(() => { key = null; json(200, { ok: true }); }).catch(fail); return true; }
+    if (p === "/planning" && req.method === "POST") {
+      const parts = []; let n = 0, over = false;
+      req.on("data", (c) => { n += c.length; if (n > 4096) { if (!over) { over = true; parts.length = 0; json(413, { ok: false, error: "too long" }); } return; } parts.push(c); });
+      req.on("end", () => {
+        if (over) return; let b; try { b = JSON.parse(Buffer.concat(parts).toString("utf8")); } catch (e) { return json(400, { ok: false, error: "bad request" }); }
+        const k = { id: String((b && b.id) || "").trim(), secret: String((b && b.secret) || "").trim(), org: "" };
+        if (!PLAN_KEY.test(k.id) || !PLAN_KEY.test(k.secret)) return json(400, { ok: false, error: "that doesn't look like a Client ID and a Secret. Copy each one whole" });
+        ask("", k).then((j) => { k.org = str(at(j.data).name); return keep(k); }).then(() => json(200, { ok: true, on: true, org: k.org })).catch(fail);
+      });
+      return true;
+    }
+    const m = /^\/planning\/(types|plans|plan)$/.exec(p); if (!m) return json(404, { ok: false, error: "not found" });
+    if (req.method !== "GET") return json(405, { ok: false, error: "GET only" });
+    const k = saved(), q = url.parse(req.url, true).query, type = String(q.type || ""), id = String(q.id || "");
+    if (!k) return json(401, { ok: false, key: true, error: "Planning Center isn't connected on this computer" });
+    if ((m[1] !== "types" && !PLAN_ID.test(type)) || (m[1] === "plan" && !PLAN_ID.test(id))) return json(400, { ok: false, error: "bad request" });
+    (m[1] === "types" ? types(k).then((l) => ({ types: l })) : m[1] === "plans" ? plans(k, type, q.past === "1").then((l) => ({ plans: l })) : plan(k, type, id).then((x) => ({ plan: x }))).then((x) => json(200, Object.assign({ ok: true }, x))).catch(fail);
+    return true;
+  }
+  return { handle };
+}
+
 /* o: file (remote.json), page (the phone's page), host (what to listen on), route (the relay's own
    answers, for the few things a screen loads), readHtml, buildId, port() of the relay, program(),
    show(), consoles() (their open event streams) */
@@ -568,6 +669,7 @@ function createServer(htmlFile, opts) {
   const remote = createNet({ file: opts.remoteFile || path.join(path.dirname(bin.dir), "remote.json"), page: path.join(PACK_ROOT, "overlays", "remote", "index.html"),
     host: opts.netHost || process.env.LT_NET_HOST || "", route: (req, res) => route(req, res), readHtml, buildId, port: () => { const a = server.address(); return (a && a.port) || 0; },
     ping: opts.netPing, program: () => programConfig, show: () => showState, consoles: () => [...sseClients].filter((c) => c._role === "console") });
+  const planning = createPlanning({ file: opts.planningFile || path.join(path.dirname(bin.dir), "planning.json"), url: opts.planningUrl, second: opts.planningSecond });
   const bibles = createBibles({ packRoot: PACK_ROOT, dir: opts.biblesDir || path.join(path.dirname(bin.dir), "bibles"), url: opts.biblesUrl });
 
   // A short hash of the lt.html being served, recomputed only when the file changes.
@@ -1136,6 +1238,7 @@ function createServer(htmlFile, opts) {
     if (own) cors(res, req);
     if (bin.handle(req, res, u, { cors, deny, read: own ? () => true : proxyAllowed, write: proxyAllowed })) return;
     if (bibles.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
+    if (planning.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     /* ----- bundled packs ---------------------------------------------------------
        Seasonal packs ship inside the app: looks/<pack>/*.json (load straight into
        Preview) and overlays/<pack>/* (whole OBS scenes: frames, slates, snow). Serving

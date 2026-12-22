@@ -109,8 +109,18 @@ very first setup, on Windows. They are done. Don't follow them.
   slides in all. A computer still on 1.45 or older doesn't know these
   parts and shows an imported slide's title and words twice: update both.
   **Not tried yet with a file made by someone at the church.**
+- **1.47.0 is the second part of stage 8: Planning Center.** `createPlanning` in `relay.js` is the only thing
+  that talks to it: four questions (is there a token, the kinds of service, a kind's plans, one plan),
+  all GETs, no redirect followed, the token kept in `planning.json` and never given to a page. In
+  `lt.html`, `planRows` says what each item becomes and `planBuild` makes the playlist's items; a
+  playlist, its items and a song remember where they came from (`pco`), which is how an update finds
+  them. An item also keeps what the plan put there (`pcoRef`, `pcoArr`, `pcoIs`: the presentation, the
+  order, the song or passage) and the playlist what the plan has offered (`pco.seen`): that is how an
+  update tells what was changed here by hand, and leaves it alone. Tests use `fake_planning.js`, a stand-in that answers the way Planning Center's documentation
+  says. **Not tried yet with a real Planning Center account.**
 - **What is left**, one release each:
-  Planning Center and more Bibles; timelines, Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
+  more Bibles (ESV by its own service; NIV, NLT, NASB and CSB through API.Bible: the NLT's own service
+  closes on January 1, 2027); timelines, Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of
   main". They aren't: each is exactly a pull request that was squash-merged (checked one by one).
@@ -163,7 +173,7 @@ npm test
 
 - `sdi_test` **always fails** on a Mac: "the vendored macadam bridge is loadable". That file is
   a Windows program (`vendor/macadam`). The Windows build runs it.
-- Everything else passes (82 suites, 22 December 2026). Any *other* failure is yours.
+- Everything else passes (83 suites, 22 December 2026). Any *other* failure is yours.
 - `big_look_test` used to pass and fail by turns: it gave a 9 MB look 120 ms to be read. It now
   waits for the look itself, up to 5 seconds.
 

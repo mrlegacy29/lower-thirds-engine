@@ -464,7 +464,7 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
 - **Library and Playlists** (left): folders and playlists on top, what is in the chosen one
   under them, and a search box at the foot. **+** makes a new presentation, turns pasted
   lyrics into slides, imports PowerPoint and song files (below), or brings presentations, playlists and themes over from ProPresenter
-  (you tick what comes; importing again updates them in place). Drop a presentation on a
+  (you tick what comes; importing again updates them in place). A service from **Planning Center** (below) becomes a playlist. Drop a presentation on a
   folder to move it, or on a playlist to add it. Hold it there to choose its place.
 - **The middle**: click a playlist and the whole service is there from top to bottom, with its
   headers, media cues and placeholders. Click a slide and it is on air. The strip under it
@@ -734,6 +734,36 @@ press **Open** in the message when you are ready.
 
 The pictures go into the Media bin, in a folder with the file's name, and sync the way the rest of the
 bin does. **Cancel** takes out again what this import brought, and nothing else. Nothing is sent anywhere to be converted: the files are read on this computer.
+
+### Planning Center: a planned service becomes a playlist
+
+Press **+** beside **Playlists** and choose **From Planning Center…**. The first time, connect it:
+
+1. Open Planning Center's token page (the link is in the window) and sign in there.
+2. Under **Personal Access Tokens**, make a new one. Any name will do.
+3. Copy its **Client ID** (also called Application ID) and its **Secret** into the two boxes, and
+   press **Connect**.
+
+Then pick the kind of service and the date. The window says what each item becomes before anything
+is made, and you can untick what you don't want:
+
+| In the plan | In the playlist |
+|---|---|
+| A header | A header |
+| A song that is in your library | That song, in the plan's order. It is found by its CCLI number or its name, and its words are never changed. If the plan's order names a part your song doesn't have, it plays in its own order, and the window says so |
+| A song that isn't | A new song with the words, writer, copyright and CCLI number from Planning Center |
+| An item that names a reading, such as *Scripture Reading: Luke 2:1-14* | That passage, in the Bible chosen under **Bible** |
+| Anything else (countdown, message or sermon, a song with no words there) | A gap with its name, to fill in with **Choose a presentation** |
+
+**When the plan changes**, right-click the playlist and choose **Update from Planning Center…**. The
+order and the new items come in; the window marks what is new. What you filled in stays, even when
+the item was renamed over there, and so do the orders you chose, the Bible its readings are in, and
+anything you added yourself. What you took out stays out unless you tick it again. One **Undo**
+takes a whole import back.
+
+It only reads: nothing in Planning Center is ever changed. The Client ID and Secret stay on this
+computer and are only sent to Planning Center. They aren't in Cloud sync, so connect each computer you
+plan on. **Disconnect**, in the same window, forgets them.
 
 ### The console's side panel: three tabs
 
