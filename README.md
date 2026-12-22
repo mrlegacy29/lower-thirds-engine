@@ -633,24 +633,29 @@ The graphics reach OBS through the Browser source, as ever. This is the other ha
 here. In Shows, open the **OBS** tab (at the right). Once, in OBS: **Tools** → **WebSocket Server
 Settings**, tick **Enable WebSocket server**, press **Show Connect Info** and copy the password. Put it
 in the tab and press **Link**. From then on it links by itself. It needs OBS 28 or later. OBS on
-another computer works too: type its address under **Computer**.
+another computer works too: type its address under **Computer** (scenes, the stream and recording; for
+graphics in that OBS, run this app on that computer).
 
 - **Go live** and **Record**, each with how long it has been running. Starting and ending the stream
   ask first; recording doesn't.
-- **Scenes**: the red one is on air, a click goes to another. In OBS's Studio Mode the green one is
-  OBS's own preview.
-- **In this scene**: every source in it, with an eye to show or hide it.
+- **Scenes**: the red one is on air, a click goes to another, and the one OBS is on its way to blinks.
+  Clicking back before it gets there works. In OBS's Studio Mode the green one is OBS's own preview.
+- **In this scene**: every source in it, those in a group under the group, each with an eye to show or
+  hide it. In Studio Mode OBS keeps a copy of the scene on air, so a change isn't seen until the scene
+  is sent again: the tab says so and has a button for it, **Send it again**.
 - **OBS doesn't have the graphics yet** → **Add them** puts this app's Browser source over everything
   in the scene on air, filling the picture. In another scene it adds the same source, not a second
   one. The bar at the top of the app offers the same.
 - **Reload the graphics** is Refresh, without going to OBS.
 - A **macro** can go to a scene, show or hide a source, and start or stop the recording (**Add a step**
   → **OBS**). And a scene can run a macro: the **⋯** on the scene, then the macro. It runs when
-  someone changes to that scene in OBS, not when this app did it.
+  someone changes to that scene in OBS, not when this app did it. A scene or a source renamed in OBS
+  keeps its macros; a scene that isn't there any more is listed with what it ran.
 
 While OBS streams or records, a red light with the time sits in the header, on every page. It turns
-amber and says so when the stream loses its connection, or when more than 2% of the picture isn't
-getting through.
+amber and says so when the stream loses its connection, when more than 2% of the picture isn't getting
+through, or when OBS stops answering while it was live (**OBS LINK LOST**: it may well still be
+streaming). A stream that doesn't start, or stops without being stopped here, is said as well.
 
 The password, the address and which scene runs which macro stay on this computer. They are not in
 Cloud sync.

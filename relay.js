@@ -807,6 +807,15 @@ function createServer(htmlFile, opts) {
       });
       return;
     }
+    // Is this address this computer's own? OBS shows the one it has on the network, and it is
+    // copied from there into the link even when OBS runs right here.
+    if (p === "/self" && req.method === "GET") {
+      const h = String(u.query.host || "").toLowerCase().replace(/^\[|\]$/g, ""), me = os.hostname().toLowerCase();
+      const self = /^(localhost|::1|127(\.\d+){3})$/.test(h) || (!!h && (h === me || h === me.replace(/\.local$/, "") || h === me.replace(/\.local$/, "") + ".local")) ||
+        Object.values(os.networkInterfaces()).some(l => (l || []).some(a => String(a.address).toLowerCase() === h));
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      return res.end(JSON.stringify({ self }));
+    }
     // Lightweight health probe for the console: how many outputs (OBS browser
     // sources / output tabs) are actually subscribed right now.
     if (p === "/status" && req.method === "GET") {
