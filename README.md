@@ -490,13 +490,15 @@ behind it. Each stays up until you take it down, whatever the others do.
   it up or takes it down. Its place and size are under the tiles, and **Design in Builder** gives
   you every control Builder has.
 - **Announcements**: under **Presentation**, set **Goes to** to Announcements. Its slides then
-  cover the slide instead of replacing it. Take them down and the slide is still there.
+  cover the slide instead of replacing it, in a lower third as well as full screen. Take them
+  down and the slide is still there, and the arrow keys go on from it.
 - **Media**: click a picture or video in the drawer and it is up behind the words. Right-click it
-  for **Play it in front, once** (a welcome or a bumper video: the words come down, and the next
-  slide takes it away), to make it a prop, or to add it to a playlist. Drag one onto a playlist or
+  for **Play it in front, once** (a welcome or a bumper video: the words and any announcement
+  come down, and the next slide takes it away, ProPresenter's too), to make it a prop, or to add it to a playlist. Drag one onto a playlist or
   a slide. **Import**, or drop files on the drawer, to add more.
 
-Props and messages go straight to the screens, even when a click on a slide goes to Preview.
+Props and messages go straight to the screens, even when a click on a slide goes to Preview,
+and one that is up can be corrected: the fix goes out as you type.
 
 Drag the edges of the side columns to make them wider or narrower. Double-click an edge to put
 it back. The words of the slide that is on air can be corrected while it is up, and the fix
@@ -508,12 +510,13 @@ keys keep going through the playlist.
 | → or Space, ← | Next slide, previous slide (on into the next item of a playlist) |
 | V, C, B, 1, 2… | Jump to that group: the key is under its first slide |
 | F2, F3, F1 | Take down the slide, its background, everything |
-| F4, F6, F7 | Take down the props, the messages, the announcement (a key you have given to another clear in Setup stays with that one) |
+| F4, F6, F7 | Take down the props, the messages, the announcement (a key you have given to another clear in Setup stays with that one). All of these work while you type |
 | Ctrl/⌘+F | Find a presentation |
 | Ctrl/⌘+Z | Undo a change to the library (never what is on air) |
 
 Shows and ProPresenter share the screen: whichever moved last is on air. A message, a prop
-or audio in ProPresenter doesn't count as moving; a new slide, or a clear, does. Opening the
+or audio in ProPresenter doesn't count as moving; a new slide, or a clear, does. Clear All in
+ProPresenter takes down everything from Shows too: props, messages, announcement and media. Opening the
 console again in the middle of a song keeps its place.
 
 **Screens** (at the right of the toolbar) says what each output shows: OBS, a projector

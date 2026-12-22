@@ -9,6 +9,8 @@
 //   - props and messages: up, down, edited while up, deleted while up, Undo, designed in Builder;
 //   - a restart puts back what was up; a library from an older version reads unchanged, and an
 //     older computer's copy in the cloud doesn't wipe the props and messages;
+//   - ProPresenter with the air already: its Clear All, its next slide; the words in a lower third;
+//   - what the outputs are SENT (the last POST), not only what the console thinks is up;
 //   - a video in front: the words come down, the next slide takes it away;
 //   - the media drawer: folders, search, a click, Preview, dragging to a playlist and a slide.
 const fs = require('fs'), path = require('path');
@@ -197,6 +199,75 @@ const page = (ui, doc, o) => boot(Object.assign({ 'pplt.shows.v1': doc || DOC(),
   tab('props'); ok('dropped on the Props tab it becomes a prop', drag(media()[2], D.querySelector('.sh-looks')) && (await sleep(20), (p => p.length === 3 && p[2].name === 'Church logo')(T.doc().props)));
   click(all('.sh-binh .sh-ib')[0]); await sleep(20); ok('the x hides it, and it stays hidden', !$('shBin').classList.contains('open') && T.ui().bin === false);
   W.close();
+
+  /* ---- what the outputs are sent, and ProPresenter with the air ---- */
+  { const L1 = { id: 'l1', name: 'Sunday', items: [{ id: 'j1', kind: 'pres', ref: 'pn' }, { id: 'jv', kind: 'media', name: 'Welcome', media: { src: '/bin/w.mp4', type: 'video', fg: true, loop: false } }, { id: 'j2', kind: 'pres', ref: 'pa' }, { id: 'j3', kind: 'media', name: 'Pic', media: { src: '/bin/p.jpg', type: 'image' } }] };
+    const { W, D, posts } = page({ tab: 'library', pres: 'pa', insp: 'msgs', bin: true }), T = W.ltShows, $ = (id) => D.getElementById(id); await sleep(450);
+    const sent = () => posts[posts.length - 1], hit = (k, t) => { const e = new W.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }); (t || D.body).dispatchEvent(e); return e; };
+    const say = (o) => { o = o || sent(); return [o.slide && o.slide.text, o.ann && o.ann.text, o.bg && o.bg.src].map(x => x || '-').join(' / '); };
+    const type = (id, v) => { const n = $(id); n.focus(); n.value = v; n.dispatchEvent(new W.Event('input', { bubbles: true })); return n; };
+    const row = (n) => D.querySelectorAll('#shMsgsList .sh-msgr')[n], reset = async (doc) => { T.clear('all'); await sleep(10); if (doc) { T.set(doc); await sleep(10); } };
+    T.go('pa', 0); await sleep(20); click(row(0)); await sleep(20); let n = posts.length; const ta = type('shMsgText', 'Red Honda, lights on'); await sleep(400);
+    ok('a message corrected while it is up is sent to the screens', posts.length > n && sent().msgs[0].text === 'Red Honda, lights on');
+    hit('F6', ta); await sleep(20); ok('F6 works while typing in its box, as F1 and F2 do', !sent().msgs.length);
+    T.toggle('msgs', 'g1', true); T.toggle('props', 'o2', true); await sleep(20); n = posts.length; const there = T.doc(); there.props[1].text = 'Phones off'; T.sync(there); await sleep(450);
+    ok('a prop another computer changed is sent as well', posts.length > n && sent().props[0].text === 'Phones off', JSON.stringify(sent().props));
+    $('shMsgText').focus(); const gone = T.doc(); gone.msgs = gone.msgs.filter(m => m.id !== 'g1'); T.sync(gone); await sleep(400);
+    ok('a message deleted on another computer comes down, and its box closes', !sent().msgs.length && ![...D.querySelectorAll('#shMsgText')].some(t => /Red Honda/.test(t.value)) && T.toggle('msgs', 'g1', true) === false);
+
+    const on = { layers: { slide: true }, allOff: false, group: '', label: '' }, off = { layers: { slide: false, media: false }, allOff: true };
+    await reset(DOC()); T.pp('PP verse 1', true, false, on); await sleep(20); T.pp('PP verse 2', true, false, on); T.toggle('props', 'o1', true); T.toggle('msgs', 'g2', true); T.go('pn', 0); T.bg({ src: '/bin/p.jpg', type: 'image' }); await sleep(20);
+    T.pp('PP verse 3', true, false, on); await sleep(20); ok('ProPresenter\'s next slide leaves the layers up', T.src() === 'pp' && !!sent().ann && sent().props.length === 1 && !!sent().bg, say());
+    T.pp('', false, true, off); await sleep(30); ok('...its Clear All takes them all down, with ProPresenter on air', !sent().ann && !sent().props.length && !sent().msgs.length && !sent().bg && !T.onStage().ids.length, JSON.stringify(T.onStage().ids));
+    T.toggle('props', 'o1', true); await sleep(20); T.pp('', false, true, off); await sleep(20); ok('...once: a prop put up while it stays cleared is left alone', sent().props.length === 1);
+    T.pp('PP verse 4', true, false, on); await sleep(20); T.bg({ src: '/bin/w.mp4', type: 'video', fg: true, loop: false }); await sleep(20); const f1 = T.onStage().ids.find(i => /^sh:bg:/.test(i));
+    await sleep(5); T.bg({ src: '/bin/w.mp4', type: 'video', fg: true, loop: false }); await sleep(20); const f2 = sent(); ok('the same video in front again starts again', f1 && f2.bg.n > 0 && !!T.onStage().ids.find(i => /^sh:bg:/.test(i) && i !== f1), f1 + ' ' + T.onStage().ids);
+    T.pp('PP verse 5', true, false, on); await sleep(30); ok('...and ProPresenter\'s next slide takes it away', T.src() === 'pp' && !sent().bg, say());
+
+    // the arrow keys after an announcement
+    await reset(DOC()); T.open('pa'); T.go('pa', 1); T.open('pn'); T.go('pn', 0); await sleep(20); hit('F7'); await sleep(20); hit('ArrowRight'); await sleep(20);
+    ok('the announcement taken down, the arrow keys go on with the song', say() === 'verse three / - / -', say());
+    await reset(); T.go('pa', 1); T.go('pn', 0); await sleep(20); hit('F7'); T.open('pa'); await sleep(20); hit('ArrowRight'); await sleep(20); ok('...from where it was, opened again or not', say() === 'verse three / - / -', say());
+    await reset(Object.assign(DOC(), { playlists: [L1] })); T.open('pn', { list: 'l1', item: 'j1' }); await sleep(20); const walk = []; for (let i = 0; i < 7; i++) { hit('ArrowRight'); await sleep(20); walk.push(say()); }
+    ok('a playlist goes from announcements to the welcome video to the song, one at a time', walk.join(' | ') === '- / Potluck Sunday / - | - / Youth group Friday / - | - / - / /bin/w.mp4 | verse one / - / - | verse two / - / - | verse three / - / - | verse three / - / /bin/p.jpg', walk.join(' | '));
+    await reset(Object.assign(DOC(), { playlists: [{ id: 'l1', name: 'S', items: [L1.items[0], L1.items[2]] }] })); T.open('pn', { list: 'l1', item: 'j1' }); T.go('pn', 1, { list: 'l1', item: 'j1' }); await sleep(20); hit('ArrowRight'); await sleep(20); ok('...and straight to the song: it isn\'t left hidden under the announcement', say() === 'verse one / - / -', say());
+    T.go('pn', 0); await sleep(10); T.clear('slide'); T.go('pa', 0); await sleep(20); ok('a slide clicked under an announcement leaves it up, and says so', say() === 'verse one / Potluck Sunday / -' && /still up, over this slide/.test(D.body.textContent), say());
+
+    // Preview, then Take
+    const seg = (i) => click(D.querySelectorAll('#shRun .seg button')[i]), vid = () => ({ src: '/bin/w.mp4', type: 'video', fg: true, loop: false }), take = () => T.take();
+    await reset(Object.assign(DOC(), { playlists: [L1] })); T.open('pa'); seg(1); T.go('pa', 0); T.picked(vid()); await sleep(20); take(); await sleep(20); ok('words waiting, then a video in front: Take plays the video alone', say() === '- / - / /bin/w.mp4', say());
+    T.picked(vid()); T.go('pa', 1); await sleep(20); take(); await sleep(20); ok('...the other way round, the words', say() === 'verse two / - / -', say());
+    T.go('pn', 0); take(); await sleep(20); ok('an announcement over it', say() === 'verse two / Potluck Sunday / -', say()); seg(0); await reset();
+
+    // where it goes, changed while it is up
+    T.go('pn', 0); await sleep(20); T.open('pn'); await sleep(20); click(D.querySelector('#shInsp [data-tab="pres"]')); await sleep(20); const dest = (v) => { const d = $('shDest'); d.value = v; d.dispatchEvent(new W.Event('change', { bubbles: true })); };
+    dest(''); await sleep(30); ok('"Goes to" changed to Slide while it is up: it goes along', say() === 'Potluck Sunday / - / -', say());
+    dest('ann'); await sleep(30); ok('...and back', say() === '- / Potluck Sunday / -', say()); await reset();
+
+    // the drawer
+    const tiles = () => [...D.querySelectorAll('#shBinGrid .sh-m')], t0 = tiles()[1]; T.binSaved(); await sleep(120); ok('the drawer keeps its tiles when the bin is saved again', tiles()[1] === t0 && tiles().length === 4);
+    const clip = (n) => ({ src: '/bin/' + n + '.mp4', type: 'video', name: n }), pack = (n) => { let done; const p = new Promise(r => { done = r; }); T.binUse({ name: n, pm: {} }, p); return () => { done(clip(n)); return sleep(20); }; };
+    await reset(DOC()); let here = pack('star'); await here(); ok('a pack\'s video goes up when its download ends', say() === '- / - / /bin/star.mp4', say());
+    await reset(); here = pack('star'); T.go('pa', 0); await sleep(10); await here(); ok('...but not over a slide put up while it came down: it asks for another click', say() === 'verse one / - / -' && /star.? is here now/.test(D.body.textContent), say());
+    await reset(); T.go('pa', 0); here = pack('star'); T.clear('all'); await sleep(10); await here(); ok('...nor after a clear', say() === '- / - / -', say());
+    await reset(); here = pack('star'); const second = pack('snow'); await second(); await here(); ok('...and of two, the one clicked last', say() === '- / - / /bin/snow.mp4', say());
+    await reset(); T.pp('PP verse 6', true, false, on); await sleep(20); here = pack('star'); T.pp('PP verse 7', true, false, on); await sleep(10); await here(); ok('...nor once ProPresenter has moved on', !sent().bg, say());
+
+    // away in Builder and back: other media, other keys
+    const view = (v) => { click(D.querySelector('[data-view="' + v + '"]')); return sleep(60); }; await view('builder'); const bin = JSON.parse(JSON.stringify(BIN)); bin.items.push({ id: 'm5', file: F.sky, name: 'New picture', kind: 'image', bytes: 10, added: 9 }); T.binSaved(bin); await sleep(20); await view('shows');
+    ok('media added in Builder is in the drawer on the way back', tiles().length === 5 && /New picture/.test($('shBinGrid').textContent), tiles().length);
+    ok('F3 clears the media', /F3/.test($('shClrMedia').textContent)); await view('builder'); W.localStorage.setItem('pplt.clearkey.v1', JSON.stringify({ key: 'F3', on: true })); await view('shows');
+    ok('...unless F3 has been given to another clear in Setup: its button says so', !/F3/.test($('shClrMedia').textContent), $('shClrMedia').textContent);
+    W.close(); }
+  { // a look whose lower third takes the words, on the usual "auto" screen
+    const look = W0 => { const c = W0.eval('defaultConfig()'); c.elements = c.elements.filter(e => e.type === 'scripture').slice(0, 1).map(e => { e.source = { kind: 'live', requireRef: false }; e.visible = true; e.vis = 'auto'; return e; }); return JSON.stringify(c); };
+    const a = page(null, null); await sleep(450); const cfg = look(a.W); a.W.close(); const doc = DOC(); doc.screens = [{ id: 'main', show: { lower: true, slides: 'auto', media: true } }];
+    const { W, D } = boot({ 'pplt.shows.v1': doc, 'pplt.view.v1': '"shows"', 'pplt.program.v2': cfg, 'pplt.preview.v2': cfg }), T = W.ltShows; await sleep(500);
+    const lower = () => T.onStage().look.length; T.go('pa', 0); await sleep(700); const before = lower(), own = T.onStage().ids.join();
+    T.go('pn', 0); await sleep(900); const during = lower(); T.clear('ann'); await sleep(700);
+    ok('an announcement stands in for the words of a lower third too, and they come back', before === 1 && !own && during === 0 && lower() === 1, [before, own, during, lower()].join(' '));
+    T.pp('Romans 8:28 And we know', true, false, { layers: { slide: true }, allOff: false }); await sleep(600); const pb = lower(); T.go('pn', 0); await sleep(900);
+    ok('...ProPresenter\'s as well', pb === 1 && lower() === 0, pb + ' ' + lower()); W.close(); }
 
   /* ---- a restart, a library from before, and an older computer in the cloud ---- */
   const last = { v: 1, seq: 5, at: Date.now(), src: 'shows', ev: 'top', slide: { id: 'a2', text: 'verse two', theme: '' }, bg: null, ann: { id: 'n2', text: 'Youth group Friday', theme: '' }, props: [DOC().props[0]], msgs: [DOC().msgs[1]], themes: {}, screens: DOC().screens,

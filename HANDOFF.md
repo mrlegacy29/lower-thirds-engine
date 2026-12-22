@@ -19,7 +19,13 @@ very first setup, on Windows. They are done. Don't follow them.
 - **1.38.0 is stage 1 of making Shows a full replacement for ProPresenter 7** (asked for on
   21 December 2026): ProPresenter's page layout, a playlist shown end to end, three slide views,
   clear buttons, and the saved looks as one-tap tiles. **Showcaller and Simple are gone**, at the
-  owner's request. Still to come, one release each: separate layers with a media drawer; Bibles;
+  owner's request.
+- **1.39.0 is stage 2**: the layers (messages, props, announcements, slide, media) with a clear for
+  each, and the media drawer along the foot of Shows. A fresh-eyes review found 17 faults before it
+  went out; 16 are fixed and tested. The one left: a prop made from a look with a picture embedded in
+  it (not in the Media bin) sends that picture again with every slide. It works, only heavier than it
+  should be. Sort it out with the slide editor.
+- **What is left**, one release each: Bibles;
   timers, messages, props, macros and audio; stage and lobby screens; a full slide editor; a
   two-way OBS link and phone control; PowerPoint, Planning Center and SongSelect; timelines,
   Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
