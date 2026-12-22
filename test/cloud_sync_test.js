@@ -102,10 +102,10 @@ function memStorage(seed) {
   return { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; },
            clear: () => { for (const k in mem) delete mem[k]; }, key: i => Object.keys(mem)[i] || null, get length() { return Object.keys(mem).length; }, _mem: mem };
 }
-function boot(S, name, seed, url) {
+function boot(S, name, seed, url, page) {
   const st = memStorage(seed);
   const log = { other: [] };
-  const dom = new JSDOM(html, {
+  const dom = new JSDOM(page || html, {
     url: url || 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
     beforeParse(w) {
       Object.defineProperty(w, 'localStorage', { configurable: true, get: () => st });
@@ -595,6 +595,64 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     await sleep(60); await sync(b); await sync(b);
     ok('restarted with an older copy than it had sent: the cloud\'s newer one comes down, not the old one up', onServer() === 'After' && b.W.ltShows.doc().pres[0].name === 'After', onServer() + ' / ' + b.W.ltShows.doc().pres[0].name);
     b.W.close();
+  }
+
+  // ---------- one computer still on an older version: nothing it doesn't know is lost ----------
+  {
+    /* 1.40, as far as this goes: it saves only the parts it knows, a slide without its macro and
+       a message without its time, and says nothing about what was deleted. */
+    const swap = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('older version: ' + a.slice(0, 50) + ' x' + (s.split(a).length - 1)); return s.replace(a, () => b); };
+    let OLD = html;
+    [['const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs","timers","macros","audio"]', 'const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs"]'],
+      ['const SHOWS_LATER=["props","msgs","timers","macros","audio"]', 'const SHOWS_LATER=["props","msgs"]'],
+      ['...(typeof s.mac==="string"?{mac:shStr(s.mac,40)}:{}),', ''],
+      ['...(m.secs!=null&&+m.secs>=0?{secs:Math.min(3600,Math.round(+m.secs))}:{})}; }', '}; }'],
+      ['const o=Object.assign({},s,{gone:gone||{}}); SHOWS_LATER.forEach(k=>{ if(!(o[k]||[]).length&&(has||[]).indexOf(k)<0) delete o[k]; }); return o; }', 'return s; }'],
+      ['if(d.shows.gone&&typeof d.shows.gone==="object") out.shows.gone=showsGone(d.shows.gone,null,{});', '']].forEach(([a, b]) => { OLD = swap(OLD, a, b); });
+    const aud = 'a'.repeat(64) + '.mp3';
+    const full = JSON.stringify({ v: 1, folders: [], pres: [{ id: 'p1', name: 'Song', kind: 'song', groups: [{ id: 'g', name: '', slides: [{ id: 's1', text: 'One', mac: 'm1' }, { id: 's2', text: 'Two' }] }] }], playlists: [], themes: [],
+      props: [{ id: 'o1', name: 'Logo', text: 'LOGO' }], msgs: [{ id: 'g1', text: 'Hello', secs: 30 }], timers: [{ id: 't1', name: 'Service', secs: 300 }], macros: [{ id: 'm1', name: 'Start', steps: [{ do: 'clear', what: 'props' }] }], audio: [{ id: 'a1', name: 'Pad', file: aud }] });
+    const say = (s) => { const sl = s && s.pres && s.pres[0] && s.pres[0].groups[0].slides[0]; return !s ? 'none' : [(s.pres || []).map(p => p.name), sl && sl.mac, (s.msgs || []).map(m => m.secs), ...['timers', 'macros', 'audio', 'props'].map(k => (s[k] || []).map(x => x.name))].map(x => x == null ? '' : String(x)).join(' / '); };
+    const here = (pc) => say(pc.W.ltShows.doc()), there = (id) => say((serverDoc(S, id).data || {}).shows);
+    const edit = (pc, fn) => { const d = pc.W.ltShows.doc(); fn(d); pc.W.ltShows.set(d); return sync(pc); };
+    const ALL = (name) => name + ' / m1 / 30 / Service / Start / Pad / Logo';
+
+    const lib3 = S.makeLibrary('Two versions'), code3 = setupOf(URL0, KEY, lib3.code);
+    const booth = boot(S, 'Booth', { 'pplt.shows.v1': full }); await sleep(60); await connect(booth, code3, 'Booth');
+    ok('two versions: the newer computer\'s library is in the cloud whole', there(lib3.id) === ALL('Song'), there(lib3.id));
+    let office = boot(S, 'Office', {}, null, OLD); await sleep(60); await connect(office, code3, 'Office'); await sync(office);
+    ok('the older one joins, without what it doesn\'t know', here(office) === 'Song /  /  /  /  /  / Logo', here(office));
+    await edit(office, d => { d.pres[0].name = 'Renamed'; });
+    ok('...and its edit goes up without it', there(lib3.id) === 'Renamed /  /  /  /  /  / Logo', there(lib3.id));
+    await sync(booth);
+    ok('the newer one, with nothing unsaved, takes the edit and keeps the rest', here(booth) === ALL('Renamed'), here(booth));
+    ok('...and puts it back in the cloud', there(lib3.id) === ALL('Renamed'), there(lib3.id));
+    { const r = serverDoc(S, lib3.id).rev; await sync(office); await sync(booth); await sync(office); ok('...once: the two don\'t go on answering each other', serverDoc(S, lib3.id).rev === r, serverDoc(S, lib3.id).rev + ' / ' + r); }
+
+    // the newer one is off; the older one edits, is updated, and goes on with a library that has none of it
+    await edit(office, d => { d.pres[0].name = 'Again'; }); const mem = Object.assign({}, office.st._mem); office.W.close();
+    office = boot(S, 'Office', mem); await sleep(60); await sync(office);
+    await edit(office, d => { d.timers.push({ id: 't9', name: 'Doors', secs: 60 }); d.pres[0].name = 'Updated'; });
+    ok('updated since, with a timer of its own', there(lib3.id) === 'Updated /  /  / Doors /  /  / Logo', there(lib3.id));
+    await sync(booth);
+    ok('back on, the newer one still loses nothing, and gets the new timer', here(booth) === 'Updated / m1 / 30 / Doors,Service / Start / Pad / Logo', here(booth));
+    await sync(office); ok('...and the updated one gets all of it', here(office) === here(booth), here(office));
+
+    // what really is deleted, or taken away, stays so, on both and in the cloud
+    await edit(booth, d => { d.timers = d.timers.filter(t => t.id !== 't1'); d.audio = []; d.props = []; d.pres[0].groups[0].slides[0].mac = ''; d.msgs[0].secs = 0; }); await sync(office); await sync(booth); await sync(office);
+    const less = 'Updated /  / 0 / Doors / Start /  / ';
+    ok('a deletion travels: a timer, the last sound, the last prop, a slide\'s macro, a message\'s time', here(office) === less && here(booth) === less && there(lib3.id) === less, [here(office), here(booth), there(lib3.id)].join('  |  '));
+    await edit(office, d => { d.timers = []; }); await sync(booth); ok('...from the other one too, the last of them', here(booth) === 'Updated /  / 0 /  / Start /  / ' && there(lib3.id) === here(booth), here(booth) + '  |  ' + there(lib3.id));
+    await edit(office, d => { d.timers = [{ id: 't9', name: 'Doors', secs: 60 }]; }); await sync(booth); await sync(office);
+    ok('one brought back with Undo is back on both', here(booth) === less && here(office) === less, here(booth) + '  |  ' + here(office));
+    booth.W.close(); office.W.close();
+
+    // a prop deleted by a version that knew props but couldn't say what it deleted (1.39, 1.40)
+    const lib4 = S.makeLibrary('Props'), code4 = setupOf(URL0, KEY, lib4.code);
+    const x = boot(S, 'New', { 'pplt.shows.v1': full }); await sleep(60); await connect(x, code4, 'New');
+    const y = boot(S, 'Old', {}, null, OLD); await sleep(60); await connect(y, code4, 'Old'); await edit(y, d => { d.props = []; }); await sync(x);
+    ok('a prop deleted on the older one is deleted here, and only that', here(x) === 'Song / m1 / 30 / Service / Start / Pad / ', here(x));
+    x.W.close(); y.W.close();
   }
 
   // ---------- the OBS output page never talks to the cloud ----------

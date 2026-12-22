@@ -3511,7 +3511,7 @@ function cloudCleanDoc(d){
   // PC didn't touch the bin", NOT "the other PC emptied it": cloudMerge keeps this PC's.
   if(d.bin&&typeof d.bin==="object") out.bin=binClean(d.bin);
   // the Shows library, the same way: none at all = written by a version without Shows
-  if(d.shows&&typeof d.shows==="object"&&!Array.isArray(d.shows)){ out.shows=showsForCloud(d.shows); SHOWS_LATER.forEach(k=>{ if(!Array.isArray(d.shows[k])) delete out.shows[k]; }); }
+  if(d.shows&&typeof d.shows==="object"&&!Array.isArray(d.shows)){ out.shows=showsForCloud(d.shows); if(d.shows.gone&&typeof d.shows.gone==="object") out.shows.gone=showsGone(d.shows.gone,null,{}); SHOWS_LATER.forEach(k=>{ if(!Array.isArray(d.shows[k])) delete out.shows[k]; }); }
   const seenF=new Set(), seenP=new Set();
   (Array.isArray(d.folders)?d.folders:[]).forEach(f=>{
     if(!f||typeof f!=="object"||Array.isArray(f)||typeof f.id!=="string"||!f.id||seenF.has(f.id)) return;
@@ -3809,7 +3809,38 @@ const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs","timers
 // know it, which is not the same as having deleted everything in it
 const SHOWS_LATER=["props","msgs","timers","macros","audio"];
 function showsEmpty(){ return {v:1,folders:[],pres:[],playlists:[],themes:[],props:[],msgs:[],timers:[],macros:[],audio:[]}; }
+/* What an older version leaves out. It saves only what it knows, so its copy comes back without
+   the timers, without the macro on a slide... and once that computer is updated, its own library
+   is without them too. So what is missing is not enough to read "deleted":
+     - an entry of a part added later is only deleted when the copy SAYS so: gone, the ids that
+       were (a copy without gone is from 1.40 or before, where missing did mean deleted);
+     - a slide's macro and a message's time, taken away, stay in it as "" and 0. */
+const SHOWS_GONE=300;      // so many of each part are remembered
 function showsForCloud(d){ const n=normShows(d), o={v:1}; SHOWS_SYNCED.forEach(k=>{ o[k]=n[k]; }); return o; }
+// the ids deleted so far: was, those the library had at the last sync (B) and hasn't now, and more
+function showsGone(was,B,s,more){ const o={}; SHOWS_LATER.forEach(k=>{ const here=new Set((s[k]||[]).map(x=>x.id)), l=(g)=>g&&Array.isArray(g[k])?g[k]:[];
+    const a=[...new Set([...l(was),...l(more),...Object.keys((B&&B[k])||{})])].filter(id=>typeof id==="string"&&!here.has(id)).slice(-SHOWS_GONE); if(a.length) o[k]=a; }); return o; }
+/* M, what came of merging this computer's library (L) with the cloud's (R), with what an older
+   version left out put back. */
+function showsHeal(M,L,R){
+  if(!M||!L||!R) return M; const out=Object.assign({},M), old=!Array.isArray(R.props), byId=(a)=>new Map((a||[]).map(x=>[x.id,x]));
+  SHOWS_LATER.forEach(k=>{ const l=L[k]||[]; if(!Array.isArray(R[k])){ if(!(M[k]||[]).length&&l.length) out[k]=l; return; }
+    if(!R.gone) return; const here=byId(M[k]), gone=R.gone[k]||[], add=l.filter(x=>!here.has(x.id)&&gone.indexOf(x.id)<0); if(add.length) out[k]=(M[k]||[]).concat(add); });
+  const fill=(x,k,from)=>{ if(k in x) return x; const f=from.find(y=>y&&k in y); return f?Object.assign({},x,{[k]:f[k]}):x; };
+  const front=(m,l)=>m&&l&&l.fg&&!m.fg&&m.src===l.src?Object.assign({},m,{fg:true},l.n?{n:l.n}:{}):m;      // a video that plays in front (1.39)
+  const slides=(p)=>new Map([].concat(...((p&&p.groups)||[]).map(g=>g.slides||[])).map(s=>[s.id,s])), lp=byId(L.pres), rp=byId(R.pres);
+  out.pres=(M.pres||[]).map(p=>{ const l=lp.get(p.id), r=rp.get(p.id); if(!l) return p; const ls=slides(l), rs=slides(r);
+    const n=Object.assign({},p,{groups:(p.groups||[]).map(g=>Object.assign({},g,{slides:(g.slides||[]).map(s=>{ const a=ls.get(s.id), x=fill(s,"mac",[a,rs.get(s.id)]), b=old&&a?front(x.bg,a.bg):x.bg; return b===x.bg?x:Object.assign({},x,{bg:b}); })}))});
+    return old?fill(n,"dest",[l]):n; });
+  if(out.msgs){ const lm=byId(L.msgs), rm=byId(R.msgs); out.msgs=out.msgs.map(m=>fill(m,"secs",[lm.get(m.id),rm.get(m.id)])); }
+  if(old){ const ll=byId(L.playlists); out.playlists=(M.playlists||[]).map(p=>{ const q=ll.get(p.id); if(!q) return p; const li=byId(q.items); return Object.assign({},p,{items:(p.items||[]).map(i=>{ const a=li.get(i.id), m=a?front(i.media,a.media):i.media; return m===i.media?i:Object.assign({},i,{media:m}); })}); }); }
+  return out;
+}
+/* As it goes up: with what was deleted, and without a part this library has nothing in and the
+   cloud's copy says nothing about. This computer may only just have learned of it, and 1.39 and
+   1.40 would read the empty list as everything in theirs deleted. has: the parts the cloud's has. */
+function showsLean(s,has,gone){ if(!s) return s; const o=Object.assign({},s,{gone:gone||{}}); SHOWS_LATER.forEach(k=>{ if(!(o[k]||[]).length&&(has||[]).indexOf(k)<0) delete o[k]; }); return o; }
+const showsHas=(s)=>SHOWS_LATER.filter(k=>s&&Array.isArray(s[k]));
 function showsIndex(d){ if(!d) return null; const o={};
   SHOWS_SYNCED.forEach(k=>{ const m={}; (d[k]||[]).forEach(x=>{ if(x&&x.id) m[x.id]=cloudHash(cloudCanon(binBody(x))); }); o[k]=m; });
   return o; }
@@ -3951,9 +3982,10 @@ function createCloudSync(o){
   async function push(doc,rev){
     emit("syncing");
     await uploadMedia(doc);
+    if(doc.shows) doc=Object.assign({},doc,{shows:showsLean(doc.shows,st.has||SHOWS_LATER.filter(k=>Object.keys((st.base&&st.base.shows&&st.base.shows[k])||{}).length),st.gone=showsGone(st.gone,null,doc.shows))});
     const res=await rpc("lt_sync_put",{p_rev:rev,p_data:doc,p_by:st.device||""});
     if(!res||res.ok!==true) return false;
-    st.rev=Number(res.rev)||rev+1; st.base=cloudIndex(doc); st.by=st.device||""; save();
+    st.rev=Number(res.rev)||rev+1; st.base=cloudIndex(doc); st.has=showsHas(doc.shows); st.by=st.device||""; save();
     return true;
   }
   function localDoc(){
@@ -3975,7 +4007,8 @@ function createCloudSync(o){
     try{ return await onceBody(g,rRev,myRev); }catch(e){ touched=true; throw e; }
   }
   async function onceBody(g,rRev,myRev){
-    const L=localDoc(), dirty=!st.base||!cloudSameIndex(cloudIndex(L),st.base);
+    const L=localDoc(); if(L.shows) st.gone=showsGone(st.gone,st.base&&st.base.shows,L.shows);
+    const dirty=!st.base||!cloudSameIndex(cloudIndex(L),st.base);
     if(rRev===myRev){
       if(dirty&&!(await push(L,myRev))) return false;
       return true;
@@ -3985,7 +4018,7 @@ function createCloudSync(o){
     const row=await rpc("lt_sync_get")||{};
     const rowRev=Number(row.rev)||0;
     // an empty library (made fresh, never written): this PC's looks go up as they are
-    if(!rowRev||row.data==null){ st.rev=rowRev; st.base=null; save(); return await push(L,rowRev); }
+    if(!rowRev||row.data==null){ st.rev=rowRev; st.base=null; st.has=[]; save(); return await push(L,rowRev); }
     // Not a library at all (hand-edited)? Cleaned, it would read as "every look was
     // deleted" and the merge would empty this PC. Never merge it: write this PC's back.
     if(typeof row.data!=="object"||!Array.isArray(row.data.folders)){
@@ -3999,6 +4032,7 @@ function createCloudSync(o){
     if(!M.bin) M=Object.assign({},M,{bin:L.bin||binEmpty()});
     // the same for the Shows library
     if(!M.shows&&L.shows) M=Object.assign({},M,{shows:L.shows});
+    else if(M.shows&&L.shows) M=Object.assign({},M,{shows:showsHeal(M.shows,L.shows,R.shows)});
     await fetchMedia(M);
     const lib={folders:M.folders.map(f=>({id:f.id,name:f.name,items:f.items.map(p=>cloudUnpackMedia(p,cache))}))};
     // the operator saved something while this was downloading: start the round again
@@ -4011,7 +4045,8 @@ function createCloudSync(o){
     }
     // This PC now holds M, and R is what it was merged against, so R is the base. If the
     // push below fails (offline), the next round sees M != R and pushes it then.
-    st.rev=rowRev; st.base=cloudIndex(R); st.by=String(row.by||""); save();
+    if(M.shows) st.gone=showsGone(st.gone,null,M.shows,R.shows&&R.shows.gone);
+    st.rev=rowRev; st.base=cloudIndex(R); st.has=showsHas(R.shows); st.by=String(row.by||""); save();
     if(!cloudSameIndex(cloudIndex(M),st.base)&&!(await push(M,rowRev))) return false;
     return true;
   }
@@ -4087,7 +4122,7 @@ function createCloudSync(o){
       throw e;
     }
     // a different library: what this PC last synced means nothing there
-    if(head.id!==st.lib||c.url!==st.url){ st.rev=0; st.base=null; st.by=""; st.last=0; known.clear(); }
+    if(head.id!==st.lib||c.url!==st.url){ st.rev=0; st.base=null; st.has=null; st.gone={}; st.by=""; st.last=0; known.clear(); }
     st.url=c.url; st.key=c.key; st.code=c.code; st.word=word; st.lib=head.id||""; st.name=String(head.name||"");
     st.who=typeof head.person==="string"?head.person:"";
     st.device=String(device||st.device||cloudDeviceGuess()).trim().slice(0,40)||cloudDeviceGuess();
@@ -6407,7 +6442,7 @@ function createStage(scaler,opts){
           const want=String(c.timerName||"").trim().toLowerCase();
           const list=showTimers.map(t=>({name:t.name,time:timerSecs(t,t,showNow())})).concat(Array.isArray(timers)?timers:[]);
           const nm=x=>ppTimerName(x).trim().toLowerCase();
-          const t=want?list.find(x=>nm(x)===want)||list.find(x=>nm(x).indexOf(want)>=0):list[0];
+          const own=want?timerNamed(showTimers,want):null, t=want?(own?list[showTimers.indexOf(own)]:null)||list.find(x=>nm(x)===want)||list.find(x=>nm(x).indexOf(want)>=0):list[0];
           if(t){ secs=ppTimerSeconds(t); if(!label) label=ppTimerName(t); }
         }
         // A pptimer clock whose named timer doesn't exist has nothing to say. Leave the
@@ -6437,10 +6472,12 @@ function createStage(scaler,opts){
         L=exampleFor(d); if(L) exShown.add(d.id);
       }
       if(!L) return null;
+      // a timer or the time in a Shows slide's words, whatever kind of layer shows them
+      if(showSrc==="shows"&&hasShowTok(L.rawText)){ const n=showNow(), f=(s)=>showTokens(s,showTimers,n); L=Object.assign({},L,{ref:f(L.ref),body:f(L.body),translation:f(L.translation),rawText:f(L.rawText),tick:true}); }
       if(d.type==="scripture"){ if(d.source.requireRef!==false && !L.ref) return null;
         return {ref:L.ref,body:L.body,translation:L.translation}; }
       if(d.type==="reference"){ if(!L.ref) return null; return {ref:L.ref,translation:L.translation}; }
-      if(d.type==="text"){ return showSrc==="shows"&&hasShowTok(L.rawText)?{text:showTokens(L.rawText,showTimers,showNow())||" ",tick:true}:{text:L.rawText}; }
+      if(d.type==="text"){ return L.tick?{text:L.rawText||" ",tick:true}:{text:L.rawText}; }
       if(d.type==="name"){ const ls=(L.rawText||"").split("\n").map(s=>s.trim()).filter(Boolean);
         return {name:ls[0]||"",title:ls.slice(1).join("  \u00b7  ")}; }
       return null;
@@ -6448,6 +6485,12 @@ function createStage(scaler,opts){
     if(d.type==="text"&&d.content&&hasShowTok(d.content.text)) return {text:showTokens(subVars(d.content).text,showTimers,showNow())||" ",tick:true};
     return {}; // manual: content comes from def
   }
+  /* {time} and {timer: Name} in the words of any other layer typed by hand (a name, a title, a
+     list), and in what a live one keeps of its own (the role under a name). A text layer has its
+     own way above; a clock is one already; a QR code's link is a link. */
+  const TOK_IN=["name","title","sub","heading","bullets","items","label","ref","body"];
+  const tokIn=(d)=>d&&d.content&&d.type!=="text"&&d.type!=="clock"?TOK_IN.filter(k=>typeof d.content[k]==="string"&&hasShowTok(d.content[k])):[];
+  function withWords(d){ const ks=tokIn(d); if(!ks.length) return d; const c=Object.assign({},d.content), n=showNow(); ks.forEach(k=>{ c[k]=showTokens(c[k],showTimers,n); }); return Object.assign({},d,{content:c}); }
   const LOWER_TYPES={scripture:1,reference:1,name:1,sermonTitle:1,bulletList:1,text:1};
   function byId(id){ return (cfg&&cfg.elements||[]).find(e=>e&&e.id===id)||null; }
   /* A per-element binding to a ProPresenter slide LABEL or GROUP: the operator files the
@@ -6621,7 +6664,7 @@ function createStage(scaler,opts){
         const wasVisible=r.isVisible();
         const ms=(d.anim&&d.anim.durIn)||450, ease=(d.anim&&d.anim.easing)||"ease";
         r.setLayout(s.layout, wasVisible, ms, ease);   // animate the move only if already on screen
-        r.showContent(withAttach(d), contentFor(d), curTx);
+        r.showContent(withWords(withAttach(d)), contentFor(withWords(d)), curTx);
       } else { r.hide(); }
       if(interactive) r.root.classList.toggle("lt-ex",exShown.has(d.id));
     });
@@ -6766,7 +6809,7 @@ function createStage(scaler,opts){
      external event, so they need their own heartbeat. It only runs while a clock
      element actually exists, and only re-renders on the second boundary, so a
      config without one costs nothing. */
-  function hasClock(){ return (cfg&&cfg.elements||[]).some(d=>d&&(d.type==="clock"||(d.type==="text"&&d.content&&hasShowTok(d.content.text))))||showEls.some(d=>d.type==="text"&&d.content&&hasShowTok(d.content.text))||!!(live&&showSrc==="shows"&&hasShowTok(live.rawText)); }
+  function hasClock(){ return (cfg&&cfg.elements||[]).some(d=>d&&(d.type==="clock"||(d.type==="text"&&d.content&&hasShowTok(d.content.text))||tokIn(d).length))||showEls.some(d=>d.type==="clock"||(d.type==="text"&&d.content&&hasShowTok(d.content.text))||tokIn(d).length)||!!(live&&showSrc==="shows"&&hasShowTok(live.rawText)); }
   let clockTimer=null,lastTickSec=-1;
   function startClockTick(){
     if(clockTimer)return;
@@ -7354,7 +7397,7 @@ function normMedia(m){ if(!m||typeof m!=="object"||!m.src) return null;
   return {src:shStr(m.src,4096),type,name:shStr(m.name,200),fit:m.fit==="contain"?"contain":"cover",loop:m.loop!==false,...(m.fg?{fg:true,...(+m.n>0?{n:+m.n}:{})}:{})}; }   // fg: plays in front, on its own (see shSendBg)
 function normSlide(s){ s=(s&&typeof s==="object")?s:{};
   return {id:shStr(s.id,40)||shId("s"),text:shStr(s.text,20000),label:shStr(s.label,120),notes:shStr(s.notes,8000),
-    off:!!s.off,tx:s.tx?normTx(s.tx):null,bg:normMedia(s.bg),...(s.mac?{mac:shStr(s.mac,40)}:{}),      // mac: the macro that runs as it goes up
+    off:!!s.off,tx:s.tx?normTx(s.tx):null,bg:normMedia(s.bg),...(typeof s.mac==="string"?{mac:shStr(s.mac,40)}:{}),      // mac: the macro that runs as it goes up; "" = it had one (showsHeal)
     layers:Array.isArray(s.layers)?s.layers.filter(e=>e&&typeof e==="object"&&e.type).slice(0,40):null}; }
 function normGroup(g){ g=(g&&typeof g==="object")?g:{}; const name=shStr(g.name,80);
   return {id:shStr(g.id,40)||shId("g"),name,color:shHex(g.color,shGroupColor(name)),
@@ -7400,7 +7443,7 @@ function normProp(p){ p=(p&&typeof p==="object")?p:{}; const z=+p.size;
    run: {r: running, f: started at (ms), b: seconds gone before that}. */
 const SH_TKINDS=[["down","Count down"],["to","Count down to a time"],["up","Count up"]];
 function normTimer(t){ t=(t&&typeof t==="object")?t:{}; const s=Math.round(+t.secs), at=/^([01]?\d|2[0-4]):([0-5]\d)$/.exec(String(t.at||""));
-  return {id:shStr(t.id,40)||shId("t"),name:shStr(t.name,60).replace(/[{}]/g,"").trim()||"Timer",kind:SH_TKINDS.some(x=>x[0]===t.kind)?t.kind:"down",
+  return {id:shStr(t.id,40)||shId("t"),name:shStr(t.name,60).replace(/[{}]/g,"").trim()||"Timer",kind:SH_TKINDS.some(x=>x[0]===t.kind)?t.kind:"down",...(Array.isArray(t.aka)&&t.aka.length?{aka:t.aka.map(a=>shStr(a,60)).filter(Boolean).slice(-8)}:{}),
     secs:s>0?Math.min(s,359999):300,at:at&&!(+at[1]===24&&+at[2])?at[1].padStart(2,"0")+":"+at[2]:"11:00",over:!!t.over}; }
 // what it says now, in seconds: what is left (below zero once past the end), or what has gone
 function timerSecs(t,run,now){
@@ -7408,12 +7451,15 @@ function timerSecs(t,run,now){
   const gone=((run&&+run.b)||0)+(run&&run.r?Math.max(0,(now-run.f)/1000):0);
   if(t.kind==="up") return Math.floor(gone); const left=Math.ceil(t.secs-gone-.001); return t.over?left:Math.max(0,left); }
 const timerText=(s)=>fmtDur(s,"h:mm");
+/* By its name, or by one it had before (aka): a look or a designed slide that names it isn't
+   rewritten when it is renamed, and must not go blank. A timer that has the name now comes first. */
+function timerNamed(list,name){ const n=String(name||"").trim().toLowerCase(), is=(x)=>String(x).toLowerCase()===n; return list.find(x=>is(x.name))||list.find(x=>Array.isArray(x.aka)&&x.aka.some(is)); }
 /* A timer or the time of day inside a message's, a prop's or a slide's words: {timer: Countdown},
    {timer} (the first one), {time}. One with a name no timer has is left out: braces never go up. */
 const SHOW_TOK=/(?<!\{)\{\s*(time|timer)\s*(?::\s*([^{}]*?)\s*)?\}(?!\})/gi;
 const hasShowTok=(s)=>{ SHOW_TOK.lastIndex=0; return SHOW_TOK.test(String(s||"")); };
 function showTokens(text,list,now){ return String(text||"").replace(SHOW_TOK,(m,k,name)=>{
-  if(k.toLowerCase()==="time") return fmtClock(new Date(now),"h:mm"); const L=list||[], n=String(name||"").toLowerCase(), t=n?L.find(x=>String(x.name).toLowerCase()===n):L[0];
+  if(k.toLowerCase()==="time") return fmtClock(new Date(now),"h:mm"); const L=list||[], t=name?timerNamed(L,name):L[0];
   return t?timerText(timerSecs(t,t,now)):""; }); }
 /* A BLANK in a message, filled in when it goes up: "Parent of {child}, please come to {room}".
    Anything in single braces that isn't a timer or the time. */
@@ -7427,7 +7473,7 @@ function msgFill(text,val,none){ return String(text||"").replace(SHOW_BLANK,(m,n
 let SHOW_SKEW=0; const showNow=()=>Date.now()-SHOW_SKEW;
 function normMsg(m){ m=(m&&typeof m==="object")?m:{};
   return {id:shStr(m.id,40)||shId("m"),name:shStr(m.name,80),text:shStr(m.text,2000),pos:m.pos==="top"?"top":"bottom",
-    color:shHex(m.color,"#B3261E"),ink:shHex(m.ink,"#FFFFFF"),...(+m.secs>0?{secs:Math.min(3600,Math.round(+m.secs))}:{})}; }     // secs: it comes down by itself after that long
+    color:shHex(m.color,"#B3261E"),ink:shHex(m.ink,"#FFFFFF"),...(m.secs!=null&&+m.secs>=0?{secs:Math.min(3600,Math.round(+m.secs))}:{})}; }     // secs: it comes down by itself after that long; 0 = it did (showsHeal)
 /* A SOUND: the file is kept with the Media bin's (by its content, like a picture), and this is
    its entry in the list. fx: an effect, heard over the music instead of in its place. end: what
    happens at its end: nothing, the same again (loop), or the next one in the list (next). */
@@ -7439,7 +7485,11 @@ function normAudio(a){ a=(a&&typeof a==="object")?a:{}; if(!AU_FILE.test(String(
    id, so renaming a prop, a timer, a look or a sound changes nothing here. */
 const SH_CLEARS=[["all","everything"],["slide","the slide"],["bg","the background"],["props","the props"],["audio","the sound"],["msgs","the messages"],["ann","the announcement"]];
 const SH_TMACTS=[["start","Start"],["restart","Start from the top"],["pause","Pause"],["reset","Reset"]];
+/* A step of a kind this version doesn't know (made on a computer with a newer one) is kept as it
+   came: left out, it would be gone from the cloud too, the next time a macro was changed here. */
+const SH_STEPS=/^(clear|bg|audio|look|prop|msg|slide|timer)$/;
 function normStep(s){ if(!s||typeof s!=="object") return null; const id=shStr(s.id,80), k=s.do;
+  if(!SH_STEPS.test(k)){ const t=typeof k==="string"&&/^[a-z][a-z0-9]{0,19}$/i.test(k)?JSON.stringify(s):""; return t&&t.length<4000?JSON.parse(t):null; }
   if(k==="clear") return SH_CLEARS.some(x=>x[0]===s.what)?{do:k,what:s.what}:null;
   if(k==="bg"){ const m=normMedia(s.media); return m?{do:k,media:m}:null; }
   if(k==="audio") return s.act==="fade"?{do:k,act:"fade"}:id?{do:k,act:"play",id}:null;
@@ -16593,9 +16643,9 @@ if(!isOutput){
   const shUI=Object.assign({tab:"library",folder:"*",pres:"",list:"",listItem:"",sel:"",at:0,q:"",kind:"",size:188,view:"grid",clickPv:false,closed:{},insp:"slide",tx:null,look:null,auto:false,wl:0,wr:0,ht:0},
     (function(){ return shLsObj(LS_SHOWSUI)||{}; })());
   if(!shUI.closed||typeof shUI.closed!=="object") shUI.closed={};
-  { const f=shUI.fill&&typeof shUI.fill==="object"&&!Array.isArray(shUI.fill)?shUI.fill:{}; shUI.fill={}; for(const id in f) if(f[id]&&f[id].v&&typeof f[id].v==="object"&&+f[id].at>Date.now()-432e5) shUI.fill[id]=f[id]; }
+  { const f=shUI.fill&&typeof shUI.fill==="object"&&!Array.isArray(shUI.fill)?shUI.fill:{}; shUI.fill={}; for(const id in f) if(f[id]&&f[id].v&&typeof f[id].v==="object"&&+f[id].at>Date.now()-432e5) shUI.fill[id]=f[id]; }      // as shFill
   { const r=shUI.tr&&typeof shUI.tr==="object"&&!Array.isArray(shUI.tr)?shUI.tr:{}; shUI.tr={};      // id -> how it is running (normTimer)
-    for(const id in r){ const x=r[id]; if(x&&isFinite(+x.b)&&(!x.r||(+x.f>Date.now()-864e5&&+x.f<=Date.now()+6e4))) shUI.tr[id]={r:x.r?1:0,f:+x.f||0,b:Math.max(0,+x.b||0)}; } }
+    for(const id in r){ const x=r[id]; if(!shDoc.timers.some(t=>t.id===id)) continue; if(x&&isFinite(+x.b)&&(!x.r||(+x.f>Date.now()-864e5&&+x.f<=Date.now()+6e4))) shUI.tr[id]={r:x.r?1:0,f:+x.f||0,b:Math.max(0,+x.b||0)}; } }
   // the Bible panel: a and b are the translation and the second one under it; the rest is how its slides are made (bibSlides)
   shUI.bib=Object.assign({on:false,a:"kjv",b:"",theme:"",recent:[],back:null},BIB_OPT,shUI.bib&&typeof shUI.bib==="object"?shUI.bib:{}); if(!Array.isArray(shUI.bib.recent)) shUI.bib.recent=[];
   /* tab, folder and list are the left column: the folder or playlist whose contents are listed.
@@ -16770,7 +16820,8 @@ if(!isOutput){
   const shUpOf=(k)=>JSON.parse(JSON.stringify(shLive[k].map(id=>shDoc[k].find(x=>x.id===id)).filter(Boolean)));
   const shPropsUp=()=>shUpOf("props"), shMsgsUp=()=>shUpOf("msgs").map(m=>{ m.text=msgFill(m.text,shFill(m.id)); return m; });
   // what is typed in a message's blanks: this computer's, and gone by the next day (yesterday's name never goes up)
-  const shFill=(id)=>(shUI.fill[id]&&shUI.fill[id].v)||{};
+  const SH_FILLFOR=432e5;      // 12 hours
+  const shFill=(id)=>{ const f=shUI.fill[id]; if(f&&!(+f.at>Date.now()-SH_FILLFOR)&&shLive.msgs.indexOf(id)<0) delete shUI.fill[id]; return (shUI.fill[id]&&shUI.fill[id].v)||{}; };
   // up when each message went up (ms), for the ones that take themselves down
   const shMsgAt={};
   function shMsgTick(){ if(!shLive.msgs.length) return; const now=Date.now();
@@ -17156,7 +17207,7 @@ if(!isOutput){
   const shTmOn=(t)=>t.kind==="to"||!!shTmRun(t.id).r;
   // counted all the way down, and set to stop there
   const shTmDone=(t)=>t.kind!=="up"&&!t.over&&shTmSecs(t)<=0;
-  function shTmSet(t,run){ shUI.tr[t.id]=run; for(const id in shUI.tr) if(!shTmById(id)) delete shUI.tr[id]; shSaveUI(); shTopSend(); shTmPaint(); }
+  function shTmSet(t,run){ shUI.tr[t.id]=run; shSaveUI(); shTopSend(); shTmPaint(); }
   function shTmStart(t){ if(t.kind==="to") return; const r=shTmRun(t.id); if(r.r&&!shTmDone(t)) return; shTmSet(t,{r:1,f:Date.now(),b:shTmDone(t)?0:r.b}); }
   function shTmPause(t){ const r=shTmRun(t.id); if(t.kind==="to"||!r.r) return; shTmSet(t,{r:0,f:0,b:r.b+Math.max(0,(Date.now()-r.f)/1000)}); }
   function shTmReset(t){ const r=shTmRun(t.id); if(t.kind!=="to") shTmSet(t,{r:r.r&&!shTmDone(t)?1:0,f:Date.now(),b:0}); }     // one that is running goes on, from the top
@@ -17182,6 +17233,7 @@ if(!isOutput){
     if(i<0&&s.slide){ arr="*"; i=at(arr); } return i<0?null:{p,i,arr,e:showSeq(p,arr)[i]}; }
   const shStepOf=(s)=>s.do==="look"?shLookFind(s.id):s.do==="prop"?shDoc.props.find(x=>x.id===s.id):s.do==="msg"?shDoc.msgs.find(x=>x.id===s.id):s.do==="timer"?shTmById(s.id):s.do==="audio"&&s.act==="play"?shAuById(s.id):s.do==="slide"?shStepSlide(s):s;
   function shStepText(s){
+    if(!SH_STEPS.test(s.do)) return "A step this version of the app doesn't know";
     const x=shStepOf(s), q=(n)=>x?"\u201c"+shCut(n(),40)+"\u201d":"(deleted)";
     if(s.do==="clear") return "Clear "+SH_CLEARS.find(c=>c[0]===s.what)[1];
     if(s.do==="bg") return "Background \u201c"+shCut(s.media.name||s.media.src.split("/").pop(),40)+"\u201d";
@@ -17196,6 +17248,7 @@ if(!isOutput){
     else { const conn=clone(preview.conn); preview=Object.assign(blankLook(),{conn}); selectedId=null; currentLookId="__blank__"; applyPreview(); renderPanels(); } }
   // one step. "" when it was done, else why not. x: {from: the presentation it runs with, after: something is put up later, slide: ... a slide}
   function shStepDo(s,x){
+    if(!SH_STEPS.test(s.do)) return "it was made with a newer version. Update the app on this computer";
     const o=shStepOf(s); if(!o) return s.do==="slide"?"that slide has been deleted":"it has been deleted";
     if(s.do==="clear"){
       if(s.what==="all"){ clearAllHere(x.slide); if(!x.after) ppClearAll(); }      // ProPresenter's own clear would arrive after what goes up next, and take it down
@@ -17430,7 +17483,7 @@ if(!isOutput){
     shRenderList(); shRenderBib();
     if(!(busy&&grid&&grid.contains(a))) shRenderGrid(); else shPaintLive();
     if(!(busy&&run&&run.contains(a))) shRenderRun();
-    const p=shPres(shUI.pres), gone=!/^(looks|props|msgs|timers)$/.test(shUI.insp)&&(!p||(shUI.insp!=="pres"&&!shFind(p,shUI.sel)))||[["props","prop"],["msgs","msg"],["timers","tm"]].some(([k,s])=>shUI.insp===k&&shUI[s]&&!shDoc[k].some(x=>x.id===shUI[s]));
+    const p=shPres(shUI.pres), gone=!/^(looks|props|msgs|timers|macros|audio)$/.test(shUI.insp)&&(!p||(shUI.insp!=="pres"&&!shFind(p,shUI.sel)))||[["props","prop"],["msgs","msg"],["timers","tm"],["macros","mac"],["audio","au"]].some(([k,s])=>shUI.insp===k&&shUI[s]&&!shDoc[k].some(x=>x.id===shUI[s]));
     if(!(busy&&insp&&insp.contains(a))||gone) shRenderRight(); }
   function shBuild(){
     if(!shRoot||shRoot.firstChild) return;
@@ -18501,13 +18554,22 @@ if(!isOutput){
   setInterval(()=>{ if(viewMode==="shows"&&shDoc.timers.some(shTmOn)) shTmPaint(); },250);
 
   /* ---- right: the editor ---- */
+  /* Leaving a box saves it, and saving redraws the column: between the button going down on
+     "Start" and coming up again, the button under it was replaced by a new one and the click was
+     lost; a slider being dragged stopped following. So a redraw waits for the button to come up.
+     Not for a menu of the system's own (select), which can keep the button-up to itself. */
+  let shHeld=false, shAfter=false, shDrawing=false;      // shDrawing: a box that loses the cursor because it is being replaced hasn't been left
+  const shLetGo=()=>{ if(!shHeld) return; shHeld=false; if(shAfter){ shAfter=false; setTimeout(shRenderRight,0); } };
+  document.addEventListener("pointerdown",(e)=>{ const b=$("shInsp"), t=e.target; shHeld=!!b&&(e.button||0)===0&&!!t&&!!t.closest&&b.contains(t)&&!t.closest("select"); },true);
+  ["pointerup","pointercancel","blur"].forEach(t=>window.addEventListener(t,(e)=>{ if(t!=="blur"||e.target===window) shLetGo(); },true));
+  window.addEventListener("pointermove",(e)=>{ if(shHeld&&!e.buttons) shLetGo(); },true);
   function shRenderRight(){
-    const box=$("shInsp"); if(!box) return;
+    const box=$("shInsp"); if(!box) return; if(shHeld){ shAfter=true; return; }
     const act=document.activeElement, keep=act&&box.contains(act)?act.id:"", draft=keep&&act.dataset.draft?act.value:null, caret=keep&&typeof act.selectionStart==="number"?[act.selectionStart,act.selectionEnd]:null;
     // a redraw keeps the column where the operator left it (emptying it, then focusing, used to scroll Program out of view)
     const col=box.closest(".sh-right"), top=col?col.scrollTop:0, v=/^(pres|looks|stage|props|msgs|timers|macros|audio)$/.test(shUI.insp)?shUI.insp:"slide", p=shPres(shUI.pres), of=v+"|"+(/^(looks|stage|props|msgs|timers|macros|audio)$/.test(v)?"":shUI.pres), own=box.dataset.tab===of?box.scrollTop:0;
     const settle=()=>{ if(col&&col.scrollTop!==top) col.scrollTop=top; if(box.scrollTop!==own) box.scrollTop=own; };
-    box.innerHTML=""; box.dataset.tab=of; box.dataset.of=shOf();
+    shDrawing=true; try{ box.innerHTML=""; }finally{ shDrawing=false; } box.dataset.tab=of; box.dataset.of=shOf();
     const tb=$("shLooksBtn"); if(tb) tb.classList.toggle("on",v==="looks");
     box.append(el("div",{class:"seg",role:"tablist"},[["slide","Slide","The selected slide: words, group, background, transition"],["pres","Presentation","The whole presentation: kind, folder, theme, transition, arrangements"],["looks","Looks","Your saved looks: one tap puts one on air"],["stage","Stage","A private message for the platform, and what its screens show"],["-"],
       ["props","Props","Logos, corner bugs and words that stay up over everything"],["msgs","Messages","A line of words across the screen: a car to move, a parent to find"],["timers","Timers","Count down to the service, or time a sermon"],["macros","Macros","Several things with one click"],["audio","Audio","Music and sound effects, played by this computer"]].map(([k,t,title])=>k==="-"?el("i",{class:"br"}):
@@ -18523,7 +18585,11 @@ if(!isOutput){
      Both go straight to the screens, whatever a click on a slide does, and stay up over
      everything until they are taken down. The one last clicked is open for editing below. */
   function shTopPaint(){ const box=$("shInsp"); if(!box) return;
-    box.querySelectorAll("[data-top]").forEach(b=>{ const on=shLive[b.dataset.k].indexOf(b.dataset.top)>=0; b.classList.toggle("live",on); b.setAttribute("aria-pressed",String(on)); const s=b.querySelector(".st"); if(s) s.textContent=on?"On air":""; }); }
+    box.querySelectorAll("[data-top]").forEach(b=>{ const on=shLive[b.dataset.k].indexOf(b.dataset.top)>=0; b.classList.toggle("live",on); b.setAttribute("aria-pressed",String(on)); const s=b.querySelector(".st"); if(s) s.textContent=on?"On air":""; });
+    const fg=$("shFillGo"), ts=$("shTmShow"), t=ts&&shTmById(shUI.tm); if(fg) shUpBtn(fg,shLive.msgs.indexOf(shUI.msg)>=0); if(t) shUpBtn(ts,!!shTmMsg(t)); }
+  // a button that puts something up or takes it down says which, and a press does what it says
+  const SH_UPBTN={shFillGo:["Show it","Take it down"," primary"],shTmShow:["Show on the screens","Take it off the screens","","Puts up a message with this timer in it. Change its words under Messages.","Takes down the message it is in"]};
+  function shUpBtn(b,up){ const x=SH_UPBTN[b.id], w=up?"1":"0"; if(b.dataset.up===w) return; b.dataset.up=w; b.className="btn sm"+(up?" live":x[2]); b.textContent=x[up?1:0]; if(x[3]) b.title=x[up?4:3]; }
   const shPropSel=()=>shDoc.props.find(x=>x.id===shUI.prop)||null, shMsgSel=()=>shDoc.msgs.find(x=>x.id===shUI.msg)||null;
   function shPropThumb(p){ const s={text:"",bg:null,layers:null}, pic=p.media&&!p.layers;
     if(p.layers) s.layers=p.layers;
@@ -18583,7 +18649,7 @@ if(!isOutput){
     if(gap){ shRenderRight(); const i=msgBlanks(m.text).indexOf(gap), n=$("shFill"+i); if(n) n.focus(); return null; }
     return shToggleTop("msgs",m.id,on); }
   function shMsgBlanks(box,m){
-    const names=msgBlanks(m.text), up=shLive.msgs.indexOf(m.id)>=0; if(!names.length) return;
+    const names=msgBlanks(m.text); if(!names.length) return;
     const paint=()=>{ const r=box.querySelector('[data-top="'+m.id+'"] .nm'); if(r) r.textContent=shMsgSay(m); };
     const g=el("div",{class:"sh-fills",role:"group","aria-label":"Fill in the message"});
     names.forEach((n,i)=>{ const k=n.toLowerCase(), t=el("input",{type:"text",id:"shFill"+i,value:shFill(m.id)[k]||"",placeholder:n,"aria-label":n,autocomplete:"off",title:"What goes in place of {"+n+"}. Enter goes on to the next one, then shows the message."});
@@ -18591,7 +18657,7 @@ if(!isOutput){
       t.onkeydown=(e)=>{ if(e.key!=="Enter"||e.isComposing) return; e.preventDefault(); const nx=$("shFill"+(i+1)); if(nx){ nx.focus(); nx.select(); } else if(shMsgGo(m,true)){ t.blur(); shRenderRight(); } };
       g.append(el("label",null,[el("span",{text:n}),t])); });
     box.append(el("h4",{class:"sh-h",text:"Fill in"}),g,el("div",{class:"acts"},[
-      el("button",{type:"button",class:"btn sm"+(up?" live":" primary"),id:"shFillGo",text:up?"Take it down":"Show it",onclick:()=>{ if(up||shMsgGo(m,true)){ if(up) shToggleTop("msgs",m.id,false); shRenderRight(); } }}),
+      el("button",{type:"button",class:"btn sm",id:"shFillGo",onclick:(e)=>{ if(e.currentTarget.dataset.up==="1"){ if(shLive.msgs.indexOf(m.id)>=0) shToggleTop("msgs",m.id,false); shRenderRight(); } else if(shMsgGo(m,true)) shRenderRight(); }}),
       el("button",{type:"button",class:"btn tiny",text:"Empty the blanks",onclick:()=>{ delete shUI.fill[m.id]; shSaveUI(); shTopSoon(); shRenderRight(); const n=$("shFill0"); if(n) n.focus(); }})])); }
   function shMsgsTab(box){
     const g=el("div",{class:"sh-mlist",id:"shMsgsList"});
@@ -18613,7 +18679,7 @@ if(!isOutput){
     const put=(s,a,z)=>{ const i=ta.selectionStart==null?ta.value.length:ta.selectionStart, j=ta.selectionEnd==null?i:ta.selectionEnd; ta.value=ta.value.slice(0,i)+s+ta.value.slice(j); ta.oninput(); ta.focus(); ta.setSelectionRange(i+(a==null?s.length:a),i+(z==null?s.length:z)); };
     const ins=el("button",{type:"button",class:"btn tiny",id:"shMsgIns",html:svg("plus")+" Insert",title:"Put a blank to fill in, a timer or the time of day in the words",onclick:()=>shMenuAt(ins,[{label:"A blank to fill in",title:"Asked for each time the message goes up",run:()=>put("{name}",1,5)},{label:"The time of day",run:()=>put("{time}")},"-"].concat(shDoc.timers.map(t=>({label:"Timer: "+t.name,run:()=>put("{timer: "+t.name+"}")})),[{label:"New timer\u2026",run:()=>{ const t=shTmNew({name:"Countdown"}); put("{timer: "+t.name+"}"); shUI.tm=t.id; shUI.insp="timers"; shSaveUI(); shRenderRight(); }}]))});
     const off=el("select",{id:"shMsgOff","aria-label":"Take it down",title:"How long it stays up"}); [[0,"When I take it down"],[10,"After 10 seconds"],[15,"After 15 seconds"],[30,"After 30 seconds"],[60,"After 1 minute"],[120,"After 2 minutes"],[300,"After 5 minutes"]].concat(m.secs&&[10,15,30,60,120,300].indexOf(m.secs)<0?[[m.secs,"After "+timerText(m.secs)]]:[]).forEach(([v,t])=>off.append(el("option",{value:String(v),text:t})));
-    off.value=String(m.secs||0); off.onchange=()=>{ set(()=>{ if(+off.value) m.secs=+off.value; else delete m.secs; }); if(shLive.msgs.indexOf(m.id)>=0) shMsgAt[m.id]=Date.now(); shMsgTick(); };
+    off.value=String(m.secs||0); off.onchange=()=>{ set(()=>{ if(+off.value) m.secs=+off.value; else if(m.secs) m.secs=0; }); if(shLive.msgs.indexOf(m.id)>=0) shMsgAt[m.id]=Date.now(); shMsgTick(); };
     const left=el("span",{class:"hint",id:"shMsgLeft"}); left.dataset.of=m.id;
     const pos=el("div",{class:"seg",role:"group","aria-label":"Where it sits"},[["top","Top"],["bottom","Bottom"]].map(([v,t])=>el("button",{type:"button",class:m.pos===v?"on":"","aria-pressed":String(m.pos===v),text:t,onclick:()=>{ set(()=>{ m.pos=v; }); shRenderRight(); }})));
     const col=(k,t)=>{ const c=el("input",{type:"color",value:m[k],title:t,"aria-label":t}); c.oninput=()=>set(()=>{ m[k]=c.value; },"mc:"+k+m.id); return c; };
@@ -18622,15 +18688,19 @@ if(!isOutput){
       el("div",{class:"acts"},[el("button",{type:"button",class:"btn tiny danger",text:"Delete",title:"Undo brings it back",onclick:()=>shDelTop("msgs",m,"Message")})]));
     shTopPaint(); }
 
-  function shTmDel(t){ const i=shDoc.timers.indexOf(t); shEdit(()=>{ shDoc.timers.splice(i,1); }); delete shUI.tr[t.id]; shSaveUI(); shTopSend(); shRenderRight(); shTmPaint(); shToast("Timer deleted.",{undo:true}); }
+  function shTmDel(t){ const i=shDoc.timers.indexOf(t); shEdit(()=>{ shDoc.timers.splice(i,1); }); shTopSend(); shRenderRight(); shTmPaint(); shToast("Timer deleted.",{undo:true}); }
   // the name is what the words of a message or a slide call it by: they are changed with it
   function shTmRename(t,name){ name=normTimer({name}).name; if(name===t.name) return; name=shTmName(name,t); const was=t.name.toLowerCase();
-    const re=(s)=>s.replace(SHOW_TOK,(m,k,n)=>k.toLowerCase()==="timer"&&String(n||"").toLowerCase()===was?"{timer: "+name+"}":m), all=(l)=>l.forEach(x=>{ if(x.text&&hasShowTok(x.text)) x.text=re(x.text); });
-    shEdit(()=>{ t.name=name; all(shDoc.msgs); all(shDoc.props); shDoc.pres.forEach(p=>p.groups.forEach(g=>all(g.slides))); }); shLiveText(); shTopSend(); }
-  // puts it on the screens: the message that has it, or a new one
-  function shTmShow(t){ const tok="{timer: "+t.name+"}"; let m=shDoc.msgs.find(x=>x.text.toLowerCase().indexOf(tok.toLowerCase())>=0);
-    if(!m){ m=normMsg({text:(t.kind==="up"?"":"Starting in ")+tok,color:"#1F2937"}); shEdit(()=>{ shDoc.msgs.push(m); }); }
-    shToggleTop("msgs",m.id); shRenderRight(); }
+    const re=(s)=>s.replace(SHOW_TOK,(m,k,n)=>k.toLowerCase()==="timer"&&String(n||"").toLowerCase()===was?"{timer: "+name+"}":m), lay=(d)=>{ const c=d&&d.content; if(!c) return; if(d.type==="clock"&&String(c.timerName||"").trim().toLowerCase()===was) c.timerName=name; for(const k in c) if(typeof c[k]==="string"&&hasShowTok(c[k])) c[k]=re(c[k]); },
+      all=(l)=>l.forEach(x=>{ if(x.text&&hasShowTok(x.text)) x.text=re(x.text); if(Array.isArray(x.layers)) x.layers.forEach(lay); });
+    shEdit(()=>{ t.aka=(t.aka||[]).filter(a=>a.toLowerCase()!==was&&a.toLowerCase()!==name.toLowerCase()).concat(t.name).slice(-8); t.name=name; all(shDoc.msgs); all(shDoc.props); shDoc.pres.forEach(p=>p.groups.forEach(g=>all(g.slides))); }); shLiveText(); shTopSend(); }
+  // on the screens: the message that has it (one with nothing left to fill in), or a new one
+  function shTmShow(t,on){ const live=shTmMsg(t);
+    if(on&&!live){ const tok=("{timer: "+t.name+"}").toLowerCase(); let m=shDoc.msgs.find(x=>x.text.toLowerCase().indexOf(tok)>=0&&!shMsgGap(x));
+      if(!m){ m=normMsg({text:(t.kind==="up"?"":"Starting in ")+"{timer: "+t.name+"}",color:"#1F2937"}); shEdit(()=>{ shDoc.msgs.push(m); }); }
+      shToggleTop("msgs",m.id,true); }
+    else if(!on&&live) shToggleTop("msgs",live.id,false);
+    shRenderRight(); }
   const shTmMsg=(t)=>shDoc.msgs.find(m=>shLive.msgs.indexOf(m.id)>=0&&m.text.toLowerCase().indexOf("{timer: "+t.name.toLowerCase()+"}")>=0);
   function shTimersTab(box){
     const g=el("div",{class:"sh-mlist",id:"shTmList"});
@@ -18651,20 +18721,20 @@ if(!isOutput){
     const nm=inp("shTmName",t.name,"Timer name","What it is called, here and in a message's words",(v)=>{ shTmRename(t,v); shRenderRight(); });
     const kind=el("div",{class:"seg",role:"group","aria-label":"Kind of timer"},[["down","Down","Counts down for a length of time"],["to","To a time","Counts down to a time of day"],["up","Up","Counts up from zero"]].map(([v,l,title])=>el("button",{type:"button",class:t.kind===v?"on":"","aria-pressed":String(t.kind===v),text:l,title,onclick:()=>{ if(t.kind===v) return; shEdit(()=>{ t.kind=v; }); shUI.tr[t.id]={r:0,f:0,b:0}; shSaveUI(); send(); }})));
     const len=t.kind==="down"?inp("shTmLen",timerText(t.secs),"How long","Minutes, or 5:00, or 1:30:00",(v,n)=>{ const s=shTmParse(v); if(!(s>0)){ n.value=timerText(t.secs); shToast("Type how long as minutes (5), or as 5:00 or 1:30:00.",{warn:true}); return; } shEdit(()=>{ t.secs=Math.min(s,359999); }); send(); },"5:00"):null;
-    let at=null; if(t.kind==="to"){ at=el("input",{type:"time",id:"shTmAt",value:t.at==="24:00"?"00:00":t.at,title:"The time of day it counts down to","aria-label":"Count down to"}); at.onchange=()=>{ if(!/^\d\d:\d\d/.test(at.value)) return; shEdit(()=>{ t.at=at.value.slice(0,5)==="00:00"?"24:00":at.value.slice(0,5); }); send(); }; }
-    const up=shTmMsg(t);
+    let at=null; if(t.kind==="to"){ at=el("input",{type:"time",id:"shTmAt",value:t.at==="24:00"?"00:00":t.at,title:"The time of day it counts down to","aria-label":"Count down to"}); at.dataset.draft="1"; at.onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); at.blur(); } };
+      at.onblur=()=>{ if(shDrawing) return; const v=at.value.slice(0,5)==="00:00"?"24:00":at.value.slice(0,5); if(!/^\d\d:\d\d$/.test(v)||v===t.at) return; shEdit(()=>{ t.at=v; }); send(); }; }
     box.append(el("h4",{class:"sh-h",text:"Edit timer"}),fld("Name"),nm,fld("Kind"),kind);
     if(len) box.append(fld("How long"),len); if(at) box.append(fld("Until"),at);
     if(t.kind!=="up"){ const c=el("input",{type:"checkbox",id:"shTmOver"}); c.checked=t.over; c.onchange=()=>{ shEdit(()=>{ t.over=c.checked; }); send(); }; box.append(el("label",{class:"sh-ck",title:"Off, it stops at 0:00"},[c,el("span",{text:"Keep counting past zero"})])); }
-    box.append(el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm"+(up?" live":""),id:"shTmShow",text:up?"Take it off the screens":"Show on the screens",title:up?"Takes down the message it is in":"Puts up a message with this timer in it. Change its words under Messages.",onclick:()=>shTmShow(t)}),
+    box.append(el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm",id:"shTmShow",onclick:(e)=>shTmShow(t,e.currentTarget.dataset.up!=="1")}),
       el("button",{type:"button",class:"btn tiny danger",text:"Delete",title:"Undo brings it back",onclick:()=>shTmDel(t)})]),
       el("p",{class:"hint",text:"To put it in any message, prop or slide, type {timer: "+t.name+"} in the words. {time} is the time of day."}));
-    shTmPaint(); }
+    shTopPaint(); shTmPaint(); }
 
   /* ---- macros: a click on a tile runs it; its pencil opens it below ---- */
   function shMacNew(o){ const n=shDoc.macros.length, m=normMacro(Object.assign({name:"New macro",color:SH_COLORS[n%SH_COLORS.length]},o)); shEdit(()=>{ shDoc.macros.push(m); }); shUI.mac=m.id; shSaveUI(); return m; }
   const shMacUses=(id)=>shDoc.pres.reduce((n,p)=>n+p.groups.reduce((k,g)=>k+g.slides.filter(s=>s.mac===id).length,0),0);
-  function shMacSet(p,s,id){ const m=shMacById(id); shEdit(()=>{ if(m) s.mac=m.id; else delete s.mac; }); shRepaintTile(p,s); shRenderRight(); if(m) shToast("\u201c"+m.name+"\u201d now runs as that slide goes up.",{undo:true}); }
+  function shMacSet(p,s,id){ const m=shMacById(id); shEdit(()=>{ if(m) s.mac=m.id; else if(s.mac) s.mac=""; }); shRepaintTile(p,s); shRenderRight(); if(m) shToast("\u201c"+m.name+"\u201d now runs as that slide goes up.",{undo:true}); }
   function shMacMake(p,s){ const m=shMacNew(); shEdit(()=>{ s.mac=m.id; }); shRepaintTile(p,s); shUI.insp="macros"; shSaveUI(); shRenderRight(); const n=$("shMacName"); if(n){ n.focus(); n.select(); } }
   function shMacChoose(p,s){ return [{label:"None",check:!shMacById(s.mac),run:()=>shMacSet(p,s,"")}].concat(shDoc.macros.map(m=>({label:m.name,check:m.id===s.mac,run:()=>shMacSet(p,s,m.id)})),["-",{label:"New macro\u2026",title:"Make one for this slide",run:()=>shMacMake(p,s)}]); }
   function shMacPick(p,s){ const n=el("select",{id:"shMacSel",title:"Several things done as this slide goes up: a look, a prop, a timer, music\u2026","aria-label":"Macro"});
@@ -19564,7 +19634,7 @@ if(!isOutput){
     shown:()=>({preview:clone(preview),program:clone(program),selected:selectedId})};
   comp.start();
   if(SERVED){
-    binRefreshLocal().then(()=>{ binPaint(); shAuDraw(); },()=>{});
+    binRefreshLocal().then(()=>{ binPaint(); if(shDoc.audio.length) shAuDraw(); },()=>{});
     binSyncSoon();
     setInterval(()=>binSyncFiles(),120000);   // picks up files another PC added
   }

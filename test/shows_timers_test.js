@@ -100,7 +100,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   click(row('t1').querySelector('.pk')); set($('shTmName'), 'sermon'); await sleep(20); ok('No two with one name', T.doc().timers[0].name === 'sermon 2'); T.undo(); await sleep(20);
   $('shTmName').focus(); $('shTmName').value = 'half typ'; T.render(); await sleep(20); ok('A redraw keeps what is being typed', $('shTmName').value === 'half typ'); $('shTmName').value = 'Service';
   click([...D.querySelectorAll('#shInsp .seg button')].find(b => b.textContent === 'To a time')); await sleep(20);
-  ok('Changed to count to a time', T.doc().timers[0].kind === 'to' && $('shTmAt').value === '11:00' && !$('shTmLen')); set($('shTmAt'), '00:00'); ok('Midnight is the end of today', T.doc().timers[0].at === '24:00'); T.undo(); T.undo(); await sleep(20);
+  ok('Changed to count to a time', T.doc().timers[0].kind === 'to' && $('shTmAt').value === '11:00' && !$('shTmLen')); set($('shTmAt'), '00:00'); ok('A time is not saved while it is being typed', T.doc().timers[0].at === '11:00'); $('shTmAt').dispatchEvent(new W.Event('blur')); ok('Midnight is the end of today', T.doc().timers[0].at === '24:00'); T.undo(); T.undo(); await sleep(20);
   $('shTmOver').checked = true; $('shTmOver').dispatchEvent(new W.Event('change')); await sleep(10); ok('Keep counting past zero', T.doc().timers[0].over === true && sent('t1').over === true);
   click($('shTmShow')); await sleep(30); ok('Show on the screens uses the message that has it', T.live().msgs.join() === 'g1' && T.doc().msgs.length === 2 && /Take it off/.test($('shTmShow').textContent)); click($('shTmShow')); await sleep(20); ok('...and takes it down', !T.live().msgs.length);
   click(row('t2').querySelector('.pk')); await sleep(10); click($('shTmShow')); await sleep(20); ok('With none, a message is made', T.doc().msgs.length === 3 && T.doc().msgs[2].text === '{timer: Sermon}' && T.live().msgs.length === 1);
@@ -140,6 +140,40 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   click(D.getElementById('shTimer')); await sleep(30); ok('The toolbar\'s clock still works with none: it makes one that counts up', T.doc().timers.length === 1 && T.doc().timers[0].kind === 'up' && last().timers[0].r === 1);
   const merge = W.eval('(B,L,R)=>showsMerge(B,L,R)'), mine = DOC(), older = DOC(); delete older.timers;
   ok('An older computer\'s copy in the cloud doesn\'t wipe them', merge(W.eval('showsIndex')(mine), mine, older).timers.length === 3);
+
+  // ---- the buttons that say what is up, and the mouse ----
+  {
+    const clockAt = (name) => { const c = JSON.parse(JSON.stringify(W.eval('createElement')('clock'))); c.id = 'ck'; c.vis = 'always'; c.content.mode = 'pptimer'; c.content.timerName = name; return c; };
+    const layer = (ty, content) => { const c = JSON.parse(JSON.stringify(W.eval('createElement')(ty))); c.id = 'l-' + ty; c.vis = 'always'; c.source = { kind: 'manual' }; c.content = Object.assign({}, c.content, content); return c; };
+    const d = DOC({ props: [{ id: 'o1', name: 'Clock', text: '{time}', pos: 'tr' }, { id: 'o2', name: 'Made', layers: [layer('text', { text: 'On in {timer: Service}' }), clockAt('Service')] }] });
+    d.pres[0].groups[0].slides[0].layers = [layer('text', { text: 'Back in {timer: Service}' }), layer('name', { name: 'Ana, {timer: Service}', title: '{time}' })]; d.msgs[0].secs = 1; d.msgs.push({ id: 'g3', text: '{who} in {timer: Doors}' });
+    ({ W, D, posts } = page({ insp: 'timers', tm: 't1' }, d)); T = W.ltShows; await sleep(450);
+    const key = (k) => D.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })), press = (n) => n.dispatchEvent(new W.MouseEvent('pointerdown', { bubbles: true, button: 0, buttons: 1 })), lift = (n) => n.dispatchEvent(new W.MouseEvent('pointerup', { bubbles: true, button: 0 }));
+    click($('shTmShow')); await sleep(20); ok('Shown: the button takes it off', /Take it off/.test($('shTmShow').textContent) && $('shTmShow').classList.contains('live')); key('F1'); await sleep(40);
+    ok('F1 takes it down, and the button says Show again', !T.live().msgs.length && $('shTmShow').textContent === 'Show on the screens' && !$('shTmShow').classList.contains('live'));
+    click($('shTmShow')); await sleep(20); const b = $('shTmShow'); T.toggle('msgs', 'g1', false); b.dataset.up = '1'; click(b); await sleep(20); ok('A press on "Take it off" never puts one up', !T.live().msgs.length);
+    click($('shTmShow')); await sleep(1500); ok('One that comes down by itself: the button follows', !T.live().msgs.length && $('shTmShow').textContent === 'Show on the screens');
+    click(row('t3').querySelector('.pk')); await sleep(10); click($('shTmShow')); await sleep(20); ok('A message with a blank still empty isn\'t the one put up', T.live().msgs.length === 1 && T.live().msgs[0] !== 'g3' && /Starting in/.test(last().msgs[0].text)); T.clear('all');
+    // leaving a box saves it, which redraws the column: not between a button going down and coming up
+    click(row('t1').querySelector('.pk')); await sleep(10); const go = row('t1').querySelector('.go'); $('shTmLen').focus(); press(go); set($('shTmLen'), '7'); $('shTmLen').blur(); await sleep(20); ok('The column isn\'t redrawn under a button being pressed', go.isConnected && T.doc().timers[0].secs === 420);
+    lift(go); click(go); await sleep(30); ok('...so the first click counts, and it is redrawn after', sent('t1').r === 1 && !go.isConnected && $('shTmLen').value === '7:00');
+    press($('shTmList')); $('shTmList').dispatchEvent(new W.MouseEvent('pointermove', { bubbles: true, buttons: 0 })); T.render(); ok('A button let go of outside the window doesn\'t leave the column stuck', !!$('shTmName') && row('t1').isConnected);
+    // delete and Undo
+    const was = T.ui().tr.t1; click([...D.querySelectorAll('#shInsp .acts button')].find(x => x.textContent === 'Delete')); await sleep(20); ok('Deleted while it runs', !sent('t1')); T.undo(); await sleep(300); ok('Undo: it is running, from when it started', sent('t1') && sent('t1').r === 1 && sent('t1').f === was.f);
+    // every kind of layer, and a new name
+    T.go('pa', 0); await sleep(60); ok('A time counts in a name layer too, never its braces', /Ana, (7:00|6:5\d)/.test(words()) && /Back in (7:00|6:5\d)/.test(words()) && !/\{t/.test(words()), words().slice(0, 160)); const w0 = words(); await sleep(1300); ok('...and goes on by itself', words() !== w0);
+    click(row('t1').querySelector('.pk')); await sleep(10); set($('shTmName'), 'Worship'); await sleep(40); const x = T.doc(), sl = x.pres[0].groups[0].slides[0].layers, pl = x.props[1].layers;
+    ok('Renamed: the layers of a designed slide and prop follow, a clock too', sl[0].content.text === 'Back in {timer: Worship}' && sl[1].content.name === 'Ana, {timer: Worship}' && pl[0].content.text === 'On in {timer: Worship}' && pl[1].content.timerName === 'Worship', JSON.stringify([sl[0].content.text, sl[1].content.name, pl[1].content.timerName]));
+    ok('...and a look that still says the old name finds it', tok('{timer: Service}', x.timers, 0) !== '' && tok('{timer: Nobody}', x.timers, 0) === '' && x.timers[0].aka.join() === 'Service'); T.clear('all');
+    // a blank from another day, with the app left open
+    tab('msgs'); await sleep(20); T.set(DOC({ msgs: [{ id: 'g5', text: 'Parent of {child}' }] })); await sleep(20); tab('msgs'); await sleep(10); click(msg('g5')); await sleep(10); type($('shFill0'), 'Ava'); const rn = W.Date.now; W.Date.now = () => rn() + 13 * 36e5; click(msg('g5')); await sleep(20);
+    ok('A name typed yesterday is gone today, the app left open', !T.live().msgs.length && $('shFill0').value === ''); W.Date.now = rn;
+  }
+  // a slide's own words, in a layer that shows live names
+  {
+    const cfg2 = W.eval('()=>{ const e=createElement("name"); e.id="nm"; e.vis="always"; e.source={kind:"live"}; return JSON.parse(JSON.stringify(Object.assign(defaultConfig(),{elements:[e]}))); }')(), x = boot({ 'pplt.shows.v1': DOC(), 'pplt.view.v1': 'shows', 'pplt.showsui.v1': { tab: 'library', pres: 'pa' }, 'pplt.program.v2': cfg2, 'pplt.preview.v2': cfg2 }); await sleep(450);
+    x.W.ltShows.go('pa', 0); await sleep(80); const t = x.D.getElementById('pgMon').textContent; ok('A slide with a timer on a live name layer: the time, not the braces', /Starting in 5:00/.test(t) && !/\{timer/.test(t), t.slice(0, 160)); x.W.close();
+  }
 
   // ---- an output page: another computer's, its clock ten minutes fast ----
   const out = async (st, cfg) => { const x = boot({}, { at: 'output' }); await sleep(250); const say = (m) => x.es.forEach(s => s.onmessage && s.onmessage({ data: JSON.stringify(m) })); if (cfg) say({ type: 'program', cfg }); say({ type: 'show', state: st }); await sleep(60); return Object.assign(x, { say }); };

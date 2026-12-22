@@ -39,6 +39,9 @@ very first setup, on Windows. They are done. Don't follow them.
   files live in the Media bin's store). A macro that clears everything and then shows something never
   asks ProPresenter to clear: its answer would arrive late and take the new slide down. F5 clears the
   scripture list, so the Audio button has no key.
+  In the cloud, what a computer on an older version leaves out of its copy is not a deletion: a part
+  added later says what was deleted (`gone`), and a macro or a time taken away stays as `""` or `0`
+  (`showsHeal`, `showsGone`, `showsLean`). Do the same with every field or part added to Shows.
 - **What is left**, one release each: stage and lobby screens; a full slide editor; a
   two-way OBS link and phone control; PowerPoint, Planning Center and SongSelect; timelines,
   Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
@@ -94,7 +97,7 @@ npm test
 
 - `sdi_test` **always fails** on a Mac: "the vendored macadam bridge is loadable". That file is
   a Windows program (`vendor/macadam`). The Windows build runs it.
-- Everything else passes (72 suites, 21 December 2026). Any *other* failure is yours.
+- Everything else passes (77 suites, 22 December 2026). Any *other* failure is yours.
 - `big_look_test` used to pass and fail by turns: it gave a 9 MB look 120 ms to be read. It now
   waits for the look itself, up to 5 seconds.
 
