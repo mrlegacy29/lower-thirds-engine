@@ -25,7 +25,14 @@ very first setup, on Windows. They are done. Don't follow them.
   went out; 16 are fixed and tested. The one left: a prop made from a look with a picture embedded in
   it (not in the Media bin) sends that picture again with every slide. It works, only heavier than it
   should be. Sort it out with the slide editor.
-- **What is left**, one release each: Bibles;
+- **1.39.0 went out on 22 December.** GitHub's merge button writes the account's own email address into
+  the merge commit. Don't use it: once the builds are green, move `main` forward to the tested commit
+  (`git push origin <commit>:refs/heads/main`, never forced), which closes the pull request as merged.
+- **1.40.0 is stage 3, the Bible** (toolbar, Ctrl/⌘+B): type a reference, find words, or pick book,
+  chapter and verses; two translations on a slide; KJV and Reina-Valera 1909 in the app, 52 more to
+  download from the release `bibles-1`. NIV, NLT, ESV, NKJV and KJ21 need their publishers' agreement
+  (stage 8). Until then they come through ProPresenter.
+- **What is left**, one release each:
   timers, messages, props, macros and audio; stage and lobby screens; a full slide editor; a
   two-way OBS link and phone control; PowerPoint, Planning Center and SongSelect; timelines,
   Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works

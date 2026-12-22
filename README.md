@@ -456,8 +456,8 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
 **Shows**, at the top left, runs your own slides beside ProPresenter, and is laid out like it.
 
 - **Toolbar** (top): **Search** finds a song by its name or its words, **Text** goes to the
-  selected slide's words, **Theme** sets how the open presentation looks full screen. The
-  timer is in the middle. **Media** shows or hides your pictures and videos along the foot of
+  selected slide's words, **Theme** sets how the open presentation looks full screen,
+  **Bible** looks up a verse (below). The timer is in the middle. **Media** shows or hides your pictures and videos along the foot of
   the page, **Looks** opens your saved looks, **Screens** says what each output shows.
 - **Library and Playlists** (left): folders and playlists on top, what is in the chosen one
   under them, and a search box at the foot. **+** makes a new presentation, turns pasted
@@ -497,6 +497,33 @@ behind it. Each stays up until you take it down, whatever the others do.
   come down, and the next slide takes it away, ProPresenter's too), to make it a prop, or to add it to a playlist. Drag one onto a playlist or
   a slide. **Import**, or drop files on the drawer, to add more.
 
+**The Bible** (**Bible** in the toolbar, or Ctrl/⌘+B) opens over the slides. No internet is needed.
+
+- **Type a reference** and its slides are there: `John 3:16-18`, `jn 3 16`, `psalm 23`,
+  `first john 4 8 to 10`, `juan 3:16`, or several at once (`john 3:16; romans 5:8`). Press
+  **Enter** to settle on it and **Enter** again to put the first verse up. The arrow keys go on
+  from there.
+- **Or type some of the words** and press Enter: `lord is my shepherd`. Click the verse you meant.
+- **Or pick it**: the book, the chapter, then the verse numbers. Click one, then a later one to take
+  everything between. **+ Next** adds one more verse. A verse that is up stays up while you open
+  more of its chapter, and the arrow keys then go on through the chapter.
+- **Two translations** on one slide: choose the second one beside the first. A translation can also
+  be typed after the reference (`john 3:16 rv1909`).
+- **Options**: one verse on each slide or as many as fit, how many words, verse numbers, where the
+  reference goes and what it says, the theme.
+- **Keep it**: **Add to playlist** and **Save** put the passage in the library. Otherwise it is only
+  remembered on this computer, under **Lately**.
+- Close the Bible and the playlist or song is back where it was: the right arrow goes on to its next
+  slide.
+
+The lower third reads the reference and the words from the slide the way it does from ProPresenter.
+On a screen that draws slides full screen, the reference is smaller and stays in one place.
+
+The King James Version and the Reina-Valera 1909 come with the app. **Get more Bibles** (at the foot of
+the list of translations) downloads others, once each: 54 in all, in many languages, every one free to
+use in a service and on a stream. The NIV, NLT, ESV, NKJV and KJ21 belong to their publishers, who have to agree first,
+so they aren't here yet. ProPresenter's own Bible still works beside this page.
+
 Props and messages go straight to the screens, even when a click on a slide goes to Preview,
 and one that is up can be corrected: the fix goes out as you type.
 
@@ -512,6 +539,7 @@ keys keep going through the playlist.
 | F2, F3, F1 | Take down the slide, its background, everything |
 | F4, F6, F7 | Take down the props, the messages, the announcement (a key you have given to another clear in Setup stays with that one). All of these work while you type |
 | Ctrl/⌘+F | Find a presentation |
+| Ctrl/⌘+B | The Bible: type a reference or some of the words |
 | Ctrl/⌘+Z | Undo a change to the library (never what is on air) |
 
 Shows and ProPresenter share the screen: whichever moved last is on air. A message, a prop
