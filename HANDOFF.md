@@ -1,0 +1,140 @@
+# Handoff: working on this from Claude Code on a MacBook
+
+Start here in a new session on the Mac. `CLAUDE.md` is the map of the code and loads by
+itself; this file covers what it doesn't: setting the Mac up, running the app beside the
+installed copy, shipping, and what is still unproven.
+
+`IMPORT-INTO-CLAUDE-CODE.md` and sections 0 to 4 of `CLAUDE_CODE_TASKS.md` describe the
+very first setup, on Windows. They are done. Don't follow them.
+
+## Where things stand (22 December 2026)
+
+- **1.37.0** is the current version. Everything is on `main`; no branch holds unmerged work.
+- 1.36.2 fixed "ProPresenter isn't answering" after a clear: ProPresenter can answer with
+  nothing at all when no slide is up, and the app now reads that as "no slide".
+- 1.37.0 rebuilt **Shows** (library, playlists, slides, run bar, import).
+
+## Set up the Mac (once)
+
+Needs git, **Node 22.12 or newer** (the builds use 22) and the GitHub CLI.
+
+```bash
+git --version; node -v; gh --version
+```
+
+Anything missing: `xcode-select --install` for git, and Homebrew (`brew install node@22 gh`)
+or the installers from nodejs.org and cli.github.com for the rest. Then sign in to GitHub, as
+the account that owns the repository, and let it set up git too:
+
+```bash
+gh auth login
+```
+
+Clone into a normal folder, such as `~/Projects`. Not Desktop or Documents if iCloud syncs
+them (it breaks `node_modules`), and not anywhere under `~/Library`.
+
+```bash
+git clone https://github.com/mrlegacy29/lower-thirds-engine.git ~/Projects/lower-thirds-engine
+```
+
+```bash
+cd ~/Projects/lower-thirds-engine && npm ci && node tools/fetch-ffmpeg.js mac
+```
+
+```bash
+npm test
+```
+
+### What `npm test` says on a Mac
+
+- `sdi_test` **always fails** on a Mac: "the vendored macadam bridge is loadable". That file is
+  a Windows program (`vendor/macadam`). The Windows build runs it.
+- `big_look_test` fails in the Linux cloud container and passes on Windows. Nobody has run it on
+  a Mac yet.
+- The full set has never been run on a Mac; the Mac build runs only three suites. So run it once
+  on an untouched `main` and write down what fails. After that, any *other* failure is yours.
+
+## Run it while you work
+
+**Not during a service.** This Mac may be the one running ProPresenter and OBS.
+
+**Beside the installed app**, in a browser. Use this for almost everything:
+
+```bash
+PORT=7801 node relay.js
+```
+
+The console is `http://localhost:7801`, the OBS page `http://localhost:7801/output`. It keeps
+its own looks and settings, apart from the installed app's. OBS stays on port 7777.
+
+**As the desktop app**, for anything in `main.js`, `preload.js` or the other shell files. Quit
+the installed Lower Thirds Engine first: both need port 7777.
+
+```bash
+npm start
+```
+
+**As the real Mac app** (`.dmg` in `release/`). Quit the installed app for the second line:
+
+```bash
+npm run dist:mac
+```
+
+```bash
+bash tools/mac-smoke.sh release/*-mac.dmg
+```
+
+Every copy opens on the sign-in screen. The owner types the code; never ask for it in chat, and
+never write it in a file. A copy that is signed in **shares the real library**: a look saved or
+deleted there changes on the church's computers too.
+
+F1 and F2 in a copy that is connected to ProPresenter clear the real ProPresenter.
+
+## Ship it
+
+Type `/ship`, or just say "ship it". The steps are in `.claude/skills/ship/SKILL.md`: test, bump
+the version, pull request, wait for both builds, merge, watch the release, check its files.
+
+Merging a new version to `main` **is** the release. Every installed copy then offers "Restart
+now". Nothing is built or uploaded from the Mac by hand.
+
+## The cloud side
+
+GitHub holds the code and the releases. Supabase holds the shared library, the Media bin's files
+and the computer tabs. Most changes don't touch Supabase.
+
+- **Storage changed** (`supabase/lt-sync.sql`): run the file as plain SQL in the project, not as
+  a migration. It is safe to re-run. The project belongs to another app too: touch only what is
+  named `lt_` or `lt-`.
+- **Pack stills or videos changed**: run that pack's `tools/render-*-media.js`, upload
+  `media-out/` to the public `lt-packs` bucket, and only then ship the new `media.json`.
+- **This repository is public.** No setup code, sync code, project address or key, ever.
+  Private notes go in `CLAUDE.local.md`, which git ignores and Claude Code loads by itself.
+
+## Still to prove on the real rig
+
+Tests and a real browser pass. These need the actual ProPresenter, OBS and projector:
+
+1. A verse cleared **with the mouse in ProPresenter** takes the lower third down, and the
+   previous-scriptures list stays.
+2. F2 and F1 pressed in ProPresenter while the app says it isn't answering: the key is handed on.
+   On a Mac this needs **Setup → ProPresenter connection → Clear Slide (F2) → Allow in macOS…**.
+3. Shows, end to end: one song and one reading, stepped with the arrow keys, then F2 and F1 on
+   each.
+4. Shows: Import from a real ProPresenter library, and a display window on a real projector.
+
+## Things that catch people out
+
+- `lt.html` has **Windows line endings** and must keep them. Before committing, this must print 0:
+
+  ```bash
+  node -e "const s=require('fs').readFileSync('lt.html','latin1');console.log(s.split('\n').length-s.split('\r\n').length)"
+  ```
+
+- Changing a **shell file** (`main.js`, `preload.js`, `sdi.js`, `macupdate.js`, `displays.js`,
+  `keypass.js`, `hotupdate.js`, or a dependency or the Electron version in `package.json`) turns
+  the release from a restart into a full install. Stay out of them unless the job needs it.
+- The OBS address, `http://localhost:7777/output`, never changes.
+- `looks/`, their plates and the packs' `media.json` are generated. Edit the script in `tools/`,
+  then run it.
+- A failing test is never skipped or switched off to get a release out.
