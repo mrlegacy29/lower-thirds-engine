@@ -57,6 +57,7 @@ let win = null;
 let relayServer = null;
 let updateState = { status: "idle" };   // idle|checking|current|available|downloading|ready|error
 let manualCheck = false;                 // true only for an explicit "Check for Updates" — gates whether a failed check shows a banner
+let installAsked = false;                // "Restart now" was clicked on a whole-app update (Windows)
 let updateTimer = null;                  // periodic background update check (every 5 min while running)
 let relayReady = false;                  // the relay is listening and the first window is open
 
@@ -228,10 +229,19 @@ function failTrial(why) {
   app.exit(0);
 }
 
-function pushUpdateState() {
+// asked: the operator asked for it just now, so a banner they closed comes back.
+function pushUpdateState(asked) {
   if (win && !win.isDestroyed()) {
-    win.webContents.send("updater:status", Object.assign({ version: appVersion() }, updateState));
+    win.webContents.send("updater:status", Object.assign({ version: appVersion() }, asked ? { asked: true } : null, updateState));
   }
+}
+// The one place the update state changes. While an update is ready its banner and button
+// stay up: a later look says nothing, and only a NEWER ready one takes its place. force:
+// the ready one turned out not to work, so say that instead.
+function updateReady() { return !!(updateState && updateState.status === "ready"); }
+function setUpdate(s) {
+  if (updateReady() && s.status !== "ready" && !s.force) return;
+  updateState = s; pushUpdateState();
 }
 
 // checkForUpdates() REJECTS asynchronously (no network, DNS blocked, 404 on
@@ -245,34 +255,33 @@ function stopUpdateTimer() { if (updateTimer) { clearInterval(updateTimer); upda
 // installer. Only a release that changes the shell goes to the installer path.
 async function checkHotFirst() {
   const manual = manualCheck;
+  // A whole-app update on disk: nothing left to find. A hot one keeps looking, because the
+  // app can stay open for days: it used to stop there, so a restart brought up an old
+  // version and, seconds later, a second banner for the newest one.
+  if (updateReady() && !updateState.hot) return;
   if (!hot || !app.isPackaged || !SHELL_ID) { fullCheck(); return; }
   if (hotBusy) return;
-  if (updateState && updateState.status === "ready") { pushUpdateState(); return; }
   hotBusy = true;
-  updateState = { status: "checking" }; pushUpdateState();
+  setUpdate({ status: "checking" });
   let r = null, err = null;
   try {
-    r = await hot.check({ dir: hotDir(), shell: SHELL_ID, current: appVersion(),
-      onProgress: (percent) => { updateState = { status: "downloading", percent }; pushUpdateState(); } });
+    r = await hot.check({ dir: hotDir(), shell: SHELL_ID, current: updateReady() ? updateState.newVersion : appVersion(),
+      onProgress: (percent) => setUpdate({ status: "downloading", percent }) });
   } catch (e) { err = e; }
   finally { hotBusy = false; }
-  if (r && r.kind === "ready") {
-    stopUpdateTimer();
-    updateState = { status: "ready", newVersion: r.version, hot: true }; pushUpdateState();
-    return;
-  }
-  if (r && r.kind === "current") { updateState = { status: "current", announce: manual }; pushUpdateState(); return; }
+  if (r && r.kind === "ready") { setUpdate({ status: "ready", newVersion: r.version, hot: true }); return; }
+  if (r && r.kind === "current") { setUpdate({ status: "current", announce: manual }); return; }
   if (r && r.kind === "bad") {
-    updateState = { status: "error", quiet: !manual,
-      message: "Version " + r.version + " didn't start on this computer, so the app stays on " + appVersion() + "." };
-    pushUpdateState(); return;
+    setUpdate({ status: "error", quiet: !manual,
+      message: "Version " + r.version + " didn't start on this computer, so the app stays on " + appVersion() + "." });
+    return;
   }
   // Running hot files, and the release has none (or the check failed): the installer
   // path compares against the SHIPPED version and would reinstall what we already run.
   if (HOT && (!r || r.kind === "none")) {
-    updateState = err ? { status: "error", message: String((err && err.message) || err), quiet: !manual }
-                      : { status: "current", announce: manual };
-    pushUpdateState(); return;
+    setUpdate(err ? { status: "error", message: String((err && err.message) || err), quiet: !manual }
+                  : { status: "current", announce: manual });
+    return;
   }
   // "full" (the release changes the shell), "none" (an older-style release), or a failed
   // check on the shipped files: the installer path decides, and reports its own errors.
@@ -280,7 +289,7 @@ async function checkHotFirst() {
 }
 function fullCheck() {
   if (IS_MAC && macUpdate) { macCheck(); return; }
-  if (!autoUpdater) { updateState = { status: "error", message: "Updater not available in dev mode." }; pushUpdateState(); return; }
+  if (!autoUpdater) { setUpdate({ status: "error", message: "Updater not available in dev mode." }); return; }
   try {
     const p = autoUpdater.checkForUpdates();
     if (p && typeof p.catch === "function") {
@@ -289,15 +298,15 @@ function fullCheck() {
       // unhandled. A dropped church network or a full disk mid-download then surfaces as
       // Electron's modal "A JavaScript error occurred in the main process" over the
       // operator console. Swallowing is correct here: the "error" event listener already
-      // turns the same failure into updateState = { status: "error" } for the banner.
+      // turns the same failure into { status: "error" } for the banner.
       p.then((r) => {
         const dp = r && r.downloadPromise;
         if (dp && typeof dp.catch === "function") dp.catch(() => {});
       }).catch(() => {});
-      p.catch((e) => { updateState = { status: "error", message: String((e && e.message) || e), quiet: !manualCheck }; pushUpdateState(); });
+      p.catch((e) => setUpdate({ status: "error", message: String((e && e.message) || e), quiet: !manualCheck }));
     }
   } catch (e) {
-    updateState = { status: "error", message: String((e && e.message) || e), quiet: !manualCheck }; pushUpdateState();
+    setUpdate({ status: "error", message: String((e && e.message) || e), quiet: !manualCheck });
   }
 }
 
@@ -315,29 +324,31 @@ function setupUpdater() {
   // means Sunday boots a build that has not been used yet. Say the word and this becomes a
   // "hold updates" toggle instead of a hard-coded choice.
   autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.on("checking-for-update", () => { updateState = { status: "checking" }; pushUpdateState(); });
-  autoUpdater.on("update-available", (info) => { updateState = { status: "available", newVersion: info && info.version }; pushUpdateState(); });
+  autoUpdater.on("checking-for-update", () => setUpdate({ status: "checking" }));
+  autoUpdater.on("update-available", (info) => setUpdate({ status: "available", newVersion: info && info.version }));
   autoUpdater.on("update-not-available", () => {
     // Tell the operator when THEY asked; stay silent for the background checks so
     // nothing flashes mid-service.
-    updateState = { status: "current", announce: manualCheck }; pushUpdateState();
+    setUpdate({ status: "current", announce: manualCheck });
   });
-  autoUpdater.on("download-progress", (p) => { updateState = { status: "downloading", percent: Math.round(p.percent || 0) }; pushUpdateState(); });
+  autoUpdater.on("download-progress", (p) => setUpdate({ status: "downloading", percent: Math.round(p.percent || 0) }));
   autoUpdater.on("update-downloaded", (info) => {
     // Stop the 5-minute poll: the installer is on disk and there is nothing left to find.
     // Left running, a later check re-emitted "update-available" for the SAME version, which
     // knocked the banner from "Update ready" (with its Restart & Install button) back to a
     // false "downloading..." with no button — every 5 minutes, for the rest of the service.
-    if (updateTimer) { clearInterval(updateTimer); updateTimer = null; }
-    updateState = { status: "ready", newVersion: info && info.version }; pushUpdateState();
+    stopUpdateTimer();
+    setUpdate({ status: "ready", newVersion: info && info.version });
   });
-  autoUpdater.on("error", (err) => { updateState = { status: "error", message: String(err && err.message || err), quiet: !manualCheck }; pushUpdateState(); });
+  autoUpdater.on("error", (err) => setUpdate({ status: "error", message: String(err && err.message || err), quiet: !manualCheck && !installAsked, force: installAsked }));
 }
 
 /* ----- IPC from the renderer (preload) ----- */
 ipcMain.on("updater:check", () => {
   manualCheck = true;   // explicit user check (menu / banner) — surface the result, including failures
-  if (!autoUpdater && !macUpdate) { updateState = { status: "error", message: "Updater not available in dev mode." }; pushUpdateState(); return; }
+  if (!autoUpdater && !macUpdate) { setUpdate({ status: "error", message: "Updater not available in dev mode." }); return; }
+  // One that is ready or on its way: show it again, also after its banner was closed.
+  if (/^(ready|available|downloading)$/.test(updateState.status)) pushUpdateState(true);
   safeCheckForUpdates();
 });
 // quitAndInstall() defaults to isSilent=false on Windows, which pops the NSIS installer
@@ -349,6 +360,7 @@ ipcMain.on("updater:install", () => {
   if (updateState && updateState.hot) { app.relaunch(); app.quit(); return; }
   if (IS_MAC) { macInstall(); return; }
   if (!autoUpdater) return;
+  installAsked = true;                        // from here a failure is worth saying, whatever is on the banner
   try { autoUpdater.quitAndInstall(true, true); } catch (e) {}
 });
 
@@ -361,14 +373,14 @@ const macUpdater = macUpdate && macUpdate.controller({
   currentVersion: () => appVersion(),
   isPackaged: () => app.isPackaged,
   dir: () => path.join(app.getPath("userData"), "updates"),
-  setState: (s) => { updateState = s; pushUpdateState(); },
+  setState: (s) => setUpdate(s),
   openPath: (file) => shell.openPath(file),
   quit: () => app.quit(),
   // the running .app, so the update can replace it (null in a dev checkout)
   appPath: () => (app.isPackaged ? macUpdate.appBundleOf(process.execPath) : null),
   pid: process.pid,
   // the .dmg is on disk: stop the 5-minute poll, there is nothing left to find
-  onReady: () => { if (updateTimer) { clearInterval(updateTimer); updateTimer = null; } },
+  onReady: () => stopUpdateTimer(),
 });
 function macCheck() { if (macUpdater) macUpdater.check(manualCheck); }
 function macInstall() { if (macUpdater) macUpdater.install(); }

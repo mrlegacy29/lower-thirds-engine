@@ -173,14 +173,19 @@ very first setup, on Windows. They are done. Don't follow them.
   otherwise use up the browser's six connections, and every click waited 8 seconds. `/win`, `/wins` and
   `/grab` are for this app's own pages only (`ownPage`), not for any page this computer serves.
   The network server hands on only a window that is on air now. The other program's sound isn't touched.
+- **1.53.1: the update notice.** While an update is ready the app keeps looking, and a newer one takes its
+  place (`setUpdate`, main.js: only a newer *ready* state replaces a ready one); it used to stop there, so a
+  restart brought up an old version and a second banner seconds later. Check for Updates brings a closed
+  banner back, and on a Mac names a version whose `.dmg` isn't there yet. Releases also build the Mac app on
+  an Intel Mac (`build-mac-intel`), used only when no Apple Silicon Mac was free (`cancelled`), never when
+  the app failed on one.
 - **The nine stages of the Shows rebuild are done.** ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of
   main". They aren't: each is exactly a pull request that was squash-merged (checked one by one).
   Don't merge them, build on them, or delete them without being asked.
-- Known gap: a computer's status in the cloud (`lt_device.status`) has an empty version, because
-  `preload.js` never gives the page one. So nobody can tell from there which version a computer
-  runs; ask the person. Fixing it in `preload.js` makes that release a full install.
+- Which version each computer runs: Setup → Cloud sync → Computers, and `v` in its status in the cloud
+  (`lt_device.status`), from 1.53.1 on. An older copy sends an empty one.
 
 ### One place at a time
 

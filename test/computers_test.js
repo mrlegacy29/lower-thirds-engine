@@ -156,6 +156,7 @@ function boot(S, name, seed, url) {
       Object.defineProperty(w, 'localStorage', { configurable: true, get: () => st });
       Object.defineProperty(w, 'crypto', { configurable: true, value: require('crypto').webcrypto });
       w.LT_CLOUD_CODES = [];
+      w.ltDesktop = { appInfo: () => Promise.resolve({ version: /Mac/.test(name) ? '1.53.1' : '1.52.0' }) };   // main.js: app:info
       w.ResizeObserver = class { observe() {} };
       w.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
       w.requestAnimationFrame = (c) => setTimeout(c, 0);
@@ -263,6 +264,11 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
      !('conn' in macRow.preview) && !('safe' in (macRow.preview.out || {})));
   ok('its Program and settings went up too', macRow.program && Array.isArray(macRow.program.elements) && macRow.settings && 'clear' in macRow.settings && 'packs' in macRow.settings);
   ok('and a status (ProPresenter, OBS)', macRow.status && typeof macRow.status.pp === 'string' && typeof macRow.status.obs === 'string');
+  ok('...with the version it runs', macRow.status && macRow.status.v === '1.53.1', macRow.status && macRow.status.v);
+  { const row = (id) => { const r = cloudSec(WIN).querySelector('[data-comp-row="' + id + '"]'); return r ? r.textContent : ''; };
+    await waitFor(() => /version 1\.53\.1/.test(row(macId)), 4000);
+    const me = cloudSec(WIN).querySelector('#compList').textContent;
+    ok('Computers says which version each one runs: this one and the other', /version 1\.53\.1/.test(row(macId)) && /this computer \u00b7 version 1\.52\.0/.test(me), me); }
   { const cl = cloudSec(WIN).querySelector('#compList');
     ok('Cloud sync -> Computers lists both, this one marked', cl && /Windows/.test(cl.textContent) && /Mac/.test(cl.textContent) && /this computer/.test(cl.textContent) && cl.querySelector('[data-comp-hide="' + macId + '"]')); }
 

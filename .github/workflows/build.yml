@@ -76,8 +76,17 @@ jobs:
           node tools/hot-bundle.js hot-out/
           node tools/hot-bundle.js --verify release/win-unpacked/resources/app.asar
 
+  # On both kinds of Mac GitHub has. The Apple Silicon ones are sometimes all taken (the job
+  # is then "cancelled" after a quarter of an hour); a release falls back on the Intel one.
   mac:
-    runs-on: macos-latest
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: mac, os: macos-latest }
+          - { name: mac-intel, os: macos-15-intel }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
       # electron-builder skips signing on pull requests unless told otherwise (a guard
@@ -117,7 +126,7 @@ jobs:
       - name: Keep the .dmg for testing
         uses: actions/upload-artifact@v5
         with:
-          name: Lower-Thirds-Engine-mac
+          name: Lower-Thirds-Engine-${{ matrix.name }}
           path: release/*-mac.dmg
           if-no-files-found: error
           retention-days: 14

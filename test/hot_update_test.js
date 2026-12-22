@@ -468,7 +468,82 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
   handlers['updater:status'](null, { status: 'error', quiet: false, message: 'Version 1.18.2 didn\'t start on this computer, so the app stays on 1.18.1.' });
   ok('banner: a version that didn\'t start says so, and which one it stays on',
      /Update skipped\. Version 1\.18\.2 didn't start on this computer, so the app stays on 1\.18\.1\./.test(banner().textContent));
+  /* ---------- 11b) you see it while the app is open, and after closing the banner ---------- */
+  const shown = () => banner().classList.contains('show');
+  const say = async (s) => { handlers['updater:status'](null, s); await sleep(40); };
+  await say({ status: 'ready', newVersion: '1.30.0', hot: true });
+  banner().querySelector('.x').click();
+  await say({ status: 'ready', newVersion: '1.30.0', hot: true });
+  ok('banner: closed with x, it stays closed for that version', !shown());
+  await say({ status: 'ready', newVersion: '1.30.0', hot: true, asked: true });
+  ok('banner: Check for Updates brings a closed one back, with its button', shown() && btn().style.display !== 'none' && /1\.30\.0/.test(banner().textContent));
+  banner().querySelector('.x').click();
+  await say({ status: 'ready', newVersion: '1.31.0', hot: true });
+  ok('banner: a newer version shows by itself, also after the last one was closed', shown() && /1\.31\.0/.test(banner().textContent));
+  await say({ status: 'current', announce: true, version: '1.31.0' });
+  ok('banner: "You\'re up to date" when asked', shown() && /up to date.*1\.31\.0/.test(banner().textContent));
+  await say({ status: 'ready', newVersion: '1.32.0', hot: true });
+  await sleep(3700);
+  ok('banner: an update that gets ready right after "You\'re up to date" is not taken down with it', shown() && /Update ready.*1\.32\.0/.test(banner().textContent));
+  await say({ status: 'current', announce: true, waiting: '1.53.0', version: '1.52.0' });
+  ok('banner (Mac): a version without its Mac app yet is called coming, not "up to date"',
+     shown() && /1\.53\.0 is coming/.test(banner().textContent) && !/up to date/i.test(banner().textContent));
+  await say({ status: 'current', announce: false, waiting: '1.53.0' });
+  ok('banner (Mac): ...and only when asked', !shown());
   dom.window.close();
+
+  // main.js's own update steps, run with the parts around them stood in for
+  function bootMain(o) {
+    const cut = (from, to) => { const a = main.indexOf(from), b = main.indexOf(to, a); if (a < 0 || b < 0) throw new Error('main.js: ' + from); return main.slice(a, b); };
+    const src = cut('let updateState = ', '/* ----- hot updates') +
+      cut('// asked: the operator asked', '/* ---------------- Mac updates') + '\nfunction macInstall() {}\nfunction macCheck() { S.mac.push(manualCheck); if (S.onMac) S.onMac(setUpdate); }\n' +
+      'return { check: (m) => { manualCheck = !!m; safeCheckForUpdates(); }, set: setUpdate, state: () => updateState, timer: () => !!updateTimer, start: () => { updateTimer = setInterval(() => {}, 1e6); } };';
+    const S = { sent: [], checks: [], ipc: {}, mac: [], full: 0, did: [], ev: {}, onMac: null, answer: null };
+    const up = { on: (n, f) => { S.ev[n] = f; }, checkForUpdates: () => { S.full++; return Promise.resolve(null); }, quitAndInstall: () => { S.did.push('install'); } };
+    const f = new Function('S', 'hot', 'app', 'win', 'ipcMain', 'autoUpdater', 'macUpdate', 'IS_MAC', 'HOT', 'SHELL_ID', 'hotBusy', 'hotDir', 'appVersion', 'logInfo', 'IS_OK', src);
+    const api = f(S, { check: async (a) => { S.checks.push(a.current); const r = S.answer; if (a.onProgress && r && r.kind === 'ready') a.onProgress(50); if (r instanceof Error) throw r; return r; } },
+      { isPackaged: true, relaunch: () => S.did.push('relaunch'), quit: () => S.did.push('quit') },
+      { isDestroyed: () => false, webContents: { send: (ch, s) => S.sent.push(s) } },
+      { on: (ch, fn) => { S.ipc[ch] = fn; }, handle: () => {} }, o.mac ? null : up, o.mac ? {} : null, !!o.mac, { version: '1.50.0' }, 'shell', false, () => '/x', () => '1.50.0', () => {}, true);
+    return Object.assign(api, { S, last: () => S.sent[S.sent.length - 1], go: async (ans, m) => { S.answer = ans; api.check(m); await sleep(15); } });
+  }
+  let m = bootMain({ mac: true }); m.start();
+  await m.go({ kind: 'ready', version: '1.51.0' });
+  ok('main.js: an update that is ready shows, and the app keeps looking', m.last().status === 'ready' && m.last().newVersion === '1.51.0' && m.timer());
+  let n = m.S.sent.length;
+  await m.go({ kind: 'current', version: '1.51.0' });
+  ok('main.js: a later look that finds nothing newer leaves the banner alone (compared with the ready one)', m.S.sent.length === n && m.S.checks[m.S.checks.length - 1] === '1.51.0');
+  await m.go(new Error('offline'));
+  ok('main.js: ...so does one without internet', m.S.sent.length === n && m.state().newVersion === '1.51.0');
+  await m.go({ kind: 'ready', version: '1.52.0' });
+  ok('main.js: a newer one takes its place, with no "downloading" in between: one restart is enough',
+     m.S.sent.length === n + 1 && m.last().status === 'ready' && m.last().newVersion === '1.52.0' && m.last().hot === true);
+  m.S.onMac = (set) => set({ status: 'current', waiting: '1.53.0' });
+  await m.go({ kind: 'full', version: '1.53.0' });
+  ok('main.js (Mac): a whole-app version without its Mac app doesn\'t take the ready one away', m.S.mac.length === 1 && m.state().newVersion === '1.52.0');
+  m.S.answer = { kind: 'current', version: '1.52.0' };
+  m.S.ipc['updater:check'](); await sleep(15);
+  ok('main.js: Check for Updates shows the ready one again', m.last().asked === true && m.last().status === 'ready' && m.last().newVersion === '1.52.0');
+  m.S.ipc['updater:install']();
+  ok('main.js: Restart now on it relaunches', m.S.did.join() === 'relaunch,quit');
+  m.S.onMac = (set) => { set({ status: 'downloading', percent: 5 }); set({ status: 'ready', newVersion: '1.53.0', inPlace: true }); };
+  await m.go({ kind: 'full', version: '1.53.0' });
+  ok('main.js (Mac): the whole-app version takes over once it is ready', m.last().newVersion === '1.53.0' && m.last().inPlace === true && !m.last().hot);
+  n = m.S.checks.length; await m.go({ kind: 'current', version: '1.53.0' });
+  ok('main.js: a whole-app update on disk: no more looking', m.S.checks.length === n && m.state().newVersion === '1.53.0');
+  m.set({ status: 'error', message: "Couldn't open the installer", force: true });
+  ok('main.js: a ready update that turns out not to work is said', m.last().status === 'error');
+
+  m = bootMain({ mac: false }); m.start();
+  await m.go({ kind: 'full', version: '1.53.0' });
+  ok('main.js (Windows): a whole-app version goes to the installer path', m.S.full === 1);
+  const winMain = main.slice(main.indexOf('function setupUpdater'), main.indexOf('/* ----- IPC from the renderer'));
+  ok('main.js (Windows): the downloaded installer stops the looking, and every state goes through setUpdate',
+     /update-downloaded"[\s\S]{0,600}stopUpdateTimer\(\);\s*setUpdate\(\{ status: "ready"/.test(winMain) && !/updateState = \{/.test(main.slice(main.indexOf('function updateReady'))));
+  await m.go({ kind: 'current', version: '1.50.0' }, true);
+  ok('main.js: asked and nothing newer: "You\'re up to date"', m.last().status === 'current' && m.last().announce === true);
+  await m.go({ kind: 'current', version: '1.50.0' });
+  ok('main.js: the 5-minute look says nothing', m.last().status === 'current' && !m.last().announce);
 
   /* ---------- 12) OBS picks up the new build by itself, at a quiet moment ---------- */
   function bootOutput() {

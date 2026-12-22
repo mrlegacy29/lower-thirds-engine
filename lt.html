@@ -10465,7 +10465,7 @@ if(!isOutput){
       el("b",{id:"passKeyStat",style:"font-family:var(--mono);font-size:11px;color:"+(ready?"var(--ok)":"var(--standby)"),
         text:ready?"\u25CF it still gets the key":"press the key twice"})]));
     if(mac) n.append(el("button",{class:"btn sm",id:"passKeyAsk",text:"Allow in macOS\u2026",onclick:()=>readPassState(true)}),
-      el("p",{class:"hint",html:"Lets one press of F1 or F2 clear ProPresenter's own screen too, even while it isn't answering. In <b>System Settings \u2192 Privacy &amp; Security \u2192 Accessibility</b>, turn on Lower Thirds Engine. After a full update of the app, macOS may ask for this again."}));
+      el("p",{class:"hint",html:"Lets one press of F1 or F2 clear ProPresenter's own screen too, even while it isn't answering. In <b>System Settings \u2192 Privacy &amp; Security \u2192 Accessibility</b> (called <b>Device Control and Data Access</b> on the newest macOS), turn on Lower Thirds Engine. After a full update of the app, macOS may ask for this again."}));
   }
   function passKeyRow(){ const n=el("div",{id:"passKeyRow"}); paintPassRow(n); setTimeout(()=>readPassState(),0); return n; }
   // The keys this app takes system-wide right now, for the ProPresenter alert's wording
@@ -15727,12 +15727,16 @@ if(!isOutput){
   function compDev(dev){ const s=comp&&comp.status(); return s?s.list.find(d=>d.dev===dev)||null:null; }
   function compOnline(dev){ const d=compDev(dev); return !!(d&&d.online); }
   function compAgo(d){ return d&&d.seen?cloudAgo(Date.now()-d.seen*1000,Date.now()):"a while ago"; }
+  // The version this computer runs (the desktop app knows it; a browser has none), so the
+  // others can show it: two computers on different versions is worth seeing.
+  let _appVer="";
+  try{ if(window.ltDesktop&&window.ltDesktop.appInfo) Promise.resolve(window.ltDesktop.appInfo()).then(i=>{ _appVer=String((i&&i.version)||"").slice(0,20); if(_appVer&&comp&&comp.poke) comp.poke(); }).catch(()=>{}); }catch(e){}
   // What the other computers see of this one, beside its Preview and Program.
   function compStatus(){
     const t=(id)=>{ const n=$(id); return n?String(n.textContent||"").trim().slice(0,80):""; };
     const pd=$("opConnDot"), op=$("relayPill");
     return {pp:t("opConnTxt"),ppOk:!!(pd&&/\bok\b/.test(pd.className)),obs:t("relayTxt"),obsOk:!!(op&&/\bon\b/.test(op.className)),
-      why:_ppWhy,slide:t("opSlideTxt"),v:String((window.ltDesktop&&window.ltDesktop.version)||""),
+      why:_ppWhy,slide:t("opSlideTxt"),v:_appVer,
       // how this computer sees ProPresenter's clear keys, and the layer answer it is reading
       clr:!_lastSignals?"":_lastSignals.textMode?"text mode":(_lastSignals.layers&&_lastSignals.layers.slide===true)?"slide ON":(_lastSignals.layers&&_lastSignals.layers.slide===false)?"slide CLEAR":"?",lay:String((_lastSignals&&_lastSignals.raw)||"").slice(0,240)};
   }
@@ -15963,7 +15967,7 @@ if(!isOutput){
       box.append(el("div",{class:"cl-row"+(d.online?" on":"")+(d.hidden?" hid":""),"data-comp-row":d.dev},[
         el("span",{class:"cd"}),
         el("span",{class:"cl-n",text:d.name}),
-        el("span",{class:"cl-s",text:d.me?"this computer":d.online?"online":"seen "+compAgo(d)+(d.hidden?" \u00b7 tab hidden":"")}),
+        el("span",{class:"cl-s",text:d.me?"this computer"+(_appVer?" \u00b7 version "+_appVer:""):d.online?"online"+(d.status&&d.status.v?" \u00b7 version "+d.status.v:""):"seen "+compAgo(d)+(d.hidden?" \u00b7 tab hidden":"")}),
         el("span",{class:"cl-a"},acts)]));
     });
   }
@@ -16012,7 +16016,7 @@ if(!isOutput){
       if(gs) gs.textContent=remote?(compOnline(remote.dev)?"live on its OBS":"offline"):""; }
     const tabs=compTabsList();
     const st=remote&&remote.status||{};
-    const sig=JSON.stringify([show,remote&&remote.dev,tabs.map(d=>[d.dev,d.name,d.online]),remote?[st.pp,st.ppOk,st.obs,st.obsOk]:0]);
+    const sig=JSON.stringify([show,remote&&remote.dev,tabs.map(d=>[d.dev,d.name,d.online]),remote?[st.pp,st.ppOk,st.obs,st.obsOk,st.v]:0]);
     if(sig===_compSig) return; _compSig=sig;
     box.hidden=!show; box.textContent="";
     if(!show) return;
@@ -16041,7 +16045,8 @@ if(!isOutput){
     const acts=el("div",{class:"cacts"});
     if(remote) acts.append(el("span",{class:"cstat",title:"What "+remote.name+" reports"},[
       el("i",{class:st.ppOk?"ok":""}),el("span",{text:st.pp||"ProPresenter: not reported"}),
-      el("i",{class:st.obsOk?"ok":""}),el("span",{text:st.obs||"OBS: not reported"})]));
+      el("i",{class:st.obsOk?"ok":""}),el("span",{text:st.obs||"OBS: not reported"}),
+      st.v?el("span",{class:"cver",text:"Version "+st.v}):null]));
     if(targets.length) acts.append(pick("layers",compCopyAll),pick("settings",compCopySettings));
     else acts.append(el("span",{class:"chint",text:"Your other computers appear here once they open the app with this sync code",
       title:"Each computer keeps its own layers. Open the app on the other computer (it updates itself) with the same sync code, and its tab appears here: open it to see and edit its layers, or send layers to it."}));

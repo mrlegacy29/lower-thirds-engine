@@ -286,8 +286,10 @@ function controller(o) {
     set({ status: "checking" });
     try {
       const rel = await latest(o.source || {});
-      // A newest release with no .dmg (its Mac build failed) counts as up to date.
-      if (!rel.url || !isNewer(rel.version, o.currentVersion())) { set({ status: "current", announce }); return; }
+      if (!isNewer(rel.version, o.currentVersion())) { set({ status: "current", announce }); return; }
+      // A newest release with no .dmg (its Mac build failed or is still to come): nothing to
+      // install yet. Asked for, say which version is coming instead of "you're up to date".
+      if (!rel.url) { set({ status: "current", announce, waiting: rel.version }); return; }
       set({ status: "available", newVersion: rel.version, manual: true });
       const file = await download(rel, o.dir(), {
         onProgress: (percent) => set({ status: "downloading", percent, newVersion: rel.version, manual: true }),
@@ -330,7 +332,7 @@ function controller(o) {
     try { err = await o.openPath(ready.file); } catch (e) { err = String((e && e.message) || e); }
     if (err) {
       ready = null;                                  // gone or unreadable: the next check fetches it again
-      set({ status: "error", message: "Couldn't open the installer: " + err });
+      set({ status: "error", message: "Couldn't open the installer: " + err, force: true });   // force: over its own "ready"
       return false;
     }
     setTimeout(() => o.quit(), o.quitDelay == null ? 1500 : o.quitDelay);

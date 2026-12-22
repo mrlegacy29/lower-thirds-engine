@@ -71,7 +71,7 @@ contextBridge.exposeInMainWorld("ltDesktop", {
 });
 
 /* ---------------- update banner (injected, dark, top-center) ---------------- */
-let bannerEl = null, textEl = null, btnEl = null, dismissed = "";
+let bannerEl = null, textEl = null, btnEl = null, dismissed = "", hideT = null;
 
 // Never inject UI on the OBS Output layer — it would composite on-air.
 const IS_OUTPUT = /(^|[?&])view=output/.test(location.search) || /(^|#)output/.test(location.hash) || /\/output\/?$/.test(location.pathname);
@@ -122,10 +122,15 @@ function injectBanner() {
 
 function show() { if (bannerEl) requestAnimationFrame(() => bannerEl.classList.add("show")); }
 function hide() { if (bannerEl) bannerEl.classList.remove("show"); }
+// A message that goes by itself. render() stops the clock, or "You're up to date" could
+// take an update that got ready a second later down with it.
+function hideSoon(ms) { clearTimeout(hideT); hideT = setTimeout(hide, ms); }
 
 function render(s) {
   if (!bannerEl) return;
   s = s || {};
+  clearTimeout(hideT);
+  if (s.asked) dismissed = "";      // Help > Check for Updates brings a closed banner back
   bannerEl.classList.remove("ready", "err");
   bannerEl._barWrap.style.display = "none";
   btnEl.style.display = "none";
@@ -178,9 +183,12 @@ function render(s) {
     // successful "you're up to date" produced no feedback whatsoever, so the menu item
     // looked broken. Background checks still stay silent.
     bannerEl.dataset.key = "current";
-    textEl.innerHTML = "<b>You're up to date.</b>" + (s.version ? " (v" + s.version + ")" : "");
+    if (s.waiting) {
+      // macupdate.js: a newer version is out, but its Mac app isn't there yet
+      textEl.innerHTML = "<b>Version " + s.waiting + " is coming.</b> Its Mac app is still being made. It shows here as soon as it's ready.";
+    } else textEl.innerHTML = "<b>You're up to date.</b>" + (s.version ? " (v" + s.version + ")" : "");
     show();
-    setTimeout(hide, 3500);
+    hideSoon(s.waiting ? 9000 : 3500);
   } else if (s.status === "error") {
     if (s.quiet) { hide(); return; }   // background (launch/periodic) check — don't nag during a service
     // hide() before returning, matching the two branches above. A bare `return` left the
@@ -192,7 +200,7 @@ function render(s) {
     // a reason worth reading (an update that didn't start here) is said in words
     if (s.message && /didn't start/.test(s.message)) { textEl.textContent = ""; const b = document.createElement("b"); b.textContent = "Update skipped. "; textEl.append(b, s.message); }
     show();
-    setTimeout(hide, 6000);
+    hideSoon(6000);
   } else {
     // idle | checking | current  -> nothing to show
     hide();

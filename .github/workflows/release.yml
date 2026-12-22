@@ -190,11 +190,49 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The same app, built on an Intel Mac at the same time. GitHub's Apple Silicon Macs are
+  # sometimes all taken: build-mac is then cancelled after a quarter of an hour, and the
+  # release used to go out without a Mac app. The .dmg holds both halves either way.
+  build-mac-intel:
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci
+
+      # No `npm test` here: the build-windows job runs the suites, and the DeckLink one
+      # needs the Windows bridge binary. Ad-hoc signed (package.json build.mac.identity "-"):
+      # no Apple account, but an intact signature, which Apple Silicon requires to open it.
+      # npm runs predist:mac first, which fetches the universal ffmpeg the app ships.
+      - name: Build the Mac app (.dmg, Apple Silicon + Intel)
+        run: npm run dist:mac
+
+      - name: Check the app starts and serves the console
+        run: bash tools/mac-smoke.sh release/*-mac.dmg
+
+      - name: Keep the .dmg for the publish job
+        uses: actions/upload-artifact@v5
+        with:
+          name: mac-intel
+          path: release/*-mac.dmg
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
-    needs: [plan, build-windows, build-mac]
-    # Windows is what runs the services, so it ships even if the Mac build failed: the
-    # release then has no .dmg, and the Mac app keeps waiting (macupdate.js reads a release
-    # without one as "up to date") until a later release carries one.
+    needs: [plan, build-windows, build-mac, build-mac-intel]
+    # Windows is what runs the services, so it ships even if both Mac builds failed: the
+    # release then has no .dmg, and the Mac app keeps waiting (macupdate.js offers nothing,
+    # and says the version is coming when asked) until a later release carries one.
     if: always() && needs.plan.outputs.go == 'true' && needs.build-windows.result == 'success'
     runs-on: ubuntu-latest
     steps:
@@ -209,6 +247,15 @@ jobs:
         uses: actions/download-artifact@v5
         with:
           name: mac
+          path: dist
+
+      # Only when no Apple Silicon Mac was free. If one was and the app FAILED there, the
+      # Intel build of the same app is not a way around it.
+      - name: Get the Mac .dmg (from the Intel Mac)
+        if: needs.build-mac.result == 'cancelled' && needs.build-mac-intel.result == 'success'
+        uses: actions/download-artifact@v5
+        with:
+          name: mac-intel
           path: dist
 
       - name: Create release and upload assets

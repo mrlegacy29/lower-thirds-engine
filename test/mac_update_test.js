@@ -153,6 +153,13 @@ const rejects = async (p) => { try { await p; return null; } catch (e) { return 
   mode = { latest: 'json', tag: 'v2.0.0', dmg: false };
   rel = await mu.latest(source);
   ok('latest(): accepts a JSON answer too; no .dmg in the release -> url null', rel.version === '2.0.0' && rel.url === null);
+  const coming = async (cur, manual) => { const st = []; await mu.controller({ isPackaged: () => true, currentVersion: () => cur, dir: () => os.tmpdir(), setState: (s) => st.push(s), source }).check(manual); return st[st.length - 1]; };
+  let c1 = await coming('1.9.0', true);
+  ok('controller: asked while the newest release has no .dmg yet -> says which version is coming', c1.status === 'current' && c1.announce === true && c1.waiting === '2.0.0');
+  c1 = await coming('2.0.0', true);
+  ok('controller: ...already on that version -> plain "up to date"', c1.status === 'current' && c1.announce === true && !c1.waiting);
+  c1 = await coming('1.9.0', false);
+  ok('controller: ...a background look doesn\'t announce it', c1.status === 'current' && c1.announce === false);
   mode = { latest: '500' };
   let err = await rejects(mu.latest(source));
   ok('latest(): a server error rejects', err && /HTTP 500/.test(err.message));

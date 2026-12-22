@@ -387,7 +387,7 @@ ProPresenter instead, so one press still clears both.
 
 On a Mac that needs one permission: **Setup → ProPresenter connection → Clear Slide (F2) →
 Allow in macOS…**, then turn on Lower Thirds Engine under **Privacy & Security →
-Accessibility**. Until then, press the key twice while ProPresenter isn't answering: the
+Accessibility** (the newest macOS calls that page **Device Control and Data Access**). Until then, press the key twice while ProPresenter isn't answering: the
 second press reaches ProPresenter. macOS may ask again after a full update of the app.
 
 The app sees a clear made with the mouse in ProPresenter too, but only while ProPresenter is
@@ -1095,6 +1095,11 @@ nothing to run, nothing to drag:
    file against the release's checksums.
 3. The banner says **Update ready (v…) — restart to use it**. Click **Restart now**,
    or carry on: the next time the app opens, it's on the new version.
+4. While one is ready it keeps looking. If a newer version comes out before you restart,
+   that one takes its place, so one restart is enough.
+
+Closed the banner? **Help → Check for Updates…** brings it back. On a Mac it also says when a
+version is out but its Mac app is still being made.
 
 Your presets, labels, ProPresenter address, Media bin and Cloud sync code stay as they
 are. **OBS updates by itself as well**: its page sees that the app has a newer
