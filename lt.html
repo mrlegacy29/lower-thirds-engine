@@ -18956,7 +18956,7 @@ if(!isOutput){
   // the bin's list changed: repainted once it settles
   function showsBin(){ if(shBinQ.t||viewMode!=="shows"||!shBinOpen()) return; shBinQ.t=setTimeout(()=>{ shBinQ.t=null; if($("shBin")) shBinPaint(); },80); }
   function shBinViews(){                     // [view, name, how deep, count]
-    const out=[["all","All media",0,binIdx.items.length],["fav","Favorites",0,binIdx.items.filter(x=>x.fav).length],["in","Live inputs",0,shLws.list.length+shInputs.list.filter(d=>d.kind==="videoinput").length]];
+    const out=[["all","All media",0,binIdx.items.length],["fav","Favorites",0,binIdx.items.filter(x=>x.fav).length],["in","Live inputs",0,shLwMiss().length+shLws.list.length+shInputs.list.filter(d=>d.kind==="videoinput").length]];
     const tree=(id,d)=>binFolderKids(id).forEach(f=>{ const t=binFolderTree(f.id); out.push(["folder:"+f.id,f.name,d,binIdx.items.filter(x=>t.has(x.folder)).length,"list"]); if(d<6) tree(f.id,d+1); }); tree("",0);
     (packs||[]).filter(p=>p.media).forEach(p=>{ out.push(["pack:"+p.id,p.name||p.id,0,binPackMedia[p.id]?binPackMedia[p.id].length:null,"pack"]); packSets(p).forEach(s=>out.push(["pack:"+p.id+":"+s.key,s.name,1,binPackMedia[p.id].filter(m=>m.set===s.name).length,"pack"])); });
     return out; }
@@ -20898,7 +20898,7 @@ if(!isOutput){
       el("li",{text:"iPhone or iPad on Windows: a program that receives AirPlay. On the phone, choose Screen Mirroring."}),
       el("li",{text:"Android on Windows: Phone Link, or Windows' own Wireless Display."}),
       el("li",{text:"Any of them, without a program: an HDMI adapter on the phone into a capture card. It is then a camera in Live inputs."})])]);
-    const dlg=shDialog(w?"Choose the window for \u201c"+w.name+"\u201d":"Add a window",[el("p",{class:"hint",text:"A call in Zoom, Teams or FaceTime, a phone shown on this computer, or any other program. Its sound comes out of this computer as always."}),say,set,g,how],[["Cancel",()=>{ shut=true; clearTimeout(T); dlg.close(); }]],{wide:true,gone:()=>{ shut=true; clearTimeout(T); }}); look(); return dlg; }
+    const dlg=shDialog(o.id?"Choose the window for \u201c"+(w?w.name:o.name||"this cue")+"\u201d":"Add a window",[el("p",{class:"hint",text:"A call in Zoom, Teams or FaceTime, a phone shown on this computer, or any other program. Its sound comes out of this computer as always."}),say,set,g,how],[["Cancel",()=>{ shut=true; clearTimeout(T); dlg.close(); }]],{wide:true,gone:()=>{ shut=true; clearTimeout(T); }}); look(); return dlg; }
   // step two: its name, and what to cut off (a title bar, the row of buttons)
   function shLwSetup(id,o){ o=o||{}; const w0=shLwBy(id); if(!w0) return null; const c=el("canvas",{width:2,height:2}), over=el("span",{class:"aw"}), nm=el("input",{type:"text",id:"shLwName",value:w0.name,maxlength:"60",title:"What it is called in Shows","aria-label":"Name"}), trim=w0.trim.slice(); let T=0;
     const send=()=>{ clearTimeout(T); T=setTimeout(()=>{ T=0; shLwAsk({do:"trim",id,trim}); },70); }, name=()=>{ const v=nm.value.trim(), w=shLwBy(id); if(v&&w&&v!==w.name) shLwAsk({do:"name",id,name:v}); }; nm.onchange=name;
