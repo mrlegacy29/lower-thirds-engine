@@ -184,6 +184,17 @@ very first setup, on Windows. They are done. Don't follow them.
   (`100vh - 460px`), in the stylesheet and where it is dragged, so the slides always keep room. The update
   notice's shadow no longer shows at the top edge while it is put away (`#lt-upd:not(.show)`, in lt.html, so
   it needs no new app).
+- **1.54.0: running a service (round 1 of what ProPresenter 7 has and Shows didn't).** A slide keeps `acts`
+  (steps, as a macro's), `lc` (label color), `key` and `stg` (only the platform sees it). A field a slide got
+  after the first version is listed in `SLIDE_LATER`, with its "taken away" value in `slideNone`: that is what
+  keeps an older computer from dropping it, and Undo from bringing it back. Several slides are picked with
+  `shPicks`. **Play controls** (`shMt…`): a background video runs by itself until one is pressed; from then on
+  `bg.pl` holds a play clock (`playRaw`), and `mediaElement` hands it to the renderer, by the console's clock
+  (`SHOW_SKEW`). **Clear buttons** (`shDoc.clears`, step `clg`) and **playlist templates** (`shDoc.tpls`) are
+  new parts of the library: a new part goes in `SHOWS_SYNCED`, `SHOWS_LATER`, `showsEmpty`, `SH_PARTS`,
+  `SH_UNDO` and `normShows`.
+- **A Mac release with no Apple Silicon Mac free**: `needs.build-mac.result` isn't `cancelled` then, so
+  1.53.1 went out with no `.dmg` although the Intel one was built. `build-mac` now says when it `began`.
 - **The nine stages of the Shows rebuild are done.** ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of

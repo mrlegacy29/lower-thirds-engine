@@ -478,9 +478,33 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
 - **Program and the clear buttons** (right): one for each layer, **All** (F1), **Slide** (F2),
   **Media** (F3), **Props** (F4), **Audio**, **Messages** (F6) and **Announce** (F7). Each lights up red
   while there is something of its own to clear. **Next** is what the right arrow puts up.
-- **Slide / Presentation / Looks / Stage / Props / Messages / Timers / Macros / Audio** (right): the selected slide's words, group,
+  Right-click one to make **a clear button of your own**: tick what it takes down, or have it leave
+  your logo up (**New "clear to logo" button**). Drag yours to put them in order.
+- **The play bar** (under the clear buttons, while a video or music is playing): pause, 15 seconds back
+  or on, drag to any place, and in its menu (**…**) the last 10, 20, 30 or 60 seconds. Every screen
+  goes to the same moment.
+- **Slide / Presentation / Looks / Stage / Props / Timers / Messages / Macros / Actions / Audio** (right): the selected slide's words, group,
   background, transition and macro; the presentation's settings; and every saved look as a tile, by
   folder. One tap puts a look on air (or on Preview, if that is where clicks go).
+
+**Several slides at once.** Hold Ctrl/⌘ and click slides, or Shift for all of them in between: nothing goes
+on air. Then copy (Ctrl/⌘+C), paste (V), duplicate (D), delete, drag them somewhere else, or set their label,
+background, transition or group together on the right. Ctrl/⌘+A picks them all; **Esc** lets them go.
+
+**On one slide**, right-click it:
+
+- **Quick edit** lets you type on the slide itself. Enter adds a line; click away when you are done.
+- **Label** gives it a word and a color, for the operator only.
+- **Add an action** does something else as the slide goes up: a prop, a timer, a sound, a macro, an OBS
+  scene and so on. The **Actions** tab on the right has all of them: click one to give it to the selected
+  slide, or drag it onto any slide. Small marks on the slide show what it does.
+- **Only the platform sees it**: its words go to the stage screens and nowhere else.
+
+**Key**, in the Slide tab on the right, gives a slide a letter or number that goes straight to it.
+
+**A playlist for the week.** Right-click an item for **Skip it**: it stays in the list, dimmed, and the arrow
+keys pass over it. Right-click the playlist for **Save as a template**; then **+**, **From a template** starts
+next week's from it. **Notes** in a presentation's settings show above its slides, for the operator only.
 
 **The slide editor** (**Edit** in the toolbar, or Ctrl/⌘+E) opens on the selected slide, inside Shows.
 If the slide you change is on air, a word you correct goes out at once, but how it looks waits until you
@@ -532,7 +556,8 @@ it does, from the top down: show a slide, put up a background, a look, a prop or
 pause a timer, play or fade the music, clear a layer or everything. Click its tile to run it, or its
 pencil to change it. To have one run by itself when a slide goes up, drag its tile onto the slide, or
 pick it under **Macro** in the Slide tab. **Every screen** changes what the stream and the room
-show, all at once. If a step can't be done (its prop was deleted, say), it
+show, all at once. A macro can run another macro, press a clear button of yours, or put a message on the
+platform's screen. If a step can't be done (its prop was deleted, say), it
 tells you which, and does the rest.
 
 **Audio**: music and sound effects, played by the computer Shows runs on. **Add sounds**, or drop the

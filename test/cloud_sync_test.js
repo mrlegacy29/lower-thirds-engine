@@ -603,8 +603,8 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
        a message without its time, and says nothing about what was deleted. */
     const swap = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('older version: ' + a.slice(0, 50) + ' x' + (s.split(a).length - 1)); return s.replace(a, () => b); };
     let OLD = html;
-    [['const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs","timers","macros","audio"]', 'const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs"]'],
-      ['const SHOWS_LATER=["props","msgs","timers","macros","audio"]', 'const SHOWS_LATER=["props","msgs"]'],
+    [['const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","clears","tpls"]', 'const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs"]'],
+      ['const SHOWS_LATER=["props","msgs","timers","macros","audio","clears","tpls"]', 'const SHOWS_LATER=["props","msgs"]'],
       ['...(typeof s.mac==="string"?{mac:shStr(s.mac,40)}:{}),', ''],
       ['...(m.secs!=null&&+m.secs>=0?{secs:Math.min(3600,Math.round(+m.secs))}:{})}; }', '}; }'],
       ['const o=Object.assign({},s,{gone:gone||{}}); SHOWS_LATER.forEach(k=>{ if(!(o[k]||[]).length&&(has||[]).indexOf(k)<0) delete o[k]; }); return o; }', 'return s; }'],
@@ -612,8 +612,10 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
       ['const showsNews=(a,b)=>', 'const showsNews=()=>false, showsNews0=(a,b)=>']].forEach(([a, b]) => { OLD = swap(OLD, a, b); });
     const aud = 'a'.repeat(64) + '.mp3';
     const full = JSON.stringify({ v: 1, folders: [], pres: [{ id: 'p1', name: 'Song', kind: 'song', groups: [{ id: 'g', name: '', slides: [{ id: 's1', text: 'One', mac: 'm1' }, { id: 's2', text: 'Two' }] }] }], playlists: [], themes: [],
-      props: [{ id: 'o1', name: 'Logo', text: 'LOGO' }], msgs: [{ id: 'g1', text: 'Hello', secs: 30 }], timers: [{ id: 't1', name: 'Service', secs: 300 }], macros: [{ id: 'm1', name: 'Start', steps: [{ do: 'clear', what: 'props' }] }], audio: [{ id: 'a1', name: 'Pad', file: aud }] });
+      props: [{ id: 'o1', name: 'Logo', text: 'LOGO' }], msgs: [{ id: 'g1', text: 'Hello', secs: 30 }], timers: [{ id: 't1', name: 'Service', secs: 300 }], macros: [{ id: 'm1', name: 'Start', steps: [{ do: 'clear', what: 'props' }] }], audio: [{ id: 'a1', name: 'Pad', file: aud }],
+      clears: [{ id: 'k1', name: 'Words', what: ['slide'] }], tpls: [{ id: 'q1', name: 'Usual', items: [{ id: 'i1', kind: 'header', name: 'Worship' }] }] });
     const say = (s) => { const sl = s && s.pres && s.pres[0] && s.pres[0].groups[0].slides[0]; return !s ? 'none' : [(s.pres || []).map(p => p.name), sl && sl.mac, (s.msgs || []).map(m => m.secs), ...['timers', 'macros', 'audio', 'props'].map(k => (s[k] || []).map(x => x.name))].map(x => x == null ? '' : String(x)).join(' / '); };
+    const own = (s) => ['clears', 'tpls'].map(k => ((s || {})[k] || []).map(x => x.name)).join('/');      // the parts that came with 1.54
     const here = (pc) => say(pc.W.ltShows.doc()), there = (id) => say((serverDoc(S, id).data || {}).shows);
     const edit = (pc, fn) => { const d = pc.W.ltShows.doc(); fn(d); pc.W.ltShows.set(d); return sync(pc); };
     const ALL = (name) => name + ' / m1 / 30 / Service / Start / Pad / Logo';
@@ -628,6 +630,7 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     await sync(booth);
     ok('the newer one, with nothing unsaved, takes the edit and keeps the rest', here(booth) === ALL('Renamed'), here(booth));
     ok('...and puts it back in the cloud', there(lib3.id) === ALL('Renamed'), there(lib3.id));
+    ok('...the clear buttons and playlist templates too', own(booth.W.ltShows.doc()) === 'Words/Usual' && own(serverDoc(S, lib3.id).data.shows) === 'Words/Usual' && own(office.W.ltShows.doc()) === '/', own(booth.W.ltShows.doc()) + ' ' + own(office.W.ltShows.doc()));
     { const r = serverDoc(S, lib3.id).rev; await sync(office); await sync(booth); await sync(office); ok('...once: the two don\'t go on answering each other', serverDoc(S, lib3.id).rev === r, serverDoc(S, lib3.id).rev + ' / ' + r); }
 
     // the newer one is off; the older one edits, is updated, and goes on with a library that has none of it
@@ -637,7 +640,7 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     ok('updated since, with a timer of its own', there(lib3.id) === 'Updated /  /  / Doors /  /  / Logo', there(lib3.id));
     await sync(booth);
     ok('back on, the newer one still loses nothing, and gets the new timer', here(booth) === 'Updated / m1 / 30 / Doors,Service / Start / Pad / Logo', here(booth));
-    await sync(office); ok('...and the updated one gets all of it', here(office) === here(booth), here(office));
+    await sync(office); ok('...and the updated one gets all of it', here(office) === here(booth) && own(office.W.ltShows.doc()) === 'Words/Usual', here(office) + ' ' + own(office.W.ltShows.doc()));
 
     // what really is deleted, or taken away, stays so, on both and in the cloud
     await edit(booth, d => { d.timers = d.timers.filter(t => t.id !== 't1'); d.audio = []; d.props = []; d.pres[0].groups[0].slides[0].mac = ''; d.msgs[0].secs = 0; }); await sync(office); await sync(booth); await sync(office);

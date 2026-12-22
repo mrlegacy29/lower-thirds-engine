@@ -160,7 +160,16 @@ jobs:
     if: needs.plan.outputs.go == 'true'
     runs-on: macos-latest
     timeout-minutes: 45
+    # "yes" once a Mac has picked the job up. With none free the job never starts, and what
+    # the publish job is told of it (needs.build-mac.result) isn't "cancelled": v1.53.1 went
+    # out without its Mac app that way, with the Intel build sitting ready.
+    outputs:
+      began: ${{ steps.began.outputs.yes }}
     steps:
+      - name: A Mac was free
+        id: began
+        run: echo "yes=yes" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
         uses: actions/checkout@v5
 
@@ -252,7 +261,7 @@ jobs:
       # Only when no Apple Silicon Mac was free. If one was and the app FAILED there, the
       # Intel build of the same app is not a way around it.
       - name: Get the Mac .dmg (from the Intel Mac)
-        if: needs.build-mac.result == 'cancelled' && needs.build-mac-intel.result == 'success'
+        if: needs.build-mac.result != 'success' && needs.build-mac.outputs.began != 'yes' && needs.build-mac-intel.result == 'success'
         uses: actions/download-artifact@v5
         with:
           name: mac-intel
