@@ -34,8 +34,12 @@ very first setup, on Windows. They are done. Don't follow them.
   had footnote marks in them). Each pack says where its verses stop having the KJV's numbers (`off`),
   and two translations are only put side by side where they agree. NIV, NLT, ESV, NKJV and KJ21 need their publishers' agreement
   (stage 8). Until then they come through ProPresenter.
-- **What is left**, one release each:
-  timers, messages, props, macros and audio; stage and lobby screens; a full slide editor; a
+- **1.41.0 is stage 4**: named timers, messages with blanks and their own time, macros (on a tile or
+  on a slide), and music and sound effects played by the console's own page (`shAu…` in `lt.html`;
+  files live in the Media bin's store). A macro that clears everything and then shows something never
+  asks ProPresenter to clear: its answer would arrive late and take the new slide down. F5 clears the
+  scripture list, so the Audio button has no key.
+- **What is left**, one release each: stage and lobby screens; a full slide editor; a
   two-way OBS link and phone control; PowerPoint, Planning Center and SongSelect; timelines,
   Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
@@ -162,6 +166,7 @@ Tests and a real browser pass. These need the actual ProPresenter, OBS and proje
 3. Shows, end to end: one song and one reading, stepped with the arrow keys, then F2 and F1 on
    each.
 4. Shows: Import from a real ProPresenter library, and a display window on a real projector.
+5. Shows: sound through the church's own output, and heard on the stream (OBS, Desktop Audio).
 
 ## Things that catch people out
 

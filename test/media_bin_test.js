@@ -107,6 +107,8 @@ async function partA() {
   ok('upload: the same file twice is one file', r.json.name === name && fs.readdirSync(dir).filter(f => /\.png$/.test(f)).length === 1);
   r = await req(base, '/bin/upload?ext=jpeg', { method: 'POST', body: Buffer.from('jpegbytes') });
   ok('upload: .jpeg is kept as .jpg', /\.jpg$/.test(r.json.name));
+  { const s = Buffer.from('ID3 pretend song'); r = await req(base, '/bin/upload?ext=mp3', { method: 'POST', body: s }); const n = r.json.name, g = await req(base, '/bin/' + n), h = await req(base, '/bin/' + n, { headers: { Range: 'bytes=4-10' } });
+    ok('upload: a sound is kept too, and played from any point', n === sha(s) + '.mp3' && g.headers.get('content-type') === 'audio/mpeg' && h.status === 206 && String(h.buf) === 'pretend', r.status + ' ' + h.status + h.buf); }
   r = await req(base, '/bin/upload?ext=exe', { method: 'POST', body: Buffer.from('MZ') });
   ok('upload: not a picture or video -> 415', r.status === 415);
   r = await req(base, '/bin/upload?ext=png', { method: 'POST', body: Buffer.alloc(0) });

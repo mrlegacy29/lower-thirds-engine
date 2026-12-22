@@ -92,6 +92,8 @@ Listed in the order `run-all.js` runs them.
 | `operator_test` | view switching (Builder/Shows), the look tiles in Shows, Blank, one-tap and Preview clicks, Take, ON-AIR, clock |
 | `shows_bible_test` | the Bible in Shows: typed references (English and Spanish), the slides made and read back through the lower thirds' parser (every verse of both built-in Bibles), the word search, the panel (Enter, Enter again, books, chapters, verse numbers, two translations), a verse staying up while more of its chapter is opened, the playlist going on after it, keeping a passage, Undo, a restart, getting and removing a Bible |
 | `bibles_server_test` | `/bibles`: the list, the built-in texts, a download checked against its hash, a broken or missing one, who may ask |
+| `shows_timers_test` | timers in Shows: counting, names, `{timer: Name}` and `{time}` on every layer, start/pause/reset and what is sent, messages with blanks and with a time of their own, an older library and cloud copy |
+| `shows_macros_test` | macros (every kind of step, clearing then showing, a slide's own macro, the menu of steps) and sound (music, effects, volume, fading, what happens at the end, the output it comes out of, adding files, Cloud sync) |
 | `shows_layout_test` | the Shows page: the tree, a playlist end to end, what is redrawn and what isn't, stepping, the three views, the usual transition, the clear buttons, column widths |
 | `custom_take_test` | take pending/synced state + `_take` nonce, take-replay, glow color modes (single/dual/rainbow/size), bevel, shapes |
 | `relay_test` | relay routes: `/`, `/output`, `/config` GET+POST, SSE `/events`, the `/pp` proxy |

@@ -133,8 +133,8 @@ const clickText = (sel, re) => { const b = [...D.querySelectorAll(sel)].find(x =
   /* ---- Shows, on each of its tabs */
   const b3 = missing.size;
   { const b = D.querySelector('#viewSwitch button[data-view="shows"]'); if (b) b.click(); await settle();
-    const tabs = () => [...D.querySelectorAll('#shInsp > .seg button')]; ok('Shows has its five tabs', tabs().map(x => x.textContent).join() === 'Slide,Presentation,Looks,Props,Messages', tabs().map(x => x.textContent).join());
-    for (let i = 0; i < 5; i++) { if (tabs()[i]) tabs()[i].click(); await settle(); note('shows ' + i, untipped()); } }
+    const tabs = () => [...D.querySelectorAll('#shInsp > .seg button')]; ok('Shows has its eight tabs', tabs().map(x => x.textContent).join() === 'Slide,Presentation,Looks,Props,Messages,Timers,Macros,Audio', tabs().map(x => x.textContent).join());
+    for (let i = 0; i < 8; i++) { if (tabs()[i]) tabs()[i].click(); await settle(); note('shows ' + i, untipped()); } }
   const vb = D.querySelector('#viewSwitch button[data-view="builder"]');
   ok('Shows: each control has a tip', missing.size === b3, [...missing].slice(b3).map(([k]) => k).join(' | '));
   ok('a view button says what the view is for', /songs/i.test(D.querySelector('#viewSwitch button[data-view="shows"]').getAttribute('title') || ''));

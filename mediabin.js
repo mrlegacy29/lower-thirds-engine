@@ -64,6 +64,8 @@ const TYPES = {
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
   avif: "image/avif", svg: "image/svg+xml", mp4: "video/mp4", m4v: "video/x-m4v",
   webm: "video/webm", mov: "video/quicktime",
+  // the sounds Shows plays: kept and synced the same way, listed on its Audio tab
+  mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg", flac: "audio/flac",
 };
 // One stored object in the cloud, at most (a bucket caps object size). LT_BIN_PART is for
 // the tests; the console reads the value from GET /bin, so the two always agree.
@@ -760,7 +762,7 @@ function createMediaBin(opts) {
     if (p === "/bin/upload" && method === "POST") {
       if (!gate.write(req)) { gate.deny(res, "cross-origin write to the media bin"); return true; }
       const ext = String(u.query.ext || "").toLowerCase().replace(/^jpeg$/, "jpg");
-      if (!TYPES[ext]) { req.resume(); fail(Object.assign(new Error("not a picture or video the bin keeps"), { status: 415 })); return true; }
+      if (!TYPES[ext]) { req.resume(); fail(Object.assign(new Error("not a picture, video or sound the bin keeps"), { status: 415 })); return true; }
       intake(req, ext, null).then((r) => ok(Object.assign({ ok: true }, r)), (e) => { req.resume(); fail(e); });
       return true;
     }

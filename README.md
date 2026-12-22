@@ -457,7 +457,7 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
 
 - **Toolbar** (top): **Search** finds a song by its name or its words, **Text** goes to the
   selected slide's words, **Theme** sets how the open presentation looks full screen,
-  **Bible** looks up a verse (below). The timer is in the middle. **Media** shows or hides your pictures and videos along the foot of
+  **Bible** looks up a verse (below). A timer is in the middle: click it to start or pause it, or to pick another. **Media** shows or hides your pictures and videos along the foot of
   the page, **Looks** opens your saved looks, **Screens** says what each output shows.
 - **Library and Playlists** (left): folders and playlists on top, what is in the chosen one
   under them, and a search box at the foot. **+** makes a new presentation, turns pasted
@@ -474,17 +474,19 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
   sets whether a click goes straight up or waits for **Take**. A slide and a background picked
   one after the other wait together, and Take sends both. **Esc** lets go of them.
 - **Program and the clear buttons** (right): one for each layer, **All** (F1), **Slide** (F2),
-  **Media** (F3), **Props** (F4), **Messages** (F6) and **Announce** (F7). Each lights up red
+  **Media** (F3), **Props** (F4), **Audio**, **Messages** (F6) and **Announce** (F7). Each lights up red
   while there is something of its own to clear. **Next** is what the right arrow puts up.
-- **Slide / Presentation / Looks / Props / Messages** (right): the selected slide's words, group,
-  background and transition; the presentation's settings; and every saved look as a tile, by
+- **Slide / Presentation / Looks / Props / Messages / Timers / Macros / Audio** (right): the selected slide's words, group,
+  background, transition and macro; the presentation's settings; and every saved look as a tile, by
   folder. One tap puts a look on air (or on Preview, if that is where clicks go).
 
 **The layers**, from the top down: messages, props, announcements, the slide, and the media
 behind it. Each stays up until you take it down, whatever the others do.
 
 - **Messages**: a line of words across the top or the foot ("Blue Honda, your lights are on").
-  **New message**, type it, press Enter. A click shows it, another click takes it down.
+  **New message**, type it, press Enter. A click shows it, another click takes it down. It can hold
+  a blank (`Parent of {child}, please come to the nursery`), asked for each time it goes up, a
+  timer or the time of day, and it can take itself down after a time you set.
 - **Props**: a logo, a corner bug or a few words that stay up while the slides change. **New
   prop** takes a picture from the Media bin, words, or the layers of a saved look. A click puts
   it up or takes it down. Its place and size are under the tiles, and **Design in Builder** gives
@@ -496,6 +498,30 @@ behind it. Each stays up until you take it down, whatever the others do.
   for **Play it in front, once** (a welcome or a bumper video: the words and any announcement
   come down, and the next slide takes it away, ProPresenter's too), to make it a prop, or to add it to a playlist. Drag one onto a playlist or
   a slide. **Import**, or drop files on the drawer, to add more.
+
+**Timers**: as many as you like, each counting down, down to a time of day, or up. **Show on the
+screens** puts one up in a message. To put one in any message, prop or slide, type
+`{timer: Its name}` in the words; `{time}` is the time of day. A timer keeps running if the
+console is closed and opened again.
+
+**Macros**: several things with one click. **New macro**, name it, then **Add a step** for each thing
+it does, from the top down: show a slide, put up a background, a look, a prop or a message, start or
+pause a timer, play or fade the music, clear a layer or everything. Click its tile to run it, or its
+pencil to change it. To have one run by itself when a slide goes up, drag its tile onto the slide, or
+pick it under **Macro** in the Slide tab. If a step can't be done (its prop was deleted, say), it
+tells you which, and does the rest.
+
+**Audio**: music and sound effects, played by the computer Shows runs on. **Add sounds**, or drop the
+files on the tab (MP3, M4A, WAV, AAC, OGG, FLAC).
+
+- One piece of music plays at a time: starting another fades the first out. Mark a bell or a sting
+  as a **sound effect** and it plays over the music.
+- For each one: how loud it is, and what happens at its end (stop, repeat, play the next).
+- **Fade out** takes four seconds. **Stop**, the **Audio** button and F1 stop everything at once. F2
+  leaves the sound alone.
+- **Comes out of** picks the speakers, HDMI or audio interface. It is remembered on each computer.
+- The sound comes from this computer, not from the OBS page. To have it on the stream, OBS needs to
+  pick up this computer's sound (Desktop Audio).
 
 **The Bible** (**Bible** in the toolbar, or Ctrl/⌘+B) opens over the slides. No internet is needed.
 
@@ -544,7 +570,7 @@ keys keep going through the playlist.
 
 Shows and ProPresenter share the screen: whichever moved last is on air. A message, a prop
 or audio in ProPresenter doesn't count as moving; a new slide, or a clear, does. Clear All in
-ProPresenter takes down everything from Shows too: props, messages, announcement and media. Opening the
+ProPresenter takes down everything from Shows too: props, messages, announcement, media and sound. Opening the
 console again in the middle of a song keeps its place.
 
 **Screens** (at the right of the toolbar) says what each output shows: OBS, a projector
