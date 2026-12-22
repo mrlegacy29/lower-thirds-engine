@@ -425,11 +425,14 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     // delete on Mac, edit on Church before it heard -> the edited look survives everywhere
     const mlib = lib(m3); mlib.folders.forEach(f => { f.items = f.items.filter(p => p.id !== 'pC'); });
     m3.st.setItem('pplt.presets.v2', JSON.stringify(mlib));
-    const m4 = boot(S, 'Mac', Object.assign({}, m3.st._mem)); m3.W.close(); await sleep(60);
-    await sync(m4);
+    // Church's edit is made, and its console closed, before Mac's delete is sent: left running, it
+    // could pick the delete up on its own timer first (a slow PC did), and there'd be no edit to keep
     const cl2 = lib(church); cl2.folders.forEach(f => f.items.forEach(p => { if (p.id === 'pC') p.name = 'Worship (new key)'; }));
     church.st.setItem('pplt.presets.v2', JSON.stringify(cl2));
-    const ch2 = boot(S, 'Church', Object.assign({}, church.st._mem)); church.W.close(); await sleep(60);
+    const chMem = Object.assign({}, church.st._mem); church.W.close();
+    const m4 = boot(S, 'Mac', Object.assign({}, m3.st._mem)); m3.W.close(); await sleep(60);
+    await sync(m4);
+    const ch2 = boot(S, 'Church', chMem); await sleep(60);
     await sync(ch2); await sync(m4);
     ok('delete on one PC vs edit on the other: the edited look is kept on both', looks(ch2).pC && looks(ch2).pC.name === 'Worship (new key)' && looks(m4).pC && looks(m4).pC.name === 'Worship (new key)');
 

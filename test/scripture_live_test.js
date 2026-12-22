@@ -9,6 +9,10 @@
 //     for the whole session ("text mode"), where ProPresenter keeping the slide's words after
 //     F2 means nothing ever clears. Text mode now asks again every few seconds;
 //   - in text mode, a presentation that was live and now isn't counts as a clear.
+//   - with no slide up, ProPresenter can answer /v1/status/slide with an EMPTY body (or null).
+//     Parsed as JSON that is an error, so after F2 every poll "failed": "no response", the last
+//     slide held, the verse on air until the next one. A complete, empty answer is "no slide";
+//     one cut off part-way still holds what is on air.
 // The console's Program and the OBS output page both run the same poller; both are checked.
 const { JSDOM } = require('jsdom');
 const fs = require('fs'), path = require('path');
@@ -20,7 +24,7 @@ const errors = [];
 
 // ---- the fake ProPresenter
 const deck = { id: { uuid: 'bible' }, groups: [{ name: '', slides: [{ label: '' }] }, { name: 'Bot Lower Thirds', slides: [{ label: '' }, { label: '' }, { label: '' }] }] };
-const S = { text: '', idx: 0, slide: true, pres: true, shape: 'bool' };
+const S = { text: '', idx: 0, slide: true, pres: true, shape: 'bool', empty: null };
 const VERSE = 'John 3:1 (KJ21)\r1There was a man of the Pharisees named Nicodemus, a ruler of the Jews.';
 function layersBody() {
   const L = { video_input: false, media: false, slide: S.slide, announcements: false, props: false, messages: false, audio: false };
@@ -49,7 +53,8 @@ function boot(opts) {
       w.Element.prototype.scrollIntoView = function () {};
       const J = (o, st) => Promise.resolve({ ok: (st || 200) < 300, status: st || 200, headers: { get: () => null }, json: () => Promise.resolve(o), text: () => Promise.resolve(JSON.stringify(o)) });
       w.fetch = (u) => { const s = String(u); const m = /\/pp\?target=([^&]+)/.exec(s);
-        if (m) { const t = decodeURIComponent(m[1]), q = /^https?:\/\/[^/]+(\/.*)$/.exec(t); const r = pp(q ? q[1] : t); return r === undefined ? J({ error: 'nf' }, 404) : J(r); }
+        if (m) { const t = decodeURIComponent(m[1]), q = /^https?:\/\/[^/]+(\/.*)$/.exec(t); if (S.empty !== null && q && q[1] === '/v1/status/slide') return Promise.resolve(new Response(S.empty === 204 ? null : S.empty, { status: S.empty === 204 ? 204 : 200 }));
+          const r = pp(q ? q[1] : t); return r === undefined ? J({ error: 'nf' }, 404) : J(r); }
         return J({}); };
       w.console.error = (...a) => errors.push(a.join(' ')); w.onerror = (m) => errors.push(String(m));
     } });
@@ -140,6 +145,41 @@ function boot(opts) {
   // the same reference read again in another version is a new entry
   S.text = 'John 3:16 (KJV)\r16For God so loved the world, that he gave his only begotten Son.'; await sleep(500);
   ok('the same verse in another version is listed again', chips(con, '#pg-scaler').includes('John 3:16 KJV'));
+
+  // ---- "nothing" is an answer: no slide up, and ProPresenter replies with an empty body
+  {
+    const why = () => con.W.ltCompStatus(), up = async (t) => { S.empty = null; S.slide = true; S.pres = true; S.idx = 1; S.text = t; await sleep(500); };
+    const shows = (X, sel, re) => { const e = [...X.D.querySelectorAll(sel + ' .lt-el')].find(n => n.querySelector('.r-body')); return !!e && painted(e, X.W, X.D) && re.test(e.textContent); };
+    for (const [name, body] of [['an empty body', ''], ['null', 'null'], ['204 No Content', 204]]) {
+      await up('John 3:5 (KJ21)\r5Jesus answered, Verily, verily.');
+      const was = shows(out, '#out-scaler', /Verily/);
+      S.empty = body; S.slide = false; await sleep(700);       // F2, or its Clear button, in ProPresenter
+      ok('cleared in ProPresenter, which then answers ' + name + ': the verse comes down on Program and in OBS', was && !shows(con, '#pg-scaler', /Verily/) && !shows(out, '#out-scaler', /Verily/));
+      ok('...ProPresenter still reads as connected, and the list stays', /connected/.test(why().pp) && why().why === '' && chips(out, '#out-scaler').length > 0);
+    }
+    // Setup's "Layers on": names, never ProPresenter's raw answer (it was one long word that
+    // pushed the whole panel sideways). The answer itself is in the row's tooltip.
+    {
+      const row = () => { const b = con.D.getElementById('stLayRaw'); return b ? b.textContent : null; };
+      const tab = [...con.D.querySelectorAll('.stab')].find(t => /Setup/.test(t.textContent)); if (tab) tab.click(); await sleep(150);
+      const off = row(); await up('John 3:5 (KJ21)\r5Jesus answered, Verily, verily.');
+      const tip = con.D.getElementById('stLayRaw').parentNode; const say = tip.title + ' ' + JSON.stringify(Object.assign({}, tip.dataset));
+      ok('Setup names the layers that are on: None after a clear, Slide with a verse up', off === 'None' && row() === 'Slide');
+      ok('...the full answer is in its tooltip, spaced so it wraps', /slide: true, announcements: false/.test(say) && !/[{}]"?video/.test(say));
+    }
+    // contradicted by the slide layer (still ON): one odd answer never takes a verse down, a lasting one does
+    await up('John 3:6 (KJ21)\r6That which is born of the flesh is flesh.');
+    S.empty = ''; await sleep(45); const held = shows(out, '#out-scaler', /born of the flesh/); S.empty = null; await sleep(400);
+    ok('one empty answer with the slide layer still on: the verse stays', held && shows(out, '#out-scaler', /born of the flesh/));
+    S.empty = ''; await sleep(1300);
+    ok('...answer after answer: there is no slide, and it comes down', !shows(out, '#out-scaler', /born of the flesh/));
+    // an answer cut off part-way is not "nothing"
+    await up('John 3:7 (KJ21)\r7Marvel not that I said unto thee.');
+    S.empty = '{"current":{"text":"John 3:7'; await sleep(900);
+    ok('an answer cut off part-way: the verse stays, and the cause is named', shows(out, '#out-scaler', /Marvel not/) && /Unreadable answer/.test(why().why) && !/John/.test(why().why));
+    await up('John 3:8 (KJ21)\r8The wind bloweth where it listeth.');
+    ok('the next slide goes up as usual', shows(out, '#out-scaler', /wind bloweth/) && /connected/.test(why().pp));
+  }
 
   ok('no script errors', errors.filter(e => !/Not implemented|ResizeObserver/.test(e)).length === 0);
   if (errors.length) console.log(errors.slice(0, 5).join('\n'));
