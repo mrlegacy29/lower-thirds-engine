@@ -20004,10 +20004,10 @@ if(!isOutput){
     const ths=pick("The theme its slides are drawn in on full-screen screens",[["","Default theme"]].concat(shDoc.themes.map(x=>[x.id,x.name])).concat([["+edit","Edit themes\u2026"]]),shTheme(p.theme)?p.theme:"",(v)=>{ if(v==="+edit"){ ths.value=p.theme; shThemesDialog(p.theme); return; } shEdit(()=>{ p.theme=v; }); if(tmp) shUI.bib.theme=v; shSaveUI(); shRender(); });
     box.append(el("div",{class:"row2"},[el("div",null,[fld("Theme"),ths]),el("div",null,[fld("Transition"),txb])]));
     const ds=pick("The layer its slides are shown in",SH_DESTS.map(d=>d.slice(0,2)),p.dest||"",(v)=>shSetDest(p,!!v)); ds.id="shDest";
-    box.append(fld("Goes to","The layer its slides are shown in"),ds,p.dest?el("p",{class:"hint",text:"Its slides go over everything. Take them down with Announce (F7) and the slide under them is still there."}):null);
+    box.append(fld("Goes to","The layer its slides are shown in"),ds,...(p.dest?[el("p",{class:"hint",text:"Its slides go over everything. Take them down with Announce (F7) and the slide under them is still there."})]:[]));
     if(tmp) return;
     { const n=p.adv&&p.adv.s||0, b=shAdvBtn(p,null), es=n?pick("What happens after its last slide",SH_ENDS.filter(x=>x[0]!=="on"||p.dest!=="ann"),p.adv.end==="on"&&p.dest==="ann"?"stop":p.adv.end,(v)=>{ shEdit(()=>{ p.adv={s:p.adv.s,end:v}; }); shPaintLive(); }):null; if(es) es.id="shAdvEnd";
-      box.append(n?el("div",{class:"row2"},[el("div",null,[fld("Next slide","It can come by itself after a time"),b]),el("div",null,[fld("At the end"),es])]):fld("Next slide","It can come by itself after a time"),n?null:b); }
+      box.append(n?el("div",{class:"row2"},[el("div",null,[fld("Next slide","It can come by itself after a time"),b]),el("div",null,[fld("At the end"),es])]):fld("Next slide","It can come by itself after a time"),...(n?[]:[b])); }
     // arrangements
     const as=shArrSelect(p);
     box.append(fld("Arrangement","The order its groups play in; a group can come round again"),as);
