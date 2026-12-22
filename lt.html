@@ -2211,6 +2211,10 @@ function ppReachHelp(info,host,port,mac){
     R.status="Not ProPresenter"; R.short="ProPresenter: wrong port?";
     R.lead="Something answered at "+at+", but not ProPresenter's API (HTTP "+info.status+").";
     R.fix="Use the Port from ProPresenter \u2192 Settings \u2192 Network, and check ProPresenter is version 7.9 or newer.";
+  } else if(info.odd){
+    R.status="Unreadable answer"; R.short="ProPresenter: unreadable answer";
+    R.lead="ProPresenter answered at "+at+", but not with anything this app can read.";
+    R.fix="Turn Enable Network off and on again in ProPresenter \u2192 Settings \u2192 Network. If it stays, send us a screenshot of this.";
   } else if(info.timeout&&!tried.length){
     // the relay reports a connection that fails sooner than this, so something took it and went quiet
     R.status="No answer"; R.lead="ProPresenter is at "+at+", but it didn't answer in time.";
@@ -4595,6 +4599,23 @@ function createPP(opts){
   async function ppGet(path,signal){
     return fetch(ppUrl(host,port,path),{cache:"no-store",signal});
   }
+  /* "NOTHING" IS AN ANSWER. With no slide up, ProPresenter can answer /v1/status/slide with no
+     body at all (or `null`) instead of a slide with no words. Read as JSON that is an error, so
+     a slide cleared in ProPresenter was taken for ProPresenter having gone: "no response", the
+     last good slide held, and the verse stayed on air until the next one (Brandon's Mac, 1.36.1:
+     F2 pressed, and every poll after it "failed"). A complete, empty answer is null here. One
+     cut off part-way still throws, and still holds the slide. */
+  async function ppBody(r){
+    if(r.status===204) return null;
+    if(typeof r.text!=="function") return r.json();
+    const t=(await r.text()).trim();
+    if(!t) return null;
+    try{ return JSON.parse(t); }
+    catch(e){ const x=new Error("unreadable"); x.odd=t.length+" characters"; throw x; }
+  }
+  // an empty answer while the slide layer says ON is a contradiction: believed the third time
+  const NO_SLIDE_READS=3;
+  let noSlide=0;
 
   async function tick(myGen){
     if(!running || myGen!==gen) return;
@@ -4602,11 +4623,12 @@ function createPP(opts){
     const sig=ctl?ctl.signal:undefined;
     const watchdog=setTimeout(()=>{ try{ ctl&&ctl.abort(); }catch(e){} }, Math.max(3500,(pollMs||200)*8));
     try{
-      let slideText="",active=null,allClr=null,slideOk=false,layersMap=lastLayers,presPop=lastPres;
+      let slideText="",active=null,allClr=null,slideOk=false,layersMap=lastLayers,presPop=lastPres,presFresh=false;
       try{
         const r=await ppGet("/v1/status/slide",sig);
-        if(r.ok){ const d=await r.json(); const dd=(d&&d.data&&(d.current||d.next)?d:(d.data||d));
-          const cur=dd&&dd.current; slideText=cur&&cur.text!=null?cur.text:""; slideOk=true; opts.onReach&&opts.onReach(true); }
+        if(r.ok){ const d=await ppBody(r); const dd=(d&&d.data&&(d.current||d.next)?d:((d&&d.data)||d));
+          const cur=dd&&dd.current; slideText=cur&&cur.text!=null?cur.text:""; slideOk=true;
+          noSlide=d===null?noSlide+1:0; opts.onReach&&opts.onReach(true); }
         else {
           // What the relay found (see ppReachHelp): which address answered, or what each
           // address it tried said.
@@ -4614,7 +4636,7 @@ function createPP(opts){
           if(r.status===502&&!info.via){ try{ const j=await r.json(); if(j&&Array.isArray(j.tried)) info.tried=j.tried; }catch(e){} }
           opts.onReach&&opts.onReach(false,info);
         }
-      }catch(e){ opts.onReach&&opts.onReach(false,{timeout:!!(e&&e.name==="AbortError")}); }
+      }catch(e){ opts.onReach&&opts.onReach(false,{timeout:!!(e&&e.name==="AbortError"),odd:(e&&e.odd)||"",err:(e&&e.name)||""}); }
       if(!running || myGen!==gen) return;
       // A failed slide poll (network blip / PP busy) must NOT blank the on-air verse:
       // hold the last good state and try again next tick.
@@ -4623,7 +4645,7 @@ function createPP(opts){
       if(supportsLayers||probing){
         let layerOkThisTick=false;
         try{ const lr=await ppGet("/v1/status/layers",sig);
-          if(lr.ok){ const lj=await lr.json(); const a=slideLayerActive(lj);
+          if(lr.ok){ const lj=await ppBody(lr); const a=slideLayerActive(lj);
             try{ layersRaw=JSON.stringify(lj).slice(0,240); }catch(e){ layersRaw="?"; }
             if(a===null){ if(probing) layersRetryAt=Date.now()+LAYERS_RETRY_MS;
               else if(++unknownLayers>=UNKNOWN_LAYERS_LIMIT){ supportsLayers=false; layersRetryAt=Date.now()+LAYERS_RETRY_MS; } }
@@ -4652,10 +4674,11 @@ function createPP(opts){
         // one bad tick: reuse the last good reading rather than flapping
         else { active=lastActive; allClr=lastAllClr; layersMap=lastLayers; }
       }
+      if(noSlide && noSlide<NO_SLIDE_READS && active===true) return;
       // presentation/active distinguishes Clear All (presentation cleared -> null) from
       // Clear Slide (slide hidden but the presentation stays active -> populated). Hold last on a blip.
       try{ const pr=await ppGet("/v1/presentation/active",sig);
-        if(pr.ok){ const pj=await pr.json(); const pd=(pj&&pj.data)||pj||{}; presPop=(pd.presentation!=null); lastPres=presPop;
+        if(pr.ok){ const pj=await ppBody(pr); const pd=(pj&&pj.data)||pj||{}; presPop=(pd.presentation!=null); lastPres=presPop; presFresh=true;
           // Same response already carries the GROUP structure — names, colours and every
           // slide's label. Cache it by presentation uuid so the flat slide list is only
           // rebuilt when the deck actually changes, not 5x a second.
@@ -4688,7 +4711,7 @@ function createPP(opts){
       // asking when the deck actually has groups to resolve into.
       if(presFlat.length){
         try{ const ir=await ppGet("/v1/presentation/slide_index",sig);
-          if(ir.ok){ const ij=await ir.json();
+          if(ir.ok){ const ij=await ppBody(ir);
             const idx=(ij&&ij.presentation_index&&typeof ij.presentation_index.index==="number")?ij.presentation_index.index:null;
             if(idx!=null && presFlat[idx]){ slideGroup=presFlat[idx].group||""; slideLabel=presFlat[idx].label||""; }
           }
@@ -4736,7 +4759,9 @@ function createPP(opts){
       // slide layer is already off while a deck sits open and active, which is not a clear
       // at all. Without it the flag latched during startup and every F2 was then read as a
       // Clear All — the exact bug this is here to end.
-      if(_wasSlideOn && active===false && presPop===true) presTells=true;
+      // presFresh: only from an answer to THIS reading. When the presentation request fails the
+      // last one is held, and learning from that taught it the wrong lesson for the session.
+      if(_wasSlideOn && active===false && presPop===true && presFresh) presTells=true;
       // group/label ride along so a look can route by them, and so the console's diagnostic
       // strip can show the operator what the engine is actually seeing.
       // allOffSure: an all-off reading we can actually ATTRIBUTE to Clear All, because
@@ -4894,7 +4919,7 @@ function createPP(opts){
     try{ opts.onNow({ready,groupsKnown:libOk,labels,groups}); }catch(e){}
   }
   return {
-    connect(h,p,ms){ this.stop(); host=normPPAddr(h).host;port=p;pollMs=ms||200;running=true;supportsLayers=true;unknownLayers=0;layerFails=0;sawNonSlide=false;prevSlideOn=false;presTells=false;
+    connect(h,p,ms){ this.stop(); host=normPPAddr(h).host;port=p;pollMs=ms||200;running=true;supportsLayers=true;unknownLayers=0;layerFails=0;noSlide=0;sawNonSlide=false;prevSlideOn=false;presTells=false;
       lastKey="";lastSigKey="";lastActive=null;lastAllClr=null;lastLayers=null;lastPres=null;layersRetryAt=0;layersRaw="";presSeen=false;presText="";
       // A reconnect must re-offer the deck's labels: presSig is what suppresses a repeat
       // fire, and without clearing it a fresh connect to the same deck would leave the
@@ -9420,7 +9445,7 @@ if(!isOutput){
       // built later than the first poll, and rebuilt whenever its panel is).
       const sig=ok?"ok":JSON.stringify(R);
       // for the computer status: the cause and each code, never the address
-      if(!ok) _ppWhy=(R.status+(info&&info.timeout?" (took the connection, no reply)":"")+": "+((info&&info.tried)||[]).map(t=>(t.loopback?"this computer ":"network ")+t.code).join(", ")+(info&&info.status?" HTTP "+info.status:"")).slice(0,160);
+      if(!ok) _ppWhy=(R.status+(info&&info.timeout?" (took the connection, no reply)":"")+": "+((info&&info.tried)||[]).map(t=>(t.loopback?"this computer ":"network ")+t.code).join(", ")+(info&&info.status?" HTTP "+info.status:"")+(info&&info.odd?info.odd:"")+(info&&info.err&&!info.odd&&!info.timeout?info.err:"")).slice(0,160);
       const st=$("stStatus"); if(st&&st.dataset.sig!==sig){ st.dataset.sig=sig; st.textContent=ok?"Connected":R.status; }
       const hp=$("ppHelp"); if(hp&&hp.dataset.sig!==sig){ hp.dataset.sig=sig; hp.style.display=ok?"none":"";
         hp.textContent="";
