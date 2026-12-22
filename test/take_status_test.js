@@ -92,7 +92,7 @@ async function run(skin, status) {
 }
 
 (async () => {
-  for (const skin of ['builder', 'showcaller', 'simple']) {
+  for (const skin of ['builder', 'shows']) {
     const bad = await run(skin, 413);
     ok(skin + ': a refused TAKE does NOT flash success', !/flashok/.test(bad.cls));
     ok(skin + ': a refused TAKE flashes failure', /flashfail/.test(bad.cls));

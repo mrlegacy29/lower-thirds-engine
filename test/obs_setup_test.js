@@ -165,13 +165,16 @@ const setupTab = () => D.querySelector('#sideTabs .stab[data-tab="setup"]');
   ok('Cmd+Enter takes too (Mac)', /synced/.test($('btnTrans').className));
   ok('the Take key shows the shortcut', /Enter/.test($('tbKbd').textContent) && /Enter/.test($('btnTrans').title));
 
-  /* ---- operator views keep the OBS light ---- */
-  click([...D.querySelectorAll('#viewSwitch button')].find(b => b.dataset.view === 'showcaller')); await sleep(150);
-  ok('Showcaller shows the OBS pill in its header', shown($('relayPill')));
-  ok('...but not the builder\'s cloud pill (it has its own cell)', !shown($('cloudPill')));
+  /* ---- Shows keeps the OBS light, and the warnings Builder shows above its monitors ---- */
+  const home = bar.parentNode.parentNode;
+  click([...D.querySelectorAll('#viewSwitch button')].find(b => b.dataset.view === 'shows')); await sleep(150);
+  ok('Shows has the OBS pill in its header', shown($('relayPill')));
   status = { ok: true, clients: 0, hasProgram: true };
   await until(() => shown(bar) && /isn't connected/.test(bar.textContent), 3500);
-  ok('in Showcaller the alert still shows, without the setup button it cannot open', shown(bar) && !shown(bar.querySelector('.oa-help')) && shown(bar.querySelector('button')));
+  ok('in Shows the alert still shows, where it can be seen', shown(bar) && !!bar.closest('#shMsgs') && shown(bar.querySelector('button')));
+  ok('...and its setup button goes to the section in Builder', shown(bar.querySelector('.oa-help')));
+  click(bar.querySelector('.oa-help')); await sleep(150);
+  ok('...which puts the alert back in its place there', !$('console-root').classList.contains('shows-v') && !bar.closest('#shMsgs') && bar.parentNode.parentNode === home);
   click([...D.querySelectorAll('#viewSwitch button')].find(b => b.dataset.view === 'builder')); await sleep(150);
 
   /* ---- ProPresenter connection is tidier ---- */

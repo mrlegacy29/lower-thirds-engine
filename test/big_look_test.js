@@ -95,8 +95,10 @@ function bigLook(mb) {
     const r = await post(body);
     ok('...and the relay ACCEPTS it (this answered 413 before)', r.status === 200);
     ok('...reporting success', /"ok":true/.test(r.body));
-    await new Promise(r2 => setTimeout(r2, 120));
-    const got = sub.frames.filter(f => f && f.type === 'program').pop();
+    // 9 MB takes this reader a moment on a busy machine: wait for the frame itself, not a fixed time
+    const prog = () => sub.frames.filter(f => f && f.type === 'program').pop();
+    for (const t0 = Date.now(); !(prog() && prog().cfg && prog().cfg._take === 7) && Date.now() - t0 < 5000;) await new Promise(r2 => setTimeout(r2, 20));
+    const got = prog();
     ok('...and BROADCASTS it to the OBS output', !!got && !!got.cfg && got.cfg._take === 7);
     ok('...with the embedded media intact', !!got && /^data:video\/mp4;base64,A+$/.test(got.cfg.elements[0].box.mediaSrc));
     const back = await get('/config');

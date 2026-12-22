@@ -549,9 +549,11 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     ok('…and refreshes them in place: still 36, plus the operator\'s own', xf.items.length === 37 && lib.folders.filter(f => f.name === 'Christmas').length === 1 &&
        xf.items.some(it => it.id === 'mine1'));
     ok('…restoring the bundled version of a changed one, under the same id', xf.items[3].id === id3 && xf.items[3].config.out.safe === safe3);
-    b3.D.querySelector('#viewSwitch button[data-view="simple"]').click(); await sleep(50);
-    const tiles = [...b3.D.querySelectorAll('#opLookGrid .ol-tile .t-sub')].filter(x => x.textContent === 'Christmas').length;
-    ok('the looks are operator-view tiles too', tiles === 37);
+    b3.D.querySelector('#viewSwitch button[data-view="shows"]').click(); await sleep(50);
+    b3.D.getElementById('shLooksBtn').click(); await sleep(50);
+    const under = [...b3.D.querySelectorAll('#shLooks .sh-fh')].find(x => x.querySelector('.nm').textContent === 'Christmas');
+    const tiles = under ? under.nextElementSibling.querySelectorAll('.sh-look').length : 0;
+    ok('the looks are one-tap tiles in Shows too', tiles === 37, tiles);
     b3.D.querySelector('#viewSwitch button[data-view="builder"]').click(); await sleep(50);
     b3.log.confirms.length = 0; b3.log.confirmAnswer = false;
     [...packSec(b3.D).querySelectorAll('button')].find(b => /Add all to my presets/.test(b.textContent)).click(); await sleep(500);

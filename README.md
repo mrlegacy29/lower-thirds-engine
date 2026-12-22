@@ -86,7 +86,7 @@ without the Open Anyway step.
 Type the same **sync code** into each PC (say the stream PC at church and the
 laptop at home). Your saved looks then stay the same everywhere: save, change,
 rename or delete a look on one PC and the others have it within about 15 seconds.
-In Showcaller/Simple view the Looks grid updates by itself. There's no account and
+The look tiles in Shows update by themselves. There's no account and
 no password: the sync code is the key.
 
 - **Each PC:** open **Setup → Cloud sync**, type the **Sync code** (a word or a few;
@@ -416,8 +416,8 @@ the console is coloured:
 - **Blue** is Preview, and whatever you are editing or have selected.
 - **Green** is a link that works (ProPresenter, OBS, Cloud sync).
 
-One bar runs across the top in every view: the name, the **Builder / Showcaller / Simple /
-Shows** switch beside it at the top left, the ON AIR sign, the ProPresenter link and live
+One bar runs across the top in every view: the name, the **Builder / Shows** switch beside it
+at the top left, the ON AIR sign, the ProPresenter link and live
 slide, the **OBS** light, Cloud sync and the clock. The OBS light is the real answer to "is OBS listening?": the app's server counts
 the outputs connected to it, and each output page says what is showing it (OBS, a browser
 tab, or the app's SDI output), so the light means OBS itself:
@@ -441,44 +441,63 @@ right below it; the **Layers on air** row fills the space underneath, and the **
 address** sits at the foot of the page, since you only set it once. It has two modes:
 **Auto-sync** (the one to use: one address, updated on every Take while the app is open)
 and **Standalone link** (the look is inside the link itself, for an OBS on a computer
-without the app). In **Showcaller**
-and **Simple**, your looks fill the left with the Layers on air row under them, and the
-right column stacks Preview, the Take key and Program in the order a look travels. Simple is
-the light version with bigger targets. With no saved looks yet, the looks area offers
-buttons to your presets and the Seasonal packs. A refused Take shows its reason in a red
-bar under the monitors in every view, and so does an OBS that isn't listening (with a
-**Copy OBS address** button).
+without the app). A refused Take shows its reason in a red bar in every view (under the
+monitors in Builder, under the toolbar in Shows), and so does an OBS that isn't listening
+(with a **Copy OBS address** button).
+
+**Showcaller** and **Simple** were removed in 1.38. Their one-tap look tiles are now
+**Looks** in Shows.
 
 The console uses Archivo, embedded in the app (SIL Open Font License 1.1), so it looks the
 same on every PC, offline too. The OBS output is untouched: every graphic keeps its own font.
 
 ### Shows: songs, readings and playlists
 
-**Shows**, at the top left, is a library of your own slides that runs beside ProPresenter.
+**Shows**, at the top left, runs your own slides beside ProPresenter, and is laid out like it.
 
-- **Library** (left): songs, scripture, quotes and announcements, in folders. **+** makes a
-  new one, turns pasted lyrics into slides, or brings presentations, playlists and themes
-  over from ProPresenter (you tick what comes; importing again updates them in place).
-- **Playlists**: the order of a service. Drag presentations in from the library, drag to
-  reorder, and add headers, media backgrounds and placeholders with **Add**. A song can sit
-  in a list twice, each time in its own arrangement.
-- **Slides** (middle): click one and it is on air. Right-click for its menu; drag to
-  reorder. **Next** on the right shows what the right arrow puts up. The words of the slide
-  that is on air can be corrected while it is up, and the fix goes out by itself.
-- **Click: On air / Preview** (bottom): with **Preview**, a click waits for **Take**.
+- **Toolbar** (top): **Search** finds a song by its name or its words, **Text** goes to the
+  selected slide's words, **Theme** sets how the open presentation looks full screen. The
+  timer is in the middle. **Media** puts a background up from the Media bin, **Looks** opens
+  your saved looks, **Screens** says what each output shows.
+- **Library and Playlists** (left): folders and playlists on top, what is in the chosen one
+  under them, and a search box at the foot. **+** makes a new presentation, turns pasted
+  lyrics into slides, or brings presentations, playlists and themes over from ProPresenter
+  (you tick what comes; importing again updates them in place). Drop a presentation on a
+  folder to move it, or on a playlist to add it. Hold it there to choose its place.
+- **The middle**: click a playlist and the whole service is there from top to bottom, with its
+  headers, media cues and placeholders. Click a slide and it is on air. The strip under it
+  has its number, group and jump key. A song's title row folds it away and holds its order,
+  its transition and a menu (**…**). A song can sit in a playlist twice, each time in its
+  own order. Click a presentation in the library to see it on its own.
+- **The bar at the foot**: add something, the usual transition, back and next, three ways to
+  see the slides (**Slides**, **Words**, **Table**) and their size. **Click: On air / Preview**
+  sets whether a click goes straight up or waits for **Take**. A slide and a background picked
+  one after the other wait together, and Take sends both. **Esc** lets go of them.
+- **Program and the clear buttons** (right): **Clear all**, **Slide** and **Media** are F1, F2 and
+  F3, and light up red while there is something to clear. **Next** is what the right arrow
+  puts up.
+- **Slide / Presentation / Looks** (right): the selected slide's words, group, background and
+  transition; the presentation's settings; and every saved look as a tile, by folder. One
+  tap puts a look on air (or on Preview, if that is where clicks go).
+
+Drag the edges of the side columns to make them wider or narrower. Double-click an edge to put
+it back. The words of the slide that is on air can be corrected while it is up, and the fix
+goes out by itself. You can open something else to look at while a playlist runs: the arrow
+keys keep going through the playlist.
 
 | Key | What it does |
 |---|---|
 | → or Space, ← | Next slide, previous slide (on into the next item of a playlist) |
-| V, C, B, 1, 2… | Jump to that group: the key is beside its name |
+| V, C, B, 1, 2… | Jump to that group: the key is under its first slide |
 | F2, F3, F1 | Take down the slide, its background, everything |
+| Ctrl/⌘+F | Find a presentation |
 | Ctrl/⌘+Z | Undo a change to the library (never what is on air) |
 
 Shows and ProPresenter share the screen: whichever moved last is on air. A message, a prop
 or audio in ProPresenter doesn't count as moving; a new slide, or a clear, does. Opening the
 console again in the middle of a song keeps its place.
 
-**Screens** (the button at the bottom right) says what each output shows: OBS, a projector
+**Screens** (at the right of the toolbar) says what each output shows: OBS, a projector
 or confidence monitor, SDI. A slide can go into the look's own lower third, or fill the
 screen in a theme. A projector that loses its connection gets its picture back when it
 returns. The library is shared by Cloud sync; screens stay on each computer.
@@ -886,7 +905,7 @@ Loading replaces the current Preview, so save your current look as a preset
 first if you want to keep it. Every look, frame, plate, slate and snow layer is also
 downloadable as a picture or video: **Stills, videos & look files…** opens the pack
 in the Media bin (see *Media bin* above). **Add all to my presets** puts all thirty-six (eighteen
-in each tone, below) in a "Christmas" preset folder, so they're also tiles in the operator view; after an
+in each tone, below) in a "Christmas" preset folder, so they're also one-tap tiles under Looks in Shows; after an
 update, run it again and it refreshes them in place (your own looks in that
 folder are kept). On a copy of `lt.html` used without the app, choose
 **Graphics → Import** and pick a file in `looks/christmas/` instead. The look

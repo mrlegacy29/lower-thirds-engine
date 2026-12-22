@@ -384,17 +384,18 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     await sleep(10);
     await sync(mac);
     ok('Mac: a newly saved look goes up', JSON.stringify(serverDoc(S).data).indexOf('Baptism Sunday') > 0);
-    // church: someone is typing in another field when it arrives, and the operator grid is showing
+    // church: someone is typing in another field when it arrives, and the look tiles are showing
     const other = [...church.D.querySelectorAll('#panels input[type="text"]')].find(i => !i.closest('details.sec[data-sec="presets"]') && !i.closest('details.sec[data-sec="cloud"]'));
     other.focus();
     await sync(church);
     ok('Church: the new look arrives in its presets', lookNames(church).indexOf('My Presets/Baptism Sunday') >= 0);
     ok('Church: the presets panel repaints with it', /Baptism Sunday/.test(church.D.querySelector('details.sec[data-sec="presets"]').textContent));
     ok('Church: the field being typed in keeps focus (only the presets panel was repainted)', church.D.activeElement === other && other.isConnected);
-    church.D.querySelector('#viewSwitch button[data-view="simple"]').click(); await sleep(20);
-    ok('operator view: a healthy sync is just the green dot (no words), and says so on hover', church.D.getElementById('opCloud').style.display === '' && church.D.getElementById('opCloudDot').className === 'ops-dot ok' && church.D.getElementById('opCloudTxt').textContent === '' && /Looks synced/.test(church.D.getElementById('opCloud').title));
-    const grid = () => church.D.querySelector('.oplooks') ? church.D.querySelector('.oplooks').textContent : '';
-    ok('operator view: the look is a tile', /Baptism Sunday/.test(grid()));
+    church.D.querySelector('#viewSwitch button[data-view="shows"]').click(); await sleep(20);
+    church.D.getElementById('shLooksBtn').click(); await sleep(20);
+    ok('Shows: a healthy sync is just the green dot (no words), and says so on hover', church.D.getElementById('opCloud').style.display === '' && church.D.getElementById('opCloudDot').className === 'ops-dot ok' && church.D.getElementById('opCloudTxt').textContent === '' && /Looks synced/.test(church.D.getElementById('opCloud').title));
+    const grid = () => church.D.getElementById('shLooks') ? church.D.getElementById('shLooks').textContent : '';
+    ok('Shows: the look is a tile', /Baptism Sunday/.test(grid()));
     // and a rename from the Mac re-tiles the grid while it's showing
     const ml = lib(mac); ml.folders.forEach(f => f.items.forEach(p => { if (p.name === 'Baptism Sunday') p.name = 'Baptism Sunday (2)'; }));
     mac.st.setItem('pplt.presets.v2', JSON.stringify(ml));
@@ -405,7 +406,7 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
   await sleep(80);
   ok('a reloaded console stays connected', status(mac2).signedIn);
   await sync(mac2); await sync(church);
-  ok('operator view: a rename from the other PC re-tiles the grid', /Baptism Sunday \(2\)/.test(church.D.querySelector('.oplooks').textContent));
+  ok('Shows: a rename from the other PC re-tiles the looks', /Baptism Sunday \(2\)/.test(church.D.getElementById('shLooks').textContent));
 
   // ---------- concurrent edits ----------
   {
