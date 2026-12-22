@@ -233,6 +233,23 @@ very first setup, on Windows. They are done. Don't follow them.
   is never `txBig`: nothing is drawn over the picture. `r.outMs()` is only right after `r.hide()`.
   In a box where words are typed Ctrl+B is bold; everywhere else it still opens the Bible.
   - **Video from the web, a fault from 1.56.0**: parts that still came in from a fetch that had just been stopped turned its state back to "on" with nobody watching, and a part of the old one could have been the first of the next. `mediabin.js` drops whatever comes from a run that isn't the stream's own any more. Found by the Windows machine on GitHub (`web_and_folders_test`), where the end of a process is slow; the test now makes it happen every time.
+- **1.58.0: the slide editor's drawing tools (round 3, second part).** `lt.html` only.
+  **On a layer**: `box.shape` has more kinds (`SHAPE_KINDS`; the ones an older app doesn't know are drawn there as a rectangle),
+  `box.sh` a shape's own numbers (`n` sides or points, `in`, `hd`, `sf`, `pts` as parts of the box with a third 1 for a round
+  one, `open`, `a`/`z` a line's ends), `box.grad` a blend (`{k, st: [[place, color, strength]]}`; `fill1`/`fill2` are kept to its first and
+  last for older apps), `box.dash`, `box.behind`/`behindN`, `box.feather`; on the layer `rot`, `flip`, `grp`, `lock`;
+  `style.text.fill` (`grad`, `media` or `cut`). `shapeClean` makes any of it safe, and takes out what is as it always was.
+  **Drawing**: `shapeCut` gives the clip, `shapeLine` the SVG for an outline that is dashed, open or not a rectangle.
+  Letters filled with a video, or cut out of their box (`wordsHole`), are a mask made of the words where they stand:
+  the words are laid out as ever and hidden (`lt-hid`), and such a layer never comes in by letter (`pcsOf` is null, no `runTx`).
+  **"Behind it"** is a `backdrop-filter`. Learned the hard way: an ancestor with `will-change: opacity`, an opacity under 1
+  or a filter cuts it off from what is behind, and under the scaled stage a `clip-path` does not hold it but a mask does.
+  So `.lt-el.behind` drops `will-change`, the effect eases in once the layer stands (`behindPut`), `clipMask` turns the clip
+  into a mask, and such a shape has no shadow.
+  **The editor**: Preview's stage has what is picked (`picked`, `pickMany`), the grid, the guides and the pen;
+  `ed...` in the console has everything else. How it is looked at (`pplt.edview.v1`) is this computer's and never on a slide.
+  A setting changed with several picked goes to all of them (`edSpread`), but not what is each one's own (`ED_OWN`).
+  The packing of the Mac app is tried twice in both workflows: `hdiutil` on GitHub's machines is sometimes busy.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

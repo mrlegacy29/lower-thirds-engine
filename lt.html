@@ -47,6 +47,7 @@
     transform-origin:center;will-change:transform}
 
   .lt-el{position:absolute;will-change:transform,opacity}
+  .lt-el.behind{will-change:transform}
   .lt-box{width:100%;height:100%;display:flex;overflow:hidden;position:relative}
   .lt-media{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;background-position:center}
   .lt-mfx{position:absolute;inset:0;z-index:0;pointer-events:none;background:#000;opacity:0;border-radius:inherit}
@@ -59,6 +60,10 @@
     white-space:nowrap;line-height:1.25;border-radius:4px}
   .lt-media img,.lt-media video,.lt-media canvas{width:100%;height:100%;display:block}
   .lt-scrim{position:absolute;inset:0;z-index:1;pointer-events:none;display:none}
+  .lt-outline{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible;display:block}
+  .lt-hid *{visibility:hidden!important}
+  .lt-hole{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;clip-path:inset(1px)} .lt-hole>video,.lt-hole>img{position:absolute;left:4px;top:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:cover;display:block} .lt-hole>svg{position:absolute;width:0;height:0}
+  .tw-fill .tw-m[style*="color:"]{-webkit-text-fill-color:currentColor}
   .lt-accent{flex:none;align-self:stretch;position:relative;z-index:2}
   .lt-content{flex:1;min-width:0;display:flex;flex-direction:column;
     justify-content:center;overflow:hidden;position:relative;z-index:2}
@@ -129,6 +134,19 @@
     background:var(--pv);border:3px solid #0a0e14;display:none;z-index:50;
     transform:translate(-50%,-50%)}
   .lt-el.selected.interactive .lt-handle{display:block}
+  .scaler.ed .lt-el.selected.interactive .lt-handle.h-n,.scaler.ed .lt-el.selected.interactive .lt-handle.h-e,.scaler.ed .lt-el.selected.interactive .lt-handle.h-s,.scaler.ed .lt-el.selected.interactive .lt-handle.h-w,.scaler.ed .lt-el.selected.interactive .lt-handle.h-rot{display:block}
+  .scaler.ed .lt-el.selected.thin-h:not(.thin-w) .lt-handle:not(.h-e):not(.h-w):not(.h-rot),.scaler.ed .lt-el.selected.thin-w:not(.thin-h) .lt-handle:not(.h-n):not(.h-s):not(.h-rot),.scaler.ed.many .lt-el .lt-handle,.scaler.pen .lt-handle{display:none!important}
+  .h-n{left:50%;top:0;cursor:ns-resize}.h-s{left:50%;top:100%;cursor:ns-resize}.h-e{left:100%;top:50%;cursor:ew-resize}.h-w{left:0;top:50%;cursor:ew-resize}.h-rot{left:50%;top:-52px;cursor:grab;background:#fff}
+  .h-rot::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:26px;margin-left:-1px;background:var(--pv);pointer-events:none}
+  .lt-el.also{outline:2px solid var(--pv);outline-offset:2px} .lt-many{position:absolute;pointer-events:none;outline:2px dashed var(--pv);outline-offset:8px;z-index:99980} .lt-many .lt-handle{display:block;pointer-events:auto}
+  .lt-area{position:absolute;border:2px solid var(--pv);background:rgba(74,163,255,.14);z-index:99990;pointer-events:none}
+  .lt-view{position:absolute;inset:0;pointer-events:none;z-index:99970} .lt-view .gr{position:absolute;inset:0} .lt-view .gl{position:absolute;pointer-events:auto} .scaler.pen .lt-view .gl{pointer-events:none}
+  .lt-view .gl.v{top:0;bottom:0;width:calc(9px*var(--k,1));margin-left:calc(-4.5px*var(--k,1));cursor:ew-resize;background:linear-gradient(to right,transparent 40%,#19d3c5 40%,#19d3c5 60%,transparent 60%)} .lt-view .gl.h{left:0;right:0;height:calc(9px*var(--k,1));margin-top:calc(-4.5px*var(--k,1));cursor:ns-resize;background:linear-gradient(to bottom,transparent 40%,#19d3c5 40%,#19d3c5 60%,transparent 60%)}
+  .lt-pen{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:99995;cursor:crosshair} .lt-pen .pp{cursor:move}
+  .lt-frame{position:absolute;inset:0;pointer-events:none;z-index:50} .lt-frame .lt-handle{pointer-events:auto}
+  .scaler.ed .lt-el.selected,.scaler.ed .lt-el.selected.turned>.lt-frame{outline-width:var(--ol,2px);outline-offset:var(--ol,2px)}
+  .lt-el.selected.turned{outline-color:transparent} .lt-el.selected.turned>.lt-frame{outline:2px solid var(--pv);outline-offset:2px}
+  .lt-el.interactive .lt-handle.h-n,.lt-el.interactive .lt-handle.h-e,.lt-el.interactive .lt-handle.h-s,.lt-el.interactive .lt-handle.h-w,.lt-el.interactive .lt-handle.h-rot{display:none}
   .h-nw{left:0;top:0;cursor:nwse-resize}
   .h-ne{left:100%;top:0;cursor:nesw-resize}
   .h-sw{left:0;top:100%;cursor:nesw-resize}
@@ -1601,6 +1619,16 @@
   .sh-pop{position:fixed;z-index:2147483600;width:300px;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:12px 14px 14px;
     box-shadow:0 18px 50px rgba(0,0,0,.5)}
   .sh-pop .ph{font-size:12.5px;font-weight:700;margin-bottom:4px}
+  /* the slide editor's tools */
+  .ed-shp{width:340px} .ed-shp .gr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px} .ed-shp .gr button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:11px 4px 8px;border:0;border-radius:8px;background:var(--panel2);color:var(--ink);font-size:11px;line-height:1.2;min-width:0} .ed-shp .gr button:hover,.ed-shp .gr button:focus-visible{background:var(--selbg)} .ed-shp svg{position:static;width:auto;height:26px;overflow:visible} .ed-shp .gr span{min-height:26px;display:grid;align-items:center;text-align:center}
+  .ed-place{margin:10px 0 2px} .ed-place .hint{margin:0 0 6px;color:var(--ink)}
+  .ed-bar{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin:4px 0} .ed-bar .sh-ib{width:32px;height:30px} .ed-bar .vr{width:1px;height:18px;background:var(--line2);margin:0 4px} .ed-bar .sh-ib.on{background:var(--selbg);color:#fff} .ed-bar .sh-ib:disabled{opacity:.35}
+  .ed-ns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px} .ed-ns input{width:100%;min-width:0;padding-left:7px;padding-right:2px}
+  .ed-blend{margin:8px 0;padding:10px;border-radius:9px;background:var(--panel2)} .ed-bl{height:16px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line2);margin-bottom:8px} .ed-st{display:grid;grid-template-columns:44px minmax(0,1fr) 14px minmax(0,1fr) 14px 28px;gap:6px;align-items:center;margin:4px 0;font-size:11.5px;color:var(--muted)} .ed-st input[type=color]{width:44px;height:28px;padding:2px} .ed-st input{min-width:0;margin:0} .ed-st.hd{margin:0;font-size:11px}
+  .elrow.sel2{border-color:var(--pvline);background:var(--selbg)} .elrow .lk{opacity:0} .elrow:hover .lk,.elrow .lk.on,.elrow .lk:focus-visible{opacity:1} .elrow .lk.on{color:#F0B429}
+  .monitor.zoomed .scaler{box-shadow:0 0 0 9999px rgba(8,8,10,.62)} .monitor.pan,.monitor.pan *{cursor:grab!important}
+  .ed-rul{position:absolute;left:0;top:0;z-index:30;touch-action:none} .ed-rul.h{width:100%;height:20px;cursor:ns-resize} .ed-rul.v{width:20px;height:100%;cursor:ew-resize;clip-path:inset(20px 0 0 0)}
+  .ed-pen{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:31;display:flex;align-items:center;gap:10px;max-width:calc(100% - 40px);padding:7px 8px 7px 13px;border-radius:9px;background:rgba(20,20,24,.92);box-shadow:0 0 0 1px var(--line2);color:#fff;font-size:12px;line-height:1.35} .ed-pen .btn{flex:none} .ed-pen.up{bottom:auto;top:10px}
   /* the transitions: a picture of each */
   .sh-txp{width:min(476px,calc(100vw - 16px));padding:0;display:flex;flex-direction:column;max-height:calc(100vh - 16px);overflow:hidden}
   .sh-txp .hd{display:flex;align-items:center;gap:10px;padding:12px 14px 10px;border-bottom:1px solid var(--line)} .sh-txp .hd .ph{margin:0;flex:none} .sh-txp .hd .seg{flex:none;margin:0} .sh-txp .hd input{flex:1;min-width:0;margin:0}
@@ -2797,9 +2825,10 @@ const OPT_SCR={refPos:"",quotes:false,trWrap:"",trPos:"",trSize:0,trOpacity:0,tr
   vn:"",vnPos:"",vnFirst:false,vnBreak:false,red:false,redColor:""};
 function sanitizeTemplate(base,type){
   const t=clone(base);
-  if(t.box&&typeof t.box==="object") Object.assign(t.box,{textX:0,textY:0});
+  if(t.box&&typeof t.box==="object") Object.assign(t.box,{textX:0,textY:0,sh:{n:0,in:0,hd:0,sf:0,pts:[],open:false,a:"",z:""},grad:{k:"",st:[],x:0,y:0},dash:"",behind:"",behindN:0,feather:0});
+  Object.assign(t,{rot:0,flip:"",grp:"",lock:false});
   const st=(t.style&&typeof t.style==="object")?t.style:null;
-  if(st) Object.keys(st).forEach(k=>{ if(st[k]&&typeof st[k]==="object"&&!Array.isArray(st[k])) st[k]=Object.assign({},OPT_TEXT,st[k]); });
+  if(st) Object.keys(st).forEach(k=>{ if(st[k]&&typeof st[k]==="object"&&!Array.isArray(st[k])) st[k]=Object.assign({fill:{k:"",g:{k:"",st:[],x:0,y:0},ang:0,src:"",type:""}},OPT_TEXT,st[k]); });
   if(type==="scripture"){ if(st) st.vnum=Object.assign({},OPT_TEXT,VNUM_DEF); t.scr=Object.assign({},OPT_SCR); }
   // Text size: the settings a fit only has once chosen (Same size for every verse, the
   // largest size, the size change for the whole layer or for each line); their values are
@@ -2853,7 +2882,7 @@ function sanitizeElement(raw){
     if(c!==undefined) filtered[k]=c;
   });
   const e=deepMerge(base,filtered);
-  fitClean(e);
+  fitClean(e); shapeClean(e);
   e.attach=cleanAttach(raw.attach).map(a=>Object.assign({},a));   // coerce passes arrays through unchecked
   e.type=raw.type; e.id=uid();                          // always re-id: incoming ids can collide
   return e;
@@ -5640,7 +5669,8 @@ function makeElRenderer(){
   const content=el("div",{class:"lt-content"});
   const shine=el("div",{class:"lt-shine"}); const gleam=el("div",{class:"gleam"}); shine.append(gleam);
   box.append(media,mfx,scrim,accent,content,accent2,shine); root.append(box);
-  ["nw","ne","sw","se"].forEach(c=>root.append(el("span",{class:"lt-handle h-"+c,"data-h":c})));
+  const frame=el("div",{class:"lt-frame"}); root.append(frame);          // what is picked, on Preview: turned with the layer
+  ["nw","ne","sw","se","n","e","s","w","rot"].forEach(c=>frame.append(el("span",{class:"lt-handle h-"+c,"data-h":c})));
   let def=null, visible=false, token=0, interactive=false;
   let histChips=[]; // [{id,node}] persistent for the event list
   let mediaEl=null, mediaKind="";       // current <img>/<video> child + its kind
@@ -5649,12 +5679,22 @@ function makeElRenderer(){
   let loopAnims=[], loopSig="";          // continuous-motion handles
   let marqOn=false, marqTrack=null, marqSig="";  // is content currently a ticker/roll track
 
+  let outline=null, lineSig="";          // the outline of a shape that is drawn (shapeLine), and what it was drawn from
+  /* What is behind a layer, blurred or changed: a browser only lets a layer see it while the layer itself is fully
+     there, so it eases in once the layer has faded in. */
+  let bhBase="", bhCss="", bhShape="", bhOn=false, bhT=null, holeRo=null;
+  function behindPut(){ box.style.backdropFilter=box.style.webkitBackdropFilter=[bhBase,bhOn?bhCss:""].filter(Boolean).join(" ")||"none"; }
+  function behindIn(n){ clearTimeout(bhT); bhT=null; if(bhOn||!bhCss) return; let o=1; try{ o=+getComputedStyle(root).opacity; }catch(e){} if(o<1&&n<200){ bhT=setTimeout(()=>{ if(visible) behindIn(n+1); },50); return; } bhOn=true; box.style.transition=n?"backdrop-filter .3s ease,-webkit-backdrop-filter .3s ease":"none"; behindPut(); }
+  function behindOut(){ clearTimeout(bhT); bhT=null; if(!bhOn) return; bhOn=false; box.style.transition="none"; behindPut(); }
+  let edges=[], hole=null, holeSig="", holeId="";   // soft edges; the letters as a mask (wordsHole)
+  function maskBox(){ const m=edges.concat(bhShape?[bhShape]:[],holeId==="box"&&hole&&hole._mask?[hole._mask]:[]), st=box.style; if(!m.length&&!box._mask) return; box._mask=m.length>0; st.maskImage=st.webkitMaskImage=m.join(", "); st.maskComposite=m.length>1?"intersect":""; if(m.length>1) st.webkitMaskComposite="source-in"; }
+
   let layoutSig="",layoutClearT=null;
   function setLayout(L,animate,ms,ease){
     const sig=L.x+","+L.y+","+L.w+","+L.h;
     if(sig===layoutSig) return;
     const first=(layoutSig==="");
-    layoutSig=sig;
+    layoutSig=sig; root.classList.toggle("thin-h",L.h<70); root.classList.toggle("thin-w",L.w<70);
     // Cancel any pending transition-clear from a PREVIOUS move. Left running, the old
     // timer fired mid-flight through the next move and stripped the transition, so a
     // second dock move (e.g. a clear while a dock was still gliding) snapped instead
@@ -5675,9 +5715,10 @@ function makeElRenderer(){
   function applyLayout(d){ setLayout(d.layout,false); }   // instant (used while dragging in preview)
   function applyZ(z){ root.style.zIndex=String(z||0); }
   // fill1/fill2 may be brand tokens, so resolve before the alpha maths
-  function bg(b){ if(b.style==="minimal")return "transparent";
+  function bg(b){ if(b.style==="minimal"||(shapeNew(b.shape)&&(b.shape==="line"||(b.shape==="free"&&b.sh&&b.sh.open))))return "transparent";
     const f1=tok(b.fill1), f2=tok(b.fill2);
     if(!b.useGrad)return hexA(f1,b.opacity);
+    if(b.grad&&b.grad.st)return gradCss(b.grad,b.gradAngle,b.opacity,tok);
     return `linear-gradient(${b.gradAngle}deg,${hexA(f1,b.opacity)},${hexA(f2,b.opacity)})`; }
   /* A LIVE INPUT (a camera, a capture card's HDMI / SDI in) is "input:<deviceId>": the
      browser's own camera list, opened here with getUserMedia. Its stream is stopped the moment
@@ -5839,7 +5880,7 @@ function makeElRenderer(){
     // resets background-size, which silently killed the Gradient-shift motion on the very
     // next render (applyLoop sets backgroundSize:220% once, applyBox then wiped it).
     const bgv=hasMedia?"transparent":bg(b);
-    if(/^linear-gradient/.test(bgv)){ box.style.backgroundColor="transparent"; box.style.backgroundImage=bgv; }
+    if(/^(linear|radial)-gradient/.test(bgv)){ box.style.backgroundColor="transparent"; box.style.backgroundImage=bgv; }
     else { box.style.backgroundImage="none"; box.style.backgroundColor=bgv; }
     const rad=(b.shape==="pill")?999:(b.style==="bar"?0:b.radius);
     box.style.borderRadius=rad+"px";
@@ -5848,17 +5889,21 @@ function makeElRenderer(){
     // goes on the layer itself as a drop-shadow filter that follows the cut shape.
     const sBlur=b.shadowBlur!=null?Math.max(0,+b.shadowBlur):46, sY=b.shadowY!=null?+b.shadowY:16,
           sA=b.shadowAlpha!=null?Math.max(0,Math.min(1,+b.shadowAlpha)):0.45, sCol=hexA(tok(b.shadowColor||"#000000"),sA);
-    const clipped=shapeClip(b.shape,0)!=="none";
-    shapeShadow=(b.shadow&&clipped)?`drop-shadow(0 ${sY}px ${Math.round(sBlur/2)}px ${sCol})`:"";
+    const LW=d.layout&&d.layout.w, LH=d.layout&&d.layout.h, cut=shapeCut(b,LW,LH), turned=!!(d.rot||d.flip);
+    const clipped=cut?true:turned||shapeClip(b.shape,0)!=="none"||+b.feather>0;   // (turned: its shadow still falls down)
+    shapeShadow=(b.shadow&&clipped&&!b.behind)?`drop-shadow(0 ${sY}px ${Math.round(sBlur/2)}px ${sCol})`:"";
     setRootFilter(animFilter);
     let sh=(b.shadow&&!clipped)?`0 ${sY}px ${sBlur}px ${sCol}`:"";
     if(b.bevel){ const d2=Math.max(1,b.bevelDepth||4);
       const bev=`inset 0 ${d2}px 0 rgba(255,255,255,.30), inset ${d2}px 0 0 rgba(255,255,255,.12), inset 0 -${d2}px 0 rgba(0,0,0,.38), inset -${d2}px 0 0 rgba(0,0,0,.22)`;
       sh = sh ? sh+", "+bev : bev; }
     box.style.boxShadow=sh||"none";
-    box.style.border=b.border?`${b.borderW}px solid ${tok(b.borderColor)}`:"none";
-    box.style.clipPath=shapeClip(b.shape,rad);
-    box.style.backdropFilter=box.style.webkitBackdropFilter=(b.style==="glass"&&!hasMedia?`blur(${b.blur}px)`:"none");
+    box.style.border=b.border&&!cut?`${b.borderW}px ${b.dash==="dash"?"dashed":b.dash==="dot"?"dotted":"solid"} ${tok(b.borderColor)}`:"none";
+    box.style.clipPath=cut||shapeClip(b.shape,rad); if(cut) box.style.borderRadius="0px";
+    bhBase=b.style==="glass"&&!hasMedia?`blur(${b.blur}px)`:""; bhCss=b.behind&&b.style!=="minimal"?behindCss(b):""; root.classList.toggle("behind",!!bhCss); bhShape=bhCss?clipMask(box.style.clipPath,LW,LH):""; if(bhShape) box.style.clipPath="none"; behindPut();
+    { const sig=cut?JSON.stringify([b.shape,b.sh,LW,LH,b.border,b.borderW,b.borderColor&&tok(b.borderColor),b.dash,b.radius]):""; if(sig!==lineSig){ lineSig=sig; if(outline){ outline.remove(); outline=null; } outline=cut?shapeLine(b,LW,LH,tok(b.borderColor||"#ffffff")):null; if(outline) scrim.after(outline); box.style.overflow=cut==="none"?"visible":""; } }
+    if(turned||box._turn){ box._turn=turned; const sx=/h/.test(d.flip||"")?-1:1, sy=/v/.test(d.flip||"")?-1:1, sc=sx+sy===2?"":sx+" "+sy; box.style.rotate=d.rot?d.rot+"deg":""; box.style.scale=sc; content.style.scale=sc; frame.style.rotate=box.style.rotate; root._rot=+d.rot||0; root.classList.toggle("turned",!!d.rot); }   // (the words are never mirrored)
+    edges=featherCss(b); maskBox();
     placeContent(b);
     content.style.textAlign=b.align;
     content.style.alignItems=b.align==="center"?"center":(b.align==="right"?"flex-end":"flex-start");
@@ -5923,7 +5968,7 @@ function makeElRenderer(){
     node.style.fontVariant=(!s.upper&&s.case==="smallcaps")?"small-caps":"";
     node.style.fontStyle=s.italic?"italic":"normal";
     lineCss(node,s);
-    textFx(node,s);
+    textFx(node,s); fillWords(node,s,tok);
     // .clamp needs display:-webkit-box, but setText writes an inline display:block to
     // show/hide each node — and inline beats the class, so "Max lines" did nothing on
     // most nodes (including the Scripture body, which ships with maxLines:3). Set the
@@ -6521,6 +6566,33 @@ function makeElRenderer(){
      isn't underlined, then what is). The words are cut into spans that move on their own, and are
      whole again once the last has arrived. For a layer's own way in and out (anim.by) and for a
      transition (tx.by; _by on a layer that comes in with one). With no Web Animations: at once. */
+  /* A video in the letters, or the letters cut out of the layer: the words, where they stand now, drawn as a mask.
+     The words themselves are laid out as ever and only hidden. */
+  function wordRuns(ref){ const W=ref.offsetWidth, out=[]; if(!(W>0)) return out; if(!visible){ root.style.transition="none"; root.style.transform="none"; }      // (coming in sets both again)
+    const keep=[box.style.rotate,box.style.scale,content.style.scale]; box.style.rotate=box.style.scale=content.style.scale="none"; let cx=null; try{ cx=document.createElement("canvas").getContext("2d"); }catch(e){}
+    const B=ref.getBoundingClientRect(), k=W/(B.width||1), tw=document.createTreeWalker(content,4), r=document.createRange(); let n;
+    while((n=tw.nextNode())){ if(!n.nodeValue.trim()) continue; const cs=getComputedStyle(n.parentElement), put=(a,e)=>{ r.setStart(n,a); r.setEnd(n,e); const q=r.getClientRects(); if(!q.length||!q[0].width) return; if(q.length>1&&e-a>1){ for(let i=a;i<e;i++) put(i,i+1); return; }
+        const s=parseFloat(cs.fontSize)||16; let up=s*.93, dn=s*.24; if(cx){ cx.font=cs.fontStyle+" "+cs.fontWeight+" "+cs.fontSize+" "+cs.fontFamily; const m=cx.measureText("Hg"); if(m.fontBoundingBoxAscent){ up=m.fontBoundingBoxAscent; dn=m.fontBoundingBoxDescent; } }
+        out.push({t:n.nodeValue.slice(a,e),x:(q[0].left-B.left)*k,y:(q[0].top-B.top)*k+up+(q[0].height*k-up-dn)/2,cs}); };
+      const re=/\S+/g; let m; while((m=re.exec(n.nodeValue))) put(m.index,m.index+m[0].length); }
+    [box.style.rotate,box.style.scale,content.style.scale]=keep; return out.map(o=>({t:o.t,x:Math.round(o.x*100)/100,y:Math.round(o.y*100)/100,s:{fontFamily:o.cs.fontFamily,fontSize:o.cs.fontSize,fontWeight:o.cs.fontWeight,fontStyle:o.cs.fontStyle,letterSpacing:o.cs.letterSpacing,textTransform:o.cs.textTransform,fontVariantCaps:o.cs.fontVariantCaps}})); }
+  const holeKind=(d)=>{ const f=d.style&&d.style.text&&d.style.text.fill; return !f||marqOn?"":f.k==="cut"?"box":f.k==="media"&&f.type==="video"?"vid":""; };
+  // other words in a video's letters: the old ones fade out over the new
+  function holeGhost(){ const g=hole.cloneNode(true), m=g.querySelector("mask"), v=g.querySelector("video"), w=hole.querySelector("video"); if(m){ m.id=hole._id+"x"; g.style.maskImage=g.style.webkitMaskImage="url(#"+m.id+")"; } if(v){ v.muted=true; try{ v.currentTime=w.currentTime; }catch(e){} const p=v.play&&v.play(); if(p&&p.catch) p.catch(()=>{}); } return g; }
+  function holeFade(g,ms){ if(typeof g.animate!=="function"||!hole) return; hole.after(g); hole.animate([{opacity:0},{opacity:1}],{duration:ms}); g.animate([{opacity:1},{opacity:0}],{duration:ms,fill:"forwards"}); setTimeout(()=>g.remove(),ms); }
+  function wordsHole(d){ const f=d.style&&d.style.text&&d.style.text.fill, kind=holeKind(d);
+    if(!holeRo&&kind&&typeof ResizeObserver!=="undefined"){ holeRo=new ResizeObserver(()=>{ if(hole&&fitLast) wordsHole(fitLast.d); }); holeRo.observe(box); }      // drawn before it was in sight: measured again once it is
+    if(!kind){ if(holeRo){ holeRo.disconnect(); holeRo=null; } if(hole){ hole.remove(); hole=null; holeSig=holeId=""; content.classList.remove("lt-hid"); maskBox(); } return; }
+    if(!hole||holeId!==kind){ if(hole) hole.remove(); hole=el("div",{class:"lt-hole"}); hole._id="lth"+(Math.random()*1e9|0).toString(36); holeSig=""; scrim.after(hole); holeId=kind; }
+    let v=hole.querySelector("video"); if(kind==="vid"){ if(!v||v.getAttribute("src")!==f.src){ if(v) v.remove(); v=document.createElement("video"); v.muted=true; v.loop=true; v.autoplay=true; v.setAttribute("playsinline",""); v.setAttribute("src",f.src); hole.prepend(v); } if(v.paused){ const p=v.play&&v.play(); if(p&&p.catch) p.catch(()=>{}); } }
+    const ref=kind==="box"?box:hole, sig=JSON.stringify([content.innerHTML.replace(/ data-[a-z]+="[^"]*"/g,""),ref.offsetWidth,ref.offsetHeight,document.fonts?document.fonts.status:"",d.box.padX,d.box.padY,d.box.align,d.box.valign,d.box.textX,d.box.textY,d.box.tbox]); if(sig===holeSig){ content.classList.add("lt-hid"); return; }
+    const runs=wordRuns(ref), W=ref.offsetWidth, H=ref.offsetHeight; if(!runs.length){ content.classList.toggle("lt-hid",!content.textContent.trim()); if(hole.lastChild&&hole.lastChild.tagName==="svg") hole.lastChild.remove(); holeSig=""; if(kind==="box"){ hole._mask=""; maskBox(); } else hole.style.visibility="hidden"; return; }
+    holeSig=sig; hole.style.visibility=""; if(document.fonts&&document.fonts.status!=="loaded") document.fonts.ready.then(()=>{ if(hole&&fitLast&&visible) wordsHole(fitLast.d); });
+    const N="http://www.w3.org/2000/svg", mk=(t,a,...kids)=>{ const n=document.createElementNS(N,t); Object.keys(a).forEach(k=>n.setAttribute(k,a[k])); n.append(...kids); return n; }, on=kind==="box"?"#000":"#fff", rect=(c)=>mk("rect",{x:0,y:0,width:W,height:H,fill:c});
+    const m=mk("mask",{id:hole._id,maskUnits:"userSpaceOnUse",x:0,y:0,width:W,height:H},rect(kind==="box"?"#fff":"#000"),...runs.map(o=>{ const t=mk("text",{x:o.x,y:o.y,fill:on}); t.textContent=o.t; Object.assign(t.style,o.s,{whiteSpace:"pre"}); return t; }));
+    const old=hole.querySelector("svg"); if(old) old.remove(); let css; if(typeof CSS!=="undefined"&&CSS.supports&&CSS.supports("mask-mode","alpha")){ hole.append(mk("svg",{},m)); css="url(#"+hole._id+")"; }
+    else { const s=mk("svg",{width:W,height:H},m,mk("rect",{x:0,y:0,width:W,height:H,fill:"#000",mask:"url(#"+hole._id+")"})); css='url("data:image/svg+xml,'+encodeURIComponent(new XMLSerializer().serializeToString(s))+'")'; }      // an older browser source: as a picture, with the computer's own fonts
+    content.classList.add("lt-hid"); if(kind==="box"){ hole._mask=css; maskBox(); } else hole.style.maskImage=hole.style.webkitMaskImage=css; }
   let pcs=null, outReal=0, lnNew=[];
   function pcsStop(){ const p=pcs; pcs=null; if(p){ clearTimeout(p.t); p.un(); } }
   function pcsHold(r,sig){ pcsStop(); const me=pcs={un:r.un,sig,t:setTimeout(()=>{ if(pcs===me) pcsStop(); },r.ms+30)}; }
@@ -6541,13 +6613,15 @@ function makeElRenderer(){
     if(by==="ul"){ const a=[], m=new Map(); l.forEach(x=>{ const k=x.u&&x.u.dataset.u; if(!k) a.push(x.n); else { if(!m.has(k)) m.set(k,[]); m.get(k).push(x.n); } }); items=(a.length?[a]:[]).concat([...m.values()]); }
     return {items,un}; }
   function pcsGo(at,s,side){ const c=pcsCut(at,s.by), n=c.items.length, g=n>1?Math.min(s.gap,9000/(n-1)):0;
+    // letters filled with a blend or a picture: each piece carries its own part of it
+    { const m=new Map(); [].concat(...c.items).forEach(x=>{ const f=x.closest&&x.closest(".tw-fill"); if(!f) return; if(!m.has(f)) m.set(f,f.getBoundingClientRect()); const R=m.get(f), r=x.getBoundingClientRect(), k=f.offsetWidth/(R.width||1), t=x.style, w=f.offsetWidth; t.backgroundImage=f.style.backgroundImage; t.backgroundSize=w+"px "+(/^url/.test(f.style.backgroundImage)?"auto":f.offsetHeight+"px"); t.backgroundPosition=Math.round((R.left-r.left)*k)+"px "+Math.round((R.top-r.top)*k)+"px"; t.webkitBackgroundClip="text"; t.backgroundClip="text"; }); }
     const todo=[]; c.items.forEach((l,i)=>l.forEach(x=>todo.push([x,s.kf(x),s.delay+i*g])));
     todo.forEach(([x,kf,delay])=>{ try{ x.animate(kf,{duration:s.dur,easing:s.ease,delay,fill:"both"}); }catch(e){} });
     return {un:c.un,ms:s.delay+Math.max(0,n-1)*g+s.dur}; }
   // how a piece moves: the way of the transition, by its own size; one that uncovers or draws over the picture fades instead
   function pcsTx(t,side){ const cut=t.type==="cut", f=cut?null:txFrames(t,{own:true,W:1,H:1}), plain=!f||!!(f.mask||f.under||f.fx||f.panel)||!Array.isArray(f[side]), fade=side==="in"?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:0}];
     return {by:t.by,gap:byGap(t),dur:cut?1:Math.max(1,+t.dur||0),ease:cut?"step-end":txEase(t.ease),delay:0,kf:(x)=>{ if(plain) return fade; const g=txFrames(t,{own:true,W:x.offsetWidth||1,H:x.offsetHeight||1}), o=side==="in"&&g.inOrigin||g.origin, l=g[side], k=l.length-1; if(o) x.style.transformOrigin=o; return l.map((y,i)=>Object.assign({opacity:side==="in"?i/k:1-i/k},y)); }}; }
-  function pcsOf(d,side){ const a=d.anim||{}; if((!d._by&&!a.by)||marqOn||typeof root.animate!=="function"||!content.textContent.trim()) return null; if(d._by) return pcsTx(d._by,side);
+  function pcsOf(d,side){ const a=d.anim||{}; if((!d._by&&!a.by)||marqOn||holeKind(d)||typeof root.animate!=="function"||!content.textContent.trim()) return null; if(d._by) return pcsTx(d._by,side);
     return {by:a.by,gap:byGap(a),dur:a[side]==="none"?1:Math.max(1,(side==="in"?+a.durIn:+a.durOut)||0),ease:a[side]==="none"?"step-end":a.easing,delay:side==="in"?Math.max(0,+a.delay||0):0,kf:()=>ownKf(a,side)}; }
   const ownKf=(a,side)=>{ const k=a[side], on={opacity:1,transform:"none",filter:"none"}, off={opacity:0,transform:side==="in"?enterTf(a):exitTf(a),filter:k==="blur"?"blur(16px)":"none"}; if(k==="wipe"){ on.clipPath="inset(-20% -20% -20% -20%)"; off.clipPath=side==="in"?"inset(-20% 100% -20% -20%)":"inset(-20% -20% -20% 100%)"; off.opacity=1; } return side==="in"?[off,on]:[on,off]; };
   // a line that has just been let in by a build, the way the layer itself would come in
@@ -6561,8 +6635,9 @@ function makeElRenderer(){
     const ghost=txOn?content.cloneNode(true):null, before=txOn?content.textContent:"";
     if(visible&&tx&&!txOn) txStop();
     lnNew=[]; setText(d,data);
-    fitText(d); fitLast={d,data};
-    if(visible){ if(ghost&&content.textContent!==before) runTx(ghost,tx,pcsSig(d,data)); else if(lnNew.length) linesIn(d,lnNew);
+    const hg=txOn&&hole&&holeId==="vid"&&holeKind(d)==="vid"&&tx.type!=="cut"&&content.textContent!==before?holeGhost():null;
+    fitText(d); fitLast={d,data}; wordsHole(d); if(hg) holeFade(hg,Math.max(80,+tx.dur||300)); if(bhCss&&!bhOn){ clearTimeout(bhT); bhT=setTimeout(()=>{ if(visible) behindIn(0); },0); }
+    if(visible){ if(ghost&&content.textContent!==before&&!hole) runTx(ghost,tx,pcsSig(d,data)); else if(lnNew.length) linesIn(d,lnNew);
       applyLoop(d); syncPlay(); return; } // update text in place, refresh motion
     if(mediaEl&&mediaKind==="video"&&!motionOn(d)){ clearEnd(); try{ mediaEl.currentTime=0; }catch(e){} }
     const a=d.anim; const my=++token;
@@ -6595,7 +6670,7 @@ function makeElRenderer(){
     try{ if(on){ const p=mediaEl.play(); if(p&&p.catch)p.catch(()=>{}); } else mediaEl.pause(); }catch(e){}
   }
   function hide(){
-    cancelLoop(); txStop(); rootStop(); pcsStop(); outReal=0;
+    cancelLoop(); txStop(); rootStop(); pcsStop(); outReal=0; behindOut();
     playMedia(false); stopSync();
     if(!visible){ root.style.opacity="0"; return; }
     const a=def.anim; const my=++token, P=pcsOf(def,"out");
@@ -7089,8 +7164,8 @@ function createStage(scaler,opts){
       if(!r){ r=makeElRenderer(); renderers.set(d.id,r); scaler.appendChild(r.root); r.onTx(b=>{ if(fxAsk) fxAsk.push(b); });
         if(SH_BG.test(d.id)) bgIn[/^sh:a:/.test(d.id)?"a":"s"]=r;
         if(act) wireInteract(r); }
-      r.update(d); r.setInteractive(act); r.setSelected(act&&d.id===selectedId);
-    });
+      r.update(d); r.setInteractive(act); r.setSelected(act&&d.id===selectedId); if(act) r.root.classList.toggle("also",also.has(d.id));
+    }); if(interactive) edDraw();
     for(const [id,r] of renderers){ if(!ids.has(id)){
       renderers.delete(id); pressers.delete(r); partPressers.delete(r); tbPressers.delete(r);
       if(/^sh:/.test(id)&&r.isVisible()) leave(id,r,SH_BG.test(id)?bgIn[/^sh:a:/.test(id)?"a":"s"]||null:null); else r.destroy(); } }
@@ -7246,13 +7321,122 @@ function createStage(scaler,opts){
       const r=renderers.get(d.id); if(r&&r.isVisible())r.replay();
     });
   }
-  function select(id){ const was=selectedId; selectedId=id; renderers.forEach((r,eid)=>r.setSelected(interactive&&eid===id));
+  function select(id,more){ const was=selectedId; selectedId=id; if(!more&&also.size&&id!==was){ also.clear(); drawMany(); if(opts.onMany) opts.onMany(); } renderers.forEach((r,eid)=>{ r.setSelected(interactive&&eid===id); r.root.classList.toggle("also",also.has(eid)); });
     if(selPart&&selPart.id!==id) selectPart(null);
     if(selTb&&selTb!==id) selectTb(null);
     // following ProPresenter, a layer whose slide isn't live shows only while it is selected
     if(interactive&&exampleOn&&was!==id) renderAll(); }
-  function setScale(s){ scale=s; if(selPart) drawPart(); if(selTb) drawTb(); }
+  function setScale(s){ scale=s; if(interactive) scaler.style.setProperty("--ol",(Math.max(.7,Math.min(1.4,2*s))/(s||1)).toFixed(3)+"px"); if(selPart) drawPart(); if(selTb) drawTb(); if(interactive&&cfg&&edOn()){ edDraw(); if(pen) penPaint(); } }
   function defById(id){ return cfg.elements.find(e=>e.id===id); }
+
+  /* ================= the slide editor's hands =================
+     On a slide (opts.many) Preview does what a drawing program does: several layers picked at once (Shift+click,
+     or a box drawn round them), moved, sized and turned together; groups that move as one; locked ones a press goes
+     through; guides and a grid that things line up on; shapes drawn point by point. A lower third keeps to the
+     simple way below. Off the edge of the slide is fine here: a circle can hang over a corner. */
+  const TURN_UP=52, EDGE=24;
+  let also=new Set(), inGrp="", manyEl=null, viewEl=null, areaEl=null, pen=null;
+  const edOn=()=>!!(interactive&&opts.many&&opts.many());
+  function picked(){ return [selectedId,...also].filter((x,i,a)=>x!=null&&a.indexOf(x)===i&&defById(x)); }
+  function mates(d){ return d.grp&&d.grp!==inGrp?cfg.elements.filter(e=>e&&e.grp===d.grp&&!e.lock).map(e=>e.id):[d.id]; }
+  function pickMany(ids,first,quiet){ ids=ids.filter((x,i,a)=>a.indexOf(x)===i&&defById(x)); if(!ids.length) return; if(!ids.includes(first)) first=ids[0]; if(inGrp&&!ids.every(i=>defById(i).grp===inGrp)) inGrp=""; also=new Set(ids.filter(x=>x!==first)); select(first,true); drawMany(); if(!quiet&&onSelect) onSelect(first); if(opts.onMany) opts.onMany(); }
+  // the box round a layer as it stands, turned or not, and round several
+  function outerBox(L,rot){ if(!rot) return {x:L.x,y:L.y,w:L.w,h:L.h}; const a=Math.abs(rot*Math.PI/180), c=Math.abs(Math.cos(a)), s=Math.abs(Math.sin(a)), w=L.w*c+L.h*s, h=L.w*s+L.h*c; return {x:L.x+(L.w-w)/2,y:L.y+(L.h-h)/2,w,h}; }
+  function unionOf(l){ const b=l.map(d=>outerBox(d.layout,d.rot)), x=Math.min(...b.map(o=>o.x)), y=Math.min(...b.map(o=>o.y)); return {x,y,w:Math.max(...b.map(o=>o.x+o.w))-x,h:Math.max(...b.map(o=>o.y+o.h))-y}; }
+  const edShown=(x)=>{ const d=defOf(x); return !!d&&!d.lock; };
+  function edPick(r,e,own){ const p=pressPoint(e), l=picked(); if(!p) return {r,h:own};
+    if(l.length>1){ const B=Object.assign(unionOf(l.map(defById)),{many:true}), h=handleAt(B,p); if(h) return {r:renderers.get(selectedId),h,many:true}; }
+    const sel=selectedId!=null?renderers.get(selectedId):null, sb=sel&&sel.isVisible()&&edShown(sel)?boxOf(sel):null;
+    if(sb&&l.length<2){ const h=handleAt(sb,p); if(h) return {r:sel,h}; }
+    if(sb&&!fillsFrame(sb)&&inBox(sb,p)) return {r:sel,h:null};
+    const top=stackOrder().find(x=>{ const b=boxOf(x); return edShown(x)&&!fillsFrame(b)&&inBox(b,p); }); if(top) return {r:top,h:null};
+    if(sb&&inBox(sb,p)) return {r:sel,h:null};
+    const big=stackOrder().find(x=>edShown(x)&&inBox(boxOf(x),p)); return {r:big||r,h:null,area:true,hit:big?defOf(big).id:null}; }
+  // follow the pointer until it is let go, wherever it goes
+  function follow(e,mv,up){ const id=e.pointerId, m=(ev)=>{ if(id==null||ev.pointerId==null||ev.pointerId===id) mv(ev); }, u=(ev)=>{ if(!(id==null||ev.pointerId==null||ev.pointerId===id)) return; ["pointermove","pointerup","pointercancel"].forEach((n,i)=>document.removeEventListener(n,i?u:m,true)); up(ev); };
+    ["pointermove","pointerup","pointercancel"].forEach((n,i)=>document.addEventListener(n,i?u:m,true)); }
+  const far=(e,ev)=>Math.abs(ev.clientX-e.clientX)>=3||Math.abs(ev.clientY-e.clientY)>=3;
+  // a press where there is nothing (or only something that fills the slide): a box round what is to be picked
+  function edArea(e,hit){ const a=pressPoint(e); if(!a) return; const add=e.shiftKey||e.metaKey||e.ctrlKey, had=picked(); let on=false, ids=[]; e.preventDefault();
+    follow(e,(ev)=>{ if(!on&&!far(e,ev)) return; on=true; const p=pressPoint(ev), x=Math.min(a.x,p.x), y=Math.min(a.y,p.y), w=Math.abs(a.x-p.x), h=Math.abs(a.y-p.y); if(!areaEl){ areaEl=document.createElement("div"); areaEl.className="lt-area"; } if(areaEl.parentNode!==scaler) scaler.appendChild(areaEl); Object.assign(areaEl.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px",borderWidth:1.5/(scale||1)+"px"});
+        ids=cfg.elements.filter(d=>{ const r=d&&renderers.get(d.id); if(!r||d.lock||!r.isVisible()||d.visible===false) return false; const b=outerBox(d.layout,d.rot); if(fillsFrame(b)) return false; return b.x<x+w&&b.x+b.w>x&&b.y<y+h&&b.y+b.h>y; }).map(d=>d.id); renderers.forEach((r,id)=>r.root.classList.toggle("also",ids.includes(id)||(add&&had.includes(id)&&id!==selectedId))); },
+      ()=>{ if(areaEl) areaEl.remove(); if(on){ const all=(add?had:[]).concat(...ids.map(i=>mates(defById(i)))); if(all.length) pickMany(all,all[all.length-1]); else pickMany([selectedId],selectedId); } else if(hit) pickMany(add?had.concat(hit):mates(defById(hit)),hit); else if(!add) pickMany([selectedId],selectedId); }); }
+  function edPress(t,e){ if(t.area){ if(e.button===0&&!(e.ctrlKey&&e.pointerType!==undefined&&/Mac/.test(navigator.platform||""))) edArea(e,t.hit); return; }
+    const r=t.r, h=t.h, d=defOf(r); if(!d) return; const mac=/Mac/.test(navigator.platform||""), had=picked().includes(d.id);
+    if(e.button===2||(e.ctrlKey&&mac)){ if(!had) pickMany(mates(d),d.id); e.stopPropagation(); return; } if(e.button) return;
+    e.preventDefault(); e.stopPropagation(); const add=!h&&(e.shiftKey||e.metaKey||e.ctrlKey), words=!h&&!add&&selectedId===d.id&&!also.size&&!selTb&&!d.rot&&tbHit(r,e)!=null;
+    if(!h){ if(add){ if(!had) pickMany(picked().concat(mates(d)),d.id); } else if(!had) pickMany(mates(d),d.id); else if(!also.size&&onSelect) onSelect(d.id); }
+    const l=picked().map(defById).filter(x=>!x.lock), O=new Map(l.map(x=>[x.id,clone(x.layout)])), B=l.length?unionOf(l):null; let moved=false; if(!B) return;
+    const one=l.length===1?l[0]:null, put=(x,L)=>{ Object.assign(x.layout,{x:Math.round(L.x),y:Math.round(L.y),w:Math.round(L.w),h:Math.round(L.h)}); const q=renderers.get(x.id); if(!q) return; if(h&&x.box&&shapeNew(x.box.shape)) q.update(x); q.applyLayout(x); };
+    const from=pressPoint(e)||{x:0,y:0}, c0={x:B.x+B.w/2,y:B.y+B.h/2}, r0=one?+one.rot||0:0, a0=Math.atan2(from.y-c0.y,from.x-c0.x);
+    follow(e,(ev)=>{ if(!moved&&!far(e,ev)) return; moved=true; const dx=(ev.clientX-e.clientX)/scale, dy=(ev.clientY-e.clientY)/scale, snap=snapOk(ev), thr=SNAP_PX/scale;
+        if(h==="rot"){ if(!one) return; const p=pressPoint(ev); let a=r0+(Math.atan2(p.y-c0.y,p.x-c0.x)-a0)*180/Math.PI; a=((a+180)%360+360)%360-180; if(ev.shiftKey) a=Math.round(a/15)*15; else if(snap){ const n=Math.round(a/45)*45; if(Math.abs(a-n)<3) a=n; } a=Math.round(a*10)/10; if(a===-180) a=180; if(a) one.rot=a; else delete one.rot; const q=renderers.get(one.id); if(q) q.update(one); showGuides([],[],one.layout,a+"\u00b0"); return; }
+        if(!h){ let mx=dx, my=dy; if(ev.shiftKey){ if(Math.abs(dx)>=Math.abs(dy)) my=0; else mx=0; } let x=clampN(B.x+mx,EDGE-B.w,STAGE_W-EDGE), y=clampN(B.y+my,EDGE-B.h,STAGE_H-EDGE); const T=snap?edSnaps(l,B):null;
+          if(snap){ if(!(ev.shiftKey&&mx===0)) x+=nearestSnap([x,x+B.w/2,x+B.w],T.xs,thr)||nearestSnap([x],T.gx({x,y,w:B.w,h:B.h}),thr); if(!(ev.shiftKey&&my===0)) y+=nearestSnap([y,y+B.h/2,y+B.h],T.ys,thr)||nearestSnap([y],T.gy({x,y,w:B.w,h:B.h}),thr); }
+          x=Math.round(x); y=Math.round(y); l.forEach(q=>{ const o=O.get(q.id); put(q,{x:o.x+x-B.x,y:o.y+y-B.y,w:o.w,h:o.h}); }); const N={x,y,w:B.w,h:B.h}; showGuides(snap?hits([x,x+B.w/2,x+B.w],T.xs).filter(v=>!T.grid.has(v)):[],snap?hits([y,y+B.h/2,y+B.h],T.ys).filter(v=>!T.grid.has(-v-1)):[],N,"X "+x+"   Y "+y); if(l.length>1) drawMany(); return; }
+        // one that is turned is sized along its own sides, and the side across from the handle stays put
+        const rot=one?r0:0, ca=Math.cos(rot*Math.PI/180), sa=Math.sin(rot*Math.PI/180), lx=dx*ca+dy*sa, ly=-dx*sa+dy*ca, o=one?O.get(one.id):B, E=h.includes("e")?1:h.includes("w")?-1:0, S=h.includes("s")?1:h.includes("n")?-1:0, min=one&&/^(text|media|qr)$/.test(one.type)?8:40;
+        let w=o.w+E*lx, hh=o.h+S*ly; const T=snap&&!rot?edSnaps(l,B):null;
+        if(T){ if(E){ const at=E>0?o.x+w:o.x+o.w-w, b=nearestSnap([at],T.xs,thr); if(b) w+=E*b; else w+=nearestSnap([w],T.ws,thr); } if(S){ const at=S>0?o.y+hh:o.y+o.h-hh, b=nearestSnap([at],T.ys,thr); if(b) hh+=S*b; else hh+=nearestSnap([hh],T.hs,thr); } }
+        w=Math.max(min,w); hh=Math.max(min,hh); if((ev.shiftKey||l.length>1)&&E&&S){ const k=Math.abs(w/o.w-1)>=Math.abs(hh/o.h-1)?w/o.w:hh/o.h; w=Math.max(min,o.w*k); hh=Math.max(min,o.h*k); }      // Shift: it keeps its shape
+        const ox=E*(w-o.w)/2, oy=S*(hh-o.h)/2, cx=o.x+o.w/2+ox*ca-oy*sa, cy=o.y+o.h/2+ox*sa+oy*ca, N={x:cx-w/2,y:cy-hh/2,w,h:hh};
+        if(one) put(one,N); else l.forEach(q=>{ const z=O.get(q.id), kx=w/B.w, ky=hh/B.h; put(q,{x:N.x+(z.x-B.x)*kx,y:N.y+(z.y-B.y)*ky,w:Math.max(4,z.w*kx),h:Math.max(4,z.h*ky)}); });
+        showGuides(T?hits([E>0?N.x+w:E<0?N.x:NaN],T.xs).filter(v=>!T.grid.has(v)):[],T?hits([S>0?N.y+hh:S<0?N.y:NaN],T.ys).filter(v=>!T.grid.has(-v-1)):[],N,Math.round(w)+" \u00d7 "+Math.round(hh)); if(l.length>1) drawMany(); },
+      ()=>{ hideGuides(); if(moved){ l.forEach(x=>{ if(+x.rot===0) delete x.rot; }); if(onChange) onChange(); renderAll(); if(h==="rot"&&opts.onMany) opts.onMany(); return; }
+        if(add){ if(had){ const out=mates(d), left=picked().filter(i=>!out.includes(i)); if(left.length) pickMany(left,left[left.length-1]); } } else if(words) selectTb(d.id); else if(!h&&had&&also.size&&mates(d).length<picked().length) pickMany(mates(d),d.id); }); }
+  // twice on one of a group: that one alone; on a drawn shape: its points
+  function edDbl(d,e){ if(d.grp&&inGrp!==d.grp){ inGrp=d.grp; e.preventDefault(); e.stopPropagation(); pickMany([d.id],d.id); return true; } if(d.box&&/^(free|line)$/.test(d.box.shape||"")&&!d.lock){ e.preventDefault(); e.stopPropagation(); penEdit(d.id); return true; } return false; }
+  // what a moving layer catches on: the slide, the other layers, the guides, the grid; the same gap as between two others; the same size as another
+  function edSnaps(l,B){ const V=opts.view&&opts.view()||{}, off=V.snap===false, skip=new Set(l.map(d=>d.id)), xs=off?[]:SNAP_X.slice(), ys=off?[]:SNAP_Y.slice(), ws=[], hs=[], bx=[], grid=new Set();
+    if(!off) cfg.elements.forEach(o=>{ if(!o||skip.has(o.id)||!o.layout) return; const r=renderers.get(o.id); if(!r||!r.isVisible()) return; const b=outerBox(o.layout,o.rot); xs.push(b.x,b.x+b.w/2,b.x+b.w); ys.push(b.y,b.y+b.h/2,b.y+b.h); ws.push(b.w); hs.push(b.h); if(!fillsFrame(b)) bx.push(b); });
+    if(V.guides!==false){ (V.v||[]).forEach(v=>xs.push(v)); (V.h||[]).forEach(v=>ys.push(v)); }
+    if(V.grid){ const g=Math.max(10,+V.gs||60); for(let x=STAGE_W/2%g;x<=STAGE_W;x+=g) if(!xs.includes(x)){ xs.push(x); grid.add(x); } for(let y=STAGE_H/2%g;y<=STAGE_H;y+=g) if(!ys.includes(y)){ ys.push(y); grid.add(-y-1); } }
+    const gaps=(a,s,b,t)=>(N)=>{ const m=bx.filter(q=>q[b]<N[b]+N[t]&&q[b]+q[t]>N[b]).sort((p,q)=>p[a]-q[a]), out=[]; for(let i=0;i<m.length;i++) for(let j=i+1;j<m.length;j++){ const g=m[j][a]-m[i][a]-m[i][s]; if(g<0) continue; out.push(m[j][a]+m[j][s]+g,m[i][a]-g-N[s]); if(g>N[s]) out.push(m[i][a]+m[i][s]+(g-N[s])/2); } return out; };
+    return {xs,ys,ws,hs,grid,gx:gaps("x","w","y","h"),gy:gaps("y","h","x","w")}; }
+  function drawMany(){ const on=edOn(), l=on?picked().map(defById):[]; scaler.classList.toggle("ed",on); scaler.classList.toggle("many",l.length>1); if(l.length<2){ if(manyEl) manyEl.remove(); return; }
+    if(!manyEl){ manyEl=document.createElement("div"); manyEl.className="lt-many"; ["nw","ne","sw","se"].forEach(h=>{ const i=document.createElement("i"); i.className="lt-handle h-"+h; i.setAttribute("data-h",h); manyEl.appendChild(i); });
+      manyEl.addEventListener("pointerdown",(e)=>{ const h=e.target.getAttribute&&e.target.getAttribute("data-h"), r=renderers.get(selectedId); if(h&&r) edPress({r,h,many:true},e); }); }
+    const B=unionOf(l); Object.assign(manyEl.style,{left:B.x+"px",top:B.y+"px",width:B.w+"px",height:B.h+"px"}); if(manyEl.parentNode!==scaler) scaler.appendChild(manyEl); }
+  // the grid and the guides (dragged where they are wanted, or off the slide to be rid of one)
+  function edDraw(){ if(pen&&pen.id&&!defById(pen.id)) penEnd(); drawMany(); const V=edOn()&&opts.view?opts.view():null; if(!V||(!V.grid&&(V.guides===false||!((V.v||[]).length+(V.h||[]).length)))){ if(viewEl) viewEl.remove(); return; }
+    if(!viewEl){ viewEl=document.createElement("div"); viewEl.className="lt-view"; } const k=1/(scale||1), sig=JSON.stringify([V.grid,V.gs,V.guides,V.v,V.h,Math.round(k*100)]); if(viewEl.parentNode!==scaler||scaler.lastChild!==viewEl&&!viewEl._drag) scaler.appendChild(viewEl); if(viewEl._sig===sig) return; viewEl._sig=sig; viewEl.textContent="";
+    if(V.grid){ const g=Math.max(10,+V.gs||60), n=document.createElement("div"); n.className="gr"; Object.assign(n.style,{backgroundImage:"linear-gradient(to right,rgba(255,255,255,.2) "+k+"px,transparent "+k+"px),linear-gradient(to bottom,rgba(255,255,255,.2) "+k+"px,transparent "+k+"px)",backgroundSize:g+"px "+g+"px",backgroundPosition:(STAGE_W/2%g)+"px "+(STAGE_H/2%g)+"px"}); viewEl.append(n); }
+    if(V.guides!==false) ["v","h"].forEach(ax=>(V[ax]||[]).forEach((at,i)=>{ const n=document.createElement("div"); n.className="gl "+ax; n.style[ax==="v"?"left":"top"]=at+"px"; n.style.setProperty("--k",k); n.title="A guide: drag it, or drag it off the slide to remove it"; n.addEventListener("pointerdown",(e)=>{ if(e.button) return; e.preventDefault(); e.stopPropagation(); guideDrag(ax,i,e); }); viewEl.append(n); })); }
+  function guideDrag(ax,i,e){ const max=ax==="v"?STAGE_W:STAGE_H; let at=null; const tell=(v,end)=>{ if(opts.onGuide) opts.onGuide(ax,i,v,end); }; if(viewEl) viewEl._drag=true;
+    follow(e,(ev)=>{ const p=pressPoint(ev), v=ax==="v"?p.x:p.y; at=v<-4||v>max+4?null:Math.round(clampN(v,0,max)); const n=ev.altKey||at==null?at:[0,max/4,max/3,max/2,max*2/3,max*3/4,max].find(q=>Math.abs(q-at)<SNAP_PX/scale); if(at!=null&&n!=null) at=n; tell(at,false); const o=ax==="v"?[[at],[]]:[[],[at]]; if(at!=null) showGuides(o[0],o[1],{x:ax==="v"?at:STAGE_W/2,y:ax==="h"?at:STAGE_H/2,w:0,h:0},String(Math.round(at))); else hideGuides(); },()=>{ if(viewEl) viewEl._drag=false; hideGuides(); tell(at,true); }); }
+
+  /* ---- a shape drawn point by point ----
+     Drawing: a click puts a corner, a click that drags a round point; the first point again closes it, a double-click or
+     Enter leaves it open. Changing one: drag its points; a double-click on a point makes it round or a corner, on the line
+     adds one; Delete takes the last one touched away. */
+  function penEnd(){ const p=pen; if(!p) return; pen=null; p.n.remove(); document.removeEventListener("keydown",p.key,true); scaler.classList.remove("pen"); if(p.off) p.off(); }
+  function penSvg(){ const N="http://www.w3.org/2000/svg", n=document.createElementNS(N,"svg"); n.setAttribute("viewBox","0 0 "+STAGE_W+" "+STAGE_H); n.setAttribute("class","lt-pen"); return n; }
+  function penMk(t,a){ const n=document.createElementNS("http://www.w3.org/2000/svg",t); Object.keys(a).forEach(k=>n.setAttribute(k,a[k])); return n; }
+  function penPaint(){ const p=pen, k=1/(scale||1); if(!p) return; p.n.textContent=""; const all=p.pts.concat(p.at&&p.draw&&p.pts.length?[p.at]:[]), c=all.length>1?curvePts(all,!p.open&&!p.draw):all; if(c.length>1) p.n.append(penMk("path",{d:"M"+c.map(q=>q[0]+" "+q[1]).join("L")+(p.open||p.draw?"":"Z"),fill:"none",stroke:"#4aa3ff","stroke-width":2*k}));
+    p.pts.forEach((q,i)=>p.n.append(penMk(q[2]?"circle":"rect",Object.assign(q[2]?{cx:q[0],cy:q[1],r:6*k}:{x:q[0]-5*k,y:q[1]-5*k,width:10*k,height:10*k},{fill:i===p.i?"#4aa3ff":"#fff",stroke:"#1b6fd0","stroke-width":1.5*k,"data-i":i,class:"pp"})))); if(!p.n.isConnected) scaler.appendChild(p.n); }
+  const penNear=(l,q,r)=>{ let b=-1, m=r; l.forEach((o,i)=>{ const d=Math.hypot(o[0]-q.x,o[1]-q.y); if(d<=m){ m=d; b=i; } }); return b; };
+  function penDraw(done){ penEnd(); const p=pen={n:penSvg(),pts:[],at:null,draw:true,open:true,off:null}; scaler.classList.add("pen"); const fin=(open)=>{ const l=p.pts; penEnd(); done(l.length>1?l:null,open); };
+    p.n.addEventListener("pointerdown",(e)=>{ e.preventDefault(); e.stopPropagation(); if(e.button) return; const q=pressPoint(e), near=12/scale; if(!q) return; if(p.pts.length>2&&penNear([p.pts[0]],q,near)===0){ fin(false); return; } const last=p.pts[p.pts.length-1]; if(last&&Math.hypot(last[0]-q.x,last[1]-q.y)<4/scale) return;
+      const a=penSnap(q,e), m=[a.x,a.y]; p.pts.push(m); p.at=null; penPaint(); follow(e,(ev)=>{ if(far(e,ev)&&!m[2]){ m[2]=1; penPaint(); } },()=>{}); });
+    p.n.addEventListener("pointermove",(e)=>{ const q=pressPoint(e); if(!q||!p.pts.length) return; const a=penSnap(q,e); p.at=[a.x,a.y]; penPaint(); }); p.n.addEventListener("dblclick",(e)=>{ e.preventDefault(); e.stopPropagation(); if(p.pts.length>1) fin(true); });
+    p.n.addEventListener("contextmenu",(e)=>{ e.preventDefault(); e.stopPropagation(); if(p.pts.length>1) fin(true); });
+    p.key=(e)=>{ if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); penEnd(); done(null); } else if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); if(p.pts.length>1) fin(true); } else if(e.key==="Backspace"||e.key==="Delete"){ e.preventDefault(); e.stopPropagation(); p.pts.pop(); penPaint(); } }; document.addEventListener("keydown",p.key,true); penPaint(); }
+  // Shift keeps the line to the point before it straight across, straight down or halfway between
+  function penSnap(q,e){ const l=pen.pts[pen.pts.length-1]; let x=q.x, y=q.y; if(e.shiftKey&&l){ const a=Math.round(Math.atan2(y-l[1],x-l[0])/(Math.PI/4))*Math.PI/4, d=Math.hypot(x-l[0],y-l[1]); x=l[0]+Math.cos(a)*d; y=l[1]+Math.sin(a)*d; } else if(snapOk(e)&&opts.view){ const T=edSnaps([],{x:0,y:0,w:0,h:0}), t=SNAP_PX/scale; x+=nearestSnap([x],T.xs,t); y+=nearestSnap([y],T.ys,t); } return {x:Math.round(x),y:Math.round(y)}; }
+  function penEdit(id){ penEnd(); const d=defById(id); if(!d||!d.box) return; const sh=d.box.sh||{}, L=d.layout, src=sh.pts&&sh.pts.length>1?sh.pts:d.box.shape==="line"?[[0,.5],[1,.5]]:[[0,1],[.5,0],[1,1]], open=d.box.shape==="line"||!!sh.open;
+    const p=pen={n:penSvg(),pts:src.map(q=>[L.x+q[0]*L.w,L.y+q[1]*L.h].concat(q[2]?[1]:[])),open,draw:false,i:-1,id,off:()=>{ if(opts.onPen) opts.onPen(null); }}; scaler.classList.add("pen"); const B0={x:L.x,y:L.y,w:L.w,h:L.h,rot:+d.rot||0}; let turn=B0;
+    const spin=()=>{ p.n.style.transformOrigin=(turn.x+turn.w/2)+"px "+(turn.y+turn.h/2)+"px"; p.n.style.rotate=turn.rot?turn.rot+"deg":""; }; spin(); const at=(e)=>turnPt(turn,pressPoint(e)||{x:0,y:0});
+    // its box goes round the points again; one that is turned keeps every point where it is on the slide
+    const keep=(end)=>{ const e=defById(id); if(!e) return; const c=curvePts(p.pts,!open), x0=Math.min(...c.map(q=>q[0])), x1=Math.max(...c.map(q=>q[0])), y0=Math.min(...c.map(q=>q[1])), y1=Math.max(...c.map(q=>q[1])), w=Math.max(open?20:8,x1-x0), h=Math.max(open?20:8,y1-y0), nx=(x0+x1)/2-w/2, ny=(y0+y1)/2-h/2, m=turnPt(turn,{x:nx+w/2,y:ny+h/2},true), N={x:Math.round(m.x-w/2),y:Math.round(m.y-h/2),w:Math.round(w),h:Math.round(h)};
+      e.box.sh=Object.assign({},e.box.sh,{pts:p.pts.map(q=>[(q[0]-nx)/w,(q[1]-ny)/h].concat(q[2]?[1]:[]))}); Object.assign(e.layout,N); const r=renderers.get(id); if(r){ r.update(e); r.applyLayout(e); } if(end){ shapeClean(e); if(onChange) onChange(); renderAll(); if(turn.rot){ const s=e.box.sh.pts; turn=Object.assign({},N,{rot:turn.rot}); p.pts=s.map(q=>[N.x+q[0]*N.w,N.y+q[1]*N.h].concat(q[2]?[1]:[])); spin(); } penPaint(); } };
+    p.n.addEventListener("pointerdown",(e)=>{ e.preventDefault(); e.stopPropagation(); const q=at(e), i=penNear(p.pts,q,14/scale); if(e.button===2) return; if(i<0){ const c=curvePts(p.pts,!open), n=penNear(c,q,1e9); if(n<0||Math.hypot(c[n][0]-q.x,c[n][1]-q.y)>60/scale&&!segHit(c,q,14/scale,!open)) penEnd(); return; } p.i=i; penPaint(); const o=p.pts[i].slice(); let mv=false; follow(e,(ev)=>{ if(!mv&&!far(e,ev)) return; mv=true; const z=at(ev); let x=z.x, y=z.y; if(!turn.rot&&snapOk(ev)&&opts.view){ const T=edSnaps([d],{}), t=SNAP_PX/scale; x+=nearestSnap([x],T.xs,t); y+=nearestSnap([y],T.ys,t); } p.pts[i]=[Math.round(x),Math.round(y)].concat(o[2]?[1]:[]); keep(false); penPaint(); },()=>{ if(mv) keep(true); }); });
+    const round=(i)=>{ p.pts[i]=[p.pts[i][0],p.pts[i][1]].concat(p.pts[i][2]?[]:[1]); keep(true); }, cut=(i)=>{ if(p.pts.length<=(open?2:3)) return; p.pts.splice(i,1); p.i=-1; keep(true); };
+    p.n.addEventListener("dblclick",(e)=>{ e.preventDefault(); e.stopPropagation(); const q=at(e), i=penNear(p.pts,q,14/scale); if(i>=0){ round(i); return; } const s=segNear(p.pts,q,!open); p.pts.splice(s+1,0,[Math.round(q.x),Math.round(q.y)]); p.i=s+1; keep(true); });
+    p.n.addEventListener("contextmenu",(e)=>{ e.preventDefault(); e.stopPropagation(); const i=penNear(p.pts,at(e),14/scale); if(opts.onPen) opts.onPen({x:e.clientX,y:e.clientY,on:i>=0,round:i>=0&&!!p.pts[i][2],least:p.pts.length<=(open?2:3),turn:()=>round(i),cut:()=>cut(i),done:()=>penEnd()}); });
+    p.key=(e)=>{ if(e.key==="Escape"||e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); penEnd(); } else if((e.key==="Delete"||e.key==="Backspace")&&p.i>=0){ e.preventDefault(); e.stopPropagation(); cut(p.i); } }; document.addEventListener("keydown",p.key,true); penPaint(); if(opts.onPen) opts.onPen({start:true}); }
+  const segDist=(a,b,q)=>{ const x=b[0]-a[0], y=b[1]-a[1], t=clampN(((q.x-a[0])*x+(q.y-a[1])*y)/(x*x+y*y||1),0,1); return Math.hypot(a[0]+t*x-q.x,a[1]+t*y-q.y); };
+  function segNear(l,q,shut){ let b=0, m=1e9; for(let i=0;i<(shut?l.length:l.length-1);i++){ const d=segDist(l[i],l[(i+1)%l.length],q); if(d<m){ m=d; b=i; } } return b; }
+  function segHit(l,q,r,shut){ for(let i=0;i<(shut?l.length:l.length-1);i++) if(segDist(l[i],l[(i+1)%l.length],q)<=r) return true; return false; }
   // What a drag moves: a lower third wearing a frame's look moves THAT look (its slot in the
   // frame), unless the console says to edit its own; anything else moves its own layout.
   let dragLay=null;
@@ -7286,13 +7470,17 @@ function createStage(scaler,opts){
   }
   function boxOf(r){ const s=r&&r.root.style; if(!s) return null;
     const x=parseFloat(s.left), y=parseFloat(s.top), w=parseFloat(s.width), h=parseFloat(s.height);
-    return [x,y,w,h].every(isFinite)?{x,y,w,h}:null; }
-  const inBox=(b,p)=>!!b&&p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h;
+    return [x,y,w,h].every(isFinite)?{x,y,w,h,rot:r.root._rot||0}:null; }
+  // a turned layer is asked about in its own direction
+  const turnPt=(b,p,back)=>{ if(!b||!b.rot) return p; const a=(back?1:-1)*b.rot*Math.PI/180, cx=b.x+b.w/2, cy=b.y+b.h/2, dx=p.x-cx, dy=p.y-cy; return {x:cx+dx*Math.cos(a)-dy*Math.sin(a),y:cy+dx*Math.sin(a)+dy*Math.cos(a),k:p.k}; };
+  const inBox=(b,p0)=>{ if(!b) return false; const p=turnPt(b,p0); return p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h; };
   const fillsFrame=(b)=>!!b&&b.w>=STAGE_W*0.9&&b.h>=STAGE_H*0.9;
   // a corner handle under the pointer: they are 26 stage pixels across, so allow a little
   // more, and never less than 10 screen pixels when Preview is small
-  function handleAt(b,p){ if(!b) return null; const t=Math.max(18,10*p.k);
+  function handleAt(b,p0){ if(!b) return null; const t=Math.max(18,10*p0.k), p=turnPt(b,p0);
     const hs={nw:[b.x,b.y],ne:[b.x+b.w,b.y],sw:[b.x,b.y+b.h],se:[b.x+b.w,b.y+b.h]};
+    // on a slide there is one in the middle of each side too, and one to turn it; a thin one has only its ends
+    if(edOn()){ const mx=b.x+b.w/2, my=b.y+b.h/2, th=b.h<70, tw=b.w<70; if(!th||tw){ hs.n=[mx,b.y]; hs.s=[mx,b.y+b.h]; } if(!tw||th){ hs.e=[b.x+b.w,my]; hs.w=[b.x,my]; } if(th!==tw) ["nw","ne","sw","se"].forEach(k=>{ delete hs[k]; }); if(!b.many) hs.rot=[mx,b.y-TURN_UP]; }
     for(const c in hs){ if(Math.abs(p.x-hs[c][0])<=t&&Math.abs(p.y-hs[c][1])<=t) return c; }
     return null; }
   // the layers showing on Preview, topmost first: stacking number, then page order
@@ -7304,6 +7492,7 @@ function createStage(scaler,opts){
   }
   function pickPress(r,e){
     const own=(e.target&&e.target.getAttribute&&e.target.getAttribute("data-h"))||null;
+    if(edOn()) return edPick(r,e,own);
     const sel=selectedId!=null?renderers.get(selectedId):null;
     if(own&&sel===r) return {r,h:own};
     const p=pressPoint(e); if(!p) return {r,h:own};
@@ -7367,10 +7556,10 @@ function createStage(scaler,opts){
         if(k){ if(k!==selPart.key) selectPart(selPart.id,k); (partPressers.get(pr)||partPress)(e,k); return; }
       }
       if(selPart&&e.button!==2&&!e.ctrlKey) selectPart(null);   // a press anywhere else: back to the whole layer
-      const t=pickPress(r,e); (pressers.get(t.r)||press)(e,t.h); });
+      const t=pickPress(r,e); if(edOn()){ edPress(t,e); return; } (pressers.get(t.r)||press)(e,t.h); });
     // double-click the reference or the verse (a name's title, a subtitle…): pick that line
     r.root.addEventListener("dblclick",(e)=>{
-      const t=pickPress(r,e).r, d=defOf(t); if(!d||!TEXT_PARTS[d.type]) return;
+      const t=pickPress(r,e).r, d=defOf(t); if(d&&edOn()&&edDbl(d,e)) return; if(!d||!TEXT_PARTS[d.type]) return;
       const k=partHitKey(t,e); if(!k) return;
       e.preventDefault(); e.stopPropagation(); selectPart(d.id,k);
     });
@@ -7496,7 +7685,8 @@ function createStage(scaler,opts){
       const t=pickPress(r,e).r;
       const d=cfg&&cfg.elements.find(x=>renderers.get(x.id)===t); if(!d||!onContext)return;
       e.preventDefault(); e.stopPropagation();
-      if(selectedId!==d.id){ select(d.id); onSelect&&onSelect(d.id); }
+      if(edOn()){ if(d.lock&&!picked().includes(d.id)){ onContext(null,e.clientX,e.clientY); return; } if(!picked().includes(d.id)) pickMany(mates(d),d.id); }
+      else if(selectedId!==d.id){ select(d.id); onSelect&&onSelect(d.id); }
       onContext(d.id,e.clientX,e.clientY);
     });
   }
@@ -7562,7 +7752,7 @@ function createStage(scaler,opts){
     partEl.style.width=(nb.width*f+2*g)+"px"; partEl.style.height=(nb.height*f+2*g)+"px";
   }
   // a press on empty Preview goes back to the whole layer too
-  if(interactive) scaler.addEventListener("pointerdown",(e)=>{ if(e.target!==scaler) return; if(selPart) selectPart(null); if(selTb) selectTb(null); });
+  if(interactive) scaler.addEventListener("pointerdown",(e)=>{ if(e.target!==scaler) return; if(selPart) selectPart(null); if(selTb) selectTb(null); if(edOn()&&e.button===0&&!e.ctrlKey) edArea(e,null); });
 
   /* ---- the graphic's TEXT BOX ----
      A click (no drag) on the words of the graphic already selected picks its text box: a blue
@@ -7704,7 +7894,9 @@ function createStage(scaler,opts){
     get cfg(){return cfg;}, getRenderer:(id)=>renderers.get(id),
     // the line picked on its own ({id,key}) or null; pick one (null: back to the whole layer)
     partSel:()=>selPart?{id:selPart.id,key:selPart.key}:null, selectPart:(id,key)=>selectPart(id,key),
-    tbSel:()=>selTb, selectTb:(id)=>selectTb(id) };
+    tbSel:()=>selTb, selectTb:(id)=>selectTb(id),
+    // the slide editor: several picked, the grid and guides, a shape drawn by hand
+    picked:()=>picked(), pickMany:(ids,first,quiet)=>pickMany(ids,first,quiet), unionOf, outerBox, edDraw, guideDrag:(ax,e)=>guideDrag(ax,-1,e), penDraw:(f)=>penDraw(f), penEdit:(id)=>penEdit(id), penEnd:()=>penEnd(), penOn:()=>pen?pen.draw?"draw":"edit":"", point:(e)=>pressPoint(e) };
 }
 
 function fitScaler(scaler,container){ const cw=container.clientWidth,ch=container.clientHeight;
@@ -8143,7 +8335,78 @@ function buildPlan(s,txMs){ const own=Array.isArray(s.layers)&&s.layers.length>0
 // how things stand once the first n groups have run their course
 function buildAt(plan,n){ const m=Object.assign({},plan.start); plan.go.slice(0,n).forEach(g=>g.forEach(b=>{ m[b.id]=b.v; })); Object.keys(m).forEach(k=>{ if(m[k]===null) delete m[k]; }); return m; }
 const buildClicks=(s)=>{ const p=(s.bw||(s.layers||[]).some(d=>d&&d.build))?buildPlan(s,0):null; return p?p.go.length-1:0; };
-function layerNorm(e){ if(!e) return e; if("build" in e){ const b=normBuild(e.build); if(b) e.build=b; else delete e.build; } if(e.content&&"mk" in e.content){ const m=normMarks(e.content.mk,e.content.text); if(m.length) e.content.mk=m; else delete e.content.mk; } return e; }
+/* ---- shapes ----
+   box.shape names what the graphic is cut to; the ones here are worked out from its size, so they stay sharp at
+   any size. box.sh: what belongs to the shape (n: sides or points, in: how deep a star goes, hd / sf: an arrow's
+   head and shaft, pts: a line's or a drawn shape's points as parts of the box, a third number 1 = a round one,
+   open: not closed, a / z: its two ends). An older app shows these as a rectangle. */
+const SHAPE_KINDS=[["rect","Rectangle"],["pill","Pill"],["ellipse","Circle or oval"],["triangle","Triangle"],["rtriangle","Right triangle"],["rhombus","Diamond"],["polygon","Polygon"],["star","Star"],["arrow","Arrow"],["arrow2","Double arrow"],["line","Line"],["free","Drawn by hand"]],
+  SHAPE_MORE=[["cut","Cut corners"],["parallelogram","Slanted \u2571"],["parallelogramR","Slanted \u2572"],["chevron","Chevron"],["tab","Tab corner"]],
+  SHAPE_ENDS=[["","Plain"],["arrow","Arrow"],["dot","Dot"],["bar","Bar"]], DASH_KINDS=[["","Solid"],["dash","Dashes"],["dot","Dots"]],
+  BEHIND_KINDS=[["","As it is"],["blur","Blurred"],["invert","Opposite colors"],["gray","Black and white"],["dark","Darker"],["light","Brighter"]];
+const shapeNew=(k)=>/^(ellipse|triangle|rtriangle|rhombus|polygon|star|arrow2?|line|free)$/.test(String(k||""));
+const shNum=(v,a,b)=>v==null||v===""||!isFinite(+v)?null:Math.max(a,Math.min(b,+v));
+function normSh(v){ if(!v||typeof v!=="object"||Array.isArray(v)) return null; const o={}, r=(x)=>Math.round(x*10000)/10000; [["n",3,24],["in",5,95],["hd",5,95],["sf",5,100]].forEach(([k,a,b])=>{ const x=shNum(v[k],a,b); if(x!=null) o[k]=x; });
+  if(Array.isArray(v.pts)){ const p=v.pts.slice(0,200).filter(q=>Array.isArray(q)&&q[0]!=null&&q[1]!=null&&isFinite(+q[0])&&isFinite(+q[1])).map(q=>[r(shNum(q[0],-2,3)),r(shNum(q[1],-2,3))].concat(q[2]?[1]:[])); if(p.length>1) o.pts=p; }
+  if(v.open===true) o.open=true; ["a","z"].forEach(k=>{ if(/^(arrow|dot|bar)$/.test(String(v[k]))) o[k]=v[k]; }); return Object.keys(o).length?o:null; }
+const colOk=(c)=>typeof c==="string"&&(/^#[0-9a-f]{6}$/i.test(c)||/^@[a-z]+$/i.test(c));
+/* a blend: k "lin" (straight, at the fill's angle) or "rad" (round, from x / y in %), st: its colors [where in %, color, strength 0-1] */
+function normGrad(v){ if(!v||typeof v!=="object"||!Array.isArray(v.st)) return null; const st=v.st.slice(0,8).filter(q=>Array.isArray(q)&&colOk(q[1])).map(q=>{ const a=shNum(q[2],0,1); return [Math.round(shNum(q[0],0,100)||0),q[1]].concat(a!=null&&a<1?[a]:[]); }).sort((a,b)=>a[0]-b[0]); if(st.length<2) return null;
+  const x=shNum(v.x,0,100), y=shNum(v.y,0,100); return {k:v.k==="rad"?"rad":"lin",st,...(x!=null&&x!==50?{x}:{}),...(y!=null&&y!==50?{y}:{})}; }
+/* what the letters are filled with (style.text.fill): a blend, a picture or a video (media), or nothing: cut out of what is behind them */
+function normFill(v){ if(!v||typeof v!=="object") return null; if(v.k==="cut") return {k:"cut"};
+  if(v.k==="media"){ const s=typeof v.src==="string"?v.src.slice(0,4000):""; return s&&!/^\s*(javascript|vbscript):/i.test(s)?{k:"media",src:s,type:v.type==="video"?"video":"image"}:null; }
+  if(v.k==="grad"){ const g=normGrad(v.g); return g?{k:"grad",g,ang:Math.round(shNum(v.ang,0,360)==null?90:shNum(v.ang,0,360))}:null; } return null; }
+// what a layer's box, words and place may carry; only what is there is looked at
+function shapeClean(e){ const b=e&&e.box, t=e&&e.style&&e.style.text; if(!e) return e;
+  const put=(o,k,v)=>{ if(v) o[k]=v; else delete o[k]; }; if(b&&typeof b==="object"){ if("sh" in b) put(b,"sh",normSh(b.sh)); if("grad" in b) put(b,"grad",normGrad(b.grad)); if("dash" in b) put(b,"dash",/^(dash|dot)$/.test(String(b.dash))?b.dash:"");
+    if("behind" in b) put(b,"behind",BEHIND_KINDS.some(x=>x[0]&&x[0]===b.behind)?b.behind:""); if("behindN" in b) put(b,"behindN",shNum(b.behindN,1,100)); if("feather" in b) put(b,"feather",Math.round(shNum(b.feather,0,400)||0)); }
+  if(t&&typeof t==="object"&&"fill" in t) put(t,"fill",normFill(t.fill));
+  if("rot" in e){ let r=shNum(e.rot,-3600,3600)||0; r=Math.round((((r+180)%360+360)%360-180)*10)/10; put(e,"rot",r===-180?180:r); } if("flip" in e) put(e,"flip",/^(h|v|hv)$/.test(String(e.flip))?e.flip:"");
+  if("grp" in e) put(e,"grp",typeof e.grp==="string"?e.grp.slice(0,40):""); if("lock" in e) put(e,"lock",e.lock===true); return e; }
+// the corners of a shape in a box w by h (px): {pts, open, W, H}, {ell:true} for an oval, null for the ones made of CSS alone
+function shapeGeo(b,w,h){ const k=b&&b.shape, s=b&&b.sh||{}, W=Math.max(1,+w||1), H=Math.max(1,+h||1); if(!shapeNew(k)) return null; if(k==="ellipse") return {ell:true,open:false,W,H,pts:[]}; let u=null;
+  if(k==="triangle") u=[[.5,0],[1,1],[0,1]]; else if(k==="rtriangle") u=[[0,0],[1,1],[0,1]]; else if(k==="rhombus") u=[[.5,0],[1,.5],[.5,1],[0,.5]];
+  else if(k==="polygon"||k==="star"){ const star=k==="star", n=Math.round(+s.n||(star?5:6)), m=star?n*2:n, q=star?(+s.in||45)/100:1, r=[]; for(let i=0;i<m;i++){ const a=-Math.PI/2+i*2*Math.PI/m, d=star&&i%2?q:1; r.push([d*Math.cos(a),d*Math.sin(a)]); }
+    const xs=r.map(p=>p[0]), ys=r.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys); u=r.map(p=>[(p[0]-x0)/(x1-x0),(p[1]-y0)/(y1-y0)]); }
+  else if(k==="arrow"||k==="arrow2"){ const two=k==="arrow2", c=Math.min(two?.5:.95,s.hd?+s.hd/100:Math.min(two?.4:.6,.7*H/W)), t=(1-(+s.sf||50)/100)/2;
+    u=two?[[0,.5],[c,0],[c,t],[1-c,t],[1-c,0],[1,.5],[1-c,1],[1-c,1-t],[c,1-t],[c,1]]:[[0,t],[1-c,t],[1-c,0],[1,.5],[1-c,1],[1-c,1-t],[0,1-t]]; }
+  else { const p=s.pts&&s.pts.length>1?s.pts:k==="line"?[[0,.5],[1,.5]]:[[0,1],[.5,0],[1,1]], open=k==="line"||!!s.open; return {pts:curvePts(p.map(q=>[q[0]*W,q[1]*H,q[2]]),!open),open,W,H}; }
+  return {pts:roundPts(u.map(p=>[p[0]*W,p[1]*H]),+b.radius||0),open:false,W,H}; }
+// through every point: straight at a corner, bending through a round one
+function curvePts(p,shut){ const n=p.length, at=(i)=>shut?p[(i+n)%n]:p[Math.max(0,Math.min(n-1,i))], out=[[p[0][0],p[0][1]]]; for(let i=0;i<(shut?n:n-1);i++){ const a=at(i), b=at(i+1), z=at(i-1), c=at(i+2); if(!a[2]&&!b[2]){ out.push([b[0],b[1]]); continue; }
+    const c1=a[2]?[a[0]+(b[0]-z[0])/6,a[1]+(b[1]-z[1])/6]:[a[0],a[1]], c2=b[2]?[b[0]-(c[0]-a[0])/6,b[1]-(c[1]-a[1])/6]:[b[0],b[1]]; for(let j=1;j<=14;j++){ const t=j/14, m=1-t, f=(q)=>m*m*m*a[q]+3*m*m*t*c1[q]+3*m*t*t*c2[q]+t*t*t*b[q]; out.push([f(0),f(1)]); } }
+  if(shut) out.pop(); return out; }
+function roundPts(p,r){ if(!(r>0)) return p; const n=p.length, out=[]; p.forEach((q,i)=>{ const a=p[(i+n-1)%n], b=p[(i+1)%n], la=Math.hypot(a[0]-q[0],a[1]-q[1]), lb=Math.hypot(b[0]-q[0],b[1]-q[1]), d=Math.min(r,la/2,lb/2); if(!(d>.5)){ out.push(q); return; }
+    const s=[q[0]+(a[0]-q[0])*d/la,q[1]+(a[1]-q[1])*d/la], e=[q[0]+(b[0]-q[0])*d/lb,q[1]+(b[1]-q[1])*d/lb]; for(let j=0;j<=8;j++){ const t=j/8, m=1-t; out.push([m*m*s[0]+2*m*t*q[0]+t*t*e[0],m*m*s[1]+2*m*t*q[1]+t*t*e[1]]); } }); return out; }
+const pcOf=(v)=>(Math.round(v*100000)/1000)+"%";
+// the clip-path of one of these, "" for a shape that is not one of them, "none" for a line
+function shapeCut(b,w,h){ const g=shapeGeo(b,w,h); if(!g) return ""; if(g.open) return "none"; if(g.ell) return "ellipse(50% 50% at 50% 50%)"; return "polygon("+g.pts.map(p=>pcOf(p[0]/g.W)+" "+pcOf(p[1]/g.H)).join(", ")+")"; }
+// its outline, or the line itself, as a drawing: null when it has none
+function shapeLine(b,w,h,col){ const g=shapeGeo(b,w,h), bw=+b.borderW||0; if(!g||(!g.open&&!(b.border&&bw>0))) return null; const N="http://www.w3.org/2000/svg", mk=(t,a)=>{ const n=document.createElementNS(N,t); Object.keys(a).forEach(k=>n.setAttribute(k,a[k])); return n; }, f=(v)=>Math.round(v*100)/100;
+  const svg=mk("svg",{viewBox:"0 0 "+f(g.W)+" "+f(g.H),preserveAspectRatio:"none","aria-hidden":"true",class:"lt-outline"}), t=g.open?Math.max(1,bw||8):bw*2, c=col||"#ffffff", s=b.sh||{};
+  const line=(n)=>{ n.style.stroke=c; n.style.fill="none"; n.style.strokeWidth=t+"px"; n.style.strokeLinejoin=g.open?"round":"miter"; const u=g.open?t:bw; if(b.dash==="dash") n.style.strokeDasharray=u*3+"px "+u*2+"px"; else if(b.dash==="dot"){ n.style.strokeDasharray=(g.open?0.1:u)+"px "+u*(g.open?2:1)+"px"; if(g.open) n.style.strokeLinecap="round"; } svg.append(n); };
+  if(g.ell){ line(mk("ellipse",{cx:f(g.W/2),cy:f(g.H/2),rx:f(g.W/2),ry:f(g.H/2)})); return svg; }
+  const p=g.pts.map(q=>[q[0],q[1]]), ends=[]; if(g.open){ const cap=(kind,back)=>{ if(!kind||p.length<2) return; const i=back?p.length-1:0, tip=p[i].slice(); let j=back?i-1:1; while(p[j]&&Math.hypot(p[j][0]-tip[0],p[j][1]-tip[1])<t*1.5&&p[j+(back?-1:1)]) j+=back?-1:1; const d=[tip[0]-p[j][0],tip[1]-p[j][1]], l=Math.hypot(d[0],d[1])||1, x=d[0]/l, y=d[1]/l;
+      if(kind==="dot"){ const n=mk("circle",{cx:f(tip[0]),cy:f(tip[1]),r:f(t*1.7)}); n.style.fill=c; ends.push(n); return; }
+      if(kind==="bar"){ const n=mk("path",{d:"M"+f(tip[0]-y*t*2.2)+" "+f(tip[1]+x*t*2.2)+"L"+f(tip[0]+y*t*2.2)+" "+f(tip[1]-x*t*2.2)}); n.style.stroke=c; n.style.strokeWidth=t+"px"; ends.push(n); return; }
+      const L=Math.max(t*3.4,10), W=Math.max(t*1.75,5), bx=tip[0]-x*L, by=tip[1]-y*L, n=mk("path",{d:"M"+f(tip[0])+" "+f(tip[1])+"L"+f(bx-y*W)+" "+f(by+x*W)+"L"+f(bx+y*W)+" "+f(by-x*W)+"Z"}); n.style.fill=c; ends.push(n); p[i]=[tip[0]-x*L*.8,tip[1]-y*L*.8]; }; cap(s.a,false); cap(s.z,true); }
+  line(mk("path",{d:"M"+p.map(q=>f(q[0])+" "+f(q[1])).join("L")+(g.open?"":"Z")})); ends.forEach(n=>svg.append(n)); return svg; }
+function gradCss(g,ang,op,col){ const st=g.st.map(([p,c,a])=>hexA(col(c),(a==null?1:+a)*op)+" "+p+"%").join(","); return g.k==="rad"?"radial-gradient(circle farthest-corner at "+(g.x==null?50:g.x)+"% "+(g.y==null?50:g.y)+"%,"+st+")":"linear-gradient("+(+ang||0)+"deg,"+st+")"; }
+function behindCss(b){ const n=b.behindN==null?50:+b.behindN; return {blur:"blur("+Math.max(1,Math.round(n*.6))+"px)",invert:"invert(1)",gray:"grayscale(1)",dark:"brightness("+Math.round(100-n*.9)/100+")",light:"brightness("+Math.round(100+n*1.5)/100+")"}[b.behind]||""; }
+// soft edges: a mask that fades out towards the edge (a box or an oval)
+// the same shape as a mask, in place of the clip: a clip does not hold what is seen through a layer (behindCss)
+function clipMask(c,w,h){ if(!c||c==="none") return ""; if(/^ellipse/.test(c)) return "radial-gradient(farthest-side,#000 calc(100% - 1px),transparent)"; const m=/^polygon\((.*)\)$/.exec(c); if(!m) return ""; const at=(v,z)=>{ let n=0; String(v).replace(/([+-]?)\s*(\d*\.?\d+)(%|px)/g,(x,s,q,u)=>{ n+=(s==="-"?-1:1)*(u==="%"?q*z/100:+q); }); return Math.round(n*100)/100; }, p=[]; let d=0, t=""; for(const ch of m[1]+","){ if(ch==="(") d++; if(ch===")") d--; if(ch===","&&!d){ p.push(t.trim()); t=""; } else t+=ch; }
+  const pts=p.map(q=>{ const i=/^(calc\([^)]*\)|\S+)\s+(.+)$/.exec(q); return i?[at(i[1],w),at(i[2],h)]:null; }).filter(Boolean); if(pts.length<3) return ""; return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><path d="M'+pts.map(q=>q.join(" ")).join("L")+'Z"/></svg>')+'")'; }
+function featherCss(b){ const f=+b.feather||0; if(!(f>0)) return []; if(b.shape==="ellipse") return ["radial-gradient(farthest-side,#000 max(0%,calc(100% - "+f+"px)),transparent 100%)"]; const l=(d)=>"linear-gradient(to "+d+",transparent,#000 "+f+"px,#000 calc(100% - "+f+"px),transparent)"; return [l("right"),l("bottom")]; }
+/* the letters' own fill, on the node that holds the words: a blend or a picture is painted through them. A video, and
+   letters cut out of what is behind, need more than the node (wordsHole). plain: just their color for now */
+function fillWords(node,s,col,plain){ const f=!plain&&s&&s.fill, on=f&&(f.k==="grad"||(f.k==="media"&&f.type!=="video")), st=node.style; if(!on){ if(node._fill){ node._fill=false; st.backgroundImage=st.backgroundSize=st.backgroundPosition=st.webkitBackgroundClip=st.backgroundClip=st.webkitTextFillColor=st.filter=""; node.classList.remove("tw-fill"); } return; }
+  node._fill=true; node.classList.add("tw-fill"); st.backgroundImage=f.k==="grad"?gradCss(f.g,f.ang,1,col):'url("'+String(f.src).replace(/["\\\n]/g,encodeURIComponent)+'")'; st.backgroundSize=f.k==="grad"?"":"cover"; st.backgroundPosition=f.k==="grad"?"":"center"; st.webkitBackgroundClip="text"; st.backgroundClip="text"; st.webkitTextFillColor="transparent";
+  // a shadow would show through letters that are not a color: it goes round them instead
+  st.textShadow="none"; st.filter=s.shadow?"drop-shadow("+(+s.shadowX||0)+"px "+(s.shadowY==null?3:+s.shadowY)+"px "+Math.round((s.shadowBlur==null?8:+s.shadowBlur)/2)+"px "+hexA(col(s.shadowColor||"#000000"),s.shadowAlpha==null?.6:+s.shadowAlpha)+")":""; }
+
+function layerNorm(e){ if(!e) return e; shapeClean(e); if("build" in e){ const b=normBuild(e.build); if(b) e.build=b; else delete e.build; } if(e.content&&"mk" in e.content){ const m=normMarks(e.content.mk,e.content.text); if(m.length) e.content.mk=m; else delete e.content.mk; } return e; }
 
 function normSlide(s){ s=(s&&typeof s==="object")?s:{};
   return {id:shStr(s.id,40)||shId("s"),text:shStr(s.text,20000),label:shStr(s.label,120),notes:shStr(s.notes,8000),
@@ -9769,6 +10032,13 @@ const TIP_RAW={
 
   /* ---- the panel behind the words */
   "Style":"The panel behind the words: solid, glass (blurs what is behind it), a flat bar, or none. Hover a choice to see it on Preview.",
+  "Turned":"How far it is turned, in degrees: 0 is straight. Or drag the round handle above it on the slide.",
+  "Sides":"How many sides the shape has.","Points":"How many points the star has.","How deep":"How far in the star is cut between its points.",
+  "Arrow head":"How long the arrow's head is, as a part of its length.","Arrow shaft":"How thick the arrow's shaft is, as a part of its height.",
+  "Thickness":"How thick the line is.","Line style":"A solid line, dashes or dots.","Line color":"The line's color.","Starts with":"What stands at the start of the line.","Ends with":"What stands at the end of the line.",
+  "Border style":"A solid border, dashes or dots.","What is behind it":"Changes what shows through this layer: blurred, black and white, darker and more. Its own color has to be see-through for it to show.","How much":"How strongly what is behind it is changed.",
+  "Soft edges":"Fades the edges out, this far in.","Letters filled with":"One color, a blend, a picture or a video inside the letters, or letters cut out of the layer's box.","Blend goes":"Straight across at an angle, or out from a point.","Straight":"The colors go straight across, at an angle.","From a point":"The colors go outward in circles.",
+  "Center across":"Where the blend starts, from the left.","Center down":"Where the blend starts, from the top.",
   "Shape":"The panel's outline: rectangle, rounded, pill, slanted and more. Hover a choice to see it on Preview.",
   "Gradient fill":"Fills the panel with a blend of two colours.",
   "Fill":"Colour of the panel behind the words.",
@@ -10406,7 +10676,9 @@ if(!isOutput){
     // the graphic's text box dragged or resized on Preview: onto the look it wears
     onTextBox:(id,t)=>{ const d=preview.elements.find(e=>e&&e.id===id); if(d) setTextBox(d,t); },
     onTextBoxSel:(id)=>paintTbSel(id),
-    onAttach:()=>inspWornCheck()});
+    onAttach:()=>inspWornCheck(),
+    // on a slide or a prop: several at once, guides, a grid (see the slide editor's hands)
+    many:()=>!!shLayerEdit, view:()=>edView, onMany:()=>edPicks(), onGuide:(ax,i,v,end)=>edGuide(ax,i,v,end), onPen:(o)=>edPen(o)});
   const pgStage=createStage(pgScaler,{interactive:false});
 
   const bus=createBus();
@@ -12184,6 +12456,7 @@ if(!isOutput){
     (preview.rules||[]).forEach(r=>{ if(r&&r.target===deadId) r.target=null; });
   }
   function rebuildInspectorLayoutOnly(){ const s=selected(); if(!s)return; const L=layoutOf(s), B=boxOfEl(s)||{};
+    { const i=document.querySelector('[data-lay="rot"]'); if(i) i.value=+s.rot||0; }
     ["x","y","w","h"].forEach(k=>{ const inp=document.querySelector(`[data-lay="${k}"]`); if(inp)inp.value=Math.round(L[k]);
       const rv=document.querySelector(`[data-layv="${k}"]`); if(rv)rv.textContent=Math.round(L[k]); });
     ["textX","textY"].forEach(k=>{ const v=Math.round(+B[k]||0);
@@ -13179,7 +13452,7 @@ if(!isOutput){
       const eye=iconBtn(d.visible?(heldOff?"eyeoff":"eye"):"eyeoff", eyeTitle,
         (e)=>{e.stopPropagation();d.visible=!d.visible;applyPreview();renderPanels();},
         (d.visible&&!heldOff)?"on":"");
-      const nm=el("div",{class:"nm",title:nmTitle(d),onclick:()=>{selectedId=d.id;pvStage.select(d.id);renderPanels();},
+      const nm=el("div",{class:"nm",title:nmTitle(d),onclick:(e)=>{ if(shLayerEdit&&(e.shiftKey||e.metaKey||e.ctrlKey)){ const l=pvStage.picked(), on=l.includes(d.id), to=on?l.filter(x=>x!==d.id):l.concat(d.id); if(to.length) pvStage.pickMany(to,on?to[to.length-1]:d.id); return; } selectedId=d.id;pvStage.select(d.id);renderPanels();},
         // d.type is escaped too: it arrives from imported files and broadcast configs,
         // so an unescaped interpolation here was an HTML-injection sink.
         html:nmHtml(d.name,d.type)});
@@ -13210,7 +13483,9 @@ if(!isOutput){
       // positioned (see ppGateOk), so the ONLY signal that a binding is live is here. Green
       // = the slide ProPresenter has up right now would put this on air.
       if(d.ppMatch) row.classList.add(ppMatches(d.ppMatch,meta)?"ppon":"ppoff");
-      row.append(el("div",{class:"lhead"},[grip,eye,nm,chip,el("div",{class:"lmv"},[up,dn]),del]));
+      const lock=shLayerEdit?shIb(d.lock?"lock":"unlock",d.lock?"Locked: a click on the slide goes through it. Click to unlock":"Lock it where it is",(e)=>{ e.stopPropagation(); histBreak(); if(d.lock) delete d.lock; else d.lock=true; applyPreview(); renderPanels(); },"lk"+(d.lock?" on":"")):null;
+      if(shLayerEdit&&d.id!==selectedId&&pvStage.picked().length>1&&pvStage.picked().includes(d.id)) row.classList.add("sel2");
+      row.append(el("div",{class:"lhead"},[grip,eye,nm,chip,lock,el("div",{class:"lmv"},[up,dn]),del].filter(Boolean)));
       wireReorder(row,d,grip,nm);
       if(d.id===_movedId) row.classList.add("justmoved");
       paintChip(chip,d);              // again, now that the chip is in its card: the card's tally edge
@@ -13558,13 +13833,138 @@ if(!isOutput){
   // Set the layer's box, kept on the stage and as big as a drag allows, and repaint.
   function fitLayout(d,fn){
     const L=layoutOf(d); fn(L);
+    if(shLayerEdit){ edFit(L); return; }
     L.w=Math.round(Math.max(80,Math.min(STAGE_W,L.w))); L.h=Math.round(Math.max(50,Math.min(STAGE_H,L.h)));
     L.x=Math.round(Math.max(0,Math.min(STAGE_W-L.w,L.x))); L.y=Math.round(Math.max(0,Math.min(STAGE_H-L.h,L.y)));
   }
   function setLayout(d,fn){ fitLayout(d,fn); applyPreview(); renderPanels(); }
+
+  /* ================= the slide editor: several at once, lined up, turned =================
+     What is picked is Preview's (pvStage.picked); selectedId is the one the settings show. */
+  const ED_VIEW="pplt.edview.v1";      // the grid, the guides and the rulers: this computer's own
+  var edView=(()=>{ let v=null; try{ v=JSON.parse(localStorage.getItem(ED_VIEW)||"null"); }catch(e){} v=v&&typeof v==="object"?v:{}; const l=(x,m)=>(Array.isArray(x)?x:[]).map(Number).filter(n=>isFinite(n)&&n>=0&&n<=m).slice(0,40);
+    return {grid:v.grid===true,gs:[20,40,60,120].includes(v.gs)?v.gs:60,guides:v.guides!==false,rulers:v.rulers===true,snap:v.snap!==false,v:l(v.v,STAGE_W),h:l(v.h,STAGE_H)}; })(), edZ={z:1,x:0,y:0};
+  function edSaveView(){ try{ localStorage.setItem(ED_VIEW,JSON.stringify(edView)); }catch(e){} }
+  const edAll=()=>{ if(!shLayerEdit) return []; const l=pvStage.picked().map(sel).filter(Boolean), s=sel(selectedId); return l.length?l:s?[s]:[]; };
+  // it can hang over the slide's edge, but a bit of it stays in sight
+  function edFit(L){ L.w=Math.round(Math.max(8,Math.min(STAGE_W*3,L.w))); L.h=Math.round(Math.max(8,Math.min(STAGE_H*3,L.h))); L.x=Math.round(Math.max(24-L.w,Math.min(STAGE_W-24,L.x))); L.y=Math.round(Math.max(24-L.h,Math.min(STAGE_H-24,L.y))); }
+  function edDo(fn){ histBreak(); const l=edAll(), free=l.filter(d=>!d.lock); if(!free.length){ if(l.length) shToast("It is locked. Unlock it first, under Arrange."); return; } fn(free); applyPreview(); renderPanels(); }
+  // a whole group counts as one
+  function edUnits(l){ const out=[], by=new Map(); l.forEach(d=>{ if(d.grp&&preview.elements.every(e=>!e||e.grp!==d.grp||e.lock||l.includes(e))){ if(!by.has(d.grp)){ const u=[]; by.set(d.grp,u); out.push(u); } by.get(d.grp).push(d); } else out.push([d]); }); return out; }
+  const edMove=(u,dx,dy)=>u.forEach(d=>{ d.layout.x=Math.round(d.layout.x+dx); d.layout.y=Math.round(d.layout.y+dy); });
+  // one: to the slide; several: to each other
+  function edAlign(how){ edDo(l=>{ const us=edUnits(l), U=us.length>1?pvStage.unionOf(l):{x:0,y:0,w:STAGE_W,h:STAGE_H}; us.forEach(u=>{ const b=pvStage.unionOf(u); let dx=0, dy=0;
+      if(how==="left") dx=U.x-b.x; else if(how==="center") dx=U.x+U.w/2-b.x-b.w/2; else if(how==="right") dx=U.x+U.w-b.x-b.w; else if(how==="top") dy=U.y-b.y; else if(how==="middle") dy=U.y+U.h/2-b.y-b.h/2; else dy=U.y+U.h-b.y-b.h; edMove(u,dx,dy); }); }); }
+  function edSpace(ax){ const k=ax==="h"?"x":"y", z=ax==="h"?"w":"h"; edDo(l=>{ const us=edUnits(l).map(u=>({u,b:pvStage.unionOf(u)})).sort((p,q)=>p.b[k]+p.b[z]/2-q.b[k]-q.b[z]/2); if(us.length<3) return; const a=us[0].b[k], end=Math.max(...us.map(o=>o.b[k]+o.b[z])), gap=(end-a-us.reduce((s,o)=>s+o.b[z],0))/(us.length-1); let at=a; us.forEach(o=>{ const d=at-o.b[k]; edMove(o.u,ax==="h"?d:0,ax==="h"?0:d); at+=o.b[z]+gap; }); }); }
+  function edSame(what){ edDo(l=>{ const m=sel(selectedId).layout; l.forEach(d=>{ const L=d.layout, cx=L.x+L.w/2, cy=L.y+L.h/2; if(what!=="h") L.w=m.w; if(what!=="w") L.h=m.h; L.x=Math.round(cx-L.w/2); L.y=Math.round(cy-L.h/2); }); }); }
+  const edRot=(d,r)=>{ d.rot=r; shapeClean(d); };
+  // several turn round the middle of them all
+  function edTurn(deg){ edDo(l=>{ const U=pvStage.unionOf(l), X=U.x+U.w/2, Y=U.y+U.h/2, a=deg*Math.PI/180; l.forEach(d=>{ const L=d.layout, dx=L.x+L.w/2-X, dy=L.y+L.h/2-Y; L.x=Math.round(X+dx*Math.cos(a)-dy*Math.sin(a)-L.w/2); L.y=Math.round(Y+dx*Math.sin(a)+dy*Math.cos(a)-L.h/2); edRot(d,(+d.rot||0)+deg); }); }); }
+  function edFlip(ax){ edDo(l=>{ const U=pvStage.unionOf(l); l.forEach(d=>{ const L=d.layout, f=new Set((d.flip||"").split("").filter(Boolean)); if(f.has(ax)) f.delete(ax); else f.add(ax); d.flip=["h","v"].filter(x=>f.has(x)).join(""); if(ax==="h") L.x=Math.round(2*U.x+U.w-L.x-L.w); else L.y=Math.round(2*U.y+U.h-L.y-L.h); edRot(d,-(+d.rot||0)); }); }); }
+  function edGroup(on){ const l=edAll(); if(on&&l.length<2){ shToast("Pick two or more first: "+(KEY_MAC?"\u21e7":"Shift+")+"click them, or drag a box round them."); return; } edDo(m=>{ const id=on?uid():""; m.forEach(d=>{ if(on) d.grp=id; else delete d.grp; }); }); }
+  function edLock(on){ histBreak(); edAll().forEach(d=>{ if(on) d.lock=true; else delete d.lock; }); applyPreview(); renderPanels(); if(on) shToast("Locked: a click goes through to what is behind it. Unlock it in the Layers list."); }
+  function edOrder(how){ const l=edAll().slice().sort((a,b)=>preview.elements.indexOf(a)-preview.elements.indexOf(b)); if(how==="back"||how==="forward") l.reverse(); histBreak(); l.forEach(d=>arrangeEl(d,how)); }
+  function edRemove(l){ const ids=new Set(l.map(d=>d.id)); if(!ids.size) return; histBreak(); const at=preview.elements.findIndex(e=>e&&ids.has(e.id)); preview.elements=preview.elements.filter(e=>e&&!ids.has(e.id)); ids.forEach(releaseRefsTo); const n=preview.elements[Math.min(at,preview.elements.length-1)]; selectedId=n?n.id:null; pvStage.select(selectedId); applyPreview(); renderPanels();
+    if(preview.elements.length) shToast(l.length>1?shN(l.length,"layer")+" deleted.":"\u201c"+(l[0].name||TYPE_LABELS[l[0].type]||"Layer")+"\u201d deleted.",{act:["Undo","Put it back ("+UNDO_KEY+")",()=>histGo(true)]}); }
+  // copies: new names inside, their groups kept as groups of their own
+  function edCopies(l,by){ const g=new Map(); return l.map(d=>{ const n=clone(d); n.id=uid(); if(n.grp){ if(!g.has(n.grp)) g.set(n.grp,uid()); n.grp=g.get(n.grp); } delete n.build; n.layout.x+=by; n.layout.y+=by; edFit(n.layout); return n; }); }
+  function edDup(){ const l=edAll(); if(!l.length) return; histBreak(); const s=l.slice().sort((a,b)=>preview.elements.indexOf(a)-preview.elements.indexOf(b)), c=edCopies(s,30), top=Math.max(...preview.elements.map(e=>+e.layer||0)); c.forEach((n,i)=>{ if(c.length>1) n.layer=top+1+i; n.name=(n.name||TYPE_LABELS[n.type]||"Layer").replace(/ copy$/,"")+" copy"; }); const at=preview.elements.indexOf(s[s.length-1]); preview.elements.splice(at+1,0,...c); edPick(c); }
+  function edPick(c){ selectedId=c[c.length-1].id; applyPreview(); pvStage.pickMany(c.map(d=>d.id),selectedId); renderPanels(); }
+  function edCopy(){ const l=edAll().sort((a,b)=>preview.elements.indexOf(a)-preview.elements.indexOf(b)); if(!l.length) return; layerClip={el:clone(l[0]),from:compMyName(),all:clone(l)}; shToast((l.length>1?shN(l.length,"layer"):"\u201c"+(l[0].name||TYPE_LABELS[l[0].type]||"Layer")+"\u201d")+" copied: "+shKey("V")+" puts "+(l.length>1?"them":"it")+" on this slide, or on another."); }
+  function edPaste(){ const all=layerClip&&(layerClip.all||[layerClip.el]); if(!all) return; histBreak(); const here=all.some(d=>preview.elements.some(e=>e&&e.id===d.id)), c=edCopies(all,here?30:0), ids=new Map(all.map((d,i)=>[d.id,c[i].id])), top=Math.max(-1,...preview.elements.map(e=>e?+e.layer||0:0));
+    c.forEach((n,i)=>{ n.layer=top+1+i; if(n.visWith){ if(ids.has(n.visWith)) n.visWith=ids.get(n.visWith); else { delete n.visWith; if(n.vis==="linked") n.vis="normal"; } } if(n.dock&&n.dock.to){ n.dock.to=ids.get(n.dock.to)||null; if(!n.dock.to) n.dock.on=false; } if(Array.isArray(n.attach)) n.attach=n.attach.filter(a=>a&&ids.has(a.to)).map(a=>Object.assign({},a,{to:ids.get(a.to)})); preview.elements.push(n); }); edPick(c); }
+  /* A setting changed on one goes to every one that is picked: what is different between before and now, wherever
+     they have the same setting. Not its words, its place, its name or what belongs to it alone. */
+  const ED_OWN=/^(id|name|type|layout|content|source|build|grp|lock|rot|flip|layer|visible|attach|dock|visWith|vis|ppMatch|clearImmune|playback)$/;
+  function edSpread(d,was){ const l=edAll().filter(x=>x.id!==d.id&&!x.lock); if(!l.length||!was) return; const plain=(v)=>!!v&&typeof v==="object"&&!Array.isArray(v), whole=/^(grad|sh|fill|para|list|loop|tbox)$/;
+    const go=(a,b,to,top)=>{ const ks=[...new Set(Object.keys(b).concat(Object.keys(a)))].filter(k=>!top||!ED_OWN.test(k)); if(ks.includes("shape")) ks.sort((p,q)=>(q==="shape")-(p==="shape"));
+      ks.forEach(k=>{ if(JSON.stringify(a[k])===JSON.stringify(b[k])) return; if(plain(a[k])&&plain(b[k])&&!whole.test(k)){ if(plain(to[k])) go(a[k],b[k],to[k]); return; } if(k==="sh"&&to.shape!==b.shape) return; if(top&&!(k in to)&&plain(b[k])&&k!=="fit") return; if(b[k]===undefined) delete to[k]; else to[k]=plain(b[k])||Array.isArray(b[k])?clone(b[k]):b[k]; }); };
+    l.forEach(x=>go(was,d,x,true)); }
+  // what is picked, in the list
+  function edPicks(){ const l=pvStage.picked(); document.querySelectorAll(".elrow[data-el]").forEach(r=>r.classList.toggle("sel2",l.length>1&&l.includes(r.dataset.el)&&r.dataset.el!==selectedId)); if(l.length<2) rebuildInspectorLayoutOnly(); }
+  function edArrangeMenu(){ const l=edAll(), n=l.length, us=edUnits(l).length, it=(id,label,run,o)=>Object.assign({id:"ed-"+id,label,run},o), lk=l.length>0&&l.every(d=>d.lock), gr=l.some(d=>d.grp), to=us>1?"":" of the slide";
+    return [{heading:us>1?"Line them up":"Line it up with the slide"},it("left","Left edges".replace(" edges",us>1?" edges":" edge"),()=>edAlign("left")),it("center","Centers".replace("Centers",us>1?"Centers":"Center"),()=>edAlign("center")),it("right",us>1?"Right edges":"Right edge",()=>edAlign("right")),"-",it("top",us>1?"Top edges":"Top edge",()=>edAlign("top")),it("middle",us>1?"Middles":"Middle",()=>edAlign("middle")),it("bottom",us>1?"Bottom edges":"Bottom edge",()=>edAlign("bottom")),"-",
+      it("spaceh","Space evenly across",()=>edSpace("h"),{disabled:us<3,title:us<3?"Pick three or more first":"The same gap between each, side to side"}),it("spacev","Space evenly down",()=>edSpace("v"),{disabled:us<3,title:us<3?"Pick three or more first":"The same gap between each, top to bottom"}),{id:"ed-same",label:"Make the same size",disabled:n<2,sub:n<2?null:[it("samew","Same width",()=>edSame("w"),{title:"As wide as the last one you picked"}),it("sameh","Same height",()=>edSame("h"),{title:"As tall as the last one you picked"}),it("sames","Same width and height",()=>edSame("s"),{title:"The size of the last one you picked"})]},"-",
+      {id:"ed-turn",label:"Turn and flip",sub:[it("turnr","Turn right 90\u00b0",()=>edTurn(90)),it("turnl","Turn left 90\u00b0",()=>edTurn(-90)),"-",it("fliph","Flip side to side",()=>edFlip("h"),{title:"Words are never mirrored"}),it("flipv","Flip upside down",()=>edFlip("v"),{title:"Words stay the right way up"}),"-",it("straight","Straighten",()=>edDo(m=>m.forEach(d=>{ delete d.rot; delete d.flip; })),{disabled:!l.some(d=>d.rot||d.flip),title:"Not turned, not flipped"})]},
+      {id:"ed-order",label:"In front or behind",sub:[it("front","Bring to front",()=>edOrder("front"),{key:(KEY_MAC?"\u21e7\u2318":"Ctrl+Shift+")+"]"}),it("fwd","Bring forward",()=>edOrder("forward"),{key:shKey("]")}),it("bwd","Send backward",()=>edOrder("backward"),{key:shKey("[")}),it("bck","Send to back",()=>edOrder("back"),{key:(KEY_MAC?"\u21e7\u2318":"Ctrl+Shift+")+"["})]},"-",
+      it("group","Group",()=>edGroup(true),{disabled:n<2,key:shKey("G"),title:"They move, turn and are sized as one. Double-click one to change it alone."}),it("ungroup","Ungroup",()=>edGroup(false),{disabled:!gr,key:(KEY_MAC?"\u21e7\u2318":"Ctrl+Shift+")+"G"}),it("lock",lk?"Unlock":"Lock",()=>edLock(!lk),{disabled:!n,title:lk?"It can be moved and changed on the slide again":"It stays where it is, and a click goes through to what is behind it"})]; }
+  const edMenu=()=>{ const l=edAll(), hid=l.every(d=>d.visible===false), mod=KEY_MAC?"\u2318":"Ctrl+"; return [{heading:shN(l.length,"layer")+" picked"},{id:"edarr",label:"Arrange",sub:edArrangeMenu()},"-",{id:"ed-hide",label:hid?"Show them":"Hide them",run:()=>edDo(m=>m.forEach(d=>{ d.visible=hid; }))},"-",{id:"ed-copy",label:"Copy",key:mod+"C",run:()=>edCopy()},{id:"ed-cut",label:"Cut",key:mod+"X",run:()=>{ edCopy(); edRemove(edAll()); }},{id:"ed-dup",label:"Duplicate",key:mod+"D",run:()=>edDup()},"-",...undoItems(),"-",{id:"ed-del",label:"Delete",key:KEY_MAC?"\u232b":"Del",danger:true,run:()=>edRemove(edAll())}]; };
+  /* ---- how the slide is looked at: larger, the grid, guides, rulers ---- */
+  function fitPv(){ const on=!!(shLayerEdit&&shLayerEdit.here), base=fitScaler(pvScaler,pvMon), r=on&&edView.rulers?20:0, safe=$("pvSafe"); let s=base, x=0, y=0;
+    if(on&&(edZ.z!==1||r)){ const cw=pvMon.clientWidth, ch=pvMon.clientHeight; s=Math.min((cw-r)/STAGE_W,(ch-r)/STAGE_H)*edZ.z; const mx=Math.max(0,(STAGE_W*s-cw+r)/2+(edZ.z>1?60:0)), my=Math.max(0,(STAGE_H*s-ch+r)/2+(edZ.z>1?60:0)); edZ.x=Math.max(-mx,Math.min(mx,edZ.x)); edZ.y=Math.max(-my,Math.min(my,edZ.y)); x=edZ.x+r/2; y=edZ.y+r/2; pvScaler.style.transform="translate(-50%,-50%) translate("+x+"px,"+y+"px) scale("+s+")"; }
+    if(safe) safe.style.transform=x||y||s!==base?"translate("+x+"px,"+y+"px) scale("+s/(base||1)+")":""; pvMon.classList.toggle("zoomed",on&&(edZ.z!==1||!!r)); pvStage.setScale(s); edRulers(on&&r?{s,x,y}:null); }
+  function edZoom(z,e){ if(!shEdOn()) return; const was=edZ.z, n=Math.max(.25,Math.min(8,z)); if(e&&was!==n){ const m=pvMon.getBoundingClientRect(), px=e.clientX-m.left-m.width/2, py=e.clientY-m.top-m.height/2; edZ.x=px-(px-edZ.x)*n/was; edZ.y=py-(py-edZ.y)*n/was; } else if(n===1) edZ.x=edZ.y=0; edZ.z=Math.abs(n-1)<.02?1:n; fitPv(); const b=$("shEdView"); if(b) b.querySelector(".t").textContent=edZ.z===1?"View":Math.round(edZ.z*100)+"%"; }
+  // from step to step, however big the slide is on the page
+  const ED_ZOOMS=[.25,.5,.75,1,1.5,2,3,4,6,8], edStep=(d)=>{ const l=d>0?ED_ZOOMS.find(v=>v>edZ.z+.01):ED_ZOOMS.slice().reverse().find(v=>v<edZ.z-.01); if(l) edZoom(l); };
+  function edRulers(at){ ["h","v"].forEach(ax=>{ let c=$("edRul"+ax); if(!at){ if(c) c.remove(); return; } if(!c){ c=el("canvas",{id:"edRul"+ax,class:"ed-rul "+ax,title:"Drag from here onto the slide for a guide"}); c.addEventListener("pointerdown",(e)=>{ if(e.button) return; e.preventDefault(); e.stopPropagation(); edView.guides=true; pvStage.guideDrag(ax,e); }); pvMon.append(c); }
+      const W=pvMon.clientWidth, H=pvMon.clientHeight, d=window.devicePixelRatio||1, len=ax==="h"?W:H; c.width=Math.max(1,Math.round((ax==="h"?W:20)*d)); c.height=Math.max(1,Math.round((ax==="h"?20:H)*d)); let g=null; try{ g=c.getContext("2d"); }catch(x){} if(!g) return; g.scale(d,d); g.fillStyle="#1C1C20"; g.fillRect(0,0,W,H); g.strokeStyle="#6B6B75"; g.fillStyle="#B9B9C2"; g.font="9px system-ui,sans-serif"; g.lineWidth=1;
+      const o=ax==="h"?W/2+at.x-STAGE_W/2*at.s:H/2+at.y-STAGE_H/2*at.s, step=[10,20,50,100,200,500,1000].find(v=>v*at.s>=46)||1000, sub=step/(step%50?2:5); g.beginPath(); for(let v=Math.ceil(-o/at.s/sub)*sub;o+v*at.s<=len;v+=sub){ const p=Math.round(o+v*at.s)+.5, big=Math.abs(v/step-Math.round(v/step))<.001, l=big?20:6; if(p<20) continue; if(ax==="h"){ g.moveTo(p,20-l); g.lineTo(p,20); if(big) g.fillText(String(Math.round(v)),p+3,9); } else { g.moveTo(20-l,p); g.lineTo(20,p); if(big){ g.save(); g.translate(9,p+3); g.rotate(-Math.PI/2); g.textAlign="right"; g.fillText(String(Math.round(v)),0,0); g.restore(); } } } g.stroke(); }); }
+  function edGuide(ax,i,v,end){ if(i<0){ if(end&&v!=null) edView[ax].push(v); } else if(v==null){ if(end) edView[ax].splice(i,1); } else edView[ax][i]=v; if(end) edSaveView(); pvStage.edDraw(); }
+  function edSetView(o){ Object.assign(edView,o); edSaveView(); fitPv(); pvStage.edDraw(); }
+  function edViewMenu(){ const z=(v,t)=>({id:"ed-z"+v,label:t||v+"%",check:Math.abs(edZ.z*100-v)<1,run:()=>edZoom(v/100)}), on=(k,label,title)=>({id:"ed-v-"+k,label,check:!!edView[k],title,run:()=>edSetView({[k]:!edView[k]})}), n=edView.v.length+edView.h.length;
+    return [{heading:"Size"},{id:"ed-zin",label:"Larger",key:shKey("+"),title:"Or hold "+(KEY_MAC?"\u2318":"Ctrl")+" and scroll. Hold the space bar and drag to move round it.",run:()=>edStep(1)},{id:"ed-zout",label:"Smaller",key:shKey("\u2212"),title:"Smaller than the space shows what hangs over the slide's edge",run:()=>edStep(-1)},{id:"ed-z100",label:"Fit in the space",key:shKey("0"),check:edZ.z===1,run:()=>edZoom(1)},{id:"ed-zs",label:"Zoom",sub:[z(50),z(75),z(150),z(200),z(300),z(400),z(800)]},"-",{heading:"To line things up with"},
+      on("grid","Grid","Lines across the slide, only here"),{id:"ed-gs",label:"Grid size",sub:[[20,"Fine"],[40,"Small"],[60,"Medium"],[120,"Large"]].map(([v,t])=>({label:t+" ("+v+")",check:edView.gs===v,run:()=>edSetView({gs:v,grid:true})}))},on("rulers","Rulers","Drag from a ruler onto the slide for a guide"),on("guides","Guides","Lines of your own, on every slide you edit here"),{id:"ed-gadd",label:"Add a guide",sub:[{id:"ed-gv",label:"Up and down, in the middle",run:()=>edSetView({guides:true,v:edView.v.concat(STAGE_W/2)})},{id:"ed-gh",label:"Side to side, in the middle",run:()=>edSetView({guides:true,h:edView.h.concat(STAGE_H/2)})}]},{id:"ed-gx",label:"Remove the guides",disabled:!n,run:()=>edSetView({v:[],h:[]})},
+      {id:"ed-safe",label:"Safe area",check:!!preview.out.safe,title:"The dashed boxes: words inside the inner one are never cut off by a screen",run:()=>{ preview.out.safe=!preview.out.safe; applyPreview(); }},"-",on("snap","Catch on edges, guides and the grid","Off: things stop exactly where you let go. Hold "+(KEY_MAC?"Option":"Alt")+" to do that once.")]; }
+  pvMon.addEventListener("wheel",(e)=>{ if(!shEdOn()||shEdWordsOn()) return; if(e.ctrlKey||e.metaKey){ e.preventDefault(); edZoom(edZ.z*Math.exp(-Math.max(-24,Math.min(24,e.deltaY))*.01),e); } else if(edZ.z>1){ e.preventDefault(); edZ.x-=e.deltaX; edZ.y-=e.deltaY; fitPv(); } },{passive:false});
+  let edPan=false; const edPanSet=(on)=>{ edPan=on; pvMon.classList.toggle("pan",on); };
+  document.addEventListener("keyup",(e)=>{ if(e.key===" "&&edPan) edPanSet(false); }); window.addEventListener("blur",()=>{ if(edPan) edPanSet(false); });
+  pvMon.addEventListener("pointerdown",(e)=>{ if(!shEdOn()||!(edPan||e.button===1)) return; e.preventDefault(); e.stopPropagation(); const x=e.clientX-edZ.x, y=e.clientY-edZ.y, mv=(ev)=>{ edZ.x=ev.clientX-x; edZ.y=ev.clientY-y; fitPv(); }, up=()=>{ document.removeEventListener("pointermove",mv,true); document.removeEventListener("pointerup",up,true); document.removeEventListener("pointercancel",up,true); }; document.addEventListener("pointermove",mv,true); document.addEventListener("pointerup",up,true); document.addEventListener("pointercancel",up,true); },true);
+  // keys while a slide or a prop is on Preview; true: it was one of these
+  function edKeys(e,onStage){ const m=e.ctrlKey||e.metaKey, k=String(e.key||"").toLowerCase(), l=edAll(), yes=(f)=>{ e.preventDefault(); f(); return true; }, plain=!m&&!e.altKey, tb=!!(pvStage.tbSel&&pvStage.tbSel()), txt=String((window.getSelection&&window.getSelection())||""); if(!onStage) return false;
+    if(m&&!e.altKey){ if(k==="a") return yes(()=>{ const a=preview.elements.filter(d=>d&&!d.lock&&d.visible!==false).map(d=>d.id); if(a.length) pvStage.pickMany(a,a.includes(selectedId)?selectedId:a[a.length-1]); }); if(k==="g") return yes(()=>edGroup(!e.shiftKey));
+      if(e.code==="BracketRight"||k==="]") return yes(()=>edOrder(e.shiftKey?"front":"forward")); if(e.code==="BracketLeft"||k==="[") return yes(()=>edOrder(e.shiftKey?"back":"backward"));
+      if(shEdOn()){ if(k==="="||k==="+") return yes(()=>edStep(1)); if(k==="-"||k==="_") return yes(()=>edStep(-1)); if(k==="0") return yes(()=>edZoom(1)); }
+      if(!e.shiftKey&&!txt&&l.length){ if(k==="c") return yes(edCopy); if(k==="x") return yes(()=>{ edCopy(); edRemove(edAll()); }); if(k==="d") return yes(edDup); } if(!e.shiftKey&&!txt&&k==="v"&&layerClip) return yes(edPaste); return false; }
+    if(plain&&e.key===" "&&shEdOn()&&!(e.target&&/^button$/i.test(e.target.tagName||""))) return yes(()=>{ if(!edPan) edPanSet(true); });
+    if(plain&&!tb&&(e.key==="Delete"||e.key==="Backspace")&&l.length) return yes(()=>{ const f=l.filter(d=>!d.lock); if(!f.length){ shToast("It is locked. Unlock it first, under Arrange."); return; } edRemove(f); });
+    if(plain&&!tb&&e.key==="Escape"&&l.length>1) return yes(()=>{ pvStage.pickMany([selectedId],selectedId); }); return false; }
+  /* ---- shapes ---- */
+  function edShape(kind,o){ const line=kind==="line"||!!(o&&o.sh&&o.sh.open), b=boxDefaults({style:"solid",useGrad:false,fill1:"#2E7CF6",opacity:1,radius:kind==="rect"||!kind?18:0,shadow:false,blur:0,accent:false,padX:0,padY:0,borderColor:"#FFFFFF",borderW:line?8:4}); if(kind&&kind!=="rect") b.shape=kind; if(o&&o.sh) b.sh=o.sh; return b; }
+  // the shapes, as they look
+  function edShapePic(k,w,h){ const N="http://www.w3.org/2000/svg", g=shapeLine({shape:k,border:true,borderW:.75,sh:k==="line"?{pts:[[0,1],[1,0]]}:k==="free"?{pts:[[0,.7],[.3,0,1],[.62,.75,1],[1,.1]],open:true}:null},w,h,"currentColor"); if(g){ g.querySelectorAll("path,ellipse").forEach(n=>{ if(k==="line"||k==="free") n.style.strokeWidth="1.8px"; }); g.setAttribute("width",w); g.setAttribute("height",h); return g; }
+    const s=document.createElementNS(N,"svg"), r=document.createElementNS(N,"rect"); s.setAttribute("viewBox","0 0 "+w+" "+h); s.setAttribute("width",w); s.setAttribute("height",h); s.setAttribute("class","lt-outline"); Object.entries({x:.7,y:.7,width:w-1.4,height:h-1.4,rx:k==="pill"?h/2:2,fill:"none",stroke:"currentColor","stroke-width":1.4}).forEach(([a,v])=>r.setAttribute(a,v)); s.append(r); return s; }
+  function edShapePop(anchor){ const old=document.querySelector(".sh-pop"); if(old){ old.remove(); if(old._for===anchor) return; } const pop=el("div",{class:"sh-pop ed-shp",role:"dialog","aria-label":"Shape"}), off=()=>{ pop.remove(); document.removeEventListener("pointerdown",out,true); document.removeEventListener("keydown",esc,true); }; pop._for=anchor; const out=(e)=>{ if(!pop.contains(e.target)&&!anchor.contains(e.target)) off(); }, esc=(e)=>{ if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); off(); anchor.focus(); } };
+    pop.append(el("div",{class:"ph",text:"Shape"}),el("div",{class:"gr"},SHAPE_KINDS.map(([k,t])=>el("button",{type:"button","data-shape":k,title:k==="free"?"Click for each corner, drag for a curve":k==="line"?"A line, straight or bent, with or without arrows":t,onclick:()=>{ off(); if(k==="free") edDraw(); else shEdPiece("shape",k); }},[edShapePic(k,k==="ellipse"||k==="polygon"||k==="star"||k==="rhombus"?26:34,26),el("span",{text:t})]))));
+    document.body.append(pop); const r=anchor.getBoundingClientRect(), vw=window.innerWidth||1280; pop.style.left=Math.max(8,Math.min(r.left,vw-(pop.offsetWidth||330)-8))+"px"; pop.style.top=(r.bottom+6)+"px"; const f=pop.querySelector("button"); if(f) f.focus({preventScroll:true}); setTimeout(()=>{ document.addEventListener("pointerdown",out,true); document.addEventListener("keydown",esc,true); },0); }
+  // drawn by hand: its box goes round the points
+  function edDraw(){ edPenBar("Click for each corner, or press and drag for a curve. Click the first point to close it; double-click to leave it open."); try{ pvMon.focus({preventScroll:true}); }catch(e){}
+    pvStage.penDraw((pts,open)=>{ edPenBar(""); if(!pts) return; const c=curvePts(pts,!open), x0=Math.min(...c.map(q=>q[0])), x1=Math.max(...c.map(q=>q[0])), y0=Math.min(...c.map(q=>q[1])), y1=Math.max(...c.map(q=>q[1])), w=Math.max(20,x1-x0), h=Math.max(20,y1-y0), X=(x0+x1)/2-w/2, Y=(y0+y1)/2-h/2;
+      const sh=normSh({pts:pts.map(q=>[(q[0]-X)/w,(q[1]-Y)/h,q[2]]),open}), line=open&&pts.length===2; if(line) delete sh.open; shEdPiece("shape",line?"line":"free",{sh,L:{x:Math.round(X),y:Math.round(Y),w:Math.round(w),h:Math.round(h)}}); }); }
+  function edPenBar(t,up){ const o=$("edPenBar"); if(o) o.remove(); if(!t) return; pvMon.append(el("div",{class:"ed-pen"+(up?" up":""),id:"edPenBar"},[el("span",{text:t}),el("button",{type:"button",class:"btn tiny",text:/^Drag/.test(t)?"Done":"Stop",title:"Back to moving things (Esc)",onclick:(e)=>{ e.stopPropagation(); pvStage.penEnd(); edPenBar(""); }})])); }
+  function edPen(o){ if(!o){ edPenBar(""); renderPanels(); return; } if(o.start){ edPenBar("Drag its points. Double-click one to make it round or a corner, or the line to add one.",(()=>{ const d=sel(selectedId); return !!d&&d.layout.y+d.layout.h>STAGE_H*.72; })()); return; }
+    openCtx(o.x,o.y,(o.on?[{id:"ed-pr",label:o.round?"Make it a corner":"Make it round",run:o.turn},{id:"ed-px",label:"Remove this point",disabled:o.least,run:o.cut},"-"]:[]).concat([{id:"ed-pd",label:"Done with its points",key:"Esc",run:o.done}])); }
+  // ---- the inspector's own rows for a slide ----
+  function edNum(label,val,key,on,o){ o=o||{}; const i=el("input",{type:"number",step:String(o.step||1),value:String(val)}); if(o.min!=null) i.min=o.min; if(o.max!=null) i.max=o.max; if(key) i.setAttribute("data-lay",key); i.onchange=()=>{ const v=parseFloat(i.value); if(isFinite(v)) on(v); }; return el("div",{class:"ed-n"},[el("label",{class:"fld",text:label}),i]); }
+  function edPlace(d){ const L=d.layout, set=(fn)=>(v)=>{ histBreak(); fn(v); edFit(L); applyPreview(); rebuildInspectorLayoutOnly(); }, l=edAll(), us=edUnits(l).length, n=l.length, ib=(icon,title,fn,off,on)=>{ const b=shIb(icon,title,fn,on?"on":""); if(off) b.disabled=true; return b; }, bar=(...k)=>el("div",{class:"ed-bar"},k), sp=()=>el("i",{class:"vr"}), w=us>1?"":" of the slide", lk=l.length&&l.every(x=>x.lock);
+    return el("div",{class:"ed-place"},[n>1?el("p",{class:"hint",id:"edManyHint",text:shN(n,"layer")+" picked. A setting you change below goes to all of them."}):null,
+      bar(ib("alL","Line up the left edges"+(us>1?"":" with the slide"),()=>edAlign("left")),ib("alC","Center side to side"+(us>1?"":" on the slide"),()=>edAlign("center")),ib("alR","Line up the right edges"+(us>1?"":" with the slide"),()=>edAlign("right")),sp(),ib("alT","Line up the tops"+(us>1?"":" with the slide"),()=>edAlign("top")),ib("alM","Center top to bottom"+(us>1?"":" on the slide"),()=>edAlign("middle")),ib("alB","Line up the bottoms"+(us>1?"":" with the slide"),()=>edAlign("bottom")),sp(),ib("spH","Space evenly across (three or more)",()=>edSpace("h"),us<3),ib("spV","Space evenly down (three or more)",()=>edSpace("v"),us<3)),
+      bar(ib("tuL","Turn left 90\u00b0",()=>edTurn(-90)),ib("tuR","Turn right 90\u00b0",()=>edTurn(90)),ib("flH","Flip side to side",()=>edFlip("h"),false,/h/.test(d.flip||"")),ib("flV","Flip upside down",()=>edFlip("v"),false,/v/.test(d.flip||"")),sp(),ib("grp",l.some(x=>x.grp)?"Ungroup":"Group: they move as one",()=>edGroup(!l.some(x=>x.grp)),n<2&&!d.grp,l.some(x=>x.grp)),ib(lk?"lock":"unlock",lk?"Unlock":"Lock where it is",()=>edLock(!lk),false,lk)),
+      el("div",{class:"ed-ns"},[edNum("X",L.x,"x",set(v=>{ L.x=v; })),edNum("Y",L.y,"y",set(v=>{ L.y=v; })),edNum("Width",L.w,"w",set(v=>{ L.w=v; }),{min:8}),edNum("Height",L.h,"h",set(v=>{ L.h=v; }),{min:8}),edNum("Turned",+d.rot||0,"rot",set(v=>{ edRot(d,v); }),{step:1})])].filter(Boolean)); }
+  /* a blend of colors: straight or round, from two to eight colors, each with its place and its strength */
+  function edBlend(g,ang,put){ g=normGrad(g)||{k:"lin",st:[[0,"#2E7CF6"],[100,"#0B1E46"]]}; const say=(re)=>put(clone(g),ang,re), hex=(c)=>toHex(resolveTok(c,preview.theme||null)), show=el("div",{class:"ed-bl"}), paint=()=>{ show.style.backgroundImage=gradCss(Object.assign({},g,{k:"lin"}),90,1,(c)=>hex(c)); }; paint();
+    const rows=g.st.map((s,i)=>{ const c=el("input",{type:"color",value:hex(s[1]),title:"This color","aria-label":"Color "+(i+1)}), p=el("input",{type:"number",min:"0",max:"100",value:String(s[0]),title:"Where it is: 0 is the start, 100 the end","aria-label":"Place of color "+(i+1)}), a=el("input",{type:"number",min:"0",max:"100",value:String(Math.round((s[2]==null?1:s[2])*100)),title:"How strong it is: 0 is see-through","aria-label":"Strength of color "+(i+1)}); c.oninput=()=>{ s[1]=c.value; paint(); say(); };
+      p.onchange=()=>{ s[0]=Math.max(0,Math.min(100,+p.value||0)); g.st.sort((x,y)=>x[0]-y[0]); say(true); }; a.onchange=()=>{ const v=Math.max(0,Math.min(100,+a.value||0))/100; if(v<1) s[2]=v; else s.length=2; paint(); say(); }; const x=shIb("x","Take this color out",()=>{ g.st.splice(i,1); say(true); }); if(g.st.length<3) x.disabled=true; return el("div",{class:"ed-st"},[c,p,el("span",{text:"%"}),a,el("span",{text:"%"}),x]); });
+    const add=el("button",{type:"button",class:"btn tiny",text:"Add a color",title:"One more color in the blend, up to eight",onclick:()=>{ let at=0, w=-1; for(let i=1;i<g.st.length;i++) if(g.st[i][0]-g.st[i-1][0]>w){ w=g.st[i][0]-g.st[i-1][0]; at=i; } const p=g.st[at-1], q=g.st[at], m=(x,y)=>{ const h=(c)=>[1,3,5].map(i=>parseInt(hex(c).slice(i,i+2),16)); const a=h(x), b=h(y); return "#"+a.map((v,i)=>Math.round((v+b[i])/2).toString(16).padStart(2,"0")).join(""); }; g.st.splice(at,0,[Math.round((p[0]+q[0])/2),m(p[1],q[1])]); say(true); }}); if(g.st.length>7) add.disabled=true;
+    return el("div",{class:"ed-blend"},[show,el("div",{class:"ed-st hd"},[el("span",{text:"Color"}),el("span",{text:"Place"}),el("span"),el("span",{text:"Strength"})]),...rows,el("div",{class:"row"},[add,el("button",{type:"button",class:"btn tiny",text:"Turn it round",title:"The colors the other way",onclick:()=>{ g.st=g.st.map(s=>[100-s[0],...s.slice(1)]).reverse(); say(true); }})]),
+      rowSeg("Blend goes",g.k,[["lin","Straight"],["rad","From a point"]],(v)=>{ g.k=v; say(true); }),g.k==="rad"?split(rowRange("Center across",g.x==null?50:g.x,0,100,1,"%",(v)=>{ g.x=v; say(); }),rowRange("Center down",g.y==null?50:g.y,0,100,1,"%",(v)=>{ g.y=v; say(); })):rowRange("Gradient angle",ang==null?90:ang,0,360,5,"\u00b0",(v)=>{ ang=v; say(); })]); }
+  const edIsLine=(b)=>!!b&&(b.shape==="line"||(b.shape==="free"&&!!(b.sh&&b.sh.open)));
+  // what belongs to the shape that is picked
+  function edShapeRows(d,b,onCh){ const k=b.shape||"rect", sh=()=>b.sh||(b.sh={}), out=[], s=b.sh||{}, put=(f)=>(v)=>{ sh()[f]=v; onCh(); };
+    if(k==="polygon"||k==="star") out.push(split(rowRange(k==="star"?"Points":"Sides",s.n||(k==="star"?5:6),3,k==="star"?16:12,1,"",put("n")),k==="star"?rowRange("How deep",100-(s.in||45),5,95,1,"%",(v)=>{ sh().in=100-v; onCh(); }):el("div")));
+    if(k==="arrow"||k==="arrow2") out.push(split(rowRange("Arrow head",s.hd||(k==="arrow2"?40:Math.round(Math.min(60,70*d.layout.h/d.layout.w))),5,k==="arrow2"?50:95,1,"%",put("hd")),rowRange("Arrow shaft",s.sf||50,5,100,1,"%",put("sf"))));
+    if(k==="line"||k==="free") out.push(el("div",{class:"row"},[el("button",{type:"button",class:"btn tiny",id:"edPts",text:"Change its points",title:"Drag them, add some, make them round (or double-click it on the slide)",onclick:()=>{ try{ pvMon.focus({preventScroll:true}); }catch(e){} pvStage.penEdit(d.id); }})].concat(k==="free"?[el("button",{type:"button",class:"btn tiny",text:s.open?"Close it":"Open it",title:s.open?"Joins its ends, so it can be filled":"Leaves its ends apart: a line",onclick:()=>{ if(s.open) delete sh().open; else sh().open=true; onCh(); renderPanels(); }})]:[])));
+    if(edIsLine(b)) out.push(split(rowRange("Thickness",b.borderW||8,1,60,1,"",(v)=>{ b.borderW=v; onCh(); }),rowSelect("Line style",b.dash||"",DASH_KINDS,(v)=>{ if(v) b.dash=v; else delete b.dash; onCh(); })),rowColor("Line color",b.borderColor,(v)=>{ b.borderColor=v; onCh(); }),split(rowSelect("Starts with",s.a||"",SHAPE_ENDS,(v)=>{ if(v) sh().a=v; else delete sh().a; onCh(); }),rowSelect("Ends with",s.z||"",SHAPE_ENDS,(v)=>{ if(v) sh().z=v; else delete sh().z; onCh(); })));
+    return out; }
+  function edBoxFill(b,onCh){ const to=(g,ang,re)=>{ const f=g.st[0], e=g.st[g.st.length-1], simple=g.k==="lin"&&g.st.length===2&&f[0]===0&&e[0]===100&&f[2]==null&&e[2]==null; b.fill1=f[1]; b.fill2=e[1]; b.gradAngle=ang; if(simple) delete b.grad; else b.grad=g; onCh(); if(re) renderPanels(); }; return edBlend(b.grad||{k:"lin",st:[[0,colOk(b.fill1)?b.fill1:"#2E7CF6"],[100,colOk(b.fill2)?b.fill2:"#0B1E46"]]},b.gradAngle,to); }
+  function edBehind(b,onCh){ const k=b.behind||"", out=[rowSelect("What is behind it",k,BEHIND_KINDS,(v)=>{ if(v){ b.behind=v; if(b.style==="minimal") b.style="solid"; if(b.opacity>.4){ b.opacity=v==="blur"?.2:0; if(!_pvMute) setTimeout(()=>shToast("Its own color is see-through now, so what is behind it shows. Opacity brings it back."),0); } } else { delete b.behind; delete b.behindN; } onCh(); renderPanels(); })]; if(/^(blur|dark|light)$/.test(k)) out.push(rowRange("How much",b.behindN==null?50:b.behindN,1,100,1,"%",(v)=>{ b.behindN=v; onCh(); })); return out; }
+  // what the letters are filled with
+  function edTextFill(d,s,onCh){ const f=s.fill, k=!f?"":f.k==="media"?f.type:f.k, set=(v)=>{ if(v) s.fill=v; else delete s.fill; onCh(); renderPanels(); }, pick=(type)=>{ if(!SERVED){ shToast("The Media bin needs the app."); return; } openMediaBin({pick:(src,meta)=>{ if(shLayerEdit) set({k:"media",src,type:meta&&meta.kind==="video"?"video":"image"}); }}); };
+    const sl=rowSelect("Letters filled with",k,[["","One color"],["grad","A blend of colors"],["image","A picture"],["video","A video"],["cut","What is behind the box"]],(v)=>{ if(v==="image"||v==="video"){ sl.querySelector("select").value=k; pick(v); return; } if(v==="cut"&&(d.box.style==="minimal"||!(d.box.opacity>0))){ d.box.style="solid"; d.box.opacity=1; } set(v==="grad"?{k:"grad",g:{k:"lin",st:[[0,"#FFE9A8"],[100,"#FF9A2E"]]},ang:180}:v==="cut"?{k:"cut"}:null); });
+    return [sl,k==="grad"?edBlend(f.g,f.ang,(g,ang,re)=>{ s.fill={k:"grad",g,ang}; onCh(); if(re) renderPanels(); }):null,k==="image"||k==="video"?el("div",{class:"row"},[el("button",{type:"button",class:"btn tiny",text:"Choose another",title:"From the Media bin",onclick:()=>pick(k)})]):null,k==="cut"?el("p",{class:"hint",text:"The letters are holes in this layer's box: what is behind shows through them."}):null]; }
   // The arrow keys: move without rebuilding the side panel (the same path a drag takes).
   function nudgeEl(d,dx,dy){
     const L=layoutOf(d);
+    if(shLayerEdit){ edAll().forEach(x=>{ if(x.lock) return; x.layout.x=Math.round(x.layout.x+dx); x.layout.y=Math.round(x.layout.y+dy); edFit(x.layout); const r=pvStage.getRenderer(x.id); if(r) r.applyLayout(x); }); pvStage.edDraw(); savePreview(); rebuildInspectorLayoutOnly(); return; }
     L.x=Math.round(Math.max(0,Math.min(STAGE_W-L.w,L.x+dx)));
     L.y=Math.round(Math.max(0,Math.min(STAGE_H-L.h,L.y+dy)));
     const r=pvStage.getRenderer(d.id); if(r) r.applyLayout({layout:L});
@@ -13586,6 +13986,7 @@ if(!isOutput){
     applyPreview(); renderPanels();
   }
   function duplicateEl(d){
+    if(shLayerEdit){ if(!edAll().includes(d)) pvStage.pickMany([d.id],d.id); edDup(); return sel(selectedId); }
     const a=preview.elements, i=a.findIndex(e=>e&&e.id===d.id); if(i<0) return null;
     const n=clone(d); n.id=uid();
     n.name=(d.name||TYPE_LABELS[d.type]||"Layer")+" copy";
@@ -13597,6 +13998,7 @@ if(!isOutput){
     return n;
   }
   function deleteEl(d){
+    if(d&&shLayerEdit){ const l=edAll(); edRemove(l.includes(d)&&l.length>1?l:[d]); return true; }
     if(!d||!confirm("Delete \""+(d.name||d.type)+"\"?")) return false;
     const i=preview.elements.findIndex(x=>x&&x.id===d.id); if(i<0) return false;
     preview.elements.splice(i,1);
@@ -13647,7 +14049,7 @@ if(!isOutput){
     const i=preview.elements.findIndex(e=>e&&e.id===d.id), last=preview.elements.length-1;
     // each carries its bare change (.pv), which the menu shows on Preview while it's hovered
     const pos=(fn)=>{ const r=()=>setLayout(d,fn); r.pv=()=>fitLayout(d,fn); return r; };
-    const set=(fn)=>{ const r=()=>{ fn(); applyPreview(); renderPanels(); }; r.pv=fn; return r; };
+    const set=(fn)=>{ const r=()=>{ const was=shLayerEdit?clone(d):null; fn(); if(was) edSpread(d,was); applyPreview(); renderPanels(); }; r.pv=fn; return r; };
     const radio=(opts,cur,apply)=>opts.map(([v,label])=>({label,check:cur===v,run:set(()=>apply(v))}));
 
     const transform=[
@@ -13760,13 +14162,14 @@ if(!isOutput){
       {heading:"Fit the picture"},
       ...radio([["cover","Fill and crop"],["contain","Fit inside"],["stretch","Stretch"],["center","Actual size"],["tile","Tile"]],b.mediaFit||"cover",(v)=>{ b.mediaFit=v; })
     ]:null;
-    const here=layersAt(pt);
+    const here=layersAt(pt); if(shLayerEdit&&edAll().length>1) return edMenu();
     const canPaste=!!styleClip&&styleClip.fromId!==d.id;
     const mod=KEY_MAC?"\u2318":"Ctrl+";
-    return [
+    const own=!!shLayerEdit, menu=[
       {heading:d.name||TYPE_LABELS[d.type]||d.type,title:TYPE_LABELS[d.type]||d.type},
       {id:"transform",label:"Transform",sub:transform},
-      {id:"arrange",label:"Arrange",sub:arrange},
+      own?{id:"edarr",label:"Arrange",sub:edArrangeMenu()}:{id:"arrange",label:"Arrange",sub:arrange},
+      own&&/^(free|line)$/.test(b.shape||"")?{id:"ed-pts",label:"Change its points",run:()=>pvStage.penEdit(d.id)}:null,
       "-",
       {id:"visible",label:d.visible===false?"Show this layer":"Hide this layer",run:set(()=>{ d.visible=d.visible===false; })},
       {id:"shows",label:"Shows on",sub:showsOn},
@@ -13799,6 +14202,7 @@ if(!isOutput){
       "-",
       {id:"delete",label:"Delete",key:KEY_MAC?"\u232b":"Del",danger:true,run:()=>deleteEl(d)}
     ];
+    return own?menu.filter(x=>!x||!/^(shows|immune|sendto|export)$/.test(x.id||"")):menu;      // (those belong to a lower third)
   }
   /* Every key the console answers to, in one place (press ? outside a field). The two
      global clear keys are listed only in the desktop app, which is where they work. */
@@ -13821,6 +14225,14 @@ if(!isOutput){
       ["Copy it (to paste here, or on another computer's tab)",k(M,"+","C")],
       ["Paste the copied layer",k(M,"+","V")],
       ["Delete it",KEY_MAC?k("\u232b"):k("Del")],
+      ["The slide editor"],
+      ["Pick several",[...k("Shift","+","click"),document.createTextNode(", or drag a box round them")]],
+      ["Pick everything",k(M,"+","A")],
+      ["Group them, ungroup them",k(M,"+","G","/",KEY_MAC?"\u21e7\u2318G":"Ctrl+Shift+G")],
+      ["Bring forward, send backward (Shift: all the way)",k(M,"+","]","/",M,"+","[")],
+      ["Larger, smaller, fit in the space",k(M,"+","+","/",M,"+","\u2212","/",M,"+","0")],
+      ["Move round a slide that is larger than the space","Hold the space bar and drag"],
+      ["Keep its proportions while sizing, or turn in steps of 15\u00b0",k("Shift")],
       ["Open its menu",k("Shift","+","F10","/","Right-click")],
       ["While dragging a layer"],
       ["Place it freely, without snapping",k(A)],
@@ -13880,7 +14292,7 @@ if(!isOutput){
   }
   function openLayerMenu(d,x,y,pt,byKey){
     if(!d) return null;
-    if(selectedId!==d.id){ selectedId=d.id; renderPanels(); }
+    if(selectedId!==d.id){ if(shLayerEdit&&pvStage.picked().includes(d.id)) pvStage.pickMany(pvStage.picked(),d.id,true); selectedId=d.id; renderPanels(); }
     pvStage.select(d.id);
     return openCtx(x,y,layerMenuItems(d,pt),byKey);
   }
@@ -13890,6 +14302,8 @@ if(!isOutput){
       key:(KEY_MAC?"\u2318":"Ctrl+")+"V",disabled:!n,title:n?"":"Copy a layer first (its right-click menu, or "+(KEY_MAC?"\u2318":"Ctrl+")+"C)",run:()=>pasteLayer()};
   }
   function stageMenuItems(pt){
+    if(shLayerEdit){ const all=preview.elements.filter(Boolean), at=(k)=>()=>{ shEdPiece(k); const d=sel(selectedId); if(d&&pt&&k!=="media"){ d.layout.x=Math.round(pt.x-d.layout.w/2); d.layout.y=Math.round(pt.y-d.layout.h/2); edFit(d.layout); applyPreview(); renderPanels(); } };
+      return [{heading:"Slide"},...undoItems(),"-",{id:"ed-add",label:pt?"Add here":"Add",sub:[{label:"Words",run:at("words")},{label:"Shape",run:at("shape")},{label:"Draw a shape",run:()=>edDraw()},{label:"Picture or video",run:at("media")},{label:"QR code",run:at("qr")}]},pasteLayerItem(),{id:"ed-all",label:"Pick everything",key:shKey("A"),disabled:!all.length,run:()=>{ const l=all.filter(d=>!d.lock&&d.visible!==false).map(d=>d.id); if(l.length) pvStage.pickMany(l,l[l.length-1]); }},{id:"select",label:"Pick a layer",disabled:!all.length,sub:all.slice().reverse().map(e=>({label:layerLabel(e)+(e.lock?" (locked)":""),check:e.id===selectedId,run:()=>pickLayer(e.id)}))}].concat(shEdOn()?["-",{id:"ed-view",label:"View",sub:edViewMenu()}]:[],["-",{id:"keys",label:"Keyboard shortcuts",key:"?",run:()=>showShortcuts()}]); }
     const add=[];
     LAYER_GROUPS.forEach(([g,types])=>{
       add.push({heading:g});
@@ -13940,6 +14354,7 @@ if(!isOutput){
     }
     if(tag==="input"||tag==="textarea"||tag==="select"||(t&&t.isContentEditable)) return;
     if(e.key==="?"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ e.preventDefault(); showShortcuts(); return; }
+    if(shLayerEdit&&!shEdWordsOn()&&edKeys(e,t===document.body||t===document.documentElement||!t||pvMon.contains(t)||!!(t.closest&&t.closest(".elrow,#shEdBar")))) return;
     if(shEdWordsOn()) return;             // no layer is in sight: the keys below would change one all the same
     // Copy / paste a whole layer, here or between computers' tabs. Text picked on the page
     // copies as text, as it always did.
@@ -14301,7 +14716,7 @@ if(!isOutput){
     return group("Match other layers",rows);
   }
 
-  function typeGroup(title,styleObj,onCh,part){
+  function typeGroup(title,styleObj,onCh,part,fillOf){
     const fonts=[["'Oswald','Arial Narrow',sans-serif","Oswald (condensed)"],["'Bebas Neue',sans-serif","Bebas Neue"],
       ["'Barlow Condensed',sans-serif","Barlow Condensed"],["Georgia,'Times New Roman',serif","Georgia (serif)"],
       ["'Helvetica Neue',Arial,sans-serif","Helvetica / Arial"],["'Libre Franklin',sans-serif","Libre Franklin"],
@@ -14318,6 +14733,7 @@ if(!isOutput){
       (part&&FIT_TYPES.indexOf(part.type)>=0&&partKeyFor(part.type,title))?fitModeRow(part,partKeyFor(part.type,title),"Size changes",onCh,
         ()=>{ const g=document.querySelector(".grp.fitgrp"); if(g&&g._vis) g._vis(); }):null,
       rowColor("Color",styleObj.color,(v)=>{styleObj.color=v;onCh();}),
+      ...(shLayerEdit&&fillOf?edTextFill(fillOf,styleObj,onCh):[]),
       split(rowSelect("Underline",styleObj.ul||"",UL_KINDS,(v)=>{ if(v) styleObj.ul=v; else { delete styleObj.ul; delete styleObj.ulColor; } onCh(); renderPanels(); }),
             rowToggle("Struck through",styleObj.strike,(v)=>{ if(v) styleObj.strike=true; else delete styleObj.strike; onCh(); })),
       styleObj.ul?rowColor("Underline color",styleObj.ulColor||styleObj.color,(v)=>{styleObj.ulColor=v;onCh();}):null,
@@ -14496,12 +14912,13 @@ if(!isOutput){
   }
   /* ---- the inspector for the selected element ---- */
   function secInspector(d){
-    const onCh=()=>applyPreview();
+    let edWas=shLayerEdit?clone(d):null; const edD=d;
+    const onCh=()=>{ if(edWas&&shLayerEdit&&!_pvMute){ edSpread(edD,edWas); edWas=clone(edD); } applyPreview(); };
     const nodes=[];
     nodes.push(rowText("Name",d.name,(v)=>{d.name=v;applyPreview();
       const nm=document.querySelector(".elrow.sel .nm"); if(nm){ nm.innerHTML=nmHtml(v,d.type); nm.title=nmTitle(d); }
       document.querySelectorAll('.attrow select.atgt option[value="'+d.id+'"]').forEach(o=>{ o.textContent=v||TYPE_LABELS[d.type]; }); }));
-    nodes[nodes.length-1].setAttribute("data-tipk","layer name");
+    nodes[nodes.length-1].setAttribute("data-tipk","layer name"); if(shLayerEdit) nodes.push(edPlace(d));
     // WEARING AN ATTACHED LOOK. While the graphic layer that names it is up, this layer's
     // position, box and text style come from the attached look, so dragging it or changing
     // the settings below shows no change until that layer is down. Say so, and say how.
@@ -14566,7 +14983,7 @@ if(!isOutput){
     }
 
     // POSITION & SIZE
-    nodes.push(group("Position & size (drag in preview too)",[
+    if(!shLayerEdit) nodes.push(group("Position & size (drag in preview too)",[
       split(rowRange("X",d.layout.x,0,STAGE_W,1,"",(v)=>{d.layout.x=v;layoutLive(d);},"x"),
             rowRange("Y",d.layout.y,0,STAGE_H,1,"",(v)=>{d.layout.y=v;layoutLive(d);},"y")),
       split(rowRange("Width",d.layout.w,80,STAGE_W,1,"",(v)=>{d.layout.w=v;layoutLive(d);},"w"),
@@ -14601,45 +15018,52 @@ if(!isOutput){
     const shadowRow=rowToggle("Drop shadow",b.shadow,(v)=>{b.shadow=v;onCh();});
     const shadowOn=()=>{ if(!b.shadow){ b.shadow=true; const i=shadowRow.querySelector("input"); if(i) i.checked=true; } };
     noneHint.style.display=b.style==="minimal"?"":"none";
-    const gradRow=rowToggle("Gradient fill",b.useGrad,(v)=>{b.useGrad=v;show("gradient");onCh();});
+    const ED=!!shLayerEdit, LN=ED&&edIsLine(b);
+    const gradRow=rowToggle("Gradient fill",b.useGrad,(v)=>{b.useGrad=v;show("gradient");onCh();if(ED)renderPanels();});
     // Fill 2 and the angle only show in a gradient: changing one turns it on
     const gradOn=(what)=>{ if(b.useGrad) return; b.useGrad=true; const i=gradRow.querySelector("input"); if(i) i.checked=true;
       setTimeout(()=>takeNote(what+" belongs to the gradient, so Gradient fill is now on."),0); };
-    nodes.push(group("Background shape",[
+    // something with no words in it: what it looks like comes first
+    const bare=ED&&d.type==="text"&&!(d.source&&d.source.kind==="live")&&!String((d.content||{}).text||"").trim(), at=bare?nodes.findIndex(n=>n&&n.classList&&n.classList.contains("grp")):-1;
+    nodes.splice(at<0?nodes.length:at,0,group("Background shape",[
       (d.type==="history"||d.type==="eventList")?el("p",{class:"hint",text:"The panel behind the whole list. Each line's own background is under Background of each line."}):null,
-      styleRow,
+      LN?null:styleRow,
       noneHint,
-      rowSelect("Shape",b.shape||"rect",[["rect","Rectangle"],["pill","Pill (full round)"],["cut","Cut corners"],["parallelogram","Parallelogram \u2571"],["parallelogramR","Parallelogram \u2572"],["chevron","Chevron \u25b6"],["tab","Tab corner"]],(v)=>{b.shape=v;onCh();}),
-      gradRow,
-      split(rowColor("Fill",b.fill1,(v)=>{b.fill1=v;show("fill");onCh();}),rowColor("Fill 2",b.fill2,(v)=>{b.fill2=v;gradOn("Fill 2");show("fill");onCh();})),
-      rowRange("Gradient angle",b.gradAngle,0,360,5,"\u00b0",(v)=>{b.gradAngle=v;gradOn("The angle");show("gradient");onCh();}),
-      split(opRow,
-            rowRange("Corner radius",b.radius,0,80,1,"",(v)=>{b.radius=v;
+      ED?rowSelect("Shape",b.shape||"rect",SHAPE_KINDS.concat(SHAPE_MORE),(v)=>{ const was=edIsLine(b); if(v==="rect") delete b.shape; else b.shape=v; if(b.sh&&v!==(b.sh.pts?"free":"")&&!(v==="line"&&b.sh.pts)) delete b.sh; if(shapeNew(v)&&b.style==="minimal") b.style="solid"; if(edIsLine(b)&&!was&&!(b.borderW>=2)) b.borderW=8; onCh(); if(!_pvMute) renderPanels(); }):null,
+      ...(ED?edShapeRows(d,b,onCh):[]),
+      ED?null:rowSelect("Shape",b.shape||"rect",[["rect","Rectangle"],["pill","Pill (full round)"],["cut","Cut corners"],["parallelogram","Parallelogram \u2571"],["parallelogramR","Parallelogram \u2572"],["chevron","Chevron \u25b6"],["tab","Tab corner"]],(v)=>{b.shape=v;onCh();}),
+      LN?null:gradRow,
+      LN?null:ED&&b.useGrad?edBoxFill(b,()=>{ show("gradient"); onCh(); }):ED?rowColor("Fill",b.fill1,(v)=>{b.fill1=v;show("fill");onCh();}):split(rowColor("Fill",b.fill1,(v)=>{b.fill1=v;show("fill");onCh();}),rowColor("Fill 2",b.fill2,(v)=>{b.fill2=v;gradOn("Fill 2");show("fill");onCh();})),
+      ED?null:rowRange("Gradient angle",b.gradAngle,0,360,5,"\u00b0",(v)=>{b.gradAngle=v;gradOn("The angle");show("gradient");onCh();}),
+      ...(ED&&!LN?edBehind(b,onCh).concat(rowRange("Soft edges",+b.feather||0,0,300,2,"px",(v)=>{ if(v) b.feather=v; else delete b.feather; onCh(); })):[]),
+      LN?null:split(opRow,
+            rowRange("Corner radius",b.radius,0,ED?300:80,1,"",(v)=>{b.radius=v;
               // a Flat bar is square whatever the radius says: round corners need Solid
               if(b.style==="bar"&&v>0){ b.style="solid"; bgSync();
                 setTimeout(()=>takeNote("A Flat bar has square corners, so Style is now Solid and the corners round."),0); }
               onCh();})),
-      split(rowRange("Pad X",b.padX,0,160,2,"",(v)=>{b.padX=v;onCh();}),
+      LN?null:split(rowRange("Pad X",b.padX,0,160,2,"",(v)=>{b.padX=v;onCh();}),
             rowRange("Pad Y",b.padY,0,160,2,"",(v)=>{b.padY=v;onCh();})),
-      textMoveRow(b,onCh),
-      textBoxRow(d,b,onCh),
-      split(shadowRow,
+      LN?null:textMoveRow(b,onCh),
+      LN?null:textBoxRow(d,b,onCh),
+      LN?shadowRow:split(shadowRow,
             rowRange("Glass blur",b.blur,0,40,1,"",(v)=>{b.blur=v;if(v>0)show("blur");onCh();})),
       split(rowRange("Shadow softness",b.shadowBlur!=null?b.shadowBlur:46,0,120,1,"px",(v)=>{b.shadowBlur=v;shadowOn();onCh();}),
             rowRange("Shadow distance",b.shadowY!=null?b.shadowY:16,-40,80,1,"px",(v)=>{b.shadowY=v;shadowOn();onCh();})),
       split(rowRange("Shadow darkness",b.shadowAlpha!=null?b.shadowAlpha:0.45,0,1,0.05,"",(v)=>{b.shadowAlpha=v;shadowOn();onCh();}),
             rowColor("Panel shadow color",b.shadowColor||"#000000",(v)=>{b.shadowColor=v;shadowOn();onCh();})),
-      split(rowToggle("Bevel (3D edge)",!!b.bevel,(v)=>{b.bevel=v;onCh();}),
+      LN?null:split(rowToggle("Bevel (3D edge)",!!b.bevel,(v)=>{b.bevel=v;onCh();}),
             rowRange("Bevel depth",b.bevelDepth,1,12,1,"",(v)=>{b.bevelDepth=v;onCh();})),
-      split(rowToggle("Border",b.border,(v)=>{b.border=v;onCh();}),
-            rowRange("Border w",b.borderW,0,12,1,"",(v)=>{b.borderW=v;onCh();})),
-      rowColor("Border color",b.borderColor,(v)=>{b.borderColor=v;onCh();}),
-      rowToggle("Accent bar",b.accent,(v)=>{b.accent=v;onCh();}),
+      LN?null:split(rowToggle("Border",b.border,(v)=>{b.border=v;onCh();}),
+            rowRange("Border w",b.borderW,0,ED?60:12,1,"",(v)=>{b.borderW=v;onCh();})),
+      ED&&!LN?rowSelect("Border style",b.dash||"",DASH_KINDS,(v)=>{ if(v) b.dash=v; else delete b.dash; onCh(); }):null,
+      LN?null:rowColor("Border color",b.borderColor,(v)=>{b.borderColor=v;onCh();}),
+      ...(LN?[]:[rowToggle("Accent bar",b.accent,(v)=>{b.accent=v;onCh();}),
       split(rowColor("Accent color",b.accentColor,(v)=>{b.accentColor=v;onCh();}),
             rowRange("Accent w",b.accentW,0,40,1,"",(v)=>{b.accentW=v;onCh();})),
       rowSeg("Accent side",b.accentSide||"left",[["left","Left"],["right","Right"],["both","Both sides"]],(v)=>{b.accentSide=v;onCh();}),
       split(rowSeg("Align",b.align,[["left","L"],["center","C"],["right","R"]],(v)=>{b.align=v;onCh();}),
-            rowSeg("V-align",b.valign,[["top","Top"],["center","Mid"],["bottom","Bot"]],(v)=>{b.valign=v;onCh();}))
+            rowSeg("V-align",b.valign,[["top","Top"],["center","Mid"],["bottom","Bot"]],(v)=>{b.valign=v;onCh();}))])
     ]));
 
     // BACKGROUND IMAGE / VIDEO
@@ -15110,7 +15534,7 @@ if(!isOutput){
     return group("Motion / loop",rows);
   }
 
-  function layoutLive(d){ const r=pvStage.getRenderer(d.id); if(r)r.applyLayout(d); savePreview(); }
+  function layoutLive(d){ const r=pvStage.getRenderer(d.id); if(r){ if(d.box&&shapeNew(d.box.shape)) r.update(d); r.applyLayout(d); } savePreview(); }
   function quickPos(d,where){ const L=d.layout;
     if(where==="lower"){L.x=120;L.w=Math.max(L.w,1100);L.h=Math.max(L.h,160);
       // clamp so a tall element (the stock scripture is now h:280) cannot be pushed off the
@@ -15251,7 +15675,7 @@ if(!isOutput){
         rowSeg("Source",d.source.kind,srcNames([["manual","Manual"],["live","Live (raw current slide)"]]),(v)=>{d.source.kind=v;onCh();renderPanels();}),
         feedRow(d,onCh),
         d.source.kind==="manual"?wordsRow(d,onCh):null,
-        typeGroup("Text style",st.text,onCh),
+        typeGroup("Text style",st.text,onCh,null,d),
         linesRows(st.text,onCh)
       ]);
     }
@@ -16661,6 +17085,7 @@ if(!isOutput){
   }
   function copyLayer(d){
     if(!d) return;
+    if(shLayerEdit){ if(!edAll().includes(d)) pvStage.pickMany([d.id],d.id); edCopy(); return; }
     layerClip={el:clone(d),from:remote?remote.name:compMyName()};
     takeNote("Copied \u201c"+(d.name||TYPE_LABELS[d.type]||"layer")+"\u201d: "+(KEY_MAC?"\u2318":"Ctrl+")+"V pastes it, here or on another computer's tab");
   }
@@ -16730,6 +17155,7 @@ if(!isOutput){
   // A copied layer, into the Preview on screen (see placeLayerIn).
   function pasteLayer(){
     if(!layerClip) return null;
+    if(shLayerEdit){ edPaste(); return sel(selectedId); }
     const n=placeLayerIn(preview,layerClip.el,"add",true).el; selectedId=n.id;
     applyPreview(); renderPanels();
     takeNote("Pasted \u201c"+(n.name||TYPE_LABELS[n.type]||"layer")+"\u201d"+(layerClip.from&&layerClip.from!==(remote?remote.name:compMyName())?" from "+layerClip.from:""));
@@ -18095,7 +18521,7 @@ if(!isOutput){
     root.classList.toggle("shows-v",m==="shows");
     const vs=$("viewSwitch"); if(vs)[...vs.querySelectorAll("button")].forEach(b=>b.classList.toggle("on",b.dataset.view===m));
     showsView(m==="shows");
-    requestAnimationFrame(()=>{ try{ pvStage.setScale(fitScaler(pvScaler,pvMon)); fitScaler(pgScaler,pgMon); }catch(e){} });
+    requestAnimationFrame(()=>{ try{ fitPv(); fitScaler(pgScaler,pgMon); }catch(e){} });
   }
   // A pack's looks are named "Christmas - Framed - Candlelight" and live in a folder named
   // "Christmas". The tile sits under its folder's name, so don't say it twice: on a
@@ -19235,6 +19661,11 @@ if(!isOutput){
     edit:'<path d="M3 13l.6-2.800L10.700 3.100a1 1 0 0 1 1.400 0l.8.8a1 1 0 0 1 0 1.400L5.800 12.400z"/>',
     macro:'<path d="M9 1.800L3.400 9h4.200L7 14.200 12.600 7H8.400z"/>',
     note:'<path d="M6 11.800V3.400l7-1.400v8.200"/><circle cx="4.300" cy="11.800" r="1.700"/><circle cx="11.300" cy="10.200" r="1.700"/>',
+    lock:'<rect x="3.4" y="7.2" width="9.2" height="6.2" rx="1.3"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7"/>', unlock:'<rect x="3.4" y="7.2" width="9.2" height="6.2" rx="1.3"/><path d="M5.4 7V4.800a2.6 2.6 0 0 1 5-.9"/>', arrange:'<path d="M2.400 2v12"/><rect x="4.800" y="3.400" width="8.800" height="3.400" rx=".8"/><rect x="4.800" y="9.200" width="5.400" height="3.400" rx=".8"/>', view:'<circle cx="7" cy="7" r="4.400"/><path d="M10.300 10.300l3.500 3.500M7 5.200v3.600M5.200 7h3.600"/>',
+    alL:'<path d="M2.400 2v12"/><rect x="4.600" y="3.600" width="9" height="3.200" rx=".6"/><rect x="4.600" y="9.200" width="5.600" height="3.200" rx=".6"/>', alC:'<path d="M8 1.800v1.600M8 7v2M8 12.600v1.600"/><rect x="3" y="3.600" width="10" height="3.200" rx=".6"/><rect x="5" y="9.200" width="6" height="3.200" rx=".6"/>', alR:'<path d="M13.600 2v12"/><rect x="2.400" y="3.600" width="9" height="3.200" rx=".6"/><rect x="5.800" y="9.200" width="5.600" height="3.200" rx=".6"/>',
+    alT:'<path d="M2 2.400h12"/><rect x="3.600" y="4.600" width="3.200" height="9" rx=".6"/><rect x="9.200" y="4.600" width="3.200" height="5.600" rx=".6"/>', alM:'<path d="M1.800 8h1.600M7 8h2M12.600 8h1.600"/><rect x="3.600" y="3" width="3.200" height="10" rx=".6"/><rect x="9.200" y="5" width="3.200" height="6" rx=".6"/>', alB:'<path d="M2 13.600h12"/><rect x="3.600" y="2.400" width="3.200" height="9" rx=".6"/><rect x="9.200" y="5.800" width="3.200" height="5.600" rx=".6"/>',
+    spH:'<path d="M2 2.400v11.200M14 2.400v11.200"/><rect x="6" y="4.400" width="4" height="7.200" rx=".7"/>', spV:'<path d="M2.400 2h11.200M2.400 14h11.200"/><rect x="4.400" y="6" width="7.200" height="4" rx=".7"/>', tuL:'<path d="M3.200 2.600v3.600h3.600M3.500 6A5.400 5.400 0 1 1 2.800 9"/>', tuR:'<path d="M12.800 2.600v3.600H9.200M12.500 6A5.400 5.400 0 1 0 13.200 9"/>', flH:'<path d="M8 2v12M6 4.400L2 11.600h4zM10 4.400l4 7.200h-4z"/>', flV:'<path d="M2 8h12M4.400 6L11.600 2v4zM4.400 10l7.200 4v-4z"/>',
+    grp:'<rect x="4" y="4" width="5" height="5" rx=".7"/><rect x="7.200" y="7.200" width="5" height="5" rx=".7"/><path d="M1.800 3.600V1.800h1.800M12.400 1.800h1.800v1.800M14.200 12.400v1.800h-1.800M3.600 14.200H1.800v-1.800"/>',
     shape:'<rect x="2" y="2.600" width="8" height="7" rx="1.2"/><circle cx="10.600" cy="10.200" r="3.600"/>', copy:'<rect x="5.600" y="5.600" width="8" height="8" rx="1.2"/><path d="M3.600 10.400H3A.8.8 0 0 1 2.200 9.600V3A.8.8 0 0 1 3 2.200h6.600a.8.8 0 0 1 .8.8v.6"/>',
     qr:'<path d="M2.400 2.400h4v4h-4zM9.600 2.400h4v4h-4zM2.400 9.600h4v4h-4zM9.800 9.800h1.200v1.200H9.800zM12.400 12.400h1.200v1.200h-1.200zM12.600 9.800h1M9.800 12.800v.8"/>', undo:'<path d="M5.600 3L2.600 6l3 3M2.800 6h6.400a3.600 3.600 0 0 1 0 7.200H7"/>', redo:'<path d="M10.400 3l3 3-3 3M13.200 6H6.800a3.600 3.600 0 0 0 0 7.200H9"/>',
     small:'<rect x="4.6" y="5.4" width="6.8" height="5.2" rx="1"/>', big:'<rect x="1.8" y="3.2" width="12.4" height="9.6" rx="1.2"/>'
@@ -19294,6 +19725,7 @@ if(!isOutput){
     box.append(inner);
     return box;
   }
+  const shLayerSolid=(b)=>!!b.style&&b.style!=="minimal";
   // a custom slide's layer, sketched: its box, its color and its words
   function shSketch(d,text,lite,mk){
     if(!d||!d.layout||d.visible===false) return null; const L=d.layout, b=d.box||{}, c=d.content||{};
@@ -19303,13 +19735,15 @@ if(!isOutput){
     if(b.mediaSrc&&!(lite&&b.mediaSrc.length>300000)&&!/^input:/.test(b.mediaSrc)&&!isVideoSrc(b.mediaSrc,b.mediaType)) n.style.background=shCssUrl(b.mediaSrc)+" center/cover";
     else if(winOf(b.mediaSrc)||webOf(b.mediaSrc)){ const s=shLwStill(winOf(b.mediaSrc)); n.style.background=(s?shCssUrl(s)+" center/contain no-repeat ":"")+"#0B0B0D"; }
     else if(b.style&&b.style!=="minimal") n.style.background=hexA(b.fill1||"#000",b.opacity==null?1:b.opacity);
+    { const cut=shapeCut(b,L.w,L.h), id=(c)=>c; if(cut){ n.style.borderRadius="0"; n.style.clipPath=cut; if(cut==="none"&&!b.mediaSrc) n.style.background="none"; const o=shapeLine(b,L.w,L.h,colOk(b.borderColor)?b.borderColor:"#fff"); if(o) n.append(o); } else if(b.border&&+b.borderW&&shLayerSolid(b)) Object.assign(n.style,{border:b.borderW+"px "+(b.dash==="dash"?"dashed":b.dash==="dot"?"dotted":"solid")+" "+(b.borderColor||"#fff"),boxSizing:"border-box"});
+      if(!b.mediaSrc&&b.style!=="minimal"&&b.useGrad&&b.grad&&cut!=="none") n.style.background=gradCss(b.grad,b.gradAngle,b.opacity==null?1:b.opacity,id); if(d.rot) n.style.rotate=d.rot+"deg"; if(d.flip&&!(c.text&&String(c.text).trim())&&!(d.source&&d.source.kind==="live")) n.style.scale=(/h/.test(d.flip)?-1:1)+" "+(/v/.test(d.flip)?-1:1); const m=featherCss(b); if(m.length){ n.style.maskImage=n.style.webkitMaskImage=m.join(","); if(m.length>1) n.style.maskComposite="intersect"; } }
     const live=d.source&&d.source.kind==="live";
     let w=live?(d.type==="text"&&d.source.part?wordsPart(text,d.source.part,d.source.n):text):(c.text||c.body||c.name||c.title||""); if(w&&hasShowTok(w)) w=showTokens(w,shTmOut(),Date.now());
     const st=(d.style&&(d.style.text||d.style.body||d.style.name))||{};
     if(d.type==="text"&&!lite){ const px=+b.padX||0, py=+b.padY||0, cw=st.upper?.66:.52, W=Math.max(60,L.w-2*px), H=Math.max(30,L.h-2*py), ls=String(w||"").split("\n").map(x=>x.length), lh=+st.lh||1.2; let size=+st.size||48;
       for(;size>14;size-=2){ const per=Math.max(1,Math.floor(W/(size*cw+(+st.letter||0)))); if(ls.reduce((k,l)=>k+Math.max(1,Math.ceil(l/per)),0)*size*lh<=H*1.04) break; }
       const t=el("div",{class:"sh-tlw",text:String(w||"").slice(0,600)}), ms=live?markPart(mk,text,w):c.mk, al=b.align||"center", va=b.valign||"center"; Object.assign(n.style,{display:"flex",padding:py+"px "+px+"px",alignItems:va==="top"?"flex-start":va==="bottom"?"flex-end":"center",justifyContent:al==="left"?"flex-start":al==="right"?"flex-end":"center",overflow:"hidden"});
-      Object.assign(t.style,{fontFamily:st.font||"",fontWeight:st.weight||"",fontSize:size+"px",lineHeight:String(lh),letterSpacing:(+st.letter||0)+"px",textAlign:al,color:st.color||"#fff",textTransform:st.upper?"uppercase":"",fontStyle:st.italic?"italic":"",whiteSpace:"pre-wrap",textShadow:st.shadow?"0 4px 14px rgba(0,0,0,.6)":""}); if(w&&((ms&&ms.length)||st.list||st.para||st.hl||/\t/.test(w))) paintWords(t,w.slice(0,600),{mk:ms,st,align:al}); if(st.ul||st.strike) Object.assign(t.style,{textDecorationLine:[st.ul?"underline":"",st.strike?"line-through":""].filter(Boolean).join(" "),textDecorationStyle:st.ul&&st.ul!=="thick"?st.ul:"solid"}); if(w) n.append(t); return n; }
+      Object.assign(t.style,{fontFamily:st.font||"",fontWeight:st.weight||"",fontSize:size+"px",lineHeight:String(lh),letterSpacing:(+st.letter||0)+"px",textAlign:al,color:st.color||"#fff",textTransform:st.upper?"uppercase":"",fontStyle:st.italic?"italic":"",whiteSpace:"pre-wrap",textShadow:st.shadow?"0 4px 14px rgba(0,0,0,.6)":""}); if(w&&((ms&&ms.length)||st.list||st.para||st.hl||/\t/.test(w))) paintWords(t,w.slice(0,600),{mk:ms,st,align:al}); if(st.fill) fillWords(t,st,(c)=>c); if(st.ul||st.strike) Object.assign(t.style,{textDecorationLine:[st.ul?"underline":"",st.strike?"line-through":""].filter(Boolean).join(" "),textDecorationStyle:st.ul&&st.ul!=="thick"?st.ul:"solid"}); if(w) n.append(t); return n; }
     if(w) n.textContent=String(w).slice(0,200); else if(d.type==="qr"||d.type==="clock"){ n.textContent=d.type==="qr"?"QR":"0:00"; if(d.type==="qr") Object.assign(n.style,{background:"#fff",color:"#111",display:"grid",placeItems:"center"}); }
     if(st.color) n.style.color=st.color; if(st.size) n.style.fontSize=Math.min(160,+st.size||48)+"px";
     return n;
@@ -19935,7 +20369,7 @@ if(!isOutput){
     }
     shScaleMons();
   }
-  function shScaleMons(){ requestAnimationFrame(()=>{ try{ pvStage.setScale(fitScaler(pvScaler,pvMon)); fitScaler(pgScaler,pgMon); }catch(e){} }); }
+  function shScaleMons(){ requestAnimationFrame(()=>{ try{ fitPv(); fitScaler(pgScaler,pgMon); }catch(e){} }); }
   function showsView(on){
     if(!shRoot) return;
     shRoot.hidden=!on;
@@ -21768,11 +22202,13 @@ if(!isOutput){
     const main=document.querySelector("#console-root .main"); if(main) main.insertBefore(bar,main.firstChild);
   }
   // a slide's layers onto Preview, with its words and its background behind them
-  function shEdPut(p,s){ const L=shLayerEdit, els=p.prop?clone(s.layers||[]):shEdStart(p,s); L.slide=L.of=s.id; L.was=JSON.stringify(s.layers||null); L.busy=true; shHist.merge="";
+  function shEdPut(p,s){ pvStage.penEnd(); edPenBar(""); const L=shLayerEdit, els=p.prop?clone(s.layers||[]):shEdStart(p,s); L.slide=L.of=s.id; L.was=JSON.stringify(s.layers||null); L.busy=true; shHist.merge="";
     L.from=JSON.stringify(els); L.start=s.layers&&s.layers.length?"":L.from; L.th=shEdTh(p); preview.elements=els; selectedId=els[0]?els[0].id:null; applyPreview(); renderPanels(); histReset(); L.busy=false; shEdShow(); if(L.here) shEdPaint(); }
   const shEdFind=()=>{ const L=shLayerEdit, p=L&&shPres(L.pres), f=p&&shFind(p,L.slide); return f?{p,s:f.s,g:f.g,i:f.i}:null; };
   function shEdShow(){ const f=shEdFind(); if(!f){ if(shLayerEdit&&shLayerEdit.prop){ pvStage.setLive(null,false); pvStage.setShow({src:"pp",own:false,layers:[],timers:shTmOut()}); } return; }
-    const out=[], bg=f.s.bg&&f.s.bg.src?f.s.bg:null, tx={type:"cut",dur:0,ease:"linear",dir:"left"}; themedSlide(out,{text:"",themeObj:shTheme(f.p.theme)||null},{},{},"sh:",0,!!bg); if(bg) out.push(mediaElement("sh:bg:"+shHash(bg.src),bg,-900,tx));
+    // (its background with the size and effects it has there, going round and round)
+    const back=()=>{ if(!f.s.bg||!f.s.bg.src) return null; const b=clone(f.s.bg), m=medOut(b)||b; if(m.mx){ m.mx=clone(m.mx); ["in","out","end","lp","n","marks","fade"].forEach(k=>delete m.mx[k]); } return m; };
+    const out=[], bg=back(), tx={type:"cut",dur:0,ease:"linear",dir:"left"}; themedSlide(out,{text:"",themeObj:shTheme(f.p.theme)||null},{},{},"sh:",0,!!bg); if(bg) out.push(mediaElement("sh:bg:"+shHash(bg.src),bg,-900,tx));
     pvStage.setCleared("none"); pvStage.setSlideMeta(f.g.name||"",f.s.label||""); pvStage.setShow({src:"shows",own:false,over:false,layers:out,timers:shTmOut(),tx}); pvStage.setLive(shTextData(f.s.text,f.s.mk),!f.s.text.trim(),tx); setTally(pvMonTally,false); }
   function shEdOn(){ return !!(shLayerEdit&&shLayerEdit.here); }
   function shEdWordsOn(){ return shEdOn()&&$("console-root").classList.contains("sh-words"); }
@@ -21790,7 +22226,7 @@ if(!isOutput){
   // stay: Builder was left some other way (the view switch, another computer's tab); what was
   // changed is kept on the slide, where Undo can take it back
   function shLayersDone(save,stay){
-    const L=shLayerEdit; if(!L) return; const here=!!L.here; if(here){ L.leaving=true; shEdKeep(); save=false; } shLayerEdit=null;
+    const L=shLayerEdit; if(!L) return; const here=!!L.here; pvStage.penEnd(); edPenBar(""); if(here){ L.leaving=true; shEdKeep(); save=false; } if(pvStage.picked().length>1) pvStage.pickMany([selectedId],selectedId,true); shLayerEdit=null; edZ.z=1; edZ.x=edZ.y=0; edPanSet(false); fitPv(); pvStage.edDraw();
     if(stay&&!here) save=JSON.stringify(preview.elements||[])!==L.from;
     ["shEdBar","shEdStrip","shEdForm","shEdWords"].forEach(id=>{ const n=$(id); if(n) n.remove(); }); $("console-root").classList.remove("sh-ed","sh-words"); const pt=document.querySelector(".montitle.pv .mt"); if(pt) pt.textContent="Preview";
     const pr=L.prop?shDoc.props.find(x=>x.id===L.prop):null, p=shPres(L.pres), f=pr?{s:pr}:p&&shFind(p,L.slide);
@@ -21840,10 +22276,11 @@ if(!isOutput){
     const b=(id,icon,t,title,fn)=>el("button",{type:"button",class:"sh-tb",id,title,onclick:fn},[el("i",{html:shSvg(icon)}),el("span",{class:"t",text:t})]), all=[].concat(...f.p.groups.map(g=>g.slides));
     bar.append(el("div",{class:"et"},[el("b",{text:f.p.name,title:f.p.name}),el("span",{text:words?shN(all.length,"slide"):"Slide "+(all.indexOf(f.s)+1)+" of "+all.length+(f.g.name?", "+f.g.name:"")})]),
       el("div",{class:"seg",role:"group","aria-label":"What to edit"},[[false,"Slide","Design one slide"],[true,"All the words","The whole presentation's words on one page"]].map(([v,t,title])=>el("button",{type:"button",class:words===v?"on":"","aria-pressed":String(words===v),"data-words":v?"1":"0",text:t,title,onclick:()=>shEdMode(v)}))));
-    if(!words) bar.append(el("span",{class:"vr"}),b("shEdText","text","Words","Words that are only on this slide. The slide's own words are typed under it.",()=>shEdPiece("words")),b("shEdShape","shape","Shape","A box of color: behind words, a bar, a line",()=>shEdPiece("shape")),
+    if(!words) bar.append(el("span",{class:"vr"}),b("shEdText","text","Words","Words that are only on this slide. The slide's own words are typed under it.",()=>shEdPiece("words")),b("shEdShape","shape","Shape","Boxes, circles, arrows, lines, or draw your own",(ev)=>edShapePop(ev.currentTarget)),
       b("shEdPic","image","Picture","A picture or a video from the Media bin",()=>shEdPiece("media")),b("shEdTm","clock","Timer","A timer, or the time of day",(ev)=>shMenuAt(ev.currentTarget,shDoc.timers.map(t=>({label:t.name,title:shTmKind(t),run:()=>shEdPiece("timer",t)})).concat(shDoc.timers.length?["-"]:[],[{label:"Time of day",run:()=>shEdPiece("clock")},{label:"New timer\u2026",title:"Make one in the Timers tab first",run:()=>{ shLayersDone(true); shUI.insp="timers"; shSaveUI(); shRenderRight(); }}]))),
       b("shEdQr","qr","QR code","Opens a page on a phone that points at it",()=>shEdPiece("qr")),b("shEdMore","plus","More","Every other kind of layer: name, list, logo, motion",()=>{ addOpen=true; renderPanels(); const n=panels.querySelector(".addwrap"); if(n) try{ n.scrollIntoView({block:"nearest"}); }catch(x){} }));
-    else bar.append(el("span",{class:"vr"}),b("shEdUndo","undo","Undo","Undo the last change ("+shKey("Z")+")",()=>shEdUndo(false)),b("shEdRedo","redo","Redo","",()=>shEdUndo(true)));
+    if(!words) bar.append(el("span",{class:"vr"}),b("shEdArr","arrange","Arrange","Line up, space evenly, turn, flip, group, lock, in front or behind",(ev)=>{ if(!edAll().length){ shToast("Pick something on the slide first."); return; } shMenuAt(ev.currentTarget,edArrangeMenu()); }),b("shEdView","view",edZ.z===1?"View":Math.round(edZ.z*100)+"%","How large it is, the grid, guides and rulers",(ev)=>shMenuAt(ev.currentTarget,edViewMenu())));
+    if(words) bar.append(el("span",{class:"vr"}),b("shEdUndo","undo","Undo","Undo the last change ("+shKey("Z")+")",()=>shEdUndo(false)),b("shEdRedo","redo","Redo","",()=>shEdUndo(true)));
     bar.append(el("span",{class:"sp"}),b("shEdTheme","theme","Theme","How the words look when a slide has no design of its own",(ev)=>shThemePop(ev.currentTarget,f.p,()=>{ const g=shEdFind(); if(!g) return; if(!(g.s.layers&&g.s.layers.length)&&!$("console-root").classList.contains("sh-words")) shEdPut(g.p,g.s); else { shEdShow(); shEdPaint(); if($("console-root").classList.contains("sh-words")) shEdWords(); } })));
     if(!words) bar.append(b("shEdUse","copy","Use on\u2026","Give other slides this design; their words stay their own",(ev)=>shMenuAt(ev.currentTarget,shEdUseMenu())));
     bar.append(el("span",{class:"vr"}),el("button",{type:"button",class:"btn sm primary",id:"shEdDone",text:"Done",title:"Everything is already kept. Back to the show.",onclick:()=>shLayersDone(true)})); }
@@ -21919,12 +22356,13 @@ if(!isOutput){
   function shEdNew(){ const f=shEdFind(); if(!f) return; shEdKeep(); const s=shNewSlide(""), live=(f.s.layers||[]).some(d=>d.source&&d.source.kind==="live"); if(live) s.layers=clone(f.s.layers);
     shEdit(()=>{ const g=shFind(f.p,f.s.id); g.g.slides.splice(g.i+1,0,s); }); shEdGo(s.id); setTimeout(()=>{ const t=$("shEdTa"); if(t) t.focus(); },20); }
   // something new on the slide, in the middle, picked and ready to move
-  function shEdPiece(kind,t){
+  function shEdPiece(kind,t,own){
     const put=(d)=>{ edTop(d); preview.elements.push(d); selectedId=d.id; applyPreview(); renderPanels(); pvStage.select(d.id); };
     const words=(name,text,L,o)=>{ const d=themeElement(Object.assign({size:80,weight:"700",padX:20,padY:10,shadow:true},o),text,null); d.id=shId("e"); d.name=name; d.clearImmune=false; d.layout=L; d.anim=animDefaults({in:"fade",out:"fade",durIn:400,durOut:400}); return d; }, mid=(w,h)=>({x:Math.round((1920-w)/2),y:Math.round((1080-h)/2),w,h});
+    if(kind==="words"){ try{ localStorage.setItem(LS_ITAB,"content"); }catch(x){} }
     if(kind==="words") put(words("Words","Type here",mid(900,160)));
     else if(kind==="timer"||kind==="clock") put(words(t?t.name:"Time of day",t?"{timer: "+t.name+"}":"{time}",mid(700,200),{size:130}));
-    else if(kind==="shape"){ const d=words("Shape","",mid(700,260)); d.box=boxDefaults({style:"solid",useGrad:false,fill1:"#2E7CF6",opacity:1,radius:18,shadow:false,blur:0,accent:false,padX:0,padY:0}); put(d); }
+    else if(kind==="shape"){ const k=t||"rect", z={ellipse:[420,420],rhombus:[420,420],polygon:[440,400],star:[460,440],triangle:[460,400],rtriangle:[460,400],arrow:[640,260],arrow2:[700,240],line:[800,40],pill:[640,200]}[k]||[700,260], d=words(k==="rect"?"Shape":(SHAPE_KINDS.find(x=>x[0]===k)||["","Shape"])[1].replace("Circle or oval","Circle").replace("Drawn by hand","Drawing"),"",own&&own.L||mid(z[0],z[1])); d.box=edShape(k,own); try{ localStorage.setItem(LS_ITAB,"style"); }catch(x){} put(d); }
     else if(kind==="qr"){ const d=createElement("qr"); d.layout=mid(360,360); put(d); }
     else if(kind==="media"){ if(!SERVED){ shToast("The Media bin needs the app."); return; } openMediaBin({pick:(src,meta)=>{ if(!shEdOn()) return; const d=createElement("media"); d.name=String((meta&&meta.name)||"Picture").slice(0,60); d.layout=mid(960,540); d.box.radius=0; d.box.mediaSrc=src; d.box.mediaType=meta&&meta.kind==="video"?"video":"image"; d.box.mediaLocal=""; d.box.mediaFit="contain"; d.playback={end:"loop",fade:800}; put(d); }}); } }
   // one design for many: the layers go over, each slide keeps its own words
@@ -23018,7 +23456,7 @@ if(!isOutput){
     importFiles:(files,folder)=>binImport(files,folder),win:()=>binWin};
   applyBg(pgMon,program.out.bg); pgStage.setConfig(program); pgStage.setHistory(liveLog);
   applyPreview(); pvStage.setHistory(liveLog);
-  const ro1=new ResizeObserver(()=>pvStage.setScale(fitScaler(pvScaler,pvMon))); ro1.observe(pvMon); pvStage.setScale(fitScaler(pvScaler,pvMon));
+  const ro1=new ResizeObserver(()=>fitPv()); ro1.observe(pvMon); fitPv();
   const ro2=new ResizeObserver(()=>fitScaler(pgScaler,pgMon)); ro2.observe(pgMon); fitScaler(pgScaler,pgMon);
   startConsolePP();
   { const b=$("obsLive"); if(b){ b.onclick=()=>shObsOpen(); b.onkeydown=(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); shObsOpen(); } }; } } if(shObsSet.on) shObsUse();

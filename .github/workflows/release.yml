@@ -186,7 +186,8 @@ jobs:
       # no Apple account, but an intact signature, which Apple Silicon requires to open it.
       # npm runs predist:mac first, which fetches the universal ffmpeg the app ships.
       - name: Build the Mac app (.dmg, Apple Silicon + Intel)
-        run: npm run dist:mac
+        # (a second try: GitHub's Macs sometimes cannot let go of the disk image they just made, "Resource busy")
+        run: npm run dist:mac || (sleep 30 && npm run dist:mac)
 
       - name: Check the app starts and serves the console
         run: bash tools/mac-smoke.sh release/*-mac.dmg
@@ -224,7 +225,8 @@ jobs:
       # no Apple account, but an intact signature, which Apple Silicon requires to open it.
       # npm runs predist:mac first, which fetches the universal ffmpeg the app ships.
       - name: Build the Mac app (.dmg, Apple Silicon + Intel)
-        run: npm run dist:mac
+        # (a second try: GitHub's Macs sometimes cannot let go of the disk image they just made, "Resource busy")
+        run: npm run dist:mac || (sleep 30 && npm run dist:mac)
 
       - name: Check the app starts and serves the console
         run: bash tools/mac-smoke.sh release/*-mac.dmg

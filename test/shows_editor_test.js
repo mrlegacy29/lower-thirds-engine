@@ -65,7 +65,7 @@ const page = (ui) => boot({ 'pplt.shows.v1': DOC(), 'pplt.view.v1': '"shows"', '
 
   /* ---- pieces ---- */
   key('e', { ctrlKey: true }); await sleep(40); ok('Ctrl+E opens it too', editing());
-  click($('shEdShape')); await sleep(30); ok('A piece added keeps the heading "Slide"', D.querySelector('.montitle.pv .mt').textContent === 'Slide');
+  click($('shEdShape')); click(D.querySelector('.ed-shp [data-shape="rect"]')); await sleep(30); ok('A piece added keeps the heading "Slide"', D.querySelector('.montitle.pv .mt').textContent === 'Slide');
   await sleep(330); let L = slide('a1').layers;
   ok('A shape: the slide has its words and the shape, words still its own', L && L.length === 2 && L[0].source.kind === 'live' && L[1].name === 'Shape' && slide('a1').text === 'verse one\nline two', L);
   ok('...the words look as the theme had them', L[0].style.text.color === '#FFD700' && L[0].style.text.size === 100, L[0].style.text);
@@ -102,7 +102,7 @@ const page = (ui) => boot({ 'pplt.shows.v1': DOC(), 'pplt.view.v1': '"shows"', '
   /* ---- one visit is one Undo ---- */
   { const n0 = JSON.stringify(slide('c1')); T.ui().sel = 'c1'; click(D.querySelector('#showsRoot [data-slide="c1"]') || $('shEditBtn')); T.clear && T.clear('all'); if (!editing()) click($('shEditBtn')); await sleep(40);
     if ($('shEdTa').value !== 'chorus one') click($('shEdStrip').querySelector('[data-slide="c1"]')); await sleep(20);
-    click($('shEdShape')); await sleep(340); click($('shEdText')); await sleep(340); click($('shEdDone')); await sleep(30);
+    click($('shEdShape')); click(D.querySelector('.ed-shp [data-shape="rect"]')); await sleep(340); click($('shEdText')); await sleep(340); click($('shEdDone')); await sleep(30);
     ok('...two pieces made', (slide('c1').layers || []).length === 3); T.undo(); ok('One Undo in Shows takes the whole visit back', JSON.stringify(slide('c1')) === n0, slide('c1').layers); }
 
   /* ---- all the words on one page ---- */
@@ -120,7 +120,7 @@ const page = (ui) => boot({ 'pplt.shows.v1': DOC(), 'pplt.view.v1': '"shows"', '
   click($('shEdDone')); await sleep(40);
 
   /* ---- a verse ---- */
-  T.open('pb'); await sleep(40); click($('shEditBtn')); await sleep(40); click($('shEdShape')); await sleep(340); click($('shEdDone')); await sleep(40);
+  T.open('pb'); await sleep(40); click($('shEditBtn')); await sleep(40); click($('shEdShape')); click(D.querySelector('.ed-shp [data-shape="rect"]')); await sleep(340); click($('shEdDone')); await sleep(40);
   L = slide('b1').layers; const ref = L.find(x => x.source.part === 'ref'), body = L.find(x => x.source.part === 'body');
   ok('A verse: the reference and the words are layers of their own', !!ref && !!body && L.length === 3, L.map(x => x.name + '/' + (x.source.part || '')));
   { const out = W.eval('showLayersFor')({ slide: { id: 'b1', text: slide('b1').text, theme: '', layers: L }, themes: {} }, W.eval('normScreen')({ id: 'p', show: { slides: 'theme' } }), 'shows', { elements: [] }).filter(x => x.type === 'text').map(x => x.content.text);
@@ -130,7 +130,7 @@ const page = (ui) => boot({ 'pplt.shows.v1': DOC(), 'pplt.view.v1': '"shows"', '
   T.open('pa'); await sleep(30); T.go('pa', 0); await sleep(120); click($('shEditBtn')); await sleep(40); click($('shEdStrip').querySelector('[data-slide="a1"]')); await sleep(20);
   ok('The slide on air is marked in the strip', $('shEdStrip').querySelector('[data-slide="a1"]').classList.contains('air'));
   type($('shEdTa'), 'fixed on air'); await sleep(700); ok('Words fixed here change on air', last().slide && last().slide.text === 'fixed on air', last().slide && last().slide.text);
-  const n1 = (last().slide.layers || []).length; click($('shEdShape')); await sleep(400); ok('A design half made is not on air yet', (last().slide.layers || []).length === n1);
+  const n1 = (last().slide.layers || []).length; click($('shEdShape')); click(D.querySelector('.ed-shp [data-shape="rect"]')); await sleep(400); ok('A design half made is not on air yet', (last().slide.layers || []).length === n1);
   click($('shEdDone')); await sleep(400); ok('...it is once you are done', last().slide.layers.length === n1 + 1, last().slide.layers.length);
   click($('shEditBtn')); await sleep(40); key('F2'); await sleep(200); ok('F2 takes the slide down from here', !last().slide, last().slide); ok('...and the editor stays', editing());
   T.go('pa', 0); await sleep(150); key('F1'); await sleep(200); ok('F1 clears everything from here', !last().slide);
@@ -138,7 +138,7 @@ const page = (ui) => boot({ 'pplt.shows.v1': DOC(), 'pplt.view.v1': '"shows"', '
   /* ---- changed under it ---- */
   { const d = JSON.parse(JSON.stringify(T.doc())); d.pres.find(p => p.id === 'pa').groups[0].slides.find(s => s.id === 'a1').text = 'from the other computer'; T.sync(d); await sleep(30);
     ok('Words changed on another computer show here', editing() && $('shEdTa').value === 'from the other computer', $('shEdTa').value); }
-  click($('shEdShape')); await sleep(340); const m = slide('a1').layers.length; T.undo(); await sleep(30); ok('An Undo from outside shows here at once', editing() && slide('a1').layers.length === m - 1 && all('#panels .elrow,.elrow').length === m - 1, [slide('a1').layers.length, all('.elrow').length]);
+  click($('shEdShape')); click(D.querySelector('.ed-shp [data-shape="rect"]')); await sleep(340); const m = slide('a1').layers.length; T.undo(); await sleep(30); ok('An Undo from outside shows here at once', editing() && slide('a1').layers.length === m - 1 && all('#panels .elrow,.elrow').length === m - 1, [slide('a1').layers.length, all('.elrow').length]);
   { // a picture imported onto a slide goes in the Media bin: slides are sent again with everything that goes up
     const Im = W.Image; W.Image = class { set src(v) { setTimeout(() => this.onload && this.onload(), 0); } get naturalWidth() { return 40; } get naturalHeight() { return 40; } };
     const id = slide('a1').layers.slice(-1)[0].id; let inp = null; for (const t of all('.elrow')) { click(t); await sleep(20); inp = all('#panels input[type=file]').find(n => /image/.test(n.accept || '')); if (inp) break; }
@@ -163,7 +163,7 @@ const page = (ui) => boot({ 'pplt.shows.v1': DOC(), 'pplt.view.v1': '"shows"', '
       words: (on) => click($('shEdBar').querySelector('[data-words="' + (on ? 1 : 0) + '"]')), box: (id) => all('#shEdWords textarea').find(t => t.dataset.slide === id), edit: async () => { click($('shEditBtn')); await until(() => $('shEdBar')); } }); };
 
   { // All the words: the keys that work on a layer have none to work on
-    const x = await open(), { T, key, slide, slides, box, D, W } = x; await x.edit(); x.click(x.$('shEdShape')); await until(() => (slide('a1').layers || []).length === 2); x.words(true); await sleep(20);
+    const x = await open(), { T, key, slide, slides, box, D, W } = x; await x.edit(); x.click(x.$('shEdShape')); x.click(x.D.querySelector('.ed-shp [data-shape="rect"]')); await until(() => (slide('a1').layers || []).length === 2); x.words(true); await sleep(20);
     box('a2').focus(); D.activeElement.blur(); const was = JSON.stringify(T.doc().pres); key('ArrowDown'); await sleep(420); const mid = JSON.stringify(T.doc().pres); key('Delete'); await sleep(420);
     ok('All the words: arrows and Delete away from the boxes change no slide', mid === was && JSON.stringify(T.doc().pres) === was && !slide('a2').layers, slides().map(s => (s.layers || []).length));
     x.type(box('a2'), 'verse two!'); D.activeElement.blur(); key('z', { ctrlKey: true }); await sleep(20); ok('...Ctrl+Z there takes back the last words typed, not a layer', slide('a2').text === 'verse two' && slide('a1').layers.length === 2 && !slide('a2').layers, slide('a2').text);
@@ -177,7 +177,7 @@ const page = (ui) => boot({ 'pplt.shows.v1': DOC(), 'pplt.view.v1': '"shows"', '
     type(box('a2'), 'p1\n\np2\n \n\n  p3\n\n\n', 14); await sleep(10); ok('Pasted with empty lines round it: only the parts with words are slides', slides().filter(s => /p\d/.test(s.text)).length === 3 && slides().filter(s => !s.text.trim()).length === 1, slides().map(s => s.text)); W.close(); }
 
   { // what goes on air, and when
-    const x = await open(), { T, slide, type, strip, air, $, click, W } = x; T.go('pa', 0); await until(() => air() && air().id === 'a1'); await x.edit(); strip('a1'); click($('shEdShape')); await until(() => (slide('a1').layers || []).length === 2);
+    const x = await open(), { T, slide, type, strip, air, $, click, W } = x; T.go('pa', 0); await until(() => air() && air().id === 'a1'); await x.edit(); strip('a1'); click($('shEdShape')); click($('shEdShape').ownerDocument.querySelector('.ed-shp [data-shape="rect"]')); await until(() => (slide('a1').layers || []).length === 2);
     type($('shEdTa'), 'verse one, fixed'); await until(() => air().text === 'verse one, fixed'); ok('Words fixed while designing go on air, the half-made design does not', air().text === 'verse one, fixed' && !air().layers, air().layers);
     strip('a2'); await until(() => air().layers); ok('...it does when you go to another slide', (air().layers || []).length === 2 && $('shEdBar'));
     strip('a1'); click($('shEdReset')); await sleep(500); ok('"Use the theme again" waits too', (air().layers || []).length === 2 && !slide('a1').layers); click($('shEdDone')); await until(() => !air().layers); ok('...until Done', !air().layers && air().text === 'verse one, fixed');
@@ -193,16 +193,16 @@ const page = (ui) => boot({ 'pplt.shows.v1': DOC(), 'pplt.view.v1': '"shows"', '
     ok('...nothing at all where there is no reference', !draw('just words', [r]).length && !draw('just words', [mk('text', { part: 'ref' })]).length); ok('...and it stands back where the look carries the words', !draw('The Lord is my shepherd\nPsalm 23:1 (KJV)', [r], 'feed').length); W.close(); }
 
   { // the theme, and a change taken back
-    const x = await open(), { T, slide, click, $, key, D, strip, W } = x; await x.edit(); const d = JSON.parse(JSON.stringify(T.doc())); d.themes[0].color = '#00FF00'; T.sync(d); await sleep(40); click($('shEdShape')); await until(() => slide('a1').layers);
+    const x = await open(), { T, slide, click, $, key, D, strip, W } = x; await x.edit(); const d = JSON.parse(JSON.stringify(T.doc())); d.themes[0].color = '#00FF00'; T.sync(d); await sleep(40); click($('shEdShape')); click($('shEdShape').ownerDocument.querySelector('.ed-shp [data-shape="rect"]')); await until(() => slide('a1').layers);
     ok('The theme changed meanwhile: a slide drawn in it takes its new look along', slide('a1').layers[0].style.text.color === '#00FF00', slide('a1').layers[0].style.text.color);
-    strip('a2'); await sleep(20); click($('shEdShape')); await until(() => slide('a2').layers); D.activeElement.blur(); key('z', { ctrlKey: true }); await until(() => !slide('a2').layers); ok('Everything on a slide undone: it is drawn in the theme again, and says so', !slide('a2').layers && /Drawn in the theme/.test($('shEdHow').textContent));
+    strip('a2'); await sleep(20); click($('shEdShape')); click($('shEdShape').ownerDocument.querySelector('.ed-shp [data-shape="rect"]')); await until(() => slide('a2').layers); D.activeElement.blur(); key('z', { ctrlKey: true }); await until(() => !slide('a2').layers); ok('Everything on a slide undone: it is drawn in the theme again, and says so', !slide('a2').layers && /Drawn in the theme/.test($('shEdHow').textContent));
     strip('c1'); await sleep(20); key('Delete'); await until(() => /theme again/.test(($('shToast') || {}).textContent)); ok('Its only layer deleted: the slide is drawn in the theme again, here too', !slide('c1').layers && x.all('.elrow').length === 1, x.all('.elrow').length);
-    const b = $('shEdStrip').querySelector('[data-slide="c1"]'); key('Delete', {}, b); await sleep(20); ok('Delete with a slide picked on the left takes the slide', !slide('c1') && /Slide deleted/.test($('shToast').textContent)); click($('shEdShape')); await until(() => !$('shToast')); ok('...its message goes with the next change, so its Undo takes back nothing else', !$('shToast')); W.close(); }
+    const b = $('shEdStrip').querySelector('[data-slide="c1"]'); key('Delete', {}, b); await sleep(20); ok('Delete with a slide picked on the left takes the slide', !slide('c1') && /Slide deleted/.test($('shToast').textContent)); click($('shEdShape')); click($('shEdShape').ownerDocument.querySelector('.ed-shp [data-shape="rect"]')); await until(() => !$('shToast')); ok('...its message goes with the next change, so its Undo takes back nothing else', !$('shToast')); W.close(); }
 
   { // F3, F4, F6, F7; joining what is on air; the order of layers; the last moment
     const x = await open(), { T, slide, click, $, key, air, all, box, slides, W, posts } = x; T.go('pa', 1); await until(() => air() && air().id === 'a2'); await x.edit(); const n = posts.length; ok('F3 works from here', key('F3').defaultPrevented && posts.length > n);
     x.words(true); await sleep(10); const t = box('a2'); t.focus(); t.setSelectionRange(0, 0); key('Backspace', {}, t); await until(() => /line two\nverse two/.test(air().text)); ok('The slide on air joined into the one above: the joined slide is what is up', slides().length === 2 && air().id === 'a1' && /verse two$/.test(air().text), air()); x.words(false); await sleep(10); $('shEdTa').blur();
-    click($('shEdShape')); click($('shEdMore')); await sleep(20); click(all('#panels button').find(b => /Name\/title/.test(b.textContent))); await until(() => (slide('a1').layers || []).length === 3); const L = slide('a1').layers; ok('A layer from More goes in front of what is there', L[2].type === 'name' && L[2].layer > L[1].layer && L[1].layer > L[0].layer, L.map(l => l.name + '@' + l.layer));
+    click($('shEdShape')); click($('shEdShape').ownerDocument.querySelector('.ed-shp [data-shape="rect"]')); click($('shEdMore')); await sleep(20); click(all('#panels button').find(b => /Name\/title/.test(b.textContent))); await until(() => (slide('a1').layers || []).length === 3); const L = slide('a1').layers; ok('A layer from More goes in front of what is there', L[2].type === 'name' && L[2].layer > L[1].layer && L[1].layer > L[0].layer, L.map(l => l.name + '@' + l.layer));
     const out = W.eval('showLayersFor')({ slide: { id: 'q', text: 'x', theme: '', layers: [Object.assign({}, L[0], { layer: -900 }), Object.assign({}, L[1], { layer: 300 }), Object.assign({}, L[2], { layer: 5 })] }, themes: {} }, W.eval('normScreen')({ id: 'p', show: { slides: 'theme' } }), 'shows', { elements: [] }).map(e => e.layer); ok('...and on screen they keep that order, together', out[0] < out[2] && out[2] < out[1] && out[1] - out[0] < 100, out);
     click($('shEdText')); W.dispatchEvent(new W.Event('pagehide')); ok('A change made just before the page closes is kept', JSON.parse(W.localStorage.getItem('pplt.shows.v1')).pres[0].groups[0].slides[0].layers.length === 4); W.close(); }
 

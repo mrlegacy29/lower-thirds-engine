@@ -954,6 +954,43 @@ In the transition picker, **Words** says whether a slide's words change all at o
 by letter, or the underlined words last; the slider next to it is the time from one to the next. With **Cut** they are
 typed out, like a typewriter. A layer has the same under **Motion**: **Words come**.
 
+### Shapes, lines and drawing on a slide
+
+Open a slide with **Edit**, then **Shape**: a rectangle, a pill, a circle, triangles, a diamond, a polygon, a star,
+arrows, a line, or **Drawn by hand**. By hand: click for each corner, or press and drag for a curve; click the
+first point to close it, or double-click to leave it open. A shape's own settings (points, how deep, how round)
+are under **Style**; **Change its points** lets you drag every corner.
+
+- **A blend** can have up to eight colors, straight across or out from a point (**Gradient fill**).
+- **What is behind it** blurs, darkens, lightens, turns gray or inverts what a layer stands in front of. Good under
+  words on a busy video.
+- **Soft edges** fade a layer out, **Border style** makes its border dashed or dotted.
+- **Letters filled with** a blend, a picture, a video, or **what is behind the box**: letters cut out of it. Words with a
+  video in them, or cut out, fade in; they don't come letter by letter.
+
+### Lining things up on a slide
+
+Pick several layers with Shift+click, or drag a box round them on the slide. Moving, sizing, turning and any setting
+on the right then goes to all of them, and one Undo takes it back.
+
+- **Arrange**: line up edges or centers, the same gap between each, the same size, turn and flip, in front or
+  behind, group and lock. One layer by itself lines up with the slide.
+- **View**: zoom, rulers, a grid and guides. Drag a guide out of a ruler, or use **Add a guide**. This is only how you look at
+  the slide on this computer; it never shows on a screen.
+- Type a place, a size or a turn in the boxes under the layer's name. A layer may hang over the edge of the slide.
+
+| Keys | |
+|---|---|
+| Ctrl+A | pick everything |
+| Ctrl+C, Ctrl+V, Ctrl+D | copy, paste (onto another slide too), duplicate |
+| Ctrl+G, Ctrl+Shift+G | group, ungroup |
+| Ctrl+] and Ctrl+[ | in front, behind |
+| Arrow keys | move a little; with Shift, more |
+| Ctrl and the wheel, Ctrl+0 | zoom, and back to the whole slide |
+| Space and drag | move around when zoomed in |
+
+On a Mac it is the Command key instead of Ctrl.
+
 ### Timelines: slides that follow a song or a recording
 
 For a song that plays from a track, or a reading with music: go through the slides once while it

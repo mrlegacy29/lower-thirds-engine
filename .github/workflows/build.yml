@@ -113,7 +113,8 @@ jobs:
       # npm runs predist:mac first: it fetches both Mac ffmpeg builds and joins them into one
       # universal file (tools/fetch-ffmpeg.js).
       - name: Build the Mac app (.dmg, Apple Silicon + Intel)
-        run: npm run dist:mac
+        # (a second try: GitHub's Macs sometimes cannot let go of the disk image they just made, "Resource busy")
+        run: npm run dist:mac || (sleep 30 && npm run dist:mac)
 
       - name: ProPresenter suite, with the Mac ffmpeg that ships
         run: node test/propresenter_export_test.js
