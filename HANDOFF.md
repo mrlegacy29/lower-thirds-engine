@@ -332,6 +332,20 @@ very first setup, on Windows. They are done. Don't follow them.
   **Timers**: `low` [{s, c}], the color with that much left. `timerInk` says which; a page uses it for a clock and for words that
   are only a timer (`inkOf`).
   **New steps**: `tset` (a timer to a length, or more or less), `timer` with id `*` (every one), `list` (a playlist), `tr` (the play controls).
+- **1.65.0: the other things in the room, and keys of the operator's own (round 5, second part).** `lt.html` and `relay.js`.
+  **Equipment** is a part of the library (`gear`, `normGear`): kind, name, address, and commands (`cmds`, `normGearCmd`). `GEAR_READY` has
+  the ones every one of a kind can do; their ids begin with `_`. A step is {do:"gear", id, cmd}; a button's action is `gear/<id>:<cmd>`.
+  `gearMsg` turns a command into what is sent; nothing else knows the languages (Art-Net, sACN, VISCA, PJLink, HyperDeck, RossTalk,
+  iTach, OSC, MIDI, MMC, MSC). MIDI goes out from the page (`shGearMidi`; show control needs sysex); the rest is `POST /gear`,
+  `createGear` in relay.js, which knows only UDP, TCP, a web address, PJLink's password and lights. It is guarded as the ATEM's
+  part is (`proxyAllowed`). Lights are kept lit: all 512 channels again every 800 ms, every 25 ms while they fade.
+  Which computers send is each one's own (`shUI.gear`, on where the first was added). A slide on another one says nothing. A
+  projector's password is in `pplt.gear.v1` on this computer, never in the library.
+  What fails is said for a click every time, for slides only the first time until it works again (`shGearSt`).
+  A kind this version doesn't know is kept whole. To add a kind: `SH_GEARS`, `normGearCmd`, `gearMsg`, `gearSay`, and `form` in `shGearDialog`.
+  **Keys**: `pplt.keys.v1` {map: {"Ctrl+Alt+K": action}}, this computer's own. `shKeyOf` names a key by its place when a modifier
+  changes what it types. `shKeyNo` says why one can't be taken. The listener is on the window, so it comes before the page's own.
+  Tests: `shows_equipment_test`, with pretend equipment on this computer. Never tried on real lights, a camera or a projector.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

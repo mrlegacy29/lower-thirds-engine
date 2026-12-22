@@ -1114,6 +1114,36 @@ service, the slides in the lobby at half past eight, everything off at noon.
 - New things a macro, a slide or the calendar can do: start a playlist, set a timer or give it more time, every timer at
   once, and the play controls (pause the video, go to the last 30 seconds).
 
+### Lights, cameras, projectors and other equipment
+
+**Remote**, **Equipment** is the list of the other things in the room this app can run. Press **Add** and choose what it is:
+
+| What | What it can do |
+|---|---|
+| Stage lights | Scenes you make: channels and how bright, or a color, with a fade. Art-Net or sACN, to the lights, a DMX box or the desk |
+| PTZ camera | Goes to a position saved on its own remote; home, on, off (VISCA over the network, port 1259, or Sony's) |
+| Projector or TV | On, off, blank, and which input (PJLink) |
+| HyperDeck recorder | Record, stop, play |
+| MIDI | Notes, controls, programs, machine control, show control |
+| OSC | Any message: QLab, a sound desk, a lighting program |
+| Ross switcher, relay box | GPI and custom controls; relays that open and close |
+| Web address, network message | Anything else that is run over the network |
+
+- Type its address, make a command, and press **Try it**. The dot beside its name is green when the last one arrived.
+- Then use it: on a slide (the dots beside the command, **Put it on the selected slide**), in a macro, on the calendar, from
+  a Stream Deck, a MIDI pad or a key. A slide can turn the lights blue and the camera to the pulpit as it goes up.
+- The list is the same on every computer. Only the one with **This computer controls it** on sends anything, so nothing is
+  done twice. It is turned on where the first one was added.
+- Lights: give this app a universe of its own at the desk. **Give them back to the desk** stops sending.
+- A projector has to have network control switched on in its own menu, and often stays reachable only in network standby.
+
+### Keys of your own
+
+**Remote**, **Keys**: press **Set a key** beside anything a button can do, then the key, with Ctrl, Alt or Shift if you like.
+It works on every page of the app, on this computer. A letter or a number on its own waits while you type. Keys the app
+uses (F1 to F4, F6, F7, Ctrl+C and the like) can't be taken. Yours are also in the list of shortcuts (press **?**). Right-click a
+macro, prop, message, timer or sound and choose **Key, button or pedal** to go straight to it.
+
 ### Timelines: slides that follow a song or a recording
 
 For a song that plays from a track, or a reading with music: go through the slides once while it

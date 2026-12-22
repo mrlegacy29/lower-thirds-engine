@@ -997,6 +997,83 @@ function createAtem(o) {
   return { handle, info, wake() { load(); if (set.on && st === "off" && !shut) { st = "opening"; open(); } }, close() { shut = true; clearTimeout(tTell); drop(); } };
 }
 
+/* OTHER EQUIPMENT: what a slide, a macro or a button sends to the other things in the room. The
+   console (lt.html, shGear) knows what each one understands and makes the message; a browser can't
+   speak UDP or plain TCP, and can't keep lights lit, so that is done here, to the address typed there:
+     POST /gear {do:"udp",host,port,data:[base64,...]}        each sent, a moment apart
+                {do:"tcp",host,port,data,hello,answer}        hello: it speaks first; answer: wait for a line back; gap: ms between two
+                {do:"pj",host,port,data,pw}                   a projector (PJLink), which may want a password
+                {do:"http",url,method,body}
+                {do:"dmx",k,proto,host,uni,set:[[channel,value],...],ms}   and {do:"dmxoff",k}
+   The answer is {ok:true,text} or {ok:false,error}, in words for the operator.
+   Lights: Art-Net (UDP 6454) and streaming ACN, E1.31 (UDP 5568). A light node goes dark, or back to
+   the desk, when it hears nothing for a few seconds, so what was sent last is sent again, all of the
+   universe each time. A change fades from what the channels have now.
+   o: gearPorts {artnet,sacn} for the tests */
+const gearHost = (h) => { h = String(h || ""); return h.length <= 253 && /^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*$/.test(h) ? h : ""; };
+const gearPort = (p) => Number.isInteger(p) && p > 0 && p < 65536 ? p : 0;
+function artnetPacket(uni, seq, d) { const b = Buffer.alloc(18 + 512); b.write("Art-Net\0", 0, "latin1"); b.writeUInt16LE(0x5000, 8); b.writeUInt16BE(14, 10); b[12] = seq; b[14] = uni & 255; b[15] = (uni >> 8) & 127; b.writeUInt16BE(512, 16); Buffer.from(d).copy(b, 18); return b; }
+function sacnPacket(uni, seq, d, cid, end) {
+  const b = Buffer.alloc(638); b.writeUInt16BE(16, 0); b.write("ASC-E1.17\0\0\0", 4, "latin1"); b.writeUInt16BE(0x7000 | 622, 16); b.writeUInt32BE(4, 18); cid.copy(b, 22);
+  b.writeUInt16BE(0x7000 | 600, 38); b.writeUInt32BE(2, 40); b.write("Lower Thirds Engine", 44, "latin1"); b[108] = 100; b[111] = seq; b[112] = end ? 0x40 : 0; b.writeUInt16BE(uni, 113);
+  b.writeUInt16BE(0x7000 | 523, 115); b[117] = 2; b[118] = 0xa1; b.writeUInt16BE(1, 121); b.writeUInt16BE(513, 123); Buffer.from(d).copy(b, 126); return b;
+}
+function createGear(o) {
+  const dgram = require("dgram"), cr = require("crypto"), ports = Object.assign({ artnet: 6454, sacn: 5568 }, o.ports), WAIT = o.wait || 4000, STEP = 25, AGAIN = 800, lit = new Map(), cid = cr.randomBytes(16);
+  let sock = null, tick = null, shut = false; const say = (t) => Object.assign(new Error(t), { say: true });
+  const NET = { ECONNREFUSED: "It is there, but it refused: is the port right, and is remote control switched on in it?", ENOTFOUND: "There is nothing with that name on the network.", EAI_AGAIN: "There is nothing with that name on the network.", EHOSTUNREACH: "It can't be reached. Is it on, and on this network?", EHOSTDOWN: "It can't be reached. Is it on, and on this network?", ENETUNREACH: "This computer isn't on that network.", EADDRNOTAVAIL: "This computer isn't on that network.", ENETDOWN: "This computer isn't on a network.", ECONNRESET: "It hung up.", EPIPE: "It hung up.", ETIMEDOUT: "It didn't answer.", EACCES: "This computer's firewall doesn't let it out.", EPERM: "This computer's firewall doesn't let it out." };
+  const words = (e) => (e && e.say ? e.message : (e && NET[e.code]) || "It couldn't be sent" + (e && e.code ? " (" + e.code + ")" : "") + ".");
+  const plain = (b) => b.toString("latin1").replace(/[^\x20-\x7e]+/g, " ").trim().slice(0, 200);
+  // one socket for everything that goes out over UDP. It may send to a whole network at once, which some boxes want
+  function udp() { return new Promise((ok, no) => { if (sock) return ok(sock); const s = dgram.createSocket("udp4"); let up = false; s.on("error", (e) => { if (sock === s) sock = null; try { s.close(); } catch (x) {} if (!up) no(e); }); s.on("message", () => {});
+    s.bind(0, () => { up = true; if (shut) { try { s.close(); } catch (x) {} return no(say("The app is closing.")); } if (sock) { try { s.close(); } catch (x) {} return ok(sock); } try { s.setBroadcast(true); s.setMulticastTTL(8); } catch (x) {} s.unref(); sock = s; ok(s); }); }); }
+  const put = (b, port, host) => udp().then((s) => new Promise((ok, no) => s.send(b, port, host, (e) => (e ? no(e) : ok()))));
+  const later = (ms) => new Promise((r) => setTimeout(r, ms));
+  // connects, says its piece and hangs up. talk(what came so far): what to send now, or null for "wait for more"; true ends it
+  function tcp(host, port, talk) { return new Promise((ok, no) => { let got = Buffer.alloc(0), over = false; const s = net.connect({ host, port }), t = setTimeout(() => end(say(s.connecting ? "It didn't answer. Is it on, and is the address right?" : "It let us in, but said nothing back.")), WAIT);
+    function end(e) { if (over) return; over = true; clearTimeout(t); if (e) { s.destroy(); no(e); } else { s.end(); setTimeout(() => s.destroy(), 300).unref(); ok(plain(got)); } }
+    let held = false; const go = () => { if (over || held) return; let a; try { a = talk(got); } catch (e) { return end(e); } if (a === true) return end(); if (!a) return; got = Buffer.alloc(0); const put = () => { held = false; if (!over) s.write(a.data || a, () => go()); }; if (a.after) { held = true; setTimeout(put, a.after); } else put(); };
+    s.setNoDelay(true); s.on("connect", go); s.on("data", (d) => { got = Buffer.concat([got, d]).subarray(-8192); go(); }); s.on("error", end); s.on("close", () => end(say("It hung up."))); }); }
+  const line = (b) => /[\r\n]/.test(b.toString("latin1"));
+  function web(q) { return new Promise((ok, no) => { let u; try { u = new url.URL(q.url); } catch (e) { return no(say("That isn't a web address.")); } if (!/^https?:$/.test(u.protocol) || u.username || u.password) return no(say("That isn't a web address."));
+    const m = /^(GET|POST|PUT)$/.test(q.method) ? q.method : "GET", body = m === "GET" ? "" : String(q.body || ""), h = { "User-Agent": "LowerThirdsEngine" }; if (m !== "GET") { h["Content-Length"] = Buffer.byteLength(body); h["Content-Type"] = /^\s*[[{]/.test(body) ? "application/json" : /^[^\s=&]+=/.test(body) ? "application/x-www-form-urlencoded" : "text/plain; charset=utf-8"; }
+    const r = (u.protocol === "https:" ? require("https") : http).request(u, { method: m, headers: h, timeout: WAIT }, (a) => { const code = a.statusCode || 0; let n = 0, t = ""; a.on("data", (d) => { n += d.length; if (n < 2000) t += d; }); const end = () => { clearTimeout(all); if (code >= 200 && code < 400) ok(plain(Buffer.from(t, "utf8")) || "Done"); else no(say("It answered " + code + (code === 401 || code === 403 ? ": it wants a sign-in." : code === 404 ? ": it has no such address." : "."))); }; a.on("end", end); a.on("error", end); });
+    const all = setTimeout(() => r.destroy(say("It didn't answer.")), WAIT + 500); r.on("timeout", () => r.destroy(say("It didn't answer."))); r.on("error", (e) => { clearTimeout(all); no(e); }); r.end(body); }); }
+  /* ---- lights ---- */
+  const at = (u, now) => { const f = u.from && now < u.t0 + u.ms ? Math.max(0, (now - u.t0) / u.ms) : 1; if (f >= 1) { u.from = null; return u.to; } const d = Buffer.alloc(512); for (let i = 0; i < 512; i++) d[i] = Math.round(u.from[i] + (u.to[i] - u.from[i]) * f); return d; };
+  const goes = (u) => (u.proto === "sacn" ? [ports.sacn, u.host || "239.255." + (u.uni >> 8) + "." + (u.uni & 255)] : [ports.artnet, u.host || "255.255.255.255"]);
+  function light(u, d, end) { u.seq = u.seq >= 255 ? 1 : u.seq + 1; u.sent = Date.now(); const [port, host] = goes(u); return put(u.proto === "sacn" ? sacnPacket(u.uni, u.seq, d, cid, end) : artnetPacket(u.uni, u.seq, d), port, host).then(() => { u.err = ""; }, (e) => { u.err = words(e); throw e; }); }
+  function beat() { const now = Date.now(); lit.forEach((u) => { const moving = !!u.from; if (moving || now - u.sent >= AGAIN) light(u, at(u, now)).catch(() => {}); }); const fast = [...lit.values()].some((u) => u.from); clearTimeout(tick); tick = lit.size && !shut ? setTimeout(beat, fast ? STEP : 200) : null; if (tick) tick.unref(); }
+  function dmx(q) {
+    const proto = q.proto === "sacn" ? "sacn" : "artnet", host = q.host ? gearHost(q.host) : "", uni = Number(q.uni); if (q.host && !host) throw say("That isn't an address."); if (!Number.isInteger(uni) || uni < (proto === "sacn" ? 1 : 0) || uni > (proto === "sacn" ? 63999 : 32767)) throw say("There is no such universe.");
+    const k = String(q.k || "").slice(0, 80), key = [proto, host, uni].join("|"); let u = lit.get(k); if (u && u.key !== key) { lit.delete(k); u = null; } if (!u) { u = { key, proto, host, uni, seq: 0, sent: 0, err: "", to: Buffer.alloc(512), from: null, t0: 0, ms: 0 }; if (lit.size >= 32) throw say("That is too many sets of lights."); lit.set(k, u); }
+    const now = Date.now(), was = Buffer.from(at(u, now)), to = Buffer.from(u.to), ms = Math.max(0, Math.min(600000, Number(q.ms) || 0)); if (q.dark) to.fill(0); (Array.isArray(q.set) ? q.set : []).slice(0, 512).forEach((x) => { const c = Number(x && x[0]), v = Number(x && x[1]); if (Number.isInteger(c) && c >= 1 && c <= 512 && v >= 0 && v <= 255) to[c - 1] = Math.round(v); });
+    u.to = to; u.from = ms ? was : null; u.t0 = now; u.ms = ms; return light(u, at(u, now)).then(() => { beat(); return "Done"; }, (e) => { beat(); throw e; });
+  }
+  // the lights are the desk's again: for sACN it is said (three times, as the standard has it), Art-Net has no word for it
+  function dark(k) { const u = lit.get(String(k || "")); if (!u) return Promise.resolve("Done"); lit.delete(String(k)); const d = u.to; return u.proto === "sacn" ? light(u, d, true).then(() => light(u, d, true)).then(() => light(u, d, true)).then(() => "Done") : Promise.resolve("Done"); }
+  function run(q) {
+    if (q.do === "dmx") return dmx(q); if (q.do === "dmxoff") return dark(q.k); if (q.do === "http") return web(q);
+    const host = gearHost(q.host), port = gearPort(q.port); if (!host) throw say("It has no address yet."); if (!port) throw say("It has no port yet.");
+    const data = (Array.isArray(q.data) ? q.data : [q.data]).slice(0, 8).map((d) => Buffer.from(String(d || ""), "base64")).filter((b) => b.length); if (!data.length) throw say("There is nothing to send.");
+    if (q.do === "udp") return data.reduce((p, b, i) => p.then(() => (i ? later(40) : null)).then(() => put(b, port, host)), Promise.resolve()).then(() => "Sent");
+    if (q.do === "tcp") { let i = q.hello ? -1 : 0; return tcp(host, port, (got) => { if (i < 0) { if (!line(got)) return null; i = 0; } else if (i > 0 && q.answer && !line(got)) return null; if (i > 0 && q.answer && /^\s*(1\d\d |ERR)/i.test(got.toString("latin1"))) throw say("It said: " + plain(got)); if (i >= data.length) return true; const d = data[i++]; return i > 1 && q.gap ? { after: Math.min(2000, Number(q.gap) || 0), data: d } : d; }); }
+    if (q.do === "pj") { let sent = false; return tcp(host, port, (got) => { if (!line(got)) return null; const t = got.toString("latin1"); if (sent) { if (/ERRA/i.test(t)) throw say("The password isn't right."); const e = /=ERR(\d)/i.exec(t); if (e) throw say({ 1: "It can't do that.", 2: "It has no such input.", 3: "It can't do that now: it may still be warming up or cooling down.", 4: "It says something is wrong with it." }[e[1]] || "It said no."); return true; }
+        const m = /PJLINK (\d)(?: ([0-9a-f]+))?/i.exec(t); if (!m) throw say("What answered isn't a PJLink projector."); if (m[1] === "1" && !q.pw) throw say("It wants a password. Type it in the Equipment window."); sent = true; return Buffer.concat([Buffer.from(m[1] === "1" ? cr.createHash("md5").update(m[2] + String(q.pw)).digest("hex") : ""), data[0]]); }); }
+    throw say("There is no such thing to do.");
+  }
+  function handle(req, res, p, gate) {
+    if (p !== "/gear") return false; const json = (code, obj) => { if (res.writableEnded) return true; gate.cors(res, req); res.writeHead(code, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); return true; };
+    if (!gate.allowed(req)) { req.resume(); gate.deny(res, "cross-origin use of the equipment"); return true; }
+    if (req.method !== "POST") return json(405, { ok: false, error: "no such thing" });
+    const parts = []; let n = 0; req.on("data", (c) => { n += c.length; if (n <= 65536) parts.push(c); });
+    req.on("end", () => { let q = null; try { q = n > 65536 ? null : JSON.parse(Buffer.concat(parts).toString("utf8")); } catch (e) {} if (!q || typeof q !== "object") return json(400, { ok: false, error: "bad json" });
+      Promise.resolve().then(() => run(q)).then((text) => json(200, { ok: true, text: text || "" }), (e) => json(200, { ok: false, error: words(e) })); });
+    return true;
+  }
+  return { handle, run, close() { shut = true; clearTimeout(tick); lit.clear(); if (sock) { try { sock.close(); } catch (e) {} sock = null; } } };
+}
+
 /* WINDOWS OF OTHER PROGRAMS as a live input, "input:win:<id>": a call in Zoom, Teams or FaceTime,
    a phone mirrored to this computer. The installed app (wins.js, here as o.desk) lists the
    windows that are open and keeps a hidden page of ours looking at the one that is wanted: that
@@ -1165,6 +1242,7 @@ function createServer(htmlFile, opts) {
   const planning = createPlanning({ file: opts.planningFile || path.join(path.dirname(bin.dir), "planning.json"), url: opts.planningUrl, second: opts.planningSecond });
   const wins = createWins({ file: opts.winsFile || path.join(path.dirname(bin.dir), "windows.json"), desk: opts.desk, port: () => { const a = server.address(); return (a && a.port) || 0; }, consoles: () => [...sseClients].filter((c) => c._role === "console"),
     look: opts.winLook, idle: opts.winIdle, hold: opts.winHold, first: opts.winFirst, dead: opts.winDead, still: opts.winStill });
+  const gear = createGear({ ports: opts.gearPorts, wait: opts.gearWait });
   const atem = createAtem({ file: opts.atemFile || path.join(path.dirname(bin.dir), "atem.json"), port: opts.atemPort, silent: opts.atemSilent, again: opts.atemAgain, first: opts.atemFirst, host: () => remote.host(), consoles: () => [...sseClients].filter((c) => c._role === "console") });
   const online = createOnline({ file: opts.bibleKeysFile || path.join(path.dirname(bin.dir), "bible-keys.json"), esvUrl: opts.esvUrl, apiUrl: opts.apiBibleUrl, fumsUrl: opts.fumsUrl, quiet: opts.bibleQuiet, whole: opts.bibleWhole, taken: () => bibles.list().map((b) => b.id) });
   const bibles = createBibles({ packRoot: PACK_ROOT, dir: opts.biblesDir || path.join(path.dirname(bin.dir), "bibles"), url: opts.biblesUrl, more: () => online.list() });
@@ -1758,6 +1836,7 @@ function createServer(htmlFile, opts) {
     if (own) cors(res, req);
     if (bin.handle(req, res, u, { cors, deny, read: own ? () => true : proxyAllowed, write: proxyAllowed })) return;
     if (atem.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
+    if (gear.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     if (online.handle(req, res, p, u.query, { cors, deny, allowed: proxyAllowed })) return;
     if (bibles.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     if (planning.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
@@ -1793,7 +1872,7 @@ function createServer(htmlFile, opts) {
   server.on("close", () => bin.close());
   // the network goes first, and at once: it must never outlive the app
   const close = server.close.bind(server);
-  server.close = (cb) => { remote.close(); buttons.close(); atem.close(); wins.close(); return close(cb); };
+  server.close = (cb) => { remote.close(); buttons.close(); atem.close(); gear.close(); wins.close(); return close(cb); };
   server.remote = remote;
   return server;
 
