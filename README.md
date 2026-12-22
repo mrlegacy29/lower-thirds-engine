@@ -584,6 +584,8 @@ lobby TV, a stage screen, SDI. Click one to change it. What you change is on it 
   usual), *Full screen everywhere*, *Lower third everywhere*, *Announcements only in the room* and
   *Stream only*. **Save as a new one** keeps what they all show now under a name of your own. They
   are also at the top of the **Looks** tab, with a right-click on **Screens**, and as a step in a macro.
+  SDI and a second OBS source count as the stream. If a ready-made one replaced a mix you had set by
+  hand, **Put my mix back** undoes it.
 - **For one screen**: lower thirds, slides (in the look's own lower third, or full screen in a
   theme), backgrounds, announcements, props and messages, each on or off. So a logo can be on the
   stream and not in the room. **Go black** empties that one screen until you bring it back.
@@ -597,7 +599,9 @@ lobby TV, a stage screen, SDI. Click one to change it. What you change is on it 
 screen**, then choose its display. It has the words now and the words coming next, and if you want
 them the slide's notes, the song and its group, the time of day and a timer. **Singers**, **Speaker**
 and **Timer only** set it up in one click, and the size of the words is yours. It follows
-ProPresenter's slides too. In the **Stage** tab, **Message to the platform** puts a line in red at its foot
+ProPresenter's slides too. *Next* is whatever goes up at your next press: the slide waiting on Preview,
+or the one after the slide on air. An announcement over a song doesn't change it: the platform keeps the
+song's words and what follows. In the **Stage** tab, **Message to the platform** puts a line in red at its foot
 ("Two minutes left") that nobody else sees. F1 leaves it there: take it down with the same button.
 
 The library is shared by Cloud sync; screens and their looks stay on each computer.

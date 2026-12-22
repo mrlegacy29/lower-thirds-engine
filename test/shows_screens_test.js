@@ -28,7 +28,10 @@ function boot(seed, url, o) {
       w.fetch = (u, q) => { u = String(u); let j = {};
         if (/\/bin$/.test(u)) j = { files: [], dir: '/x' };
         if (/\/show$/.test(u) && q && q.method === 'POST') posts.push(JSON.parse(q.body));
-        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(j), text: () => Promise.resolve(JSON.stringify(j)) }); };
+        else if (/\/show$/.test(u) && o.show) j = o.show;
+        if (o.pp && /\/pp\?target=/.test(u)) { const a = o.pp(decodeURIComponent(u.split('target=')[1]).replace(/^http:\/\/[^/]+/, '')); return Promise.resolve({ ok: true, status: 200, headers: { get: () => '' }, json: () => Promise.resolve(a), text: () => Promise.resolve(JSON.stringify(a)) }); }
+        const res = { ok: true, status: 200, json: () => Promise.resolve(j), text: () => Promise.resolve(JSON.stringify(j)) };
+        return o.showDelay && /\/show$/.test(u) && !(q && q.method === 'POST') ? new Promise(r => setTimeout(() => r(res), o.showDelay)) : Promise.resolve(res); };
       if (url) { Object.defineProperty(w.HTMLElement.prototype, 'clientWidth', { get() { return 1920; } }); Object.defineProperty(w.HTMLElement.prototype, 'clientHeight', { get() { return 1080; } }); }
       w.Element.prototype.animate = function () { return { cancel() {}, finished: Promise.resolve() }; };
       w.HTMLMediaElement.prototype.play = () => Promise.resolve(); w.HTMLMediaElement.prototype.pause = () => {}; w.HTMLMediaElement.prototype.load = () => {};
@@ -81,7 +84,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   ok('A slide goes up: the stage is told what comes next, the notes and the name', (g => g && g.next.text === 'I once was lost' && g.notes === 'Watch Sarah' && g.pres === 'Amazing Grace')(last().stg), last().stg);
   T.step(1); await sleep(30); ok('...the next one along', last().stg.next.text === 'My chains are gone' && last().stg.notes === '', last().stg);
   T.step(1); await sleep(30); ok('...and nothing after the last', last().slide.text === 'My chains are gone' && last().stg.next === null, last().stg);
-  T.step(-1); await sleep(30); { const d = T.doc(); let c0 = posts.length; d.pres[0].groups[1].slides[0].text = 'Unending love'; T.set(d); await sleep(250); ok('The next slide\'s words are changed: the stage hears it by itself', posts.length > c0 && last().stg.next.text === 'Unending love', last().stg); }
+  T.step(-1); await sleep(30); { const d = T.doc(); let c0 = posts.length; d.pres[0].groups[1].slides[0].text = 'Unending love'; T.set(d); await sleep(320); ok('The next slide\'s words are changed: the stage hears it by itself', posts.length > c0 && last().stg.next.text === 'Unending love', last().stg); }
   $('shStMsg').value = 'Two minutes left'; $('shStMsg').dispatchEvent(new W.Event('input')); await sleep(320); ok('Typing a message to the platform shows nobody anything yet', !last().stg.msg);
   click($('shStGo')); await sleep(30); ok('Show on stage', last().stg.msg === 'Two minutes left' && $('shStGo').textContent === 'Take it down');
   ok('...and only there: no room or stream layer has it', !W.eval('showLayersFor')(last(), norm({ id: 'main' }), 'shows', { elements: [] }).some(x => /Two minutes/.test(json(x))) && !W.eval('showLayersFor')(last(), norm({ id: 'proj' }), 'shows', { elements: [] }).some(x => /Two minutes/.test(json(x))));
@@ -145,6 +148,51 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   /* ---- the pictures in the Screens window ---- */
   { const c = page({}, null), F = []; await sleep(400); c.W.ltShows.go('pa', 0); await sleep(30); const w = { closed: false }, got = c.W.ltLook(w, { pp: (...a) => F.push('pp'), next: () => F.push('next'), timers: () => F.push('timers') }); ok('A picture is handed what is on air by the page itself', got.show && got.show.slide.text === 'Amazing grace' && !!got.cfg);
     ok('...asking for pictures opens no connection', c.es.length <= 1, c.es.length); c.W.close(); }
+
+  /* ---- a service in progress ---- */
+  { // the console is opened again in the middle of a song, and the relay takes a moment to say what is on
+    const on = Object.assign({}, state({ src: 'shows', ev: 'slide', seq: 40, slide: { id: 's1', pres: 'pa', slide: 'a2', text: 'I once was lost', group: '', label: '', idx: 1 } }));
+    const c = boot({ 'pplt.shows.v1': DOC(), 'pplt.view.v1': 'shows', 'pplt.showsui.v1': {} }, null, { show: on, showDelay: 500 }); await sleep(420);
+    ok('Opened again mid-song with a stage screen: nothing is sent before what is on air is known', !c.posts.length, c.posts.map(x => x.ev + '/' + !!x.slide)); await sleep(700);
+    ok('...and nothing sent after it takes the song down', c.posts.every(x => x.slide && x.slide.text === 'I once was lost'), c.posts.map(x => x.ev + '/' + !!x.slide)); c.W.close(); }
+  { // Preview first: NEXT is what Take puts up; opening another song to look at it changes nothing
+    const c = page({}), X = c.W.ltShows, st = () => c.posts[c.posts.length - 1].stg.next || {}; await sleep(450);
+    X.go('pa', 0); await sleep(260); X.open('pb'); await sleep(300); ok('Another presentation is opened only to look at: NEXT stays with the song', st().text === 'I once was lost', st());
+    X.open('pa'); c.D.querySelectorAll('#shRun .seg button')[1].click(); await sleep(40); X.step(1); await sleep(300); ok('A slide waits on Preview: that is what comes next', st().text === 'I once was lost' && c.posts[c.posts.length - 1].slide.text === 'Amazing grace', st());
+    X.take(); await sleep(300); ok('...and after Take, the one after it', st().text === 'My chains are gone', st()); c.W.close(); }
+  { const d = DOC({ timers: [] }), c = page({}, d), X = c.W.ltShows, n = () => c.posts.length, end = () => c.posts[n() - 1].stg; await sleep(450); X.go('pa', 0); await sleep(40);
+    X.go('pb', 0); await sleep(260); ok('An announcement over a song: the platform still has the song, and what follows in it', end().next.text === 'I once was lost' && end().pres === 'Amazing Grace', end());
+    const from = n(); for (let i = 0; i < 30; i++) { const e = X.doc(); e.pres[0].groups[0].slides[1].text = 'I once was lost' + 'x'.repeat(i + 1); X.set(e); await sleep(40); } const mid = n() - from; await sleep(600);
+    ok('The next slide is being typed: told once it pauses, not at every key', mid <= 2 && end().next.text === 'I once was lost' + 'x'.repeat(30), [mid, end().next]); c.W.close(); }
+  { // the platform's message doesn't come back when the app is started again days later
+    const c = page({ stm: { on: true, text: 'Two minutes left' } }); await sleep(900); ok('The app is started again: an old message to the platform stays down', c.posts.length > 0 && c.posts.every(x => !x.stg || !x.stg.msg), c.posts.map(x => x.stg && x.stg.msg)); c.W.close(); }
+
+  /* ---- ProPresenter on the stage: what it shows changes in one go, and F2 takes it down ---- */
+  { let at = 1; const pp = (t) => t === '/v1/status/slide' ? { current: { text: 'Line ' + at, notes: 'note ' + at }, next: { text: 'Line ' + (at + 1) } } : t === '/v1/status/layers' ? { slide: true, media: true } : {};
+    const cfg = (x) => Object.assign({ elements: [], conn: { host: '10.0.0.9', port: 1025, pollMs: 60 } }, x), o = boot({}, 'http://localhost:7777/output?screen=stg', { pp }); await sleep(60);
+    o.es[0].onmessage({ data: JSON.stringify({ type: 'program', cfg: cfg() }) }); o.es[0].onmessage({ data: JSON.stringify({ type: 'show', state: state({ src: 'pp', stg: { next: null, pres: '', notes: '', timer: '', msg: '' } }) }) }); await sleep(500);
+    const t0 = seen(o.D);
+    ok('ProPresenter\'s slide, the next one and its notes are on the stage', /Line 1/.test(t0) && /Line 2/.test(t0) && /note 1/.test(t0), t0);
+    const mixed = []; at = 2; for (let i = 0; i < 60; i++) { await sleep(8); const t = seen(o.D); if (/Line 1/.test(t) && /Line 3/.test(t) || /note 2/.test(t) && /Line 1/.test(t)) mixed.push(t); }
+    ok('...and change together, never the next one before the slide', !mixed.length && /Line 2/.test(seen(o.D)) && /Line 3/.test(seen(o.D)), mixed[0] || seen(o.D));
+    o.es[0].onmessage({ data: JSON.stringify({ type: 'program', cfg: cfg({ _clearLive: { n: Date.now(), kind: 'slide' } }) }) }); await sleep(500); const t2 = seen(o.D);
+    ok('F2 takes ProPresenter\'s slide off the stage as well, though ProPresenter still has it', !/Line 2/.test(t2) && !/note/.test(t2), t2); o.W.close(); }
+
+  /* ---- screen looks and switches, checked again ---- */
+  { const c = page({}, DOC({ screens: [{ id: 'main' }, { id: 'sdi1', name: 'SDI', kind: 'sdi', dest: { device: 'x' } }, { id: 'obs2', name: 'Side', kind: 'obs' }, { id: 'proj', name: 'Projector', kind: 'display', dest: { display: '7' } }, { id: 'stg', name: 'Stage', kind: 'display', dest: { display: '1' }, role: 'stage', stage: STAGE() }] }), { desktop: true }), X = c.W.ltShows, S2 = (id) => X.doc().screens.find(s => s.id === id), say = () => (c.D.getElementById('shToast') || {}).textContent || ''; await sleep(450);
+    X.slook('r:stream'); await sleep(20); ok('"Stream only" leaves SDI and a second OBS source on: they are the stream', !S2('sdi1').dark && !S2('obs2').dark && S2('proj').dark === true, X.doc().screens.map(s => s.id + ':' + !!s.dark));
+    X.slook('r:usual'); const e = X.doc(); e.screens.forEach(s => { if (s.id !== 'stg') { s.show.props = false; } }); X.set(e); await sleep(20);
+    const mix = json(X.doc().screens); X.slook('r:full'); await sleep(40); ok('A mix of your own is replaced by a ready-made look: the page says so', /mix/.test(say()), say());
+    const bk = [...c.D.querySelectorAll('#shToast button')].find(b => /Put it back/.test(b.textContent)); bk && bk.click(); await sleep(30); ok('...and Put it back puts it back', !!bk && json(X.doc().screens) === mix);
+    X.screens(); await sleep(80); const add = c.D.getElementById('shSlkAdd'); add.click(); await sleep(40); const inp = [...c.D.querySelectorAll('.lt-ask')].pop().querySelector('input'); inp.value = 'Baptism'; const go = [...[...c.D.querySelectorAll('.lt-ask')].pop().querySelectorAll('button')].find(b => /Save|OK|Add/.test(b.textContent)); go.click(); await sleep(900);
+    const disk = () => (JSON.parse(c.W.localStorage.getItem('pplt.shows.v1')).slooks || []).map(l => l.name); ok('A screen look you save is on the disk at once', disk().join() === 'Baptism', disk());
+    c.W.close(); }
+  { const c = page({}, null, { desktop: true }), X = c.W.ltShows, b = () => c.D.getElementById('shRoomBtn'); await sleep(450); b().click(); await sleep(40); X.slook('r:stream'); await sleep(60); ok('The Room switch says when what is open is black', /black/.test(b().title) && b().classList.contains('part'), b().title);
+    X.screens(); await sleep(60); const pic = [...c.D.querySelectorAll('.sh-dlg button')].find(b => /Projector/.test(b.textContent + b.title)); pic && pic.click(); await sleep(40); const k = [...c.D.querySelectorAll('.sh-dlg select')].find(s => [...s.options].some(o => o.value === 'sdi')); k.value = [...k.options].map(o => o.value).find(v => v !== 'display' && v !== 'sdi' && v !== 'obs') || 'obs'; k.onchange(); await sleep(40);
+    ok('An open display given another job: its window is closed', c.disp.some(x => /^close proj/.test(x)) && !X.doc().screens.find(s => s.id === 'proj').on, c.disp);
+    const key = () => c.D.dispatchEvent(new c.W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })), n = () => c.D.querySelectorAll('.lt-ask').length; c.D.getElementById('shSlkAdd').click(); await sleep(30); const two = n(); key(); ok('Escape closes the box in front, and only that', two === 2 && n() === 1, [two, n()]); c.W.close(); }
+  { const d = DOC(); d.screens.forEach(s => { if (s.id !== 'stg') s.show = { lower: true, slides: 'auto', media: true, ann: false, props: true, msgs: true }; }); const c = page({}, d); await sleep(450); c.W.ltShows.go('pb', 0); await sleep(40); const t = (c.D.getElementById('shToast') || {}).textContent || '';
+    ok('A stage screen doesn\'t count when announcements are off everywhere', /off on every screen/.test(t), t); c.W.close(); }
 
   /* ---- this computer's own ---- */
   { const c = page({}, null), T2 = c.W.ltShows; await sleep(400); const parts = c.W.eval('SHOWS_SYNCED.slice()'); ok('Screens and screen looks stay on their own computer', parts.indexOf('screens') < 0 && parts.indexOf('slooks') < 0, parts.join());
