@@ -724,7 +724,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     box.blur();
     // screens are not Undo's business
     T.undo(); d = T.doc(); const names = () => T.doc().screens.map(s => s.name).join();
-    T.screens(); await sleep(30); click(W, [...D.querySelectorAll('.sh-dlg button')].find(b => /Add screen/.test(b.textContent))); await sleep(30);
+    T.screens(); await sleep(30); click(W, [...D.querySelectorAll('.sh-dlg button')].find(b => /Add screen/.test(b.textContent))); await sleep(10); menuPick(/^Room screen/); await sleep(30);
     const n1 = names(); click(W, [...D.querySelectorAll('.sh-dlg .df button')].find(b => b.textContent === 'Done')); await sleep(10);
     key(W, 'z', { ctrlKey: true }); await sleep(20);
     ok('Undo never touches the screens, and they are saved', T.doc().screens.length === 2 && names() === n1 && JSON.parse(W.localStorage.getItem('pplt.shows.v1')).screens.length === 2, names());

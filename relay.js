@@ -133,13 +133,20 @@ const CONFIG_MAX = Math.max(5e6, parseInt(process.env.LT_CONFIG_MAX || "", 10) |
 // an embedded picture, so there is room for that, and no more.
 const SHOW_MAX = 64 * 1024 * 1024;
 
-// Headers for the two routes that serve the app itself (/ and /output). frame-ancestors
+// Headers for the route that serves the console (/). frame-ancestors
 // 'none' + X-Frame-Options DENY stop any other page on the machine from framing the
 // operator console, which carries a one-click TAKE.
 const HTML_HEADERS = {
   "Content-Type": "text/html; charset=utf-8",
   "X-Frame-Options": "DENY",
   "Content-Security-Policy": "frame-ancestors 'none'"
+};
+// The console's Screens window shows a small live picture of each screen: /output in a frame.
+// That page has nothing to press, and only this app's own page may do it.
+const OUTPUT_HEADERS = {
+  "Content-Type": "text/html; charset=utf-8",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Content-Security-Policy": "frame-ancestors 'self'"
 };
 
 // Pick the app HTML file. In the desktop app, main.js passes an absolute path.
@@ -309,7 +316,16 @@ function createServer(htmlFile, opts) {
      every check above. What gives it away is the Host header, which still carries the
      hostile name. The relay only listens on loopback, so only loopback names are real. */
   const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
-  function hostAllowed(req) { const h = (req && req.headers && req.headers.host) || ""; return !h || LOCAL_HOST.test(h); }
+  function hostAllowed(req) { const h = (req && req.headers && req.headers.host) || ""; return !h || LOCAL_HOST.test(h) || ownName(req); }
+  /* A projector window has a name of its own, <its id>.localhost: a browser opens at most six
+     connections to one name, all its pages together (see ownBase in lt.html). The .localhost
+     names are this computer's own (RFC 6761), so no site can take one; and it is only for
+     listening and for the Media bin's files, asked for by a page this app served. */
+  const OWN_NAME = /^[a-z0-9]{4,32}\.localhost(:\d+)?$/i;
+  function ownName(req) {
+    const h = (req && req.headers && req.headers.host) || "";
+    return req.method === "GET" && OWN_NAME.test(h) && LOCAL_ORIGIN.test(originOf(req)) && /^\/(events|bin\/[0-9a-f]{64}\.\w+)(\?|$)/.test(req.url || "");
+  }
   function deny(res, why) {
     res.writeHead(403, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ error: "forbidden", detail: why }));
@@ -407,16 +423,12 @@ function createServer(htmlFile, opts) {
 
     if (req.method === "GET" && (p === "/" || p === "/index.html")) {
       // Deny framing. The console carries a one-click TAKE, so any page open on the stream
-      // PC could otherwise iframe it invisibly and clickjack a graphic on air. lt.html uses
-      // no iframes of its own, so this costs nothing.
+      // PC could otherwise iframe it invisibly and clickjack a graphic on air.
       res.writeHead(200, HTML_HEADERS);
       return res.end(readHtml());
     }
     if (req.method === "GET" && (p === "/output" || p === "/output/")) {
-      // Deny framing. The console carries a one-click TAKE, so any page open on the stream
-      // PC could otherwise iframe it invisibly and clickjack a graphic on air. lt.html uses
-      // no iframes of its own, so this costs nothing.
-      res.writeHead(200, HTML_HEADERS);
+      res.writeHead(200, OUTPUT_HEADERS);
       return res.end(readHtml());
     }
     if (p === "/config" && req.method === "GET") {
@@ -602,7 +614,7 @@ function createServer(htmlFile, opts) {
       // so a stray page cannot make the lamp read green when no output is connected.
       // (SSE is same-origin-readable only, so this is about accuracy, not secrecy.)
       const sfs = (req.headers && req.headers["sec-fetch-site"]) || "";
-      const foreign = sfs && sfs !== "same-origin" && sfs !== "same-site" && sfs !== "none";
+      const foreign = sfs && sfs !== "same-origin" && sfs !== "same-site" && sfs !== "none" && !LOCAL_ORIGIN.test(originOf(req));
       res._role = foreign ? "foreign" : ((u.query.role === "console") ? "console" : "output");
       // What is showing this output, as the page reports it: "obs" (it found OBS's
       // window.obsstudio), "sdi" (the app's own SDI renderer) or "browser". Absent on a page
@@ -772,7 +784,9 @@ function createServer(htmlFile, opts) {
        to Preview, Program and OBS at /bin/<hash>.<ext>, downloadable one by one or as
        a zip, and moved to/from Cloud sync storage. Same gates as /media: no cross-site
        browser can load, write or drive it. */
-    if (bin.handle(req, res, u, { cors, deny, read: proxyAllowed, write: proxyAllowed })) return;
+    const own = ownName(req);
+    if (own) cors(res, req);
+    if (bin.handle(req, res, u, { cors, deny, read: own ? () => true : proxyAllowed, write: proxyAllowed })) return;
     if (bibles.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     /* ----- bundled packs ---------------------------------------------------------
        Seasonal packs ship inside the app: looks/<pack>/*.json (load straight into

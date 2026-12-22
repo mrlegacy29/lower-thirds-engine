@@ -42,6 +42,7 @@
 
   /* ============ OUTPUT / shared stage ============ */
   #output-root{position:fixed;inset:0;overflow:hidden}
+  #outIdent{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;background:rgba(18,70,160,.92);color:#fff;font:700 9vw/1.1 var(--ui,sans-serif);text-align:center} #outIdent span{font-size:3vw;font-weight:500;opacity:.85}
   .scaler{position:absolute;top:50%;left:50%;width:1920px;height:1080px;
     transform-origin:center;will-change:transform}
 
@@ -1425,6 +1426,13 @@
   .sh-scrn .st{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
   .sh-scrn .st i{width:7px;height:7px;border-radius:50%;background:var(--faint)}
   .sh-scrn .st.ok i{background:var(--ok)} .sh-scrn .st.warn i{background:var(--standby)}
+  .sh-h4{margin:0 0 8px;font-size:13px;font-weight:650} .sh-hd{display:inline-flex;gap:8px}
+  .sh-sl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px} .sh-slk.on{background:var(--accent-soft,rgba(46,124,246,.25));border-color:var(--accent);color:var(--ink)}
+  .sh-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+  .sh-pic{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:baseline;padding:6px 6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);text-align:left} .sh-pic:hover{border-color:var(--line2)} .sh-pic.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .sh-pic .pv{grid-column:1/-1;position:relative;display:block;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#000} .sh-pic iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000}
+  .sh-pic.dark iframe{visibility:hidden} .sh-pic .pn{padding-left:3px;font-size:12.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-pic .pk{padding-right:3px;font-size:11.5px;color:var(--muted)}
+  .sh-scrn .who .seg{margin:0} .sh-stset{margin-top:6px} .sh-stset .sr2{margin-top:0} .sh-stset select{width:auto;min-width:240px} .sh-stset input[type=range]{width:min(360px,100%)}
   .sh-io h4{margin:20px 0 6px;font-size:13px;font-weight:650;color:var(--ink)}
   .sh-io .ior{display:flex;align-items:center;gap:10px;min-height:34px;font-size:12.5px;border-bottom:1px solid var(--line)}
   .sh-io .ior .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4462,6 +4470,15 @@ function createComputers(o){
 // served by relay over http(s); standalone over file://
 const SERVED=location.protocol!=="file:";
 function relayBase(){ return SERVED? location.origin : ("http://localhost:"+RELAY_PORT); }
+/* A PROJECTOR WINDOW HAS A NAME OF ITS OWN. A browser keeps at most six connections open to one
+   address, for all its pages together. Every page here holds one to be told what is on, and a
+   long video holds another, so a few projector windows left none to send a slide on: it waited,
+   sometimes for seconds. These windows listen, and load their videos, at <their id>.localhost
+   instead: this computer too, but counted apart. "" on every other page, and here once that name
+   turns out not to work. */
+const PAGE_ID=(Math.random().toString(36).slice(2)+"0000000000").slice(0,10);
+let ownBase=SERVED&&/[?&]via=display(&|$)/.test(location.search)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?"http://"+PAGE_ID+".localhost:"+(location.port||80):"";
+const ownUrl=(src)=>ownBase&&/^\/bin\/[0-9a-f]{64}\.\w+$/.test(src)?ownBase+src:src;
 
 /* Polls bound data sources through the relay's /fetch proxy and hands back a flat
    {name:value} map. Each source keeps its own interval, a failure never clears the
@@ -4537,7 +4554,7 @@ function createBus(){
   let onProg=null, es=null, relayOk=false, statusCb=null, onBuild=null, onReload=null, onShow=null;
   let bc=null; try{bc=new BroadcastChannel("pplt");}catch(e){}
   // This output's id, so a later "in the live scene?" report lands on its own connection.
-  const sid=(Math.random().toString(36).slice(2)+"0000000000").slice(0,10);
+  const sid=PAGE_ID;
   let live=null;                                   // OBS: is this source in the scene on air? null = not reported
   function sendLive(){
     if(live===null||!SERVED||!isOutputMode()) return;
@@ -4553,20 +4570,22 @@ function createBus(){
     try{ fetch(relayBase()+"/presence",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({sid,build:pageBuild})}).catch(()=>{}); }catch(e){}
   }
+  let opened=false;
   function connectSSE(){
     try{
       // Declare which kind of client this is. The console subscribes to /events too,
       // so without a role the relay would count the console as a connected output and
       // the OBS lamp would read green with nothing actually on air.
-      es=new EventSource(relayBase()+"/events?role="+(isOutputMode()?"output&via="+outputVia()+"&sid="+sid:"console"));
+      es=new EventSource((ownBase||relayBase())+"/events?role="+(isOutputMode()?"output&via="+outputVia()+"&sid="+sid:"console"));
       es.onmessage=(ev)=>{ try{const d=JSON.parse(ev.data);
         if(d&&d.type==="program"&&onProg)onProg(d.cfg);
         else if(d&&d.type==="show"&&onShow)onShow(d.state);
         else if(d&&d.type==="hello"){ const b=String(d.build||""); if(pageBuild===null&&b) pageBuild=b; sendBuild(); if(onBuild) onBuild(b); }
         else if(d&&d.type==="reload"&&onReload&&isOutputMode()) onReload(String(d.build||""));}catch(e){} };
       // (re)connected: a new connection on the relay, so tell it again what OBS last said
-      es.onopen=()=>{ relayOk=true; statusCb&&statusCb(true); sendLive(); };
-      es.onerror=()=>{ relayOk=false; statusCb&&statusCb(false); };
+      es.onopen=()=>{ opened=true; relayOk=true; statusCb&&statusCb(true); sendLive(); };
+      es.onerror=()=>{ if(ownBase&&!opened){ ownBase=""; try{ es.close(); }catch(e){} connectSSE(); return; }      // that name doesn't work here: the usual one
+        relayOk=false; statusCb&&statusCb(false); };
     }catch(e){ relayOk=false; statusCb&&statusCb(false); }
   }
   if(bc) bc.onmessage=(ev)=>{ const d=ev.data||{}; if(d.type==="program"&&onProg)onProg(d.cfg);
@@ -4575,7 +4594,7 @@ function createBus(){
     onStatus(cb){statusCb=cb;},
     onBuild(cb){onBuild=cb;},
     onReload(cb){onReload=cb;},
-    subscribe(cb){ onProg=cb; connectSSE(); },
+    subscribe(cb,quiet){ onProg=cb; if(!quiet) connectSSE(); },      // quiet: told by the console's own page (ltLook)
     publish(cfg){
       lsSet(LS_PROGRAM,cfg);
       if(bc)bc.postMessage({type:"program",cfg});
@@ -4983,7 +5002,8 @@ function createPP(opts){
         const r=await ppGet("/v1/status/slide",sig);
         if(r.ok){ const d=await ppBody(r); const dd=(d&&d.data&&(d.current||d.next)?d:((d&&d.data)||d));
           const cur=dd&&dd.current; slideText=cur&&cur.text!=null?cur.text:""; slideOk=true;
-          noSlide=d===null?noSlide+1:0; opts.onReach&&opts.onReach(true); }
+          noSlide=d===null?noSlide+1:0; opts.onReach&&opts.onReach(true);
+          if(opts.onNext) try{ opts.onNext(dd&&dd.next&&dd.next.text,cur&&cur.notes); }catch(e){} }
         else {
           // What the relay found (see ppReachHelp): which address answered, or what each
           // address it tried said.
@@ -5380,6 +5400,7 @@ function makeElRenderer(){
       // inspector can say so, and log it once — the OUTPUT page cannot show a dialog, and a
       // dialog is the last thing anyone wants mid-service.
       mediaEl.addEventListener("error",()=>{
+        if(mediaEl&&mediaEl.hasAttribute("crossorigin")){ mediaEl._plain=true; mediaEl.removeAttribute("crossorigin"); mediaEl.setAttribute("src",mediaEl._want); return; }   // not from the window's own name: the usual one
         if(mediaFailed===src) return;
         mediaFailed=src;
         try{ console.error("[lower-thirds] media failed to load: "+String(src).slice(0,120)); }catch(e){}
@@ -5388,7 +5409,8 @@ function makeElRenderer(){
       mediaEl.addEventListener("loadeddata",()=>{ if(mediaFailed===src) mediaFailed=""; });
       media.appendChild(mediaEl); mediaKind=kind; }
     if(isIn) startInput(src);
-    else if(mediaEl.getAttribute("src")!==src){ mediaFailed=""; mediaEl.setAttribute("src",src); clearEnd(); }
+    else { const at=isVid&&!mediaEl._plain?ownUrl(src):src;
+      if(mediaEl.getAttribute("src")!==at){ mediaFailed=""; mediaEl._want=src; if(at!==src) mediaEl.setAttribute("crossorigin","anonymous"); else mediaEl.removeAttribute("crossorigin"); mediaEl.setAttribute("src",at); clearEnd(); } }
     const fit=b.mediaFit||"cover";
     // "tile" paints the CSS background of the container and hides the child — which for a
     // VIDEO means nothing renders at all, because CSS cannot tile a video. Fall back to the
@@ -7434,6 +7456,21 @@ function normMacro(m){ m=(m&&typeof m==="object")?m:{};
    not at all), the slide backgrounds, announcements, props and messages. */
 const SCREEN_KINDS=[["obs","OBS browser source"],["display","Display / projector / AirPlay"],["sdi","SDI fill + key (DeckLink)"],["placeholder","Placeholder"]];
 const SCREEN_SLIDES=[["auto","Lower thirds if the look has one, else full screen"],["feed","Through the lower thirds"],["theme","Full screen, in a theme"],["off","Off"]];
+/* A STAGE screen is for the people on the platform: the words now, the words next, the slide's
+   notes, the clock, a timer, and a message only they see. What it has on it is its own (stage);
+   the switches of a room screen don't apply to it. */
+const STAGE_PARTS=[["now","The words now"],["next","The words coming next"],["notes","The slide's notes"],["group","The song and the group"],["clock","The time of day"]];
+const STAGE_LAYOUTS=[["singers","Singers",{now:true,next:true,notes:false,group:true,clock:true,timer:""}],
+  ["speaker","Speaker",{now:true,next:true,notes:true,group:false,clock:true,timer:"*"}],["timer","Timer only",{now:false,next:false,notes:false,group:false,clock:true,timer:"*"}]];
+function normStage(x){ x=(x&&typeof x==="object")?x:STAGE_LAYOUTS[0][2]; const o={}, z=+x.size; STAGE_PARTS.forEach(([k])=>{ o[k]=x[k]!==false&&x[k]!=null; });
+  o.timer=x.timer==="*"?"*":shStr(x.timer,40); o.size=isFinite(z)&&z>0?Math.max(50,Math.min(180,Math.round(z))):100; return o; }      // timer: "" none, "*" the one in the toolbar, else its id
+const SCREEN_FITS=[["fit","Fit","All of it, with bars where the shape differs"],["fill","Fill","No bars; the edges are cut off"],["stretch","Stretch","No bars; the picture is pulled to the shape"]];
+/* A SCREEN LOOK is what every screen shows, together, under one name: one tap changes them all.
+   Kept on this computer, with its screens. */
+const SCREEN_SHOWS=["lower","slides","media","ann","props","msgs"];
+const scrShowOf=(s)=>({show:Object.assign({},s.show),theme:s.theme,dark:!!s.dark});
+function normSlook(x){ x=(x&&typeof x==="object")?x:{}; const set={}; Object.keys((x.set&&typeof x.set==="object")?x.set:{}).slice(0,40).forEach(id=>{ if(!/^[a-z0-9_-]{1,40}$/i.test(id)) return; const n=normScreen(Object.assign({id},x.set[id])); set[id]=scrShowOf(n); });
+  return {id:shStr(x.id,40)||shId("l"),name:shStr(x.name,60)||"Screen look",set}; }
 function normScreen(s,i){ s=(s&&typeof s==="object")?s:{}; const main=s.id==="main";
   const sh=(s.show&&typeof s.show==="object")?s.show:{};
   return {id:main?"main":(shStr(s.id,40).replace(/[^a-z0-9_-]/gi,"")||shId("scr")),
@@ -7442,7 +7479,10 @@ function normScreen(s,i){ s=(s&&typeof s==="object")?s:{}; const main=s.id==="ma
     dest:(s.dest&&typeof s.dest==="object")?{display:shStr(s.dest.display,60),device:shStr(s.dest.device,120)}:{display:"",device:""},
     show:{lower:sh.lower!=null?!!sh.lower:main,slides:SCREEN_SLIDES.some(k=>k[0]===sh.slides)?sh.slides:(main?"auto":"theme"),
       media:sh.media!=null?!!sh.media:!main,ann:sh.ann!==false,props:sh.props!==false,msgs:sh.msgs!==false},
-    theme:shStr(s.theme,40),on:!!s.on}; }
+    theme:shStr(s.theme,40),on:!!s.on,
+    // written only when set, so a screen from before them stays as it was
+    ...(!main&&s.role==="stage"?{role:"stage",stage:normStage(s.stage)}:{}),...(!main&&s.dark?{dark:true}:{}),
+    ...(!main&&/^(fill|stretch)$/.test(s.fit)?{fit:s.fit}:{}),...(!main&&/^(90|180|270)$/.test(String(s.turn))?{turn:+s.turn}:{}),...(!main&&s.mirror?{mirror:true}:{})}; }
 function normShows(doc){
   doc=(doc&&typeof doc==="object")?doc:{};
   const folders=(Array.isArray(doc.folders)?doc.folders:[]).filter(f=>f&&f.id).map(f=>({id:shStr(f.id,40),name:shStr(f.name,80)||"Folder",kind:f.kind==="playlist"?"playlist":"library"}));
@@ -7461,7 +7501,7 @@ function normShows(doc){
   const macros=shUniq((Array.isArray(doc.macros)?doc.macros:[]).map(normMacro)), audio=shUniq((Array.isArray(doc.audio)?doc.audio:[]).map(normAudio).filter(Boolean));
   const screens=(Array.isArray(doc.screens)?doc.screens:[]).map(normScreen);
   if(!screens.some(s=>s.id==="main")) screens.unshift(normScreen({id:"main"}));
-  return {v:1,folders,pres,playlists,themes,props,msgs,timers,macros,audio,screens,
+  return {v:1,folders,pres,playlists,themes,props,msgs,timers,macros,audio,screens,slooks:shUniq((Array.isArray(doc.slooks)?doc.slooks:[]).map(normSlook)),
     // passages looked up in the Bible and not saved: this computer's, never synced
     ...(Array.isArray(doc.bibs)&&doc.bibs.length?{bibs:shUniq(doc.bibs.map(normPres)).filter(p=>/^bib:/.test(p.id))}:{}),
     // the dictionary a re-import keys by: ProPresenter's library/playlist uuid -> ours
@@ -7735,6 +7775,32 @@ function msgLayers(out,list){ const at={top:0,bottom:0};
   list.forEach((m,i)=>{ m=normMsg(m); if(!m.text.trim()) return; const n=at[m.pos]++, H=108;
     const e=themeElement({size:52,weight:"700",color:m.ink,padX:60,padY:14,shadow:false,plate:true,plateColor:m.color,plateOpacity:1},m.text,{type:"dissolve",dur:350});
     e.id="sh:m:"+m.id; e.name="Message"; e.layer=SH_TOP.msg+i; e.box.radius=0; e.layout={x:0,y:m.pos==="top"?n*H:1080-H*(n+1),w:1920,h:H}; out.push(e); }); }
+/* A stage screen, from the top: the clock, the song and group, a timer; the words now, next and
+   the notes, each as big as fits its share; and the platform's own message over the foot.
+   feed: {now:{text,group,label}|null, next:{text,label}|null, notes} from whichever of Shows and
+   ProPresenter is on air. Nothing fades: the platform reads ahead of the room. */
+function stageLayers(state,screen,feed){
+  const st=normStage(screen.stage), out=[], stg=(state&&state.stg)||{}, F=feed||{}, now=F.now||null, next=F.next||null, W=1920, H=1080, M=48, k=st.size/100, cut={type:"cut",dur:0};
+  const put=(id,z,box,th,text,min)=>{ if(!String(text||"").trim()) return; const x=themeElement(Object.assign({shadow:false,padX:0,padY:0,lh:1.18,weight:"700",align:"left",valign:"top"},th),text,cut); x.id="sh:s:"+id; x.name="Stage"; x.layer=z; x.layout=box; x.fit={on:true,min:min||28}; out.push(x); };
+  const fill=createElement("text"); fill.id="sh:s:fill"; fill.name="Stage"; fill.layout={x:0,y:0,w:W,h:H}; fill.vis="always"; fill.clearImmune=true; fill.layer=-950; fill.content={text:""}; fill.style={text:styleDefaults()};
+  fill.box=boxDefaults({style:"solid",useGrad:false,fill1:"#000000",opacity:1,radius:0,shadow:false,blur:0,accent:false,padX:0,padY:0}); fill.anim=animDefaults({in:"none",out:"none",durIn:0,durOut:0}); out.push(fill);
+  const tl=(state&&state.timers)||[], tm=!st.timer?null:st.timer==="*"?tl.find(t=>t.id===stg.timer)||tl[0]:tl.find(t=>t.id===st.timer), tok=tm?"{timer: "+tm.name+"}":"";
+  const parts=[["now",3.4,120,"#FFFFFF","NOW",now&&now.text],["next",2.2,84,"#F5C451","NEXT",next&&(next.text||next.label)],["notes",1.7,58,"#8FD0FF","NOTES",F.notes]].filter(p=>st[p[0]]);
+  const msg=String(stg.msg||"").trim(), foot=msg?190:0;
+  if(!parts.length){      // only a timer, or only the clock: as big as the screen
+    if(tok){ if(st.clock) put("clock",20,{x:M,y:M,w:W-2*M,h:130},{size:92*k,color:"#B9C0CC",align:"center"},"{time}"); put("timer",20,{x:M,y:st.clock?190:M,w:W-2*M,h:H-(st.clock?190:M)-M-foot-90},{size:430*k,color:"#FFFFFF",align:"center",valign:"center",lh:1},tok); put("tname",20,{x:M,y:H-M-foot-76,w:W-2*M,h:76},{size:52*k,color:"#8A93A3",align:"center",valign:"center"},tm.name); }
+    else if(st.clock) put("clock",20,{x:M,y:M,w:W-2*M,h:H-2*M-foot},{size:380*k,color:"#FFFFFF",align:"center",valign:"center",lh:1},"{time}");
+  } else {
+    const head=(st.clock||tok||st.group)?Math.round(118*Math.max(1,k)):0; let y=head?M-14+head:M;
+    if(st.clock) put("clock",20,{x:M,y:M-14,w:430,h:head},{size:78*k,color:"#B9C0CC",valign:"center"},"{time}");
+    if(tok) put("timer",20,{x:W-M-560,y:M-14,w:560,h:head},{size:96*k,color:"#7CE38B",align:"right",valign:"center"},tok);
+    if(st.group) put("group",20,{x:M+(st.clock?450:0),y:M-14,w:W-2*M-(st.clock?450:0)-(tok?580:0),h:head},{size:54*k,color:"#8A93A3",align:st.clock?"center":"left",valign:"center"},now?[now.pres,now.group||now.label].filter(Boolean).join("  \u00b7  "):"");
+    const all=parts.reduce((n,p)=>n+p[1],0), room=H-M-foot-y-18*parts.length;
+    parts.forEach(([id,w,size,color,cap,text])=>{ const h=Math.round(room*w/all); if(parts.length>1) put(id+"c",20,{x:M,y:y+4,w:400,h:36},{size:26,color:"#6C7687",letter:2,weight:"600"},String(text||"").trim()?cap+(id==="next"&&next&&next.pres?":  "+next.pres:""):"",20);
+      const c=parts.length>1?42:0; put(id,20,{x:M,y:y+c,w:W-2*M,h:h-c},{size:size*k,color,valign:parts.length===1?"center":"top"},text); y+=h+18; }); }
+  if(msg){ const b=themeElement({size:88,weight:"700",color:"#FFFFFF",padX:48,padY:14,shadow:false,plate:true,plateColor:"#C62828",plateOpacity:1,lh:1.1},msg,cut); b.id="sh:s:msg"; b.name="Stage message"; b.layer=60; b.box.radius=0; b.fit={on:true,min:36}; b.layout={x:0,y:H-foot,w:W,h:foot}; out.push(b); }
+  return out;
+}
 function showLayersFor(state,screen,src,cfg){
   const out=[]; if(!state) return out;
   screen=screen||normScreen({id:"main"});
@@ -7759,14 +7825,15 @@ function showLayersFor(state,screen,src,cfg){
 /* Which Program layers a screen shows: all of them, or none (a projector showing only the
    Shows slides). */
 function screenConfig(cfg,screen){
-  if(!cfg||!screen||!screen.show||screen.show.lower!==false) return cfg;
+  if(!cfg||!screen||!screen.show||(screen.show.lower!==false&&!screen.dark&&screen.role!=="stage")) return cfg;
   return Object.assign({},cfg,{elements:[]});
 }
 /* Does this screen draw Shows' slides itself (so the look's live-fed layers stand back)? */
 function screenOwnsSlides(screen,cfg,state){ const s=screenMode(screen,cfg,state); return s==="theme"||s==="off"; }
 /* Everything a stage needs to know about Shows (see setShow). over: an announcement is up on this
    screen, so the words in the look's lower thirds stand back for it, whoever sent them. */
-function showFor(state,screen,src,cfg,tx,layersOn){
+function showFor(state,screen,src,cfg,tx,layersOn,feed){
+  if(screen&&(screen.dark||screen.role==="stage")) return {src,own:true,over:false,timers:(state&&state.timers)||[],layers:screen.dark?[]:stageLayers(state,screen,feed),tx:null};
   return {src,own:screenOwnsSlides(screen,cfg,state),over:!!(state&&state.ann&&screen&&screen.show&&screen.show.ann!==false),timers:(state&&state.timers)||[],layers:showLayersFor(state,layersOn||screen,src,cfg),tx}; }
 
 /* ============================================================= MODE SWITCH */
@@ -7790,6 +7857,9 @@ if(isOutput){
   /* SHOWS: which screen this page is (?screen=<id>; none = "main", today's OBS output) and
      what the Shows section has on it. outCfg() is Program as this screen shows it. */
   const OUT_SCREEN=(()=>{ try{ return String(new URLSearchParams(location.search).get("screen")||"main").replace(/[^a-z0-9_-]/gi,"")||"main"; }catch(e){ return "main"; } })();
+  // a small picture of a screen inside the console's Screens window: it is told everything by
+  // that page (ltLook) and asks for nothing itself, neither the server nor ProPresenter
+  const OUT_LOOK=/[?&]via=look(&|$)/.test(location.search)&&window.parent!==window;
   let showSt=null;
   function curScreen(){ const l=(showSt&&Array.isArray(showSt.screens))?showSt.screens:[];
     const i=l.findIndex(s=>s&&s.id===OUT_SCREEN); return normScreen(i>=0?l[i]:{id:OUT_SCREEN},i); }
@@ -7823,7 +7893,7 @@ if(isOutput){
     stage.setHistory=(h)=>{ setHist(h);
       const now=JSON.stringify(history.map(keep).slice(-200));
       if(now===saved) return; saved=now;
-      try{ localStorage.setItem(HIST_LS,JSON.stringify({t:Date.now(),list:JSON.parse(now)})); }catch(e){} }; }
+      if(!OUT_LOOK) try{ localStorage.setItem(HIST_LS,JSON.stringify({t:Date.now(),list:JSON.parse(now)})); }catch(e){} }; }
   function histWantsClear(){ return (program&&program.elements||[]).some(e=>e&&e.type==="history"&&e.clearOnAll!==false); }
   function onSlide(text,active,clearAll,signals){
     const sc=text?parseScripture(text):null;
@@ -7931,26 +8001,42 @@ if(isOutput){
   dataFeed.setSources((program.data&&program.data.sources)||[]);
   /* SHOWS: ProPresenter and the Shows section both send slides; the most recent wins
      (createSourceMux). Shows' own layers for this screen ride on the stage beside the look's. */
-  let showLower=null;
+  let showLower=null, lastIdent=0;
+  /* What a stage screen says is on: Shows' slide with what the console says comes next, or
+     ProPresenter's, which tells this page itself (ppNext). */
+  const ppNext={text:"",notes:""}; let ppNow=null;
+  function stageFeed(st,src){ if(src==="pp"){ const on=ppNow&&!isClear(ppNow[1])&&String(ppNow[0]||"").trim(), g=(ppNow&&ppNow[3])||{}; return {now:on?{text:ppNow[0],group:g.group||"",label:g.label||""}:null,next:ppNext.text?{text:ppNext.text}:null,notes:on?ppNext.notes:""}; }
+    const g=(st&&st.stg)||{}, s=st&&st.slide; return {now:s?{text:s.text,group:s.group,label:s.label,pres:g.pres||""}:null,next:g.next||null,notes:s?g.notes||"":""}; }
   function outOnShow(st,src,still){
-    const scr=curScreen();
-    if(showLower!==scr.show.lower){ showLower=scr.show.lower; stage.setConfig(outCfg()); }
+    const scr=curScreen(), sig=[scr.show.lower,!!scr.dark,scr.role||""].join();
+    if(showLower!==sig){ showLower=sig; stage.setConfig(outCfg()); }
     const c=outCfg();
-    stage.setShow(showFor(st,scr,src,c,still?null:(st&&st.tx)));
+    stage.setShow(showFor(st,scr,src,c,still?null:(st&&st.tx),null,scr.role==="stage"?stageFeed(st,src):null));
+    fitOut(); if(st&&st.ident&&st.ident.at!==lastIdent){ lastIdent=st.ident.at; if(Math.abs(showNow()-lastIdent)<8000) identify(scr); }
   }
+  // a stage screen follows ProPresenter's slide as well: what it says is drawn here, not by a look
+  function restage(){ if(curScreen().role==="stage") outOnShow(mux.state(),mux.src(),true); }
+  // the picture on a screen of another shape, or one that is on its side or seen from behind
+  function fitOut(){ const s=curScreen(), w=rootStage.clientWidth, h=rootStage.clientHeight; if(!s.fit&&!s.turn&&!s.mirror){ fitScaler(scaler,rootStage); return; }
+    const on=s.turn===90||s.turn===270, a=(on?h:w)/STAGE_W, b=(on?w:h)/STAGE_H, x=s.fit==="stretch"?a:s.fit==="fill"?Math.max(a,b):Math.min(a,b), y=s.fit==="stretch"?b:x;
+    scaler.style.transform="translate(-50%,-50%)"+(s.turn?" rotate("+s.turn+"deg)":"")+" scale("+(s.mirror?-x:x)+","+y+")"; }
+  // "Which is which": a display says its name for a few seconds. Never the stream or SDI.
+  function identify(s){ if(!/[?&]via=display/.test(location.search)) return; let n=$("outIdent"); if(n) n.remove(); n=el("div",{id:"outIdent"},[el("b",{text:s.name}),el("span",{text:innerWidth+" \u00d7 "+innerHeight})]); document.body.append(n); setTimeout(()=>n.remove(),5000); }
   const mux=createSourceMux({onSlide,onShow:(st,src)=>outOnShow(st,src)});
+  const onNext=(t,n)=>{ t=String(t||""); n=String(n||""); if(ppNext.text===t&&ppNext.notes===n) return; ppNext.text=t; ppNext.notes=n; restage(); };
   // ProPresenter's slides: through the hand-clear hold (feedSlide), then the mux
-  const pp=createPP({onUpdate:feedSlide,onReach:()=>{},onTimers:(t)=>stage.setTimers(t)});
+  const ppUp=(...a)=>{ feedSlide(...a); ppNow=a; if(mux.src()==="pp") restage(); };
+  const pp=createPP({onUpdate:ppUp,onNext,onReach:()=>{},onTimers:(t)=>stage.setTimers(t)});
   // only poll PP's timers when a clock element is actually mirroring one
   const wantsPpTimers=(c)=>(c&&c.elements||[]).some(d=>d&&d.type==="clock"&&d.content&&d.content.mode==="pptimer");
   pp.setWantTimers(wantsPpTimers(program));
-  if(program.conn.host) pp.connect(program.conn.host,program.conn.port,program.conn.pollMs);
+  if(program.conn.host&&!OUT_LOOK) pp.connect(program.conn.host,program.conn.port,program.conn.pollMs);
 
   const bus=createBus();
   bus.onShow((st)=>{ if(!st||typeof st!=="object") return; if(+st.now) SHOW_SKEW=Date.now()-st.now; showSt=st; mux.show(st); });
   // a page that is not served by the app (a file, a tab with no relay) starts from the last state kept here
   if(!SERVED){ const st=shLsObj(LS_SHOWLIVE); if(st){ showSt=st; mux.show(st); } }
-  bus.subscribe((cfg)=>{
+  const takeProgram=(cfg)=>{
     const merged=deepMerge(defaultConfig(),cfg||{});   // backfill out/conn so a partial broadcast can't throw on-air
     const connChanged=stableJSON(merged.conn)!==stableJSON(program.conn);
     const before=program;      // what the Take changed is worked out against this (takeChanged)
@@ -7967,11 +8053,13 @@ if(isOutput){
       // leave OBS showing a blank 1920x1080 layer with nothing able to bring it back short
       // of reloading /output. No poller means nothing is asserting a clear, so release it.
       if(!program.conn.host) stage.setCleared("none");
-      else pp.connect(program.conn.host,program.conn.port,program.conn.pollMs); }
+      else if(!OUT_LOOK) pp.connect(program.conn.host,program.conn.port,program.conn.pollMs); }
     if(merged._clearHist && merged._clearHist!==lastClearHist){ lastClearHist=merged._clearHist; history.length=0; histSkipRef=lastLiveRef; everShown=false; stage.setHistory(history); stage.setHeaderHold(false); }  // manual "Clear list": drop the HEADER too, or a bare plate is left on air
     onClearLive(merged._clearLive);    // F1 / F2 / Clear slide on the console: down now, not when ProPresenter answers
     if(merged._take && merged._take!==lastTake){ lastTake=merged._take; stage.replayVisible(takeChanged(before,merged)); }
-  });
+  };
+  bus.subscribe(takeProgram,OUT_LOOK);
+  if(OUT_LOOK) try{ const st=window.parent.ltLook&&window.parent.ltLook(window,{pp:ppUp,next:onNext,timers:(t)=>stage.setTimers(t)}); if(st){ if(st.cfg) takeProgram(st.cfg); if(st.show){ showSt=st.show; mux.show(st.show); } } }catch(e){}
   /* AN UPDATE REACHES OBS BY ITSELF. The app updates its own files (hotupdate.js); after
      the restart the relay serves a newer lt.html, but OBS keeps running the page it loaded
      until someone refreshes the source by hand. The relay names its build (a hash of
@@ -7984,7 +8072,7 @@ if(isOutput){
   function outputQuiet(){
     const ids=stage.showingIds();
     // a Shows slide on air is not a quiet moment; its background is (it comes straight back)
-    if(stage.showIds().some(id=>!/^sh:(bg|tbg|fill|p):/.test(id)&&id!=="sh:fill")) return false;
+    if(stage.showIds().some(id=>!/^sh:(bg|tbg|fill|p|s):/.test(id)&&id!=="sh:fill"||id==="sh:s:now"||id==="sh:s:msg")) return false;
     return (program.elements||[]).every(d=>!d||alwaysUp(d)||ids.indexOf(d.id)<0);
   }
   function reloadWhenQuiet(){
@@ -8019,12 +8107,12 @@ if(isOutput){
     // Same release-the-clear rule as the SSE path above — this fallback runs when the relay
     // is unreachable, which is exactly when a stranded blank output is hardest to diagnose.
     if(cc){pp.stop(); if(!program.conn.host) stage.setCleared("none");
-      else pp.connect(program.conn.host,program.conn.port,program.conn.pollMs);}
+      else if(!OUT_LOOK) pp.connect(program.conn.host,program.conn.port,program.conn.pollMs);}
     if(c._clearHist && c._clearHist!==lastClearHist){ lastClearHist=c._clearHist; history.length=0; histSkipRef=lastLiveRef; everShown=false; stage.setHistory(history); stage.setHeaderHold(false); }
     onClearLive(c._clearLive);
     if(c._take && c._take!==lastTake){ lastTake=c._take; stage.replayVisible(takeChanged(before,program)); } }catch(err){} } });
 
-  const ro=new ResizeObserver(()=>fitScaler(scaler,rootStage)); ro.observe(rootStage); fitScaler(scaler,rootStage);
+  const ro=new ResizeObserver(()=>fitOut()); ro.observe(rootStage); fitOut();
 }
 
 /* ================= HOVER TIPS =================================================
@@ -10028,9 +10116,15 @@ if(!isOutput){
   }
   // ProPresenter's slides: through the hand-clear hold (feedSlide), then Shows' source mux:
   // while a Shows slide is on air they wait, and ProPresenter moving on takes air back
-  const pp=createPP({onUpdate:feedSlide, onSignals:(s)=>renderClearDiag(s), onDeck:ppLibMerge, onNow:ppNowSet,
+  /* The small pictures in the Screens window are the output page itself in a frame. This page
+     hands each one what it needs as it opens, and what ProPresenter says as it comes; a Take and
+     a slide reach them as they reach any page of this browser (createBus). */
+  const lookers=[], lookHas={};
+  function lookTell(k,a){ lookHas[k]=a; for(let i=lookers.length-1;i>=0;i--){ const l=lookers[i]; if(!l.w||l.w.closed){ lookers.splice(i,1); continue; } try{ l.f[k](...a); }catch(e){} } }
+  window.ltLook=(w,f)=>{ if(!lookers.some(l=>l.w===w)) lookers.push({w,f}); setTimeout(()=>{ for(const k in lookHas) try{ f[k](...lookHas[k]); }catch(e){} },0); let s=null; try{ s=ltShows.sent(); }catch(e){} return {cfg:program,show:s}; };
+  const pp=createPP({onUpdate:(...a)=>{ feedSlide(...a); lookTell("pp",a); }, onNext:(t,n)=>lookTell("next",[t,n]), onSignals:(s)=>renderClearDiag(s), onDeck:ppLibMerge, onNow:ppNowSet,
     // Live timers feed BOTH monitors so a mirrored PP countdown previews correctly.
-    onTimers:(t)=>{ pvStage.setTimers(t); pgStage.setTimers(t); },
+    onTimers:(t)=>{ pvStage.setTimers(t); pgStage.setTimers(t); lookTell("timers",[t]); },
     onReach:(ok,info)=>{ const dot=$("connDot"); if(dot)dot.className="dot "+(ok?"ok":"err");
       ppReachSeen(ok);
       // The reason, not just "no response": what the relay saw at each address it tried.
@@ -16493,7 +16587,7 @@ if(!isOutput){
      kept in localStorage (pplt.shows.v1) and rides in the Cloud sync document as `shows`;
      media is referenced by its Media bin address, never copied. */
   const LS_SHOWS="pplt.shows.v1", LS_SHOWSUI="pplt.showsui.v1", LS_SHOWSLATE="pplt.shows.unsaved";
-  const SH_PARTS=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","screens"];
+  const SH_PARTS=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","screens","slooks"];
   const SH_UNDO=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","bibs"];     // screens are this computer's set-up, with windows open on them: saved, never undone
   let shDoc=normShows(shLsObj(LS_SHOWS)); if(!shDoc.bibs) shDoc.bibs=[];
   const shUI=Object.assign({tab:"library",folder:"*",pres:"",list:"",listItem:"",sel:"",at:0,q:"",kind:"",size:188,view:"grid",clickPv:false,closed:{},insp:"slide",tx:null,look:null,auto:false,wl:0,wr:0,ht:0},
@@ -16700,7 +16794,19 @@ if(!isOutput){
     return {v:1,seq:++shSeqN,at:Date.now(),src:o.src||"shows",ppSig:shMux.ppSig(),ev,
       slide:("slide" in o)?(o.slide||null):((shLive.slide&&shLive.last)?shLive.last.slide:null),bg:("bg" in o)?o.bg:shLive.bg,clear:o.clear||"",tx:o.tx||TX_DEF,...shTop(),timers:shTmOut(),
       screens:shDoc.screens,themes:o.themes||shThemesFor(shPres(shLive.pres)),pos:shPosNow()}; }
-  function shPublish(st){ shLive.last=st; shMux.show(st); return shSend(st); }
+  /* For the stage screens: what comes next, the notes of the slide that is up, the toolbar's timer
+     and the platform's own message. Only sent while there is a stage screen to read it. */
+  if(!shUI.stm||typeof shUI.stm!=="object") shUI.stm={text:"",on:false};
+  const shStages=()=>shDoc.screens.filter(s=>s.role==="stage");
+  function shStageOut(){ if(!shStages().length) return null;
+    const L=shLive, n=shNextFrom(1), p=L.slide?shPres(L.pres):null, f=p&&L.at?shFind(p,L.at):null;
+    return {next:!n?null:n.cue?{text:"",label:n.it.name||"Media"}:{text:n.e.s.text||"",label:shTag(n.e.s)||"(blank)",...(n.p.id!==L.pres&&L.slide?{pres:n.p.name}:{})},
+      pres:p?p.name:"",notes:f?String(f.s.notes||""):"",timer:shUI.tmr||"",msg:shUI.stm.on?String(shUI.stm.text||""):""}; }
+  function shPublish(st){ const g=shStageOut(); if(g) st.stg=g; else delete st.stg; shLive.last=st; shMux.show(st); return shSend(st); }
+  // what comes next can change with nothing going up: the platform is told soon after
+  let shStageT=0;
+  function shStageSync(){ if(shStageT||!shStages().length) return; shStageT=setTimeout(()=>{ shStageT=0; const g=shStageOut(); if(g&&JSON.stringify(g)!==JSON.stringify((shLive.last||{}).stg||null)) shTopSend(); },120); }
+  function shStageMsg(on){ if(on&&!String(shUI.stm.text||"").trim()) return false; shUI.stm.on=!!on; shSaveUI(); if(shStages().length) shTopSend(); return true; }
   // to the outputs, through the relay: once more if it didn't take, then say so
   function shSend(st,again){
     return bus.publishShow(st).then(r=>{
@@ -17055,7 +17161,7 @@ if(!isOutput){
   function shTmPause(t){ const r=shTmRun(t.id); if(t.kind==="to"||!r.r) return; shTmSet(t,{r:0,f:0,b:r.b+Math.max(0,(Date.now()-r.f)/1000)}); }
   function shTmReset(t){ const r=shTmRun(t.id); if(t.kind!=="to") shTmSet(t,{r:r.r&&!shTmDone(t)?1:0,f:Date.now(),b:0}); }     // one that is running goes on, from the top
   const shTmPlay=(t)=>shTmOn(t)&&!shTmDone(t)?shTmPause(t):shTmStart(t);
-  function shTmPick(t){ if(shUI.tmr!==t.id){ shUI.tmr=t.id; shSaveUI(); } }
+  function shTmPick(t){ if(shUI.tmr!==t.id){ shUI.tmr=t.id; shSaveUI(); shStageSync(); } }
   function shTmName(name,but){ const has=(n)=>shDoc.timers.some(t=>t!==but&&t.name.toLowerCase()===n.toLowerCase()); let n=name, i=2; while(has(n)) n=name+" "+i++; return n; }
   function shTmNew(o){ const t=normTimer(Object.assign({},o)); t.name=shTmName(t.name); shEdit(()=>{ shDoc.timers.push(t); }); shTmPick(t); return t; }
   // "5", "5:00", "1:30:00", "90s": minutes when it is only a number
@@ -18310,6 +18416,7 @@ if(!isOutput){
     shPaintDots(); shRenderNext(n); shPaintRun();
   }
   function shRenderNext(n){
+    shStageSync();
     const box=$("shNext"); if(!box) return; if(n===undefined) n=shNextFrom(1);
     const L=shLive, th=n&&!n.cue?(shTheme(n.p.theme)||{}):null, other=n&&!n.cue&&n.p.id!==(L.pres||shUI.pres);
     // the same card as before is left alone (a video in it would load again)
@@ -18398,14 +18505,14 @@ if(!isOutput){
     const box=$("shInsp"); if(!box) return;
     const act=document.activeElement, keep=act&&box.contains(act)?act.id:"", draft=keep&&act.dataset.draft?act.value:null, caret=keep&&typeof act.selectionStart==="number"?[act.selectionStart,act.selectionEnd]:null;
     // a redraw keeps the column where the operator left it (emptying it, then focusing, used to scroll Program out of view)
-    const col=box.closest(".sh-right"), top=col?col.scrollTop:0, v=/^(pres|looks|props|msgs|timers|macros|audio)$/.test(shUI.insp)?shUI.insp:"slide", p=shPres(shUI.pres), of=v+"|"+(/^(looks|props|msgs|timers|macros|audio)$/.test(v)?"":shUI.pres), own=box.dataset.tab===of?box.scrollTop:0;
+    const col=box.closest(".sh-right"), top=col?col.scrollTop:0, v=/^(pres|looks|stage|props|msgs|timers|macros|audio)$/.test(shUI.insp)?shUI.insp:"slide", p=shPres(shUI.pres), of=v+"|"+(/^(looks|stage|props|msgs|timers|macros|audio)$/.test(v)?"":shUI.pres), own=box.dataset.tab===of?box.scrollTop:0;
     const settle=()=>{ if(col&&col.scrollTop!==top) col.scrollTop=top; if(box.scrollTop!==own) box.scrollTop=own; };
     box.innerHTML=""; box.dataset.tab=of; box.dataset.of=shOf();
     const tb=$("shLooksBtn"); if(tb) tb.classList.toggle("on",v==="looks");
-    box.append(el("div",{class:"seg",role:"tablist"},[["slide","Slide","The selected slide: words, group, background, transition"],["pres","Presentation","The whole presentation: kind, folder, theme, transition, arrangements"],["looks","Looks","Your saved looks: one tap puts one on air"],["-"],
+    box.append(el("div",{class:"seg",role:"tablist"},[["slide","Slide","The selected slide: words, group, background, transition"],["pres","Presentation","The whole presentation: kind, folder, theme, transition, arrangements"],["looks","Looks","Your saved looks: one tap puts one on air"],["stage","Stage","A private message for the platform, and what its screens show"],["-"],
       ["props","Props","Logos, corner bugs and words that stay up over everything"],["msgs","Messages","A line of words across the screen: a car to move, a parent to find"],["timers","Timers","Count down to the service, or time a sermon"],["macros","Macros","Several things with one click"],["audio","Audio","Music and sound effects, played by this computer"]].map(([k,t,title])=>k==="-"?el("i",{class:"br"}):
       el("button",{type:"button",role:"tab","data-tab":k,"aria-selected":String(v===k),class:v===k?"on":"",text:t,title,onclick:()=>{ shUI.insp=k; shSaveUI(); shRenderRight(); }}))));
-    if(v==="looks") shLooksTab(box); else if(v==="props") shPropsTab(box); else if(v==="msgs") shMsgsTab(box); else if(v==="timers") shTimersTab(box); else if(v==="macros") shMacrosTab(box); else if(v==="audio") shAudioTab(box);
+    if(v==="looks") shLooksTab(box); else if(v==="stage") shStageTab(box); else if(v==="props") shPropsTab(box); else if(v==="msgs") shMsgsTab(box); else if(v==="timers") shTimersTab(box); else if(v==="macros") shMacrosTab(box); else if(v==="audio") shAudioTab(box);
     else if(!p) box.append(el("p",{class:"hint",text:"Open a presentation to edit its slides here."}));
     else if(v==="pres") shPresEditor(box,p); else shSlideEditor(box,p);
     if(keep){ const n=$(keep); if(n) try{ if(draft!=null) n.value=draft; n.focus({preventScroll:true}); if(caret) n.setSelectionRange(caret[0],caret[1]); }catch(e){} }
@@ -18654,6 +18761,23 @@ if(!isOutput){
       el("div",{class:"acts"},[el("button",{type:"button",class:"btn tiny danger",text:"Delete",title:"Undo brings it back",onclick:()=>shAuDel(x)})]));
     shAuPaint(); }
 
+  /* ---- stage: the platform's own message, and what each of its screens has on it ---- */
+  function shTimerPick(st,set,id){ const s=el("select",{id,title:"The timer it shows","aria-label":"Timer"}); [["","No timer"],["*","The timer in the toolbar"]].concat(shDoc.timers.map(t=>[t.id,t.name]),st.timer&&st.timer!=="*"&&!shTmById(st.timer)?[[st.timer,"(deleted)"]]:[]).forEach(([v,t])=>s.append(el("option",{value:v,text:t}))); s.value=st.timer; s.onchange=()=>set(()=>{ st.timer=s.value; }); return s; }
+  const shLayoutOf=(st)=>(STAGE_LAYOUTS.find(l=>Object.keys(l[2]).every(k=>k==="timer"?!!l[2].timer===!!st.timer:l[2][k]===st[k]))||[""])[0];
+  function shLayoutSeg(s,set){ const at=shLayoutOf(s.stage); return el("div",{class:"seg",role:"group","aria-label":"Layout"},STAGE_LAYOUTS.map(([k,t,o])=>el("button",{type:"button",class:at===k?"on":"","aria-pressed":String(at===k),"data-lay":k,text:t,title:STAGE_PARTS.filter(p=>o[p[0]]).map(p=>p[1]).concat(o.timer?["A timer"]:[]).join(", "),onclick:()=>set(()=>{ Object.assign(s.stage,o,{timer:o.timer?s.stage.timer||o.timer:""}); })}))); }
+  function shStageTab(box){
+    const list=shStages(), st=shUI.stm, set=(fn)=>{ shEdit(fn); shRepubScreens(); shRenderRight(); };
+    if(!list.length){ box.append(el("div",{class:"sh-empty"},[el("b",{text:"No stage screen yet"}),"A stage screen is for the people on the platform: the words now, the words next, the clock, a timer, and a message only they see."]),
+        el("button",{type:"button",class:"btn sm primary",id:"shStAdd",html:svg("plus")+" Add a stage screen",title:"Then choose the display it goes to",onclick:()=>{ shAddScreen({name:"Stage",role:"stage"}); shScreensDialog(); shRenderRight(); }})); return; }
+    const ta=el("textarea",{id:"shStMsg",class:"notes",placeholder:"Two minutes left",title:"Only the stage screens show this","aria-label":"Message to the platform"}); ta.value=st.text; const go=el("button",{type:"button",id:"shStGo"});
+    const paint=()=>{ go.className="btn sm"+(st.on?" live":" primary"); go.textContent=st.on?"Take it down":"Show on stage"; go.title=st.on?"Off the stage screens":"On the stage screens only"; go.disabled=!st.on&&!ta.value.trim(); };
+    let t=0; ta.oninput=()=>{ st.text=ta.value.slice(0,400); if(st.on&&!st.text.trim()) st.on=false; paint(); clearTimeout(t); t=setTimeout(()=>{ shSaveUI(); if((shLive.last||{}).stg&&shLive.last.stg.msg!==(st.on?st.text:"")) shTopSend(); },250); };
+    ta.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); if(shStageMsg(true)) paint(); } };
+    go.onclick=()=>{ shStageMsg(!st.on); paint(); }; paint();
+    box.append(fld("Message to the platform","Only the stage screens show it"),ta,el("div",{class:"acts"},[go]));
+    list.forEach(s=>{ box.append(fld(s.name),shLayoutSeg(s,set),shTimerPick(s.stage,set,"shStTm-"+s.id)); });
+    box.append(el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm",id:"shStMore",text:"More settings\u2026",title:"What is on each stage screen, its size, and the display it goes to",onclick:()=>{ shScrAt=list[0].id; shScreensDialog(); }})])); }
+
   /* ---- looks: every saved look as a tile, by folder ----
      A click loads the look onto Preview and, unless clicks only go to Preview, takes it. The
      look taken last is remembered with what Program was then, so its tile says On air only
@@ -18752,7 +18876,7 @@ if(!isOutput){
         {label:"Preview's layers",disabled:!(preview.elements||[]).length,run:()=>set(clone(preview.elements||[]))}].concat(looks.length?["-"]:[],looks.map(f=>({label:f.name||"Looks",sub:f.items.map(it=>({label:it.name||"Look",run:()=>{ const c=it.config||it; set(clone((c&&c.elements)||[])); }}))}))))}),
       nl?el("button",{type:"button",class:"btn tiny danger",text:"Remove layers",title:"The slide is its words again, in the theme",onclick:()=>set(null)}):null]);
     box.append(fld("Layers",""),el("p",{class:"hint",text:nl?(shN(nl,"layer")+" of its own. A layer set to Live shows this slide's words."):"Words only, in the theme. Give it layers to make a custom slide."}),lay);
-    const nt=el("textarea",{class:"notes",id:"shNotes",placeholder:"For the operator; never on screen",title:"Notes for whoever runs the slides"}); nt.value=s.notes;
+    const nt=el("textarea",{class:"notes",id:"shNotes",placeholder:"For you, and for a stage screen that shows notes",title:"Never on a room screen or the stream"}); nt.value=s.notes;
     nt.oninput=()=>{ shEdit(()=>{ s.notes=nt.value; },"notes:"+s.id); if(shUI.view==="table") shRepaintTile(p,s); else shStale(p); };
     box.append(fld("Notes"),nt);
     const sk=el("input",{type:"checkbox"}); sk.checked=!!s.off; sk.onchange=()=>{ shEdit(()=>{ s.off=sk.checked; }); shRepaintTile(p,s); shPaintLive(); };
@@ -19074,23 +19198,49 @@ if(!isOutput){
   function shRepubScreens(){
     const last=shLive.last||{};
     const st=Object.assign({},last,{v:1,seq:++shSeqN,at:Date.now(),src:shMux.src(),ppSig:shMux.ppSig(),ev:"screens",
-      slide:shLive.slide?(last.slide||null):null,bg:shLive.bg,...shTop(),screens:shDoc.screens,themes:shThemesFor(shPres(shLive.pres))});
+      slide:shLive.slide?(last.slide||null):null,bg:shLive.bg,...shTop(),timers:shTmOut(),screens:shDoc.screens,themes:shThemesFor(shPres(shLive.pres))});
     shPublish(st); shPaintRun();
   }
+  /* SCREENS: a live picture of each along the top, and under them what the chosen one shows and
+     where it goes. The pictures are the output page itself (via=look: it asks ProPresenter less
+     often, keeps nothing, and isn't counted as OBS). */
+  let shScrAt="main";
+  function shAddScreen(o){ const s=normScreen(Object.assign({kind:shHasDisplays()?"display":"obs",name:"Screen "+(shDoc.screens.length+1)},o),shDoc.screens.length); shEdit(()=>{ shDoc.screens.push(s); }); shScrAt=s.id; shRepubScreens(); return s; }
+  // ready-made screen looks, worked out for the screens there are; then the saved ones
+  function shSlooks(){ const room=(s)=>s.role!=="stage", mk=(id,name,title,f)=>({id,name,title,ready:true,set:shDoc.screens.filter(room).reduce((m,s)=>{ m[s.id]=scrShowOf(normScreen(Object.assign({},s,{dark:false},f(s,s.id==="main")))); return m; },{})});
+    const full={lower:false,slides:"theme",media:true,ann:true,props:true,msgs:true}, low={lower:true,slides:"auto",media:false,ann:true,props:true,msgs:true};
+    return [mk("r:usual","Full screen in the room, lower third on the stream","The usual: the room reads it large, the stream sees the speaker",(s,m)=>({show:m?low:full})),
+      mk("r:full","Full screen everywhere","The stream shows the slide too, instead of the lower third",()=>({show:full})),
+      mk("r:lower","Lower third everywhere","The room has your look as well, over its backgrounds",(s,m)=>({show:m?low:Object.assign({},low,{media:true})})),
+      mk("r:ann","Announcements only in the room","Songs and verses go to the stream only",(s,m)=>({show:m?low:Object.assign({},full,{slides:"off",media:false})})),
+      mk("r:stream","Stream only","The room screens go black",(s,m)=>m?{show:low}:{dark:true})].concat(shDoc.slooks); }
+  const shSlookFind=(id)=>shSlooks().find(l=>l.id===id)||null;
+  const shSlookOn=(l)=>{ const k=Object.keys(l.set).filter(id=>shDoc.screens.some(s=>s.id===id)); return k.length>0&&k.every(id=>{ const a=scrShowOf(shDoc.screens.find(s=>s.id===id)), b=l.set[id]; return a.dark===b.dark&&(a.dark||(a.theme===b.theme&&SCREEN_SHOWS.every(x=>a.show[x]===b.show[x]))); }); };
+  function shSlookUse(l){ shEdit(()=>{ shDoc.screens.forEach(s=>{ const o=l.set[s.id]; if(!o||s.role==="stage") return; s.show=Object.assign({},o.show); s.theme=o.theme; if(o.dark&&s.id!=="main") s.dark=true; else delete s.dark; }); }); shRepubScreens(); }
   function shScreensDialog(){
-    const body=el("div");
-    const paint=()=>{ body.innerHTML="";
-      shDoc.screens.forEach((s,i)=>body.append(shScreenCard(s,i,paint)));
-      body.append(shIOList(paint)); };
-    const add=el("button",{type:"button",class:"btn sm",html:svg("plus")+" Add screen",title:"Another place a show goes: another OBS source, a projector or TV, SDI, or a placeholder"});
-    add.onclick=()=>{ const s=normScreen({kind:shHasDisplays()?"display":"obs",name:"Screen "+(shDoc.screens.length+1)},shDoc.screens.length);
-      shEdit(()=>{ shDoc.screens.push(s); }); shRepubScreens(); paint(); };
-    const dlg=shDialog("Screens",[body],[["Done",()=>dlg.close(),"primary"]],{wide:true,head:add,
-      note:"Each screen says where a show goes and what it shows there."});
+    const looks=el("div",{class:"sh-sl"}), pics=el("div",{class:"sh-pics",role:"group","aria-label":"Screens"}), card=el("div"), io=el("div"); let had="";
+    const paint=()=>{ if(!shDoc.screens.some(s=>s.id===shScrAt)) shScrAt="main";
+      const ids=shDoc.screens.map(s=>s.id).join();
+      if(had!==ids){ had=ids; pics.innerHTML=""; shDoc.screens.forEach(s=>{ const f=SERVED?el("iframe",{src:shScreenUrl(s,"look"),tabindex:"-1","aria-hidden":"true",scrolling:"no"}):null;
+          const b=el("button",{type:"button",class:"sh-pic","data-scr":s.id,title:"",onclick:()=>{ shScrAt=s.id; paint(); }},[el("span",{class:"pv"},f?[f]:[]),el("span",{class:"pn"}),el("span",{class:"pk"})]); pics.append(b); }); }
+      shDoc.screens.forEach(s=>{ const b=pics.querySelector('[data-scr="'+s.id+'"]'); if(!b) return; const on=s.id===shScrAt; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); b.classList.toggle("dark",!!s.dark); b.querySelector(".pn").textContent=s.name; b.querySelector(".pk").textContent=s.dark?"Black":s.role==="stage"?"Stage":s.id==="main"?"Stream":s.kind==="placeholder"?"Not going anywhere yet":s.kind==="display"&&!s.on?"Not open":"Room"; b.title=s.name+": see and change what it shows"; });
+      looks.innerHTML=""; const all=shSlooks(); all.forEach(l=>{ const on=shSlookOn(l), b=el("button",{type:"button",class:"btn sm sh-slk"+(on?" on":""),"data-slk":l.id,"aria-pressed":String(on),text:l.name,title:(l.title?l.title+". ":"")+"Changes every room screen and the stream at once",onclick:()=>{ shSlookUse(l); paint(); }});
+          if(!l.ready) b.oncontextmenu=(ev)=>{ ev.preventDefault(); openCtx(ev.clientX,ev.clientY,[{label:"Save what the screens show now",title:"In place of what this one had",run:()=>{ shEdit(()=>{ l.set=shSlookNow(); }); paint(); }},"-",{label:"Delete",danger:true,run:()=>{ shEdit(()=>{ shDoc.slooks=shDoc.slooks.filter(x=>x!==l); }); paint(); }}]); }; looks.append(b); });
+      looks.append(el("button",{type:"button",class:"btn sm ghost",id:"shSlkAdd",html:svg("plus")+" Save as a new one",title:"Keep what every screen shows now under a name",onclick:()=>{ shAskText("Save this screen look","Name","",(v)=>{ shEdit(()=>{ shDoc.slooks.push(normSlook({name:v,set:shSlookNow()})); }); paint(); }); }}));
+      const s=shDoc.screens.find(x=>x.id===shScrAt); card.innerHTML=""; card.append(shScreenCard(s,shDoc.screens.indexOf(s),paint)); io.innerHTML=""; io.append(shIOList(paint)); };
+    const add=el("button",{type:"button",class:"btn sm",id:"shScrAdd",html:svg("plus")+" Add screen",title:"A projector or TV, a stage screen, another OBS source, or SDI"});
+    add.onclick=()=>shMenuAt(add,[{label:"Room screen",title:"A projector, a side screen, a TV, the lobby",run:()=>{ shAddScreen(); paint(); }},{label:"Stage screen",title:"For the people on the platform",run:()=>{ shAddScreen({name:"Stage",role:"stage"}); paint(); shRenderRight(); }},{label:"Another OBS source",title:"With an address of its own",run:()=>{ shAddScreen({kind:"obs",name:"OBS "+(shDoc.screens.filter(s=>s.kind==="obs").length+1)}); paint(); }}]);
+    const who=shHasDisplays()?el("button",{type:"button",class:"btn sm",id:"shScrWho",text:"Which is which",title:"Each open display says its name for five seconds. The stream never does.",onclick:()=>shIdentify()}):null;
+    const dlg=shDialog("Screens",[el("h4",{class:"sh-h4",text:"Change every screen at once"}),looks,pics,card,io],[["Done",()=>dlg.close(),"primary"]],{wide:true,head:el("span",{class:"sh-hd"},[who,add]),
+      note:"A change here is on the screens straight away."});
     if(shHasDisplays()) Promise.resolve(window.ltDesktop.displays.list()).then(l=>{ shDisplays=Array.isArray(l)?l:[]; if(Array.isArray(l)) shSeen=l.slice(); paint(); }).catch(()=>paint());
     shInputsScan(false).then(()=>paint());
     paint();
   }
+  const shSlookNow=()=>shDoc.screens.filter(s=>s.role!=="stage").reduce((m,s)=>{ m[s.id]=scrShowOf(s); return m; },{});
+  function shIdentify(){ const last=shLive.last||{}; shPublish(Object.assign({},last,{v:1,seq:++shSeqN,at:last.at||Date.now(),src:shMux.src(),ppSig:shMux.ppSig(),ev:"screens",screens:shDoc.screens,ident:{at:Date.now()}})); }
+  function shAskText(title,label,value,done){ const n=el("input",{type:"text",id:"shAskT",value,"aria-label":label,title:label,autocomplete:"off"}), ok=()=>{ const v=n.value.trim().slice(0,60); if(!v){ n.focus(); return; } d.close(); done(v); }; n.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); ok(); } };
+    const d=shDialog(title,[fld(label),n],[["Cancel",()=>d.close()],["Save",ok,"primary"]]); n.focus(); }
   function shScreenCard(s,i,repaint){
     const main=s.id==="main";
     const save=(fn)=>{ shEdit(fn); shRepubScreens(); };
@@ -19101,6 +19251,7 @@ if(!isOutput){
     if(main) kind.disabled=true;
     kind.onchange=()=>{ save(()=>{ s.kind=kind.value; }); repaint(); };
     const r1=el("div",{class:"sr1"},[nm,kind,el("span",{class:"sp"})]);
+    if(!main) r1.append(el("button",{type:"button",class:"btn sm"+(s.dark?" live":""),id:"shScrDark",text:s.dark?"Bring it back":"Go black",title:s.dark?"Show what it is set to show":"Nothing on this screen until you bring it back","aria-pressed":String(!!s.dark),onclick:()=>{ save(()=>{ if(s.dark) delete s.dark; else s.dark=true; }); repaint(); }}));
     if(!main) r1.append(shIb("trash","Remove this screen",()=>{ shCloseDisplay(s); shEdit(()=>{ shDoc.screens=shDoc.screens.filter(x=>x!==s); }); shRepubScreens(); repaint(); }));
     const dest=el("div",{class:"dest"});
     if(s.kind==="obs"){
@@ -19149,7 +19300,17 @@ if(!isOutput){
       tg("Props",s.show.props,"Logos, corner bugs and words that stay up",(v)=>save(()=>{ s.show.props=v; })),
       tg("Messages",s.show.msgs,"Lines of words across the screen",(v)=>save(()=>{ s.show.msgs=v; })),
       s.show.slides==="theme"?el("label",null,["Theme ",th]):null]);
-    return el("div",{class:"sh-scrn"},[r1,dest,r2]);
+    const stage=s.role==="stage", set=(fn)=>{ save(fn); repaint(); shRenderRight(); };
+    const role=main?null:el("div",{class:"sr2 who"},[el("span",{text:"For"}),el("div",{class:"seg",role:"group","aria-label":"Who it is for"},[["","The room","A projector, a side screen, the lobby"],["stage","The platform","Singers and speakers: the words now and next, the clock, a timer"]].map(([v,t,title])=>el("button",{type:"button",class:(s.role||"")===v?"on":"","aria-pressed":String((s.role||"")===v),"data-role":v||"room",text:t,title,onclick:()=>set(()=>{ if(v){ s.role=v; s.stage=normStage(s.stage); } else { delete s.role; delete s.stage; } })})))]);
+    let r3=r2;
+    if(stage){ const z=el("input",{type:"range",min:"50",max:"180",step:"5",value:String(s.stage.size),id:"shStSize",title:"How big the words are. They still shrink to fit.","aria-label":"Size of the words"}); z.onchange=()=>{ save(()=>{ s.stage.size=+z.value; }); z.blur(); };
+      r3=el("div",{class:"sh-stset"},[fld("Layout"),shLayoutSeg(s,set),fld("What is on it"),el("div",{class:"sr2"},STAGE_PARTS.map(([k,t])=>tg(t,s.stage[k],k==="notes"?"What you typed under Notes in the Slide tab":"",(v)=>set(()=>{ s.stage[k]=v; })))),fld("Timer"),shTimerPick(s.stage,set,"shStTimer"),fld("Size of the words"),z]); }
+    const sel=(id,label,title,list,v,fn)=>{ const n=el("select",{id,title,"aria-label":label}); list.forEach(([k,t])=>n.append(el("option",{value:String(k),text:t}))); n.value=String(v); n.onchange=()=>save(()=>fn(n.value)); return el("label",null,[label+" ",n]); };
+    const shape=main?null:el("div",{class:"sr2"},[el("span",{text:"Picture"}),
+      sel("shScrFit","Shape","For a screen that isn't 16:9: a square LED wall, a banner",SCREEN_FITS.map(f=>[f[0]==="fit"?"":f[0],f[1]+": "+f[2].charAt(0).toLowerCase()+f[2].slice(1)]),s.fit||"",(v)=>{ if(v) s.fit=v; else delete s.fit; }),
+      sel("shScrTurn","Turned","For a TV hung on its side",[["","Upright"],[90,"A quarter turn right"],[270,"A quarter turn left"],[180,"Upside down"]],s.turn||"",(v)=>{ if(v) s.turn=+v; else delete s.turn; }),
+      tg("Mirrored",!!s.mirror,"For a projector behind the screen",(v)=>save(()=>{ if(v) s.mirror=true; else delete s.mirror; }))]);
+    return el("div",{class:"sh-scrn"},[r1,dest,role,r3,shape].filter(Boolean));
   }
   function shIOList(repaint){
     const box=el("div",{class:"sh-io"});
@@ -19362,7 +19523,7 @@ if(!isOutput){
     live:()=>Object.assign({},shLive,{src:shMux.src(),pend:shLive.pend?Object.assign({},shLive.pend):null}),state:()=>shLive.last,ui:()=>JSON.parse(JSON.stringify(shUI)),
     undo:()=>shUndo(false),redo:()=>shUndo(true),render:()=>shRender(),take:()=>showsOnTake(),src:()=>shMux.src(),pp:(t,a,c,s)=>showsPP(t,a,c,s),
     importPP:(o)=>shPPCatalog().then(cat=>cat?shPPImport(Object.assign({cat,pres:[].concat(...cat.libs.map(l=>l.items.map(x=>x.uuid))),playlists:cat.playlists.map(x=>x.uuid),themes:cat.themes.map(x=>x.uuid),messages:cat.messages.map(x=>x.uuid),groups:true},o||{})):null),
-    catalog:()=>shPPCatalog(),lyrics:(into)=>shLyricsDialog(into),screens:()=>shScreensDialog(),themes:()=>shThemesDialog(),editLayers:(pid,sid)=>{ const p=shPres(pid),f=p&&shFind(p,sid); if(f) shEditLayers(p,f.s); },
+    catalog:()=>shPPCatalog(),lyrics:(into)=>shLyricsDialog(into),screens:()=>shScreensDialog(),sent:()=>shLive.last,addScreen:(o)=>shAddScreen(o),slooks:()=>shSlooks().map(l=>({id:l.id,name:l.name,on:shSlookOn(l)})),slook:(id)=>shSlookUse(shSlookFind(id)),stageMsg:(t,on)=>{ shUI.stm.text=t; return shStageMsg(on); },stageOut:()=>shStageOut(),themes:()=>shThemesDialog(),editLayers:(pid,sid)=>{ const p=shPres(pid),f=p&&shFind(p,sid); if(f) shEditLayers(p,f.s); },
     layersDone:(save)=>shLayersDone(save),inputs:()=>shInputs,repubScreens:()=>shRepubScreens(),sync:(d)=>cloudApply(presets,ppLib,null,d),displays:(l)=>shDisplaysChanged(l),next:()=>{ const n=shNextFrom(1); return !n?null:n.cue?{cue:n.it.id}:{pres:n.p.id,i:n.i,slide:n.e.s.id,item:n.item}; },
     onStage:(w)=>{ const S=w==="pv"?pvStage:pgStage; return {src:S.showSrc(),ids:S.showIds(),look:S.lookIds()}; }};
   // a display screen left open last time opens again with the app
