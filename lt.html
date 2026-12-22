@@ -1021,6 +1021,7 @@
   .sh-tb:hover:not(:disabled){background:rgba(255,255,255,.08);color:#fff}
   .sh-tb:active:not(:disabled){background:rgba(255,255,255,.13)}
   .sh-tb.on{background:var(--selbg);color:#fff}
+  .sh-tb .dot{position:absolute;top:6px;right:15px;width:7px;height:7px;border-radius:50%;background:#5A6270} .sh-tb.sw.go .dot{background:#35C46A} .sh-tb.sw.part .dot{background:#F0B429} .sh-tb.sw.go{color:#fff}
   .sh-tb:disabled{opacity:.4}
   .sh-tb .n{position:absolute;top:3px;right:10px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--panel3);color:var(--ink);font-size:10px;font-weight:700;line-height:15px;text-align:center;font-variant-numeric:tabular-nums}
   .sh-msgs{grid-column:1/-1;min-width:0}
@@ -1432,7 +1433,7 @@
   .sh-pic{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:baseline;padding:6px 6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);text-align:left} .sh-pic:hover{border-color:var(--line2)} .sh-pic.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
   .sh-pic .pv{grid-column:1/-1;position:relative;display:block;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#000} .sh-pic iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000}
   .sh-pic.dark iframe{visibility:hidden} .sh-pic .pn{padding-left:3px;font-size:12.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-pic .pk{padding-right:3px;font-size:11.5px;color:var(--muted)}
-  .sh-scrn .who .seg{margin:0} .sh-stset{margin-top:6px} .sh-stset .sr2{margin-top:0} .sh-stset select{width:auto;min-width:240px} .sh-stset input[type=range]{width:min(360px,100%)}
+  .sh-scrn .who .seg{margin:0;flex:none} .sh-scrn .who .seg button{white-space:nowrap;padding:0 14px} .sh-stset{margin-top:6px} .sh-stset .sr2{margin-top:0} .sh-stset select{width:auto;min-width:240px} .sh-stset input[type=range]{width:min(360px,100%)}
   .sh-io h4{margin:20px 0 6px;font-size:13px;font-weight:650;color:var(--ink)}
   .sh-io .ior{display:flex;align-items:center;gap:10px;min-height:34px;font-size:12.5px;border-bottom:1px solid var(--line)}
   .sh-io .ior .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -7487,13 +7488,14 @@ const SH_CLEARS=[["all","everything"],["slide","the slide"],["bg","the backgroun
 const SH_TMACTS=[["start","Start"],["restart","Start from the top"],["pause","Pause"],["reset","Reset"]];
 /* A step of a kind this version doesn't know (made on a computer with a newer one) is kept as it
    came: left out, it would be gone from the cloud too, the next time a macro was changed here. */
-const SH_STEPS=/^(clear|bg|audio|look|prop|msg|slide|timer)$/;
+const SH_STEPS=/^(clear|bg|audio|look|prop|msg|slide|timer|scr)$/;
 function normStep(s){ if(!s||typeof s!=="object") return null; const id=shStr(s.id,80), k=s.do;
   if(!SH_STEPS.test(k)){ const t=typeof k==="string"&&/^[a-z][a-z0-9]{0,19}$/i.test(k)?JSON.stringify(s):""; return t&&t.length<4000?JSON.parse(t):null; }
   if(k==="clear") return SH_CLEARS.some(x=>x[0]===s.what)?{do:k,what:s.what}:null;
   if(k==="bg"){ const m=normMedia(s.media); return m?{do:k,media:m}:null; }
   if(k==="audio") return s.act==="fade"?{do:k,act:"fade"}:id?{do:k,act:"play",id}:null;
   if(!id) return null;
+  if(k==="scr") return {do:k,id,name:shStr(s.name,60)};      // name: screen looks stay on each computer, so another one finds its own by it
   return k==="look"?{do:k,id}:k==="prop"||k==="msg"?{do:k,id,on:s.on!==false}:k==="slide"?{do:k,id,slide:shStr(s.slide,40)}
     :k==="timer"?{do:k,id,act:SH_TMACTS.some(x=>x[0]===s.act)?s.act:"start"}:null; }
 function normMacro(m){ m=(m&&typeof m==="object")?m:{};
@@ -17231,13 +17233,14 @@ if(!isOutput){
   // where a step's slide is: its presentation, its place, and the order it was found in
   function shStepSlide(s){ const p=shPres(s.id); if(!p) return null; const at=(arr)=>showSeq(p,arr).findIndex(e=>s.slide?e.s.id===s.slide:!e.s.off); let arr="", i=at(arr);
     if(i<0&&s.slide){ arr="*"; i=at(arr); } return i<0?null:{p,i,arr,e:showSeq(p,arr)[i]}; }
-  const shStepOf=(s)=>s.do==="look"?shLookFind(s.id):s.do==="prop"?shDoc.props.find(x=>x.id===s.id):s.do==="msg"?shDoc.msgs.find(x=>x.id===s.id):s.do==="timer"?shTmById(s.id):s.do==="audio"&&s.act==="play"?shAuById(s.id):s.do==="slide"?shStepSlide(s):s;
+  const shStepOf=(s)=>s.do==="look"?shLookFind(s.id):s.do==="prop"?shDoc.props.find(x=>x.id===s.id):s.do==="msg"?shDoc.msgs.find(x=>x.id===s.id):s.do==="timer"?shTmById(s.id):s.do==="audio"&&s.act==="play"?shAuById(s.id):s.do==="slide"?shStepSlide(s):s.do==="scr"?shSlookFind(s.id)||shDoc.slooks.find(l=>l.name.toLowerCase()===String(s.name||"").toLowerCase()):s;
   function shStepText(s){
     if(!SH_STEPS.test(s.do)) return "A step this version of the app doesn't know";
     const x=shStepOf(s), q=(n)=>x?"\u201c"+shCut(n(),40)+"\u201d":"(deleted)";
     if(s.do==="clear") return "Clear "+SH_CLEARS.find(c=>c[0]===s.what)[1];
     if(s.do==="bg") return "Background \u201c"+shCut(s.media.name||s.media.src.split("/").pop(),40)+"\u201d";
     if(s.do==="look") return "Look "+q(()=>x.name||"Look");
+    if(s.do==="scr") return "Every screen: \u201c"+shCut(x?x.name:s.name||"a screen look",60)+"\u201d"+(x?"":" (not on this computer)");
     if(s.do==="prop") return (s.on?"Put up the prop ":"Take down the prop ")+q(()=>x.name);
     if(s.do==="msg") return (s.on?"Show the message ":"Take down the message ")+q(()=>shMsgSay(x));
     if(s.do==="timer") return (s.act==="pause"?"Pause":s.act==="reset"?"Reset":"Start")+" the timer "+q(()=>x.name)+(s.act==="restart"?" from the top":"");
@@ -17249,7 +17252,7 @@ if(!isOutput){
   // one step. "" when it was done, else why not. x: {from: the presentation it runs with, after: something is put up later, slide: ... a slide}
   function shStepDo(s,x){
     if(!SH_STEPS.test(s.do)) return "it was made with a newer version. Update the app on this computer";
-    const o=shStepOf(s); if(!o) return s.do==="slide"?"that slide has been deleted":"it has been deleted";
+    const o=shStepOf(s); if(!o) return s.do==="slide"?"that slide has been deleted":s.do==="scr"?"this computer has no screen look with that name":"it has been deleted";
     if(s.do==="clear"){
       if(s.what==="all"){ clearAllHere(x.slide); if(!x.after) ppClearAll(); }      // ProPresenter's own clear would arrive after what goes up next, and take it down
       else if(s.what!=="slide") shClear(s.what);
@@ -17260,6 +17263,7 @@ if(!isOutput){
       if(shLookAir()===o.id) return "";
       const pd=shLive.pend; shLive.pend=null;            // a slide waiting on Preview isn't what this Take is for
       shLoadLook(o); doTake(); if(pd){ shLive.pend=pd; shRestage(); } return ""; }
+    if(s.do==="scr"){ if(!shSlookOn(o)) shSlookUse(o); return ""; }
     if(s.do==="prop"){ shToggleTop("props",o.id,s.on); return ""; }
     if(s.do==="msg"){ const up=shLive.msgs.indexOf(o.id)>=0; if(s.on&&!up){ if(!o.text.trim()) return "it has no words yet"; const g=shMsgGap(o); if(g) return "\u201c"+g+"\u201d hasn't been filled in"; } shToggleTop("msgs",o.id,s.on); return ""; }
     if(s.do==="timer"){ if(s.act==="pause") shTmPause(o); else if(s.act==="reset") shTmReset(o); else { if(s.act==="restart"&&o.kind!=="to") shTmSet(o,{r:1,f:Date.now(),b:0}); else shTmStart(o); } return ""; }
@@ -17369,6 +17373,8 @@ if(!isOutput){
     prev:'<path d="M10 3.5L5.5 8l4.5 4.5"/>', next:'<path d="M6 3.5L10.5 8 6 12.5"/>',
     more:'<path stroke-width="2.6" d="M3.5 8h.01M8 8h.01M12.5 8h.01"/>',
     screen:'<rect x="1.8" y="2.6" width="12.4" height="8.6" rx="1.2"/><path d="M5.5 13.6h5M8 11.2v2.4"/>',
+    tv:'<path d="M1.8 2.8h12.4M2.8 2.8v6.6h10.4V2.8M8 9.4v2.2M5.2 14l2.8-2.4 2.8 2.4"/>',
+    mic:'<rect x="5.9" y="1.8" width="4.200" height="7.400" rx="2.100"/><path d="M3.6 7.4a4.4 4.4 0 0 0 8.8 0M8 11.800v2.400M5.800 14.200h4.400"/>',
     image:'<rect x="1.8" y="2.6" width="12.4" height="10.8" rx="1.2"/><circle cx="5.6" cy="6.2" r="1.2"/><path d="M14 11l-3.6-3.6L3 13.2"/>',
     go:'<path fill="currentColor" stroke-linejoin="round" d="M5.200 3.400v9.200l7.200-4.600z"/>', hold:'<path stroke-width="2.600" d="M5.600 3.800v8.400M10.400 3.800v8.400"/>',
     reset:'<path d="M3.200 8a4.900 4.900 0 1 0 1.500-3.500L3 6.100M3 2.800v3.300h3.300"/>',
@@ -17525,6 +17531,8 @@ if(!isOutput){
       openCtx(e.clientX,e.clientY,(t&&t.kind!=="to"?[{label:shTmOn(t)&&!shTmDone(t)?"Pause":"Start",run:()=>shTmPlay(t)},{label:"Reset",run:()=>shTmReset(t)},"-"]:[])
         .concat(shDoc.timers.map(x=>({label:x.name,check:x===t,title:shTmKind(x),run:()=>{ shTmPick(x); shTmPaint(); }})),shDoc.timers.length?["-"]:[],[{label:"All timers\u2026",run:show}])); };
     const scr=b("shScrBtn","screen","Screens","Screens: where shows go (OBS, displays, SDI) and what each one shows; inputs too",()=>shScreensDialog()); scr.append(el("span",{class:"n"}));
+    scr.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{heading:"Every screen"}].concat(shSlooks().map(l=>({label:l.name,title:l.title||"",check:shSlookOn(l),run:()=>shSlookUse(l)})),["-",{label:"Screens\u2026",run:()=>shScreensDialog()}])); };
+    const sw=(id,stage,icon,t)=>{ const n=b(id,icon,t,"",()=>shScrMaster(stage)); n.classList.add("sw"); n.append(el("span",{class:"dot"})); return n; };
     bar.append(
       el("div",{class:"tg"},[
         b("shFindBtn","search","Search","Find a song, reading or announcement by its name or its words ("+shKey("F")+")",()=>shQuickOpen()),
@@ -17535,7 +17543,7 @@ if(!isOutput){
       el("div",{class:"tg"},[
         b("shMediaBtn","image","Media",SERVED?"Show or hide your pictures and videos along the foot of the page":"The Media bin needs the app",()=>shBinToggle()),
         b("shLooksBtn","looks","Looks","Your saved looks as tiles: one tap puts one on air",()=>{ shUI.insp=shUI.insp==="looks"?"slide":"looks"; shSaveUI(); shRenderRight(); }),
-        scr]));
+        sw("shRoomBtn",false,"tv","Room"),sw("shStageBtn",true,"mic","Stage"),scr]));
     if(!SERVED) $("shMediaBtn").disabled=$("shBibBtn").disabled=true;
     $("shBibBtn").classList.toggle("on",shUI.bib.on);
     shPaintRun();
@@ -18539,6 +18547,8 @@ if(!isOutput){
       pos.title=up?(p?"On air: "+p.name+(L.gap?". The slide has been deleted here; it stays up until the next one.":", slide "+(L.idx+1)+" of "+n):"On air"):(t==="ProPresenter"?"ProPresenter's slide is on air":L.pend?"A slide is waiting on Preview: Take sends it":t==="Background"?"Only the background is on air":"No slide is on air"); }
     shTmPaint();
     const sb=$("shScrBtn"); if(sb){ const on=shDoc.screens.filter(s=>s.id==="main"||s.on).length; sb.lastChild.textContent=String(on); }
+    [["shRoomBtn",false,"room"],["shStageBtn",true,"stage"]].forEach(([id,stage,what])=>{ const b=$(id); if(!b) return; const l=shScrGroup(stage), on=l.filter(s=>s.on).length; b.style.display=l.length?"":"none"; b.classList.toggle("go",on>0); b.classList.toggle("part",on>0&&on<l.length); b.setAttribute("aria-pressed",String(on>0));
+      b.title=(l.length===1?l[0].name+" is "+(on?"open":"closed"):on+" of "+l.length+" "+what+" screens are open")+". Click to "+(on?"close":"open")+(l.length===1?" it.":" them all."); });
     shPaintClr();
   }
   // every timer on the page says its time: the toolbar's, and the rows of the Timers tab
@@ -18753,6 +18763,7 @@ if(!isOutput){
         {label:open?"First slide of "+shCut(open.name,30):"The open presentation's first slide",disabled:!open,title:open?"Whichever slide that is at the time":"Open the presentation first, then come back here",run:open?add({do:"slide",id:open.id}):null}]},
       {label:"Background",sub:shBgMenu((v)=>shMacAdd(m,{do:"bg",media:v}),false)},
       {label:"Look",title:"Puts one of your saved looks on air",sub:[{label:"Blank / Clear",title:"No lower thirds at all",run:add({do:"look",id:"__blank__"})}].concat(looks)},
+      {label:"Every screen",title:"What the stream and the room screens show, all at once",sub:shSlooks().map(l=>({label:shCut(l.name,60),title:l.title||"",run:add({do:"scr",id:l.id,name:l.name})}))},
       {label:"Prop",sub:updown("prop",shDoc.props,x=>x.name,"Put up","Take down","No props yet")},
       {label:"Message",sub:updown("msg",shDoc.msgs,x=>shMsgSay(x),"Show","Take down","No messages yet")},
       {label:"Timer",sub:shDoc.timers.length?shDoc.timers.map(t=>({label:t.name,sub:SH_TMACTS.map(([a,n])=>({label:n,disabled:t.kind==="to",title:t.kind==="to"?"It counts to a time of day, so it is always running":"",run:add({do:"timer",id:t.id,act:a})}))})):none("No timers yet")},
@@ -18878,6 +18889,8 @@ if(!isOutput){
   function shLooksTab(box){
     const q=el("input",{type:"text",id:"shLookQ",value:shLookQ,placeholder:"Search your looks",title:"Show the looks whose name, or folder, has these letters","aria-label":"Search your looks"});
     q.oninput=()=>{ shLookQ=q.value; shLooksList(); };
+    if(shDoc.screens.filter(s=>s.role!=="stage").length>1){ const all=shSlooks(), on=all.find(shSlookOn), n=el("select",{id:"shLkScr",title:"What the stream and every room screen show, all at once. Your own go in the list from the Screens window.","aria-label":"Every screen"});
+      (on?[]:[["","A mix of your own"]]).concat(all.map(l=>[l.id,l.name])).forEach(([v,t])=>n.append(el("option",{value:v,text:t}))); n.value=on?on.id:""; n.onchange=()=>{ const l=shSlookFind(n.value); if(l) shSlookUse(l); shRenderRight(); }; box.append(fld("Every screen"),n,fld("Your looks")); }
     box.append(q,el("div",{class:"sh-looks",id:"shLooks"})); shLooksList();
   }
   function shLooksList(){
@@ -19264,6 +19277,15 @@ if(!isOutput){
     if(shHasDisplays()) return Promise.resolve(window.ltDesktop.displays.close(s.id)).catch(()=>({ok:false}));
     const w=shWins[s.id]; if(w&&!w.closed) try{ w.close(); }catch(e){} delete shWins[s.id]; return Promise.resolve({ok:true});
   }
+  /* All the room's displays, or all the stage's, opened or closed together. Only those with a
+     display to go to; the stream (OBS, SDI) is never part of it. */
+  const shScrGroup=(stage)=>shDoc.screens.filter(s=>s.kind==="display"&&(s.role==="stage")===!!stage&&(!shHasDisplays()||s.dest.display));
+  function shScrMaster(stage){ const l=shScrGroup(stage), on=!l.some(s=>s.on), what=stage?"stage":"room", n=l.length;
+    if(!n) return Promise.resolve(false);
+    return Promise.all(l.map(s=>(on?shOpenDisplay(s):shCloseDisplay(s)).then(r=>({s,ok:!(on&&r&&r.ok===false),msg:r&&r.msg})))).then(rs=>{
+      const bad=rs.filter(r=>!r.ok); shEdit(()=>{ rs.forEach(r=>{ if(r.ok) r.s.on=on; }); }); shRepubScreens();
+      if(bad.length) shToast(bad.map(r=>r.s.name).join(", ")+" didn't open"+(bad[0].msg?": "+bad[0].msg:"")+".",{warn:true}); else shToast((n===1?l[0].name+" is ":"All "+n+" "+what+" screens are ")+(on?"open.":"closed. Click again to open "+(n===1?"it.":"them.")));
+      return on; }); }
   // the screens rode in the state: say them again so every output takes its new look now
   function shRepubScreens(){
     const last=shLive.last||{};

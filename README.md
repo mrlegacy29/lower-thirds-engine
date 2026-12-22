@@ -459,6 +459,8 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
   selected slide's words, **Theme** sets how the open presentation looks full screen,
   **Bible** looks up a verse (below). A timer is in the middle: click it to start or pause it, or to pick another. **Media** shows or hides your pictures and videos along the foot of
   the page, **Looks** opens your saved looks, **Screens** says what each output shows.
+  With projectors or stage screens set up, **Room** and **Stage** beside it open or close them all
+  at once.
 - **Library and Playlists** (left): folders and playlists on top, what is in the chosen one
   under them, and a search box at the foot. **+** makes a new presentation, turns pasted
   lyrics into slides, or brings presentations, playlists and themes over from ProPresenter
@@ -476,7 +478,7 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
 - **Program and the clear buttons** (right): one for each layer, **All** (F1), **Slide** (F2),
   **Media** (F3), **Props** (F4), **Audio**, **Messages** (F6) and **Announce** (F7). Each lights up red
   while there is something of its own to clear. **Next** is what the right arrow puts up.
-- **Slide / Presentation / Looks / Props / Messages / Timers / Macros / Audio** (right): the selected slide's words, group,
+- **Slide / Presentation / Looks / Stage / Props / Messages / Timers / Macros / Audio** (right): the selected slide's words, group,
   background, transition and macro; the presentation's settings; and every saved look as a tile, by
   folder. One tap puts a look on air (or on Preview, if that is where clicks go).
 
@@ -508,7 +510,8 @@ console is closed and opened again.
 it does, from the top down: show a slide, put up a background, a look, a prop or a message, start or
 pause a timer, play or fade the music, clear a layer or everything. Click its tile to run it, or its
 pencil to change it. To have one run by itself when a slide goes up, drag its tile onto the slide, or
-pick it under **Macro** in the Slide tab. If a step can't be done (its prop was deleted, say), it
+pick it under **Macro** in the Slide tab. **Every screen** changes what the stream and the room
+show, all at once. If a step can't be done (its prop was deleted, say), it
 tells you which, and does the rest.
 
 **Audio**: music and sound effects, played by the computer Shows runs on. **Add sounds**, or drop the
@@ -570,14 +573,34 @@ keys keep going through the playlist.
 
 Shows and ProPresenter share the screen: whichever moved last is on air. A message, a prop
 or audio in ProPresenter doesn't count as moving; a new slide, or a clear, does. Clear All in
-ProPresenter takes down everything from Shows too: props, messages, announcement, media and sound. Opening the
+ProPresenter takes down everything from Shows too: props, messages, announcement and media (F1 stops the
+sound as well). Opening the
 console again in the middle of a song keeps its place.
 
-**Screens** (at the right of the toolbar) says what each output shows: OBS, a projector
-or confidence monitor, SDI. A slide can go into the look's own lower third, or fill the
-screen in a theme. Backgrounds, announcements, props and messages can each be turned off for a
-screen, so a logo can be on the stream and not in the room. A projector that loses its connection gets its picture back when it
-returns. The library is shared by Cloud sync; screens stay on each computer.
+**Screens** (at the right of the toolbar) shows a live picture of each output: OBS, a projector, a
+lobby TV, a stage screen, SDI. Click one to change it. What you change is on it straight away.
+
+- **Change every screen at once**: *Full screen in the room, lower third on the stream* (the
+  usual), *Full screen everywhere*, *Lower third everywhere*, *Announcements only in the room* and
+  *Stream only*. **Save as a new one** keeps what they all show now under a name of your own. They
+  are also at the top of the **Looks** tab, with a right-click on **Screens**, and as a step in a macro.
+- **For one screen**: lower thirds, slides (in the look's own lower third, or full screen in a
+  theme), backgrounds, announcements, props and messages, each on or off. So a logo can be on the
+  stream and not in the room. **Go black** empties that one screen until you bring it back.
+- **Its picture**: for a screen that isn't 16:9, **Fit**, **Fill** or **Stretch**; **Turned**, for a
+  TV hung on its side; **Mirrored**, for a projector behind the screen.
+- **Which is which** (in the desktop app) has every open display say its name for five seconds. The
+  stream never does.
+- A projector that loses its connection gets its picture back when it returns.
+
+**Stage screens** are for the people on the platform. **Screens** → **Add screen** → **Stage
+screen**, then choose its display. It has the words now and the words coming next, and if you want
+them the slide's notes, the song and its group, the time of day and a timer. **Singers**, **Speaker**
+and **Timer only** set it up in one click, and the size of the words is yours. It follows
+ProPresenter's slides too. In the **Stage** tab, **Message to the platform** puts a line in red at its foot
+("Two minutes left") that nobody else sees. F1 leaves it there: take it down with the same button.
+
+The library is shared by Cloud sync; screens and their looks stay on each computer.
 
 ### The console's side panel: three tabs
 
