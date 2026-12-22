@@ -676,7 +676,8 @@ under it and type the six numbers. No app to install. It has:
 - **Clear**, for one thing or everything;
 - **See a screen**, to look at what any screen shows.
 
-Next goes on from what is on air, whatever the computer has open to look at. Opening a song on the
+Next goes on from what is on air, whatever the computer has open to look at, and stops at the end. A tap
+that arrives late (the Wi-Fi stood still), or just after somebody else moved on, isn't done and says so. Opening a song on the
 phone changes nothing until you tap a slide. On an iPad the playlist and the slides are side by side.
 Tip: in Safari, **Share** → **Add to Home Screen** puts it with the apps (it may ask for the numbers
 once more).
@@ -688,7 +689,7 @@ Turn off the device's sleep or auto-lock. The picture is a moment behind a cable
 hallway or the platform; for the main projector use a cable.
 
 - A device stays let in, over restarts too, until you remove it: **⋯** beside its name. It is cut off at
-  once, and a screen goes black. The numbers are good for one device, and only while the box is open.
+  once: a screen goes black, then asks for the numbers. The numbers are good for one device, and only while the box is open.
 - The box shows who is connected. **⋯** also renames a device, or gives a Wi-Fi screen another picture.
 - **Switch it off** cuts everybody off. They come back by themselves when it is on again.
 - It only answers on the local network, and only for this: nothing else of the app, the computer or

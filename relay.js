@@ -291,6 +291,7 @@ function netKind(ua, touch) {
   if (/Macintosh/.test(ua)) return ["computer", "Mac"];
   return ["computer", "Device"];
 }
+const NET_LATE = 4000;                             // ms: a tap older than this isn't done any more
 const NET_PP = /^\/v1\/(status\/(slide|layers)|presentation\/(active|slide_index)|timers\/current)$/;   // all an output page asks ProPresenter; every one only reads
 const NET_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
@@ -341,17 +342,23 @@ function createNet(o) {
   /* ---- listening ---- */
   function start() {
     clearTimeout(again); again = null; if (srv || shut || !st.on) return;
-    const s = srv = http.createServer((req, res) => {
+    const s = srv = http.createServer({ connectionsCheckingInterval: 4000 }, (req, res) => {
       try { route(req, res); }
       catch (e) { console.error("[remote] " + req.method + " " + String(req.url).slice(0, 120) + ":", (e && e.message) || e); try { if (!res.headersSent) json(res, 500, { ok: false, error: "error" }); else res.end(); } catch (x) {} }
     });
-    s.maxConnections = 240; s.headersTimeout = 10000; s.requestTimeout = 20000;
-    s.on("connection", (c) => { socks.add(c); c.on("close", () => socks.delete(c)); c.on("error", () => {}); });
+    s.maxConnections = 600; s.headersTimeout = 10000; s.requestTimeout = 20000;
+    s.on("connection", (c) => { c._ip = String(c.remoteAddress || ""); socks.add(c); c.on("close", () => socks.delete(c)); c.on("error", () => {}); room(c._ip); });
     s.on("clientError", (e, c) => { try { c.destroy(); } catch (x) {} });
     s.on("error", (e) => { if (srv !== s) return; srv = null; err = (e && e.code) || "ERROR";
       if (err === "EADDRINUSE" && tries++ < 3) { again = setTimeout(start, 1500); if (again.unref) again.unref(); }       // the app that is closing still has it
       tell(); });
     s.listen(st.port, o.host || "0.0.0.0", () => { err = ""; tries = 0; tell(); });
+  }
+  // Whoever only holds lines open doesn't keep the others out: past 40 from one address, or 240 in
+  // all, the oldest line that isn't a let-in device's (c._ok, set in route) makes room.
+  function room(ip) {
+    const idle = (l) => l.filter((c) => !c._ok).slice(0, 1).forEach((c) => { socks.delete(c); try { c.destroy(); } catch (e) {} });
+    const same = [...socks].filter((c) => c._ip === ip); if (same.length > 40) idle(same); if (socks.size > 240) idle([...socks]);
   }
   function stop() {
     clearTimeout(again); again = null; err = ""; tries = 0; pair = null; const s = srv; srv = null;
@@ -374,7 +381,7 @@ function createNet(o) {
     badAll = badAll.filter((t) => now - t < 60000); if (f && now - f.t > 60000) bad.delete(ip);
     if ((bad.get(ip) || { n: 0 }).n >= 5 || badAll.length >= 40) return json(res, 429, { ok: false, error: "wait" });
     if (!pair || now > pair.till) { pair = null; return json(res, 403, { ok: false, error: "closed" }); }
-    const code = String((b && b.code) || "").replace(/\D/g, "");
+    const code = /^(string|number)$/.test(typeof b.code) ? String(b.code).replace(/\D/g, "") : "";
     if (code !== pair.code) {
       const w = bad.get(ip) || { n: 0, t: 0 }; w.n++; w.t = now; bad.set(ip, w); badAll.push(now);
       if (++pair.wrong >= 10) { pair = newPair(pair.role, pair.screen); tell(); }
@@ -386,7 +393,7 @@ function createNet(o) {
     let name = base, i = 2; while (st.devices.some((d) => d.name === name)) name = base + " " + i++;
     const d = { id: cr.randomBytes(6).toString("hex"), hash: hash(key), name, kind, role: pair.role, screen: pair.screen, at: now, seen: now };
     st.devices.push(d);
-    while (st.devices.length > 60) forget(st.devices.slice().sort((a, b2) => a.seen - b2.seen)[0]);
+    while (st.devices.length > 60) forget(st.devices.filter((x) => x !== d && ![...open].some((c) => c.d === x)).sort((a, b2) => a.seen - b2.seen)[0] || st.devices[0]);       // the one that was here longest ago, not one that is here now
     pair = newPair(pair.role, pair.screen);     // one code, one device: the next one is on the computer already
     save(); tell();
     res.setHeader("Set-Cookie", "lt_dev=" + key + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=34560000");
@@ -416,7 +423,8 @@ function createNet(o) {
     req.on("data", (c) => { len += c.length; if (len > max) { big = true; chunks.length = 0; } else chunks.push(c); });
     req.on("aborted", () => {});
     req.on("end", () => { if (big) return json(res, 413, { ok: false, error: "too large" }); let b = null; try { b = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch (e) {}
-      if (!b || typeof b !== "object" || Array.isArray(b)) return json(res, 400, { ok: false, error: "bad json" }); cb(b); });
+      if (!b || typeof b !== "object" || Array.isArray(b)) return json(res, 400, { ok: false, error: "bad json" });
+      try { cb(b); } catch (e) { console.error("[remote] " + req.url + ":", (e && e.message) || e); json(res, 500, { ok: false, error: "error" }); } });
   }
   // handed on to the relay as if this computer had asked: only for what route() lets through
   function own(req, res, to) { req.headers.host = "127.0.0.1"; delete req.headers.origin; delete req.headers["sec-fetch-site"]; if (to) req.url = to; return o.route(req, res); }
@@ -428,11 +436,12 @@ function createNet(o) {
     const id = o.buildId(); if (_gz.id !== id || !_gz.buf) _gz = { id, buf: zlib.gzipSync(html) };       // a quarter of the size, over Wi-Fi
     res.writeHead(200, Object.assign(h, { "Content-Encoding": "gzip", "Vary": "Accept-Encoding" })); res.end(_gz.buf);
   }
-  // the files on this computer that the look or the show on air names, and no others
+  /* The files on this computer that the look or the show on air has as a picture or a video
+     (mediaSrc, src), and no others. Not by a path among the words: a phone can type those. */
   const named = new WeakMap();
   function usesMedia(src) {
     return [o.program(), o.show()].some((x) => { if (!x) return false; let s = named.get(x);
-      if (!s) { s = new Set(); String(JSON.stringify(x)).replace(/\/media\?src=([^"\\&#]+)/g, (m, f) => { try { s.add(decodeURIComponent(f)); } catch (e) {} return m; }); named.set(x, s); }
+      if (!s) { s = new Set(); JSON.stringify(x, (k, v) => { const m = typeof v === "string" && /^(mediaSrc|src)$/.test(k) && /^\/media\?src=([^&#]+)$/.exec(v); if (m) try { s.add(decodeURIComponent(m[1])); } catch (e) {} return v; }); named.set(x, s); }
       return s.has(src); });
   }
   /* ProPresenter, for a screen: each asks five times a second, as every output page does. The same
@@ -470,12 +479,14 @@ function createNet(o) {
   function ask(d, b, res) {
     const now = Date.now(); d.asked = (d.asked || []).filter((t) => now - t < 1000); if (d.asked.length >= 30) return json(res, 429, { ok: false, error: "wait" }); d.asked.push(now);
     const c = hostOf(); if (!c || !doc) return json(res, 503, { ok: false, error: "nohost" });
-    const id = ++askN; asks.set(id, { res, t: setTimeout(() => { asks.delete(id); json(res, 504, { ok: false, error: "slow" }); }, 5000) });
+    // tapped a while ago (the Wi-Fi stood still, or the console did): by now it could be the wrong slide. The console asks the same (shNetGot)
+    if (typeof b.t === "number" && now - b.t > NET_LATE) return json(res, 409, { ok: false, error: "late" });
+    const id = ++askN; asks.set(id, { res, t: setTimeout(() => { asks.delete(id); json(res, 504, { ok: false, error: "slow" }); }, NET_LATE + 500) });
     toConsole(c, { type: "net", id, from: d.name, cmd: b });
   }
   function listen(d, req, res, phone) {
     const c = { d, res, phone }; open.add(c); tell();
-    let ping = null; if (phone) ping = setInterval(() => { try { res.write("data: {\"type\":\"ping\"}\n\n"); } catch (e) {} }, 8000);
+    const ping = setInterval(() => { try { res.write("data: " + JSON.stringify({ type: "ping", now: Date.now() }) + "\n\n"); } catch (e) {} }, o.ping || 8000);       // one that hears nothing for 20 s knows its line is dead
     req.on("close", () => { clearInterval(ping); if (open.delete(c)) { d.seen = Date.now(); saveSoon(); } tell(); });
   }
 
@@ -495,7 +506,10 @@ function createNet(o) {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": NET_CSP, "X-Frame-Options": "DENY" }); return res.end(_page);
     }
     if (post && p === "/pair") return body(req, res, 1024, (b) => letIn(b, req, res));
-    const d = device(req); if (!d) { req.resume(); return json(res, 401, { ok: false, error: "pair" }); }
+    const d = device(req);
+    if (!d && get && /^\/output\/?$/.test(p)) { res.writeHead(302, { Location: "/", "Cache-Control": "no-store" }); return res.end(); }       // a bookmark of a screen that was removed: to the numbers
+    if (!d) { req.resume(); return json(res, 401, { ok: false, error: "pair" }); }
+    req.socket._ok = true;
     if (get && p === "/me") return json(res, 200, { ok: true, role: d.role, screen: d.screen, name: d.name });
     if (post && p === "/leave") { req.resume(); forget(d); save(); tell(); res.setHeader("Set-Cookie", "lt_dev=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"); return json(res, 200, { ok: true }); }
     // one that runs Shows
@@ -503,14 +517,15 @@ function createNet(o) {
       if (post && p === "/do") return body(req, res, 8192, (b) => ask(d, b, res));
       if (get && p === "/live") {
         res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive" });
-        const say = (m) => res.write("data: " + JSON.stringify(m) + "\n\n"); res.write("retry: 1500\n\n"); say({ type: "hello", name: d.name, build: o.buildId() });
+        const say = (m) => res.write("data: " + JSON.stringify(m) + "\n\n"); res.write("retry: 1500\n\n"); say({ type: "hello", name: d.name, build: o.buildId(), now: Date.now() });
         if (doc && live) { say({ type: "doc", doc }); say({ type: "live", live: Object.assign({}, live, { now: Date.now() }) }); } else say({ type: "host", on: false });
         listen(d, req, res, true); if (!doc) o.consoles().forEach((x) => toConsole(x, { type: "netneed" })); return;
       }
     }
     // a screen, and what it loads
     if (get && (p === "/output" || p === "/output/")) return sendOutput(req, res);
-    if (get && p === "/events") { const sid = /^[A-Za-z0-9]{4,32}$/.test(String(u.query.sid || "")) ? u.query.sid : ""; listen(d, req, res, false); return own(req, res, "/events?role=output&via=net&sid=" + sid); }
+    if (get && p === "/events") { const sid = /^[A-Za-z0-9]{4,32}$/.test(String(u.query.sid || "")) ? u.query.sid : ""; listen(d, req, res, false); own(req, res, "/events?role=output&via=net&sid=" + sid);
+      if (d.role === "screen") res.write("data: " + JSON.stringify({ type: "screen", screen: d.screen }) + "\n\n"); return; }       // it may have been given another one while it was away
     if (post && p === "/presence") return own(req, res, "/presence");
     if (get && p === "/pp") return askPP(u.query.target, res);
     if (get && p === "/fetch") { const f = String(u.query.target || ""), l = (((o.program() || {}).data) || {}).sources; return Array.isArray(l) && l.some((x) => x && x.url === f) ? own(req, res) : json(res, 403, { ok: false, error: "forbidden" }); }
@@ -552,7 +567,7 @@ function createServer(htmlFile, opts) {
   // phones, tablets and Wi-Fi screens: a small server of its own on the network, off until asked for
   const remote = createNet({ file: opts.remoteFile || path.join(path.dirname(bin.dir), "remote.json"), page: path.join(PACK_ROOT, "overlays", "remote", "index.html"),
     host: opts.netHost || process.env.LT_NET_HOST || "", route: (req, res) => route(req, res), readHtml, buildId, port: () => { const a = server.address(); return (a && a.port) || 0; },
-    program: () => programConfig, show: () => showState, consoles: () => [...sseClients].filter((c) => c._role === "console") });
+    ping: opts.netPing, program: () => programConfig, show: () => showState, consoles: () => [...sseClients].filter((c) => c._role === "console") });
   const bibles = createBibles({ packRoot: PACK_ROOT, dir: opts.biblesDir || path.join(path.dirname(bin.dir), "bibles"), url: opts.biblesUrl });
 
   // A short hash of the lt.html being served, recomputed only when the file changes.

@@ -58,14 +58,14 @@ GitHub for updates.
    port without a reason; if you must, update `PORT` in both `main.js` and
    `relay.js` and tell the user to re-point OBS.
 3. **Always run `npm test` before building or releasing.** `run-all.js`
-   syntax-checks `lt.html` and runs all 78 suites. Green = safe to ship.
+   syntax-checks `lt.html` and runs all 82 suites. Green = safe to ship.
 4. **One source of truth.** There's no build step for `lt.html`; it ships as-is.
 
 ## Common commands
 
 ```bash
 npm install      # first time (pulls electron + electron-builder + updater)
-npm test         # syntax-check lt.html + run all 78 suites  (MUST be green)
+npm test         # syntax-check lt.html + run all 82 suites  (MUST be green)
 npm start        # run the desktop app locally (dev)
 npm run dist     # build a Windows installer locally, no publish  -> release/
 npm run dist:mac # build the Mac .dmg (needs a Mac), no publish   -> release/

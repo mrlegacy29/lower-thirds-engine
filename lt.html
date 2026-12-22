@@ -4679,14 +4679,16 @@ function createBus(){
     try{ fetch(relayBase()+"/presence",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({sid,build:pageBuild})}).catch(()=>{}); }catch(e){}
   }
-  let opened=false;
-  function connectSSE(){
+  let opened=false, heard=Date.now();
+  // over Wi-Fi a line can die without either end being told: the relay says something every 8 s
+  if(NET_SCREEN) setInterval(()=>{ if(es&&es.readyState!==2&&Date.now()-heard>20000){ try{ es.close(); }catch(e){} relayOk=false; statusCb&&statusCb(false); connectSSE(); } },4000);
+  function connectSSE(){ heard=Date.now();
     try{
       // Declare which kind of client this is. The console subscribes to /events too,
       // so without a role the relay would count the console as a connected output and
       // the OBS lamp would read green with nothing actually on air.
       es=new EventSource((ownBase||relayBase())+"/events?role="+(isOutputMode()?"output&via="+outputVia():"console")+"&sid="+sid);
-      es.onmessage=(ev)=>{ try{const d=JSON.parse(ev.data);
+      es.onmessage=(ev)=>{ heard=Date.now(); try{const d=JSON.parse(ev.data);
         if(d&&d.type==="program"&&onProg)onProg(d.cfg);
         else if(d&&d.type==="show"&&onShow)onShow(d.state);
         else if(d&&d.type==="hello"){ const b=String(d.build||""); if(pageBuild===null&&b) pageBuild=b; sendBuild(); if(onBuild) onBuild(b); }
@@ -8350,7 +8352,7 @@ if(isOutput){
   });
   // "Update OBS now" in the console: the operator chose the moment, so reload straight away
   // over the network: shown the door, so nothing is left standing on that TV; or another screen's picture from now on
-  bus.onMsg((m)=>{ if(!NET_SCREEN) return; if(m.type==="gone") document.body.classList.add("gone"); else if(m.type==="screen") location.replace("/output?screen="+encodeURIComponent(m.screen||"main")+"&via=net"); });
+  bus.onMsg((m)=>{ if(!NET_SCREEN) return; if(m.type==="gone") document.body.classList.add("gone"); else if(m.type==="screen"&&(m.screen||"main")!==OUT_SCREEN) location.replace("/output?screen="+encodeURIComponent(m.screen||"main")+"&via=net"); });
   if(NET_SCREEN) bus.onStatus((ok)=>{ if(ok) document.body.classList.remove("gone"); });
   bus.onReload((b)=>{ if(pageBuild!==null&&b&&b===pageBuild) return; try{ location.reload(); }catch(e){} });
   try{ window.ltOutputBuild=()=>({build:pageBuild,reloadFor}); }catch(e){}
@@ -17173,7 +17175,7 @@ if(!isOutput){
      console says and what is on air must agree. */
   function shRestore(){
     if(!SERVED) return;
-    const go=()=>{ if(shReady) return; shReady=true; shStageSync(); shTopSoon(); }; setTimeout(go,5000);
+    const go=()=>{ if(shReady) return; shReady=true; shStageSync(); shTopSoon(); shNetSoon(true); }; setTimeout(go,5000);
     fetch(relayBase()+"/show").then(r=>r&&r.ok?r.json():null).then(st=>{
       if(!st||typeof st!=="object"||shLive.last) return;          // no answer, or already used since
       if(st.v!==1){ if(shUI.stm.on){ shUI.stm.on=false; shSaveUI(); if(shUI.insp==="stage") shRenderRight(); }
@@ -20192,36 +20194,42 @@ if(!isOutput){
   function shNetAt(c,p){ const l=shList(c.list), it=l&&l.items.find(x=>x.id===c.item&&x.kind==="pres"&&x.ref===p.id); return it?{list:l.id,item:it.id,arr:it.arr}:{list:"",item:"",arr:String(c.arr||"")}; }
   const shNetPres=(p,at)=>({id:p.id,name:p.name,arr:at.arr||"",list:at.list||"",item:at.item||"",
     slides:showSeq(p,at.arr).map(e=>({i:e.i,id:e.s.id,t:String(e.s.text||"").slice(0,400),g:e.g.name||"",c:shHex(e.g.color,""),l:e.s.label||"",k:shTag(e.s),off:!!e.s.off}))});
-  function shNetDoc(){ const L=shLive, A=L.run==="ann"&&L.ann, p=shPres(A?A.pres:L.pres), o=p?null:shPres(shUI.pres), txt=(it)=>it.kind==="pres"?(shPres(it.ref)||{}).name:it.kind==="media"?it.name||(it.media&&it.media.name)||"Background":it.name;
+  function shNetDoc(){ const L=shLive, A=L.run==="ann"&&L.ann, p=shPres(A?A.pres:L.pres), o=p?null:shPres(shUI.pres), by=new Map(shDoc.pres.map(x=>[x.id,x])), txt=(it)=>it.kind==="pres"?(by.get(it.ref)||{}).name:it.kind==="media"?it.name||(it.media&&it.media.name)||"Background":it.name;
     return {pres:p?shNetPres(p,A?{arr:A.arr,list:A.list,item:A.item}:{arr:L.arr,list:L.list,item:L.of}):o?shNetPres(o,shOpenCtx()):null, list:shUI.mid||shUI.list||"",
-      lists:shDoc.playlists.map(l=>({id:l.id,name:l.name,items:l.items.filter(it=>it.kind==="header"||(it.kind==="media"&&it.media)||(it.kind==="pres"&&shPres(it.ref))).map(it=>({id:it.id,k:it.kind,t:txt(it)||"",p:it.kind==="pres"?it.ref:"",c:it.kind==="header"?shHex(it.color,"#6E7B8B"):""}))})),
+      lists:shDoc.playlists.map(l=>({id:l.id,name:l.name,items:l.items.filter(it=>it.kind==="header"||(it.kind==="media"&&it.media)||(it.kind==="pres"&&by.has(it.ref))).map(it=>({id:it.id,k:it.kind,t:txt(it)||"",p:it.kind==="pres"?it.ref:"",c:it.kind==="header"?shHex(it.color,"#6E7B8B"):""}))})),
       timers:shDoc.timers.map(t=>({id:t.id,name:t.name,kind:t.kind,secs:t.secs,at:t.at,over:!!t.over})), props:shDoc.props.map(x=>({id:x.id,name:x.name||shCut(x.text,40)||"Prop"})), macros:shDoc.macros.map(m=>({id:m.id,name:m.name,color:m.color})),
       msgs:shDoc.msgs.filter(m=>m.text.trim()).map(m=>({id:m.id,say:shCut(shMsgSay(m),120),b:msgBlanks(m.text).map(n=>({n,v:String(shFill(m.id)[n.toLowerCase()]||"")}))})),
       looks:shSlooks().map(l=>({id:l.id,name:l.name})), screens:shDoc.screens.map(s=>({id:s.id,name:s.name})), stage:shStages().length>0}; }
-  // what ▸ and ◂ do on a phone: on from what is on air, whatever this computer has open to look at (as the stage screen says); else what is waiting on Preview, else as the arrow keys here
-  function shNetNext(d){ const L=shLive, pd=L.pend; if((L.slide&&showsOwnsAir())||(L.ann&&L.ann.up)){ const n=shNextFrom(d,true); if(n) return n; }
+  // what ▸ and ◂ do on a phone: on from what is on air, whatever this computer has open to look at (as the stage screen says), and nothing at its end; with nothing on air, what is waiting on Preview, else as the arrow keys here
+  function shNetNext(d){ const L=shLive, pd=L.pend; if((L.slide&&showsOwnsAir())||(L.ann&&L.ann.up)) return shNextFrom(d,true);
     if(d>0&&pd&&!pd.cue){ const p=shPres(pd.pres), e=p&&showSeq(p,pd.arr)[pd.idx]; if(e) return {p,i:pd.idx,e,list:pd.list,item:pd.item,arr:pd.arr}; }
     return shNextFrom(d); }
+  // what is on air and what comes next, in short: a phone sends it back with Next, and it is only done while it still is so
+  function shNetKey(){ const L=shLive, A=L.ann, k=(n)=>!n?"":n.cue?"c"+n.it.id:n.e.s.id+"."+n.i+"."+(n.item||""); return shHash(JSON.stringify([showsOwnsAir()&&L.slide?[L.slide,L.idx,L.of]:0,A&&A.up?[A.at,A.idx]:0,k(shNetNext(1)),k(shNetNext(-1))])); }
   function shNetLive(){ const L=shLive, up=showsOwnsAir()&&!!L.slide, p=up?shPres(L.pres):null, seq=p?showSeq(p,L.arr):[], e=seq[L.idx], A=L.ann&&L.ann.up?L.ann:null, a=A&&shPres(A.pres), pp=shMux.src()==="pp"?shMux.lastPP():null, n=shNetNext(1);
-    return {slide:up?{pres:L.pres,name:p?p.name:"On air",i:Math.max(0,L.idx),n:Math.max(1,seq.length),id:L.gap?"":L.slide,g:e?e.g.name||"":"",arr:L.arr||"",item:L.of||""}:null, ann:A?{pres:A.pres,name:a?a.name:"Announcement",i:A.idx,id:A.at,arr:A.arr||"",item:A.item||""}:null,
+    return {k:shNetKey(), rv:shDoc.pres.reduce((m,x)=>Math.max(m,+x.updated||0),0), slide:up?{pres:L.pres,name:p?p.name:"On air",i:Math.max(0,L.idx),n:Math.max(1,seq.length),id:L.gap?"":L.slide,g:e?e.g.name||"":"",arr:L.arr||"",item:L.of||""}:null, ann:A?{pres:A.pres,name:a?a.name:"Announcement",i:A.idx,id:A.at,arr:A.arr||"",item:A.item||""}:null,
       next:!n?null:n.cue?{name:"",t:n.it.name||"Background",id:"",item:n.it.id}:{pres:n.p.id,name:n.p.id!==L.pres?n.p.name:"",i:n.i,id:n.e.s.id,arr:n.arr||"",item:n.item||"",t:shCut(n.e.s.text,90)||(shTag(n.e.s)?"("+shTag(n.e.s).toLowerCase()+")":"")}, prev:!!shNetNext(-1),
       pp:pp&&pp[0]&&pp[1]!==false?shCut(pp[0],90):"", bg:(L.bg&&L.bg.name)||"", cue:shCueUp()?L.item:"",
       up:{slide:_slideOnAir||up,bg:!!(L.bg&&L.bg.src),props:L.props.length>0,audio:shAuPlaying(),msgs:L.msgs.length>0,ann:!!A},
       props:L.props.slice(), msgs:L.msgs.slice(), look:(shSlooks().find(shSlookOn)||{}).id||"", stm:{text:String(shUI.stm.text||""),on:!!shUI.stm.on}, tr:shDoc.timers.reduce((m,t)=>{ m[t.id]=shTmRun(t.id); return m; },{})}; }
   // to the phones: only what has changed, only while one is there, and one at a time so they arrive in order
   function shNetSoon(full){ if(full===true) shNet.full=true; if(!shNet.T&&shNetHeard()) shNet.T=setTimeout(()=>shNetTell(),25); }
-  function shNetTell(claim){ clearTimeout(shNet.T); shNet.T=0; if(!shNetHeard()) return; if(shNet.busy){ if(!claim) shNet.T=setTimeout(()=>shNetTell(),25); return; }
-    const d=JSON.stringify(shNetDoc()), l=JSON.stringify(shNetLive()), all=shNet.full||!!claim, dn=all||d!==shNet.doc, ln=all||l!==shNet.live; if(!dn&&!ln) return;
+  // (not before what is on air has been read back after a reload: shRestore)
+  function shNetTell(){ clearTimeout(shNet.T); shNet.T=0; if(!shReady||!shNetHeard()) return; if(shNet.busy){ shNet.T=setTimeout(()=>shNetTell(),25); return; }
+    const d=JSON.stringify(shNetDoc()), l=JSON.stringify(shNetLive()), all=shNet.full, dn=all||d!==shNet.doc, ln=all||l!==shNet.live; if(!dn&&!ln) return;
     shNet.full=false; shNet.doc=d; shNet.live=l; shNet.busy=true;
-    shNetSend("/net/state",'{"sid":'+JSON.stringify(bus.sid)+(claim?',"claim":true':"")+(dn?',"doc":'+d:"")+(ln?',"live":'+l:"")+"}").then(r=>{ shNet.busy=false; if(r&&r.host&&r.need) shNetSoon(true); },()=>{ shNet.busy=false; shNet.full=true; }); }
+    shNetSend("/net/state",'{"sid":'+JSON.stringify(bus.sid)+(dn?',"doc":'+d:"")+(ln?',"live":'+l:"")+"}").then(r=>{ shNet.busy=false; if(r&&r.host&&r.need) shNetSoon(true); },()=>{ shNet.busy=false; shNet.full=true; }); }
   setInterval(()=>shNetSoon(),1200);           // whatever changed without a word
-  window.addEventListener("focus",()=>shNetTell(true));      // two windows of the app: the one used last is the one the phones run
+  // two windows of the app: the one used last is the one the phones run, also when no phone is here yet
+  function shNetClaim(){ if(shNetOn()) shNetSend("/net/state",{sid:bus.sid,claim:true}).then(r=>{ if(r&&r.host&&r.need) shNetSoon(true); }).catch(()=>{}); }
+  window.addEventListener("focus",shNetClaim);
   /* ---- the whole list of what a phone can ask for ---- */
-  const SH_NETGONE="That isn\u2019t on the computer any more.";
+  const SH_NETGONE="That isn\u2019t on the computer any more.", SH_NETMOVED="The slide had just changed. Look, then tap again.";
   const SH_NETDO={
-    next:()=>{ const n=shNetNext(1); return n?shStep(1,n):"That was the last slide."; },
-    back:()=>{ const n=shNetNext(-1); return n?shStep(-1,n):"That is the first slide."; },
-    go:(c)=>{ const p=shPres(c.pres); if(!p) return SH_NETGONE; const at=shNetAt(c,p), seq=showSeq(p,at.arr); let i=Math.floor(+c.i); if(!seq[i]||seq[i].s.id!==c.id) i=seq.findIndex(e=>e.s.id===c.id); return i<0?SH_NETGONE:shStep(1,{p,i,e:seq[i],list:at.list,item:at.item,arr:at.arr}); },
+    next:(c)=>{ if(c.k&&c.k!==shNetKey()) return SH_NETMOVED; const n=shNetNext(1); return n?shStep(1,n):"That was the last slide."; },
+    back:(c)=>{ if(c.k&&c.k!==shNetKey()) return SH_NETMOVED; const n=shNetNext(-1); return n?shStep(-1,n):"That is the first slide."; },
+    go:(c)=>{ const p=shPres(c.pres); if(!p) return SH_NETGONE; const at=shNetAt(c,p), seq=showSeq(p,at.arr); let i=Math.floor(+c.i); if(!seq[i]||seq[i].s.id!==c.id){ const was=i; i=-1; seq.forEach((e,j)=>{ if(e.s.id===c.id&&(i<0||Math.abs(j-was)<=Math.abs(i-was))) i=j; }); }       // slides were added or taken out: the nearest one with that name
+      return i<0?SH_NETGONE:shStep(1,{p,i,e:seq[i],list:at.list,item:at.item,arr:at.arr}); },
     cue:(c)=>{ const l=shList(c.list), it=l&&l.items.find(x=>x.id===c.item&&x.kind==="media"&&x.media); return it?shCue(l,it,{now:true}):SH_NETGONE; },
     open:(c)=>{ const p=shPres(c.pres); return p?shNetPres(p,shNetAt(c,p)):SH_NETGONE; },
     find:(c)=>{ const q=String(c.q||"").trim().slice(0,80); return q?shDoc.pres.filter(p=>shMatch(p,q)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"})).slice(0,40).map(p=>({id:p.id,name:p.name})):[]; },
@@ -20230,15 +20238,16 @@ if(!isOutput){
     msg:(c)=>{ const m=shDoc.msgs.find(x=>x.id===c.id); if(!m) return SH_NETGONE; if(c.fill&&typeof c.fill==="object"){ const f=shUI.fill[m.id]||(shUI.fill[m.id]={v:{}}); msgBlanks(m.text).forEach(n=>{ if(c.fill[n]!=null) f.v[n.toLowerCase()]=String(c.fill[n]).slice(0,200); }); f.at=Date.now(); shSaveUI(); }
       const gap=c.on?shMsgGap(m):null; if(gap) return "Fill in \u201c"+gap+"\u201d first."; shToggleTop("msgs",m.id,!!c.on); if(viewMode==="shows"&&shUI.insp==="msgs"&&!shTyping()) shRenderRight(); return true; },
     prop:(c)=>{ if(!shDoc.props.some(x=>x.id===c.id)) return SH_NETGONE; shToggleTop("props",c.id,!!c.on); return true; },
-    macro:(c)=>{ const m=shMacById(c.id); if(!m) return SH_NETGONE; if(!m.steps.length) return "That macro has no steps yet."; shMacRun(m); return true; },
+    macro:(c)=>{ const m=shMacById(c.id); if(!m) return SH_NETGONE; if(!m.steps.length) return "That macro has no steps yet."; return shMacRun(m)||"\u201c"+m.name+"\u201d ran, but not every step could be done. The computer says which."; },
     look:(c)=>{ const l=shSlookFind(c.id); if(!l) return SH_NETGONE; shSlookUse(l); return true; },
     stage:(c)=>{ shUI.stm.text=String(c.text||"").slice(0,400); if(!shStageMsg(!!c.on)) return "Type the message first."; if(viewMode==="shows"&&!shTyping()) shRenderRight(); return true; }
   };
   const shTyping=()=>{ const a=document.activeElement; return !!a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)&&!/^(checkbox|range|button)$/i.test(a.type||""); };
   // true: done; words: why not; anything else: the answer
-  function shNetDo(c){ let r; try{ r=c&&Object.prototype.hasOwnProperty.call(SH_NETDO,c.a)?SH_NETDO[c.a](c):"Update Lower Thirds Engine on the computer first."; }catch(x){ console.error("[remote]",x); r=false; }
+  function shNetDo(c){ let r; if(!shReady) return {err:"The computer is just starting. Try again in a moment."}; try{ r=c&&Object.prototype.hasOwnProperty.call(SH_NETDO,c.a)?SH_NETDO[c.a](c):"Update Lower Thirds Engine on the computer first."; }catch(x){ console.error("[remote]",x); r=false; }
     shNetSoon(); return typeof r==="string"?{err:r}:r===false?{err:"That didn\u2019t work on the computer."}:{data:r===true?null:r}; }
-  function shNetGot(m){ const r=shNetDo(m.cmd); shNetSend("/net/done",Object.assign({id:m.id},r)).catch(()=>{}); shNetTell(); }
+  // one that waited here (a box of the computer's own was open) isn't done any more: the phone has been told so (NET_LATE in relay.js)
+  function shNetGot(m){ const t=m.cmd&&m.cmd.t, r=typeof t==="number"&&Date.now()-t>4000?{err:"That took too long, so it wasn\u2019t done."}:shNetDo(m.cmd); shNetSend("/net/done",Object.assign({id:m.id},r)).catch(()=>{}); shNetTell(); }
   function shNetInfo(i){ if(!i||!Array.isArray(i.devices)) return; const was=shNetHeard(); shNet.info=i; shNetMark(); if(shNetHeard()&&!was) shNetSoon(true); if(shNet.paint) shNet.paint(); }
   function shNetMark(){ const b=$("shNetBtn"); if(!b) return; const n=shNetOn()?shNet.info.devices.filter(d=>d.on).length:0, c=b.querySelector(".n"); c.textContent=n?String(n):""; c.style.display=n?"":"none"; b.classList.toggle("go",shNetOn());
     if(SERVED) b.title=(!shNetOn()?"Run Shows from a phone or an iPad, or show a screen on a TV over Wi-Fi. It is off.":n?(n===1?"1 device is":n+" devices are")+" connected. Click to see them, or to let another one in.":"The remote is on, with nothing connected now. Click to let a phone, a tablet or a TV in."); }
@@ -20290,7 +20299,7 @@ if(!isOutput){
     live:()=>Object.assign({},shLive,{src:shMux.src(),pend:shLive.pend?Object.assign({},shLive.pend):null}),state:()=>shLive.last,ui:()=>JSON.parse(JSON.stringify(shUI)),
     undo:()=>shUndo(false),redo:()=>shUndo(true),render:()=>shRender(),take:()=>showsOnTake(),src:()=>shMux.src(),pp:(t,a,c,s)=>showsPP(t,a,c,s),
     importPP:(o)=>shPPCatalog().then(cat=>cat?shPPImport(Object.assign({cat,pres:[].concat(...cat.libs.map(l=>l.items.map(x=>x.uuid))),playlists:cat.playlists.map(x=>x.uuid),themes:cat.themes.map(x=>x.uuid),messages:cat.messages.map(x=>x.uuid),groups:true},o||{})):null),
-    catalog:()=>shPPCatalog(),lyrics:(into)=>shLyricsDialog(into),screens:()=>shScreensDialog(),obs:()=>shObs,net:{info:()=>shNet.info,got:(m)=>shNetInfo(m),run:(c)=>shNetDo(c),doc:()=>shNetDoc(),live:()=>shNetLive(),box:(o)=>shNetDialog(o)},obsTab:()=>shObsOpen(),obsFix:()=>shObsFix(),sent:()=>shLive.last,addScreen:(o)=>shAddScreen(o),slooks:()=>shSlooks().map(l=>({id:l.id,name:l.name,on:shSlookOn(l)})),slook:(id)=>shSlookUse(shSlookFind(id)),stageMsg:(t,on)=>{ shUI.stm.text=t; return shStageMsg(on); },stageOut:()=>shStageOut(),themes:()=>shThemesDialog(),editLayers:(pid,sid)=>{ const p=shPres(pid),f=p&&shFind(p,sid); if(f) shEditLayers(p,f.s); },
+    catalog:()=>shPPCatalog(),lyrics:(into)=>shLyricsDialog(into),screens:()=>shScreensDialog(),obs:()=>shObs,net:{info:()=>shNet.info,got:(m)=>shNetInfo(m),run:(c)=>shNetDo(c),asked:(m)=>shNetGot(m),doc:()=>shNetDoc(),live:()=>shNetLive(),box:(o)=>shNetDialog(o)},obsTab:()=>shObsOpen(),obsFix:()=>shObsFix(),sent:()=>shLive.last,addScreen:(o)=>shAddScreen(o),slooks:()=>shSlooks().map(l=>({id:l.id,name:l.name,on:shSlookOn(l)})),slook:(id)=>shSlookUse(shSlookFind(id)),stageMsg:(t,on)=>{ shUI.stm.text=t; return shStageMsg(on); },stageOut:()=>shStageOut(),themes:()=>shThemesDialog(),editLayers:(pid,sid)=>{ const p=shPres(pid),f=p&&shFind(p,sid); if(f) shEditLayers(p,f.s); },
     layersDone:(save)=>shLayersDone(save),inputs:()=>shInputs,repubScreens:()=>shRepubScreens(),sync:(d)=>cloudApply(presets,ppLib,null,d),displays:(l)=>shDisplaysChanged(l),next:()=>{ const n=shNextFrom(1); return !n?null:n.cue?{cue:n.it.id}:{pres:n.p.id,i:n.i,slide:n.e.s.id,item:n.item}; },
     onStage:(w)=>{ const S=w==="pv"?pvStage:pgStage; return {src:S.showSrc(),ids:S.showIds(),look:S.lookIds()}; }};
   // a display screen left open last time opens again with the app

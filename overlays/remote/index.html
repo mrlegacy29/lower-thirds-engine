@@ -75,7 +75,7 @@
   a.row{color:inherit;text-decoration:none}
 
   /* clear, from the foot */
-  #sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+  #sheet{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
   #sheet .s{width:min(520px,100%);background:var(--p1);border-radius:18px 18px 0 0;padding:16px 14px calc(16px + var(--sb));display:grid;grid-template-columns:1fr 1fr;gap:10px}
   #sheet h2{grid-column:1/-1;margin:0 4px 2px;font-size:16px} #sheet button{height:56px;border-radius:12px;border:1px solid var(--line);background:var(--p2);font-weight:650} #sheet button:active{background:var(--p3)}
   #sheet button.up{border-color:var(--live);color:#FF9A93} #sheet .all{grid-column:1/-1} #sheet .all.up{background:var(--live);color:#fff} #sheet .no{grid-column:1/-1;background:none;border:0;color:var(--mut);height:44px}
@@ -115,7 +115,7 @@
 <script>
 "use strict";
 (function(){
-  var $=function(i){ return document.getElementById(i); }, doc=null, live=null, me=null, tab="list", view=null, skew=0, es=null, heard=0, lost=true, host=true, touched=0, listAt="", openMsg="", toastT=0, sig={};
+  var $=function(i){ return document.getElementById(i); }, doc=null, live=null, me=null, tab="list", view=null, skew=0, es=null, heard=0, lost=true, host=true, touched=0, listAt="", openMsg="", toastT=0, sig={}, drafts={}, skews=[], build="", stepping=0, seenRv=null;
   function el(t,p,kids){ var n=document.createElement(t); Object.keys(p||{}).forEach(function(k){ var v=p[k]; if(v==null||v===false) return; if(k==="text") n.textContent=v; else if(k==="class") n.className=v; else if(k.slice(0,2)==="on") n[k]=v; else if(k==="style") n.style.cssText=v; else n.setAttribute(k,v===true?"":v); }); (kids||[]).forEach(function(c){ if(c) n.append(c); }); return n; }
   function icon(d){ var s=document.createElementNS("http://www.w3.org/2000/svg","svg"), p=document.createElementNS("http://www.w3.org/2000/svg","path"); s.setAttribute("viewBox","0 0 24 24"); p.setAttribute("d",d); s.append(p); return s; }
   var IC={pres:"M4 5h16v11H4zM9 20h6",media:"M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4",play:"M8 5l11 7-11 7z",pause:"M8 5v14M16 5v14",reset:"M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5",go:"M9 5l7 7-7 7",tick:"M5 12.5l4.5 4.5L19 7.5"};
@@ -124,10 +124,13 @@
   function toast(t){ var n=$("toast"); n.textContent=t; n.hidden=false; clearTimeout(toastT); toastT=setTimeout(function(){ n.hidden=true; },4200); }
 
   /* ---- asking the computer ---- */
-  var SAYS={wait:"That was a lot at once. Try again in a moment.",nohost:"Lower Thirds Engine isn’t open on the computer.",slow:"The computer didn’t answer. Look at the screen before you tap again."};
+  var SAYS={wait:"That was a lot at once. Try again in a moment.",nohost:"Lower Thirds Engine isn’t open on the computer.",slow:"The computer didn’t answer. Look at the screen before you tap again.",late:"That took too long to arrive, so it wasn’t done. Look at the screen, then tap again."};
   function post(path,b){ return fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{}),credentials:"same-origin",cache:"no-store"})
     .then(function(r){ return r.json().then(function(j){ j.status=r.status; return j; }); }); }
-  function ask(c){ return post("/do",c).then(function(j){ if(j.status===401){ out(); return null; } if(!j.ok){ toast(SAYS[j.error]||j.error||"That didn’t work."); return null; } return j; },function(){ toast("No connection to the computer."); return null; }); }
+  // t: when it was tapped, by the computer's clock. What arrives late isn't done (NET_LATE), so nothing goes up seconds after the tap
+  function ask(c,quiet){ if(lost||!host){ if(!quiet) toast(lost?"No connection to the computer. It comes back by itself.":SAYS.nohost); return Promise.resolve(null); }
+    var done=false, wait=new Promise(function(res){ setTimeout(function(){ if(!done) res({ok:false,error:"slow"}); },6000); }); if(skews.length) c.t=Date.now()-Math.min.apply(null,skews);
+    return Promise.race([post("/do",c),wait]).then(function(j){ done=true; if(j.status===401){ out(); return null; } if(!j.ok){ if(!quiet) toast(SAYS[j.error]||j.error||"That didn’t work."); return null; } return j; },function(){ done=true; if(!quiet) toast("No connection to the computer. Look at the screen before you tap again."); return null; }); }
 
   /* ---- letting this device in ---- */
   function pairView(say){ if(es){ es.close(); es=null; } $("app").hidden=true; $("sheet").hidden=true; $("pair").hidden=false; $("pairSay").textContent=say||""; }
@@ -144,14 +147,18 @@
       $("pair").hidden=true; $("app").hidden=false; setTab(tab); paint(); listen(); },function(){ pairView("No connection to the computer."); setTimeout(function(){ if(!me) who(); },3000); }); }
 
   /* ---- being told ---- */
-  function listen(){ if(es) es.close(); heard=Date.now(); es=new EventSource("/live");
+  // the two clocks: of the last few times the computer said its own, the one that came quickest
+  function sync(now){ if(!now) return; skews.push(Date.now()-now); if(skews.length>8) skews.shift(); skew=Math.min.apply(null,skews); }
+  function listen(){ if(es) es.close(); heard=Date.now(); skews=[]; es=new EventSource("/live");
     es.onmessage=function(e){ heard=Date.now(); if(lost){ lost=false; paintAir(); } var m; try{ m=JSON.parse(e.data); }catch(x){ return; }
-      if(m.type==="doc"){ doc=m.doc; host=true; paint(); } else if(m.type==="live"){ live=m.live; host=true; skew=Date.now()-(+live.now||Date.now()); paint(); }
-      else if(m.type==="host"){ host=!!m.on; paintAir(); } else if(m.type==="gone") out(); };
+      if(m.type==="doc"){ doc=m.doc; host=true; paint(); } else if(m.type==="live"){ live=m.live; host=true; stepping=0; sync(+live.now); paint(); fresh(); }
+      else if(m.type==="ping") sync(+m.now); else if(m.type==="hello"){ sync(+m.now); if(build&&m.build&&m.build!==build) location.reload(); build=m.build||build; }       // the computer was updated: this page too
+      else if(m.type==="host"){ host=!!m.on; paintAir(); } else if(m.type==="gone"){ lost=true; paintAir(); es.close(); back(); } };       // switched off, or the app was closed: it comes back; removed: back() finds out
     es.onerror=function(){ lost=true; paintAir(); if(es&&es.readyState===2) setTimeout(back,2000); }; }
-  function back(){ if(!me) return; fetch("/me",{credentials:"same-origin",cache:"no-store"}).then(function(r){ if(r.status===401) out(); else listen(); },function(){ setTimeout(back,3000); }); }
+  function back(){ if(!me) return; fetch("/me",{credentials:"same-origin",cache:"no-store"}).then(function(r){ if(r.status===401) out(); else setTimeout(listen,300); },function(){ clearTimeout(backT); backT=setTimeout(back,3000); }); }
+  var backT=0;
   // a phone that slept can be left holding a line nobody is on
-  setInterval(function(){ if(me&&me.role!=="screen"&&Date.now()-heard>20000){ lost=true; paintAir(); listen(); } },4000);
+  setInterval(function(){ if(me&&me.role!=="screen"&&es&&es.readyState!==2&&Date.now()-heard>20000){ lost=true; paintAir(); listen(); } },4000);
   document.addEventListener("visibilitychange",function(){ if(!document.hidden&&me&&me.role!=="screen"&&Date.now()-heard>9000){ lost=true; paintAir(); listen(); } });
 
   /* ---- drawing ---- */
@@ -163,10 +170,11 @@
   function paintAir(){ var a=$("air"), L=live||{}, up=L.up||{}, s=L.slide; a.className="air"+(lost||!host?" lost":(s||L.pp||L.ann)?" on":"");
     $("airSay").textContent=lost?"Reconnecting…":!host?"Not open on the computer":s?"On air, "+(s.i+1)+" of "+s.n:L.ann?"Announcement":L.pp?"ProPresenter is on air":up.bg?"Background only":"Nothing on air";
     $("airName").textContent=s?s.name+(s.g?" · "+s.g:""):L.ann?L.ann.name:L.pp?L.pp:up.bg?(L.bg||"Background"):" "; $("clear").classList.toggle("lit",Object.keys(up).some(function(k){ return up[k]; }));
-    var n=L.next; $("next").disabled=!n; $("back").disabled=!L.prev; $("nextSay").textContent=n?(n.name?n.name+": ":"")+(n.t||"(blank)"):live?"The end":""; }
+    var n=L.next, no=lost||!host; $("next").disabled=!n||no; $("back").disabled=!L.prev||no; $("nextSay").textContent=n?(n.name?n.name+": ":"")+(n.t||"(blank)"):live?"The end":""; }
   // which song's slides: the one that was opened here, else the one on air
   function shown(){ return view||(doc&&doc.pres)||null; }
-  function paintGrid(){ var p=shown(), g=$("grid"), L=live||{}, s=L.slide, a=L.ann, n=L.next, on=doc&&doc.pres; $("presName").textContent=p?p.name:""; $("follow").hidden=!view||!on||(view.id===on.id&&view.item===on.item);
+  function paintGrid(){ if(view&&doc&&doc.pres&&view.id===doc.pres.id&&view.item===doc.pres.item) view=null;       // the one on air is the one that is kept up to date
+    var p=shown(), g=$("grid"), L=live||{}, s=L.slide, a=L.ann, n=L.next, on=doc&&doc.pres; $("presName").textContent=p?p.name:""; $("follow").hidden=!view||!on||(view.id===on.id&&view.item===on.item);
     if(changed("grid",p)){ g.innerHTML=""; if(!p) g.append(el("div",{class:"empty",text:doc?"Pick a song under Playlist to see its slides.":"Waiting for the computer…"}));
       (p?p.slides:[]).forEach(function(x){ var t=x.t&&x.t.trim(), b=el("button",{class:"tile"+(x.off?" off":""),"aria-label":(x.g?x.g+". ":"")+(t||x.k||"Blank slide")},[el("span",{class:"w"+(t?"":" none")},[el("span",{text:t||(x.k?x.k.toLowerCase():"blank")})]),el("span",{class:"f",style:x.c?"background:"+x.c+";color:"+ink(x.c):""},[el("span",{text:(x.i+1)+(x.g?"  "+x.g:"")+(x.l?", "+x.l:"")})])]);
         b.dataset.i=x.i; b.dataset.id=x.id; b.onclick=function(){ b.classList.add("tap"); touched=0; ask({a:"go",pres:p.id,i:x.i,id:x.id,arr:p.arr,list:p.list,item:p.item}).then(function(){ b.classList.remove("tap"); }); }; g.append(b); }); }
@@ -177,6 +185,8 @@
   function toLive(){ if(Date.now()-touched<4000) return; var b=$("grid").querySelector(".tile.live"), box=$("tSlides"); if(!b||!box.clientHeight) return; var r=b.getBoundingClientRect(), q=box.getBoundingClientRect(); if(r.top<q.top+6||r.bottom>q.bottom-6) box.scrollTop+=r.top-q.top-(q.height-r.height)/3; }
   ["touchmove","wheel"].forEach(function(k){ $("tSlides").addEventListener(k,function(){ touched=Date.now(); },{passive:true}); });
   function openPres(c){ return ask(Object.assign({a:"open"},c)).then(function(j){ if(!j||!j.data) return; view=j.data; $("find").blur(); setTab("slides"); paintGrid(); $("tSlides").scrollTop=0; toLive(); }); }
+  // a song that is only looked at, changed on the computer: ask for it again
+  var freshT=0; function fresh(){ if(live.rv===seenRv) return; var first=seenRv===null; seenRv=live.rv; if(first||!view) return; clearTimeout(freshT); freshT=setTimeout(function(){ var v=view; if(!v) return; ask({a:"open",pres:v.id,list:v.list,item:v.item,arr:v.arr},true).then(function(j){ if(j&&j.data&&view===v){ view=j.data; paintGrid(); } }); },900); }
   $("follow").onclick=function(){ view=null; touched=0; paintGrid(); toLive(); };
   function row(kind,name,live,fn){ return el("button",{class:"row"+(live?" live":""),onclick:fn},[icon(IC[kind]||IC.pres),el("span",{class:"n",text:name})]); }
   function paintLists(){ if(!doc) return; var L=live||{}, at=[(L.slide||{}).item,(L.ann||{}).item,L.cue]; if(!doc.lists.some(function(l){ return l.id===listAt; })) listAt=(doc.lists.find(function(l){ return l.id===doc.list; })||doc.lists[0]||{}).id||"";
@@ -203,9 +213,9 @@
     if(doc.timers.length){ b.append(el("h3",{text:"Timers"})); c=card(); doc.timers.forEach(function(t){ var r=(live.tr||{})[t.id]||{}; c.append(el("div",{class:"row"},[el("span",{class:"n",text:t.name}),el("span",{class:"time","data-tm":t.id}),
         t.kind==="to"?null:el("button",{class:"ib","aria-label":(r.r?"Pause ":"Start ")+t.name,onclick:function(){ ask({a:"timer",id:t.id,act:r.r?"pause":"start"}); }},[icon(r.r?IC.pause:IC.play)]),t.kind==="to"?null:el("button",{class:"ib","aria-label":"Reset "+t.name,onclick:function(){ ask({a:"timer",id:t.id,act:"reset"}); }},[icon(IC.reset)])])); }); b.append(c); }
     if(doc.msgs.length){ b.append(el("h3",{text:"Messages"})); c=card(); doc.msgs.forEach(function(m){ var on=live.msgs.indexOf(m.id)>=0; c.append(toggle(m.say,on,function(){ if(!on&&m.b.length){ openMsg=openMsg===m.id?"":m.id; paintTools(); var i=b.querySelector(".fill input"); if(i) i.focus(); return; } ask({a:"msg",id:m.id,on:!on}); }));
-        if(openMsg===m.id&&!on){ var ins=m.b.map(function(x){ return el("input",{type:"text",placeholder:x.n,"aria-label":x.n,value:x.v,autocomplete:"off"}); }), f=el("form",{class:"fill"},ins.concat([el("button",{class:"big",text:"Show it"})])); f.onsubmit=function(e){ e.preventDefault(); var v={}; m.b.forEach(function(x,i){ v[x.n]=ins[i].value; }); if(document.activeElement) document.activeElement.blur(); ask({a:"msg",id:m.id,on:true,fill:v}).then(function(j){ if(j){ openMsg=""; paintTools(); } }); }; c.append(f); } }); b.append(c); }
+        if(openMsg===m.id&&!on){ var ins=m.b.map(function(x){ var k="m:"+m.id+":"+x.n, i=el("input",{type:"text",placeholder:x.n,"aria-label":x.n,autocomplete:"off"}); i.value=drafts[k]!=null?drafts[k]:x.v; i.oninput=function(){ drafts[k]=i.value; }; return i; }), f=el("form",{class:"fill"},ins.concat([el("button",{class:"big",text:"Show it"})])); f.onsubmit=function(e){ e.preventDefault(); var v={}; m.b.forEach(function(x,i){ v[x.n]=ins[i].value; }); if(document.activeElement) document.activeElement.blur(); ask({a:"msg",id:m.id,on:true,fill:v}).then(function(j){ if(j){ openMsg=""; m.b.forEach(function(x){ delete drafts["m:"+m.id+":"+x.n]; }); paintTools(); } }); }; c.append(f); } }); b.append(c); }
     if(doc.props.length){ b.append(el("h3",{text:"Props"})); c=card(); doc.props.forEach(function(p){ var on=live.props.indexOf(p.id)>=0; c.append(toggle(p.name,on,function(){ ask({a:"prop",id:p.id,on:!on}); })); }); b.append(c); }
-    if(doc.stage){ b.append(el("h3",{text:"Message to the stage"})); var ta=el("textarea",{placeholder:"Only the people on the platform see it","aria-label":"Message to the stage"}); ta.value=live.stm.text; c=card(); c.append(el("div",{class:"pad"},[ta,el("button",{class:"big",text:live.stm.on?"Take it down":"Show it",onclick:function(){ ask({a:"stage",text:ta.value,on:!live.stm.on}); }})])); b.append(c); }
+    if(doc.stage){ b.append(el("h3",{text:"Message to the stage"})); var ta=el("textarea",{placeholder:"Only the people on the platform see it","aria-label":"Message to the stage"}); ta.value=drafts.stm!=null?drafts.stm:live.stm.text; ta.oninput=function(){ drafts.stm=ta.value; }; c=card(); c.append(el("div",{class:"pad"},[ta,el("button",{class:"big",text:live.stm.on?"Take it down":"Show it",onclick:function(){ var v=ta.value; ask({a:"stage",text:v,on:!live.stm.on}).then(function(j){ if(j&&drafts.stm===v) delete drafts.stm; }); }})])); b.append(c); }
     if(doc.looks.length){ b.append(el("h3",{text:"What the screens show"})); c=card(); c.setAttribute("role","radiogroup"); c.setAttribute("aria-label","What the screens show"); doc.looks.forEach(function(l){ c.append(one(l.name,live.look===l.id,function(){ if(live.look!==l.id) ask({a:"look",id:l.id}); })); }); b.append(c); }
     b.append(el("h3",{text:"See a screen"})); c=card(); doc.screens.forEach(function(s){ c.append(el("a",{class:"row",href:"/output?screen="+encodeURIComponent(s.id)+"&via=net",target:"_blank"},[el("span",{class:"n",text:s.name}),icon(IC.go)])); }); b.append(c);
     b.append(el("p",{class:"foot",text:"This device is “"+(me?me.name:"")+"” on the computer."}),el("button",{class:"tb",text:"Disconnect this device",onclick:function(){ post("/leave").then(function(){ me=null; pairView("Disconnected."); },function(){ toast("No connection to the computer."); }); }})); tick(); }
@@ -213,7 +223,9 @@
   function paint(){ paintAir(); paintGrid(); paintLists(); paintTools(); if(!$("sheet").hidden) sheet(); }
 
   /* ---- the buttons at the foot, and Clear ---- */
-  $("next").onclick=function(){ view=null; touched=0; ask({a:"next"}); }; $("back").onclick=function(){ view=null; touched=0; ask({a:"back"}); };
+  // k: what was on air and what came next when it was tapped (live.k). The computer does it only if that is still so: two phones, or a tap that waited, don't skip a slide
+  function step(a){ if(stepping) return; view=null; touched=0; var n=stepping=Date.now(), free=function(){ if(stepping===n){ stepping=0; paintAir(); } }; ask({a:a,k:live&&live.k}).then(function(){ setTimeout(free,400); }); }
+  $("next").onclick=function(){ step("next"); }; $("back").onclick=function(){ step("back"); };
   var CL=[["slide","Slide"],["bg","Background"],["ann","Announcement"],["props","Props"],["msgs","Messages"],["audio","Sound"]];
   function sheet(){ var s=$("sheet"), up=(live&&live.up)||{}, any=Object.keys(up).some(function(k){ return up[k]; }), box=el("div",{class:"s"},[el("h2",{text:"Clear"})]), go=function(k){ return function(){ shut(); ask({a:"clear",what:k}); }; };
     CL.forEach(function(c){ box.append(el("button",{class:up[c[0]]?"up":"",text:c[1],onclick:go(c[0])})); }); box.append(el("button",{class:"all"+(any?" up":""),text:"Clear everything",onclick:go("all")}),el("button",{class:"no",text:"Cancel",onclick:shut})); s.innerHTML=""; s.append(box); s.hidden=false; }

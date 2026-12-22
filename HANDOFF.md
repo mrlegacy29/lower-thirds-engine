@@ -86,7 +86,8 @@ very first setup, on Windows. They are done. Don't follow them.
   of device: `control` (the phone's page, `overlays/remote/index.html`, which lives there because hot
   updates carry that folder) and `screen` (the ordinary output page with `&via=net`). A phone's tap goes
   relay → the console's page (`SH_NETDO` in `lt.html`: the whole list of what a phone can do) → back; the
-  page used last is the one asked. Let in with six numbers, then a cookie; only its hash is kept, in
+  page used last is the one asked. A tap says when it was made (`t`) and what the phone was showing (`k`,
+  `shNetKey`): too old, or no longer so, and it isn't done, so Next can't skip a slide. Let in with six numbers, then a cookie; only its hash is kept, in
   `remote.json` in the app's data folder. Tests listen on 127.0.0.1 (`netHost`, or `LT_NET_HOST` when you
   run it): don't open a real port to try something. **Not tried yet on a real phone, a real TV or
   through Windows' firewall.**
@@ -144,7 +145,7 @@ npm test
 
 - `sdi_test` **always fails** on a Mac: "the vendored macadam bridge is loadable". That file is
   a Windows program (`vendor/macadam`). The Windows build runs it.
-- Everything else passes (77 suites, 22 December 2026). Any *other* failure is yours.
+- Everything else passes (81 suites, 22 December 2026). Any *other* failure is yours.
 - `big_look_test` used to pass and fail by turns: it gave a 9 MB look 120 ms to be read. It now
   waits for the look itself, up to 5 seconds.
 
