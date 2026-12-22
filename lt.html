@@ -1346,6 +1346,12 @@
   .sh-steps li.drag-over{outline:2px solid var(--accent);outline-offset:1px} .sh-steps .n{flex:none;min-width:14px;color:var(--muted);font:600 11px/1 var(--mono)} .sh-steps .tx{flex:1;min-width:0;line-height:1.35;overflow-wrap:anywhere} .sh-steps li.gone .tx{color:var(--live)}
   .sh-steps .none{justify-content:center;color:var(--muted);cursor:default;background:none;box-shadow:none;border:1px dashed var(--line2)}
   .sh-sw{display:inline-block;width:14px;height:14px;margin-right:7px;border-radius:4px;vertical-align:-2px}
+  .sh-tile .adv{font-size:11px;font-weight:600;opacity:.92;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .sh-tile .adv::before{content:"";display:inline-block;width:8px;height:8px;margin-right:4px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-1px}
+  .sh-tile .adv-b{position:absolute;left:0;right:0;bottom:22px;height:4px;z-index:3;background:#fff;transform-origin:0 50%;animation:shAdvB 8s linear forwards;pointer-events:none}
+  .v-easy .sh-tile .adv-b,.v-table .sh-tile .adv-b{bottom:0;height:3px} .sh-tile .adv-b.held{animation:none;opacity:.35}
+  @keyframes shAdvB{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .sh-run .sh-auto{gap:6px;min-width:62px;font-variant-numeric:tabular-nums} .sh-run .sh-auto svg{width:11px;height:11px;display:block} .sh-run .sh-auto.held{color:var(--warn,#F0B429)}
   .sh-tile .mk{position:absolute;top:6px;left:6px;z-index:2;display:grid;place-items:center;width:18px;height:18px;border-radius:4px;background:rgba(0,0,0,.66);color:#fff} .sh-tile .mk svg{width:11px;height:11px}
   .sh-au{margin:10px 0 2px;padding:10px 12px 11px;border-radius:8px;background:var(--panel2);box-shadow:0 0 0 1px var(--line2)}
   .sh-au .an{font-size:13.5px;font-weight:650;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-au input[type=range]{width:100%;margin:8px 0 2px}
@@ -3922,8 +3928,8 @@ function showsHeal(M,L,R,g,B){
   const front=(m,l)=>m&&l&&l.fg&&!m.fg&&m.src===l.src?Object.assign({},m,{fg:true},l.n?{n:l.n}:{}):m;      // a video that plays in front (1.39)
   const slides=(p)=>new Map([].concat(...((p&&p.groups)||[]).map(g=>g.slides||[])).map(s=>[s.id,s])), lp=byId(L.pres), rp=byId(R.pres);
   out.pres=(M.pres||[]).map(p=>{ const l=lp.get(p.id), r=rp.get(p.id); if(!l) return p; const ls=slides(l), rs=slides(r);
-    const n=Object.assign({},p,{groups:(p.groups||[]).map(g=>Object.assign({},g,{slides:(g.slides||[]).map(s=>{ const a=ls.get(s.id), x=fill(s,"mac",[a,rs.get(s.id)]), b=old&&a?front(x.bg,a.bg):x.bg; return b===x.bg?x:Object.assign({},x,{bg:b}); })}))});
-    const w=fill(n,"pco",[l,r]); return old?fill(w,"dest",[l]):w; });
+    const n=Object.assign({},p,{groups:(p.groups||[]).map(g=>Object.assign({},g,{slides:(g.slides||[]).map(s=>{ const a=ls.get(s.id), x=fill(fill(s,"mac",[a,rs.get(s.id)]),"adv",[a,rs.get(s.id)]), b=old&&a?front(x.bg,a.bg):x.bg; return b===x.bg?x:Object.assign({},x,{bg:b}); })}))});
+    const w=fill(fill(n,"pco",[l,r]),"adv",[l,r]); return old?fill(w,"dest",[l]):w; });
   { const ll=byId(L.playlists), rl=byId(R.playlists); out.playlists=(M.playlists||[]).map(p=>{ const a=ll.get(p.id), b=rl.get(p.id), q=a&&a.pco?a:b&&b.pco?b:null; if(!q) return p; const qi=byId(q.items); let ch=!p.pco; const items=(p.items||[]).map(i=>{ const o=qi.get(i.id); if(!o||!o.pco||i.pco) return i; ch=true; return ["pco","pcoArr","pcoRef","pcoIs"].reduce((x,k)=>fill(x,k,[o]),i); }); return ch?Object.assign({},p,{pco:p.pco||q.pco,items}):p; }); }
   if(out.msgs){ const lm=byId(L.msgs), rm=byId(R.msgs); out.msgs=out.msgs.map(m=>fill(m,"secs",[lm.get(m.id),rm.get(m.id)])); }
   if(old){ const ll=byId(L.playlists); out.playlists=(out.playlists||[]).map(p=>{ const q=ll.get(p.id); if(!q) return p; const li=byId(q.items); return Object.assign({},p,{items:(p.items||[]).map(i=>{ const a=li.get(i.id), m=a?front(i.media,a.media):i.media; return m===i.media?i:Object.assign({},i,{media:m}); })}); }); }
@@ -7515,7 +7521,7 @@ function normMedia(m){ if(!m||typeof m!=="object"||!m.src) return null;
   return {src:shStr(m.src,4096),type,name:shStr(m.name,200),fit:m.fit==="contain"?"contain":"cover",loop:m.loop!==false,...(m.fg?{fg:true,...(+m.n>0?{n:+m.n}:{})}:{})}; }   // fg: plays in front, on its own (see shSendBg)
 function normSlide(s){ s=(s&&typeof s==="object")?s:{};
   return {id:shStr(s.id,40)||shId("s"),text:shStr(s.text,20000),label:shStr(s.label,120),notes:shStr(s.notes,8000),
-    off:!!s.off,tx:s.tx?normTx(s.tx):null,bg:normMedia(s.bg),...(typeof s.mac==="string"?{mac:shStr(s.mac,40)}:{}),      // mac: the macro that runs as it goes up; "" = it had one (showsHeal)
+    off:!!s.off,tx:s.tx?normTx(s.tx):null,bg:normMedia(s.bg),...(typeof s.mac==="string"?{mac:shStr(s.mac,40)}:{}),...(typeof s.adv==="object"?{}:advOf(s,"adv")),      // mac: the macro that runs as it goes up; "" = it had one (showsHeal)
     layers:Array.isArray(s.layers)?s.layers.filter(e=>e&&typeof e==="object"&&e.type).slice(0,40).map(layerMore):null}; }
 function normGroup(g){ g=(g&&typeof g==="object")?g:{}; const name=shStr(g.name,80);
   return {id:shStr(g.id,40)||shId("g"),name,color:shHex(g.color,shGroupColor(name)),
@@ -7529,12 +7535,27 @@ function normPres(p){ p=(p&&typeof p==="object")?p:{};
     order:(Array.isArray(a.order)?a.order:[]).map(String).filter(id=>gids.has(id))}));
   const kind=SH_KINDS.some(k=>k[0]===p.kind)?p.kind:"song";
   return {id:shStr(p.id,40)||shId("p"),name:shStr(p.name,160)||"Untitled",kind,folder:shStr(p.folder,40),
-    theme:shStr(p.theme,40),...(p.dest==="ann"?{dest:"ann"}:{}),tx:p.tx?normTx(p.tx):null,groups,arrs,
+    theme:shStr(p.theme,40),...(p.dest==="ann"?{dest:"ann"}:{}),...(typeof p.adv==="number"?{}:advOf(p,"adv")),tx:p.tx?normTx(p.tx):null,groups,arrs,
     arr:arrs.some(a=>a.id===p.arr)?String(p.arr):"",notes:shStr(p.notes,20000),copyright:shStr(p.copyright,2000),
     pp:(p.pp&&p.pp.uuid)?{uuid:shStr(p.pp.uuid,80),lib:shStr(p.pp.lib,160)}:null,
     ...(p.bib&&p.bib.ref?{bib:{ref:shStr(p.bib.ref,6000),a:shStr(p.bib.a,24),b:shStr(p.bib.b,24)}}:{}),      // looked up in the Bible: the passage and the translation(s)
     ...(p.pco?{pco:shStr(p.pco,24)}:{}),      // the song in Planning Center it is
     updated:+p.updated||0}; }
+/* A slide that goes on by itself. adv on a slide: the seconds until the next one; 0: it waits for a
+   click; not there, or "" (it had one: showsHeal): as its presentation says. adv on a presentation:
+   {s: seconds, end: what happens after the last slide}. */
+const SH_ENDS=[["stop","Stop on the last slide"],["loop","Start again from the first"],["on","Go on in the playlist"]];
+const advSecs=(v)=>{ v=Math.round(+v*10)/10; return v>0?Math.min(86400,Math.max(.5,v)):0; };
+function advOf(s,k){ if(!s||!(k in s)) return {}; const v=s[k];
+  if(v===""||v==null) return {[k]:""};
+  if(typeof v==="object"){ const n=advSecs(v.s); return {[k]:n?{s:n,end:SH_ENDS.some(x=>x[0]===v.end)?v.end:"stop"}:""}; }
+  return typeof v==="number"&&isFinite(v)?{[k]:advSecs(v)}:{}; }
+// how long this slide of p stays up before the next one (0: until somebody clicks)
+const slideAdv=(p,s)=>typeof s.adv==="number"?s.adv:p&&p.adv&&p.adv.s?p.adv.s:0;
+// "8", "8s", "1:30", "2 min" -> seconds; null: not a time
+function advParse(v){ v=String(v||"").trim().toLowerCase().replace(",","."); let m=/^(\d+):(\d{1,2})$/.exec(v); if(m) return advSecs(+m[1]*60+ +m[2])||null;
+  m=/^(\d*\.?\d+)\s*(s|secs?|seconds?|m|mins?|minutes?)?$/.exec(v); return m?advSecs(+m[1]*(/^m/.test(m[2]||"")?60:1))||null:null; }
+const advText=(n)=>n<60||n%1?n+" s":Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
 const SH_THEME_DEF={name:"Clean white",area:"full",font:"'Montserrat','Segoe UI',Arial,sans-serif",size:72,weight:"700",
   color:"#ffffff",align:"center",valign:"center",upper:false,italic:false,lh:1.22,letter:0,
   shadow:true,stroke:0,strokeColor:"#000000",padX:140,padY:110,
@@ -9731,7 +9752,7 @@ if(!isOutput){
     p.addEventListener("click",go);
     p.addEventListener("keydown",(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } });
   });
-  bus.onMsg((m)=>{ if(m.type==="netinfo") shNetInfo(m.info); else if(m.type==="netneed") shNetSoon(true); else if(m.type==="net") shNetGot(m); });
+  bus.onMsg((m)=>{ if(m.type==="netinfo"){ shNetInfo(m.info); if(m.first) shNetBack(); } else if(m.type==="netneed") shNetSoon(true); else if(m.type==="net") shNetGot(m); });
   bus.onStatus((ok,msg)=>{
     const rd=$("relDot"); if(rd)rd.classList.toggle("on",ok);
     _relayOk=ok; paintObsPill();
@@ -17461,11 +17482,11 @@ if(!isOutput){
     } else { shHist.back.push(step); if(shHist.back.length>500) shHist.back.shift(); }
     shHist.merge=merge||""; shHist.fwd.length=0;
     if(!same) shToastGone();                // its Undo would now undo this instead
-    shPosSync(); shSave(!!merge); return true;
+    shPosSync(); shSave(!!merge); shAutoSync(); return true;
   }
   // a slide's macro and a message's time that this takes away say so (see showsHeal)
   function shTaken(k,cur,want){ let n=0; if(k==="msgs"&&"secs" in cur&&!("secs" in want)){ want.secs=0; n++; }
-    if(k==="pres"){ const was=new Map(); cur.groups.forEach(g=>g.slides.forEach(s=>was.set(s.id,s))); (want.groups||[]).forEach(g=>(g.slides||[]).forEach(s=>{ const o=was.get(s.id); if(o&&"mac" in o&&!("mac" in s)){ s.mac=""; n++; } })); } return n; }
+    if(k==="pres"){ const was=new Map(); cur.groups.forEach(g=>g.slides.forEach(s=>was.set(s.id,s))); (want.groups||[]).forEach(g=>(g.slides||[]).forEach(s=>{ const o=was.get(s.id); if(!o) return; ["mac","adv"].forEach(f=>{ if(f in o&&!(f in s)){ s[f]=""; n++; } }); })); if("adv" in cur&&!("adv" in want)){ want.adv=""; n++; } } return n; }
   function shUndo(redo){
     const from=redo?shHist.fwd:shHist.back, to=redo?shHist.back:shHist.fwd;
     if(!from.length) return false;
@@ -17507,7 +17528,7 @@ if(!isOutput){
     return cur;
   }
   // the whole library replaced (a sync): in place, and not a step of this computer's Undo
-  function shReplace(doc){ const n=normShows(doc); SH_PARTS.forEach(k=>shRecon(shDoc[k],n[k])); shHist.merge=""; shSnapAll(); shPosSync(); }
+  function shReplace(doc){ const n=normShows(doc); SH_PARTS.forEach(k=>shRecon(shDoc[k],n[k])); shHist.merge=""; shSnapAll(); shPosSync(); shAutoSync(); }
 
   /* ---- making things ---- */
   function shNewSlide(text){ return normSlide({text:text||""}); }
@@ -17572,7 +17593,7 @@ if(!isOutput){
     const n=$("shMsgLeft"), m=n&&shDoc.msgs.find(x=>x.id===n.dataset.of); if(m) n.textContent=shLive.msgs.indexOf(m.id)>=0&&m.secs&&shMsgAt[m.id]?"Comes down in "+timerText(Math.max(0,Math.ceil(m.secs-(now-shMsgAt[m.id])/1000))):""; }
   setInterval(shMsgTick,250);
   const shTop=()=>({ann:shAnnUp(),props:shPropsUp(),msgs:shMsgsUp()});
-  let shSeqN=Date.now();
+  let shSeqN=Date.now(); const shSeqNext=()=>shSeqN=Math.max(shSeqN+1,Date.now());      // (by the clock, so that every window of this app counts on from the others: shAutoGo)
   // the main OBS screen: what the console's own Program monitor shows
   function shMain(){ return shDoc.screens.find(s=>s.id==="main")||normScreen({id:"main"}); }
   function shThemesFor(p){ const m={}; const add=(id)=>{ const t=id&&shTheme(id); if(t) m[id]=t; };
@@ -17584,7 +17605,7 @@ if(!isOutput){
   const shAnnOut=(p,e)=>Object.assign(shSlideOut(p,e),{bg:e.s.bg&&e.s.bg.src?e.s.bg:null});
   function shPosNow(){ const L=shLive, A=L.ann; return L.pres||L.item||A?{run:L.run,ann:A?{pres:A.pres,arr:A.arr,idx:A.idx,at:A.at,list:A.list,item:A.item}:null,pres:L.pres,arr:L.arr,idx:L.idx,slide:L.at,gap:L.gap,list:L.list,item:L.item,of:L.of,cue:L.cue}:null; }
   function shState(ev,o){ o=o||{};
-    return {v:1,seq:++shSeqN,at:Date.now(),src:o.src||"shows",ppSig:shMux.ppSig(),ev,
+    return {v:1,seq:shSeqNext(),at:Date.now(),src:o.src||"shows",ppSig:shMux.ppSig(),ev,
       slide:("slide" in o)?(o.slide||null):((shLive.slide&&shLive.last)?shLive.last.slide:null),bg:("bg" in o)?o.bg:shLive.bg,clear:o.clear||"",tx:o.tx||TX_DEF,...shTop(),timers:shTmOut(),
       screens:shDoc.screens,themes:o.themes||shThemesFor(shPres(shLive.pres)),pos:shPosNow()}; }
   /* For the stage screens: what comes next, the notes of the slide that is up, the toolbar's timer
@@ -17661,7 +17682,7 @@ if(!isOutput){
      console says and what is on air must agree. */
   function shRestore(){
     if(!SERVED) return;
-    const go=()=>{ if(shReady) return; shReady=true; shStageSync(); shTopSoon(); shNetSoon(true); }; setTimeout(go,5000);
+    const go=()=>{ if(shReady) return; shReady=true; shAutoSync(); shStageSync(); shTopSoon(); shNetSoon(true); }; setTimeout(go,5000);
     fetch(relayBase()+"/show").then(r=>r&&r.ok?r.json():null).then(st=>{
       if(!st||typeof st!=="object"||shLive.last) return;          // no answer, or already used since
       if(st.v!==1){ if(shUI.stm.on){ shUI.stm.on=false; shSaveUI(); if(shUI.insp==="stage") shRenderRight(); }
@@ -17775,11 +17796,12 @@ if(!isOutput){
     if(shUI.clickPv&&!opt.now){ shStage(p,idx,Object.assign(at,{over:!!opt.over})); return true; }
     const L=shLive; shBibOn(p);
     if(e.s.mac&&!opt.nomac) shMacRun(shMacById(e.s.mac),p);      // its macro first, so the slide has the last word
+    shAuto.n[p.dest==="ann"?"a":"s"]++; const run=opt.auto?L.run:null;
     if(p.dest==="ann"){                       // its own layer: the slide under it is left as it is
-      const past=opt.after&&opt.after.list===at.list?opt.after.item:"";      // a picture picked with it: the arrow keys go on after that
-      if(at.list) shPlace(at.list,at.item,false);
+      const past=opt.auto?(L.ann&&L.ann.past)||"":opt.after&&opt.after.list===at.list?opt.after.item:"";      // a picture picked with it: the arrow keys go on after that
+      if(at.list&&!opt.auto) shPlace(at.list,at.item,false);
       if(opt.bg) L.bg=opt.bg; else if(L.bg&&L.bg.fg) L.bg=null;
-      L.ann={past,pres:p.id,arr:at.arr,idx,at:e.s.id,near:seq.map(x=>x.s.id),list:at.list,item:at.item,out:shAnnOut(p,e),up:true}; L.run="ann";
+      L.ann={past,pres:p.id,arr:at.arr,idx,at:e.s.id,near:seq.map(x=>x.s.id),list:at.list,item:at.item,out:shAnnOut(p,e),up:true}; L.run=opt.auto?run:"ann";
       if(L.pend&&L.pend.slide===e.s.id) shUnstage();
       shTopSend(shTxFor(p,e.s));
       shOffNote("ann","Announcements");
@@ -17788,6 +17810,7 @@ if(!isOutput){
     if(opt.over){ if(L.ann) L.ann.up=false; L.run=""; } else if(shAnnOver()&&(!L.slide||L.pres!==p.id)) shToast("An announcement is still up, over this slide. The Announce button"+(shKeyTaken("F7")?"":" (F7)")+" takes it down.");
     L.pres=p.id; L.arr=at.arr; L.idx=idx; L.at=L.slide=e.s.id; L.near=seq.map(x=>x.s.id); L.gap=false;
     if(opt.after) shPlace(opt.after.list,opt.after.item,true); else shPlace(at.list,at.item,false);
+    if(opt.auto) L.run=run;
     L.of=at.item;
     if(opt.bg) L.bg=opt.bg; else if(e.s.bg&&e.s.bg.src) L.bg=e.s.bg;    // a slide's own background replaces the one up
     else if(L.bg&&L.bg.fg) L.bg=null;           // a video that was playing in front has had its turn
@@ -17872,6 +17895,67 @@ if(!isOutput){
     else shPublish(shState("bg",{src:shMux.src(),bg:m}));
     shPaintLive(); shBgOff(); }
   function shBgOff(){ shOffNote("media","Backgrounds"); }
+
+  /* ---- slides that go on by themselves ----
+     Worked out from what is on air, not from what was clicked: a slide that is up and has a time
+     gets one alarm; anything that takes it down or puts another up (a click, a clear, ProPresenter,
+     a deletion) takes the alarm away with it. The slides and the announcements each have their own. */
+  // a page nobody can see has its own alarms slowed to one a minute; a worker's keep time
+  const shAlarm=(()=>{ let W=null, n=0; const F=new Map(), own=(i,ms)=>{ const x=F.get(i); if(x) x.t=setTimeout(()=>ring(i),ms); }, ring=(i)=>{ const x=F.get(i); if(!x) return; F.delete(i); x.f(); };
+    try{ W=new Worker(URL.createObjectURL(new Blob(["const T={};onmessage=(e)=>{const d=e.data;clearTimeout(T[d.i]);delete T[d.i];if(d.ms>=0)T[d.i]=setTimeout(()=>{delete T[d.i];postMessage(d.i)},d.ms)}"],{type:"text/javascript"})));
+      W.onmessage=(e)=>ring(e.data); W.onerror=()=>{ W=null; F.forEach((x,i)=>own(i,Math.max(0,x.at-Date.now()))); }; }catch(x){ W=null; }
+    return (f,ms)=>{ const i=++n; F.set(i,{f,at:Date.now()+ms,t:0}); if(W) W.postMessage({i,ms}); else own(i,ms);
+      return ()=>{ const x=F.get(i); F.delete(i); if(x&&x.t) clearTimeout(x.t); if(W) W.postMessage({i,ms:-1}); }; }; })();
+  const shAuto={s:null,a:null,n:{s:0,a:0}};      // {key, sid, p, secs, at: when it started, off: takes the alarm away}
+  if(!shUI.hold||typeof shUI.hold!=="object") shUI.hold={};      // the presentation being held on each layer
+  // what is up on a layer: {p, arr, idx, s}
+  function shAutoUp(k){ const L=shLive, A=L.ann; if(k==="a"&&(!A||!A.up||!A.at)) return null; if(k==="s"&&(!L.slide||L.gap||!showsOwnsAir())) return null;
+    const p=shPres(k==="a"?A.pres:L.pres), e=p&&showSeq(p,k==="a"?A.arr:L.arr)[k==="a"?A.idx:L.idx]; return e&&e.s.id===(k==="a"?A.at:L.slide)?{p,arr:k==="a"?A.arr:L.arr,idx:k==="a"?A.idx:L.idx,s:e.s}:null; }
+  // whose slide is on a layer, also when that slide was deleted while it is up
+  const shAutoOf=(k)=>{ const L=shLive, A=L.ann; return k==="a"?A&&A.up?A.pres:"":L.slide&&showsOwnsAir()?L.pres:""; };
+  // the one after it, and null when it stays
+  function shAutoTo(k,u){ const seq=showSeq(u.p,u.arr), end=u.p.adv&&u.p.adv.end||"stop", next=(i)=>{ while(i<seq.length&&seq[i].s.off) i++; return i<seq.length?i:-1; };
+    let i=next(u.idx+1); if(i>=0) return {i}; if(end==="loop"){ i=next(0); return i>=0&&i!==u.idx?{i}:null; }
+    if(end==="on"&&k==="s"){ const L=shLive, l=shList(L.list), at=L.cue?L.item:L.of, n=l&&at?shNextItem(1,{pres:u.p.id,list:L.list,item:at,itemAt:l.items.findIndex(x=>x.id===at)}):null; return n?{n}:null; }
+    return null; }
+  function shAutoSync(){ let ch=false;
+    ["s","a"].forEach(k=>{ const u=shAutoUp(k), was=shAuto[k], secs=u?slideAdv(u.p,u.s):0;
+      if(shUI.hold[k]&&(u||shReady)&&shUI.hold[k]!==shAutoOf(k)){ delete shUI.hold[k]; shSaveUI(); }
+      const go=secs&&shAutoTo(k,u)?{key:[shAuto.n[k],u.p.id,u.s.id].join("|"),p:u.p.id,sid:u.s.id,secs}:null, held=!!go&&shUI.hold[k]===go.p;
+      if(was&&go&&was.key===go.key&&was.secs===go.secs&&was.held===held) return;
+      if(!was&&!go) return;
+      ch=true; if(was&&was.off) was.off(); shAuto[k]=null; if(!go) return;
+      const from=was&&was.key===go.key&&!was.held?was.at:Date.now();      // its time was changed while it is up: counted from when it went up
+      go.held=held; go.at=from; go.off=held?null:shAlarm(()=>shAutoGo(k,go),Math.max(60,go.secs*1000-(Date.now()-from))); shAuto[k]=go; });
+    if(ch) shAutoPaint(); }
+  function shAutoGo(k,a){ if(shAuto[k]!==a) return; a.off=null;
+    const go=()=>{ if(shAuto[k]!==a) return; let u=shAutoUp(k), to=u&&u.s.id===a.sid?shAutoTo(k,u):null; const see=!!u&&shAutoSee(u); shAuto[k]=null;
+      for(let n=0;to&&to.n&&to.n.cue&&n<200;n++){ shCue(to.n.l,to.n.it,{now:true}); u=shAutoUp(k); to=u&&u.s.id===a.sid?shAutoTo(k,u):null; }      // (a video that plays in front takes the words down: that is where it stops)
+      if(shAuto[k]&&shAuto[k].off) shAuto[k].off(); shAuto[k]=null; if(!to){ shAutoSync(); shAutoPaint(); return; }
+      const L=shLive, A=L.ann, n=to.n, p=n?n.p:u.p, i=n?n.i:to.i, arr=n?n.arr:u.arr, list=k==="a"?A.list:L.list, item=n?n.item:k==="a"?A.item:L.of, e=showSeq(p,arr)[i];
+      shGo(p.id,i,{now:true,auto:true,list,item,arr,after:!n&&k==="s"&&L.cue&&shList(L.list)?{list:L.list,item:L.item}:null});
+      if(see&&e){ if(n){ if(list&&shUI.mid===list) shActivate(shSecs.find(x=>x.item===item)||{p,item,list}); else shOpen(p.id,{list,item}); } if(shUI.pres===p.id) shSelect(e.s.id,true,i); } };
+    // another window of this app on the same computer may have moved it on: then it is that one's
+    if(!SERVED){ go(); return; }
+    let done=false; const once=(st)=>{ if(done) return; done=true; if(st&&st.v===1&&+st.seq>shSeqN){ if(shAuto[k]===a){ shAuto[k]=null; shAutoPaint(); } return; } go(); };
+    setTimeout(()=>once(null),700); fetch(relayBase()+"/show").then(r=>r&&r.ok?r.json():null).then(once).catch(()=>once(null)); }
+  // the slides on the page follow along only while the operator is looking at that slide and isn't in the middle of something
+  function shAutoSee(u){ const a=document.activeElement; if(viewMode!=="shows"||shEdOn()||shDrag||shUI.pres!==u.p.id||shUI.sel!==u.s.id) return false;
+    return !(a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)&&!/^(checkbox|range|button)$/i.test(a.type||""))&&!document.querySelector(".ctx-menu,.sh-dlg,.lt-ask,.sh-pop"); }
+  function shAutoHold(on){ const run=["s","a"].filter(k=>shAuto[k]); run.forEach(k=>{ if(on) shUI.hold[k]=shAuto[k].p; else delete shUI.hold[k]; }); shSaveUI(); shAutoSync(); if(on&&run.length) shAutoTell(); }
+  // another window counts too, from when it opened: what is on air is said once more, so it sees that this one has it (shAutoGo)
+  function shAutoTell(){ if(!SERVED) return; fetch(relayBase()+"/show").then(r=>r&&r.ok?r.json():null).then(st=>{ if(!(st&&st.v===1&&+st.seq>shSeqN)&&["s","a"].some(k=>shUI.hold[k])) shRepubScreens(); }).catch(()=>{}); }
+  const shAutoLeft=(a)=>a.held?a.secs:Math.max(0,a.secs-(Date.now()-a.at)/1000);
+  // the button beside Next, and the line that fills under the slide that is up
+  function shAutoPaint(){ const b=$("shAutoBtn"), a=shAuto.s||shAuto.a;
+    if(b){ b.style.display=a?"":"none"; if(a){ const held=["s","a"].filter(k=>shAuto[k]).every(k=>shAuto[k].held), w=held?"Held":timerText(Math.ceil(shAutoLeft(shAuto.s&&!shAuto.s.held?shAuto.s:shAuto.a&&!shAuto.a.held?shAuto.a:a)));
+      if(b._w!==w){ b._w=w; b.lastChild.textContent=w; } if(b.dataset.on!==String(held)){ b.dataset.on=String(held); b.firstChild.innerHTML=shSvg(held?"go":"hold"); b.classList.toggle("held",held); b.setAttribute("aria-label",held?"Let the slides go on by themselves":"Hold the slides"); }
+      b.title=held?"These slides are held. Click to let them go on by themselves.":"The next slide comes by itself. Click to hold this one. Clicking a slide, or the arrow keys, still work."; } }
+    if(viewMode!=="shows"||!$("shGrid")) return;
+    shSecs.forEach(s=>{ if(!s.p) return; const l=s.el.querySelectorAll(".sh-tile"); l.forEach(t=>{ const x=["s","a"].map(k=>shAuto[k]).find(x=>x&&t.classList.contains("live")&&t.dataset.slide===x.sid&&s.p.id===x.p), old=t.querySelector(".adv-b"), sig=x?[x.key,x.at,x.held].join("|"):"";
+      if((old?old.dataset.sig:"")===sig) return; if(old) old.remove(); if(!x) return;
+      const i=el("i",{class:"adv-b"+(x.held?" held":""),"data-sig":sig}); if(!x.held){ i.style.animationDuration=x.secs+"s"; i.style.animationDelay=-(Date.now()-x.at)/1000+"s"; } t.append(i); }); }); }
+  setInterval(()=>{ if(viewMode==="shows"&&(shAuto.s||shAuto.a)) shAutoPaint(); },250);
 
   /* next / previous, past the end into the playlist's next item. They follow what is live (or
      waiting on Preview). With no playlist running, the open presentation when that isn't the
@@ -18860,6 +18944,7 @@ if(!isOutput){
       {label:"Duplicate",run:()=>shDupPres(p)},
       {label:"Kind",sub:SH_KINDS.map(([k,t])=>({label:t,check:p.kind===k,run:()=>{ shEdit(()=>{ p.kind=k; }); shRender(); }}))},
       {label:"Goes to",title:"The layer its slides are shown in",sub:SH_DESTS.map(([k,t,title])=>({label:t,title,check:(p.dest||"")===k,run:()=>shSetDest(p,!!k)}))},
+      {label:"Slides go on",title:"By themselves after a time, or when you click",sub:shAdvMenu(p,null)},
       {label:"Move to folder",sub:fol},
       {label:"Add to playlist",sub:lists.length?lists:[{label:"No playlists yet",disabled:true}]},
       {label:"Save as text\u2026",title:"The words as a .txt file, groups in [brackets]",run:()=>shSaveTxt(p)},
@@ -19176,9 +19261,10 @@ if(!isOutput){
     t.style.setProperty("--gc",g.color); t.style.setProperty("--gi",shInk(g.color));
     const no=el("span",{class:"no",text:String(e.i+1)}), gn=el("span",{class:"gn",text:first?g.name:""}), lb=el("span",{class:"lb",text:s.label}), key=kb?el("span",{class:"kb",title:"Press "+kb+" to jump here",text:kb}):null, words=()=>el("span",{class:"wd"+(s.text.trim()?"":" none"),text:s.text.trim()||(tag?"("+tag.toLowerCase()+")":"(blank)")});
     const mac=shMacById(s.mac); if(mac) t.title+="\nRuns the macro \u201c"+mac.name+"\u201d.";
-    if(v==="grid"){ t.append(shThumb(s,th,0,p.kind)); if(mac) t.append(el("span",{class:"mk",html:shSvg("macro")})); if(tag) t.append(el("span",{class:"tag",text:tag})); t.append(el("div",{class:"ft"},[no,gn,lb,key])); }
-    else if(v==="easy") t.append(no,gn,words(),lb,key||el("span"));
-    else t.append(no,shThumb(s,th,0,p.kind),gn,words(),lb,el("span",{class:"bn",text:[s.bg&&s.bg.src?(s.bg.name||tag):s.layers&&s.layers.length?shN(s.layers.length,"layer"):"",mac?"Macro: "+mac.name:""].filter(Boolean).join(", ")}),el("span",{class:"nt",text:s.notes||""}),key||el("span"));
+    const secs=slideAdv(p,s), adv=secs?el("span",{class:"adv",text:advText(secs)}):null; if(secs) t.title+="\nGoes on by itself after "+advText(secs)+".";
+    if(v==="grid"){ t.append(shThumb(s,th,0,p.kind)); if(mac) t.append(el("span",{class:"mk",html:shSvg("macro")})); if(tag) t.append(el("span",{class:"tag",text:tag})); t.append(el("div",{class:"ft"},[no,gn,lb,adv,key])); }
+    else if(v==="easy") t.append(no,gn,words(),adv?el("span",{class:"lb"},[s.label?s.label+" ":"",adv]):lb,key||el("span"));
+    else t.append(no,shThumb(s,th,0,p.kind),gn,words(),lb,el("span",{class:"bn",text:[s.bg&&s.bg.src?(s.bg.name||tag):s.layers&&s.layers.length?shN(s.layers.length,"layer"):"",mac?"Macro: "+mac.name:"",secs?"Next after "+advText(secs):""].filter(Boolean).join(", ")}),el("span",{class:"nt",text:s.notes||""}),key||el("span"));
     // what is on the tile is what goes up, even if the order has changed behind it
     t.onclick=(ev)=>{ const q=showSeq(p,sec.arr), i=q[e.i]&&q[e.i].s.id===s.id?e.i:q.findIndex(x=>x.s.id===s.id); if(i<0){ shRender(); return; } shActivate(sec); shSelect(s.id,false,i); if(ev&&ev.detail) t.blur(); shGo(p.id,i); };
     t.oncontextmenu=(ev)=>{ ev.preventDefault(); shActivate(sec); shSelect(s.id,false,e.i); openCtx(ev.clientX,ev.clientY,shSlideMenu(p,e)); };
@@ -19225,9 +19311,20 @@ if(!isOutput){
       {label:"Group: "+(e.g.name||"Slides"),title:"Rename, color, move or delete the group this slide is in",sub:shGroupMenu(p,e.g,e.gi)},
       p.groups.length>1?{label:"Move to group",sub:p.groups.map(g=>({label:g.name||"Slides",check:g===e.g,disabled:g===e.g,run:()=>shMoveSlide(p,s.id,g,g.slides.length)}))}:null,
       {label:"Macro"+(shMacById(s.mac)?": "+shMacById(s.mac).name:""),title:"Runs as this slide goes up",sub:shMacChoose(p,s)},
+      {label:"Next slide",title:"Go on to the next slide by itself",sub:shAdvMenu(p,s)},
       {label:s.off?"Use this slide again":"Skip this slide",title:"A skipped slide stays here but the arrow keys pass it",run:()=>{ shEdit(()=>{ s.off=!s.off; }); shRender(); }},
       "-",{label:"Delete slide",danger:true,title:"Undo brings it back",run:()=>shDelSlide(p,s)}].filter(Boolean);
   }
+  // 5 s, 10 s … or a time of your own; same: what "the same as the presentation" is called here, when there is one
+  const SH_ADVS=[5,8,10,15,20,30,60];
+  function shAdvSet(p,s,v){ shEdit(()=>{ if(!s){ if(v) p.adv={s:v,end:p.adv&&p.adv.end||(p.kind==="announcement"||p.dest==="ann"?"loop":"stop")}; else if("adv" in p) p.adv=""; } else if(v===""){ if("adv" in s) s.adv=""; } else s.adv=v; }); shRender(); }
+  const shAdvAsk=(p,s,cur)=>askText("Go to the next slide after how many seconds?",cur?String(cur):"","Set").then(t=>{ if(t==null) return; const n=advParse(t); if(!n){ shToast("Type a number of seconds, such as 12, or minutes and seconds, such as 1:30."); return; } shAdvSet(p,s,n); });
+  function shAdvMenu(p,s){ const own=s&&typeof s.adv==="number", cur=s?slideAdv(p,s):p.adv&&p.adv.s||0, mine=s?own:true, all=p.adv&&p.adv.s;
+    return (s&&all?[{label:"The same as the presentation ("+advText(all)+")",check:!own,run:()=>shAdvSet(p,s,"")}]:[]).concat([{label:"When I click",check:mine?!cur:!cur&&!all,run:()=>shAdvSet(p,s,s?(all?0:""):0)},"-"],
+      SH_ADVS.map(n=>({label:"After "+(n<60?n+" seconds":"1 minute"),check:mine&&cur===n,run:()=>shAdvSet(p,s,n)})),[{label:mine&&cur&&SH_ADVS.indexOf(cur)<0?"After "+(cur<60?cur+" seconds":advText(cur))+"\u2026":"After another time\u2026",check:mine&&!!cur&&SH_ADVS.indexOf(cur)<0,run:()=>shAdvAsk(p,s,cur)}],
+      s?[]:["-"].concat(SH_ENDS.filter(x=>x[0]!=="on"||p.dest!=="ann").map(([k,t])=>({label:t,disabled:!cur,check:!!cur&&p.adv.end===k,run:()=>{ shEdit(()=>{ p.adv={s:p.adv.s,end:k}; }); shRender(); }})))); }
+  const shAdvSay=(p,s)=>{ const own=s&&typeof s.adv==="number", n=s?slideAdv(p,s):p.adv&&p.adv.s||0; return n?"After "+advText(n)+(s&&!own?", like the presentation":""):"When I click"; };
+  const shAdvBtn=(p,s)=>el("button",{type:"button",class:"sh-chip",id:s?"shAdvS":"shAdvP",title:s?"How long this slide stays up before the next one comes by itself":"How long each of its slides stays up before the next one comes by itself",onclick:(e)=>shMenuAt(e.currentTarget,shAdvMenu(p,s))},[el("span",{text:shAdvSay(p,s)})]);
   function shDelSlide(p,s){ const f=shFind(p,s.id); if(!f) return; const near=f.g.slides[f.i+1]||f.g.slides[f.i-1];
     shEdit(()=>{ f.g.slides.splice(f.i,1); });
     if(shUI.sel===s.id){ const seq=showSeq(p,shOpenArr()), i=near?seq.findIndex(e=>e.s===near):Math.min(shUI.at,seq.length-1); shUI.sel=seq[i]?seq[i].s.id:""; shUI.at=Math.max(0,i); }
@@ -19235,6 +19332,7 @@ if(!isOutput){
 
   // red = on air, amber = next, blue = staged on Preview: class flips only, no rebuild
   function shPaintLive(){
+    shAutoSync();
     shNetSoon(); if($("shInsp")) shTopPaint(); shBinMark();
     if(!shRoot||viewMode!=="shows"||!$("shGrid")) return;
     const L=shLive, n=shNextFrom(1), pd=L.pend, up=showsOwnsAir(), here=(id)=>!!id&&shSecs.some(s=>s.item===id);
@@ -19252,7 +19350,7 @@ if(!isOutput){
         t.classList.toggle("live",live); t.classList.toggle("pend",pend);
         t.classList.toggle("next",!live&&!pend&&!!nx&&(same?nx.i===e.i:nx.e.s.id===e.s.id)); });
     });
-    shPaintDots(); shRenderNext(n); shPaintRun();
+    shPaintDots(); shRenderNext(n); shPaintRun(); shAutoPaint();
   }
   function shRenderNext(n){
     shStageSync();
@@ -19311,6 +19409,7 @@ if(!isOutput){
     bar.append(
       shIb("plus","Add a slide, a group, or something to the playlist",(e)=>shMenuAt(e.currentTarget,shAddMenu())),txb,
       el("div",{class:"rg"},[shIb("prev","Previous slide (\u2190)",()=>shStep(-1)),shIb("next","Next slide (\u2192 or Space)",()=>shStep(1))]),
+      el("button",{type:"button",class:"sh-chip sh-auto",id:"shAutoBtn",title:"The slide on air goes on by itself. Click to hold it there",style:"display:none",onclick:(e)=>{ const b=e.currentTarget; shAutoHold(b.dataset.on!=="true"); b.blur(); }},[el("i"),el("span",{text:""})]),
       el("span",{class:"pos",id:"shPos"}),
       el("span",{class:"sp"}),
       vw,el("span",{class:"sh-size",title:"Slide size"},[el("i",{html:shSvg("small")}),size,el("i",{html:shSvg("big")})]),
@@ -19839,6 +19938,7 @@ if(!isOutput){
     txs.onchange=()=>{ if(txs.value===""){ shEdit(()=>{ s.tx=null; }); shRenderRight(); }
       else { if(!s.tx) shEdit(()=>{ s.tx=tx; }); const cur=normTx(s.tx); shTxPop(txs,cur,(v)=>{ shEdit(()=>{ s.tx=v; },"tx:"+s.id); const o=txs.querySelector('option[value="own"]'); if(o){ o.textContent=shTxName(v); o.selected=true; } }); const o=txs.querySelector('option[value="own"]'); if(o){ o.textContent=shTxName(cur); o.selected=true; } } };
     box.append(fld("Transition"),txs);
+    if(!shTmp(p)) box.append(fld("Next slide","It can come by itself after a time"),shAdvBtn(p,s));
     box.append(fld("Macro","Runs as this slide goes up, just before it"),shMacPick(p,s));
     // layers: a custom slide
     const nl=(s.layers||[]).length, set=(els)=>{ shEdit(()=>{ s.layers=els&&els.length?els:null; }); shRenderRight(); shRepaintTile(p,s); shLiveText(); };
@@ -19906,6 +20006,8 @@ if(!isOutput){
     const ds=pick("The layer its slides are shown in",SH_DESTS.map(d=>d.slice(0,2)),p.dest||"",(v)=>shSetDest(p,!!v)); ds.id="shDest";
     box.append(fld("Goes to","The layer its slides are shown in"),ds,p.dest?el("p",{class:"hint",text:"Its slides go over everything. Take them down with Announce (F7) and the slide under them is still there."}):null);
     if(tmp) return;
+    { const n=p.adv&&p.adv.s||0, b=shAdvBtn(p,null), es=n?pick("What happens after its last slide",SH_ENDS.filter(x=>x[0]!=="on"||p.dest!=="ann"),p.adv.end==="on"&&p.dest==="ann"?"stop":p.adv.end,(v)=>{ shEdit(()=>{ p.adv={s:p.adv.s,end:v}; }); shPaintLive(); }):null; if(es) es.id="shAdvEnd";
+      box.append(n?el("div",{class:"row2"},[el("div",null,[fld("Next slide","It can come by itself after a time"),b]),el("div",null,[fld("At the end"),es])]):fld("Next slide","It can come by itself after a time"),n?null:b); }
     // arrangements
     const as=shArrSelect(p);
     box.append(fld("Arrangement","The order its groups play in; a group can come round again"),as);
@@ -20143,9 +20245,9 @@ if(!isOutput){
     if(cut.pasted) parts=parts.filter(x=>x.t.trim()); if(parts.length<2) return false;      // the empty lines round something pasted aren't slides
     let k=0; parts.forEach((x,i)=>{ if(c>=x.from) k=i; }); const pos=Math.max(0,Math.min(parts[k].t.length,c-parts[k].from));
     // the slide itself (its notes, its background, on air or not) is the first part that says something
-    const live=(s.layers||[]).some(d=>d.source&&d.source.kind==="live"), me=Math.max(0,parts.findIndex(x=>x.t.trim())), all=parts.map((x,i)=>i===me?s:Object.assign(shNewSlide(""),{text:x.t,layers:live?clone(s.layers):null,off:s.off}));
+    const live=(s.layers||[]).some(d=>d.source&&d.source.kind==="live"), me=Math.max(0,parts.findIndex(x=>x.t.trim())), all=parts.map((x,i)=>i===me?s:Object.assign(shNewSlide(""),{text:x.t,layers:live?clone(s.layers):null,off:s.off},"adv" in s?{adv:s.adv}:{}));
     shHist.merge=""; shEdit(()=>{ s.text=parts[me].t; f.g.slides.splice(f.i,1,...all); }); shEdWords(all[k].id,pos); shEdBar(); shLiveSoon(); return true; }
-  function shEdJoin(p,a,b){ const f=shFind(p,b.id); if(!f) return; const at=a.text.length+(a.text&&b.text?1:0); shHist.merge=""; shEdit(()=>{ a.text=[a.text,b.text].filter(Boolean).join("\n"); if(!a.bg&&b.bg) a.bg=b.bg; if(!a.notes&&b.notes) a.notes=b.notes; if(!a.mac&&b.mac) a.mac=b.mac; f.g.slides.splice(f.i,1);
+  function shEdJoin(p,a,b){ const f=shFind(p,b.id); if(!f) return; const at=a.text.length+(a.text&&b.text?1:0); shHist.merge=""; shEdit(()=>{ a.text=[a.text,b.text].filter(Boolean).join("\n"); if(!a.bg&&b.bg) a.bg=b.bg; if(!a.notes&&b.notes) a.notes=b.notes; if(!a.mac&&b.mac) a.mac=b.mac; if(typeof a.adv!=="number"&&typeof b.adv==="number") a.adv=b.adv; f.g.slides.splice(f.i,1);
       const L=shLive; if(L.at===b.id||L.slide===b.id){ let i=L.idx; while(i>0&&L.near[i]!==a.id) i--; if(L.near[i]===a.id){ L.idx=i; L.at=a.id; if(L.slide===b.id) L.slide=a.id; } } }); if(shLayerEdit.slide===b.id) shLayerEdit.slide=a.id; shEdWords(a.id,at); shEdBar(); shLiveSoon(); }
   function shEdKeys(e,p,s,ta,tas){ const none=ta.selectionStart===ta.selectionEnd, c=ta.selectionStart, f=shFind(p,s.id), i=tas.indexOf(ta), mod=e.ctrlKey||e.metaKey, k=String(e.key||"").toLowerCase();
     if(e.isComposing||!f) return; if(mod&&(k==="z"||k==="y")){ e.preventDefault(); e.stopPropagation(); shEdUndo(e.shiftKey||k==="y"); return; } if(mod||e.altKey) return;
@@ -20412,7 +20514,7 @@ if(!isOutput){
   // the screens rode in the state: say them again so every output takes its new look now
   function shRepubScreens(){
     const last=shLive.last||{};
-    const st=Object.assign({},last,{v:1,seq:++shSeqN,at:Date.now(),src:shMux.src(),ppSig:shMux.ppSig(),ev:"screens",
+    const st=Object.assign({},last,{v:1,seq:shSeqNext(),at:Date.now(),src:shMux.src(),ppSig:shMux.ppSig(),ev:"screens",
       slide:shLive.slide?(last.slide||null):null,bg:shLive.bg,...shTop(),timers:shTmOut(),screens:shDoc.screens,themes:shThemesFor(shPres(shLive.pres))});
     shPublish(st); shPaintRun();
   }
@@ -20458,7 +20560,7 @@ if(!isOutput){
     paint();
   }
   const shSlookNow=()=>shDoc.screens.filter(s=>s.role!=="stage").reduce((m,s)=>{ m[s.id]=scrShowOf(s); return m; },{});
-  function shIdentify(){ const last=shLive.last||{}; shPublish(Object.assign({},last,{v:1,seq:++shSeqN,at:last.at||Date.now(),src:shMux.src(),ppSig:shMux.ppSig(),ev:"screens",screens:shDoc.screens,ident:{at:Date.now()}})); }
+  function shIdentify(){ const last=shLive.last||{}; shPublish(Object.assign({},last,{v:1,seq:shSeqNext(),at:last.at||Date.now(),src:shMux.src(),ppSig:shMux.ppSig(),ev:"screens",screens:shDoc.screens,ident:{at:Date.now()}})); }
   function shAskText(title,label,value,done){ const n=el("input",{type:"text",id:"shAskT",value,"aria-label":label,title:label,autocomplete:"off"}), ok=()=>{ const v=n.value.trim().slice(0,60); if(!v){ n.focus(); return; } d.close(); done(v); }; n.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); ok(); } };
     const d=shDialog(title,[fld(label),n],[["Cancel",()=>d.close()],["Save",ok,"primary"]]); n.focus(); }
   function shScreenCard(s,i,repaint){
@@ -20609,7 +20711,7 @@ if(!isOutput){
       text.forEach((t,i)=>{ if(from[i]<0&&was[i]&&!taken.has(i)){ from[i]=i; taken.add(i); } });
       return {id:gid,name,color:ppColorHex(g&&g.color)||shGroupColor(name),
         slides:src.map((s,i)=>{ const w=was[from[i]]||null; return {id:w?w.id:"",text:text[i],label:String(s&&s.label||""),notes:String(s&&s.notes||"")||(w?w.notes:""),off:!!(s&&s.enabled===false),
-          bg:w?w.bg:null,layers:w?w.layers:null,tx:w?w.tx:null}; })}; });
+          bg:w?w.bg:null,layers:w?w.layers:null,tx:w?w.tx:null,...(w&&"mac" in w?{mac:w.mac}:{}),...(w&&"adv" in w?{adv:w.adv}:{})}; })}; });
     const base=old?JSON.parse(JSON.stringify(old)):{kind:meta&&meta.kind||"song",folder:meta&&meta.folder||""};
     const p=normPres(Object.assign(base,{id:old?old.id:"",name:id.name||(meta&&meta.name)||"Untitled",groups,pp:{uuid:id.uuid||(meta&&meta.uuid),lib:meta&&meta.lib||(old&&old.pp?old.pp.lib:"")}}));
     // an arrangement keeps the groups that are still there
@@ -20824,7 +20926,12 @@ if(!isOutput){
     shNetSend("/net/state",'{"sid":'+JSON.stringify(bus.sid)+(dn?',"doc":'+d:"")+(ln?',"live":'+l:"")+"}").then(r=>{ shNet.busy=false; if(r&&r.host&&r.need) shNetSoon(true); },()=>{ shNet.busy=false; shNet.full=true; }); }
   setInterval(()=>shNetSoon(),1200);           // whatever changed without a word
   // two windows of the app: the one used last is the one the phones run, also when no phone is here yet
-  function shNetClaim(){ if(shNetOn()) shNetSend("/net/state",{sid:bus.sid,claim:true}).then(r=>{ if(r&&r.host&&r.need) shNetSoon(true); }).catch(()=>{}); }
+  // (whatever is switched on now: it may be switched on from another window later)
+  let shUsed=0; try{ shUsed=+sessionStorage.getItem("lt.used")||0; }catch(e){}
+  function shNetClaim(){ shUsed=Date.now(); try{ sessionStorage.setItem("lt.used",String(shUsed)); }catch(e){} shNetUsed(); }
+  // connected, or connected again: a reload doesn't hand this window's place to another one that is open
+  function shNetBack(){ if(document.hasFocus()) shNetClaim(); else if(shUsed) shNetUsed(); }
+  function shNetUsed(){ if(SERVED) shNetSend("/net/state",{sid:bus.sid,used:shUsed}).then(r=>{ if(r&&r.host&&r.need) shNetSoon(true); }).catch(()=>{}); }
   window.addEventListener("focus",shNetClaim);
   /* ---- the whole list of what a phone can ask for ---- */
   const SH_NETGONE="That isn\u2019t on the computer any more.", SH_NETMOVED="The slide had just changed. Look, then tap again.";

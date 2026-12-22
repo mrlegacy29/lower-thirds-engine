@@ -118,9 +118,20 @@ very first setup, on Windows. They are done. Don't follow them.
   order, the song or passage) and the playlist what the plan has offered (`pco.seen`): that is how an
   update tells what was changed here by hand, and leaves it alone. Tests use `fake_planning.js`, a stand-in that answers the way Planning Center's documentation
   says. **Not tried yet with a real Planning Center account.**
+- **1.48.0 is the first part of stage 9: slides that go on by themselves.** `adv` on a slide is seconds (0: it
+  waits for a click), `adv` on a presentation is `{s,end}`; `""` means "it had one" (`showsHeal`). `shAuto`
+  is worked out from what is on air (`shAutoSync`, called whenever the page's live state is painted), never
+  from what was clicked: whatever takes the slide down takes its alarm away too. Alarms run in a worker
+  (`shAlarm`), because a page behind other windows has its own slowed down. Before moving on it asks the
+  relay what is up, so two windows of the app don't both do it: for that, what is sent is numbered by
+  the clock (`shSeqNext`), not counted from when each window was opened.
+  With two windows of the app open, the one somebody worked in last is asked by the phone, and holds the
+  alarm: a window says so when it is clicked in or gets the focus (`shNetClaim`), and says again after its
+  link to the relay comes back (`shNetBack`, `lt.used` in `sessionStorage`), with the time it was used and
+  not the time it came back.
 - **What is left**, one release each:
   more Bibles (ESV by its own service; NIV, NLT, NASB and CSB through API.Bible: the NLT's own service
-  closes on January 1, 2027); timelines, Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
+  closes on January 1, 2027); timelines (slides that follow a recording), Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of
   main". They aren't: each is exactly a pull request that was squash-merged (checked one by one).
@@ -173,7 +184,7 @@ npm test
 
 - `sdi_test` **always fails** on a Mac: "the vendored macadam bridge is loadable". That file is
   a Windows program (`vendor/macadam`). The Windows build runs it.
-- Everything else passes (83 suites, 22 December 2026). Any *other* failure is yours.
+- Everything else passes (84 suites, 22 December 2026). Any *other* failure is yours.
 - `big_look_test` used to pass and fail by turns: it gave a 9 MB look 120 ms to be read. It now
   waits for the look itself, up to 5 seconds.
 

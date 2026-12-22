@@ -568,7 +568,8 @@ function createNet(o) {
   const toPhones = (m) => { const s = "data: " + JSON.stringify(m) + "\n\n"; open.forEach((c) => { if (c.phone) try { c.res.write(s); } catch (e) {} }); };
   function state(b) {
     const c = o.consoles().find((x) => x._sid && x._sid === b.sid); if (!c) return { ok: false, host: false };
-    if (b.claim) c._netAt = Date.now(); else if (!c._netAt) c._netAt = hostOf() ? 1 : Date.now();       // one that only opened doesn't take over from the one in use
+    // used: when somebody last worked in that window (it keeps that over a reload). One that only opened doesn't take over from the one in use
+    if (b.used > 0) c._netAt = Math.max(c._netAt || 0, Math.min(Date.now(), +b.used)); else if (b.claim) c._netAt = Date.now(); else if (!c._netAt) c._netAt = hostOf() ? 1 : Date.now();
     if (hostOf() !== c) return { ok: true, host: false };
     if (hostWas !== c) { hostWas = c; doc = live = null; }
     if (b.doc) { doc = b.doc; toPhones({ type: "doc", doc }); } if (b.live) { live = b.live; toPhones({ type: "live", live: Object.assign({}, live, { now: Date.now() }) }); }
@@ -1056,7 +1057,7 @@ function createServer(htmlFile, opts) {
       res._build = "";                     // which build its page came from, once it says (POST /presence)
       res._t0 = Date.now();
       sseClients.add(res);
-      if (res._role === "console") res.write("data: " + JSON.stringify({ type: "netinfo", info: remote.info() }) + "\n\n");
+      if (res._role === "console") res.write("data: " + JSON.stringify({ type: "netinfo", first: true, info: remote.info() }) + "\n\n");
       const ka = setInterval(() => { try { res.write(": ping\n\n"); } catch (e) {} }, 25000);
       req.on("close", () => { clearInterval(ka); sseClients.delete(res); if (res._role === "console") remote.left(res); });
       return;

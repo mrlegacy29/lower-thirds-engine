@@ -735,6 +735,23 @@ press **Open** in the message when you are ready.
 The pictures go into the Media bin, in a folder with the file's name, and sync the way the rest of the
 bin does. **Cancel** takes out again what this import brought, and nothing else. Nothing is sent anywhere to be converted: the files are read on this computer.
 
+### Slides that go on by themselves
+
+For announcements before the service, or a song that plays from a recording. Under **Presentation**
+on the right (or a right-click on its name, **Slides go on**), choose how long each slide stays up:
+5 seconds to a minute, or a time of your own such as `12` or `1:30`. **At the end** it can stop on
+the last slide, start again from the first, or go on in the playlist: a background on the way goes up
+and the next song comes over it; a video that plays in front plays, and there it stops. Announcements
+start again unless you say otherwise.
+
+One slide can have a time of its own, or wait for a click: under **Slide**, or a right-click on it,
+**Next slide**. Its time is on the slide, and a white line fills under the one that is up.
+
+It starts when you put a slide up, and ends when you clear it (F1, F2) or show something else. The
+button beside **Next** counts down; press it to hold the slides where they are, and again to let them
+go on. Clearing them ends the hold too. Clicking a slide and the arrow keys work as always. Announcements run on their own layer, so
+they keep going while you work on something else.
+
 ### Planning Center: a planned service becomes a playlist
 
 Press **+** beside **Playlists** and choose **From Planning Center…**. The first time, connect it:
