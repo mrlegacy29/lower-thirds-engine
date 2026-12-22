@@ -38,7 +38,7 @@ const FORMAT = 1;
 function bundleName(version) { return "lt-hot-" + version + ".bin"; }
 
 // What the shell id is made of. A change to any of these needs a real install.
-const SHELL_FILES = ["main.js", "preload.js", "sdi.js", "macupdate.js", "hotupdate.js", "displays.js", "keypass.js"];
+const SHELL_FILES = ["main.js", "preload.js", "sdi.js", "macupdate.js", "hotupdate.js", "displays.js", "keypass.js", "wins.js"];
 // What a hot bundle may carry. Anything else in a bundle is refused.
 const HOT_FILES = ["lt.html", "relay.js", "mediabin.js"];
 const HOT_DIRS = ["looks/", "overlays/"];

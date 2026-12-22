@@ -57,7 +57,7 @@
   .snap-guides .sg.h{left:0;width:1920px}
   .snap-guides .sg-tag{position:absolute;background:rgba(12,16,22,.88);color:#fff;font-family:var(--mono);font-weight:600;
     white-space:nowrap;line-height:1.25;border-radius:4px}
-  .lt-media img,.lt-media video{width:100%;height:100%;display:block}
+  .lt-media img,.lt-media video,.lt-media canvas{width:100%;height:100%;display:block}
   .lt-scrim{position:absolute;inset:0;z-index:1;pointer-events:none;display:none}
   .lt-accent{flex:none;align-self:stretch;position:relative;z-index:2}
   .lt-content{flex:1;min-width:0;display:flex;flex-direction:column;
@@ -1240,6 +1240,11 @@
   .sh-m .th img,.sh-m .th video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain} .sh-m .th i{display:grid} .sh-m .th svg{width:20px;height:20px}
   .sh-m .du{position:absolute;right:4px;bottom:4px;padding:2px 5px;border-radius:3px;background:rgba(0,0,0,.72);color:#fff;font-size:10px;font-weight:600;line-height:1.2}
   .sh-m .aw{position:absolute;inset:auto 0 0;padding:3px 5px;background:rgba(0,0,0,.72);color:#fff;font-size:10px;text-align:center}
+  .sh-m.add{box-shadow:0 0 0 1px var(--line) inset;background:none;color:var(--muted)} .sh-m.add .th{background:none} .sh-m.add:hover{color:var(--ink)}
+  .sh-wins{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin:12px 0} .sh-wins .wn{display:flex;align-items:center;gap:7px;padding:0 0 0 7px;min-width:0} .sh-wins .wn .ic{width:16px;height:16px;flex:none} .sh-wins .wn .nm{flex:1;min-width:0;padding-left:0} .sh-m [hidden],.sh-wse [hidden],.sh-dlg .btn[hidden]{display:none}
+  .sh-how{margin:4px 0 2px;font-size:13px;color:var(--muted)} .sh-how summary{cursor:pointer;color:var(--ink);font-weight:600;padding:4px 0} .sh-how ul{margin:6px 0 0;padding-left:20px;line-height:1.5} .sh-how li{margin:5px 0}
+  .sh-wse{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(230px,1fr);gap:20px;align-items:start} .sh-wse .pv{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000} .sh-wse canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain} .sh-wse .aw{position:absolute;inset:auto 0 0;padding:8px 12px;background:rgba(0,0,0,.76);color:#fff;font-size:13px;text-align:center}
+  .sh-wse .tr{display:grid;grid-template-columns:56px minmax(0,1fr) 44px;align-items:center;gap:10px;font-size:13px;margin:4px 0} .sh-wse .tr b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums} @media (max-width:760px){ .sh-wse{grid-template-columns:1fr} }
   .sh-m .nm{display:block;padding:5px 7px 6px;font-size:11.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sh-m.live{box-shadow:0 0 0 3px var(--live)} .sh-m.pend{box-shadow:0 0 0 3px var(--pv)}
   .sh-bindrop{display:none;position:absolute;inset:6px;z-index:5;place-items:center;border:2px dashed var(--accent);border-radius:10px;background:rgba(20,24,32,.9);color:#fff;font-weight:600;pointer-events:none} .sh-bin.dragging .sh-bindrop{display:grid}
@@ -4667,6 +4672,22 @@ let ownBase=SERVED&&/[?&]via=(display|look)(&|$)/.test(location.search)&&/^(loca
 /* On a TV or a tablet, over the network (relay.js, createNet): black round the picture, a tap makes
    it fill the screen, and it asks to be let in again when it no longer is. */
 const NET_SCREEN=SERVED&&/[?&]via=net(&|$)/.test(location.search);
+/* A WINDOW OF ANOTHER PROGRAM as a live input is "input:win:<id>": the relay on this computer has
+   its pictures (createWins in relay.js). A page asks for the one after the one it has and waits
+   for it; one loop per window, however many layers show it, and none while no layer does. */
+const winOf=(src)=>{ const m=/^input:win:([a-z0-9]{6,20})$/.exec(String(src||"")); return m?m[1]:""; }, winFeeds=new Map();
+function winDraw(c,p){ try{ if(!p){ c.width=c.height=2; return; } if(c.width!==p.width||c.height!==p.height){ c.width=p.width; c.height=p.height; } c.getContext("2d").drawImage(p,0,0); }catch(e){} }
+function winShow(id,c){ let f=winFeeds.get(id); if(!f){ f={id,to:new Set(),pic:null,n:"",ac:null,on:false}; winFeeds.set(id,f); }
+  f.to.add(c); winDraw(c,f.pic); if(!f.on) winLoop(f); return ()=>{ f.to.delete(c); if(!f.to.size&&f.ac) f.ac.abort(); }; }
+async function winLoop(f){ f.on=true; const none=()=>{ if(!f.pic) return; if(f.pic.close) f.pic.close(); f.pic=null; f.to.forEach(c=>winDraw(c,null)); };
+  while(f.to.size){ const ac=f.ac=new AbortController(); let rest=0;
+    try{ const r=await fetch((ownBase||relayBase())+"/win/"+f.id+"?n="+encodeURIComponent(f.n),{signal:ac.signal,cache:"no-store"}), n=r.headers.get("X-LT-N")||"";
+      if(r.status===200){ const p=await createImageBitmap(await r.blob()), was=f.pic; f.pic=p; f.n=n; f.to.forEach(c=>winDraw(c,p)); if(was&&was.close) was.close(); }
+      else if(r.status===204){ f.n=n; if(n==="x") none(); }
+      else { f.n=""; none(); rest=2000; } }
+    catch(e){ if(!ac.signal.aborted) rest=500; }
+    if(rest) await new Promise(r=>setTimeout(r,rest)); }
+  f.on=false; f.ac=null; none(); if(winFeeds.get(f.id)===f) winFeeds.delete(f.id); }
 const ownUrl=(src)=>ownBase&&/^\/bin\/[0-9a-f]{64}\.\w+$/.test(src)?ownBase+src:src;
 
 /* Polls bound data sources through the relay's /fetch proxy and hands back a flat
@@ -5563,7 +5584,7 @@ function makeElRenderer(){
      browser's own camera list, opened here with getUserMedia. Its stream is stopped the moment
      the layer changes source or goes away, so the device is never held by a page that no
      longer shows it. */
-  function stopInput(){ const v=mediaEl; if(!v) return; v._inSrc="";
+  function stopInput(){ const v=mediaEl; if(!v) return; v._inSrc=""; if(v._win){ v._win(); v._win=null; }
     const s=v.srcObject; if(s){ try{ s.getTracks().forEach(t=>t.stop()); }catch(e){} try{ v.srcObject=null; }catch(e){} } }
   function startInput(src){ const v=mediaEl; if(!v||v._inSrc===src) return;
     stopInput(); v._inSrc=src;
@@ -5580,11 +5601,11 @@ function makeElRenderer(){
     const src=b.mediaSrc||"";
     if(!src){ if(mediaEl){stopInput();mediaEl.remove();mediaEl=null;mediaKind="";} media.style.display="none"; media.style.backgroundImage="none"; stopSync(); clearEnd(); return; }
     media.style.display="block";
-    const isIn=b.mediaType==="input"||/^input:/.test(src);
-    const isVid=isIn||isVideoSrc(src,b.mediaType);
-    const kind=isIn?"input":isVid?"video":"image";
+    const win=winOf(src), isIn=!win&&(b.mediaType==="input"||/^input:/.test(src));
+    const isVid=!win&&(isIn||isVideoSrc(src,b.mediaType));
+    const kind=win?"window":isIn?"input":isVid?"video":"image";
     if(kind!==mediaKind){ if(mediaEl){ stopInput(); mediaEl.remove(); } clearEnd(); stopSync();
-      mediaEl=isVid?el("video",{autoplay:true,loop:!isIn,playsinline:true}):el("img",{alt:""});
+      mediaEl=win?el("canvas",{width:2,height:2}):isVid?el("video",{autoplay:true,loop:!isIn,playsinline:true}):el("img",{alt:""});
       if(isVid){ mediaEl.muted=true; mediaEl.setAttribute("muted","");
         // the clip's length is known now: put it where the player says (MOTION GRAPHICS)
         mediaEl.addEventListener("loadedmetadata",()=>syncPlay());
@@ -5604,14 +5625,15 @@ function makeElRenderer(){
       mediaEl.addEventListener("load",()=>{ if(mediaFailed===src) mediaFailed=""; });
       mediaEl.addEventListener("loadeddata",()=>{ if(mediaFailed===src) mediaFailed=""; });
       media.appendChild(mediaEl); mediaKind=kind; }
-    if(isIn) startInput(src);
+    if(win){ if(mediaEl._inSrc!==src){ stopInput(); mediaEl._inSrc=src; mediaFailed=""; mediaEl._win=winShow(win,mediaEl); } }
+    else if(isIn) startInput(src);
     else { const at=isVid&&!mediaEl._plain?ownUrl(src):src;
       if(mediaEl.getAttribute("src")!==at){ mediaFailed=""; mediaEl._want=src; if(at!==src) mediaEl.setAttribute("crossorigin","anonymous"); else mediaEl.removeAttribute("crossorigin"); mediaEl.setAttribute("src",at); clearEnd(); } }
     const fit=b.mediaFit||"cover";
     // "tile" paints the CSS background of the container and hides the child — which for a
     // VIDEO means nothing renders at all, because CSS cannot tile a video. Fall back to the
     // nearest thing that does work rather than going black.
-    if(fit==="tile"&&!isVid){ mediaEl.style.display="none";
+    if(fit==="tile"&&!isVid&&!win){ mediaEl.style.display="none";
       // Escape the source before it goes into a url("...") token. It is operator-typed (and
       // arrives from imported looks and broadcast configs), so a quote or a backslash in it
       // would terminate the token and let the rest be parsed as CSS.
@@ -9810,7 +9832,7 @@ if(!isOutput){
     p.addEventListener("click",go);
     p.addEventListener("keydown",(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } });
   });
-  bus.onMsg((m)=>{ if(m.type==="netinfo"){ shNetInfo(m.info); if(m.first) shNetBack(); } else if(m.type==="netneed") shNetSoon(true); else if(m.type==="net") shNetGot(m); else if(m.type==="btn") shBtnGot(m); else if(/^atem/.test(m.type)) shAtGot(m); });
+  bus.onMsg((m)=>{ if(m.type==="netinfo"){ shNetInfo(m.info); if(m.first) shNetBack(); } else if(m.type==="netneed") shNetSoon(true); else if(m.type==="net") shNetGot(m); else if(m.type==="btn") shBtnGot(m); else if(/^atem/.test(m.type)) shAtGot(m); else if(m.type==="wins"&&m.s) shLwGot(m.s); });
   bus.onStatus((ok,msg)=>{
     const rd=$("relDot"); if(rd)rd.classList.toggle("on",ok);
     _relayOk=ok; paintObsPill();
@@ -17691,7 +17713,7 @@ if(!isOutput){
     if(g!==shStageWas&&Date.now()-shStageAt<1500){ shStageWas=g; shStageT=setTimeout(shStageTell,200); return; } shTopSend(); }
   function shStageMsg(on){ if(on&&!String(shUI.stm.text||"").trim()) return false; shUI.stm.on=!!on; shSaveUI(); if(shStages().length) shTopSend(); return true; }
   // to the outputs, through the relay: once more if it didn't take, then say so
-  function shSend(st,again){
+  function shSend(st,again){ if(!again) shLwKnown(st);
     return bus.publishShow(st).then(r=>{
       if((r&&r.ok)||!SERVED||shLive.last!==st) return r;
       if(!again) return new Promise(res=>setTimeout(()=>res(shLive.last===st?shSend(st,true):r),350));
@@ -18419,6 +18441,7 @@ if(!isOutput){
     tune:'<path d="M2.500 5h5.600M11.400 5h2.100M2.500 11h2.100M7.900 11h5.600"/><circle cx="9.700" cy="5" r="1.600"/><circle cx="6.300" cy="11" r="1.600"/>',
     prev:'<path d="M10 3.5L5.5 8l4.5 4.5"/>', next:'<path d="M6 3.5L10.5 8 6 12.5"/>',
     more:'<path stroke-width="2.6" d="M3.5 8h.01M8 8h.01M12.5 8h.01"/>',
+    cam:'<rect x="1.5" y="4.5" width="9" height="7" rx="1.5"/><path d="M10.5 7.2l4-2v5.6l-4-2"/>',
     screen:'<rect x="1.8" y="2.6" width="12.4" height="8.6" rx="1.2"/><path d="M5.5 13.6h5M8 11.2v2.4"/>',
     phone:'<rect x="4.300" y="1.500" width="7.400" height="13" rx="1.700"/><path d="M7.100 12.300h1.800"/>',
     tablet:'<rect x="2.600" y="1.800" width="10.800" height="12.400" rx="1.600"/><path d="M7.100 12h1.800"/>',
@@ -18503,6 +18526,7 @@ if(!isOutput){
     Object.assign(n.style,{left:L.x+"px",top:L.y+"px",width:L.w+"px",height:L.h+"px",borderRadius:(b.radius||0)+"px"});
     // lite (the look tiles, dozens at a time): a picture stored inside the look itself is left out
     if(b.mediaSrc&&!(lite&&b.mediaSrc.length>300000)&&!/^input:/.test(b.mediaSrc)&&!isVideoSrc(b.mediaSrc,b.mediaType)) n.style.background=shCssUrl(b.mediaSrc)+" center/cover";
+    else if(winOf(b.mediaSrc)){ const s=shLwStill(winOf(b.mediaSrc)); n.style.background=(s?shCssUrl(s)+" center/contain no-repeat ":"")+"#0B0B0D"; }
     else if(b.style&&b.style!=="minimal") n.style.background=hexA(b.fill1||"#000",b.opacity==null?1:b.opacity);
     const live=d.source&&d.source.kind==="live";
     let w=live?(d.type==="text"&&d.source.part?wordsPart(text,d.source.part,d.source.n):text):(c.text||c.body||c.name||c.title||""); if(w&&hasShowTok(w)) w=showTokens(w,shTmOut(),Date.now());
@@ -18926,14 +18950,14 @@ if(!isOutput){
   // the bin's list changed: repainted once it settles
   function showsBin(){ if(shBinQ.t||viewMode!=="shows"||!shBinOpen()) return; shBinQ.t=setTimeout(()=>{ shBinQ.t=null; if($("shBin")) shBinPaint(); },80); }
   function shBinViews(){                     // [view, name, how deep, count]
-    const out=[["all","All media",0,binIdx.items.length],["fav","Favorites",0,binIdx.items.filter(x=>x.fav).length]];
+    const out=[["all","All media",0,binIdx.items.length],["fav","Favorites",0,binIdx.items.filter(x=>x.fav).length],["in","Live inputs",0,shLws.list.length+shInputs.list.filter(d=>d.kind==="videoinput").length]];
     const tree=(id,d)=>binFolderKids(id).forEach(f=>{ const t=binFolderTree(f.id); out.push(["folder:"+f.id,f.name,d,binIdx.items.filter(x=>t.has(x.folder)).length,"list"]); if(d<6) tree(f.id,d+1); }); tree("",0);
     (packs||[]).filter(p=>p.media).forEach(p=>{ out.push(["pack:"+p.id,p.name||p.id,0,binPackMedia[p.id]?binPackMedia[p.id].length:null,"pack"]); packSets(p).forEach(s=>out.push(["pack:"+p.id+":"+s.key,s.name,1,binPackMedia[p.id].filter(m=>m.set===s.name).length,"pack"])); });
     return out; }
   const shBinPack=()=>{ const m=/^pack:([^:]+)(?::(.+))?$/.exec(shUI.binView||""), pk=m&&(packs||[]).find(p=>p.id===m[1]); return pk?{pk,set:m[2]||""}:null; };
   const shBinFolder=()=>{ const m=/^folder:(.+)$/.exec(shUI.binView||""); return m&&binFolderById(m[1])?m[1]:""; };
   // its media, on this computer; a pack's is downloaded the first time
-  function shBinGet(x,fg){
+  function shBinGet(x,fg){ if(x.m) return Object.assign({},x.m);
     const mk=(file,o)=>normMedia({src:"/bin/"+file,type:o.kind==="video"?"video":"image",name:o.name,fg:!!fg,loop:!fg});
     if(x.pm) return binEnsurePack(x.pk,x.pm).then(f=>mk(f,x.pm)).catch(err=>{ shToast("Couldn't get \u201c"+x.pm.name+"\u201d: "+String((err&&err.message)||err),{warn:true}); return null; });
     if(!binLocal||!binLocal.has(x.it.file)){ shToast("\u201c"+x.it.name+"\u201d isn't on this computer yet. It is still coming from the cloud; try again in a moment.",{warn:true}); binSyncSoon(); return Promise.resolve(null); }
@@ -18949,13 +18973,14 @@ if(!isOutput){
   function shBinMenu(x){
     const p=shPres(shUI.pres), f=p&&shFind(p,shUI.sel), to=(fn)=>()=>shBinUse(x,false,fn);
     return [{label:"Put it up as the background",run:to(shSendBg)},
-      {label:"Play it in front, once",title:"The words come down, it plays once, and the next slide takes it away",run:()=>shBinUse(x,true,shSendBg)},
+      ...(x.m?[]:[{label:"Play it in front, once",title:"The words come down, it plays once, and the next slide takes it away",run:()=>shBinUse(x,true,shSendBg)}]),
       {label:"Show it on Preview",title:"Take sends it",run:to((m)=>{ if(!shUI.clickPv) shSetClick(true); shStageBg(m); })},"-",
       {label:"Add to playlist",sub:shDoc.playlists.length?shDoc.playlists.map(l=>({label:l.name,run:to((m)=>shAddMedia(l,m))})):[{label:"No playlists yet",disabled:true}]},
       {label:"Make it the selected slide's background",disabled:!f,run:to((m)=>{ shEdit(()=>{ f.s.bg=m; }); shRender(); shLiveText(); })},
-      {label:"Make it a prop",title:"A logo or a corner bug that stays up",run:to((m)=>{ shUI.insp="props"; shAddProp({name:m.name||"Picture",media:m}); })},"-",
-      x.it?{label:x.it.fav?"Take out of Favorites":"Add to Favorites",run:()=>{ x.it.fav=!x.it.fav; saveBin(); shBinPaint(); }}:{label:"Add to my own media",title:"A copy in a folder named after the pack",run:()=>binAddPackToMine(x.pk,[x.pm]).then(r=>{ if(r.n) shToast("Added to \u201c"+r.folder.name+"\u201d."); showsBin(); })},
-      {label:"Open the Media bin\u2026",title:"Rename, move, download and delete there",run:()=>openMediaBin(x.it?{view:x.it.folder?"folder:"+x.it.folder:"all"}:{view:shUI.binView})}]; }
+      {label:"Make it a prop",title:"A logo or a corner bug that stays up",run:to((m)=>{ shUI.insp="props"; shAddProp({name:m.name||"Picture",media:m}); })},...(x.m&&!x.win?[]:["-"]),
+      ...(x.win?[{label:"Name and trim\u2026",title:"What it is called, and how much of the window's edges to leave out",run:()=>shLwSetup(x.win.id)},{label:"Choose another window\u2026",run:()=>shLwPick({id:x.win.id})},{label:"Remove\u2026",run:()=>shLwDel(x.win)}]:[]),
+      ...(x.m?[]:[x.it?{label:x.it.fav?"Take out of Favorites":"Add to Favorites",run:()=>{ x.it.fav=!x.it.fav; saveBin(); shBinPaint(); }}:{label:"Add to my own media",title:"A copy in a folder named after the pack",run:()=>binAddPackToMine(x.pk,[x.pm]).then(r=>{ if(r.n) shToast("Added to \u201c"+r.folder.name+"\u201d."); showsBin(); })},
+      {label:"Open the Media bin\u2026",title:"Rename, move, download and delete there",run:()=>openMediaBin(x.it?{view:x.it.folder?"folder:"+x.it.folder:"all"}:{view:shUI.binView})}])]; }
   function shRenderBin(){
     const box=$("shBin"), tb=$("shMediaBtn"), open=shBinOpen(); if(tb){ tb.classList.toggle("on",open); tb.setAttribute("aria-pressed",String(open)); }
     if(!box) return; box.classList.toggle("open",open); box.innerHTML=""; if(!open) return;
@@ -18963,10 +18988,10 @@ if(!isOutput){
     shSplit(bar,"y",()=>box.getBoundingClientRect().height,(was,d)=>{ const most=box.parentNode.getBoundingClientRect().height*.65; shUI.hb=Math.round(Math.max(120,Math.min(most||600,was-d))); shLayout(); },()=>{ shUI.hb=0; shLayout(); });
     const file=el("input",{type:"file",multiple:"",accept:"image/*,video/*,.mov,.webm",style:"display:none",id:"shBinFile"}); file.onchange=()=>{ const fs=[...(file.files||[])]; file.value=""; binImport(fs,shBinFolder()).then(showsBin); };
     const q=el("input",{type:"text",id:"shBinQ",value:shBinQ.q,placeholder:"Search media",title:"Show the pictures and videos whose name, or folder, has these letters","aria-label":"Search media"}); q.oninput=()=>{ shBinQ.q=q.value; shBinGrid(); };
-    const kinds=el("div",{class:"seg",role:"group","aria-label":"Which media"},[["","All"],["image","Pictures"],["video","Videos"]].map(([k,t])=>el("button",{type:"button",class:(shUI.binKind||"")===k?"on":"","aria-pressed":String((shUI.binKind||"")===k),text:t,onclick:(e)=>{ shUI.binKind=k; shSaveUI(); kinds.querySelectorAll("button").forEach(b=>{ const on=b===e.currentTarget; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); }); shBinGrid(); }})));
+    const kinds=el("div",{class:"seg",id:"shBinKinds",role:"group","aria-label":"Which media"},[["","All"],["image","Pictures"],["video","Videos"]].map(([k,t])=>el("button",{type:"button",class:(shUI.binKind||"")===k?"on":"","aria-pressed":String((shUI.binKind||"")===k),text:t,onclick:(e)=>{ shUI.binKind=k; shSaveUI(); kinds.querySelectorAll("button").forEach(b=>{ const on=b===e.currentTarget; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); }); shBinGrid(); }})));
     box.append(bar,el("div",{class:"sh-binh"},[el("b",{text:"Media"}),el("select",{id:"shBinSel","aria-label":"Folder",title:"Which folder to show"}),q,kinds,el("span",{class:"sp"}),
       el("button",{type:"button",class:"btn tiny",html:svg("plus")+"<span class='w'> Import\u2026</span>","aria-label":"Import",title:"Add pictures and videos from this computer, or drop them here",onclick:()=>file.click()}),
-      el("button",{type:"button",class:"btn tiny",html:"<span class='n'>Bin\u2026</span><span class='w'>Open the Media bin</span>","aria-label":"Open the Media bin",title:"The whole Media bin: folders, renaming, downloads",onclick:()=>openMediaBin({view:shUI.binView||"all"})}),
+      el("button",{type:"button",class:"btn tiny",html:"<span class='n'>Bin\u2026</span><span class='w'>Open the Media bin</span>","aria-label":"Open the Media bin",title:"The whole Media bin: folders, renaming, downloads",onclick:()=>openMediaBin({view:shUI.binView&&shUI.binView!=="in"?shUI.binView:"all"})}),
       shIb("x","Hide the media",()=>shBinToggle(false),"ghost")]),
       el("div",{class:"sh-binb"},[el("div",{class:"sh-bins",id:"shBinSide",role:"group","aria-label":"Media folders"}),el("div",{class:"sh-bing",id:"shBinGrid"})]),el("div",{class:"sh-bindrop",text:"Drop pictures or videos to add them"}),file);
     $("shBinSel").onchange=(e)=>shBinGo(e.currentTarget.value);
@@ -18986,20 +19011,21 @@ if(!isOutput){
       const o=el("option",{value:v,text:"\u00a0\u00a0".repeat(d)+name}); if(v===at) o.selected=true; sel.append(o); });
     shBinGrid(); }
   function shBinGrid(){
-    const g=$("shBinGrid"); if(!g) return; const q=shBinQ.q.trim().toLowerCase(), pack=shBinPack(), kind=shUI.binKind||"", v=shUI.binView; let list;
+    const g=$("shBinGrid"); if(!g) return; const q=shBinQ.q.trim().toLowerCase(), pack=shBinPack(), v=shUI.binView, live=v==="in", kind=live?"":shUI.binKind||"", ks=$("shBinKinds"); if(ks) ks.style.visibility=live?"hidden":""; let list;
     if(pack){ const all=binPackMedia[pack.pk.id];
       if(!all){ g.innerHTML=""; g.append(el("div",{class:"sh-empty",text:"Looking in "+(pack.pk.name||"the pack")+"\u2026"})); if(!pack.pk._sh){ pack.pk._sh=1; binLoadPackMedia(pack.pk).then(showsBin,()=>{ const b=$("shBinGrid"); if(b){ b.innerHTML=""; b.append(el("div",{class:"sh-empty",text:"Couldn't read this pack just now."})); } }).then(()=>{ delete pack.pk._sh; }); } return; }
       const set=pack.set&&packSets(pack.pk).find(s=>s.key===pack.set); list=all.filter(m=>!set||m.set===set.name).map(m=>({pm:m,pk:pack.pk,name:m.name,kind:m.kind,dur:m.dur,alpha:m.alpha,thumb:m.thumb?relayBase()+"/overlays/"+pack.pk.id+"/thumbs/"+m.thumb:""})); }
+    else if(live) list=shLws.list.map(w=>({win:w,m:shLwMedia(w),name:w.name,kind:"window",thumb:shLwStill(w.id),off:shLwSays(w)})).concat(shInputs.list.filter(d=>d.kind==="videoinput").map((d,i)=>({m:normMedia({src:"input:"+d.deviceId,type:"input",name:d.label||"Camera "+(i+1)}),name:d.label||"Camera "+(i+1),kind:"cam",thumb:""})));
     else { const f=shBinFolder(), t=f?binFolderTree(f):null;
       list=binIdx.items.filter(it=>v==="fav"?it.fav:!t||t.has(it.folder)).sort((a,b)=>(b.added||0)-(a.added||0)).map(it=>({it,name:it.name,kind:it.kind,dur:it.dur,alpha:it.alpha,away:!!binLocal&&!binLocal.has(it.file),thumb:it.thumb&&(!binLocal||binLocal.has(it.thumb))?binUrl(it.thumb):""})); }
     const n=list.length; list=list.filter(x=>(!kind||x.kind===kind)&&(!q||x.name.toLowerCase().includes(q)||(x.it&&binFolderName(x.it.folder).toLowerCase().includes(q))));
-    if(!list.length){ g.innerHTML=""; g.append(el("div",{class:"sh-empty"},n?["Nothing here matches."]:[el("b",{text:v==="fav"?"No favorites yet":"No pictures or videos here yet"}),v==="fav"?"Right-click a picture or video to add it to Favorites.":"Drop some here, or press Import."])); return; }
+    if(!list.length&&!(live&&!q)){ g.innerHTML=""; g.append(el("div",{class:"sh-empty"},n?["Nothing here matches."]:[el("b",{text:v==="fav"?"No favorites yet":"No pictures or videos here yet"}),v==="fav"?"Right-click a picture or video to add it to Favorites.":"Drop some here, or press Import."])); return; }
     const old=new Map(); [...g.children].forEach(k=>{ if(k._sig) old.set(k._sig,k); else k.remove(); });
     let at=g.firstChild; const put=(b)=>{ if(b===at) at=at.nextSibling; else g.insertBefore(b,at); };
     list.forEach(x=>{
-      const file=x.it?"/bin/"+x.it.file:"/bin/"+x.pm.sha256+"."+x.pm.ext, sig=JSON.stringify([file,x.name,x.kind,x.dur,x.thumb,x.away,x.alpha,!!shUI.clickPv]), same=old.get(sig);
+      const file=x.m?x.m.src:x.it?"/bin/"+x.it.file:"/bin/"+x.pm.sha256+"."+x.pm.ext, sig=JSON.stringify([file,x.name,x.kind,x.dur,x.thumb,x.away,x.off,x.alpha,!!shUI.clickPv]), same=old.get(sig);
       if(same){ old.delete(sig); same._x=x; put(same); return; }
-      const th=el("span",{class:"th"+(x.alpha?" alpha":"")},[x.thumb?el("img",{src:x.thumb,alt:"",loading:"lazy",draggable:"false"}):el("i",{html:shSvg(x.kind==="video"?"front":"image")}),x.kind==="video"&&x.dur?el("span",{class:"du",text:binDur(x.dur)}):null,x.away?el("span",{class:"aw",text:"Coming from the cloud"}):null]);
+      const th=el("span",{class:"th"+(x.alpha?" alpha":"")},[x.thumb?el("img",{src:x.thumb,alt:"",loading:"lazy",draggable:"false"}):el("i",{html:shSvg(x.kind==="video"?"front":x.kind==="window"?"screen":x.kind==="cam"?"cam":"image")}),x.off?el("span",{class:"aw",text:x.off}):null,x.kind==="video"&&x.dur?el("span",{class:"du",text:binDur(x.dur)}):null,x.away?el("span",{class:"aw",text:"Coming from the cloud"}):null]);
       const b=el("button",{type:"button",class:"sh-m",title:x.name+"\n"+(shUI.clickPv?"Click to show it on Preview":"Click to put it up as the background")+". Drag it to a playlist or a slide; right-click for more."},[th,el("span",{class:"nm",text:x.name})]);
       b.dataset.src=file; b._sig=sig; b._x=x;
       b.onclick=(e)=>{ if(e.detail) b.blur(); shBinUse(b._x); };
@@ -19008,6 +19034,7 @@ if(!isOutput){
       if(x.kind==="video"){ let t=null; const stop=()=>{ clearTimeout(t); const k=th.querySelector("video"); if(k){ k.pause(); k.removeAttribute("src"); k.remove(); } };
         b.addEventListener("pointerenter",()=>{ const src=x.pm?binPackPlayUrl(x.pk,x.pm):x.away?"":binUrl(x.it.file); if(src) t=setTimeout(()=>{ const k=el("video",{playsinline:"",loop:""}); k.muted=true; k.src=src; th.append(k); Promise.resolve(k.play()).catch(()=>{}); },350); }); b.addEventListener("pointerleave",stop); b.addEventListener("dragstart",stop); }
       put(b); });
+    if(live&&!q) [["win","plus","Add a window\u2026","A call in Zoom, Teams or FaceTime, or a phone shown on this computer",()=>shLwPick({})],["cam","cam","Find cameras\u2026","Lists the cameras and capture cards this computer has",shInFind]].forEach(([k,ic,t,title,run])=>{ if(k==="win"?!SERVED||remote:shInputs.list.some(d=>d.kind==="videoinput")) return; const s="add:"+k; let b=old.get(s); if(!b){ b=el("button",{type:"button",class:"sh-m add",id:"shAdd-"+k,title,onclick:run},[el("span",{class:"th"},[el("i",{html:shSvg(ic)})]),el("span",{class:"nm",text:t})]); b._sig=s; } put(b); });
     while(at){ const k=at.nextSibling; at.remove(); at=k; }
     shBinMark(); }
   // red: it is up; blue: it is waiting on Preview
@@ -20329,9 +20356,7 @@ if(!isOutput){
   }
   function shBgMenu(set,has){
     const items=[{label:"From the Media bin\u2026",disabled:!SERVED,title:SERVED?"Pick a picture or video":"The Media bin needs the app",run:()=>openMediaBin({pick:(src,meta)=>set(normMedia({src,type:meta&&meta.kind==="video"?"video":"image",name:meta&&meta.name}))})}];
-    const ins=shInputs.list.filter(d=>d.kind==="videoinput");
-    items.push({label:"Live input",sub:ins.length?ins.map((d,i)=>({label:d.label||"Camera "+(i+1),run:()=>set(normMedia({src:"input:"+d.deviceId,type:"input",name:d.label||"Live input"}))}))
-      :[{label:"Find inputs\u2026",title:"Lists the capture cards and cameras this computer has",run:()=>shInputsScan(true).then(()=>{ const n=shInputs.list.filter(d=>d.kind==="videoinput").length; shToast(n?"Found "+shN(n,"input")+". Open the menu again to pick one.":(shInputs.err||"No cameras or capture cards found.")); })}]});
+    items.push({label:"Live input",sub:shInMenu(set)});
     if(has) items.push("-",{label:"No background",run:()=>set(null)});
     return items;
   }
@@ -20833,6 +20858,52 @@ if(!isOutput){
   const shHasDisplays=()=>!!(window.ltDesktop&&window.ltDesktop.displays);
   function shScreenUrl(s,via){ const q=[]; if(s.id!=="main") q.push("screen="+encodeURIComponent(s.id)); if(via) q.push("via="+via);
     return relayBase()+"/output"+(q.length?"?"+q.join("&"):""); }
+  /* ---- windows of other programs: a call, a phone mirrored to this computer ----
+     The list is this computer's own (a window is only here), kept beside the relay. What is in a
+     playlist or on a slide is the window's id: on another computer it asks which window that is. */
+  let shLws={here:false,os:"",list:[]}; const shLwAsked=new Set(), shLwBy=(id)=>shLws.list.find(w=>w.id===id), shLwMac=()=>shLws.os==="darwin";
+  const shLwMedia=(w)=>normMedia({src:"input:win:"+w.id,type:"input",name:w.name,fit:"contain"}), shLwStill=(id)=>{ const w=shLwBy(id); return w&&w.still?relayBase()+"/win/"+id+"/still?"+w.still:""; };
+  const shLwSays=(w)=>w.st==="lost"?(w.why==="closed"?"Closed":"No picture"):w.st==="still"?"Minimized":"";
+  function shLwGot(s){ const was=shLws; shLws=s; if(!Array.isArray(s.list)) s.list=[];
+    if(!remote) s.list.forEach(w=>{ const o=was.list.find(x=>x.id===w.id); if(!o||o.st===w.st||!/^(lost|still)$/.test(w.st)) return;
+      shToast(w.st==="still"?"\u201c"+w.name+"\u201d is minimized, so its picture stands still. Open that window again; it may be behind others.":w.why==="closed"?"The window \u201c"+w.name+"\u201d isn't open, so it isn't on the screens. It comes back by itself when it is open again.":"No picture comes from \u201c"+w.name+"\u201d. If its window is minimized, open it again."+(shLwMac()?" On a Mac, this app also has to be on under System Settings, Privacy & Security, Screen & System Audio Recording.":""),{warn:true,act:w.st==="still"?null:["Choose again\u2026","Pick the window it should show",()=>shLwPick({id:w.id})]}); });
+    if((shUI.binView||"")==="in") showsBin(); if(shLwDlg) shLwDlg(); }
+  let shLwDlg=null;
+  function shLwAsk(q){ return fetch(relayBase()+"/wins",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(q)}).then(r=>r.json()).then(j=>{ if(j.s) shLwGot(j.s); if(!j.ok) throw new Error(j.error==="gone"?"That window was closed just now.":j.error==="full"?"There are 40 already. Remove one that isn't used any more.":j.error==="app"?"Windows can only be shown from the installed app.":"That didn't work."); return j; },()=>{ throw new Error("The app didn't answer."); }).catch(x=>{ shToast(x.message,{warn:true}); return null; }); }
+  // a window this computer doesn't know goes up: the cue was made on another one
+  function shLwKnown(st){ if(remote||!SERVED) return; (JSON.stringify(st).match(/input:win:[a-z0-9]{6,20}/g)||[]).forEach(s=>{ const id=winOf(s); if(shLwBy(id)||shLwAsked.has(id)) return; shLwAsked.add(id);
+      setTimeout(()=>shToast("This shows a window that isn't chosen on this computer yet.",{warn:true,act:["Choose its window\u2026","Pick the call or the phone it should show here",()=>shLwPick({id})]}),0); }); }
+  // step one: which window
+  function shLwPick(o){ o=o||{}; const w=o.id&&shLwBy(o.id), g=el("div",{class:"sh-wins",role:"group","aria-label":"Open windows"}), say=el("p",{class:"hint",role:"status",text:"Looking\u2026"}); let shut=false, T=0; const by=new Map();
+    const pick=(s)=>shLwAsk({do:"add",src:s.id,id:o.id||undefined,name:o.id&&!w?o.name:undefined}).then(j=>{ if(!j) return; shut=true; dlg.close(); shLwSetup(j.id,o); });
+    const look=()=>{ if(shut) return; fetch(relayBase()+"/wins/find",{cache:"no-store"}).then(r=>r.json()).then(j=>{ if(shut) return;
+        if(!j.ok){ say.textContent="Windows can only be shown from the installed app, on the computer it runs on."; return; }
+        const no=j.os==="darwin"&&j.access!=="granted"; say.className="hint"+(no?" warn":""); say.textContent=no?"macOS has to allow this first: System Settings, Privacy & Security, Screen & System Audio Recording. Turn on Lower Thirds Engine there, then quit this app and open it again.":j.list.length?"Click the window to show. One that is minimized isn't listed: open it first.":"No windows are open. Start the call, or show the phone on this computer, and it appears here.";
+        set.hidden=!no; const seen=new Set();
+        j.list.forEach(s=>{ seen.add(s.id); let b=by.get(s.id); if(!b){ const im=el("img",{alt:"",draggable:"false"}), ic=el("img",{alt:"",class:"ic"}), nm=el("span",{class:"nm"}); b={im,ic,nm,s,el:el("button",{type:"button",class:"sh-m",onclick:()=>pick(b.s)},[el("span",{class:"th"},[im]),el("span",{class:"wn"},[ic,nm])])}; by.set(s.id,b); g.append(b.el); }
+          b.s=s; if(s.thumb) b.im.src=s.thumb; b.im.hidden=!s.thumb; if(s.icon&&b.ic.src!==s.icon) b.ic.src=s.icon; b.ic.hidden=!s.icon; b.nm.textContent=s.name; b.el.title="Show \u201c"+s.name+"\u201d"; });
+        by.forEach((b,id)=>{ if(!seen.has(id)){ b.el.remove(); by.delete(id); } }); T=setTimeout(look,2000); },()=>{ if(shut) return; say.textContent="The app didn't answer."; T=setTimeout(look,3000); }); };
+    const set=el("button",{type:"button",class:"btn sm",text:"Open System Settings",title:"Where macOS lets an app see windows",hidden:"",onclick:()=>shLwAsk({do:"settings"})}); set.hidden=true;
+    const how=el("details",{class:"sh-how"},[el("summary",{text:"How to show a phone or a tablet",title:"What to open so that it appears here"}),el("ul",null,[
+      el("li",{text:"iPhone on a Mac: open Apple's iPhone Mirroring. Or plug it in with a cable, open QuickTime Player, choose File, New Movie Recording, and pick the phone in the small menu beside the record button. That way works for an iPad too."}),
+      el("li",{text:"iPhone or iPad on Windows: a program that receives AirPlay. On the phone, choose Screen Mirroring."}),
+      el("li",{text:"Android on Windows: Phone Link, or Windows' own Wireless Display."}),
+      el("li",{text:"Any of them, without a program: an HDMI adapter on the phone into a capture card. It is then a camera in Live inputs."})])]);
+    const dlg=shDialog(w?"Choose the window for \u201c"+w.name+"\u201d":"Add a window",[el("p",{class:"hint",text:"A call in Zoom, Teams or FaceTime, a phone shown on this computer, or any other program. Its sound comes out of this computer as always."}),say,set,g,how],[["Cancel",()=>{ shut=true; clearTimeout(T); dlg.close(); }]],{wide:true,gone:()=>{ shut=true; clearTimeout(T); }}); look(); return dlg; }
+  // step two: its name, and what to cut off (a title bar, the row of buttons)
+  function shLwSetup(id,o){ o=o||{}; const w0=shLwBy(id); if(!w0) return null; const c=el("canvas",{width:2,height:2}), over=el("span",{class:"aw"}), nm=el("input",{type:"text",id:"shLwName",value:w0.name,maxlength:"60",title:"What it is called in Shows","aria-label":"Name"}), trim=w0.trim.slice(); let T=0;
+    const send=()=>{ clearTimeout(T); T=setTimeout(()=>{ T=0; shLwAsk({do:"trim",id,trim}); },70); }, name=()=>{ const v=nm.value.trim(), w=shLwBy(id); if(v&&w&&v!==w.name) shLwAsk({do:"name",id,name:v}); }; nm.onchange=name;
+    const row=(t,i)=>{ const v=el("b",{text:trim[i]+"%"}), r=el("input",{type:"range",min:"0",max:"45",step:"0.5",value:String(trim[i]),"aria-label":t,title:"How much to cut off: "+t.toLowerCase()}); r.oninput=()=>{ trim[i]=+r.value; v.textContent=trim[i]+"%"; send(); }; return el("label",{class:"tr"},[el("span",{text:t}),r,v]); };
+    const off=winShow(id,c), use=()=>shLwMedia(Object.assign({},shLwBy(id)||w0,{name:nm.value.trim()||w0.name})), paint=()=>{ const w=shLwBy(id); if(!w){ dlg.close(); return; } const s=shLwSays(w); over.textContent=s==="Closed"?"This window isn't open":s==="No picture"?"No picture comes from it. Is it minimized?":s?"It is minimized: open it again":""; over.hidden=!s; };
+    const dlg=shDialog(w0.name,[el("div",{class:"sh-wse"},[el("div",{class:"pv"},[c,over]),el("div",{class:"fs"},[fld("Name"),nm,fld("Cut off","Leave out the window's title bar, or the buttons of the call"),row("Top",0),row("Bottom",2),row("Left",3),row("Right",1)])])],
+      [["Another window\u2026",()=>{ dlg.close(); shLwPick(Object.assign({},o,{id})); },"ghost","It should show a different window"]].concat(o.done?[["Use it",()=>{ name(); dlg.close(); o.done(use()); },"primary","Put it where you were"]]:[["Put it up",()=>{ name(); shUseBg(use()); },"","Full screen, as the background"],["Done",()=>{ name(); dlg.close(); },"primary","It stays in Live inputs"]]),{wide:true,note:"What you cut off is gone from every screen at once.",gone:()=>{ off(); shLwDlg=null; if(T){ clearTimeout(T); shLwAsk({do:"trim",id,trim}); } }});
+    shLwDlg=paint; paint(); return dlg; }
+  function shLwDel(w){ const d=shDialog("Remove \u201c"+w.name+"\u201d?",[el("p",{class:"hint",text:"The window itself stays open. Where it is in a playlist or on a slide, nothing shows until a window is chosen again."})],[["Cancel",()=>d.close()],["Remove",()=>{ d.close(); shLwAsk({do:"del",id:w.id}); },"danger","Take it out of Live inputs"]]); }
+  // for the menus that ask for a picture: the windows, the cameras, and a new one
+  function shInMenu(set){ const cams=shInputs.list.filter(d=>d.kind==="videoinput"), l=shLws.list.map(w=>({label:w.name,title:w.title,run:()=>set(shLwMedia(w))})); if(l.length&&cams.length) l.push("-");
+    cams.forEach((d,i)=>l.push({label:d.label||"Camera "+(i+1),run:()=>set(normMedia({src:"input:"+d.deviceId,type:"input",name:d.label||"Live input"}))})); if(l.length) l.push("-");
+    l.push({label:"Add a window\u2026",title:"A call, a phone shown on this computer, or another program",disabled:!SERVED||!!remote,run:()=>shLwPick({done:set})}); if(!cams.length) l.push({label:"Find cameras\u2026",title:"Lists the capture cards and cameras this computer has",run:shInFind}); return l; }
+  function shInFind(){ return shInputsScan(true).then(()=>{ const n=shInputs.list.filter(d=>d.kind==="videoinput").length; if((shUI.binView||"")==="in") showsBin(); shToast(n?"Found "+shN(n,"camera or capture card","cameras and capture cards")+".":(shInputs.err||"No cameras or capture cards found.")); }); }
   function shInputsScan(ask){
     const md=navigator.mediaDevices; if(!md||!md.enumerateDevices){ shInputs.err="This browser can't list inputs."; return Promise.resolve([]); }
     const go=()=>md.enumerateDevices().then(ds=>{ shInputs.list=(ds||[]).filter(d=>d.kind==="videoinput"||d.kind==="audioinput")
@@ -20991,6 +21062,8 @@ if(!isOutput){
     box.append(el("h4",{text:"Inputs"}));
     const pp=$("opConnTxt");
     box.append(el("div",{class:"ior"},[el("span",{class:"nm",text:"ProPresenter"}),el("span",{class:"st"+(/connected/i.test(pp&&pp.textContent||"")?" ok":""),text:pp?pp.textContent:"\u2014"})]));
+    shLws.list.forEach(w=>{ const s=shLwSays(w); box.append(el("div",{class:"ior"},[el("span",{class:"nm",text:w.name}),el("span",{class:"st"+(s?"":" ok"),text:s||(w.st==="on"?"Showing":"Ready")}),el("button",{type:"button",class:"btn tiny",text:"Put it up",title:"Show it full screen as the background now",onclick:()=>shSendBg(shLwMedia(w))})])); });
+    if(SERVED&&!remote) box.append(el("div",{class:"ior"},[el("span",{class:"nm",text:"A call, or a phone shown on this computer"}),el("button",{type:"button",class:"btn tiny",text:"Add a window\u2026",title:"Pick the window to show",onclick:()=>shLwPick({})})]));
     const vids=shInputs.list.filter(d=>d.kind==="videoinput");
     if(vids.length) vids.forEach(d=>box.append(el("div",{class:"ior"},[el("span",{class:"nm",text:d.label||"Camera or capture card (name hidden until access is allowed)"}),
       el("span",{class:"st ok",text:"Ready"}),el("button",{type:"button",class:"btn tiny",text:"Put it up",title:"Show it full screen as the background now",onclick:()=>shSendBg({src:"input:"+d.deviceId,type:"input",name:d.label||"Live input"})})])));

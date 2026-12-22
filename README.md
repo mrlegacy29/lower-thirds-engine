@@ -683,6 +683,41 @@ streaming). A stream that doesn't start, or stops without being stopped here, is
 The password, the address and which scene runs which macro stay on this computer. They are not in
 Cloud sync.
 
+### A call or a phone on the screen
+
+Any window that is open on this computer can go on the screens: a call in Zoom, Teams, FaceTime or
+WhatsApp, or a phone or tablet that is shown on the computer.
+
+1. In Shows, open **Media**, then **Live inputs**, then **Add a window…**
+2. Click the window. It asks for a name, and for how much to **cut off** at each edge: the title bar, or
+   the row of buttons of the call.
+3. From then on it is in Live inputs. A click puts it up as the background. Right-click it for more: into
+   a **playlist**, behind a **slide**, or as a **prop**, small in a corner over everything else.
+
+**Showing a phone or a tablet**
+
+- **iPhone, on a Mac**: open Apple's **iPhone Mirroring**. Or connect it with a cable, open **QuickTime
+  Player**, choose **File → New Movie Recording**, and pick the phone in the small menu beside the record
+  button. That second way works for an iPad too.
+- **iPhone or iPad, on Windows**: a program that receives AirPlay; then **Screen Mirroring** on the phone.
+- **Android, on Windows**: **Phone Link**, or Windows' own **Wireless Display**.
+- **Any of them, without a program**: an HDMI adapter on the phone, into a capture card. It is then a
+  camera in Live inputs, and the safest way in a service: nothing depends on the Wi-Fi.
+
+**Good to know**
+
+- The window may be behind other windows. It may not be **minimized**: its picture then stands still, and
+  the app says so. If it is closed, it comes off the screens, and comes back by itself when it is opened again.
+- Turn notifications off on that phone or computer: what shows there shows on the screen.
+- **Sound** comes out of this computer as always. For OBS that is its **Desktop Audio**.
+- The other person sees what the call's own program sends them. To let them see the service, choose the
+  **OBS Virtual Camera** as the camera in that program.
+- **On a Mac**, macOS asks once to allow it: **System Settings → Privacy & Security → Screen & System Audio
+  Recording**, turn on **Lower Thirds Engine**, then quit the app and open it again. After a full install
+  of a new version it has to be allowed again: if it is already on in that list, turn it off and on.
+- Which window it is belongs to this computer. If a playlist from another computer has a call in it, the
+  app asks which window that is here.
+
 ### A Blackmagic ATEM switcher
 
 In Shows, open the **ATEM** tab (at the right). The ATEM has to be on the church's network, with a
@@ -1656,7 +1691,7 @@ too.) Each release also carries a **hot update**: `lt-hot.json` and
 `lt-hot-<version>.bin` (`tools/hot-bundle.js`). These hold `lt.html`, the relay, the Media
 bin store, the looks and the OBS scenes, which every copy of the app on the same **shell**
 takes with a restart (`hotupdate.js`). The shell is `main.js`, `preload.js`, `sdi.js`,
-`macupdate.js`, `hotupdate.js`, the `dependencies` and the Electron version. Change any of
+`macupdate.js`, `wins.js`, `hotupdate.js`, the `dependencies` and the Electron version. Change any of
 them and that release goes out as a full install (silent on Windows, swapped in place on a
 Mac), so keep shell changes rare and batch them. Every pull request builds both first (Actions → **Build**); the Mac `.dmg` it
 made is under that run's **Artifacts**, to try on a Mac before merging.

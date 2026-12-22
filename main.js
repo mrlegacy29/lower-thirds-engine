@@ -28,6 +28,9 @@ try { sdi = require("./sdi"); } catch (e) { sdi = null; }
 // Shows' display screens: a frameless full-screen window per screen on a chosen monitor
 let displays = null, displaysApi = null;
 try { displays = require("./displays"); } catch (e) { displays = null; }
+// Windows of other programs as a live input: a call, a mirrored phone (see wins.js)
+let wins = null, winsApi = null;
+try { wins = require("./wins"); } catch (e) { wins = null; }
 
 // electron-updater / electron-log are optional at dev-time; guard so `npm start`
 // works even before a publish target is configured.
@@ -109,11 +112,12 @@ function boot() {
   const htmlFile = HOT ? path.join(HOT.dir, "lt.html") : path.join(__dirname, "lt.html");
 
   // 1) start the relay in-process (quiet — no console banner inside the app)
+  try { winsApi = wins ? wins.install(require("electron"), { port: PORT }) : null; } catch (e) { winsApi = null; }
   try {
     relayServer = relay.start({ port: PORT, htmlFile, quiet: true,
                                // the Media bin's files live with the app's other user data
                                mediaDir: path.join(app.getPath("userData"), "media-bin"),
-                               ffmpeg: bundledFfmpeg() });
+                               ffmpeg: bundledFfmpeg(), desk: winsApi });
   } catch (e) {
     // A hot version whose relay throws on start: back to the last version that worked.
     if (HOT) { failTrial("its local server didn't start: " + ((e && e.message) || e)); return; }
@@ -584,17 +588,18 @@ function buildMenu() {
 // leaving it open would block the next launch (or ProPresenter) from claiming it.
 app.on("before-quit", () => {
   try { if (sdi) sdi.stop(); } catch (e) {}
+  try { if (winsApi) winsApi.closeAll(); } catch (e) {}
   try { if (relayServer) relayServer.close(); } catch (e) {} relayServer = null;
 });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
 
-// The SDI renderer is an OFFSCREEN BrowserWindow, so it counts as an open window and
+// The SDI renderer is an OFFSCREEN BrowserWindow (and wins.js keeps hidden ones), so it counts as an open window and
 // 'window-all-closed' never fires while SDI is running: closing the console left an
 // invisible process still holding the DeckLink and port 7777, and the next launch
 // failed to bind. Quit when the last VISIBLE window goes, releasing the card first.
 function visibleWindowCount() {
   return BrowserWindow.getAllWindows().filter((w) => {
-    try { return !w.isDestroyed() && !w.webContents.isOffscreen(); } catch (e) { return true; }
+    try { return !w.isDestroyed() && !w.ltHidden && !w.webContents.isOffscreen(); } catch (e) { return true; }
   }).length;
 }
 // app has NO "browser-window-closed" event — it declares only browser-window-created,

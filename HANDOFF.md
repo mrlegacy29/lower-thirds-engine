@@ -161,8 +161,15 @@ very first setup, on Windows. They are done. Don't follow them.
   ours had asked for it (`by:"macro"`, `asks`), or for the ATEM macro behind it (`MRPr`): otherwise one
   would set off the next without end. The real switcher says "received" first and shows the change a
   frame or more later, so nothing may be concluded from the answer to a command.
-- **What is left**, one release:
-  calls and phone screens. ProPresenter stays connected as a backup. Follow how ProPresenter works
+- **1.53.0: calls and phone screens.** A window of another program is a live input, `input:win:<id>`.
+  `wins.js` (new, a shell file) lists the windows and opens a hidden one of ours beside each that is on a
+  screen; that one shows `GRAB_PAGE` (relay.js), takes the picture, cuts the edges off and posts a JPEG
+  when it changed. `createWins` (relay.js) keeps the newest, and every page asks for the one after the one
+  it has and waits (`/win/<id>?n=`), one loop per window and page (`winShow`, lt.html). Nothing is looked at
+  while no screen asks. A window is found again by its number, its title, or its title without what counts
+  in it and the same program; when two could be it, neither is shown: the wrong window must never go up.
+  The network server hands on only a window that is on air now. The other program's sound isn't touched.
+- **The nine stages of the Shows rebuild are done.** ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of
   main". They aren't: each is exactly a pull request that was squash-merged (checked one by one).
@@ -215,7 +222,7 @@ npm test
 
 - `sdi_test` **always fails** on a Mac: "the vendored macadam bridge is loadable". That file is
   a Windows program (`vendor/macadam`). The Windows build runs it.
-- Everything else passes (89 suites, 22 December 2026). Any *other* failure is yours.
+- Everything else passes (90 suites, 22 December 2026). Any *other* failure is yours.
 - `big_look_test` used to pass and fail by turns: it gave a 9 MB look 120 ms to be read. It now
   waits for the look itself, up to 5 seconds.
 
@@ -302,7 +309,7 @@ Tests and a real browser pass. These need the actual ProPresenter, OBS and proje
   ```
 
 - Changing a **shell file** (`main.js`, `preload.js`, `sdi.js`, `macupdate.js`, `displays.js`,
-  `keypass.js`, `hotupdate.js`, or a dependency or the Electron version in `package.json`) turns
+  `keypass.js`, `wins.js`, `hotupdate.js`, or a dependency or the Electron version in `package.json`) turns
   the release from a restart into a full install. Stay out of them unless the job needs it.
 - The OBS address, `http://localhost:7777/output`, never changes.
 - `looks/`, their plates and the packs' `media.json` are generated. Edit the script in `tools/`,

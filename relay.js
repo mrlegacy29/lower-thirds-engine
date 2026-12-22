@@ -727,6 +727,8 @@ function createNet(o) {
       if (!s) { s = new Set(); JSON.stringify(x, (k, v) => { const m = typeof v === "string" && /^(mediaSrc|src)$/.test(k) && /^\/media\?src=([^&#]+)$/.exec(v); if (m) try { s.add(decodeURIComponent(m[1])); } catch (e) {} return v; }); named.set(x, s); }
       return s.has(src); });
   }
+  const wins = new WeakMap();
+  function usesWin(id) { return [o.program(), o.show()].some((x) => { if (!x) return false; let s = wins.get(x); if (!s) { s = new Set(JSON.stringify(x).match(/input:win:[a-z0-9]{6,20}/g) || []); wins.set(x, s); } return s.has("input:win:" + id); }); }
   /* ProPresenter, for a screen: each asks five times a second, as every output page does. The same
      question from several screens is asked once, and its answer is good for 150 ms. */
   const pps = new Map();
@@ -815,6 +817,7 @@ function createNet(o) {
     if (get && p === "/fetch") { const f = String(u.query.target || ""), l = (((o.program() || {}).data) || {}).sources; return Array.isArray(l) && l.some((x) => x && x.url === f) ? own(req, res) : json(res, 403, { ok: false, error: "forbidden" }); }
     if (get && p === "/media") return typeof u.query.src === "string" && usesMedia(u.query.src) ? own(req, res) : json(res, 403, { ok: false, error: "forbidden" });
     if (!post && /^\/bin\/[0-9a-f]{64}\.[a-z0-9]{2,5}$/.test(p)) return own(req, res);
+    if (get && /^\/win\/[a-z0-9]{6,20}$/.test(p) && usesWin(p.slice(5))) return own(req, res);
     if (get && /^\/(looks|overlays)\/[a-z0-9-]+\/[a-z0-9._\/-]+$/i.test(p)) return own(req, res);
     req.resume(); return json(res, 404, { ok: false, error: "not found" });
   }
@@ -991,6 +994,140 @@ function createAtem(o) {
   return { handle, info, wake() { load(); if (set.on && st === "off" && !shut) { st = "opening"; open(); } }, close() { shut = true; clearTimeout(tTell); drop(); } };
 }
 
+/* WINDOWS OF OTHER PROGRAMS as a live input, "input:win:<id>": a call in Zoom, Teams or FaceTime,
+   a phone mirrored to this computer. The installed app (wins.js, here as o.desk) lists the
+   windows that are open and keeps a hidden page of ours looking at the one that is wanted: that
+   page (GRAB_PAGE) sends each picture here as a JPEG, and here every screen that shows it gets the
+   newest one, OBS and Wi-Fi screens too, however many there are. A screen asks for the picture
+   after the one it has and waits for it, so a slow one skips pictures and never falls behind.
+   Nothing looks at a window while no screen asks for it.
+   A window is known by its title and its program (the icon). When it is closed and opened again
+   it is found again by those; anything less sure is left to the operator, because the wrong
+   window on air is worse than none.
+   o: file, desk, port(), consoles() */
+const GRAB_PAGE = "<!doctype html><meta charset=utf-8><title>Lower Thirds Engine</title><script>(" + (async function () {
+  const q = new URLSearchParams(location.search), at = "/grab/" + q.get("id") + "?k=" + encodeURIComponent(q.get("k"));
+  const keep = new OffscreenCanvas(2, 2), out = new OffscreenCanvas(2, 2), kx = keep.getContext("2d", { alpha: false }), ox = out.getContext("2d", { alpha: false });
+  let trim = [0, 0, 0, 0], has = false, dirty = false, busy = false, over = false, track = null;
+  const end = () => { over = true; try { track.stop(); } catch (e) {} };
+  const say = async (body, more) => {
+    const r = await fetch(at + (more || ""), { method: "POST", body: body || "", headers: { "Content-Type": body ? "image/jpeg" : "text/plain" } }), j = await r.json();
+    if (!j.ok) return end();
+    if (String(j.trim) !== String(trim)) { trim = j.trim; dirty = has; push(); } };
+  const push = async () => {
+    if (busy || over) return; busy = true;
+    try { while (dirty && !over) { dirty = false;
+      const W = keep.width, H = keep.height, [t, r, b, l] = trim.map((v, i) => Math.round((i % 2 ? W : H) * v / 100)), w = Math.max(2, W - l - r), h = Math.max(2, H - t - b);
+      if (out.width !== w || out.height !== h) { out.width = w; out.height = h; }
+      ox.drawImage(keep, l, t, w, h, 0, 0, w, h);
+      await say(await out.convertToBlob({ type: "image/jpeg", quality: 0.84 }), "&w=" + w + "&h=" + h); } }
+    catch (e) { await new Promise((r) => setTimeout(r, 300)); }
+    busy = false; if (dirty) push(); };
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { mandatory: { chromeMediaSource: "desktop", chromeMediaSourceId: q.get("src"), maxWidth: 1920, maxHeight: 1080, maxFrameRate: 30 } } });
+    track = st.getVideoTracks()[0];
+    setInterval(() => { if (!over && !busy) say(null, "&beat=1").catch(() => {}); }, 1000);
+    const rd = new MediaStreamTrackProcessor({ track }).readable.getReader();
+    for (;;) { const { value: f, done } = await rd.read(); if (done || over) break;
+      if (keep.width !== f.displayWidth || keep.height !== f.displayHeight) { keep.width = f.displayWidth; keep.height = f.displayHeight; }
+      kx.drawImage(f, 0, 0, keep.width, keep.height); f.close(); has = dirty = true; push(); }
+    if (!over) await say(null, "&end=1");
+  } catch (e) { say(null, "&err=" + encodeURIComponent(String(e && e.name || e))).catch(() => {}); }
+}).toString() + ")()</script>";
+const WIN_ID = /^[a-z0-9]{6,20}$/;
+function createWins(o) {
+  const cr = require("crypto"), desk = o.desk || null, LOOK = o.look || 2500, IDLE = o.idle || 8000, HOLD = o.hold || 8000, FIRST = o.first || 6000, DEAD = o.dead || 5000, STILL = o.still || 4000, MOST = 12582912;
+  let list = [], loaded = false, tTell = null, tMind = null, shut = false, serial = 0; const run = new Map(), was = new Map();      // was: what a window that isn't shown now last was: {src, jpg, tag}
+  const str = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
+  const called = (t) => t.replace(/^\(\d+\)\s*/, "").replace(/\s*\b\d{1,2}(:\d\d){1,2}$/, "").trim() || t;      // "(3) Zoom Meeting 40:21": what counts in a title isn't its name
+  const trimOf = (t) => { const l = [0, 1, 2, 3].map((i) => Math.max(0, Math.min(45, Math.round((+(Array.isArray(t) ? t : [])[i] || 0) * 10) / 10))); return l; };
+  const norm = (w) => ({ id: typeof w.id === "string" && WIN_ID.test(w.id) ? w.id : cr.randomBytes(6).toString("hex"), name: str(w.name, 60) || str(w.title, 60) || "Window", title: str(w.title, 300), app: /^[0-9a-f]{16}$/.test(w.app) ? w.app : "", trim: trimOf(w.trim) });
+  function load() { if (loaded) return; loaded = true; try { const j = JSON.parse(fs.readFileSync(o.file, "utf8")); list = (Array.isArray(j.list) ? j.list : []).filter((w) => w && typeof w === "object").slice(0, 40).map(norm); } catch (e) {} }
+  function save() { try { fs.mkdirSync(path.dirname(o.file), { recursive: true }); const tmp = o.file + ".tmp"; fs.writeFileSync(tmp, JSON.stringify({ v: 1, list }), { mode: 0o600 }); fs.renameSync(tmp, o.file); return true; } catch (e) { console.error("[windows] can't be saved: " + ((e && e.message) || e)); return false; } }
+  const info = () => { load(); return { here: !!desk, os: desk ? desk.platform : "", list: list.map((w) => { const r = run.get(w.id), k = was.get(w.id) || {}; return { id: w.id, name: w.name, title: w.title, trim: w.trim, st: r ? r.st : "off", why: r ? r.why : "", still: (r && r.tagAt) || k.tag || "" }; }) }; };
+  function tell() { if (tTell || shut) return; tTell = setTimeout(() => { tTell = null; const m = "data: " + JSON.stringify({ type: "wins", s: info() }) + "\n\n"; o.consoles().forEach((c) => { try { c.write(m); } catch (e) {} }); }, 30); }
+  const say = (r, st, why) => { if (r.st === st && r.why === (why || "")) return; r.st = st; r.why = why || ""; if (r.jpg) r.tagAt = r.tag; tell(); };
+
+  /* ---- which of the open windows it is ---- */
+  const plain = (t) => String(t).toLowerCase().replace(/\(\d+\)|[\d:.,]+/g, " ").replace(/\s+/g, " ").trim();      // "(3) Zoom Meeting 40:21" is still that meeting
+  function pick(l, w) {
+    const same = (s) => !w.app || !s.app || s.app === w.app, k = was.get(w.id);
+    return (k && k.src && l.find((s) => s.id === k.src && same(s))) || l.find((s) => s.name === w.title && same(s)) || (() => { const p = plain(w.title), m = p ? l.filter((s) => plain(s.name) === p && !!w.app && s.app === w.app) : []; return m.length === 1 ? m[0] : null; })() || null; }
+
+  /* ---- looking at it, while a screen asks ---- */
+  const on = (r) => !shut && run.get(r.w.id) === r;
+  function begin(w) { const r = { w, st: "look", why: "", key: "", jpg: null, n: 0, tag: "", tagAt: "", at: 0, beat: 0, seen: Date.now(), waits: new Set(), t: null, no: ++serial, chk: 0 }; run.set(w.id, r); look(r); mind(); tell(); return r; }
+  function look(r) {
+    clearTimeout(r.t); r.key = "";
+    Promise.resolve().then(() => desk.list({})).catch(() => []).then((l) => {
+      if (!on(r)) return; const s = pick(Array.isArray(l) ? l : [], r.w);
+      if (!s) { gone(r, "closed"); return; }
+      was.set(r.w.id, Object.assign(was.get(r.w.id) || {}, { src: s.id })); r.key = cr.randomBytes(12).toString("hex"); r.beat = Date.now();
+      desk.open(r.w.id, "http://localhost:" + o.port() + "/grab?id=" + r.w.id + "&k=" + r.key + "&src=" + encodeURIComponent(s.id));
+      r.t = setTimeout(() => { if (on(r) && r.st === "look") gone(r, "nothing"); }, FIRST); }); }
+  // it isn't there: the screens let go of its picture, and it is looked for until it is back
+  function gone(r, why) { clearTimeout(r.t); r.key = ""; desk.close(r.w.id); if (r.jpg) last(r); r.jpg = null; say(r, "lost", why); flush(r); r.t = setTimeout(() => { if (on(r)) look(r); }, LOOK); }
+  const last = (r) => was.set(r.w.id, Object.assign(was.get(r.w.id) || {}, { jpg: r.jpg, tag: r.tag }));
+  function end(id) { const r = run.get(id); if (!r) return; run.delete(id); clearTimeout(r.t); if (r.jpg) last(r); r.jpg = null; flush(r); try { desk.close(id); } catch (e) {} tell(); }
+  function mind() { if (tMind) return; tMind = setInterval(() => { const now = Date.now();
+    run.forEach((r, id) => {
+      if (!r.waits.size && now - r.seen > IDLE) return end(id);                       // no screen shows it any more
+      if (r.key && r.st !== "look" && now - r.beat > DEAD) { r.key = ""; return look(r); }      // our own page there has stopped
+      // nothing moved for a while: most likely nothing moves. But a window that is minimised stands still too
+      if (r.key && r.jpg && now - r.at > STILL && now - r.chk > STILL) { r.chk = now; const k = was.get(id) || {}; Promise.resolve().then(() => desk.list({})).then((l) => { if (on(r) && r.jpg && now >= r.at) say(r, Array.isArray(l) && l.length && !l.some((s) => s.id === k.src) ? "still" : "on"); }).catch(() => {}); } });
+    if (!run.size) { clearInterval(tMind); tMind = null; } }, Math.min(1000, IDLE / 4)); if (tMind.unref) tMind.unref(); }
+
+  /* ---- a screen asks for the picture after the one it has ---- */
+  const H = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+  const send = (res, r) => { res.writeHead(200, Object.assign({ "Content-Type": "image/jpeg", "Content-Length": r.jpg.length, "X-LT-N": r.tag }, H)); res.end(r.jpg); };
+  const none = (res, tag) => { res.writeHead(204, Object.assign({ "X-LT-N": tag }, H)); res.end(); };
+  function flush(r) { const l = [...r.waits]; r.waits.clear(); r.seen = Date.now(); l.forEach((q) => { clearTimeout(q.t); if (q.res.destroyed) return; if (r.jpg) send(q.res, r); else none(q.res, "x"); }); }
+  function view(req, res, id, after) {
+    load(); const w = list.find((x) => x.id === id); if (!w || !desk) { res.writeHead(404, H); return res.end(); }
+    const r = run.get(id) || begin(w); r.seen = Date.now();
+    if (r.jpg && r.tag !== after) return send(res, r);
+    if (!r.jpg && r.st === "lost" && after !== "x") return none(res, "x");
+    const q = { res, t: setTimeout(() => { r.waits.delete(q); r.seen = Date.now(); none(res, after); }, HOLD) }; r.waits.add(q);
+    res.on("close", () => { clearTimeout(q.t); if (r.waits.delete(q)) r.seen = Date.now(); }); }
+
+  /* ---- our page beside that window sends one ---- */
+  function got(req, res, id, q) {
+    const r = run.get(id), json = (j) => { if (res.destroyed) return; res.writeHead(200, Object.assign({ "Content-Type": "application/json" }, H)); res.end(JSON.stringify(j)); };
+    if (!r || !r.key || q.k !== r.key) { req.resume(); return json({ ok: false }); }
+    const parts = []; let n = 0; req.on("data", (d) => { n += d.length; if (n <= MOST) parts.push(d); }); req.on("end", () => {
+      if (!on(r) || q.k !== r.key) return json({ ok: false }); r.beat = Date.now();
+      if (q.end || q.err) { json({ ok: false }); return gone(r, q.err ? "nothing" : "closed"); }
+      if (n > 3 && n <= MOST) { const b = Buffer.concat(parts, n); if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) { clearTimeout(r.t); r.jpg = b; r.tag = r.no + "-" + ++r.n; r.at = Date.now(); say(r, "on"); flush(r); } }
+      json({ ok: true, trim: r.w.trim }); }); }
+
+  /* ---- what the console asks for ---- */
+  async function control(b) {
+    load(); const w = list.find((x) => x.id === b.id);
+    if (b.do === "add") {      // a window that is open now; with an id that this computer doesn't know yet, or knows: that one is this window from now on
+      if (!desk) return { ok: false, error: "app" }; const s = (await desk.list({})).find((x) => x.id === b.src); if (!s) return { ok: false, error: "gone" };
+      const n = norm({ id: b.id, name: b.name || (w && w.name) || called(s.name), title: s.name, app: s.app, trim: w ? w.trim : b.trim }); if (!w && list.length >= 40) return { ok: false, error: "full" };
+      end(n.id); was.set(n.id, { src: s.id }); if (w) list[list.indexOf(w)] = n; else list.push(n); const kept = save(); tell(); return { ok: true, id: n.id, kept }; }
+    if (b.do === "settings") { if (desk && desk.settings) desk.settings(); return { ok: true }; }
+    if (!w) return { ok: false, error: "unknown" };
+    if (b.do === "name") w.name = str(b.name, 60) || w.name; else if (b.do === "trim") w.trim = trimOf(b.trim); else if (b.do === "del") { end(w.id); was.delete(w.id); list.splice(list.indexOf(w), 1); } else return { ok: false, error: "unknown" };
+    save(); tell(); return { ok: true, id: w.id }; }
+
+  function handle(req, res, p, q, h) {
+    if (!/^\/(wins|win|grab)(\/|$)/.test(p)) return false;
+    const json = (c, j) => { if (res.writableEnded || res.destroyed) return; res.writeHead(c, Object.assign({ "Content-Type": "application/json" }, H)); res.end(JSON.stringify(j)); }, get = req.method === "GET", post = req.method === "POST"; let m;
+    if (!h.allowed(req)) { req.resume(); h.deny(res, "cross-origin use of the windows"); return true; } h.cors(res, req);
+    if (get && (m = /^\/win\/([a-z0-9]{6,20})$/.exec(p))) { view(req, res, m[1], String(q.n || "")); return true; }
+    if (get && (m = /^\/win\/([a-z0-9]{6,20})\/still$/.exec(p))) { load(); const r = run.get(m[1]), k = was.get(m[1]), j = (r && r.jpg) || (k && k.jpg); if (!j) { res.writeHead(404, H); res.end(); } else { res.writeHead(200, Object.assign({ "Content-Type": "image/jpeg" }, H)); res.end(j); } return true; }
+    if (get && p === "/grab" && desk) { res.writeHead(200, Object.assign({ "Content-Type": "text/html; charset=utf-8" }, H)); res.end(GRAB_PAGE); return true; }
+    if (post && (m = /^\/grab\/([a-z0-9]{6,20})$/.exec(p))) { got(req, res, m[1], q); return true; }
+    if (get && p === "/wins") { json(200, Object.assign({ ok: true }, info())); return true; }
+    if (get && p === "/wins/find") { if (!desk) { json(200, { ok: false, error: "app" }); return true; }
+      Promise.resolve().then(() => desk.list({ thumbs: true })).then((l) => json(200, { ok: true, access: desk.access(), os: desk.platform, list: l }), () => json(200, { ok: true, access: desk.access(), os: desk.platform, list: [] })); return true; }
+    if (post && p === "/wins") { let t = ""; req.on("data", (d) => { if (t.length < 20000) t += d; }); req.on("end", () => { let b = null; try { b = JSON.parse(t); } catch (e) {} if (!b || typeof b !== "object") return json(400, { ok: false, error: "bad" }); control(b).then((j) => json(200, Object.assign(j, { s: info() })), (e) => json(500, { ok: false, error: String((e && e.message) || e) })); }); return true; }
+    req.resume(); json(404, { ok: false, error: "not found" }); return true; }
+  return { handle, info, close() { shut = true; clearTimeout(tTell); clearInterval(tMind); [...run.keys()].forEach(end); } };
+}
+
 function createServer(htmlFile, opts) {
   opts = opts || {};
   let programConfig = null;          // last config the console "took" to program
@@ -1009,6 +1146,8 @@ function createServer(htmlFile, opts) {
     ping: opts.netPing, program: () => programConfig, show: () => showState, consoles: () => [...sseClients].filter((c) => c._role === "console") });
   const buttons = createButtons({ file: opts.buttonsFile || path.join(path.dirname(bin.dir), "buttons.json"), host: () => remote.host(), port: () => { const a = server.address(); return (a && a.port) || 0; } });
   const planning = createPlanning({ file: opts.planningFile || path.join(path.dirname(bin.dir), "planning.json"), url: opts.planningUrl, second: opts.planningSecond });
+  const wins = createWins({ file: opts.winsFile || path.join(path.dirname(bin.dir), "windows.json"), desk: opts.desk, port: () => { const a = server.address(); return (a && a.port) || 0; }, consoles: () => [...sseClients].filter((c) => c._role === "console"),
+    look: opts.winLook, idle: opts.winIdle, hold: opts.winHold, first: opts.winFirst, dead: opts.winDead, still: opts.winStill });
   const atem = createAtem({ file: opts.atemFile || path.join(path.dirname(bin.dir), "atem.json"), port: opts.atemPort, silent: opts.atemSilent, again: opts.atemAgain, first: opts.atemFirst, host: () => remote.host(), consoles: () => [...sseClients].filter((c) => c._role === "console") });
   const online = createOnline({ file: opts.bibleKeysFile || path.join(path.dirname(bin.dir), "bible-keys.json"), esvUrl: opts.esvUrl, apiUrl: opts.apiBibleUrl, fumsUrl: opts.fumsUrl, quiet: opts.bibleQuiet, whole: opts.bibleWhole, taken: () => bibles.list().map((b) => b.id) });
   const bibles = createBibles({ packRoot: PACK_ROOT, dir: opts.biblesDir || path.join(path.dirname(bin.dir), "bibles"), url: opts.biblesUrl, more: () => online.list() });
@@ -1069,7 +1208,7 @@ function createServer(htmlFile, opts) {
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-    res.setHeader("Access-Control-Expose-Headers", "X-LT-PP");
+    res.setHeader("Access-Control-Expose-Headers", "X-LT-PP, X-LT-N");
   }
   /* DNS rebinding: a hostile site can point its own name at 127.0.0.1, and then its page's
      requests here look same-origin (no Origin header, Sec-Fetch-Site: same-origin) and pass
@@ -1084,7 +1223,7 @@ function createServer(htmlFile, opts) {
   const OWN_NAME = /^[a-z0-9]{4,32}\.localhost(:\d+)?$/i;
   function ownName(req) {
     const h = (req && req.headers && req.headers.host) || "";
-    return req.method === "GET" && OWN_NAME.test(h) && LOCAL_ORIGIN.test(originOf(req)) && /^\/(events|bin\/[0-9a-f]{64}\.\w+)(\?|$)/.test(req.url || "");
+    return req.method === "GET" && OWN_NAME.test(h) && LOCAL_ORIGIN.test(originOf(req)) && /^\/(events|bin\/[0-9a-f]{64}\.\w+|win\/[a-z0-9]{6,20})(\?|$)/.test(req.url || "");
   }
   function deny(res, why) {
     res.writeHead(403, { "Content-Type": "application/json" });
@@ -1398,7 +1537,7 @@ function createServer(htmlFile, opts) {
       res._t0 = Date.now();
       sseClients.add(res);
       if (res._role === "console") res.write("data: " + JSON.stringify({ type: "netinfo", first: true, info: remote.info() }) + "\n\n");
-      if (res._role === "console") { atem.wake(); res.write("data: " + JSON.stringify({ type: "atem", s: atem.info() }) + "\n\n"); }
+      if (res._role === "console") { atem.wake(); res.write("data: " + JSON.stringify({ type: "wins", s: wins.info() }) + "\n\n"); res.write("data: " + JSON.stringify({ type: "atem", s: atem.info() }) + "\n\n"); }
       const ka = setInterval(() => { try { res.write(": ping\n\n"); } catch (e) {} }, 25000);
       req.on("close", () => { clearInterval(ka); sseClients.delete(res); if (res._role === "console") remote.left(res); });
       return;
@@ -1598,6 +1737,7 @@ function createServer(htmlFile, opts) {
     if (online.handle(req, res, p, u.query, { cors, deny, allowed: proxyAllowed })) return;
     if (bibles.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     if (planning.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
+    if (wins.handle(req, res, p, u.query, { cors, deny, allowed: proxyAllowed })) return;
     /* ----- bundled packs ---------------------------------------------------------
        Seasonal packs ship inside the app: looks/<pack>/*.json (load straight into
        Preview) and overlays/<pack>/* (whole OBS scenes: frames, slates, snow). Serving
@@ -1629,7 +1769,7 @@ function createServer(htmlFile, opts) {
   server.on("close", () => bin.close());
   // the network goes first, and at once: it must never outlive the app
   const close = server.close.bind(server);
-  server.close = (cb) => { remote.close(); buttons.close(); atem.close(); return close(cb); };
+  server.close = (cb) => { remote.close(); buttons.close(); atem.close(); wins.close(); return close(cb); };
   server.remote = remote;
   return server;
 
@@ -1698,7 +1838,7 @@ function start(opts) {
   opts = opts || {};
   const port = opts.port || (process.env.PORT ? parseInt(process.env.PORT) : 7777);
   const htmlFile = opts.htmlFile || defaultHtmlFile();
-  const server = createServer(htmlFile, { mediaDir: opts.mediaDir, ffmpeg: opts.ffmpeg, netHost: opts.netHost });
+  const server = createServer(htmlFile, { mediaDir: opts.mediaDir, ffmpeg: opts.ffmpeg, netHost: opts.netHost, desk: opts.desk });
   // Bind to loopback only. OBS reads http://localhost:7777/output on the SAME PC,
   // so this keeps the open /pp proxy and writable /config off the church LAN.
   server.listen(port, "127.0.0.1", () => {
