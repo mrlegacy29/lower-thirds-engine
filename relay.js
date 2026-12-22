@@ -649,9 +649,49 @@ function createNet(o) {
     else if (b.do === "screen" && d && d.role === "screen") { d.screen = str(b.screen, 40).replace(/[^a-z0-9_-]/gi, "") || "main"; save(); [...open].filter((c) => c.d === d).forEach((c) => { try { c.res.write("data: " + JSON.stringify({ type: "screen", screen: d.screen }) + "\n\n"); } catch (e) {} }); }
     tell(); return info();
   }
-  return { info, control, state, done, left, resume() { load(); start(); },
+  return { info, control, state, done, left, host: () => hostOf() || o.consoles().slice(-1)[0] || null, resume() { load(); start(); },
     close() { shut = true; clearTimeout(tellT); if (saveT) save(); stop(); asks.forEach((a) => clearTimeout(a.t)); asks.clear(); },
     address: () => (srv && srv.listening ? srv.address() : null) };
+}
+
+/* BUTTONS: an address for each thing a button can do, for a Stream Deck (its Website button) or
+   any program on this computer that can open a web address: /do/<key>/<action>. The key is random,
+   made here when it is switched on, and kept in buttons.json; without it nothing is done. It only
+   exists on this computer's own address, never on the network (createNet hands none of it on).
+   The console says what an action is (SH_BTNS in lt.html); this only passes it on and answers.
+   o: file, host() the console in use, port() */
+function createButtons(o) {
+  const cr = require("crypto"), st = { on: false, key: "" }, asks = new Map(), pages = new Map(); let loaded = false, n = 0, last = null;
+  const WAIT = 3000, TWICE = 150;      // (the same constant is in lt.html: shBtnGot)
+  const newKey = () => cr.randomBytes(15).toString("base64url");
+  function load() { if (loaded) return; loaded = true; try { const j = JSON.parse(fs.readFileSync(o.file, "utf8")); if (/^[A-Za-z0-9_-]{20}$/.test(j.key)) { st.key = j.key; st.on = j.on === true; } } catch (e) {} }
+  function save() { try { fs.mkdirSync(path.dirname(o.file), { recursive: true }); const tmp = o.file + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(Object.assign({ v: 1 }, st)), { mode: 0o600 }); fs.renameSync(tmp, o.file); return true; } catch (e) { console.error("[buttons] can't be saved: " + ((e && e.message) || e)); return false; } }
+  const info = () => { load(); return { ok: true, on: st.on, key: st.on ? st.key : "", port: o.port() }; };
+  function control(b) { load(); if (b.do === "on") { st.on = true; if (!st.key) st.key = newKey(); } else if (b.do === "off") st.on = false; else if (b.do === "new") st.key = newKey(); else return info(); const kept = save(); return Object.assign(info(), kept ? {} : { ok: false, error: "disk" }); }
+  const right = (k) => { const a = Buffer.from(String(k)), b = Buffer.from(st.key); return st.on && b.length > 0 && a.length === b.length && cr.timingSafeEqual(a, b); };
+  // a browser opened it (the button isn't set to do it in the background): a small page that says so
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  const isPage = (req) => /\btext\/html\b/.test(String(req.headers.accept || ""));
+  // was a press: a page then goes on to an address that only tells what happened, so loading it again (or a browser that opens its old tabs) isn't another press
+  function say(req, res, code, text, press) {
+    if (res.writableEnded || res.destroyed) return; const page = isPage(req), h = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Content-Type": (page ? "text/html" : "text/plain") + "; charset=utf-8" };
+    if (page && press) { const id = cr.randomBytes(9).toString("base64url"); pages.set(id, { code, text }); if (pages.size > 50) pages.delete(pages.keys().next().value); h.Location = "/did/" + id; res.writeHead(303, h); return res.end(text); }
+    if (page) h["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'"; res.writeHead(code, h);
+    res.end(!page ? text : '<!doctype html><meta charset="utf-8"><title>Lower Thirds Engine</title><body style="margin:0;min-height:100vh;display:grid;place-content:center;gap:14px;padding:24px;box-sizing:border-box;background:#17171A;color:#F2F2F4;font:16px/1.5 system-ui,sans-serif;text-align:center"><b style="font-size:24px">' + esc(text) + '</b><span style="color:#A9ABB3;max-width:460px">' + (code === 200 ? "You can close this page. In the Stream Deck app, tick \u201cGET request in background\u201d for this button, and no page opens." : "You can close this page.") + "</span></body>");
+  }
+  function did(req, res, id) { const p = pages.get(id); say(req, res, p ? p.code : 200, p ? p.text : "This page doesn't do anything."); }
+  function run(req, res, key, a) {
+    if (/prefetch|prerender|preview/i.test([req.headers["sec-purpose"], req.headers.purpose, req.headers["x-moz"]].join(" "))) return say(req, res, 503, "Not done: the browser only looked ahead.");
+    load(); if (!right(key)) return say(req, res, 403, st.on ? "That is an old address, or another computer's. Copy it again: Shows, Remote, Stream Deck and MIDI." : "Buttons are switched off: Shows, Remote, Stream Deck and MIDI.");
+    if (!/^[a-z-]{2,20}(\/[A-Za-z0-9_.:-]{1,80})?$/.test(a)) return say(req, res, 404, "There is no such button.");
+    const now = Date.now(); if (last && last.a === a && now - last.at < TWICE) { if (last.end) say(req, res, last.end[0], last.end[1], true); else last.who.push([req, res]); return; }      // some send one press twice: both hear how it went
+    const c = o.host(); if (!c) return say(req, res, 503, "Lower Thirds Engine isn't open.", true);
+    const id = ++n, q = last = { a, at: now, who: [[req, res]], end: null, t: setTimeout(() => over(id, 504, "Lower Thirds Engine didn't answer, so it wasn't done."), WAIT + 500) }; asks.set(id, q);
+    try { c.write("data: " + JSON.stringify({ type: "btn", id, a, t: now }) + "\n\n"); } catch (e) {}
+  }
+  function over(id, code, text) { const q = asks.get(id); if (!q) return; asks.delete(id); clearTimeout(q.t); q.end = [code, text]; q.who.forEach(([a, b]) => say(a, b, code, text, true)); }
+  const done = (b) => over(Number(b.id), b.err ? 409 : 200, String(b.err || b.name || "Done").slice(0, 300));
+  return { info, control, run, did, done, close() { asks.forEach((q) => clearTimeout(q.t)); asks.clear(); } };
 }
 
 function createServer(htmlFile, opts) {
@@ -670,6 +710,7 @@ function createServer(htmlFile, opts) {
   const remote = createNet({ file: opts.remoteFile || path.join(path.dirname(bin.dir), "remote.json"), page: path.join(PACK_ROOT, "overlays", "remote", "index.html"),
     host: opts.netHost || process.env.LT_NET_HOST || "", route: (req, res) => route(req, res), readHtml, buildId, port: () => { const a = server.address(); return (a && a.port) || 0; },
     ping: opts.netPing, program: () => programConfig, show: () => showState, consoles: () => [...sseClients].filter((c) => c._role === "console") });
+  const buttons = createButtons({ file: opts.buttonsFile || path.join(path.dirname(bin.dir), "buttons.json"), host: () => remote.host(), port: () => { const a = server.address(); return (a && a.port) || 0; } });
   const planning = createPlanning({ file: opts.planningFile || path.join(path.dirname(bin.dir), "planning.json"), url: opts.planningUrl, second: opts.planningSecond });
   const bibles = createBibles({ packRoot: PACK_ROOT, dir: opts.biblesDir || path.join(path.dirname(bin.dir), "bibles"), url: opts.biblesUrl });
 
@@ -1062,6 +1103,21 @@ function createServer(htmlFile, opts) {
       req.on("close", () => { clearInterval(ka); sseClients.delete(res); if (res._role === "console") remote.left(res); });
       return;
     }
+    // A press of a Stream Deck button (createButtons). Not from a page of another site, whatever it knows.
+    if (p.startsWith("/do/") && (req.method === "GET" || req.method === "POST")) {
+      req.resume(); if (!proxyAllowed(req)) return deny(res, "cross-origin use of the buttons");
+      const m = /^\/do\/([^/]*)\/(.+)$/.exec(p); return buttons.run(req, res, m ? m[1] : "", m ? m[2].replace(/\/+$/, "") : "");
+    }
+    if (p.startsWith("/did/") && req.method === "GET") return buttons.did(req, res, p.slice(5));
+    if ((p === "/buttons" && (req.method === "GET" || req.method === "POST")) || (p === "/buttons/done" && req.method === "POST")) {
+      if (!proxyAllowed(req)) return deny(res, "cross-origin use of the buttons");
+      const say = (code, obj) => { cors(res, req); res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); };
+      if (req.method === "GET") return say(200, buttons.info());
+      const chunks = []; let len = 0; req.on("data", (c) => { len += c.length; if (len > 4096) chunks.length = 0; else chunks.push(c); }); req.on("aborted", () => {});
+      req.on("end", () => { let b = null; try { b = len > 4096 ? null : JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch (e) {} if (!b || typeof b !== "object") return say(400, { ok: false, error: "bad json" });
+        if (p === "/buttons") return say(200, buttons.control(b)); buttons.done(b); say(200, { ok: true }); });
+      return;
+    }
     /* Phones, tablets and Wi-Fi screens (createNet): the console's side of it. GET /net says how
        it stands, with the code while one is shown; POST /net switches it, asks for a code, renames
        or removes a device; /net/state is what the phones are to show; /net/done answers one of them. */
@@ -1271,7 +1327,7 @@ function createServer(htmlFile, opts) {
   server.on("close", () => bin.close());
   // the network goes first, and at once: it must never outlive the app
   const close = server.close.bind(server);
-  server.close = (cb) => { remote.close(); return close(cb); };
+  server.close = (cb) => { remote.close(); buttons.close(); return close(cb); };
   server.remote = remote;
   return server;
 

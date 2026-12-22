@@ -1447,6 +1447,12 @@
   .sh-dlg .dh .sp{flex:1}
   .sh-dlg .db{padding:14px 18px;overflow:auto;min-height:0;flex:1}
   /* Remote: letting a phone, a tablet or a TV in */
+  .sh-remt{margin:0} .sh-remt button{padding:0 14px;white-space:nowrap}
+  #shBtnBox{display:flex;flex-direction:column;gap:12px;min-height:0} #shBtnBox .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px} #shBtnBox .cd{padding:10px 14px 12px;border-radius:12px;background:var(--panel2);font-size:13px;line-height:1.5;min-width:0} #shBtnBox .ct{display:flex;align-items:center;min-height:30px} #shBtnBox .ct .sp{flex:1} #shBtnBox .ct .sh-ck{margin:0;font-size:14px}
+  #shBtnBox .cd p{margin:4px 0 0;color:var(--muted)} #shBtnBox .cd .warn{color:#f6d690} #shBtnBox ol{margin:4px 0 0;padding:0 0 0 18px;color:var(--muted)} #shBtnBox ol b{color:var(--ink);font-weight:600} #shBtnBox .dvs{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px} #shBtnBox .dv{display:inline-flex;align-items:center;gap:8px} #shBtnBox .dv i{width:8px;height:8px;border-radius:50%;background:#35C46A;flex:none} #shBtnBox .dv.warn i{background:#F0B429}
+  #shBtnBox .bl{overflow:auto;max-height:min(44vh,420px);margin:0 -6px;padding:0 6px} #shBtnBox .bl h4{margin:12px 0 2px} #shBtnBox .bl h4:first-child{margin-top:0} #shBtnBox .bl .hint{margin:2px 0 4px}
+  #shBtnBox .br{display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 6px;border-bottom:1px solid var(--line)} #shBtnBox .br.learn{background:rgba(94,155,255,.16);border-radius:8px} #shBtnBox .br .nm{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px} #shBtnBox .br .nm b{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto} #shBtnBox .br .nm span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 2 auto} #shBtnBox .br .btn{flex:none} #shBtnBox .br .btn.on{background:var(--accent,#3E6FD8);color:#fff}
+  #shBtnBox .mk{display:inline-flex;align-items:center;flex:none;height:26px;padding:0 0 0 9px;border-radius:7px;background:var(--field);border:1px solid var(--line2);font-size:12px;font-variant-numeric:tabular-nums} #shBtnBox .mk .sh-ib{width:22px;height:24px;border:0;background:none} #shBtnBox .mk .sh-ib svg{width:11px;height:11px}
   #shNetBox{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:26px;align-items:start} #shNetBox .l,#shNetBox .r{display:grid;gap:12px;min-width:0;align-content:start} #shNetBox .r{gap:2px}
   .sh-netoff{grid-column:1/-1;display:grid;justify-items:center;gap:14px;padding:26px 20px 18px;text-align:center} .sh-netoff p{margin:0;max-width:520px;line-height:1.5;font-size:14px} .sh-netoff .hint{font-size:12.5px} .sh-netoff .btn{min-height:40px;padding:0 24px}
   .sh-netoff .ic{display:flex;gap:18px;color:var(--muted)} .sh-netoff .ic svg{width:38px;height:38px;display:block;stroke-width:.8}
@@ -9778,7 +9784,7 @@ if(!isOutput){
     p.addEventListener("click",go);
     p.addEventListener("keydown",(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } });
   });
-  bus.onMsg((m)=>{ if(m.type==="netinfo"){ shNetInfo(m.info); if(m.first) shNetBack(); } else if(m.type==="netneed") shNetSoon(true); else if(m.type==="net") shNetGot(m); });
+  bus.onMsg((m)=>{ if(m.type==="netinfo"){ shNetInfo(m.info); if(m.first) shNetBack(); } else if(m.type==="netneed") shNetSoon(true); else if(m.type==="net") shNetGot(m); else if(m.type==="btn") shBtnGot(m); });
   bus.onStatus((ok,msg)=>{
     const rd=$("relDot"); if(rd)rd.classList.toggle("on",ok);
     _relayOk=ok; paintObsPill();
@@ -17424,6 +17430,12 @@ if(!isOutput){
   const shUI=Object.assign({tab:"library",folder:"*",pres:"",list:"",listItem:"",sel:"",at:0,q:"",kind:"",size:188,view:"grid",clickPv:false,closed:{},insp:"slide",tx:null,look:null,auto:false,wl:0,wr:0,ht:0},
     (function(){ return shLsObj(LS_SHOWSUI)||{}; })());
   if(!shUI.closed||typeof shUI.closed!=="object") shUI.closed={};
+  /* This computer's pads and pedals: "n1.60" (shMidiKey) -> an action (shBtnDo). Under a name of their own,
+     so that another window of the app, which writes all of shUI when it saves, can't put back old ones. */
+  const LS_PADS="pplt.midi.v1", shPads={on:false,map:{}};
+  function shPadsRead(){ const m=shLsObj(LS_PADS)||{}, map={}; if(m.map&&typeof m.map==="object") Object.keys(m.map).slice(0,600).forEach(k=>{ if(/^[ncp]\d{1,2}\.\d{1,3}$/.test(k)&&/^[a-z-]{2,20}(\/[A-Za-z0-9_.:-]{1,80})?$/.test(m.map[k])) map[k]=m.map[k]; }); shPads.on=m.on===true; shPads.map=map; }
+  const shPadsSave=()=>lsSet(LS_PADS,shPads);
+  shPadsRead();
   { const f=shUI.fill&&typeof shUI.fill==="object"&&!Array.isArray(shUI.fill)?shUI.fill:{}; shUI.fill={}; for(const id in f) if(f[id]&&f[id].v&&typeof f[id].v==="object"&&+f[id].at>Date.now()-432e5) shUI.fill[id]=f[id]; }      // as shFill
   { const r=shUI.tr&&typeof shUI.tr==="object"&&!Array.isArray(shUI.tr)?shUI.tr:{}; shUI.tr={};      // id -> how it is running (normTimer)
     for(const id in r){ const x=r[id]; if(!shDoc.timers.some(t=>t.id===id)) continue; if(x&&isFinite(+x.b)&&(!x.r||(+x.f>Date.now()-864e5&&+x.f<=Date.now()+6e4))) shUI.tr[id]={r:x.r?1:0,f:+x.f||0,b:Math.max(0,+x.b||0)}; } }
@@ -18543,7 +18555,7 @@ if(!isOutput){
         .concat(shDoc.timers.map(x=>({label:x.name,check:x===t,title:shTmKind(x),run:()=>{ shTmPick(x); shTmPaint(); }})),shDoc.timers.length?["-"]:[],[{label:"All timers\u2026",run:show}])); };
     const scr=b("shScrBtn","screen","Screens","Screens: where shows go (OBS, displays, SDI) and what each one shows; inputs too",()=>shScreensDialog()); scr.append(el("span",{class:"n"}));
     scr.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{heading:"Every screen"}].concat(shSlooks().map(l=>({label:l.name,title:l.title||"",check:shSlookOn(l),run:()=>shSlookUse(l)})),["-",{label:"Screens\u2026",run:()=>shScreensDialog()}])); };
-    const rem=b("shNetBtn","phone","Remote",SERVED?"Run Shows from a phone or an iPad, or show a screen on a TV over Wi-Fi":"The remote needs the app",()=>shNetDialog()); rem.append(el("span",{class:"n"}));
+    const rem=b("shNetBtn","phone","Remote",SERVED?"Run Shows from a phone, an iPad, a Stream Deck or MIDI, or show a screen on a TV over Wi-Fi":"The remote needs the app",()=>shNetDialog()); rem.append(el("span",{class:"n"}));
     const sw=(id,stage,icon,t)=>{ const n=b(id,icon,t,"",()=>shScrMaster(stage)); n.classList.add("sw"); n.append(el("span",{class:"dot"})); return n; };
     bar.append(
       el("div",{class:"tg"},[
@@ -19673,7 +19685,7 @@ if(!isOutput){
       b.dataset.top=p.id; b.dataset.k="props"; if(p.id===shUI.prop) b.classList.add("sel");
       b.onclick=()=>{ shUI.prop=p.id; shSaveUI(); shToggleTop("props",p.id); shRenderRight(); };
       b.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{label:"Edit",title:"Without putting it up",run:()=>{ shUI.prop=p.id; shSaveUI(); shRenderRight(); }},
-        {label:"Design in Builder\u2026",run:()=>shEditProp(p)},{label:"Duplicate",run:()=>shDupTop("props",p)},"-",{label:"Delete prop",danger:true,title:"Undo brings it back",run:()=>shDelTop("props",p,"Prop")}]); };
+        {label:"Design in Builder\u2026",run:()=>shEditProp(p)},{label:"Duplicate",run:()=>shDupTop("props",p)},shBtnItem(p.name||shCut(p.text,60)),"-",{label:"Delete prop",danger:true,title:"Undo brings it back",run:()=>shDelTop("props",p,"Prop")}]); };
       shDragFrom(b,()=>({t:"prop",i}),p.name); shDropOn(b,"drag-over",(d)=>d.t==="prop"&&d.i!==i,(d)=>{ shEdit(()=>{ const [x]=shDoc.props.splice(d.i,1); shDoc.props.splice(i,0,x); }); shRenderRight(); });
       g.append(b); });
     const add=el("button",{type:"button",class:"btn sm"+(shDoc.props.length?"":" primary"),id:"shPropAdd",html:svg("plus")+" New prop",title:"A picture, a few words, or the layers of a saved look",onclick:()=>shMenuAt(add,shPropNew())});
@@ -19722,7 +19734,7 @@ if(!isOutput){
       const b=el("button",{type:"button",class:"sh-msgr",title:"Click to show it, click again to take it down. Right-click for more."},[el("i",{class:"bar",style:"background:"+m.color}),el("span",{class:"nm",text:shMsgSay(m)}),el("span",{class:"st"})]);
       b.dataset.top=m.id; b.dataset.k="msgs"; if(m.id===shUI.msg) b.classList.add("sel");
       b.onclick=()=>{ shUI.msg=m.id; shSaveUI(); if(!m.text.trim()&&shLive.msgs.indexOf(m.id)<0){ shRenderRight(); const t=$("shMsgText"); if(t) t.focus(); return; } if(shMsgGo(m)!=null) shRenderRight(); };
-      b.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{label:"Edit",title:"Without showing it",run:()=>{ shUI.msg=m.id; shSaveUI(); shRenderRight(); }},{label:"Duplicate",run:()=>shDupTop("msgs",m)},"-",{label:"Delete message",danger:true,title:"Undo brings it back",run:()=>shDelTop("msgs",m,"Message")}]); };
+      b.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{label:"Edit",title:"Without showing it",run:()=>{ shUI.msg=m.id; shSaveUI(); shRenderRight(); }},{label:"Duplicate",run:()=>shDupTop("msgs",m)},shBtnItem(shCut(m.text.replace(/\s+/g," "),30).replace(/\u2026$/,"")),"-",{label:"Delete message",danger:true,title:"Undo brings it back",run:()=>shDelTop("msgs",m,"Message")}]); };
       shDragFrom(b,()=>({t:"msg",i}),m.text||"message"); shDropOn(b,"drag-over",(d)=>d.t==="msg"&&d.i!==i,(d)=>{ shEdit(()=>{ const [x]=shDoc.msgs.splice(d.i,1); shDoc.msgs.splice(i,0,x); }); shRenderRight(); });
       g.append(b); });
     if(!shDoc.msgs.length) g.append(el("div",{class:"sh-empty"},[el("b",{text:"No messages yet"}),"A message is a line across the top or the foot of the screen: \u201cBlue Honda, your lights are on\u201d."]));
@@ -19769,7 +19781,7 @@ if(!isOutput){
         el("span",{class:"tm"})].concat(t.kind==="to"?[]:[
         shIb("go","Start",()=>{ shTmPick(t); shTmPlay(t); },"go"),shIb("reset","Reset "+t.name,()=>shTmReset(t))]));
       r.dataset.tm=t.id;
-      r.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{label:"Duplicate",run:()=>{ const c=Object.assign({},t,{id:shId("t"),name:shTmName(t.name)}); shEdit(()=>{ shDoc.timers.splice(i+1,0,c); }); shUI.tm=c.id; shSaveUI(); shRenderRight(); }},"-",{label:"Delete timer",danger:true,title:"Undo brings it back",run:()=>shTmDel(t)}]); };
+      r.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{label:"Duplicate",run:()=>{ const c=Object.assign({},t,{id:shId("t"),name:shTmName(t.name)}); shEdit(()=>{ shDoc.timers.splice(i+1,0,c); }); shUI.tm=c.id; shSaveUI(); shRenderRight(); }},shBtnItem(t.name),"-",{label:"Delete timer",danger:true,title:"Undo brings it back",run:()=>shTmDel(t)}]); };
       shDragFrom(r,()=>({t:"tm",i}),t.name); shDropOn(r,"drag-over",(d)=>d.t==="tm"&&d.i!==i,(d)=>{ shEdit(()=>{ const [x]=shDoc.timers.splice(d.i,1); shDoc.timers.splice(i,0,x); }); shRenderRight(); });
       g.append(r); });
     if(!shDoc.timers.length) g.append(el("div",{class:"sh-empty"},[el("b",{text:"No timers yet"}),"Count down to the service, time a sermon, or both at once. Any screen can show one."]));
@@ -19828,7 +19840,7 @@ if(!isOutput){
       const b=el("button",{type:"button",class:"sh-mac",title:"Click to run it."+(m.steps.length?"\n"+m.steps.map((s,n)=>(n+1)+". "+shStepText(s)).join("\n"):"\nIt has no steps yet."),onclick:()=>shMacRun(m)},[el("span",{class:"nm",text:m.name})]);
       b.dataset.mac=m.id; b.style.background=m.color; b.style.color=shInk(m.color);
       const w=el("div",{class:"sh-macw"+(m.id===shUI.mac?" sel":"")},[b,shIb("edit","Edit "+m.name,edit,"ed")]); w.style.color=shInk(m.color);
-      w.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{label:"Run it",run:()=>shMacRun(m)},{label:"Edit",title:"Without running it",run:edit},{label:"Color",sub:shColorMenu(m.color,(c)=>{ shEdit(()=>{ m.color=c; }); shRenderRight(); })},
+      w.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{label:"Run it",run:()=>shMacRun(m)},{label:"Edit",title:"Without running it",run:edit},shBtnItem(m.name),{label:"Color",sub:shColorMenu(m.color,(c)=>{ shEdit(()=>{ m.color=c; }); shRenderRight(); })},
         {label:"Duplicate",run:()=>{ const c=normMacro(JSON.parse(JSON.stringify(m))); c.id=shId("x"); c.name=(m.name+" copy").slice(0,60); shEdit(()=>{ shDoc.macros.splice(i+1,0,c); }); shUI.mac=c.id; shSaveUI(); shRenderRight(); }},"-",{label:"Delete macro",danger:true,title:"Undo brings it back",run:()=>shMacDel(m)}]); };
       shDragFrom(w,()=>({t:"mac",i,id:m.id}),m.name); shDropOn(w,"drag-over",(d)=>d.t==="mac"&&d.i!==i,(d)=>{ shEdit(()=>{ const [x]=shDoc.macros.splice(d.i,1); shDoc.macros.splice(i,0,x); }); shRenderRight(); });
       g.append(w); });
@@ -19875,7 +19887,7 @@ if(!isOutput){
       const r=el("div",{class:"sh-tmr"+(x.id===shUI.au?" sel":""),role:"group","aria-label":x.name},[el("button",{type:"button",class:"pk",title:"Edit "+x.name,onclick:sel},[el("span",{class:"nm",text:x.name}),el("span",{class:"kd",text:shAuKind(x)})]),el("span",{class:"tm"}),
         shIb("go","Play "+x.name,()=>shAuGo(x),"go"),shIb("x","Stop "+x.name,()=>shAu.filter(u=>u.id===x.id).forEach(u=>shAuFade(u,150)),"stop")]);
       r.dataset.au=x.id;
-      r.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{label:"Edit",title:"Without playing it",run:sel},"-",{label:"Delete sound",danger:true,title:"Undo brings it back",run:()=>shAuDel(x)}]); };
+      r.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{label:"Edit",title:"Without playing it",run:sel},shBtnItem(x.name),"-",{label:"Delete sound",danger:true,title:"Undo brings it back",run:()=>shAuDel(x)}]); };
       shDragFrom(r,()=>({t:"au",i}),x.name); shDropOn(r,"drag-over",(d)=>d.t==="au"&&d.i!==i,(d)=>{ shEdit(()=>{ const [y]=shDoc.audio.splice(d.i,1); shDoc.audio.splice(i,0,y); }); shRenderRight(); });
       g.append(r); });
     if(!shDoc.audio.length) g.append(el("div",{class:"sh-empty"},[el("b",{text:"No sounds yet"}),SERVED?"Music for before the service, a bell, a video's soundtrack. Drop the files here, or choose them.":"Sounds are kept by the app. Open this page from the app to add one."]));
@@ -21099,7 +21111,7 @@ if(!isOutput){
   // connected, or connected again: a reload doesn't hand this window's place to another one that is open
   function shNetBack(){ if(document.hasFocus()) shNetClaim(); else if(shUsed) shNetUsed(); }
   function shNetUsed(){ if(SERVED) shNetSend("/net/state",{sid:bus.sid,used:shUsed}).then(r=>{ if(r&&r.host&&r.need) shNetSoon(true); }).catch(()=>{}); }
-  window.addEventListener("focus",shNetClaim);
+  window.addEventListener("focus",()=>{ shNetClaim(); if(shPads.on&&!shMidi.own) shMidiStart(); });
   /* ---- the whole list of what a phone can ask for ---- */
   const SH_NETGONE="That isn\u2019t on the computer any more.", SH_NETMOVED="The slide had just changed. Look, then tap again.";
   const SH_NETDO={
@@ -21127,7 +21139,7 @@ if(!isOutput){
   function shNetGot(m){ const t=m.cmd&&m.cmd.t, r=typeof t==="number"&&Date.now()-t>4000?{err:"That took too long, so it wasn\u2019t done."}:shNetDo(m.cmd); shNetSend("/net/done",Object.assign({id:m.id},r)).catch(()=>{}); shNetTell(); }
   function shNetInfo(i){ if(!i||!Array.isArray(i.devices)) return; const was=shNetHeard(); shNet.info=i; shNetMark(); if(shNetHeard()&&!was) shNetSoon(true); if(shNet.paint) shNet.paint(); }
   function shNetMark(){ const b=$("shNetBtn"); if(!b) return; const n=shNetOn()?shNet.info.devices.filter(d=>d.on).length:0, c=b.querySelector(".n"); c.textContent=n?String(n):""; c.style.display=n?"":"none"; b.classList.toggle("go",shNetOn());
-    if(SERVED) b.title=(!shNetOn()?"Run Shows from a phone or an iPad, or show a screen on a TV over Wi-Fi. It is off.":n?(n===1?"1 device is":n+" devices are")+" connected. Click to see them, or to let another one in.":"The remote is on, with nothing connected now. Click to let a phone, a tablet or a TV in."); }
+    if(SERVED) b.title=(!shNetOn()?"Run Shows from a phone or an iPad, or show a screen on a TV over Wi-Fi. It is off. Stream Deck and MIDI are in here too.":n?(n===1?"1 device is":n+" devices are")+" connected. Click to see them, or to let another one in.":"The remote is on, with nothing connected now. Click to let a phone, a tablet or a TV in."); }
   /* The box. While it is open it shows six numbers (and their QR code) that let one device in;
      they change after each one, and are good for nothing once it is closed. */
   function shNetDialog(o){
@@ -21164,13 +21176,108 @@ if(!isOutput){
         const m=shIb("more","Rename it, or remove it",(e)=>shMenuAt(e.currentTarget,[{label:"Rename\u2026",run:()=>shAskText("Rename this device","Name",d.name,(v)=>ask({do:"name",id:d.id,name:v}))}].concat(d.role==="screen"?[{label:"Show another screen",sub:scrs().map(s=>({label:s.name,check:s.id===d.screen,run:()=>ask({do:"screen",id:d.id,screen:s.id})}))}]:[],["-",{label:"Remove",danger:true,title:"It is cut off at once, and needs new numbers to come back",run:()=>ask({do:"forget",id:d.id})}])));
         right.append(el("div",{class:"dv"+(d.on?" on":""),"data-dev":d.id},[el("i",{html:shSvg(d.kind==="tv"?"tv":d.kind==="tablet"?"tablet":d.kind==="phone"?"phone":"screen")}),el("span",{class:"nm"},[el("b",{text:d.name}),el("span",{class:gone?"warn":"",text:(d.role==="screen"?gone?"Its screen was removed":"Shows \u201c"+name(d.screen)+"\u201d":"Runs Shows")+(d.on?"":". "+ago(d.seen))})]),el("span",{class:"dt",title:d.on?"Connected":"Not connected now"}),m])); });
       box.append(left,right); if(had){ const n=document.getElementById(had); if(n) n.focus(); } };
-    const dlg=shDialog("Remote",[box],[["Switch it off",()=>turn(false),"ghost","Every phone and Wi-Fi screen is cut off. They come back by themselves when it is on again."],["Done",()=>close(),"primary"]],{wide:true,gone:()=>{ clearInterval(keep); shNet.paint=null; if(shNetOn()) ask({do:"unpair"}); if(o.gone) o.gone(); }}), off=dlg.foot.querySelector("button"), close=()=>dlg.close();
+    const dlg=shDialog("Remote",[box],[["Switch it off",()=>turn(false),"ghost","Every phone and Wi-Fi screen is cut off. They come back by themselves when it is on again."],["Done",()=>close(),"primary"]],{wide:true,head:shRemTabs("net",()=>close()),gone:()=>{ clearInterval(keep); shNet.paint=null; if(shNetOn()) ask({do:"unpair"}); if(o.gone) o.gone(); }}), off=dlg.foot.querySelector("button"), close=()=>dlg.close();
     const keep=setInterval(()=>{ pair(); paint(); },25000); shNet.paint=paint; paint();
     fetch(relayBase()+"/net",{cache:"no-store"}).then(r=>r.json()).then(i=>{ shNetInfo(i); pair(); }).catch(()=>{});
   }
 
+  /* ---- STREAM DECK AND MIDI ----
+     One list of what a button can do (shBtnList), and one way to do it (shBtnDo), which goes
+     through what a phone asks for (SH_NETDO) wherever that has it. An action is a word, or a word
+     and an id: "next", "clear/slide", "macro/m12". relay.js (createButtons) gives each one an
+     address for a Stream Deck; a pad, key or pedal is tied to one in shPads.map, on this
+     computer only: "n1.60" is note 60 on channel 1, "c" a control (a pedal), "p" a program. */
+  const shStrm={on:false,key:"",port:0}, shMidi={acc:null,own:false,err:"",learn:"",at:{},last:{k:"",t:0},heard:"",busy:new Set(),paint:null,free:null};
+  const shBtnRuns=(t)=>{ const r=shTmRun(t.id); return !!r.r&&!shTmDone(t); };
+  function shBtnList(){ const cut=(s)=>shCut(String(s||"").replace(/\s+/g," "),60), g=(name,items)=>items.length?[{name,items}]:[], x=(a,name,hint)=>({a,name,hint:hint||""});
+    return [{name:"Slides",items:[x("next","Next slide"),x("back","Previous slide"),x("take","Take","What is on Preview goes on air"),x("hold","Hold the slides","Slides that go on by themselves: hold them, and press again to let them go on"),x("timeline","Play or pause the timeline","The one that is running, or the open presentation\u2019s")]},
+      {name:"Clear",items:[x("clear/all","Clear all"),x("clear/slide","Clear the slide"),x("clear/bg","Clear the background"),x("clear/props","Clear the props"),x("clear/msgs","Clear the messages"),x("clear/ann","Clear the announcements"),x("clear/audio","Stop the sound")]}]
+      .concat(g("Macros",shDoc.macros.map(m=>x("macro/"+m.id,m.name))), g("Props",shDoc.props.map(p=>x("prop/"+p.id,p.name||cut(p.text)||"Prop","Up, and down again with the next press"))),
+        g("Messages",shDoc.msgs.filter(m=>m.text.trim()).map(m=>x("msg/"+m.id,cut(m.text),"Up, and down again with the next press"))), g("Timers",[].concat(...shDoc.timers.filter(t=>t.kind!=="to").map(t=>[x("timer/"+t.id,t.name+": start or pause"),x("timer-reset/"+t.id,t.name+": back to the start")]))),
+        g("Looks",shSlooks().map(l=>x("look/"+l.id,l.name))), g("Sounds",shDoc.audio.map(a=>x("sound/"+a.id,a.name,a.fx?"":"Play, and stop with the next press"))), g("Presentations",shDoc.pres.map(p=>x("pres/"+p.id,p.name,"Its first slide goes on air")))); }
+  function shBtnName(a){ for(const g of shBtnList()){ const i=g.items.find(i=>i.a===a); if(i) return i.name; } return ""; }
+  // whether the slides are held, as the button beside Next would say (it isn't there until Shows has been opened)
+  function shAutoHeld(){ const T=shTlOn()&&shTl, p=T&&shPres(T.pid), run=["s","a"].filter(k=>shAuto[k]); return T&&(T.held||!run.length||(p&&shTlMarks(p,T.arr).some(m=>m.go&&m.at>shTlPos()+TL_SLIP)))?!!T.held:run.every(k=>shAuto[k].held); }
+  // {data} done, {err} why not
+  function shBtnDo(a){ const n=a.indexOf("/"), k=n<0?a:a.slice(0,n), id=n<0?"":a.slice(n+1), way={next:()=>({a:"next"}),back:()=>({a:"back"}),clear:()=>({a:"clear",what:id}),macro:()=>({a:"macro",id}),look:()=>({a:"look",id}),
+      prop:()=>({a:"prop",id,on:shLive.props.indexOf(id)<0}),msg:()=>({a:"msg",id,on:shLive.msgs.indexOf(id)<0}),timer:()=>{ const t=shTmById(id); return {a:"timer",id,act:t&&shBtnRuns(t)?"pause":"start"}; },"timer-reset":()=>({a:"timer",id,act:"reset"}),
+      pres:()=>{ const p=shPres(id), i=p?showSeq(p,"").findIndex(e=>!e.s.off):-1; return {a:"go",pres:id,i,id:i<0?"":showSeq(p,"")[i].s.id}; }};
+    if(Object.prototype.hasOwnProperty.call(way,k)) return shNetDo(way[k]());
+    if(!shReady) return {err:"The computer is just starting. Try again in a moment."}; let why="";
+    try{ if(k==="take"){ if(shLayerEdit) why="Save the slide that is being designed first."; else if(remote&&!compOnline(remote.dev)) why=remote.name+" is offline: it can\u2019t take now."; else if(remote) compTake(); else doTake(); }      // (as the Take button on the page)
+      else if(k==="hold"){ if(!(shAuto.s||shAuto.a||shTlOn())) why="No slides are going on by themselves now."; else shAutoHold(!shAutoHeld()); }
+      else if(k==="timeline"){ if(shTl) shTlPause(); else { const up=shAutoUp("s"), p=[shPres(shUI.pres),up&&up.p].find(p=>p&&presTl(p)&&p.tl.t.length); if(!p) why="The open presentation has no timeline."; else if(!shTlPlay(p,shTlWhere(p),0)) why="The timeline couldn\u2019t be played."; } }
+      else if(k==="sound"){ const x=shAuById(id), u=x&&!x.fx&&shAuOn(id); if(!x) why=SH_NETGONE; else if(u&&!u.out) shAuFade(u,150); else { const w=shAuPlay(x); if(w) why="\u201c"+x.name+"\u201d wasn\u2019t played: "+w+"."; } }
+      else why="Update Lower Thirds Engine on this computer first."; }catch(err){ console.error("[buttons]",err); why="That didn\u2019t work."; }
+    return why?{err:why}:{data:null}; }
+  // one that waited here (a box of the computer's own was open) isn't done any more: the button has been told so (WAIT in relay.js)
+  function shBtnGot(m){ const r=typeof m.t==="number"&&Date.now()-m.t>3000?{err:"That took too long, so it wasn\u2019t done."}:shBtnDo(String(m.a||"")); if(r.err) shToast("Stream Deck: "+r.err,{warn:true});
+    shNetSend("/buttons/done",{id:m.id,err:r.err||"",name:r.err?"":shBtnName(String(m.a||""))}).catch(()=>{}); }
+  function shStrmHeard(i){ if(!i||typeof i.on!=="boolean") return false; shStrm.on=i.on; shStrm.key=String(i.key||""); shStrm.port=+i.port||0; if(shMidi.paint) shMidi.paint(); return true; }
+  const shStrmAsk=(b)=>shNetSend("/buttons",b).then(i=>{ if(!shStrmHeard(i)) throw new Error("no answer"); if(i.ok===false) shToast("It couldn\u2019t be saved on this computer: is the disk full? The addresses work until the app is closed.",{warn:true}); shNetClaim(); return i; }).catch(()=>{ shToast("The app\u2019s own server didn\u2019t answer. Close the app and open it again.",{warn:true}); return null; });
+  if(SERVED) fetch(relayBase()+"/buttons",{cache:"no-store"}).then(r=>r.json()).then(shStrmHeard).catch(()=>{});
+  const shStrmUrl=(a)=>"http://127.0.0.1:"+(shStrm.port||RELAY_PORT)+"/do/"+shStrm.key+"/"+a;      // (not localhost: on Windows that can mean an address the app doesn't listen on)
+
+  /* ---- MIDI ---- */
+  // what was pressed, or "": letting go, and everything that isn't a press. A pedal or a knob counts when it goes past the middle;
+  // some pads never say that they were let go, only 127 again with the next press
+  function shMidiKey(d){ const s=d[0]&240, c=(d[0]&15)+1; if(s===144) return d[2]>0?"n"+c+"."+d[1]:""; if(s===192) return "p"+c+"."+d[1];
+    if(s===176){ const k="c"+c+"."+d[1], was=shMidi.at[k]||{v:0,t:0}, t=Date.now(); shMidi.at[k]={v:d[2],t}; return d[2]>=64&&(was.v<64||(d[2]===127&&was.v===127&&t-was.t>300))?k:""; } return ""; }
+  const shMidiName=(k)=>{ const m=/^([ncp])(\d+)\.(\d+)$/.exec(k); return m?{n:"Note ",c:"Control ",p:"Program "}[m[1]]+m[3]+(m[2]==="1"?"":", channel "+m[2]):""; };
+  const shMidiIn=()=>shMidi.acc?[...shMidi.acc.inputs.values()].filter(i=>i.state!=="disconnected"):[];
+  function shMidiGot(ev){ const k=ev.data&&ev.data.length?shMidiKey(ev.data):""; if(!k) return; const now=Date.now(); if(shMidi.last.k===k&&now-shMidi.last.t<60) return; shMidi.last={k,t:now}; shMidi.heard=k;      // (a pad that bounces)
+    if(shMidi.learn){ const a=shMidi.learn, was=shPads.map[k]; shMidi.learn=""; shPads.map[k]=a; shPadsSave(); if(was&&was!==a) shToast(shMidiName(k)+" was on \u201c"+(shBtnName(was)||"something that was deleted")+"\u201d. Now it is on \u201c"+shBtnName(a)+"\u201d."); if(shMidi.paint) shMidi.paint(); return; }
+    if(shMidi.paint) shMidi.paint(); const a=shPads.map[k]; if(!a) return; const r=shBtnDo(a); if(r.err) shToast("MIDI: "+r.err,{warn:true}); }
+  function shMidiHook(){ const mine=shMidi.own&&shPads.on; if(shMidi.acc) shMidi.acc.inputs.forEach(i=>{ if(mine&&i.state!=="disconnected"){ if(i.onmidimessage===shMidiGot) return; i.onmidimessage=shMidiGot; const p=i.open&&i.open(); if(p&&p.then) p.then(()=>{ if(shMidi.busy.delete(i.id)&&shMidi.paint) shMidi.paint(); },()=>{ shMidi.busy.add(i.id); i.onmidimessage=null; if(shMidi.paint) shMidi.paint(); }); }
+      else if(i.onmidimessage){ i.onmidimessage=null; const p=i.close&&i.close(); if(p&&p.catch) p.catch(()=>{}); } }); if(shMidi.paint) shMidi.paint(); }
+  // one window of the app listens, or each press would be done twice: the one used last
+  function shMidiStart(){ if(!shPads.on) return; const go=()=>{ shMidi.own=true; if(shMidi.acc){ shMidiHook(); return; } if(!navigator.requestMIDIAccess){ shMidi.err="This browser has no MIDI. Use the app itself."; if(shMidi.paint) shMidi.paint(); return; }
+      navigator.requestMIDIAccess({sysex:false}).then(a=>{ shMidi.acc=a; shMidi.err=""; a.onstatechange=(ev)=>{ if(ev&&ev.port&&ev.port.state==="disconnected") shMidi.busy.delete(ev.port.id); shMidiHook(); }; shMidiHook(); },(x)=>{ shMidi.err=x&&(x.name==="SecurityError"||x.name==="NotAllowedError")?"MIDI isn\u2019t allowed in this browser. Use the app itself.":"This computer\u2019s MIDI didn\u2019t start. Close the app and open it again."; if(shMidi.paint) shMidi.paint(); }); };
+    if(!navigator.locks){ go(); return; }
+    navigator.locks.request("lt-midi",{steal:true},()=>{ go(); return new Promise(r=>{ shMidi.free=r; }); }).then(()=>{},()=>{ shMidi.own=false; shMidi.free=null; shMidiHook(); }); }
+  function shMidiStop(){ shMidi.learn=""; shMidi.own=false; shMidiHook(); const f=shMidi.free; shMidi.free=null; if(f) f(); }
+  if(SERVED) setTimeout(shMidiStart,600);
+  // changed in another window of the app
+  window.addEventListener("storage",(ev)=>{ if(ev.key!==LS_PADS) return; const was=shPads.on; shPadsRead(); if(was&&!shPads.on) shMidiStop(); else if(shPads.on&&!was&&document.hasFocus()) shMidiStart(); if(shMidi.paint) shMidi.paint(); });
+
+  /* The box: a card for each, and under them everything a button can do, with its pads and its address. */
+  const shRemTabs=(cur,shut)=>el("div",{class:"seg sh-remt",role:"group","aria-label":"Remote"},[["net","Phones and screens"],["btn","Stream Deck and MIDI"]].map(([v,t])=>el("button",{type:"button","data-rem":v,class:v===cur?"on":"","aria-pressed":String(v===cur),text:t,onclick:()=>{ if(v===cur) return; shut(); if(v==="net") shNetDialog(); else shBtnDialog(); }})));
+  const shBtnItem=(name)=>({label:"Stream Deck or MIDI\u2026",title:"Do this from a button, a pad or a pedal",disabled:!SERVED,run:()=>shBtnDialog({find:name})});
+  function shBtnDialog(o){ o=o||{}; if(document.getElementById("shBtnBox")) return; let sig="";
+    const box=el("div",{id:"shBtnBox"}), cards=el("div",{class:"cards"}), find=el("input",{type:"text",id:"shBtnFind",placeholder:"Find a macro, a prop, a presentation\u2026",value:o.find||"","aria-label":"Find an action",title:"Everything a button can do is in the list below",autocomplete:"off",spellcheck:"false"}), list=el("div",{class:"bl"});
+    const sw=(id,on,text,title,fn)=>{ const c=el("input",{type:"checkbox",id}); c.checked=on; c.onchange=()=>{ c.blur(); fn(c.checked); }; return el("label",{class:"sh-ck",title},[c,el("b",{text})]); };
+    const stop=()=>{ if(shMidi.learn){ shMidi.learn=""; paint(); return true; } return false; };
+    const esc=(ev)=>{ if(ev.key==="Escape"&&stop()){ ev.preventDefault(); ev.stopImmediatePropagation(); } };
+    const copy=(a,b)=>{ const u=shStrmUrl(a), ok=()=>flash(b,"Copied \u2713"), by=()=>{ const t=el("textarea",{style:"position:fixed;opacity:0"}); t.value=u; box.append(t); t.select(); let r=false; try{ r=document.execCommand("copy"); }catch(x){} t.remove(); if(r) ok(); else shAskText("Copy this address","Address",u,()=>{}); };
+      try{ navigator.clipboard.writeText(u).then(ok,by); }catch(x){ by(); } };
+    const paint=()=>{ const devs=shMidiIn(), M=shPads, used=Object.keys(M.map), q=find.value.trim().toLowerCase(), all=shBtnList();
+      const now=JSON.stringify([shStrm,M,q,all,devs.map(d=>[d.id,d.name]),[...shMidi.busy],shMidi.err,shMidi.own,shMidi.learn,shMidi.heard]); if(now===sig) return; sig=now; const f=document.activeElement, had=f&&box.contains(f)&&f!==find?f.id:"", top=list.scrollTop;
+      cards.innerHTML=""; const deck=el("div",{class:"cd"},[el("div",{class:"ct"},[sw("shDeckOn",shStrm.on,"Stream Deck","Gives every action an address for a button of the Stream Deck",(on)=>shStrmAsk({do:on?"on":"off"})),el("span",{class:"sp"}),shStrm.on?shIb("more","New addresses\u2026",(ev)=>shMenuAt(ev.currentTarget,[{label:"Make new addresses",danger:true,title:"Every button made so far stops working, and has to be given its new address",run:()=>shStrmAsk({do:"new"}).then(r=>{ if(r) shToast("New addresses made. The buttons made before now need theirs again."); })}]),"ghost"):null])]);
+      if(!shStrm.on) deck.append(el("p",{text:"Next, clear, a macro, a timer: one press each, from a Stream Deck on this computer."}));
+      else deck.append(el("ol",{},[["In the Stream Deck app, drag ","Website"," (under System) onto a button."],["Press ","Copy address"," below, and paste it in as the URL."],["Tick ","GET request in background",", so no page opens."]].map(([a,b,c])=>el("li",{},[el("span",{text:a}),el("b",{text:b}),el("span",{text:c})]))));
+      const midi=el("div",{class:"cd"},[el("div",{class:"ct"},[sw("shMidiOn",M.on,"MIDI","A MIDI pad, keyboard or foot pedal, or a program that sends notes",(on)=>{ M.on=on; shPadsSave(); if(on) shMidiStart(); else shMidiStop(); paint(); })])]);
+      if(!M.on) midi.append(el("p",{text:"Pads, keys or a foot pedal, or the notes a click track sends. Tie any of them to an action."}));
+      else if(shMidi.err) midi.append(el("p",{class:"warn",text:shMidi.err}));
+      else if(!shMidi.own) midi.append(el("p",{class:"warn",text:"Another window of the app is listening. Click in this one to listen here."}));
+      else { midi.append(devs.length?el("div",{class:"dvs"},devs.map(d=>el("span",{class:"dv"+(shMidi.busy.has(d.id)?" warn":""),title:shMidi.busy.has(d.id)?"Another program has it, and Windows lets only one use it at a time":"Connected"},[el("i"),el("span",{text:(d.name||"MIDI device")+(shMidi.busy.has(d.id)?": another program is using it":"")})]))):el("p",{class:"warn",text:"No MIDI device found. Plug one in: it shows up here by itself."}));
+        if(devs.length) midi.append(el("p",{id:"shMidiHeard",text:shMidi.heard?"Last pressed: "+shMidiName(shMidi.heard)+(M.map[shMidi.heard]?"":", not used yet"):"Press Learn below, then the pad, key or pedal."})); }
+      cards.append(deck,midi);
+      list.innerHTML=""; const learn=M.on&&shMidi.own&&!shMidi.err, hit=(i,g)=>!q||(i.name+" "+g).toLowerCase().includes(q); let n=0;
+      const chip=(k)=>el("span",{class:"mk","data-k":k},[el("span",{text:shMidiName(k)}),shIb("x","Take "+shMidiName(k)+" off",()=>{ delete M.map[k]; shPadsSave(); paint(); })]);
+      const row=(i)=>{ const on=shMidi.learn===i.a, ks=used.filter(k=>M.map[k]===i.a), r=el("div",{class:"br"+(on?" learn":""),"data-a":i.a},[el("span",{class:"nm",title:i.hint},[el("b",{text:i.name}),i.hint?el("span",{text:i.hint}):null])].concat(M.on?ks.map(chip):[]));
+        if(learn) r.append(el("button",{type:"button",class:"btn tiny"+(on?" on":""),text:on?"Press it now\u2026":"Learn",title:on?"Press the pad, key or pedal for this. Click again to leave it.":"Then press the pad, key or pedal for this",onclick:(ev)=>{ ev.currentTarget.blur(); shMidi.learn=on?"":i.a; paint(); }}));
+        if(shStrm.on){ const b=el("button",{type:"button",class:"btn tiny",text:"Copy address",title:"For a Website button in the Stream Deck app",onclick:()=>copy(i.a,b)}); r.append(b); } return r; };
+      all.forEach(g=>{ let l=g.items.filter(i=>hit(i,g.name)); if(!l.length) return; if(g.name==="Presentations"&&!q){ l=l.filter(i=>used.some(k=>M.map[k]===i.a)); list.append(el("h4",{class:"sh-h4",text:g.name}),el("p",{class:"hint",text:"Type part of a name above to find one. Its first slide goes on air."})); } else list.append(el("h4",{class:"sh-h4",text:g.name}));
+        l.slice(0,80).forEach(i=>{ n++; list.append(row(i)); }); if(l.length>80) list.append(el("p",{class:"hint",text:"And "+(l.length-80)+" more: type more of the name."})); });
+      const has=new Set([].concat(...all.map(g=>g.items.map(i=>i.a)))), gone=M.on&&!q?used.filter(k=>!has.has(M.map[k])):[]; if(gone.length) list.append(el("h4",{class:"sh-h4",text:"Deleted since"}),el("div",{class:"br"},[el("span",{class:"nm"},[el("b",{text:"These do nothing now"})])].concat(gone.map(chip))));
+      if(q&&!n) list.append(el("div",{class:"sh-empty"},[el("b",{text:"Nothing with that name"}),"Try part of it, or empty the box to see everything."]));
+      list.scrollTop=top; if(had){ const x=document.getElementById(had); if(x) x.focus({preventScroll:true}); } };
+    find.oninput=paint; box.append(cards,find,list); window.addEventListener("keydown",esc,true);
+    const dlg=shDialog("Remote",[box],[["Done",()=>dlg.close(),"primary"]],{wide:true,head:shRemTabs("btn",()=>dlg.close()),note:"This computer\u2019s own. Each computer has its own addresses and pads.",gone:()=>{ shMidi.learn=""; shMidi.paint=null; window.removeEventListener("keydown",esc,true); }});
+    shMidi.paint=paint; paint(); fetch(relayBase()+"/buttons",{cache:"no-store"}).then(r=>r.json()).then(shStrmHeard).catch(()=>{}); }
+
   /* ---- for the tests and for checking on a PC from the devtools console ---- */
-  window.ltShows={doc:()=>JSON.parse(JSON.stringify(shDoc)),set:(d)=>{ shReplace(normShows(d)); shSave(); shRender(); },
+  window.ltShows={btn:{list:()=>shBtnList(),run:(a)=>shBtnDo(a),got:(m)=>shBtnGot(m),box:(o)=>shBtnDialog(o),url:(a)=>shStrmUrl(a),midi:()=>({own:shMidi.own,learn:shMidi.learn,err:shMidi.err,heard:shMidi.heard,map:Object.assign({},shPads.map)})},doc:()=>JSON.parse(JSON.stringify(shDoc)),set:(d)=>{ shReplace(normShows(d)); shSave(); shRender(); },
     open:(id,o)=>shOpen(id,o),go:(pid,idx,o)=>shGo(pid,idx,o),step:(d)=>shStep(d),clear:(k)=>shClear(k),key:(k)=>shJumpKey(k),bg:(m)=>shSendBg(m),picked:(m)=>shUseBg(normMedia(m)),toggle:(k,id,on)=>shToggleTop(k,id,on),bin:(on)=>shBinToggle(on),binSaved:(b)=>{ if(b) binIdx=binClean(b); saveBin(); },bible:{toggle:(on)=>shBibToggle(on),look:(q,enter)=>shBibLook(q,enter!==false),enter:()=>shBibEnter(),state:()=>({view:shBV.view,nav:shBV.nav,hint:shBV.hint,found:shBV.found&&{n:shBV.found.n,hits:shBV.found.hits.length},from:shUI.bib.from||null,ui:JSON.parse(JSON.stringify(shUI.bib))}),cur:()=>shBibCur(),set:(o)=>{ Object.assign(shUI.bib,o); shBibAgain(); },more:()=>shBibMore(),save:()=>shBibSave(shBibCur())},binUse:(x,coming)=>shBinUse(x,false,null,coming),drag:(d)=>{ shDrag=d; },
     macro:(id)=>shMacRun(shMacById(id)),steps:(id)=>shMacById(id).steps.map(shStepText),stepMenu:(id)=>shStepMenu(shMacById(id)),audio:{play:(id)=>shAuPlay(shAuById(id)),list:()=>shAu.map(u=>({id:u.id,fx:u.fx,out:u.out,old:u.old,vol:u.a.volume,el:u.a})),add:(f)=>shAuImport(f),used:()=>[...binUsedFiles()]},
     live:()=>Object.assign({},shLive,{src:shMux.src(),pend:shLive.pend?Object.assign({},shLive.pend):null}),state:()=>shLive.last,ui:()=>JSON.parse(JSON.stringify(shUI)),

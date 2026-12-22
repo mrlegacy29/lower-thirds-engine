@@ -660,6 +660,32 @@ streaming). A stream that doesn't start, or stops without being stopped here, is
 The password, the address and which scene runs which macro stay on this computer. They are not in
 Cloud sync.
 
+### A Stream Deck, a MIDI pad or a foot pedal
+
+**Remote**, then **Stream Deck and MIDI**: next, back, Take, clearing, a macro, a prop, a message, a
+timer, a look for the screens, a sound, or the first slide of a presentation, each with one press.
+Right-clicking a macro, prop, message, timer or sound opens it at that one.
+
+**A Stream Deck on this computer**
+
+1. Tick **Stream Deck**.
+2. In the Stream Deck app, drag **Website** (under **System**) onto a button.
+3. Beside the action you want, press **Copy address**, and paste it into the button as its URL.
+4. Tick **GET request in background** for the button, so no page opens when it is pressed.
+
+The addresses only work on this computer, and hold a key made for it, so another computer needs its
+own. **⋯ → Make new addresses** stops every button made so far. When something can't be done, a
+message on the computer says why.
+
+**MIDI: pads, keys, a foot pedal, or the notes a click track sends**
+
+Tick **MIDI** and plug the device in: its name appears by itself. Press **Learn** beside an action, then
+the pad, key or pedal. One action can have several, and each does one thing: learned again, it moves.
+If a pad only does something every second press, it is set to switch between on and off: set it to
+"momentary" in its own program.
+On Windows only one program at a time can use most MIDI devices; if another has it, the box says so.
+What you set up here stays on this computer.
+
 ### Phones, tablets and Wi-Fi screens
 
 **Remote** (at the right of the Shows toolbar) lets other devices on the church's network in, one by

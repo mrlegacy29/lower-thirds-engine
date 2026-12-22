@@ -330,6 +330,12 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   await rounds(2, MAC, WIN);
   ok('closed, the edit comes in', ownPV(MAC).elements.find(e => e.id === sel).layout.x === xHeld + 10);
 
+  /* ---- a button of a Stream Deck, or a pad: Take is the Mac's too while its tab is open */
+  await waitFor(() => /TAKE ON MAC/.test(takeLabel(WIN)), 3000);
+  { const m0 = relayConfigs(MAC).length, w0 = relayConfigs(WIN).length, own0 = canon(ownPG(WIN).elements), r = WIN.W.ltShows.btn.run('take'); for (let i = 0; i < 6 && relayConfigs(MAC).length === m0; i++) await rounds(1, WIN, MAC); await rounds(2, WIN, MAC);
+    ok('a Stream Deck\u2019s Take on the Mac tab: the Mac takes, and nothing changes on this computer', !r.err && relayConfigs(MAC).length > m0 && relayConfigs(WIN).length === w0 && canon(ownPG(WIN).elements) === own0, JSON.stringify([r, relayConfigs(MAC).length - m0, relayConfigs(WIN).length - w0])); await waitFor(() => /ON AIR/.test(takeLabel(WIN)), 3000); }
+  key(WIN, 'ArrowRight', { shiftKey: true }); await sleep(600); await rounds(2, WIN, MAC);
+
   /* ---- TAKE on the Mac tab: the Mac takes */
   ok('the Preview differs from the Mac\'s Program: the key asks to take on the Mac', /TAKE ON MAC/.test(takeLabel(WIN)), takeLabel(WIN));
   const macPosts0 = relayConfigs(MAC).length;

@@ -135,9 +135,15 @@ very first setup, on Windows. They are done. Don't follow them.
   never counted, so a pause, a jump or a slow start can't leave the slides behind. Buttons in the panel look
   the presentation up again (`shTlP`): Undo and a sync replace the library under them. `held:"let"` is
   the state in which its slides leave the screen alone; `shTlLive` puts it there and takes it out.
+- **1.50.0 is the third part of stage 9: Stream Deck and MIDI.** `shBtnList` (lt.html) is the one list of what
+  a button can do, `shBtnDo(a)` does it, through `SH_NETDO` wherever a phone has the same. An action is a
+  word, or a word and an id (`clear/slide`, `macro/m12`). For a Stream Deck, `createButtons` (relay.js) answers
+  `/do/<key>/<action>` on this computer's own address only, hands it to the console used last (`hostOf`) as
+  `{type:"btn"}`, and waits for its answer. MIDI is `navigator.requestMIDIAccess` in the page: what is tied to
+  what is `shPads.map` (`n1.60`, `c1.64`, `p10.5`; kept as `pplt.midi.v1`), and the lock `lt-midi` keeps it to one window.
 - **What is left**, one release each:
   more Bibles (ESV by its own service; NIV, NLT, NASB and CSB through API.Bible: the NLT's own service
-  closes on January 1, 2027); Stream Deck and MIDI; calls, phone screens and an ATEM switcher. ProPresenter stays connected as a backup. Follow how ProPresenter works
+  closes on January 1, 2027); calls, phone screens and an ATEM switcher. ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of
   main". They aren't: each is exactly a pull request that was squash-merged (checked one by one).
@@ -190,7 +196,7 @@ npm test
 
 - `sdi_test` **always fails** on a Mac: "the vendored macadam bridge is loadable". That file is
   a Windows program (`vendor/macadam`). The Windows build runs it.
-- Everything else passes (85 suites, 22 December 2026). Any *other* failure is yours.
+- Everything else passes (86 suites, 22 December 2026). Any *other* failure is yours.
 - `big_look_test` used to pass and fail by turns: it gave a 9 MB look 120 ms to be read. It now
   waits for the look itself, up to 5 seconds.
 
