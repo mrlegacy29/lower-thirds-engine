@@ -53,6 +53,11 @@ async function relayPart() {
   ok('relay: /status sorts outputs into kinds, all zero at first',
      st.clients === 0 && st.kinds && ['obs', 'sdi', 'browser', 'other', 'obsLive', 'obsOff'].every(k => st.kinds[k] === 0));
 
+  { const self = async (h) => JSON.parse((await req(PORT, 'GET', '/self?host=' + encodeURIComponent(h))).body).self, os = require('os');
+    const lan = [].concat(...Object.values(os.networkInterfaces())).map(a => a.address).filter(a => /^\d/.test(a));
+    ok("relay: /self knows this computer by its name and by every address it has", await self('localhost') && await self('127.0.0.1') && await self(os.hostname()) && (await Promise.all(lan.map(self))).every(Boolean), lan);
+    ok('relay: ...and not another one', !(await self('203.0.113.9')) && !(await self('')) && !(await self('example.com'))); }
+
   const subs = [];
   subs.push(await subscribe(PORT, '?role=output&via=obs&sid=obsA1234'));
   subs.push(await subscribe(PORT, '?role=output&via=browser&sid=tab12345'));

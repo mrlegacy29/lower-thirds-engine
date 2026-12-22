@@ -1339,6 +1339,7 @@
   .sh-obss{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px} .sh-obsw{position:relative} .sh-obsw .ed{position:absolute;top:3px;right:3px;width:24px;height:22px;min-height:0;border:0;background:none;box-shadow:none;color:inherit;opacity:.65} .sh-obsw .ed:hover,.sh-obsw .ed:focus-visible{opacity:1}
   .sh-obsc{display:flex;flex-direction:column;justify-content:flex-end;gap:3px;width:100%;min-height:54px;padding:8px 26px 8px 10px;border:0;border-radius:7px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-size:12.5px;font-weight:600;line-height:1.25;text-align:left} .sh-obsc:hover{box-shadow:inset 0 0 0 1px var(--line2)} .sh-obsc .nm{overflow-wrap:anywhere} .sh-obsc.pv{box-shadow:inset 0 0 0 2px var(--ok)} .sh-obsc.live{background:var(--live);box-shadow:none;color:#fff}
   .sh-obsc .mc{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:500;opacity:.85} .sh-obsc .mc svg{width:12px;height:12px;flex:none} .sh-obsc .mc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sh-obsc.going{box-shadow:inset 0 0 0 2px var(--live);animation:airpulse 1s ease-in-out infinite} .sh-obsr.in{padding-left:28px} .obslive.lostl{background:#8a5a00;border-color:#f0b429;color:#fff} .sh-obso.busy{opacity:.75}
   .sh-obsi{display:flex;flex-direction:column;gap:3px} .sh-obsr{display:flex;align-items:center;gap:9px;width:100%;min-height:30px;padding:3px 9px;border:0;border-radius:6px;background:none;color:var(--ink);font-size:12.5px;text-align:left} .sh-obsr:hover{background:var(--panel2)} .sh-obsr svg{width:15px;height:15px;flex:none} .sh-obsr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-obsr.off{color:var(--faint)}
   .sh-steps{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;padding:0;list-style:none}
   .sh-steps li{display:flex;align-items:center;gap:8px;min-height:32px;padding:3px 4px 3px 10px;border-radius:6px;background:var(--panel2);box-shadow:0 0 0 1px var(--line);font-size:12.5px;cursor:grab}
@@ -1391,7 +1392,7 @@
   /* dialogs (on .lt-ask's backdrop) */
   .lt-ask .sh-dlg{width:min(760px,94vw);max-height:88vh;display:flex;flex-direction:column;padding:0}
   .lt-ask .sh-dlg.wide{width:min(1060px,96vw)}
-  .sh-dlg .dh{display:flex;align-items:center;gap:10px;padding:16px 18px 12px;font-size:15px;font-weight:700;border-bottom:1px solid var(--line)}
+  .sh-dlg:focus{outline:none} .sh-dlg .dh{display:flex;align-items:center;gap:10px;padding:16px 18px 12px;font-size:15px;font-weight:700;border-bottom:1px solid var(--line)}
   .sh-dlg .dh .sp{flex:1}
   .sh-dlg .db{padding:14px 18px;overflow:auto;min-height:0;flex:1}
   .sh-dlg .df{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 18px;border-top:1px solid var(--line)}
@@ -7557,29 +7558,38 @@ const SH_TMACTS=[["start","Start"],["restart","Start from the top"],["pause","Pa
    another, showing and hiding sources, streaming and recording. Nothing here is needed for the
    graphics to reach OBS: that is the Browser source, as ever.
    S.st: off | trying | ok | none (nothing answers there) | pass (it wants another password) | old
+   S.to: the scene this app asked for and OBS is still on its way to. OBS says a scene is on air
+   when its transition ends; outside Studio Mode it can be asked as soon as one starts.
+   In Studio Mode what is on air is a copy, made when the scene was sent there: a source shown or
+   hidden later changes the scene only (S.stale), until the scene is sent again.
    on: change() after anything changed; scene(name, mine) when another scene goes on air, mine when
-   this page asked for it. ask(type,data) sends one request and gives its answer back. */
-const OBS_EVENTS=1|2|4|8|64|128|1024;    // general, scene collections, scenes, inputs, outputs, scene items, studio mode
+   this app asked for it; asked(name) when it does; renamed(old, new, source?); ended(kind) when the
+   stream or a recording stops that nobody here stopped; failed(kind, start) when one didn't start.
+   ask(type,data) sends one request and gives its answer back; what has to happen in order goes
+   through turn(fn): OBS steps of a macro wait for the one before. */
+const OBS_EVENTS=1|2|4|8|16|64|128|1024;    // general, scene collections, scenes, inputs, transitions, outputs, scene items, studio mode
+const OBS_WHY={207:"OBS is still opening",500:"it is running already",501:"it isn't running",502:"it is paused",503:"it isn't paused",600:"OBS doesn't have that any more"};
 async function obsAuth(pass,a){          // OBS never sees the password, nor does anything on the way
   const h=async(t)=>{ const u=new Uint8Array(await crypto.subtle.digest("SHA-256",cloudUtf8(t))); let s=""; u.forEach(x=>{ s+=String.fromCharCode(x); }); return btoa(s); };
   return h(await h(pass+a.salt)+a.challenge); }
 function createOBS(on){
-  const S={st:"off",cur:"",pv:"",studio:false,scenes:[],items:[],page:null,stream:null,rec:null,ver:""};
-  let ws=null,set=null,T=0,poll=0,wait=0,n=0,soon={},told="",first=false; const asks=new Map(), mine=new Map();
-  const say=()=>{ try{ on.change(S); }catch(x){ console.error("[obs]",x); } };
+  const S={st:"off",cur:"",to:"",pv:"",studio:false,stale:false,scenes:[],items:[],got:false,at:0,page:null,pages:[],stream:null,rec:null,busy:{},lost:null,opening:false,ver:""};
+  let ws=null,set=null,T=0,poll=0,wait=0,n=0,soon={},told="",first=false,asked=[],toT=0,mute=0,look=0,line=Promise.resolve(),lose=()=>{}; const asks=new Map(), busyT={}, wake=(ms)=>new Promise(r=>setTimeout(r,ms));
+  const say=()=>{ try{ on.change(S); }catch(x){ console.error("[obs]",x); } }, tell=(f,...a)=>{ if(on[f]) try{ on[f](...a); }catch(x){ console.error("[obs]",x); } };
   const to=(st)=>{ if(S.st!==st){ S.st=st; say(); } };
   const send=(op,d)=>{ if(ws&&ws.readyState===1) ws.send(JSON.stringify({op,d})); };
-  function ask(type,data){ return new Promise((ok,no)=>{ if(S.st!=="ok"&&!first) return no(new Error("OBS isn't connected"));
-    const id="r"+(++n), t=setTimeout(()=>{ asks.delete(id); no(new Error("OBS didn't answer")); },8000); asks.set(id,{ok,no,t}); send(6,{requestType:type,requestId:id,requestData:data||{}}); }); }
-  const drop=()=>{ asks.forEach(a=>{ clearTimeout(a.t); a.no(new Error("OBS isn't connected")); }); asks.clear(); clearInterval(poll); clearTimeout(T); Object.keys(soon).forEach(k=>clearTimeout(soon[k])); soon={}; first=false;
-    Object.assign(S,{cur:"",pv:"",studio:false,scenes:[],items:[],page:null,stream:null,rec:null}); told=""; };
+  function ask(type,data,ms){ return new Promise((ok,no)=>{ if(S.st!=="ok"&&!first) return no(new Error("OBS isn't connected"));
+    const id="r"+(++n), t=setTimeout(()=>{ asks.delete(id); no(Object.assign(new Error("OBS didn't answer"),{late:true})); },ms||8000); asks.set(id,{ok,no,t}); send(6,{requestType:type,requestId:id,requestData:data||{}}); }); }
+  const turn=(fn)=>{ const p=line.then(fn); line=p.catch(()=>{}); return p; };
+  const drop=()=>{ asks.forEach(a=>{ clearTimeout(a.t); a.no(new Error("OBS isn't connected")); }); asks.clear(); clearInterval(poll); clearTimeout(T); clearTimeout(toT); Object.keys(soon).forEach(k=>clearTimeout(soon[k])); Object.keys(busyT).forEach(k=>clearTimeout(busyT[k])); soon={}; first=false; asked=[]; mute=0;
+    Object.assign(S,{cur:"",to:"",pv:"",studio:false,stale:false,scenes:[],items:[],got:false,page:null,pages:[],stream:null,rec:null,busy:{},opening:false}); told=""; };
   function close(){ const w=ws; ws=null; if(w){ w.onopen=w.onmessage=w.onclose=w.onerror=null; try{ w.close(); }catch(x){} } drop(); }
   function again(){ clearTimeout(T); wait=Math.min(15000,wait?wait*1.6:2000); T=setTimeout(open,wait); }
   function open(){
     close(); if(!set) return; if(S.st!=="none") to("trying"); let w;
     try{ w=new WebSocket("ws://"+set.host+":"+set.port); }catch(x){ to("none"); again(); return; }
     ws=w; const late=setTimeout(()=>{ if(ws===w&&S.st!=="ok") gone(0); },8000);
-    const gone=(code)=>{ clearTimeout(late); if(ws!==w) return; close(); if(code===4009){ to("pass"); return; } if(code===4010){ to("old"); return; } to("none"); say(); again(); };
+    const gone=lose=(code)=>{ clearTimeout(late); if(ws!==w) return; if(S.stream||S.rec) S.lost={stream:!!S.stream,rec:!!S.rec}; close(); if(code===4009){ to("pass"); return; } if(code===4010){ to("old"); return; } to("none"); say(); again(); };
     w.onclose=(ev)=>gone(ev&&ev.code); w.onerror=()=>{};
     w.onmessage=(ev)=>{ let m; try{ m=JSON.parse(ev.data); }catch(x){ return; } if(ws===w&&m&&m.d) take(m.op,m.d,()=>clearTimeout(late)); };
   }
@@ -7587,45 +7597,72 @@ function createOBS(on){
     if(op===0){ const a=d.authentication, w=ws; if(a&&!set.pass){ close(); to("pass"); return; }
       let key; if(a) try{ key=await obsAuth(set.pass,a); }catch(x){ close(); to("pass"); return; }
       if(ws===w) send(1,Object.assign({rpcVersion:1,eventSubscriptions:OBS_EVENTS},key?{authentication:key}:{})); }
-    else if(op===2){ const w=ws; here(); wait=0; first=true; await all(); if(ws!==w) return; first=false; to("ok"); say(); clearInterval(poll); poll=setInterval(outs,5000); }
-    else if(op===7){ const a=asks.get(d.requestId); if(!a) return; asks.delete(d.requestId); clearTimeout(a.t); const r=d.requestStatus||{}; if(r.result) a.ok(d.responseData||{}); else { const x=new Error(r.comment||"OBS said no"); x.code=r.code; a.no(x); } }
+    else if(op===2){ const w=ws; here(); wait=0; first=true; const v=await get("GetVersion"); if(ws!==w) return; S.ver=v&&v.obsVersion||"";
+      // OBS answers before its scenes are loaded, and refuses everything until they are: that isn't linked yet
+      for(let k=0;;k++){ const r=await scenes(); if(ws!==w) return; if(r===true) break; if(r==="late"||k>90){ lose(0); return; } S.opening=true; say(); await wake(1000); if(ws!==w) return; }
+      await Promise.all([outs(),page()]); if(ws!==w) return; first=false; S.opening=false; const l=S.lost; S.lost=null; to("ok"); say(); clearInterval(poll); poll=setInterval(outs,5000);
+      if(l) ["stream","rec"].forEach(k=>{ if(l[k]&&!S[k]) tell("ended",k); }); }
+    else if(op===7){ const a=asks.get(d.requestId); if(!a) return; asks.delete(d.requestId); clearTimeout(a.t); const r=d.requestStatus||{}; if(r.result) a.ok(d.responseData||{}); else { const x=new Error(OBS_WHY[r.code]||r.comment||"OBS said no"); x.code=r.code; a.no(x); } }
     else if(op===5) heard(d.eventType,d.eventData||{});
   }
-  const get=(t,d)=>ask(t,d).catch(()=>null), later=(k,fn)=>{ clearTimeout(soon[k]); soon[k]=setTimeout(fn,80); };
-  async function all(){ const v=await get("GetVersion"); S.ver=v&&v.obsVersion||""; await Promise.all([scenes(),outs(),page()]); }
-  async function scenes(){ const [l,s]=await Promise.all([get("GetSceneList"),get("GetStudioModeEnabled")]); if(!l) return; S.studio=!!(s&&s.studioModeEnabled);
-    S.scenes=(l.scenes||[]).slice().sort((a,b)=>b.sceneIndex-a.sceneIndex).map(x=>String(x.sceneName)); S.pv=S.studio?String(l.currentPreviewSceneName||""):""; S.cur=told=String(l.currentProgramSceneName||""); await items(); }
-  async function items(){ const sc=S.cur, l=sc?await get("GetSceneItemList",{sceneName:sc}):null; if(sc!==S.cur) return;
-    S.items=((l&&l.sceneItems)||[]).slice().sort((a,b)=>b.sceneItemIndex-a.sceneItemIndex).map(x=>({id:x.sceneItemId,name:String(x.sourceName),on:!!x.sceneItemEnabled,kind:x.inputKind||""})); say(); }
-  // this app's own page in OBS: the Browser source whose address is ours
-  async function page(){ const l=await get("GetInputList",{inputKind:"browser_source"}); if(!l) return; let hit=null;
-    for(const x of l.inputs||[]){ const g=await get("GetInputSettings",{inputName:x.inputName}), u=String(g&&g.inputSettings&&g.inputSettings.url||""); if(on.ours(u)){ hit={name:String(x.inputName),url:u}; break; } } S.page=hit; say(); }
+  const get=(t,d)=>ask(t,d).catch(()=>null), later=(k,fn,ms)=>{ clearTimeout(soon[k]); soon[k]=setTimeout(fn,ms||80); };
+  // true when OBS gave its scenes; "late" when it said nothing at all
+  async function scenes(){ let l,s; try{ [l,s]=await Promise.all([ask("GetSceneList"),get("GetStudioModeEnabled")]); }catch(x){ if(S.st==="ok"&&x.code===207) later("scenes",()=>{ scenes(); page(); },700); return x.late?"late":false; }
+    S.studio=!!(s&&s.studioModeEnabled); if(!S.studio) S.stale=false; S.scenes=(l.scenes||[]).slice().sort((a,b)=>b.sceneIndex-a.sceneIndex).map(x=>String(x.sceneName)); S.pv=S.studio?String(l.currentPreviewSceneName||""):""; const c=String(l.currentProgramSceneName||""); if(S.st==="ok"&&told&&c&&c!==told) arrived(c,false); else { if(c!==S.cur){ S.at=Date.now(); S.got=false; } S.cur=told=c; } await items(); return true; }      // a list asked for in the middle of a transition can be the first to name the new scene
+  const row=(x,sc,up)=>({id:x.sceneItemId,sc,name:String(x.sourceName),on:!!x.sceneItemEnabled,up:up&&!!x.sceneItemEnabled,kind:x.inputKind||"",group:!!x.isGroup,nest:!x.isGroup&&(x.sourceType?x.sourceType==="OBS_SOURCE_TYPE_SCENE":!x.inputKind)}), byTop=(l)=>(l||[]).slice().sort((a,b)=>b.sceneItemIndex-a.sceneItemIndex);
+  // a scene's sources from the top, what is in a group right under the group
+  async function inside(sc){ const l=await ask("GetSceneItemList",{sceneName:sc}), out=[]; for(const x of byTop(l.sceneItems)){ const r=row(x,sc,true); out.push(r); if(r.group){ const g=await get("GetGroupSceneItemList",{sceneName:r.name}); byTop(g&&g.sceneItems).forEach(y=>out.push(row(y,r.name,r.on))); } } return out; }
+  async function items(){ const sc=S.cur; let l=[]; if(sc) try{ l=await inside(sc); }catch(x){} if(sc!==S.cur) return; S.items=l; S.got=true; say(); }
+  // this app's own page in OBS: the Browser sources whose address is ours
+  async function page(){ const l=await get("GetInputList",{inputKind:"browser_source"}); if(!l) return; const hit=[];
+    for(const x of l.inputs||[]){ const g=await get("GetInputSettings",{inputName:x.inputName}), u=String(g&&g.inputSettings&&g.inputSettings.url||""); if(on.ours(u)) hit.push({name:String(x.inputName),url:u}); } S.page=hit[0]||null; S.pages=hit.map(h=>h.name); say(); }
   const time=(o)=>o&&o.outputActive?{t0:Date.now()-(+o.outputDuration||0),paused:!!o.outputPaused,at:+o.outputDuration||0}:null;
-  async function outs(){ const [a,b]=await Promise.all([get("GetStreamStatus"),get("GetRecordStatus")]), was=JSON.stringify([S.stream&&[S.stream.back,S.stream.lost],!!S.rec,S.rec&&S.rec.paused]);
-    if(a){ const o=S.stream, s=time(a); if(s){ s.back=!!a.outputReconnecting; const f=+a.outputTotalFrames||0, k=+a.outputSkippedFrames||0, df=o?f-o.f:0; s.f=f; s.k=k; s.lost=df>30?Math.round((k-o.k)/df*100):0; } S.stream=s; }
-    if(b) S.rec=time(b); if(JSON.stringify([S.stream&&[S.stream.back,S.stream.lost],!!S.rec,S.rec&&S.rec.paused])!==was) say(); }
+  async function outs(){ const q=(t)=>ask(t,null,4000).then(x=>x,x=>x.late?"late":null); let [a,b]=await Promise.all([q("GetStreamStatus"),q("GetRecordStatus")]); if(a==="late"&&b==="late"){ if(++mute>=2) lose(0); return; } mute=0; if(a==="late") a=null; if(b==="late") b=null;      // OBS that hangs says nothing, and what it said last isn't so any more
+    const key=()=>JSON.stringify([S.stream&&[S.stream.back,S.stream.lost],!!S.rec,S.rec&&S.rec.paused,S.busy]), was=key();
+    if(a){ const o=S.stream, s=time(a); if(s){ s.back=!!a.outputReconnecting; const f=+a.outputTotalFrames||0, k=+a.outputSkippedFrames||0, df=o?f-o.f:0; s.f=f; s.k=k; s.lost=df>30?Math.round((k-o.k)/df*100):0; if(o) s.t0=Math.min(o.t0,s.t0); } S.stream=s; if(!!s===(S.busy.stream==="start")) idle("stream"); }      // its own clock begins again after a dropped connection
+    if(b){ S.rec=time(b); if(!!S.rec===(S.busy.rec==="start")) idle("rec"); } if(key()!==was) say(); }
+  const idle=(k)=>{ clearTimeout(busyT[k]); delete S.busy[k]; };
+  // start or stop the stream or a recording. OBS says yes at once and only then tries
+  async function run(k,yes){ const nm=k==="stream"?"Stream":"Record"; idle(k); S.busy[k]=yes?"start":"stop"; say(); busyT[k]=setTimeout(()=>{ if(!S.busy[k]) return; idle(k); say(); tell("failed",k,yes,true); },20000);
+    try{ await ask((yes?"Start":"Stop")+nm); }catch(x){ idle(k); say(); if(x.code===500||x.code===501){ outs(); return; } throw x; } outs(); }
+  function output(k,d){ const st=String(d.outputState||"").replace(/^OBS_WEBSOCKET_OUTPUT_/,""), b=S.busy[k]; if(st==="STOPPED"){ const had=S[k]; idle(k); S[k]=null; say(); if(S.st==="ok"){ if(b==="start") tell("failed",k,true); else if(b!=="stop"&&had) tell("ended",k); } } else if(st==="STARTED") idle(k); outs(); }
+  // a scene was asked for by this app: here, or by another page of it
+  function mark(nm){ asked.push({nm,at:Date.now()}); S.to=nm; clearTimeout(toT); toT=setTimeout(()=>{ asked=[]; S.to=""; say(); },25000); }
+  function arrived(nm,end){ if(!nm) return; const i=asked.findIndex(a=>a.nm===nm), own=i>=0; if(!own&&nm===told&&!end) return;
+    if(own) asked.splice(0,i+1); else if(nm!==told) asked=asked.filter(a=>Date.now()-a.at<1500); const l=asked[asked.length-1], start=!told; S.to=l?l.nm:""; if(end) S.stale=false;
+    if(end&&S.studio&&l&&!l.again){ l.again=true; ask("SetCurrentProgramScene",{sceneName:l.nm}).catch(()=>{}); }      // in Studio Mode OBS says yes and does nothing while it is still going to another
+    if(nm===told){ say(); return; } S.cur=told=nm; S.at=Date.now(); S.items=[]; S.got=false; say(); later("items",items); if(S.st==="ok"&&!start) tell("scene",nm,own); }
+  const part=(sc)=>sc===S.cur||S.items.some(i=>i.group&&i.name===sc);
   function heard(t,d){
-    if(t==="CurrentProgramSceneChanged"){ const nm=String(d.sceneName||""); if(nm===told) return; S.cur=told=nm; const at=mine.get(nm), own=!!at&&Date.now()-at<6000; mine.delete(nm); S.items=[]; say(); later("items",items); if(S.st==="ok") try{ on.scene(nm,own); }catch(x){ console.error("[obs]",x); } }
+    if(t==="CurrentProgramSceneChanged") arrived(String(d.sceneName||""),true);
+    else if(t==="SceneTransitionStarted"){ if(S.studio) return; const k=++look; get("GetCurrentProgramScene").then(r=>{ if(r&&k===look&&!S.studio) arrived(String(r.currentProgramSceneName||r.sceneName||""),false); }); }
     else if(t==="CurrentPreviewSceneChanged"){ S.pv=S.studio?String(d.sceneName||""):""; say(); }
     else if(t==="StudioModeStateChanged"||t==="SceneListChanged"||t==="SceneCreated"||t==="SceneRemoved"||t==="CurrentSceneCollectionChanged") later("scenes",()=>{ scenes(); page(); });
-    else if(t==="SceneNameChanged"){ const i=S.scenes.indexOf(d.oldSceneName); if(i>=0) S.scenes[i]=String(d.sceneName); if(S.cur===d.oldSceneName) S.cur=told=String(d.sceneName); if(S.pv===d.oldSceneName) S.pv=String(d.sceneName); if(on.renamed) on.renamed(String(d.oldSceneName),String(d.sceneName)); say(); }
-    else if(t==="SceneItemEnableStateChanged"){ const x=d.sceneName===S.cur&&S.items.find(i=>i.id===d.sceneItemId); if(x){ x.on=!!d.sceneItemEnabled; say(); } }
-    else if(/^SceneItem(Created|Removed|ListReindexed)$/.test(t)){ if(d.sceneName===S.cur) later("items",items); }
-    else if(/^Input(Created|Removed|NameChanged|SettingsChanged)$/.test(t)){ later("page",page); if(t==="InputNameChanged") later("items",items); }
-    else if(t==="StreamStateChanged"||t==="RecordStateChanged") outs(); }
-  const go=(name)=>{ if(S.scenes.indexOf(name)<0) return Promise.reject(new Error("OBS has no scene called \u201c"+name+"\u201d")); if(name===S.cur) return Promise.resolve(); mine.set(name,Date.now()); return ask("SetCurrentProgramScene",{sceneName:name}); };
-  // a source of a scene (the one on air when no scene is given), shown or hidden
-  async function show(name,yes,scene){ const sc=scene||S.cur, r=await ask("GetSceneItemList",{sceneName:sc}), l=(r.sceneItems||[]).filter(x=>x.sourceName===name); if(!l.length) throw new Error("\u201c"+sc+"\u201d has no source called \u201c"+name+"\u201d");
-    for(const x of l) await ask("SetSceneItemEnabled",{sceneName:sc,sceneItemId:x.sceneItemId,sceneItemEnabled:!!yes}); }
+    else if(t==="SceneNameChanged"){ const a=String(d.oldSceneName), b=String(d.sceneName), i=S.scenes.indexOf(a); if(i>=0) S.scenes[i]=b; if(S.cur===a) S.cur=told=b; if(S.pv===a) S.pv=b; if(S.to===a) S.to=b; asked.forEach(x=>{ if(x.nm===a) x.nm=b; }); S.items.forEach(x=>{ if(x.sc===a) x.sc=b; if(x.name===a) x.name=b; }); tell("renamed",a,b,false); say(); }
+    else if(t==="SceneItemEnableStateChanged"){ const x=S.items.find(i=>i.sc===d.sceneName&&i.id===d.sceneItemId); if(x){ x.on=!!d.sceneItemEnabled; S.items.forEach(i=>{ const g=i.sc===S.cur?null:S.items.find(y=>y.group&&y.name===i.sc); i.up=i.on&&(!g||g.on); }); if(S.studio) S.stale=true; say(); } }
+    else if(/^SceneItem(Created|Removed|ListReindexed)$/.test(t)){ if(part(d.sceneName)){ if(S.studio) S.stale=true; later("items",items); } }
+    else if(/^Input(Created|Removed|NameChanged|SettingsChanged)$/.test(t)){ if(t==="InputSettingsChanged"&&d.inputSettings&&d.inputSettings.url==null) return;      // a text source that counts down says so every second
+      later("page",page); if(t==="InputNameChanged"){ tell("renamed",String(d.oldInputName),String(d.inputName),true); later("items",items); } }
+    else if(t==="StreamStateChanged") output("stream",d);
+    else if(t==="RecordStateChanged") output("rec",d); }
+  // always asked, the scene on air too: OBS may be on its way to another one, and in Studio Mode this is what puts changes on air
+  const go=(name)=>{ if(S.scenes.indexOf(name)<0) return Promise.reject(new Error("OBS has no scene called \u201c"+name+"\u201d")); if(name!==S.cur||asked.length||S.studio){ mark(name); tell("asked",name); say(); }
+    return ask("SetCurrentProgramScene",{sceneName:name}).catch(x=>{ asked=asked.filter(a=>a.nm!==name); S.to=asked.length?asked[asked.length-1].nm:""; say(); throw x; }); };
+  // a source of a scene (the one on air when no scene is given), shown or hidden, in its groups too
+  async function show(name,yes,scene){ const sc=scene||S.cur, l=(await inside(sc)).filter(x=>x.name===name); if(!l.length) throw new Error("\u201c"+sc+"\u201d has no source called \u201c"+name+"\u201d");
+    for(const x of l) await ask("SetSceneItemEnabled",{sceneName:x.sc,sceneItemId:x.id,sceneItemEnabled:!!yes}); return sc; }
   // the graphics in the scene that is on air: the source there is, or a new one, over everything and filling the picture
   async function addPage(url){ const sc=S.cur; let id;
     if(S.page) id=(await ask("CreateSceneItem",{sceneName:sc,sourceName:S.page.name})).sceneItemId;
     else { const l=await ask("GetInputList"), has=new Set((l.inputs||[]).map(x=>x.inputName).concat(S.scenes)); let nm="Lower Thirds", k=1; while(has.has(nm)) nm="Lower Thirds "+(++k);
       id=(await ask("CreateInput",{sceneName:sc,inputName:nm,inputKind:"browser_source",inputSettings:{url,width:1920,height:1080,shutdown:false,restart_when_active:false},sceneItemEnabled:true})).sceneItemId; }
     const v=await get("GetVideoSettings"); if(v&&id!=null) await get("SetSceneItemTransform",{sceneName:sc,sceneItemId:id,sceneItemTransform:{positionX:0,positionY:0,alignment:5,boundsType:"OBS_BOUNDS_SCALE_INNER",boundsAlignment:0,boundsWidth:v.baseWidth,boundsHeight:v.baseHeight}});
-    await Promise.all([page(),items()]); }
-  return {S,ask,go,show,addPage,refresh:()=>S.page?ask("PressInputPropertiesButton",{inputName:S.page.name,propertyName:"refreshnocache"}):Promise.reject(new Error("The graphics aren't in OBS yet")),
-    use(x){ set=x||null; wait=0; if(set) { S.st="off"; open(); } else { close(); to("off"); } }};
+    await Promise.all([page(),items()]); return sc; }
+  // for a macro: what is running when its turn comes, and a stop that is waited for
+  async function record(yes){ if(yes){ if(S.rec&&S.rec.paused) return ask("ResumeRecord").then(outs); if(!S.rec||S.busy.rec==="stop") return run("rec",true); return; }
+    if(!S.rec&&S.busy.rec!=="start") return; await run("rec",false); for(let k=0;k<30&&S.rec;k++) await wake(100); }
+  return {S,ask,go,show,turn,run,record,addPage,mark,refresh:()=>S.page?ask("PressInputPropertiesButton",{inputName:S.page.name,propertyName:"refreshnocache"}):Promise.reject(new Error("The graphics aren't in OBS yet")),
+    use(x){ set=x||null; wait=0; S.lost=null; if(set) { S.st="off"; open(); } else { close(); to("off"); } }};
 }
 const SH_OBSACTS=[["scene","Go to"],["show","Show"],["hide","Hide"],["rec","Start recording"],["recstop","Stop recording"]];
 const SH_STEPS=/^(clear|bg|audio|look|prop|msg|slide|timer|scr|obs)$/;
@@ -14548,7 +14585,7 @@ if(!isOutput){
   // The header pill says whether OBS is actually listening, not just whether this app's
   // server is up: the relay counts the outputs subscribed to it. Click it for the OBS card.
   // var, not let: renderPanels can paint the side tabs before this line has run.
-  var _relayOk=false, _obsState;          // _obsState: undefined until the first /status answer, null if it failed
+  var _relayOk=false, _obsSeen=null, _obsState;          // _obsState: undefined until the first /status answer, null if it failed
   function paintObsPill(){
     const pill=$("relayPill"), txt=$("relayTxt"); if(!pill||!txt) return;
     let k="",t,tip;
@@ -14586,7 +14623,7 @@ if(!isOutput){
   }
   function paintObsStatus(s,node){
     _obsState=SERVED?(s||null):undefined;
-    paintObsAlert(s); paintObsPill();
+    paintObsAlert(s); paintObsPill(); if(_obsSeen) _obsSeen();
     const n=node||$("obsStat"); if(!n)return;
     let k,head,sub;
     if(!SERVED){ k="warn"; head="File mode"; sub="Opened straight from disk, so OBS can't get live updates. Use the Standalone link at the foot of the page, or open the desktop app."; }
@@ -17467,10 +17504,10 @@ if(!isOutput){
     if(s.do==="msg"){ const up=shLive.msgs.indexOf(o.id)>=0; if(s.on&&!up){ if(!o.text.trim()) return "it has no words yet"; const g=shMsgGap(o); if(g) return "\u201c"+g+"\u201d hasn't been filled in"; } shToggleTop("msgs",o.id,s.on); return ""; }
     if(s.do==="timer"){ if(s.act==="pause") shTmPause(o); else if(s.act==="reset") shTmReset(o); else { if(s.act==="restart"&&o.kind!=="to") shTmSet(o,{r:1,f:Date.now(),b:0}); else shTmStart(o); } return ""; }
     if(s.do==="bg"){ shSendBg(s.media); return ""; }
-    if(s.do==="obs"){ if(shObs.S.st!=="ok") return shObsSet.on?"OBS isn't answering":"this computer isn't linked to OBS";
+    if(s.do==="obs"){ if(!shObsSet.on&&x.from&&shObsTold) return ""; if(!shObsSet.on) shObsTold=true;      // a computer that has no OBS says so once, not at every slide
+      if(shObs.S.st!=="ok") return shObsSet.on?"OBS isn't answering":"this computer isn't linked to OBS";
       if(s.act==="scene"&&shObs.S.scenes.indexOf(s.name)<0) return "OBS has no scene with that name";
-      if(s.act==="rec"&&shObs.S.rec||s.act==="recstop"&&!shObs.S.rec) return "";
-      shObsTry(s.act==="scene"?shObs.go(s.name):s.act==="rec"?shObs.ask("StartRecord"):s.act==="recstop"?shObs.ask("StopRecord"):shObs.show(s.name,s.act==="show",s.scene)); return ""; }
+      shObsStep(s); return ""; }
     if(s.do==="audio"){ if(s.act==="fade"){ const u=shAuNow(); if(u) shAuFade(u,SH_AUFADE); return ""; }
       const u=shAuNow(); if(u&&u.id===o.id&&!u.out){ if(u.a.paused) shAuHold(u); return ""; }      // already playing: it isn't begun again at every slide
       return shAuPlay(o); }
@@ -17563,6 +17600,7 @@ if(!isOutput){
     t._undo=!!opt.undo;
     if(opt.undo) t.append(el("button",{type:"button",class:"btn tiny",text:"Undo",title:"Put it back ("+(KEY_MAC?"\u2318":"Ctrl+")+"Z)",onclick:()=>shUndo(false)}));
     if(opt.back) t.append(el("button",{type:"button",class:"btn tiny",text:"Put it back",title:"Every screen as it was",onclick:()=>{ t.remove(); opt.back(); }}));
+    if(opt.act) t.append(el("button",{type:"button",class:"btn tiny",text:opt.act[0],title:opt.act[1]||"",onclick:()=>{ t.remove(); opt.act[2](); }}));
     if(opt.screens) t.append(el("button",{type:"button",class:"btn tiny",text:"Screens\u2026",title:"What each screen shows",onclick:()=>{ t.remove(); shScreensDialog(); }}));
     t.append(el("button",{type:"button",class:"sh-tx",title:"Close this message","aria-label":"Close this message",text:"\u00d7",onclick:()=>t.remove()}));
     mid.append(t);
@@ -19082,61 +19120,105 @@ if(!isOutput){
   /* ---- OBS: the link, its tab and its lights ----
      The address, the password and what each scene does belong to this computer: they are kept
      here (LS_OBS), never in Cloud sync. rules: {scene: macro id}, run when OBS goes to that scene
-     (not when this app sent it there). With the console open twice, one of them runs the rules. */
-  const LS_OBS="pplt.obs.v1", shObsSet=(()=>{ let x={}; try{ x=JSON.parse(localStorage.getItem(LS_OBS))||{}; }catch(e){} const r={}; Object.keys((x.rules&&typeof x.rules==="object")?x.rules:{}).forEach(k=>{ if(typeof x.rules[k]==="string") r[k]=x.rules[k]; });
-    return {on:x.on===true,host:shStr(x.host,120)||"127.0.0.1",port:x.port>0&&x.port<65536?Math.round(x.port):4455,pass:typeof x.pass==="string"?x.pass.slice(0,300):"",rules:r}; })();
-  const shObsSave=()=>{ try{ localStorage.setItem(LS_OBS,JSON.stringify(shObsSet)); }catch(e){} };
-  let shObsLead=true; if(navigator.locks&&SERVED){ shObsLead=false; navigator.locks.request("lt-obs-rules",()=>{ shObsLead=true; return new Promise(()=>{}); }).catch(()=>{ shObsLead=true; }); }
+     (not when this app sent it there). With the console open twice, one page that is linked runs
+     the rules (a browser lock), each knows what the other asked OBS for (shObsBC), and a change
+     made in one is read by the other before it writes its own. */
+  const LS_OBS="pplt.obs.v1", shObsRead=()=>{ let x={}; try{ x=JSON.parse(localStorage.getItem(LS_OBS))||{}; }catch(e){} const r={}; Object.keys((x.rules&&typeof x.rules==="object")?x.rules:{}).forEach(k=>{ if(typeof x.rules[k]==="string") r[k]=x.rules[k]; });
+    return {on:x.on===true,host:shStr(x.host,120)||"127.0.0.1",port:x.port>0&&x.port<65536?Math.round(x.port):4455,pass:typeof x.pass==="string"?x.pass.slice(0,300):"",rules:r}; }, shObsSet=shObsRead();
+  const shObsSave=(f)=>{ Object.assign(shObsSet,shObsRead()); f(shObsSet); try{ localStorage.setItem(LS_OBS,JSON.stringify(shObsSet)); }catch(e){} };
+  const shObsKey=()=>JSON.stringify([shObsSet.on,shObsSet.host,shObsSet.port,shObsSet.pass]);
+  window.addEventListener("storage",(e)=>{ if(e.key!==LS_OBS) return; const was=shObsKey(); Object.assign(shObsSet,shObsRead()); if(shObsKey()!==was) shObsStart(); shObsDraw(); });
+  let shObsLead=!(navigator.locks&&SERVED), shObsFree=null, shObsWait=null, shObsTold=false, shObsRuns=[], shObsRest=0, shObsPress=0, shObsDrawn="";
+  function shObsLock(on){ if(!(navigator.locks&&SERVED)) return;
+    if(!on){ const c=shObsWait; shObsWait=null; if(shObsFree) shObsFree(); if(c&&c.abort) c.abort(); return; } if(shObsFree||shObsWait) return;
+    const c=shObsWait=typeof AbortController==="function"?new AbortController():{};
+    navigator.locks.request("lt-obs-rules",c.signal?{signal:c.signal}:{},()=>{ if(shObsWait!==c) return; shObsWait=null; shObsLead=true; return new Promise(r=>{ shObsFree=()=>{ shObsFree=null; shObsLead=false; r(); }; }); }).catch(()=>{ if(shObsWait===c){ shObsWait=null; shObsLead=true; } }); }
+  const shObsBC=typeof BroadcastChannel==="function"&&SERVED?new BroadcastChannel("lt-obs"):null; if(shObsBC) shObsBC.onmessage=(e)=>{ if(e.data&&typeof e.data.scene==="string") shObs.mark(e.data.scene); };
   const shObsTry=(p)=>p.catch(e=>{ shToast("OBS: "+String((e&&e.message)||e).replace(/\.?$/,"."),{warn:true}); return false; });
-  const shObs=createOBS({ours:(u)=>{ try{ const a=new URL(u), b=new URL(relayURL()), me=(h)=>/^(localhost|127\.0\.0\.1)$/.test(h); return a.pathname===b.pathname&&a.port===b.port&&(a.hostname===b.hostname||me(a.hostname)&&me(b.hostname))&&!a.searchParams.get("screen"); }catch(e){ return false; } },
-    change:()=>{ shObsLamp(); shObsDraw(); },
-    scene:(name,mine)=>{ if(mine||remote||!shObsLead) return; const m=shMacById(shObsSet.rules[name]); if(m) shMacRun(m); },
-    renamed:(a,b)=>{ if(shObsSet.rules[a]){ shObsSet.rules[b]=shObsSet.rules[a]; delete shObsSet.rules[a]; shObsSave(); } }});
-  function shObsUse(){ shObsSave(); shObs.use(shObsSet.on?{host:shObsSet.host,port:shObsSet.port,pass:shObsSet.pass}:null); }
+  const shObsAway=()=>!/^(localhost|127\.0\.0\.1)$/i.test(shObsSet.host);      // OBS on another computer: this app's address means nothing there
+  const shObs=createOBS({ours:(u)=>{ if(shObsAway()) return false; try{ const a=new URL(u), b=new URL(relayURL()), me=(h)=>/^(localhost|127\.0\.0\.1)$/.test(h); return a.pathname===b.pathname&&a.port===b.port&&(a.hostname===b.hostname||me(a.hostname)&&me(b.hostname))&&!a.searchParams.get("screen"); }catch(e){ return false; } },
+    change:(S)=>{ shObsLock(S.st==="ok"); shObsLamp(); shObsDraw(); },
+    asked:(name)=>{ if(shObsBC) shObsBC.postMessage({scene:name}); },
+    scene:(name,mine)=>{ if(mine||!shObsLead) return; const m=shMacById(shObsSet.rules[name]), t=Date.now(); if(!m||t<shObsRest) return;
+      if(remote){ shToast("OBS went to \u201c"+name+"\u201d, but \u201c"+m.name+"\u201d wasn't run: this is another computer's tab.",{warn:true}); return; }
+      shObsRuns=shObsRuns.filter(x=>t-x<5000); shObsRuns.push(t); if(shObsRuns.length>4){ shObsRuns=[]; shObsRest=t+30000; shToast("OBS keeps changing scenes, back and forth, so scenes don't run macros for the next 30 seconds. Is another computer linked to the same OBS?",{warn:true}); return; }      // two computers with opposite rules would never stop
+      shMacRun(m); },
+    // renamed in OBS: what names it here follows
+    renamed:(a,b,src)=>{ if(a===b) return; if(!src&&shObsSet.rules[a]) shObsSave(x=>{ if(x.rules[a]){ x.rules[b]=x.rules[a]; delete x.rules[a]; } }); if(!shObsLead||remote) return; let n=0;
+      shDoc.macros.forEach(m=>{ let hit=false; m.steps.forEach(s=>{ if(s.do!=="obs") return; if(!src&&s.scene===a){ s.scene=b; hit=true; } if(s.name===a&&(src?s.act!=="scene":true)){ s.name=b; hit=true; } }); if(hit) n++; });
+      if(n){ shSave(); if(viewMode==="shows"&&shUI.insp==="macros") shRenderRight(); shToast("\u201c"+a+"\u201d is called \u201c"+b+"\u201d in OBS now. "+(n===1?"The macro that uses it follows.":n+" macros that use it follow.")); } },
+    ended:(k)=>shToast(k==="stream"?"The stream has stopped. That wasn't done from here: look at OBS.":"OBS has stopped recording. That wasn't done from here: look at OBS.",{warn:true}),
+    failed:(k,start,late)=>shToast(start?late?"OBS hasn't started "+(k==="stream"?"the stream":"recording")+" yet. Look at OBS: it may be asking something there.":"OBS couldn't start "+(k==="stream"?"the stream":"recording")+". Look at OBS: it says why.":"OBS hasn't stopped "+(k==="stream"?"the stream":"recording")+" yet. Look at OBS.",{warn:true})});
+  function shObsStart(){ shObs.use(shObsSet.on?{host:shObsSet.host,port:shObsSet.port,pass:shObsSet.pass}:null); }
+  function shObsUse(x){ shObsSave(s=>Object.assign(s,x)); shObsStart(); }
   function shObsOpen(){ if(viewMode!=="shows") setView("shows"); shUI.insp="obs"; shSaveUI(); shRenderRight(); }
   const shObsTime=(o)=>{ const s=Math.max(0,Math.floor((o.paused?o.at:Date.now()-o.t0)/1000)), z=(n)=>String(n).padStart(2,"0"); return Math.floor(s/3600)+":"+z(Math.floor(s/60)%60)+":"+z(s%60); };
   // the header: a light while OBS streams or records, from any page of the app
-  function shObsLamp(){ const b=$("obsLive"); if(!b) return; const S=shObs.S, s=S.stream, r=S.rec, bad=s&&(s.back||s.lost>=2); b.style.display=s||r?"":"none"; if(!s&&!r) return;
+  function shObsLamp(){ const b=$("obsLive"); if(!b) return; const S=shObs.S, s=S.stream, r=S.rec, l=S.lost, bad=s&&(s.back||s.lost>=2); b.style.display=s||r||l?"":"none"; if(!s&&!r&&!l) return;
+    if(l&&!s&&!r){ b.className="relaypill obslive lostl"; $("obsLiveTxt").textContent="OBS LINK LOST"; b.title="OBS was "+(l.stream?l.rec?"streaming and recording":"streaming":"recording")+" when it stopped answering, and may still be. Look at OBS. This keeps trying. Click for the OBS tab."; return; }
     b.className="relaypill obslive"+(s?" live":"")+(bad?" bad":""); $("obsLiveTxt").textContent=(s?(s.back?"RECONNECTING":"LIVE "+shObsTime(s)):"")+(s&&r?"  \u00b7  ":"")+(r?(r.paused?"REC PAUSED":"REC"+(s?"":" "+shObsTime(r))):"");
     b.title=(s?"OBS is streaming."+(s.back?" It lost the connection and is trying to get it back.":s.lost>=2?" "+s.lost+"% of the picture isn't getting through: the internet here is too slow just now.":""):"")+(r?(s?" ":"")+(r.paused?"The recording is paused.":"OBS is recording, "+shObsTime(r)+" so far."):"")+" Click for the OBS tab."; }
   setInterval(()=>{ shObsLamp(); [["shObsLive","stream"],["shObsRec","rec"]].forEach(([id,k])=>{ const t=document.querySelector("#"+id+" .tm"), o=shObs.S[k]; if(t&&o) t.textContent=shObsTime(o); }); },1000);
-  let shObsT=0; function shObsDraw(){ clearTimeout(shObsT); shObsT=setTimeout(()=>{ if(viewMode!=="shows"||shUI.insp!=="obs"||!$("shObsBox")) return; const a=document.activeElement; if(a&&a.closest&&a.closest("#shObsBox")&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&shObs.S.st!=="ok") { shObsSay(); return; } shRenderRight(); },30); }
+  // while the address and the password are on the page it isn't drawn again: a try that fails must not take what is being typed
+  let shObsT=0; function shObsDraw(){ clearTimeout(shObsT); shObsT=setTimeout(()=>{ if(viewMode!=="shows"||shUI.insp!=="obs"||!$("shObsBox")) return; if(shObs.S.st!=="ok"&&$("shObsGo")&&!!$("shObsStop")===shObsSet.on){ shObsSay(); return; } shRenderRight(); },30); }
   const SH_OBSSAY={trying:["","Looking for OBS\u2026"],none:["warn","OBS isn't answering. Is it open, and is its WebSocket server switched on? This keeps trying."],pass:["warn","OBS wants its password. Copy it from Show Connect Info in OBS, put it above and press Link."],old:["warn","This OBS is too old for the link. It needs OBS 28 or later."]};
-  function shObsSay(){ const n=$("shObsSay"); if(!n) return; const x=shObsSet.on&&SH_OBSSAY[shObs.S.st]; n.className="hint"+(x&&x[0]?" "+x[0]:""); n.textContent=x?x[1]:""; }
-  function shObsAskLive(on){ const d=shDialog(on?"Start streaming?":"End the stream?",[el("p",{class:"hint",text:on?"OBS starts sending \u201c"+shObs.S.cur+"\u201d to the service set up in it. People can see it right away.":"Everyone watching loses the picture."})],
-    [["Cancel",()=>d.close()],[on?"Start streaming":"End the stream",()=>{ d.close(); shObsTry(shObs.ask(on?"StartStream":"StopStream")); },on?"primary":"danger"]]); }
-  const shObsAdd=()=>shObsTry(shObs.addPage(relayURL()).then(()=>shToast("The graphics are in \u201c"+shObs.S.cur+"\u201d now."))), shObsFresh=()=>shObsTry(shObs.refresh().then(()=>shToast("OBS is reloading the graphics.")));
+  function shObsSay(){ const n=$("shObsSay"); if(!n) return; const S=shObs.S, x=shObsSet.on&&(S.opening?["","OBS is still opening. This links by itself as soon as it is ready."]:SH_OBSSAY[S.st]); n.className="hint"+(x&&x[0]?" "+x[0]:""); n.textContent=x?x[1]+(S.lost&&S.st==="none"?" It was "+(S.lost.stream?"streaming":"recording")+" when the link was lost, and may still be.":""):""; }
+  let shObsQ=null; function shObsAskLive(on){ if(shObsQ&&shObsQ.box.isConnected) return; const d=shObsQ=shDialog(on?"Start streaming?":"End the stream?",[el("p",{class:"hint",text:on?"OBS starts sending \u201c"+shObs.S.cur+"\u201d to the service set up in it. People can see it right away.":"Everyone watching loses the picture."})],
+    [["Cancel",()=>d.close()],[on?"Start streaming":"End the stream",()=>{ d.close(); shObsTry(shObs.run("stream",on)); },on?"primary":"danger"]]); }
+  // a second press right after the first (a double click) is the same press
+  function shObsRec(){ const t=Date.now(); if(t-shObsPress<1500||shObs.S.busy.rec) return; shObsPress=t; shObsTry(shObs.run("rec",!shObs.S.rec)); }
+  // in Studio Mode a changed scene isn't on air until it is sent again: said, and offered, not done, since somebody may be in the middle of changing it
+  const shObsAgain=()=>shObsTry(shObs.go(shObs.S.cur)), SH_AGAIN=()=>["Send it again","Sends \u201c"+shObs.S.cur+"\u201d to OBS's Program again, with its changes",shObsAgain];
+  const shObsAdd=()=>shObsTry(shObs.addPage(relayURL()).then(sc=>shObs.S.studio?shToast("The graphics are in \u201c"+sc+"\u201d. OBS is in Studio Mode: they go on air when the scene is sent again.",{warn:true,act:SH_AGAIN()}):shToast("The graphics are in \u201c"+sc+"\u201d now."))), shObsFresh=()=>shObsTry(shObs.refresh().then(()=>shToast("OBS is reloading the graphics.")));
+  // one OBS step of a macro, after the one before it
+  function shObsStep(s){ shObsTry(shObs.turn(()=>s.act==="scene"?shObs.go(s.name):s.act==="rec"||s.act==="recstop"?shObs.record(s.act==="rec"):shObs.show(s.name,s.act==="show",s.scene).then(sc=>{ if(shObs.S.studio&&sc===shObs.S.cur) shObs.turn(()=>{ setTimeout(()=>{ if(shObs.S.studio&&shObs.S.stale&&!shObs.S.to&&sc===shObs.S.cur) shToast("OBS is in Studio Mode: \u201c"+s.name+"\u201d changes on air when \u201c"+sc+"\u201d is sent again.",{warn:true,act:SH_AGAIN()}); },300); }); }))); }
+  /* Are the graphics in the scene on air? "yes", "hidden" (there, not showing), "no", or "wait". A
+     scene can hold them inside another scene; then only the page itself knows, and what it said
+     has to be from after the scene changed. */
+  let shObsSeenAt=0; function shObsHere(){ const S=shObs.S; if(!S.got) return "wait"; const m=S.items.filter(i=>S.pages.indexOf(i.name)>=0); if(m.some(i=>i.up)) return "yes"; const n=S.items.some(i=>i.nest&&i.up);
+    if(n&&(shObsSeenAt<S.at+1000||!_obsState)) return "wait"; return n&&obsView(_obsState).st==="obs"?"yes":m.length?"hidden":"no"; }
+  _obsSeen=()=>{ shObsSeenAt=Date.now(); if($("shObsBox")&&shObs.S.st==="ok"&&shObsHere()!==shObsDrawn) shObsDraw(); };
   // what the bar at the top offers when OBS is linked but isn't showing the graphics
-  function shObsFix(){ const S=shObs.S; if(S.st!=="ok"||!S.cur) return null;
+  function shObsFix(){ const S=shObs.S; if(S.st!=="ok"||!S.cur||shObsAway()) return null;
     return S.page?{why:"\u201c"+S.page.name+"\u201d is in OBS, but its page isn't running.",label:"Reload it in OBS",title:"Presses Refresh on \u201c"+S.page.name+"\u201d",run:shObsFresh}:{why:"OBS is linked, but the graphics aren't in it yet.",label:"Add them to OBS",title:"Puts them over everything in \u201c"+S.cur+"\u201d",run:shObsAdd}; }
-  function shObsRule(sc){ return [{label:"Nothing",check:!shMacById(shObsSet.rules[sc]),run:()=>{ delete shObsSet.rules[sc]; shObsSave(); shRenderRight(); }}].concat(shDoc.macros.length?shDoc.macros.map(m=>({label:m.name,check:shObsSet.rules[sc]===m.id,run:()=>{ shObsSet.rules[sc]=m.id; shObsSave(); shRenderRight(); }})):[{label:"No macros yet",disabled:true}]); }
+  function shObsRule(sc){ const set=(id)=>{ shObsSave(x=>{ if(id) x.rules[sc]=id; else delete x.rules[sc]; }); shRenderRight(); };
+    return [{label:"Nothing",check:!shMacById(shObsSet.rules[sc]),run:()=>set("")}].concat(shDoc.macros.length?shDoc.macros.map(m=>({label:m.name,check:shObsSet.rules[sc]===m.id,run:()=>set(m.id)})):[{label:"No macros yet",disabled:true}]); }
   function shObsTab(box){
-    const S=shObs.S, w=el("div",{id:"shObsBox"}); box.append(w);
+    const S=shObs.S, w=el("div",{id:"shObsBox"}); box.append(w); shObsDrawn=shObsHere();
     if(!shObsSet.on||S.st!=="ok"){
       const pw=el("input",{type:"password",id:"shObsPass",value:shObsSet.pass,placeholder:"From OBS",title:"The password OBS shows. It stays on this computer.","aria-label":"Password",autocomplete:"off",spellcheck:"false"}), ho=el("input",{type:"text",id:"shObsHost",value:shObsSet.host==="127.0.0.1"?"This computer":shObsSet.host,title:"Where OBS runs. For another computer, its address as OBS shows it (Server IP).","aria-label":"Computer",autocomplete:"off",spellcheck:"false"}), po=el("input",{type:"text",inputmode:"numeric",id:"shObsPort",value:String(shObsSet.port),title:"Server Port in OBS; 4455 unless someone changed it","aria-label":"Port",autocomplete:"off"});
-      const go=()=>{ const h=ho.value.trim(); shObsSet.host=!h||/^(this computer|localhost)$/i.test(h)?"127.0.0.1":h.replace(/^wss?:\/\//i,"").replace(/[\/:].*$/,"").slice(0,120); shObsSet.port=+po.value>0&&+po.value<65536?Math.round(+po.value):4455; shObsSet.pass=pw.value.trim(); shObsSet.on=true; shObsUse(); shRenderRight(); };
+      const go=async()=>{ const h=ho.value.trim().replace(/^wss?:\/\//i,"").replace(/\/.*$/,""), m=/^([^:]+):(\d+)$/.exec(h), num=(v)=>+v>0&&+v<65536?Math.round(+v):4455, pass=pw.value.trim(), port=num(m&&(!+po.value||+po.value===shObsSet.port)?m[2]:po.value); let host=(m?m[1]:h.replace(/:.*$/,"")).slice(0,120);
+        if(!host||/^(this computer|localhost)$/i.test(host)) host="127.0.0.1"; else if(host!=="127.0.0.1"&&SERVED) try{ const r=await fetch(relayBase()+"/self?host="+encodeURIComponent(host),{cache:"no-store"}).then(r=>r.json()); if(r.self) host="127.0.0.1"; }catch(x){}      // OBS shows this computer's address on the network: it is still this computer
+        shObsUse({host,port,pass,on:true}); shRenderRight(); };
       [pw,ho,po].forEach(i=>{ i.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); go(); } }; });
       w.append(el("p",{class:"sh-obsh",text:"Link OBS and this app"}),el("p",{class:"hint",text:"Change scenes, start the stream and record from here, have a macro do it, or have a scene run a macro. Once, in OBS:"}),
         el("ol",{class:"sh-obsol"},[el("li",{text:"Open Tools, then WebSocket Server Settings."}),el("li",{text:"Tick Enable WebSocket server."}),el("li",{text:"Press Show Connect Info and copy the password."})]),
         fld("Password"),pw,el("div",{class:"sh-obsad"},[el("div",{},[fld("Computer"),ho]),el("div",{},[fld("Port"),po])]),
-        el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm primary",id:"shObsGo",text:"Link",title:"Connect to OBS now, and from now on by itself",onclick:go})].concat(shObsSet.on?[el("button",{type:"button",class:"btn sm ghost",id:"shObsStop",text:"Stop trying",title:"Leave OBS alone",onclick:()=>{ shObsSet.on=false; shObsUse(); shRenderRight(); }})]:[])),
+        el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm primary",id:"shObsGo",text:"Link",title:"Connect to OBS now, and from now on by itself",onclick:go})].concat(shObsSet.on?[el("button",{type:"button",class:"btn sm ghost",id:"shObsStop",text:"Stop trying",title:"Leave OBS alone",onclick:()=>{ shObsUse({on:false}); shRenderRight(); }})]:[])),
         el("p",{class:"hint",id:"shObsSay",role:"status"})); shObsSay(); return; }
-    const out=(id,on,k,start,stop,tip,fn)=>el("button",{type:"button",id,class:"btn sm sh-obso"+(on?" live":""),"aria-pressed":String(!!on),title:tip,onclick:fn},[el("i",{class:"dot"}),el("span",{text:on?stop:start}),on?el("span",{class:"tm",text:shObsTime(on)}):null]);
-    w.append(el("div",{class:"sh-obsos"},[out("shObsLive",S.stream,"stream","Go live","End stream",S.stream?"Stops the stream. It asks first.":"Starts the stream set up in OBS. It asks first.",()=>shObsAskLive(!S.stream)),out("shObsRec",S.rec,"rec","Record","Stop",S.rec?"Stops the recording; OBS saves it":"Records on the computer OBS runs on",()=>shObsTry(shObs.ask(S.rec?"StopRecord":"StartRecord")))]));
+    const out=(id,on,busy,start,stop,tip,fn)=>el("button",{type:"button",id,class:"btn sm sh-obso"+(on?" live":"")+(busy?" busy":""),"aria-pressed":String(!!on),title:tip,onclick:fn},[el("i",{class:"dot"}),el("span",{text:busy==="start"?"Starting\u2026":busy==="stop"?"Stopping\u2026":on?stop:start}),on&&!busy?el("span",{class:"tm",text:shObsTime(on)}):null]);
+    w.append(el("div",{class:"sh-obsos"},[out("shObsLive",S.stream,S.busy.stream,"Go live","End stream",S.busy.stream?"OBS is on it":S.stream?"Stops the stream. It asks first.":"Starts the stream set up in OBS. It asks first.",()=>{ if(!S.busy.stream) shObsAskLive(!S.stream); }),out("shObsRec",S.rec,S.busy.rec,"Record","Stop",S.busy.rec?"OBS is on it":S.rec?"Stops the recording; OBS saves it":"Records on the computer OBS runs on",shObsRec)]));
     if(S.stream&&(S.stream.back||S.stream.lost>=2)) w.append(el("p",{class:"hint warn",text:S.stream.back?"OBS lost the stream and is trying to get it back.":S.stream.lost+"% of the picture isn't getting through. The internet here is too slow just now."}));
-    const here=!!S.page&&S.items.some(i=>i.name===S.page.name)||!!_obsState&&obsView(_obsState).st==="obs";      // the page itself says when it is on air, inside another scene as well
-    if(SERVED&&S.cur&&!here) w.append(el("div",{class:"sh-obsadd"},[el("span",{text:S.page?"This scene doesn't have the graphics in it.":"OBS doesn't have the graphics yet."}),el("button",{type:"button",class:"btn sm primary",id:"shObsAdd",text:"Add them",title:"Puts "+(S.page?"\u201c"+S.page.name+"\u201d":"a Browser source with this app's address")+" over everything in \u201c"+S.cur+"\u201d",onclick:(e)=>{ const b=e.currentTarget; b.disabled=true; shObsAdd().then(()=>{ b.disabled=false; }); }})]));
+    if(S.studio&&S.stale) w.append(el("div",{class:"sh-obsadd",id:"shObsStale"},[el("span",{text:"OBS is in Studio Mode: what changed in \u201c"+S.cur+"\u201d goes on air when it is sent again."}),el("button",{type:"button",class:"btn sm primary",id:"shObsAgain",text:"Send it again",title:SH_AGAIN()[1],onclick:shObsAgain})]));
+    const at=shObsHere(), mine=S.items.find(i=>S.pages.indexOf(i.name)>=0);
+    if(SERVED&&S.cur&&!shObsAway()&&(at==="no"||at==="hidden")) w.append(el("div",{class:"sh-obsadd"},[el("span",{text:at==="hidden"?"The graphics are in this scene, but hidden.":S.page?"This scene doesn't have the graphics in it.":"OBS doesn't have the graphics yet."}),
+      at==="hidden"?el("button",{type:"button",class:"btn sm primary",id:"shObsUnhide",text:"Show them",title:"Shows \u201c"+mine.name+"\u201d in \u201c"+S.cur+"\u201d",onclick:()=>shObsTry((async()=>{ const g=mine.sc!==S.cur&&S.items.find(i=>i.group&&i.name===mine.sc); if(g&&!g.on) await shObs.show(g.name,true); if(!mine.on) await shObs.show(mine.name,true); })())})
+      :el("button",{type:"button",class:"btn sm primary",id:"shObsAdd",text:"Add them",title:"Puts "+(S.page?"\u201c"+S.page.name+"\u201d":"a Browser source with this app's address")+" over everything in \u201c"+S.cur+"\u201d",onclick:(e)=>{ const b=e.currentTarget; b.disabled=true; shObsAdd().then(()=>{ b.disabled=false; }); }})]));
+    if(shObsAway()) w.append(el("p",{class:"hint",id:"shObsAway",text:"This OBS is on another computer. To put graphics in it, run Lower Thirds Engine on that computer too."}));
     const g=el("div",{class:"sh-obss",id:"shObsScenes"}); w.append(fld("Scenes",S.studio?"Red is on air, green is OBS's preview":""),g);
-    S.scenes.forEach(sc=>{ const m=shMacById(shObsSet.rules[sc]), air=sc===S.cur, rule=()=>shObsRule(sc);
-      const b=el("button",{type:"button",class:"sh-obsc"+(air?" live":S.studio&&sc===S.pv?" pv":""),"data-scene":sc,"aria-pressed":String(air),title:(air?"On air in OBS":"Click to go to it")+(m?"\nWhen OBS goes to it: "+m.name:"")+"\nRight-click to have it run a macro",onclick:()=>shObsTry(shObs.go(sc))},[el("span",{class:"nm",text:sc}),m?el("span",{class:"mc",html:svg("macro")+"<span></span>"}):null]);
+    S.scenes.forEach((sc,k0)=>{ const m=shMacById(shObsSet.rules[sc]), air=sc===S.cur, rule=()=>shObsRule(sc);
+      const b=el("button",{type:"button",id:"shObsSc-"+k0,class:"sh-obsc"+(air?" live":S.studio&&sc===S.pv?" pv":"")+(sc===S.to?" going":""),"data-scene":sc,"aria-pressed":String(air),title:(sc===S.to?"OBS is on its way to it":air?"On air in OBS":"Click to go to it")+(m?"\nWhen OBS goes to it: "+m.name:"")+"\nRight-click to have it run a macro",onclick:()=>shObsTry(shObs.go(sc))},[el("span",{class:"nm",text:sc}),m?el("span",{class:"mc",html:shSvg("macro")+"<span></span>"}):null]);
       if(m) b.querySelector(".mc span").textContent=m.name;
       const k=shIb("more","When OBS goes to "+sc,(e)=>shMenuAt(k,[{heading:"When OBS goes to it, run"}].concat(rule())),"ed"), c=el("div",{class:"sh-obsw"},[b,k]);
       c.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{heading:"When OBS goes to it, run"}].concat(rule())); }; g.append(c); });
+    // a scene that runs a macro and isn't there: renamed while this wasn't linked, or part of another collection
+    Object.keys(shObsSet.rules).filter(sc=>S.scenes.indexOf(sc)<0&&shMacById(shObsSet.rules[sc])).forEach(sc=>{ const m=shMacById(shObsSet.rules[sc]), b=el("button",{type:"button",class:"btn tiny",text:"Change\u2026",title:"Give it to another scene, or forget it",onclick:()=>shMenuAt(b,[{heading:"Run \u201c"+m.name+"\u201d for"}].concat(S.scenes.map(x=>({label:x,run:()=>{ shObsSave(r=>{ r.rules[x]=r.rules[sc]; delete r.rules[sc]; }); shRenderRight(); }})),["-",{label:"Forget it",danger:true,run:()=>{ shObsSave(r=>{ delete r.rules[sc]; }); shRenderRight(); }}]))});
+      w.append(el("div",{class:"sh-obsadd","data-lost":sc},[el("span",{text:"\u201c"+sc+"\u201d runs \u201c"+m.name+"\u201d, but OBS has no scene with that name now."}),b])); });
     const l=el("div",{class:"sh-obsi",id:"shObsItems"}); w.append(fld("In this scene"),l);
-    S.items.forEach(i=>{ l.append(el("button",{type:"button",class:"sh-obsr"+(i.on?"":" off"),"data-item":String(i.id),"aria-pressed":String(i.on),title:i.on?"Showing. Click to hide it in OBS.":"Hidden. Click to show it in OBS.",onclick:()=>shObsTry(shObs.ask("SetSceneItemEnabled",{sceneName:S.cur,sceneItemId:i.id,sceneItemEnabled:!i.on})),html:svg(i.on?"eye":"eyeoff")},[el("span",{text:i.name})])); });
+    S.items.forEach(i=>{ l.append(el("button",{type:"button",id:"shObsIt-"+i.sc+"-"+i.id,class:"sh-obsr"+(i.on?"":" off")+(i.sc!==S.cur?" in":""),"data-item":String(i.id),"aria-pressed":String(i.on),title:(i.on?"Showing. Click to hide it in OBS.":"Hidden. Click to show it in OBS.")+(i.sc!==S.cur?" It is in the group \u201c"+i.sc+"\u201d.":""),onclick:()=>shObsTry(shObs.ask("SetSceneItemEnabled",{sceneName:i.sc,sceneItemId:i.id,sceneItemEnabled:!i.on})),html:svg(i.on?"eye":"eyeoff")},[el("span",{text:i.name})])); });
     if(!S.items.length) l.append(el("p",{class:"hint",text:"Nothing in it."}));
-    w.append(el("div",{class:"acts"},[S.page?el("button",{type:"button",class:"btn sm ghost",id:"shObsFresh",text:"Reload the graphics",title:"Reloads this app's page in OBS, as Refresh does there. What is up blinks once.",onclick:shObsFresh}):null,
-      el("button",{type:"button",class:"btn sm ghost",id:"shObsOff",text:"Unlink",title:"OBS "+S.ver+". Stops the link; nothing changes in OBS.",onclick:()=>{ shObsSet.on=false; shObsUse(); shRenderRight(); }})])); }
+    w.append(el("div",{class:"acts"},[S.page&&!shObsAway()?el("button",{type:"button",class:"btn sm ghost",id:"shObsFresh",text:"Reload the graphics",title:"Reloads this app's page in OBS, as Refresh does there. What is up blinks once.",onclick:shObsFresh}):null,
+      el("button",{type:"button",class:"btn sm ghost",id:"shObsOff",text:"Unlink",title:"OBS "+S.ver+". Stops the link; nothing changes in OBS.",onclick:()=>{ shObsUse({on:false}); shRenderRight(); }})])); }
 
   /* ---- looks: every saved look as a tile, by folder ----
      A click loads the look onto Preview and, unless clicks only go to Preview, takes it. The
@@ -19549,8 +19631,8 @@ if(!isOutput){
     const back=el("div",{class:"lt-ask",role:"dialog","aria-modal":"true","aria-label":title});
     const box=el("div",{class:"ask-box sh-dlg"+(opt.wide?" wide":"")});
     const foot=el("div",{class:"df"},[opt.note?el("span",{class:"note",text:opt.note}):null]);
-    let closed=false;
-    const close=()=>{ if(closed) return; closed=true; document.removeEventListener("keydown",onKey,true); try{ back.remove(); }catch(e){} if(opt.gone) opt.gone(); };
+    let closed=false; const had=document.activeElement;
+    const close=()=>{ if(closed) return; closed=true; document.removeEventListener("keydown",onKey,true); const f=document.activeElement, in_=!f||f===document.body||back.contains(f); try{ back.remove(); }catch(e){} if(in_&&had&&had.isConnected&&had!==document.body) try{ had.focus({preventScroll:true}); }catch(e){} if(opt.gone) opt.gone(); };
     (buttons||[]).forEach(([t,fn,cls,title])=>{ const b=el("button",{type:"button",class:"btn sm"+(cls?" "+cls:""),text:t,title:title||""}); b.onclick=()=>fn(b); foot.append(b); });
     function onKey(e){ if(e.key==="Escape"){ const top=[...document.querySelectorAll(".lt-ask")].pop(); if((top&&top!==back)||_ctx||document.querySelector(".sh-pop")) return;      // something is open over this: that one first
         e.preventDefault(); e.stopPropagation(); close(); if(opt.onClose) opt.onClose(); } }
@@ -19558,7 +19640,7 @@ if(!isOutput){
     back.onclick=(e)=>{ if(e.target===back&&down){ close(); if(opt.onClose) opt.onClose(); } };
     box.append(el("div",{class:"dh"},[el("span",{text:title}),el("span",{class:"sp"}),opt.head||null]),el("div",{class:"db"},body),foot);
     back.append(box); (document.getElementById("console-root")||document.body).append(back);
-    document.addEventListener("keydown",onKey,true);
+    document.addEventListener("keydown",onKey,true); box.tabIndex=-1; box.focus({preventScroll:true});      // the keyboard comes along: Enter would press again what opened this
     return {close,box,foot};
   }
 

@@ -69,11 +69,15 @@ very first setup, on Windows. They are done. Don't follow them.
   they carry (`ownLayers`). 1.41 and 1.42 don't know `source.part` and draw a designed verse's words
   more than once.
 - **1.44.0 is the first half of stage 7, the two-way OBS link** (`createOBS`, `shObs…` in `lt.html`): the
-  console's page talks to OBS's own remote control (obs-websocket 5, port 4455), so `relay.js` and the
-  shell are untouched. Everything about it stays on the computer (`pplt.obs.v1`), the password
+  console's page talks to OBS's own remote control (obs-websocket 5, port 4455), so the shell is
+  untouched and `relay.js` only answers whether an address is this computer's own (`/self`). Everything about it stays on the computer (`pplt.obs.v1`), the password
   included. Rules (a scene runs a macro) are run by one page only when the console is open twice (a
   browser lock), and never for a scene this app went to itself. `test/fake_obs.js` stands in for OBS:
-  `node test/fake_obs.js 4466` runs one a browser can link to. **It has not been tried against a real
+  `node test/fake_obs.js 4466` runs one a browser can link to. A review read OBS's own source and found
+  a dozen places where a simple stand-in had hidden a fault: OBS names a scene when its transition
+  *ends* (`arrived`, `S.to`), keeps a copy on air in Studio Mode (`S.stale`), answers before its scenes
+  are loaded (207), and says yes to a stream it then can't start (`run`, `output`). The stand-in does
+  all of that now; keep it that way. **It has not been tried against a real
   OBS yet**: never do that while a service is on.
 - **What is left**, one release each: phone control and wireless screens;
   PowerPoint, Planning Center and SongSelect; timelines, Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
