@@ -26,6 +26,96 @@ const url  = require("url");
 const { pipeline } = require("stream");
 const { createMediaBin } = require("./mediabin");
 
+/* ----- Bibles for Shows -------------------------------------------------------
+   Whole Bibles, one gzipped JSON file each (tools/build-bibles.js makes them). The list,
+   looks/bibles/index.json, ships with the app, and so do KJV and Reina-Valera 1909. The rest
+   are files of the GitHub release "bibles-1": one is downloaded when it is asked for, checked
+   against the size and hash in the list, and kept beside the Media bin, so it works with no
+   internet from then on. Nothing else is ever fetched, and no address comes from the page.
+     GET    /bibles        what there is, and which are here ("app", "here" or "")
+     GET    /bibles/<id>   that Bible
+     POST   /bibles/<id>   download it
+     DELETE /bibles/<id>   take a downloaded one off this computer                        */
+const BIBLES_URL = "https://github.com/mrlegacy29/lower-thirds-engine/releases/download/bibles-1/";
+const BIBLE_ID = /^[a-z0-9][a-z0-9-]{1,23}$/, BIBLE_MAX = 8 * 1024 * 1024;
+function createBibles(o) {
+  const base = o.url || BIBLES_URL, local = /^http:\/\/127\.0\.0\.1:\d+\//.test(base);   // (the tests' own server)
+  const shipped = (id) => path.join(o.packRoot, "looks", "bibles", id + ".json.gz");
+  const own = (id) => path.join(o.dir, id + ".json.gz");
+  const isFile = (f) => { try { return fs.statSync(f).isFile(); } catch (e) { return false; } };
+  const busy = new Map();            // id -> the download under way: asked for twice, it is fetched once
+  function index() {
+    try { const j = JSON.parse(fs.readFileSync(path.join(o.packRoot, "looks", "bibles", "index.json"), "utf8")); return Array.isArray(j.bibles) ? j.bibles.filter(b => b && BIBLE_ID.test(b.id)) : []; }
+    catch (e) { return []; }
+  }
+  const where = (id) => isFile(shipped(id)) ? "app" : isFile(own(id)) ? "here" : "";
+  const list = () => index().map(b => ({ id: b.id, short: b.short, name: b.name, lang: b.lang, language: b.language, books: b.books, license: b.license, attribution: b.attribution, source: b.source, size: b.size, have: where(b.id), busy: busy.has(b.id) }));
+  // GitHub answers with a redirect to its file store, so redirects are followed, over https only
+  function fetchFile(addr, max, hops) {
+    return new Promise((resolve, reject) => {
+      let t; try { t = new url.URL(addr); } catch (e) { return reject(new Error("bad address")); }
+      if (t.protocol !== "https:" && !(local && t.hostname === "127.0.0.1")) return reject(new Error("bad address"));
+      const mod = t.protocol === "https:" ? require("https") : http;
+      const rq = mod.get(t, { headers: { "User-Agent": "LowerThirdsEngine" }, timeout: 30000 }, (r) => {
+        if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) {
+          r.resume(); if (hops <= 0) return reject(new Error("too many redirects"));
+          return fetchFile(new url.URL(r.headers.location, t).href, max, hops - 1).then(resolve, reject);
+        }
+        if (r.statusCode !== 200) { r.resume(); return reject(new Error("the download page answered " + r.statusCode)); }
+        const parts = []; let n = 0;
+        r.on("data", (c) => { n += c.length; if (n > max) { rq.destroy(); return reject(new Error("the file is bigger than it should be")); } parts.push(c); });
+        r.on("end", () => r.complete ? resolve(Buffer.concat(parts)) : reject(new Error("the download was cut off")));
+        r.on("aborted", () => reject(new Error("the download was cut off"))); r.on("error", reject);
+      });
+      rq.on("timeout", () => rq.destroy(new Error("the download stopped answering")));
+      rq.on("error", (e) => reject(/ENOTFOUND|EAI_AGAIN|ENETUNREACH|ENETDOWN|EHOSTUNREACH/.test(e.code || "") ? new Error("no internet connection") : e));
+    });
+  }
+  function get(id) {
+    if (busy.has(id)) return busy.get(id);
+    const b = index().find(x => x.id === id);
+    if (!b) return Promise.reject(Object.assign(new Error("no such Bible"), { status: 404 }));
+    if (where(id)) return Promise.resolve({ ok: true, id, had: true });
+    const job = (async () => {
+      const buf = await fetchFile(base + id + ".json.gz", Math.min(BIBLE_MAX, b.size + 1), 5);
+      if (buf.length !== b.size || require("crypto").createHash("sha256").update(buf).digest("hex") !== b.sha256) throw new Error("the file that came isn't the right one");
+      await fs.promises.mkdir(o.dir, { recursive: true });
+      const tmp = path.join(o.dir, ".tmp-" + id + "-" + process.pid + "-" + Date.now());
+      try { await fs.promises.writeFile(tmp, buf); await fs.promises.rename(tmp, own(id)); }
+      catch (e) { await fs.promises.unlink(tmp).catch(() => {}); throw e.code === "ENOSPC" ? new Error("this computer's disk is full") : e; }
+      return { ok: true, id };
+    })();
+    busy.set(id, job); const done = () => busy.delete(id); job.then(done, done);
+    return job;
+  }
+  function handle(req, res, p, gate) {
+    if (p !== "/bibles" && p.indexOf("/bibles/") !== 0) return false;
+    const json = (code, obj) => { gate.cors(res, req); res.writeHead(code, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); return true; };
+    if (!gate.allowed(req)) { gate.deny(res, "cross-origin use of the Bibles"); return true; }
+    if (p === "/bibles") return req.method === "GET" ? json(200, { ok: true, bibles: list() }) : json(405, { ok: false, error: "GET only" });
+    const id = p.slice(8);
+    if (!BIBLE_ID.test(id)) return json(404, { ok: false, error: "no such Bible" });
+    if (req.method === "GET") {
+      const at = where(id); if (!at) return json(404, { ok: false, error: "not on this computer" });
+      fs.readFile(at === "app" ? shipped(id) : own(id), (err, buf) => {
+        if (err) return json(500, { ok: false, error: "couldn't read it: " + err.code });
+        gate.cors(res, req);
+        res.writeHead(200, { "Content-Type": "application/json", "Content-Encoding": "gzip", "Content-Length": buf.length, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-cache" });
+        res.end(buf);
+      });
+      return true;
+    }
+    if (req.method === "POST") { req.resume(); get(id).then(r => json(200, r), e => json(e.status || 502, { ok: false, error: String(e && e.message || e) })); return true; }
+    if (req.method === "DELETE") {
+      if (where(id) === "app") return json(409, { ok: false, error: "it is part of the app" });
+      fs.unlink(own(id), (e) => e && e.code !== "ENOENT" ? json(500, { ok: false, error: e.code }) : json(200, { ok: true, id }));
+      return true;
+    }
+    return json(405, { ok: false, error: "GET, POST or DELETE" });
+  }
+  return { handle, list, get, dir: o.dir };
+}
+
 /* Ceiling on a /config POST.
    This was 5,000,000 bytes and it was WRONG — not as a safety valve, but as a product
    decision. A look with a church logo and a background loop embedded as base64 goes past
@@ -154,6 +244,7 @@ function createServer(htmlFile, opts) {
   const PACK_ROOT   = path.dirname(htmlFile);
   // The Media bin's files (see mediabin.js). Created lazily, on the first /bin request.
   const bin = createMediaBin({ dir: opts.mediaDir, packRoot: PACK_ROOT, ffmpeg: opts.ffmpeg });
+  const bibles = createBibles({ packRoot: PACK_ROOT, dir: opts.biblesDir || path.join(path.dirname(bin.dir), "bibles"), url: opts.biblesUrl });
 
   // A short hash of the lt.html being served, recomputed only when the file changes.
   let _build = { key: "", id: "" };
@@ -680,6 +771,7 @@ function createServer(htmlFile, opts) {
        a zip, and moved to/from Cloud sync storage. Same gates as /media: no cross-site
        browser can load, write or drive it. */
     if (bin.handle(req, res, u, { cors, deny, read: proxyAllowed, write: proxyAllowed })) return;
+    if (bibles.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     /* ----- bundled packs ---------------------------------------------------------
        Seasonal packs ship inside the app: looks/<pack>/*.json (load straight into
        Preview) and overlays/<pack>/* (whole OBS scenes: frames, slates, snow). Serving
