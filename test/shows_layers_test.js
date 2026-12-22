@@ -198,7 +198,7 @@ const page = (ui, doc, o) => boot(Object.assign({ 'pplt.shows.v1': doc || DOC(),
   ok('...with Undo', (T.undo(), !T.doc().pres[0].groups[0].slides[1].bg));
   ok('dropped on a playlist it joins it as a cue', drag(media()[1], D.querySelector('[data-list="l1"]')) && (await sleep(20), (i => i.length === 3 && i[2].kind === 'media' && i[2].media.type === 'video')(T.doc().playlists[0].items)));
   tab('props'); ok('dropped on the Props tab it becomes a prop', drag(media()[2], D.querySelector('.sh-looks')) && (await sleep(20), (p => p.length === 3 && p[2].name === 'Church logo')(T.doc().props)));
-  click(all('.sh-binh .sh-ib')[0]); await sleep(20); ok('the x hides it, and it stays hidden', !$('shBin').classList.contains('open') && T.ui().bin === false);
+  click(all('.sh-binh .sh-ib').find(b => (b.getAttribute('title') || b.getAttribute('data-tip') || b.getAttribute('aria-label') || '').startsWith('Hide the media'))); await sleep(20); ok('the x hides it, and it stays hidden', !$('shBin').classList.contains('open') && T.ui().bin === false);
   W.close();
 
   /* ---- what the outputs are sent, and ProPresenter with the air ---- */
