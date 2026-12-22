@@ -1009,7 +1009,7 @@
   .shows{display:none}
   #console-root.shows-v .shows{grid-area:shows;display:grid;min-height:0;min-width:0;
     grid-template-columns:min(var(--shl,clamp(220px,17vw,280px)),34vw) minmax(0,1fr) min(var(--shr,clamp(320px,25vw,430px)),42vw);
-    grid-template-rows:auto auto minmax(0,1fr);background:var(--bg)}
+    grid-template-rows:auto auto minmax(0,1fr) auto;background:var(--bg)}
   .shows .sh-col{display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
   .sh-lib{background:var(--panel);border-right:1px solid #0E0E10}
   .sh-right{background:var(--panel);border-left:1px solid #0E0E10}
@@ -1131,7 +1131,7 @@
   .sh-bib .b3{flex:1 1 0;min-height:0;overflow:hidden auto;padding:2px 14px 24px;background:var(--bg);border-top:1px solid #0E0E10}
   .sh-bib h4,.sh-dlg .bl h4{margin:14px 0 7px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
   .sh-bib .rc{display:flex;flex-wrap:wrap;gap:6px}
-  .sh-bib .bk,.sh-bib .ch{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:6px} .sh-bib .ch{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));padding-top:12px}
+  .sh-bib .bk,.sh-bib .ch{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px} .sh-bib .ch{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));padding-top:12px}
   .sh-bib .bk button,.sh-bib .ch button{min-height:34px;padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--ink);font-size:13px;font-weight:550;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-bib .ch button{min-height:42px;font-size:15px;text-align:center;font-variant-numeric:tabular-nums}
   .sh-bib .bk button:hover,.sh-bib .ch button:hover{background:var(--panel3);border-color:var(--line2)} .sh-bib .bk button.on,.sh-bib .ch button.on{background:var(--selbg);border-color:var(--pvline);color:#fff}
   .sh-bib .fh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:0 -14px 6px;padding:8px 14px;background:var(--bg);font-size:13px;border-bottom:1px solid var(--line)} .sh-bib .fh .sp{flex:1} .sh-bib .fh select{width:auto;max-width:170px;height:28px;font-size:12px}
@@ -1225,7 +1225,10 @@
   .sh-tl{position:absolute;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font:600 48px/1.2 var(--ui)}
 
   .sh-tile.drag-bg{outline:2px solid var(--accent);outline-offset:2px}
-  .sh-bin{display:none;position:relative;flex:none;height:min(var(--shb,212px),65%);flex-direction:column;min-height:120px;background:var(--panel)}
+  /* the update notice the app draws at the top: put away, its shadow does not show under the window's edge */
+  #lt-upd:not(.show){visibility:hidden;transition:transform .35s cubic-bezier(.2,.9,.3,1),visibility 0s .35s}
+  /* the media: a row of its own under all three columns, the whole width of the page */
+  .sh-bin{display:none;position:relative;grid-column:1/-1;min-width:0;height:min(var(--shb,212px),55vh,max(120px,100vh - 460px));flex-direction:column;min-height:120px;background:var(--panel);container-type:inline-size}
   .sh-bin.open{display:flex}
   .sh-binh{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;white-space:nowrap} .sh-binh b{font-size:12.5px} .sh-binh .sp{flex:1}
   .sh-binh input[type=text]{width:170px;min-width:70px;flex:0 1 170px;height:28px;font-size:12.5px} .sh-binh select{display:none;width:auto;max-width:150px;height:28px;font-size:12px}
@@ -1293,7 +1296,7 @@
   .sh-cl.up{background:#5B1F1C;border-color:#A63A33;color:#fff}
   .sh-cl.up:hover{background:#7A2823}
   /* on a screen with the room, the editor scrolls under Program instead of taking it away */
-  @media (min-height:700px){ .shows:not(.pv) .sh-right{overflow:hidden} .shows:not(.pv) .sh-insp{flex:1;min-height:0;overflow:hidden auto} }
+  @media (min-height:700px){ .shows:not(.pv) .sh-insp{flex:1 0 170px;min-height:0;height:170px;overflow:hidden auto} }
   .sh-mons .mons{display:flex;flex-direction:column;gap:12px}
   .sh-mons .monitor{max-width:none!important}
   .sh-mons .transbar{margin-top:10px}
@@ -18589,10 +18592,11 @@ if(!isOutput){
       el("div",{class:"sh-top",id:"shTop"}),
       el("div",{class:"sh-msgs",id:"shMsgs"}),
       el("div",{class:"sh-col sh-lib",id:"shLib"}),
-      el("div",{class:"sh-col sh-mid"},[el("div",{class:"sh-bib",id:"shBib"}),el("div",{class:"sh-grid",id:"shGrid"}),el("div",{class:"sh-tln",id:"shTlBox",role:"group","aria-label":"Timeline"}),el("div",{class:"sh-bin",id:"shBin"}),el("div",{class:"sh-run",id:"shRun"})]),
+      el("div",{class:"sh-col sh-mid"},[el("div",{class:"sh-bib",id:"shBib"}),el("div",{class:"sh-grid",id:"shGrid"}),el("div",{class:"sh-tln",id:"shTlBox",role:"group","aria-label":"Timeline"}),el("div",{class:"sh-run",id:"shRun"})]),
       el("div",{class:"sh-col sh-right"},[v("l","Drag to make this column wider or narrower; double-click puts it back","wr",300,640,-1),
         el("div",{class:"sh-prog"},[el("div",{class:"sh-mons",id:"shMons"}),el("div",{class:"sh-clr",id:"shClr",role:"group","aria-label":"Clear"})]),
-        el("div",{id:"shNext"}),el("div",{class:"sh-insp",id:"shInsp"})]));
+        el("div",{id:"shNext"}),el("div",{class:"sh-insp",id:"shInsp"})]),
+      el("div",{class:"sh-bin",id:"shBin"}));
     shRenderTop(); shRenderClr(); shLayout(); shRenderBin();
     $("shLib").append(v("r","Drag to make this column wider or narrower; double-click puts it back","wl",200,480,1));
     if(typeof ResizeObserver==="function") try{ new ResizeObserver(()=>shFit()).observe($("shGrid")); new ResizeObserver(()=>shLooksFit()).observe($("shInsp")); }catch(e){}
@@ -18996,7 +19000,7 @@ if(!isOutput){
     const box=$("shBin"), tb=$("shMediaBtn"), open=shBinOpen(); if(tb){ tb.classList.toggle("on",open); tb.setAttribute("aria-pressed",String(open)); }
     if(!box) return; box.classList.toggle("open",open); box.innerHTML=""; if(!open) return;
     const bar=el("div",{class:"sh-hsplit",role:"separator","aria-orientation":"horizontal",title:"Drag to give the media more or less room; double-click puts it back"});
-    shSplit(bar,"y",()=>box.getBoundingClientRect().height,(was,d)=>{ const most=box.parentNode.getBoundingClientRect().height*.65; shUI.hb=Math.round(Math.max(120,Math.min(most||600,was-d))); shLayout(); },()=>{ shUI.hb=0; shLayout(); });
+    shSplit(bar,"y",()=>box.getBoundingClientRect().height,(was,d)=>{ const H=window.innerHeight, most=Math.min(H*.55,Math.max(120,H-460)); shUI.hb=Math.round(Math.max(120,Math.min(most||600,was-d))); shLayout(); },()=>{ shUI.hb=0; shLayout(); });
     const file=el("input",{type:"file",multiple:"",accept:"image/*,video/*,.mov,.webm",style:"display:none",id:"shBinFile"}); file.onchange=()=>{ const fs=[...(file.files||[])]; file.value=""; binImport(fs,shBinFolder()).then(showsBin); };
     const q=el("input",{type:"text",id:"shBinQ",value:shBinQ.q,placeholder:"Search media",title:"Show the pictures and videos whose name, or folder, has these letters","aria-label":"Search media"}); q.oninput=()=>{ shBinQ.q=q.value; shBinGrid(); };
     const kinds=el("div",{class:"seg",id:"shBinKinds",role:"group","aria-label":"Which media"},[["","All"],["image","Pictures"],["video","Videos"]].map(([k,t])=>el("button",{type:"button",class:(shUI.binKind||"")===k?"on":"","aria-pressed":String((shUI.binKind||"")===k),text:t,onclick:(e)=>{ shUI.binKind=k; shSaveUI(); kinds.querySelectorAll("button").forEach(b=>{ const on=b===e.currentTarget; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); }); shBinGrid(); }})));

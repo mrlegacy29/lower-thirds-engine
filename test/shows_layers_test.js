@@ -178,6 +178,7 @@ const page = (ui, doc, o) => boot(Object.assign({ 'pplt.shows.v1': doc || DOC(),
   click($('shMediaBtn')); await sleep(160);
   const media = () => all('#shBinGrid .sh-m'), names = () => media().map(b => b.querySelector('.nm').textContent).join('|');
   ok('Media opens it, newest first', $('shBin').classList.contains('open') && $('shMediaBtn').classList.contains('on') && names() === 'Blue sky|Snow loop|Church logo|Far away', names());
+  ok('...along the foot of the whole page, under all three columns', $('shBin').parentNode === $('showsRoot') && $('showsRoot').lastElementChild === $('shBin') && /\.sh-bin\{[^}]*grid-column:1\/-1/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'lt.html'), 'utf8')));
   ok('...with the bin\'s folders beside it, one inside the other', all('#shBinSide .sh-row').map(r => r.querySelector('.nm').textContent).join('|') === 'All media|Favorites|Live inputs|Christmas|Loops');
   click(all('#shBinSide .sh-row')[3]); ok('a folder shows what is in it and in the folders inside', names() === 'Snow loop');
   click(all('#shBinSide .sh-row')[1]); ok('Favorites', names() === 'Church logo');

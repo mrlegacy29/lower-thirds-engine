@@ -179,6 +179,11 @@ very first setup, on Windows. They are done. Don't follow them.
   banner back, and on a Mac names a version whose `.dmg` isn't there yet. Releases also build the Mac app on
   an Intel Mac (`build-mac-intel`), used only when no Apple Silicon Mac was free (`cancelled`), never when
   the app failed on one.
+- **1.53.2: the media drawer is the whole width of Shows** (`#shBin` is the last child of `#showsRoot`, a grid
+  row of its own under the three columns; it was inside the middle one). Its height is capped by the window
+  (`100vh - 460px`), in the stylesheet and where it is dragged, so the slides always keep room. The update
+  notice's shadow no longer shows at the top edge while it is put away (`#lt-upd:not(.show)`, in lt.html, so
+  it needs no new app).
 - **The nine stages of the Shows rebuild are done.** ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of
