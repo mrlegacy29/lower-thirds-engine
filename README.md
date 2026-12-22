@@ -1030,6 +1030,21 @@ you like.
 - Made something good on a slide? In the slide editor, **Use on... > Add it to a theme** keeps the design as one of the
   theme's slides, and **Make it a theme** starts a new theme with it.
 
+### Stage layouts: what the people on the platform see
+
+A stage screen starts with a ready-made layout: Singers, Speaker or Timer only. You can also **make your own**.
+
+- In the **Stage** tab (or **Screens**), every layout is a picture. Click one and the stage has it.
+- **Change this layout** makes one of your own from it and opens it in the slide editor. **New layout** starts with an
+  empty one, or from Singers, Speaker or Timer only.
+- In the editor, **Stage** adds the pieces: the words now, the words next, the notes, **a picture of the slide that is
+  up**, **a picture of the next slide**, the song and the group, the next group, the next item in the playlist, the time,
+  the timer in the toolbar, the time left in the video, and your message. Move them, and change their size and color.
+- The stage keeps the old layout while you work, and gets the new one when you press **Done**.
+- Right-click one of yours for its name, a copy, which screen to show it on, and Delete.
+- A slide or a macro can change it: right-click a slide, **Add an action > Stage layout**. The singers get the
+  words now and next during the songs, and the speaker gets notes and a timer for the sermon.
+
 ### Timelines: slides that follow a song or a recording
 
 For a song that plays from a track, or a reading with music: go through the slides once while it

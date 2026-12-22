@@ -274,6 +274,18 @@ very first setup, on Windows. They are done. Don't follow them.
   (`p.look`), so everything the editor does, Undo too, writes there.
   An older app draws the plain theme; `showsHeal` puts `slides` back on a theme it saved.
   Menus and tips are now above windows: a menu opened from inside one used to be hidden behind it.
+- **1.61.0: stage layouts of your own (round 4, first part).** `lt.html` only.
+  A layout is a slide like any other (`normLays`, `shDoc.stgs`, synced): `label` is its name, `layers` are linked words,
+  timers and pictures, `bg` its background. Which one a stage screen has is `stage.lay`, the computer's own; a layout that
+  is gone leaves the ready-made one the screen had (`stageLay`, `stageLayers`).
+  The console sends the ones in use (`stg.lays`), and the whole next slide (`stg.nx`, `stg.nth`) only while one of them
+  has a picture of it. A layer whose picture is `slide:now` or `slide:next` draws that slide with a stage of its own
+  inside it (`slidePicShow`); the page says once what the two are (`slidePicSet`). Always silent: the console plays sound.
+  They are designed in the slide editor through `shPres("stage:")`, as a theme's slides are (`p.look.stg`). What the
+  stage has stays as it was until Done.
+  A ready-made one becomes layers by drawing it with links in place of the words (`shStgMake`).
+  The step `stl` changes the layout of every stage screen or one; both are found by name on another computer.
+  With ProPresenter on air the links say what ProPresenter has up (`showFor`).
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same
