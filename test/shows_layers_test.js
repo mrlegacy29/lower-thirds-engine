@@ -1,0 +1,221 @@
+// SHOWS, the layers above the slide and the media drawer.
+//
+// Checked here:
+//   - what goes on a screen: messages over props over announcements over the slide, each one
+//     switched on or off per screen; an announcement stands in for the slide, which comes back;
+//   - one clear for each layer (F2 slide, F3 media, F4 props, F6 messages, F7 announcement),
+//     and everything for F1 and for ProPresenter's own Clear All;
+//   - a presentation that goes to Announcements: air, the arrow keys, Preview then Take, typing;
+//   - props and messages: up, down, edited while up, deleted while up, Undo, designed in Builder;
+//   - a restart puts back what was up; a library from an older version reads unchanged, and an
+//     older computer's copy in the cloud doesn't wipe the props and messages;
+//   - a video in front: the words come down, the next slide takes it away;
+//   - the media drawer: folders, search, a click, Preview, dragging to a playlist and a slide.
+const fs = require('fs'), path = require('path');
+const { JSDOM } = require('jsdom');
+const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
+let pass = 0, fail = 0;
+const ok = (n, c, extra) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n + (c || extra === undefined ? '' : '   -> ' + extra)); c ? pass++ : fail++; };
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const errors = [];
+const H = (c) => c.repeat(64), F = { sky: H('a') + '.jpg', loop: H('b') + '.mp4', logo: H('c') + '.png', far: H('d') + '.jpg', t: H('e') + '.webp' };
+const BIN = { folders: [{ id: 'bf', name: 'Christmas' }, { id: 'bk', name: 'Loops', parent: 'bf' }], items: [
+  { id: 'm1', file: F.sky, name: 'Blue sky', kind: 'image', bytes: 10, added: 3, thumb: F.t }, { id: 'm2', file: F.loop, name: 'Snow loop', kind: 'video', dur: 30, bytes: 10, folder: 'bk', added: 2 },
+  { id: 'm3', file: F.logo, name: 'Church logo', kind: 'image', alpha: true, fav: true, bytes: 10, added: 1 }, { id: 'm4', file: F.far, name: 'Far away', kind: 'image', bytes: 10, added: 0 }] };
+
+function boot(seed, o) {
+  const posts = [];
+  const dom = new JSDOM(html, { url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
+    beforeParse(w) {
+      w.LT_PP_HOME = null; w.ResizeObserver = class { observe() {} };
+      w.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
+      w.requestAnimationFrame = (c) => setTimeout(c, 0); w.confirm = () => true; w.alert = (m) => errors.push('alert: ' + m);
+      w.fetch = (u, q) => { u = String(u); let j = {};
+        if (/\/bin$/.test(u)) j = { files: [F.sky, F.loop, F.logo, F.t].map(name => ({ name, bytes: 10 })), dir: '/x' };
+        if (/\/show$/.test(u)) { if (q && q.method === 'POST') posts.push(JSON.parse(q.body)); else if (o && o.show) j = o.show; }
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(j), text: () => Promise.resolve(JSON.stringify(j)) }); };
+      w.Element.prototype.animate = function () { return { cancel() {}, finished: Promise.resolve() }; };
+      w.HTMLMediaElement.prototype.play = () => Promise.resolve(); w.HTMLMediaElement.prototype.pause = () => {}; w.HTMLMediaElement.prototype.load = () => {};
+      w.console.error = (...a) => errors.push(a.join(' ').slice(0, 300));
+      w.addEventListener('error', (e) => errors.push('uncaught: ' + e.message));
+      Object.keys(seed).forEach(k => w.localStorage.setItem(k, typeof seed[k] === 'string' ? seed[k] : JSON.stringify(seed[k])));
+    } });
+  return { W: dom.window, D: dom.window.document, posts };
+}
+const slides = (id, ...t) => [{ id: id + 'g', name: 'Verse 1', slides: t.map((text, i) => ({ id: id + (i + 1), text })) }];
+const DOC = () => ({ v: 1, folders: [],
+  pres: [{ id: 'pa', name: 'Song A', kind: 'song', groups: slides('a', 'verse one', 'verse two', 'verse three') },
+    { id: 'pn', name: 'Notices', kind: 'announcement', dest: 'ann', groups: slides('n', 'Potluck Sunday', 'Youth group Friday') }],
+  playlists: [{ id: 'l1', name: 'Sunday', items: [{ id: 'i1', kind: 'pres', ref: 'pa' }, { id: 'i2', kind: 'pres', ref: 'pn' }] }], themes: [],
+  props: [{ id: 'o1', name: 'Logo', media: { src: '/bin/logo.png', type: 'image' }, pos: 'tr', size: 12 }, { id: 'o2', name: 'Phones', text: 'Silence your phones', pos: 'bl' }],
+  msgs: [{ id: 'g1', text: 'Blue Honda, lights on', pos: 'bottom' }, { id: 'g2', text: 'Nursery needs a parent', pos: 'top', color: '#00AA00' }],
+  screens: [{ id: 'main', show: { lower: true, slides: 'theme', media: true } }] });
+const page = (ui, doc, o) => boot(Object.assign({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1': '"shows"', 'pplt.bin.v1': BIN }, ui ? { 'pplt.showsui.v1': ui } : {}), o);
+
+(async () => {
+  let { W, D, posts } = page({ tab: 'library', pres: 'pa' }), T = W.ltShows; await sleep(450);
+  const $ = (id) => D.getElementById(id), all = (s, r) => [...(r || D).querySelectorAll(s)], click = (n, o) => n.dispatchEvent(new W.MouseEvent('click', Object.assign({ bubbles: true, detail: 1 }, o || {})));
+  const key = (k, o, t) => { const e = new W.KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true, cancelable: true }, o || {})); (t || D.body).dispatchEvent(e); return e; };
+  const ids = () => T.onStage().ids, on = (re) => ids().some(i => re.test(i)), up = () => all('.sh-cl.up').map(b => b.id).sort().join(' ');
+  const layers = (st, sc, src) => W.eval('(s,c,r)=>showLayersFor(s,normScreen(c),r||"shows",{})')(st, sc || { id: 'main', show: { slides: 'theme', media: true } }, src);
+  const tab = (k) => click(D.querySelector('#shInsp [data-tab="' + k + '"]'));
+
+  /* ---- what goes on a screen ---- */
+  const st = { slide: { text: 'words', theme: '' }, bg: { src: '/bin/x.png', type: 'image' }, ann: { text: 'notice', theme: '' }, props: DOC().props, msgs: DOC().msgs, themes: {}, tx: null };
+  const z = (re, l) => l.filter(d => re.test(d.id)).map(d => d.layer);
+  let L = layers(st);
+  ok('messages are over props, props over the announcement, the announcement over the media', Math.min(...z(/^sh:m:/, L)) > Math.max(...z(/^sh:p:/, L)) && Math.min(...z(/^sh:p:/, L)) > Math.max(...z(/^sh:a:/, L)) && Math.min(...z(/^sh:a:/, L)) > Math.max(...z(/^sh:bg:/, L)));
+  ok('...and all of it over any lower third', Math.min(...z(/^sh:[apm]:/, L)) > 1000);
+  ok('an announcement stands in for the slide: words never sit on words', !L.some(d => d.id === 'sh:text') && L.some(d => d.id === 'sh:a:text'));
+  ok('...on a screen that leaves announcements out, the slide is still there', (l => l.some(d => d.id === 'sh:text') && !l.some(d => /^sh:a:/.test(d.id)))(layers(st, { id: 's2', show: { slides: 'theme', ann: false } })));
+  ok('a screen can leave out props', !layers(st, { id: 's2', show: { props: false } }).some(d => /^sh:p:/.test(d.id)));
+  ok('a screen can leave out messages', !layers(st, { id: 's2', show: { msgs: false } }).some(d => /^sh:m:/.test(d.id)));
+  ok('a screen saved before this shows all three', (s => s.ann && s.props && s.msgs)(W.eval('normScreen({id:"x",show:{slides:"off"}}).show')));
+  ok('with ProPresenter on air they are up just the same', (l => [/^sh:a:/, /^sh:p:/, /^sh:m:/].every(r => l.some(d => r.test(d.id))) && !l.some(d => d.id === 'sh:text'))(layers(st, null, 'pp')));
+  const m2 = L.filter(d => /^sh:m:/.test(d.id)), b2 = layers({ msgs: [{ id: 'x', text: 'one' }, { id: 'y', text: 'two' }] }).filter(d => /^sh:m:/.test(d.id));
+  ok('one message at the top and one at the foot are where they say', m2.find(d => /g2/.test(d.id)).layout.y === 0 && m2.find(d => /g1/.test(d.id)).layout.y > 900);
+  ok('two at the foot stack, they don\'t cover each other', b2[0].layout.y !== b2[1].layout.y);
+  ok('a prop in a corner stays inside the screen', L.filter(d => /^sh:p:/.test(d.id)).every(d => d.layout.x >= 0 && d.layout.y >= 0 && d.layout.x + d.layout.w <= 1920 && d.layout.y + d.layout.h <= 1080));
+
+  /* ---- a presentation that goes to Announcements ---- */
+  T.go('pa', 1); await sleep(20);
+  ok('a slide is up', on(/^sh:text$/) && T.state().slide.text === 'verse two' && up() === 'shClrAll shClrSlide', up());
+  T.open('pn'); await sleep(20); click(all('#shGrid .sh-tile')[0]); await sleep(30);
+  ok('its slide goes to the announcement layer, and the slide under it is left alone', T.state().ann.text === 'Potluck Sunday' && T.state().slide.text === 'verse two');
+  ok('...the outputs hear both', (p => p.ann && p.slide && p.v === 1)(posts[posts.length - 1]));
+  ok('...it is what shows', on(/^sh:a:text$/) && !on(/^sh:text$/));
+  ok('...and it is marked as live', all('#shGrid .sh-tile')[0].classList.contains('live'));
+  ok('...with its own clear lit', up() === 'shClrAll shClrAnn shClrSlide', up());
+  ok('its title says where it goes', /Announcements/.test(D.querySelector('.sh-dest').textContent));
+  key('ArrowRight'); await sleep(30);
+  ok('the arrow keys go on through the announcements', T.state().ann.text === 'Youth group Friday' && T.state().slide.text === 'verse two' && all('#shGrid .sh-tile')[1].classList.contains('live'));
+  const ta = $('shText'); ta.value = 'Youth group SATURDAY'; ta.dispatchEvent(new W.Event('input', { bubbles: true })); await sleep(400);
+  ok('words typed while it is up follow on air', T.state().ann.text === 'Youth group SATURDAY');
+  key('F7'); await sleep(30);
+  ok('F7 takes the announcement down, and the slide under it is back', !T.state().ann && on(/^sh:text$/) && !on(/^sh:a:/) && T.state().slide.text === 'verse two');
+  T.go('pn', 0); await sleep(20); T.go('pa', 2); await sleep(20);
+  ok('a new slide under an announcement leaves the announcement up', T.state().ann.text === 'Potluck Sunday' && T.state().slide.text === 'verse three');
+  key('F2'); await sleep(30);
+  ok('F2 takes only the slide', !T.state().slide && !!T.state().ann);
+  T.clear('all'); await sleep(20);
+
+  /* ---- props ---- */
+  T.go('pa', 0); tab('props'); await sleep(20);
+  const prop = (i) => all('#shProps .sh-look')[i], msg = (i) => all('#shMsgsList .sh-msgr')[i];
+  ok('the Props tab has a tile for each prop', all('#shProps .sh-look').length === 2);
+  click(prop(0)); await sleep(30);
+  ok('a click puts one up, and the slide stays', T.state().props.length === 1 && on(/^sh:p:o1/) && on(/^sh:text$/) && prop(0).classList.contains('live'));
+  click(prop(1)); await sleep(30);
+  ok('another joins it', T.state().props.map(p => p.id).join() === 'o1,o2');
+  T.go('pa', 1); await sleep(20);
+  ok('they stay up when the slide changes', T.state().props.length === 2 && on(/^sh:p:o1/) && on(/^sh:p:o2/));
+  click(prop(0)); await sleep(30);
+  ok('a second click takes that one down', T.state().props.map(p => p.id).join() === 'o2' && !on(/^sh:p:o1/));
+  click(prop(1)); click(prop(1)); await sleep(30);
+  const pt = $('shPropText'); pt.value = 'Phones off please'; pt.dispatchEvent(new W.Event('input', { bubbles: true })); await sleep(400);
+  ok('changing one that is up changes it on air', T.state().props[0].text === 'Phones off please');
+  click(all('.sh-pos button')[4]); await sleep(400);
+  ok('...its place too', T.state().props[0].pos === 'cc' && all('.sh-pos button')[4].classList.contains('on'));
+  key('F4'); await sleep(30);
+  ok('F4 takes every prop down, and nothing else', !T.state().props.length && !!T.state().slide && !on(/^sh:p:/) && !prop(1).classList.contains('live'));
+  T.toggle('props', 'o1', true); await sleep(20); const n0 = T.doc().props.length;
+  T.set(Object.assign(T.doc(), { props: T.doc().props.filter(p => p.id !== 'o1') })); await sleep(400);
+  ok('deleting one that is up takes it off the screens', T.doc().props.length === n0 - 1 && !T.state().props.length && !on(/^sh:p:o1/));
+  T.set(DOC()); tab('props'); await sleep(20);
+  W.eval('0'); prop(0).dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await sleep(10);
+  const item = (t) => all('.ctx button, .ctxm button, [role=menuitem]').find(b => b.textContent.trim().startsWith(t));
+  ok('right-click has Edit, Design, Duplicate and Delete', ['Edit', 'Design in Builder', 'Duplicate', 'Delete prop'].every(item));
+  click(item('Delete prop')); await sleep(20);
+  ok('Delete prop deletes it, and Undo brings it back', T.doc().props.length === 1 && (T.undo(), T.doc().props.length === 2));
+
+  /* ---- designed in Builder ---- */
+  tab('props'); click(prop(1)); await sleep(20); T.clear('props');
+  click(all('#shInsp .acts button').find(b => /Design/.test(b.textContent))); await sleep(60);
+  ok('Design in Builder opens the prop as layers', /Designing a prop/.test($('shEdBar').textContent));
+  T.layersDone(true); await sleep(60);
+  ok('...and saving puts them on the prop', (p => p.layers && p.layers.length === 1 && p.layers[0].type === 'text')(T.doc().props[1]) && !$('shEdBar'));
+  T.toggle('props', 'o2', true); await sleep(20);
+  ok('...which goes up as designed, words and all', on(/^sh:p:o2/) && /Silence your phones/.test(JSON.stringify(T.state().props[0].layers)));
+  T.clear('all');
+
+  /* ---- messages ---- */
+  tab('msgs'); await sleep(20); T.go('pa', 0);
+  click(msg(0)); await sleep(30);
+  ok('a click shows a message over the slide', T.state().msgs[0].text === 'Blue Honda, lights on' && on(/^sh:m:g1/) && on(/^sh:text$/) && msg(0).classList.contains('live'));
+  ok('...and its clear is lit', $('shClrMsgs').classList.contains('up'));
+  key('F6'); await sleep(30);
+  ok('F6 takes messages down, and nothing else', !T.state().msgs.length && !!T.state().slide && !msg(0).classList.contains('live'));
+  click($('shMsgAdd')); await sleep(20); const mt = $('shMsgText'); mt.value = 'Red Ford, please move'; mt.dispatchEvent(new W.Event('input', { bubbles: true })); key('Enter', {}, mt); await sleep(400);
+  ok('a new one: type it, Enter shows it', T.state().msgs.length === 1 && T.state().msgs[0].text === 'Red Ford, please move' && T.doc().msgs.length === 3);
+  T.toggle('props', 'o1', true); T.bg({ src: '/bin/x.png', type: 'image' }); T.go('pn', 0); await sleep(30);
+  ok('everything up at once lights every clear', all('.sh-cl.up').length === 6, up());
+  key('F3'); await sleep(20); ok('F3 takes only the media', !T.state().bg && !!T.state().ann && T.state().props.length === 1 && T.state().msgs.length === 1);
+  click($('shClrAll')); await sleep(40);
+  ok('Clear all takes every layer', !up() && !ids().filter(i => /^sh:/.test(i)).length && !T.state().ann && !T.state().props.length && !T.state().msgs.length, up());
+  await sleep(520); T.toggle('msgs', 'g1', true); await sleep(20); click($('shClrAll')); await sleep(30);     // one press, one clear: a second within half a second is the same press
+  ok('...a message alone too, with no slide of Shows\' on air', !T.state().msgs.length && !up());
+
+  /* ---- Preview, then Take ---- */
+  T.go('pa', 0); await sleep(20); T.open('pn'); await sleep(20);
+  click(all('#shRun .seg button')[1]); await sleep(20); click(all('#shGrid .sh-tile')[0]); await sleep(40);
+  ok('Click: Preview: the announcement waits, nothing has changed on air', !T.state().ann && T.live().pend && T.onStage('pv').ids.some(i => /^sh:a:text/.test(i)) && all('#shGrid .sh-tile')[0].classList.contains('pend'));
+  click($('btnTrans')); await sleep(60);
+  ok('...Take sends it, over the slide', T.state().ann && T.state().ann.text === 'Potluck Sunday' && T.state().slide.text === 'verse one' && !T.live().pend);
+  click(all('#shRun .seg button')[0]); T.clear('all'); await sleep(20);
+
+  /* ---- a video in front ---- */
+  T.go('pa', 0); await sleep(20); T.bg({ src: '/bin/w.mp4', type: 'video', fg: true, loop: false }); await sleep(30);
+  ok('a video played in front takes the words down', !T.state().slide && T.state().bg.fg && T.state().bg.loop === false && !on(/^sh:text$/));
+  T.go('pa', 1); await sleep(30);
+  ok('...and the next slide takes it away', T.state().slide.text === 'verse two' && !T.state().bg);
+  T.bg({ src: '/bin/w.mp4', type: 'video' }); await sleep(20); T.go('pa', 2); await sleep(20);
+  ok('...while a background stays behind the slides', T.state().bg && !T.state().bg.fg && T.state().slide.text === 'verse three'); T.clear('all');
+
+  /* ---- the media drawer ---- */
+  ok('the drawer starts hidden on a small screen', !$('shBin').classList.contains('open'));
+  click($('shMediaBtn')); await sleep(160);
+  const media = () => all('#shBinGrid .sh-m'), names = () => media().map(b => b.querySelector('.nm').textContent).join('|');
+  ok('Media opens it, newest first', $('shBin').classList.contains('open') && $('shMediaBtn').classList.contains('on') && names() === 'Blue sky|Snow loop|Church logo|Far away', names());
+  ok('...with the bin\'s folders beside it, one inside the other', all('#shBinSide .sh-row').map(r => r.querySelector('.nm').textContent).join('|') === 'All media|Favorites|Christmas|Loops');
+  click(all('#shBinSide .sh-row')[2]); ok('a folder shows what is in it and in the folders inside', names() === 'Snow loop');
+  click(all('#shBinSide .sh-row')[1]); ok('Favorites', names() === 'Church logo');
+  click(all('#shBinSide .sh-row')[0]); const bq = $('shBinQ'); bq.value = 'loop'; bq.dispatchEvent(new W.Event('input', { bubbles: true })); ok('search finds by name', names() === 'Snow loop'); bq.value = ''; bq.dispatchEvent(new W.Event('input', { bubbles: true }));
+  click(all('.sh-binh .seg button')[2]); ok('Videos only', names() === 'Snow loop'); click(all('.sh-binh .seg button')[0]);
+  T.go('pa', 0); await sleep(20); click(media()[0]);
+  ok('a click puts it up at once, behind the slide', T.state().bg.src === '/bin/' + F.sky && T.state().bg.name === 'Blue sky' && !!T.state().slide);
+  ok('...and it is marked', media()[0].classList.contains('live') && !media()[1].classList.contains('live'));
+  click(media()[3]); await sleep(20); ok('one still in the cloud says so, and what is up stays', T.state().bg.src === '/bin/' + F.sky && /isn.t on this computer yet/.test(D.body.textContent));
+  click(all('#shRun .seg button')[1]); await sleep(20); click(media()[1]); await sleep(30);
+  ok('Click: Preview: it waits there instead', T.state().bg.src === '/bin/' + F.sky && media()[1].classList.contains('pend')); key('Escape'); click(all('#shRun .seg button')[0]); await sleep(20);
+  media()[1].dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await sleep(10); click(item('Play it in front')); await sleep(30);
+  ok('right-click: play it in front, once', T.state().bg.fg && T.state().bg.loop === false && T.state().bg.name === 'Snow loop' && !T.state().slide); T.clear('all');
+  const drag = (from, to) => { from.dispatchEvent(new W.Event('dragstart', { bubbles: true })); const ev = (k) => { const e = new W.Event(k, { bubbles: true, cancelable: true }); to.dispatchEvent(e); return e.defaultPrevented; }; const took = ev('dragover'); ev('drop'); from.dispatchEvent(new W.Event('dragend')); return took; };
+  T.open('pa'); await sleep(20);
+  ok('dropped on a slide it becomes that slide\'s background', drag(media()[0], all('#shGrid .sh-tile')[1]) && (await sleep(20), T.doc().pres[0].groups[0].slides[1].bg.name === 'Blue sky') && !T.state().bg);
+  ok('...with Undo', (T.undo(), !T.doc().pres[0].groups[0].slides[1].bg));
+  ok('dropped on a playlist it joins it as a cue', drag(media()[1], D.querySelector('[data-list="l1"]')) && (await sleep(20), (i => i.length === 3 && i[2].kind === 'media' && i[2].media.type === 'video')(T.doc().playlists[0].items)));
+  tab('props'); ok('dropped on the Props tab it becomes a prop', drag(media()[2], D.querySelector('.sh-looks')) && (await sleep(20), (p => p.length === 3 && p[2].name === 'Church logo')(T.doc().props)));
+  click(all('.sh-binh .sh-ib')[0]); await sleep(20); ok('the x hides it, and it stays hidden', !$('shBin').classList.contains('open') && T.ui().bin === false);
+  W.close();
+
+  /* ---- a restart, a library from before, and an older computer in the cloud ---- */
+  const last = { v: 1, seq: 5, at: Date.now(), src: 'shows', ev: 'top', slide: { id: 'a2', text: 'verse two', theme: '' }, bg: null, ann: { id: 'n2', text: 'Youth group Friday', theme: '' }, props: [DOC().props[0]], msgs: [DOC().msgs[1]], themes: {}, screens: DOC().screens,
+    pos: { pres: 'pa', idx: 1, at: 'a2', slide: 'a2', run: 'ann', ann: { pres: 'pn', arr: '', idx: 1, at: 'n2', list: '', item: '' } } };
+  let b = page({ tab: 'library', pres: 'pn' }, null, { show: last }); await sleep(700); let U = b.W.ltShows;
+  ok('after a restart what was up is still up: announcement, prop and message', (l => l.ann && l.ann.up && l.props.join() === 'o1' && l.msgs.join() === 'g2')(U.live()) && b.D.getElementById('shClrAnn').classList.contains('up') && b.D.getElementById('shClrProps').classList.contains('up'), JSON.stringify([U.live().ann, U.live().props, U.live().msgs]));
+  ok('...and marked where it is', b.D.querySelectorAll('#shGrid .sh-tile')[1].classList.contains('live'));
+  U.toggle('props', 'o2', true); await sleep(20); ok('...and a change keeps the rest', U.state().ann && U.state().props.length === 2 && U.state().msgs.length === 1); b.W.close();
+  const old = DOC(); delete old.props; delete old.msgs; old.pres.forEach(p => delete p.dest);
+  b = page(null, old); await sleep(400); U = b.W.ltShows;
+  ok('a library from before reads as it was, with no props or messages', U.doc().pres.length === 2 && !U.doc().pres.some(p => 'dest' in p) && Array.isArray(U.doc().props) && !U.doc().props.length);
+  const E = (s) => b.W.eval(s), mine = DOC(), theirs = DOC(); delete theirs.props; delete theirs.msgs; theirs.pres[0].name = 'Renamed there';
+  const r = E('(B,L,R)=>showsMerge(showsIndex(showsForCloud(B)),showsForCloud(L),cloudCleanDoc({folders:[],shows:R}).shows)')(DOC(), mine, theirs);
+  ok('a copy an older version put in the cloud changes a song and leaves the props and messages', r.pres.find(p => p.id === 'pa').name === 'Renamed there' && r.props.length === 2 && r.msgs.length === 2);
+  const del = DOC(); del.props = [del.props[1]]; const r2 = E('(B,L,R)=>showsMerge(showsIndex(showsForCloud(B)),showsForCloud(L),cloudCleanDoc({folders:[],shows:R}).shows)')(DOC(), mine, del);
+  ok('...while one deleted on a computer that knows them is deleted here too', r2.props.map(p => p.id).join() === 'o2');
+  b.W.close();
+
+  ok('no errors', !errors.length, errors.slice(0, 4).join(' | '));
+  console.log('\nSHOWS-LAYERS RESULT  pass=' + pass + '  fail=' + fail + '  ERRORS=' + (errors.length ? errors.length : 'NONE'));
+  process.exit(fail || errors.length ? 1 : 0);
+})().catch(e => { console.log('**FAIL**  crashed: ' + (e && e.stack || e)); process.exit(1); });

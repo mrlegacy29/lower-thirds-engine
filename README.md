@@ -457,8 +457,8 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
 
 - **Toolbar** (top): **Search** finds a song by its name or its words, **Text** goes to the
   selected slide's words, **Theme** sets how the open presentation looks full screen. The
-  timer is in the middle. **Media** puts a background up from the Media bin, **Looks** opens
-  your saved looks, **Screens** says what each output shows.
+  timer is in the middle. **Media** shows or hides your pictures and videos along the foot of
+  the page, **Looks** opens your saved looks, **Screens** says what each output shows.
 - **Library and Playlists** (left): folders and playlists on top, what is in the chosen one
   under them, and a search box at the foot. **+** makes a new presentation, turns pasted
   lyrics into slides, or brings presentations, playlists and themes over from ProPresenter
@@ -473,12 +473,30 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
   see the slides (**Slides**, **Words**, **Table**) and their size. **Click: On air / Preview**
   sets whether a click goes straight up or waits for **Take**. A slide and a background picked
   one after the other wait together, and Take sends both. **Esc** lets go of them.
-- **Program and the clear buttons** (right): **Clear all**, **Slide** and **Media** are F1, F2 and
-  F3, and light up red while there is something to clear. **Next** is what the right arrow
-  puts up.
-- **Slide / Presentation / Looks** (right): the selected slide's words, group, background and
-  transition; the presentation's settings; and every saved look as a tile, by folder. One
-  tap puts a look on air (or on Preview, if that is where clicks go).
+- **Program and the clear buttons** (right): one for each layer, **All** (F1), **Slide** (F2),
+  **Media** (F3), **Props** (F4), **Messages** (F6) and **Announce** (F7). Each lights up red
+  while there is something of its own to clear. **Next** is what the right arrow puts up.
+- **Slide / Presentation / Looks / Props / Messages** (right): the selected slide's words, group,
+  background and transition; the presentation's settings; and every saved look as a tile, by
+  folder. One tap puts a look on air (or on Preview, if that is where clicks go).
+
+**The layers**, from the top down: messages, props, announcements, the slide, and the media
+behind it. Each stays up until you take it down, whatever the others do.
+
+- **Messages**: a line of words across the top or the foot ("Blue Honda, your lights are on").
+  **New message**, type it, press Enter. A click shows it, another click takes it down.
+- **Props**: a logo, a corner bug or a few words that stay up while the slides change. **New
+  prop** takes a picture from the Media bin, words, or the layers of a saved look. A click puts
+  it up or takes it down. Its place and size are under the tiles, and **Design in Builder** gives
+  you every control Builder has.
+- **Announcements**: under **Presentation**, set **Goes to** to Announcements. Its slides then
+  cover the slide instead of replacing it. Take them down and the slide is still there.
+- **Media**: click a picture or video in the drawer and it is up behind the words. Right-click it
+  for **Play it in front, once** (a welcome or a bumper video: the words come down, and the next
+  slide takes it away), to make it a prop, or to add it to a playlist. Drag one onto a playlist or
+  a slide. **Import**, or drop files on the drawer, to add more.
+
+Props and messages go straight to the screens, even when a click on a slide goes to Preview.
 
 Drag the edges of the side columns to make them wider or narrower. Double-click an edge to put
 it back. The words of the slide that is on air can be corrected while it is up, and the fix
@@ -490,6 +508,7 @@ keys keep going through the playlist.
 | → or Space, ← | Next slide, previous slide (on into the next item of a playlist) |
 | V, C, B, 1, 2… | Jump to that group: the key is under its first slide |
 | F2, F3, F1 | Take down the slide, its background, everything |
+| F4, F6, F7 | Take down the props, the messages, the announcement (a key you have given to another clear in Setup stays with that one) |
 | Ctrl/⌘+F | Find a presentation |
 | Ctrl/⌘+Z | Undo a change to the library (never what is on air) |
 
@@ -499,7 +518,8 @@ console again in the middle of a song keeps its place.
 
 **Screens** (at the right of the toolbar) says what each output shows: OBS, a projector
 or confidence monitor, SDI. A slide can go into the look's own lower third, or fill the
-screen in a theme. A projector that loses its connection gets its picture back when it
+screen in a theme. Backgrounds, announcements, props and messages can each be turned off for a
+screen, so a logo can be on the stream and not in the room. A projector that loses its connection gets its picture back when it
 returns. The library is shared by Cloud sync; screens stay on each computer.
 
 ### The console's side panel: three tabs
