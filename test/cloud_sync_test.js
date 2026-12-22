@@ -578,6 +578,24 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     lap.W.ltCloud && lap.W.close();
   }
 
+  // ---------- the Shows library couldn't be saved here (storage full), then the app restarted ----------
+  {
+    const lib2 = S.makeLibrary('Studio'), one = (name) => JSON.stringify({ v: 1, folders: [], pres: [{ id: 'p1', name, kind: 'song', folder: '', groups: [{ id: 'g', name: '', slides: [{ id: 's', text: 'x' }] }] }], playlists: [], themes: [] });
+    const a = boot(S, 'Studio Mac', { 'pplt.shows.v1': one('Before') });
+    await sleep(60);
+    await connect(a, SETUP(lib2.code), 'Studio Mac');
+    const onServer = () => (((serverDoc(S, lib2.id).data || {}).shows || {}).pres || []).map(p => p.name).join();
+    ok('the Shows library goes up with the rest', onServer() === 'Before', onServer());
+    const d = a.W.ltShows.doc(); d.pres[0].name = 'After'; a.W.ltShows.set(d); await sync(a);
+    ok('...and so does an edit to it', onServer() === 'After', onServer());
+    const mem = Object.assign({}, a.st._mem, { 'pplt.shows.v1': one('Before') });          // what this PC could still save
+    a.W.close();
+    const b = boot(S, 'Studio Mac again', Object.assign({}, mem, { 'pplt.shows.unsaved': '1' }));
+    await sleep(60); await sync(b); await sync(b);
+    ok('restarted with an older copy than it had sent: the cloud\'s newer one comes down, not the old one up', onServer() === 'After' && b.W.ltShows.doc().pres[0].name === 'After', onServer() + ' / ' + b.W.ltShows.doc().pres[0].name);
+    b.W.close();
+  }
+
   // ---------- the OBS output page never talks to the cloud ----------
   {
     const seeded = Object.assign({}, macSeed(W), { 'pplt.cloud.v1': JSON.stringify({ url: URL0, key: KEY, code: CODE, lib: LIB, rev: 1 }) });

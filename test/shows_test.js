@@ -469,6 +469,348 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     W.close();
   }
 
+  /* ======================= Shows under use: what used to go wrong ======================= */
+  {
+    const DOC = { v: 1, folders: [{ id: 'fw', name: 'Worship', kind: 'library' }],
+      pres: [
+        { id: 'pa', name: 'Song A', kind: 'song', folder: 'fw', groups: [
+          { id: 'av', name: 'Verse 1', slides: [{ id: 'a1', text: 'verse one' }, { id: 'a2', text: 'verse two' }] },
+          { id: 'ac', name: 'Chorus', slides: [{ id: 'a3', text: 'the chorus' }] },
+          { id: 'ab', name: 'Bridge', slides: [{ id: 'a4', text: 'the bridge' }] }],
+          arrs: [{ id: 'aa', name: 'Sunday', order: ['av', 'ac', 'ab', 'ac'] }], arr: 'aa' },
+        { id: 'pb', name: 'Reading B', kind: 'scripture', folder: '', groups: [{ id: 'bg', name: '', slides: [{ id: 'b1', text: 'Luke 2:8 shepherds' }, { id: 'b2', text: 'Luke 2:10 fear not' }] }] },
+        { id: 'pc', name: 'Quote C', kind: 'quote', folder: '', groups: [{ id: 'cg', name: '', slides: [{ id: 'c1', text: 'a quote' }] }] }],
+      playlists: [{ id: 'l1', name: 'Christmas Eve', items: [
+        { id: 'i1', kind: 'header', name: 'Worship' }, { id: 'i2', kind: 'pres', ref: 'pa', arr: '' }, { id: 'i3', kind: 'pres', ref: 'pb' },
+        { id: 'i4', kind: 'media', name: 'Candles', media: { src: '/bin/c.mp4', type: 'video', name: 'Candles' } }, { id: 'i5', kind: 'pres', ref: 'pa', arr: '*' }, { id: 'i6', kind: 'placeholder', name: 'To come' }] }],
+      themes: [], screens: [{ id: 'main', show: { lower: true, slides: 'auto', media: true } }] };
+    const P = { text: '', messages: false, uuid: 'deck', group: 'Sermon' };
+    const pp = (p) => {
+      if (p === '/v1/status/slide') return { current: { text: P.text }, next: { text: '' } };
+      if (p === '/v1/status/layers') return { slide: !!P.text, media: false, props: false, messages: P.messages, announcements: false, audio: false, video_input: false };
+      if (p === '/v1/presentation/active') return P.text ? { presentation: { id: { uuid: P.uuid }, groups: [{ name: P.group, slides: [{ label: '' }] }] } } : { presentation: null };
+      if (p === '/v1/presentation/slide_index') return { presentation_index: { index: 0, presentation_id: { uuid: P.uuid } } };
+      if (p === '/v1/groups') return [];
+      return undefined;
+    };
+    const look = JSON.stringify({ conn: { host: '127.0.0.1', port: 1025, pollMs: 80 }, elements: [] });
+    const seed = { 'pplt.preview.v2': look, 'pplt.program.v2': look, 'pplt.shows.v1': JSON.stringify(DOC), 'pplt.view.v1': JSON.stringify('shows') };
+    await call('POST', '/show', '{}').catch(() => {});
+    const { W, D } = boot({ name: 'use', pp, seed, sse: false });
+    await sleep(400);
+    const T = W.ltShows, tiles = () => [...D.querySelectorAll('#shGrid .sh-tile')], cls = (c) => tiles().map((t, i) => t.classList.contains(c) ? i : -1).filter(i => i >= 0).join();
+    const say = () => T.state().slide && T.state().slide.text, toast = () => (D.getElementById('shToast') || {}).textContent || '';
+    const type = (n, v) => { n.focus(); n.value = v; n.dispatchEvent(new W.Event('input', { bubbles: true })); };
+    const libRow = (id) => D.querySelector('#shList .sh-row[data-pres="' + id + '"]'), item = (id) => D.querySelector('#shList .sh-row[data-item="' + id + '"]');
+    const menuPick = (re) => { const it = [...D.querySelectorAll('.ctx-menu .ctx-l')].find(x => re.test(x.textContent)); click(W, it); return !!it; };
+
+    // ProPresenter's other layers don't take air; its slide moving on does
+    P.text = 'Announcement loop'; await until(() => /ProPresenter/.test(D.getElementById('shPos').textContent), 2500);
+    T.open('pa'); await sleep(20); click(W, tiles()[0]); await sleep(300);
+    P.messages = true; await sleep(400);
+    ok('air: a message put up in ProPresenter (same slide) leaves the Shows slide on air', T.src() === 'shows' && say() === 'verse one', T.src());
+    P.messages = false; await sleep(250);
+    ok('air: ...and so does taking it down', T.src() === 'shows' && T.live().slide === 'a1');
+
+    // a chorus that comes round twice: one is live, one is selected, → goes on from that one
+    click(W, tiles()[4]); await sleep(30);
+    ok('a chorus sung twice: only the one clicked is live and selected', cls('live') === '4' && cls('sel') === '4', cls('live') + ' / ' + cls('sel'));
+    ok('...at the end of the song nothing is marked next', cls('next') === '' && /End of Song A/.test(D.getElementById('shNext').textContent), D.getElementById('shNext').textContent);
+    click(W, tiles()[2]); await sleep(20); key(W, 'ArrowRight'); await sleep(20);
+    ok('...the first one goes on to the bridge', say() === 'the bridge' && cls('live') === '3' && cls('next') === '4');
+
+    // editing the song that is on air
+    click(W, tiles()[1]); await sleep(20);
+    let seq0 = T.state().seq; type(D.getElementById('shText'), 'verse two, fixed'); await sleep(450);
+    ok('a word fixed on the live slide goes out by itself, with no transition', say() === 'verse two, fixed' && T.state().seq > seq0 && T.state().tx.type === 'cut' && T.live().idx === 1);
+    ok('...the tile shows it, still live, and the cursor stays in the box', /fixed/.test(tiles()[1].textContent) && cls('live') === '1' && D.activeElement === D.getElementById('shText'));
+    key(W, 'Escape'); D.getElementById('shText').dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(10);
+    ok('Esc leaves the box, so the arrow keys work the slides again', D.activeElement !== D.getElementById('shText'));
+    let d = T.doc(); d.pres[0].groups[0].slides.unshift({ id: 'a0', text: 'a new first slide' }); T.set(d); await sleep(20);
+    ok('a slide added before the live one: the live mark and Next move with it', cls('live') === '2' && cls('next') === '3' && T.live().idx === 2, cls('live') + ' / ' + cls('next'));
+    tiles()[2].dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })); menuPick(/^Delete slide/); await sleep(20);
+    ok('the live slide deleted: it stays on air, → goes to the one after it', say() === 'verse two, fixed' && T.next().slide === 'a3' && /Deleted slide/.test(D.getElementById('shPos').textContent), JSON.stringify(T.next()));
+    ok('...with Undo offered in the message', /Slide deleted/.test(toast()) && !!D.querySelector('#shToast .btn'));
+    click(W, D.querySelector('#shToast .btn')); await sleep(20);
+    ok('...Undo puts it back, live again in its place', cls('live') === '2' && T.live().at === 'a2' && !toast());
+
+    // opening something to look at changes nothing
+    const before = W.localStorage.getItem('pplt.shows.v1');
+    click(W, libRow('pb')); await sleep(20); click(W, libRow('pa')); await sleep(450);
+    ok('opening a presentation writes nothing to the library', W.localStorage.getItem('pplt.shows.v1') === before);
+    ok('...and opens it at the slide that is live', cls('sel') === '2' && T.live().slide === 'a2');
+
+    // playlists: each place keeps its own order, and → runs on through the list
+    click(W, [...D.querySelectorAll('#shLib .seg button')].find(b => b.textContent === 'Playlists')); await sleep(20);
+    if (!item('i2')) click(W, D.querySelector('#shList .sh-row[data-list="l1"]')); await sleep(20);
+    ok('a playlist opens in place, with its header, songs, cue and placeholder', D.querySelectorAll('#shList .sh-plist .sh-row').length === 7, D.querySelectorAll('#shList .sh-plist .sh-row').length);
+    click(W, item('i5')); await sleep(20);
+    ok('the same song twice in a playlist: here in "All groups in order", four slides and the added one', tiles().length === 5, tiles().length);
+    click(W, item('i2')); await sleep(20);
+    ok('...and there in its own arrangement', tiles().length === 6, tiles().length);
+    click(W, tiles()[5]); await sleep(20);
+    ok('the playlist and the item on air are marked, once', [...D.querySelectorAll('#shList .airing')].map(r => r.dataset.item || r.dataset.list).join() === 'l1,i2', [...D.querySelectorAll('#shList .airing')].map(r => r.dataset.item || r.dataset.list).join());
+    ok('past the song\'s end, Next is the reading', /Next: Reading B/.test(D.getElementById('shNext').textContent), D.getElementById('shNext').textContent);
+    key(W, 'ArrowRight'); await sleep(20);
+    ok('...→ goes there, and its slides open', say() === 'Luke 2:8 shepherds' && T.ui().pres === 'pb' && T.ui().listItem === 'i3' && cls('live') === '0');
+    // the list is changed while it runs
+    d = T.doc(); { const it = d.playlists[0].items; it.splice(1, 0, it.splice(2, 1)[0]); } T.sync(W.showsForCloud(d)); await sleep(20);
+    ok('the running order changed on another computer: the live item is followed', T.live().itemAt === 1 && item('i3').classList.contains('airing'));
+    key(W, 'ArrowRight'); await sleep(10); key(W, 'ArrowRight'); await sleep(20);
+    ok('...and → goes on to what comes after it now', T.live().item === 'i2' && say() === 'a new first slide', T.live().item + ' ' + say());
+    d = T.doc(); { const it = d.playlists[0].items; it.splice(2, 0, it.splice(1, 1)[0]); } T.set(d); await sleep(20);
+    T.go('pb', 1, { list: 'l1', item: 'i3', arr: '' }); await sleep(10); key(W, 'ArrowRight'); await sleep(20);
+    ok('a media cue in its turn: the background goes up, and the cue is marked', T.state().bg && T.state().bg.src === '/bin/c.mp4' && item('i4').classList.contains('airing') && !item('i3').classList.contains('airing'));
+    key(W, 'F2'); await sleep(20);
+    ok('F2 leaves the background up, and the header still says ON AIR', !T.state().slide && !!T.state().bg && D.getElementById('opAirTxt').textContent === 'ON AIR' && D.getElementById('shPos').textContent === 'Background', D.getElementById('opAirTxt').textContent + ' ' + D.getElementById('shPos').textContent);
+    key(W, 'F3'); await sleep(20);
+    ok('...until the background goes too', !T.state().bg && D.getElementById('opAirTxt').textContent === 'STANDBY' && D.getElementById('shPos').textContent === 'Clear', D.getElementById('opAirTxt').textContent + ' ' + D.getElementById('shPos').textContent);
+    key(W, 'ArrowRight'); await sleep(20);
+    ok('...then the next song, in the order set for that place', T.live().item === 'i5' && T.live().arr === '*' && tiles().length === 5);
+    item('i5').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+    menuPick(/^Remove from playlist/); await sleep(20);
+    ok('taking an item out of the playlist asks nothing and offers Undo', T.doc().playlists[0].items.length === 5 && /Removed “Song A”/.test(toast()) && T.doc().pres.length === 3, toast());
+    key(W, 'z', { ctrlKey: true }); await sleep(20);
+    ok('...Ctrl+Z puts it back where it was', T.doc().playlists[0].items[4].id === 'i5');
+
+    // drag and drop: a presentation into a playlist, a slide along the row
+    const drag = (from, to, x) => { const ev = (t) => { const e = new W.MouseEvent(t, { bubbles: true, cancelable: true, clientX: x || 0 }); return e; };
+      from.dispatchEvent(ev('dragstart')); to.dispatchEvent(ev('dragover')); to.dispatchEvent(ev('drop')); from.dispatchEvent(ev('dragend')); };
+    drag(item('i6'), item('i2')); await sleep(20);
+    ok('an item dragged onto another goes before it', T.doc().playlists[0].items.map(i => i.id).join() === 'i1,i6,i2,i3,i4,i5', T.doc().playlists[0].items.map(i => i.id).join());
+    drag(item('i6'), D.querySelector('#shList .addr')); await sleep(20);
+    ok('...and onto the last row, to the end', T.doc().playlists[0].items.map(i => i.id).join() === 'i1,i2,i3,i4,i5,i6');
+    click(W, [...D.querySelectorAll('#shLib .seg button')].find(b => b.textContent === 'Library')); await sleep(20);
+    { const row = libRow('pc'), ev = (t) => new W.MouseEvent(t, { bubbles: true, cancelable: true }); row.dispatchEvent(ev('dragstart'));
+      [...D.querySelectorAll('#shLib .seg button')].find(b => b.textContent === 'Playlists').dispatchEvent(ev('dragover')); await sleep(330);
+      const add = D.querySelector('#shList .addr'); ok('a presentation held over Playlists opens them, still in hand', !!add && row.isConnected);
+      add.dispatchEvent(ev('dragover')); add.dispatchEvent(ev('drop')); row.dispatchEvent(ev('dragend')); await sleep(20);
+      ok('...and drops into one', T.doc().playlists[0].items.length === 7 && T.doc().playlists[0].items[6].ref === 'pc' && !D.querySelector('.sh-hold')); }
+
+    // the place kept in the lists
+    const list = D.getElementById('shList'), sb = D.getElementById('shSearch'); list.scrollTop = 40;
+    d = T.doc(); d.pres.push({ id: 'pz', name: 'From the other computer', groups: [{ slides: [{ text: 'z' }] }] });
+    type(sb, 'song'); T.sync(W.showsForCloud(d)); await sleep(20);
+    ok('a sync while searching: the box keeps its words and the cursor, the list its place', D.activeElement === sb && D.getElementById('shSearch') === sb && sb.value === 'song' && list.scrollTop === 40);
+    sb.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(10);
+    ok('...Esc empties the search first', sb.value === '' && T.ui().q === '');
+    sb.blur();
+
+    // a sync while the operator types a slide
+    T.open('pc'); await sleep(20); const box = D.getElementById('shText'); type(box, 'a quote, being typed');
+    d = T.doc(); d.pres.find(p => p.id === 'pa').name = 'Song A, renamed there'; T.sync(W.showsForCloud(d)); await sleep(20);
+    ok('a sync while typing: the box, the cursor and the words stay', D.getElementById('shText') === box && D.activeElement === box && box.value === 'a quote, being typed');
+    type(box, 'a quote, typed on'); await sleep(20);
+    ok('...what is typed after it still lands on the slide', T.doc().pres.find(p => p.id === 'pc').groups[0].slides[0].text === 'a quote, typed on' && T.doc().pres.some(p => p.name === 'Song A, renamed there'));
+    box.blur();
+    // Undo takes back this computer's change, not the other's
+    d = T.doc(); d.pres.push({ id: 'pq', name: 'Added there', groups: [{ slides: [{ text: 'q' }] }] }); T.sync(W.showsForCloud(d)); await sleep(20);
+    T.undo(); await sleep(10); T.undo(); await sleep(20);
+    ok('Undo after a sync takes back only what was done here', T.doc().pres.some(p => p.id === 'pq') && T.doc().pres.find(p => p.id === 'pc').groups[0].slides[0].text === 'a quote', T.doc().pres.find(p => p.id === 'pc').groups[0].slides[0].text);
+
+    // "All groups in order" is what it says, whatever was used last
+    T.open('pa'); await sleep(20);
+    const sel = D.querySelector('#shBar select'); ok('a song with arrangements: the title bar offers them', [...sel.options].map(o => o.textContent).join('|') === 'All groups in order|Sunday|New arrangement…', [...sel.options].map(o => o.textContent).join('|'));
+    sel.value = ''; sel.dispatchEvent(new W.Event('change', { bubbles: true })); await sleep(20);
+    ok('...All groups in order plays each once', tiles().length === 5 && T.doc().pres[0].arr === '');
+    T.open('pb'); await sleep(20);
+    ok('a presentation with one group has no order to choose', !D.querySelector('#shBar select'));
+
+    // delete the presentation that is live
+    T.open('pc'); click(W, tiles()[0]); await sleep(20);
+    libRow('pc') || click(W, [...D.querySelectorAll('#shLib .seg button')].find(b => b.textContent === 'Library')); await sleep(20);
+    libRow('pc').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })); menuPick(/^Delete presentation/); await sleep(20);
+    ok('deleting the presentation on air leaves its words up', say() === 'a quote' && T.src() === 'shows' && !T.doc().pres.some(p => p.id === 'pc') && T.doc().playlists[0].items.length === 6);
+    click(W, D.querySelector('#shToast .btn')); await sleep(20);
+    ok('...Undo brings it back, in the playlist too', T.doc().pres.some(p => p.id === 'pc') && T.doc().playlists[0].items.length === 7);
+
+    // no room to save: said, marked, and made good at the next save
+    const set0 = W.Storage.prototype.setItem; let full = true;
+    W.Storage.prototype.setItem = function (k, v) { if (full && k === 'pplt.shows.v1') { const e = new Error('full'); e.name = 'QuotaExceededError'; throw e; } return set0.call(this, k, v); };
+    d = T.doc(); d.pres[0].name = 'Song A'; T.set(d); await sleep(20);
+    const marked = W.localStorage.getItem('pplt.shows.unsaved');
+    full = false; T.set(d); await sleep(20); W.Storage.prototype.setItem = set0;
+    ok('a library too big to save here: marked, so a restart takes the cloud\'s copy, and unmarked once it saves', marked === '1' && W.localStorage.getItem('pplt.shows.unsaved') === null, marked);
+
+    // a reload in the middle of a song goes on from where it was
+    T.open('pa'); await sleep(10); T.go('pa', 1, { list: 'l1', item: 'i2', arr: '' }); await sleep(120);
+    const kept = {}; for (let i = 0; i < W.localStorage.length; i++) { const k = W.localStorage.key(i); kept[k] = W.localStorage.getItem(k); }
+    W.close();
+    const B = boot({ name: 'reloaded', pp, seed: kept, sse: false }); await sleep(500);
+    const R = B.W.ltShows;
+    ok('the console reloaded with a slide on air: it is still marked live, at its place in the playlist', R.src() === 'shows' && R.live().slide === 'a1' && R.live().item === 'i2' && [...B.D.querySelectorAll('#shGrid .sh-tile')].some(t => t.classList.contains('live')), JSON.stringify([R.src(), R.live().slide, R.live().item]));
+    key(B.W, 'ArrowRight'); await sleep(30);
+    ok('...and → goes on to the next slide', R.state().slide.id === 'a2', R.state().slide && R.state().slide.id);
+
+    // a projector that drops out comes back by itself
+    B.W.close();
+    const opened = []; let cb = null; const mon = [{ id: 1, label: 'Mac', width: 1512, height: 982, primary: true }, { id: 2, label: 'Projector', width: 1920, height: 1080 }];
+    const DD = JSON.parse(JSON.stringify(DOC)); DD.screens.push({ id: 'proj', name: 'Sanctuary', kind: 'display', on: true, dest: { display: '2' }, show: { slides: 'theme' } });
+    const Q = boot({ name: 'projector', pp, seed: Object.assign({}, seed, { 'pplt.shows.v1': JSON.stringify(DD) }), sse: false,
+      before: (w) => { w.ltDesktop = { displays: { list: () => Promise.resolve(mon), open: (r) => { opened.push(r); return Promise.resolve({ ok: true }); }, close: () => Promise.resolve({ ok: true }), onChange: (f) => { cb = f; } } }; } });
+    await until(() => opened.length === 1, 4000);
+    ok('a display screen left open opens again with the app', opened.length === 1 && opened[0].screen === 'proj' && opened[0].display === '2', JSON.stringify(opened));
+    cb(mon); await sleep(700); ok('...its own window opening is not a display coming back', opened.length === 1);
+    cb(mon.slice(0, 1)); await sleep(30);
+    ok('the projector drops out: the console says so', /Sanctuary lost its display/.test((Q.D.getElementById('shToast') || {}).textContent || ''));
+    cb(mon); await until(() => opened.length === 2, 2000);
+    ok('...and when it is back its window opens again', opened.length === 2 && opened[1].display === '2');
+    Q.W.close();
+  }
+
+  /* ======================= what is on the tile is what goes up, and clears always clear ======================= */
+  {
+    const DOC = { v: 1, folders: [], pres: [
+        { id: 'pa', name: 'Song A', kind: 'song', theme: 't1', groups: [{ id: 'av', name: 'Verse 1', slides: [{ id: 'a1', text: 'verse one' }, { id: 'a2', text: 'verse two' }] }, { id: 'ac', name: 'Chorus', slides: [{ id: 'a3', text: 'the chorus' }] }, { id: 'ab', name: 'Bridge', slides: [{ id: 'a4', text: 'the bridge' }] }],
+          arrs: [{ id: 'aa', name: 'Chorus first', order: ['ac', 'av', 'ab'] }, { id: 'as', name: 'Short', order: ['av', 'ac'] }] },
+        { id: 'pb', name: 'Reading B', kind: 'scripture', groups: [{ id: 'bg', name: '', slides: [{ id: 'b1', text: 'Luke 2:8 shepherds' }] }] }],
+      playlists: [{ id: 'l1', name: 'Christmas Eve', items: [{ id: 'i2', kind: 'pres', ref: 'pa', arr: 'aa' }, { id: 'i3', kind: 'pres', ref: 'pb' }] }, { id: 'l2', name: 'Sunday', items: [{ id: 'j1', kind: 'pres', ref: 'pb' }] }],
+      themes: [{ id: 't1', name: 'Gold' }], screens: [{ id: 'main', show: { lower: true, slides: 'auto', media: true } }] };
+    const pp = (p) => p === '/v1/status/slide' ? { current: { text: '' }, next: { text: '' } } : p === '/v1/status/layers' ? { slide: false, media: false, props: false, messages: false, announcements: false, audio: false, video_input: false } : p === '/v1/presentation/active' ? { presentation: null } : p === '/v1/groups' ? [] : undefined;
+    const T0 = boot({ name: 'tmp2' }); await sleep(150); const lk = T0.W.defaultConfig(), ly = T0.W.createElement('text'); ly.name = 'Lyrics'; ly.source = { kind: 'live' }; ly.anim = Object.assign({}, ly.anim, { durIn: 0, durOut: 0 });
+    lk.elements = [ly]; lk.conn = Object.assign({}, lk.conn, { host: '127.0.0.1', port: 1025, pollMs: 80 }); const look = JSON.stringify(lk); T0.W.close();
+    const seed = { 'pplt.preview.v2': look, 'pplt.program.v2': look, 'pplt.shows.v1': JSON.stringify(DOC), 'pplt.view.v1': JSON.stringify('shows') };
+    await call('POST', '/show', '{}').catch(() => {});
+    let { W, D } = boot({ name: 'sure', pp, seed, sse: false });
+    await sleep(400);
+    let T = W.ltShows; const tiles = () => [...D.querySelectorAll('#shGrid .sh-tile')], say = () => T.state() && T.state().slide && T.state().slide.text;
+    const words = (t) => ((t.querySelector('.sh-th') || t).textContent || '').trim(), menuPick = (re) => { const it = [...D.querySelectorAll('.ctx-menu .ctx-l')].find(x => re.test(x.textContent)); click(W, it); };
+    const row = (q) => D.querySelector('#shList .sh-row[' + q + ']'), stored = () => JSON.parse(W.localStorage.getItem('pplt.preview.v2')).elements.map(e => e.name).join();
+    click(W, [...D.querySelectorAll('#shLib .seg button')].find(b => b.textContent === 'Playlists')); await sleep(20);
+    if (!row('data-item="i2"')) click(W, row('data-list="l1"')); await sleep(20);
+    click(W, row('data-item="i2"')); await sleep(20);
+    ok('a song in the order of its place in the playlist', /the chorus/.test(words(tiles()[0])), words(tiles()[0]));
+    click(W, row('data-list="l1"')); await sleep(10); click(W, tiles()[0]); await sleep(20);
+    ok('the playlist folded away: a click still puts up the slide that was clicked', say() === 'the chorus' && T.live().item === 'i2' && T.live().list === 'l1', say());
+    click(W, row('data-list="l2"')); await sleep(10); click(W, tiles()[1]); await sleep(20);
+    ok('...and with another playlist opened in the list', say() === 'verse one' && T.live().item === 'i2', say());
+    // its arrangement changed while it is live
+    const sel = D.querySelector('#shBar select'); sel.value = 'as'; sel.dispatchEvent(new W.Event('change', { bubbles: true })); await sleep(20);
+    ok('its order changed while it is live: the live slide keeps its place in the new one, and Next follows what is shown', tiles()[0].classList.contains('live') && T.next().slide === 'a2' && tiles().length === 3, JSON.stringify(T.next()));
+    T.go('pa', 1, { list: 'l1', item: 'i2', arr: 'as' }); await sleep(10);
+    ok('...at the end of a group too', T.next().slide === 'a3', JSON.stringify(T.next()));
+    // Group list left with the focus
+    T.open('pa', { list: 'l1', item: 'i2' }); await sleep(20);
+    const gl = [...D.querySelectorAll('#shInsp select')].find(x => [...x.options].some(o => o.textContent === 'Bridge')), was = JSON.stringify(T.doc().pres);
+    gl.focus(); const kd = new W.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }); gl.dispatchEvent(kd); await sleep(20);
+    ok('→ with a list still focused goes to the next slide and changes nothing', say() === 'the chorus' && kd.defaultPrevented && JSON.stringify(T.doc().pres) === was, say());
+    const g2 = [...D.querySelectorAll('#shInsp select')][0]; g2.focus(); g2.dispatchEvent(new W.KeyboardEvent('keydown', { key: '1', bubbles: true, cancelable: true })); await sleep(20);
+    ok('...and a group key jumps', say() === 'verse one' && JSON.stringify(T.doc().pres) === was, say());
+    // deleted while it runs, then Undo
+    T.go('pa', 2, { list: 'l1', item: 'i2', arr: 'as' }); await sleep(10);
+    ok('at the end of the song, Next is the reading', T.next().item === 'i3');
+    const l1 = row('data-list="l1"'); l1.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })); menuPick(/^Delete/); await sleep(20);
+    { const y = [...D.querySelectorAll('.lt-ask button')].find(b => /Delete/.test(b.textContent)); if (y) { click(W, y); await sleep(20); } }
+    ok('the running playlist deleted: nothing comes next, and the slide stays up', !T.doc().playlists.some(l => l.id === 'l1') && T.next() === null && say() === 'the chorus');
+    T.undo(); await sleep(20);
+    ok('...Undo: it carries on where it was', T.next() && T.next().item === 'i3', JSON.stringify(T.next()));
+    let d = T.doc(); const gone = d.pres.shift(); T.set(d); await sleep(20);
+    T.bg({ src: '/bin/x.png', type: 'image' }); await sleep(10);
+    ok('the live song missing for a while (a sync): its words stay up in its theme', say() === 'the chorus' && !!T.state().themes.t1);
+    d.pres.unshift(gone); T.set(d); await sleep(20);
+    ok('...and back, it is live in its place', T.live().pres === 'pa' && T.live().slide === 'a3' && T.next().item === 'i3', JSON.stringify(T.next()));
+    T.clear('bg');
+    // Undo takes back what was typed here, never what a sync brought into the same song
+    T.open('pa'); await sleep(20); click(W, tiles()[0]); await sleep(20);
+    const box = D.getElementById('shText'), type = (v) => { box.focus(); box.value = v; box.dispatchEvent(new W.Event('input', { bubbles: true })); };
+    type('verse one x'); d = T.doc(); d.pres[0].groups[1].slides[0].text = 'the chorus, fixed there'; T.sync(W.showsForCloud(d)); await sleep(10); type('verse one xy'); await sleep(10); T.undo(); await sleep(10);
+    ok('typing across a sync: Undo leaves the other computer\'s fix alone', T.doc().pres[0].groups[1].slides[0].text === 'the chorus, fixed there' && T.doc().pres[0].groups[0].slides[0].text === 'verse one x', T.doc().pres[0].groups.map(g => g.slides[0].text).join('|'));
+    box.blur();
+    // screens are not Undo's business
+    T.undo(); d = T.doc(); const names = () => T.doc().screens.map(s => s.name).join();
+    T.screens(); await sleep(30); click(W, [...D.querySelectorAll('.sh-dlg button')].find(b => /Add screen/.test(b.textContent))); await sleep(30);
+    const n1 = names(); click(W, [...D.querySelectorAll('.sh-dlg .df button')].find(b => b.textContent === 'Done')); await sleep(10);
+    key(W, 'z', { ctrlKey: true }); await sleep(20);
+    ok('Undo never touches the screens, and they are saved', T.doc().screens.length === 2 && names() === n1 && JSON.parse(W.localStorage.getItem('pplt.shows.v1')).screens.length === 2, names());
+    // a slide designed in Builder, left by the view switch
+    T.open('pa'); await sleep(10); T.editLayers('pa', 'a4'); await sleep(30);
+    ok('Design in Builder: Preview holds the slide, its saved copy is still the look', !D.getElementById('shEdBar').hidden && stored() === 'Lyrics', stored());
+    const pg = W.localStorage.getItem('pplt.program.v2'); click(W, D.getElementById('btnTrans')); await sleep(30);
+    ok('...Take is refused: that design is not the look', W.localStorage.getItem('pplt.program.v2') === pg && /Save the slide/.test(D.querySelector('.tb-cap').textContent));
+    click(W, D.querySelector('#viewSwitch [data-view="shows"]')); await sleep(30);
+    ok('...left by the view switch: the look is back, and a slide only looked at is unchanged', !D.getElementById('shEdBar') && stored() === 'Lyrics' && !T.doc().pres[0].groups[2].slides[0].layers);
+    T.editLayers('pa', 'a4'); await sleep(20); ok('...and it opens again', !!D.getElementById('shEdBar')); click(W, D.querySelector('#viewSwitch [data-view="shows"]')); await sleep(20);
+    // Preview mode: Esc lets the waiting slide go
+    click(W, [...D.querySelectorAll('.sh-run .seg button')].find(b => b.textContent === 'Preview')); await sleep(10); T.open('pa'); await sleep(10);
+    const pvText = () => D.getElementById('pvMon').textContent; click(W, tiles()[3]); await sleep(30); const staged = /the bridge/.test(pvText()); key(W, 'Escape'); await sleep(30);
+    ok('Click: Preview, then Esc: the waiting words leave Preview', staged && !/the bridge/.test(pvText()) && !T.live().pend, staged + ' ' + pvText().slice(0, 80));
+    click(W, [...D.querySelectorAll('.sh-run .seg button')].find(b => b.textContent === 'On air')); await sleep(10);
+    // cleared, then reloaded
+    T.go('pa', 1); await sleep(10); key(W, 'F2'); await sleep(150);
+    const kept = {}; for (let i = 0; i < W.localStorage.length; i++) { const k = W.localStorage.key(i); kept[k] = W.localStorage.getItem(k); } W.close();
+    ({ W, D } = boot({ name: 'cleared', pp, seed: kept, sse: false })); await sleep(500); T = W.ltShows;
+    ok('reloaded after F2: still clear, and → goes on from there', T.src() === 'shows' && !T.live().slide && T.next().slide === 'a3', JSON.stringify([T.src(), T.next()]));
+    // the app restarted (an empty relay) with an OBS page still showing a slide
+    const O = boot({ name: 'obs', url: 'http://localhost:7777/output', pp, sse: true, seed: { 'pplt.program.v2': look } }); await sleep(300); const { onAirText } = require('./_onair'), obs = () => onAirText(O.D, O.W, '#out-scaler'), mkMux = W.createSourceMux;
+    T.go('pa', 0); await until(() => /verse one/.test(obs()), 2500); const up = obs();
+    W.close(); await call('POST', '/show', '{}').catch(() => {});
+    ({ W, D } = boot({ name: 'restarted', pp, seed: kept, sse: false })); await sleep(700);
+    ok('the app restarted while OBS stayed open: OBS lets the old slide go, as the console says', /verse one/.test(up) && !/verse one/.test(obs()) && W.ltShows.src() === 'pp', up + ' -> ' + obs());
+    // the page hears of ProPresenter's change after the console did
+    const got = []; const M = P_mux(); M.pp('John 3:16', true, false, {}); M.show({ v: 1, seq: 1, src: 'shows', ev: 'slide', ppSig: M.ppSig(), slide: { id: 'x', text: 'song' } }); got.length = 0;
+    M.show({ v: 1, seq: 2, src: 'pp', ev: 'pp', ppSig: '' });
+    ok('ProPresenter cleared, this page not told yet: a clear, never the old verse', got.join() === '', got.join('|'));
+    M.show({ v: 1, seq: 3, src: 'shows', ev: 'slide', ppSig: M.ppSig(), slide: { id: 'y', text: 'song 2' } }); got.length = 0; M.show({ v: 1, seq: 4, src: 'pp', ev: 'pp', ppSig: '["John 3:17","",""]' }); const none = got.length; M.pp('John 3:17', true, false, {});
+    ok('...moved on: nothing until this page has the new verse', none === 0 && got.join() === 'John 3:17', none + ' ' + got.join('|'));
+    M.show({ v: 1, seq: 5, src: 'shows', ev: 'slide', ppSig: M.ppSig(), slide: { id: 'z', text: 'song 3' } }); got.length = 0; M.show({ v: 1, seq: 6, src: 'pp', ev: 'pp', ppSig: null });
+    ok('...and a restarted console leaves ProPresenter\'s live verse up', got.join() === 'John 3:17', got.join('|'));
+    function P_mux() { return mkMux({ onSlide: (t) => got.push(t) }); }
+    W.close(); O.W.close();
+  }
+
+  /* ======================= import: what is here is never lost ======================= */
+  {
+    let answer = {}, hold = null;
+    const pp = (p) => {
+      if (p === '/v1/libraries') return [{ id: { uuid: 'L', name: 'Songs' } }];
+      if (p === '/v1/library/L') return { items: [{ uuid: 'u1', name: 'One' }, { uuid: 'u2', name: 'Two' }] };
+      const m = /^\/v1\/presentation\/(.+)$/.exec(p); if (m) { if (hold) hold(); return answer[m[1]]; }
+      if (p === '/v1/playlists' || p === '/v1/themes' || p === '/v1/messages' || p === '/v1/groups') return [];
+      return undefined;
+    };
+    const G = (...g) => ({ presentation: { id: { uuid: 'x', name: 'One' }, groups: g.map(([name, ...sl]) => ({ name, slides: sl.map(text => ({ text })) })) } });
+    const { W } = boot({ name: 'import2', pp, seed: { 'pplt.preview.v2': JSON.stringify({ conn: { host: '127.0.0.1', port: 1025, pollMs: 5000 }, elements: [] }), 'pplt.view.v1': JSON.stringify('shows') } });
+    await sleep(300); const T = W.ltShows, ids = (p) => [].concat(...p.groups.map(g => g.slides.map(s => s.id)));
+    answer = { u1: G(['Chorus', 'aa', 'bb'], ['Chorus', 'aa', 'cc']), u2: G(['', 'two']) };
+    await T.importPP({}); await T.importPP({});
+    let one = T.doc().pres.find(p => p.pp.uuid === 'u1'), all = ids(one);
+    ok('importing twice, with two groups of one name: every slide keeps an id of its own', all.length === 4 && new Set(all).size === 4 && new Set(one.groups.map(g => g.id)).size === 2, all.join());
+    // a background set here stays with its words when ProPresenter's copy gets a slide before it
+    let d = T.doc(); d.pres.find(p => p.pp.uuid === 'u1').groups[0].slides[1].bg = { src: '/bin/k.png', type: 'image' }; T.set(d);
+    answer.u1 = G(['Chorus', 'new', 'aa', 'bb'], ['Chorus', 'aa', 'cc']); await T.importPP({});
+    one = T.doc().pres.find(p => p.pp.uuid === 'u1');
+    ok('a slide added in ProPresenter: the background set here stays with its words', one.groups[0].slides.map(s => s.text + (s.bg ? '*' : '')).join() === 'new,aa,bb*', one.groups[0].slides.map(s => s.text + (s.bg ? '*' : '')).join());
+    // half an answer
+    const was = JSON.stringify(T.doc().pres);
+    answer = { u1: { presentation: { id: { name: 'One' }, groups: [] } }, u2: { error: 'busy' } };
+    const r = await T.importPP({});
+    ok('ProPresenter answering with nothing in them: both left as they were, and counted', JSON.stringify(T.doc().pres) === was && r.failed === 2 && r.updated === 0, JSON.stringify(r));
+    // stopped part-way, and something typed while it reads
+    answer = { u1: G(['Chorus', 'changed']), u2: G(['', 'changed']) };
+    let stop = false; hold = () => { stop = true; };
+    const r2 = await T.importPP({ stopped: () => stop });
+    ok('an import stopped part-way changes nothing', r2 === null && JSON.stringify(T.doc().pres) === was);
+    hold = () => { hold = null; const x = T.doc(); x.pres.push({ id: 'mine', name: 'Made meanwhile', groups: [{ slides: [{ text: 'm' }] }] }); T.set(x); };
+    await T.importPP({});
+    ok('what is made while it reads is kept', T.doc().pres.some(p => p.id === 'mine') && T.doc().pres.find(p => p.pp && p.pp.uuid === 'u2').groups[0].slides[0].text === 'changed');
+    T.undo();
+    ok('one Undo takes the whole import back', T.doc().pres.find(p => p.pp && p.pp.uuid === 'u2').groups[0].slides[0].text === 'two');
+
+    // lyrics as they really arrive
+    const L = (t, o) => W.parseLyrics(t, o), names = (r) => r.groups.map(g => g.name).join('|'), words = (r) => r.groups.map(g => g.slides.map(s => s.text.replace(/\n/g, '/')).join('+')).join('|');
+    let x = L('Verse 1\na b\n\nChorus\nc d\n\nVerse 2\ne\n\nChorus\nC, d!');
+    ok('lyrics: a chorus typed out again is the same chorus, played again', names(x) === 'Verse 1|Chorus|Verse 2' && x.arrangement.length === 4, names(x));
+    x = L('Verse\na b\n\nChorus\nc d\n\nChorus\nc d changed');
+    ok('lyrics: ...but with other words it is kept as its own', words(x) === 'a b|c d|c d changed', words(x));
+    x = L('Verse 1\nHe said unto them:\nGo and tell\n\nJoy:\nto the world');
+    ok('lyrics: a line that only ends in a colon is words, not a heading', /He said unto them:\/Go and tell/.test(words(x)) && /Joy:/.test(words(x)), words(x));
+    x = L('I love You Lord\nFor Your mercy never fails me\n\nChorus\nAll my life');
+    ok('lyrics: a first verse with no heading is a verse, not a title', !x.title && /I love You Lord/.test(words(x)), x.title + ' / ' + words(x));
+    x = L('one\n\n\u00a9 2020 Me\n\nfour\nfive\nsix\nseven\n\neight');
+    ok('lyrics: a copyright line in the middle does not swallow what follows', /four\/five\/six\/seven/.test(words(x)) && /eight/.test(words(x)), words(x));
+    W.close();
+  }
+
   /* ======================= persistence across a reload ======================= */
   {
     const d = { v: 1, folders: [{ id: 'f1', name: 'Easter', kind: 'library' }], pres: [{ id: 'pk', name: 'Kept', kind: 'quote', folder: 'f1', groups: [{ name: '', slides: [{ text: 'Be still' }] }] }], playlists: [], themes: [], screens: [] };
