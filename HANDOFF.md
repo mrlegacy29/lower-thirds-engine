@@ -30,7 +30,9 @@ very first setup, on Windows. They are done. Don't follow them.
   (`git push origin <commit>:refs/heads/main`, never forced), which closes the pull request as merged.
 - **1.40.0 is stage 3, the Bible** (toolbar, Ctrl/⌘+B): type a reference, find words, or pick book,
   chapter and verses; two translations on a slide; KJV and Reina-Valera 1909 in the app, 52 more to
-  download from the release `bibles-1`. NIV, NLT, ESV, NKJV and KJ21 need their publishers' agreement
+  download from the release `bibles-2` (`bibles-1` was never used by a released app: its texts still
+  had footnote marks in them). Each pack says where its verses stop having the KJV's numbers (`off`),
+  and two translations are only put side by side where they agree. NIV, NLT, ESV, NKJV and KJ21 need their publishers' agreement
   (stage 8). Until then they come through ProPresenter.
 - **What is left**, one release each:
   timers, messages, props, macros and audio; stage and lobby screens; a full slide editor; a
