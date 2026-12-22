@@ -547,7 +547,7 @@ function createPlanning(o) {
       const a = at(x), s = of(x, "song", "Song"), v = of(x, "arrangement", "Arrangement"), own = seq(a.custom_arrangement_sequence);
       return { id: String(x.id), kind: /^(song|header|media|item)$/.test(a.item_type) ? a.item_type : "item", title: str(a.title), when: /^(pre|post)$/.test(a.service_position) ? a.service_position : "", secs: Math.max(0, +a.length || 0), about: str(a.description, 2000),
         song: s ? { id: String(s.id), title: str(at(s).title), author: str(at(s).author, 1000), ccli: str(at(s).ccli_number, 20).replace(/\D/g, ""), copyright: str(at(s).copyright, 1000) } : null,
-        words: v ? { id: String(v.id), name: str(at(v).name), lyrics: str(at(v).lyrics, 60000), order: own.length ? own : seq(at(v).sequence) } : null }; }) };
+        words: v ? { id: String(v.id), name: str(at(v).name), lyrics: str(at(v).lyrics, 60000), chart: str(at(v).chord_chart, 60000), key: str(at(v).chord_chart_key, 12), play: str(a.key_name, 12), order: own.length ? own : seq(at(v).sequence) } : null }; }) };
   }
   function handle(req, res, p, gate) {
     if (p !== "/planning" && p.indexOf("/planning/") !== 0) return false;

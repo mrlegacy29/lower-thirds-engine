@@ -10,17 +10,18 @@ const SONGS = [
   song(502, 'Silent Night', 'Joseph Mohr', 27862, 'Verse 1\nSilent night, holy night\n\nVerse 2\n<b>Shepherds quake</b> at the sight', ['Verse 1', 'Verse 2']),
   song(503, 'Special: O Holy Night', 'Adolphe Adam', '', '', []),
 ];
+Object.assign(SONGS[1], { key: 'Bb', chart: 'VERSE 1\nBb           Bb/D\nSilent night, holy night\n\nVERSE 2\nF         F7   Bb\nShepherds quake at the sight' });
 const item = (id, item_type, title, o) => Object.assign({ id: String(id), item_type, title }, o);
 const PLANS = [
   { id: '9001', type: '11', dates: 'December 24, 2026', sort: '2026-12-25T00:00:00Z', title: 'Christmas Eve', series: 'Come Let Us Adore', items: [
-    item(1, 'item', 'Countdown', { pos: 'pre', length: 300 }), item(2, 'header', 'Worship'), item(3, 'song', 'Joy to the World', { song: '501' }), item(4, 'song', 'Silent Night', { song: '502', own: ['Verse 2', 'Verse 1'] }),
+    item(1, 'item', 'Countdown', { pos: 'pre', length: 300 }), item(2, 'header', 'Worship'), item(3, 'song', 'Joy to the World', { song: '501' }), item(4, 'song', 'Silent Night', { song: '502', own: ['Verse 2', 'Verse 1'], key: 'G' }),
     item(5, 'header', 'Word'), item(6, 'item', 'Scripture Reading: Luke 2:10-11'), item(7, 'item', 'Reading', { description: 'John 3:16 (KJV)\nread by a family' }), item(8, 'item', 'Message'), item(9, 'song', 'Special: O Holy Night', { song: '503' }), item(10, 'media', 'Closing video') ] },
   { id: '9002', type: '11', dates: 'January 3, 2027', sort: '2027-01-03T16:00:00Z', title: '', series: '', items: [] },
   { id: '8001', type: '11', dates: 'December 20, 2026', sort: '2026-12-20T16:00:00Z', title: 'Fourth Sunday', series: '', items: [item(21, 'song', 'Silent Night', { song: '502' })], past: true },
 ];
 const TYPES = [{ id: '11', name: 'Sunday Services', sequence: 0 }, { id: '12', name: 'Youth', sequence: 1 }, { id: '13', name: 'Old', sequence: 2, archived_at: '2020-01-01T00:00:00Z' }];
 function create(o) { o = Object.assign({ log: [], page: 100, fail: null }, o);
-  const arr = (s) => ({ type: 'Arrangement', id: 'a' + s.id, attributes: { name: 'Default Arrangement', lyrics: s.lyrics, chord_chart: '', sequence: s.seq, bpm: 80 } });
+  const arr = (s) => ({ type: 'Arrangement', id: 'a' + s.id, attributes: { name: 'Default Arrangement', lyrics: s.lyrics, chord_chart: s.chart || '', chord_chart_key: s.key || null, sequence: s.seq, bpm: 80 } });
   const srv = http.createServer((q, r) => { const u = new URL(q.url, 'http://x'), send = (c, b, h) => { r.writeHead(c, Object.assign({ 'Content-Type': 'application/json' }, h)); r.end(JSON.stringify(b)); }, per = +(u.searchParams.get('per_page') || 25), off = +(u.searchParams.get('offset') || 0), cut = (l) => l.slice(off, off + per);
     o.log.push({ method: q.method, at: u.pathname + u.search, agent: q.headers['user-agent'], auth: q.headers.authorization }); if (o.fail) { const f = o.fail(u, o.log.length); if (f) return send(f.code, f.body || { errors: [] }, f.headers); }
     if (q.headers.authorization !== 'Basic ' + Buffer.from(KEY.id + ':' + KEY.secret).toString('base64')) return send(401, { errors: [{ title: 'Unauthorized' }] });
@@ -31,7 +32,7 @@ function create(o) { o = Object.assign({ log: [], page: 100, fail: null }, o);
     if ((m = /^service_types\/(\d+)\/plans$/.exec(p))) { const past = u.searchParams.get('filter') === 'past'; return send(200, { data: cut(PLANS.filter(x => x.type === m[1] && !!x.past === past)).map(x => ({ type: 'Plan', id: x.id, attributes: { dates: x.dates, sort_date: x.sort, title: x.title || null, series_title: x.series || null, items_count: x.items.length } })) }); }
     if ((m = /^service_types\/(\d+)\/plans\/(\d+)(\/items)?$/.exec(p))) { const x = PLANS.find(y => y.id === m[2] && y.type === m[1]); if (!x) return send(404, { errors: [] }); if (!m[3]) return send(200, { data: { type: 'Plan', id: x.id, attributes: { dates: x.dates, sort_date: x.sort, title: x.title || null, series_title: x.series || null } } });
       const l = cut(x.items), used = [...new Set(l.map(i => i.song).filter(Boolean))].map(id => SONGS.find(s => s.id === id));
-      return send(200, { data: l.map(i => ({ type: 'Item', id: i.id, attributes: { title: i.title, item_type: i.item_type, sequence: x.items.indexOf(i) + 1, length: i.length || 0, service_position: i.pos || 'during', description: i.description || null, custom_arrangement_sequence: i.own || [] }, relationships: { song: { data: i.song ? { type: 'Song', id: i.song } : null }, arrangement: { data: i.song ? { type: 'Arrangement', id: 'a' + i.song } : null } } })),
+      return send(200, { data: l.map(i => ({ type: 'Item', id: i.id, attributes: { title: i.title, item_type: i.item_type, sequence: x.items.indexOf(i) + 1, length: i.length || 0, service_position: i.pos || 'during', key_name: i.key || null, description: i.description || null, custom_arrangement_sequence: i.own || [] }, relationships: { song: { data: i.song ? { type: 'Song', id: i.song } : null }, arrangement: { data: i.song ? { type: 'Arrangement', id: 'a' + i.song } : null } } })),
         included: used.map(s => ({ type: 'Song', id: s.id, attributes: { title: s.title, author: s.author, ccli_number: s.ccli || null, copyright: s.copyright } })).concat(used.map(arr)), meta: { total_count: x.items.length } }); }
     send(404, { errors: [] }); });
   srv.state = o; return srv; }

@@ -502,8 +502,9 @@ async function partC() {
 
   // play on hover: a pack video plays from the cloud over its still while the pointer is on it
   const D = mac.w.document, PE = (n, t) => n.dispatchEvent(new mac.w.PointerEvent(t, { pointerType: 'mouse' }));
-  let n0c = -1; await waitFor(() => { const n = D.querySelectorAll('.mb-card img').length, same = n === n0c; n0c = n; return same; }, 3000);   // the grid has settled
-  await sleep(400);
+  // the grid is drawn again by itself when files arrive: begin once it has been left alone for a while
+  let drawnAt = Date.now(); const seen = new mac.w.MutationObserver((l) => { if (l.some(m => [...m.removedNodes].some(x => x.querySelector && (x.classList.contains('mb-card') || x.querySelector('.mb-card'))))) drawnAt = Date.now(); }); seen.observe(D.body, { childList: true, subtree: true });
+  await waitFor(() => Date.now() - drawnAt > 1500, 12000);
   const vCard = [...D.querySelectorAll('.mb-card')].find(c => /^Video/.test(c.querySelector('.mb-sub').textContent));
   const pCard = [...D.querySelectorAll('.mb-card')].find(c => /^Picture/.test(c.querySelector('.mb-sub').textContent));
   const vItem = mjson.items.find(m => m.kind === 'video' && m.name === vCard.querySelector('.mb-name').textContent);
@@ -517,8 +518,11 @@ async function partC() {
   ok('hover: ...over its still, with the bar along the bottom', vCard.querySelector('.mb-thumb').classList.contains('hv-on') && !!vCard.querySelector('.hv-bar'));
   PE(pCard, 'pointerenter'); PE(vCard, 'pointerleave'); await sleep(250);
   ok('hover: leaving puts the still back and lets the file go; a picture plays nothing', !D.querySelector('video.hv-vid') && !vCard.querySelector('.hv-on,.hv-bar') && !hv._playing && !hv.getAttribute('src'));
-  const vCard2 = [...D.querySelectorAll('.mb-card')].filter(c => /^Video/.test(c.querySelector('.mb-sub').textContent))[1];
-  PE(vCard, 'pointerenter'); await waitFor(() => vCard.querySelector('video.hv-vid'), 3000); PE(vCard2, 'pointerenter'); await waitFor(() => vCard2.querySelector('video.hv-vid'), 3000); await sleep(100);
+  let vCard2; for (let i = 0; i < 4; i++) {       // tiles that were drawn again while the pointer moved: with the new ones
+    const [a, b] = [...D.querySelectorAll('.mb-card')].filter(c => /^Video/.test(c.querySelector('.mb-sub').textContent)); vCard2 = b;
+    PE(a, 'pointerenter'); await waitFor(() => !a.isConnected || a.querySelector('video.hv-vid'), 3000); PE(b, 'pointerenter'); await waitFor(() => !b.isConnected || b.querySelector('video.hv-vid'), 3000); await sleep(100);
+    if (a.isConnected && b.isConnected) break; }
+  seen.disconnect();
   ok('hover: one clip at a time', D.querySelectorAll('video.hv-vid').length === 1 && !!vCard2.querySelector('video.hv-vid'), D.querySelectorAll('video.hv-vid').length);
   [...mac.w.document.querySelectorAll('.mb-head button')].find(b => b.textContent === 'Close').click();
   ok('hover: closing the bin stops it', !D.querySelector('video.hv-vid'));

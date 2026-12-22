@@ -1045,6 +1045,29 @@ A stage screen starts with a ready-made layout: Singers, Speaker or Timer only. 
 - A slide or a macro can change it: right-click a slide, **Add an action > Stage layout**. The singers get the
   words now and next during the songs, and the speaker gets notes and a timer for the sermon.
 
+### Chords for the band
+
+Chords go over the words on the **stage screen**. The room, the stream and OBS never show them.
+
+- Open a song, then **Presentation > Chords > Add chords** (or right-click a slide, **Chords**).
+- Click a letter and type its chord. **Tab** goes to the next word, **Enter** is done, an empty box takes a chord off.
+  Drag a chord to move it. The **+** at the end of a line is for a chord after the last word, and on a slide without
+  words (an intro) you can type several: `G D/F# Em`.
+- **Paste a chord sheet**: from SongSelect, Planning Center or a chord site, with the chords over the lines or in
+  [brackets]. They go to the same words on your slides, however the slides are cut, and it says how many found a place.
+- **Same chords as** gives verse 2 the chords of verse 1, syllable by syllable.
+- **Played in** changes the key, with - and + or from the list. The chords as they were written are kept, so you can
+  always go back. Change it here or in the Presentation tab, also while the song is up.
+- **On the stage** says how they look on every stage screen: letters (G Em C), numbers (1 6m 4), Roman numerals (I vi IV)
+  or Do Re Mi. Each stage screen can have its own in the **Stage** tab. The ready-made layout **Band, with chords** has
+  them on; on a layout of your own, click the words and look for **Chords**, with their color and size.
+- Chords stay with their words when you change the words, cut a slide in two or join two.
+- New songs bring their chords along: pasted lyrics, ChordPro, OpenSong and OpenLyrics files, and songs from a Planning
+  Center plan that have a chord chart (in the key the plan says).
+- A picture of a chart works too: right-click a slide, **Chord chart**, and add **The slide's chord chart** to a stage
+  layout.
+- **Save as a chord sheet** makes a ChordPro file in the key you play.
+
 ### Timelines: slides that follow a song or a recording
 
 For a song that plays from a track, or a reading with music: go through the slides once while it

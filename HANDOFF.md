@@ -286,6 +286,20 @@ very first setup, on Windows. They are done. Don't follow them.
   A ready-made one becomes layers by drawing it with links in place of the words (`shStgMake`).
   The step `stl` changes the layout of every stage screen or one; both are found by name on another computer.
   With ProPresenter on air the links say what ProPresenter has up (`showFor`).
+- **1.62.0: chords on the stage, with key changes (round 4, second part).** `lt.html`; `relay.js` reads two more
+  fields of Planning Center's arrangement (`chord_chart`, its key) and the item's `key_name`.
+  A slide keeps `ch` ([{a: from which letter, c: the chord, t: the letters after it, to find its place again}]) and `cc`
+  (the picture of a chart); a presentation keeps `ck`, the key they are written in, and `pk`, the one it is played in.
+  **Kept as written, always**: only what is shown or sent is put into another key (`chordsOut`, `chordTo`). When a key is
+  first chosen, `ck` is fixed too, so that a later chord can't change what the key is guessed to be.
+  A chord follows its word (`chordMove`): wherever a slide's words are changed, cut or joined, `ch` goes along like `mk`.
+  Only the stage ever gets them (`stg.ch`, `stg.next.ch`); `slideSay` and the room's slides don't have them.
+  How a screen says them is the screen's (`stage.ch`: abc, num, rom, do) or, on a layout of one's own, the layer's
+  (`style.text.ch`, only for a layer that is exactly `{slide: words}` or `{next: words}`: `chordable`).
+  Drawn by `paintWords`; a chord hangs over the letters after it, and takes room only where the next one is too near
+  (`chordHangs`), told from the number of letters, so nothing has to be measured.
+  Pasted sheets: `chordTake` (over the lines, brackets, ChordPro, OpenSong, OpenLyrics). `chordsOnto` puts a sheet's
+  chords on slides that are there already, by the words both have; `chordLike` one verse's on another, by syllables.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

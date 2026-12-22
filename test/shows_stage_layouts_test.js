@@ -88,7 +88,7 @@ const DOC = (more) => Object.assign({ v: 1, folders: [], themes: [{ id: 't1', na
 
   /* ---- choosing one ---- */
   put({ screens: screens() }); await sleep(20); T.open('pa'); const tiles = (i) => all('.sh-tp[role=group]', $('shInsp') || D).filter(n => /^Layout of/.test(n.getAttribute('aria-label')))[i || 0], tile = (id, i) => tiles(i).querySelector('[data-lay="' + id + '"]');
-  ok('The Stage tab shows every layout as a picture: the three ready-made ones and yours', all('button', tiles()).map(b => b.dataset.lay).join() === 'singers,speaker,timer,L1,L2', tiles() && all('button', tiles()).map(b => b.dataset.lay)); ok('...for each stage screen, with the one it has marked', tile('singers').getAttribute('aria-pressed') === 'true' && tile('timer', 1).getAttribute('aria-pressed') === 'true');
+  ok('The Stage tab shows every layout as a picture: the four ready-made ones and yours', all('button', tiles()).map(b => b.dataset.lay).join() === 'singers,band,speaker,timer,L1,L2', tiles() && all('button', tiles()).map(b => b.dataset.lay)); ok('...for each stage screen, with the one it has marked', tile('singers').getAttribute('aria-pressed') === 'true' && tile('timer', 1).getAttribute('aria-pressed') === 'true');
   click(tile('L1')); await sleep(40); ok('One click and the screen has it', scr('s1').stage.lay === 'L1' && lays() && lays().L1 && tile('L1').getAttribute('aria-pressed') === 'true' && !scr('s2').stage.lay); click(tile('speaker')); await sleep(40); ok('...and back to a ready-made one', !scr('s1').stage.lay && scr('s1').stage.notes === true && !lays(), scr('s1').stage);
 
   /* ---- the slide editor ---- */
@@ -100,7 +100,7 @@ const DOC = (more) => Object.assign({ v: 1, folders: [], themes: [{ id: 't1', na
   T.undo(); await sleep(60); ok('Undo takes it back, on the stage too', T.doc().stgs[0].layers.length === n0 && lays().L1.layers.length === n0, [T.doc().stgs[0].layers.length, lays().L1.layers.length]);
   T.lays.edit('L2'); await sleep(60); ok('A picture of the slide on the canvas shows the slide that is up', /second words/.test(all('.lt-slp').map(n => n.textContent).join()), all('.lt-slp').map(n => n.textContent)); ok('...over black', !!D.querySelector('.lt-el') && T.doc().stgs[1].layers.length === 2);
   click([...bar().querySelectorAll('button')].find(b => /Done/.test(b.textContent))); await sleep(80);
-  { const names = T.lays.pieces().filter(x => x.label).map(x => x.label); ok('The Stage pieces: the words, notes, pictures, song, clock, timer, video, message', names.length === 13 && names.some(n => /picture of the next slide/.test(n)) && names.some(n => /Time left in the video/.test(n)), names); }
+  { const names = T.lays.pieces().filter(x => x.label).map(x => x.label); ok('The Stage pieces: the words, notes, pictures, chord chart, key, song, clock, timer, video, message', names.length === 15 && names.some(n => /chord chart/.test(n)) && names.some(n => /picture of the next slide/.test(n)) && names.some(n => /Time left in the video/.test(n)), names); }
 
   /* ---- its menu ---- */
   put({ screens: screens('L1') }); find(T.lays.menu('L1'), 'Duplicate').run(); await sleep(20); ok('Duplicate: a copy after it, with a name of its own', T.doc().stgs.length === 3 && T.doc().stgs[1].id !== 'L1' && T.doc().stgs[1].label !== 'Band' && T.doc().stgs[1].layers.length === 3, T.doc().stgs.map(x => x.label)); T.undo();
@@ -114,7 +114,7 @@ const DOC = (more) => Object.assign({ v: 1, folders: [], themes: [{ id: 't1', na
   put({ screens: screens() }); await mac([{ do: 'stl', lay: 'L1', name: 'Band' }]); ok('Every stage screen', scr('s1').stage.lay === 'L1' && scr('s2').stage.lay === 'L1' && lays().L1); ok('...said in words', T.steps('mm')[0] === 'Stage layout \u201cBand\u201d', T.steps('mm'));
   await mac([{ do: 'stl', lay: 'timer', name: 'Timer only', scr: 's2', sn: 'Stage right' }]); ok('One screen, a ready-made one', !scr('s2').stage.lay && scr('s2').stage.timer === '*' && scr('s1').stage.lay === 'L1', scr('s2').stage); ok('...said in words', /Timer only\u201d on Stage right/.test(T.steps('mm')[0]), T.steps('mm'));
   await mac([{ do: 'stl', lay: 'other', name: 'band', scr: 'elsewhere', sn: 'STAGE RIGHT' }]); ok('Made on another computer: both are found by name', scr('s2').stage.lay === 'L1');
-  { const m = find(T.stepMenu(() => {}), 'Stage layout'); ok('In the menu of actions, for each screen', m.map(x => x.label).join() === 'Singers,Speaker,Timer only,Band,Pictures' && m[0].sub.map(x => x.label).join() === 'Every stage screen,Stage left,Stage right', m.map(x => x.label)); }
+  { const m = find(T.stepMenu(() => {}), 'Stage layout'); ok('In the menu of actions, for each screen', m.map(x => x.label).join() === 'Singers,Band, with chords,Speaker,Timer only,Band,Pictures' && m[0].sub.map(x => x.label).join() === 'Every stage screen,Stage left,Stage right', m.map(x => x.label)); }
   { const g = T.actGroups().find(x => x.name === 'Stage layout'); ok('...and in the Actions tab', g && g.items.some(i => i.t === 'Band') && g.items.some(i => i.t === 'Band on Stage left'), g && g.items.map(i => i.t)); }
 
   /* ---- links in them follow a new name ---- */
