@@ -7891,8 +7891,11 @@ function showLayersFor(state,screen,src,cfg){
   if(bg) out.push(mediaElement("sh:bg:"+shHash(state.bg.src+(state.bg.n?"|"+state.bg.n:"")),state.bg,-900,state.tx));
   if(src==="shows"&&state.slide&&!ann){
     const sl=state.slide;
-    if(mode==="theme") themedSlide(out,sl,state,screen,"sh:",0,bg);
-    if(mode!=="off"&&Array.isArray(sl.layers)) ownLayers(out,sl.layers,sl.text,"sh:c:",0);
+    // a slide with a design of its own is its layers, as its thumbnail says: the theme gives it only a
+    // background, and where the look's lower thirds carry the words, its own copy of them stands back
+    const own=Array.isArray(sl.layers)&&sl.layers.length>0;
+    if(mode==="theme") themedSlide(out,own?Object.assign({},sl,{text:""}):sl,state,screen,"sh:",0,bg);
+    if(mode!=="off"&&own) ownLayers(out,mode==="feed"?sl.layers.filter(d=>!(d&&d.source&&d.source.kind==="live"&&/^(text|scripture|name)$/.test(d.type))):sl.layers,sl.text,"sh:c:",0);
   }
   if(ann){ const z=SH_TOP.ann, own=!!(ann.bg&&ann.bg.src);
     if(own) out.push(mediaElement("sh:a:bg:"+shHash(ann.bg.src),ann.bg,z-900,state.tx));

@@ -286,6 +286,14 @@ const page = (ui, doc, o) => boot(Object.assign({ 'pplt.shows.v1': doc || DOC(),
   ok('...while one deleted on a computer that knows them is deleted here too', r2.props.map(p => p.id).join() === 'o2');
   b.W.close();
 
+  // ---- a slide with a design of its own: its words are up once ----
+  { const lay = (id, kind, text) => { const e = E('createElement')('text'); e.id = id; e.source = { kind }; e.content = { text }; return e; };
+    const say = (show, layers) => E('showLayersFor')({ slide: { id: 'a', text: 'Hello', theme: '', layers }, themes: {} }, E('normScreen')({ id: 'p', show }), 'shows', { elements: [] }).filter(x => x.type === 'text').map(x => x.id + '=' + x.content.text).join();
+    const own = [lay('w1', 'live', ''), lay('w2', 'manual', 'Est. 1960')];
+    ok('A designed slide, full screen: its own words, not the theme\'s as well', say({ slides: 'theme' }, own) === 'sh:c:w1=Hello,sh:c:w2=Est. 1960', say({ slides: 'theme' }, own));
+    ok('...where the look\'s lower thirds carry the words, only the rest of its design', say({ slides: 'feed' }, own) === 'sh:c:w2=Est. 1960', say({ slides: 'feed' }, own));
+    ok('...one with no design is drawn in the theme', say({ slides: 'theme' }, null) === 'sh:text=Hello' && say({ slides: 'theme' }, []) === 'sh:text=Hello', say({ slides: 'theme' }, null)); }
+
   ok('no errors', !errors.length, errors.slice(0, 4).join(' | '));
   console.log('\nSHOWS-LAYERS RESULT  pass=' + pass + '  fail=' + fail + '  ERRORS=' + (errors.length ? errors.length : 'NONE'));
   process.exit(fail || errors.length ? 1 : 0);
