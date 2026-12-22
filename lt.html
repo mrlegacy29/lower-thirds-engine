@@ -197,7 +197,7 @@
   /* ---- side panel ---- */
   .side{grid-area:side;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
   #console-root.op .side{display:none}
-  .scroll{overflow:auto;flex:1;min-height:0;padding-bottom:40px}
+  .scroll{overflow:hidden auto;flex:1;min-height:0;padding-bottom:40px}   /* never sideways: one long word must not push the panel out of view */
   .scroll::-webkit-scrollbar,.main::-webkit-scrollbar,.oplooks::-webkit-scrollbar,.logorow::-webkit-scrollbar{width:10px;height:10px}
   .scroll::-webkit-scrollbar-thumb,.main::-webkit-scrollbar-thumb,.oplooks::-webkit-scrollbar-thumb,.logorow::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px;border:2px solid transparent;background-clip:padding-box}
   .sidetabs{display:flex;gap:2px;margin:12px 14px 6px;padding:3px;border-radius:10px;background:var(--field);border:1px solid var(--line);flex:none}
@@ -9178,9 +9178,19 @@ if(!isOutput){
   }
   // live readout of the clear-detection signals (layer states + presentation status) for the Clear Behavior panel
   let _lastSignals=null;
+  // ProPresenter's layer status in a few words for Setup; its own answer, word for word, is the tooltip's
+  function layersOnText(s){ const raw=String((s&&s.raw)||"");
+    if(!raw) return "\u2014";
+    if(raw==="timed out") return "Timed out"; if(raw==="no answer") return "No answer";
+    const h=/^HTTP (\d+)/.exec(raw); if(h) return "Error "+h[1];
+    if(!s.layers||s.textMode) return "Can't be read";
+    const on=Object.keys(s.layers).filter(k=>s.layers[k]===true).map(k=>{ const t=k.replace(/_/g," "); return t[0].toUpperCase()+t.slice(1); });
+    return on.join(", ")||"None"; }
+  function paintLayersOn(){ const b=$("stLayRaw"); if(!b) return; const raw=(_lastSignals&&_lastSignals.raw)||"";
+    b.textContent=layersOnText(_lastSignals);
+    b.parentNode.title="The ProPresenter layers that are on now. After F1 or F2 in ProPresenter, Slide should no longer be listed."+(raw&&/^[\[{]/.test(raw)?"\n\nProPresenter's answer: "+raw.replace(/[{}"\[\]]/g,"").replace(/,/g,", ").replace(/:/g,": "):""); }
   function renderClearDiag(s){ if(s)_lastSignals=s;
-    // what ProPresenter's layer status said, word for word (Setup, and the computer tabs)
-    const rw=$("stLayRaw"); if(rw&&_lastSignals) rw.textContent=_lastSignals.raw||"\u2014";
+    paintLayersOn();
     const box=$("clearDiag"); if(!box||!_lastSignals)return;
     const m=_lastSignals.layers||{};
     const chip=(n)=>{ const on=m[n]===true; return '<span style="display:inline-block;padding:2px 7px;margin:2px;border-radius:6px;font-family:var(--mono,monospace);font-size:11px;'+(on?'color:#06210f;background:#48e08a;font-weight:700':'color:var(--muted,#8aa);background:rgba(255,255,255,.05)')+'">'+n+'</span>'; };
@@ -13167,9 +13177,7 @@ if(!isOutput){
         (()=>{ const r=statLine("Clear detect","stLayer","\u2014");
           r.title="How the app sees ProPresenter's clear keys. \u201cn/a (text mode)\u201d means ProPresenter's layer status can't be read right now, so the app watches for empty slide text instead, and asks for the layers again every few seconds.";
           return r; })(),
-        (()=>{ const r=statLine("Layers say","stLayRaw",(_lastSignals&&_lastSignals.raw)||"\u2014");
-          r.title="ProPresenter's own answer to \u201cwhich layers are on\u201d, as it came. After F1 or F2 in ProPresenter, slide should read false.";
-          return r; })(),
+        (()=>{ setTimeout(paintLayersOn,0); return statLine("Layers on","stLayRaw",layersOnText(_lastSignals)); })(),
         el("p",{class:"hint",id:"ppHelp",style:"display:none"})]),
       el("div",{class:"grp"},[el("div",{class:"gh",text:"Clear keys (F1 / F2) and the verse list"}),
         el("p",{class:"hint",html:"<b>Clear Slide (F2)</b> takes the verse off and keeps the list of earlier verses up. <b>Clear All (F1)</b> empties the list too. These settings decide how the app tells the two apart."}),
@@ -13230,7 +13238,7 @@ if(!isOutput){
     ],false,"conn");
   }
   function statLine(label,id,val){ return el("div",{class:"row",style:"justify-content:space-between;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums"},
-    [el("span",{text:label}),el("b",{id:id,text:val,style:"color:var(--ink)"})]); }
+    [el("span",{text:label,style:"flex:none"}),el("b",{id:id,text:val,style:"color:var(--ink);min-width:0;text-align:right;overflow-wrap:anywhere"})]); }
 
   /* ---- live data sources ----
      Bound values become {{name}} placeholders usable in ANY operator-typed text —
