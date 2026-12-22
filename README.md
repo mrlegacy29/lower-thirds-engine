@@ -1068,6 +1068,25 @@ Chords go over the words on the **stage screen**. The room, the stream and OBS n
   layout.
 - **Save as a chord sheet** makes a ChordPro file in the key you play.
 
+### Projectors: side by side, straight, and the same color
+
+All of this is in **Screens** (at the top of Shows), on the screen you click.
+
+- **Another display** makes one screen out of two to six: **one wide picture** (side by side, or one above the other) or
+  **the same on each**. For projectors that overlap, set **Shared edge** to how much of the picture both show; the edges
+  then fade into each other. **Blend** makes that strip lighter or darker. For TVs or an LED wall leave Shared edge at 0.
+- The words stay whole in the middle and the background runs to the edges. That is the shape **Words whole, backgrounds to
+  the edges**, which is good for any screen that isn't 16:9.
+- **Corners and color**: drag the corners until the picture is square on the wall, or click one and use the arrow keys (one
+  dot; with Shift, ten). Then brightness, contrast, middle tones, and less red, green or blue to match two projectors. Each
+  display has its own. Double-click a slider to put it back.
+- **Mask** hides part of a screen: rounded corners, soft edges, a round screen, or boxes and ovals of your own. A black and
+  white picture works too. A saved screen look remembers which mask is on.
+- **Test patterns**: a grid with the size and name of each display, color bars, black to white, focus, plain colors, and
+  a flash with a beep to see if the sound is late. They cover the screens you tick for as long as that window is open, and
+  never the stream unless you tick it.
+- **All in a window** shows every screen, live, in a window you can put on another monitor. Click one to see it alone.
+
 ### Timelines: slides that follow a song or a recording
 
 For a song that plays from a track, or a reading with music: go through the slides once while it

@@ -300,6 +300,23 @@ very first setup, on Windows. They are done. Don't follow them.
   (`chordHangs`), told from the number of letters, so nothing has to be measured.
   Pasted sheets: `chordTake` (over the lines, brackets, ChordPro, OpenSong, OpenLyrics). `chordsOnto` puts a sheet's
   chords on slides that are there already, by the words both have; `chordLike` one verse's on another, by syllables.
+- **1.63.0: a screen's own display (round 4, last part).** `lt.html` only.
+  **Joined screens**: a screen has `wide` {how: join | same, more: [display, ...], down, over (%), seam}. Each display is a
+  window of its own, opened through `displays.js` as it was: the first as `<id>`, the others as `<id>__2`, `<id>__3`
+  (`scrPart`, `scrPartId`), and the output page works out its part itself (`outBox`): `#output-root` is as big as the whole
+  wall and moved, `#out-fix` is the display. So the shell did not have to change, and one monitor is still one window.
+  The faded edges (`seamCss`) are made so that both together give the light of one for a projector of that gamma.
+  **Videos over two displays** follow this computer's clock within a frame (`_play.tight`, `inStep`, `trimTo`): a little faster
+  or slower, never a jump. Everything else keeps the old, loose sync (0.35 s).
+  **Corner pin** (`pinCss`) is on `#out-fix`, **color** on `#out-col`, the **mask** (`maskSvg`, or a picture's light) on
+  `#output-root`; `adj` is a list, one for each display. Only what isn't usual is kept (`normAdj`), and corners that would
+  turn the picture inside out are refused (`pinOk`). The stream (`main`) can have none of it.
+  **Shape "wide"** (`toEdges`): the words fit whole, and full-size backgrounds are drawn out to the edges of the screen.
+  **Test patterns** ride in the state as `pat` {k, s: [screen ids]} (put there by `shPublish`, so nothing that goes up
+  meanwhile takes it off) for as long as the window that shows them is open. The beep is on the even second of the console's
+  clock, less the sound output's own delay; the page flashes on the same clock.
+  **Every screen in a window**: `window.open("about:blank")`, which `main.js` allows, filled by us with the same `via=look` pages.
+  A saved screen look keeps which mask is on (`mask`, "" for none); one saved before doesn't say, and leaves it.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same
