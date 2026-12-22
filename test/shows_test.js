@@ -498,7 +498,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     await call('POST', '/show', '{}').catch(() => {});
     const { W, D } = boot({ name: 'use', pp, seed, sse: false });
     await sleep(400);
-    const T = W.ltShows, tiles = () => [...D.querySelectorAll('#shGrid .sh-tile')], cls = (c) => tiles().map((t, i) => t.classList.contains(c) ? i : -1).filter(i => i >= 0).join();
+    const T = W.ltShows, tiles = () => [...(D.querySelector('#shGrid .sh-sec.act') || D.getElementById('shGrid')).querySelectorAll('.sh-tile')], cls = (c) => tiles().map((t, i) => t.classList.contains(c) ? i : -1).filter(i => i >= 0).join();
     const say = () => T.state().slide && T.state().slide.text, toast = () => (D.getElementById('shToast') || {}).textContent || '';
     const type = (n, v) => { n.focus(); n.value = v; n.dispatchEvent(new W.Event('input', { bubbles: true })); };
     const libRow = (id) => D.querySelector('#shList .sh-row[data-pres="' + id + '"]'), item = (id) => D.querySelector('#shList .sh-row[data-item="' + id + '"]');
@@ -541,15 +541,17 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     ok('...and opens it at the slide that is live', cls('sel') === '2' && T.live().slide === 'a2');
 
     // playlists: each place keeps its own order, and → runs on through the list
-    click(W, [...D.querySelectorAll('#shLib .seg button')].find(b => b.textContent === 'Playlists')); await sleep(20);
-    if (!item('i2')) click(W, D.querySelector('#shList .sh-row[data-list="l1"]')); await sleep(20);
-    ok('a playlist opens in place, with its header, songs, cue and placeholder', D.querySelectorAll('#shList .sh-plist .sh-row').length === 7, D.querySelectorAll('#shList .sh-plist .sh-row').length);
+    const plist = (id) => D.querySelector('#shTree .sh-row[data-list="' + id + '"]'), air = () => [...D.querySelectorAll('#shLib .airing')].map(r => r.dataset.item || r.dataset.list || r.dataset.pres).join();
+    click(W, plist('l1')); await sleep(20);
+    ok('a playlist opens under the lists, with its header, songs, cue and placeholder', D.querySelectorAll('#shList .sh-plist .sh-row').length === 7, D.querySelectorAll('#shList .sh-plist .sh-row').length);
+    ok('...and the middle shows all of it, end to end', [...D.querySelectorAll('#shGrid > .sh-sec')].map(s => s.className.match(/sh-sec (\w+)/)[1]).join() === 'header,pres,pres,media,pres,placeholder', [...D.querySelectorAll('#shGrid > .sh-sec')].map(s => s.className).join());
     click(W, item('i5')); await sleep(20);
     ok('the same song twice in a playlist: here in "All groups in order", four slides and the added one', tiles().length === 5, tiles().length);
     click(W, item('i2')); await sleep(20);
     ok('...and there in its own arrangement', tiles().length === 6, tiles().length);
     click(W, tiles()[5]); await sleep(20);
-    ok('the playlist and the item on air are marked, once', [...D.querySelectorAll('#shList .airing')].map(r => r.dataset.item || r.dataset.list).join() === 'l1,i2', [...D.querySelectorAll('#shList .airing')].map(r => r.dataset.item || r.dataset.list).join());
+    ok('the playlist and the item on air are marked, once', air() === 'l1,i2', air());
+    ok('...in the middle too: only the place it is played from, not the same song further down', D.querySelectorAll('#shGrid .sh-tile.live').length === 1 && D.querySelectorAll('#shGrid .sh-sec.airing').length === 1 && D.querySelector('#shGrid .sh-sec.airing').dataset.sec === 'i2');
     ok('past the song\'s end, Next is the reading', /Next: Reading B/.test(D.getElementById('shNext').textContent), D.getElementById('shNext').textContent);
     key(W, 'ArrowRight'); await sleep(20);
     ok('...→ goes there, and its slides open', say() === 'Luke 2:8 shepherds' && T.ui().pres === 'pb' && T.ui().listItem === 'i3' && cls('live') === '0');
@@ -560,7 +562,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     ok('...and → goes on to what comes after it now', T.live().item === 'i2' && say() === 'a new first slide', T.live().item + ' ' + say());
     d = T.doc(); { const it = d.playlists[0].items; it.splice(2, 0, it.splice(1, 1)[0]); } T.set(d); await sleep(20);
     T.go('pb', 1, { list: 'l1', item: 'i3', arr: '' }); await sleep(10); key(W, 'ArrowRight'); await sleep(20);
-    ok('a media cue in its turn: the background goes up, and the cue is marked', T.state().bg && T.state().bg.src === '/bin/c.mp4' && item('i4').classList.contains('airing') && !item('i3').classList.contains('airing'));
+    ok('a media cue in its turn: the background goes up, the cue is marked, and so is the reading whose slide is still up over it', T.state().bg && T.state().bg.src === '/bin/c.mp4' && item('i4').classList.contains('airing') && item('i3').classList.contains('airing') && !item('i2').classList.contains('airing'));
     key(W, 'F2'); await sleep(20);
     ok('F2 leaves the background up, and the header still says ON AIR', !T.state().slide && !!T.state().bg && D.getElementById('opAirTxt').textContent === 'ON AIR' && D.getElementById('shPos').textContent === 'Background', D.getElementById('opAirTxt').textContent + ' ' + D.getElementById('shPos').textContent);
     key(W, 'F3'); await sleep(20);
@@ -580,14 +582,16 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     ok('an item dragged onto another goes before it', T.doc().playlists[0].items.map(i => i.id).join() === 'i1,i6,i2,i3,i4,i5', T.doc().playlists[0].items.map(i => i.id).join());
     drag(item('i6'), D.querySelector('#shList .addr')); await sleep(20);
     ok('...and onto the last row, to the end', T.doc().playlists[0].items.map(i => i.id).join() === 'i1,i2,i3,i4,i5,i6');
-    click(W, [...D.querySelectorAll('#shLib .seg button')].find(b => b.textContent === 'Library')); await sleep(20);
+    click(W, D.querySelector('#shTree .sh-row[data-folder="*"]')); await sleep(20);
+    ok('the library listed on the left leaves the playlist in the middle', !!libRow('pc') && !!D.querySelector('#shGrid .sh-sec[data-sec="i2"]'));
     { const row = libRow('pc'), ev = (t) => new W.MouseEvent(t, { bubbles: true, cancelable: true }); row.dispatchEvent(ev('dragstart'));
-      [...D.querySelectorAll('#shLib .seg button')].find(b => b.textContent === 'Playlists').dispatchEvent(ev('dragover')); await sleep(330);
-      const add = D.querySelector('#shList .addr'); ok('a presentation held over Playlists opens them, still in hand', !!add && row.isConnected);
+      plist('l1').dispatchEvent(ev('dragover')); await sleep(520);
+      const add = D.querySelector('#shList .addr'); ok('a presentation held over a playlist opens it, still in hand', !!add && row.isConnected);
       add.dispatchEvent(ev('dragover')); add.dispatchEvent(ev('drop')); row.dispatchEvent(ev('dragend')); await sleep(20);
       ok('...and drops into one', T.doc().playlists[0].items.length === 7 && T.doc().playlists[0].items[6].ref === 'pc' && !D.querySelector('.sh-hold')); }
 
     // the place kept in the lists
+    click(W, D.querySelector('#shTree .sh-row[data-folder="*"]')); await sleep(20);
     const list = D.getElementById('shList'), sb = D.getElementById('shSearch'); list.scrollTop = 40;
     d = T.doc(); d.pres.push({ id: 'pz', name: 'From the other computer', groups: [{ slides: [{ text: 'z' }] }] });
     type(sb, 'song'); T.sync(W.showsForCloud(d)); await sleep(20);
@@ -610,15 +614,15 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
 
     // "All groups in order" is what it says, whatever was used last
     T.open('pa'); await sleep(20);
-    const sel = D.querySelector('#shBar select'); ok('a song with arrangements: the title bar offers them', [...sel.options].map(o => o.textContent).join('|') === 'All groups in order|Sunday|New arrangement…', [...sel.options].map(o => o.textContent).join('|'));
+    const sel = D.querySelector('#shGrid .sh-sh select'); ok('a song with arrangements: the title bar offers them', [...sel.options].map(o => o.textContent).join('|') === 'All groups in order|Sunday|New arrangement…', [...sel.options].map(o => o.textContent).join('|'));
     sel.value = ''; sel.dispatchEvent(new W.Event('change', { bubbles: true })); await sleep(20);
     ok('...All groups in order plays each once', tiles().length === 5 && T.doc().pres[0].arr === '');
     T.open('pb'); await sleep(20);
-    ok('a presentation with one group has no order to choose', !D.querySelector('#shBar select'));
+    ok('a presentation with one group has no order to choose', !D.querySelector('#shGrid .sh-sh select') && !!D.querySelector('#shGrid .sh-sh'));
 
     // delete the presentation that is live
     T.open('pc'); click(W, tiles()[0]); await sleep(20);
-    libRow('pc') || click(W, [...D.querySelectorAll('#shLib .seg button')].find(b => b.textContent === 'Library')); await sleep(20);
+    libRow('pc') || click(W, D.querySelector('#shTree .sh-row[data-folder="*"]')); await sleep(20);
     libRow('pc').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })); menuPick(/^Delete presentation/); await sleep(20);
     ok('deleting the presentation on air leaves its words up', say() === 'a quote' && T.src() === 'shows' && !T.doc().pres.some(p => p.id === 'pc') && T.doc().playlists[0].items.length === 6);
     click(W, D.querySelector('#shToast .btn')); await sleep(20);
@@ -673,19 +677,21 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     await call('POST', '/show', '{}').catch(() => {});
     let { W, D } = boot({ name: 'sure', pp, seed, sse: false });
     await sleep(400);
-    let T = W.ltShows; const tiles = () => [...D.querySelectorAll('#shGrid .sh-tile')], say = () => T.state() && T.state().slide && T.state().slide.text;
+    let T = W.ltShows; const tiles = () => [...(D.querySelector('#shGrid .sh-sec.act') || D.getElementById('shGrid')).querySelectorAll('.sh-tile')], say = () => T.state() && T.state().slide && T.state().slide.text;
+    const lrow = (q) => D.querySelector('#shTree .sh-row[' + q + ']');
     const words = (t) => ((t.querySelector('.sh-th') || t).textContent || '').trim(), menuPick = (re) => { const it = [...D.querySelectorAll('.ctx-menu .ctx-l')].find(x => re.test(x.textContent)); click(W, it); };
     const row = (q) => D.querySelector('#shList .sh-row[' + q + ']'), stored = () => JSON.parse(W.localStorage.getItem('pplt.preview.v2')).elements.map(e => e.name).join();
-    click(W, [...D.querySelectorAll('#shLib .seg button')].find(b => b.textContent === 'Playlists')); await sleep(20);
-    if (!row('data-item="i2"')) click(W, row('data-list="l1"')); await sleep(20);
+    click(W, lrow('data-list="l1"')); await sleep(20);
     click(W, row('data-item="i2"')); await sleep(20);
     ok('a song in the order of its place in the playlist', /the chorus/.test(words(tiles()[0])), words(tiles()[0]));
-    click(W, row('data-list="l1"')); await sleep(10); click(W, tiles()[0]); await sleep(20);
-    ok('the playlist folded away: a click still puts up the slide that was clicked', say() === 'the chorus' && T.live().item === 'i2' && T.live().list === 'l1', say());
-    click(W, row('data-list="l2"')); await sleep(10); click(W, tiles()[1]); await sleep(20);
-    ok('...and with another playlist opened in the list', say() === 'verse one' && T.live().item === 'i2', say());
+    click(W, lrow('data-folder="*"')); await sleep(10); click(W, tiles()[0]); await sleep(20);
+    ok('the library listed on the left: a click still puts up the slide that was clicked', say() === 'the chorus' && T.live().item === 'i2' && T.live().list === 'l1', say());
+    click(W, lrow('data-list="l2"')); await sleep(10); click(W, tiles()[0]); await sleep(20);
+    ok('another playlist opened: its own slides are shown and go up from it', say() === 'Luke 2:8 shepherds' && T.live().item === 'j1' && T.live().list === 'l2', say());
+    click(W, lrow('data-list="l1"')); await sleep(10); click(W, row('data-item="i2"')); await sleep(10); click(W, tiles()[1]); await sleep(20);
+    ok('...and back in the first one', say() === 'verse one' && T.live().item === 'i2', say());
     // its arrangement changed while it is live
-    const sel = D.querySelector('#shBar select'); sel.value = 'as'; sel.dispatchEvent(new W.Event('change', { bubbles: true })); await sleep(20);
+    const sel = D.querySelector('#shGrid .sh-sec.act .sh-sh select'); sel.value = 'as'; sel.dispatchEvent(new W.Event('change', { bubbles: true })); await sleep(20);
     ok('its order changed while it is live: the live slide keeps its place in the new one, and Next follows what is shown', tiles()[0].classList.contains('live') && T.next().slide === 'a2' && tiles().length === 3, JSON.stringify(T.next()));
     T.go('pa', 1, { list: 'l1', item: 'i2', arr: 'as' }); await sleep(10);
     ok('...at the end of a group too', T.next().slide === 'a3', JSON.stringify(T.next()));
@@ -699,7 +705,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     // deleted while it runs, then Undo
     T.go('pa', 2, { list: 'l1', item: 'i2', arr: 'as' }); await sleep(10);
     ok('at the end of the song, Next is the reading', T.next().item === 'i3');
-    const l1 = row('data-list="l1"'); l1.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })); menuPick(/^Delete/); await sleep(20);
+    const l1 = lrow('data-list="l1"'); l1.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })); menuPick(/^Delete/); await sleep(20);
     { const y = [...D.querySelectorAll('.lt-ask button')].find(b => /Delete/.test(b.textContent)); if (y) { click(W, y); await sleep(20); } }
     ok('the running playlist deleted: nothing comes next, and the slide stays up', !T.doc().playlists.some(l => l.id === 'l1') && T.next() === null && say() === 'the chorus');
     T.undo(); await sleep(20);

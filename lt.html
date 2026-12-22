@@ -140,7 +140,6 @@
   body.console{font-size:13px;line-height:1.4}
   #console-root{display:grid;height:100%;grid-template-columns:392px minmax(0,1fr);grid-template-rows:52px minmax(0,1fr);
     grid-template-areas:"head head" "side main"}
-  #console-root.op{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "main"}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none}
 
@@ -181,11 +180,8 @@
   .relaypill.warn .d{background:var(--standby)}
   .relaypill.err .d{background:var(--live)}
   .relaypill.err{color:#ff8a82;border-color:#5a2a28}
-  /* builder shows the links as pills; the operator views keep only the cloud dot */
+  /* the links show as pills; the cloud's dot would say the same thing twice */
   #console-root:not(.op) #opCloud{display:none!important}
-  #console-root.op #cloudPill{display:none}
-  #console-root.op #relayPill{cursor:default}
-  #console-root.op .ops-clock{margin-left:auto}
   .viewswitch{display:flex;align-items:center;gap:2px;padding:3px;border-radius:9px;background:var(--field);border:1px solid var(--line);flex:none}
   .viewswitch .vs-lbl{display:none}
   .viewswitch button{height:28px;padding:0 13px;border:0;background:transparent;color:var(--muted);border-radius:6px;font-size:12.5px;font-weight:600}
@@ -196,10 +192,9 @@
 
   /* ---- side panel ---- */
   .side{grid-area:side;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-  #console-root.op .side{display:none}
   .scroll{overflow:hidden auto;flex:1;min-height:0;padding-bottom:40px}   /* never sideways: one long word must not push the panel out of view */
-  .scroll::-webkit-scrollbar,.main::-webkit-scrollbar,.oplooks::-webkit-scrollbar,.logorow::-webkit-scrollbar{width:10px;height:10px}
-  .scroll::-webkit-scrollbar-thumb,.main::-webkit-scrollbar-thumb,.oplooks::-webkit-scrollbar-thumb,.logorow::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px;border:2px solid transparent;background-clip:padding-box}
+  .scroll::-webkit-scrollbar,.main::-webkit-scrollbar,.logorow::-webkit-scrollbar{width:10px;height:10px}
+  .scroll::-webkit-scrollbar-thumb,.main::-webkit-scrollbar-thumb,.logorow::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px;border:2px solid transparent;background-clip:padding-box}
   .sidetabs{display:flex;gap:2px;margin:12px 14px 6px;padding:3px;border-radius:10px;background:var(--field);border:1px solid var(--line);flex:none}
   .sidetabs:empty{display:none}
   .stab{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 6px;border:0;
@@ -562,8 +557,6 @@
   #console-root.remote .montitle.pv .lamp{background:var(--remote);box-shadow:0 0 0 3px rgba(181,147,255,.22)}
   #console-root.remote .montitle .mt{color:#D9C8FF}
   #console-root.remote .pvcol .monitor{outline:2px solid rgba(181,147,255,.55);outline-offset:2px}
-  #console-root.skin-simple{--remote:#7B4FE0}
-  #console-root.skin-simple.remote .montitle .mt{color:#5A2FC0}
   .mt-btn{width:30px;height:24px;display:grid;place-items:center;padding:0;border:1px solid var(--line2);background:var(--panel2);
     color:var(--muted);border-radius:7px;cursor:pointer}
   .mt-btn:hover:not(:disabled){background:var(--panel3);color:var(--ink)}
@@ -741,7 +734,7 @@
      NOT what the operator just sent. */
   .ops-take{grid-area:msg;margin:0 -20px;padding:11px 20px;background:#3a1412;border-top:1px solid #7d241c;color:#ffd9d4;
     font-size:13px;font-weight:600;line-height:1.45}
-  /* Visible in EVERY view, including the operator views that hide the whole builder panel —
+  /* Visible in EVERY view, Shows included (it borrows these rows while it is open: shMonitors) —
      this is the message that has to reach someone who cannot see the OBS & output section. */
   .obsalert{grid-area:alert;display:flex;align-items:center;gap:8px 11px;flex-wrap:wrap;margin:0 -20px;padding:9px 20px;
     background:#2c1513;border-top:1px solid #6b2620;color:#f4cfca;font-size:13px;line-height:1.5}
@@ -754,7 +747,6 @@
   .obsalert .btn:hover{background:rgba(255,255,255,.14)}
   .obsalert.warn{background:#272010;border-top-color:#5a4617;color:#eedcb2}
   .obsalert.warn .oa-dot{background:var(--standby);box-shadow:none}
-  #console-root.op .obsalert .oa-help{display:none}
   /* the OBS card in Setup: is it listening, the address to paste, and the six steps */
   .obsstat{display:flex;align-items:flex-start;gap:11px;padding:11px 13px;border-radius:10px;border:1px solid var(--line2);
     background:var(--panel2);margin:6px 0 14px}
@@ -789,105 +781,20 @@
     box-shadow:0 0 0 2px var(--field)}
   .relaypill,#opConn{cursor:pointer}
   #opConn:hover{color:var(--ink)}
-  #console-root.op #opConn{cursor:default}
   .relaypill:hover{border-color:var(--line2);color:var(--ink)}
   .relaypill.warn{color:#f6d690;border-color:#5a4617}
-
-  /* ============ Operator views (Showcaller / Simple) ============
-     The looks to pick from on the left; Preview, the Take key and Program stacked on the
-     right, in the order a look travels. */
-  .oplooks{grid-area:looks;display:none}
-  /* the right column is as wide as two stacked 16:9 monitors, the Take key and their titles
-     allow in the window's height; the layers dock sits under the looks, beside Program */
-  #console-root.op .main{grid-template-columns:minmax(0,1fr) minmax(300px,min(46vw,calc((100vh - 316px) * .889)));
-    grid-template-areas:"tabs tabs" "looks pv" "looks take" "looks pg" "dock pg" "feed pg" "msg msg" "alert alert";
-    grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto auto;column-gap:24px;padding:18px 22px 0}
-  #console-root.op .oplooks{display:flex;flex-direction:column;min-height:0;contain:size;overflow:auto;padding-right:4px}
-  #console-root.op .topbar{display:none}
-  #console-root.op .pgcol{padding-top:14px}
-  #console-root.op .pvcol .monitor{max-width:none}
-  #console-root.op .feedrow{align-self:end;padding:14px 0 0}
-  #console-root.op .logorow{margin:14px 0 0;padding:12px 14px 14px;border:1px solid var(--line);border-radius:12px;max-height:38vh}
-  #console-root.op .lrhint{flex-basis:100%;margin-left:0}
-  #console-root.op .ops-take,#console-root.op .obsalert{margin-left:-22px;margin-right:-22px;padding-left:22px;padding-right:22px}
-  .ol-head{display:flex;align-items:baseline;gap:12px;margin:0 0 12px;flex-wrap:wrap}
-  .ol-title{font-size:16px;font-weight:700;color:var(--ink)}
-  .ol-hint{font-size:12.5px;color:var(--faint)}
-  .ol-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;align-content:start}
-  .ol-tile{position:relative;border:1px solid var(--line2);background:var(--panel2);border-radius:12px;
-    padding:14px 15px;min-height:76px;display:flex;flex-direction:column;justify-content:center;gap:5px;
-    text-align:left;color:var(--ink);transition:transform .08s,border-color .12s,background .12s}
-  .ol-tile:hover{border-color:#4a5562;background:var(--panel3)}
-  .ol-tile:active{transform:translateY(1px)}
-  .ol-tile .t-name{font-size:15px;font-weight:650;line-height:1.2}
-  .ol-tile .t-sub{font-size:12px;color:var(--faint);font-weight:500}
-  .ol-tile.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--selbg)}
-  /* bottom-right, beside the short folder line: top-right ran into two-line look names */
-  .ol-tile.sel::after{content:"In Preview";position:absolute;bottom:10px;right:12px;font-size:11px;font-weight:650;color:var(--pvink)}
-  .ol-tile.blank{border-style:dashed;color:var(--muted);background:transparent}
-  .ol-empty{color:var(--muted);font-size:13px;line-height:1.5;grid-column:1/-1;max-width:560px;margin-top:6px;
-    padding:18px 20px;border:1px dashed var(--line2);border-radius:12px}
-  .ol-empty .ole-t{color:var(--ink);font-size:14.5px;font-weight:700;margin-bottom:4px}
-  .ol-empty .ole-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-  #console-root.op .transbar{padding-top:16px}
-  #console-root.op .transition{min-height:64px;font-size:19px}
-  #console-root.op .tb-revert{min-height:64px}
-
-  /* ===================== SKIN: SIMPLE (light, big targets) ===================== */
-  #console-root.skin-simple{--bg:#EDF0F4;--panel:#FFFFFF;--panel2:#F5F7FA;--panel3:#E8ECF1;--field:#FFFFFF;--line:#D7DDE4;--line2:#C3CBD5;
-    --ink:#0E151D;--muted:#4A5663;--faint:#727E8B;--selbg:#EAF3FF;--pvink:#1C6FD8;--pvline:#9CC4F5;color:var(--ink);background:var(--bg)}
-  #console-root.skin-simple .apphead{box-shadow:0 1px 0 var(--line)}
-  #console-root.skin-simple .ops-cell{font-size:14.5px}
-  #console-root.skin-simple .ops-air:not(.live){background:#F2F4F7;color:#5A6573}
-  #console-root.skin-simple .viewswitch button.on,#console-root.skin-simple .seg button.on{background:#fff;box-shadow:0 1px 3px rgba(20,30,45,.18)}
-  #console-root.skin-simple .viewswitch{background:#E9EDF2}
-  #console-root.skin-simple .ol-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
-  #console-root.skin-simple .ol-tile{border-width:2px;border-radius:16px;min-height:96px;background:#fff;box-shadow:0 1px 3px rgba(20,30,45,.07)}
-  #console-root.skin-simple .ol-tile .t-name{font-size:19px}
-  #console-root.skin-simple .ol-tile:hover{border-color:#9fb0c0;background:#fff}
-  #console-root.skin-simple .ol-tile.sel{border-color:#1F7BEA;background:#EAF3FF;box-shadow:inset 0 0 0 1px #1F7BEA}
-  #console-root.skin-simple .ol-tile.blank{background:transparent}
-  #console-root.skin-simple .transition{min-height:76px;font-size:22px;border-radius:16px}
-  #console-root.skin-simple .transition:not(.pending):not(.flashok):not(.flashfail){background:#fff;border:2px solid var(--line2);color:#3a4550;box-shadow:0 1px 3px rgba(20,30,45,.1)}
-  #console-root.skin-simple .tb-revert{min-height:76px;border-radius:16px;background:#fff;border:2px solid var(--line);color:#39424d;font-size:15px}
-  #console-root.skin-simple .simbtn{background:#fff;border:2px solid var(--line);color:#2E3843;min-height:40px;padding:6px 15px;font-size:14px}
-  #console-root.skin-simple .simbtn.feedlive{background:#e03127;border-color:#c02017;color:#fff}
-  #console-root.skin-simple .simbtn.feedoff{background:#e6f8ec;border-color:#38b45f;color:#14663a}
-  #console-root.skin-simple .simbtn.live{background:#e6f8ec;border-color:#38b45f;color:#14663a}
-  #console-root.skin-simple .logorow{background:#fff}
-  #console-root.skin-simple .ltile{padding:12px 16px;background:#F7F9FB;border-width:2px}
-  #console-root.skin-simple .ltile .tn{font-size:15px}
-  #console-root.skin-simple .ltile.t-live{background:#FDECEB;border-color:#e03127}
-  #console-root.skin-simple .ltile.t-live .ts{color:#c02017} #console-root.skin-simple .ltile.t-live .tsub{color:#8a1c12}
-  #console-root.skin-simple .ltile.t-ready{border-color:#E7B82E} #console-root.skin-simple .ltile.t-ready .ts{color:#8a6600}
-  #console-root.skin-simple .ltile.t-ready .ts .d{background:#E7A800}
-  #console-root.skin-simple .ltile.t-new{background:#fff;border-color:#8fbef0}
-  #console-root.skin-simple .ltile.t-off{background:#fff}
-  #console-root.skin-simple .ops-take{background:#fdeceb;border-color:#e8b4ae;color:#8a1c12}
-  #console-root.skin-simple .obsalert{background:#fdeceb;border-color:#e8b4ae;color:#8a1c12}
-  #console-root.skin-simple .obsalert b{color:#6b1209}
-  #console-root.skin-simple .obsalert.warn{background:#fff5dc;border-color:#ebd08a;color:#6b4e00}
-  #console-root.skin-simple .obsalert.warn b{color:#4a3600}
-  #console-root.skin-simple .obsalert .btn{background:#fff;border-color:#e0b7b1;color:#6b1209}
-  #console-root.skin-simple .relaypill.warn{color:#8a6600;border-color:#ebd08a}
-  #console-root.skin-simple .monitor{box-shadow:0 0 0 1px #c7d0da}
-  #console-root.skin-simple #pgMon{box-shadow:0 0 0 3px var(--live)}
-  #console-root.skin-simple #pgMon.pending-diff{box-shadow:0 0 0 3px #E7A800}
-  #console-root.skin-simple .montitle{font-size:15px}
 
   /* narrow windows: one column, the page scrolls */
   @media(max-width:1000px){
     html,body.console{overflow:auto}
-    #console-root,#console-root.op{height:auto;min-height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;
+    #console-root{height:auto;min-height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;
       grid-template-areas:"head" "side" "main"}
     .apphead{flex-wrap:wrap;padding:8px 12px;gap:10px}
     .side{max-height:none}
     .scroll{overflow:visible}
-    #console-root.op .logorow{max-height:none}
-    .main,#console-root.op .main{overflow:visible;grid-template-columns:minmax(0,1fr);
-      grid-template-areas:"tabs" "looks" "pv" "take" "pg" "feed" "dock" "obs" "msg" "alert";grid-template-rows:none}
+    .main{overflow:visible;grid-template-columns:minmax(0,1fr);
+      grid-template-areas:"tabs" "pv" "take" "pg" "feed" "dock" "obs" "msg" "alert";grid-template-rows:none}
     .cacts{flex-basis:100%;margin-left:0;flex-wrap:wrap}
-    #console-root.op .oplooks{contain:none}
     .pvcol .monitor{max-width:none}
     .pgcol{padding-top:16px}
   }
@@ -1041,11 +948,10 @@
   .ctx-k{color:var(--faint);font-size:11.5px;padding-left:16px;font-variant-numeric:tabular-nums}
   .ctx-it.has-sub .ctx-k{font-size:16px;line-height:1;color:var(--muted)}
   .ctx-it.danger{color:#ff8a82}
-  .skin-simple .ctx-it.danger{color:#c4362d}
   #pvMon:focus,#pvMon:focus-visible{outline:none}
 
   /* the in-page "name this" dialog (Electron has no window.prompt) */
-  /* sign-in screen: the console's own colours (the Simple skin's too); the name sits on an
+  /* sign-in screen: the console's own colours; the name sits on an
      accent bar, set like a lower third */
   .lt-gate{position:fixed;inset:0;z-index:2147483645;background:var(--bg);display:flex;align-items:center;justify-content:center;
     padding:24px;font-family:var(--ui);color:var(--ink);overflow:auto}
@@ -1088,22 +994,57 @@
   .kbd-list dt{color:var(--ink);font-weight:500}
   .kbd-list dd{margin:0;display:flex;gap:4px;align-items:center;justify-content:flex-end;flex-wrap:wrap;color:var(--faint);font-size:12px}
   /* ============ SHOWS: library, playlists, slides, editor (the Shows view) ============
-     Three columns under the one header: the library and playlists on the left, the open
-     presentation's slides in the middle with the run bar under them, Program (and Preview,
-     when a click only stages a slide) and the editor on the right. Colour keeps its meaning:
-     red is on air, amber is next, blue is what you are editing or staging. */
-  #console-root.shows-v{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "shows"}
+     Laid out like ProPresenter: a toolbar across the top; the library's folders and the
+     playlists on the left with what is in the chosen one under them; the slides in the middle,
+     a playlist from end to end, with a bar at the foot; Program with the clear buttons beside
+     it, what is next, and the editor and the looks on the right. Colour keeps its meaning: red
+     is on air, amber is next, blue is what you are working on or staging. The greys are
+     neutral here, so nothing tints the slides. */
+  #console-root.shows-v{--bg:#1A1A1C;--panel:#232326;--panel2:#2D2D31;--panel3:#3A3A40;--field:#161618;--line:#35353A;--line2:#48484F;
+    --ink:#EDEDEF;--muted:#A9A9B1;--faint:#7B7B84;--selbg:#22436F;--pvink:#A9D0FF;--pvline:#3A6FAE;
+    grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "shows"}
   #console-root.shows-v .side,#console-root.shows-v .main{display:none}
   .shows{display:none}
   #console-root.shows-v .shows{grid-area:shows;display:grid;min-height:0;min-width:0;
-    grid-template-columns:clamp(236px,18vw,290px) minmax(0,1fr) clamp(320px,25vw,440px);background:var(--bg)}
+    grid-template-columns:min(var(--shl,clamp(220px,17vw,280px)),34vw) minmax(0,1fr) min(var(--shr,clamp(320px,25vw,430px)),42vw);
+    grid-template-rows:auto auto minmax(0,1fr);background:var(--bg)}
   .shows .sh-col{display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
-  .sh-lib{background:var(--panel);border-right:1px solid var(--line)}
-  .sh-right{background:var(--panel);border-left:1px solid var(--line);overflow:hidden auto}
-  .sh-pad{padding:12px 12px 0}
-  .sh-pad .seg button.drop{background:var(--selbg);color:var(--pvink)}
-  .sh-tools{display:flex;gap:6px;align-items:center;margin-top:10px}
-  .sh-tools input[type=text]{flex:1;min-width:0;min-height:32px;padding:5px 10px}
+  .sh-lib{background:var(--panel);border-right:1px solid #0E0E10}
+  .sh-right{background:var(--panel);border-left:1px solid #0E0E10}
+  /* the toolbar: an icon over its name */
+  .sh-top{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:4px 10px;background:linear-gradient(180deg,#303034,#29292C);border-bottom:1px solid #0E0E10;min-width:0;container-type:inline-size}
+  .sh-top .tg{display:flex;align-items:center;gap:2px}
+  .sh-top .sp{flex:1 1 0}
+  .sh-tb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:62px;height:46px;padding:0 8px;border:0;border-radius:7px;background:none;color:#D5D5DA;font-size:11px;font-weight:550;line-height:1}
+  .sh-tb i{display:grid;place-items:center;height:17px} .sh-tb svg{width:17px;height:17px;display:block}
+  .sh-tb:hover:not(:disabled){background:rgba(255,255,255,.08);color:#fff}
+  .sh-tb:active:not(:disabled){background:rgba(255,255,255,.13)}
+  .sh-tb.on{background:var(--selbg);color:#fff}
+  .sh-tb:disabled{opacity:.4}
+  .sh-tb .n{position:absolute;top:3px;right:10px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--panel3);color:var(--ink);font-size:10px;font-weight:700;line-height:15px;text-align:center;font-variant-numeric:tabular-nums}
+  .sh-msgs{grid-column:1/-1;min-width:0}
+  .sh-msgs .ops-take,.sh-msgs .obsalert{margin:0;padding-inline:14px}
+  .sh-vsplit{position:absolute;top:0;bottom:0;width:9px;z-index:12;cursor:col-resize;touch-action:none}
+  .sh-vsplit.r{right:-5px} .sh-vsplit.l{left:-5px}
+  .sh-hsplit{flex:none;height:9px;margin:-4px 0;z-index:12;cursor:row-resize;touch-action:none;position:relative}
+  .sh-hsplit::before{content:"";position:absolute;left:0;right:0;top:4px;height:1px;background:#0E0E10}
+  .sh-vsplit:hover,.sh-hsplit:hover{background:linear-gradient(90deg,transparent 3px,var(--accent) 3px 6px,transparent 6px)}
+  .sh-hsplit:hover{background:linear-gradient(180deg,transparent 3px,var(--accent) 3px 6px,transparent 6px)}
+  body.sh-sizing{cursor:col-resize;user-select:none} body.sh-sizing.y{cursor:row-resize}
+  body.sh-sizing *{cursor:inherit!important}
+  /* left: the tree above, what is in the chosen folder or playlist below */
+  .sh-tree{flex:0 0 var(--sht,42%);min-height:96px;overflow:hidden auto;padding:4px 6px 10px}
+  .sh-tt1{display:flex;align-items:center;justify-content:space-between;min-height:28px;padding:4px 4px 2px 8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .sh-tt1:not(:first-child){margin-top:8px}
+  .sh-tt1 .sh-ib{color:var(--muted)}
+  .sh-items{flex:1 1 0;min-height:140px;display:flex;flex-direction:column;background:var(--panel)}
+  .sh-ih{display:flex;align-items:center;gap:8px;min-height:32px;padding:5px 8px 3px 14px;font-size:12px}
+  .sh-ih .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+  .sh-ih .n{flex:1;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .sh-ih .sh-ib.on{background:var(--selbg);color:#fff}
+  .sh-ff{display:flex;align-items:center;gap:7px;padding:7px 10px;border-top:1px solid var(--line)}
+  .sh-ff i{display:grid;color:var(--faint)} .sh-ff svg{width:13px;height:13px}
+  .sh-ff input[type=text]{flex:1;min-width:0;min-height:27px;padding:3px 9px;font-size:12.5px;border-radius:6px}
   .sh-ib{flex:none;width:32px;height:32px;display:grid;place-items:center;padding:0;border-radius:8px;
     border:1px solid var(--line2);background:var(--panel2);color:var(--ink)}
   .sh-ib:hover{background:var(--panel3)}
@@ -1114,7 +1055,7 @@
   .sh-ib.ghost{width:24px;height:24px;border:0;background:none;color:var(--faint);border-radius:6px}
   .sh-ib.ghost:hover{background:var(--panel3);color:var(--ink)}
   .sh-ib.ghost svg{width:13px;height:13px}
-  .sh-list{flex:1;min-height:0;overflow:hidden auto;padding:8px 6px 14px}
+  .sh-list{flex:1;min-height:0;overflow:hidden auto;padding:2px 6px 12px}
   .sh-hold{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
   .sh-only{display:inline-flex;align-items:center;gap:7px;margin:2px 4px 6px;padding:4px 10px;border:1px solid var(--pvline);border-radius:999px;
     background:var(--selbg);color:var(--pvink);font-size:12px;font-weight:600}
@@ -1127,13 +1068,14 @@
   .sh-fh .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .shows .chev{flex:none;display:grid;place-items:center;width:12px;color:var(--faint);transition:transform .15s}
   .shows .chev svg{width:11px;height:11px}
-  .sh-fh.shut .chev,.sh-row.pl:not(.open) .chev{transform:rotate(-90deg)}
+  .sh-fh.shut .chev{transform:rotate(-90deg)}
   .sh-fh .n{color:var(--faint);font-weight:500;font-variant-numeric:tabular-nums}
   .sh-fh.drop,.sh-row.drag-in{background:var(--selbg);color:var(--pvink)}
-  .sh-row{display:flex;align-items:center;gap:9px;width:100%;min-height:34px;padding:5px 9px;border:0;border-radius:7px;
+  .sh-row{display:flex;align-items:center;gap:9px;width:100%;min-height:28px;padding:3px 9px;border:0;border-radius:7px;
     background:none;text-align:left;font-size:13px;color:var(--ink)}
   button.sh-row:hover{background:var(--panel2)}
-  .sh-row.on,button.sh-row.on:hover{background:var(--selbg);box-shadow:inset 2px 0 0 var(--accent)}
+  .sh-row.on,button.sh-row.on:hover{background:var(--selbg);color:#fff}
+  .sh-row.on .sub,.sh-row.on .ki{color:#BFD6F2}
   .sh-row .kd{width:8px;height:8px;border-radius:2px;flex:none}
   .sh-row .ki{flex:none;display:grid;place-items:center;width:12px;margin:0 -2px;color:var(--muted)}
   .sh-row .ki svg{width:13px;height:13px}
@@ -1143,71 +1085,103 @@
   .sh-row.airing .air{display:block}
   .sh-row.airing .nm{font-weight:650}
   .sh-row.dragging{opacity:.45}
-  .sh-row.pl{font-weight:600}
-  .sh-row.hdr{min-height:28px;margin:8px 0 2px;font-size:12px;font-weight:650;border-radius:0 6px 6px 0;color:var(--ink);cursor:default;
+  .sh-row.hdr{min-height:24px;margin:6px 0 2px;font-size:12px;font-weight:650;border-radius:0 6px 6px 0;color:var(--ink);cursor:default;
     background:color-mix(in srgb,var(--hc,#6E7B8B) 20%,transparent);box-shadow:inset 3px 0 0 var(--hc,#6E7B8B);padding-left:12px}
   .sh-row.hdr:first-child{margin-top:0}
   .sh-row.ph{color:var(--muted);font-style:italic}
   .sh-row.addr{color:var(--faint);min-height:30px;font-size:12.5px}
   .sh-row.addr:hover{color:var(--ink)}
   .sh-row.drag-over,.sh-row.hdr.drag-over{box-shadow:inset 0 2px 0 var(--accent)}
-  .sh-lrow{display:flex;align-items:center;gap:2px}
-  .sh-lrow .sh-row{flex:1;min-width:0}
-  .sh-plist{margin:2px 0 8px 14px;padding-left:6px;border-left:1px solid var(--line)}
+  .sh-lrow{position:relative}
+  .sh-lrow > .ghost{position:absolute;right:4px;top:2px;opacity:0;background:var(--panel2)}
+  .sh-lrow:hover > .ghost,.sh-lrow > .ghost:focus-visible{opacity:1}
+  .sh-lrow:hover .sub{visibility:hidden}
+  .sh-plist{margin:0}
   .sh-empty{padding:14px 10px;color:var(--muted);font-size:12.5px;line-height:1.5}
   .sh-empty b{color:var(--ink);font-weight:650;display:block;margin-bottom:4px;font-size:13px}
   .sh-empty .btn{margin:12px 6px 0 0}
 
   .sh-mid{min-width:0;container-type:inline-size}
-  .sh-bar{display:flex;align-items:center;gap:8px;min-height:55px;padding:11px 18px;border-bottom:1px solid var(--line);background:var(--bg)}
-  .sh-bar > *{flex:none}
-  .sh-title{flex:0 1 auto!important;min-width:60px;font-size:17px;font-weight:700;letter-spacing:-.01em;border:0;background:none;padding:3px 6px;margin-left:-6px;border-radius:6px;
+  .sh-title{flex:0 1 auto;min-width:40px;font-size:14px;font-weight:700;letter-spacing:-.005em;border:0;background:none;padding:3px 6px;margin-left:-4px;border-radius:5px;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);text-align:left}
-  button.sh-title:hover{background:var(--panel2)}
-  .sh-title.none{color:var(--muted)}
-  .sh-bar .sp{flex:1 1 0}
-  .sh-bar select{width:auto;max-width:min(210px,26cqw);min-height:30px;padding:4px 30px 4px 10px;font-size:12.5px;text-overflow:ellipsis}
-  .sh-chip{display:inline-flex;align-items:center;gap:6px;min-height:30px;max-width:100%;padding:4px 11px;border-radius:8px;border:1px solid var(--line2);
-    background:var(--panel2);font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap}
+  .sh-title:hover{background:var(--panel2)}
+  .sh-chip{display:inline-flex;align-items:center;gap:6px;min-height:26px;max-width:100%;padding:3px 10px;border-radius:6px;border:1px solid var(--line2);
+    background:var(--panel2);color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap}
   .sh-chip:hover{background:var(--panel3)}
-  .sh-chip .k{color:var(--muted);font-weight:500}
+  .sh-chip.dim{background:none;border-color:transparent;color:var(--muted)}
   .sh-size{display:flex;align-items:center;gap:5px;color:var(--faint)}
   .sh-size i{display:grid;place-items:center}
   .sh-size svg{width:14px;height:14px;display:block}
-  .sh-size input{width:78px}
-  .sh-grid{flex:1;min-height:0;overflow:hidden auto;scrollbar-gutter:stable;padding:14px 18px 28px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:18px 14px}
-  .sh-cell{flex:none;width:var(--tw,188px)}
-  .sh-cell.flat .sh-gh{display:none}
-  .sh-gh{display:flex;align-items:center;gap:7px;height:24px;margin:0 0 7px;font-size:12.5px;font-weight:650;color:var(--ink)}
-  .sh-gh .gc{width:4px;height:14px;border-radius:2px;flex:none}
-  .sh-gh .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .sh-gh .kb{flex:none;font:600 10.5px/1 var(--mono);color:var(--muted);border:1px solid var(--line2);border-radius:4px;padding:2px 5px}
-  .sh-gh .ghost:nth-last-child(2){margin-left:auto}
-  .sh-tile{position:relative;display:block;width:100%;padding:0;border:0;text-align:left;border-radius:9px;color:var(--ink);
-    background:var(--panel2);box-shadow:0 0 0 1px var(--line2);transition:box-shadow .12s}
-  .sh-tile:hover{box-shadow:0 0 0 1px var(--muted)}
-  .sh-tile .sh-th{border-radius:9px 9px 0 0}
-  .sh-tile .bar{display:block;height:3px}
-  .sh-tile .ft{display:flex;align-items:center;gap:7px;padding:4px 9px 5px;font-size:11.5px;color:var(--muted);min-height:25px}
-  .sh-tile .ft .no{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
-  .sh-tile .ft .lb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .sh-tile.sel{box-shadow:0 0 0 2px var(--accent)}
-  .sh-tile.next{box-shadow:0 0 0 2px var(--standby)}
-  .sh-tile.pend{box-shadow:0 0 0 2px var(--pv),0 0 16px rgba(76,158,255,.3)}
-  .sh-tile.live{box-shadow:0 0 0 3px var(--live),0 0 20px rgba(240,68,58,.35)}
-  .sh-tile.live .ft .no{color:var(--live)}
-  .sh-tile.next.sel::after,.sh-tile.live.sel::after,.sh-tile.pend.sel::after{content:"";position:absolute;right:8px;bottom:9px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
-  .sh-tile.off .sh-th,.sh-tile.off .ft{opacity:.38}
+  .sh-size input{width:84px}
+  /* the middle: one part under another */
+  .sh-grid{flex:1;min-height:0;overflow:hidden auto;scrollbar-gutter:stable;padding:0 0 40px;background:var(--bg);position:relative}
+  .sh-sec{content-visibility:auto;contain-intrinsic-size:auto 220px}
+  .sh-sec.header,.sh-sec.media,.sh-sec.placeholder{content-visibility:visible;contain-intrinsic-size:none}
+  .sh-sh{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 12px 4px 16px;background:#252528;border-bottom:1px solid #0E0E10;border-top:1px solid #38383D}
+  .sh-sh > *{flex:none} .sh-sh > .sh-title{flex:0 1 auto} .sh-sh .sp{flex:1 1 0}
+  .sh-sh .kd{width:8px;height:8px;border-radius:2px}
+  .sh-sh .n{font-size:12px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .sh-sh .air{display:none;width:7px;height:7px;border-radius:50%;background:var(--live);box-shadow:0 0 8px var(--live)}
+  .sh-sec.airing .sh-sh .air{display:block}
+  .sh-sec.act .sh-sh{background:#2A3442}
+  .sh-sec.shut .sh-sh .chev{transform:rotate(-90deg)}
+  .sh-sh .chev{margin-left:-8px}
+  .sh-sh select{width:auto;max-width:min(190px,24cqw);min-height:26px;padding:2px 28px 2px 9px;font-size:12px;border-radius:6px;text-overflow:ellipsis}
+  .sh-sh.drag-over,.sh-hb.drag-over,.sh-cue.drag-over,.sh-ph.drag-over{box-shadow:inset 0 3px 0 var(--accent)}
+  .sh-hb{padding:7px 16px;font-size:13px;font-weight:700;letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sh-sec.media{padding:12px 16px}
+  .sh-ph{display:flex;align-items:center;gap:8px;margin:12px 16px;padding:9px 10px 9px 14px;border:1px dashed var(--line2);border-radius:8px;color:var(--muted);font-size:13px;font-style:italic}
+  .sh-ph .sp{flex:1} .sh-ph .btn{font-style:normal}
+  .sh-tiles{display:flex;flex-wrap:wrap;align-content:flex-start;gap:12px;padding:12px 16px 18px}
+  .sh-tile,.sh-cue{position:relative;display:block;flex:none;width:var(--tw,188px);padding:0;border:0;text-align:left;border-radius:5px;color:var(--ink);
+    background:#000;box-shadow:0 0 0 1px #0A0A0B;overflow:visible}
+  .sh-tile:hover,.sh-cue:hover{box-shadow:0 0 0 2px #6C6C75}
+  .sh-tile .sh-th,.sh-cue .sh-th{border-radius:5px 5px 0 0}
+  /* the strip under a slide: its number, its group on the group's first slide, its label, its key */
+  .sh-tile .ft,.sh-cue .ft{display:flex;align-items:center;gap:7px;height:22px;padding:0 7px;border-radius:0 0 5px 5px;background:var(--gc,#6E7B8B);color:var(--gi,#fff);font-size:11.5px;font-weight:600;line-height:1}
+  .sh-tile .no{font-weight:700;font-variant-numeric:tabular-nums;opacity:.85}
+  .sh-tile .gn,.sh-cue .gn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
+  .sh-tile .lb,.sh-cue .lb{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-weight:500;opacity:.9;line-height:1.3}
+  .sh-tile .kb{flex:none;font:700 10px/1 var(--mono);border:1px solid currentColor;border-radius:3px;padding:1px 4px;opacity:.8}
+  .sh-cue .ft{background:#9E2B52;color:#fff}
+  .sh-cue .ft i{display:grid} .sh-cue .ft svg{width:13px;height:13px}
+  /* Words and Table: a row to a slide, its group's color down the side */
+  .v-easy .sh-tiles,.v-table .sh-tiles{flex-direction:column;flex-wrap:nowrap;gap:2px;padding-block:6px 12px}
+  .v-easy .sh-tile,.v-table .sh-tile{display:grid;align-items:center;gap:12px;width:100%;padding:6px 12px 6px 16px;border-radius:4px;background:var(--panel);box-shadow:none}
+  .v-easy .sh-tile::before,.v-table .sh-tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;border-radius:4px 0 0 4px;background:var(--gc)}
+  .v-easy .sh-tile:hover,.v-table .sh-tile:hover{background:var(--panel2);box-shadow:none}
+  .v-easy .sh-tile.g1:not(:first-child),.v-table .sh-tile.g1:not(:first-child){margin-top:6px}
+  .v-easy .sh-tile{grid-template-columns:22px minmax(64px,110px) minmax(0,1fr) auto auto}
+  .v-table .sh-tile{grid-template-columns:22px var(--tz,80px) minmax(60px,104px) minmax(0,2.4fr) minmax(0,.8fr) minmax(0,.9fr) minmax(0,1fr) auto}
+  .v-easy .sh-tile .gn,.v-table .sh-tile .gn{font-size:12px;font-weight:700}
+  .v-easy .wd{font-size:var(--ez,16px);line-height:1.38;white-space:pre-line;overflow-wrap:anywhere}
+  .v-table .wd,.v-table .bn,.v-table .nt,.v-table .sh-tile .lb{font-size:12px;line-height:1.35;text-align:left;font-weight:500;overflow:hidden;text-overflow:ellipsis}
+  .v-table .wd{white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+  .v-table .bn,.v-table .nt{white-space:nowrap;color:var(--muted)}
+  .v-easy .sh-tile .lb{font-size:12px;color:var(--muted)}
+  .sh-tile .wd.none{color:var(--faint)}
+  .v-table .sh-tile .sh-th{border-radius:3px;width:var(--tz,80px);--k:calc(var(--tzn,80)/1920)}
+  .v-easy .sh-tile.drop::before,.v-table .sh-tile.drop::before{left:0;right:0;top:-3px;bottom:auto;width:auto;height:3px;border-radius:2px;background:var(--accent)}
+  .v-easy .sh-tile.drop.after::before,.v-table .sh-tile.drop.after::before{top:auto;bottom:-3px;right:0;left:0}
+  .sh-tile.sel,.v-easy .sh-tile.sel,.v-table .sh-tile.sel{box-shadow:0 0 0 2px var(--accent)}
+  .sh-tile.next,.sh-cue.next,.v-easy .sh-tile.next,.v-table .sh-tile.next{box-shadow:0 0 0 2px var(--standby)}
+  .sh-tile.pend,.sh-cue.pend,.v-easy .sh-tile.pend,.v-table .sh-tile.pend{box-shadow:0 0 0 3px var(--pv),0 0 16px rgba(76,158,255,.35)}
+  .sh-tile.live,.sh-cue.live,.v-easy .sh-tile.live,.v-table .sh-tile.live{box-shadow:0 0 0 3px var(--live),0 0 18px rgba(240,68,58,.45)}
+  .v-easy .sh-tile.live,.v-table .sh-tile.live{background:#3A2322}
+  .sh-tile.live{z-index:2}
+  .sh-tile.next.sel::after,.sh-tile.live.sel::after,.sh-tile.pend.sel::after{content:"";position:absolute;right:7px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px rgba(0,0,0,.55)}
+  .sh-tile.off .sh-th,.sh-tile.off .ft,.v-easy .sh-tile.off > *,.v-table .sh-tile.off > *{opacity:.35}
   .sh-tile.dragging{opacity:.45}
   .sh-tile.drop::before{content:"";position:absolute;left:-9px;top:0;bottom:0;width:3px;border-radius:2px;background:var(--accent)}
   .sh-tile.drop.after::before{left:auto;right:-9px}
   .sh-add.drop{border-color:var(--accent);color:var(--ink)}
   .sh-tile .tag{position:absolute;top:6px;right:6px;z-index:2;font:650 10px/1 var(--ui);padding:3px 6px;border-radius:4px;background:rgba(0,0,0,.66);color:#fff}
-  .sh-add{width:100%;aspect-ratio:16/10.4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-    border:1px dashed var(--line2);border-radius:9px;background:none;color:var(--muted);font-size:12.5px}
+  .sh-add{flex:none;width:var(--tw,188px);aspect-ratio:16/10.6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;
+    border:1px dashed var(--line2);border-bottom:4px solid var(--gc,var(--line2));border-radius:5px;background:none;color:var(--muted);font-size:12px;font-weight:600;text-align:center}
+  .v-easy .sh-add,.v-table .sh-add{width:100%;aspect-ratio:auto;flex-direction:row;padding:8px;border-bottom-width:1px}
   .sh-add:hover{color:var(--ink);border-color:var(--muted)}
   .sh-add svg{width:16px;height:16px;display:block}
-  .sh-grid:has(> .sh-start){align-content:center}
+  .sh-grid:has(> .sh-start){display:flex;flex-direction:column}
   .sh-start{margin:auto;max-width:430px;padding:20px 10px 60px;text-align:center}
   .sh-start b{display:block;font-size:17px;font-weight:700;letter-spacing:-.01em}
   .sh-start p{margin:8px 0 0;color:var(--muted);font-size:13.5px;line-height:1.55}
@@ -1221,11 +1195,14 @@
   .sh-tt{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
   .sh-tl{position:absolute;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font:600 48px/1.2 var(--ui)}
 
-  .sh-run{display:flex;align-items:center;gap:12px;padding:9px 18px;border-top:1px solid var(--line);background:var(--panel);white-space:nowrap}
+  .sh-run{display:flex;align-items:center;gap:10px;padding:6px 12px;border-top:1px solid #0E0E10;background:var(--panel);white-space:nowrap}
+  .sh-run .sh-ib{width:30px;height:28px;border-radius:6px}
+  .sh-vws{display:flex;gap:1px;padding:2px;border-radius:7px;background:var(--field)}
+  .sh-vws .sh-ib{width:28px;height:24px;border:0;background:none;color:var(--muted);border-radius:5px}
+  .sh-vws .sh-ib:hover{color:var(--ink)} .sh-vws .sh-ib.on{background:var(--panel3);color:#fff}
   .sh-run > *{flex:none}
   .sh-run .rg{display:flex;align-items:center;gap:5px}
   .sh-run .lbl{font-size:12px;color:var(--muted);margin-right:2px}
-  .sh-run .btn kbd{font:600 10px/1 var(--mono);color:var(--faint);margin-left:5px}
   .sh-run .pos{flex:0 1 auto;min-width:58px;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
   .sh-run .pos.live{color:var(--ink);font-weight:650}
   .sh-run .pos.live::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--live);vertical-align:1px}
@@ -1237,12 +1214,10 @@
   .sh-timer:hover{border-color:var(--line2);color:var(--ink)}
   .sh-timer.run{color:var(--ok)}
   .sh-timer.over{color:var(--live)}
-  .sh-scr{display:inline-flex;align-items:center;gap:7px}
-  .sh-scr svg{width:14px;height:14px}
-  .sh-scr i{display:grid;place-items:center}
-  .sh-scr .n{color:var(--muted);font-variant-numeric:tabular-nums}
-  @container (max-width:860px){ .sh-run{gap:9px;padding:9px 14px} .sh-run .lbl{display:none} .sh-scr .t{display:none} }
-  @container (max-width:720px){ .sh-run .btn kbd{display:none} .sh-run .btn.sm{padding-inline:9px} .sh-chip .k,.sh-size i{display:none} .sh-size input{width:62px} }
+  .sh-top .sh-timer{min-height:34px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--field);font-size:16px}
+  .sh-top .sh-timer:hover{border-color:var(--line2)}
+  @container (max-width:760px){ .sh-run{gap:8px;padding:6px 10px} .sh-run .lbl{display:none} .sh-size i{display:none} .sh-size input{width:64px} .sh-run .sh-chip{max-width:110px} .sh-run .sh-chip span{overflow:hidden;text-overflow:ellipsis} }
+  @container (max-width:600px){ .sh-size,.sh-run > .sh-chip{display:none} .sh-sh .sh-chip,.sh-sh .n{display:none} .v-table .sh-tile{grid-template-columns:22px var(--tz,80px) minmax(0,1fr) auto} .v-table .sh-tile .gn,.v-table .bn,.v-table .nt,.v-table .sh-tile .lb{display:none} }
   .sh-toast{position:absolute;left:50%;bottom:64px;z-index:30;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:min(560px,calc(100% - 32px));
     padding:9px 10px 9px 14px;border:1px solid var(--line2);border-radius:10px;background:var(--panel3);color:var(--ink);font-size:13px;line-height:1.4;box-shadow:0 12px 34px rgba(0,0,0,.42)}
   .sh-toast.warn{border-color:var(--standby)}
@@ -1250,7 +1225,22 @@
   .sh-toast .sh-tx{flex:none;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);font-size:17px;line-height:1}
   .sh-toast .sh-tx:hover{color:var(--ink);background:var(--panel2)}
 
-  .sh-right .sh-mons{padding:12px 14px 0}
+  .sh-right{overflow:hidden auto}
+  .sh-prog{flex:none;display:flex;align-items:flex-end;gap:8px;padding:10px 10px 0 12px}
+  .sh-prog .sh-mons{flex:1;min-width:0}
+  /* the clear column: dark until that layer has something up, then red */
+  .sh-clr{flex:none;display:flex;flex-direction:column;gap:5px;width:58px}
+  .sh-cl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:46px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--faint);font-size:10.5px;font-weight:600;line-height:1}
+  .sh-cl i{display:grid} .sh-cl svg{width:15px;height:15px}
+  .sh-cl kbd{font:600 9px/1 var(--mono);opacity:.75}
+  .shows.pv .sh-prog{flex-direction:column;align-items:stretch}
+  .shows.pv .sh-clr{flex-direction:row;width:auto}
+  .shows.pv .sh-cl{flex:1;flex-direction:row;gap:6px;height:32px;font-size:11.5px}
+  .sh-cl:hover{background:var(--panel3);color:var(--ink)}
+  .sh-cl.up{background:#5B1F1C;border-color:#A63A33;color:#fff}
+  .sh-cl.up:hover{background:#7A2823}
+  /* on a screen with the room, the editor scrolls under Program instead of taking it away */
+  @media (min-height:700px){ .shows:not(.pv) .sh-right{overflow:hidden} .shows:not(.pv) .sh-insp{flex:1;min-height:0;overflow:hidden auto} }
   .sh-mons .mons{display:flex;flex-direction:column;gap:12px}
   .sh-mons .monitor{max-width:none!important}
   .sh-mons .transbar{margin-top:10px}
@@ -1264,8 +1254,22 @@
   .sh-nx .nt{font-size:12.5px;line-height:1.35;white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:2px}
   .sh-nx .ns{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sh-next.none{padding:9px 11px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .sh-insp{padding:12px 14px 22px}
-  .sh-insp .seg{margin-bottom:6px}
+  .sh-insp{padding:0 12px 22px;margin-top:10px;border-top:1px solid #0E0E10}
+  .sh-insp > .seg{position:sticky;top:0;z-index:3;margin:0 -12px 6px;padding:6px 12px;border-radius:0;border:0;border-bottom:1px solid var(--line);background:var(--panel)}
+  /* the looks: tiles two or more to a row, under their folder's name */
+  .sh-looks{margin-top:10px}
+  .sh-looks .lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin:4px 0 12px}
+  .sh-look{position:relative;display:block;min-width:0;padding:0;border:0;border-radius:6px;background:var(--panel2);color:var(--ink);text-align:left;box-shadow:0 0 0 1px var(--line)}
+  .sh-look:hover{box-shadow:0 0 0 2px #6C6C75}
+  .sh-look .sh-th{border-radius:6px 6px 0 0;background:radial-gradient(120% 90% at 30% 20%,#3B4452,#1D222B 65%,#12151B)}
+  .sh-look .nm{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;margin:6px 8px 7px;font-size:12px;font-weight:600;line-height:1.3;overflow:hidden;overflow-wrap:anywhere}
+  /* clicks go straight on air and Preview is put away: what is on it isn't waiting for anything */
+  .shows:not(.pv) #pgMon.pending-diff::before{display:none}
+  .shows:not(.pv) #pgMon.pending-diff{border-color:var(--live);box-shadow:none}
+  .sh-look .st{position:absolute;top:6px;left:6px;padding:3px 7px;border-radius:4px;font-size:10px;font-weight:700;line-height:1;color:#fff}
+  .sh-look .st:empty{display:none}
+  .sh-look.live{box-shadow:0 0 0 3px var(--live)} .sh-look.live .st{background:var(--live)}
+  .sh-look.on{box-shadow:0 0 0 3px var(--pv)} .sh-look.on .st{background:var(--pv)}
   .sh-insp textarea{min-height:120px;resize:vertical;font-size:14px;line-height:1.45}
   .sh-insp textarea.notes{min-height:64px;font-size:12.5px}
   .sh-insp .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
@@ -1354,7 +1358,6 @@
     background:var(--selbg);border:1px solid var(--pvline);font-size:13px}
   .sh-edbar b{color:var(--pvink)}
   .sh-edbar .sp{flex:1}
-  #console-root.skin-simple .shows{--bg:#F4F6F9}
 </style>
 </head>
 <body class="console">
@@ -1374,8 +1377,6 @@
     </div>
     <div id="viewSwitch" class="viewswitch" role="tablist" aria-label="View">
       <button data-view="builder" class="on">Builder</button>
-      <button data-view="showcaller">Showcaller</button>
-      <button data-view="simple">Simple</button>
       <button data-view="shows" title="Shows: your library of songs, scripture and slides, playlists, and running them live">Shows</button>
     </div>
     <div class="opstatus" id="opStatus">
@@ -1400,13 +1401,6 @@
 
   <main class="main">
     <div class="comptabs" id="compTabs" role="tablist" aria-label="Computers" hidden></div>
-    <section class="oplooks" id="opLooks">
-      <div class="ol-head">
-        <span class="ol-title">Looks</span>
-        <span class="ol-hint">Tap a look to load it into Preview, then press Take.</span>
-      </div>
-      <div class="ol-grid" id="opLookGrid"></div>
-    </section>
     <div class="mons">
       <div class="moncol pvcol">
         <div class="montitle pv"><span class="lamp"></span><span class="mt">Preview</span><span class="ms"></span>
@@ -7652,8 +7646,6 @@ if(isOutput){
 const TIP_RAW={
   /* ---- header and views */
   "view:builder":"Builder: design and arrange the layers. Every change shows on Preview, and goes on air only when you press Take.",
-  "view:showcaller":"Showcaller: a calmer screen for running the service, with a big Take button and the layer tiles. Your layers stay as they are.",
-  "view:simple":"Simple: the plainest screen, with large buttons and a light theme, for a volunteer running the graphics.",
   "ProPresenter feed":"Turns the live feed from ProPresenter on or off. On: layers fed by ProPresenter follow its live slide. Off: they keep the words they have now.",
   "Copy OBS address":"Copies the address to paste into an OBS Browser Source (http://localhost:7777/output).",
   "Open":"Opens it in your web browser, so you can see exactly what OBS will show.",
@@ -8481,7 +8473,7 @@ if(!isOutput){
   // (ok,msg) \u2014 publish() computes a specific failure string ("over 5 MB", "not reachable",
   // "answered N"). The old one-arg signature threw all of that away, so the three authored
   // messages were dead in EVERY view. It also only wrote to #relayPill/#relayTxt/#relDot,
-  // which are display:none in the operator skins.
+  // which are display:none in Shows.
   let _takePending=false;
   // Why the last Take never reached the relay ("" = it did). Program is copied from Preview
   // the moment TAKE is pressed, so without this a refused or lost Take read "ON AIR -
@@ -8498,7 +8490,7 @@ if(!isOutput){
     const rd=$("relDot"); if(rd)rd.classList.toggle("on",ok);
     _relayOk=ok; paintObsPill();
     const cell=$("opTake");
-    if(cell){                                    // visible in every skin
+    if(cell){                                    // visible in every view
       // Opened as a plain file there is no relay to reach, and the No-relay URL carries the
       // look to OBS, so "not responding" there is not news.
       if(ok||!SERVED){ cell.style.display="none"; cell.textContent=""; }
@@ -8905,7 +8897,7 @@ if(!isOutput){
       else if(!preview.elements.some(e=>e&&e.id===selectedId)) selectedId=preview.elements[0]?preview.elements[0].id:null;
       try{ currentLookId=next.look; }catch(e){}
       applyPreview(); renderPanels();
-      try{ if(viewMode!=="builder") renderOpLooks(); }catch(e){}
+      try{ showsLooks(); }catch(e){}
       try{ uCur.s=prevSnap(); }catch(e){}       // as the panels left it, so it is not a step of its own
     } finally { uBusy=false; }
     paintUndo();
@@ -9377,7 +9369,7 @@ if(!isOutput){
   // the header's light: a live slide, or a background from Shows still up behind nothing
   let _slideOnAir=false;
   function paintAir(){ const on=_slideOnAir||showsBgOnAir(), air=$("opAir"), at=$("opAirTxt"); if(!air) return;
-    air.classList.toggle("live",on); if(at) at.textContent=on?"ON AIR":"STANDBY"; }
+    air.classList.toggle("live",on); if(at) at.textContent=on?"ON AIR":"STANDBY"; shPaintClr(); }
 
   // sample buttons only drive the PREVIEW main scripture (for styling) — they do NOT log
   $("simV1").onclick=()=>{ liveMode&&toggleLive(false); pvStage.setLive(SAMPLE1); setTally(pvMonTally,true); };
@@ -9398,8 +9390,8 @@ if(!isOutput){
   var _lastLive={seen:false,data:null,blank:false};          // the last slide ProPresenter sent
   function toggleLive(v,quiet){
     // With no ProPresenter IP configured, startConsolePP() has nothing to poll — the switch
-    // latched ON, read "Live ProPresenter feed: ON", and nothing ever arrived. Worse in the
-    // operator skins, which have no host field to fix it with. Refuse and say why.
+    // latched ON, read "Live ProPresenter feed: ON", and nothing ever arrived. Worse in
+    // Shows, which has no host field to fix it with. Refuse and say why.
     if(v && !(preview&&preview.conn&&preview.conn.host)){
       flash($("simLive"),"Set the ProPresenter IP in Builder first"); return; }
     liveMode=v;
@@ -10113,7 +10105,7 @@ if(!isOutput){
     currentLookId=null;
     preview=clone(program); delete preview._take;
     savePreview(); selectedId=preview.elements[0]?preview.elements[0].id:null;
-    applyPreview(); renderPanels(); updateTakeState(); if(viewMode!=="builder")renderOpLooks(); };
+    applyPreview(); renderPanels(); updateTakeState(); showsLooks(); };
   function flashTrans(){ const b=$("btnTrans"); b.classList.add("flashok"); setTimeout(()=>b.classList.remove("flashok"),700); }
   // Idempotent and cancel-safe. Capturing textContent on EVERY call meant a second click
   // while a flash was still showing captured the FLASH TEXT as the "original", so the
@@ -11472,7 +11464,7 @@ if(!isOutput){
   }
   function openCtx(x,y,list,byKey){
     closeCtx();
-    const host=$("console-root")||document.body;           // inside it, so the Simple skin's colours apply
+    const host=$("console-root")||document.body;           // inside it, so the view's own colours apply
     const c={stack:[],hov:0,unbind:()=>{},restore:document.activeElement};
     _ctx=c;
     const kids=(m)=>[...m.children].filter(b=>b.classList.contains("ctx-it")&&!b.disabled);
@@ -11876,6 +11868,7 @@ if(!isOutput){
       ["Previous slide",k("\u2190","/","PgUp")],
       ["Jump to a group (the key beside its name)",k("V","/","C","/","B","/","1","\u2026")],
       ["Take the slide down, its background, everything",k("F2","/","F3","/","F1")],
+      ["Find a presentation",k(M,"+","F")],
       ["Undo, redo a change to the library",k(M,"+","Z","/",KEY_MAC?"\u21e7\u2318Z":"Ctrl+Y")],
       ["Leave a box you are typing in, back to the slides",k("Esc")],
       ["Menus and dialogs"],
@@ -13739,7 +13732,7 @@ if(!isOutput){
   }
   // Opens a side-panel section on its tab and scrolls to it (the header pills, the alert bar).
   function openSection(tab,key){
-    if(document.getElementById("console-root").classList.contains("op")) return;
+    if(viewMode==="shows") setView("builder");       // its sections are Builder's
     setSideTab(tab);
     const d=panels.querySelector('details.sec[data-sec="'+key+'"]'); if(!d) return;
     d.open=true; setTimeout(()=>{ try{ d.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){} },30);
@@ -14120,7 +14113,7 @@ if(!isOutput){
     if(ppChanged) _ppSelRepaint.forEach(fn=>{ try{ fn(); }catch(e){} });
     const old=panels.querySelector('details.sec[data-sec="presets"]');
     if(old) old.replaceWith(secPresets());
-    if(viewMode!=="builder") renderOpLooks();
+    showsLooks();
     return true;
   }
   function cloudLine(s){
@@ -14408,7 +14401,7 @@ if(!isOutput){
     const keep=selectedId; preview=next;
     if(!preview.elements.some(e=>e&&e.id===keep)) selectedId=preview.elements[0]?preview.elements[0].id:null;
     applyPreview(); renderPanels();
-    try{ if(viewMode!=="builder") renderOpLooks(); }catch(e){}
+    try{ showsLooks(); }catch(e){}
   }
   function compShowProgram(next,replay){
     const before=program; program=next;
@@ -14446,7 +14439,7 @@ if(!isOutput){
     applyPreview(); renderPanels();
     compShowProgram(compUse(d.program||{elements:[]},s.program),false);
     histReset();
-    try{ if(viewMode!=="builder") renderOpLooks(); }catch(e){}
+    try{ showsLooks(); }catch(e){}
     compPaint(); updateTakeState();
   }
   function compLeave(){
@@ -14459,7 +14452,7 @@ if(!isOutput){
     applyPreview(); renderPanels();
     compShowProgram(s.program,false);
     histLoad(s.hist); if(s.stale) histNote();
-    try{ if(viewMode!=="builder") renderOpLooks(); }catch(e){}
+    try{ showsLooks(); }catch(e){}
     compPaint(); updateTakeState();
   }
   let _compSeq=0;
@@ -14766,11 +14759,10 @@ if(!isOutput){
     // ensure element ids exist
     (preview.elements||[]).forEach(e=>{ if(!e.id)e.id=uid(); });
     selectedId=preview.elements[0]?preview.elements[0].id:null;
-    // Track the selection HERE, not only in the operator tile handler. Loading a look from
-    // the Builder tree left the Looks grid highlighting whatever was selected before, so
-    // the operator view showed the wrong tile as current.
+    // Track the selection HERE, not only in the Looks tab's own handler: a look loaded from
+    // the Builder tree has to be the one marked in Shows too.
     currentLookId=(p&&p.id)||null;
-    applyPreview(); renderPanels(); if(viewMode!=="builder")renderOpLooks(); }
+    applyPreview(); renderPanels(); showsLooks(); }
   function flashName(n){ /* no-op visual */ }
   /* ================= GRAPHICS IMPORT / EXPORT =================================
      Portable .json files for moving designs between machines (home <-> stream PC),
@@ -14934,10 +14926,10 @@ if(!isOutput){
         const it=f.items.find(x=>x&&x.name===l.name);
         if(it){ it.config=cfg; updated++; } else { f.items.push({id:uid(),name:l.name,config:cfg}); added++; } });
       f._open=true;
-      savePresets(presets); renderPanels(); if(viewMode!=="builder")renderOpLooks();
+      savePresets(presets); renderPanels(); showsLooks();
       alert('Your "'+f.name+'" preset folder now has the '+pk.name+' looks'+
         " ("+added+" added"+(updated?", "+updated+" updated":"")+(got.length<looks.length?", "+(looks.length-got.length)+" couldn't be read":"")+").\n\n"+
-        "They're under Presets & folders, and as tiles in the operator view.");
+        "They're under Presets & folders, and as one-tap tiles under Looks in Shows.");
     }).catch(e=>alert("Couldn't add the pack's looks.\n\n"+String((e&&e.message)||e)))
       .then(()=>{ if(btn&&btn.isConnected) btn.disabled=false; });
   }
@@ -16046,54 +16038,26 @@ if(!isOutput){
     return section("Media bin",body,false,"media");
   }
 
-  /* ---- OPERATOR MODE (Showcaller / Simple) ---- */
+  /* ---- the two views: Builder and Shows ---- */
   const LS_VIEW="pplt.view.v1";
   let viewMode="builder", currentLookId=null;
   function blankLook(){ const c=defaultConfig(); c.elements=[]; return c; }
   function setView(m){
-    if(m!=="builder"&&m!=="showcaller"&&m!=="simple"&&m!=="shows")m="builder";
+    if(m!=="shows") m="builder";          // also a computer last left on Showcaller or Simple, which are gone
     if(m!=="builder"&&shLayerEdit) shLayersDone(true,true);
     viewMode=m; lsSet(LS_VIEW,m);
     const root=$("console-root");
-    root.classList.toggle("op",m==="showcaller"||m==="simple");
-    root.classList.toggle("skin-showcaller",m==="showcaller");
-    root.classList.toggle("skin-simple",m==="simple");
     root.classList.toggle("shows-v",m==="shows");
     const vs=$("viewSwitch"); if(vs)[...vs.querySelectorAll("button")].forEach(b=>b.classList.toggle("on",b.dataset.view===m));
     showsView(m==="shows");
-    if(m==="showcaller"||m==="simple")renderOpLooks();
     requestAnimationFrame(()=>{ try{ pvStage.setScale(fitScaler(pvScaler,pvMon)); fitScaler(pgScaler,pgMon); }catch(e){} });
   }
   // A pack's looks are named "Christmas - Framed - Candlelight" and live in a folder named
-  // "Christmas". The tile already names the folder underneath, so don't say it twice: on a
+  // "Christmas". The tile sits under its folder's name, so don't say it twice: on a
   // grid of twenty Christmas looks the repeated word was all the operator could read first.
   function opTileName(name,folder){ const n=String(name||""), f=String(folder||"").trim();
     const m=f?n.match(/^(.+?)\s*[-\u2013\u2014:]\s+(.+)$/):null;
     return (m&&m[1].trim().toLowerCase()===f.toLowerCase()&&m[2].trim())?m[2].trim():n; }
-  function renderOpLooks(){
-    const grid=$("opLookGrid"); if(!grid)return; grid.innerHTML="";
-    const blank=el("button",{class:"ol-tile blank"+(currentLookId==="__blank__"?" sel":""),onclick:()=>{
-        const keepConn=clone(preview.conn); preview=Object.assign(blankLook(),{conn:keepConn});
-        selectedId=null; currentLookId="__blank__"; applyPreview(); renderPanels(); renderOpLooks(); }},
-      [el("div",{class:"t-name",text:"Blank / Clear"}),el("div",{class:"t-sub",text:"empty the screen"})]);
-    grid.append(blank);
-    let n=0;
-    (presets.folders||[]).forEach(f=>{ (f.items||[]).forEach(it=>{ n++;
-      const full=it.name||("Look "+n);
-      const tile=el("button",{class:"ol-tile"+(currentLookId===it.id?" sel":""),title:full,onclick:()=>{
-          currentLookId=it.id; loadPreset(it); renderOpLooks(); }},
-        [el("div",{class:"t-name",text:opTileName(full,f.name)}),el("div",{class:"t-sub",text:f.name||"Presets"})]);
-      grid.append(tile); }); });
-    // An empty grid is an invitation: say where looks come from and take the operator there.
-    if(n===0) grid.append(el("div",{class:"ol-empty"},[
-      el("div",{class:"ole-t",text:"No saved looks yet"}),
-      el("div",{text:"Looks you save as presets in Builder show up here as tiles, one tap to load. Ready-made seasonal looks (Christmas and more) are in Seasonal packs."}),
-      el("div",{class:"ole-acts"},[
-        el("button",{class:"btn sm primary",text:"Open Looks & media",onclick:()=>{ setView("builder"); openSection("looks","presets"); }}),
-        el("button",{class:"btn sm",text:"Seasonal packs",onclick:()=>{ setView("builder"); openSection("looks","packs"); }})
-      ])
-    ]));
-  }
   { const vs=$("viewSwitch"); if(vs)[...vs.querySelectorAll("button")].forEach(b=>{ b.onclick=()=>setView(b.dataset.view); }); }
   // every control's hover tip, and the bubble that shows it (HOVER TIPS above)
   window.ltTips=startTips();
@@ -16114,9 +16078,14 @@ if(!isOutput){
   const SH_PARTS=["folders","pres","playlists","themes","screens"];
   const SH_UNDO=["folders","pres","playlists","themes"];     // screens are this computer's set-up, with windows open on them: saved, never undone
   let shDoc=normShows(shLsObj(LS_SHOWS));
-  const shUI=Object.assign({tab:"library",pres:"",list:"",listItem:"",sel:"",at:0,q:"",kind:"",size:188,clickPv:false,closed:{},insp:"slide"},
+  const shUI=Object.assign({tab:"library",folder:"*",pres:"",list:"",listItem:"",sel:"",at:0,q:"",kind:"",size:188,view:"grid",clickPv:false,closed:{},insp:"slide",tx:null,look:null,auto:false,wl:0,wr:0,ht:0},
     (function(){ return shLsObj(LS_SHOWSUI)||{}; })());
   if(!shUI.closed||typeof shUI.closed!=="object") shUI.closed={};
+  /* tab, folder and list are the left column: the folder or playlist whose contents are listed.
+     mid is the playlist the middle shows from end to end; empty, it shows the open presentation
+     on its own. pres, listItem, sel and at are the slide being worked on, wherever it is. */
+  if(typeof shUI.mid!=="string") shUI.mid=(shUI.tab==="playlists"&&shUI.list)||"";
+  if(!/^(grid|easy|table)$/.test(shUI.view)) shUI.view="grid";
   shUI.q="";                               // a search never outlives the session
   shUI.size=Math.max(120,Math.min(340,+shUI.size||188));
   function shSaveUI(){ lsSet(LS_SHOWSUI,shUI); }
@@ -16235,8 +16204,12 @@ if(!isOutput){
       groups:groups||[{name:kind==="song"?"Verse 1":"",slides:[{text:""}]}]});
     p.updated=Date.now(); return p;
   }
-  function shAddPres(p,folder){ if(folder!=null) p.folder=folder; shEdit(()=>{ shDoc.pres.push(p); });
-    shOpen(p.id); return p; }
+  // into the folder that is open, and with list, onto the end of that playlist too
+  function shAddPres(p,folder,list){
+    if(folder!=null) p.folder=folder; else if(!p.folder&&!list&&shUI.tab!=="playlists"&&shUI.folder!=="*") p.folder=shUI.folder;
+    const l=list?shList(list):null, it=l?shItem({ref:p.id}):null;
+    shEdit(()=>{ shDoc.pres.push(p); if(it) l.items.push(it); });
+    shOpen(p.id,it?{list:l.id,item:it.id}:null); return p; }
   function shFolders(kind){ return shDoc.folders.filter(f=>f.kind===kind); }
   function shDupPres(p){ const c=normPres(JSON.parse(JSON.stringify(p)));
     c.id=shId("p"); c.name=p.name+" copy"; c.pp=null; const map={};
@@ -16248,7 +16221,7 @@ if(!isOutput){
     shEdit(()=>{ shDoc.pres=shDoc.pres.filter(x=>x!==p);
       shDoc.playlists.forEach(l=>{ const k=l.items.length; l.items=l.items.filter(it=>!(it.kind==="pres"&&it.ref===p.id)); n+=k-l.items.length; }); });
     if(shUI.pres===p.id){ shUI.pres=""; shUI.listItem=""; shUI.sel=""; shSaveUI(); }
-    shRender();
+    shFixUI(); shRender();
     shToast("Deleted \u201c"+p.name+"\u201d"+(n?", and took it out of "+(n===1?"a playlist":n+" places in playlists"):"")+".",{undo:true});
   }
 
@@ -16256,18 +16229,26 @@ if(!isOutput){
      The live position is a presentation, the order it is playing in (arr, see showArr) and a
      place in that order (idx), with the playlist item it was started from. at is the slide
      at that place, kept while it is cleared (slide is then ""); near is the order's slides
-     as last seen, so an edit made while it is live can be followed (shPosSync). gap: the slide
+     as last seen, so an edit made while it is live can be followed (shPosSync). item is the
+     playlist item run last; of is the one the slide came from, the same unless a cue has been
+     run since. gap: the slide
      that was live has been deleted, and idx is the one before it. cue: a media cue was the
      last thing run. */
-  const shLive={pres:"",arr:"",idx:-1,at:"",near:[],gap:false,slide:"",bg:null,list:"",item:"",itemAt:-1,cue:false,pend:null,last:null};
+  const shLive={pres:"",arr:"",idx:-1,at:"",near:[],gap:false,slide:"",bg:null,list:"",item:"",itemAt:-1,order:[],orderAt:-1,of:"",cue:false,pend:null,last:null};
+  function shPlace(list,item,cue){ const L=shLive, l=shList(list); L.list=list; L.item=item; L.cue=!!cue; L.order=l?l.items.map(x=>x.id):[]; L.itemAt=L.orderAt=L.order.indexOf(item); }
+  const shSame=(a,b)=>!!a&&!!b&&!!a.src&&a.src===(normMedia(b)||{}).src;
+  // the picture of the cue that was run last is still the one up
+  function shCueUp(){ const L=shLive, l=L.cue?shList(L.list):null, it=l&&l.items.find(x=>x.id===L.item); return !!it&&shSame(L.bg,it.media); }
   let shSeqN=Date.now();
   // the main OBS screen: what the console's own Program monitor shows
   function shMain(){ return shDoc.screens.find(s=>s.id==="main")||normScreen({id:"main"}); }
   function shThemesFor(p){ const m={}; const add=(id)=>{ const t=id&&shTheme(id); if(t) m[id]=t; };
     if(p) add(p.theme); if(shLive.slide&&shLive.last&&shLive.last.slide) add(shLive.last.slide.theme); shDoc.screens.forEach(s=>add(s.theme)); return m; }
-  function shTxFor(p,s){ return normTx((s&&s.tx)||(p&&p.tx)||TX_DEF); }
+  // a slide's own transition, else its presentation's, else the one at the foot of the page
+  const shTxDef=()=>shUI.tx||TX_DEF;
+  function shTxFor(p,s){ return normTx((s&&s.tx)||(p&&p.tx)||shTxDef()); }
   function shSlideOut(p,e){ return {id:e.s.id,text:e.s.text,group:e.g.name,label:e.s.label,theme:p.theme,layers:e.s.layers||null}; }
-  function shPosNow(){ const L=shLive; return L.pres||L.item?{pres:L.pres,arr:L.arr,idx:L.idx,slide:L.at,gap:L.gap,list:L.list,item:L.item,cue:L.cue}:null; }
+  function shPosNow(){ const L=shLive; return L.pres||L.item?{pres:L.pres,arr:L.arr,idx:L.idx,slide:L.at,gap:L.gap,list:L.list,item:L.item,of:L.of,cue:L.cue}:null; }
   function shState(ev,o){ o=o||{};
     return {v:1,seq:++shSeqN,at:Date.now(),src:o.src||"shows",ppSig:shMux.ppSig(),ev,
       slide:("slide" in o)?(o.slide||null):((shLive.slide&&shLive.last)?shLive.last.slide:null),bg:("bg" in o)?o.bg:shLive.bg,clear:o.clear||"",tx:o.tx||TX_DEF,
@@ -16330,7 +16311,7 @@ if(!isOutput){
       let p=pos&&shPres(pos.pres);
       if(p){ L.pres=p.id; L.arr=String(pos.arr||""); L.idx=isFinite(+pos.idx)?+pos.idx:-1; L.at=String(pos.slide||""); L.gap=!!pos.gap; }
       else if(up&&(p=shDoc.pres.find(x=>shFind(x,up)))){ L.pres=p.id; L.arr=""; L.at=up; L.idx=showSeq(p).findIndex(e=>e.s.id===up); }
-      if(pos){ L.list=String(pos.list||""); L.item=String(pos.item||""); L.cue=!!pos.cue; }
+      if(pos){ L.list=String(pos.list||""); L.item=String(pos.item||""); L.cue=!!pos.cue; L.of=String(pos.of||(L.cue?"":L.item)); }
       L.near=[]; shPosSync();
       const pp=shMux.lastPP(); shMux.show(st); paintAir();
       if(pp&&st.src==="shows") shMux.pp.apply(shMux,pp);       // ProPresenter has moved on since: it has the air
@@ -16352,8 +16333,9 @@ if(!isOutput){
     const L=shLive, l=shList(L.list);
     // a playlist or presentation deleted while live is only missing: its words stay up, and with
     // Undo it is live again where it was (shCur leaves it out meanwhile)
-    if(L.item){ const i=l?l.items.findIndex(it=>it.id===L.item):-1; if(i>=0){ L.itemAt=i;
-      if(l.items[i].ref===L.pres) L.arr=l.items[i].arr||""; } }     // its order in the playlist, as the slides show it
+    if(L.item){ const at=(id)=>l?l.items.findIndex(it=>it.id===id):-1, i=at(L.item); if(i>=0){ L.itemAt=L.orderAt=i; L.order=l.items.map(x=>x.id);
+      const o=l.items[at(L.of)]; if(o&&o.ref===L.pres) L.arr=o.arr||""; }      // its order in the playlist, as the slides show it
+      else if(l&&L.orderAt>=0){ let k=L.orderAt-1, j=-1; for(;k>=0&&(j=at(L.order[k]))<0;k--); L.itemAt=j+1; } }     // taken out: its place is after what was before it and still is there
     if(L.pres){
       const p=shPres(L.pres);
       if(p){
@@ -16376,8 +16358,8 @@ if(!isOutput){
   function shIsLive(p,e,arr){ const L=shLive; return !!L.slide&&!L.gap&&L.pres===p.id&&e.s.id===L.slide&&(e.i===L.idx||showArr(p,arr)!==showArr(p,L.arr)); }
 
   // the playlist item the open presentation was opened from, or null when it is from the library
-  // (whichever playlist is unfolded in the list at the moment)
-  function shOpenIn(){ const id=shUI.listItem, has=(l)=>!!l&&l.items.some(x=>x.id===id&&x.kind==="pres"&&x.ref===shUI.pres), l=id?shList(shUI.list):null;
+  // (whichever playlist is listed on the left at the moment)
+  function shOpenIn(){ const id=shUI.listItem, has=(l)=>!!l&&l.items.some(x=>x.id===id&&x.kind==="pres"&&x.ref===shUI.pres), l=id?shMidList()||shList(shUI.list):null;
     return !id?null:has(l)?l:shDoc.playlists.find(has)||null; }
   function shOpenItem(){ const l=shOpenIn(); return l?l.items.find(x=>x.id===shUI.listItem):null; }
   // the order it is shown in, and where a slide clicked in it belongs
@@ -16393,22 +16375,26 @@ if(!isOutput){
     const seq=showSeq(p,at.arr), e=seq[idx]; if(!e) return false;
     if(shUI.clickPv&&!opt.now){ shStage(p,idx,at); return true; }
     const L=shLive;
-    L.pres=p.id; L.arr=at.arr; L.idx=idx; L.at=L.slide=e.s.id; L.near=seq.map(x=>x.s.id); L.gap=false; L.cue=false;
-    L.list=at.list; L.item=at.item; { const l=shList(L.list); L.itemAt=l?l.items.findIndex(it=>it.id===L.item):-1; }
-    if(e.s.bg&&e.s.bg.src) L.bg=e.s.bg;    // a slide's own background replaces the one up
+    L.pres=p.id; L.arr=at.arr; L.idx=idx; L.at=L.slide=e.s.id; L.near=seq.map(x=>x.s.id); L.gap=false;
+    if(opt.after) shPlace(opt.after.list,opt.after.item,true); else shPlace(at.list,at.item,false);
+    L.of=at.item;
+    if(opt.bg) L.bg=opt.bg; else if(e.s.bg&&e.s.bg.src) L.bg=e.s.bg;    // a slide's own background replaces the one up
     if(L.pend&&L.pend.slide===e.s.id) shUnstage();
     shPublish(shState("slide",{slide:shSlideOut(p,e),tx:shTxFor(p,e.s),themes:shThemesFor(p)}));
     shTimer.slideAt=Date.now();
     return true;
   }
-  // Preview mode: the slide waits on Preview until Take
+  /* Preview mode: the slide waits on Preview until Take. A background picked before it or after
+     it waits with it (bg), unless the slide brings its own; after is the playlist cue it came
+     from, which is where the arrow keys go on from. still: the same slide drawn again. */
   function shStage(p,idx,at,still){
     at=at||{list:"",item:"",arr:""};
     const seq=showSeq(p,at.arr), e=seq[idx]; if(!e) return;
-    shLive.pend={pres:p.id,arr:at.arr,idx,slide:e.s.id,near:seq.map(x=>x.s.id),list:at.list,item:at.item,out:JSON.stringify(shSlideOut(p,e))};
+    const was=shLive.pend, own=e.s.bg&&e.s.bg.src?e.s.bg:null, bg=was&&(still||!own)?was.bg||null:null;
+    shLive.pend={pres:p.id,arr:at.arr,idx,slide:e.s.id,near:seq.map(x=>x.s.id),list:at.list,item:at.item,bg,after:(still&&was&&was.after)||null,out:JSON.stringify(shSlideOut(p,e))};
     const main=shMain(), tx=still?{type:"cut",dur:0,ease:"linear",dir:"left"}:shTxFor(p,e.s);
-    const st={src:"shows",ev:"slide",slide:shSlideOut(p,e),bg:(e.s.bg&&e.s.bg.src)?e.s.bg:shLive.bg,tx,screens:shDoc.screens,themes:shThemesFor(p)};
-    pvStage.setShow({src:"shows",own:screenOwnsSlides(main,preview,st),layers:showLayersFor(st,main,"shows",preview),tx});
+    const st={src:"shows",ev:"slide",slide:shSlideOut(p,e),bg:bg||own||shLive.bg,tx,screens:shDoc.screens,themes:shThemesFor(p)};
+    pvStage.setShow({src:"shows",own:screenOwnsSlides(main,preview,st),layers:showLayersFor(st,bg?shWithBg(main):main,"shows",preview),tx});
     pvStage.setSlideMeta(e.g.name||"",e.s.label||"");
     pvStage.setLive(shTextData(e.s.text),!String(e.s.text||"").trim(),tx);
     setTally(pvMonTally,true); updateTakeState(); shPaintLive();
@@ -16416,26 +16402,35 @@ if(!isOutput){
   // A media cue in a playlist: the background, now or on Preview
   function shCue(l,it,opt){
     const m=normMedia(it.media); if(!m) return false;
-    if(shUI.clickPv&&!(opt&&opt.now)){
-      shLive.pend={cue:true,bg:m,list:l.id,item:it.id};
-      const main=shMain(), last=shLive.last, on=showsOwnsAir()&&!!shLive.slide;
-      const st=Object.assign({},last||{},{src:on?"shows":"pp",ev:"bg",slide:on&&last?last.slide:null,bg:m,tx:TX_DEF,screens:shDoc.screens,themes:(last&&last.themes)||{}});
-      const look=Object.assign({},main,{show:Object.assign({},main.show,{media:true})});     // shown here even when the OBS screen leaves backgrounds out
-      pvStage.setShow({src:st.src,own:screenOwnsSlides(main,preview,st),layers:showLayersFor(st,look,st.src,preview),tx:TX_DEF});
-      updateTakeState(); shPaintLive(); return true;
-    }
-    Object.assign(shLive,{list:l.id,item:it.id,itemAt:l.items.indexOf(it),cue:true});
-    shSendBg(m); return true;
+    if(shUI.clickPv&&!(opt&&opt.now)) return shStageBg(m,l.id,it.id);
+    shPlace(l.id,it.id,true); shSendBg(m); return true;
+  }
+  // a background picked to go up is shown on Preview even when the OBS screen leaves backgrounds out
+  const shWithBg=(sc)=>Object.assign({},sc,{show:Object.assign({},sc.show,{media:true})});
+  // a background waiting on Preview, from a cue or (with no list) straight from the Media bin
+  function shStageBg(m,list,item){
+    const was=shLive.pend, p=was&&!was.cue?shPres(was.pres):null;
+    if(p){ was.bg=m; if(list) was.after={list,item}; shStage(p,was.idx,{list:was.list,item:was.item,arr:was.arr},true); return true; }
+    if(!list&&was&&was.cue){ list=was.list; item=was.item; }       // another picture instead: the place in the playlist stays
+    shLive.pend={cue:true,bg:m,list:list||"",item:item||""};
+    const main=shMain(), last=shLive.last, on=showsOwnsAir()&&!!shLive.slide;
+    const st=Object.assign({},last||{},{src:on?"shows":"pp",ev:"bg",slide:on&&last?last.slide:null,bg:m,tx:TX_DEF,screens:shDoc.screens,themes:(last&&last.themes)||{}});
+    pvStage.setShow({src:st.src,own:screenOwnsSlides(main,preview,st),layers:showLayersFor(st,shWithBg(main),st.src,preview),tx:TX_DEF});
+    updateTakeState(); shPaintLive(); return true;
   }
   function shUnstage(){ if(!shLive.pend) return; shLive.pend=null;
     const st=shLive.last; if(st) shOnShow(st,shMux.src()); else pvStage.setShow({src:"pp",own:false,layers:[]});
     // and its words: back to what is live
     const back=liveMode&&_lastLive.seen?_lastLive:null; pvStage.setLive(back?back.data:null,back?back.blank:false); setTally(pvMonTally,!!(back&&back.data));
     updateTakeState(); shPaintLive(); }
+  // what waits on Preview, drawn again: the look under it has changed
+  function shRestage(){ const pd=shLive.pend; if(!pd) return;
+    if(pd.cue) shStageBg(pd.bg,pd.list,pd.item); else { const p=shPres(pd.pres); if(p) shStage(p,pd.idx,{list:pd.list,item:pd.item,arr:pd.arr},true); } }
   function showsTakePending(){ return !!shLive.pend; }
-  function showsOnTake(){ const pd=shLive.pend; if(!pd) return; shLive.pend=null;
-    if(pd.cue){ const l=shList(pd.list), it=l&&l.items.find(x=>x.id===pd.item); if(it) shCue(l,it,{now:true}); else shSendBg(pd.bg); }
-    else shGo(pd.pres,pd.idx,{now:true,list:pd.list,item:pd.item,arr:pd.arr});
+  function showsOnTake(){ shLookTook(); const pd=shLive.pend; if(!pd) return; shLive.pend=null;
+    const has=(at)=>{ const l=at&&shList(at.list); return !!l&&l.items.some(x=>x.id===at.item); };
+    if(pd.cue){ if(has(pd)) shPlace(pd.list,pd.item,true); shSendBg(pd.bg); }
+    else { shGo(pd.pres,pd.idx,{now:true,list:pd.list,item:pd.item,arr:pd.arr,bg:pd.bg,after:has(pd.after)?pd.after:null}); if(pd.bg) shBgOff(); }
     updateTakeState(); }
 
   function shClear(kind){
@@ -16449,20 +16444,23 @@ if(!isOutput){
   }
   // a background from a playlist cue or the editor, straight to air
   function shSendBg(m){ m=normMedia(m); if(!m) return;
-    shLive.bg=m; shPublish(shState("bg",{src:shMux.src(),bg:m})); shPaintLive();
-    if(!shDoc.screens.some(s=>s.show.media)) shToast("Backgrounds are off on every screen, so this one isn't showing. Turn Backgrounds on for a screen in Screens.",{warn:true}); }
+    shLive.bg=m; shPublish(shState("bg",{src:shMux.src(),bg:m})); shPaintLive(); shBgOff(); }
+  function shBgOff(){ if(!shDoc.screens.some(s=>s.show.media)) shToast("Backgrounds are off on every screen, so this one isn't showing. Turn Backgrounds on for a screen in Screens.",{warn:true}); }
 
   /* next / previous, past the end into the playlist's next item. They follow what is live (or
      waiting on Preview). With no playlist running, the open presentation when that isn't the
      live one. */
   function shCur(){ const pd=shLive.pend, L=shLive;
-    if(shUI.clickPv&&pd) return pd.cue?{pres:"",idx:-1,arr:"",cue:true,list:pd.list,item:pd.item,itemAt:-1}
-      :{pres:pd.pres,idx:pd.idx,arr:pd.arr,list:pd.list,item:pd.item,itemAt:-1};
+    if(shUI.clickPv&&pd){ const q=pd.cue?(pd.list?pd:null):pd.after;       // a background straight from the Media bin is nowhere in a playlist: what is live says where next is
+      if(q) return {pres:"",idx:-1,arr:"",cue:true,list:q.list,item:q.item,itemAt:-1};
+      if(!pd.cue) return {pres:pd.pres,idx:pd.idx,arr:pd.arr,list:pd.list,item:pd.item,itemAt:-1}; }
     const p=shPres(L.pres), l=shList(L.list);
     return {pres:p?L.pres:"",idx:p?L.idx:-1,arr:L.arr,gap:L.gap,cue:L.cue&&!!l,list:l?L.list:"",item:l?L.item:"",itemAt:l?L.itemAt:-1}; }
   // where → would go: {p, i, e, list, item, arr} or a cue {l, it}; null at the end
   function shNextFrom(d){
-    let c=shCur(); const op=shPres(shUI.pres);
+    let c=shCur(); const op=shUI.auto?null:shPres(shUI.pres);      // opened by hand, not just the first song of a playlist somebody looked at
+    // a playlist has been opened, nothing of Shows' is up or waiting, and what was up last wasn't from a playlist: from its top
+    if(shUI.auto&&!c.list&&shMidList()&&!(shUI.clickPv&&shLive.pend&&!shLive.pend.cue)&&!(shLive.slide&&showsOwnsAir())) c={pres:"",idx:-1,arr:"",list:"",item:"",itemAt:-1};
     if(op&&!c.list&&c.pres!==op.id) c=Object.assign({pres:op.id,idx:-1,itemAt:-1},shOpenCtx());
     const p=c.cue?null:shPres(c.pres);
     if(p){
@@ -16473,7 +16471,7 @@ if(!isOutput){
     return shNextItem(d,c);
   }
   function shNextItem(d,c){
-    const fresh=!c.list&&!c.pres&&!c.cue, l=shList(fresh?shUI.list:c.list); if(!l) return null;
+    const fresh=!c.list&&!c.pres&&!c.cue, l=fresh?shMidList():shList(c.list); if(!l) return null;
     let i=-1;
     if(!fresh){ i=l.items.findIndex(it=>it.id===c.item);
       if(i<0){ if(!(c.itemAt>=0)) return null; i=d>0?c.itemAt-1:c.itemAt; } }     // it was taken out of the list while live
@@ -16489,11 +16487,17 @@ if(!isOutput){
   }
   function shStep(d){
     const n=shNextFrom(d); if(!n) return false;
-    if(n.cue) return shCue(n.l,n.it);
-    // the slides follow along unless something else has been opened to look at
-    const c=shCur(), watching=!shUI.pres||(shUI.pres===c.pres&&shUI.listItem===c.item)||c.cue||shUI.pres===n.p.id;
-    if(watching&&(shUI.pres!==n.p.id||(n.item&&shUI.listItem!==n.item))) shOpen(n.p.id,{list:n.list,item:n.item});
-    if(shUI.pres===n.p.id) shSelect(n.e.s.id,true,n.i);
+    const inMid=!!n.list&&shUI.mid===n.list, c=shCur();
+    if(n.cue){ if(inMid) shSecInto(n.it.id); return shCue(n.l,n.it); }
+    // the slides follow along, unless something else has been opened to look at or a slide is
+    // being typed into. The left column is left alone: it may be open on the library.
+    const a=document.activeElement, ins=$("shInsp"), typing=!!(a&&ins&&ins.contains(a)&&/^(textarea|input)$/i.test(a.tagName)&&!/^(checkbox|range|button)$/i.test(a.type||""));
+    const watching=!typing&&(!shUI.pres||inMid||(shUI.pres===c.pres&&shUI.listItem===(c.item||""))||(shUI.pres===n.p.id&&!n.item));
+    if(watching){
+      if(inMid) shActivate(shSecs.find(s=>s.item===n.item)||{p:n.p,item:n.item,list:n.list});
+      else if(shUI.pres!==n.p.id||shUI.listItem!==(n.item||"")) shOpen(n.p.id,{list:n.list,item:n.item});
+    }
+    if(!typing&&shUI.pres===n.p.id) shSelect(n.e.s.id,true,n.i);
     return shGo(n.p.id,n.i,{list:n.list,item:n.item,arr:n.arr});
   }
   // a letter jumps to the next group whose name starts with it (C: the next chorus); a digit
@@ -16543,6 +16547,16 @@ if(!isOutput){
     clock:'<circle cx="8" cy="9" r="5"/><path d="M8 6.4V9l1.7 1.2M6.4 1.8h3.2"/>',
     list:'<path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01" stroke-width="1.7"/>',
     filter:'<path d="M2.5 4.2h11M4.7 8h6.6M6.9 11.8h2.2"/>',
+    search:'<circle cx="7" cy="7" r="4.3"/><path d="M10.3 10.3L14 14"/>',
+    text:'<path d="M3.2 4.6V3h9.6v1.6M8 3v10M6.2 13h3.6"/>',
+    theme:'<path d="M8 1.8a6.2 6.2 0 1 0 0 12.4c1 0 1.5-.6 1.5-1.4 0-1-1-1.2-1-2.1 0-.7.6-1.2 1.4-1.2h1.5c1.6 0 2.8-1.1 2.8-2.7C14.200 4 11.400 1.800 8 1.800z"/><path stroke-width="2" d="M4.700 7.600h.01M6.500 4.800h.01M9.800 4.800h.01"/>',
+    looks:'<rect x="1.800" y="2.600" width="5.400" height="4.600" rx="1"/><rect x="8.800" y="2.600" width="5.400" height="4.600" rx="1"/><rect x="1.800" y="8.800" width="5.400" height="4.600" rx="1"/><rect x="8.800" y="8.800" width="5.400" height="4.600" rx="1"/>',
+    x:'<path d="M4 4l8 8M12 4l-8 8"/>',
+    slide:'<rect x="1.800" y="3" width="12.400" height="10" rx="1.200"/><path d="M4.800 6.600h6.400M5.800 9.400h4.400"/>',
+    all:'<path d="M2 4.500L8 1.800l6 2.700-6 2.700zM2 8l6 2.700L14 8M2 11.500l6 2.700 6-2.700"/>',
+    grid:'<rect x="2" y="3" width="5" height="4" rx=".8"/><rect x="9" y="3" width="5" height="4" rx=".8"/><rect x="2" y="9" width="5" height="4" rx=".8"/><rect x="9" y="9" width="5" height="4" rx=".8"/>',
+    easy:'<path d="M2.500 3.800h11M2.500 6.600h7.500M2.500 9.400h11M2.500 12.200h6"/>',
+    table:'<rect x="1.800" y="2.800" width="12.400" height="10.400" rx="1"/><path d="M1.800 6.200h12.400M1.800 9.700h12.400M6 2.800v10.400"/>',
     small:'<rect x="4.6" y="5.4" width="6.8" height="5.2" rx="1"/>', big:'<rect x="1.8" y="3.2" width="12.4" height="9.6" rx="1.2"/>'
   };
   function shSvg(n){ return ICONS[n]?svg(n):'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+(SH_ICONS[n]||"")+'</svg>'; }
@@ -16590,11 +16604,12 @@ if(!isOutput){
     return box;
   }
   // a custom slide's layer, sketched: its box, its color and its words
-  function shSketch(d,text){
+  function shSketch(d,text,lite){
     if(!d||!d.layout||d.visible===false) return null; const L=d.layout, b=d.box||{}, c=d.content||{};
     const n=el("div",{class:"sh-tl"});
     Object.assign(n.style,{left:L.x+"px",top:L.y+"px",width:L.w+"px",height:L.h+"px",borderRadius:(b.radius||0)+"px"});
-    if(b.mediaSrc&&!/^input:/.test(b.mediaSrc)&&!isVideoSrc(b.mediaSrc,b.mediaType)) n.style.background=shCssUrl(b.mediaSrc)+" center/cover";
+    // lite (the look tiles, dozens at a time): a picture stored inside the look itself is left out
+    if(b.mediaSrc&&!(lite&&b.mediaSrc.length>300000)&&!/^input:/.test(b.mediaSrc)&&!isVideoSrc(b.mediaSrc,b.mediaType)) n.style.background=shCssUrl(b.mediaSrc)+" center/cover";
     else if(b.style&&b.style!=="minimal") n.style.background=hexA(b.fill1||"#000",b.opacity==null?1:b.opacity);
     const live=d.source&&d.source.kind==="live";
     const w=live?text:(c.text||c.body||c.name||c.title||"");
@@ -16604,43 +16619,124 @@ if(!isOutput){
     return n;
   }
 
-  function shRender(){ if(!shRoot||viewMode!=="shows") return; shRenderLib(); shRenderMid(); shRenderRight(); }
+  // what is chosen may have gone (deleted here, by a sync or an undo): settle on what is left
+  function shFixUI(){
+    if(shUI.pres&&!shPres(shUI.pres)){ shUI.pres=""; shUI.listItem=""; shUI.sel=""; }
+    if(shUI.mid&&!shList(shUI.mid)) shUI.mid="";
+    if(shUI.tab==="playlists"&&!shList(shUI.list)) shUI.tab="library";
+    if(shUI.folder!=="*"&&!shFolders("library").some(f=>f.id===shUI.folder)&&(shUI.folder||!shFolders("library").length)) shUI.folder="*";
+    const l=shMidList(), mine=l&&l.items.find(x=>x.id===shUI.listItem&&x.kind==="pres"&&x.ref===shUI.pres);
+    if(!l) shUI.listItem=""; else if(!mine) shPickIn(l);
+  }
+  // the slide to work on when a playlist opens: the one on air from it, else its first song's
+  // first. auto: it was only settled on, nobody chose it (so Next starts with the playlist's top)
+  function shPickIn(l){
+    const ok=(it)=>it.kind==="pres"&&!!shPres(it.ref), it=l.items.find(x=>x.id===shLive.of&&ok(x))||l.items.find(x=>ok(x)&&x.ref===shUI.pres)||l.items.find(ok);
+    shUI.pres=it?it.ref:""; shUI.listItem=it?it.id:""; shUI.sel=""; shUI.at=0; if(it) shPickSlide(shPres(it.ref));
+    shUI.auto=true;
+  }
+  // on the slide that is live if it is this one's, else its first
+  function shPickSlide(p){ const seq=showSeq(p,shOpenArr()), i=seq.findIndex(e=>shIsLive(p,e,shOpenArr())), f=i>=0?seq[i]:(seq.find(e=>!e.s.off)||seq[0]);
+    shUI.sel=f?f.s.id:""; shUI.at=f?f.i:0; }
+  function shRender(){ if(!shRoot||viewMode!=="shows") return; shFixUI(); shRenderLib(); shRenderMid(); shRenderRight(); }
   // after a sync: everything but the field or list the operator is in the middle of
   function shRenderSoft(){ if(!shRoot||viewMode!=="shows") return;
     const a=document.activeElement, busy=a&&shRoot.contains(a)&&/^(input|textarea|select)$/i.test(a.tagName);
-    const bar=$("shBar"), insp=$("shInsp"), run=$("shRun");
-    if(shUI.pres&&!shPres(shUI.pres)){ shUI.pres=""; shUI.listItem=""; shUI.sel=""; }
+    const grid=$("shGrid"), insp=$("shInsp"), run=$("shRun");
+    shFixUI();
     shRenderList();
-    if(!(busy&&bar&&bar.contains(a))) shRenderBar();
-    shRenderGrid();
+    if(!(busy&&grid&&grid.contains(a))) shRenderGrid(); else shPaintLive();
     if(!(busy&&run&&run.contains(a))) shRenderRun();
-    const p=shPres(shUI.pres), gone=!p||(shUI.insp!=="pres"&&!shFind(p,shUI.sel));
+    const p=shPres(shUI.pres), gone=shUI.insp!=="looks"&&(!p||(shUI.insp!=="pres"&&!shFind(p,shUI.sel)));
     if(!(busy&&insp&&insp.contains(a))||gone) shRenderRight(); }
   function shBuild(){
     if(!shRoot||shRoot.firstChild) return;
+    const v=(cls,title,key,min,max,dir)=>{ const b=el("div",{class:"sh-vsplit "+cls,role:"separator","aria-orientation":"vertical",title});
+      shSplit(b,"x",()=>b.parentNode.getBoundingClientRect().width,(was,d)=>{ shUI[key]=Math.round(Math.max(min,Math.min(max,was+d*dir))); shLayout(); },()=>{ shUI[key]=0; shLayout(); }); return b; };
     shRoot.append(
+      el("div",{class:"sh-top",id:"shTop"}),
+      el("div",{class:"sh-msgs",id:"shMsgs"}),
       el("div",{class:"sh-col sh-lib",id:"shLib"}),
-      el("div",{class:"sh-col sh-mid"},[el("div",{class:"sh-bar",id:"shBar"}),el("div",{class:"sh-grid",id:"shGrid"}),el("div",{class:"sh-run",id:"shRun"})]),
-      el("div",{class:"sh-col sh-right"},[el("div",{class:"sh-mons",id:"shMons"}),el("div",{id:"shNext"}),el("div",{class:"sh-insp",id:"shInsp"})]));
-    if(typeof ResizeObserver==="function") try{ new ResizeObserver(()=>shFit()).observe($("shGrid")); }catch(e){}
+      el("div",{class:"sh-col sh-mid"},[el("div",{class:"sh-grid",id:"shGrid"}),el("div",{class:"sh-run",id:"shRun"})]),
+      el("div",{class:"sh-col sh-right"},[v("l","Drag to make this column wider or narrower; double-click puts it back","wr",300,640,-1),
+        el("div",{class:"sh-prog"},[el("div",{class:"sh-mons",id:"shMons"}),el("div",{class:"sh-clr",id:"shClr",role:"group","aria-label":"Clear"})]),
+        el("div",{id:"shNext"}),el("div",{class:"sh-insp",id:"shInsp"})]));
+    shRenderTop(); shRenderClr(); shLayout();
+    $("shLib").append(v("r","Drag to make this column wider or narrower; double-click puts it back","wl",200,480,1));
+    if(typeof ResizeObserver==="function") try{ new ResizeObserver(()=>shFit()).observe($("shGrid")); new ResizeObserver(()=>shLooksFit()).observe($("shInsp")); }catch(e){}
   }
+  // the widths and the split the operator chose; nothing chosen: the stylesheet's own
+  function shLayout(){ [["--shl",shUI.wl],["--shr",shUI.wr]].forEach(([k,v])=>{ if(v>0) shRoot.style.setProperty(k,v+"px"); else shRoot.style.removeProperty(k); });
+    const t=+shUI.ht; if(t>0) shRoot.style.setProperty("--sht",(Math.max(.15,Math.min(.8,t))*100)+"%"); else shRoot.style.removeProperty("--sht"); }
+  // a bar between two parts of the page: drag it, or double-click for the usual size
+  function shSplit(bar,axis,get,set,reset){
+    const at=(v)=>axis==="x"?v.clientX:v.clientY, settle=()=>{ shSaveUI(); shFit(); shScaleMons(); };
+    bar.addEventListener("pointerdown",(ev)=>{ if(ev.button) return; ev.preventDefault(); const from=at(ev), was=get();
+      const mv=(v)=>set(was,at(v)-from), up=()=>{ ["pointerup","pointercancel"].forEach(k=>window.removeEventListener(k,up)); window.removeEventListener("pointermove",mv); document.body.classList.remove("sh-sizing","y"); settle(); };
+      document.body.classList.add("sh-sizing"); document.body.classList.toggle("y",axis==="y");
+      window.addEventListener("pointermove",mv); ["pointerup","pointercancel"].forEach(k=>window.addEventListener(k,up)); });
+    bar.addEventListener("dblclick",()=>{ reset(); settle(); });
+  }
+
+  /* ---- top: the toolbar ---- */
+  function shRenderTop(){
+    const bar=$("shTop"); if(!bar) return; bar.innerHTML="";
+    const b=(id,icon,t,title,fn)=>el("button",{type:"button",class:"sh-tb",id,title,onclick:fn},[el("i",{html:shSvg(icon)}),el("span",{class:"t",text:t})]);
+    const tm=el("button",{type:"button",class:"sh-timer",id:"shTimer",title:"Timer: click to start or pause, right-click to reset or count down"},[el("i",{html:shSvg("clock")}),el("span")]);
+    tm.onclick=()=>{ if(shTimer.run){ shTimer.base+=(Date.now()-shTimer.from)/1000; shTimer.run=false; } else { shTimer.from=Date.now(); shTimer.run=true; } shPaintRun(); };
+    tm.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[
+      {label:"Reset",run:()=>{ shTimer.base=0; shTimer.from=Date.now(); shPaintRun(); }},
+      {label:"Count up",check:shTimer.mode==="up",run:()=>{ shTimer.mode="up"; shTimer.base=0; shTimer.from=Date.now(); shPaintRun(); }},
+      {label:"Count down from\u2026",check:shTimer.mode==="down",run:()=>askText("Count down from (minutes)",String(Math.round(shTimer.dur/60)),"Set").then(v=>{ const m=parseFloat(v); if(!(m>0)) return;
+        shTimer.mode="down"; shTimer.dur=Math.round(m*60); shTimer.base=0; shTimer.from=Date.now(); shPaintRun(); })}]); };
+    const scr=b("shScrBtn","screen","Screens","Screens: where shows go (OBS, displays, SDI) and what each one shows; inputs too",()=>shScreensDialog()); scr.append(el("span",{class:"n"}));
+    bar.append(
+      el("div",{class:"tg"},[
+        b("shFindBtn","search","Search","Find a song, reading or announcement by its name or its words ("+shKey("F")+")",()=>shQuickOpen()),
+        b("shTextBtn","text","Text","Type the selected slide's words",()=>shEditWords()),
+        b("shThemeBtn","theme","Theme","How the open presentation's slides look on a screen that draws them full screen",(e)=>shMenuAt(e.currentTarget,shThemeMenu(shPres(shUI.pres))))]),
+      el("span",{class:"sp"}),tm,el("span",{class:"sp"}),
+      el("div",{class:"tg"},[
+        b("shMediaBtn","image","Media",SERVED?"Pick a picture or video from the Media bin and put it up as the background":"The Media bin needs the app",()=>shPickBg()),
+        b("shLooksBtn","looks","Looks","Your saved looks as tiles: one tap puts one on air",()=>{ shUI.insp=shUI.insp==="looks"?"slide":"looks"; shSaveUI(); shRenderRight(); }),
+        scr]));
+    if(!SERVED) $("shMediaBtn").disabled=true;
+    shPaintRun();
+  }
+  function shThemeMenu(p){
+    const edit={label:p?"Edit themes\u2026":"Themes\u2026",title:"The looks a full-screen slide is drawn in",run:()=>shThemesDialog(p&&p.theme)};
+    return p?[{heading:p.name}].concat([["","Default theme"]].concat(shDoc.themes.map(x=>[x.id,x.name])).map(([v,n])=>({label:n,check:(shTheme(p.theme)?p.theme:"")===v,run:()=>{ shEdit(()=>{ p.theme=v; }); shRender(); }})),["-",edit]):[edit]; }
+  function shQuickOpen(){ if(document.querySelector(".lt-ask")) return; shPickPres("Find a presentation").then(p=>{ if(p) shOpen(p.id); }); }
+  function shEditWords(){
+    const p=shPres(shUI.pres); if(!p){ shToast("Open a presentation first, then click the slide to change."); return; }
+    if(!shFind(p,shUI.sel)) shPickSlide(p);
+    shUI.insp="slide"; shSaveUI(); shPaintSel(); shRenderRight(); setTimeout(()=>{ const ta=$("shText"); if(ta) ta.focus({preventScroll:true}); },20); }
+  function shPickBg(){ openMediaBin({pick:(src,meta)=>{ const m=normMedia({src,type:meta&&meta.kind==="video"?"video":"image",name:meta&&meta.name}); if(m) shUseBg(m); }}); }
+  function shUseBg(m){ if(shUI.clickPv) shStageBg(m); else shSendBg(m); }
+
   // the slides fill the row: as many as fit at the chosen size, stretched to share what is left
-  const SH_GAP=14;
+  const SH_GAP=12;
   function shFit(){ const g=$("shGrid"); if(!g) return;
-    const W=Math.max(160,(g.clientWidth||836)-37), n=Math.max(1,Math.floor((W+SH_GAP)/(shUI.size+SH_GAP))), w=Math.floor((W-SH_GAP*(n-1))/n);
+    const W=Math.max(160,(g.clientWidth||836)-33), n=Math.max(1,Math.floor((W+SH_GAP)/(shUI.size+SH_GAP))), w=Math.floor((W-SH_GAP*(n-1))/n);
     g.style.setProperty("--tw",w+"px"); g.style.setProperty("--k",String(w/1920));
-    // a row where no group begins needs no room for a name
-    const cells=[...g.querySelectorAll(".sh-cell")];
-    for(let i=0;i<cells.length;i+=n){ const row=cells.slice(i,i+n), named=row.some(c=>c.firstChild.firstChild); row.forEach(c=>c.classList.toggle("flat",!named)); } }
+    const z=Math.max(.8,Math.min(1.9,shUI.size/188)); g.style.setProperty("--ez",(16*z).toFixed(1)+"px"); g.style.setProperty("--tz",Math.round(80*z)+"px"); g.style.setProperty("--tzn",String(Math.round(80*z)));
+    // how tall each part will be, so the scroll bar is right before the ones out of sight are drawn
+    const h=shUI.view==="grid"?w*9/16+22+SH_GAP:shUI.view==="table"?45*z+14:44*z+14;
+    shSecs.forEach(s=>{ if(s.kind!=="pres"||!s.el) return; const k=s.shut?0:s.el.querySelectorAll(".sh-tile").length; s.el.style.containIntrinsicSize="auto "+Math.round(46+(shUI.view==="grid"?Math.ceil(k/n):k)*h)+"px"; }); }
   // Program (and Preview with its Take key) move into the view while it is open, and back after
-  const shMonHome={mons:null,trans:null,parent:null,before:null};
+  const shMonHome={parent:null,before:null,marks:null};
   function shMonitors(inView){
     const mons=document.querySelector("#console-root .mons"), trans=$("btnTrans")&&$("btnTrans").closest(".transbar"), dst=$("shMons");
     if(!mons||!trans||!dst) return;
+    // the warnings too (OBS never got that Take, OBS isn't connected, ProPresenter isn't
+    // answering): a service is run from here, and they live in the part of Builder this hides
+    const msgs=$("shMsgs"), warn=[$("opTake"),document.querySelector("#console-root .alertstack")].filter(Boolean);
     if(inView){
-      if(!shMonHome.parent){ shMonHome.parent=mons.parentNode; shMonHome.before=trans.nextSibling; }
-      dst.append(mons,trans);
+      if(!shMonHome.parent){ shMonHome.parent=mons.parentNode; shMonHome.before=trans.nextSibling;
+        shMonHome.marks=warn.map(n=>{ const m=document.createComment("warnings"); n.before(m); return m; }); }
+      dst.append(mons,trans); if(msgs) msgs.append(...warn);
     } else if(shMonHome.parent){
+      warn.forEach((n,i)=>{ const m=(shMonHome.marks||[])[i]; if(m) m.replaceWith(n); }); shMonHome.marks=null;
       shMonHome.parent.insertBefore(trans,shMonHome.before); shMonHome.parent.insertBefore(mons,trans);
       shMonHome.parent=null;
     }
@@ -16650,36 +16746,71 @@ if(!isOutput){
   function showsView(on){
     if(!shRoot) return;
     shRoot.hidden=!on;
-    if(on){ shBuild(); shMonitors(true); shRoot.classList.toggle("pv",!!shUI.clickPv); shRender(); }
+    if(on){ shBuild(); shMonitors(true); shRoot.classList.toggle("pv",!!shUI.clickPv); shRender(); shRenderNext(); }
     else shMonitors(false);
   }
 
-  /* ---- left: library / playlists ---- */
+  /* ---- left: the library's folders and the playlists, and under them what is in the chosen one ---- */
   let shDrag=null;
+  const shLeftList=()=>shUI.tab==="playlists"?shList(shUI.list):null;
+  const shMidList=()=>shUI.mid?shList(shUI.mid):null;
+  const shByName=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"});
   function shRenderLib(){
     const box=$("shLib"); if(!box) return;
-    const lib=shUI.tab!=="playlists", tab=lib?"library":"playlists";
-    if(box.dataset.tab===tab&&$("shList")){ shRenderList(); return; }      // the search box stays as it is
-    box.innerHTML=""; box.dataset.tab=tab;
-    const seg=el("div",{class:"seg",role:"tablist"},[["library","Library"],["playlists","Playlists"]].map(([v,t])=>{
-      const b=el("button",{type:"button",role:"tab","aria-selected":String(tab===v),class:tab===v?"on":"",text:t,
-        title:v==="library"?"Your presentations: songs, scripture, quotes, announcements and custom slides":"Running orders for a service: presentations, headers and media cues in order. Drag a presentation here to open the playlists and drop it into one.",
-        onclick:()=>{ shUI.tab=v; shSaveUI(); shRenderLib(); }});
-      // a presentation held over Playlists opens them, so it can be dropped into one
-      if(v==="playlists"&&lib){ let T=0;
-        b.addEventListener("dragover",(e)=>{ if(!shDrag||shDrag.t!=="pres") return; e.preventDefault(); b.classList.add("drop");
-          if(!T) T=setTimeout(()=>{ const src=box.querySelector(".sh-row.dragging"), hold=el("div",{class:"sh-hold"}); if(src) hold.append(src);
-            shUI.tab="playlists"; shSaveUI(); shRenderLib(); box.append(hold); },260); });
-        b.addEventListener("dragleave",()=>{ clearTimeout(T); T=0; b.classList.remove("drop"); }); }
-      return b; }));
-    const q=el("input",{type:"text",id:"shSearch",placeholder:lib?"Search the library":"Search playlists",value:shUI.q||"","aria-label":"Search",title:lib?"Search by name, or by words in the slides":"Search playlists by name, or by what is in them"});
-    q.oninput=()=>{ shUI.q=q.value; shRenderList(); };
-    const tools=el("div",{class:"sh-tools"},[q]);
-    if(lib){ const f=shIb("filter","Show one kind: songs, scripture, quotes\u2026",(e)=>shMenuAt(e.currentTarget,[["","All kinds"]].concat(SH_KINDS).map(([v,t])=>
-        ({label:t,check:shUI.kind===v,run:()=>{ shUI.kind=v; shSaveUI(); shRenderList(); }})))); f.id="shKind"; tools.append(f); }
-    tools.append(shIb("plus",lib?"New presentation, paste lyrics, import\u2026":"New playlist or folder",(e)=>shMenuAt(e.currentTarget,lib?shNewMenu():shNewListMenu()),"add"));
-    box.append(el("div",{class:"sh-pad"},[seg,tools]),el("div",{class:"sh-list",id:"shList"}));
+    if(!$("shTree")){
+      const q=el("input",{type:"text",id:"shSearch",value:shUI.q||"","aria-label":"Search"});
+      q.oninput=()=>{ shUI.q=q.value; shRenderItems(); };
+      const f=shIb("filter","Show one kind: songs, scripture, quotes\u2026",(e)=>shMenuAt(e.currentTarget,[["","All kinds"]].concat(SH_KINDS).map(([v,t])=>
+        ({label:t,check:shUI.kind===v,run:()=>{ shUI.kind=v; shSaveUI(); shRenderItems(); }}))),"ghost"); f.id="shKind";
+      const bar=el("div",{class:"sh-hsplit",role:"separator","aria-orientation":"horizontal",title:"Drag to give the folders or the list more room; double-click puts it back"});
+      shSplit(bar,"y",()=>$("shTree").getBoundingClientRect().height,(was,d)=>{ const H=box.getBoundingClientRect().height||1; shUI.ht=(was+d)/H; shLayout(); },()=>{ shUI.ht=0; shLayout(); });
+      box.prepend(el("div",{class:"sh-tree",id:"shTree"}),bar,
+        el("div",{class:"sh-items"},[el("div",{class:"sh-ih"},[el("span",{class:"nm",id:"shOf"}),el("span",{class:"n",id:"shCount"}),f]),el("div",{class:"sh-list",id:"shList"}),
+          el("div",{class:"sh-ff"},[el("i",{html:shSvg("search")}),q])]));
+    }
     shRenderList();
+  }
+  // both halves of the column; a playlist's items changed: the middle, and what is open, too (shLists)
+  function shRenderList(){ shRenderTree(); shRenderItems(); }
+  function shLists(){ shFixUI(); shSaveUI(); shRenderList(); shRenderGrid(); shRightSync(); }
+  function shClearQ(){ shUI.q=""; const q=$("shSearch"); if(q) q.value=""; }
+  function shShowFolder(id){ shUI.tab="library"; shUI.folder=id; shClearQ(); shSaveUI(); shRenderList(); }
+  // a playlist: listed on the left, and end to end in the middle
+  function shShowList(l,quiet){
+    const was=shUI.mid; shUI.tab="playlists"; shUI.list=shUI.mid=l.id; shClearQ();
+    if(was!==l.id||!l.items.some(it=>it.id===shUI.listItem&&it.ref===shUI.pres)) shPickIn(l);
+    shSaveUI(); if(quiet){ shRenderList(); shRenderGrid(); } else shRender();
+    if(was!==l.id&&shLive.list===l.id&&shLive.item) shSecInto(shLive.item);
+  }
+  function shRenderTree(){
+    const box=$("shTree"); if(!box) return; const top=box.scrollTop, left=shLeftList(); box.innerHTML="";
+    const head=(t,title,menu)=>el("div",{class:"sh-tt1"},[el("span",{text:t}),shIb("plus",title,(e)=>shMenuAt(e.currentTarget,menu()),"ghost")]);
+    const folders=shFolders("library").slice().sort(shByName), fids=new Set(folders.map(f=>f.id)), loose=shDoc.pres.filter(p=>!fids.has(p.folder)).length;
+    const row=(id,name,n,icon,f)=>{ const to=id==="*"?"":id;
+      const r=el("button",{type:"button",class:"sh-row tr"+(!left&&shUI.folder===id?" on":""),"data-folder":id,title:name+"\n"+shN(n,"presentation")+(f?". Drop a presentation on it to move it here; right-click to rename or delete.":"")},
+        [el("span",{class:"ki",html:shSvg(icon)}),el("span",{class:"nm",text:name}),el("span",{class:"sub",text:String(n)})]);
+      r.onclick=()=>shShowFolder(id);
+      if(f) r.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,shFolderMenu(f)); };
+      if(id!=="*"||folders.length) shDropOn(r,"drag-in",(d)=>d.t==="pres",(d)=>{ const p=shPres(d.id); if(!p||p.folder===to) return; shEdit(()=>{ p.folder=to; }); shRenderList(); shToast(to?"Moved \u201c"+p.name+"\u201d to "+name+".":"Took \u201c"+p.name+"\u201d out of its folder.",{undo:true}); });
+      return r; };
+    box.append(head("Library","New presentation, paste lyrics, import\u2026",shNewMenu),row("*","All presentations",shDoc.pres.length,"all"));
+    folders.forEach(f=>box.append(row(f.id,f.name,shDoc.pres.filter(p=>p.folder===f.id).length,"folder",f)));
+    if(folders.length&&(loose||shUI.folder==="")) box.append(row("","Not in a folder",loose,"list"));
+    box.append(head("Playlists","New playlist or folder",shNewListMenu));
+    if(!shDoc.playlists.length) box.append(el("div",{class:"sh-empty"},["A playlist is the running order for a service: songs, readings and announcements, with headers and media cues between them.",
+      el("div",null,[el("button",{type:"button",class:"btn tiny",text:"New playlist",title:"Make a running order for a service",onclick:()=>shNewList()})])]));
+    const pf=shFolders("playlist"), pids=new Set(pf.map(f=>f.id));
+    const sect=(name,key,lists,folder)=>{
+      if(!lists.length&&!folder) return;
+      if(pf.length){ const f=folder?pf.find(x=>x.id===folder):null;
+        const h=shFolderHead(name,lists.length,key,(d)=>{ const l=d.t==="list"&&shList(d.id); if(l&&l.folder!==folder){ shEdit(()=>{ l.folder=folder; }); shRenderList(); } },"list");
+        if(f) h.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,shFolderMenu(f)); };
+        box.append(h); if(shUI.closed[key]) return; }
+      lists.forEach(l=>box.append(shListRow(l,left)));
+    };
+    pf.forEach(f=>sect(f.name,"l:"+f.id,shDoc.playlists.filter(l=>l.folder===f.id),f.id));
+    sect("Not in a folder","l:",shDoc.playlists.filter(l=>!pids.has(l.folder)),"");
+    box.scrollTop=top; shPaintDots();
   }
   function shNewMenu(){
     return [{heading:"New"}].concat(SH_KINDS.map(([k,t])=>({label:t,title:"A new "+t.toLowerCase()+" presentation",run:()=>{
@@ -16693,23 +16824,23 @@ if(!isOutput){
   function shNewList(){
     askText("Playlist name",(new Date()).toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"}),"Create").then(n=>{ if(!n) return;
       const l={id:shId("l"),name:n.slice(0,120),folder:"",pp:null,items:[]};
-      shEdit(()=>{ shDoc.playlists.push(l); }); shUI.tab="playlists"; shUI.list=l.id; shSaveUI(); shRenderLib(); }); }
+      shEdit(()=>{ shDoc.playlists.push(l); }); shShowList(l); }); }
   function shNewListMenu(){
     return [{label:"New playlist\u2026",title:"A running order for a service",run:()=>shNewList()},
       {label:"New folder\u2026",title:"A folder of playlists",run:()=>shNewFolder("playlist")}];
   }
   function shNewFolder(kind,then){ askText("Folder name","","Create").then(n=>{ if(!n) return; const f={id:shId("f"),name:n.slice(0,80),kind};
-    shEdit(()=>{ shDoc.folders.push(f); if(then) then(f); }); shRenderLib(); }); }
+    shEdit(()=>{ shDoc.folders.push(f); if(then) then(f); }); if(kind==="library"&&!then) shShowFolder(f.id); else shRenderList(); }); }
   function shRenameAsk(p){ setTimeout(()=>askText("Name",p.name,"Rename").then(n=>{ if(!n||n===p.name) return; shEdit(()=>{ p.name=n.slice(0,160); }); shRender(); }),30); }
   function shMatch(p,q){ if(!q) return true; q=q.toLowerCase();
     if(p.name.toLowerCase().includes(q)) return true;
     return p.groups.some(g=>g.slides.some(s=>s.text.toLowerCase().includes(q))); }
-  function shFolderHead(f,count,key,onDrop){
+  function shFolderHead(f,count,key,onDrop,takes,redraw){
     const shut=!!shUI.closed[key];
     const b=el("button",{type:"button",class:"sh-fh"+(shut?" shut":""),"aria-expanded":String(!shut),title:shut?"Show what is in "+f:"Fold "+f+" away"},
       [el("span",{class:"chev",html:svg("down")}),el("span",{class:"nm",text:f}),el("span",{class:"n",text:String(count)})]);
-    b.onclick=()=>{ if(shUI.closed[key]) delete shUI.closed[key]; else shUI.closed[key]=true; shSaveUI(); shRenderList(); };
-    if(onDrop) shDropOn(b,"drop",(d)=>d.t==="pres"||d.t==="list",onDrop);
+    b.onclick=()=>{ if(shUI.closed[key]) delete shUI.closed[key]; else shUI.closed[key]=true; shSaveUI(); (redraw||shRenderTree)(); };
+    if(onDrop) shDropOn(b,"drop",(d)=>d.t===takes,onDrop);
     return b;
   }
   // makes a row take what is being dragged: marks it while over, then hands it on
@@ -16723,42 +16854,38 @@ if(!isOutput){
     n.addEventListener("dragstart",(e)=>{ e.stopPropagation(); shDrag=d(); n.classList.add("dragging"); try{ e.dataTransfer.setData("text/plain",text); e.dataTransfer.effectAllowed="copyMove"; }catch(x){} });
     n.addEventListener("dragend",()=>{ shDrag=null; n.classList.remove("dragging"); const h=n.closest(".sh-hold"); if(h) h.remove(); });
   }
-  function shRenderList(){
-    const box=$("shList"); if(!box) return; const top=box.scrollTop;
-    box.innerHTML="";
-    const kb=$("shKind"); if(kb) kb.classList.toggle("on",!!shUI.kind);
-    if(shUI.tab==="playlists") shRenderPlaylists(box); else shRenderPresList(box);
+  function shRenderItems(){
+    const box=$("shList"); if(!box) return;
+    const l=shLeftList(), q=(shUI.q||"").trim(), of=l?"l:"+l.id:"f:"+shUI.folder, top=box.dataset.of===of?box.scrollTop:0;
+    box.innerHTML=""; box.dataset.of=of;
+    const sb=$("shSearch"), kb=$("shKind"), f=shFolders("library").find(x=>x.id===shUI.folder);
+    sb.placeholder=l?"Filter this playlist":"Search the library"; sb.title=l?"Show only what matches in this playlist, by name or by the words in the slides":"Search the whole library by name, or by words in the slides";
+    kb.hidden=!!l; kb.classList.toggle("on",!!shUI.kind);
+    const n=l?shListItems(box,l,q):shPresList(box,q);
+    $("shOf").textContent=l?l.name:q?"Found in the library":f?f.name:shUI.folder===""?"Not in a folder":"All presentations"; $("shOf").title=$("shOf").textContent;
+    $("shCount").textContent=shN(n,"item");
     box.scrollTop=top; shPaintDots();
   }
-  function shRenderPresList(box){
-    if(!shDoc.pres.length){ box.append(el("div",{class:"sh-empty",text:"Songs, readings, quotes and announcements you make or import are listed here."})); return; }
-    const q=(shUI.q||"").trim(), pres=shDoc.pres.filter(p=>(!shUI.kind||p.kind===shUI.kind)&&shMatch(p,q))
-      .sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"}));
-    if(shUI.kind) box.append(el("button",{type:"button",class:"sh-only",title:"Show every kind again",onclick:()=>{ shUI.kind=""; shSaveUI(); shRenderList(); }},[el("i",{class:"kd",style:"background:"+(SH_KIND_COL[shUI.kind]||"#6E7B8B")}),el("span",{text:"Only: "+shKindName(shUI.kind)}),el("span",{class:"x",text:"\u00d7"})]));
-    if(!pres.length){ box.append(el("div",{class:"sh-empty",text:q?"Nothing matches \u201c"+q+"\u201d.":"No presentations of this kind."})); return; }
-    const folders=shFolders("library"), fids=new Set(folders.map(f=>f.id)), all=!q&&!shUI.kind;
-    const sect=(name,key,list,folder)=>{
-      if(!list.length&&!(all&&folder)) return;                  // an empty folder shows; nothing outside one doesn't
-      const f=folder?shDoc.folders.find(x=>x.id===folder):null;
-      const head=shFolderHead(name,list.length,key,(d)=>{ const p=d.t==="pres"&&shPres(d.id); if(p&&p.folder!==folder){ shEdit(()=>{ p.folder=folder; }); shRenderList(); } });
-      if(f) head.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,shFolderMenu(f)); };
-      box.append(head);
-      if(shUI.closed[key]&&!q) return;                         // a search opens every folder it finds something in
-      list.forEach(p=>box.append(shPresRow(p)));
-    };
-    folders.slice().sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"})).forEach(f=>sect(f.name,"f:"+f.id,pres.filter(p=>p.folder===f.id),f.id));
-    sect(folders.length?"Not in a folder":"Presentations","f:",pres.filter(p=>!fids.has(p.folder)),"");
+  // the chosen folder's presentations; a search looks through all of them
+  function shPresList(box,q){
+    if(!shDoc.pres.length){ box.append(el("div",{class:"sh-empty",text:"Songs, readings, quotes and announcements you make or import are listed here."})); return 0; }
+    const fids=new Set(shFolders("library").map(f=>f.id));
+    const pres=shDoc.pres.filter(p=>(!shUI.kind||p.kind===shUI.kind)&&(q?shMatch(p,q):shUI.folder==="*"||(shUI.folder?p.folder===shUI.folder:!fids.has(p.folder)))).sort(shByName);
+    if(shUI.kind) box.append(el("button",{type:"button",class:"sh-only",title:"Show every kind again",onclick:()=>{ shUI.kind=""; shSaveUI(); shRenderItems(); }},[el("i",{class:"kd",style:"background:"+(SH_KIND_COL[shUI.kind]||"#6E7B8B")}),el("span",{text:"Only: "+shKindName(shUI.kind)}),el("span",{class:"x",text:"\u00d7"})]));
+    pres.forEach(p=>box.append(shPresRow(p)));
+    if(!pres.length) box.append(el("div",{class:"sh-empty",text:q?"Nothing matches \u201c"+q+"\u201d.":shUI.kind?"No presentations of this kind here.":"This folder is empty. Drag presentations onto its name above, or make one with +."}));
+    return pres.length;
   }
   function shFolderMenu(f){ if(!f) return [];
     return [{label:"Rename\u2026",run:()=>askText("Folder name",f.name,"Rename").then(n=>{ if(n){ shEdit(()=>{ f.name=n.slice(0,80); }); shRenderList(); } })},
       "-",{label:"Delete folder",danger:true,title:"What is in it moves out of the folder; nothing is deleted",run:()=>{ shEdit(()=>{
         shDoc.folders=shDoc.folders.filter(x=>x!==f); shDoc.pres.forEach(p=>{ if(p.folder===f.id) p.folder=""; });
-        shDoc.playlists.forEach(l=>{ if(l.folder===f.id) l.folder=""; }); }); shRenderList();
+        shDoc.playlists.forEach(l=>{ if(l.folder===f.id) l.folder=""; }); }); shFixUI(); shSaveUI(); shRenderList();
         shToast("Deleted the folder \u201c"+f.name+"\u201d. What was in it is kept.",{undo:true}); }}]; }
   function shPresRow(p){
     const n=shSlideCount(p);
     const r=el("button",{type:"button",class:"sh-row"+(p.id===shUI.pres&&!shOpenItem()?" on":""),"data-pres":p.id,
-      title:p.name+"\n"+shKindName(p.kind)+", "+shN(n,"slide")+". Right-click for more; drag it to a folder or to Playlists."},
+      title:p.name+"\n"+shKindName(p.kind)+", "+shN(n,"slide")+". Right-click for more; drag it to a folder or a playlist."},
       [el("i",{class:"kd"}),el("span",{class:"nm",text:p.name}),el("i",{class:"air",title:"On air"}),el("span",{class:"sub",text:String(n)})]);
     r.firstChild.style.background=SH_KIND_COL[p.kind]||"#6E7B8B";
     r.onclick=()=>shOpen(p.id);
@@ -16767,7 +16894,7 @@ if(!isOutput){
     return r;
   }
   const shItem=(o)=>Object.assign({id:shId("i"),kind:"pres",ref:"",arr:"",name:"",color:"#6E7B8B",media:null},o);
-  function shAddToList(l,pid){ const p=shPres(pid); if(!p) return; shEdit(()=>{ l.items.push(shItem({ref:pid})); }); shRenderList(); shToast("Added \u201c"+p.name+"\u201d to "+l.name+".",{undo:true}); }
+  function shAddToList(l,pid){ const p=shPres(pid); if(!p) return; shEdit(()=>{ l.items.push(shItem({ref:pid})); }); shLists(); shToast("Added \u201c"+p.name+"\u201d to "+l.name+".",{undo:true}); }
   function shPresMenu(p){
     const lists=shDoc.playlists.map(l=>({label:l.name,run:()=>shAddToList(l,p.id)}));
     const fol=[{label:"Not in a folder",check:!p.folder,run:()=>{ shEdit(()=>{ p.folder=""; }); shRenderList(); }}]
@@ -16783,50 +16910,33 @@ if(!isOutput){
       "-",{label:"Delete presentation",danger:true,title:"Undo brings it back",run:()=>shDelPres(p)}];
   }
 
-  function shRenderPlaylists(box){
-    if(!shDoc.playlists.length){
-      box.append(el("div",{class:"sh-empty"},[el("b",{text:"No playlists yet"}),
-        "A playlist is the running order for a service: songs, readings and announcements, with headers and media cues between them.",
-        el("div",null,[el("button",{type:"button",class:"btn sm primary",text:"New playlist",title:"Make a running order for a service",onclick:()=>shNewList()})])]));
-      return;
-    }
-    const q=(shUI.q||"").trim().toLowerCase();
-    const folders=shFolders("playlist"), fids=new Set(folders.map(f=>f.id));
-    const inIt=(l)=>l.items.some(it=>(it.kind==="pres"?(shPres(it.ref)||{name:""}).name:it.name).toLowerCase().includes(q));
-    const ls=shDoc.playlists.filter(l=>!q||l.name.toLowerCase().includes(q)||inIt(l));
-    if(!ls.length){ box.append(el("div",{class:"sh-empty",text:"Nothing matches \u201c"+q+"\u201d."})); return; }
-    const sect=(name,key,lists,folder)=>{
-      if(!lists.length&&(q||!folder)) return;
-      if(folders.length){ const f=folder?folders.find(x=>x.id===folder):null;
-        const h=shFolderHead(name,lists.length,key,(d)=>{ const l=d.t==="list"&&shList(d.id); if(l&&l.folder!==folder){ shEdit(()=>{ l.folder=folder; }); shRenderList(); } });
-        if(f) h.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,shFolderMenu(f)); };
-        box.append(h); if(shUI.closed[key]&&!q) return; }
-      lists.forEach(l=>{ box.append(shListRow(l)); if(l.id===shUI.list) box.append(shListItems(l)); });
-    };
-    folders.forEach(f=>sect(f.name,"l:"+f.id,ls.filter(l=>l.folder===f.id),f.id));
-    sect("Not in a folder","l:",ls.filter(l=>!fids.has(l.folder)),"");
-  }
   function shListMenu(l){
     return [{label:"Rename\u2026",run:()=>askText("Playlist name",l.name,"Rename").then(n=>{ if(n){ shEdit(()=>{ l.name=n.slice(0,120); }); shRenderList(); } })},
       {label:"Move to folder",sub:[{label:"Not in a folder",check:!l.folder,run:()=>{ shEdit(()=>{ l.folder=""; }); shRenderList(); }}]
         .concat(shFolders("playlist").map(f=>({label:f.name,check:l.folder===f.id,run:()=>{ shEdit(()=>{ l.folder=f.id; }); shRenderList(); }})),
           ["-",{label:"New folder\u2026",run:()=>shNewFolder("playlist",(f)=>{ l.folder=f.id; })}])},
       {label:"Duplicate",title:"A copy to change for the next service",run:()=>{ const c=JSON.parse(JSON.stringify(l)); c.id=shId("l"); c.name=l.name+" copy"; c.pp=null; c.items.forEach(it=>{ it.id=shId("i"); });
-        shEdit(()=>{ shDoc.playlists.splice(shDoc.playlists.indexOf(l)+1,0,c); }); shUI.list=c.id; shSaveUI(); shRenderList(); }},
+        shEdit(()=>{ shDoc.playlists.splice(shDoc.playlists.indexOf(l)+1,0,c); }); shShowList(c); }},
       "-",{label:"Delete playlist",danger:true,title:"Its presentations stay in the library; Undo brings it back",run:()=>{
         shEdit(()=>{ shDoc.playlists=shDoc.playlists.filter(x=>x!==l); });
-        if(shUI.list===l.id){ shUI.list=""; shUI.listItem=""; shSaveUI(); } shRender();
+        shFixUI(); shSaveUI(); shRender();
         shToast("Deleted the playlist \u201c"+l.name+"\u201d. Its presentations are still in the library.",{undo:true}); }}]; }
-  function shListRow(l){
-    const on=l.id===shUI.list;
-    const r=el("button",{type:"button",class:"sh-row pl"+(on?" open":""),"data-list":l.id,"aria-expanded":String(on),
-      title:l.name+"\n"+shN(l.items.length,"item")+". Click to "+(on?"close":"open")+" it; right-click for more."},
-      [el("span",{class:"chev",html:svg("down")}),el("span",{class:"nm",text:l.name}),el("i",{class:"air",title:"On air from this playlist"}),el("span",{class:"sub",text:String(l.items.length)})]);
-    r.onclick=()=>{ shUI.list=on?"":l.id; shSaveUI(); shRenderList(); };
+  function shListRow(l,left){
+    const r=el("button",{type:"button",class:"sh-row pl"+(l===left?" on":""),"data-list":l.id,"aria-current":l===left?"true":"false",
+      title:l.name+"\n"+shN(l.items.length,"item")+". Click to show it; right-click for more. Drop a presentation on it to add it, or hold it there to choose the place."},
+      [el("span",{class:"ki",html:shSvg("list")}),el("span",{class:"nm",text:l.name}),el("i",{class:"air",title:"On air from this playlist"}),el("span",{class:"sub",text:String(l.items.length)})]);
+    r.onclick=()=>shShowList(l);
     r.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,shListMenu(l)); };
     shDragFrom(r,()=>({t:"list",id:l.id}),l.name);
-    // a presentation dropped on it goes at the end
+    // a presentation dropped on it goes at the end; held over it, the playlist opens so it can be put in its place
     shDropOn(r,"drag-in",(d)=>d.t==="pres",(d)=>shAddToList(l,d.id));
+    let T=0;
+    r.addEventListener("dragover",()=>{ if(T||!shDrag||shDrag.t!=="pres"||shLeftList()===l) return; T=setTimeout(()=>{ if(!shDrag) return;
+      // the row in hand is kept while its list is redrawn, or the drag would end there
+      const src=document.querySelector("#shList .sh-row.dragging"), hold=el("div",{class:"sh-hold"}); if(src) hold.append(src); $("shLib").append(hold);
+      shShowList(l,true); },450); });
+    r.addEventListener("dragleave",()=>{ clearTimeout(T); T=0; });
+    r.addEventListener("drop",()=>{ clearTimeout(T); T=0; });
     return el("div",{class:"sh-lrow"},[r,shIb("more","Playlist: rename, duplicate, move, delete\u2026",(e)=>shMenuAt(e.currentTarget,shListMenu(l)),"ghost")]);
   }
   // puts what is dragged at place i of the playlist
@@ -16835,14 +16945,17 @@ if(!isOutput){
       if(d.t==="pres"){ l.items.splice(i,0,shItem({ref:d.id})); return; }
       const src=shList(d.list), from=src?src.items.findIndex(x=>x.id===d.id):-1; if(from<0) return;
       const [m]=src.items.splice(from,1); l.items.splice(src===l&&from<i?i-1:i,0,m); });
-    shRenderList(); }
-  function shListItems(l){
-    const wrap=el("div",{class:"sh-plist"}), takes=(d)=>d.t==="item"||d.t==="pres";
+    shLists(); }
+  const shTakes=(d)=>d.t==="item"||d.t==="pres";
+  function shListItems(box,l,q){
+    const wrap=el("div",{class:"sh-plist"}), takes=shTakes; let shown=0;
+    const has=(it)=>{ if(!q) return true; const p=it.kind==="pres"?shPres(it.ref):null; return p?shMatch(p,q):String(it.name||"").toLowerCase().includes(q.toLowerCase()); };
     l.items.forEach((it,i)=>{
-      let r;
+      let r; if(!has(it)) return; shown++;
       if(it.kind==="header"){
-        r=el("div",{class:"sh-row hdr",title:"A header: it marks a part of the service. Right-click to rename or color it."},[el("span",{class:"nm",text:it.name||"Header"})]);
-        r.style.setProperty("--hc",it.color||"#6E7B8B");
+        r=el("div",{class:"sh-row hdr",title:"A header: it marks a part of the service. Click to go to it; right-click to rename or color it."},[el("span",{class:"nm",text:it.name||"Header"})]);
+        r.style.setProperty("--hc",it.color||"#6E7B8B"); r.style.setProperty("--hi",shInk(it.color||"#6E7B8B"));
+        r.onclick=()=>{ if(shUI.mid!==l.id) shShowList(l); shSecInto(it.id,true); };
       } else if(it.kind==="media"){
         r=el("button",{type:"button",class:"sh-row",title:"A media cue: click to put it up as the background"+(shUI.clickPv?" on Preview; Take sends it":" now")},
           [el("span",{class:"ki",html:shSvg("image")}),el("span",{class:"nm",text:it.name||(it.media&&it.media.name)||"Media"}),el("i",{class:"air",title:"The last cue run"})]);
@@ -16862,33 +16975,35 @@ if(!isOutput){
       shDropOn(r,"drag-over",takes,(d)=>shDropItem(l,i,d));
       wrap.append(r);
     });
+    if(q){ if(!shown) wrap.append(el("div",{class:"sh-empty",text:"Nothing in this playlist matches \u201c"+q+"\u201d."})); box.append(wrap); return shown; }
     const add=el("button",{type:"button",class:"sh-row addr",title:"A presentation, a header, a media cue from the bin, or a placeholder. Drop something here to put it at the end."},[el("span",{class:"ki",html:svg("plus")}),el("span",{class:"nm",text:l.items.length?"Add":"Add the first item"})]);
     add.onclick=()=>shMenuAt(add,shAddItemMenu(l));
     shDropOn(add,"drag-over",takes,(d)=>shDropItem(l,l.items.length,d));
-    wrap.append(add);
-    return wrap;
+    wrap.append(add); box.append(wrap);
+    return shown;
   }
   function shAddItemMenu(l){
-    const push=(it)=>{ shEdit(()=>{ l.items.push(shItem(it)); }); shRenderList(); };
-    return [{label:"Presentation\u2026",title:"Pick from the library",run:()=>shPickPres("Add to "+l.name).then(p=>{ if(p) push({ref:p.id}); })},
+    const push=(it)=>{ const x=shItem(it); shEdit(()=>{ l.items.push(x); }); shLists(); if(shUI.mid===l.id) shSecInto(x.id); };
+    return [{label:"From the library\u2026",title:"Pick a presentation you already have",run:()=>shPickPres("Add to "+l.name).then(p=>{ if(p) push({ref:p.id}); })},
+      {label:"New presentation",title:"Made here, kept in the library too",sub:SH_KINDS.map(([k,t])=>({label:t,run:()=>{ const p=shAddPres(shNewPres(k),null,l.id); shRenameAsk(p); }})).concat(["-",{label:"Paste lyrics\u2026",title:"Paste a song's words: a blank line starts a slide",run:()=>shLyricsDialog(null,l.id)}])},"-",
       {label:"Header\u2026",title:"A colored title that marks a part of the service",run:()=>askText("Header","Worship","Add").then(n=>{ if(n) push({kind:"header",name:n.slice(0,160),color:"#2E7CF6"}); })},
       {label:"Media from the bin\u2026",title:SERVED?"A picture or video put up as the background when its turn comes":"The Media bin needs the app",disabled:!SERVED,run:()=>openMediaBin({pick:(src,meta)=>push({kind:"media",name:String((meta&&meta.name)||"Media").slice(0,160),media:{src,type:meta&&meta.kind==="video"?"video":"image",name:meta&&meta.name}})})},
       {label:"Placeholder\u2026",title:"A gap to fill in later",run:()=>askText("Placeholder","Special song","Add").then(n=>{ if(n) push({kind:"placeholder",name:n.slice(0,160)}); })}];
   }
   // the orders a playlist item can play in
-  function shArrChoices(p,it){ return (it&&p.arrs.length?[["",(p.arr&&showArr(p,""))?"The presentation's own ("+showArr(p,"").name+")":"The presentation's own"],["*","All groups in order"]]:[["","All groups in order"]]).concat(p.arrs.map(a=>[a.id,a.name])); }
+  function shArrChoices(p,it){ return (it&&p.arrs.length?[["",(p.arr&&showArr(p,""))?"Usual order ("+showArr(p,"").name+")":"Usual order"],["*","All groups in order"]]:[["","All groups in order"]]).concat(p.arrs.map(a=>[a.id,a.name])); }
   function shItemMenu(l,it){
     const rm={label:"Remove from playlist",danger:true,title:"The presentation stays in the library",run:()=>{ const n=it.kind==="pres"?(shPres(it.ref)||{name:"It"}).name:(it.name||"It");
-      shEdit(()=>{ l.items=l.items.filter(x=>x!==it); }); if(shUI.listItem===it.id){ shUI.listItem=""; shSaveUI(); } shRender(); shToast("Removed \u201c"+n+"\u201d from "+l.name+".",{undo:true}); }};
-    const ren={label:"Rename\u2026",run:()=>askText("Name",it.name,"Rename").then(n=>{ if(n){ shEdit(()=>{ it.name=n.slice(0,160); }); shRenderList(); } })};
-    const dup={label:"Duplicate",run:()=>{ const c=JSON.parse(JSON.stringify(it)); c.id=shId("i"); shEdit(()=>{ l.items.splice(l.items.indexOf(it)+1,0,c); }); shRenderList(); }};
+      shEdit(()=>{ l.items=l.items.filter(x=>x!==it); }); shFixUI(); shSaveUI(); shRender(); shToast("Removed \u201c"+n+"\u201d from "+l.name+".",{undo:true}); }};
+    const ren={label:"Rename\u2026",run:()=>askText("Name",it.name,"Rename").then(n=>{ if(n){ shEdit(()=>{ it.name=n.slice(0,160); }); shLists(); } })};
+    const dup={label:"Duplicate",run:()=>{ const c=JSON.parse(JSON.stringify(it)); c.id=shId("i"); shEdit(()=>{ l.items.splice(l.items.indexOf(it)+1,0,c); }); shLists(); }};
     if(it.kind==="pres"){ const p=shPres(it.ref);
       const cur=!p||!it.arr?"":it.arr==="*"?"*":(p.arrs.find(a=>a.id===it.arr||a.name===it.arr)||{id:""}).id;
       return [{label:"Open",disabled:!p,run:()=>shOpen(p.id,{list:l.id,item:it.id})},
         {label:"Arrangement",title:"The order it plays in here; the presentation itself isn't changed",disabled:!p,sub:p?shArrChoices(p,it).map(([v,t])=>({label:t,check:cur===v,run:()=>{ shEdit(()=>{ it.arr=v; }); shRender(); }})):[]},dup,"-",rm]; }
-    if(it.kind==="header") return [ren,{label:"Color",sub:shColorMenu(it.color,(c)=>{ shEdit(()=>{ it.color=c; }); shRenderList(); },[["#3A4A5E","Slate"]])},dup,"-",rm];
+    if(it.kind==="header") return [ren,{label:"Color",sub:shColorMenu(it.color,(c)=>{ shEdit(()=>{ it.color=c; }); shLists(); },[["#3A4A5E","Slate"]])},dup,"-",rm];
     if(it.kind==="media") return [{label:"Put it up now",disabled:!it.media,run:()=>shCue(l,it,{now:true})},ren,dup,"-",rm];
-    return [{label:"Fill with a presentation\u2026",run:()=>shPickPres("Fill \u201c"+(it.name||"placeholder")+"\u201d").then(p=>{ if(p){ shEdit(()=>{ it.kind="pres"; it.ref=p.id; }); shRenderList(); } })},ren,dup,"-",rm];
+    return [{label:"Fill with a presentation\u2026",run:()=>shPickPres("Fill \u201c"+(it.name||"placeholder")+"\u201d").then(p=>{ if(p){ shEdit(()=>{ it.kind="pres"; it.ref=p.id; }); shFixUI(); shLists(); } })},ren,dup,"-",rm];
   }
   function shPickPres(title){
     return new Promise((resolve)=>{
@@ -16906,74 +17021,99 @@ if(!isOutput){
   }
   // what is on air, marked in the lists without redrawing them
   function shPaintDots(){
-    const box=$("shList"); if(!box) return; const L=shLive, up=!!L.slide&&showsOwnsAir();
+    const box=$("shLib"); if(!box) return; const L=shLive, up=!!L.slide&&showsOwnsAir(), cue=shCueUp();
     box.querySelectorAll(".sh-row").forEach(r=>{ const d=r.dataset;
-      const on=d.item?(L.item===d.item&&(L.cue?!!L.bg:up)):d.list?(L.list===d.list&&(up||(L.cue&&!!L.bg))):(d.pres&&up&&L.pres===d.pres);
+      const on=d.item?((L.of===d.item&&up)||(L.item===d.item&&cue)):d.list?(L.list===d.list&&(up||(L.cue&&!!L.bg))):(d.pres&&up&&L.pres===d.pres);
       r.classList.toggle("airing",!!on); });
   }
 
-  /* ---- middle: the open presentation ---- */
+  /* ---- middle: a playlist from end to end, or one presentation on its own ----
+     shSecs is what is drawn, one part per playlist item: {key, kind, l, it, p, list, item, arr,
+     el}. A part is kept while nothing it shows has changed, so opening the next song, stepping
+     through slides or typing in one never redraws the rest. The open presentation (shUI.pres,
+     shUI.listItem) is the part being worked on. */
+  let shSecs=[];
+  // black or white, whichever reads on a color
+  function shInk(hex){ const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(String(hex||"")); if(!m) return "#fff";
+    const [r,g,b]=m.slice(1).map(x=>{ const v=parseInt(x,16)/255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4); }); return .2126*r+.7152*g+.0722*b>.36?"#14161A":"#fff"; }
   // opt {list, item}: opened from that place in a playlist, and shown in the order it plays in there
   function shOpen(pid,opt){
     const p=shPres(pid); if(!p) return;
-    const item=(opt&&opt.item)||"", moved=shUI.pres!==pid||shUI.listItem!==item;
-    shUI.pres=pid; shUI.listItem=item; if(item&&opt.list) shUI.list=opt.list;
-    if(moved||!shFind(p,shUI.sel)){
-      // on the slide that is live if it is this one's, else its first
-      const seq=showSeq(p,shOpenArr()), i=seq.findIndex(e=>shIsLive(p,e,shOpenArr())), f=i>=0?seq[i]:(seq.find(e=>!e.s.off)||seq[0]);
-      shUI.sel=f?f.s.id:""; shUI.at=f?f.i:0;
-    }
+    const l=opt&&opt.item&&opt.list?shList(opt.list):null, item=l?opt.item:"", mid=l?l.id:"", moved=shUI.pres!==pid||shUI.listItem!==item||shUI.mid!==mid;
+    shUI.auto=false;
+    shUI.pres=pid; shUI.listItem=item; shUI.mid=mid; if(l) shUI.list=l.id;
+    else { shUI.tab="library"; if(shUI.folder!=="*"&&p.folder!==shUI.folder) shUI.folder="*"; }
+    if(item) delete shUI.closed["s:"+item];
+    if(moved||!shFind(p,shUI.sel)) shPickSlide(p);
     shSaveUI(); shRender();
-    if(moved){ const g=$("shGrid"); if(g){ g.scrollTop=0; shScrollTo(shUI.at); } }
+    if(moved){ if(item) shSecInto(item,true); else { const g=$("shGrid"); if(g) g.scrollTop=0; } shScrollTo(shUI.at); }
   }
+  // the part a click, a menu or a step works on becomes the open one, with none of the slides redrawn
+  function shActivate(s){
+    if(!s||!s.p) return;
+    if(shUI.pres===s.p.id&&shUI.listItem===(s.item||"")){ if(shUI.auto){ shUI.auto=false; shSaveUI(); shPaintLive(); } return; }
+    shUI.auto=false; shUI.pres=s.p.id; shUI.listItem=s.item||""; shUI.sel=""; shPickSlide(s.p); shSaveUI(); shRenderItems(); shPaintSel(); shRightSync();
+  }
+  // the right column belongs to the selected slide of the open presentation, at its place in the playlist
+  const shOf=()=>[shUI.pres,shUI.sel,shUI.at,shUI.listItem,(shOpenIn()||{}).id||""].join("|");
+  function shRightSync(){ const b=$("shInsp"); if(b&&shUI.insp!=="looks"&&b.dataset.of!==shOf()) shRenderRight(); }
+  const shActSec=()=>shSecs.find(s=>s.p&&s.p.id===shUI.pres&&s.item===(shUI.listItem||""))||null;
   // where the selected slide is in the order shown: a chorus sung twice is there twice, and only one of them is selected
   function shSelAt(seq){ const e=seq[shUI.at]; if(e&&e.s.id===shUI.sel) return shUI.at; return seq.findIndex(x=>x.s.id===shUI.sel); }
-  function shScrollTo(i){ const g=$("shGrid"), t=g&&g.querySelector('.sh-tile[data-idx="'+i+'"]'); if(t&&t.scrollIntoView) try{ t.scrollIntoView({block:"nearest"}); }catch(e){} }
-  function shSelect(sid,scroll,at){
-    const same=shUI.sel===sid&&(at==null||shUI.at===at);
-    shUI.sel=sid; if(at!=null) shUI.at=at; shSaveUI();
-    const p=shPres(shUI.pres), g=$("shGrid"), i=p?shSelAt(showSeq(p,shOpenArr())):-1;
-    if(g) g.querySelectorAll(".sh-tile").forEach(t=>t.classList.toggle("sel",+t.dataset.idx===i));
-    if(!same||!$("shInsp")||!$("shInsp").firstChild) shRenderRight();
-    if(scroll) shScrollTo(i);
+  const shInto=(n,block)=>{ if(n&&n.scrollIntoView) try{ n.scrollIntoView({block:block||"nearest"}); }catch(e){} };
+  function shScrollTo(i){ const s=shActSec(); shInto(s&&s.el.querySelector('.sh-tile[data-idx="'+i+'"]')); }
+  function shSecInto(item,top){ const s=shSecs.find(x=>x.item===item); shInto(s&&s.el,top?"start":"nearest"); }
+  function shPaintSel(){
+    const a=shActSec(), i=a?shSelAt(showSeq(a.p,a.arr)):-1;
+    shSecs.forEach(s=>{ s.el.classList.toggle("act",s===a&&!!s.l); s.el.querySelectorAll(".sh-tile").forEach(t=>t.classList.toggle("sel",s===a&&+t.dataset.idx===i)); });
   }
-  function shRenderMid(){ shRenderBar(); shRenderGrid(); shRenderRun(); }
+  function shSelect(sid,scroll,at){
+    shUI.auto=false; shUI.sel=sid; if(at!=null) shUI.at=at; shSaveUI();
+    shPaintSel();
+    shRightSync();
+    if(scroll){ const p=shPres(shUI.pres); shScrollTo(p?shSelAt(showSeq(p,shOpenArr())):-1); }
+  }
+  function shRenderMid(){ shRenderGrid(); shRenderRun(); }
   // the arrangement: the presentation's own, or, opened from a playlist, only that place's
-  function shArrSelect(p){
-    const it=shOpenItem(), cur=it?(it.arr==="*"?"*":it.arr?(p.arrs.find(a=>a.id===it.arr||a.name===it.arr)||{id:""}).id:""):(showArr(p,"")?p.arr:"");
+  function shArrSelect(p,at){
+    const it=at===undefined?shOpenItem():at, cur=it?(it.arr==="*"?"*":it.arr?(p.arrs.find(a=>a.id===it.arr||a.name===it.arr)||{id:""}).id:""):(showArr(p,"")?p.arr:"");
     const s=el("select",{title:it?"The order its groups play in at this place in the playlist; the presentation itself isn't changed":"Arrangement: the order its groups play in (a chorus can come round again)","aria-label":"Arrangement"});
     shArrChoices(p,it).concat([["+new","New arrangement\u2026"]]).forEach(([v,n])=>{ const o=el("option",{value:v,text:n}); if(cur===v) o.selected=true; s.append(o); });
-    s.onchange=()=>{ const v=s.value; s.blur(); if(v==="+new"){ shNewArr(p); return; } shEdit(()=>{ if(it) it.arr=v; else p.arr=v; }); shRender(); };
+    s.onchange=()=>{ const v=s.value; s.blur(); if(v==="+new"){ shNewArr(p,it); return; } shEdit(()=>{ if(it) it.arr=v; else p.arr=v; }); shRender(); };
     return s; }
-  function shRenderBar(){
-    const bar=$("shBar"); if(!bar) return; bar.innerHTML="";
-    const p=shPres(shUI.pres);
-    if(!p){ bar.append(el("span",{class:"sh-title none",text:"Shows"})); return; }
-    const t=el("button",{type:"button",class:"sh-title",text:p.name,title:p.name+"\nClick to rename"}); t.onclick=()=>shRenameAsk(p);
-    const tx=normTx(p.tx||TX_DEF);
-    const txb=el("button",{type:"button",class:"sh-chip",title:"Transition between this presentation's slides (a slide can have its own)"},
-      [el("span",{class:"k",text:"Transition"}),el("span",{text:shTxName(tx)})]);
-    txb.onclick=()=>shTxPop(txb,p.tx||TX_DEF,(v)=>{ shEdit(()=>{ p.tx=v; },"tx:"+p.id); txb.lastChild.textContent=shTxName(v); if(shUI.insp==="pres") shRenderRight(); });
-    const size=el("input",{type:"range",min:"120",max:"340",step:"4",value:String(shUI.size),title:"Slide size","aria-label":"Slide size"});
-    size.oninput=()=>{ shUI.size=+size.value; shSaveUI(); shFit(); }; size.onchange=()=>size.blur();
-    const more=shIb("more","More: undo, add a slide or group, paste lyrics into it, theme, save as text\u2026",(e)=>shMenuAt(e.currentTarget,[
-      {label:"Undo",key:shKey("Z"),disabled:!shHist.back.length,run:()=>shUndo(false)},
+  const shStale=(p)=>shSecs.forEach(s=>{ if(s.p===p) s.sig=""; });
+  // everything that can be done to a presentation, for the button at the end of its title row
+  function shSecMenu(s){ const p=s.p;
+    return [{label:"Undo",key:shKey("Z"),disabled:!shHist.back.length,run:()=>shUndo(false)},
       {label:"Redo",key:KEY_MAC?"\u21e7\u2318Z":"Ctrl+Y",disabled:!shHist.fwd.length,run:()=>shUndo(true)},"-",
       {label:"Add a slide",run:()=>shAddSlide(p,null)},
       {label:"Add a group\u2026",run:()=>shAddGroup(p)},
       {label:"Paste lyrics into it\u2026",title:"Replace its slides with pasted words",run:()=>shLyricsDialog(p)},
-      {label:"Theme",title:"How its slides look on a screen that draws them full screen",sub:[["","Default theme"]].concat(shDoc.themes.map(x=>[x.id,x.name])).map(([v,n])=>({label:n,check:(shTheme(p.theme)?p.theme:"")===v,run:()=>{ shEdit(()=>{ p.theme=v; }); shRender(); }})).concat(["-",{label:"Edit themes\u2026",run:()=>shThemesDialog(p.theme)}])},
-      "-"].concat(shPresMenu(p).slice(1))));
-    const many=p.arrs.length||p.groups.length>1;       // one group has only one order
-    bar.append(t,el("span",{class:"sp"}));
-    if(many) bar.append(shArrSelect(p));
-    bar.append(txb,el("span",{class:"sh-size",title:"Slide size"},[el("i",{html:shSvg("small")}),size,el("i",{html:shSvg("big")})]),more);
+      {label:"Theme",title:"How its slides look on a screen that draws them full screen",sub:shThemeMenu(p).slice(1)},
+      p.tx?{label:"Use the usual transition",title:"The one at the foot of the page, instead of its own",run:()=>{ shEdit(()=>{ p.tx=null; }); shRender(); }}:null,
+      "-"].concat(shPresMenu(p).slice(1),s.l?["-",{label:"Remove from playlist",danger:true,title:"The presentation stays in the library",run:()=>shItemMenu(s.l,s.it).find(x=>x&&x.label==="Remove from playlist").run()}]:[]).filter(Boolean);
+  }
+  // a presentation's title row: fold it away, its name, its order, its transition, and the rest under ...
+  function shSecHead(s){
+    const p=s.p, n=shSlideCount(p), key="s:"+s.item;
+    const t=el("button",{type:"button",class:"sh-title",text:p.name,title:p.name+"\nClick for its settings; double-click to rename"});
+    t.onclick=()=>{ shActivate(s); shUI.insp="pres"; shSaveUI(); shRenderRight(); }; t.ondblclick=()=>shRenameAsk(p);
+    const tx=normTx(p.tx||shTxDef());
+    const txb=el("button",{type:"button",class:"sh-chip"+(p.tx?"":" dim"),title:p.tx?"Its own transition between slides (a slide can have its own too)":"The usual transition, set at the foot of the page. Click to give this presentation its own."},[el("span",{text:shTxName(tx)})]);
+    txb.onclick=()=>shTxPop(txb,p.tx||shTxDef(),(v)=>{ shEdit(()=>{ p.tx=v; },"tx:"+p.id); shStale(p); txb.lastChild.textContent=shTxName(v); txb.classList.remove("dim"); if(shUI.insp==="pres"&&shUI.pres===p.id) shRenderRight(); });
+    const h=el("div",{class:"sh-sh"},[
+      s.l?shIb("down",s.shut?"Show its slides":"Fold its slides away",()=>{ if(shUI.closed[key]) delete shUI.closed[key]; else shUI.closed[key]=true; shSaveUI(); shRenderGrid(); },"ghost chev"):null,
+      el("i",{class:"kd",style:"background:"+(SH_KIND_COL[p.kind]||"#6E7B8B"),title:shKindName(p.kind)}),t,el("i",{class:"air",title:"On air"}),el("span",{class:"n",text:shN(n,"slide")}),el("span",{class:"sp"}),
+      p.arrs.length||p.groups.length>1?shArrSelect(p,s.it):null,          // one group has only one order
+      txb,shIb("more","More: undo, add a slide or group, paste lyrics into it, theme, save as text\u2026",(e)=>{ const b=e.currentTarget; shActivate(s); shMenuAt(b,shSecMenu(s)); },"ghost")]);
+    h.oncontextmenu=(e)=>{ if(/^(select|option)$/i.test(e.target.tagName)) return; e.preventDefault(); shActivate(s); openCtx(e.clientX,e.clientY,shSecMenu(s)); };
+    return h;
   }
   function shTxName(t){ t=normTx(t); const n=(TX_TYPES.find(x=>x[0]===t.type)||["","Cut"])[1];
     return t.type==="cut"?n:n+((t.type==="push"||t.type==="slide"||t.type==="wipe")?" "+t.dir:"")+" \u00b7 "+(t.dur/1000).toFixed(t.dur%100?2:1)+"s"; }
-  function shNewArr(p){
-    askText("Arrangement name","Sunday","Create").then(n=>{ if(!n){ shRenderBar(); return; }
-      const it=shOpenItem(), cur=showArr(p,shOpenArr());
+  function shNewArr(p,at){
+    askText("Arrangement name","Sunday","Create").then(n=>{ if(!n){ shSecs.forEach(s=>{ if(s.p===p) s.sig=""; }); shRenderGrid(); shRenderRight(); return; }     // the list goes back to what it was
+      const it=at===undefined?shOpenItem():at, cur=showArr(p,it?it.arr:"");
       const a={id:shId("a"),name:n.slice(0,80),order:cur?cur.order.slice():p.groups.map(g=>g.id)};
       shEdit(()=>{ p.arrs.push(a); if(it) it.arr=a.id; else p.arr=a.id; }); shUI.insp="pres"; shSaveUI(); shRender(); }); }
   // a new group joins the order being shown too, or it would be nowhere to be seen
@@ -16986,7 +17126,7 @@ if(!isOutput){
   function shShow(p,sid,type){ const seq=showSeq(p,shOpenArr()), i=seq.findIndex(e=>e.s.id===sid); shUI.sel=sid; shUI.at=Math.max(0,i); if(type) shUI.insp="slide"; shSaveUI(); shRender(); shScrollTo(shUI.at);
     if(type) setTimeout(()=>{ const ta=$("shText"); if(ta) ta.focus({preventScroll:true}); },30); }
   function shAddSlide(p,after,g){
-    const s=shNewSlide("");
+    const s=shNewSlide(""); if(shUI.closed["s:"+shUI.listItem]) delete shUI.closed["s:"+shUI.listItem];
     shEdit(()=>{
       const f=after&&shFind(p,after);
       if(f) f.g.slides.splice(f.i+1,0,s);
@@ -16994,59 +17134,89 @@ if(!isOutput){
     });
     shShow(p,s.id,true);
   }
+  // what the middle shows, part by part
+  function shSecList(){
+    const l=shMidList(); if(l) return l.items.map(it=>({key:"i:"+it.id,kind:it.kind,l,it,p:it.kind==="pres"?shPres(it.ref):null,list:l.id,item:it.id,arr:it.kind==="pres"?it.arr||"":""}));
+    const p=shPres(shUI.pres); return p?[{key:"p:"+p.id,kind:"pres",l:null,it:null,p,list:"",item:"",arr:""}]:[];
+  }
+  function shStart(title,text,acts){ return el("div",{class:"sh-start"},[el("b",{text:title}),el("p",{text}),el("div",{class:"acts"},acts.map(([t,title,fn,cls])=>el("button",{type:"button",class:"btn sm"+(cls?" "+cls:""),text:t,title,onclick:fn})))]); }
   function shRenderGrid(){
-    const box=$("shGrid"); if(!box) return; const p=shPres(shUI.pres), key=p?p.id+"|"+shUI.listItem:"", top=box.dataset.of===key?box.scrollTop:0;
-    box.innerHTML=""; box.dataset.of=key; shFit();
-    if(!p){
-      const any=shDoc.pres.length;
-      box.append(el("div",{class:"sh-start"},[el("b",{text:any?"Open a presentation":"Start with a song"}),
-        el("p",{text:any?"Pick one on the left. Click a slide to put it on air, then use the arrow keys or Space to move through them.":"Paste the words and they become slides. Or bring your whole library over from ProPresenter; you choose what comes."}),
-        el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm primary",text:"Paste lyrics",title:"Paste a song's words: each stanza becomes a slide",onclick:()=>shLyricsDialog()}),
-          el("button",{type:"button",class:"btn sm",text:"Import from ProPresenter",title:"Choose what to bring in from ProPresenter",onclick:()=>shPPImportDialog()}),
-          el("button",{type:"button",class:"btn sm",text:"Blank presentation",title:"A song, scripture, quote, announcement or custom slides, from nothing",onclick:(e)=>shMenuAt(e.currentTarget,shNewMenu().slice(0,1+SH_KINDS.length))})])]));
-      shPaintLive(); return;
-    }
-    const th=shTheme(p.theme)||{}, arr=showArr(p,shOpenArr()), seq=showSeq(p,shOpenArr()), sel=shSelAt(seq);
-    // the slides run on, row after row, in the order they play, each group's name over its first
-    // one; a group that comes round again is there again, and an empty one still has its place
+    const box=$("shGrid"); if(!box) return; const l=shMidList(), list=shSecList(), key=l?"l:"+l.id:list.length?list[0].key:"";
+    const top=box.dataset.of===key?box.scrollTop:0, old=new Map(shSecs.map(s=>[s.key,s]));
+    shSecs=list.map(s=>{
+      s.shut=!!s.l&&!!shUI.closed["s:"+s.item];
+      s.refs=[s.l,s.it,s.p]; if(s.p) s.p.groups.forEach(g=>s.refs.push(g,...g.slides));
+      s.sig=JSON.stringify([s.it,s.p,s.p&&shTheme(s.p.theme),s.p&&!s.p.tx?shUI.tx:0,shUI.view,!!shUI.clickPv,s.shut]);
+      const was=old.get(s.key);
+      if(was&&was.sig===s.sig&&was.refs.length===s.refs.length&&was.refs.every((x,i)=>x===s.refs[i])) return was;
+      s.el=shSecDraw(s); return s; });
+    // only what is new or has moved is put in the page
+    let at=box.firstChild; shSecs.forEach(s=>{ if(s.el===at) at=at.nextSibling; else box.insertBefore(s.el,at); });
+    while(at){ const n=at.nextSibling; at.remove(); at=n; }
+    box.dataset.of=key; box.className="sh-grid v-"+shUI.view;
+    if(l){ if(!l.items.length) box.append(shStart("\u201c"+l.name+"\u201d is empty","Drag presentations onto its name on the left, or add them here. Headers mark the parts of the service; media cues put a background up when their turn comes.",
+        [["Add to the playlist","A presentation, a header, a media cue or a placeholder",(e)=>shMenuAt(e.currentTarget,shAddItemMenu(l)),"primary"]])); }
+    else if(!list.length){ const any=shDoc.pres.length;
+      box.append(shStart(any?"Open a presentation":"Start with a song",any?"Pick one on the left, or a playlist to see the whole service. Click a slide to put it on air, then use the arrow keys or Space to move through them.":"Paste the words and they become slides. Or bring your whole library over from ProPresenter; you choose what comes.",
+        [["Paste lyrics","Paste a song's words: each stanza becomes a slide",()=>shLyricsDialog(),"primary"],["Import from ProPresenter","Choose what to bring in from ProPresenter",()=>shPPImportDialog()],
+         ["Blank presentation","A song, scripture, quote, announcement or custom slides, from nothing",(e)=>shMenuAt(e.currentTarget,shNewMenu().slice(0,1+SH_KINDS.length))]])); }
+    shFit(); box.scrollTop=top;
+    shPaintSel(); shPaintLive();
+  }
+  function shSecDraw(s){
+    const p=s.p, it=s.it, l=s.l, box=el("section",{class:"sh-sec "+s.kind,"data-sec":s.item||p.id});
+    // anything of a playlist can be dropped on a part, to go before it
+    const takes=(n)=>{ if(l) shDropOn(n,"drag-over",shTakes,(d)=>shDropItem(l,l.items.indexOf(it),d)); return n; };
+    const menu=(n)=>{ n.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,shItemMenu(l,it)); }; return n; };
+    if(s.kind==="header"){ const h=el("div",{class:"sh-hb",text:it.name||"Header",title:"A header: it marks a part of the service. Right-click to rename or color it."}); h.style.background=it.color||"#6E7B8B"; h.style.color=shInk(it.color||"#6E7B8B"); box.append(takes(menu(h))); return box; }
+    if(s.kind==="media"){ const c=el("button",{type:"button",class:"sh-cue",title:"A media cue: click to put it up as the background"+(shUI.clickPv?" on Preview; Take sends it":" now")});
+      c.append(shThumb({text:"",bg:it.media},{}),el("div",{class:"ft"},[el("i",{html:shSvg("image")}),el("span",{class:"gn",text:it.name||(it.media&&it.media.name)||"Media"}),el("span",{class:"lb",text:it.media&&it.media.type==="video"?"Video":it.media&&it.media.type==="input"?"Input":"Picture"})]));
+      c.onclick=()=>{ if(it.media) shCue(l,it); }; box.append(takes(menu(c))); return box; }
+    if(s.kind==="placeholder"||!p){ const gone=s.kind==="pres";
+      box.append(takes(menu(el("div",{class:"sh-ph"},[el("span",{class:"nm",text:gone?"This presentation has been deleted":it.name||"To be added"}),el("span",{class:"sp"}),
+        gone?null:el("button",{type:"button",class:"btn tiny",text:"Choose a presentation",title:"Fill this place from the library",onclick:()=>shItemMenu(l,it)[0].run()}),shIb("more",gone?"Take it out of the playlist\u2026":"Placeholder: fill, rename, remove\u2026",(e)=>shMenuAt(e.currentTarget,shItemMenu(l,it)),"ghost")])))); return box; }
+    box.append(takes(shSecHead(s))); if(s.shut){ box.classList.add("shut"); return box; }
+    const body=el("div",{class:"sh-tiles"}), th=shTheme(p.theme)||{}, arr=showArr(p,s.arr), seq=showSeq(p,s.arr);
+    // the slides run on, row after row, in the order they play; a group that comes round again is
+    // there again, and an empty one still has its place
     const byId=new Map(p.groups.map(g=>[g.id,g])), order=arr?arr.order.map(id=>byId.get(id)).filter(Boolean):p.groups;
-    const cell=(head,body)=>box.append(el("div",{class:"sh-cell"},[head||el("div",{class:"sh-gh"}),body]));
     let k=0;
     order.forEach((g,gi)=>{
-      const kb=shGroupKey(g), menu=()=>shGroupMenu(p,g,gi);
-      const head=el("div",{class:"sh-gh"},[el("i",{class:"gc",style:"background:"+g.color}),el("span",{class:"nm",text:g.name||"Slides"}),
-        kb?el("span",{class:"kb",title:"Press "+kb+" to jump here",text:kb}):null,
-        shIb("plus","Add a slide to "+(g.name||"this group"),()=>shAddSlide(p,null,g),"ghost"),
-        shIb("more","Group: rename, color, move, play, delete\u2026",(e)=>shMenuAt(e.currentTarget,menu()),"ghost")]);
-      head.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,menu()); };
-      if(!g.slides.length){ const add=el("button",{type:"button",class:"sh-add",title:"Add a slide to "+(g.name||"this group"),onclick:()=>shAddSlide(p,null,g)},[el("span",{html:svg("plus")}),"Add a slide"]);
-        shDropOn(add,"drop",(d)=>d.t==="slide",(d)=>shMoveSlide(p,d.id,g,0)); cell(head,add); return; }
-      for(let first=true;k<seq.length&&seq[k].gi===gi;k++,first=false) cell(first?head:null,shTile(p,seq[k],th,k===sel));
+      if(!g.slides.length){ const add=el("button",{type:"button",class:"sh-add",title:"Add a slide to "+(g.name||"this group"),onclick:()=>{ shActivate(s); shAddSlide(p,null,g); }},[el("span",{html:svg("plus")}),(g.name||"This group")+" has no slides"]);
+        add.style.setProperty("--gc",g.color);
+        add.oncontextmenu=(e)=>{ e.preventDefault(); shActivate(s); openCtx(e.clientX,e.clientY,shGroupMenu(p,g,gi)); };
+        shDropOn(add,"drop",(d)=>d.t==="slide"&&d.pres===p.id,(d)=>shMoveSlide(p,d.id,g,0)); body.append(add); return; }
+      for(;k<seq.length&&seq[k].gi===gi;k++) body.append(shTile(s,seq[k],th));
     });
-    shFit();
-    if(!order.length) box.append(el("div",{class:"sh-start"},[el("b",{text:p.groups.length?"This arrangement is empty":"No slides yet"}),
-      el("p",{text:p.groups.length?"Add groups to it on the right, under Presentation.":"Add a slide and type its words, or paste a whole song."}),
-      el("div",{class:"acts"},p.groups.length?[]:[el("button",{type:"button",class:"btn sm primary",text:"Add a slide",title:"An empty slide to type in",onclick:()=>shAddSlide(p,null)}),el("button",{type:"button",class:"btn sm",text:"Paste lyrics",title:"Fill it from pasted words",onclick:()=>shLyricsDialog(p)})])]));
-    box.scrollTop=top;
-    shPaintLive();
+    if(!order.length) body.append(shStart(p.groups.length?"This arrangement is empty":"No slides yet",p.groups.length?"Add groups to it on the right, under Presentation.":"Add a slide and type its words, or paste a whole song.",
+      p.groups.length?[]:[["Add a slide","An empty slide to type in",()=>{ shActivate(s); shAddSlide(p,null); },"primary"],["Paste lyrics","Fill it from pasted words",()=>{ shActivate(s); shLyricsDialog(p); }]]));
+    box.append(body);
+    return box;
   }
   const shTag=(s)=>s.layers&&s.layers.length?"Layers":s.bg&&s.bg.src?(s.bg.type==="video"?"Video":s.bg.type==="input"?"Input":"Image"):"";
-  function shTile(p,e,th,sel){
-    const s=e.s, tag=shTag(s);
-    const t=el("button",{type:"button",class:"sh-tile"+(sel?" sel":"")+(s.off?" off":""),"data-slide":s.id,"data-idx":String(e.i),"aria-label":"Slide "+(e.i+1)+": "+(s.text.split("\n")[0]||"blank"),
+  /* One slide, in the view chosen at the foot of the page: a picture of it with its group's
+     color, name and jump key under it (Slides), its words large (Words), or a row with
+     everything about it (Table). */
+  function shTile(sec,e,th){
+    const p=sec.p, s=e.s, g=e.g, tag=shTag(s), first=e.si===0, v=shUI.view, kb=first?shGroupKey(g):"";
+    const t=el("button",{type:"button",class:"sh-tile"+(s.off?" off":"")+(first?" g1":""),"data-slide":s.id,"data-idx":String(e.i),"aria-label":"Slide "+(e.i+1)+": "+(s.text.split("\n")[0]||"blank"),
       title:(s.off?"Skipped: the arrow keys pass it. ":"")+"Click to put it "+(shUI.clickPv?"on Preview (Take sends it)":"on air")+". Right-click for more; drag to move it."});
-    t.append(shThumb(s,th));
-    if(tag) t.append(el("span",{class:"tag",text:tag}));
-    t.append(el("i",{class:"bar",style:"background:"+e.g.color}),el("div",{class:"ft"},[el("span",{class:"no",text:String(e.i+1)}),el("span",{class:"lb",text:s.label})]));
+    t.style.setProperty("--gc",g.color); t.style.setProperty("--gi",shInk(g.color));
+    const no=el("span",{class:"no",text:String(e.i+1)}), gn=el("span",{class:"gn",text:first?g.name:""}), lb=el("span",{class:"lb",text:s.label}), key=kb?el("span",{class:"kb",title:"Press "+kb+" to jump here",text:kb}):null, words=()=>el("span",{class:"wd"+(s.text.trim()?"":" none"),text:s.text.trim()||(tag?"("+tag.toLowerCase()+")":"(blank)")});
+    if(v==="grid"){ t.append(shThumb(s,th)); if(tag) t.append(el("span",{class:"tag",text:tag})); t.append(el("div",{class:"ft"},[no,gn,lb,key])); }
+    else if(v==="easy") t.append(no,gn,words(),lb,key||el("span"));
+    else t.append(no,shThumb(s,th),gn,words(),lb,el("span",{class:"bn",text:s.bg&&s.bg.src?(s.bg.name||tag):s.layers&&s.layers.length?shN(s.layers.length,"layer"):""}),el("span",{class:"nt",text:s.notes||""}),key||el("span"));
     // what is on the tile is what goes up, even if the order has changed behind it
-    t.onclick=()=>{ const q=showSeq(p,shOpenArr()), i=q[e.i]&&q[e.i].s.id===s.id?e.i:q.findIndex(x=>x.s.id===s.id); if(i<0){ shRender(); return; } shSelect(s.id,false,i); shGo(p.id,i); };
-    t.oncontextmenu=(ev)=>{ ev.preventDefault(); shSelect(s.id,false,e.i); openCtx(ev.clientX,ev.clientY,shSlideMenu(p,e)); };
-    shDragFrom(t,()=>({t:"slide",id:s.id}),s.text||"slide");
+    t.onclick=(ev)=>{ const q=showSeq(p,sec.arr), i=q[e.i]&&q[e.i].s.id===s.id?e.i:q.findIndex(x=>x.s.id===s.id); if(i<0){ shRender(); return; } shActivate(sec); shSelect(s.id,false,i); if(ev&&ev.detail) t.blur(); shGo(p.id,i); };
+    t.oncontextmenu=(ev)=>{ ev.preventDefault(); shActivate(sec); shSelect(s.id,false,e.i); openCtx(ev.clientX,ev.clientY,shSlideMenu(p,e)); };
+    shDragFrom(t,()=>({t:"slide",id:s.id,pres:p.id}),s.text||"slide");
     // dropped on its left half a slide goes before it, on its right half after it
-    const after=(ev)=>{ const r=t.getBoundingClientRect(); return r.width>0&&ev.clientX>r.left+r.width/2; }, off=()=>t.classList.remove("drop","after");
-    t.addEventListener("dragover",(ev)=>{ if(!shDrag||shDrag.t!=="slide"||shDrag.id===s.id) return; ev.preventDefault(); t.classList.add("drop"); t.classList.toggle("after",after(ev)); });
+    // (in the row views, its top and bottom half)
+    const after=(ev)=>{ const r=t.getBoundingClientRect(); return v==="grid"?r.width>0&&ev.clientX>r.left+r.width/2:r.height>0&&ev.clientY>r.top+r.height/2; }, off=()=>t.classList.remove("drop","after");
+    const mine=()=>shDrag&&shDrag.t==="slide"&&shDrag.id!==s.id&&(shDrag.pres==null||shDrag.pres===p.id);
+    t.addEventListener("dragover",(ev)=>{ if(!mine()) return; ev.preventDefault(); t.classList.add("drop"); t.classList.toggle("after",after(ev)); });
     t.addEventListener("dragleave",off);
-    t.addEventListener("drop",(ev)=>{ off(); if(!shDrag||shDrag.t!=="slide"||shDrag.id===s.id) return; ev.preventDefault(); const d=shDrag; shDrag=null; shMoveSlide(p,d.id,e.g,e.si+(after(ev)?1:0)); });
+    t.addEventListener("drop",(ev)=>{ off(); if(!mine()) return; ev.preventDefault(); ev.stopPropagation(); const d=shDrag; shDrag=null; shActivate(sec); shMoveSlide(p,d.id,e.g,e.si+(after(ev)?1:0)); });
     return t;
   }
   function shMoveSlide(p,sid,g,at){
@@ -17077,6 +17247,7 @@ if(!isOutput){
       {label:"Duplicate",run:()=>{ const c=normSlide(JSON.parse(JSON.stringify(s))); c.id=shId("s"); shEdit(()=>{ e.g.slides.splice(e.g.slides.indexOf(s)+1,0,c); }); shShow(p,c.id); }},
       {label:"Split at each blank line",disabled:!/\n\s*\n/.test(s.text),run:()=>{ const parts=s.text.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
         shEdit(()=>{ const i=e.g.slides.indexOf(s); s.text=parts[0]; parts.slice(1).reverse().forEach(t=>e.g.slides.splice(i+1,0,normSlide({text:t}))); }); shRender(); shLiveText(); }},
+      {label:"Group: "+(e.g.name||"Slides"),title:"Rename, color, move or delete the group this slide is in",sub:shGroupMenu(p,e.g,e.gi)},
       p.groups.length>1?{label:"Move to group",sub:p.groups.map(g=>({label:g.name||"Slides",check:g===e.g,disabled:g===e.g,run:()=>shMoveSlide(p,s.id,g,g.slides.length)}))}:null,
       {label:s.off?"Use this slide again":"Skip this slide",title:"A skipped slide stays here but the arrow keys pass it",run:()=>{ shEdit(()=>{ s.off=!s.off; }); shRender(); }},
       "-",{label:"Delete slide",danger:true,title:"Undo brings it back",run:()=>shDelSlide(p,s)}].filter(Boolean);
@@ -17089,13 +17260,21 @@ if(!isOutput){
   // red = on air, amber = next, blue = staged on Preview: class flips only, no rebuild
   function shPaintLive(){
     if(!shRoot||viewMode!=="shows"||!$("shGrid")) return;
-    const p=shPres(shUI.pres), arr=shOpenArr(), n=shNextFrom(1), pd=shLive.pend, up=showsOwnsAir();
-    const A=p&&showArr(p,arr), nx=n&&!n.cue&&p&&n.p===p&&(!n.item||!shUI.listItem||n.item===shUI.listItem)?n:null, same=nx&&showArr(p,nx.arr)===A;
-    const seq=p?showSeq(p,arr):[];
-    $("shGrid").querySelectorAll(".sh-tile").forEach(t=>{ const e=seq[+t.dataset.idx]; if(!e) return;
-      const live=up&&shIsLive(p,e,arr), pend=!!pd&&!pd.cue&&pd.pres===p.id&&(showArr(p,pd.arr)===A?pd.idx===e.i:pd.slide===e.s.id);
-      t.classList.toggle("live",live); t.classList.toggle("pend",pend);
-      t.classList.toggle("next",!live&&!pend&&!!nx&&(same?nx.i===e.i:nx.e.s.id===e.s.id)); });
+    const L=shLive, n=shNextFrom(1), pd=L.pend, up=showsOwnsAir(), here=(id)=>!!id&&shSecs.some(s=>s.item===id);
+    // a song that is in the playlist twice: only the place it is being played from is marked
+    const lk=here(L.of), nk=!!n&&here(n.item), pk=!!pd&&here(pd.item);
+    shSecs.forEach(s=>{
+      if(s.kind==="media"){ const t=s.el.firstChild, live=L.item===s.item&&shCueUp(), q=pd&&(pd.cue?pd:pd.after), pend=!!q&&q.item===s.item&&shSame(pd.bg,s.it.media);
+        t.classList.toggle("live",live); t.classList.toggle("pend",pend); t.classList.toggle("next",!live&&!pend&&!!n&&!!n.cue&&n.it.id===s.item); return; }
+      const p=s.p; if(!p) return;
+      const A=showArr(p,s.arr), nx=n&&!n.cue&&n.p===p&&(!nk||n.item===s.item)?n:null, same=nx&&showArr(p,nx.arr)===A, seq=showSeq(p,s.arr);
+      const lv=up&&(!lk||L.of===s.item), pn=!!pd&&!pd.cue&&pd.pres===p.id&&(!pk||pd.item===s.item);
+      s.el.classList.toggle("airing",lv&&!!L.slide&&L.pres===p.id);
+      s.el.querySelectorAll(".sh-tile").forEach(t=>{ const e=seq[+t.dataset.idx]; if(!e) return;
+        const live=lv&&shIsLive(p,e,s.arr), pend=pn&&(showArr(p,pd.arr)===A?pd.idx===e.i:pd.slide===e.s.id);
+        t.classList.toggle("live",live); t.classList.toggle("pend",pend);
+        t.classList.toggle("next",!live&&!pend&&!!nx&&(same?nx.i===e.i:nx.e.s.id===e.s.id)); });
+    });
     shPaintDots(); shRenderNext(n); shPaintRun();
   }
   function shRenderNext(n){
@@ -17113,33 +17292,42 @@ if(!isOutput){
     box.append(go);
   }
 
-  /* ---- the run bar ---- */
-  function shSetClick(pv){ shUI.clickPv=!!pv; shSaveUI(); if(!pv) shUnstage(); shRoot.classList.toggle("pv",!!pv); shRenderRun(); shRenderGrid(); shRenderList(); shScaleMons(); }
+  /* ---- the clear buttons, beside Program: the same as F1, F2 and F3, each lit while it has something to clear ---- */
+  function shRenderClr(){
+    const box=$("shClr"); if(!box) return; box.innerHTML="";
+    const b=(id,icon,t,k,title,fn)=>el("button",{type:"button",class:"sh-cl",id,title:title+" ("+k+")",onclick:fn},[el("i",{html:shSvg(icon)}),el("span",{text:t}),el("kbd",{text:k})]);
+    box.append(b("shClrAll","x","Clear all","F1","Take everything down: the slide, the background and the verse list",()=>doClearAll()),
+      b("shClrSlide","slide","Slide","F2","Take the slide down; the background stays",()=>keyClearSlide("page")),
+      b("shClrMedia","image","Media","F3","Take the background down; the slide stays",()=>shClear("bg")));
+    shPaintClr();
+  }
+  function shPaintClr(){ if(!$("shClrAll")) return; const slide=_slideOnAir||(showsOwnsAir()&&!!shLive.slide), bg=!!(shLive.bg&&shLive.bg.src);
+    $("shClrSlide").classList.toggle("up",slide); $("shClrMedia").classList.toggle("up",bg); $("shClrAll").classList.toggle("up",slide||bg); }
+
+  /* ---- the bar at the foot: add, transition, step, view, size, and what a click does ---- */
+  function shSetClick(pv){ shUI.clickPv=!!pv; shSaveUI(); if(!pv) shUnstage(); shRoot.classList.toggle("pv",!!pv); shRenderRun(); shRenderGrid(); shRenderList(); shLooksMark(); shScaleMons(); }
+  function shAddMenu(){ const p=shPres(shUI.pres), l=shMidList();
+    return [].concat(p?[{heading:p.name},{label:"New slide",title:"After the selected one",run:()=>shAddSlide(p,shFind(p,shUI.sel)?shUI.sel:null)},{label:"New group\u2026",title:"Verse 2, Chorus, Bridge\u2026",run:()=>shAddGroup(p)}]:[],
+      l?[{heading:l.name}].concat(shAddItemMenu(l)):p?["-",{label:"New presentation",sub:shNewMenu().slice(1)}]:shNewMenu()); }
   function shRenderRun(){
     const bar=$("shRun"); if(!bar) return; bar.innerHTML="";
-    const b=(t,k,title,fn,cls)=>{ const x=el("button",{type:"button",class:"btn sm"+(cls?" "+cls:""),title},[t]); if(k) x.append(el("kbd",{text:k})); x.onclick=fn; return x; };
     const seg=el("div",{class:"seg",role:"group","aria-label":"What a click on a slide does"},[["live","On air"],["pv","Preview"]].map(([v,t])=>
       el("button",{type:"button",class:(v==="pv")===!!shUI.clickPv?"on":"","aria-pressed":String((v==="pv")===!!shUI.clickPv),text:t,
         title:v==="pv"?"A click puts the slide on Preview; Take ("+(KEY_MAC?"\u2318":"Ctrl")+"+Enter) sends it":"A click puts the slide on air at once",
         onclick:()=>shSetClick(v==="pv")})));
-    const tm=el("button",{type:"button",class:"sh-timer",id:"shTimer",title:"Timer: click to start or pause, right-click to reset or count down"},[el("i",{html:shSvg("clock")}),el("span")]);
-    tm.onclick=()=>{ if(shTimer.run){ shTimer.base+=(Date.now()-shTimer.from)/1000; shTimer.run=false; } else { shTimer.from=Date.now(); shTimer.run=true; } shPaintRun(); };
-    tm.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[
-      {label:"Reset",run:()=>{ shTimer.base=0; shTimer.from=Date.now(); shPaintRun(); }},
-      {label:"Count up",check:shTimer.mode==="up",run:()=>{ shTimer.mode="up"; shTimer.base=0; shTimer.from=Date.now(); shPaintRun(); }},
-      {label:"Count down from\u2026",check:shTimer.mode==="down",run:()=>askText("Count down from (minutes)",String(Math.round(shTimer.dur/60)),"Set").then(v=>{ const m=parseFloat(v); if(!(m>0)) return;
-        shTimer.mode="down"; shTimer.dur=Math.round(m*60); shTimer.base=0; shTimer.from=Date.now(); shPaintRun(); })}]); };
-    const scr=el("button",{type:"button",class:"btn sm sh-scr",id:"shScrBtn",title:"Screens: where shows go (OBS, displays, SDI) and what each one shows; inputs too",onclick:()=>shScreensDialog()},
-      [el("i",{html:shSvg("screen")}),el("span",{class:"t",text:"Screens"}),el("span",{class:"n"})]);
+    const txb=el("button",{type:"button",class:"sh-chip",id:"shTxBtn",title:"The usual transition: how one slide changes to the next, unless a presentation or a slide has its own"},[el("span",{text:shTxName(shTxDef())})]);
+    txb.onclick=()=>shTxPop(txb,shTxDef(),(v)=>{ shUI.tx=normTx(v); shSaveUI(); txb.lastChild.textContent=shTxName(v); shRenderGrid(); });
+    const vw=el("div",{class:"sh-vws",role:"group","aria-label":"How the slides are shown"},[["grid","Slides: a picture of each"],["easy","Words: just the text, easy to read"],["table","Table: everything about each slide in a row"]].map(([v,t])=>{
+      const b=shIb(v,t,()=>{ shUI.view=v; shSaveUI(); shRenderRun(); shRenderGrid(); shScrollTo(shUI.at); },shUI.view===v?"on":""); b.dataset.view=v; b.setAttribute("aria-pressed",String(shUI.view===v)); return b; }));
+    const size=el("input",{type:"range",min:"120",max:"340",step:"4",value:String(shUI.size),title:"Slide size","aria-label":"Slide size"});
+    size.oninput=()=>{ shUI.size=+size.value; shSaveUI(); shFit(); }; size.onchange=()=>size.blur();
     bar.append(
+      shIb("plus","Add a slide, a group, or something to the playlist",(e)=>shMenuAt(e.currentTarget,shAddMenu())),txb,
       el("div",{class:"rg"},[shIb("prev","Previous slide (\u2190)",()=>shStep(-1)),shIb("next","Next slide (\u2192 or Space)",()=>shStep(1))]),
       el("span",{class:"pos",id:"shPos"}),
-      el("div",{class:"rg"},[el("span",{class:"lbl",text:"Clear"}),
-        b("Slide","F2","Take the slide down; its background stays (F2)",()=>shClear("slide")),
-        b("Background","","Take the background down; the slide stays (F3)",()=>shClear("bg")),
-        b("All","F1","Take everything Shows put up down (F1)",()=>shClear("all"),"danger")]),
       el("span",{class:"sp"}),
-      el("div",{class:"rg"},[el("span",{class:"lbl",text:"Click"}),seg]),tm,scr);
+      vw,el("span",{class:"sh-size",title:"Slide size"},[el("i",{html:shSvg("small")}),size,el("i",{html:shSvg("big")})]),
+      el("div",{class:"rg"},[el("span",{class:"lbl",text:"Click"}),seg]));
     shPaintRun();
   }
   function shPaintRun(){
@@ -17150,6 +17338,7 @@ if(!isOutput){
       pos.title=up?(p?"On air: "+p.name+(L.gap?". The slide has been deleted here; it stays up until the next one.":", slide "+(L.idx+1)+" of "+n):"On air"):(t==="ProPresenter"?"ProPresenter's slide is on air":L.pend?"A slide is waiting on Preview: Take sends it":t==="Background"?"Only the background is on air":"No slide is on air"); }
     const tm=$("shTimer"); if(tm){ tm.lastChild.textContent=shTimerText(); tm.classList.toggle("run",shTimer.run); tm.classList.toggle("over",shTimerSecs()<0); }
     const sb=$("shScrBtn"); if(sb){ const on=shDoc.screens.filter(s=>s.id==="main"||s.on).length; sb.lastChild.textContent=String(on); }
+    shPaintClr();
   }
   setInterval(()=>{ if(viewMode==="shows"&&shTimer.run) shPaintRun(); },500);
 
@@ -17158,19 +17347,73 @@ if(!isOutput){
     const box=$("shInsp"); if(!box) return;
     const act=document.activeElement, keep=act&&box.contains(act)?act.id:"", caret=keep&&typeof act.selectionStart==="number"?[act.selectionStart,act.selectionEnd]:null;
     // a redraw keeps the column where the operator left it (emptying it, then focusing, used to scroll Program out of view)
-    const col=box.closest(".sh-right"), top=col?col.scrollTop:0;
-    const settle=()=>{ if(col&&col.scrollTop!==top) col.scrollTop=top; };
-    box.innerHTML="";
-    const p=shPres(shUI.pres);
-    if(!p){ box.append(el("p",{class:"hint",text:"Open a presentation to edit its slides here."})); shRenderNext(); return; }
-    const seg=el("div",{class:"seg",role:"tablist"},[["slide","Slide"],["pres","Presentation"]].map(([v,t])=>
-      el("button",{type:"button",role:"tab","aria-selected":String((shUI.insp==="pres")===(v==="pres")),class:(shUI.insp==="pres")===(v==="pres")?"on":"",text:t,title:v==="slide"?"The selected slide: words, group, background, transition":"The whole presentation: kind, folder, theme, transition, arrangements",
-        onclick:()=>{ shUI.insp=v; shSaveUI(); shRenderRight(); }})));
-    box.append(seg);
-    if(shUI.insp==="pres") shPresEditor(box,p); else shSlideEditor(box,p);
+    const col=box.closest(".sh-right"), top=col?col.scrollTop:0, v=/^(pres|looks)$/.test(shUI.insp)?shUI.insp:"slide", p=shPres(shUI.pres), of=v+"|"+shUI.pres, own=box.dataset.tab===of?box.scrollTop:0;
+    const settle=()=>{ if(col&&col.scrollTop!==top) col.scrollTop=top; if(box.scrollTop!==own) box.scrollTop=own; };
+    box.innerHTML=""; box.dataset.tab=of; box.dataset.of=shOf();
+    const tb=$("shLooksBtn"); if(tb) tb.classList.toggle("on",v==="looks");
+    box.append(el("div",{class:"seg",role:"tablist"},[["slide","Slide","The selected slide: words, group, background, transition"],["pres","Presentation","The whole presentation: kind, folder, theme, transition, arrangements"],["looks","Looks","Your saved looks: one tap puts one on air"]].map(([k,t,title])=>
+      el("button",{type:"button",role:"tab","aria-selected":String(v===k),class:v===k?"on":"",text:t,title,onclick:()=>{ shUI.insp=k; shSaveUI(); shRenderRight(); }}))));
+    if(v==="looks") shLooksTab(box);
+    else if(!p) box.append(el("p",{class:"hint",text:"Open a presentation to edit its slides here."}));
+    else if(v==="pres") shPresEditor(box,p); else shSlideEditor(box,p);
     if(keep){ const n=$(keep); if(n) try{ n.focus({preventScroll:true}); if(caret) n.setSelectionRange(caret[0],caret[1]); }catch(e){} }
     shRenderNext(); settle();
   }
+
+  /* ---- looks: every saved look as a tile, by folder ----
+     A click loads the look onto Preview and, unless clicks only go to Preview, takes it. The
+     look taken last is remembered with what Program was then, so its tile says On air only
+     while that is still what is up. */
+  let shLookQ="", shLookMemo={prog:null,h:""};
+  function shHash(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return s.length+":"+h; }
+  function shLookTook(){                     // Take has just been pressed
+    const id=currentLookId||"", pg=program, mine=shUI.look={id,h:""}; shLookMemo={prog:pg,h:""};
+    if(id) setTimeout(()=>{ const h=shHash(cfgSansMeta(pg)); if(shUI.look!==mine) return; mine.h=h; if(shLookMemo.prog===pg) shLookMemo.h=h; shSaveUI(); shLooksMark(); },60); else shSaveUI();
+    shLooksMark();
+  }
+  function shLookAir(){ const k=shUI.look; if(!k||!k.id||remote) return "";
+    if(shLookMemo.prog!==program) shLookMemo={prog:program,h:shHash(cfgSansMeta(program))};
+    return !k.h||shLookMemo.h===k.h?k.id:""; }
+  function shUseLook(it){
+    if(remote){ shToast("You're on another computer's tab. Go back to this computer's own tab to change its look.",{warn:true}); return; }
+    if(shLayerEdit){ shToast("Save the slide you're designing, or cancel, first.",{warn:true}); return; }
+    if(it) loadPreset(it);
+    else { const conn=clone(preview.conn); preview=Object.assign(blankLook(),{conn}); selectedId=null; currentLookId="__blank__"; applyPreview(); renderPanels(); }
+    if(!shUI.clickPv) doTake(); else shRestage();
+    shLooksMark();
+  }
+  // a look, sketched: its layers in their places, over a dark picture so white words show
+  function shLookThumb(c){
+    const box=el("div",{class:"sh-th"}), inner=el("div",{class:"sh-tin"}); inner.style.transform="scale(var(--lk,.08))";
+    ((c&&c.elements)||[]).slice(0,40).forEach(d=>{ const n=shSketch(d,"For God so loved the world",true); if(n) inner.append(n); });
+    box.append(inner); return box;
+  }
+  function shLooksTab(box){
+    const q=el("input",{type:"text",id:"shLookQ",value:shLookQ,placeholder:"Search your looks",title:"Show the looks whose name, or folder, has these letters","aria-label":"Search your looks"});
+    q.oninput=()=>{ shLookQ=q.value; shLooksList(); };
+    box.append(q,el("div",{class:"sh-looks",id:"shLooks"})); shLooksList();
+  }
+  function shLooksList(){
+    const box=$("shLooks"); if(!box) return; box.innerHTML=""; const q=shLookQ.trim().toLowerCase(), act=shUI.clickPv?"Click to load it onto Preview; Take sends it":"Click to put it on air";
+    const tile=(id,name,title,it,th)=>{ const b=el("button",{type:"button",class:"sh-look"+(it?"":" blank"),"data-look":id,title:title+"\n"+act,onclick:()=>shUseLook(it)},[th,el("span",{class:"nm",text:name}),el("span",{class:"st"})]); return b; };
+    const folders=(presets.folders||[]), n=folders.reduce((k,f)=>k+(f.items||[]).length,0);
+    if(!q) box.append(el("div",{class:"lg"},[tile("__blank__","Blank / Clear","An empty look: no lower thirds at all",null,el("div",{class:"sh-th"},[el("span",{class:"sh-thin",text:"Empty"})]))]));
+    let shown=0;
+    folders.forEach(f=>{ const its=(f.items||[]).filter(it=>!q||String(it.name||"").toLowerCase().includes(q)||String(f.name||"").toLowerCase().includes(q)); if(!its.length) return; shown+=its.length;
+      const key="k:"+f.id; box.append(shFolderHead(f.name||"Presets",its.length,key,null,"",shLooksList)); if(shUI.closed[key]&&!q) return;
+      box.append(el("div",{class:"lg"},its.map(it=>tile(it.id,opTileName(it.name||"Look",f.name),(it.name||"Look"),it,shLookThumb(it.config||it))))); });
+    // an empty list is an invitation: say where looks come from and take the operator there
+    if(!n) box.append(el("div",{class:"sh-empty"},[el("b",{text:"No saved looks yet"}),"Looks you save in Builder show up here as tiles, one tap to put on air. Ready-made seasonal looks (Christmas and more) are in Seasonal packs.",
+      el("div",null,[el("button",{type:"button",class:"btn sm primary",text:"Open Looks & media",title:"Builder's saved looks",onclick:()=>openSection("looks","presets")}),el("button",{type:"button",class:"btn sm",text:"Seasonal packs",title:"Ready-made looks to add",onclick:()=>openSection("looks","packs")})])]));
+    else if(q&&!shown) box.append(el("div",{class:"sh-empty",text:"No look matches \u201c"+shLookQ.trim()+"\u201d."}));
+    shLooksFit(); shLooksMark();
+  }
+  function shLooksFit(){ const box=$("shLooks"), t=box&&box.querySelector(".sh-look"); if(t) box.style.setProperty("--lk",String((t.clientWidth||150)/1920)); }
+  // which tile is on air, and which is waiting on Preview
+  function shLooksMark(){ const box=$("shLooks"); if(!box) return; const air=shLookAir(), on=currentLookId;
+    box.querySelectorAll(".sh-look").forEach(b=>{ const id=b.dataset.look, a=id===air, p=!a&&id===on; b.classList.toggle("live",a); b.classList.toggle("on",p); b.lastChild.textContent=a?"On air":p?"On Preview":""; }); }
+  // the saved looks changed, or another was loaded
+  function showsLooks(){ if(viewMode==="shows"&&$("shLooks")) shLooksList(); }
   const fld=(t,title)=>el("label",{class:"fld",text:t,title:title||""});
   function shSlideEditor(box,p){
     const f=shFind(p,shUI.sel);
@@ -17199,11 +17442,11 @@ if(!isOutput){
     m.append(el("button",{type:"button",class:"btn tiny",text:s.bg?"Change":"Choose",title:"A picture, video or live input under this slide",onclick:(e)=>shMenuAt(e.currentTarget,shBgMenu((v)=>{ shEdit(()=>{ s.bg=v; }); shRenderRight(); shRepaintTile(p,s); },!!s.bg))}));
     box.append(fld("Background","Comes up with this slide on screens that show backgrounds, and stays until another replaces it"),m);
     // transition
-    const own=!!s.tx, tx=normTx(s.tx||p.tx||TX_DEF);
+    const own=!!s.tx, tx=normTx(s.tx||p.tx||shTxDef());
     const txs=el("select",{title:"How this slide comes in","aria-label":"Transition"});
     [["","Same as the presentation"],["own",own?shTxName(tx):"Its own\u2026"]].concat(own?[["edit","Change it\u2026"]]:[]).forEach(([v,t])=>{ const o=el("option",{value:v,text:t}); if((v==="own")===own&&v!=="edit") o.selected=true; txs.append(o); });
     txs.onchange=()=>{ if(txs.value===""){ shEdit(()=>{ s.tx=null; }); shRenderRight(); }
-      else { if(!s.tx) shEdit(()=>{ s.tx=tx; }); shTxPop(txs,tx,(v)=>{ shEdit(()=>{ s.tx=v; },"tx:"+s.id); const o=txs.querySelector('option[value="own"]'); if(o){ o.textContent=shTxName(v); o.selected=true; } }); const o=txs.querySelector('option[value="own"]'); if(o){ o.textContent=shTxName(tx); o.selected=true; } } };
+      else { if(!s.tx) shEdit(()=>{ s.tx=tx; }); const cur=normTx(s.tx); shTxPop(txs,cur,(v)=>{ shEdit(()=>{ s.tx=v; },"tx:"+s.id); const o=txs.querySelector('option[value="own"]'); if(o){ o.textContent=shTxName(v); o.selected=true; } }); const o=txs.querySelector('option[value="own"]'); if(o){ o.textContent=shTxName(cur); o.selected=true; } } };
     box.append(fld("Transition"),txs);
     // layers: a custom slide
     const nl=(s.layers||[]).length, set=(els)=>{ shEdit(()=>{ s.layers=els&&els.length?els:null; }); shRenderRight(); shRepaintTile(p,s); shLiveText(); };
@@ -17215,19 +17458,18 @@ if(!isOutput){
       nl?el("button",{type:"button",class:"btn tiny danger",text:"Remove layers",title:"The slide is its words again, in the theme",onclick:()=>set(null)}):null]);
     box.append(fld("Layers",""),el("p",{class:"hint",text:nl?(shN(nl,"layer")+" of its own. A layer set to Live shows this slide's words."):"Words only, in the theme. Give it layers to make a custom slide."}),lay);
     const nt=el("textarea",{class:"notes",id:"shNotes",placeholder:"For the operator; never on screen",title:"Notes for whoever runs the slides"}); nt.value=s.notes;
-    nt.oninput=()=>shEdit(()=>{ s.notes=nt.value; },"notes:"+s.id);
+    nt.oninput=()=>{ shEdit(()=>{ s.notes=nt.value; },"notes:"+s.id); if(shUI.view==="table") shRepaintTile(p,s); else shStale(p); };
     box.append(fld("Notes"),nt);
     const sk=el("input",{type:"checkbox"}); sk.checked=!!s.off; sk.onchange=()=>{ shEdit(()=>{ s.off=sk.checked; }); shRepaintTile(p,s); shPaintLive(); };
     box.append(el("label",{class:"sh-tg",title:"A skipped slide stays here but the arrow keys pass it"},[sk,"Skip this slide"]));
   }
   // every tile of a slide (a chorus sung twice is there twice), redrawn in place
   function shRepaintTile(p,s){
-    const g=$("shGrid"); if(!g||p.id!==shUI.pres) return; const th=shTheme(p.theme)||{}, tag=shTag(s);
-    g.querySelectorAll('.sh-tile[data-slide="'+s.id+'"]').forEach(t=>{
-      const n=t.querySelector(".sh-th"); if(n) n.replaceWith(shThumb(s,th));
-      t.classList.toggle("off",!!s.off);
-      const lb=t.querySelector(".ft .lb"); if(lb) lb.textContent=s.label;
-      let tg=t.querySelector(".tag"); if(tag){ if(!tg){ tg=el("span",{class:"tag"}); t.append(tg); } tg.textContent=tag; } else if(tg) tg.remove(); });
+    const th=shTheme(p.theme)||{};
+    shSecs.forEach(x=>{ if(x.p!==p) return; const seq=showSeq(p,x.arr);
+      x.el.querySelectorAll('.sh-tile[data-slide="'+s.id+'"]').forEach(t=>{ const e=seq[+t.dataset.idx]; if(!e||e.s!==s) return;
+        const n=shTile(x,e,th); ["sel","live","next","pend"].forEach(c=>n.classList.toggle(c,t.classList.contains(c))); t.replaceWith(n); });
+      x.sig=""; });                                      // drawn afresh the next time the page is
     shRenderNext();
   }
   /* The slide on air follows an edit to its words or its layers, with no transition, so the
@@ -17251,15 +17493,15 @@ if(!isOutput){
   }
   function shPresEditor(box,p){
     const nm=el("input",{type:"text",id:"shPName",value:p.name,title:"The presentation's name"});
-    nm.oninput=()=>{ shEdit(()=>{ p.name=nm.value.slice(0,160)||"Untitled"; },"name:"+p.id); const t=document.querySelector("#shBar .sh-title"); if(t) t.textContent=p.name; };
+    nm.oninput=()=>{ shEdit(()=>{ p.name=nm.value.slice(0,160)||"Untitled"; },"name:"+p.id); shSecs.forEach(s=>{ if(s.p===p){ const t=s.el.querySelector(".sh-title"); if(t) t.textContent=p.name; } }); shStale(p); };
     nm.onchange=()=>shRenderList();
     box.append(fld("Name"),nm);
     const pick=(title,opts,cur,set)=>{ const s=el("select",{title}); opts.forEach(([v,t])=>{ const o=el("option",{value:v,text:t}); if(cur===v) o.selected=true; s.append(o); }); s.onchange=()=>set(s.value); return s; };
-    const ks=pick("What kind of presentation this is",SH_KINDS,p.kind,(v)=>{ shEdit(()=>{ p.kind=v; }); shRenderList(); shRenderRight(); });
+    const ks=pick("What kind of presentation this is",SH_KINDS,p.kind,(v)=>{ shEdit(()=>{ p.kind=v; }); shRenderList(); shRenderGrid(); shRenderRight(); });
     const fs=pick("The library folder it is in",[["","Not in a folder"]].concat(shFolders("library").map(f=>[f.id,f.name])),p.folder,(v)=>{ shEdit(()=>{ p.folder=v; }); shRenderList(); });
     box.append(el("div",{class:"row2"},[el("div",null,[fld("Kind"),ks]),el("div",null,[fld("Folder"),fs])]));
-    const txb=el("button",{type:"button",class:"sh-chip",title:"How its slides change from one to the next"},[el("span",{text:shTxName(p.tx||TX_DEF)})]);
-    txb.onclick=()=>shTxPop(txb,p.tx||TX_DEF,(v)=>{ shEdit(()=>{ p.tx=v; },"tx:"+p.id); shRenderBar(); txb.firstChild.textContent=shTxName(v); });
+    const txb=el("button",{type:"button",class:"sh-chip",title:"How its slides change from one to the next"},[el("span",{text:shTxName(p.tx||shTxDef())})]);
+    txb.onclick=()=>shTxPop(txb,p.tx||shTxDef(),(v)=>{ shEdit(()=>{ p.tx=v; },"tx:"+p.id); shRenderGrid(); txb.firstChild.textContent=shTxName(v); });
     const ths=pick("The theme its slides are drawn in on full-screen screens",[["","Default theme"]].concat(shDoc.themes.map(x=>[x.id,x.name])).concat([["+edit","Edit themes\u2026"]]),shTheme(p.theme)?p.theme:"",(v)=>{ if(v==="+edit"){ ths.value=p.theme; shThemesDialog(p.theme); return; } shEdit(()=>{ p.theme=v; }); shRender(); });
     box.append(el("div",{class:"row2"},[el("div",null,[fld("Theme"),ths]),el("div",null,[fld("Transition"),txb])]));
     // arrangements
@@ -17400,7 +17642,7 @@ if(!isOutput){
   function shFromLyrics(r){ const arrs=r.arrangement?[{id:shId("a"),name:"Song order",order:r.arrangement}]:[];
     return {groups:r.groups,arrs,arr:arrs[0]?arrs[0].id:"",copyright:[r.author,r.copyright].filter(Boolean).join("\n")}; }
   const shLyricName=(r)=>r.title||((r.groups[0]&&r.groups[0].slides[0]&&r.groups[0].slides[0].text)||"").split("\n")[0].replace(/[,;:.]+$/,"").slice(0,80);
-  function shLyricsDialog(into){
+  function shLyricsDialog(into,list){
     const nm=el("input",{type:"text",placeholder:"Song title",value:into?into.name:"",title:"The song's name in the library. Left empty, it is the title found in the words, or their first line."});
     const ta=el("textarea",{class:"lyr",title:"Paste or type the lyrics. A blank line starts a new slide; a heading such as Chorus or [Verse 2] starts a group.",placeholder:"Verse 1\nAmazing grace, how sweet the sound\nThat saved a wretch like me\n\nChorus\n…\n\nA blank line starts a new slide. A line like [Chorus], Chorus: or Verse 2 starts a group; when a group comes round again it plays again."});
     const per=el("select",{title:"Split long stanzas into slides of this many lines"});
@@ -17423,8 +17665,8 @@ if(!isOutput){
         const r=parseLyrics(ta.value,{linesPer:+per.value}); if(!r.groups.length){ ta.focus(); return; }
         const L=shFromLyrics(r); dlg.close();
         if(into){ shEdit(()=>{ into.groups=L.groups.map(normGroup); into.arrs=L.arrs; into.arr=L.arr; if(L.copyright) into.copyright=L.copyright; into.kind=kind.value; if(nm.value.trim()) into.name=nm.value.trim().slice(0,160); });
-          shUI.sel=""; shOpen(into.id); shToast("Replaced the slides of \u201c"+into.name+"\u201d.",{undo:true}); }
-        else { const p=normPres(Object.assign({name:nm.value.trim()||shLyricName(r)||"Untitled song",kind:kind.value},L)); p.updated=Date.now(); shAddPres(p); } },"primary"]],{wide:true,note:"Nothing changes until you press "+(into?"Replace":"Make")+"."});
+          shUI.sel=""; shOpen(into.id,into.id===shUI.pres?shOpenCtx():null); shToast("Replaced the slides of \u201c"+into.name+"\u201d.",{undo:true}); }
+        else { const p=normPres(Object.assign({name:nm.value.trim()||shLyricName(r)||"Untitled song",kind:kind.value},L)); p.updated=Date.now(); shAddPres(p,null,list); } },"primary"]],{wide:true,note:"Nothing changes until you press "+(into?"Replace":"Make")+"."});
     paint(); setTimeout(()=>ta.focus(),0);
   }
   function shImportTxt(){
@@ -17790,9 +18032,10 @@ if(!isOutput){
     if(inList) t.blur();
     const typing=tag==="textarea"||(tag==="select"&&!inList)||(t&&t.isContentEditable)||
       (tag==="input"&&!/^(range|checkbox|radio|color|button|submit|reset|file)$/i.test(String(t.type||"")));
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&String(e.key||"").toLowerCase()==="f"){ e.preventDefault(); e.stopPropagation(); shQuickOpen(); return; }
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&!typing){ const k=String(e.key||"").toLowerCase();
       if(k==="z"||(k==="y"&&!e.shiftKey)){ e.preventDefault(); e.stopPropagation(); shUndo(!(k==="z"&&!e.shiftKey)); return; } }
-    if(typing&&e.key==="Escape"&&shRoot&&shRoot.contains(t)){ e.preventDefault(); e.stopPropagation(); if(t.id==="shSearch"&&t.value){ t.value=""; shUI.q=""; shRenderList(); } else t.blur(); return; }      // back to the slides
+    if(typing&&e.key==="Escape"&&shRoot&&shRoot.contains(t)){ e.preventDefault(); e.stopPropagation(); if(t.id==="shSearch"&&t.value){ shClearQ(); shRenderItems(); } else if(t.id==="shLookQ"&&t.value){ t.value=shLookQ=""; shLooksList(); } else t.blur(); return; }      // back to the slides
     if(typing||e.ctrlKey||e.metaKey||e.altKey||e.repeat&&e.key!=="ArrowRight"&&e.key!=="ArrowLeft") return;
     const k=e.key;
     if(k==="ArrowRight"||k==="ArrowDown"||k===" "||k==="PageDown"){ e.preventDefault(); e.stopPropagation(); shStep(1); return; }
@@ -17804,7 +18047,7 @@ if(!isOutput){
 
   /* ---- for the tests and for checking on a PC from the devtools console ---- */
   window.ltShows={doc:()=>JSON.parse(JSON.stringify(shDoc)),set:(d)=>{ shReplace(normShows(d)); shSave(); shRender(); },
-    open:(id,o)=>shOpen(id,o),go:(pid,idx,o)=>shGo(pid,idx,o),step:(d)=>shStep(d),clear:(k)=>shClear(k),key:(k)=>shJumpKey(k),bg:(m)=>shSendBg(m),
+    open:(id,o)=>shOpen(id,o),go:(pid,idx,o)=>shGo(pid,idx,o),step:(d)=>shStep(d),clear:(k)=>shClear(k),key:(k)=>shJumpKey(k),bg:(m)=>shSendBg(m),picked:(m)=>shUseBg(normMedia(m)),
     live:()=>Object.assign({},shLive,{src:shMux.src(),pend:shLive.pend?Object.assign({},shLive.pend):null}),state:()=>shLive.last,ui:()=>JSON.parse(JSON.stringify(shUI)),
     undo:()=>shUndo(false),redo:()=>shUndo(true),render:()=>shRender(),take:()=>showsOnTake(),src:()=>shMux.src(),
     importPP:(o)=>shPPCatalog().then(cat=>cat?shPPImport(Object.assign({cat,pres:[].concat(...cat.libs.map(l=>l.items.map(x=>x.uuid))),playlists:cat.playlists.map(x=>x.uuid),themes:cat.themes.map(x=>x.uuid),messages:cat.messages.map(x=>x.uuid),groups:true},o||{})):null),

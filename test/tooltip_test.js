@@ -130,15 +130,14 @@ const clickText = (sel, re) => { const b = [...D.querySelectorAll(sel)].find(x =
   ok('a menu item is matched by its id', dup && /copy of this layer/.test(dup.getAttribute('title')), dup && dup.getAttribute('title'));
   ev(D, 'keydown'); D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await settle();
 
-  /* ---- the operator views */
+  /* ---- Shows, on each of its tabs */
   const b3 = missing.size;
-  for (const v of ['showcaller', 'simple']) {
-    const b = D.querySelector('#viewSwitch button[data-view="' + v + '"]'); if (b) b.click(); await settle();
-    note(v, untipped());
-  }
+  { const b = D.querySelector('#viewSwitch button[data-view="shows"]'); if (b) b.click(); await settle();
+    const tabs = () => [...D.querySelectorAll('#shInsp > .seg button')]; ok('Shows has its three tabs', tabs().map(x => x.textContent).join() === 'Slide,Presentation,Looks', tabs().map(x => x.textContent).join());
+    for (let i = 0; i < 3; i++) { if (tabs()[i]) tabs()[i].click(); await settle(); note('shows ' + i, untipped()); } }
   const vb = D.querySelector('#viewSwitch button[data-view="builder"]');
-  ok('the operator views: each control has a tip', missing.size === b3, [...missing].slice(b3).map(([k]) => k).join(' | '));
-  ok('a view button says what the view is for', /volunteer/.test(D.querySelector('#viewSwitch button[data-view="simple"]').getAttribute('title') || ''));
+  ok('Shows: each control has a tip', missing.size === b3, [...missing].slice(b3).map(([k]) => k).join(' | '));
+  ok('a view button says what the view is for', /songs/i.test(D.querySelector('#viewSwitch button[data-view="shows"]').getAttribute('title') || ''));
   if (vb) vb.click(); await settle();
 
   /* ---- nothing fell back to the plain words */
@@ -172,7 +171,7 @@ const clickText = (sel, re) => { const b = [...D.querySelectorAll(sel)].find(x =
   ok('a control added later gets its tip', /Empties the list of earlier verses/.test(fresh.getAttribute('title') || ''), fresh.getAttribute('title'));
 
   /* ---- the bubble */
-  const target = D.querySelector('#viewSwitch button[data-view="showcaller"]');
+  const target = D.querySelector('#viewSwitch button[data-view="shows"]');
   const words = target.getAttribute('title');
   target.dispatchEvent(new W.Event('pointerover', { bubbles: true }));
   ok('pointing at a control parks its title (no second tooltip from the browser)', !target.hasAttribute('title') && target.getAttribute('data-tipx') === words);
@@ -187,7 +186,7 @@ const clickText = (sel, re) => { const b = [...D.querySelectorAll(sel)].find(x =
   target.dispatchEvent(new W.Event('pointerover', { bubbles: true })); await sleep(450);
   D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'a', bubbles: true }));
   ok('a key hides it', !tip.classList.contains('on') && target.getAttribute('title') === words);
-  const quick = D.querySelector('#viewSwitch button[data-view="simple"]');
+  const quick = D.querySelector('#viewSwitch button[data-view="builder"]');
   quick.dispatchEvent(new W.Event('pointerover', { bubbles: true })); await sleep(120);
   quick.dispatchEvent(new W.Event('pointerout', { bubbles: true })); await sleep(400);
   ok('passing over a control quickly shows nothing', !tip.classList.contains('on') && !!quick.getAttribute('title'));
