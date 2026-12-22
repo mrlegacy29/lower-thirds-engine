@@ -35,6 +35,7 @@ function fakePP() {
     if (/\/pp\?target=/.test(url)) {
       if (/\/v1\/clear\/layer\//.test(t)) s.clears.push(t.replace(/^.*\/v1\/clear\/layer\//, ''));
       if (s.down) return Promise.reject(new Error('ProPresenter is not answering'));
+      if (s.hang) return new Promise((_, rej) => opts && opts.signal && opts.signal.addEventListener('abort', () => { s.aborted = (s.aborted || 0) + 1; const e = new Error('aborted'); e.name = 'AbortError'; rej(e); }));   // takes the connection, never replies
       // ProPresenter really clears; as measured on PP 21.2, the presentation goes too (see isListClear)
       if (/\/v1\/clear\/layer\/slide/.test(t)) { s.text = ''; s.slide = false; s.pres = false; }
       if (/\/v1\/clear\/layer\//.test(t)) return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) });
@@ -60,6 +61,11 @@ function fakeDesktop(opts) {
   d.api = { isDesktop: true, appInfo: () => Promise.resolve({}), onUpdate() {}, checkForUpdates() {}, installUpdate() {},
     clearKey: key('clearKey'), clearAllKey: key('clearAllKey') };
   if (!(opts && opts.oldShell)) d.api.clearSlideKey = key('clearSlideKey', opts && opts.taken);
+  if (opts && opts.pass) {
+    d.passed = []; d.pass = Object.assign({ supported: true, trusted: true, mac: false }, opts.pass);
+    d.api.passKey = { send: (k) => { d.passed.push(k); return Promise.resolve(d.here ? { ok: false, why: 'here' } : d.pass.trusted ? { ok: true } : { ok: false, why: 'again' }); },
+      status: () => Promise.resolve(Object.assign({}, d.pass)), ask: () => { d.asked = (d.asked || 0) + 1; d.pass.trusted = true; return Promise.resolve(Object.assign({}, d.pass)); } };
+  }
   return d;
 }
 const stub = (w, pp, sse, desk) => {
@@ -86,13 +92,16 @@ const ROMANS = 'Romans 8:28\nAnd we know that all things work together.';
     const code = src.slice(a, src.indexOf('\n', b));
     const reg = new Map(), sent = [], handles = {};
     const globalShortcut = { register(k, fn) { if (k === 'F9' || reg.has(k)) return false; reg.set(k, fn); return true; }, unregister(k) { reg.delete(k); } };
-    new Function('globalShortcut', 'ipcMain', 'win', code)(globalShortcut, { handle: (ch, fn) => { handles[ch] = fn; } },
-      { isDestroyed: () => false, webContents: { send: (ch) => sent.push(ch) } });
+    let front = false; const infos = [];
+    new Function('globalShortcut', 'ipcMain', 'win', 'pressedHere', code)(globalShortcut, { handle: (ch, fn) => { handles[ch] = fn; } },
+      { isDestroyed: () => false, webContents: { send: (ch, i) => { sent.push(ch); infos.push(i); } } }, () => front);
     const set = (k) => handles['clearslidekey:set'](null, k);
     let r = set('F2');
     ok('main: F2 is taken system-wide', r.registered === true && r.key === 'F2' && reg.has('F2'));
     reg.get('F2')();
     ok('main: pressing it tells the console (lt:clear-slide), not Clear All', sent.join() === 'lt:clear-slide');
+    front = true; reg.get('F2')();
+    ok('main: it says whether the app itself was in front', infos[0].here === false && infos[1].here === true);
     ok('main: get says which key', JSON.stringify(handles['clearslidekey:get']()) === '{"key":"F2","registered":true}');
     r = set('F8');
     ok('main: another key moves it (F2 given back)', r.registered && reg.has('F8') && !reg.has('F2'));
@@ -100,7 +109,7 @@ const ROMANS = 'Romans 8:28\nAnd we know that all things work together.';
     ok('main: a key another app holds is reported, not faked', r.registered === false && r.ok === false && !reg.has('F8'));
     r = set(null);
     ok('main: off gives the key back', r.registered === false && reg.size === 0);
-    ok('main: F1 and F2 send different messages', /send\("lt:clear-all"\)/.test(src) && /send\("lt:clear-slide"\)/.test(src));
+    ok('main: F1 and F2 send different messages', /send\("lt:clear-all",/.test(src) && /send\("lt:clear-slide",/.test(src));
     ok('main: every system-wide key is released at quit', /will-quit[\s\S]{0,80}globalShortcut\.unregisterAll/.test(src));
   }
 
@@ -117,7 +126,60 @@ const ROMANS = 'Romans 8:28\nAnd we know that all things work together.';
     let fired = 0; api.clearSlideKey.onFire(() => fired++);
     handlers['lt:clear-slide'] && handlers['lt:clear-slide']();
     ok('preload: lt:clear-slide reaches the console', fired === 1);
+    let got = null; api.clearSlideKey.onFire((i) => { got = i; }); handlers['lt:clear-slide'](null, { here: true });
+    ok('preload: ...with where it was pressed', !!got && got.here === true);
+    await api.passKey.send('F2'); await api.passKey.status(); await api.passKey.ask();
+    ok('preload: passKey send / status / ask', invoked.includes('passkey:send:F2') && invoked.some(x => /^passkey:status/.test(x)) && invoked.some(x => /^passkey:ask/.test(x)));
     dom.window.close();
+  }
+
+  /* ============================================ 2b) keypass.js: the key handed on */
+  {
+    const kp = require('../keypass');
+    const rig = (o) => {
+      const r = { log: [], reg: new Map(), front: false, trust: true, asked: 0, off: false, waits: [], lost: [], fired: 0 };
+      const fire = () => r.fired++;
+      r.reg.set('F2', fire); r.reg.set('F1', fire);
+      r.k = kp.createKeyPass(Object.assign({
+        platform: 'win32', focused: () => r.front, lost: (a) => r.lost.push(a),
+        trusted: (ask) => { if (ask) r.asked++; return r.trust; },
+        keys: () => r.off ? [{ accel: 'F1', fire }] : [{ accel: 'F1', fire }, { accel: 'F2', fire }],
+        globalShortcut: { register: (a, f) => { if (r.taken) return false; r.log.push('on ' + a); r.reg.set(a, f); return true; }, unregister: (a) => { r.log.push('off ' + a); r.reg.delete(a); }, isRegistered: (a) => r.reg.has(a) },
+        run: (c) => { r.log.push('press' + (r.reg.has('F2') ? ' (still held!)' : '')); r.cmd = c; return r.fail ? Promise.reject(new Error('no')) : Promise.resolve(''); },
+        wait: (ms) => new Promise(res => r.waits.push({ ms, res })),
+      }, o || {}));
+      return r;
+    };
+    let r = rig(), pr = r.k.send('F2'); await sleep(5);
+    ok('hand on: lets go of F2, presses it, and only then takes it back', r.log.join() === 'off F2,press' && !r.reg.has('F2') && r.reg.has('F1'));
+    r.waits[0].res(); let a = await pr;
+    ok('...and holds it again afterwards', a.ok === true && r.log.join() === 'off F2,press,on F2' && r.reg.has('F2'));
+    r = rig(); r.front = true; a = await r.k.send('F2');
+    ok('the app itself in front: nothing pressed, the key kept', a.why === 'here' && r.log.length === 0);
+    r = rig({ platform: 'darwin' }); r.trust = false; a = await r.k.send('F2');
+    ok('a Mac that has not allowed it: presses nothing, lets go so a second press reaches ProPresenter', a.why === 'again' && r.log.join() === 'off F2' && r.waits[0].ms === kp.LET_GO_MS && r.asked === 0);
+    ok('...a second hand-on meanwhile is refused', (await r.k.send('F1')).why === 'busy');
+    r.waits[0].res(); await sleep(5);
+    ok('...and takes the key back after a moment', r.reg.has('F2'));
+    r = rig(); r.fail = true; a = await r.k.send('F2');
+    ok('sending fails: the same second-press way out', a.why === 'again' && !r.reg.has('F2')); r.waits[0].res(); await sleep(5);
+    ok('...key back', r.reg.has('F2'));
+    r = rig({ platform: 'darwin' }); r.trust = false; await r.k.send('F2'); r.off = true; r.waits[0].res(); await sleep(5);
+    ok('F2 switched off in Setup meanwhile: not taken back', !r.reg.has('F2'));
+    r = rig(); pr = r.k.send('F2'); await sleep(5); r.taken = true; r.waits[0].res(); await pr;
+    ok('another app took it meanwhile: reported', r.lost.join() === 'F2');
+    ok('only F1 and F2 can be handed on', (await rig().k.send('F5')).why === 'key' && kp.passCommand('Enter', 'darwin') === null);
+    r = rig({ platform: 'darwin' }); r.trust = false;
+    ok('status, and asking macOS', JSON.stringify(r.k.status()) === '{"supported":true,"trusted":false,"mac":true}' && r.asked === 0 && (r.k.ask(), r.asked === 1));
+    const mac = kp.passCommand('F2', 'darwin'), winc = kp.passCommand('F1', 'win32');
+    ok('Mac: osascript presses key 120, down then up', mac.cmd === '/usr/bin/osascript' && /\$\(\),120,d/.test(mac.args.join(' ')) && /CGEventPost/.test(mac.args.join(' ')));
+    ok('Windows: PowerShell sends {F1}', /powershell\.exe$/.test(winc.cmd) && /SendKeys\('\{F1\}'\)/.test(winc.args.join(' ')));
+    if (process.platform === 'win32' || process.platform === 'darwin') {
+      let out = ''; try { out = await new Promise((res, rej) => require('child_process').execFile(kp.passCommand('F2', process.platform, true).cmd, kp.passCommand('F2', process.platform, true).args, { timeout: 30000 }, (e, o) => e ? rej(e) : res(String(o).trim()))); } catch (e) { out = 'threw ' + e.message; }
+      ok('this system can run it for real (nothing pressed)', out === (process.platform === 'darwin' ? '120,120' : 'F2'), out);
+    }
+    const pkg = require('../package.json'), hot = require('../hotupdate');
+    ok('keypass.js is packaged, and a shell file', pkg.build.files.includes('keypass.js') && hot.SHELL_FILES.includes('keypass.js'));
   }
 
   /* ============================================ 3) the console */
@@ -204,6 +266,49 @@ const ROMANS = 'Romans 8:28\nAnd we know that all things work together.';
     ok('setup: a verse and a list again', /And we know/.test(pg()) && pgList().length > 0);
     desk.fire.clearAllKey(); await sleep(400);
     ok('F1 (app key): verse and list both off', !/And we know/.test(pg()) && pgList().length === 0);
+    W.close();
+  }
+
+  /* ============================================ 3b) F2 / F1 clear ProPresenter too while it isn't answering */
+  // "that F2 key needs to work for both when I click it in ProPresenter"
+  for (const mac of [false, true]) {
+    const who = mac ? 'Mac, not allowed yet: ' : 'handed on: ';
+    const pp = fakePP(), desk = fakeDesktop({ pass: { trusted: !mac, mac } });
+    const dom = new JSDOM(html, { url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
+      beforeParse(w) { w.LT_PP_HOME = null; stub(w, pp, null, desk); } });
+    const W = dom.window, D = W.document, cap = () => D.querySelector('.tb-cap').textContent, pg = () => onAirText(D, W, '#pg-scaler');
+    const click = (n) => n.dispatchEvent(new W.MouseEvent('click', { bubbles: true })), bar = () => D.getElementById('ppAlert').textContent;
+    await sleep(300);
+    const ip = D.querySelector('input[placeholder="192.168.1.100"]'); ip.value = '127.0.0.1'; ip.dispatchEvent(new W.Event('input', { bubbles: true }));
+    click([...D.querySelectorAll('.secbody button')].find(b => /Connect/.test(b.textContent)));
+    pp.show(JOHN); await sleep(450);
+    // answering: asked through its API, the key not handed on
+    desk.fire.clearSlideKey({ here: false }); await sleep(250);
+    ok(who + 'ProPresenter answering: cleared by request, no key sent', pp.clears.join() === 'slide' && desk.passed.length === 0 && pp.text === '');
+    pp.show(PSALM); await sleep(450);
+    // goes quiet mid-service: takes the connection, never replies
+    pp.hang = true; const n = pp.clears.length;
+    desk.fire.clearSlideKey({ here: false }); await sleep(150);
+    ok(who + 'the lower third is down at once, whatever ProPresenter does', !/my shepherd/.test(pg()));
+    await sleep(1300);
+    ok(who + 'no reply in time: the request is dropped, then the key', pp.clears.length === n + 1 && pp.aborted >= 1 && desk.passed.join() === 'F2', desk.passed.join());
+    await sleep(5200);                        // the poll has noticed, and the alert is up
+    ok(who + 'the alert says what the keys do now', (mac ? /Press the key twice to clear ProPresenter's own screen too/ : /from anywhere, here and in ProPresenter/).test(bar()) && /Clear buttons clicked in ProPresenter can't be seen/.test(bar()), bar());
+    const n2 = pp.clears.length;
+    desk.fire.clearSlideKey({ here: false }); await sleep(120);
+    ok(who + 'known not to be answering: the key goes straight on, no request to land late', desk.passed.join() === 'F2,F2' && pp.clears.length === n2);
+    ok(who + 'the caption says so', (mac ? /press F2 again now/ : /F2 handed on to ProPresenter/).test(cap()), cap());
+    desk.fire.clearAllKey({ here: false }); await sleep(120);
+    ok(who + 'F1 the same', desk.passed.join() === 'F2,F2,F1' && pp.clears.length === n2 && (mac ? /press F1 again now/ : /F1 handed on to ProPresenter/).test(cap()), cap());
+    D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'F2', bubbles: true })); await sleep(60);
+    ok(who + "this page's own F2 hands nothing on", desk.passed.length === 3);
+    const st = D.getElementById('passKeyStat'), ask = D.getElementById('passKeyAsk');
+    ok(who + 'Setup says how it stands', !!st && (mac ? /press the key twice/ : /it still gets the key/).test(st.textContent) && !!ask === mac);
+    ok(who + 'the computer status says why, without the address', /took the connection, no reply/.test(W.ltCompStatus().why) && !/127\.0/.test(W.ltCompStatus().why), W.ltCompStatus().why);
+    if (mac) { click(ask); await sleep(60);
+      ok(who + 'Allow asks macOS, then one press does both', desk.asked === 1 && /it still gets the key/.test(D.getElementById('passKeyStat').textContent) && !D.getElementById('passKeyAsk') && /here and in ProPresenter/.test(bar())); }
+    pp.hang = false; await sleep(3900);
+    ok(who + 'answering again: the reason clears', W.ltCompStatus().why === '');
     W.close();
   }
 

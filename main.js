@@ -12,7 +12,7 @@
      (macupdate.js).
    ========================================================================== */
 
-const { app, BrowserWindow, Menu, dialog, shell, ipcMain, globalShortcut } = require("electron");
+const { app, BrowserWindow, Menu, dialog, shell, ipcMain, globalShortcut, systemPreferences } = require("electron");
 const path = require("path");
 const fs = require("fs");
 // The relay is required in boot(): it is loaded from the hot-update folder when a newer
@@ -417,6 +417,9 @@ ipcMain.handle("clearkey:get", () => ({ key: clearListKey, registered: !!clearLi
    GET /v1/clear/layer/{layer} for every layer — the documented way to do it. Engine,
    ProPresenter and OBS end up in the same state by construction instead of by inference. */
 let clearAllKey = null;
+// here: pressed with one of this app's own windows in front, not in ProPresenter
+const pressedHere = () => { try { return !!BrowserWindow.getFocusedWindow(); } catch (e) { return false; } };
+function fireClearAll() { if (win && !win.isDestroyed()) win.webContents.send("lt:clear-all", { here: pressedHere() }); }
 function setClearAllKey(accel) {
   const next = (typeof accel === "string" && accel.trim()) ? accel.trim() : null;
   if (clearAllKey && clearAllKey !== next) {
@@ -427,7 +430,7 @@ function setClearAllKey(accel) {
   if (clearAllKey === next) return { ok: true, key: next, registered: true };
   let registered = false;
   try { registered = globalShortcut.register(next, () => {
-    if (win && !win.isDestroyed()) win.webContents.send("lt:clear-all");
+    fireClearAll();
   }); } catch (e) { registered = false; }
   clearAllKey = registered ? next : null;
   return { ok: registered, key: next, registered };
@@ -441,8 +444,10 @@ ipcMain.handle("clearallkey:get", () => ({ key: clearAllKey, registered: !!clear
    never shows that: the verse stayed up in OBS while ProPresenter's own screen cleared, and
    F1 (owned above) was the only key that worked. So the app owns F2 the same way. Pressing
    it takes the lower third down here and in OBS at once and keeps the scripture list, and the
-   renderer tells ProPresenter to clear its slide with GET /v1/clear/layer/slide. */
+   renderer tells ProPresenter to clear its slide with GET /v1/clear/layer/slide. When
+   ProPresenter isn't answering, the key itself is handed on to it (keypass.js). */
 let clearSlideKey = null;
+function fireClearSlide() { if (win && !win.isDestroyed()) win.webContents.send("lt:clear-slide", { here: pressedHere() }); }
 function setClearSlideKey(accel) {
   const next = (typeof accel === "string" && accel.trim()) ? accel.trim() : null;
   if (clearSlideKey && clearSlideKey !== next) {
@@ -453,13 +458,28 @@ function setClearSlideKey(accel) {
   if (clearSlideKey === next) return { ok: true, key: next, registered: true };
   let registered = false;
   try { registered = globalShortcut.register(next, () => {
-    if (win && !win.isDestroyed()) win.webContents.send("lt:clear-slide");
+    fireClearSlide();
   }); } catch (e) { registered = false; }
   clearSlideKey = registered ? next : null;
   return { ok: registered, key: next, registered };
 }
 ipcMain.handle("clearslidekey:set", (_e, accel) => setClearSlideKey(accel));
 ipcMain.handle("clearslidekey:get", () => ({ key: clearSlideKey, registered: !!clearSlideKey }));
+
+// F1 / F2 handed on to ProPresenter while it isn't answering (see keypass.js)
+let keyPass = null;
+try {
+  keyPass = require("./keypass").createKeyPass({
+    globalShortcut, focused: pressedHere,
+    keys: () => [{ accel: clearAllKey, fire: fireClearAll }, { accel: clearSlideKey, fire: fireClearSlide }].filter((k) => k.accel),
+    trusted: (ask) => systemPreferences.isTrustedAccessibilityClient(ask),
+    lost: (accel) => { if (clearAllKey === accel) clearAllKey = null; if (clearSlideKey === accel) clearSlideKey = null; },
+  });
+} catch (e) { keyPass = null; }
+const NO_PASS = { supported: false, trusted: false, mac: IS_MAC };
+ipcMain.handle("passkey:send", (_e, key) => (keyPass ? keyPass.send(String(key)) : { ok: false, why: "none" }));
+ipcMain.handle("passkey:status", () => (keyPass ? keyPass.status() : NO_PASS));
+ipcMain.handle("passkey:ask", () => (keyPass ? keyPass.ask() : NO_PASS));
 // Windows keeps system-wide hotkeys alive past quit unless they are released.
 app.on("will-quit", () => { try { globalShortcut.unregisterAll(); } catch (e) {} });
 

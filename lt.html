@@ -1293,7 +1293,8 @@
 <div id="output-root"><div class="scaler" id="out-scaler"></div></div>
 
 <div id="console-root">
-  <!-- One header for every view: the ON AIR sign, the links, the clock and the view switch.
+  <!-- One header for every view: the view switch (top left, beside the name), the ON AIR sign,
+       the links and the clock.
        The view switch used to float over the page (position:fixed) and covered the OBS
        link's Copy and Open buttons. -->
   <header class="apphead">
@@ -1301,6 +1302,12 @@
       <svg class="mark" viewBox="0 0 26 18" aria-hidden="true"><rect x="1" y="1" width="24" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5"/><rect x="4.5" y="10" width="13" height="4.2" rx="1.2" fill="currentColor"/><rect x="4.5" y="6.6" width="7" height="2.2" rx="1.1" fill="currentColor" opacity=".7"/></svg>
       <span class="bn">Lower Thirds Engine</span>
       <span class="dot" id="connDot"></span>
+    </div>
+    <div id="viewSwitch" class="viewswitch" role="tablist" aria-label="View">
+      <button data-view="builder" class="on">Builder</button>
+      <button data-view="showcaller">Showcaller</button>
+      <button data-view="simple">Simple</button>
+      <button data-view="shows" title="Shows: your library of songs, scripture and slides, playlists, and running them live">Shows</button>
     </div>
     <div class="opstatus" id="opStatus">
       <!-- \u2026 and \u2014 are JAVASCRIPT escapes, not HTML ones. Written in markup they
@@ -1315,12 +1322,6 @@
       <div class="relaypill" id="cloudPill" role="button" tabindex="0" title="Cloud sync keeps the presets the same on every PC"><span class="d"></span><span id="cloudTxt">Cloud sync: off</span></div>
     </div>
     <div class="ops-clock" id="opClock">--:--</div>
-    <div id="viewSwitch" class="viewswitch" role="tablist" aria-label="View">
-      <button data-view="builder" class="on">Builder</button>
-      <button data-view="showcaller">Showcaller</button>
-      <button data-view="simple">Simple</button>
-      <button data-view="shows" title="Shows: your library of songs, scripture and slides, playlists, and running them live">Shows</button>
-    </div>
   </header>
 
   <aside class="side">
@@ -2211,8 +2212,9 @@ function ppReachHelp(info,host,port,mac){
     R.lead="Something answered at "+at+", but not ProPresenter's API (HTTP "+info.status+").";
     R.fix="Use the Port from ProPresenter \u2192 Settings \u2192 Network, and check ProPresenter is version 7.9 or newer.";
   } else if(info.timeout&&!tried.length){
-    R.status="No answer"; R.lead="ProPresenter didn't answer at "+at+" in time.";
-    R.fix="If it is opening a big presentation it will connect by itself. Otherwise check the IP and Port.";
+    // the relay reports a connection that fails sooner than this, so something took it and went quiet
+    R.status="No answer"; R.lead="ProPresenter is at "+at+", but it didn't answer in time.";
+    R.fix="If it is opening a big presentation it will connect by itself. Otherwise turn Enable Network off and on again in ProPresenter \u2192 Settings \u2192 Network, or quit ProPresenter and open it again.";
   } else if(has(lan,BLOCK)||(mac&&here&&has(lan,/^ETIMEDOUT$/))){
     if(mac){
       R.status="Blocked by macOS"; R.short="ProPresenter: blocked by macOS";
@@ -7755,6 +7757,7 @@ const TIP_RAW={
   "I pressed F2 (Clear Slide)":"Click after pressing F2 in ProPresenter, so the app learns what Clear Slide looks like on this computer.",
   "Then treat the clear as = Clear Slide — keep the list":"When F1 and F2 can't be told apart, keeps the verse list up.",
   "Then treat the clear as = Clear All — empty the list":"When F1 and F2 can't be told apart, empties the verse list.",
+  "Allow in macOS\u2026":"Asks macOS to let this app press F1 and F2 in ProPresenter for you, so one press clears both even while ProPresenter isn't answering.",
   "Let the app own Clear Slide":"Gives Clear Slide a key of its own in this app: the lower third comes down at once, the verse list stays, and ProPresenter clears its slide.",
   "Let the app own Clear All":"Gives Clear All a key of its own in this app: it clears ProPresenter and empties the verse list together.",
   "Use a dedicated key to clear the scripture list":"Gives emptying the verse list a key of its own, so F1 and F2 never have to decide it.",
@@ -8883,6 +8886,44 @@ if(!isOutput){
       el("div",{class:"row",style:"justify-content:space-between"},[el("span",{class:"fld",text:"Status"}),stat])
     ]);
   }
+  /* HANDING THE KEY ON. The app takes F2 / F1 system-wide, so ProPresenter never hears them:
+     it clears because the app asks it to. While it isn't answering that request goes nowhere,
+     so the key press itself is handed on (main.js -> keypass.js) and ProPresenter clears its
+     own screen as if the app weren't there. A Mac must allow the app to send key presses
+     (Accessibility); until it does, the app lets go of the key for a moment instead, and
+     pressing it a second time reaches ProPresenter. */
+  const PASS_WAIT_MS=1200;                 // how long ProPresenter gets to answer the request first
+  let _passState={supported:false,trusted:false,mac:false};
+  function passApi(){ const d=window.ltDesktop; return d&&d.passKey&&d.passKey.send?d.passKey:null; }
+  function readPassState(ask){
+    const a=passApi(); if(!a) return Promise.resolve();
+    return Promise.resolve(ask?a.ask():a.status()).then(r=>{ if(r) _passState=r;
+      const n=$("passKeyRow"); if(n) paintPassRow(n);
+      try{ paintPPAlert(); }catch(e){} }).catch(()=>{});
+  }
+  // "key": ProPresenter was sent the key; "again": a second press will reach it; "": neither
+  function passKeyOn(key){
+    const a=passApi(); if(!a) return Promise.resolve("");
+    return Promise.resolve(a.send(key)).then(r=>r&&r.ok?"key":(r&&r.why==="again"?"again":"")).catch(()=>"");
+  }
+  /* Clears ProPresenter for a key the app took from it: the documented request, or, when
+     ProPresenter isn't answering, the key itself. Never both at once: a request that got
+     through late would clear the next verse. ask(ms) makes the request and gives up after ms. */
+  function clearPPForKey(key,ask){
+    if(_ppDownAt) return passKeyOn(key).then(r=>r||ask(PASS_WAIT_MS));
+    return ask(PASS_WAIT_MS).then(ok=>ok===true?true:passKeyOn(key).then(r=>r||ok));
+  }
+  function paintPassRow(n){
+    n.textContent="";
+    if(!passApi()) return;
+    const ready=_passState.supported&&_passState.trusted, mac=_passState.mac&&!_passState.trusted;
+    n.append(el("div",{class:"row",style:"justify-content:space-between"},[el("span",{class:"fld",text:"If ProPresenter isn't answering"}),
+      el("b",{id:"passKeyStat",style:"font-family:var(--mono);font-size:11px;color:"+(ready?"var(--ok)":"var(--standby)"),
+        text:ready?"\u25CF it still gets the key":"press the key twice"})]));
+    if(mac) n.append(el("button",{class:"btn sm",id:"passKeyAsk",text:"Allow in macOS\u2026",onclick:()=>readPassState(true)}),
+      el("p",{class:"hint",html:"Lets one press of F1 or F2 clear ProPresenter's own screen too, even while it isn't answering. In <b>System Settings \u2192 Privacy &amp; Security \u2192 Accessibility</b>, turn on Lower Thirds Engine. After a full update of the app, macOS may ask for this again."}));
+  }
+  function passKeyRow(){ const n=el("div",{id:"passKeyRow"}); paintPassRow(n); setTimeout(()=>readPassState(),0); return n; }
   // The keys this app takes system-wide right now, for the ProPresenter alert's wording
   function ownedClearKeys(){
     const k=[];
@@ -9011,15 +9052,21 @@ if(!isOutput){
      running list is emptied here. ProPresenter, the engine and OBS all end up in the same
      state because one actor put them there. */
   const PP_LAYERS=["slide","media","props","messages","announcements","audio","video_input"];
-  function ppClearAll(){
+  // a request that gives up after `ms` (none: the relay's own limit), so a clear can't land late
+  function ppAsk(path,ms){
+    const c=preview.conn, ctl=ms&&typeof AbortController!=="undefined"?new AbortController():null;
+    const t=ctl?setTimeout(()=>{ try{ ctl.abort(); }catch(e){} },ms):null;
+    return fetch(ppUrl(c.host,c.port,path),Object.assign({cache:"no-store"},ctl?{signal:ctl.signal}:{}))
+      .then(r=>!!(r&&r.ok)).catch(()=>false).then(ok=>{ clearTimeout(t); return ok; });
+  }
+  function ppClearAll(ms){
     const c=(preview&&preview.conn)||{};
     if(!c.host) return Promise.resolve(false);
-    return Promise.all(PP_LAYERS.map(l=>
-      fetch(ppUrl(c.host,c.port,"/v1/clear/layer/"+l),{cache:"no-store"}).catch(()=>null)
-    )).then(rs=>rs.some(r=>r&&r.ok)).catch(()=>false);
+    return Promise.all(PP_LAYERS.map(l=>ppAsk("/v1/clear/layer/"+l,ms))).then(rs=>rs.some(Boolean));
   }
   let _clearAllAt=0;
-  function doClearAll(here){
+  // key: the app's own system-wide key was pressed (ProPresenter never heard it)
+  function doClearAll(here,key){
     // one press, one clear: the global key and this page's own F1 can never both act on it
     const now=Date.now(); if(now-_clearAllAt<500) return; _clearAllAt=now;
     if(remote&&here!==true){ compAsk("clearall"); return; }     // another computer's tab: asked of it
@@ -9031,13 +9078,16 @@ if(!isOutput){
     // nothing of ProPresenter's is on air to take down, and passing its clear through the
     // source mux would hand air back to ProPresenter's last slide for a moment.
     manualClearList(true,shAir?undefined:"all");
-    ppClearAll().then(ok=>{ if(!ok) takeNote("Cleared on air \u2014 ProPresenter did not answer, so its own screen may still show the slide"); });
+    (key?clearPPForKey("F1",ppClearAll):ppClearAll()).then(ok=>{
+      if(ok==="key") takeNote("Cleared on air, and F1 handed on to ProPresenter (it isn't answering the app)");
+      else if(ok==="again") takeNote("Cleared on air \u2014 ProPresenter isn't answering: press F1 again now to clear its own screen too");
+      else if(!ok) takeNote("Cleared on air \u2014 ProPresenter did not answer, so its own screen may still show the slide"); });
   }
   // Exposed so the behaviour can be exercised without a global hotkey — the forwarding to
   // ProPresenter IS the mechanism that makes F1 exact, so it has to be testable.
   try{ window.ltClearAll=doClearAll; window.ltClearList=manualClearList; }catch(e){}
   if(window.ltDesktop&&window.ltDesktop.clearAllKey){
-    try{ window.ltDesktop.clearAllKey.onFire(()=>doClearAll(true)); }catch(e){}
+    try{ window.ltDesktop.clearAllKey.onFire(()=>doClearAll(true,true)); }catch(e){}
     applyClearAllKey();
   }
   /* F2 = Clear Slide, and F1 = Clear All, as in ProPresenter, with THIS window in front.
@@ -9050,20 +9100,25 @@ if(!isOutput){
      reaches this page, and doClearAll ignores a second call within half a second anyway. */
   // ONE request, never retried: a retry that lands after ProPresenter has come back and the
   // operator has put up the next verse would clear THAT verse from ProPresenter's screens.
-  function ppClearSlide(){
+  function ppClearSlide(ms){
     const c=(preview&&preview.conn)||{};
     if(!c.host) return Promise.resolve(null);
-    return fetch(ppUrl(c.host,c.port,"/v1/clear/layer/slide"),{cache:"no-store"})
-      .then(r=>!!(r&&r.ok)).catch(()=>false);
+    return ppAsk("/v1/clear/layer/slide",ms);
   }
-  function doClearSlide(here){
+  // key: the app's own system-wide key (ProPresenter never heard it); away: pressed with
+  // another program in front, ProPresenter most of all
+  function doClearSlide(here,key,away){
     if(remote&&here!==true) return compAsk("clear").then(r=>!!(r&&r.ok!==false));   // another computer's tab: asked of it
     // A Shows slide on air is this engine's own: F2 takes it down here and leaves
     // ProPresenter alone (its slide is not the one on screen)
-    if(showsOwnsAir()&&!remote){ shClear("slide"); takeNote("Clear Slide (F2): the Shows slide is down"); return Promise.resolve(true); }
+    // ... unless the key was pressed in ProPresenter itself, which must clear as it always did
+    if(showsOwnsAir()&&!remote){ shClear("slide"); takeNote("Clear Slide (F2): the Shows slide is down");
+      return key&&away?clearPPForKey("F2",ppClearSlide).then(()=>true):Promise.resolve(true); }
     takeDownLive("slide");                                   // off air now, whatever ProPresenter does
     takeNote("Clear Slide (F2): taken down on air and sent to ProPresenter");
-    return ppClearSlide().then(ok=>{
+    return (key?clearPPForKey("F2",ppClearSlide):ppClearSlide()).then(ok=>{
+      if(ok==="key"){ takeNote("Clear Slide (F2): taken down on air, and F2 handed on to ProPresenter (it isn't answering the app)"); return true; }
+      if(ok==="again"){ takeNote("F2: taken down on air \u2014 ProPresenter isn't answering: press F2 again now to clear its own screen too"); return false; }
       if(ok===null) takeNote("F2: taken down on air \u2014 no ProPresenter address yet, add it in Setup");
       else if(!ok) takeNote("F2: taken down on air \u2014 ProPresenter did not answer, so its own screen may still show the slide");
       return ok; });
@@ -9072,17 +9127,19 @@ if(!isOutput){
   // One press, one clear: a press heard by both the app's own F2 (system-wide) and this
   // page's F2 within half a second acts once. Two presses on the same path are two presses.
   let _clearSlideAt=0, _clearSlideBy="";
-  function keyClearSlide(by,here){
+  function keyClearSlide(by,here,away){
     const now=Date.now();
     if(now-_clearSlideAt<500&&_clearSlideBy&&_clearSlideBy!==by) return;
     _clearSlideAt=now; _clearSlideBy=by;
-    doClearSlide(here);
+    doClearSlide(here,by==="app",away);
   }
   // F2 wherever it is pressed (ProPresenter in front, most of all): this computer's own clear
   if(window.ltDesktop&&window.ltDesktop.clearSlideKey){
-    try{ window.ltDesktop.clearSlideKey.onFire(()=>keyClearSlide("app",true)); }catch(e){}
+    try{ window.ltDesktop.clearSlideKey.onFire((i)=>keyClearSlide("app",true,!(i&&i.here))); }catch(e){}
     applyClearSlideKey();
   }
+  readPassState();
+  if(passApi()) window.addEventListener("focus",()=>readPassState());   // back from System Settings
   document.addEventListener("keydown",(e)=>{
     if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey) return;
     if(e.key==="F2"){ e.preventDefault(); keyClearSlide("page"); return; }
@@ -9171,7 +9228,7 @@ if(!isOutput){
      in ProPresenter can't reach them. Said plainly, under the monitors, after a moment of
      silence (one slow answer is not an outage), with the way to take the slide down here. */
   const PP_ALERT_MS=2500;
-  let _ppDownAt=0, _ppAlertT=null;
+  let _ppDownAt=0, _ppAlertT=null, _ppWhy="";
   function ppReachSeen(ok){
     if(ok){ _ppDownAt=0; }
     else if(!_ppDownAt){ _ppDownAt=Date.now(); clearTimeout(_ppAlertT); _ppAlertT=setTimeout(paintPPAlert,PP_ALERT_MS+50); }
@@ -9189,12 +9246,17 @@ if(!isOutput){
     let own=[]; try{ own=ownedClearKeys(); }catch(e){}
     const ownF2=_clearSlideKeyState.registered;
     const keys=own.join(" and ");
-    const key=down?(up?"up:"+what:"down")+"|"+(ownF2?keys:""):"";
+    // while it isn't answering, the key itself is handed on (or a second press is let through)
+    const pass=!ownF2||!passApi()?"":(_passState.supported&&_passState.trusted?"one":"two");
+    const key=down?(up?"up:"+what:"down")+"|"+(ownF2?keys+pass:""):"";
     if(bar._key===key) return; bar._key=key; bar.textContent="";
     if(!down){ bar.style.display="none"; return; }
     bar.className="obsalert ppalert"+(up?"":" warn");
     bar.append(el("span",{class:"oa-dot"}),el("span",{class:"oa-t"},[el("b",{text:"ProPresenter isn't answering."}),
-      document.createTextNode(ownF2
+      document.createTextNode(pass
+        ?" "+keys+" still take the "+(up?what:"graphics")+" down from anywhere"+(pass==="one"?", here and in ProPresenter."
+            :". Press the key twice to clear ProPresenter's own screen too.")+" Clear buttons clicked in ProPresenter can't be seen until it answers."
+        :ownF2
         ?(up?" The "+what+" on air stays up until you take it down: "+keys+" still do that from anywhere, because this app owns them. ProPresenter's own screen won't clear until it answers."
             :" "+keys+" still take the graphics down from anywhere, because this app owns them, but ProPresenter's own screen won't clear until it answers.")
         :(up?" The "+what+" on air stays up, and F1 or F2 pressed in ProPresenter can't take it down. Take it down here, or press F1 or F2 with this window in front."
@@ -9352,10 +9414,13 @@ if(!isOutput){
     onReach:(ok,info)=>{ const dot=$("connDot"); if(dot)dot.className="dot "+(ok?"ok":"err");
       ppReachSeen(ok);
       // The reason, not just "no response": what the relay saw at each address it tried.
+      if(ok) _ppWhy="";
       const R=ok?null:ppReachHelp(info,preview.conn.host,preview.conn.port,/Mac/.test(String(navigator.platform||navigator.userAgent||"")));
       // Polled every ~100 ms: repaint only on a change, remembered on each element (Setup is
       // built later than the first poll, and rebuilt whenever its panel is).
       const sig=ok?"ok":JSON.stringify(R);
+      // for the computer status: the cause and each code, never the address
+      if(!ok) _ppWhy=(R.status+(info&&info.timeout?" (took the connection, no reply)":"")+": "+((info&&info.tried)||[]).map(t=>(t.loopback?"this computer ":"network ")+t.code).join(", ")+(info&&info.status?" HTTP "+info.status:"")).slice(0,160);
       const st=$("stStatus"); if(st&&st.dataset.sig!==sig){ st.dataset.sig=sig; st.textContent=ok?"Connected":R.status; }
       const hp=$("ppHelp"); if(hp&&hp.dataset.sig!==sig){ hp.dataset.sig=sig; hp.style.display=ok?"none":"";
         hp.textContent="";
@@ -13130,7 +13195,8 @@ if(!isOutput){
 
         el("div",{class:"gh gsub",text:"Clear Slide (F2)"}),
         clearSlideKeyRow(),
-        el("p",{class:"hint",html:"With this on, the app handles F2 itself, wherever you press it: the lower third comes down here and in OBS at once, the scripture list and its earlier verses stay, and ProPresenter is told to clear its slide. It works even while ProPresenter isn't answering, though ProPresenter's own screen then keeps the slide. Turn it off to give F2 back to ProPresenter."}),
+        passKeyRow(),
+        el("p",{class:"hint",html:"With this on, the app handles F2 itself, wherever you press it: the lower third comes down here and in OBS at once, the scripture list and its earlier verses stay, and ProPresenter clears its slide too. Turn it off to give F2 back to ProPresenter."}),
 
         el("div",{class:"gh gsub",text:"Clear scripture list (F5)"}),
         clearKeyRow(),
@@ -14066,7 +14132,7 @@ if(!isOutput){
     const t=(id)=>{ const n=$(id); return n?String(n.textContent||"").trim().slice(0,80):""; };
     const pd=$("opConnDot"), op=$("relayPill");
     return {pp:t("opConnTxt"),ppOk:!!(pd&&/\bok\b/.test(pd.className)),obs:t("relayTxt"),obsOk:!!(op&&/\bon\b/.test(op.className)),
-      slide:t("opSlideTxt"),v:String((window.ltDesktop&&window.ltDesktop.version)||""),
+      why:_ppWhy,slide:t("opSlideTxt"),v:String((window.ltDesktop&&window.ltDesktop.version)||""),
       // how this computer sees ProPresenter's clear keys, and the layer answer it is reading
       clr:!_lastSignals?"":_lastSignals.textMode?"text mode":(_lastSignals.layers&&_lastSignals.layers.slide===true)?"slide ON":(_lastSignals.layers&&_lastSignals.layers.slide===false)?"slide CLEAR":"?",lay:String((_lastSignals&&_lastSignals.raw)||"").slice(0,240)};
   }

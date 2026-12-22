@@ -376,13 +376,22 @@ dropdown) if it should ignore F1/F2 entirely.
 | Key | What happens |
 |---|---|
 | **F1** | Everything off air — scripture list and title included. The app owns this key and clears ProPresenter itself. |
-| **F2** | Everything off air **except** the scripture reference list and event list, which keep their entries and title. |
+| **F2** | Everything off air **except** the scripture reference list and event list, which keep their entries and title. The app owns this key too and clears ProPresenter's slide. |
 | **F5** | Clears the scripture list and its title on demand, from anywhere. |
 
-ProPresenter hears its own keys only while **its** window is in front. Press **F2** with the
-Lower Thirds Engine window in front and the app passes it on to ProPresenter as **Clear
-Slide** (the Take bar says so), so the verse goes on both. **F1** there is the app's Clear
-All. With ProPresenter in front, its keys work as they always have.
+In the desktop app, **F1** and **F2** work the same wherever you press them, in ProPresenter
+or in Lower Thirds Engine: the graphics come down at once, and ProPresenter clears its own
+screen too. Normally the app asks ProPresenter to clear over its network link. While
+ProPresenter **isn't answering** that link, the app hands the key press itself on to
+ProPresenter instead, so one press still clears both.
+
+On a Mac that needs one permission: **Setup → ProPresenter connection → Clear Slide (F2) →
+Allow in macOS…**, then turn on Lower Thirds Engine under **Privacy & Security →
+Accessibility**. Until then, press the key twice while ProPresenter isn't answering: the
+second press reaches ProPresenter. macOS may ask again after a full update of the app.
+
+The app sees a clear made with the mouse in ProPresenter too, but only while ProPresenter is
+answering.
 
 **Why the app owns F1.** Measured against a live ProPresenter 21.2: triggering
 Clear Slide and Clear All produces *byte-identical* status — all seven layer
@@ -407,9 +416,9 @@ the console is coloured:
 - **Blue** is Preview, and whatever you are editing or have selected.
 - **Green** is a link that works (ProPresenter, OBS, Cloud sync).
 
-One bar runs across the top in every view: the ON AIR sign, the ProPresenter link and live
-slide, the **OBS** light, Cloud sync, the clock and the **Builder / Showcaller / Simple**
-switch. The OBS light is the real answer to "is OBS listening?": the app's server counts
+One bar runs across the top in every view: the name, the **Builder / Showcaller / Simple /
+Shows** switch beside it at the top left, the ON AIR sign, the ProPresenter link and live
+slide, the **OBS** light, Cloud sync and the clock. The OBS light is the real answer to "is OBS listening?": the app's server counts
 the outputs connected to it, and each output page says what is showing it (OBS, a browser
 tab, or the app's SDI output), so the light means OBS itself:
 
