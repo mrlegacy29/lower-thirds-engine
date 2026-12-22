@@ -1136,6 +1136,9 @@
   .sh-bib .bk button:hover,.sh-bib .ch button:hover{background:var(--panel3);border-color:var(--line2)} .sh-bib .bk button.on,.sh-bib .ch button.on{background:var(--selbg);border-color:var(--pvline);color:#fff}
   .sh-bib .fh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:0 -14px 6px;padding:8px 14px;background:var(--bg);font-size:13px;border-bottom:1px solid var(--line)} .sh-bib .fh .sp{flex:1} .sh-bib .fh select{width:auto;max-width:170px;height:28px;font-size:12px}
   .sh-bib .hit{display:grid;grid-template-columns:148px minmax(0,1fr);gap:12px;width:100%;padding:8px 10px;border:0;border-radius:7px;background:none;color:var(--ink);font-size:13.5px;line-height:1.45;text-align:left} .sh-bib .hit:hover{background:var(--panel2)} .sh-bib .hit b{font-weight:650;color:var(--pvink)} .sh-bib .hit .tx{color:#CFCFD5} .sh-bib mark{background:rgba(217,185,103,.26);color:#FFE9B5;border-radius:3px;padding:0 1px}
+  .sh-bib .bn{padding:0 14px 8px;font-size:11px;line-height:1.4;color:var(--faint)} .sh-bib .bn a{color:var(--muted)} .sh-bib .bn a:hover{color:var(--ink)}
+  .sh-dlg .bl .bk1{grid-column:1/-1;padding:4px 0 8px 86px;font-size:13px;line-height:1.5} .sh-dlg .bl .bk1 ol{margin:0 0 10px;padding-left:18px} .sh-dlg .bl .bk1 li{margin:3px 0} .sh-dlg .bl .bk1 a{color:#8ab8ff} .sh-dlg .bl .bk1 .r{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .sh-dlg .bl .bk1 input[type=password]{flex:1 1 220px;min-width:0;height:32px} .sh-dlg .bl .bk1 .say{margin-top:8px;color:var(--muted)} .sh-dlg .bl .bk1 .say:empty{display:none} .sh-dlg .bl .bk1 .say.bad{color:#FFC48A} .sh-dlg .bl .bk1 label.pk{display:flex;align-items:flex-start;gap:9px;padding:4px 0} .sh-dlg .bl .bk1 label.pk b{flex:none;min-width:64px;font-weight:650} .sh-dlg .bl .bk1 .pks{max-height:230px;overflow:hidden auto;margin:0 0 10px;border:1px solid var(--line);border-radius:8px;padding:4px 10px} .sh-dlg .bl .bk1 label.pk input{flex:none;margin-top:3px}
+  @container (max-width:760px){ .sh-dlg .bl .bk1{padding-left:0} }
   .sh-dlg .bl{margin-top:4px;max-height:52vh;overflow:hidden auto} .sh-dlg .bl .br{display:grid;grid-template-columns:74px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 6px;border-top:1px solid var(--line);font-size:13.5px} .sh-dlg .bl .bt span,.sh-dlg .bl .bt small{display:block} .sh-dlg .bl .bt small{margin-top:2px;font-size:11.5px;line-height:1.35;color:var(--faint);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden} .sh-dlg .bl .btn{min-width:78px} .sh-dlg .hint.bad{color:#FFC48A}
   @container (max-width:760px){ .sh-bib .bo span,.sh-bib .bi{display:none} .sh-bib .b1{gap:6px;padding-left:10px} .sh-bib .b1 select{flex-basis:92px} .sh-bib #shBibB{flex-basis:74px} .sh-bib .bs{padding-left:12px} .sh-bib .hit{grid-template-columns:1fr;gap:2px} }
   /* the middle: one part under another */
@@ -1421,6 +1424,7 @@
 .sh-plan .sh-row.pl{height:auto;min-height:44px;padding:6px 8px;text-align:left}
 .sh-plan .sh-row.pl .nm{display:flex;flex-direction:column;gap:1px;white-space:normal}
 .sh-plan .sh-row.pl b{font-weight:600}
+.sh-plan .miss{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:8px 10px;border-radius:8px;background:rgba(240,180,41,.12);color:#FFC48A;font-size:13px;line-height:1.4} .sh-plan .miss span{flex:1 1 260px}
 .sh-plan .sh-row.pl small{color:var(--muted);font-size:11px}
 .sh-plan .v .t{display:flex;flex-direction:column;gap:2px;padding:2px 2px 10px}
 .sh-plan .v .t span{color:var(--muted);font-size:12px}
@@ -3218,6 +3222,8 @@ function bibWhy(bible,it){
   if(!bk) return "The "+bible.short+" doesn\u2019t have "+(it.b==="PSA"?"Psalms":nm)+": it is only the "+(bible.books.MAT?"New":"Old")+" Testament.";
   if(it.c1>bk.length) return nm+" has "+bk.length+(bk.length===1?" chapter.":" chapters.");
   const ch=bk[it.c1-1]; if(it.v1>ch.length) return nm+" "+it.c1+" has "+ch.length+(ch.length===1?" verse.":" verses.");
+  // read over the internet, and not here yet: what stands in its place isn't put on a slide
+  if(bible.got) for(let c=it.c1;c<=Math.min(it.c2||it.c1,bk.length);c++) if(!bible.got.has(it.b+"."+c)) return "The words of "+nm+" "+c+" in the "+bible.short+" haven\u2019t come.";
   return ""; }
 // ends that go past the end of a chapter or a book are brought back to it
 function bibFit(bible,it){ const bk=bible.books[it.b]; if(!bk||it.c1>bk.length) return null; const o=Object.assign({},it);
@@ -3238,11 +3244,16 @@ function bibCut(t,n){
 /* May verse v of chapter c stand beside the other Bible's verse of the same number? Not where one of
    them numbers its verses in another way there (off, worked out by tools/build-bibles.js): the
    Spanish Jonah 2:1 is the KJV's 1:17, and a French psalm counts its title as a verse. */
+/* Some Bibles print a few verses as one ("16-18"). join: chapter -> [[16,18]]; the words stand at
+   the first. bibSpan: the verses that v is on one slide with, in any of these Bibles. */
+function bibSpan(bibles,b,c,v){ let s=v, z=v; for(let go=true;go;){ go=false; bibles.forEach(x=>((x&&x.join&&x.join.get(b+"."+c))||[]).forEach(([p,q])=>{ if(p<=z&&q>=s&&(p<s||q>z)){ s=Math.min(s,p); z=Math.max(z,q); go=true; } })); } return [s,z]; }
+// its words for verses s to z of a chapter: [{v,z,t}], none for one that isn't here
+function bibTexts(bk,b,c,s,z){ if(!bk||(bk.got&&!bk.got.has(b+"."+c))) return []; const ch=(bk.books[b]||[])[c-1]||[], out=[]; for(let v=s;v<=z;v++) if(ch[v-1]) out.push({v,z:bibSpan([bk],b,c,v)[1],t:String(ch[v-1])}); return out; }
 const bibPair=(a,b,k,c,v)=>{ const n=k+c, to=(x)=>(x.off&&x.off[n])||1e9; return v<to(a)&&v<to(b); };
 // why some of the slides have only the first translation ("" when they don't)
 function bibLone(a,b,items){ if(!b) return ""; let all=0, num=0, gone=0;
-  const no=items.map(x=>b.books[x.b]?"":bibWhy(b,x)).find(Boolean)||"", has=new Set(bibVerses(b,items).filter(x=>x.t).map(x=>x.b+x.c+":"+x.v));
-  bibVerses(a,items).forEach(x=>{ if(!x.t) return; all++; if(!b.books[x.b]) gone++; else if(!bibPair(a,b,x.b,x.c,x.v)) num++; else if(!has.has(x.b+x.c+":"+x.v)) gone++; });
+  const no=items.map(x=>b.books[x.b]?"":bibWhy(b,x)).find(Boolean)||"", has={has:(x)=>{ const [s,z]=bibSpan([b],x.b,x.c,x.v); return bibTexts(b,x.b,x.c,s,z).length>0; }};
+  bibVerses(a,items).forEach(x=>{ if(!x.t) return; all++; if(!b.books[x.b]) gone++; else if(!bibPair(a,b,x.b,x.c,x.v)) num++; else if(!has.has(x)) gone++; });
   if(!num&&!gone) return ""; const some=num+gone<all?"some slides have only the "+a.short+".":"only the "+a.short+" is on the slides.";
   return no?no.replace(/\.$/,"")+", so "+some:num?"The "+b.short+" and the "+a.short+" number these verses differently, so "+some:"The "+b.short+" leaves "+(gone>1?"some of these verses":"one of these verses")+" out, so "+(gone<all?"it isn\u2019t on every slide.":some); }
 /* Where a slide of a passage is, from its id: the chapter, and from which verse to which (16.5 is
@@ -3255,27 +3266,38 @@ const BIB_OPT={per:"one",max:260,nums:"auto",ref:"slide",at:"below",tag:true};
    max letters is split. b is a second translation, under the first on the same slide. The
    reference has a line of its own, so the lower thirds find it. */
 function bibSlides(a,b,items,opt){
-  const o=Object.assign({},BIB_OPT,opt), half=Math.round(o.max*.62), out=[]; let cur=null;
-  const other=new Map(); if(b) bibVerses(b,items).forEach(x=>{ if(bibPair(a,b,x.b,x.c,x.v)) other.set(x.b+x.c+":"+x.v,x.t); });
-  const put=()=>{ if(cur) out.push(cur); cur=null; };
+  const o=Object.assign({},BIB_OPT,opt), half=Math.round(o.max*.62), out=[]; let cur=null, was=null;
+  const put=()=>{ if(cur) out.push(cur); cur=null; }, size=(l)=>l.reduce((m,x)=>m+x.t.length+4,0)-(l.length?4:0);
+  // the words, each verse with its number before it (num)
+  const read=(l,num)=>l.map(x=>(num?x.v+(x.z>x.v?"-"+x.z:"")+" ":"")+x.t).join(" ");
   bibVerses(a,items).forEach(v=>{
-    const t2=b?other.get(v.b+v.c+":"+v.v)||"":"", room=t2?half:o.max; if(!v.t&&!t2) return;
-    const n=Math.max(1,Math.ceil(v.t.length/(room*1.08)),Math.ceil(t2.length/(room*1.08)));
-    if(n>1){ put(); const A=bibCut(v.t,n), B=bibCut(t2,n); for(let k=0;k<Math.max(A.length,B.length);k++) out.push({b:v.b,c:v.c,n:v.n,vs:[v.v],a:[A[k]||""],b2:[B[k]||""],part:k,of:Math.max(A.length,B.length)}); return; }
-    const len=(l)=>l.reduce((m,x)=>m+x.length+4,0);
-    if(o.per==="fill"&&cur&&cur.n===v.n&&cur.b===v.b&&cur.c===v.c&&cur.vs[cur.vs.length-1]===v.v-1&&!cur.b2[0]===!t2&&len(cur.a)+v.t.length<=room&&len(cur.b2)+t2.length<=room){ cur.vs.push(v.v); cur.a.push(v.t); cur.b2.push(t2); return; }
-    put(); cur={b:v.b,c:v.c,n:v.n,vs:[v.v],a:[v.t],b2:[t2],part:0,of:1};
+    if(was&&was.n===v.n&&was.b===v.b&&was.c===v.c&&v.v<=was.z) return;      // printed with the one before it
+    const two=!!b&&bibPair(a,b,v.b,v.c,v.v), [x,z]=bibSpan(two?[a,b]:[a],v.b,v.c,v.v); was={n:v.n,b:v.b,c:v.c,z};
+    const A=bibTexts(a,v.b,v.c,x,z), B=two?bibTexts(b,v.b,v.c,x,z):[], room=B.length?half:o.max; if(!A.length&&!B.length) return;
+    const la=size(A), lb=size(B), n=Math.max(1,Math.ceil(la/(room*1.08)),Math.ceil(lb/(room*1.08)));
+    if(n>1){ put(); const num=o.nums!=="off"&&(A.length>1||B.length>1), P=bibCut(read(A,num),n), Q=bibCut(read(B,num),n); for(let k=0;k<Math.max(P.length,Q.length);k++) out.push({b:v.b,c:v.c,n:v.n,v:x,z,said:num,a:P[k]||"",b2:Q[k]||"",part:k,of:Math.max(P.length,Q.length)}); return; }
+    if(o.per==="fill"&&cur&&cur.n===v.n&&cur.b===v.b&&cur.c===v.c&&cur.z===x-1&&!cur.B.length===!B.length&&size(cur.A)+4+la<=room&&size(cur.B)+4+lb<=room){ cur.z=z; cur.A=cur.A.concat(A); cur.B=cur.B.concat(B); cur.many=true; return; }
+    put(); cur={b:v.b,c:v.c,n:v.n,v:x,z,A,B,many:A.length>1||B.length>1,part:0,of:1};
     if(o.per!=="fill") put();
   }); put();
   const lang=a.lang;
-  return out.map(s=>{ const tag=o.tag?" "+[s.a.some(Boolean)?a.short:"",b&&s.b2.some(Boolean)?b.short:""].filter(Boolean).join(" / "):"";      // the ones whose words are on it
-    const many=s.vs.length>1, num=o.nums==="on"||(o.nums!=="off"&&many), last=s.vs[s.vs.length-1];
-    const say=(l)=>l.map((t,i)=>t?(num&&!s.part?s.vs[i]+" ":"")+t:"").filter(Boolean).join(" ");
-    const w=[say(s.a),b?say(s.b2):""].filter(Boolean).join("\n\n");
-    let r=""; if(o.ref!=="none"){ const it=o.ref==="whole"?bibFit(a,items[s.n]):null, z=it&&a.books[it.b][it.c2-1].length;
-      r=bibRef(it?Object.assign({},it,it.v1?{}:{v1:1,v2:z}):{b:s.b,c1:s.c,v1:s.vs[0],c2:s.c,v2:last},lang)+tag; }
-    return {two:!!b&&s.b2.some(Boolean),id:("bv-"+s.b+"-"+s.c+"-"+s.vs[0]+"-"+last+"-"+s.part+"-"+s.of+"-"+a.id).slice(0,40),b:s.b,c:s.c,v:s.vs[0],label:s.vs[0]+(many?"\u2013"+last:"")+(s.of>1?" ("+(s.part+1)+"/"+s.of+")":""),
+  const wide=(it)=>it.v1?Object.assign({},it,{v1:bibSpan([a],it.b,it.c1,it.v1)[0],v2:bibSpan([a],it.b,it.c2,it.v2)[1]}):Object.assign({},it,{v1:1,v2:a.books[it.b][it.c2-1].length});
+  return out.map(s=>{ const num=o.nums==="on"||(o.nums!=="off"&&s.many), one=(t)=>o.nums==="on"&&!s.said&&!s.part&&t?s.v+(s.z>s.v?"-"+s.z:"")+" "+t:t;
+    const wa=s.A?read(s.A,num):one(s.a), wb=s.B?read(s.B,num):one(s.b2), tag=o.tag?" "+[wa?a.short:"",b&&wb?b.short:""].filter(Boolean).join(" / "):"";      // the ones whose words are on it
+    const w=[wa,wb].filter(Boolean).join("\n\n");
+    let r=""; if(o.ref!=="none"){ const it=o.ref==="whole"?bibFit(a,items[s.n]):null; r=bibRef(it?wide(it):{b:s.b,c1:s.c,v1:s.v,c2:s.c,v2:s.z},lang)+tag; }
+    return {two:!!b&&!!wb,id:("bv-"+s.b+"-"+s.c+"-"+s.v+"-"+s.z+"-"+s.part+"-"+s.of+"-"+a.id).slice(0,40),b:s.b,c:s.c,v:s.v,label:s.v+(s.z>s.v?"\u2013"+s.z:"")+(s.of>1?" ("+(s.part+1)+"/"+s.of+")":""),
       text:!r?w:o.at==="above"?r+"\n"+w:w+"\n"+r}; }); }
+/* A chapter with a verse more or fewer than the KJV has: from which verse on do the numbers mean
+   something else? English words are laid beside the KJV's, for a verse that was cut in two or two
+   that were made one; when that can't tell, none of the chapter is trusted (1). */
+function bibOff(mine,kjv,lang){ const d=mine.length-kjv.length; if(!d) return 0; if(lang!=="en"||Math.abs(d)>1) return 1;
+  const bag=(t)=>new Set(bibPlain(t).split(" ").filter(w=>w.length>2).map(w=>w.slice(0,5))), M=mine.map(bag), K=kjv.map(bag), sum=(...l)=>{ const s=new Set(); l.forEach(x=>x&&x.forEach(w=>s.add(w))); return s; };
+  const like=(x,y)=>{ if(!x||!y||!x.size||!y.size) return 0; let n=0; x.forEach(w=>{ if(y.has(w)) n++; }); return n/Math.max(x.size,y.size); }, top=Math.min(M.length,K.length); let best=-1, at=1;
+  for(let m=0;m<top;m++){ let s=0; for(let v=0;v<m;v++) s+=like(M[v],K[v]);
+    if(d<0){ s+=2*like(M[m],sum(K[m],K[m+1])); for(let v=m+1;v<M.length;v++) s+=like(M[v],K[v+1]); } else { s+=2*like(sum(M[m],M[m+1]),K[m]); for(let v=m+2;v<M.length;v++) s+=like(M[v],K[v-1]); }
+    if(s>best+1e-9){ best=s; at=m+1; } }
+  return best/top>.2?at:1; }
 // a presentation of it: a group for each chapter
 function bibMake(a,b,items,opt){
   const groups=[], lang=a.lang; let g=null, two=false;
@@ -7899,13 +7921,15 @@ function planPassage(it){ if(PLAN_SERMON.test(it.title||"")&&!/\b(scripture|read
    here; stay: it is the same song or passage it was then, so what stands for it stays; an item taken out of it starts unticked (out), and fresh is one the plan didn't have then. */
 const planIs=(it,v)=>(it.song?"s"+(it.song.id||planKey(it.song.title)):it.kind==="song"?"n"+planKey(it.title):v?"v"+v.map(x=>[x.b,x.c1,x.v1,x.c2,x.v2].join(".")).join(","):"").slice(0,240);
 const planMine=(x)=>x.kind!=="placeholder"&&x.kind!=="header"&&(x.kind!=="pres"||x.ref!==(x.pcoRef||""));
-function planRows(plan,pres,bible,list){ const items=list&&list.items||[], seen=list&&list.pco&&list.pco.seen||null, ids=new Set(plan.items.map(i=>i.id)), used=new Set(), lost=items.filter(x=>x.pco&&!ids.has(x.pco)&&planMine(x)&&x.name), own=(r)=>{ const w=r.it.words&&r.it.words.order; if(w&&w.length&&r.p&&!planOrder(r.p,w)) r.own=true; return r; };
+// got: the readings from a Bible that is read over the internet, made one by one as they came ({make} or {why})
+function planRows(plan,pres,bible,list,got){ const items=list&&list.items||[], seen=list&&list.pco&&list.pco.seen||null, ids=new Set(plan.items.map(i=>i.id)), used=new Set(), lost=items.filter(x=>x.pco&&!ids.has(x.pco)&&planMine(x)&&x.name), own=(r)=>{ const w=r.it.words&&r.it.words.order; if(w&&w.length&&r.p&&!planOrder(r.p,w)) r.own=true; return r; };
   return plan.items.map(it=>{ const o={it,on:true}; if(list){ let w=items.find(x=>x.pco===it.id)||null; if(!w&&it.kind!=="header"){ w=lost.find(x=>!used.has(x)&&planKey(x.name)===planKey(it.title))||null; if(w) used.add(w); }      // made again over there: what was put in its place here goes with it
       if(w){ o.was=w; if(planMine(w)){ o.mine=true; return Object.assign(o,{as:"mine",p:w.kind==="pres"&&pres.find(p=>p.id===w.ref)||null}); } } else if(seen){ if(seen.indexOf(it.id)>=0){ o.on=false; o.out=true; } else o.fresh=true; } }
     const sung=it.kind==="song"||!!it.song, v=sung||it.kind==="header"?null:planPassage(it), w=o.was; o.is=planIs(it,v);
     if(w&&w.kind==="pres"&&o.is&&w.pcoIs===o.is){ const p=pres.find(p=>p.id===w.ref); if(p) return own(Object.assign(o,{as:sung?"here":"verse",p,stay:true})); } if(it.kind==="header") return Object.assign(o,{as:"header"});
     if(it.kind==="song"||it.song){ const s=it.song||{id:"",title:it.title}, p=planMatch(pres,s); if(p) return own(Object.assign(o,{as:"here",p})); const q=it.song&&it.words?planSong(it.song,it.words):null; return q?own(Object.assign(o,{as:"new",p:q})):Object.assign(o,{as:"gap",song:true}); }
-    const good=bible&&v&&v.filter(x=>!bibWhy(bible,x)); if(good&&good.length&&good.length===v.length){ const m=bibMake(bible,null,good,{}); if(m.groups.length) return Object.assign(o,{as:"verse",p:pres.find(p=>p.bib&&p.bib.ref===m.bib.ref&&p.bib.a===m.bib.a&&!p.bib.b)||null,make:m}); }
+    const far=bible&&bible.got&&got&&got.get(it.id); if(far&&far.why) return Object.assign(o,{as:"gap",why:far.why});
+    const good=bible&&v&&(far?v:v.filter(x=>!bibWhy(bible,x))); if(good&&good.length&&good.length===v.length){ const m=far?far.make:bibMake(bible,null,good,{}); if(m.groups.length) return Object.assign(o,{as:"verse",p:pres.find(p=>p.bib&&p.bib.ref===m.bib.ref&&p.bib.a===m.bib.a&&!p.bib.b)||null,make:m}); }
     return Object.assign(o,{as:"gap"}); }); }
 /* The rows as a playlist's items. was: the items of the playlist this plan made before: what was
    filled in or chosen there is kept, and what was added by hand stays after what it stood behind. */
@@ -18597,16 +18621,45 @@ if(!isOutput){
   function shBibList(again){ if(shBV.wait&&!again) return shBV.wait;
     return shBV.wait=fetch(relayBase()+"/bibles",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject(new Error("the app answered "+r.status))).then(j=>{
       shBV.list=Array.isArray(j.bibles)?j.bibles:[]; const B=shUI.bib, has=(id)=>shBV.list.some(x=>x.id===id&&x.have);
-      if(!has(B.a)) B.a=has("kjv")?"kjv":(shBibHere()[0]||{id:"kjv"}).id; if(B.b&&(!has(B.b)||B.b===B.a)) B.b=""; shRenderBib(); return shBV.list; })
+      if(!has(B.a)) B.a=has("kjv")?"kjv":(shBibHere()[0]||{id:"kjv"}).id; if(B.b&&(!has(B.b)||B.b===B.a)) B.b=""; if(B.recent.some(id=>shBibGone(shPres(id)))) shBibPrune(); shRenderBib(); return shBV.list; })
       .catch(err=>{ shBV.wait=null; shBibSay("Couldn\u2019t read the list of Bibles: "+String(err&&err.message||err)+".",true); return []; }); }
   // a Bible's words, the last few kept at hand
   function shBibGet(id){ const P=shBV.packs; if(P.has(id)){ const x=P.get(id); P.delete(id); P.set(id,x); return x; }
-    const job=fetch(relayBase()+"/bibles/"+encodeURIComponent(id)).then(r=>r.ok?r.json():Promise.reject(new Error(r.status===404?"it isn\u2019t on this computer":"the app answered "+r.status)))
+    if(!shBV.list) return shBibList().then(()=>{ if(shBV.list) return shBibGet(id); throw new Error("the list of Bibles didn\u2019t come"); });      // (at a start: which ones are read over the internet isn't known before that)
+    const far=shBibInfo(id), job=far&&far.have==="online"?shBibFar(far):fetch(relayBase()+"/bibles/"+encodeURIComponent(id)).then(r=>r.ok?r.json():Promise.reject(new Error(r.status===404?"it isn\u2019t on this computer":"the app answered "+r.status)))
       .then(b=>{ if(!b||!b.books) throw new Error("its file can\u2019t be read"); return b; });
     P.set(id,job); job.catch(()=>P.delete(id)); if(P.size>4) P.delete(P.keys().next().value); return job; }
-  function shBibSay(t,bad,link){ shBV.hint=t||""; shBV.bad=!!bad; shBV.link=!!link; shBibHint(); }
+  /* A Bible read over the internet (the ESV, or one from API.Bible; see createOnline in relay.js).
+     It has the KJV's books, chapters and verses to begin with, and its own words come a chapter at
+     a time, when they are asked for: shBibNeed first, then bibMake. got: the chapters that are
+     here. No more is held than a publisher allows: 500 verses, and half of a book. */
+  const SH_BIBMOST=8, SH_BIBHOLD=500, SH_BIBOLD=12*3600e3;
+  const shBibAsk=(at,o)=>fetch(relayBase()+"/bibles/online"+at,Object.assign({cache:"no-store"},o)).then(r=>r.json().catch(()=>({})).then(j=>{ if(!r.ok||!j.ok) throw Object.assign(new Error(j.error||"the app answered "+r.status),{key:!!j.key}); return j; }),()=>{ throw new Error("the app didn\u2019t answer"); });
+  function shBibFar(x){ return fetch(relayBase()+"/bibles/kjv").then(r=>r.ok?r.json():Promise.reject(new Error("the app answered "+r.status))).then(k=>{ const books={}, blank=(b,c)=>k.books[b][c-1].map(()=>"\u2026"); Object.keys(k.books).forEach(b=>{ books[b]=k.books[b].map((ch,i)=>blank(b,i+1)); });
+      return {id:x.id,short:x.short,name:x.name,lang:x.lang,books,blank,kjv:k.books,got:new Map(),busy:new Map(),join:new Map(),off:{},half:x.rule==="half",note:x.attribution||"",site:x.site||""}; }); }
+  async function shBibNeed(bk,items,most){ if(!bk||!bk.got) return bk; const want=[], n=new Map();
+    items.forEach(x=>{ const cs=bk.books[x.b]; if(!cs||x.c1>cs.length) return; for(let c=x.c1;c<=Math.min(x.c2||x.c1,cs.length);c++) if(!want.some(w=>w.b===x.b&&w.c===c)) want.push({b:x.b,c,k:x.b+"."+c}); });
+    if(want.length>(most||SH_BIBMOST)) throw Object.assign(new Error("up to "+(most||SH_BIBMOST)+" chapters can be looked up over the internet at once"),{limit:true});
+    bibVerses(bk,items).forEach(v=>n.set(v.b,(n.get(v.b)||0)+1)); const all=(b)=>bk.books[b].reduce((s,ch)=>s+ch.length,0);
+    if([...n.values()].reduce((s,x)=>s+x,0)>SH_BIBHOLD) throw Object.assign(new Error("up to 500 verses can be looked up over the internet at once"),{limit:true});
+    if(bk.half&&[...n].some(([b,k])=>bk.books[b].length>2&&k>all(b)/2)) throw Object.assign(new Error("its publisher allows up to half of a book at once"),{limit:true});
+    await Promise.all(want.map(w=>{ const g=bk.got.get(w.k); if(g&&Date.now()-g.at<SH_BIBOLD){ bk.got.delete(w.k); bk.got.set(w.k,g); return null; } if(bk.busy.has(w.k)) return bk.busy.get(w.k);
+      const job=shBibAsk("/words?id="+encodeURIComponent(bk.id)+"&b="+w.b+"&c="+w.c).then(j=>{ const l=bk.books[w.b][w.c-1]=j.verses.map(t=>String(t||"")), off=bibOff(l,(bk.kjv[w.b]||[])[w.c-1]||[],bk.lang); if(off) bk.off[w.b+w.c]=off; else delete bk.off[w.b+w.c];
+        if(Array.isArray(j.joins)&&j.joins.length) bk.join.set(w.k,j.joins.filter(x=>Array.isArray(x)&&x[0]>0&&x[1]>x[0])); else bk.join.delete(w.k); bk.got.delete(w.k); bk.got.set(w.k,{at:Date.now(),b:w.b,c:w.c,n:j.verses.length}); if(j.note) bk.note=j.note; }).finally(()=>bk.busy.delete(w.k)); bk.busy.set(w.k,job); return job; }));
+    const now=new Set(want.map(w=>w.k)), over=()=>{ const l=[...bk.got.values()]; return l.reduce((s,g)=>s+g.n,0)>SH_BIBHOLD||(bk.half&&l.some(g=>bk.books[g.b].length>2&&l.filter(y=>y.b===g.b).reduce((s,y)=>s+y.n,0)>all(g.b)/2)); };
+    for(const [k,g] of [...bk.got]){ if(!over()) break; if(now.has(k)) continue; bk.got.delete(k); bk.join.delete(k); delete bk.off[g.b+g.c]; bk.books[g.b][g.c-1]=bk.blank(g.b,g.c); }
+    return bk; }
+  // what has to be said beside words that belong to a publisher, with a way to their site
+  function shBibNote(){ const h=$("shBibNote"); if(!h) return; const B=shUI.bib, l=[B.a,B.b].filter(id=>id&&(shBibInfo(id)||{}).have==="online"), tk=shBV.noteN=(shBV.noteN||0)+1; h.hidden=true; if(!l.length||shBV.view==="books"||shBV.view==="chapters") return;
+    Promise.all(l.map(id=>shBibGet(id).catch(()=>null))).then(ps=>{ if(shBV.noteN!==tk||!h.isConnected) return; h.innerHTML=""; ps.filter(Boolean).forEach((p,i)=>{ if(i) h.append(" "); if(p.note) h.append(p.note+" "); if(p.site) h.append(el("a",{href:"https://"+p.site,target:"_blank",rel:"noopener noreferrer",text:p.site,title:"Opens in your web browser"})); }); h.hidden=!h.childNodes.length; }); }
+  // link: true for the way to more Bibles, or a button of its own {text,title,run}
+  function shBibSay(t,bad,link){ shBV.hint=t||""; shBV.bad=!!bad; shBV.link=link||false; shBibHint(); }
+  /* The operator went on to something else: what is still on its way doesn't open any more. */
+  function shBibStop(){ clearTimeout(shBV.t); shBV.tok++; shBV.want=null; if(shBV.busy||shBV.soon){ shBV.busy=shBV.soon=false; shBibSay(""); } }
+  // a Bible on this computer, for when the internet isn't there
+  const shBibUse=(again)=>{ const B=shUI.bib, x=shBibHere().find(y=>y.have!=="online"&&y.lang===((shBibInfo(B.a)||{}).lang||"en"))||shBibHere().find(y=>y.id==="kjv"); return x?{text:"Use the "+x.short,title:"It is on this computer, so it needs no internet",run:()=>{ B.a=x.id; if(B.b===x.id) B.b=""; shSaveUI(); shBibSay(""); shBibSels(); again(); }}:true; };
   function shBibHint(){ const h=$("shBibHint"); if(!h) return; h.innerHTML=""; h.className="bs"+(shBV.bad?" bad":""); h.hidden=!shBV.hint; if(!shBV.hint) return; h.append(el("span",{text:shBV.hint}));
-    if(shBV.link) h.append(el("button",{type:"button",class:"btn tiny",text:"Get more Bibles",title:"Free Bibles in many languages",onclick:()=>shBibMore()})); }
+    const k=shBV.link; if(k) h.append(k===true?el("button",{type:"button",class:"btn tiny",text:"Get more Bibles",title:"Free Bibles in many languages, and the NIV, ESV and others with a free key",onclick:()=>shBibMore()}):el("button",{type:"button",class:"btn tiny",id:"shBibUse",text:k.text,title:k.title,onclick:()=>k.run()})); }
   function shBibFocus(){ const q=$("shBibQ"); if(q){ q.focus({preventScroll:true}); q.select(); } }
   function shBibToggle(on){ const B=shUI.bib; on=on==null?!B.on:!!on; if(!SERVED) return;
     if(on===B.on){ if(on) shBibFocus(); return; }
@@ -18618,7 +18671,7 @@ if(!isOutput){
     else if(k&&shList(k.mid)) shUI.mid=k.mid; else if(shTmp(shUI.pres)) shUI.pres=shUI.listItem=shUI.sel="";
     shSaveUI(); shRender(); shScrollTo(shUI.at); }
   // (something else is being opened: no going back)
-  function shBibOff(){ const B=shUI.bib; if(!B.on) return; clearTimeout(shBV.t); shBV.tok++; B.on=false; B.back=null; if(shTmp(shUI.pres)) B.last=shUI.pres; shBV.view=""; shRenderBib(); }
+  function shBibOff(){ const B=shUI.bib; if(!B.on) return; shBibStop(); B.on=false; B.back=null; if(shTmp(shUI.pres)) B.last=shUI.pres; shBV.view=""; shRenderBib(); }
   const shBibAt=(p)=>{ const it=((p&&p.bib&&bibParse(p.bib.ref))||{items:[]}).items[0]; return it?{b:it.b,c:it.c1}:null; };
   // the open passage: p, made just now or looked up before
   /* Which of its slides is picked: the first one, when it was typed (first); else the verse that is
@@ -18628,7 +18681,7 @@ if(!isOutput){
     const spots=[at(shPres(c.pres),c.arr,c.idx),was?at(was,"",shSelAt(showSeq(was))):null];
     shBV.view=""; shUI.mid=""; shUI.listItem=""; shUI.auto=!!o.again;
     const moved=shUI.pres!==p.id, have=(id)=>!!(shBibInfo(id)||{}).have; shUI.pres=B.last=p.id;
-    if(p.bib&&shBV.list){ if(have(p.bib.a)) B.a=p.bib.a; B.b=p.bib.b!==B.a&&have(p.bib.b)?p.bib.b:""; }      // (one taken off this computer since stays off)
+    if(p.bib&&shBV.list&&!o.kept){ if(have(p.bib.a)) B.a=p.bib.a; B.b=p.bib.b!==B.a&&have(p.bib.b)?p.bib.b:""; }      // (one taken off this computer since stays off)
     shBV.nav=shBibAt(p)||shBV.nav;
     shBibAdopt(p);
     if(o.first||moved||!shFind(p,shUI.sel)){ const seq=showSeq(p), ids=seq.map(x=>x.s.id), r=o.first?null:spots.map(x=>bibSpots(ids,x)).find(Boolean); let i=r?r[0]:-1;
@@ -18652,7 +18705,13 @@ if(!isOutput){
     const seq=showSeq(p), i=seq.findIndex(e=>e.s.id===L.slide), o=shFind(was,L.slide); if(i<0||!o||o.s.text!==seq[i].s.text||was.theme!==p.theme) return;
     L.pres=p.id; L.arr=""; L.idx=i; L.near=seq.map(e=>e.s.id); }
   // the ones looked up lately are kept, and whichever is up or waiting
-  function shBibPrune(){ const L=shLive, keep=new Set([shUI.pres,L.pres,L.pend&&L.pend.pres,L.ann&&L.ann.pres].concat(shUI.bib.recent)); shDoc.bibs=shDoc.bibs.filter(p=>keep.has(p.id)); shSnapOne("bibs"); if(!shSaveT) shSaveT=setTimeout(shSaveNow,400); }
+  // how many verses a passage has of one Bible
+  const shBibCount=(p)=>p.groups.reduce((n,g)=>n+g.slides.reduce((m,s)=>{ const x=bibSpot(s.id); return m+(x&&Number.isInteger(x.a)?Math.max(1,Math.ceil(x.z)-x.a):0); },0),0);
+  // it is in a Bible that needs a key, and that key was forgotten: its words go too
+  const shBibGone=(p)=>!!(shBV.list&&shBV.list.length&&p&&p.bib&&[p.bib.a,p.bib.b].some(x=>x&&!shBibInfo(x)));
+  /* (no more of a publisher's words than may be held at once: the oldest are let go of) */
+  function shBibPrune(){ const B=shUI.bib, sum=new Map(); if(shBV.list) B.recent=B.recent.filter(id=>{ const p=shPres(id); if(!p||!p.bib||shBibGone(p)) return !!p&&!p.bib; const l=[p.bib.a,p.bib.b].filter(x=>(shBibInfo(x)||{}).have==="online"), n=l.length?shBibCount(p):0; if(l.some(x=>(sum.get(x)||0)+n>SH_BIBHOLD)) return false; l.forEach(x=>sum.set(x,(sum.get(x)||0)+n)); return true; });
+    const L=shLive, keep=new Set([shUI.pres,L.pres,L.pend&&L.pend.pres,L.ann&&L.ann.pres].concat(shUI.bib.recent)); shDoc.bibs=shDoc.bibs.filter(p=>keep.has(p.id)); shSnapOne("bibs"); if(!shSaveT) shSaveT=setTimeout(shSaveNow,400); }
   function shBibUsed(p){ const r=shUI.bib.recent; if(r[0]===p.id) return; shUI.bib.recent=[p.id].concat(r.filter(x=>x!==p.id)).slice(0,12); shSaveUI(); }
   /* A slide is going up: which passage it was, or, when a verse comes in between, where a playlist
      or a song had got to: a slide, a picture or video, an announcement (from; kept over a reload). */
@@ -18662,37 +18721,56 @@ if(!isOutput){
   function shBibBack(c){ const B=shUI.bib, f=B.from; if(B.on||c.list||!shTmp(c.pres)) return null;
     if(f&&(f.cue||shPres(f.pres))&&(f.list?shUI.mid===f.list&&!!shList(f.list):shUI.pres===f.pres)) return {pres:f.pres,idx:f.idx,arr:f.arr,gap:false,back:true,cue:!!f.cue,list:f.list,item:f.item,past:f.past,itemAt:-1};
     return shUI.auto&&shMidList()?{pres:"",idx:-1,arr:"",list:"",item:"",itemAt:-1}:null; }      // nothing was up before the verse: the open playlist, from its top
+  /* first: typed, or picked as something new, so its first verse is picked. With two translations
+     and the second one slow (it is read over the internet), the first one's words are there at once,
+     and the second one's come under them when they are here. */
   async function shBibOpen(items,first){
-    const B=shUI.bib, tk=++shBV.tok; shBV.busy=true; let a, b=null;
-    try{ await shBibList(); a=await shBibGet(B.a); if(B.b) b=await shBibGet(B.b); }
-    catch(err){ if(tk===shBV.tok){ shBV.busy=false; shBibSay("Couldn\u2019t open the "+shBibShort(a?B.b:B.a)+": "+String(err&&err.message||err)+".",true,true); } return null; }
-    if(tk!==shBV.tok||!B.on) return null; shBV.busy=false;
-    const why=items.map(x=>bibWhy(a,x)).find(Boolean)||"", good=items.filter(x=>!bibWhy(a,x)), made=good.length?bibMake(a,b,good,B):null;
+    const B=shUI.bib, tk=++shBV.tok, two=B.b, asked=shBV.want={items,first:!!first}, mine=()=>tk===shBV.tok&&B.on; shBV.busy=true; let a, b=null, of="", late="", wait=0, slow=0, coming=null;
+    const again=()=>shBibOpen(items,first).then(p=>{ if(p){ const q=$("shBibQ"); if(q&&!first) q.value=p.bib.ref; if(q) shBV.done=q.value.trim(); shBibGo(); } });
+    try{ await shBibList(); of=B.a; a=await shBibGet(B.a); if(two){ of=two; b=await shBibGet(two); }
+      if(a.got||(b&&b.got)){ if(a.got){ const on=[a,b].filter(x=>x&&x.got).map(x=>x.short).join(" and the "), say="Getting it from the "+on+"\u2026"; wait=setTimeout(()=>{ if(mine()) shBibSay(say); },350); slow=setTimeout(()=>{ if(mine()) shBibSay(say,false,shBibUse(again)); },3000); }
+        // without the second one's words, the first one's still go up
+        of=B.a; const second=b?shBibNeed(b,items).then(()=>"",err=>String(err&&err.message||err)):null; await shBibNeed(a,items);
+        if(second){ late=await Promise.race([second,new Promise(r=>setTimeout(()=>r(null),b.got?700:0))]); if(late===null){ coming=second; late="soon"; } } } }
+    catch(err){ clearTimeout(wait); clearTimeout(slow); if(tk===shBV.tok){ shBV.busy=false; shBV.done=""; shBibGo(); const net=(shBibInfo(of)||{}).have==="online"; shBibSay("Couldn\u2019t open the "+shBibShort(of)+": "+String(err&&err.message||err)+".",true,!net||err.key?true:shBibUse(again)); } return null; }
+    clearTimeout(wait); clearTimeout(slow); if(!mine()) return null; shBV.busy=false; const said=b&&late?b.short:""; if(late){ late=coming?"The "+said+" is still coming. The "+a.short+" is ready.":"The "+said+" didn\u2019t come ("+late+"), so only the "+a.short+" is on the slides."; b=null; }
+    // a publisher's Bible is named wherever its words are
+    const O=a.got||(b&&b.got)?Object.assign({},B,{tag:true,ref:B.ref==="none"?"slide":B.ref}):B;
+    const why=items.map(x=>bibWhy(a,x)).find(Boolean)||"", good=items.filter(x=>!bibWhy(a,x)), made=good.length?bibMake(a,b,good,O):null; if(shBV.want===asked) shBV.want=null; if(made&&said) made.bib.b=two;      // (still asked for: it is tried again with the next one)
     if(!made||!made.groups.length){ shBibSay(why||"The "+a.short+" leaves "+(good.length>1||good.some(x=>x.v2>x.v1)?"those verses":"that verse")+" out.",true); return null; }
     // the same as last time, unless it was changed since (words, a slide left out, its theme): what is looked up is what the Bible says. The one that is open stays open, unless it was typed again.
     const id="bib:"+shHash(JSON.stringify([made,B.theme])), mk=(k)=>normPres(Object.assign({},made,{id:k,theme:shTheme(B.theme)?B.theme:""})), like=(x)=>JSON.stringify(Object.assign({},x,{id:"",updated:0})), want=like(mk(id)), cur=shBV.view?null:shBibCur();
     let k=id, n=1, p=!first&&cur&&(cur.id===id||cur.id.indexOf(id+"-")===0)&&cur.theme===(shTheme(B.theme)?B.theme:"")?cur:null;
     if(!p){ while((p=shPres(k))&&like(normPres(JSON.parse(JSON.stringify(p))))!==want) k=id+"-"+(++n); if(!p){ p=mk(k); shDoc.bibs.push(p); } }
-    const lone=why||bibLone(a,b,good); shBibSay(lone,!!why); shBibShow(p,false,{first}); return p; }
+    const lone=why||late||bibLone(a,b,good); shBibSay(lone,!!why||(!!late&&!coming)); shBibShow(p,false,{first,kept:true}); shBibNote();
+    shBV.soon=!!coming; if(coming) coming.then(bad=>{ if(tk===shBV.tok) shBV.soon=false; if(!mine()||shBV.view||shBV.want||shBibCur()!==p) return; if(bad) shBibSay("The "+said+" didn\u2019t come ("+bad+"), so only the "+a.short+" is on the slides.",true); else { const q=$("shBibQ"), v=q&&q.value, d=shBV.done; shBibOpen(items).then(n=>{ if(n&&q&&v!==undefined){ q.value=v; shBV.done=d; shBibGo(); } }); } });
+    return p; }
   // the typed box: a reference opens as it is typed; words are looked for on Enter
   function shBibLook(q,enter){
-    q=String(q||"").trim(); clearTimeout(shBV.t); if(!q){ shBibSay(""); return Promise.resolve(null); }
+    q=String(q||"").trim(); clearTimeout(shBV.t); shBV.typed=false; if(!q){ shBibStop(); shBibSay(""); return Promise.resolve(null); }
     const all=shBV.list||[], names=all.map(x=>x.short).concat(Object.keys(SH_BIBPAID)), r=bibParse(q,names);
     if(!r){ if(enter) return shBibSearch(q); shBibSay(q.replace(/[^\p{L}]/gu,"").length>2?"Press Enter to find these words.":""); return Promise.resolve(null); }
     let note="", more=false;
     [["a",r.tag],["b",r.tag2]].forEach(([k,t])=>{ if(!t) return; const x=all.find(y=>y.short===t);
       if(x&&x.have){ shUI.bib[k]=x.id; if(shUI.bib.b===shUI.bib.a) shUI.bib.b=""; }
-      else if(x){ note="The "+t+" isn\u2019t on this computer yet."; more=true; } else note="The "+t+" needs a licence from its publisher, so it isn\u2019t here yet. This is the "+shBibShort(shUI.bib.a)+"."; });
+      else if(x){ note="The "+t+" isn\u2019t on this computer yet."; more=true; } else { note="The "+t+" isn\u2019t set up on this computer. This is the "+shBibShort(shUI.bib.a)+"."; more=true; } });
     shSaveUI();
-    if(!r.items.length){ if(enter){ shBV.nav={b:r.book,c:0}; shBV.view="chapters"; shBibSay(""); shRenderBib(); } else shBibSay(bibName(r.book,"")+": now the chapter and verse, or press Enter to pick them."); return Promise.resolve(null); }
+    if(!r.items.length){ shBibStop(); if(enter){ shBV.nav={b:r.book,c:0}; shBV.view="chapters"; shBibSay(""); shRenderBib(); } else shBibSay(bibName(r.book,"")+": now the chapter and verse, or press Enter to pick them."); return Promise.resolve(null); }
     return shBibOpen(r.items,true).then(p=>{ if(!p) return null; shBV.done=q; shBV.pick=false; if(note) shBibSay(note,true,more); if(enter){ shBibUsed(p); shBibPrune(); } shBibGo(); return p; }); }
   async function shBibSearch(q){
     const B=shUI.bib, tk=++shBV.tok; let a; shBibSay("Looking\u2026");
     try{ await shBibList(); a=await shBibGet(B.a); }catch(err){ if(tk===shBV.tok) shBibSay("Couldn\u2019t open the "+shBibShort(B.a)+": "+String(err&&err.message||err)+".",true,true); return null; }
     if(tk!==shBV.tok||!B.on) return null; const s=shBV.scope, i=BIB_CODES.indexOf(s);
+    if(a.got){ let r; try{ r=await shBibAsk("/search?id="+encodeURIComponent(a.id)+"&q="+encodeURIComponent(q)+(s?"&in="+s:"")); }catch(err){ if(tk===shBV.tok) shBibSay("Couldn\u2019t look in the "+a.short+": "+String(err&&err.message||err)+".",true,err.key?true:shBibUse(()=>shBibSearch(q))); return null; }
+      if(tk!==shBV.tok||!B.on) return null; const inn=(b)=>!s||(s==="ot"?BIB_CODES.indexOf(b)<BIB_NT:s==="nt"?BIB_CODES.indexOf(b)>=BIB_NT:b===s);
+      const hits=r.hits.map(h=>{ if(h.b) return h; const p=bibParse(h.ref), x=p&&p.items[0]; return x&&x.v1?{b:x.b,c:x.c1,v:x.v1,t:h.t}:null; }).filter(h=>h&&inn(h.b));
+      shBV.found={cut:r.part&&!r.all?{read:r.hits.length,of:r.n}:null,hits:hits.slice(0,200),n:r.all?Math.max(r.n,hits.length):hits.length,exact:0,some:false,words:[...new Set(bibPlain(q).split(" ").filter(Boolean))],q,a:a.id,scope:s}; shBV.view="find"; shBV.done=""; shBibSay(""); shRenderBib(); return shBV.found; }
     shBV.found=Object.assign(bibFind(a,q,s==="ot"?BIB_CODES.slice(0,BIB_NT):s==="nt"?BIB_CODES.slice(BIB_NT):i>=0?[s]:null),{q,a:a.id,scope:s}); shBV.view="find"; shBV.done=""; shBibSay(""); shRenderBib(); return shBV.found; }
   // the same again, after the translation or how the slides are made has changed
-  function shBibAgain(){ const p=shBibCur(), v=shBV.view; shSaveUI();
+  function shBibAgain(){ const p=shBibCur(), v=shBV.view, w=shBV.want, q=$("shBibQ"), said=q?q.value.trim():""; shSaveUI();
+    // what is on its way, didn't come, or is typed and not looked up yet comes before what is open
+    const names=(shBV.list||[]).map(x=>x.short).concat(Object.keys(SH_BIBPAID)), t=!w&&said&&shBV.typed?bibParse(said,names):null, next=w||(t&&t.items.length?{items:t.items,first:true}:null);
+    if(next){ clearTimeout(shBV.t); shBV.typed=false; const tag=(bibParse(said,names)||{}).tag; shBibOpen(next.items,next.first).then(n=>{ if(!n) return; if(q&&(!next.first||tag)&&q.value.trim()===said) q.value=n.bib.ref; if(q) shBV.done=q.value.trim(); shBibGo(); }); return; }
     if(v==="find"&&shBV.found){ shBibSearch(shBV.found.q); return; }
     const r=!v&&p&&p.bib?bibParse(p.bib.ref):null; if(r&&r.items.length) shBibOpen(r.items).then(q=>{ if(q){ const b=$("shBibQ"); if(b) b.value=shBV.done=q.bib.ref; shBibGo(); } }); else shRenderBib(); }
   function shBibPick(items){ return shBibOpen(items).then(p=>{ if(p){ const q=$("shBibQ"); if(q) q.value=shBV.done=p.bib.ref; shBibGo(); } return p; }); }
@@ -18716,13 +18794,13 @@ if(!isOutput){
       el("button",{type:"button",class:"btn tiny",text:"Save",title:"Keep this passage in the library",onclick:()=>shBibSave(p)})]; }
   function shBibMenu(p){ return [{label:"Undo",key:shKey("Z"),disabled:!shHist.back.length,run:()=>shUndo(false)},{label:"Redo",key:KEY_MAC?"\u21e7\u2318Z":"Ctrl+Y",disabled:!shHist.fwd.length,run:()=>shUndo(true)},"-",
     {label:"Add to playlist",sub:shBibLists(p)},{label:"Save in the library",run:()=>shBibSave(p)},{label:"Theme",title:"How its slides look on a screen that draws them full screen",sub:shThemeMenu(p).slice(1)},"-",{label:"Save as text\u2026",title:"The words as a .txt file",run:()=>shSaveTxt(p)}]; }
-  function shBibOptions(){ const B=shUI.bib, set=(k,v)=>()=>{ B[k]=v; shBibAgain(); }, one=(k,l)=>l.map(([v,t,title])=>({label:t,title,check:B[k]===v,run:set(k,v)}));
+  function shBibOptions(){ const B=shUI.bib, theirs=[B.a,B.b].map(shBibInfo).find(x=>x&&x.have==="online"), named=theirs?"The "+theirs.short+" has to be named on every slide with its words":"", set=(k,v)=>()=>{ B[k]=v; shBibAgain(); }, one=(k,l)=>l.map(([v,t,title])=>({label:t,title,check:B[k]===v,run:set(k,v)}));
     return [{heading:"Slides"},...one("per",[["one","One verse on each slide"],["fill","As many verses as fit"]]),
       {label:"Words on a slide",sub:one("max",[[170,"Few, large"],[260,"Usual"],[420,"Many, small"]])},
       {label:"Verse numbers",sub:one("nums",[["auto","When a slide has several verses"],["on","Always"],["off","Never"]])},
-      {label:"Reference",sub:[...one("ref",[["slide","The verses on the slide","John 3:16"],["whole","The whole passage","John 3:16-18 on every slide"],["none","None","A lower third then has no reference to show"]]),"-",...one("at",[["below","Under the words"],["above","Over the words"]]),"-",{label:"With the Bible\u2019s name",check:B.tag,run:set("tag",!B.tag)}]},
+      {label:"Reference",sub:[...one("ref",[["slide","The verses on the slide","John 3:16"],["whole","The whole passage","John 3:16-18 on every slide"],["none","None","A lower third then has no reference to show"]]).map(x=>theirs&&x.label==="None"?Object.assign(x,{disabled:true,check:false,title:named}):theirs&&B.ref==="none"&&/^The verses on/.test(x.label)?Object.assign(x,{check:true}):x),"-",...one("at",[["below","Under the words"],["above","Over the words"]]),"-",{label:"With the Bible\u2019s name",check:B.tag||!!theirs,disabled:!!theirs,title:named||undefined,run:set("tag",!B.tag)}]},
       {label:"Theme",title:"How it looks on a screen that draws slides full screen",sub:[["","Default theme"]].concat(shDoc.themes.map(x=>[x.id,x.name])).map(([v,n])=>({label:n,check:(shTheme(B.theme)?B.theme:"")===v,run:set("theme",v)})).concat(["-",{label:"Edit themes\u2026",run:()=>shThemesDialog(B.theme)}])},
-      "-",{label:"Get more Bibles\u2026",title:"Free Bibles in many languages",run:()=>shBibMore()}]; }
+      "-",{label:"Get more Bibles\u2026",title:"Free Bibles in many languages, and the NIV, ESV and others with a free key",run:()=>shBibMore()}]; }
 
   function shRenderBib(){
     const box=$("shBib"); if(!box) return; const B=shUI.bib, V=shBV, tb=$("shBibBtn"), mid=box.parentNode; if(tb) tb.classList.toggle("on",B.on);
@@ -18732,7 +18810,7 @@ if(!isOutput){
     if(!V.wait) shBibList();
     if(!$("shBibQ")){
       const q=el("input",{type:"text",id:"shBibQ",placeholder:"John 3:16-18, or words to find","aria-label":"Bible reference, or words to find",autocomplete:"off",spellcheck:"false"});
-      q.oninput=()=>{ clearTimeout(V.t); V.entered=""; shBibGo(); V.t=setTimeout(()=>shBibLook(q.value,false),220); };
+      q.oninput=()=>{ shBibStop(); V.typed=true; V.entered=""; shBibGo(); V.t=setTimeout(()=>shBibLook(q.value,false),[B.a,B.b].some(id=>id&&(shBibInfo(id)||{}).have==="online")?480:220); };
       q.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); e.stopPropagation(); if(!e.repeat) shBibEnter(); } };
       const go=el("button",{type:"button",class:"btn sm",id:"shBibGo",text:"Look up",onclick:()=>shBibPress()});
       const sel=(id,title,fn)=>{ const s=el("select",{id,title,"aria-label":title}); s.onchange=()=>{ const v=s.value; s.blur(); if(v==="+"){ shBibSels(); shBibMore(); return; } fn(v); shBibAgain(); }; return s; };
@@ -18740,23 +18818,23 @@ if(!isOutput){
           sel("shBibA","The translation",(v)=>{ B.a=v; if(B.b===v) B.b=""; }),sel("shBibB","A second translation, under the first on the same slide",(v)=>{ B.b=v; }),
           el("button",{type:"button",class:"btn sm bo",id:"shBibOpt",title:"How the slides are made: verses on a slide, verse numbers, the reference, the theme",html:shSvg("tune")+"<span>Options</span>",onclick:(e)=>shMenuAt(e.currentTarget,shBibOptions())}),
           shIb("x","Close the Bible and go back to what was open",()=>shBibToggle(false),"ghost")]),
-        el("div",{class:"bs",id:"shBibHint",role:"status"}),el("div",{class:"b2",id:"shBibNav"}),el("div",{class:"b3",id:"shBibBody"}));
+        el("div",{class:"bs",id:"shBibHint",role:"status"}),el("div",{class:"b2",id:"shBibNav"}),el("div",{class:"bn",id:"shBibNote",hidden:""}),el("div",{class:"b3",id:"shBibBody"}));
       const p=shBibCur(); if(p&&p.bib) q.value=V.done=p.bib.ref;
     }
-    shBibSels(); shBibHint(); shBibNav(); shBibBody(); shBibGo(); }
-  function shBibSels(){ const B=shUI.bib, here=shBibHere(), fill=(s,opts,cur)=>{ const sig=JSON.stringify([opts,cur]); if(!s||s._sig===sig) return; s._sig=sig; s.innerHTML=""; opts.forEach(([v,t])=>{ const o=el("option",{value:v,text:t}); if(v===cur) o.selected=true; s.append(o); }); };
-    const name=(x)=>[x.id,x.short+" \u2013 "+x.name+(x.lang==="en"?"":" ("+x.language+")")], list=here.length?here.map(name):[[B.a,shBibShort(B.a)]];
+    shBibSels(); shBibHint(); shBibNav(); shBibBody(); shBibGo(); shBibNote(); }
+  function shBibSels(){ const B=shUI.bib, here=shBibHere(), fill=(s,opts,cur)=>{ const sig=JSON.stringify([opts,cur]); if(!s) return; if(s._sig===sig){ if(s.value!==cur) s.value=cur; return; } s._sig=sig; s.innerHTML=""; opts.forEach(([v,t])=>{ const o=el("option",{value:v,text:t}); if(v===cur) o.selected=true; s.append(o); }); };
+    const name=(x)=>[x.id,x.short+" \u2013 "+x.name+(x.lang==="en"?"":" ("+x.language+")")+(x.have==="online"?", online":"")], list=here.length?here.map(name):[[B.a,shBibShort(B.a)]];
     fill($("shBibA"),list.concat([["+","Get more Bibles\u2026"]]),B.a); fill($("shBibB"),[["","One translation"]].concat(list.filter(x=>x[0]!==B.a).map(([v,t])=>[v,"+ "+t]),[["+","Get more Bibles\u2026"]]),B.b); }
   // where it is: the book, the chapter, and that chapter's verses to pick from
   function shBibNav(){ const box=$("shBibNav"), V=shBV, n=V.nav, p=shBibCur(); if(!box) return; box.innerHTML=""; box.hidden=V.view==="books"||(V.view==="find")||!n; if(box.hidden) return;
     const lang=(shBibInfo(shUI.bib.a)||{}).lang, one=BIB_ONE.has(n.b), step=(d,t)=>shIb(d<0?"prev":"next",t,()=>shBibChap(d),"ghost");
-    box.append(el("button",{type:"button",class:"sh-chip",id:"shBibBook",title:"Pick another book",text:bibName(n.b,lang),onclick:()=>{ V.view="books"; shRenderBib(); }}));
+    box.append(el("button",{type:"button",class:"sh-chip",id:"shBibBook",title:"Pick another book",text:bibName(n.b,lang),onclick:()=>{ shBibStop(); V.view="books"; shRenderBib(); }}));
     if(V.view==="chapters"){ box.append(el("span",{class:"bh",text:"Pick a chapter"})); return; }
-    box.append(step(-1,"The chapter before"),el("button",{type:"button",class:"sh-chip",id:"shBibCh",...(one?{disabled:""}:{}),title:"Pick another chapter",text:"Chapter "+n.c,onclick:()=>{ V.view="chapters"; shRenderBib(); }}),step(1,"The next chapter"));
+    box.append(step(-1,"The chapter before"),el("button",{type:"button",class:"sh-chip",id:"shBibCh",...(one?{disabled:""}:{}),title:"Pick another chapter",text:"Chapter "+n.c,onclick:()=>{ shBibStop(); V.view="chapters"; shRenderBib(); }}),step(1,"The next chapter"));
     const strip=el("div",{class:"bv",id:"shBibVs"}); box.append(strip); 
     shBibGet(shUI.bib.a).then(bk=>{ if(!strip.isConnected||V.nav!==n) return; const ch=(bk.books[n.b]||[])[n.c-1]||[], r=(p&&p.bib&&bibParse(p.bib.ref))||{items:[]}, whole=r.items.length===1&&!r.items[0].v1, on=new Set(bibVerses(bk,r.items).filter(x=>x.b===n.b&&x.c===n.c).map(x=>x.v));
       strip.append(el("button",{type:"button",class:"all"+(whole?" on":""),text:"All",title:"The whole chapter",onclick:()=>{ V.pick=false; shBibPick([{b:n.b,c1:n.c,v1:0,c2:n.c,v2:0}]); }}));
-      ch.forEach((t,i)=>{ const v=i+1; strip.append(el("button",{type:"button",class:on.has(v)&&!whole?"on":"","data-v":String(v),text:String(v),...(t?{}:{disabled:""}),title:(t||"This Bible leaves this verse out").slice(0,140)+(t?"\nClick a later verse next to take everything up to it; "+(KEY_MAC?"\u2318":"Ctrl")+"-click adds one.":""),onclick:(e)=>shBibVerse(v,e,r.items)})); });
+      ch.forEach((t0,i)=>{ const v=i+1, sp=bibSpan([bk],n.b,n.c,v), t=t0||(sp[0]<v?"Printed with verse "+sp[0]:""); strip.append(el("button",{type:"button",class:on.has(v)&&!whole?"on":"","data-v":String(v),text:String(v),...(t?{}:{disabled:""}),title:(bk.got&&!bk.got.has(n.b+"."+n.c)?"Verse "+v:t||"This Bible leaves this verse out").slice(0,140)+(t?"\nClick a later verse next to take everything up to it; "+(KEY_MAC?"\u2318":"Ctrl")+"-click adds one.":""),onclick:(e)=>shBibVerse(v,e,r.items)})); });
       strip.append(el("button",{type:"button",class:"all",text:"+ Next",title:"One more verse at the end of the passage",onclick:()=>shBibNext(bk,r.items)})); const f=strip.querySelector(".on:not(.all)"); if(f&&f.offsetTop>strip.clientHeight) strip.scrollTop=f.offsetTop-6; }).catch(()=>{}); }
   function shBibVerse(v,e,items){ const V=shBV, n=V.nav, it=items.length===1?items[0]:null, mk=(a,z)=>({b:n.b,c1:n.c,v1:a,c2:n.c,v2:z}), here=it&&it.b===n.b&&it.c1===n.c&&it.c2===n.c&&it.v1;
     if(e&&(e.ctrlKey||e.metaKey)&&items.length&&items.every(x=>x.v1)){ V.pick=false; shBibPick(items.concat(mk(v,v))); return; }
@@ -18765,25 +18843,25 @@ if(!isOutput){
   function shBibNext(bk,items){ const L=items.slice(), it=bibFit(bk,L[L.length-1]||{}); if(!it) return; const c=bk.books[it.b]; if(!it.v1){ shBibChap(1); return; }
     let c2=it.c2, v2=it.v2+1; if(v2>c[c2-1].length){ if(c2>=c.length) return; c2++; v2=1; } L[L.length-1]=Object.assign({},it,{c2,v2}); shBV.pick=false; shBibPick(L); }
   // a chapter on or back, into the next book too
-  function shBibChap(d){ const n=shBV.nav; if(!n) return; shBibGet(shUI.bib.a).then(bk=>{ let b=n.b, c=n.c+d; const have=BIB_CODES.filter(x=>bk.books[x]);
-      if(c<1||c>(bk.books[b]||[]).length){ b=have[have.indexOf(b)+d]; if(!b) return; c=d>0?1:bk.books[b].length; } shBV.pick=false; shBibPick([{b,c1:c,v1:0,c2:c,v2:0}]); }).catch(()=>{}); }
+  function shBibChap(d){ if(!shBV.nav) return; shBibGet(shUI.bib.a).then(bk=>{ const n=shBV.nav; let b=n.b, c=n.c+d; const have=BIB_CODES.filter(x=>bk.books[x]);
+      if(c<1||c>(bk.books[b]||[]).length){ b=have[have.indexOf(b)+d]; if(!b) return; c=d>0?1:bk.books[b].length; } shBV.pick=false; shBV.nav={b,c}; shBibNav(); shBibPick([{b,c1:c,v1:0,c2:c,v2:0}]); }).catch(()=>{}); }
   function shBibBody(){ const box=$("shBibBody"), V=shBV, B=shUI.bib; if(!box) return; box.hidden=!V.view; if(!V.view){ box.innerHTML=""; V.shown=""; return; }
-    const sig=JSON.stringify([V.view,B.a,V.nav,B.recent,V.scope,V.found&&[V.found.q,V.found.a,V.found.n]]); if(V.shown===sig&&box.firstChild) return; const top=V.shown.slice(0,9)===sig.slice(0,9)?box.scrollTop:0; V.shown=sig;
+    const sig=JSON.stringify([V.view,B.a,V.nav,B.recent,V.scope,V.found&&[V.found.q,V.found.a,V.found.n,V.found.cut]]); if(V.shown===sig&&box.firstChild) return; const top=V.shown.slice(0,9)===sig.slice(0,9)?box.scrollTop:0; V.shown=sig;
     box.innerHTML=""; box.className="b3 "+V.view;
     if(V.view==="find"){ shBibFound(box); return; }
     const pack=shBibGet(B.a), lang=(shBibInfo(B.a)||{}).lang; box.append(el("div",{class:"sh-empty",text:"Opening the "+shBibShort(B.a)+"\u2026"}));
     pack.then(bk=>{ if(V.shown!==sig) return; box.innerHTML="";
       if(V.view==="books"){
-        const rec=B.recent.map(shPres).filter(Boolean); if(rec.length) box.append(el("h4",{text:"Lately"}),el("div",{class:"rc"},rec.map(p=>el("button",{type:"button",class:"sh-chip",text:p.name,title:"Open it again",onclick:()=>shBibShow(p,true)}))));
+        const rec=B.recent.map(shPres).filter(Boolean); if(rec.length) box.append(el("h4",{text:"Lately"}),el("div",{class:"rc"},rec.map(p=>el("button",{type:"button",class:"sh-chip",text:p.name,title:"Open it again",onclick:()=>{ shBibStop(); shBibSay(""); shBibShow(p,true); }}))));
         [["Old Testament",0,BIB_NT],["New Testament",BIB_NT,66]].forEach(([t,a,z])=>{ const l=BIB_CODES.slice(a,z).filter(b=>bk.books[b]); if(!l.length) return;
-          box.append(el("h4",{text:t}),el("div",{class:"bk"},l.map(b=>el("button",{type:"button","data-b":b,class:V.nav&&V.nav.b===b?"on":"",text:b==="PSA"&&lang!=="es"?"Psalms":bibName(b,lang),title:shN(bk.books[b].length,"chapter"),onclick:()=>{ V.pick=false; if(bk.books[b].length===1){ shBibPick([{b,c1:1,v1:0,c2:1,v2:0}]); return; } V.nav={b,c:0}; V.view="chapters"; shRenderBib(); }})))); }); }
+          box.append(el("h4",{text:t}),el("div",{class:"bk"},l.map(b=>el("button",{type:"button","data-b":b,class:V.nav&&V.nav.b===b?"on":"",text:b==="PSA"&&lang!=="es"?"Psalms":bibName(b,lang),title:shN(bk.books[b].length,"chapter"),onclick:()=>{ V.pick=false; if(bk.books[b].length===1){ shBibPick([{b,c1:1,v1:0,c2:1,v2:0}]); return; } shBibStop(); V.nav={b,c:0}; V.view="chapters"; shRenderBib(); }})))); }); }
       else { const ch=bk.books[V.nav.b]||[]; if(!ch.length){ box.append(el("div",{class:"sh-empty",text:"The "+bk.short+" doesn\u2019t have this book."})); return; }
         box.append(el("div",{class:"ch"},ch.map((x,i)=>el("button",{type:"button","data-c":String(i+1),class:V.nav.c===i+1?"on":"",text:String(i+1),title:bibName(V.nav.b,lang)+" "+(i+1)+": "+shN(x.length,"verse"),onclick:()=>{ V.pick=false; shBibPick([{b:V.nav.b,c1:i+1,v1:0,c2:i+1,v2:0}]); }})))); }
       box.scrollTop=top; }).catch(err=>{ if(V.shown===sig){ V.shown=""; box.innerHTML=""; box.append(el("div",{class:"sh-empty",text:"Couldn\u2019t open the "+shBibShort(B.a)+": "+String(err&&err.message||err)+"."})); } }); }
   // the verses found, with the words looked for picked out
   function shBibFound(box){ const f=shBV.found; if(!f) return; const lang=(shBibInfo(f.a)||{}).lang, cur=shBibCur(), part=f.scope==="ot"?"the Old Testament":f.scope==="nt"?"the New Testament":f.scope?bibName(f.scope,lang):"";
     const s=el("select",{title:"Where to look","aria-label":"Where to look"}); [["","The whole Bible"],["ot","Old Testament"],["nt","New Testament"]].concat(BIB_CODES.map(b=>[b,bibName(b,lang)])).forEach(([v,t])=>{ const o=el("option",{value:v,text:t}); if(v===shBV.scope) o.selected=true; s.append(o); }); s.onchange=()=>{ shBV.scope=s.value; shBibSearch(f.q); };
-    box.append(el("div",{class:"fh"},[el("b",{text:f.n?(f.some?"No verse"+(part?" in "+part:"")+" has all of those words. "+shN(f.n,"verse")+" with most of them":shN(f.n,"verse")+(part?" in "+part:"")+" with \u201c"+f.q+"\u201d")+(f.n>f.hits.length?"; the first "+f.hits.length+" are here":""):(part?"Nothing in "+part+" ("+shBibShort(f.a)+")":"Nothing in the "+shBibShort(f.a))+" has \u201c"+f.q+"\u201d."}),el("span",{class:"sp"}),s,el("button",{type:"button",class:"btn tiny",text:"Books",title:"Pick a book and chapter instead",onclick:()=>{ shBV.view="books"; shRenderBib(); }}),cur?el("button",{type:"button",class:"btn tiny",text:"Back to "+cur.bib.ref,title:"The passage that was open",onclick:()=>shBibShow(cur,true)}):null]));
+    box.append(el("div",{class:"fh"},[el("b",{text:f.n?(f.some?"No verse"+(part?" in "+part:"")+" has all of those words. "+shN(f.n,"verse")+" with most of them":shN(f.n,"verse")+(part?" in "+part:"")+" with \u201c"+f.q+"\u201d")+(f.n>f.hits.length?"; the first "+f.hits.length+" are here":""):(f.cut?"Nothing in "+part+" so far":part?"Nothing in "+part+" ("+shBibShort(f.a)+")":"Nothing in the "+shBibShort(f.a))+" has \u201c"+f.q+"\u201d."}),f.cut?el("small",{class:"cut",text:shN(f.cut.of,"verse")+" in the whole "+shBibShort(f.a)+" have it, and only the first "+f.cut.read+" were looked through. Add a word to find the others."}):null,el("span",{class:"sp"}),s,el("button",{type:"button",class:"btn tiny",text:"Books",title:"Pick a book and chapter instead",onclick:()=>{ shBibStop(); shBV.view="books"; shRenderBib(); }}),cur?el("button",{type:"button",class:"btn tiny",text:"Back to "+cur.bib.ref,title:"The passage that was open",onclick:()=>{ shBibStop(); shBibShow(cur,true); }}):null]));
     if(!f.n) box.append(el("div",{class:"sh-empty"},[el("div",{text:"Try fewer words, or the way another translation says it."}),part?el("button",{type:"button",class:"btn sm",id:"shBibAll",text:"Look in the whole Bible",onclick:()=>{ shBV.scope=""; shBibSearch(f.q); }}):null]));
     f.hits.forEach(h=>{ const w=el("span",{class:"tx"}), bits=h.t.split(/([\p{L}\p{N}\p{M}'\u2019]+)/u), said=new Set(bits.filter((x,i)=>i%2).map(bibPlain));
       // the word itself where the verse has it, else the ones that begin with it
@@ -18791,20 +18869,44 @@ if(!isOutput){
       bits.forEach((x,i)=>{ const k=i%2?bibPlain(x):""; w.append(k&&hit(k)?el("mark",{text:x}):x); });
       box.append(el("button",{type:"button",class:"hit",title:"Open this verse",onclick:()=>{ shBV.pick=true; shBibPick([{b:h.b,c1:h.c,v1:h.v,c2:h.c,v2:h.v}]); }},[el("b",{text:bibName(h.b,lang)+" "+h.c+":"+h.v}),w])); }); }
   const shBibThanks=(b)=>[b.license,b.attribution].map(x=>String(x||"").trim().replace(/\.+$/,"")).filter(Boolean).join(". ")+".";
-  /* More Bibles: each free to use, downloaded once and kept on this computer. */
+  /* More Bibles: the free ones, downloaded once and kept on this computer; and the ones that stay
+     with their publishers, which need a free key of the church's own and are read over the internet. */
+  const SH_BIBSITES={esv:{short:"ESV",name:"English Standard Version",about:"From the ESV\u2019s own site. Free for a church that isn\u2019t selling anything.",find:"esv english standard version crossway key online",where:"the ESV\u2019s site",
+      steps:[["Open ","https://api.esv.org/account/create-application/","the ESV\u2019s key page"," and make a free account (or sign in)."],["Fill in the short form. For what it is, \u201cShowing Bible verses in our church\u2019s services\u201d will do."],["Copy the key it gives you into the box here."]]},
+    api:{short:"NIV\u2026",name:"NIV, NLT, NASB, CSB, NVI and others",about:"From API.Bible. Its free plan is for churches that aren\u2019t selling anything: 5,000 look-ups a month, and up to three of the well-known Bibles.",find:"niv nlt nkjv nasb csb amp msg kj21 nvi ntv rvr1960 lbla new international living american standard king james christian amplified message nueva reina valera api.bible key online",where:"API.Bible",
+      steps:[["Open ","https://api.bible/sign-up","API.Bible\u2019s sign-up page"," and make a free account. Choose the non-commercial plan."],["Pick the Bibles you want there. Each publisher may take a while to say yes."],["Copy your API key into the box here."]]}};
+  function shBibSite(id,on,sync){ const X=SH_BIBSITES[id], box=el("div",{class:"bk1"}), say=el("div",{class:"say",role:"status"}), send=(at,method,body)=>shBibAsk(at,{method,headers:{"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})}), bad=(err)=>{ say.className="say bad"; say.textContent=(m=>m.charAt(0).toUpperCase()+m.slice(1)+".")(String(err&&err.message||err)); };
+    function key(){ box.innerHTML=""; const k=el("input",{type:"password",id:"shBibKey",autocomplete:"off","aria-label":"The key from "+X.where,title:"The key from "+X.where}), b=el("button",{type:"button",class:"btn sm primary",id:"shBibKeyGo",text:"Connect",title:"Try it, and keep it on this computer"});
+      const run=()=>{ if(b.disabled) return; if(!k.value.trim()){ k.focus(); return; } b.disabled=true; say.className="say"; say.textContent="Trying it\u2026"; send("/"+id,"POST",{key:k.value.trim()}).then(j=>{ k.value=""; say.textContent=""; sync(true,id==="api"?j.bibles:null); },err=>{ b.disabled=false; bad(err); }); };
+      b.onclick=run; k.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); run(); } };
+      box.append(el("ol",null,X.steps.map(s=>el("li",null,s.length>1?[s[0],el("a",{href:s[1],target:"_blank",rel:"noopener noreferrer",text:s[2],title:"Opens in your web browser"}),s[3]]:s))),el("div",{class:"r"},[k,b]),say,el("p",{class:"hint",text:"The key stays on this computer: it isn\u2019t synced, and it is sent only to "+X.where+". On another computer, type it there too."})); setTimeout(()=>{ if(k.isConnected) k.focus({preventScroll:true}); },0); }
+    function picks(l){ box.innerHTML=""; const off=el("button",{type:"button",class:"btn tiny",text:"Forget the key",title:"Take it off this computer",onclick:()=>send("/api","DELETE").then(()=>sync(false),bad)});
+      if(!l.length){ box.append(el("p",{text:"That key can\u2019t read any Bible yet. Pick them on API.Bible\u2019s site first, then come back here."}),el("div",{class:"r"},[off]),say); return; }
+      const list=el("div",{class:"pks"},l.map(x=>{ const c=el("input",{type:"checkbox",value:x.id,title:"List the "+x.short+" in Shows"}); c.checked=x.on; c.onchange=()=>{ const ids=[...list.querySelectorAll("input:checked")].map(i=>i.value); say.textContent=""; send("/pick","POST",{ids}).then(()=>sync(true,null,true),err=>{ c.checked=!c.checked; bad(err); }); }; return el("label",{class:"pk"},[c,el("b",{text:x.short}),el("span",{text:x.name+(x.language==="English"?"":" ("+x.language+")")})]); }));
+      box.append(el("p",{text:"Tick the ones to list in Shows. Which Bibles are here is chosen on API.Bible\u2019s site."}),list,el("div",{class:"r"},[off]),say); }
+    if(id==="esv"&&on) box.append(el("p",{text:"The ESV is in the list of translations now."}),el("div",{class:"r"},[el("button",{type:"button",class:"btn tiny",text:"Forget the key",title:"Take it off this computer",onclick:()=>send("/esv","DELETE").then(()=>sync(false),bad)})]),say);
+    else if(!on) key(); else { box.append(el("p",{text:"One moment\u2026"})); if(Array.isArray(on)) picks(on); else shBibAsk("/api").then(j=>picks(j.bibles),err=>{ box.innerHTML=""; box.append(el("div",{class:"r"},[el("button",{type:"button",class:"btn tiny",text:"Forget the key",title:"Take it off this computer",onclick:()=>send("/api","DELETE").then(()=>sync(false),bad)})]),say); bad(err); }); }
+    return box; }
   function shBibMore(){
+    let site=null, open="", box=null;      // which services have a key; the one whose steps are open
     const q=el("input",{type:"text",placeholder:"Find a language or a Bible",title:"By language, name or short name"}), list=el("div",{class:"bl"}), busy=new Set();
     const row=(b)=>{ const here=!!b.have, get=el("button",{type:"button",class:"btn tiny"+(here?"":" primary"),text:busy.has(b.id)||b.busy?"Getting it\u2026":here?(b.have==="app"?"In the app":"Remove"):"Get",title:here?(b.have==="app"?"It comes with the app":"Take it off this computer; it can be downloaded again"):"Download it, "+(b.size/1048576).toFixed(1)+" MB"}); get.disabled=busy.has(b.id)||b.have==="app";
       get.onclick=()=>{ busy.add(b.id); paint(); const act=fetch(relayBase()+"/bibles/"+b.id,{method:here?"DELETE":"POST"}).then(r=>r.json().catch(()=>({})).then(j=>{ if(!r.ok||!j.ok) throw new Error(j.error||"the app answered "+r.status); }));
         act.then(()=>{ if(here) shBV.packs.delete(b.id); return shBibList(true); }).then(()=>{ if(here) shBibAgain(); },err=>{ say.textContent="Couldn\u2019t "+(here?"remove":"get")+" the "+b.short+": "+String(err&&err.message||err)+"."; say.classList.add("bad"); }).then(()=>{ busy.delete(b.id); paint(); }); };
       return el("div",{class:"br","data-id":b.id},[el("b",{text:b.short}),el("div",{class:"bt"},[el("span",{text:b.name+(b.books<66?" ("+(b.books===27?"New":"Old")+" Testament)":"")}),el("small",{text:shBibThanks(b),title:shBibThanks(b)+(b.source?"\n"+b.source:"")})]),get]); };
+    const siteRow=(id)=>{ const X=SH_BIBSITES[id], on=!!(site&&site[id]), sh=open===id, b=el("button",{type:"button",class:"btn tiny"+(on||sh?"":" primary"),"aria-expanded":String(sh),text:sh?"Close":on?"Change\u2026":"Add\u2026",title:sh?"Close it":on?(id==="api"?"Which of its Bibles are listed, or forget the key":"Forget the key"):"What to do to add it"}); b.disabled=!site;
+      b.onclick=()=>{ open=sh?"":id; box=null; paint(); };
+      const after=(yes,l,stay)=>{ const B=shUI.bib, was=B.a+"|"+B.b; site=Object.assign({},site,{[id]:yes}); shBV.packs.forEach((v,k)=>{ if(k!=="kjv"&&(shBibInfo(k)||{}).have==="online") shBV.packs.delete(k); }); shBibList(true).then(()=>{ if(!stay&&(!open||open===id)){ box=null; open=yes&&id==="api"?id:""; if(yes&&id==="api"&&l) box=shBibSite(id,l,after); } paint();
+ if(!stay&&yes&&id==="esv") say.textContent="The ESV is in the list of translations now."; if(!yes||was!==B.a+"|"+B.b) shBibAgain(); }); };
+      const says=on?(id==="api"?"In the list: "+((shBV.list||[]).filter(x=>x.have==="online"&&x.id!=="esv").map(x=>x.short).join(", ")||"none yet"):"In the list of translations"):X.about;
+      return el("div",{class:"br","data-site":id},[el("b",{text:X.short}),el("div",{class:"bt"},[el("span",{text:X.name}),el("small",{text:says,title:X.about})]),b,sh?(box=box||shBibSite(id,on,after)):null].filter(Boolean)); };
     const say=el("p",{class:"hint",role:"status"});
-    const paint=()=>{ const top=list.scrollTop, k=bibFold(q.value).trim(), all=(shBV.list||[]).filter(b=>!k||bibFold(b.short+" "+b.name+" "+b.language).includes(k)); list.innerHTML="";
-      const put=(t,l)=>{ if(l.length) list.append(el("h4",{text:t}),...l.map(row)); }; put("On this computer",all.filter(b=>b.have)); const rest=all.filter(b=>!b.have), langs=[...new Set(rest.map(b=>b.language))].sort((x,y)=>(y==="English")-(x==="English")||(y==="Spanish")-(x==="Spanish")||x.localeCompare(y)); langs.forEach(l=>put(l,rest.filter(b=>b.language===l)));
-      if(!all.length) list.append(el("div",{class:"sh-empty",text:shBV.list&&shBV.list.length?"Nothing matches.":"The list isn\u2019t here."})); list.scrollTop=top; };
+    const paint=()=>{ const f=box&&box.contains(document.activeElement)?document.activeElement:null, top=list.scrollTop, k=bibFold(q.value).trim(), all=(shBV.list||[]).filter(b=>b.have!=="online").filter(b=>!k||bibFold(b.short+" "+b.name+" "+b.language).includes(k)); list.innerHTML="";
+      const put=(t,l)=>{ if(l.length) list.append(el("h4",{text:t}),...l.map(row)); }, sites=["esv","api"].filter(id=>!k||bibFold(SH_BIBSITES[id].find).includes(k)||open===id); if(sites.length) list.append(el("h4",{text:"With a free key, over the internet"}),...sites.map(siteRow)); put("On this computer",all.filter(b=>b.have)); const rest=all.filter(b=>!b.have), langs=[...new Set(rest.map(b=>b.language))].sort((x,y)=>(y==="English")-(x==="English")||(y==="Spanish")-(x==="Spanish")||x.localeCompare(y)); langs.forEach(l=>put(l,rest.filter(b=>b.language===l)));
+      if(!all.length&&!sites.length) list.append(el("div",{class:"sh-empty",text:shBV.list&&shBV.list.length?"Nothing matches.":"The list isn\u2019t here."})); list.scrollTop=top; if(f&&f.isConnected&&document.activeElement!==f) f.focus({preventScroll:true}); };
     q.oninput=paint;
-    const dlg=shDialog("Bibles",[q,say,list,el("p",{class:"hint",text:"These are free to use in a service and on a stream. The NIV, NLT, ESV, NKJV and KJ21 belong to their publishers, who have to agree first, so they can\u2019t be added yet. Until then they are still in ProPresenter, which keeps working beside this page."})],[["Done",()=>dlg.close(),"primary"]]);
-    paint(); shBibList(true).then(paint); setTimeout(()=>q.focus(),0); return dlg; }
+    const dlg=shDialog("Bibles",[q,say,list,el("p",{class:"hint",text:"The ones you download are free to use in a service and on a stream, and need no internet after that. The NIV, ESV and the others with a key are read over the internet as they are looked up; what is on a slide stays there. One that isn\u2019t offered here is still in ProPresenter, which keeps working beside this page."})],[["Done",()=>dlg.close(),"primary"]]);
+    paint(); shBibAsk("").then(j=>{ site=j; paint(); },()=>{}); shBibList(true).then(paint); setTimeout(()=>q.focus(),0); return dlg; }
 
   /* ---- the media drawer: the Media bin along the foot of the page ----
      A click puts a picture or video up as the background (or on Preview, when that is what a
@@ -20974,11 +21076,24 @@ if(!isOutput){
         const want=from&&j.plans.find(p=>p.id===from.pco.p); if(first&&!want) open(from.pco.p,from.pco.t); else open((want||j.plans[0]).id); },err=>{ if(t===tk) bad(list,err,()=>plans(first)); }); }
     // a playlist keeps the Bible its readings were made in, whatever the Bible panel is on now
     const bibOf=(l)=>{ const p=l&&l.items.map(x=>x.pco&&x.kind==="pres"?shPres(x.ref):null).find(p=>p&&p.bib&&p.bib.a); return p?p.bib.a:""; };
-    const bibGet=(l)=>shBibList().then(()=>shBibGet(bibOf(l)||shUI.bib.a)).catch(()=>null);
-    function open(id,of){ const t=++tk; plan=null; go.disabled=true; [...list.querySelectorAll("[data-plan]")].forEach(b=>{ const on=b.dataset.plan===id; b.classList.toggle("on",on); b.setAttribute("aria-selected",String(on)); }); view.innerHTML=""; view.append(el("div",{class:"sh-empty",text:"Reading the plan\u2026"})); Promise.all([shPlanAsk("/plan?type="+(of||type)+"&id="+id),bibGet(listOf(id))]).then(([j,b])=>{ if(t!==tk) return; plan=j.plan; kind=of||type; bible=b||null; rows=planRows(plan,shDoc.pres,bible,mineOf()); show(); },err=>{ if(t===tk) bad(view,err,()=>open(id,of)); }); }
+    let use="", came=null;      // the Bible chosen here for the readings, when the one over the internet didn't answer; what came of each reading
+    const bibGet=(l)=>shBibList().then(()=>shBibGet(use||bibOf(l)||shUI.bib.a)).catch(()=>null);
+    /* The readings, made into slides one by one: a publisher's Bible isn't all held at once. One that
+       is in the playlist already isn't asked for again. When the internet is gone or crawling, the
+       rest aren't each waited for. */
+    async function readings(items,b,l,t){ const got=new Map(); let why="", miss=0;
+      const need=items.map(it=>({it,v:it.kind==="song"||it.kind==="header"||it.song?null:planPassage(it)})).filter(x=>x.v&&!(l&&l.items.some(w=>w.pco===x.it.id&&w.kind==="pres"&&w.pcoIs===planIs(x.it,x.v)&&shPres(w.ref))));
+      if(need.length&&t===tk){ const kjv=()=>{ if(t===tk) open(plan0.id,plan0.of,"kjv"); }, plan0={id:sel,of:selOf}; view.innerHTML=""; view.append(el("div",{class:"sh-empty"},[el("div",{text:"Getting the readings from the "+b.short+"\u2026"}),el("button",{type:"button",class:"btn sm",text:"Use the KJV",title:"It is on this computer, so it needs no internet",onclick:kjv})])); }
+      for(const x of need){ if(t!==tk) break; if(why){ got.set(x.it.id,{why}); continue; } const t0=Date.now();
+        try{ await shBibNeed(b,x.v); const no=x.v.map(y=>bibWhy(b,y)).find(Boolean)||"", m=no?null:bibMake(b,null,x.v,{}); got.set(x.it.id,m&&m.groups.length?{make:m}:{why:no||"The "+b.short+" leaves it out."}); }
+        catch(err){ const w=String(err&&err.message||err); got.set(x.it.id,{why:w.charAt(0).toUpperCase()+w.slice(1)+".",net:!err.limit}); if(!err.limit&&(Date.now()-t0>4000||++miss>2)) why=got.get(x.it.id).why; } }
+      return got; }
+    let sel="", selOf="";
+    function open(id,of,u){ const t=++tk; use=u||""; came=null; sel=id; selOf=of; plan=null; go.disabled=true; [...list.querySelectorAll("[data-plan]")].forEach(b=>{ const on=b.dataset.plan===id; b.classList.toggle("on",on); b.setAttribute("aria-selected",String(on)); }); view.innerHTML=""; view.append(el("div",{class:"sh-empty",text:"Reading the plan\u2026"})); Promise.all([shPlanAsk("/plan?type="+(of||type)+"&id="+id),bibGet(listOf(id))]).then(async([j,b])=>[j,b,b&&b.got&&t===tk?await readings(j.plan.items,b,listOf(id),t):null]).then(([j,b,got])=>{ if(t!==tk) return; plan=j.plan; kind=of||type; bible=b||null; came=got; rows=planRows(plan,shDoc.pres,bible,mineOf(),got); show(); },err=>{ if(t===tk) bad(view,err,()=>open(id,of,u)); }); }
     const listOf=(id)=>{ const f=from&&shDoc.playlists.find(l=>l.id===from.id); return f&&f.pco&&f.pco.p===id?f:shDoc.playlists.find(l=>l.pco&&l.pco.p===id)||null; }, mineOf=()=>plan?listOf(plan.id):null;
     function show(){ const l=mineOf(); view.innerHTML=""; view.append(el("div",{class:"t"},[el("b",{text:planName(plan,(types.find(x=>x.id===type)||{}).name)}),el("span",{text:l?"This is in Shows already. What you filled in or added there stays, and what you took out stays out unless you tick it.":"Untick what you don't want in the playlist."})])); if(!plan.items.length) view.append(el("div",{class:"sh-empty",text:"This plan has nothing in it yet."}));
-      rows.forEach(r=>{ const it=r.it, n=r.p?shSlideCount(r.p):r.make?r.make.groups.reduce((a,g)=>a+g.slides.length,0):0, said=r.as==="mine"?"Filled in"+(r.p||r.was.name?": "+shCut(r.p?r.p.name:r.was.name,40):""):r.as==="gap"&&r.song?"No words there: to fill in":r.as==="new"?"New song, "+shN(n,"slide"):r.as==="verse"?"Reading ("+(r.p&&r.p.bib&&r.p.bib.a&&bible&&r.p.bib.a!==bible.id?r.p.name.replace(/^.*\(([^()]*)\)$/,"$1"):bible?bible.short:"")+"), "+shN(n,"slide"):r.as==="here"&&r.p.name!==it.title?"In your library as \u201c"+shCut(r.p.name,40)+"\u201d":SH_PLAN_SAYS[r.as], says=(r.fresh?"New in the plan. ":r.out?"Not in the playlist. ":"")+said+(r.own?", in its own order":""), c=el("input",{type:"checkbox","aria-label":it.title||SH_PLAN_SAYS[r.as],...(r.on?{checked:""}:{})}); c.onchange=()=>{ r.on=c.checked; sum(); }; view.append(el("label",{class:"i "+r.as,"data-as":r.as,title:r.own?"The plan's order names a part this song doesn't have, so it plays in its own order.":""},[c,el("span",{class:"nm",text:it.title||(it.song&&it.song.title)||"No name"}),el("span",{class:"w",text:says})])); }); sum(); }
+      const miss=rows.filter(r=>r.why); if(miss.length){ const id=plan.id, of=kind; view.append(el("div",{class:"miss",role:"status"},[el("span",{text:(miss.length===1?"A reading":shN(miss.length,"reading"))+" didn\u2019t come from the "+bible.short+". "+miss[0].why}),el("button",{type:"button",class:"btn tiny",text:"Try again",title:"Ask the "+bible.short+" once more",onclick:()=>open(id,of)}),el("button",{type:"button",class:"btn tiny primary",id:"shPlanKjv",text:"Use the KJV",title:"All the readings from the KJV: it is on this computer, so it needs no internet",onclick:()=>open(id,of,"kjv")})])); }
+      rows.forEach(r=>{ const it=r.it, n=r.p?shSlideCount(r.p):r.make?r.make.groups.reduce((a,g)=>a+g.slides.length,0):0, said=r.why?"Reading: to fill in":r.as==="mine"?"Filled in"+(r.p||r.was.name?": "+shCut(r.p?r.p.name:r.was.name,40):""):r.as==="gap"&&r.song?"No words there: to fill in":r.as==="new"?"New song, "+shN(n,"slide"):r.as==="verse"?"Reading ("+(r.p&&r.p.bib&&r.p.bib.a&&bible&&r.p.bib.a!==bible.id?r.p.name.replace(/^.*\(([^()]*)\)$/,"$1"):bible?bible.short:"")+"), "+shN(n,"slide"):r.as==="here"&&r.p.name!==it.title?"In your library as \u201c"+shCut(r.p.name,40)+"\u201d":SH_PLAN_SAYS[r.as], says=(r.fresh?"New in the plan. ":r.out?"Not in the playlist. ":"")+said+(r.own?", in its own order":""), c=el("input",{type:"checkbox","aria-label":it.title||SH_PLAN_SAYS[r.as],...(r.on?{checked:""}:{})}); c.onchange=()=>{ r.on=c.checked; sum(); }; view.append(el("label",{class:"i "+r.as,"data-as":r.as,title:r.own?"The plan's order names a part this song doesn't have, so it plays in its own order.":""},[c,el("span",{class:"nm",text:it.title||(it.song&&it.song.title)||"No name"}),el("span",{class:"w",text:says})])); }); sum(); }
     function sum(){ const n=rows.filter(r=>r.on).length, l=mineOf(); go.disabled=!n; go.textContent=l?"Update the playlist":"Make the playlist"; go.title=l?"Bring \u201c"+l.name+"\u201d up to date with this plan":"Add this service to Shows as a playlist"; }
     function make(){ if(!plan||!rows.some(r=>r.on)) return; const l0=mineOf(), had=shDoc.pres.length; let l=null; rows.forEach(r=>{ if(!r.stay&&(r.as==="new"||r.as==="here")){ const p=planMatch(shDoc.pres,r.it.song||{title:r.it.title}); if(p){ r.as="here"; r.p=p; } } });
       const did=shEdit(()=>{ l=l0&&shDoc.playlists.find(x=>x.id===l0.id)||null; const items=planBuild(rows,shDoc,l?l.items:null); const seen=plan.items.map(i=>i.id); if(l){ l.items=items; l.pco={t:kind,p:plan.id,seen}; } else { l={id:shId("l"),name:planName(plan,(types.find(x=>x.id===kind)||{}).name),folder:"",pp:null,pco:{t:kind,p:plan.id,seen},items}; shDoc.playlists.push(l); } });

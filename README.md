@@ -547,7 +547,8 @@ files on the tab (MP3, M4A, WAV, AAC, OGG, FLAC).
 - The sound comes from this computer, not from the OBS page. To have it on the stream, OBS needs to
   pick up this computer's sound (Desktop Audio).
 
-**The Bible** (**Bible** in the toolbar, or Ctrl/⌘+B) opens over the slides. No internet is needed.
+**The Bible** (**Bible** in the toolbar, or Ctrl/⌘+B) opens over the slides. No internet is needed, except
+for the ones marked "online" (below).
 
 - **Type a reference** and its slides are there: `John 3:16-18`, `jn 3 16`, `psalm 23`,
   `first john 4 8 to 10`, `juan 3:16`, or several at once (`john 3:16; romans 5:8`). Press
@@ -571,8 +572,30 @@ On a screen that draws slides full screen, the reference is smaller and stays in
 
 The King James Version and the Reina-Valera 1909 come with the app. **Get more Bibles** (at the foot of
 the list of translations) downloads others, once each: 54 in all, in many languages, every one free to
-use in a service and on a stream. The NIV, NLT, ESV, NKJV and KJ21 belong to their publishers, who have to agree first,
-so they aren't here yet. ProPresenter's own Bible still works beside this page.
+use in a service and on a stream.
+
+**The ESV, NIV, NLT, NASB and others** belong to their publishers. They are read over the internet, with
+a free key of your church's own. In **Get more Bibles**, press **Add…** beside one of these:
+
+| | Where the key comes from | What it gives you |
+|---|---|---|
+| **ESV** | https://api.esv.org/account/create-application/ | The English Standard Version |
+| **NIV…** | https://api.bible/sign-up (choose the non-commercial plan) | The Bibles you pick there. Which ones are offered is up to API.Bible and the publishers; the free plan has up to three of the well-known ones |
+
+Both are free for a church that isn't selling anything; read their terms when you sign up. Copy the key
+into the box and press **Connect**. After that they are in the list of translations, marked "online".
+
+- A chapter is fetched when you look it up, so look passages up before the service. What is on a slide,
+  in a playlist or in the library stays there, and needs no internet.
+- If one doesn't come, the box says why, and one click uses a Bible that is on this computer instead.
+- With two translations the first one's words are there at once, and the other's come under them.
+- The Bible's name is always on the slide with its words, and the publisher's line is shown under the
+  verse numbers. Their terms ask for that.
+- No more than 8 chapters are looked up at once, and of the ESV no more than half of a book.
+- A key stays on the computer it is typed on: it isn't in Cloud sync, so type it on the other one too.
+  **Change… → Forget the key** takes it off.
+
+One that isn't offered there is still in ProPresenter, whose own Bible works beside this page.
 
 Props and messages go straight to the screens, even when a click on a slide goes to Preview,
 and one that is up can be corrected: the fix goes out as you type.

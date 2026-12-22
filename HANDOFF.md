@@ -141,9 +141,19 @@ very first setup, on Windows. They are done. Don't follow them.
   `/do/<key>/<action>` on this computer's own address only, hands it to the console used last (`hostOf`) as
   `{type:"btn"}`, and waits for its answer. MIDI is `navigator.requestMIDIAccess` in the page: what is tied to
   what is `shPads.map` (`n1.60`, `c1.64`, `p10.5`; kept as `pplt.midi.v1`), and the lock `lt-midi` keeps it to one window.
+- **1.51.0: Bibles read over the internet**, with a free key of the church's own: the ESV from its own site,
+  the others through API.Bible (the NLT's own service closes on January 1, 2027). `createOnline` (relay.js)
+  asks the two services and nobody else, follows no redirect, keeps the keys in `bible-keys.json` and
+  the words nowhere. To the page such a Bible is one more in `/bibles` with `have:"online"`: `shBibFar`
+  gives it the KJV's books, chapters and verses with "…" for words, and `shBibNeed` fills in the chapters
+  a passage needs before `bibMake` makes the slides. The limits are the publishers' (500 verses, half of a
+  book, what is held for twelve hours at most), so don't raise them; the name of the Bible is always
+  on its slides (`O` in `shBibOpen`). API.Bible has to be told what was read (`told`).
+  What is being looked up is `shBV.want`; anything the operator does instead calls `shBibStop`, so a late
+  answer never opens over it. Verses printed as one ("16-18") are `bible.join`, and a chapter with a verse
+  more or fewer than the KJV has is only set beside another Bible up to where `bibOff` finds the difference.
 - **What is left**, one release each:
-  more Bibles (ESV by its own service; NIV, NLT, NASB and CSB through API.Bible: the NLT's own service
-  closes on January 1, 2027); calls, phone screens and an ATEM switcher. ProPresenter stays connected as a backup. Follow how ProPresenter works
+  calls, phone screens and an ATEM switcher. ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of
   main". They aren't: each is exactly a pull request that was squash-merged (checked one by one).
@@ -196,7 +206,7 @@ npm test
 
 - `sdi_test` **always fails** on a Mac: "the vendored macadam bridge is loadable". That file is
   a Windows program (`vendor/macadam`). The Windows build runs it.
-- Everything else passes (86 suites, 22 December 2026). Any *other* failure is yours.
+- Everything else passes (88 suites, 22 December 2026). Any *other* failure is yours.
 - `big_look_test` used to pass and fail by turns: it gave a 9 MB look 120 ms to be read. It now
   waits for the look itself, up to 5 seconds.
 

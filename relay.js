@@ -92,7 +92,7 @@ function createBibles(o) {
     if (p !== "/bibles" && p.indexOf("/bibles/") !== 0) return false;
     const json = (code, obj) => { gate.cors(res, req); res.writeHead(code, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); return true; };
     if (!gate.allowed(req)) { gate.deny(res, "cross-origin use of the Bibles"); return true; }
-    if (p === "/bibles") return req.method === "GET" ? json(200, { ok: true, bibles: list() }) : json(405, { ok: false, error: "GET only" });
+    if (p === "/bibles") return req.method === "GET" ? json(200, { ok: true, bibles: list().concat(o.more ? o.more() : []) }) : json(405, { ok: false, error: "GET only" });
     const id = p.slice(8);
     if (!BIBLE_ID.test(id)) return json(404, { ok: false, error: "no such Bible" });
     if (req.method === "GET") {
@@ -114,6 +114,188 @@ function createBibles(o) {
     return json(405, { ok: false, error: "GET, POST or DELETE" });
   }
   return { handle, list, get, dir: o.dir };
+}
+
+/* ----- Bibles that stay with their publishers: the ESV, and what API.Bible has -----
+   The NIV, NLT, ESV and others may not be handed out as files. Two services give their words a
+   chapter at a time to someone with a key of their own (free for a church): the ESV's own site,
+   and API.Bible for the rest. The person makes the key there and types it here. It is tried
+   once, then kept in bible-keys.json in the app's data folder on this computer: never given back
+   to a page, never synced, and sent nowhere but to the service it is for (no redirect is followed).
+   The words are not kept: each chapter is read when it is looked up and passed on to the page,
+   which holds no more than the publisher allows (shBibNeed in lt.html).
+     GET    /bibles/online             which services have a key, and the Bibles picked
+     POST   /bibles/online/<service>   { key }: try it and keep it        (service: esv or api)
+     DELETE /bibles/online/<service>   forget it
+     GET    /bibles/online/api         the Bibles that key may read
+     POST   /bibles/online/pick        { ids }: which of them to list in Shows
+     GET    /bibles/online/words       ?id=niv&b=JHN&c=3
+     GET    /bibles/online/search      ?id=niv&q=words&in=ot|nt|JHN|          */
+const ESV_URL = "https://api.esv.org/v3/passage/", APIBIBLE_URL = "https://rest.api.bible/v1/", FUMS_URL = "https://fums.api.bible/f3";
+const BIBLE_KEY = /^[\x21-\x7e]{8,200}$/, BIBLE_FAR = /^[A-Za-z0-9-]{8,60}$/, BIBLE_TAG = /^[A-Z]{2,6}\d{0,4}$/;
+const BIBLE_BOOKS = { GEN: "Genesis", EXO: "Exodus", LEV: "Leviticus", NUM: "Numbers", DEU: "Deuteronomy", JOS: "Joshua", JDG: "Judges", RUT: "Ruth", "1SA": "1 Samuel", "2SA": "2 Samuel", "1KI": "1 Kings", "2KI": "2 Kings", "1CH": "1 Chronicles", "2CH": "2 Chronicles", EZR: "Ezra", NEH: "Nehemiah", EST: "Esther", JOB: "Job", PSA: "Psalm", PRO: "Proverbs", ECC: "Ecclesiastes", SNG: "Song of Solomon", ISA: "Isaiah", JER: "Jeremiah", LAM: "Lamentations", EZK: "Ezekiel", DAN: "Daniel", HOS: "Hosea", JOL: "Joel", AMO: "Amos", OBA: "Obadiah", JON: "Jonah", MIC: "Micah", NAM: "Nahum", HAB: "Habakkuk", ZEP: "Zephaniah", HAG: "Haggai", ZEC: "Zechariah", MAL: "Malachi",
+  MAT: "Matthew", MRK: "Mark", LUK: "Luke", JHN: "John", ACT: "Acts", ROM: "Romans", "1CO": "1 Corinthians", "2CO": "2 Corinthians", GAL: "Galatians", EPH: "Ephesians", PHP: "Philippians", COL: "Colossians", "1TH": "1 Thessalonians", "2TH": "2 Thessalonians", "1TI": "1 Timothy", "2TI": "2 Timothy", TIT: "Titus", PHM: "Philemon", HEB: "Hebrews", JAS: "James", "1PE": "1 Peter", "2PE": "2 Peter", "1JN": "1 John", "2JN": "2 John", "3JN": "3 John", JUD: "Jude", REV: "Revelation" };
+const BIBLE_SHORT = new Set(["OBA", "PHM", "2JN", "3JN", "JUD"]);      // one chapter: "Jude 1" would be its first verse
+const ESV_NOTE = "Scripture quotations are from the ESV\u00ae Bible (The Holy Bible, English Standard Version\u00ae), \u00a9 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.";
+// the names people know come first in the list, and are ticked to begin with
+const BIBLE_KNOWN = "NIV NLT NKJV CSB NASB AMP MSG KJ21 NVI NTV RVR1960 RVR60 LBLA NBLA NIRV GNT CEV NCV NRSV HCSB".split(" ");
+/* The ESV's plain words, a verse at a time. [16] stands before verse 16. What stands before the
+   first one is a psalm's title; a note about the manuscripts, the names of the speakers in the Song
+   of Solomon and the Hebrew letters in Psalm 119 are lines of their own, and not the verses'. */
+function esvVerses(text, b) {
+  let t = String(text || "").replace(/\r\n?/g, "\n").replace(/\s*\(ESV\)\s*$/, "").replace(/\[\[|\]\]/g, "");
+  t = t.split("\n").filter((l) => { const x = l.trim(); return !(/^\[[^\]\d][^\]]*manuscripts[^\]]*\]$/i.test(x) || (b === "SNG" && /^(She|He|Others|Both|They)$/.test(x)) || (b === "PSA" && /^(Aleph|Beth|Gimel|Daleth|He|Waw|Zayin|Heth|Teth|Yodh|Kaph|Lamedh|Mem|Nun|Samekh|Ayin|Pe|Tsadhe|Qoph|Resh|Sin and Shin|Shin|Taw)$/i.test(x))); }).join("\n");
+  const out = [], re = /\[(?:\d{1,3}:)?(\d{1,3})\]/g; let m, last = 0, at = -1;
+  const put = (z) => { if (last) out[last - 1] = t.slice(at, z).replace(/\s+/g, " ").trim(); };
+  while ((m = re.exec(t))) { const n = +m[1]; if (n <= last || n > 200) continue; put(m.index); last = n; at = re.lastIndex; }
+  put(t.length); for (let i = 0; i < out.length; i++) if (!out[i]) out[i] = "";
+  return out;
+}
+/* API.Bible's chapter: paragraphs, with each piece of text marked with the verse it is of. Small
+   capitals are how the name of God is printed: LORD, as every other Bible here has it.
+   Some Bibles print a few verses as one ("16-18"): the words stand at the first of them, and
+   joins says up to which verse they go. */
+function apiVerses(content) {
+  const got = new Map(), joins = new Map(); let cur = 0;
+  const span = (a, z) => { if (a >= 1 && z > a && z <= 200 && z - a < 30 && !(joins.get(a) >= z)) joins.set(a, z); };
+  const num = (id) => { const m = /^[1-3A-Z][A-Z]{2}\.\d+\.(\d+)/.exec(String(id || "")); if (!m) return 0; const z = /-(?:[1-3A-Z][A-Z]{2}\.\d+\.)?(\d+)$/.exec(String(id)); if (z) span(+m[1], +z[1]); return +m[1]; };
+  const walk = (x, up, caps, deep) => {
+    if (!x || deep > 40) return; if (Array.isArray(x)) { x.forEach((y) => walk(y, up, caps, deep + 1)); return; }
+    const a = x.attrs || {}, style = String(a.style || ""), v = num(a.verseId) || num(a.vid) || up;
+    if (x.type === "text" || typeof x.text === "string") { const n = v || cur; if (n && n <= 200) got.set(n, (got.get(n) || "") + (caps ? String(x.text).toUpperCase() : String(x.text))); return; }
+    if (x.name === "verse") { const n = parseInt(a.number, 10), z = /^\d+\D+(\d+)$/.exec(String(a.number || "").trim()); if (n) cur = n; if (n && z) span(n, +z[1]); return; }
+    if (x.name === "note" || x.name === "figure" || x.name === "chapter") return;
+    if (/^(para|row|cell)$/.test(x.name)) { if (x.name === "para" && /^(s\d?|ms\d?|mr|r|d|sp|sr|cl|cp|cd|qa|h\d?|toc\d?|mt\d?|rem|iex|ip|b)$/.test(style) && !(style === "d" && cur)) return; got.forEach((t, n) => { if (t && !/\s$/.test(t)) got.set(n, t + " "); }); }
+    walk(x.items, x.name === "para" ? 0 : v, caps || /^(nd|sc)$/.test(style), deep + 1);
+  };
+  walk(content, 0, false, 0);
+  const out = []; got.forEach((t, n) => { out[n - 1] = t.replace(/\u00b6/g, "").replace(/\s+/g, " ").trim(); }); for (let i = 0; i < out.length; i++) if (!out[i]) out[i] = "";
+  joins.forEach((z, a) => { if (!out[a - 1]) joins.delete(a); else for (let v = a + 1; v <= z; v++) if (out[v - 1]) { joins.set(a, v - 1); break; } });      // (its number says one thing and the words another: the words are right)
+  joins.forEach((z, a) => { while (z > a && out.length < z) out.push(""); });
+  return { verses: out, joins: [...joins].filter(([a, z]) => z > a) };
+}
+function createOnline(o) {
+  const test = (u, real) => u && /^http:\/\/127\.0\.0\.1:\d+\//.test(u) ? u : real;      // (the tests' own server)
+  const ESV = test(o.esvUrl, ESV_URL), API = test(o.apiUrl, APIBIBLE_URL), FUMS = test(o.fumsUrl, FUMS_URL), run = require("crypto").randomUUID();
+  const say = (m, status, more) => Object.assign(new Error(m), { status }, more), str = (v, n) => (typeof v === "string" ? v : "").replace(/\s+/g, " ").trim().slice(0, n || 200);
+  let st = null, offer = null;             // st: {esv:{key}, api:{key, bibles, device}}
+  function load() {
+    if (st) return st; st = { esv: null, api: null };
+    try {
+      const j = JSON.parse(fs.readFileSync(o.file, "utf8")); if (j.esv && BIBLE_KEY.test(j.esv.key)) st.esv = { key: j.esv.key };
+      if (j.api && BIBLE_KEY.test(j.api.key)) st.api = { key: j.api.key, device: /^[0-9a-f-]{36}$/.test(j.api.device) ? j.api.device : require("crypto").randomUUID(),
+        bibles: (Array.isArray(j.api.bibles) ? j.api.bibles : []).filter((b) => b && BIBLE_FAR.test(b.far) && BIBLE_ID.test(b.id) && BIBLE_TAG.test(b.short)).slice(0, 40).map((b) => ({ id: b.id, far: b.far, short: b.short, name: str(b.name), note: str(b.note, 1500), lang: /^[a-z]{2,3}$/.test(b.lang) ? b.lang : "en", language: str(b.language, 60) || "English" })) };
+    } catch (e) {}
+    return st;
+  }
+  /* One change at a time, each made from what the one before it left. */
+  let line = Promise.resolve(), nth = 0;
+  const change = (fn) => { const job = line.then(() => { load(); return keep(fn(st)); }); line = job.catch(() => {}); return job; };
+  async function keep(next) {
+    try {
+      if (!next.esv && !next.api) await fs.promises.unlink(o.file).catch((e) => { if (e.code !== "ENOENT") throw e; });
+      else { await fs.promises.mkdir(path.dirname(o.file), { recursive: true }); const tmp = o.file + ".tmp-" + process.pid + "-" + (++nth); try { await fs.promises.writeFile(tmp, JSON.stringify(Object.assign({ v: 1 }, next)), { mode: 0o600 }); await fs.promises.rename(tmp, o.file); } catch (e) { await fs.promises.unlink(tmp).catch(() => {}); throw e; } }
+    } catch (e) { throw say(e.code === "ENOSPC" ? "this computer's disk is full" : "it couldn't be kept on this computer", 500); }
+    st = next;
+  }
+  // one question to a service. who: how its name reads in a sentence
+  const QUIET = o.quiet || 10000, WHOLE = o.whole || 20000;      // ms: without a sound, and for all of it
+  const ask = (addr, headers, who) => new Promise((yes, no) => {
+    const t = new url.URL(addr), mod = t.protocol === "https:" ? require("https") : http, end = (f) => (x) => { clearTimeout(late); f(x); }, resolve = end(yes), reject = end(no), late = setTimeout(() => { const e = say(who + " is too slow to answer now", 504); no(e); if (rq) rq.destroy(e); }, WHOLE);
+    let rq = null; rq = mod.get(t, { headers: Object.assign({ "User-Agent": "LowerThirdsEngine", Accept: "application/json" }, headers), timeout: QUIET }, (r) => {
+      const parts = []; let n = 0;
+      r.on("data", (c) => { n += c.length; if (n > 8e6) { rq.destroy(); return reject(say(who + " sent more than this can read", 502)); } parts.push(c); });
+      r.on("aborted", () => reject(rq.errored && rq.errored.status ? rq.errored : say("the answer was cut off", 502))); r.on("error", (e) => reject(e.status ? e : say("the answer was cut off", 502)));
+      r.on("end", () => {
+        const c = r.statusCode;
+        if (c === 401) return reject(say(who + " doesn't know that key", 401, { key: true }));
+        if (c === 403) return reject(say("that key isn't allowed to read it", 403));
+        if (c === 404) return reject(say(who + " doesn't have it", 404));
+        if (c === 429) return reject(say(who + " asked for a short wait. Try again in a minute", 429));
+        if (c !== 200) return reject(say(who + " answered " + c + ". Try again in a minute", 502));
+        try { resolve(JSON.parse(Buffer.concat(parts).toString("utf8")) || {}); } catch (e) { reject(say(who + "'s answer couldn't be read", 502)); }
+      });
+    });
+    rq.on("timeout", () => rq.destroy(say(who + " stopped answering", 504)));
+    rq.on("error", (e) => reject(e.status ? e : say(/ENOTFOUND|EAI_AGAIN|ENETUNREACH|ENETDOWN|EHOSTUNREACH/.test(e.code || "") ? "there is no internet connection" : who + " couldn't be reached", 502)));
+  });
+  const askEsv = (at, key) => ask(ESV + at, { Authorization: "Token " + key }, "the ESV's site"), askApi = (at, key) => ask(API + at, { "api-key": key }, "API.Bible");
+  /* API.Bible has to be told that words were shown, so that it can tell the publishers how much
+     their Bible is read: its own token for the chapter, a random number for this computer and one
+     for this run of the app. Nothing about who or where. */
+  function told(j) { const t = j && j.meta && j.meta.fumsToken; if (typeof t !== "string" || !t || t.length > 4000 || !st.api) return; ask(FUMS + "?t=" + encodeURIComponent(t) + "&dId=" + st.api.device + "&sId=" + run, {}, "API.Bible").catch(() => {}); }
+  const list = () => { load(); const no = new Set(o.taken()), out = [];
+    if (st.esv && !no.has("esv")) out.push({ id: "esv", short: "ESV", name: "English Standard Version", lang: "en", language: "English", books: 66, license: "", attribution: ESV_NOTE, source: "https://www.esv.org", site: "www.esv.org", rule: "half", size: 0, have: "online", busy: false });
+    if (st.api) st.api.bibles.forEach((b) => { if (!no.has(b.id) && !out.some((x) => x.id === b.id)) out.push({ id: b.id, short: b.short, name: b.name, lang: b.lang, language: b.language, books: 66, license: "", attribution: b.note || "", source: "https://api.bible", site: "api.bible", rule: "", size: 0, have: "online", busy: false }); });
+    return out; };
+  const known = (x) => { const i = BIBLE_KNOWN.indexOf(x); return i < 0 ? BIBLE_KNOWN.indexOf(x.replace(/\d+$/, "")) : i; };
+  // the name of a Bible as it stands after a reference: NIV, NASB1995
+  function tagOf(b) { const raw = [b.abbreviationLocal, b.abbreviation].map((x) => String(x || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/NIV11$/, "NIV")), all = raw.map((x) => x.replace(/^(ENG|SPA)(?=[A-Z][A-Z0-9])/, "")).concat(raw, String(b.name || "").split(/[^\p{L}\d]+/u).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join("")); return all.slice().reverse().sort((x, y) => (known(y) >= 0) - (known(x) >= 0) || all.indexOf(x) - all.indexOf(y)).find((x) => BIBLE_TAG.test(x)) || ""; }
+  async function offers(key) {
+    const two = await Promise.all([["eng", "en", "English"], ["spa", "es", "Spanish"]].map(([code, lang, language]) => askApi("bibles?language=" + code, key).then((j) => (Array.isArray(j.data) ? j.data : []).map((b) => ({ b, lang, language })), (e) => { if (e.status === 404 || e.status === 400) return []; throw e; })));
+    const no = new Set(o.taken().concat("esv", "online")), out = [], seen = new Set(), rank = (x) => { const i = known(x.short); return i < 0 ? 99 : i; };
+    for (const { b, lang, language } of two[0].concat(two[1])) {
+      if (!b || !BIBLE_FAR.test(b.id) || seen.has(b.id)) continue; seen.add(b.id); const short = tagOf(b), name = str(b.nameLocal || b.name); if (!short || !name || no.has(short.toLowerCase())) continue;
+      out.push({ far: b.id, short, name, about: str(b.descriptionLocal || b.description), lang, language });
+    }
+    out.sort((x, y) => rank(x) - rank(y) || (x.language === "English" ? 0 : 1) - (y.language === "English" ? 0 : 1) || x.name.localeCompare(y.name));
+    out.forEach((x) => { let id = x.short.toLowerCase(), i = 1; while (out.some((y) => y !== x && y.id === id)) { id = x.short.toLowerCase().replace(/\d+$/, "") + (++i); } x.id = id; if (i > 1) x.short = id.toUpperCase(); });
+    return out.filter((x) => BIBLE_TAG.test(x.short) && BIBLE_ID.test(x.id));
+  }
+  const shown = (l) => l.map((x) => ({ id: x.far, short: x.short, name: x.name, about: x.about, language: x.language, known: known(x.short) >= 0, on: !!(st.api && st.api.bibles.some((b) => b.far === x.far)) }));
+  const slim = (x) => ({ id: x.id, far: x.far, short: x.short, name: x.name, lang: x.lang, language: x.language, note: ((st.api && st.api.bibles.find((b) => b.far === x.far)) || {}).note || "" });
+  async function connect(service, key) {
+    if (!BIBLE_KEY.test(key)) throw say("that isn't a whole key", 400);
+    if (service === "esv") { await askEsv("text/?q=" + encodeURIComponent("John 1:1"), key); await change((now) => ({ esv: { key }, api: now.api })); return { ok: true }; }
+    const l = await offers(key), was = load().api; offer = l;
+    const keepOn = was ? l.filter((x) => was.bibles.some((b) => b.far === x.far)) : [], first = keepOn.length ? keepOn : l.filter((x) => known(x.short) >= 0).slice(0, 12);
+    await change((now) => ({ esv: now.esv, api: { key, device: was ? was.device : require("crypto").randomUUID(), bibles: first.map(slim) } }));
+    return { ok: true, bibles: shown(l) };
+  }
+  const far = (id) => { load(); const b = st.api && st.api.bibles.find((x) => x.id === id); if (id === "esv" && st.esv) return { esv: true }; if (b) return b; throw say("it isn't set up on this computer", 404); };
+  async function words(id, b, c) {
+    const w = far(id); let verses, note = "", joins = [];
+    if (w.esv) {
+      const j = await askEsv("text/?q=" + encodeURIComponent(BIBLE_BOOKS[b] + (BIBLE_SHORT.has(b) ? "" : " " + c)) + "&include-passage-references=false&include-verse-numbers=true&include-first-verse-numbers=true&include-footnotes=false&include-footnote-body=false&include-headings=false&include-short-copyright=false&include-copyright=false&include-passage-horizontal-lines=false&include-heading-horizontal-lines=false&indent-paragraphs=0&indent-poetry=false&indent-declares=0&indent-psalm-doxology=0&line-length=0", st.esv.key);
+      const want = (Object.keys(BIBLE_BOOKS).indexOf(b) + 1) * 1000 + c, at = Array.isArray(j.parsed) && Array.isArray(j.parsed[0]) ? Math.floor(+j.parsed[0][0] / 1000) : want;
+      if (at !== want) throw say("the ESV's site sent another chapter", 502); verses = esvVerses((Array.isArray(j.passages) ? j.passages : []).join("\n"), b); note = ESV_NOTE;
+    } else {
+      const j = await askApi("bibles/" + w.far + "/chapters/" + b + "." + c + "?content-type=json&include-notes=false&include-titles=false&include-chapter-numbers=false&include-verse-numbers=true&include-verse-spans=true", st.api.key), d = j.data || {};
+      ({ verses, joins } = apiVerses(d.content)); note = str(d.copyright, 1500);
+      if (note && note !== w.note) { w.note = note; change((now) => now).catch(() => {}); } if (verses.some(Boolean)) told(j);
+    }
+    if (!verses.some(Boolean)) throw say("no words came for that chapter", 502);
+    return { ok: true, id, b, c, verses, joins, note };
+  }
+  async function search(id, q, part) {
+    const w = far(id), plain = (t) => String(t || "").replace(/<[^>]*>/g, "").replace(/\[\d+\]/g, "").replace(/\s+/g, " ").trim();
+    if (w.esv) {       // it can't be asked for one part of the Bible: more is read, and the page keeps that part
+      const hits = []; let n = 0, all = !part;
+      for (let i = 1; i <= (part ? 5 : 1); i++) { const j = await askEsv("search/?q=" + encodeURIComponent(q) + "&page-size=100&page=" + i, st.esv.key); n = +j.total_results || 0; (Array.isArray(j.results) ? j.results : []).forEach((x) => { const t = plain(x && x.content); if (t) hits.push({ ref: str(x.reference, 60), t }); }); if (i >= (+j.total_pages || 1)) { all = true; break; } }
+      return { ok: true, id, n, hits, all, part: !!part };
+    }
+    const j = await askApi("bibles/" + w.far + "/search?query=" + encodeURIComponent(q) + "&limit=100&offset=0&sort=relevance" + (part ? "&range=" + (part === "ot" ? "GEN-MAL" : part === "nt" ? "MAT-REV" : part) : ""), st.api.key), d = j.data || {};
+    const hits = (Array.isArray(d.verses) ? d.verses : []).map((x) => { const m = /^([1-3A-Z][A-Z]{2})\.(\d+)\.(\d+)/.exec(String((x && x.id) || "")); return m && BIBLE_BOOKS[m[1]] ? { b: m[1], c: +m[2], v: +m[3], t: plain(x.text) } : null; }).filter((x) => x && x.t);
+    if (hits.length) told(j); return { ok: true, id, n: Math.max(hits.length, +d.total || 0), hits, all: true };
+  }
+  function handle(req, res, p, query, gate) {
+    if (p !== "/bibles/online" && p.indexOf("/bibles/online/") !== 0) return false;
+    const json = (code, obj) => { if (res.writableEnded) return true; gate.cors(res, req); res.writeHead(code, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); return true; };
+    if (!gate.allowed(req)) { gate.deny(res, "cross-origin use of the Bibles"); return true; }
+    const what = p.slice(15), m = req.method, fail = (e) => json(e.status === 401 && m === "GET" ? 502 : e.status || 500, { ok: false, key: !!e.key, error: e.status ? e.message : "something went wrong" }), one = (v) => String(Array.isArray(v) ? v[0] : v || "");
+    const body = (fn) => { const parts = []; let n = 0; req.on("data", (c) => { n += c.length; if (n <= 8192) parts.push(c); }); req.on("end", () => { if (n > 8192) return json(413, { ok: false, error: "too long" }); let b; try { b = JSON.parse(Buffer.concat(parts).toString("utf8")) || {}; } catch (e) { return json(400, { ok: false, error: "bad request" }); } Promise.resolve().then(() => fn(b)).then((r) => json(200, r)).catch(fail); }); return true; };
+    if (!what && m === "GET") { load(); return json(200, { ok: true, esv: !!st.esv, api: !!st.api, picked: st.api ? st.api.bibles.map((b) => b.short) : [] }); }
+    if (what === "esv" || what === "api") {
+      if (m === "POST") return body((b) => connect(what, String(b.key || "").trim()));
+      if (m === "DELETE") { load(); if (what === "api") offer = null; change((now) => Object.assign({}, now, { [what]: null })).then(() => json(200, { ok: true })).catch(fail); return true; }
+      if (m === "GET" && what === "api") { load(); if (!st.api) return json(404, { ok: false, error: "there is no key for API.Bible on this computer" }); offers(st.api.key).catch((e) => { if (offer && offer.length && !e.key) return offer; throw e; }).then((l) => { offer = l; json(200, { ok: true, bibles: shown(l) }); }).catch(fail); return true; }
+    }
+    if (what === "pick" && m === "POST") return body(async (b) => { load(); if (!st.api) throw say("there is no key for API.Bible on this computer", 404); if (!offer) offer = await offers(st.api.key); const ids = new Set((Array.isArray(b.ids) ? b.ids : []).map(String)); await change((now) => { if (!now.api) throw say("there is no key for API.Bible on this computer", 404); return { esv: now.esv, api: Object.assign({}, now.api, { bibles: offer.filter((x) => ids.has(x.far)).slice(0, 40).map(slim) }) }; }); return { ok: true, bibles: shown(offer) }; });
+    if (what === "words" && m === "GET") { const b = one(query.b), c = +one(query.c); if (!BIBLE_BOOKS[b] || !(c >= 1 && c <= 150 && c === Math.floor(c))) return json(400, { ok: false, error: "bad request" }); Promise.resolve().then(() => words(one(query.id), b, c)).then((r) => json(200, r)).catch(fail); return true; }
+    if (what === "search" && m === "GET") { const q = one(query.q).trim().slice(0, 200), part = one(query.in); if (!q || (part && part !== "ot" && part !== "nt" && !BIBLE_BOOKS[part])) return json(400, { ok: false, error: "bad request" }); Promise.resolve().then(() => search(one(query.id), q, part)).then((r) => json(200, r)).catch(fail); return true; }
+    return json(what === "words" || what === "search" || what === "pick" || what === "esv" || what === "api" || !what ? 405 : 404, { ok: false, error: "no such thing" });
+  }
+  return { handle, list };
 }
 
 /* Ceiling on a /config POST.
@@ -712,7 +894,8 @@ function createServer(htmlFile, opts) {
     ping: opts.netPing, program: () => programConfig, show: () => showState, consoles: () => [...sseClients].filter((c) => c._role === "console") });
   const buttons = createButtons({ file: opts.buttonsFile || path.join(path.dirname(bin.dir), "buttons.json"), host: () => remote.host(), port: () => { const a = server.address(); return (a && a.port) || 0; } });
   const planning = createPlanning({ file: opts.planningFile || path.join(path.dirname(bin.dir), "planning.json"), url: opts.planningUrl, second: opts.planningSecond });
-  const bibles = createBibles({ packRoot: PACK_ROOT, dir: opts.biblesDir || path.join(path.dirname(bin.dir), "bibles"), url: opts.biblesUrl });
+  const online = createOnline({ file: opts.bibleKeysFile || path.join(path.dirname(bin.dir), "bible-keys.json"), esvUrl: opts.esvUrl, apiUrl: opts.apiBibleUrl, fumsUrl: opts.fumsUrl, quiet: opts.bibleQuiet, whole: opts.bibleWhole, taken: () => bibles.list().map((b) => b.id) });
+  const bibles = createBibles({ packRoot: PACK_ROOT, dir: opts.biblesDir || path.join(path.dirname(bin.dir), "bibles"), url: opts.biblesUrl, more: () => online.list() });
 
   // A short hash of the lt.html being served, recomputed only when the file changes.
   let _build = { key: "", id: "" };
@@ -1294,6 +1477,7 @@ function createServer(htmlFile, opts) {
     const own = ownName(req);
     if (own) cors(res, req);
     if (bin.handle(req, res, u, { cors, deny, read: own ? () => true : proxyAllowed, write: proxyAllowed })) return;
+    if (online.handle(req, res, p, u.query, { cors, deny, allowed: proxyAllowed })) return;
     if (bibles.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     if (planning.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     /* ----- bundled packs ---------------------------------------------------------

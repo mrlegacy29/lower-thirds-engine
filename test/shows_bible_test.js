@@ -164,7 +164,7 @@ const DOC = () => ({ v: 1, folders: [{ id: 'f1', name: 'Readings', kind: 'librar
 
   /* ---- what isn't there ---- */
   await B.look('john 3:16'); await B.look('john 3:99'); ok('a verse that isn\'t there', /John 3 has 36 verses/.test($('shBibHint').textContent) && $('shBibHint').classList.contains('bad'));
-  await B.look('john 3:16 niv'); ok('a Bible that needs a licence is said to, and the passage still opens', /NIV needs a licence/.test($('shBibHint').textContent) && title() === 'John 3:16 (KJV)');
+  await B.look('john 3:16 niv'); ok('a Bible that isn\'t set up is said to be, with the way to it, and the passage still opens', /NIV isn.t set up on this computer/.test($('shBibHint').textContent) && /Get more Bibles/.test($('shBibHint').textContent) && title() === 'John 3:16 (KJV)');
   await B.look('john 3:16 web'); ok('one that can be had says where', /WEB isn.t on this computer/.test($('shBibHint').textContent) && !!$('shBibHint').querySelector('button'));
   await B.look('john 3:16 rv1909'); ok('a Bible named after the reference is used', title() === 'Juan 3:16 (RV1909)' && $('shBibA').value === 'rv1909', title());
   $('shBibA').value = 'kjv'; $('shBibA').onchange(); await until(() => /KJV/.test(title())); ok('another translation, the same passage', title() === 'John 3:16 (KJV)' && $('shBibQ').value === 'John 3:16');
@@ -213,8 +213,8 @@ const DOC = () => ({ v: 1, folders: [{ id: 'f1', name: 'Readings', kind: 'librar
   ok('the tiles are drawn the same way', !!D.querySelector('#shGrid .sh-tile .sh-tr') && /Psalm 1:1 KJV/.test(D.querySelector('#shGrid .sh-tr').textContent));
 
   /* ---- more Bibles ---- */
-  B.more(); await until(() => all('.sh-dlg .br').length > 40); ok('the list has them all, with who to thank', all('.sh-dlg .br').length === INDEX.length && all('.sh-dlg .br small').every(s => s.textContent.length > 5));
-  ok('...and says which can\'t be had yet', /NIV, NLT, ESV, NKJV and KJ21/.test(D.querySelector('.sh-dlg').textContent)); const br = (id) => D.querySelector('.sh-dlg .br[data-id="' + id + '"] button');
+  B.more(); await until(() => all('.sh-dlg .br').length > 40); ok('the list has them all, with who to thank', all('.sh-dlg .br[data-id]').length === INDEX.length && all('.sh-dlg .br small').every(s => s.textContent.length > 5));
+  ok('...and the ones that need a key are above them', all('.sh-dlg .br[data-site]').map(b => b.dataset.site).join() === 'esv,api' && /over the internet/.test(all('.sh-dlg h4')[0].textContent)); const br = (id) => D.querySelector('.sh-dlg .br[data-id="' + id + '"] button');
   ok('the app\'s own can\'t be removed', br('kjv').disabled && br('kjv').textContent === 'In the app'); click(br('web')); await until(() => br('web').textContent === 'Remove');
   ok('Get brings one down, and it can be used', asked.includes('POST web') && all('#shBibA option').some(o => o.value === 'web')); click(br('asv')); await until(() => /Couldn/.test(D.querySelector('.sh-dlg .hint').textContent)); ok('one that didn\'t come says why', /no internet connection/.test(D.querySelector('.sh-dlg .hint').textContent) && br('asv').textContent === 'Get');
   key('Escape', {}, D.body); await sleep(20); await B.look('john 3:16 web'); ok('...the passage in it', title() === 'John 3:16 (WEB)');
