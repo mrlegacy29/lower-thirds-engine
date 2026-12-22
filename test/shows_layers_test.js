@@ -178,8 +178,8 @@ const page = (ui, doc, o) => boot(Object.assign({ 'pplt.shows.v1': doc || DOC(),
   click($('shMediaBtn')); await sleep(160);
   const media = () => all('#shBinGrid .sh-m'), names = () => media().map(b => b.querySelector('.nm').textContent).join('|');
   ok('Media opens it, newest first', $('shBin').classList.contains('open') && $('shMediaBtn').classList.contains('on') && names() === 'Blue sky|Snow loop|Church logo|Far away', names());
-  ok('...with the bin\'s folders beside it, one inside the other', all('#shBinSide .sh-row').map(r => r.querySelector('.nm').textContent).join('|') === 'All media|Favorites|Christmas|Loops');
-  click(all('#shBinSide .sh-row')[2]); ok('a folder shows what is in it and in the folders inside', names() === 'Snow loop');
+  ok('...with the bin\'s folders beside it, one inside the other', all('#shBinSide .sh-row').map(r => r.querySelector('.nm').textContent).join('|') === 'All media|Favorites|Live inputs|Christmas|Loops');
+  click(all('#shBinSide .sh-row')[3]); ok('a folder shows what is in it and in the folders inside', names() === 'Snow loop');
   click(all('#shBinSide .sh-row')[1]); ok('Favorites', names() === 'Church logo');
   click(all('#shBinSide .sh-row')[0]); const bq = $('shBinQ'); bq.value = 'loop'; bq.dispatchEvent(new W.Event('input', { bubbles: true })); ok('search finds by name', names() === 'Snow loop'); bq.value = ''; bq.dispatchEvent(new W.Event('input', { bubbles: true }));
   click(all('.sh-binh .seg button')[2]); ok('Videos only', names() === 'Snow loop'); click(all('.sh-binh .seg button')[0]);

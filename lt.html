@@ -4674,19 +4674,25 @@ let ownBase=SERVED&&/[?&]via=(display|look)(&|$)/.test(location.search)&&/^(loca
 const NET_SCREEN=SERVED&&/[?&]via=net(&|$)/.test(location.search);
 /* A WINDOW OF ANOTHER PROGRAM as a live input is "input:win:<id>": the relay on this computer has
    its pictures (createWins in relay.js). A page asks for the one after the one it has and waits
-   for it; one loop per window, however many layers show it, and none while no layer does. */
+   for it; one loop per window, however many layers show it, and none while no layer does. That
+   request stays open, so on this computer each goes to a name of its own, as a projector window does
+   (ownBase): otherwise two windows and an SDI output would leave no connection for a slide click.
+   Should that name not work here, it is the usual one. Over Wi-Fi a line can die without a word:
+   the relay always answers within 8 seconds, so after 15 it is asked again. */
+const winCan=SERVED&&!NET_SCREEN&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname); let winOwn=winCan, winFine=false;
+const winAt=(id)=>winOwn?"http://"+PAGE_ID+id+".localhost:"+(location.port||80):relayBase();
 const winOf=(src)=>{ const m=/^input:win:([a-z0-9]{6,20})$/.exec(String(src||"")); return m?m[1]:""; }, winFeeds=new Map();
 function winDraw(c,p){ try{ if(!p){ c.width=c.height=2; return; } if(c.width!==p.width||c.height!==p.height){ c.width=p.width; c.height=p.height; } c.getContext("2d").drawImage(p,0,0); }catch(e){} }
 function winShow(id,c){ let f=winFeeds.get(id); if(!f){ f={id,to:new Set(),pic:null,n:"",ac:null,on:false}; winFeeds.set(id,f); }
   f.to.add(c); winDraw(c,f.pic); if(!f.on) winLoop(f); return ()=>{ f.to.delete(c); if(!f.to.size&&f.ac) f.ac.abort(); }; }
 async function winLoop(f){ f.on=true; const none=()=>{ if(!f.pic) return; if(f.pic.close) f.pic.close(); f.pic=null; f.to.forEach(c=>winDraw(c,null)); };
-  while(f.to.size){ const ac=f.ac=new AbortController(); let rest=0;
-    try{ const r=await fetch((ownBase||relayBase())+"/win/"+f.id+"?n="+encodeURIComponent(f.n),{signal:ac.signal,cache:"no-store"}), n=r.headers.get("X-LT-N")||"";
+  while(f.to.size){ const ac=f.ac=new AbortController(), late=setTimeout(()=>ac.abort(),15000); let rest=0;
+    try{ const r=await fetch(winAt(f.id)+"/win/"+f.id+"?n="+encodeURIComponent(f.n),{signal:ac.signal,cache:"no-store"}), n=r.headers.get("X-LT-N")||""; winFine=true;
       if(r.status===200){ const p=await createImageBitmap(await r.blob()), was=f.pic; f.pic=p; f.n=n; f.to.forEach(c=>winDraw(c,p)); if(was&&was.close) was.close(); }
       else if(r.status===204){ f.n=n; if(n==="x") none(); }
       else { f.n=""; none(); rest=2000; } }
-    catch(e){ if(!ac.signal.aborted) rest=500; }
-    if(rest) await new Promise(r=>setTimeout(r,rest)); }
+    catch(e){ if(!ac.signal.aborted){ if(!winFine) winOwn=winCan&&!winOwn; rest=500; } }
+    clearTimeout(late); if(rest) await new Promise(r=>setTimeout(r,rest)); }
   f.on=false; f.ac=null; none(); if(winFeeds.get(f.id)===f) winFeeds.delete(f.id); }
 const ownUrl=(src)=>ownBase&&/^\/bin\/[0-9a-f]{64}\.\w+$/.test(src)?ownBase+src:src;
 
@@ -6909,7 +6915,7 @@ function createStage(scaler,opts){
     const out=()=>{ const ms=r.outMs(); if(!(ms>0)){ gone(); return; } r.hide(); l.t=setTimeout(gone,ms+60); };
     if(!next){ out(); return; }
     r.applyZ((parseInt(r.root.style.zIndex,10)||0)-1);
-    const ready=()=>{ const m=next.root.querySelector("video,img"); if(!m) return true;
+    const ready=()=>{ const m=next.root.querySelector("video,img,canvas"); if(!m) return true; if(m.tagName==="CANVAS") return m.width>2;
       return m.tagName==="VIDEO"?m.readyState>=2:(m.complete&&m.naturalWidth>0); };
     const wait=()=>{ if(ready()||Date.now()-t0>4000){ l.t=setTimeout(out,next.inMs()+40); return; } l.t=setTimeout(wait,60); };
     wait();
@@ -19015,7 +19021,7 @@ if(!isOutput){
     if(pack){ const all=binPackMedia[pack.pk.id];
       if(!all){ g.innerHTML=""; g.append(el("div",{class:"sh-empty",text:"Looking in "+(pack.pk.name||"the pack")+"\u2026"})); if(!pack.pk._sh){ pack.pk._sh=1; binLoadPackMedia(pack.pk).then(showsBin,()=>{ const b=$("shBinGrid"); if(b){ b.innerHTML=""; b.append(el("div",{class:"sh-empty",text:"Couldn't read this pack just now."})); } }).then(()=>{ delete pack.pk._sh; }); } return; }
       const set=pack.set&&packSets(pack.pk).find(s=>s.key===pack.set); list=all.filter(m=>!set||m.set===set.name).map(m=>({pm:m,pk:pack.pk,name:m.name,kind:m.kind,dur:m.dur,alpha:m.alpha,thumb:m.thumb?relayBase()+"/overlays/"+pack.pk.id+"/thumbs/"+m.thumb:""})); }
-    else if(live) list=shLws.list.map(w=>({win:w,m:shLwMedia(w),name:w.name,kind:"window",thumb:shLwStill(w.id),off:shLwSays(w)})).concat(shInputs.list.filter(d=>d.kind==="videoinput").map((d,i)=>({m:normMedia({src:"input:"+d.deviceId,type:"input",name:d.label||"Camera "+(i+1)}),name:d.label||"Camera "+(i+1),kind:"cam",thumb:""})));
+    else if(live) list=shLwMiss().map(([id,name])=>({miss:id,m:normMedia({src:"input:win:"+id,type:"input",name:name||"A window",fit:"contain"}),name:name||"A window",kind:"window",thumb:"",off:"Choose its window"})).concat(shLws.list.map(w=>({win:w,m:shLwMedia(w),name:w.name,kind:"window",thumb:shLwStill(w.id),off:shLwSays(w)}))).concat(shInputs.list.filter(d=>d.kind==="videoinput").map((d,i)=>({m:normMedia({src:"input:"+d.deviceId,type:"input",name:d.label||"Camera "+(i+1)}),name:d.label||"Camera "+(i+1),kind:"cam",thumb:""})));
     else { const f=shBinFolder(), t=f?binFolderTree(f):null;
       list=binIdx.items.filter(it=>v==="fav"?it.fav:!t||t.has(it.folder)).sort((a,b)=>(b.added||0)-(a.added||0)).map(it=>({it,name:it.name,kind:it.kind,dur:it.dur,alpha:it.alpha,away:!!binLocal&&!binLocal.has(it.file),thumb:it.thumb&&(!binLocal||binLocal.has(it.thumb))?binUrl(it.thumb):""})); }
     const n=list.length; list=list.filter(x=>(!kind||x.kind===kind)&&(!q||x.name.toLowerCase().includes(q)||(x.it&&binFolderName(x.it.folder).toLowerCase().includes(q))));
@@ -19028,8 +19034,8 @@ if(!isOutput){
       const th=el("span",{class:"th"+(x.alpha?" alpha":"")},[x.thumb?el("img",{src:x.thumb,alt:"",loading:"lazy",draggable:"false"}):el("i",{html:shSvg(x.kind==="video"?"front":x.kind==="window"?"screen":x.kind==="cam"?"cam":"image")}),x.off?el("span",{class:"aw",text:x.off}):null,x.kind==="video"&&x.dur?el("span",{class:"du",text:binDur(x.dur)}):null,x.away?el("span",{class:"aw",text:"Coming from the cloud"}):null]);
       const b=el("button",{type:"button",class:"sh-m",title:x.name+"\n"+(shUI.clickPv?"Click to show it on Preview":"Click to put it up as the background")+". Drag it to a playlist or a slide; right-click for more."},[th,el("span",{class:"nm",text:x.name})]);
       b.dataset.src=file; b._sig=sig; b._x=x;
-      b.onclick=(e)=>{ if(e.detail) b.blur(); shBinUse(b._x); };
-      b.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,shBinMenu(b._x)); };
+      b.onclick=(e)=>{ if(e.detail) b.blur(); if(b._x.miss) shLwPick({id:b._x.miss,name:b._x.name}); else shBinUse(b._x); }; if(x.miss) b.title=x.name+"\nMade on another computer. Click to choose the window it should show on this one.";
+      b.oncontextmenu=(e)=>{ e.preventDefault(); if(b._x.miss){ shLwPick({id:b._x.miss,name:b._x.name}); return; } openCtx(e.clientX,e.clientY,shBinMenu(b._x)); };
       shDragFrom(b,()=>({t:"media",get:()=>shBinGet(b._x)}),x.name);
       if(x.kind==="video"){ let t=null; const stop=()=>{ clearTimeout(t); const k=th.querySelector("video"); if(k){ k.pause(); k.removeAttribute("src"); k.remove(); } };
         b.addEventListener("pointerenter",()=>{ const src=x.pm?binPackPlayUrl(x.pk,x.pm):x.away?"":binUrl(x.it.file); if(src) t=setTimeout(()=>{ const k=el("video",{playsinline:"",loop:""}); k.muted=true; k.src=src; th.append(k); Promise.resolve(k.play()).catch(()=>{}); },350); }); b.addEventListener("pointerleave",stop); b.addEventListener("dragstart",stop); }
@@ -20861,18 +20867,21 @@ if(!isOutput){
   /* ---- windows of other programs: a call, a phone mirrored to this computer ----
      The list is this computer's own (a window is only here), kept beside the relay. What is in a
      playlist or on a slide is the window's id: on another computer it asks which window that is. */
-  let shLws={here:false,os:"",list:[]}; const shLwAsked=new Set(), shLwBy=(id)=>shLws.list.find(w=>w.id===id), shLwMac=()=>shLws.os==="darwin";
+  let shLws={here:false,os:"",list:[]}; let shLwNow=new Set(), shLwHeard=false; const shLwBy=(id)=>shLws.list.find(w=>w.id===id), shLwMac=()=>shLws.os==="darwin";
   const shLwMedia=(w)=>normMedia({src:"input:win:"+w.id,type:"input",name:w.name,fit:"contain"}), shLwStill=(id)=>{ const w=shLwBy(id); return w&&w.still?relayBase()+"/win/"+id+"/still?"+w.still:""; };
-  const shLwSays=(w)=>w.st==="lost"?(w.why==="closed"?"Closed":"No picture"):w.st==="still"?"Minimized":"";
-  function shLwGot(s){ const was=shLws; shLws=s; if(!Array.isArray(s.list)) s.list=[];
-    if(!remote) s.list.forEach(w=>{ const o=was.list.find(x=>x.id===w.id); if(!o||o.st===w.st||!/^(lost|still)$/.test(w.st)) return;
-      shToast(w.st==="still"?"\u201c"+w.name+"\u201d is minimized, so its picture stands still. Open that window again; it may be behind others.":w.why==="closed"?"The window \u201c"+w.name+"\u201d isn't open, so it isn't on the screens. It comes back by itself when it is open again.":"No picture comes from \u201c"+w.name+"\u201d. If its window is minimized, open it again."+(shLwMac()?" On a Mac, this app also has to be on under System Settings, Privacy & Security, Screen & System Audio Recording.":""),{warn:true,act:w.st==="still"?null:["Choose again\u2026","Pick the window it should show",()=>shLwPick({id:w.id})]}); });
+  // on a Mac a window on another desktop, or behind a full-screen app, isn't listed either
+  const shLwSays=(w)=>w.st==="lost"?(w.why==="closed"?(shLwMac()?"Not open here":"Closed"):w.why==="which"?"Which one?":"No picture"):w.st==="still"?(shLwMac()?"Standing still":"Minimized"):"";
+  function shLwGot(s){ const was=shLws, first=!shLwHeard; shLws=s; shLwHeard=true; if(!Array.isArray(s.list)) s.list=[]; if(first&&shLive.last) shLwKnown(shLive.last);
+    if(!remote) s.list.forEach(w=>{ const o=was.list.find(x=>x.id===w.id); if(!o||(o.st===w.st&&o.why===w.why)||!/^(lost|still)$/.test(w.st)||(w.st==="still"&&shLwMac())) return;
+      shToast(w.st==="still"?"\u201c"+w.name+"\u201d is minimized, so its picture stands still. Open that window again; it may be behind others.":w.why==="which"?"More than one open window could be \u201c"+w.name+"\u201d, so none is shown. Choose the right one.":w.why==="closed"?"The window \u201c"+w.name+"\u201d isn't open, so it isn't on the screens. It comes back by itself when it is open again."+(shLwMac()?" If it is open, it may be on another desktop: put it on the same one as this app.":""):"No picture comes from \u201c"+w.name+"\u201d. If its window is minimized, open it again."+(shLwMac()?" On a Mac, this app also has to be on under System Settings, Privacy & Security, Screen & System Audio Recording.":""),{warn:true,act:w.st==="still"?null:["Choose again\u2026","Pick the window it should show",()=>shLwPick({id:w.id})]}); });
     if((shUI.binView||"")==="in") showsBin(); if(shLwDlg) shLwDlg(); }
   let shLwDlg=null;
   function shLwAsk(q){ return fetch(relayBase()+"/wins",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(q)}).then(r=>r.json()).then(j=>{ if(j.s) shLwGot(j.s); if(!j.ok) throw new Error(j.error==="gone"?"That window was closed just now.":j.error==="full"?"There are 40 already. Remove one that isn't used any more.":j.error==="app"?"Windows can only be shown from the installed app.":"That didn't work."); return j; },()=>{ throw new Error("The app didn't answer."); }).catch(x=>{ shToast(x.message,{warn:true}); return null; }); }
-  // a window this computer doesn't know goes up: the cue was made on another one
-  function shLwKnown(st){ if(remote||!SERVED) return; (JSON.stringify(st).match(/input:win:[a-z0-9]{6,20}/g)||[]).forEach(s=>{ const id=winOf(s); if(shLwBy(id)||shLwAsked.has(id)) return; shLwAsked.add(id);
-      setTimeout(()=>shToast("This shows a window that isn't chosen on this computer yet.",{warn:true,act:["Choose its window\u2026","Pick the call or the phone it should show here",()=>shLwPick({id})]}),0); }); }
+  // the windows something names that this computer doesn't know: the cue was made on another one. [[id, name]]
+  function shLwNew(x){ const m=new Map(); if(/input:win:/.test(JSON.stringify(x)||"")) (function walk(v){ if(!v||typeof v!=="object") return; Object.keys(v).forEach(k=>{ const id=typeof v[k]==="string"&&winOf(v[k]); if(id){ if(!shLwBy(id)&&!m.get(id)) m.set(id,String(v.name||"")); } else walk(v[k]); }); })(x); return [...m]; }
+  let shLwAll=[], shLwAllAt=0; const shLwMiss=()=>{ if(!shLwHeard||remote||!shLws.here) return []; if(Date.now()-shLwAllAt>3000){ shLwAllAt=Date.now(); shLwAll=shLwNew(shDoc); } return shLwAll.filter(x=>!shLwBy(x[0])); };
+  function shLwKnown(st){ if(remote||!SERVED||!shLwHeard) return; const l=shLwNew(st), was=shLwNow; shLwNow=new Set(l.map(x=>x[0])); const n=l.filter(x=>!was.has(x[0])); if(!n.length) return;
+      setTimeout(()=>shToast(n.length>1?"This shows windows that aren't chosen on this computer yet.":"This shows a window that isn't chosen on this computer yet"+(n[0][1]?": \u201c"+n[0][1]+"\u201d":"")+".",{warn:true,act:["Choose its window\u2026","Pick the call or the phone it should show here",()=>shLwPick({id:n[0][0],name:n[0][1]})]}),0); }
   // step one: which window
   function shLwPick(o){ o=o||{}; const w=o.id&&shLwBy(o.id), g=el("div",{class:"sh-wins",role:"group","aria-label":"Open windows"}), say=el("p",{class:"hint",role:"status",text:"Looking\u2026"}); let shut=false, T=0; const by=new Map();
     const pick=(s)=>shLwAsk({do:"add",src:s.id,id:o.id||undefined,name:o.id&&!w?o.name:undefined}).then(j=>{ if(!j) return; shut=true; dlg.close(); shLwSetup(j.id,o); });
@@ -20894,7 +20903,7 @@ if(!isOutput){
   function shLwSetup(id,o){ o=o||{}; const w0=shLwBy(id); if(!w0) return null; const c=el("canvas",{width:2,height:2}), over=el("span",{class:"aw"}), nm=el("input",{type:"text",id:"shLwName",value:w0.name,maxlength:"60",title:"What it is called in Shows","aria-label":"Name"}), trim=w0.trim.slice(); let T=0;
     const send=()=>{ clearTimeout(T); T=setTimeout(()=>{ T=0; shLwAsk({do:"trim",id,trim}); },70); }, name=()=>{ const v=nm.value.trim(), w=shLwBy(id); if(v&&w&&v!==w.name) shLwAsk({do:"name",id,name:v}); }; nm.onchange=name;
     const row=(t,i)=>{ const v=el("b",{text:trim[i]+"%"}), r=el("input",{type:"range",min:"0",max:"45",step:"0.5",value:String(trim[i]),"aria-label":t,title:"How much to cut off: "+t.toLowerCase()}); r.oninput=()=>{ trim[i]=+r.value; v.textContent=trim[i]+"%"; send(); }; return el("label",{class:"tr"},[el("span",{text:t}),r,v]); };
-    const off=winShow(id,c), use=()=>shLwMedia(Object.assign({},shLwBy(id)||w0,{name:nm.value.trim()||w0.name})), paint=()=>{ const w=shLwBy(id); if(!w){ dlg.close(); return; } const s=shLwSays(w); over.textContent=s==="Closed"?"This window isn't open":s==="No picture"?"No picture comes from it. Is it minimized?":s?"It is minimized: open it again":""; over.hidden=!s; };
+    const off=winShow(id,c), use=()=>shLwMedia(Object.assign({},shLwBy(id)||w0,{name:nm.value.trim()||w0.name})), paint=()=>{ const w=shLwBy(id); if(!w){ dlg.close(); return; } const s=shLwSays(w); over.textContent=!s?"":w.st==="still"?(shLwMac()?"Nothing moves in it. Is it minimized, or on another desktop?":"It is minimized: open it again"):w.why==="closed"?(shLwMac()?"This window isn't open, or it is on another desktop":"This window isn't open"):w.why==="which"?"More than one window could be this one: press Another window":"No picture comes from it. Is it minimized?"; over.hidden=!s; };
     const dlg=shDialog(w0.name,[el("div",{class:"sh-wse"},[el("div",{class:"pv"},[c,over]),el("div",{class:"fs"},[fld("Name"),nm,fld("Cut off","Leave out the window's title bar, or the buttons of the call"),row("Top",0),row("Bottom",2),row("Left",3),row("Right",1)])])],
       [["Another window\u2026",()=>{ dlg.close(); shLwPick(Object.assign({},o,{id})); },"ghost","It should show a different window"]].concat(o.done?[["Use it",()=>{ name(); dlg.close(); o.done(use()); },"primary","Put it where you were"]]:[["Put it up",()=>{ name(); shUseBg(use()); },"","Full screen, as the background"],["Done",()=>{ name(); dlg.close(); },"primary","It stays in Live inputs"]]),{wide:true,note:"What you cut off is gone from every screen at once.",gone:()=>{ off(); shLwDlg=null; if(T){ clearTimeout(T); shLwAsk({do:"trim",id,trim}); } }});
     shLwDlg=paint; paint(); return dlg; }

@@ -715,8 +715,12 @@ WhatsApp, or a phone or tablet that is shown on the computer.
 - **On a Mac**, macOS asks once to allow it: **System Settings → Privacy & Security → Screen & System Audio
   Recording**, turn on **Lower Thirds Engine**, then quit the app and open it again. After a full install
   of a new version it has to be allowed again: if it is already on in that list, turn it off and on.
-- Which window it is belongs to this computer. If a playlist from another computer has a call in it, the
-  app asks which window that is here.
+  Keep the window on the same desktop as this app: macOS doesn't list one on another desktop, or behind a
+  program in full screen, and the app then says it isn't open.
+- The app never guesses. If two windows could be the one you chose (two phones in QuickTime, for example,
+  after one was unplugged), it shows neither and asks you to choose again.
+- Which window it is belongs to this computer. If a playlist from another computer has a call in it, it is in
+  Live inputs with **Choose its window**. Click it before the service; otherwise the app asks when it goes up.
 
 ### A Blackmagic ATEM switcher
 

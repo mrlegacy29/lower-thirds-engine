@@ -26,14 +26,14 @@ function createWins(o) {
     try { BrowserWindow.getAllWindows().forEach((w) => { try { if (!w.isDestroyed()) s.add(num(w.getMediaSourceId())); } catch (e) {} }); } catch (e) {}
     return s;
   }
-  // [{id, name, app: tells one program from another (its icon), thumb, icon}]
+  // [{id, name, app: tells one program from another (its icon), thumb, icon}]; {ids}: only id and name, which costs next to nothing
   async function list(opt) {
-    const thumbs = !!(opt && opt.thumbs);
-    const all = await desktopCapturer.getSources({ types: ["window"], thumbnailSize: thumbs ? { width: 480, height: 270 } : { width: 0, height: 0 }, fetchWindowIcons: true });
+    const thumbs = !!(opt && opt.thumbs), ids = !!(opt && opt.ids);
+    const all = await desktopCapturer.getSources({ types: ["window"], thumbnailSize: thumbs ? { width: 480, height: 270 } : { width: 0, height: 0 }, fetchWindowIcons: !ids });
     const own = ours();
     return all.filter((s) => s && s.name && !own.has(num(s.id))).map((s) => {
       let icon = "", thumb = "";
-      try { if (s.appIcon && !s.appIcon.isEmpty()) icon = s.appIcon.toDataURL(); } catch (e) {}
+      try { if (!ids && s.appIcon && !s.appIcon.isEmpty()) icon = s.appIcon.toDataURL(); } catch (e) {}
       try { if (thumbs && s.thumbnail && !s.thumbnail.isEmpty()) thumb = "data:image/jpeg;base64," + s.thumbnail.toJPEG(76).toString("base64"); } catch (e) {}
       return { id: String(s.id), name: String(s.name).slice(0, 300), app: icon ? crypto.createHash("sha256").update(icon).digest("hex").slice(0, 16) : "", thumb, icon: thumbs ? icon : "" };
     });

@@ -728,7 +728,7 @@ function createNet(o) {
       return s.has(src); });
   }
   const wins = new WeakMap();
-  function usesWin(id) { return [o.program(), o.show()].some((x) => { if (!x) return false; let s = wins.get(x); if (!s) { s = new Set(JSON.stringify(x).match(/input:win:[a-z0-9]{6,20}/g) || []); wins.set(x, s); } return s.has("input:win:" + id); }); }
+  function usesWin(id) { return [o.program(), o.show()].some((x) => { if (!x) return false; let s = wins.get(x); if (!s) { s = new Set(JSON.stringify(x, (k, v) => (k === "themes" && !x.slide && !x.ann ? null : v)).match(/input:win:[a-z0-9]{6,20}/g) || []); wins.set(x, s); } return s.has("input:win:" + id); }); }
   /* ProPresenter, for a screen: each asks five times a second, as every output page does. The same
      question from several screens is asked once, and its answer is good for 150 ms. */
   const pps = new Map();
@@ -817,7 +817,7 @@ function createNet(o) {
     if (get && p === "/fetch") { const f = String(u.query.target || ""), l = (((o.program() || {}).data) || {}).sources; return Array.isArray(l) && l.some((x) => x && x.url === f) ? own(req, res) : json(res, 403, { ok: false, error: "forbidden" }); }
     if (get && p === "/media") return typeof u.query.src === "string" && usesMedia(u.query.src) ? own(req, res) : json(res, 403, { ok: false, error: "forbidden" });
     if (!post && /^\/bin\/[0-9a-f]{64}\.[a-z0-9]{2,5}$/.test(p)) return own(req, res);
-    if (get && /^\/win\/[a-z0-9]{6,20}$/.test(p) && usesWin(p.slice(5))) return own(req, res);
+    if (get && /^\/win\/[a-z0-9]{6,20}$/.test(p) && usesWin(p.slice(5))) { req.ltMay = () => usesWin(p.slice(5)); return own(req, res); }      // it waits for the next picture, and may be off air by then
     if (get && /^\/(looks|overlays)\/[a-z0-9-]+\/[a-z0-9._\/-]+$/i.test(p)) return own(req, res);
     req.resume(); return json(res, 404, { ok: false, error: "not found" });
   }
@@ -1001,9 +1001,9 @@ function createAtem(o) {
    newest one, OBS and Wi-Fi screens too, however many there are. A screen asks for the picture
    after the one it has and waits for it, so a slow one skips pictures and never falls behind.
    Nothing looks at a window while no screen asks for it.
-   A window is known by its title and its program (the icon). When it is closed and opened again
-   it is found again by those; anything less sure is left to the operator, because the wrong
-   window on air is worse than none.
+   A window is known by its number while it is open. When it is closed and opened again it is
+   found by its title and its program (the icon), and only when there is no doubt (pick);
+   anything less sure is left to the operator, because the wrong window on air is worse than none.
    o: file, desk, port(), consoles() */
 const GRAB_PAGE = "<!doctype html><meta charset=utf-8><title>Lower Thirds Engine</title><script>(" + (async function () {
   const q = new URLSearchParams(location.search), at = "/grab/" + q.get("id") + "?k=" + encodeURIComponent(q.get("k"));
@@ -1021,8 +1021,8 @@ const GRAB_PAGE = "<!doctype html><meta charset=utf-8><title>Lower Thirds Engine
       if (out.width !== w || out.height !== h) { out.width = w; out.height = h; }
       ox.drawImage(keep, l, t, w, h, 0, 0, w, h);
       await say(await out.convertToBlob({ type: "image/jpeg", quality: 0.84 }), "&w=" + w + "&h=" + h); } }
-    catch (e) { await new Promise((r) => setTimeout(r, 300)); }
-    busy = false; if (dirty) push(); };
+    catch (e) { dirty = true; await new Promise((r) => setTimeout(r, 300)); }
+    busy = false; if (dirty && !over) push(); };
   try {
     const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { mandatory: { chromeMediaSource: "desktop", chromeMediaSourceId: q.get("src"), maxWidth: 1920, maxHeight: 1080, maxFrameRate: 30 } } });
     track = st.getVideoTracks()[0];
@@ -1037,57 +1037,70 @@ const GRAB_PAGE = "<!doctype html><meta charset=utf-8><title>Lower Thirds Engine
 const WIN_ID = /^[a-z0-9]{6,20}$/;
 function createWins(o) {
   const cr = require("crypto"), desk = o.desk || null, LOOK = o.look || 2500, IDLE = o.idle || 8000, HOLD = o.hold || 8000, FIRST = o.first || 6000, DEAD = o.dead || 5000, STILL = o.still || 4000, MOST = 12582912;
-  let list = [], loaded = false, tTell = null, tMind = null, shut = false, serial = 0; const run = new Map(), was = new Map();      // was: what a window that isn't shown now last was: {src, jpg, tag}
+  let list = [], loaded = false, tTell = null, tMind = null, shut = false, serial = 0; const run = new Map(), was = new Map(), born = cr.randomBytes(3).toString("hex");      // was: what is remembered of one until the app stops: {here, beside, jpg, tag}; born: a tag from before a restart is never one from after it
+  const mem = (id) => { let k = was.get(id); if (!k) was.set(id, k = { here: false, beside: new Set() }); return k; };
   const str = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
   const called = (t) => t.replace(/^\(\d+\)\s*/, "").replace(/\s*\b\d{1,2}(:\d\d){1,2}$/, "").trim() || t;      // "(3) Zoom Meeting 40:21": what counts in a title isn't its name
   const trimOf = (t) => { const l = [0, 1, 2, 3].map((i) => Math.max(0, Math.min(45, Math.round((+(Array.isArray(t) ? t : [])[i] || 0) * 10) / 10))); return l; };
-  const norm = (w) => ({ id: typeof w.id === "string" && WIN_ID.test(w.id) ? w.id : cr.randomBytes(6).toString("hex"), name: str(w.name, 60) || str(w.title, 60) || "Window", title: str(w.title, 300), app: /^[0-9a-f]{16}$/.test(w.app) ? w.app : "", trim: trimOf(w.trim) });
+  const norm = (w) => ({ id: typeof w.id === "string" && WIN_ID.test(w.id) ? w.id : cr.randomBytes(6).toString("hex"), name: str(w.name, 60) || str(w.title, 60) || "Window", title: str(w.title, 300), app: /^[0-9a-f]{16}$/.test(w.app) ? w.app : "", src: /^window:[\d:]{1,40}$/.test(w.src) ? w.src : "", trim: trimOf(w.trim) });
   function load() { if (loaded) return; loaded = true; try { const j = JSON.parse(fs.readFileSync(o.file, "utf8")); list = (Array.isArray(j.list) ? j.list : []).filter((w) => w && typeof w === "object").slice(0, 40).map(norm); } catch (e) {} }
   function save() { try { fs.mkdirSync(path.dirname(o.file), { recursive: true }); const tmp = o.file + ".tmp"; fs.writeFileSync(tmp, JSON.stringify({ v: 1, list }), { mode: 0o600 }); fs.renameSync(tmp, o.file); return true; } catch (e) { console.error("[windows] can't be saved: " + ((e && e.message) || e)); return false; } }
   const info = () => { load(); return { here: !!desk, os: desk ? desk.platform : "", list: list.map((w) => { const r = run.get(w.id), k = was.get(w.id) || {}; return { id: w.id, name: w.name, title: w.title, trim: w.trim, st: r ? r.st : "off", why: r ? r.why : "", still: (r && r.tagAt) || k.tag || "" }; }) }; };
   function tell() { if (tTell || shut) return; tTell = setTimeout(() => { tTell = null; const m = "data: " + JSON.stringify({ type: "wins", s: info() }) + "\n\n"; o.consoles().forEach((c) => { try { c.write(m); } catch (e) {} }); }, 30); }
   const say = (r, st, why) => { if (r.st === st && r.why === (why || "")) return; r.st = st; r.why = why || ""; if (r.jpg) r.tagAt = r.tag; tell(); };
 
-  /* ---- which of the open windows it is ---- */
-  const plain = (t) => String(t).toLowerCase().replace(/\(\d+\)|[\d:.,]+/g, " ").replace(/\s+/g, " ").trim();      // "(3) Zoom Meeting 40:21" is still that meeting
+  /* ---- which of the open windows it is ----
+     While it is open its number tells (kept in the file too, for when this app is started again; a
+     number from before counts only with the same title and program, as another window can have it by
+     now). After that its title and its program do: only when exactly one window fits, one that wasn't
+     open already beside the one that was chosen, and no other window in the list could be meant by it.
+     Two phones shown by the same program have the same title, and so do two calls. */
+  const titled = (s, w) => called(s.name) === called(w.title), fits = (s, w) => !!w.app && s.app === w.app && titled(s, w);
   function pick(l, w) {
-    const same = (s) => !w.app || !s.app || s.app === w.app, k = was.get(w.id);
-    return (k && k.src && l.find((s) => s.id === k.src && same(s))) || l.find((s) => s.name === w.title && same(s)) || (() => { const p = plain(w.title), m = p ? l.filter((s) => plain(s.name) === p && !!w.app && s.app === w.app) : []; return m.length === 1 ? m[0] : null; })() || null; }
+    const k = mem(w.id), n = w.src && l.find((s) => s.id === w.src); if (n && (fits(n, w) || (k.here && (titled(n, w) || (!!w.app && n.app === w.app))))) return n;
+    const more = list.filter((x) => x !== w && !(w.src && x.src === w.src)), m = l.filter((s) => fits(s, w) && !k.beside.has(s.id) && !more.some((x) => x.src === s.id));
+    return !m.length ? null : m.length > 1 || more.some((x) => fits(m[0], x) && !l.some((s) => s.id === x.src)) ? "which" : m[0]; }
+  // it is that one. Whatever else was the same window (one call, trimmed in two ways) goes along with it
+  function took(w, s) { const old = w.src, app = w.app; list.forEach((x) => { if (x === w || (old && x.src === old)) { x.src = s.id; mem(x.id).here = true; } }); if (!w.app) w.app = s.app; if (w.src !== old || w.app !== app) save(); }
+  // the windows that are open now ({ids}: their numbers and titles only, which costs next to nothing)
+  const seen = (l) => { const ids = l.map((s) => s.id); list.forEach((w) => { const k = was.get(w.id); if (k && k.here && ids.includes(w.src)) ids.forEach((i) => { if (i !== w.src) k.beside.add(i); }); }); return l; };
+  const all = (q) => Promise.resolve().then(() => desk.list(q)).then((l) => (Array.isArray(l) ? l : []), () => []).then(seen);
+  async function find(w) { let l = await all({ ids: true }); if (!l.some((s) => s.id === w.src || titled(s, w))) return null; l = await all({}); const s = pick(l, w); if (s && s !== "which") { took(w, s); seen(l); } return s; }
 
   /* ---- looking at it, while a screen asks ---- */
   const on = (r) => !shut && run.get(r.w.id) === r;
-  function begin(w) { const r = { w, st: "look", why: "", key: "", jpg: null, n: 0, tag: "", tagAt: "", at: 0, beat: 0, seen: Date.now(), waits: new Set(), t: null, no: ++serial, chk: 0 }; run.set(w.id, r); look(r); mind(); tell(); return r; }
+  function begin(w) { const r = { w, st: "look", why: "", key: "", jpg: null, n: 0, got: 0, turn: 0, redo: false, tag: "", tagAt: "", at: 0, beat: 0, seen: Date.now(), waits: new Set(), t: null, no: ++serial, chk: 0 }; run.set(w.id, r); look(r); mind(); tell(); return r; }
   function look(r) {
-    clearTimeout(r.t); r.key = "";
-    Promise.resolve().then(() => desk.list({})).catch(() => []).then((l) => {
-      if (!on(r)) return; const s = pick(Array.isArray(l) ? l : [], r.w);
-      if (!s) { gone(r, "closed"); return; }
-      was.set(r.w.id, Object.assign(was.get(r.w.id) || {}, { src: s.id })); r.key = cr.randomBytes(12).toString("hex"); r.beat = Date.now();
-      desk.open(r.w.id, "http://localhost:" + o.port() + "/grab?id=" + r.w.id + "&k=" + r.key + "&src=" + encodeURIComponent(s.id));
-      r.t = setTimeout(() => { if (on(r) && r.st === "look") gone(r, "nothing"); }, FIRST); }); }
+    clearTimeout(r.t); r.key = ""; const turn = ++r.turn;
+    find(r.w).then((s) => {
+      if (!on(r) || r.turn !== turn) return;
+      if (!s || s === "which") { gone(r, s || (desk.access() === "granted" ? "closed" : "nothing")); return; }      // macOS shows no windows to an app that isn't allowed to see them
+      const had = r.got; r.key = cr.randomBytes(12).toString("hex"); r.beat = Date.now();
+      r.t = setTimeout(() => { if (on(r) && r.got === had) gone(r, "nothing"); }, FIRST);
+      desk.open(r.w.id, "http://localhost:" + o.port() + "/grab?id=" + r.w.id + "&k=" + r.key + "&src=" + encodeURIComponent(s.id)); }).catch((e) => { console.error("[windows] " + ((e && e.message) || e)); }); }
   // it isn't there: the screens let go of its picture, and it is looked for until it is back
-  function gone(r, why) { clearTimeout(r.t); r.key = ""; desk.close(r.w.id); if (r.jpg) last(r); r.jpg = null; say(r, "lost", why); flush(r); r.t = setTimeout(() => { if (on(r)) look(r); }, LOOK); }
-  const last = (r) => was.set(r.w.id, Object.assign(was.get(r.w.id) || {}, { jpg: r.jpg, tag: r.tag }));
+  function gone(r, why) { clearTimeout(r.t); r.turn++; r.key = ""; desk.close(r.w.id); if (r.jpg) last(r); r.jpg = null; say(r, "lost", why); flush(r); r.t = setTimeout(() => { if (on(r)) look(r); }, LOOK); }
+  const last = (r) => Object.assign(mem(r.w.id), { jpg: r.jpg, tag: r.tag });
   function end(id) { const r = run.get(id); if (!r) return; run.delete(id); clearTimeout(r.t); if (r.jpg) last(r); r.jpg = null; flush(r); try { desk.close(id); } catch (e) {} tell(); }
   function mind() { if (tMind) return; tMind = setInterval(() => { const now = Date.now();
     run.forEach((r, id) => {
       if (!r.waits.size && now - r.seen > IDLE) return end(id);                       // no screen shows it any more
-      if (r.key && r.st !== "look" && now - r.beat > DEAD) { r.key = ""; return look(r); }      // our own page there has stopped
+      if (r.key && r.st !== "look" && now - r.beat > DEAD) { if (r.redo) return gone(r, "nothing"); r.redo = true; return look(r); }      // our own page there has stopped: once more, and then no old picture is left standing
       // nothing moved for a while: most likely nothing moves. But a window that is minimised stands still too
-      if (r.key && r.jpg && now - r.at > STILL && now - r.chk > STILL) { r.chk = now; const k = was.get(id) || {}; Promise.resolve().then(() => desk.list({})).then((l) => { if (on(r) && r.jpg && now >= r.at) say(r, Array.isArray(l) && l.length && !l.some((s) => s.id === k.src) ? "still" : "on"); }).catch(() => {}); } });
+      if (r.key && r.jpg && now - r.at > STILL && now - r.chk > STILL) { r.chk = now; all({ ids: true }).then((l) => { if (on(r) && r.jpg && now >= r.at) say(r, l.length && !l.some((s) => s.id === r.w.src) ? "still" : "on"); }); } });
     if (!run.size) { clearInterval(tMind); tMind = null; } }, Math.min(1000, IDLE / 4)); if (tMind.unref) tMind.unref(); }
 
   /* ---- a screen asks for the picture after the one it has ---- */
   const H = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
   const send = (res, r) => { res.writeHead(200, Object.assign({ "Content-Type": "image/jpeg", "Content-Length": r.jpg.length, "X-LT-N": r.tag }, H)); res.end(r.jpg); };
   const none = (res, tag) => { res.writeHead(204, Object.assign({ "X-LT-N": tag }, H)); res.end(); };
-  function flush(r) { const l = [...r.waits]; r.waits.clear(); r.seen = Date.now(); l.forEach((q) => { clearTimeout(q.t); if (q.res.destroyed) return; if (r.jpg) send(q.res, r); else none(q.res, "x"); }); }
+  function flush(r) { const l = [...r.waits]; if (!l.length) return; r.waits.clear(); r.seen = Date.now(); l.forEach((q) => { clearTimeout(q.t); if (q.res.destroyed) return; if (r.jpg && q.may()) send(q.res, r); else none(q.res, "x"); }); }
   function view(req, res, id, after) {
     load(); const w = list.find((x) => x.id === id); if (!w || !desk) { res.writeHead(404, H); return res.end(); }
     const r = run.get(id) || begin(w); r.seen = Date.now();
     if (r.jpg && r.tag !== after) return send(res, r);
     if (!r.jpg && r.st === "lost" && after !== "x") return none(res, "x");
-    const q = { res, t: setTimeout(() => { r.waits.delete(q); r.seen = Date.now(); none(res, after); }, HOLD) }; r.waits.add(q);
+    const q = { res, may: req.ltMay || (() => true), t: setTimeout(() => { r.waits.delete(q); r.seen = Date.now(); none(res, after); }, HOLD) }; r.waits.add(q);
     res.on("close", () => { clearTimeout(q.t); if (r.waits.delete(q)) r.seen = Date.now(); }); }
 
   /* ---- our page beside that window sends one ---- */
@@ -1097,16 +1110,17 @@ function createWins(o) {
     const parts = []; let n = 0; req.on("data", (d) => { n += d.length; if (n <= MOST) parts.push(d); }); req.on("end", () => {
       if (!on(r) || q.k !== r.key) return json({ ok: false }); r.beat = Date.now();
       if (q.end || q.err) { json({ ok: false }); return gone(r, q.err ? "nothing" : "closed"); }
-      if (n > 3 && n <= MOST) { const b = Buffer.concat(parts, n); if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) { clearTimeout(r.t); r.jpg = b; r.tag = r.no + "-" + ++r.n; r.at = Date.now(); say(r, "on"); flush(r); } }
+      if (n > 3 && n <= MOST) { const b = Buffer.concat(parts, n); if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) { clearTimeout(r.t); r.got++; r.redo = false;
+        if (!r.jpg || !r.jpg.equals(b)) { r.jpg = b; r.tag = born + "-" + r.no + "-" + ++r.n; r.at = Date.now(); say(r, "on"); flush(r); } } }      // the same picture again is a window that stands still
       json({ ok: true, trim: r.w.trim }); }); }
 
   /* ---- what the console asks for ---- */
   async function control(b) {
     load(); const w = list.find((x) => x.id === b.id);
     if (b.do === "add") {      // a window that is open now; with an id that this computer doesn't know yet, or knows: that one is this window from now on
-      if (!desk) return { ok: false, error: "app" }; const s = (await desk.list({})).find((x) => x.id === b.src); if (!s) return { ok: false, error: "gone" };
-      const n = norm({ id: b.id, name: b.name || (w && w.name) || called(s.name), title: s.name, app: s.app, trim: w ? w.trim : b.trim }); if (!w && list.length >= 40) return { ok: false, error: "full" };
-      end(n.id); was.set(n.id, { src: s.id }); if (w) list[list.indexOf(w)] = n; else list.push(n); const kept = save(); tell(); return { ok: true, id: n.id, kept }; }
+      if (!desk) return { ok: false, error: "app" }; const l = await all({}), s = l.find((x) => x.id === b.src); if (!s) return { ok: false, error: "gone" };
+      const n = norm({ id: b.id, name: b.name || (w && w.name) || called(s.name), title: s.name, app: s.app, src: s.id, trim: w ? w.trim : b.trim }); if (!w && list.length >= 40) return { ok: false, error: "full" };
+      end(n.id); was.delete(n.id); mem(n.id).here = true; if (w) list[list.indexOf(w)] = n; else list.push(n); seen(l); const kept = save(); tell(); return { ok: true, id: n.id, kept }; }
     if (b.do === "settings") { if (desk && desk.settings) desk.settings(); return { ok: true }; }
     if (!w) return { ok: false, error: "unknown" };
     if (b.do === "name") w.name = str(b.name, 60) || w.name; else if (b.do === "trim") w.trim = trimOf(b.trim); else if (b.do === "del") { end(w.id); was.delete(w.id); list.splice(list.indexOf(w), 1); } else return { ok: false, error: "unknown" };
@@ -1116,13 +1130,13 @@ function createWins(o) {
     if (!/^\/(wins|win|grab)(\/|$)/.test(p)) return false;
     const json = (c, j) => { if (res.writableEnded || res.destroyed) return; res.writeHead(c, Object.assign({ "Content-Type": "application/json" }, H)); res.end(JSON.stringify(j)); }, get = req.method === "GET", post = req.method === "POST"; let m;
     if (!h.allowed(req)) { req.resume(); h.deny(res, "cross-origin use of the windows"); return true; } h.cors(res, req);
-    if (get && (m = /^\/win\/([a-z0-9]{6,20})$/.exec(p))) { view(req, res, m[1], String(q.n || "")); return true; }
+    if (get && (m = /^\/win\/([a-z0-9]{6,20})$/.exec(p))) { view(req, res, m[1], /^[\w-]{1,40}$/.test(q.n) ? String(q.n) : ""); return true; }
     if (get && (m = /^\/win\/([a-z0-9]{6,20})\/still$/.exec(p))) { load(); const r = run.get(m[1]), k = was.get(m[1]), j = (r && r.jpg) || (k && k.jpg); if (!j) { res.writeHead(404, H); res.end(); } else { res.writeHead(200, Object.assign({ "Content-Type": "image/jpeg" }, H)); res.end(j); } return true; }
     if (get && p === "/grab" && desk) { res.writeHead(200, Object.assign({ "Content-Type": "text/html; charset=utf-8" }, H)); res.end(GRAB_PAGE); return true; }
     if (post && (m = /^\/grab\/([a-z0-9]{6,20})$/.exec(p))) { got(req, res, m[1], q); return true; }
     if (get && p === "/wins") { json(200, Object.assign({ ok: true }, info())); return true; }
     if (get && p === "/wins/find") { if (!desk) { json(200, { ok: false, error: "app" }); return true; }
-      Promise.resolve().then(() => desk.list({ thumbs: true })).then((l) => json(200, { ok: true, access: desk.access(), os: desk.platform, list: l }), () => json(200, { ok: true, access: desk.access(), os: desk.platform, list: [] })); return true; }
+      load(); all({ thumbs: true }).then((l) => json(200, { ok: true, access: desk.access(), os: desk.platform, list: l })); return true; }
     if (post && p === "/wins") { let t = ""; req.on("data", (d) => { if (t.length < 20000) t += d; }); req.on("end", () => { let b = null; try { b = JSON.parse(t); } catch (e) {} if (!b || typeof b !== "object") return json(400, { ok: false, error: "bad" }); control(b).then((j) => json(200, Object.assign(j, { s: info() })), (e) => json(500, { ok: false, error: String((e && e.message) || e) })); }); return true; }
     req.resume(); json(404, { ok: false, error: "not found" }); return true; }
   return { handle, info, close() { shut = true; clearTimeout(tTell); clearInterval(tMind); [...run.keys()].forEach(end); } };
@@ -1199,6 +1213,13 @@ function createServer(htmlFile, opts) {
     const site = (req && req.headers && req.headers["sec-fetch-site"]) || "";
     if (site && site !== "same-origin" && site !== "same-site" && site !== "none") return false;
     return true;
+  }
+  /* What other programs show is for this app's own pages: a page some other program on this computer
+     serves (another port) is let in elsewhere, not here. A projector window or an OBS source asks at a
+     name of its own (ownName), which a browser calls another site. */
+  function ownPage(req) {
+    if (!originAllowed(req)) return false; const o = originOf(req), h = (req && req.headers) || {}, port = (t) => (/:(\d+)$/.exec(t || "") || [])[1] || "80";
+    if (o) return port(o) === port(h.host); const site = h["sec-fetch-site"] || ""; return !site || site === "same-origin" || site === "none";
   }
   function cors(res, req) {
     const o = originOf(req);
@@ -1737,7 +1758,7 @@ function createServer(htmlFile, opts) {
     if (online.handle(req, res, p, u.query, { cors, deny, allowed: proxyAllowed })) return;
     if (bibles.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     if (planning.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
-    if (wins.handle(req, res, p, u.query, { cors, deny, allowed: proxyAllowed })) return;
+    if (wins.handle(req, res, p, u.query, { cors, deny, allowed: ownPage })) return;
     /* ----- bundled packs ---------------------------------------------------------
        Seasonal packs ship inside the app: looks/<pack>/*.json (load straight into
        Preview) and overlays/<pack>/* (whole OBS scenes: frames, slates, snow). Serving

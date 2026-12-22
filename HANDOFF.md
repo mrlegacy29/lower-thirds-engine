@@ -166,8 +166,12 @@ very first setup, on Windows. They are done. Don't follow them.
   screen; that one shows `GRAB_PAGE` (relay.js), takes the picture, cuts the edges off and posts a JPEG
   when it changed. `createWins` (relay.js) keeps the newest, and every page asks for the one after the one
   it has and waits (`/win/<id>?n=`), one loop per window and page (`winShow`, lt.html). Nothing is looked at
-  while no screen asks. A window is found again by its number, its title, or its title without what counts
-  in it and the same program; when two could be it, neither is shown: the wrong window must never go up.
+  while no screen asks. The wrong window must never go up: `pick` goes by the window's number while it is
+  open, and after that by its title and program, but only when exactly one fits, it wasn't already open
+  beside the chosen one, and no other live input could be meant. That request stays open, so each page asks
+  for each window at a name of its own (`winAt`, as `ownBase`): two windows and an SDI output would
+  otherwise use up the browser's six connections, and every click waited 8 seconds. `/win`, `/wins` and
+  `/grab` are for this app's own pages only (`ownPage`), not for any page this computer serves.
   The network server hands on only a window that is on air now. The other program's sound isn't touched.
 - **The nine stages of the Shows rebuild are done.** ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
