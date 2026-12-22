@@ -588,6 +588,20 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   await rounds(1, MAC); await rounds(1, WIN);
   ok('a forgotten computer that is still syncing comes back', !!S.dev(LIB, macId) && !!tabOf(WIN, 'Studio Mac'));
 
+  /* ---- a slide being designed on the Mac's Preview: what Windows does to the Mac's look goes to the look */
+  { const T = MAC.W.ltShows, sl = () => T.doc().pres[0].groups[0].slides[0], root = MAC.D.getElementById('console-root'), macEls = () => canon(MAC.W.compStrip(ownPV(MAC)).elements);
+    T.set({ v: 1, pres: [{ id: 'pa', name: 'Song A', kind: 'song', groups: [{ id: 'g1', name: '', slides: [{ id: 'a1', text: 'verse one' }] }] }], screens: [{ id: 'main', show: { lower: true, slides: 'theme', media: true } }] });
+    MAC.D.querySelector('#viewSwitch [data-view="shows"]').click(); T.open('pa'); await waitFor(() => MAC.D.getElementById('shEditBtn')); MAC.D.getElementById('shEditBtn').click();
+    ok('the slide editor is open on the Mac', await waitFor(() => root.classList.contains('sh-ed')));
+    tabOf(WIN, 'Studio Mac').click(); await waitFor(() => remoteOn(WIN)); await rounds(2, MAC, WIN);
+    const was = macEls(); key(WIN, 'ArrowRight', { shiftKey: true }); await sleep(500); await rounds(3, WIN, MAC);
+    ok('...a layer moved from Windows lands in the Mac\'s look, saved', await waitFor(() => macEls() !== was && macEls() === canon(shown(WIN).preview.elements)), [macEls() === was]);
+    takeBtn(WIN).click(); await rounds(4, WIN, MAC); await sleep(450);
+    ok('...a Take asked from there leaves the slide alone', root.classList.contains('sh-ed') && !sl().layers && MAC.W.ltShows.doc().pres[0].groups[0].slides[0].text === 'verse one', sl().layers);
+    const now = macEls(); MAC.D.getElementById('shEdDone').click(); await sleep(60);
+    ok('...and after Done the Mac\'s Preview is that look', !root.classList.contains('sh-ed') && canon(MAC.W.compStrip(shown(MAC).preview).elements) === now && macEls() === now);
+    tabOf(WIN, 'Windows') && tabOf(WIN, 'Windows').click(); await sleep(30); }
+
   /* ---- the OBS output page */
   const OUT = boot(S, 'OBS', {}, 'http://localhost:7777/output');
   await sleep(200);

@@ -7942,13 +7942,17 @@ function refSpot(th,text){
 function wordsPart(t,part){ t=String(t||""); if(part!=="ref"&&part!=="body") return t; const m=bibRefLine(t); return m?(part==="ref"?m.ref:m.body):part==="ref"?"":t; }
 // layers of a slide's (or a prop's) own; a layer set to Live says the slide's words
 function ownLayers(out,layers,text,id,z){
+  // in their own order, close together, where the slide's words (or the prop) would be
+  const at=[...new Set(layers.filter(Boolean).map(d=>+d.layer||0))].sort((a,b)=>a-b), put=(d)=>z?z+Math.min(90,at.indexOf(+d.layer||0)):50+Math.min(40,at.indexOf(+d.layer||0));
   layers.forEach((d,i)=>{ if(!d||!d.type) return;
     const e=clone(d); e.id=id+(d.id||i); e.vis="always"; e.clearImmune=true; e.ppMatch=""; e.visWith=""; e.dock={on:false,to:""}; e.attach=[];
-    if(z){ e.layer=z+Math.max(-40,Math.min(40,+e.layer||0)); e.yieldTo=false; }
+    e.layer=put(d); if(z) e.yieldTo=false;
     if(e.source&&e.source.kind==="live"){ e.source={kind:"manual"};
       const t=String(text||""), c=e.content=Object.assign({},e.content||{});
       if(text==null){}                        // no slide behind it: what the layer itself says
-      else if(e.type==="text") c.text=wordsPart(t,d.source.part); else if(e.type==="scripture"){ const sc=parseScripture(t)||{}; c.ref=sc.ref||""; c.body=sc.body||t; c.translation=sc.translation||""; }
+      else if(e.type==="text"){ c.text=wordsPart(t,d.source.part); if(d.source.part==="ref"&&!c.text) return; }
+      else if(e.type==="reference"){ const sc=parseScripture(t)||{}; if(!sc.ref) return; c.ref=sc.ref; c.translation=sc.translation||""; }
+      else if(e.type==="scripture"){ const sc=parseScripture(t)||{}; c.ref=sc.ref||""; c.body=sc.body||t; c.translation=sc.translation||""; }
       else if(e.type==="name"){ const ls=t.split("\n"); c.name=ls[0]||""; c.title=ls.slice(1).join("  \u00b7  "); } }
     out.push(e); });
 }
@@ -8009,7 +8013,7 @@ function showLayersFor(state,screen,src,cfg){
     // background, and where the look's lower thirds carry the words, its own copy of them stands back
     const own=Array.isArray(sl.layers)&&sl.layers.length>0;
     if(mode==="theme") themedSlide(out,own?Object.assign({},sl,{text:""}):sl,state,screen,"sh:",0,bg);
-    if(mode!=="off"&&own) ownLayers(out,mode==="feed"?sl.layers.filter(d=>!(d&&d.source&&d.source.kind==="live"&&/^(text|scripture|name)$/.test(d.type))):sl.layers,sl.text,"sh:c:",0);
+    if(mode!=="off"&&own) ownLayers(out,mode==="feed"?sl.layers.filter(d=>!(d&&d.source&&d.source.kind==="live"&&/^(text|scripture|reference|name)$/.test(d.type))):sl.layers,sl.text,"sh:c:",0);
   }
   if(ann){ const z=SH_TOP.ann, own=!!(ann.bg&&ann.bg.src);
     if(own) out.push(mediaElement("sh:a:bg:"+shHash(ann.bg.src),ann.bg,z-900,state.tx));
@@ -10106,7 +10110,7 @@ if(!isOutput){
     pvStage.setExample(v);
     // Turning the feed on hands Preview the slide that is live NOW: waiting for the next slide
     // change left Preview on the sample until ProPresenter moved.
-    if(v && _lastLive.seen){ pvStage.setLive(_lastLive.data,_lastLive.blank); setTally(pvMonTally,!!_lastLive.data); }
+    if(v && _lastLive.seen && !shLayerEdit){ pvStage.setLive(_lastLive.data,_lastLive.blank); setTally(pvMonTally,!!_lastLive.data); }
     // RED = live, GREEN = off, per the on-air convention. "on" is removed explicitly: it is
     // the generic accent style every other simbtn uses, and leaving it set painted the live
     // state in the same amber as an inert button.
@@ -10696,7 +10700,7 @@ if(!isOutput){
       // the size a new layer gets when its video's size is unknown, and the copy full HD 16:9,
       // was meant to fill the screen (a snow or motion loop): it now does.
       const full=vw>=1280&&vh>0&&Math.abs(vw/vh-16/9)<0.02, D0=createElement("media").layout;
-      [preview,program].forEach(c=>((c&&c.elements)||[]).forEach(e=>{ if(e&&e.box&&e.box.mediaSrc===src){
+      [preview,program].concat(looksAside()).forEach(c=>((c&&c.elements)||[]).forEach(e=>{ if(e&&e.box&&e.box.mediaSrc===src){
         e.box.mediaSrc=to; e.box.mediaType="video"; e.box.mediaLocal="";
         const L=e.layout||{};
         if(full&&L.x===D0.x&&L.y===D0.y&&L.w===D0.w&&L.h===D0.h){ e.layout={x:0,y:0,w:STAGE_W,h:STAGE_H}; e.box.radius=0; }
@@ -10753,7 +10757,7 @@ if(!isOutput){
       d.box.mediaSrc=src||""; d.box.mediaType=(meta&&meta.kind==="image")?"image":"video"; d.box.mediaLocal=""; d.box.mediaFit="cover";
       d.clearImmune=true; d.playback={end:"loop",fade:800};
       if(kind==="bg"){ d.layer=Math.min(0,...preview.elements.map(e=>Number(e&&e.layer)||0)); preview.elements.unshift(d); }
-      else { d.layer=Math.max(0,...preview.elements.map(e=>Number(e&&e.layer)||0)); preview.elements.push(d); }
+      else { d.layer=Math.max(0,...preview.elements.map(e=>Number(e&&e.layer)||0)); edTop(d); preview.elements.push(d); }
       selectedId=d.id; addOpen=false; applyPreview(); renderPanels();
     };
     if(SERVED) openMediaBin({pick:(src,meta)=>make(src,meta)});
@@ -10814,6 +10818,7 @@ if(!isOutput){
     if(comp) comp.poke();
     return sent; }
   $("btnRevert").onclick=()=>{
+    if(shLayerEdit){ shToast("Save the slide, or cancel, first: Preview has a slide's own design on it, not the look.",{warn:true}); return; }
     // Revert copies PROGRAM back over Preview, so whatever look tile was highlighted is no
     // longer what is loaded. Clear it rather than leave the grid pointing at a look the
     // operator is no longer editing - first, so the Undo step records it too.
@@ -11980,7 +11985,7 @@ if(!isOutput){
     LAYER_GROUPS.forEach(([g,types])=>{
       const box=el("div",{class:"addrow"});
       types.forEach(t=>box.append(el("button",{class:"btn tiny",text:"+ "+TYPE_LABELS[t],
-        onclick:()=>{ const ne=createElement(t); preview.elements.push(ne); selectedId=ne.id; addOpen=false; applyPreview(); renderPanels(); }})));
+        onclick:()=>{ const ne=createElement(t); edTop(ne); preview.elements.push(ne); selectedId=ne.id; addOpen=false; applyPreview(); renderPanels(); }})));
       add.append(el("div",{class:"addgrp"},[el("span",{class:"addgl",text:g}),box]));
     });
     add.append(el("div",{class:"addgrp"},[el("span",{class:"addgl",text:"Motion"}),el("div",{class:"addrow"},[
@@ -12326,6 +12331,10 @@ if(!isOutput){
   }
   // Front / back: the end of the list draws on top. A stacking layer the others outrank
   // would keep it under them anyway, so front and back also lift or lower that.
+  // on a slide or a prop, something new goes in front of what is there, whatever kind it is
+  function edTop(d){ if(shLayerEdit) d.layer=1+Math.max(-1,...preview.elements.filter(e=>e&&e!==d).map(e=>+e.layer||0)); }
+  // "Behind", "Normal" and "On top" from the lists: on a slide, past everything else on it
+  function stackTo(d,v){ const o=shLayerEdit?preview.elements.filter(e=>e&&e!==d).map(e=>+e.layer||0):[]; d.layer=v>0?Math.max(v,...o.map(x=>x+1)):v<0?Math.min(v,...o.map(x=>x-1)):v; }
   function arrangeEl(d,how){
     const a=preview.elements, i=a.findIndex(e=>e&&e.id===d.id); if(i<0) return;
     if(how==="forward"||how==="backward"){ moveEl(d.id,how==="forward"?1:-1); return; }
@@ -12429,7 +12438,7 @@ if(!isOutput){
       {id:"backward",label:"Send backward",disabled:i<=0,run:()=>arrangeEl(d,"backward")},
       {id:"back",label:"Send to back",disabled:i===0&&(d.layer||0)<=Math.min(0,...preview.elements.map(e=>e&&e.layer||0)),run:()=>arrangeEl(d,"back")},
       "-",{heading:"Stacking layer"},
-      ...radio([[-5,"Behind the lower thirds"],[0,"Normal"],[10,"On top of everything"]],d.layer||0,(v)=>{ d.layer=v; })
+      ...radio([[-5,"Behind the lower thirds"],[0,"Normal"],[10,"On top of everything"]],d.layer||0,(v)=>{ stackTo(d,v); })
     ];
 
     // when it shows: the same choices, and the same rules, as the card's "Shows on" list
@@ -12648,7 +12657,7 @@ if(!isOutput){
         if(pt){ const L=ne.layout;
           L.x=Math.round(Math.max(0,Math.min(STAGE_W-L.w,pt.x-L.w/2)));
           L.y=Math.round(Math.max(0,Math.min(STAGE_H-L.h,pt.y-L.h/2))); }
-        preview.elements.push(ne); selectedId=ne.id; applyPreview(); renderPanels(); }}));
+        edTop(ne); preview.elements.push(ne); selectedId=ne.id; applyPreview(); renderPanels(); }}));
     });
     add.push({heading:"Motion"},
       {label:"Motion background",title:"A looping video, full screen, behind everything else",run:()=>addMotionLayer("bg")},
@@ -12690,6 +12699,7 @@ if(!isOutput){
     }
     if(tag==="input"||tag==="textarea"||tag==="select"||(t&&t.isContentEditable)) return;
     if(e.key==="?"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ e.preventDefault(); showShortcuts(); return; }
+    if(shEdWordsOn()) return;             // no layer is in sight: the keys below would change one all the same
     // Copy / paste a whole layer, here or between computers' tabs. Text picked on the page
     // copies as text, as it always did.
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey){
@@ -13577,7 +13587,7 @@ if(!isOutput){
       // will not survive restarting the app. Say that, offer the linked-file alternative
       // that has no downside at all, and let the operator decide.
       // on a slide or a prop it goes in the Media bin: they are sent again with everything that goes up
-      if(shLayerEdit&&SERVED){ fileInput.value=""; binImport([f],"").then(l=>{ if(!l||!l[0]) return; b.mediaSrc=binUrl(l[0].file); b.mediaType=l[0].kind; b.mediaLocal=""; onCh(); renderPanels(); }); return; }
+      if(shLayerEdit&&SERVED){ fileInput.value=""; const late=shEdLate(b); binImport([f],"").then(l=>{ if(l&&l[0]) late(x=>{ x.box.mediaSrc=binUrl(l[0].file); x.box.mediaType=l[0].kind; x.box.mediaLocal=""; }); }); return; }
       const isVideo=/^video\//.test(f.type), isGif=/gif$/i.test(f.type);
       const what=isVideo?"video":isGif?"GIF":"image";
       const askEmbed=(bytes)=>confirm(
@@ -13772,7 +13782,7 @@ if(!isOutput){
     }
 
     rows.push(el("div",{class:"gh gsub",text:"Layering"}));
-    rows.push(rowSelect("Stacking layer",String(d.layer||0),[["-5","Behind (under lower-thirds)"],["0","Normal"],["10","On top of everything"]],(v)=>{d.layer=parseInt(v,10)||0;onCh();}));
+    rows.push(rowSelect("Stacking layer",shLayerEdit?(d.layer<0?"-5":d.layer>=10?"10":"0"):String(d.layer||0),[["-5","Behind (under lower-thirds)"],["0","Normal"],["10","On top of everything"]],(v)=>{stackTo(d,parseInt(v,10)||0);onCh();}));
     rows.push(rowToggle("Yield: drop beneath an overlapping scripture / lower-third",!!d.yieldTo,(v)=>{d.yieldTo=v;onCh();}));
 
     // DOCK / reflow
@@ -15139,6 +15149,7 @@ if(!isOutput){
   }
   // This computer's Preview, edited from another computer: one Undo step here.
   function compApplyOwn(cfg,by,byName,force){
+    if(shLayerEdit){ const L=shLayerEdit; L.preview=compUse(cfg,L.preview); lsOwn(LS_PREVIEW,L.preview); L.stale=true; takeNote((byName||"Another computer")+" changed this Preview"); return true; }      // Preview holds a slide: the look is the one put aside
     if(!force&&compBusy()) return false;
     if(remote){ const s=remote.stash; s.preview=compUse(cfg,s.preview); lsOwn(LS_PREVIEW,s.preview); s.stale=true; return true; }
     histBreak(); compShowPreview(compUse(cfg,preview)); histBreak();
@@ -15857,18 +15868,20 @@ if(!isOutput){
     let f=binIdx.folders.find(x=>(x.parent||"")===(parent||"")&&x.name.toLowerCase()===name.toLowerCase());
     if(!f){ f={id:uid(),name}; if(parent) f.parent=parent; binIdx.folders.push(f); }
     return f; }
+  // the looks that aren't on Preview and Program just now: a slide is being designed there, or another computer's are shown
+  function looksAside(){ const o=[]; if(shLayerEdit) o.push(shLayerEdit.preview); if(remote) o.push(remote.stash.preview,remote.stash.program); return o.filter(Boolean); }
   // every file something still needs on this PC: the list, its thumbnails, the looks, Shows, the packs
   function binUsedFiles(){
     const used=new Set();
     binIdx.items.forEach(it=>{ used.add(it.file); if(it.thumb) used.add(it.thumb); });
-    binRefs(presets,used); binRefs(preview,used); binRefs(program,used); binRefs(shDoc,used); shDoc.audio.forEach(x=>used.add(x.file));
+    binRefs(presets,used); binRefs(preview,used); binRefs(program,used); looksAside().forEach(c=>binRefs(c,used)); binRefs(shDoc,used); shDoc.audio.forEach(x=>used.add(x.file));
     Object.keys(binPackMedia).forEach(k=>(binPackMedia[k]||[]).forEach(m=>used.add(m.sha256+"."+m.ext)));
     return used;
   }
   function binLooksUsing(file){
     let n=0; const ref="/bin/"+file;
     (presets.folders||[]).forEach(f=>(f.items||[]).forEach(p=>{ if(binRefs(p).has(file)) n++; }));
-    if(binRefs(preview).has(file)) n++;
+    if([preview].concat(looksAside()).some(c=>binRefs(c).has(file))) n++;
     return n;
   }
 
@@ -16229,7 +16242,7 @@ if(!isOutput){
       // full-screen one is a background and goes at the back; a see-through one stays in front.
       if(vid) d.clearImmune=true;
       if(vid&&full&&w&&!meta.alpha){ d.layer=Math.min(0,...preview.elements.map(e=>Number(e&&e.layer)||0)); preview.elements.unshift(d); }
-      else preview.elements.push(d);
+      else { edTop(d); preview.elements.push(d); }
       if(full){ d.layout={x:0,y:0,w:1920,h:1080}; d.box.radius=0; }
       else if(w&&h){ const sc=Math.min(1,620/w,560/h), lw=Math.round(w*sc), lh=Math.round(h*sc);
         d.layout={x:Math.round((1920-lw)/2),y:Math.round((1080-lh)/2),w:lw,h:lh}; }
@@ -16846,7 +16859,7 @@ if(!isOutput){
     if(soon){ if(!shSaveT) shSaveT=setTimeout(shSaveNow,400); } else shSaveNow();
     if(typeof _cloudTouch==="function"&&!cloudApplying) _cloudTouch();
   }
-  window.addEventListener("pagehide",()=>{ if(shSaveT) shSaveNow(); });
+  window.addEventListener("pagehide",()=>{ if(shEdOn()) shEdKeep(); if(shSaveT) shSaveNow(); });
   // a passage looked up in the Bible is a presentation too, only not one of the library's (shDoc.bibs)
   const shTmp=(p)=>/^bib:/.test(p&&typeof p==="object"?p.id:p||"");
   const shPres=(id)=>(shTmp(id)?shDoc.bibs:shDoc.pres).find(p=>p.id===id)||null;
@@ -16888,13 +16901,13 @@ if(!isOutput){
     fn();
     const step=shDiff(), scr=shScrNow(), moved=scr!==shScrs; shScrs=scr;
     if(!step){ if(moved) shSave(!!merge); return moved; }
-    const last=shHist.back[shHist.back.length-1];
-    if(merge&&merge===shHist.merge&&last){
+    const last=shHist.back[shHist.back.length-1], same=!!(merge&&merge===shHist.merge&&last); if(shLayerEdit) shLayerEdit.dirty=true;
+    if(same){
       step.ch.forEach(c=>{ const o=last.ch.find(x=>x.k===c.k&&x.id===c.id); if(o) o.b=c.b; else last.ch.push(c); });
       for(const k in step.ord){ if(last.ord[k]) last.ord[k].b=step.ord[k].b; else last.ord[k]=step.ord[k]; }
     } else { shHist.back.push(step); if(shHist.back.length>500) shHist.back.shift(); }
     shHist.merge=merge||""; shHist.fwd.length=0;
-    if(!merge) shToastGone();               // its Undo would now undo this instead
+    if(!same) shToastGone();                // its Undo would now undo this instead
     shPosSync(); shSave(!!merge); return true;
   }
   // a slide's macro and a message's time that this takes away say so (see showsHeal)
@@ -16922,7 +16935,7 @@ if(!isOutput){
         list.forEach((x,n)=>{ if(at.has(x.id)) return; let p=-1; for(let j=n-1;j>=0&&p<0;j--) p=out.indexOf(list[j]); out.splice(p+1,0,x); });   // one the step never knew stays by its neighbor
         list.length=0; out.forEach(x=>list.push(x)); }
     });
-    shSnapAll(); shToastGone(); shPosSync(); shSave(); shLiveText(); if(shEdOn()) shEdPulled(); else shRender(); return true;
+    shSnapAll(); shToastGone(); shPosSync(); shSave(); if(shLayerEdit) shLayerEdit.dirty=true; shLiveText(); shRender(); return true;
   }
   document.addEventListener("pointerdown",()=>{ shHist.merge=""; },true);
   /* Makes cur say what next says, keeping the objects themselves (and, in a list, the entries
@@ -17677,7 +17690,7 @@ if(!isOutput){
   // on the slide that is live if it is this one's, else its first
   function shPickSlide(p){ const seq=showSeq(p,shOpenArr()), i=seq.findIndex(e=>shIsLive(p,e,shOpenArr())||shIsAnn(p,e,shOpenArr())), f=i>=0?seq[i]:(seq.find(e=>!e.s.off)||seq[0]);
     shUI.sel=f?f.s.id:""; shUI.at=f?f.i:0; }
-  function shRender(){ if(!shRoot||viewMode!=="shows") return; shFixUI(); shRenderLib(); shRenderMid(); shRenderRight(); }
+  function shRender(){ if(shEdOn()){ shEdPulled(); return; } if(!shRoot||viewMode!=="shows") return; shFixUI(); shRenderLib(); shRenderMid(); shRenderRight(); }
   // after a sync: everything but the field or list the operator is in the middle of
   function shRenderSoft(){ if(shEdOn()){ shEdPulled(); return; } if(!shRoot||viewMode!=="shows") return;
     const a=document.activeElement, busy=a&&shRoot.contains(a)&&/^(input|textarea|select)$/i.test(a.tagName);
@@ -19246,13 +19259,15 @@ if(!isOutput){
      another computer changes waits for the slide to be shown again. */
   let shLiveT=0;
   function shLiveSoon(){ clearTimeout(shLiveT); shLiveT=setTimeout(shLiveText,350); }
-  function shLiveText(){
-    clearTimeout(shLiveT); const L=shLive;
+  function shLiveText(all){
+    clearTimeout(shLiveT); const L=shLive, hold=!all&&shEdOn()&&!shEdWordsOn();
+    // while a slide is being designed only its words go out; how it looks waits until you leave it (all)
+    const keep=(out,was)=>hold&&was&&was.id===out.id?Object.assign(out,{layers:was.layers||null,theme:was.theme}):out;
     if(L.slide&&!L.gap&&showsOwnsAir()){ const p=shPres(L.pres), e=p&&showSeq(p,L.arr)[L.idx];
-      if(e&&e.s.id===L.slide){ const out=shSlideOut(p,e); if(JSON.stringify(out)!==JSON.stringify(L.last&&L.last.slide)) shPublish(shState("slide",{slide:out,tx:{type:"cut",dur:0,ease:"linear",dir:"left"},themes:shThemesFor(p)})); } }
-    const A=L.ann; if(A&&A.up&&A.at){ const p=shPres(A.pres), e=p&&showSeq(p,A.arr)[A.idx], out=e&&e.s.id===A.at?shAnnOut(p,e):null;
+      if(e&&e.s.id===L.slide){ const out=keep(shSlideOut(p,e),L.last&&L.last.slide); if(JSON.stringify(out)!==JSON.stringify(L.last&&L.last.slide)) shPublish(shState("slide",{slide:out,tx:{type:"cut",dur:0,ease:"linear",dir:"left"},themes:hold&&L.last&&L.last.themes||shThemesFor(p)})); } }
+    const A=L.ann; if(A&&A.up&&A.at){ const p=shPres(A.pres), e=p&&showSeq(p,A.arr)[A.idx], out=e&&e.s.id===A.at?keep(shAnnOut(p,e),A.out):null;
       if(out&&JSON.stringify(out)!==JSON.stringify(A.out)){ A.out=out; shTopSend({type:"cut",dur:0,ease:"linear",dir:"left"}); } }
-    const pd=L.pend; if(pd&&!pd.cue){ const p=shPres(pd.pres), e=p&&showSeq(p,pd.arr)[pd.idx]; if(e&&JSON.stringify(shSlideOut(p,e))!==pd.out) shStage(p,pd.idx,{list:pd.list,item:pd.item,arr:pd.arr},true); }
+    const pd=L.pend; if(pd&&!pd.cue&&!shLayerEdit){ const p=shPres(pd.pres), e=p&&showSeq(p,pd.arr)[pd.idx]; if(e&&JSON.stringify(shSlideOut(p,e))!==pd.out) shStage(p,pd.idx,{list:pd.list,item:pd.item,arr:pd.arr},true); }
   }
   function shBgMenu(set,has){
     const items=[{label:"From the Media bin\u2026",disabled:!SERVED,title:SERVED?"Pick a picture or video":"The Media bin needs the app",run:()=>openMediaBin({pick:(src,meta)=>set(normMedia({src,type:meta&&meta.kind==="video"?"video":"image",name:meta&&meta.name}))})}];
@@ -19345,13 +19360,13 @@ if(!isOutput){
   function shEdStart(p,s){
     if(s.layers&&s.layers.length) return clone(s.layers);
     const out=[], th=shTheme(p.theme)||{}; themedSlide(out,{text:s.text.trim()?s.text:"Words",kind:p.kind==="scripture"?"scripture":"",themeObj:th},{},{},"",0,true);
-    return out.filter(x=>x.id==="text"||x.id==="ref").map((x,i,all)=>{ const c=clone(x), ref=x.id==="ref"; c.id=shId("e"); c.name=ref?"Reference":"Slide words"; c.layer=50+i; c.clearImmune=false; c.source={kind:"live"}; if(all.length>1) c.source.part=ref?"ref":"body"; c.content={text:""}; return c; }); }
+    return out.filter(x=>x.id==="text"||x.id==="ref").map((x,i,all)=>{ const c=clone(x), ref=x.id==="ref"; c.id=shId("e"); c.name=ref?"Reference":"Slide words"; c.layer=i; c.clearImmune=false; c.source={kind:"live"}; if(all.length>1) c.source.part=ref?"ref":"body"; c.content={text:""}; return c; }); }
   function shEditLayers(p,s,here){
     if(shLayerEdit) return;
     if(remote){ shToast("Go back to this computer's own tab first: a slide is designed on its Preview.",{warn:true}); return; }
     const look=clone(preview), sel=selectedId, hist=histSave();
     // from here Preview holds the slide: its saved copy stays the look (savePreview), and it has an Undo of its own
-    const L={pres:p.id,slide:s.id,prop:p.prop||"",preview:look,selected:sel,hist,from:""};
+    const L={pres:p.id,slide:s.id,prop:p.prop||"",preview:look,selected:sel,hist,from:"",conn:stableJSON(preview.conn)};
     setView("builder"); shLayerEdit=L; if(sideTab!=="layers") setSideTab("layers");
     if(here&&!p.prop){ L.here=true; lsSet(LS_VIEW,"shows"); $("console-root").classList.add("sh-ed"); const vs=$("viewSwitch"); if(vs) [...vs.querySelectorAll("button")].forEach(b=>b.classList.toggle("on",b.dataset.view==="shows")); shEdBuild(); shEdPut(p,s); shScaleMons(); return; }
     shEdPut(p,s);
@@ -19361,35 +19376,42 @@ if(!isOutput){
     const main=document.querySelector("#console-root .main"); if(main) main.insertBefore(bar,main.firstChild);
   }
   // a slide's layers onto Preview, with its words and its background behind them
-  function shEdPut(p,s){ const L=shLayerEdit, els=p.prop?clone(s.layers||[]):shEdStart(p,s); L.slide=s.id; L.was=JSON.stringify(s.layers||null); L.busy=true; shHist.merge="";
-    L.from=JSON.stringify(els); preview.elements=els; selectedId=els[0]?els[0].id:null; applyPreview(); renderPanels(); histReset(); L.busy=false; shEdShow(); if(L.here) shEdPaint(); }
+  function shEdPut(p,s){ const L=shLayerEdit, els=p.prop?clone(s.layers||[]):shEdStart(p,s); L.slide=L.of=s.id; L.was=JSON.stringify(s.layers||null); L.busy=true; shHist.merge="";
+    L.from=JSON.stringify(els); L.start=s.layers&&s.layers.length?"":L.from; L.th=shEdTh(p); preview.elements=els; selectedId=els[0]?els[0].id:null; applyPreview(); renderPanels(); histReset(); L.busy=false; shEdShow(); if(L.here) shEdPaint(); }
   const shEdFind=()=>{ const L=shLayerEdit, p=L&&shPres(L.pres), f=p&&shFind(p,L.slide); return f?{p,s:f.s,g:f.g,i:f.i}:null; };
   function shEdShow(){ const f=shEdFind(); if(!f){ if(shLayerEdit&&shLayerEdit.prop){ pvStage.setLive(null,false); pvStage.setShow({src:"pp",own:false,layers:[],timers:shTmOut()}); } return; }
     const out=[], bg=f.s.bg&&f.s.bg.src?f.s.bg:null, tx={type:"cut",dur:0,ease:"linear",dir:"left"}; themedSlide(out,{text:"",themeObj:shTheme(f.p.theme)||null},{},{},"sh:",0,!!bg); if(bg) out.push(mediaElement("sh:bg:"+shHash(bg.src),bg,-900,tx));
     pvStage.setCleared("none"); pvStage.setSlideMeta(f.g.name||"",f.s.label||""); pvStage.setShow({src:"shows",own:false,over:false,layers:out,timers:shTmOut(),tx}); pvStage.setLive(shTextData(f.s.text),!f.s.text.trim(),tx); setTally(pvMonTally,false); }
   function shEdOn(){ return !!(shLayerEdit&&shLayerEdit.here); }
+  function shEdWordsOn(){ return shEdOn()&&$("console-root").classList.contains("sh-words"); }
+  const shEdTh=(p)=>p.prop?"":JSON.stringify(shTheme(p.theme)||null);
   /* Kept as it is made: what is on Preview goes onto the slide a moment after each change, and out to
      the screens (if the slide is up) when you leave it. A slide that was only looked at is left as it was. */
   let shEdT=0;
   function shEdSoon(){ if(!shEdOn()||shLayerEdit.busy) return; clearTimeout(shEdT); shEdT=setTimeout(shEdKeep,300); }
-  function shEdKeep(){ clearTimeout(shEdT); if(!shEdOn()) return false; const L=shLayerEdit, f=shEdFind(); if(!f) return false;
+  function shEdKeep(){ clearTimeout(shEdT); if(!shEdOn()||shEdWordsOn()) return false; const L=shLayerEdit, p=shPres(L.pres), g=p&&shFind(p,L.of); if(!g) return false; const f={p,s:g.s};
     const now=JSON.stringify(preview.elements||[]); if(now===L.from) return false; L.from=now;
-    shEdit(()=>{ f.s.layers=preview.elements.length?clone(preview.elements):null; },"ed:"+f.s.id); L.was=JSON.stringify(f.s.layers||null); shEdThumb(f.p,f.s); shEdForm(true); return true; }
+    const none=!preview.elements.length, theme=none||now===L.start;      // everything taken back, or off: the theme draws it again
+    if(none) shHist.merge="";
+    shEdit(()=>{ f.s.layers=theme?null:clone(preview.elements); },"ed:"+f.s.id); L.was=JSON.stringify(f.s.layers||null); shEdThumb(f.p,f.s);
+    if(none&&!L.leaving){ shEdPut(f.p,f.s); shToast("Nothing was left on it, so the slide is drawn in the theme again.",{undo:true}); } else shEdForm(true); return true; }
   // stay: Builder was left some other way (the view switch, another computer's tab); what was
   // changed is kept on the slide, where Undo can take it back
   function shLayersDone(save,stay){
-    const L=shLayerEdit; if(!L) return; const here=!!L.here; if(here){ shEdKeep(); save=false; } shLayerEdit=null;
+    const L=shLayerEdit; if(!L) return; const here=!!L.here; if(here){ L.leaving=true; shEdKeep(); save=false; } shLayerEdit=null;
     if(stay&&!here) save=JSON.stringify(preview.elements||[])!==L.from;
     ["shEdBar","shEdStrip","shEdForm","shEdWords"].forEach(id=>{ const n=$(id); if(n) n.remove(); }); $("console-root").classList.remove("sh-ed","sh-words"); const pt=document.querySelector(".montitle.pv .mt"); if(pt) pt.textContent="Preview";
     const pr=L.prop?shDoc.props.find(x=>x.id===L.prop):null, p=shPres(L.pres), f=pr?{s:pr}:p&&shFind(p,L.slide);
     if(save&&f){ const els=clone(preview.elements||[]); shEdit(()=>{ f.s.layers=els.length?els:null; }); }
-    preview=L.preview; selectedId=L.selected; savePreview(); applyPreview(); renderPanels(); histLoad(L.hist);
+    if(stableJSON(preview.conn)!==L.conn) L.preview.conn=clone(preview.conn);      // ProPresenter's address, the clear rules: they aren't the slide's
+    if(preview.out&&L.preview.out) L.preview.out.safe=!!preview.out.safe;
+    preview=L.preview; selectedId=L.selected; savePreview(); applyPreview(); renderPanels(); histLoad(L.hist); if(L.stale) histNote();
     // Preview goes back to what it was following
     { const st=shLive.last; if(shLive.pend) shRestage(); else { if(st) shOnShow(st,shMux.src()); else pvStage.setShow({src:"pp",own:false,layers:[],timers:shTmOut()});
         const back=liveMode&&_lastLive.seen?_lastLive:null; pvStage.setLive(back?back.data:null,back?back.blank:false); setTally(pvMonTally,!!(back&&back.data)); } }
     if(here&&f){ shUI.pres=p.id; shUI.sel=f.s.id; const i=showSeq(p,shOpenArr()).findIndex(x=>x.s===f.s); if(i>=0) shUI.at=i; shSaveUI(); }
     if(!stay) setView("shows");
-    if(here||(save&&f)) shLiveText(); else if(save) shToast("That "+(L.prop?"prop":"slide")+" has been deleted, so its layers weren't kept.",{warn:true});
+    if((here&&L.dirty)||(save&&f)) shLiveText(); else if(save) shToast("That "+(L.prop?"prop":"slide")+" has been deleted, so its layers weren't kept.",{warn:true});
   }
 
   /* ---- the slide editor's page ----
@@ -19405,11 +19427,19 @@ if(!isOutput){
   function shEdPulled(){ const L=shLayerEdit, p=shPres(L.pres), all=p?[].concat(...p.groups.map(g=>g.slides)):[]; if(!all.length){ shLayersDone(false); return; } const words=$("console-root").classList.contains("sh-words");
     if(!all.some(s=>s.id===L.slide)) L.slide=all[Math.min(L.at||0,all.length-1)].id; const f=shEdFind(); L.at=all.indexOf(f.s);
     if(words){ const a=document.activeElement, at=a&&a.dataset&&a.dataset.slide&&$("shEdWords").contains(a)?a.dataset.slide:null; shEdWords(at||"",at?a.selectionStart:0); shEdBar(); return; }
-    if(JSON.stringify(f.s.layers||null)!==L.was||$("shEdForm").dataset.at!==f.s.id) shEdPut(p,f.s); else { shEdShow(); shEdBar(); shEdStrip(); shEdForm(true); } }
+    if(shEdTh(p)!==L.th&&L.of===f.s.id&&JSON.stringify(f.s.layers||null)===L.was) shEdKeep();      // a change of a moment ago first
+    if(JSON.stringify(f.s.layers||null)!==L.was||$("shEdForm").dataset.at!==f.s.id||(shEdTh(p)!==L.th&&!(f.s.layers&&f.s.layers.length))) shEdPut(p,f.s); else { L.th=shEdTh(p); shEdShow(); shEdBar(); shEdStrip(); shEdForm(true); } }
+  // leaving a slide: what was changed here goes on air, if it is what is up
+  function shEdSend(){ const L=shLayerEdit; if(L.dirty){ L.dirty=false; shLiveText(true); } }
   function shEdGo(sid){ if(!shEdOn()||sid===shLayerEdit.slide) return; const p=shPres(shLayerEdit.pres), f=p&&shFind(p,sid); if(!f) return;
-    if(shEdKeep()) shLiveText(); shEdPut(p,f.s); }
+    shEdKeep(); shEdSend(); shEdPut(p,f.s); }
+  // for something that takes a moment (a picture being imported): it goes on the layer it was meant for, wherever you are by then
+  function shEdLate(b){ const {pres,of,prop}=shLayerEdit, id=(preview.elements.find(e=>e&&e.box===b)||{}).id; return (fn)=>{ const L=shLayerEdit, here=L&&L.of===of&&L.prop===prop?preview.elements.find(e=>e&&e.id===id):null;
+    if(here){ fn(here); applyPreview(); renderPanels(); return; }
+    const p=shPres(pres), f=prop?{s:shDoc.props.find(x=>x.id===prop)}:p&&shFind(p,of), l=f&&f.s&&(f.s.layers||[]).find(x=>x&&x.id===id&&x.box); if(!l){ takeNote("It is in the Media bin, but the layer it was for is gone"); return; }
+    shHist.merge=""; shEdit(()=>fn(l)); shLiveText(); shRender(); }; }
   function shEdStep(d){ const p=shPres(shLayerEdit.pres); if(!p) return; const all=[].concat(...p.groups.map(g=>g.slides)), i=all.findIndex(s=>s.id===shLayerEdit.slide), n=all[i+d]; if(n) shEdGo(n.id); }
-  function shEdMode(words){ const root=$("console-root"), on=root.classList.contains("sh-words"); if(on===words) return; if(words) shEdKeep(); root.classList.toggle("sh-words",words); if(words) shEdWords(); else { const f=shEdFind(); if(f) shEdPut(f.p,f.s); } shEdBar(); shScaleMons(); }
+  function shEdMode(words){ const root=$("console-root"), on=root.classList.contains("sh-words"); if(on===words) return; if(words){ shEdKeep(); shEdSend(); } root.classList.toggle("sh-words",words); if(words) shEdWords(); else { const f=shEdFind(); if(f) shEdPut(f.p,f.s); } shEdBar(); shScaleMons(); }
   function shEdBuild(){ const root=$("console-root"), main=root.querySelector(".main");
     root.append(el("div",{class:"sh-eb",id:"shEdBar",role:"toolbar","aria-label":"Slide editor"}),el("div",{class:"sh-es",id:"shEdStrip"},[el("div",{class:"el"}),el("div",{class:"ef"},[el("button",{type:"button",class:"btn sm",id:"shEdAdd",html:svg("plus")+" New slide",title:"After this one, with the same design",onclick:()=>shEdNew()})])]),el("div",{class:"sh-ew",id:"shEdWords"}));
     main.append(el("div",{class:"sh-ef",id:"shEdForm"})); const pt=document.querySelector(".montitle.pv .mt"); if(pt) pt.textContent="Slide"; }
@@ -19427,15 +19457,18 @@ if(!isOutput){
     bar.append(el("span",{class:"vr"}),el("button",{type:"button",class:"btn sm primary",id:"shEdDone",text:"Done",title:"Everything is already kept. Back to the show.",onclick:()=>shLayersDone(true)})); }
   function shEdTile(p,g,s,n,pick){ const own=!!(s.layers&&s.layers.length), t=shThumb(s,shTheme(p.theme)||{},0,p.kind), e=el("button",{type:"button",class:"sh-et"+(s.off?" off":""),"data-slide":s.id,title:(s.text.split("\n")[0]||"(no words)")+(s.off?"\nSkipped":""),onclick:()=>pick(s)},[t,el("span",{class:"en",style:"background:"+g.color},[el("span",{text:String(n)}),own?el("span",{class:"ow",text:"Own design"}):null])]);
     t.style.setProperty("--k","0.106"); if(shLive.slide===s.id&&showsOwnsAir()) e.classList.add("air"); return e; }
-  function shEdStrip(){ const box=$("shEdStrip"), f=shEdFind(); if(!box||!f) return; const l=box.querySelector(".el"), top=l.scrollTop; l.innerHTML=""; let n=0;
+  function shEdStrip(){ const box=$("shEdStrip"), f=shEdFind(); if(!box||!f) return; const l=box.querySelector(".el"), top=l.scrollTop, had=l.contains(document.activeElement); l.innerHTML=""; let n=0;
     f.p.groups.forEach(g=>{ if(!g.slides.length) return; l.append(el("div",{class:"sh-eg"},[el("i",{style:"background:"+g.color}),el("span",{text:g.name||"Slides"})])); g.slides.forEach(s=>{ const t=shEdTile(f.p,g,s,++n,(x)=>shEdGo(x.id)); t.classList.toggle("on",s===f.s); if(s===f.s) t.setAttribute("aria-current","true");
         t.oncontextmenu=(ev)=>{ ev.preventDefault(); shEdGo(s.id); openCtx(ev.clientX,ev.clientY,shEdMenu(s)); }; l.append(t); }); });
-    l.scrollTop=top; const on=l.querySelector(".on"); if(on) try{ on.scrollIntoView({block:"nearest",inline:"nearest"}); }catch(x){} }
+    l.scrollTop=top; const on=l.querySelector(".on"); if(had&&on) on.focus({preventScroll:true}); if(on) try{ on.scrollIntoView({block:"nearest",inline:"nearest"}); }catch(x){} }
   function shEdThumb(p,s){ document.querySelectorAll('#shEdStrip .sh-et[data-slide="'+s.id+'"],#shEdWords .sh-et[data-slide="'+s.id+'"]').forEach(t=>{ const f=shFind(p,s.id); if(!f) return; const n=shEdTile(p,f.g,s,+t.querySelector(".en span").textContent,()=>0); t.replaceChildren(...n.childNodes); t.classList.toggle("off",!!s.off); }); }
-  function shEdMenu(s){ const f=shEdFind(), p=f.p, nx=()=>{ const g=shFind(p,s.id), all=[].concat(...p.groups.map(x=>x.slides)), i=all.indexOf(g.s); return all[i+1]||all[i-1]; };
+  // the one after it (or before) is opened first, so what was being made on it is on it
+  function shEdDel(s){ const f=shEdFind(), p=f&&f.p, all=p?[].concat(...p.groups.map(x=>x.slides)):[], i=all.findIndex(x=>x.id===s.id), to=all[i+1]||all[i-1]; if(i<0) return;
+    if(!to){ shToast("It is the only slide."); return; } if(f.s.id===s.id) shEdGo(to.id); const g=shFind(p,s.id); shHist.merge=""; shEdit(()=>{ g.g.slides.splice(g.i,1); }); shEdPaint(); shToast("Slide deleted.",{undo:true}); }
+  function shEdMenu(s){ const f=shEdFind(), p=f.p;
     return [{label:"New slide after",run:()=>shEdNew()},{label:"Duplicate",run:()=>{ shEdKeep(); const g=shFind(p,s.id), c=normSlide(clone(g.s)); c.id=shId("s"); shEdit(()=>{ g.g.slides.splice(g.i+1,0,c); }); shEdGo(c.id); }},
       {label:"Use the theme again",disabled:!(s.layers&&s.layers.length),title:"Takes this slide's own design away; its words stay",run:()=>shEdPlain()},{label:s.off?"Use this slide again":"Skip this slide",title:"A skipped slide stays here but the arrow keys pass it",run:()=>{ shEdit(()=>{ s.off=!s.off; }); shEdStrip(); }},
-      "-",{label:"Delete slide",danger:true,disabled:[].concat(...p.groups.map(g=>g.slides)).length<2,title:"Undo in Shows brings it back",run:()=>{ const to=nx(), g=shFind(p,s.id); shEdKeep(); shEdit(()=>{ g.g.slides.splice(g.i,1); }); shEdPut(p,to); shToast("Slide deleted.",{undo:true}); }}]; }
+      "-",{label:"Delete slide",danger:true,disabled:[].concat(...p.groups.map(g=>g.slides)).length<2,title:"Undo brings it back",run:()=>shEdDel(s)}]; }
   // under the slide: its words, and what is behind them
   function shEdForm(soft){ const box=$("shEdForm"), f=shEdFind(); if(!box||!f) return; const own=!!(f.s.layers&&f.s.layers.length);
     if(soft&&box.dataset.at===f.s.id){ const r=$("shEdReset"), h=$("shEdHow"), w=$("shEdTa"); if(w&&w!==document.activeElement&&w.value!==f.s.text) w.value=f.s.text; if(r) r.style.display=own?"":"none"; if(h) h.textContent=own?"This slide has its own design.":"Drawn in the theme. Change anything and it has its own design."; return; }
@@ -19448,7 +19481,7 @@ if(!isOutput){
     shEdit(()=>{ const g=shFind(f.p,f.s.id); g.g.slides.splice(g.i+1,0,s); }); shEdGo(s.id); setTimeout(()=>{ const t=$("shEdTa"); if(t) t.focus(); },20); }
   // something new on the slide, in the middle, picked and ready to move
   function shEdPiece(kind,t){
-    const put=(d)=>{ const top=Math.max(50,...(preview.elements||[]).map(x=>+x.layer||0)); d.layer=top+1; preview.elements.push(d); selectedId=d.id; applyPreview(); renderPanels(); pvStage.select(d.id); };
+    const put=(d)=>{ edTop(d); preview.elements.push(d); selectedId=d.id; applyPreview(); renderPanels(); pvStage.select(d.id); };
     const words=(name,text,L,o)=>{ const d=themeElement(Object.assign({size:80,weight:"700",padX:20,padY:10,shadow:true},o),text,null); d.id=shId("e"); d.name=name; d.clearImmune=false; d.layout=L; d.anim=animDefaults({in:"fade",out:"fade",durIn:400,durOut:400}); return d; }, mid=(w,h)=>({x:Math.round((1920-w)/2),y:Math.round((1080-h)/2),w,h});
     if(kind==="words") put(words("Words","Type here",mid(900,160)));
     else if(kind==="timer"||kind==="clock") put(words(t?t.name:"Time of day",t?"{timer: "+t.name+"}":"{time}",mid(700,200),{size:130}));
@@ -19483,18 +19516,26 @@ if(!isOutput){
   /* ---- all the words on one page ----
      ProPresenter's Reflow. A blank line makes a new slide there; Backspace at the start of a slide
      joins it to the one before. Every slide keeps its background, notes, macro and design. */
-  const SH_SPLIT=/\n[ \t]*\n+/;
+  /* The empty lines this change made, as [from,to]: one that was there already (between the two
+     translations of a verse) stays in its slide, and so does one left where words were deleted. */
+  function shEdCuts(v,was){ const n=Math.min(v.length,was.length), out=[]; let a=0, z=0, m; while(a<n&&v[a]===was[a]) a++; while(z<n-a&&v[v.length-1-z]===was[was.length-1-z]) z++;
+    const end=v.length-z, re=/\n(?:[ \t]*\n)+/g; if(v.slice(a,end).indexOf("\n")<0) return out; while((m=re.exec(v))) if(m.index+m[0].length>a&&m.index<end) out.push([m.index,m.index+m[0].length]);
+    out.pasted=!!v.slice(a,end).trim(); return out; }
   function shEdWords(at,caret){ const box=$("shEdWords"), f=shEdFind(); if(!box||!f) return; const top=box.scrollTop, p=f.p, w=el("div",{class:"wi"},[el("p",{class:"wh",text:"Type anywhere. An empty line starts a new slide; Backspace at the start of a slide joins it to the one above."})]); let n=0; const tas=[];
     p.groups.forEach(g=>{ if(!g.slides.length) return; w.append(el("div",{class:"sh-wg"},[el("i",{style:"background:"+g.color}),el("span",{text:g.name||"Slides"})]));
       g.slides.forEach(s=>{ const ta=el("textarea",{spellcheck:"true","data-slide":s.id,"aria-label":"Slide "+(n+1),placeholder:"(no words)"}), row=el("div",{class:"sh-wr"},[shEdTile(p,g,s,++n,(x)=>{ if(shLayerEdit.slide!==x.id) shLayerEdit.slide=x.id; shEdMode(false); }),ta]); row.style.setProperty("--gc",g.color); ta.value=s.text; tas.push(ta); w.append(row);
-        ta.onfocus=()=>{ shLayerEdit.slide=s.id; }; ta.oninput=()=>{ if(!ta.isConnected) return; if(SH_SPLIT.test(ta.value)) return shEdSplit(p,s,ta); shEdit(()=>{ s.text=ta.value; },"text:"+s.id); shEdGrow(ta); shEdThumb(p,s); shLiveSoon(); };
+        ta.onfocus=()=>{ shLayerEdit.slide=s.id; }; ta.oninput=(e)=>{ if(!ta.isConnected) return; const cut=e.isComposing?[]:shEdCuts(ta.value,s.text); if(cut.length&&shEdSplit(p,s,ta,cut)) return; shEdit(()=>{ s.text=ta.value; },"text:"+s.id); shEdGrow(ta); shEdThumb(p,s); shLiveSoon(); };
         ta.onkeydown=(e)=>shEdKeys(e,p,s,ta,tas); }); });
     box.replaceChildren(w); tas.forEach(shEdGrow); box.scrollTop=top; const t=at&&tas.find(x=>x.dataset.slide===at); if(t){ t.focus({preventScroll:!!top}); const c=caret==null?t.value.length:caret; try{ t.setSelectionRange(c,c); t.scrollIntoView({block:"nearest"}); }catch(x){} } }
   function shEdGrow(ta){ ta.style.height="auto"; ta.style.height=Math.max(107,ta.scrollHeight+2)+"px"; }
-  function shEdSplit(p,s,ta){ const v=ta.value, c=ta.selectionStart==null?v.length:ta.selectionStart, parts=v.split(SH_SPLIT); let k=0, pos=0; for(let i=0, a=0;i<parts.length;i++){ const from=v.indexOf(parts[i],a); if(c>=from){ k=i; pos=Math.min(parts[i].length,c-from); } a=from+parts[i].length; }
-    const live=(s.layers||[]).some(d=>d.source&&d.source.kind==="live"), made=parts.slice(1).map(t=>Object.assign(shNewSlide(""),{text:t,layers:live?clone(s.layers):null,off:s.off})), f=shFind(p,s.id); if(!f) return;
-    shHist.merge=""; shEdit(()=>{ s.text=parts[0]; f.g.slides.splice(f.i+1,0,...made); }); shEdWords(k?made[k-1].id:s.id,pos); shEdBar(); shLiveSoon(); }
-  function shEdJoin(p,a,b){ const f=shFind(p,b.id); if(!f) return; const at=a.text.length+(a.text&&b.text?1:0); shHist.merge=""; shEdit(()=>{ a.text=[a.text,b.text].filter(Boolean).join("\n"); if(!a.bg&&b.bg) a.bg=b.bg; if(!a.notes&&b.notes) a.notes=b.notes; if(!a.mac&&b.mac) a.mac=b.mac; f.g.slides.splice(f.i,1); }); if(shLayerEdit.slide===b.id) shLayerEdit.slide=a.id; shEdWords(a.id,at); shEdBar(); shLiveSoon(); }
+  function shEdSplit(p,s,ta,cut){ const v=ta.value, c=ta.selectionStart==null?v.length:ta.selectionStart, f=shFind(p,s.id); if(!f) return false; let parts=[], from=0; cut.concat([[v.length,v.length]]).forEach(([x,y])=>{ parts.push({t:v.slice(from,x),from}); from=y; });
+    if(cut.pasted) parts=parts.filter(x=>x.t.trim()); if(parts.length<2) return false;      // the empty lines round something pasted aren't slides
+    let k=0; parts.forEach((x,i)=>{ if(c>=x.from) k=i; }); const pos=Math.max(0,Math.min(parts[k].t.length,c-parts[k].from));
+    // the slide itself (its notes, its background, on air or not) is the first part that says something
+    const live=(s.layers||[]).some(d=>d.source&&d.source.kind==="live"), me=Math.max(0,parts.findIndex(x=>x.t.trim())), all=parts.map((x,i)=>i===me?s:Object.assign(shNewSlide(""),{text:x.t,layers:live?clone(s.layers):null,off:s.off}));
+    shHist.merge=""; shEdit(()=>{ s.text=parts[me].t; f.g.slides.splice(f.i,1,...all); }); shEdWords(all[k].id,pos); shEdBar(); shLiveSoon(); return true; }
+  function shEdJoin(p,a,b){ const f=shFind(p,b.id); if(!f) return; const at=a.text.length+(a.text&&b.text?1:0); shHist.merge=""; shEdit(()=>{ a.text=[a.text,b.text].filter(Boolean).join("\n"); if(!a.bg&&b.bg) a.bg=b.bg; if(!a.notes&&b.notes) a.notes=b.notes; if(!a.mac&&b.mac) a.mac=b.mac; f.g.slides.splice(f.i,1);
+      const L=shLive; if(L.at===b.id||L.slide===b.id){ let i=L.idx; while(i>0&&L.near[i]!==a.id) i--; if(L.near[i]===a.id){ L.idx=i; L.at=a.id; if(L.slide===b.id) L.slide=a.id; } } }); if(shLayerEdit.slide===b.id) shLayerEdit.slide=a.id; shEdWords(a.id,at); shEdBar(); shLiveSoon(); }
   function shEdKeys(e,p,s,ta,tas){ const none=ta.selectionStart===ta.selectionEnd, c=ta.selectionStart, f=shFind(p,s.id), i=tas.indexOf(ta), mod=e.ctrlKey||e.metaKey, k=String(e.key||"").toLowerCase();
     if(e.isComposing||!f) return; if(mod&&(k==="z"||k==="y")){ e.preventDefault(); e.stopPropagation(); shEdUndo(e.shiftKey||k==="y"); return; } if(mod||e.altKey) return;
     if(e.key==="Backspace"&&none&&c===0&&f.i>0){ e.preventDefault(); shEdJoin(p,f.g.slides[f.i-1],s); } else if(e.key==="Delete"&&none&&c===ta.value.length&&f.g.slides[f.i+1]){ e.preventDefault(); shEdJoin(p,s,f.g.slides[f.i+1]); }
@@ -19990,8 +20031,13 @@ if(!isOutput){
 
   /* ---- keys while Shows is open ---- */
   document.addEventListener("keydown",(e)=>{
-    if(shEdOn()&&!e.defaultPrevented&&!_ctx&&!document.querySelector(".lt-ask,.mb-back,.lt-gate,.sh-pop")){ const m=e.ctrlKey||e.metaKey, box=/^(input|textarea|select)$/i.test(String(e.target&&e.target.tagName||""));
-      if(m&&!e.altKey&&!e.shiftKey&&String(e.key||"").toLowerCase()==="e"){ e.preventDefault(); shLayersDone(true); } else if(!m&&!box&&/^Page(Up|Down)$/.test(e.key)&&!$("console-root").classList.contains("sh-words")){ e.preventDefault(); shEdStep(e.key==="PageDown"?1:-1); } return; }
+    if(shEdOn()&&!e.defaultPrevented&&!_ctx&&!document.querySelector(".lt-ask,.mb-back,.lt-gate,.sh-pop")){ const m=e.ctrlKey||e.metaKey, plain=!m&&!e.altKey&&!e.shiftKey, k=String(e.key||"").toLowerCase(), box=/^(input|textarea|select)$/i.test(String(e.target&&e.target.tagName||"")), words=shEdWordsOn(), tile=!words&&plain&&e.target&&e.target.closest?e.target.closest("#shEdStrip .sh-et"):null;
+      if(plain&&SH_CLRKEYS[e.key]&&!shKeyTaken(e.key)){ e.preventDefault(); if(!e.repeat) shClear(SH_CLRKEYS[e.key]); }
+      else if(m&&!e.altKey&&!e.shiftKey&&k==="e"){ e.preventDefault(); shLayersDone(true); }
+      else if(m&&!e.altKey&&!box&&words&&(k==="z"||k==="y")){ e.preventDefault(); shEdUndo(e.shiftKey||k==="y"); }
+      else if(!m&&!box&&!words&&/^Page(Up|Down)$/.test(e.key)){ e.preventDefault(); shEdStep(e.key==="PageDown"?1:-1); }
+      else if(tile&&/^Arrow(Up|Down)$/.test(e.key)){ e.preventDefault(); shEdStep(e.key==="ArrowDown"?1:-1); }
+      else if(tile&&/^(Delete|Backspace)$/.test(e.key)){ e.preventDefault(); const f=shEdFind(); if(f) shEdDel(f.s); } return; }
     if(viewMode!=="shows"||e.defaultPrevented) return;
     if(_ctx||document.querySelector(".lt-ask,.mb-back,.lt-gate,.sh-pop")) return;
     const t=e.target, tag=String(t&&t.tagName||"").toLowerCase();
@@ -20090,7 +20136,7 @@ if(!isOutput){
   // none, it shows the sample verse as before.
   setTimeout(()=>{ if(liveMode) return;
     if(preview.conn&&preview.conn.host) toggleLive(true,true);
-    else { pvStage.setLive(SAMPLE1); setTally(pvMonTally,true); } },300);
+    else if(!shLayerEdit){ pvStage.setLive(SAMPLE1); setTally(pvMonTally,true); } },300);
 }
 </script>
 </body>

@@ -149,6 +149,72 @@ const page = (ui) => boot({ 'pplt.shows.v1': DOC(), 'pplt.view.v1': '"shows"', '
   ok('The look is untouched after all of it', W.localStorage.getItem('pplt.preview.v2') === look && JSON.stringify(Object.assign(kept('pplt.program.v2'), { _clearHist: undefined })) === JSON.stringify(Object.assign(JSON.parse(prog), { _clearHist: undefined })));   // (F1 empties the verse list)
   W.close();
 
+
+  /* ---- what a review found, each on a page of its own ---- */
+  const until = async (fn, ms) => { const end = Date.now() + (ms || 6000); for (;;) { let v; try { v = fn(); } catch (e) {} if (v || Date.now() > end) return v; await sleep(20); } };
+  const open = async (ui, doc, more) => {
+    const x = boot(Object.assign({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1': '"shows"', 'pplt.showsui.v1': Object.assign({ tab: 'library', pres: 'pa', sel: 'a1' }, ui) }, more || {})); await until(() => x.W.ltShows && x.D.getElementById('shEditBtn'));
+    await sleep(120); const { W, D, posts } = x, T = W.ltShows, $ = (i) => D.getElementById(i), all = (q, r) => [...(r || D).querySelectorAll(q)];
+    const click = (n) => { n.dispatchEvent(new W.MouseEvent('pointerdown', { bubbles: true })); n.dispatchEvent(new W.MouseEvent('click', { bubbles: true, detail: 1 })); };
+    const key = (k, o, t) => { const e = new W.KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true, cancelable: true }, o || {})); (t || D.body).dispatchEvent(e); return e; };
+    const slides = (id) => [].concat(...T.doc().pres.find(p => p.id === (id || 'pa')).groups.map(g => g.slides)), slide = (id) => [].concat(...T.doc().pres.map(p => slides(p.id))).find(q => q.id === id);
+    const type = (n, v, at, o) => { n.value = v; n.focus(); const c = at == null ? v.length : at; n.setSelectionRange(c, c); const e = new W.Event('input', { bubbles: true }); Object.assign(e, o || {}); if (o && o.isComposing) Object.defineProperty(e, 'isComposing', { value: true }); n.dispatchEvent(e); };
+    return Object.assign(x, { T, $, all, click, key, slides, slide, type, strip: (id) => click($('shEdStrip').querySelector('[data-slide="' + id + '"]')), menu: (t) => all('.ctx-it').find(b => b.textContent.includes(t)), air: () => (posts[posts.length - 1] || {}).slide,
+      words: (on) => click($('shEdBar').querySelector('[data-words="' + (on ? 1 : 0) + '"]')), box: (id) => all('#shEdWords textarea').find(t => t.dataset.slide === id), edit: async () => { click($('shEditBtn')); await until(() => $('shEdBar')); } }); };
+
+  { // All the words: the keys that work on a layer have none to work on
+    const x = await open(), { T, key, slide, slides, box, D, W } = x; await x.edit(); x.click(x.$('shEdShape')); await until(() => (slide('a1').layers || []).length === 2); x.words(true); await sleep(20);
+    box('a2').focus(); D.activeElement.blur(); const was = JSON.stringify(T.doc().pres); key('ArrowDown'); await sleep(420); const mid = JSON.stringify(T.doc().pres); key('Delete'); await sleep(420);
+    ok('All the words: arrows and Delete away from the boxes change no slide', mid === was && JSON.stringify(T.doc().pres) === was && !slide('a2').layers, slides().map(s => (s.layers || []).length));
+    x.type(box('a2'), 'verse two!'); D.activeElement.blur(); key('z', { ctrlKey: true }); await sleep(20); ok('...Ctrl+Z there takes back the last words typed, not a layer', slide('a2').text === 'verse two' && slide('a1').layers.length === 2 && !slide('a2').layers, slide('a2').text);
+    x.words(false); await sleep(420); ok('...and back on a slide nothing of another one is on it', !slide('a2').layers, slide('a2').layers); W.close(); }
+
+  { // an empty line that was there already
+    const d = DOC(); d.pres[0].groups[0].slides[0].text = 'For God so loved\n\nPorque de tal manera'; const x = await open({}, d), { slides, slide, box, type, W } = x; await x.edit(); x.words(true); await sleep(20);
+    type(box('a1'), 'For God so lovedX\n\nPorque de tal manera', 17); ok('A letter typed in a slide with an empty line of its own leaves it one slide', slides().length === 3 && slide('a1').text === 'For God so lovedX\n\nPorque de tal manera', slides().map(s => s.text));
+    type(box('a2'), 'verse two\n\n', 11, { isComposing: true }); ok('...nor does anything while a character is still being put together', slides().length === 3);
+    type(box('c1'), '\n\nchorus one', 2); await sleep(10); const ids = slides().map(s => s.id); ok('An empty line at the very top: the new slide goes before, this one stays itself', ids.length === 4 && ids[3] === 'c1' && slide('c1').text === 'chorus one' && slides()[2].text === '', slides().map(s => s.id + ':' + s.text));
+    type(box('a2'), 'p1\n\np2\n \n\n  p3\n\n\n', 14); await sleep(10); ok('Pasted with empty lines round it: only the parts with words are slides', slides().filter(s => /p\d/.test(s.text)).length === 3 && slides().filter(s => !s.text.trim()).length === 1, slides().map(s => s.text)); W.close(); }
+
+  { // what goes on air, and when
+    const x = await open(), { T, slide, type, strip, air, $, click, W } = x; T.go('pa', 0); await until(() => air() && air().id === 'a1'); await x.edit(); strip('a1'); click($('shEdShape')); await until(() => (slide('a1').layers || []).length === 2);
+    type($('shEdTa'), 'verse one, fixed'); await until(() => air().text === 'verse one, fixed'); ok('Words fixed while designing go on air, the half-made design does not', air().text === 'verse one, fixed' && !air().layers, air().layers);
+    strip('a2'); await until(() => air().layers); ok('...it does when you go to another slide', (air().layers || []).length === 2 && $('shEdBar'));
+    strip('a1'); click($('shEdReset')); await sleep(500); ok('"Use the theme again" waits too', (air().layers || []).length === 2 && !slide('a1').layers); click($('shEdDone')); await until(() => !air().layers); ok('...until Done', !air().layers && air().text === 'verse one, fixed');
+    await x.edit(); const d = JSON.parse(JSON.stringify(T.doc())); d.pres[0].groups[0].slides[0].text = 'from the other computer'; T.sync(d); await sleep(30); click($('shEdDone')); await sleep(450); ok('Done with nothing changed here sends nobody else\'s change', air().text === 'verse one, fixed', air().text); W.close(); }
+
+  { // clicks set to Preview: a slide waits there
+    const x = await open({ clickPv: true }), { T, type, $, W, D } = x; T.go('pa', 0); await until(() => T.live().pend); await x.edit(); const seen = () => [...D.querySelectorAll('#pvMon .lt-el')].filter(n => n.style.opacity !== '0' && /verse\s+one/.test(n.textContent)).length;
+    type($('shEdTa'), 'verse one X'); await sleep(500); ok('A slide waiting on Preview stays out of the editor while you type', seen() === 1 && !T.onStage('pv').ids.length, [seen(), T.onStage('pv').ids]); x.click($('shEdDone')); await sleep(60); ok('...and waits again afterwards, with the new words', !!T.live().pend && /verse\s+one\s+X/.test($('pvMon').textContent)); W.close(); }
+
+  { // a layer that says the slide's reference
+    const x = await open({ pres: 'pb', sel: 'b1' }), { W } = x, mk = (t, o) => Object.assign(W.eval('createElement')(t), { source: Object.assign({ kind: 'live' }, o) }), sc = (sl) => W.eval('normScreen')({ id: 'p', show: { slides: sl } }), draw = (text, layers, sl) => W.eval('showLayersFor')({ slide: { id: 'q', text, theme: '', layers }, themes: {} }, sc(sl || 'theme'), 'shows', { elements: [] });
+    const r = mk('reference'), one = draw('The Lord is my shepherd\nPsalm 23:1 (KJV)', [r])[0]; ok('A Reference layer set to the slide\'s words says this slide\'s, not the sample', one && one.content.ref === 'Psalm 23:1' && one.content.translation === 'KJV', one && one.content);
+    ok('...nothing at all where there is no reference', !draw('just words', [r]).length && !draw('just words', [mk('text', { part: 'ref' })]).length); ok('...and it stands back where the look carries the words', !draw('The Lord is my shepherd\nPsalm 23:1 (KJV)', [r], 'feed').length); W.close(); }
+
+  { // the theme, and a change taken back
+    const x = await open(), { T, slide, click, $, key, D, strip, W } = x; await x.edit(); const d = JSON.parse(JSON.stringify(T.doc())); d.themes[0].color = '#00FF00'; T.sync(d); await sleep(40); click($('shEdShape')); await until(() => slide('a1').layers);
+    ok('The theme changed meanwhile: a slide drawn in it takes its new look along', slide('a1').layers[0].style.text.color === '#00FF00', slide('a1').layers[0].style.text.color);
+    strip('a2'); await sleep(20); click($('shEdShape')); await until(() => slide('a2').layers); D.activeElement.blur(); key('z', { ctrlKey: true }); await until(() => !slide('a2').layers); ok('Everything on a slide undone: it is drawn in the theme again, and says so', !slide('a2').layers && /Drawn in the theme/.test($('shEdHow').textContent));
+    strip('c1'); await sleep(20); key('Delete'); await until(() => /theme again/.test(($('shToast') || {}).textContent)); ok('Its only layer deleted: the slide is drawn in the theme again, here too', !slide('c1').layers && x.all('.elrow').length === 1, x.all('.elrow').length);
+    const b = $('shEdStrip').querySelector('[data-slide="c1"]'); key('Delete', {}, b); await sleep(20); ok('Delete with a slide picked on the left takes the slide', !slide('c1') && /Slide deleted/.test($('shToast').textContent)); click($('shEdShape')); await until(() => !$('shToast')); ok('...its message goes with the next change, so its Undo takes back nothing else', !$('shToast')); W.close(); }
+
+  { // F3, F4, F6, F7; joining what is on air; the order of layers; the last moment
+    const x = await open(), { T, slide, click, $, key, air, all, box, slides, W, posts } = x; T.go('pa', 1); await until(() => air() && air().id === 'a2'); await x.edit(); const n = posts.length; ok('F3 works from here', key('F3').defaultPrevented && posts.length > n);
+    x.words(true); await sleep(10); const t = box('a2'); t.focus(); t.setSelectionRange(0, 0); key('Backspace', {}, t); await until(() => /line two\nverse two/.test(air().text)); ok('The slide on air joined into the one above: the joined slide is what is up', slides().length === 2 && air().id === 'a1' && /verse two$/.test(air().text), air()); x.words(false); await sleep(10); $('shEdTa').blur();
+    click($('shEdShape')); click($('shEdMore')); await sleep(20); click(all('#panels button').find(b => /Name\/title/.test(b.textContent))); await until(() => (slide('a1').layers || []).length === 3); const L = slide('a1').layers; ok('A layer from More goes in front of what is there', L[2].type === 'name' && L[2].layer > L[1].layer && L[1].layer > L[0].layer, L.map(l => l.name + '@' + l.layer));
+    const out = W.eval('showLayersFor')({ slide: { id: 'q', text: 'x', theme: '', layers: [Object.assign({}, L[0], { layer: -900 }), Object.assign({}, L[1], { layer: 300 }), Object.assign({}, L[2], { layer: 5 })] }, themes: {} }, W.eval('normScreen')({ id: 'p', show: { slides: 'theme' } }), 'shows', { elements: [] }).map(e => e.layer); ok('...and on screen they keep that order, together', out[0] < out[2] && out[2] < out[1] && out[1] - out[0] < 100, out);
+    click($('shEdText')); W.dispatchEvent(new W.Event('pagehide')); ok('A change made just before the page closes is kept', JSON.parse(W.localStorage.getItem('pplt.shows.v1')).pres[0].groups[0].slides[0].layers.length === 4); W.close(); }
+
+  { // files the look on Preview uses are in use while a slide is on Preview; a picture that arrives late
+    const file = 'd'.repeat(64) + '.png', o = await open(), cfg = JSON.parse(look), m = JSON.parse(JSON.stringify(o.W.eval('createElement')('media'))); o.W.close(); m.box.mediaSrc = '/bin/' + file; cfg.elements.push(m); const y = await open({}, null, { 'pplt.preview.v2': cfg, 'pplt.program.v2': look });
+    await y.edit(); ok('A picture only the look on Preview uses counts as used in the editor', y.T.audio.used().includes(file));
+    let done = null; const Im = y.W.Image; y.W.Image = class { set src(v) { done = () => this.onload && this.onload(); } get naturalWidth() { return 40; } get naturalHeight() { return 40; } };
+    y.click(y.$('shEdMore')); await sleep(20); const add = y.all('#panels button').find(b => /Image|Media/.test(b.textContent) && /\+/.test(b.textContent)); y.click(add); await until(() => (y.slide('a1').layers || []).length === 2); await sleep(20);
+    let inp = null; for (const t of y.all('.elrow')) { y.click(t); await sleep(20); inp = y.all('#panels input[type=file]').find(n => /image/.test(n.accept || '')); if (inp) break; }
+    if (inp) { Object.defineProperty(inp, 'files', { value: [new y.W.File(['x'.repeat(9)], 'Logo.png', { type: 'image/png' })] }); inp.onchange(); await until(() => done, 3000); y.strip('a2'); await sleep(20); for (let i = 0; i < 20 && !JSON.stringify(y.slide('a1').layers).includes('/bin/ccc'); i++) { if (done) { const f = done; done = null; f(); } await sleep(50); } }
+    ok('A picture still importing when you go to another slide lands on the layer it was for', JSON.stringify(y.slide('a1').layers).includes('/bin/' + 'c'.repeat(64)) && !y.slide('a2').layers, [!!inp, y.slide('a2').layers]); y.W.Image = Im; y.W.close(); }
+
   ok('no errors', !errors.length, errors.slice(0, 4).join(' | '));
   console.log('\nSHOWS-EDITOR RESULT  pass=' + pass + '  fail=' + fail + '  ERRORS=' + (errors.length ? errors.length : 'NONE'));
   process.exit(fail || errors.length ? 1 : 0);
