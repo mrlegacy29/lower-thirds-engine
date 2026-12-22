@@ -1392,6 +1392,8 @@
   /* dialogs (on .lt-ask's backdrop) */
   .lt-ask .sh-dlg{width:min(760px,94vw);max-height:88vh;display:flex;flex-direction:column;padding:0}
   .lt-ask .sh-dlg.wide{width:min(1060px,96vw)}
+  .sh-busy{margin:4px 0;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums} .sh-left{max-height:44vh;overflow:auto} .sh-left p{display:grid;grid-template-columns:minmax(74px,max-content) minmax(0,1fr);gap:14px;margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.45} .sh-left p:first-child{border-top:0} .sh-left b{max-width:220px;overflow-wrap:anywhere}
+  #showsRoot.filedrop::after{content:"Drop to add to the library";position:absolute;inset:8px;z-index:60;display:grid;place-items:center;border:2px dashed var(--accent);border-radius:12px;background:rgba(12,18,30,.72);font-size:17px;font-weight:700;color:#fff;pointer-events:none}
   .sh-dlg:focus{outline:none} .sh-dlg .dh{display:flex;align-items:center;gap:10px;padding:16px 18px 12px;font-size:15px;font-weight:700;border-bottom:1px solid var(--line)}
   .sh-dlg .dh .sp{flex:1}
   .sh-dlg .db{padding:14px 18px;overflow:auto;min-height:0;flex:1}
@@ -4044,7 +4046,7 @@ function createCloudSync(o){
     emit("syncing");
     await uploadMedia(doc);
     if(doc.shows) doc=Object.assign({},doc,{shows:showsLean(doc.shows,st.has||SHOWS_LATER.filter(k=>Object.keys((st.base&&st.base.shows&&st.base.shows[k])||{}).length),st.gone||{})});
-    const res=await rpc("lt_sync_put",{p_rev:rev,p_data:doc,p_by:st.device||""});
+    const res=await rpc("lt_sync_put",{p_rev:rev,p_data:doc.shows&&JSON.stringify(doc.shows).length>4e6?Object.assign({},doc,{shows:showsLess(doc.shows)}):doc,p_by:st.device||""});
     if(!res||res.ok!==true) return false;
     st.rev=Number(res.rev)||rev+1; st.base=cloudIndex(doc); st.has=showsHas(doc.shows); st.said=doc.shows?doc.shows.gone:null; st.by=st.device||""; save();
     return true;
@@ -6562,7 +6564,7 @@ function createStage(scaler,opts){
       if(d.type==="scripture"){ if(d.source.requireRef!==false && !L.ref) return null;
         return {ref:L.ref,body:L.body,translation:L.translation}; }
       if(d.type==="reference"){ if(!L.ref) return null; return {ref:L.ref,translation:L.translation}; }
-      if(d.type==="text"&&d.source.part){ const w=wordsPart(L.rawText,d.source.part); return w?{text:w,tick:!!L.tick}:null; }
+      if(d.type==="text"&&d.source.part){ const w=wordsPart(L.rawText,d.source.part,d.source.n); return w?{text:w,tick:!!L.tick}:null; }
       if(d.type==="text"){ return L.tick?{text:L.rawText||" ",tick:true}:{text:L.rawText}; }
       if(d.type==="name"){ const ls=(L.rawText||"").split("\n").map(s=>s.trim()).filter(Boolean);
         return {name:ls[0]||"",title:ls.slice(1).join("  \u00b7  ")}; }
@@ -7484,7 +7486,7 @@ function normMedia(m){ if(!m||typeof m!=="object"||!m.src) return null;
 function normSlide(s){ s=(s&&typeof s==="object")?s:{};
   return {id:shStr(s.id,40)||shId("s"),text:shStr(s.text,20000),label:shStr(s.label,120),notes:shStr(s.notes,8000),
     off:!!s.off,tx:s.tx?normTx(s.tx):null,bg:normMedia(s.bg),...(typeof s.mac==="string"?{mac:shStr(s.mac,40)}:{}),      // mac: the macro that runs as it goes up; "" = it had one (showsHeal)
-    layers:Array.isArray(s.layers)?s.layers.filter(e=>e&&typeof e==="object"&&e.type).slice(0,40):null}; }
+    layers:Array.isArray(s.layers)?s.layers.filter(e=>e&&typeof e==="object"&&e.type).slice(0,40).map(layerMore):null}; }
 function normGroup(g){ g=(g&&typeof g==="object")?g:{}; const name=shStr(g.name,80);
   return {id:shStr(g.id,40)||shId("g"),name,color:shHex(g.color,shGroupColor(name)),
     slides:(Array.isArray(g.slides)?g.slides:[]).map(normSlide)}; }
@@ -7791,7 +7793,7 @@ const SH_TIMES=/\s*[(\[]?\s*(?:x\s*(\d)|(\d)\s*x)\s*[)\]]?$/i;   // "(x2)", "x2"
 // a line that is only "(x2)" or "(repeat)": the section above is sung again
 const SH_AGAIN=/^[(\[]\s*(?:x\s*(\d)|(\d)\s*x|repeat(?:\s+x?\s*(\d))?)\s*[)\]]$|^x\s*(\d)$|^(\d)\s*x$/i;
 function lyricSection(line){
-  let t=String(line||"").trim(), times=1; if(!t) return null;
+  let t=String(line||"").trim(), times=1; if(!t||t.length>90) return null;
   const strip=(s)=>{ const m=SH_TIMES.exec(s); if(!m||!m.index) return s; times=Math.max(1,Math.min(9,+(m[1]||m[2])||1)); return s.slice(0,m.index).trim(); };
   const known=(s)=>{ const k=strip(s).replace(/:$/,"").trim(); if(SH_SECTION.test(k)) return k; times=1; return null; };
   let m=/^\[([^\[\]]{1,40})\]\s*:?\s*(.{0,8})$/.exec(t)||/^\{([^{}]{1,40})\}\s*:?\s*(.{0,8})$/.exec(t);
@@ -7872,6 +7874,384 @@ function parseLyrics(text,opts){
   const plain=order.length===groups.length&&order.every((id,i)=>id===groups[i].id);
   return {groups,arrangement:plain?null:order,copyright:cr.join("\n"),title,author};
 }
+
+/* ============================================================= FILES BROUGHT INTO SHOWS
+   PowerPoint (.pptx) and the song files other programs make, read here in the page: nothing is
+   sent anywhere, and neither PowerPoint nor Word has to be on the computer.
+   A PowerPoint slide comes as a slide with a design of its own: each box of words, shape and
+   picture is a layer in the same place. The title and the main words are set to Live, so they are
+   the slide's words (typed in the usual places, and what a lower third carries); the rest is only
+   drawn where a slide is shown full screen (full: see showLayersFor). What can't come across is
+   listed, never dropped in silence. */
+const xKids=(n,name)=>n?[...n.children].filter(c=>!name||c.localName===name):[];
+const xKid=(n,...path)=>{ for(const p of path){ if(!n) return null; n=[...n.children].find(c=>c.localName===p)||null; } return n; };
+const xAtt=(n,k)=>n?n.getAttribute(k):null;
+const xRid=(n,k)=>{ const a=n&&[...n.attributes].find(a=>a.localName===k&&/\/relationships$/.test(a.namespaceURI||"")); return a?a.value:""; };
+const xPct=(v,dv)=>{ if(v==null||v==="") return dv; const n=parseFloat(v); return isFinite(n)?(/%$/.test(v)?n/100:n/100000):dv; };
+function xmlOf(t){ try{ const d=new DOMParser().parseFromString(String(t).replace(/^\ufeff/,""),"application/xml"); return d.getElementsByTagName("parsererror").length?null:d; }catch(e){ return null; } }
+// a text file's words, whichever way it was saved: UTF-8, UTF-16, or the old Windows letters
+function textOf(u8){
+  if(u8[0]===0xff&&u8[1]===0xfe) return new TextDecoder("utf-16le").decode(u8); if(u8[0]===0xfe&&u8[1]===0xff) return new TextDecoder("utf-16be").decode(u8);
+  try{ return new TextDecoder("utf-8",{fatal:true}).decode(u8); }catch(e){ return new TextDecoder("windows-1252").decode(u8); } }
+// a .zip (a .pptx and a .docx are one), read a piece at a time so a big deck isn't held in memory
+async function zipOpen(file){
+  const bad=()=>new Error("zip"), bytes=async(a,b)=>new Uint8Array(await file.slice(a,b).arrayBuffer()), dv=(u)=>new DataView(u.buffer,u.byteOffset,u.byteLength);
+  const tail=await bytes(Math.max(0,file.size-66000),file.size), t=dv(tail); let i=tail.length-22;
+  while(i>=0&&t.getUint32(i,true)!==0x06054b50) i--; if(i<0) throw bad();
+  const n=t.getUint16(i+10,true), len=t.getUint32(i+12,true), off=t.getUint32(i+16,true); if(off+len>file.size||len>64e6) throw bad();
+  const cd=await bytes(off,off+len), c=dv(cd), files=new Map(), dec=new TextDecoder(); let room=3e8;      // of slides and their settings, unpacked, for the whole file
+  for(let k=0,p=0;k<n&&p+46<=cd.length&&c.getUint32(p,true)===0x02014b50;k++){ const nl=c.getUint16(p+28,true);
+    files.set(dec.decode(cd.subarray(p+46,p+46+nl)).replace(/\\/g,"/").replace(/^\/+/,""),{how:c.getUint16(p+10,true),locked:c.getUint16(p+8,true)&1,csize:c.getUint32(p+20,true),size:c.getUint32(p+24,true),at:c.getUint32(p+42,true)});
+    p+=46+nl+c.getUint16(p+30,true)+c.getUint16(p+32,true); }
+  const blob=async(name,cap,type)=>{ const f=files.get(name); if(!f) return null; if(f.locked||(f.how&&f.how!==8)||f.size>cap) throw bad();
+    const h=dv(await bytes(f.at,f.at+30)); if(h.byteLength<30||h.getUint32(0,true)!==0x04034b50) throw bad();
+    const from=f.at+30+h.getUint16(26,true)+h.getUint16(28,true), raw=file.slice(from,from+f.csize,type||""); if(!f.how) return raw;
+    // no more than it says it holds: a file made to fill the memory is stopped here
+    const rd=raw.stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(), parts=[]; let got=0;
+    for(;;){ const {done,value}=await rd.read(); if(done) break; got+=value.length; if(got>f.size){ rd.cancel().catch(()=>{}); throw bad(); } parts.push(value); }
+    return new Blob(parts,{type:type||""}); };
+  return {has:(n)=>files.has(n),names:()=>[...files.keys()],blob,text:async(name)=>{ const f=files.get(name); if(f&&(room-=f.size)<0) throw bad(); const b=await blob(name,60e6); return b?textOf(new Uint8Array(await b.arrayBuffer())):null; }};
+}
+
+/* ---- colors, fills and outlines, as PowerPoint writes them ---- */
+const PX_NAMED={black:"#000000",white:"#ffffff",red:"#ff0000",green:"#008000",lime:"#00ff00",blue:"#0000ff",yellow:"#ffff00",orange:"#ffa500",purple:"#800080",gray:"#808080",grey:"#808080",navy:"#000080",teal:"#008080",maroon:"#800000",gold:"#ffd700",silver:"#c0c0c0",pink:"#ffc0cb",brown:"#a52a2a",cyan:"#00ffff",magenta:"#ff00ff",ltGray:"#d3d3d3",dkGray:"#a9a9a9",dkBlue:"#00008b",ltBlue:"#add8e6",dkRed:"#8b0000",dkGreen:"#006400"};
+function pxColor(n,C,ph){
+  const c=n&&[...n.children].find(x=>/^(srgb|scheme|sys|prst|scrgb|hsl)Clr$/.test(x.localName)); if(!c) return null;
+  const v=xAtt(c,"val")||"", k=c.localName; let hex=null, a=1, rgb=null;
+  if(k==="srgbClr") hex="#"+v; else if(k==="schemeClr"){ if(v==="phClr"){ if(!ph) return null; hex=ph.hex; a=ph.a; } else hex=C.sch[C.map[v]||v]; }
+  else if(k==="sysClr") hex="#"+(xAtt(c,"lastClr")||(/^window$/.test(v)?"ffffff":"000000")); else if(k==="prstClr") hex=PX_NAMED[v]||"#808080";
+  const lin=(x)=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4), unl=(x)=>x<=.0031308?x*12.92:1.055*Math.pow(x,1/2.4)-.055, cl=(x)=>Math.max(0,Math.min(1,x));
+  if(k==="scrgbClr") rgb=["r","g","b"].map(q=>unl(cl(xPct(xAtt(c,q),0)))); else if(k==="hslClr") rgb=pxHsl([(+xAtt(c,"hue")||0)/21600000,xPct(xAtt(c,"sat"),0),xPct(xAtt(c,"lum"),0)]);
+  else { if(!/^#[0-9a-f]{6}$/i.test(hex||"")) return null; rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255); }
+  xKids(c).forEach(m=>{ const x=xPct(xAtt(m,"val"),1), q=m.localName;
+    if(q==="alpha") a=x; else if(q==="alphaModFix"||q==="alphaMod") a*=x;
+    else if(q==="shade") rgb=rgb.map(y=>unl(lin(y)*x)); else if(q==="tint") rgb=rgb.map(y=>unl(cl(lin(y)*x+1-x)));
+    else if(/^(lum|sat)(Mod|Off)?$/.test(q)){ const h=pxToHsl(rgb), i=q[0]==="l"?2:1; h[i]=cl(/Mod$/.test(q)?h[i]*x:/Off$/.test(q)?h[i]+x:x); rgb=pxHsl(h); } });
+  return {hex:"#"+rgb.map(y=>Math.round(cl(y)*255).toString(16).padStart(2,"0")).join(""),a:Math.round(cl(a)*1000)/1000}; }
+const pxTint=(h,x)=>"#"+[1,3,5].map(i=>{ const v=parseInt(h.slice(i,i+2),16)/255, y=Math.min(1,(v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4))*x+1-x); return Math.round((y<=.0031308?y*12.92:1.055*Math.pow(y,1/2.4)-.055)*255).toString(16).padStart(2,"0"); }).join("");
+function pxToHsl([r,g,b]){ const M=Math.max(r,g,b), m=Math.min(r,g,b), l=(M+m)/2, d=M-m; if(!d) return [0,0,l];
+  const s=l>.5?d/(2-M-m):d/(M+m), h=M===r?(g-b)/d+(g<b?6:0):M===g?(b-r)/d+2:(r-g)/d+4; return [h/6,s,l]; }
+function pxHsl([h,s,l]){ if(!s) return [l,l,l]; const q=l<.5?l*(1+s):l+s-l*s, p=2*l-q, f=(t)=>{ t=(t%1+1)%1; return t<1/6?p+(q-p)*6*t:t<1/2?q:t<2/3?p+(q-p)*(2/3-t)*6:p; }; return [f(h+1/3),f(h),f(h-1/3)]; }
+// the fill an element names, or null when it says nothing about one
+function pxFill(n,C,ph){ const f=n&&[...n.children].find(x=>/^(no|solid|grad|blip|patt|grp)Fill$/.test(x.localName)); return f?pxFillOf(f,C,ph):null; }
+function pxFillOf(f,C,ph){ const k=f.localName;
+  if(k==="solidFill"){ const c=pxColor(f,C,ph); return c?{t:"solid",hex:c.hex,a:c.a}:null; }
+  if(k==="gradFill"){ const st=xKids(xKid(f,"gsLst"),"gs").map(g=>Object.assign({p:xPct(xAtt(g,"pos"),0)},pxColor(g,C,ph)||{hex:"#808080",a:1})).sort((a,b)=>a.p-b.p), l=xKid(f,"lin");
+    return st.length>1?{t:"grad",st,ang:l?(+xAtt(l,"ang")||0)/60000:90}:st.length?{t:"solid",hex:st[0].hex,a:st[0].a}:null; }
+  if(k==="pattFill"){ const c=pxColor(xKid(f,"bgClr"),C,ph)||pxColor(xKid(f,"fgClr"),C,ph); return c?{t:"solid",hex:c.hex,a:c.a}:null; }
+  if(k==="blipFill") return pxBlip(f,C); return {t:k==="grpFill"?"group":"none"}; }
+function pxBlip(f,C){ const b=xKid(f,"blip"), r=C.rels.get(xRid(b,"embed")), s=xKid(f,"srcRect"), am=xKid(b,"alphaModFix");
+  const four=(n)=>["l","t","r","b"].map(k=>xPct(xAtt(n,k),0)), crop=s?four(s):[0,0,0,0], fr=xKid(xKid(f,"stretch"),"fillRect"), F=fr?four(fr):null;
+  if(F&&F.some(x=>Math.abs(x)>.001)) [[0,2],[1,3]].forEach(([a,b])=>{ const one=(1-crop[a]-crop[b])/Math.max(.02,1-F[a]-F[b]); crop[a]-=F[a]*one; crop[b]-=F[b]*one; });      // in shares of the picture: less than nothing is room beside it
+  return {t:"pic",path:r&&!r.ext?r.path:"",linked:!r||!!r.ext,crop:crop.some(x=>Math.abs(x)>.001)?crop.map(x=>Math.max(-20,Math.min(.98,x))):null,a:am?xPct(xAtt(am,"amt"),1):1,tile:pxTile(xKid(f,"tile"))}; }
+const pxTile=(t)=>t?{sx:xPct(xAtt(t,"sx"),1),sy:xPct(xAtt(t,"sy"),1),x:+xAtt(t,"tx")||0,y:+xAtt(t,"ty")||0,flip:xAtt(t,"flip")||"none",al:xAtt(t,"algn")||"tl"}:null;
+// a style reference (fillRef, lnRef, bgRef) looked up in the theme's lists
+function pxStyled(ref,C,list,line){ const i=+xAtt(ref,"idx")||0; if(!ref||!i) return null; const bg=i>1000, l=xKids(xKid(C.fmt,bg?"bgFillStyleLst":list)), n=l[bg?i-1001:i-1], ph=pxColor(ref,C); if(!n) return ph?{t:"solid",hex:ph.hex,a:ph.a}:null;
+  return line?pxLine(n,C,ph):pxFillOf(n,Object.assign({},C,{rels:C.themeRels}),ph); }
+function pxLine(ln,C,ph){ if(!ln) return null; const f=pxFill(ln,C,ph), w=(+xAtt(ln,"w")||9525); return f?(f.t==="solid"?{hex:f.hex,a:f.a,w}:f.t==="grad"?{hex:f.st[0].hex,a:f.st[0].a,w}:{none:true}):xAtt(ln,"w")!=null?{w}:null; }
+
+/* ---- shapes a box can't draw, as a small picture (SVG) ---- */
+function pxGeom(name,w,h,av){
+  const ss=Math.min(w,h), A=(k,dv)=>Math.max(0,(av[k]==null?dv:av[k])/100000), R=(v)=>Math.round(v*100)/100, P=(...p)=>"M"+p.map(([x,y])=>R(x)+","+R(y)).join("L")+"Z", ell=(cx,cy,rx,ry)=>"M"+R(cx-rx)+","+R(cy)+"a"+R(rx)+","+R(ry)+" 0 1 0 "+R(2*rx)+",0a"+R(rx)+","+R(ry)+" 0 1 0 "+R(-2*rx)+",0Z";
+  const arrow=(L,H)=>{ const t=Math.min(1,A("adj1",50000)), n=Math.min(L,A("adj2",50000)*Math.min(L,H)); return [[0,H*(1-t)/2],[L-n,H*(1-t)/2],[L-n,0],[L,H/2],[L-n,H],[L-n,H*(1+t)/2],[0,H*(1+t)/2]]; };
+  const star=(n,k)=>P(...Array.from({length:2*n},(_,i)=>{ const a=-Math.PI/2+i*Math.PI/n, r=i%2?k:1; return [w/2+Math.cos(a)*r*w/2,h/2+Math.sin(a)*r*h/2]; }));
+  const x=A("adj",25000)*ss;
+  switch(name){
+    case "ellipse": case "flowChartConnector": return ell(w/2,h/2,w/2,h/2);
+    case "triangle": case "flowChartExtract": return P([0,h],[w*A("adj",50000),0],[w,h]);
+    case "flowChartMerge": return P([0,0],[w,0],[w/2,h]); case "rtTriangle": return P([0,0],[w,h],[0,h]);
+    case "diamond": case "flowChartDecision": return P([w/2,0],[w,h/2],[w/2,h],[0,h/2]);
+    case "parallelogram": case "flowChartInputOutput": return P([x,0],[w,0],[w-x,h],[0,h]);
+    case "trapezoid": return P([0,h],[x,0],[w-x,0],[w,h]); case "hexagon": return P([x,0],[w-x,0],[w,h/2],[w-x,h],[x,h],[0,h/2]);
+    case "octagon": { const o=A("adj",29289)*ss; return P([o,0],[w-o,0],[w,o],[w,h-o],[w-o,h],[o,h],[0,h-o],[0,o]); }
+    case "pentagon": return P(...[0,1,2,3,4].map(i=>{ const a=-Math.PI/2+i*Math.PI*2/5; return [w/2+Math.cos(a)*w/2/.951,(Math.sin(a)+1)*h/1.809]; }));
+    case "homePlate": { const o=A("adj",50000)*ss; return P([0,0],[w-o,0],[w,h/2],[w-o,h],[0,h]); } case "chevron": { const o=A("adj",50000)*ss; return P([0,0],[w-o,0],[w,h/2],[w-o,h],[0,h],[o,h/2]); }
+    case "rightArrow": return P(...arrow(w,h)); case "leftArrow": return P(...arrow(w,h).map(([a,b])=>[w-a,b])); case "downArrow": return P(...arrow(h,w).map(([a,b])=>[b,a])); case "upArrow": return P(...arrow(h,w).map(([a,b])=>[b,h-a]));
+    case "leftRightArrow": { const t=Math.min(1,A("adj1",50000)), n=Math.min(w/2,A("adj2",50000)*ss), a=h*(1-t)/2, b=h*(1+t)/2; return P([0,h/2],[n,0],[n,a],[w-n,a],[w-n,0],[w,h/2],[w-n,h],[w-n,b],[n,b],[n,h]); }
+    case "plus": case "flowChartSummingJunction": return P([x,0],[w-x,0],[w-x,x],[w,x],[w,h-x],[w-x,h-x],[w-x,h],[x,h],[x,h-x],[0,h-x],[0,x],[x,x]);
+    case "star4": return star(4,.38); case "star5": return star(5,.382); case "star6": return star(6,.577); case "star8": return star(8,.75); case "star10": return star(10,.85); case "star12": return star(12,.75);
+    case "heart": return "M"+R(w/2)+","+R(h/4)+"C"+[w*(.5+10/48),-h/3,w*(.5+49/48),h/4,w/2,h].map(R).join(",")+"C"+[w*(.5-49/48),h/4,w*(.5-10/48),-h/3,w/2,h/4].map(R).join(",")+"Z";
+    case "donut": return ell(w/2,h/2,w/2,h/2)+ell(w/2,h/2,Math.max(0,w/2-x),Math.max(0,h/2-x));
+    case "frame": { const o=A("adj1",12500)*ss; return P([0,0],[w,0],[w,h],[0,h])+P([o,o],[o,h-o],[w-o,h-o],[w-o,o]); }
+    case "round2SameRect": { const o=Math.min(.5,A("adj1",16667))*ss; return "M0,"+R(h)+"V"+R(o)+"Q0,0 "+R(o)+",0H"+R(w-o)+"Q"+R(w)+",0 "+R(w)+","+R(o)+"V"+R(h)+"Z"; }
+    case "snip1Rect": { const o=A("adj",16667)*ss; return P([0,0],[w-o,0],[w,o],[w,h],[0,h]); } case "snip2DiagRect": { const o=A("adj2",16667)*ss; return P([o,0],[w,0],[w,h-o],[w-o,h],[0,h],[0,o]); }
+    case "line": case "straightConnector1": return "M0,0L"+R(w)+","+R(h);
+    case "bentConnector2": return "M0,0H"+R(w)+"V"+R(h); case "bentConnector3": return "M0,0H"+R(w*A("adj1",50000))+"V"+R(h)+"H"+R(w);
+    case "curvedConnector2": return "M0,0Q"+R(w)+",0 "+R(w)+","+R(h); case "curvedConnector3": return "M0,0C"+[w/2,0,w/2,h,w,h].map(R).join(",");
+    case "rect": return P([0,0],[w,0],[w,h],[0,h]); case "roundRect": { const o=Math.min(.5,A("adj",16667))*ss, q=(X,Y,x,y)=>"Q"+[X,Y].map(R).join(",")+" "+[x,y].map(R).join(","); return "M"+R(o)+",0H"+R(w-o)+q(w,0,w,o)+"V"+R(h-o)+q(w,h,w-o,h)+"H"+R(o)+q(0,h,0,h-o)+"V"+R(o)+q(0,0,o,0)+"Z"; }
+  } return null; }
+// a shape drawn by hand (custGeom): its path, stretched to w x h; null when it needs PowerPoint's own arithmetic
+function pxDrawn(cg,w,h){ let bad=false; const out=[];
+  xKids(xKid(cg,"pathLst"),"path").forEach(p=>{ const pw=+xAtt(p,"w")||0, ph=+xAtt(p,"h")||0, sx=pw?w/pw:1, sy=ph?h/ph:1; let d="", at=[0,0];
+    const pt=(q)=>{ const x=+xAtt(q,"x"), y=+xAtt(q,"y"); if(!isFinite(x)||!isFinite(y)) bad=true; at=[x,y]; return Math.round(x*sx*100)/100+","+Math.round(y*sy*100)/100; };
+    xKids(p).forEach(c=>{ const k=c.localName, ps=()=>xKids(c,"pt").map(pt).join(" ");
+      if(k==="moveTo") d+="M"+ps(); else if(k==="lnTo") d+="L"+ps(); else if(k==="cubicBezTo") d+="C"+ps(); else if(k==="quadBezTo") d+="Q"+ps(); else if(k==="close") d+="Z";
+      else if(k==="arcTo"){ const [rx,ry,s,w_]=["wR","hR","stAng","swAng"].map(q=>+xAtt(c,q)); if(![rx,ry,s,w_].every(isFinite)){ bad=true; return; } const a=s/60000*Math.PI/180, b=(s+w_)/60000*Math.PI/180;
+        at=[at[0]+rx*(Math.cos(b)-Math.cos(a)),at[1]+ry*(Math.sin(b)-Math.sin(a))]; d+="A"+[rx*sx,ry*sy].map(x=>Math.round(x*100)/100).join(",")+" 0 "+(Math.abs(w_)>10800000?1:0)+" "+(w_>0?1:0)+" "+Math.round(at[0]*sx*100)/100+","+Math.round(at[1]*sy*100)/100; } });
+    if(d) out.push({d,nofill:xAtt(p,"fill")==="none",noline:/^(0|false)$/.test(xAtt(p,"stroke")||"")}); });
+  return bad||!out.length?null:out; }
+function pxSvg(w,h,rot,fh,fv,paths,fill,line){ const m=line?line.w/2+1:0, a=rot*Math.PI/180, c=Math.abs(Math.cos(a)), s=Math.abs(Math.sin(a)), W=w+2*m, H=h+2*m, R=(v)=>Math.round(v*100)/100, OW=R(Math.max(1,W*c+H*s)), OH=R(Math.max(1,W*s+H*c));
+  let defs="", f='fill="none"'; if(fill&&fill.t==="solid") f='fill="'+fill.hex+'" fill-opacity="'+fill.a+'"';
+  else if(fill&&fill.t==="grad"){ defs='<defs><linearGradient id="g" gradientTransform="rotate('+R(fill.ang)+' .5 .5)">'+fill.st.map(x=>'<stop offset="'+R(x.p)+'" stop-color="'+x.hex+'" stop-opacity="'+x.a+'"/>').join("")+"</linearGradient></defs>"; f='fill="url(#g)"'; }
+  const l=line?' stroke="'+line.hex+'" stroke-opacity="'+line.a+'" stroke-width="'+R(line.w)+'" stroke-linejoin="round"':"";
+  return {w:OW,h:OH,svg:'<svg xmlns="http://www.w3.org/2000/svg" width="'+OW+'" height="'+OH+'" viewBox="'+[-OW/2,-OH/2,OW,OH].map(R).join(" ")+'">'+defs+'<g transform="rotate('+R(rot)+") scale("+(fh?-1:1)+" "+(fv?-1:1)+") translate("+R(-w/2)+" "+R(-h/2)+')">'+paths.map(p=>'<path fill-rule="evenodd" d="'+p.d+'" '+(p.nofill?'fill="none"':f)+(p.noline?"":l)+"/>").join("")+"</g></svg>"}; }
+
+/* ---- words ---- */
+const PX_BULLET={"\u00a7":"\u25aa","\u00d8":"\u27a2","\u00fc":"\u2713","v":"\u2756","q":"\u2751","n":"\u25a0","l":"\u25cf","\u00e0":"\u2192","o":"\u25cb","\u00b7":"\u2022"};
+function pxFont(name,C){ let n=String(name||""); if(/^\+mj/.test(n)) n=C.major; else if(/^\+mn/.test(n)) n=C.minor; n=n.replace(/[^\p{L}\p{N} .&+_-]/gu,"").trim().slice(0,60); if(!n) return "";
+  const alt=/times|georgia|garamond|cambria|palatino|book antiqua|baskerville|didot|playfair|merriweather|serif(?! ?ui)|rockwell|century/i.test(n)&&!/sans/i.test(n)?"Georgia,'Times New Roman',serif":/impact|oswald|bebas|anton|league gothic|condensed|haettenschweiler/i.test(n)?"'Oswald',Impact,'Arial Narrow',sans-serif":/courier|consolas|mono/i.test(n)?"Consolas,'Courier New',monospace":"'Segoe UI',Arial,sans-serif";
+  return "'"+n+"',"+alt; }
+// what one set of paragraph or letter properties says; what it leaves out stays with the one before it
+function pxPara(p,C){ const o={}; if(!p) return o; const v=(k)=>xAtt(p,k); if(v("algn")) o.al=v("algn"); if(v("lvl")) o.lvl=+v("lvl");
+  const ls=xKid(p,"lnSpc"); if(ls){ const q=xKid(ls,"spcPct"), t=xKid(ls,"spcPts"); if(q){ o.lh=xPct(xAtt(q,"val"),1)*1.2; o.lpt=0; } else if(t) o.lpt=+xAtt(t,"val")||0; }
+  ["spcBef","spcAft"].forEach(k=>{ const s=xKid(p,k); if(s){ const q=xKid(s,"spcPct"); o[k]=q?{pct:xPct(xAtt(q,"val"),0)}:{pts:+xAtt(xKid(s,"spcPts"),"val")||0}; } });
+  if(xKid(p,"buNone")) o.bu=""; const c=xKid(p,"buChar"), a=xKid(p,"buAutoNum"); if(c) o.bu=xAtt(c,"char")||"\u2022"; else if(a) o.bu={num:xAtt(a,"type")||"arabicPeriod",at:Math.max(1,Math.min(32767,Math.floor(+xAtt(a,"startAt"))||1))}; else if(xKid(p,"buBlip")) o.bu="\u2022";
+  const f=xKid(p,"buFont"); if(f) o.buf=xAtt(f,"typeface")||""; return Object.assign(o,pxRun(xKid(p,"defRPr"),C)); }
+function pxRun(r,C){ const o={}; if(!r) return o; const v=(k)=>xAtt(r,k), on=(x)=>/^(1|true)$/.test(x); if(v("sz")) o.sz=+v("sz")||1800; if(v("b")!=null) o.b=on(v("b")); if(v("i")!=null) o.i=on(v("i")); if(v("cap")) o.cap=v("cap")==="all"; if(v("spc")) o.spc=+v("spc")||0;
+  const f=pxFill(r,C), l=xKid(r,"latin"), e=xKid(r,"effectLst"); if(f&&f.t==="solid") o.col=f; else if(f&&f.t==="grad") o.col=f.st[0]; if(l&&xAtt(l,"typeface")) o.font=xAtt(l,"typeface"); if(e) o.sh=!!(xKid(e,"outerShdw")||xKid(e,"glow")); return o; }
+const pxLvl=(lst,i,C)=>lst?Object.assign(pxPara(xKid(lst,"defPPr"),C),pxPara(xKid(lst,"lvl"+(i+1)+"pPr"),C)):{};
+function pxNum(n,type){ const ro=(v)=>[[1000,"m"],[900,"cm"],[500,"d"],[400,"cd"],[100,"c"],[90,"xc"],[50,"l"],[40,"xl"],[10,"x"],[9,"ix"],[5,"v"],[4,"iv"],[1,"i"]].reduce((s,[k,t])=>{ while(v>=k){ s+=t; v-=k; } return s; },""), al=(v)=>{ let s=""; while(v>0){ v--; s=String.fromCharCode(97+v%26)+s; v=Math.floor(v/26); } return s; };
+  let s=/^alpha/.test(type)?al(n):/^roman/.test(type)?ro(n):String(n); if(/^(alpha|roman)Uc/.test(type)) s=s.toUpperCase(); return /ParenBoth$/.test(type)?"("+s+")":/ParenR$/.test(type)?s+")":/Plain$/.test(type)?s:s+"."; }
+/* A text box's words and the look most of them have: a layer has one look, so the size, font and
+   color that cover the most letters win. lists: from the theme's down to the box's own. */
+function pxWords(tx,lists,C,base){ const lines=[], tally=new Map(), al=new Map(), gaps=[]; let num=[], after=0;
+  xKids(tx,"p").forEach(p=>{ const pp=xKid(p,"pPr"), lvl=Math.max(0,Math.min(8,+xAtt(pp,"lvl")||0)), P=Object.assign({},base,...lists.map(l=>pxLvl(l,lvl,C)),pxPara(pp,C)); let s="", up=false;
+    xKids(p).forEach(r=>{ const k=r.localName; if(k==="br"){ s+="\n"; return; } if(k!=="r"&&k!=="fld") return; let t=(xKid(r,"t")||{}).textContent||""; if(k==="fld"&&C&&C.no!=null&&/^slidenum$/i.test(xAtt(r,"type")||"")) t=String(C.no); if(!t) return;
+      if(up&&!/^\s/.test(t)) s+=" "; up=/^\s*\d+[a-z]?$/.test(t)&&+xAtt(xKid(r,"rPr"),"baseline")>0;      // a small raised verse number keeps its distance from the words
+      s+=t.replace(/_x000[BD]_/gi,"\n").replace(/[\u000b\r\n]+/g,"\n").replace(/\t/g," ");
+      const R=Object.assign({},P,pxRun(xKid(r,"rPr"),C)), key=JSON.stringify([R.sz,!!R.b,!!R.i,!!R.cap,R.font,R.col,R.spc||0,!!R.sh,R.lh,R.lpt]), n=t.trim().length, was=tally.get(key); tally.set(key,{n:(was?was.n:0)+n,R}); });
+    if(s.trim()){ al.set(P.al||"l",(al.get(P.al||"l")||0)+s.length);
+      if(P.bu){ let b=P.bu; if(typeof b==="object"){ num=num.slice(0,lvl+1); num[lvl]=num[lvl]==null?b.at:num[lvl]+1; b=pxNum(num[lvl],b.num); } else { num=num.slice(0,lvl); b=/wingding|webding|symbol/i.test(P.buf||"")?PX_BULLET[b]||"\u2022":/^[\ue000-\uf8ff]$/.test(b)?"\u2022":b; } s=(lvl?"\u2003".repeat(lvl):"")+b+" "+s; } else num=num.slice(0,lvl); }
+    const gap=(q)=>!q?0:q.pts!=null?q.pts/(P.sz||1800):q.pct*1.2; if(lines.length) gaps.push(after+gap(P.spcBef)); after=gap(P.spcAft);
+    lines.push(s.replace(/[ \t]+$/gm,"")); });
+  const text=lines.join("\n").slice(0,12000).replace(/^(\s*\n)+/,"").replace(/\s+$/,""), top=(m,f)=>[...m.entries()].sort((a,b)=>f(b[1])-f(a[1]))[0], best=top(tally,x=>x.n);
+  return {text,R:best?best[1].R:Object.assign({},base),al:(top(al,x=>x)||["l"])[0],gap:gaps.reduce((s,x)=>s+x,0),mixed:best?[...tally.values()].reduce((s,x)=>s+x.n,0)-best[1].n>2:false}; }
+
+/* ---- the slides ----
+   Resolves {slides:[{text,notes,off,layers,sect}], sects, files:[{key,name,path|svg,crop,rot,fh,fv,kind}], missed:[{n,what}], blob(path)}.
+   A layer that shows a file says "file:<key>" until the Media bin has it (pptxPres). */
+async function pptxRead(file,say,stop){
+  const z=await zipOpen(file), docs=new Map(), relm=new Map();
+  const doc=async(p)=>{ if(!p) return null; if(!docs.has(p)){ const t=z.has(p)?await z.text(p):null; docs.set(p,t==null?null:xmlOf(t)); } return docs.get(p); };
+  const rels=async(p)=>{ if(relm.has(p)) return relm.get(p); const i=p.lastIndexOf("/")+1, dir=p.slice(0,i), d=await doc(dir+"_rels/"+p.slice(i)+".rels"), m=new Map();
+    if(d) xKids(d.documentElement,"Relationship").forEach(r=>{ const t=String(xAtt(r,"Target")||""), ext=/^external$/i.test(xAtt(r,"TargetMode")||""), out=[]; if(!ext) (t[0]==="/"?t.slice(1):dir+t).split("/").forEach(s=>{ if(s==="..") out.pop(); else if(s&&s!==".") out.push(s); });
+      let path=out.join("/"); try{ path=decodeURIComponent(path); }catch(e){} m.set(xAtt(r,"Id"),{type:String(xAtt(r,"Type")||"").split("/").pop(),path,ext}); });
+    relm.set(p,m); return m; };
+  const by=(m,type)=>([...m.values()].find(r=>r.type===type&&!r.ext)||{}).path||"";
+  const main=by(await rels(""),"officeDocument")||"ppt/presentation.xml", P=(await doc(main)), root=P&&P.documentElement; if(!root||root.localName!=="presentation") throw new Error("notpptx");
+  const prel=await rels(main), sz=xKid(root,"sldSz"), cx=+xAtt(sz,"cx")||12192000, cy=+xAtt(sz,"cy")||6858000, k=Math.min(1920/cx,1080/cy), ox=(1920-cx*k)/2, oy=(1080-cy*k)/2;
+  const out={slides:[],sects:[],files:[],missed:[],blob:(p,pic)=>z.blob(p,pic?2e8:2e9)}, keys=new Map(), miss=(n,what)=>{ if(!out.missed.some(m=>m.n===n&&m.what===what)) out.missed.push({n,what}); };
+  const fileOf=(o)=>{ const s=JSON.stringify([o.path||"",o.svg||"",o.crop,o.rot,o.fh,o.fv,o.tile]); if(!keys.has(s)){ keys.set(s,"f"+(keys.size+1)); out.files.push(Object.assign({key:keys.get(s)},o)); } return "file:"+keys.get(s); };
+  // the frame round a slide: its layout, that layout's master, and the master's theme
+  const context=async(part)=>{ const d=await doc(part), r=await rels(part), lay=by(r,"slideLayout"), lr=lay?await rels(lay):new Map(), mas=by(lay?lr:r,"slideMaster"), mr=mas?await rels(mas):new Map(), th=by(mr,"theme"), T=await doc(th), te=xKid(T&&T.documentElement,"themeElements"), sch={}, fs=xKid(te,"fontScheme");
+    xKids(xKid(te,"clrScheme")).forEach(c=>{ const v=c.firstElementChild; const h=v&&(xAtt(v,"lastClr")||xAtt(v,"val")||""); if(v) sch[c.localName]="#"+(/^[0-9a-f]{6}$/i.test(h)?h.toLowerCase():"000000"); });
+    const M=await doc(mas), L=await doc(lay), base={sch,major:xAtt(xKid(fs,"majorFont","latin"),"typeface")||"",minor:xAtt(xKid(fs,"minorFont","latin"),"typeface")||"",fmt:xKid(te,"fmtScheme"),themeRels:th?await rels(th):new Map()};
+    const map=(x,was)=>{ const n=xKid(x&&x.documentElement,"clrMap")||xKid(x&&x.documentElement,"clrMapOvr","overrideClrMapping"); return n?Object.fromEntries([...n.attributes].map(a=>[a.localName,a.value])):was; };
+    const m0=map(M,{bg1:"lt1",tx1:"dk1",bg2:"lt2",tx2:"dk2"}), m1=map(L,m0), C=(rl,mp)=>Object.assign({},base,{rels:rl,map:mp});
+    return {slide:{d,C:C(r,map(d,m1))},lay:{d:L,C:C(lr,m1)},mas:{d:M,C:C(mr,m0)}}; };
+  const treeOf=(d)=>xKid(d&&d.documentElement,"cSld","spTree"), inkOf=(d)=>xKid(d&&d.documentElement,"txStyles");
+  const phOf=(n)=>xKid(n.children[0],"nvPr","ph"), PH={ctrTitle:"title",subTitle:"body",obj:"body",pic:"body",chart:"body",tbl:"body",dgm:"body",media:"body",clipArt:"body"}, kind=(t)=>PH[t]||t;
+  // the same place in a layout (by its number) or a master (by what it is for)
+  const place=(d,type,idx,num)=>xKids(treeOf(d)).find(n=>{ const p=phOf(n); return p&&(num?(xAtt(p,"idx")||"0")===idx&&kind(xAtt(p,"type")||"obj")===kind(type):kind(xAtt(p,"type")||"obj")===kind(type)); })||(num?xKids(treeOf(d)).find(n=>{ const p=phOf(n); return p&&idx!=="0"&&xAtt(p,"idx")===idx; }):null)||null;
+  const boxOf=(xf)=>{ const o=xKid(xf,"off"), e=xKid(xf,"ext"); return o&&e?{x:+xAtt(o,"x")||0,y:+xAtt(o,"y")||0,w:+xAtt(e,"cx")||0,h:+xAtt(e,"cy")||0,rot:(+xAtt(xf,"rot")||0)/60000,fh:/^(1|true)$/.test(xAtt(xf,"flipH")||""),fv:/^(1|true)$/.test(xAtt(xf,"flipV")||"")}:null; };
+  // out through the groups it is in, to the slide, in stage pixels
+  const toStage=(b,groups)=>{ let {w,h,rot,fh,fv}=b, x=b.x+w/2, y=b.y+h/2; for(let i=groups.length-1;i>=0;i--){ const g=groups[i], sx=g.cw?g.w/g.cw:1, sy=g.ch?g.h/g.ch:1, gx=g.x+g.w/2, gy=g.y+g.h/2; x=g.x+(x-g.cx)*sx; y=g.y+(y-g.cy)*sy; w*=sx; h*=sy;
+      if(g.fh){ x=2*gx-x; fh=!fh; rot=-rot; } if(g.fv){ y=2*gy-y; fv=!fv; rot=-rot; }
+      if(g.rot){ const a=g.rot*Math.PI/180, dx=x-gx, dy=y-gy; x=gx+dx*Math.cos(a)-dy*Math.sin(a); y=gy+dx*Math.sin(a)+dy*Math.cos(a); rot+=g.rot; } }
+    rot=((rot%360)+360)%360; if(rot>359.5) rot=0; return {x:ox+(x-w/2)*k,y:oy+(y-h/2)*k,w:w*k,h:h*k,rot,fh,fv}; };
+  const Lay=(b)=>({x:Math.round(b.x),y:Math.round(b.y),w:Math.max(1,Math.round(b.w)),h:Math.max(1,Math.round(b.h))});
+  const still=animDefaults({in:"fade",out:"fade",durIn:400,durOut:400});
+  const make=(type,name,b,box)=>{ const e=createElement(type); e.name=name; e.layout=Lay(b); e.box=boxDefaults(Object.assign({style:"minimal",useGrad:false,opacity:0,radius:0,padX:0,padY:0,shadow:false,blur:0,accent:false},box)); e.anim=Object.assign({},still); e.full=true; if(type==="text"){ e.content={text:""}; e.style={text:styleDefaults()}; } return e; };
+  const media=(name,b,src,o)=>make("media",name,b,Object.assign({mediaSrc:src,mediaType:"image",mediaFit:"stretch"},o));
+  const boxFill=(f)=>!f||f.t==="none"?{}:f.t==="grad"?{style:"solid",useGrad:true,fill1:f.st[0].hex,fill2:f.st[f.st.length-1].hex,gradAngle:Math.round(f.ang+90)%360,opacity:Math.max(...f.st.map(x=>x.a))}:{style:"solid",fill1:f.hex,opacity:f.a};
+  const picOf=(f,n)=>{ if(f.linked||!z.has(f.path)){ miss(n,"a picture that isn't kept inside the file"); return false; } if(!/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(f.path)){ miss(n,/\.(emf|wmf)$/i.test(f.path)?"a drawing in an old Windows format":"a picture of a kind that can't be shown (."+f.path.split(".").pop()+")"); return false; } return true; };
+  const tiled=(f,b)=>f.tile?{crop:null,tile:Object.assign({},f.tile,{px:9525*k,x:f.tile.x*k,y:f.tile.y*k,w:Math.round(b.w),h:Math.round(b.h)})}:{};      // px: a pixel of the picture, on the stage
+  const picName=(p,alt)=>String(alt||"").trim().slice(0,60)||p.split("/").pop().replace(/\.[^.]+$/,"");
+
+  const arts=new Set();      // the SmartArt drawings being drawn now: one that holds itself would never end
+  function draw(tree,F,from,X,n,els,inside){
+    const C=F.C, dsp=from==="art";
+    const walk=(kids,groups,gfill)=>kids.forEach(q=>{ try{ one(q,groups,gfill); }catch(e){ miss(n,"something that couldn't be read"); } });
+    const one=(q,groups,gfill)=>{ const t=q.localName; if(X.left--<=0||groups.length>40){ miss(n,"some of its pieces: there are too many"); return; }
+      if(t==="AlternateContent"){ const ch=xKid(q,"Choice"), fb=xKids(xKid(q,"Fallback")); if(/\bcx\d*\b/.test(xAtt(ch,"Requires")||"")){ miss(n,"a chart"); return; } walk(fb.length?fb:xKids(ch),groups,gfill); return; }
+      const nv=q.children[0], c=xKid(nv,"cNvPr"), name=xAtt(c,"name")||""; if(/^(1|true)$/.test(xAtt(c,"hidden")||"")) return;
+      if(t==="grpSp"){ const xf=xKid(q,"grpSpPr","xfrm"), b=boxOf(xf); if(!b) { walk(xKids(q),groups,gfill); return; } const co=xKid(xf,"chOff"), ce=xKid(xf,"chExt"), f=pxFill(xKid(q,"grpSpPr"),C);
+        walk(xKids(q).filter(x=>/^(sp|pic|cxnSp|grpSp|graphicFrame|AlternateContent)$/.test(x.localName)),groups.concat([Object.assign(b,{cx:+xAtt(co,"x")||0,cy:+xAtt(co,"y")||0,cw:+xAtt(ce,"cx")||0,ch:+xAtt(ce,"cy")||0})]),f&&f.t!=="group"?f:gfill); return; }
+      if(t==="graphicFrame"){ frame(q,groups,name); return; }
+      if(!/^(sp|pic|cxnSp)$/.test(t)) return;
+      const ph=xKid(nv,"nvPr","ph"); if(ph&&from!=="slide") return;                        // on a layout they only mark places
+      const type=ph?xAtt(ph,"type")||"obj":"", idx=ph?xAtt(ph,"idx")||"0":"", chain=[q].concat(ph?[place(X.lay.d,type,idx,true),place(X.mas.d,type,idx,false)]:[]).filter(Boolean), sps=chain.map(x=>xKid(x,"spPr"));
+      let b=null; for(const s of sps){ b=boxOf(xKid(s,"xfrm")); if(b) break; } if(!b) return; const raw=b, B=toStage(b,groups);
+      const g=sps.map(s=>xKid(s,"custGeom")||xKid(s,"prstGeom")).find(Boolean), geo=g&&g.localName==="prstGeom"?xAtt(g,"prst")||"rect":g?"custom":t==="cxnSp"?"line":"rect", av={}; xKids(xKid(g,"avLst"),"gd").forEach(x=>{ const m=/val\s+(-?\d+)/.exec(xAtt(x,"fmla")||""); if(m) av[xAtt(x,"name")]=+m[1]; });
+      const st=xKid(q,"style"), ln=sps.map(s=>xKid(s,"ln")).filter(Boolean); let line=null; for(const l of ln){ const v=pxLine(l,C); if(v&&(v.hex||v.none)){ line=v; break; } }
+      if(!line){ const v=pxStyled(xKid(st,"lnRef"),C,"lnStyleLst",true); if(v&&v.hex){ line=v; const w=ln.map(l=>+xAtt(l,"w")).find(Boolean); if(w) line.w=w; } } line=line&&line.hex&&line.a>0?{hex:line.hex,a:line.a,w:Math.max(1,line.w*k)}:null;
+      const round=geo==="roundRect"||geo==="flowChartAlternateProcess"||geo==="flowChartTerminator"?Math.round(Math.min(B.w,B.h)*Math.min(.5,geo==="flowChartTerminator"?.5:(av.adj==null?16667:av.adj)/100000)):geo==="ellipse"&&Math.abs(B.w-B.h)<2?Math.round(B.w/2):0;
+      const plain=/^(rect|roundRect|flowChart(Process|AlternateProcess|Terminator)|actionButtonBlank|wedgeRectCallout|foldedCorner)$/.test(geo)||(geo==="ellipse"&&round>0), quarter=B.rot%90===0;
+      const edge=line?{border:true,borderColor:line.hex,borderW:Math.max(1,Math.round(line.w))}:{};
+      if(t==="pic"){ const np=xKid(nv,"nvPr"); if(xKid(np,"audioFile")||xKid(np,"wavAudioFile")||xKid(np,"audioCd")){ miss(n,"a sound (add it under Audio in Shows)"); return; }
+        const f=pxBlip(xKid(q,"blipFill"),C), v=xKid(np,"videoFile"); let vid=""; if(v){ const e=[...np.getElementsByTagName("*")].find(x=>x.localName==="media"&&xRid(x,"embed")), r=C.rels.get(e?xRid(e,"embed"):xRid(v,"link")); if(r&&!r.ext&&z.has(r.path)&&/\.(mp4|m4v|mov|webm)$/i.test(r.path)) vid=r.path; else miss(n,"a video that isn't kept inside the file or can't be played: its picture is there"); }
+        if(vid){ const e=media(picName(vid,name),B,fileOf({path:vid,name:picName(vid,name),kind:"video"}),{mediaType:"video",mediaFit:"contain"}); e.playback={end:"hold",fade:800}; els.push(e); return; }
+        if(!picOf(f,n)) return; const turn=B.rot||B.fh||B.fv, a=B.rot*Math.PI/180, W=B.w*Math.abs(Math.cos(a))+B.h*Math.abs(Math.sin(a)), H=B.w*Math.abs(Math.sin(a))+B.h*Math.abs(Math.cos(a));
+        els.push(media(picName(f.path,xAtt(c,"descr")||name),turn?{x:B.x+B.w/2-W/2,y:B.y+B.h/2-H/2,w:W,h:H}:B,fileOf({path:f.path,name:picName(f.path,name),kind:"image",crop:f.crop,rot:B.rot,fh:B.fh,fv:B.fv,ar:B.w/B.h}),Object.assign({mediaOpacity:f.a,radius:turn?0:round},turn?{}:edge))); return; }
+      let fill=null; for(const s of sps){ fill=pxFill(s,C); if(fill) break; } if(fill&&fill.t==="group") fill=gfill||null; if(!fill) fill=pxStyled(xKid(st,"fillRef"),C,"fillStyleLst"); if(t==="cxnSp") fill=null; if(fill&&fill.t==="none") fill=null; if(fill&&fill.t==="solid"&&!(fill.a>0)) fill=null;
+      if(fill&&fill.t==="pic"){ if(picOf(fill,n)) els.push(media(picName(fill.path,name),B,fileOf(Object.assign({path:fill.path,name:picName(fill.path,name),kind:"image",crop:fill.crop},tiled(fill,B))),Object.assign({mediaOpacity:fill.a,radius:round},edge))); fill=null; }
+      const W=words(q,chain,type,C,st,B,raw,n,dsp,groups); let boxed=false;
+      if(fill||line){ const flat=(geo==="line"||geo==="straightConnector1")&&(B.w<2||B.h<2)&&quarter;
+        if(flat){ const h=B.rot%180===90?B.w>=B.h?{x:B.x+B.w/2-line.w/2,y:B.y+B.h/2-B.w/2,w:line.w,h:B.w}:{x:B.x+B.w/2-B.h/2,y:B.y+B.h/2-line.w/2,w:B.h,h:line.w}:B.w>=B.h?{x:B.x,y:B.y+B.h/2-line.w/2,w:B.w,h:line.w}:{x:B.x+B.w/2-line.w/2,y:B.y,w:line.w,h:B.h}; if(line) els.push(make("text",name||"Line",h,{style:"solid",fill1:line.hex,opacity:line.a})); }
+        else if(plain&&quarter&&!(fill&&fill.t==="grad"&&B.rot)){ const R=B.rot%180===90?{x:B.x+B.w/2-B.h/2,y:B.y+B.h/2-B.w/2,w:B.h,h:B.w}:B, bx=Object.assign(boxFill(fill),{radius:round},edge); if(!fill) bx.style="solid"; if(line&&!fill) bx.opacity=0;
+          if(W&&R===B&&!W.apart){ Object.assign(W.e.box,bx); boxed=true; } else els.push(make("text",name||"Shape",R,bx)); }
+        else { let paths=geo==="custom"?pxDrawn(g,B.w,B.h):null; if(!paths){ const d=geo==="custom"?null:pxGeom(geo,B.w,B.h,av); if(d) paths=[{d}]; else { if(geo!=="custom"||fill) miss(n,"a shape that is shown as a plain box"); paths=[{d:pxGeom("rect",B.w,B.h,{})}]; } }
+          const open=/onnector|^line$/.test(geo), s=pxSvg(B.w,B.h,B.rot,B.fh,B.fv,paths,open?null:fill,line); els.push(media(name||"Shape",{x:B.x+B.w/2-s.w/2,y:B.y+B.h/2-s.h/2,w:s.w,h:s.h},fileOf({svg:s.svg,name:name||"Shape",kind:"image"}))); } }
+      if(W){ if(!boxed&&!W.apart&&/^(ellipse|diamond|triangle|flowChart(Connector|Decision))$/.test(geo)){ const i=geo==="ellipse"||geo==="flowChartConnector"?.1464:.25, L=W.e.layout, ty=geo==="triangle"?.5:i; W.e.layout=Lay({x:L.x+L.w*i,y:L.y+L.h*ty,w:L.w*(1-2*i),h:L.h*(geo==="triangle"?.5:1-2*i)}); }
+        els.push(W.e); } };
+    // the words of a shape as a layer, or null when it has none
+    const words=(q,chain,type,C,st,B,raw,n,dsp,groups)=>{ const tx=xKid(q,"txBody"); if(!tx||!xKids(tx,"p").some(p=>xKids(p).some(r=>((xKid(r,"t")||{}).textContent||"").trim()))) return null;
+      const sty=inkOf(X.mas.d), k0=type?kind(type):"", lists=[xKid(root,"defaultTextStyle"),type?xKid(sty,k0==="title"?"titleStyle":k0==="body"?"bodyStyle":"otherStyle"):null].concat(chain.slice(1).reverse().map(x=>xKid(x,"txBody","lstStyle")),[xKid(tx,"lstStyle")]).filter(Boolean);
+      const base={sz:1800,font:"+mn-lt",lh:1.2}, fr=xKid(st,"fontRef"), fc=pxColor(fr,C); base.col=fc||{hex:C.sch[C.map.tx1||"dk1"]||"#000000",a:1};
+      const w=pxWords(tx,lists,C,base); if(!w.text) return null; if(w.mixed&&from!=="art") X.mixed=true; let R=w.R; if(fc&&!type&&!hasInk(tx)) R=Object.assign({},R,{col:fc});
+      const bps=chain.map(x=>xKid(x,"txBody","bodyPr")).filter(Boolean), bp=(k,dv)=>{ for(const x of bps){ const v=xAtt(x,k); if(v!=null) return v; } return dv; }, auto=xKid(bps[0],"normAutofit"), sc=auto?xPct(xAtt(auto,"fontScale"),1):1, less=auto?xPct(xAtt(auto,"lnSpcReduction"),0):0;
+      let bx=B; const tb=dsp&&boxOf(xKid(q,"txXfrm")); if(tb) bx=toStage(tb,groups);
+      const turned=bx.rot>1&&bx.rot<359, vert=bp("vert","horz"); if((turned&&bx.rot!==180)||/^(vert|vert270|wordArtVert|eaVert)/.test(vert)) miss(n,"turned words: they are shown straight");
+      if(turned&&Math.abs(bx.rot%180-90)<30) bx={x:bx.x+bx.w/2-bx.h/2,y:bx.y+bx.h/2-bx.w/2,w:bx.h,h:bx.w,rot:0};
+      const size=Math.max(8,Math.round(R.sz*127*k*sc)), al={ctr:"center",r:"right",dist:"center"}[w.al]||"left", an={ctr:"center",b:"bottom"}[bp("anchor","t")]||"top", ins=(q,dv)=>Math.round((q==null?dv:+q||0)*k), l=ins(bp("lIns"),91440), r=ins(bp("rIns"),91440), t=ins(bp("tIns"),45720), bt=ins(bp("bIns"),45720);
+      // room for a font this computer draws a little wider: a line that just fitted would wrap
+      let L={x:bx.x,y:bx.y,w:bx.w,h:bx.h}; const tight=bp("wrap","square")==="none"||(bps[0]&&xKid(bps[0],"spAutoFit")), long=Math.max(...w.text.split("\n").map(s=>s.length)), grow=!tight?0:bp("wrap","square")==="none"?Math.max(L.w*.2,long*size*.62+l+r-L.w):L.w*.06, own=!type&&(xKid(xKid(q,"spPr"),"solidFill")||xKid(xKid(q,"spPr"),"gradFill")||xKid(q,"style"));
+      if(grow>0&&!own){ L={x:al==="left"?L.x:al==="right"?L.x-grow:L.x-grow/2,y:L.y,w:L.w+grow,h:L.h}; }
+      const e=make("text",type?kind(type)==="title"?"Title":"Words":xAtt(xKid(q.children[0],"cNvPr"),"name")||"Words",L,{align:al,valign:an,padX:Math.min(l,r),padY:Math.min(t,bt)}); e.content={text:w.text}; e.fit={on:true,min:35};
+      const fits=Math.max(4,(L.w-l-r)/(size*.5)), rows=w.text.split("\n").reduce((s,t)=>s+Math.max(1,Math.ceil(t.length/fits)),0), one=Math.max(.7,R.lpt?R.lpt/R.sz*(sc?1/sc:1):(R.lh||1.2)-less*1.2), lh=Math.min(Math.max(one,2.4),one+(rows>1?w.gap*(1-less)/(rows-1):0));
+      e.style={text:styleDefaults({font:pxFont(R.font||"+mn-lt",C)||"'Segoe UI',Arial,sans-serif",size,weight:R.b?"700":"400",color:R.col?R.col.hex:"#000000",italic:!!R.i,upper:!!R.cap,letter:Math.round((R.spc||0)*1270*k)/10,lh:Math.round(lh*100)/100,shadow:!!R.sh,shadowY:3,shadowBlur:8,shadowAlpha:.5})};
+      e._ph=from==="slide"?(type?kind(type):"-"):""; return {e,apart:!!tb||turned}; };
+    const hasInk=(tx)=>[...tx.getElementsByTagName("*")].some(x=>/^(rPr|defRPr)$/.test(x.localName)&&xKid(x,"solidFill"));
+    // a table, SmartArt, a chart, or something from another program
+    const frame=(q,groups,name)=>{ const gd=xKid(q,"graphic","graphicData"), uri=xAtt(gd,"uri")||"", b=boxOf(xKid(q,"xfrm")); if(!gd) return;
+      if(/\/table$/.test(uri)&&b){ table(xKid(gd,"tbl"),b,groups,name); return; }
+      if(/\/diagram$/.test(uri)&&b){ const dm=C.rels.get(xRid(xKid(gd,"relIds"),"dm")), D=dm&&docs.get(dm.path), id=D&&[...D.getElementsByTagName("*")].find(x=>x.localName==="dataModelExt"), r=(id&&C.rels.get(xAtt(id,"relId")))||[...C.rels.values()].find(x=>x.type==="diagramDrawing"), A=r&&docs.get(r.path), tr=xKid(A&&A.documentElement,"spTree");
+        if(!tr||arts.has(r.path)||arts.size>7){ miss(n,"a SmartArt drawing"); return; } const was=els.length; arts.add(r.path); try{ draw(tr,{C:Object.assign({},C,{rels:relm.get(r.path)||new Map()})},"art",X,n,els,groups.concat([Object.assign({},b,{rot:0,cx:0,cy:0,cw:b.w,ch:b.h})])); }finally{ arts.delete(r.path); } if(els.length===was) miss(n,"a SmartArt drawing"); return; }
+      const pic=[...gd.getElementsByTagName("*")].find(x=>x.localName==="pic"); if(pic&&!/\/chart/.test(uri)){ one(pic,groups,null); return; }
+      miss(n,/chart/.test(uri)?"a chart":/ole/.test(uri)?"something from another program":"something of a kind that can't be shown"); };
+    const table=(tb,b,groups,name)=>{ const cols=xKids(xKid(tb,"tblGrid"),"gridCol").map(c=>+xAtt(c,"w")||0), rows=xKids(tb,"tr"), pr=xKid(tb,"tblPr"), style=tableStyle(xKid(pr,"tableStyleId")), on=(q)=>/^(1|true)$/.test(xAtt(pr,q)||"");
+      if(rows.length*cols.length>32){ miss(n,"a table with more than 32 boxes"); return; } let y=b.y; const tall=rows.reduce((s,r)=>s+(+xAtt(r,"h")||0),0)||1, ky=Math.max(1,b.h/tall);
+      rows.forEach((r,ri)=>{ const h=(+xAtt(r,"h")||0)*ky; let x=b.x; xKids(r,"tc").forEach((c,ci)=>{ const w0=cols[ci]||0, at=x; x+=w0; if(/^(1|true)$/.test(xAtt(c,"hMerge")||xAtt(c,"vMerge")||"")) return; const span=+xAtt(c,"gridSpan")||1, down=+xAtt(c,"rowSpan")||1, w=cols.slice(ci,ci+span).reduce((s,v)=>s+v,0), hh=rows.slice(ri,ri+down).reduce((s,v)=>s+(+xAtt(v,"h")||0)*ky,0), cp=xKid(c,"tcPr"); let f=pxFill(cp,C); const head=on("firstRow"), side=on("firstCol"), s=style(["wholeTbl"].concat(on("bandRow")&&!(head&&!ri)?["band"+((ri-(head?1:0))%2?2:1)+"H"]:[],on("bandCol")&&!(side&&!ci)?["band"+((ci-(side?1:0))%2?2:1)+"V"]:[],side&&!ci?["firstCol"]:[],on("lastCol")&&ci+span>=cols.length?["lastCol"]:[],on("lastRow")&&ri+down>=rows.length?["lastRow"]:[],head&&!ri?["firstRow"]:[]),C);
+          if(!f) f=s.fill; if(f&&(f.t==="none"||f.t==="pic")) f=null; const own=["lnL","lnR","lnT","lnB"].map(q=>pxLine(xKid(cp,q),C)), ed=own.every(q=>q&&q.hex&&q.a>0)?own[0]:own.some(Boolean)?null:s.edge;
+          const B=toStage({x:at,y,w,h:hh,rot:0},groups), wd=pxWords(xKid(c,"txBody"),[xKid(c,"txBody","lstStyle")].filter(Boolean),C,Object.assign({sz:1800,font:"+mn-lt",lh:1.2,col:{hex:C.sch[C.map.tx1||"dk1"]||"#000000",a:1}},pxLvl(xKid(root,"defaultTextStyle"),0,C),s.col?{col:s.col}:{},s.b!=null?{b:s.b}:{})); if(!wd.text&&!f) return;
+          const e=make("text",(name||"Table")+" "+(ri+1)+"."+(ci+1),B,Object.assign(boxFill(f),{align:{ctr:"center",r:"right"}[wd.al]||"left",valign:{ctr:"center",b:"bottom"}[xAtt(cp,"anchor")]||"top",padX:Math.round((+xAtt(cp,"marL")||91440)*k),padY:Math.round((+xAtt(cp,"marT")||45720)*k)},ed?{border:true,borderColor:ed.hex,borderW:Math.max(1,Math.round(ed.w*k))}:{}));
+          e.content={text:wd.text}; e.fit={on:true,min:35}; const R=wd.R; e.style={text:styleDefaults({font:pxFont(R.font||"+mn-lt",C)||"'Segoe UI',Arial,sans-serif",size:Math.max(8,Math.round(R.sz*127*k)),weight:R.b?"700":"400",color:R.col?R.col.hex:"#000000",italic:!!R.i,upper:!!R.cap,lh:1.2})}; els.push(e); }); y+=h; }); };
+    walk(xKids(tree),inside||[],null);
+  }
+  /* A table's look: what its style says for the parts a box is in, the later part first. A file keeps the
+     styles it uses; the usual one (Medium Style 2, Accent 1) is known here for the files that don't. */
+  const styles=await doc(by(prel,"tableStyles")), known=new Map(xKids(styles&&styles.documentElement,"tblStyle").map(s=>[xAtt(s,"styleId"),s]));
+  const usual=(p,C)=>{ const ac=(t)=>{ const h=C.sch.accent1||"#4472c4"; return {t:"solid",hex:t?pxTint(h,t):h,a:1}; }, lt={hex:C.sch.lt1||"#ffffff",a:1}; return p==="wholeTbl"?{fill:ac(.2),col:{hex:C.sch.dk1||"#000000",a:1},edge:Object.assign({w:12700},lt)}:p==="band1H"||p==="band1V"?{fill:ac(.4)}:/^(first|last)/.test(p)?{fill:ac(0),col:lt,b:true}:{}; };
+  const tableStyle=(node)=>{ const id=((node&&node.textContent)||"").trim(), s=known.get(id), bare=!id||/^\{(2D5ABB26-0587-4C30-8999-92F81FD0307C|5940675A-B579-460E-94D1-54222C63F5DA)\}$/i.test(id); return (parts,C)=>parts.reduce((o,p)=>{ let v={}; if(s){ const q=xKid(s,p), t=xKid(q,"tcTxStyle"), c=xKid(q,"tcStyle"), fr=xKid(c,"fillRef"), bd=xKid(c,"tcBdr"), ln=bd&&["insideV","left"].map(k=>pxLine(xKid(bd,k,"ln"),C)).find(l=>l&&l.hex&&l.a>0); if(q){ v={fill:pxFill(xKid(c,"fill"),C)||(fr?pxStyled(fr,C,"fillStyleLst"):null),col:t?pxColor(t,C):null,edge:ln||null}; const b=xAtt(t,"b"); if(b) v.b=b==="on"; } } else if(!bare) v=usual(p,C); Object.keys(v).forEach(k=>{ if(v[k]!=null) o[k]=v[k]; }); return o; },{}); };
+  const back=(X,n)=>{ for(const F of [X.slide,X.lay,X.mas]){ const bg=xKid(F.d&&F.d.documentElement,"cSld","bg"); if(!bg) continue; const pr=xKid(bg,"bgPr"), f=pr?pxFill(pr,F.C):pxStyled(xKid(bg,"bgRef"),F.C,"bgFillStyleLst"); if(!f||f.t==="none") return null; const all={x:0,y:0,w:1920,h:1080};
+      if(f.t==="pic") return picOf(f,n)?media("Background",all,fileOf(Object.assign({path:f.path,name:"Background",kind:"image",crop:f.crop},tiled(f,all))),{mediaOpacity:f.a,mediaFit:f.tile?"stretch":"cover"}):null; return make("text","Background",all,boxFill(f)); }
+    return make("text","Background",{x:0,y:0,w:1920,h:1080},{style:"solid",fill1:X.slide.C.sch[X.slide.C.map.bg1||"lt1"]||"#ffffff",opacity:1}); };
+
+  const every=xKids(xKid(root,"sldIdLst"),"sldId"), ids=every.slice(0,500), no1=xAtt(root,"firstSlideNum")==null?1:+xAtt(root,"firstSlideNum")||0, sect=new Map(); [...root.getElementsByTagName("*")].filter(x=>x.localName==="section").forEach((s,i)=>{ out.sects.push(xAtt(s,"name")||"Section "+(i+1)); xKids(xKid(s,"sldIdLst"),"sldId").forEach(x=>sect.set(xAtt(x,"id"),i)); });
+  let moving=0, mixed=0; if(every.length>500) miss(501,(every.length>501?"this slide and the "+(every.length-501)+" after it":"this slide")+": a presentation here holds 500");
+  for(let i=0;i<ids.length;i++){ if(stop&&stop()) return null; if(say) say(i+1,ids.length); const r=prel.get(xRid(ids[i],"id")), n=i+1; if(!r||!(await doc(r.path))){ miss(n,"the whole slide: it couldn't be read"); continue; }
+    const X=await context(r.path); X.left=2000; [X.slide,X.lay,X.mas].forEach(F=>{ F.C.no=i+no1; }); for(const v of X.slide.C.rels.values()) if(/^diagram(Data|Drawing)$/.test(v.type)&&!v.ext){ await doc(v.path); await rels(v.path); }
+    const top=X.slide.d.documentElement, shows=(d)=>!/^(0|false)$/.test(xAtt(d&&d.documentElement,"showMasterSp")||""), els=[], bg=back(X,n); if(bg) els.push(bg);
+    if(shows(X.slide.d)){ if(shows(X.lay.d)&&X.mas.d) draw(treeOf(X.mas.d),X.mas,"master",X,n,els); if(X.lay.d) draw(treeOf(X.lay.d),X.lay,"layout",X,n,els); }
+    draw(treeOf(X.slide.d),X.slide,"slide",X,n,els);
+    if(xKid(top,"timing")&&[...xKid(top,"timing").getElementsByTagName("*")].some(x=>xAtt(x,"presetClass"))) moving++;
+    const nt=by(X.slide.C.rels,"notesSlide"), N=nt?await doc(nt):null, np=N&&xKids(treeOf(N),"sp").find(x=>{ const p=phOf(x); return p&&xAtt(p,"type")==="body"; });
+    out.slides.push(Object.assign(pptxSlide(els.filter(e=>{ const L=e.layout; return L.x<1920&&L.y<1080&&L.x+L.w>0&&L.y+L.h>0; }),(c)=>miss(n,c)),{n,notes:np?pxWords(xKid(np,"txBody"),[],X.slide.C,{}).text:"",off:/^(0|false)$/.test(xAtt(top,"show")||""),sect:sect.has(xAtt(ids[i],"id"))?sect.get(xAtt(ids[i],"id")):-1})); if(X.mixed) mixed++;
+    [r.path,nt].concat([...X.slide.C.rels.values()].filter(v=>/^diagram/.test(v.type)).map(v=>v.path)).forEach(p=>{ if(!p) return; docs.delete(p); docs.delete(p.replace(/([^\/]*)$/,"_rels/$1.rels")); relm.delete(p); }); }      // done with: a big deck isn't kept in memory whole
+  out.moving=moving; out.mixed=mixed; return out;
+}
+/* The slide's words: its title, then its main box. Those two layers are Live, a part each
+   (source.part "first" is the first n lines, "rest" what comes after them). */
+function pptxSlide(els,miss){
+  // (a slide's number, its date and its footer are never its words; among plain text boxes the one whose letters take up the most room)
+  const tx=els.filter(e=>e._ph&&!/^(sldNum|dt|ftr|hdr)$/.test(e._ph)&&String(e.content&&e.content.text||"").trim()), size=(e)=>e.style.text.size, room=(e)=>e.content.text.length*size(e)*size(e), top=(l,f)=>l.slice().sort((a,b)=>f(b)-f(a))[0]||null;
+  const title=tx.find(e=>e._ph==="title")||null, free=tx.filter(e=>e._ph==="-"), body=top(tx.filter(e=>e._ph==="body"),e=>e.content.text.length)||top(title?free.filter(e=>size(e)>=30):tx.filter(e=>e!==title),room), live=[title,body].filter(Boolean);
+  const text=live.map(e=>e.content.text).join("\n"), n=live.length>1?title.content.text.split("\n").length:1;
+  live.forEach((e,i)=>{ delete e.full; e.source={kind:"live"}; if(live.length>1){ e.source.part=i?"rest":"first"; if(n>1) e.source.n=n; } e.content={text:""}; });
+  if(els.length>40){ const small=els.filter(e=>!live.includes(e)&&e.name!=="Background").sort((a,b)=>a.layout.w*a.layout.h-b.layout.w*b.layout.h).slice(0,els.length-40); els=els.filter(e=>!small.includes(e)); miss("the smallest "+small.length+" of its pieces: a slide here holds 40"); }
+  // the same piece has the same name on every slide, so what stays from one to the next doesn't blink
+  const seen={}; els.forEach((e,i)=>{ delete e._ph; e.layer=i; delete e.id; let h="px"+shHash(JSON.stringify(Object.assign({},e,{layer:0,name:"",content:e.source.kind==="live"?0:e.content}))); seen[h]=(seen[h]||0)+1; e.id=seen[h]>1?h+"-"+seen[h]:h; });
+  return {text,layers:els}; }
+/* Where they are kept (this computer's storage; the cloud when the library is big) such a layer is only
+   what differs from PX1, marked $:1, and is whole again as it is read (normSlide). PX1 must never
+   change: what is in people's libraries is measured against it. */
+const PX1={e:{visible:true,layer:0,yieldTo:false,vis:"auto",visWith:"",ppMatch:"",clearImmune:false,dock:{on:false,to:"",x:120,y:820,w:900,h:160},attach:[],fit:{on:true,min:35},lookFrom:"",full:true},
+  box:{style:"minimal",useGrad:false,fill1:"#0b1220",fill2:"#1b2c4a",gradAngle:105,opacity:0,radius:0,padX:0,padY:0,shadow:false,blur:0,border:false,borderColor:"#c9a24b",borderW:2,accent:false,accentColor:"#c9a24b",accentW:6,accentSide:"left",align:"left",valign:"center",mediaSrc:"",mediaType:"",mediaLocal:"",mediaFit:"cover",mediaZoom:1,mediaX:50,mediaY:50,mediaOpacity:1,scrim:0,scrimColor:"#000000",bevel:false,bevelDepth:4,shape:"rect",shadowBlur:46,shadowY:16,shadowAlpha:.45,shadowColor:"#000000"},
+  anim:{in:"fade",out:"fade",durIn:400,durOut:400,easing:"cubic-bezier(.22,.61,.36,1)",angle:0,dist:80,delay:0},loop:{type:"none",speed:6,intensity:8,dir:"left",angle:0,colorMode:"accent",color:"#ffb02e",color2:"#3aa0ff",size:18},
+  text:{font:"'Oswald','Arial Narrow',sans-serif",size:46,weight:"600",color:"#ffffff",letter:0,lh:1.18,upper:false,italic:false,maxLines:0}};
+const pxObj=(o)=>!!o&&typeof o==="object"&&!Array.isArray(o);
+function pxLess(o,d){ if(!pxObj(o)||"$" in o) return o; const r={$:1}, no=[]; for(const k in d) if(!(k in o)) no.push(k); if(no.length) r.$no=no; for(const k in o) if(!(k in d)||JSON.stringify(o[k])!==JSON.stringify(d[k])) r[k]=o[k]; return r; }
+function pxMore(o,d){ if(!pxObj(o)||o.$!==1) return o; const r=Object.assign(JSON.parse(JSON.stringify(d)),o); (Array.isArray(o.$no)?o.$no:[]).forEach(k=>{ delete r[k]; }); delete r.$; delete r.$no; return r; }
+const pxEach=(e,f)=>{ const r=f(e,PX1.e); if(r===e&&!pxObj(e)) return e; ["box","anim","loop"].forEach(k=>{ if(r[k]) r[k]=f(r[k],PX1[k]); }); if(r.style&&r.style.text) r.style=Object.assign({},r.style,{text:f(r.style.text,PX1.text)}); return r; };
+function layerLess(e){ return e&&/^px/.test(e.id||"")&&!("$" in e)?pxEach(e,pxLess):e; }
+function layerMore(e){ return e&&e.$===1?pxEach(e,pxMore):e; }
+// the library as it is stored: a copy, with only those layers changed
+function showsLess(s){ return s&&Array.isArray(s.pres)?Object.assign({},s,{pres:s.pres.map(p=>(p.groups||[]).some(g=>(g.slides||[]).some(x=>(x.layers||[]).some(e=>e&&/^px/.test(e.id||""))))?Object.assign({},p,{groups:p.groups.map(g=>Object.assign({},g,{slides:g.slides.map(x=>x.layers?Object.assign({},x,{layers:x.layers.map(layerLess)}):x)}))}):p)}):s; }
+// the presentation, once the Media bin has the files: url(key) is where each one is, or nothing
+function pptxPres(r,name,url){
+  const groups=[]; let g=null;
+  r.slides.forEach(s=>{ const nm=s.sect>=0?r.sects[s.sect]:""; if(!g||g._s!==s.sect){ g={_s:s.sect,name:nm,slides:[]}; groups.push(g); }
+    const layers=s.layers.map(e=>{ const m=/^file:(.+)$/.exec((e.box&&e.box.mediaSrc)||""); if(!m) return e; const u=url(m[1]); return u?Object.assign({},e,{box:Object.assign({},e.box,{mediaSrc:u})}):null; }).filter(Boolean);
+    g.slides.push({text:s.text,notes:s.notes,off:s.off,layers:layers.length?layers:null}); });
+  return normPres({name,kind:"custom",groups}); }
+
+/* ---- songs, from the files other programs make ----
+   Each is turned into words with their headings and read by parseLyrics, the way pasted lyrics are.
+   songFile(name, text) resolves to what parseLyrics gives, or null when there are no words. */
+function songParts(o){      // {title, author, copyright, ccli, parts:[[heading, words]], order:[heading]}
+  const has=(h)=>o.parts.some(p=>p[0].toLowerCase()===String(h).toLowerCase()), order=(o.order||[]).filter(has), seen=new Set();
+  const block=([h,w])=>(h?"["+h+"]\n":"")+w.trim(), first=(h)=>{ const k=h.toLowerCase(), again=seen.has(k); seen.add(k); return again?"["+h+"]":o.parts.filter(p=>p[0].toLowerCase()===k).map(block).join("\n\n"); };
+  const r=parseLyrics(order.length?order.map(first).concat(o.parts.filter(p=>!seen.has(p[0].toLowerCase())).map(block)).join("\n\n"):o.parts.filter(p=>p[1].trim()).map(block).join("\n\n")); if(!r.groups.length) return null;
+  // parts the order leaves out are kept, only not played
+  if(order.length){ const by=new Map(r.groups.map(g=>[g.name.toLowerCase(),g.id])), ids=order.map(h=>by.get(titleCase(h).toLowerCase())).filter(Boolean); r.arrangement=ids.length===r.groups.length&&ids.every((id,i)=>id===r.groups[i].id)?null:ids.length?ids:r.arrangement; }
+  r.title=String(o.title||r.title||"").trim(); r.author=String(o.author||r.author||"").trim();
+  r.copyright=[o.copyright?(/^(\u00a9|\(c\)|copyright|public domain)/i.test(o.copyright)?"":"\u00a9 ")+o.copyright.trim():"",r.copyright,o.ccli?"CCLI Song # "+o.ccli:""].filter(Boolean).join("\n"); return r; }
+const songNames=(s,cut)=>String(s||"").split(cut).map(n=>{ const p=n.split(",").map(x=>x.trim()).filter(Boolean); return p.length===2?p[1]+" "+p[0]:n.trim(); }).filter(Boolean).join(", ");
+function songUsr(t){        // SongSelect's own file (.usr): Fields and Words, with /t between parts and /n between lines
+  const get=(k)=>{ const m=new RegExp("^"+k+"=(.*)$","mi").exec(t); return m?m[1].trim():""; }, id=/^\[S\s*A?(\d+)\]/mi.exec(t), w=get("Words").split("/t");
+  const parts=get("Fields").split("/t").map((f,i)=>{ let h=f.trim().replace(/^Vers(\s|$)/i,"Verse$1"), x=String(w[i]||"").replace(/\/n/g,"\n").replace(/ \| /g,"\n").trim(); const m=/^\(([^)\n]{2,30})\)\s*\n/.exec(x); if(m&&/^misc/i.test(h)){ h=titleCase(m[1]); x=x.slice(m[0].length); } return [h,x]; });
+  return songParts({title:get("Title"),author:songNames(get("Author"),/\s*[|\/]\s*/),copyright:get("Copyright").replace(/\s*\|\s*/g,", "),ccli:id?id[1]:"",parts}); }
+function songChordPro(t){   // {title: ...}, {start_of_chorus}, and chords in [brackets] among the words
+  const o={parts:[]}; let cur=["",""], n={}; const open=(h,times)=>{ if(cur[1].trim()||cur[0]){ o.parts.push(cur); for(let i=1;i<(cur[2]||1)&&cur[1].trim();i++) o.parts.push([cur[0],""]); } cur=[h,"",times||1]; };
+  let off=false; const bare=(l)=>l.replace(/\{[^{}]*\}/g,"").replace(/\[[^\]]{0,24}\]/g,"").replace(/\s{2,}/g," ").replace(/ +([,.;:!?])/g,"$1").trim();
+  t.replace(/\r\n?/g,"\n").split("\n").forEach(l=>{ if(/^\s*#/.test(l)) return; l=l.trim(); const m=/^\{\s*([\w-]+)\s*(?::([^]*))?\}$/.exec(l), b=m&&/^(?:(start|end)_of_|(so|eo))(tab|grid|abc|ly|svg|textblock|t|g)$/i.exec(m[1]);
+    // tabs, chord grids and music written in letters aren't words
+    if(b){ off=/^s/i.test(b[1]||b[2]); return; } if(off) return;
+    if(!m){ const own=/^\[[^\]]+\]$/.test(l), h=lyricSection(l); if(h&&(!own||SH_SECTION.test(h.name))){ open(titleCase(h.name),h.times); return; } const w=bare(l); if(w||!l.trim()) cur[1]+=w+"\n"; return; }
+    const k=m[1].toLowerCase(), v=(m[2]||"").replace(/^label\s*=\s*"?|"$/g,"").trim(), meta=k==="meta"?/^(\w+)\s+(.*)$/.exec(v):null, K=meta?meta[1].toLowerCase():k, V=meta?meta[2]:v;
+    if(K==="title"||K==="t") o.title=V; else if(/^(artist|composer|lyricist|author|st|subtitle)$/.test(K)){ if(V&&!(o.author||"").includes(V)) o.author=[o.author,V].filter(Boolean).join(", "); } else if(K==="copyright") o.copyright=V; else if(/^ccli(_?song)?(_?(number|no))?$/.test(K)) o.ccli=V.replace(/\D/g,"");
+    else if(/^(start_of_(verse|chorus|bridge)|so[vcb])$/.test(K)){ const w=/v$|verse$/.test(K)?"Verse":/b$|bridge$/.test(K)?"Bridge":"Chorus"; n[w]=(n[w]||0)+1; open(V&&/[a-z]/i.test(V)?titleCase(V):V?w+" "+V:w==="Verse"||n[w]>1?w+" "+n[w]:w); }
+    else if(/^(end_of_\w+|eo[vcb])$/.test(K)) open(""); else if(K==="chorus"){ const c=o.parts.concat([cur]).filter(p=>/^chorus/i.test(p[0])).pop(); if(c){ open(""); o.parts.push([c[0],""]); } }
+    else if(/^(c|comment|comment_italic|ci|comment_box|cb)$/.test(K)&&lyricHeading(V)) open(titleCase(lyricHeading(V))); });
+  open(""); const played=o.parts.filter(p=>p[0]||p[1].trim()); o.parts=played.filter(p=>p[1].trim()); if(played.some(p=>!p[1].trim())) o.order=played.map(p=>p[0]).filter(Boolean); return songParts(o); }
+function songXml(d){        // OpenLyrics and OpenSong
+  const s=d.documentElement; if(!s||s.localName!=="song") return null; const tx=(n)=>n?String(n.textContent||"").trim():"", NM={v:"Verse",c:"Chorus",b:"Bridge",p:"Pre-Chorus",t:"Tag",i:"Intro",e:"Ending",o:"Other"};
+  const long=(k)=>{ const m=/^([a-z])\s*(\d*)([a-z]?)$/i.exec(k); return m&&NM[m[1].toLowerCase()]?NM[m[1].toLowerCase()]+(m[2]?" "+m[2]:"")+(m[3]||""):titleCase(k); }, pr=xKid(s,"properties");
+  if(pr){ const words=(n)=>{ let out=""; n.childNodes.forEach(c=>{ if(c.nodeType===3) out+=c.nodeValue.replace(/\s+/g," "); else if(c.localName==="br") out+="\n"; else if(c.localName!=="comment") out+=words(c); }); return out; };
+    return songParts({title:tx(xKid(pr,"titles","title")),author:xKids(xKid(pr,"authors"),"author").map(tx).filter(Boolean).join(", "),copyright:tx(xKid(pr,"copyright")),ccli:tx(xKid(pr,"ccliNo")).replace(/\D/g,""),order:tx(xKid(pr,"verseOrder")).split(/\s+/).filter(Boolean).map(long),
+      parts:xKids(xKid(s,"lyrics"),"verse").map(v=>[long(xAtt(v,"name")||""),xKids(v,"lines").map(l=>words(l).split("\n").map(x=>x.trim()).join("\n").trim()).join("\n\n")])}); }
+  // OpenSong: under a [V] with no number, each line starts with the number of the verse it belongs to, and the verses' first lines come first
+  if(!xKid(s,"lyrics")) return null; const parts=[]; let cur=["",""], many=null; const tidy=(l)=>/^\s*\|\|?\s*$|^---/.test(l)?"":l.replace(/_/g,"").replace(/\|\|?/g,"\n").trim();
+  const end=()=>{ if(many&&many.size) [...many].sort((a,b)=>a[0]-b[0]).forEach(([k,w])=>{ if(w.trim()) parts.push([k?cur[0]+" "+k:cur[0],w]); }); else if(cur[1].trim()) parts.push(cur); };
+  tx(xKid(s,"lyrics")).replace(/\r\n?/g,"\n").split("\n").forEach(l=>{ const m=/^\s*\[([^\]]+)\]\s*$/.exec(l); if(m){ end(); cur=[long(m[1].trim()),""]; many=/^[a-z]$/i.test(m[1].trim())?new Map():null; } else if(!/^[.;]/.test(l)){ const d=many&&/^(\d)(.*)$/.exec(l); if(d) many.set(+d[1],(many.get(+d[1])||"")+tidy(d[2])+"\n"); else if(many&&many.size) [...many.keys()].forEach(k=>many.set(k,many.get(k)+tidy(l)+"\n")); else cur[1]+=tidy(l)+"\n"; } }); end();
+  return songParts({title:tx(xKid(s,"title")),author:tx(xKid(s,"author")),copyright:tx(xKid(s,"copyright")),ccli:tx(xKid(s,"ccli")).replace(/\D/g,""),order:tx(xKid(s,"presentation")).split(/\s+/).filter(Boolean).map(long),parts}); }
+function songFile(name,t){ if(/^\s*\[File\]/i.test(t)&&/^Words=/mi.test(t)) return songUsr(t);
+  if(/^\ufeff?\s*<(\?xml|song|!doctype|html)/i.test(t)){ const d=xmlOf(t); return d?songXml(d):null; }
+  if(/\.(cho|crd|chopro|chordpro|chord)$/i.test(name)||/^\s*\{\s*(t|title)\s*:/mi.test(t)) return songChordPro(t);
+  const r=parseLyrics(t); return r.groups.length?r:null; }
+// a Word file's words: a line for each paragraph
+async function docxText(file){ const z=await zipOpen(file), d=z.has("word/document.xml")?xmlOf(await z.text("word/document.xml")):null, b=xKid(d&&d.documentElement,"body"); if(!b) throw new Error("notdocx");
+  // a text box is kept twice (Choice, and Fallback for older programs), inside the paragraph it hangs on; words that were moved or taken out are still there too
+  const out=[], run=(n,p)=>xKids(n).forEach(x=>{ const W=/wordprocessingml/.test(x.namespaceURI||""), k=x.localName; if(k==="Fallback"||(W&&/^(moveFrom|del|pPr|rPr|sectPr)$/.test(k))) return;
+    if(W&&k==="p"){ const q={t:""}; out.push(q); run(x,q); return; } if(W&&p){ if(k==="t"){ p.t+=x.textContent; return; } if(k==="br"||k==="cr") p.t+="\n"; else if(k==="tab") p.t+=" "; } run(x,p); });
+  run(b,null); return out.map(p=>p.t).join("\n"); }
+function rtfText(t){ // the words of a .rtf: the groups that hold fonts, colors and pictures are passed over
+  let out="", i=0, uc=1; const st=[]; let skip=false; const dec=new TextDecoder("windows-1252"), WORD={par:"\n",line:"\n",sect:"\n",page:"\n",tab:" ",emdash:"\u2014",endash:"\u2013",lquote:"\u2018",rquote:"\u2019",ldblquote:"\u201c",rdblquote:"\u201d",bullet:"\u2022"};
+  while(i<t.length){ const c=t[i]; if(c==="{"){ st.push([skip,uc]); i++; continue; } if(c==="}"){ [skip,uc]=st.pop()||[false,1]; i++; continue; }
+    if(c!=="\\"){ if(!skip&&c!=="\r"&&c!=="\n") out+=c; i++; continue; } const m=/^\\([a-z]+)(-?\d+)? ?/i.exec(t.slice(i,i+40));
+    if(m){ i+=m[0].length; const w=m[1]; if(/^(fonttbl|colortbl|stylesheet|info|pict|header|footer|listtable|listoverridetable|generator|themedata|datastore|latentstyles)$/.test(w)) skip=true; else if(w==="uc") uc=+m[2]||0; else if(!skip&&w==="u"){ out+=String.fromCharCode((+m[2]+65536)%65536); for(let k=0;k<uc&&i<t.length;k++){ if(t[i]==="\\"&&t[i+1]==="'") i+=4; else if(!/[\\{}]/.test(t[i])) i++; } } else if(!skip&&WORD[w]) out+=WORD[w]; continue; }
+    const n=t[i+1]; if(n==="'"){ if(!skip) out+=dec.decode(new Uint8Array([parseInt(t.slice(i+2,i+4),16)||32])); i+=4; } else if(n==="*"){ skip=true; i+=2; } else { if(!skip) out+=n==="~"?" ":n==="\n"||n==="\r"?"\n":/[\\{}]/.test(n||"")?n:""; i+=2; } }
+  return out; }
 
 /* ---- one live slide, two sources ----
    ProPresenter's poller and the Shows section both hand slides to onSlide. The most recent
@@ -7996,8 +8376,9 @@ function refSpot(th,text){
   const size=Math.round(Math.max(26,t.size*.6)), rh=Math.round(size*1.35), gap=Math.round(t.size*.35);
   if(L.h-2*t.padY-rh-gap<Math.max(t.size*t.lh,3*40*t.lh)) return null;      // (40: the smallest themeElement goes)
   return {ref:m.ref,body:m.body,size,at:{x:L.x,y:L.y+(m.above?rh+gap:0),w:L.w,h:L.h-rh-gap},box:{x:L.x,y:m.above?L.y+t.padY:L.y+L.h-t.padY-rh,w:L.w,h:rh}}; }
-// a text layer set to Live can have a part of the slide: just the reference line, or the words without it (source.part)
-function wordsPart(t,part){ t=String(t||""); if(part!=="ref"&&part!=="body") return t; const m=bibRefLine(t); return m?(part==="ref"?m.ref:m.body):part==="ref"?"":t; }
+// a text layer set to Live can have a part of the slide (source.part): just the reference line, or the
+// words without it; the first n lines (a title), or the words after them
+function wordsPart(t,part,n){ t=String(t||""); if(part==="first"||part==="rest"){ const l=t.split("\n"), k=Math.max(1,Math.min(20,+n||1)); return (part==="first"?l.slice(0,k):l.slice(k)).join("\n"); } if(part!=="ref"&&part!=="body") return t; const m=bibRefLine(t); return m?(part==="ref"?m.ref:m.body):part==="ref"?"":t; }
 // layers of a slide's (or a prop's) own; a layer set to Live says the slide's words
 function ownLayers(out,layers,text,id,z){
   // in their own order, close together, where the slide's words (or the prop) would be
@@ -8008,7 +8389,7 @@ function ownLayers(out,layers,text,id,z){
     if(e.source&&e.source.kind==="live"){ e.source={kind:"manual"};
       const t=String(text||""), c=e.content=Object.assign({},e.content||{});
       if(text==null){}                        // no slide behind it: what the layer itself says
-      else if(e.type==="text"){ c.text=wordsPart(t,d.source.part); if(d.source.part==="ref"&&!c.text) return; }
+      else if(e.type==="text"){ c.text=wordsPart(t,d.source.part,d.source.n); if(d.source.part==="ref"&&!c.text) return; }
       else if(e.type==="reference"){ const sc=parseScripture(t)||{}; if(!sc.ref) return; c.ref=sc.ref; c.translation=sc.translation||""; }
       else if(e.type==="scripture"){ const sc=parseScripture(t)||{}; c.ref=sc.ref||""; c.body=sc.body||t; c.translation=sc.translation||""; }
       else if(e.type==="name"){ const ls=t.split("\n"); c.name=ls[0]||""; c.title=ls.slice(1).join("  \u00b7  "); } }
@@ -8068,10 +8449,11 @@ function showLayersFor(state,screen,src,cfg){
   if(src==="shows"&&state.slide&&!ann){
     const sl=state.slide;
     // a slide with a design of its own is its layers, as its thumbnail says: the theme gives it only a
-    // background, and where the look's lower thirds carry the words, its own copy of them stands back
+    // background, and where the look's lower thirds carry the words, its own copy of them stands back,
+    // and so does what only makes sense on a full screen (full: the rest of a PowerPoint slide)
     const own=Array.isArray(sl.layers)&&sl.layers.length>0;
     if(mode==="theme") themedSlide(out,own?Object.assign({},sl,{text:""}):sl,state,screen,"sh:",0,bg);
-    if(mode!=="off"&&own) ownLayers(out,mode==="feed"?sl.layers.filter(d=>!(d&&d.source&&d.source.kind==="live"&&/^(text|scripture|reference|name)$/.test(d.type))):sl.layers,sl.text,"sh:c:",0);
+    if(mode!=="off"&&own) ownLayers(out,mode==="feed"?sl.layers.filter(d=>!(d&&d.full)&&!(d&&d.source&&d.source.kind==="live"&&/^(text|scripture|reference|name)$/.test(d.type))):sl.layers,sl.text,"sh:c:",0);
   }
   if(ann){ const z=SH_TOP.ann, own=!!(ann.bg&&ann.bg.src);
     if(own) out.push(mediaElement("sh:a:bg:"+shHash(ann.bg.src),ann.bg,z-900,state.tx));
@@ -12871,6 +13253,7 @@ if(!isOutput){
     const matches=opts.some(o=>String(Array.isArray(o)?o[0]:o)===String(val));
     if(!matches&&val!=null&&String(val).charAt(0)==="@")
       s.append(el("option",{value:String(val),text:"Brand theme ("+val+")",selected:true}));
+    else if(!matches&&val&&/^(Font|Display font|Body font)$/.test(label)) s.append(el("option",{value:String(val),text:String(val).split(",")[0].replace(/['"]/g,"").slice(0,60),selected:true}));
     opts.forEach(o=>{const v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o; const op=el("option",{value:v,text:l}); if(String(v)===String(val))op.selected=true; s.append(op);});
     s.onchange=()=>onCh(s.value);
     if((ROW_PV||{})[label]) hoverPick(s,(v)=>String(v)===String(s.value)?null:()=>onCh(v));
@@ -12895,8 +13278,8 @@ if(!isOutput){
   const srcNames=(l)=>!shLayerEdit?l:l.map(([v])=>[v,v==="live"?"The slide's words":"Its own"]);
   function feedRow(d,onCh){ if(!d.source||d.source.kind!=="live") return null;
     if(shLayerEdit){ if(d.type!=="text"||shLayerEdit.prop) return null;
-      const r=rowSelect("Which words",d.source.part||"",[["","All of them"],["ref","Only the reference (John 3:16)"],["body","Without the reference"]],(v)=>{ if(v) d.source.part=v; else delete d.source.part; onCh(); });
-      r.title="On a Bible slide the verse and its reference can each have a layer of their own"; return r; }
+      const r=rowSelect("Which words",d.source.part||"",[["","All of them"],["first",d.source.n>1?"The first "+d.source.n+" lines (a title)":"The first line (a title)"],["rest",d.source.n>1?"After the first "+d.source.n+" lines":"After the first line"],["ref","Only the reference (John 3:16)"],["body","Without the reference"]],(v)=>{ if(v) d.source.part=v; else delete d.source.part; onCh(); });
+      r.title="A title and the words under it, or a verse and its reference, can each have a layer of their own"; return r; }
     const r=rowSelect("Fed by",d.source.feed||"auto",[["auto","Any live slide"],["pp","ProPresenter only"],["shows","Shows only"]],(v)=>{ d.source.feed=v; onCh(); });
     r.title="Where this layer's words come from: the slide on air from ProPresenter or from Shows (whichever went live last), or only one of them";
     return r; }
@@ -15995,6 +16378,15 @@ if(!isOutput){
       }
     });
   }
+  // one file into the store, with its size, its length and a small picture of it; resolves to its line for the list
+  async function binTake(body,ext,name,folder){
+    const r=await binApi("/bin/upload?ext="+ext,{method:"POST",body}), had=binIdx.items.find(x=>x.file===r.name); if(had) return had;
+    const meta=await binProbe(r.name); let thumb="";
+    if(meta.blob){ try{ thumb=(await binApi("/bin/upload?ext="+(meta.blob.type==="image/webp"?"webp":"png"),{method:"POST",body:meta.blob})).name; }catch(e){} }
+    if(binLocal){ binLocal.set(r.name,r.bytes); if(thumb) binLocal.set(thumb,meta.blob.size); }
+    const it={id:uid(),file:r.name,name:String(name||"Untitled").slice(0,120),kind:/\.(mp4|m4v|webm|mov)$/.test(r.name)?"video":"image",bytes:r.bytes,w:meta.w,h:meta.h,dur:Math.round(meta.dur*10)/10,alpha:meta.alpha,folder:folder||"",fav:false,added:Date.now(),thumb};
+    binIdx.items.push(it); binIdx=binClean(binIdx); return binIdx.items.find(x=>x.file===r.name)||it;
+  }
   async function binImport(files,folder){
     files=[...(files||[])];
     const sounds=files.filter(f=>!binExtFor(f)&&auExtFor(f)); if(sounds.length){ files=files.filter(f=>sounds.indexOf(f)<0); shAuImport(sounds,true); }      // a song dropped here goes where the sounds are
@@ -16913,7 +17305,7 @@ if(!isOutput){
   let shSaveT=null, shSaveWarned=false;
   function shSaveNow(){
     clearTimeout(shSaveT); shSaveT=null;
-    try{ localStorage.setItem(LS_SHOWS,JSON.stringify(shDoc)); if(localStorage.getItem(LS_SHOWSLATE)) localStorage.removeItem(LS_SHOWSLATE); shSaveWarned=false; return true; }
+    try{ localStorage.setItem(LS_SHOWS,JSON.stringify(showsLess(shDoc))); if(localStorage.getItem(LS_SHOWSLATE)) localStorage.removeItem(LS_SHOWSLATE); shSaveWarned=false; return true; }
     catch(e){
       try{ localStorage.setItem(LS_SHOWSLATE,"1"); }catch(x){}
       if(!shSaveWarned){ shSaveWarned=true;
@@ -17631,11 +18023,11 @@ if(!isOutput){
     t._undo=!!opt.undo;
     if(opt.undo) t.append(el("button",{type:"button",class:"btn tiny",text:"Undo",title:"Put it back ("+(KEY_MAC?"\u2318":"Ctrl+")+"Z)",onclick:()=>shUndo(false)}));
     if(opt.back) t.append(el("button",{type:"button",class:"btn tiny",text:"Put it back",title:"Every screen as it was",onclick:()=>{ t.remove(); opt.back(); }}));
-    if(opt.act) t.append(el("button",{type:"button",class:"btn tiny",text:opt.act[0],title:opt.act[1]||"",onclick:()=>{ t.remove(); opt.act[2](); }}));
+    (opt.act?[opt.act]:[]).concat(opt.acts||[]).forEach(a=>t.append(el("button",{type:"button",class:"btn tiny",text:a[0],title:a[1]||"",onclick:()=>{ if(!a[3]) t.remove(); a[2](); }})));
     if(opt.screens) t.append(el("button",{type:"button",class:"btn tiny",text:"Screens\u2026",title:"What each screen shows",onclick:()=>{ t.remove(); shScreensDialog(); }}));
     t.append(el("button",{type:"button",class:"sh-tx",title:"Close this message","aria-label":"Close this message",text:"\u00d7",onclick:()=>t.remove()}));
     mid.append(t);
-    clearTimeout(shToastT); shToastT=setTimeout(()=>t.remove(),opt.warn?12000:opt.undo?9000:5000);
+    clearTimeout(shToastT); if(!opt.stay) shToastT=setTimeout(()=>t.remove(),opt.warn?12000:opt.undo?9000:5000);
   }
 
   /* ---- the view ---- */
@@ -17731,7 +18123,7 @@ if(!isOutput){
     if(b.mediaSrc&&!(lite&&b.mediaSrc.length>300000)&&!/^input:/.test(b.mediaSrc)&&!isVideoSrc(b.mediaSrc,b.mediaType)) n.style.background=shCssUrl(b.mediaSrc)+" center/cover";
     else if(b.style&&b.style!=="minimal") n.style.background=hexA(b.fill1||"#000",b.opacity==null?1:b.opacity);
     const live=d.source&&d.source.kind==="live";
-    let w=live?(d.type==="text"&&d.source.part?wordsPart(text,d.source.part):text):(c.text||c.body||c.name||c.title||""); if(w&&hasShowTok(w)) w=showTokens(w,shTmOut(),Date.now());
+    let w=live?(d.type==="text"&&d.source.part?wordsPart(text,d.source.part,d.source.n):text):(c.text||c.body||c.name||c.title||""); if(w&&hasShowTok(w)) w=showTokens(w,shTmOut(),Date.now());
     const st=(d.style&&(d.style.text||d.style.body||d.style.name))||{};
     if(d.type==="text"&&!lite){ const px=+b.padX||0, py=+b.padY||0, cw=st.upper?.66:.52, W=Math.max(60,L.w-2*px), H=Math.max(30,L.h-2*py), ls=String(w||"").split("\n").map(x=>x.length), lh=+st.lh||1.2; let size=+st.size||48;
       for(;size>14;size-=2){ const per=Math.max(1,Math.floor(W/(size*cw+(+st.letter||0)))); if(ls.reduce((k,l)=>k+Math.max(1,Math.ceil(l/per)),0)*size*lh<=H*1.04) break; }
@@ -18267,7 +18659,8 @@ if(!isOutput){
         const p=shAddPres(shNewPres(k)); shSelect(p.groups[0].slides[0].id); shRenameAsk(p); }})),
       ["-",{label:"Bible passage\u2026",title:"Look up a verse or a passage",disabled:!SERVED,run:()=>shBibToggle(true)},
        {label:"Paste lyrics\u2026",title:"Paste a song's words: a blank line starts a slide, [Chorus] or Chorus: starts a group",run:()=>shLyricsDialog()},
-       {label:"Import text files\u2026",title:"One presentation per .txt file, read the same way as pasted lyrics",run:()=>shImportTxt()},
+       {label:"Import files\u2026",title:"PowerPoint, SongSelect, ChordPro, Word and text files: one presentation for each",run:()=>shPickFiles(SH_FILES,(l)=>shImportFiles(l))},
+       {label:"Pictures as slides\u2026",title:SERVED?"One slide for each picture: slides saved as pictures from PowerPoint, Keynote or Canva":"Pictures need the app",disabled:!SERVED,run:()=>shPickFiles("image/*",(l)=>shPicSlides(l))},
        {label:"Import from ProPresenter\u2026",title:"Bring in libraries, playlists, themes and messages from ProPresenter, choosing what to bring",run:()=>shPPImportDialog()},
        "-",{label:"New folder\u2026",title:"A folder in the library",run:()=>shNewFolder("library")},
        {label:"Themes\u2026",title:"The looks a full-screen slide is drawn in",run:()=>shThemesDialog()}]);
@@ -18457,7 +18850,8 @@ if(!isOutput){
     const push=(it)=>{ const x=shItem(it); shEdit(()=>{ l.items.push(x); }); shLists(); if(shUI.mid===l.id) shSecInto(x.id); };
     return [{label:"From the library\u2026",title:"Pick a presentation you already have",run:()=>shPickPres("Add to "+l.name).then(p=>{ if(p) push({ref:p.id}); })},
       {label:"Bible passage\u2026",title:SERVED?"Look it up, then add it to this playlist":"The Bible needs the app",disabled:!SERVED,run:()=>{ shUI.tab="playlists"; shUI.list=l.id; shBibToggle(true); shRender(); }},
-      {label:"New presentation",title:"Made here, kept in the library too",sub:SH_KINDS.map(([k,t])=>({label:t,run:()=>{ const p=shAddPres(shNewPres(k),null,l.id); shRenameAsk(p); }})).concat(["-",{label:"Paste lyrics\u2026",title:"Paste a song's words: a blank line starts a slide",run:()=>shLyricsDialog(null,l.id)}])},"-",
+      {label:"New presentation",title:"Made here, kept in the library too",sub:SH_KINDS.map(([k,t])=>({label:t,run:()=>{ const p=shAddPres(shNewPres(k),null,l.id); shRenameAsk(p); }})).concat(["-",{label:"Paste lyrics\u2026",title:"Paste a song's words: a blank line starts a slide",run:()=>shLyricsDialog(null,l.id)}])},
+      {label:"Import files\u2026",title:"PowerPoint, SongSelect, ChordPro, Word and text files: kept in the library, and added here",run:()=>shPickFiles(SH_FILES,(f)=>shImportFiles(f,l.id))},"-",
       {label:"Header\u2026",title:"A colored title that marks a part of the service",run:()=>askText("Header","Worship","Add").then(n=>{ if(n) push({kind:"header",name:n.slice(0,160),color:"#2E7CF6"}); })},
       {label:"Media from the bin\u2026",title:SERVED?"A picture or video put up as the background when its turn comes":"The Media bin needs the app",disabled:!SERVED,run:()=>openMediaBin({pick:(src,meta)=>push({kind:"media",name:String((meta&&meta.name)||"Media").slice(0,160),media:{src,type:meta&&meta.kind==="video"?"video":"image",name:meta&&meta.name}})})},
       {label:"Placeholder\u2026",title:"A gap to fill in later",run:()=>askText("Placeholder","Special song","Add").then(n=>{ if(n) push({kind:"placeholder",name:n.slice(0,160)}); })}];
@@ -18637,6 +19031,7 @@ if(!isOutput){
     else if(!list.length){ const any=shDoc.pres.length;
       box.append(shStart(any?"Open a presentation":"Start with a song",any?"Pick one on the left, or a playlist to see the whole service. Click a slide to put it on air, then use the arrow keys or Space to move through them.":"Paste the words and they become slides. Or bring your whole library over from ProPresenter; you choose what comes.",
         [["Paste lyrics","Paste a song's words: each stanza becomes a slide",()=>shLyricsDialog(),"primary"],["Import from ProPresenter","Choose what to bring in from ProPresenter",()=>shPPImportDialog()],
+         ["Import files","PowerPoint, SongSelect, ChordPro, Word and text files. You can also drop them here.",()=>shPickFiles(SH_FILES,(f)=>shImportFiles(f))],
          ["Blank presentation","A song, scripture, quote, announcement or custom slides, from nothing",(e)=>shMenuAt(e.currentTarget,shNewMenu().slice(0,1+SH_KINDS.length))]])); }
     shFit(); box.scrollTop=top;
     shPaintSel(); shPaintLive();
@@ -19741,18 +20136,88 @@ if(!isOutput){
         else { const p=normPres(Object.assign({name:nm.value.trim()||shLyricName(r)||"Untitled song",kind:kind.value},L)); p.updated=Date.now(); shAddPres(p,null,list); } },"primary"]],{wide:true,note:"Nothing changes until you press "+(into?"Replace":"Make")+"."});
     paint(); setTimeout(()=>ta.focus(),0);
   }
-  function shImportTxt(){
-    const fi=el("input",{type:"file",multiple:"",accept:".txt,text/plain",style:"display:none"});
-    fi.onchange=()=>{ const fs=[...(fi.files||[])]; fi.remove(); let n=0;
-      Promise.all(fs.map(f=>f.text().then(t=>({name:f.name.replace(/\.[^.]+$/,""),t})).catch(()=>null))).then(rs=>{
-        const made=[];
-        rs.filter(Boolean).forEach(({name,t})=>{ const r=parseLyrics(t); if(!r.groups.length) return;
-          const p=normPres(Object.assign({name:r.title||name,kind:"song"},shFromLyrics(r))); p.updated=Date.now(); made.push(p); n++; });
-        if(!made.length){ shToast("No words were found in "+(fs.length===1?"that file":"those files")+".",{warn:true}); return; }
-        shEdit(()=>{ shDoc.pres.push(...made); }); shOpen(made[0].id); shToast("Imported "+shN(n,"presentation")+(n<fs.length?"; "+shN(fs.length-n,"file")+" had no words in "+(fs.length-n===1?"it":"them"):"")+".",{undo:true}); });
-    };
-    document.body.append(fi); fi.click();
-  }
+  /* ---- files brought in: PowerPoint, songs, Word, text ----
+     Picked from a menu or dropped anywhere on Shows. Each becomes a presentation, all of them in
+     one step of Undo. What couldn't be brought in is listed under the message. */
+  const SH_FILES=".pptx,.pptm,.ppsx,.potx,.ppt,.pps,.key,.odp,.pdf,.docx,.doc,.rtf,.txt,.usr,.cho,.crd,.chopro,.chordpro,.xml,.pro,.pro6,text/plain";
+  const SH_CANT=[[/\.(ppt|pps|pot)$/i,"it is an old PowerPoint file. Open it in PowerPoint and save it as .pptx."],[/\.key$/i,"it is a Keynote file. In Keynote, export it to PowerPoint, then bring that in."],[/\.odp$/i,"save it as a PowerPoint file (.pptx) first."],[/\.doc$/i,"it is an old Word file. Save it as .docx, or paste the words."],
+    [/\.pdf$/i,"save its pages as pictures, then press + beside Library and choose Pictures as slides."],[/\.pro\d?x?$/i,"it is a ProPresenter file. Open ProPresenter, then press + beside Library and choose Import from ProPresenter."]];
+  const shIsPic=(f)=>/\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i.test(String(f.name||""))||/^image\//.test(String(f.type||""));
+  const shBareName=(f)=>String(f.name||"").replace(/\.[^.]+$/,"").replace(/_+/g," ").trim().slice(0,160)||"Untitled";
+  function shPickFiles(accept,go){ const fi=el("input",{type:"file",multiple:"",accept,id:"shFiles",style:"display:none"}); fi.onchange=()=>{ const l=[...(fi.files||[])]; fi.remove(); if(l.length) go(l); }; const old=$("shFiles"); if(old) old.remove(); document.body.append(fi); fi.click(); }
+  // a small box that says how far it is, with a way out; it only comes up when the work takes a moment
+  function shBusy(title){ let dlg=null, last="", line=null; const o={stop:false,say:(t)=>{ last=t; if(line) line.textContent=t; },done:()=>{ clearTimeout(T); if(dlg) dlg.close(); }}, T=setTimeout(()=>{ line=el("p",{class:"sh-busy",role:"status",text:last||"Reading\u2026"}); dlg=shDialog(title,[line],[["Cancel",()=>{ o.stop=true; dlg.close(); },"","Stop: nothing is added to the library"]],{onClose:()=>{ o.stop=true; }}); },250); return o; }
+  const shBinShow=()=>{ saveBin(); if(binWin) binWin.render(); showsBin(); binSyncSoon(); };
+  // what one import puts in the Media bin, so that stopping it takes out those and nothing else
+  function shBag(){ const its=new Set(), fds=new Set(); return {
+    folder:(name,parent)=>{ const n=binIdx.folders.length, f=binFolderIn(name,parent); if(binIdx.folders.length>n) fds.add(f.id); return f.id; },
+    take:async(b,ext,name,fold)=>{ const was=new Set(binIdx.items.map(x=>x.id)), it=await binTake(b,ext,name,fold); if(!was.has(it.id)) its.add(it.id); return it; },
+    undo:()=>{ if(!its.size&&!fds.size) return; binIdx.items=binIdx.items.filter(x=>!its.has(x.id)); for(let more=true;more;){ const n=binIdx.folders.length; binIdx.folders=binIdx.folders.filter(f=>!fds.has(f.id)||binIdx.items.some(x=>x.folder===f.id)||binIdx.folders.some(g=>g.parent===f.id)); more=binIdx.folders.length<n; } shBinShow(); } }; }
+  async function shImportFiles(files,list){
+    if(!files.length) return []; const pics=files.filter(shIsPic); if(pics.length===files.length) return shPicSlides(pics,list);
+    const made=[], no=[], left=[], bag=shBag(), busy=shBusy(files.length===1?"Importing \u201c"+shCut(shBareName(files[0]),50)+"\u201d":"Importing "+files.length+" files");
+    for(const f of files){ if(busy.stop) break; const nm=String(f.name||""), cant=SH_CANT.find(c=>c[0].test(nm)), say=(why)=>no.push([nm,why]);
+      if(shIsPic(f)) say("bring pictures in on their own: press + beside Library and choose Pictures as slides."); else if(cant) say(cant[1]);
+      else if(/\.(pptx|pptm|ppsx|ppsm|potx)$/i.test(nm)||/presentationml/.test(f.type||"")){
+        if(!SERVED){ say("PowerPoint files need the app."); continue; }
+        try{ const d=await shDeck(f,busy,bag); if(d){ made.push(d.p); d.left.forEach(x=>left.push([files.length>1?d.p.name:"",x[0],x[1]])); } }
+        catch(e){ say(/^(zip|notpptx)$/.test((e&&e.message)||"")?"it couldn't be opened as a PowerPoint file. If it has a password, take that off in PowerPoint first.":"it couldn't be read."); } }
+      else { try{ let r=null; if(/\.docx$/i.test(nm)) r=parseLyrics(await docxText(f)); else { const u8=new Uint8Array(await f.arrayBuffer()), t=textOf(u8); if(/\u0000/.test(t.slice(0,4000))){ say("it isn't a kind of file that has words in it."); continue; } r=/^\s*\{\\rtf/.test(t)?parseLyrics(rtfText(t)):songFile(nm,t); }
+          if(!r||!r.groups.length){ say("no words were found in it."); continue; }
+          made.push(normPres(Object.assign({name:r.title||shBareName(f),kind:"song"},shFromLyrics(r)))); }
+        catch(e){ say("it couldn't be read."); } } }
+    busy.done(); if(busy.stop){ bag.undo(); shToast("The import was stopped, and nothing was added."); return []; }
+    return shImported(made,no,left,list,bag); }
+  // into the library (and a playlist), then what came and what didn't
+  function shImported(made,no,left,list,bag){
+    if(!made.length){ shToast(no.length===1?"\u201c"+shCut(no[0][0],60)+"\u201d wasn't imported: "+no[0][1]:"None of the "+no.length+" files could be imported.",{warn:true,...(no.length>1?{stay:true,act:["See why","What was wrong with each file",()=>shLeftDialog(no,[]),true]}:{})}); return made; }
+    const l=list?shList(list):null, at=!l&&shUI.tab!=="playlists"&&shUI.folder!=="*"?shUI.folder:"", its=[], names=new Set(shDoc.pres.map(p=>p.name.toLowerCase())); made.forEach(p=>{ const n=p.name; for(let i=2;names.has(p.name.toLowerCase());i++) p.name=n+" "+i; names.add(p.name.toLowerCase()); p.updated=Date.now(); p.folder=at; if(l) its.push(shItem({ref:p.id})); });
+    shEdit(()=>{ shDoc.pres.push(...made); if(l) l.items.push(...its); });
+    if(!shSaveNow()){ shUndo(false); bag.undo(); shToast("There is no room on this computer to keep "+(made.length===1?"it":"them")+", so nothing was added. Deleting presentations or saved looks you no longer use makes room.",{warn:true}); return []; }
+    const open=()=>shOpen(made[0].id,l?{list:l.id,item:its[0].id}:null), wait=!!shLive.slide&&showsOwnsAir(); if(wait) shRender(); else open();
+    const some=no.length+left.length; shToast("Imported "+(made.length===1?"\u201c"+shCut(made[0].name,60)+"\u201d: "+shN(shSlideCount(made[0]),"slide"):shN(made.length,"presentation"))+"."+(no.length?" "+shN(no.length,"file")+" couldn't be.":"")+(left.length?" Some things on the slides didn't come.":""),{undo:true,stay:!!some,acts:(wait?[["Open","Show "+(made.length===1?"it":"the first of them")+" here. What is on air stays.",open,!!some]]:[]).concat(some?[["See what","What didn't come across, and what to do about it",()=>shLeftDialog(no,left),true]]:[])});
+    return made; }
+  function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{ const k=(p?"\u201c"+p+"\u201d, ":"")+(n?(p?"slide ":"Slide ")+n:p?"all slides":"All slides"); by.set(k,(by.get(k)||[]).concat(what)); });
+    const up=(t)=>t[0].toUpperCase()+t.slice(1), rows=no.map(([n,why])=>[n,up(why)]).concat([...by].map(([k,w])=>[k,up(w.join("; "))+"."])), dlg=shDialog("What didn't come across",[el("div",{class:"sh-left"},rows.map(([a,b])=>el("p",null,[el("b",{text:a}),el("span",{text:b})]))),
+      left.length?el("p",{class:"hint",text:"To have one of these after all: in PowerPoint, save that slide as a picture (File, Export or Save As, PNG), then add it to the slide with Edit, Picture."}):null].filter(Boolean),[["Done",()=>dlg.close(),"primary"]]); }
+  const shSvgUrl=(s)=>"data:image/svg+xml,"+s.replace(/[%#<>"'\s]/g,c=>c==='"'?"'":c==="'"?"%27":/\s/.test(c)?" ":"%"+c.charCodeAt(0).toString(16).toUpperCase());
+  // a PowerPoint: read, its pictures into the Media bin (a folder of its own there), then the presentation
+  async function shDeck(f,busy,bag){
+    const r=await pptxRead(f,(i,n)=>busy.say("Reading slide "+i+" of "+n),()=>busy.stop); if(!r) return null; const name=shBareName(f), at=new Map(), left=r.missed.map(m=>[m.n,m.what]); let fold="";
+    const used=r.files; if(used.some(x=>!x.svg||x.svg.length>=4000)) fold=bag.folder(name,bag.folder("PowerPoint",""));
+    for(let i=0;i<used.length;i++){ if(busy.stop) return null; const x=used[i]; busy.say("Adding "+(x.kind==="video"?"a video":"pictures")+": "+(i+1)+" of "+used.length);
+      try{ let b, ext; if(x.svg&&x.svg.length<4000){ at.set(x.key,shSvgUrl(x.svg)); continue; } if(x.svg){ b=new Blob([x.svg],{type:"image/svg+xml"}); ext="svg"; } else { ext=x.path.split(".").pop().toLowerCase().replace("jpeg","jpg"); b=await r.blob(x.path,x.kind==="image"); if(x.kind==="image"&&(x.tile||x.crop||x.rot||x.fh||x.fv||ext==="bmp")){ const c=await (x.tile?shPicTile:shPicTurn)(b,x,ext).catch(()=>null); if(c){ b=c.b; ext=c.ext; } else if(ext==="bmp") throw new Error("bmp"); } }
+        at.set(x.key,"/bin/"+(await bag.take(b,ext,x.name,fold)).file); }
+      catch(e){ r.slides.filter(s=>s.layers.some(l=>l.box&&l.box.mediaSrc==="file:"+x.key)).slice(0,1).forEach(s=>left.push([s.n,(x.kind==="video"?"a video":"a picture")+" that couldn't be added to the Media bin"])); } }
+    if(busy.stop) return null; if(fold) shBinShow();
+    if(r.mixed) left.push([0,"more than one size, color or font inside a box ("+shN(r.mixed,"slide")+"): each box has the look most of its letters have"]);
+    if(r.moving) left.push([0,"animations ("+shN(r.moving,"slide")+"): everything on those slides is shown at once"]);
+    const p=pptxPres(r,name,(k)=>at.get(k)); if(!p.groups.length) throw new Error("notpptx"); return {p,left:left.sort((a,b)=>(a[0]||1e9)-(b[0]||1e9))}; }
+  // a picture cut, turned or mirrored the way it was on its slide
+  async function shPicTurn(b,x,ext){ const im=await createImageBitmap(b), c=x.crop||[0,0,0,0], sw=Math.max(1,im.width*(1-c[0]-c[2])), sh=Math.max(1,im.height*(1-c[1]-c[3])), turn=!!(x.rot||x.fh||x.fv), h0=turn&&x.ar?sw/x.ar:sh, a=(x.rot||0)*Math.PI/180, C=Math.abs(Math.cos(a)), N=Math.abs(Math.sin(a)), W=sw*C+h0*N, H=sw*N+h0*C, z=Math.min(1,3840/W,2160/H);
+    const cv=document.createElement("canvas"); cv.width=Math.max(1,Math.round(W*z)); cv.height=Math.max(1,Math.round(H*z)); const g=cv.getContext("2d"); g.translate(cv.width/2,cv.height/2); g.scale(z,z); g.rotate(a); g.scale(x.fh?-1:1,x.fv?-1:1); g.drawImage(im,im.width*c[0],im.height*c[1],sw,sh,-sw/2,-h0/2,sw,h0);
+    const jpg=ext==="jpg"&&(x.rot||0)%90===0&&!c.some(v=>v<-.001), o=await new Promise(r=>cv.toBlob(r,jpg?"image/jpeg":"image/png",.92)); return o?{b:o,ext:jpg?"jpg":"png"}:null; }
+  // a small picture repeated over the whole of its box
+  async function shPicTile(b,x,ext){ const im=await createImageBitmap(b), t=x.tile, dpi=await shPicDpi(b), fx=/x/.test(t.flip)?2:1, fy=/y/.test(t.flip)?2:1, one=document.createElement("canvas"); one.width=im.width*fx; one.height=im.height*fy; const o=one.getContext("2d");
+    for(let i=0;i<fx;i++) for(let j=0;j<fy;j++){ o.setTransform(i?-1:1,0,0,j?-1:1,i?one.width:0,j?one.height:0); o.drawImage(im,0,0); }
+    const cv=document.createElement("canvas"); cv.width=Math.min(1920,Math.max(1,t.w)); cv.height=Math.min(1080,Math.max(1,t.h)); const z=cv.width/Math.max(1,t.w), sx=Math.max(.02,t.px*96/dpi*t.sx)*z, sy=Math.max(.02,t.px*96/dpi*t.sy)*z, g=cv.getContext("2d"), p=g.createPattern(one,"repeat");
+    const at=(q,all,len)=>q==="end"?all-len:q==="mid"?(all-len)/2:0, h=/l$/.test(t.al)?"":/r$/.test(t.al)?"end":"mid", v=/^t/.test(t.al)?"":/^b/.test(t.al)?"end":"mid";
+    p.setTransform(new DOMMatrix([sx,0,0,sy,at(h,cv.width,im.width*sx)+t.x*z,at(v,cv.height,im.height*sy)+t.y*z])); g.fillStyle=p; g.fillRect(0,0,cv.width,cv.height);
+    const jpg=ext==="jpg", r=await new Promise(done=>cv.toBlob(done,jpg?"image/jpeg":"image/png",.92)); return r?{b:r,ext:jpg?"jpg":"png"}:null; }
+  // how many of a picture's pixels make an inch, as its file says (PNG pHYs, JPEG JFIF)
+  async function shPicDpi(b){ try{ const d=new DataView(await b.slice(0,4096).arrayBuffer()); if(d.getUint32(0)===0x89504e47){ for(let i=8;i+20<d.byteLength;){ const n=d.getUint32(i), k=d.getUint32(i+4); if(k===0x70485973) return d.getUint8(i+16)===1?Math.round(d.getUint32(i+8)*.0254)||96:96; if(k===0x49444154) break; i+=12+n; } }
+      else if(d.getUint16(0)===0xffd8&&d.getUint16(2)===0xffe0&&d.getUint32(6)===0x4a464946){ const u=d.getUint8(13), n=d.getUint16(14); if(n>1&&u===1) return n; if(n>1&&u===2) return Math.round(n*2.54); } }catch(e){} return 96; }
+  // one slide for each picture, in the order of their names (Slide2 before Slide10)
+  async function shPicSlides(files,list){ if(!SERVED){ shToast("Pictures need the app.",{warn:true}); return []; }
+    const l=files.filter(shIsPic).sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{numeric:true})), busy=shBusy("Adding "+shN(l.length,"picture")), slides=[], no=[], bag=shBag(), fold=l.length?bag.folder("Slides",""):"";
+    for(let i=0;i<l.length&&!busy.stop;i++){ busy.say("Picture "+(i+1)+" of "+l.length); try{ let b=l[i], ext=binExtFor(b); if(!ext){ const c=await shPicTurn(b,{},""); if(!c) throw 0; b=c.b; ext=c.ext; } const it=await bag.take(b,ext,shBareName(l[i]),fold), e=mediaElement("px"+shHash(it.file),{src:"/bin/"+it.file,type:"image",fit:"contain"},0,null); e.name="Picture"; e.clearImmune=false; e.full=true; slides.push({text:"",label:shBareName(l[i]),layers:[e]}); }catch(e){ no.push([l[i].name,"it couldn't be read as a picture."]); } }
+    busy.done(); if(busy.stop){ bag.undo(); shToast("The import was stopped, and nothing was added."); return []; } shBinShow();
+    const made=slides.length?[normPres({name:slides.length===1?slides[0].label:"Pictures",kind:"custom",groups:[{name:"",slides}]})]:[]; const out=shImported(made,no,[],list,bag); if(out.length&&slides.length>1) shRenameAsk(out[0]); return out; }
+  // files dropped anywhere on Shows that isn't a place for something else (the Media drawer, Audio)
+  if(shRoot){ const files=(e)=>!shDrag&&!!e.dataTransfer&&[...(e.dataTransfer.types||[])].indexOf("Files")>=0; let T=0; const off=()=>{ clearTimeout(T); shRoot.classList.remove("filedrop"); };
+    shRoot.addEventListener("dragover",(e)=>{ if(!files(e)||e.defaultPrevented) return; e.preventDefault(); shRoot.classList.add("filedrop"); clearTimeout(T); T=setTimeout(off,300); });
+    shRoot.addEventListener("drop",(e)=>{ off(); if(!files(e)||e.defaultPrevented) return; e.preventDefault(); const l=[...(e.dataTransfer.files||[])]; if(!l.length) return; const av=l.filter(f=>!shIsPic(f)&&(binExtFor(f)||auExtFor(f))), rest=l.filter(f=>av.indexOf(f)<0); const to=shUI.tab==="playlists"&&shUI.mid?shUI.mid:"";
+      (av.length?binImport(av,shBinFolder()).then(showsBin,()=>{}):Promise.resolve()).then(()=>{ if(rest.length) shImportFiles(rest,to); }); }); }      // the presentations' message last: it may have a list to read
   function shPresText(p){
     const out=[]; showSeq(p).forEach((e)=>{ if(e.si===0){ if(out.length) out.push(""); if(e.g.name) out.push("["+e.g.name+"]"); } else out.push(""); out.push(e.s.text); });
     if(p.copyright) out.push("",p.copyright);

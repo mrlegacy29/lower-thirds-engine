@@ -463,7 +463,7 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
   at once.
 - **Library and Playlists** (left): folders and playlists on top, what is in the chosen one
   under them, and a search box at the foot. **+** makes a new presentation, turns pasted
-  lyrics into slides, or brings presentations, playlists and themes over from ProPresenter
+  lyrics into slides, imports PowerPoint and song files (below), or brings presentations, playlists and themes over from ProPresenter
   (you tick what comes; importing again updates them in place). Drop a presentation on a
   folder to move it, or on a playlist to add it. Hold it there to choose its place.
 - **The middle**: click a playlist and the whole service is there from top to bottom, with its
@@ -697,6 +697,43 @@ hallway or the platform; for the main projector use a cable.
   not one anybody can join.
 - **It doesn't open?** The device must be on the same network: a guest Wi-Fi is usually kept apart.
   The box has more to check.
+
+### PowerPoint, song files and pictures
+
+Drop files on the Shows page, or press **+** beside **Library** and choose **Import files…**. Each
+file becomes a presentation of its own, and one **Undo** takes them all away again. Dropped while a
+playlist is open, they go into the playlist too.
+
+| File | What comes in |
+|---|---|
+| PowerPoint (`.pptx`, `.ppsx`, `.potx`, `.pptm`) | Every slide with its background, words, pictures, shapes, groups and tables, each a piece you can move and edit. Speaker notes, hidden slides and sections come too (a section is a group) |
+| SongSelect (`.usr`, `.txt`), ChordPro (`.cho`, `.chopro`, `.crd`), OpenLyrics and OpenSong | A song: its verses and chorus as groups, the order it is sung in, author, copyright and CCLI number. Chords are left out |
+| Word (`.docx`), `.rtf` and `.txt` | A song or a reading: a blank line starts a slide, a line such as **Chorus** starts a group |
+| Pictures | **Pictures as slides…** makes one presentation, a slide for each picture, in the order of their names |
+
+**What a PowerPoint slide shows where.** Full screen it is the whole slide, very close to how it was
+made: a box with more than one size, colour or font in it takes the look most of its letters have.
+Where a lower third carries the words, only its title and its main text are used, so the slide's
+pictures and shapes don't cover the camera.
+
+**What doesn't come across** is listed after the import (**See what**; the message stays until you
+close it), slide by slide: charts,
+SmartArt, sounds, videos that aren't kept inside the file, old Windows drawings (EMF and WMF), words
+turned at an angle, and pictures PowerPoint only linked to. Animations are left out; the slide comes in with everything on
+it. A font this computer doesn't have is shown in another one.
+A presentation holds 500 slides, a slide 40 pieces (the smallest are left out), and a table with more
+than 32 boxes is left out. For a slide that has to look exactly
+the same, export it from PowerPoint as a picture and use **Pictures as slides…**.
+
+**Files to change first.** An old `.ppt`: open it in PowerPoint and save it as `.pptx`. A file with a
+password: save it without one. Keynote: export it to PowerPoint. PDF: export its pages as pictures.
+ProPresenter files come in through **Import from ProPresenter**, in the same menu.
+
+**While a slide is on air**, an import doesn't open itself, so **Next** goes on from what is up:
+press **Open** in the message when you are ready.
+
+The pictures go into the Media bin, in a folder with the file's name, and sync the way the rest of the
+bin does. **Cancel** takes out again what this import brought, and nothing else. Nothing is sent anywhere to be converted: the files are read on this computer.
 
 ### The console's side panel: three tabs
 

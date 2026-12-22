@@ -91,8 +91,26 @@ very first setup, on Windows. They are done. Don't follow them.
   `remote.json` in the app's data folder. Tests listen on 127.0.0.1 (`netHost`, or `LT_NET_HOST` when you
   run it): don't open a real port to try something. **Not tried yet on a real phone, a real TV or
   through Windows' firewall.**
+- **1.46.0 is the first part of stage 8: files brought in** (PowerPoint, songs from other programs, Word
+  and text, pictures as slides). All of it is in `lt.html`, with no library: `zipOpen` (a zip is read
+  with the browser's own `DecompressionStream`, and stops at the size a part says it has), `xmlOf`,
+  then `pptxRead` → `pptxPres` for a deck and `songFile` for songs; `shImportFiles` puts them in the
+  library in one step. A deck is a tree of what stands behind what: a slide takes what it doesn't say
+  from its layout, that from its master, colours from the theme through the master's map. A slide's
+  pieces are ordinary layers. `full:true` on a layer means "only on a full screen": a screen where a
+  lower third carries the words leaves it out (`showLayersFor`). The title and the main words are live
+  layers of parts `first` and `rest` (`wordsPart`), so the words can still be edited in one place. Small
+  drawings (under 4,000 characters of SVG) stay in the slide; pictures go to the Media bin. A slide
+  holds 40 layers at most, the biggest are kept. **`PX1` must never change:** an imported layer (its id
+  starts `px`) is kept on the computer as what differs from `PX1` (`layerLess`, marked `$:1`) and is whole
+  again as `normSlide` reads it (`layerMore`); in memory it is always whole, and so it is in the cloud until
+  the library passes 4 MB. A library already saved is measured against it, so other defaults need a `$:2`.
+  `shBag` remembers what one import put in the Media bin, for Cancel. `zipOpen` lets a file open to 300 MB of
+  slides in all. A computer still on 1.45 or older doesn't know these
+  parts and shows an imported slide's title and words twice: update both.
+  **Not tried yet with a file made by someone at the church.**
 - **What is left**, one release each:
-  PowerPoint, Planning Center and SongSelect; timelines, Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
+  Planning Center and more Bibles; timelines, Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of
   main". They aren't: each is exactly a pull request that was squash-merged (checked one by one).
@@ -145,7 +163,7 @@ npm test
 
 - `sdi_test` **always fails** on a Mac: "the vendored macadam bridge is loadable". That file is
   a Windows program (`vendor/macadam`). The Windows build runs it.
-- Everything else passes (81 suites, 22 December 2026). Any *other* failure is yours.
+- Everything else passes (82 suites, 22 December 2026). Any *other* failure is yours.
 - `big_look_test` used to pass and fail by turns: it gave a 9 MB look 120 ms to be read. It now
   waits for the look itself, up to 5 seconds.
 
