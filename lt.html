@@ -36,7 +36,7 @@
      reach a graphic that names no font of its own */
   body.output{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   body.output.bg-green{background:#00b140}
-  body.output.bg-black{background:#000}
+  body.output.bg-black{background:#000} body.output.gone #output-root{visibility:hidden}
   body.output #console-root{display:none}
   body.console #output-root{display:none}
 
@@ -1394,6 +1394,17 @@
   .sh-dlg .dh{display:flex;align-items:center;gap:10px;padding:16px 18px 12px;font-size:15px;font-weight:700;border-bottom:1px solid var(--line)}
   .sh-dlg .dh .sp{flex:1}
   .sh-dlg .db{padding:14px 18px;overflow:auto;min-height:0;flex:1}
+  /* Remote: letting a phone, a tablet or a TV in */
+  #shNetBox{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:26px;align-items:start} #shNetBox .l,#shNetBox .r{display:grid;gap:12px;min-width:0;align-content:start} #shNetBox .r{gap:2px}
+  .sh-netoff{grid-column:1/-1;display:grid;justify-items:center;gap:14px;padding:26px 20px 18px;text-align:center} .sh-netoff p{margin:0;max-width:520px;line-height:1.5;font-size:14px} .sh-netoff .hint{font-size:12.5px} .sh-netoff .btn{min-height:40px;padding:0 24px}
+  .sh-netoff .ic{display:flex;gap:18px;color:var(--muted)} .sh-netoff .ic svg{width:38px;height:38px;display:block;stroke-width:.8}
+  #shNetBox .cn{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px;align-items:center;padding:14px;border-radius:12px;background:var(--panel2)} #shNetBox .qr{width:190px;height:190px;border-radius:8px;overflow:hidden;background:#fff} #shNetBox .qr svg{display:block}
+  #shNetBox .how{display:grid;gap:5px;font-size:12.5px;color:var(--muted);min-width:0} #shNetBox .how b{color:var(--ink);font-size:14px;line-height:1.35} #shNetBox .how code{font:650 15px/1.3 var(--mono);color:var(--ink);background:none;padding:0;user-select:text;overflow-wrap:anywhere} #shNetBox .how .cd{font-size:28px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+  #shNetBox .wh{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:10px;font-size:13px;color:var(--muted)} #shNetBox .bad{padding:12px 14px;border-radius:10px;background:rgba(240,180,41,.13);box-shadow:inset 0 0 0 1px rgba(240,180,41,.4);font-size:13px;line-height:1.45} #shNetBox .bad b{display:block;color:var(--ink)}
+  #shNetBox .pt{display:flex;align-items:center;gap:8px;font-size:13px} #shNetBox .pt input{width:88px} #shNetBox .hp{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:12.5px;line-height:1.45;color:var(--muted)} #shNetHelp{justify-self:start}
+  #shNetBox .dv{display:flex;align-items:center;gap:11px;padding:8px 4px 8px 6px;border-bottom:1px solid var(--line)} #shNetBox .dv > i{color:var(--muted);flex:none} #shNetBox .dv svg{width:20px;height:20px;display:block} #shNetBox .dv.on > i{color:var(--ink)} #shNetBox .dv .nm{flex:1;min-width:0;display:grid} #shNetBox .dv .nm b{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #shNetBox .dv .nm span{font-size:12px;color:var(--muted)} #shNetBox .dv .nm .warn{color:#f6d690}
+  #shNetBox .dt{width:8px;height:8px;border-radius:50%;background:#5A6270;flex:none} #shNetBox .on .dt{background:#35C46A} .sh-tb.go .n{background:#35C46A;color:#06220F}
+  @media (max-width:860px){ #shNetBox{grid-template-columns:minmax(0,1fr)} #shNetBox .cn{grid-template-columns:140px minmax(0,1fr)} #shNetBox .qr{width:140px;height:140px} }
   .sh-dlg .df{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 18px;border-top:1px solid var(--line)}
   .sh-dlg .df .note{margin-right:auto;font-size:12px;color:var(--faint)}
   .sh-dlg textarea.lyr{font:14px/1.5 var(--ui)}
@@ -4572,6 +4583,9 @@ function relayBase(){ return SERVED? location.origin : ("http://localhost:"+RELA
    their videos that way too. "" on every other page, and here once that name turns out not to work. */
 const PAGE_ID=(Math.random().toString(36).slice(2)+"0000000000").slice(0,10);
 let ownBase=SERVED&&/[?&]via=(display|look)(&|$)/.test(location.search)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?"http://"+PAGE_ID+".localhost:"+(location.port||80):"";
+/* On a TV or a tablet, over the network (relay.js, createNet): black round the picture, a tap makes
+   it fill the screen, and it asks to be let in again when it no longer is. */
+const NET_SCREEN=SERVED&&/[?&]via=net(&|$)/.test(location.search);
 const ownUrl=(src)=>ownBase&&/^\/bin\/[0-9a-f]{64}\.\w+$/.test(src)?ownBase+src:src;
 
 /* Polls bound data sources through the relay's /fetch proxy and hands back a flat
@@ -4645,7 +4659,7 @@ function outputVia(){
   return "browser";
 }
 function createBus(){
-  let onProg=null, es=null, relayOk=false, statusCb=null, onBuild=null, onReload=null, onShow=null;
+  let onProg=null, es=null, relayOk=false, statusCb=null, onBuild=null, onReload=null, onShow=null, onMsg=null;
   let bc=null; try{bc=new BroadcastChannel("pplt");}catch(e){}
   // This output's id, so a later "in the live scene?" report lands on its own connection.
   const sid=PAGE_ID;
@@ -4670,24 +4684,29 @@ function createBus(){
       // Declare which kind of client this is. The console subscribes to /events too,
       // so without a role the relay would count the console as a connected output and
       // the OBS lamp would read green with nothing actually on air.
-      es=new EventSource((ownBase||relayBase())+"/events?role="+(isOutputMode()?"output&via="+outputVia()+"&sid="+sid:"console"));
+      es=new EventSource((ownBase||relayBase())+"/events?role="+(isOutputMode()?"output&via="+outputVia():"console")+"&sid="+sid);
       es.onmessage=(ev)=>{ try{const d=JSON.parse(ev.data);
         if(d&&d.type==="program"&&onProg)onProg(d.cfg);
         else if(d&&d.type==="show"&&onShow)onShow(d.state);
         else if(d&&d.type==="hello"){ const b=String(d.build||""); if(pageBuild===null&&b) pageBuild=b; sendBuild(); if(onBuild) onBuild(b); }
-        else if(d&&d.type==="reload"&&onReload&&isOutputMode()) onReload(String(d.build||""));}catch(e){} };
+        else if(d&&d.type==="reload"&&onReload&&isOutputMode()) onReload(String(d.build||""));
+        else if(d&&onMsg) onMsg(d);}catch(e){} };
       // (re)connected: a new connection on the relay, so tell it again what OBS last said
       es.onopen=()=>{ opened=true; relayOk=true; statusCb&&statusCb(true); sendLive(); };
       es.onerror=()=>{ if(ownBase&&!opened){ ownBase=""; try{ es.close(); }catch(e){} connectSSE(); return; }      // that name doesn't work here: the usual one
-        relayOk=false; statusCb&&statusCb(false); };
+        relayOk=false; statusCb&&statusCb(false); if(NET_SCREEN&&es.readyState===2) netBack(); };
     }catch(e){ relayOk=false; statusCb&&statusCb(false); }
   }
+  // turned away, not just cut off: ask why. Not let in any more: to the page with the numbers
+  function netBack(){ setTimeout(()=>fetch("/me",{cache:"no-store"}).then(r=>{ if(r.status===401) location.replace("/"); else connectSSE(); }).catch(netBack),3000); }
   if(bc) bc.onmessage=(ev)=>{ const d=ev.data||{}; if(d.type==="program"&&onProg)onProg(d.cfg);
     else if(d.type==="show"&&onShow)onShow(d.state); };
   return {
     onStatus(cb){statusCb=cb;},
     onBuild(cb){onBuild=cb;},
     onReload(cb){onReload=cb;},
+    onMsg(cb){onMsg=cb;},
+    sid,
     subscribe(cb,quiet){ onProg=cb; if(!quiet) connectSSE(); },      // quiet: told by the console's own page (ltLook)
     publish(cfg){
       lsSet(LS_PROGRAM,cfg);
@@ -7647,7 +7666,7 @@ function normMacro(m){ m=(m&&typeof m==="object")?m:{};
    key, or a placeholder given a destination later. What it shows (its look): the engine's
    lower thirds, the Shows slide (through the lower-third layers, full screen in a theme, or
    not at all), the slide backgrounds, announcements, props and messages. */
-const SCREEN_KINDS=[["obs","OBS browser source"],["display","Display / projector / AirPlay"],["sdi","SDI fill + key (DeckLink)"],["placeholder","Placeholder"]];
+const SCREEN_KINDS=[["obs","OBS browser source"],["display","Display / projector / AirPlay"],["net","Wi-Fi: a smart TV, a tablet, another computer"],["sdi","SDI fill + key (DeckLink)"],["placeholder","Placeholder"]];
 const SCREEN_SLIDES=[["auto","Lower thirds if the look has one, else full screen"],["feed","Through the lower thirds"],["theme","Full screen, in a theme"],["off","Off"]];
 /* A STAGE screen is for the people on the platform: the words now, the words next, the slide's
    notes, the clock, a timer, and a message only they see. What it has on it is its own (stage);
@@ -8201,6 +8220,8 @@ if(isOutput){
 
   const dataFeed=createDataFeed((v)=>stage.setVars(v));
   let lastDataSrc=stableJSON((program.data&&program.data.sources)||[]);
+  if(NET_SCREEN){ document.documentElement.style.background="#000";
+    document.addEventListener("click",()=>{ const r=document.documentElement; try{ if(!document.fullscreenElement&&r.requestFullscreen) Promise.resolve(r.requestFullscreen()).catch(()=>{}); }catch(e){} }); }
   if(!OUT_LOOK) dataFeed.setSources((program.data&&program.data.sources)||[]);      // a picture in the Screens window is told them (ltLook)
   /* SHOWS: ProPresenter and the Shows section both send slides; the most recent wins
      (createSourceMux). Shows' own layers for this screen ride on the stage beside the look's. */
@@ -8224,7 +8245,7 @@ if(isOutput){
     const on=s.turn===90||s.turn===270, a=(on?h:w)/STAGE_W, b=(on?w:h)/STAGE_H, x=s.fit==="stretch"?a:s.fit==="fill"?Math.max(a,b):Math.min(a,b), y=s.fit==="stretch"?b:x;
     scaler.style.transform="translate(-50%,-50%)"+(s.turn?" rotate("+s.turn+"deg)":"")+" scale("+(s.mirror?-x:x)+","+y+")"; }
   // "Which is which": a display says its name for a few seconds. Never the stream or SDI.
-  function identify(s){ if(!/[?&]via=display/.test(location.search)) return; let n=$("outIdent"); if(n) n.remove(); n=el("div",{id:"outIdent"},[el("b",{text:s.name}),el("span",{text:innerWidth+" \u00d7 "+innerHeight})]); document.body.append(n); setTimeout(()=>n.remove(),5000); }
+  function identify(s){ if(!/[?&]via=(display|net)/.test(location.search)) return; let n=$("outIdent"); if(n) n.remove(); n=el("div",{id:"outIdent"},[el("b",{text:s.name}),el("span",{text:innerWidth+" \u00d7 "+innerHeight})]); document.body.append(n); setTimeout(()=>n.remove(),5000); }
   const mux=createSourceMux({onSlide,onShow:(st,src)=>outOnShow(st,src)});
   // read a moment before the slide it goes with: held until that comes (or a little while, when only it changed)
   let ppSoon=null; const nextIn=()=>{ clearTimeout(ppNextT); ppNextT=0; if(!ppSoon) return; ppNext.text=ppSoon[0]; ppNext.notes=ppSoon[1]; ppSoon=null; };
@@ -8291,6 +8312,9 @@ if(isOutput){
     if(b!==pageBuild&&!reloadFor){ reloadFor=b; setTimeout(reloadWhenQuiet,1200); }
   });
   // "Update OBS now" in the console: the operator chose the moment, so reload straight away
+  // over the network: shown the door, so nothing is left standing on that TV; or another screen's picture from now on
+  bus.onMsg((m)=>{ if(!NET_SCREEN) return; if(m.type==="gone") document.body.classList.add("gone"); else if(m.type==="screen") location.replace("/output?screen="+encodeURIComponent(m.screen||"main")+"&via=net"); });
+  if(NET_SCREEN) bus.onStatus((ok)=>{ if(ok) document.body.classList.remove("gone"); });
   bus.onReload((b)=>{ if(pageBuild!==null&&b&&b===pageBuild) return; try{ location.reload(); }catch(e){} });
   try{ window.ltOutputBuild=()=>({build:pageBuild,reloadFor}); }catch(e){}
   // In OBS: is this Browser source in the scene that's on air? OBS fires this when that
@@ -9192,6 +9216,7 @@ if(!isOutput){
     p.addEventListener("click",go);
     p.addEventListener("keydown",(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } });
   });
+  bus.onMsg((m)=>{ if(m.type==="netinfo") shNetInfo(m.info); else if(m.type==="netneed") shNetSoon(true); else if(m.type==="net") shNetGot(m); });
   bus.onStatus((ok,msg)=>{
     const rd=$("relDot"); if(rd)rd.classList.toggle("on",ok);
     _relayOk=ok; paintObsPill();
@@ -16839,7 +16864,9 @@ if(!isOutput){
   if(!/^(grid|easy|table)$/.test(shUI.view)) shUI.view="grid";
   shUI.q="";                               // a search never outlives the session
   shUI.size=Math.max(120,Math.min(340,+shUI.size||188));
-  function shSaveUI(){ lsSet(LS_SHOWSUI,shUI); }
+  // phones, tablets and Wi-Fi screens: how the server says it stands, and what was last sent for them
+  const shNet={info:null,doc:"",live:"",T:0,busy:false,full:true,paint:null};
+  function shSaveUI(){ lsSet(LS_SHOWSUI,shUI); shNetSoon(); }
   /* Saving. A burst (typing, a slider) is written once it pauses, or when the page goes; any
      other change at once. The library has its own word for a full storage. While a save is
      failing a mark is kept (LS_SHOWSLATE): what this computer would load after a restart is
@@ -16856,6 +16883,7 @@ if(!isOutput){
     }
   }
   function shSave(soon){
+    shNetSoon();
     if(soon){ if(!shSaveT) shSaveT=setTimeout(shSaveNow,400); } else shSaveNow();
     if(typeof _cloudTouch==="function"&&!cloudApplying) _cloudTouch();
   }
@@ -17367,10 +17395,11 @@ if(!isOutput){
     }
     return null;
   }
-  function shStep(d){
-    const n=shNextFrom(d); if(!n) return false;
+  // to: this one, and on air whatever a click does (a phone: shNetDo)
+  function shStep(d,to){
+    const n=to||shNextFrom(d); if(!n) return false;
     const inMid=!!n.list&&shUI.mid===n.list, c=shCur();
-    if(n.cue){ if(inMid) shSecInto(n.it.id); return shCue(n.l,n.it); }
+    if(n.cue){ if(inMid) shSecInto(n.it.id); return shCue(n.l,n.it,{now:!!to}); }
     // the slides follow along, unless something else has been opened to look at or a slide is
     // being typed into. The left column is left alone: it may be open on the library.
     const a=document.activeElement, ins=$("shInsp"), typing=!!(a&&ins&&ins.contains(a)&&/^(textarea|input)$/i.test(a.tagName)&&!/^(checkbox|range|button)$/i.test(a.type||""));
@@ -17381,7 +17410,7 @@ if(!isOutput){
     }
     if(!typing&&shUI.pres===n.p.id) shSelect(n.e.s.id,true,n.i);
     const A=shLive.ann;
-    return shGo(n.p.id,n.i,{list:n.list,item:n.item,arr:n.arr,over:!!(A&&A.up&&A.list&&A.list===n.list&&n.p.dest!=="ann"&&shAnnOver())});
+    return shGo(n.p.id,n.i,{list:n.list,item:n.item,arr:n.arr,now:!!to,over:!!(A&&A.up&&A.list&&A.list===n.list&&n.p.dest!=="ann"&&shAnnOver())});
   }
   // a letter jumps to the next group whose name starts with it (C: the next chorus); a digit
   // to that verse (2: Verse 2)
@@ -17577,6 +17606,8 @@ if(!isOutput){
     prev:'<path d="M10 3.5L5.5 8l4.5 4.5"/>', next:'<path d="M6 3.5L10.5 8 6 12.5"/>',
     more:'<path stroke-width="2.6" d="M3.5 8h.01M8 8h.01M12.5 8h.01"/>',
     screen:'<rect x="1.8" y="2.6" width="12.4" height="8.6" rx="1.2"/><path d="M5.5 13.6h5M8 11.2v2.4"/>',
+    phone:'<rect x="4.300" y="1.500" width="7.400" height="13" rx="1.700"/><path d="M7.100 12.300h1.800"/>',
+    tablet:'<rect x="2.600" y="1.800" width="10.800" height="12.400" rx="1.600"/><path d="M7.100 12h1.800"/>',
     tv:'<path d="M1.8 2.8h12.4M2.8 2.8v6.6h10.4V2.8M8 9.4v2.2M5.2 14l2.8-2.4 2.8 2.4"/>',
     mic:'<rect x="5.9" y="1.8" width="4.200" height="7.400" rx="2.100"/><path d="M3.6 7.4a4.4 4.4 0 0 0 8.8 0M8 11.800v2.400M5.800 14.200h4.400"/>',
     image:'<rect x="1.8" y="2.6" width="12.4" height="10.8" rx="1.2"/><circle cx="5.6" cy="6.2" r="1.2"/><path d="M14 11l-3.6-3.6L3 13.2"/>',
@@ -17742,6 +17773,7 @@ if(!isOutput){
         .concat(shDoc.timers.map(x=>({label:x.name,check:x===t,title:shTmKind(x),run:()=>{ shTmPick(x); shTmPaint(); }})),shDoc.timers.length?["-"]:[],[{label:"All timers\u2026",run:show}])); };
     const scr=b("shScrBtn","screen","Screens","Screens: where shows go (OBS, displays, SDI) and what each one shows; inputs too",()=>shScreensDialog()); scr.append(el("span",{class:"n"}));
     scr.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{heading:"Every screen"}].concat(shSlooks().map(l=>({label:l.name,title:l.title||"",check:shSlookOn(l),run:()=>shSlookUse(l)})),["-",{label:"Screens\u2026",run:()=>shScreensDialog()}])); };
+    const rem=b("shNetBtn","phone","Remote",SERVED?"Run Shows from a phone or an iPad, or show a screen on a TV over Wi-Fi":"The remote needs the app",()=>shNetDialog()); rem.append(el("span",{class:"n"}));
     const sw=(id,stage,icon,t)=>{ const n=b(id,icon,t,"",()=>shScrMaster(stage)); n.classList.add("sw"); n.append(el("span",{class:"dot"})); return n; };
     bar.append(
       el("div",{class:"tg"},[
@@ -17754,8 +17786,9 @@ if(!isOutput){
       el("div",{class:"tg"},[
         b("shMediaBtn","image","Media",SERVED?"Show or hide your pictures and videos along the foot of the page":"The Media bin needs the app",()=>shBinToggle()),
         b("shLooksBtn","looks","Looks","Your saved looks as tiles: one tap puts one on air",()=>{ shUI.insp=shUI.insp==="looks"?"slide":"looks"; shSaveUI(); shRenderRight(); }),
-        sw("shRoomBtn",false,"tv","Room"),sw("shStageBtn",true,"mic","Stage"),scr]));
-    if(!SERVED) $("shMediaBtn").disabled=$("shBibBtn").disabled=true;
+        sw("shRoomBtn",false,"tv","Room"),sw("shStageBtn",true,"mic","Stage"),scr,rem]));
+    if(!SERVED) $("shMediaBtn").disabled=$("shBibBtn").disabled=$("shNetBtn").disabled=true;
+    shNetMark();
     $("shBibBtn").classList.toggle("on",shUI.bib.on);
     shPaintRun();
   }
@@ -18668,7 +18701,7 @@ if(!isOutput){
 
   // red = on air, amber = next, blue = staged on Preview: class flips only, no rebuild
   function shPaintLive(){
-    if($("shInsp")) shTopPaint(); shBinMark();
+    shNetSoon(); if($("shInsp")) shTopPaint(); shBinMark();
     if(!shRoot||viewMode!=="shows"||!$("shGrid")) return;
     const L=shLive, n=shNextFrom(1), pd=L.pend, up=showsOwnsAir(), here=(id)=>!!id&&shSecs.some(s=>s.item===id);
     // a song that is in the playlist twice: only the place it is being played from is marked
@@ -19761,14 +19794,14 @@ if(!isOutput){
       const ids=shDoc.screens.map(s=>s.id).join();
       if(had!==ids){ had=ids; pics.innerHTML=""; shDoc.screens.forEach(s=>{ const f=SERVED?el("iframe",{src:shScreenUrl(s,"look"),tabindex:"-1","aria-hidden":"true",scrolling:"no"}):null;
           const b=el("button",{type:"button",class:"sh-pic","data-scr":s.id,title:"",onclick:()=>{ shScrAt=s.id; paint(); }},[el("span",{class:"pv"},f?[f]:[]),el("span",{class:"pn"}),el("span",{class:"pk"})]); pics.append(b); }); }
-      shDoc.screens.forEach(s=>{ const b=pics.querySelector('[data-scr="'+s.id+'"]'); if(!b) return; const on=s.id===shScrAt; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); b.classList.toggle("dark",!!s.dark); b.querySelector(".pn").textContent=s.name; b.querySelector(".pk").textContent=s.dark?"Black":s.role==="stage"?"Stage":s.id==="main"?"Stream":s.kind==="placeholder"?"Not going anywhere yet":s.kind==="display"&&!s.on?"Not open":"Room"; b.title=s.name+": see and change what it shows"; });
+      shDoc.screens.forEach(s=>{ const b=pics.querySelector('[data-scr="'+s.id+'"]'); if(!b) return; const on=s.id===shScrAt; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); b.classList.toggle("dark",!!s.dark); b.querySelector(".pn").textContent=s.name; b.querySelector(".pk").textContent=s.dark?"Black":s.role==="stage"?"Stage":s.id==="main"?"Stream":s.kind==="placeholder"?"Not going anywhere yet":s.kind==="net"&&!(shNetOn()&&shNet.info.devices.some(d=>d.on&&d.role==="screen"&&d.screen===s.id))?"Not connected":s.kind==="display"&&!s.on?"Not open":"Room"; b.title=s.name+": see and change what it shows"; });
       looks.innerHTML=""; const all=shSlooks(); all.forEach(l=>{ const on=shSlookOn(l), b=el("button",{type:"button",class:"btn sm sh-slk"+(on?" on":""),"data-slk":l.id,"aria-pressed":String(on),text:l.name,title:(l.title?l.title+". ":"")+"Changes every room screen and the stream at once",onclick:()=>{ const key=document.activeElement===b; shSlookUse(l,true); paint(); if(key){ const n=looks.querySelector('[data-slk="'+l.id+'"]'); if(n) n.focus(); } }});
           if(!l.ready) b.oncontextmenu=(ev)=>{ ev.preventDefault(); openCtx(ev.clientX,ev.clientY,[{label:"Save what the screens show now",title:"In place of what this one had",run:()=>{ shEdit(()=>{ l.set=shSlookNow(); }); paint(); }},"-",{label:"Delete",danger:true,run:()=>{ shEdit(()=>{ shDoc.slooks=shDoc.slooks.filter(x=>x!==l); }); paint(); }}]); }; looks.append(b); });
       if(shSlkWas) looks.append(el("button",{type:"button",class:"btn sm ghost",id:"shSlkBack",text:"Put my mix back",title:"Every screen as it was before the last of these",onclick:()=>{ shSlookBack(); paint(); }}));
       looks.append(el("button",{type:"button",class:"btn sm ghost",id:"shSlkAdd",html:svg("plus")+" Save as a new one",title:"Keep what every screen shows now under a name",onclick:()=>{ shAskText("Save this screen look","Name","",(v)=>{ shEdit(()=>{ shDoc.slooks.push(normSlook({name:v,set:shSlookNow()})); }); paint(); }); }}));
       const s=shDoc.screens.find(x=>x.id===shScrAt); card.innerHTML=""; card.append(shScreenCard(s,shDoc.screens.indexOf(s),paint)); io.innerHTML=""; io.append(shIOList(paint)); };
     const add=el("button",{type:"button",class:"btn sm",id:"shScrAdd",html:svg("plus")+" Add screen",title:"A projector or TV, a stage screen, another OBS source, or SDI"});
-    add.onclick=()=>shMenuAt(add,[{label:"Room screen",title:"A projector, a side screen, a TV, the lobby",run:()=>{ shAddScreen(); paint(); }},{label:"Stage screen",title:"For the people on the platform",run:()=>{ shAddScreen({name:"Stage",role:"stage"}); paint(); shRenderRight(); }},{label:"Another OBS source",title:"With an address of its own",run:()=>{ shAddScreen({kind:"obs",name:"OBS "+(shDoc.screens.filter(s=>s.kind==="obs").length+1)}); paint(); }}]);
+    add.onclick=()=>shMenuAt(add,[{label:"Room screen",title:"A projector, a side screen, a TV, the lobby",run:()=>{ shAddScreen(); paint(); }},{label:"Wi-Fi screen",title:"A smart TV, a tablet or another computer on this network: no cable",run:()=>{ shAddScreen({kind:"net",name:"Wi-Fi screen"}); paint(); }},{label:"Stage screen",title:"For the people on the platform",run:()=>{ shAddScreen({name:"Stage",role:"stage"}); paint(); shRenderRight(); }},{label:"Another OBS source",title:"With an address of its own",run:()=>{ shAddScreen({kind:"obs",name:"OBS "+(shDoc.screens.filter(s=>s.kind==="obs").length+1)}); paint(); }}]);
     const who=shHasDisplays()?el("button",{type:"button",class:"btn sm",id:"shScrWho",text:"Which is which",title:"Each open display says its name for five seconds. The stream never does.",onclick:()=>shIdentify()}):null;
     const dlg=shDialog("Screens",[el("h4",{class:"sh-h4",text:"Change every screen at once"}),looks,pics,card,io],[["Done",()=>dlg.close(),"primary"]],{wide:true,gone:()=>{ pics.innerHTML=""; setTimeout(lookPrune,0); },head:el("span",{class:"sh-hd"},[who,add]),
       note:"A change here is on the screens straight away."});
@@ -19812,6 +19845,10 @@ if(!isOutput){
         (on?shOpenDisplay(s):shCloseDisplay(s)).then(r=>{ if(on&&r&&r.ok===false){ flash(btn,r.msg||"Couldn't open it"); return; } save(()=>{ s.on=on; }); repaint(); }); };
       dest.append(ds,st,btn);
       if(!shHasDisplays()) dest.append(el("span",{class:"hint",text:"AirPlay and extended displays appear once the computer extends to them."}));
+    } else if(s.kind==="net"){
+      const n=shNetOn()?shNet.info.devices.filter(d=>d.role==="screen"&&d.screen===s.id):[], on=n.filter(d=>d.on);
+      dest.append(el("span",{class:"st"+(on.length?" ok":n.length?" warn":""),title:n.map(d=>d.name+(d.on?": connected":": not connected now")).join("\n")||"Nothing has been connected to it yet"},[el("i"),!shNetOn()?"The remote is off":on.length?(on.length===1?on[0].name+" is showing it":on.length+" are showing it"):n.length?n[0].name+" isn\u2019t connected now":"Nothing is showing it yet"]),
+        el("button",{type:"button",class:"btn tiny"+(on.length?"":" primary"),id:"shScrNet",text:"Connect one\u2026",title:"Show it on a smart TV, a tablet or another computer on this network",onclick:()=>shNetDialog({role:"screen",screen:s.id,gone:repaint})}));
     } else if(s.kind==="sdi"){
       const has=!!(window.ltDesktop&&window.ltDesktop.sdi);
       const st=el("span",{class:"st"},[el("i"),has?"Checking\u2026":"Needs the desktop app"]);
@@ -20062,6 +20099,108 @@ if(!isOutput){
     if(!e.shiftKey&&/^[a-z0-9]$/i.test(k)&&(shJumpKey(k)||inList)){ e.preventDefault(); e.stopPropagation(); }
   },true);
 
+  /* ---- phones, tablets and Wi-Fi screens ----
+     relay.js (createNet) lets devices on the network in, one by one; this is the console's side.
+     It keeps the phones told (shNetDoc: the lists; shNetLive: what is on), does what they ask
+     (SH_NETDO: that list is all a phone can do) and has the box where one is let in. */
+  function shNetOn(){ return !!(shNet.info&&shNet.info.on); }
+  function shNetHeard(){ return shNetOn()&&shNet.info.devices.some(d=>d.on&&d.role!=="screen"); }
+  const shNetSend=(path,b)=>fetch(relayBase()+path,{method:"POST",headers:{"Content-Type":"application/json"},body:typeof b==="string"?b:JSON.stringify(b)}).then(r=>r.json());
+  // where a presentation is played from: the place in the playlist, when it is still there
+  function shNetAt(c,p){ const l=shList(c.list), it=l&&l.items.find(x=>x.id===c.item&&x.kind==="pres"&&x.ref===p.id); return it?{list:l.id,item:it.id,arr:it.arr}:{list:"",item:"",arr:String(c.arr||"")}; }
+  const shNetPres=(p,at)=>({id:p.id,name:p.name,arr:at.arr||"",list:at.list||"",item:at.item||"",
+    slides:showSeq(p,at.arr).map(e=>({i:e.i,id:e.s.id,t:String(e.s.text||"").slice(0,400),g:e.g.name||"",c:shHex(e.g.color,""),l:e.s.label||"",k:shTag(e.s),off:!!e.s.off}))});
+  function shNetDoc(){ const L=shLive, A=L.run==="ann"&&L.ann, p=shPres(A?A.pres:L.pres), o=p?null:shPres(shUI.pres), txt=(it)=>it.kind==="pres"?(shPres(it.ref)||{}).name:it.kind==="media"?it.name||(it.media&&it.media.name)||"Background":it.name;
+    return {pres:p?shNetPres(p,A?{arr:A.arr,list:A.list,item:A.item}:{arr:L.arr,list:L.list,item:L.of}):o?shNetPres(o,shOpenCtx()):null, list:shUI.mid||shUI.list||"",
+      lists:shDoc.playlists.map(l=>({id:l.id,name:l.name,items:l.items.filter(it=>it.kind==="header"||(it.kind==="media"&&it.media)||(it.kind==="pres"&&shPres(it.ref))).map(it=>({id:it.id,k:it.kind,t:txt(it)||"",p:it.kind==="pres"?it.ref:"",c:it.kind==="header"?shHex(it.color,"#6E7B8B"):""}))})),
+      timers:shDoc.timers.map(t=>({id:t.id,name:t.name,kind:t.kind,secs:t.secs,at:t.at,over:!!t.over})), props:shDoc.props.map(x=>({id:x.id,name:x.name||shCut(x.text,40)||"Prop"})), macros:shDoc.macros.map(m=>({id:m.id,name:m.name,color:m.color})),
+      msgs:shDoc.msgs.filter(m=>m.text.trim()).map(m=>({id:m.id,say:shCut(shMsgSay(m),120),b:msgBlanks(m.text).map(n=>({n,v:String(shFill(m.id)[n.toLowerCase()]||"")}))})),
+      looks:shSlooks().map(l=>({id:l.id,name:l.name})), screens:shDoc.screens.map(s=>({id:s.id,name:s.name})), stage:shStages().length>0}; }
+  // what ▸ and ◂ do on a phone: on from what is on air, whatever this computer has open to look at (as the stage screen says); else what is waiting on Preview, else as the arrow keys here
+  function shNetNext(d){ const L=shLive, pd=L.pend; if((L.slide&&showsOwnsAir())||(L.ann&&L.ann.up)){ const n=shNextFrom(d,true); if(n) return n; }
+    if(d>0&&pd&&!pd.cue){ const p=shPres(pd.pres), e=p&&showSeq(p,pd.arr)[pd.idx]; if(e) return {p,i:pd.idx,e,list:pd.list,item:pd.item,arr:pd.arr}; }
+    return shNextFrom(d); }
+  function shNetLive(){ const L=shLive, up=showsOwnsAir()&&!!L.slide, p=up?shPres(L.pres):null, seq=p?showSeq(p,L.arr):[], e=seq[L.idx], A=L.ann&&L.ann.up?L.ann:null, a=A&&shPres(A.pres), pp=shMux.src()==="pp"?shMux.lastPP():null, n=shNetNext(1);
+    return {slide:up?{pres:L.pres,name:p?p.name:"On air",i:Math.max(0,L.idx),n:Math.max(1,seq.length),id:L.gap?"":L.slide,g:e?e.g.name||"":"",arr:L.arr||"",item:L.of||""}:null, ann:A?{pres:A.pres,name:a?a.name:"Announcement",i:A.idx,id:A.at,arr:A.arr||"",item:A.item||""}:null,
+      next:!n?null:n.cue?{name:"",t:n.it.name||"Background",id:"",item:n.it.id}:{pres:n.p.id,name:n.p.id!==L.pres?n.p.name:"",i:n.i,id:n.e.s.id,arr:n.arr||"",item:n.item||"",t:shCut(n.e.s.text,90)||(shTag(n.e.s)?"("+shTag(n.e.s).toLowerCase()+")":"")}, prev:!!shNetNext(-1),
+      pp:pp&&pp[0]&&pp[1]!==false?shCut(pp[0],90):"", bg:(L.bg&&L.bg.name)||"", cue:shCueUp()?L.item:"",
+      up:{slide:_slideOnAir||up,bg:!!(L.bg&&L.bg.src),props:L.props.length>0,audio:shAuPlaying(),msgs:L.msgs.length>0,ann:!!A},
+      props:L.props.slice(), msgs:L.msgs.slice(), look:(shSlooks().find(shSlookOn)||{}).id||"", stm:{text:String(shUI.stm.text||""),on:!!shUI.stm.on}, tr:shDoc.timers.reduce((m,t)=>{ m[t.id]=shTmRun(t.id); return m; },{})}; }
+  // to the phones: only what has changed, only while one is there, and one at a time so they arrive in order
+  function shNetSoon(full){ if(full===true) shNet.full=true; if(!shNet.T&&shNetHeard()) shNet.T=setTimeout(()=>shNetTell(),25); }
+  function shNetTell(claim){ clearTimeout(shNet.T); shNet.T=0; if(!shNetHeard()) return; if(shNet.busy){ if(!claim) shNet.T=setTimeout(()=>shNetTell(),25); return; }
+    const d=JSON.stringify(shNetDoc()), l=JSON.stringify(shNetLive()), all=shNet.full||!!claim, dn=all||d!==shNet.doc, ln=all||l!==shNet.live; if(!dn&&!ln) return;
+    shNet.full=false; shNet.doc=d; shNet.live=l; shNet.busy=true;
+    shNetSend("/net/state",'{"sid":'+JSON.stringify(bus.sid)+(claim?',"claim":true':"")+(dn?',"doc":'+d:"")+(ln?',"live":'+l:"")+"}").then(r=>{ shNet.busy=false; if(r&&r.host&&r.need) shNetSoon(true); },()=>{ shNet.busy=false; shNet.full=true; }); }
+  setInterval(()=>shNetSoon(),1200);           // whatever changed without a word
+  window.addEventListener("focus",()=>shNetTell(true));      // two windows of the app: the one used last is the one the phones run
+  /* ---- the whole list of what a phone can ask for ---- */
+  const SH_NETGONE="That isn\u2019t on the computer any more.";
+  const SH_NETDO={
+    next:()=>{ const n=shNetNext(1); return n?shStep(1,n):"That was the last slide."; },
+    back:()=>{ const n=shNetNext(-1); return n?shStep(-1,n):"That is the first slide."; },
+    go:(c)=>{ const p=shPres(c.pres); if(!p) return SH_NETGONE; const at=shNetAt(c,p), seq=showSeq(p,at.arr); let i=Math.floor(+c.i); if(!seq[i]||seq[i].s.id!==c.id) i=seq.findIndex(e=>e.s.id===c.id); return i<0?SH_NETGONE:shStep(1,{p,i,e:seq[i],list:at.list,item:at.item,arr:at.arr}); },
+    cue:(c)=>{ const l=shList(c.list), it=l&&l.items.find(x=>x.id===c.item&&x.kind==="media"&&x.media); return it?shCue(l,it,{now:true}):SH_NETGONE; },
+    open:(c)=>{ const p=shPres(c.pres); return p?shNetPres(p,shNetAt(c,p)):SH_NETGONE; },
+    find:(c)=>{ const q=String(c.q||"").trim().slice(0,80); return q?shDoc.pres.filter(p=>shMatch(p,q)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"})).slice(0,40).map(p=>({id:p.id,name:p.name})):[]; },
+    clear:(c)=>{ if(c.what==="all") doClearAll(true); else if(c.what==="slide") doClearSlide(true); else if(/^(bg|props|msgs|ann|audio)$/.test(c.what)) shClear(c.what); else return false; return true; },
+    timer:(c)=>{ const t=shTmById(c.id); if(!t) return SH_NETGONE; if(c.act==="start") shTmStart(t); else if(c.act==="pause") shTmPause(t); else if(c.act==="reset") shTmReset(t); else return false; return true; },
+    msg:(c)=>{ const m=shDoc.msgs.find(x=>x.id===c.id); if(!m) return SH_NETGONE; if(c.fill&&typeof c.fill==="object"){ const f=shUI.fill[m.id]||(shUI.fill[m.id]={v:{}}); msgBlanks(m.text).forEach(n=>{ if(c.fill[n]!=null) f.v[n.toLowerCase()]=String(c.fill[n]).slice(0,200); }); f.at=Date.now(); shSaveUI(); }
+      const gap=c.on?shMsgGap(m):null; if(gap) return "Fill in \u201c"+gap+"\u201d first."; shToggleTop("msgs",m.id,!!c.on); if(viewMode==="shows"&&shUI.insp==="msgs"&&!shTyping()) shRenderRight(); return true; },
+    prop:(c)=>{ if(!shDoc.props.some(x=>x.id===c.id)) return SH_NETGONE; shToggleTop("props",c.id,!!c.on); return true; },
+    macro:(c)=>{ const m=shMacById(c.id); if(!m) return SH_NETGONE; if(!m.steps.length) return "That macro has no steps yet."; shMacRun(m); return true; },
+    look:(c)=>{ const l=shSlookFind(c.id); if(!l) return SH_NETGONE; shSlookUse(l); return true; },
+    stage:(c)=>{ shUI.stm.text=String(c.text||"").slice(0,400); if(!shStageMsg(!!c.on)) return "Type the message first."; if(viewMode==="shows"&&!shTyping()) shRenderRight(); return true; }
+  };
+  const shTyping=()=>{ const a=document.activeElement; return !!a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)&&!/^(checkbox|range|button)$/i.test(a.type||""); };
+  // true: done; words: why not; anything else: the answer
+  function shNetDo(c){ let r; try{ r=c&&Object.prototype.hasOwnProperty.call(SH_NETDO,c.a)?SH_NETDO[c.a](c):"Update Lower Thirds Engine on the computer first."; }catch(x){ console.error("[remote]",x); r=false; }
+    shNetSoon(); return typeof r==="string"?{err:r}:r===false?{err:"That didn\u2019t work on the computer."}:{data:r===true?null:r}; }
+  function shNetGot(m){ const r=shNetDo(m.cmd); shNetSend("/net/done",Object.assign({id:m.id},r)).catch(()=>{}); shNetTell(); }
+  function shNetInfo(i){ if(!i||!Array.isArray(i.devices)) return; const was=shNetHeard(); shNet.info=i; shNetMark(); if(shNetHeard()&&!was) shNetSoon(true); if(shNet.paint) shNet.paint(); }
+  function shNetMark(){ const b=$("shNetBtn"); if(!b) return; const n=shNetOn()?shNet.info.devices.filter(d=>d.on).length:0, c=b.querySelector(".n"); c.textContent=n?String(n):""; c.style.display=n?"":"none"; b.classList.toggle("go",shNetOn());
+    if(SERVED) b.title=(!shNetOn()?"Run Shows from a phone or an iPad, or show a screen on a TV over Wi-Fi. It is off.":n?(n===1?"1 device is":n+" devices are")+" connected. Click to see them, or to let another one in.":"The remote is on, with nothing connected now. Click to let a phone, a tablet or a TV in."); }
+  /* The box. While it is open it shows six numbers (and their QR code) that let one device in;
+     they change after each one, and are good for nothing once it is closed. */
+  function shNetDialog(o){
+    o=o||{}; if(document.getElementById("shNetBox")) return; let role=o.role==="screen"?"screen":"control", scr=o.screen||"", at="", sig="", more=false;
+    const box=el("div",{id:"shNetBox"}), scrs=()=>shDoc.screens, name=(id)=>(shDoc.screens.find(s=>s.id===id)||{name:"A screen that was removed"}).name;
+    if(!scrs().some(s=>s.id===scr)) scr=(scrs().find(s=>s.kind==="net")||scrs().find(s=>s.role==="stage")||scrs().find(s=>s.id!=="main")||scrs()[0]).id;
+    const ask=(b)=>shNetSend("/net",b).then(i=>{ if(i&&i.devices) shNetInfo(i); return i; }).catch(()=>{ shToast("The app\u2019s own server didn\u2019t answer. Close the app and open it again.",{warn:true}); return null; });
+    const pair=()=>shNetOn()?ask({do:"pair",role,screen:role==="screen"?scr:""}):null;
+    const turn=(on)=>ask({do:on?"on":"off"}).then(()=>{ if(on) pair(); });
+    const ago=(t)=>{ const m=Math.round((Date.now()-t)/60000); return !t?"Not used yet":m<1?"Here a moment ago":m<60?"Here "+m+" min ago":m<1440?"Here "+Math.round(m/60)+" h ago":"Here "+Math.round(m/1440)+(m<2160?" day ago":" days ago"); };
+    const paint=()=>{ const i=shNet.info||{on:false,devices:[],addresses:[]}; if(!i.addresses.some(a=>a.ip===at)) at=(i.addresses[0]||{}).ip||"";
+      const now=JSON.stringify([i.on,i.up,i.error,i.port,i.addresses,i.pair,i.devices.map(d=>[d.id,d.name,d.on,d.screen,d.on?0:ago(d.seen)]),role,scr,at,more,scrs().map(s=>s.name)]); if(now===sig) return; const f=document.activeElement, had=f&&box.contains(f)?f.id:""; if(had==="shNetPort") return; sig=now; box.innerHTML="";
+      off.style.display=i.on?"":"none";
+      if(!i.on){ box.append(el("div",{class:"sh-netoff"},[el("div",{class:"ic"},[el("i",{html:shSvg("phone")}),el("i",{html:shSvg("tablet")}),el("i",{html:shSvg("tv")})]),
+          el("p",{text:"Run Shows from a phone or an iPad: next and back, any slide, clear, messages, timers and macros. Or show one of your screens on a smart TV, a tablet or another computer, with no cable."}),
+          el("button",{type:"button",class:"btn primary",id:"shNetGo",text:"Switch it on",title:"Devices on this network can then ask to connect",onclick:()=>turn(true)}),
+          el("p",{class:"hint",text:"Only devices on this network can reach it, and each one has to be let in with a code from this screen. The computer may ask whether to allow Lower Thirds Engine on the network: say yes."})])); return; }
+      const url=at?"http://"+at+":"+i.port:"", c=i.pair&&i.pair.role===role?i.pair.code:"", left=el("div",{class:"l"}), right=el("div",{class:"r"});
+      left.append(el("div",{class:"seg",role:"group","aria-label":"What to connect"},[["control","Run Shows"],["screen","Show a screen"]].map(([v,t])=>el("button",{type:"button",id:"shNet-"+v,class:role===v?"on":"","aria-pressed":String(role===v),text:t,title:v==="control"?"For a phone or a tablet in somebody\u2019s hand":"For a TV, a tablet on a stand, or another computer",onclick:()=>{ role=v; paint(); pair(); }}))));
+      if(role==="screen"){ const s=el("select",{id:"shNetScr","aria-label":"Which screen",title:"What this device will show. It can be changed later."}); scrs().forEach(x=>{ const p=el("option",{value:x.id,text:x.name}); if(x.id===scr) p.selected=true; s.append(p); }); s.onchange=()=>{ scr=s.value; s.blur(); pair(); }; left.append(el("label",{class:"wh"},[el("span",{text:"Which screen"}),s])); }
+      if(!i.up){ const busy=i.error==="EADDRINUSE"; left.append(el("div",{class:"bad"},[el("b",{text:busy?"Another program here is using number "+i.port+".":i.error?"The network part couldn\u2019t start ("+i.error+").":"Starting\u2026"})]));
+        if(i.error){ const n=el("input",{type:"text",id:"shNetPort",inputmode:"numeric",value:String(i.port+1),"aria-label":"Port",title:"Any number from 1024 to 65535 that nothing else uses"}), go=()=>{ const v=+n.value; n.blur(); ask({do:"on",port:v}).then(r=>{ if(r&&r.bad) shToast("Use a number from 1024 to 65535.",{warn:true}); else pair(); }); }; n.onkeydown=(e)=>{ if(e.key==="Enter") go(); }; left.append(el("div",{class:"pt"},[el("span",{text:"Use this one instead"}),n,el("button",{type:"button",class:"btn sm",text:"Try it",title:"Start on that port",onclick:go})])); } }
+      else if(!url) left.append(el("div",{class:"bad"},[el("b",{text:"This computer isn\u2019t on a network."}),"Connect it to the Wi-Fi or a cable first."]));
+      else {
+        const q=el("div",{class:"qr",role:"img","aria-label":"A QR code with the address and the numbers"}); if(c) q.innerHTML=qrSvg(url+"/#"+c,{quiet:2})||"";
+        left.append(el("div",{class:"cn"},[q,el("div",{class:"how"},[el("b",{text:role==="control"?"Point the phone\u2019s camera at this":"Point its camera at this"}),el("span",{text:"or open this address on it:"}),el("code",{id:"shNetUrl",text:url.replace("http://","")}),el("span",{text:"and type these numbers:"}),el("code",{class:"cd",id:"shNetCode",text:c?c.slice(0,3)+" "+c.slice(3):"\u2026"})])]));
+        if(i.addresses.length>1){ const s=el("select",{id:"shNetAt","aria-label":"Network",title:"This computer is on more than one network: pick the one the device is on"}); i.addresses.forEach(a=>{ const p=el("option",{value:a.ip,text:a.ip+(a.name?" ("+a.name+")":"")}); if(a.ip===at) p.selected=true; s.append(p); }); s.onchange=()=>{ at=s.value; s.blur(); paint(); }; left.append(el("label",{class:"wh"},[el("span",{text:"Network"}),s])); }
+        const b=el("button",{type:"button",class:"btn tiny ghost",id:"shNetHelp","aria-expanded":String(more),text:more?"Hide the help":"It doesn\u2019t open?",title:"What to check",onclick:()=>{ more=!more; paint(); }}); left.append(b);
+        if(more) left.append(el("ul",{class:"hp"},["The phone and this computer have to be on the same Wi-Fi. A guest network usually keeps them apart.","Windows: when it asks about Lower Thirds Engine and your network, tick Private networks and allow it.","Mac: System Settings, Network, Firewall: let Lower Thirds Engine take incoming connections.","A TV or a tablet on a stand: turn off its sleep or auto-lock, and tap the picture once to fill the screen."].map(t=>el("li",{text:t}))));
+      }
+      right.append(el("h4",{class:"sh-h4",text:"Let in so far"}));
+      if(!i.devices.length) right.append(el("div",{class:"sh-empty"},[el("b",{text:"Nothing yet"}),"A device stays let in until you remove it here."]));
+      i.devices.slice().sort((a,b)=>(b.on-a.on)||(b.seen-a.seen)).forEach(d=>{ const gone=d.role==="screen"&&!scrs().some(s=>s.id===d.screen);
+        const m=shIb("more","Rename it, or remove it",(e)=>shMenuAt(e.currentTarget,[{label:"Rename\u2026",run:()=>shAskText("Rename this device","Name",d.name,(v)=>ask({do:"name",id:d.id,name:v}))}].concat(d.role==="screen"?[{label:"Show another screen",sub:scrs().map(s=>({label:s.name,check:s.id===d.screen,run:()=>ask({do:"screen",id:d.id,screen:s.id})}))}]:[],["-",{label:"Remove",danger:true,title:"It is cut off at once, and needs new numbers to come back",run:()=>ask({do:"forget",id:d.id})}])));
+        right.append(el("div",{class:"dv"+(d.on?" on":""),"data-dev":d.id},[el("i",{html:shSvg(d.kind==="tv"?"tv":d.kind==="tablet"?"tablet":d.kind==="phone"?"phone":"screen")}),el("span",{class:"nm"},[el("b",{text:d.name}),el("span",{class:gone?"warn":"",text:(d.role==="screen"?gone?"Its screen was removed":"Shows \u201c"+name(d.screen)+"\u201d":"Runs Shows")+(d.on?"":". "+ago(d.seen))})]),el("span",{class:"dt",title:d.on?"Connected":"Not connected now"}),m])); });
+      box.append(left,right); if(had){ const n=document.getElementById(had); if(n) n.focus(); } };
+    const dlg=shDialog("Remote",[box],[["Switch it off",()=>turn(false),"ghost","Every phone and Wi-Fi screen is cut off. They come back by themselves when it is on again."],["Done",()=>close(),"primary"]],{wide:true,gone:()=>{ clearInterval(keep); shNet.paint=null; if(shNetOn()) ask({do:"unpair"}); if(o.gone) o.gone(); }}), off=dlg.foot.querySelector("button"), close=()=>dlg.close();
+    const keep=setInterval(()=>{ pair(); paint(); },25000); shNet.paint=paint; paint();
+    fetch(relayBase()+"/net",{cache:"no-store"}).then(r=>r.json()).then(i=>{ shNetInfo(i); pair(); }).catch(()=>{});
+  }
+
   /* ---- for the tests and for checking on a PC from the devtools console ---- */
   window.ltShows={doc:()=>JSON.parse(JSON.stringify(shDoc)),set:(d)=>{ shReplace(normShows(d)); shSave(); shRender(); },
     open:(id,o)=>shOpen(id,o),go:(pid,idx,o)=>shGo(pid,idx,o),step:(d)=>shStep(d),clear:(k)=>shClear(k),key:(k)=>shJumpKey(k),bg:(m)=>shSendBg(m),picked:(m)=>shUseBg(normMedia(m)),toggle:(k,id,on)=>shToggleTop(k,id,on),bin:(on)=>shBinToggle(on),binSaved:(b)=>{ if(b) binIdx=binClean(b); saveBin(); },bible:{toggle:(on)=>shBibToggle(on),look:(q,enter)=>shBibLook(q,enter!==false),enter:()=>shBibEnter(),state:()=>({view:shBV.view,nav:shBV.nav,hint:shBV.hint,found:shBV.found&&{n:shBV.found.n,hits:shBV.found.hits.length},from:shUI.bib.from||null,ui:JSON.parse(JSON.stringify(shUI.bib))}),cur:()=>shBibCur(),set:(o)=>{ Object.assign(shUI.bib,o); shBibAgain(); },more:()=>shBibMore(),save:()=>shBibSave(shBibCur())},binUse:(x,coming)=>shBinUse(x,false,null,coming),drag:(d)=>{ shDrag=d; },
@@ -20069,7 +20208,7 @@ if(!isOutput){
     live:()=>Object.assign({},shLive,{src:shMux.src(),pend:shLive.pend?Object.assign({},shLive.pend):null}),state:()=>shLive.last,ui:()=>JSON.parse(JSON.stringify(shUI)),
     undo:()=>shUndo(false),redo:()=>shUndo(true),render:()=>shRender(),take:()=>showsOnTake(),src:()=>shMux.src(),pp:(t,a,c,s)=>showsPP(t,a,c,s),
     importPP:(o)=>shPPCatalog().then(cat=>cat?shPPImport(Object.assign({cat,pres:[].concat(...cat.libs.map(l=>l.items.map(x=>x.uuid))),playlists:cat.playlists.map(x=>x.uuid),themes:cat.themes.map(x=>x.uuid),messages:cat.messages.map(x=>x.uuid),groups:true},o||{})):null),
-    catalog:()=>shPPCatalog(),lyrics:(into)=>shLyricsDialog(into),screens:()=>shScreensDialog(),obs:()=>shObs,obsTab:()=>shObsOpen(),obsFix:()=>shObsFix(),sent:()=>shLive.last,addScreen:(o)=>shAddScreen(o),slooks:()=>shSlooks().map(l=>({id:l.id,name:l.name,on:shSlookOn(l)})),slook:(id)=>shSlookUse(shSlookFind(id)),stageMsg:(t,on)=>{ shUI.stm.text=t; return shStageMsg(on); },stageOut:()=>shStageOut(),themes:()=>shThemesDialog(),editLayers:(pid,sid)=>{ const p=shPres(pid),f=p&&shFind(p,sid); if(f) shEditLayers(p,f.s); },
+    catalog:()=>shPPCatalog(),lyrics:(into)=>shLyricsDialog(into),screens:()=>shScreensDialog(),obs:()=>shObs,net:{info:()=>shNet.info,got:(m)=>shNetInfo(m),run:(c)=>shNetDo(c),doc:()=>shNetDoc(),live:()=>shNetLive(),box:(o)=>shNetDialog(o)},obsTab:()=>shObsOpen(),obsFix:()=>shObsFix(),sent:()=>shLive.last,addScreen:(o)=>shAddScreen(o),slooks:()=>shSlooks().map(l=>({id:l.id,name:l.name,on:shSlookOn(l)})),slook:(id)=>shSlookUse(shSlookFind(id)),stageMsg:(t,on)=>{ shUI.stm.text=t; return shStageMsg(on); },stageOut:()=>shStageOut(),themes:()=>shThemesDialog(),editLayers:(pid,sid)=>{ const p=shPres(pid),f=p&&shFind(p,sid); if(f) shEditLayers(p,f.s); },
     layersDone:(save)=>shLayersDone(save),inputs:()=>shInputs,repubScreens:()=>shRepubScreens(),sync:(d)=>cloudApply(presets,ppLib,null,d),displays:(l)=>shDisplaysChanged(l),next:()=>{ const n=shNextFrom(1); return !n?null:n.cue?{cue:n.it.id}:{pres:n.p.id,i:n.i,slide:n.e.s.id,item:n.item}; },
     onStage:(w)=>{ const S=w==="pv"?pvStage:pgStage; return {src:S.showSrc(),ids:S.showIds(),look:S.lookIds()}; }};
   // a display screen left open last time opens again with the app
