@@ -318,8 +318,10 @@ function createServer(htmlFile, opts) {
     const payload = "data: " + JSON.stringify({ type: "program", cfg }) + "\n\n";
     for (const res of sseClients) { try { res.write(payload); } catch (e) {} }
   }
+  // now: this computer's clock as it is sent, so a screen on another computer counts a timer with it
+  const showOut = (state) => Object.assign({}, state, { now: Date.now() });
   function broadcastShow(state) {
-    const payload = "data: " + JSON.stringify({ type: "show", state }) + "\n\n";
+    const payload = "data: " + JSON.stringify({ type: "show", state: showOut(state) }) + "\n\n";
     for (const res of sseClients) { try { res.write(payload); } catch (e) {} }
   }
   function proxyPP(target, res, req) {
@@ -459,7 +461,7 @@ function createServer(htmlFile, opts) {
     }
     if (p === "/show" && req.method === "GET") {
       cors(res, req); res.writeHead(200, { "Content-Type": "application/json" });
-      return res.end(JSON.stringify(showState || {}));
+      return res.end(JSON.stringify(showState ? showOut(showState) : {}));
     }
     if (p === "/show" && req.method === "POST") {
       if (!originAllowed(req)) return deny(res, "cross-origin write to /show");
@@ -592,7 +594,7 @@ function createServer(htmlFile, opts) {
       // app has updated itself since OBS loaded it) reloads itself at a quiet moment.
       res.write("data: " + JSON.stringify({ type: "hello", build: buildId() }) + "\n\n");
       if (programConfig) res.write("data: " + JSON.stringify({ type: "program", cfg: programConfig }) + "\n\n");
-      if (showState) res.write("data: " + JSON.stringify({ type: "show", state: showState }) + "\n\n");
+      if (showState) res.write("data: " + JSON.stringify({ type: "show", state: showOut(showState) }) + "\n\n");
       // Default to "output": an OBS Browser Source added before this change (or any
       // third-party consumer) has no role param, and it IS an output.
       // The role is a self-declared hint used only for the console's "is OBS attached?"

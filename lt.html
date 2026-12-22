@@ -3747,11 +3747,11 @@ function binBody(x){ const r={}; for(const k in x) if(k!=="id") r[k]=x[k]; retur
    plugged into, so screens stay on each PC). Merged entry by entry like the bin's list: a
    presentation changed on one PC only takes that PC's, changed on both this PC wins, deleted
    on one side stays deleted unless the other side changed it since. */
-const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs"];
+const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs","timers"];
 // parts added after the first version: a copy without one was written by an app that doesn't
 // know it, which is not the same as having deleted everything in it
-const SHOWS_LATER=["props","msgs"];
-function showsEmpty(){ return {v:1,folders:[],pres:[],playlists:[],themes:[],props:[],msgs:[]}; }
+const SHOWS_LATER=["props","msgs","timers"];
+function showsEmpty(){ return {v:1,folders:[],pres:[],playlists:[],themes:[],props:[],msgs:[],timers:[]}; }
 function showsForCloud(d){ const n=normShows(d), o={v:1}; SHOWS_SYNCED.forEach(k=>{ o[k]=n[k]; }); return o; }
 function showsIndex(d){ if(!d) return null; const o={};
   SHOWS_SYNCED.forEach(k=>{ const m={}; (d[k]||[]).forEach(x=>{ if(x&&x.id) m[x.id]=cloudHash(cloudCanon(binBody(x))); }); o[k]=m; });
@@ -6246,6 +6246,7 @@ function createStage(scaler,opts){
   let clearKind="none";
   let dataVars={}; // {name:value} from bound live-data sources
   let timers=[];   // live ProPresenter timer objects, for clock elements in "pptimer" mode
+  let showTimers=[];   // Shows' own, found by name before ProPresenter's
   let history=[];
   let onChange=opts.onChange||null, onSelect=opts.onSelect||null, onContext=opts.onContext||null;
   let scale=1;
@@ -6332,7 +6333,7 @@ function createStage(scaler,opts){
           // nothing and (per the rule just below) left the countdown off air in OBS entirely,
           // while the console builder still showed a plausible "--:--" placeholder.
           const want=String(c.timerName||"").trim().toLowerCase();
-          const list=Array.isArray(timers)?timers:[];
+          const list=showTimers.map(t=>({name:t.name,time:timerSecs(t,t,showNow())})).concat(Array.isArray(timers)?timers:[]);
           const nm=x=>ppTimerName(x).trim().toLowerCase();
           const t=want?list.find(x=>nm(x)===want)||list.find(x=>nm(x).indexOf(want)>=0):list[0];
           if(t){ secs=ppTimerSeconds(t); if(!label) label=ppTimerName(t); }
@@ -6372,6 +6373,7 @@ function createStage(scaler,opts){
         return {name:ls[0]||"",title:ls.slice(1).join("  \u00b7  ")}; }
       return null;
     }
+    if(d.type==="text"&&d.content&&hasShowTok(d.content.text)) return {text:showTokens(subVars(d.content).text,showTimers,showNow())};
     return {}; // manual: content comes from def
   }
   const LOWER_TYPES={scripture:1,reference:1,name:1,sermonTitle:1,bulletList:1,text:1};
@@ -6620,7 +6622,7 @@ function createStage(scaler,opts){
   function setShow(s){
     s=s||{};
     showSrc=s.src==="shows"?"shows":"pp"; showOwn=!!s.own; showOver=!!s.over;
-    showEls=(Array.isArray(s.layers)?s.layers:[]).filter(d=>d&&d.id);
+    showEls=(Array.isArray(s.layers)?s.layers:[]).filter(d=>d&&d.id); showTimers=Array.isArray(s.timers)?s.timers:[];
     if(!cfg) return;
     syncRenderers(); restack();
     curTx=s.tx||null; try{ renderAll(); } finally{ curTx=null; }
@@ -6692,7 +6694,7 @@ function createStage(scaler,opts){
      external event, so they need their own heartbeat. It only runs while a clock
      element actually exists, and only re-renders on the second boundary, so a
      config without one costs nothing. */
-  function hasClock(){ return (cfg&&cfg.elements||[]).some(d=>d&&d.type==="clock"); }
+  function hasClock(){ return (cfg&&cfg.elements||[]).some(d=>d&&(d.type==="clock"||(d.type==="text"&&d.content&&hasShowTok(d.content.text))))||showEls.some(d=>d.type==="text"&&d.content&&hasShowTok(d.content.text)); }
   let clockTimer=null,lastTickSec=-1;
   function startClockTick(){
     if(clockTimer)return;
@@ -7319,6 +7321,29 @@ function normProp(p){ p=(p&&typeof p==="object")?p:{}; const z=+p.size;
   return {id:shStr(p.id,40)||shId("o"),name:shStr(p.name,80)||"Prop",media:normMedia(p.media),text:shStr(p.text,2000),
     layers:Array.isArray(p.layers)&&p.layers.length?p.layers.filter(e=>e&&typeof e==="object"&&e.type).slice(0,40):null,
     pos:SH_POS.some(x=>x[0]===p.pos)?p.pos:"br",size:isFinite(z)&&z>0?Math.max(5,Math.min(100,Math.round(z))):20}; }
+/* A TIMER counts down for a length, down to a time of day, or up. The library keeps what it is;
+   whether it is running belongs to this computer (shUI.tr) and goes to the outputs with the slide,
+   as when it started, so each screen ticks by itself and nothing has to be sent every second.
+   run: {r: running, f: started at (ms), b: seconds gone before that}. */
+const SH_TKINDS=[["down","Count down"],["to","Count down to a time"],["up","Count up"]];
+function normTimer(t){ t=(t&&typeof t==="object")?t:{}; const s=Math.round(+t.secs), at=/^([01]?\d|2[0-4]):([0-5]\d)$/.exec(String(t.at||""));
+  return {id:shStr(t.id,40)||shId("t"),name:shStr(t.name,60).replace(/[{}]/g,"").trim()||"Timer",kind:SH_TKINDS.some(x=>x[0]===t.kind)?t.kind:"down",
+    secs:s>0?Math.min(s,359999):300,at:at&&!(+at[1]===24&&+at[2])?at[1].padStart(2,"0")+":"+at[2]:"11:00",over:!!t.over}; }
+// what it says now, in seconds: what is left (below zero once past the end), or what has gone
+function timerSecs(t,run,now){
+  if(t.kind==="to"){ const s=secsUntilClock(t.at,new Date(now)); return s==null?0:t.over?s:Math.max(0,s); }
+  const gone=((run&&+run.b)||0)+(run&&run.r?Math.max(0,(now-run.f)/1000):0);
+  if(t.kind==="up") return Math.floor(gone); const left=Math.ceil(t.secs-gone-.001); return t.over?left:Math.max(0,left); }
+const timerText=(s)=>fmtDur(s,"h:mm");
+/* A timer or the time of day inside a message's, a prop's or a slide's words: {timer: Countdown},
+   {timer} (the first one), {time}. One with a name no timer has is left out: braces never go up. */
+const SHOW_TOK=/\{\s*(time|timer)\s*(?::\s*([^{}]*?)\s*)?\}/gi;
+const hasShowTok=(s)=>{ SHOW_TOK.lastIndex=0; return SHOW_TOK.test(String(s||"")); };
+function showTokens(text,list,now){ return String(text||"").replace(SHOW_TOK,(m,k,name)=>{
+  if(k.toLowerCase()==="time") return fmtClock(new Date(now),"h:mm"); const L=list||[], n=String(name||"").toLowerCase(), t=n?L.find(x=>String(x.name).toLowerCase()===n):L[0];
+  return t?timerText(timerSecs(t,t,now)):""; }); }
+// this computer's clock against the one Shows runs on (ms), so a TV on another computer counts with it
+let SHOW_SKEW=0; const showNow=()=>Date.now()-SHOW_SKEW;
 function normMsg(m){ m=(m&&typeof m==="object")?m:{};
   return {id:shStr(m.id,40)||shId("m"),name:shStr(m.name,80),text:shStr(m.text,2000),pos:m.pos==="top"?"top":"bottom",
     color:shHex(m.color,"#B3261E"),ink:shHex(m.ink,"#FFFFFF")}; }
@@ -7353,10 +7378,10 @@ function normShows(doc){
         arr:shStr(it.arr,80),name:shStr(it.name,160),color:shHex(it.color,"#6E7B8B"),media:kind==="media"?normMedia(it.media):null};
     }).filter(it=>it.kind!=="pres"||it.ref))}));
   const themes=(Array.isArray(doc.themes)?doc.themes:[]).map(normTheme);
-  const props=shUniq((Array.isArray(doc.props)?doc.props:[]).map(normProp)), msgs=shUniq((Array.isArray(doc.msgs)?doc.msgs:[]).map(normMsg));
+  const props=shUniq((Array.isArray(doc.props)?doc.props:[]).map(normProp)), msgs=shUniq((Array.isArray(doc.msgs)?doc.msgs:[]).map(normMsg)), timers=shUniq((Array.isArray(doc.timers)?doc.timers:[]).map(normTimer));
   const screens=(Array.isArray(doc.screens)?doc.screens:[]).map(normScreen);
   if(!screens.some(s=>s.id==="main")) screens.unshift(normScreen({id:"main"}));
-  return {v:1,folders,pres,playlists,themes,props,msgs,screens,
+  return {v:1,folders,pres,playlists,themes,props,msgs,timers,screens,
     // passages looked up in the Bible and not saved: this computer's, never synced
     ...(Array.isArray(doc.bibs)&&doc.bibs.length?{bibs:shUniq(doc.bibs.map(normPres)).filter(p=>/^bib:/.test(p.id))}:{}),
     // the dictionary a re-import keys by: ProPresenter's library/playlist uuid -> ours
@@ -7662,7 +7687,7 @@ function screenOwnsSlides(screen,cfg,state){ const s=screenMode(screen,cfg,state
 /* Everything a stage needs to know about Shows (see setShow). over: an announcement is up on this
    screen, so the words in the look's lower thirds stand back for it, whoever sent them. */
 function showFor(state,screen,src,cfg,tx,layersOn){
-  return {src,own:screenOwnsSlides(screen,cfg,state),over:!!(state&&state.ann&&screen&&screen.show&&screen.show.ann!==false),layers:showLayersFor(state,layersOn||screen,src,cfg),tx}; }
+  return {src,own:screenOwnsSlides(screen,cfg,state),over:!!(state&&state.ann&&screen&&screen.show&&screen.show.ann!==false),timers:(state&&state.timers)||[],layers:showLayersFor(state,layersOn||screen,src,cfg),tx}; }
 
 /* ============================================================= MODE SWITCH */
 // Function declaration (hoisted) so createBus() can use it before this line runs.
@@ -7842,7 +7867,7 @@ if(isOutput){
   if(program.conn.host) pp.connect(program.conn.host,program.conn.port,program.conn.pollMs);
 
   const bus=createBus();
-  bus.onShow((st)=>{ if(!st||typeof st!=="object") return; showSt=st; mux.show(st); });
+  bus.onShow((st)=>{ if(!st||typeof st!=="object") return; if(+st.now) SHOW_SKEW=Date.now()-st.now; showSt=st; mux.show(st); });
   // a page that is not served by the app (a file, a tab with no relay) starts from the last state kept here
   if(!SERVED){ const st=shLsObj(LS_SHOWLIVE); if(st){ showSt=st; mux.show(st); } }
   bus.subscribe((cfg)=>{
@@ -16379,8 +16404,8 @@ if(!isOutput){
      kept in localStorage (pplt.shows.v1) and rides in the Cloud sync document as `shows`;
      media is referenced by its Media bin address, never copied. */
   const LS_SHOWS="pplt.shows.v1", LS_SHOWSUI="pplt.showsui.v1", LS_SHOWSLATE="pplt.shows.unsaved";
-  const SH_PARTS=["folders","pres","playlists","themes","props","msgs","screens"];
-  const SH_UNDO=["folders","pres","playlists","themes","props","msgs","bibs"];     // screens are this computer's set-up, with windows open on them: saved, never undone
+  const SH_PARTS=["folders","pres","playlists","themes","props","msgs","timers","screens"];
+  const SH_UNDO=["folders","pres","playlists","themes","props","msgs","timers","bibs"];     // screens are this computer's set-up, with windows open on them: saved, never undone
   let shDoc=normShows(shLsObj(LS_SHOWS)); if(!shDoc.bibs) shDoc.bibs=[];
   const shUI=Object.assign({tab:"library",folder:"*",pres:"",list:"",listItem:"",sel:"",at:0,q:"",kind:"",size:188,view:"grid",clickPv:false,closed:{},insp:"slide",tx:null,look:null,auto:false,wl:0,wr:0,ht:0},
     (function(){ return shLsObj(LS_SHOWSUI)||{}; })());
