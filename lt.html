@@ -7417,7 +7417,11 @@ function normAudio(a){ a=(a&&typeof a==="object")?a:{}; if(!AU_FILE.test(String(
    id, so renaming a prop, a timer, a look or a sound changes nothing here. */
 const SH_CLEARS=[["all","everything"],["slide","the slide"],["bg","the background"],["props","the props"],["audio","the sound"],["msgs","the messages"],["ann","the announcement"]];
 const SH_TMACTS=[["start","Start"],["restart","Start from the top"],["pause","Pause"],["reset","Reset"]];
+/* A step of a kind this version doesn't know (made on a computer with a newer one) is kept as it
+   came: left out, it would be gone from the cloud too, the next time a macro was changed here. */
+const SH_STEPS=/^(clear|bg|audio|look|prop|msg|slide|timer)$/;
 function normStep(s){ if(!s||typeof s!=="object") return null; const id=shStr(s.id,80), k=s.do;
+  if(!SH_STEPS.test(k)){ const t=typeof k==="string"&&/^[a-z][a-z0-9]{0,19}$/i.test(k)?JSON.stringify(s):""; return t&&t.length<4000?JSON.parse(t):null; }
   if(k==="clear") return SH_CLEARS.some(x=>x[0]===s.what)?{do:k,what:s.what}:null;
   if(k==="bg"){ const m=normMedia(s.media); return m?{do:k,media:m}:null; }
   if(k==="audio") return s.act==="fade"?{do:k,act:"fade"}:id?{do:k,act:"play",id}:null;
@@ -17076,6 +17080,7 @@ if(!isOutput){
     if(i<0&&s.slide){ arr="*"; i=at(arr); } return i<0?null:{p,i,arr,e:showSeq(p,arr)[i]}; }
   const shStepOf=(s)=>s.do==="look"?shLookFind(s.id):s.do==="prop"?shDoc.props.find(x=>x.id===s.id):s.do==="msg"?shDoc.msgs.find(x=>x.id===s.id):s.do==="timer"?shTmById(s.id):s.do==="audio"&&s.act==="play"?shAuById(s.id):s.do==="slide"?shStepSlide(s):s;
   function shStepText(s){
+    if(!SH_STEPS.test(s.do)) return "A step this version of the app doesn't know";
     const x=shStepOf(s), q=(n)=>x?"\u201c"+shCut(n(),40)+"\u201d":"(deleted)";
     if(s.do==="clear") return "Clear "+SH_CLEARS.find(c=>c[0]===s.what)[1];
     if(s.do==="bg") return "Background \u201c"+shCut(s.media.name||s.media.src.split("/").pop(),40)+"\u201d";
@@ -17090,6 +17095,7 @@ if(!isOutput){
     else { const conn=clone(preview.conn); preview=Object.assign(blankLook(),{conn}); selectedId=null; currentLookId="__blank__"; applyPreview(); renderPanels(); } }
   // one step. "" when it was done, else why not. x: {from: the presentation it runs with, after: something is put up later, slide: ... a slide}
   function shStepDo(s,x){
+    if(!SH_STEPS.test(s.do)) return "it was made with a newer version. Update the app on this computer";
     const o=shStepOf(s); if(!o) return s.do==="slide"?"that slide has been deleted":"it has been deleted";
     if(s.do==="clear"){
       if(s.what==="all"){ clearAllHere(x.slide); if(!x.after) ppClearAll(); }      // ProPresenter's own clear would arrive after what goes up next, and take it down
@@ -19403,7 +19409,7 @@ if(!isOutput){
     shown:()=>({preview:clone(preview),program:clone(program),selected:selectedId})};
   comp.start();
   if(SERVED){
-    binRefreshLocal().then(()=>{ binPaint(); shAuDraw(); },()=>{});
+    binRefreshLocal().then(()=>{ binPaint(); if(shDoc.audio.length) shAuDraw(); },()=>{});
     binSyncSoon();
     setInterval(()=>binSyncFiles(),120000);   // picks up files another PC added
   }

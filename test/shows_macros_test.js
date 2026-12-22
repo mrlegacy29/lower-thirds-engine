@@ -61,6 +61,7 @@ const DOC = (more) => Object.assign({ v: 1, folders: [],
     { id: 'm1', name: 'Start', color: '#E5484D', steps: [{ do: 'look', id: 'L1' }, { do: 'prop', id: 'o1', on: true }, { do: 'msg', id: 'g1', on: true }, { do: 'timer', id: 't1', act: 'restart' }, { do: 'bg', media: { src: '/bin/' + H('d', 'png'), type: 'image', name: 'Sky' } }, { do: 'audio', act: 'play', id: 's1' }, { do: 'slide', id: 'pa', slide: 'a1' }] },
     { id: 'm2', name: 'With two', steps: [{ do: 'prop', id: 'o1', on: false }, { do: 'prop', id: 'o2' }] },
     { id: 'bad', name: 'Partly', steps: [{ do: 'prop', id: 'nope' }, { do: 'msg', id: 'g2' }, { do: 'look', id: 'zz' }, { do: 'slide', id: 'pa', slide: 'zz' }, { do: 'audio', id: 's4' }, { do: 'prop', id: 'o1' }] },
+    { id: 'new', name: 'Newer', steps: [{ do: 'warp', id: 'a' }, { do: 'prop', id: 'o1' }] },
     { id: 'clr', name: 'Reset', steps: [{ do: 'clear', what: 'all' }, { do: 'slide', id: 'pa' }] }, { id: 'off', name: 'All off', steps: [{ do: 'clear', what: 'all' }] },
     { id: 'loop', name: 'Loop', steps: [{ do: 'slide', id: 'pa', slide: 'a3' }, { do: 'slide', id: 'pb' }] }, { id: 'none', name: 'Empty', steps: [] }],
   screens: [{ id: 'main', show: { lower: true, slides: 'theme', media: true } }] }, more || {});
@@ -76,12 +77,13 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   // ---- what a macro may be ----
   const nm = W.eval('normMacro'), st = W.eval('normStep');
   ok('A macro from nothing has a name, a color and no steps', nm(null).name === 'Macro' && /^#/.test(nm(null).color) && nm({ steps: 'x' }).steps.length === 0);
-  ok('A step it does not know, or with nothing to act on, is left out', nm({ steps: [null, 'x', { do: 'explode', id: 'a' }, { do: 'prop' }, { do: 'clear', what: 'the bank' }, { do: 'bg' }, { do: 'clear', what: 'ann' }] }).steps.length === 1);
+  ok('A step from a newer version is kept as it came (or it would be lost from the cloud)', JSON.stringify(nm({ steps: [{ do: 'warp', id: 'a', deep: { n: 1 } }] }).steps) === '[{"do":"warp","id":"a","deep":{"n":1}}]');
+  ok('One with nothing to act on, or that isn’t a step, is left out', nm({ steps: [null, 'x', { do: 'a b' }, { do: 'prop' }, { do: 'clear', what: 'the bank' }, { do: 'bg' }, { do: 'clear', what: 'ann' }] }).steps.length === 1);
   ok('Timer and sound steps say only what they can do', st({ do: 'timer', id: 't', act: 'boil' }).act === 'start' && st({ do: 'audio', act: 'fade', id: 'x' }).id === undefined && st({ do: 'audio' }) === null);
   ok('A sound needs a real file, and odd values are put right', W.eval('normAudio')({ file: 'x.mp3' }) === null && W.eval('normAudio')({ file: H('a', 'exe') }) === null && W.eval('normAudio')({ file: H('a'), vol: 900, end: 'zz' }).vol === 100 && W.eval('normAudio')({ file: H('a'), vol: 0 }).vol === 0 && W.eval('normAudio')({ file: H('a'), end: 'zz' }).end === '');
 
   // ---- running one ----
-  ok('A tile for each, in its color', all('#shMacList .sh-mac').length === 7 && tile('m1').style.background.includes('229') || tile('m1').style.background.toLowerCase().includes('e5484d'), tile('m1').style.background);
+  ok('A tile for each, in its color', all('#shMacList .sh-mac').length === 8 && tile('m1').style.background.includes('229') || tile('m1').style.background.toLowerCase().includes('e5484d'), tile('m1').style.background);
   ok('Its tip says what it will do, step by step', /1\. Look “Red bar”\n2\. Put up the prop “Logo”\n3\. Show the message “Move the Honda”\n4\. Start the timer “Service” from the top\n5\. Background “Sky”\n6\. Play “Pad”\n7\. Slide “One” from Welcome/.test(tile('m1').title), tile('m1').title);
   T.ui(); W.eval('0'); const pubs = []; click(tile('m1')); await sleep(120);
   const L = T.live();
@@ -93,6 +95,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   ok('Run again: the music that is already playing is left alone', made.length === n0 && T.audio.list().length === 1);
   click(tile('bad')); await sleep(80);
   ok('What can’t be done is named, and the rest is still done', /5 steps weren.t done/.test(toast()) && /“child” hasn.t been filled in/.test(toast()) && /slide has been deleted/.test(toast()) && /isn.t on this computer yet/.test(toast()) && has('props', 'o1') && !has('msgs', 'g2'), toast());
+  T.clear('props'); click(tile('new')); await sleep(30); ok('A step from a newer version: skipped, saying why, and the rest is done', /newer version/.test(toast()) && has('props', 'o1'), toast());
   click(tile('none')); await sleep(20); ok('One with no steps says so', /has no steps yet/.test(toast()), toast());
 
   // ---- clearing, then showing ----
@@ -123,8 +126,8 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
 
   // ---- the tab ----
   T.clear('all'); await sleep(200); click($('shMacAdd')); await sleep(20);
-  ok('New: its name is ready to type', D.activeElement === $('shMacName') && T.doc().macros.length === 8 && /No steps yet/.test($('shSteps').textContent));
-  type($('shMacName'), 'Altar call'); const id = T.doc().macros[7].id; ok('Its tile follows the name', tile(id).textContent === 'Altar call' && T.doc().macros[7].name === 'Altar call');
+  ok('New: its name is ready to type', D.activeElement === $('shMacName') && T.doc().macros.length === 9 && /No steps yet/.test($('shSteps').textContent));
+  type($('shMacName'), 'Altar call'); const id = T.doc().macros[8].id; ok('Its tile follows the name', tile(id).textContent === 'Altar call' && T.doc().macros[8].name === 'Altar call');
   const menu = T.stepMenu(id), find = (l, ...p) => p.reduce((k, n) => (k.sub || k).find(x => x && x.label && x.label.indexOf(n) === 0), l);
   ok('The menu of steps', menu.filter(x => x !== '-').map(x => x.label).join() === 'Show a slide,Background,Look,Prop,Message,Timer,Sound,Clear', menu.map(x => x.label).join());
   find(menu, 'Show a slide', 'The selected slide').run(); find(menu, 'Look', 'Sunday', 'Red bar').run(); find(menu, 'Prop', 'Take down', 'Clock').run(); find(menu, 'Timer', 'Service', 'Pause').run(); find(menu, 'Sound', 'Fade').run(); find(menu, 'Clear', 'The messages').run(); await sleep(20);
@@ -140,7 +143,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
 
   // ---- on a slide ----
   click(q('#shInsp [data-tab="slide"]')); await sleep(20); const sel = $('shMacSel');
-  ok('The Slide tab has a Macro list', !!sel && sel.options.length === 9 && sel.options[0].text === 'None' && sel.options[8].text === 'New macro…', sel && sel.options.length + sel.value);
+  ok('The Slide tab has a Macro list', !!sel && sel.options.length === 10 && sel.options[0].text === 'None' && sel.options[9].text === 'New macro…', sel && sel.options.length + sel.value);
   sel.value = 'm2'; sel.dispatchEvent(new W.Event('change')); await sleep(20); const sid = T.ui().sel, of = (s) => T.doc().pres[0].groups[0].slides.find(x => x.id === s).mac;
   ok('Picking one puts it on the slide, with a mark on its tile', of(sid) === 'm2' && !!q('.sh-tile[data-slide="' + sid + '"] .mk'));
   T.undo(); await sleep(10); ok('Undo takes it off', of(sid) === (sid === 'a2' ? 'm2' : sid === 'a3' ? 'loop' : undefined), of(sid));
@@ -185,8 +188,8 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   ok('Added: by its name or its kind; what isn’t a sound is named', got.length === 3 && got.map(x => x.name).join() === 'Offering,Bell,odd' && got[1].file.endsWith('.ogg') && got[2].file.endsWith('.m4a') && got[0].dur === 200 && /“notes\.txt” isn.t a sound/.test(toast()), JSON.stringify(got) + toast());
   ok('Their files count as used, as do the pictures of slides and macros', got.every(x => A.used().includes(x.file)) && A.used().includes(H('d', 'png')));
   T.undo(); ok('One Undo for the lot', T.doc().audio.length === 4);
-  const sync = W.eval('showsForCloud')(T.doc()); ok('Macros and sounds go with Cloud sync', sync.macros.length === 7 && sync.audio.length === 4);
-  const merge = W.eval('showsMerge'), old = Object.assign({}, sync); delete old.macros; delete old.audio; const m = merge(W.eval('showsIndex')(sync), sync, old); ok('A copy from a version without them deletes nothing', m.macros.length === 7 && m.audio.length === 4);
+  const sync = W.eval('showsForCloud')(T.doc()); ok('Macros and sounds go with Cloud sync', sync.macros.length === 8 && sync.audio.length === 4);
+  const merge = W.eval('showsMerge'), old = Object.assign({}, sync); delete old.macros; delete old.audio; const m = merge(W.eval('showsIndex')(sync), sync, old); ok('A copy from a version without them deletes nothing', m.macros.length === 8 && m.audio.length === 4);
   ok('A library from before them loads', W.eval('normShows')({ v: 1, pres: [], props: [] }).macros.length === 0 && W.eval('normShows')({ v: 1 }).audio.length === 0);
 
   // ---- when it can't ----
