@@ -410,7 +410,7 @@ The colours on screen are signals, like tally lights on a switcher, and nothing 
 the console is coloured:
 
 - **Red** is on air: the Program monitor, the lit Take key, LIVE layers and the header's
-  **ON AIR** sign (lit while ProPresenter's live slide is on air).
+  **ON AIR** sign (lit while a slide, or a background from Shows, is on air).
 - **Amber** is ready or waiting: READY layers, and Program's border when Preview has
   changes you haven't taken.
 - **Blue** is Preview, and whatever you are editing or have selected.
@@ -451,6 +451,37 @@ bar under the monitors in every view, and so does an OBS that isn't listening (w
 
 The console uses Archivo, embedded in the app (SIL Open Font License 1.1), so it looks the
 same on every PC, offline too. The OBS output is untouched: every graphic keeps its own font.
+
+### Shows: songs, readings and playlists
+
+**Shows**, at the top left, is a library of your own slides that runs beside ProPresenter.
+
+- **Library** (left): songs, scripture, quotes and announcements, in folders. **+** makes a
+  new one, turns pasted lyrics into slides, or brings presentations, playlists and themes
+  over from ProPresenter (you tick what comes; importing again updates them in place).
+- **Playlists**: the order of a service. Drag presentations in from the library, drag to
+  reorder, and add headers, media backgrounds and placeholders with **Add**. A song can sit
+  in a list twice, each time in its own arrangement.
+- **Slides** (middle): click one and it is on air. Right-click for its menu; drag to
+  reorder. **Next** on the right shows what the right arrow puts up. The words of the slide
+  that is on air can be corrected while it is up, and the fix goes out by itself.
+- **Click: On air / Preview** (bottom): with **Preview**, a click waits for **Take**.
+
+| Key | What it does |
+|---|---|
+| → or Space, ← | Next slide, previous slide (on into the next item of a playlist) |
+| V, C, B, 1, 2… | Jump to that group: the key is beside its name |
+| F2, F3, F1 | Take down the slide, its background, everything |
+| Ctrl/⌘+Z | Undo a change to the library (never what is on air) |
+
+Shows and ProPresenter share the screen: whichever moved last is on air. A message, a prop
+or audio in ProPresenter doesn't count as moving; a new slide, or a clear, does. Opening the
+console again in the middle of a song keeps its place.
+
+**Screens** (the button at the bottom right) says what each output shows: OBS, a projector
+or confidence monitor, SDI. A slide can go into the look's own lower third, or fill the
+screen in a theme. A projector that loses its connection gets its picture back when it
+returns. The library is shared by Cloud sync; screens stay on each computer.
 
 ### The console's side panel: three tabs
 
