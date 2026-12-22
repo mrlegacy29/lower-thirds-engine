@@ -61,6 +61,13 @@ very first setup, on Windows. They are done. Don't follow them.
   on Preview is put aside and comes back; a slide gets `layers` only once something was changed.
   `source.part` ("ref" or "body") is which of the slide's words a layer shows. A picture imported on a
   slide or a prop goes in the Media bin: they are sent again with everything that goes up.
+  While a slide is open, `preview` is not the look: `shLayerEdit.preview` is. Anything that reads or
+  replaces the look has to allow for it (`looksAside`, `compApplyOwn`, `doTake`, `btnRevert` do); a
+  review found three places that didn't. `shLayerEdit.of` is the slide whose layers are on Preview:
+  nothing is ever kept on another one. While designing, `shLiveText` sends words but holds the design
+  back; `shEdSend` lets it go. Slide layers are drawn in their own order from 50 up, whatever numbers
+  they carry (`ownLayers`). 1.41 and 1.42 don't know `source.part` and draw a designed verse's words
+  more than once.
 - **What is left**, one release each: a two-way OBS link and phone control;
   PowerPoint, Planning Center and SongSelect; timelines, Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.

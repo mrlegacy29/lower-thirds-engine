@@ -18,6 +18,7 @@ const FILE = path.join(__dirname, '..', 'lt.html'), html = fs.readFileSync(FILE,
 let pass = 0, fail = 0;
 const ok = (n, c, extra) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n + (c || extra === undefined ? '' : '   -> ' + (typeof extra === 'string' ? extra : JSON.stringify(extra)))); c ? pass++ : fail++; };
 const sleep = (ms) => new Promise(r => setTimeout(r, ms)), errors = [];
+const until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < (ms || 2000);) { if (f()) return; await sleep(10); } };      // as soon as it is so: how long that takes depends on the machine
 function boot(seed, url, o) {
   o = o || {}; const posts = [], es = [], disp = [];
   const dom = new JSDOM(html, { url: url || 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
@@ -84,7 +85,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   ok('A slide goes up: the stage is told what comes next, the notes and the name', (g => g && g.next.text === 'I once was lost' && g.notes === 'Watch Sarah' && g.pres === 'Amazing Grace')(last().stg), last().stg);
   T.step(1); await sleep(30); ok('...the next one along', last().stg.next.text === 'My chains are gone' && last().stg.notes === '', last().stg);
   T.step(1); await sleep(30); ok('...and nothing after the last', last().slide.text === 'My chains are gone' && last().stg.next === null, last().stg);
-  T.step(-1); await sleep(30); { const d = T.doc(); let c0 = posts.length; d.pres[0].groups[1].slides[0].text = 'Unending love'; T.set(d); await sleep(320); ok('The next slide\'s words are changed: the stage hears it by itself', posts.length > c0 && last().stg.next.text === 'Unending love', last().stg); }
+  T.step(-1); await sleep(30); { const d = T.doc(); let c0 = posts.length; d.pres[0].groups[1].slides[0].text = 'Unending love'; T.set(d); await until(() => posts.length > c0 && last().stg.next.text === 'Unending love'); ok('The next slide\'s words are changed: the stage hears it by itself', posts.length > c0 && last().stg.next.text === 'Unending love', last().stg); }
   $('shStMsg').value = 'Two minutes left'; $('shStMsg').dispatchEvent(new W.Event('input')); await sleep(320); ok('Typing a message to the platform shows nobody anything yet', !last().stg.msg);
   click($('shStGo')); await sleep(30); ok('Show on stage', last().stg.msg === 'Two minutes left' && $('shStGo').textContent === 'Take it down');
   ok('...and only there: no room or stream layer has it', !W.eval('showLayersFor')(last(), norm({ id: 'main' }), 'shows', { elements: [] }).some(x => /Two minutes/.test(json(x))) && !W.eval('showLayersFor')(last(), norm({ id: 'proj' }), 'shows', { elements: [] }).some(x => /Two minutes/.test(json(x))));

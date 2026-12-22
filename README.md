@@ -483,10 +483,11 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
   folder. One tap puts a look on air (or on Preview, if that is where clicks go).
 
 **The slide editor** (**Edit** in the toolbar, or Ctrl/⌘+E) opens on the selected slide, inside Shows.
-Nothing you do in it moves what is on air. If the slide you change is up, the change goes out when you
-go to another slide or press **Done**.
+If the slide you change is on air, a word you correct goes out at once, but how it looks waits until you
+go to another slide or press **Done**: nobody sees a design half made. F1 to F7 clear from here too.
 
 - The slides are down the left: click one, or Page Up and Page Down. **New slide** adds one after it.
+  With a slide picked there, the arrow keys go up and down and Delete takes it out (Undo brings it back).
 - **Words, Shape, Picture, Timer, QR code** and **More** put something on the slide. Drag it, pull its
   corners, and set the rest on the right: font, colour, size, place, how it moves in and out. A picture
   comes from the Media bin, and one you import goes in there.
@@ -495,9 +496,12 @@ go to another slide or press **Done**.
   choose, each keeping its own words.
 - A words layer shows **the slide's words**, all of them, only the reference of a verse, or all but the
   reference. Or it says something of **its own**.
-- **All the words** is the whole presentation as text. Type anywhere; an empty line starts a new
-  slide, and Backspace at the start of one joins it to the one above.
+- **All the words** is the whole presentation as text. Type anywhere; an empty line you make starts a
+  new slide, and Backspace at the start of one joins it to the one above. An empty line that was there
+  already, as between two translations of a verse, stays where it is.
 - **Undo** and **Redo** (Ctrl/⌘+Z) are there on both pages.
+- Update every computer before you design verses: a version before this one shows a designed verse's
+  words more than once.
 
 **The layers**, from the top down: messages, props, announcements, the slide, and the media
 behind it. Each stays up until you take it down, whatever the others do.
