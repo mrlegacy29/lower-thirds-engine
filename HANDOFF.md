@@ -50,11 +50,13 @@ very first setup, on Windows. They are done. Don't follow them.
   windows together, so with about five projector windows the videos stopped loading. Each
   `via=display` window now listens and loads media on a name of its own (`ownBase`:
   `<its id>.localhost`; `ownName` in `relay.js` says what that name may ask for). And the little
-  pictures (`via=look`) are fed by the console's page (`ltLook`), with no connection at all. OBS's
-  address is as it was.
-- **What is left**, one release each: a full slide editor; a
-  two-way OBS link and phone control; PowerPoint, Planning Center and SongSelect; timelines,
-  Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
+  pictures (`via=look`) are fed by the console's page (`ltLook`), with no connection at all but for a
+  video, which they load at a name of their own too. OBS's address is as it was. Nothing for the stage
+  or the timers is sent until the console has read back what is on air (`shReady`, `shRestore`):
+  sent sooner, it blanked every screen. The stage follows the song (`shStageOut`): not a presentation
+  that is only open to look at, nor an announcement over it.
+- **What is left**, one release each: a full slide editor; a two-way OBS link and phone control;
+  PowerPoint, Planning Center and SongSelect; timelines, Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of
   main". They aren't: each is exactly a pull request that was squash-merged (checked one by one).
