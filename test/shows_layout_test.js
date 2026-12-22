@@ -77,7 +77,7 @@ const page = (ui, doc) => { const o = { 'pplt.shows.v1': doc || DOC(), 'pplt.vie
   $('shSearch').value = 'shepherds'; $('shSearch').dispatchEvent(new W.Event('input', { bubbles: true })); await sleep(10);
   ok('...a search looks through the whole library, by the words in the slides too', names() === 'Reading B');
   $('shSearch').value = ''; $('shSearch').dispatchEvent(new W.Event('input', { bubbles: true })); await sleep(10);
-  click(q('#shTree .sh-tt1 .sh-ib')); await sleep(10); await pick(/^Song$/);
+  click(D.querySelectorAll('#shTree .sh-tt1 .sh-ib')[1]); await sleep(10); await pick(/^Song$/);
   for (let i = 0; i < 40 && !q('.lt-ask'); i++) await sleep(10); await ask('Song New');
   ok('...and is named straight away', !q('.lt-ask') && T.doc().pres[3].name === 'Song New');
   ok('a new presentation goes into the folder that is open', T.doc().pres.length === 4 && T.doc().pres[3].folder === 'f1', JSON.stringify(T.doc().pres.map(p => [p.name, p.folder])));

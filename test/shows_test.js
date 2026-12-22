@@ -245,7 +245,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     ok('the relay holds the show state (GET /show)', rs && rs.slide && /I once was lost/.test(rs.slide.text));
     const pgText = () => (D.getElementById('pgMon') || {}).textContent || '';
     ok('Program shows it (no lyric layer in the look: full screen, in the theme)', /I once was lost/.test(pgText()), pgText().slice(0, 80));
-    const outText = () => O.D.body.textContent;
+    const outText = () => [...O.D.body.children].filter(e => e.tagName !== 'SCRIPT').map(e => e.textContent).join(' ');   // what is shown, not the page's own code
     ok('the OBS output shows it, through the relay', await until(() => /I once was lost/.test(outText()), 3000), outText().slice(0, 80));
 
     // keys
@@ -303,7 +303,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     S.text = 'Sermon point one';
     ok('ProPresenter moving to a slide takes air back from Shows', await until(() => W.ltShows.src() === 'pp', 3000));
     ok('...the console says so to the outputs', await until(() => (W.ltShows.state() || {}).src === 'pp', 2000));
-    ok('...and the output shows ProPresenter\'s slide', await until(() => /Sermon point one/.test(outText()) || O.W.document.body.textContent.indexOf('Twas grace') < 0, 3000));
+    ok('...and the output shows ProPresenter\'s slide', await until(() => /Sermon point one/.test(outText()) || outText().indexOf('Twas grace') < 0, 3000));
 
     // Undo
     const n0 = W.ltShows.doc().pres.length;

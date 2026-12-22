@@ -37,6 +37,8 @@ const html = fs.readFileSync(path.join(ROOT, 'lt.html'), 'utf8');
 let pass = 0, fail = 0;
 const ok = (n, c, extra) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n + (c || extra === undefined ? '' : '   -> ' + extra)); c ? pass++ : fail++; };
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+// what a click started has come to rest: nothing saved, no menu opened or closed for a while (a slow computer needs longer than a fixed wait)
+const calm = async (C) => { const say = () => C.log.saved.length + '|' + C.doc.querySelectorAll('.mb-menu').length + '|' + C.doc.body.childElementCount; for (let was = '', same = 0; same < 6;) { await sleep(25); const now = say(); same = now === was ? same + 1 : 0; was = now; } };
 async function waitFor(fn, ms) { const t0 = Date.now(); while (Date.now() - t0 < (ms || 8000)) { try { if (await fn()) return true; } catch (e) {} await sleep(25); } return false; }
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const tmpDir = (p) => fs.mkdtempSync(path.join(os.tmpdir(), p));
@@ -274,28 +276,28 @@ async function partB() {
   ok('console: both bin items have cards', !!vCard && !!pCard, cards.map(c => c.textContent).join(' | '));
 
   // a picture: Download saves right away
-  btn(C.doc, 'Download', pCard).click(); await sleep(30);
+  btn(C.doc, 'Download', pCard).click(); await calm(C);
   ok('a picture\'s Download saves it at once (no choice to make)', C.log.saved.length === 1 && C.log.saved[0].href === 'http://localhost:7777/bin/' + pUp.name + '?dl=Church%20logo.png' &&
      !C.doc.querySelector('.mb-menu'), JSON.stringify(C.log.saved));
 
   // a WebM: Download offers the two ways
-  btn(C.doc, 'Download', vCard).click(); await sleep(30);
+  btn(C.doc, 'Download', vCard).click(); await calm(C);
   let menu = C.doc.querySelector('.mb-menu');
   const labels = menu ? [...menu.querySelectorAll('button')].map(b => b.textContent) : [];
   ok('a WebM\'s Download offers "as it is" and "for ProPresenter"', labels.join('|') === 'Download (.webm)|Download for ProPresenter (.mov)', labels.join('|'));
   ok('...and says what the ProPresenter copy is', menu && /HAP Alpha/.test(btn(C.doc, 'Download for ProPresenter (.mov)', menu).title));
-  btn(C.doc, 'Download (.webm)', menu).click(); await sleep(30);
+  btn(C.doc, 'Download (.webm)', menu).click(); await calm(C);
   ok('"Download (.webm)" saves the WebM as it is', C.log.saved.length === 2 && C.log.saved[1].href === 'http://localhost:7777/bin/' + vUp.name + '?dl=Santa%20frame.webm', JSON.stringify(C.log.saved[1]));
 
   // the card's ⋯ menu has both too
-  btn(C.doc, '⋯', vCard).click(); await sleep(30);
+  btn(C.doc, '⋯', vCard).click(); await calm(C);
   menu = C.doc.querySelector('.mb-menu');
   const more = menu ? [...menu.querySelectorAll('button')].map(b => b.textContent) : [];
   ok('the card\'s ⋯ menu has both downloads', more.indexOf('Download (.webm)') >= 0 && more.indexOf('Download for ProPresenter (.mov)') >= 0, more.join('|'));
   menu.remove();
 
   if (FF) {
-    btn(C.doc, 'Download', vCard).click(); await sleep(30);
+    btn(C.doc, 'Download', vCard).click(); await calm(C);
     menu = C.doc.querySelector('.mb-menu');
     const statuses = [];
     const watch = setInterval(() => { const s = C.w.ltBin.status().cur; if (s) statuses.push(s); }, 5);
@@ -320,7 +322,7 @@ async function partB() {
   const snow = pcard('Snowfall layer'), slate = pcards.find(c => /Welcome slate/.test(c.textContent) && /Video/.test(c.textContent));
   ok('pack view: the snowfall video and a slate video are there', !!snow && !!slate);
   const before = C.log.saved.length;
-  btn(C.doc, 'Download', snow).click(); await sleep(30);
+  btn(C.doc, 'Download', snow).click(); await calm(C);
   menu = C.doc.querySelector('.mb-menu');
   ok('pack: a transparent WebM\'s Download offers the ProPresenter copy', !!menu && !!btn(C.doc, 'Download for ProPresenter (.mov)', menu));
   btn(C.doc, 'Download for ProPresenter (.mov)', menu).click();
@@ -329,7 +331,7 @@ async function partB() {
      C.log.alerts.length === 1 && /sync code/.test(C.log.alerts[0]) && C.log.saved.length === before, C.log.alerts.join(' / '));
   C.log.alerts.length = 0;
   ok('pack: an MP4 slate\'s Download needs no choice', slate && (() => { const b = btn(C.doc, 'Download', slate); return b && !/ProPresenter/.test(b.title); })());
-  btn(C.doc, '⋯', snow).click(); await sleep(30);
+  btn(C.doc, '⋯', snow).click(); await calm(C);
   menu = C.doc.querySelector('.mb-menu');
   ok('pack: the ⋯ menu of a WebM has "Download for ProPresenter (.mov)" too', !!menu && !!btn(C.doc, 'Download for ProPresenter (.mov)', menu));
   if (menu) menu.remove();
@@ -343,7 +345,7 @@ async function partB() {
   await sleep(300);
   C0.w.ltBin.open(); await sleep(150);
   const c0 = C0.doc.querySelector('.mb-card');
-  btn(C0.doc, 'Download', c0).click(); await sleep(30);
+  btn(C0.doc, 'Download', c0).click(); await calm(C0);
   btn(C0.doc, 'Download for ProPresenter (.mov)', C0.doc.querySelector('.mb-menu')).click();
   await waitFor(() => C0.log.alerts.length > 0, 3000);
   ok('no ffmpeg: the operator is told the desktop app does it, and nothing is saved',

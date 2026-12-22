@@ -1166,6 +1166,25 @@ address it shows. Then either press **Learn** beside anything a button can do an
 channels in a row that pick by number: slide, playlist item, macro, look, prop and clear. What is up already when the desk is
 first heard does nothing. Use a universe the lights don't.
 
+### Library settings: groups, labels, copyright lines, songs used
+
+The button beside **Library** opens them. Everything here goes to your other computers with Cloud sync, except what is printed.
+
+- **Groups**: the names in the menus, the color of each, and the key that jumps to it. A new color goes to every song that had
+  the old one; a new name offers to rename the songs too. One **Undo** puts it back.
+- **Labels**: the same for the words under a slide (Repeat, Slowly...).
+- **Copyright**: show a song's name, writers, copyright lines and your CCLI license number on the first slide, the last, both or
+  all of them, where and how large you like. It is off until you turn it on. The lines come from a song's **Copyright** box; the
+  window says which songs have none.
+- **Importing**: how words come in from now on: lines on a slide, capitals, commas and periods at the ends, and the theme.
+- **Songs used**: a list for your CCLI report. A song counts once a day, when it has been on a screen for 10 seconds. Choose the
+  dates, then **Save as a spreadsheet** or **Print**. Turn it off for a rehearsal, or take a day off the list afterwards.
+
+### Printing
+
+Right-click a presentation or a playlist, then **Print...**: the order of service, the words (with chords and notes if you like), or
+small pictures of the slides. The computer's print window can save it as a PDF too.
+
 ### Timelines: slides that follow a song or a recording
 
 For a song that plays from a track, or a reading with music: go through the slides once while it

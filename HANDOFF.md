@@ -359,6 +359,19 @@ very first setup, on Windows. They are done. Don't follow them.
   what changed. It passes over what this app sends itself. In the page `shDeskGot`: a channel is a button like a MIDI pad (`d<channel>`
   in `pplt.midi.v1`), and six channels from `shUI.desk.at` pick by number (`DESK_NUMS`), 120 ms after they stand still.
   Tests: `shows_timecode_test`, with timecode made in the test and a pretend desk. Never tried with real tracks or a real desk.
+- **1.67.0: the library as a whole (round 5, fourth part).** Only `lt.html`.
+  Two new synced parts. `opts`: settings by name (`groups`, `labels`, `cr`, `imp`, `use`), `normOpt` keeps one it doesn't know
+  whole; read them with `shOpt(id)`, change them with `shOptSet(id,fn)`: they are undone like anything else. `uses`: the songs
+  sung, one entry for each song and day, kept `USE_DAYS`; not undone, and counted 10 s after a song is on a screen (`shUseSoon`).
+  **Groups and labels**: `grpOf(list,name)` is the one way from a group's name to its entry ("Chorus 2" is Chorus, unless it has one
+  of its own); `shGroupColor` and `shGroupKey` ask it first. **Copyright lines**: `showSeq` marks the first and the last slide that
+  is shown, `crOut` decides, the slide that goes out carries `cr`, and `showLayersFor` draws it as the element `sh:cr`, unless the
+  slide or its theme says {show: copyright} itself (`crSaid`). **Words brought in**: everything goes through `shImpRead` (pasted,
+  files) or `impPres` (plans). **Printing**: `shPrintPage` makes the page, `shPrintNow` puts it in `#shPrint` and calls
+  window.print; `@media print` hides everything else. A picture on it is `contain:size`, or Chromium cuts its words at a page's end.
+  In the settings window, write under a list with `tell(...)`: a paint makes that line anew.
+  Tests: `shows_library_test`; `cloud_sync_test` has both parts through an older version. Not tried on a real printer.
+  Two tests that were too quick for a slow machine wait properly now (`shows_timeline_test`, `propresenter_export_test`).
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same
