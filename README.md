@@ -623,6 +623,34 @@ song's words and what follows. In the **Stage** tab, **Message to the platform**
 
 The library is shared by Cloud sync; screens and their looks stay on each computer.
 
+### OBS, both ways
+
+The graphics reach OBS through the Browser source, as ever. This is the other half: running OBS from
+here. In Shows, open the **OBS** tab (at the right). Once, in OBS: **Tools** → **WebSocket Server
+Settings**, tick **Enable WebSocket server**, press **Show Connect Info** and copy the password. Put it
+in the tab and press **Link**. From then on it links by itself. It needs OBS 28 or later. OBS on
+another computer works too: type its address under **Computer**.
+
+- **Go live** and **Record**, each with how long it has been running. Starting and ending the stream
+  ask first; recording doesn't.
+- **Scenes**: the red one is on air, a click goes to another. In OBS's Studio Mode the green one is
+  OBS's own preview.
+- **In this scene**: every source in it, with an eye to show or hide it.
+- **OBS doesn't have the graphics yet** → **Add them** puts this app's Browser source over everything
+  in the scene on air, filling the picture. In another scene it adds the same source, not a second
+  one. The bar at the top of the app offers the same.
+- **Reload the graphics** is Refresh, without going to OBS.
+- A **macro** can go to a scene, show or hide a source, and start or stop the recording (**Add a step**
+  → **OBS**). And a scene can run a macro: the **⋯** on the scene, then the macro. It runs when
+  someone changes to that scene in OBS, not when this app did it.
+
+While OBS streams or records, a red light with the time sits in the header, on every page. It turns
+amber and says so when the stream loses its connection, or when more than 2% of the picture isn't
+getting through.
+
+The password, the address and which scene runs which macro stay on this computer. They are not in
+Cloud sync.
+
 ### The console's side panel: three tabs
 
 The left panel is split by what you are doing:

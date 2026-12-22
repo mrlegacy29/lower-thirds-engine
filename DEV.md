@@ -95,6 +95,7 @@ Listed in the order `run-all.js` runs them.
 | `shows_timers_test` | timers in Shows: counting, names, `{timer: Name}` and `{time}` on every layer, start/pause/reset and what is sent, messages with blanks and with a time of their own, an older library and cloud copy |
 | `shows_macros_test` | macros (every kind of step, clearing then showing, a slide's own macro, the menu of steps) and sound (music, effects, volume, fading, what happens at the end, the output it comes out of, adding files, Cloud sync) |
 | `shows_screens_test` | screens: the model (an older screen keeps all it had), the stage picture and what it is sent, an output page turned, mirrored, black or for the stage, screen looks (ready-made, your own, in a macro), the Room and Stage switches, "Which is which", the pictures in the Screens window, what `<id>.localhost` may ask the relay for |
+| `shows_obs_test` | the link to OBS, against a stand-in for its remote control (`fake_obs.js`): the password, OBS closing and coming back, scenes, sources, stream and recording from either side, adding the graphics, macros both ways, what stays on this computer |
 | `shows_layout_test` | the Shows page: the tree, a playlist end to end, what is redrawn and what isn't, stepping, the three views, the usual transition, the clear buttons, column widths |
 | `custom_take_test` | take pending/synced state + `_take` nonce, take-replay, glow color modes (single/dual/rainbow/size), bevel, shapes |
 | `relay_test` | relay routes: `/`, `/output`, `/config` GET+POST, SSE `/events`, the `/pp` proxy |

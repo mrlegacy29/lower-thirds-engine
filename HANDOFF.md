@@ -61,7 +61,14 @@ very first setup, on Windows. They are done. Don't follow them.
   on Preview is put aside and comes back; a slide gets `layers` only once something was changed.
   `source.part` ("ref" or "body") is which of the slide's words a layer shows. A picture imported on a
   slide or a prop goes in the Media bin: they are sent again with everything that goes up.
-- **What is left**, one release each: a two-way OBS link and phone control;
+- **1.44.0 is the first half of stage 7, the two-way OBS link** (`createOBS`, `shObs…` in `lt.html`): the
+  console's page talks to OBS's own remote control (obs-websocket 5, port 4455), so `relay.js` and the
+  shell are untouched. Everything about it stays on the computer (`pplt.obs.v1`), the password
+  included. Rules (a scene runs a macro) are run by one page only when the console is open twice (a
+  browser lock), and never for a scene this app went to itself. `test/fake_obs.js` stands in for OBS:
+  `node test/fake_obs.js 4466` runs one a browser can link to. **It has not been tried against a real
+  OBS yet**: never do that while a service is on.
+- **What is left**, one release each: phone control and wireless screens;
   PowerPoint, Planning Center and SongSelect; timelines, Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of
