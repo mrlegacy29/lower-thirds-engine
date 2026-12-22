@@ -39,6 +39,9 @@ very first setup, on Windows. They are done. Don't follow them.
   files live in the Media bin's store). A macro that clears everything and then shows something never
   asks ProPresenter to clear: its answer would arrive late and take the new slide down. F5 clears the
   scripture list, so the Audio button has no key.
+  In the cloud, what a computer on an older version leaves out of its copy is not a deletion: a part
+  added later says what was deleted (`gone`), and a macro or a time taken away stays as `""` or `0`
+  (`showsHeal`, `showsGone`, `showsLean`). Do the same with every field or part added to Shows.
 - **What is left**, one release each: stage and lobby screens; a full slide editor; a
   two-way OBS link and phone control; PowerPoint, Planning Center and SongSelect; timelines,
   Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
