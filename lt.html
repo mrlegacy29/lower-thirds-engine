@@ -3503,7 +3503,7 @@ function cloudCleanDoc(d){
   // PC didn't touch the bin", NOT "the other PC emptied it": cloudMerge keeps this PC's.
   if(d.bin&&typeof d.bin==="object") out.bin=binClean(d.bin);
   // the Shows library, the same way: none at all = written by a version without Shows
-  if(d.shows&&typeof d.shows==="object"&&!Array.isArray(d.shows)){ out.shows=showsForCloud(d.shows); if(d.shows.gone&&typeof d.shows.gone==="object") out.shows.gone=showsGone(d.shows.gone,null,{}); SHOWS_LATER.forEach(k=>{ if(!Array.isArray(d.shows[k])) delete out.shows[k]; }); }
+  if(d.shows&&typeof d.shows==="object"&&!Array.isArray(d.shows)){ out.shows=showsForCloud(d.shows); if(d.shows.gone&&typeof d.shows.gone==="object") out.shows.gone=showsGone(d.shows.gone); SHOWS_LATER.forEach(k=>{ if(!Array.isArray(d.shows[k])) delete out.shows[k]; }); }
   const seenF=new Set(), seenP=new Set();
   (Array.isArray(d.folders)?d.folders:[]).forEach(f=>{
     if(!f||typeof f!=="object"||Array.isArray(f)||typeof f.id!=="string"||!f.id||seenF.has(f.id)) return;
@@ -3804,20 +3804,35 @@ function showsEmpty(){ return {v:1,folders:[],pres:[],playlists:[],themes:[],pro
 /* What an older version leaves out. It saves only what it knows, so its copy comes back without
    the timers, without the macro on a slide... and once that computer is updated, its own library
    is without them too. So what is missing is not enough to read "deleted":
-     - an entry of a part added later is only deleted when the copy SAYS so: gone, the ids that
-       were (a copy without gone is from 1.40 or before, where missing did mean deleted);
+     - an entry of a part added later is only deleted when the copy SAYS so, in gone. It counts:
+       1 is deleted, 2 is back (an Undo, or it was changed somewhere else meanwhile), 3 is deleted
+       again... so of two computers that disagree, the bigger number is the later news. A copy
+       without gone is from 1.40 or before, where missing did mean deleted;
      - a slide's macro and a message's time, taken away, stay in it as "" and 0. */
-const SHOWS_GONE=300;      // so many of each part are remembered
+const SHOWS_GONE=600;      // so many of each part are remembered (by id, so every computer keeps the same ones)
 function showsForCloud(d){ const n=normShows(d), o={v:1}; SHOWS_SYNCED.forEach(k=>{ o[k]=n[k]; }); return o; }
-// the ids deleted so far: was, those the library had at the last sync (B) and hasn't now, and more
-function showsGone(was,B,s,more){ const o={}; SHOWS_LATER.forEach(k=>{ const here=new Set((s[k]||[]).map(x=>x.id)), l=(g)=>g&&Array.isArray(g[k])?g[k]:[];
-    const a=[...new Set([...l(was),...l(more),...Object.keys((B&&B[k])||{})])].filter(id=>typeof id==="string"&&!here.has(id)).slice(-SHOWS_GONE); if(a.length) o[k]=a; }); return o; }
+const showsIds=(s)=>{ const o={}; SHOWS_LATER.forEach(k=>{ const v=s&&s[k]; o[k]=Array.isArray(v)?v.map(x=>x&&typeof x==="object"?x.id:x):v&&typeof v==="object"?Object.keys(v):[]; }); return o; };      // of a library, an index of one, or itself
+function showsGone(a,b){ const o={}; SHOWS_LATER.forEach(k=>{ const m=new Map(); [a,b].forEach(g=>{ const l=g&&g[k]; if(!l||typeof l!=="object"||Array.isArray(l)) return;
+      Object.keys(l).forEach(id=>{ const n=Math.min(1e6,Math.floor(+l[id])||0); if(n>0&&id.length<=40&&n>(m.get(id)||0)) m.set(id,n); }); });
+    if(m.size) o[k]=Object.fromEntries([...m].sort((x,y)=>x[0]<y[0]?-1:1).slice(-SHOWS_GONE)); }); return o; }
+const showsOut=(g,k,id)=>(g&&g[k]&&g[k][id])||0;
+// g, once this library (s) is what is here: what was in had and isn't any more is deleted, what was deleted and is here is back
+function showsCount(g,had,s){ const was=showsIds(had), now=showsIds(s), more={}; SHOWS_LATER.forEach(k=>{ const here=new Set(now[k]), m=more[k]={}; was[k].forEach(id=>{ const n=showsOut(g,k,id); if(!here.has(id)&&n%2===0) m[id]=n+1; }); here.forEach(id=>{ const n=showsOut(g,k,id); if(n%2) m[id]=n+1; }); });
+  return showsGone(g,more); }
+// does a know of something b doesn't
+const showsNews=(a,b)=>SHOWS_LATER.some(k=>Object.keys((a&&a[k])||{}).some(id=>a[k][id]>showsOut(b,k,id)));
 /* M, what came of merging this computer's library (L) with the cloud's (R), with what an older
-   version left out put back. */
-function showsHeal(M,L,R){
+   version left out put back. g: what this computer knows is deleted; B: the index both had at
+   the last sync (none: they are only just meeting, so nothing is taken away). */
+function showsHeal(M,L,R,g,B){
   if(!M||!L||!R) return M; const out=Object.assign({},M), old=!Array.isArray(R.props), byId=(a)=>new Map((a||[]).map(x=>[x.id,x]));
-  SHOWS_LATER.forEach(k=>{ const l=L[k]||[]; if(!Array.isArray(R[k])){ if(!(M[k]||[]).length&&l.length) out[k]=l; return; }
-    if(!R.gone) return; const here=byId(M[k]), gone=R.gone[k]||[], add=l.filter(x=>!here.has(x.id)&&gone.indexOf(x.id)<0); if(add.length) out[k]=(M[k]||[]).concat(add); });
+  SHOWS_LATER.forEach(k=>{ const l=L[k]||[], r=R[k], b=(B&&B[k])||{}, had=(id)=>Object.prototype.hasOwnProperty.call(b,id), same=(x)=>!had(x.id)||cloudHash(cloudCanon(binBody(x)))===b[x.id];
+    const nl=(id)=>showsOut(g,k,id), nr=(id)=>showsOut(R.gone,k,id), theirs=(x)=>!!B&&nr(x.id)%2===1&&nr(x.id)>nl(x.id)&&same(x), ours=(x)=>nl(x.id)%2===1&&nl(x.id)>nr(x.id)&&same(x);
+    // it doesn't know the part. (An empty list that says nothing is no better: 1.39 and 1.40 send one just after an update.)
+    if(!Array.isArray(r)||(!R.gone&&!r.length)){ out[k]=l.filter(x=>!theirs(x)); return; }
+    if(!R.gone) return;                                     // 1.39 or 1.40, and it does: missing is deleted
+    const lm=byId(l), rm=byId(r), mm=byId(M[k]), keep=(x)=>{ const inL=lm.has(x.id), inR=rm.has(x.id); return inL&&inR?true:inL?!theirs(lm.get(x.id)):!ours(rm.get(x.id)); };
+    out[k]=(M[k]||[]).filter(keep).concat(r.filter(x=>!mm.has(x.id)&&keep(x)),l.filter(x=>!mm.has(x.id)&&!rm.has(x.id)&&keep(x))); });
   const fill=(x,k,from)=>{ if(k in x) return x; const f=from.find(y=>y&&k in y); return f?Object.assign({},x,{[k]:f[k]}):x; };
   const front=(m,l)=>m&&l&&l.fg&&!m.fg&&m.src===l.src?Object.assign({},m,{fg:true},l.n?{n:l.n}:{}):m;      // a video that plays in front (1.39)
   const slides=(p)=>new Map([].concat(...((p&&p.groups)||[]).map(g=>g.slides||[])).map(s=>[s.id,s])), lp=byId(L.pres), rp=byId(R.pres);
@@ -3974,10 +3989,10 @@ function createCloudSync(o){
   async function push(doc,rev){
     emit("syncing");
     await uploadMedia(doc);
-    if(doc.shows) doc=Object.assign({},doc,{shows:showsLean(doc.shows,st.has||SHOWS_LATER.filter(k=>Object.keys((st.base&&st.base.shows&&st.base.shows[k])||{}).length),st.gone=showsGone(st.gone,null,doc.shows))});
+    if(doc.shows) doc=Object.assign({},doc,{shows:showsLean(doc.shows,st.has||SHOWS_LATER.filter(k=>Object.keys((st.base&&st.base.shows&&st.base.shows[k])||{}).length),st.gone||{})});
     const res=await rpc("lt_sync_put",{p_rev:rev,p_data:doc,p_by:st.device||""});
     if(!res||res.ok!==true) return false;
-    st.rev=Number(res.rev)||rev+1; st.base=cloudIndex(doc); st.has=showsHas(doc.shows); st.by=st.device||""; save();
+    st.rev=Number(res.rev)||rev+1; st.base=cloudIndex(doc); st.has=showsHas(doc.shows); st.said=doc.shows?doc.shows.gone:null; st.by=st.device||""; save();
     return true;
   }
   function localDoc(){
@@ -3999,8 +4014,10 @@ function createCloudSync(o){
     try{ return await onceBody(g,rRev,myRev); }catch(e){ touched=true; throw e; }
   }
   async function onceBody(g,rRev,myRev){
-    const L=localDoc(); if(L.shows) st.gone=showsGone(st.gone,st.base&&st.base.shows,L.shows);
-    const dirty=!st.base||!cloudSameIndex(cloudIndex(L),st.base);
+    const L=localDoc();
+    // deleted here: what this computer held at its last sync, or the cloud did, and hasn't now
+    if(L.shows){ st.gone=showsCount(showsCount(st.gone,st.held,L.shows),st.base&&st.base.shows,L.shows); st.held=showsIds(L.shows); save(); }
+    const dirty=!st.base||!cloudSameIndex(cloudIndex(L),st.base)||showsNews(st.gone,st.said);
     if(rRev===myRev){
       if(dirty&&!(await push(L,myRev))) return false;
       return true;
@@ -4024,7 +4041,7 @@ function createCloudSync(o){
     if(!M.bin) M=Object.assign({},M,{bin:L.bin||binEmpty()});
     // the same for the Shows library
     if(!M.shows&&L.shows) M=Object.assign({},M,{shows:L.shows});
-    else if(M.shows&&L.shows) M=Object.assign({},M,{shows:showsHeal(M.shows,L.shows,R.shows)});
+    else if(M.shows&&L.shows) M=Object.assign({},M,{shows:showsHeal(M.shows,L.shows,R.shows,st.gone,st.base&&st.base.shows)});
     await fetchMedia(M);
     const lib={folders:M.folders.map(f=>({id:f.id,name:f.name,items:f.items.map(p=>cloudUnpackMedia(p,cache))}))};
     // the operator saved something while this was downloading: start the round again
@@ -4037,9 +4054,11 @@ function createCloudSync(o){
     }
     // This PC now holds M, and R is what it was merged against, so R is the base. If the
     // push below fails (offline), the next round sees M != R and pushes it then.
-    if(M.shows) st.gone=showsGone(st.gone,null,M.shows,R.shows&&R.shows.gone);
+    if(M.shows){ const had={}, a=showsIds(L.shows), b=showsIds(R.shows); SHOWS_LATER.forEach(k=>{ had[k]=a[k].concat(b[k]); });
+      st.gone=showsCount(showsGone(st.gone,R.shows&&R.shows.gone),had,M.shows); st.held=showsIds(M.shows); }
+    st.said=(R.shows&&R.shows.gone)||null;
     st.rev=rowRev; st.base=cloudIndex(R); st.has=showsHas(R.shows); st.by=String(row.by||""); save();
-    if(!cloudSameIndex(cloudIndex(M),st.base)&&!(await push(M,rowRev))) return false;
+    if((!cloudSameIndex(cloudIndex(M),st.base)||showsNews(st.gone,st.said))&&!(await push(M,rowRev))) return false;
     return true;
   }
   function syncNow(){
@@ -4114,7 +4133,7 @@ function createCloudSync(o){
       throw e;
     }
     // a different library: what this PC last synced means nothing there
-    if(head.id!==st.lib||c.url!==st.url){ st.rev=0; st.base=null; st.has=null; st.gone={}; st.by=""; st.last=0; known.clear(); }
+    if(head.id!==st.lib||c.url!==st.url){ st.rev=0; st.base=null; st.has=null; st.gone={}; st.held=null; st.said=null; st.by=""; st.last=0; known.clear(); }
     st.url=c.url; st.key=c.key; st.code=c.code; st.word=word; st.lib=head.id||""; st.name=String(head.name||"");
     st.who=typeof head.person==="string"?head.person:"";
     st.device=String(device||st.device||cloudDeviceGuess()).trim().slice(0,40)||cloudDeviceGuess();
@@ -4122,12 +4141,18 @@ function createCloudSync(o){
     start();
     return syncNow();
   }
+  /* An older version has saved this PC's Shows library since the last sync: the parts it doesn't
+     know are missing from it, which is not to say that what was in them was deleted. */
+  function forgetShows(parts){
+    const k=parts.filter(p=>(st.held&&st.held[p]&&st.held[p].length)||(st.base&&st.base.shows&&st.base.shows[p])); if(!k.length) return;
+    k.forEach(p=>{ if(st.held) delete st.held[p]; if(st.base&&st.base.shows) delete st.base.shows[p]; }); st.rev=0; save(); }
   /* The Shows library on this PC is known to be out of date: its last save failed (the storage
      was full) and the app has restarted since. Read it as "not changed here", so the cloud's
      newer copy comes down instead of this old one going up over it. */
   function rebaseShows(shows){
     if(!st.base) return;
     st.base.shows=showsIndex(cloudPackMedia(showsForCloud(shows||showsEmpty()),{}));
+    st.held=showsIds(shows||{}); st.gone={};      // and what it deleted since is the cloud's to say
     st.rev=0;                       // ask for the cloud's copy, even with nothing new since this PC last sent
     save();
   }
@@ -4163,7 +4188,7 @@ function createCloudSync(o){
   function pack(v){ const media={}, p=cloudPackMedia(v,media); Object.assign(cache,media); return p; }
   function upload(v){ return uploadMedia(v); }
   async function unpack(v){ await fetchMedia(v); return cloudUnpackMedia(v,cache); }
-  return {connect,disconnect,setupCode,shareCode,syncNow,touch,start,stop,rebaseShows,setDevice,status:pub,creds,binHave,
+  return {connect,disconnect,setupCode,shareCode,syncNow,touch,start,stop,forgetShows,rebaseShows,setDevice,status:pub,creds,binHave,
     call,pack,upload,unpack,peopleList,peopleAdd,peopleSet,peopleDrop};
 }
 
@@ -5790,6 +5815,7 @@ function makeElRenderer(){
   const MARQ_STYLE_KEY={scripture:"body",reference:"ref",name:"name",text:"text",sermonTitle:"title",bulletList:"item",history:"item",eventList:"item",clock:"time"};
   function marqStyle(d){ const st=d.style||{}; const k=MARQ_STYLE_KEY[d.type];
     return (k&&st[k])||st.item||st.text||st.ref||st.title||st.name||styleDefaults(); }
+  let marqForm="";
   function renderMarquee(d,data,vertical){
     const sty=marqStyle(d);
     const parts0=marqText(d,data).filter(s=>s!=="");
@@ -5811,7 +5837,10 @@ function makeElRenderer(){
     }
     const sig=(vertical?"v|":"h|")+JSON.stringify(sty)+"|"+parts0.join("\u0001");
     if(marqOn && marqTrack && marqSig===sig) return;   // unchanged -> keep the running scroll
-    marqSig=sig;
+    const form=sig.replace(/\d+(?::\d+)*/g,"#");       // only a number moved on (a timer, the clock): so does this
+    if(marqOn&&marqTrack&&marqForm===form){ marqSig=sig; if(vertical) marqTrack.querySelectorAll(".mline").forEach((n,i)=>{ const t=parts0[i%parts0.length]; if(n.textContent!==t) n.textContent=t; });
+      else { const t=parts0.join("\u2003\u2756\u2003"); marqTrack.querySelectorAll(".mseg").forEach(n=>{ n.textContent=t; }); } return; }
+    marqSig=sig; marqForm=form;
     content.querySelectorAll(".node").forEach(n=>n.remove());
     marqOn=true;
     const wrap=el("div",{class:"node lt-marq"+(vertical?" vert":"")});
@@ -16545,6 +16574,7 @@ if(!isOutput){
   const LS_SHOWS="pplt.shows.v1", LS_SHOWSUI="pplt.showsui.v1", LS_SHOWSLATE="pplt.shows.unsaved";
   const SH_PARTS=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","screens"];
   const SH_UNDO=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","bibs"];     // screens are this computer's set-up, with windows open on them: saved, never undone
+  const shLack=(()=>{ const d=shLsObj(LS_SHOWS); return SHOWS_LATER.filter(k=>!d||!Array.isArray(d[k])); })();      // the parts whoever saved it last didn't know (cloud.forgetShows)
   let shDoc=normShows(shLsObj(LS_SHOWS)); if(!shDoc.bibs) shDoc.bibs=[];
   const shUI=Object.assign({tab:"library",folder:"*",pres:"",list:"",listItem:"",sel:"",at:0,q:"",kind:"",size:188,view:"grid",clickPv:false,closed:{},insp:"slide",tx:null,look:null,auto:false,wl:0,wr:0,ht:0},
     (function(){ return shLsObj(LS_SHOWSUI)||{}; })());
@@ -16631,6 +16661,9 @@ if(!isOutput){
     if(!merge) shToastGone();               // its Undo would now undo this instead
     shPosSync(); shSave(!!merge); return true;
   }
+  // a slide's macro and a message's time that this takes away say so (see showsHeal)
+  function shTaken(k,cur,want){ let n=0; if(k==="msgs"&&"secs" in cur&&!("secs" in want)){ want.secs=0; n++; }
+    if(k==="pres"){ const was=new Map(); cur.groups.forEach(g=>g.slides.forEach(s=>was.set(s.id,s))); (want.groups||[]).forEach(g=>(g.slides||[]).forEach(s=>{ const o=was.get(s.id); if(o&&"mac" in o&&!("mac" in s)){ s.mac=""; n++; } })); } return n; }
   function shUndo(redo){
     const from=redo?shHist.fwd:shHist.back, to=redo?shHist.back:shHist.fwd;
     if(!from.length) return false;
@@ -16643,6 +16676,7 @@ if(!isOutput){
         if(c[A]==null){ if(i>=0) list.splice(i,1); return; }
         let want=JSON.parse(c[A]);
         if(i<0){ list.push(want); return; }
+        if(shTaken(k,list[i],want)) c[A]=JSON.stringify(want);
         // changed since by another computer: put back only what this step changed
         if(c[B]!=null&&JSON.stringify(list[i])!==c[B]) want=compMergeVal(JSON.parse(c[B]),want,JSON.parse(JSON.stringify(list[i])));
         shRecon(list[i],want);
@@ -18450,12 +18484,14 @@ if(!isOutput){
   /* Leaving a box saves it, and saving redraws the column: between the button going down on
      "Start" and coming up again, the button under it was replaced by a new one and the click was
      lost; a slider being dragged stopped following. So a redraw waits for the button to come up.
-     Not for a menu of the system's own (select), which can keep the button-up to itself. */
-  let shHeld=false, shAfter=false, shDrawing=false;      // shDrawing: a box that loses the cursor because it is being replaced hasn't been left
-  const shLetGo=()=>{ if(!shHeld) return; shHeld=false; if(shAfter){ shAfter=false; setTimeout(shRenderRight,0); } };
-  document.addEventListener("pointerdown",(e)=>{ const b=$("shInsp"), t=e.target; shHeld=!!b&&(e.button||0)===0&&!!t&&!!t.closest&&b.contains(t)&&!t.closest("select"); },true);
-  ["pointerup","pointercancel","blur"].forEach(t=>window.addEventListener(t,(e)=>{ if(t!=="blur"||e.target===window) shLetGo(); },true));
-  window.addEventListener("pointermove",(e)=>{ if(shHeld&&!e.buttons) shLetGo(); },true);
+     A menu of the system's own, or its color picker, hangs on the box it was opened from: there it
+     waits for the choice, or for the box to be left (shPick). */
+  let shHeld=false, shPick=null, shAfter=false, shDrawing=false;      // shDrawing: a box that loses the cursor because it is being replaced hasn't been left
+  const shLetGo=()=>{ if(!shHeld) return; shHeld=false; shPick=null; if(shAfter){ shAfter=false; setTimeout(shRenderRight,0); } };
+  document.addEventListener("pointerdown",(e)=>{ shLetGo(); const b=$("shInsp"), t=e.target; shHeld=!!b&&(e.button||0)===0&&!!t&&!!t.closest&&b.contains(t); shPick=shHeld?t.closest('select,input[type="color"]'):null; },true);
+  ["pointerup","pointercancel","blur"].forEach(t=>window.addEventListener(t,(e)=>{ if((t!=="blur"||e.target===window)&&!shPick) shLetGo(); },true));
+  window.addEventListener("pointermove",(e)=>{ if(shHeld&&!shPick&&!e.buttons) shLetGo(); },true);
+  ["change","focusout","keydown"].forEach(t=>window.addEventListener(t,(e)=>{ if(shPick&&(t==="keydown"?e.key==="Escape"||e.key==="Tab":e.target===shPick&&(t==="change"||document.hasFocus()))) shLetGo(); },true));
   function shRenderRight(){
     const box=$("shInsp"); if(!box) return; if(shHeld){ shAfter=true; return; }
     const act=document.activeElement, keep=act&&box.contains(act)?act.id:"", draft=keep&&act.dataset.draft?act.value:null, caret=keep&&typeof act.selectionStart==="number"?[act.selectionStart,act.selectionEnd]:null;
@@ -18569,7 +18605,7 @@ if(!isOutput){
     const ta=el("textarea",{class:"notes",id:"shMsgText",placeholder:"What it says","aria-label":"Message words",title:"What it says. Enter shows it; Shift+Enter starts a new line."}); ta.value=m.text; ta.oninput=()=>set(()=>{ m.text=ta.value; },"mt:"+m.id);
     ta.onchange=()=>{ if(msgBlanks(m.text).join("|")!==was) setTimeout(()=>{ if(box.isConnected&&shUI.insp==="msgs"&&shUI.msg===m.id) shRenderRight(); },0); }; const was=msgBlanks(m.text).join("|");     // a blank was added or taken out: the boxes for them follow
     ta.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); if(m.text.trim()&&shMsgGo(m,true)){ ta.blur(); shTopPaint(); } } };
-    const put=(s,a,z)=>{ const i=ta.selectionStart==null?ta.value.length:ta.selectionStart, j=ta.selectionEnd==null?i:ta.selectionEnd; ta.value=ta.value.slice(0,i)+s+ta.value.slice(j); ta.oninput(); ta.focus(); ta.setSelectionRange(i+(a==null?s.length:a),i+(z==null?s.length:z)); };
+    const put=(s,a,z)=>{ const ta=$("shMsgText"); if(!ta||shUI.msg!==m.id) return; const i=ta.selectionStart==null?ta.value.length:ta.selectionStart, j=ta.selectionEnd==null?i:ta.selectionEnd; ta.value=ta.value.slice(0,i)+s+ta.value.slice(j); ta.oninput(); ta.focus(); ta.setSelectionRange(i+(a==null?s.length:a),i+(z==null?s.length:z)); };
     const ins=el("button",{type:"button",class:"btn tiny",id:"shMsgIns",html:svg("plus")+" Insert",title:"Put a blank to fill in, a timer or the time of day in the words",onclick:()=>shMenuAt(ins,[{label:"A blank to fill in",title:"Asked for each time the message goes up",run:()=>put("{name}",1,5)},{label:"The time of day",run:()=>put("{time}")},"-"].concat(shDoc.timers.map(t=>({label:"Timer: "+t.name,run:()=>put("{timer: "+t.name+"}")})),[{label:"New timer\u2026",run:()=>{ const t=shTmNew({name:"Countdown"}); put("{timer: "+t.name+"}"); shUI.tm=t.id; shUI.insp="timers"; shSaveUI(); shRenderRight(); }}]))});
     const off=el("select",{id:"shMsgOff","aria-label":"Take it down",title:"How long it stays up"}); [[0,"When I take it down"],[10,"After 10 seconds"],[15,"After 15 seconds"],[30,"After 30 seconds"],[60,"After 1 minute"],[120,"After 2 minutes"],[300,"After 5 minutes"]].concat(m.secs&&[10,15,30,60,120,300].indexOf(m.secs)<0?[[m.secs,"After "+timerText(m.secs)]]:[]).forEach(([v,t])=>off.append(el("option",{value:String(v),text:t})));
     off.value=String(m.secs||0); off.onchange=()=>{ set(()=>{ if(+off.value) m.secs=+off.value; else if(m.secs) m.secs=0; }); if(shLive.msgs.indexOf(m.id)>=0) shMsgAt[m.id]=Date.now(); shMsgTick(); };
@@ -18581,20 +18617,22 @@ if(!isOutput){
       el("div",{class:"acts"},[el("button",{type:"button",class:"btn tiny danger",text:"Delete",title:"Undo brings it back",onclick:()=>shDelTop("msgs",m,"Message")})]));
     shTopPaint(); }
 
-  function shTmDel(t){ const i=shDoc.timers.indexOf(t); shEdit(()=>{ shDoc.timers.splice(i,1); }); shTopSend(); shRenderRight(); shTmPaint(); shToast("Timer deleted.",{undo:true}); }
+  function shTmDel(t){ const i=shDoc.timers.findIndex(x=>x.id===t.id); if(i<0) return; shEdit(()=>{ shDoc.timers.splice(i,1); }); shTopSend(); shRenderRight(); shTmPaint(); shToast("Timer deleted.",{undo:true}); }
   // the name is what the words of a message or a slide call it by: they are changed with it
   function shTmRename(t,name){ name=normTimer({name}).name; if(name===t.name) return; name=shTmName(name,t); const was=t.name.toLowerCase();
     const re=(s)=>s.replace(SHOW_TOK,(m,k,n)=>k.toLowerCase()==="timer"&&String(n||"").toLowerCase()===was?"{timer: "+name+"}":m), lay=(d)=>{ const c=d&&d.content; if(!c) return; if(d.type==="clock"&&String(c.timerName||"").trim().toLowerCase()===was) c.timerName=name; for(const k in c) if(typeof c[k]==="string"&&hasShowTok(c[k])) c[k]=re(c[k]); },
       all=(l)=>l.forEach(x=>{ if(x.text&&hasShowTok(x.text)) x.text=re(x.text); if(Array.isArray(x.layers)) x.layers.forEach(lay); });
     shEdit(()=>{ t.aka=(t.aka||[]).filter(a=>a.toLowerCase()!==was&&a.toLowerCase()!==name.toLowerCase()).concat(t.name).slice(-8); t.name=name; all(shDoc.msgs); all(shDoc.props); shDoc.pres.forEach(p=>p.groups.forEach(g=>all(g.slides))); }); shLiveText(); shTopSend(); }
+  // does a line name this timer, however it was typed ({timer:Service} too)
+  const shTmIn=(s,t)=>{ let y=false; String(s||"").replace(SHOW_TOK,(m,k,n)=>{ if(k.toLowerCase()==="timer"&&String(n||"").toLowerCase()===t.name.toLowerCase()) y=true; return m; }); return y; };
   // on the screens: the message that has it (one with nothing left to fill in), or a new one
   function shTmShow(t,on){ const live=shTmMsg(t);
-    if(on&&!live){ const tok=("{timer: "+t.name+"}").toLowerCase(); let m=shDoc.msgs.find(x=>x.text.toLowerCase().indexOf(tok)>=0&&!shMsgGap(x));
+    if(on&&!live){ let m=shDoc.msgs.find(x=>shTmIn(x.text,t)&&!shMsgGap(x));
       if(!m){ m=normMsg({text:(t.kind==="up"?"":"Starting in ")+"{timer: "+t.name+"}",color:"#1F2937"}); shEdit(()=>{ shDoc.msgs.push(m); }); }
       shToggleTop("msgs",m.id,true); }
     else if(!on&&live) shToggleTop("msgs",live.id,false);
     shRenderRight(); }
-  const shTmMsg=(t)=>shDoc.msgs.find(m=>shLive.msgs.indexOf(m.id)>=0&&m.text.toLowerCase().indexOf("{timer: "+t.name.toLowerCase()+"}")>=0);
+  const shTmMsg=(t)=>shDoc.msgs.find(m=>shLive.msgs.indexOf(m.id)>=0&&shTmIn(m.text,t));
   function shTimersTab(box){
     const g=el("div",{class:"sh-mlist",id:"shTmList"});
     shDoc.timers.forEach((t,i)=>{
@@ -19450,7 +19488,7 @@ if(!isOutput){
   _cloudTouch=()=>{ if(!cloudApplying) cloud.touch(); };
   // the library couldn't be saved here last time (no room): what is here is older than the
   // cloud's, so it is taken as the starting point and the cloud's wins, never the reverse
-  try{ if(localStorage.getItem(LS_SHOWSLATE)) cloud.rebaseShows(showsForCloud(shDoc)); }catch(e){}
+  try{ if(shLack.length) cloud.forgetShows(shLack); if(localStorage.getItem(LS_SHOWSLATE)) cloud.rebaseShows(showsForCloud(shDoc)); }catch(e){}
   // for the tests and for checking on a PC from the devtools console
   window.ltCloud={status:()=>cloud.status(),syncNow:()=>cloud.syncNow()};
   setInterval(()=>paintCloud(),30000);    // keeps "synced 2 min ago" honest

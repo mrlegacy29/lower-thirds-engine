@@ -608,7 +608,8 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
       ['...(typeof s.mac==="string"?{mac:shStr(s.mac,40)}:{}),', ''],
       ['...(m.secs!=null&&+m.secs>=0?{secs:Math.min(3600,Math.round(+m.secs))}:{})}; }', '}; }'],
       ['const o=Object.assign({},s,{gone:gone||{}}); SHOWS_LATER.forEach(k=>{ if(!(o[k]||[]).length&&(has||[]).indexOf(k)<0) delete o[k]; }); return o; }', 'return s; }'],
-      ['if(d.shows.gone&&typeof d.shows.gone==="object") out.shows.gone=showsGone(d.shows.gone,null,{});', '']].forEach(([a, b]) => { OLD = swap(OLD, a, b); });
+      ['if(d.shows.gone&&typeof d.shows.gone==="object") out.shows.gone=showsGone(d.shows.gone);', ''],
+      ['const showsNews=(a,b)=>', 'const showsNews=()=>false, showsNews0=(a,b)=>']].forEach(([a, b]) => { OLD = swap(OLD, a, b); });
     const aud = 'a'.repeat(64) + '.mp3';
     const full = JSON.stringify({ v: 1, folders: [], pres: [{ id: 'p1', name: 'Song', kind: 'song', groups: [{ id: 'g', name: '', slides: [{ id: 's1', text: 'One', mac: 'm1' }, { id: 's2', text: 'Two' }] }] }], playlists: [], themes: [],
       props: [{ id: 'o1', name: 'Logo', text: 'LOGO' }], msgs: [{ id: 'g1', text: 'Hello', secs: 30 }], timers: [{ id: 't1', name: 'Service', secs: 300 }], macros: [{ id: 'm1', name: 'Start', steps: [{ do: 'clear', what: 'props' }] }], audio: [{ id: 'a1', name: 'Pad', file: aud }] });
@@ -647,12 +648,59 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     ok('one brought back with Undo is back on both', here(booth) === less && here(office) === less, here(booth) + '  |  ' + here(office));
     booth.W.close(); office.W.close();
 
-    // a prop deleted by a version that knew props but couldn't say what it deleted (1.39, 1.40)
-    const lib4 = S.makeLibrary('Props'), code4 = setupOf(URL0, KEY, lib4.code);
-    const x = boot(S, 'New', { 'pplt.shows.v1': full }); await sleep(60); await connect(x, code4, 'New');
-    const y = boot(S, 'Old', {}, null, OLD); await sleep(60); await connect(y, code4, 'Old'); await edit(y, d => { d.props = []; }); await sync(x);
-    ok('a prop deleted on the older one is deleted here, and only that', here(x) === 'Song / m1 / 30 / Service / Start / Pad / ', here(x));
-    x.W.close(); y.W.close();
+    // a prop deleted by a version that knew props but couldn't say what it deleted (1.39, 1.40),
+    // with a third computer that only hears of it from the first
+    const lib4 = S.makeLibrary('Props'), code4 = setupOf(URL0, KEY, lib4.code), local = (pc, fn) => { const d = pc.W.ltShows.doc(); fn(d); pc.W.ltShows.set(d); };
+    const two = JSON.parse(full); two.props.push({ id: 'o2', name: 'Bug', text: 'BUG' });
+    const x = boot(S, 'New', { 'pplt.shows.v1': JSON.stringify(two) }); await sleep(60); await connect(x, code4, 'New');
+    let y = boot(S, 'Old', {}, null, OLD); await sleep(60); await connect(y, code4, 'Old');
+    const z = boot(S, 'Third', {}); await sleep(60); await connect(z, code4, 'Third'); await sync(x); await sync(z);
+    ok('three computers, one of them older', here(z) === 'Song / m1 / 30 / Service / Start / Pad / Logo,Bug', here(z));
+    await edit(y, d => { d.props = d.props.filter(o => o.id !== 'o1'); }); await sync(x);
+    ok('a prop deleted on the older one is deleted here, and only that', here(x) === 'Song / m1 / 30 / Service / Start / Pad / Bug', here(x));
+    await sync(z); await sync(x); ok('...and it stays deleted when the third computer comes on', here(z) === here(x) && here(x).endsWith(' / Bug') && there(lib4.id) === here(x), here(z) + '  |  ' + here(x));
+
+    // deleted on a new one, then the older one saves before the third has heard: it is still deleted
+    await edit(x, d => { d.timers = []; }); await sync(y); await edit(y, d => { d.pres[0].name = 'By the old one'; }); await sync(x); await sync(z); await sync(x);
+    ok('a deletion isn\'t forgotten when an older one saves in between', here(z) === 'By the old one / m1 / 30 /  / Start / Pad / Bug' && here(x) === here(z) && there(lib4.id) === here(z), here(z) + '  |  ' + here(x) + '  |  ' + there(lib4.id));
+    await edit(x, d => { d.audio = []; }); await edit(y, d => { d.pres[0].name = 'Old again'; }); await sync(z); await sync(x); await sync(z);
+    ok('...not even when the third hears from the older one first', here(z) === 'Old again / m1 / 30 /  / Start /  / Bug' && here(x) === here(z), here(z) + '  |  ' + here(x));
+    // a send that failed, then a deletion
+    await edit(y, d => { d.pres[0].name = 'Old 3'; }); S.failFns = new Set(['lt_sync_put']); await sync(x); local(x, d => { d.macros = []; }); S.failFns = null; await sync(x); await sync(z); await sync(x);
+    ok('...or when this one\'s last send had failed', here(z) === 'Old 3 / m1 / 30 /  /  /  / Bug' && here(x) === here(z), here(z) + '  |  ' + here(x));
+
+    // Undo, after it has travelled: back everywhere; deleted here and changed there: the change wins
+    await edit(z, d => { d.macros = [{ id: 'm1', name: 'Start', steps: [{ do: 'clear', what: 'props' }] }]; }); await sync(x); await sync(z);
+    ok('deleted on one, brought back on another: back on both', here(x) === 'Old 3 / m1 / 30 /  / Start /  / Bug' && here(z) === here(x), here(x) + '  |  ' + here(z));
+    local(x, d => { d.macros = []; }); local(z, d => { d.macros[0].name = 'Begin'; }); await sync(x); await sync(z); await sync(x); await sync(z);
+    ok('deleted on one while another changes it: the change is kept, on both', / Begin /.test(here(x)) && here(z) === here(x), here(x) + '  |  ' + here(z));
+    { const r = serverDoc(S, lib4.id).rev; for (let i = 0; i < 3; i++) { await sync(x); await sync(y); await sync(z); } ok('...and the three settle', serverDoc(S, lib4.id).rev === r, serverDoc(S, lib4.id).rev + ' / ' + r); }
+
+    // an empty list from a version that can't say it deleted anything is what it sends just after an update
+    await edit(y, d => { d.props = []; d.msgs = []; }); await sync(x);
+    ok('an older one\'s empty lists take nothing away', here(x) === 'Old 3 / m1 / 30 /  / Begin /  / Bug', here(x));
+
+    // this computer went back to an older version for a while, away from the internet, and was updated again
+    const back = Object.assign({}, x.st._mem), was = JSON.parse(back['pplt.shows.v1']); ['timers', 'macros', 'audio'].forEach(k => delete was[k]); x.W.close(); back['pplt.shows.v1'] = JSON.stringify(was);
+    const x2 = boot(S, 'New', back); await sleep(60); await sync(x2); await sync(z); await sync(x2);
+    ok('saved by an older version and updated again: what that left out isn\'t deleted', / Begin /.test(here(x2)) && / Begin /.test(here(z)), here(x2) + '  |  ' + here(z));
+    x2.W.close(); y.W.close(); z.W.close();
+  }
+
+  // ---------- Undo of a slide's first macro, and of a message's first time ----------
+  {
+    const lib5 = S.makeLibrary('Undo'), code5 = setupOf(URL0, KEY, lib5.code);
+    const doc = { v: 1, folders: [], playlists: [], themes: [], props: [], timers: [], audio: [], macros: [{ id: 'm1', name: 'Start', steps: [] }], msgs: [{ id: 'g1', text: 'Hello' }], pres: [{ id: 'p1', name: 'Song', kind: 'song', groups: [{ id: 'g', name: '', slides: [{ id: 's1', text: 'One' }] }] }] };
+    const a = boot(S, 'A', { 'pplt.shows.v1': JSON.stringify(doc), 'pplt.view.v1': '"shows"', 'pplt.showsui.v1': JSON.stringify({ tab: 'library', pres: 'p1', sel: 's1', insp: 'slide' }) }); await sleep(300); await connect(a, code5, 'A');
+    const b = boot(S, 'B', {}); await sleep(60); await connect(b, code5, 'B'); await sync(a);
+    const $a = (q) => a.D.querySelector(q), tab = async (k) => { $a('#shInsp [data-tab="' + k + '"]').click(); await sleep(20); }, pick = (n, v) => { n.value = v; n.dispatchEvent(new a.W.Event('change', { bubbles: true })); };
+    const mac = (p) => p.W.ltShows.doc().pres[0].groups[0].slides[0].mac || '', secs = (p) => p.W.ltShows.doc().msgs[0].secs || 0, all = async () => { for (const p of [a, b, a, b]) await sync(p); };
+    await tab('slide'); pick($a('#shMacSel'), 'm1'); await all(); ok('a macro picked for a slide travels', mac(a) === 'm1' && mac(b) === 'm1');
+    a.W.ltShows.undo(); await all(); ok('...and Undo takes it away on both, for good', mac(a) === '' && mac(b) === '', mac(a) + '/' + mac(b));
+    a.W.ltShows.redo(); await all(); ok('...and Redo puts it back', mac(a) === 'm1' && mac(b) === 'm1', mac(a) + '/' + mac(b));
+    await tab('msgs'); $a('#shMsgsList [data-top="g1"]').click(); await sleep(20); pick($a('#shMsgOff'), '10'); await all(); ok('a message\'s time travels', secs(a) === 10 && secs(b) === 10, secs(a) + '/' + secs(b));
+    a.W.ltShows.undo(); await all(); ok('...and Undo takes it away on both', secs(a) === 0 && secs(b) === 0, secs(a) + '/' + secs(b));
+    a.W.close(); b.W.close();
   }
 
   // ---------- the OBS output page never talks to the cloud ----------

@@ -570,7 +570,8 @@ keys keep going through the playlist.
 
 Shows and ProPresenter share the screen: whichever moved last is on air. A message, a prop
 or audio in ProPresenter doesn't count as moving; a new slide, or a clear, does. Clear All in
-ProPresenter takes down everything from Shows too: props, messages, announcement, media and sound. Opening the
+ProPresenter takes down everything from Shows too: props, messages, announcement and media (F1 stops the
+sound as well). Opening the
 console again in the middle of a song keeps its place.
 
 **Screens** (at the right of the toolbar) says what each output shows: OBS, a projector

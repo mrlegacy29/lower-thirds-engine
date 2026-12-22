@@ -72,7 +72,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   let { W, D, posts, asks, made } = page({ insp: 'macros' }), T = W.ltShows; await sleep(500);
   let $ = (id) => D.getElementById(id), q = (s) => D.querySelector(s), all = (s) => [...D.querySelectorAll(s)], click = (n) => n.dispatchEvent(new W.MouseEvent('click', { bubbles: true, detail: 1 }));
   let last = () => posts[posts.length - 1], toast = () => ($('shToast') || {}).textContent || '', key = (k) => D.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })), type = (n, v) => { n.value = v; n.dispatchEvent(new W.Event('input', { bubbles: true })); };
-  const has = (k, id) => T.live()[k].indexOf(id) >= 0, tile = (id) => q('#shMacList [data-mac="' + id + '"]');
+  const has2 = (id) => T.live().msgs.indexOf(id) >= 0, has = (k, id) => T.live()[k].indexOf(id) >= 0, tile = (id) => q('#shMacList [data-mac="' + id + '"]');
 
   // ---- what a macro may be ----
   const nm = W.eval('normMacro'), st = W.eval('normStep');
@@ -191,6 +191,23 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   const sync = W.eval('showsForCloud')(T.doc()); ok('Macros and sounds go with Cloud sync', sync.macros.length === 8 && sync.audio.length === 4);
   const merge = W.eval('showsMerge'), old = Object.assign({}, sync); delete old.macros; delete old.audio; const m = merge(W.eval('showsIndex')(sync), sync, old); ok('A copy from a version without them deletes nothing', m.macros.length === 8 && m.audio.length === 4);
   ok('A library from before them loads', W.eval('normShows')({ v: 1, pres: [], props: [] }).macros.length === 0 && W.eval('normShows')({ v: 1 }).audio.length === 0);
+
+  // ---- the column under the mouse, and timers by name ----
+  ({ W, D } = page({ insp: 'msgs', msg: 'g1' })); T = W.ltShows; await sleep(500);
+  const down = (n) => n.dispatchEvent(new W.MouseEvent('pointerdown', { bubbles: true, button: 0, buttons: 1 })), up = () => D.body.dispatchEvent(new W.MouseEvent('pointerup', { bubbles: true, button: 0 })), change = (n) => n.dispatchEvent(new W.Event('change', { bubbles: true }));
+  { let t = $('shMsgText'); t.focus(); type(t, 'Move {plate}, '); down($('shMsgIns')); change(t); await sleep(20); ok('A redraw waits while the button is down', $('shMsgText') === t); up(); click($('shMsgIns')); await sleep(30);
+    ok('... and comes after it, with the menu open', $('shMsgText') !== t && all('.ctx-it').length > 2); $('shMsgText').setSelectionRange(99, 99); click(all('.ctx-it').find(b => /time of day/.test(b.textContent))); await sleep(10);
+    ok('+ Insert goes in the box that is there now', $('shMsgText').value === 'Move {plate}, {time}' && T.doc().msgs[0].text === 'Move {plate}, {time}', $('shMsgText').value + ' / ' + T.doc().msgs[0].text); }
+  { const s = $('shMsgOff'); down(s); up(); T.render(); await sleep(20); ok('A list that is open stays where it is through a redraw', $('shMsgOff') === s); s.value = '10'; change(s); await sleep(20); ok('... until something is chosen', T.doc().msgs[0].secs === 10 && $('shMsgOff') !== s && $('shMsgOff').value === '10');
+    const c = q('.sh-cols input'); down(c); up(); T.render(); await sleep(20); ok('A color box too', q('.sh-cols input') === c); down(D.body); await sleep(20); ok('... until a click somewhere else', q('.sh-cols input') !== c); up(); }
+  { const d = T.doc(); d.msgs.push({ id: 'g3', text: 'Doors in {timer:Service}' }); T.set(d); await sleep(20); click(q('#shInsp [data-tab="timers"]')); await sleep(20); click(q('#shTmList [data-tm="t1"] .pk')); await sleep(20); const n = T.doc().msgs.length; click($('shTmShow')); await sleep(20);
+    ok('A timer named without the space is found: its own message goes up, not a new one', T.doc().msgs.length === n && has2('g3'), T.doc().msgs.length + ' / ' + T.live().msgs.join());
+    const row1 = q('#shTmList [data-tm="t1"]'); row1.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await sleep(10); const del = all('.ctx-it').find(x => /Delete timer/.test(x.textContent)); const e = T.doc(); e.timers = e.timers.filter(t => t.id !== 't1'); T.set(e); if (del) click(del); await sleep(10);
+    ok('Delete, on a timer another computer has just deleted, takes no other with it', !!del && T.doc().timers.map(t => t.id).join() === 't2', T.doc().timers.map(t => t.id).join()); }
+  { const r = W.eval(`(()=>{ const e=createElement('sermonTitle'); e.vis='always'; e.source={kind:'manual'}; e.content=Object.assign({},e.content,{title:'We start in {timer: Service}',sub:''}); e.loop={type:'ticker',speed:20};
+      const c=defaultConfig(); c.elements=[e]; const box=document.createElement('div'); document.body.append(box); const st=createStage(box,{interactive:false}); st.setConfig(c); const tm=(secs)=>st.setShow({src:'pp',own:false,layers:[],timers:[{id:'t1',name:'Service',kind:'down',secs,r:0,f:0,b:0}]});
+      const t=()=>box.querySelector('.lt-track'); tm(600); const a=t(), x=a&&a.textContent; tm(599); const b=t(), y=b&&b.textContent; e.content.title='Starting in {timer: Service}'; st.setConfig(c); return [a===b,x,y,t()!==b]; })()`);
+    ok('A timer in a ticker counts where it is: the scroll isn’t started again each second', r[0] && /10:00/.test(r[1]) && /9:59/.test(r[2]) && !/10:00/.test(r[2]), JSON.stringify(r)); ok('... new words do start it again', r[3]); }
 
   // ---- when it can't ----
   ({ W, D } = page({ insp: 'audio', auOut: { id: 'gone', label: 'Old speaker' } })); T = W.ltShows; await sleep(500);
