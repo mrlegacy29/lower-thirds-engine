@@ -79,7 +79,18 @@ very first setup, on Windows. They are done. Don't follow them.
   are loaded (207), and says yes to a stream it then can't start (`run`, `output`). The stand-in does
   all of that now; keep it that way. **It has not been tried against a real
   OBS yet**: never do that while a service is on.
-- **What is left**, one release each: phone control and wireless screens;
+- **1.45.0 is the second half of stage 7: phones, tablets and Wi-Fi screens** (the **Remote** button).
+  The relay still listens on this computer only. `createNet` in `relay.js` is a second, much smaller
+  server (port 7778), off until it is switched on; `route()` in it is the whole list of what a device can
+  ask for, and everything else is a 404. Keep it that way: a new route there is a new way in. Two kinds
+  of device: `control` (the phone's page, `overlays/remote/index.html`, which lives there because hot
+  updates carry that folder) and `screen` (the ordinary output page with `&via=net`). A phone's tap goes
+  relay → the console's page (`SH_NETDO` in `lt.html`: the whole list of what a phone can do) → back; the
+  page used last is the one asked. Let in with six numbers, then a cookie; only its hash is kept, in
+  `remote.json` in the app's data folder. Tests listen on 127.0.0.1 (`netHost`, or `LT_NET_HOST` when you
+  run it): don't open a real port to try something. **Not tried yet on a real phone, a real TV or
+  through Windows' firewall.**
+- **What is left**, one release each:
   PowerPoint, Planning Center and SongSelect; timelines, Stream Deck and MIDI. ProPresenter stays connected as a backup. Follow how ProPresenter works
   and is laid out, with our own code and icons, never anything out of its files.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of
@@ -206,6 +217,10 @@ Tests and a real browser pass. These need the actual ProPresenter, OBS and proje
    each.
 4. Shows: Import from a real ProPresenter library, and a display window on a real projector.
 5. Shows: sound through the church's own output, and heard on the stream (OBS, Desktop Audio).
+6. The OBS link with the real OBS (before a service, not during one): link, change scenes both ways,
+   record.
+7. The remote on a real phone and iPad, and a Wi-Fi screen on a real TV, on the church's Wi-Fi. On
+   Windows, that the firewall's question comes up and that Private networks is enough.
 
 ## Things that catch people out
 

@@ -7703,7 +7703,7 @@ function normMacro(m){ m=(m&&typeof m==="object")?m:{};
    key, or a placeholder given a destination later. What it shows (its look): the engine's
    lower thirds, the Shows slide (through the lower-third layers, full screen in a theme, or
    not at all), the slide backgrounds, announcements, props and messages. */
-const SCREEN_KINDS=[["obs","OBS browser source"],["display","Display / projector / AirPlay"],["net","Wi-Fi: a smart TV, a tablet, another computer"],["sdi","SDI fill + key (DeckLink)"],["placeholder","Placeholder"]];
+const SCREEN_KINDS=[["obs","OBS browser source"],["display","Display / projector / AirPlay"],["net","Wi-Fi: TV, tablet or computer"],["sdi","SDI fill + key (DeckLink)"],["placeholder","Placeholder"]];
 const SCREEN_SLIDES=[["auto","Lower thirds if the look has one, else full screen"],["feed","Through the lower thirds"],["theme","Full screen, in a theme"],["off","Off"]];
 /* A STAGE screen is for the people on the platform: the words now, the words next, the slide's
    notes, the clock, a timer, and a message only they see. What it has on it is its own (stage);
@@ -20267,7 +20267,7 @@ if(!isOutput){
       else if(!url) left.append(el("div",{class:"bad"},[el("b",{text:"This computer isn\u2019t on a network."}),"Connect it to the Wi-Fi or a cable first."]));
       else {
         const q=el("div",{class:"qr",role:"img","aria-label":"A QR code with the address and the numbers"}); if(c) q.innerHTML=qrSvg(url+"/#"+c,{quiet:2})||"";
-        left.append(el("div",{class:"cn"},[q,el("div",{class:"how"},[el("b",{text:role==="control"?"Point the phone\u2019s camera at this":"Point its camera at this"}),el("span",{text:"or open this address on it:"}),el("code",{id:"shNetUrl",text:url.replace("http://","")}),el("span",{text:"and type these numbers:"}),el("code",{class:"cd",id:"shNetCode",text:c?c.slice(0,3)+" "+c.slice(3):"\u2026"})])]));
+        left.append(el("div",{class:"cn"},[q,el("div",{class:"how"},[el("b",{text:role==="control"?"Point the phone\u2019s camera at this":"Open this in its web browser"}),el("span",{text:role==="control"?"or open this address on it:":"a tablet can point its camera at the code"}),el("code",{id:"shNetUrl",text:url.replace("http://","")}),el("span",{text:"and type these numbers:"}),el("code",{class:"cd",id:"shNetCode",text:c?c.slice(0,3)+" "+c.slice(3):"\u2026"})])]));
         if(i.addresses.length>1){ const s=el("select",{id:"shNetAt","aria-label":"Network",title:"This computer is on more than one network: pick the one the device is on"}); i.addresses.forEach(a=>{ const p=el("option",{value:a.ip,text:a.ip+(a.name?" ("+a.name+")":"")}); if(a.ip===at) p.selected=true; s.append(p); }); s.onchange=()=>{ at=s.value; s.blur(); paint(); }; left.append(el("label",{class:"wh"},[el("span",{text:"Network"}),s])); }
         const b=el("button",{type:"button",class:"btn tiny ghost",id:"shNetHelp","aria-expanded":String(more),text:more?"Hide the help":"It doesn\u2019t open?",title:"What to check",onclick:()=>{ more=!more; paint(); }}); left.append(b);
         if(more) left.append(el("ul",{class:"hp"},["The phone and this computer have to be on the same Wi-Fi. A guest network usually keeps them apart.","Windows: when it asks about Lower Thirds Engine and your network, tick Private networks and allow it.","Mac: System Settings, Network, Firewall: let Lower Thirds Engine take incoming connections.","A TV or a tablet on a stand: turn off its sleep or auto-lock, and tap the picture once to fill the screen."].map(t=>el("li",{text:t}))));

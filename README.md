@@ -660,6 +660,43 @@ streaming). A stream that doesn't start, or stops without being stopped here, is
 The password, the address and which scene runs which macro stay on this computer. They are not in
 Cloud sync.
 
+### Phones, tablets and Wi-Fi screens
+
+**Remote** (at the right of the Shows toolbar) lets other devices on the church's network in, one by
+one. It is off until you press **Switch it on**. The first time, Windows asks about the network: tick
+**Private networks** and allow it. Mac asks whether to accept incoming connections: allow it.
+
+**Run Shows from a phone or an iPad.** Point its camera at the code on the screen, or open the address
+under it and type the six numbers. No app to install. It has:
+
+- what is on air, with big **Next** and **Back** buttons that say what comes next;
+- the slides, to tap one; the playlists; and a song found by its name or its words;
+- **Tools**: macros, timers, messages (it asks for the blanks), props, what the screens show, and a
+  message to the platform;
+- **Clear**, for one thing or everything;
+- **See a screen**, to look at what any screen shows.
+
+Next goes on from what is on air, whatever the computer has open to look at. Opening a song on the
+phone changes nothing until you tap a slide. On an iPad the playlist and the slides are side by side.
+Tip: in Safari, **Share** → **Add to Home Screen** puts it with the apps (it may ask for the numbers
+once more).
+
+**Show a screen with no cable.** In the box, choose **Show a screen** and say which. Then on the smart
+TV, tablet or other computer, open the address in its web browser and type the numbers. **Screens** → **Add screen** → **Wi-Fi
+screen** makes a new one with settings of its own (full screen, a stage screen, turned on its side…).
+Turn off the device's sleep or auto-lock. The picture is a moment behind a cable's: fine for a lobby, a
+hallway or the platform; for the main projector use a cable.
+
+- A device stays let in, over restarts too, until you remove it: **⋯** beside its name. It is cut off at
+  once, and a screen goes black. The numbers are good for one device, and only while the box is open.
+- The box shows who is connected. **⋯** also renames a device, or gives a Wi-Fi screen another picture.
+- **Switch it off** cuts everybody off. They come back by themselves when it is on again.
+- It only answers on the local network, and only for this: nothing else of the app, the computer or
+  ProPresenter can be reached through it. The traffic isn't encrypted, so use the church's own Wi-Fi,
+  not one anybody can join.
+- **It doesn't open?** The device must be on the same network: a guest Wi-Fi is usually kept apart.
+  The box has more to check.
+
 ### The console's side panel: three tabs
 
 The left panel is split by what you are doing:
