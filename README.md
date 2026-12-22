@@ -1014,6 +1014,22 @@ choose **+ A condition**: a timer (running, has run out), the video or the music
 something, are empty), a slide being up, a camera. With more than one, choose whether all, any or none of them have to be so.
 In the editor the layer is always drawn, to work on; the screens follow the conditions.
 
+### Themes with a title, a Scripture and a lower third slide
+
+A theme is how slides look on a full-screen screen: font, colors, margins, background. It can also have **slides of its
+own**, each with a design: one for the words of a song, one for a title, one for Scripture, a lower third, and any more
+you like.
+
+- **Theme > Edit themes...**, then **Add a slide**: Words, Title, Scripture or Lower third. Click one to design it in the
+  slide editor, with shapes, pictures, linked words and all the rest. Right-click for its name, its place and Delete.
+- The **first** one is for every slide that asks for nothing else. **Bible passages** take the one called Scripture by
+  themselves, with the verse and its reference each in their place.
+- To choose another one for a slide: right-click it and pick **Theme**, or use the **Theme** button. With several slides
+  picked, it is for all of them. The same menu has the slides of your other themes, for that slide only.
+- A slide remembers the **name**: give the song another theme that has a Title too, and its title slide stays a title.
+- Made something good on a slide? In the slide editor, **Use on... > Add it to a theme** keeps the design as one of the
+  theme's slides, and **Make it a theme** starts a new theme with it.
+
 ### Timelines: slides that follow a song or a recording
 
 For a song that plays from a track, or a reading with music: go through the slides once while it

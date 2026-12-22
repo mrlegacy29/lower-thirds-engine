@@ -606,17 +606,19 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     [['const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs","timers","macros","audio","clears","tpls","med","fxs","mls","webs","auls","txts"]', 'const SHOWS_SYNCED=["folders","pres","playlists","themes","props","msgs"]'],
       ['const SHOWS_LATER=["props","msgs","timers","macros","audio","clears","tpls","med","fxs","mls","webs","auls","txts"]', 'const SHOWS_LATER=["props","msgs"]'],
       ['...(typeof s.mac==="string"?{mac:shStr(s.mac,40)}:{}),', ''],
+      ['...(typeof s.tv==="string"?{tv:', '...(false?{tv:'], ['...(Array.isArray(t.slides)?{slides:', '...(false?{slides:'],
       ['...(m.secs!=null&&+m.secs>=0?{secs:Math.min(3600,Math.round(+m.secs))}:{})}; }', '}; }'],
       ['const o=Object.assign({},s,{gone:gone||{}}); SHOWS_LATER.forEach(k=>{ if(!(o[k]||[]).length&&(has||[]).indexOf(k)<0) delete o[k]; }); return o; }', 'return s; }'],
       ['if(d.shows.gone&&typeof d.shows.gone==="object") out.shows.gone=showsGone(d.shows.gone);', ''],
       ['const showsNews=(a,b)=>', 'const showsNews=()=>false, showsNews0=(a,b)=>']].forEach(([a, b]) => { OLD = swap(OLD, a, b); });
     const aud = 'a'.repeat(64) + '.mp3';
-    const full = JSON.stringify({ v: 1, folders: [], pres: [{ id: 'p1', name: 'Song', kind: 'song', groups: [{ id: 'g', name: '', slides: [{ id: 's1', text: 'One', mac: 'm1' }, { id: 's2', text: 'Two' }] }] }], playlists: [], themes: [],
+    const full = JSON.stringify({ v: 1, folders: [], pres: [{ id: 'p1', name: 'Song', kind: 'song', groups: [{ id: 'g', name: '', slides: [{ id: 's1', text: 'One', mac: 'm1', tv: 'Title' }, { id: 's2', text: 'Two' }] }] }], playlists: [], themes: [{ id: 'th1', name: 'Blue', slides: [{ id: 'ts1', label: 'Words' }, { id: 'ts2', label: 'Title', layers: [{ id: 'l1', type: 'text', source: { kind: 'live' } }] }] }],
       props: [{ id: 'o1', name: 'Logo', text: 'LOGO' }], msgs: [{ id: 'g1', text: 'Hello', secs: 30 }], timers: [{ id: 't1', name: 'Service', secs: 300 }], macros: [{ id: 'm1', name: 'Start', steps: [{ do: 'clear', what: 'props' }] }], audio: [{ id: 'a1', name: 'Pad', file: aud }],
       clears: [{ id: 'k1', name: 'Words', what: ['slide'] }], tpls: [{ id: 'q1', name: 'Usual', items: [{ id: 'i1', kind: 'header', name: 'Worship' }] }],
       mls: [{ id: 'v1', name: 'Loops', items: [{ id: 'x1', src: '/bin/' + 'b'.repeat(64) + '.png', type: 'image', name: 'One' }] }], auls: [{ id: 'u1', name: 'Walk in', items: ['a1'] }], webs: [{ id: 'cam1', name: 'Campus', url: 'https://church.example/cam.m3u8' }] });
     const say = (s) => { const sl = s && s.pres && s.pres[0] && s.pres[0].groups[0].slides[0]; return !s ? 'none' : [(s.pres || []).map(p => p.name), sl && sl.mac, (s.msgs || []).map(m => m.secs), ...['timers', 'macros', 'audio', 'props'].map(k => (s[k] || []).map(x => x.name))].map(x => x == null ? '' : String(x)).join(' / '); };
     const own = (s) => ['clears', 'tpls', 'mls', 'auls', 'webs'].map(k => ((s || {})[k] || []).map(x => x.name)).join('/');      // the parts that came with 1.54 and 1.56
+    const look = (s) => { const t = ((s || {}).themes || [])[0] || {}, sl = s.pres[0].groups[0].slides[0]; return [t.name, (t.slides || []).map(x => x.label + (x.layers || []).length).join(), sl.tv || ''].join('/'); };      // a theme's own slides, 1.60
     const here = (pc) => say(pc.W.ltShows.doc()), there = (id) => say((serverDoc(S, id).data || {}).shows);
     const edit = (pc, fn) => { const d = pc.W.ltShows.doc(); fn(d); pc.W.ltShows.set(d); return sync(pc); };
     const ALL = (name) => name + ' / m1 / 30 / Service / Start / Pad / Logo';
@@ -632,16 +634,21 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     ok('the newer one, with nothing unsaved, takes the edit and keeps the rest', here(booth) === ALL('Renamed'), here(booth));
     ok('...and puts it back in the cloud', there(lib3.id) === ALL('Renamed'), there(lib3.id));
     ok('...the clear buttons, playlist templates, media and music playlists and web videos too', own(booth.W.ltShows.doc()) === 'Words/Usual/Loops/Walk in/Campus' && own(serverDoc(S, lib3.id).data.shows) === 'Words/Usual/Loops/Walk in/Campus' && own(office.W.ltShows.doc()) === '////', own(booth.W.ltShows.doc()) + ' ' + own(office.W.ltShows.doc()));
+    ok('...and the theme\'s own slides, with which of them a slide is drawn as', look(booth.W.ltShows.doc()) === 'Blue/Words0,Title1/Title' && look(serverDoc(S, lib3.id).data.shows) === 'Blue/Words0,Title1/Title' && look(office.W.ltShows.doc()) === 'Blue//', look(booth.W.ltShows.doc()) + ' ' + look(office.W.ltShows.doc()));
     { const r = serverDoc(S, lib3.id).rev; await sync(office); await sync(booth); await sync(office); ok('...once: the two don\'t go on answering each other', serverDoc(S, lib3.id).rev === r, serverDoc(S, lib3.id).rev + ' / ' + r); }
 
     // the newer one is off; the older one edits, is updated, and goes on with a library that has none of it
-    await edit(office, d => { d.pres[0].name = 'Again'; }); const mem = Object.assign({}, office.st._mem); office.W.close();
+    await edit(office, d => { d.pres[0].name = 'Again'; d.themes[0].name = 'Navy'; }); const mem = Object.assign({}, office.st._mem); office.W.close();
     office = boot(S, 'Office', mem); await sleep(60); await sync(office);
     await edit(office, d => { d.timers.push({ id: 't9', name: 'Doors', secs: 60 }); d.pres[0].name = 'Updated'; });
     ok('updated since, with a timer of its own', there(lib3.id) === 'Updated /  /  / Doors /  /  / Logo', there(lib3.id));
     await sync(booth);
     ok('back on, the newer one still loses nothing, and gets the new timer', here(booth) === 'Updated / m1 / 30 / Doors,Service / Start / Pad / Logo', here(booth));
     await sync(office); ok('...and the updated one gets all of it', here(office) === here(booth) && own(office.W.ltShows.doc()) === 'Words/Usual/Loops/Walk in/Campus', here(office) + ' ' + own(office.W.ltShows.doc()));
+
+    ok('...a theme renamed on the older one keeps its slides', look(booth.W.ltShows.doc()) === 'Navy/Words0,Title1/Title' && look(office.W.ltShows.doc()) === look(booth.W.ltShows.doc()), look(booth.W.ltShows.doc()) + ' ' + look(office.W.ltShows.doc()));
+    await edit(booth, d => { d.themes[0].slides = []; d.pres[0].groups[0].slides[0].tv = ''; }); await sync(office); await sync(booth); await sync(office);
+    ok('...and taken away, they stay away on both', look(office.W.ltShows.doc()) === 'Navy//' && look(booth.W.ltShows.doc()) === 'Navy//', look(booth.W.ltShows.doc()) + ' ' + look(office.W.ltShows.doc()));
 
     // what really is deleted, or taken away, stays so, on both and in the cloud
     await edit(booth, d => { d.timers = d.timers.filter(t => t.id !== 't1'); d.audio = []; d.props = []; d.pres[0].groups[0].slides[0].mac = ''; d.msgs[0].secs = 0; }); await sync(office); await sync(booth); await sync(office);

@@ -263,6 +263,17 @@ very first setup, on Windows. They are done. Don't follow them.
   text), every 2.5 s while something says it; a feed through `/fetch`, every two minutes.
   **Shown only when**: `when: {m: all|any|none, c: [...]}` on a layer (`normWhen`, `whenOk`), asked in `activeBase`.
   An older app shows such a layer always, and a link as it is written.
+- **1.60.0: themes with slides of their own (round 3, last part).** `lt.html` only.
+  A theme can have `slides`, each a slide like any other (`normSlide`): `label` is its name, `text` what it is tried with,
+  `layers` its design (none: it looks as the theme says), `bg` its background. Which one a slide is drawn as is `tv`, a
+  NAME, so it survives a change of theme (`themePick`): by name; a passage takes the one called Scripture by itself; else
+  the first. `th` is a theme of its own for one slide. `themeFor(th, slide)` flattens the two into one theme with `layers`,
+  and everything that draws uses that (`themedSlide`, `shThumb`, `shThOf` in the console).
+  The state carries only the first of a theme's slides and those that something up is drawn as (`shThemesFor`).
+  They are designed in the slide editor: `shPres("theme:<id>")` is a stand-in presentation whose slides ARE the theme's
+  (`p.look`), so everything the editor does, Undo too, writes there.
+  An older app draws the plain theme; `showsHeal` puts `slides` back on a theme it saved.
+  Menus and tips are now above windows: a menu opened from inside one used to be hidden behind it.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same
