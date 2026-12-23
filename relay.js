@@ -492,11 +492,10 @@ const PLAN_URL = "https://api.planningcenteronline.com/services/v2/", PLAN_ID = 
 function createPlanning(o) {
   const base = o.url && /^http:\/\/127\.0\.0\.1:\d+\//.test(o.url) ? o.url : PLAN_URL;      // (the tests' own server)
   const say = (m, status, more) => Object.assign(new Error(m), { status }, more);
-  let key;                                 // {id, secret, org}, or null: read once
-  let me = "";                             // who this token is, known once it has taken control
+  let key;                                 // {id, secret, org, me}, or null: read once. me: who the token is, known once it has taken control
   function saved() {
     if (key !== undefined) return key;
-    try { const j = JSON.parse(fs.readFileSync(o.file, "utf8")); key = j && PLAN_KEY.test(j.id) && PLAN_KEY.test(j.secret) ? { id: j.id, secret: j.secret, org: String(j.org || "").slice(0, 200) } : null; }
+    try { const j = JSON.parse(fs.readFileSync(o.file, "utf8")); key = j && PLAN_KEY.test(j.id) && PLAN_KEY.test(j.secret) ? { id: j.id, secret: j.secret, org: String(j.org || "").slice(0, 200), me: String(j.me || "").slice(0, 200) } : null; }
     catch (e) { key = null; }
     return key;
   }
@@ -509,7 +508,7 @@ function createPlanning(o) {
   }
   const send = (method, at, k) => new Promise((resolve, reject) => {
     const t = new url.URL(base + at), mod = t.protocol === "https:" ? require("https") : http;
-    const rq = mod.request(t, { method, headers: Object.assign({ "User-Agent": "LowerThirdsEngine", Accept: "application/json", Authorization: "Basic " + Buffer.from(k.id + ":" + k.secret).toString("base64") }, method === "POST" ? { "Content-Length": 0 } : null), timeout: 20000 }, (r) => {
+    const rq = mod.request(t, { method, headers: Object.assign({ "User-Agent": "LowerThirdsEngine", Accept: "application/json", Authorization: "Basic " + Buffer.from(k.id + ":" + k.secret).toString("base64") }, method === "POST" ? { "Content-Type": "application/json", "Content-Length": 2 } : null), timeout: 20000 }, (r) => {
       const parts = []; let n = 0;
       r.on("data", (c) => { n += c.length; if (n > 12e6) { rq.destroy(); return reject(say("that plan is bigger than this can read", 502)); } parts.push(c); });
       r.on("aborted", () => reject(say("the answer was cut off", 502))); r.on("error", reject);
@@ -527,7 +526,7 @@ function createPlanning(o) {
     });
     rq.on("timeout", () => rq.destroy(say("Planning Center stopped answering", 504)));
     rq.on("error", (e) => reject(e.status ? e : say(/ENOTFOUND|EAI_AGAIN|ENETUNREACH|ENETDOWN|EHOSTUNREACH/.test(e.code || "") ? "there is no internet connection" : "Planning Center couldn't be reached", 502)));
-    rq.end();
+    rq.end(method === "POST" ? "{}" : undefined);
   });
   // asked to wait, it waits once
   const ask = (at, k, method) => send(method || "GET", at, k).catch((e) => e.wait ? new Promise((r) => setTimeout(r, e.wait * (o.second || 1000))).then(() => send(method || "GET", at, k)) : Promise.reject(e));
@@ -564,29 +563,31 @@ function createPlanning(o) {
     const h = held.get(where); if (h && Date.now() - h.at < 30 * (o.second || 1000)) return h.got;
     const got = Promise.all([all(where + "/items", k, 500), ask(where + "/plan_times?per_page=100", k)]); held.clear(); held.set(where, { at: Date.now(), got }); got.catch(() => held.delete(where)); return got;
   }
-  let turn = Promise.resolve(), was = null;               // presses go one after another; was: {of, mine} as last seen
+  let turn = Promise.resolve(), was = null;               // presses go one after another; was: {of, mine, at} as last seen
   async function where(k, type, id) {
     const pl = "service_types/" + type + "/plans/" + id, [j, [l, times]] = await Promise.all([ask(pl + "/live?include=controller,current_item_time", k), parts(k, pl)]);
     const inc = Array.isArray(j.included) ? j.included : [], rel = (n) => { const r = j.data && j.data.relationships && j.data.relationships[n]; return r && r.data ? String(r.data.id) : ""; };
     const one = (n, kind) => { const i = rel(n), all = inc.filter((x) => x.type === kind); return (i ? all.find((x) => String(x.id) === i) : all[0]) || null; };
-    const c = one("controller", "Person"), by = c ? String(c.id) : rel("controller"), it = one("current_item_time", "ItemTime"), a = at(j.data), off = Date.now() - j.clock, when = (v) => { const t = Date.parse(v || ""); return t ? t + off : 0; };
+    const c = one("controller", "Person"), link = str(j.data && j.data.links && j.data.links.controller, 200), by = c ? String(c.id) : rel("controller") || (/\/people\/(\d+)/.exec(link) || [])[1] || link, it = one("current_item_time", "ItemTime"), a = at(j.data), off = Date.now() - j.clock, when = (v) => { const t = Date.parse(v || ""); return t ? t + off : 0; };
     const items = l.data.filter((x) => PLAN_ID.test(x.id)).sort((x, y) => (+at(x).sequence || 0) - (+at(y).sequence || 0)).map((x) => ({ id: String(x.id), kind: /^(song|header|media|item)$/.test(at(x).item_type) ? at(x).item_type : "item", title: str(at(x).title), secs: Math.max(0, +at(x).length || 0), when: /^(pre|post)$/.test(at(x).service_position) ? at(x).service_position : "", key: str(at(x).key_name, 12) }));
     const on = it && it.relationships && it.relationships.item && it.relationships.item.data ? String(it.relationships.item.data.id) : "", cur = items.findIndex((x) => x.id === on), n = items[cur] || null;
     // when it is meant to be done, by the service's own times: this item, and this item if the service is to end on time
     const st = (Array.isArray(times.data) ? times.data : []).filter((x) => at(x).starts_at && (!at(x).time_type || at(x).time_type === "service")), pt = it && it.relationships && it.relationships.plan_time && it.relationships.plan_time.data ? String(it.relationships.plan_time.data.id) : "";
     const T = st.find((x) => String(x.id) === pt) || st.slice().sort((x, y) => Math.abs(Date.parse(at(x).starts_at) - j.clock) - Math.abs(Date.parse(at(y).starts_at) - j.clock))[0], go = T ? when(at(T).starts_at) : 0, sum = (f) => items.reduce((s, x, i) => s + (x.kind !== "header" && f(x, i) ? x.secs * 1000 : 0), 0), end = T ? when(at(T).ends_at) || go + sum((x) => !x.when) : 0;
     const due = !n || !go ? 0 : n.when === "pre" ? go - sum((x, i) => x.when === "pre" && i > cur) : n.when === "post" ? end + sum((x, i) => x.when === "post" && i <= cur) : go + sum((x, i) => !x.when && i <= cur), last = !n || !go ? 0 : n.when ? due : end - sum((x, i) => !x.when && i > cur);
-    const mine = !!by && (me ? by === me : a.can_control === true); was = { of: pl, mine };
+    // Planning Center doesn't say what its can_control means, so it isn't gone by: it is us when it is who control went to when we took it
+    const mine = !!by && by === k.me; was = { of: pl, mine, at: Date.now() };
     return { title: str(a.title), series: str(a.series_title), dates: str(a.dates), can: a.can_take_control !== false || mine, mine, by, who: c ? name(c) : "", at: n ? n.id : "", end: !!it && !n, since: n && it ? when(at(it).live_start_at) : 0, starts: go, due, last, items };
   }
   async function press(k, type, id, act) {
     const of = "service_types/" + type + "/plans/" + id, L = of + "/live/", flip = () => ask(L + "toggle_control", k, "POST").then(() => where(k, type, id));
-    if (act === "next" || act === "prev") { if (!was || was.of !== of) await where(k, type, id); if (!was.mine) throw say("take control first", 409); await ask(L + (act === "next" ? "go_to_next_item" : "go_to_previous_item"), k, "POST"); return where(k, type, id); }
+    if (act === "next" || act === "prev") { if (!was || was.of !== of || Date.now() - was.at > 8000) await where(k, type, id); if (!was.mine) throw say("take control first", 409); await ask(L + (act === "next" ? "go_to_next_item" : "go_to_previous_item"), k, "POST"); return where(k, type, id); }
     let v = await where(k, type, id); if (act === "release") return v.mine ? flip() : v; if (v.mine) return v;
     // there is one switch: pressed while somebody else has it, it may only let theirs go, so then it is pressed once more
-    const other = v.by; for (let i = 0; i < 2 && (!v.by || v.by === other); i++) { v = await flip(); if (v.by === other && other) break; }
-    if (!v.by || v.by === other) throw say("Planning Center didn't give control", 409);
-    me = v.by; v.mine = true; was = { of, mine: true }; return v;
+    const other = v.by; let free = !other; for (let i = 0; i < 2; i++) { v = await flip(); if (v.by) break; free = true; }
+    if (!v.by || (v.by === other && !free)) throw say("Planning Center didn't give control", 409);
+    if (k.me !== v.by) { k.me = v.by; if (key === k) await keep(k).catch(() => {}); }
+    v.mine = true; was = { of, mine: true, at: Date.now() }; return v;
   }
   function handle(req, res, p, gate) {
     if (p !== "/planning" && p.indexOf("/planning/") !== 0) return false;
@@ -594,7 +595,7 @@ function createPlanning(o) {
     if (!gate.allowed(req)) { gate.deny(res, "cross-origin use of Planning Center"); return true; }
     const fail = (e) => { if (e.key && p !== "/planning") return json(401, { ok: false, key: true, error: e.message }); json(e.status || 500, { ok: false, error: e.status ? e.message : "something went wrong" }); };
     if (p === "/planning" && req.method === "GET") { const k = saved(); return json(200, { ok: true, on: !!k, org: k ? k.org : "" }); }
-    if (p === "/planning" && req.method === "DELETE") { fs.promises.unlink(o.file).catch((e) => { if (e.code !== "ENOENT") throw say("it couldn't be taken off this computer", 500); }).then(() => { key = null; me = ""; was = null; held.clear(); json(200, { ok: true }); }).catch(fail); return true; }
+    if (p === "/planning" && req.method === "DELETE") { fs.promises.unlink(o.file).catch((e) => { if (e.code !== "ENOENT") throw say("it couldn't be taken off this computer", 500); }).then(() => { key = null; was = null; held.clear(); json(200, { ok: true }); }).catch(fail); return true; }
     const read = (then) => { const parts = []; let n = 0, over = false;
       req.on("data", (c) => { n += c.length; if (n > 4096) { if (!over) { over = true; parts.length = 0; json(413, { ok: false, error: "too long" }); } return; } parts.push(c); });
       req.on("end", () => { if (over) return; let b; try { b = JSON.parse(Buffer.concat(parts).toString("utf8")); } catch (e) { b = null; } if (!b || typeof b !== "object") return json(400, { ok: false, error: "bad request" }); then(b); }); return true; };
@@ -603,9 +604,9 @@ function createPlanning(o) {
       const did = turn.then(() => press(k, type, id, act)); turn = did.catch(() => {}); did.then((x) => json(200, { ok: true, live: x })).catch(fail); });
     if (p === "/planning" && req.method === "POST") {
       return read((b) => {
-        const k = { id: String((b && b.id) || "").trim(), secret: String((b && b.secret) || "").trim(), org: "" };
+        const k = { id: String((b && b.id) || "").trim(), secret: String((b && b.secret) || "").trim(), org: "", me: "" };
         if (!PLAN_KEY.test(k.id) || !PLAN_KEY.test(k.secret)) return json(400, { ok: false, error: "that doesn't look like a Client ID and a Secret. Copy each one whole" });
-        ask("", k).then((j) => { k.org = str(at(j.data).name); return keep(k); }).then(() => { me = ""; was = null; held.clear(); json(200, { ok: true, on: true, org: k.org }); }).catch(fail);
+        ask("", k).then((j) => { k.org = str(at(j.data).name); return keep(k); }).then(() => { was = null; held.clear(); json(200, { ok: true, on: true, org: k.org }); }).catch(fail);
       });
     }
     const m = /^\/planning\/(types|plans|plan|live)$/.exec(p); if (!m) return json(404, { ok: false, error: "not found" });

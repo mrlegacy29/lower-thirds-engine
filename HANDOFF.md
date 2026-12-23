@@ -460,7 +460,8 @@ very first setup, on Windows. They are done. Don't follow them.
   **The relay** (`createPlanning`): `GET /planning/live?type=&id=` says where a service is; `POST` with `{type, id, do}` presses one of its four
   buttons (`take`, `release`, `next`, `prev`). Those are the only things ever sent to Planning Center that change something. Presses go one
   after another (`turn`); what came of one is asked after it, never read from its own answer. Planning Center has one switch for control,
-  so taking it from somebody may need two presses: `press` looks who has it after each. `me` is learned from the first time control is taken.
+  so taking it from somebody may need two presses: `press` looks who has it after each. Who we are (`key.me`, kept in `planning.json`)
+  is who control went to when we took it: Planning Center's `can_control` has no explanation in its reference, so it isn't gone by.
   Times are turned into this computer's clock with the answer's `Date`. A plan's items and times are kept half a minute.
   **The page**: `shPl` (state), `shUI.pl` (the service chosen, this computer's own, forgotten a day and a half after it was chosen, or after it began), `shPlTick` (asks every five
   seconds, only while the tab is open, a layer says `{live: ...}`, or it moves along with the playlist). `shPlGo` moves along forward only.
