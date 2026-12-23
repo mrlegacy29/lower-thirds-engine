@@ -564,6 +564,8 @@
   .lkshelf .fb{flex:none;height:26px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap} .lkshelf .fb:hover{color:var(--ink);background:var(--panel2)} .lkshelf .fb.on{background:var(--panel3);color:var(--ink)}
   .lkshelf .lg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));align-content:start;gap:12px;overflow:hidden auto;padding:3px 3px 14px;margin:0 -3px}
   .lkshelf .sh-look .nm{-webkit-line-clamp:1;margin:6px 8px 7px} .lkshelf .none{color:var(--muted);font-size:13px;line-height:1.5} .lkshelf .none .btn{margin:0 0 0 10px}
+  /* a laptop: a small picture with the name beside it, so a whole row of looks stays in sight */
+  @media(max-height:880px) and (min-width:1001px){ .lkshelf .lg{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px} .lkshelf .lh{margin-bottom:5px} .lkshelf .sh-look{display:flex;align-items:center} .lkshelf .sh-look .sh-th{flex:none;width:68px;border-radius:6px 0 0 6px} .lkshelf .sh-look .nm{flex:1;min-width:0;margin:0 9px} .lkshelf .sh-look .st{position:static;flex:none;margin-right:8px} }
   #console-root.sh-ed .lkshelf,#console-root.remote .lkshelf{display:none}
   .mons{display:contents}
   .moncol{display:flex;flex-direction:column;min-width:0}
@@ -1009,6 +1011,9 @@
   @media (prefers-reduced-motion:reduce){.hp-fold .hp-car{transition:none}}
   .pvtry-tag{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:30;pointer-events:none;white-space:nowrap;
     background:rgba(10,14,20,.86);color:#fff;border:1px solid var(--pvline);border-radius:999px;padding:4px 12px;font:600 12px/1.2 var(--ui)}
+  /* an empty Preview says what fills it (Builder only, and only while nothing is shown) */
+  .pvempty{display:none;position:absolute;inset:0;place-content:center;justify-items:center;gap:4px;text-align:center;color:var(--faint);font-size:13px;line-height:1.45;pointer-events:none;padding:0 24px} .pvempty b{color:var(--muted);font-size:14px;font-weight:600} .pvempty .no{display:none}
+  #console-root:not(.sh-ed):not(.remote) #pvMon:not(:has(.lt-el:not([style*="opacity: 0;"])))>.pvempty{display:grid;animation:pvempty .25s .6s both} #pvMon:not(:has(.lt-el))>.pvempty .no{display:grid;gap:4px} #pvMon:not(:has(.lt-el))>.pvempty .off{display:none} .pvempty .off{display:grid;gap:4px;justify-items:center} @keyframes pvempty{from{opacity:0}}
   #pvMon.pvtrying{box-shadow:0 0 0 2px var(--pvline)}
   .ctx-h{padding:6px 10px 4px 30px;font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ctx-root>.ctx-h:first-child{padding-top:5px;color:var(--ink);font-size:12.5px}
@@ -1392,6 +1397,8 @@
   #shPgSm{width:24px;height:24px;margin:0 -4px 0 0;color:var(--faint)} #shPgSm:hover{color:var(--ink)} #shPgSm svg{width:13px;height:13px} #console-root:not(.shows-v) #shPgSm,#console-root.sh-ed #shPgSm,.shows.pv #shPgSm{display:none}
   .shows:not(.pv) .sh-right.sm .sh-prog{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);gap:8px 10px;align-items:start} .shows:not(.pv) .sh-right.sm .sh-outs{grid-area:2/1/auto/-1} .shows:not(.pv) .sh-right.sm .sh-mt{grid-column:1/-1}
   .shows:not(.pv) .sh-right.sm .sh-clr{grid-area:1/2;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px} .shows:not(.pv) .sh-right.sm .sh-cl{display:flex;height:30px;padding:0 3px 0 7px;font-size:11.5px;font-stretch:74%} .shows:not(.pv) .sh-right.sm .sh-cl:first-child{height:auto} .shows:not(.pv) .sh-right.sm .sh-cl :is(i,kbd){display:none}
+  /* a laptop: the tabs keep to two rows and every clear key keeps its whole name (the font has a narrower cut) */
+  @media(max-width:1400px){ #shInsp>.seg:first-of-type button{font-stretch:84%;padding-left:3px;padding-right:3px} .shows:not(.pv) .sh-right.sm .sh-cl{padding:0 2px 0 5px;font-stretch:66%} }
   .shows:not(.pv) .sh-right.sm .pgways{display:none} .shows:not(.pv) .sh-right.sm #shPgSm{margin-left:auto}
   .sh-outs>.sh-out{flex:1 1 68px;min-width:62px} .sh-outs{display:flex;gap:6px;min-width:0;overflow:auto hidden;scrollbar-width:none;padding:2px;margin:-2px}
   .sh-out{flex:1 0 78px;max-width:132px;min-width:0;padding:0;border:0;background:none;color:var(--muted);text-align:left;cursor:pointer}
@@ -1453,6 +1460,7 @@
   .sh-look:hover{box-shadow:0 0 0 2px #77756F}
   .sh-look.sel{box-shadow:0 0 0 2px var(--line2)} .sh-look.drag-over,.sh-msgr.drag-over{outline:2px solid var(--accent);outline-offset:2px}
   .sh-props{--k:.08} .sh-props:empty{display:none}
+  .pk-about{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:100%;padding:0;border:0;background:none;font:inherit;font-size:12px;line-height:1.5;text-align:left;cursor:pointer} .pk-about:hover{color:var(--ink)} .pk-about.all{-webkit-line-clamp:none}
   .sh-th.prop .pb{position:absolute;background:center/contain no-repeat;overflow:hidden} .sh-th.prop .pb video{width:100%;height:100%;object-fit:contain}
   .sh-th.prop .pb.w{display:grid;place-items:center;border-radius:2px;background:rgba(255,255,255,.14);color:#fff;font-size:8px;line-height:1.1;text-align:center}
   .sh-insp .sh-h{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--ink)}
@@ -1758,7 +1766,7 @@
   .sh-pic .pv{grid-column:1/-1;position:relative;display:block;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#000} .sh-pic iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000}
   .sh-pic .pw{grid-column:1/-1;display:grid;gap:3px;padding:0 3px} .sh-pic .w{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:11.5px;line-height:1.35;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-pic .w i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--line2)} .sh-pic .w b{font-weight:600;color:var(--ink)} .sh-pic .w.ok i{background:var(--ok)} .sh-pic .w.warn i{background:var(--standby)} .sh-pic .w.bad i{background:var(--live)} .sh-osum{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px} .sh-osum > span{flex:1} .sh-scrn .khow{flex-wrap:nowrap} .sh-scrn .khow .hint{margin:0;flex:1;line-height:1.45} .sh-scrn .khow .btn{flex:none} .sh-scrn .st.bad i{background:var(--live)}
   .sh-pic.dark iframe{visibility:hidden} .sh-pic .pn{padding-left:3px;font-size:12.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-pic .pk{padding-right:3px;font-size:11.5px;color:var(--muted)}
-  .sh-scrn .who .seg{margin:0;flex:none} .sh-scrn .who .seg button{white-space:nowrap;padding:0 14px} .sh-stset{margin-top:6px} .sh-stset .sr2{margin-top:0} .sh-stset select{width:auto;min-width:240px} .sh-stset input[type=range]{width:min(360px,100%)} .sh-stset .sh-tp{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));max-width:680px;max-height:none} .sh-lay-acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+  .sh-scrn .who .seg{margin:0;flex:none} .sh-scrn .who .seg button{white-space:nowrap;padding:0 14px} .sh-stset{margin-top:6px} .sh-stset .sr2{margin-top:0} .sh-stset select{width:auto;min-width:240px} .sh-stset input[type=range]{width:min(360px,100%)} .sh-stset .sh-tp{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));max-width:680px;max-height:none} .sh-lay-acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px} .sh-lay-acts+select{margin-top:8px}
   .sh-io h4{margin:20px 0 6px;font-size:13px;font-weight:650;color:var(--ink)}
   .sh-io .ior{display:flex;align-items:center;gap:10px;min-height:34px;font-size:12.5px;border-bottom:1px solid var(--line)}
   .sh-io .ior .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1813,12 +1821,12 @@
   .sh-et{display:block;width:100%;padding:0;margin:0 0 9px;border:0;border-radius:8px;background:none;text-align:left;box-shadow:0 0 0 1px var(--line2);overflow:hidden;position:relative}
   .sh-et .sh-th{display:block;width:100%;aspect-ratio:16/9;border-radius:0} .sh-et .en{display:flex;gap:6px;padding:7px 8px 5px;font-size:11.5px;color:var(--ink);font-weight:600;background:color-mix(in srgb,var(--gc,#6E7B8B) 34%,#1B1B1D);box-shadow:inset 0 3px 0 var(--gc,#6E7B8B)} .sh-et .en .ow{margin-left:auto;font-weight:550;opacity:.9}
   .sh-et:hover{box-shadow:0 0 0 1px var(--muted)} .sh-et.on{box-shadow:0 0 0 2.5px var(--accent)} .sh-et.off .sh-th{opacity:.4} .sh-et.air::after{content:"";position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--live);box-shadow:0 0 0 2px rgba(0,0,0,.5)}
-  .sh-ef{grid-area:eform;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr);gap:4px 18px;width:100%;max-width:calc((100vh - 390px)*16/9);min-width:min(420px,100%);margin:2px auto 14px} .sh-ef textarea{min-height:92px;font-size:15px} .sh-ef .acts{margin-top:8px}
+  .sh-ef{grid-area:eform;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr);gap:4px 18px;width:100%;max-width:calc((100vh - 390px)*16/9);min-width:min(420px,100%);margin:12px auto 14px} .sh-ef textarea{min-height:92px;font-size:15px} .sh-ef .acts{margin-top:8px}
   .sh-ew{display:none;grid-column:1/-1;grid-row:3;min-height:0;overflow:auto;padding:8px 0 80px;background:var(--bg)} #console-root.sh-ed.sh-words .sh-ew{display:block} #console-root.sh-ed.sh-words .side,#console-root.sh-ed.sh-words .main,#console-root.sh-ed.sh-words .sh-es{display:none}
   .sh-ew .wi{max-width:920px;margin:0 auto;padding:0 20px} .sh-ew .wh{color:var(--muted);font-size:12.5px;margin:10px 0 2px}
   .sh-wg{display:flex;align-items:center;gap:8px;margin:20px 0 8px;font-weight:650;font-size:14px} .sh-wg i{width:11px;height:11px;border-radius:3px}
   .sh-wr{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;align-items:start;margin-bottom:8px;border-left:3px solid var(--gc,#6E7B8B);padding-left:12px} .sh-wr .sh-et{margin:0} .sh-wr textarea{min-height:107px;font-size:16.5px;line-height:1.45;resize:none;overflow:hidden;background:var(--field)}
-  .sh-eb .on2{color:#fff} .sh-tp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-height:min(60vh,460px);overflow:auto;padding:2px} .sh-tp button{display:block;padding:0;border:0;border-radius:8px;background:none;overflow:hidden;box-shadow:0 0 0 1px var(--line2);text-align:left} .sh-tp button.on{box-shadow:0 0 0 2.5px var(--accent)} .sh-tp button:hover{box-shadow:0 0 0 1px var(--muted)} .sh-tp .sh-th{display:block;width:100%;aspect-ratio:16/9;border-radius:0;--k:.075} .sh-tp .nm{display:block;padding:5px 8px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-pop.wide{width:470px;max-width:calc(100vw - 16px)}
+  .sh-eb .on2{color:#fff} .sh-tp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-height:min(60vh,460px);overflow:auto;padding:2px} .sh-tp button{display:block;padding:0;border:0;border-radius:8px;background:none;overflow:hidden;box-shadow:0 0 0 1px var(--line2);text-align:left} .sh-tp button.on{box-shadow:0 0 0 2.5px var(--accent)} .sh-tp button:hover{box-shadow:0 0 0 1px var(--muted)} .sh-tp .sh-th{display:block;width:100%;aspect-ratio:16/9;border-radius:0;--k:.075} @supports (scale:calc(1px/1px)){ .sh-tp .sh-th{container-type:inline-size;--k:calc(100cqw/1920px)} } .sh-tp .nm{display:block;padding:5px 8px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-pop.wide{width:470px;max-width:calc(100vw - 16px)}
   @media(max-width:1000px){ #console-root.sh-ed{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto;grid-template-areas:"head" "ebar" "estrip" "main" "side"} .sh-es .el{display:flex;gap:10px;overflow-x:auto} .sh-es .el>*{flex:0 0 150px} .sh-es .sh-eg{flex:none} .sh-ef{grid-template-columns:minmax(0,1fr)} .sh-wr{grid-template-columns:minmax(0,1fr)} }
   .sh-edbar b{color:var(--pvink)}
   .sh-edbar .sp{flex:1}
@@ -1873,7 +1881,7 @@
             <button class="mt-btn" id="btnUndo" type="button" aria-label="Undo" disabled><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5L3 8.5l4 4"/><path d="M3 8.5h8.5a4.5 4.5 0 0 1 0 9H9"/></svg></button>
             <button class="mt-btn" id="btnRedo" type="button" aria-label="Redo" disabled><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4.5l4 4-4 4"/><path d="M17 8.5H8.5a4.5 4.5 0 0 0 0 9H11"/></svg></button>
           </span></div>
-        <div class="monitor" id="pvMon"><div class="bg"></div><div class="pstage"><div class="scaler" id="pv-scaler"></div></div>
+        <div class="monitor" id="pvMon"><div class="bg"></div><div class="pstage"><div class="scaler" id="pv-scaler"></div></div><div class="pvempty"><span class="off"><b>Nothing to show yet</b><span>Press Verse 1 or Name below for a sample, or wait for a live slide.</span></span><span class="no"><b>No layers yet</b><span>Add a layer on the left, or start from one of your looks below.</span></span></div>
           <svg class="safe" id="pvSafe" viewBox="0 0 1920 1080" preserveAspectRatio="none">
             <rect x="96" y="54" width="1728" height="972" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-dasharray="10 8"/>
             <rect x="192" y="108" width="1536" height="864" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="2" stroke-dasharray="6 8"/>
@@ -10967,8 +10975,8 @@ const TIP_RAW={
   "In":"How the layer comes on screen. Hover a choice to see it on Preview.",
   "Out":"How the layer leaves the screen.",
   "Easing":"How the movement speeds up and slows down.",
-  "In ms":"How long the entrance takes, in milliseconds (1000 is one second).",
-  "Out ms":"How long the exit takes, in milliseconds (1000 is one second).",
+  "Takes to come in":"How long the entrance takes, in milliseconds (1000 is one second).",
+  "Takes to go out":"How long the exit takes, in milliseconds (1000 is one second).",
   "Start delay":"Waits this long after Take before it comes in.",
   "Fly angle":"The direction it flies in from, in degrees.",
   "Fly distance":"How far away it starts when it flies in.",
@@ -11026,7 +11034,7 @@ const TIP_RAW={
 
   /* ---- setup: OBS, output, SDI */
   "Address for OBS":"The address to paste into an OBS Browser Source, set to 1920 × 1080.",
-  "OBS Browser Source URL — 1920 × 1080":"The address to paste into an OBS Browser Source, set to 1920 × 1080.",
+  "Address for an OBS Browser source":"The address to paste into an OBS Browser Source, set to 1920 × 1080.",
   "Background = Transparent":"A see-through background, for OBS.",
   "Background = Chroma green":"A solid green background, for a hardware keyer that keys on green.",
   "Background = Black":"A solid black background, for a keyer that keys on black.",
@@ -11228,6 +11236,7 @@ const TIP_RAW={
   "Redo":"Does again the change you just undid.",
   "Shows on":"Picks the ProPresenter slides this layer shows on.",
   "Animation":"How the layer comes in and goes out, and how fast.",
+  "Coming in and going out":"How the layer comes in and goes out, and how fast.",
   "Background":"The panel behind the words.",
   "Transform":"Centre it, line it up, move it to a corner, or type its exact position and size.",
   "Arrange":"Moves the layer in front of or behind the others.",
@@ -15561,8 +15570,8 @@ if(!isOutput){
     const part=(k,label)=>rowToggle(label,styleClipParts[k],(v)=>{styleClipParts[k]=v;});
     rows.push(part("shape","Background shape — fill, gradient, corners, border, accent, padding"));
     rows.push(part("media","Background image / video"));
-    rows.push(part("anim","Animation (entrance / exit)"));
-    rows.push(part("loop","Motion / loop"));
+    rows.push(part("anim","Coming in and going out"));
+    rows.push(part("loop","Motion while it is up"));
     rows.push(part("type","Text styles — font, size, weight, colour, spacing"));
 
     rows.push(el("div",{class:"gh gsub",text:"Paste onto which layers"}));
@@ -15886,7 +15895,7 @@ if(!isOutput){
     }
 
     // POSITION & SIZE
-    if(!shLayerEdit) nodes.push(group("Position & size (drag in preview too)",[
+    if(!shLayerEdit) nodes.push(group("Position and size",[
       split(rowRange("X",d.layout.x,0,STAGE_W,1,"",(v)=>{d.layout.x=v;layoutLive(d);},"x"),
             rowRange("Y",d.layout.y,0,STAGE_H,1,"",(v)=>{d.layout.y=v;layoutLive(d);},"y")),
       split(rowRange("Width",d.layout.w,80,STAGE_W,1,"",(v)=>{d.layout.w=v;layoutLive(d);},"w"),
@@ -15978,8 +15987,8 @@ if(!isOutput){
     const animRows=[
       split(rowSelect("In",a.in,ANOPTS,(v)=>{a.in=v;onCh();renderPanels();}),
             rowSelect("Out",a.out,ANOPTS,(v)=>{a.out=v;onCh();renderPanels();})),
-      split(rowRange("In ms",a.durIn,100,2000,20,"",(v)=>{a.durIn=v;onCh();}),
-            rowRange("Out ms",a.durOut,100,2000,20,"",(v)=>{a.durOut=v;onCh();})),
+      split(rowRange("Takes to come in",a.durIn,100,2000,20,"ms",(v)=>{a.durIn=v;onCh();}),
+            rowRange("Takes to go out",a.durOut,100,2000,20,"ms",(v)=>{a.durOut=v;onCh();})),
       rowRange("Start delay",a.delay,0,2000,20,"ms",(v)=>{a.delay=v;onCh();}),
       rowSelect("Easing",a.easing,[["cubic-bezier(.22,.61,.36,1)","Smooth out"],["cubic-bezier(.65,0,.35,1)","In-out"],["cubic-bezier(.34,1.56,.64,1)","Overshoot"],["ease","Default"],["linear","Linear"]],(v)=>{a.easing=v;onCh();})
     ];
@@ -15988,7 +15997,7 @@ if(!isOutput){
       animRows.push(split(rowRange("Fly angle",a.angle,0,360,5,"\u00b0",(v)=>{a.angle=v;onCh();}),
                           rowRange("Fly distance",a.dist,10,600,5,"px",(v)=>{a.dist=v;onCh();})));
     animRows.push(el("div",{class:"row"},[el("button",{class:"btn ghost sm full",text:"Test animation in preview",onclick:()=>testAnim(d)})]));
-    nodes.push(group("Animation (entrance / exit)",animRows));
+    nodes.push(group("Coming in and going out",animRows));
 
     // MOTION (continuous loop)
     nodes.push(motionGroup(d,onCh));
@@ -16018,7 +16027,7 @@ if(!isOutput){
   const ITABS=[["content","Content"],["style","Style"],["layout","Layout"],["motion","Motion"],["all","All"]];
   function inspCat(t){
     if(/^(Position|Display|Shown only)/.test(t)) return "layout";
-    if(/^(Animation|Motion)/.test(t)) return "motion";
+    if(/^(Animation|Coming in|Motion)/.test(t)) return "motion";
     if(/^(Background|Match other)/.test(t)) return "style";
     if(/^Text size/.test(t)) return "content style";
     return "content";
@@ -16435,7 +16444,7 @@ if(!isOutput){
       if(lp.type==="ticker"||lp.type==="rollV")
         rows.push(el("div",{style:"font-size:11.5px;color:var(--faint);line-height:1.5;margin-top:2px",text:"Tip: ticker shows this element's text on a seamless loop. Great for announcements or a scrolling verse. Widen the box for a banner."}));
     }
-    return group("Motion / loop",rows);
+    return group("Motion while it is up",rows);
   }
 
   function layoutLive(d){ const r=pvStage.getRenderer(d.id); if(r){ if(d.box&&shapeNew(d.box.shape)) r.update(d); r.applyLayout(d); } savePreview(); }
@@ -18351,24 +18360,24 @@ if(!isOutput){
       if(lk) blk.append(el("div",{class:"row"},[el("button",{class:"btn sm",text:"Load the matching look: "+packShortName(pk,lk.name),
         title:"Load the lower-thirds look made for this frame into Preview",onclick:()=>loadPackLook(pk,lk.file)})]));
     }
-    blk.append(el("label",{class:"fld",text:"OBS Browser Source URL — 1920 × 1080"}),urlIn);
+    blk.append(el("label",{class:"fld",text:"Address for an OBS Browser source"}),urlIn);
     const copy=el("button",{class:"btn sm",text:"Copy",onclick:async(e)=>{ const b=e.currentTarget;
       try{ await navigator.clipboard.writeText(urlIn.value); }
       catch(err){ urlIn.select(); try{ document.execCommand&&document.execCommand("copy"); }catch(e2){} }
       flash(b,"Copied ✓"); }});
     const open=el("button",{class:"btn ghost sm",text:"Open",title:"Open this scene in your browser to check it",onclick:()=>window.open(urlIn.value,"_blank")});
     blk.append(el("div",{class:"row"},[copy,open]));
-    blk.append(el("p",{class:"hint",text:"Paste it into an OBS Browser Source set to 1920 × 1080. The app has to be running, as it does for the lower thirds."}));
+    blk.append(el("p",{class:"hint",text:"Set the source to 1920 × 1080. The app has to be running."}));
     refresh();
     return blk;
   }
   function packBlock(pk){
-    const g=el("div",{class:"grp"});
+    const g=el("div",{class:"grp"}), acts=[];
     g.append(el("div",{class:"gh",text:String(pk.name||pk.id)}));
-    if(pk.about) g.append(el("p",{class:"hint",text:String(pk.about)}));
+    if(pk.about){ const ab=el("button",{type:"button",class:"hint pk-about",title:"What is in this pack","aria-expanded":"false",text:String(pk.about),onclick:()=>ab.setAttribute("aria-expanded",ab.classList.toggle("all")?"true":"false")}); g.append(ab); }
     const looks=(Array.isArray(pk.looks)?pk.looks:[]).filter(l=>l&&typeof l.file==="string");
     if(looks.length){
-      g.append(el("label",{class:"fld",text:"Looks — click one to load it into Preview"}));
+      g.append(el("label",{class:"fld",text:"Looks (a click loads one into Preview)"}));
       const list=el("div",{class:"pk-looks"});
       const row=(l)=>el("div",{class:"preset"},[
         el("span",{class:"pn",title:"Load into Preview",text:packShortName(pk,l.name),onclick:()=>loadPackLook(pk,l.file)})]);
@@ -18380,15 +18389,14 @@ if(!isOutput){
       });
       else looks.forEach(l=>list.append(row(l)));
       g.append(list);
-      g.append(el("div",{class:"row"},[el("button",{class:"btn sm",html:svg("plus")+" Add all to my looks",
+      acts.push(el("button",{class:"btn sm",html:svg("plus")+" Add all to my looks",
         title:"Put every look in this pack into a folder of looks named after it",
-        onclick:(e)=>addPackToPresets(pk,e.currentTarget)})]));
+        onclick:(e)=>addPackToPresets(pk,e.currentTarget)}));
     }
-    if(pk.media||looks.length){
-      g.append(el("div",{class:"row"},[el("button",{class:"btn sm",style:"flex:1",text:pk.media?"Stills, videos & look files\u2026":"Look files\u2026",
+    if(pk.media||looks.length) acts.push(el("button",{class:"btn sm",text:pk.media?"Pictures and videos\u2026":"Look files\u2026",
         title:"Browse and download this pack's pictures, videos and look files in the Media bin",
-        onclick:()=>openMediaBin({view:"pack:"+pk.id})})]));
-    }
+        onclick:()=>openMediaBin({view:"pack:"+pk.id})}));
+    if(acts.length) g.append(el("div",{class:"row"},acts));
     if((pk.scenes||[]).length){
       g.append(el("div",{class:"gh",text:"OBS scenes"}));
       g.append(packSceneBlock(pk));
@@ -23389,8 +23397,8 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     if(fs.length>1) hd.append(el("div",{class:"fs",role:"tablist","aria-label":"Folders"},[["","All"]].concat(fs.map(f=>[f.id,f.name||"Looks"])).map(([id,t])=>el("button",{type:"button",class:"fb"+(at===id?" on":""),role:"tab","aria-selected":String(at===id),text:t,title:id?"Only the looks in "+t:"Every look",onclick:()=>{ shUI.shelf=id; shSaveUI(); lkShelf(); }}))));
     const g=el("div",{class:"lg"}); fs.filter(f=>!at||f.id===at).forEach(f=>f.items.forEach(it=>{ const b=el("button",{type:"button",class:"sh-look","data-look":it.id,title:(it.name||"Look")+"\nClick to put it on Preview; double-click to take it to air too",onclick:()=>{ if(currentLookId!==it.id||pvLkHash(preview)!==pvLkSaved(it)){ histBreak(); loadPreset(it); histBreak(); } },ondblclick:()=>{ if(currentLookId===it.id) doTake(); }},[shLookThumb(it.config||it),el("span",{class:"nm",text:it.name||"Look"}),el("span",{class:"st"})]);
       b.oncontextmenu=(ev)=>{ ev.preventDefault(); openCtx(ev.clientX,ev.clientY,shLkTile(it)); }; g.append(b); }));
-    box.append(hd,g); requestAnimationFrame(()=>{ const t=g.querySelector(".sh-look"); if(t) box.style.setProperty("--lk",String((t.clientWidth||140)/1920)); g.scrollTop=top; }); shLooksMark(); }
-  if(typeof ResizeObserver==="function") try{ new ResizeObserver(()=>{ const t=$("lkShelf").querySelector(".sh-look"); if(t) $("lkShelf").style.setProperty("--lk",String((t.clientWidth||140)/1920)); }).observe($("lkShelf")); }catch(e){}
+    box.append(hd,g); requestAnimationFrame(()=>{ const t=g.querySelector(".sh-look .sh-th"); if(t) box.style.setProperty("--lk",String((t.clientWidth||140)/1920)); g.scrollTop=top; }); shLooksMark(); }
+  if(typeof ResizeObserver==="function") try{ new ResizeObserver(()=>{ const t=$("lkShelf").querySelector(".sh-look .sh-th"); if(t) $("lkShelf").style.setProperty("--lk",String((t.clientWidth||140)/1920)); }).observe($("lkShelf")); }catch(e){}
   function shLooksMark(){ [$("shLooks"),$("lkShelf")].forEach(b=>{ if(b) shLooksMark1(b); }); }
   function shLooksMark1(box){ const air=shLookAir(), on=currentLookId;
     box.querySelectorAll(".sh-look").forEach(b=>{ const id=b.dataset.look, a=id===air, p=!a&&id===on; b.classList.toggle("live",a); b.classList.toggle("on",p); b.lastChild.textContent=a?"On air":p?"On Preview":""; }); }

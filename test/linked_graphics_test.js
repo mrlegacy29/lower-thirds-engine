@@ -335,7 +335,7 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
     const anim = heads.find(h => /^Match other layers/.test(h.textContent));
     ok('inspector groups fold; "Match other layers" starts folded', heads.length > 3 && !!anim && anim.parentNode.classList.contains('shut'));
     const pos = heads.find(h => /^Position/.test(h.textContent));
-    ok('...Position & size starts open', !!pos && !pos.parentNode.classList.contains('shut'));
+    ok('...Position and size starts open', !!pos && !pos.parentNode.classList.contains('shut'));
     click(W, pos);
     ok('clicking a heading folds it, and it is remembered', pos.parentNode.classList.contains('shut') && (lsJSON(W, 'pplt.grpshut.v1') || {})[pos.textContent.trim()] === true);
     click(W, pos);

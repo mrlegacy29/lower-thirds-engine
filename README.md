@@ -243,7 +243,7 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
   library: only PCs with the sync code can see or download them.
 
 **Seasonal packs** appear in the same window, under **Seasonal packs** in the
-sidebar (or **Stills, videos & look files…** in the Seasonal packs panel). The
+sidebar (or **Pictures and videos…** in the Seasonal packs panel). The
 Christmas pack has every frame style, scripture plate, slate, snowfall and medallion
 as a transparent PNG and as a video (looping WebM with transparency for the frames,
 plates and snow; MP4 for the slates and the 5-minute countdown). It also has all 28
@@ -1856,7 +1856,7 @@ is Georgia, which ships with Windows and macOS, so nothing has to download.
 (the **Framed** ones are made for the edge frame below), then hit **Take**.
 Loading replaces the current Preview, so save your current look first
 first if you want to keep it. Every look, frame, plate, slate and snow layer is also
-downloadable as a picture or video: **Stills, videos & look files…** opens the pack
+downloadable as a picture or video: **Pictures and videos…** opens the pack
 in the Media bin (see *Media bin* above). **Add all to my looks** puts all thirty-six (eighteen
 in each tone, below) in a "Christmas" folder, so they're also one-tap tiles under Looks in Shows; after an
 update, run it again and it refreshes them in place (your own looks in that
@@ -2161,8 +2161,8 @@ for it) and the page opens 60 seconds before midnight and plays the end exactly 
 will run, fireworks and all. **Take it off for the night**: with it, the page is not
 counting to the real midnight.
 
-**Pictures and videos** for ProPresenter or a media source: **Stills, videos & look
-files…** opens the pack in the Media bin: the frames and plates (see-through), the night
+**Pictures and videos** for ProPresenter or a media source: **Pictures and
+videos…** opens the pack in the Media bin: the frames and plates (see-through), the night
 skies, the 5- and 3-minute countdowns, **the last minute to midnight with the
 celebration** (90 seconds: start it at exactly 23:59:00), Happy New Year stills, the
 before / after slide loops and the fireworks layer (see-through), every colourway. The
@@ -2199,7 +2199,7 @@ a jump.
 | `leaves.html` | Autumn leaves, cherry blossom, rose petals |
 
 Every scene also takes a speed. In OBS: a Browser source, 1920 × 1080, above the camera.
-**Stills, videos & look files…** opens the same effects in the Media bin as see-through
+**Pictures and videos…** opens the same effects in the Media bin as see-through
 30-second videos (29 of them) for ProPresenter or a motion layer: **Use** puts one in
 full screen on Preview.
 

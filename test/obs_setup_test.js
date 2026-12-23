@@ -127,22 +127,22 @@ const setupTab = () => D.querySelector('#sideTabs .stab[data-tab="setup"]');
   ok('...Content is the default', sec().getAttribute('data-itab') === 'content' && tabs()[0].classList.contains('on'));
   const g = (re) => [...sec().querySelectorAll('.secbody>.grp')].find(x => re.test(x.querySelector('.gh').textContent));
   ok('groups are sorted into tabs by their heading',
-     g(/^Position/).getAttribute('data-cat') === 'layout' && g(/^Animation/).getAttribute('data-cat') === 'motion' &&
+     g(/^Position/).getAttribute('data-cat') === 'layout' && g(/^Coming in/).getAttribute('data-cat') === 'motion' &&
      g(/^Background shape/).getAttribute('data-cat') === 'style' && g(/^Content/).getAttribute('data-cat') === 'content style');
-  ok('in Content, Position & size is hidden and the Content group shows', !shown(g(/^Position/)) && shown(g(/^Content/)));
+  ok('in Content, Position and size is hidden and the Content group shows', !shown(g(/^Position/)) && shown(g(/^Content/)));
   ok('...with the text-style wells left for the Style tab', !shown(g(/^Content/).querySelector('.tgrp')));
   click(tabs().find(b => b.textContent === 'Layout')); await sleep(30);
-  ok('Layout shows Position & size and hides Content', shown(g(/^Position/)) && !shown(g(/^Content/)));
+  ok('Layout shows Position and size and hides Content', shown(g(/^Position/)) && !shown(g(/^Content/)));
   ok('...and is remembered', W.localStorage.getItem('pplt.itab.v1') === 'layout');
   click(tabs().find(b => b.textContent === 'Style')); await sleep(30);
   ok('Style shows the text wells and the background, not the source controls',
      shown(g(/^Content/).querySelector('.tgrp')) && shown(g(/^Background shape/)) && !shown(g(/^Content/).querySelector('.seg')));
   click(tabs().find(b => b.textContent === 'All')); await sleep(30);
-  ok('All shows everything', ['Position', 'Animation', 'Background shape', 'Content'].every(t => shown(g(new RegExp('^' + t)))));
+  ok('All shows everything', ['Position', 'Coming in', 'Background shape', 'Content'].every(t => shown(g(new RegExp('^' + t)))));
   click(tabs().find(b => b.textContent === 'Motion')); await sleep(30);
   click(D.querySelectorAll('.elrow .nm')[1]); await sleep(150);
   ok('the tab chosen sticks when another layer is selected', sec().getAttribute('data-itab') === 'motion');
-  ok('...and Animation is open in it, not folded', !g(/^Animation/).classList.contains('shut'));
+  ok('...and Coming in and going out is open in it, not folded', !g(/^Coming in/).classList.contains('shut'));
   click(tabs()[0]); await sleep(30);
 
   /* ---- Ctrl+Enter takes ---- */

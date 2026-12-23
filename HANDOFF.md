@@ -535,6 +535,12 @@ very first setup, on Windows. They are done. Don't follow them.
   that can't encode fast enough writes a picture early until it has caught up, up to two seconds, then skips. The Record box says so from
   one second on. `cast_test` measures pictures against sound only while it keeps up, within 0.15 s, on every machine.
   Tests: `new_look_test` (contrast too: a new color has to pass it), `shows_outputs_test`, `shows_consoles_test`, `cast_test`.
+- **1.79.0: small laptops, and plainer words in Builder.** Below 1400 px the inspector's tabs and the clear keys use the font's narrower
+  cut (two rows of tabs, no name cut off). An empty Preview says what fills it (`.pvempty`, Builder only; shown by CSS while no layer in
+  `#pv-scaler` is visible, so nothing has to switch it). A layer's groups are "Position and size", "Coming in and going out" and "Motion
+  while it is up": the inspector's tabs sort groups by the start of these headings (the `/^(Animation|Coming in|Motion)/` line), so a
+  renamed heading has to be added there. Pictures in a picker (`.sh-tp`) fill their tile through container units. On a window under 880 px high
+  Builder's row of looks is a small picture with the name beside it (`--lk` goes by the picture's width, not the tile's).
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same
