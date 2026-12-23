@@ -20,6 +20,7 @@
 //      "Never show" it warns, and picking a ProPresenter group there binds the attached layer
 //      itself, the same as its own card's list.
 const { JSDOM } = require('jsdom');
+const { settings } = require('./_settings');
 const http = require('http');
 const os = require('os');
 const path = require('path');
@@ -89,7 +90,7 @@ const PV = (W) => JSON.parse(W.localStorage.getItem('pplt.preview.v2'));
   {
     const { W, D } = boot();
     await sleep(300);
-    tab(W, D, 'Setup'); await sleep(120);
+    settings(W, 'pp'); await sleep(120);
     const hi = D.getElementById('ppHostIn'), pi = D.getElementById('ppPortIn');
     ok('B: the IP and Port boxes are there', !!hi && !!pi);
     hi.value = '192,.168.0.113'; fire(W, hi, 'input');
@@ -123,12 +124,12 @@ const PV = (W) => JSON.parse(W.localStorage.getItem('pplt.preview.v2'));
     ok('C: ...and Program\'s too', JSON.parse(W.localStorage.getItem('pplt.program.v2') || '{}').conn.host === '192.168.0.113' || JSON.stringify(JSON.parse(W.localStorage.getItem('pplt.program.v2') || '{}').conn || {}).indexOf(',') < 0);
     const pp = fetches.filter(u => /\/pp\?target=/.test(u)).map(u => decodeURIComponent(u.split('target=')[1]));
     ok('C: ProPresenter is polled at the clean address', pp.length > 0 && pp.every(t => t.indexOf('http://192.168.0.113:60114/') === 0), pp.slice(0, 2).join(' '));
-    tab(W, D, 'Setup'); await sleep(100);
+    settings(W, 'pp'); await sleep(100);
     ok('C: the box shows the clean address', (D.getElementById('ppHostIn') || {}).value === '192.168.0.113');
     for (let i = 0; i < 80 && !/Nothing answered/.test((D.getElementById('ppHelp') || {}).textContent || ''); i++) await sleep(100);
     const help = (D.getElementById('ppHelp') || {}).textContent || '';
     // (not a Mac here, so no Local Network line: section F covers the Mac's words)
-    ok('C: with nothing answering, Setup says what to check', /Nothing answered at 192\.168\.0\.113:60114/.test(help) && /Enable Network/.test(help) && !/Local Network/.test(help), help.slice(0, 80));
+    ok('C: with nothing answering, Settings says what to check', /Nothing answered at 192\.168\.0\.113:60114/.test(help) && /Enable Network/.test(help) && !/Local Network/.test(help), help.slice(0, 80));
     W.close();
   }
 
@@ -272,7 +273,7 @@ const PV = (W) => JSON.parse(W.localStorage.getItem('pplt.preview.v2'));
     ok('F: the console gave up waiting: says so', h.status === 'No answer' && /in time/.test(h.lead), JSON.stringify(h));
     W.close();
 
-    // end to end in the console: what the relay says lands in Setup and the header
+    // end to end in the console: what the relay says lands in Settings and the header
     let mode = 'blocked', polls = 0;
     const fetchStub = (u) => {
       if (!/\/pp\?target=/.test(u)) return Promise.reject(new Error('offline'));
@@ -285,10 +286,10 @@ const PV = (W) => JSON.parse(W.localStorage.getItem('pplt.preview.v2'));
     const seedCfg = { conn: { host: '192.168.0.113', port: 60114, pollMs: 100, _ppSeed: true }, elements: [] };
     const B = boot({ fetch: fetchStub, platform: 'MacIntel', seed: { 'pplt.preview.v2': JSON.stringify(seedCfg) } });
     await sleep(900);
-    tab(B.W, B.D, 'Setup'); await sleep(400);
+    settings(B.W, 'pp'); await sleep(400);
     const st = () => (B.D.getElementById('stStatus') || {}).textContent;
     const help = () => B.D.getElementById('ppHelp');
-    ok('F: Setup\'s status says "Blocked by macOS"', st() === 'Blocked by macOS', st() + ' after ' + polls + ' polls');
+    ok('F: its status in Settings says "Blocked by macOS"', st() === 'Blocked by macOS', st() + ' after ' + polls + ' polls');
     ok('F: ...and its help names the fix and what was tried', help() && help().style.display !== 'none' && /Local Network/.test(help().textContent) && /blocked by macOS/.test(help().textContent), help() && help().textContent);
     const opTxt = (B.D.getElementById('opConnTxt') || {}).textContent;
     ok('F: the header pill says it too', opTxt === undefined || opTxt === 'ProPresenter: blocked by macOS', opTxt);

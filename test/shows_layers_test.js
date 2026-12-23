@@ -14,6 +14,7 @@
 //   - a video in front: the words come down, the next slide takes it away;
 //   - the media drawer: folders, search, a click, Preview, dragging to a playlist and a slide.
 const fs = require('fs'), path = require('path');
+const { clicks } = require('./_settings');
 const { JSDOM } = require('jsdom');
 const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 let pass = 0, fail = 0;
@@ -159,7 +160,7 @@ const page = (ui, doc, o) => boot(Object.assign({ 'pplt.shows.v1': doc || DOC(),
 
   /* ---- Preview, then Take ---- */
   T.go('pa', 0); await sleep(20); T.open('pn'); await sleep(20);
-  click(all('#shRun .seg button')[1]); await sleep(20); click(all('#shGrid .sh-tile')[0]); await sleep(40);
+  clicks(W, true); await sleep(20); click(all('#shGrid .sh-tile')[0]); await sleep(40);
   ok('Click: Preview: the announcement waits, nothing has changed on air', !T.state().ann && T.live().pend && T.onStage('pv').ids.some(i => /^sh:a:text/.test(i)) && all('#shGrid .sh-tile')[0].classList.contains('pend'));
   click($('btnTrans')); await sleep(60);
   ok('...Take sends it, over the slide', T.state().ann && T.state().ann.text === 'Potluck Sunday' && T.state().slide.text === 'verse one' && !T.live().pend);
@@ -188,7 +189,7 @@ const page = (ui, doc, o) => boot(Object.assign({ 'pplt.shows.v1': doc || DOC(),
   ok('a click puts it up at once, behind the slide', T.state().bg.src === '/bin/' + F.sky && T.state().bg.name === 'Blue sky' && !!T.state().slide);
   ok('...and it is marked', media()[0].classList.contains('live') && !media()[1].classList.contains('live'));
   click(media()[3]); await sleep(20); ok('one still in the cloud says so, and what is up stays', T.state().bg.src === '/bin/' + F.sky && /isn.t on this computer yet/.test(D.body.textContent));
-  click(all('#shRun .seg button')[1]); await sleep(20); click(media()[1]); await sleep(30);
+  clicks(W, true); await sleep(20); click(media()[1]); await sleep(30);
   ok('Click: Preview: it waits there instead', T.state().bg.src === '/bin/' + F.sky && media()[1].classList.contains('pend')); key('Escape'); click(all('#shRun .seg button')[0]); await sleep(20);
   media()[1].dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await sleep(10); click(item('Play it in front')); await sleep(30);
   ok('right-click: play it in front, once', T.state().bg.fg && T.state().bg.loop === false && T.state().bg.name === 'Snow loop' && !T.state().slide); T.clear('all');
@@ -235,7 +236,7 @@ const page = (ui, doc, o) => boot(Object.assign({ 'pplt.shows.v1': doc || DOC(),
     T.go('pn', 0); await sleep(10); T.clear('slide'); T.go('pa', 0); await sleep(20); ok('a slide clicked under an announcement leaves it up, and says so', say() === 'verse one / Potluck Sunday / -' && /still up, over this slide/.test(D.body.textContent), say());
 
     // Preview, then Take
-    const seg = (i) => click(D.querySelectorAll('#shRun .seg button')[i]), vid = () => ({ src: '/bin/w.mp4', type: 'video', fg: true, loop: false }), take = () => T.take();
+    const seg = (i) => clicks(W, !!i), vid = () => ({ src: '/bin/w.mp4', type: 'video', fg: true, loop: false }), take = () => T.take();
     await reset(Object.assign(DOC(), { playlists: [L1] })); T.open('pa'); seg(1); T.go('pa', 0); T.picked(vid()); await sleep(20); take(); await sleep(20); ok('words waiting, then a video in front: Take plays the video alone', say() === '- / - / /bin/w.mp4', say());
     T.picked(vid()); T.go('pa', 1); await sleep(20); take(); await sleep(20); ok('...the other way round, the words', say() === 'verse two / - / -', say());
     T.go('pn', 0); take(); await sleep(20); ok('an announcement over it', say() === 'verse two / Potluck Sunday / -', say()); seg(0); await reset();
@@ -258,7 +259,7 @@ const page = (ui, doc, o) => boot(Object.assign({ 'pplt.shows.v1': doc || DOC(),
     const view = (v) => { click(D.querySelector('[data-view="' + v + '"]')); return sleep(60); }; await view('builder'); const bin = JSON.parse(JSON.stringify(BIN)); bin.items.push({ id: 'm5', file: F.sky, name: 'New picture', kind: 'image', bytes: 10, added: 9 }); T.binSaved(bin); await sleep(20); await view('shows');
     ok('media added in Builder is in the drawer on the way back', tiles().length === 5 && /New picture/.test($('shBinGrid').textContent), tiles().length);
     ok('F3 clears the media', /F3/.test($('shClrMedia').textContent)); await view('builder'); W.localStorage.setItem('pplt.clearkey.v1', JSON.stringify({ key: 'F3', on: true })); await view('shows');
-    ok('...unless F3 has been given to another clear in Setup: its button says so', !/F3/.test($('shClrMedia').textContent), $('shClrMedia').textContent);
+    ok('...unless F3 has been given to another clear in Settings: its button says so', !/F3/.test($('shClrMedia').textContent), $('shClrMedia').textContent);
     W.close(); }
   { // a look whose lower third takes the words, on the usual "auto" screen
     const look = W0 => { const c = W0.eval('defaultConfig()'); c.elements = c.elements.filter(e => e.type === 'scripture').slice(0, 1).map(e => { e.source = { kind: 'live', requireRef: false }; e.visible = true; e.vis = 'auto'; return e; }); return JSON.stringify(c); };

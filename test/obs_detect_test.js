@@ -11,8 +11,9 @@
 //      POST /presence is same-site only, small, and can only flag an output that exists;
 //   2. the output page (jsdom): via=obs inside OBS, via=browser outside it, ?via=sdi kept;
 //      an OBS active change is POSTed with the same sid, and again after a reconnect;
-//   3. the console (jsdom): the pill, alert bar, Setup dot and OBS card for each state.
+//   3. the console (jsdom): the pill, alert bar, the dot on the gear and the OBS card for each state.
 const http = require('http');
+const { settings } = require('./_settings');
 const path = require('path');
 const { JSDOM } = require('jsdom');
 const relay = require('../relay');
@@ -185,10 +186,10 @@ async function consolePart() {
   const shown = (n) => { for (let x = n; x && x !== D.body; x = x.parentElement) if (W.getComputedStyle(x).display === 'none') return false; return !!n; };
   const pill = () => $('relayTxt').textContent, pk = () => $('relayPill').className;
   const bar = () => $('obsAlert'), card = () => $('obsStat');
-  const dot = () => D.querySelector('#sideTabs .stab[data-tab="setup"]').classList.contains('attn');
+  const dot = () => $('btnSet').classList.contains('attn');
   // the pill can already read `want` from the step before, so also wait for the card to change
   const go = async (s, want) => { const k0 = card()._key; st = s; await until(() => pill() === want && card()._key !== k0, 3500); };
-  await sleep(800);
+  await sleep(800); settings(W, 'obs');
 
   await go(K({ browser: 1 }), 'OBS: not detected');
   ok('console, only a browser tab open: the pill says "OBS: not detected", amber', pill() === 'OBS: not detected' && pk() === 'relaypill warn');
@@ -196,14 +197,14 @@ async function consolePart() {
   ok('...the alert bar explains it (amber) with the Copy and setup buttons',
      shown(bar()) && /\bwarn\b/.test(bar().className) && /Only a browser tab is showing the output\./.test(bar().textContent)
      && [...bar().querySelectorAll('button:not(.oa-x)')].map(b => b.textContent).join('|') === 'Copy OBS address|How to set up OBS');
-  ok('...the Setup tab carries the attention dot', dot());
+  ok('...the gear of Settings carries the attention dot, and so does its OBS page', dot() && !!D.querySelector('#pfNav [data-page="obs"] .at'));
   ok('...and the OBS card says only a browser tab is listening', /\bwarn\b/.test(card().className) && /Only a browser tab is listening/.test(card().textContent));
   const how = () => D.querySelector('#obsGrp .obshow');
   ok('...with its setup steps open', !!how() && how().open && how().querySelectorAll('ol.obssteps li').length === 6);
 
   await go(K({ obs: 1, browser: 1 }), 'OBS: connected');
   ok('console, OBS plus a tab: "OBS: connected", green', pk() === 'relaypill on');
-  ok('...no alert, no Setup dot', !shown(bar()) && !dot());
+  ok('...no alert, no dot on the gear', !shown(bar()) && !dot() && !D.querySelector('#pfNav .at'));
   ok('...the card lists both', /\bok\b/.test(card().className) && /1 OBS source and 1 browser tab listening/.test(card().textContent));
   ok('...and the setup steps fold away once OBS is connected', !how().open);
   how().open = true; await sleep(2300);
@@ -218,7 +219,7 @@ async function consolePart() {
   await go(K({ obs: 1, obsOff: 1 }), 'OBS: not in live scene');
   ok('console, the OBS source left the live scene: amber "OBS: not in live scene"', pk() === 'relaypill warn');
   ok('...the card says why and how to fix it', /\bwarn\b/.test(card().className) && /isn't on air/.test(card().textContent) && /Add Existing/.test(card().textContent));
-  ok('...but no alert bar or Setup dot (a pre-service scene without graphics is normal)', !shown(bar()) && !dot());
+  ok('...but no alert bar or dot on the gear (a pre-service scene without graphics is normal)', !shown(bar()) && !dot());
 
   await go(K({ obs: 2, obsOff: 1, obsLive: 1 }), 'OBS: connected');
   ok('console, two OBS sources and one is live: connected', pk() === 'relaypill on');

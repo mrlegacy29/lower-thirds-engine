@@ -14,6 +14,7 @@
 // so a ProPresenter that comes back still showing it can't put it back up. When
 // ProPresenter stops answering, #ppAlert says so under the monitors.
 const { JSDOM } = require('jsdom');
+const { settings, done: setDone } = require('./_settings');
 const path = require('path');
 const html = require('fs').readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 const { onAirText, painted } = require('./_onair');
@@ -80,8 +81,8 @@ const ROMANS = 'Romans 8:28\nAnd we know that all things work together.';
     await sleep(300);
 
     ok('the ProPresenter alert is in the page, hidden', !!bar() && !barOn());
-    const ip = D.querySelector('input[placeholder="192.168.1.100"]'); ip.value = '127.0.0.1'; ip.dispatchEvent(new W.Event('input', { bubbles: true }));
-    click([...D.querySelectorAll('.secbody button')].find(b => /Connect/.test(b.textContent)));
+    settings(W, 'pp'); const ip = D.querySelector('input[placeholder="192.168.1.100"]'); ip.value = '127.0.0.1'; ip.dispatchEvent(new W.Event('input', { bubbles: true }));
+    click([...D.querySelectorAll('.secbody button')].find(b => /Connect/.test(b.textContent))); setDone(W);
 
     pp.show(PSALM); await sleep(500);
     pp.show(JOHN); await sleep(500);

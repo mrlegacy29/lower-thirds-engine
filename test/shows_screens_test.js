@@ -13,6 +13,7 @@
 //   - the relay: who may put /output in a frame, and what <id>.localhost may and may not ask for;
 //   - F1 leaves the platform's message alone; screens stay on their own computer.
 const fs = require('fs'), path = require('path'), http = require('http');
+const { clicks } = require('./_settings');
 const { JSDOM } = require('jsdom');
 const FILE = path.join(__dirname, '..', 'lt.html'), html = fs.readFileSync(FILE, 'utf8'), relay = require('../relay.js');
 let pass = 0, fail = 0;
@@ -159,7 +160,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   { // Preview first: NEXT is what Take puts up; opening another song to look at it changes nothing
     const c = page({}), X = c.W.ltShows, st = () => c.posts[c.posts.length - 1].stg.next || {}; await sleep(450);
     X.go('pa', 0); await sleep(260); X.open('pb'); await sleep(300); ok('Another presentation is opened only to look at: NEXT stays with the song', st().text === 'I once was lost', st());
-    X.open('pa'); c.D.querySelectorAll('#shRun .seg button')[1].click(); await sleep(40); X.step(1); await sleep(300); ok('A slide waits on Preview: that is what comes next', st().text === 'I once was lost' && c.posts[c.posts.length - 1].slide.text === 'Amazing grace', st());
+    X.open('pa'); clicks(c.W, true); await sleep(40); X.step(1); await sleep(300); ok('A slide waits on Preview: that is what comes next', st().text === 'I once was lost' && c.posts[c.posts.length - 1].slide.text === 'Amazing grace', st());
     X.take(); await sleep(300); ok('...and after Take, the one after it', st().text === 'My chains are gone', st()); c.W.close(); }
   { const d = DOC({ timers: [] }), c = page({}, d), X = c.W.ltShows, n = () => c.posts.length, end = () => c.posts[n() - 1].stg; await sleep(450); X.go('pa', 0); await sleep(40);
     X.go('pb', 0); await sleep(260); ok('An announcement over a song: the platform still has the song, and what follows in it', end().next.text === 'I once was lost' && end().pres === 'Amazing Grace', end());

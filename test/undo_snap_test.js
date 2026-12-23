@@ -11,6 +11,7 @@
 // line while it does; Alt places freely; Shift keeps a move to one axis; a resize snaps the
 // edge being dragged; a click that wobbles a pixel does not move anything.
 const { JSDOM } = require('jsdom');
+const { settings, done: setDone } = require('./_settings');
 const path = require('path');
 const html = require('fs').readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 
@@ -140,12 +141,11 @@ const L = (t) => { const l = byType(t).layout; return [l.x, l.y, l.w, l.h].join(
 
   /* ---- the ProPresenter address is never undone ---- */
   await drag(rootOf(sc.id), 40, 0);
-  const setupTab = [...D.querySelectorAll('#sideTabs [role="tab"], #sideTabs button')].find(b => /Setup/.test(b.textContent));
-  if (setupTab) ev(setupTab, 'click');
+  settings(W, 'pp');
   await sleep(30);
   const pv = PV(); const ipt = D.querySelector('input[placeholder="192.168.1.100"]');
   if (ipt) {
-    ipt.focus(); ipt.value = '10.0.0.42'; ipt.dispatchEvent(new W.Event('input', { bubbles: true })); ipt.dispatchEvent(new W.Event('change', { bubbles: true })); ipt.blur();
+    ipt.focus(); ipt.value = '10.0.0.42'; ipt.dispatchEvent(new W.Event('input', { bubbles: true })); ipt.dispatchEvent(new W.Event('change', { bubbles: true })); ipt.blur(); setDone(W);
     await sleep(30);
     const hostNow = PV().conn.host;
     key('z', { ctrlKey: true }); await sleep(30);

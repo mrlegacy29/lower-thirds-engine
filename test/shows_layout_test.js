@@ -14,6 +14,7 @@
 //   - Click: Preview: a slide and a background wait together, and → goes on from the right place;
 //   - what an outside review of the page found (12 things), each one here.
 const fs = require('fs'), path = require('path');
+const { clicks } = require('./_settings');
 const { JSDOM } = require('jsdom');
 const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 let pass = 0, fail = 0;
@@ -214,7 +215,7 @@ const page = (ui, doc) => { const o = { 'pplt.shows.v1': doc || DOC(), 'pplt.vie
     menu: (n) => n.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })),
     pick: async (re) => { const it = [...D.querySelectorAll('.ctx-menu .ctx-l')].find(z => re.test(z.textContent)); if (!it) throw new Error('no menu item ' + re); it.dispatchEvent(new W.MouseEvent('click', { bubbles: true, cancelable: true })); await sleep(20); },
     say: () => W.ltShows.state() && W.ltShows.state().slide && W.ltShows.state().slide.text, bg: () => (W.ltShows.state() && W.ltShows.state().bg || {}).src || '',
-    preview: async (on) => { x.click(x.all('#shRun .seg button')[on ? 1 : 0]); await sleep(15); }, take: async () => { x.click(D.getElementById('btnTrans')); await sleep(40); } }); };
+    preview: async (on) => { clicks(W, on); await sleep(15); }, take: async () => { x.click(D.getElementById('btnTrans')); await sleep(40); } }); };
   { // the picture the Media button brings back
     const x = kit({ tab: 'playlists', list: 'l1', mid: 'l1', pres: 'pa', listItem: 'i2' }); await sleep(450); const T = x.W.ltShows, { $, q, all, sec, click, key, say, bg, preview, take } = x;
     const media = async () => { T.picked({ src: '/bin/pic.png', type: 'image', name: 'Pic' }); await sleep(20); };

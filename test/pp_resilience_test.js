@@ -3,6 +3,7 @@
 // H1 (a transient /layers failure must NOT permanently disable F1 detection),
 // and H2 (the parser must not eat the first verse word of a one-line slide).
 const { JSDOM } = require('jsdom');
+const { settings, done: setDone } = require('./_settings');
 const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'lt.html'), 'utf8');
 const errors = [];
 let slideText = '', slideActive = true, layersObj = null, slideFail = false, layersFail = false;
@@ -59,8 +60,8 @@ let pass = 0, fail = 0; const ok = (n, c) => { console.log((c ? 'PASS' : '**FAIL
   }
 
   // ---- connect the live poller ----
-  const ip = D.querySelector('input[placeholder="192.168.1.100"]'); ip.value = '127.0.0.1'; ip.dispatchEvent(new W.Event('input', { bubbles: true }));
-  click([...D.querySelectorAll('.secbody button')].find(b => /Connect/.test(b.textContent)));
+  settings(W, 'pp'); const ip = D.querySelector('input[placeholder="192.168.1.100"]'); ip.value = '127.0.0.1'; ip.dispatchEvent(new W.Event('input', { bubbles: true }));
+  click([...D.querySelectorAll('.secbody button')].find(b => /Connect/.test(b.textContent))); setDone(W);
 
   // one-line slide through the LIVE path: ref clean, first word retained on air
   slideText = 'John 3:16 For God so loved the world.'; slideActive = true; layersObj = { slide: true, media: true }; await sleep(400);

@@ -12,6 +12,7 @@
 //   - a slide only the platform sees: no words in the room or the lower third, all of them there;
 //   - an older version's copy in the cloud loses none of it, and taking it away is kept too.
 const fs = require('fs'), path = require('path');
+const { clicks } = require('./_settings');
 const { JSDOM } = require('jsdom');
 const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 let pass = 0, fail = 0;
@@ -72,7 +73,7 @@ const page = (ui, doc) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1': 
   ok('A click: its macro, its actions, then its words', T.live().slide === 'a2' && has('props', 'o1') && has('props', 'o2') && T.ui().tr.t1.r === 1);
   ok('... the slide is the last thing sent', last().ev === 'slide' && last().slide.id === 'a2' && last().props.length === 2, posts.map(p => p.ev).join());
   await reset(); T.go('pa', 0); T.step(1); await sleep(40); ok('With the arrow keys as well', T.live().slide === 'a2' && has('props', 'o1'));
-  await reset(); click(q('#shRun .seg button:last-child')); T.go('pa', 1); await sleep(40); ok('On Preview nothing is done yet', T.live().pend.slide === 'a2' && !has('props', 'o1')); T.take(); await sleep(60); ok('... Take does it', T.live().slide === 'a2' && has('props', 'o1')); click(q('#shRun .seg button:first-child'));
+  await reset(); clicks(W, true); T.go('pa', 1); await sleep(40); ok('On Preview nothing is done yet', T.live().pend.slide === 'a2' && !has('props', 'o1')); T.take(); await sleep(60); ok('... Take does it', T.live().slide === 'a2' && has('props', 'o1')); click(q('#shRun .seg button:first-child'));
   { const d = DOC(); d.pres[0].groups[0].slides[0].acts = [on('gone'), on('o2')]; T.clear('all'); T.set(d); T.go('pa', 0); await sleep(40); ok('One that can’t be done is named; the rest is done and the slide goes up', T.live().slide === 'a1' && has('props', 'o2') && /This slide went up\. One of its actions wasn.t done/.test(toast()), toast()); }
   await reset(); T.macro('m1'); await sleep(40); ok('A macro that runs another does all of both', has('props', 'o2') && has('msgs', 'x1'));
   await reset(); T.macro('r1'); await sleep(40); ok('Two that run each other: each once, and it ends', has('props', 'o1') && has('props', 'o2') && T.steps('r1')[0] === 'Run the macro “And round”', T.steps('r1').join('|'));

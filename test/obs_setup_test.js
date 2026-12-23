@@ -5,15 +5,16 @@
 // still told you to run `node relay.js`, and a status card three clicks deep. The relay COUNTS
 // the outputs subscribed to it, so the console can say for certain whether OBS is listening.
 // This suite drives /status through its states and checks every surface agrees:
-//   - the header pill, the alert bar under the monitors, the Setup tab's dot, the OBS card;
-//   - clicking the pill opens Setup at the OBS card;
+//   - the header pill, the alert bar under the monitors, the dot on the gear of Settings, the OBS card;
+//   - clicking the pill opens Settings at the OBS card;
 // and the rest of the pass:
 //   - the layer inspector's tabs (Content / Style / Layout / Motion / All), remembered;
 //   - Ctrl+Enter (Cmd+Enter on a Mac) presses TAKE, but not while a dialog is open;
-//   - the footer names its two modes plainly and no longer mentions node relay.js;
+//   - the row with the two kinds of link names them plainly and no longer mentions node relay.js;
 //   - the header's ProPresenter cell says "not set up" with no address, and opens its settings;
 //   - a fresh install starts at the church's ProPresenter address, once (a typed or cleared one is kept).
 const { JSDOM } = require('jsdom');
+const { settings, done: setDone } = require('./_settings');
 const path = require('path');
 const html = require('fs').readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 
@@ -52,7 +53,7 @@ const W = dom.window, D = W.document;
 const $ = (id) => D.getElementById(id);
 const click = (n) => n && n.dispatchEvent(new W.MouseEvent('click', { bubbles: true }));
 const shown = (n) => { for (let a = n; a && a !== D.body; a = a.parentElement) { const cs = W.getComputedStyle(a); if (cs.display === 'none') return false; } return !!n; };
-const setupTab = () => D.querySelector('#sideTabs .stab[data-tab="setup"]');
+const gear = () => $('btnSet'), page = () => (D.querySelector('#pfNav button.on') || { dataset: {} }).dataset.page;
 
 (async () => {
   await sleep(900);
@@ -66,31 +67,33 @@ const setupTab = () => D.querySelector('#sideTabs .stab[data-tab="setup"]');
   ok('the alert bar shows, red', shown(bar) && /\berr\b/.test(bar.className));
   ok('...in sentence case, naming the address OBS needs', /OBS isn't connected\./.test(bar.textContent) && /localhost:7777\/output/.test(bar.textContent) && !/NOTHING IS LISTENING/.test(bar.textContent));
   ok('...with a Copy OBS address button and a How to set up OBS button', [...bar.querySelectorAll('button:not(.oa-x)')].map(b => b.textContent).join('|') === 'Copy OBS address|How to set up OBS');
-  ok('the Setup tab carries an attention dot', setupTab().classList.contains('attn'));
+  ok('the gear of Settings carries an attention dot', gear().classList.contains('attn'));
+  ok('nothing of it is in Builder', !$('obsGrp') && !$('setBox') && !shown($('urlMode')));
+  click($('relayPill')); await sleep(80);
+  ok('clicking the pill opens Settings at OBS and output, with Builder still behind it', page() === 'obs' && !!$('setBox') && D.querySelector('#viewSwitch .on').textContent === 'Builder');
+  ok('...whose name in the list has the dot too', !!D.querySelector('#pfNav [data-page="obs"] .at'));
   const card = $('obsStat');
   ok('the OBS card says so too', !!card && /\berr\b/.test(card.className) && /OBS isn't connected yet/.test(card.textContent));
   const grp = $('obsGrp');
   ok('the OBS card has the address to paste', !!grp && grp.querySelector('.obsaddr input').value === 'http://localhost:7777/output');
   ok('...and six numbered setup steps', !!grp && grp.querySelectorAll('ol.obssteps li').length === 6 && /1920/.test(grp.textContent) && /Shutdown source when not visible/.test(grp.textContent));
-  ok('the output section is called "OBS & output", is open, and starts with the OBS card',
-     (() => { const d = D.querySelector('details.sec[data-sec="output"]'); return !!d && /OBS & output/.test(d.querySelector('summary').textContent) && d.open && d.querySelector('.secbody').firstElementChild === grp; })());
+  ok('the page is called "OBS and output" and starts with the OBS card',
+     $('pfPage').querySelector('h2').textContent === 'OBS and output' && $('pfPage').querySelector('.sec[data-sec="output"] .secbody').firstElementChild === grp);
 
   // the alert is rebuilt only when it changes, so its buttons survive the 2-second poll
   const b0 = bar.querySelector('button'); await sleep(2300);
   ok('the alert keeps the same buttons across polls (no flicker)', bar.querySelector('button') === b0);
 
-  // clicking the pill opens Setup at the OBS card
-  click($('sideTabs').querySelector('.stab[data-tab="layers"]')); await sleep(50);
-  click($('relayPill')); await sleep(80);
-  ok('clicking the pill opens the Setup tab', $('panels').getAttribute('data-tab') === 'setup');
-  ok('...with the OBS section open', D.querySelector('details.sec[data-sec="output"]').open);
+  // the button in the alert goes there as well, from another page of it too
+  settings(W, 'general'); click([...bar.querySelectorAll('button')].find(b => /How to set up OBS/.test(b.textContent))); await sleep(80);
+  ok('How to set up OBS opens the same page', page() === 'obs' && !!$('obsGrp'));
 
   /* ---- OBS connected, no look yet ---- */
   status = { ok: true, clients: 1, hasProgram: false };
   await until(() => $('relayTxt').textContent === 'OBS: connected', 3500);
   ok('pill: "OBS: connected" once an output subscribes', $('relayTxt').textContent === 'OBS: connected' && $('relayPill').className === 'relaypill on');
   ok('...the alert turns amber: connected but no look yet', shown(bar) && /\bwarn\b/.test(bar.className) && /has no look yet/.test(bar.textContent));
-  ok('the Setup dot goes away', !setupTab().classList.contains('attn'));
+  ok('the dot goes away, on the gear and in the list', !gear().classList.contains('attn') && !D.querySelector('#pfNav .at'));
 
   /* ---- connected with a look ---- */
   status = { ok: true, clients: 2, hasProgram: true };
@@ -109,14 +112,17 @@ const setupTab = () => D.querySelector('#sideTabs .stab[data-tab="setup"]');
 
   /* ---- ProPresenter's header cell ---- */
   ok('with no ProPresenter address the header says "not set up", not "Connecting…" forever', $('opConnTxt').textContent === 'ProPresenter: not set up');
-  click($('opConn')); await sleep(80);
-  ok('...and clicking it opens Setup at the ProPresenter connection', $('panels').getAttribute('data-tab') === 'setup' && D.querySelector('details.sec[data-sec="conn"]').open);
+  setDone(W); click($('opConn')); await sleep(80);
+  ok('...and clicking it opens Settings at ProPresenter', page() === 'pp' && !!$('ppHostIn'));
 
-  /* ---- the footer ---- */
+  /* ---- the two kinds of link: a row of the OBS page, out of sight anywhere else ---- */
+  settings(W, 'obs'); ok('the row with the link is on the OBS page', !!D.querySelector('#pfPage .topbar #urlMode'));
   const modes = [...D.querySelectorAll('#urlMode button')].map(b => b.textContent.trim());
-  ok('the footer calls its modes Auto-sync and Standalone link', modes[0] === 'Auto-sync' && modes[1] === 'Standalone link');
+  ok('it calls its modes Auto-sync and Standalone link', modes[0] === 'Auto-sync' && modes[1] === 'Standalone link');
   ok('...Auto-sync is the one selected when served', D.querySelector('#urlMode button.on').getAttribute('data-m') === 'relay');
   ok('...and its hint no longer says to run node relay.js, and stays out of the way (the address\'s tooltip says it)', !/relay\.js/.test($('urlHint').textContent) && !$('urlHint').textContent.trim() && /Take/.test($('outUrl').title));
+
+  setDone(W); ok('Settings closed: the row is put away, still in the page for the next time', !$('setBox') && !!$('urlMode') && !shown($('urlMode')));
 
   /* ---- the layer inspector's tabs ---- */
   click($('sideTabs').querySelector('.stab[data-tab="layers"]')); await sleep(50);
@@ -172,17 +178,22 @@ const setupTab = () => D.querySelector('#sideTabs .stab[data-tab="setup"]');
   status = { ok: true, clients: 0, hasProgram: true };
   await until(() => shown(bar) && /isn't connected/.test(bar.textContent), 3500);
   ok('in Shows the alert still shows, where it can be seen', shown(bar) && !!bar.closest('#shMsgs') && shown(bar.querySelector('button')));
-  ok('...and its setup button goes to the section in Builder', shown(bar.querySelector('.oa-help')));
   click(bar.querySelector('.oa-help')); await sleep(150);
-  ok('...which puts the alert back in its place there', !$('console-root').classList.contains('shows-v') && !bar.closest('#shMsgs') && bar.parentNode.parentNode === home);
+  ok('...and its setup button opens Settings there, over Shows', page() === 'obs' && !!$('obsGrp') && $('console-root').classList.contains('shows-v'));
+  setDone(W); click([...D.querySelectorAll('#viewSwitch button')].find(b => b.dataset.view === 'builder')); await sleep(150);
+  ok('back in Builder the alert is back in its place there', !$('console-root').classList.contains('shows-v') && !bar.closest('#shMsgs') && bar.parentNode.parentNode === home);
   click([...D.querySelectorAll('#viewSwitch button')].find(b => b.dataset.view === 'builder')); await sleep(150);
 
-  /* ---- ProPresenter connection is tidier ---- */
-  const conn = D.querySelector('details.sec[data-sec="conn"]');
-  ok('the connection section is called "ProPresenter connection"', /ProPresenter connection/.test(conn.querySelector('summary').textContent));
-  const ck = [...conn.querySelectorAll('.secbody>.grp')].find(x => /^Clear keys/.test(x.querySelector('.gh').textContent));
-  ok('its clear-key tuning starts folded', !!ck && ck.classList.contains('shut'));
-  ok('...with every control still inside it (sub-headings hide with it)', !!ck && ck.querySelectorAll('.gsub').length >= 4 && !shown(ck.querySelector('.gsub')));
+  /* ---- the ProPresenter page is tidy ---- */
+  settings(W, 'pp');
+  const conn = D.querySelector('#pfPage .sec[data-sec="conn"]'), heads = [...conn.querySelectorAll('.secbody>.grp>.gh:first-child')].map(x => x.textContent);
+  ok('the ProPresenter page: where it is, how it stands, and the tuning of the clear keys', heads.join() === 'Where ProPresenter is,Status,Telling F1 from F2');
+  const ck = [...conn.querySelectorAll('.secbody>.grp')][2];
+  ok('...the tuning starts folded', !!ck && ck.classList.contains('shut'));
+  ok('...with every control still inside it (sub-headings hide with it)', !!ck && ck.querySelectorAll('.gsub').length >= 2 && !!ck.querySelector('select, .seg') && !shown(ck.querySelector('.gsub')));
+  settings(W, 'keys');
+  ok('the keys the app takes for itself are on a page of their own', [...D.querySelectorAll('#pfPage .grp>.gh')].map(x => x.textContent).join() === 'Clear All (F1),Clear Slide (F2),Clear scripture list (F5)');
+  setDone(W);
 
   ok('no console errors', errors.length === 0);
   if (errors.length) console.log(errors.slice(0, 5).join('\n'));
@@ -207,7 +218,7 @@ const setupTab = () => D.querySelector('#sideTabs .stab[data-tab="setup"]');
       return d.window;
     };
     const stored = (w) => JSON.parse(w.localStorage.getItem('pplt.preview.v2')).conn;
-    const ipField = (w) => w.document.querySelector('input[placeholder="192.168.1.100"]');
+    const ipField = (w) => (settings(w, 'pp'), w.document.querySelector('input[placeholder="192.168.1.100"]'));
     const portField = (w) => w.document.querySelector('input[placeholder="1025"]');
     const w1 = boot(); await sleep(500);
     ok('a fresh install starts at the church setup: ProPresenter on this computer, 127.0.0.1', ipField(w1).value === '127.0.0.1' && stored(w1).host === '127.0.0.1');

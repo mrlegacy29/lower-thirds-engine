@@ -22,6 +22,7 @@
 //     with a message and the code is refused; turned on, it works again; rename reaches the
 //     person; remove.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const { settings } = require('./_settings');
 const { JSDOM } = require('jsdom');
 const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'lt-sync.sql'), 'utf8');
@@ -177,12 +178,13 @@ async function gateSignIn(pc, code, dev) {
   await waitFor(() => !gf(pc, 'signin') || !gf(pc, 'signin').disabled, 8000);
   await sleep(30);
 }
-const cloudSec = (pc) => pc.D.querySelector('details.sec[data-sec="cloud"]');
+// the Cloud sync page of Settings, opened by the gear when it isn't on show (nobody gets there past the sign-in screen)
+const cloudSec = (pc) => { const at = () => pc.D.querySelector('#pfPage .sec[data-sec="cloud"]'); if (!at() && !pc.D.querySelector('.lt-gate')) settings(pc.W, 'cloud'); return at(); };
 const field = (pc, k) => cloudSec(pc) && cloudSec(pc).querySelector('[data-cloud="' + k + '"]');
 const status = (pc) => pc.W.ltCloud.status();
-const ask = (pc) => pc.D.querySelector('.lt-ask');
+const ask = (pc) => pc.D.querySelector('.lt-ask:not(.lt-set)');
 async function answer(pc, v) { await waitFor(() => ask(pc)); const a = ask(pc); if (v != null) a.querySelector('input').value = v; a.querySelector('[data-ask="ok"]').click(); await sleep(10); }
-const prow = (pc, nm) => [...pc.D.querySelectorAll('.people-row')].find(r => r.querySelector('.pn').textContent === nm);
+const prow = (pc, nm) => { cloudSec(pc); return [...pc.D.querySelectorAll('.people-row')].find(r => r.querySelector('.pn').textContent === nm); };
 const tabNames = (pc) => [...pc.D.querySelectorAll('#compTabs .ctab .cn')].map(t => t.textContent);
 const key = (pc, k, o) => { const t = (o && o.target) || pc.D.body;
   t.dispatchEvent(new pc.W.KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true, cancelable: true }, o || {}))); };
@@ -309,7 +311,6 @@ const key = (pc, k, o) => { const t = (o && o.target) || pc.D.body;
     await waitFor(() => status(P).state === 'ok');
     ok('person: Maria signs in with her code, typed loosely', status(P).signedIn && !gate(P), (gate(P) && gate(P).textContent) || JSON.stringify(status(P)));
     ok('person: she is a person, not the owner', status(P).owner === false && status(P).person === 'Maria');
-    P.D.querySelector('.ptab[data-tab="setup"], [data-tab="setup"]') && P.D.querySelector('[data-tab="setup"]').click();
     ok('person: her card says who she is, with no People and no codes to copy', cloudSec(P) && /Signed in as Maria/.test(cloudSec(P).textContent)
       && !field(P, 'people') && !field(P, 'copy') && !!field(P, 'signout'));
     ok('person: her console keeps no copyable sync code', !Object.values(P.st._mem).some(v => /lt-sync:/.test(v)) && !/lt_[0-9a-f]{64}/.test(JSON.stringify(P.st._mem)));
@@ -346,7 +347,7 @@ const key = (pc, k, o) => { const t = (o && o.target) || pc.D.body;
     await P.W.ltCloud.syncNow(); await sleep(50);
     ok('people: a rename reaches her console', status(P).person === 'Maria G');
     // Sign out on the owner's computer brings the screen back, saying nothing is wrong
-    O.D.querySelector('details.sec[data-sec="cloud"] [data-cloud="signout"]').click();
+    field(O, 'signout').click();
     await waitFor(() => gate(O));
     ok('gate: Sign out locks the console again, explaining first', !!gate(O) && /locks until someone signs in/.test(O.log.confirm)
       && !gate(O).querySelector('.gate-msg.err') && !status(O).signedIn);

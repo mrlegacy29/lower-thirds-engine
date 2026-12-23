@@ -242,13 +242,10 @@
   #panels{display:flex;flex-direction:column}
   #panels>*{flex:none}
   #panels[data-tab="layers"]>details.sec:not([data-tab="layers"]),
-  #panels[data-tab="looks"]>details.sec:not([data-tab="looks"]),
-  #panels[data-tab="setup"]>details.sec:not([data-tab="setup"]){display:none}
-  /* Looks & media reads presets, packs, bin, then theme; Setup starts with ProPresenter */
+  #panels[data-tab="looks"]>details.sec:not([data-tab="looks"]){display:none}
+  /* Looks & media reads presets, packs, bin, then theme */
   #panels>details.sec[data-sec="presets"]{order:1} #panels>details.sec[data-sec="packs"]{order:2}
   #panels>details.sec[data-sec="media"]{order:3} #panels>details.sec[data-sec="theme"]{order:4}
-  #panels>details.sec[data-sec="cloud"]{order:5}
-  #panels>details.sec[data-sec="output"]{order:-1}   /* Setup opens on OBS: the one thing everyone sets up */
   details.sec{border-bottom:1px solid var(--line)}
   details.sec>summary{list-style:none;padding:15px 18px;cursor:pointer;font-size:14px;font-weight:650;display:flex;
     align-items:center;justify-content:space-between;gap:10px;user-select:none;color:var(--ink)}
@@ -553,12 +550,12 @@
      the Take key right under it. The layers dock takes whatever height is left. */
   .main{grid-area:main;display:grid;min-height:0;min-width:0;overflow:auto;background:var(--bg);
     grid-template-columns:minmax(0,1.62fr) minmax(260px,1fr);
-    grid-template-areas:"tabs tabs" "pv pg" "pv take" "feed outs" "dock dock" "shelf shelf" "obs obs" "msg msg" "alert alert";
-    grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto auto auto;column-gap:20px;padding:14px 20px 0}
+    grid-template-areas:"tabs tabs" "pv pg" "pv take" "feed outs" "dock dock" "shelf shelf" "msg msg" "alert alert";
+    grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto auto;column-gap:20px;padding:14px 20px 0}
   /* the shelf: every saved look as a picture, under the monitors */
   .main>.sh-outs{grid-area:outs;margin:10px -2px 0;align-self:end} .main>.sh-outs .sh-out{flex:1 1 0} #console-root.remote .main>.sh-outs,#console-root.sh-ed .main>.sh-outs{display:none!important}
-  /* where OBS points is set once: it is there while Setup is open */
-  #console-root:not(:has(#panels[data-tab="setup"])) .topbar,.topbar.idle{display:none}
+  /* the standalone link: on its page in Settings (pfObs), never here */
+  .main>.topbar,.topbar.idle{display:none}
   .lkshelf{grid-area:shelf;display:flex;flex-direction:column;min-height:0;margin:0 -20px;padding:10px 20px 0;border-top:1px solid var(--line);overflow:hidden}
   .lkshelf:empty{padding:0} .lkshelf .lh{display:flex;align-items:center;gap:12px;flex:none;min-height:30px;margin-bottom:8px} .lkshelf .lh b{font-size:13.5px;font-weight:650} .lkshelf .lh .fs{display:flex;gap:2px;min-width:0;overflow:auto hidden;scrollbar-width:none}
   .lkshelf .fb{flex:none;height:26px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap} .lkshelf .fb:hover{color:var(--ink);background:var(--panel2)} .lkshelf .fb.on{background:var(--panel3);color:var(--ink)}
@@ -786,9 +783,9 @@
   .logobtns .clrslide{align-self:center;margin-left:auto}
   .logobtns .clrslide+.clrlist{margin-left:0}
 
-  /* where OBS points: set once, so it lives at the foot of the page */
-  .topbar{grid-area:obs;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 -20px;padding:6px 20px 7px;
-    border-top:1px solid var(--line);background:var(--panel)}
+  /* the link with the look inside it, on its page in Settings */
+  .topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:12px 16px;
+    border:1px solid var(--line);border-radius:10px}
   .topbar .tlbl{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap} .topbar .urlhint:empty{display:none}
   .urlbox{flex:0 1 460px;min-width:200px;display:flex;align-items:center;gap:6px;background:var(--field);
     border:1px solid var(--line);border-radius:8px;padding:2px 2px 2px 10px}
@@ -816,7 +813,7 @@
   .obsalert .btn{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);color:#fff}
   .obsalert .btn:hover{background:rgba(255,255,255,.14)}
   .obsalert.warn .oa-dot{background:var(--standby);box-shadow:none}
-  /* the OBS card in Setup: is it listening, the address to paste, and the six steps */
+  /* the OBS card in Settings: is it listening, the address to paste, and the six steps */
   .obsstat{display:flex;align-items:flex-start;gap:11px;padding:11px 13px;border-radius:10px;border:1px solid var(--line2);
     background:var(--panel2);margin:6px 0 14px}
   .obsstat .os-dot{width:10px;height:10px;border-radius:50%;background:var(--faint);flex:none;margin-top:4px}
@@ -845,9 +842,26 @@
   .obssteps li::before{content:counter(st);position:absolute;left:0;top:4px;width:21px;height:21px;border-radius:50%;
     display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--pvink);
     background:var(--selbg);border:1px solid var(--pvline);font-variant-numeric:tabular-nums}
-  /* Setup's tab carries an amber dot while OBS isn't listening */
-  .stab.attn::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--standby);flex:none;
-    box-shadow:0 0 0 2px var(--field)}
+  /* Settings: the gear at the right of the header, with an amber dot while OBS isn't listening */
+  .gearbtn{position:relative;flex:none;display:grid;place-items:center;width:32px;height:32px;margin-left:-6px;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);order:9}
+  .gearbtn:hover,.gearbtn[aria-expanded="true"]{background:rgba(255,255,255,.08);color:var(--ink)} .gearbtn svg{width:19px;height:19px;display:block}
+  .gearbtn.attn::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--standby);box-shadow:0 0 0 2px var(--panel)}
+  .lt-ask .sh-dlg.set{width:min(1120px,96vw);height:min(820px,92vh);max-height:none} .lt-ask .set>.db{flex:1;display:grid;grid-template-columns:236px minmax(0,1fr);gap:0;padding:0;overflow:hidden}
+  .pf-s{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:rgba(0,0,0,.14)} .pf-q{position:relative;flex:none;padding:12px 12px 8px} .pf-q i{position:absolute;left:22px;top:21px;width:15px;height:15px;color:var(--faint);pointer-events:none} .pf-q svg{width:15px;height:15px;display:block} .pf-q input{width:100%;height:33px;margin:0;padding:0 10px 0 32px}
+  .pf-n{flex:1;min-height:0;overflow:hidden auto;padding:0 8px 14px;display:flex;flex-direction:column;gap:1px} .pf-n .gh{margin:10px 10px 3px;font-size:11.5px;font-weight:650;color:var(--faint)} .pf-n .gh:first-child{margin-top:4px}
+  .pf-n button{display:flex;align-items:center;gap:10px;flex:none;width:100%;min-height:29px;padding:3px 10px;border:0;border-radius:7px;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:550;text-align:left} .pf-n button:hover{background:rgba(255,255,255,.06);color:var(--ink)} .pf-n button.on{background:var(--panel3);color:var(--ink)} .pf-n button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .pf-n i{flex:none;width:16px;height:16px} .pf-n svg{width:16px;height:16px;display:block} .pf-n .at{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--standby)}
+  .pf-n .hit{flex-direction:column;align-items:flex-start;gap:1px;padding:7px 10px} .pf-n .hit b{font-weight:600;color:var(--ink)} .pf-n .hit span{font-size:12px;color:var(--faint)} .pf-no{padding:14px 10px;font-size:13px;line-height:1.5;color:var(--muted)}
+  .pf-p{min-width:0;overflow:hidden auto;padding:20px 28px 28px;outline:none} .pf-p>h2{margin:0 0 14px;font-size:19px;font-weight:650;line-height:1.2} .pf-b{max-width:800px} .lib .pf-b{max-width:none}
+  .pf-g{margin:0 0 20px} .pf-g h3{margin:0 0 7px;font-size:13px;font-weight:650;color:var(--ink)} .pf-g>.hint{margin:0 0 8px}
+  .pf-l{border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.018)} .pf-r{display:flex;align-items:center;gap:18px;min-height:52px;padding:9px 16px;border-top:1px solid var(--line)} .pf-r:first-child{border-top:0}
+  .pf-t{flex:1;min-width:0;display:grid;gap:2px} .pf-t b{font-size:13.5px;font-weight:600;overflow-wrap:anywhere} .pf-t span{font-size:12.5px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere;text-wrap:pretty}
+  .pf-c{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:12px;max-width:62%} .pf-c .sw{margin:0} .pf-c select{width:auto;min-width:170px;max-width:280px;margin:0} .pf-c input[type=range]{width:200px} .pf-c .seg button{white-space:nowrap;padding:0 14px} .pf-c .xf{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)} .pf-c .xf input{width:72px;margin:0}
+  .pf-st{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);white-space:nowrap} .pf-st i{width:8px;height:8px;border-radius:50%;background:#6A6A70} .pf-st.ok i{background:var(--ok)} .pf-st.warn i{background:var(--standby)} .pf-st.err i{background:var(--live)}
+  .pf-b .secbody{padding:0} .pf-b .secbody>.grp,.pf-b .secbody>.grp:first-child{margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.018)} .pf-b .secbody+*{margin-top:0} .pf-b .cl{padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.018)}
+  .pf-b .sec{margin-bottom:20px} .pf-b .sh-lbs{height:auto;overflow:visible} .pf-b .olds .ol{height:min(430px,48vh)} .pf-b .utw,.pf-b .ipv,.pf-b .olds .ow{max-height:none} .pf-b .urlbox.obsaddr{flex:none}
+  .pf-hit{animation:pfhit 2.2s ease-out} @keyframes pfhit{0%,55%{box-shadow:0 0 0 2px var(--brass);border-radius:8px;background-color:rgba(210,174,94,.10)}100%{box-shadow:0 0 0 2px transparent;border-radius:8px}}
+  @media(max-width:860px){ .lt-ask .set>.db{grid-template-columns:186px minmax(0,1fr)} .pf-p{padding:16px 18px 20px} .pf-r{flex-wrap:wrap} .pf-c{max-width:none} } @media(prefers-reduced-motion:reduce){ .pf-hit{animation:none;box-shadow:0 0 0 2px var(--brass);border-radius:8px} }
   .relaypill,#opConn{cursor:pointer}
   #opConn:hover{color:var(--ink)}
   .relaypill:hover{border-color:var(--line2);color:var(--ink)}
@@ -1572,7 +1586,7 @@
   .sh-au{margin:10px 0 2px;padding:10px 12px 11px;border-radius:8px;background:var(--panel2);box-shadow:0 0 0 1px var(--line2)}
   .sh-au .an{font-size:13.5px;font-weight:650;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-au input[type=range]{width:100%;margin:8px 0 2px}
   .sh-au .at{display:flex;justify-content:space-between;font:600 12px/1.3 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)} .sh-au .acts{margin-top:8px}
-  .sh-tmr.held .tm{color:var(--standby)} .sh-auset{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px 10px;margin-top:14px;font-size:12.5px;color:var(--muted)} .sh-auset select,.sh-auset input{width:100%;margin:0}
+  .sh-tmr.held .tm{color:var(--standby)} .sh-auset{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px 10px;margin-top:14px;font-size:12.5px;color:var(--muted)} .sh-auset select,.sh-auset input{width:100%;margin:0}
   .sh-insp .drop{outline:2px dashed var(--accent);outline-offset:4px;border-radius:6px}
   .sh-msgr{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 10px 8px 0;border:0;border-radius:6px;background:var(--panel2);color:var(--ink);text-align:left;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
   .sh-msgr:hover{background:var(--panel3)} .sh-msgr.sel{box-shadow:0 0 0 2px var(--line2)}
@@ -1877,6 +1891,7 @@
       <div class="relaypill" id="cloudPill" role="button" tabindex="0" title="Cloud sync keeps the looks the same on every computer"><span class="d"></span><span id="cloudTxt">Cloud sync: off</span></div>
     </div>
     <div class="ops-clock" id="opClock">--:--</div>
+    <button type="button" class="gearbtn" id="btnSet" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" title="Settings"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.300 2.600h3.400l.5 2.100 1.500.9 2.100-.6 1.700 2.900-1.600 1.500v1.200l1.600 1.500-1.700 2.900-2.100-.6-1.500.9-.5 2.100H8.300l-.5-2.100-1.500-.9-2.100.6-1.700-2.900 1.600-1.500V9.400L2.500 7.900 4.200 5l2.100.6 1.500-.9z"/><circle cx="10" cy="10" r="2.500"/></svg></button>
   </header>
 
   <aside class="side">
@@ -1930,7 +1945,8 @@
       <span id="logoBtns" class="logobtns"></span>
     </div>
     <section class="lkshelf" id="lkShelf" aria-label="Your looks"></section>
-    <!-- Where OBS points. Set once, so it lives at the foot of the page, not above the monitors. -->
+    <!-- The other kind of link for OBS, with the look inside it. It is shown on the "OBS and output" page of
+         Settings (pfObs), which borrows this row; here it is never on show. -->
     <div class="topbar">
       <span class="tlbl">OBS address</span>
       <div class="seg urlmode" id="urlMode">
@@ -2705,7 +2721,7 @@ function defaultConfig(){
    app reaches it at 127.0.0.1 (this computer, never blocked by a firewall or macOS's Local
    Network setting), on the port the church's ProPresenter uses. Once only (_ppSeed): an address
    the operator types or clears afterwards stays theirs. Another computer's ProPresenter, or a
-   different port, is read off ProPresenter → Settings → Network and typed in Setup →
+   different port, is read off ProPresenter → Settings → Network and typed in Settings →
    ProPresenter connection. A test that needs the untouched blank address sets
    window.LT_PP_HOME = null before the page loads. */
 const PP_HOME=(typeof window!=="undefined"&&window.LT_PP_HOME!==undefined)?window.LT_PP_HOME:{host:"127.0.0.1",port:51242};
@@ -5567,7 +5583,7 @@ function createPP(opts){
      seconds, and the first reading it understands puts the layer check back. */
   const LAYERS_RETRY_MS=(typeof window!=="undefined"&&Number(window.LT_LAYERS_RETRY_MS))||4000;   // a test may shorten it
   let layersRetryAt=0;
-  // the last layers answer as ProPresenter sent it, for Setup and the computer tabs
+  // the last layers answer as ProPresenter sent it, for Settings and the computer tabs
   let layersRaw="";
   /* With no layer reading (text mode), a presentation that WAS live and now isn't is a clear:
      on ProPresenter 21 F1 and F2 both empty /v1/presentation/active while the slide's text
@@ -5915,7 +5931,7 @@ function createPP(opts){
     stop(){ running=false; gen++; if(timer){clearTimeout(timer);timer=null;} },
     setWantTimers(b){ wantTimers=!!b; },
     layersSupported(){return supportsLayers;},
-    // what the last /v1/status/layers answer was, for Setup and the computer tabs
+    // what the last /v1/status/layers answer was, for Settings and the computer tabs
     layersRaw(){return layersRaw;}
   };
 }
@@ -10756,7 +10772,6 @@ const TIP_RAW={
   /* ---- side tabs and inspector tabs */
   "Layers":"The layers that make up Preview: their order, what they show and their settings.",
   "Looks & media":"Saved looks, the Media bin and the seasonal packs.",
-  "Setup":"ProPresenter, OBS, the F1 / F2 clear keys, Cloud sync and this computer's settings.",
   "tab:content":"Shows the settings for what this layer says and where its words come from.",
   "tab:style":"Shows the settings for how it looks: fonts, colours and the panel behind the words.",
   "tab:layout":"Shows the settings for where it sits, how big it is, and when it is on air.",
@@ -11605,7 +11620,7 @@ if(!isOutput){
   let _takeFail="", _takeSeq=0;
   // The header pill is short (it sits beside the clock); the whole story is its tooltip, and
   // a refused TAKE gets the #opTake row under the monitors, which every view shows.
-  [["relayPill",()=>showObsSetup()],["cloudPill",()=>openSection("setup","cloud")],["opConn",()=>openSection("setup","conn")]].forEach(([id,go])=>{
+  [["relayPill",()=>showObsSetup()],["cloudPill",()=>pfOpen("cloud")],["opConn",()=>pfOpen("pp")]].forEach(([id,go])=>{
     const p=$(id); if(!p) return;
     p.addEventListener("click",go);
     p.addEventListener("keydown",(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } });
@@ -12444,7 +12459,7 @@ if(!isOutput){
     return (key?clearPPForKey("F2",ppClearSlide):ppClearSlide()).then(ok=>{
       if(ok==="key"){ takeNote("Clear Slide (F2): taken down on air, and F2 handed on to ProPresenter (it isn't answering the app)"); return true; }
       if(ok==="again"){ takeNote("F2: taken down on air \u2014 ProPresenter isn't answering: press F2 again now to clear its own screen too"); return false; }
-      if(ok===null) takeNote("F2: taken down on air \u2014 no ProPresenter address yet, add it in Setup");
+      if(ok===null) takeNote("F2: taken down on air \u2014 no ProPresenter address yet, add it in Settings");
       else if(!ok) takeNote("F2: taken down on air \u2014 ProPresenter did not answer, so its own screen may still show the slide");
       return ok; });
   }
@@ -12478,7 +12493,7 @@ if(!isOutput){
   }
   // live readout of the clear-detection signals (layer states + presentation status) for the Clear Behavior panel
   let _lastSignals=null;
-  // ProPresenter's layer status in a few words for Setup; its own answer, word for word, is the tooltip's
+  // ProPresenter's layer status in a few words for Settings; its own answer, word for word, is the tooltip's
   function layersOnText(s){ const raw=String((s&&s.raw)||"");
     if(!raw) return "\u2014";
     if(raw==="timed out") return "Timed out"; if(raw==="no answer") return "No answer";
@@ -12604,8 +12619,8 @@ if(!isOutput){
     if(up) acts.push(el("button",{class:"btn sm pa-down",text:"Take "+what+" down",
       title:"Takes the "+what+" off air now, on this console and in OBS, as F2 does, and asks ProPresenter to clear its slide.",
       onclick:()=>doClearSlide()}));
-    acts.push(el("button",{class:"btn sm ghost",text:"Check connection",title:"Opens Setup at the ProPresenter connection, which says what went wrong.",
-      onclick:()=>openSection("setup","conn")}));
+    acts.push(el("button",{class:"btn sm ghost",text:"Check connection",title:"Opens Settings at ProPresenter, which says what went wrong.",
+      onclick:()=>pfOpen("pp")}));
     bar.append(el("span",{class:"oa-acts"},acts));
     bar.style.display="";
   }
@@ -12762,7 +12777,7 @@ if(!isOutput){
       // The reason, not just "no response": what the relay saw at each address it tried.
       if(ok) _ppWhy="";
       const R=ok?null:ppReachHelp(info,preview.conn.host,preview.conn.port,/Mac/.test(String(navigator.platform||navigator.userAgent||"")));
-      // Polled every ~100 ms: repaint only on a change, remembered on each element (Setup is
+      // Polled every ~100 ms: repaint only on a change, remembered on each element (Settings is
       // built later than the first poll, and rebuilt whenever its panel is).
       const sig=ok?"ok":JSON.stringify(R);
       // for the computer status: the cause and each code, never the address
@@ -12775,7 +12790,7 @@ if(!isOutput){
       const od=$("opConnDot"); if(od)od.className="ops-dot "+(ok?"ok":"err");
       const ot=$("opConnTxt"); if(ot)ot.textContent=ok?"ProPresenter connected":R.short;
       const oc=$("opConn"); if(oc) oc.title=ok?("ProPresenter answers at "+preview.conn.host+":"+preview.conn.port)
-        :(R.lead+" "+R.fix+" (Setup \u2192 ProPresenter connection)"); }});
+        :(R.lead+" "+R.fix+" (Settings \u2192 ProPresenter)"); }});
   let _ppConnSig="";
   // Poll PP timers only while some element on either side is mirroring one.
   function refreshWantTimers(){
@@ -12790,7 +12805,7 @@ if(!isOutput){
       // An address that can't be right: say what's wrong instead of polling it and
       // reporting "no response" forever.
       if(od) od.className="ops-dot err"; if(ot) ot.textContent="ProPresenter: check the IP";
-      if(oc) oc.title=bad+" (Setup \u2192 ProPresenter connection).";
+      if(oc) oc.title=bad+" (Settings \u2192 ProPresenter).";
       const st=$("stStatus"); if(st) st.textContent="Check the IP";
       const dot=$("connDot"); if(dot) dot.className="dot err";
       _clearKind="none"; pgStage.setCleared("none"); pvStage.setCleared("none"); renderLogoRow();
@@ -12800,7 +12815,7 @@ if(!isOutput){
     else {
       // say so, instead of "Connecting…" forever with nothing to connect to
       if(od) od.className="ops-dot"; if(ot) ot.textContent="ProPresenter: not set up";
-      if(oc) oc.title="No ProPresenter address yet. Click to enter it (Setup \u2192 ProPresenter connection).";
+      if(oc) oc.title="No ProPresenter address yet. Click to enter it (Settings \u2192 ProPresenter).";
       // No host = no poller = nothing asserting a clear. Same release rule as the output
       // page's conn handling: left in place, a clear latched before the disconnect kept the
       // monitors blank (and the Logo row saying "cleared") with nothing able to lift it.
@@ -13333,15 +13348,13 @@ if(!isOutput){
     panels.append(secLayers());
     const s=selected();
     if(s){ selectedId=s.id; pvStage.select(s.id); panels.append(secInspector(s)); }
-    panels.append(secConnection());
-    panels.append(secData());
     panels.append(secRules());
+    panels.append(secData());
     panels.append(secTheme());
-    panels.append(secOutput());
     panels.append(secPresets());
     panels.append(secMedia());
-    panels.append(secCloud());
     panels.append(secPacks());
+    if(pf) pfAgain();
     paintSideTabs();
     foldGroups(panels);
     // Adding, renaming or deleting a logo has to reach the operator row immediately — it
@@ -13526,15 +13539,15 @@ if(!isOutput){
   }
 
   /* ---- side panel tabs ----
-     Eleven sections in one scrolling column was the clutter: Connection and Automation sat
-     between the layers and the presets. Three tabs now, by what the operator is doing:
-     LAYERS (the layer cards and the selected layer's inspector), LOOKS & MEDIA (presets,
-     packs, the Media bin, the brand theme) and SETUP (ProPresenter, live data, rules, output,
-     Cloud sync). Every section stays in the page and a tab only hides the others, so a
+     What a look is made of, and nothing else: LAYERS (the layer cards, the selected layer's
+     inspector, and what drives them: the look's automation rules and live data) and LOOKS &
+     MEDIA (presets, packs, the Media bin, the brand theme). What is set once (ProPresenter,
+     OBS and output, the clear keys, Cloud sync) is in Settings (pfOpen), which draws those
+     sections itself. Every section stays in the page and a tab only hides the others, so a
      section repainted on its own, or found by its data-sec, works the same in any tab. */
   const SEC_TAB={layers:"layers",element:"layers",presets:"looks",packs:"looks",media:"looks",theme:"looks",
-    conn:"setup",data:"setup",rules:"setup",output:"setup",cloud:"setup"};
-  const SIDE_TABS=[["layers","Layers"],["looks","Looks & media"],["setup","Setup"]];
+    rules:"layers",data:"layers"}, SEC_SET={conn:1,keys:1,output:1,cloud:1};      // SEC_SET: on a page of Settings
+  const SIDE_TABS=[["layers","Layers"],["looks","Looks & media"]];
   const LS_SIDETAB="pplt.sidetab.v1";
   let sideTab=(function(){ try{ const v=localStorage.getItem(LS_SIDETAB); return SIDE_TABS.some(t=>t[0]===v)?v:"layers"; }catch(e){ return "layers"; } })();
   function setSideTab(t){
@@ -13542,7 +13555,7 @@ if(!isOutput){
     sideTab=t; try{ localStorage.setItem(LS_SIDETAB,t); }catch(e){}
     paintSideTabs();
     // a tab whose sections are all folded would open on nothing: its first one opens
-    const own=[...panels.querySelectorAll('details.sec[data-tab="'+t+'"]')], first=own.find(d=>d.getAttribute("data-sec")===(t==="looks"?"presets":"output"));
+    const own=[...panels.querySelectorAll('details.sec[data-tab="'+t+'"]')], first=own.find(d=>d.getAttribute("data-sec")===(t==="looks"?"presets":"layers"));
     if(first&&!own.some(d=>d.open)) first.open=true;
     try{ panels.scrollTop=0; }catch(e){}
   }
@@ -13552,21 +13565,21 @@ if(!isOutput){
     bar.textContent="";
     SIDE_TABS.forEach(([k,label])=>{
       const n=k==="layers"?((preview&&preview.elements)||[]).filter(Boolean).length:0;
-      const b=el("button",{class:"stab"+(k===sideTab?" on":"")+(k==="setup"&&_setupAttn?" attn":""),role:"tab","aria-selected":k===sideTab?"true":"false","data-tab":k,
+      const b=el("button",{class:"stab"+(k===sideTab?" on":""),role:"tab","aria-selected":k===sideTab?"true":"false","data-tab":k,
         onclick:()=>setSideTab(k)},[el("span",{text:label})]);
       if(n) b.append(el("span",{class:"stn",text:String(n)}));
       bar.append(b);
     });
   }
-  /* Groups fold: click a group's heading. "Match other layers" and the clear-key tuning start
-     folded, the rest open (the inspector's tabs keep it short now, so Animation and Motion no
+  /* Groups fold: click a group's heading. "Match other layers" starts
+     folded, and so does the tuning of the clear keys in Settings, the rest open (the inspector's tabs keep it short now, so Animation and Motion no
      longer need to start shut); each heading remembers what it was left as. */
-  const LS_GRPSHUT="pplt.grpshut.v1", GRP_SHUT_DEFAULT=/^(Match other layers|Clear keys)/;
+  const LS_GRPSHUT="pplt.grpshut.v1", GRP_SHUT_DEFAULT=/^(Match other layers|Telling F1 from F2)/;
   let grpShut=(function(){ try{ const o=JSON.parse(localStorage.getItem(LS_GRPSHUT)||"{}"); return (o&&typeof o==="object"&&!Array.isArray(o))?o:{}; }catch(e){ return {}; } })();
   function grpIsShut(t){ return Object.prototype.hasOwnProperty.call(grpShut,t)?!!grpShut[t]:GRP_SHUT_DEFAULT.test(t); }
-  function foldGroups(root){
+  function foldGroups(root,only){
     (root||panels).querySelectorAll(".grp>.gh:first-child").forEach(h=>{
-      const g=h.parentNode, t=h.textContent.trim(); if(!t||h._fold) return;
+      const g=h.parentNode, t=h.textContent.trim(); if(!t||h._fold||(only&&!only.test(t))) return;
       h._fold=true; h.classList.add("fold"); h.setAttribute("role","button"); h.title="Click to fold or unfold";
       g.classList.toggle("shut",grpIsShut(t));
       h.addEventListener("click",()=>{ const sh=!g.classList.contains("shut"); g.classList.toggle("shut",sh);
@@ -13577,8 +13590,9 @@ if(!isOutput){
   const secState={};
   function section(title,bodyNodes,open,key){
     key=key||title;
+    if(SEC_SET[key]){ const b=el("div",{class:"secbody"}); (bodyNodes||[]).forEach(n=>n&&b.append(n)); return el("div",{class:"sec","data-sec":key},[b]); }
     const isOpen=(key in secState)?secState[key]:!!open;
-    const d=el("details",{class:"sec","data-sec":key,"data-tab":SEC_TAB[key]||"setup"}); if(isOpen)d.setAttribute("open","");
+    const d=el("details",{class:"sec","data-sec":key,"data-tab":SEC_TAB[key]||"layers"}); if(isOpen)d.setAttribute("open","");
     d.addEventListener("toggle",()=>{ secState[key]=d.open; });
     const sm=el("summary",null,[el("span",{text:title}),el("span",{class:"chev",html:"&#8250;"})]);
     const b=el("div",{class:"secbody"}); (bodyNodes||[]).forEach(n=>n&&b.append(n));
@@ -15125,7 +15139,7 @@ if(!isOutput){
   /* Every key the console answers to, in one place (press ? outside a field). The two
      global clear keys are listed only in the desktop app, which is where they work. */
   function showShortcuts(){
-    if(document.querySelector(".lt-ask")) return;
+    if(document.querySelector(".lt-ask:not(.lt-set)")) return;
     const M=KEY_MAC?"\u2318":"Ctrl", A=KEY_MAC?"\u2325 Option":"Alt";
     const k=(...ks)=>ks.map(x=>x==="/"?document.createTextNode("or"):x==="+"?document.createTextNode("+"):el("kbd",{text:x}));
     const rows=[
@@ -16408,7 +16422,7 @@ if(!isOutput){
       }
       rows.push(el("p",{class:"hint",text:ppLib.labels.length||ppLib.groups.length
         ? "Bind an element to a ProPresenter group or slide label and that verse lands in this element's position. GROUPS are the reliable route \u2014 ProPresenter publishes its whole Groups library, so a custom group appears here as soon as you connect. Slide labels are only offered once the app has seen a deck carrying them; type one in if it is missing. The builder preview always shows the element so you can still place it \u2014 the Program monitor and OBS obey the binding."
-        : "Connect to ProPresenter (Setup \u2192 ProPresenter connection) and its Groups library plus the labels on any deck you have open appear here automatically \u2014 there is nothing to retype."}));
+        : "Connect to ProPresenter (Settings \u2192 ProPresenter) and its Groups library plus the labels on any deck you have open appear here automatically \u2014 there is nothing to retype."}));
     }
 
     rows.push(el("div",{class:"gh gsub",text:"Layering"}));
@@ -16697,6 +16711,7 @@ if(!isOutput){
   function secConnection(){
     const cn=preview.conn;
     return section("ProPresenter connection",[
+      el("div",{class:"grp"},[el("div",{class:"gh",text:"Where ProPresenter is"}),
       (function(){
         const hi=el("input",{type:"text",id:"ppHostIn",value:cn.host||"",placeholder:"192.168.1.100",spellcheck:"false",autocomplete:"off"});
         const pi=el("input",{type:"text",id:"ppPortIn",value:cn.port||"",placeholder:"1025",inputmode:"numeric",autocomplete:"off"});
@@ -16719,7 +16734,7 @@ if(!isOutput){
       el("div",{class:"row"},[el("button",{class:"btn primary full",text:"Connect / reconnect",onclick:(e)=>{
         if(!(cn.host||"").trim()){ flash(e.currentTarget,"Enter the ProPresenter IP first"); return; }
         const bad=ppAddrProblem(cn.host); if(bad) flash(e.currentTarget,bad);
-        startConsolePP(); }})]),          // with a bad address this stops polling and says why
+        startConsolePP(); }})])]),          // with a bad address this stops polling and says why
       el("div",{class:"grp"},[el("div",{class:"gh",text:"Status"}),
         statLine("Status","stStatus","Not connected"),
         statLine("Slide","stSlide","\u2014"),
@@ -16728,7 +16743,7 @@ if(!isOutput){
           return r; })(),
         (()=>{ setTimeout(paintLayersOn,0); return statLine("Layers on","stLayRaw",layersOnText(_lastSignals)); })(),
         el("p",{class:"hint",id:"ppHelp",style:"display:none"})]),
-      el("div",{class:"grp"},[el("div",{class:"gh",text:"Clear keys (F1 / F2) and the verse list"}),
+      el("div",{class:"grp"},[el("div",{class:"gh",text:"Telling F1 from F2"}),
         el("p",{class:"hint",html:"<b>Clear Slide (F2)</b> takes the verse off and keeps the list of earlier verses up. <b>Clear All (F1)</b> empties the list too. These settings decide how the app tells the two apart."}),
         rowSeg("Detect a full Clear All by",cn.clearRule||"all",
           [["pres","Presentation cleared"],["all","All layers off"],["layer","A layer turns off"],["manual","Never (manual only)"]],
@@ -16762,29 +16777,34 @@ if(!isOutput){
            them. The app used to silently pick one answer and get it wrong for half the
            people: guessing "Clear All" destroyed the list on every F2 between sermon points;
            guessing "Clear Slide" left it up through F1. It is a coin toss, so it is the
-           operator's coin, and the dedicated key below sidesteps it entirely. */
+           operator's coin, and the app's own keys (secKeys) sidestep it entirely. */
         el("div",{class:"gh gsub",text:"When F1 and F2 look identical"}),
         rowSeg("Then treat the clear as",(cn.ambigList==="all")?"all":"keep",
           [["keep","Clear Slide — keep the list"],["all","Clear All — empty the list"]],
           (v)=>{cn.ambigList=v;savePreview();renderPanels();}),
         el("p",{class:"hint",html:(cn.ambigList==="all")
-          ? "The list empties on F1 <b>and</b> on F2, because ProPresenter reports them the same here. Use a dedicated key below if F2 should keep it."
-          : "The list stays up when the app can't tell which key was pressed, so F2 never empties it, and F1 doesn't either. Use a dedicated key below to empty it."}),
-
-        el("div",{class:"gh gsub",text:"Clear All (F1)"}),
+          ? "The list empties on F1 <b>and</b> on F2, because ProPresenter reports them the same here. Use a key of the app\u2019s own (Settings, Keys) if F2 should keep it."
+          : "The list stays up when the app can't tell which key was pressed, so F2 never empties it, and F1 doesn't either. Use a key of the app\u2019s own (Settings, Keys) to empty it."})
+      ])
+    ],false,"conn");
+  }
+  /* Settings, Keys: the clear keys this app takes for itself, wherever they are pressed. */
+  function secKeys(){
+    return section("Clear keys",[
+      group("Clear All (F1)",[
         clearAllKeyRow(),
-        el("p",{class:"hint",html:"ProPresenter never says <i>which</i> clear key was pressed. With this on, the app handles F1 itself: it empties the verse list here and tells ProPresenter to clear every layer, so ProPresenter, the app and OBS all match. Turn it off to give F1 back to ProPresenter."}),
-
-        el("div",{class:"gh gsub",text:"Clear Slide (F2)"}),
+        el("p",{class:"hint",html:"ProPresenter never says <i>which</i> clear key was pressed. With this on, the app handles F1 itself: it empties the verse list here and tells ProPresenter to clear every layer, so ProPresenter, the app and OBS all match. Turn it off to give F1 back to ProPresenter."})
+      ]),
+      group("Clear Slide (F2)",[
         clearSlideKeyRow(),
         passKeyRow(),
-        el("p",{class:"hint",html:"With this on, the app handles F2 itself, wherever you press it: the lower third comes down here and in OBS at once, the scripture list and its earlier verses stay, and ProPresenter clears its slide too. Turn it off to give F2 back to ProPresenter."}),
-
-        el("div",{class:"gh gsub",text:"Clear scripture list (F5)"}),
+        el("p",{class:"hint",html:"With this on, the app handles F2 itself, wherever you press it: the lower third comes down here and in OBS at once, the scripture list and its earlier verses stay, and ProPresenter clears its slide too. Turn it off to give F2 back to ProPresenter."})
+      ]),
+      group("Clear scripture list (F5)",[
         clearKeyRow(),
         el("p",{class:"hint",html:"The app watches this key itself, so it is exact. It works while ProPresenter has focus and empties the list, its title and the event list on air at once. <b>F5</b> is ProPresenter's <i>Clear Audio</i>; if you don't use the audio layer, it's free to take. Desktop app only."})
       ])
-    ],false,"conn");
+    ],false,"keys");
   }
   function statLine(label,id,val){ return el("div",{class:"row",style:"justify-content:space-between;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums"},
     [el("span",{text:label,style:"flex:none"}),el("b",{id:id,text:val,style:"color:var(--ink);min-width:0;text-align:right;overflow-wrap:anywhere"})]); }
@@ -17051,8 +17071,7 @@ if(!isOutput){
       obsGroup(),
       group("Output background",[
         rowSeg("Background",preview.out.bg,[["transparent","Transparent"],["green","Chroma green"],["black","Black"]],(v)=>{preview.out.bg=v;applyPreview();}),
-        el("p",{class:"hint",html:"<b>Transparent</b> for OBS. <b>Chroma green</b> or <b>Black</b> only for a hardware keyer."}),
-        rowToggle("Show safe-area guides in preview",preview.out.safe,(v)=>{preview.out.safe=v;applyPreview();})
+        el("p",{class:"hint",html:"<b>Transparent</b> for OBS. <b>Chroma green</b> or <b>Black</b> only for a hardware keyer. It is part of the look on Preview, and goes on air with the next <b>Take</b>."})
       ]),
       sdiGroup()
     ],true,"output");
@@ -17099,18 +17118,18 @@ if(!isOutput){
     startObsPoll();
     return box;
   }
-  // Opens a side-panel section on its tab and scrolls to it (the header pills, the alert bar).
+  // Opens a section of Builder's side panel on its tab and scrolls to it (what Shows and Settings send there).
   function openSection(tab,key){
-    if(viewMode==="shows") setView("builder");       // its sections are Builder's
+    if(viewMode==="shows") setView("builder");
     setSideTab(tab);
     const d=panels.querySelector('details.sec[data-sec="'+key+'"]'); if(!d) return;
     d.open=true; setTimeout(()=>{ try{ d.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){} },30);
   }
-  function showObsSetup(){ openSection("setup","output"); }
+  function showObsSetup(){ pfOpen("obs"); }
   // Holds the node itself rather than looking it up by id, and defers the first
   // tick: obsGroup() runs while the panel is still being BUILT, so at that moment
   // the node isn't in the document yet and an id lookup would come back empty.
-  /* ONE poll for the whole console, started with the first OBS card and never stopped. It
+  /* ONE poll for the whole console, started with the page and never stopped. It
      used to belong to the card and stop when the card left the page, which is how a panel
      rebuilt twice in a row killed it: the first card's pending tick found its node gone and
      cleared the shared timer the second card had just started. With the header pill and the
@@ -17138,7 +17157,7 @@ if(!isOutput){
   function paintObsAlert(s){
     const bar=$("obsAlert"); if(!bar) return;
     let k="",head="",msg="",fix=false,up=false;
-    if(!SERVED){ k="warn"; head="File mode."; msg=" This page was opened from disk, so OBS can't get live updates. Open the desktop app instead, or use the Standalone link at the foot of the page."; }
+    if(!SERVED){ k="warn"; head="File mode."; msg=" This page was opened from disk, so OBS can't get live updates. Open the desktop app instead, or use the standalone link in Settings, OBS and output."; }
     else if(!s){ k="err"; head="The app's server isn't answering."; msg=" Close the app completely and open it again."; }
     else if(!s.clients){ k="err"; fix=true; head="OBS isn't connected."; msg=" Add a Browser source at "+relayURL()+" (1920\u00d71080), or right-click the one you have and choose Refresh."; }
     else if(obsView(s).st==="browser"){ k="warn"; fix=true; head="Only a browser tab is showing the output."; msg=" OBS isn't listening, so takes won't reach the stream. Add a Browser source at "+relayURL()+" in OBS, or right-click the one you have and choose Refresh."; }
@@ -17186,7 +17205,7 @@ if(!isOutput){
   function paintObsPill(){
     const pill=$("relayPill"), txt=$("relayTxt"); if(!pill||!txt) return;
     let k="",t,tip;
-    if(!SERVED){ t="OBS: file mode"; tip="Opened from disk, so OBS gets no live updates from here. Use the Standalone link at the foot of the page, or open the desktop app."; }
+    if(!SERVED){ t="OBS: file mode"; tip="Opened from disk, so OBS gets no live updates from here. Use the standalone link in Settings, OBS and output, or open the desktop app."; }
     else if(_obsState===null){ k="err"; t="OBS: app server down"; tip="The app's built-in server isn't answering. Close the app and open it again."; }
     else if(_obsState===undefined){ k=_relayOk?"on":""; t="OBS: checking\u2026"; tip="Checking whether OBS is listening."; }
     else { const v=obsView(_obsState);
@@ -17223,7 +17242,7 @@ if(!isOutput){
     paintObsAlert(s); paintObsPill(); if(_obsSeen) _obsSeen(); shWaysPaint();
     const n=node||$("obsStat"); if(!n)return;
     let k,head,sub;
-    if(!SERVED){ k="warn"; head="File mode"; sub="Opened straight from disk, so OBS can't get live updates. Use the Standalone link at the foot of the page, or open the desktop app."; }
+    if(!SERVED){ k="warn"; head="File mode"; sub="Opened straight from disk, so OBS can't get live updates. Use the standalone link below, or open the desktop app."; }
     else if(!s){ k="err"; head="The app's server isn't answering"; sub="Close the app completely and open it again."; }
     else { const v=obsView(s);
       if(v.st==="none"){ k="err"; head="OBS isn't connected yet"; sub="Follow the steps below. Already added? In OBS, right-click the Browser source and choose Refresh."; }
@@ -17245,10 +17264,10 @@ if(!isOutput){
     if(s&&obsOld(s).auto&&!obsOld(s).manual&&/older version/.test(head)){ const b=el("button",{class:"btn sm os-update",text:"Update OBS now"}); b.onclick=()=>updateObsNow(b); t.append(b); }
     n.append(el("span",{class:"os-dot"}),t);
   }
-  // An amber dot on the Setup tab while something there needs doing (OBS not listening).
+  // An amber dot on the gear, and beside its page in Settings, while something there needs doing (OBS not listening).
   var _setupAttn=false;
   function setSetupAttn(on){ on=!!on; if(on===_setupAttn) return; _setupAttn=on;
-    const b=document.querySelector('#sideTabs .stab[data-tab="setup"]'); if(b) b.classList.toggle("attn",on); }
+    const b=$("btnSet"); if(b) b.classList.toggle("attn",on); if(pf&&!pf.q.value) pfNav(); }
 
   /* ---- SDI fill + key (DeckLink) ----
      Desktop app only: it drives the card from the Electron main process. In a
@@ -17454,7 +17473,7 @@ if(!isOutput){
   // operator is typing in. While a naming dialog is open it waits: that dialog holds a
   // folder by its position in the list, and a merge can move it.
   function cloudApply(lib,pp,bin,shows){
-    if(document.querySelector(".lt-ask")) return false;
+    if(document.querySelector(".lt-ask:not(.lt-set),.lt-set.lib")) return false;      // (a library page of Settings has the lists open; its other pages don't mind)
     // the Shows library (null: the cloud copy predates it). This PC's screens stay its own.
     if(shows&&typeof shows==="object"){
       const ns=showsForCloud(shows);
@@ -17524,7 +17543,7 @@ if(!isOutput){
     paintGate(s);
     // keep "Used … on …" and "Turned off" current while People is open (not mid-dialog)
     const pl=$("peopleList"), pd=pl&&pl.closest("details");
-    if(pl&&s.owner&&s.state==="ok"&&(!pd||pd.open)&&Date.now()-peopleAt>20000&&!document.querySelector(".lt-ask")) peopleFill(pl);
+    if(pl&&s.owner&&s.state==="ok"&&(!pd||pd.open)&&Date.now()-peopleAt>20000&&!document.querySelector(".lt-ask:not(.lt-set)")) peopleFill(pl);
   }
   /* ---- sign-in screen ----
      The console asks for a code once per computer, and stays signed in until someone signs
@@ -17643,7 +17662,7 @@ if(!isOutput){
       list]);
   }
   function rerenderCloud(){
-    const old=panels.querySelector('details.sec[data-sec="cloud"]');
+    const old=document.querySelector('#pfPage .sec[data-sec="cloud"]');      // on its page in Settings, if that is open
     if(old) old.replaceWith(secCloud());
   }
   function secCloud(){
@@ -17694,7 +17713,7 @@ if(!isOutput){
       };
       fCode.onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); go.click(); } };
       body.push(fld("Sync code",fCode),fld("This computer's name",fDev),el("div",{class:"row",style:"margin-top:8px"},[go]),msg,
-        el("p",{class:"hint",text:"Ask whoever set up the first computer for the sync code (on a computer that's syncing: Cloud sync \u2192 Copy sync code). Capitals don't matter. A long code that starts with lt-sync: works here too. Keep it private: anyone with it can change these looks."}));
+        el("p",{class:"hint",text:"Ask whoever set up the first computer for the sync code (on a computer that's syncing: Settings, Cloud sync, Copy sync code). Capitals don't matter. A long code that starts with lt-sync: works here too. Keep it private: anyone with it can change these looks."}));
     }
     body.push(el("p",{class:"hint",html:"<b>Syncs:</b> folders and saved looks (images you imported travel with them) and the ProPresenter label list. "+
       "<b>Each computer keeps its own</b> Preview, Program, ProPresenter connection, SDI and hotkeys. The tabs over the monitors open another computer's Preview and Program here, to edit and Take on it. "+
@@ -17769,7 +17788,7 @@ if(!isOutput){
   document.addEventListener("input",()=>{ _compTyped=Date.now(); },true);
   function compBusy(){
     try{ if(_ctx||shLayerEdit) return true; }catch(e){}
-    return _compPointer||Date.now()-_compTyped<2500||!!document.querySelector(".lt-ask,.mb-back,.lt-gate");
+    return _compPointer||Date.now()-_compTyped<2500||!!document.querySelector(".lt-ask:not(.lt-set),.mb-back,.lt-gate");
   }
   function compUse(cfg,keepFrom){
     const c=deepMerge(defaultConfig(),cfg||{});
@@ -19540,7 +19559,7 @@ if(!isOutput){
     if(!f||!f.doc||typeof f.doc!=="object"){ shLf.n=+m[1]||0; shLf.late=!!d; return d; }
     shLf.n=Math.max(+m[1]||0,+f.n||0);
     if(d&&!big&&(!mine||+m[1]>=f.n)){ shLf.late=!mine||+m[1]>f.n; if(!mine) shLf.why="older"; return d; }
-    shLf.used=true; if(old) setTimeout(()=>shToast("The Shows library couldn\u2019t be read, so this is the copy from "+new Date(+f.at||0).toLocaleString([],{weekday:"long",hour:"numeric",minute:"2-digit"})+". There may be more in Library settings, Earlier copies.",{warn:true,stay:true}),1500); shLf.back=old||(!!d&&big); shLf.late=old; return f.doc; })();
+    shLf.used=true; if(old) setTimeout(()=>shToast("The Shows library couldn\u2019t be read, so this is the copy from "+new Date(+f.at||0).toLocaleString([],{weekday:"long",hour:"numeric",minute:"2-digit"})+". There may be more in Settings, Earlier copies.",{warn:true,stay:true}),1500); shLf.back=old||(!!d&&big); shLf.late=old; return f.doc; })();
   const shLack=SHOWS_LATER.filter(k=>!shFirst||!Array.isArray(shFirst[k]));      // the parts whoever saved it last didn't know (cloud.forgetShows)
   let shDoc=normShows(shFirst); if(!shDoc.bibs) shDoc.bibs=[];
   // what the library is set to (OPT_DEF): as it stands, and changed as one step of Undo
@@ -20895,7 +20914,7 @@ if(s.do==="lx") return x?shCut((shDesks().length>1?x.g.name+": ":"Lights: ")+des
 plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500 0 0 1-9 0zM8 12.100v2.400"/>',
     macro:'<path d="M9 1.800L3.400 9h4.200L7 14.200 12.600 7H8.400z"/>',
     chord:'<path d="M6 2.800v10.800M10 2.400v10.800M3.300 6.800l9.400-1.700M3.300 11l9.400-1.700"/>',
-    minus:'<path d="M3.200 8h9.600"/>',
+    minus:'<path d="M3.200 8h9.600"/>', cc:'<circle cx="8" cy="8" r="6"/><path d="M10 6.300a2.700 2.700 0 1 0 0 3.400"/>', tray:'<path d="M8 2v7M5 6.300l3 3 3-3M2.400 9.800v2.400a1.400 1.400 0 0 0 1.400 1.400h8.400a1.400 1.400 0 0 0 1.400-1.400V9.800"/>', cloud:'<path d="M4.600 12.400a2.900 2.900 0 0 1-.3-5.800 3.900 3.900 0 0 1 7.500.7 2.600 2.600 0 0 1-.4 5.100z"/>',
     note:'<path d="M6 11.800V3.400l7-1.400v8.200"/><circle cx="4.300" cy="11.800" r="1.700"/><circle cx="11.300" cy="10.200" r="1.700"/>',
     lock:'<rect x="3.4" y="7.2" width="9.2" height="6.2" rx="1.3"/><path d="M5.4 7V5.2a2.6 2.6 0 0 1 5.2 0V7"/>', unlock:'<rect x="3.4" y="7.2" width="9.2" height="6.2" rx="1.3"/><path d="M5.4 7V4.800a2.6 2.6 0 0 1 5-.9"/>', arrange:'<path d="M2.400 2v12"/><rect x="4.800" y="3.400" width="8.800" height="3.400" rx=".8"/><rect x="4.800" y="9.200" width="5.400" height="3.400" rx=".8"/>', view:'<circle cx="7" cy="7" r="4.400"/><path d="M10.300 10.300l3.500 3.500M7 5.200v3.600M5.200 7h3.600"/>',
     alL:'<path d="M2.400 2v12"/><rect x="4.600" y="3.600" width="9" height="3.200" rx=".6"/><rect x="4.600" y="9.200" width="5.600" height="3.200" rx=".6"/>', alC:'<path d="M8 1.800v1.600M8 7v2M8 12.600v1.600"/><rect x="3" y="3.600" width="10" height="3.200" rx=".6"/><rect x="5" y="9.200" width="6" height="3.200" rx=".6"/>', alR:'<path d="M13.600 2v12"/><rect x="2.400" y="3.600" width="9" height="3.200" rx=".6"/><rect x="5.800" y="9.200" width="5.600" height="3.200" rx=".6"/>',
@@ -21772,7 +21791,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       if(f) r.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,shFolderMenu(f)); };
       if(id!=="*"||folders.length) shDropOn(r,"drag-in",(d)=>d.t==="pres",(d)=>{ let p=shPres(d.id); if(!p||(p.folder===to&&!shTmp(p))) return; shEdit(()=>{ p=shPres(shKeep(d.id)); p.folder=to; }); shRenderList(); shToast(to?"Moved \u201c"+p.name+"\u201d to "+name+".":"Took \u201c"+p.name+"\u201d out of its folder.",{undo:true}); });
       return r; };
-    box.append(head("Library","New presentation, paste lyrics, import\u2026",shNewMenu,shIb("tune","Library settings: groups, labels, copyright lines, importing, and the songs used",()=>shLibDialog(),"ghost")),row("*","All presentations",shDoc.pres.length,"all"));
+    box.append(head("Library","New presentation, paste lyrics, import\u2026",shNewMenu,shIb("tune","Settings for the library: groups, labels, copyright lines, importing, and the songs used",()=>shLibDialog(),"ghost")),row("*","All presentations",shDoc.pres.length,"all"));
     folders.forEach(f=>box.append(row(f.id,f.name,shDoc.pres.filter(p=>p.folder===f.id).length,"folder",f)));
     if(folders.length&&(loose||shUI.folder==="")) box.append(row("","Not in a folder",loose,"list"));
     box.append(head("Playlists","New playlist or folder",shNewListMenu));
@@ -22580,7 +22599,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
 
   /* ---- the clear buttons, beside Program: the same as F1, F2 and F3, each lit while it has something to clear ---- */
   /* One button for each layer, lit while something of it is up. F1, F2 and the verse-list key
-     can be set in Setup; a key taken by one of those isn't offered here. */
+     can be set in Settings; a key taken by one of those isn't offered here. */
   const SH_CLR=[["shClrAll","x","All","F1","Take everything down: every layer, the sound, and the verse list",()=>doClearAll()],
     ["shClrSlide","slide","Slide","F2","Take the slide down; everything else stays",()=>keyClearSlide("page")],
     ["shClrMedia","image","Media","F3","Take the background, or the video playing in front, down",()=>shClear("bg")],
@@ -22840,7 +22859,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       el("span",{class:"pos",id:"shPos"}),
       el("span",{class:"sp"}),
       vw,el("span",{class:"sh-size",title:"Slide size"},[el("i",{html:shSvg("small")}),size,el("i",{html:shSvg("big")})]),
-      el("div",{class:"rg"},[el("span",{class:"lbl",text:"Click"}),seg]));
+      shUI.clickPv?el("div",{class:"rg"},[el("span",{class:"lbl",text:"Click"}),seg]):"");      // (on air is the usual one: Settings, General)
     shPaintRun(); shAutoPaint();      // (a new button starts hidden: the countdown goes on it at once)
   }
   // it is switched on, and the display it goes to isn't there (known once the displays have been listed)
@@ -23157,6 +23176,12 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       shMacFirst(m),el("p",{class:"hint",text:(n?"It runs with "+shN(n,"slide")+". ":"")+"To run it with a slide, drag its tile onto the slide, or pick it under Macro in the Slide tab."})); }
 
   /* ---- audio ---- */
+  /* how sound is played on this computer: Volume is in the Audio tab too, the rest on its page in Settings (pfSound) */
+  function shAuVolBar(){ const vol=el("input",{type:"range",min:"0",max:"100",step:"1",value:String(shUI.auVol),id:"shAuVol",title:"How loud all of it is","aria-label":"Volume"}); vol.oninput=()=>{ shUI.auVol=+vol.value; shAuLevels(); }; vol.onchange=()=>{ shSaveUI(); vol.blur(); }; return vol; }
+  function shAuRows(){ const vol=shAuVolBar(); const out=el("select",{id:"shAuOut",title:"Which of this computer's outputs the sound comes out of: the speakers, HDMI, an audio interface","aria-label":"Comes out of"}); shAuOutFill(out);
+    out.onchange=()=>{ const d=shAuDevs.list.find(x=>x.id===out.value); shUI.auOut=out.value?(d||shUI.auOut):null; shSaveUI(); shAu.forEach(u=>{ if(typeof u.a.setSinkId==="function") u.a.setSinkId(out.value).catch(()=>{}); }); };
+    const gx=el("input",{type:"number",min:"0",max:"15",step:"0.5",value:String(shUI.auXf),id:"shAuXf",title:"When you click another song: how many seconds the one that plays takes to go","aria-label":"Seconds one song takes to give way to another"}); gx.onchange=()=>{ const v=parseFloat(gx.value); shUI.auXf=Math.max(0,Math.min(15,v>=0?Math.round(v*10)/10:.5)); gx.value=String(shUI.auXf); shSaveUI(); };
+    const dk=el("select",{id:"shAuDk",title:"What the music does when a video, or an input, with sound comes up","aria-label":"What the music does while a video is heard"}); [["","The music goes on"],["soft","The music plays softly"],["wait","The music waits, then goes on"],["stop","The music stops"]].forEach(([k,t])=>dk.append(el("option",{value:k,text:t}))); dk.value=shUI.auDk||""; dk.onchange=()=>{ if(dk.value) shUI.auDk=dk.value; else delete shUI.auDk; shSaveUI(); shDkTick(); dk.blur(); }; if(!shAuDevs.seen) shAuScan(); return {vol,out,gx,dk}; }
   function shAuOutFill(s){ const o=shUI.auOut&&shUI.auOut.id?shUI.auOut:null, l=shAuDevs.list; s.innerHTML="";
     [["","This computer's usual output"]].concat(l.map(d=>[d.id,d.label]),o&&!l.some(d=>d.id===o.id)?[[o.id,(o.label||"Another output")+(shAuDevs.seen?" (not connected)":"")]]:[]).forEach(([v,t])=>s.append(el("option",{value:v,text:t}))); s.value=o?o.id:""; }
   const shAulAt=()=>shAul(shUI.aul), shAuSay=(X)=>X?[X.in||X.out?"trimmed":"",X.fi||X.fo?"fades":"",X.marks?shN(X.marks.length,"marker"):""].filter(Boolean).join(", "):"";
@@ -23221,12 +23246,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const fi=el("input",{type:"file",multiple:"",accept:"audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac",style:"display:none",id:"shAuFile"}); fi.onchange=()=>{ const f=[...(fi.files||[])]; fi.value=""; shAuImport(f,false,l); };
     const web=()=>shWebDlg({au:true,l:l?l.id:""}), add=el("button",{type:"button",class:"btn sm"+((l?l.items:shAus()).length?"":" primary"),id:"shAuAdd",html:svg("plus")+(l?" Add songs":" Add sounds"),title:l?"From your sounds, this computer or the web":"MP3, M4A, WAV, AAC, OGG or FLAC files from this computer",...(SERVED?{}:{disabled:""}),onclick:()=>{ if(!l){ fi.click(); return; } shMenuAt(add,[{label:"From your sounds\u2026",title:"The ones under All sounds",disabled:!shAus().some(shAulFit),run:()=>shAulPick(l)},{label:"From this computer\u2026",title:"MP3, M4A, WAV, AAC, OGG or FLAC files",run:()=>fi.click()},{label:"From the web\u2026",title:"A radio station's stream, or a song by its address",disabled:!!remote,run:web}]); }});
     wrap.append(g,fi,el("div",{class:"acts"},[add,l?null:el("button",{type:"button",class:"btn sm",id:"shAuWeb",text:"From the web\u2026",title:"A radio station's stream, or a song by its address",...(SERVED&&!remote?{}:{disabled:""}),onclick:web})].filter(Boolean)),el("p",{class:"hint",id:"shAuBusy",text:shAuBusy})); box.append(wrap);
-    const vol=el("input",{type:"range",min:"0",max:"100",step:"1",value:String(shUI.auVol),id:"shAuVol",title:"How loud all of it is","aria-label":"Volume"}); vol.oninput=()=>{ shUI.auVol=+vol.value; shAuLevels(); }; vol.onchange=()=>{ shSaveUI(); vol.blur(); };
-    const out=el("select",{id:"shAuOut",title:"Which of this computer's outputs the sound comes out of: the speakers, HDMI, an audio interface","aria-label":"Comes out of"}); shAuOutFill(out);
-    out.onchange=()=>{ const d=shAuDevs.list.find(x=>x.id===out.value); shUI.auOut=out.value?(d||shUI.auOut):null; shSaveUI(); shAu.forEach(u=>{ if(typeof u.a.setSinkId==="function") u.a.setSinkId(out.value).catch(()=>{}); }); };
-    const gx=el("input",{type:"number",min:"0",max:"15",step:"0.5",value:String(shUI.auXf),id:"shAuXf",title:"When you click another song: how many seconds the one that plays takes to go","aria-label":"Seconds one song takes to give way to another"}); gx.onchange=()=>{ const v=parseFloat(gx.value); shUI.auXf=Math.max(0,Math.min(15,v>=0?Math.round(v*10)/10:.5)); gx.value=String(shUI.auXf); shSaveUI(); };
-    const dk=el("select",{id:"shAuDk",title:"What the music does when a video, or an input, with sound comes up","aria-label":"What the music does while a video is heard"}); [["","The music goes on"],["soft","The music plays softly"],["wait","The music waits, then goes on"],["stop","The music stops"]].forEach(([k,t])=>dk.append(el("option",{value:k,text:t}))); dk.value=shUI.auDk||""; dk.onchange=()=>{ if(dk.value) shUI.auDk=dk.value; else delete shUI.auDk; shSaveUI(); shDkTick(); dk.blur(); };
-    if(shAus().length) box.append(el("div",{class:"sh-auset"},[el("label",{for:"shAuVol",text:"Volume"}),vol,el("label",{for:"shAuOut",text:"Comes out of"}),out,el("label",{for:"shAuXf",text:"Changes over"}),el("span",{class:"xf"},[gx,"seconds"]),el("label",{for:"shAuDk",text:"While a video is heard"}),dk])); if(!shAuDevs.seen) shAuScan();
+    if(shAus().length) box.append(el("div",{class:"sh-auset"},[el("label",{for:"shAuVol",text:"Volume"}),shAuVolBar(),el("button",{type:"button",class:"btn tiny",id:"shAuSet",text:"Sound settings\u2026",title:"Which output it comes out of, how songs change over, and what the music does while a video is heard",onclick:()=>pfOpen("sound")})])); if(!shAuDevs.seen) shAuScan();
     const x=shAuById(shUI.au); if(!x||l&&l.items.indexOf(x.id)<0){ shAuPaint(); return; }
     const nm=el("input",{type:"text",id:"shAuName",value:x.name,title:"What it is called here","aria-label":"Sound name",autocomplete:"off"}); nm.oninput=()=>{ shEdit(()=>{ x.name=nm.value.slice(0,120)||"Sound"; },"an:"+x.id); box.querySelectorAll('[data-au="'+x.id+'"] .nm').forEach(t=>{ t.textContent=x.name; }); };
     const own=el("input",{type:"range",min:"0",max:"100",step:"1",value:String(x.vol),id:"shAuOwn",title:"How loud this one is, to even it out with the others","aria-label":"Its own volume"}); own.oninput=()=>{ shEdit(()=>{ x.vol=+own.value; },"av:"+x.id); shAuLevels(); }; own.onchange=()=>own.blur();
@@ -25123,7 +25143,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
     const dlg=shDialog("Import from ProPresenter",[body],[["Cancel",()=>{ stop=true; dlg.close(); },"","Stops; nothing is changed"],["Import",(b)=>run(b),"primary","Bring in what is ticked"]],{wide:true,onClose:()=>{ stop=true; },
       note:"Importing again updates what came before; it never makes a second copy."});
     const go=dlg.foot.lastChild; go.disabled=true;
-    if(!c.host){ body.append(el("div",{class:"sh-empty"},[el("b",{text:"No ProPresenter address yet"}),"Add it in Builder \u2192 Setup \u2192 ProPresenter connection, then come back here."])); return; }
+    if(!c.host){ body.append(el("div",{class:"sh-empty"},[el("b",{text:"No ProPresenter address yet"}),"Add it in Settings, under ProPresenter, then come back here."])); return; }
     body.append(el("div",{class:"sh-empty",text:"Asking ProPresenter at "+c.host+":"+c.port+" what it has\u2026"}));
     shPPCatalog().then(k=>{ cat=k; body.innerHTML="";
       if(!k){ body.append(el("div",{class:"sh-empty"},[el("b",{text:"ProPresenter didn't answer"}),"Check that it is open, and that Network is on in its settings (Settings \u2192 Network \u2192 Enable network)."])); return; }
@@ -25914,7 +25934,9 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
   function shSaveAs(name,text,type){ try{ const url=URL.createObjectURL(new Blob([text],{type})), a=el("a",{href:url,download:name}); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),600000); }catch(e){} }
   const shDayLong=(d)=>new Date(d+"T12:00:00").toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"});
   const SH_LIBT=[["groups","Groups"],["labels","Labels"],["cr","Copyright"],["imp","Importing"],["fonts","Fonts"],["use","Songs used"],["old","Earlier copies"]].filter(x=>x[0]!=="old"||shLf.on);
-  function shLibDialog(tab,o){ o=o||{}; let cur=SH_LIBT.some(x=>x[0]===tab)?tab:"groups"; const box=el("div",{class:"sh-gear sh-lbs",id:"shLibBox"}), seg=el("div",{class:"seg sh-remt",role:"group","aria-label":"Library settings"});
+  /* The settings of the library are pages of Settings: {box, note, paint}, made once each time Settings is opened. */
+  const shLibDialog=(tab,o)=>pfOpen(SH_LIBT.some(x=>x[0]===tab)?tab:"groups",o);
+  function shLibPage(cur){ const box=el("div",{class:"sh-gear sh-lbs",id:"shLibBox"}), dlg={close:()=>pfClose()};
     const cell=(t,n,say)=>el("div",{class:"ce"},[fld(t,say),n]), sw=(on,t,title,go)=>{ const c=el("input",{type:"checkbox"}); c.checked=on; c.onchange=()=>go(c.checked); return el("label",{class:"sw",title},[c,el("span",{class:"tk"}),t]); };
     const pick=(opts,v,title,go)=>{ const s=el("select",{title}); opts.forEach(([k,t])=>s.append(el("option",{value:String(k),text:t}))); s.value=String(v); s.onchange=()=>go(s.value); return s; };
     const NOTE={groups:"Songs already in the library keep the names and colors they have, unless you change them here.",labels:"",cr:"Every song, on this computer and on the others in your Cloud sync.",imp:"For what you bring in from now on. What is in the library stays as it is.",fonts:"The fonts of presentations, themes, props, messages and stage layouts. Lower third looks have theirs in the look editor.",use:"",old:"Made by itself on this computer while you work: every half hour for two days, then one a day for a month and one a month for a year."};
@@ -26009,9 +26031,9 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
           if(n) r.append(w); if(d.add) r.append(el("p",{class:"hint",text:shN(d.add,"thing")+" in the library "+(d.add===1?"was":"were")+" made after this copy. "+(d.add===1?"It stays":"They stay")+", unless you go back to all of it."}));
           r.append(el("div",{class:"acts"},[n?go:null,el("button",{type:"button",class:"btn sm",id:"shOldAll",text:"Go back to all of it\u2026",title:"The whole library as it was then",onclick:(e)=>oldAll(e.currentTarget)})]),el("p",{class:"hint",text:"With Cloud sync on, it goes to your other computers too. Pictures and videos deleted from the Media bin don\u2019t come back with it."})); up(); } }
       box.append(el("div",{class:"l2 olds"},[el("div",{class:"l"},[l,el("div",{class:"acts"},[keep])]),r])); }
-    function paint(){ const top=box.scrollTop, lt=(box.querySelector(".ol")||{}).scrollTop||0, wt=(box.querySelector(".ow")||{}).scrollTop||0; box.innerHTML=""; seg.innerHTML=""; SH_LIBT.forEach(([v,t])=>seg.append(el("button",{type:"button","data-lb":v,class:v===cur?"on":"","aria-pressed":String(v===cur),text:t,onclick:()=>{ if(v===cur) return; cur=v; box.scrollTop=0; paint(); }})));
-      if(cur==="cr") copyr(); else if(cur==="imp") importing(); else if(cur==="use") used(); else if(cur==="fonts") fonts(); else if(cur==="old"){ olds(); const a=box.querySelector(".ol"), b=box.querySelector(".ow"); if(a) a.scrollTop=lt; if(b) b.scrollTop=wt; } else names(cur); const n=dlg&&dlg.foot.querySelector(".note"); if(n) n.textContent=NOTE[cur]; box.scrollTop=top; }
-    let dlg=null; dlg=shDialog("Library settings",[box],[["Done",()=>dlg.close(),"primary"]],{wide:true,head:seg,note:" ",gone:()=>{ if(viewMode==="shows"&&!o.gone) shRenderRight(); if(o.gone) o.gone(); }}); paint(); }
+    function paint(){ const top=box.scrollTop, lt=(box.querySelector(".ol")||{}).scrollTop||0, wt=(box.querySelector(".ow")||{}).scrollTop||0, P=box.closest(".pf-p"), pt=P?P.scrollTop:0; box.innerHTML="";
+      if(cur==="cr") copyr(); else if(cur==="imp") importing(); else if(cur==="use") used(); else if(cur==="fonts") fonts(); else if(cur==="old"){ olds(); const a=box.querySelector(".ol"), b=box.querySelector(".ow"); if(a) a.scrollTop=lt; if(b) b.scrollTop=wt; } else names(cur); box.scrollTop=top; if(P) P.scrollTop=pt; }
+    return {box,note:NOTE[cur],paint}; }
   const SH_FONTIN=[["themes","theme"],["pres","presentation"],["props","prop"],["msgs","message"],["stgs","stage layout"]];
   function shFontWalk(x,fn){ if(Array.isArray(x)) x.forEach(y=>shFontWalk(y,fn)); else if(x&&typeof x==="object") for(const k in x){ const v=x[k]; if(k==="font"&&typeof v==="string"){ if(v&&v[0]!=="@"&&!fontFree(v)&&!FN_GEN.test(fontName(v))) fn(x,fontName(v)); } else if(v&&typeof v==="object") shFontWalk(v,fn); } }
   function shFontUse(d){ const m=new Map(); SH_FONTIN.forEach(([k,w])=>((d||shDoc)[k]||[]).forEach(x=>shFontWalk(x,(o,n)=>{ const i=n.toLowerCase(), f=m.get(i)||{n,css:o.font,in:new Map(),names:[]}; m.set(i,f); const s=f.in.get(w)||new Set(); f.in.set(w,s); if(!s.has(x)){ s.add(x); f.names.push(x.name||x.text||"Without a name"); } })));
@@ -26046,6 +26068,155 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
       if(o.as==="words"&&has) side.append(ck("chords","Chords over the words","In the key it is played in")); side.append(ck("notes","Notes",o.as==="order"?"The notes of each presentation":"The notes of the presentation and of each slide")); if(o.as!=="order"&&arr) side.append(ck("once","Each group once","Instead of every time it comes round; the order is written at the top")); if(o.as!=="order"&&l&&ps.length>1) side.append(ck("pages","Each on a page of its own",""));
       sheet.innerHTML=""; sheet.append(shPrintPage(of,o)); };
     const dlg=shDialog("Print \u201c"+shCut(name,60)+"\u201d",[el("div",{class:"sh-gear sh-pr"},[side,sheet])],[["Cancel",()=>dlg.close()],["Print\u2026",()=>{ const pg=shPrintPage(of,o); dlg.close(); shPrintNow(pg,name); },"primary","Opens the computer\u2019s print window. It can save a PDF too."]],{wide:true}); paint(); }
+
+  /* ---- Settings ----
+     One window for what is set once: its pages down the left, and a search that finds any single setting. It
+     opens from the gear, the menus and Ctrl / Cmd + comma, over whatever is on. What is worked with during a
+     service (Screens, Calendar, Remote...) keeps a window of its own, and is opened from here too, so nothing
+     has two versions. A page: {id, group, icon, name, build(box), live, find}. live: it is drawn again when the
+     look on Preview is (renderPanels). find: what the search knows, [words, more words, where], where being a
+     selector, or the words themselves as they stand on the page; or a function, for what lives somewhere else. */
+  const LS_PF="pplt.set.v1", pfWas=()=>String((lsRaw(LS_PF)||{}).page||"");
+  var pf=null, pfUp=null;
+  const pfRow=(t,say,ctl,key)=>el("div",Object.assign({class:"pf-r"},key?{"data-set":key}:{}),[el("div",{class:"pf-t"},[el("b",{text:t}),say?(typeof say==="string"?el("span",{text:say}):say):null]),ctl?el("div",{class:"pf-c"},ctl):null]);
+  const pfCard=(t,rows,say)=>el("section",{class:"pf-g"},[t?el("h3",{text:t}):null,say?el("p",{class:"hint",text:say}):null,el("div",{class:"pf-l"},rows)]);
+  const pfBtn=(t,title,run,cls)=>el("button",{type:"button",class:"btn sm"+(cls?" "+cls:""),text:t,title,onclick:(e)=>run(e.currentTarget)});
+  const pfSw=(on,title,go)=>{ const c=el("input",{type:"checkbox","aria-label":title}); c.checked=!!on; c.onchange=()=>go(c.checked,c); return el("label",{class:"sw",title},[c,el("span",{class:"tk"})]); };
+  const pfSel=(opts,v,title,go,id)=>{ const s=el("select",Object.assign({title,"aria-label":title},id?{id}:{})); opts.forEach(([k,t])=>s.append(el("option",{value:k,text:t}))); s.value=v; s.onchange=()=>go(s.value); return s; };
+  const pfSeg=(opts,v,name,go)=>{ const g=el("div",{class:"seg",role:"group","aria-label":name}); opts.forEach(([k,t,title])=>g.append(el("button",{type:"button",class:k===v?"on":"","aria-pressed":String(k===v),"data-v":k,text:t,title:title||t,onclick:()=>{ go(k); pfPaint(true); }}))); return g; };
+  const pfDot=(st,t)=>el("span",{class:"pf-st"+(st?" "+st:"")},[el("i"),el("span",{text:t})]);
+  // opens a window of its own over Settings; what it changed shows here once it is shut
+  const pfOver=(run)=>()=>{ run(); clearInterval(pfOver.t); pfOver.t=setInterval(()=>{ if(!pf){ clearInterval(pfOver.t); return; } if(!document.querySelector(".lt-ask:not(.lt-set),.mb-back")){ clearInterval(pfOver.t); pfPaint(true); } },350); };
+  const pfAway=(run)=>()=>{ pfClose(); run(); };      // for what is somewhere else in the app
+  const pfShows=(tab)=>pfAway(()=>{ if(viewMode!=="shows") setView("shows"); shUI.insp=tab; shSaveUI(); shRenderRight(); });
+  const pfBuilder=(tab,sec)=>pfAway(()=>openSection(tab,sec));
+
+  function pfPages(){ const lib=(id,icon,name,find)=>({id,group:"Library",icon,name,lib:true,find}), G="This app", P="Pictures and sound", C="Connections";
+    return [
+      {id:"general",group:G,icon:"tune",name:"General",live:true,build:pfGeneral,find:[["A click on a slide","on air preview live take tap",'[data-set="click"]'],["Usual transition","dissolve cut default fade",'[data-set="tx"]'],["Column widths","layout panels reset size",'[data-set="cols"]'],["Open the app in","start builder shows last",'[data-set="start"]'],["Safe-area guides","preview margins title safe",'[data-set="safe"]'],["This computer\u2019s name","device rename cloud",'[data-set="name"]']].concat(pfLogin()?[["Open when this computer starts","login startup boot automatically",'[data-set="login"]']]:[],pfHasSmp()?[["Sample library","example demo test songs",'[data-set="smp"]']]:[])},
+      {id:"keys",group:G,icon:"macro",name:"Keys",live:true,build:(b)=>b.append(secKeys(),pfCard("More keys",[pfRow("Keys of your own","A key for a macro, a prop, a presentation or a look, while this window is in front.",pfBtn("Choose keys\u2026","See, add and take off your own keys",pfOver(()=>shKeyDialog())),"own"),pfRow("Every shortcut","The keys the app already has. Press ? at any time to see them.",pfBtn("Show the list","Keyboard shortcuts",pfOver(()=>showShortcuts())),"list")])),
+        find:[["Clear All (F1)","hotkey own key empty","Clear All (F1)"],["Clear Slide (F2)","hotkey verse lower third","Clear Slide (F2)"],["Clear scripture list (F5)","hotkey verses event list","Clear scripture list (F5)"],["Keys of your own","shortcut hotkey macro",'[data-set="own"]'],["Every shortcut","keyboard list help",'[data-set="list"]']]},
+      {id:"updates",group:G,icon:"reset",name:"Updates",build:pfUpdates,find:[["Check for updates","version new release restart",'[data-set="ver"]']]},
+      {id:"screens",group:P,icon:"screen",name:"Screens",build:pfScreens,find:[["Configure screens","display projector tv ndi output stage room",'[data-set="scr"]'],["Live pictures of the screens","strip program tally",'[data-set="pics"]'],["Test patterns","bars grid align",'[data-set="pat"]'],["Every screen in a window","multiview",'[data-set="win"]'],["Record and stream","youtube facebook file rtmp live capture",'[data-set="cast"]']]},
+      {id:"obs",group:P,icon:"cam",name:"OBS and output",live:true,build:pfObs,find:[["Address for OBS","browser source url link","Address for OBS"],["How to add it to OBS","setup steps browser source","How to add it to OBS"],["Standalone link","computer without this app file baked",()=>{ pfOpen("obs"); showOwnLink(); }],["Output background","transparent green chroma black key","Output background"],["Switch OBS scenes from Shows","websocket link obs control",'[data-set="obstab"]']].concat(hasSdi()?[["SDI fill and key","decklink blackmagic card keyer","SDI fill and key"]]:[])},
+      {id:"sound",group:P,icon:"note",name:"Sound",build:pfSound,find:[["Comes out of","audio output speakers hdmi device interface",'[data-set="out"]'],["Changes over","crossfade song music seconds",'[data-set="xf"]'],["While a video is heard","duck music softer wait",'[data-set="dk"]'],["Volume","loud level",'[data-set="vol"]']]},
+      lib("groups","grp","Groups",[["Groups and their colors","verse chorus bridge key letter","Name"]]),
+      lib("labels","slide","Slide labels",[["Slide labels","mark color","Name"]]),
+      lib("cr","cc","Copyright",[["Show copyright lines","ccli song","Show copyright lines"],["CCLI license number","church ccli",()=>{ pfOpen("cr"); }]]),
+      lib("imp","tray","Importing",[["Lines on a slide","paste lyrics split","Lines on a slide"],["A new slide starts after","empty line","A new slide starts after"],["Capitals","upper case","Capitals"],["Theme for new presentations","import look","Theme"]]),
+      {id:"bibles",group:"Library",icon:"book",name:"Bibles",build:pfBibles,find:[["Get more Bibles","translation version niv esv download language",'[data-set="more"]']]},
+      {id:"media",group:"Library",icon:"image",name:"Media",build:pfMedia,find:[["Media bin","pictures videos import",'[data-set="bin"]'],["Watch a folder","automatic import",'[data-set="watch"]'],["Where the files are kept","path disk space size",'[data-set="dir"]']]},
+      lib("fonts","text","Fonts",[["Missing fonts","replace typeface letters",".hint,.sh-empty"]]),
+      lib("use","list","Songs used",[["Note the songs that are shown","ccli report","Note the songs that are shown"],["Songs used","report spreadsheet csv","Dates"]])]
+      .concat(SH_LIBT.some(x=>x[0]==="old")?[lib("old","clock","Earlier copies",[["Keep a copy now","backup restore","#shOldKeep"]])]:[],[
+      {id:"pp",group:C,icon:"link",name:"ProPresenter",live:true,build:pfPP,find:[["ProPresenter IP","address network host port connect","ProPresenter IP"],["Poll rate","milliseconds speed","Poll rate"],["Telling F1 from F2","clear all clear slide detect layers","Detect a full Clear All by"],["Teach the app your clear keys","train learn measure","Teach the app your clear keys"],["Import from ProPresenter","library songs playlists",'[data-set="ppimp"]']]},
+      {id:"cloud",group:C,icon:"cloud",name:"Cloud sync",build:(b)=>b.append(secCloud()),find:[["Sync code","sign in connect computers",'.sec[data-sec="cloud"]'],["This computer\u2019s name","device rename",'[data-cloud="device"]'],["People","codes volunteers access",'[data-cloud="people"],.sec[data-sec="cloud"]']]},
+      {id:"plan",group:C,icon:"cal",name:"Planning Center",build:pfPlan,find:[["Planning Center","services plan key connect token",'[data-set="pco"]']]},
+      {id:"remote",group:C,icon:"phone",name:"Remote and equipment",build:pfRemote,find:[["Phones, tablets and Wi-Fi screens","ipad pair qr remote tv",'[data-set="net"]'],["Computers in step","link second backup",'[data-set="lnk"]'],["Stream Deck and MIDI","buttons pads pedal",'[data-set="btn"]'],["Equipment","lights camera projector osc dmx console timecode",'[data-set="gear"]'],["ATEM switcher","blackmagic mixer",'[data-set="atem"]']]}]); }
+  // what stays where the work is: the search says so and goes there
+  const pfElse=()=>[["Automation rules","show hide layer label group","Builder, Layers",pfBuilder("layers","rules")],["Live data","sheet feed placeholder","Builder, Layers",pfBuilder("layers","data")],["Brand theme","colors fonts tokens","Builder, Looks & media",pfBuilder("looks","theme")],["Seasonal packs","christmas motion","Builder, Looks & media",pfBuilder("looks","packs")],["Themes","full-screen slides look","A window of its own",pfOver(()=>shThemesDialog())],["Calendar","automatic schedule weekly","A window of its own",pfOver(()=>shCalDialog())],["Slide size","tiles larger smaller","The foot of Shows",pfShows("slide")],["Clear groups","own clear buttons","Shows, right-click a clear button",pfShows("slide")]];
+
+  /* ---- the window ---- */
+  const pfPage=(id)=>pf.pages.find(p=>p.id===id);
+  function pfOpen(id,o){ o=o||{}; if(document.querySelector(".lt-gate")||(!$("console-root"))) return;
+    if(!pf) pfMake(); else { const all=[...document.querySelectorAll(".lt-ask")]; if(all.pop()!==pf.back) pf.back.parentNode.append(pf.back); }      // asked for from a window over it: on top
+    if(o.gone) pf.gone.push(o.gone);
+    pf.q.value=""; pfShow(pfPage(id)?id:pfPage(pf.cur)?pf.cur:pfPage(pfWas())?pfWas():"general"); if(o.find) pfFind(o.find); }
+  function pfClose(){ if(pf) pf.dlg.close(); }
+  function pfMake(){
+    const q=el("input",{type:"text",id:"pfFind",placeholder:"Find a setting",title:"Type a word or two: every setting is found, whichever page it is on","aria-label":"Find a setting",autocomplete:"off",spellcheck:"false"}), nav=el("div",{class:"pf-n",id:"pfNav",role:"tablist","aria-orientation":"vertical","aria-label":"Settings"}), page=el("div",{class:"pf-p",id:"pfPage",role:"tabpanel",tabindex:"-1"}), h=el("h2"), body=el("div",{class:"pf-b"}); page.append(h,body);
+    const dlg=shDialog("Settings",[el("div",{class:"pf-s"},[el("div",{class:"pf-q"},[el("i",{html:shSvg("search")}),q]),nav]),page],[["Done",()=>pfClose(),"primary","Everything is kept as you change it"]],{wide:true,note:" ",esc:()=>{ if(!q.value) return false; q.value=""; pfNav(); q.focus(); return true; },gone:()=>{ const g=pf.gone; pfBarPark(); clearInterval(pfOver.t); pf=null; $("btnSet").setAttribute("aria-expanded","false"); if(viewMode==="shows") shRenderRight(); g.forEach(f=>f()); }});
+    const back=dlg.box.parentNode; back.classList.add("lt-set"); dlg.box.classList.add("set"); dlg.box.id="setBox"; pf={dlg,back,q,nav,h,page,body,pages:pfPages(),cur:"",lib:{},gone:[],at:0,hits:null}; $("btnSet").setAttribute("aria-expanded","true");
+    q.oninput=()=>{ pf.at=0; pfNav(); };
+    q.onkeydown=(e)=>{ const l=pf.hits; if(!/^(ArrowDown|ArrowUp|Enter)$/.test(e.key)) return; e.preventDefault(); if(!l){ if(e.key==="ArrowDown"){ const b=nav.querySelector(".on"); if(b) b.focus(); } return; } if(!l.length) return;
+      if(e.key==="Enter"){ l[pf.at].run(); return; } pf.at=(pf.at+(e.key==="ArrowDown"?1:-1)+l.length)%l.length; pfNav(); const n=nav.querySelector(".on"); if(n&&n.scrollIntoView) n.scrollIntoView({block:"nearest"}); };
+    nav.onkeydown=(e)=>{ if(!/^(ArrowDown|ArrowUp|Home|End)$/.test(e.key)) return; const l=[...nav.querySelectorAll("button")], i=l.indexOf(document.activeElement); if(i<0) return; e.preventDefault(); if(e.key==="ArrowUp"&&!i){ q.focus(); return; } const n=l[e.key==="Home"?0:e.key==="End"?l.length-1:Math.max(0,Math.min(l.length-1,i+(e.key==="ArrowDown"?1:-1)))]; n.focus(); if(!pf.hits) n.click(); }; }
+  function pfShow(id){ const p=pfPage(id); if(!p) return; pf.cur=id; lsSet(LS_PF,{page:id}); pfNav(); pfPaint(); }
+  function pfNav(){ const w=pf.q.value.trim().toLowerCase(), n=pf.nav; n.innerHTML=""; pf.hits=null;
+    if(!w){ let g=""; pf.pages.forEach(p=>{ if(p.group!==g){ g=p.group; n.append(el("div",{class:"gh",text:g})); } n.append(el("button",{type:"button",role:"tab","data-page":p.id,"aria-selected":String(p.id===pf.cur),tabindex:p.id===pf.cur?"0":"-1",class:p.id===pf.cur?"on":"",title:p.name,onclick:()=>{ if(p.id!==pf.cur) pfShow(p.id); }},[el("i",{html:shSvg(p.icon)}),el("span",{text:p.name}),p.id==="obs"&&_setupAttn?el("em",{class:"at",title:"OBS isn\u2019t listening"}):null])); }); return; }
+    const ws=w.split(/\s+/), l=[], put=(t,more,where,run)=>{ const a=t.toLowerCase(), all=(a+" "+more+" "+where).toLowerCase(); if(!ws.every(x=>all.indexOf(x)>=0)) return; l.push({t,where,run,s:a.startsWith(w)?0:ws.every(x=>a.indexOf(x)>=0)?1:2}); };
+    pf.pages.forEach(p=>{ put(p.name,"",p.group,()=>{ pf.q.value=""; pfShow(p.id); }); (p.find||[]).forEach(f=>{ if(f[0]!==p.name) put(f[0],f[1],p.name,()=>pfHit(p,f)); }); }); pfElse().forEach(f=>put(f[0],f[1],f[2],f[3]));
+    l.sort((a,b)=>a.s-b.s); pf.hits=l; pf.at=Math.min(pf.at,Math.max(0,l.length-1));
+    if(!l.length) n.append(el("div",{class:"pf-no",text:"Nothing is called that. Try another word."})); l.forEach((h,i)=>n.append(el("button",{type:"button",class:"hit"+(i===pf.at?" on":""),title:h.t+", in "+h.where,onclick:()=>h.run()},[el("b",{text:h.t}),el("span",{text:h.where})]))); }
+  function pfHit(p,f){ pf.q.value=""; if(typeof f[2]==="function"){ f[2](); return; } pfShow(p.id); pfFind(f[2]); }
+  // finds a setting on the page that is open, by its selector or by the words it starts with, and points at it
+  function pfAt(w){ if(/^[#.\[]/.test(w)) return pf.body.querySelector(w); const a=w.toLowerCase(); return [...pf.body.querySelectorAll("h3,.gh,label,b,summary,button,.lh span,.fld")].find(n=>n.textContent.trim().toLowerCase().startsWith(a))||null; }
+  function pfFind(w){ const n=pfAt(w); if(!n) return false; for(let d=n.closest("details");d;d=d.parentElement&&d.parentElement.closest("details")) d.open=true; { const g=n.closest(".grp.shut"); if(g) g.classList.remove("shut"); }
+    const r=n.closest(".pf-r,.ce,.sw,.row")||(n.closest(".gsub")?n:n.closest(".grp,.pf-g"))||n; if(r.scrollIntoView) r.scrollIntoView({block:"center"}); pf.body.querySelectorAll(".pf-hit").forEach(x=>x.classList.remove("pf-hit")); r.classList.add("pf-hit"); setTimeout(()=>r.classList.remove("pf-hit"),2200);
+    const c=r.matches("input,select,button")?r:r.querySelector("input,select,button"); (c||pf.page).focus({preventScroll:true}); return true; }
+  function pfPaint(keep){ if(!pf) return; const p=pfPage(pf.cur); if(!p) return; const top=keep?pf.page.scrollTop:0, F="input,select,button,textarea,summary", a=document.activeElement, was=keep&&pf.body.contains(a)?[...pf.body.querySelectorAll(F)].indexOf(a):-1, open=keep?[...pf.body.querySelectorAll("details")].map(d=>d.open):[];
+    pfBarPark(); pf.h.textContent=p.name; pf.body.innerHTML=""; pf.page.setAttribute("aria-label",p.name); pf.back.classList.toggle("lib",!!p.lib); let note="Everything here is kept as you change it.";
+    if(p.lib){ const L=pf.lib[p.id]||(pf.lib[p.id]=shLibPage(p.id)); pf.body.append(L.box); L.paint(); note=L.note||note; } else p.build(pf.body);
+    pf.body.querySelectorAll("details").forEach((d,i)=>{ if(open[i]!=null&&!d.classList.contains("obshow")) d.open=open[i]; });
+    pf.dlg.foot.querySelector(".note").textContent=note; pf.page.scrollTop=top; if(was>=0){ const n=pf.body.querySelectorAll(F)[was]; if(n) n.focus({preventScroll:true}); } }
+  // the look changed under the window: a page that shows a part of it is drawn again, unless something is being typed there
+  function pfAgain(){ const p=pf&&pfPage(pf.cur), a=document.activeElement; if(!p||!p.live) return; if(a&&pf.body.contains(a)&&(a.matches("input:not([type=checkbox]),textarea"))) return; pfPaint(true); }
+  // the row with the standalone link is one node of the page (its handlers hang on it): it visits Settings
+  const pfBar=document.querySelector(".topbar"), pfBarPark=()=>{ const m=document.querySelector(".main"); if(pfBar&&m&&pfBar.parentNode!==m) m.append(pfBar); };
+
+  /* ---- the pages ---- */
+  const pfHasSmp=()=>typeof shSmpAdd==="function"&&typeof shSmpDrop==="function"&&typeof shSmpHas==="function";
+  const pfLogin=()=>{ const d=window.ltDesktop; return d&&d.login&&d.login.get&&d.login.set?d.login:null; };
+  const LS_START="pplt.start.v1", pfStart=()=>{ const v=lsRaw(LS_START); return v==="builder"||v==="shows"?v:""; };
+  function pfGeneral(b){ const M=KEY_MAC?"\u2318":"Ctrl", pv=!!shUI.clickPv, tx=el("button",{type:"button",class:"sh-chip",title:"Choose another"},[el("span",{text:shTxName(shTxDef())})]);
+    tx.onclick=()=>shTxPop(tx,shTxDef(),(v)=>{ shUI.tx=normTx(v); shSaveUI(); tx.lastChild.textContent=shTxName(v); shRenderRun(); shRenderGrid(); },{bg:{get:()=>shUI.btx||null,set:(v)=>{ shUI.btx=v?normTx(v):null; shSaveUI(); }}});
+    const wide=!!(shUI.wl||shUI.wr||shUI.ht||shUI.hb), login=pfLogin(), lg=login?pfSw(false,"Open Lower Thirds Engine when this computer starts",(on,c)=>{ Promise.resolve(login.set(on)).then(r=>{ c.checked=!!(r&&r.on); }).catch(()=>{ c.checked=!on; }); }):null;
+    if(login){ const c=lg.querySelector("input"); c.disabled=true; Promise.resolve(login.get()).then(r=>{ c.checked=!!(r&&r.on); c.disabled=!(r&&r.can); const s=b.querySelector('[data-set="login"] .pf-t span'); if(r&&!r.can&&s) s.textContent="Only the installed app can do this."; }).catch(()=>{}); }
+    const smp=pfHasSmp()&&(()=>{ const on=!!shSmpHas(); return pfRow("Sample library",on?"Example songs, readings, playlists and media are in the library. Taking them out leaves your own as they are.":"Example songs, readings, playlists and media, to look around and try things.",pfBtn(on?"Take it out":"Add it",on?"Takes out only the examples":"Adds examples beside your own",()=>{ Promise.resolve(on?shSmpDrop():shSmpAdd()).then(()=>pfPaint(true)); }),"smp"); })();
+    b.append(pfCard("Shows",[
+        pfRow("A click on a slide",pv?"It goes to Preview first. "+M+"+Enter (Take) sends it on air.":"It is on air at once.",pfSeg([["live","On air","A click puts the slide on air at once"],["pv","Preview first","A click puts the slide on Preview; "+M+"+Enter sends it"]],pv?"pv":"live","What a click on a slide does",(v)=>shSetClick(v==="pv")),"click"),
+        pfRow("Usual transition","How one slide changes to the next, unless a presentation or a slide has its own.",tx,"tx"),
+        pfRow("Column widths",wide?"You changed them by dragging the lines between the columns.":"As they come. Drag the lines between the columns to change them.",Object.assign(pfBtn("Usual widths","Puts the columns, the slides and the media drawer back to their usual size",()=>{ shUI.wl=shUI.wr=shUI.ht=shUI.hb=0; shSaveUI(); shLayout(); pfPaint(true); }),{disabled:!wide}),"cols")]),
+      pfCard("Builder",[pfRow("Safe-area guides","Two thin frames on Preview that show what every TV is sure to show. They never go on air.",pfSw(preview.out.safe,"Show the safe-area guides on Preview",(v)=>{ preview.out.safe=v; applyPreview(); }),"safe")]),
+      pfCard("This computer",[
+        pfRow("Open the app in",null,pfSel([["","Where I left it"],["builder","Builder"],["shows","Shows"]],pfStart(),"What is on screen when the app opens",(v)=>lsSet(LS_START,v)),"start"),
+        login?pfRow("Open when this computer starts","For the computer that runs the service.",lg,"login"):null,
+        pfRow("This computer\u2019s name",compMyName()+". Your other computers see it.",pfBtn("Change\u2026","It is on the Cloud sync page",()=>{ pfOpen("cloud"); pfFind('[data-cloud="device"]'); }),"name")]),
+      smp?pfCard("To try things",[smp]):""); }
+  try{ const d=window.ltDesktop; if(d&&d.onUpdate) d.onUpdate((s)=>{ pfUp=s; if(pf&&pf.cur==="updates") pfPaint(true); }); }catch(e){}
+  function pfUpdates(b){ const d=window.ltDesktop, s=pfUp||{}, st=s.status||"", v=_appVer||s.version||"";
+    if(!d||!d.checkForUpdates){ b.append(pfCard("",[pfRow("This page is open in a browser","Updates come with the app. It looks for them by itself, and says so when one is ready.",null,"ver")])); return; }
+    const nv=s.newVersion?"Version "+s.newVersion:"A new version", say={checking:"Looking for a new version\u2026",available:nv+" is out. It is on its way.",downloading:nv+" is on its way"+(s.percent?", "+Math.round(s.percent)+"%":"")+".",ready:nv+" is ready. Restarting takes a few seconds; what OBS shows stays up while the app is away.",current:"This is the newest version.",error:s.message||"The last look for updates didn\u2019t work."}[st]||"The app looks for a new version by itself every few minutes, and says so at the top when one is ready.";
+    b.append(pfCard("",[pfRow(v?"Version "+v:"Lower Thirds Engine",say,[st==="ready"?pfBtn(s.manual?"Install\u2026":"Restart now",s.manual?"Opens the installer and closes the app":"Closes the app and opens the new version",()=>d.installUpdate(),"primary"):null,Object.assign(pfBtn("Check now","Looks for a new version",()=>{ pfUp=Object.assign({},s,{status:"checking"}); pfPaint(true); d.checkForUpdates(); }),{disabled:/^(checking|downloading|ready)$/.test(st)})],"ver")])); }
+  function pfScreens(b){ const NAME={ok:"Showing",warn:"Look at it",bad:"Not working","":"Not showing anywhere"}, i=shCa.info, live=i&&i.live&&i.live.on, rec=i&&i.rec&&i.rec.on;
+    b.append(pfCard("Your screens",shDoc.screens.map(s=>{ const st=shOutSt(s), w=shWays(s).filter(x=>x.st).map(x=>x.t); return el("div",{class:"pf-r scr","data-scrow":s.id},[el("div",{class:"pf-t"},[el("b",{text:s.name}),el("span",{text:(s.id==="main"?"The stream":s.role==="stage"?"For the stage":shIsStream(s)?"Over the cameras":"For the room")+(w.length?", on "+w.join(" and "):"")})]),el("div",{class:"pf-c"},[pfDot(s.dark?"warn":st==="bad"?"err":st,s.dark?"Black":NAME[st]),pfBtn("Change\u2026","What it shows and where it goes",pfOver(()=>{ shScrAt=s.id; shScreensDialog(); }))])]); }).concat([
+        pfRow("All of it in one place","Add a screen, choose its display, SDI card or NDI, and what each one shows.",pfBtn("Configure screens\u2026","Opens Screens",pfOver(()=>shScreensDialog()),"primary"),"scr")])),
+      pfCard("Looking at them",[
+        pfRow("Live pictures of the screens","The small pictures under Program. Off: only the names, which is less work for this computer.",pfSw(shUI.outPics!==false,"Live pictures of the screens under Program",(v)=>{ shUI.outPics=v; shSaveUI(); shOutsPaint(); }),"pics"),
+        pfRow("Every screen in a window","For a second monitor beside this one.",pfBtn("Open the window","All the screens, live, in a window of their own",()=>shScrWindow()),"win"),
+        pfRow("Test patterns","Bars, a grid or plain colors, to set up a projector or a TV.",pfBtn("Test patterns\u2026","Choose a pattern and the screens for it",pfOver(()=>shPatDialog())),"pat")]),
+      pfCard("Recording and streaming",[pfRow("Record and stream","Save a screen to a file, or send it live to YouTube, Facebook or another place.",[live||rec?pfDot("ok",live?"Live":"Recording"):null,Object.assign(pfBtn("Record and stream\u2026","Opens its window",pfOver(()=>shCaDialog())),{disabled:!SERVED})],"cast")])); }
+  function pfObs(b){ b.append(secOutput()); const g=b.querySelector("#obsGrp"); if(pfBar&&g) g.after(pfBar);
+    const on=shObs&&shObs.S&&shObs.S.st==="ok"; b.append(pfCard("OBS and Shows together",[pfRow("Switch OBS scenes from Shows","With the link on, a slide or a macro can change the scene, and the OBS tab shows them all.",[pfDot(on?"ok":"",on?"Linked":"Not linked"),pfBtn("Open the OBS tab","It is at the right of Shows",pfShows("obs"))],"obstab")])); }
+  function pfSound(b){ const r=shAuRows(), W=pfRow;
+    b.append(pfCard("Music and sounds",[W("Comes out of","The speakers, HDMI or an audio interface of this computer.",r.out,"out"),W("Changes over","When you start another song, how long the one that plays takes to go.",el("span",{class:"xf"},[r.gx,"seconds"]),"xf"),W("While a video is heard","What the music does while a video, or an input, with sound is up.",r.dk,"dk"),W("Volume","How loud all of it is. It is in the Audio tab of Shows too.",r.vol,"vol")]),
+      pfCard("Your sounds",[pfRow("Songs, sounds and audio playlists",shAus().length?shN(shAus().length,"sound")+" in the library.":"None yet.",pfBtn("Open the Audio tab","It is at the right of Shows",pfShows("audio")),"auds")])); }
+  function pfBibles(b){ const l=shBV.list; if(!l&&SERVED&&!pf.bib){ pf.bib=true; Promise.resolve(shBibList(true)).then(()=>{ if(pf&&pf.cur==="bibles") pfPaint(true); },()=>{}); }
+    const have=(l||[]).filter(x=>x.have), W={app:"Comes with the app",online:"Online, with your key"}, rows=have.map(x=>pfRow(x.name,(x.short&&x.short!==x.name?x.short+". ":"")+(W[x.have]||"On this computer"),x.id===shUI.bib.a?pfDot("ok","In use"):null));
+    b.append(pfCard("Bibles on this computer",rows.length?rows:[pfRow(SERVED?(l?"None yet":"Looking\u2026"):"The Bible needs the app","",null)]),
+      pfCard("",[pfRow("Get more Bibles","Free ones to download, in many languages, and others online with a key of your own.",Object.assign(pfBtn("Get more\u2026","Download a Bible, or connect a service",pfOver(()=>shBibMore()),"primary"),{disabled:!SERVED}),"more"),pfRow("How a passage becomes slides","The theme, verse numbers, how many verses on a slide and the second translation are in the Bible panel itself.",Object.assign(pfBtn("Open the Bible","Beside the slides, in Shows",pfAway(()=>{ if(viewMode!=="shows") setView("shows"); shBibToggle(true); })),{disabled:!SERVED}))])); }
+  function pfMedia(b){ const n=binIdx.items.length, v=binIdx.items.filter(x=>x.kind==="video").length; let by=0; if(binLocal) binLocal.forEach(x=>{ by+=x; }); const dirs=binWatch.dirs||[];
+    b.append(pfCard("Media bin",[
+        pfRow("Pictures and videos",SERVED?(n?shN(n,"item")+", "+shN(v,"video")+" among them"+(binIdx.folders.length?", in "+shN(binIdx.folders.length,"folder"):"")+".":"Nothing in it yet."):"The Media bin needs the app.",Object.assign(pfBtn("Open the Media bin","Import, sort, rename and delete",pfOver(()=>openMediaBin()),"primary"),{disabled:!SERVED}),"bin"),
+        pfRow("Where the files are kept",SERVED?(binDirPath||"With the app, on this computer")+(by?". They take "+binSize(by)+".":""):"",null,"dir"),
+        pfRow("Between your computers",binStatusText(),pfBtn("Cloud sync","Opens that page",()=>pfOpen("cloud")),"binc")]),
+      pfCard("",[pfRow("Watch a folder",dirs.length?"What is put into "+(dirs.length===1?"a folder of this computer":dirs.length+" folders of this computer")+" comes into the Media bin by itself.":"What is put into a folder of this computer comes into the Media bin by itself.",Object.assign(pfBtn(dirs.length?"See or change\u2026":"Choose a folder\u2026","Pictures and videos put into it come in by themselves",pfOver(()=>shWatchDlg())),{disabled:!SERVED||!!remote}),"watch")])); }
+  function pfPP(b){ const k=secConnection(); foldGroups(k,/^Telling/); b.append(k,pfCard("Its library",[pfRow("Import from ProPresenter","Songs, playlists, themes and messages, copied into Shows. Nothing in ProPresenter changes.",Object.assign(pfBtn("Import\u2026","Choose what to copy",pfOver(()=>shPPImportDialog())),{disabled:!SERVED}),"ppimp"),pfRow("The keys F1, F2 and F5","Which of them this app handles itself.",pfBtn("Open Keys","Opens that page",()=>pfOpen("keys")))])); }
+  function pfPlan(b){ const st=pfDot("","Asking\u2026"), say=(k,t)=>{ st.className="pf-st "+k; st.lastChild.textContent=t; };
+    if(SERVED) shPlanAsk("").then(j=>say(j.on?"ok":"",j.on?"Connected"+(j.org?" to "+j.org:""):"Not connected"),()=>say("err","No answer")); else say("","Needs the app");
+    b.append(pfCard("",[pfRow("Planning Center","Turns a service plan into a playlist: headers, songs with their arrangement, readings and media. It only reads.",[st,Object.assign(pfBtn("Open\u2026","Connect it, or pick a service",pfOver(()=>shPlanDialog()),"primary"),{disabled:!SERVED})],"pco"),pfRow("The plan of the open playlist","Its notes, times and people are in the Plan tab at the right of Shows.",pfBtn("Open the Plan tab","It is at the right of Shows",pfShows("plan")))])); }
+  function pfRemote(b){ const n=shNet.info?shNet.info.devices.length:0, up=shNet.info?shNet.info.devices.filter(d=>d.on).length:0, on=shNetOn(), k=Object.keys(shKeys.map).length, pads=Object.keys(shPads.map).length, g=shDoc.gear.length, go=(t,title,run,off)=>Object.assign(pfBtn(t,title,pfOver(run)),{disabled:!SERVED||!!off});
+    b.append(pfCard("From somewhere else",[
+        pfRow("Phones, tablets and Wi-Fi screens","Run Shows from the pulpit, or show a screen on a TV over the network.",[pfDot(on?"ok":"",on?up?up+" connected":n?"On, none here now":"On":"Off"),go("Open\u2026","Pair a phone, a tablet or a screen",()=>shNetDialog())],"net"),
+        pfRow("Computers in step","A second computer follows this one, slide for slide.",[pfDot(lkOn()?"ok":"",lkOn()?"On":"Off"),go("Open\u2026","Link two computers",()=>shLkDialog())],"lnk")]),
+      pfCard("Buttons and keys",[
+        pfRow("Stream Deck and MIDI",pads?shN(pads,"pad or pedal","pads and pedals")+" set.":"Buttons, pads and pedals that run anything in Shows.",go("Open\u2026","Set up buttons and pads",()=>shBtnDialog()),"btn"),
+        pfRow("Keys of your own",k?shN(k,"key")+" of your own.":"A key for a macro, a prop, a presentation or a look.",go("Open\u2026","See, add and take off your own keys",()=>shKeyDialog()),"key")]),
+      pfCard("What the app controls",[
+        pfRow("Equipment",g?shN(g,"thing")+" set up: "+shDoc.gear.slice(0,4).map(x=>x.name).join(", ")+(g>4?"\u2026":""):"Lighting consoles, stage lights, cameras, projectors and timecode.",go("Open\u2026","Lights, cameras, projectors and timecode",()=>shGearDialog()),"gear"),
+        pfRow("ATEM switcher","Its inputs and keys, beside the slides.",[pfDot(shAt.st==="ok"?"ok":shAt.on?"warn":"",shAt.st==="ok"?"Linked":shAt.on?"Trying\u2026":"Not linked"),pfBtn("Open the ATEM tab","It is at the right of Shows",pfShows("atem"))],"atem")])); }
+  { const g=$("btnSet"); if(g){ g.title="Settings ("+(KEY_MAC?"\u2318":"Ctrl+")+",)"; g.onclick=()=>pfOpen(); } }
+  document.addEventListener("keydown",(e)=>{ if(e.key!==","||!(KEY_MAC?e.metaKey:e.ctrlKey)||e.altKey||e.shiftKey||document.querySelector(".lt-gate")) return; e.preventDefault(); e.stopPropagation(); if(_ctx) closeCtx(); if(pf&&[...document.querySelectorAll(".lt-ask")].pop()===pf.back) pf.q.focus(); else pfOpen(); },true);
 
   /* ---- for the tests and for checking on a PC from the devtools console ---- */
   window.ltShows={sdiOn:(st)=>{ const O=(st&&st.outs)||{}; return Object.keys(O).filter(id=>id!=="main"&&O[id].on).map(id=>(shScrBy(id)||{}).name||"A screen"); },sdiLevel:(v)=>shDoc.screens.forEach(s=>{ if(s.kind==="sdi"&&!normSdi(s.sdi)) shSdiLevel(s,v); }),ni:{st:()=>shNi.st,got:(s)=>shNiGot(s),list:()=>shNiList(),box:(o)=>shNiDlg(o),heard:()=>[...shWbs].map(([k,w])=>({k,near:w.f.near,vol:w.a.volume,el:w.a})),dk:()=>shDk.on},nd:{st:()=>shNd.st,got:(i)=>shNdGot(i)},ca:{st:()=>shCa.info,got:(i)=>shCaGot(i),box:()=>shCaDialog(),mix:()=>shCa.mix,lv:()=>shCa.lv,do:(a)=>shCaDo(a),still:(id)=>shStillDialog(shPres(id)),stills:(id,o)=>shStillGo(shPres(id),o||{},()=>{}),show:(id,i,b)=>{ const p=shPres(id), l=showSeq(p,""); return shStillShow(p,"",i,l[i],b||null); }},lk:{now:()=>lkNow(),st:()=>JSON.parse(JSON.stringify(shLk.st)),info:()=>shLk.info,dir:(d)=>{ lkMe(); shUI.lk.dir=d; shSaveUI(); },got:(q)=>lkGot(q),box:()=>shLkDialog(),with:()=>lkWith()},share:{of:(ids,l)=>shShareOf(ids.map(shPres),l?shList(l):null),save:(ids,l)=>shShareSave(ids.map(shPres),l?shList(l):null),take:(f,l)=>shImportFiles(f,l),zip:(l)=>zipMake(l),open:(f)=>zipOpen(f)},lx:{say:(s)=>shStepText(s),box:(o)=>shLxDialog(o)},lib:{open:(t,o)=>shLibDialog(t,o),opt:(id)=>JSON.parse(JSON.stringify(shOpt(id))),set:(id,fn)=>shOptSet(id,fn),used:(f,t)=>shUseRows(f,t),csv:(f,t)=>shUseCsv(shUseRows(f,t)),note:()=>shUseNow(shUseOf),of:()=>shUseOf,read:(t,n)=>shImpRead(t,n),print:(o)=>shPrintDialog(o.l?{l:shList(o.l)}:{p:shPres(o.p)}),page:(of,o)=>shPrintPage(of.l?{l:shList(of.l)}:{p:shPres(of.p),arr:of.arr},Object.assign({across:3},o)),key:(n)=>shGroupKey({id:"",name:n})},tc:{got:(s,f,df)=>shTcGot(s,f,df),st:()=>({own:shTc.own,run:shTc.run,t:shTc.t,f:shTc.f,err:shTc.err}),set:(o)=>shTcSet(o),say:()=>shTcSay(),of:(t)=>{ const p=shTcFor(t); return p&&p.id; },tl:()=>shTl&&{pid:shTl.pid,on:shTl.on,tc:!!shTl.tc,pos:shTlPos(),held:shTl.held,rec:shTl.rec}},desk:{got:(m)=>shDeskGot(m),st:()=>shDesk.st,set:(o)=>shDeskSet(o),v:(n)=>shDesk.v[n]},gear:{open:(id)=>shGearDialog(id),st:()=>shGearSt,send:(id,cmd)=>{ const g=shGearOf(id); return shGearSend(g,gearCmd(g,cmd)); }},keys:{box:(o)=>shKeyDialog(o),map:()=>Object.assign({},shKeys.map),no:(k)=>shKeyNo(k)},cal:{tick:()=>shCalTick(),open:(id)=>shCalDialog(id),soon:()=>shCalSoon(8).map(o=>[o.x.id,o.at]),note:()=>shCalNote()},btn:{list:()=>shBtnList(),run:(a)=>shBtnDo(a),got:(m)=>shBtnGot(m),box:(o)=>shBtnDialog(o),url:(a)=>shStrmUrl(a),midi:()=>({own:shMidi.own,learn:shMidi.learn,err:shMidi.err,heard:shMidi.heard,map:Object.assign({},shPads.map)})},doc:()=>JSON.parse(JSON.stringify(shDoc)),set:(d)=>{ shReplace(normShows(d)); shSave(); shRender(); },
@@ -26116,7 +26287,8 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
   // lsSet writes JSON, so the stored value is `"simple"` WITH quotes. Reading it raw
   // never matched, so the operator's view choice silently reset to Builder on every
   // launch. Parse it, and still accept a legacy unquoted value.
-  setView((function(){ try{ const r=localStorage.getItem(LS_VIEW); if(!r)return "builder";
+  startObsPoll();
+  setView(pfStart()||(function(){ try{ const r=localStorage.getItem(LS_VIEW); if(!r)return "builder";
     try{ return JSON.parse(r); }catch(e){ return r; } }catch(e){ return "builder"; } })());
   updateTakeState();
   histReset();                        // Undo starts from the look as it opened

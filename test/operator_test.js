@@ -1,4 +1,5 @@
 const {JSDOM}=require('jsdom');
+const { settings, done: setDone, clicks } = require('./_settings');
 const html=require('fs').readFileSync(require('path').join(__dirname,'..','lt.html'),'utf8');
 const errors=[];
 let slideText="",slideActive=true;
@@ -23,7 +24,7 @@ const tiles=()=>[...D.querySelectorAll('#shLooks .sh-look')];
 const tileByName=(nm)=>tiles().find(t=>t.querySelector('.nm')&&t.querySelector('.nm').textContent===nm);
 // Shows, with its Looks tab open; clicks there only load a look, Take sends it
 const looksTab=async()=>{ click(vbtn('shows')); await sleep(20); if(!D.getElementById('shLooks')){ click(D.getElementById('shLooksBtn')); await sleep(20); } };
-const clickTo=async(re)=>{ click([...D.querySelectorAll('#shRun .seg button')].find(b=>re.test(b.textContent))); await sleep(20); };
+const clickTo=async(re)=>{ clicks(W,re.test('Preview')); await sleep(20); };
 const btnByText=(re)=>[...D.querySelectorAll('#panels button')].find(b=>re.test(b.textContent));
 let pass=0,fail=0; const ok=(n,c)=>{console.log((c?'PASS':'**FAIL**')+'  '+n);c?pass++:fail++;};
 
@@ -101,9 +102,9 @@ let pass=0,fail=0; const ok=(n,c)=>{console.log((c?'PASS':'**FAIL**')+'  '+n);c?
   await clickTo(/^Preview$/); click(tileByName('Blank / Clear')); await sleep(20);
 
   /* ---- ON AIR status reflects the live PROGRAM slide (real PP feed) ---- */
-  const ip=D.querySelector('input[placeholder="192.168.1.100"]');
+  settings(W,'pp'); const ip=D.querySelector('input[placeholder="192.168.1.100"]');
   ip.value='127.0.0.1'; ip.dispatchEvent(new W.Event('input',{bubbles:true}));
-  click([...D.querySelectorAll('#panels button')].find(b=>/Connect/.test(b.textContent)));
+  click([...D.querySelectorAll('#pfPage button')].find(b=>/Connect/.test(b.textContent))); setDone(W);
   slideText="John 3:16"; slideActive=true; await sleep(420);
   const air=D.getElementById('opAir');
   ok('ON AIR lights when a verse is live on program', air.classList.contains('live') && D.getElementById('opAirTxt').textContent==='ON AIR');

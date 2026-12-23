@@ -14,6 +14,7 @@
 //   - adding files: what is taken, what isn't; they count as used and go with Cloud sync;
 //   - an older version's library, and its copy in the cloud, lose nothing.
 const fs = require('fs'), path = require('path');
+const { done: setDone, clicks } = require('./_settings');
 const { JSDOM } = require('jsdom');
 const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 let pass = 0, fail = 0;
@@ -119,7 +120,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   T.toggle('props', 'o2', false); T.go('pa', 0); T.step(1); await sleep(30); ok('With the arrow keys as well', T.live().slide === 'a2' && has('props', 'o2'));
   T.go('pa', 2); await sleep(40); ok('One that shows a slide of its own doesn’t go round in circles; an announcement of it does go up', T.live().slide === 'a3' && T.live().ann && T.live().ann.up && T.live().ann.at === 'b2', JSON.stringify(T.live().ann && T.live().ann.at));
   T.clear('ann'); T.toggle('props', 'o2', false);
-  click(q('#shRun .seg button:last-child')); T.go('pa', 1); await sleep(40); ok('Clicks go to Preview: nothing runs yet', T.live().slide === 'a3' && !has('props', 'o2') && T.live().pend.slide === 'a2');
+  clicks(W, true); T.go('pa', 1); await sleep(40); ok('Clicks go to Preview: nothing runs yet', T.live().slide === 'a3' && !has('props', 'o2') && T.live().pend.slide === 'a2');
   click(tile('off')); await sleep(40); click(tile('m1')); await sleep(80);
   ok('A macro from its tile acts on air all the same, and what waits on Preview still waits', T.live().slide === 'a1' && T.live().pend && T.live().pend.slide === 'a2', JSON.stringify(T.live().pend && T.live().pend.slide));
   T.take(); await sleep(60); ok('Take: the slide, and its macro', T.live().slide === 'a2' && has('props', 'o2') && !T.live().pend); click(q('#shRun .seg button:first-child'));
@@ -179,8 +180,8 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   click(row('s1').querySelector('.pk')); await sleep(20); ok('Its name opens it below, without playing it', !A.list().length && $('shAuName').value === 'Pad'); go('s1'); await sleep(20); click(all('#shInsp .seg button').find(b => b.textContent === 'Repeat')); await sleep(10); ok('Repeat, chosen while it plays', on()[0].el.loop === true && T.doc().audio[0].end === 'loop');
   $('shAuFx').checked = true; $('shAuFx').dispatchEvent(new W.Event('change')); await sleep(10); ok('Made an effect: “Play the next” is no longer offered', T.doc().audio[0].fx === true && !all('#shInsp .seg button').some(b => b.textContent === 'Play the next')); T.clear('audio'); await sleep(200); T.set(DOC()); await sleep(10);
   // where it comes out
-  ok('The outputs are listed by name', [...$('shAuOut').options].map(o => o.text).join() === 'This computer\'s usual output,HDMI TV', [...$('shAuOut').options].map(o => o.text).join());
-  $('shAuOut').value = 'hdmi2'; $('shAuOut').dispatchEvent(new W.Event('change')); go('s1'); await sleep(20); ok('It comes out of the one chosen', on()[0].el.sink === 'hdmi2' && T.ui().auOut.label === 'HDMI TV'); T.clear('audio'); await sleep(200);
+  click($('shAuSet')); await sleep(20); ok('The outputs are listed by name', [...$('shAuOut').options].map(o => o.text).join() === 'This computer\'s usual output,HDMI TV', [...$('shAuOut').options].map(o => o.text).join());
+  $('shAuOut').value = 'hdmi2'; $('shAuOut').dispatchEvent(new W.Event('change')); setDone(W); go('s1'); await sleep(20); ok('It comes out of the one chosen', on()[0].el.sink === 'hdmi2' && T.ui().auOut.label === 'HDMI TV'); T.clear('audio'); await sleep(200);
   // deleting one that plays
   go('s1'); await sleep(20); { const r = row('s1'); r.dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await sleep(10); click(all('.ctx-it').find(b => /Delete sound/.test(b.textContent))); await sleep(260); } ok('Deleted while it plays: it stops, and Undo brings it back', !A.list().length && T.doc().audio.length === 3 && (T.undo(), T.doc().audio.length === 4 && T.doc().audio[0].id === 's1'));
   // adding
@@ -211,7 +212,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
 
   // ---- when it can't ----
   ({ W, D } = page({ insp: 'audio', auOut: { id: 'gone', label: 'Old speaker' } })); T = W.ltShows; await sleep(500);
-  ok('An output that has gone is still named', /Old speaker \(not connected\)/.test($('shAuOut').textContent), $('shAuOut').textContent); click(q('[data-au="s1"] .go')); await sleep(40); ok('... and the sound comes out of the usual one, saying so', !T.audio.list()[0].el.paused && /“Old speaker” isn.t connected/.test(toast()), toast());
+  click($('shAuSet')); await sleep(20); ok('An output that has gone is still named', /Old speaker \(not connected\)/.test($('shAuOut').textContent), $('shAuOut').textContent); setDone(W); click(q('[data-au="s1"] .go')); await sleep(40); ok('... and the sound comes out of the usual one, saying so', !T.audio.list()[0].el.paused && /“Old speaker” isn.t connected/.test(toast()), toast());
   ({ W, D } = page({ insp: 'audio' }, null, { refuse: true })); T = W.ltShows; await sleep(500); click(q('[data-au="s1"] .go')); await sleep(40); ok('Held back by the browser: says what to do', !T.audio.list().length && /Click anywhere/.test(toast()), toast());
   click(q('[data-au="s4"] .go')); await sleep(20); ok('Not here yet: says so', /isn.t on this computer yet/.test(toast()), toast());
   ({ W, D } = page({ insp: 'audio' }, null, { broken: true })); T = W.ltShows; await sleep(500); got = await T.audio.add([{ name: 'bad.mp3', type: '' }]); ok('A file that can’t be read isn’t added', !got.length && T.doc().audio.length === 4 && /couldn.t be read as a sound/.test(toast()), toast());

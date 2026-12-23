@@ -7,6 +7,7 @@
 // in the program as well" — and the Program monitor has to obey the binding while the
 // BUILDER preview deliberately does not (or a bound element could never be positioned).
 const { JSDOM } = require('jsdom');
+const { settings, done: setDone } = require('./_settings');
 const path = require('path');
 const html = require('fs').readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 const { painted } = require('./_onair');
@@ -131,10 +132,10 @@ const pvText = () => { const root = D.getElementById('pv-scaler'); if (!root) re
   }
 
   /* ---- connect: the dropdown fills itself from ProPresenter ---- */
-  const ip = D.querySelector('input[placeholder="192.168.1.100"]');
+  settings(W, 'pp'); const ip = D.querySelector('input[placeholder="192.168.1.100"]');
   ok('the ProPresenter IP field is there', !!ip);
   ip.value = '127.0.0.1'; ip.dispatchEvent(new W.Event('input', { bubbles: true }));
-  click([...D.querySelectorAll('button')].find(b => /Connect \/ reconnect/i.test(b.textContent)));
+  click([...D.querySelectorAll('button')].find(b => /Connect \/ reconnect/i.test(b.textContent))); setDone(W);
   await sleep(900);
 
   {

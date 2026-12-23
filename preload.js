@@ -48,7 +48,7 @@ contextBridge.exposeInMainWorld("ltDesktop", {
   },
 
   // DeckLink fill + key. Present only in the desktop app — lt.html feature-detects
-  // this, so the same file still runs in a plain browser and in OBS. id: the screen a card sends; none is the Setup tab's.
+  // this, so the same file still runs in a plain browser and in OBS. id: the screen a card sends; none is the one on the OBS and output page of Settings.
   sdi: {
     status:  () => ipcRenderer.invoke("sdi:status"),
     modes:   () => ipcRenderer.invoke("sdi:modes"),

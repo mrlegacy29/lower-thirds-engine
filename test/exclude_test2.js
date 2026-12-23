@@ -1,4 +1,5 @@
 const {JSDOM}=require('jsdom');
+const { settings, done: setDone } = require('./_settings');
 const html=require('fs').readFileSync(require('path').join(__dirname,'..','lt.html'),'utf8');
 const errors=[];
 let slideText="", slideActive=true, layersObj=null;
@@ -30,8 +31,8 @@ const selType=(ty)=>{ const row=[...D.querySelectorAll('.elrow')].find(r=>r.quer
 (async()=>{
   await sleep(300);
   const out=[];
-  const ip=D.querySelector('input[placeholder="192.168.1.100"]'); ip.value='127.0.0.1'; ip.dispatchEvent(new W.Event('input',{bubbles:true}));
-  click([...D.querySelectorAll('.secbody button')].find(b=>/Connect/.test(b.textContent)));
+  settings(W,'pp'); const ip=D.querySelector('input[placeholder="192.168.1.100"]'); ip.value='127.0.0.1'; ip.dispatchEvent(new W.Event('input',{bubbles:true}));
+  click([...D.querySelectorAll('.secbody button')].find(b=>/Connect/.test(b.textContent))); setDone(W);
 
   slideText="John 3:16\nFor God so loved the world."; slideActive=true; await sleep(400);
   out.push(['live verse shows on program', /John 3:16/.test(scriptureRef()) && !scriptureHidden()]);

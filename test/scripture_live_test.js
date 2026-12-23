@@ -15,6 +15,7 @@
 //     one cut off part-way still holds what is on air.
 // The console's Program and the OBS output page both run the same poller; both are checked.
 const { JSDOM } = require('jsdom');
+const { settings } = require('./_settings');
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 const { painted } = require('./_onair');
@@ -157,14 +158,14 @@ function boot(opts) {
       ok('cleared in ProPresenter, which then answers ' + name + ': the verse comes down on Program and in OBS', was && !shows(con, '#pg-scaler', /Verily/) && !shows(out, '#out-scaler', /Verily/));
       ok('...ProPresenter still reads as connected, and the list stays', /connected/.test(why().pp) && why().why === '' && chips(out, '#out-scaler').length > 0);
     }
-    // Setup's "Layers on": names, never ProPresenter's raw answer (it was one long word that
+    // "Layers on" in Settings, ProPresenter: names, never ProPresenter's raw answer (it was one long word that
     // pushed the whole panel sideways). The answer itself is in the row's tooltip.
     {
       const row = () => { const b = con.D.getElementById('stLayRaw'); return b ? b.textContent : null; };
-      const tab = [...con.D.querySelectorAll('.stab')].find(t => /Setup/.test(t.textContent)); if (tab) tab.click(); await sleep(150);
+      settings(con.W, 'pp'); await sleep(150);
       const off = row(); await up('John 3:5 (KJ21)\r5Jesus answered, Verily, verily.');
       const tip = con.D.getElementById('stLayRaw').parentNode; const say = tip.title + ' ' + JSON.stringify(Object.assign({}, tip.dataset));
-      ok('Setup names the layers that are on: None after a clear, Slide with a verse up', off === 'None' && row() === 'Slide');
+      ok('Settings names the layers that are on: None after a clear, Slide with a verse up', off === 'None' && row() === 'Slide');
       ok('...the full answer is in its tooltip, spaced so it wraps', /slide: true, announcements: false/.test(say) && !/[{}]"?video/.test(say));
     }
     // contradicted by the slide layer (still ON): one odd answer never takes a verse down, a lasting one does

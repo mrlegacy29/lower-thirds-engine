@@ -547,7 +547,7 @@ ipcMain.handle("sdi:start",   async (_e, opts) => {
   try {
     // ?via=sdi: the relay counts this renderer as the SDI output, not as OBS (see /status)
     // &screen=: the Shows screen it shows (its own look), when one was chosen
-    // Each screen that goes out by a card is an output of its own (id); without one it is the Setup tab's.
+    // Each screen that goes out by a card is an output of its own (id); without one it is the one on the OBS and output page of Settings.
     const scr = opts && typeof opts.screen === "string" && /^[a-z0-9_-]{1,40}$/i.test(opts.screen) ? opts.screen : "";
     const o = Object.assign({}, opts, { id: scr || "main", url: "http://localhost:" + PORT + "/output?via=sdi" + (scr && scr !== "main" ? "&screen=" + scr : "") });
     return await sdi.start(o);

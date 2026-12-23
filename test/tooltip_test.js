@@ -11,11 +11,12 @@
 // while it is up, so the browser draws no second one, and put back when the pointer leaves.
 // The OBS output page loads none of it.
 //
-// This walks every kind of layer through the inspector's All tab, the Looks & media and
-// Setup tabs with every section open, the Add a layer menu, the right-click menu and each of
+// This walks every kind of layer through the inspector's All tab, the Looks & media tab with
+// every section open, every page of Settings, the Add a layer menu, the right-click menu and each of
 // its submenus, and the operator views.
 const { JSDOM } = require('jsdom');
 const path = require('path');
+const { settings, done: setDone } = require('./_settings');
 const html = require('fs').readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 
 let pass = 0, fail = 0;
@@ -91,14 +92,15 @@ const clickText = (sel, re) => { const b = [...D.querySelectorAll(sel)].find(x =
   ok('every kind of layer: each control has a tip (' + TYPES.length + ' kinds)', missing.size === 0,
     [...missing].slice(0, 8).map(([k, w]) => k + ' @' + w).join(' | '));
 
-  /* ---- the other side tabs, every section open */
+  /* ---- the other side tab, every section open, then every page of Settings */
   const before = missing.size;
-  for (const t of [/^Looks & media/, /^Setup$/]) {
-    clickText('button,[role=tab]', t); openAll(); await settle(); openAll(); await settle();
-    note(String(t), untipped());
-  }
+  clickText('button,[role=tab]', /^Looks & media/); openAll(); await settle(); openAll(); await settle();
+  note('Looks & media', untipped());
+  settings(W, 'general'); const pages = [...D.querySelectorAll('#pfNav [data-page]')].map(b => b.dataset.page);
+  for (const p of pages) { settings(W, p); openAll(); await settle(); note('Settings, ' + p, untipped()); }
+  setDone(W);
   clickText('button,[role=tab]', /^Layers/); await settle();
-  ok('Looks & media and Setup: each control has a tip', missing.size === before, [...missing].slice(before, before + 8).map(([k]) => k).join(' | '));
+  ok('Looks & media and the ' + pages.length + ' pages of Settings: each control has a tip', pages.length > 15 && missing.size === before, [...missing].slice(before, before + 8).map(([k]) => k).join(' | '));
 
   /* ---- Add a layer */
   const b2 = missing.size;

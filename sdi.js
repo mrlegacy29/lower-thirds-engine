@@ -126,7 +126,7 @@ async function listDevices() {
 /* ------------------------------------------------------------------ outputs
    One per card (or per pair of connectors of a card with several): each has its own hidden
    page, its own look (the screen it was started for), its own video mode, and starts, stops
-   and fails by itself. "main" is the one of the Setup tab: the stream's look.
+   and fails by itself. "main" is the one on the OBS and output page of Settings: the stream's look.
    how: "key"  fill on one connector, key on the other, for a switcher
         "over" the graphic put over the picture that comes into the card (its internal keyer)
         "fill" the whole picture on one connector, no key: a side screen, a monitor, a recorder */
@@ -486,7 +486,7 @@ return { id: outId, start, stop, setLevel, rampUp, rampDown, testPattern, health
          has: (dev) => (running && state.device === dev) || startingOn === dev };
 }
 
-/* The Setup tab's output, as it always was, with every output beside it (outs: id -> the same). */
+/* The output of the OBS and output page of Settings, as it always was, with every output beside it (outs: id -> the same). */
 function status() {
   const a = available(), all = {};
   outs.forEach((o, id) => { all[id] = o.one(); });
