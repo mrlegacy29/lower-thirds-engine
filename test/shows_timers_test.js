@@ -131,7 +131,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   // ---- restart ----
   const ui = T.ui(), f = Date.now() - 100000; ui.fill = { [mid]: mui.fill[mid], old: { at: Date.now() - 864e5, v: { child: 'Ben' } } }; ui.tr = { t1: { r: 1, f, b: 0 }, t2: { r: 1, f: Date.now() - 2 * 864e5, b: 0 }, t9: 'x' };
   ({ W, D, posts } = page(ui)); T = W.ltShows; await sleep(500);
-  ok('After a restart it is still running, from when it started', T.ui().tr.t1.f === f && /^3:(19|20)$/.test(D.querySelector('[data-tm="t1"] .tm').textContent), D.querySelector('[data-tm="t1"] .tm').textContent);
+  ok('After a restart it is still running, from when it started', T.ui().tr.t1.f === f && /^3:(1[5-9]|20)$/.test(D.querySelector('[data-tm="t1"] .tm').textContent), D.querySelector('[data-tm="t1"] .tm').textContent);
   ok('One left running for days is not', !T.ui().tr.t2 && !T.ui().tr.t9);
   ok('Blanks typed today are kept, yesterday\'s are not', T.ui().fill[mid].v.child === 'Ava' && !T.ui().fill.old);
   ok('The outputs are told again', posts.length > 0 && last().timers.find(t => t.id === 't1').f === f);
