@@ -62,7 +62,7 @@ let pass=0,fail=0; const ok=(n,c)=>{console.log((c?'PASS':'**FAIL**')+'  '+n);c?
       if(i){ i.value='Test Look'; i.dispatchEvent(new W.Event('input',{bubbles:true})); }
       const okb=ask.querySelector('[data-ask="ok"]'); if(okb)click(okb); }
   }
-  await sleep(30);
+  for(let i=0;i<60&&!D.querySelector('#lkShelf .sh-look');i++) await sleep(50);      // Builder's row of looks is drawn a moment after a save
   await looksTab();
   ok('saved look appears as a tile in Shows', !!tileByName('Test Look'));
 
@@ -96,7 +96,8 @@ let pass=0,fail=0; const ok=(n,c)=>{console.log((c?'PASS':'**FAIL**')+'  '+n);c?
     click(tileByName('Blank / Clear')); await sleep(150);
     ok('one tap puts a look on air', W.localStorage.getItem('pplt.program.v2')!==p&&tileByName('Blank / Clear').classList.contains('live')&&!tileByName('Test Look').classList.contains('live'));
     click(tileByName('Test Look')); await sleep(150);
-    ok('...and the next tap puts the next one up', tileByName('Test Look').classList.contains('live')&&D.querySelectorAll('.sh-look.live').length===1); }
+    ok('...and the next tap puts the next one up', tileByName('Test Look').classList.contains('live')&&D.querySelectorAll('#shLooks .sh-look.live').length===1);      // (Builder's own row of looks marks the same one, once it has been drawn)
+    ok('...in Builder\'s row of looks too, if it is there', [...D.querySelectorAll('#lkShelf .sh-look')].every(b=>b.classList.contains('live')===(b.querySelector('.nm').textContent==='Test Look'))); }
   await clickTo(/^Preview$/); click(tileByName('Blank / Clear')); await sleep(20);
 
   /* ---- ON AIR status reflects the live PROGRAM slide (real PP feed) ---- */

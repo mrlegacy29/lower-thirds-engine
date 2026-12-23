@@ -535,7 +535,7 @@ very first setup, on Windows. They are done. Don't follow them.
   that can't encode fast enough writes a picture early until it has caught up, up to two seconds, then skips. The Record box says so from
   one second on. `cast_test` measures pictures against sound only while it keeps up, within 0.15 s, on every machine.
   Tests: `new_look_test` (contrast too: a new color has to pass it), `shows_outputs_test`, `shows_consoles_test`, `cast_test`.
-- **1.79.0: small laptops, and plainer words in Builder.** Below 1400 px the inspector's tabs and the clear keys use the font's narrower
+- **1.79.0: small laptops, and plainer words in Builder.** (1.75.0 to 1.78.0 were never out on their own: they are in it.) Below 1400 px the inspector's tabs and the clear keys use the font's narrower
   cut (two rows of tabs, no name cut off). An empty Preview says what fills it (`.pvempty`, Builder only; shown by CSS while no layer in
   `#pv-scaler` is visible, so nothing has to switch it). A layer's groups are "Position and size", "Coming in and going out" and "Motion
   while it is up": the inspector's tabs sort groups by the start of these headings (the `/^(Animation|Coming in|Motion)/` line), so a
