@@ -541,6 +541,11 @@ very first setup, on Windows. They are done. Don't follow them.
   while it is up": the inspector's tabs sort groups by the start of these headings (the `/^(Animation|Coming in|Motion)/` line), so a
   renamed heading has to be added there. Pictures in a picker (`.sh-tp`) fill their tile through container units. On a window under 880 px high
   Builder's row of looks is a small picture with the name beside it (`--lk` goes by the picture's width, not the tile's).
+- **1.80.0: scriptures into a playlist from a box at its foot** (`shQs`, `shQsRender`; test `shows_quick_scripture_test`). `bibMany` reads
+  several references, `bibNotes` finds the ones in pasted notes; both use `bibParse`, so what counts as a reference is decided in one
+  place. `shKeepOf` puts a passage in the library, or gives the one that is there already. Words are always shown before they are added.
+  Escape is handled in Shows' own key listener (it comes first), through `shQsEsc`. `pourFile` (mediabin.js) sends a file, or nothing
+  when the browser has closed the request already: `pipeline` throws then.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

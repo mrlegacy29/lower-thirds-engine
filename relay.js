@@ -23,8 +23,7 @@ const fs   = require("fs");
 const path = require("path");
 const os   = require("os");
 const url  = require("url");
-const { pipeline } = require("stream");
-const { createMediaBin, findFfmpeg } = require("./mediabin");
+const { createMediaBin, findFfmpeg, pourFile } = require("./mediabin");
 const { createCast } = require("./cast");
 const { createNdi, createNdiIn } = require("./ndi");
 
@@ -2122,11 +2121,11 @@ function createServer(htmlFile, opts) {
           // pipeline, not pipe: when the player cancels (a seek, a Take that swaps or drops
           // the video) pipe() leaves the file open for the life of the app, and enough of
           // those and nothing can be opened at all, the console's own page included.
-          return pipeline(fs.createReadStream(fp, { start, end }), res, () => {});
+          return pourFile(fp, { start, end }, res);
         }
         headers["Content-Length"] = st.size;
         res.writeHead(200, headers);
-        pipeline(fs.createReadStream(fp), res, () => {});
+        pourFile(fp, undefined, res);
       });
       return;
     }

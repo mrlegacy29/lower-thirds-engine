@@ -623,6 +623,18 @@ files on the tab (MP3, M4A, WAV, AAC, OGG, FLAC).
 - The sound comes from this computer, not from the OBS page. To have it on the stream, OBS needs to
   pick up this computer's sound (Desktop Audio).
 
+**Scriptures into a playlist, fast.** At the foot of every playlist is a box: type `John 3:16` and press **Enter**. It is
+in the playlist, and the box is ready for the next one. Nothing goes on air.
+
+- Several at once: `jn 3 16; ps 23; rom 5:8`. One that can't be read stays in the box, and it says why.
+- You don't know the reference? Type some of the words (`so loved the world`), choose with ↑ and ↓, and press Enter.
+- Paste somebody's notes: every reference in them is found. One Enter adds them all.
+- The button beside the box changes the Bible, puts a second one under it, and says how many verses go on a slide.
+- To put one after a certain item, right-click that item: **Add a scripture after it…**. A placeholder has
+  **Fill with a scripture…**.
+- **Ctrl/⌘+Shift+B** goes to the box from anywhere. In the Bible window, Ctrl/⌘+Enter adds what you looked up, and every
+  verse that a search found has an **Add** button.
+
 **The Bible** (**Bible** in the toolbar, or Ctrl/⌘+B) opens over the slides. No internet is needed, except
 for the ones marked "online" (below).
 
@@ -689,6 +701,7 @@ keys keep going through the playlist.
 | F4, F6, F7 | Take down the props, the messages, the announcement (a key you have given to another clear in Setup stays with that one). All of these work while you type |
 | Ctrl/⌘+F | Find a presentation |
 | Ctrl/⌘+B | The Bible: type a reference or some of the words |
+| Ctrl/⌘+Shift+B | A scripture into the playlist: type it and press Enter |
 | Ctrl/⌘+Z | Undo a change to the library (never what is on air) |
 
 Shows and ProPresenter share the screen: whichever moved last is on air. A message, a prop

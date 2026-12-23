@@ -599,7 +599,17 @@ async function partD() {
   server.close();
 }
 
+/* ---------- a file somebody has stopped waiting for ---------- */
+async function partGone() {
+  const { pourFile } = require('../mediabin.js'), { PassThrough } = require('stream'); let threw = '';
+  const gone = new PassThrough(); gone.destroy(); await new Promise(r => setTimeout(r, 10)); try { pourFile(__filename, undefined, gone); } catch (e) { threw = e.code || e.message; }
+  const over = new PassThrough(); over.end(); try { pourFile(__filename, { start: 0, end: 9 }, over); } catch (e) { threw = threw || e.code || e.message; }
+  ok('a request that was closed before its file was looked up is left alone', !threw, threw);
+  const here = new PassThrough(), got = []; here.on('data', d => got.push(d)); const done = new Promise(r => here.on('end', r)); pourFile(__filename, { start: 0, end: 9 }, here); await done; ok('...and one that is there gets the part it asked for', Buffer.concat(got).length === 10);
+}
+
 (async () => {
+  try { await partGone(); } catch (e) { ok('the closed request part ran', false, e.stack); }
   try { await partA(); } catch (e) { ok('part A ran', false, e.stack); }
   try { partB(); } catch (e) { ok('part B ran', false, e.stack); }
   try { await partC(); } catch (e) { ok('part C ran', false, e.stack); }

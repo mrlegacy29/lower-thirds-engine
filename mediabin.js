@@ -86,6 +86,10 @@ const zlib   = require("zlib");
 const url    = require("url");
 const { pipeline } = require("stream");
 
+// a file, or a part of it, as the answer. The browser may have given up on it (a video swapped at once)
+// before the file was looked up: then there is nobody to send it to, and pipeline would throw
+const pourFile = (fp, part, res) => { if (res.destroyed || res.writableEnded) return; pipeline(fs.createReadStream(fp, part), res, () => {}); };
+
 const NAME = /^([0-9a-f]{64})\.([a-z0-9]{2,5})$/;
 const TYPES = {
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
@@ -329,12 +333,12 @@ function createMediaBin(opts) {
         if (req.method === "HEAD") return res.end();
         // pipeline, not pipe: a cancelled request (a seek, a video swapped by a Take, a
         // stopped download) otherwise leaves the file open for the life of the app
-        return pipeline(fs.createReadStream(fp, { start, end }), res, () => {});
+        return pourFile(fp, { start, end }, res);
       }
       headers["Content-Length"] = st.size;
       res.writeHead(200, headers);
       if (req.method === "HEAD") return res.end();
-      pipeline(fs.createReadStream(fp), res, () => {});
+      pourFile(fp, undefined, res);
     });
   }
 
@@ -1130,4 +1134,4 @@ function createMediaBin(opts) {
   return { handle, dir, list, intake, pull, push, makeZip, ppStart, ppCheck, webStart, webCheck, watchList, watchPost, dirsAt, textAt, streamsPost, streamSays, close, PART, ffmpeg };
 }
 
-module.exports = { createMediaBin, defaultDir, partsFor, safeName, findFfmpeg, PART, TYPES, PP_KEEP };
+module.exports = { createMediaBin, defaultDir, partsFor, safeName, findFfmpeg, pourFile, PART, TYPES, PP_KEEP };
