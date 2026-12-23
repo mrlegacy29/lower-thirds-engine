@@ -18,7 +18,18 @@ typedef struct { int xres, yres; uint32_t fourcc; int rate_n, rate_d; float aspe
 typedef struct { int rate, channels, samples; int64_t timecode; int level; int16_t* data; } audio_t;
 typedef struct { bool program, preview; } tally_t;
 typedef struct { char name[256]; } one_t;
-static void say(const char* s) { const char* f = getenv("FAKE_NDI_LOG"); FILE* h = f ? fopen(f, "ab") : NULL; if (h) { fputs(s, h); fputs("\n", h); fclose(h); } }
+/* several threads write at once (each source has its own): one at a time, a line whole, or Windows loses some */
+#ifdef _WIN32
+static SRWLOCK one_say = SRWLOCK_INIT;
+#define SAY_ON AcquireSRWLockExclusive(&one_say)
+#define SAY_OFF ReleaseSRWLockExclusive(&one_say)
+#else
+#include <pthread.h>
+static pthread_mutex_t one_say = PTHREAD_MUTEX_INITIALIZER;
+#define SAY_ON pthread_mutex_lock(&one_say)
+#define SAY_OFF pthread_mutex_unlock(&one_say)
+#endif
+static void say(const char* s) { const char* f = getenv("FAKE_NDI_LOG"); if (!f) return; SAY_ON; FILE* h = fopen(f, "ab"); if (h) { fputs(s, h); fputs("\n", h); fclose(h); } SAY_OFF; }
 static void seen(int* n, int* air) { const char* f = getenv("FAKE_NDI_SEEN"); FILE* h = f ? fopen(f, "rb") : NULL; *n = 1; *air = 0; if (h) { if (fscanf(h, "%d %d", n, air) < 1) *n = 1; fclose(h); } }
 static uint32_t at(const video_t* v, int x, int y) { const uint8_t* p = v->data + (size_t)y * v->stride + (size_t)x * 4; return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3]; }
 OUT bool NDIlib_initialize(void) { return getenv("FAKE_NDI_OLD") == NULL; }
