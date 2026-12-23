@@ -4,7 +4,7 @@
 //   - the gear, Ctrl/Cmd+comma and the pills open it; Done and Escape close it; nothing opens before signing in;
 //   - every page draws; every line of its search finds what it says, on the page it says;
 //   - it comes back where it was left; the standalone link's row is never lost with it;
-//   - what the app opens in; the sample library only where there is one; opening with the computer only in the app;
+//   - what the app opens in; the samples; opening with the computer only in the app;
 //   - Toolbar and tabs: hide, show, move by keys and by dragging, More, names, icons, Back to standard;
 //     what matters stays; nothing is kept on this computer until something is changed;
 //   - Builder: two tabs, its samples put away, the extra buttons work before Shows was ever opened;
@@ -50,7 +50,7 @@ const page = (S) => (S.D.querySelector('#pfNav .on[data-page]') || { dataset: {}
   { settings(W, 'obs'); ok('The standalone link is on the OBS page', !!D.querySelector('#pfPage .topbar')); key('Escape'); await sleep(20); ok('...and never lost with the window', D.querySelectorAll('.topbar').length === 1 && !!D.querySelector('.main > .topbar')); settings(W, 'obs'); ok('...the next time too', !!D.querySelector('#pfPage .topbar')); done(W); }
 
   /* ---- General ---- */
-  { const s = settings(W, 'general').querySelector('[data-set="start"] select'); s.value = 'builder'; s.dispatchEvent(new W.Event('change', { bubbles: true })); ok('What the app opens in is kept', JSON.parse(A.store('pplt.start.v1')) === 'builder'); ok('No sample library here: no row for it', !D.querySelector('[data-set="smp"]')); }
+  { const s = settings(W, 'general').querySelector('[data-set="start"] select'); s.value = 'builder'; s.dispatchEvent(new W.Event('change', { bubbles: true })); ok('What the app opens in is kept', JSON.parse(A.store('pplt.start.v1')) === 'builder'); const row = D.querySelector('[data-set="smp"]'); ok('The samples have a row, with what it does', !!row && /Add samples/.test(row.querySelector('button').textContent) && /Nothing goes on air/.test(row.textContent), row && row.textContent); }
   { await sleep(20); const c = D.querySelector('[data-set="login"] input'); ok('In the app: open it with the computer', !!c && !c.checked && !c.disabled); c.checked = true; c.dispatchEvent(new W.Event('change', { bubbles: true })); await sleep(20); ok('...asked of the app itself', J(A.login) === '[true]' && c.checked); done(W); }
 
   /* ---- Toolbar and tabs ---- */
@@ -82,7 +82,6 @@ const page = (S) => (S.D.querySelector('#pfNav .on[data-page]') || { dataset: {}
   /* ---- before signing in, and other apps ---- */
   { const G = await boot({ gate: true }); if (G.D.querySelector('.lt-gate')) { G.click(G.$('btnSet')); G.key(',', { metaKey: true, code: 'Comma' }, G.D.body); ok('Nothing opens before signing in', !G.$('setBox')); } else ok('Nothing opens before signing in', false, 'no sign-in screen came up'); G.close(); }
   { const O = await boot({ app: 'old' }); settings(O.W, 'general'); ok('An app from before has no "open with the computer"', !O.D.querySelector('[data-set="login"]')); O.close(); const P = await boot({ app: 'source' }); settings(P.W, 'general'); await sleep(20); ok('Started from its code: it says why it can\u2019t', P.D.querySelector('[data-set="login"] input').disabled && /Only the installed app/.test(P.D.querySelector('[data-set="login"]').textContent)); P.close(); }
-  { const at = '  window.ltShows={', L = await boot({ html: html.replace(at, '  var smpOn=false; function shSmpHas(){ return smpOn; } function shSmpAdd(){ smpOn=true; return Promise.resolve(); } function shSmpDrop(){ smpOn=false; }\n' + at) }), row = () => L.D.querySelector('[data-set="smp"]'); if (/function shSmpHas/.test(html)) { settings(L.W, 'general'); ok('The sample library has its row', !!row()); } else { settings(L.W, 'general'); ok('With a sample library there is a row for it', !!row() && /Add it/.test(row().textContent)); L.click(row().querySelector('button')); await sleep(20); ok('...Add it, then Take it out', /Take it out/.test(row().textContent)); } L.close(); }
   ok('No errors on any of these pages', !errors.length, errors.slice(0, 4));
   console.log('SETTINGS-WINDOW RESULT  pass=' + pass + '  fail=' + fail); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('**FAIL**  the suite stopped: ' + (e && e.stack || e)); process.exit(1); });
