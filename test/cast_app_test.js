@@ -11,6 +11,7 @@
 //     as NDI again;
 //   - slides as pictures come out whole on a computer that draws only two pictures a second (GitHub's Macs have no graphics card);
 //   - a hidden window is as large as asked, on a monitor that is smaller (GitHub's Windows computers have one of 1024 x 768);
+//   - the Shows library is written to its file, and loaded from it when the window's own storage is empty;
 //   - the hidden windows are gone afterwards, and none of them was counted as an output.
 const fs = require('fs'), path = require('path'), os = require('os'), ROOT = path.join(__dirname, '..');
 
@@ -30,6 +31,7 @@ function outside() {
       const f = path.join(T, 'rec', R.stop.last || 'x'), t = String(run('-i', f).stderr), px = run('-i', f, '-vf', 'scale=2:2,format=gray', '-f', 'rawvideo', '-').stdout, au = run('-i', f, '-ac', '1', '-ar', '48000', '-f', 's16le', '-').stdout; let v = -1, a = -1, top = 0; for (let i = 0; i < px.length / 4; i++) if (px[i * 4] > 200) { v = i / 30; break; } for (let i = 0; i < au.length / 2; i++) { const x = Math.abs(au.readInt16LE(i * 2)); if (a < 0 && x > 2000) a = i / 48000; if (x > top) top = x; }
       ok('The recording: a film with the right size, picture and sound', /h264/.test(t) && /1280x720/.test(t) && /Audio: aac/.test(t) && px.length / 4 > 100, t.slice(-600)); ok('The slide, then the white picture', px[4 * 20] < 60 && v > 1, [v, px[4 * 20]]); ok('The tone is in it', a > 1, [a, top, R.run]); ok('...as loud as it was played: half', Math.abs(top / 32767 - .25) < .06, top / 32767); ok('The picture and the tone begin together', v > 0 && a > 0 && Math.abs(v - a) < .5, [v, a]); ok('Nothing was skipped', R.run.lost < 1, R.run);
       ok('A hidden window is as large as asked, whatever the monitor', R.large === '3840x2160@1', R.large);
+      ok('The Shows library has a file of its own, and comes from there', R.lib && R.lib.was === 'Trial: 1/2' && R.lib.back === R.lib.was, R.lib);
       ok('The hidden window wasn\'t counted as an output', R.run.clients === 0, R.run); ok('...and is gone afterwards', R.gone === 0 && R.gone2 === 0, [R.gone, R.gone2]);
       const im = R.pics.files.map(x => run('-i', path.join(R.pics.dir, x), '-f', 'rawvideo', '-pix_fmt', 'rgba', '-').stdout), N = 1280 * 720 * 4; ok('Slides as pictures: a file for each, the right size', R.pics.files.join() === '01 Verse.png,02 Verse.png,03 Verse.png' && im.every(b => b.length === N), [R.pics, im.map(b => b.length)]);
       const lit = (b) => { let n = 0; for (let i = 0; i < b.length; i += 4) if (b[i] > 180) n++; return n; }; ok('...the words on them, the background too', lit(im[0]) > 300 && lit(im[0]) < N / 8 && lit(im[1]) > N / 5, im.map(lit)); let clear = 0; for (let i = 3; i < N; i += 4) if (im[2][i] === 0) clear++; ok('...and see-through where asked', clear > N / 8 && im[2][3] === 0 && im[0][3] === 255, clear);
@@ -67,6 +69,8 @@ function app() {
       const cam = 'STUDIO (GREEN 1280x720)', src = 'input:ndi:' + require('../ndi').inId(cam); fs.writeFileSync(path.join(T, 'net.txt'), cam + '\n'); await js('ltShows.audio.list().forEach(u=>u.el.pause())'); await js(`(()=>{ const d=ltShows.doc(); d.med=[{id:"${src}",key:50,keyC:"#01b240",snd:"on"}]; ltShows.set(d); ltShows.clear("slide"); ltShows.bg({src:"${src}",type:"input",name:"Studio",fit:"contain"}); return 1; })()`);
       await srv.ndi.control({ do: 'set', screen: 'room', set: { on: true } }); await wait('ltShows.ni.heard().some(x=>x.near&&x.vol>.99)'); await nap(1200); r = await c.control({ do: 'rec', on: true }); if (!r.ok) throw new Error(r.error); await nap(4200); say('in', { heard: await js('ltShows.ni.heard().map(x=>[x.k,x.near,x.vol])'), lost: c.info().lost }); r = await c.control({ do: 'rec', on: false }); say('instop', r.rec); await srv.ndi.control({ do: 'set', screen: 'room', set: { on: false } }); await js('ltShows.clear("all")'); await nap(2600); }
     { const f = await view.frames({ url: base + '/output?via=still', w: 3840, h: 2160, fps: 30 }, () => {}); say('large', await f.run('innerWidth+"x"+innerHeight+"@"+devicePixelRatio')); f.close(); }
+    // the library is in its own file as well, and there when the storage of the window is empty
+    { const F = path.join(T, 'library', 'library.json'), up = () => { try { return JSON.parse(fs.readFileSync(F, 'utf8')).doc.pres.map(p => p.name).join(); } catch (e) { return ''; } }; for (let i = 0; i < 100 && !up(); i++) await nap(100); const was = up(); await js('(localStorage.removeItem("pplt.shows.v1"),1)'); await w.loadURL(base + '/'); await wait('!!window.ltShows&&!!ltShows.ca.st()'); say('lib', { was, back: await js('ltShows.doc().pres.map(p=>p.name).join()') }); }
     say('end', true); await srv.cast.close(); app.exit(0);
   }).catch(bad);
 }

@@ -1111,6 +1111,67 @@ function oscRead(b, out, deep) {
   if (b[0] !== 47 || b.length > 4096) return out; let i = 0; const str = () => { let e = b.indexOf(0, i); if (e < 0) e = b.length; const s = b.toString("utf8", i, e); i = (e + 4) & ~3; return s; }, m = [str().slice(0, 300)], tags = b[i] === 44 ? str().slice(1, 17) : "";
   for (const t of tags) { const n = { i: 4, f: 4, h: 8, d: 8 }[t] || 0; if (i + n > b.length) break; if (t === "i") m.push(b.readInt32BE(i)); else if (t === "f") m.push(Math.round(b.readFloatBE(i) * 1000) / 1000); else if (t === "h") m.push(Number(b.readBigInt64BE(i))); else if (t === "d") m.push(b.readDoubleBE(i)); else if (t === "s" || t === "S") { m.push(str().slice(0, 300)); continue; } else if (t === "T" || t === "F") m.push(t === "T"); else break; i += n; }
   out.push(m); return out; }
+/* THE SHOWS LIBRARY ON THE DISK, and earlier copies of it. The app's own window hands it in each time it is saved
+   (POST /library, the text as it is, with ?n=, a number that only goes up) and reads it when it starts: the storage
+   inside the app holds about 5 MB, a church's library can be more. It is never half written: a new file takes the
+   old one's place when it is whole. Before that, what was there is put aside if the last copy is half an hour old:
+   so a copy is how the library was before the changes that came after it. Kept are all copies of two days, then one
+   a day for a month, then one a month for a year, and those kept by hand. They are plain files (JSON, gzip) in "Earlier copies". */
+const zlib = require("zlib");
+function createLibrary(o) {
+  const F = path.join(o.dir, "library.json"), C = path.join(o.dir, "Earlier copies"), now = o.now || Date.now, every = o.every || 18e5, fsp = fs.promises, DAY = 864e5;
+  const head = (t) => { const m = /^\{"n":(\d+),"at":(\d+),"p":(\d+),"l":(\d+),"doc":/.exec(t.slice(0, 120)); return m ? { n: +m[1], at: +m[2], p: +m[3], l: +m[4], len: m[0].length } : null; };
+  const whole = (t) => { if (!t || !head(t)) return false; try { const d = JSON.parse(t).doc; return !!d && typeof d === "object" && !Array.isArray(d); } catch (e) { return false; } };
+  const nameOf = (h, why) => [h.at, h.p, h.l].join("-") + (why ? "-" + why : "") + ".json.gz", parse = (f) => { const m = /^(\d{12,14})-(\d+)-(\d+)(?:-([a-z]{2,12}))?\.json\.gz$/.exec(f); return m ? { id: f, at: +m[1], p: +m[2], l: +m[3], why: m[4] || "" } : null; };
+  let q = Promise.resolve(); const one = (f) => { const p = q.then(f); q = p.catch(() => {}); return p; };
+  const read = () => fsp.readFile(F, "utf8").catch(() => "");
+  const top = async () => { let h = null; try { h = await fsp.open(F, "r"); const b = Buffer.alloc(120), k = await h.read(b, 0, 120, 0); return head(b.toString("latin1", 0, k.bytesRead)); } catch (e) { return null; } finally { if (h) await h.close().catch(() => {}); } };
+  // (a virus scanner can hold a new file for a moment on Windows)
+  async function put(f, data) { const t = f + ".new"; await fsp.mkdir(path.dirname(f), { recursive: true }); const h = await fsp.open(t, "w"); try { await h.writeFile(data); await h.sync(); } finally { await h.close(); }
+    for (let i = 0; ; i++) { try { return await fsp.rename(t, f); } catch (e) { if (i > 8 || !/EPERM|EACCES|EBUSY/.test(e.code || "")) throw e; await new Promise((r) => setTimeout(r, 60)); } } }
+  const list = async () => (await fsp.readdir(C).catch(() => [])).map(parse).filter(Boolean).sort((a, b) => b.at - a.at);
+  async function thin() {
+    const l = await list(), t = now(), seen = new Set(), day = (at) => { const d = new Date(at); return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); }, month = (at) => { const d = new Date(at); return d.getFullYear() + "-" + d.getMonth(); };
+    for (const x of l) { const age = t - x.at; if (age < 2 * DAY || x.why === "hand") continue; const k = age < 31 * DAY ? "d" + day(x.at) : age < 366 * DAY ? "m" + month(x.at) : ""; if (k && !seen.has(k)) { seen.add(k); continue; } await fsp.unlink(path.join(C, x.id)).catch(() => {}); }
+  }
+  async function aside(why) { const t = await read(), h = whole(t) && head(t); if (!h) return; if ((await list()).some((x) => x.at === h.at)) return; const z = await new Promise((res, rej) => zlib.gzip(t, (e, b) => (e ? rej(e) : res(b)))); await put(path.join(C, nameOf(h, why)), z); await thin(); }
+  // the one that is there now, kept until it is deleted by hand
+  async function keep() { const h = await top(); if (!h) return { ok: false, error: "There is nothing to keep yet." }; const x = (await list()).find((y) => y.at === h.at); if (!x) await aside("hand"); else if (x.why !== "hand") await fsp.rename(path.join(C, x.id), path.join(C, nameOf(x, "hand"))); return { ok: true }; }
+  const text = (h, doc) => '{"n":' + h.n + ',"at":' + h.at + ',"p":' + h.p + ',"l":' + h.l + ',"doc":' + doc + "}";
+  async function save(h, doc, why) {
+    const old = await top(); if (old && old.n >= h.n) return { ok: true, n: old.n, old: true };       // something newer is there already
+    if (old && h.at <= old.at && old.at - h.at < 1000) h.at = old.at + 1;
+    if (old) { const l = await list(); if (why || !l.length || Math.abs(now() - l[0].at) >= every) { try { await aside(why); } catch (e) { if (why) throw e; } } }      // no room for a copy: the library itself still counts
+    await put(F, text(h, doc)); return { ok: true, n: h.n };
+  }
+  // the page is going, and only a little can be sent any more: just what is different, piece by piece
+  async function patch(h, x) {
+    const t = await read(), old = head(t); if (!old || old.n >= h.n || old.n < x.on) return { ok: false }; const doc = JSON.parse(t).doc;
+    for (const k of Object.keys(x.parts || {})) { const c = x.parts[k]; if (!/^[a-z]{2,12}$/.test(k) || !c) continue; const by = new Map((Array.isArray(doc[k]) ? doc[k] : []).map((i) => [i && i.id, i])); (c.set || []).forEach((i) => { if (i && typeof i.id === "string") by.set(i.id, i); }); (c.del || []).forEach((id) => by.delete(id)); const ord = c.ord ? c.ord.filter((id) => by.has(id)) : []; doc[k] = ord.length === by.size ? ord.map((id) => by.get(id)) : [...by.values()]; }
+    return save({ n: h.n, at: h.at, p: (doc.pres || []).length, l: (doc.playlists || []).length }, JSON.stringify(doc));
+  }
+  async function start() { let t = await read(); if (whole(t)) return { t }; for (const x of await list()) { t = await copy(x.id); if (whole(t)) return { t, old: true }; } return null; }      // a file that can't be read: the newest copy that can
+  async function copy(id) { if (!parse(id)) return ""; try { const b = await fsp.readFile(path.join(C, id)); return await new Promise((res, rej) => zlib.gunzip(b, { maxOutputLength: 256e6 }, (e, x) => (e ? rej(e) : res(x.toString("utf8"))))); } catch (e) { return ""; } }
+  function handle(req, res, p, query, g) {
+    if (p !== "/library" && p.indexOf("/library/") !== 0) return false; if (!g.allowed(req)) { req.resume(); g.deny(res, "cross-origin use of the library"); return true; }
+    const out = (code, b) => { if (res.writableEnded) return; res.writeHead(code, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" }); res.end(typeof b === "string" ? b : JSON.stringify(b)); }, fail = (e) => out(500, { ok: false, full: !!e && e.code === "ENOSPC", error: "The library couldn\u2019t be written: " + ((e && e.code) || "unknown") });
+    if (req.method === "GET") {
+      if (p === "/library") one(start).then((x) => { if (x) out(x.old ? 203 : 200, x.t); else { res.writeHead(204, { "Cache-Control": "no-store" }); res.end(); } }, fail);
+      else if (p === "/library/copies") one(list).then(async (l) => { for (const x of l) { try { x.size = (await fsp.stat(path.join(C, x.id))).size; } catch (e) {} } out(200, { ok: true, dir: C, list: l }); }, fail);
+      else if (p === "/library/copy") one(() => copy(String(query.id || ""))).then((t) => (t ? out(200, t) : out(404, { ok: false, error: "That copy isn\u2019t there any more." })), fail);
+      else out(404, { ok: false });
+      return true;
+    }
+    if (req.method === "POST" && p === "/library/keep") { req.resume(); one(keep).then((r) => out(200, r), fail); return true; }
+    if (req.method !== "POST" || (p !== "/library" && p !== "/library/patch")) { req.resume(); out(405, { ok: false }); return true; }
+    const int = (v) => Math.max(0, Math.floor(+v) || 0), h = { n: int(query.n), at: now(), p: int(query.p), l: int(query.l) }, why = /^[a-z]{2,12}$/.test(query.why || "") ? query.why : ""; const parts = []; let n = 0, cut = false;
+    req.on("data", (c) => { n += c.length; if (n <= 256e6) parts.push(c); }); req.on("aborted", () => { cut = true; }); req.on("error", () => { cut = true; });
+    req.on("end", () => { if (cut || (req.headers["content-length"] && +req.headers["content-length"] !== n)) return; const t = n > 256e6 ? "" : Buffer.concat(parts).toString("utf8"); if (!h.n || t[0] !== "{" || t[t.length - 1] !== "}") return out(400, { ok: false, error: "That isn\u2019t a library." });
+      if (p === "/library/patch") { let x = null; try { x = JSON.parse(t); } catch (e) {} return x ? one(() => patch(h, x)).then((r) => out(200, r), fail) : out(400, { ok: false }); } one(() => save(h, t, why)).then((r) => out(200, r), fail); });
+    return true;
+  }
+  return { handle, save: (h, d, w) => one(() => save(h, d, w)), list: () => one(list), idle: () => q };
+}
 const ownIps = () => [].concat(...Object.values(require("os").networkInterfaces())).filter((a) => a && (a.family === "IPv4" || a.family === 4));
 function createGear(o) {
   const dgram = require("dgram"), cr = require("crypto"), ports = Object.assign({ artnet: 6454, sacn: 5568 }, o.ports), WAIT = o.wait || 4000, STEP = 25, AGAIN = 800, lit = new Map(), cid = cr.randomBytes(16);
@@ -1376,6 +1437,7 @@ function createServer(htmlFile, opts) {
   // what others send as NDI, as a live input (input:ndi:<its name>)
   const ndis = new WeakMap(), usesNdi = (id) => [programConfig, showState].some((x) => { if (!x) return false; let s = ndis.get(x); if (!s) { s = new Set(JSON.stringify(x, (k, v) => (k === "themes" && !x.slide && !x.ann ? null : v)).match(/input:ndi:[A-Za-z0-9_-]{2,400}/g) || []); ndis.set(x, s); } return s.has("input:ndi:" + id); });
   const ndiIn = createNdiIn(Object.assign({ ndi, ffmpeg: findFfmpeg(opts.ffmpeg), air: usesNdi, say: (st) => { const t = "data: " + JSON.stringify({ type: "ndiin", st }) + "\n\n"; for (const c of sseClients) if (c._role === "console") { try { c.write(t); } catch (e) {} } } }, opts.ndiIn));
+  const library = createLibrary({ dir: opts.libraryDir || path.join(path.dirname(bin.dir), "library"), now: opts.libraryNow, every: opts.libraryEvery });
   function castPart(req, res, it) {
     const json = (code, obj) => { if (res.writableEnded) return; cors(res, req); res.writeHead(code, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); };
     if (!proxyAllowed(req)) { req.resume(); return deny(res, "cross-origin use of the recorder"); }
@@ -1988,6 +2050,7 @@ function createServer(htmlFile, opts) {
     if (bin.handle(req, res, u, { cors, deny, read: own ? () => true : proxyAllowed, write: proxyAllowed })) return;
     if (atem.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     if (gear.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
+    if (library.handle(req, res, p, u.query, { deny, allowed: ownPage })) return;
     if (p === "/cast") return castPart(req, res, cast);
     if (p === "/ndi") return castPart(req, res, ndi);
     if (ndiIn.handle(req, res, p, u.query, { cors, deny, allowed: ownPage })) return;
