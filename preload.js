@@ -60,6 +60,13 @@ contextBridge.exposeInMainWorld("ltDesktop", {
     test:    (seconds, id) => ipcRenderer.invoke("sdi:test", seconds, id),
     onStatus:(cb) => ipcRenderer.on("sdi:status", (_e, s) => { try { cb(s); } catch (e) {} }),
   },
+  // The menus (menus.js): the console says what is in them, and hears the name of what was chosen
+  menu: {
+    set:   (lines) => ipcRenderer.send("menu:set", String(lines)),
+    onRun: (cb) => ipcRenderer.on("menu:run", (_e, name, byKey) => { try { cb(String(name), byKey === true); } catch (e) {} }),
+  },
+  // Open with the computer: {on, can}
+  login: { get: () => ipcRenderer.invoke("login:get"), set: (on) => ipcRenderer.invoke("login:set", on === true) },
   // Recording and streaming (cast.js): what the console plays, 48 kHz, two channels, 16 bits
   cast: { sound: (b) => ipcRenderer.send("cast:sound", b) },
   // Shows' display screens (displays.js): the monitors, and a full-screen window per screen

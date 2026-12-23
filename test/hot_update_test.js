@@ -87,7 +87,7 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
 
   /* ---------- 2) what may be in a bundle ---------- */
   const good = ['lt.html', 'relay.js', 'mediabin.js', 'cast.js', 'looks/christmas/a.json', 'overlays/christmas/frame.html', 'overlays/christmas/thumbs/x.jpg'];
-  const bad = ['main.js', 'preload.js', 'capture.js', 'textmenu.js', 'package.json', '../lt.html', 'looks/../main.js', '/etc/passwd', 'looks//a.json',
+  const bad = ['main.js', 'preload.js', 'capture.js', 'textmenu.js', 'menus.js', 'package.json', '../lt.html', 'looks/../main.js', '/etc/passwd', 'looks//a.json',
                'looks/christmas/plates/x.svg', 'node_modules/x.js', 'looks\\a.json', 'C:/x', 'looks/./a.json', '', null, 'x'.repeat(201)];
   ok('hotPathOk: the app\'s own files and packs', good.every(hu.hotPathOk));
   ok('hotPathOk: nothing of the shell, nothing outside, no ".." (' + bad.length + ' refused)', !bad.some(hu.hotPathOk));

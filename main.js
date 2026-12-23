@@ -37,6 +37,9 @@ try { capture = require("./capture"); } catch (e) { capture = null; }
 // The right-click menu of text boxes, with spelling suggestions
 let textMenu = null;
 try { textMenu = require("./textmenu"); } catch (e) { textMenu = null; }
+// The menus: the console says what is in them, menus.js checks it and builds them
+let menus = null;
+try { menus = require("./menus"); } catch (e) { menus = null; }
 
 // electron-updater / electron-log are optional at dev-time; guard so `npm start`
 // works even before a publish target is configured.
@@ -84,6 +87,8 @@ if (!gotLock) {
   app.quit();
 } else {
   app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  // the console is always dark: the window's own frame, its menus (on Windows a bar inside the window) and the app's questions with it
+  try { require("electron").nativeTheme.themeSource = "dark"; } catch (e) {}
   app.whenReady().then(boot);
 }
 
@@ -564,69 +569,44 @@ ipcMain.handle("sdi:test", async (_e, seconds, id) => {
   try { return await sdi.testPattern(seconds, id); } catch (e) { return sdi.status(); }
 });
 
-function buildMenu() {
-  const isMac = process.platform === "darwin";
-  const template = [
-    ...(isMac ? [{ role: "appMenu" }] : []),
-    {
-      label: "File",
-      submenu: [
-        {
-          label: "Copy OBS Output URL",
-          click: () => {
-            const { clipboard } = require("electron");
-            clipboard.writeText("http://localhost:" + PORT + "/output");
-            if (win) dialog.showMessageBox(win, { type: "info", title: "OBS URL copied",
-              message: "OBS Browser Source URL copied:\n\nhttp://localhost:" + PORT + "/output",
-              detail: "1920 x 1080. In OBS, turn OFF 'Shutdown source when not visible'." });
-          },
-        },
-        {
-          label: "Open Output in Browser",
-          click: () => { Promise.resolve(shell.openExternal("http://localhost:" + PORT + "/output")).catch(() => {}); },
-        },
-        { type: "separator" },
-        isMac ? { role: "close" } : { role: "quit" },
-      ],
-    },
-    // Without an Edit menu a Mac app has no Cmd+C / Cmd+V / Cmd+Z in its text fields at all
-    // (pasting a sync code or an address did nothing). The console still gets Cmd/Ctrl+Z
-    // first outside a field - it calls preventDefault - and uses it for Preview's Undo.
-    { role: "editMenu" },
-    {
-      label: "View",
-      submenu: [
-        { role: "reload" }, { role: "forceReload" }, { role: "toggleDevTools" },
-        { type: "separator" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" },
-        { type: "separator" }, { role: "togglefullscreen" },
-      ],
-    },
-    {
-      label: "Help",
-      submenu: [
-        {
-          label: "Check for Updates\u2026",
-          click: () => { ipcMain.emit("updater:check"); },
-        },
-        {
-          label: "About Lower Thirds Engine",
-          click: () => {
-            if (!win) return;
-            dialog.showMessageBox(win, {
-              type: "info", title: "About",
-              message: "Lower Thirds Engine",
-              detail: "Version " + appVersion() + (HOT ? " (app " + app.getVersion() + ")" : "") + "\n" +
-                      "ProPresenter 7 broadcast graphics for OBS / ATEM.\n\n" +
-                      "OBS Browser Source: http://localhost:" + PORT + "/output",
-              buttons: ["OK"],
-            });
-          },
-        },
-      ],
-    },
-  ];
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+const outputUrl = () => "http://localhost:" + PORT + "/output";
+function aboutBox() {
+  if (!win) return;
+  dialog.showMessageBox(win, {
+    type: "info", title: "About",
+    message: "Lower Thirds Engine",
+    detail: "Version " + appVersion() + (HOT ? " (app " + app.getVersion() + ")" : "") + "\n" +
+            "ProPresenter 7 broadcast graphics for OBS / ATEM.\n\n" +
+            "OBS Browser Source: " + outputUrl(),
+    buttons: ["OK"],
+  });
 }
+/* The menus are the console's own (see menus.js): it says what applies and what is on, and does what is
+   chosen. Here is only what the app itself does. Without menus.js: the system's plain ones, so that copy and
+   paste, which on a Mac come from the Edit menu, always work. */
+function buildMenu() {
+  if (!menus) {
+    Menu.setApplicationMenu(Menu.buildFromTemplate([...(IS_MAC ? [{ role: "appMenu" }] : []), { role: "fileMenu" }, { role: "editMenu" }, { role: "viewMenu" }, { role: "windowMenu" }]));
+    return;
+  }
+  menus.install(require("electron"), {
+    win: () => win, open: () => { if (relayReady) createWindow(); },
+    about: aboutBox, update: () => { ipcMain.emit("updater:check"); },
+    output: () => { Promise.resolve(shell.openExternal(outputUrl())).catch(() => {}); },
+    copyurl: () => {
+      require("electron").clipboard.writeText(outputUrl());
+      if (win) dialog.showMessageBox(win, { type: "info", title: "OBS address copied",
+        message: "Copied:\n\n" + outputUrl(),
+        detail: "For a Browser source in OBS, 1920 x 1080. Turn OFF 'Shutdown source when not visible'." });
+    },
+  });
+}
+
+/* Open with the computer (Settings, General). Only the installed app: a copy started from its code would
+   put Electron itself in the list. */
+const loginState = () => { let on = false; try { on = app.isPackaged && !!app.getLoginItemSettings().openAtLogin; } catch (e) {} return { on, can: !!app.isPackaged }; };
+ipcMain.handle("login:get", loginState);
+ipcMain.handle("login:set", (_e, on) => { if (app.isPackaged) try { app.setLoginItemSettings({ openAtLogin: on === true }); } catch (e) {} return loginState(); });
 
 // Tear the relay down only on real quit (Windows: window close => quit => here).
 // On macOS the app stays alive in the dock with the relay still serving OBS, so
