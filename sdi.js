@@ -152,6 +152,9 @@ function startRenderer(url, mode) {
       backgroundThrottling: false, // never slow down because the window is hidden
     },
   });
+  // Windows makes a new window no larger than the monitor (less, on one set to 125% or 150%), hidden or
+  // not. Then every picture had the wrong size and none went out. Told once more, it obeys.
+  try { win.setContentSize(mode.w, mode.h); } catch (e) {}
   win.webContents.setAudioMuted(true);
   win.webContents.setFrameRate(Math.min(60, mode.fps));   // Electron caps at 60
   win.webContents.on("paint", (_e, _dirty, image) => {

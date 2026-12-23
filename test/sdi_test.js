@@ -221,6 +221,9 @@ function boot(desktop) {
     }
   }
 
+  { const src = require('fs').readFileSync(path.join(__dirname, '..', 'sdi.js'), 'utf8'), i = src.indexOf('win = new BrowserWindow('), j = src.indexOf('win.setContentSize(mode.w, mode.h)');
+    ok('the hidden window is told its size once more: Windows makes a new one no larger than the monitor (cast_app_test tries it)', i > 0 && j > i && j - i < 1600, [i, j]); }
+
   console.log('\nSDI RESULT  pass=' + pass + '  fail=' + fail);
   process.exit(fail ? 1 : 0);
 })();
