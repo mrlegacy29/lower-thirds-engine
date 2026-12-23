@@ -9,6 +9,11 @@
    ========================================================================== */
 "use strict";
 const path = require("path");
+/* What is drawn before the page is there is an empty window, white on some computers, and one of those pictures
+   may still be on its way when the page has come. So the page first shows a mark in its corner; once a picture
+   with the mark has come, and then one without it, what comes is the page, and only that is handed on. */
+const MARK = { bgr: [0x56, 0x34, 0x12], put: "(()=>{const m=document.createElement('i');m.id='lt-mark';m.style.cssText='position:fixed;left:0;top:0;width:8px;height:8px;background:#123456;z-index:2147483647';document.documentElement.append(m);return 1})()", off: "(()=>{const m=document.getElementById('lt-mark');if(m)m.remove();return 1})()" };
+const marked = (img) => { const b = img.crop({ x: 2, y: 2, width: 1, height: 1 }).toBitmap(); return MARK.bgr.every((v, i) => Math.abs(b[i] - v) < 9); };
 
 function createCapture(o) {
   // o: BrowserWindow, dialog, shell, port, parent() (the app's window, for the folder question)
@@ -22,18 +27,21 @@ function createCapture(o) {
       webPreferences: { offscreen: { deviceScaleFactor: 1 }, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
     // Windows makes a new window no larger than the monitor (less, on one set to 125% or 150%), hidden or not; told once more, it obeys
     try { w.setContentSize(q.w, q.h); } catch (e) {}
-    const wc = w.webContents, me = { w }; let over = false, up = false; w.ltHidden = true; open.add(me);       // main.js: not a window that keeps the app open
+    const wc = w.webContents, me = { w }; let over = false, up = 0, ready = null; w.ltHidden = true; open.add(me);       // main.js: not a window that keeps the app open
     const stop = () => { if (over) return; over = true; open.delete(me); try { if (!w.isDestroyed()) w.destroy(); } catch (e) {} };
     const fell = (why) => { if (over) return; stop(); try { gone && gone(why); } catch (e) {} };
     wc.setAudioMuted(true); wc.setFrameRate(Math.min(60, q.fps)); wc.setWindowOpenHandler(() => ({ action: "deny" })); wc.on("will-navigate", (e, u) => { if (!ours(u)) e.preventDefault(); });
-    // what is drawn before the page is there is an empty window, white on some computers: it is never handed on
-    wc.on("paint", (_e, _d, img) => { if (over || !up) return; try { const s = img.getSize(); if (s.width !== q.w || s.height !== q.h) img = img.resize({ width: q.w, height: q.h, quality: "good" }); got(img.toBitmap()); } catch (e) {} });
+    // up: 0 the page isn't there yet, 1 its mark isn't, 2 the mark is still seen, 3 this is the page
+    const js = (s) => { try { wc.executeJavaScript(s, true).catch(() => {}); } catch (e) {} };
+    wc.on("paint", (_e, _d, img) => { if (over || !up) return; if (up < 3) { let m = false; try { m = marked(img); } catch (e) {} if (up === 1) { if (m) { up = 2; js(MARK.off); } return; } if (m) return; up = 3; if (ready) ready(); } try { const s = img.getSize(); if (s.width !== q.w || s.height !== q.h) img = img.resize({ width: q.w, height: q.h, quality: "good" }); got(img.toBitmap()); } catch (e) {} });
     wc.on("render-process-gone", () => fell("The hidden window that draws the picture stopped. Start again."));
     return new Promise((res, rej) => {
       let done = false; const end = (f, v) => { if (done) return; done = true; clearTimeout(t); f(v); };
       const t = setTimeout(() => { stop(); end(rej, new Error("The picture took too long to come up. Try again.")); }, WAIT);
       w.once("closed", () => { if (!done) { stop(); end(rej, new Error("The picture was closed while it came up. Try again.")); } else fell("The hidden window that draws the picture was closed."); });
-      Promise.resolve(w.loadURL(q.url)).then(() => { if (over) return; up = true; try { wc.invalidate(); } catch (e) {} end(res, { close: stop, run: (js) => wc.executeJavaScript(js, true), again: () => { try { wc.invalidate(); } catch (e) {} } }); }, (e) => { stop(); end(rej, new Error("The picture didn't come up: " + (e && e.message || e))); });
+      Promise.resolve(w.loadURL(q.url)).then(() => { if (over) return; up = 1; js(MARK.put);
+        // a picture that never shows the mark doesn't stop anything: after a while it goes on without
+        return new Promise((go) => { ready = go; setTimeout(() => { if (over || up === 3) return; up = 3; js(MARK.off); try { wc.invalidate(); } catch (e) {} go(); }, 4000); }); }).then(() => { if (over) return; end(res, { close: stop, run: (js) => wc.executeJavaScript(js, true), again: () => { try { wc.invalidate(); } catch (e) {} } }); }, (e) => { stop(); end(rej, new Error("The picture didn't come up: " + (e && e.message || e))); });
     });
   }
   async function pick(dir) {
