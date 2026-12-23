@@ -544,9 +544,12 @@
      the Take key right under it. The layers dock takes whatever height is left. */
   .main{grid-area:main;display:grid;min-height:0;min-width:0;overflow:auto;background:var(--bg);
     grid-template-columns:minmax(0,1.62fr) minmax(260px,1fr);
-    grid-template-areas:"tabs tabs" "pv pg" "pv take" "feed take" "dock dock" "shelf shelf" "obs obs" "msg msg" "alert alert";
+    grid-template-areas:"tabs tabs" "pv pg" "pv take" "feed outs" "dock dock" "shelf shelf" "obs obs" "msg msg" "alert alert";
     grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto auto auto;column-gap:20px;padding:14px 20px 0}
   /* the shelf: every saved look as a picture, under the monitors */
+  .main>.sh-outs{grid-area:outs;margin:10px -2px 0;align-self:end} .main>.sh-outs .sh-out{flex:1 1 0} #console-root.remote .main>.sh-outs,#console-root.sh-ed .main>.sh-outs{display:none!important}
+  /* where OBS points is set once: it is there while Setup is open */
+  #console-root:not(:has(#panels[data-tab="setup"])) .topbar{display:none}
   .lkshelf{grid-area:shelf;display:flex;flex-direction:column;min-height:0;margin:0 -20px;padding:10px 20px 0;border-top:1px solid var(--line);overflow:hidden}
   .lkshelf:empty{padding:0} .lkshelf .lh{display:flex;align-items:center;gap:12px;flex:none;min-height:30px;margin-bottom:8px} .lkshelf .lh b{font-size:13.5px;font-weight:650} .lkshelf .lh .fs{display:flex;gap:2px;min-width:0;overflow:auto hidden;scrollbar-width:none}
   .lkshelf .fb{flex:none;height:26px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap} .lkshelf .fb:hover{color:var(--ink);background:var(--panel2)} .lkshelf .fb.on{background:var(--panel3);color:var(--ink)}
@@ -630,7 +633,7 @@
   /* Program: unmistakable ON AIR */
   #pgMon{box-shadow:0 0 0 2px var(--live)}
   #console-root.shows-v:not(.sh-ed) .montitle:not(.on)~#pgMon,#console-root.shows-v:not(.sh-ed) .montitle:not(.on)~.monitor{box-shadow:0 0 0 1px var(--line2)}
-  #console-root.shows-v #pgMon::after{display:none}
+  #console-root.shows-v #pgMon::after{display:none} #console-root.shows-v:not(.sh-ed) #pgTitle.on~#pgMon{box-shadow:0 0 0 2px var(--live)!important}
   #pgMon::after{content:"\25CF\2002ON AIR";position:absolute;top:10px;right:10px;z-index:5;
     font:750 11.5px/1 var(--ui);font-stretch:84%;letter-spacing:.05em;color:#fff;background:var(--live);
     padding:5px 9px 5px 8px;border-radius:5px;pointer-events:none}
@@ -848,7 +851,7 @@
     .side{max-height:none}
     .scroll{overflow:visible}
     .main{overflow:visible;grid-template-columns:minmax(0,1fr);
-      grid-template-areas:"tabs" "pv" "take" "pg" "feed" "dock" "obs" "msg" "alert";grid-template-rows:none}
+      grid-template-areas:"tabs" "pv" "take" "pg" "outs" "feed" "dock" "shelf" "obs" "msg" "alert";grid-template-rows:none}
     .cacts{flex-basis:100%;margin-left:0;flex-wrap:wrap}
     .pvcol .monitor{max-width:none}
     .pgcol{padding-top:16px}
@@ -1041,6 +1044,7 @@
     box-shadow:0 24px 70px rgba(0,0,0,.55);color:var(--ink)}
   .lt-ask .ask-h{font-size:14px;font-weight:650;margin-bottom:12px}
   .lt-ask .ask-row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  .lt-ask .ask-say{width:min(460px,90vw)} .ask-say .ask-h{font-size:15.5px;line-height:1.35;margin-bottom:8px;text-wrap:pretty} .ask-say .ask-p{margin:0 0 9px;color:var(--muted);font-size:13px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;max-height:40vh;overflow:auto} .ask-say .ask-row{margin-top:18px} .ask-say .ask-row .btn{min-width:84px} .ask-say .btn.danger{background:#B5332B;border-color:transparent;color:#fff} .ask-say .btn.danger:hover{background:#C73E35}
   .lt-ask input.ask-show{font-family:var(--mono);font-size:20px;letter-spacing:.08em;text-align:center;padding:12px 10px}
   /* the Keyboard shortcuts sheet (press ?) */
   .lt-ask .kbd-box{width:min(580px,92vw);max-height:86vh;overflow:auto}
@@ -1186,7 +1190,7 @@
   .sh-bib .bv button{min-width:27px;height:26px;padding:0 5px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:12.5px;font-weight:550;font-variant-numeric:tabular-nums} .sh-bib .bv .all{padding:0 9px;color:var(--ink)}
   .sh-bib .bv button:hover:not(:disabled){background:var(--panel3);color:#fff} .sh-bib .bv button.on{background:var(--selbg);color:#fff} .sh-bib .bv button:disabled{opacity:.3}
   .sh-bib .b3{flex:1 1 0;min-height:0;overflow:hidden auto;padding:2px 14px 24px;background:var(--bg);border-top:1px solid var(--seam)}
-  .sh-bib h4,.sh-dlg .bl h4{margin:14px 0 7px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .sh-bib h4,.sh-dlg .bl h4{margin:16px 0 7px;font-size:13px;font-weight:650;color:var(--ink)}
   .sh-bib .rc{display:flex;flex-wrap:wrap;gap:6px}
   .sh-bib .bk,.sh-bib .ch{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px} .sh-bib .ch{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));padding-top:12px}
   .sh-bib .bk button,.sh-bib .ch button{min-height:34px;padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--ink);font-size:13px;font-weight:550;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-bib .ch button{min-height:42px;font-size:15px;text-align:center;font-variant-numeric:tabular-nums}
@@ -1369,7 +1373,7 @@
   .sh-right{overflow:hidden auto}
   .sh-prog{flex:none;display:flex;flex-direction:column;gap:8px;padding:10px 12px 0}
   .sh-prog .sh-mons{flex:1;min-width:0}
-  .sh-outs{display:flex;gap:6px;min-width:0;overflow:auto hidden;scrollbar-width:none;padding:2px;margin:-2px}
+  .sh-outs>.sh-out{flex:1 1 68px;min-width:62px} .sh-outs{display:flex;gap:6px;min-width:0;overflow:auto hidden;scrollbar-width:none;padding:2px;margin:-2px}
   .sh-out{flex:1 0 78px;max-width:132px;min-width:0;padding:0;border:0;background:none;color:var(--muted);text-align:left;cursor:pointer}
   .sh-out .pv{position:relative;display:block;height:46px;width:100%;overflow:hidden;border-radius:4px;background:#000;box-shadow:0 0 0 1px var(--line2)} .sh-out iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000}
   .sh-out .pn{display:flex;align-items:center;gap:5px;padding:4px 1px 0;font-size:11px;font-weight:600;font-stretch:80%;line-height:1.2} .sh-out .pn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3271,13 +3275,30 @@ function askText(label,def,okLabel,opt){
   });
 }
 
+/* A question or a message in the app's own box. The computer's own ones stop the whole window while they are up,
+   and with it the timers, the timelines and the slides that go by themselves. A page that brings its own answers
+   (confirm, alert) is asked those. */
+function ltOwn(n){ try{ return typeof window[n]==="function"&&!/\[native code\]/.test(Function.prototype.toString.call(window[n])); }catch(e){ return true; } }
+function ltBox(text,btns,done){
+  const was=document.activeElement, parts=String(text||"").split(/\n\n+/), back=el("div",{class:"lt-ask",role:"alertdialog","aria-modal":"true","aria-label":parts[0]}), row=el("div",{class:"ask-row"}); let over=false;
+  const finish=(v)=>{ if(over) return; over=true; document.removeEventListener("keydown",key,true); back.remove(); try{ if(was&&was.isConnected) was.focus({preventScroll:true}); }catch(e){} done(v); };
+  const key=(e)=>{ if(document.body.lastElementChild!==back) return; if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); finish(null); }
+    else if(e.key==="Enter"||e.key===" "){ e.preventDefault(); e.stopPropagation(); const b=document.activeElement; if(!e.repeat&&b&&row.contains(b)) b.click(); }
+    else if(e.key==="Tab"){ e.preventDefault(); const l=[...row.children], i=l.indexOf(document.activeElement); l[(i+(e.shiftKey?-1:1)+l.length)%l.length].focus(); } };
+  btns.forEach(([t,v,k])=>row.append(el("button",{class:"btn sm"+(k?" "+k:""),type:"button",title:t,"data-ask":v===null?"cancel":v===true?"ok":String(v),text:t,onclick:()=>finish(v)})));
+  back.append(el("div",{class:"ask-box ask-say"},[el("div",{class:"ask-h",text:parts[0]})].concat(parts.slice(1).map(t=>el("p",{class:"ask-p",text:t})),[row])));
+  document.addEventListener("keydown",key,true); document.body.appendChild(back); setTimeout(()=>{ try{ row.lastElementChild.focus(); }catch(e){} },0);
+}
+function sure(text,ok,then,bad){ if(ltOwn("confirm")){ if(confirm(text)) then(); return; } ltBox(text,[["Cancel",null],[ok,true,bad?"danger":"primary"]],(v)=>{ if(v) then(); }); }
+function tell(text){ if(ltOwn("alert")){ alert(text); return; } ltBox(text,[["OK",true,"primary"]],()=>{}); }
+
 function gfxSave(obj,filename){
   try{
     const blob=new Blob([JSON.stringify(obj,null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob);
     const a=el("a",{href:url,download:filename}); document.body.appendChild(a); a.click();
     setTimeout(()=>{ try{URL.revokeObjectURL(url); a.remove();}catch(e){} },1000);   // don't leak blob URLs
-  }catch(e){ alert("Couldn't save the file: "+(e&&e.message||e)); }
+  }catch(e){ tell("Couldn't save the file: "+(e&&e.message||e)); }
 }
 
 /* ============================================================= SCRIPTURE PARSER */
@@ -3736,7 +3757,7 @@ function lsSet(k,v){
     if(!_lsWarned){
       _lsWarned=true;
       try{ console.error("lower-thirds: could not save — local storage is full",e); }catch(e2){}
-      try{ if(typeof alert==="function") alert(
+      try{ tell(
         "This look is too big to SAVE in the app's local storage — but it is still going to air normally.\n\n"+
         "Cause: an imported image or video is embedded in the look itself.\n\n"+
         "Fix: open that element's “Background image / video” and use “…or a local file on this PC” "+
@@ -12809,7 +12830,7 @@ if(!isOutput){
       box.append(el("button",{class:"simbtn clrlist",
         text:"Clear scripture list",
         title:"Empty the Previously Referenced list and drop its title — the end-of-service clear. Takes effect on air immediately.",
-        onclick:()=>{ if(confirm("Clear the scripture reference list?\n\nIt empties on air straight away. The verses already shown are not recoverable.")) manualClearList(); }}));
+        onclick:()=>sure("Clear the scripture reference list?\n\nIt empties on air straight away. The verses already shown are not recoverable.","Clear the list",()=>manualClearList(),true)}));
     }
     renderMotionStrip();
   }
@@ -13866,7 +13887,7 @@ if(!isOutput){
     s.onclick=(e)=>e.stopPropagation();
     s.onchange=()=>{
       const v=s.value; s.value="";
-      const fail=(e)=>{ alert("Couldn't use that graphic.\n\n"+String((e&&e.message)||e)); renderPanels(); };
+      const fail=(e)=>{ tell("Couldn't use that graphic.\n\n"+String((e&&e.message)||e)); renderPanels(); };
       if(v===" browse"){ openMediaBin({pick:(src,meta)=>{ setGraphic(d,src,meta||{}).catch(fail); }}); return; }
       if(v===" none"){ setGraphic(d,"",null).catch(fail); return; }
       if(v.indexOf("bin:")===0){
@@ -13931,7 +13952,7 @@ if(!isOutput){
       resolveLook(v,d.type).then(r=>{
         d.layout=r.part.layout; d.box=r.part.box; d.style=r.part.style; d.lookFrom=r.name.slice(0,80);
         applyPreview(); renderPanels();
-      }).catch(e=>{ alert("Couldn't use that look.\n\n"+String((e&&e.message)||e)); renderPanels(); });
+      }).catch(e=>{ tell("Couldn't use that look.\n\n"+String((e&&e.message)||e)); renderPanels(); });
     };
     // hover: the layer wearing that look (or that background) on Preview
     hoverPick(s,(v)=>{
@@ -14007,7 +14028,7 @@ if(!isOutput){
     const wrap=el("div",{class:"latt"});
     const targets=attachTargets(d), list=cleanAttach(d.attach);
     const used=new Set(list.map(a=>a.to));
-    const fail=(e)=>{ alert("Couldn't attach that.\n\n"+String((e&&e.message)||e)); renderPanels(); };
+    const fail=(e)=>{ tell("Couldn't attach that.\n\n"+String((e&&e.message)||e)); renderPanels(); };
     const tgtSelect=(cur,onPick)=>{
       const s=el("select",{class:"lsel atgt",title:"The layer that wears this look while this one is on air"});
       targets.forEach(t=>{ if(t.id===cur||!used.has(t.id)) optAdder(s,t.id,(t.name||TYPE_LABELS[t.type])); });
@@ -14810,7 +14831,10 @@ if(!isOutput){
   }
   function deleteEl(d){
     if(d&&shLayerEdit){ const l=edAll(); edRemove(l.includes(d)&&l.length>1?l:[d]); return true; }
-    if(!d||!confirm("Delete \""+(d.name||d.type)+"\"?")) return false;
+    if(!d) return false;
+    let gone=false; sure("Delete \""+(d.name||d.type)+"\"?","Delete",()=>{ gone=deleteElNow(d); },true); return gone;
+  }
+  function deleteElNow(d){
     const i=preview.elements.findIndex(x=>x&&x.id===d.id); if(i<0) return false;
     preview.elements.splice(i,1);
     releaseRefsTo(d.id);      // or anything linked/docked/attached to it is hidden forever
@@ -15548,12 +15572,13 @@ if(!isOutput){
       if(!picked.length) return;
       const what=Object.keys(styleClipParts).filter(k=>styleClipParts[k]);
       if(!what.length){ flash(btn,"Tick at least one thing to paste"); return; }
-      if(!confirm("Paste the look from “"+styleClip.fromName+"” onto "+picked.length+" layer"+(picked.length===1?"":"s")+"?\n\n"+
+      sure("Paste the look from “"+styleClip.fromName+"” onto "+picked.length+" layer"+(picked.length===1?"":"s")+"?\n\n"+
                   picked.map(e=>"  • "+(e.name||TYPE_LABELS[e.type])).join("\n")+
-                  "\n\nThis overwrites their styling ("+UNDO_KEY+" undoes it). Content, position and ProPresenter bindings are not touched.\nNothing reaches air until you press TAKE.")) return;
+                  "\n\nThis overwrites their styling ("+UNDO_KEY+" undoes it). Content, position and ProPresenter bindings are not touched.\nNothing reaches air until you press TAKE.","Paste",()=>{
       let n=0; picked.forEach(e=>{ if(pasteLookOnto(e,styleClip,styleClipParts)) n++; });
       applyPreview(); renderPanels();
-      alert("Pasted onto "+n+" layer"+(n===1?"":"s")+".\n\nPress TAKE to send it live.");
+      tell("Pasted onto "+n+" layer"+(n===1?"":"s")+".\n\nPress TAKE to send it live.");
+      });
     };
     paintBtn();
     rows.push(el("div",{class:"row"},[btn]));
@@ -16112,26 +16137,27 @@ if(!isOutput){
       if(shLayerEdit&&SERVED){ fileInput.value=""; const late=shEdLate(b); binImport([f],"").then(l=>{ if(l&&l[0]) late(x=>{ x.box.mediaSrc=binUrl(l[0].file); x.box.mediaType=l[0].kind; x.box.mediaLocal=""; }); }); return; }
       const isVideo=/^video\//.test(f.type), isGif=/gif$/i.test(f.type);
       const what=isVideo?"video":isGif?"GIF":"image";
-      const askEmbed=(bytes)=>confirm(
+      const askEmbed=(bytes,then)=>sure(
         "That "+what+" is about "+mb(bytes)+" once embedded in the look.\n\n"+
         "It will go to air fine, but a look this size cannot be saved in the app's storage, so it "+
         "won't survive restarting the app.\n\n"+
         "Better: Cancel, and use “…or a local file on this PC” just below — a linked file has NO size "+
         "limit, keeps the look small, and survives restarts.\n\n"+
-        "Embed it anyway?");
+        "Embed it anyway?","Embed it",then);
       // Video and GIF embed as-is (base64 costs 4/3); stills are downscaled to 1600px first,
       // so only the encoded result below is worth judging for them.
-      if((isVideo||isGif) && Math.ceil(f.size*4/3)>EMBED_SOFT && !askEmbed(Math.ceil(f.size*4/3))){ fileInput.value=""; return; }
+      const take=()=>{
       if(f.size>RELAY_MAX){
-        alert("That file is "+mb(f.size)+" — too large for the app to read into memory.\n\n"+
+        tell("That file is "+mb(f.size)+" — too large for the app to read into memory.\n\n"+
               "Use “…or a local file on this PC” below: it plays straight off disk at any size.");
         fileInput.value=""; return;
       }
       importMedia(f,(url,kind)=>{
         const bytes=String(url||"").length;
-        if(!(isVideo||isGif) && bytes>EMBED_SOFT && !askEmbed(bytes)){ fileInput.value=""; return; }
-        b.mediaSrc=url; b.mediaType=kind; b.mediaLocal=""; onCh(); renderPanels();
-      },(msg)=>{ alert(msg); fileInput.value=""; }); };
+        const use=()=>{ b.mediaSrc=url; b.mediaType=kind; b.mediaLocal=""; onCh(); renderPanels(); };
+        if(!(isVideo||isGif) && bytes>EMBED_SOFT){ fileInput.value=""; askEmbed(bytes,use); } else use();
+      },(msg)=>{ tell(msg); fileInput.value=""; }); };
+      if((isVideo||isGif) && Math.ceil(f.size*4/3)>EMBED_SOFT){ fileInput.value=""; askEmbed(Math.ceil(f.size*4/3),take); } else take(); };
     const rows=[
       el("div",{class:"row"},[
         el("button",{class:"btn sm",style:"flex:1",text:hasM?"Replace image / video\u2026":"Import image / video\u2026",onclick:()=>fileInput.click()}),
@@ -16925,8 +16951,8 @@ if(!isOutput){
       el("div",{class:"row"},[
         el("button",{class:"btn primary full",text:"Apply theme to all elements",
           title:"Makes every layer follow the brand fonts and colours above. Preview only, until you press Take.",
-          onclick:()=>{ if(confirm("Repoint every element's colours and fonts at the theme tokens?\n\nThis overwrites per-element colour/font choices in Preview. Your presets are untouched, and nothing reaches air until you press TAKE."))
-            { const n=applyThemeToAll(); alert("Themed "+n+" style group"+(n===1?"":"s")+".\n\nPress TAKE to send it live."); } }})
+          onclick:()=>sure("Repoint every element's colours and fonts at the theme tokens?\n\nThis overwrites per-element colour/font choices in Preview. Your presets are untouched, and nothing reaches air until you press TAKE.","Apply the theme",
+            ()=>{ const n=applyThemeToAll(); tell("Themed "+n+" style group"+(n===1?"":"s")+".\n\nPress TAKE to send it live."); })})
       ]),
       el("div",{class:"row"},[
         el("button",{class:"btn sm full",text:"Reset theme to defaults",
@@ -17290,7 +17316,7 @@ if(!isOutput){
         el("span",{class:"fn",text:f.name+"  ("+f.items.length+")",onclick:()=>{f._open=(f._open===false);renderPanels();}}),
         iconBtn("save","Save current preview into this folder",()=>savePresetTo(fi)),
         iconBtn("pencil","Rename folder",()=>{askText("Folder name:",f.name,"Rename").then(n=>{if(n){f.name=n;savePresets(presets);renderPanels();}});}),
-        iconBtn("trash","Delete folder",()=>{if(confirm("Delete folder + its presets?")){presets.folders.splice(fi,1);savePresets(presets);renderPanels();}},"danger")
+        iconBtn("trash","Delete folder",()=>sure("Delete the folder \""+f.name+"\"?\n\n"+(f.items.length?"The "+(f.items.length===1?"look":f.items.length+" looks")+" in it "+(f.items.length===1?"goes":"go")+" with it. This cannot be undone.":"It is empty."),"Delete",()=>{ const i=presets.folders.indexOf(f); if(i<0) return; presets.folders.splice(i,1);savePresets(presets);renderPanels();},true),"danger")
       ]);
       fol.append(fh);
       if(f._open!==false){ f.items.forEach((p,pi)=>{
@@ -17300,15 +17326,16 @@ if(!isOutput){
           // could not tell whether the click had registered, so a second "did that work?"
           // click was the natural next move.
           iconBtn("refresh","Overwrite with current preview",(e)=>{
-            if(!confirm('Overwrite "'+p.name+'" with the current preview?\n\nThis replaces the saved look and cannot be undone.'))return;
+            const b=e&&e.currentTarget;
+            sure('Overwrite "'+p.name+'" with the current preview?\n\nThis replaces the saved look and cannot be undone.',"Overwrite",()=>{
             p.config=snapshotForPreset(); savePresets(presets);
-            const b=e&&e.currentTarget; if(b){ b.classList.add("ok"); setTimeout(()=>b.classList.remove("ok"),900); } }),
+            if(b){ b.classList.add("ok"); setTimeout(()=>b.classList.remove("ok"),900); } },true); }),
           iconBtn("pencil","Rename",()=>{askText("Preset name:",p.name,"Rename").then(n=>{if(n){p.name=n;savePresets(presets);renderPanels();}});}),
           // Deleting a FOLDER two lines up already confirms; deleting a saved look did not,
           // so one mis-click destroyed it with no undo and no feedback.
           iconBtn("trash","Delete",()=>{
-            const u=shLkUses(p.id); if(!confirm('Delete the saved look "'+p.name+'"?\n\n'+(u?"It is used by "+u+" in Shows. They go back to the usual design.\n\n":"")+'This cannot be undone.'))return;
-            f.items.splice(pi,1);savePresets(presets);renderPanels();},"danger")
+            const u=shLkUses(p.id); sure('Delete the saved look "'+p.name+'"?\n\n'+(u?"It is used by "+u+" in Shows. They go back to the usual design.\n\n":"")+'This cannot be undone.',"Delete",()=>{ const i=f.items.indexOf(p); if(i<0) return;
+            f.items.splice(i,1);savePresets(presets);renderPanels();},true);},"danger")
         ]));
       }); }
       wrap.append(fol);
@@ -17487,7 +17514,7 @@ if(!isOutput){
       const now=Date.now();
       list.forEach(p=>{
         const name=el("button",{class:"pn",type:"button","data-people":"rename",text:p.name,title:"Rename"});
-        name.onclick=()=>askText("Rename "+p.name+":",p.name,"Rename").then(v=>{ if(v&&v!==p.name) cloud.peopleSet(p.id,v,null).then(()=>peopleFill(),e=>alert(e.message||e)); });
+        name.onclick=()=>askText("Rename "+p.name+":",p.name,"Rename").then(v=>{ if(v&&v!==p.name) cloud.peopleSet(p.id,v,null).then(()=>peopleFill(),e=>tell(e.message||e)); });
         const pcs=(p.computers||[]).join(", ");
         const meta=p.off?"Turned off":p.seen==null?"Not used yet":"Used "+cloudAgo(now-p.seen*1000,now)+(pcs?" on "+pcs:"");
         const acts=[];
@@ -17495,17 +17522,17 @@ if(!isOutput){
           const cp=el("button",{class:"btn ghost sm",type:"button","data-people":"copy",text:"Copy code"}); cp.onclick=()=>peopleCopy(cp,p);
           const off=el("button",{class:"btn ghost sm",type:"button","data-people":"off",text:"Turn off"});
           off.onclick=()=>{
-            if(!confirm("Turn off "+p.name+"'s code?\n\nTheir computers lock within about 15 seconds and ask for a code. Whatever is on air there stays on air. You can turn it on again later."))return;
-            cloud.peopleSet(p.id,null,true).then(()=>peopleFill(),e=>alert(e.message||e));
+            sure("Turn off "+p.name+"'s code?\n\nTheir computers lock within about 15 seconds and ask for a code. Whatever is on air there stays on air. You can turn it on again later.","Turn it off",()=>
+            cloud.peopleSet(p.id,null,true).then(()=>peopleFill(),e=>tell(e.message||e)),true);
           };
           acts.push(cp,off);
         } else {
           const on=el("button",{class:"btn ghost sm",type:"button","data-people":"on",text:"Turn on"});
-          on.onclick=()=>cloud.peopleSet(p.id,null,false).then(()=>peopleFill(),e=>alert(e.message||e));
+          on.onclick=()=>cloud.peopleSet(p.id,null,false).then(()=>peopleFill(),e=>tell(e.message||e));
           const rm=el("button",{class:"btn ghost sm",type:"button","data-people":"remove",text:"Remove"});
           rm.onclick=()=>{
-            if(!confirm("Remove "+p.name+"'s code for good?\n\nIt can't be turned on again; add them again for a new code."))return;
-            cloud.peopleDrop(p.id).then(()=>peopleFill(),e=>alert(e.message||e));
+            sure("Remove "+p.name+"'s code for good?\n\nIt can't be turned on again; add them again for a new code.","Remove",()=>
+            cloud.peopleDrop(p.id).then(()=>peopleFill(),e=>tell(e.message||e)),true);
           };
           acts.push(on,rm);
         }
@@ -17521,7 +17548,7 @@ if(!isOutput){
       add.disabled=true;
       cloud.peopleAdd(name).then(p=>{ add.disabled=false; peopleFill();
         return askText(p.name+"'s code. They type it once on each of their computers. Only you can see it, here in People:",p.code,"Done",{show:true}); },
-        e=>{ add.disabled=false; alert(e.message||e); });
+        e=>{ add.disabled=false; tell(e.message||e); });
     });
     const list=el("div",{id:"peopleList","aria-live":"polite"});
     peopleFill(list);
@@ -17560,10 +17587,10 @@ if(!isOutput){
       };
       const out=el("button",{class:"btn ghost sm","data-cloud":"signout",text:SIGNIN_ON?"Sign out":"Stop syncing"});
       out.onclick=()=>{
-        if(!confirm(SIGNIN_ON
+        sure(SIGNIN_ON
           ?"Sign out of this computer?\n\nThe app locks until someone signs in with a code. Whatever is on air stays on air, and the saved looks stay on this computer."
-          :"Stop syncing this PC?\n\nIts presets stay here exactly as they are; they just stop following the other PCs until you enter the sync code again. Nothing changes on the other PCs."))return;
-        cloud.disconnect(); rerenderCloud();
+          :"Stop syncing this PC?\n\nIts presets stay here exactly as they are; they just stop following the other PCs until you enter the sync code again. Nothing changes on the other PCs.",SIGNIN_ON?"Sign out":"Stop syncing",()=>{
+        cloud.disconnect(); rerenderCloud(); },true);
       };
       body.push(el("div",{class:"row",style:"flex-wrap:wrap;gap:8px;margin-top:8px"},s.owner?[now,copy,out]:[now,out]));
       const cl=el("div",{class:"complist",id:"compList"}); compFillList(cl); body.push(cl);
@@ -17795,7 +17822,7 @@ if(!isOutput){
   }
   function compCopyAll(t){
     const src=remote?remote.name:compMyName();
-    if(!confirm("Copy all of "+src+"'s layers to "+t.name+"?\n\n"+t.name+"'s Preview becomes this one. Its Program (on air) and its ProPresenter settings stay as they are, and Undo there puts its Preview back.")) return;
+    sure("Copy all of "+src+"'s layers to "+t.name+"?\n\n"+t.name+"'s Preview becomes this one. Its Program (on air) and its ProPresenter settings stay as they are, and Undo there puts its Preview back.","Copy them",()=>{
     const cfg=clone(preview);
     if(t.me){
       compLeave();
@@ -17805,17 +17832,19 @@ if(!isOutput){
     }
     comp.copyTo(t.dev,cfg).then(()=>takeNote("Copied to "+t.name+"'s Preview. Take it there, or on its tab, to put it on air."),
       e=>takeNote("Couldn't copy to "+t.name+": "+String((e&&e.message)||e)));
+    });
   }
   function compCopySettings(t){
     const src=remote?remote.name:compMyName();
     const s=remote?remote.settings:compSettingsNow();
     if(!s){ takeNote(src+" hasn't sent its settings yet"); return; }
-    if(!confirm("Copy "+src+"'s clear keys, clear rules and pack choices to "+t.name+"?")) return;
+    sure("Copy "+src+"'s clear keys, clear rules and pack choices to "+t.name+"?","Copy them",()=>{
     if(t.me){ compSettingsApply(s,src); return; }
     if(!compOnline(t.dev)){ takeNote(t.name+" is offline: its settings weren't changed"); return; }
     takeNote("Sending the settings to "+t.name+"\u2026");
     comp.send(t.dev,"settings",s).then(res=>takeNote(res&&res.ok!==false?t.name+" has "+src+"'s settings now"
       :"Couldn't change "+t.name+"'s settings: "+(res&&res.timeout?"no answer":(res&&res.msg)||"failed")));
+    });
   }
   // Cloud sync -> Computers: every computer on this sync code, with Show / Hide and Forget.
   function compFillList(box){
@@ -17836,9 +17865,9 @@ if(!isOutput){
         hb.onclick=()=>compHide(d,!d.hidden);
         const fb=el("button",{class:"btn ghost sm","data-comp-forget":d.dev,text:"Forget",
           title:"Take it off this list. A computer that is still syncing comes back the next time it starts."});
-        fb.onclick=()=>{ if(!confirm("Forget "+d.name+"?\n\nIt goes from this list and its tab goes, with the copy of its Preview kept in the cloud. Nothing changes on that computer itself; if it is still syncing, it comes back the next time it runs.")) return;
+        fb.onclick=()=>sure("Forget "+d.name+"?\n\nIt goes from this list and its tab goes, with the copy of its Preview kept in the cloud. Nothing changes on that computer itself; if it is still syncing, it comes back the next time it runs.","Forget it",()=>{
           if(remote&&remote.dev===d.dev) compLeave();
-          comp.forget(d.dev).then(()=>{},e=>takeNote(String((e&&e.message)||e))); };
+          comp.forget(d.dev).then(()=>{},e=>takeNote(String((e&&e.message)||e))); },true);
         acts.push(hb,fb);
       }
       box.append(el("div",{class:"cl-row"+(d.online?" on":"")+(d.hidden?" hid":""),"data-comp-row":d.dev},[
@@ -18059,7 +18088,7 @@ if(!isOutput){
     // wrote a file that Import would always refuse — the operator only found out later, on
     // the other machine. Refuse at the export door so the two sides agree.
     if(!cfg.elements||!cfg.elements.length){
-      alert("There is nothing to export — the preview is empty.\n\nAdd at least one element, then Export look again.");
+      tell("There is nothing to export — the preview is empty.\n\nAdd at least one element, then Export look again.");
       return; }
     gfxSave(gfxWrap("look",{name:"Look",config:cfg}),"lt-look-"+safeName(new Date().toISOString().slice(0,10))+".json");
   }
@@ -18076,23 +18105,22 @@ if(!isOutput){
     const inp=el("input",{type:"file",accept:".json,application/json"});
     inp.onchange=()=>{
       const f=inp.files&&inp.files[0]; if(!f)return;
-      if(f.size>25*1024*1024){ alert("That file is "+(f.size/1048576).toFixed(1)+" MB — too large to import safely."); return; }
+      if(f.size>25*1024*1024){ tell("That file is "+(f.size/1048576).toFixed(1)+" MB — too large to import safely."); return; }
       const rd=new FileReader();
-      rd.onerror=()=>alert("Couldn't read that file.");
+      rd.onerror=()=>tell("Couldn't read that file.");
       rd.onload=()=>{
         // parseGfx validates, but a pathological file can still throw inside it (deep
         // nesting, a getter, a hostile shape). Catch here so a bad import reports a
         // failure instead of dying silently with the console half-rendered.
         let r; try{ r=parseGfx(String(rd.result||"")); }
-        catch(e){ alert("Import failed.\n\nThat file couldn't be read as a graphic.\n\n"+String((e&&e.message)||e)); return; }
-        if(!r||!r.ok){ alert("Import failed.\n\n"+((r&&r.error)||"Unrecognised file.")); return; }   // nothing written on failure
+        catch(e){ tell("Import failed.\n\nThat file couldn't be read as a graphic.\n\n"+String((e&&e.message)||e)); return; }
+        if(!r||!r.ok){ tell("Import failed.\n\n"+((r&&r.error)||"Unrecognised file.")); return; }   // nothing written on failure
         if(r.kind==="element"){
           preview.elements.push(r.payload); selectedId=r.payload.id;
           savePreview(); applyPreview(); renderPanels();
-          alert("Added 1 element to the preview.\n\nPress TAKE to send it live.");
+          tell("Added 1 element to the preview.\n\nPress TAKE to send it live.");
         } else if(r.kind==="look"){
-          if(!confirm("Replace the current preview with the imported look?\n\nYour presets are untouched, and this only affects Preview until you press TAKE."))return;
-          replacePreviewWithLook(r.payload.config);
+          sure("Replace the current preview with the imported look?\n\nYour presets are untouched, and this only affects Preview until you press TAKE.","Replace it",()=>replacePreviewWithLook(r.payload.config));
         } else if(r.kind==="library"){
           // Cancel/Escape must NOT be the destructive branch. It was wired as
           // "Cancel = REPLACE everything", so dismissing the dialog wiped the entire
@@ -18103,13 +18131,15 @@ if(!isOutput){
           // file, and make replace-with-nothing its own explicit confirmation.
           const incoming=r.payload.reduce((n,f)=>n+((f&&f.items&&f.items.length)||0),0);
           const have=presets.folders.reduce((n,f)=>n+((f&&f.items&&f.items.length)||0),0);
+          const put=(replace)=>{ presets.folders=replace?r.payload:presets.folders.concat(r.payload); savePresets(presets); renderPanels(); };
+          if(!ltOwn("confirm")){ const what="Import "+r.payload.length+" folder"+(r.payload.length===1?"":"s")+" with "+incoming+" saved look"+(incoming===1?"":"s")+"?\n\nAdding keeps everything you have.", all=()=>sure("Replace all of your saved looks?\n\n"+(incoming?"":"That file has no saved looks in it. ")+"Your "+presets.folders.length+" folder"+(presets.folders.length===1?"":"s")+" with "+have+" look"+(have===1?"":"s")+" go away. This cannot be undone.","Replace them all",()=>put(true),true);
+            ltBox(what,[["Cancel",null],["Replace mine\u2026","all"],["Add them",true,"primary"]],(v)=>{ if(v===true) put(false); else if(v==="all") all(); }); return; }
           const replace=confirm("Import "+r.payload.length+" folder(s) containing "+incoming+" saved look(s).\n\n"+
             "OK = REPLACE your whole preset library.\nCancel = ADD these folders to it.");
           if(replace && incoming===0 &&
              !confirm("That file contains NO saved looks.\n\nReplacing would delete all "+have+" of yours and put nothing back.\n\nAre you sure?"))return;
           if(replace && !confirm("Really replace ALL "+presets.folders.length+" existing folder(s) ("+have+" look(s))?\n\nThis cannot be undone."))return;
-          presets.folders=replace?r.payload:presets.folders.concat(r.payload);
-          savePresets(presets); renderPanels();
+          put(replace);
         }
       };
       rd.readAsText(f);
@@ -18173,9 +18203,8 @@ if(!isOutput){
     return pre.length>3&&name.indexOf(pre)===0?name.slice(pre.length):name; }
   function loadPackLook(pk,file){
     fetchPackLook(pk,file).then(lk=>{
-      if(!confirm('Load "'+packShortName(pk,lk.name)+'" into Preview?\n\nIt replaces the current preview. Your presets are untouched, and nothing goes to air until you press TAKE.'))return;
-      replacePreviewWithLook(lk.config);
-    }).catch(e=>alert("Couldn't load that look.\n\n"+String((e&&e.message)||e)));
+      sure('Load "'+packShortName(pk,lk.name)+'" into Preview?\n\nIt replaces the current preview. Your presets are untouched, and nothing goes to air until you press TAKE.',"Load it",()=>replacePreviewWithLook(lk.config));
+    }).catch(e=>tell("Couldn't load that look.\n\n"+String((e&&e.message)||e)));
   }
   // Adds the pack's looks to a folder named after the pack. Running it again (say after an
   // update that improved a look) refreshes the bundled looks in place instead of adding a
@@ -18190,7 +18219,8 @@ if(!isOutput){
       const fname=String(pk.name||pk.id).slice(0,60);
       let f=presets.folders.find(x=>x&&String(x.name||"").toLowerCase()===fname.toLowerCase());
       const same=f?got.filter(l=>f.items.some(it=>it&&it.name===l.name)).length:0;
-      if(same&&!confirm(same+' look(s) in your "'+f.name+'" folder have the same name as one in this pack, and will be updated to the version that came with the app.\n\nEverything else in your presets stays as it is.'))return;
+      const put=()=>{ add(); }; if(same) sure(same+' look(s) in your "'+f.name+'" folder have the same name as one in this pack, and will be updated to the version that came with the app.\n\nEverything else in your presets stays as it is.',"Update them",put); else put();
+      function add(){
       if(!f){ f={id:uid(),name:fname,items:[]}; presets.folders.push(f); }
       let added=0, updated=0;
       got.forEach(l=>{ const cfg=clone(l.config); delete cfg.conn;
@@ -18198,10 +18228,11 @@ if(!isOutput){
         if(it){ it.config=cfg; updated++; } else { f.items.push({id:uid(),name:l.name,config:cfg}); added++; } });
       f._open=true;
       savePresets(presets); renderPanels(); showsLooks();
-      alert('Your "'+f.name+'" preset folder now has the '+pk.name+' looks'+
+      tell('Your "'+f.name+'" preset folder now has the '+pk.name+' looks'+
         " ("+added+" added"+(updated?", "+updated+" updated":"")+(got.length<looks.length?", "+(looks.length-got.length)+" couldn't be read":"")+").\n\n"+
         "They're under Presets & folders, and as one-tap tiles under Looks in Shows.");
-    }).catch(e=>alert("Couldn't add the pack's looks.\n\n"+String((e&&e.message)||e)))
+      }
+    }).catch(e=>tell("Couldn't add the pack's looks.\n\n"+String((e&&e.message)||e)))
       .then(()=>{ if(btn&&btn.isConnected) btn.disabled=false; });
   }
   /* A scene's choices come from the pack's manifest (overlays/<pack>/pack.json): a list of
@@ -18508,7 +18539,7 @@ if(!isOutput){
     files=[...(files||[])];
     const sounds=files.filter(f=>!binExtFor(f)&&auExtFor(f)); if(sounds.length){ files=files.filter(f=>sounds.indexOf(f)<0); shAuImport(sounds,true); }      // a song dropped here goes where the sounds are
     if(!files.length) return;
-    if(!SERVED){ alert("The Media bin keeps its files with the desktop app. Open the console from the app (or from http://localhost:"+RELAY_PORT+" while node relay.js runs)."); return; }
+    if(!SERVED){ tell("The Media bin keeps its files with the desktop app. Open the console from the app (or from http://localhost:"+RELAY_PORT+" while node relay.js runs)."); return; }
     const skipped=[], failed=[], got=[];
     let added=0;
     for(let i=0;i<files.length;i++){
@@ -18530,7 +18561,7 @@ if(!isOutput){
     }
     binXfer.cur=""; binPaint();
     if(skipped.length||failed.length)
-      alert((added?added+" added to the Media bin.\n\n":"")+
+      tell((added?added+" added to the Media bin.\n\n":"")+
         (skipped.length?"Not a picture or video the bin keeps (PNG, JPG, GIF, WebP, AVIF, SVG, MP4, WebM, MOV):\n  "+skipped.join("\n  ")+"\n\n":"")+
         (failed.length?"Couldn't add:\n  "+failed.join("\n  "):""));
     binSyncSoon(); return got;
@@ -18731,14 +18762,14 @@ if(!isOutput){
   async function binDownloadItem(it){
     if(!binLocal) await binRefreshLocal().catch(()=>{});
     if(!binLocal||!binLocal.has(it.file)){
-      alert("“"+it.name+"” isn't on this PC yet - it's still coming from the cloud (or from the PC that added it). Try again in a moment.");
+      tell("“"+it.name+"” isn't on this PC yet - it's still coming from the cloud (or from the PC that added it). Try again in a moment.");
       binSyncSoon(); return;
     }
     binSaveAs(binUrl(it.file)+"?dl="+encodeURIComponent(binFileName(it)),binFileName(it));
   }
   async function binDownloadPack(pk,m){
     try{ const file=await binEnsurePack(pk,m); binSaveAs(binUrl(file)+"?dl="+encodeURIComponent(m.file),m.file); }
-    catch(e){ alert("Couldn't download "+m.name+".\n\n"+String((e&&e.message)||e)); }
+    catch(e){ tell("Couldn't download "+m.name+".\n\n"+String((e&&e.message)||e)); }
   }
   /* ---- for ProPresenter ----
      ProPresenter 7 keeps a video's transparency only for HAP Alpha or ProRes 4444 (.mov),
@@ -18763,13 +18794,13 @@ if(!isOutput){
       binXfer.cur=""; binPaint();
       binSaveAs(relayBase()+j.url+"?dl="+encodeURIComponent(label+".mov"),label+".mov");
       if(binWin) binWin.flash("Saved “"+label+".mov” (HAP Alpha): ProPresenter keeps its transparency");
-    }catch(e){ alert("Couldn't make the ProPresenter copy of “"+label+"”.\n\n"+String((e&&e.message)||e)); }
+    }catch(e){ tell("Couldn't make the ProPresenter copy of “"+label+"”.\n\n"+String((e&&e.message)||e)); }
     finally{ binPPBusy.delete(file); binXfer.cur=""; binPaint(); }
   }
   async function binDownloadItemPP(it){
     if(!binLocal) await binRefreshLocal().catch(()=>{});
     if(!binLocal||!binLocal.has(it.file)){
-      alert("“"+it.name+"” isn't on this PC yet - it's still coming from the cloud (or from the PC that added it). Try again in a moment.");
+      tell("“"+it.name+"” isn't on this PC yet - it's still coming from the cloud (or from the PC that added it). Try again in a moment.");
       binSyncSoon(); return;
     }
     return binDownloadPP(it.file,binFileName(it));
@@ -18777,7 +18808,7 @@ if(!isOutput){
   async function binDownloadPackPP(pk,m){
     let file;
     try{ file=await binEnsurePack(pk,m); }
-    catch(e){ alert("Couldn't download "+m.name+".\n\n"+String((e&&e.message)||e)); return; }
+    catch(e){ tell("Couldn't download "+m.name+".\n\n"+String((e&&e.message)||e)); return; }
     return binDownloadPP(file,m.file);
   }
   // the two ways to save a WebM: as it is (OBS, the engine) or as a .mov for ProPresenter
@@ -18797,7 +18828,7 @@ if(!isOutput){
       binXfer.cur="Preparing "+zipName+".zip"; binPaint();
       const j=await binPost("/bin/zip",{name:zipName,entries:ready});
       binSaveAs(relayBase()+j.url,zipName+".zip");
-    }catch(e){ alert("Couldn't make the download.\n\n"+String((e&&e.message)||e)); }
+    }catch(e){ tell("Couldn't make the download.\n\n"+String((e&&e.message)||e)); }
     finally{ binXfer.cur=""; binPaint(); }
   }
   // Into Preview: onto the selected Image / Media element, or as a new one. A full-frame
@@ -18831,7 +18862,7 @@ if(!isOutput){
       const meta={name:m.name,kind:m.kind,w:m.w,h:m.h};
       if(pick){ pick("/bin/"+file,meta); return true; }
       binUse("/bin/"+file,meta); return true;
-    }catch(e){ alert("Couldn't use "+m.name+".\n\n"+String((e&&e.message)||e)); return false; }
+    }catch(e){ tell("Couldn't use "+m.name+".\n\n"+String((e&&e.message)||e)); return false; }
   }
   // Pack media into my own bin: a folder named after its collection (the pack, or its set:
   // "Christmas Eve"), and inside it a folder per group (Edge frames, Countdowns...) when the
@@ -18853,7 +18884,7 @@ if(!isOutput){
           thumb=(await binApi("/bin/upload?ext=jpg",{method:"POST",body:b})).name; } }catch(e){}
         binIdx.items.push({id:uid(),file,name:m.name,kind:m.kind,bytes:m.bytes,w:m.w,h:m.h,dur:m.dur,alpha:m.alpha,folder:dest.id,fav:false,added:Date.now(),thumb});
         n++;
-      }catch(e){ alert("Stopped at "+m.name+".\n\n"+String((e&&e.message)||e)); break; }
+      }catch(e){ tell("Stopped at "+m.name+".\n\n"+String((e&&e.message)||e)); break; }
     }
     binIdx=binClean(binIdx); saveBin(); binSyncSoon();
     return {folder:f||{id:"",name:""},n};
@@ -18998,9 +19029,10 @@ if(!isOutput){
       if(to&&binFolderTree(fid).has(to)) return;
       if((f.parent||"")===(to||"")) return;
       const clash=binIdx.folders.find(x=>x.id!==f.id&&(x.parent||"")===(to||"")&&x.name.toLowerCase()===f.name.toLowerCase());
-      if(clash&&!confirm("There is already a folder called “"+f.name+"” there. Put this one there as well?")) return;
+      const put=()=>{
       if(to){ f.parent=to; binUI.open[to]=1; lsSet(LS_BINUI,binUI); } else delete f.parent;
-      saveBin(); render();
+      saveBin(); render(); };
+      if(clash) sure("There is already a folder called “"+f.name+"” there. Put this one there as well?","Put it there",put); else put();
     }
     // a pack's pictures and videos kept in a folder, sorted into folders by their kind:
     // Edge frames, Scripture plates, Countdowns... (a set's own go in a folder named after it)
@@ -19044,11 +19076,11 @@ if(!isOutput){
         "-",
         {label:"Delete folder (keeps its media)",danger:true,run:()=>{
           const up=binFolderById(f.parent), where=up?"in “"+up.name+"”":"under All media";
-          if(!confirm("Delete the folder “"+f.name+"”?\n\nIts pictures and videos"+(kids?" and the folders inside it":"")+" stay in the bin, "+where+".")) return;
+          sure("Delete the folder “"+f.name+"”?\n\nIts pictures and videos"+(kids?" and the folders inside it":"")+" stay in the bin, "+where+".","Delete",()=>{
           binIdx.items.forEach(it=>{ if(it.folder===f.id) it.folder=f.parent||""; });
           binIdx.folders.forEach(x=>{ if(x.parent===f.id){ if(f.parent) x.parent=f.parent; else delete x.parent; } });
           delete binUI.open[f.id]; lsSet(LS_BINUI,binUI);
-          binIdx.folders=binIdx.folders.filter(x=>x.id!==f.id); saveBin(); if(view()==="folder:"+f.id) go(f.parent?"folder:"+f.parent:"all"); else render(); }}
+          binIdx.folders=binIdx.folders.filter(x=>x.id!==f.id); saveBin(); if(view()==="folder:"+f.id) go(f.parent?"folder:"+f.parent:"all"); else render(); },true); }}
       ]);
     }
     function moveFolderMenu(f,x,y){
@@ -19113,9 +19145,9 @@ if(!isOutput){
           const name=collName(pk), list=shown;
           if(!list.length) return;
           const bytes=list.reduce((n,x)=>n+(x.pm?x.pm.bytes:0),0);
-          if(bytes>300*1048576&&!confirm("That's about "+binSize(bytes)+" to download"+(list.some(x=>x.pm)?" (the videos are long)":"")+". Go ahead?")) return;
-          binZip(name,list.map(x=>x.pm?{name:name+"/"+(x.pm.kind==="video"?"Videos":"Stills")+"/"+(x.pm.group?x.pm.group+"/":"")+x.pm.file,pack:pk,m:x.pm}
-            :{name:name+"/Looks/"+x.look.file,look:pk.id+"/"+x.look.file})); }}));
+          const get=()=>binZip(name,list.map(x=>x.pm?{name:name+"/"+(x.pm.kind==="video"?"Videos":"Stills")+"/"+(x.pm.group?x.pm.group+"/":"")+x.pm.file,pack:pk,m:x.pm}
+            :{name:name+"/Looks/"+x.look.file,look:pk.id+"/"+x.look.file}));
+          if(bytes>300*1048576) sure("That's about "+binSize(bytes)+" to download"+(list.some(x=>x.pm)?" (the videos are long)":"")+". Go ahead?","Download",get); else get(); }}));
       } else {
         if(/^folder:/.test(v)){
           const fid=v.slice(7);
@@ -19170,9 +19202,9 @@ if(!isOutput){
     async function removeItems(list){
       if(!list.length) return;
       const inUse=list.filter(it=>binLooksUsing(it.file)>0);
-      if(!confirm((list.length===1?"Delete “"+list[0].name+"”":"Delete "+list.length+" items")+" from the Media bin?"+
+      sure((list.length===1?"Delete “"+list[0].name+"”":"Delete "+list.length+" items")+" from the Media bin?"+
         (inUse.length?"\n\n"+(inUse.length===1?"It is":inUse.length+" of them are")+" used in a look, so the file stays on this PC and the look keeps working.":"")+
-        "\n\nWith Cloud sync on, this removes "+(list.length===1?"it":"them")+" from the bin on your other PCs too.")) return;
+        "\n\nWith Cloud sync on, this removes "+(list.length===1?"it":"them")+" from the bin on your other PCs too.","Delete",async()=>{
       const ids=new Set(list.map(x=>x.id));
       binIdx.items=binIdx.items.filter(x=>!ids.has(x.id));
       saveBin(); sel.clear();
@@ -19181,7 +19213,7 @@ if(!isOutput){
       for(const it of list){
         for(const f of [it.file,it.thumb]) if(f&&!used.has(f)){ try{ await binApi("/bin/"+f,{method:"DELETE"}); if(binLocal) binLocal.delete(f); }catch(e){} }
       }
-      render();
+      render(); },true);
     }
     function itemMenu(it,x,y){
       openMenu(x,y,[
@@ -19196,7 +19228,7 @@ if(!isOutput){
       ]);
     }
     function useMine(it){
-      if(!binLocal||!binLocal.has(it.file)){ alert("“"+it.name+"” isn't on this PC yet - it's still coming from the cloud. Try again in a moment."); binSyncSoon(); return; }
+      if(!binLocal||!binLocal.has(it.file)){ tell("“"+it.name+"” isn't on this PC yet - it's still coming from the cloud. Try again in a moment."); binSyncSoon(); return; }
       if(pick){ pick("/bin/"+it.file,it); close(); return; }
       binUse("/bin/"+it.file,it); close();
     }
@@ -19310,10 +19342,10 @@ if(!isOutput){
         binLocal.forEach((b,f)=>{ if(!used.has(f)){ ob+=b; on++; } });
         if(on) foot.append(el("button",{class:"btn tiny ghost",text:"Free "+binSize(ob)+" ("+on+" unused file"+(on===1?"":"s")+")",
           title:"Files on this PC that no bin item, look, slide, sound or pack uses any more",onclick:async()=>{
-            if(!confirm("Remove "+on+" file(s) ("+binSize(ob)+") that nothing in the bin, your looks or Shows uses?\n\nCopies in the cloud are kept.")) return;
+            sure("Remove "+on+" file"+(on===1?"":"s")+" ("+binSize(ob)+") that nothing in the bin, your looks or Shows uses?\n\nCopies in the cloud are kept.","Remove",async()=>{
             await binRefreshLocal(); const u=binUsedFiles();
             for(const f of [...binLocal.keys()]) if(!u.has(f)){ try{ await binApi("/bin/"+f,{method:"DELETE"}); }catch(e){} }
-            await binRefreshLocal(); paintFoot(); }}));
+            await binRefreshLocal(); paintFoot(); },true); }}));
       }
       foot.append(el("span",{class:"mb-gap"}));
       const st=flashMsg||binStatusText();
@@ -20910,7 +20942,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       el("div",{class:"sh-col sh-lib",id:"shLib"}),
       el("div",{class:"sh-col sh-mid"},[el("div",{class:"sh-bib",id:"shBib"}),el("div",{class:"sh-grid",id:"shGrid"}),el("div",{class:"sh-tln",id:"shTlBox",role:"group","aria-label":"Timeline"}),el("div",{class:"sh-run",id:"shRun"})]),
       el("div",{class:"sh-col sh-right"},[v("l","Drag to make this column wider or narrower; double-click puts it back","wr",300,640,-1),
-        el("div",{class:"sh-prog"},[el("div",{class:"sh-mons",id:"shMons"}),el("div",{class:"sh-outs",id:"shOuts",role:"group","aria-label":"Screens"}),el("div",{class:"sh-clr",id:"shClr",role:"group","aria-label":"Clear"}),el("div",{class:"sh-mt",id:"shMt",role:"group","aria-label":"Playing now",style:"display:none"})]),
+        el("div",{class:"sh-prog"},[el("div",{class:"sh-mons",id:"shMons"}),shOutsBox(),el("div",{class:"sh-clr",id:"shClr",role:"group","aria-label":"Clear"}),el("div",{class:"sh-mt",id:"shMt",role:"group","aria-label":"Playing now",style:"display:none"})]),
         el("div",{id:"shNext"}),el("div",{class:"sh-insp",id:"shInsp"})]),
       el("div",{class:"sh-bin",id:"shBin"}));
     shRenderTop(); shRenderClr(); shLayout(); shRenderBin();
@@ -21503,6 +21535,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     if(on) shBuild();
     // the tools are in the header while this page is open: one bar across the top instead of two
     { const bar=$("shTop"), sw=$("viewSwitch"); if(bar&&sw){ if(on) sw.after(bar); else shRoot.prepend(bar); } }
+    { const box=shOutsBox(), main=document.querySelector("#console-root .main"); if(on) $("shClr").before(box); else if(main&&box.parentNode!==main) main.append(box); if(!on) try{ shOutsPaint(); }catch(e){} }      /* (at the very start the screens are not read yet) */
     if(on){ shMonitors(true); shRoot.classList.toggle("pv",!!shUI.clickPv); shRender(); shRenderNext(); shRenderClr(); if(shBinOpen()) shBinPaint(); }
     else shMonitors(false);
   }
@@ -23304,6 +23337,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   // which tile is on air, and which is waiting on Preview
   /* THE SHELF in Builder: the same looks as Shows has, as pictures under the monitors. A click puts one on Preview, a double-click takes it. */
   function lkShelf(){ const box=$("lkShelf"); if(!box||viewMode!=="builder"||remote) return; const fs=(presets.folders||[]).filter(f=>(f.items||[]).length), at=fs.some(f=>f.id===shUI.shelf)?shUI.shelf:"";
+    const now=JSON.stringify([at,fs.map(f=>[f.id,f.name,f.items.map(it=>[it.id,it.name,pvLkSaved(it)])])]); if(box.firstChild&&lkShelf.was===now){ shLooksMark(); return; } lkShelf.was=now;      /* the same ones: a second click must land on the same picture */
     const top=box.querySelector(".lg")?box.querySelector(".lg").scrollTop:0; box.innerHTML="";
     const hd=el("div",{class:"lh"},[el("b",{text:"Looks"})]);
     if(!fs.length){ hd.append(el("span",{class:"none"},["Save what is on Preview and it stays here as a picture, for Builder and for Shows.",el("button",{type:"button",class:"btn sm",text:"Seasonal packs",title:"Ready-made looks to add",onclick:()=>openSection("looks","packs")})])); box.append(hd); return; }
@@ -24485,17 +24519,18 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
     openCtx(ev.clientX,ev.clientY,[{heading:s.name}].concat(s.id!=="main"?[{label:"Black",check:!!s.dark,title:"This screen only",run:()=>{ shEdit(()=>{ if(s.dark) delete s.dark; else s.dark=true; }); shRepubScreens(); shOutsPaint(); }}]:[],
       ways.filter(w=>w.go).map(w=>({label:w.t,check:w.on,title:w.says,run:()=>Promise.resolve(w.go(!w.on)).then(()=>shWaysPaint())})),
       ["-",{label:"See it large",title:"In a window of its own",run:()=>shScrWindow(s.id)},{label:"Change this screen\u2026",run:()=>{ shScrAt=s.id; shScreensDialog(); }},"-",{label:"Live pictures",check:pics,title:"Off: only the names and how each one is doing, which is less work for this computer",run:()=>{ shUI.outPics=!pics; shSaveUI(); shOutsPaint(); }}])); }
+  function shOutsBox(){ return $("shOuts")||el("div",{class:"sh-outs",id:"shOuts",role:"group","aria-label":"Screens"}); }
   function shOutsPaint(){ const box=$("shOuts"); if(!box) return; const pics=SERVED&&shUI.outPics!==false, l=shDoc.screens.filter(s=>s.id!=="main"&&s.kind!=="placeholder"), key=(pics?"p":"n")+l.map(s=>s.id+shScrShape(s)).join();
     if(box._k!==key){ box._k=key; box.innerHTML=""; box.classList.toggle("names",!pics); box.style.display=l.length?"":"none";
-      l.forEach(s=>{ const f=pics?el("iframe",{src:shScreenUrl(s,"look")+"&small=1",tabindex:"-1","aria-hidden":"true",scrolling:"no"}):null, b=el("button",{type:"button",class:"sh-out","data-scr":s.id,title:"",onclick:()=>{ shScrAt=s.id; shScreensDialog(); }},[el("span",{class:"pv"},f?[f]:[]),el("span",{class:"pn"},[el("i"),el("span")])]);
+      l.forEach(s=>{ const f=pics?el("iframe",{src:shScreenUrl(s,"look")+"&small=1",tabindex:"-1","aria-hidden":"true",scrolling:"no"}):null, b=el("button",{type:"button",class:"sh-out","data-out":s.id,title:"",onclick:()=>{ shScrAt=s.id; shScreensDialog(); }},[el("span",{class:"pv"},f?[f]:[]),el("span",{class:"pn"},[el("i"),el("span")])]);
         if(f) b.firstChild.style.aspectRatio=String(Math.max(1,Math.min(4,shScrShape(s))));
         b.oncontextmenu=(e)=>{ e.preventDefault(); const x=shScrBy(s.id); if(x) shOutMenu(x,e); }; box.append(b); }); if(typeof lookPrune==="function") setTimeout(lookPrune,0); }
-    l.forEach(s=>{ const b=box.querySelector('[data-scr="'+s.id+'"]'); if(!b) return; const st=shOutSt(s), live=shOutLive(s), sig=[s.name,st,live,!!s.dark].join("|"); if(b._s!==sig){ b._s=sig; b.className="sh-out"+(live?" live":"")+(st?" "+st:"")+(s.dark?" dark":""); b.lastChild.lastChild.textContent=s.name; }
+    l.forEach(s=>{ const b=box.querySelector('[data-out="'+s.id+'"]'); if(!b) return; const st=shOutSt(s), live=shOutLive(s), sig=[s.name,st,live,!!s.dark].join("|"); if(b._s!==sig){ b._s=sig; b.className="sh-out"+(live?" live":"")+(st?" "+st:"")+(s.dark?" dark":""); b.lastChild.lastChild.textContent=s.name; }
       const t=s.name+(s.dark?" (black)":"")+"\n"+(shWays(s).map(w=>w.t+": "+w.says).join("\n")||"Not going anywhere yet"); if(b.title!==t) b.title=t; });
     const pg=$("pgTitle"), m=shScrBy("main"); if(pg&&m){ let w=$("shPgWays"); if(!w){ w=el("button",{type:"button",id:"shPgWays",class:"pgways",title:"Where Program goes: see and change it",onclick:()=>{ shScrAt="main"; shScreensDialog(); }}); w.oncontextmenu=(e)=>{ e.preventDefault(); const x=shScrBy("main"); if(x) shOutMenu(x,e); }; pg.append(w); }
       const L=shWays(m).filter(x=>x.st||x.k==="obs"), sig=JSON.stringify(L.map(x=>[x.k,x.st])); if(w._k!==sig){ w._k=sig; w.innerHTML=""; L.forEach(x=>w.append(el("span",{class:"w "+(x.st||"off"),"data-way":x.k},[el("i"),{obs:"OBS",sdi:"SDI",ndi:"NDI",rec:"Rec",live:"Live"}[x.k]||x.t]))); } const t="Program goes to:\n"+shWays(m).map(x=>x.t+": "+x.says).join("\n"); if(w.title!==t) w.title=t; } }
   const shWaysSum=()=>{ let on=0, bad=0; shDoc.screens.forEach(s=>shWays(s).forEach(w=>{ if(w.st==="ok") on++; else if(w.st==="bad"||(w.st==="warn"&&w.k!=="obs")) bad++; })); return {on,bad}; };
-  function shWaysPaint(){ if(viewMode==="shows") shOutsPaint(); const box=$("shPics"); if(!box) return; shDoc.screens.forEach(s=>{ const n=box.querySelector('[data-scr="'+s.id+'"] .pw'); if(!n) return; const l=shWays(s), sig=JSON.stringify(l.map(w=>[w.k,w.t,w.st,w.says])); if(n._k===sig) return; n._k=sig; n.innerHTML=""; l.forEach(w=>n.append(el("span",{class:"w"+(w.st?" "+w.st:""),"data-way":w.k,title:w.t+": "+w.says},[el("i"),el("b",{text:w.t}),w.says]))); if(!l.length) n.append(el("span",{class:"w",text:"Not going anywhere yet"})); });
+  function shWaysPaint(){ shOutsPaint(); const box=$("shPics"); if(!box) return; shDoc.screens.forEach(s=>{ const n=box.querySelector('[data-scr="'+s.id+'"] .pw'); if(!n) return; const l=shWays(s), sig=JSON.stringify(l.map(w=>[w.k,w.t,w.st,w.says])); if(n._k===sig) return; n._k=sig; n.innerHTML=""; l.forEach(w=>n.append(el("span",{class:"w"+(w.st?" "+w.st:""),"data-way":w.k,title:w.t+": "+w.says},[el("i"),el("b",{text:w.t}),w.says]))); if(!l.length) n.append(el("span",{class:"w",text:"Not going anywhere yet"})); });
     const S=shWaysSum(), t=$("shOutSum"); if(t) t.textContent=S.on?shN(S.on,"output is","outputs are")+" on"+(S.bad?", "+shN(S.bad,"needs","need")+" a look":""):"Nothing is going out"; const c=$("shSdiSt"), o=c&&shScrBy(c.getAttribute("data-scr")); if(o){ const w=shWays(o).find(x=>x.k==="sdi"); if(w&&c.lastChild.textContent!==w.says){ c.lastChild.textContent=w.says; c.className="st"+(w.st?" "+w.st:""); const b=$("shSdiGo"); if(b){ b.textContent=w.on?"Stop":"Start"; b.classList.toggle("primary",!w.on); } } } }
   // everything that is switched from here, on or off together. OBS, a recording and a stream are left alone
   function shAllOut(on){ const l=[]; shDoc.screens.forEach(s=>shWays(s).forEach(w=>{ if(!w.go||w.on===on||(on&&w.k==="display"&&shHasDisplays()&&!shDispIds(s).some(Boolean))) return; l.push([s,w]); }));

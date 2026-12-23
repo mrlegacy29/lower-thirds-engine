@@ -406,17 +406,28 @@ Both keys are configurable, or can be handed back to ProPresenter, under
 
 ### The console at a glance
 
-The colours on screen are signals, like tally lights on a switcher, and nothing else in
-the console is coloured:
+The app itself is graphite, and what you have chosen is a light key with dark words on it. Colour is kept for what it means,
+like the tally lights on a switcher, and for your own things (slides, groups, macros):
 
 - **Red** is on air: the Program monitor, the lit Take key, LIVE layers and the header's
   **ON AIR** sign (lit while a slide, or a background from Shows, is on air).
 - **Amber** is ready or waiting: READY layers, and Program's border when Preview has
   changes you haven't taken.
-- **Blue** is Preview, and whatever you are editing or have selected.
+- **Blue** is Preview, and the handles of what you are moving.
 - **Green** is a link that works (ProPresenter, OBS, Cloud sync).
 
-One bar runs across the top in every view: the name, the **Builder / Shows** switch beside it
+One bar runs across the top in every view. In **Shows** it holds the tools too, so there is a single row over your slides.
+Under Program, in both tabs, is a row of **small live pictures, one for each screen**: the projector, the platform, the lobby,
+fill and key. The dot under each is green when it is going out. Click one for its settings; right-click it to black it out, to
+turn a way out on or off, or to see it large. At the right of Program's name are the ways the stream itself goes out (OBS, SDI, NDI,
+recording, live). **Live pictures** in that menu turns the row into names only, for a slow computer.
+
+In Builder, your saved looks are pictures along the foot: one click puts a look on Preview, two take it to air, and a
+right-click has the rest. A layer's card is one line until you select it.
+
+Questions and messages come up inside the app. Timers, timelines and slides that go by themselves carry on behind them.
+
+The bar has the name, the **Builder / Shows** switch beside it
 at the top left, the ON AIR sign, the ProPresenter link and live
 slide, the **OBS** light, Cloud sync and the clock. The OBS light is the real answer to "is OBS listening?": the app's server counts
 the outputs connected to it, and each output page says what is showing it (OBS, a browser
@@ -438,12 +449,12 @@ An OBS source that loaded from a version older than 1.15 still counts as OBS unt
 refreshed once. From 1.18, the OBS page reloads itself after an update. Click the light, or the ProPresenter or Cloud sync status, to open its settings. In **Builder**, Preview is the big screen on the left, with the test
 buttons (Sample verse, Verse 2...) under it; Program sits on the right with the Take key
 right below it; the **Layers on air** row fills the space underneath, and the **OBS
-address** sits at the foot of the page, since you only set it once. It has two modes:
+address** is at the foot of the page while **Setup** is open, since you only set it once. It has two modes:
 **Auto-sync** (the one to use: one address, updated on every Take while the app is open)
 and **Standalone link** (the look is inside the link itself, for an OBS on a computer
 without the app). A refused Take shows its reason in a red bar in every view (under the
 monitors in Builder, under the toolbar in Shows), and so does an OBS that isn't listening
-(with a **Copy OBS address** button).
+(with a **Copy OBS address** button). The × puts that one away until something changes.
 
 **Showcaller** and **Simple** were removed in 1.38. Their one-tap look tiles are now
 **Looks** in Shows.
@@ -1462,10 +1473,10 @@ Each layer is a card. Its top line answers "is this on air?": the eye (shown or 
 Preview), the name, and a chip saying where the layer stands in **Program**, which is what
 OBS shows:
 
-- **LIVE** (red): on air in OBS right now.
-- **READY** (amber): taken and armed, waiting for its slide or for something to show.
-- **OFF** (grey): switched off on air.
-- **NOT TAKEN** (blue, dashed): only in Preview so far. Press **TAKE TO AIR**.
+- **Live** (red): on air in OBS right now.
+- **Ready** (amber): taken and armed, waiting for its slide or for something to show.
+- **Off** (grey): switched off on air.
+- **Not taken** (blue, dashed): only in Preview so far. Press **TAKE TO AIR**.
 
 "edited" on a chip means you have changed that layer in Preview since the last Take.
 

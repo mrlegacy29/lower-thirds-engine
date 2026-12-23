@@ -509,6 +509,15 @@ very first setup, on Windows. They are done. Don't follow them.
   greeting, ten quiet minutes, opened again by themselves. `http` takes `headers` and a body in `next` too. A certificate made by the
   thing itself is taken only on the network of one's own (`near`).
   Tests: `shows_consoles_test`. Every setup follows the maker's manual or source; none has been tried on the real console yet.
+- **1.78.0: the new look.** Only the content and the tally have color. The palette is in `:root` and nowhere else: graphite, `--lamp`
+  (`--accent`) with `--on-accent` words for what is chosen, `--selbg` for a chosen row, red on air, amber next, green working, blue for
+  Preview only. Headings and labels are in sentence case; short tool labels are Archivo at `font-stretch:80%`.
+  In Shows `#shTop` lives inside `.apphead` (`showsView` moves it). `#shOuts` is one node that `showsView` moves too: over the clear keys
+  in Shows, under Take in Builder; `shOutsPaint` keeps the frames it has. `#lkShelf` (`lkShelf`) is redrawn only when a look changed: a
+  second click has to land on the same picture. The slide's menu is in groups, with a song's things under **Words and chords**.
+  **Never use `confirm` or `alert`**: `sure(text, button, then, bad)` and `tell(text)`. The computer's own boxes stop the page, and with it
+  the timers and timelines. Where a test gives the page a `confirm` or `alert` of its own, that one is asked, at once.
+  Tests: `new_look_test` (contrast too: a new color has to pass it).
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same
