@@ -546,6 +546,19 @@ very first setup, on Windows. They are done. Don't follow them.
   place. `shKeepOf` puts a passage in the library, or gives the one that is there already. Words are always shown before they are added.
   Escape is handled in Shows' own key listener (it comes first), through `shQsEsc`. `pourFile` (mediabin.js) sends a file, or nothing
   when the browser has closed the request already: `pipeline` throws then.
+- **1.81.0: 152 transitions, whose is used, and an item's own way in and out.** A line in `TX_LIST` is `[key, name, group, {dirs,
+  color, at}]` (`at`: the moment the still picture shows). How it is drawn is in one of five tables, by what it is: `TX_SHAPE`
+  (an outline that opens, sharp, as a clip path; `soft` uses `txMask` instead), `TX_CURL` (a page lifted off, drawn on a canvas),
+  `TX_PIECE` (cut up), `TX_FIELD` (a texture), `TX_FX` (drawn over it), or in `txFrames`. A shape goes past the frame's edge
+  (-.2 to 1.2) or a hair of what is under it shows there. The old keys all still work; never take one out.
+  **Whose**: `s.tx`, else `p.tx`, else `shTxDef()`; the picker is `shTxOpen` (tabs) over `shTxPop` (one window for all the callers).
+  **An item's own** is `anim.tin` and `anim.tout`, in place of `anim.in`/`anim.out` when they are there (`ownTx` in the renderer; `soloIn`
+  and `soloOut` play it on that node alone). `outMs()` counts it, so a slide waits for it. **Everything starts together**: `setShow` opens a
+  gate (`newGate`) that the words, the background and what is drawn over them wait at, up to 0.7 s for a file to be ready.
+  Words that come a piece at a time can't be cut up or curled as well: `txUnder` gives that to the background and lets them fade.
+  Tests: `shows_transitions_test`, and `shows_builds_test`/`shows_layers_test` for pieces and layers.
+- **`cast_test`, the half second**: it was the one check of sound against pictures with a margin of its own (.08), and tripped in 1.80.0's
+  release run on a computer that stood still. It has .15 now, like the others.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

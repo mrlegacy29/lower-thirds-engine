@@ -494,10 +494,21 @@ same on every computer, offline too. The OBS output is untouched: every graphic 
 - **The play bar** (under the clear buttons, while a video or music is playing): pause, 15 seconds back
   or on, drag to any place, and in its menu (**…**) the last 10, 20, 30 or 60 seconds. Every screen
   goes to the same moment.
-- **Transitions**: 66 of them, in groups (Basic, Color, Move, 3D, Wipe, Texture, Light, Seasons). Click
-  the one at the foot of the page and each shows itself moving. Search by name, keep the ones you like
-  with the star, set the length (up to 5 seconds), the direction, and for some a color. **Backgrounds** can
-  have one of their own there. A presentation, a slide and a picture or video can each have its own too.
+- **Transitions**: 152 of them, in groups (Basic, Page, Color, Move, 3D, Pieces, Wipe, Texture, Light, Seasons). Click the one
+  at the foot of the page. Each is shown on a small slide; it plays under the pointer, or all of them with **Play all**. The
+  one you pick plays large at the right, with **your slides** or with samples. Search by name, keep the ones you like with the star,
+  and set the length (up to 5 seconds), the movement, the direction, a sharp or a soft edge, and for some a color.
+  - **Page** has seventeen ways to turn a page: Page turn, Peel a corner, Magazine page, Book, Flip through a book, Spiral notepad,
+    Flip board, Roll up, Scroll, Gatefold, Unfold a card, Fold a letter, Tear in two, Tear-off calendar, Crumple up, Burning paper
+    and Spinning newspaper.
+  - **Whose is used**: **Usual** is for everything. A **Presentation** with one of its own keeps it, and a **Slide** with one of its
+    own keeps that. Each is a tab in the same window, a dot shows which have one, and a button goes back to the one before. A
+    slide with its own has a small mark. **Backgrounds** can have one of their own too. Under **Usual**, *n slides have their
+    own…* lists them, to have them all do the usual one again.
+  - Also with a right-click: on a slide, on several that are selected, or on a presentation, choose **Transition…**.
+  - **Each item on a slide** can come in and go out in a way of its own: **Edit slide…**, click the item, **Motion**, and under
+    **Coming in and going out** choose **In its own way**. **Page turns, wipes, light and more…** has all of them, one for coming
+    in and another for going out. A layer in Builder has the same button. **Test animation in preview** shows both.
 - **Settings of a picture or a video**: right-click it in **Media** and choose **Picture settings…** or
   **Video settings…** (for the video that is playing: **…** on the play bar). They hold wherever that file is
   used, and what is on air changes as you go. From a slide's background menu, **Its settings…** can also be
