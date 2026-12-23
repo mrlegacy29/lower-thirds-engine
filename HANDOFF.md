@@ -462,7 +462,7 @@ very first setup, on Windows. They are done. Don't follow them.
   after another (`turn`); what came of one is asked after it, never read from its own answer. Planning Center has one switch for control,
   so taking it from somebody may need two presses: `press` looks who has it after each. `me` is learned from the first time control is taken.
   Times are turned into this computer's clock with the answer's `Date`. A plan's items and times are kept half a minute.
-  **The page**: `shPl` (state), `shUI.pl` (the service chosen, this computer's own, forgotten after a day and a half), `shPlTick` (asks every five
+  **The page**: `shPl` (state), `shUI.pl` (the service chosen, this computer's own, forgotten a day and a half after it was chosen, or after it began), `shPlTick` (asks every five
   seconds, only while the tab is open, a layer says `{live: ...}`, or it moves along with the playlist). `shPlGo` moves along forward only.
   Linked words: `{live: item | next | left | left on time | left to end on time | gone}` (`LINKS`, `linkSay`, `ln.live`).
   Tests: `shows_plan_live_test`; `fake_planning.js` has a Live page now. Not tried on a real Planning Center account.

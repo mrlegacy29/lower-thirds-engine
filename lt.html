@@ -24520,7 +24520,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
   function shPlLeave(){ delete shUI.pl; shSaveUI(); shPl.n++; Object.assign(shPl,{v:null,err:"",busy:"",wait:false,goal:""}); shPlDraw(); }
   // what matters of an answer: the clocks run by themselves, and a second's difference between two computers' clocks isn't news
   function shPlTake(v){ const o=shPl.v, say=(x)=>x?JSON.stringify([x.at,x.end,x.mine,x.by,x.who,x.can,x.items,x.title]):""; ["starts","due","last","since"].forEach(k=>{ if(o&&o.at===v.at&&Math.abs(o[k]-v[k])<1600) v[k]=o[k]; });
-    const news=say(o)!==say(v)||!!shPl.err||!!shPl.busy; shPl.v=v; shPl.err=""; return news; }
+    const news=say(o)!==say(v)||!!shPl.err||!!shPl.busy; shPl.v=v; shPl.err=""; if(shUI.pl&&v.starts>(+shUI.pl.at||0)){ shUI.pl.at=v.starts; shSaveUI(); } return news; }   /* chosen on Thursday for Sunday: kept until it has been */
   function shPlAsk(act){ const x=shPlOf(); if(!SERVED||remote||!x) return Promise.resolve(null); const n=++shPl.n; shPl.at=Date.now(); if(act){ shPl.busy=act; shUI.pl.at=Date.now(); shSaveUI(); shPlDraw(); } else shPl.wait=true;
     return shPlanAsk(act?"/live":"/live?type="+x.t+"&id="+x.p,act?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:x.t,id:x.p,do:act})}:undefined).then(j=>{ if(n===shPl.n){ const news=shPlTake(j.live); shPl.busy=""; shPl.wait=false; shPl.on=true; if(news) shPlDraw(); shLnTick(); } return j.live; },
       err=>{ if(n===shPl.n){ const was=shPl.err, had=shPl.busy; shPl.busy=""; shPl.wait=false; shPl.err=err.message; if(err.key) shPl.on=false; if(act&&shPlOpen()) shToast(shUp(err.message)+".",{warn:true}); if(had||was!==shPl.err) shPlDraw(); if(act) shPl.at=0; } return null; }); }
