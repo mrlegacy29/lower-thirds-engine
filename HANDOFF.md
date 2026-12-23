@@ -600,6 +600,11 @@ very first setup, on Windows. They are done. Don't follow them.
     "sdi_test failed": here it hid 19 others for a while, because the card's settings had moved.
   - The samples: a row in General and a line in the File menu, both through `shSmpGo(out)` (closes Settings, goes to Shows).
   - The names under the toolbar's icons go away by container width, 735 px, or 850 px while Room, Stage or More is there.
+- **1.83.1: Inputs in Settings.** `pfInputs()`: the same list as Live inputs in the media drawer, with what is set once about each. It
+  only lists (`shInputsScan(false)`): no camera is opened by looking, and nothing on it goes on a screen. `pfInSoon()` draws it again when
+  windows or NDI change; `shNiWant()` now also listens while this page or the NDI window is open in Builder (it only did in Shows).
+  `shWebDlg({stay:true})` adds one without opening the media drawer. A web video shows its host only, never the whole address: a camera's
+  can hold a password. Test: the end of `shows_inputs_test`.
 - **`cast_test`, the half second**: it was the one check of sound against pictures with a margin of its own (.08), and tripped in 1.80.0's
   release run on a computer that stood still. It has .15 now, like the others.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and

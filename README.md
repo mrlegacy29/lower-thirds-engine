@@ -475,7 +475,8 @@ whichever page it is on. It opens at the page you left.
 - **This app**: **General** (what a click on a slide does, the usual transition, column widths, what the app opens in, the
   safe-area guides, this computer's name, opening with the computer, the samples), **Toolbar and tabs**, **Keys** (F1, F2, F5 and your own),
   **Updates**.
-- **Pictures and sound**: **Screens**, **OBS and output** (the address for OBS, the steps, the standalone link, the output
+- **Pictures and sound**: **Screens**, **Inputs** (cameras and capture cards, windows of other programs, videos from the web, NDI
+  coming in: add them and set their size, crop and sound; nothing here puts one on a screen), **OBS and output** (the address for OBS, the steps, the standalone link, the output
   background, SDI), **Sound** (where it comes out, how songs change over, what a video does to the music).
 - **Library**: **Groups**, **Slide labels**, **Copyright**, **Importing**, **Bibles**, **Media**, **Fonts**, **Songs used**, and
   **Earlier copies** when there are some.
