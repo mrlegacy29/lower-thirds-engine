@@ -13,6 +13,7 @@
 //   - on a full screen the reference is smaller and stays in its place;
 //   - more Bibles: getting one and taking it off again.
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), vm = require('vm');
+const { clicks } = require('./_settings');
 const { JSDOM } = require('jsdom');
 const ROOT = path.join(__dirname, '..'), html = fs.readFileSync(path.join(ROOT, 'lt.html'), 'utf8');
 let pass = 0, fail = 0;
@@ -198,7 +199,7 @@ const DOC = () => ({ v: 1, folders: [{ id: 'f1', name: 'Readings', kind: 'librar
   T.open('pb'); await sleep(20); ok('a presentation opened by hand is next instead', T.next() && T.next().slide === 'b1', T.next());
 
   /* ---- Preview ---- */
-  key('b', { metaKey: true }, D.body); await sleep(60); W.eval('0'); const pv = all('#shRun button').find(b => /Preview/.test(b.textContent)); if (pv) click(pv); await sleep(20);
+  key('b', { metaKey: true }, D.body); await sleep(60); W.eval('0'); clicks(W, true); await sleep(20);
   await enter('psalm 1:1'); const before = live(); key('Enter', {}, $('shBibQ')); await sleep(60);
   ok('with Click: Preview it waits there', live() === before && T.live().pend && /Psalm 1:1/.test($('shGrid').textContent) && $('shBibGo').textContent === 'To Preview', $('shBibGo').textContent); T.take(); await sleep(60); ok('...until Take', /Psalm 1:1 KJV$/.test(live()));
   const air = all('#shRun button').find(b => /air|Live/i.test(b.textContent)); if (air) click(air); await sleep(20);
@@ -236,7 +237,7 @@ const DOC = () => ({ v: 1, folders: [{ id: 'f1', name: 'Readings', kind: 'librar
       type: (v) => { q().focus(); q().value = v; q().dispatchEvent(new w.Event('input', { bubbles: true })); } };
     c.enter = async (v) => { c.type(v); c.key('Enter', {}, q()); await until(() => d.getElementById('shBibGo').textContent !== 'Look up'); await sleep(20); }; c.up = async (v) => { await c.enter(v); c.key('Enter', {}, q()); await sleep(30); };
     c.right = async () => { c.key('ArrowRight'); await sleep(30); }; c.left = async () => { c.key('ArrowLeft'); await sleep(30); }; c.store = () => { const s = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); s[k] = w.localStorage.getItem(k); } return s; }; return c; };
-  const inPreview = (c) => c.click(c.all('#shRun button').find(b => /Preview/.test(b.textContent)));
+  const inPreview = (c) => clicks(c.W, true);
 
   { // a reading goes on from where it is, whatever is changed about it
     for (const [what, how] of [['verse numbers', { nums: 'on' }], ['the theme', { theme: 't1' }], ['the reference', { ref: 'whole' }], ['a second translation', { b: 'rv1909' }], ['another translation', { a: 'rv1909' }]]) { const c = await page(); c.B.toggle(true); await c.up('john 3:16-20'); await c.right(); await c.right(); c.B.set(how); await sleep(120);

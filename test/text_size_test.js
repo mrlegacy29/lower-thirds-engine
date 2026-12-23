@@ -18,6 +18,7 @@ const http = require('http');
 const path = require('path');
 const fs = require('fs');
 const { JSDOM, VirtualConsole } = require('jsdom');
+const { settings } = require('./_settings');
 const relay = require('../relay');
 const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -358,6 +359,7 @@ function subscribe(port, q) {
     ok('console: OBS on a page from before 1.31: the pill says "OBS: older version"', pill() === 'OBS: older version');
     ok('...the alert bar says to Refresh the Browser source in OBS, once', shown(bar()) && /older version/.test(bar().textContent) && /right-click the Browser source and choose Refresh/.test(bar().textContent) && /only need to do this once/.test(bar().textContent));
     ok('...with no Update OBS now button (that page can\'t be told)', ![...bar().querySelectorAll('button')].some(b => b.textContent === 'Update OBS now'));
+    settings(W, 'obs');
     ok('...and the OBS card says it too', /older version/.test(card().textContent) && /Refresh/.test(card().textContent));
     stat = Object.assign({}, stat, { kinds: Object.assign({}, stat.kinds, { obsUnreported: 0, obsOld: 1 }) });
     await until(() => [...bar().querySelectorAll('button')].some(b => b.textContent === 'Update OBS now'), 4000);

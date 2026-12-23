@@ -18,6 +18,7 @@
 //   - the 413 message must name the fix that works (link a local file), not tell the
 //     operator to delete their artwork.
 const http = require('http');
+const { settings } = require('./_settings');
 const path = require('path');
 const relay = require('../relay.js');
 
@@ -224,8 +225,8 @@ function bigLook(mb) {
     const W = dom.window, D = W.document;
     await new Promise(r => setTimeout(r, 700));
     // give it a ProPresenter to talk to
-    const ip = D.querySelector('input[placeholder="192.168.1.100"]');
-    if (ip) { ip.value = '192.168.1.95'; ip.dispatchEvent(new W.Event('input', { bubbles: true })); }
+    settings(W, 'pp'); const ip = D.querySelector('input[placeholder="192.168.1.100"]');
+    { ip.value = '192.168.1.95'; ip.dispatchEvent(new W.Event('input', { bubbles: true })); }
     await new Promise(r => setTimeout(r, 200));
     hits.length = 0;
 

@@ -13,6 +13,7 @@
 // report of that clear afterwards is read as the Clear Slide it is (slideClearEcho), so a
 // rule that takes "every layer off" for Clear All can't empty the list behind F2's back.
 const { JSDOM } = require('jsdom');
+const { settings, done: setDone } = require('./_settings');
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
@@ -165,7 +166,7 @@ const ROMANS = 'Romans 8:28\nAnd we know that all things work together.';
     ok('sending fails: the same second-press way out', a.why === 'again' && !r.reg.has('F2')); r.waits[0].res(); await sleep(5);
     ok('...key back', r.reg.has('F2'));
     r = rig({ platform: 'darwin' }); r.trust = false; await r.k.send('F2'); r.off = true; r.waits[0].res(); await sleep(5);
-    ok('F2 switched off in Setup meanwhile: not taken back', !r.reg.has('F2'));
+    ok('F2 switched off in Settings meanwhile: not taken back', !r.reg.has('F2'));
     r = rig(); pr = r.k.send('F2'); await sleep(5); r.taken = true; r.waits[0].res(); await pr;
     ok('another app took it meanwhile: reported', r.lost.join() === 'F2');
     ok('only F1 and F2 can be handed on', (await rig().k.send('F5')).why === 'key' && kp.passCommand('Enter', 'darwin') === null);
@@ -203,12 +204,14 @@ const ROMANS = 'Romans 8:28\nAnd we know that all things work together.';
     ok('boot: the app takes F2 (Clear Slide)', (desk.sets.clearSlideKey || []).slice(-1)[0] === 'F2');
     ok('boot: and F1 (Clear All), as before', (desk.sets.clearAllKey || []).slice(-1)[0] === 'F1');
     ok('boot: the console listens for the F2 key', typeof desk.fire.clearSlideKey === 'function');
+    settings(W, 'keys'); await sleep(20);
     const st = D.getElementById('clearSlideKeyStat');
-    ok('Setup: Clear Slide (F2) row says it is armed', !!st && /F2 armed/.test(st.textContent), st && st.textContent);
-    ok('Setup: Clear Slide (F2) has a heading of its own', [...D.querySelectorAll('.gh.gsub')].some(h => h.textContent === 'Clear Slide (F2)'));
+    ok('Settings, Keys: Clear Slide (F2) row says it is armed', !!st && /F2 armed/.test(st.textContent), st && st.textContent);
+    ok('Settings, Keys: Clear Slide (F2) has a heading of its own', [...D.querySelectorAll('#pfPage .grp>.gh')].some(h => h.textContent === 'Clear Slide (F2)'));
 
+    settings(W, 'pp');
     const ip = D.querySelector('input[placeholder="192.168.1.100"]'); ip.value = '127.0.0.1'; ip.dispatchEvent(new W.Event('input', { bubbles: true }));
-    click([...D.querySelectorAll('.secbody button')].find(b => /Connect/.test(b.textContent)));
+    click([...D.querySelectorAll('.secbody button')].find(b => /Connect/.test(b.textContent))); setDone(W);
     pp.show(PSALM); await sleep(500);
     pp.show(JOHN); await sleep(500);
     ok('setup: the verse is on Program, the earlier one in the list', /For God so loved/.test(pg()) && pgList().some(t => /Psalm 23:1/.test(t)));
@@ -247,9 +250,10 @@ const ROMANS = 'Romans 8:28\nAnd we know that all things work together.';
     // ---- a rule that reads "every layer off" as Clear All must not empty the list after F2
     pp.show(ROMANS); await sleep(600);
     ok('next verse up; the list holds John and Psalm', /And we know/.test(pg()) && pgList().some(t => /John 3:16/.test(t)) && pgList().some(t => /Psalm 23:1/.test(t)));
+    settings(W, 'pp');
     const seg = [...D.querySelectorAll('button')].find(b => /Clear All — empty the list/.test(b.textContent));
-    ok('Setup: "When F1 and F2 look identical" can be set to Clear All', !!seg);
-    click(seg); await sleep(150);
+    ok('Settings, ProPresenter: "When F1 and F2 look identical" can be set to Clear All', !!seg);
+    click(seg); setDone(W); await sleep(150);
     click(D.getElementById('btnTrans')); await sleep(400);
     const nc = pp.clears.length;
     desk.fire.clearSlideKey(); await sleep(1200);     // ProPresenter clears for real; the poll reports every layer off
@@ -279,8 +283,9 @@ const ROMANS = 'Romans 8:28\nAnd we know that all things work together.';
     const W = dom.window, D = W.document, cap = () => D.querySelector('.tb-cap').textContent, pg = () => onAirText(D, W, '#pg-scaler');
     const click = (n) => n.dispatchEvent(new W.MouseEvent('click', { bubbles: true })), bar = () => D.getElementById('ppAlert').textContent;
     await sleep(300);
+    settings(W, 'pp');
     const ip = D.querySelector('input[placeholder="192.168.1.100"]'); ip.value = '127.0.0.1'; ip.dispatchEvent(new W.Event('input', { bubbles: true }));
-    click([...D.querySelectorAll('.secbody button')].find(b => /Connect/.test(b.textContent)));
+    click([...D.querySelectorAll('.secbody button')].find(b => /Connect/.test(b.textContent))); setDone(W);
     pp.show(JOHN); await sleep(450);
     // answering: asked through its API, the key not handed on
     desk.fire.clearSlideKey({ here: false }); await sleep(250);
@@ -302,8 +307,8 @@ const ROMANS = 'Romans 8:28\nAnd we know that all things work together.';
     ok(who + 'F1 the same', desk.passed.join() === 'F2,F2,F1' && pp.clears.length === n2 && (mac ? /press F1 again now/ : /F1 handed on to ProPresenter/).test(cap()), cap());
     D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'F2', bubbles: true })); await sleep(60);
     ok(who + "this page's own F2 hands nothing on", desk.passed.length === 3);
-    const st = D.getElementById('passKeyStat'), ask = D.getElementById('passKeyAsk');
-    ok(who + 'Setup says how it stands', !!st && (mac ? /press the key twice/ : /it still gets the key/).test(st.textContent) && !!ask === mac);
+    settings(W, 'keys'); await sleep(20); const st = D.getElementById('passKeyStat'), ask = D.getElementById('passKeyAsk');
+    ok(who + 'Settings, Keys says how it stands', !!st && (mac ? /press the key twice/ : /it still gets the key/).test(st.textContent) && !!ask === mac);
     ok(who + 'the computer status says why, without the address', /took the connection, no reply/.test(W.ltCompStatus().why) && !/127\.0/.test(W.ltCompStatus().why), W.ltCompStatus().why);
     if (mac) { click(ask); await sleep(60);
       ok(who + 'Allow asks macOS, then one press does both', desk.asked === 1 && /it still gets the key/.test(D.getElementById('passKeyStat').textContent) && !D.getElementById('passKeyAsk') && /here and in ProPresenter/.test(bar())); }
@@ -318,9 +323,10 @@ const ROMANS = 'Romans 8:28\nAnd we know that all things work together.';
     const dom = new JSDOM(html, { url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
       beforeParse(w) { w.LT_PP_HOME = null; w.localStorage.setItem('pplt.clearslidekey.v1', JSON.stringify({ key: 'F2', on: false })); stub(w, pp, null, desk); } });
     await sleep(400);
+    settings(dom.window, 'keys'); await sleep(20);
     const D = dom.window.document, st = D.getElementById('clearSlideKeyStat');
     ok('off: F2 is given back to ProPresenter', (desk.sets.clearSlideKey || []).slice(-1)[0] === null);
-    ok('off: Setup says so', !!st && /ProPresenter keeps F2/.test(st.textContent));
+    ok('off: Settings says so', !!st && /ProPresenter keeps F2/.test(st.textContent));
     dom.window.close();
   }
   {
@@ -328,8 +334,9 @@ const ROMANS = 'Romans 8:28\nAnd we know that all things work together.';
     const dom = new JSDOM(html, { url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
       beforeParse(w) { w.LT_PP_HOME = null; stub(w, pp, null, desk); } });
     await sleep(400);
+    settings(dom.window, 'keys'); await sleep(20);
     const st = dom.window.document.getElementById('clearSlideKeyStat');
-    ok('taken by another app: Setup says so in red', !!st && /F2 is taken by another app/.test(st.textContent));
+    ok('taken by another app: Settings says so in red', !!st && /F2 is taken by another app/.test(st.textContent));
     dom.window.close();
   }
   {
@@ -337,8 +344,8 @@ const ROMANS = 'Romans 8:28\nAnd we know that all things work together.';
     const dom = new JSDOM(html, { url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
       beforeParse(w) { w.LT_PP_HOME = null; stub(w, pp, null, desk); } });
     await sleep(400);
-    const D = dom.window.document;
-    ok('an older app (no clearSlideKey): Setup asks for the update, nothing breaks',
+    const D = dom.window.document; settings(dom.window, 'keys');
+    ok('an older app (no clearSlideKey): Settings asks for the update, nothing breaks',
       !D.getElementById('clearSlideKeyStat') && /install the update/.test(D.body.textContent));
     dom.window.close();
   }

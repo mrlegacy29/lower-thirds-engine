@@ -42,7 +42,8 @@ const click = (n) => n && n.dispatchEvent(new W.MouseEvent('click', { bubbles: t
     const before = live.textContent;
     click(live); await sleep(80);
     ok('live-feed refuses to latch with no ProPresenter IP', !live.classList.contains('on'));
-    ok('...and says what to do about it', /ProPresenter IP/i.test(live.textContent));
+    ok('...and says what to do about it', /Set ProPresenter up/i.test(live.textContent));
+    ok('...and opens the place for it: Settings, ProPresenter', !!D.getElementById('setBox') && (D.querySelector('#pfNav [aria-current],#pfNav .on') || { dataset: {} }).dataset.page === 'pp'); require('./_settings').done(W);
     await sleep(1500);
     ok('...and puts its own label back', live.textContent === before);
   }
@@ -67,6 +68,7 @@ const click = (n) => n && n.dispatchEvent(new W.MouseEvent('click', { bubbles: t
      It tore down any working feed and had nothing to reconnect to, while the status line
      kept whatever it last said. */
   {
+    require('./_settings').settings(W, 'pp');
     const btn = [...D.querySelectorAll('button')].find(b => /Connect \/ reconnect/i.test(b.textContent));
     ok('the connect button exists', !!btn);
     if (btn) {

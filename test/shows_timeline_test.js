@@ -19,6 +19,7 @@
 //   - a time being typed while a slide goes up, an announcement deleted while it is up, a repeating
 //     sound recorded, and the page loaded again after a timeline's end.
 const fs = require('fs'), path = require('path'), { JSDOM } = require('jsdom');
+const { clicks } = require('./_settings');
 const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 let pass = 0, fail = 0; const errors = [];
 const ok = (n, c, x) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n + (c || x === undefined ? '' : '   -> ' + (typeof x === 'string' ? x : JSON.stringify(x)))); c ? pass++ : fail++; };
@@ -87,7 +88,7 @@ const B = async () => {      // recording
   const keep = r.t[0].at; a = p.made[p.made.length - 1]; a.currentTime = (r.t[0].at + r.t[1].at) / 2; await sleep(30); ok('In the middle, the button says what it will do', /Record from here/.test($('shTlRec').textContent) || (p.click($('shTlTrack')), true)); p.click($('shTlRec')); await until(() => p.au() && $('shTlRec').textContent === 'Stop'); await sleep(420); await p.tap('n3'); await sleep(60); await p.tap('n1'); await until(() => p.up() === 'n1'); p.click($('shTlRec')); await until(() => p.pr('pn').tl.t.some((c, i) => i && c.s === 'n1')); { const n = p.pr('pn').tl.t; ok('Recorded again from there: what was before it is kept', n[0].s === 'n1' && n[0].at === keep && n.slice(1).map(c => c.s).join().startsWith('n3,n1'), n); }
   p.key('z', { ctrlKey: true }); await until(() => p.pr('pn').tl.t.map(c => c.s).join() === 'n1,n2,n3'); ok('Undo: the recording before it', p.pr('pn').tl.t.map(c => c.s).join() === 'n1,n2,n3', p.pr('pn').tl);
   // to the very end, and with Click on Preview
-  p.key('F1'); await until(() => !p.au() && !p.up()); p.click(p.all('#showsRoot button').find(b => b.textContent === 'Preview')); await sleep(30); const n0 = p.made.length; p.click($('shTlTrack')); const reset = $('shTlBox').querySelectorAll('.tl-a .sh-ib')[1]; p.click(reset); p.click($('shTlRec')); await until(() => p.made.length > n0 && p.au()); a = p.au(); await sleep(120); await p.tap('n2'); await sleep(60); a.currentTime = 5.8; await until(() => !p.au()); await until(() => p.pr('pn').tl.t.length === 1); ok('Click on Preview: it is recorded, and nothing goes on air; the sound\u2019s end ends it', p.pr('pn').tl.t.map(c => c.s).join() === 'n2' && !p.up(), [p.pr('pn').tl.t, p.up()]);
+  p.key('F1'); await until(() => !p.au() && !p.up()); clicks(p.W, true); await sleep(30); const n0 = p.made.length; p.click($('shTlTrack')); const reset = $('shTlBox').querySelectorAll('.tl-a .sh-ib')[1]; p.click(reset); p.click($('shTlRec')); await until(() => p.made.length > n0 && p.au()); a = p.au(); await sleep(120); await p.tap('n2'); await sleep(60); a.currentTime = 5.8; await until(() => !p.au()); await until(() => p.pr('pn').tl.t.length === 1); ok('Click on Preview: it is recorded, and nothing goes on air; the sound\u2019s end ends it', p.pr('pn').tl.t.map(c => c.s).join() === 'n2' && !p.up(), [p.pr('pn').tl.t, p.up()]);
   p.close(); };
 
 const C = async () => {      // the panel

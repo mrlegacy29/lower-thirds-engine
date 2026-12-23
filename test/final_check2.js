@@ -1,4 +1,5 @@
 const {JSDOM}=require('jsdom');
+const { settings, done: setDone } = require('./_settings');
 const html=require('fs').readFileSync(require('path').join(__dirname,'..','lt.html'),'utf8');
 const errors=[];
 let slideText="",slideActive=true;
@@ -77,8 +78,8 @@ function fireControls(){
 
   // ---- connect + live feed + clear ----
   const c0=errors.length;
-  const ip=D.querySelector('input[placeholder="192.168.1.100"]'); ip.value='127.0.0.1'; ip.dispatchEvent(new W.Event('input',{bubbles:true}));
-  click([...D.querySelectorAll('.secbody button')].find(b=>/Connect/.test(b.textContent)));
+  settings(W,'pp'); const ip=D.querySelector('input[placeholder="192.168.1.100"]'); ip.value='127.0.0.1'; ip.dispatchEvent(new W.Event('input',{bubbles:true}));
+  click([...D.querySelectorAll('.secbody button')].find(b=>/Connect/.test(b.textContent))); setDone(W);
   slideText="John 3:16\nFor God so loved."; slideActive=true; await sleep(350);
   slideText=""; slideActive=false; await sleep(300);
   console.log((errors.length===c0?'PASS':'**FAIL**')+'  connect + live verse + clear');

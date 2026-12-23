@@ -233,14 +233,15 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
 
     // side panel tabs
     const tabs = [...D.querySelectorAll('#sideTabs .stab')].map(b => b.getAttribute('data-tab'));
-    ok('the side panel has three tabs: Layers, Looks & media, Setup', tabs.join(',') === 'layers,looks,setup');
+    ok('the side panel has two tabs: Layers, Looks & media (what is set once is in Settings)', tabs.join(',') === 'layers,looks');
     const P = D.getElementById('panels');
     ok('Layers is the starting tab', P.getAttribute('data-tab') === 'layers');
     const tabOf = (k) => { const s = D.querySelector('details.sec[data-sec="' + k + '"]'); return s && s.getAttribute('data-tab'); };
     ok('every section is filed under a tab', tabOf('layers') === 'layers' && tabOf('presets') === 'looks' && tabOf('packs') === 'looks' &&
-       tabOf('media') === 'looks' && tabOf('theme') === 'looks' && tabOf('conn') === 'setup' && tabOf('cloud') === 'setup' && tabOf('rules') === 'setup');
-    click(W, D.querySelector('.stab[data-tab="setup"]'));
-    ok('clicking Setup switches the tab, and remembers it', P.getAttribute('data-tab') === 'setup' && W.localStorage.getItem('pplt.sidetab.v1') === 'setup');
+       tabOf('media') === 'looks' && tabOf('theme') === 'looks' && tabOf('rules') === 'layers' && tabOf('data') === 'layers');
+    ok('ProPresenter, OBS and Cloud sync are not among them', !tabOf('conn') && !tabOf('output') && !tabOf('cloud') && !D.querySelector('#panels .sec[data-sec="conn"], #panels .sec[data-sec="cloud"]'));
+    click(W, D.querySelector('.stab[data-tab="looks"]'));
+    ok('clicking Looks & media switches the tab, and remembers it', P.getAttribute('data-tab') === 'looks' && W.localStorage.getItem('pplt.sidetab.v1') === 'looks');
     ok('...and every section is still in the page (a tab only hides the others)', !!D.querySelector('details.sec[data-sec="presets"]') && !!D.querySelector('details.sec[data-sec="layers"]'));
     click(W, D.querySelector('.stab[data-tab="layers"]'));
 

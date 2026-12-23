@@ -26,6 +26,7 @@
 //     address or key in clear;
 //   - the OBS output page never talks to the cloud.
 const fs = require('fs'), path = require('path');
+const { settings } = require('./_settings');
 const cloudCode = require('../tools/cloud-code.js');
 const { JSDOM } = require('jsdom');
 const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
@@ -130,7 +131,8 @@ function boot(S, name, seed, url, page) {
   });
   return { name, dom, W: dom.window, D: dom.window.document, st, log };
 }
-const cloudSec = (pc) => pc.D.querySelector('details.sec[data-sec="cloud"]');
+// the Cloud sync page of Settings, opened by the gear when it isn't on show (nobody gets there past the sign-in screen)
+const cloudSec = (pc) => { const at = () => pc.D.querySelector('#pfPage .sec[data-sec="cloud"]'); if (!at() && !pc.D.querySelector('.lt-gate')) settings(pc.W, 'cloud'); return at(); };
 const field = (pc, k) => cloudSec(pc) && cloudSec(pc).querySelector('[data-cloud="' + k + '"]');
 function type(pc, k, v) { const i = field(pc, k); i.value = v; i.dispatchEvent(new pc.W.Event('input')); }
 const status = (pc) => pc.W.ltCloud.status();
@@ -378,7 +380,7 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
   {
     const btn = [...mac.D.querySelectorAll('details.sec[data-sec="presets"] button')].find(b => /Save Preview as a look/.test(b.textContent));
     btn.click(); await sleep(10);
-    const dlg = mac.D.querySelector('.lt-ask');
+    const dlg = mac.D.querySelector('.lt-ask:not(.lt-set)');
     dlg.querySelector('input').value = 'Baptism Sunday';
     dlg.querySelector('[data-ask="ok"]').click();
     await sleep(10);
@@ -452,7 +454,7 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     S.onRowRead = async () => {   // the operator at church saves a look just as the download starts
       const btn = [...ch3.D.querySelectorAll('details.sec[data-sec="presets"] button')].find(x => /Save Preview as a look/.test(x.textContent));
       btn.click(); await sleep(5);
-      const dlg = ch3.D.querySelector('.lt-ask'); dlg.querySelector('input').value = 'Saved mid-sync'; dlg.querySelector('[data-ask="ok"]').click();
+      const dlg = ch3.D.querySelector('.lt-ask:not(.lt-set)'); dlg.querySelector('input').value = 'Saved mid-sync'; dlg.querySelector('[data-ask="ok"]').click();
     };
     await sync(ch3); await sleep(30); await sync(ch3);
     ok('a look saved while a download was in flight survives, next to the downloaded one', lookNames(ch3).indexOf('My Presets/Saved mid-sync') >= 0 && lookNames(ch3).indexOf('My Presets/From Mac') >= 0);
@@ -465,8 +467,8 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     [...ch3.D.querySelectorAll('details.sec[data-sec="presets"] button')].find(x => /New folder/.test(x.textContent)).click(); await sleep(5);      // open before the other PC sends it: on a slow machine this one may look by itself in between
     await sync(m7);
     await sync(ch3);
-    ok('while a naming dialog is open, an incoming change waits', lookNames(ch3).indexOf('My Presets/While naming') < 0 && !!ch3.D.querySelector('.lt-ask'));
-    const dlg = ch3.D.querySelector('.lt-ask'); dlg.querySelector('input').value = 'Easter'; dlg.querySelector('[data-ask="ok"]').click();
+    ok('while a naming dialog is open, an incoming change waits', lookNames(ch3).indexOf('My Presets/While naming') < 0 && !!ch3.D.querySelector('.lt-ask:not(.lt-set)'));
+    const dlg = ch3.D.querySelector('.lt-ask:not(.lt-set)'); dlg.querySelector('input').value = 'Easter'; dlg.querySelector('[data-ask="ok"]').click();
     await sleep(10); await sync(ch3);
     ok('...and lands once it closes, next to the new folder', lookNames(ch3).indexOf('My Presets/While naming') >= 0 && lib(ch3).folders.some(f => f.name === 'Easter'));
     await sync(m7);
@@ -490,7 +492,7 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     // do" and leave it on this PC until the operator happened to change something else.
     S.failFns = new Set(['lt_sync_put']);
     [...m8.D.querySelectorAll('details.sec[data-sec="presets"] button')].find(x => /New folder/.test(x.textContent)).click(); await sleep(5);
-    { const dlg = m8.D.querySelector('.lt-ask'); dlg.querySelector('input').value = 'Mid-round'; dlg.querySelector('[data-ask="ok"]').click(); }
+    { const dlg = m8.D.querySelector('.lt-ask:not(.lt-set)'); dlg.querySelector('input').value = 'Mid-round'; dlg.querySelector('[data-ask="ok"]').click(); }
     await sleep(10);
     await sync(m8);
     ok('a write that fails mid-round reads offline', status(m8).state === 'offline' && !(serverDoc(S).data.folders || []).some(f => f.name === 'Mid-round'));

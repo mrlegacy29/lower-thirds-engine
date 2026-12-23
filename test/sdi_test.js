@@ -20,6 +20,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 /* ============================ 1. the module's pure logic ============================ */
 // sdi.js guards its electron require so this is loadable under plain node.
 const sdi = require('../sdi.js');
+const { settings } = require('./_settings');
 {
   const a = sdi.available();
   ok('sdi: available() reports a boolean ok', typeof a.ok === 'boolean');
@@ -68,8 +69,9 @@ function boot(desktop) {
 
 (async () => {
   {
-    const { D, errors } = boot(null);
+    const { W, D, errors } = boot(null);
     await sleep(350);
+    settings(W, 'obs');
     ok('browser: no SDI group when there is no desktop bridge', !D.getElementById('sdiGrp'));
     ok('browser: console still renders its panels', !!D.getElementById('panels'));
     ok('browser: nothing threw', errors.length === 0);
@@ -78,12 +80,13 @@ function boot(desktop) {
   /* ============ 3. desktop, bridge unavailable: explain, and offer the OBS path ======= */
   {
     const status = { supported: false, on: false, reason: 'macadam is not installed — build it against the Blackmagic SDK.' };
-    const { D, errors } = boot({ isDesktop: true, sdi: {
+    const { W, D, errors } = boot({ isDesktop: true, sdi: {
       status: async () => status, modes: async () => [], devices: async () => [],
       start: async () => status, stop: async () => status, setLevel: async () => status,
       ramp: () => {}, test: async () => status, onStatus: () => {},
     }});
     await sleep(450);
+    settings(W, 'obs'); await sleep(50);     // the card's settings: Settings, OBS and output
     const body = D.getElementById('sdiBody');
     ok('desktop/unsupported: the SDI group renders', !!D.getElementById('sdiGrp'));
     ok('desktop/unsupported: the reason is shown verbatim', !!body && /macadam is not installed/.test(body.textContent));
@@ -109,12 +112,13 @@ function boot(desktop) {
         { id: 'frames', label: 'Card accepting frames', state: 'ok', detail: '900 sent' },
       ]},
     };
-    const { D, errors } = boot({ isDesktop: true, sdi: {
+    const { W, D, errors } = boot({ isDesktop: true, sdi: {
       status: async () => green, modes: async () => sdi.modes(), devices: async () => [{ index: 0, display: 'DeckLink 8K Pro', keyable: true }],
       start: async () => green, stop: async () => green, setLevel: async () => green,
       ramp: () => {}, test: async () => green, onStatus: () => {},
     }});
     await sleep(450);
+    settings(W, 'obs'); await sleep(50);     // the card's settings: Settings, OBS and output
     const body = D.getElementById('sdiBody');
     const t = body ? body.textContent : '';
     ok('desktop/green: lamp reads KEY + FILL OK', /KEY \+ FILL OK/.test(t));
@@ -139,12 +143,13 @@ function boot(desktop) {
         { id: 'output', label: 'Fill + key output open', state: 'fail', detail: 'device in use' },
       ]},
     };
-    const { D, errors } = boot({ isDesktop: true, sdi: {
+    const { W, D, errors } = boot({ isDesktop: true, sdi: {
       status: async () => red, modes: async () => sdi.modes(), devices: async () => [{ index: 0, display: 'DeckLink 8K Pro', keyable: true }],
       start: async () => red, stop: async () => red, setLevel: async () => red,
       ramp: () => {}, test: async () => red, onStatus: () => {},
     }});
     await sleep(450);
+    settings(W, 'obs'); await sleep(50);     // the card's settings: Settings, OBS and output
     const t = (D.getElementById('sdiBody') || {}).textContent || '';
     ok('desktop/red: lamp reads NOT SENDING', /NOT SENDING/.test(t));
     ok('desktop/red: the specific fault is named', /device in use/.test(t));
@@ -164,6 +169,7 @@ function boot(desktop) {
       ramp: () => {}, test: async () => status, onStatus: () => {},
     }});
     await sleep(450);
+    settings(W, 'obs'); await sleep(50);     // the card's settings: Settings, OBS and output
 
     // change the video mode through the real select
     const body = D.getElementById('sdiBody');

@@ -48,7 +48,7 @@ contextBridge.exposeInMainWorld("ltDesktop", {
   },
 
   // DeckLink fill + key. Present only in the desktop app — lt.html feature-detects
-  // this, so the same file still runs in a plain browser and in OBS. id: the screen a card sends; none is the Setup tab's.
+  // this, so the same file still runs in a plain browser and in OBS. id: the screen a card sends; none is the one on the OBS and output page of Settings.
   sdi: {
     status:  () => ipcRenderer.invoke("sdi:status"),
     modes:   () => ipcRenderer.invoke("sdi:modes"),
@@ -60,6 +60,13 @@ contextBridge.exposeInMainWorld("ltDesktop", {
     test:    (seconds, id) => ipcRenderer.invoke("sdi:test", seconds, id),
     onStatus:(cb) => ipcRenderer.on("sdi:status", (_e, s) => { try { cb(s); } catch (e) {} }),
   },
+  // The menus (menus.js): the console says what is in them, and hears the name of what was chosen
+  menu: {
+    set:   (lines) => ipcRenderer.send("menu:set", String(lines)),
+    onRun: (cb) => ipcRenderer.on("menu:run", (_e, name, byKey) => { try { cb(String(name), byKey === true); } catch (e) {} }),
+  },
+  // Open with the computer: {on, can}
+  login: { get: () => ipcRenderer.invoke("login:get"), set: (on) => ipcRenderer.invoke("login:set", on === true) },
   // Recording and streaming (cast.js): what the console plays, 48 kHz, two channels, 16 bits
   cast: { sound: (b) => ipcRenderer.send("cast:sound", b) },
   // Shows' display screens (displays.js): the monitors, and a full-screen window per screen

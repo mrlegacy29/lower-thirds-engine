@@ -18,6 +18,7 @@
 //   - persistence (localStorage, a reload) and the Cloud sync merge of `shows`;
 //   - displays.js (Electron's display windows) with stand-ins for Electron.
 const http = require('http');
+const { clicks } = require('./_settings');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { EventEmitter } = require('events');
 const { JSDOM } = require('jsdom');
@@ -290,7 +291,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     ok('F1 (Clear All) takes the slide and the background down', st.ev === 'clear' && st.clear === 'all' && !st.bg);
 
     // Click: Preview, then Take
-    click(W, [...D.querySelectorAll('#shRun button')].find(b => /Preview/.test(b.textContent))); await sleep(40);
+    clicks(W, true); await sleep(40);
     ok('Click: Preview shows Preview beside Program', W.ltShows.ui().clickPv === true && D.getElementById('showsRoot').classList.contains('pv'));
     click(W, D.querySelectorAll('#shGrid .sh-tile')[3]); await sleep(60);
     ok('...a click stages the slide on Preview, nothing goes to air', !!W.ltShows.live().pend && W.ltShows.state().ev === 'clear');
@@ -566,7 +567,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     key(W, 'F2'); await sleep(20);
     ok('F2 leaves the background up, and the header still says ON AIR', !T.state().slide && !!T.state().bg && D.getElementById('opAirTxt').textContent === 'ON AIR' && D.getElementById('shPos').textContent === 'Background', D.getElementById('opAirTxt').textContent + ' ' + D.getElementById('shPos').textContent);
     key(W, 'F3'); await sleep(20);
-    ok('...until the background goes too', !T.state().bg && D.getElementById('opAirTxt').textContent === 'STANDBY' && D.getElementById('shPos').textContent === 'Clear', D.getElementById('opAirTxt').textContent + ' ' + D.getElementById('shPos').textContent);
+    ok('...until the background goes too', !T.state().bg && D.getElementById('opAirTxt').textContent === 'STANDBY' && D.getElementById('shPos').textContent === 'Nothing on air', D.getElementById('opAirTxt').textContent + ' ' + D.getElementById('shPos').textContent);
     key(W, 'ArrowRight'); await sleep(20);
     ok('...then the next song, in the order set for that place', T.live().item === 'i5' && T.live().arr === '*' && tiles().length === 5);
     item('i5').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
@@ -737,7 +738,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     ok('...left by the view switch: the look is back, and a slide only looked at is unchanged', !D.getElementById('shEdBar') && stored() === 'Lyrics' && !T.doc().pres[0].groups[2].slides[0].layers);
     T.editLayers('pa', 'a4'); await sleep(20); ok('...and it opens again', !!D.getElementById('shEdBar')); click(W, D.querySelector('#viewSwitch [data-view="shows"]')); await sleep(20);
     // Preview mode: Esc lets the waiting slide go
-    click(W, [...D.querySelectorAll('.sh-run .seg button')].find(b => b.textContent === 'Preview')); await sleep(10); T.open('pa'); await sleep(10);
+    clicks(W, true); await sleep(10); T.open('pa'); await sleep(10);
     const pvText = () => D.getElementById('pvMon').textContent; click(W, tiles()[3]); await sleep(30); const staged = /the bridge/.test(pvText()); key(W, 'Escape'); await sleep(30);
     ok('Click: Preview, then Esc: the waiting words leave Preview', staged && !/the bridge/.test(pvText()) && !T.live().pend, staged + ' ' + pvText().slice(0, 80));
     click(W, [...D.querySelectorAll('.sh-run .seg button')].find(b => b.textContent === 'On air')); await sleep(10);

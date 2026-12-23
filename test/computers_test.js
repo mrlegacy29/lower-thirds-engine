@@ -24,6 +24,7 @@
 //   - rename, hide and forget a computer; Cloud sync off takes the tabs away;
 //   - the OBS output page never calls the computers' functions.
 const fs = require('fs'), path = require('path');
+const { settings, done: setDone } = require('./_settings');
 const { JSDOM } = require('jsdom');
 const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 
@@ -176,14 +177,15 @@ function boot(S, name, seed, url) {
   });
   return { name, dom, W: dom.window, D: dom.window.document, st, log };
 }
-const cloudSec = (pc) => pc.D.querySelector('details.sec[data-sec="cloud"]');
+// the Cloud sync page of Settings, opened by the gear when it isn't on show (nobody gets there past the sign-in screen)
+const cloudSec = (pc) => { const at = () => pc.D.querySelector('#pfPage .sec[data-sec="cloud"]'); if (!at() && !pc.D.querySelector('.lt-gate')) settings(pc.W, 'cloud'); return at(); };
 const field = (pc, k) => cloudSec(pc) && cloudSec(pc).querySelector('[data-cloud="' + k + '"]');
 function type(pc, k, v) { const i = field(pc, k); i.value = v; i.dispatchEvent(new pc.W.Event('input')); }
 async function connect(pc, setup, dev) {
   type(pc, 'code', setup); type(pc, 'device', dev);
   field(pc, 'signin').click();
   await waitFor(() => pc.W.ltCloud.status().signedIn && pc.W.ltCloud.status().state === 'ok');
-  await sleep(20);
+  await sleep(20); setDone(pc.W);
 }
 const LSJ = (pc, k) => { try { return JSON.parse(pc.st.getItem(k)); } catch (e) { return null; } };
 const ownPV = (pc) => LSJ(pc, 'pplt.preview.v2');
@@ -271,6 +273,7 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
     ok('Computers says which version each one runs: this one and the other', /version 1\.53\.1/.test(row(macId)) && /this computer, version 1\.52\.0/.test(me), me); }
   { const cl = cloudSec(WIN).querySelector('#compList');
     ok('Cloud sync -> Computers lists both, this one marked', cl && /Windows/.test(cl.textContent) && /Mac/.test(cl.textContent) && /this computer/.test(cl.textContent) && cl.querySelector('[data-comp-hide="' + macId + '"]')); }
+  setDone(WIN.W);
 
   /* ---- Windows opens the Mac */
   const winOwnPV = ownPV(WIN), winOwnPG = ownPG(WIN), winPosts0 = relayConfigs(WIN).length;
@@ -327,12 +330,12 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
 
   /* ---- a dialog open on the Mac holds an incoming edit back */
   key(MAC, '?');
-  ok('(the shortcuts sheet is open on the Mac)', !!MAC.D.querySelector('.lt-ask'));
+  ok('(the shortcuts sheet is open on the Mac)', !!MAC.D.querySelector('.lt-ask:not(.lt-set)'));
   const xHeld = ownPV(MAC).elements.find(e => e.id === sel).layout.x;
   key(WIN, 'ArrowRight', { shiftKey: true });
   await sleep(600); await rounds(2, WIN, MAC);
   ok('while it is open the Mac keeps its Preview as it is', ownPV(MAC).elements.find(e => e.id === sel).layout.x === xHeld);
-  MAC.D.querySelector('.lt-ask [data-ask="ok"]').click();
+  MAC.D.querySelector('.lt-ask:not(.lt-set) [data-ask="ok"]').click();
   await rounds(2, MAC, WIN);
   ok('closed, the edit comes in', ownPV(MAC).elements.find(e => e.id === sel).layout.x === xHeld + 10);
 
@@ -403,8 +406,8 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
     row.dispatchEvent(new WIN.W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }));
     ok("a layer's right-click menu has Copy layer", !!ctxItem(WIN, 'copylayer') && !!ctxItem(WIN, 'pastelayer'));
     closeMenus(WIN); await sleep(10); }
-  ok('the shortcuts sheet lists Copy and Paste', (() => { key(WIN, '?'); const t = (WIN.D.querySelector('.lt-ask') || {}).textContent || '';
-    const b = WIN.D.querySelector('.lt-ask [data-ask="ok"]'); if (b) b.click(); return /Copy it/.test(t) && /Paste the copied layer/.test(t); })());
+  ok('the shortcuts sheet lists Copy and Paste', (() => { key(WIN, '?'); const t = (WIN.D.querySelector('.lt-ask:not(.lt-set)') || {}).textContent || '';
+    const b = WIN.D.querySelector('.lt-ask:not(.lt-set) [data-ask="ok"]'); if (b) b.click(); return /Copy it/.test(t) && /Paste the copied layer/.test(t); })());
 
   /* ---- a pasted layer's links to layers that aren't there are let go */
   {
@@ -484,8 +487,8 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
       ev(pc, card(pc, from), 'contextmenu', { button: 2 }); await sleep(60);
       const it = menus(pc)[0] && menus(pc)[0].querySelector('.ctx-it[data-ctx="rename"]'); if (!it) return false;
       ev(pc, it, 'click'); await sleep(40);
-      const inp = pc.D.querySelector('.lt-ask input'); if (!inp) return false;
-      inp.value = to; ev(pc, pc.D.querySelector('.lt-ask [data-ask="ok"]'), 'click'); await sleep(60);
+      const inp = pc.D.querySelector('.lt-ask:not(.lt-set) input'); if (!inp) return false;
+      inp.value = to; ev(pc, pc.D.querySelector('.lt-ask:not(.lt-set) [data-ask="ok"]'), 'click'); await sleep(60);
       return !!card(pc, to);
     }
     // Windows' own first layer, renamed so it is easy to find; the Mac has no layer with its id
@@ -578,7 +581,7 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   tabOf(WIN, 'Windows').click(); await sleep(20);
 
   /* ---- rename, hide, forget */
-  type(MAC, 'device', 'Studio Mac');
+  type(MAC, 'device', 'Studio Mac'); setDone(MAC.W);
   await rounds(2, MAC, WIN);
   await sleep(2600);
   ok('renamed on the Mac, the tab on Windows follows', !!tabOf(WIN, 'Studio Mac'), tabs(WIN).map(t => t.textContent).join('|'));
@@ -593,7 +596,7 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   // Forget is for a computer that isn't used any more: hold the Mac quiet while Windows
   // looks, or its own 1.5 s heartbeat can sign it back in first on a slow machine
   S.off.add(macId);
-  cloudSec(WIN).querySelector('[data-comp-forget="' + macId + '"]').click();
+  cloudSec(WIN).querySelector('[data-comp-forget="' + macId + '"]').click(); setDone(WIN.W);
   await sleep(30); await rounds(1, WIN);
   ok('Forget takes it off the list', !S.dev(LIB, macId) && !tabOf(WIN, 'Studio Mac'));
   S.off.delete(macId);

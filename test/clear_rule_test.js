@@ -13,6 +13,7 @@
 // Also covers the rule unit logic, the one-time clearRule migration, and the manual
 // "Clear list" button.
 const { JSDOM } = require('jsdom');
+const { settings, done: setDone } = require('./_settings');
 const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'lt.html'), 'utf8');
 const errors = [];
 let slideText = '', slideActive = true, layersObj = null, presActive = true;
@@ -67,8 +68,8 @@ let pass = 0, fail = 0; const ok = (n, c) => { console.log((c ? 'PASS' : '**FAIL
   } else { ok('isFullClear is accessible', false); }
 
   // connect (default rule is now "pres" = presentation-cleared detection)
-  const ip = D.querySelector('input[placeholder="192.168.1.100"]'); ip.value = '127.0.0.1'; ip.dispatchEvent(new W.Event('input', { bubbles: true }));
-  click(btnByText(/Connect/));
+  settings(W, 'pp'); const ip = D.querySelector('input[placeholder="192.168.1.100"]'); ip.value = '127.0.0.1'; ip.dispatchEvent(new W.Event('input', { bubbles: true }));
+  click(btnByText(/Connect/)); setDone(W);
 
   // accumulate two verses while live
   slideText = 'John 3:16\nFor God so loved the world.'; slideActive = true; presActive = true; layersObj = Object.assign({}, VERSE); await sleep(400);
@@ -88,7 +89,7 @@ let pass = 0, fail = 0; const ok = (n, c) => { console.log((c ? 'PASS' : '**FAIL
   // now a POPULATED list to clear — so it has to take both the chips and the header down.
   // Asserting this after a full clear (where both are already down) passes whether or not
   // the button works.
-  click(btnByText(/Clear scripture list now/i)); await sleep(700);
+  settings(W, 'pp'); click(btnByText(/Clear scripture list now/i)); setDone(W); await sleep(700);
   ok('manual Clear list empties a list left up by F2', pgList().length === 0);
   ok('manual Clear list drops the header too', !pgHeadingShown());
 
@@ -108,7 +109,7 @@ let pass = 0, fail = 0; const ok = (n, c) => { console.log((c ? 'PASS' : '**FAIL
   slideText = 'Isaiah 40:31\nThey shall mount up.'; slideActive = true; presActive = true; layersObj = Object.assign({}, VERSE); await sleep(400);
   slideText = ''; slideActive = false; presActive = false; layersObj = Object.assign({}, ALL_OFF); await sleep(400);   // cleared; auto-clear OFF so it persists
   ok('auto-clear OFF: list persists through a clear', pgList().includes('Isaiah 40:31'));
-  click(btnByText(/Clear scripture list now/i)); await sleep(700);
+  settings(W, 'pp'); click(btnByText(/Clear scripture list now/i)); setDone(W); await sleep(700);
   ok('manual Clear list empties the list', pgList().length === 0);
   // (the header assertion for this button lives up at the F2 bare-plate state, where the
   // header is actually UP — here a full clear has already lowered it, so it would pass
@@ -171,7 +172,7 @@ let pass = 0, fail = 0; const ok = (n, c) => { console.log((c ? 'PASS' : '**FAIL
      migration checks. Verified end-to-end through the real DOM and localStorage rather
      than by reading the source. */
   {
-    const seg = [...D.querySelectorAll('button')].find(b => /Presentation cleared/i.test(b.textContent));
+    settings(W, 'pp'); const seg = [...D.querySelectorAll('button')].find(b => /Presentation cleared/i.test(b.textContent));
     ok('clear-rule segmented control is present', !!seg);
     if (seg) {
       click(seg); await sleep(150);
