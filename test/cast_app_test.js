@@ -10,6 +10,7 @@
 //   - a camera that comes in as NDI (the pretend one again): its green taken out, its sound without a gap, in a recording and
 //     as NDI again;
 //   - slides as pictures come out whole on a computer that draws only two pictures a second (GitHub's Macs have no graphics card);
+//   - a hidden window is as large as asked, on a monitor that is smaller (GitHub's Windows computers have one of 1024 x 768);
 //   - the hidden windows are gone afterwards, and none of them was counted as an output.
 const fs = require('fs'), path = require('path'), os = require('os'), ROOT = path.join(__dirname, '..');
 
@@ -19,7 +20,7 @@ if (process.versions.electron) app(); else outside();
 function outside() {
   const { spawn, spawnSync } = require('child_process'), net = require('net'), { findFfmpeg } = require('../mediabin'); let exe = ''; try { exe = require('electron'); } catch (e) {} const FF = findFfmpeg();
   if (typeof exe !== 'string' || !fs.existsSync(exe) || !FF) { console.log('no Electron or no ffmpeg here\nCAST APP RESULT  pass=0  fail=0  SKIPPED'); if (process.env.LT_REQUIRE_FFMPEG) console.log('**FAIL**  it has to run here'); process.exit(process.env.LT_REQUIRE_FFMPEG ? 1 : 0); }
-  let pass = 0, fail = 0; const J = JSON.stringify, ok = (n, c, x) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n + (c || x === undefined ? '' : '   -> ' + J(x))); c ? pass++ : fail++; }, T = fs.mkdtempSync(path.join(os.tmpdir(), 'lt-castapp-')), run = (...a) => spawnSync(FF, ['-hide_banner', '-nostdin'].concat(a), { maxBuffer: 1 << 28 });
+  let pass = 0, fail = 0; const J = JSON.stringify, ok = (n, c, x) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n + ((c && !process.env.LT_SAY) || x === undefined ? '' : '   -> ' + J(x))); c ? pass++ : fail++; }, T = fs.mkdtempSync(path.join(os.tmpdir(), 'lt-castapp-')), run = (...a) => spawnSync(FF, ['-hide_banner', '-nostdin'].concat(a), { maxBuffer: 1 << 28 });
   run('-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=8:sample_rate=44100', '-af', 'volume=4', path.join(T, 'tone.wav')); run('-loglevel', 'error', '-f', 'lavfi', '-i', 'color=white:s=320x180', '-frames:v', '1', path.join(T, 'white.png'));
   const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const port = s.address().port; s.close(() => {
     const env = Object.assign({}, process.env, { LT_T: T, LT_P: String(port), LT_FFMPEG: FF, FAKE_NDI_LOG: path.join(T, 'ndi.txt'), FAKE_NDI_SOURCES: path.join(T, 'net.txt') }); delete env.ELECTRON_RUN_AS_NODE; const kid = spawn(exe, [__filename, '--mute-audio'].concat(process.platform === 'linux' ? ['--no-sandbox'] : []), { env, cwd: T, stdio: ['ignore', 'pipe', 'pipe'] }), R = {}; let out = '', err = '';
@@ -28,6 +29,7 @@ function outside() {
       ok('The app\'s parts run together, to the end', R.end === true && !R.error, [R, err.slice(-900)]); if (!R.end) return done();
       const f = path.join(T, 'rec', R.stop.last || 'x'), t = String(run('-i', f).stderr), px = run('-i', f, '-vf', 'scale=2:2,format=gray', '-f', 'rawvideo', '-').stdout, au = run('-i', f, '-ac', '1', '-ar', '48000', '-f', 's16le', '-').stdout; let v = -1, a = -1, top = 0; for (let i = 0; i < px.length / 4; i++) if (px[i * 4] > 200) { v = i / 30; break; } for (let i = 0; i < au.length / 2; i++) { const x = Math.abs(au.readInt16LE(i * 2)); if (a < 0 && x > 2000) a = i / 48000; if (x > top) top = x; }
       ok('The recording: a film with the right size, picture and sound', /h264/.test(t) && /1280x720/.test(t) && /Audio: aac/.test(t) && px.length / 4 > 100, t.slice(-600)); ok('The slide, then the white picture', px[4 * 20] < 60 && v > 1, [v, px[4 * 20]]); ok('The tone is in it', a > 1, [a, top, R.run]); ok('...as loud as it was played: half', Math.abs(top / 32767 - .25) < .06, top / 32767); ok('The picture and the tone begin together', v > 0 && a > 0 && Math.abs(v - a) < .5, [v, a]); ok('Nothing was skipped', R.run.lost < 1, R.run);
+      ok('A hidden window is as large as asked, whatever the monitor', R.large === '3840x2160@1', R.large);
       ok('The hidden window wasn\'t counted as an output', R.run.clients === 0, R.run); ok('...and is gone afterwards', R.gone === 0 && R.gone2 === 0, [R.gone, R.gone2]);
       const im = R.pics.files.map(x => run('-i', path.join(R.pics.dir, x), '-f', 'rawvideo', '-pix_fmt', 'rgba', '-').stdout), N = 1280 * 720 * 4; ok('Slides as pictures: a file for each, the right size', R.pics.files.join() === '01 Verse.png,02 Verse.png,03 Verse.png' && im.every(b => b.length === N), [R.pics, im.map(b => b.length)]);
       const lit = (b) => { let n = 0; for (let i = 0; i < b.length; i += 4) if (b[i] > 180) n++; return n; }; ok('...the words on them, the background too', lit(im[0]) > 300 && lit(im[0]) < N / 8 && lit(im[1]) > N / 5, im.map(lit)); let clear = 0; for (let i = 3; i < N; i += 4) if (im[2][i] === 0) clear++; ok('...and see-through where asked', clear > N / 8 && im[2][3] === 0 && im[0][3] === 255, clear);
@@ -64,6 +66,7 @@ function app() {
       await js('(ltShows.audio.play("a1"),ltShows.go("p1",1),1)'); await nap(2500); await srv.ndi.control({ do: 'set', screen: 'room', set: { on: false } }); await nap(600); say('gone3', view.count());
       const cam = 'STUDIO (GREEN 1280x720)', src = 'input:ndi:' + require('../ndi').inId(cam); fs.writeFileSync(path.join(T, 'net.txt'), cam + '\n'); await js('ltShows.audio.list().forEach(u=>u.el.pause())'); await js(`(()=>{ const d=ltShows.doc(); d.med=[{id:"${src}",key:50,keyC:"#01b240",snd:"on"}]; ltShows.set(d); ltShows.clear("slide"); ltShows.bg({src:"${src}",type:"input",name:"Studio",fit:"contain"}); return 1; })()`);
       await srv.ndi.control({ do: 'set', screen: 'room', set: { on: true } }); await wait('ltShows.ni.heard().some(x=>x.near&&x.vol>.99)'); await nap(1200); r = await c.control({ do: 'rec', on: true }); if (!r.ok) throw new Error(r.error); await nap(4200); say('in', { heard: await js('ltShows.ni.heard().map(x=>[x.k,x.near,x.vol])'), lost: c.info().lost }); r = await c.control({ do: 'rec', on: false }); say('instop', r.rec); await srv.ndi.control({ do: 'set', screen: 'room', set: { on: false } }); await js('ltShows.clear("all")'); await nap(2600); }
+    { const f = await view.frames({ url: base + '/output?via=still', w: 3840, h: 2160, fps: 30 }, () => {}); say('large', await f.run('innerWidth+"x"+innerHeight+"@"+devicePixelRatio')); f.close(); }
     say('end', true); await srv.cast.close(); app.exit(0);
   }).catch(bad);
 }
