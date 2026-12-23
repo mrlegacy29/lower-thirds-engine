@@ -517,7 +517,17 @@ very first setup, on Windows. They are done. Don't follow them.
   second click has to land on the same picture. The slide's menu is in groups, with a song's things under **Words and chords**.
   **Never use `confirm` or `alert`**: `sure(text, button, then, bad)` and `tell(text)`. The computer's own boxes stop the page, and with it
   the timers and timelines. Where a test gives the page a `confirm` or `alert` of its own, that one is asked, at once.
-  Tests: `new_look_test` (contrast too: a new color has to pass it).
+  The small pictures are whole output pages, so they do as little as they can (`small=1`): a clip on a clock is moved at most every
+  4 seconds, a window or NDI input asks every 1.5, a camera gives a still every 5, endless motion stands still, six at most. `#shOuts`
+  moves with `moveBefore`: `append` or `before` would load every one of them again.
+  **Program small** (`shUI.pgsm`, `shPgSm`): Program beside the clear keys, more room for the tabs. `shSeeEd` brings an editor that was
+  just opened to the top of its tab.
+- **An SDI card belongs to a screen.** `shSdiOff` when the screen is taken away or becomes another kind, `shSdiStray` for one whose screen
+  went another way (it waits a second and a half: a library may be on its way). **Start with the app** counts once for each window
+  (`lt.sdi.began` in the session), so View > Reload touches no card. `sdi.js` looks whether the card is free before it stops anything.
+- **A console's open line may be dead without anybody knowing** (it was started again): `along` in `relay.js` waits 150 ms after the first
+  piece on an old line, and sends it again on a new one; what had arrived is never sent twice.
+  Tests: `new_look_test` (contrast too: a new color has to pass it), `shows_outputs_test`, `shows_consoles_test`.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

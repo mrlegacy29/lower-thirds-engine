@@ -1242,7 +1242,11 @@ function createGear(o) {
   function keep(key, open) { const was = kept.get(key); if (was) return was.up.then((c) => ({ c, old: true })); if (kept.size >= 24) return Promise.reject(say("That is too many places at once."));
     const c = { over: false, end() { if (c.over) return; c.over = true; clearTimeout(c.t); if (kept.get(key) === c) kept.delete(key); if (c.shut) c.shut(); }, rest() { clearTimeout(c.t); c.t = setTimeout(() => c.end(), IDLE); c.t.unref(); } };
     kept.set(key, c); c.up = open(c).then((put) => { c.put = put; c.rest(); return c; }, (e) => { c.end(); throw e; }); return c.up.then(() => ({ c, old: false })); }
-  function along(key, open, data, gap) { const go = (again) => keep(key, open).then(({ c, old }) => data.reduce((p, b, i) => p.then(() => (i ? later(gap || 60) : null)).then(() => c.put(b)), Promise.resolve()).then(() => { c.rest(); return "Sent"; }, (e) => { c.end(); if (old && !again) return go(true); throw e; })); return go(false); }
+  // a line from before may have died unseen (the program was started again, its network was away): what is sent into it is taken
+  // by this computer all the same, and only a moment later it turns out there is nobody. So the first piece waits for that moment,
+  // and goes again on a new line; what had arrived is never sent twice
+  function along(key, open, data, gap) { let at = 0; const go = (again) => keep(key, open).then(({ c, old }) => { const from = at; const step = () => (at >= data.length ? null : (at > from ? later(gap || 60) : Promise.resolve()).then(() => c.put(data[at])).then(() => (old && at === from ? later(150).then(() => { if (c.over) throw say("It hung up."); }) : null)).then(() => { at++; return step(); }));
+    return Promise.resolve(step()).then(() => { c.rest(); return "Sent"; }, (e) => { c.end(); if (old && !again) return go(true); throw e; }); }); return go(false); }
   const tcpLine = (host, port, hi) => (c) => new Promise((ok, no) => { let up = false; const s = net.connect({ host, port }), t = setTimeout(() => fail(say("It didn't answer. Is it on, and is the address right?")), WAIT); const fail = (e) => { clearTimeout(t); s.destroy(); c.end(); if (!up) { up = true; no(e); } };
     c.shut = () => s.destroy(); s.setNoDelay(true); s.setKeepAlive(true, 15000); s.on("data", () => {}); s.on("error", fail); s.on("close", () => fail(say("It hung up.")));
     s.on("connect", () => { clearTimeout(t); hi.reduce((p, b) => p.then(() => { s.write(b); return later(250); }), Promise.resolve()).then(() => { if (up) return; up = true; ok((b) => new Promise((y, n) => (c.over ? n(say("It hung up.")) : s.write(b, (e) => (e ? n(e) : y()))))); }); }); });
@@ -1814,7 +1818,7 @@ function createServer(htmlFile, opts) {
       // a page from before that says nothing, and after STALE_MS with no word it counts as
       // old too ("unreported"): only a Refresh in OBS updates it.
       const kinds = { obs: 0, sdi: 0, display: 0, net: 0, browser: 0, other: 0, obsLive: 0, obsOff: 0, old: 0, obsOld: 0, unreported: 0, obsUnreported: 0 };
-      const cur = buildId(), now = Date.now(), screens = {};      // the same, by the screen each one shows
+      const cur = buildId(), now = Date.now(), screens = Object.create(null);      // the same, by the screen each one shows
       for (const c of sseClients) {
         if (c._role !== "output") continue;
         if (c._via === "cast" || c._via === "still") { casts++; continue; }      // the hidden window that records: nobody looks at it

@@ -255,6 +255,10 @@ async function start(opts) {
   if (starting) throw new Error("SDI output is already starting.");
   starting = true; startingOn = Number(opts.deviceIndex) || 0;
   try {
+  // one connector pair, one picture: said in words, before the driver says it in a number,
+  // and before what this output sends now is taken off for it
+  const other = [...outs.values()].find((o) => o.id !== outId && o.has(startingOn));
+  if (other) { const why = "This card is already sending another screen. Stop that one, or choose another card."; if (!running) { state.error = why; notify(); } throw new Error(why); }
   if (running) await stop();
   const gen = startGen, cancelled = () => gen !== startGen;
 
@@ -262,9 +266,6 @@ async function start(opts) {
   const deviceIndex = Number(opts.deviceIndex) || 0;
   const level = Math.max(0, Math.min(255, opts.level == null ? 255 : Number(opts.level)));
   const how = HOWS[opts.how] ? opts.how : "key";
-  // one connector pair, one picture: said in words, before the driver says it in a number
-  const other = [...outs.values()].find((o) => o.id !== outId && o.has(deviceIndex));
-  if (other) { state.error = "This card is already sending another screen. Stop that one, or choose another card."; notify(); throw new Error(state.error); }
   const url = opts.url || "http://localhost:7777/output?via=sdi";
 
   state = { on: false, device: deviceIndex, mode: mode.id, how, level, frames: 0, dropped: 0, error: null, reference: null };
@@ -480,6 +481,8 @@ function one() {
   };
 }
 return { id: outId, start, stop, setLevel, rampUp, rampDown, testPattern, health, one,
+         // a start that was called off while its card was opening has given it back (three seconds at most)
+         idle: async () => { for (let i = 0; i < 120 && starting; i++) await new Promise((r) => setTimeout(r, 25)); },
          has: (dev) => (running && state.device === dev) || startingOn === dev };
 }
 
@@ -490,7 +493,7 @@ function status() {
   return Object.assign({ supported: a.ok, reason: a.ok ? null : a.reason }, outOf(MAIN).one(), { outs: all });
 }
 async function start(opts) { try { await outOf(opts && opts.id).start(opts); } finally { notify(); } return status(); }
-async function stop(id) { await outOf(id).stop(); if (id && id !== MAIN) outs.delete(String(id)); notify(); return status(); }
+async function stop(id) { const o = outOf(id); await o.stop(); await o.idle(); if (id && id !== MAIN && !o.one().on) outs.delete(String(id)); notify(); return status(); }
 async function stopAll() { await Promise.all([...outs.values()].map((o) => o.stop().catch(() => {}))); return status(); }
 const setLevel = (v, id) => outOf(id).setLevel(v);
 const rampUp = (frames, id) => outOf(id).rampUp(frames), rampDown = (frames, id) => outOf(id).rampDown(frames);

@@ -420,7 +420,8 @@ One bar runs across the top in every view. In **Shows** it holds the tools too, 
 Under Program, in both tabs, is a row of **small live pictures, one for each screen**: the projector, the platform, the lobby,
 fill and key. The dot under each is green when it is going out. Click one for its settings; right-click it to black it out, to
 turn a way out on or off, or to see it large. At the right of Program's name are the ways the stream itself goes out (OBS, SDI, NDI,
-recording, live). **Live pictures** in that menu turns the row into names only, for a slow computer.
+recording, live). **Live pictures** in that menu turns the row into names only, for a slow computer. The little arrow at the end of
+Program's name makes Program small, beside the clear buttons, and gives the tabs below it the room.
 
 In Builder, your saved looks are pictures along the foot: one click puts a look on Preview, two take it to air, and a
 right-click has the rest. A layer's card is one line until you select it.
