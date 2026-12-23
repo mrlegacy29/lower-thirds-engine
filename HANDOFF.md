@@ -442,7 +442,7 @@ very first setup, on Windows. They are done. Don't follow them.
   **Music while a video is heard**: `shUI.auDk` (nothing, soft, wait, stop), done in `shDkTick`; gaps shorter than 1.5 s don't count.
   Tests: `ndi_in_test`, `shows_inputs_test`, and `cast_app_test` (a pretend NDI camera with a green screen, in a recording and out again).
   Not tried with real NDI sources, a real camera's sound, or a real green screen.
-- **1.73.0: the library in a file of its own, earlier copies, fonts.** A quick update.
+- **1.73.0: the library in a file of its own, earlier copies, fonts.** A whole-app update (`capture.js`); 1.72.0 went out inside it.
   **The library's file**: `createLibrary` in `relay.js` keeps `<userData>/library/library.json` (written whole to a side file, then put in
   place) and `library/Earlier copies/`. The page reads it once at the start (`shFirst`, a synchronous request: the page needs its library before
   it draws) and sends only what changed (`/library/patch`, by part and id); localStorage still gets the whole of it while it fits
@@ -453,6 +453,8 @@ very first setup, on Windows. They are done. Don't follow them.
   click. `fontHas` also measures, so a font is known to be missing without the list. `shFontUse` walks the library for `font`.
   **Also**: `lookFrom`/`shEdLook` (a layer's look on other slides), `shMapSave`/`shMapLoad` (keys and MIDI buttons in a `.ltkeys` file, found by
   name when the ids differ), `shToast.past` (the bell).
+  **The hidden window** (`capture.js`): what it draws before its page is there is never handed on. On a slow Windows computer the first picture
+  of a recording was an empty, white window. The pretend NDI now writes its log one line at a time: on Windows two threads could lose lines.
   Tests: `library_file_test`, `shows_copies_test`, `shows_fonts_test`, `shows_small_tools_test`, and `cast_app_test` (the file in the real app).
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in

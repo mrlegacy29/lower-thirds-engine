@@ -22,17 +22,18 @@ function createCapture(o) {
       webPreferences: { offscreen: { deviceScaleFactor: 1 }, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
     // Windows makes a new window no larger than the monitor (less, on one set to 125% or 150%), hidden or not; told once more, it obeys
     try { w.setContentSize(q.w, q.h); } catch (e) {}
-    const wc = w.webContents, me = { w }; let over = false; w.ltHidden = true; open.add(me);       // main.js: not a window that keeps the app open
+    const wc = w.webContents, me = { w }; let over = false, up = false; w.ltHidden = true; open.add(me);       // main.js: not a window that keeps the app open
     const stop = () => { if (over) return; over = true; open.delete(me); try { if (!w.isDestroyed()) w.destroy(); } catch (e) {} };
     const fell = (why) => { if (over) return; stop(); try { gone && gone(why); } catch (e) {} };
     wc.setAudioMuted(true); wc.setFrameRate(Math.min(60, q.fps)); wc.setWindowOpenHandler(() => ({ action: "deny" })); wc.on("will-navigate", (e, u) => { if (!ours(u)) e.preventDefault(); });
-    wc.on("paint", (_e, _d, img) => { if (over) return; try { const s = img.getSize(); if (s.width !== q.w || s.height !== q.h) img = img.resize({ width: q.w, height: q.h, quality: "good" }); got(img.toBitmap()); } catch (e) {} });
+    // what is drawn before the page is there is an empty window, white on some computers: it is never handed on
+    wc.on("paint", (_e, _d, img) => { if (over || !up) return; try { const s = img.getSize(); if (s.width !== q.w || s.height !== q.h) img = img.resize({ width: q.w, height: q.h, quality: "good" }); got(img.toBitmap()); } catch (e) {} });
     wc.on("render-process-gone", () => fell("The hidden window that draws the picture stopped. Start again."));
     return new Promise((res, rej) => {
       let done = false; const end = (f, v) => { if (done) return; done = true; clearTimeout(t); f(v); };
       const t = setTimeout(() => { stop(); end(rej, new Error("The picture took too long to come up. Try again.")); }, WAIT);
       w.once("closed", () => { if (!done) { stop(); end(rej, new Error("The picture was closed while it came up. Try again.")); } else fell("The hidden window that draws the picture was closed."); });
-      Promise.resolve(w.loadURL(q.url)).then(() => { if (over) return; try { wc.invalidate(); } catch (e) {} end(res, { close: stop, run: (js) => wc.executeJavaScript(js, true), again: () => { try { wc.invalidate(); } catch (e) {} } }); }, (e) => { stop(); end(rej, new Error("The picture didn't come up: " + (e && e.message || e))); });
+      Promise.resolve(w.loadURL(q.url)).then(() => { if (over) return; up = true; try { wc.invalidate(); } catch (e) {} end(res, { close: stop, run: (js) => wc.executeJavaScript(js, true), again: () => { try { wc.invalidate(); } catch (e) {} } }); }, (e) => { stop(); end(rej, new Error("The picture didn't come up: " + (e && e.message || e))); });
     });
   }
   async function pick(dir) {
