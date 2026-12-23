@@ -218,6 +218,16 @@ function createMediaBin(opts) {
     return crc >>> 0;
   }
 
+  // A temp file that is done with. Windows can hold a new file for a moment (a virus scan), and
+  // one try left it lying there until the next start: tried again, later each time, for half a
+  // minute. The answer waits for the first try only.
+  function drop(f, wait = 100) {
+    return fs.promises.unlink(f).catch((e) => {
+      if (e.code === "ENOENT" || wait > 12800) return;
+      const t = setTimeout(() => drop(f, wait * 2), wait); if (t.unref) t.unref();
+    });
+  }
+
   // Stream `src` (a readable) into the store. expectName: keep it only if the content
   // really is that file. Returns {name, bytes}.
   function intake(src, ext, expectName, max) {
@@ -234,7 +244,7 @@ function createMediaBin(opts) {
         // closes). A stream of ours (a cloud pull): stop it.
         if ((err && err.status === 413) || src instanceof http.IncomingMessage) { try { src.resume && src.resume(); } catch (e) {} }
         else { try { src.destroy && src.destroy(); } catch (e) {} }
-        ws.destroy(); fs.promises.unlink(tmp).catch(() => {});
+        ws.destroy(); drop(tmp);
         reject(err);
       };
       src.on("data", (c) => {
@@ -267,11 +277,11 @@ function createMediaBin(opts) {
             // same content already here - unless what is here is a short copy left by an
             // older version on a full disk: then this good one replaces it
             let have = -1; try { have = (await fs.promises.stat(fp)).size; } catch (e) {}
-            if (have === bytes) await fs.promises.unlink(tmp);
+            if (have === bytes) await drop(tmp);
             else await fs.promises.rename(tmp, fp);
             await fs.promises.writeFile(fp + ".crc", (crc >>> 0).toString(16).padStart(8, "0")).catch(() => {});
             resolve({ name, bytes });
-          } catch (e) { failed = true; await fs.promises.unlink(tmp).catch(() => {}); reject(e); }
+          } catch (e) { failed = true; await drop(tmp); reject(e); }
         });
       });
       ws.on("error", (e) => fail(e));
@@ -609,7 +619,7 @@ function createMediaBin(opts) {
       ppPrune(job.out);
     } catch (e) {
       ppChild = null;
-      fs.promises.unlink(tmp).catch(() => {});
+      drop(tmp);
       Object.assign(job, { state: "failed", error: String((e && e.message) || e) });
     }
   }
@@ -731,12 +741,12 @@ function createMediaBin(opts) {
         throw new Error(why.slice(0, 400));
       }
       const got = await intake(fs.createReadStream(tmp), webm ? "webm" : "mp4", null);
-      await fs.promises.unlink(tmp).catch(() => {}); tmp = null;
+      await drop(tmp); tmp = null;
       await webRemember(job.src, { name: got.name, bytes: got.bytes, alpha, w, h, dur, tag: WEB_TAG }).catch(() => {});
       Object.assign(job, { state: "ready", pct: 100, name: got.name, bytes: got.bytes, alpha, w, h, dur });
     } catch (e) {
       ppChild = null;
-      if (tmp) fs.promises.unlink(tmp).catch(() => {});
+      if (tmp) drop(tmp);
       Object.assign(job, { state: "failed", error: String((e && e.message) || e) });
     }
   }
@@ -989,7 +999,7 @@ function createMediaBin(opts) {
         job.kid = () => { try { kid.kill(); } catch (e) {} }; const kick = () => { clearTimeout(idle); idle = setTimeout(job.kid, PP_IDLE); }; kick();
         kid.stdout.on("data", (c) => { kick(); const t = [...String(c).matchAll(/out_time_(?:us|ms)=(\d+)/g)].pop(); if (t) job.pct = Math.max(job.pct, Math.min(99, Math.round(Number(t[1]) / 1e4 / i.dur))); }); kid.stderr.on("data", (c) => { err = (err + c).slice(-4000); }); kid.on("error", reject); kid.on("close", (code) => { clearTimeout(idle); resolve({ code, err }); }); });
       if (r.code !== 0) throw new Error("It broke off before the end. Try again."); const got = await intake(fs.createReadStream(tmp), ext, null); Object.assign(job, { state: "ready", pct: 100, name: got.name, bytes: got.bytes, dur: i.dur }); })()
-      .catch((e) => { Object.assign(job, { state: "failed", t: Date.now(), error: String((e && e.message) || e) }); }).then(() => fs.promises.unlink(tmp).catch(() => {}));
+      .catch((e) => { Object.assign(job, { state: "failed", t: Date.now(), error: String((e && e.message) || e) }); }).then(() => drop(tmp));
     return Object.assign({ ok: true }, job);
   }
 

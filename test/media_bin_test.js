@@ -218,10 +218,12 @@ async function partA() {
   r = await pull(base2, { url: sbase + '/storage/v1/object/authenticated/lt-media/' + folder + '/' + miss, headers: hdr, name: miss, bytes: 10 });
   ok('pull: not in the cloud -> 404 "not in the cloud yet"', r.status === 404 && /not in the cloud yet/.test(r.json.error));
   fake.objects.set('lt-media/' + folder + '/' + 'd'.repeat(64) + '.png', Buffer.from('not what the name says'));
+  // Windows can hold a new file for a moment (a virus scan): the first two tries to remove it fail here, on every computer
+  const really = fs.promises.unlink; let held = 0; fs.promises.unlink = (f) => /[\\/]\.tmp-/.test(String(f)) && held < 2 ? (held++, Promise.reject(Object.assign(new Error('EBUSY'), { code: 'EBUSY' }))) : really.call(fs.promises, f);
   r = await pull(base2, { url: sbase + '/storage/v1/object/authenticated/lt-media/' + folder + '/' + 'd'.repeat(64) + '.png', headers: hdr, name: 'd'.repeat(64) + '.png', bytes: 22 });
-  for (let i = 0; i < 100 && fs.readdirSync(dir2).some(f => /^\.tmp-/.test(f)); i++) await new Promise(q => setTimeout(q, 20));      // (Windows lets go of a file a moment later)
+  for (let i = 0; i < 250 && fs.readdirSync(dir2).some(f => /^\.tmp-/.test(f)); i++) await new Promise(q => setTimeout(q, 20));      // (Windows lets go of a file a moment later)
   ok('pull: content that doesn\'t match its name is thrown away', r.status === 422 && !fs.existsSync(path.join(dir2, 'd'.repeat(64) + '.png')) &&
-     !fs.readdirSync(dir2).some(f => /^\.tmp-/.test(f)));
+     !fs.readdirSync(dir2).some(f => /^\.tmp-/.test(f)) && held === 2, [r.status, held, fs.readdirSync(dir2)]); fs.promises.unlink = really;
   r = await pull(base2, { url: sbase + '/storage/v1/object/authenticated/lt-media/' + folder + '/' + name, headers: { apikey: 'k' }, name: 'f'.repeat(64) + '.png', bytes: 5 });
   ok('pull: without the code the cloud shows nothing', r.status === 404);
   server.close(); server2.close(); fake.srv.close();
