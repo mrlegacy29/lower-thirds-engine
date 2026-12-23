@@ -522,11 +522,11 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     ok('a website typed in goes into the address', /web=vwo\.church/.test(urlOf(D)));
     choose(W, D, '__scene', 'welcome.html');
 
-    // Add all to my presets: one folder, 36 looks (both tones), no duplicates on a second run.
+    // Add all to my looks: one folder, 36 looks (both tones), no duplicates on a second run.
     const presetsBefore = lsJSON(W, 'pplt.presets.v2');
     const ownFolders = presetsBefore ? presetsBefore.folders.length : 1;
     log.confirms.length = 0; log.alerts.length = 0;
-    const addBtn = () => [...packSec(D).querySelectorAll('button')].find(b => /Add all to my presets/.test(b.textContent));
+    const addBtn = () => [...packSec(D).querySelectorAll('button')].find(b => /Add all to my looks/.test(b.textContent));
     addBtn().click(); await sleep(500);
     let lib = lsJSON(W, 'pplt.presets.v2');
     let xf = lib && lib.folders.find(f => f.name === 'Christmas');
@@ -541,8 +541,8 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     // the console holds presets in memory: start a fresh one on this storage
     const b3 = bootConsole(p2, { seed: { 'pplt.presets.v2': JSON.stringify(lib) } });
     await sleep(600);
-    const add3 = [...packSec(b3.D).querySelectorAll('button')].find(b => /Add all to my presets/.test(b.textContent));
-    add3.click(); await sleep(500);
+    const add3 = [...packSec(b3.D).querySelectorAll('button')].find(b => /Add all to my looks/.test(b.textContent));
+    add3.click(); for (const t = Date.now(); Date.now() - t < 10000 && !b3.log.alerts.length;) await sleep(20); await sleep(100);
     lib = lsJSON(b3.W, 'pplt.presets.v2');
     xf = lib.folders.find(f => f.name === 'Christmas');
     ok('a second "Add all" asks before refreshing same-named looks', b3.log.confirms.length === 1 && /36 look\(s\)/.test(b3.log.confirms[0]));
@@ -556,7 +556,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     ok('the looks are one-tap tiles in Shows too', tiles === 37, tiles);
     b3.D.querySelector('#viewSwitch button[data-view="builder"]').click(); await sleep(50);
     b3.log.confirms.length = 0; b3.log.confirmAnswer = false;
-    [...packSec(b3.D).querySelectorAll('button')].find(b => /Add all to my presets/.test(b.textContent)).click(); await sleep(500);
+    [...packSec(b3.D).querySelectorAll('button')].find(b => /Add all to my looks/.test(b.textContent)).click(); await sleep(500);
     ok('Cancel on that question changes nothing', JSON.stringify(lsJSON(b3.W, 'pplt.presets.v2')) === JSON.stringify(lib));
   }
   {
@@ -565,7 +565,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     await sleep(500);
     const sec = packSec(D);
     ok('a dead relay: the panel says it couldn\'t reach it', !!sec && /Couldn't reach the app's relay/.test(sec.textContent));
-    ok('…and the rest of the console is there', [...D.querySelectorAll('details.sec')].some(x => /Presets & folders/.test(x.textContent)));
+    ok('…and the rest of the console is there', [...D.querySelectorAll('details.sec')].some(x => /Looks & folders/.test(x.textContent)));
   }
   {
     // A plain file:// copy of lt.html never asks, and points at the app.

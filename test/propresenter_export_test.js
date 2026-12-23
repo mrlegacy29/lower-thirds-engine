@@ -290,7 +290,7 @@ async function partB() {
   ok('"Download (.webm)" saves the WebM as it is', C.log.saved.length === 2 && C.log.saved[1].href === 'http://localhost:7777/bin/' + vUp.name + '?dl=Santa%20frame.webm', JSON.stringify(C.log.saved[1]));
 
   // the card's ⋯ menu has both too
-  btn(C.doc, '⋯', vCard).click(); await calm(C);
+  vCard.querySelector('button[title="More"]').click(); await calm(C);
   menu = C.doc.querySelector('.mb-menu');
   const more = menu ? [...menu.querySelectorAll('button')].map(b => b.textContent) : [];
   ok('the card\'s ⋯ menu has both downloads', more.indexOf('Download (.webm)') >= 0 && more.indexOf('Download for ProPresenter (.mov)') >= 0, more.join('|'));
@@ -331,7 +331,7 @@ async function partB() {
      C.log.alerts.length === 1 && /sync code/.test(C.log.alerts[0]) && C.log.saved.length === before, C.log.alerts.join(' / '));
   C.log.alerts.length = 0;
   ok('pack: an MP4 slate\'s Download needs no choice', slate && (() => { const b = btn(C.doc, 'Download', slate); return b && !/ProPresenter/.test(b.title); })());
-  btn(C.doc, '⋯', snow).click(); await calm(C);
+  snow.querySelector('button[title="More"]').click(); await calm(C);
   menu = C.doc.querySelector('.mb-menu');
   ok('pack: the ⋯ menu of a WebM has "Download for ProPresenter (.mov)" too', !!menu && !!btn(C.doc, 'Download for ProPresenter (.mov)', menu));
   if (menu) menu.remove();

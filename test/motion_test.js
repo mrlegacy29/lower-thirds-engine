@@ -420,7 +420,7 @@ async function partC() {
   ok('...Take has it to send', take().classList.contains('pending'));
   ok('...the Preview monitor plays it', !!pvVid() && pvVid().paused === false);
   await until(() => /Playing/.test(st()), 1500);
-  ok('...the bar says Playing, not taken yet, with a Pause button', /^Playing \u00b7 Take to send$/.test(st()) && bar().classList.contains('on') && bar().classList.contains('unsent') &&
+  ok('...the bar says Playing, not taken yet, with a Pause button', /^Playing, Take to send$/.test(st()) && bar().classList.contains('on') && bar().classList.contains('unsent') &&
      bar().querySelector('.mtr-play').getAttribute('aria-label') === 'Pause', st() + ' / ' + bar().className);
   const fill0 = parseFloat(bar().querySelector('.mtr-fill').style.width);
   ok('the bar shows where the clip is and what\'s left', /^0:0\d \/ 0:30$/.test(bar().querySelector('.mtr-time').textContent) &&
@@ -449,11 +449,11 @@ async function partC() {
   let P = pgEl('snow');
   ok('Take puts it on air, playing from where Preview is', P.visible === true && P._play && P._play.state === 'play' && near((Date.now() - P._play.at) / 1000, 20.6, 1.5),
      JSON.stringify(P._play));
-  ok('...the Program monitor plays it and the bar says on air', !!pgVid() && pgVid().paused === false && /^Playing \u00b7 on air$/.test(st()) && take().classList.contains('synced'), st());
+  ok('...the Program monitor plays it and the bar says on air', !!pgVid() && pgVid().paused === false && /^Playing, on air$/.test(st()) && take().classList.contains('synced'), st());
 
   // Pause after Take: Preview pauses, air keeps playing until the next Take
   click(bar().querySelector('.mtr-play')); await sleep(250);
-  ok('Pause after Take pauses Preview only: air keeps playing', pvEl('snow')._play.state === 'pause' && pgEl('snow')._play.state === 'play' && /^Paused \u00b7 Take to send$/.test(st()), st());
+  ok('Pause after Take pauses Preview only: air keeps playing', pvEl('snow')._play.state === 'pause' && pgEl('snow')._play.state === 'play' && /^Paused, Take to send$/.test(st()), st());
   click(take()); await sleep(250);
   ok('...Take pauses it on air at that frame', pgEl('snow')._play.state === 'pause' && near(pgEl('snow')._play.pos, pvEl('snow')._play.pos, 0.01) && pgVid().paused === true);
   click(bar().querySelector('.mtr-play')); await sleep(200); click(take()); await sleep(250);
@@ -478,7 +478,7 @@ async function partC() {
 
   // Stop: off Preview and back to the start; Take takes it off air; Play starts it over
   click(bar().querySelector('.mtr-stop')); await sleep(250);
-  ok('Stop takes it off PREVIEW and forgets where it was', pvEl('snow').visible === false && !pvEl('snow')._play && /^Off \u00b7 Take to send$/.test(st()), st());
+  ok('Stop takes it off PREVIEW and forgets where it was', pvEl('snow').visible === false && !pvEl('snow')._play && /^Off, Take to send$/.test(st()), st());
   ok('...air still plays until Take', pgEl('snow').visible === true && pgEl('snow')._play.state === 'play');
   click(bar().querySelector('.mtr-play')); await sleep(250);
   ok('Play after Stop starts it over from the beginning', pvEl('snow')._play.state === 'play' && (Date.now() - pvEl('snow')._play.at) / 1000 < 1.5);

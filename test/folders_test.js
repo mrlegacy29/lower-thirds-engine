@@ -240,7 +240,7 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     mouse(W, srow().querySelector('select.lsel'), 'mousedown');
     const lf = () => [...menu().querySelectorAll('.hp-fold')].map(f => f.querySelector('.hp-fn').textContent);
     ok('a Look list: the pack\'s looks in a folder, Classic and Refined inside', ['Christmas looks', 'Classic', 'Refined'].every(n => lf().indexOf(n) >= 0), lf().join(' | '));
-    ok('...your presets in a folder, by their own folders (Sunday, Easter)', ['Your presets', 'Sunday', 'Easter'].every(n => lf().indexOf(n) >= 0) &&
+    ok('...your presets in a folder, by their own folders (Sunday, Easter)', ['Your looks', 'Sunday', 'Easter'].every(n => lf().indexOf(n) >= 0) &&
        [...menu().querySelectorAll('.hp-it')].some(b => b.textContent === 'Sunday verse'));
     ok('...and the bin\'s pictures as backgrounds, in its folders', ['Media bin', 'Christmas', 'Logos'].every(n => lf().indexOf(n) >= 0));
     key(W, D.body, 'Escape'); await sleep(20);

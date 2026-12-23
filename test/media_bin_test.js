@@ -413,7 +413,7 @@ async function partC() {
   const ci = church.w.ltBin.list().items;
   ok('second PC: the Mac\'s picture is in the Church bin', ci.length === 1 && ci[0].name === 'Church Logo');
   ok('second PC: ...and its file and thumbnail arrived, intact', church.R.files.has(ci[0].file) && church.R.files.get(ci[0].file).equals(png) && church.R.files.has(ci[0].thumb));
-  ok('second PC: status says every file is here', /every file is on this PC and in the cloud/.test((church.w.document.querySelector('[data-binstat]') || {}).textContent || ''));
+  ok('second PC: status says every file is here', /every file is on this computer and in the cloud/.test((church.w.document.querySelector('[data-binstat]') || {}).textContent || ''));
 
   // favourite + folder on the Church PC through the window, back on the Mac
   church.w.ltBin.open();
@@ -497,7 +497,7 @@ async function partC() {
   ok('pack view: Christmas Eve shows exactly its own pictures and videos', thumbsNow().length === eveSet.length && eveSet.every(m => thumbsNow().indexOf('http://localhost:7777/overlays/christmas/' + m.thumb) >= 0),
      thumbsNow().length + ' of ' + eveSet.length);
   ok('pack view: ...titled Christmas Eve, with no looks of its own', mac.w.document.querySelector('.mb-path').textContent === 'Christmas Eve' &&
-     ![...mac.w.document.querySelectorAll('.mb-badge')].some(b => b.textContent === 'LOOK'), mac.w.document.querySelector('.mb-path').textContent);
+     ![...mac.w.document.querySelectorAll('.mb-badge')].some(b => /^look$/i.test(b.textContent)), mac.w.document.querySelector('.mb-path').textContent);
   mac.w.ltBin.open({ view: 'pack:christmas' });
   await waitFor(() => mac.w.document.querySelectorAll('.mb-card').length > 100, 6000);
 

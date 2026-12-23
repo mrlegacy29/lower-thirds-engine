@@ -522,12 +522,19 @@ very first setup, on Windows. They are done. Don't follow them.
   moves with `moveBefore`: `append` or `before` would load every one of them again.
   **Program small** (`shUI.pgsm`, `shPgSm`): Program beside the clear keys, more room for the tabs. `shSeeEd` brings an editor that was
   just opened to the top of its tab.
+  **One word for a saved design: a look.** "Preset" is gone from the page and the guide (the code still says `presets`, and the first
+  folder keeps its name "My Presets", as Cloud sync matches folders by name). "This computer", not "this PC": half of them are Macs.
+  The Media bin window (`openMediaBin`) shows a card's buttons on the picture when it is pointed at or reached with Tab, always where
+  there is no pointer. The phone's page (`overlays/remote`) has the same palette, written out there: it loads nothing of the console's.
 - **An SDI card belongs to a screen.** `shSdiOff` when the screen is taken away or becomes another kind, `shSdiStray` for one whose screen
   went another way (it waits a second and a half: a library may be on its way). **Start with the app** counts once for each window
   (`lt.sdi.began` in the session), so View > Reload touches no card. `sdi.js` looks whether the card is free before it stops anything.
 - **A console's open line may be dead without anybody knowing** (it was started again): `along` in `relay.js` waits 150 ms after the first
   piece on an old line, and sends it again on a new one; what had arrived is never sent twice.
-  Tests: `new_look_test` (contrast too: a new color has to pass it), `shows_outputs_test`, `shows_consoles_test`.
+- **Recording and streaming say how far behind they are** (`behind` in `/cast`, seconds, at worst in the last half second): a computer
+  that can't encode fast enough writes a picture early until it has caught up, up to two seconds, then skips. The Record box says so from
+  one second on. `cast_test` measures pictures against sound only while it keeps up, within 0.15 s, on every machine.
+  Tests: `new_look_test` (contrast too: a new color has to pass it), `shows_outputs_test`, `shows_consoles_test`, `cast_test`.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

@@ -51,8 +51,8 @@ let pass=0,fail=0; const ok=(n,c)=>{console.log((c?'PASS':'**FAIL**')+'  '+n);c?
 
   /* ---- save a look in Builder, see it as a tile in Shows ---- */
   click(vbtn('builder')); await sleep(10);
-  const saveBtn=btnByText(/Save preview as preset/);
-  ok('found "Save preview as preset" button', !!saveBtn);
+  const saveBtn=btnByText(/Save Preview as a look/);
+  ok('found "Save Preview as a look" button', !!saveBtn);
   click(saveBtn); await sleep(20);
   // in-page naming dialog (Electron has no window.prompt)
   {

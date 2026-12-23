@@ -546,8 +546,8 @@ function createMediaBin(opts) {
       try {
         const enc = await runTool(ffmpeg, ["-hide_banner", "-encoders"]);
         const dec = await runTool(ffmpeg, ["-hide_banner", "-decoders"]);
-        if (!/^\s*V\S*\s+hap\s/m.test(enc.out)) return { available: false, why: "This PC's ffmpeg has no HAP encoder." };
-        if (!/^\s*V\S*\s+libvpx-vp9\s/m.test(dec.out)) return { available: false, why: "This PC's ffmpeg can't read transparent WebM (it has no libvpx)." };
+        if (!/^\s*V\S*\s+hap\s/m.test(enc.out)) return { available: false, why: "This computer's ffmpeg has no HAP encoder." };
+        if (!/^\s*V\S*\s+libvpx-vp9\s/m.test(dec.out)) return { available: false, why: "This computer's ffmpeg can't read transparent WebM (it has no libvpx)." };
         return { available: true };
       } catch (e) { return { available: false, why: "ffmpeg didn't start: " + ((e && e.message) || e) }; }
     })().then((r) => { if (!r.available) ppCheckP = null; return r; });
@@ -673,7 +673,7 @@ function createMediaBin(opts) {
       try {
         const enc = await runTool(ffmpeg, ["-hide_banner", "-encoders"]);
         const vp9 = /^\s*V\S*\s+libvpx-vp9\s/m.test(enc.out), x264 = /^\s*V\S*\s+libx264\s/m.test(enc.out);
-        if (!vp9) return { available: false, why: "This PC's ffmpeg can't write WebM (it has no libvpx)." };
+        if (!vp9) return { available: false, why: "This computer's ffmpeg can't write WebM (it has no libvpx)." };
         return { available: true, h264: x264 };
       } catch (e) { return { available: false, why: "ffmpeg didn't start: " + ((e && e.message) || e) }; }
     })().then((r) => { if (!r.available) webCheckP = null; return r; });

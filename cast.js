@@ -63,7 +63,7 @@ function work() {
     parentPort.on("message", (m) => { if (m.pcm) hear(m.pcm); else if (m.quit) { clearInterval(go); clearInterval(told); N.close(out); parentPort.postMessage({ shut: 1 }); process.exit(0); } }); parentPort.postMessage({ ready: 1 });
   }
   function start(m) {
-    const live = m.live, kid = spawn(d.ffmpeg, m.args, { windowsHide: true, stdio: ["pipe", live ? "pipe" : "ignore", "pipe", "pipe"] }), j = { id: m.id, kid, t0: hr(), n: 0, a: 0, cut: Math.round((d.lag - extra) * RATE), lost: 0, stop: false, over: false, err: "" };
+    const live = m.live, kid = spawn(d.ffmpeg, m.args, { windowsHide: true, stdio: ["pipe", live ? "pipe" : "ignore", "pipe", "pipe"] }), j = { id: m.id, kid, t0: hr(), n: 0, a: 0, cut: Math.round((d.lag - extra) * RATE), lost: 0, late: 0, stop: false, over: false, err: "" };
     jobs.set(m.id, j); kid.stdin.on("error", () => {}); kid.stdio[3].on("error", () => {}); kid.stderr.on("data", (x) => { j.err = (j.err + x).slice(-3000); });
     if (live) kid.stdout.on("data", (x) => { const b = new Uint8Array(x); parentPort.postMessage({ data: m.id, b }, [b.buffer]); });
     let done = false; const end = (code) => { if (done) return; done = true; jobs.delete(m.id); parentPort.postMessage({ end: m.id, code, err: j.err, n: j.n, lost: j.lost }); };
@@ -76,13 +76,13 @@ function work() {
       const want = j.stop || Math.floor((now - j.t0) * d.fps), late = want - j.n - j.lost;
       // more than two seconds behind: this computer can't keep up. Pictures and sound skip together, so they stay together.
       if (!j.stop && late > d.fps * 2) { const k = late - 2; j.lost += k; j.cut += Math.round(k / d.fps * RATE); }
-      put(j, want - j.lost);
+      put(j, want - j.lost); if (!j.stop) j.late = Math.max(j.late, want - j.n - j.lost);   // how far behind the pictures are, at worst since it was last told
       if (snd) { let b = snd; if (j.cut < 0) { b = Buffer.concat([Buffer.alloc(-j.cut * 4), b]); j.cut = 0; } if (j.cut > 0) { const c = Math.min(j.cut, b.length / 4); j.cut -= c; b = b.subarray(c * 4); }
         if (j.stop) { const most = Math.round((want - j.lost) / d.fps * RATE) - j.a; if (b.length / 4 > most) b = b.subarray(0, Math.max(0, most) * 4); }
         if (b.length && j.kid.stdio[3].writableLength < RATE * 4 * 10) { j.kid.stdio[3].write(Buffer.from(b)); j.a += b.length / 4; } }
       if (j.stop && j.n >= want - j.lost && j.a >= Math.round(j.n / d.fps * RATE)) { j.over = true; j.kid.stdin.end(); j.kid.stdio[3].end(); } }
   }
-  const timer = setInterval(tick, 8), tell = setInterval(() => { parentPort.postMessage({ st: [...jobs.values()].map((j) => ({ id: j.id, n: j.n, lost: j.lost })), peak: Math.min(1, peak / 32767), heard: wr > 0 && primed }); peak = 0; }, 500);
+  const timer = setInterval(tick, 8), tell = setInterval(() => { parentPort.postMessage({ st: [...jobs.values()].map((j) => { const late = j.late; j.late = 0; return { id: j.id, n: j.n, lost: j.lost, late }; }), peak: Math.min(1, peak / 32767), heard: wr > 0 && primed }); peak = 0; }, 500);
   parentPort.on("message", (m) => {
     if (m.pcm) hear(m.pcm); else if (m.start) start(m.start); else if (m.delay != null) extra = m.delay;
     else if (m.stop) { const j = jobs.get(m.stop); if (j && !j.stop) { j.stop = Math.max(1, Math.floor((hr() - j.t0) * d.fps)); setTimeout(() => { if (jobs.get(j.id) === j) j.kid.kill("SIGKILL"); }, m.by || 30000); } }
@@ -152,14 +152,14 @@ function createCast(o) {
   function save() { try { fs.mkdirSync(path.dirname(file), { recursive: true }); const t = file + ".tmp"; fs.writeFileSync(t, JSON.stringify(S), { mode: 0o600 }); fs.renameSync(t, file); } catch (e) {} }
 
   const rec = { on: false, since: 0, file: "", err: "", bytes: 0, last: "" }, live = { on: false, since: 0, err: "" }, to = new Map();
-  let src = null, stat = { peak: 0, heard: false, lost: 0 }, room = null, encs = null, closing = false, timer = null, wait = Promise.resolve();
+  let src = null, stat = { peak: 0, heard: false, lost: 0, behind: 0 }, room = null, encs = null, closing = false, timer = null, wait = Promise.resolve();
   const dir = () => S.set.rec.dir || o.dir || path.join(os.homedir(), process.platform === "darwin" ? "Movies" : "Videos", "Lower Thirds Engine");
   const urlOf = (x) => { const k = S.keys[x.id] || "", u = x.kind === "other" ? x.url : PLACES[x.kind].url; return k ? u.replace(/\/+$/, "") + (/^srt:/i.test(u) ? (u.includes("?") ? "&" : "?") + "streamid=" + encodeURIComponent(k) : "/" + k) : u; };
 
   function info() {
     return { ok: true, can: !!(o.view && o.view.frames), ffmpeg: !!o.ffmpeg, set: S.set, keys: Object.keys(S.keys), dir: dir(), room, encs: encs && encs.map((e) => e), size: src ? [src.w, src.h, src.fps] : null, now: Date.now(),
       rec: { on: rec.on, since: rec.since, file: rec.file && path.basename(rec.file), err: rec.err, bytes: rec.bytes, last: rec.last && path.basename(rec.last), gone: !!rec.ending },
-      live: { on: live.on, since: live.since, err: live.err, to: [...to.values()].map((t) => ({ id: t.id, st: t.st, err: t.err, since: t.since, n: t.tries })) }, sound: { peak: stat.peak, heard: stat.heard }, lost: stat.lost };
+      live: { on: live.on, since: live.since, err: live.err, to: [...to.values()].map((t) => ({ id: t.id, st: t.st, err: t.err, since: t.since, n: t.tries })) }, sound: { peak: stat.peak, heard: stat.heard }, lost: stat.lost, behind: stat.behind };
   }
   const tell = () => { if (!closing) say(info()); };
 
@@ -184,7 +184,7 @@ function createCast(o) {
     catch (e) { me.worker.postMessage({ quit: 1 }); throw e; }
     src = me; return me;
   }
-  function shut() { if (!src || rec.on || rec.ending || live.on || live.ending) return; const s = src; src = null; stat = { peak: 0, heard: false, lost: 0 }; try { s.view.close(); } catch (e) {} s.worker.postMessage({ quit: 1 }); clearInterval(timer); timer = null; }
+  function shut() { if (!src || rec.on || rec.ending || live.on || live.ending) return; const s = src; src = null; stat = { peak: 0, heard: false, lost: 0, behind: 0 }; try { s.view.close(); } catch (e) {} s.worker.postMessage({ quit: 1 }); clearInterval(timer); timer = null; }
   function fell(why) { if (rec.on) { rec.err = why; stopRec(); } if (live.on) { live.err = why; stopLive(); } tell(); }
   // the recorder doesn't answer any more: what was going on is over, and said so. ffmpeg ends its file by itself when nobody feeds it
   function stuck(why) { const s = src; if (!s) return; s.worker.removeAllListeners("exit"); s.worker.terminate(); if (rec.on || rec.ending) { rec.err = rec.err || why; heard(s, { end: "rec", n: 1 }); } if (live.on || live.ending) { live.err = live.err || why; heard(s, { end: "live" }); } }
@@ -198,7 +198,7 @@ function createCast(o) {
 
   function heard(me, x) {
     if (x.data) { const b = Buffer.from(x.b.buffer, x.b.byteOffset, x.b.length); for (const t of to.values()) give(t, b); return; }
-    if (x.st) { me.quiet = 0; me.jobs = x.st; stat.peak = x.peak; stat.heard = x.heard; stat.lost = x.st.reduce((a, j) => Math.max(a, j.lost / me.fps), 0); return; }
+    if (x.st) { me.quiet = 0; me.jobs = x.st; stat.peak = x.peak; stat.heard = x.heard; stat.lost = x.st.reduce((a, j) => Math.max(a, j.lost / me.fps), 0); stat.behind = x.st.reduce((a, j) => Math.max(a, (j.late || 0) / me.fps), 0); return; }
     if (x.end === "rec") { const was = rec.on; rec.on = false; const f = rec.file; rec.ending = false; if (was && !rec.err) rec.err = recWhy(x.err); if (x.n && fs.existsSync(f)) rec.last = f; if (rec.done) { rec.done(); rec.done = null; } shut(); tell(); }
     if (x.end === "live") { const was = live.on; live.ending = false; if (was) { live.on = false; live.err = live.err || "The stream stopped by itself. Press Go live again."; drop(); } if (live.done) { live.done(); live.done = null; } shut(); tell(); }
   }

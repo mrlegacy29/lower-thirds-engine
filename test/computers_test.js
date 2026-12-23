@@ -268,7 +268,7 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   { const row = (id) => { const r = cloudSec(WIN).querySelector('[data-comp-row="' + id + '"]'); return r ? r.textContent : ''; };
     await waitFor(() => /version 1\.53\.1/.test(row(macId)), 4000);
     const me = cloudSec(WIN).querySelector('#compList').textContent;
-    ok('Computers says which version each one runs: this one and the other', /version 1\.53\.1/.test(row(macId)) && /this computer \u00b7 version 1\.52\.0/.test(me), me); }
+    ok('Computers says which version each one runs: this one and the other', /version 1\.53\.1/.test(row(macId)) && /this computer, version 1\.52\.0/.test(me), me); }
   { const cl = cloudSec(WIN).querySelector('#compList');
     ok('Cloud sync -> Computers lists both, this one marked', cl && /Windows/.test(cl.textContent) && /Mac/.test(cl.textContent) && /this computer/.test(cl.textContent) && cl.querySelector('[data-comp-hide="' + macId + '"]')); }
 
@@ -285,7 +285,7 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   tabOf(WIN, 'Mac').click();
   ok('opening a tab says so', await waitFor(() => remoteOn(WIN)) && /Mac/.test(note(WIN) + WIN.D.querySelector('.montitle.pv .mt').textContent));
   ok("Windows' monitors show the Mac's Preview", names(shown(WIN).preview).join() === names(macPV1).join(), names(shown(WIN).preview).join());
-  ok('the titles name the Mac', WIN.D.querySelector('.montitle.pv .mt').textContent === 'Preview \u00b7 Mac' && WIN.D.querySelector('#pgTitle .mt').textContent === 'Program \u00b7 Mac');
+  ok('the titles name the Mac', WIN.D.querySelector('.montitle.pv .mt').textContent === 'Preview: Mac' && WIN.D.querySelector('#pgTitle .mt').textContent === 'Program: Mac');
   ok('the Mac tab is the open one, in violet; its own tab is not', tabOf(WIN, 'Mac').classList.contains('on') && !tabOf(WIN, 'Windows').classList.contains('on'));
   ok("Windows' ProPresenter address stays its own on the Mac tab", canon(shown(WIN).preview.conn) === canon(winOwnPV.conn));
   ok("nothing of the Mac's is saved on Windows", canon(ownPV(WIN)) === canon(winOwnPV) && canon(ownPG(WIN)) === canon(winOwnPG));

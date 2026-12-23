@@ -110,7 +110,7 @@ setTimeout(async()=>{
     const okb=ask.querySelector('[data-ask="ok"]'); if(okb)click(okb);
     return true;
   }
-  const bSave=findBtn(/Save preview as preset/);
+  const bSave=findBtn(/Save Preview as a look/);
   if(bSave){ const be=errors.length; click(bSave);
     out.push(['save preset: naming dialog opened', !!D.querySelector('.lt-ask')]);
     answerAsk('Swept Preset');

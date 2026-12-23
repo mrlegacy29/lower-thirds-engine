@@ -97,7 +97,7 @@ function fireControls(){
   // ---- presets: new folder, save, then row icons (rename/overwrite/delete), export ----
   const p0=errors.length;
   click([...D.querySelectorAll('.btn')].find(b=>/New folder/.test(b.textContent)));
-  click([...D.querySelectorAll('.btn')].find(b=>/Save preview as preset/.test(b.textContent)));
+  click([...D.querySelectorAll('.btn')].find(b=>/Save Preview as a look/.test(b.textContent)));
   [...D.querySelectorAll('.preset .ic')].forEach(b=>click(b));
   click([...D.querySelectorAll('.btn')].find(b=>/Export/.test(b.textContent)));
   console.log((errors.length===p0?'PASS':'**FAIL**')+'  presets: folder/save/overwrite/rename/delete/export');

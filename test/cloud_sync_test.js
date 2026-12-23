@@ -376,7 +376,7 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
 
   // ---------- a look saved on the Mac reaches the church ----------
   {
-    const btn = [...mac.D.querySelectorAll('details.sec[data-sec="presets"] button')].find(b => /Save preview as preset/.test(b.textContent));
+    const btn = [...mac.D.querySelectorAll('details.sec[data-sec="presets"] button')].find(b => /Save Preview as a look/.test(b.textContent));
     btn.click(); await sleep(10);
     const dlg = mac.D.querySelector('.lt-ask');
     dlg.querySelector('input').value = 'Baptism Sunday';
@@ -450,7 +450,7 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     const m6 = boot(S, 'Mac', Object.assign({}, m5.st._mem)); m5.W.close(); await sleep(60);
     await sync(m6);
     S.onRowRead = async () => {   // the operator at church saves a look just as the download starts
-      const btn = [...ch3.D.querySelectorAll('details.sec[data-sec="presets"] button')].find(x => /Save preview as preset/.test(x.textContent));
+      const btn = [...ch3.D.querySelectorAll('details.sec[data-sec="presets"] button')].find(x => /Save Preview as a look/.test(x.textContent));
       btn.click(); await sleep(5);
       const dlg = ch3.D.querySelector('.lt-ask'); dlg.querySelector('input').value = 'Saved mid-sync'; dlg.querySelector('[data-ask="ok"]').click();
     };

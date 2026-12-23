@@ -289,7 +289,9 @@
 
   .fld{font-size:12px;color:var(--muted);display:block;margin:12px 0 6px;font-weight:550}
   .fld:first-child{margin-top:4px}
+  .grp>div:not(.row)>.fld:first-child,.secbody>div:not(.row)>.fld:first-child,.grp>div>div:not(.row)>.fld:first-child{margin-top:13px} .gh+div>.fld:first-child,.secbody>div:first-child>.fld:first-child,.row.split>div>.fld:first-child{margin-top:6px!important}
   .hint{font-size:12px;color:var(--faint);margin:8px 0 0;line-height:1.5}
+  .hlnk{border:0;background:none;padding:0;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--faint);cursor:pointer} .hlnk:hover{text-decoration-color:var(--ink)}
   #ppHelp{color:var(--muted)} #ppHelp b{color:var(--ink)} #ppHelp .pptried{color:var(--faint);font-size:11.5px}
   .row{display:flex;align-items:center;gap:10px;margin:8px 0}
   .row.split>*{flex:1;min-width:0}
@@ -541,6 +543,10 @@
   .preset{display:flex;align-items:center;gap:8px;padding:7px 9px 7px 28px;font-size:13px;border-top:1px solid var(--line)}
   .preset .pn{flex:1;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .preset .pn:hover,.folder>.fh .fn:hover{color:var(--pvink)}
+  .folder>.fh .hc{margin-left:8px;color:var(--faint);font-weight:500;font-size:12px}
+  /* the tools of a row stay quiet until the row is pointed at */
+  .folder .ic:not(.ok){border-color:transparent;background:none;color:var(--faint)} .folder>.fh:hover .ic,.folder .preset:hover .ic,.folder .ic:focus-visible{color:var(--ink);background:var(--panel3)}
+  .folder .preset:hover{background:var(--panel2)}
 
   /* ---- main: the monitors, the Take key and the layers dock ----
      Builder: Preview (the canvas you drag on) is the big screen; Program sits beside it with
@@ -552,7 +558,7 @@
   /* the shelf: every saved look as a picture, under the monitors */
   .main>.sh-outs{grid-area:outs;margin:10px -2px 0;align-self:end} .main>.sh-outs .sh-out{flex:1 1 0} #console-root.remote .main>.sh-outs,#console-root.sh-ed .main>.sh-outs{display:none!important}
   /* where OBS points is set once: it is there while Setup is open */
-  #console-root:not(:has(#panels[data-tab="setup"])) .topbar{display:none}
+  #console-root:not(:has(#panels[data-tab="setup"])) .topbar,.topbar.idle{display:none}
   .lkshelf{grid-area:shelf;display:flex;flex-direction:column;min-height:0;margin:0 -20px;padding:10px 20px 0;border-top:1px solid var(--line);overflow:hidden}
   .lkshelf:empty{padding:0} .lkshelf .lh{display:flex;align-items:center;gap:12px;flex:none;min-height:30px;margin-bottom:8px} .lkshelf .lh b{font-size:13.5px;font-weight:650} .lkshelf .lh .fs{display:flex;gap:2px;min-width:0;overflow:auto hidden;scrollbar-width:none}
   .lkshelf .fb{flex:none;height:26px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap} .lkshelf .fb:hover{color:var(--ink);background:var(--panel2)} .lkshelf .fb.on{background:var(--panel3);color:var(--ink)}
@@ -864,7 +870,7 @@
   }
 
   /* ============ Media bin window ============ */
-  .mb-back{position:fixed;inset:0;z-index:2147483000;background:rgba(6,9,14,.7);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+  .mb-back{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center}
   .mb-win{position:relative;width:min(1320px,96vw);height:min(880px,93vh);background:var(--bg);border:1px solid var(--line2);border-radius:16px;
     display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;
     box-shadow:0 30px 90px rgba(0,0,0,.6)}
@@ -878,16 +884,17 @@
   .mb-side{border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:10px 10px 20px}
   .mb-nav{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border:0;background:none;border-radius:8px;
     font-size:13px;color:var(--ink);text-align:left}
-  .mb-nav .i{width:16px;text-align:center;color:var(--muted);flex:0 0 16px}
+  .mb-nav .i{width:16px;height:16px;color:var(--muted);flex:0 0 16px} .mb-nav .i svg,.mb-subf .i svg{display:block;width:16px;height:16px} .mb-subf .i svg{width:14px;height:14px}
   .mb-nav .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .mb-nav .n{color:var(--faint);font-size:11.5px;font-variant-numeric:tabular-nums}
   .mb-nav:hover{background:var(--panel2)}
-  .mb-nav.on{background:var(--panel3)}
-  .mb-nav.on .i{color:var(--pvink)}
+  .mb-nav.on{background:var(--selbg);font-weight:600}
+  .mb-nav.on .i{color:var(--lamp)}
   .mb-nav.add{color:var(--muted)}
   .mb-nav.drop{outline:2px dashed var(--accent);outline-offset:-2px}
   .mb-nav.mb-f{padding-left:calc(4px + var(--d,0) * 14px);gap:5px}
-  .mb-tw{flex:0 0 14px;width:14px;text-align:center;font-size:10px;color:var(--muted);cursor:pointer;transition:transform .12s}
+  .mb-tw{flex:0 0 14px;width:14px;height:16px;display:grid;place-items:center;font-size:0;color:var(--muted);cursor:pointer;transition:transform .12s}
+  .mb-tw:not(:empty)::before{content:"";width:5px;height:5px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:translateX(-1px) rotate(45deg)} .mb-tw:hover{color:var(--ink)}
   .mb-tw.open{transform:rotate(90deg)}
   @media (prefers-reduced-motion:reduce){.mb-tw{transition:none}}
   .mb-crumb{border:0;background:none;padding:0;font:inherit;color:var(--muted);cursor:pointer}
@@ -908,15 +915,16 @@
   .mb-selbar>span{margin-right:6px}
   /* max-content rows: a card clips its overflow, so with auto rows a long list was squeezed
      into the window's height instead of scrolling */
-  .mb-grid{flex:1;overflow:auto;padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
-    grid-auto-rows:max-content;gap:14px;align-content:start}
-  .mb-card{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden;user-select:none;outline:none}
-  .mb-card:hover,.mb-card:focus-visible{border-color:var(--line2)}
-  .mb-card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .mb-grid{flex:1;overflow:auto;padding:16px 18px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
+    grid-auto-rows:max-content;gap:16px 14px;align-content:start}
+  .mb-card{position:relative;border-radius:8px;user-select:none;outline:none}
+  .mb-card .mb-thumb{border-radius:7px;box-shadow:0 0 0 1px var(--line)}
+  .mb-card:hover .mb-thumb{box-shadow:0 0 0 1px var(--line2)} .mb-card:focus-visible .mb-thumb{box-shadow:0 0 0 2px var(--lamp)}
+  .mb-card.sel .mb-thumb{box-shadow:0 0 0 2px var(--accent)}
   .mb-thumb{position:relative;aspect-ratio:16/9;background:#0D0D0E;display:flex;align-items:center;justify-content:center;overflow:hidden}
   .mb-thumb.alpha{background-color:#1D1D1F;background-image:conic-gradient(#29292B 25%,#1D1D1F 0 50%,#29292B 0 75%,#1D1D1F 0);background-size:14px 14px}
   .mb-thumb img{width:100%;height:100%;object-fit:contain;display:block}
-  .mb-ph{font-size:26px;color:#4A4A4E}
+  .mb-ph{font-size:26px;color:#5A5A5F} .mb-ph svg{display:block;width:30px;height:30px}
   /* play on hover (hoverPlay): the clip over its still, the still hidden once a frame is up */
   .hv-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .15s;pointer-events:none}
   .hv-on>.hv-vid{opacity:1}
@@ -928,21 +936,26 @@
   @media (prefers-reduced-motion:reduce){ .hv-wait>.hv-bar>i{animation:none;width:100%;opacity:.4} }
   .mb-pending{position:absolute;inset:auto 0 0 0;padding:4px 8px;background:rgba(0,0,0,.72);font-size:11px;color:var(--standby);text-align:center}
   .mb-badge{position:absolute;right:7px;bottom:7px;background:rgba(0,0,0,.72);font-size:10.5px;padding:2px 6px;border-radius:5px;font-family:var(--mono);color:#EFEDE8}
-  .mb-star{position:absolute;right:6px;top:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.55);
-    color:#d5dce4;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .12s}
-  .mb-card:hover .mb-star,.mb-star.on{opacity:1}
-  .mb-star.on{color:var(--standby)}
+  .mb-star{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:6px;border:0;background:rgba(0,0,0,.6);
+    color:#EFEDE8;display:grid;place-items:center;opacity:0;transition:opacity .12s} .mb-star svg{display:block;width:15px;height:15px}
+  .mb-card:hover .mb-star,.mb-star.on,.mb-star:focus-visible{opacity:1}
+  .mb-star.on{color:var(--lamp)} .mb-star.on svg path{fill:currentColor}
   .mb-check{position:absolute;left:7px;top:7px;width:20px;height:20px;border-radius:5px;border:1.5px solid rgba(255,255,255,.75);
     background:rgba(0,0,0,.45);opacity:0;cursor:pointer;transition:opacity .12s}
   .mb-card:hover .mb-check,.mb-card.sel .mb-check{opacity:1}
   .mb-card.sel .mb-check{background:var(--accent);border-color:var(--accent)}
   .mb-card.sel .mb-check::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid var(--on-accent);border-width:0 2px 2px 0;transform:rotate(45deg)}
-  .mb-meta{padding:9px 11px 6px}
+  .mb-meta{padding:7px 2px 0}
   .mb-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mb-sub{font-size:11.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mb-acts{display:flex;gap:6px;padding:2px 11px 11px}
-  .mb-acts .btn{flex:1}
-  .mb-acts .mb-more{flex:0 0 auto;padding:3px 9px}
+  /* on the picture itself, when the pointer (or the keyboard) is on the card; always where there is no pointer */
+  .mb-acts{position:absolute;left:0;right:0;top:0;aspect-ratio:16/9;box-sizing:border-box;display:flex;align-items:flex-end;gap:5px;padding:8px;border-radius:7px;pointer-events:none;opacity:0;transition:opacity .12s;background:linear-gradient(rgba(0,0,0,0) 45%,rgba(0,0,0,.6))}
+  .mb-acts:empty{display:none} .mb-card:hover .mb-acts,.mb-card:focus-within .mb-acts,.mb-card:focus .mb-acts{opacity:1} .mb-card:hover .mb-acts .btn,.mb-card:focus-within .mb-acts .btn{pointer-events:auto}
+  .mb-acts .btn{height:26px;padding:0 10px;background:rgba(22,22,23,.86);border-color:rgba(255,255,255,.2)} .mb-acts .btn:hover{background:var(--panel3)}
+  .mb-acts .btn:first-child{background:var(--lamp);border-color:var(--lamp);color:var(--on-accent)} .mb-acts .btn:first-child:hover{background:#fff}
+  .mb-acts .mb-more{margin-left:auto;padding:0 6px} .mb-acts .mb-more svg{display:block;width:15px;height:15px}
+  .mb-card:hover .mb-badge,.mb-card:focus-within .mb-badge{opacity:0} .mb-card .mb-thumb .hv-bar{z-index:1}
+  @media (hover:none){ .mb-acts,.mb-star{opacity:1} .mb-acts .btn{pointer-events:auto} .mb-badge{bottom:auto;right:auto;left:7px;top:7px} }
   .mb-foot{grid-column:1/3;display:flex;align-items:center;gap:10px;padding:9px 16px;border-top:1px solid var(--line);
     background:var(--panel);font-size:12px;color:var(--muted);min-height:40px}
   .mb-sync{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -1841,7 +1854,7 @@
     <div class="hpills">
       <div class="relaypill" id="relayPill" role="button" tabindex="0"><span class="d"></span><span id="relayTxt">OBS: checking&hellip;</span></div>
       <div class="relaypill obslive" id="obsLive" role="button" tabindex="0" style="display:none"><span class="d"></span><span id="obsLiveTxt"></span></div>
-      <div class="relaypill" id="cloudPill" role="button" tabindex="0" title="Cloud sync keeps the presets the same on every PC"><span class="d"></span><span id="cloudTxt">Cloud sync: off</span></div>
+      <div class="relaypill" id="cloudPill" role="button" tabindex="0" title="Cloud sync keeps the looks the same on every computer"><span class="d"></span><span id="cloudTxt">Cloud sync: off</span></div>
     </div>
     <div class="ops-clock" id="opClock">--:--</div>
   </header>
@@ -1908,7 +1921,7 @@
         <input type="text" id="outUrl" readonly aria-label="OBS Browser Source address" />
         <button class="btn ghost sm" id="btnCopyUrl">Copy</button>
       </div>
-      <button class="btn sm" id="btnOpenOut">Open &#8599;</button>
+      <button class="btn sm" id="btnOpenOut">Open</button>
       <div class="urlhint" id="urlHint"></div>
     </div>
     <!-- A refused TAKE needs a surface in EVERY view, so it is its own row here rather than
@@ -1971,7 +1984,10 @@ const ICONS={
   folder:'<path d="M1.5 4.2A1 1 0 0 1 2.5 3.3h3.2l1.2 1.6h6.6a1 1 0 0 1 1 1v6.3a1 1 0 0 1-1 1H2.5a1 1 0 0 1-1-1z"/>',
   save:'<path d="M3 2.5h7.5L13.5 5.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1z"/><path d="M5 2.5v3.5h5V2.5M5 10.5h6"/>',
   download:'<path d="M8 2v7.5M5 7l3 3 3-3M3 13.5h10"/>',
-  upload:'<path d="M8 10.5V3M5 6l3-3 3 3M3 13.5h10"/>'
+  upload:'<path d="M8 10.5V3M5 6l3-3 3 3M3 13.5h10"/>',
+  open:'<path d="M9.5 2.500h4v4M13.300 2.700L8 8M6.500 3.500H3.500a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3"/>',
+  close:'<path d="M4 4l8 8M12 4l-8 8"/>',
+  reset:'<path d="M3.200 8a4.900 4.900 0 1 0 1.500-3.500L3 6.100M3 2.800v3.300h3.300"/>'
 };
 function svg(name){return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[name]||'')+'</svg>';}
 function iconBtn(name,title,onclick,extraClass){return el('button',{class:'ic'+(extraClass?' '+extraClass:''),title:title||'',html:svg(name),onclick});}
@@ -3226,17 +3242,17 @@ function parseGfx(text){
   // library — the new envelope, or the legacy bare {folders:[...]} export
   const rawFolders=(p.folders!==undefined)?p.folders:null;
   if(rawFolders!==null){
-    if(!Array.isArray(rawFolders)) return {ok:false,error:"That preset file is malformed (folders isn't a list)."};
+    if(!Array.isArray(rawFolders)) return {ok:false,error:"That file is malformed (folders isn't a list)."};
     const folders=sanitizeLibrary(rawFolders);
-    if(!folders.length) return {ok:false,error:"That preset file has no usable folders."};
+    if(!folders.length) return {ok:false,error:"That file has no usable folders."};
     return {ok:true,kind:"library",payload:folders};
   }
-  return {ok:false,error:"That file doesn't look like a graphic, look, or preset library."};
+  return {ok:false,error:"That file doesn't look like a graphic, a look or a library of looks."};
 }
 
 /* ------------------------------------------------------------------- askText
    Electron does NOT implement window.prompt — it is a no-op that logs an error.
-   Every "name this preset / folder" flow used prompt(), so in the PACKAGED app
+   Every "name this look or folder" flow used prompt(), so in the PACKAGED app
    those buttons silently did nothing while working fine in a browser. This is a
    real in-page dialog, so naming works everywhere.
    Returns a Promise<string|null>; null means the operator cancelled. */
@@ -3768,7 +3784,7 @@ function lsSet(k,v){
       try{ tell(
         "This look is too big to SAVE in the app's local storage — but it is still going to air normally.\n\n"+
         "Cause: an imported image or video is embedded in the look itself.\n\n"+
-        "Fix: open that element's “Background image / video” and use “…or a local file on this PC” "+
+        "Fix: open that element's “Background image / video” and use “…or a local file on this computer” "+
         "(or a web URL) instead of Import. A linked file has no size limit and costs the look nothing.\n\n"+
         "Until then, the look will not survive restarting the app."); }catch(e2){}
     }
@@ -4022,7 +4038,7 @@ function cloudAdopt(L,R,device){
       const twin=(m.items||[]).find(q=>String(q.name)===String(p.name));
       if(!twin) return true;
       if(cloudCanon(cloudBody(twin))===cloudCanon(cloudBody(p))) return false;
-      p.name=String(p.name)+" ("+(device||"this PC")+")"; return true;
+      p.name=String(p.name)+" ("+(device||"this computer")+")"; return true;
     });
   });
   if(out.bin&&R.bin){
@@ -4041,7 +4057,7 @@ function cloudAdopt(L,R,device){
 }
 function cloudDeviceGuess(){
   const ua=String((typeof navigator!=="undefined"&&(navigator.userAgent||navigator.platform))||"");
-  return /Mac/i.test(ua)?"Mac":/Win/i.test(ua)?"Windows PC":"This PC";
+  return /Mac/i.test(ua)?"Mac":/Win/i.test(ua)?"Windows PC":"This computer";
 }
 // "lt-sync:<base64 {u,k,c}>" - the project's address, its PUBLIC key and the library's sync
 // code in one paste. The sync code is the secret: whoever has the setup code can change the
@@ -4481,7 +4497,7 @@ function createCloudSync(o){
           touched=true; clearTimeout(soon); soon=setTimeout(()=>syncNow(),3000);
         } else { st.last=o.now(); save(); emit("ok"); }
       }catch(e){
-        if(e.offline) emit("offline","No connection - your looks are saved on this PC and will sync when it's back.");
+        if(e.offline) emit("offline","No connection - your looks are saved on this computer and will sync when it's back.");
         else if(e.badCode){
           // the code was turned off, or replaced (lt_library_key run again): stop, keep every
           // look here. With the sign-in screen on, the console locks until someone signs in.
@@ -4489,7 +4505,7 @@ function createCloudSync(o){
           st.code=""; st.word=""; st.who=""; save(); stop();
           emit("off",e.off?"This computer's code was turned off. Ask for a new one - your looks are still saved here."
             :person?"This computer's code doesn't work any more. Ask for a new one - your looks are still saved here."
-            :"This PC's sync code was replaced. Enter the new sync code to keep syncing - your looks are still saved on this PC.");
+            :"This computer's sync code was replaced. Enter the new sync code to keep syncing - your looks are still saved on this computer.");
         }
         else if(e.noSetup) emit("error","This database has no lower-thirds sync yet. Run supabase/lt-sync.sql in it first.");
         else emit("error",e.message||String(e));
@@ -4531,11 +4547,11 @@ function createCloudSync(o){
     let head;
     try{ head=await rpc("lt_sync_head",null,c)||{}; }
     catch(e){
-      if(e.offline) throw new Error("Couldn't reach "+c.url+" - check this PC's internet.");
+      if(e.offline) throw new Error("Couldn't reach "+c.url+" - check this computer's internet.");
       if(e.badCode&&CLOUD_PCODE.test(c.code)) throw new Error(e.off?"That code was turned off. Ask for a new one."
         :"That code isn't valid. Check it, or ask for a new one.");
       if(e.badCode) throw new Error(word?"That sync code isn't valid any more - update this app, or ask for the current code."
-        :"That setup code isn't valid any more - copy the current one from a PC that's syncing.");
+        :"That setup code isn't valid any more - copy the current one from a computer that's syncing.");
       if(e.noSetup) throw new Error("This database has no lower-thirds sync yet. Run supabase/lt-sync.sql in it first.");
       if(e.badKey) throw new Error("The key in that setup code isn't accepted by "+c.url+".");
       throw e;
@@ -5153,7 +5169,7 @@ function createBus(){
           relayOk=false;
           const code=(r&&r.status)||0;
           const msg=code===413
-            ?"Take failed: the look is too large for the local server. Link a background video as a local file instead of importing it (Background image / video → “…or a local file on this PC”)."
+            ?"Take failed: the look is too large for the local server. Link a background video as a local file instead of importing it (Background image / video → “…or a local file on this computer”)."
             :("Take failed: the local server answered "+code+".");
           statusCb&&statusCb(false,msg); return {ok:false,msg};
         })
@@ -10719,7 +10735,7 @@ const TIP_RAW={
   "Motion background":"Adds a full-screen video behind everything. It stays up through ProPresenter's clears.",
   "Motion overlay":"Adds a full-screen video on top, such as falling snow. It stays up through ProPresenter's clears.",
   "+ Attach a lower third":"Links a lower third to this layer: while this layer is on air, that lower third wears the look picked for it here.",
-  "Save preview as preset":"Saves everything on Preview as a look you can load again later.",
+  "Save Preview as a look":"Saves everything on Preview as a look you can load again later.",
   "Import":"Brings files from this computer into the app.",
   "layer name":"This layer's name in the Layers list and on the tiles. Only you see it; it never goes on air.",
 
@@ -10820,7 +10836,7 @@ const TIP_RAW={
   "Import image / video":"Brings a picture or video from this computer into the Media bin and puts it on this layer.",
   "Choose from the Media bin":"Picks a picture or video you already have in the Media bin.",
   "or paste a web URL":"Uses a picture or video from a web address (https://…).",
-  "or a local file on this PC":"Uses a file on this computer by its path. It only works on this computer.",
+  "or a local file on this computer":"Uses a file on this computer by its path. It only works on this computer.",
   "URL":"The web address to read it from.",
   "Treat as = Auto":"Decides from the file whether it is a picture or a video.",
   "Treat as = Image":"Treats the file as a picture.",
@@ -11030,8 +11046,8 @@ const TIP_RAW={
   "Reset theme to defaults":"Puts the brand fonts and colours back to the app's own.",
 
   /* ---- setup: cloud sync and computers */
-  "This PC's name":"This computer's name on the computer tabs and in Cloud sync.",
-  "Sync code":"Your church's Cloud sync code. Every computer with the same code shares the looks, presets and Media bin.",
+  "This computer's name":"This computer's name on the computer tabs and in Cloud sync.",
+  "Sync code":"Your church's Cloud sync code. Every computer with the same code shares the looks and the Media bin.",
   "Connect & sync":"Signs this computer in to Cloud sync with the code above.",
   "Copy sync code":"Copies the code, to sign in on another computer.",
   "Copy code":"Copies the code, to sign in on another computer.",
@@ -11080,8 +11096,8 @@ const TIP_RAW={
   "Looks":"Shows only the pack's looks.",
   "Close":"Closes this window.",
   "All media":"Shows everything in the bin.",
-  "Favourites":"Shows the files you starred.",
-  "Favourite":"Stars it, so it shows under Favourites.",
+  "Favorites":"Shows the files you starred.",
+  "Favorite":"Stars it, so it shows under Favorites.",
   "+ New folder":"Makes a new folder in the bin.",
   "New folder":"Makes a new folder.",
   "New folder inside":"Makes a new folder inside this one.",
@@ -12821,7 +12837,7 @@ if(!isOutput){
       const pend=!pv?"removed in Preview":pvOn!==armed?(pvOn?"on in Preview":"off in Preview")
         :(pvOn&&pvOver&&!e._clearOver&&_clearKind!=="none")?"up over the clear in Preview":"";
       if(pend){ sub=pend+": Take to send"; title+="\n"+pend.charAt(0).toUpperCase()+pend.slice(1)+": press TAKE TO AIR to send it."; }
-      else if(edited){ sub=(sub?sub+" · ":"")+"edited: Take to send"; title+="\nChanged in Preview: press TAKE TO AIR to send the change."; }
+      else if(edited){ sub=(sub?sub+", ":"")+"edited: Take to send"; title+="\nChanged in Preview: press TAKE TO AIR to send the change."; }
       const act=!pv?null:(pvOn&&held&&!pvOver)?()=>layerOverClear(e.id):()=>layerSetVisible(e.id,!pvOn);
       box.append(tile(cls+((pend||edited)?" edited":"")+(pend?" pend":""),nm,state,sub,title,act));
     });
@@ -13006,7 +13022,7 @@ if(!isOutput){
     // what Preview plays, then whether that is on air: "Playing · on air", "Paused · Take to send"
     p.st.textContent=(s.failed?"Can't play":s.ended?(s.end==="black"?"Faded to black":s.end==="hold"?"Holding the last frame":"Ended")
       :s.playing?"Playing":s.paused?"Paused":s.onAir?"Showing":"Off")
-      +(!s.taken?" \u00b7 not taken yet":!s.sent?" \u00b7 Take to send":s.live?" \u00b7 on air":"");
+      +(!s.taken?", not taken yet":!s.sent?", Take to send":s.live?", on air":"");
     p.left.textContent=s.dur&&(s.onAir||s.paused)&&!s.ended?("\u2212"+fmtMt(Math.max(0,s.dur-s.t))+(s.loop?" to the loop":" left")):(s.dur?"Length "+fmtMt(s.dur):"");
     if(document.activeElement!==p.endSel&&p.endSel.value!==s.end) p.endSel.value=s.end;
     // A clip this browser can't decode shows nothing, on the monitors and in OBS alike.
@@ -13019,7 +13035,7 @@ if(!isOutput){
         if(job&&(job.state==="waiting"||job.state==="working")) p.warn.append(el("b",{class:"mtr-job",text:"Making a copy that plays\u2026 "+(job.pct||0)+"%"}));
         else if(/^\/bin\/[0-9a-f]{64}\.[a-z0-9]{2,5}$/.test(src)&&SERVED)
           p.warn.append(el("button",{class:"btn tiny",type:"button",text:job&&job.state==="failed"?"Try again":"Make a copy that plays",
-            title:"Converts it on this PC (transparent videos stay transparent) and points this layer at the copy",
+            title:"Converts it on this computer (transparent videos stay transparent) and points this layer at the copy",
             onclick:(ev)=>{ ev.stopPropagation(); makePlayable(id); }}));
         else p.warn.append(el("span",{text:"Add it to the Media bin, choose it from there, and the bin can make a copy that plays."}));
         if(job&&job.state==="failed") p.warn.append(el("div",{class:"mtr-err",text:job.error||"The conversion failed."}));
@@ -13250,6 +13266,9 @@ if(!isOutput){
     document.querySelectorAll("#urlMode button").forEach(x=>x.classList.remove("on"));
     b.classList.add("on"); urlMode=b.getAttribute("data-m"); refreshURL(); });
   document.querySelectorAll("#urlMode button").forEach(b=>b.classList.toggle("on",b.getAttribute("data-m")===urlMode));
+  // served, the one address stands with the steps for OBS; the row comes when the other kind of link is asked for
+  const urlBar=(on)=>document.querySelector(".topbar").classList.toggle("idle",!on); if(SERVED) urlBar(false);
+  function showOwnLink(){ urlBar(true); const b=document.querySelector('#urlMode [data-m="baked"]'); b.click(); try{ $("outUrl").select(); }catch(e){} }
   $("btnCopyUrl").onclick=async()=>{ try{await navigator.clipboard.writeText(curURL()); flash($("btnCopyUrl"),"Copied \u2713");}catch(e){$("outUrl").select();document.execCommand&&document.execCommand("copy");} };
   $("btnOpenOut").onclick=()=>window.open(curURL(),"pplt_out");
   $("outUrl").title="Paste it once into an OBS Browser source (1920\u00d71080). Every Take updates OBS while this app is open.";
@@ -13474,6 +13493,9 @@ if(!isOutput){
     if(!SIDE_TABS.some(x=>x[0]===t)) return;
     sideTab=t; try{ localStorage.setItem(LS_SIDETAB,t); }catch(e){}
     paintSideTabs();
+    // a tab whose sections are all folded would open on nothing: its first one opens
+    const own=[...panels.querySelectorAll('details.sec[data-tab="'+t+'"]')], first=own.find(d=>d.getAttribute("data-sec")===(t==="looks"?"presets":"output"));
+    if(first&&!own.some(d=>d.open)) first.open=true;
     try{ panels.scrollTop=0; }catch(e){}
   }
   function paintSideTabs(){
@@ -13759,7 +13781,7 @@ if(!isOutput){
   }
   function presetRows(type){
     const pr=presetsWith(type), many=new Set(pr.map(p=>p.folder)).size>1;
-    return pr.map(p=>({path:["Your presets"].concat(many?[p.folder]:[]),v:p.v,t:many?p.label:p.name}));
+    return pr.map(p=>({path:["Your looks"].concat(many?[p.folder]:[]),v:p.v,t:many?p.label:p.name}));
   }
   // "pl:<pack>:<file>" | "auto:<pack>:<file>" | "pr:<preset id>" -> {part, name}
   // (Older looks saved "pr:<folder>:<item>", by position. That pointed at a different preset
@@ -13795,7 +13817,7 @@ if(!isOutput){
       if(!p&&m){ const f=presets.folders[+m[1]]; p=f&&f.items&&f.items[+m[2]]; }
       const part=p&&lookPartFor(p.config,type,dt,fmt);
       return part?Promise.resolve({part,name:p.name||"Preset"})
-                 :Promise.reject(new Error("That preset has no "+tl+" design."));
+                 :Promise.reject(new Error("That look has no "+tl+" design."));
     }
     return Promise.reject(new Error("Pick a look from the list."));
   }
@@ -13940,7 +13962,7 @@ if(!isOutput){
   }
   // a text layer's look: a pack look, a saved preset, or just a background picture
   function lookSelect(d){
-    const s=el("select",{class:"lsel",title:"Restyle this layer: a look from a pack or one of your presets (position, box and text style), or a background picture. Its content and ProPresenter label stay as they are."});
+    const s=el("select",{class:"lsel",title:"Restyle this layer: a look from a pack or one of your looks (position, box and text style), or a background picture. Its content and ProPresenter label stay as they are."});
     const bg=graphicName(d);
     optAdder(s,"",d.lookFrom?d.lookFrom:(bg?"Background: "+bg:"As designed"));
     (packs||[]).forEach(pk=>optFolders(s,packLookRows(pk)));
@@ -14179,7 +14201,7 @@ if(!isOutput){
       more.push(el("div",{class:"aline a2 aopts"},opts));
       if(!isGraphicLayer(t)){
         const own=lookSelect(t);
-        own.title="Its own look: what it wears when no frame it's linked to is on air. A pack look, one of your presets, or a background picture. Hover a choice to see it on Preview.";
+        own.title="Its own look: what it wears when no frame it's linked to is on air. A pack look, one of your looks, or a background picture. Hover a choice to see it on Preview.";
         more.push(el("div",{class:"aline a2"},[el("span",{class:"aw",text:"own look"}),own]));
       }
       wrap.append(rowOf(t,tsel,lsel,()=>{ if(a.every) dropEvery(d,a.to); setAttach(d,list.filter((_,j)=>j!==i)); },more,true));
@@ -15568,7 +15590,7 @@ if(!isOutput){
         // otherwise "it only half worked" looks like a bug instead of the documented rule.
         el("span",{class:"ty",title:sameType?"Same type — an exact copy"
           :"Different type — text styles are matched by role (main text → main text, secondary → secondary)",
-          text:sameType?o.type:o.type+" · by role"})
+          text:sameType?o.type:o.type+", by role"})
       ]));
     });
     rows.push(list);
@@ -16056,7 +16078,7 @@ if(!isOutput){
     const keepAlpha=!/^image\/jpe?g$/i.test(type);
     if(isImg&&!isGif&&!isSvg&&window.FileReader&&document.createElement("canvas").getContext){
       const fr=new FileReader();
-      fr.onerror=()=>onErr("Couldn't read that file. If it is on a network or removable drive, copy it to this PC first.");
+      fr.onerror=()=>onErr("Couldn't read that file. If it is on a network or removable drive, copy it to this computer first.");
       fr.onload=()=>{ const img=new Image();
         img.onload=()=>{ const max=1600; const w=img.naturalWidth||img.width||0, h=img.naturalHeight||img.height||0;
           // No intrinsic size means there is nothing to scale INTO. Clamping to 1x1 (what
@@ -16079,7 +16101,7 @@ if(!isOutput){
       fr.readAsDataURL(file);
     } else {
       const fr=new FileReader();
-      fr.onerror=()=>onErr("Couldn't read that file. If it is on a network or removable drive, copy it to this PC first.");
+      fr.onerror=()=>onErr("Couldn't read that file. If it is on a network or removable drive, copy it to this computer first.");
       fr.onload=()=>cb(fr.result,isVid?"video":"image");
       fr.readAsDataURL(file);
     }
@@ -16153,7 +16175,7 @@ if(!isOutput){
         "That "+what+" is about "+mb(bytes)+" once embedded in the look.\n\n"+
         "It will go to air fine, but a look this size cannot be saved in the app's storage, so it "+
         "won't survive restarting the app.\n\n"+
-        "Better: Cancel, and use “…or a local file on this PC” just below — a linked file has NO size "+
+        "Better: Cancel, and use “…or a local file on this computer” just below — a linked file has NO size "+
         "limit, keeps the look small, and survives restarts.\n\n"+
         "Embed it anyway?","Embed it",then);
       // Video and GIF embed as-is (base64 costs 4/3); stills are downscaled to 1600px first,
@@ -16161,7 +16183,7 @@ if(!isOutput){
       const take=()=>{
       if(f.size>RELAY_MAX){
         tell("That file is "+mb(f.size)+" — too large for the app to read into memory.\n\n"+
-              "Use “…or a local file on this PC” below: it plays straight off disk at any size.");
+              "Use “…or a local file on this computer” below: it plays straight off disk at any size.");
         fileInput.value=""; return;
       }
       importMedia(f,(url,kind)=>{
@@ -16180,7 +16202,7 @@ if(!isOutput){
       SERVED?el("div",{class:"row"},[el("button",{class:"btn sm",style:"flex:1",text:isBin?"Choose another from the Media bin\u2026":"Choose from the Media bin\u2026",
         onclick:()=>openMediaBin({pick:(src,meta)=>{ b.mediaSrc=src; b.mediaType=meta&&meta.kind==="video"?"video":"image"; b.mediaLocal=""; onCh(); renderPanels(); }})})]):null,
       isBin?el("p",{class:"hint",text:"From the Media bin"+(binItem?": \u201c"+binItem.name+"\u201d":"")+
-        ". Kept full quality on this PC, and on your other PCs through Cloud sync - the look itself stays tiny."}):null,
+        ". Kept full quality on this computer, and on your other computers through Cloud sync - the look itself stays tiny."}):null,
       fileInput,
       // rowText binds oninput, so calling renderPanels() from the handler destroyed the
       // very field being typed into \u2014 the URL box lost focus after one character and a
@@ -16210,7 +16232,7 @@ if(!isOutput){
       // \u2026or an OBS-style LOCAL FILE, linked rather than embedded. See the block comment on
       // isLocalPath above for why this goes through the relay instead of a file:// src.
       (function(){
-        const row=rowText("\u2026or a local file on this PC",b.mediaLocal||"",
+        const row=rowText("\u2026or a local file on this computer",b.mediaLocal||"",
           (v)=>{const pth=normLocalPath(v);
             if(!pth){ // cleared: only drop mediaSrc if it was ours, not an unrelated URL/import
               b.mediaLocal=""; if(isLocal){ b.mediaSrc=""; b.mediaType=""; } onCh(); return; }
@@ -16221,7 +16243,7 @@ if(!isOutput){
         return row;
       })(),
       isLocal?el("p",{class:"hint",text:"Linked, not embedded \u2014 no size limit, so this is the way to run a big worship loop. "+
-        "The file is read live from this PC by the desktop app / relay, so it must stay at this path, and a look "+
+        "The file is read live from this computer by the desktop app / relay, so it must stay at this path, and a look "+
         "exported to another computer will need the same file there. Plays in OBS via the normal output URL."}):null
     ];
     if(hasM){
@@ -16963,7 +16985,7 @@ if(!isOutput){
       el("div",{class:"row"},[
         el("button",{class:"btn primary full",text:"Apply theme to all elements",
           title:"Makes every layer follow the brand fonts and colours above. Preview only, until you press Take.",
-          onclick:()=>sure("Repoint every element's colours and fonts at the theme tokens?\n\nThis overwrites per-element colour/font choices in Preview. Your presets are untouched, and nothing reaches air until you press TAKE.","Apply the theme",
+          onclick:()=>sure("Repoint every element's colours and fonts at the theme tokens?\n\nThis overwrites per-element colour/font choices in Preview. Your saved looks are untouched, and nothing reaches air until you press TAKE.","Apply the theme",
             ()=>{ const n=applyThemeToAll(); tell("Themed "+n+" style group"+(n===1?"":"s")+".\n\nPress TAKE to send it live."); })})
       ]),
       el("div",{class:"row"},[
@@ -17000,7 +17022,7 @@ if(!isOutput){
     const copy=el("button",{class:"btn sm primary",text:"Copy",title:"Copy the address to paste into OBS"});
     copy.onclick=async()=>{ try{ await navigator.clipboard.writeText(relayURL()); flash(copy,"Copied \u2713"); }
       catch(e){ addr.select(); try{ document.execCommand("copy"); flash(copy,"Copied \u2713"); }catch(_){} } };
-    const open=el("button",{class:"btn ghost sm",html:"&#8599;","aria-label":"Open the output in a browser tab",
+    const open=el("button",{class:"btn ghost sm",html:svg("open"),"aria-label":"Open the output in a browser tab",
       title:"Open the output in a browser tab to check what OBS will show",onclick:()=>window.open(relayURL(),"pplt_out")});
     const step=(h)=>el("li",{html:h});
     const box=el("div",{class:"grp",id:"obsGrp"},[
@@ -17021,7 +17043,8 @@ if(!isOutput){
         step("Press <b>TAKE TO AIR</b> here to send your first look.")
       ]),
       el("p",{class:"hint",html:"Using it in several scenes? Add it once, then in each other scene choose <b>Add Existing</b>, so OBS keeps one copy."})
-      ])
+      ]),
+      SERVED?el("p",{class:"hint"},["OBS on a computer without this app? ",el("button",{type:"button",class:"hlnk",text:"Make a link with the look inside it",title:"A standalone link: it shows this look and does not follow a Take",onclick:showOwnLink})]):null
     ]);
     // the card is rebuilt with the panels; paint it from the last answer straight away
     if(!SERVED||_obsState!==undefined) paintObsStatus(_obsState,stat);
@@ -17197,7 +17220,7 @@ if(!isOutput){
     // subscribe once: main pushes a status heartbeat (~2s) plus faults
     if(!sdiGroup._sub){ sdiGroup._sub=true; try{ window.ltDesktop.sdi.onStatus(paintSdiStatus); }catch(e){} }
     const box=el("div",{class:"grp",id:"sdiGrp"},[
-      el("div",{class:"gh",text:"SDI fill + key — DeckLink → ATEM"}),
+      el("div",{class:"gh",text:"SDI fill and key, from a DeckLink card"}),
       el("div",{id:"sdiBody"},[el("p",{class:"hint",text:"Checking for a DeckLink…"})])
     ]);
     setTimeout(renderSdiPanel,0);   // async: device + mode lists come over IPC
@@ -17326,11 +17349,12 @@ if(!isOutput){
         // _open starts undefined and the render below treats undefined as OPEN, so
         // `!undefined` was true and the first click "opened" an already-open folder —
         // it took two clicks to collapse. Normalise against how it actually renders.
-        el("span",{class:"fn",text:f.name+"  ("+f.items.length+")",onclick:()=>{f._open=(f._open===false);renderPanels();}}),
+        el("span",{class:"fn",html:"",onclick:()=>{f._open=(f._open===false);renderPanels();}}),
         iconBtn("save","Save current preview into this folder",()=>savePresetTo(fi)),
         iconBtn("pencil","Rename folder",()=>{askText("Folder name:",f.name,"Rename").then(n=>{if(n){f.name=n;savePresets(presets);renderPanels();}});}),
         iconBtn("trash","Delete folder",()=>sure("Delete the folder \""+f.name+"\"?\n\n"+(f.items.length?"The "+(f.items.length===1?"look":f.items.length+" looks")+" in it "+(f.items.length===1?"goes":"go")+" with it. This cannot be undone.":"It is empty."),"Delete",()=>{ const i=presets.folders.indexOf(f); if(i<0) return; presets.folders.splice(i,1);savePresets(presets);renderPanels();},true),"danger")
       ]);
+      fh.querySelector(".fn").append(f.name,el("span",{class:"hc",text:String(f.items.length)}));
       fol.append(fh);
       if(f._open!==false){ f.items.forEach((p,pi)=>{
         fol.append(el("div",{class:"preset"},[
@@ -17343,7 +17367,7 @@ if(!isOutput){
             sure('Overwrite "'+p.name+'" with the current preview?\n\nThis replaces the saved look and cannot be undone.',"Overwrite",()=>{
             p.config=snapshotForPreset(); savePresets(presets);
             if(b){ b.classList.add("ok"); setTimeout(()=>b.classList.remove("ok"),900); } },true); }),
-          iconBtn("pencil","Rename",()=>{askText("Preset name:",p.name,"Rename").then(n=>{if(n){p.name=n;savePresets(presets);renderPanels();}});}),
+          iconBtn("pencil","Rename",()=>{askText("Look name:",p.name,"Rename").then(n=>{if(n){p.name=n;savePresets(presets);renderPanels();}});}),
           // Deleting a FOLDER two lines up already confirms; deleting a saved look did not,
           // so one mis-click destroyed it with no undo and no feedback.
           iconBtn("trash","Delete",()=>{
@@ -17355,13 +17379,13 @@ if(!isOutput){
     });
     const actions=el("div",{class:"row",style:"flex-wrap:wrap;gap:8px"},[
       el("button",{class:"btn sm",html:svg("plus")+" New folder",onclick:()=>{askText("New folder name:","Folder","Create").then(n=>{if(n){presets.folders.push({id:uid(),name:n,items:[]});savePresets(presets);renderPanels();}});}}),
-      el("button",{class:"btn sm",html:svg("save")+" Save preview as preset",onclick:()=>savePresetTo(0)}),
+      el("button",{class:"btn sm",html:svg("save")+" Save Preview as a look",onclick:()=>savePresetTo(0)}),
       el("button",{class:"btn ghost sm",html:svg("download")+" Export look",title:"Saves everything on Preview to a .json file, to load into another console",onclick:exportLook}),
-      el("button",{class:"btn ghost sm",html:svg("download")+" Export all presets",title:"Saves all your presets to one .json file",onclick:exportPresets}),
-      el("button",{class:"btn ghost sm",html:svg("upload")+" Import…",title:"Loads a look, a single layer or a preset library from a .json file",onclick:importGraphics})
+      el("button",{class:"btn ghost sm",html:svg("download")+" Export all looks",title:"Saves all your looks to one .json file",onclick:exportPresets}),
+      el("button",{class:"btn ghost sm",html:svg("upload")+" Import…",title:"Loads a look, a single layer or a library of looks from a .json file",onclick:importGraphics})
     ]);
-    const note=el("p",{class:"hint",html:"<b>Export look</b> saves the current design (imported images travel inside the file, so it works on another PC). <b>Import</b> accepts a look, a single element, or a preset library — it validates the file first and won't overwrite anything if it's bad."});
-    return section("Presets & folders",[wrap,actions,note],false,"presets");
+    const note=el("p",{class:"hint",html:"<b>Export look</b> saves the current design (imported images travel inside the file, so it works on another computer). <b>Import</b> accepts a look, a single layer or a library of looks — it validates the file first and won't overwrite anything if it's bad."});
+    return section("Looks & folders",[wrap,actions,note],false,"presets");
   }
   /* ---- cloud sync (engine: createCloudSync, top of the script) ---- */
   // Every folder and look needs an id, unique across the library, before it can sync: an
@@ -17424,7 +17448,7 @@ if(!isOutput){
     if(!s.signedIn) return s.msg?{cls:"err",txt:"Cloud sync: stopped",op:"Sync stopped"}:{cls:"",txt:"Cloud sync: off",op:""};
     if(s.state==="syncing") return {cls:"warn",txt:"Cloud: syncing…",op:"Syncing looks…"};
     if(s.state==="idle") return {cls:"warn",txt:"Cloud: connecting…",op:"Connecting…"};
-    if(s.state==="offline") return {cls:"warn",txt:"Cloud: offline · synced "+cloudAgo(s.last,now),op:"Sync offline"};
+    if(s.state==="offline") return {cls:"warn",txt:"Cloud: offline, synced "+cloudAgo(s.last,now),op:"Sync offline"};
     if(s.state==="error") return {cls:"err",txt:"Cloud: problem — open Cloud sync",op:"Sync problem"};
     return {cls:"on",txt:"Cloud: synced "+cloudAgo(s.last,now),op:"Looks synced"};
   }
@@ -17433,7 +17457,7 @@ if(!isOutput){
     n.innerHTML="";
     n.append(el("span",{class:"dot "+({on:"ok",warn:"try",err:"err"}[L.cls]||"")}),
       el("span",{text:s.state==="error"||s.state==="offline"?(s.msg||L.txt):
-        L.txt+(s.by&&s.by!==s.device?" · last change from "+s.by:"")}));
+        L.txt+(s.by&&s.by!==s.device?", last change from "+s.by:"")}));
   }
   let cloudWasIn=null;
   function paintCloud(s){
@@ -17444,7 +17468,7 @@ if(!isOutput){
       const d=$("opCloudDot"); if(d) d.className="ops-dot "+({on:"ok",warn:"warn",err:"err"}[L.cls]||"");
       // healthy = just the green dot (words only when something needs the operator), so the
       // operator bar keeps its line; hovering still says what the dot means
-      oc.title=L.cls==="on"?L.op+" · "+L.txt.replace(/^Cloud: /,""):L.txt; oc.setAttribute("aria-label",L.op);
+      oc.title=L.cls==="on"?L.op+", "+L.txt.replace(/^Cloud: /,""):L.txt; oc.setAttribute("aria-label",L.op);
       const t=$("opCloudTxt"); if(t) t.textContent=L.cls==="on"?"":L.op; }
     const stat=$("cloudStat"); if(stat) paintCloudStat(stat,s);
     if(cloudWasIn!==null&&cloudWasIn!==s.signedIn) rerenderCloud();
@@ -17583,18 +17607,18 @@ if(!isOutput){
       const stat=el("div",{class:"cloudstat",id:"cloudStat"}); paintCloudStat(stat,s); body.push(stat);
       body.push(el("p",{class:"hint",text:s.person
         ?"Signed in as "+s.person+". You share the saved looks and the Media bin, and see your own computers."
-        :"Syncing with the \u201c"+(s.library||"Lower thirds")+"\u201d library. Every PC with its sync code has the same presets."}));
+        :"Syncing with the \u201c"+(s.library||"Lower thirds")+"\u201d library. Every computer with its sync code has the same looks."}));
       const dev=el("input",{type:"text","data-cloud":"device",value:s.device,maxlength:"40"});
       dev.oninput=()=>cloud.setDevice(dev.value);
-      body.push(fld("This PC's name (the other PCs see it)",dev));
+      body.push(fld("This computer's name (the other computers see it)",dev));
       const now=el("button",{class:"btn sm","data-cloud":"sync",html:svg("refresh")+" Sync now"});
       now.onclick=()=>{ now.disabled=true; cloud.syncNow().then(()=>{ now.disabled=false; }); };
       const copy=el("button",{class:"btn ghost sm","data-cloud":"copy",text:"Copy sync code",
-        title:"For setting up another PC. It's the key to these presets - keep it private, like a password."});
+        title:"For setting up another computer. It's the key to these looks - keep it private, like a password."});
       copy.onclick=()=>{
         const code=cloud.shareCode();
         const done=()=>{ copy.textContent="Copied"; setTimeout(()=>{ copy.textContent="Copy sync code"; },1500); };
-        const show=()=>askText("Sync code for another PC (private - anyone with it can change these presets):",code,"Done");
+        const show=()=>askText("Sync code for another computer (private - anyone with it can change these looks):",code,"Done");
         if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done,show);
         else show();
       };
@@ -17602,14 +17626,14 @@ if(!isOutput){
       out.onclick=()=>{
         sure(SIGNIN_ON
           ?"Sign out of this computer?\n\nThe app locks until someone signs in with a code. Whatever is on air stays on air, and the saved looks stay on this computer."
-          :"Stop syncing this PC?\n\nIts presets stay here exactly as they are; they just stop following the other PCs until you enter the sync code again. Nothing changes on the other PCs.",SIGNIN_ON?"Sign out":"Stop syncing",()=>{
+          :"Stop syncing this computer?\n\nIts looks stay here exactly as they are; they just stop following the other computers until you enter the sync code again. Nothing changes on the other computers.",SIGNIN_ON?"Sign out":"Stop syncing",()=>{
         cloud.disconnect(); rerenderCloud(); },true);
       };
       body.push(el("div",{class:"row",style:"flex-wrap:wrap;gap:8px;margin-top:8px"},s.owner?[now,copy,out]:[now,out]));
       const cl=el("div",{class:"complist",id:"compList"}); compFillList(cl); body.push(cl);
       if(s.owner) body.push(peopleBox());
     } else {
-      body.push(el("p",{class:"hint",text:"Keep the same presets on every PC. Enter the sync code here and on your other PCs, and a look you save, change or delete on one shows up on the others within about 15 seconds."}));
+      body.push(el("p",{class:"hint",text:"Keep the same looks on every computer. Enter the sync code here and on your other computers, and a look you save, change or delete on one shows up on the others within about 15 seconds."}));
       const msg=el("div",{class:"cloudmsg",id:"cloudMsg",text:s.msg||""});
       const fCode=el("input",{type:"password","data-cloud":"code",placeholder:"Sync code",autocomplete:"off",spellcheck:"false",autocapitalize:"off"});
       const fDev=el("input",{type:"text","data-cloud":"device",value:s.device||cloudDeviceGuess(),maxlength:"40"});
@@ -17621,12 +17645,12 @@ if(!isOutput){
           .catch(e=>{ go.disabled=false; go.textContent="Connect & sync"; msg.textContent=String((e&&e.message)||e); });
       };
       fCode.onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); go.click(); } };
-      body.push(fld("Sync code",fCode),fld("This PC's name",fDev),el("div",{class:"row",style:"margin-top:8px"},[go]),msg,
-        el("p",{class:"hint",text:"Ask whoever set up the first PC for the sync code (on a PC that's syncing: Cloud sync \u2192 Copy sync code). Capitals don't matter. A long code that starts with lt-sync: works here too. Keep it private: anyone with it can change these presets."}));
+      body.push(fld("Sync code",fCode),fld("This computer's name",fDev),el("div",{class:"row",style:"margin-top:8px"},[go]),msg,
+        el("p",{class:"hint",text:"Ask whoever set up the first computer for the sync code (on a computer that's syncing: Cloud sync \u2192 Copy sync code). Capitals don't matter. A long code that starts with lt-sync: works here too. Keep it private: anyone with it can change these looks."}));
     }
-    body.push(el("p",{class:"hint",html:"<b>Syncs:</b> preset folders and saved looks (images you imported travel with them) and the ProPresenter label list. "+
+    body.push(el("p",{class:"hint",html:"<b>Syncs:</b> folders and saved looks (images you imported travel with them) and the ProPresenter label list. "+
       "<b>Each computer keeps its own</b> Preview, Program, ProPresenter connection, SDI and hotkeys. The tabs over the monitors open another computer's Preview and Program here, to edit and Take on it. "+
-      "An image or video <i>linked</i> from a file on this PC doesn't travel; the other PC needs that file too."}));
+      "An image or video <i>linked</i> from a file on this computer doesn't travel; the other computer needs that file too."}));
     return section("Cloud sync",body,false,"cloud");
   }
   /* ---- computer tabs (engine: createComputers, top of the script) ----
@@ -17886,7 +17910,7 @@ if(!isOutput){
       box.append(el("div",{class:"cl-row"+(d.online?" on":"")+(d.hidden?" hid":""),"data-comp-row":d.dev},[
         el("span",{class:"cd"}),
         el("span",{class:"cl-n",text:d.name}),
-        el("span",{class:"cl-s",text:d.me?"this computer"+(_appVer?" \u00b7 version "+_appVer:""):d.online?"online"+(d.status&&d.status.v?" \u00b7 version "+d.status.v:""):"seen "+compAgo(d)+(d.hidden?" \u00b7 tab hidden":"")}),
+        el("span",{class:"cl-s",text:d.me?"this computer"+(_appVer?", version "+_appVer:""):d.online?"online"+(d.status&&d.status.v?", version "+d.status.v:""):"seen "+compAgo(d)+(d.hidden?", tab hidden":"")}),
         el("span",{class:"cl-a"},acts)]));
     });
   }
@@ -17929,9 +17953,9 @@ if(!isOutput){
     const root=$("console-root"); if(root) root.classList.toggle("remote",!!remote);
     { const pt=document.querySelector(".montitle.pv .mt"), ps=document.querySelector(".montitle.pv .ms"),
             gt=document.querySelector("#pgTitle .mt"), gs=document.querySelector("#pgTitle .ms");
-      if(pt) pt.textContent=remote?"Preview \u00b7 "+remote.name:shLayerEdit&&shLayerEdit.here?(shLayerEdit.pres==="stage:"?"Stage layout":"Slide"):"Preview";
+      if(pt) pt.textContent=remote?"Preview: "+remote.name:shLayerEdit&&shLayerEdit.here?(shLayerEdit.pres==="stage:"?"Stage layout":"Slide"):"Preview";
       if(ps) ps.textContent=remote?"editing it from here":"";
-      if(gt) gt.textContent=remote?"Program \u00b7 "+remote.name:"Program";
+      if(gt) gt.textContent=remote?"Program: "+remote.name:"Program";
       if(gs) gs.textContent=remote?(compOnline(remote.dev)?"live on its OBS":"offline"):""; }
     const tabs=compTabsList();
     const st=remote&&remote.status||{};
@@ -18057,7 +18081,7 @@ if(!isOutput){
   function savePresetTo(fi){
     if(!presets.folders.length){ presets.folders.push({id:uid(),name:"My Presets",items:[]}); fi=0; }
     if(!presets.folders[fi]) fi=0;
-    askText("Preset name:","Preset "+(presets.folders[fi].items.length+1),"Save").then(name=>{
+    askText("Look name:","Preset "+(presets.folders[fi].items.length+1),"Save").then(name=>{
       if(!name)return;
       presets.folders[fi].items.push({id:uid(),name,config:snapshotForPreset()});
       savePresets(presets); renderPanels();
@@ -18133,7 +18157,7 @@ if(!isOutput){
           savePreview(); applyPreview(); renderPanels();
           tell("Added 1 element to the preview.\n\nPress TAKE to send it live.");
         } else if(r.kind==="look"){
-          sure("Replace the current preview with the imported look?\n\nYour presets are untouched, and this only affects Preview until you press TAKE.","Replace it",()=>replacePreviewWithLook(r.payload.config));
+          sure("Replace the current preview with the imported look?\n\nYour saved looks are untouched, and this only affects Preview until you press TAKE.","Replace it",()=>replacePreviewWithLook(r.payload.config));
         } else if(r.kind==="library"){
           // Cancel/Escape must NOT be the destructive branch. It was wired as
           // "Cancel = REPLACE everything", so dismissing the dialog wiped the entire
@@ -18148,7 +18172,7 @@ if(!isOutput){
           if(!ltOwn("confirm")){ const what="Import "+r.payload.length+" folder"+(r.payload.length===1?"":"s")+" with "+incoming+" saved look"+(incoming===1?"":"s")+"?\n\nAdding keeps everything you have.", all=()=>sure("Replace all of your saved looks?\n\n"+(incoming?"":"That file has no saved looks in it. ")+"Your "+presets.folders.length+" folder"+(presets.folders.length===1?"":"s")+" with "+have+" look"+(have===1?"":"s")+" go away. This cannot be undone.","Replace them all",()=>put(true),true);
             ltBox(what,[["Cancel",null],["Replace mine\u2026","all"],["Add them",true,"primary"]],(v)=>{ if(v===true) put(false); else if(v==="all") all(); }); return; }
           const replace=confirm("Import "+r.payload.length+" folder(s) containing "+incoming+" saved look(s).\n\n"+
-            "OK = REPLACE your whole preset library.\nCancel = ADD these folders to it.");
+            "OK = REPLACE all your saved looks.\nCancel = ADD these folders to it.");
           if(replace && incoming===0 &&
              !confirm("That file contains NO saved looks.\n\nReplacing would delete all "+have+" of yours and put nothing back.\n\nAre you sure?"))return;
           if(replace && !confirm("Really replace ALL "+presets.folders.length+" existing folder(s) ("+have+" look(s))?\n\nThis cannot be undone."))return;
@@ -18216,7 +18240,7 @@ if(!isOutput){
     return pre.length>3&&name.indexOf(pre)===0?name.slice(pre.length):name; }
   function loadPackLook(pk,file){
     fetchPackLook(pk,file).then(lk=>{
-      sure('Load "'+packShortName(pk,lk.name)+'" into Preview?\n\nIt replaces the current preview. Your presets are untouched, and nothing goes to air until you press TAKE.',"Load it",()=>replacePreviewWithLook(lk.config));
+      sure('Load "'+packShortName(pk,lk.name)+'" into Preview?\n\nIt replaces the current preview. Your saved looks are untouched, and nothing goes to air until you press TAKE.',"Load it",()=>replacePreviewWithLook(lk.config));
     }).catch(e=>tell("Couldn't load that look.\n\n"+String((e&&e.message)||e)));
   }
   // Adds the pack's looks to a folder named after the pack. Running it again (say after an
@@ -18232,7 +18256,7 @@ if(!isOutput){
       const fname=String(pk.name||pk.id).slice(0,60);
       let f=presets.folders.find(x=>x&&String(x.name||"").toLowerCase()===fname.toLowerCase());
       const same=f?got.filter(l=>f.items.some(it=>it&&it.name===l.name)).length:0;
-      const put=()=>{ add(); }; if(same) sure(same+' look(s) in your "'+f.name+'" folder have the same name as one in this pack, and will be updated to the version that came with the app.\n\nEverything else in your presets stays as it is.',"Update them",put); else put();
+      const put=()=>{ add(); }; if(same) sure(same+' look(s) in your "'+f.name+'" folder have the same name as one in this pack, and will be updated to the version that came with the app.\n\nEverything else in your looks stays as it is.',"Update them",put); else put();
       function add(){
       if(!f){ f={id:uid(),name:fname,items:[]}; presets.folders.push(f); }
       let added=0, updated=0;
@@ -18243,7 +18267,7 @@ if(!isOutput){
       savePresets(presets); renderPanels(); showsLooks();
       tell('Your "'+f.name+'" preset folder now has the '+pk.name+' looks'+
         " ("+added+" added"+(updated?", "+updated+" updated":"")+(got.length<looks.length?", "+(looks.length-got.length)+" couldn't be read":"")+").\n\n"+
-        "They're under Presets & folders, and as one-tap tiles under Looks in Shows.");
+        "They're under Looks & folders, and as one-tap tiles under Looks in Shows.");
       }
     }).catch(e=>tell("Couldn't add the pack's looks.\n\n"+String((e&&e.message)||e)))
       .then(()=>{ if(btn&&btn.isConnected) btn.disabled=false; });
@@ -18356,8 +18380,8 @@ if(!isOutput){
       });
       else looks.forEach(l=>list.append(row(l)));
       g.append(list);
-      g.append(el("div",{class:"row"},[el("button",{class:"btn sm",html:svg("plus")+" Add all to my presets",
-        title:"Put every look in this pack into a preset folder named after it (and into the operator Looks grid)",
+      g.append(el("div",{class:"row"},[el("button",{class:"btn sm",html:svg("plus")+" Add all to my looks",
+        title:"Put every look in this pack into a folder of looks named after it",
         onclick:(e)=>addPackToPresets(pk,e.currentTarget)})]));
     }
     if(pk.media||looks.length){
@@ -18642,12 +18666,12 @@ if(!isOutput){
     if(!SERVED) return "";
     if(binXfer.cur) return binXfer.cur+"…";
     if(binXfer.err) return binXfer.err;
-    if(!binXfer.cloud) return "Files stay on this PC. Connect Cloud sync to share the bin with your other PCs.";
+    if(!binXfer.cloud) return "Files stay on this computer. Connect Cloud sync to share the bin with your other computers.";
     const parts=[];
     if(binXfer.up) parts.push(binXfer.up+" to upload");
     if(binXfer.down) parts.push(binXfer.down+" to download");
-    if(binXfer.waiting) parts.push(binXfer.waiting+" waiting for the PC that added "+(binXfer.waiting===1?"it":"them"));
-    return parts.length?"Cloud: "+parts.join(", ")+".":"Cloud: every file is on this PC and in the cloud.";
+    if(binXfer.waiting) parts.push(binXfer.waiting+" waiting for the computer that added "+(binXfer.waiting===1?"it":"them"));
+    return parts.length?"Cloud: "+parts.join(", ")+".":"Cloud: every file is on this computer and in the cloud.";
   }
   function binPaint(){
     try{
@@ -18775,7 +18799,7 @@ if(!isOutput){
   async function binDownloadItem(it){
     if(!binLocal) await binRefreshLocal().catch(()=>{});
     if(!binLocal||!binLocal.has(it.file)){
-      tell("“"+it.name+"” isn't on this PC yet - it's still coming from the cloud (or from the PC that added it). Try again in a moment.");
+      tell("“"+it.name+"” isn't on this computer yet - it's still coming from the cloud (or from the computer that added it). Try again in a moment.");
       binSyncSoon(); return;
     }
     binSaveAs(binUrl(it.file)+"?dl="+encodeURIComponent(binFileName(it)),binFileName(it));
@@ -18813,7 +18837,7 @@ if(!isOutput){
   async function binDownloadItemPP(it){
     if(!binLocal) await binRefreshLocal().catch(()=>{});
     if(!binLocal||!binLocal.has(it.file)){
-      tell("“"+it.name+"” isn't on this PC yet - it's still coming from the cloud (or from the PC that added it). Try again in a moment.");
+      tell("“"+it.name+"” isn't on this computer yet - it's still coming from the cloud (or from the computer that added it). Try again in a moment.");
       binSyncSoon(); return;
     }
     return binDownloadPP(it.file,binFileName(it));
@@ -18835,7 +18859,7 @@ if(!isOutput){
       const ready=[];
       for(const e of entries){
         if(e.m){ ready.push({name:e.name,file:await binEnsurePack(e.pack,e.m)}); continue; }
-        if(e.file&&!(binLocal&&binLocal.has(e.file))) throw new Error("“"+e.name+"” isn't on this PC yet (still syncing). Try again once Cloud shows every file.");
+        if(e.file&&!(binLocal&&binLocal.has(e.file))) throw new Error("“"+e.name+"” isn't on this computer yet (still syncing). Try again once Cloud shows every file.");
         ready.push(e);
       }
       binXfer.cur="Preparing "+zipName+".zip"; binPaint();
@@ -18990,8 +19014,8 @@ if(!isOutput){
     }
     function renderSide(){
       side.innerHTML="";
-      side.append(navBtn("all","All media",binIdx.items.length,"&#9638;"),
-        navBtn("fav","Favourites",binIdx.items.filter(x=>x.fav).length,"&#9733;"));
+      side.append(navBtn("all","All media",binIdx.items.length,shSvg("grid")),
+        navBtn("fav","Favorites",binIdx.items.filter(x=>x.fav).length,shSvg("star")));
       side.append(el("div",{class:"mb-h",text:"Folders"}));
       // A folder with folders inside has an arrow that shows or hides them; the folder open in
       // the window is always shown. Drag a card onto a folder to move it there, or a folder onto
@@ -19000,7 +19024,7 @@ if(!isOutput){
       const tree=(pid,depth)=>binFolderKids(pid).forEach(f=>{
         const kids=binFolderKids(f.id).length, inTree=binFolderTree(f.id);
         const isOpen=kids&&(!!binUI.open[f.id]||curUp.has(f.id));
-        const b=navBtn("folder:"+f.id,f.name,binIdx.items.filter(x=>inTree.has(x.folder)).length,"&#128193;");
+        const b=navBtn("folder:"+f.id,f.name,binIdx.items.filter(x=>inTree.has(x.folder)).length,shSvg("folder"));
         b.classList.add("mb-f"); if(depth) b.style.setProperty("--d",depth);
         b.setAttribute("data-folder",f.id); b.title=binFolderName(f.id);
         b.insertBefore(el("span",{class:"mb-tw"+(isOpen?" open":""),text:kids?"▸":"",title:kids?(isOpen?"Hide the folders inside":"Show the folders inside"):"",
@@ -19019,7 +19043,7 @@ if(!isOutput){
         if(isOpen) tree(f.id,depth+1);
       });
       tree("",0);
-      side.append(el("button",{class:"mb-nav add",onclick:()=>newFolder("")},[el("span",{class:"i",text:"+"}),el("span",{class:"t",text:"New folder"})]));
+      side.append(el("button",{class:"mb-nav add",onclick:()=>newFolder("")},[el("span",{class:"i",html:svg("plus")}),el("span",{class:"t",text:"New folder"})]));
       const allBtn=side.querySelector(".mb-nav");
       if(allBtn){
         allBtn.addEventListener("dragover",(e)=>{ if([...e.dataTransfer.types].indexOf("text/x-lt-binf")>=0){ e.preventDefault(); allBtn.classList.add("drop"); } });
@@ -19030,9 +19054,9 @@ if(!isOutput){
       if(withMedia.length){
         side.append(el("div",{class:"mb-h",text:"Seasonal packs"}));
         withMedia.forEach(p=>{
-          side.append(navBtn("pack:"+p.id,p.name||p.id,null,"&#10052;"));
+          side.append(navBtn("pack:"+p.id,p.name||p.id,null,shSvg("pack")));
           // a set inside the pack (Christmas Eve) is a collection of its own
-          packSets(p).forEach(st=>side.append(navBtn("pack:"+p.id+":"+st.key,st.name,null,"&#10052;")));
+          packSets(p).forEach(st=>side.append(navBtn("pack:"+p.id+":"+st.key,st.name,null,shSvg("pack"))));
         });
       }
     }
@@ -19139,7 +19163,7 @@ if(!isOutput){
     function renderBar(){
       bar.innerHTML="";
       const pk=packOf(), v=view();
-      const title=pk?collName(pk):v==="fav"?"Favourites":/^folder:/.test(v)?binFolderName(v.slice(7)):"All media";
+      const title=pk?collName(pk):v==="fav"?"Favorites":/^folder:/.test(v)?binFolderName(v.slice(7)):"All media";
       if(/^folder:/.test(v)&&!pk){
         // where the folder sits: each folder above it opens with a click
         const path=el("div",{class:"mb-path"}), chain=[]; let f=binFolderById(v.slice(7)); const seen=new Set();
@@ -19177,7 +19201,7 @@ if(!isOutput){
           const kids=binFolderKids(v.slice(7));
           if(kids.length) bar.append(el("div",{class:"mb-subs"},kids.map(k=>{ const t=binFolderTree(k.id);
             return el("button",{class:"mb-subf",title:"Open “"+k.name+"”",onclick:()=>go("folder:"+k.id)},
-              [el("span",{class:"i",html:"&#128193;"}),el("span",{text:k.name}),el("span",{class:"n",text:String(binIdx.items.filter(x=>t.has(x.folder)).length)})]); })));
+              [el("span",{class:"i",html:shSvg("folder")}),el("span",{text:k.name}),el("span",{class:"n",text:String(binIdx.items.filter(x=>t.has(x.folder)).length)})]); })));
         }
       }
     }
@@ -19196,7 +19220,7 @@ if(!isOutput){
           const r=await binAddPackToMine(pk,items.filter(x=>x.pm).map(x=>x.pm)); if(r.n) go("folder:"+r.folder.id); }}));
       } else {
         selbar.append(el("button",{class:"btn tiny",text:"Move to…",onclick:(e)=>{ const r=e.currentTarget.getBoundingClientRect(); moveMenu(items.map(x=>x.key),r.left,r.bottom+4); }}));
-        selbar.append(el("button",{class:"btn tiny",text:"★ Favourite",onclick:()=>{ const on=!items.every(x=>x.mine.fav); items.forEach(x=>{ x.mine.fav=on; }); saveBin(); render(); }}));
+        selbar.append(el("button",{class:"btn tiny",text:"Favorite",onclick:()=>{ const on=!items.every(x=>x.mine.fav); items.forEach(x=>{ x.mine.fav=on; }); saveBin(); render(); }}));
         selbar.append(el("button",{class:"btn tiny danger",text:"Delete",onclick:()=>removeItems(items.map(x=>x.mine))}));
       }
       selbar.append(el("button",{class:"btn tiny ghost",text:"Clear selection",onclick:()=>{ sel.clear(); renderGrid(); }}));
@@ -19216,8 +19240,8 @@ if(!isOutput){
       if(!list.length) return;
       const inUse=list.filter(it=>binLooksUsing(it.file)>0);
       sure((list.length===1?"Delete “"+list[0].name+"”":"Delete "+list.length+" items")+" from the Media bin?"+
-        (inUse.length?"\n\n"+(inUse.length===1?"It is":inUse.length+" of them are")+" used in a look, so the file stays on this PC and the look keeps working.":"")+
-        "\n\nWith Cloud sync on, this removes "+(list.length===1?"it":"them")+" from the bin on your other PCs too.","Delete",async()=>{
+        (inUse.length?"\n\n"+(inUse.length===1?"It is":inUse.length+" of them are")+" used in a look, so the file stays on this computer and the look keeps working.":"")+
+        "\n\nWith Cloud sync on, this removes "+(list.length===1?"it":"them")+" from the bin on your other computers too.","Delete",async()=>{
       const ids=new Set(list.map(x=>x.id));
       binIdx.items=binIdx.items.filter(x=>!ids.has(x.id));
       saveBin(); sel.clear();
@@ -19241,7 +19265,7 @@ if(!isOutput){
       ]);
     }
     function useMine(it){
-      if(!binLocal||!binLocal.has(it.file)){ tell("“"+it.name+"” isn't on this PC yet - it's still coming from the cloud. Try again in a moment."); binSyncSoon(); return; }
+      if(!binLocal||!binLocal.has(it.file)){ tell("“"+it.name+"” isn't on this computer yet - it's still coming from the cloud. Try again in a moment."); binSyncSoon(); return; }
       if(pick){ pick("/bin/"+it.file,it); close(); return; }
       binUse("/bin/"+it.file,it); close();
     }
@@ -19251,19 +19275,19 @@ if(!isOutput){
       const isSel=sel.has(x.key);
       const c=el("div",{class:"mb-card"+(isSel?" sel":""),tabindex:"0"});
       const th=el("div",{class:"mb-thumb"});
-      let name="", sub="", meta=null;
+      let name="", sub="", tip="", meta=null;
       if(x.mine){
         const it=x.mine, local=!!(binLocal&&binLocal.has(it.file));
         name=it.name; meta=it;
         if(it.alpha) th.classList.add("alpha");
         if(it.thumb&&binLocal&&binLocal.has(it.thumb)) th.append(el("img",{src:binUrl(it.thumb),alt:"",loading:"lazy",draggable:"false"}));
-        else th.append(el("div",{class:"mb-ph",text:it.kind==="video"?"▶":"▣"}));
-        if(!local) th.append(el("div",{class:"mb-pending",text:binXfer.cloud?"syncing…":"not on this PC"}));
-        sub=[it.kind==="video"?"Video":"Picture",it.w&&it.h?it.w+"×"+it.h:"",binSize(it.bytes),view()==="all"&&it.folder?binFolderName(it.folder):""].filter(Boolean).join(" · ");
+        else th.append(el("div",{class:"mb-ph",html:shSvg(it.kind==="video"?"play":"image")}));
+        if(!local) th.append(el("div",{class:"mb-pending",text:binXfer.cloud?"On its way\u2026":"Not on this computer"}));
+        sub=[it.kind==="video"?"Video":"Picture",it.w&&it.h?it.w+"\u00d7"+it.h:"",binSize(it.bytes)].filter(Boolean).join(", "); if(view()==="all"&&it.folder) tip="\nIn "+binFolderName(it.folder);
         if(it.kind==="video"&&it.dur) th.append(el("span",{class:"mb-badge",text:binDur(it.dur)}));
         if(it.kind==="video") hoverPlay(c,th,()=>binLocal&&binLocal.has(it.file)?binUrl(it.file):"");
         if(!pick){
-          const star=el("button",{class:"mb-star"+(it.fav?" on":""),title:it.fav?"Remove from favourites":"Add to favourites",html:it.fav?"&#9733;":"&#9734;",
+          const star=el("button",{class:"mb-star"+(it.fav?" on":""),title:it.fav?"Remove from Favorites":"Add to Favorites","aria-pressed":String(!!it.fav),html:shSvg("star"),
             onclick:(e)=>{ e.stopPropagation(); it.fav=!it.fav; saveBin(); render(); }});
           th.append(star);
           c.draggable=true;
@@ -19275,17 +19299,17 @@ if(!isOutput){
         if(m.thumb) th.append(el("img",{src:relayBase()+"/overlays/"+pk.id+"/thumbs/"+m.thumb,alt:"",loading:"lazy",draggable:"false"}));
         if(m.kind==="video"&&m.dur) th.append(el("span",{class:"mb-badge",text:binDur(m.dur)+(m.loop?" loop":"")}));
         if(m.kind==="video") hoverPlay(c,th,()=>binPackPlayUrl(pk,m));
-        sub=[m.kind==="video"?(m.alpha?"Video, transparent":"Video"):(m.alpha?"Picture, transparent":"Picture"),m.group,binSize(m.bytes)].filter(Boolean).join(" · ");
+        sub=[m.kind==="video"?(m.alpha?"Video, transparent":"Video"):(m.alpha?"Picture, transparent":"Picture"),m.group,binSize(m.bytes)].filter(Boolean).join(", ");
       } else {
         const l=x.look; name=packShortName(pk,l.name);
         const t=binLookThumb(pk,l.file);
         if(t) th.append(el("img",{src:t,alt:"",loading:"lazy",draggable:"false"}));
         else th.append(el("div",{class:"mb-ph",text:"Aa"}));
-        th.append(el("span",{class:"mb-badge",text:"LOOK"}));
-        sub="Look file · "+l.file;
+        th.append(el("span",{class:"mb-badge",text:"Look"}));
+        sub="Look file, "+l.file;
       }
       if(!pick) th.append(el("span",{class:"mb-check",onclick:(e)=>{ e.stopPropagation(); toggle(x.key); }}));
-      c.append(th,el("div",{class:"mb-meta"},[el("div",{class:"mb-name",title:name,text:name}),el("div",{class:"mb-sub",title:sub,text:sub})]));
+      c.append(th,el("div",{class:"mb-meta"},[el("div",{class:"mb-name",title:name,text:name}),el("div",{class:"mb-sub",title:sub+tip,text:sub})]));
       // actions
       const acts=el("div",{class:"mb-acts"});
       if(pick){
@@ -19298,19 +19322,19 @@ if(!isOutput){
             el("button",{class:"btn tiny",text:"Download",title:binIsWebm(x.mine.file)?"Save it as it is, or as a .mov for ProPresenter":"",onclick:(e)=>{ e.stopPropagation();
               if(!binIsWebm(x.mine.file)) return binDownloadItem(x.mine);
               const r=e.currentTarget.getBoundingClientRect(); openMenu(r.left,r.bottom+4,binDownloadChoices(()=>binDownloadItem(x.mine),()=>binDownloadItemPP(x.mine))); }}),
-            el("button",{class:"btn tiny ghost mb-more",text:"⋯",title:"More",onclick:(e)=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect(); itemMenu(x.mine,r.left,r.bottom+4); }}));
+            el("button",{class:"btn tiny mb-more",html:shSvg("more"),title:"More",onclick:(e)=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect(); itemMenu(x.mine,r.left,r.bottom+4); }}));
           c.oncontextmenu=(e)=>{ e.preventDefault(); itemMenu(x.mine,e.clientX,e.clientY); };
         } else if(x.pm){
           acts.append(el("button",{class:"btn tiny",text:"Use",title:"Put it in Preview as a layer",onclick:(e)=>{ e.stopPropagation(); binUsePack(pk,x.pm).then(ok=>{ if(ok) close(); }); }}),
             el("button",{class:"btn tiny",text:"Download",title:binIsWebm(x.pm.file)?"Save it as it is, or as a .mov for ProPresenter":"",onclick:(e)=>{ e.stopPropagation();
               if(!binIsWebm(x.pm.file)) return binDownloadPack(pk,x.pm);
               const r=e.currentTarget.getBoundingClientRect(); openMenu(r.left,r.bottom+4,binDownloadChoices(()=>binDownloadPack(pk,x.pm),()=>binDownloadPackPP(pk,x.pm))); }}),
-            el("button",{class:"btn tiny ghost mb-more",text:"⋯",title:"More",onclick:(e)=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect();
+            el("button",{class:"btn tiny mb-more",html:shSvg("more"),title:"More",onclick:(e)=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect();
               openMenu(r.left,r.bottom+4,[{label:"Add to my bin",run:async()=>{ const res=await binAddPackToMine(pk,[x.pm]); if(res.n) flashFoot("Added to “"+res.folder.name+"”"); }},
                 binIsWebm(x.pm.file)?{label:"Download for ProPresenter (.mov)",title:"HAP Alpha: ProPresenter keeps the transparency. About 300 MB per 30 seconds.",run:()=>binDownloadPackPP(pk,x.pm)}:null]); }}));
         } else {
           acts.append(el("button",{class:"btn tiny",text:"Load",title:"Load this look into Preview",onclick:(e)=>{ e.stopPropagation(); loadPackLook(pk,x.look.file); }}),
-            el("button",{class:"btn tiny",text:"Download",title:"Save the look file (.json) - Graphics → Import takes it on any PC",onclick:(e)=>{ e.stopPropagation();
+            el("button",{class:"btn tiny",text:"Download",title:"Save the look file (.json) - Graphics → Import takes it on any computer",onclick:(e)=>{ e.stopPropagation();
               binSaveAs(relayBase()+"/looks/"+encodeURIComponent(pk.id)+"/"+encodeURIComponent(x.look.file),x.look.file); }}));
         }
       }
@@ -19335,7 +19359,7 @@ if(!isOutput){
           fo&&binFolderKids(fo.id).length?"What’s in “"+escHtml(fo.name)+"” is in the folders above.<br>"+
             "<span class='mb-dim'>Open one, or drop pictures and videos here to keep them in this folder itself.</span>":
           pk?"Nothing of that kind in this pack.":
-          v==="fav"?"No favourites yet. Click the ☆ on a picture or video to keep it here.":
+          v==="fav"?"No favorites yet.<br>Click the star on a picture or video to keep it here.":
           "Nothing here yet.<br>Drop pictures and videos on this window, or use <b>Import…</b>.<br>"+
           "<span class='mb-dim'>Logos, backgrounds, loops, sponsor slides - anything you put on air. Files stay full quality.</span>"}));
       }
@@ -19349,12 +19373,12 @@ if(!isOutput){
       if(!SERVED) return;
       let bytes=0, n=0;
       if(binLocal) binLocal.forEach((b)=>{ bytes+=b; n++; });
-      foot.append(el("span",{class:"mb-store",title:binDirPath,text:binLocal?"On this PC: "+binSize(bytes)+" in "+n+" file"+(n===1?"":"s"):"…"}));
+      foot.append(el("span",{class:"mb-store",title:binDirPath,text:binLocal?"On this computer: "+binSize(bytes)+" in "+n+" file"+(n===1?"":"s"):"…"}));
       if(binLocal){
         const used=binUsedFiles(); let ob=0, on=0;
         binLocal.forEach((b,f)=>{ if(!used.has(f)){ ob+=b; on++; } });
         if(on) foot.append(el("button",{class:"btn tiny ghost",text:"Free "+binSize(ob)+" ("+on+" unused file"+(on===1?"":"s")+")",
-          title:"Files on this PC that no bin item, look, slide, sound or pack uses any more",onclick:async()=>{
+          title:"Files on this computer that no bin item, look, slide, sound or pack uses any more",onclick:async()=>{
             sure("Remove "+on+" file"+(on===1?"":"s")+" ("+binSize(ob)+") that nothing in the bin, your looks or Shows uses?\n\nCopies in the cloud are kept.","Remove",async()=>{
             await binRefreshLocal(); const u=binUsedFiles();
             for(const f of [...binLocal.keys()]) if(!u.has(f)){ try{ await binApi("/bin/"+f,{method:"DELETE"}); }catch(e){} }
@@ -20783,6 +20807,8 @@ if(s.do==="lx") return x?shCut((shDesks().length>1?x.g.name+": ":"Lights: ")+des
     book:'<path d="M3 3.600A1.600 1.600 0 0 1 4.600 2H13v10H4.600A1.600 1.600 0 0 0 3 13.600z"/><path d="M3 13.200A1.300 1.300 0 0 0 4.300 14.200H13M8.200 4.400v5M6.500 6h3.400"/>',
     tune:'<path d="M2.500 5h5.600M11.400 5h2.100M2.500 11h2.100M7.900 11h5.600"/><circle cx="9.700" cy="5" r="1.600"/><circle cx="6.300" cy="11" r="1.600"/>',
     play:'<path d="M4.800 3v10L13 8z" fill="currentColor" stroke="none"/>',
+    star:'<path d="M8 2.300l1.700 3.600 3.900.5-2.900 2.700.750 3.900L8 11.100 4.550 13l.750-3.900L2.400 6.400l3.900-.5z"/>',
+    pack:'<path d="M2.600 6.400h10.800v7.200H2.600zM2 4.200h12v2.200H2zM8 4.200v9.400M8 4.200C6.700 4.200 4.900 3.900 4.900 2.900c0-1.300 2.400-1.300 3.100 1.300.7-2.600 3.100-2.600 3.100-1.300 0 1-1.800 1.300-3.100 1.300z"/>',
     prev:'<path d="M10 3.5L5.5 8l4.5 4.5"/>', next:'<path d="M6 3.5L10.5 8 6 12.5"/>',
     folder:'<path d="M1.8 4.400a1.200 1.200 0 0 1 1.200-1.200h3.200l1.500 1.700H13a1.200 1.200 0 0 1 1.200 1.200v5.700A1.200 1.200 0 0 1 13 13H3a1.200 1.200 0 0 1-1.200-1.200z"/>',
     eye:'<path d="M1.600 8S4 3.800 8 3.800 14.400 8 14.400 8 12 12.200 8 12.200 1.600 8 1.600 8z"/><circle cx="8" cy="8" r="1.900"/>',
@@ -21383,7 +21409,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     const tx=el("button",{type:"button",class:"btn tiny",id:"shMlTx",text:l.tx?shTxName(l.tx):"Same as the slides",title:"How one changes to the next",onclick:()=>shTxPop(tx,l.tx||shUI.btx||shTxDef(),(v)=>{ shEdit(()=>{ l.tx=normTx(v); },"mltx:"+l.id); tx.textContent=shTxName(l.tx); if(!tx.nextSibling||!tx.nextSibling._off) tx.after(off()); })}), off=()=>{ const b=shIb("x","Change over the way the slides do again",()=>{ const p=document.querySelector(".sh-pop"); if(p) p.remove(); shMlEdit(()=>{ l.tx=null; }); },"ghost"); b._off=true; return b; };
     const bar=el("div",{class:"sh-mlh"},[el("button",{type:"button",class:"btn tiny primary",id:"shMlGo",...(n?{}:{disabled:""}),html:shSvg("play")+"<span>Play</span>",title:shUI.clickPv?"Show it on Preview; Take starts it":"Put it up: they follow each other by themselves",onclick:()=>{ if(shUI.clickPv) shStageBg(shMlFirst(l)); else shMlPlay(l); }}),
       el("label",{},[el("span",{text:"Each picture"}),num,el("span",{text:"s"})]),el("label",{},[el("span",{text:"After the last"}),end]),el("label",{class:"sh-tg",title:"A new order every time round"},[mix,"Shuffle"]),el("span",{class:"chg"},[el("span",{text:"Change"}),tx,l.tx?off():null].filter(Boolean)),el("span",{class:"sp"}),
-      el("span",{class:"n",text:shN(n,"item")+(long?" \u00b7 "+binDur(long):"")}),shIb("more","Media playlist: rename, duplicate, delete\u2026",(e)=>shMenuAt(e.currentTarget,shMlMenu(l)),"ghost")]);
+      el("span",{class:"n",text:shN(n,"item")+(long?", "+binDur(long):"")}),shIb("more","Media playlist: rename, duplicate, delete\u2026",(e)=>shMenuAt(e.currentTarget,shMlMenu(l)),"ghost")]);
     g.append(bar);
     l.items.forEach((i,k)=>{ const b0=shMlBin(i), name=i.name||(b0&&b0.name)||i.src.split("/").pop(), vid=i.type==="video"; if((kind&&(vid?"video":"image")!==kind)||(q&&!name.toLowerCase().includes(q))) return;
       const here=shMlHere(i), st=shMlStay(l,i), thumb=b0&&b0.thumb&&(!binLocal||binLocal.has(b0.thumb))?binUrl(b0.thumb):here&&!vid?relayBase()+i.src:"";
@@ -21972,8 +21998,8 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     b.onclick=()=>{ b.blur(); if(shTl&&shTl.pid===p.id) shTlPause(); else { shActivate(s); shTlPlay(p,{list:s.list,item:s.item,arr:s.arr},0); } };
     return [b,el("button",{type:"button",class:"sh-chip",text:"Timeline",title:"Open the timeline: record it, or change when a slide goes up",onclick:()=>{ shActivate(s); if(shUI.tlp&&!shTl){ shUI.tlp=false; shSaveUI(); shTlRender(); } else shTlOpen(p); }})]; }
   function shTxName(t){ t=normTx(t); const n=(TX_TYPES.find(x=>x[0]===t.type)||["","Cut"])[1];
-    const by=t.by?", "+(BY_KINDS.find(x=>x[0]===t.by)||["",""])[1].toLowerCase():""; if(by) return n+by+(t.type==="cut"?"":" \u00b7 "+(t.dur/1000).toFixed(t.dur%100?2:1)+"s");
-    return t.type==="cut"?n:n+((t.type==="push"||t.type==="slide"||t.type==="wipe")?" "+t.dir:"")+" \u00b7 "+(t.dur/1000).toFixed(t.dur%100?2:1)+"s"; }
+    const by=t.by?", "+(BY_KINDS.find(x=>x[0]===t.by)||["",""])[1].toLowerCase():""; if(by) return n+by+(t.type==="cut"?"":", "+(t.dur/1000).toFixed(t.dur%100?2:1)+"s");
+    return t.type==="cut"?n:n+((t.type==="push"||t.type==="slide"||t.type==="wipe")?" "+t.dir:"")+", "+(t.dur/1000).toFixed(t.dur%100?2:1)+"s"; }
   function shNewArr(p,at){
     askText("Arrangement name","Sunday","Create").then(n=>{ if(!n){ shSecs.forEach(s=>{ if(s.p===p) s.sig=""; }); shRenderGrid(); shRenderRight(); return; }     // the list goes back to what it was
       const it=at===undefined?shOpenItem():at, cur=showArr(p,it?it.arr:"");
@@ -22598,7 +22624,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       const mv=(ev)=>{ const t=xOf(ev); if(wh==="in"){ X.in=r2(Math.min(t,(X.out||dur)-.1)); if(X.in<=.05) delete X.in; keep("in"); at(X.in||0,false); } else if(wh==="out"){ X.out=r2(Math.max(t,(X.in||0)+.1)); if(X.out>=dur-.05) delete X.out; keep("out"); at((X.out||dur)-.05,false); } else at(Math.max(X.in||0,Math.min(X.out||dur,t)),false); fields(); };
       const up=()=>{ bar.removeEventListener("pointermove",mv); if(run&&!wh) at((clock()||{t:0}).t,true); pane(); }; try{ bar.setPointerCapture(e.pointerId); }catch(x){} bar.addEventListener("pointermove",mv); bar.addEventListener("pointerup",up,{once:true}); mv(e); };
     bar.onkeydown=(e)=>{ const q=clock(), s=e.shiftKey?1:1/30; if(!q) return; if(e.key===" "){ e.preventDefault(); go.click(); } else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){ e.preventDefault(); at(Math.max(X.in||0,Math.min(X.out||dur,q.t+(e.key==="ArrowLeft"?-s:s))),false); } };
-    const fields=()=>{ fill.style.left=pct(X.in||0); fill.style.right=dur?100-parseFloat(pct(X.out||dur))+"%":"0"; hi.style.left=pct(X.in||0); ho.style.left=pct(X.out||dur); mk.innerHTML=""; (X.marks||[]).forEach(k=>mk.append(el("b",{style:"left:"+pct(k.t)+";background:"+k.color,title:(k.name||"Marker")+" \u00b7 "+tlText(k.t)}))); };
+    const fields=()=>{ fill.style.left=pct(X.in||0); fill.style.right=dur?100-parseFloat(pct(X.out||dur))+"%":"0"; hi.style.left=pct(X.in||0); ho.style.left=pct(X.out||dur); mk.innerHTML=""; (X.marks||[]).forEach(k=>mk.append(el("b",{style:"left:"+pct(k.t)+";background:"+k.color,title:(k.name||"Marker")+", "+tlText(k.t)}))); };
     const tick=()=>{ if(gone||!vid) return; if(!dur){ dur=shMtLen(m)||0; if(dur){ fields(); pane(); draw(); } return; } const q=clock(); hd.style.left=pct(q.t); tm.textContent=tlText(q.t); tot.textContent=tlText(dur); const on=P.state==="play"&&!q.over; if(go.dataset.on!==String(on)){ go.dataset.on=String(on); go.innerHTML=shSvg(on?"hold":"go"); go.title=on?"Pause":"Play"; go.setAttribute("aria-label",go.title); }
       if(soundEl){ const lv=Math.min(1,(X.vol==null?100:X.vol)/100*shUI.auVol/100); soundEl.volume=lv; soundEl.playbackRate=X.rate||1; if(!on){ if(!soundEl.paused) soundEl.pause(); } else { if(Math.abs(soundEl.currentTime-q.t)>.2) soundEl.currentTime=q.t; if(soundEl.paused){ const p=soundEl.play(); if(p&&p.catch) p.catch(()=>{}); } } } };
     // the settings, a page at a time
@@ -22741,7 +22767,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   // the list, or one for each folder. make(x,i): one row; grid(): what they go in; t: what dragging one of them is called
   function shColList(k,t,grid,make){ const out=[], cs=shCols(k), all=shDoc[k], put=(l,g)=>{ l.forEach(x=>g.append(make(x,all.indexOf(x)))); return g; }, g0=put(all.filter(x=>!shColOf(k,x)),grid(true)); if(!cs.length) return [g0];
     if(g0.children.length) out.push(g0); else g0.remove();
-    cs.forEach(c=>{ const l=all.filter(x=>x.col===c.id), key="c:"+c.id, h=shFolderHead(c.name,l.length,key,(d)=>shColPut(k,all[d.i],c.id),t,shRenderRight), up=k==="macros"?0:l.filter(x=>shLive[k].indexOf(x.id)>=0).length; h.dataset.col=c.id; if(c.one) h.querySelector(".nm").textContent=c.name+" \u00b7 one at a time"; if(shUI.closed[key]&&up) h.classList.add("up");
+    cs.forEach(c=>{ const l=all.filter(x=>x.col===c.id), key="c:"+c.id, h=shFolderHead(c.name,l.length,key,(d)=>shColPut(k,all[d.i],c.id),t,shRenderRight), up=k==="macros"?0:l.filter(x=>shLive[k].indexOf(x.id)>=0).length; h.dataset.col=c.id; if(c.one) h.querySelector(".nm").textContent=c.name+", one at a time"; if(shUI.closed[key]&&up) h.classList.add("up");
       h.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,shColMenu(c)); }; const more=shIb("more","Rename, move or delete \u201c"+c.name+"\u201d",(e)=>{ e.stopPropagation(); shMenuAt(more,shColMenu(c)); },"ghost cm");
       out.push(el("div",{class:"sh-colh"},[h,more])); if(!shUI.closed[key]) out.push(l.length?put(l,grid(false)):el("div",{class:"hint sh-colno",text:"Empty. Drag "+SH_COLIS[k][1]+" here."})); });
     return out; }
@@ -22850,7 +22876,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const put=(s,a,z)=>{ const ta=$("shMsgText"); if(!ta||shUI.msg!==m.id) return; const i=ta.selectionStart==null?ta.value.length:ta.selectionStart, j=ta.selectionEnd==null?i:ta.selectionEnd; ta.value=ta.value.slice(0,i)+s+ta.value.slice(j); ta.oninput(); ta.focus(); ta.setSelectionRange(i+(a==null?s.length:a),i+(z==null?s.length:z)); };
     const ins=el("button",{type:"button",class:"btn tiny",id:"shMsgIns",html:svg("plus")+" Insert",title:"Put a blank to fill in, a timer or the time of day in the words",onclick:()=>shMenuAt(ins,[{label:"A blank to fill in",title:"Asked for each time the message goes up",run:()=>put("{name}",1,5)},{label:"The time of day",run:()=>put("{time}")},"-"].concat(shDoc.timers.map(t=>({label:"Timer: "+t.name,run:()=>put("{timer: "+t.name+"}")})),[{label:"New timer\u2026",run:()=>{ const t=shTmNew({name:"Countdown"}); put("{timer: "+t.name+"}"); shUI.tm=t.id; shUI.insp="timers"; shSaveUI(); shRenderRight(); }}]))});
     const lk=el("select",{id:"shMsgLook","aria-label":"How it looks",title:"A bar across the screen, or one of your themes"}), opt=(v,t,on)=>{ const o=el("option",{value:v,text:t}); if(on) o.selected=true; lk.append(o); }, tv=(s)=>String(s.label||"").trim(); opt("","A bar",!shTheme(m.th));
-    shDoc.themes.forEach(t=>{ const l=t.slides||[]; if(l.length<2) opt(t.id+"|","Theme: "+t.name,m.th===t.id); else l.forEach((s,i)=>opt(t.id+"|"+tv(s),"Theme: "+t.name+" \u00b7 "+(tv(s)||"Slide "+(i+1)),m.th===t.id&&themePick(t,{tv:m.tv})===s)); }); shLkOpts(lk,m.th,(v)=>v+"|");
+    shDoc.themes.forEach(t=>{ const l=t.slides||[]; if(l.length<2) opt(t.id+"|","Theme: "+t.name,m.th===t.id); else l.forEach((s,i)=>opt(t.id+"|"+tv(s),"Theme: "+t.name+", "+(tv(s)||"Slide "+(i+1)),m.th===t.id&&themePick(t,{tv:m.tv})===s)); }); shLkOpts(lk,m.th,(v)=>v+"|");
     lk.onchange=()=>{ const i=lk.value.indexOf("|"); set(()=>{ if(i<0){ if("th" in m){ m.th=""; m.tv=""; } } else { m.th=lk.value.slice(0,i); m.tv=lk.value.slice(i+1); } }); shRenderRight(); };
     const pos=el("div",{class:"seg",role:"group","aria-label":"Where it sits"},[["top","Top"],["bottom","Bottom"]].map(([v,t])=>el("button",{type:"button",class:m.pos===v?"on":"","aria-pressed":String(m.pos===v),text:t,onclick:()=>{ set(()=>{ m.pos=v; }); shRenderRight(); }})));
     const col=(k,t)=>{ const c=el("input",{type:"color",value:m[k],title:t,"aria-label":t}); c.oninput=()=>set(()=>{ m[k]=c.value; },"mc:"+k+m.id); return c; };
@@ -23015,7 +23041,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       {label:"Delete playlist",danger:true,title:"Its songs stay under All sounds",run:()=>{ shEdit(()=>{ shDoc.auls=shDoc.auls.filter(o=>o.id!==l.id); }); shAulOpen(""); shToast("Deleted \u201c"+l.name+"\u201d. Its songs are still under All sounds.",{undo:true}); }}]; }
   // several at once out of the list
   function shAulPick(l){ const all=shAus().filter(shAulFit), on=new Set(), q=el("input",{type:"text",placeholder:"Find a song","aria-label":"Find a song",title:"Show the songs with these letters in their name",autocomplete:"off"}), ls=el("div",{class:"sh-aup",role:"group","aria-label":"Songs"});
-    const draw=()=>{ const f=q.value.trim().toLowerCase(); ls.innerHTML=""; all.filter(x=>x.name.toLowerCase().includes(f)).forEach(x=>{ const c=el("input",{type:"checkbox"}); c.checked=on.has(x.id); c.onchange=()=>{ if(c.checked) on.add(x.id); else on.delete(x.id); say(); }; ls.append(el("label",{class:"sh-row",title:x.name},[c,el("span",{class:"nm",text:x.name}),el("span",{class:"n",text:(l.items.indexOf(x.id)>=0?"in it \u00b7 ":"")+(x.url?"web":x.dur?timerText(Math.round(x.dur)):"")})])); }); if(!ls.firstChild) ls.append(el("div",{class:"sh-empty",text:all.length?"No song with those letters.":"No songs yet. Add them from this computer first."})); };
+    const draw=()=>{ const f=q.value.trim().toLowerCase(); ls.innerHTML=""; all.filter(x=>x.name.toLowerCase().includes(f)).forEach(x=>{ const c=el("input",{type:"checkbox"}); c.checked=on.has(x.id); c.onchange=()=>{ if(c.checked) on.add(x.id); else on.delete(x.id); say(); }; ls.append(el("label",{class:"sh-row",title:x.name},[c,el("span",{class:"nm",text:x.name}),el("span",{class:"n",text:(l.items.indexOf(x.id)>=0?"in it, ":"")+(x.url?"web":x.dur?timerText(Math.round(x.dur)):"")})])); }); if(!ls.firstChild) ls.append(el("div",{class:"sh-empty",text:all.length?"No song with those letters.":"No songs yet. Add them from this computer first."})); };
     const dlg=shDialog("Add songs to \u201c"+shCut(l.name,40)+"\u201d",[q,ls],[["Cancel",()=>dlg.close()],["Add",()=>{ const xs=all.filter(x=>on.has(x.id)); dlg.close(); if(xs.length) shAulAdd(l,xs); },"primary"]]), add=dlg.foot.querySelector(".primary"), say=()=>{ add.disabled=!on.size; add.textContent=on.size?"Add "+shN(on.size,"song"):"Add"; }; q.oninput=draw; draw(); say(); setTimeout(()=>q.focus(),30); return dlg; }
 
   function shAudioTab(box){
@@ -23024,7 +23050,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     wrap.addEventListener("drop",(e)=>{ if(!files(e)) return; e.preventDefault(); e.stopPropagation(); wrap.classList.remove("drop"); shAuImport(e.dataTransfer.files,false,l); });
     if(now){ const pos=el("input",{type:"range",min:"0",max:"1",step:"0.1",value:"0",id:"shAuPos",title:"Where it has got to: drag to move through it","aria-label":"Where it has got to"}), al=shAul(now.l); pos.oninput=()=>shAuSeek(now,+pos.value); pos.onchange=()=>pos.blur();
       const bt=(id,t,title,fn)=>el("button",{type:"button",class:"btn tiny",id,text:t,title,onclick:fn});
-      wrap.append(el("div",{class:"sh-au",role:"group","aria-label":"Playing now"},[el("div",{class:"an",text:now.name,title:now.name}),now.web?null:pos,el("div",{class:"at"},[el("span",{id:"shAuGone",text:"0:00"}),el("span",{text:now.out?"Fading out":now.web?"From the web":al?shCut(al.name,24)+" \u00b7 "+(aulOrder(al,al.mix?now.mo:0).indexOf(now.i)+1)+" of "+al.items.length:""}),el("span",{id:"shAuLeft"})]),
+      wrap.append(el("div",{class:"sh-au",role:"group","aria-label":"Playing now"},[el("div",{class:"an",text:now.name,title:now.name}),now.web?null:pos,el("div",{class:"at"},[el("span",{id:"shAuGone",text:"0:00"}),el("span",{text:now.out?"Fading out":now.web?"From the web":al?shCut(al.name,24)+", "+(aulOrder(al,al.mix?now.mo:0).indexOf(now.i)+1)+" of "+al.items.length:""}),el("span",{id:"shAuLeft"})]),
         el("div",{class:"acts"},[al?bt("shAuPrev","Previous","The song before in its playlist",()=>shAulStep(-1)):null,bt("shAuHold","Pause","Pause it, or go on",()=>shAuHold(now)),al?bt("shAuNext","Next","The next song in its playlist",()=>shAulStep(1)):null,now.web||al?null:bt("shAuBack","\u221215 s","Back 15 seconds",()=>shAuSeek(now,(now.a.currentTime||0)-15)),now.web||al?null:bt("shAuFwd","+15 s","On 15 seconds",()=>shAuSeek(now,(now.a.currentTime||0)+15)),
           bt("shAuFade","Fade out","Down to nothing over "+SH_AUFADE/1000+" seconds",()=>shAuFade(now,SH_AUFADE)),bt("shAuStop","Stop","At once",()=>shAu.filter(u=>!u.fx).forEach(u=>shAuFade(u,150)))].filter(Boolean))].filter(Boolean))); }
     const which=el("select",{id:"shAulPick",title:"All your sounds, or one of your music playlists","aria-label":"Which list"}); [["","All sounds ("+shAus().length+")"]].concat(shDoc.auls.map(a=>[a.id,a.name+" ("+a.items.length+")"])).forEach(([v,t])=>which.append(el("option",{value:v,text:t}))); which.value=l?l.id:""; which.onchange=()=>shAulOpen(which.value);
@@ -23073,7 +23099,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const go=shIb("go","Play it here. It is heard, through the output the music uses",()=>play(a.paused),"go"), tm=el("span",{class:"tm"}), tot=el("span",{class:"tm r"}), body=el("div",{class:"bd"});
     const at=(t)=>{ try{ a.currentTime=Math.max(0,Math.min((dur()||t+1)-.05,t)); }catch(e){} tick(); }, play=(on)=>{ if(!on){ a.pause(); tick(); return; } const c=a.currentTime||0; if(c<(X.in||0)-.05||c>=(X.out||dur())-.1) at(X.in||0); const p=a.play(); if(p&&p.catch) p.catch(()=>{}); tick(); };
     const pct=(t)=>dur()?Math.max(0,Math.min(100,t/dur()*100))+"%":"0%";
-    const fields=()=>{ const d=dur(); fill.style.left=pct(X.in||0); fill.style.right=d?100-parseFloat(pct(X.out||d))+"%":"0"; hi.style.left=pct(X.in||0); ho.style.left=pct(X.out||d); tot.textContent=tlText(d); mk.innerHTML=""; (X.marks||[]).forEach(k=>mk.append(el("b",{style:"left:"+pct(k.t)+";background:"+k.color,title:(k.name||"Marker")+" \u00b7 "+tlText(k.t)}))); };
+    const fields=()=>{ const d=dur(); fill.style.left=pct(X.in||0); fill.style.right=d?100-parseFloat(pct(X.out||d))+"%":"0"; hi.style.left=pct(X.in||0); ho.style.left=pct(X.out||d); tot.textContent=tlText(d); mk.innerHTML=""; (X.marks||[]).forEach(k=>mk.append(el("b",{style:"left:"+pct(k.t)+";background:"+k.color,title:(k.name||"Marker")+", "+tlText(k.t)}))); };
     const tick=()=>{ if(gone) return; const c=a.currentTime||0, on=!a.paused, z=X.out||dur(); if(!wave){ wave=shTlWave(x)||""; if(wave) wv.innerHTML='<svg viewBox="0 0 900 40" preserveAspectRatio="none" aria-hidden="true"><path d="'+wave+'"/></svg>'; } hd.style.left=pct(c); tm.textContent=tlText(c); if(go.dataset.on!==String(on)){ go.dataset.on=String(on); go.innerHTML=shSvg(on?"hold":"go"); }
       let k=1; if(X.fi>0) k=Math.max(0,Math.min(1,(c-(X.in||0))/X.fi)); if(X.fo>0&&z) k*=Math.max(0,Math.min(1,(z-c)/X.fo)); a.volume=Math.max(0,Math.min(1,x.vol/100*shUI.auVol/100*k)); if(on&&X.out&&c>=X.out) a.pause(); };
     bar.onpointerdown=(e)=>{ const d=dur(); if(!d) return; e.preventDefault(); bar.focus({preventScroll:true}); const b=bar.getBoundingClientRect(), px=(t)=>b.left+b.width*t/d, i=X.in||0, z=X.out||d, wh=Math.abs(e.clientX-px(i))<8&&(i>0||e.clientX<px(i)+5)?"in":Math.abs(e.clientX-px(z))<8&&(z<d||e.clientX>px(z)-5)?"out":"";
@@ -24850,7 +24876,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
       list=el("div",{class:"l",role:"listbox","aria-label":"Services"}); view=el("div",{class:"v"}); body.append(el("div",{class:"who"},[s,seg,list]),view); plans(first); }
     // first: the window was opened to update a playlist, so its plan is shown whether it is listed or not
     function plans(first){ const t=++tk; plan=null; rows=[]; go.disabled=true; list.innerHTML=""; list.append(el("div",{class:"sh-empty",text:"Looking\u2026"})); view.innerHTML=""; shPlanAsk("/plans?type="+type+(past?"&past=1":"")).then(j=>{ if(t!==tk) return; list.innerHTML=""; if(!j.plans.length){ list.append(el("div",{class:"sh-empty",text:past?"No past services.":"Nothing planned yet."})); if(first) open(from.pco.p,from.pco.t); return; }
-        j.plans.forEach(p=>{ const mine=shDoc.playlists.some(l=>l.pco&&l.pco.p===p.id), b=el("button",{type:"button",role:"option",class:"sh-row pl","data-plan":p.id,title:p.dates},[el("span",{class:"nm"},[el("b",{text:p.dates||"No date"}),el("small",{text:[p.title||p.series,shN(p.items,"item")].filter(Boolean).join(" \u00b7 ")+(mine?" \u00b7 In Shows":"")})])]); b.onclick=()=>open(p.id); list.append(b); });
+        j.plans.forEach(p=>{ const mine=shDoc.playlists.some(l=>l.pco&&l.pco.p===p.id), b=el("button",{type:"button",role:"option",class:"sh-row pl","data-plan":p.id,title:p.dates},[el("span",{class:"nm"},[el("b",{text:p.dates||"No date"}),el("small",{text:[p.title||p.series,shN(p.items,"item")].filter(Boolean).join(", ")+(mine?", In Shows":"")})])]); b.onclick=()=>open(p.id); list.append(b); });
         const want=from&&j.plans.find(p=>p.id===from.pco.p); if(first&&!want) open(from.pco.p,from.pco.t); else open((want||j.plans[0]).id); },err=>{ if(t===tk) bad(list,err,()=>plans(first)); }); }
     // a playlist keeps the Bible its readings were made in, whatever the Bible panel is on now
     const bibOf=(l)=>{ const p=l&&l.items.map(x=>x.pco&&x.kind==="pres"?shPres(x.ref):null).find(p=>p&&p.bib&&p.bib.a); return p?p.bib.a:""; };
@@ -24911,7 +24937,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
   const SH_PLHOW=[["","Its length","Counts down the length the item has in the plan, from when it began"],["plan","On time","Counts to when the item is planned to be over, by the start of the service and the lengths before it"],["end","End on time","Counts to when the item has to be over for the service to end on time"]];
   function shPlClock(){ const v=shPl.v, a=$("shPlLeft"), b=$("shPlGone"), now=Date.now(); if(!v||!a) return; const t=shPlEnds(v,shUI.pl.how), s=t?Math.ceil((t-now)/1000-.05):0;
     a.textContent=v.at?(t?fmtDur(s,"h:mm"):"\u2013"):!v.end&&v.starts>now?fmtDur(Math.ceil((v.starts-now)/1000),"h:mm"):""; a.classList.toggle("over",!!t&&s<0); a.classList.toggle("soon",!!t&&s>=0&&s<=30);
-    if(b) b.textContent=v.at?(s<0&&t?"Over by "+fmtDur(-s,"h:mm")+" \u00b7 ":"")+"On for "+fmtDur(Math.max(0,Math.floor((now-v.since)/1000)),"h:mm"):v.end?"":v.starts?(v.starts>now?"Until it begins, at ":"Was to begin at ")+shPlTime(v.starts):""; }
+    if(b) b.textContent=v.at?(s<0&&t?"Over by "+fmtDur(-s,"h:mm")+", ":"")+"On for "+fmtDur(Math.max(0,Math.floor((now-v.since)/1000)),"h:mm"):v.end?"":v.starts?(v.starts>now?"Until it begins, at ":"Was to begin at ")+shPlTime(v.starts):""; }
   const shPlTime=(t)=>new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
   // a service to follow: the kinds, then what is coming up
   function shPlPick(w){ const P=shPl.pick||(shPl.pick={types:null,type:shUI.pcoT||"",past:false,plans:null,err:"",n:0}), load=()=>{ const n=++P.n; P.err=""; P.plans=null; const bad=(e)=>{ if(n!==P.n||shPl.pick!==P) return; P.err=e.message; if(e.key) shPl.on=false; shPlDraw(); };
@@ -24921,7 +24947,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
     w.append(el("div",{class:"seg"},[[false,"Coming up","Services still to come"],[true,"Past","Services that have been, the latest first"]].map(([v,t,h])=>el("button",{type:"button",class:P.past===v?"on":"","aria-pressed":String(P.past===v),text:t,title:h,onclick:()=>{ P.past=v; load(); shPlDraw(); }}))));
     if(P.err){ w.append(el("p",{class:"hint warn",text:shUp(P.err)+"."}),el("button",{type:"button",class:"btn sm",text:"Try again",title:"Ask Planning Center again",onclick:()=>{ load(); shPlDraw(); }})); return; }
     if(!P.plans){ w.append(el("p",{class:"hint",text:"Asking Planning Center\u2026"})); return; } if(!P.plans.length) w.append(el("p",{class:"hint",text:P.past?"No past services.":"Nothing planned yet."}));
-    const l=el("div",{class:"l"}); P.plans.slice(0,30).forEach(p=>{ const mine=shDoc.playlists.some(q=>q.pco&&q.pco.p===p.id); l.append(el("button",{type:"button",class:"pk","data-plan":p.id,title:"Follow this service",onclick:()=>{ shPlUse(P.type,p.id,p.title||p.series||p.dates); shPlDraw(); }},[el("b",{text:p.dates||"No date"}),el("small",{text:[p.title||p.series,shN(p.items,"item")].filter(Boolean).join(" \u00b7 ")+(mine?" \u00b7 In Shows":"")})])); }); w.append(l); }
+    const l=el("div",{class:"l"}); P.plans.slice(0,30).forEach(p=>{ const mine=shDoc.playlists.some(q=>q.pco&&q.pco.p===p.id); l.append(el("button",{type:"button",class:"pk","data-plan":p.id,title:"Follow this service",onclick:()=>{ shPlUse(P.type,p.id,p.title||p.series||p.dates); shPlDraw(); }},[el("b",{text:p.dates||"No date"}),el("small",{text:[p.title||p.series,shN(p.items,"item")].filter(Boolean).join(", ")+(mine?", In Shows":"")})])); }); w.append(l); }
   function shPlTab(box){ const w=el("div",{id:"shPlBox",class:"sh-pl"}); box.append(w); if(!SERVED||remote){ w.append(el("p",{class:"hint",text:"Planning Center needs the app."})); return; }
     if(shPl.on===null){ w.append(el("p",{class:"hint",text:"One moment\u2026"})); shPl.on=undefined; shPlanAsk("").then(j=>{ shPl.on=j.on; shPl.org=j.org||""; shPl.pick=null; shPlDraw(); },err=>{ shPl.on=null; shPl.err=err.message; w.innerHTML=""; w.append(el("p",{class:"hint warn",text:shUp(err.message)+"."}),el("button",{type:"button",class:"btn sm",text:"Try again",title:"Ask again",onclick:()=>shRenderRight()})); }); return; }
     if(shPl.on===undefined){ w.append(el("p",{class:"hint",text:"One moment\u2026"})); return; }
@@ -25348,7 +25374,7 @@ const keep=setInterval(()=>{ pair(); paint(); },25000); shLk.paint=paint; paint(
           ...row("Delay",pick("shCaDelay",[-100,0,40,80,120,160,200,250,300,400,500].concat([-100,0,40,80,120,160,200,250,300,400,500].includes(S.sound.delay)?[]:[S.sound.delay]).map(n=>[String(n),n?(n>0?"":"\u2212")+Math.abs(n)+" ms "+(n>0?"later":"earlier"):"None"]),S.sound.delay,v=>shCaSet(s=>{ s.sound.delay=+v; }),"If lips and words don\u2019t match: when the sound comes before the picture, make it later"))].filter(Boolean)),
         el("div",{class:"io"},row("Level",el("div",{class:"mt",title:"How loud it is now. Into the yellow at the loudest is right; red is too loud",role:"meter","aria-label":"Sound level"},[el("i",{id:"shCaMt"})]))),shCa.bad?el("p",{class:"bad",text:shCa.bad}):null,el("p",{class:"hint",text:"What this computer doesn\u2019t play isn\u2019t in it. OBS isn\u2019t touched: it goes on as it is."})].filter(Boolean));
       box.append(left,right); clock(); if(had){ const n=document.getElementById(had); if(n) n.focus({preventScroll:true}); } };
-    const clock=()=>{ const i=shCa.info; if(!i) return; const t=(id,o,more)=>{ const n=$(id); if(n) n.textContent=o.on?shCaClock(Date.now()-(shCa.skew||0)-o.since)+more:""; }; t("shCaRecT",i.rec,i.rec.bytes?", "+shCaSize(i.rec.bytes):""); t("shCaLiveT",i.live,""); const l=$("shCaLeft"); if(l){ const s=(i.lost>1?"This computer can\u2019t keep up: choose a smaller size or fewer pictures a second. ":"")+shCaLeft(i); if(l.textContent!==s) l.textContent=s; l.classList.toggle("bad",i.lost>1); } };
+    const clock=()=>{ const i=shCa.info; if(!i) return; const t=(id,o,more)=>{ const n=$(id); if(n) n.textContent=o.on?shCaClock(Date.now()-(shCa.skew||0)-o.since)+more:""; }; t("shCaRecT",i.rec,i.rec.bytes?", "+shCaSize(i.rec.bytes):""); t("shCaLiveT",i.live,""); const l=$("shCaLeft"); if(l){ const s=(i.lost>1||i.behind>1?"This computer can\u2019t keep up: choose a smaller size or fewer pictures a second. ":"")+shCaLeft(i); if(l.textContent!==s) l.textContent=s; l.classList.toggle("bad",i.lost>1||i.behind>1); } };
     shCa.meter=()=>{ const n=$("shCaMt"); if(!n) return; const db=20*Math.log10(Math.max(shCa.lv,1e-4)); n.style.width=Math.max(0,Math.min(100,(db+60)/60*100))+"%"; n.className=db>-1?"r":db>-12?"y":""; };
     const dlg=shDialog("Record and stream",[box],[["Done",()=>dlg.close(),"primary"]],{wide:true,note:"It goes on when this window is closed.",gone:()=>{ shCa.paint=shCa.clock=shCa.meter=null; shCaMix(); }}); shCa.paint=paint; shCa.clock=clock; paint(true); shCaAsk({do:"look"}); shCaMix(); if(shCaCan()) shCaIns(); }
   // one place the stream goes to. Its key is sent to the app and never comes back

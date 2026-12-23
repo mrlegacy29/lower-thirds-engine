@@ -81,7 +81,7 @@ opens the installer, and you drag Lower Thirds Engine onto **Applications** and 
 **Replace**. Either way the app downloaded the update itself, so it opens straight away,
 without the Open Anyway step.
 
-### Same presets on every PC (Cloud sync)
+### Same looks on every computer (Cloud sync)
 
 Type the same **sync code** into each PC (say the stream PC at church and the
 laptop at home). Your saved looks then stay the same everywhere: save, change,
@@ -91,22 +91,22 @@ no password: the sync code is the key.
 
 - **Each PC:** open **Setup → Cloud sync**, type the **Sync code** (a word or a few;
   capitals and extra spaces don't matter), give the PC a name ("Church PC", "Mac") so
-  the other PCs can show where a change came from, and click **Connect & sync**. The
+  the other computers can show where a change came from, and click **Connect & sync**. The
   long setup code (one line starting `lt-sync:`) works in the same box.
-- **Another PC later:** on a PC that's already syncing, **Copy sync code** gives you
+- **Another computer later:** on a computer that's already syncing, **Copy sync code** gives you
   what to type on the new one. Looks that already existed on both PCs are matched
   by name, not doubled. If the same name has different content, both copies are
-  kept and this PC's copy is named after it.
+  kept and this computer's copy is named after it.
 - **Keep the sync code private**, like a password: anyone who has it can change
-  these presets. If it gets out, make a new one (below); every PC then stops
+  these looks. If it gets out, make a new one (below); every computer then stops
   syncing, keeps its looks, and picks up where it left off once the new code is
   entered.
-- **What syncs:** preset folders, saved looks (imported images travel inside them),
+- **What syncs:** folders, saved looks (imported images travel inside them),
   and the ProPresenter label list. So at home you can bind a look to a label you
   only saw at church.
 - **What stays on each PC:** Preview, Program, the ProPresenter connection, SDI and
   the hotkeys. An image or video *linked* from a file on the PC doesn't travel, so
-  the other PC needs that file too. To see and work another PC's Preview and Program,
+  the other computer needs that file too. To see and work another computer's Preview and Program,
   use its tab over the monitors (next section).
 - **No internet?** Nothing changes on air. The console keeps working from its own
   copy, and anything you changed goes up when the connection is back. The pill
@@ -141,7 +141,7 @@ it on that PC and nothing readable is in the app or this repository. To make one
 LT_WORD='<the short code>' LT_SETUP='lt-sync:...' node tools/cloud-code.js
 ```
 
-and put the entry it prints in `CLOUD_CODES` (then release, so every PC has it). Never commit
+and put the entry it prints in `CLOUD_CODES` (then release, so every computer has it). Never commit
 the short code or the setup code themselves. The app is public, so a short code is only as
 private as it is hard to guess: pick a few unrelated words, not one common word. To retire
 one, replace the setup code (above) and make a new entry. The public
@@ -201,13 +201,13 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
 - **Organize:** **New folder**, then drag cards onto a folder in the sidebar, or select
   several (tick boxes, Ctrl/⌘+A) and use **Move to…**. Right-click a folder to rename
   or delete it. A deleted folder's files move up to the top level and are not deleted.
-  Star a card to mark it a favourite. **Favourites** lists them all.
+  Star a card to mark it a favorite. **Favorites** lists them all.
 - **Find:** search by name; show **All / Pictures / Videos**; sort by newest, name,
   size, or pictures before videos. Each card shows the size, the length of a video,
   and a checkerboard behind a picture that has transparency.
 - **See a video move:** point at a video's card (or Tab to it) and it plays, muted and
   looping, with a thin bar showing where it is. Move away and the still comes back. A pack
-  video that isn't on this PC yet plays straight from the cloud (with Cloud sync set up),
+  video that isn't on this computer yet plays straight from the cloud (with Cloud sync set up),
   without downloading it. A layer's **Graphic** list does the same on Preview while you
   point at a video in it.
 - **Use one:** **Use** puts it in Preview: on the selected Image / Media layer, or as a
@@ -220,7 +220,7 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
 - **Download for ProPresenter:** a WebM video (the transparent frames, plates and
   snowfall) offers **Download (.webm)** or **Download for ProPresenter (.mov)**.
   ProPresenter can't play WebM, and keeps transparency only in a few formats, so the
-  app converts it on this PC to **HAP Alpha**, which ProPresenter plays with the
+  app converts it on this computer to **HAP Alpha**, which ProPresenter plays with the
   transparency intact. It takes a few seconds (the status line shows how far along it
   is), and the file is big: about 300 MB for 30 seconds of 1080p. The last few
   conversions are kept, so asking again is instant. MP4s and pictures don't need
@@ -229,12 +229,12 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
   check the video's alpha setting. This is a desktop-app feature (the app
   ships its own copy of ffmpeg, a free GPL v3 program; its licence and where to get
   its source are in the app's `resources/ffmpeg` folder).
-- **Storage:** the footer shows how much the bin uses on this PC. **Free … unused
+- **Storage:** the footer shows how much the bin uses on this computer. **Free … unused
   files** deletes copies that no bin item, saved look or pack uses any more. The files are kept in
   the app's data folder (`%APPDATA%\Lower Thirds Engine\media-bin` on Windows,
   `~/Library/Application Support/Lower Thirds Engine/media-bin` on a Mac).
-- **On every PC (Cloud sync):** with Cloud sync connected, the bin's folders, names
-  and favourites sync like presets, and the files follow. A file added at home
+- **On every computer (Cloud sync):** with Cloud sync connected, the bin's folders, names
+  and favorites sync like looks, and the files follow. A file added at home
   uploads from that PC and downloads to the church PC by itself, and big videos go up
   in pieces. The footer shows what's still to upload or download, and **Sync files
   now** checks straight away. A file waits until the PC that added it is online
@@ -293,10 +293,10 @@ Every element's *Background image / video* panel takes media three ways, same
 idea as OBS's media sources:
 
 - **Import** embeds the file into the show file itself. Portable — an exported
-  look carries it to another PC — but everything on a Take has to fit one 5 MB
+  look carries it to another computer — but everything on a Take has to fit one 5 MB
   message, so this is for logos and stills, not loops.
 - **Web URL** links to hosted media. Costs the look nothing.
-- **Local file** links to a file on this PC — `C:\Videos\loop.mp4` or a
+- **Local file** links to a file on this computer — `C:\Videos\loop.mp4` or a
   `file:///…` URL (pasting either into the URL field works too). No size limit,
   so this is the way to run a big worship loop. The desktop app / relay serves
   the file to OBS, so it must be running and the file must stay at that path;
@@ -449,11 +449,10 @@ tab, or the app's SDI output), so the light means OBS itself:
 An OBS source that loaded from a version older than 1.15 still counts as OBS until it is
 refreshed once. From 1.18, the OBS page reloads itself after an update. Click the light, or the ProPresenter or Cloud sync status, to open its settings. In **Builder**, Preview is the big screen on the left, with the test
 buttons (Sample verse, Verse 2...) under it; Program sits on the right with the Take key
-right below it; the **Layers on air** row fills the space underneath, and the **OBS
-address** is at the foot of the page while **Setup** is open, since you only set it once. It has two modes:
-**Auto-sync** (the one to use: one address, updated on every Take while the app is open)
-and **Standalone link** (the look is inside the link itself, for an OBS on a computer
-without the app). A refused Take shows its reason in a red bar in every view (under the
+right below it; the **Layers on air** row fills the space underneath. The **address for OBS** is under
+**Setup**, **OBS & output**, with the steps for adding it: one address, updated on every Take while the
+app is open. For an OBS on a computer without the app, **Make a link with the look inside it** (under
+the steps) opens a row at the foot of the page with a **Standalone link**. A refused Take shows its reason in a red bar in every view (under the
 monitors in Builder, under the toolbar in Shows), and so does an OBS that isn't listening
 (with a **Copy OBS address** button). The × puts that one away until something changes.
 
@@ -461,7 +460,7 @@ monitors in Builder, under the toolbar in Shows), and so does an OBS that isn't 
 **Looks** in Shows.
 
 The console uses Archivo, embedded in the app (SIL Open Font License 1.1), so it looks the
-same on every PC, offline too. The OBS output is untouched: every graphic keeps its own font.
+same on every computer, offline too. The OBS output is untouched: every graphic keeps its own font.
 
 ### Shows: songs, readings and playlists
 
@@ -1454,7 +1453,7 @@ It needs the internet. When Planning Center can't be reached it says so, keeps s
 The left panel is split by what you are doing:
 
 - **Layers**: a card for every layer, and the selected layer's settings under it.
-- **Looks & media**: your presets, the Seasonal packs, the Media bin and the brand theme.
+- **Looks & media**: your looks and their folders, the Seasonal packs, the Media bin and the brand theme.
 - **Setup**: **OBS & output** first (is OBS listening, the address to paste, the setup
   steps, the output background and SDI), then the ProPresenter connection, live data,
   automation rules and Cloud sync. An amber dot on the Setup tab means OBS isn't
@@ -1487,7 +1486,7 @@ Under it, two lists you can change on the fly:
   slide, always, or never.
 - **Graphic** (Image / Media and Logo layers): the picture or video it shows. Pick one
   from your Media bin or straight from a pack (the Christmas frames, plates, slates...).
-- **Look** (text layers): restyle the layer from a pack look or one of your presets
+- **Look** (text layers): restyle the layer from a pack look or one of your looks
   (position, box and text style; its words and its ProPresenter label stay as they are), or
   give it a background picture from the Media bin.
 
@@ -1635,7 +1634,7 @@ nothing to run, nothing to drag:
 Closed the banner? **Help → Check for Updates…** brings it back. On a Mac it also says when a
 version is out but its Mac app is still being made.
 
-Your presets, labels, ProPresenter address, Media bin and Cloud sync code stay as they
+Your looks, labels, ProPresenter address, Media bin and Cloud sync code stay as they
 are. **OBS updates by itself as well**: its page sees that the app has a newer
 version and reloads itself at a quiet moment, when nothing is on screen except
 always-on layers like a frame or a logo, which come straight back. It never cuts a
@@ -1672,7 +1671,7 @@ Take the frame down and the scripture goes back to its own look. Switch the fram
 one and the plate follows it. Each attachment row has three lists: **which layer** (scripture,
 reference, name, sermon title, lyrics or any text layer...), **shows on** (when that layer
 pops up: a ProPresenter group or slide label, any slide, always, or never) and **what it
-wears** (the look made for this graphic, any pack look, one of your presets, or just a
+wears** (the look made for this graphic, any pack look, one of your looks, or just a
 background picture). So the frame can stay up the whole time as the overlay while the
 scripture pops up only on the group or label you pick. **Shows on** here is the same setting
 as on the scripture's own card; change either and both follow. If it's set to **Never show**,
@@ -1855,11 +1854,11 @@ is Georgia, which ships with Windows and macOS, so nothing has to download.
 **Lower thirds (inside the app).** The looks come with the app. Open
 **Seasonal packs** in the console and click a look to load it into Preview
 (the **Framed** ones are made for the edge frame below), then hit **Take**.
-Loading replaces the current Preview, so save your current look as a preset
+Loading replaces the current Preview, so save your current look first
 first if you want to keep it. Every look, frame, plate, slate and snow layer is also
 downloadable as a picture or video: **Stills, videos & look files…** opens the pack
-in the Media bin (see *Media bin* above). **Add all to my presets** puts all thirty-six (eighteen
-in each tone, below) in a "Christmas" preset folder, so they're also one-tap tiles under Looks in Shows; after an
+in the Media bin (see *Media bin* above). **Add all to my looks** puts all thirty-six (eighteen
+in each tone, below) in a "Christmas" folder, so they're also one-tap tiles under Looks in Shows; after an
 update, run it again and it refreshes them in place (your own looks in that
 folder are kept). On a copy of `lt.html` used without the app, choose
 **Graphics → Import** and pick a file in `looks/christmas/` instead. The look
@@ -2108,7 +2107,7 @@ a look to load it into Preview. There are 30: for each colourway, **plated** (a 
 behind every line), **Text only** (no panel, a soft dark feather behind the words),
 **Framed** (made for the edge frame below), **Night sky background** and **Night sky,
 text only** (the same lower thirds over a full-screen night sky), each Classic and
-Refined. **Add all to my presets** puts them in a "New Year's Eve" folder.
+Refined. **Add all to my looks** puts them in a "New Year's Eve" folder.
 
 | Layer | Notes |
 |-------|-------|
@@ -2151,7 +2150,7 @@ night sky).
 3. The service: camera, frame and lower thirds. Turn on the **Midnight countdown** layer
    when you want the clock in the corner.
 4. Around 11:50 PM: the **Countdown to midnight** scene. It counts to 00:00 on 1 January
-   by **this PC's clock**, so check the time zone and that Windows / macOS has synced the
+   by **this computer's clock**, so check the time zone and that Windows / macOS has synced the
    time that afternoon. The last ten seconds are one big number each; at midnight it says
    **Happy New Year! 2027** and the fireworks start, and they stay up until you change
    scene. Leave it in its own scene all night (it is right whenever it is shown).

@@ -154,10 +154,10 @@ const W = dom.window, D = dom.window.document;
   /* --------------------- the UI actually offers the controls -------------------- */
   {
     const sec = [...D.querySelectorAll('details.sec')]
-      .find(x => /Presets & folders/.test(x.querySelector('summary')?.textContent || ''));
+      .find(x => /Looks & folders/.test(x.querySelector('summary')?.textContent || ''));
     const t = sec ? sec.textContent : '';
     ok('UI: "Export look" is offered', /Export look/.test(t));
-    ok('UI: "Export all presets" is offered', /Export all presets/.test(t));
+    ok('UI: "Export all looks" is offered', /Export all looks/.test(t));
     ok('UI: "Import" is offered', /Import/.test(t));
     const insp = D.querySelector('details.sec[data-sec="element"]');
     ok('UI: per-element export is offered in the inspector',
