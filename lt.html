@@ -6824,7 +6824,7 @@ function makeElRenderer(){
     Object.assign(ghost.style,{position:"absolute",left:content.offsetLeft+"px",top:content.offsetTop+"px",
       width:content.offsetWidth+"px",height:content.offsetHeight+"px",margin:"0",pointerEvents:"none",flex:"none"});
     content.after(ghost); txGhost=ghost;
-    if(tx.by){ const a=pcsGo(ghost,pcsTx(tx,"out"),"out"), t=setTimeout(()=>{ if(txGhost===ghost) txStop(); },a.ms+30); txAnims=[{stop(){ clearTimeout(t); }}]; pcsHold(pcsGo(content,pcsTx(tx,"in"),"in"),sig); return; }
+    if(tx.by){ const sw=!!ghost.textContent.trim()&&!!content.textContent.trim(), a=pcsGo(ghost,pcsTx(tx,"out",sw),"out"), t=setTimeout(()=>{ if(txGhost===ghost) txStop(); },a.ms+30); txAnims=[{stop(){ clearTimeout(t); }}]; pcsHold(pcsGo(content,pcsTx(tx,"in",sw),"in"),sig); return; }
     const g={own:true,W:content.offsetWidth||1,H:content.offsetHeight||1}, a1=txNode(ghost,"out",tx,g), a2=txNode(content,"in",tx,g);
     txAnims=[a1,a2].filter(Boolean); if(!a1||!a2){ txStop(); return; }
     a2.a.onfinish=()=>{ if(txAnims[1]!==a2) return; txStop(); };
@@ -6911,9 +6911,11 @@ function makeElRenderer(){
     todo.forEach(([x,kf,delay])=>{ try{ x.animate(kf,{duration:s.dur,easing:s.ease,delay,fill:"both"}); }catch(e){} });
     return {un:c.un,ms:s.delay+Math.max(0,n-1)*g+s.dur}; }
   // how a piece moves: the way of the transition, by its own size; one that uncovers or draws over the picture fades instead
-  function pcsTx(t,side){ const cut=t.type==="cut", f=cut?null:txFrames(t,{own:true,W:1,H:1}), of=(f)=>side==="out"&&f.soloOut||f[side], plain=txPlain(f,side), fade=side==="in"?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:0}];
-    return {by:t.by,gap:byGap(t),dur:cut?1:Math.max(1,+t.dur||0),ease:cut?"step-end":txEase(t.ease),delay:Math.max(0,+t.wait||0),kf:(x)=>{ if(plain) return fade; const g=txFrames(t,{own:true,W:x.offsetWidth||1,H:x.offsetHeight||1}), o=side==="in"&&g.inOrigin||g.origin, l=of(g), k=l.length-1; if(o) x.style.transformOrigin=o; return l.map((y,i)=>Object.assign({opacity:side==="in"?i/k:1-i/k},y)); }}; }
-  function pcsOf(d,side){ const a=d.anim||{}, o=ownTx(d,side); if(o?!o.by:(!d._by&&!a.by)||(side==="in"?a.tin:a.tout)) return null; if(marqOn||holeKind(d)||typeof root.animate!=="function"||!content.textContent.trim()) return null; if(o) return pcsTx(side==="in"&&+a.delay>0?Object.assign({wait:+a.delay},o):o,side); if(d._by) return pcsTx(d._by,side);
+  // sw: words in the place of other words. A piece has gone before the one that comes in its place can be read, or the two are a blur
+  let swapOn=false;
+  function pcsTx(t,side,sw){ const cut=t.type==="cut", f=cut?null:txFrames(t,{own:true,W:1,H:1}), of=(f)=>side==="out"&&f.soloOut||f[side], plain=txPlain(f,side), fade=side==="in"?[{opacity:0},{opacity:1}]:[{opacity:1},{opacity:0}];
+    const L=+t.dur||0; return {by:t.by,gap:byGap(t),dur:cut?1:Math.max(1,sw&&side==="out"?L*.5:L),ease:cut?"step-end":txEase(t.ease),delay:Math.max(0,+t.wait||0)+(sw&&!cut&&side==="in"?Math.round(L*.35):0),kf:(x)=>{ if(plain) return fade; const g=txFrames(t,{own:true,W:x.offsetWidth||1,H:x.offsetHeight||1}), o=side==="in"&&g.inOrigin||g.origin, l=of(g), k=l.length-1; if(o) x.style.transformOrigin=o; return l.map((y,i)=>Object.assign({opacity:side==="in"?i/k:1-i/k},y)); }}; }
+  function pcsOf(d,side){ const a=d.anim||{}, o=ownTx(d,side); if(o?!o.by:(!d._by&&!a.by)||(side==="in"?a.tin:a.tout)) return null; if(marqOn||holeKind(d)||typeof root.animate!=="function"||!content.textContent.trim()) return null; if(o) return pcsTx(side==="in"&&+a.delay>0?Object.assign({wait:+a.delay},o):o,side); if(d._by) return pcsTx(d._by,side,swapOn);
     return {by:a.by,gap:byGap(a),dur:a[side]==="none"?1:Math.max(1,(side==="in"?+a.durIn:+a.durOut)||0),ease:a[side]==="none"?"step-end":a.easing,delay:side==="in"?Math.max(0,+a.delay||0):0,kf:()=>ownKf(a,side)}; }
   const ownKf=(a,side)=>{ const k=a[side], on={opacity:1,transform:"none",filter:"none"}, off={opacity:0,transform:side==="in"?enterTf(a):exitTf(a),filter:k==="blur"?"blur(16px)":"none"}; if(k==="wipe"){ on.clipPath="inset(-20% -20% -20% -20%)"; off.clipPath=side==="in"?"inset(-20% 100% -20% -20%)":"inset(-20% -20% -20% 100%)"; off.opacity=1; } return side==="in"?[off,on]:[on,off]; };
   // a line that has just been let in by a build, the way the layer itself would come in
@@ -7074,7 +7076,7 @@ function makeElRenderer(){
     hide(){ hide(); },
     isVisible(){return visible;},
     // (for the stage) onGo: once it has started coming in; goOut: it leaves with this transition, false if it can't
-    onGo(f){ if(waits) goFns.push(f); else f(); }, goOut(tx,solid){ txStop(); return rootOut(tx,solid); }, again(){ rootStop(); pcsStop(); goFns=[]; visible=false; }, big(){ return (def&&def._tx)||null; }, built(){ return !!(def&&def._bi); }, onTx(f){ txAsk=f; }, onGate(f){ txGate=f; }, ownOut(){ return !!ownTx(def,"out"); },
+    onGo(f){ if(waits) goFns.push(f); else f(); }, goOut(tx,solid){ txStop(); return rootOut(tx,solid); }, again(){ rootStop(); pcsStop(); goFns=[]; visible=false; swapOn=false; }, swap(on){ swapOn=!!on; }, words(){ return !!content.textContent.trim(); }, big(){ return (def&&def._tx)||null; }, built(){ return !!(def&&def._bi); }, onTx(f){ txAsk=f; }, onGate(f){ txGate=f; }, ownOut(){ return !!ownTx(def,"out"); },
     inMs(){ return def&&def.anim?animMs(def.anim,"in")+Math.max(0,+def.anim.delay||0):0; },
     outMs(){ return outReal||(def&&def.anim?animMs(def.anim,"out"):0); },
     setSelected(b){ root.classList.toggle("selected",!!b); },
@@ -7517,13 +7519,15 @@ function createStage(scaler,opts){
     const was=showAt; showAt=s.at||""; showFresh=!!was&&!!s.at&&was!==s.at&&txBig(s.tx);
     const e=s.step?null:showEls.find(d=>d._tx&&!d._tx.solid); slideTx=e?{tx:e._tx.tx,ann:/^sh:a:/.test(e.id)}:null; { const b=showEls.find(d=>SH_BG.test(d.id)&&d._tx); bgTx=b?b._tx:null; }
     const had=new Set([...renderers].filter(([,r])=>r.isVisible()).map(([id])=>id));
-    const G=newGate(); try{ try{ syncRenderers(); } finally{ showFresh=false; }
+    { const now=new Set(showEls.map(d=>d.id)), gone=s.tx&&s.tx.by?[...renderers].filter(([id,r])=>/^sh:/.test(id)&&!SH_BG.test(id)&&!now.has(id)&&had.has(id)&&r.words()):[], come=showEls.filter(d=>d._by&&!had.has(d.id)); renderers.forEach(r=>r.swap(false));
+      if(gone.length&&come.length){ gone.forEach(([,r])=>r.swap(true)); swapIn=new Set(come.map(d=>d.id)); } else swapIn=null; }
+    const G=newGate(); try{ try{ syncRenderers(); } finally{ showFresh=false; } if(swapIn){ swapIn.forEach(id=>{ const r=renderers.get(id); if(r) r.swap(true); }); swapIn=null; }
     restack(); withTx(s.tx||null,()=>renderAll(),()=>showEls.some(d=>d._tx&&!had.has(d.id)&&!(d.anim&&d.anim.tin))); } finally{ G.close(); }
   }
   /* What a transition draws over the picture is drawn once: over the whole of it when a slide or a
      background came in, or over the words that changed inside one graphic. */
   let showLn={};
-  let showAt="", showFresh=false, slideTx=null, bgTx=null, fxStop=null, fxN=0;
+  let showAt="", showFresh=false, swapIn=null, slideTx=null, bgTx=null, fxStop=null, fxN=0;
   function withTx(tx,run,whole){ const boxes=[]; curTx=tx; fxAsk=boxes; try{ run(); } finally{ curTx=null; fxAsk=null; }
     const all=whole&&whole(), big=all?(slideTx||bgTx||{}).tx||tx:tx; if(!big||(!all&&!boxes.length)) return; const f=txFrames(big); if(!f||(!f.fx&&!f.panel)) return;
     if(big.by) return;      // the words go a piece at a time: nothing is drawn over the picture
