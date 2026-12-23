@@ -23,8 +23,15 @@ const suites = ['final_check2','exclude_test2','sweep','evtest4',
 // Cap every suite so a hang fails loudly instead of silently wedging `npm test`.
 const SUITE_TIMEOUT_MS = 120000;
 
+// LT_PART=2/3 runs the second of three parts, so that GitHub's slow Windows computers can share
+// the work (the workflows run every part). Without it: all of them.
+const part = /^([1-9])\/([1-9])$/.exec(process.env.LT_PART || '1/1');
+if (!part || +part[1] > +part[2]) { console.error('LT_PART has to be like 2/3, not ' + process.env.LT_PART); process.exit(1); }
+const mine = suites.filter((s, i) => i % +part[2] === +part[1] - 1);
+if (+part[2] > 1) console.log('part ' + part[0] + ': ' + mine.length + ' of ' + suites.length + ' suites\n');
+
 let failed = 0;
-for (const s of suites) {
+for (const s of mine) {
   process.stdout.write(s.padEnd(20) + ' ');
   try {
     const out = execFileSync('node', [path.join(__dirname, s + '.js')],

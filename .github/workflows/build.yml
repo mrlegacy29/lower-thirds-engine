@@ -2,7 +2,8 @@ name: Build
 
 # Every pull request into main builds the apps the release would build, before anything
 # ships:
-#   - windows: runs the test suites (some need Windows) and builds the installer.
+#   - tests: every test suite, on Windows (some need it), in three parts at the same time.
+#   - windows: builds the installer and checks what is in it.
 #   - mac: builds the .dmg, opens it and starts the app (tools/mac-smoke.sh), and keeps
 #     the .dmg on the run's page (Artifacts) so it can be tried on a real Mac first.
 # Nothing here publishes; release.yml does that once a new version reaches main.
@@ -19,6 +20,47 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Every test suite, on Windows (some need it): in three parts at the same time, as they take
+  # forty minutes one after another. All three have to pass.
+  tests:
+    name: tests ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/3", "2/3", "3/3"]
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci
+
+      # the very ffmpeg that ships (pinned by SHA-256): the ProPresenter suite converts with it
+      - name: Fetch ffmpeg
+        run: node tools/fetch-ffmpeg.js win
+
+      # the part that joins the app to NDI's own software, and the pretend NDI the tests use
+      - name: Build the NDI part
+        run: node tools/build-ndi.js
+
+      # the recording test runs the real app parts in Electron; it is fetched on first use, so here and not inside a test
+      - name: Fetch Electron
+        run: node -e "require('electron')"
+
+      - name: Run tests
+        run: npm test
+        env:
+          LT_PART: ${{ matrix.part }}
+          LT_REQUIRE_FFMPEG: "1"
+          LT_REQUIRE_NDI: "1"
+
   windows:
     runs-on: windows-latest
     timeout-minutes: 45
@@ -43,16 +85,6 @@ jobs:
       # the small part that joins the app to NDI's own software (native/ndi.c), and the pretend NDI the tests use
       - name: Build the NDI part
         run: node tools/build-ndi.js
-
-      # the recording test runs the real app parts in Electron; it is fetched on first use, so here and not inside a test
-      - name: Fetch Electron
-        run: node -e "require('electron')"
-
-      - name: Run tests
-        run: npm test
-        env:
-          LT_REQUIRE_FFMPEG: "1"
-          LT_REQUIRE_NDI: "1"
 
       - name: Build installer
         run: npx --no-install electron-builder --win --publish never
