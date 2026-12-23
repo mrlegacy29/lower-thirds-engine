@@ -456,6 +456,16 @@ very first setup, on Windows. They are done. Don't follow them.
   **The hidden window** (`capture.js`): what it draws before its page is there is never handed on. On a slow Windows computer the first picture
   of a recording was an empty, white window. The pretend NDI now writes its log one line at a time: on Windows two threads could lose lines.
   Tests: `library_file_test`, `shows_copies_test`, `shows_fonts_test`, `shows_small_tools_test`, and `cast_app_test` (the file in the real app).
+- **1.74.0: Planning Center Live.** A quick update. The **Plan** tab on the right.
+  **The relay** (`createPlanning`): `GET /planning/live?type=&id=` says where a service is; `POST` with `{type, id, do}` presses one of its four
+  buttons (`take`, `release`, `next`, `prev`). Those are the only things ever sent to Planning Center that change something. Presses go one
+  after another (`turn`); what came of one is asked after it, never read from its own answer. Planning Center has one switch for control,
+  so taking it from somebody may need two presses: `press` looks who has it after each. `me` is learned from the first time control is taken.
+  Times are turned into this computer's clock with the answer's `Date`. A plan's items and times are kept half a minute.
+  **The page**: `shPl` (state), `shUI.pl` (the service chosen, this computer's own, forgotten after a day and a half), `shPlTick` (asks every five
+  seconds, only while the tab is open, a layer says `{live: ...}`, or it moves along with the playlist). `shPlGo` moves along forward only.
+  Linked words: `{live: item | next | left | left on time | left to end on time | gone}` (`LINKS`, `linkSay`, `ln.live`).
+  Tests: `shows_plan_live_test`; `fake_planning.js` has a Live page now. Not tried on a real Planning Center account.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

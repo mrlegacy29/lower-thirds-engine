@@ -1352,9 +1352,27 @@ the item was renamed over there, and so do the orders you chose, the Bible its r
 anything you added yourself. What you took out stays out unless you tick it again. One **Undo**
 takes a whole import back.
 
-It only reads: nothing in Planning Center is ever changed. The Client ID and Secret stay on this
+Making a playlist only reads: nothing in Planning Center is changed. The Client ID and Secret stay on this
 computer and are only sent to Planning Center. They aren't in Cloud sync, so connect each computer you
 plan on. **Disconnect**, in the same window, forgets them.
+
+### Planning Center Live: where the service is, and moving it along
+
+The **Plan** tab on the right follows a service in Planning Center Live. Choose the service once, or right-click a playlist
+that came from Planning Center and choose **Follow in Planning Center Live**.
+
+- **The clock** counts down the item that is on. **Its length** counts the minutes it has in the plan, **On time** counts to
+  when it was planned to be over, **End on time** to when it has to be over for the service to end on time. Past zero it
+  turns red and counts on.
+- **Take control**, then **Next** and **Back** move the service along for everyone who follows it. Only one person can be
+  in control; if somebody is, it asks before it takes it from them. **Let go** when you are done. Your Planning Center
+  account has to be allowed to control services.
+- **Move along with the playlist**: when you go on to an item of its playlist here, Planning Center Live goes on to it too.
+  Only forward, and only while you are in control. Off until you turn it on.
+- **On a screen**: in the slide editor or a stage layout, add a text layer and choose **Linked text**, **Planning Center Live**:
+  the item that is on, the next one, the time left (three ways), or how long it has been on.
+
+It needs the internet. When Planning Center can't be reached it says so, keeps showing where the service was, and asks again.
 
 ### The console's side panel: three tabs
 
