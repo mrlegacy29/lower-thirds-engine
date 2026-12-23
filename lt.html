@@ -551,7 +551,7 @@
   .main{grid-area:main;display:grid;min-height:0;min-width:0;overflow:auto;background:var(--bg);
     grid-template-columns:minmax(0,1.62fr) minmax(260px,1fr);
     grid-template-areas:"tabs tabs" "pv pg" "pv take" "feed outs" "dock dock" "shelf shelf" "msg msg" "alert alert";
-    grid-template-rows:auto min-content auto auto auto minmax(0,1fr) auto auto;column-gap:20px;padding:14px 20px 0}
+    grid-template-rows:auto minmax(min-content,0px) auto auto auto minmax(0,1fr) auto auto;column-gap:20px;padding:14px 20px 0}
   /* the shelf: every saved look as a picture, under the monitors */
   .main>.sh-outs{grid-area:outs;margin:10px -2px 0;align-self:end} .main>.sh-outs .sh-out{flex:1 1 0} #console-root.remote .main>.sh-outs,#console-root.sh-ed .main>.sh-outs{display:none!important}
   /* the standalone link: on its page in Settings (pfObs), never here */
@@ -15199,7 +15199,13 @@ if(!isOutput){
       ["Menus and dialogs"],
       ["Move through a menu, open a submenu",k("\u2191","\u2193","\u2192")],
       ["Choose",k("Enter")],
-      ["Close",k("Esc")]
+      ["Close",k("Esc")],
+      ["Everywhere"],
+      ["Settings",k(M,"+",",")],
+      ["New presentation, new playlist",k(M,"+","N","/",KEY_MAC?"\u21e7\u2318N":"Ctrl+Shift+N")],
+      ["Print the open playlist or presentation",k(M,"+","P")],
+      ["Room screens on or off, stage screens",k(M,"+","1","/",M,"+","2")],
+      ["Configure the screens",k(KEY_MAC?"\u2325\u23181":"Ctrl+Alt+1")]
     ];
     rows.push(["ProPresenter's keys, with this window in front"],
       ["Clear Slide (the verse goes, the list stays)",k("F2")],
@@ -26178,13 +26184,13 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
   const LS_START="pplt.start.v1", pfStart=()=>{ const v=lsRaw(LS_START); return v==="builder"||v==="shows"?v:""; };
   function pfGeneral(b){ const M=KEY_MAC?"\u2318":"Ctrl", pv=!!shUI.clickPv, tx=el("button",{type:"button",class:"sh-chip",title:"Choose another"},[el("span",{text:shTxName(shTxDef())})]);
     tx.onclick=()=>shTxPop(tx,shTxDef(),(v)=>{ shUI.tx=normTx(v); shSaveUI(); tx.lastChild.textContent=shTxName(v); shRenderRun(); shRenderGrid(); },{bg:{get:()=>shUI.btx||null,set:(v)=>{ shUI.btx=v?normTx(v):null; shSaveUI(); }}});
-    const wide=!!(shUI.wl||shUI.wr||shUI.ht||shUI.hb), login=pfLogin(), lg=login?pfSw(false,"Open Lower Thirds Engine when this computer starts",(on,c)=>{ Promise.resolve(login.set(on)).then(r=>{ c.checked=!!(r&&r.on); }).catch(()=>{ c.checked=!on; }); }):null;
+    const wide=!!(shUI.wl||shUI.wr||shUI.ht||shUI.hb||typeof shUI.pgsm==="boolean"), login=pfLogin(), lg=login?pfSw(false,"Open Lower Thirds Engine when this computer starts",(on,c)=>{ Promise.resolve(login.set(on)).then(r=>{ c.checked=!!(r&&r.on); }).catch(()=>{ c.checked=!on; }); }):null;
     if(login){ const c=lg.querySelector("input"); c.disabled=true; Promise.resolve(login.get()).then(r=>{ c.checked=!!(r&&r.on); c.disabled=!(r&&r.can); const s=b.querySelector('[data-set="login"] .pf-t span'); if(r&&!r.can&&s) s.textContent="Only the installed app can do this."; }).catch(()=>{}); }
     const smp=pfHasSmp()&&(()=>{ const on=!!shSmpHas(); return pfRow("Sample library",on?"Example songs, readings, playlists and media are in the library. Taking them out leaves your own as they are.":"Example songs, readings, playlists and media, to look around and try things.",pfBtn(on?"Take it out":"Add it",on?"Takes out only the examples":"Adds examples beside your own",()=>{ Promise.resolve(on?shSmpDrop():shSmpAdd()).then(()=>pfPaint(true)); }),"smp"); })();
     b.append(pfCard("Shows",[
         pfRow("A click on a slide",pv?"It goes to Preview first. "+M+"+Enter (Take) sends it on air.":"It is on air at once.",pfSeg([["live","On air","A click puts the slide on air at once"],["pv","Preview first","A click puts the slide on Preview; "+M+"+Enter sends it"]],pv?"pv":"live","What a click on a slide does",(v)=>shSetClick(v==="pv")),"click"),
         pfRow("Usual transition","How one slide changes to the next, unless a presentation or a slide has its own.",tx,"tx"),
-        pfRow("Column widths",wide?"You changed them by dragging the lines between the columns.":"As they come. Drag the lines between the columns to change them.",Object.assign(pfBtn("Usual widths","Puts the columns, the slides and the media drawer back to their usual size",()=>{ shUI.wl=shUI.wr=shUI.ht=shUI.hb=0; shSaveUI(); shLayout(); pfPaint(true); }),{disabled:!wide}),"cols")]),
+        pfRow("Column widths",wide?"You changed them, with the lines between the columns or the arrow beside Program.":"As they come. Drag the lines between the columns to change them.",Object.assign(pfBtn("Usual widths","Puts the columns, the slides and the media drawer back to their usual size",()=>{ shUI.wl=shUI.wr=shUI.ht=shUI.hb=0; shUI.pgsm=null; shSaveUI(); shLayout(); pfPaint(true); }),{disabled:!wide}),"cols")]),
       pfCard("Builder",[pfRow("Safe-area guides","Two thin frames on Preview that show what every TV is sure to show. They never go on air.",pfSw(preview.out.safe,"Show the safe-area guides on Preview",(v)=>{ preview.out.safe=v; applyPreview(); }),"safe")]),
       pfCard("This computer",[
         pfRow("Open the app in",null,pfSel([["","Where I left it"],["builder","Builder"],["shows","Shows"]],pfStart(),"What is on screen when the app opens",(v)=>lsSet(LS_START,v)),"start"),
