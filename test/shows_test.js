@@ -742,9 +742,9 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     ok('Click: Preview, then Esc: the waiting words leave Preview', staged && !/the bridge/.test(pvText()) && !T.live().pend, staged + ' ' + pvText().slice(0, 80));
     click(W, [...D.querySelectorAll('.sh-run .seg button')].find(b => b.textContent === 'On air')); await sleep(10);
     // cleared, then reloaded
-    T.go('pa', 1); await sleep(10); key(W, 'F2'); await sleep(150);
+    T.go('pa', 1); await sleep(10); key(W, 'F2'); { let was = ''; await until(() => { const now = W.localStorage.getItem('pplt.showlive.v1') || ''; const same = now && now === was; was = now; return same && !T.live().slide; }, 3000); await sleep(400); }      // written down before the page goes, also on a busy computer
     const kept = {}; for (let i = 0; i < W.localStorage.length; i++) { const k = W.localStorage.key(i); kept[k] = W.localStorage.getItem(k); } W.close();
-    ({ W, D } = boot({ name: 'cleared', pp, seed: kept, sse: false })); await sleep(500); T = W.ltShows;
+    ({ W, D } = boot({ name: 'cleared', pp, seed: kept, sse: false })); await sleep(500); T = W.ltShows; await until(() => T.src() === 'shows' && T.next().slide === 'a3', 5000);
     ok('reloaded after F2: still clear, and → goes on from there', T.src() === 'shows' && !T.live().slide && T.next().slide === 'a3', JSON.stringify([T.src(), T.next()]));
     // the app restarted (an empty relay) with an OBS page still showing a slide
     const O = boot({ name: 'obs', url: 'http://localhost:7777/output', pp, sse: true, seed: { 'pplt.program.v2': look } }); await sleep(300); const { onAirText } = require('./_onair'), obs = () => onAirText(O.D, O.W, '#out-scaler'), mkMux = W.createSourceMux;
