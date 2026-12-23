@@ -506,13 +506,15 @@ async function partC() {
   // the grid is drawn again by itself when files arrive: begin once it has been left alone for a while
   let drawnAt = Date.now(); const seen = new mac.w.MutationObserver((l) => { if (l.some(m => [...m.removedNodes].some(x => x.querySelector && (x.classList.contains('mb-card') || x.querySelector('.mb-card'))))) drawnAt = Date.now(); }); seen.observe(D.body, { childList: true, subtree: true });
   await waitFor(() => Date.now() - drawnAt > 1500, 12000);
-  const vCard = [...D.querySelectorAll('.mb-card')].find(c => /^Video/.test(c.querySelector('.mb-sub').textContent));
+  let vCard = [...D.querySelectorAll('.mb-card')].find(c => /^Video/.test(c.querySelector('.mb-sub').textContent));
   const pCard = [...D.querySelectorAll('.mb-card')].find(c => /^Picture/.test(c.querySelector('.mb-sub').textContent));
   const vItem = mjson.items.find(m => m.kind === 'video' && m.name === vCard.querySelector('.mb-name').textContent);
   ok('hover: a video card has no player until the pointer comes', !!vItem && !vCard.querySelector('video'));
   PE(vCard, 'pointerenter'); await sleep(60);
   ok('hover: ...nor in the first moment (a pointer passing over starts nothing)', !vCard.querySelector('video'));
   await waitFor(() => vCard.querySelector('.mb-thumb.hv-on'), 2000);
+  // a slow computer may draw the list again just then: the pointer is over the new card
+  for (let i = 0; i < 4 && !vCard.querySelector('video.hv-vid'); i++) { vCard = [...D.querySelectorAll('.mb-card')].find(c => c.querySelector('.mb-name').textContent === vItem.name && /^Video/.test(c.querySelector('.mb-sub').textContent)) || vCard; PE(vCard, 'pointerenter'); await waitFor(() => vCard.querySelector('.mb-thumb.hv-on'), 3000); }
   const hv = vCard.querySelector('video.hv-vid');
   ok('hover: a pack video plays its file from the cloud (the first part of one kept in parts), muted and looping', !!hv && hv.getAttribute('src') === URL0 + '/storage/v1/object/public/lt-packs/christmas/' + vItem.sha256 + '.' + vItem.ext + (vItem.bytes > PART ? '.p0' : '') &&
      hv.muted && hv.loop && hv._playing, hv && hv.getAttribute('src'));

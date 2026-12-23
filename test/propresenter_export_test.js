@@ -364,8 +364,8 @@ function partC() {
   ok('the Mac app carries vendor/ffmpeg/mac as Contents/Resources/ffmpeg', carries('mac'), JSON.stringify(er('mac')));
   ok('...and not inside app.asar, where a program cannot run', (pkg.build.win.files || []).indexOf('!vendor/ffmpeg/**') >= 0 &&
      !pkg.build.files.some(f => /^vendor/.test(f)) && !(pkg.build.asarUnpack || []).some(f => /ffmpeg/.test(f)));
-  ok('every build fetches it first (dist, release, dist:mac)', pkg.scripts.predist === 'node tools/fetch-ffmpeg.js win' &&
-     pkg.scripts.prerelease === 'node tools/fetch-ffmpeg.js win' && pkg.scripts['predist:mac'] === 'node tools/fetch-ffmpeg.js mac');
+  ok('every build fetches it first (dist, release, dist:mac), and makes the NDI part', pkg.scripts.predist === 'node tools/fetch-ffmpeg.js win && node tools/build-ndi.js' &&
+     pkg.scripts.prerelease === pkg.scripts.predist && pkg.scripts['predist:mac'] === 'node tools/fetch-ffmpeg.js mac && node tools/build-ndi.js');
   const mainSrc = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8');
   ok('main.js hands the relay resources/ffmpeg/ffmpeg[.exe]',
      /path\.join\(process\.resourcesPath, "ffmpeg", process\.platform === "win32" \? "ffmpeg\.exe" : "ffmpeg"\)/.test(mainSrc) && /ffmpeg: bundledFfmpeg\(\)/.test(mainSrc));

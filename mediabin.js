@@ -817,7 +817,8 @@ function createMediaBin(opts) {
     if (b && b.take) {
       const d = of(b.take.id), n = String(b.take.file || ""); if (n !== path.basename(n) || !isMedia(n)) throw bad("not a picture or video");
       const id = d.id + "/" + n, c = claims.get(id); if (c && Date.now() - c.t < 120000) return { ok: true, taken: true };
-      const fp = path.join(d.path, n), st = await fs.promises.stat(fp), k = st.size + ":" + Math.round(st.mtimeMs), was = d.seen[n]; if (was && was.k === k) return { ok: true, taken: true };
+      claims.set(id, { t: Date.now(), k: "", n: "" });                    // before anything is waited for: two windows ask at the same moment
+      const fp = path.join(d.path, n), st = await fs.promises.stat(fp).catch((e) => { claims.delete(id); throw e; }), k = st.size + ":" + Math.round(st.mtimeMs), was = d.seen[n]; if (was && was.k === k) { claims.delete(id); return { ok: true, taken: true }; }
       claims.set(id, { t: Date.now(), k, n: "" });
       try { const r = await intake(fs.createReadStream(fp), extOf(n), null); claims.set(id, { t: Date.now(), k, n: r.name }); return { ok: true, name: r.name, bytes: r.bytes, was: (was && was.n) || "" }; }
       catch (e) { claims.delete(id); if (e && e.status === 413) { d.seen[n] = { k, n: "" }; await watchKeep(); } throw e; }

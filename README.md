@@ -884,6 +884,20 @@ touched**: use either, or both side by side.
 - If this computer can't keep up, or the disk is nearly full, the window says so. Try it once before a service, on the internet of the
   church: the stream needs about twice its quality as upload speed.
 
+### NDI: a screen over the network, without a cable
+
+Any of the app's screens can also go out as **NDI**, for OBS, vMix, a TriCaster, a switcher or a TV box on the same network.
+
+1. NDI's own free software has to be on this computer. If it isn't, the switch says so, and **Get it…** opens its download.
+2. **Screens**, choose the screen, and tick **Send it over the network** beside **NDI**.
+3. In the other program it is in the list of NDI sources, as this computer's name and **LTE** with the screen's name.
+
+- **See-through** is on for the stream's own screen: a lower third lies over the camera there, with no key and no color to take out.
+- **With sound** sends the songs and videos that Shows plays, as they are set under **Sound** in the **Record** window.
+- It says how many programs show it, and when one has it on air. It goes on by itself the next time the app starts.
+- It is a lot for a network, about 100 Mbit a second for each screen while somebody looks: use a cable, not Wi-Fi.
+- NDI® is a registered trademark of Vizrt NDI AB. More on it: [ndi.video](https://ndi.video).
+
 ### Slides as pictures
 
 Right-click a presentation, **Save slides as pictures…**. Each slide becomes a PNG file in a new folder, just as the screen you choose

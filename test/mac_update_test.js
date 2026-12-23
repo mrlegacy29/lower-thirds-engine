@@ -36,7 +36,7 @@ const rejects = async (p) => { try { await p; return null; } catch (e) { return 
   // packed into app.asar at all: it goes in as an extra resource (a file ffmpeg can run).
   ok('the Windows-only DeckLink binary is packaged for Windows only',
      !pkg.build.files.some(f => /^vendor/.test(f)) && !mac.files &&
-     JSON.stringify((pkg.build.win || {}).files) === '["vendor/**","!vendor/ffmpeg/**","!**/*.md"]' &&
+     JSON.stringify((pkg.build.win || {}).files) === '["vendor/**","!vendor/ffmpeg/**","!vendor/ndi/**","!**/*.md"]' &&
      (pkg.build.asarUnpack || []).includes('vendor/macadam/**'));
   ok('Local Network prompt explains itself (ProPresenter is on the LAN)',
      /ProPresenter/.test((mac.extendInfo || {}).NSLocalNetworkUsageDescription || ''));

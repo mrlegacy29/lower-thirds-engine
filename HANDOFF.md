@@ -413,6 +413,20 @@ very first setup, on Windows. They are done. Don't follow them.
   A worker that is made while the app was started in a OneDrive or Dropbox folder can wait there for ever; that is how `alive()` came about.
   Tests: `cast_test` (the real ffmpeg, a pretend window, a pretend YouTube on 127.0.0.1), `shows_cast_test` (the page), and
   `cast_app_test`: the real window, page, mix and ffmpeg in Electron, on Windows too. Not tried with a real YouTube or Facebook stream.
+- **1.71.0: the app's screens as NDI.** A whole-app update: `native/ndi.c` is new, and `main.js` hands it on.
+  **NDI itself is Vizrt's and never in the app**: `findNdi` in **`ndi.js`** (hot) looks for the free software people install, in the
+  folder it names (`NDI_RUNTIME_DIR_V6`, `V5`), then where its installers put it, again each time the switch is used.
+  **`native/ndi.c`** is the thin join: Node-API only, declares just what sending needs, and puts the colours back to what they are
+  beside the see-through (NDI doesn't want it multiplied in; a hidden window gives it that way). `node tools/build-ndi.js` builds it to
+  `vendor/ndi/<win|mac>` (git-ignored) with a **pretend NDI** for the tests; GitHub builds both each time, on Windows through node-gyp.
+  `NDI_PART` in `main.js` is the fingerprint of `ndi.c`: a restart doesn't bring a new one, so a change there must change a shell file.
+  `ndi_test` says what to put.
+  Each screen that is on has a hidden window (`via=cast`, not counted) and a worker (`work()` in `cast.js`, the `ndi` branch), sends at an
+  even pace, and two a second while nobody looks. `ndi.json` keeps what is on, by screen id; it starts with the app. The console tells the
+  screens' names (`names`); only the app's own window does. The sound is the Record window's mix, asked for only while a program looks.
+  The sound's clock matching (`sound()` in `cast.js`) reads between samples with a curve now, not a line: the line dulled high notes.
+  Tests: `ndi_test`, `shows_ndi_test`, and the last part of `cast_app_test`. Not tried with the real NDI, nor with OBS or vMix looking.
+  Also: a new file in a watched folder is noted as taken before the disk is asked (`watchPost`), as two open windows could both take it.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

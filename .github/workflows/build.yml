@@ -40,6 +40,10 @@ jobs:
       - name: Fetch ffmpeg
         run: node tools/fetch-ffmpeg.js win
 
+      # the small part that joins the app to NDI's own software (native/ndi.c), and the pretend NDI the tests use
+      - name: Build the NDI part
+        run: node tools/build-ndi.js
+
       # the recording test runs the real app parts in Electron; it is fetched on first use, so here and not inside a test
       - name: Fetch Electron
         run: node -e "require('electron')"
@@ -48,6 +52,7 @@ jobs:
         run: npm test
         env:
           LT_REQUIRE_FFMPEG: "1"
+          LT_REQUIRE_NDI: "1"
 
       - name: Build installer
         run: npx --no-install electron-builder --win --publish never
@@ -57,6 +62,16 @@ jobs:
       - name: Check the DeckLink bridge is packaged
         shell: bash
         run: ls -la release/win-unpacked/resources/app.asar.unpacked/vendor/macadam/build/Release/macadam.node
+
+      # the part that joins the app to NDI: beside app.asar, and it loads; the pretend NDI of the tests stays out
+      - name: Check the NDI part is packaged
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e 'const n = require("./release/win-unpacked/resources/ndi/ndi.node"); if (n.load("C:/nothing here.dll") !== "") process.exit(1)'
+          if node -e 'process.exit(require("@electron/asar").listPackage("release/win-unpacked/resources/app.asar").some(x => /ndi\.node|fakendi/i.test(x)) ? 0 : 1)'; then
+            echo "::error::the NDI part went into app.asar"; exit 1
+          fi
 
       # ffmpeg must sit OUTSIDE app.asar (a program can't be run from inside it) and run.
       - name: Check ffmpeg is packaged and runs
@@ -129,8 +144,10 @@ jobs:
         run: |
           node test/cast_test.js
           node test/cast_app_test.js
+          node test/ndi_test.js
         env:
           LT_REQUIRE_FFMPEG: "1"
+          LT_REQUIRE_NDI: "1"
 
       - name: Check the app starts and serves the console
         run: bash tools/mac-smoke.sh release/*-mac.dmg

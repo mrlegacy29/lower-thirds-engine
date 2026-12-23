@@ -38,16 +38,29 @@ function work() {
   const N = RATE * 4, ring = new Float32Array(N * 2); let wr = 0, rd = 0, primed = false, extra = d.delay || 0;
   const target = Math.round(d.lag * RATE);
   function hear(b) { const s = new Int16Array(b), n = s.length >> 1; for (let i = 0; i < n; i++) { const k = ((wr + i) % N) * 2; ring[k] = s[i * 2]; ring[k + 1] = s[i * 2 + 1]; } wr += n; if (wr - rd > N - RATE / 2) rd = wr - target; }
+  const curve = (a, b, c, d, f) => Math.max(-32768, Math.min(32767, b + .5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))));
   function sound(n) {
     const out = Buffer.alloc(n * 4); let have = wr - rd;
     if (!primed) { if (have < target) return out; rd = wr - target; primed = true; have = target; }
     const step = 1 + Math.max(-.004, Math.min(.004, (have - target) / target * .004));
     for (let i = 0; i < n; i++) {
-      if (rd + 1 >= wr) { primed = false; break; }
-      const a = Math.floor(rd), f = rd - a, k = (a % N) * 2, m = ((a + 1) % N) * 2, l = ring[k] + (ring[m] - ring[k]) * f, r = ring[k + 1] + (ring[m + 1] - ring[k + 1]) * f; rd += step;
+      if (rd + 2 >= wr) { primed = false; break; }
+      // between two samples: a curve through four of them, as a straight line would dull the high notes
+      const a = Math.floor(rd), f = rd - a, h = (Math.max(0, a - 1) % N) * 2, k = (a % N) * 2, m = ((a + 1) % N) * 2, q = ((a + 2) % N) * 2, l = curve(ring[h], ring[k], ring[m], ring[q], f), r = curve(ring[h + 1], ring[k + 1], ring[m + 1], ring[q + 1], f); rd += step;
       out.writeInt16LE(Math.round(l), i * 4); out.writeInt16LE(Math.round(r), i * 4 + 2); peak = Math.max(peak, Math.abs(l), Math.abs(r));
     }
     return out;
+  }
+  if (d.ndi) return asNdi();
+  // one screen as NDI (ndi.js): NDI makes its own stream of the pictures, so no ffmpeg. When nobody looks, two a second are enough.
+  function asNdi() {
+    const N = require(d.ndi.node); if (!N.load(d.ndi.lib)) throw new Error("NDI didn\u2019t start"); const out = N.open(d.ndi.name), S16 = (b) => new Int16Array(b.buffer, b.byteOffset, b.length >> 1); let n = 0, sent = 0, seen = 0, air = 0, asked = -1, skip = 0;
+    const go = setInterval(() => {
+      const now = hr(), want = Math.floor((now - t0) * d.fps); if (now - asked > .25) { asked = now; const s = N.state(out); seen = s[0]; air = s[1]; } if (want <= n) return; n = want;
+      const k = Math.floor((now - t0) * RATE) - made; if (k > 0) { const b = sound(Math.min(k, RATE)); made += k; if (d.ndi.sound && seen) N.audio(out, S16(b), RATE); }
+      const f = Atomics.load(meta, 0); if (f < 0 || (!seen && now - skip < .5)) return; skip = now; N.video(out, shared.subarray(f * size, (f + 1) * size), d.w, d.h, d.fps, d.ndi.clear); sent++;
+    }, 4), told = setInterval(() => parentPort.postMessage({ st: { sent, seen, air } }), 500);
+    parentPort.on("message", (m) => { if (m.pcm) hear(m.pcm); else if (m.quit) { clearInterval(go); clearInterval(told); N.close(out); parentPort.postMessage({ shut: 1 }); process.exit(0); } }); parentPort.postMessage({ ready: 1 });
   }
   function start(m) {
     const live = m.live, kid = spawn(d.ffmpeg, m.args, { windowsHide: true, stdio: ["pipe", live ? "pipe" : "ignore", "pipe", "pipe"] }), j = { id: m.id, kid, t0: hr(), n: 0, a: 0, cut: Math.round((d.lag - extra) * RATE), lost: 0, stop: false, over: false, err: "" };
@@ -263,4 +276,4 @@ function createCast(o) {
   return { control, info, pcm, close, busy: () => rec.on || live.on || !!rec.ending || !!live.ending };
 }
 
-module.exports = { createCast, PLACES, SIZES, FPS, RATE, recArgs, liveArgs, sendArgs, why, autoRate, png };
+module.exports = { createCast, work, LAG, PLACES, SIZES, FPS, RATE, recArgs, liveArgs, sendArgs, why, autoRate, png };

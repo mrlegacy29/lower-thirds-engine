@@ -123,6 +123,14 @@ if [ "$(uname -m)" = "arm64" ] && arch -x86_64 /usr/bin/true 2>/dev/null; then
 fi
 echo "ok: ffmpeg is universal, signed, and has HAP + libvpx"
 
+echo "== the NDI part"
+nd="$app/Contents/Resources/ndi/ndi.node"
+[ -f "$nd" ] || fail "no ndi.node at Contents/Resources/ndi"
+ndarchs="$(lipo -archs "$nd")"; echo "ndi.node: $ndarchs"
+[[ "$ndarchs" == *arm64* && "$ndarchs" == *x86_64* ]] || fail "ndi.node is not universal: $ndarchs"
+codesign --verify --strict "$nd" || fail "ndi.node's signature does not verify"
+if grep -qiE 'ndi\.node|fakendi' "$work/asar.txt"; then fail "the NDI part, or the pretend one of the tests, went into app.asar"; fi
+
 # The app's relay converts a transparent clip (made with the same ffmpeg; $1 = seconds long,
 # so each run converts a new one) and serves a HAP Alpha .mov.
 pp_check() {

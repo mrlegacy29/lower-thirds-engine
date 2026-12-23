@@ -1,6 +1,6 @@
 {
   "name": "lower-thirds-engine",
-  "version": "1.70.0",
+  "version": "1.71.0",
   "description": "ProPresenter 7 broadcast lower-thirds / graphics engine for OBS & ATEM — desktop app with auto-update.",
   "author": "Brandon <brandon@colegacy.co.site>",
   "license": "UNLICENSED",
@@ -14,11 +14,11 @@
     "test": "node test/run-all.js",
     "relay": "node relay.js",
     "check": "node -e \"const fs=require('fs'),os=require('os'),p=require('path');const m=fs.readFileSync('lt.html','utf8').match(/<script\\b[^>]*>([\\s\\S]*)<\\/script>/i);if(!m){console.error('no <script> block');process.exit(1);}const f=p.join(os.tmpdir(),'_lt.js');fs.writeFileSync(f,m[1]);require('child_process').execSync('node --check '+f,{stdio:'inherit'});console.log('syntax OK')\"",
-    "predist": "node tools/fetch-ffmpeg.js win",
+    "predist": "node tools/fetch-ffmpeg.js win && node tools/build-ndi.js",
     "dist": "electron-builder --win --publish never",
-    "prerelease": "node tools/fetch-ffmpeg.js win",
+    "prerelease": "node tools/fetch-ffmpeg.js win && node tools/build-ndi.js",
     "release": "electron-builder --win --publish always",
-    "predist:mac": "node tools/fetch-ffmpeg.js mac",
+    "predist:mac": "node tools/fetch-ffmpeg.js mac && node tools/build-ndi.js",
     "dist:mac": "electron-builder --mac --universal --publish never"
   },
   "build": {
@@ -32,6 +32,7 @@
       "relay.js",
       "mediabin.js",
       "cast.js",
+      "ndi.js",
       "sdi.js",
       "displays.js",
       "wins.js",
@@ -62,6 +63,7 @@
       "files": [
         "vendor/**",
         "!vendor/ffmpeg/**",
+        "!vendor/ndi/**",
         "!**/*.md"
       ],
       "extraResources": [
@@ -72,6 +74,10 @@
             "**/*",
             "!.pinned"
           ]
+        },
+        {
+          "from": "vendor/ndi/win",
+          "to": "ndi"
         }
       ]
     },
@@ -101,6 +107,10 @@
             "**/*",
             "!.pinned"
           ]
+        },
+        {
+          "from": "vendor/ndi/mac",
+          "to": "ndi"
         }
       ],
       "category": "public.app-category.video",

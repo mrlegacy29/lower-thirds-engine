@@ -95,6 +95,13 @@ function bundledFfmpeg() {
   const f = path.join(process.resourcesPath, "ffmpeg", process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg");
   try { return fs.statSync(f).isFile() ? f : undefined; } catch (e) { return undefined; }
 }
+// The part that joins the app to NDI's own software (native/ndi.c, built by tools/build-ndi.js; ndi.js uses it).
+// NDI_PART is that file's fingerprint: a new one must come as a whole-app update, as a restart doesn't bring it (test/ndi_test.js).
+const NDI_PART = "99f93ef35307";
+function ndiPart() {
+  const w = process.platform === "win32" ? "win" : "mac", f = app.isPackaged ? path.join(process.resourcesPath, "ndi", "ndi.node") : path.join(__dirname, "vendor", "ndi", w, "ndi.node");
+  try { return NDI_PART && fs.statSync(f).isFile() ? f : undefined; } catch (e) { return undefined; }
+}
 
 function boot() {
   if (log) { try { log.transports.file.level = "info"; if (autoUpdater) autoUpdater.logger = log; } catch (e) {} }
@@ -125,7 +132,7 @@ function boot() {
     relayServer = relay.start({ port: PORT, htmlFile, quiet: true, view: captureApi,
                                // the Media bin's files live with the app's other user data
                                mediaDir: path.join(app.getPath("userData"), "media-bin"),
-                               ffmpeg: bundledFfmpeg(), desk: winsApi });
+                               ffmpeg: bundledFfmpeg(), desk: winsApi, ndiPart: ndiPart() });
   } catch (e) {
     // A hot version whose relay throws on start: back to the last version that worked.
     if (HOT) { failTrial("its local server didn't start: " + ((e && e.message) || e)); return; }
