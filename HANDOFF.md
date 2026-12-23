@@ -384,6 +384,18 @@ very first setup, on Windows. They are done. Don't follow them.
   Fixed: the button on "wasn't done" (since 1.65.0) showed one letter and did nothing.
   Tests: `shows_lighting_test`. Not tried on a real console. 1.64.0 and 1.65.0 went out inside 1.66.0: each time another
   check was too quick for GitHub's Windows machine. Four of those wait longer now.
+- **1.69.0: a file to share, and two computers in step.** `lt.html` and `relay.js`.
+  **The file** (`.ltshow`) is a plain zip, stored, not packed: `show.json` and `media/<hash>.<ext>`. `shShareOf` picks what goes in:
+  the presentations and what they point at, through macros too; never equipment, screens, folders or Planning Center links.
+  `shShareIn` reads one, checks every file against its hash, and `shImported` adds it in one Undo step. The same presentation isn't
+  added twice; one that differs comes beside it. `SHARE_ROOM` are the parts where this church's own of the same name is used.
+  **In step** (ProPresenter's Network Link): a computer pairs like a phone, with a role of its own, `link`, whose key only opens
+  `/link`. `createLink` in relay.js is the side that joins (`link.json`); the console talks to it through `/link` on 7777. What goes
+  over is the state (`lkNow`), not the clicks: each part (slide, background, announcement, every prop, message and timer) has a
+  stamp `[n, computer]` and the newest wins, so two clicks at once end the same on both. A slide's macros run only where it was
+  clicked; what they put up comes over by itself. Joining alone changes nothing, except on a computer that only follows.
+  Media isn't sent: both need the same library. Going back to an older version, a joined computer's key counts there as a phone's.
+  Tests: `shows_share_test`, `shows_link_test` (two whole consoles with relays of their own). Not tried on two real computers.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

@@ -864,6 +864,34 @@ hallway or the platform; for the main projector use a cable.
 - **It doesn't open?** The device must be on the same network: a guest Wi-Fi is usually kept apart.
   The box has more to check.
 
+### Two computers in step
+
+A click on one computer shows the slide on the other too: a second room, a spare that is ready to take over, or one for the stream.
+Each one shows its own copy with its own looks and screens, so both need the same library: **Cloud sync**, or **Share as a file**
+(below).
+
+1. On the first: **Remote**, **Computers**. Press **Switch it on** if it asks. It shows an address and six numbers.
+2. On the other: **Remote**, **Computers**, type both under **Or join another computer**, and press **Join**.
+
+- **What goes along**: slides, backgrounds, announcements, props, messages, timers and the message to the platform. Looks, sounds,
+  lights, OBS and other equipment stay with the computer they were clicked on, so nothing is done twice.
+- **Both ways**, **Only follow** or **Only lead**: set on each computer. A spare in a second room is usually **Only follow**.
+- Joining changes nothing that is on air. A computer that only follows is brought up to date at once.
+- If the line goes, both carry on by themselves, and are in step again when it is back.
+- A presentation or picture the other computer doesn't have is named there; what it shows stays up. A Bible passage goes along whole.
+- **Leave**, or **⋯** beside the name, ends it. More than two is fine: let each one join.
+- Use a version that has this (1.69.0 or later) on both, and the church's own network.
+
+### Share as a file
+
+Right-click a presentation or a playlist, then **Share as a file…**. It makes one file (`.ltshow`) with the slides, pictures, videos,
+sounds and themes, and the macros, props, messages and timers they use. Bring it over on a USB stick or in any file sharing, and drop
+it on the Shows page of the other computer (or **+**, **Import files…**). One **Undo** takes it out again.
+
+- What is there already isn't added twice. A presentation that was changed on that computer is left alone; the shared one comes beside it.
+- A macro, prop, message or timer of the same name: that computer's own is used.
+- Equipment, screens and passwords are never in the file.
+
 ### PowerPoint, song files and pictures
 
 Drop files on the Shows page, or press **+** beside **Library** and choose **Import files…**. Each

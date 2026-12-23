@@ -598,7 +598,7 @@ function createNet(o) {
       const j = JSON.parse(fs.readFileSync(o.file, "utf8"));
       st.on = j.on === true; st.port = okPort(j.port) || NET_PORT;
       st.devices = (Array.isArray(j.devices) ? j.devices : []).filter((d) => d && /^[0-9a-f]{64}$/.test(d.hash) && /^[0-9a-f]{12}$/.test(d.id)).slice(0, 60)
-        .map((d) => ({ id: d.id, hash: d.hash, name: str(d.name, 40) || "Device", kind: str(d.kind, 12), role: d.role === "screen" ? "screen" : "control", screen: str(d.screen, 40), at: +d.at || 0, seen: +d.seen || 0 }));
+        .map((d) => ({ id: d.id, hash: d.hash, name: str(d.name, 40) || "Device", kind: str(d.kind, 12), role: /^(screen|link)$/.test(d.role) ? d.role : "control", screen: str(d.screen, 40), at: +d.at || 0, seen: +d.seen || 0 }));
     } catch (e) {}
   }
   function save() {
@@ -619,6 +619,7 @@ function createNet(o) {
       devices: st.devices.map((d) => ({ id: d.id, name: d.name, kind: d.kind, role: d.role, screen: d.screen, at: d.at, seen: d.seen, on: [...open].some((c) => c.d === d) })),
       pair: pair ? { code: pair.code, role: pair.role, screen: pair.screen } : null };
   }
+  const me = () => o.name || os.hostname().replace(/\.local$/i, "") || "Computer";
   const toConsole = (c, m) => { try { c.write("data: " + JSON.stringify(m) + "\n\n"); } catch (e) {} };
   function tell() { if (tellT || shut) return; tellT = setTimeout(() => { tellT = null; const m = { type: "netinfo", info: info() }; o.consoles().forEach((c) => toConsole(c, m)); }, 30); }
 
@@ -645,17 +646,19 @@ function createNet(o) {
   }
   function stop() {
     clearTimeout(again); again = null; err = ""; tries = 0; pair = null; const s = srv; srv = null;
-    [...open].forEach((c) => bye(c)); if (!s) return;
+    [...open].forEach((c) => bye(c, c.link)); if (!s) return;       // (a computer in step isn't removed: it comes back when this is on again)
     const mine = [...socks]; try { s.close(); } catch (e) {}
     setTimeout(() => mine.forEach((c) => { try { c.destroy(); } catch (e) {} }), 150);
   }
   // a page is told it is shown the door: a screen goes black instead of standing still on its last picture
-  function bye(c) { open.delete(c); try { c.res.write("data: " + JSON.stringify({ type: "gone" }) + "\n\n"); c.res.end(); } catch (e) {} }
+  function bye(c, again) { open.delete(c); try { if (!again) c.res.write("data: " + JSON.stringify({ type: "gone" }) + "\n\n"); c.res.end(); } catch (e) {} }
+  // to the computers in step with this one; not: the one it came from
+  const toLinks = (m, from, not) => { const s = "data: " + JSON.stringify({ type: "link", from, m }) + "\n\n"; open.forEach((c) => { if (c.link && c.d !== not) try { c.res.write(s); } catch (e) {} }); };
 
   /* ---- pairing ---- */
   const newPair = (role, screen) => ({ code: String(cr.randomInt(0, 1000000)).padStart(6, "0"), role, screen, wrong: 0, made: Date.now(), till: Date.now() + 75000 });
   function askPair(role, screen) {
-    role = role === "screen" ? "screen" : "control"; screen = role === "screen" ? str(screen, 40).replace(/[^a-z0-9_-]/gi, "") || "main" : "";
+    role = /^(screen|link)$/.test(role) ? role : "control"; screen = role === "screen" ? str(screen, 40).replace(/[^a-z0-9_-]/gi, "") || "main" : "";
     if (!pair || pair.role !== role || pair.screen !== screen || Date.now() > pair.till || Date.now() - pair.made > 600000) pair = newPair(role, screen);
     else pair.till = Date.now() + 75000;
   }
@@ -665,14 +668,16 @@ function createNet(o) {
     if ((bad.get(ip) || { n: 0 }).n >= 5 || badAll.length >= 40) return json(res, 429, { ok: false, error: "wait" });
     if (!pair || now > pair.till) { pair = null; return json(res, 403, { ok: false, error: "closed" }); }
     const code = /^(string|number)$/.test(typeof b.code) ? String(b.code).replace(/\D/g, "") : "";
+    if (code === pair.code && (b.link === true) !== (pair.role === "link")) return json(res, 403, { ok: false, error: "other" });       // a computer's numbers in a phone, or the other way round
     if (code !== pair.code) {
       const w = bad.get(ip) || { n: 0, t: 0 }; w.n++; w.t = now; bad.set(ip, w); badAll.push(now);
       if (++pair.wrong >= 10) { pair = newPair(pair.role, pair.screen); tell(); }
       return json(res, 403, { ok: false, error: "code" });
     }
     bad.delete(ip);
-    const key = cr.randomBytes(32).toString("base64url"), [kind, base] = netKind(req.headers["user-agent"], !!(b && b.touch)), was = device(req);
+    const key = cr.randomBytes(32).toString("base64url"), [kind, base] = pair.role === "link" ? ["computer", str(b.name, 40) || "Computer"] : netKind(req.headers["user-agent"], !!(b && b.touch)), was = device(req);
     if (was) forget(was);                       // the same browser again, for something else
+    if (pair.role === "link") st.devices.filter((d) => d.role === "link" && d.name === base).forEach(forget);       // the same computer, joined again
     let name = base, i = 2; while (st.devices.some((d) => d.name === name)) name = base + " " + i++;
     const d = { id: cr.randomBytes(6).toString("hex"), hash: hash(key), name, kind, role: pair.role, screen: pair.screen, at: now, seen: now };
     st.devices.push(d);
@@ -680,7 +685,7 @@ function createNet(o) {
     pair = newPair(pair.role, pair.screen);     // one code, one device: the next one is on the computer already
     save(); tell();
     res.setHeader("Set-Cookie", "lt_dev=" + key + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=34560000");
-    json(res, 200, { ok: true, role: d.role, screen: d.screen, name: d.name });
+    json(res, 200, { ok: true, role: d.role, screen: d.screen, name: d.name, ...(d.role === "link" ? { host: me() } : {}) });
   }
   function forget(d) { st.devices = st.devices.filter((x) => x !== d); [...open].filter((c) => c.d === d).forEach((c) => bye(c)); }
   function device(req) {
@@ -772,8 +777,8 @@ function createNet(o) {
     const id = ++askN; asks.set(id, { res, t: setTimeout(() => { asks.delete(id); json(res, 504, { ok: false, error: "slow" }); }, NET_LATE + 500) });
     toConsole(c, { type: "net", id, from: d.name, cmd: b });
   }
-  function listen(d, req, res, phone) {
-    const c = { d, res, phone }; open.add(c); tell();
+  function listen(d, req, res, phone, link) {
+    const c = { d, res, phone, link }; open.add(c); tell();
     const ping = setInterval(() => { try { res.write("data: " + JSON.stringify({ type: "ping", now: Date.now() }) + "\n\n"); } catch (e) {} }, o.ping || 8000);       // one that hears nothing for 20 s knows its line is dead
     req.on("close", () => { clearInterval(ping); if (open.delete(c)) { d.seen = Date.now(); saveSoon(); } tell(); });
   }
@@ -810,6 +815,13 @@ function createNet(o) {
         listen(d, req, res, true); if (!doc) o.consoles().forEach((x) => toConsole(x, { type: "netneed" })); return;
       }
     }
+    // another computer that runs Shows too, in step with this one (createLink): it hears what is done here, and says what is done there. Nothing else
+    if (d.role === "link") {
+      if (post && p === "/link") return body(req, res, LINK_MAX, (b) => { json(res, 200, { ok: true }); o.linked(b.m, d.name, d); });
+      if (get && p === "/link") { [...open].filter((c) => c.d === d).forEach((c) => bye(c, true)); res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive" });
+        res.write("data: " + JSON.stringify({ type: "hello", name: me() }) + "\n\n"); listen(d, req, res, false, true); return o.linkup(d.name); }
+      req.resume(); return json(res, 404, { ok: false, error: "not found" });
+    }
     // a screen, and what it loads
     if (get && (p === "/output" || p === "/output/")) return sendOutput(req, res);
     if (get && p === "/events") { const sid = /^[A-Za-z0-9]{4,32}$/.test(String(u.query.sid || "")) ? u.query.sid : ""; listen(d, req, res, false); own(req, res, "/events?role=output&via=net&sid=" + sid);
@@ -837,9 +849,71 @@ function createNet(o) {
     else if (b.do === "screen" && d && d.role === "screen") { d.screen = str(b.screen, 40).replace(/[^a-z0-9_-]/gi, "") || "main"; save(); [...open].filter((c) => c.d === d).forEach((c) => { try { c.res.write("data: " + JSON.stringify({ type: "screen", screen: d.screen }) + "\n\n"); } catch (e) {} }); }
     tell(); return info();
   }
-  return { info, control, state, done, left, host: () => hostOf() || o.consoles().slice(-1)[0] || null, resume() { load(); start(); },
+  return { info, control, state, done, left, toLinks, me, host: () => hostOf() || o.consoles().slice(-1)[0] || null, resume() { load(); start(); },
     close() { shut = true; clearTimeout(tellT); if (saveT) save(); stop(); asks.forEach((a) => clearTimeout(a.t)); asks.clear(); },
     address: () => (srv && srv.listening ? srv.address() : null) };
+}
+
+/* COMPUTERS IN STEP: this computer joined to another one that runs Shows. There it was let in with
+   six numbers, as a phone is (createNet, a device of the kind "link"); here is the other end: the
+   address, and the key it got, in link.json. It holds one line open to hear what is done there, and
+   posts what is done here. What a message says is the console's business (shLk in lt.html).
+   Whoever is joined to this computer hears it too, and the other way round: a message has a name of
+   its own (u), so that none goes round twice.
+   Only to a computer on this network, whatever its name says it is (NET_LOCAL on what it resolves to).
+   o: file, me(), got(m, from), up(name), consoles() */
+const LINK_MAX = 2 * 1024 * 1024;
+function createLink(o) {
+  const st = { on: false, host: "", port: NET_PORT, key: "", name: "" }; let loaded = false, shut = false, up = false, err = "", req = null, tAgain = null, tDead = null, tTell = null, wait = 0, joining = false, q = [], busy = false;
+  const SILENT = o.silent || 20000, str = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
+  const lookup = (h, opt, cb) => { if (typeof opt === "function") { cb = opt; opt = {}; } require("dns").lookup(h, { family: 4 }, (e, ip) => { if (!e && !NET_LOCAL.test(ip)) e = Object.assign(new Error("not on this network"), { code: "EFAR" }); if (e) return cb(e); if (opt && opt.all) cb(null, [{ address: ip, family: 4 }]); else cb(null, ip, 4); }); };
+  function where(s) { const m = /^(?:https?:\/\/)?([a-z0-9][a-z0-9.-]{0,120})(?::(\d{2,5}))?(?:\/.*)?$/i.exec(str(s, 160)); if (!m) return null; const port = m[2] ? +m[2] : NET_PORT, ip = /^[\d.]+$/.test(m[1]); if (port < 1024 || port > 65535 || (ip && !NET_LOCAL.test(m[1])) || (ip && m[1].split(".").length !== 4)) return null; return { host: m[1].toLowerCase(), port }; }
+  function load() { if (loaded) return; loaded = true; try { const j = JSON.parse(fs.readFileSync(o.file, "utf8")), w = where(j.host + ":" + j.port); if (w && /^[A-Za-z0-9_-]{43}$/.test(j.key)) Object.assign(st, w, { on: j.on === true, key: j.key, name: str(j.name, 60) }); } catch (e) {} }
+  function save() { try { fs.mkdirSync(path.dirname(o.file), { recursive: true }); const tmp = o.file + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(Object.assign({ v: 1 }, st)), { mode: 0o600 }); fs.renameSync(tmp, o.file); } catch (e) { console.error("[link] can't be saved: " + ((e && e.message) || e)); } }
+  const info = () => { load(); return { ok: true, on: st.on, host: st.on ? st.host + (st.port === NET_PORT ? "" : ":" + st.port) : "", name: st.on ? st.name : "", up, error: err, me: o.me() }; };
+  function tell() { if (tTell || shut) return; tTell = setTimeout(() => { tTell = null; const s = "data: " + JSON.stringify({ type: "linkinfo", info: info() }) + "\n\n"; o.consoles().forEach((c) => { try { c.write(s); } catch (e) {} }); }, 30); }
+  function ask(method, p, body, cb) {
+    const b = body ? Buffer.from(JSON.stringify(body)) : null, h = { Cookie: "lt_dev=" + st.key }; if (b) { h["Content-Type"] = "application/json"; h["Content-Length"] = b.length; }
+    let over = false; const end = (e, r, t) => { if (over) return; over = true; cb(e, r, t); };
+    const r = http.request({ host: st.host, port: st.port, method, path: p, headers: h, lookup, timeout: 6000, agent: false }, (x) => { let t = ""; x.setEncoding("utf8"); x.on("data", (d) => { if (t.length < 65536) t += d; }); x.on("end", () => end(null, x, t)); x.on("error", (e) => end(e)); });
+    r.on("timeout", () => r.destroy(Object.assign(new Error("slow"), { code: "ETIMEDOUT" }))); r.on("error", (e) => end(e)); r.end(b || undefined);
+  }
+  function drop() { clearTimeout(tAgain); clearTimeout(tDead); tAgain = tDead = null; const r = req; req = null; if (r) r.destroy(); q = []; const was = up; up = false; return was; }
+  function later() { if (shut || !st.on) return; drop(); wait = Math.min(5000, wait ? wait * 2 : 500); tAgain = setTimeout(start, o.again || wait); if (tAgain.unref) tAgain.unref(); tell(); }
+  const alive = () => { clearTimeout(tDead); tDead = setTimeout(() => { err = "ETIMEDOUT"; later(); }, SILENT); if (tDead.unref) tDead.unref(); };
+  function start() {
+    load(); if (shut || !st.on || req) return; clearTimeout(tAgain); tAgain = null; alive();
+    const r = req = http.request({ host: st.host, port: st.port, method: "GET", path: "/link", headers: { Cookie: "lt_dev=" + st.key, Accept: "text/event-stream" }, lookup, agent: false }, (x) => {
+      if (req !== r) return x.destroy();
+      if (x.statusCode === 401 || x.statusCode === 404) { x.resume(); drop(); st.on = false; st.key = ""; err = "out"; save(); return tell(); }       // it was removed there
+      if (x.statusCode !== 200) { x.resume(); err = "HTTP " + x.statusCode; return later(); }
+      let buf = ""; x.setEncoding("utf8");
+      x.on("data", (d) => { if (req !== r) return; alive(); buf += d; if (buf.length > LINK_MAX * 2) { err = "junk"; return later(); }
+        for (let i; (i = buf.indexOf("\n\n")) >= 0;) { const line = buf.slice(0, i); buf = buf.slice(i + 2); if (!/^data: /.test(line)) continue; let m = null; try { m = JSON.parse(line.slice(6)); } catch (e) {} if (m) heard(m); if (req !== r) return; } });
+      x.on("end", () => { if (req === r) { err = err || "closed"; later(); } }); x.on("error", (e) => { if (req === r) { err = (e && e.code) || "closed"; later(); } });
+    });
+    r.on("error", (e) => { if (req !== r) return; err = (e && e.code) || "ERROR"; later(); }); r.end();
+  }
+  function heard(m) {
+    if (m.type === "hello") { up = true; err = ""; wait = 0; const n = str(m.name, 60); if (n && n !== st.name) { st.name = n; save(); } tell(); o.up(st.name); }
+    else if (m.type === "link") o.got(m.m, str(m.from, 60) || st.name);
+    else if (m.type === "gone") { drop(); st.on = false; st.key = ""; err = "out"; save(); tell(); }
+  }
+  // one at a time, so that they arrive in the order they were done. One that doesn't arrive isn't sent again: when the line is back both sides say how they stand
+  function say(m) { if (!up) return; q.push(m); if (q.length > 50) q.shift(); next(); }
+  function next() { if (busy || !q.length || !up) return; busy = true; ask("POST", "/link", { m: q.shift() }, (e) => { busy = false; if (e && up) { err = e.code || "ERROR"; later(); } else next(); }); }
+  function control(b, cb) {
+    load();
+    if (b.do === "leave") { const had = st.on && st.key; if (had) ask("POST", "/leave", null, () => {}); drop(); Object.assign(st, { on: false, key: "" }); err = ""; save(); tell(); return cb(info()); }
+    if (b.do !== "join") return cb(info());
+    const w = where(b.host), code = str(b.code, 20).replace(/\D/g, ""); if (!w) return cb(Object.assign(info(), { ok: false, bad: "host" })); if (code.length !== 6) return cb(Object.assign(info(), { ok: false, bad: "code" }));
+    if (joining) return cb(Object.assign(info(), { ok: false, bad: "busy" })); joining = true; const was = Object.assign({}, st); drop(); Object.assign(st, w, { on: false, key: "" });
+    ask("POST", "/pair", { code, link: true, name: o.me() }, (e, r, t) => { joining = false; let j = null; try { j = JSON.parse(t); } catch (x) {}
+      const key = r && /(?:^|;\s*)lt_dev=([A-Za-z0-9_-]{43})(?:;|$)/.exec(String((r.headers["set-cookie"] || [""])[0]));
+      if (e || !r || r.statusCode !== 200 || !j || !j.ok || !key) { const bad = e ? e.code || "ERROR" : (j && /^(code|closed|wait|other)$/.test(j.error)) ? j.error : "HTTP " + (r && r.statusCode); Object.assign(st, was); if (st.on) start(); tell(); return cb(Object.assign(info(), { ok: false, bad })); }
+      Object.assign(st, { on: true, key: key[1], name: str(j.host, 60) || st.host }); err = ""; wait = 0; save(); start(); tell(); cb(info()); });
+  }
+  return { info, control, say, resume() { load(); start(); }, close() { shut = true; clearTimeout(tTell); drop(); } };
 }
 
 /* BUTTONS: an address for each thing a button can do, for a Stream Deck (its Website button) or
@@ -1275,7 +1349,15 @@ function createServer(htmlFile, opts) {
   // phones, tablets and Wi-Fi screens: a small server of its own on the network, off until asked for
   const remote = createNet({ file: opts.remoteFile || path.join(path.dirname(bin.dir), "remote.json"), page: path.join(PACK_ROOT, "overlays", "remote", "index.html"),
     host: opts.netHost || process.env.LT_NET_HOST || "", route: (req, res) => route(req, res), readHtml, buildId, port: () => { const a = server.address(); return (a && a.port) || 0; },
-    ping: opts.netPing, program: () => programConfig, show: () => showState, consoles: () => [...sseClients].filter((c) => c._role === "console") });
+    ping: opts.netPing, name: opts.linkName, program: () => programConfig, show: () => showState, consoles: () => [...sseClients].filter((c) => c._role === "console"),
+    linked: (m, from, d) => linkPass(m, from, d), linkup: (n) => linkUp(n) });
+  // computers in step: the ones let in here (remote) and the one this is joined to (link). Each message goes to all of them once
+  const linkSeen = [];
+  const linkSay = (m) => { const c = remote.host(); if (c) try { c.write("data: " + JSON.stringify(m) + "\n\n"); } catch (e) {} };
+  function linkPass(m, from, d) { if (!m || typeof m !== "object" || typeof m.u !== "string" || !/^[a-z0-9.-]{4,60}$/i.test(m.u) || linkSeen.indexOf(m.u) >= 0) return false; linkSeen.push(m.u); if (linkSeen.length > 400) linkSeen.shift();
+    if (from !== null) linkSay({ type: "link", from, m }); remote.toLinks(m, from === null ? remote.me() : from, d); if (d !== link) link.say(m); return true; }
+  const linkUp = (name) => linkSay({ type: "linkup", name });
+  const link = createLink({ file: opts.linkFile || path.join(path.dirname(bin.dir), "link.json"), silent: opts.linkSilent, again: opts.linkAgain, me: () => remote.me(), got: (m, from) => linkPass(m, from, link), up: (n) => linkUp(n), consoles: () => [...sseClients].filter((c) => c._role === "console") });
   const buttons = createButtons({ file: opts.buttonsFile || path.join(path.dirname(bin.dir), "buttons.json"), host: () => remote.host(), port: () => { const a = server.address(); return (a && a.port) || 0; } });
   const planning = createPlanning({ file: opts.planningFile || path.join(path.dirname(bin.dir), "planning.json"), url: opts.planningUrl, second: opts.planningSecond });
   const wins = createWins({ file: opts.winsFile || path.join(path.dirname(bin.dir), "windows.json"), desk: opts.desk, port: () => { const a = server.address(); return (a && a.port) || 0; }, consoles: () => [...sseClients].filter((c) => c._role === "console"),
@@ -1676,7 +1758,7 @@ function createServer(htmlFile, opts) {
       res._build = "";                     // which build its page came from, once it says (POST /presence)
       res._t0 = Date.now();
       sseClients.add(res);
-      if (res._role === "console") res.write("data: " + JSON.stringify({ type: "netinfo", first: true, info: remote.info() }) + "\n\n");
+      if (res._role === "console") res.write("data: " + JSON.stringify({ type: "netinfo", first: true, info: remote.info() }) + "\n\ndata: " + JSON.stringify({ type: "linkinfo", first: true, info: link.info() }) + "\n\n");
       if (res._role === "console") { atem.wake(); res.write("data: " + JSON.stringify({ type: "wins", s: wins.info() }) + "\n\n"); res.write("data: " + JSON.stringify({ type: "atem", s: atem.info() }) + "\n\n"); }
       const ka = setInterval(() => { try { res.write(": ping\n\n"); } catch (e) {} }, 25000);
       req.on("close", () => { clearInterval(ka); sseClients.delete(res); if (res._role === "console") remote.left(res); });
@@ -1715,6 +1797,17 @@ function createServer(htmlFile, opts) {
         if (p === "/net/state") return say(200, remote.state(b));
         remote.done(b); say(200, { ok: true });
       });
+      return;
+    }
+    /* Computers in step (createLink): GET /link says how it stands; POST joins another computer
+       ({do:"join",host,code}), leaves it, or says what was done here ({do:"say",m}). */
+    if (p === "/link" && (req.method === "GET" || req.method === "POST")) {
+      if (!proxyAllowed(req)) return deny(res, "cross-origin use of the link");
+      const say = (code, obj) => { if (res.writableEnded || res.destroyed) return; cors(res, req); res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); };
+      if (req.method === "GET") return say(200, link.info());
+      const chunks = []; let len = 0; req.on("data", (c) => { len += c.length; if (len > LINK_MAX) chunks.length = 0; else chunks.push(c); }); req.on("aborted", () => {});
+      req.on("end", () => { if (len > LINK_MAX) return say(413, { ok: false, error: "too large" }); let b = null; try { b = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch (e) {} if (!b || typeof b !== "object") return say(400, { ok: false, error: "bad json" });
+        if (b.do === "say") return say(200, { ok: linkPass(b.m, null, null) }); link.control(b, (r) => say(200, r)); });
       return;
     }
     // Live-data fetch for bound sources (Google Sheets CSV, a JSON endpoint, RSS).
@@ -1910,8 +2003,8 @@ function createServer(htmlFile, opts) {
   server.on("close", () => bin.close());
   // the network goes first, and at once: it must never outlive the app
   const close = server.close.bind(server);
-  server.close = (cb) => { remote.close(); buttons.close(); atem.close(); gear.close(); wins.close(); return close(cb); };
-  server.remote = remote;
+  server.close = (cb) => { link.close(); remote.close(); buttons.close(); atem.close(); gear.close(); wins.close(); return close(cb); };
+  server.remote = remote; server.link = link;
   return server;
 
   function listPacks() {
@@ -1983,7 +2076,7 @@ function start(opts) {
   // Bind to loopback only. OBS reads http://localhost:7777/output on the SAME PC,
   // so this keeps the open /pp proxy and writable /config off the church LAN.
   server.listen(port, "127.0.0.1", () => {
-    server.remote.resume();       // phones and Wi-Fi screens, when they were left switched on
+    server.remote.resume(); server.link.resume();       // phones and Wi-Fi screens, when they were left switched on
     if (opts.quiet) return;
     const line = "=".repeat(58);
     console.log("\n" + line);
