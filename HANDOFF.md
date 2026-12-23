@@ -461,6 +461,11 @@ very first setup, on Windows. They are done. Don't follow them.
   window may still be on its way when the page has loaded. `capture.js` puts a small mark (`lt-mark`) in the page's corner and hands nothing on
   until a picture with it has come and then one without. **NDI sound had gaps on a computer that stalls**: the store in `FEED_WK` (80 ms) now
   grows each time it runs dry, up to 0.6 s, and shrinks again slowly. `cast_app_test` judges that sound where the machine kept up.
+  **Recordings lost sound on a busy computer** (since 1.70.0): the mixer (`shCaMix`) ran on `sinkId: none`, a plain timer that lost about a quarter
+  of the sound when the processor was full; driven by the computer's own output it lost none (it still plays nothing there). Only where the output
+  stands still for 2.5 s does it go on without one, until a device comes. NDI sound goes into that mix by itself (`a._tap`), not as a stream from
+  the other sound engine. To see it: run `cast_app_test` with `CI=1` under `nice -n 10 taskpolicy -c utility`, two at a time.
+  When the encoder falls behind (under 2 s) the picture runs ahead until it has caught up; the sound stays whole. That is meant.
   **Live** is the **Plan** tab on the right.
   **The relay** (`createPlanning`): `GET /planning/live?type=&id=` says where a service is; `POST` with `{type, id, do}` presses one of its four
   buttons (`take`, `release`, `next`, `prev`). Those are the only things ever sent to Planning Center that change something. Presses go one
