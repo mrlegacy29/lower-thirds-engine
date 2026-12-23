@@ -1,9 +1,12 @@
 /* ============================================================================
-   Lower Thirds Engine: the app's screens as NDI, for OBS, vMix, a switcher or any other NDI program on the network
+   Lower Thirds Engine: the app's screens as NDI, for OBS, vMix, a switcher or any other NDI program on the network,
+   and what others send as NDI (a camera, OBS, another computer) as a live input
    ----------------------------------------------------------------------------
      a hidden window draws a screen (capture.js, in the app itself)
         |  the newest picture, BGRA, in memory both sides can see
      a worker (work() in cast.js) hands them to NDI at an even pace, with the sound the console sends
+   and the other way (createNdiIn, below): a worker takes a source in, ffmpeg makes a JPEG of each picture, and the
+     pages ask for the one after the one they have, as they do for a window of another program (createWins, relay.js)
    NDI itself is Vizrt's: people install its own free software, and it is looked for here. Nothing of it is in the app;
    what joins the two is a small part of ours (native/ndi.c). Without either, everything else goes on as usual.
    What is on is kept in ndi.json on this computer, and goes on by itself when the app starts.
@@ -44,7 +47,8 @@ function createNdi(o) {
   const can = () => !!(o.view && o.view.frames && o.node && fs.existsSync(o.node));
 
   // NDI's own software: looked for until it is there, so it can be installed while the app is open
-  function look() { if (ver || !can()) return !!ver; try { part = part || require(o.node); } catch (e) { return false; } for (const f of find()) { let v = ""; try { v = part.load(f); } catch (e) {} if (v) { ver = v; lib = f; break; } } return !!ver; }
+  const has = () => !!(o.node && fs.existsSync(o.node));
+  function look() { if (ver || !has()) return !!ver; try { part = part || require(o.node); } catch (e) { return false; } for (const f of find()) { let v = ""; try { v = part.load(f); } catch (e) {} if (v) { ver = v; lib = f; break; } } return !!ver; }
 
   function info() { const outs = {}; for (const k of Object.keys(S.outs)) { const s = S.outs[k], r = run.get(k); outs[k] = Object.assign({}, s, { st: !s.on || s.gone ? "off" : r && r.up ? "on" : r && r.err ? "err" : "try", err: r ? r.err : "", as: r ? r.name : "", seen: r && r.up ? r.seen : 0, air: !!(r && r.up && r.air) }); }
     return { ok: true, can: can(), there: !!ver, ver, get: GET[process.platform] || GET.linux, host: os.hostname().replace(/\.local$/i, "").toUpperCase(), sound: [...run.values()].some((r) => r.up && r.s.sound && r.seen > 0), outs }; }
@@ -85,6 +89,87 @@ function createNdi(o) {
   // sound from the console: a copy for each that sends it
   function pcm(b) { if (!b || !b.byteLength || b.byteLength % 4 || b.byteLength > 768000) return; for (const r of run.values()) if (r.up && r.s.sound && r.worker) { const c = b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b.slice(0); r.worker.postMessage({ pcm: c }, [c]); } }
   function close() { if (closing) return; closing = true; for (const k of [...run.keys()]) stop(k); }
-  return { control, info, begin, pcm, close };
+  // for the inputs: NDI's software, once it is there, and what this app sends itself (a screen shown inside itself would be a hall of mirrors)
+  const use = () => (look() ? { node: o.node, part, lib } : null), ours = () => { const h = os.hostname().replace(/\.local$/i, "").toUpperCase(); return new Set([...run.values()].map((r) => (h + " (" + r.name + ")").toLowerCase())); };
+  return { control, info, begin, pcm, close, use, has, ours };
 }
-module.exports = { createNdi, findNdi, places };
+
+/* ------------------------------------------------------------------ taking one in: the worker
+   Started from its own text, as work() in cast.js is. NDI is never waited for: a picture is a few megabytes
+   on its way to ffmpeg, and that only moves while nothing holds this thread up. */
+function hark() {
+  const { workerData: d, parentPort } = require("worker_threads"), { spawn } = require("child_process"), N = require(d.node); if (!N.load(d.lib)) throw new Error("NDI didn\u2019t start");
+  const src = N.join(d.name, d.me), END = Buffer.from([0xff, 0xd9]); let kid = null, key = "", size = 16, spare = Buffer.alloc(16), free = [], over = false, fell = 0, held = 0;
+  const room = (n) => { size = n; spare = Buffer.alloc(n); free = [Buffer.alloc(n), Buffer.alloc(n), Buffer.alloc(n)]; };
+  // one ffmpeg for as long as the picture keeps its size: raw pictures in, JPEGs out, end to end
+  function press(w, h) {
+    drop(); key = w + "x" + h; const k = kid = spawn(d.ffmpeg, ["-hide_banner", "-nostdin", "-loglevel", "error", "-probesize", "32", "-analyzeduration", "0", "-f", "rawvideo", "-pix_fmt", "yuvj420p", "-video_size", key, "-framerate", "60", "-i", "pipe:0", "-fps_mode", "passthrough", "-c:v", "mjpeg", "-q:v", "3", "-threads", "1", "-f", "mjpeg", "-flush_packets", "1", "pipe:1"], { windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
+    let l = [], ff = false; const whole = () => { const b = new Uint8Array(Buffer.concat(l)); l = []; if (k === kid && b.length > 100) { fell = 0; parentPort.postMessage({ jpg: b }, [b.buffer]); } };
+    k.stdout.on("data", (b) => { let at = 0; if (ff && b[0] === 0xd9) { l.push(b.subarray(0, 1)); whole(); at = 1; } for (;;) { const i = b.indexOf(END, at); if (i < 0) break; l.push(b.subarray(at, i + 2)); whole(); at = i + 2; } if (at < b.length) l.push(b.subarray(at)); ff = b[b.length - 1] === 0xff; });
+    k.stdin.on("error", () => {}); const gone = () => { if (k !== kid) return; kid = null; key = ""; held = Date.now() + 500; room(size); if (++fell > 4 && !over) { fell = 0; parentPort.postMessage({ err: "The picture can\u2019t be read." }); } }; k.on("error", gone); k.on("exit", gone);
+  }
+  function drop() { const k = kid; kid = null; if (k) try { k.kill("SIGKILL"); } catch (e) {} }
+  function go() {
+    if (over) return;
+    for (let i = 0; i < 8; i++) {
+      const b = free[0] || spare, f = N.take(src, 0, b); if (!f) break; if (f[0] === 3) { room(f[1]); continue; }
+      if (f[0] === 2) { parentPort.postMessage({ pcm: f[1], rate: f[2] }, [f[1].buffer]); continue; }
+      if (Date.now() < held) continue; if (key !== f[1] + "x" + f[2]) press(f[1], f[2]); if (b === spare || !kid) continue;      // ffmpeg is behind: this one is left out
+      free.shift(); kid.stdin.write(b.subarray(0, f[1] * f[2] * 3 / 2), () => { if (b.length === size && !free.includes(b)) free.push(b); });
+    }
+    setTimeout(go, 3);
+  }
+  parentPort.on("message", (m) => { if (m.air != null) N.onair(src, !!m.air); else if (m.quit) { over = true; drop(); N.leave(src); process.exit(0); } }); parentPort.postMessage({ ready: 1 }); go();
+}
+
+const IN_ID = /^[A-Za-z0-9_-]{2,400}$/, inId = (name) => Buffer.from(name, "utf8").toString("base64url"), inName = (id) => Buffer.from(id, "base64url").toString("utf8");
+function createNdiIn(o) {
+  // o: ndi (createNdi), ffmpeg, air(id): is it on a screen, say(state), and the times (for the tests)
+  const IDLE = o.idle || 8000, HOLD = o.hold || 8000, DEAD = o.dead || 3000, FIRST = o.first || 5000, run = new Map(), last = new Map(); let tMind = null, tFind = null, shut = false, serial = 0, found = []; const born = Date.now().toString(36);
+  const can = () => !!o.ffmpeg && o.ndi.has(), tell = () => { if (!shut) o.say(info()); };
+  const info = () => { const u = o.ndi.use(), ok = can() && (!u || !!u.part.join); return { ok: true, can: ok, there: !!u, get: GET[process.platform] || GET.linux, list: [...new Set(found.concat([...run.values()].map((r) => r.name)))].sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1)).map((n) => { const id = inId(n), r = run.get(id); return { id, name: n, here: found.includes(n), st: r ? r.st : "off", still: (last.get(id) || {}).tag || "" }; }) }; };
+  // what is on the network is only listened for while somebody looks at the list
+  function find() { const u = o.ndi.use(); if (!u || !u.part.sources) return; const own = o.ndi.ours(); found = u.part.sources(true).filter((n) => n && !own.has(n.toLowerCase())); clearTimeout(tFind); tFind = setTimeout(() => { try { u.part.sources(false); } catch (e) {} }, 20000); if (tFind.unref) tFind.unref(); }
+
+  function begin(id) {
+    const u = o.ndi.use(); if (!u || !u.part.join || !can()) return null; const r = { id, name: inName(id), st: "look", jpg: null, tag: "", n: 0, no: ++serial, at: 0, t0: Date.now(), seen: Date.now(), waits: new Set(), ears: new Set(), rate: 0, air: null, w: null, t: null }; run.set(id, r); open(r, u); mind(); tell(); return r;
+  }
+  const on = (r) => !shut && run.get(r.id) === r;
+  function open(r, u) {
+    const { Worker } = require("worker_threads"), w = r.w = new Worker("(" + hark.toString() + ")()", { eval: true, workerData: { node: u.node, lib: u.lib, ffmpeg: o.ffmpeg, name: r.name, me: "Lower Thirds Engine" } }); r.air = null;
+    w.on("message", (m) => { if (!on(r) || r.w !== w) return;
+      if (m.jpg) { r.jpg = Buffer.from(m.jpg.buffer, m.jpg.byteOffset, m.jpg.length); r.tag = born + "-" + r.no + "-" + ++r.n; r.at = Date.now(); if (r.st !== "on") { r.st = "on"; last.set(r.id, { jpg: r.jpg, tag: r.tag }); tell(); } flush(r); }
+      else if (m.pcm) hear(r, m); else if (m.err) console.error("[ndi] " + r.name + ": " + m.err); });
+    const fell = (e) => { if (!on(r) || r.w !== w) return; r.w = null; if (e) console.error("[ndi] " + ((e && e.message) || e)); r.t = setTimeout(() => { const v = o.ndi.use(); if (on(r) && v) open(r, v); }, 2000); }; w.on("error", fell); w.on("exit", () => fell());
+  }
+  function end(id) { const r = run.get(id); if (!r) return; run.delete(id); clearTimeout(r.t); keep(r); r.jpg = null; flush(r); r.ears.forEach((e) => { try { e.res.end(); } catch (x) {} }); r.ears.clear(); const w = r.w; r.w = null; if (w) { w.removeAllListeners("exit"); w.removeAllListeners("error"); w.on("error", () => {}); try { w.postMessage({ quit: 1 }); } catch (e) {} const t = setTimeout(() => w.terminate(), 1500); w.once("exit", () => clearTimeout(t)); } tell(); }
+  const keep = (r) => { if (r.jpg) last.set(r.id, { jpg: r.jpg, tag: r.tag }); };
+  function mind() { if (tMind) return; tMind = setInterval(() => { const now = Date.now(); run.forEach((r, id) => {
+      if (!r.waits.size && !r.ears.size && now - r.seen > IDLE) return end(id);      // no screen shows it any more
+      if (r.st === "on" ? now - r.at > DEAD : r.st === "look" && now - r.t0 > FIRST) { keep(r); r.jpg = null; r.st = "lost"; tell(); flush(r); }      // no old picture is left standing; it is back as soon as one comes
+      const a = !!(o.air && o.air(id)); if (a !== r.air && r.w) { r.air = a; r.w.postMessage({ air: a }); } });
+    if (!run.size) { clearInterval(tMind); tMind = null; } }, Math.min(500, IDLE / 4)); if (tMind.unref) tMind.unref(); }
+
+  /* ---- a screen asks for the picture after the one it has ---- */
+  const H = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Access-Control-Expose-Headers": "X-LT-N, X-LT-Rate" };
+  const send = (res, r) => { res.writeHead(200, Object.assign({ "Content-Type": "image/jpeg", "Content-Length": r.jpg.length, "X-LT-N": r.tag }, H)); res.end(r.jpg); }, none = (res, tag) => { res.writeHead(204, Object.assign({ "X-LT-N": tag }, H)); res.end(); };
+  function flush(r) { const l = [...r.waits]; if (!l.length) return; r.waits.clear(); r.seen = Date.now(); l.forEach((q) => { clearTimeout(q.t); if (q.res.destroyed) return; if (r.jpg && q.may()) send(q.res, r); else none(q.res, "x"); }); }
+  function view(req, res, id, after) {
+    const r = run.get(id) || begin(id); if (!r) { res.writeHead(404, H); return res.end(); } r.seen = Date.now(); if (r.jpg && r.tag !== after) return send(res, r); if (!r.jpg && r.st === "lost" && after !== "x") return none(res, "x");
+    const q = { res, may: req.ltMay || (() => true), t: setTimeout(() => { r.waits.delete(q); r.seen = Date.now(); none(res, after); }, HOLD) }; r.waits.add(q); res.on("close", () => { clearTimeout(q.t); if (r.waits.delete(q)) r.seen = Date.now(); }); }
+
+  /* ---- and the console its sound: 16 bits, two channels, for as long as it listens ---- */
+  function listen(req, res, id) { const r = run.get(id) || begin(id); if (!r) { res.writeHead(404, H); return res.end(); } const e = { res, up: false }; r.ears.add(e); r.seen = Date.now(); res.on("close", () => { if (r.ears.delete(e)) r.seen = Date.now(); }); }
+  function hear(r, m) { if (r.rate !== m.rate) { r.rate = m.rate; r.ears.forEach((e) => { if (e.up) e.res.end(); }); } const b = Buffer.from(m.pcm.buffer, m.pcm.byteOffset, m.pcm.byteLength);
+    r.ears.forEach((e) => { if (e.res.destroyed || e.res.writableEnded) return; if (!e.up) { e.up = true; e.res.writeHead(200, Object.assign({ "Content-Type": "application/octet-stream", "X-LT-Rate": String(r.rate) }, H)); } if (e.res.writableLength < 400000) e.res.write(b); }); }
+
+  function handle(req, res, p, q, h) {
+    if (!/^\/ndi\/in(\/|$)/.test(p)) return false; if (!h.allowed(req)) { req.resume(); h.deny(res, "cross-origin use of the inputs"); return true; } h.cors(res, req); const m = /^\/ndi\/in\/([^/]+)(\/still|\/sound)?$/.exec(p);
+    if (req.method === "GET" && p === "/ndi/in") { find(); res.writeHead(200, Object.assign({ "Content-Type": "application/json" }, H)); res.end(JSON.stringify(info())); return true; }
+    if (req.method !== "GET" || !m || !IN_ID.test(m[1]) || inId(inName(m[1])) !== m[1]) { req.resume(); res.writeHead(404, H); res.end(); return true; } const id = m[1];
+    if (m[2] === "/sound") listen(req, res, id); else if (m[2]) { const r = run.get(id), j = (r && r.jpg) || (last.get(id) || {}).jpg; if (!j) { res.writeHead(404, H); res.end(); } else { res.writeHead(200, Object.assign({ "Content-Type": "image/jpeg" }, H)); res.end(j); } }
+    else view(req, res, id, /^[\w-]{1,40}$/.test(q.n) ? String(q.n) : ""); return true;
+  }
+  return { handle, info, close() { if (shut) return; [...run.keys()].forEach(end); shut = true; clearInterval(tMind); clearTimeout(tFind); try { const u = found.length && o.ndi.use(); if (u) u.part.sources(false); } catch (e) {} } };
+}
+module.exports = { createNdi, createNdiIn, findNdi, places, inId, inName };

@@ -26,7 +26,7 @@ const url  = require("url");
 const { pipeline } = require("stream");
 const { createMediaBin, findFfmpeg } = require("./mediabin");
 const { createCast } = require("./cast");
-const { createNdi } = require("./ndi");
+const { createNdi, createNdiIn } = require("./ndi");
 
 /* ----- Bibles for Shows -------------------------------------------------------
    Whole Bibles, one gzipped JSON file each (tools/build-bibles.js makes them). The list,
@@ -834,6 +834,7 @@ function createNet(o) {
     if (get && p === "/media") return typeof u.query.src === "string" && usesMedia(u.query.src) ? own(req, res) : json(res, 403, { ok: false, error: "forbidden" });
     if (!post && /^\/bin\/[0-9a-f]{64}\.[a-z0-9]{2,5}$/.test(p)) return own(req, res);
     if (get && /^\/win\/[a-z0-9]{6,20}$/.test(p) && usesWin(p.slice(5))) { req.ltMay = () => usesWin(p.slice(5)); return own(req, res); }      // it waits for the next picture, and may be off air by then
+    if (get && /^\/ndi\/in\/[A-Za-z0-9_-]{2,400}$/.test(p) && o.usesNdi(p.slice(8))) { req.ltMay = () => o.usesNdi(p.slice(8)); return own(req, res); }
     if (get && /^\/bin\/stream\/[a-z0-9]{4,40}(\/at)?$/i.test(p) && usesWeb(p.split("/")[3])) return own(req, res);      // a video from the web
     if (get && /^\/(looks|overlays)\/[a-z0-9-]+\/[a-z0-9._\/-]+$/i.test(p)) return own(req, res);
     req.resume(); return json(res, 404, { ok: false, error: "not found" });
@@ -1351,7 +1352,7 @@ function createServer(htmlFile, opts) {
   // phones, tablets and Wi-Fi screens: a small server of its own on the network, off until asked for
   const remote = createNet({ file: opts.remoteFile || path.join(path.dirname(bin.dir), "remote.json"), page: path.join(PACK_ROOT, "overlays", "remote", "index.html"),
     host: opts.netHost || process.env.LT_NET_HOST || "", route: (req, res) => route(req, res), readHtml, buildId, port: () => { const a = server.address(); return (a && a.port) || 0; },
-    ping: opts.netPing, name: opts.linkName, program: () => programConfig, show: () => showState, consoles: () => [...sseClients].filter((c) => c._role === "console"),
+    ping: opts.netPing, name: opts.linkName, program: () => programConfig, show: () => showState, usesNdi: (id) => usesNdi(id), consoles: () => [...sseClients].filter((c) => c._role === "console"),
     linked: (m, from, d) => linkPass(m, from, d), linkup: (n) => linkUp(n) });
   // computers in step: the ones let in here (remote) and the one this is joined to (link). Each message goes to all of them once
   const linkSeen = [];
@@ -1372,6 +1373,9 @@ function createServer(htmlFile, opts) {
   // the app's screens as NDI (ndi.js), drawn by the same hidden windows
   const ndi = createNdi({ node: opts.ndiPart, find: opts.ndiFind, view: opts.castView || opts.view, file: opts.ndiFile || path.join(path.dirname(bin.dir), "ndi.json"), port: () => { const a = server.address(); return (a && a.port) || 0; },
     say: (st) => { const t = "data: " + JSON.stringify({ type: "ndi", st }) + "\n\n"; for (const c of sseClients) if (c._role === "console") { try { c.write(t); } catch (e) {} } } });
+  // what others send as NDI, as a live input (input:ndi:<its name>)
+  const ndis = new WeakMap(), usesNdi = (id) => [programConfig, showState].some((x) => { if (!x) return false; let s = ndis.get(x); if (!s) { s = new Set(JSON.stringify(x, (k, v) => (k === "themes" && !x.slide && !x.ann ? null : v)).match(/input:ndi:[A-Za-z0-9_-]{2,400}/g) || []); ndis.set(x, s); } return s.has("input:ndi:" + id); });
+  const ndiIn = createNdiIn(Object.assign({ ndi, ffmpeg: findFfmpeg(opts.ffmpeg), air: usesNdi, say: (st) => { const t = "data: " + JSON.stringify({ type: "ndiin", st }) + "\n\n"; for (const c of sseClients) if (c._role === "console") { try { c.write(t); } catch (e) {} } } }, opts.ndiIn));
   function castPart(req, res, it) {
     const json = (code, obj) => { if (res.writableEnded) return; cors(res, req); res.writeHead(code, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); };
     if (!proxyAllowed(req)) { req.resume(); return deny(res, "cross-origin use of the recorder"); }
@@ -1460,7 +1464,7 @@ function createServer(htmlFile, opts) {
   const OWN_NAME = /^[a-z0-9]{4,32}\.localhost(:\d+)?$/i;
   function ownName(req) {
     const h = (req && req.headers && req.headers.host) || "";
-    return req.method === "GET" && OWN_NAME.test(h) && LOCAL_ORIGIN.test(originOf(req)) && /^\/(events|bin\/[0-9a-f]{64}\.\w+|win\/[a-z0-9]{6,20})(\?|$)/.test(req.url || "");
+    return req.method === "GET" && OWN_NAME.test(h) && LOCAL_ORIGIN.test(originOf(req)) && /^\/(events|bin\/[0-9a-f]{64}\.\w+|win\/[a-z0-9]{6,20}|ndi\/in\/[A-Za-z0-9_-]{2,400}(\/sound)?)(\?|$)/.test(req.url || "");
   }
   function deny(res, why) {
     res.writeHead(403, { "Content-Type": "application/json" });
@@ -1986,6 +1990,7 @@ function createServer(htmlFile, opts) {
     if (gear.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     if (p === "/cast") return castPart(req, res, cast);
     if (p === "/ndi") return castPart(req, res, ndi);
+    if (ndiIn.handle(req, res, p, u.query, { cors, deny, allowed: ownPage })) return;
     if (online.handle(req, res, p, u.query, { cors, deny, allowed: proxyAllowed })) return;
     if (bibles.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     if (planning.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
@@ -2021,8 +2026,8 @@ function createServer(htmlFile, opts) {
   server.on("close", () => bin.close());
   // the network goes first, and at once: it must never outlive the app
   const close = server.close.bind(server);
-  server.close = (cb) => { link.close(); remote.close(); buttons.close(); atem.close(); gear.close(); wins.close(); cast.close(); ndi.close(); return close(cb); };
-  server.remote = remote; server.link = link; server.ndi = ndi; server.cast = Object.assign({}, cast, { pcm: (b) => { ndi.pcm(b); cast.pcm(b); } });      // the console sends its sound once
+  server.close = (cb) => { link.close(); remote.close(); buttons.close(); atem.close(); gear.close(); wins.close(); cast.close(); ndiIn.close(); ndi.close(); return close(cb); };
+  server.remote = remote; server.link = link; server.ndi = ndi; server.ndiIn = ndiIn; server.cast = Object.assign({}, cast, { pcm: (b) => { ndi.pcm(b); cast.pcm(b); } });      // the console sends its sound once
   return server;
 
   function listPacks() {

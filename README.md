@@ -512,6 +512,13 @@ same on every PC, offline too. The OBS output is untouched: every graphic keeps 
   your network, or a video. It goes on a slide or on air like any picture. One that isn't live can be
   kept as a copy in the Media bin. In the **Audio** tab, **From the web…** adds a radio station or a song. A YouTube
   page can't be played this way: open it in a browser and choose **Add a window…**.
+- **NDI video** (**Media**, **Live inputs**, **NDI video…**): cameras, OBS, vMix and other computers on the same network that
+  send NDI are in the list by themselves, with their picture. Click one to put it up, or use it like any other input. NDI's own free
+  software has to be on this computer; if it isn't, the window has a button that opens its download. Use a cable, not Wi-Fi.
+- **The sound of a camera or of NDI**: right-click it, **Play its sound**. For a camera, choose which sound input goes with it; each
+  computer keeps its own. A microphone in the same room as the speakers howls: use a capture card's sound, or a feed from the sound desk.
+- **Green screen**: right-click the input or video, **Input settings…**, **Look**, **Green screen**. **Find it in the picture** takes the
+  color from the picture's edge; the slider says how much of it goes. What is under it shows through. Even light on the cloth matters most.
 - **Watch a folder** (**Media**, **…**): what you save into that folder of this computer comes into the Media bin by itself, and
   a file you change there is changed wherever it is used. **Replace the file…** (right-click a picture or a video) does the same by hand.
 - **Slide / Presentation / Looks / Stage / Props / Timers / Messages / Macros / Actions / Audio** (right): the selected slide's words, group,
@@ -600,6 +607,8 @@ files on the tab (MP3, M4A, WAV, AAC, OGG, FLAC).
 - **Fade out** takes four seconds. **Stop**, the **Audio** button and F1 stop everything at once. F2
   leaves the sound alone.
 - **Comes out of** picks the speakers, HDMI or audio interface. It is remembered on each computer.
+- **While a video is heard**: the music goes on, plays softly, waits and then goes on, or stops. It counts for a video or an input
+  whose sound is on. Each computer has its own choice; until you choose, the music goes on.
 - The sound comes from this computer, not from the OBS page. To have it on the stream, OBS needs to
   pick up this computer's sound (Desktop Audio).
 

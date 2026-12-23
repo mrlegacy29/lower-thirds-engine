@@ -427,6 +427,17 @@ very first setup, on Windows. They are done. Don't follow them.
   The sound's clock matching (`sound()` in `cast.js`) reads between samples with a curve now, not a line: the line dulled high notes.
   Tests: `ndi_test`, `shows_ndi_test`, and the last part of `cast_app_test`. Not tried with the real NDI, nor with OBS or vMix looking.
   Also: a new file in a watched folder is noted as taken before the disk is asked (`watchPost`), as two open windows could both take it.
+- **1.72.0: what comes in.** A whole-app update: `native/ndi.c` can receive too, so `NDI_PART` in `main.js` changed.
+  **NDI in**: `createNdiIn` in `ndi.js` listens for sources only while somebody asks (`/ndi/in`), and joins one only while a picture or its
+  sound is asked for; it lets go a few seconds after the last one. A source is a medium with the address `input:ndi:<its name, encoded>`; it
+  is drawn as a window is (`winLoop`, `/ndi/in/<id>`), with its see-through. It is not kept in `webs`: an older app would drop it there.
+  **The sound of an NDI source or a camera** plays in the console only (outputs are muted): `ndiFeed` and `camFeed`, both through the
+  AudioWorklet `lt-in`. Which sound input goes with a camera is this computer's own (`shUI.camSnd`). The Record window's mix hears both.
+  **Green screen** is an effect like the others (`key`, `keyC`): `mxKey` makes the mask, and what is left of the color round the edge is
+  held down to the stronger of the other two, so yellow and skin stay as they are.
+  **Music while a video is heard**: `shUI.auDk` (nothing, soft, wait, stop), done in `shDkTick`; gaps shorter than 1.5 s don't count.
+  Tests: `ndi_in_test`, `shows_inputs_test`, and `cast_app_test` (a pretend NDI camera with a green screen, in a recording and out again).
+  Not tried with real NDI sources, a real camera's sound, or a real green screen.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same
