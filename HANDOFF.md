@@ -605,6 +605,10 @@ very first setup, on Windows. They are done. Don't follow them.
   windows or NDI change; `shNiWant()` now also listens while this page or the NDI window is open in Builder (it only did in Shows).
   `shWebDlg({stay:true})` adds one without opening the media drawer. A web video shows its host only, never the whole address: a camera's
   can hold a password. Test: the end of `shows_inputs_test`.
+  **NDI sound clicked where it broke off, came back, or left some out to catch up.** GitHub's `cast_app_test` caught it once: a jump of .54 in a
+  clean stretch. `FEED_WK` now fades that step away (`w()`: what was last heard, less what comes next, dying out in about 5 ms). Sound that
+  comes on time is the same to the last sample. `shows_inputs_test` runs the store itself with late pieces; the old code fails it.
+  `node tools/build-ndi.js` builds the pretend NDI on a Mac without a download; without it `cast_app_test` leaves its NDI part out.
 - **`cast_test`, the half second**: it was the one check of sound against pictures with a margin of its own (.08), and tripped in 1.80.0's
   release run on a computer that stood still. It has .15 now, like the others.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
