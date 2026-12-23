@@ -567,7 +567,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     key(W, 'F2'); await sleep(20);
     ok('F2 leaves the background up, and the header still says ON AIR', !T.state().slide && !!T.state().bg && D.getElementById('opAirTxt').textContent === 'ON AIR' && D.getElementById('shPos').textContent === 'Background', D.getElementById('opAirTxt').textContent + ' ' + D.getElementById('shPos').textContent);
     key(W, 'F3'); await sleep(20);
-    ok('...until the background goes too', !T.state().bg && D.getElementById('opAirTxt').textContent === 'STANDBY' && D.getElementById('shPos').textContent === 'Clear', D.getElementById('opAirTxt').textContent + ' ' + D.getElementById('shPos').textContent);
+    ok('...until the background goes too', !T.state().bg && D.getElementById('opAirTxt').textContent === 'STANDBY' && D.getElementById('shPos').textContent === 'Nothing on air', D.getElementById('opAirTxt').textContent + ' ' + D.getElementById('shPos').textContent);
     key(W, 'ArrowRight'); await sleep(20);
     ok('...then the next song, in the order set for that place', T.live().item === 'i5' && T.live().arr === '*' && tiles().length === 5);
     item('i5').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));

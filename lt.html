@@ -189,7 +189,7 @@
   .ops-dot.warn{background:var(--standby);box-shadow:0 0 0 3px rgba(242,181,68,.16)}
   .ops-k{font-size:12px;color:var(--faint);font-weight:600;font-stretch:85%}
   .ops-v{color:var(--muted);overflow:hidden;text-overflow:ellipsis;min-width:0;font-variant-numeric:tabular-nums}
-  .ops-slide{flex:0 1 auto;max-width:360px}
+  .ops-slide{flex:0 1 auto;max-width:360px} .ops-slide.none{display:none}
   /* the ON AIR sign: the one lit thing in the header */
   .ops-air{flex:none;gap:8px;height:30px;padding:0 13px;border-radius:7px;border:1px solid var(--line2);background:var(--field);
     font-size:12.5px;font-weight:750;font-stretch:84%;letter-spacing:.05em;color:var(--faint);transition:background .2s,color .2s}
@@ -551,7 +551,7 @@
   .main{grid-area:main;display:grid;min-height:0;min-width:0;overflow:auto;background:var(--bg);
     grid-template-columns:minmax(0,1.62fr) minmax(260px,1fr);
     grid-template-areas:"tabs tabs" "pv pg" "pv take" "feed outs" "dock dock" "shelf shelf" "msg msg" "alert alert";
-    grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto auto;column-gap:20px;padding:14px 20px 0}
+    grid-template-rows:auto min-content auto auto auto minmax(0,1fr) auto auto;column-gap:20px;padding:14px 20px 0}
   /* the shelf: every saved look as a picture, under the monitors */
   .main>.sh-outs{grid-area:outs;margin:10px -2px 0;align-self:end} .main>.sh-outs .sh-out{flex:1 1 0} #console-root.remote .main>.sh-outs,#console-root.sh-ed .main>.sh-outs{display:none!important}
   /* the standalone link: on its page in Settings (pfObs), never here */
@@ -699,7 +699,7 @@
   .simbtn.on{border-color:var(--accent);color:var(--pvink)}
   .simbtn:disabled{cursor:default}
   .feedrow{gap:6px}
-  .feedrow .samp{margin-left:auto;font-weight:500;color:var(--faint);font-size:12px}
+  .simbtn.smpb{margin-left:auto;min-height:28px;padding:3px 10px;border-color:transparent;background:none;font-weight:550;color:var(--muted)} .simbtn.smpb:hover{color:var(--ink);background:var(--panel2)} .simbtn.smpb::after{content:"\203a";display:inline-block;margin-left:7px;color:var(--faint);transition:transform .12s} .smps .simbtn.smpb::after{transform:rotate(180deg)} .feedrow:not(.smps) .smp{display:none} .smps .simbtn.smp{padding:3px 8px} .smps .simbtn.smpb{padding:3px 6px} .feedrow.smps{gap:6px 4px}
   .simbtn.smp{min-height:28px;padding:3px 10px;background:transparent;font-weight:550;color:var(--muted)}
   .simbtn.smp:hover{color:var(--ink);background:var(--panel2)}
   /* The ProPresenter feed toggle read "Live ProPresenter feed: ON/OFF" in the same grey as
@@ -720,7 +720,7 @@
   .lrhead .lbl{font-size:13.5px;font-weight:650;color:var(--ink)}
   .lrkey{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
   .lrkey i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:8px}
-  .lrkey i:first-child{margin-left:0}
+  .lrkey i:first-child{margin-left:0} .lrhead:not(:hover):not(:focus-within) .lrkey{opacity:0} .lrkey{transition:opacity .15s} @media(hover:none){ .lrhead .lrkey{opacity:1!important} }
   .k-live{background:var(--live)} .k-ready{background:var(--standby)}
   .k-off{border:1.5px solid var(--faint);width:6px!important;height:6px!important}
   .k-new{border:1.5px dashed var(--pv);width:6px!important;height:6px!important}
@@ -1487,6 +1487,7 @@
   .sh-nx .nh{display:block;font-size:12px;font-weight:650;color:var(--standby);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sh-nx .nt{font-size:12.5px;line-height:1.35;white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:2px}
   .sh-nx .ns{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .shows:not(.pv) .sh-right.sm .sh-next{margin-top:8px} .shows:not(.pv) .sh-right.sm .sh-nx{grid-template-columns:62px minmax(0,1fr);gap:9px;padding:4px;border-radius:8px} .shows:not(.pv) .sh-right.sm .sh-nx .sh-tin{transform:scale(calc(62/1920))!important} .shows:not(.pv) .sh-right.sm .sh-nx .nw{display:flex;align-items:baseline;gap:8px} .shows:not(.pv) .sh-right.sm .sh-nx .nh{flex:none;max-width:45%} .shows:not(.pv) .sh-right.sm .sh-nx .nt{display:block;margin:0;white-space:nowrap;text-overflow:ellipsis;min-width:0} .shows:not(.pv) .sh-right.sm .sh-nx .ns{display:none}
   .sh-next.none{padding:9px 11px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sh-insp{padding:0 12px 22px;margin-top:10px;border-top:1px solid var(--seam)}
   .sh-insp > .seg button{flex:1 1 auto;min-width:0;padding-left:4px;padding-right:4px;font-size:12px;white-space:nowrap}
@@ -1894,7 +1895,7 @@
            render literally as "Connecting\u2026". Use the real characters/entities. -->
       <div class="ops-cell ops-air" id="opAir" title="Lit while a slide, or a background from Shows, is on air in OBS"><span class="ops-airdot"></span><span id="opAirTxt">STANDBY</span></div>
       <div class="ops-cell ops-conn" id="opConn" role="button" tabindex="0"><span class="ops-dot" id="opConnDot"></span><span id="opConnTxt">Connecting&hellip;</span></div>
-      <div class="ops-cell ops-slide"><span class="ops-k">Slide</span><span class="ops-v" id="opSlideTxt">&mdash;</span></div>
+      <div class="ops-cell ops-slide none"><span class="ops-k">Slide</span><span class="ops-v" id="opSlideTxt">&mdash;</span></div>
       <div class="ops-cell ops-cloud" id="opCloud" style="display:none"><span class="ops-dot" id="opCloudDot"></span><span id="opCloudTxt"></span></div>
     </div>
     <div class="hpills">
@@ -1920,7 +1921,7 @@
             <button class="mt-btn" id="btnUndo" type="button" aria-label="Undo" disabled><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5L3 8.5l4 4"/><path d="M3 8.5h8.5a4.5 4.5 0 0 1 0 9H9"/></svg></button>
             <button class="mt-btn" id="btnRedo" type="button" aria-label="Redo" disabled><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4.5l4 4-4 4"/><path d="M17 8.5H8.5a4.5 4.5 0 0 0 0 9H11"/></svg></button>
           </span></div>
-        <div class="monitor" id="pvMon"><div class="bg"></div><div class="pstage"><div class="scaler" id="pv-scaler"></div></div><div class="pvempty"><span class="off"><b>Nothing to show yet</b><span>Press Verse 1 or Name below for a sample, or wait for a live slide.</span></span><span class="no"><b>No layers yet</b><span>Add a layer on the left, or start from one of your looks below.</span></span></div>
+        <div class="monitor" id="pvMon"><div class="bg"></div><div class="pstage"><div class="scaler" id="pv-scaler"></div></div><div class="pvempty"><span class="off"><b>Nothing to show yet</b><span>Press Samples below for a sample, or wait for a live slide.</span></span><span class="no"><b>No layers yet</b><span>Add a layer on the left, or start from one of your looks below.</span></span></div>
           <svg class="safe" id="pvSafe" viewBox="0 0 1920 1080" preserveAspectRatio="none">
             <rect x="96" y="54" width="1728" height="972" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-dasharray="10 8"/>
             <rect x="192" y="108" width="1536" height="864" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="2" stroke-dasharray="6 8"/>
@@ -1944,7 +1945,7 @@
     </div>
     <div class="simrow feedrow">
       <button class="simbtn feedoff" id="simLive">&#9675; ProPresenter feed: OFF</button>
-      <span class="lbl samp" title="Try the look in Preview without ProPresenter">Samples</span>
+      <button class="simbtn smpb" id="simMore" type="button" aria-expanded="false" title="Sample words, to try the look in Preview without ProPresenter">Samples</button>
       <button class="simbtn smp" id="simV1" title="A sample verse in Preview">Verse 1</button>
       <button class="simbtn smp" id="simV2" title="Another sample verse in Preview">Verse 2</button>
       <button class="simbtn smp" id="simName" title="A sample name in the Name layer">Name</button>
@@ -12532,6 +12533,7 @@ if(!isOutput){
     air.classList.toggle("live",on); if(at) at.textContent=on?"ON AIR":"STANDBY"; shPaintClr(); }
 
   // sample buttons only drive the PREVIEW main scripture (for styling) — they do NOT log
+  $("simMore").onclick=()=>{ const on=$("simMore").parentNode.classList.toggle("smps"); $("simMore").setAttribute("aria-expanded",String(on)); };
   $("simV1").onclick=()=>{ liveMode&&toggleLive(false); pvStage.setLive(SAMPLE1); setTally(pvMonTally,true); };
   $("simV2").onclick=()=>{ liveMode&&toggleLive(false); pvStage.setLive(SAMPLE2); setTally(pvMonTally,true); };
   $("simName").onclick=()=>{
@@ -12553,7 +12555,7 @@ if(!isOutput){
     // latched ON, read "Live ProPresenter feed: ON", and nothing ever arrived. Worse in
     // Shows, which has no host field to fix it with. Refuse and say why.
     if(v && !(preview&&preview.conn&&preview.conn.host)){
-      flash($("simLive"),"Set the ProPresenter IP in Builder first"); return; }
+      flash($("simLive"),"Set ProPresenter up first"); if(!quiet) pfOpen("pp"); return; }
     liveMode=v;
     pvStage.setExample(v);
     // Turning the feed on hands Preview the slide that is live NOW: waiting for the next slide
@@ -12717,7 +12719,7 @@ if(!isOutput){
     $("stSlide")&&($("stSlide").textContent=text?(text.length>42?text.slice(0,42)+"\u2026":text):"(clear)");
     $("stLayer")&&($("stLayer").textContent=active===null?"n/a (text mode) \u2014 checking again":active?"slide ON":"slide CLEAR");
     const on=(active===null)?!!text:!!active;
-    $("opSlideTxt")&&($("opSlideTxt").textContent=text?(text.length>34?text.slice(0,34)+"\u2026":text):"(clear)");
+    { const o=$("opSlideTxt"); if(o){ o.textContent=text?(text.length>34?text.slice(0,34)+"\u2026":text):"(clear)"; o.parentNode.classList.remove("none"); } }
     _slideOnAir=on; paintAir();
   }
   /* ---- ProPresenter label / group library (fills the per-element binding dropdown) ----
@@ -21065,15 +21067,17 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       el("div",{class:"sh-bin",id:"shBin"}));
     shRenderTop(); shRenderClr(); shLayout(); shRenderBin();
     $("shLib").append(v("r","Drag to make this column wider or narrower; double-click puts it back","wl",200,480,1));
-    if(typeof ResizeObserver==="function") try{ new ResizeObserver(()=>shFit()).observe($("shGrid")); new ResizeObserver(()=>shLooksFit()).observe($("shInsp")); }catch(e){}
+    if(typeof ResizeObserver==="function") try{ new ResizeObserver(()=>shFit()).observe($("shGrid")); new ResizeObserver(()=>shPgSm()).observe(shRoot.querySelector(".sh-right")); new ResizeObserver(()=>shLooksFit()).observe($("shInsp")); }catch(e){}
   }
   // the widths and the split the operator chose; nothing chosen: the stylesheet's own
   function shLayout(){ [["--shl",shUI.wl],["--shr",shUI.wr]].forEach(([k,v])=>{ if(v>0) shRoot.style.setProperty(k,v+"px"); else shRoot.style.removeProperty(k); });
     const t=+shUI.ht; if(t>0) shRoot.style.setProperty("--sht",(Math.max(.15,Math.min(.8,t))*100)+"%"); else shRoot.style.removeProperty("--sht");
     const h=+shUI.hb; if(h>0) shRoot.style.setProperty("--shb",h+"px"); else shRoot.style.removeProperty("--shb"); shPgSm(); }
-  // Program small, beside the clear buttons: more room for the tabs below it
-  function shPgSm(){ const r=shRoot.querySelector(".sh-right"), t=$("pgTitle"); if(!r||!t) return; const on=!!shUI.pgsm; r.classList.toggle("sm",on); let b=$("shPgSm");
-    if(!b) b=el("button",{type:"button",class:"sh-ib ghost",id:"shPgSm",onclick:()=>{ shUI.pgsm=!shUI.pgsm; shSaveUI(); shPgSm(); shScaleMons(); }}); if(t.lastChild!==b) t.append(b);
+  // Program small, beside the clear buttons: more room for the tabs below it. By itself where the column is low
+  // (the media drawer is open, a small display), until the arrow beside its name says otherwise
+  function shPgIs(){ if(typeof shUI.pgsm==="boolean") return shUI.pgsm; const r=shRoot&&shRoot.querySelector(".sh-right"), h=r?r.clientHeight:0; return h>0&&h<680; }
+  function shPgSm(){ const r=shRoot.querySelector(".sh-right"), t=$("pgTitle"); if(!r||!t) return; const on=shPgIs(); r.classList.toggle("sm",on); let b=$("shPgSm");
+    if(!b) b=el("button",{type:"button",class:"sh-ib ghost",id:"shPgSm",onclick:()=>{ shUI.pgsm=!shPgIs(); shSaveUI(); shPgSm(); shScaleMons(); }}); if(t.lastChild!==b) t.append(b);
     if(b.dataset.on!==String(on)){ b.dataset.on=String(on); b.innerHTML=shSvg(on?"down":"up"); b.setAttribute("aria-pressed",String(on)); b.title=on?"Make Program large again":"Make Program small: more room for the tabs below"; b.setAttribute("aria-label",b.title); } }
   // an editor that has just been opened comes to the top of its tab
   function shSeeEd(){ const b=$("shInsp"), h=b&&[...b.querySelectorAll("h4.sh-h")].find(x=>/^Edit /.test(x.textContent)), s=b&&b.querySelector(".seg"); if(h&&s) b.scrollTop+=Math.round(h.getBoundingClientRect().top-s.getBoundingClientRect().bottom); }
@@ -22880,7 +22884,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function shPaintRun(){
     const pos=$("shPos"), L=shLive;
     if(pos){ const p=shPres(L.pres), up=showsOwnsAir()&&!!L.slide, a=shMux.src()==="pp"?shMux.lastPP():null, n=p?showSeq(p,L.arr).length:0;
-      const t=up?(!p?"On air":L.gap?"Deleted slide":(L.idx+1)+" of "+n):(a&&a[0]&&a[1]!==false?"ProPresenter":L.pend?"Ready":showsBgOnAir()?"Background":"Clear");
+      const t=up?(!p?"On air":L.gap?"Deleted slide":(L.idx+1)+" of "+n):(a&&a[0]&&a[1]!==false?"ProPresenter":L.pend?"Ready":showsBgOnAir()?"Background":"Nothing on air");
       pos.textContent=t; pos.classList.toggle("live",up);
       pos.title=up?(p?"On air: "+p.name+(L.gap?". The slide has been deleted here; it stays up until the next one.":", slide "+(L.idx+1)+" of "+n):"On air"):(t==="ProPresenter"?"ProPresenter's slide is on air":L.pend?"A slide is waiting on Preview: Take sends it":t==="Background"?"Only the background is on air":"No slide is on air"); }
     shTmPaint();
@@ -26351,7 +26355,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
       it("scr.conf","Configure Screens\u2026",()=>shScreensDialog(),{key:M+"Alt+1"}),it("scr.lay","Stage Layouts",()=>barTab("stage"),{off:ed}),it("scr.pat","Test Patterns\u2026",()=>shPatDialog()),it("scr.pics","Live Pictures Under Program",()=>{ shUI.outPics=shUI.outPics===false; shSaveUI(); shOutsPaint(); },{on:shUI.outPics!==false,over:true}),"-",it("scr.rec","Record and Stream\u2026",()=>shCaDialog(),{off:!SERVED})];
     const v=barRead(), slides=[["grid","Pictures"],["easy","Words in a List"],["table","A Table"]];
     const view=[it("view.builder","Builder",()=>setView("builder"),{on:!S,radio:true,off:ed}),it("view.shows","Shows",()=>setView("shows"),{on:S,radio:true}),"-",sub("view.slides","Slides As",slides.map(([k,t])=>it("view.slides."+k,t,sh(()=>{ shUI.view=k; shSaveUI(); shRenderRun(); shRenderGrid(); shScrollTo(shUI.at); }),{on:S&&shUI.view===k,radio:true,off:ed})),ed),
-      sub("view.tab","Tab at the Right",barL("tabs").map(x=>it("view.tab."+x.id,x.name,()=>barTab(x.id),{on:S&&shUI.insp===x.id,radio:true,off:ed})),ed),"-",it("view.bin","Media Drawer",sh(()=>shBinToggle(S?null:true)),{on:S&&shBinOpen(),off:!SERVED||ed}),it("view.bible","Bible",sh(()=>shBibToggle(S?null:true)),{on:S&&!!shUI.bib.on,off:!SERVED||ed}),it("view.small","Small Program",()=>{ const b=$("shPgSm"); if(b) b.click(); },{on:!!shUI.pgsm,off:!S||ed||!!shUI.clickPv}),it("view.cal","Calendar\u2026",()=>shCalDialog()),it("view.net","Remote\u2026",()=>shNetDialog(),{off:!SERVED}),"-",
+      sub("view.tab","Tab at the Right",barL("tabs").map(x=>it("view.tab."+x.id,x.name,()=>barTab(x.id),{on:S&&shUI.insp===x.id,radio:true,off:ed})),ed),"-",it("view.bin","Media Drawer",sh(()=>shBinToggle(S?null:true)),{on:S&&shBinOpen(),off:!SERVED||ed}),it("view.bible","Bible",sh(()=>shBibToggle(S?null:true)),{on:S&&!!shUI.bib.on,off:!SERVED||ed}),it("view.small","Small Program",()=>{ const b=$("shPgSm"); if(b) b.click(); },{on:shPgIs(),off:!S||ed||!!shUI.clickPv}),it("view.cal","Calendar\u2026",()=>shCalDialog()),it("view.net","Remote\u2026",()=>shNetDialog(),{off:!SERVED}),"-",
       it("view.names","Names Under the Icons",()=>{ v.names=!v.names; barSave(); },{on:v.names,over:true}),it("view.bar","Customize Toolbar\u2026",()=>pfOpen("bar"),{over:true}),"-",{role:"resetZoom"},{role:"zoomIn"},{role:"zoomOut"},"-",{role:"togglefullscreen"}];
     const win=[it("win.all","All Screens in a Window",()=>shScrWindow(),{off:!SERVED}),it("win.bin","Media Bin\u2026",()=>openMediaBin(),{off:!SERVED})];
     const help=[it("help.obs","How to Set Up OBS",()=>{ pfOpen("obs"); pfFind("How to add it to OBS"); },{over:true}),it("help.pp","How to Connect ProPresenter",()=>pfOpen("pp"),{over:true}),sub("help.fix","Troubleshooting",[{role:"reload"},{role:"forceReload"},{role:"toggleDevTools"}])];
