@@ -24,7 +24,8 @@ const path = require("path");
 const os   = require("os");
 const url  = require("url");
 const { pipeline } = require("stream");
-const { createMediaBin } = require("./mediabin");
+const { createMediaBin, findFfmpeg } = require("./mediabin");
+const { createCast } = require("./cast");
 
 /* ----- Bibles for Shows -------------------------------------------------------
    Whole Bibles, one gzipped JSON file each (tools/build-bibles.js makes them). The list,
@@ -1364,6 +1365,16 @@ function createServer(htmlFile, opts) {
     look: opts.winLook, idle: opts.winIdle, hold: opts.winHold, first: opts.winFirst, dead: opts.winDead, still: opts.winStill });
   const gear = createGear({ ports: opts.gearPorts, wait: opts.gearWait, silent: opts.gearSilent, earHost: opts.gearEar, host: () => remote.host() });
   const atem = createAtem({ file: opts.atemFile || path.join(path.dirname(bin.dir), "atem.json"), port: opts.atemPort, silent: opts.atemSilent, again: opts.atemAgain, first: opts.atemFirst, host: () => remote.host(), consoles: () => [...sseClients].filter((c) => c._role === "console") });
+  // recording to a file and sending live (cast.js). The hidden window that draws the screen is the app's own (capture.js, here as opts.view)
+  const cast = createCast({ ffmpeg: findFfmpeg(opts.ffmpeg), file: opts.castFile || path.join(path.dirname(bin.dir), "cast.json"), view: opts.castView || opts.view, dir: opts.castDir, port: () => { const a = server.address(); return (a && a.port) || 0; },
+    say: (st) => { const t = "data: " + JSON.stringify({ type: "cast", st }) + "\n\n"; for (const c of sseClients) if (c._role === "console") { try { c.write(t); } catch (e) {} } } });
+  function castPart(req, res) {
+    const json = (code, obj) => { if (res.writableEnded) return; cors(res, req); res.writeHead(code, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); };
+    if (!proxyAllowed(req)) { req.resume(); return deny(res, "cross-origin use of the recorder"); }
+    if (req.method === "GET") return json(200, cast.info()); if (req.method !== "POST") return json(405, { ok: false, error: "no such thing" });
+    const parts = []; let n = 0; req.on("data", (c) => { n += c.length; if (n <= 8e6) parts.push(c); });
+    req.on("end", () => { let q = null; try { q = n > 8e6 ? null : JSON.parse(Buffer.concat(parts).toString("utf8")); } catch (e) {} if (!q || typeof q !== "object") return json(400, { ok: false, error: "bad json" }); cast.control(q).then((r) => json(200, r)); });
+  }
   const online = createOnline({ file: opts.bibleKeysFile || path.join(path.dirname(bin.dir), "bible-keys.json"), esvUrl: opts.esvUrl, apiUrl: opts.apiBibleUrl, fumsUrl: opts.fumsUrl, quiet: opts.bibleQuiet, whole: opts.bibleWhole, taken: () => bibles.list().map((b) => b.id) });
   const bibles = createBibles({ packRoot: PACK_ROOT, dir: opts.biblesDir || path.join(path.dirname(bin.dir), "bibles"), url: opts.biblesUrl, more: () => online.list() });
 
@@ -1645,7 +1656,7 @@ function createServer(htmlFile, opts) {
       // opened with Open, or for the SDI renderer. "other" is an output page that didn't
       // say: one loaded before this version (OBS keeps its page across an app update until
       // the source is refreshed) or a third-party consumer.
-      let outputs = 0;
+      let outputs = 0, casts = 0;
       // obsOld / old: outputs on a page from another build. "Reported" ones (their page says
       // which build it came from, POST /presence) reload when told to (POST /reload-outputs);
       // a page from before that says nothing, and after STALE_MS with no word it counts as
@@ -1654,6 +1665,7 @@ function createServer(htmlFile, opts) {
       const cur = buildId(), now = Date.now();
       for (const c of sseClients) {
         if (c._role !== "output") continue;
+        if (c._via === "cast" || c._via === "still") { casts++; continue; }      // the hidden window that records: nobody looks at it
         outputs++;
         if (c._via) {
           const isObs = c._via === "obs";
@@ -1675,7 +1687,7 @@ function createServer(htmlFile, opts) {
         clients: outputs,                 // what the OBS lamp reads
         kinds,
         totalClients: sseClients.size,
-        consoles: sseClients.size - outputs,
+        consoles: sseClients.size - outputs - casts,
         hasProgram: !!programConfig,
         build: cur,
         uptime: Math.round(process.uptime()),
@@ -1752,14 +1764,14 @@ function createServer(htmlFile, opts) {
       // from before this version. Like the role, a hint for the lamp and nothing else.
       // sid ties a later /presence report to this connection.
       const via = typeof u.query.via === "string" ? u.query.via : "";
-      res._via = /^(obs|sdi|display|net|browser)$/.test(via) ? via : (via ? "browser" : "");
+      res._via = /^(obs|sdi|display|net|cast|still|browser)$/.test(via) ? via : (via ? "browser" : "");
       res._sid = typeof u.query.sid === "string" && SID_RE.test(u.query.sid) ? u.query.sid : "";
       res._live = null;                    // unknown until OBS reports a change
       res._build = "";                     // which build its page came from, once it says (POST /presence)
       res._t0 = Date.now();
       sseClients.add(res);
       if (res._role === "console") res.write("data: " + JSON.stringify({ type: "netinfo", first: true, info: remote.info() }) + "\n\ndata: " + JSON.stringify({ type: "linkinfo", first: true, info: link.info() }) + "\n\n");
-      if (res._role === "console") { atem.wake(); res.write("data: " + JSON.stringify({ type: "wins", s: wins.info() }) + "\n\n"); res.write("data: " + JSON.stringify({ type: "atem", s: atem.info() }) + "\n\n"); }
+      if (res._role === "console") { res.write("data: " + JSON.stringify({ type: "cast", st: cast.info() }) + "\n\n"); atem.wake(); res.write("data: " + JSON.stringify({ type: "wins", s: wins.info() }) + "\n\n"); res.write("data: " + JSON.stringify({ type: "atem", s: atem.info() }) + "\n\n"); }
       const ka = setInterval(() => { try { res.write(": ping\n\n"); } catch (e) {} }, 25000);
       req.on("close", () => { clearInterval(ka); sseClients.delete(res); if (res._role === "console") remote.left(res); });
       return;
@@ -1968,6 +1980,7 @@ function createServer(htmlFile, opts) {
     if (bin.handle(req, res, u, { cors, deny, read: own ? () => true : proxyAllowed, write: proxyAllowed })) return;
     if (atem.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     if (gear.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
+    if (p === "/cast") return castPart(req, res);
     if (online.handle(req, res, p, u.query, { cors, deny, allowed: proxyAllowed })) return;
     if (bibles.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     if (planning.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
@@ -2003,8 +2016,8 @@ function createServer(htmlFile, opts) {
   server.on("close", () => bin.close());
   // the network goes first, and at once: it must never outlive the app
   const close = server.close.bind(server);
-  server.close = (cb) => { link.close(); remote.close(); buttons.close(); atem.close(); gear.close(); wins.close(); return close(cb); };
-  server.remote = remote; server.link = link;
+  server.close = (cb) => { link.close(); remote.close(); buttons.close(); atem.close(); gear.close(); wins.close(); cast.close(); return close(cb); };
+  server.remote = remote; server.link = link; server.cast = cast;
   return server;
 
   function listPacks() {
@@ -2072,7 +2085,7 @@ function start(opts) {
   opts = opts || {};
   const port = opts.port || (process.env.PORT ? parseInt(process.env.PORT) : 7777);
   const htmlFile = opts.htmlFile || defaultHtmlFile();
-  const server = createServer(htmlFile, { mediaDir: opts.mediaDir, ffmpeg: opts.ffmpeg, netHost: opts.netHost, desk: opts.desk });
+  const server = createServer(htmlFile, { mediaDir: opts.mediaDir, ffmpeg: opts.ffmpeg, netHost: opts.netHost, desk: opts.desk, view: opts.view, castDir: opts.castDir });
   // Bind to loopback only. OBS reads http://localhost:7777/output on the SAME PC,
   // so this keeps the open /pp proxy and writable /config off the church LAN.
   server.listen(port, "127.0.0.1", () => {

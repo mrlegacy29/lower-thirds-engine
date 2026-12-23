@@ -158,7 +158,7 @@ const kit = (W, D) => { const k = { $: (id) => D.getElementById(id), click: (n) 
   const kept = T.doc(); W.close();
 
   // an older version of the app, which knows neither
-  const less = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('older version: ' + a.slice(0, 40)); return s.replace(a, () => b); }, OLD = less(less(html, 'stm|stl|gear|lx)$/', 'stm|stl|gear)$/'), 'const SH_GEARS={desk:[', 'const SH_GEARS={deskx:[').replace('if(k==="desk"){ const p=', 'if(k==="deskx"){ const p=');
+  const less = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('older version: ' + a.slice(0, 40)); return s.replace(a, () => b); }, OLD = less(less(html, 'stm|stl|gear|lx|cast)$/', 'stm|stl|gear|cast)$/'), 'const SH_GEARS={desk:[', 'const SH_GEARS={deskx:[').replace('if(k==="desk"){ const p=', 'if(k==="deskx"){ const p=');
   const o = boot(SEED(kept), OLD); await until(() => o.W.ltShows && o.D.querySelector('.sh-tile')); await sleep(100); const od = o.W.ltShows.doc(); ok('An older version keeps the console and the cues', J(od.gear) === J(kept.gear) && J(od.pres[0].groups[0].slides.map(s => s.acts)) === J(kept.pres[0].groups[0].slides.map(s => s.acts)), [od.gear, od.pres[0].groups[0].slides.map(s => s.acts)]);
   o.W.ltShows.go('pa', 1); await sleep(60); ok('And its slides go up', o.W.ltShows.live().slide === 's1' && !errors.length, errors); o.W.close();
   console.log('\nSHOWS LIGHTING RESULT  pass=' + pass + '  fail=' + fail); process.exit(fail ? 1 : 0);

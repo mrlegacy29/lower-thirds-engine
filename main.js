@@ -31,6 +31,12 @@ try { displays = require("./displays"); } catch (e) { displays = null; }
 // Windows of other programs as a live input: a call, a mirrored phone (see wins.js)
 let wins = null, winsApi = null;
 try { wins = require("./wins"); } catch (e) { wins = null; }
+// One of the app's screens in a window nobody sees, for recording and streaming (capture.js, used by cast.js)
+let capture = null, captureApi = null;
+try { capture = require("./capture"); } catch (e) { capture = null; }
+// The right-click menu of text boxes, with spelling suggestions
+let textMenu = null;
+try { textMenu = require("./textmenu"); } catch (e) { textMenu = null; }
 
 // electron-updater / electron-log are optional at dev-time; guard so `npm start`
 // works even before a publish target is configured.
@@ -114,8 +120,9 @@ function boot() {
 
   // 1) start the relay in-process (quiet — no console banner inside the app)
   try { winsApi = wins ? wins.install(require("electron"), { port: PORT }) : null; } catch (e) { winsApi = null; }
+  try { captureApi = capture ? capture.install(require("electron"), { port: PORT, parent: () => (win && !win.isDestroyed() ? win : null) }) : null; } catch (e) { captureApi = null; }
   try {
-    relayServer = relay.start({ port: PORT, htmlFile, quiet: true,
+    relayServer = relay.start({ port: PORT, htmlFile, quiet: true, view: captureApi,
                                // the Media bin's files live with the app's other user data
                                mediaDir: path.join(app.getPath("userData"), "media-bin"),
                                ffmpeg: bundledFfmpeg(), desk: winsApi });
@@ -189,8 +196,27 @@ function createWindow() {
     if (/^https?:\/\//i.test(url)) { Promise.resolve(shell.openExternal(url)).catch(() => {}); return { action: "deny" }; }
     return { action: "allow" };
   });
+  try { if (textMenu) textMenu.install(require("electron"), win); } catch (e) {}
+  // it is recording or live: closing asks first (the sound comes from this window, so without it there is none)
+  win.on("close", (e) => { if (!casting()) return; e.preventDefault(); if (mayEnd()) endCast(() => { if (win && !win.isDestroyed()) win.close(); }); });
   win.on("closed", () => { win = null; if (displaysApi) { try { displaysApi.closeAll(); } catch (e) {} } });
 }
+
+/* ----- recording and live (cast.js, in the relay) -----
+   Nothing ends one without a question, and a recording is always finished properly first. */
+let castOver = false;      // it was asked to end and didn't in time: then the app closes all the same
+function casting() { try { return !castOver && !!(relayServer && relayServer.cast && relayServer.cast.busy()); } catch (e) { return false; } }
+function mayEnd() {
+  try { return dialog.showMessageBoxSync(win && !win.isDestroyed() ? win : undefined, { type: "question", message: "It is still recording or live.", detail: "Closing the app ends it. What was recorded until now is kept.", buttons: ["Keep it open", "End it and close"], defaultId: 0, cancelId: 0, noLink: true }) === 1; } catch (e) { return true; }
+}
+let castEnding = false;
+function endCast(then) {
+  if (castEnding) return; castEnding = true;
+  const c = relayServer.cast, all = Promise.all([c.control({ do: "live", on: false }), c.control({ do: "rec", on: false })]);
+  Promise.race([all, new Promise((r) => setTimeout(r, 12000))]).catch(() => {}).then(() => { castEnding = false; if (casting()) castOver = true; then(); });
+}
+// what the console plays, and its sound input, for the recording
+ipcMain.on("cast:sound", (_e, b) => { try { if (relayServer && relayServer.cast) relayServer.cast.pcm(b); } catch (e) {} });
 
 /* The first start on a new hot version is a trial: it becomes "the version that works"
    only once the console has really come up (its Clear All and header exist). If that
@@ -355,7 +381,8 @@ ipcMain.on("updater:check", () => {
 // window and its progress bar — the thing that made every update feel like a reinstall
 // ("Install: isSilent: false" in the updater log). isSilent=true applies it in place;
 // isForceRunAfter=true relaunches the app afterwards, so the whole update is a restart.
-ipcMain.on("updater:install", () => {
+ipcMain.on("updater:install", function install() {
+  if (casting()) { if (mayEnd()) endCast(install); return; }
   // A hot update is already on disk and checked: restarting is the whole update.
   if (updateState && updateState.hot) { app.relaunch(); app.quit(); return; }
   if (IS_MAC) { macInstall(); return; }
@@ -598,9 +625,11 @@ function buildMenu() {
 // re-activating reopens a window pointed at a live server (not a dead port).
 // Release the DeckLink before the relay: the card is an exclusive resource, and
 // leaving it open would block the next launch (or ProPresenter) from claiming it.
-app.on("before-quit", () => {
+app.on("before-quit", (e) => {
+  if (casting()) { e.preventDefault(); if (mayEnd()) endCast(() => app.quit()); return; }
   try { if (sdi) sdi.stop(); } catch (e) {}
   try { if (winsApi) winsApi.closeAll(); } catch (e) {}
+  try { if (captureApi) captureApi.closeAll(); } catch (e) {}
   try { if (relayServer) relayServer.close(); } catch (e) {} relayServer = null;
 });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });

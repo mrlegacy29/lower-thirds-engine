@@ -144,7 +144,9 @@ function startRenderer(url, mode) {
     width: mode.w, height: mode.h,
     show: false, frame: false, transparent: true, backgroundColor: "#00000000",
     webPreferences: {
-      offscreen: true,           // -> 'paint' events with a CPU-readable bitmap
+      // -> 'paint' events with a CPU-readable bitmap. A scale of 1, said out loud: on a PC whose
+      // monitor is set to 125% or 150% the picture must still be exactly the size of the SDI signal
+      offscreen: { deviceScaleFactor: 1 },
       contextIsolation: true,
       nodeIntegration: false,
       backgroundThrottling: false, // never slow down because the window is hidden

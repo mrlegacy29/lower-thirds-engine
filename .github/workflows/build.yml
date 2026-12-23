@@ -40,6 +40,10 @@ jobs:
       - name: Fetch ffmpeg
         run: node tools/fetch-ffmpeg.js win
 
+      # the recording test runs the real app parts in Electron; it is fetched on first use, so here and not inside a test
+      - name: Fetch Electron
+        run: node -e "require('electron')"
+
       - name: Run tests
         run: npm test
         env:
@@ -118,6 +122,13 @@ jobs:
 
       - name: ProPresenter suite, with the Mac ffmpeg that ships
         run: node test/propresenter_export_test.js
+        env:
+          LT_REQUIRE_FFMPEG: "1"
+
+      - name: Recording and streaming suites, with the Mac ffmpeg that ships
+        run: |
+          node test/cast_test.js
+          node test/cast_app_test.js
         env:
           LT_REQUIRE_FFMPEG: "1"
 

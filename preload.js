@@ -60,6 +60,8 @@ contextBridge.exposeInMainWorld("ltDesktop", {
     test:    (seconds) => ipcRenderer.invoke("sdi:test", seconds),
     onStatus:(cb) => ipcRenderer.on("sdi:status", (_e, s) => { try { cb(s); } catch (e) {} }),
   },
+  // Recording and streaming (cast.js): what the console plays, 48 kHz, two channels, 16 bits
+  cast: { sound: (b) => ipcRenderer.send("cast:sound", b) },
   // Shows' display screens (displays.js): the monitors, and a full-screen window per screen
   displays: {
     list:    () => ipcRenderer.invoke("displays:list"),

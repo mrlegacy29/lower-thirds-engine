@@ -51,7 +51,7 @@ function craft(version, entries, { hashes, docVersion } = {}) {
   if (!hashes) entries.forEach(e => { files[e.path] = sha(Buffer.from(e.data)); });
   return { manifest: { format: 1, version, shell: 's', bundle: { name: hu.bundleName(version), size: bundle.length, sha256: sha(bundle) }, files }, bundle };
 }
-const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', data: 'module.exports={}' }, { path: 'mediabin.js', data: '' }];
+const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', data: 'module.exports={}' }, { path: 'mediabin.js', data: '' }, { path: 'cast.js', data: '' }];
 
 (async () => {
   /* ---------- 1) the shell id: what decides "hot" versus "install" ---------- */
@@ -86,8 +86,8 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
      hu.SHELL_FILES.concat(hu.HOT_FILES).every(f => require('../package.json').build.files.includes(f)));
 
   /* ---------- 2) what may be in a bundle ---------- */
-  const good = ['lt.html', 'relay.js', 'mediabin.js', 'looks/christmas/a.json', 'overlays/christmas/frame.html', 'overlays/christmas/thumbs/x.jpg'];
-  const bad = ['main.js', 'preload.js', 'package.json', '../lt.html', 'looks/../main.js', '/etc/passwd', 'looks//a.json',
+  const good = ['lt.html', 'relay.js', 'mediabin.js', 'cast.js', 'looks/christmas/a.json', 'overlays/christmas/frame.html', 'overlays/christmas/thumbs/x.jpg'];
+  const bad = ['main.js', 'preload.js', 'capture.js', 'textmenu.js', 'package.json', '../lt.html', 'looks/../main.js', '/etc/passwd', 'looks//a.json',
                'looks/christmas/plates/x.svg', 'node_modules/x.js', 'looks\\a.json', 'C:/x', 'looks/./a.json', '', null, 'x'.repeat(201)];
   ok('hotPathOk: the app\'s own files and packs', good.every(hu.hotPathOk));
   ok('hotPathOk: nothing of the shell, nothing outside, no ".." (' + bad.length + ' refused)', !bad.some(hu.hotPathOk));
@@ -97,7 +97,7 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
   const built = hu.buildBundle({ root: ROOT, version: '1.18.0', electron: ELECTRON });
   const names = Object.keys(built.manifest.files);
   ok('bundle: carries lt.html, the relay, the bin store, the looks and the OBS scenes (' + names.length + ' files)',
-     ['lt.html', 'relay.js', 'mediabin.js'].every(f => names.includes(f)) &&
+     ['lt.html', 'relay.js', 'mediabin.js', 'cast.js'].every(f => names.includes(f)) &&
      names.some(f => /^looks\/christmas\/.+\.json$/.test(f)) && names.includes('overlays/christmas/frame.html') &&
      names.includes('overlays/christmas/pack.json') && names.includes('overlays/christmas/medallion.js'));
   ok('bundle: nothing else (no shell, tests, plates or tools)', names.every(hu.hotPathOk) && !names.some(f => /plates|test|tools|main\.js/.test(f)));
@@ -123,11 +123,11 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
   c = craft('1.18.0', MIN.concat([{ path: 'main.js', data: 'evil' }]));
   ok('unpack: a shell file (main.js) is refused', /shouldn't/.test(throwsMsg(() => hu.unpack(c.manifest, c.bundle))));
   c = craft('1.18.0', MIN.concat([{ path: 'lt.html', data: 'twice' }]),
-            { hashes: { 'lt.html': sha('<html>x</html>'), 'relay.js': sha('module.exports={}'), 'mediabin.js': sha('') } });
+            { hashes: { 'lt.html': sha('<html>x</html>'), 'relay.js': sha('module.exports={}'), 'mediabin.js': sha(''), 'cast.js': sha('') } });
   ok('unpack: the same file twice is refused', /shouldn't/.test(throwsMsg(() => hu.unpack(c.manifest, c.bundle))));
   c = craft('1.18.0', MIN.slice(1));
   ok('unpack: without lt.html -> missing', /missing lt\.html/.test(throwsMsg(() => hu.unpack(c.manifest, c.bundle))));
-  c = craft('1.18.0', MIN, { hashes: { 'lt.html': sha('other'), 'relay.js': sha('module.exports={}'), 'mediabin.js': sha('') } });
+  c = craft('1.18.0', MIN, { hashes: { 'lt.html': sha('other'), 'relay.js': sha('module.exports={}'), 'mediabin.js': sha(''), 'cast.js': sha('') } });
   ok('unpack: a file that doesn\'t match its own sha is refused', /lt\.html/.test(throwsMsg(() => hu.unpack(c.manifest, c.bundle)) || ''));
   c = craft('1.18.0', MIN, { docVersion: '1.17.9' });
   ok('unpack: a bundle for another version is refused', /another version/.test(throwsMsg(() => hu.unpack(c.manifest, c.bundle))));
@@ -496,9 +496,9 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
   function bootMain(o) {
     const cut = (from, to) => { const a = main.indexOf(from), b = main.indexOf(to, a); if (a < 0 || b < 0) throw new Error('main.js: ' + from); return main.slice(a, b); };
     const src = cut('let updateState = ', '/* ----- hot updates') +
-      cut('// asked: the operator asked', '/* ---------------- Mac updates') + '\nfunction macInstall() {}\nfunction macCheck() { S.mac.push(manualCheck); if (S.onMac) S.onMac(setUpdate); }\n' +
+      cut('// asked: the operator asked', '/* ---------------- Mac updates') + '\nfunction macInstall() {}\nfunction casting() { return S.casting; }\nfunction mayEnd() { S.asked++; return S.yes; }\nfunction endCast(then) { S.casting = false; S.did.push("file ended"); then(); }\nfunction macCheck() { S.mac.push(manualCheck); if (S.onMac) S.onMac(setUpdate); }\n' +
       'return { check: (m) => { manualCheck = !!m; safeCheckForUpdates(); }, set: setUpdate, state: () => updateState, timer: () => !!updateTimer, start: () => { updateTimer = setInterval(() => {}, 1e6); } };';
-    const S = { sent: [], checks: [], ipc: {}, mac: [], full: 0, did: [], ev: {}, onMac: null, answer: null };
+    const S = { sent: [], checks: [], ipc: {}, mac: [], full: 0, did: [], ev: {}, onMac: null, answer: null, casting: false, asked: 0, yes: false };
     const up = { on: (n, f) => { S.ev[n] = f; }, checkForUpdates: () => { S.full++; return Promise.resolve(null); }, quitAndInstall: () => { S.did.push('install'); } };
     const f = new Function('S', 'hot', 'app', 'win', 'ipcMain', 'autoUpdater', 'macUpdate', 'IS_MAC', 'HOT', 'SHELL_ID', 'hotBusy', 'hotDir', 'appVersion', 'logInfo', 'IS_OK', src);
     const api = f(S, { check: async (a) => { S.checks.push(a.current); const r = S.answer; if (a.onProgress && r && r.kind === 'ready') a.onProgress(50); if (r instanceof Error) throw r; return r; } },
@@ -524,6 +524,9 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
   m.S.answer = { kind: 'current', version: '1.52.0' };
   m.S.ipc['updater:check'](); await sleep(15);
   ok('main.js: Check for Updates shows the ready one again', m.last().asked === true && m.last().status === 'ready' && m.last().newVersion === '1.52.0');
+  { const did = m.S.did.length; m.S.casting = true; m.S.ipc['updater:install']();
+    ok('main.js: Restart now while it records: it asks, and No leaves everything going', m.S.asked === 1 && m.S.did.length === did && m.S.casting);
+    m.S.yes = true; const was = m.S.did.length; m.S.ipc['updater:install'](); ok('main.js: ...Yes: the file is finished first, then it restarts', m.S.did.slice(was).join() === 'file ended,relaunch,quit', m.S.did); m.S.did.length = did; m.S.yes = false; }
   m.S.ipc['updater:install']();
   ok('main.js: Restart now on it relaunches', m.S.did.join() === 'relaunch,quit');
   m.S.onMac = (set) => { set({ status: 'downloading', percent: 5 }); set({ status: 'ready', newVersion: '1.53.0', inPlace: true }); };

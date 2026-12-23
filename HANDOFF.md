@@ -396,6 +396,23 @@ very first setup, on Windows. They are done. Don't follow them.
   clicked; what they put up comes over by itself. Joining alone changes nothing, except on a computer that only follows.
   Media isn't sent: both need the same library. Going back to an older version, a joined computer's key counts there as a phone's.
   Tests: `shows_share_test`, `shows_link_test` (two whole consoles with relays of their own). Not tried on two real computers.
+- **1.70.0: recording, live streaming, slides as pictures, spelling.** A whole-app update: `capture.js` and `textmenu.js` are new
+  shell files, `cast.js` is a new hot one.
+  **`capture.js`** opens a window nobody sees (`offscreen`, scale 1) on a page of ours, `/output?screen=…&via=cast`, and hands on each
+  picture. **`cast.js`** keeps the last one in shared memory; a worker thread feeds ffmpeg a steady 30 (or 24 to 60) a second and the
+  sound beside it, so a busy app doesn't make the film stutter. One ffmpeg writes the file; another makes the live stream once, and
+  each place gets a copy through an ffmpeg of its own, so one that hangs up doesn't touch the rest. The file can be played at any
+  moment, also after a power cut (`hybrid_fragmented`). `alive()` watches that the worker answers and that what it writes grows:
+  **the app must never say it records while it doesn't**. Stream keys are in `cast.json`, readable by this user only, and no page or
+  error text ever gets them.
+  **The sound** is mixed in the console page (`shCa`): each player that is up is tapped with `captureStream()`, which is before its own
+  volume, so the volume is done again in the mix. An input is opened only when one was chosen.
+  **Slides as pictures**: `via=still` is a page that is told one slide at a time (`ltStill`), waits until its letters, pictures and
+  videos are there, and is saved as a PNG by `cast.js`.
+  **Restart now**, closing and quitting ask first while it runs, and finish the file.
+  A worker that is made while the app was started in a OneDrive or Dropbox folder can wait there for ever; that is how `alive()` came about.
+  Tests: `cast_test` (the real ffmpeg, a pretend window, a pretend YouTube on 127.0.0.1), `shows_cast_test` (the page), and
+  `cast_app_test`: the real window, page, mix and ffmpeg in Electron, on Windows too. Not tried with a real YouTube or Facebook stream.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same
@@ -539,7 +556,7 @@ Tests and a real browser pass. These need the actual ProPresenter, OBS and proje
   ```
 
 - Changing a **shell file** (`main.js`, `preload.js`, `sdi.js`, `macupdate.js`, `displays.js`,
-  `keypass.js`, `wins.js`, `hotupdate.js`, or a dependency or the Electron version in `package.json`) turns
+  `keypass.js`, `wins.js`, `capture.js`, `textmenu.js`, `hotupdate.js`, or a dependency or the Electron version in `package.json`) turns
   the release from a restart into a full install. Stay out of them unless the job needs it.
 - The OBS address, `http://localhost:7777/output`, never changes.
 - `looks/`, their plates and the packs' `media.json` are generated. Edit the script in `tools/`,

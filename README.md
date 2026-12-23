@@ -864,6 +864,35 @@ hallway or the platform; for the main projector use a cable.
 - **It doesn't open?** The device must be on the same network: a guest Wi-Fi is usually kept apart.
   The box has more to check.
 
+### Record, and stream live
+
+**Record** in the toolbar opens its window. It records one of the screens to a file, streams it live, or both, without OBS. **OBS isn't
+touched**: use either, or both side by side.
+
+- **Record**: a file any program plays, in **Movies** (Windows: **Videos**), **Lower Thirds Engine**, or a folder you choose. If the
+  power goes, what was recorded until then is there. **MP4, smaller** takes half the room; **ProRes** is for editing and very large.
+- **Stream live**: **Add YouTube, Facebook or another place…**, paste the stream key, then **Go live**. More than one place at the same
+  time is fine: the picture is made once. One that hangs up is tried again by itself. **Another place** takes an address that starts
+  with `rtmp://`, `rtmps://` or `srt://`.
+- **The stream key** stays on this computer. It isn't in Cloud sync, and the app never shows it again.
+- **Picture**: which screen, how large, and how many a second. The stream's own screen (**OBS**) has no camera in it: to have cameras and
+  slides in one picture, choose a screen that has the camera as its background, or go on with OBS.
+- **Sound**: the songs, videos and web streams that Shows plays, and a **sound input** if you choose one: the feed from the sound desk,
+  or a microphone. The computer asks once whether the app may use it. If lips and words don't match, set a **Delay**.
+- The button shows **REC** or **LIVE** and the time. Ending it asks first, and so does closing the app or **Restart now**.
+- To start and end it with a slide, a key, a macro or the calendar: **Record and stream**, in the list of actions.
+- If this computer can't keep up, or the disk is nearly full, the window says so. Try it once before a service, on the internet of the
+  church: the stream needs about twice its quality as upload speed.
+
+### Slides as pictures
+
+Right-click a presentation, **Save slides as pictures…**. Each slide becomes a PNG file in a new folder, just as the screen you choose
+shows it. **Only the words** makes the rest see-through, to lay over something else.
+
+### Spelling
+
+A word with a red line under it: right-click it for suggestions, or **Learn** it, so that a name isn't marked again.
+
 ### Two computers in step
 
 A click on one computer shows the slide on the other too: a second room, a spare that is ready to take over, or one for the stream.
