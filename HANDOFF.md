@@ -410,6 +410,10 @@ very first setup, on Windows. They are done. Don't follow them.
   **Slides as pictures**: `via=still` is a page that is told one slide at a time (`ltStill`), waits until its letters, pictures and
   videos are there, and is saved as a PNG by `cast.js`.
   **Restart now**, closing and quitting ask first while it runs, and finish the file.
+  **Two things Windows does, found by the tests on GitHub** (measured there, not guessed): a new window is made no larger than the
+  monitor, hidden or not, so its size is set once more right after (`capture.js`, `sdi.js`; before that a 1080p SDI signal needed a
+  monitor of at least that size). And two programs started at the same moment by two threads can hold each other's pipes: "close"
+  then doesn't come until both have ended, and a stream that broke off was never noticed. So `cast.js` counts "exit" as the end too.
   A worker that is made while the app was started in a OneDrive or Dropbox folder can wait there for ever; that is how `alive()` came about.
   Tests: `cast_test` (the real ffmpeg, a pretend window, a pretend YouTube on 127.0.0.1), `shows_cast_test` (the page), and
   `cast_app_test`: the real window, page, mix and ffmpeg in Electron, on Windows too. Not tried with a real YouTube or Facebook stream.

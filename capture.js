@@ -20,6 +20,8 @@ function createCapture(o) {
     const w = new BrowserWindow({ width: q.w, height: q.h, useContentSize: true, show: false, frame: false, transparent: true, backgroundColor: "#00000000", skipTaskbar: true, title: "Lower Thirds Engine",
       // a scale of 1: a monitor set to 150% must not make the picture another size
       webPreferences: { offscreen: { deviceScaleFactor: 1 }, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
+    // Windows makes a new window no larger than the monitor (less, on one set to 125% or 150%), hidden or not; told once more, it obeys
+    try { w.setContentSize(q.w, q.h); } catch (e) {}
     const wc = w.webContents, me = { w }; let over = false; w.ltHidden = true; open.add(me);       // main.js: not a window that keeps the app open
     const stop = () => { if (over) return; over = true; open.delete(me); try { if (!w.isDestroyed()) w.destroy(); } catch (e) {} };
     const fell = (why) => { if (over) return; stop(); try { gone && gone(why); } catch (e) {} };

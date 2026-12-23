@@ -54,7 +54,7 @@ function work() {
     jobs.set(m.id, j); kid.stdin.on("error", () => {}); kid.stdio[3].on("error", () => {}); kid.stderr.on("data", (x) => { j.err = (j.err + x).slice(-3000); });
     if (live) kid.stdout.on("data", (x) => { const b = new Uint8Array(x); parentPort.postMessage({ data: m.id, b }, [b.buffer]); });
     let done = false; const end = (code) => { if (done) return; done = true; jobs.delete(m.id); parentPort.postMessage({ end: m.id, code, err: j.err, n: j.n, lost: j.lost }); };
-    kid.on("error", (e) => { j.err += String(e && e.message || e); end(-1); }); kid.on("close", end);
+    kid.on("error", (e) => { j.err += String(e && e.message || e); end(-1); }); kid.on("close", end); kid.on("exit", (c) => setTimeout(end, 1000, c));   // (why both: see send())
   }
   function put(j, n) { while (j.n < n && j.kid.stdin.writableLength < size * 2) { const k = Atomics.load(meta, 0), b = Buffer.allocUnsafe(size); if (k < 0) b.fill(0); else b.set(shared.subarray(k * size, (k + 1) * size)); j.kid.stdin.write(b); j.n++; } }
   function tick() {
@@ -103,11 +103,12 @@ const liveArgs = (o) => input(o.w, o.h, o.fps).concat(colour("yuv420p", o.h > o.
 const sendArgs = (url) => ["-hide_banner", "-nostdin", "-loglevel", "warning", "-progress", "pipe:1", "-stats_period", "1", "-fflags", "+genpts", "-probesize", "2000000", "-analyzeduration", "1500000", "-f", "mpegts", "-i", "pipe:0", "-map", "0", "-c", "copy",
   ...(/^srt:/i.test(url) ? ["-f", "mpegts"] : ["-rw_timeout", "10000000", "-flvflags", "no_duration_filesize", "-f", "flv"]), url];
 
-// why it isn't on, in words. (Never what ffmpeg wrote: the address in it has the key.)
+// why it isn't on, in words. (Never what ffmpeg wrote: the address in it has the key.) On Windows it often has only a number:
+// 107 refused, 110 and 118 no way there, 138 no answer, and the same from the network part, 10051 to 10065
 function why(err, was) {
   if (/resolve|name or service|nodename|No such host|getaddrinfo/i.test(err)) return "Its address can\u2019t be found. Is the internet there?";
   if (/BadName|BadAuth|denied|Unauthorized|Rejected|not authorized|InvalidKey|Forbidden|already publishing/i.test(err)) return "It didn\u2019t take the stream key. Copy it again from the page where the stream is set up.";
-  if (/refused|timed out|unreachable|No route|Operation timed out/i.test(err)) return "It can\u2019t be reached.";
+  if (/refused|timed out|unreachable|No route|Operation timed out|Error number -(107|110|118|138|10051|10060|10061|10064|10065) /i.test(err)) return "It can\u2019t be reached.";
   if (/Protocol not found|Invalid argument/i.test(err)) return "The address isn\u2019t one it can send to.";
   return was ? "The line was cut." : "It hung up. Check the stream key, and that the stream is set up there.";
 }
@@ -207,7 +208,9 @@ function createCast(o) {
     t.kid = kid; kid.stdin.on("error", () => {}); kid.stderr.on("data", (x) => { err = (err + x).slice(-4000); });
     kid.stdout.on("data", (x) => { const m = /total_size=(\d+)/g; let r, n = 0; x = String(x); while ((r = m.exec(x))) n = +r[1]; if (n > 0 && ++t.on === 2) { t.st = "on"; t.err = ""; t.tries = 0; if (!t.since) t.since = Date.now(); tell(); } });
     let over = false; const end = () => { if (over) return; over = true; if (t.kid === kid) t.kid = null; if (!live.on || t.off) return; const n = t.tries++; t.err = t.slow ? "The internet here is too slow for this quality. Choose a lower one." : why(err, t.st === "on"); t.slow = false; t.st = "again"; tell(); t.timer = setTimeout(() => send(t), again[Math.min(n, again.length - 1)] * 1000); };
-    kid.on("error", end); kid.on("close", end);
+    // "close" waits for its pipes too, and on Windows a program that the other thread started at the same
+    // moment may hold those as well: then a service that hung up would never be noticed. So "exit" counts too.
+    kid.on("error", end); kid.on("close", end); kid.on("exit", () => setTimeout(end, 300));
   }
   function give(t, b) { const k = t.kid; if (!k || !k.stdin.writable) return; if (k.stdin.writableLength > 12e6) { t.slow = true; k.kill(); return; } k.stdin.write(b); }
   function drop() { for (const t of to.values()) { t.off = true; clearTimeout(t.timer); const k = t.kid; if (k) { try { k.stdin.end(); } catch (e) {} const x = setTimeout(() => k.kill(), 3000); k.on("close", () => clearTimeout(x)); } } to.clear(); }
