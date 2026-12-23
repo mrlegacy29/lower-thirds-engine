@@ -567,6 +567,39 @@ very first setup, on Windows. They are done. Don't follow them.
   Media bin: `shSmpEven()` has those follow, also after Undo and Redo. A new kind of list in Shows needs its name in `SMP_LISTS` if the
   samples get one. A quick update is 15.5 MB with them (5.9 without); the limit in `hot_update_test` is 20, the updater's own 64.
   Test: `shows_samples_test`.
+- **1.83.0: Settings, menus, toolbar.** One Settings window instead of Builder's Setup tab, a page to arrange the toolbar and tabs, real
+  menus, less on the page.
+  - **Settings** is the block that starts at `/* ---- Settings ----` near the end of `lt.html`'s console code. `pfPages()` is the list:
+    `{id, group, name, icon, build(box), find:[[name, more words, where]]}`. A new setting = a `pfRow(..., key)` on its page and a line in
+    `find` with `[data-set="key"]`; `settings_window_test` opens every line of the search and fails if nothing is pointed at.
+    `pfOpen(id, {find, gone})` opens it from anywhere. `lib:true` pages are the library dialogs' own (`shLibPage`). `live:true` pages
+    are drawn again when the look changes (`pfAgain`). The `.topbar` row (standalone link) is one node that visits the OBS page and must
+    go back (`pfBarPark`).
+  - **Setup is gone.** `SIDE_TABS` is layers and looks; `secRules`/`secData` are at the foot of Layers; `secConnection` and the clear keys
+    (`secKeys`) are Settings pages. In tests use `test/_settings.js`: `settings(W, page)`, `done(W)`, `clicks(W, preview)`.
+  - **Toolbar and tabs**: `BAR` lists what can be arranged (`top, tabs, clr, head, tools`); a new top button or tab goes in `BAR` too, or
+    it can't be hidden. Kept in `pplt.bar.v1`, per computer, never synced, and removed when it is as standard. `barAt(id)` gives a
+    visible button to hang a pop-up on (its own, or More).
+  - **Menus.** The page owns the lines: `mnTree()` works them out from what is on screen (names, words, ticks, off) and `mnPush` sends
+    them as JSON through `ltDesktop.menu.set` when they changed. `menus.js` checks the message (`clean`), adds About, updates, Services,
+    Hide and Quit (`bar`), builds it, and changes ticks and grays in place. A choice comes back as `menu:run(name, byKey)`; `mnDo` runs it only if
+    that name is in the list as it stands then. A new line = `it("menu.name", "Words", fn, {key, on, off, over, any})` in `mnTree`; `over` = also
+    with a window of the app open, `any` = also before signing in.
+  - **Keys in menus.** On macOS a key without Command would be taken by the menu before the page sees it, so F1, F2 and the like are only
+    named in the line. On Windows nothing is registered (`registerAccelerator:false`): the page handles every key, the menu shows it.
+    Keys only the menus have are in `MN_KEYS`. `alt` is what the key does while typing (undo, copy, paste).
+  - **An older shell** has no `ltDesktop.menu`: then, and in a browser, the mark at the top left opens the same tree (`mnOpen`).
+    `ltDesktop.login` (open with the computer) is missing there too, and its row doesn't show.
+  - `nativeTheme.themeSource = "dark"` in `main.js`: the window's frame, Windows' menu bar and the system's questions are dark.
+  - `menus.js` is a shell file: in `SHELL_FILES` and `build.files`, so a change there is an app update, not a quick one.
+  - Without `menus.js`, `buildMenu()` falls back to the system's plain menus, so copy and paste keep working on a Mac.
+  - New storage keys, all per computer: `pplt.set.v1` (last page), `pplt.start.v1` (what the app opens in), `pplt.bar.v1`.
+    `shUI.pgsm` is now true, false or not set; not set = the app decides by the column's height (`shPgIs`, under 680 px is small).
+  - Tests: `settings_window_test`, `menus_test`.
+  - On a Mac `sdi_test` should fail in **one** check only ("the vendored macadam bridge is loadable"). Look at the count, not just at
+    "sdi_test failed": here it hid 19 others for a while, because the card's settings had moved.
+  - The samples: a row in General and a line in the File menu, both through `shSmpGo(out)` (closes Settings, goes to Shows).
+  - The names under the toolbar's icons go away by container width, 735 px, or 850 px while Room, Stage or More is there.
 - **`cast_test`, the half second**: it was the one check of sound against pictures with a margin of its own (.08), and tripped in 1.80.0's
   release run on a computer that stood still. It has .15 now, like the others.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
@@ -578,7 +611,7 @@ very first setup, on Windows. They are done. Don't follow them.
 - **Everything is on `main`.** GitHub still lists about 40 old `claude/...` branches as "ahead of
   main". They aren't: each is exactly a pull request that was squash-merged (checked one by one).
   Don't merge them, build on them, or delete them without being asked.
-- Which version each computer runs: Setup → Cloud sync → Computers, and `v` in its status in the cloud
+- Which version each computer runs: Settings → Cloud sync → Computers, and `v` in its status in the cloud
   (`lt_device.status`), from 1.53.1 on. An older copy sends an empty one.
 
 ### One place at a time
@@ -693,7 +726,7 @@ Tests and a real browser pass. These need the actual ProPresenter, OBS and proje
 1. A verse cleared **with the mouse in ProPresenter** takes the lower third down, and the
    previous-scriptures list stays. (F2 doing both was confirmed by the owner on 1.36.1.)
 2. F2 and F1 pressed in ProPresenter while the app says it isn't answering: the key is handed on.
-   On a Mac this needs **Setup → ProPresenter connection → Clear Slide (F2) → Allow in macOS…**.
+   On a Mac this needs **Settings → Keys → Clear Slide (F2) → Allow in macOS…**.
 3. Shows, end to end: one song and one reading, stepped with the arrow keys, then F2 and F1 on
    each.
 4. Shows: Import from a real ProPresenter library, and a display window on a real projector.
@@ -711,7 +744,7 @@ Tests and a real browser pass. These need the actual ProPresenter, OBS and proje
   node -e "const s=require('fs').readFileSync('lt.html','latin1');console.log(s.split('\n').length-s.split('\r\n').length)"
   ```
 
-- Changing a **shell file** (`main.js`, `preload.js`, `sdi.js`, `macupdate.js`, `displays.js`,
+- Changing a **shell file** (`main.js`, `preload.js`, `menus.js`, `sdi.js`, `macupdate.js`, `displays.js`,
   `keypass.js`, `wins.js`, `capture.js`, `textmenu.js`, `hotupdate.js`, or a dependency or the Electron version in `package.json`) turns
   the release from a restart into a full install. Stay out of them unless the job needs it.
 - The OBS address, `http://localhost:7777/output`, never changes.

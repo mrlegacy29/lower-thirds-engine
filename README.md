@@ -19,18 +19,18 @@ in-app relay and GitHub-Releases auto-update.
 2. Open the app. The operator console loads.
 3. In ProPresenter: **Settings → Network → enable**, note the IP + port (ProPresenter on
    the same computer: the IP shown there works, and so does `localhost`); enter
-   them in the console under **Setup → ProPresenter connection** and Connect. A new
+   them in the console under **Settings → ProPresenter** and Connect. A new
    install starts with the church's setup already filled in: **127.0.0.1** (ProPresenter
    on this same computer) on port **51242**. Each computer keeps its own address (Cloud
    sync doesn't carry it), and the port is whatever that computer's ProPresenter shows
-   under Settings → Network. If the header says ProPresenter isn't answering, **Setup → ProPresenter connection → Status** says
+   under Settings → Network. If the header says ProPresenter isn't answering, **Settings → ProPresenter → Status** says
    why and what to do (see [When ProPresenter won't connect](#when-propresenter-wont-connect)). (With no address at all the header reads **ProPresenter: not set up**; click
    it to go straight there.)
 4. In OBS: add a **Browser Source**, URL **`http://localhost:7777/output`**,
    1920×1080, and turn **off** "Shutdown source when not visible." The console walks
-   you through it: **Setup → OBS & output** has the address with a **Copy** button and
+   you through it: **Settings → OBS and output** has the address with a **Copy** button and
    the six steps (they fold away once OBS is connected). (Menu **File → Copy OBS
-   Output URL** copies it too.) The header's **OBS** light says **OBS: connected** once
+   Address** copies it too.) The header's **OBS** light says **OBS: connected** once
    OBS itself is listening; until then it reads **OBS: not connected** and a bar under
    the monitors says what to do.
 5. Build your look in **Preview**, hit **Take** to send it live to **Program**
@@ -47,8 +47,8 @@ live slide brings every element back with nothing to re-arm. If one element
 should ride through clears (a countdown, a watermark), tick **Stay on air
 through ProPresenter clears** in its *Display & layering* panel. ProPresenter
 can only tell the two clears apart when something besides the slide is on
-screen (a background counts), so pick the detection rule under **Setup → ProPresenter
-connection → Clear keys** and watch the live layer readout while you test.
+screen (a background counts), so pick the detection rule under **Settings → ProPresenter
+→ Telling F1 from F2** and watch the live layer readout while you test.
 
 ### Installing on a Mac
 
@@ -89,7 +89,7 @@ rename or delete a look on one PC and the others have it within about 15 seconds
 The look tiles in Shows update by themselves. There's no account and
 no password: the sync code is the key.
 
-- **Each PC:** open **Setup → Cloud sync**, type the **Sync code** (a word or a few;
+- **Each PC:** open **Settings → Cloud sync**, type the **Sync code** (a word or a few;
   capitals and extra spaces don't matter), give the PC a name ("Church PC", "Mac") so
   the other computers can show where a change came from, and click **Connect & sync**. The
   long setup code (one line starting `lt-sync:`) works in the same box.
@@ -154,7 +154,7 @@ deleted through the app, so a leaked code can't destroy them.
 ### Working another computer from this one (computer tabs)
 
 With Cloud sync on, every computer on the same sync code gets a **tab over the
-monitors**, named after it (the name in **Setup → Cloud sync**). Say the Mac runs the
+monitors**, named after it (the name in **Settings → Cloud sync**). Say the Mac runs the
 stream and the Windows PC is at the back of the room: either one can work the other.
 
 - **Click the other computer's tab.** Its Preview and Program fill the two monitors,
@@ -182,7 +182,7 @@ stream and the Windows PC is at the back of the room: either one can work the ot
   pack choices.
 - A grey tab is a computer that hasn't been seen for half a minute: its Preview can still
   be edited (it picks the change up when it's back), but it can't take. Right-click a tab
-  to **Rename** or **Hide** it; **Setup → Cloud sync → Computers** shows them all, with
+  to **Rename** or **Hide** it; **Settings → Cloud sync → Computers** shows them all, with
   **Show tab** and **Forget**.
 
 The ProPresenter address and the safe-area guides are always this computer's own, on
@@ -385,7 +385,7 @@ screen too. Normally the app asks ProPresenter to clear over its network link. W
 ProPresenter **isn't answering** that link, the app hands the key press itself on to
 ProPresenter instead, so one press still clears both.
 
-On a Mac that needs one permission: **Setup → ProPresenter connection → Clear Slide (F2) →
+On a Mac that needs one permission: **Settings → Keys → Clear Slide (F2) →
 Allow in macOS…**, then turn on Lower Thirds Engine under **Privacy & Security →
 Accessibility** (the newest macOS calls that page **Device Control and Data Access**). Until then, press the key twice while ProPresenter isn't answering: the
 second press reaches ProPresenter. macOS may ask again after a full update of the app.
@@ -402,7 +402,7 @@ to clear every layer (its documented  call), so ProPresenter, this
 engine and OBS all end up in the same state.
 
 Both keys are configurable, or can be handed back to ProPresenter, under
-**Setup → ProPresenter connection → Clear keys**.
+**Settings → Keys**.
 
 ### The console at a glance
 
@@ -447,10 +447,10 @@ tab, or the app's SDI output), so the light means OBS itself:
 - **OBS: app server down** (red): close the app and open it again.
 
 An OBS source that loaded from a version older than 1.15 still counts as OBS until it is
-refreshed once. From 1.18, the OBS page reloads itself after an update. Click the light, or the ProPresenter or Cloud sync status, to open its settings. In **Builder**, Preview is the big screen on the left, with the test
-buttons (Sample verse, Verse 2...) under it; Program sits on the right with the Take key
+refreshed once. From 1.18, the OBS page reloads itself after an update. Click the light, or the ProPresenter or Cloud sync status, to open its settings. In **Builder**, Preview is the big screen on the left, with
+**Samples** under it (Verse 1, Verse 2, a name); Program sits on the right with the Take key
 right below it; the **Layers on air** row fills the space underneath. The **address for OBS** is under
-**Setup**, **OBS & output**, with the steps for adding it: one address, updated on every Take while the
+**Settings**, **OBS and output**, with the steps for adding it: one address, updated on every Take while the
 app is open. For an OBS on a computer without the app, **Make a link with the look inside it** (under
 the steps) opens a row at the foot of the page with a **Standalone link**. A refused Take shows its reason in a red bar in every view (under the
 monitors in Builder, under the toolbar in Shows), and so does an OBS that isn't listening
@@ -461,6 +461,57 @@ monitors in Builder, under the toolbar in Shows), and so does an OBS that isn't 
 
 The console uses Archivo, embedded in the app (SIL Open Font License 1.1), so it looks the
 same on every computer, offline too. The OBS output is untouched: every graphic keeps its own font.
+
+In a low window (the media drawer open, a small display) **Program** makes itself small and **Next** takes one line, so the
+tabs below have room. The arrow beside **Program** decides for good; **Settings → General → Usual widths** gives it back to the
+app.
+
+### Settings
+
+The **gear** at the top right, **Ctrl+,** (on a Mac **⌘,**) or the menu bar opens **Settings**: one window for what is set once.
+Everything is kept as you change it. Type a word at the top left ("crossfade", "youtube", "login") and it finds the setting,
+whichever page it is on. It opens at the page you left.
+
+- **This app**: **General** (what a click on a slide does, the usual transition, column widths, what the app opens in, the
+  safe-area guides, this computer's name, opening with the computer, the samples), **Toolbar and tabs**, **Keys** (F1, F2, F5 and your own),
+  **Updates**.
+- **Pictures and sound**: **Screens**, **OBS and output** (the address for OBS, the steps, the standalone link, the output
+  background, SDI), **Sound** (where it comes out, how songs change over, what a video does to the music).
+- **Library**: **Groups**, **Slide labels**, **Copyright**, **Importing**, **Bibles**, **Media**, **Fonts**, **Songs used**, and
+  **Earlier copies** when there are some.
+- **Connections**: **ProPresenter**, **Cloud sync**, **Planning Center**, **Remote and equipment**.
+
+An amber dot on the gear means OBS isn't listening. The pills at the top (OBS, Cloud, ProPresenter) go straight to their page.
+
+What belongs to a look stayed in Builder: **automation rules** and **live data** are at the foot of **Layers**, the **brand
+theme** is in **Looks & media**. The search in Settings knows them too, and goes there.
+
+### The toolbar and the tabs, your way
+
+**Settings → Toolbar and tabs**, or right-click the bar at the top and choose **Customize toolbar...**. Click a button to hide it or
+show it again; drag it, or use the arrow keys, to move it. It works for the buttons at the top of Shows, the tabs at the right,
+the clear buttons, and what the top line tells you. The names under the icons can go, and the tabs can be icons only. **Builder**
+can have extra buttons: Screens, Media, Calendar, Remote, Record and Import.
+
+Nothing is lost by hiding it: a hidden button is under **More**, where it was. What matters stays: Clear All, Take, the gear, the
+switch between Builder and Shows; a light you hid comes back while something is wrong, and Record while it is recording. **Back to
+standard** undoes it all. It is kept on this computer only, so two people can have it differently.
+
+### The menus
+
+On a Mac at the top of the screen, on Windows at the top of the window: **File**, **Edit**, **Presentation**, **Screens**, **View**,
+**Window** and **Help**. What doesn't apply right now is gray, what is on has a tick, and the key is beside the name. **Settings**, with
+its pages, is in the first menu on a Mac and in **File** on Windows. In a browser, click the mark at the top left for the same list.
+
+New keys (**⌘** on a Mac, **Ctrl** on Windows):
+
+| Key | What it does |
+| --- | --- |
+| Ctrl+, | Settings |
+| Ctrl+N, Ctrl+Shift+N | New presentation, new playlist |
+| Ctrl+P | Print the open playlist or presentation |
+| Ctrl+1, Ctrl+2 | The room screens, the stage screens: on or off |
+| Ctrl+Alt+1 (⌥⌘1) | Configure screens |
 
 ### Shows: songs, readings and playlists
 
@@ -709,7 +760,7 @@ keys keep going through the playlist.
 | → or Space, ← | Next slide, previous slide (on into the next item of a playlist) |
 | V, C, B, 1, 2… | Jump to that group: the key is under its first slide |
 | F2, F3, F1 | Take down the slide, its background, everything |
-| F4, F6, F7 | Take down the props, the messages, the announcement (a key you have given to another clear in Setup stays with that one). All of these work while you type |
+| F4, F6, F7 | Take down the props, the messages, the announcement (a key you have given to another clear in Settings stays with that one). All of these work while you type |
 | Ctrl/⌘+F | Find a presentation |
 | Ctrl/⌘+B | The Bible: type a reference or some of the words |
 | Ctrl/⌘+Shift+B | A scripture into the playlist: type it and press Enter |
@@ -752,7 +803,7 @@ The library is shared by Cloud sync; screens and their looks stay on each comput
 
 ### Samples: a library to look through and try things with
 
-An empty library in Shows has a button **Add samples** (it is also under **+** beside **Library**). One click puts in 26
+An empty library in Shows has a button **Add samples** (it is also under **+** beside **Library**, in the **File** menu and in **Settings → General**). One click puts in 26
 presentations, 3 playlists and a couple of everything else: songs with chords and arrangements, readings (one in English and
 Spanish, one with dark words on paper), message slides, announcements that go round by themselves, slides with shapes, moving
 layers and layers that wait for a timer, page turns and other transitions, themes, props, messages, timers, macros, music, a
@@ -1385,7 +1436,7 @@ the lights don't.
 
 ### Library settings: groups, labels, copyright lines, fonts, songs used, earlier copies
 
-The button beside **Library** opens them. Everything here goes to your other computers with Cloud sync, except what is printed.
+**Settings** has a page for each; the button beside **Library** opens them there. Everything here goes to your other computers with Cloud sync, except what is printed.
 
 - **Groups**: the names in the menus, the color of each, and the key that jumps to it. A new color goes to every song that had
   the old one; a new name offers to rename the songs too. One **Undo** puts it back.
@@ -1490,16 +1541,15 @@ that came from Planning Center and choose **Follow in Planning Center Live**.
 
 It needs the internet. When Planning Center can't be reached it says so, keeps showing where the service was, and asks again.
 
-### The console's side panel: three tabs
+### The console's side panel: two tabs
 
 The left panel is split by what you are doing:
 
-- **Layers**: a card for every layer, and the selected layer's settings under it.
+- **Layers**: a card for every layer, and the selected layer's settings under it. At the
+  foot: **automation rules** and **live data**.
 - **Looks & media**: your looks and their folders, the Seasonal packs, the Media bin and the brand theme.
-- **Setup**: **OBS & output** first (is OBS listening, the address to paste, the setup
-  steps, the output background and SDI), then the ProPresenter connection, live data,
-  automation rules and Cloud sync. An amber dot on the Setup tab means OBS isn't
-  listening.
+
+What is set once (OBS, ProPresenter, Cloud sync, the keys) is in [Settings](#settings).
 
 Clicking a graphic in the Preview brings the Layers tab forward. The selected layer's
 settings have their own tabs: **Content** (what it says and where it comes from),
@@ -1588,8 +1638,8 @@ Menu key) opens the menu on it, the arrow keys nudge it (1 px, with Shift 10 px)
   anywhere else picks the smaller layer under the pointer, and a full-screen layer only
   where nothing else is. Right-click picks the same way.
 - **Keyboard shortcuts:** press **?** (or pick **Keyboard shortcuts** from the empty-Preview
-  menu) for the full list. The desktop app also has an **Edit** menu, so copy, paste and undo
-  work in every text field on a Mac.
+  menu) for the full list. The app has its own menus too
+  (see [The menus](#the-menus)), so copy, paste and undo work in every text field.
 
 ### What 1.17 fixes
 
@@ -1634,7 +1684,7 @@ Menu key) opens the menu on it, the arrow keys nudge it (1 px, with Shift 10 px)
   address (ProPresenter and the app on one laptop), the app reaches ProPresenter directly
   on the computer, so the Mac's Local Network permission and firewalls don't get in the way.
   You can also type **localhost** as the IP.
-- **When nothing answers**, Setup says what to check: **Enable Network** in ProPresenter,
+- **When nothing answers**, **Settings → ProPresenter** says what to check: **Enable Network** in ProPresenter,
   the IP and Port matching ProPresenter's, and on a Mac, Lower Thirds Engine allowed under
   System Settings → Privacy & Security → **Local Network**.
 - **Attached lower thirds have their own Shows on**, right in the frame's attach row (see
@@ -1642,7 +1692,7 @@ Menu key) opens the menu on it, the arrow keys nudge it (1 px, with Shift 10 px)
 
 ### When ProPresenter won't connect
 
-Setup's **Status** (and the header) says what the app found, not just "no response". It
+The **Status** in **Settings → ProPresenter** (and the header) says what the app found, not just "no response". It
 tries every way in: when the IP is this computer's own, it tries the computer's loopback
 (`127.0.0.1`, then `::1`) and the address as typed, and keeps whichever answers.
 
