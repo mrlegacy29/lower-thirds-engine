@@ -88,10 +88,11 @@ static napi_value video(napi_env e, napi_callback_info i) {
 }
 
 // audio(out, 16-bit samples, two channels side by side, how many a second)
+// 0: full scale stays full scale (1.0), as OBS and vMix send it. NDI's header asks for that when sending; 20 would arrive ten times too loud
 static napi_value audio(napi_env e, napi_callback_info i) {
   size_t c = 3; napi_value a[3]; napi_get_cb_info(e, i, &c, a, NULL, NULL); if (c < 3) return fail(e, "audio(out, samples, rate)"); out_t* o = of(e, a[0]); if (!o) return NULL;
   int16_t* d; size_t n, off; napi_typedarray_type t; napi_value ab; if (napi_get_typedarray_info(e, a[1], &t, &n, (void**)&d, &ab, &off) != napi_ok || t != napi_int16_array) return fail(e, "samples"); if (n < 2) return NULL;
-  audio_t f = { whole(e, a[2]), 2, (int)(n / 2), INT64_MAX, 20, d }; N.audio(o->p, &f); return NULL;
+  audio_t f = { whole(e, a[2]), 2, (int)(n / 2), INT64_MAX, 0, d }; N.audio(o->p, &f); return NULL;
 }
 
 // state(out) -> [how many look at it, 1 when one of them has it on air]
