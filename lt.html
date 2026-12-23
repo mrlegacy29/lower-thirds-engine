@@ -1130,6 +1130,18 @@
   .sh-ff{display:flex;align-items:center;gap:7px;padding:7px 10px;border-top:1px solid var(--line)}
   .sh-ff i{display:grid;color:var(--faint)} .sh-ff svg{width:13px;height:13px}
   .sh-ff input[type=text]{flex:1;min-width:0;min-height:27px;padding:3px 9px;font-size:12.5px;border-radius:6px}
+  /* the scripture box at the foot of a playlist */
+  .sh-qs{flex:none;display:flex;flex-direction:column;min-height:0;border-top:1px solid var(--line)} .sh-qs[hidden],.sh-qs [hidden]{display:none!important}
+  .sh-qs .qb{display:flex;align-items:center;gap:7px;padding:7px 10px} .sh-qs .qb i{display:grid;color:#D9B967;margin:0 -1px} .sh-qs .qb i svg{width:15px;height:15px}
+  .sh-qs .qb input[type=text]{flex:1;min-width:0;min-height:30px;padding:3px 9px;font-size:13px;border-radius:6px} .sh-qs + .sh-ff{border-top:0;padding-top:0}
+  .sh-qs .qv{flex:none;max-width:84px;height:24px;padding:0 8px;border:1px solid var(--line2);border-radius:6px;background:var(--panel2);color:var(--muted);font-size:11.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-qs .qv:hover{background:var(--panel3);color:var(--ink)}
+  .sh-qs .qa{display:flex;align-items:center;gap:6px;padding:7px 8px 0 12px;font-size:12px;color:var(--pvink)} .sh-qs .qa span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sh-qs .ql{min-height:0;max-height:min(36vh,310px);overflow:hidden auto;padding:6px 6px 0} .sh-qs .qr{display:block;width:100%;padding:6px 8px;border:0;border-radius:7px;background:none;color:var(--ink);text-align:left}
+  .sh-qs button.qr:hover{background:var(--panel2)} .sh-qs .qr.on,.sh-qs button.qr.on:hover{background:var(--selbg)} .sh-qs .qh{display:flex;align-items:baseline;gap:8px;font-size:13px} .sh-qs .qh b{flex:1;min-width:0;font-weight:650;overflow-wrap:anywhere} .sh-qs .qh span{flex:none;color:var(--faint);font-size:11.5px;font-variant-numeric:tabular-nums} .sh-qs .qr.on .qh span{color:#CFC9BB}
+  .sh-qs .qw{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;margin-top:2px;overflow:hidden;color:var(--muted);font-size:12px;line-height:1.4} .sh-qs .qr.on .qw{color:#D2CFC8} .sh-qs .qr.bad .qw{color:#FFC48A;-webkit-line-clamp:4} .sh-qs mark{background:rgba(217,185,103,.26);color:#FFE9B5;border-radius:3px}
+  .sh-qs .qs{display:flex;align-items:center;gap:8px;padding:6px 10px 0 14px;font-size:12px;line-height:1.4;color:var(--muted)} .sh-qs .qs span{flex:1;min-width:0} .sh-qs .qs.bad{color:#FFC48A} .sh-qs .qs .btn{flex:none}
+  .sh-row.just{animation:shJust 1.6s ease-out} @keyframes shJust{0%,35%{background:var(--selbg);color:#fff}} @media (prefers-reduced-motion:reduce){ .sh-row.just{animation:none;background:var(--selbg)} }
+  .sh-bib .hr{display:flex;align-items:flex-start;border-radius:7px} .sh-bib .hr:hover{background:var(--panel2)} .sh-bib .hr .hit{flex:1;min-width:0} .sh-bib .hr .hit:hover{background:none} .sh-bib .hr .ha{flex:none;margin:6px 8px 0 4px;opacity:.55} .sh-bib .hr:hover .ha,.sh-bib .hr .ha:focus-visible{opacity:1}
   .sh-ib{flex:none;width:32px;height:32px;display:grid;place-items:center;padding:0;border-radius:8px;
     border:1px solid var(--line2);background:var(--panel2);color:var(--ink)}
   .sh-ib:hover{background:var(--panel3)}
@@ -3502,6 +3514,31 @@ function bibParse(q,tags){
   }
   return b?{items,tag,tag2,book:b}:null;
 }
+/* Several on one line, each to be a passage of its own: "john 3:16; rom 5:8 and ps 23". Cut at ;
+   and at the end of a line, and where another book starts. "john 3:16; 4:2" stays in John. A Bible
+   named after the last one is meant for all of them. bad: the parts that aren't a reference. */
+function bibMany(q,tags){
+  const out={list:[],bad:[],book:""}; let was="", last=null;
+  String(q||"").split(/[;\n\r]+/).forEach(part=>{ const t=part.trim(); if(!t) return; let r=bibParse(t,tags);
+    if((!r||!r.items.length)&&was&&/^\d/.test(t)){ const c=bibParse(was+" "+t,tags); if(c&&c.items.length) r=c; }
+    if(!r){ out.bad.push(t); return; } if(!r.items.length){ out.book=r.book; return; }
+    let g=null; r.items.forEach(it=>{ if(!g||g.items[g.items.length-1].b!==it.b){ g={items:[],tag:r.tag||"",tag2:r.tag2||""}; out.list.push(g); } g.items.push(it); });
+    last=r; was=bibName(r.book,""); });
+  if(last&&last.tag) out.list.forEach(g=>{ if(!g.tag){ g.tag=last.tag; g.tag2=last.tag2||""; } });
+  return out; }
+/* The references in somebody's notes, an email or an order of service, in their order, each once.
+   A line that is nothing but a reference is read as it would be when typed; in a sentence one is a
+   book with a chapter and verse after it, so "at 10:30" and "Mark 5 chairs" are not. */
+const BIB_IN=/(?<![\p{L}\p{N}:.])((?:[1-3]|i{1,3}|1st|2nd|3rd|first|second|third)\.?\s*)?(\p{L}{2,}\.?(?:\s+of\s+(?:sol\p{L}*|songs))?)\s*(\d{1,3}\s*:\s*\d{1,3}(?:\s*[-\u2010-\u2015]\s*\d{1,3}(?:\s*:\s*\d{1,3})?)?(?:\s*,\s*\d{1,3}(?:\s*:\s*\d{1,3})?(?:\s*[-\u2010-\u2015]\s*\d{1,3})?(?!\s*[:\d\p{L}]))*|(?<=psalms?\s+)\d{1,3}(?!\s*[:\d]))/giu;
+function bibNotes(text,tags){
+  let L=String(text||"").split(/[\r\n]+/).map(x=>x.replace(/^[\s\u2022\u25cf\u25aa\u2013\u2014*>-]+/,"").trim()).filter(Boolean); const out=[], seen=new Set();
+  // "1. John 3:16", "2. Romans 5:8": the numbers of a list, not First John
+  { const n=L.map(x=>(/^(\d{1,2})[.)]\s+\S/.exec(x)||[])[1]).filter(Boolean).map(Number); if(n.length>1&&n.every((x,i)=>x===n[0]+i)) L=L.map(x=>x.replace(/^\d{1,2}[.)]\s+/,"")); }
+  const put=(items)=>{ const k=bibTitle(items,""); if(!seen.has(k)){ seen.add(k); out.push(k); } };
+  L.forEach(x=>{ const m=bibMany(x,tags); if(m.list.length&&!m.bad.length&&!m.book){ m.list.forEach(g=>put(g.items)); return; }
+    for(const h of x.matchAll(BIB_IN)){ const w=h[2].replace(/\W/g,""); if(w.length<3&&(!/^\p{Lu}/u.test(h[2])||/^(am|so|he|ho|no|is|as|at|in|on|to|by|or)$/i.test(w)&&!/^Is$/.test(w))) continue;
+      for(const pre of h[1]?[h[1],""]:[""]){ const r=bibParse(pre+h[2]+" "+h[3]); if(r&&r.items.length){ put(r.items); break; } } } });
+  return out; }
 // a passage's name, said the way parseScripture reads it back
 function bibRef(it,lang,o){
   const n=bibName(it.b,lang)+" "; if(!it.v1&&!(o&&o.full)) return n+it.c1+(it.c2>it.c1?"-"+it.c2:"");
@@ -3606,14 +3643,16 @@ function bibMake(a,b,items,opt){
 // accents, and the points of Hebrew and Arabic, make no difference; a vowel sign in Hindi or a voiced mark in Japanese does
 const bibPlain=(s)=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7\u0610-\u061a\u0640\u064b-\u065f\u0670\u06d6-\u06ed]/g,"").replace(/\u0671/g,"\u0627").normalize("NFC").toLowerCase().replace(/[\u2018\u2019'\u02bc]/g,"").replace(/[^\p{L}\p{N}\p{M}]+/gu," ").trim();
 const BIB_CJK=/[\u3040-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/;
-function bibFind(bible,q,books,cap){
+// near: the verses with the words just as they are typed come before the ones where a longer word begins with them
+function bibFind(bible,q,books,cap,near){
   const shut=/^(?:zh|ja)/.test(bible.lang||""), join=(t)=>shut?t.replace(/ /g,""):t;      // no spaces between words: a comma there is no gap either
   const phrase=join(bibPlain(q)), words=[...new Set(phrase.split(" ").filter(Boolean))]; cap=cap||200; if(!words.length) return {hits:[],n:0,words};
   if(!bible._plain){ const all=[]; BIB_CODES.forEach(b=>(bible.books[b]||[]).forEach((ch,c)=>ch.forEach((t,v)=>{ if(t) all.push({b,c:c+1,v:v+1,t,p:" "+join(bibPlain(t))+" "}); }))); Object.defineProperty(bible,"_plain",{value:all,enumerable:false}); }
   const need=words.length<3?words.length:Math.ceil(words.length*.7), keys=words.map(w=>BIB_CJK.test(w)?w:" "+w+(w.length<3?" ":"")), exact=[], every=[], most=[], ok=books?new Set(books):null;
   for(const x of bible._plain){ if(ok&&!ok.has(x.b)) continue; let k=0; for(const w of keys) if(x.p.indexOf(w)>=0) k++;
     if(k<need) continue; if(k<words.length) most.push([k,x]); else if(words.length>1&&x.p.indexOf(BIB_CJK.test(phrase)?phrase:" "+phrase)>=0) exact.push(x); else every.push(x); }
-  const some=exact.length+every.length?[]:most.sort((p,r)=>r[0]-p[0]).map(p=>p[1]), list=exact.concat(every,some);
+  const some=exact.length+every.length?[]:most.sort((p,r)=>r[0]-p[0]).map(p=>p[1]);
+  const whole=(x)=>words.every(w=>BIB_CJK.test(w)||x.p.indexOf(" "+w+" ")>=0), sort=(l)=>near?l.filter(whole).concat(l.filter(x=>!whole(x))):l, list=sort(exact).concat(sort(every),some);
   return {hits:list.slice(0,cap).map(x=>({b:x.b,c:x.c,v:x.v,t:x.t})),n:list.length,exact:exact.length,some:!!some.length,words}; }
 // a scripture slide's own reference line, first or last, apart from its words; null when it has none
 function bibRefLine(text){ const L=String(text||"").split("\n"); if(L.length<2) return null;
@@ -21174,6 +21213,8 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   function shBibBack(c){ const B=shUI.bib, f=B.from; if(B.on||c.list||!shTmp(c.pres)) return null;
     if(f&&(f.cue||shPres(f.pres))&&(f.list?shUI.mid===f.list&&!!shList(f.list):shUI.pres===f.pres)) return {pres:f.pres,idx:f.idx,arr:f.arr,gap:false,back:true,cue:!!f.cue,list:f.list,item:f.item,past:f.past,itemAt:-1};
     return shUI.auto&&shMidList()?{pres:"",idx:-1,arr:"",list:"",item:"",itemAt:-1}:null; }      // nothing was up before the verse: the open playlist, from its top
+  // how the slides are made; a publisher's Bible is named wherever its words are
+  const shBibHow=(a,b)=>{ const B=shUI.bib; return a.got||(b&&b.got)?Object.assign({},B,{tag:true,ref:B.ref==="none"?"slide":B.ref}):B; };
   /* first: typed, or picked as something new, so its first verse is picked. With two translations
      and the second one slow (it is read over the internet), the first one's words are there at once,
      and the second one's come under them when they are here. */
@@ -21187,8 +21228,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
         if(second){ late=await Promise.race([second,new Promise(r=>setTimeout(()=>r(null),b.got?700:0))]); if(late===null){ coming=second; late="soon"; } } } }
     catch(err){ clearTimeout(wait); clearTimeout(slow); if(tk===shBV.tok){ shBV.busy=false; shBV.done=""; shBibGo(); const net=(shBibInfo(of)||{}).have==="online"; shBibSay("Couldn\u2019t open the "+shBibShort(of)+": "+String(err&&err.message||err)+".",true,!net||err.key?true:shBibUse(again)); } return null; }
     clearTimeout(wait); clearTimeout(slow); if(!mine()) return null; shBV.busy=false; const said=b&&late?b.short:""; if(late){ late=coming?"The "+said+" is still coming. The "+a.short+" is ready.":"The "+said+" didn\u2019t come ("+late+"), so only the "+a.short+" is on the slides."; b=null; }
-    // a publisher's Bible is named wherever its words are
-    const O=a.got||(b&&b.got)?Object.assign({},B,{tag:true,ref:B.ref==="none"?"slide":B.ref}):B;
+    const O=shBibHow(a,b);
     const why=items.map(x=>bibWhy(a,x)).find(Boolean)||"", good=items.filter(x=>!bibWhy(a,x)), made=good.length?bibMake(a,b,good,O):null; if(shBV.want===asked) shBV.want=null; if(made&&said) made.bib.b=two;      // (still asked for: it is tried again with the next one)
     if(!made||!made.groups.length){ shBibSay(why||"The "+a.short+" leaves "+(good.length>1||good.some(x=>x.v2>x.v1)?"those verses":"that verse")+" out.",true); return null; }
     // the same as last time, unless it was changed since (words, a slide left out, its theme): what is looked up is what the Bible says. The one that is open stays open, unless it was typed again.
@@ -21220,7 +21260,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       shBV.found={cut:r.part&&!r.all?{read:r.hits.length,of:r.n}:null,hits:hits.slice(0,200),n:r.all?Math.max(r.n,hits.length):hits.length,exact:0,some:false,words:[...new Set(bibPlain(q).split(" ").filter(Boolean))],q,a:a.id,scope:s}; shBV.view="find"; shBV.done=""; shBibSay(""); shRenderBib(); return shBV.found; }
     shBV.found=Object.assign(bibFind(a,q,s==="ot"?BIB_CODES.slice(0,BIB_NT):s==="nt"?BIB_CODES.slice(BIB_NT):i>=0?[s]:null),{q,a:a.id,scope:s}); shBV.view="find"; shBV.done=""; shBibSay(""); shRenderBib(); return shBV.found; }
   // the same again, after the translation or how the slides are made has changed
-  function shBibAgain(){ const p=shBibCur(), v=shBV.view, w=shBV.want, q=$("shBibQ"), said=q?q.value.trim():""; shSaveUI();
+  function shBibAgain(){ const p=shBibCur(), v=shBV.view, w=shBV.want, q=$("shBibQ"), said=q?q.value.trim():""; shSaveUI(); shQsAgain();
     // what is on its way, didn't come, or is typed and not looked up yet comes before what is open
     const names=(shBV.list||[]).map(x=>x.short).concat(Object.keys(SH_BIBPAID)), t=!w&&said&&shBV.typed?bibParse(said,names):null, next=w||(t&&t.items.length?{items:t.items,first:true}:null);
     if(next){ clearTimeout(shBV.t); shBV.typed=false; const tag=(bibParse(said,names)||{}).tag; shBibOpen(next.items,next.first).then(n=>{ if(!n) return; if(q&&(!next.first||tag)&&q.value.trim()===said) q.value=n.bib.ref; if(q) shBV.done=q.value.trim(); shBibGo(); }); return; }
@@ -21231,7 +21271,14 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   function shBibUp(){ const p=shBibCur(); if(!p) return; const seq=showSeq(p); let i=shSelAt(seq); if(i<0||(seq[i]&&seq[i].s.off)) i=seq.findIndex(e=>!e.s.off); if(i<0) return;
     const q=$("shBibQ"); if(q) q.blur(); shBV.entered=""; shBibSay(""); shSelect(seq[i].s.id,true,i); shGo(p.id,i,{list:"",item:"",arr:""}); }
   function shBibEnter(){ const q=$("shBibQ"), v=q.value.trim(); if(v&&v===shBV.done&&v===shBV.entered&&!shBV.view&&!shBV.busy&&shBibCur()){ shBibUp(); return; }
-    shBV.entered=v; shBibLook(v,true).then(p=>{ if(p&&p.bib&&document.activeElement===q&&q.value.trim()===v){ q.select(); if(!shBV.hint) shBibSay("Press Enter again to put it "+(shUI.clickPv?"on Preview.":"up.")); } }); }
+    shBV.entered=v; shBibLook(v,true).then(p=>{ if(p&&p.bib&&document.activeElement===q&&q.value.trim()===v){ q.select(); if(!shBV.hint) shBibSay("Press Enter again to put it "+(shUI.clickPv?"on Preview":"up")+", or "+shKey("Enter")+" to add it to "+(shLeftList()?shLeftList().name:"a playlist")+"."); } }); }
+  // Ctrl+Enter: what is typed goes in the playlist, and the box is ready for the next one
+  function shBibPut(){ const q=$("shBibQ"), v=q.value.trim(), cur=shBibCur(); if(!v) return;
+    (v===shBV.done&&!shBV.view&&!shBV.busy&&cur?Promise.resolve(cur):shBibLook(v,true)).then(p=>{ if(!p||!p.bib) return; const l=shLeftList(); if(!l){ shMenuAt(q,shBibLists(p)); return; } shAddToList(l,p.id); shBibUsed(p); shBV.entered=""; q.focus({preventScroll:true}); q.select(); shBibSay("Added to "+l.name+". Type the next one."); }); }
+  // one of the verses found, straight into the playlist
+  function shBibHitPut(h,btn){ const items=[{b:h.b,c1:h.c,v1:h.v,c2:h.c,v2:h.v}], B=shUI.bib, name=()=>shLeftList();
+    Promise.all([shBibGet(B.a),B.b?shBibGet(B.b).catch(()=>null):null]).then(async ([a,b])=>{ await shBibNeed(a,items); if(b) try{ await shBibNeed(b,items); }catch(x){ b=null; } const p=normPres(Object.assign({},bibMake(a,b,items,shBibHow(a,b)),{id:shId("p"),theme:shTheme(B.theme)?B.theme:""})), put=(l)=>{ shEdit(()=>{ l.items.push(shItem({ref:shKeepOf(p)})); }); shLists(); shToast("Added \u201c"+p.name+"\u201d to "+l.name+".",{undo:true}); };
+      const l=name(); if(l) put(l); else shMenuAt(btn,shDoc.playlists.length?shDoc.playlists.map(x=>({label:x.name,run:()=>put(x)})):[{label:"No playlists yet",disabled:true}]); }).catch(err=>shBibSay("It didn\u2019t come: "+String(err&&err.message||err)+".",true)); }
   // the button beside the box does what it says: up, when the passage typed is the one below
   function shBibPress(){ const v=$("shBibQ").value.trim(); if(v&&v===shBV.done&&!shBV.view&&!shBV.busy&&shBibCur()) shBibUp(); else shBibEnter(); }
   function shBibGo(){ const b=$("shBibGo"), q=$("shBibQ"); if(!b||!q) return; const up=!shBV.view&&!!shBibCur()&&!!q.value.trim()&&q.value.trim()===shBV.done;
@@ -21247,6 +21294,92 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       el("button",{type:"button",class:"btn tiny",text:"Save",title:"Keep this passage in the library",onclick:()=>shBibSave(p)})]; }
   function shBibMenu(p){ return [{label:"Undo",key:shKey("Z"),disabled:!shHist.back.length,run:()=>shUndo(false)},{label:"Redo",key:KEY_MAC?"\u21e7\u2318Z":"Ctrl+Y",disabled:!shHist.fwd.length,run:()=>shUndo(true)},"-",
     {label:"Add to playlist",sub:shBibLists(p)},{label:"Save in the library",run:()=>shBibSave(p)},{label:"Theme",title:"How its slides look on a screen that draws them full screen",sub:shThemeMenu(p).slice(1)},"-",{label:"Save as text\u2026",title:"The words as a .txt file",run:()=>shSaveTxt(p)}]; }
+  /* ---- A SCRIPTURE INTO A PLAYLIST ----
+     The box at the foot of a playlist. A reference and Enter: it is in the playlist, and the box is
+     ready for the next one. Several with ; between them, some of the words of a verse, or somebody's
+     notes pasted in, do as well. The Bible and the way its slides are made are the ones of the Bible
+     window. after: where the next one goes {list,item,name,fill: it takes that placeholder's place},
+     else the end. Nothing here goes on air. rows: what the words in the box (of) come to. */
+  // Escape: first what is typed, then where it goes. false: there was neither (the box is left)
+  function shQsEsc(q){ if(q.value){ q.value=""; shQsTyped(); return true; } if(!shQs.after) return false; shQs.after=null; shQsPaint(); return true; }
+  const shQsKey=()=>KEY_MAC?"\u21e7\u2318B":"Ctrl+Shift+B";
+  const shQs={rows:[],of:"",kind:"",sel:0,tok:0,t:0,busy:false,say:"",bad:false,after:null}, shQsNames=()=>(shBV.list||[]).map(x=>x.short).concat(Object.keys(SH_BIBPAID));
+  function shQsRender(l){ const foot=document.querySelector("#shLib .sh-ff"); let box=$("shQs"); if(!foot) return;
+    if(!box){ const q=el("input",{type:"text",id:"shQsQ",autocomplete:"off",spellcheck:"false",role:"combobox","aria-expanded":"false","aria-controls":"shQsList","aria-autocomplete":"list","aria-label":"Add a scripture to this playlist: a reference, or some of its words",title:"A reference, several with ; between them, or some of the words of a verse. Notes pasted here give every reference in them ("+shQsKey()+")"});
+      q.oninput=()=>shQsTyped(); q.onblur=()=>setTimeout(()=>{ if(!q.value&&shQs.after&&document.activeElement!==q&&!_ctx){ shQs.after=null; shQsPaint(); } },200);
+      q.onkeydown=(e)=>{ if(e.isComposing) return; const n=shQs.rows.length;
+        if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); if(!e.repeat) shQsGo(); }
+        else if(/^Arrow(Up|Down)$/.test(e.key)&&shQs.kind==="words"&&n){ e.preventDefault(); e.stopPropagation(); shQs.sel=(shQs.sel+(e.key==="ArrowDown"?1:n-1))%n; shQsPaint(); }
+ };
+      q.onpaste=(e)=>{ const t=String(e.clipboardData&&e.clipboardData.getData("text")||""); if(!/[\r\n]/.test(t.trim())&&t.length<=80) return; e.preventDefault();
+        shBibList().then(()=>{ const f=bibNotes(t,shQsNames()), was=q.value.trim().replace(/;$/,""); if(!f.length){ shQs.tok++; Object.assign(shQs,{rows:[],kind:"",say:"There is no scripture reference in what you pasted.",bad:true}); shQsPaint(); return; } q.value=(was?was+"; ":"")+f.join("; "); shQsTyped(); }); };
+      box=el("div",{class:"sh-qs",id:"shQs",role:"group","aria-label":"Add a scripture"},[el("div",{class:"qa",id:"shQsAt",hidden:""}),el("div",{class:"ql",id:"shQsList",role:"listbox","aria-label":"What will be added",hidden:""}),el("div",{class:"qs",id:"shQsSay",role:"status",hidden:""}),
+        el("div",{class:"qb"},[el("i",{html:shSvg("book")}),q,el("button",{type:"button",class:"qv",id:"shQsV",title:"The Bible, and how the slides are made",onclick:(e)=>shMenuAt(e.currentTarget,shQsMenu())})])]); foot.before(box); }
+    box.hidden=!l||!SERVED; if(box.hidden) return; if(!shBV.wait) shBibList().then(()=>shQsChip());
+    if(shQs.after&&(shQs.after.list!==l.id||!l.items.some(x=>x.id===shQs.after.item))) shQs.after=null;
+    shQsPaint(); shQsChip(); }
+  function shQsChip(){ const b=$("shQsV"), B=shUI.bib; if(!b) return; const t=shBibShort(B.a)+(B.b?" +":""); if(b.textContent!==t) b.textContent=t; b.title="The Bible: "+shBibShort(B.a)+(B.b?", with the "+shBibShort(B.b)+" under it":"")+". Click for another, and for how the slides are made"; }
+  // the Bible or the way its slides are made has changed
+  function shQsAgain(){ shQsChip(); const q=$("shQsQ"); if(q&&q.value.trim()) shQsTyped(); }
+  function shQsMenu(){ const B=shUI.bib, H=shBibHere(), nm=(x)=>x.short+" \u2013 "+x.name, set=(k,v)=>()=>{ B[k]=v; if(B.b===B.a) B.b=""; shBibSels(); shBibAgain(); };
+    return [{heading:"Bible"},...H.map(x=>({label:nm(x),check:B.a===x.id,run:set("a",x.id)})),{label:"A second one under it",title:"Two Bibles on the same slide",sub:[{label:"One Bible",check:!B.b,run:set("b","")}].concat(H.filter(x=>x.id!==B.a).map(x=>({label:nm(x),check:B.b===x.id,run:set("b",x.id)})))},"-",...shBibOptions(),
+      {label:"Look in the Bible\u2026",key:shKey("B"),title:"Books and chapters to pick from, and to put a verse up at once",run:()=>shBibToggle(true)}]; }
+  function shQsTyped(){ const q=$("shQsQ"), v=q.value.trim(); clearTimeout(shQs.t); shQs.tok++; if(!v){ Object.assign(shQs,{rows:[],of:"",kind:"",sel:0,say:"",bad:false}); shQsPaint(); return; } shQs.t=setTimeout(()=>shQsLook(v),130); }
+  // one passage: what it is called, how many slides, its first words; why: it can't be had
+  async function shQsRow(g){ const B=shUI.bib, at=(t)=>(shBV.list||[]).find(x=>x.short===t&&x.have), ta=at(g.tag), tb=at(g.tag2), a=ta?ta.id:B.a, b=tb&&tb.id!==a?tb.id:B.b!==a?B.b:"", no=[g.tag,g.tag2].find(t=>t&&!at(t));
+    const r={items:g.items,a,b,ref:bibTitle(g.items,(shBibInfo(a)||{}).lang),q:bibTitle(g.items,"")+(ta?" "+g.tag:""),note:no?"The "+no+" isn\u2019t set up on this computer: this is the "+shBibShort(a)+".":"",why:"",n:0,words:""};
+    try{ const bk=await shBibGet(a), bare=bk.got?Object.assign({},bk,{got:null}):bk, b2=b&&!bk.got?await shBibGet(b).catch(()=>null):null, good=g.items.filter(x=>!bibWhy(bare,x)); r.why=g.items.map(x=>bibWhy(bare,x)).find(Boolean)||"";
+      if(good.length){ if(r.why){ r.note=r.why; r.why=""; r.items=good; } r.ref=bibTitle(good.map(x=>bibFit(bare,x)),bk.lang); r.n=bibSlides(bare,b2&&!b2.got?b2:null,good,shBibHow(bk,b2)).length; if(!r.n) r.why="The "+bk.short+" leaves that out."; else if(!bk.got) r.words=bibVerses(bk,good).slice(0,3).map(x=>x.t).join(" ").slice(0,220); else r.far=true; } }
+    catch(err){ r.why="Couldn\u2019t open the "+shBibShort(a)+": "+String(err&&err.message||err)+"."; }
+    return r; }
+  async function shQsLook(v){ const tk=++shQs.tok, put=(o)=>{ if(tk!==shQs.tok) return; Object.assign(shQs,{rows:[],kind:"",sel:0,say:"",bad:false},o,{of:v}); shQsPaint(); };
+    await shBibList(); let m=bibMany(v,shQsNames()); if(!m.list.length&&m.bad.length){ const f=bibNotes(v,shQsNames()); if(f.length) m=bibMany(f.join("; "),shQsNames()); }
+    if(m.list.length){ const rows=await Promise.all(m.list.map(shQsRow)); m.bad.forEach(t=>rows.push({q:t,ref:t,why:"This isn\u2019t a reference."})); if(m.book) rows.push({q:bibName(m.book,""),ref:bibName(m.book,""),why:"Which chapter and verse?"}); put({rows,kind:"refs"}); return; }
+    if(m.book&&!m.bad.length){ const n=bibName(m.book,""); put({say:BIB_ONE.has(m.book)?n+": now the verse, like "+n+" 3.":n+": now the chapter and verse, like "+n+" 1:3."}); return; }
+    if(v.replace(/[^\p{L}]/gu,"").length<3){ put({}); return; }
+    const B=shUI.bib; let a; try{ a=await shBibGet(B.a); }catch(err){ put({say:"Couldn\u2019t open the "+shBibShort(B.a)+": "+String(err&&err.message||err)+".",bad:true}); return; }
+    if(a.got){ put({kind:"far",say:"Press Enter to look for these words in the "+a.short+"."}); return; }
+    const f=bibFind(a,v,null,8,true); put(f.n?{kind:"words",rows:f.hits.map(h=>shQsHit(h,a,f.words)),say:f.some?"No verse has all of those words. These have most of them.":""}:{say:"Nothing in the "+a.short+" has those words.",bad:true}); }
+  const shQsHit=(h,a,words)=>{ const it={b:h.b,c1:h.c,v1:h.v,c2:h.c,v2:h.v}; return {items:[it],a:a.id,b:shUI.bib.b!==a.id?shUI.bib.b:"",ref:bibTitle([it],a.lang),q:bibTitle([it],""),words:h.t,marks:words,n:0,why:"",note:""}; };
+  // words, in a Bible that is read over the internet: only when they are asked for
+  async function shQsFar(v){ const tk=++shQs.tok, B=shUI.bib; shQs.busy=true; shQs.say="Looking\u2026"; shQsPaint(); let o; try{ const a=await shBibGet(B.a), r=await shBibAsk("/search?id="+encodeURIComponent(a.id)+"&q="+encodeURIComponent(v)), w=[...new Set(bibPlain(v).split(" ").filter(Boolean))];
+      const hits=r.hits.map(h=>{ if(h.b) return h; const p=bibParse(h.ref), x=p&&p.items[0]; return x&&x.v1?{b:x.b,c:x.c1,v:x.v1,t:h.t}:null; }).filter(Boolean).slice(0,8); o=hits.length?{kind:"words",rows:hits.map(h=>shQsHit(h,a,w))}:{say:"Nothing in the "+a.short+" has those words.",bad:true}; }
+    catch(err){ o={say:"Couldn\u2019t look in the "+shBibShort(B.a)+": "+String(err&&err.message||err)+".",bad:true}; }
+    shQs.busy=false; if(tk===shQs.tok) Object.assign(shQs,{rows:[],kind:"",sel:0,say:"",bad:false},o,{of:v}); shQsPaint(); }
+  function shQsPaint(){ const S=shQs, q=$("shQsQ"), L=$("shQsList"), h=$("shQsSay"), at=$("shQsAt"), l=shLeftList(); if(!q||!l) return; const good=S.rows.filter(r=>!r.why), w=S.kind==="words";
+    q.placeholder="Add a scripture: John 3:16"; at.hidden=!S.after; at.innerHTML=""; if(S.after) at.append(el("span",{text:(S.after.fill?"In place of \u201c":"After \u201c")+S.after.name+"\u201d",title:S.after.name}),shIb("x","At the end of the playlist instead",()=>{ S.after=null; shQsPaint(); q.focus({preventScroll:true}); },"ghost"));
+    L.innerHTML=""; L.hidden=!S.rows.length; q.setAttribute("aria-expanded",String(!!S.rows.length)); q.removeAttribute("aria-activedescendant");
+    S.rows.forEach((r,i)=>{ const on=w&&i===S.sel, has=!r.why&&l.items.some(x=>{ const p=x.kind==="pres"&&shPres(x.ref); return p&&p.bib&&p.bib.ref===r.ref&&p.bib.a===r.a; }), said=el("span",{class:"qw"});
+      if(r.why||r.note) said.textContent=r.why||r.note; else if(r.marks) shBibMark(said,r.words,r.marks); else said.textContent=r.far?"Its words come from the internet when you press Enter.":r.words;
+      const n=el(r.why?"div":"button",Object.assign({class:"qr"+(on?" on":"")+(r.why?" bad":""),id:"shQsR"+i,role:"option","aria-selected":String(on||(!w&&!r.why))},r.why?{}:{type:"button",tabindex:"-1",title:S.rows.length>1?"Add only this one":"Add it",onclick:()=>shQsGo(r)}),
+        [el("span",{class:"qh"},[el("b",{text:r.ref+(r.a?" ("+shBibShort(r.a)+")":"")}),r.n||has?el("span",{text:has?"In it already":shN(r.n,"slide")}):null]),said]);
+      n.onmousedown=(e)=>e.preventDefault(); L.append(n); if(on){ q.setAttribute("aria-activedescendant",n.id); if(n.offsetTop+n.offsetHeight>L.scrollTop+L.clientHeight) L.scrollTop=n.offsetTop+n.offsetHeight-L.clientHeight; else if(n.offsetTop<L.scrollTop) L.scrollTop=n.offsetTop; } });
+    const t=S.busy?S.say||"Getting it\u2026":S.say||(w?"\u2191 \u2193 to choose, Enter to add":good.length>1?"Enter adds all "+good.length:good.length?"Enter adds it":""); h.hidden=!t; h.className="qs"+(S.bad?" bad":""); h.innerHTML=""; if(t) h.append(el("span",{text:t}));
+    if(good.length&&!S.busy){ const b=el("button",{type:"button",class:"btn tiny primary",id:"shQsAdd",text:!w&&good.length>1?"Add all "+good.length:"Add",title:"Put "+(!w&&good.length>1?"them":"it")+" in "+l.name+" (Enter)",onclick:()=>shQsGo()}); b.onmousedown=(e)=>e.preventDefault(); h.append(b); } }
+  // Enter, or a click on one of the rows (only)
+  async function shQsGo(only){ const S=shQs, l=shLeftList(), q=$("shQsQ"); if(!l||!q||S.busy) return; const v=q.value.trim(); if(!v) return; clearTimeout(S.t);
+    if(S.of!==v||(!S.rows.length&&!S.kind)){ await shQsLook(v); if(S.of!==v||S.kind==="words") return; }      // (words: what was found is seen before any of it is added)
+    if(S.kind==="far"){ shQsFar(v); return; }
+    const take=only?[only]:S.kind==="words"?S.rows.slice(S.sel,S.sel+1):S.rows.filter(r=>!r.why); if(!take.length) return;
+    S.busy=true; if(take.some(r=>r.far)) shQsPaint(); const made=[], done=new Set(), B=shUI.bib; let late="";
+    for(const r of take){ try{ const a=await shBibGet(r.a); let b=r.b?await shBibGet(r.b).catch(()=>null):null; await shBibNeed(a,r.items); if(b) try{ await shBibNeed(b,r.items); }catch(x){ late=b.short; b=null; }
+        const good=r.items.filter(x=>!bibWhy(a,x)), m=good.length?bibMake(a,b,good,shBibHow(a,b)):null; if(!m||!m.groups.length) throw new Error("the "+a.short+" leaves that out"); done.add(r); made.push(normPres(Object.assign({},m,{id:shId("p"),theme:shTheme(B.theme)?B.theme:""}))); }
+      catch(err){ r.why="It didn\u2019t come: "+String(err&&err.message||err)+"."; } }
+    S.busy=false; const to=shList(l.id); if(!made.length||!to){ shQsPaint(); return; }
+    const on=[], af=S.after&&S.after.list===to.id?S.after:null; shEdit(()=>{ const i=af?to.items.findIndex(x=>x.id===af.item):-1; let at=i<0?to.items.length:i+1;
+      made.forEach((p,k)=>{ const ref=shKeepOf(p), hold=!k&&i>=0&&af.fill&&to.items[i].kind==="placeholder"?to.items[i]:null; if(hold){ hold.kind="pres"; hold.ref=ref; hold.arr=""; on.push(hold.id); return; } const x=shItem({ref}); to.items.splice(at++,0,x); on.push(x.id); }); });
+    if(af) S.after={list:to.id,item:on[on.length-1],name:made[made.length-1].name,fill:false};
+    // what wasn't added stays in the box
+    const rest=S.kind==="words"?"":S.rows.filter(r=>!done.has(r)).map(r=>r.q).join("; ");
+    if(q.value.trim()===v){ q.value=rest; Object.assign(S,{rows:S.kind==="words"?[]:S.rows.filter(r=>!done.has(r)),kind:rest?S.kind:"",of:rest,sel:0,say:"",bad:false}); } else shQsTyped();
+    if(shUI.q) shClearQ(); shLists(); q.focus({preventScroll:true});
+    on.forEach(id=>{ const n=document.querySelector('#shList [data-item="'+id+'"]'); if(!n) return; n.classList.add("just"); if(n.scrollIntoView) n.scrollIntoView({block:"nearest"}); });
+    shToast("Added "+(made.length===1?"\u201c"+made[0].name+"\u201d":made.length+" scriptures")+" to "+to.name+"."+(late?" The "+late+" didn\u2019t come, so it isn\u2019t under them.":""),{undo:true}); }
+  /* Ready to type in: the playlist on the left, else the one that was there last. after: the item it goes after. */
+  function shQsOpen(l,after){ if(!SERVED) return; l=l||shLeftList()||shMidList()||shList(shUI.list)||shDoc.playlists[0];
+    if(!l){ askText("Name the playlist first",(new Date()).toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"}),"Create").then(n=>{ if(!n) return; const x={id:shId("l"),name:n.slice(0,120),folder:"",pp:null,items:[]}; shEdit(()=>{ shDoc.playlists.push(x); }); shShowList(x); shQsOpen(x); }); return; }
+    if(shLeftList()!==l){ shUI.tab="playlists"; shUI.list=l.id; shClearQ(); shSaveUI(); }
+    const p=after&&after.kind==="pres"&&shPres(after.ref); shQs.after=after?{list:l.id,item:after.id,name:(p?p.name:after.name)||"this",fill:after.kind==="placeholder"&&after.fill!==false}:null; shRenderList(); const q=$("shQsQ"); if(q){ q.focus({preventScroll:true}); q.select(); } }
   function shBibOptions(){ const B=shUI.bib, theirs=[B.a,B.b].map(shBibInfo).find(x=>x&&x.have==="online"), named=theirs?"The "+theirs.short+" has to be named on every slide with its words":"", set=(k,v)=>()=>{ B[k]=v; shBibAgain(); }, one=(k,l)=>l.map(([v,t,title])=>({label:t,title,check:B[k]===v,run:set(k,v)}));
     return [{heading:"Slides"},...one("per",[["one","One verse on each slide"],["fill","As many verses as fit"]]),
       {label:"Words on a slide",sub:one("max",[[170,"Few, large"],[260,"Usual"],[420,"Many, small"]])},
@@ -21264,7 +21397,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     if(!$("shBibQ")){
       const q=el("input",{type:"text",id:"shBibQ",placeholder:"John 3:16-18, or words to find","aria-label":"Bible reference, or words to find",autocomplete:"off",spellcheck:"false"});
       q.oninput=()=>{ shBibStop(); V.typed=true; V.entered=""; shBibGo(); V.t=setTimeout(()=>shBibLook(q.value,false),[B.a,B.b].some(id=>id&&(shBibInfo(id)||{}).have==="online")?480:220); };
-      q.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); e.stopPropagation(); if(!e.repeat) shBibEnter(); } };
+      q.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); e.stopPropagation(); if(!e.repeat){ if(e.ctrlKey||e.metaKey) shBibPut(); else shBibEnter(); } } };
       const go=el("button",{type:"button",class:"btn sm",id:"shBibGo",text:"Look up",onclick:()=>shBibPress()});
       const sel=(id,title,fn)=>{ const s=el("select",{id,title,"aria-label":title}); s.onchange=()=>{ const v=s.value; s.blur(); if(v==="+"){ shBibSels(); shBibMore(); return; } fn(v); shBibAgain(); }; return s; };
       box.append(el("div",{class:"b1"},[el("i",{class:"bi",html:shSvg("book")}),q,go,
@@ -21316,11 +21449,14 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     const s=el("select",{title:"Where to look","aria-label":"Where to look"}); [["","The whole Bible"],["ot","Old Testament"],["nt","New Testament"]].concat(BIB_CODES.map(b=>[b,bibName(b,lang)])).forEach(([v,t])=>{ const o=el("option",{value:v,text:t}); if(v===shBV.scope) o.selected=true; s.append(o); }); s.onchange=()=>{ shBV.scope=s.value; shBibSearch(f.q); };
     box.append(el("div",{class:"fh"},[el("b",{text:f.n?(f.some?"No verse"+(part?" in "+part:"")+" has all of those words. "+shN(f.n,"verse")+" with most of them":shN(f.n,"verse")+(part?" in "+part:"")+" with \u201c"+f.q+"\u201d")+(f.n>f.hits.length?"; the first "+f.hits.length+" are here":""):(f.cut?"Nothing in "+part+" so far":part?"Nothing in "+part+" ("+shBibShort(f.a)+")":"Nothing in the "+shBibShort(f.a))+" has \u201c"+f.q+"\u201d."}),f.cut?el("small",{class:"cut",text:shN(f.cut.of,"verse")+" in the whole "+shBibShort(f.a)+" have it, and only the first "+f.cut.read+" were looked through. Add a word to find the others."}):null,el("span",{class:"sp"}),s,el("button",{type:"button",class:"btn tiny",text:"Books",title:"Pick a book and chapter instead",onclick:()=>{ shBibStop(); shBV.view="books"; shRenderBib(); }}),cur?el("button",{type:"button",class:"btn tiny",text:"Back to "+cur.bib.ref,title:"The passage that was open",onclick:()=>{ shBibStop(); shBibShow(cur,true); }}):null]));
     if(!f.n) box.append(el("div",{class:"sh-empty"},[el("div",{text:"Try fewer words, or the way another translation says it."}),part?el("button",{type:"button",class:"btn sm",id:"shBibAll",text:"Look in the whole Bible",onclick:()=>{ shBV.scope=""; shBibSearch(f.q); }}):null]));
-    f.hits.forEach(h=>{ const w=el("span",{class:"tx"}), bits=h.t.split(/([\p{L}\p{N}\p{M}'\u2019]+)/u), said=new Set(bits.filter((x,i)=>i%2).map(bibPlain));
-      // the word itself where the verse has it, else the ones that begin with it
-      const hit=(k)=>f.words.some(y=>said.has(y)?k===y:BIB_CJK.test(y)?k.indexOf(y)>=0||(k.length>1&&y.indexOf(k)>=0):y.length>2&&k.indexOf(y)===0);
-      bits.forEach((x,i)=>{ const k=i%2?bibPlain(x):""; w.append(k&&hit(k)?el("mark",{text:x}):x); });
-      box.append(el("button",{type:"button",class:"hit",title:"Open this verse",onclick:()=>{ shBV.pick=true; shBibPick([{b:h.b,c1:h.c,v1:h.v,c2:h.c,v2:h.v}]); }},[el("b",{text:bibName(h.b,lang)+" "+h.c+":"+h.v}),w])); }); }
+    const to=shLeftList(); f.hits.forEach(h=>{ const w=el("span",{class:"tx"}); shBibMark(w,h.t,f.words);
+      box.append(el("div",{class:"hr"},[el("button",{type:"button",class:"hit",title:"Open this verse",onclick:()=>{ shBV.pick=true; shBibPick([{b:h.b,c1:h.c,v1:h.v,c2:h.c,v2:h.v}]); }},[el("b",{text:bibName(h.b,lang)+" "+h.c+":"+h.v}),w]),
+        el("button",{type:"button",class:"btn tiny ha",text:"Add",title:to?"Add it to "+to.name:"Add it to a playlist",onclick:(e)=>shBibHitPut(h,e.currentTarget)})])); }); }
+  // a verse's words, with the ones looked for picked out
+  function shBibMark(w,t,words){ const bits=String(t).split(/([\p{L}\p{N}\p{M}'\u2019]+)/u), said=new Set(bits.filter((x,i)=>i%2).map(bibPlain));
+    // the word itself where the verse has it, else the ones that begin with it
+    const hit=(k)=>words.some(y=>said.has(y)?k===y:BIB_CJK.test(y)?k.indexOf(y)>=0||(k.length>1&&y.indexOf(k)>=0):y.length>2&&k.indexOf(y)===0);
+    bits.forEach((x,i)=>{ const k=i%2?bibPlain(x):""; w.append(k&&hit(k)?el("mark",{text:x}):x); }); }
   const shBibThanks=(b)=>[b.license,b.attribution].map(x=>String(x||"").trim().replace(/\.+$/,"")).filter(Boolean).join(". ")+".";
   /* More Bibles: the free ones, downloaded once and kept on this computer; and the ones that stay
      with their publishers, which need a free key of the church's own and are read over the internet. */
@@ -21714,7 +21850,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     const sb=$("shSearch"), kb=$("shKind"), f=shFolders("library").find(x=>x.id===shUI.folder);
     sb.placeholder=l?"Filter this playlist":"Search the library"; sb.title=l?"Show only what matches in this playlist, by name or by the words in the slides":"Search the whole library by name, or by words in the slides";
     kb.hidden=!!l; kb.classList.toggle("on",!!shUI.kind);
-    const n=l?shListItems(box,l,q):shPresList(box,q);
+    const n=l?shListItems(box,l,q):shPresList(box,q); shQsRender(l);
     $("shOf").textContent=l?l.name:q?"Found in the library":f?f.name:shUI.folder===""?"Not in a folder":"All presentations"; $("shOf").title=$("shOf").textContent;
     $("shCount").textContent=shN(n,"item");
     box.scrollTop=top; shPaintDots();
@@ -21747,7 +21883,8 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     return r;
   }
   // (inside an edit) the library's own copy of a passage that was only looked up; anything else is itself
-  function shKeep(id){ const p=shPres(id); if(!p||!shTmp(p)) return id;
+  function shKeep(id){ const p=shPres(id); return !p||!shTmp(p)?id:shKeepOf(p); }
+  function shKeepOf(p){
     const said=(x)=>JSON.stringify([x.theme,x.dest||"",x.tx,x.notes,x.arr?x.arrs.length:0,x.groups.map(g=>[g.name,g.slides.map(s=>Object.assign({},s,{id:""}))])]), was=shDoc.pres.find(x=>x.bib&&x.bib.ref===p.bib.ref&&x.bib.a===p.bib.a&&x.bib.b===p.bib.b&&said(x)===said(p)); if(was) return was.id;
     const c=shCopyPres(p); c.updated=Date.now(); shDoc.pres.push(c); return c.id; }
   const shItem=(o)=>Object.assign({id:shId("i"),kind:"pres",ref:"",arr:"",name:"",color:"#6E7B8B",media:null},o);
@@ -21868,6 +22005,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   function shAddItemMenu(l){
     const push=(it)=>{ const x=shItem(it); shEdit(()=>{ l.items.push(x); }); shLists(); if(shUI.mid===l.id) shSecInto(x.id); };
     return [{label:"From the library\u2026",title:"Pick a presentation you already have",run:()=>shPickPres("Add to "+l.name).then(p=>{ if(p) push({ref:p.id}); })},
+      {label:"Scripture\u2026",key:shQsKey(),title:SERVED?"Type a reference and press Enter: it is in the playlist":"The Bible needs the app",disabled:!SERVED,run:()=>shQsOpen(l)},
       {label:"Bible passage\u2026",title:SERVED?"Look it up, then add it to this playlist":"The Bible needs the app",disabled:!SERVED,run:()=>{ shUI.tab="playlists"; shUI.list=l.id; shBibToggle(true); shRender(); }},
       {label:"New presentation",title:"Made here, kept in the library too",sub:SH_KINDS.map(([k,t])=>({label:t,run:()=>{ const p=shAddPres(shNewPres(k),null,l.id); shRenameAsk(p); }})).concat(["-",{label:"Paste lyrics\u2026",title:"Paste a song's words: a blank line starts a slide",run:()=>shLyricsDialog(null,l.id)}])},
       {label:"Import files\u2026",title:"PowerPoint, SongSelect, ChordPro, Word and text files: kept in the library, and added here",run:()=>shPickFiles(SH_FILES,(f)=>shImportFiles(f,l.id))},"-",
@@ -21884,14 +22022,15 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     const ren={label:"Rename\u2026",run:()=>askText("Name",it.name,"Rename").then(n=>{ if(n){ shEdit(()=>{ it.name=n.slice(0,160); }); shLists(); } })};
     const dup={label:"Duplicate",run:()=>{ const c=shItemOwn(JSON.parse(JSON.stringify(it))); c.id=shId("i"); shEdit(()=>{ l.items.splice(l.items.indexOf(it)+1,0,c); }); shLists(); }};
     const skip={label:"Skip it",check:!!it.hid,title:"It stays in the playlist, dimmed, and the arrow keys pass over it. A click still puts it up",run:()=>{ shEdit(()=>{ it.hid=!it.hid; }); shLists(); shPaintLive(); }};
+    const scr={label:"Add a scripture after it\u2026",title:"Type a reference and press Enter: it comes right after this",disabled:!SERVED,run:()=>shQsOpen(l,Object.assign({},it,{fill:false}))};
     if(it.kind==="pres"){ const p=shPres(it.ref);
       const cur=!p||!it.arr?"":it.arr==="*"?"*":(p.arrs.find(a=>a.id===it.arr||a.name===it.arr)||{id:""}).id;
       return [{label:"Open",disabled:!p,run:()=>shOpen(p.id,{list:l.id,item:it.id})},
-        {label:"Arrangement",title:"The order it plays in here; the presentation itself isn't changed",disabled:!p,sub:p?shArrChoices(p,it).map(([v,t])=>({label:t,check:cur===v,run:()=>{ shEdit(()=>{ it.arr=v; }); shRender(); }})):[]},skip,dup,"-",rm]; }
-    if(it.kind==="header") return [ren,{label:"Color",sub:shColorMenu(it.color,(c)=>{ shEdit(()=>{ it.color=c; }); shLists(); },[["#3A4A5E","Slate"]])},dup,"-",rm];
+        {label:"Arrangement",title:"The order it plays in here; the presentation itself isn't changed",disabled:!p,sub:p?shArrChoices(p,it).map(([v,t])=>({label:t,check:cur===v,run:()=>{ shEdit(()=>{ it.arr=v; }); shRender(); }})):[]},scr,skip,dup,"-",rm]; }
+    if(it.kind==="header") return [scr,ren,{label:"Color",sub:shColorMenu(it.color,(c)=>{ shEdit(()=>{ it.color=c; }); shLists(); },[["#3A4A5E","Slate"]])},dup,"-",rm];
     if(it.kind==="media") return [{label:"Put it up now",disabled:!it.media,run:()=>shCue(l,it,{now:true})},
-      {label:"Plays in front, once",check:!!(it.media&&it.media.fg),disabled:!it.media,title:"For a welcome or a bumper video: the words come down, it plays once, and the next slide takes it away",run:()=>{ shEdit(()=>{ it.media=shFront(it.media,!it.media.fg); }); shLists(); }},{label:"Settings\u2026",disabled:!it.media,title:"Size, crop, effects; a video\u2019s start and end, sound and markers",run:()=>shMedDlg(it.media,shBgOwn(()=>it.media,(v)=>{ it.media=v; },"Only in this playlist"))},skip,ren,dup,"-",rm];
-    return [{label:"Fill with a presentation\u2026",run:()=>shPickPres("Fill \u201c"+(it.name||"placeholder")+"\u201d").then(p=>{ if(p){ shEdit(()=>{ it.kind="pres"; it.ref=p.id; }); shFixUI(); shLists(); } })},ren,dup,"-",rm];
+      {label:"Plays in front, once",check:!!(it.media&&it.media.fg),disabled:!it.media,title:"For a welcome or a bumper video: the words come down, it plays once, and the next slide takes it away",run:()=>{ shEdit(()=>{ it.media=shFront(it.media,!it.media.fg); }); shLists(); }},{label:"Settings\u2026",disabled:!it.media,title:"Size, crop, effects; a video\u2019s start and end, sound and markers",run:()=>shMedDlg(it.media,shBgOwn(()=>it.media,(v)=>{ it.media=v; },"Only in this playlist"))},scr,skip,ren,dup,"-",rm];
+    return [{label:"Fill with a presentation\u2026",run:()=>shPickPres("Fill \u201c"+(it.name||"placeholder")+"\u201d").then(p=>{ if(p){ shEdit(()=>{ it.kind="pres"; it.ref=p.id; }); shFixUI(); shLists(); } })},{label:"Fill with a scripture\u2026",title:"Type a reference and press Enter: it takes the place of this",disabled:!SERVED,run:()=>shQsOpen(l,it)},ren,dup,"-",rm];
   }
   function shPickPres(title){
     return new Promise((resolve)=>{
@@ -25045,12 +25184,13 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&String(e.key||"").toLowerCase()==="f"){ e.preventDefault(); e.stopPropagation(); shQuickOpen(); return; }
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&String(e.key||"").toLowerCase()==="e"){ e.preventDefault(); e.stopPropagation(); shEdOpen(); return; }
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&String(e.key||"").toLowerCase()==="b"&&SERVED&&!(e.target&&e.target._wb)){ e.preventDefault(); e.stopPropagation(); if(shUI.bib.on) shBibFocus(); else shBibToggle(true); return; }
+    if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.shiftKey&&String(e.key||"").toLowerCase()==="b"&&SERVED&&!(e.target&&e.target._wb)){ e.preventDefault(); e.stopPropagation(); shQsOpen(); return; }
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&!typing){ const k=String(e.key||"").toLowerCase(), p=shPres(shUI.pres);
       if(!e.shiftKey&&/^[acvd]$/.test(k)&&p&&!shTmp(p)){ const l=shPickList(p), f=shFind(p,shUI.sel), of=l.length?l:f?[f]:[], sel=k==="c"&&window.getSelection?String(window.getSelection()||""):"";
         const did=k==="a"?(shPicksSet(p,showSeq(p,shOpenArr()).map(x=>x.s.id).filter((x,i,a)=>a.indexOf(x)===i)),true):k==="v"?shClip.length>0&&(shPasteSlides(p,of.length?of[of.length-1].s.id:""),true):of.length>0&&!sel&&((k==="c"?shCopySlides(of):shDupSlides(p,of)),true);
         if(did){ e.preventDefault(); e.stopPropagation(); return; } }
       if(k==="z"||(k==="y"&&!e.shiftKey)){ e.preventDefault(); e.stopPropagation(); shUndo(!(k==="z"&&!e.shiftKey)); return; } }
-    if(typing&&e.key==="Escape"&&shRoot&&shRoot.contains(t)){ e.preventDefault(); e.stopPropagation(); if(t.id==="shSearch"&&t.value){ shClearQ(); shRenderItems(); } else if(t.id==="shLookQ"&&t.value){ t.value=shLookQ=""; shLooksList(); } else t.blur(); return; }      // back to the slides
+    if(typing&&e.key==="Escape"&&shRoot&&shRoot.contains(t)){ e.preventDefault(); e.stopPropagation(); if(t.id==="shSearch"&&t.value){ shClearQ(); shRenderItems(); } else if(t.id==="shLookQ"&&t.value){ t.value=shLookQ=""; shLooksList(); } else if(t.id==="shQsQ"&&shQsEsc(t)) return; else t.blur(); return; }      // back to the slides
     if(SH_CLRKEYS[e.key]&&!shKeyTaken(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey){ e.preventDefault(); if(!e.repeat) shClear(SH_CLRKEYS[e.key]); return; }      // while typing too, as F1 and F2 do
     if(typing||e.ctrlKey||e.metaKey||e.altKey||e.repeat&&e.key!=="ArrowRight"&&e.key!=="ArrowLeft") return;
     const k=e.key;
@@ -25909,7 +26049,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
 
   /* ---- for the tests and for checking on a PC from the devtools console ---- */
   window.ltShows={sdiOn:(st)=>{ const O=(st&&st.outs)||{}; return Object.keys(O).filter(id=>id!=="main"&&O[id].on).map(id=>(shScrBy(id)||{}).name||"A screen"); },sdiLevel:(v)=>shDoc.screens.forEach(s=>{ if(s.kind==="sdi"&&!normSdi(s.sdi)) shSdiLevel(s,v); }),ni:{st:()=>shNi.st,got:(s)=>shNiGot(s),list:()=>shNiList(),box:(o)=>shNiDlg(o),heard:()=>[...shWbs].map(([k,w])=>({k,near:w.f.near,vol:w.a.volume,el:w.a})),dk:()=>shDk.on},nd:{st:()=>shNd.st,got:(i)=>shNdGot(i)},ca:{st:()=>shCa.info,got:(i)=>shCaGot(i),box:()=>shCaDialog(),mix:()=>shCa.mix,lv:()=>shCa.lv,do:(a)=>shCaDo(a),still:(id)=>shStillDialog(shPres(id)),stills:(id,o)=>shStillGo(shPres(id),o||{},()=>{}),show:(id,i,b)=>{ const p=shPres(id), l=showSeq(p,""); return shStillShow(p,"",i,l[i],b||null); }},lk:{now:()=>lkNow(),st:()=>JSON.parse(JSON.stringify(shLk.st)),info:()=>shLk.info,dir:(d)=>{ lkMe(); shUI.lk.dir=d; shSaveUI(); },got:(q)=>lkGot(q),box:()=>shLkDialog(),with:()=>lkWith()},share:{of:(ids,l)=>shShareOf(ids.map(shPres),l?shList(l):null),save:(ids,l)=>shShareSave(ids.map(shPres),l?shList(l):null),take:(f,l)=>shImportFiles(f,l),zip:(l)=>zipMake(l),open:(f)=>zipOpen(f)},lx:{say:(s)=>shStepText(s),box:(o)=>shLxDialog(o)},lib:{open:(t,o)=>shLibDialog(t,o),opt:(id)=>JSON.parse(JSON.stringify(shOpt(id))),set:(id,fn)=>shOptSet(id,fn),used:(f,t)=>shUseRows(f,t),csv:(f,t)=>shUseCsv(shUseRows(f,t)),note:()=>shUseNow(shUseOf),of:()=>shUseOf,read:(t,n)=>shImpRead(t,n),print:(o)=>shPrintDialog(o.l?{l:shList(o.l)}:{p:shPres(o.p)}),page:(of,o)=>shPrintPage(of.l?{l:shList(of.l)}:{p:shPres(of.p),arr:of.arr},Object.assign({across:3},o)),key:(n)=>shGroupKey({id:"",name:n})},tc:{got:(s,f,df)=>shTcGot(s,f,df),st:()=>({own:shTc.own,run:shTc.run,t:shTc.t,f:shTc.f,err:shTc.err}),set:(o)=>shTcSet(o),say:()=>shTcSay(),of:(t)=>{ const p=shTcFor(t); return p&&p.id; },tl:()=>shTl&&{pid:shTl.pid,on:shTl.on,tc:!!shTl.tc,pos:shTlPos(),held:shTl.held,rec:shTl.rec}},desk:{got:(m)=>shDeskGot(m),st:()=>shDesk.st,set:(o)=>shDeskSet(o),v:(n)=>shDesk.v[n]},gear:{open:(id)=>shGearDialog(id),st:()=>shGearSt,send:(id,cmd)=>{ const g=shGearOf(id); return shGearSend(g,gearCmd(g,cmd)); }},keys:{box:(o)=>shKeyDialog(o),map:()=>Object.assign({},shKeys.map),no:(k)=>shKeyNo(k)},cal:{tick:()=>shCalTick(),open:(id)=>shCalDialog(id),soon:()=>shCalSoon(8).map(o=>[o.x.id,o.at]),note:()=>shCalNote()},btn:{list:()=>shBtnList(),run:(a)=>shBtnDo(a),got:(m)=>shBtnGot(m),box:(o)=>shBtnDialog(o),url:(a)=>shStrmUrl(a),midi:()=>({own:shMidi.own,learn:shMidi.learn,err:shMidi.err,heard:shMidi.heard,map:Object.assign({},shPads.map)})},doc:()=>JSON.parse(JSON.stringify(shDoc)),set:(d)=>{ shReplace(normShows(d)); shSave(); shRender(); },
-    open:(id,o)=>shOpen(id,o),go:(pid,idx,o)=>shGo(pid,idx,o),step:(d)=>shStep(d),clear:(k)=>shClear(k),key:(k)=>shJumpKey(k),bg:(m)=>shSendBg(m),picked:(m)=>shUseBg(normMedia(m)),toggle:(k,id,on)=>shToggleTop(k,id,on),bin:(on)=>shBinToggle(on),binSaved:(b)=>{ if(b) binIdx=binClean(b); saveBin(); },bible:{toggle:(on)=>shBibToggle(on),look:(q,enter)=>shBibLook(q,enter!==false),enter:()=>shBibEnter(),state:()=>({view:shBV.view,nav:shBV.nav,hint:shBV.hint,found:shBV.found&&{n:shBV.found.n,hits:shBV.found.hits.length},from:shUI.bib.from||null,ui:JSON.parse(JSON.stringify(shUI.bib))}),cur:()=>shBibCur(),set:(o)=>{ Object.assign(shUI.bib,o); shBibAgain(); },more:()=>shBibMore(),save:()=>shBibSave(shBibCur())},binUse:(x,coming)=>shBinUse(x,false,null,coming),drag:(d)=>{ shDrag=d; },
+    open:(id,o)=>shOpen(id,o),go:(pid,idx,o)=>shGo(pid,idx,o),step:(d)=>shStep(d),clear:(k)=>shClear(k),key:(k)=>shJumpKey(k),bg:(m)=>shSendBg(m),picked:(m)=>shUseBg(normMedia(m)),toggle:(k,id,on)=>shToggleTop(k,id,on),bin:(on)=>shBinToggle(on),binSaved:(b)=>{ if(b) binIdx=binClean(b); saveBin(); },bible:{toggle:(on)=>shBibToggle(on),look:(q,enter)=>shBibLook(q,enter!==false),enter:()=>shBibEnter(),state:()=>({view:shBV.view,nav:shBV.nav,hint:shBV.hint,found:shBV.found&&{n:shBV.found.n,hits:shBV.found.hits.length},from:shUI.bib.from||null,ui:JSON.parse(JSON.stringify(shUI.bib))}),cur:()=>shBibCur(),set:(o)=>{ Object.assign(shUI.bib,o); shBibAgain(); },more:()=>shBibMore(),save:()=>shBibSave(shBibCur())},qs:{open:(l,i)=>shQsOpen(l&&shList(l),i&&shList(l).items.find(x=>x.id===i)),st:()=>JSON.parse(JSON.stringify(shQs)),menu:()=>shQsMenu()},binUse:(x,coming)=>shBinUse(x,false,null,coming),drag:(d)=>{ shDrag=d; },
     lays:{at:()=>!!(shLayerEdit&&shLayerEdit.pres==="stage:"),list:()=>shLays().map(l=>[l.id,l.name]),make:(k,name)=>{ const x=shStgMake(STAGE_LAYOUTS.find(l=>l[0]===k)[2],name||k); shEdit(()=>{ shDoc.stgs.push(x); }); return x.id; },edit:(id)=>shLayEdit(id),menu:(id)=>shStgMenu(null,shDoc.stgs.find(x=>x.id===id),()=>shRenderRight(),(y)=>shLayEdit(y.id)),pieces:()=>shStgPieces(),neu:(f)=>shStgNew(null,f)},stepMenu:(give)=>shStepMenu(null,give),actGroups:()=>shActGroups(),
     macro:(id)=>shMacRun(shMacById(id)),steps:(id)=>shMacById(id).steps.map(shStepText),slideMenu:(pid,i)=>{ const p=shPres(pid); return shSlideMenu(p,showSeq(p,shOpenArr())[i]); },picks:()=>shPickList(shPres(shUI.pres)).map(x=>x.s.id),picksMenu:()=>shPicksMenu(shPres(shUI.pres)),med:(m,own)=>shMedDlg(m,own),medKeep:(id,o)=>{ shEdit(()=>{ shDoc.med=shDoc.med.filter(x=>x.id!==id); const v=normMed(Object.assign({},o||{},{id})); if(v) shDoc.med.push(v); }); shMedLive(); },medSound:()=>[...shVs].map(([k,v])=>({k,src:v.a.src,on:!v.a.paused,t:v.a.currentTime,vol:v.a.volume,rate:v.a.playbackRate})),thumb:(s,w)=>shThumb(s,{},w),mt:{list:()=>shMtList().map(x=>Object.assign({k:x.k,name:x.name},shMtAt(x))),hold:(k)=>shMtHold(k),seek:(k,t)=>shMtSeek(k,t),by:(k,d)=>shMtBy(k,d),last:(k,n)=>shMtLast(k,n),menu:(k)=>shMtMenu(k),len:(src,d)=>{ shMtLens.set(shMtKey({src}),d); shMtPaint(); }},clears:{run:(id)=>shClrRun(shClrFind(id)),box:(c,f)=>shClrDialog(c&&shClrFind(c),f),say:(id)=>shClrSay(shClrFind(id))},listMenu:(id)=>shListMenu(shList(id)),itemMenu:(l,i)=>{ const x=shList(l); return shItemMenu(x,x.items.find(y=>y.id===i)); },newListMenu:()=>shNewListMenu(),quick:(pid,sid)=>shQuickEdit(shPres(pid),sid),actGroups:()=>shActGroups(),stepMenu:(id)=>shStepMenu(shMacById(id)),ml:{next:(d,auto)=>shMlNext("bg",d,auto),play:(id,it)=>shMlPlay(shMl(id),it)},aul:{plan:()=>shAuPlans(),add:(id,ids)=>shAulAdd(shAul(id),ids.map(shAuById)),edit:(id,fn)=>shAulEdit(shAul(id),fn)},swap:(id,r)=>binSwap(id,r),stepOf:(s)=>{ s=normStep(s); return s&&{s,text:shStepText(s)}; },audio:{play:(id)=>shAuPlay(shAuById(id)),list:()=>shAu.map(u=>({id:u.id,fx:u.fx,out:u.out,old:u.old,vol:u.a.volume,el:u.a})),add:(f)=>shAuImport(f),used:()=>[...binUsedFiles()]},
     live:()=>Object.assign({},shLive,{src:shMux.src(),pend:shLive.pend?Object.assign({},shLive.pend):null}),state:()=>shLive.last,ui:()=>JSON.parse(JSON.stringify(shUI)),
