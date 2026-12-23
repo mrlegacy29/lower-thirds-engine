@@ -6,6 +6,7 @@
 //   - a recording of a slide and then of a white picture with a tone: the right size, the picture changes, the tone is in
 //     it as loud as it was played, and the two begin together;
 //   - slides as PNG files: one for each, different from each other, see-through where asked;
+//   - slides as pictures come out whole on a computer that draws only two pictures a second (GitHub's Macs have no graphics card);
 //   - the hidden windows are gone afterwards, and none of them was counted as an output.
 const fs = require('fs'), path = require('path'), os = require('os'), ROOT = path.join(__dirname, '..');
 
@@ -32,6 +33,8 @@ function outside() {
 function app() {
   const { app, BrowserWindow, ipcMain, shell } = require('electron'), T = process.env.LT_T, PORT = +process.env.LT_P, say = (k, v) => fs.writeSync(1, '@' + JSON.stringify([k, v]) + '\n'), nap = (ms) => new Promise(r => setTimeout(r, ms)), bad = (e) => { say('error', String(e && e.stack || e)); app.exit(1); };
   process.on('uncaughtException', bad); process.on('unhandledRejection', bad); app.setPath('userData', path.join(T, 'ud')); if (app.dock) app.dock.hide(); app.on('window-all-closed', () => {});
+  // a computer that draws only this many pictures a second, for the windows opened while it is set
+  let slow = 0; app.on('web-contents-created', (_e, wc) => { if (slow) { const set = wc.setFrameRate.bind(wc), n = slow; wc.setFrameRate = () => set(n); } });
   app.whenReady().then(async () => {
     const relay = require('../relay'), view = require('../capture').createCapture({ BrowserWindow, shell, dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [path.join(T, 'pics')] }) }, port: PORT });
     const srv = relay.start({ port: PORT, htmlFile: path.join(ROOT, 'lt.html'), quiet: true, view, ffmpeg: process.env.LT_FFMPEG, mediaDir: path.join(T, 'media'), castDir: path.join(T, 'rec'), netHost: '127.0.0.1' }); await nap(300); ipcMain.on('cast:sound', (_e, b) => srv.cast.pcm(b));
@@ -44,7 +47,7 @@ function app() {
     await c.control({ do: 'set', set: Object.assign({}, c.info().set, { screen: 'room', size: '720', fps: 30 }) }); await js('ltShows.go("p1",0)'); let r = await c.control({ do: 'rec', on: true }); if (!r.ok) throw new Error(r.error);
     await wait('!!ltShows.ca.mix()'); await nap(2500); await js('(ltShows.audio.play("a1"),ltShows.go("p1",1),1)'); await nap(2500); say('run', { lost: c.info().lost, sound: c.info().sound, clients: (await (await fetch(base + '/status')).json()).clients });
     r = await c.control({ do: 'rec', on: false }); say('stop', r.rec); await nap(200); say('gone', view.count()); await js('ltShows.audio.list().forEach(u=>u.el.pause())');
-    fs.mkdirSync(path.join(T, 'pics')); const a = await js('ltShows.ca.stills("p1",{screen:"room",size:"720"})'), dir = a.dir; await nap(200); const b = await js('ltShows.ca.stills("p1",{screen:"room",size:"720",clear:true})'); const files = fs.readdirSync(dir).sort(); fs.copyFileSync(path.join(b.dir, files[2]), path.join(dir, files[2])); say('pics', { dir, files }); await nap(300); say('gone2', view.count());
+    fs.mkdirSync(path.join(T, 'pics')); slow = +(process.env.LT_SLOW || 2); const a = await js('ltShows.ca.stills("p1",{screen:"room",size:"720"})'), dir = a.dir; await nap(200); const b = await js('ltShows.ca.stills("p1",{screen:"room",size:"720",clear:true})'); const files = fs.readdirSync(dir).sort(); fs.copyFileSync(path.join(b.dir, files[2]), path.join(dir, files[2])); slow = 0; say('pics', { dir, files }); await nap(300); say('gone2', view.count());
     say('end', true); await srv.cast.close(); app.exit(0);
   }).catch(bad);
 }
