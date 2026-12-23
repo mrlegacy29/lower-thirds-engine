@@ -85,21 +85,6 @@ const MODES = [
 const DEFAULT_MODE = "bmdModeHD1080p5994";
 function modeById(id) { return MODES.find((m) => m.id === id) || MODES.find((m) => m.id === DEFAULT_MODE); }
 
-/* ------------------------------------------------------------------- state */
-let win = null;          // offscreen renderer
-let playback = null;     // macadam playback handle
-let running = false;
-let pumping = false;
-let latest = null;       // newest BGRA frame
-let state = { on: false, device: null, mode: null, level: 255, frames: 0, dropped: 0, error: null, reference: null };
-let onChange = null;
-let lastPaintAt = 0;     // renderer heartbeat — proves the page is still producing pixels
-let lastFrameAt = 0;     // card heartbeat — proves the DeckLink is still taking frames
-// (recentDrops removed: health() must not mutate state as a side effect of being read)
-let deviceCaps = null;   // what the selected card says it can do (external keying, etc.)
-let rendererDead = false; // the offscreen renderer crashed — output is frozen/blank
-const notify = () => { try { onChange && onChange(status()); } catch (e) {} };
-
 function available() {
   if (macadam) return { ok: true, bridge: bridgeName };
   return {
@@ -137,6 +122,34 @@ async function listDevices() {
     }));
   } catch (e) { return []; }
 }
+
+/* ------------------------------------------------------------------ outputs
+   One per card (or per pair of connectors of a card with several): each has its own hidden
+   page, its own look (the screen it was started for), its own video mode, and starts, stops
+   and fails by itself. "main" is the one of the Setup tab: the stream's look.
+   how: "key"  fill on one connector, key on the other, for a switcher
+        "over" the graphic put over the picture that comes into the card (its internal keyer)
+        "fill" the whole picture on one connector, no key: a side screen, a monitor, a recorder */
+const MAIN = "main";
+const HOWS = { key: 1, over: 1, fill: 1 };
+const outs = new Map();      // id -> output
+let onChange = null;
+const notify = () => { try { onChange && onChange(status()); } catch (e) {} };
+const outOf = (id) => { id = /^[a-z0-9_-]{1,40}$/i.test(String(id || "")) ? String(id) : MAIN; let o = outs.get(id); if (!o) { o = createOut(id); outs.set(id, o); } return o; };
+
+function createOut(outId) {
+/* ------------------------------------------------------------------- state */
+let win = null;          // offscreen renderer
+let playback = null;     // macadam playback handle
+let running = false;
+let pumping = false;
+let latest = null;       // newest BGRA frame
+let state = { on: false, device: null, mode: null, how: "key", level: 255, frames: 0, dropped: 0, error: null, reference: null };
+let lastPaintAt = 0;     // renderer heartbeat — proves the page is still producing pixels
+let lastFrameAt = 0;     // card heartbeat — proves the DeckLink is still taking frames
+// (recentDrops removed: health() must not mutate state as a side effect of being read)
+let deviceCaps = null;   // what the selected card says it can do (external keying, etc.)
+let rendererDead = false; // the offscreen renderer crashed — output is frozen/blank
 
 /* ------------------------------------------------------------- frame source */
 function startRenderer(url, mode) {
@@ -226,7 +239,7 @@ async function pump() {
 }
 
 /* -------------------------------------------------------------- start / stop */
-let starting = false;
+let starting = false, startingOn = -1;
 // Bumped by stop(). start() awaits three slow things (device list, the offscreen page, the
 // card itself); Stop pressed during any of them used to be undone when the await landed:
 // the card opened anyway, the lamp went amber and it keyed nothing until Stop and Start again.
@@ -240,7 +253,7 @@ async function start(opts) {
   // because the first call had not set it yet, and the second opened another offscreen
   // window and another device handle, orphaning the first.
   if (starting) throw new Error("SDI output is already starting.");
-  starting = true;
+  starting = true; startingOn = Number(opts.deviceIndex) || 0;
   try {
   if (running) await stop();
   const gen = startGen, cancelled = () => gen !== startGen;
@@ -248,20 +261,24 @@ async function start(opts) {
   const mode = modeById(opts.mode);
   const deviceIndex = Number(opts.deviceIndex) || 0;
   const level = Math.max(0, Math.min(255, opts.level == null ? 255 : Number(opts.level)));
+  const how = HOWS[opts.how] ? opts.how : "key";
+  // one connector pair, one picture: said in words, before the driver says it in a number
+  const other = [...outs.values()].find((o) => o.id !== outId && o.has(deviceIndex));
+  if (other) { state.error = "This card is already sending another screen. Stop that one, or choose another card."; notify(); throw new Error(state.error); }
   const url = opts.url || "http://localhost:7777/output?via=sdi";
 
-  state = { on: false, device: deviceIndex, mode: mode.id, level, frames: 0, dropped: 0, error: null, reference: null };
+  state = { on: false, device: deviceIndex, mode: mode.id, how, level, frames: 0, dropped: 0, error: null, reference: null };
   state._bytes = mode.w * mode.h * 4;
   latest = null; lastPaintAt = 0; lastFrameAt = 0; rendererDead = false;
   try { deviceCaps = (await listDevices()).find((d) => d.index === deviceIndex) || null; } catch (e) { deviceCaps = null; }
-  if (cancelled()) return status();
+  if (cancelled()) return one();
 
   try {
     await startRenderer(url, mode);
-    if (cancelled()) { await teardown(); return status(); }
+    if (cancelled()) { await teardown(); return one(); }
   } catch (e) {
     await teardown();
-    if (cancelled()) return status();       // Stop closed the page while it was loading
+    if (cancelled()) return one();       // Stop closed the page while it was loading
     state.error = "Couldn't load the output page: " + String((e && e.message) || e);
     notify(); throw e;
   }
@@ -272,15 +289,15 @@ async function start(opts) {
       deviceIndex,
       displayMode: macadam[mode.id],
       pixelFormat: macadam.bmdFormat8BitBGRA,   // matches Electron's offscreen bitmap exactly
-      enableKeying: true,
-      isExternal: true,                          // external = fill on one SDI, key on the other
+      enableKeying: how !== "fill",
+      isExternal: how !== "over",                // external = fill on one SDI, key on the other
       level,
     });
   } catch (e) {
-    if (cancelled()) { await teardown(); return status(); }
+    if (cancelled()) { await teardown(); return one(); }
     await teardown();
     state.error =
-      "The DeckLink wouldn't open for fill+key: " + String((e && e.message) || e) +
+      "The DeckLink wouldn't open for " + (how === "key" ? "fill+key" : how === "over" ? "keying over its input" : "a picture") + ": " + String((e && e.message) || e) +
       "\n\nUsual causes: another app already owns the output (ProPresenter's alpha keyer " +
       "holds it), the card isn't mapped for keying in Desktop Video Setup, or the video " +
       "mode isn't supported for keying on this device.";
@@ -289,7 +306,7 @@ async function start(opts) {
 
   if (cancelled()) {             // stopped while the card was opening: give it straight back
     try { if (pb && pb.stop) pb.stop(); } catch (e) {}
-    await teardown(); state.on = false; notify(); return status();
+    await teardown(); state.on = false; notify(); return one();
   }
   playback = pb;
   running = true; state.on = true;
@@ -298,8 +315,8 @@ async function start(opts) {
   try { state.reference = playback.referenceStatus ? playback.referenceStatus() : null; } catch (e) {}
   notify();
   pump();                     // fire-and-forget; the loop owns its own errors
-  return status();
-  } finally { starting = false; }
+  return one();
+  } finally { starting = false; startingOn = -1; }
 }
 
 async function teardown() {
@@ -324,7 +341,7 @@ async function stop() {
   await teardown();
   state.on = false;
   notify();
-  return status();
+  return one();
 }
 
 /* ------------------------------------------------------------------- extras */
@@ -365,7 +382,9 @@ function health() {
   }
 
   add("device", "Card open", "ok", "Device " + state.device + " · " + (state.mode ? modeById(state.mode).label : "?"));
-  add("keyer", "External keyer (fill + key) enabled", deviceCaps && deviceCaps.keyable === false ? "warn" : "ok",
+  if (state.how === "fill") add("keyer", "The whole picture, on one cable", "ok", "");
+  else if (state.how === "over") add("keyer", "Over the picture that comes into the card", "ok", "");
+  else add("keyer", "External keyer (fill + key) enabled", deviceCaps && deviceCaps.keyable === false ? "warn" : "ok",
       deviceCaps && deviceCaps.keyable === false ? "Card did not report external-keying support — output may be fill-only." : "");
 
   if (rendererDead) {
@@ -402,7 +421,7 @@ function health() {
     checks,
     summary: fail ? (checks.find((c) => c.state === "fail") || {}).detail
            : warn ? "Sending — with warnings"
-           : "Sending fill + key",
+           : state.how === "fill" ? "Sending the picture" : state.how === "over" ? "Sending over the card's input" : "Sending fill + key",
   };
 }
 
@@ -428,7 +447,7 @@ async function testPattern(seconds) {
   // Re-entrancy guard. Without it, a second press captured `back` from the window that
   // was ALREADY showing the test card, so the "restore" put the test card up
   // permanently — the graphics never came back and only a Stop/Start recovered.
-  if (testing) return status();
+  if (testing) return one();
   testing = true;
   testRestoreUrl = win.webContents.getURL();
   try {
@@ -440,18 +459,18 @@ async function testPattern(seconds) {
     try { if (running && win && !win.isDestroyed() && testRestoreUrl) await win.loadURL(testRestoreUrl); } catch (e) {}
     testRestoreUrl = null; testing = false;
   }
-  return status();
+  return one();
 }
 
-function status() {
-  const a = available();
+// this output alone
+function one() {
   return {
-    supported: a.ok,
-    reason: a.ok ? null : a.reason,
+    id: outId,
     on: !!state.on,
     device: state.device,
     mode: state.mode,
     modeLabel: state.mode ? modeById(state.mode).label : null,
+    how: state.how,
     level: state.level,
     frames: state.frames,
     dropped: state.dropped,
@@ -460,9 +479,26 @@ function status() {
     health: health(),
   };
 }
+return { id: outId, start, stop, setLevel, rampUp, rampDown, testPattern, health, one,
+         has: (dev) => (running && state.device === dev) || startingOn === dev };
+}
+
+/* The Setup tab's output, as it always was, with every output beside it (outs: id -> the same). */
+function status() {
+  const a = available(), all = {};
+  outs.forEach((o, id) => { all[id] = o.one(); });
+  return Object.assign({ supported: a.ok, reason: a.ok ? null : a.reason }, outOf(MAIN).one(), { outs: all });
+}
+async function start(opts) { try { await outOf(opts && opts.id).start(opts); } finally { notify(); } return status(); }
+async function stop(id) { await outOf(id).stop(); if (id && id !== MAIN) outs.delete(String(id)); notify(); return status(); }
+async function stopAll() { await Promise.all([...outs.values()].map((o) => o.stop().catch(() => {}))); return status(); }
+const setLevel = (v, id) => outOf(id).setLevel(v);
+const rampUp = (frames, id) => outOf(id).rampUp(frames), rampDown = (frames, id) => outOf(id).rampDown(frames);
+const health = (id) => outOf(id).health();
+async function testPattern(seconds, id) { await outOf(id).testPattern(seconds); return status(); }
 
 function onStatus(cb) { onChange = cb; }
 function modes() { return MODES.map((m) => ({ id: m.id, label: m.label, w: m.w, h: m.h, fps: m.fps })); }
 
-module.exports = { available, listDevices, modes, start, stop, setLevel, rampUp, rampDown,
+module.exports = { available, listDevices, modes, start, stop, stopAll, setLevel, rampUp, rampDown,
                    status, health, testPattern, onStatus, MODES, DEFAULT_MODE };

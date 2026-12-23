@@ -1168,6 +1168,28 @@ Chords go over the words on the **stage screen**. The room, the stream and OBS n
   layout.
 - **Save as a chord sheet** makes a ChordPro file in the key you play.
 
+### Every output at the same time
+
+OBS, a switcher, the projectors, the side screens, NDI, a recording, a live stream, the lights and MIDI all run at once, and
+each screen has a look of its own. **Screens** (at the top of Shows) says under each picture where that screen goes and how it
+is doing: *In OBS, on air*, *Open*, *Sending*, *Waiting for its display*. A screen can go more than one way, so its picture
+can be on the projector and out as NDI.
+
+- **All on** opens every screen that has a display, and starts SDI and NDI. **All off** closes and stops them, after it has
+  asked. OBS, a recording and a live stream are never touched by either.
+- **Over the cameras, in a switcher** (**Add screen**) puts graphics on an ATEM or another switcher. Three ways:
+  - **Fill and key, on two HDMI outputs**: one display output carries the picture, the next one its shape. Plug both into
+    the switcher and set both displays to the switcher's own size and rate. Soft edges and shadows stay soft.
+  - **Fill and key over SDI (DeckLink)**: a Blackmagic card with a key output. Choose the card, the size, and what it sends:
+    **Fill and key**, **Over what comes in** (the card lays the graphic over its own input) or **The picture only** (one cable).
+    A computer with several cards, or a card with several pairs, sends a different screen from each at the same time.
+  - **One HDMI cable, on green**: the switcher takes the green out. Edges are hard, so use it when there is only one input free.
+- **In the switcher**: a luma key, *pre-multiplied* on, with the first cable as its fill and the second as its key. With the
+  ATEM linked, **Set it in the ATEM...** does that for you on a downstream key that isn't on air.
+- **Start with the app** is for a card that is always yours. Leave it off if ProPresenter or another program uses the card too.
+- **Behind it** puts black, green or blue behind one screen. The stream's own page stays see-through for OBS.
+- **Duplicate** makes another screen that shows the same, to send somewhere else as well.
+
 ### Projectors: side by side, straight, and the same color
 
 All of this is in **Screens** (at the top of Shows), on the screen you click.

@@ -488,6 +488,18 @@ very first setup, on Windows. They are done. Don't follow them.
   the step `sd` uses the same words.
   **Builder**: `#pvLook`; `pvLkHash` leaves out what the panel writes in by being opened (`dock`, `loop`, both off).
   Tests: `shows_builder_looks_test`.
+- **1.76.0: every output at once.** `sdi.js` makes one output per screen (`createOut(id)` in `outs`; `main` is the Setup tab's), each with
+  its own window, card, mode and `how` (key, over, fill); `status()` keeps its old fields for `main` and adds `outs`. A card that is
+  sending is refused in words. This changes `sdi.js`, `main.js` and `preload.js`: the whole app updates, through the same banner.
+  **Fill and key over HDMI**: `wide.how: "key"` with one display more. Its second page is the same page with `brightness(0) invert(1)`
+  over black (`fixOut`), so its key is exactly the fill's see-through part. `keyOf(s)`; `inStep` keeps the two together.
+  **Behind a screen**: `s.bg`, never on `main`; `paintBg` is the only place that sets a background now.
+  **The board**: `shWays(s)` says where a screen goes and how that is (OBS from the relay's count by screen, `/status` `screens`);
+  `shWaysPaint` repaints it with every news, `shAllOut` switches what is switched from here. An output page tells the relay its screen
+  (`&screen=`, after the sid, only when it isn't the stream's). An SDI screen starts with the app only when `s.sdi.auto` is set: another
+  program may hold the card.
+  **The ATEM's key** (`do: "lay"`): CDsF, CDsC, CDsG, on a downstream key that isn't on air. Only against the stand-in so far.
+  Tests: `shows_outputs_test`. Two cards at once, and keying over a card's input, have not been tried on real cards.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

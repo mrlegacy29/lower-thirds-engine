@@ -866,7 +866,7 @@ function createNet(o) {
     }
     // a screen, and what it loads
     if (get && (p === "/output" || p === "/output/")) return sendOutput(req, res);
-    if (get && p === "/events") { const sid = /^[A-Za-z0-9]{4,32}$/.test(String(u.query.sid || "")) ? u.query.sid : ""; listen(d, req, res, false); own(req, res, "/events?role=output&via=net&sid=" + sid);
+    if (get && p === "/events") { const sid = /^[A-Za-z0-9]{4,32}$/.test(String(u.query.sid || "")) ? u.query.sid : ""; listen(d, req, res, false); own(req, res, "/events?role=output&via=net&sid=" + sid + (/^[a-z0-9_-]{1,40}$/i.test(String(d.screen || "")) && d.role === "screen" ? "&screen=" + d.screen : ""));
       if (d.role === "screen") res.write("data: " + JSON.stringify({ type: "screen", screen: d.screen }) + "\n\n"); return; }       // it may have been given another one while it was away
     if (post && p === "/presence") return own(req, res, "/presence");
     if (get && p === "/pp") return askPP(u.query.target, res);
@@ -1078,7 +1078,7 @@ function createAtem(o) {
   function aired(id) { const t = Date.now(); C.mine = C.mine.filter((x) => t < x.till || (x.auto && S.moving)); const i = C.mine.findIndex((x) => x.id === id); if (i >= 0) { C.mine.splice(i, 1); return; } if (C.mac && t < C.mac.till) return;
     C.held = id; clearTimeout(tAir); if (S.moving) tAir = setTimeout(airs, 1000); else airs(); }      // (at the end of a mix, so that the macro can start one)
   function airs() { clearTimeout(tAir); const id = C.held; C.held = null; if (id === null || id !== S.prog) return; const c = o.host(); if (c) try { c.write("data: " + JSON.stringify({ type: "atemair", id }) + "\n\n"); } catch (e) {} }
-  const cmd = (name, ...d) => { const b = Buffer.alloc(12); b.writeUInt16BE(12, 0); b.write(name, 4, "latin1"); d.forEach((x, i) => { b[8 + i] = x; }); return b; }, two = (n) => [(n >> 8) & 255, n & 255];
+  const cmd = (name, ...d) => { const n = d.length > 4 ? 20 : 12, b = Buffer.alloc(n); b.writeUInt16BE(n, 0); b.write(name, 4, "latin1"); d.forEach((x, i) => { b[8 + i] = x; }); return b; }, two = (n) => [(n >> 8) & 255, n & 255];
   // sent, and sent again until the switcher says it has it
   function send(list) { return new Promise((yes, no) => { if (st !== "ok") return no(say("The ATEM isn't answering.")); if (flight.length > 60) return no(say("The ATEM isn't keeping up."));
     const body = Buffer.concat(list), b = Buffer.alloc(12); b.writeUInt16BE((F_ACKME << 11) | (12 + body.length), 0); b.writeUInt16BE(sid, 2); b.writeUInt16BE(next, 10); const x = { id: next, b: Buffer.concat([b, body]), t0: Date.now(), at: Date.now(), n: 0, over: (ok) => ok ? yes() : no(say("The ATEM didn't answer, so it may not have been done.")) }; next = (next + 1) % ALL; flight.push(x); put(x.b);
@@ -1101,6 +1101,9 @@ function createAtem(o) {
       const no = asks(q, id, true); return mix(id, [cmd("CPvI", 0, 0, ...two(id)), cmd("DAut", 0)]).catch((e) => { no(); throw e; }); }
     if (q.do === "black") { if (S.blacking) throw say("The ATEM is fading already."); if (typeof q.on === "boolean" && q.on === S.black) return; return send([cmd("FtbA", 0)]); }
     if (q.do === "key") { const i = Number(q.i), k = S.keys[i], on = q.on === true; if (!k) throw say("The ATEM has no such key."); if (q.how !== "auto") return send([cmd("CDsL", i, on ? 1 : 0)]); if (k.moving) throw say("That key is fading already."); if (!!k.on === on) return; return send([S.ver >= 0x2001d ? cmd("DDsA", 1, i, on ? 1 : 0) : cmd("DDsA", i)]); }
+    // fill and key from this computer: a downstream key takes one input's picture and the other's shape (pre-multiplied, not inverted). Never one that is on air
+    if (q.do === "lay") { const i = Number(q.i), k = S.keys[i], a = Number(q.fill), b = Number(q.cut); if (!k) throw say("The ATEM has no such key."); if (!S.inputs.has(a) || !S.inputs.has(b)) throw say("The ATEM has no such input."); if (a === b) throw say("The picture and the key have to come in on two different inputs."); if (k.on || k.moving) throw say("That key is on air. Take it off first.");
+      return send([cmd("CDsF", i, 0, ...two(a)), cmd("CDsC", i, 0, ...two(b)), cmd("CDsG", 9, i, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0)]); }
     if (q.do === "ukey") { const i = Number(q.i), on = q.on === true; if (!S.ukeys[i]) throw say("The ATEM has no such key."); return send([cmd("CKOn", 0, i, on ? 1 : 0)]); }
     if (q.do === "macro") { const i = Number(q.i); if (!S.macros.has(i)) throw say("The ATEM has no such macro."); if (q.by === "macro") C.mac = { i, till: now + 3000 }; return send([cmd("MAct", ...two(i), 0)]).catch((e) => { C.mac = null; throw e; }); }
     throw say("There is no such thing to do.", 400);
@@ -1781,11 +1784,13 @@ function createServer(htmlFile, opts) {
       // a page from before that says nothing, and after STALE_MS with no word it counts as
       // old too ("unreported"): only a Refresh in OBS updates it.
       const kinds = { obs: 0, sdi: 0, display: 0, net: 0, browser: 0, other: 0, obsLive: 0, obsOff: 0, old: 0, obsOld: 0, unreported: 0, obsUnreported: 0 };
-      const cur = buildId(), now = Date.now();
+      const cur = buildId(), now = Date.now(), screens = {};      // the same, by the screen each one shows
       for (const c of sseClients) {
         if (c._role !== "output") continue;
         if (c._via === "cast" || c._via === "still") { casts++; continue; }      // the hidden window that records: nobody looks at it
         outputs++;
+        const by = screens[c._screen || "main"] = screens[c._screen || "main"] || { n: 0 }, v = c._via || "other"; by.n++; by[v] = (by[v] || 0) + 1;
+        if (v === "obs" && c._live !== null) { const l = c._live ? "obsLive" : "obsOff"; by[l] = (by[l] || 0) + 1; }
         if (c._via) {
           const isObs = c._via === "obs";
           if (c._build) { if (c._build !== cur) { kinds.old++; if (isObs) kinds.obsOld++; } }
@@ -1804,7 +1809,7 @@ function createServer(htmlFile, opts) {
       return res.end(JSON.stringify({
         ok: true,
         clients: outputs,                 // what the OBS lamp reads
-        kinds,
+        kinds, screens,
         totalClients: sseClients.size,
         consoles: sseClients.size - outputs - casts,
         hasProgram: !!programConfig,
@@ -1884,6 +1889,8 @@ function createServer(htmlFile, opts) {
       // sid ties a later /presence report to this connection.
       const via = typeof u.query.via === "string" ? u.query.via : "";
       res._via = /^(obs|sdi|display|net|cast|still|browser)$/.test(via) ? via : (via ? "browser" : "");
+      // which screen it shows ("side__2" is the second display of "side"); without one, the stream's
+      res._screen = /^[a-z0-9_-]{1,44}$/i.test(String(u.query.screen || "")) ? String(u.query.screen).replace(/__[1-9]$/, "") : "main";
       res._sid = typeof u.query.sid === "string" && SID_RE.test(u.query.sid) ? u.query.sid : "";
       res._live = null;                    // unknown until OBS reports a change
       res._build = "";                     // which build its page came from, once it says (POST /presence)

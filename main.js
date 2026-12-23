@@ -547,20 +547,21 @@ ipcMain.handle("sdi:start",   async (_e, opts) => {
   try {
     // ?via=sdi: the relay counts this renderer as the SDI output, not as OBS (see /status)
     // &screen=: the Shows screen it shows (its own look), when one was chosen
+    // Each screen that goes out by a card is an output of its own (id); without one it is the Setup tab's.
     const scr = opts && typeof opts.screen === "string" && /^[a-z0-9_-]{1,40}$/i.test(opts.screen) ? opts.screen : "";
-    const o = Object.assign({}, opts, { url: "http://localhost:" + PORT + "/output?via=sdi" + (scr && scr !== "main" ? "&screen=" + scr : "") });
+    const o = Object.assign({}, opts, { id: scr || "main", url: "http://localhost:" + PORT + "/output?via=sdi" + (scr && scr !== "main" ? "&screen=" + scr : "") });
     return await sdi.start(o);
   } catch (e) { return sdi.status(); }   // status already carries the human-readable error
 });
-ipcMain.handle("sdi:stop",  async () => { if (!sdi) return sdiUnavailable(); try { return await sdi.stop(); } catch (e) { return sdi.status(); } });
-ipcMain.handle("sdi:level", (_e, v) => { if (!sdi) return sdiUnavailable(); try { sdi.setLevel(v); } catch (e) {} return sdi.status(); });
-ipcMain.on("sdi:ramp", (_e, dir, frames) => {
+ipcMain.handle("sdi:stop",  async (_e, id) => { if (!sdi) return sdiUnavailable(); try { return await sdi.stop(id); } catch (e) { return sdi.status(); } });
+ipcMain.handle("sdi:level", (_e, v, id) => { if (!sdi) return sdiUnavailable(); try { sdi.setLevel(v, id); } catch (e) {} return sdi.status(); });
+ipcMain.on("sdi:ramp", (_e, dir, frames, id) => {
   if (!sdi) return;
-  try { dir === "down" ? sdi.rampDown(frames) : sdi.rampUp(frames); } catch (e) {}
+  try { dir === "down" ? sdi.rampDown(frames, id) : sdi.rampUp(frames, id); } catch (e) {}
 });
-ipcMain.handle("sdi:test", async (_e, seconds) => {
+ipcMain.handle("sdi:test", async (_e, seconds, id) => {
   if (!sdi) return sdiUnavailable();
-  try { return await sdi.testPattern(seconds); } catch (e) { return sdi.status(); }
+  try { return await sdi.testPattern(seconds, id); } catch (e) { return sdi.status(); }
 });
 
 function buildMenu() {
@@ -634,7 +635,7 @@ function buildMenu() {
 // leaving it open would block the next launch (or ProPresenter) from claiming it.
 app.on("before-quit", (e) => {
   if (casting()) { e.preventDefault(); if (mayEnd()) endCast(() => app.quit()); return; }
-  try { if (sdi) sdi.stop(); } catch (e) {}
+  try { if (sdi) sdi.stopAll(); } catch (e) {}
   try { if (winsApi) winsApi.closeAll(); } catch (e) {}
   try { if (captureApi) captureApi.closeAll(); } catch (e) {}
   try { if (relayServer) relayServer.close(); } catch (e) {} relayServer = null;
@@ -661,7 +662,7 @@ app.on("browser-window-created", (_e, win) => {
     if (process.platform === "darwin") return;
     // defer: the window is still in getAllWindows() while this fires
     setImmediate(() => {
-      if (visibleWindowCount() === 0) { try { if (sdi) sdi.stop(); } catch (e) {} app.quit(); }
+      if (visibleWindowCount() === 0) { try { if (sdi) sdi.stopAll(); } catch (e) {} app.quit(); }
     });
   });
 });

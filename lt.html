@@ -35,7 +35,7 @@
   /* the OBS page keeps the system stack it always had: the console's Archivo must never
      reach a graphic that names no font of its own */
   body.output{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  body.output.bg-green{background:#00b140}
+  body.output.bg-green{background:#00b140} body.output.bg-blue{background:#0047bb}
   body.output.bg-black{background:#000} body.output.gone #output-root{visibility:hidden}
   body.output #console-root{display:none}
   body.console #out-fix{display:none} #out-fix,#out-col{position:fixed;inset:0;overflow:hidden}
@@ -1702,6 +1702,7 @@
   .sh-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:14px}
   .sh-pic{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:baseline;padding:6px 6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);text-align:left} .sh-pic:hover{border-color:var(--line2)} .sh-pic.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
   .sh-pic .pv{grid-column:1/-1;position:relative;display:block;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#000} .sh-pic iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000}
+  .sh-pic .pw{grid-column:1/-1;display:grid;gap:3px;padding:0 3px} .sh-pic .w{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:11.5px;line-height:1.35;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-pic .w i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--line2)} .sh-pic .w b{font-weight:600;color:var(--ink)} .sh-pic .w.ok i{background:var(--ok)} .sh-pic .w.warn i{background:var(--standby)} .sh-pic .w.bad i{background:var(--live)} .sh-osum{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px} .sh-osum > span{flex:1} .sh-scrn .khow{flex-wrap:nowrap} .sh-scrn .khow .hint{margin:0;flex:1;line-height:1.45} .sh-scrn .khow .btn{flex:none} .sh-scrn .st.bad i{background:var(--live)}
   .sh-pic.dark iframe{visibility:hidden} .sh-pic .pn{padding-left:3px;font-size:12.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-pic .pk{padding-right:3px;font-size:11.5px;color:var(--muted)}
   .sh-scrn .who .seg{margin:0;flex:none} .sh-scrn .who .seg button{white-space:nowrap;padding:0 14px} .sh-stset{margin-top:6px} .sh-stset .sr2{margin-top:0} .sh-stset select{width:auto;min-width:240px} .sh-stset input[type=range]{width:min(360px,100%)} .sh-stset .sh-tp{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));max-width:680px;max-height:none} .sh-lay-acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
   .sh-io h4{margin:20px 0 6px;font-size:13px;font-weight:650;color:var(--ink)}
@@ -4877,7 +4878,7 @@ function relayBase(){ return SERVED? location.origin : ("http://localhost:"+RELA
    instead: this computer too, but counted apart. The little pictures in the Screens window load
    their videos that way too. "" on every other page, and here once that name turns out not to work. */
 const PAGE_ID=(Math.random().toString(36).slice(2)+"0000000000").slice(0,10);
-let ownBase=SERVED&&/[?&]via=(display|look)(&|$)/.test(location.search)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?"http://"+PAGE_ID+".localhost:"+(location.port||80):"";
+let ownBase=SERVED&&/[?&]via=(display|look|sdi|cast)(&|$)/.test(location.search)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?"http://"+PAGE_ID+".localhost:"+(location.port||80):"";
 /* On a TV or a tablet, over the network (relay.js, createNet): black round the picture, a tap makes
    it fill the screen, and it asks to be let in again when it no longer is. */
 const NET_SCREEN=SERVED&&/[?&]via=net(&|$)/.test(location.search);
@@ -5020,6 +5021,7 @@ function createDataFeed(onVars){
 /* What is showing this output page: OBS puts window.obsstudio into its Browser sources,
    the app's SDI renderer opens /output?via=sdi, and anything else is a browser tab. The
    relay counts outputs by it, so the console's OBS light means OBS and not just "a page". */
+function outputScreen(){ const m=/(?:^|[?&])screen=([a-z0-9_-]{1,44})/i.exec(location.search||""); return m?m[1]:""; }      // which screen it shows: "" the stream's
 function outputVia(){
   const m=/(?:^|[?&])via=([a-z]{1,12})/.exec(location.search||""); if(m) return m[1];
   try{ if(window.obsstudio) return "obs"; }catch(e){}
@@ -5053,7 +5055,7 @@ function createBus(){
       // Declare which kind of client this is. The console subscribes to /events too,
       // so without a role the relay would count the console as a connected output and
       // the OBS lamp would read green with nothing actually on air.
-      es=new EventSource((ownBase||relayBase())+"/events?role="+(isOutputMode()?"output&via="+outputVia():"console")+"&sid="+sid);
+      es=new EventSource((ownBase||relayBase())+"/events?role="+(isOutputMode()?"output&via="+outputVia():"console")+"&sid="+sid+(isOutputMode()&&outputScreen()?"&screen="+outputScreen():""));
       es.onmessage=(ev)=>{ heard=Date.now(); try{const d=JSON.parse(ev.data);
         if(d&&d.type==="program"&&onProg)onProg(d.cfg);
         else if(d&&d.type==="show"&&onShow)onShow(d.state);
@@ -9272,7 +9274,12 @@ const SCREEN_SHOWS=["lower","slides","media","ann","props","msgs"];
 /* A SCREEN'S OWN PICTURE, on its way out: several displays that make one wide picture (or show the same one), the four
    corners pulled straight for a projector that isn't, its color, a mask, and test patterns. All of it is this computer's
    own (it is about the display), and only the output page of that screen does it.
-     wide  {how: "join" | "same", more: [display, ...], down, over: how much two neighbors share, %, seam: 100-350}
+     wide  {how: "join" | "same" | "key", more: [display, ...], down, over: how much two neighbors share, %, seam: 100-350}
+           key: FILL AND KEY FOR A SWITCHER over two display outputs (HDMI). The first shows the picture on black, the second
+           its shape: white where there is something, gray where it is half there, black where nothing is. The switcher lays the
+           one over its cameras by the other, as a DeckLink card does over SDI
+     bg    what is behind the picture: "black", or "green" / "blue" to key it with one cable; none: as Builder says for every output
+     sdi   {dev, mode, how, level, auto} the DeckLink card it goes to (sdi.js); auto: it starts with the app
      adj   for each of its displays: {pin: [x, y of the four corners, as parts of the width and height, clockwise from the
            top left], b brightness, c contrast, t color, g gamma, r / n / u red, green, blue}, %; only what isn't usual
      masks [{id, name, s: [{k: box | oval, x, y, w, h (%), r corner, f soft edge}], inv, pic}], mask: the one that is on */
@@ -9283,7 +9290,11 @@ function normAdj(a){ const o={}; if(!a||typeof a!=="object") return o; const p=A
   Object.keys(ADJ).forEach(k=>{ const [d,lo,hi]=ADJ[k], v=a[k]==null?d:Math.round(Math.max(lo,Math.min(hi,+a[k]||0))); if(v!==d) o[k]=v; }); return o; }
 const maskPct=(v,d,lo,hi)=>{ v=+v; return Math.round(Math.max(lo,Math.min(hi,isFinite(v)?v:d))*100)/100; };
 function normMask(m){ if(!m||typeof m!=="object") return null; const pic=m.pic?normMedia(m.pic):null; return {id:shStr(m.id,24).replace(/[^a-z0-9]/gi,"")||shId("k"),name:shStr(m.name,60)||"Mask",s:(Array.isArray(m.s)?m.s:[]).slice(0,40).filter(x=>x&&typeof x==="object").map(x=>({k:x.k==="oval"?"oval":"box",x:maskPct(x.x,0,-100,200),y:maskPct(x.y,0,-100,200),w:maskPct(x.w,50,1,300),h:maskPct(x.h,50,1,300),r:maskPct(x.r||0,0,0,50),f:maskPct(x.f||0,0,0,30)})),...(m.inv?{inv:true}:{}),...(pic&&pic.type!=="video"?{pic}:{})}; }
-function normWide(w){ if(!w||typeof w!=="object"||!Array.isArray(w.more)||!w.more.length) return null; const join=w.how!=="same"; return {how:join?"join":"same",more:w.more.slice(0,PART_MAX-1).map(x=>shStr(x,60)),...(join?{over:maskPct(w.over,0,0,45),seam:Math.round(maskPct(w.seam,220,100,350)),...(w.down?{down:true}:{})}:{})}; }
+const SDI_HOW=[["key","Fill and key","The picture on one connector, its shape on the other: a switcher lays it over its cameras"],["over","Over what comes in","The card itself lays it over the picture that comes into it"],["fill","The picture only","One cable: for a side screen, a monitor or a recorder"]];
+function normSdi(x){ if(!x||typeof x!=="object") return null; const l=x.level==null?255:Math.round(+x.level); return {dev:Math.max(0,Math.min(31,Math.round(+x.dev)||0)),mode:shStr(x.mode,40),how:SDI_HOW.some(h=>h[0]===x.how)?x.how:"key",level:isFinite(l)?Math.max(0,Math.min(255,l)):255,...(x.auto?{auto:true}:{})}; }
+const SCREEN_BGS=[["","As set in Builder"],["black","Black"],["green","Green, to key with one cable"],["blue","Blue, to key with one cable"]];
+const keyOf=(s)=>!!(s&&s.kind==="display"&&s.wide&&s.wide.how==="key");
+function normWide(w){ if(!w||typeof w!=="object"||!Array.isArray(w.more)||!w.more.length) return null; if(w.how==="key") return {how:"key",more:[shStr(w.more[0],60)]}; const join=w.how!=="same"; return {how:join?"join":"same",more:w.more.slice(0,PART_MAX-1).map(x=>shStr(x,60)),...(join?{over:maskPct(w.over,0,0,45),seam:Math.round(maskPct(w.seam,220,100,350)),...(w.down?{down:true}:{})}:{})}; }
 // the whole of a joined screen, as one display after the other: how many, and how much of each belongs to two
 const joinOf=(s)=>s.kind==="display"&&s.wide&&s.wide.how==="join"?{n:1+s.wide.more.length,o:s.wide.over/100,down:!!s.wide.down}:null;
 // from a rectangle of w x h to one whose corners are moved: a CSS matrix
@@ -9312,7 +9323,8 @@ function normScreen(s,i){ s=(s&&typeof s==="object")?s:{}; const main=s.id==="ma
     ...(!main&&s.role==="stage"?{role:"stage",stage:normStage(s.stage)}:{}),...(!main&&s.dark?{dark:true}:{}),
     ...(!main&&/^(wide|fill|stretch)$/.test(s.fit)?{fit:s.fit}:{}),...(!main&&/^(90|180|270)$/.test(String(s.turn))?{turn:+s.turn}:{}),...(!main&&s.mirror?{mirror:true}:{}),
     ...(!main&&normWide(s.wide)?{wide:normWide(s.wide)}:{}),...(!main&&Array.isArray(s.adj)&&s.adj.some(a=>Object.keys(normAdj(a)).length)?{adj:s.adj.slice(0,PART_MAX).map(normAdj)}:{}),
-    ...(!main&&Array.isArray(s.masks)&&s.masks.length?{masks:shUniq(s.masks.slice(0,30).map(normMask).filter(Boolean))}:{}),...(!main&&typeof s.mask==="string"?{mask:shStr(s.mask,24).replace(/[^a-z0-9]/gi,"")}:{})}; }
+    ...(!main&&Array.isArray(s.masks)&&s.masks.length?{masks:shUniq(s.masks.slice(0,30).map(normMask).filter(Boolean))}:{}),...(!main&&typeof s.mask==="string"?{mask:shStr(s.mask,24).replace(/[^a-z0-9]/gi,"")}:{}),
+    ...(!main&&/^(black|green|blue)$/.test(s.bg)?{bg:s.bg}:{}),...(!main&&normSdi(s.sdi)?{sdi:normSdi(s.sdi)}:{})}; }
 function normShows(doc){
   doc=(doc&&typeof doc==="object")?doc:{};
   const folders=(Array.isArray(doc.folders)?doc.folders:[]).filter(f=>f&&f.id).map(f=>({id:shStr(f.id,40),name:shStr(f.name,80)||"Folder",kind:f.kind==="playlist"?"playlist":"library"}));
@@ -10172,7 +10184,8 @@ function showFor(state,screen,src,cfg,tx,layersOn,feed){
 function isOutputMode(){ return /(^|[?&])view=output/.test(location.search) || /(^|#)output/.test(location.hash) || /\/output\/?$/.test(location.pathname); }
 const isOutput = isOutputMode();
 
-function applyBg(rootEl,bg){ rootEl.classList.remove("bg-green","bg-black","green","black");
+function applyBg(rootEl,bg){ rootEl.classList.remove("bg-green","bg-black","bg-blue","green","black");
+  if(bg==="blue"&&rootEl===document.body)rootEl.classList.add("bg-blue");
   if(bg==="green")rootEl.classList.add(rootEl===document.body?"bg-green":"green");
   if(bg==="black")rootEl.classList.add(rootEl===document.body?"bg-black":"black"); }
 
@@ -10202,7 +10215,10 @@ if(isOutput){
   let ownLk={}; function progOf(s){ const x=s&&s.look?lookSrc(s.look):null; if(!x||!x.cfg) return program; if(ownLk.cfg===x.cfg&&ownLk.prog===program) return ownLk.out;
     const c=migrateLayout(migrateClearRule(deepMerge(defaultConfig(),clone(x.cfg)))); c.conn=program.conn; ["_take","_clearHist","_clearLive"].forEach(k=>{ if(program[k]!=null) c[k]=program[k]; else delete c[k]; }); ownLk={cfg:x.cfg,prog:program,out:c}; return c; }
   function outCfg(){ const s=curScreen(); return screenConfig(progOf(s),s); }
-  applyBg(document.body,program.out.bg); stage.setConfig(outCfg());
+  // what is behind it: this screen's own, else Builder's for every output. Fill and key: always black
+  const OUT_BG={black:"#000",green:"#00b140",blue:"#0047bb"}; let bgWas="-";
+  function paintBg(){ const s=curScreen(), own=keyOf(s)?"black":s.bg||"", k=own||program.out.bg; if(k===bgWas) return; bgWas=k; applyBg(document.body,k); const solid=/[?&]via=(display|net)(&|$)/.test(location.search); document.documentElement.style.background=OUT_BG[own]||(solid?"#000":""); }
+  paintBg(); stage.setConfig(outCfg());
   let lastTake=program._take||0, lastClearHist=program._clearHist||0;
   let lastClearLive=(program._clearLive&&program._clearLive.n)||0;
 
@@ -10337,8 +10353,7 @@ if(isOutput){
 
   const dataFeed=createDataFeed((v)=>stage.setVars(v));
   let lastDataSrc=stableJSON((program.data&&program.data.sources)||[]);
-  if(/[?&]via=display/.test(location.search)) document.documentElement.style.background="#000";
-  if(NET_SCREEN){ document.documentElement.style.background="#000";
+  if(NET_SCREEN){
     document.addEventListener("click",()=>{ const r=document.documentElement; try{ if(!document.fullscreenElement&&r.requestFullscreen) Promise.resolve(r.requestFullscreen()).catch(()=>{}); }catch(e){} }); }
   if(!OUT_LOOK) dataFeed.setSources((program.data&&program.data.sources)||[]);
   // the live data and ProPresenter's timers that what is drawn here asks for: Program, this screen's own look, and looks used as themes
@@ -10355,7 +10370,7 @@ if(isOutput){
   function outOnShow(st,src,still){
     const scr=curScreen(), sig=[scr.show.lower,!!scr.dark,scr.role||"",scr.look?scr.look+(lookSrc(scr.look)||{}).h:""].join();
     if(showLower!==sig){ showLower=sig; stage.setConfig(outCfg()); if(scr.look) stage.setHistory(history); }
-    const c=outCfg(), feed=scr.role==="stage"?stageFeed(st,src):null; if(feed) slidePicSet(st,src,feed);
+    paintBg(); const c=outCfg(), feed=scr.role==="stage"?stageFeed(st,src):null; if(feed) slidePicSet(st,src,feed);
     fixOut(scr); stage.setShow(inStep(st,toEdges(showFor(st,scr,src,c,still?null:(st&&st.tx),null,feed))));
     fitOut(); drawPat(st); if(st&&st.ident&&st.ident.at!==lastIdent){ lastIdent=st.ident.at; if(Math.abs(showNow()-lastIdent)<8000) identify(scr); }
   }
@@ -10366,16 +10381,16 @@ if(isOutput){
   const outFix=$("out-fix"), outCol=$("out-col"); let fixWas="";
   function outBox(s){ const W=innerWidth, H=innerHeight, j=joinOf(s); if(!j) return null; if(OUT_PART<0&&OUT_LOOK){ const k=j.n-(j.n-1)*j.o, a=j.down?16/9/k:16/9*k, w=Math.min(W,H*a), h=w/a; return {x:(W-w)/2,y:(H-h)/2,w,h}; }
     const p=Math.min(Math.max(OUT_PART,0),j.n-1), ox=j.down?0:Math.round(W*j.o), oy=j.down?Math.round(H*j.o):0; return {x:j.down?0:-p*(W-ox),y:j.down?-p*(H-oy):0,w:j.down?W:j.n*W-(j.n-1)*ox,h:j.down?j.n*H-(j.n-1)*oy:H,p,n:j.n,ox,oy,down:j.down}; }
-  function fixOut(s){ const W=innerWidth, H=innerHeight, whole=OUT_PART<0&&OUT_LOOK&&!!joinOf(s), a=whole?{}:(s.adj||[])[Math.max(OUT_PART,0)]||{}, m=s.mask&&(s.masks||[]).find(x=>x.id===s.mask), sig=JSON.stringify([W,H,s.kind,s.wide,a,m]); if(sig===fixWas) return; fixWas=sig;
+  function fixOut(s){ const W=innerWidth, H=innerHeight, whole=OUT_PART<0&&OUT_LOOK&&!!joinOf(s), key=keyOf(s)&&OUT_PART>0, a=whole?{}:key?{pin:((s.adj||[])[0]||{}).pin}:(s.adj||[])[Math.max(OUT_PART,0)]||{}, m=s.mask&&(s.masks||[]).find(x=>x.id===s.mask), sig=JSON.stringify([W,H,s.kind,s.wide,a,m]); if(sig===fixWas) return; fixWas=sig;
     const b=outBox(s), rs=rootStage.style; rs.left=b?b.x+"px":""; rs.top=b?b.y+"px":""; rs.width=b?b.w+"px":""; rs.height=b?b.h+"px":""; rs.right=rs.bottom=b?"auto":"";
     outFix.style.transformOrigin=a.pin?"0 0":""; outFix.style.transform=a.pin?pinCss(W,H,a.pin):"";
     const gain=["r","n","u","g"].some(k=>a[k]!=null); { const o=$("outGain"); if(o) o.remove(); } if(gain){ const e=100/(a.g||100), f=(c,k)=>'<feFunc'+c+' type="gamma" amplitude="'+(a[k]||100)/100+'" exponent="'+e.toFixed(3)+'" offset="0"/>'; const d=el("div",{id:"outGain",style:"position:absolute;width:0;height:0;overflow:hidden",html:'<svg width="0" height="0"><filter id="outGainF" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feComponentTransfer>'+f("R","r")+f("G","n")+f("B","u")+'</feComponentTransfer></filter></svg>'}); document.body.append(d); }
-    outCol.style.filter=[a.b!=null?"brightness("+a.b/100+")":"",a.c!=null?"contrast("+a.c/100+")":"",a.t!=null?"saturate("+a.t/100+")":"",gain?"url(#outGainF)":""].filter(Boolean).join(" ");
+    outCol.style.filter=key?"brightness(0) invert(1)":[a.b!=null?"brightness("+a.b/100+")":"",a.c!=null?"contrast("+a.c/100+")":"",a.t!=null?"saturate("+a.t/100+")":"",gain?"url(#outGainF)":""].filter(Boolean).join(" ");
     const w=Math.round(b?b.w:W), h=Math.round(b?b.h:H), pic=m&&m.pic?String(m.pic.src):"", src=m?(pic?'url("'+pic.replace(/["\\\n]/g,encodeURIComponent)+'")':'url("data:image/svg+xml,'+encodeURIComponent(maskSvg(m,w,h))+'")'):"";
     rs.maskImage=src; rs.maskSize=src?"100% 100%":""; rs.maskRepeat=src?"no-repeat":""; try{ rs.maskMode=pic?"luminance":""; }catch(e){}
     outFix.querySelectorAll(".seam").forEach(n=>n.remove()); if(b&&b.n>1&&(b.ox||b.oy)) [[b.p>0,b.down?"bottom":"right",b.down?"top:0;left:0;right:0;height:"+b.oy+"px":"left:0;top:0;bottom:0;width:"+b.ox+"px"],[b.p<b.n-1,b.down?"top":"left",b.down?"bottom:0;left:0;right:0;height:"+b.oy+"px":"right:0;top:0;bottom:0;width:"+b.ox+"px"]].forEach(([on,dir,at])=>{ if(on) outFix.append(el("div",{class:"seam",style:"position:absolute;z-index:3;"+at+";background:"+seamCss(dir,s.wide.seam)})); }); }
   // a video that runs on from one display to the next: both by the same clock (this computer's own, so without what a message took to arrive)
-  function inStep(st,o){ if(!st||OUT_LOOK||!joinOf(curScreen())) return o; const sk=Math.abs(SHOW_SKEW)<400?SHOW_SKEW:0;
+  function inStep(st,o){ if(!st||OUT_LOOK||!(joinOf(curScreen())||keyOf(curScreen()))) return o; const sk=Math.abs(SHOW_SKEW)<400?SHOW_SKEW:0;
     return Object.assign({},o,{layers:o.layers.map(e=>{ if(!e||e.type!=="media"||!e.box||e.box.mediaType!=="video") return e; const m=/^sh:a:bg:/.test(e.id)?(st.ann||{}).bg:/^sh:bg:/.test(e.id)?st.bg:null, P=e._play||(m&&+m.at?{state:"play",at:+m.at+SHOW_SKEW}:pbEnd(e)==="loop"?{state:"play",at:SHOW_SKEW}:null); return !P?e:Object.assign({},e,{_play:Object.assign({},P,{tight:true},P.at!=null?{at:P.at-sk}:{})}); })}); }
   // words whole in the middle, and what is behind them out to the edges of a screen of another shape
   function toEdges(o){ const s=curScreen(); if(s.fit!=="wide"||s.turn) return o; const w=rootStage.clientWidth, h=rootStage.clientHeight; if(!w||!h) return o; const k=Math.min(w/STAGE_W,h/STAGE_H), W=Math.ceil(w/k), H=Math.ceil(h/k), box={x:Math.floor((STAGE_W-W)/2),y:Math.floor((STAGE_H-H)/2),w:W,h:H};
@@ -10395,13 +10410,13 @@ if(isOutput){
     for(let a=F.w/2%cell;a<=F.w;a+=cell) L(at(a),0,at(a),F.h,"rgba(255,255,255,.35)",px); for(let e=F.h/2%cell;e<=F.h;e+=cell) L(0,at(e),F.w,at(e),"rgba(255,255,255,.35)",px); L(0,0,F.w,F.h,"rgba(76,158,255,.7)",px); L(F.w,0,0,F.h,"rgba(76,158,255,.7)",px); L(F.w/2,0,F.w/2,F.h,"#fff",px*2); L(0,F.h/2,F.w,F.h/2,"#fff",px*2);
     const ring=(a,e,r,q)=>{ x.strokeStyle=q; x.lineWidth=px*2; x.beginPath(); x.arc(a,e,r,0,Math.PI*2); x.stroke(); }; ring(F.w/2,F.h/2,F.h*.45,"#F5C451"); x.restore();
     [[1,1],[-1,1],[1,-1],[-1,-1]].forEach(([a,e])=>ring(a>0?H*.11:W-H*.11,e>0?H*.11:H-H*.11,H*.09,"#F5C451")); x.strokeStyle="#ff4d4d"; x.lineWidth=px*2; x.strokeRect(px,px,W-px*2,H-px*2); if(b&&b.n>1){ x.fillStyle="rgba(245,196,81,.16)"; const o=(b.down?b.oy:b.ox)*D; if(o){ if(b.p>0) x.fillRect(0,0,b.down?W:o,b.down?o:H); if(b.p<b.n-1) x.fillRect(b.down?0:W-o,b.down?H-o:0,b.down?W:o,b.down?o:H); } }
-    const t=s.name, n=b&&b.n>1?"Display "+(b.p+1)+" of "+b.n:"", z=H*.06; x.font="600 "+Math.round(z)+"px ui-sans-serif,system-ui,Arial"; const tw=Math.max(x.measureText(t).width||0,H*.4)+z*2; fill("rgba(13,18,24,.92)",W/2-tw/2,H/2-z*1.7,tw,z*(n?3.5:2.6)); say(t,W/2,H/2-z*.7,z); if(n) say(n,W/2,H/2+z*.35,z*.55,"#F5C451"); say(Math.round(innerWidth*D)+" \u00d7 "+Math.round(innerHeight*D),W/2,H/2+z*(n?1.15:.55),z*.45,"#9BA5B1"); }
+    const t=s.name, n=b&&b.n>1?"Display "+(b.p+1)+" of "+b.n:keyOf(s)?"Fill":"", z=H*.06; x.font="600 "+Math.round(z)+"px ui-sans-serif,system-ui,Arial"; const tw=Math.max(x.measureText(t).width||0,H*.4)+z*2; fill("rgba(13,18,24,.92)",W/2-tw/2,H/2-z*1.7,tw,z*(n?3.5:2.6)); say(t,W/2,H/2-z*.7,z); if(n) say(n,W/2,H/2+z*.35,z*.55,"#F5C451"); say(Math.round(innerWidth*D)+" \u00d7 "+Math.round(innerHeight*D),W/2,H/2+z*(n?1.15:.55),z*.45,"#9BA5B1"); }
   // the picture on a screen of another shape, or one that is on its side or seen from behind
   function fitOut(){ const s=curScreen(); fixOut(s); const w=rootStage.clientWidth, h=rootStage.clientHeight; if(!s.fit&&!s.turn&&!s.mirror){ fitScaler(scaler,rootStage); return; }
     const on=s.turn===90||s.turn===270, a=(on?h:w)/STAGE_W, b=(on?w:h)/STAGE_H, x=s.fit==="stretch"?a:s.fit==="fill"?Math.max(a,b):Math.min(a,b), y=s.fit==="stretch"?b:x;
     scaler.style.transform="translate(-50%,-50%)"+(s.turn?" rotate("+s.turn+"deg)":"")+" scale("+(s.mirror?-x:x)+","+y+")"; }
   // "Which is which": a display says its name for a few seconds. Never the stream or SDI.
-  function identify(s){ if(!/[?&]via=(display|net)/.test(location.search)) return; let n=$("outIdent"); if(n) n.remove(); n=el("div",{id:"outIdent"},[el("b",{text:s.name}),el("span",{text:(s.wide&&s.kind==="display"?"Display "+(Math.max(OUT_PART,0)+1)+" of "+(1+s.wide.more.length)+",  ":"")+innerWidth+" \u00d7 "+innerHeight})]); document.body.append(n); setTimeout(()=>n.remove(),5000); }
+  function identify(s){ if(!/[?&]via=(display|net)/.test(location.search)) return; let n=$("outIdent"); if(n) n.remove(); n=el("div",{id:"outIdent"},[el("b",{text:s.name}),el("span",{text:(keyOf(s)?(OUT_PART>0?"Key":"Fill")+",  ":s.wide&&s.kind==="display"?"Display "+(Math.max(OUT_PART,0)+1)+" of "+(1+s.wide.more.length)+",  ":"")+innerWidth+" \u00d7 "+innerHeight})]); document.body.append(n); setTimeout(()=>n.remove(),5000); }
   const mux=createSourceMux({onSlide,onShow:(st,src)=>outOnShow(st,src)});
   // read a moment before the slide it goes with: held until that comes (or a little while, when only it changed)
   let ppSoon=null; const nextIn=()=>{ clearTimeout(ppNextT); ppNextT=0; if(!ppSoon) return; ppNext.text=ppSoon[0]; ppNext.notes=ppSoon[1]; ppSoon=null; };
@@ -10423,7 +10438,7 @@ if(isOutput){
     const merged=deepMerge(defaultConfig(),cfg||{});   // backfill out/conn so a partial broadcast can't throw on-air
     const connChanged=stableJSON(merged.conn)!==stableJSON(program.conn);
     const before=outCfg();      // what the Take changed is worked out against this (takeChanged)
-    program=merged; applyBg(document.body,program.out.bg); const after=outCfg(); stage.setConfig(after); stage.setHistory(history);
+    program=merged; paintBg(); const after=outCfg(); stage.setConfig(after); stage.setHistory(history);
     if(mux.state()) outOnShow(mux.state(),mux.src(),true);   // a look with (or without) a lyric layer changes how a slide shows
     // re-subscribed only when the source list actually changed, so a Take doesn't
     // restart every poll and re-hit the endpoints
@@ -10490,7 +10505,7 @@ if(isOutput){
   window.addEventListener("storage",(e)=>{ if(e.key===LS_SHOWLIVE&&e.newValue){ try{ const st=JSON.parse(e.newValue); if(st&&typeof st==="object") showIn(st); }catch(err){} } });
   window.addEventListener("storage",(e)=>{ if(e.key===LS_PROGRAM&&e.newValue){ try{const c=JSON.parse(e.newValue);
     const cc=stableJSON(c.conn)!==stableJSON(program.conn); const before=outCfg(); program=deepMerge(defaultConfig(),c);
-    applyBg(document.body,program.out.bg); const after=outCfg(); stage.setConfig(after); stage.setHistory(history);
+    paintBg(); const after=outCfg(); stage.setConfig(after); stage.setHistory(history);
     // Same wiring as the SSE path. This localStorage fallback is what runs when the
     // relay isn't reachable, and it used to skip both of these — so a PP-timer clock
     // delivered this way never polled timers, and bound {{placeholders}} never resolved.
@@ -17000,7 +17015,7 @@ if(!isOutput){
   }
   function paintObsStatus(s,node){
     _obsState=SERVED?(s||null):undefined;
-    paintObsAlert(s); paintObsPill(); if(_obsSeen) _obsSeen();
+    paintObsAlert(s); paintObsPill(); if(_obsSeen) _obsSeen(); shWaysPaint();
     const n=node||$("obsStat"); if(!n)return;
     let k,head,sub;
     if(!SERVED){ k="warn"; head="File mode"; sub="Opened straight from disk, so OBS can't get live updates. Use the Standalone link at the foot of the page, or open the desktop app."; }
@@ -24211,8 +24226,9 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
     const put=(x)=>{ out.textContent=say(x); live(x); }; n.oninput=()=>put(+n.value); n.onchange=()=>done(); if(usual!=null) n.ondblclick=()=>{ n.value=String(usual); put(usual); done(); }; return el("label",{class:"sh-sld"},[el("span",{text:label}),n,out]); }
   function shWideRows(s,repaint,save,dispSel){ const w=s.wide, ids=shDispIds(s), out=[], again=()=>{ if(s.on) shOpenDisplay(s); repaint(); };
     const add=(how,down)=>save(()=>{ s.wide=normWide(Object.assign({},s.wide||{},{more:(s.wide?s.wide.more:[]).concat("")},how?{how,down}:{})); if(s.wide.how==="join"&&!s.fit) s.fit="wide"; });
+    if(w&&w.how==="key") return [el("div",{class:"dest"},[el("span",{class:"dn",text:"Key on"}),dispSel(w.more[0]||"","Display 2",(v)=>{ save(()=>{ s.wide.more[0]=v; }); again(); }),shIb("trash","No key: only the picture",()=>{ save(()=>{ delete s.wide; }); if(s.on) shOpenDisplay(s); repaint(); })]),shKeyHow(s)];
     if(!w){ const b=el("button",{type:"button",class:"btn tiny",id:"shScrWide",html:svg("plus")+" Another display",title:"One wide picture across two or more projectors, or the same picture on each"});
-      b.onclick=()=>shMenuAt(b,[{label:"One wide picture, side by side",title:"The picture runs on from one display to the next",run:()=>{ add("join",false); again(); }},{label:"One tall picture, one above the other",run:()=>{ add("join",true); again(); }},{label:"The same picture on each",title:"Side screens left and right",run:()=>{ add("same",false); again(); }}]); return [b]; }
+      b.onclick=()=>shMenuAt(b,[{label:"One wide picture, side by side",title:"The picture runs on from one display to the next",run:()=>{ add("join",false); again(); }},{label:"One tall picture, one above the other",run:()=>{ add("join",true); again(); }},{label:"The same picture on each",title:"Side screens left and right",run:()=>{ add("same",false); again(); }},"-",{label:"Its key, for a switcher",title:"This display carries the picture (the fill), the next one its shape (the key). An ATEM lays it over its cameras",run:()=>{ save(()=>{ s.wide=normWide({how:"key",more:[""]}); delete s.fit; delete s.bg; }); again(); }}]); return [b]; }
     w.more.forEach((id,i)=>out.push(el("div",{class:"dest"},[el("span",{class:"dn",text:w.how==="join"?(w.down?"Below":"To its right"):"Also on"}),dispSel(id,"Display "+(i+2),(v)=>{ save(()=>{ s.wide.more[i]=v; }); again(); }),shIb("trash","Take this display off the screen",()=>{ save(()=>{ s.wide=normWide(Object.assign({},s.wide,{more:s.wide.more.filter((x,j)=>j!==i)})); if(!s.wide){ delete s.wide; if(s.fit==="wide") delete s.fit; } if(Array.isArray(s.adj)) s.adj.splice(i+1,1); }); again(); })])));
     const seg=(label,list,v,fn)=>el("div",{class:"seg",role:"group","aria-label":label},list.map(([k,t,title])=>el("button",{type:"button",class:v===k?"on":"","aria-pressed":String(v===k),"data-w":String(k),text:t,title,onclick:()=>{ save(()=>fn(k)); again(); }})));
     out.push(el("div",{class:"sr2 who"},[seg("What the displays show",[["join","One wide picture","It runs on from one display to the next"],["same","The same on each","Side screens left and right"]],w.how,(k)=>{ s.wide=normWide(Object.assign({},s.wide,{how:k})); if(k==="join"&&!s.fit) s.fit="wide"; else if(k!=="join"&&s.fit==="wide") delete s.fit; }),
@@ -24299,7 +24315,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
   function shCloseDisplay(s){ const n=Math.max(shParts[s.id]||1,shDispIds(s).length); delete shParts[s.id]; for(let k=1;k<n;k++) shClosePart(scrPartId(s.id,k)); return shClosePart(s.id); }
   /* All the room's displays, or all the stage's, opened or closed together. Only those with a
      display to go to; the stream (OBS, SDI) is never part of it. */
-  const shScrGroup=(stage)=>shDoc.screens.filter(s=>s.kind==="display"&&(s.role==="stage")===!!stage&&(!shHasDisplays()||s.dest.display));
+  const shScrGroup=(stage)=>shDoc.screens.filter(s=>s.kind==="display"&&!shIsStream(s)&&(s.role==="stage")===!!stage&&(!shHasDisplays()||s.dest.display));
   function shScrMaster(stage){ const l=shScrGroup(stage), on=!l.some(s=>s.on), what=stage?"stage":"room", n=l.length;
     if(!n) return Promise.resolve(false);
     return Promise.all(l.map(s=>(on?shOpenDisplay(s):shCloseDisplay(s)).then(r=>({s,ok:!(on&&r&&r.ok===false),msg:r&&r.msg})))).then(rs=>{
@@ -24318,7 +24334,42 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
      often, keeps nothing, and isn't counted as OBS). */
   let shScrAt="main";
   function shAddScreen(o){ const s=normScreen(Object.assign({kind:shHasDisplays()?"display":"obs",name:"Screen "+(shDoc.screens.length+1)},o),shDoc.screens.length); shEdit(()=>{ shDoc.screens.push(s); }); shScrAt=s.id; shRepubScreens(); return s; }
-  const shIsStream=(s)=>s.id==="main"||s.kind==="obs"||s.kind==="sdi";
+  const shIsStream=(s)=>s.id==="main"||s.kind==="obs"||(s.kind==="sdi"&&(s.sdi||{}).how!=="fill")||keyOf(s)||/^(green|blue)$/.test(s.bg||"");
+  const SH_KEYED={lower:true,slides:"auto",media:false,ann:true,props:true,msgs:true};      // what a screen that is laid over cameras starts with: as the stream's
+  /* ---- DeckLink cards (sdi.js): each screen that goes to one has its own, with its own size and look ---- */
+  const shSdi={st:null,devs:[],modes:[],hook:false}, shSdiHas=()=>!!(window.ltDesktop&&window.ltDesktop.sdi), shSdiOf=(id)=>{ const x=shSdi.st; return !x?null:(x.outs&&x.outs[id])||(id==="main"&&x.device!=null?x:null); };
+  const shSdiCfg=(s)=>normSdi(s.sdi)||(()=>{ const c=sdiCfg(); return normSdi({dev:c.deviceIndex,mode:c.mode,level:c.level}); })();
+  function shSdiGot(x){ if(!x||typeof x!=="object") return; const was=shSdi.st; shSdi.st=x; if(was) shDoc.screens.forEach(s=>{ const a=(was.outs||{})[s.id], b=(x.outs||{})[s.id]; if(a&&a.on&&b&&!b.on&&b.error) shToast("\u201c"+s.name+"\u201d stopped going out over SDI. "+String(b.error).replace(/\.?$/,"."),{warn:true}); }); shWaysPaint(); }
+  function shSdiLook(){ if(!shSdiHas()) return Promise.resolve(); const A=window.ltDesktop.sdi, ask=(f)=>{ try{ return Promise.resolve(f()).catch(()=>null); }catch(e){ return Promise.resolve(null); } }; if(!shSdi.hook){ shSdi.hook=true; try{ A.onStatus(shSdiGot); }catch(e){} }
+    return ask(()=>A.status()).then(x=>{ shSdiGot(x); return x&&x.supported?Promise.all([ask(()=>A.devices()),ask(()=>A.modes())]).then(([d,m])=>{ shSdi.devs=Array.isArray(d)?d:[]; shSdi.modes=Array.isArray(m)?m:[]; }):null; }); }
+  function shSdiGo(s,on){ if(!shSdiHas()) return Promise.resolve(false); const A=window.ltDesktop.sdi, c=shSdiCfg(s), id=s.id==="main"?undefined:s.id, keep=(v)=>{ if(!!s.on!==v&&s.id!=="main"){ shEdit(()=>{ s.on=v; }); shRepubScreens(); } return v; };
+    if(!on) return Promise.resolve(A.stop(id)).then(x=>{ shSdiGot(x); keep(false); return true; },()=>false);
+    const o=Object.values((shSdi.st||{}).outs||{}).find(x=>x.on&&x.id!==s.id&&x.device===c.dev);
+    if(o){ const w=shScrBy(o.id); shToast("That card is sending \u201c"+(w?w.name:"another screen")+"\u201d. Choose another card, or:",{warn:true,act:["Send this one instead","The other one stops",()=>Promise.resolve(A.stop(o.id==="main"?undefined:o.id)).then(x=>{ shSdiGot(x); if(w&&w.id!=="main") w.on=false; return shSdiGo(s,true); })]}); return Promise.resolve(false); }
+    return Promise.resolve(A.start({deviceIndex:c.dev,mode:c.mode||sdiCfg().mode,level:c.level,how:c.how,screen:s.id==="main"?"":s.id})).then(x=>{ shSdiGot(x); const y=shSdiOf(s.id), ok=!!(y&&y.on); if(!ok) shToast("\u201c"+s.name+"\u201d didn\u2019t start over SDI. "+String((y&&y.error)||(x&&x.reason)||"The card didn\u2019t answer").split("\n")[0].replace(/\.?$/,"."),{warn:true}); return keep(ok); },()=>keep(false)); }
+  // what to do at the switcher; with an ATEM linked, one button does it
+  function shKeyHow(s){ const at=shAt.on&&shAt.st==="ok"&&shAt.keys.length>0, sdi=s.kind==="sdi"; return el("div",{class:"sr2 khow"},[el("span",{class:"hint",text:"Plug both cables into the switcher. There, set a key to luma with \u201cpre-multiplied\u201d on: its fill is the first cable, its key the second."+(sdi?"":" Both displays have to run at the switcher\u2019s own size and rate.")}),at?el("button",{type:"button",class:"btn tiny",id:"shScrAtem",text:"Set it in the ATEM\u2026",title:"Choose the two inputs; the ATEM\u2019s downstream key is set for you",onclick:()=>shKeyAtem(s)}):null]); }
+  function shKeyAtem(s){ const ins=shAt.inputs.filter(i=>i.type===0), pick=(id,label,v)=>{ const n=el("select",{id,title:label,"aria-label":label}); ins.forEach(i=>n.append(el("option",{value:String(i.id),text:i.name}))); if(v!=null) n.value=String(v); return n; };
+    const a=pick("shKaFill","The input the picture comes in on",(ins[ins.length-2]||ins[0]||{}).id), b=pick("shKaCut","The input the key comes in on",(ins[ins.length-1]||{}).id), k=el("select",{id:"shKaKey",title:"Which of the ATEM\u2019s downstream keys","aria-label":"Which key"}); shAt.keys.forEach((x,i)=>k.append(el("option",{value:String(i),text:"Downstream key "+(i+1)+(x.on?" (on air now)":"")}))); { const i=shAt.keys.findIndex(x=>!x.on); k.value=String(Math.max(0,i)); }
+    const say=el("p",{class:"hint",role:"status",text:"What that key was set to before is replaced. It doesn\u2019t go on air by this."}), d=shDialog("Fill and key in the ATEM",[fld("The picture comes in on"),a,fld("The key comes in on"),b,fld("Use"),k,say],[["Cancel",()=>d.close()],["Set it",()=>{ if(a.value===b.value){ say.textContent="The picture and the key have to come in on two different inputs."; say.classList.add("warn"); return; } const i=+k.value; shAtAsk({do:"lay",i,fill:+a.value,cut:+b.value}).then(()=>{ d.close(); shToast("Downstream key "+(i+1)+" is set. Put it on air when you are ready.",{act:["Put it on","It fades in over the cameras",()=>shAtDo({do:"key",i,on:true,how:"auto"})]}); },(x)=>{ say.textContent=x.message; say.classList.add("warn"); }); },"primary","Its fill, its key, and pre-multiplied on"]]); return d; }
+  /* ---- WHERE EACH SCREEN GOES, and how that is doing: all of it at the same time ----
+     [{k: obs | display | net | sdi | ndi | rec | live, t: what it is called, st: "" off, "ok", "warn", "bad", says, on, go(on)}] */
+  function shWays(s){ const l=[], main=s.id==="main", R=((_obsState&&_obsState.screens)||{})[s.id]||{}, put=(k,t,st,says,on,go)=>l.push({k,t,st,says,on:!!on,go});
+    if(main||s.kind==="obs"){ const n=(R.obs|0)+(R.other|0), out=(R.obs|0)>0&&(R.obsOff|0)===n; put("obs","OBS",n?(out?"warn":"ok"):"",!n?"Not in OBS now":out?"In OBS, not in the live scene":(R.obsLive|0)?"In OBS, on air":"In OBS",n>0); }
+    if(s.kind==="display"){ const ids=shDispIds(s), n=ids.length, lost=s.on?shDispLost(s):[], away=lost.length>0||(s.on&&shHasDisplays()&&!ids.some(Boolean)), d=shDispOf(ids[0]); put("display",keyOf(s)?"Fill and key":n>1?n+" displays":(d&&d.label)||"Display",s.on?(away?"warn":"ok"):"",away?"Waiting for its display":s.on?"Open":"Closed",s.on,(v)=>(v?shOpenDisplay(s):shCloseDisplay(s)).then(r=>{ const ok=!(v&&r&&r.ok===false); if(ok) shEdit(()=>{ s.on=v; }); else shToast(s.name+" didn\u2019t open"+(r.msg?": "+r.msg:"")+".",{warn:true}); shRepubScreens(); return ok; })); }
+    if(s.kind==="net"){ const n=R.net|0; put("net","Wi-Fi",n?"ok":"",n?shN(n,"screen is","screens are")+" showing it":"Nothing is showing it",n>0); }
+    { const o=shSdiOf(s.id); if(s.kind==="sdi"||(main&&o&&(o.on||o.error))) put("sdi",{key:"SDI fill and key",over:"SDI over its input",fill:"SDI"}[(o&&o.how)||shSdiCfg(s).how],o&&o.on?(o.health&&o.health.level!=="green"?"warn":"ok"):o&&o.error?"bad":"",o&&o.on?(o.health&&o.health.level!=="green"&&o.health.summary)||"Sending":o&&o.error?String(o.error).split("\n")[0]:!shSdiHas()?"Needs the app":"Stopped",o&&o.on,shSdiHas()?(v)=>shSdiGo(s,v):null); }
+    if(shNdCan()){ const o=shNd.st.outs[s.id]; if(o) put("ndi","NDI",!o.on?"":o.st==="err"?"bad":o.st==="on"?"ok":"warn",o.on?shNdSays(o)[1]:"Off",o.on,(v)=>shNdAsk({do:"set",screen:s.id,set:{name:s.name,on:v}}).then(r=>r.ok!==false)); }
+    { const i=shCa.info; if(i&&i.can&&(i.set.screen||"main")===s.id){ if(i.rec.on) put("rec","Recording","ok","Recording to a file",true); if(i.live.on){ const bad=i.live.to.some(t=>t.st==="again"); put("live","Live stream",bad?"warn":"ok",bad?"Trying again":"Live",true); } } }
+    return l; }
+  const shWaysSum=()=>{ let on=0, bad=0; shDoc.screens.forEach(s=>shWays(s).forEach(w=>{ if(w.st==="ok") on++; else if(w.st==="bad"||(w.st==="warn"&&w.k!=="obs")) bad++; })); return {on,bad}; };
+  function shWaysPaint(){ const box=$("shPics"); if(!box) return; shDoc.screens.forEach(s=>{ const n=box.querySelector('[data-scr="'+s.id+'"] .pw'); if(!n) return; const l=shWays(s), sig=JSON.stringify(l.map(w=>[w.k,w.t,w.st,w.says])); if(n._k===sig) return; n._k=sig; n.innerHTML=""; l.forEach(w=>n.append(el("span",{class:"w"+(w.st?" "+w.st:""),"data-way":w.k,title:w.t+": "+w.says},[el("i"),el("b",{text:w.t}),w.says]))); if(!l.length) n.append(el("span",{class:"w",text:"Not going anywhere yet"})); });
+    const S=shWaysSum(), t=$("shOutSum"); if(t) t.textContent=S.on?shN(S.on,"output is","outputs are")+" on"+(S.bad?", "+shN(S.bad,"needs","need")+" a look":""):"Nothing is going out"; const c=$("shSdiSt"), o=c&&shScrBy(c.getAttribute("data-scr")); if(o){ const w=shWays(o).find(x=>x.k==="sdi"); if(w&&c.lastChild.textContent!==w.says){ c.lastChild.textContent=w.says; c.className="st"+(w.st?" "+w.st:""); const b=$("shSdiGo"); if(b){ b.textContent=w.on?"Stop":"Start"; b.classList.toggle("primary",!w.on); } } } }
+  // everything that is switched from here, on or off together. OBS, a recording and a stream are left alone
+  function shAllOut(on){ const l=[]; shDoc.screens.forEach(s=>shWays(s).forEach(w=>{ if(!w.go||w.on===on||(on&&w.k==="display"&&shHasDisplays()&&!shDispIds(s).some(Boolean))) return; l.push([s,w]); }));
+    if(!l.length){ shToast(on?"Everything that has somewhere to go is on.":"Nothing was on."); return Promise.resolve(0); }
+    return l.reduce((p,[,w])=>p.then(n=>Promise.resolve(w.go(on)).then(ok=>n+(ok?1:0),()=>n)),Promise.resolve(0)).then(n=>{ shWaysPaint(); if(shScrDlg&&shScrDlg.repaint) shScrDlg.repaint(); if(n) shToast(shN(n,"output","outputs")+(on?" on.":" off.")); return n; }); }
+  function shAllOff(){ const i=shCa.info, go=!!i&&(i.rec.on||i.live.on), d=shDialog("Switch every output off?",[el("p",{class:"hint",text:"The room and stage screens close, and SDI and NDI stop. OBS keeps the stream\u2019s picture"+(go?", and the "+(i.live.on?"live stream":"recording")+" goes on.":".")})],[["Cancel",()=>d.close()],["Switch them off",()=>{ d.close(); shAllOut(false); },"danger"]]); return d; }
   /* What a screen shows, as one choice: "air" the look on air in Builder; "l:<id>" another of Builder's looks, its own;
      "song" slides full screen, each in its own theme; "t:<id>" in this theme; "off" no slides; "feed" (from before)
      slides through the lower thirds only. */
@@ -24352,23 +24403,25 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
   function shSlookUse(l,quiet){ const mix=l.id&&!shSlooks().some(shSlookOn)?shSlookNow():null; if(mix) shSlkWas=mix; else if(!l.id) shSlkWas=null; if(mix&&!quiet) setTimeout(()=>shToast("Your own mix of what each screen shows was replaced.",{back:shSlookBack}),0);
     shEdit(()=>{ shDoc.screens.forEach(s=>{ const o=l.set[s.id]; if(!o||s.role==="stage") return; s.show=Object.assign({},o.show); s.theme=o.theme; if(o.look&&s.id!=="main") s.look=o.look; else delete s.look; if(o.dark&&s.id!=="main") s.dark=true; else delete s.dark; if(o.mask!=null&&s.id!=="main") s.mask=(s.masks||[]).some(m=>m.id===o.mask)?o.mask:""; }); }); shRepubScreens(); }
   function shScreensDialog(){
-    const looks=el("div",{class:"sh-sl"}), pics=el("div",{class:"sh-pics",role:"group","aria-label":"Screens"}), card=el("div"), io=el("div"); let had="";
+    const looks=el("div",{class:"sh-sl"}), pics=el("div",{class:"sh-pics",id:"shPics",role:"group","aria-label":"Screens"}), card=el("div"), io=el("div"); let had="";
     const paint=()=>{ if(!shDoc.screens.some(s=>s.id===shScrAt)) shScrAt="main";
       const ids=shDoc.screens.map(s=>s.id).join();
       if(had!==ids){ had=ids; pics.innerHTML=""; shDoc.screens.forEach(s=>{ const f=SERVED?el("iframe",{src:shScreenUrl(s,"look"),tabindex:"-1","aria-hidden":"true",scrolling:"no"}):null;
-          const b=el("button",{type:"button",class:"sh-pic","data-scr":s.id,title:"",onclick:()=>{ shScrAt=s.id; paint(); }},[el("span",{class:"pv"},f?[f]:[]),el("span",{class:"pn"}),el("span",{class:"pk"})]); pics.append(b); }); }
-      shDoc.screens.forEach(s=>{ const b=pics.querySelector('[data-scr="'+s.id+'"]'); if(!b) return; const on=s.id===shScrAt; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); b.classList.toggle("dark",!!s.dark); b.querySelector(".pn").textContent=s.name; b.querySelector(".pk").textContent=s.dark?"Black":s.role==="stage"?"Stage":s.id==="main"?"Stream":s.kind==="placeholder"?"Not going anywhere yet":s.kind==="net"&&!(shNetOn()&&shNet.info.devices.some(d=>d.on&&d.role==="screen"&&d.screen===s.id))?"Not connected":s.kind==="display"&&!s.on?"Not open":"Room"; b.title=s.name+": see and change what it shows"; });
+          const b=el("button",{type:"button",class:"sh-pic","data-scr":s.id,title:"",onclick:()=>{ shScrAt=s.id; paint(); }},[el("span",{class:"pv"},f?[f]:[]),el("span",{class:"pn"}),el("span",{class:"pk"}),el("span",{class:"pw"})]); pics.append(b); }); }
+      shDoc.screens.forEach(s=>{ const b=pics.querySelector('[data-scr="'+s.id+'"]'); if(!b) return; const on=s.id===shScrAt; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); b.classList.toggle("dark",!!s.dark); b.querySelector(".pn").textContent=s.name; b.querySelector(".pk").textContent=s.dark?"Black":s.role==="stage"?"Stage":s.id==="main"?"Stream":shIsStream(s)?"Over cameras":"Room"; b.title=s.name+": see and change what it shows"; }); shWaysPaint();
       looks.innerHTML=""; const all=shSlooks(); all.forEach(l=>{ const on=shSlookOn(l), b=el("button",{type:"button",class:"btn sm sh-slk"+(on?" on":""),"data-slk":l.id,"aria-pressed":String(on),text:l.name,title:(l.title?l.title+". ":"")+"Changes every room screen and the stream at once",onclick:()=>{ const key=document.activeElement===b; shSlookUse(l,true); paint(); if(key){ const n=looks.querySelector('[data-slk="'+l.id+'"]'); if(n) n.focus(); } }});
           if(!l.ready) b.oncontextmenu=(ev)=>{ ev.preventDefault(); openCtx(ev.clientX,ev.clientY,[{label:"Save what the screens show now",title:"In place of what this one had",run:()=>{ shEdit(()=>{ l.set=shSlookNow(); }); paint(); }},"-",{label:"Delete",danger:true,run:()=>{ shEdit(()=>{ shDoc.slooks=shDoc.slooks.filter(x=>x!==l); }); paint(); }}]); }; looks.append(b); });
       if(shSlkWas) looks.append(el("button",{type:"button",class:"btn sm ghost",id:"shSlkBack",text:"Put my mix back",title:"Every screen as it was before the last of these",onclick:()=>{ shSlookBack(); paint(); }}));
       looks.append(el("button",{type:"button",class:"btn sm ghost",id:"shSlkAdd",html:svg("plus")+" Save as a new one",title:"Keep what every screen shows now under a name",onclick:()=>{ shAskText("Save this screen look","Name","",(v)=>{ shEdit(()=>{ shDoc.slooks.push(normSlook({name:v,set:shSlookNow()})); }); paint(); }); }}));
       const s=shDoc.screens.find(x=>x.id===shScrAt); card.innerHTML=""; card.append(shScreenCard(s,shDoc.screens.indexOf(s),paint)); io.innerHTML=""; io.append(shIOList(paint)); };
     const add=el("button",{type:"button",class:"btn sm",id:"shScrAdd",html:svg("plus")+" Add screen",title:"A projector or TV, a stage screen, another OBS source, or SDI"});
-    add.onclick=()=>shMenuAt(add,[{label:"Room screen",title:"A projector, a side screen, a TV, the lobby",run:()=>{ shAddScreen(); paint(); }},{label:"Wi-Fi screen",title:"A smart TV, a tablet or another computer on this network: no cable",run:()=>{ shAddScreen({kind:"net",name:"Wi-Fi screen"}); paint(); }},{label:"Stage screen",title:"For the people on the platform",run:()=>{ shAddScreen({name:"Stage",role:"stage"}); paint(); shRenderRight(); }},{label:"Another OBS source",title:"With an address of its own",run:()=>{ shAddScreen({kind:"obs",name:"OBS "+(shDoc.screens.filter(s=>s.kind==="obs").length+1)}); paint(); }}]);
+    add.onclick=()=>shMenuAt(add,[{label:"Room screen",title:"A projector, a side screen, a TV, the lobby",run:()=>{ shAddScreen(); paint(); }},{label:"Wi-Fi screen",title:"A smart TV, a tablet or another computer on this network: no cable",run:()=>{ shAddScreen({kind:"net",name:"Wi-Fi screen"}); paint(); }},{label:"Stage screen",title:"For the people on the platform",run:()=>{ shAddScreen({name:"Stage",role:"stage"}); paint(); shRenderRight(); }},{label:"Another OBS source",title:"With an address of its own",run:()=>{ shAddScreen({kind:"obs",name:"OBS "+(shDoc.screens.filter(s=>s.kind==="obs").length+1)}); paint(); }},"-",
+      {label:"Over the cameras, in a switcher",title:"An ATEM or another switcher lays it over its picture",sub:[{label:"Fill and key, on two HDMI outputs",title:"Two display outputs of this computer into two inputs of the switcher: soft edges and shadows stay",run:()=>{ shAddScreen({kind:"display",name:"Fill and key",wide:{how:"key",more:[""]},show:SH_KEYED}); paint(); }},{label:"Fill and key over SDI (DeckLink)",title:"A Blackmagic card in this computer, with a key output",run:()=>{ const s=shAddScreen({kind:"sdi",name:"SDI fill and key",show:SH_KEYED}); shEdit(()=>{ s.sdi=shSdiCfg(s); }); paint(); }},{label:"One HDMI cable, on green",title:"The switcher takes the green out: hard edges only",run:()=>{ shAddScreen({kind:"display",name:"On green",bg:"green",show:SH_KEYED}); paint(); }}]}]);
     const who=shHasDisplays()?el("button",{type:"button",class:"btn sm",id:"shScrWho",text:"Which is which",title:"Each open display says its name for five seconds. The stream never does.",onclick:()=>shIdentify()}):null;
     const pat=el("button",{type:"button",class:"btn sm",id:"shScrPat",text:"Test patterns",title:"A grid, color bars, focus, and a flash with a beep, on the screens you choose",onclick:()=>shPatDialog()}), own=el("button",{type:"button",class:"btn sm",id:"shScrAll",text:"All in a window",title:"Every screen, live, in a window you can put on another monitor",onclick:()=>shScrWindow()});
-    const dlg=shDialog("Screens",[el("h4",{class:"sh-h4",text:"Change every screen at once"}),looks,pics,card,io],[["Done",()=>dlg.close(),"primary"]],{wide:true,gone:()=>{ shScrDlg=null; pics.innerHTML=""; setTimeout(lookPrune,0); },head:el("span",{class:"sh-hd"},[pat,own,who,add]),
-      note:"A change here is on the screens straight away."}); shScrDlg=dlg;
+    const sum=el("div",{class:"sh-osum"},[el("span",{id:"shOutSum",role:"status"}),el("button",{type:"button",class:"btn sm",id:"shOutOn",text:"All on",title:"Opens every screen that has a display, and starts SDI and NDI",onclick:()=>shAllOut(true)}),el("button",{type:"button",class:"btn sm",id:"shOutOff",text:"All off",title:"Closes the screens and stops SDI and NDI. OBS, a recording and a stream go on",onclick:()=>shAllOff()})]);
+    const dlg=shDialog("Screens",[sum,pics,el("h4",{class:"sh-h4",text:"Change every screen at once"}),looks,card,io],[["Done",()=>dlg.close(),"primary"]],{wide:true,gone:()=>{ shScrDlg=null; pics.innerHTML=""; setTimeout(lookPrune,0); },head:el("span",{class:"sh-hd"},[pat,own,who,add]),
+      note:"A change here is on the screens straight away."}); shScrDlg=dlg; dlg.repaint=paint; shSdiLook().then(()=>{ if(shScrDlg===dlg) paint(); });
     if(shHasDisplays()) Promise.resolve(window.ltDesktop.displays.list()).then(l=>{ shDisplays=Array.isArray(l)?l:[]; if(Array.isArray(l)) shSeen=l.slice(); paint(); }).catch(()=>paint());
     shInputsScan(false).then(()=>paint());
     paint();
@@ -24406,22 +24459,21 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
       const btn=el("button",{type:"button",class:"btn tiny"+(s.on?"":" primary"),text:s.on?"Close":"Open",title:s.on?"Close its window":"Open it full screen on that display"});
       btn.onclick=()=>{ const on=!s.on;
         (on?shOpenDisplay(s):shCloseDisplay(s)).then(r=>{ if(on&&r&&r.ok===false){ flash(btn,r.msg||"Couldn't open it"); return; } save(()=>{ s.on=on; }); repaint(); }); };
-      dest.append(ds,st,btn); if(!s.wide) dest.append(...wide);
+      if(keyOf(s)) dest.append(el("span",{class:"dn",text:"Picture on"})); dest.append(ds,st,btn); if(!s.wide) dest.append(...wide);
       if(!shHasDisplays()) dest.append(el("span",{class:"hint",text:"AirPlay and extended displays appear once the computer extends to them."}));
     } else if(s.kind==="net"){
       const n=shNetOn()?shNet.info.devices.filter(d=>d.role==="screen"&&d.screen===s.id):[], on=n.filter(d=>d.on);
       dest.append(el("span",{class:"st"+(on.length?" ok":n.length?" warn":""),title:n.map(d=>d.name+(d.on?": connected":": not connected now")).join("\n")||"Nothing has been connected to it yet"},[el("i"),!shNetOn()?"The remote is off":on.length?(on.length===1?on[0].name+" is showing it":on.length+" are showing it"):n.length?n[0].name+" isn\u2019t connected now":"Nothing is showing it yet"]),
         el("button",{type:"button",class:"btn tiny"+(on.length?"":" primary"),id:"shScrNet",text:"Connect one\u2026",title:"Show it on a smart TV, a tablet or another computer on this network",onclick:()=>shNetDialog({role:"screen",screen:s.id,gone:repaint})}));
     } else if(s.kind==="sdi"){
-      const has=!!(window.ltDesktop&&window.ltDesktop.sdi);
-      const st=el("span",{class:"st"},[el("i"),has?"Checking\u2026":"Needs the desktop app"]);
-      dest.append(el("span",{text:"DeckLink fill + key, the card set up in Setup \u2192 SDI."}),st);
-      if(has){
-        Promise.resolve(window.ltDesktop.sdi.status()).then(x=>{ st.lastChild.textContent=x&&x.on?"Sending":(x&&x.supported===false?"No card":"Stopped"); st.className="st"+(x&&x.on?" ok":""); }).catch(()=>{});
-        dest.append(el("button",{type:"button",class:"btn tiny primary",text:"Send this screen",title:"Start the SDI output with this screen's look",onclick:(e)=>{
-          const b=e.currentTarget; Promise.resolve(window.ltDesktop.sdi.start(Object.assign({},sdiCfg(),{screen:s.id}))).then(x=>{ flash(b,x&&x.on?"Sending":"Not started: see Setup \u2192 SDI"); save(()=>{ s.on=!!(x&&x.on); }); }).catch(()=>{}); }}),
-          el("button",{type:"button",class:"btn tiny",text:"Stop",onclick:()=>{ Promise.resolve(window.ltDesktop.sdi.stop()).then(()=>{ save(()=>{ s.on=false; }); repaint(); }); }}));
-      }
+      const has=shSdiHas(), c=shSdiCfg(s), W=shWays(s).find(w=>w.k==="sdi"), can=!!(shSdi.st&&shSdi.st.supported), put=(k,v)=>{ save(()=>{ s.sdi=Object.assign(shSdiCfg(s),{[k]:v}); }); }, again=()=>{ const o=shSdiOf(s.id); if(o&&o.on) shSdiGo(s,true).then(repaint); else repaint(); };
+      const pick=(id,label,title,list,v,fn)=>{ const n=el("select",{id,title,"aria-label":label}); list.forEach(([k,t,ti])=>n.append(el("option",{value:String(k),text:t,title:ti||""}))); n.value=String(v); n.onchange=()=>fn(n.value); return n; };
+      const devs=shSdi.devs.map(d=>[d.index,d.display]); if(!devs.some(d=>+d[0]===c.dev)) devs.push([c.dev,"Card "+(c.dev+1)+(can?", not found":"")]);
+      const st=el("span",{class:"st"+(W&&W.st?" "+W.st:""),id:"shSdiSt","data-scr":s.id},[el("i"),!has?"Needs the desktop app":!shSdi.st?"Checking\u2026":!can?"No DeckLink card is set up on this computer":W?W.says:"Stopped"]);
+      dest.append(pick("shSdiDev","DeckLink card","Which card, or which pair of its connectors",devs,c.dev,(v)=>{ put("dev",+v); again(); }),shSdi.modes.length?pick("shSdiMode","Size and rate","It has to be the same as the switcher\u2019s",shSdi.modes.map(m=>[m.id,m.label]),c.mode||sdiCfg().mode,(v)=>{ put("mode",v); again(); }):null,
+        st,el("button",{type:"button",class:"btn tiny"+(W&&W.on?"":" primary"),id:"shSdiGo",text:W&&W.on?"Stop":"Start",title:"Send this screen, with its own look, out of that card",...(can?{}:{disabled:""}),onclick:()=>{ const o=shSdiOf(s.id); shSdiGo(s,!(o&&o.on)).then(repaint); }}));
+      const auto=el("input",{type:"checkbox",id:"shSdiAuto"}); auto.checked=!!c.auto; auto.onchange=()=>put("auto",auto.checked);
+      wide=[el("div",{class:"sr2 who"},[el("span",{text:"Sends"}),el("div",{class:"seg",role:"group","aria-label":"What the card sends"},SDI_HOW.map(([k,t,title])=>el("button",{type:"button",class:c.how===k?"on":"","aria-pressed":String(c.how===k),"data-how":k,text:t,title,onclick:()=>{ put("how",k); again(); }}))),el("label",{title:"It goes on by itself when the app starts. Leave it off if another program uses the card"},[auto,"Start with the app"])]),c.how==="key"?shKeyHow(s):null].filter(Boolean);
     } else dest.append(el("span",{text:"Not going anywhere yet. Set where it goes when it's ready; its look is kept."}));
     // what it shows
     const tg=(label,on,title,fn)=>{ const c=el("input",{type:"checkbox"}); c.checked=!!on; c.onchange=()=>fn(c.checked); return el("label",{title},[c,label]); };
@@ -24440,13 +24492,14 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
       if(shDoc.stgs.some(x=>x.id===s.stage.lay)) r3=el("div",{class:"sh-stset"},[fld("Layout"),...shLayTiles(s,set,()=>{ repaint(); shRenderRight(); })]);
       else r3=el("div",{class:"sh-stset"},[fld("Layout"),...shLayTiles(s,set,()=>{ repaint(); shRenderRight(); }),fld("What is on it"),el("div",{class:"sr2"},STAGE_PARTS.map(([k,t])=>tg(t,s.stage[k],k==="notes"?"What you typed under Notes in the Slide tab":"",(v)=>set(()=>{ s.stage[k]=v; })))),fld("Chords","For the band, over the words"),shChHowPick([s],()=>{ repaint(); shRenderRight(); },"shStChords"),fld("Timer"),shTimerPick(s.stage,set,"shStTimer"),fld("Size of the words"),z]); }
     const sel=(id,label,title,list,v,fn)=>{ const n=el("select",{id,title,"aria-label":label}); list.forEach(([k,t])=>n.append(el("option",{value:String(k),text:t}))); n.value=String(v); n.onchange=()=>save(()=>fn(n.value)); return el("label",null,[label+" ",n]); };
-    const shape=main?null:el("div",{class:"sr2"},[el("span",{text:"Picture"}),
+    const shape=main||keyOf(s)?null:el("div",{class:"sr2"},[el("span",{text:"Picture"}),
       sel("shScrFit","Shape","For a screen that isn't 16:9: a square LED wall, a banner",SCREEN_FITS.map(f=>[f[0]==="fit"?"":f[0],f[1]+": "+f[2].charAt(0).toLowerCase()+f[2].slice(1)]),s.fit||"",(v)=>{ if(v) s.fit=v; else delete s.fit; }),
       sel("shScrTurn","Turned","For a TV hung on its side",[["","Upright"],[90,"A quarter turn right"],[270,"A quarter turn left"],[180,"Upside down"]],s.turn||"",(v)=>{ if(v) s.turn=+v; else delete s.turn; }),
+      keyOf(s)||s.role==="stage"?null:sel("shScrBg","Behind it","What is there when nothing covers it. Green or blue: a switcher or OBS can take it out with one cable",SCREEN_BGS,s.bg||"",(v)=>{ if(v) s.bg=v; else delete s.bg; }),
       tg("Mirrored",!!s.mirror,"For a projector behind the screen",(v)=>save(()=>{ if(v) s.mirror=true; else delete s.mirror; }))]);
     const mk=(s.masks||[]).find(m=>m.id===s.mask), adj=(s.adj||[]).some(a=>Object.keys(a).length), more=main?null:el("div",{class:"sr2"},[el("span",{text:"Display"}),el("button",{type:"button",class:"btn tiny"+(adj?" on":""),id:"shScrAdj",text:"Corners and color\u2026",title:adj?"Changed from the usual. Straighten the picture, or match two projectors":"Straighten a projector that isn't square to the wall, or match the color of two",onclick:()=>shAdjDialog(s.id,repaint)}),
-      el("button",{type:"button",class:"btn tiny"+(mk?" on":""),id:"shScrMask",text:mk?"Mask: "+mk.name:"Mask\u2026",title:"Hide part of this screen",onclick:()=>shMaskDialog(s.id,repaint)}),el("button",{type:"button",class:"btn tiny",id:"shScrOwn",text:"In a window",title:"See this screen in a window of its own on this computer",onclick:()=>shScrWindow(s.id)})]);
-    return el("div",{class:"sh-scrn"},[r1,dest,...(s.wide?wide:[]),shNdRow(s),role,stage?null:r2a,r3,shape,more].filter(Boolean));
+      el("button",{type:"button",class:"btn tiny"+(mk?" on":""),id:"shScrMask",text:mk?"Mask: "+mk.name:"Mask\u2026",title:"Hide part of this screen",onclick:()=>shMaskDialog(s.id,repaint)}),el("button",{type:"button",class:"btn tiny",id:"shScrOwn",text:"In a window",title:"See this screen in a window of its own on this computer",onclick:()=>shScrWindow(s.id)}),el("button",{type:"button",class:"btn tiny",id:"shScrDup",text:"Duplicate",title:"Another screen that shows the same, to send somewhere else as well",onclick:()=>{ const c=clone(s); delete c.id; delete c.on; delete c.adj; if(c.wide) c.wide=Object.assign({},c.wide,{more:c.wide.more.map(()=>"")}); c.dest={display:"",device:""}; if(c.sdi) delete c.sdi.auto; const has=new Set(shDoc.screens.map(x=>x.name)), base=s.name.replace(/ \d+$/,""); let n=2; while(has.has(base+" "+n)) n++; c.name=base+" "+n; shAddScreen(c); repaint(); }})]);
+    return el("div",{class:"sh-scrn"},[r1,dest,...(s.wide||s.kind==="sdi"?wide:[]),shNdRow(s),keyOf(s)?null:role,stage?null:r2a,r3,shape,more].filter(Boolean));
   }
   function shIOList(repaint){
     const box=el("div",{class:"sh-io"});
@@ -24465,11 +24518,12 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
     box.append(el("h4",{text:"Outputs"}));
     const relay=$("relayTxt");
     box.append(el("div",{class:"ior"},[el("span",{class:"nm",text:"OBS"}),el("span",{class:"st",text:relay?relay.textContent:"\u2014"})]));
-    const sdiR=el("div",{class:"ior"},[el("span",{class:"nm",text:"SDI (DeckLink)"}),el("span",{class:"st",text:(window.ltDesktop&&window.ltDesktop.sdi)?"\u2026":"Desktop app only"})]);
-    box.append(sdiR);
-    if(window.ltDesktop&&window.ltDesktop.sdi) Promise.resolve(window.ltDesktop.sdi.status()).then(x=>{ const t=sdiR.querySelector(".st"); t.textContent=x&&x.on?"Sending":(x&&x.reason)||"Stopped"; t.classList.toggle("ok",!!(x&&x.on)); }).catch(()=>{});
+    { const n=Object.values((shSdi.st||{}).outs||{}).filter(o=>o.on).length+(shSdi.st&&!shSdi.st.outs&&shSdi.st.on?1:0); box.append(el("div",{class:"ior"},[el("span",{class:"nm",text:"SDI (DeckLink)"}),el("span",{class:"st"+(n?" ok":""),text:!shSdiHas()?"Desktop app only":!shSdi.st?"\u2026":n?shN(n,"card is","cards are")+" sending":shSdi.st.supported?"Stopped":"No card is set up"})])); }
     if(shNdCan()) box.append(shNdIo());
     if(shHasDisplays()) box.append(el("div",{class:"ior"},[el("span",{class:"nm",text:"Displays"}),el("span",{class:"st",text:shDisplays.length+" connected"})]));
+    { const i=shCa.info; if(i&&i.can) box.append(el("div",{class:"ior"},[el("span",{class:"nm",text:"Recording and live stream"}),el("span",{class:"st"+(i.rec.on||i.live.on?" ok":""),text:i.rec.on||i.live.on?[i.live.on?"Live":"",i.rec.on?"Recording":""].filter(Boolean).join(", "):"Off"}),el("button",{type:"button",class:"btn tiny",text:"Open\u2026",title:"Record a screen to a file, or stream it",onclick:()=>shCaDialog()})])); }
+    if(shAt.on) box.append(el("div",{class:"ior"},[el("span",{class:"nm",text:"ATEM"+(shAt.model?", "+shAt.model:"")}),el("span",{class:"st"+(shAt.st==="ok"?" ok":""),text:shAt.st==="ok"?"Linked":"Not answering"})]));
+    shDoc.gear.forEach(g=>{ const x=shGearSt[g.id]; box.append(el("div",{class:"ior"},[el("span",{class:"nm",text:g.name}),el("span",{class:"st"+(x&&x.ok?" ok":""),text:!x?"Ready":x.ok?"The last one was sent":"The last one didn\u2019t arrive"}),el("button",{type:"button",class:"btn tiny",text:"Open\u2026",title:"Its address and its commands",onclick:()=>shGearDialog(g.id)})])); });
     return box;
   }
   /* The displays changed. The app closes a screen's window when its display goes away (a
@@ -25012,7 +25066,7 @@ const keep=setInterval(()=>{ pair(); paint(); },25000); shLk.paint=paint; paint(
       if((w.rec.on||w.rec.gone)&&!i.rec.on&&!i.rec.gone){ if(i.rec.err) shToast("The recording ended. "+i.rec.err+(i.rec.last?" What was recorded is kept.":""),{warn:true,stay:true,act:["Show it","Opens its folder",()=>shCaAsk({do:"show"})]}); else if(i.rec.last) shToast("Recorded: \u201c"+i.rec.last+"\u201d",{act:["Show it","Opens its folder",()=>shCaAsk({do:"show"})]}); }
       if(w.live.on&&!i.live.on&&i.live.err) shToast("The stream ended. "+i.live.err,{warn:true,stay:true});
       if(i.live.on){ const was=new Set(on(w)); lost(i).filter(id=>was.has(id)).forEach(id=>shToast(shCaPlace(id).name+" lost the stream. It is tried again by itself.",{warn:true})); const gone=new Set(lost(w)); on(i).filter(id=>gone.has(id)&&was.size+gone.size&&(w.live.to.find(t=>t.id===id)||{}).since).forEach(id=>shToast(shCaPlace(id).name+" has the stream again.")); } }
-    shCaMark(); shCaMix(); if(shCa.paint) shCa.paint(); }
+    shCaMark(); shCaMix(); if(shCa.paint) shCa.paint(); shWaysPaint(); }
   // the button in the toolbar: red, with the time, while it runs
   function shCaMark(){ const b=$("shCaBtn"), i=shCa.info; if(!b) return; const live=!!i&&i.live.on, rec=!!i&&(i.rec.on||i.rec.gone), at=live?i.live.since:rec?i.rec.since:0, bad=live&&i.live.to.some(t=>t.st==="again");
     b.classList.toggle("go",live||rec); b.classList.toggle("bad",bad); b.querySelector(".t").textContent=at?shCaClock(Date.now()-(shCa.skew||0)-at):"Record"; b.querySelector(".n").textContent=live?rec?"LIVE + REC":"LIVE":rec?"REC":"";
@@ -25023,7 +25077,7 @@ const keep=setInterval(()=>{ pair(); paint(); },25000); shLk.paint=paint; paint(
   const shNd={st:null,err:"",at:"",sent:""};
   const shNdCan=()=>!!(shNd.st&&shNd.st.can&&window.ltDesktop), shNdBusy=()=>!!(shNd.st&&shNd.st.sound);
   const shNdAsk=(b)=>shNetSend("/ndi",b).then(i=>{ if(i&&i.outs) shNdGot(i); return i||{}; }).catch(()=>({ok:false,error:"The app didn\u2019t answer. Try again."}));
-  function shNdGot(i){ if(!i||!i.outs) return; const was=shNd.st; shNd.st=i; if(was) Object.keys(i.outs).forEach(id=>{ const a=was.outs[id], b=i.outs[id], s=shScrBy(id); if(s&&a&&a.st==="on"&&b.st==="err") shToast("\u201c"+s.name+"\u201d stopped going out as NDI. "+b.err+" It is tried again by itself.",{warn:true}); }); shNdNames(); shCaMix(); shNdPaint(); }
+  function shNdGot(i){ if(!i||!i.outs) return; const was=shNd.st; shNd.st=i; if(was) Object.keys(i.outs).forEach(id=>{ const a=was.outs[id], b=i.outs[id], s=shScrBy(id); if(s&&a&&a.st==="on"&&b.st==="err") shToast("\u201c"+s.name+"\u201d stopped going out as NDI. "+b.err+" It is tried again by itself.",{warn:true}); }); shNdNames(); shCaMix(); shNdPaint(); shWaysPaint(); }
   // NDI programs list a screen by its name, so a new name goes along; one that was removed isn't sent any more
   function shNdNames(){ if(!shNdCan()||!Object.keys(shNd.st.outs).length) return; const n={}; shDoc.screens.forEach(s=>{ n[s.id]=s.name; }); const j=JSON.stringify(n); if(shNd.sent===j) return; shNd.sent=j; shNdAsk({do:"names",names:n}); }
   const shNdOf=(s)=>shNd.st.outs[s.id]||{on:false,size:"1080",fps:30,clear:shIsStream(s),sound:false};
@@ -25633,6 +25687,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
   // a display screen left open last time opens again with the app
   if(shHasDisplays()) setTimeout(()=>{ Promise.resolve(window.ltDesktop.displays.list()).then(l=>{ if(Array.isArray(l)){ shDisplays=l; shSeen=l.slice(); } }).catch(()=>{})
     .then(()=>shDoc.screens.forEach(s=>{ if(s.kind==="display"&&s.on) shOpenDisplay(s); })); },1500);
+  if(shSdiHas()) setTimeout(()=>{ shSdiLook().then(()=>{ if(shSdi.st&&shSdi.st.supported) shDoc.screens.filter(s=>s.kind==="sdi"&&s.sdi&&s.sdi.auto).reduce((p,s)=>p.then(()=>shSdiGo(s,true)),Promise.resolve()); }); },2600);
   /* ============================================================= /SHOWS (console) */
 
   /* ---- go ---- */
