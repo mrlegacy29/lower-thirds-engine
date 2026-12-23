@@ -65,7 +65,7 @@ const setupTab = () => D.querySelector('#sideTabs .stab[data-tab="setup"]');
   const bar = $('obsAlert');
   ok('the alert bar shows, red', shown(bar) && /\berr\b/.test(bar.className));
   ok('...in sentence case, naming the address OBS needs', /OBS isn't connected\./.test(bar.textContent) && /localhost:7777\/output/.test(bar.textContent) && !/NOTHING IS LISTENING/.test(bar.textContent));
-  ok('...with a Copy OBS address button and a How to set up OBS button', [...bar.querySelectorAll('button')].map(b => b.textContent).join('|') === 'Copy OBS address|How to set up OBS');
+  ok('...with a Copy OBS address button and a How to set up OBS button', [...bar.querySelectorAll('button:not(.oa-x)')].map(b => b.textContent).join('|') === 'Copy OBS address|How to set up OBS');
   ok('the Setup tab carries an attention dot', setupTab().classList.contains('attn'));
   const card = $('obsStat');
   ok('the OBS card says so too', !!card && /\berr\b/.test(card.className) && /OBS isn't connected yet/.test(card.textContent));

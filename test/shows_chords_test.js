@@ -94,7 +94,7 @@ const DOC = () => ({ v: 1, folders: [], themes: [{ id: 't1', name: 'Blue', size:
   { const d = T.doc(); d.pres[0].groups[0].slides[0].cc = { src: 'bin:chart.png', name: 'chart.png', type: 'image' }; T.set(d); T.go('pa', 0); await sleep(300); o = await out('s2', last()); ok('Its chord chart, a picture, whole', !!last().stg.cc && /chart\.png/.test(o.D.body.innerHTML), last().stg.cc); o.W.close(); }
 
   // ---------- changed words, cut slides ----------
-  { const m = T.slideMenu('pa', 0).filter(Boolean).map(x => x.label || ''); ok('The slide\u2019s menu', m.some(x => /^Chords/.test(x)) && m.some(x => /^Chord chart: chart/.test(x)), m); }
+  { const top = T.slideMenu('pa', 0).filter(Boolean), m = top.concat((top.find(x => x.label === 'Words and chords') || { sub: [] }).sub).map(x => x.label || ''); ok('The slide\u2019s menu', m.some(x => /^Chords/.test(x)) && m.some(x => /^Chord chart: chart/.test(x)), m); }
   ok('The tile says it has chords', !!D.querySelector('.sh-tile[data-slide="a1"]') && /It has chords/.test(D.querySelector('.sh-tile[data-slide="a1"]').title));
 
   // ---------- Planning Center ----------

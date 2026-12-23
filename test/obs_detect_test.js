@@ -195,7 +195,7 @@ async function consolePart() {
   ok('...its tooltip names the browser tab', /open in 1 browser tab/.test($('relayPill').title));
   ok('...the alert bar explains it (amber) with the Copy and setup buttons',
      shown(bar()) && /\bwarn\b/.test(bar().className) && /Only a browser tab is showing the output\./.test(bar().textContent)
-     && [...bar().querySelectorAll('button')].map(b => b.textContent).join('|') === 'Copy OBS address|How to set up OBS');
+     && [...bar().querySelectorAll('button:not(.oa-x)')].map(b => b.textContent).join('|') === 'Copy OBS address|How to set up OBS');
   ok('...the Setup tab carries the attention dot', dot());
   ok('...and the OBS card says only a browser tab is listening', /\bwarn\b/.test(card().className) && /Only a browser tab is listening/.test(card().textContent));
   const how = () => D.querySelector('#obsGrp .obshow');
