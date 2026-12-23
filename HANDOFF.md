@@ -558,6 +558,15 @@ very first setup, on Windows. They are done. Don't follow them.
   Words that come a piece at a time can't be cut up or curled as well: `txUnder` gives that to the background and lets them fade.
   Where they take the place of other words (`sw` in `pcsTx`; `swap` for two layers), a piece goes in half the time and the new one waits for it.
   Tests: `shows_transitions_test`, and `shows_builds_test`/`shows_layers_test` for pieces and layers.
+- **1.82.0: a sample library** (`overlays/samples/`: 17 pictures, films and sounds, `library.json`, `news.txt`; 10 MB). In lt.html it is one
+  block, THE SAMPLES (`shSmp...`), just before `window.ltShows`. Every id begins with `smp`: that is how they are found again.
+  `shSmpAdd()`, `shSmpDrop()` (asks first), `shSmpOut()` (doesn't ask), `shSmpHas()`. **Never edit `library.json` by hand**: change
+  `tools/build-samples.js` and run it; the test compares the two. A line `CHANGED ...` means `normShows` would drop or alter that part.
+  `build-sample-media.js` (with `sample-scenes.js`) draws the pictures and films, `build-sample-sounds.js` makes the sounds; a file made
+  again has a new hash, so build the library after it. **Undo** knows the lists of Shows, not Builder's looks, the screen looks or the
+  Media bin: `shSmpEven()` has those follow, also after Undo and Redo. A new kind of list in Shows needs its name in `SMP_LISTS` if the
+  samples get one. A quick update is 15.5 MB with them (5.9 without); the limit in `hot_update_test` is 20, the updater's own 64.
+  Test: `shows_samples_test`.
 - **`cast_test`, the half second**: it was the one check of sound against pictures with a margin of its own (.08), and tripped in 1.80.0's
   release run on a computer that stood still. It has .15 now, like the others.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and

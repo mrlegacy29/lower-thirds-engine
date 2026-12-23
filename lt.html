@@ -11120,6 +11120,8 @@ const TIP_RAW={
   "Make presentation":"Makes a new presentation from these lyrics: a slide per stanza (or per the lines you chose), in groups, in the order they come.",
   "Replace its slides":"Swaps this presentation's slides for the ones made from these lyrics. Its name, theme and notes stay.",
   "Source = Live slide":"Shows the verse on the live slide, and follows it slide by slide. Fed by says whether that slide comes from ProPresenter, Shows or either.",
+  "This item = With the slide":"It comes in and goes out as part of the slide, with the slide's transition.",
+  "This item = In its own way":"It gets a transition of its own for coming in, and another for going out.",
   "Source = Manual text":"Shows words you type here, whatever ProPresenter shows.",
   "Source = Manual":"Shows what you type here, whatever ProPresenter shows.",
   "Source = Live (mirror current verse)":"Shows the reference of the verse that is live in ProPresenter.",
@@ -26451,7 +26453,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
   there, in one step of Undo; shSmpDrop takes out all that nothing of this church's own uses. Builder's looks, the screen looks
   and the Media bin are no part of such a step: shSmpEven has them go along, also after Undo. */
   const SMP_ID=/^smp([mb]?-.+|desk|lights|web1|look(song|modern|classic|name|time))$/, SMP_LISTS=["folders","pres","playlists","tpls","themes","props","msgs","timers","macros","audio","auls","cols","clears","stgs","fxs","mls","webs","txts","cals","gear","slooks"], shSmp={lib:null,busy:null,q:Promise.resolve(),folder:"smpm-folder",looks:"smpb-folder"};
-  const shSmpIs=(x)=>!!x&&SMP_ID.test(String(x.id||""));
+  const shSmpIs=(x)=>!!x&&SMP_ID.test(String(x.id||"")), shSmpSync=()=>{ try{ return !!(cloud&&cloud.status().signedIn); }catch(e){ return false; } };      // (Shows' library goes along with Cloud sync)
   // the samples that are here: go, what can be taken out, and stay, what something of one's own uses (or something that stays)
   function shSmpPlan(){ const all=[], used=new Set(), said=[];
     const own=(v)=>{ if(typeof v==="string"){ if(v.length<60){ const m=/(?:^|:)(smp[\w-]*)$/.exec(v); if(m) used.add(m[1]); } if(v.indexOf("{")>=0) said.push(v); } else if(v&&typeof v==="object") (Array.isArray(v)?v:Object.values(v)).forEach(own); };
@@ -26497,7 +26499,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
       shSmpLooks(lib); shSmpScr(lib); if(!adds.length){ busy.done(); shSmp.busy=null; shSmpTour(); shToast("The samples are all here already."); return true; }
       shEdit(()=>{ adds.forEach(([k,x])=>shDoc[k].push(x)); }); if(!shSaveNow()){ shUndo(false); return no("There is no room on this computer for the samples, so nothing was added. Deleting presentations or saved looks you no longer use makes room."); }
       busy.done(); shSmp.busy=null; const n=(k)=>adds.filter(a=>a[0]===k).length, wait=!!shLive.slide&&showsOwnsAir(); if(wait) shRender(); else shSmpTour();
-      shToast("The samples are in: "+shN(n("pres"),"presentation")+", "+shN(n("playlists"),"playlist")+", and themes, pictures, films, music, props and more to go with them. Nothing went on air.",{undo:true,stay:wait,acts:wait?[["Open the tour","The playlist that shows you round. What is on air stays.",shSmpTour,true]]:[]}); return true;
+      shToast("The samples are in: "+shN(n("pres"),"presentation")+", "+shN(n("playlists"),"playlist")+", and themes, pictures, films, music, props and more to go with them. Nothing went on air."+(shSmpSync()?" Cloud sync takes them to your other computers too.":""),{undo:true,stay:wait,acts:wait?[["Open the tour","The playlist that shows you round. What is on air stays.",shSmpTour,true]]:[]}); return true;
     }catch(e){ return no("The samples couldn\u2019t be added: "+((e&&e.message)||"something went wrong")+"."); } }
   // takes them out at once; shSmpDrop asks first
   async function shSmpOut(){ if(SERVED) try{ await shSmpLib(); }catch(e){}      // (Undo needs it)
@@ -26507,7 +26509,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
     shFixUI(); shSaveUI(); await shSmpEven(); shRender(); shToast("The samples are out"+(n?": "+shN(n,"presentation")+" and all that went with them":"")+"."+(stay.length?" "+(stay.length===1?"One thing stays":stay.length+" things stay")+", because your own use "+(stay.length===1?"it":"them")+".":" Everything of your own is still here."),{undo:true}); return true; }
   function shSmpDrop(){ const {go,stay}=shSmpPlan(); if(!go.length){ shToast(stay.length?"What is left of the samples is used by things of your own, so it stays.":"There are no samples here."); return; }
     const ids=new Set(go.map(a=>a.x.id)), live=shSmpAir((id)=>ids.has(id),shSmpLeft(new Set(go.map(a=>a.x)))).length>0, names=stay.filter(a=>!/^(folders|cols)$/.test(a.k)).map(a=>"\u201c"+shCut(a.x.name||a.x.label||"One",40)+"\u201d"), p=(t)=>el("p",{text:t});
-    const dlg=shDialog("Take the samples out?",[p("The sample songs, readings, slides and playlists go, with the themes, pictures, films, music, props and all else that came with them. What you changed in them goes too."),p("Everything of your own stays, and so does every copy you made of a sample."),names.length?p((names.length===1?"This one stays":"These stay")+", because your own use "+(names.length===1?"it: ":"them: ")+names.slice(0,8).join(", ")+(names.length>8?" and "+(names.length-8)+" more":"")+"."):null,live?el("p",{},[el("b",{text:"Some of them are on air just now. "}),"They go off the screens too."]):null].filter(Boolean),
+    const dlg=shDialog("Take the samples out?",[p("The sample songs, readings, slides and playlists go, with the themes, pictures, films, music, props and all else that came with them. What you changed in them goes too."),p("Everything of your own stays, and so does every copy you made of a sample."+(shSmpSync()?" With Cloud sync on, they go from your other computers too.":"")),names.length?p((names.length===1?"This one stays":"These stay")+", because your own use "+(names.length===1?"it: ":"them: ")+names.slice(0,8).join(", ")+(names.length>8?" and "+(names.length-8)+" more":"")+"."):null,live?el("p",{},[el("b",{text:"Some of them are on air just now. "}),"They go off the screens too."]):null].filter(Boolean),
       [["Keep them",()=>dlg.close()],["Take them out",()=>{ dlg.close(); shSmpOut(); },"danger","One step: Undo brings them back"]]); }
   // the line in the menu of + beside Library
   const shSmpItem=()=>shSmpHas()?{label:"Take the samples out\u2026",title:"The sample songs, slides, pictures and all that came with them. Your own things stay",run:()=>shSmpDrop()}:{label:"Add samples",title:SERVED?"Songs, readings, slides, playlists, props, macros and more, to look through and try things with. One click takes them out again":"Samples need the app",disabled:!SERVED,run:()=>shSmpAdd()};

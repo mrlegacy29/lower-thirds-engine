@@ -323,7 +323,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     // the slide editor: Builder with the slide's layers on Preview, then back
     const ed = W.ltShows.doc().pres[0], edSlide = ed.groups[0].slides[0];
     const pvBefore = W.localStorage.getItem('pplt.preview.v2');
-    W.ltShows.editLayers(ed.id, edSlide.id); await sleep(60);
+    W.ltShows.editLayers(ed.id, edSlide.id); await sleep(200);      // (long enough for the sweep of the hover tips: the check below needs it)
     ok('slide editor: Builder opens with a "Designing a slide" bar and one live text layer to start from', D.getElementById('showsRoot').hidden && !!D.getElementById('shEdBar'));
     W.ltShows.layersDone(true); await sleep(60);
     const edAfter = W.ltShows.doc().pres[0].groups[0].slides[0];

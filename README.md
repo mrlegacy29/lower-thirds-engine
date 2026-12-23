@@ -750,6 +750,24 @@ song's words and what follows. In the **Stage** tab, **Message to the platform**
 
 The library is shared by Cloud sync; screens and their looks stay on each computer.
 
+### Samples: a library to look through and try things with
+
+An empty library in Shows has a button **Add samples** (it is also under **+** beside **Library**). One click puts in 26
+presentations, 3 playlists and a couple of everything else: songs with chords and arrangements, readings (one in English and
+Spanish, one with dark words on paper), message slides, announcements that go round by themselves, slides with shapes, moving
+layers and layers that wait for a timer, page turns and other transitions, themes, props, messages, timers, macros, music, a
+countdown film, moving backgrounds, stage layouts, screen looks and five looks for Builder.
+
+- **Start with the playlist "Try everything: a guided tour".** It opens by itself. Its slides say what to click and what will happen.
+- **Nothing goes on air** when they are added, and it is one step of Undo. The two samples in the calendar are switched off, and the
+  practice lights send to this computer only.
+- **Take the samples out** (the same **+** menu) removes them again, also from the screens. Everything of your own stays, with
+  whatever it uses of the samples. A copy you made of a sample is yours, and stays.
+- **With Cloud sync on** they go to your other computers too, and leave them when you take them out.
+
+The pictures, films and sounds were made for the app. The hymns are in the public domain, the readings are the King James Version
+(and the Reina-Valera 1909 in the one with two languages).
+
 ### OBS, both ways
 
 The graphics reach OBS through the Browser source, as ever. This is the other half: running OBS from
