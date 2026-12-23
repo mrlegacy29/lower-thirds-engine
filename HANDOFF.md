@@ -442,6 +442,18 @@ very first setup, on Windows. They are done. Don't follow them.
   **Music while a video is heard**: `shUI.auDk` (nothing, soft, wait, stop), done in `shDkTick`; gaps shorter than 1.5 s don't count.
   Tests: `ndi_in_test`, `shows_inputs_test`, and `cast_app_test` (a pretend NDI camera with a green screen, in a recording and out again).
   Not tried with real NDI sources, a real camera's sound, or a real green screen.
+- **1.73.0: the library in a file of its own, earlier copies, fonts.** A quick update.
+  **The library's file**: `createLibrary` in `relay.js` keeps `<userData>/library/library.json` (written whole to a side file, then put in
+  place) and `library/Earlier copies/`. The page reads it once at the start (`shFirst`, a synchronous request: the page needs its library before
+  it draws) and sends only what changed (`/library/patch`, by part and id); localStorage still gets the whole of it while it fits
+  (`SH_LSMAX`), so going back to an older version finds it. `pplt.shows.n` counts the saves: the higher number is the newer one. An older
+  version's text wins over the file, and the file is then kept as a copy. A damaged file is never copied; the newest good copy is loaded and
+  the page says so. Copies: before the first change of each half hour; thinned to one a day after two days, one a month after a month.
+  **Fonts**: `fontRow` is the picker (its list is `hoverPick`'s); `queryLocalFonts` lists them in the app without asking, in a browser only on a
+  click. `fontHas` also measures, so a font is known to be missing without the list. `shFontUse` walks the library for `font`.
+  **Also**: `lookFrom`/`shEdLook` (a layer's look on other slides), `shMapSave`/`shMapLoad` (keys and MIDI buttons in a `.ltkeys` file, found by
+  name when the ids differ), `shToast.past` (the bell).
+  Tests: `library_file_test`, `shows_copies_test`, `shows_fonts_test`, `shows_small_tools_test`, and `cast_app_test` (the file in the real app).
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

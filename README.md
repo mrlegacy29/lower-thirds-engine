@@ -1224,6 +1224,9 @@ It works on every page of the app, on this computer. A letter or a number on its
 uses (F1 to F4, F6, F7, Ctrl+C and the like) can't be taken. Yours are also in the list of shortcuts (press **?**). Right-click a
 macro, prop, message, timer or sound and choose **Key, button or pedal** to go straight to it.
 
+The **...** beside the search saves your keys and MIDI buttons in a file, and brings them in on another computer (the same menu is
+under **Stream Deck and MIDI**). A macro or a song is found by its name there; between a Mac and Windows, Command becomes Ctrl.
+
 ### Timecode: slides that follow the tracks
 
 If the band plays to tracks (Ableton, MultiTracks Playback, a recorder) and those send timecode, a song's slides can follow it.
@@ -1264,7 +1267,7 @@ With **Art-Net** or **sACN**, choose the universe and send the console's output 
 slide, playlist item, macro, look, prop and clear. What is up already when the console is first heard does nothing. Use a universe
 the lights don't.
 
-### Library settings: groups, labels, copyright lines, songs used
+### Library settings: groups, labels, copyright lines, fonts, songs used, earlier copies
 
 The button beside **Library** opens them. Everything here goes to your other computers with Cloud sync, except what is printed.
 
@@ -1277,6 +1280,21 @@ The button beside **Library** opens them. Everything here goes to your other com
 - **Importing**: how words come in from now on: lines on a slide, capitals, commas and periods at the ends, and the theme.
 - **Songs used**: a list for your CCLI report. A song counts once a day, when it has been on a screen for 10 seconds. Choose the
   dates, then **Save as a spreadsheet** or **Print**. Turn it off for a rehearsal, or take a day off the list afterwards.
+- **Fonts**: every font your songs, themes, props, messages and stage layouts use. The ones this computer doesn't have come first, with
+  the font that is shown in their place. **Replace...** puts another one in everywhere, in one step of **Undo**. To keep a font, install it
+  on every computer that shows slides. After an import, the app says if a font is missing.
+- **Earlier copies** (in the app): while you work, the app keeps a copy of the whole library every half hour: all of them for two days, then
+  one a day for a month and one a month for a year. Pick one to see what is missing or different now, and bring back just that, or
+  all of it. **Undo** takes it back. **Keep a copy now** makes one that stays, before a big change for example. Each computer has its own.
+  Pictures and videos deleted from the Media bin don't come back with it.
+
+Wherever a font is chosen, the list has every font of this computer, each in its own letters; type to find one. Paler ones aren't on
+this computer. **Another font by name...** is for one that only another computer has.
+
+### What the app has said
+
+Once a warning has come up, a bell appears at the end of the toolbar, with the number of warnings that went by before anyone closed them.
+Click it for a list of what the app has said since it was opened.
 
 ### Printing
 
@@ -1403,8 +1421,10 @@ Control-click or a two-finger click) for the edits you reach for most:
 - **Picture** (a layer with an image or video): how it fills the box.
 - **Edit**: opens the layer's settings on the Content, Style, Layout, Motion or All tab.
 - **Layers here**: when several layers sit under the pointer, pick the one underneath.
-- **Rename…**, **Copy look** / **Paste look**, **Duplicate**, **Export this layer…** and
-  **Delete**.
+- **Rename…**, **Copy look** / **Paste look** (Ctrl+Alt+C and Ctrl+Alt+V; on a Mac, Option+Command+C and V), **Duplicate**,
+  **Export this layer…** and **Delete**.
+- In the slide editor, **Use its look on the same layer of**: the rest of the group, or every slide of the presentation. Their words
+  and places stay.
 
 Right-click empty Preview to **Add a layer here** (it lands where you clicked), **Select a
 layer**, or turn the **Safe-area guides** on and off. Like everything in Preview, nothing
