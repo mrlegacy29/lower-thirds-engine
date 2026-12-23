@@ -442,7 +442,7 @@ very first setup, on Windows. They are done. Don't follow them.
   **Music while a video is heard**: `shUI.auDk` (nothing, soft, wait, stop), done in `shDkTick`; gaps shorter than 1.5 s don't count.
   Tests: `ndi_in_test`, `shows_inputs_test`, and `cast_app_test` (a pretend NDI camera with a green screen, in a recording and out again).
   Not tried with real NDI sources, a real camera's sound, or a real green screen.
-- **1.73.0: the library in a file of its own, earlier copies, fonts.** A whole-app update (`capture.js`); 1.72.0 went out inside it.
+- **1.73.0: the library in a file of its own, earlier copies, fonts.** Went out inside 1.74.0, and 1.72.0 with it.
   **The library's file**: `createLibrary` in `relay.js` keeps `<userData>/library/library.json` (written whole to a side file, then put in
   place) and `library/Earlier copies/`. The page reads it once at the start (`shFirst`, a synchronous request: the page needs its library before
   it draws) and sends only what changed (`/library/patch`, by part and id); localStorage still gets the whole of it while it fits
@@ -456,7 +456,12 @@ very first setup, on Windows. They are done. Don't follow them.
   **The hidden window** (`capture.js`): what it draws before its page is there is never handed on. On a slow Windows computer the first picture
   of a recording was an empty, white window. The pretend NDI now writes its log one line at a time: on Windows two threads could lose lines.
   Tests: `library_file_test`, `shows_copies_test`, `shows_fonts_test`, `shows_small_tools_test`, and `cast_app_test` (the file in the real app).
-- **1.74.0: Planning Center Live.** A quick update. The **Plan** tab on the right.
+- **1.74.0: Planning Center Live.** A whole-app update (`capture.js`, `native/ndi.c`), as 1.72.0 and 1.73.0 are inside it.
+  Their tests on GitHub's machines found two things. **A recording could begin with one white picture** (Windows): a picture of the empty
+  window may still be on its way when the page has loaded. `capture.js` puts a small mark (`lt-mark`) in the page's corner and hands nothing on
+  until a picture with it has come and then one without. **NDI sound had gaps on a computer that stalls**: the store in `FEED_WK` (80 ms) now
+  grows each time it runs dry, up to 0.6 s, and shrinks again slowly. `cast_app_test` judges that sound where the machine kept up.
+  **Live** is the **Plan** tab on the right.
   **The relay** (`createPlanning`): `GET /planning/live?type=&id=` says where a service is; `POST` with `{type, id, do}` presses one of its four
   buttons (`take`, `release`, `next`, `prev`). Those are the only things ever sent to Planning Center that change something. Presses go one
   after another (`turn`); what came of one is asked after it, never read from its own answer. Planning Center has one switch for control,
