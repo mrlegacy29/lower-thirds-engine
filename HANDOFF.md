@@ -556,6 +556,7 @@ very first setup, on Windows. They are done. Don't follow them.
   and `soloOut` play it on that node alone). `outMs()` counts it, so a slide waits for it. **Everything starts together**: `setShow` opens a
   gate (`newGate`) that the words, the background and what is drawn over them wait at, up to 0.7 s for a file to be ready.
   Words that come a piece at a time can't be cut up or curled as well: `txUnder` gives that to the background and lets them fade.
+  Where they take the place of other words (`sw` in `pcsTx`; `swap` for two layers), a piece goes in half the time and the new one waits for it.
   Tests: `shows_transitions_test`, and `shows_builds_test`/`shows_layers_test` for pieces and layers.
 - **`cast_test`, the half second**: it was the one check of sound against pictures with a margin of its own (.08), and tripped in 1.80.0's
   release run on a computer that stood still. It has .15 now, like the others.

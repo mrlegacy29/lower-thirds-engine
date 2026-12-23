@@ -244,8 +244,11 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
   await menuFor('Scripture'); ev(itemId('anim'), 'mouseenter'); itemId('anim').dispatchEvent(new W.MouseEvent('mouseenter')); await sleep(130);
   ev(item('Comes in with'), 'mouseenter'); item('Comes in with').dispatchEvent(new W.MouseEvent('mouseenter')); await sleep(130);
   ok('...the current choice carries a tick', item('Fade').getAttribute('aria-checked') === 'true' && item('Slide up').getAttribute('aria-checked') === 'false');
-  ok('...and the list is the inspector\'s own (12 animations)', top().querySelectorAll('.ctx-it').length === 12);
+  { const l = [...top().querySelectorAll('.ctx-it')]; ok('...and the list is the inspector\'s own (12 animations), after all the transitions', l.length === 13 && /^Any transition/.test(l[0].textContent.trim()), l.map(x => x.textContent.trim())); }
   key('Escape'); key('Escape'); key('Escape'); await sleep(20);
+  await menuFor('Scripture'); await pick(['#anim', 'Goes out with', '#anim-tout']); await sleep(60);
+  { const pop = D.querySelector('.sh-txp'); ok('Any transition: the pictures of them all, at going out', !!pop && /Going out/.test((pop.querySelector('.hd .seg .on') || {}).textContent || ''), pop && pop.textContent.slice(0, 80)); const was = byName('Scripture').anim.out; const b = pop && pop.querySelector('[data-tx="page"]'); if (b) b.dispatchEvent(new W.MouseEvent('click', { bubbles: true })); await sleep(20); ok('... a page turn for going out, and coming in stays as it was', byName('Scripture').anim.tout && byName('Scripture').anim.tout.type === 'page' && !byName('Scripture').anim.tin && byName('Scripture').anim.out === was, byName('Scripture').anim); const x = pop && pop.querySelector('.hd .sh-ib'); if (x) x.dispatchEvent(new W.MouseEvent('click', { bubbles: true })); }
+  await menuFor('Scripture'); await pick(['#anim', '#anim-out', 'Zoom out']); ok('... a simple one takes its place again', !byName('Scripture').anim.tout && byName('Scripture').anim.out === 'zoom-out', byName('Scripture').anim);
   await menuFor('Scripture'); await pick(['#anim', 'Play it in Preview']);
   ok('Play it in Preview runs without trouble', errors.length === 0, errors.join(' / '));
 
