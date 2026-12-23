@@ -352,6 +352,7 @@ const OVERLAY_TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png",
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2",
+  ".mp4": "video/mp4", ".mp3": "audio/mpeg", ".txt": "text/plain; charset=utf-8",      // the sample library's films, sounds and news
 };
 
 /* This computer's own addresses, so a ProPresenter address that is really "here" can be
@@ -2166,9 +2167,10 @@ function createServer(htmlFile, opts) {
     }
     // one optional "thumbs/" level: the Media bin's previews of a pack's stills and videos
     if (req.method === "GET" && (pm = /^\/overlays\/([a-z0-9][a-z0-9-]{0,40})\/((?:thumbs\/)?[a-z0-9][a-z0-9._-]{0,80})$/i.exec(p))) {
-      // media.json lists the pack's rendered stills and videos for the Media bin. It is the
-      // one JSON file served from here (pack.json is read by /packs, not handed out raw).
-      const type = pm[2] === "media.json" ? "application/json" : OVERLAY_TYPES[path.extname(pm[2]).toLowerCase()];
+      // media.json lists the pack's rendered stills and videos for the Media bin; library.json is
+      // what Add samples puts in the library of Shows (overlays/samples). They are the JSON files
+      // served from here (pack.json is read by /packs, not handed out raw).
+      const type = /^(media|library)\.json$/.test(pm[2]) ? "application/json" : OVERLAY_TYPES[path.extname(pm[2]).toLowerCase()];
       if (!type) { res.writeHead(404); return res.end("not found"); }
       return sendPackFile(path.join(PACK_ROOT, "overlays", pm[1], pm[2]), type, req, res);
     }
