@@ -542,6 +542,19 @@
   .montitle{display:flex;align-items:center;gap:8px;margin:0 0 8px;min-height:28px;font-size:13px;font-weight:650;color:var(--ink);white-space:nowrap}
   .montitle .ms{font-weight:500;color:var(--faint);font-size:12.5px}
   .montitle .ms:empty{display:none}
+  .pvlk{display:flex;align-items:center;gap:6px;min-width:0}
+  .pvlk[hidden],#console-root.sh-ed .pvlk,#console-root.remote .pvlk{display:none}
+  .pvlk .nm{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:260px;height:24px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:550;cursor:pointer}
+  .pvlk .nm:hover{color:var(--ink);border-color:var(--line2)}
+  .pvlk .nm span{overflow:hidden;text-overflow:ellipsis}
+  .pvlk .nm svg{width:12px;height:12px;flex:none}
+  .pvlk .ch{color:var(--standby);font-weight:550;font-size:12.5px}
+  .sh-dlg .tlh{margin:12px 0 4px;padding:0 8px;color:var(--muted);font-size:12px;font-weight:600}
+  .lkf h4{margin:0 0 8px;font-size:15px}
+  .lkf p{margin:0 0 8px;color:var(--muted);line-height:1.5}
+  .lkf .acts{display:flex;gap:8px;margin-top:12px}
+  .sh-pop .seg{margin:0 0 10px} .sh-pop .tb{max-height:min(600px,calc(100vh - 220px));overflow:auto;margin:0 -6px;padding:0 6px} .sh-pop .tb+.acts{margin-top:12px}
+  .sr2.dsg select{min-width:260px;max-width:100%}
   .montitle .lamp{width:9px;height:9px;border-radius:50%;background:var(--faint);flex:none}
   .montitle.pv .lamp{background:var(--pv);box-shadow:0 0 0 3px rgba(76,158,255,.18)}
   .montitle.pg .lamp{background:var(--faint)}
@@ -1800,7 +1813,7 @@
     <div class="comptabs" id="compTabs" role="tablist" aria-label="Computers" hidden></div>
     <div class="mons">
       <div class="moncol pvcol">
-        <div class="montitle pv"><span class="lamp"></span><span class="mt">Preview</span><span class="ms"></span>
+        <div class="montitle pv"><span class="lamp"></span><span class="mt">Preview</span><span class="ms"></span><span class="pvlk" id="pvLook" hidden></span>
           <span class="mt-acts">
             <button class="mt-btn" id="btnUndo" type="button" aria-label="Undo" disabled><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5L3 8.5l4 4"/><path d="M3 8.5h8.5a4.5 4.5 0 0 1 0 9H9"/></svg></button>
             <button class="mt-btn" id="btnRedo" type="button" aria-label="Redo" disabled><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4.5l4 4-4 4"/><path d="M17 8.5H8.5a4.5 4.5 0 0 0 0 9H11"/></svg></button>
@@ -3724,8 +3737,8 @@ function loadPresets(){
   return p;
 }
 // The cloud sync (if signed in) hears about every saved change to the library.
-function savePresets(p){lsSet(LS_PRESETS,p); if(_cloudTouch) _cloudTouch();}
-let _cloudTouch=null;
+function savePresets(p){lsSet(LS_PRESETS,p); if(_cloudTouch) _cloudTouch(); if(_looksTouch) _looksTouch();}
+let _cloudTouch=null, _looksTouch=null;      // _looksTouch: Shows, where any of them may be in use
 
 /* ============================================================= CLOUD SYNC
    The preset library (folders + saved looks) and the ProPresenter label list live in a
@@ -5090,11 +5103,12 @@ function createBus(){
     setLive(v){ live=!!v; sendLive(); },
     // SHOWS: the live slide / background / screens, on their own small channel (/show)
     onShow(cb){ onShow=cb; },
-    publishShow(state){
-      lsSet(LS_SHOWLIVE,state);
-      if(bc) try{ bc.postMessage({type:"show",state}); }catch(e){}
-      return fetch(relayBase()+"/show",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(state)})
-        .then(r=>({ok:!!(r&&r.ok),status:(r&&r.status)||0})).catch(()=>({ok:false,status:0}));
+    // lkc: looks of Builder's that the outputs haven't been sent yet. want: the ones the relay hasn't got
+    publishShow(state,lkc){
+      lsSet(LS_SHOWLIVE,state); const all=lkc?Object.assign({},state,{lkc}):state;
+      if(bc) try{ bc.postMessage({type:"show",state:all}); }catch(e){}
+      return fetch(relayBase()+"/show",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(all)})
+        .then(r=>{ const o={ok:!!(r&&r.ok),status:(r&&r.status)||0}; return o.ok&&state.lks&&r.json?r.json().then(j=>Object.assign(o,j&&Array.isArray(j.want)?{want:j.want}:null),()=>o):o; }).catch(()=>({ok:false,status:0}));
     }
   };
 }
@@ -8675,7 +8689,7 @@ function normSlide(s){ s=(s&&typeof s==="object")?s:{};
     // mk: some of its words with a look of their own; bw: its words come in by parts
     ...(Array.isArray(s.mk)?{mk:normMarks(s.mk,shStr(s.text,20000))}:{}),...(typeof s.bw==="string"?{bw:s.bw==="line"||s.bw==="ul"?s.bw:""}:{}),
     // th: a theme of its own, not its presentation's; tv: which of the theme's slides it is drawn as, by name (themePick)
-    ...(typeof s.th==="string"?{th:shStr(s.th,40)}:{}),...(typeof s.tv==="string"?{tv:shStr(s.tv,80)}:{}),
+    ...(typeof s.th==="string"?{th:shStr(s.th,80)}:{}),...(typeof s.tv==="string"?{tv:shStr(s.tv,80)}:{}),
     // ch: the chords over its words; cc: its chord chart, a picture. Only the stage shows them
     ...(Array.isArray(s.ch)?{ch:normChords(s.ch,shStr(s.text,20000))}:{}),...("cc" in s?{cc:normMedia(s.cc)||""}:{}),
     layers:Array.isArray(s.layers)?s.layers.filter(e=>e&&typeof e==="object"&&e.type).slice(0,40).map(layerMore).map(layerNorm):null}; }
@@ -8692,7 +8706,7 @@ function normPres(p){ p=(p&&typeof p==="object")?p:{};
     order:(Array.isArray(a.order)?a.order:[]).map(String).filter(id=>gids.has(id))}));
   const kind=SH_KINDS.some(k=>k[0]===p.kind)?p.kind:"song";
   return {id:shStr(p.id,40)||shId("p"),name:shStr(p.name,160)||"Untitled",kind,folder:shStr(p.folder,40),
-    theme:shStr(p.theme,40),...(p.dest==="ann"?{dest:"ann"}:{}),...(typeof p.adv==="number"?{}:advOf(p,"adv")),...tlOf(p),tx:p.tx?normTx(p.tx):null,groups,arrs,
+    theme:shStr(p.theme,80),...(p.dest==="ann"?{dest:"ann"}:{}),...(typeof p.adv==="number"?{}:advOf(p,"adv")),...tlOf(p),tx:p.tx?normTx(p.tx):null,groups,arrs,
     arr:arrs.some(a=>a.id===p.arr)?String(p.arr):"",notes:shStr(p.notes,20000),copyright:shStr(p.copyright,2000),
     pp:(p.pp&&p.pp.uuid)?{uuid:shStr(p.pp.uuid,80),lib:shStr(p.pp.lib,160)}:null,
     ...(p.bib&&p.bib.ref?{bib:{ref:shStr(p.bib.ref,6000),a:shStr(p.bib.a,24),b:shStr(p.bib.b,24)}}:{}),      // looked up in the Bible: the passage and the translation(s)
@@ -8773,6 +8787,29 @@ const themePick=(th,sl)=>{ const l=th&&Array.isArray(th.slides)?th.slides:[], k=
 const themeFor=(th,sl)=>{ if(!th) return th; const s=themePick(th,sl), o=Object.assign({},th,{layers:s&&Array.isArray(s.layers)&&s.layers.length?s.layers:null}); delete o.slides; if(s&&s.bg&&s.bg.src) o.bg=s.bg; return o; };
 // the layer of a design whose words come in by parts: the one with all of them, else the verse, else what is under a title
 const liveWords=(layers)=>{ const l=(layers||[]).filter(d=>d&&d.type==="text"&&d.source&&d.source.kind==="live"&&d.source.part!=="ref"), of=(p)=>l.find(d=>(d.source.part||"")===p); return of("")||of("body")||of("rest")||l[0]; };
+/* ONE SET OF DESIGNS. A look of Builder's can be used anywhere in Shows. As a theme its id is "look:" and the look's
+   own (lookTheme: its layers, with the brand colors filled in); as what a screen shows it stands in for Program there
+   (screen.look). lookSrc gives a look by its id, {h: what tells one version from another, name, cfg}: the console has
+   them from Builder's library; an output is sent each once, with the slide (lkc), and is told which it needs (lks). */
+const LKC=new Map(), lookIdOf=(id)=>(/^look:(.+)$/.exec(String(id||""))||[])[1]||"", lookThs=new WeakMap(), SH_TRY="Amazing grace, how sweet the sound\nThat saved a wretch like me";
+let lookSrc=(id)=>LKC.get(id)||null;
+function lookTake(st){ const c=st&&st.lkc; let n=false; if(c&&typeof c==="object") Object.keys(c).forEach(id=>{ const x=c[id]; if(x&&x.cfg&&(LKC.get(id)||{}).h!==x.h){ LKC.set(id,{h:x.h,name:String(x.name||""),cfg:x.cfg}); n=true; } }); return n; }
+function lookBake(d,theme){ const go=(v)=>typeof v==="string"?resolveTok(v,theme):Array.isArray(v)?v.map(go):v&&typeof v==="object"?Object.keys(v).reduce((o,k)=>{ o[k]=go(v[k]); return o; },{}):v, o={};
+  Object.keys(d).forEach(k=>{ o[k]=/^(id|type|name|content|source|ppMatch|visWith)$/.test(k)?d[k]:go(d[k]); }); return o; }
+function lookTheme(id){ const x=lookSrc(lookIdOf(id)); if(!x||!x.cfg) return null; const had=lookThs.get(x.cfg); if(had&&had.id===id&&had.name===(x.name||"Look")) return had;
+  const els=(Array.isArray(x.cfg.elements)?x.cfg.elements:[]).filter(d=>d&&d.type&&d.visible!==false&&!(d.source&&d.source.feed==="pp")).map(d=>lookBake(d,x.cfg.theme));
+  const w=liveWords(els)||els.find(d=>d.type==="scripture"), s=(w&&w.style&&(w.style.text||w.style.body))||{}, t=normTheme({id:"t",name:x.name||"Look",font:s.font,weight:s.weight,color:s.color,upper:s.upper});
+  t.id=id; t.lk=true; t.slides=[Object.assign(normSlide({id:"look",label:"Look",text:SH_TRY}),{layers:els.length?els:null})]; lookThs.set(x.cfg,t); return t; }
+// a theme by its id, in what the console has sent
+const stTheme=(st,id)=>{ const t=(id&&st&&st.themes||{})[id]; return t&&t.lk===1?lookTheme(id):t||null; };
+/* The layers of a look that a slide is drawn with: those for its group or label, a verse's plate only for a verse (when
+   there is somewhere else for the words), one that goes with another only while that is there; what they lend each other
+   (docked to, worn by) is worked out here, since on the slide they are layers of its own. */
+function lookDrawn(layers,sl){ const text=String((sl&&sl.text)||""), ref=!!(parseScripture(text)||{}).ref, live=(d)=>!!(d.source&&d.source.kind==="live"); let l=layers.filter(d=>ppMatches(d.ppMatch,{label:sl&&sl.label,group:sl&&sl.group}));
+  if(!ref){ const other=l.some(d=>live(d)&&(d.type==="name"||(d.type==="text"&&d.source.part!=="ref"))); l=l.filter(d=>!live(d)||(d.type!=="reference"&&!(d.type==="scripture"&&other&&d.source.requireRef!==false))); }
+  for(let n=-1;n!==l.length;){ n=l.length; const has=new Set(l.map(d=>d.id)); l=l.filter(d=>d.vis!=="linked"||(d.visWith&&d.visWith!==d.id&&has.has(d.visWith))); }
+  const by=new Map(l.map(d=>[d.id,d])), worn=new Map(); l.forEach(d=>{ if(Array.isArray(d.attach)) cleanAttach(d.attach).forEach(a=>{ const t=by.get(a.to); if(t&&t!==d&&!worn.has(a.to)&&ATTACH_TARGETS.indexOf(t.type)>=0&&!(a.look&&a.look.ttype!==t.type)) worn.set(a.to,a); }); });
+  return l.map(d=>{ const a=worn.get(d.id), k=d.dock; return a?Object.assign({},d,a.look?{layout:a.look.layout,box:a.look.box,style:a.look.style}:{box:Object.assign({},d.box,{mediaSrc:a.src,mediaType:a.type,mediaLocal:""})}):k&&k.on&&by.has(k.to)?Object.assign({},d,{layout:{x:k.x,y:k.y,w:k.w,h:k.h}}):d; }); }
 /* PROPS and MESSAGES: what sits above the slides and stays until it is taken down. A prop is a
    picture (a logo, a bug in the corner), words, or layers copied from a look. */
 const SH_POS=[["tl","Top left"],["tc","Top"],["tr","Top right"],["cl","Left"],["cc","Middle"],["cr","Right"],["bl","Bottom left"],["bc","Bottom"],["br","Bottom right"],["full","Full screen"]];
@@ -9043,7 +9080,7 @@ let SHOW_SKEW=0; const showNow=()=>Date.now()-SHOW_SKEW;
 function normMsg(m){ m=(m&&typeof m==="object")?m:{};
   return {id:shStr(m.id,40)||shId("m"),name:shStr(m.name,80),text:shStr(m.text,2000),pos:m.pos==="top"?"top":"bottom",
     color:shHex(m.color,"#B3261E"),ink:shHex(m.ink,"#FFFFFF"),...topMore(m),
-    ...("th" in m?{th:shStr(m.th,40),tv:shStr(m.tv,60)}:{}),...(Array.isArray(m.lay)?{lay:m.lay}:{}),...(m.lk&&typeof m.lk==="object"?{lk:m.lk}:{})}; }     // th: in a theme (and which of its slides, tv) in place of the bar. lay, lk: that theme's layers or looks, sent along with one that is up
+    ...("th" in m?{th:shStr(m.th,80),tv:shStr(m.tv,60)}:{}),...(Array.isArray(m.lay)?{lay:m.lay}:{}),...(m.lk&&typeof m.lk==="object"?{lk:m.lk}:{})}; }     // th: in a theme (and which of its slides, tv) in place of the bar. lay, lk: that theme's layers or looks, sent along with one that is up
 /* A SOUND: the file is kept with the Media bin's (by its content, like a picture), and this is
    its entry in the list. fx: an effect, heard over the music instead of in its place. end: what
    happens at its end: nothing, the same again (loop), or the next one in the list (next). */
@@ -9180,7 +9217,7 @@ function createOBS(on){
     use(x){ set=x||null; wait=0; S.lost=null; if(set) { S.st="off"; open(); } else { close(); to("off"); } }};
 }
 const SH_OBSACTS=[["scene","Go to"],["show","Show"],["hide","Hide"],["rec","Start recording"],["recstop","Stop recording"]], SH_CAACTS=[["rec","Start recording"],["recstop","Stop recording"],["live","Go live"],["livestop","End the stream"]];
-const SH_STEPS=/^(clear|clg|bg|audio|look|prop|msg|slide|timer|tset|list|tr|scr|obs|atem|mac|stm|stl|gear|lx|cast)$/;
+const SH_STEPS=/^(clear|clg|bg|audio|look|prop|msg|slide|timer|tset|list|tr|scr|sd|obs|atem|mac|stm|stl|gear|lx|cast)$/;
 const SH_TROF=[["bg","The video"],["audio","The music"],["ann","The announcement\u2019s video"]], SH_TRACTS=[["play","Play"],["pause","Pause"],["top","From the start"],["back","Back 15 seconds"],["on","On 15 seconds"],["last10","The last 10 seconds"],["last30","The last 30 seconds"],["last60","The last minute"]];
 function normStep(s){ if(!s||typeof s!=="object") return null; const id=shStr(s.id,80), k=s.do;
   if(!SH_STEPS.test(k)){ const t=typeof k==="string"&&/^[a-z][a-z0-9]{0,19}$/i.test(k)?JSON.stringify(s):""; return t&&t.length<4000?JSON.parse(t):null; }
@@ -9192,6 +9229,7 @@ function normStep(s){ if(!s||typeof s!=="object") return null; const id=shStr(s.
   if(k==="atem"){ const n=Number.isInteger(s.n)&&s.n>=0&&s.n<65536?s.n:-1, a=s.act, name=shStr(s.name,60);      // n: the input's, key's or macro's number in the ATEM; the name is for reading
     return a==="black"?{do:k,act:a,on:s.on!==false}:n<0?null:a==="in"?{do:k,act:a,n,how:s.how==="auto"?"auto":"cut",name}:a==="macro"?{do:k,act:a,n,name}:a==="key"&&n<4?{do:k,act:a,n,up:s.up===true,on:s.on!==false}:null; }
   if(k==="stm"){ const t=shStr(s.text,300).trim(); return s.on===false?{do:k,on:false}:t?{do:k,on:true,text:t}:null; }      // the platform's own message
+  if(k==="sd"){ const sc=shStr(s.scr,40), d=shStr(s.d,90); return sc&&/^(air|song|off|[tl]:.+)$/.test(d)?{do:k,scr:sc,sn:shStr(s.sn,80),d,name:shStr(s.name,120)}:null; }      // what one screen shows (shDesignSet). sn, name: a screen is found by its name on another computer
   if(k==="stl"){ const lay=shStr(s.lay,40), sc=shStr(s.scr,40); return lay?Object.assign({do:k,lay,name:shStr(s.name,120)},sc?{scr:sc,sn:shStr(s.sn,80)}:{}):null; }      // a stage screen's layout. scr: only this one (each is found by its name on another computer)
   if(k==="tr") return SH_TROF.some(x=>x[0]===s.of)&&SH_TRACTS.some(x=>x[0]===s.act)?{do:k,of:s.of,act:s.act}:null;      // the play controls
   if(!id) return null;
@@ -9211,7 +9249,7 @@ function normMacro(m){ m=(m&&typeof m==="object")?m:{};
    lower thirds, the Shows slide (through the lower-third layers, full screen in a theme, or
    not at all), the slide backgrounds, announcements, props and messages. */
 const SCREEN_KINDS=[["obs","OBS browser source"],["display","Display / projector / AirPlay"],["net","Wi-Fi: TV, tablet or computer"],["sdi","SDI fill + key (DeckLink)"],["placeholder","Placeholder"]];
-const SCREEN_SLIDES=[["auto","Lower thirds if the look has one, else full screen"],["feed","Through the lower thirds"],["theme","Full screen, in a theme"],["off","Off"]];
+const SCREEN_SLIDES=["auto","feed","theme","off"];      // lower thirds if the look has one, else full screen; through the lower thirds; full screen in a theme; none
 /* A STAGE screen is for the people on the platform: the words now, the words next, the slide's
    notes, the clock, a timer, and a message only they see. What it has on it is its own (stage);
    the switches of a room screen don't apply to it. */
@@ -9258,7 +9296,7 @@ function maskSvg(m,W,H){ const s=m.s.map((q,i)=>{ const x=q.x*W/100,y=q.y*H/100,
 // where two displays share a stretch of the picture, each fades so that together they give as much light as one
 function seamCss(dir,seam){ const o=[], g=(seam||220)/100; for(let i=0;i<=16;i++){ const t=i/16, l=t<.5?2*t*t:1-2*(1-t)*(1-t); o.push("rgba(0,0,0,"+(1-Math.pow(l,1/g)).toFixed(4)+") "+(t*100).toFixed(2)+"%"); } return "linear-gradient(to "+dir+","+o.join(",")+")"; }
 const TEST_PATS=[["grid","Grid","Straight lines, a circle and the edges: for size, shape and corners"],["bars","Color bars",""],["grey","Black to white","Every step should be told from the next"],["focus","Focus","Fine lines and small letters"],["white","White","For the seam between two projectors, and dead dots"],["red","Red",""],["green","Green",""],["blue","Blue",""],["black","Black",""],["flash","Flash and beep","The screen flashes when this computer beeps: is the sound late?"]];
-const scrShowOf=(s)=>({show:Object.assign({},s.show),theme:s.theme,dark:!!s.dark,...(typeof s.mask==="string"?{mask:s.mask}:{})});
+const scrShowOf=(s)=>({show:Object.assign({},s.show),theme:s.theme,dark:!!s.dark,...(s.look?{look:s.look}:{}),...(typeof s.mask==="string"?{mask:s.mask}:{})});
 function normSlook(x){ x=(x&&typeof x==="object")?x:{}; const set={}; Object.keys((x.set&&typeof x.set==="object")?x.set:{}).slice(0,40).forEach(id=>{ if(!/^[a-z0-9_-]{1,40}$/i.test(id)) return; const n=normScreen(Object.assign({id},x.set[id])); set[id]=scrShowOf(n); });
   return {id:shStr(x.id,40)||shId("l"),name:shStr(x.name,60)||"Screen look",set}; }
 function normScreen(s,i){ s=(s&&typeof s==="object")?s:{}; const main=s.id==="main";
@@ -9267,9 +9305,9 @@ function normScreen(s,i){ s=(s&&typeof s==="object")?s:{}; const main=s.id==="ma
     name:shStr(s.name,80)||(main?"OBS (main)":"Screen "+((i||0)+1)),
     kind:main?"obs":(SCREEN_KINDS.some(k=>k[0]===s.kind)?s.kind:"placeholder"),
     dest:(s.dest&&typeof s.dest==="object")?{display:shStr(s.dest.display,60),device:shStr(s.dest.device,120)}:{display:"",device:""},
-    show:{lower:sh.lower!=null?!!sh.lower:main,slides:SCREEN_SLIDES.some(k=>k[0]===sh.slides)?sh.slides:(main?"auto":"theme"),
+    show:{lower:sh.lower!=null?!!sh.lower:main,slides:SCREEN_SLIDES.indexOf(sh.slides)>=0?sh.slides:(main?"auto":"theme"),
       media:sh.media!=null?!!sh.media:!main,ann:sh.ann!==false,props:sh.props!==false,msgs:sh.msgs!==false},
-    theme:shStr(s.theme,40),on:!!s.on,
+    theme:shStr(s.theme,80),on:!!s.on,...(!main&&typeof s.look==="string"&&s.look?{look:shStr(s.look,80)}:{}),      // look: one of Builder's, in place of the one on air
     // written only when set, so a screen from before them stays as it was
     ...(!main&&s.role==="stage"?{role:"stage",stage:normStage(s.stage)}:{}),...(!main&&s.dark?{dark:true}:{}),
     ...(!main&&/^(wide|fill|stretch)$/.test(s.fit)?{fit:s.fit}:{}),...(!main&&/^(90|180|270)$/.test(String(s.turn))?{turn:+s.turn}:{}),...(!main&&s.mirror?{mirror:true}:{}),
@@ -9984,7 +10022,7 @@ function screenMode(screen,cfg,state){ const s=(screen&&screen.show&&screen.show
   return s==="auto"?(cfgTakesShows(cfg,state&&state.slide&&state.slide.text)?"feed":"theme"):s; }
 // a slide in a theme, full screen: its colour, the theme's picture (unless one is up), the words
 function themedSlide(out,sl,state,screen,id,z,hasBg){
-  const th=themeFor((state.themes&&(state.themes[screen.theme]||state.themes[sl.theme]))||sl.themeObj||null,sl), words=!!String(sl.text||"").trim();
+  const th=themeFor(stTheme(state,screen.theme)||stTheme(state,sl.theme)||sl.themeObj||null,sl), words=!!String(sl.text||"").trim();
   if(th){ const t=normTheme(th);
     if(t.bgOpacity>0){ const b=createElement("text"); b.id=id+"fill"; b.name="Slide colour"; b.layout={x:0,y:0,w:1920,h:1080};
       b.vis="always"; b.clearImmune=true; b.layer=z-950; b.content={text:""}; b.style={text:styleDefaults()};
@@ -9994,7 +10032,7 @@ function themedSlide(out,sl,state,screen,id,z,hasBg){
   }
   const v=sl.bld?sl.bld.text:undefined; if(sl.own) return;
   // designed: its layers, with this slide's words. One with no words shows nothing of it, unless it was chosen by name
-  if(th&&th.layers){ if(!words&&!sl.tv) return; const d=v===undefined?null:liveWords(th.layers); ownLayers(out,th.layers,sl.text,id+"t:",z,state.tx,{mk:sl.mk,bld:d?{[d.id]:v}:null}); return; }
+  if(th&&th.layers){ if(!words&&!sl.tv) return; const ls=th.lk?lookDrawn(th.layers,sl):th.layers, d=v===undefined?null:liveWords(ls); ownLayers(out,ls,sl.text,id+"t:",z,state.tx,{mk:sl.mk,bld:d?{[d.id]:v}:null}); return; }
   if(!words||v===0) return;
   const rl=sl.kind==="scripture"?refSpot(th||{},sl.text):null, e=themeElement(th||{},rl?rl.body:sl.text,state.tx); e.id=id+"text"; e.layer+=z; if(sl.mk&&sl.mk.length) e.content.mk=markPart(sl.mk,sl.text,e.content.text); if(typeof v==="number") e._ln=v; else if(v) e._uk=+String(v).slice(1)||0; if(rl) e.layout=rl.at; Object.assign(e,txMark(state.tx)); out.push(e);
   if(rl){ const r=themeElement(Object.assign({},normTheme(th||{}),{size:rl.size,padY:0,valign:"center",lh:1.2}),rl.ref,state.tx); r.id=id+"ref"; r.name="Reference"; r.layer+=z; r.layout=rl.box; Object.assign(r,txMark(state.tx)); out.push(r); }
@@ -10049,6 +10087,7 @@ function propLayers(out,p,i){
 }
 function msgLayers(out,list){ const at={top:0,bottom:0};
   list.forEach((m,i)=>{ m=normMsg(m); if(!m.text.trim()) return; const tx=m.tx||{type:"dissolve",dur:350};
+    if(lookIdOf(m.th)){ const t=lookTheme(m.th), l=t&&t.slides[0].layers; if(l){ ownLayers(out,lookDrawn(l,{text:m.text}),m.text,"sh:m:"+m.id+":",SH_TOP.msg+20+i*100,tx); return; } }
     if(m.th&&m.lay){ ownLayers(out,m.lay,m.text,"sh:m:"+m.id+":",SH_TOP.msg+20+i*100,tx); return; }
     if(m.th&&m.lk){ const e=themeElement(m.lk,m.text,tx); e.id="sh:m:"+m.id; e.name="Message"; e.layer=SH_TOP.msg+20+i*100; out.push(e); return; }
     const n=at[m.pos]++, H=108, e=themeElement({size:52,weight:"700",color:m.ink,padX:60,padY:14,shadow:false,plate:true,plateColor:m.color,plateOpacity:1},m.text,tx);
@@ -10095,7 +10134,7 @@ function showLayersFor(state,screen,src,cfg){
     // and so does what only makes sense on a full screen (full: the rest of a PowerPoint slide)
     const own=Array.isArray(sl.layers)&&sl.layers.length>0;
     if(mode==="theme") themedSlide(out,own?Object.assign({},sl,{text:"",own:true}):sl,state,screen,"sh:",0,bg);
-    if(sl.cr&&(mode==="theme"||(mode==="feed"&&sl.cr.low))){ const T=themeFor((state.themes||{})[sl.theme],sl)||{}; if(!crSaid(sl.layers)&&!(mode==="theme"&&crSaid(T.layers))) out.push(crElement(sl.cr,T.font,mode==="feed",state.tx)); }
+    if(sl.cr&&(mode==="theme"||(mode==="feed"&&sl.cr.low))){ const T=themeFor(stTheme(state,sl.theme),sl)||{}; if(!crSaid(sl.layers)&&!(mode==="theme"&&crSaid(T.layers))) out.push(crElement(sl.cr,T.font,mode==="feed",state.tx)); }
     if(mode!=="off"&&own) ownLayers(out,mode==="feed"?sl.layers.filter(d=>!(d&&d.full)&&!(d&&d.source&&d.source.kind==="live"&&/^(text|scripture|reference|name)$/.test(d.type))):sl.layers,sl.text,"sh:c:",0,state.tx,{mk:sl.mk,bld:sl.bld});
   }
   if(ann){ const z=SH_TOP.ann, own=!!(ann.bg&&ann.bg.src);
@@ -10154,9 +10193,15 @@ if(isOutput){
   const OUT_LOOK=/[?&]via=look(&|$)/.test(location.search)&&window.parent!==window;
   const OUT_STILL=/[?&]via=still(&|$)/.test(location.search), OUT_QUIET=OUT_LOOK||OUT_STILL; let toldProg=false;      // STILL: a hidden page that is drawn on for slides as pictures (ltStill)
   let showSt=null;
+  // a look by its id: as it was sent; in the console's small pictures, and on a page of the same browser, from its library
+  { const sent=lookSrc; let raw=null, lib=new Map(); lookSrc=(id)=>{ if(OUT_LOOK) try{ if(window.parent.ltLooks) return window.parent.ltLooks(id); }catch(e){} if(!id||(showSt&&!(showSt.lks||{})[id])) return null; const x=sent(id); if(x) return x;      // (one that was deleted isn't among the lks any more)
+      try{ const s=localStorage.getItem(LS_PRESETS)||""; if(s!==raw){ raw=s; lib=new Map(); (((JSON.parse(s||"{}")||{}).folders)||[]).forEach(f=>(f.items||[]).forEach(p=>{ if(p&&p.id&&p.config) lib.set(p.id,{h:"",name:p.name||"",cfg:p.config}); })); } }catch(e){} return lib.get(id)||null; }; }
   function curScreen(){ const l=(showSt&&Array.isArray(showSt.screens))?showSt.screens:[];
     const i=l.findIndex(s=>s&&s.id===OUT_SCREEN); return normScreen(i>=0?l[i]:{id:OUT_SCREEN},i); }
-  function outCfg(){ return screenConfig(program,curScreen()); }
+  // what this screen has in Program's place: the look it was given, else Program itself
+  let ownLk={}; function progOf(s){ const x=s&&s.look?lookSrc(s.look):null; if(!x||!x.cfg) return program; if(ownLk.cfg===x.cfg&&ownLk.prog===program) return ownLk.out;
+    const c=migrateLayout(migrateClearRule(deepMerge(defaultConfig(),clone(x.cfg)))); c.conn=program.conn; ["_take","_clearHist","_clearLive"].forEach(k=>{ if(program[k]!=null) c[k]=program[k]; else delete c[k]; }); ownLk={cfg:x.cfg,prog:program,out:c}; return c; }
+  function outCfg(){ const s=curScreen(); return screenConfig(progOf(s),s); }
   applyBg(document.body,program.out.bg); stage.setConfig(outCfg());
   let lastTake=program._take||0, lastClearHist=program._clearHist||0;
   let lastClearLive=(program._clearLive&&program._clearLive.n)||0;
@@ -10187,7 +10232,7 @@ if(isOutput){
       const now=JSON.stringify(history.map(keep).slice(-200));
       if(now===saved) return; saved=now;
       if(!OUT_QUIET) try{ localStorage.setItem(HIST_LS,JSON.stringify({t:Date.now(),list:JSON.parse(now)})); }catch(e){} }; }
-  function histWantsClear(){ return (program&&program.elements||[]).some(e=>e&&e.type==="history"&&e.clearOnAll!==false); }
+  function histWantsClear(){ return (progOf(curScreen()).elements||[]).some(e=>e&&e.type==="history"&&e.clearOnAll!==false); }
   function onSlide(text,active,clearAll,signals){
     const sc=text?parseScripture(text):null;
     const cn=(program&&program.conn)||{};
@@ -10295,7 +10340,10 @@ if(isOutput){
   if(/[?&]via=display/.test(location.search)) document.documentElement.style.background="#000";
   if(NET_SCREEN){ document.documentElement.style.background="#000";
     document.addEventListener("click",()=>{ const r=document.documentElement; try{ if(!document.fullscreenElement&&r.requestFullscreen) Promise.resolve(r.requestFullscreen()).catch(()=>{}); }catch(e){} }); }
-  if(!OUT_LOOK) dataFeed.setSources((program.data&&program.data.sources)||[]);      // a picture in the Screens window is told them (ltLook)
+  if(!OUT_LOOK) dataFeed.setSources((program.data&&program.data.sources)||[]);
+  // the live data and ProPresenter's timers that what is drawn here asks for: Program, this screen's own look, and looks used as themes
+  function outNeeds(){ const l=[progOf(curScreen())].concat(program,Object.keys((showSt&&showSt.lks)||{}).map(i=>(lookSrc(i)||{}).cfg)).filter((c,i,a)=>c&&a.indexOf(c)===i); pp.setWantTimers(l.some(wantsPpTimers)); if(OUT_LOOK) return;
+    const seen=new Set(), src=[].concat(...l.map(c=>(c.data&&Array.isArray(c.data.sources)?c.data.sources:[]))).filter(s=>{ const k=stableJSON(s); return !seen.has(k)&&seen.add(k); }), k=stableJSON(src); if(k!==lastDataSrc){ lastDataSrc=k; dataFeed.setSources(src); } }      // a picture in the Screens window is told them (ltLook)
   /* SHOWS: ProPresenter and the Shows section both send slides; the most recent wins
      (createSourceMux). Shows' own layers for this screen ride on the stage beside the look's. */
   let showLower=null, lastIdent=0;
@@ -10305,8 +10353,8 @@ if(isOutput){
   function stageFeed(st,src){ if(src==="pp"){ const on=ppNow&&!isClear(ppNow[1])&&String(ppNow[0]||"").trim(), g=(ppNow&&ppNow[3])||{}; return {now:on?{text:ppNow[0],group:g.group||"",label:g.label||""}:null,next:ppNext.text?{text:ppNext.text}:!ppMet&&st&&st.stg?st.stg.next||null:null,notes:on?ppNext.notes:""}; }
     const g=(st&&st.stg)||{}, s=st&&st.slide; return {now:s?{text:typeof g.now==="string"?g.now:s.text,group:s.group,label:s.label,pres:g.pres||"",...(g.ch?{ch:g.ch,ck:g.ck}:{})}:null,next:g.next||null,notes:s?g.notes||"":""}; }
   function outOnShow(st,src,still){
-    const scr=curScreen(), sig=[scr.show.lower,!!scr.dark,scr.role||""].join();
-    if(showLower!==sig){ showLower=sig; stage.setConfig(outCfg()); }
+    const scr=curScreen(), sig=[scr.show.lower,!!scr.dark,scr.role||"",scr.look?scr.look+(lookSrc(scr.look)||{}).h:""].join();
+    if(showLower!==sig){ showLower=sig; stage.setConfig(outCfg()); if(scr.look) stage.setHistory(history); }
     const c=outCfg(), feed=scr.role==="stage"?stageFeed(st,src):null; if(feed) slidePicSet(st,src,feed);
     fixOut(scr); stage.setShow(inStep(st,toEdges(showFor(st,scr,src,c,still?null:(st&&st.tx),null,feed))));
     fitOut(); drawPat(st); if(st&&st.ident&&st.ident.at!==lastIdent){ lastIdent=st.ident.at; if(Math.abs(showNow()-lastIdent)<8000) identify(scr); }
@@ -10367,20 +10415,19 @@ if(isOutput){
   if(program.conn.host&&!OUT_QUIET) pp.connect(program.conn.host,program.conn.port,program.conn.pollMs);
 
   const bus=createBus();
-  bus.onShow((st)=>{ if(!st||typeof st!=="object"||OUT_STILL) return; if(+st.now) SHOW_SKEW=Date.now()-st.now; showSt=st; mux.show(st); });
+  const showIn=(st)=>{ const had=JSON.stringify((showSt&&showSt.lks)||0), more=lookTake(st); showSt=st; mux.show(st); if(more||JSON.stringify(st.lks||0)!==had){ outNeeds(); if(more&&mux.state()) outOnShow(mux.state(),mux.src(),true); } };
+  bus.onShow((st)=>{ if(!st||typeof st!=="object"||OUT_STILL) return; if(+st.now) SHOW_SKEW=Date.now()-st.now; showIn(st); });
   // a page that is not served by the app (a file, a tab with no relay) starts from the last state kept here
-  if(!SERVED){ const st=shLsObj(LS_SHOWLIVE); if(st){ showSt=st; mux.show(st); } }
+  if(!SERVED){ const st=shLsObj(LS_SHOWLIVE); if(st) showIn(st); }
   const takeProgram=(cfg)=>{ toldProg=true;
     const merged=deepMerge(defaultConfig(),cfg||{});   // backfill out/conn so a partial broadcast can't throw on-air
     const connChanged=stableJSON(merged.conn)!==stableJSON(program.conn);
-    const before=program;      // what the Take changed is worked out against this (takeChanged)
-    program=merged; applyBg(document.body,program.out.bg); stage.setConfig(outCfg()); stage.setHistory(history);
+    const before=outCfg();      // what the Take changed is worked out against this (takeChanged)
+    program=merged; applyBg(document.body,program.out.bg); const after=outCfg(); stage.setConfig(after); stage.setHistory(history);
     if(mux.state()) outOnShow(mux.state(),mux.src(),true);   // a look with (or without) a lyric layer changes how a slide shows
-    pp.setWantTimers(wantsPpTimers(merged));
-    // re-subscribe only when the source list actually changed, so a Take doesn't
+    // re-subscribed only when the source list actually changed, so a Take doesn't
     // restart every poll and re-hit the endpoints
-    const nextSrc=stableJSON((merged.data&&merged.data.sources)||[]);
-    if(nextSrc!==lastDataSrc&&!OUT_LOOK){ lastDataSrc=nextSrc; dataFeed.setSources((merged.data&&merged.data.sources)||[]); }
+    outNeeds();
     if(connChanged){ pp.stop();
       // Clearing the host STRANDS the output otherwise: the clear state is only ever changed
       // by the poller, so a config saved while ProPresenter had everything cleared would
@@ -10390,19 +10437,19 @@ if(isOutput){
       else if(!OUT_QUIET) pp.connect(program.conn.host,program.conn.port,program.conn.pollMs); }
     if(merged._clearHist && merged._clearHist!==lastClearHist){ lastClearHist=merged._clearHist; history.length=0; histSkipRef=lastLiveRef; everShown=false; stage.setHistory(history); stage.setHeaderHold(false); }  // manual "Clear list": drop the HEADER too, or a bare plate is left on air
     onClearLive(merged._clearLive);    // F1 / F2 / Clear slide on the console: down now, not when ProPresenter answers
-    if(merged._take && merged._take!==lastTake){ lastTake=merged._take; stage.replayVisible(takeChanged(before,merged)); }
+    if(merged._take && merged._take!==lastTake){ lastTake=merged._take; stage.replayVisible(takeChanged(before,after)); }
   };
   bus.subscribe(takeProgram,OUT_LOOK);
   /* SLIDES AS PICTURES (shStillGo): this page, hidden, is told one slide at a time and draws it with nothing moving.
      It is ready once the letters, pictures and videos on it are there. */
   if(OUT_STILL){ document.head.append(el("style",{text:"*,*::before,*::after{transition:none!important}"})); let n=0; const nap=(ms)=>new Promise(r=>setTimeout(r,ms)), late=(p,ms)=>Promise.race([p,nap(ms)]), drawn=()=>late(new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))),5000), once=(x,...k)=>new Promise(r=>k.forEach(e=>x.addEventListener(e,r,{once:true})));
-    window.ltStill=async(q)=>{ for(let i=0;i<40&&!toldProg;i++) await nap(50); const st=Object.assign({},q&&q.show,{seq:++n}); SHOW_SKEW=0; showSt=st; mux.show(st); if(q&&q.clear) document.documentElement.style.background=document.body.style.background="transparent"; await drawn();
+    window.ltStill=async(q)=>{ for(let i=0;i<40&&!toldProg;i++) await nap(50); const st=Object.assign({},q&&q.show,{seq:++n}); SHOW_SKEW=0; showIn(st); if(q&&q.clear) document.documentElement.style.background=document.body.style.background="transparent"; await drawn();
       if(document.fonts&&document.fonts.ready) await late(document.fonts.ready,3000); for(let k=0, was=""; k<4; k++){ const urls=new Set(), pics=[...document.images]; document.querySelectorAll("#output-root *").forEach(x=>{ (getComputedStyle(x).backgroundImage||"").replace(/url\("?((?!data:)[^")]+)"?\)/g,(a,u)=>{ urls.add(u); }); });
       const sig=pics.map(i=>i.currentSrc||i.src).concat([...urls]).sort().join("|"); if(k&&sig===was) break; was=sig; pics.forEach(i=>{ i.decoding="sync"; });      /* again, for one that came up meanwhile */
       await late(Promise.all(pics.filter(i=>!i.complete).map(i=>once(i,"load","error")).concat([...urls].map(u=>{ const i=new Image(), p=once(i,"load","error"); i.src=u; return p; }))),6000); await late(Promise.all(pics.map(i=>i.decode?i.decode().catch(()=>{}):0)),3000); await drawn(); }
       await late(Promise.all([...document.querySelectorAll("#output-root video")].map(async v=>{ if(v.readyState<1) await once(v,"loadedmetadata","error"); v.pause(); const p=once(v,"seeked","error"); v.currentTime=Math.min(1,(v.duration||0)/2)||.01; await p; })),6000);
       (document.getAnimations?document.getAnimations():[]).forEach(a=>{ try{ a.finish(); }catch(e){ try{ a.pause(); }catch(x){} } }); await drawn(); return true; }; }
-  if(OUT_LOOK) try{ const st=window.parent.ltLook&&window.parent.ltLook(window,{pp:ppUp,next:onNext,timers:(t)=>stage.setTimers(t),vars:(v)=>stage.setVars(v)}); if(st){ if(st.cfg) takeProgram(st.cfg); if(st.show){ showSt=st.show; mux.show(st.show); } } }catch(e){}
+  if(OUT_LOOK) try{ const st=window.parent.ltLook&&window.parent.ltLook(window,{pp:ppUp,next:onNext,timers:(t)=>stage.setTimers(t),vars:(v)=>stage.setVars(v)}); if(st){ if(st.cfg) takeProgram(st.cfg); if(st.show) showIn(st.show); } }catch(e){}
   /* AN UPDATE REACHES OBS BY ITSELF. The app updates its own files (hotupdate.js); after
      the restart the relay serves a newer lt.html, but OBS keeps running the page it loaded
      until someone refreshes the source by hand. The relay names its build (a hash of
@@ -10416,7 +10463,7 @@ if(isOutput){
     const ids=stage.showingIds();
     // a Shows slide on air is not a quiet moment; its background is (it comes straight back)
     if(stage.showIds().some(id=>!/^sh:(bg|tbg|fill|p|s):/.test(id)&&id!=="sh:fill"||id==="sh:s:now"||id==="sh:s:msg")) return false;
-    return (program.elements||[]).every(d=>!d||alwaysUp(d)||ids.indexOf(d.id)<0);
+    return (progOf(curScreen()).elements||[]).every(d=>!d||alwaysUp(d)||ids.indexOf(d.id)<0);
   }
   function reloadWhenQuiet(){
     if(!reloadFor) return;
@@ -10440,23 +10487,21 @@ if(isOutput){
   // change neither does the console.
   window.addEventListener("obsSourceActiveChanged",(e)=>{ bus.setLive(!!(e&&e.detail&&e.detail.active)); });
   // storage event (same browser, other tab)
-  window.addEventListener("storage",(e)=>{ if(e.key===LS_SHOWLIVE&&e.newValue){ try{ const st=JSON.parse(e.newValue); if(st&&typeof st==="object"){ showSt=st; mux.show(st); } }catch(err){} } });
+  window.addEventListener("storage",(e)=>{ if(e.key===LS_SHOWLIVE&&e.newValue){ try{ const st=JSON.parse(e.newValue); if(st&&typeof st==="object") showIn(st); }catch(err){} } });
   window.addEventListener("storage",(e)=>{ if(e.key===LS_PROGRAM&&e.newValue){ try{const c=JSON.parse(e.newValue);
-    const cc=stableJSON(c.conn)!==stableJSON(program.conn); const before=program; program=deepMerge(defaultConfig(),c);
-    applyBg(document.body,program.out.bg); stage.setConfig(outCfg()); stage.setHistory(history);
+    const cc=stableJSON(c.conn)!==stableJSON(program.conn); const before=outCfg(); program=deepMerge(defaultConfig(),c);
+    applyBg(document.body,program.out.bg); const after=outCfg(); stage.setConfig(after); stage.setHistory(history);
     // Same wiring as the SSE path. This localStorage fallback is what runs when the
     // relay isn't reachable, and it used to skip both of these — so a PP-timer clock
     // delivered this way never polled timers, and bound {{placeholders}} never resolved.
-    pp.setWantTimers(wantsPpTimers(program));
-    { const sig=stableJSON((program.data&&program.data.sources)||[]);
-      if(sig!==lastDataSrc){ lastDataSrc=sig; dataFeed.setSources((program.data&&program.data.sources)||[]); } }
+    outNeeds();
     // Same release-the-clear rule as the SSE path above — this fallback runs when the relay
     // is unreachable, which is exactly when a stranded blank output is hardest to diagnose.
     if(cc){pp.stop(); if(!program.conn.host) stage.setCleared("none");
       else if(!OUT_QUIET) pp.connect(program.conn.host,program.conn.port,program.conn.pollMs);}
     if(c._clearHist && c._clearHist!==lastClearHist){ lastClearHist=c._clearHist; history.length=0; histSkipRef=lastLiveRef; everShown=false; stage.setHistory(history); stage.setHeaderHold(false); }
     onClearLive(c._clearLive);
-    if(c._take && c._take!==lastTake){ lastTake=c._take; stage.replayVisible(takeChanged(before,program)); } }catch(err){} } });
+    if(c._take && c._take!==lastTake){ lastTake=c._take; stage.replayVisible(takeChanged(before,after)); } }catch(err){} } });
 
   const refit=()=>{ fitOut(); if(mux.state()&&(curScreen().fit==="wide"||patWas)) outOnShow(mux.state(),mux.src(),true); };
   const ro=new ResizeObserver(refit); ro.observe(rootStage); window.addEventListener("resize",refit); fitOut();
@@ -11412,7 +11457,7 @@ if(!isOutput){
     histNote(); if(typeof updateTakeState==="function")updateTakeState();
     if(comp){ if(remote) comp.viewChanged(); else comp.ownChanged(); } }
   function applyPreview(){ applyBg(pvMon,preview.out.bg); $("pvSafe").style.display=preview.out.safe?"block":"none";
-    pvStage.setConfig(preview); savePreview(); if(typeof updateTakeState==="function")updateTakeState();
+    pvStage.setConfig(preview); savePreview(); if(typeof updateTakeState==="function")updateTakeState(); if(typeof pvLkSoon==="function") pvLkSoon();
     // adding/removing a PP-timer clock decides whether the poller fetches timers
     if(typeof refreshWantTimers==="function")refreshWantTimers();
     // Re-arm the live-data feed here too. It used to be started ONLY from the Live-data
@@ -17151,7 +17196,7 @@ if(!isOutput){
           // Deleting a FOLDER two lines up already confirms; deleting a saved look did not,
           // so one mis-click destroyed it with no undo and no feedback.
           iconBtn("trash","Delete",()=>{
-            if(!confirm('Delete the saved look "'+p.name+'"?\n\nThis cannot be undone.'))return;
+            const u=shLkUses(p.id); if(!confirm('Delete the saved look "'+p.name+'"?\n\n'+(u?"It is used by "+u+" in Shows. They go back to the usual design.\n\n":"")+'This cannot be undone.'))return;
             f.items.splice(pi,1);savePresets(presets);renderPanels();},"danger")
         ]));
       }); }
@@ -17877,7 +17922,7 @@ if(!isOutput){
     // Track the selection HERE, not only in the Looks tab's own handler: a look loaded from
     // the Builder tree has to be the one marked in Shows too.
     currentLookId=(p&&p.id)||null;
-    applyPreview(); renderPanels(); showsLooks(); }
+    applyPreview(); renderPanels(); showsLooks(); if(p&&p.config&&p.id) pvLkH.set(p.config,pvLkHash(preview)); }
   function flashName(n){ /* no-op visual */ }
   /* ================= GRAPHICS IMPORT / EXPORT =================================
      Portable .json files for moving designs between machines (home <-> stream PC),
@@ -19202,6 +19247,21 @@ if(!isOutput){
   /* ---- the two views: Builder and Shows ---- */
   const LS_VIEW="pplt.view.v1";
   let viewMode="builder", currentLookId=null;
+  /* Which of the saved looks is on Preview, beside its title: its name, whether it was changed since, and Save. What is
+     saved is compared as it is when loaded (loadPreset), so an old look isn't "changed" by being opened. */
+  const LS_PVLOOK="pplt.pvlook.v1", pvLkH=new WeakMap(); let pvLkSig=""; try{ currentLookId=JSON.parse(localStorage.getItem(LS_PVLOOK)||'""')||null; }catch(e){}
+  const pvLkHash=(c)=>{ const x=clone(c||{}); delete x.conn; ["_take","_clearHist","_clearLive"].forEach(k=>delete x[k]); if(x.out) delete x.out.safe; (x.elements||[]).forEach(e=>{ if(e){ delete e._play; delete e._clearOver; if(e.dock&&!e.dock.on) delete e.dock; if(e.loop&&(e.loop.type||"none")==="none") delete e.loop; } }); return shHash(stableJSON(x)); };      // dock, loop: the panel writes them in, off, by being opened
+  function pvLkSaved(p){ let h=pvLkH.get(p.config); if(!h){ h=pvLkHash(migrateLayout(migrateClearRule(deepMerge(defaultConfig(),clone(p.config))))); pvLkH.set(p.config,h); } return h; }
+  function pvLkSoon(){ clearTimeout(pvLkSoon.t); pvLkSoon.t=setTimeout(pvLkPaint,140); }
+  function pvLkPaint(){ const box=$("pvLook"); if(!box) return; const p=remote||shLayerEdit||!currentLookId?null:shLookFind(currentLookId), it=p&&!p.blank&&p.config?p:null, ch=!!it&&pvLkSaved(it)!==pvLkHash(preview), sig=it?[it.id,it.name,ch].join("|"):"";
+    if(!remote&&!shLayerEdit) lsSet(LS_PVLOOK,it?it.id:""); if(sig===pvLkSig) return; pvLkSig=sig; box.innerHTML=""; box.hidden=!it; if(!it) return;
+    box.append(el("button",{type:"button",class:"nm",id:"pvLookName",title:"The saved look on Preview, and where it is used","aria-haspopup":"menu",onclick:(ev)=>shMenuAt(ev.currentTarget,pvLkMenu(it))},[el("span",{text:it.name||"Look"}),el("i",{html:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4.5l3 3 3-3"/></svg>'})]));
+    if(ch) box.append(el("span",{class:"ch",text:"Changed"}),el("button",{type:"button",class:"btn tiny primary",id:"pvLookSave",text:"Save",title:"Save these changes in \u201c"+(it.name||"Look")+"\u201d",onclick:()=>pvLkSave(it)})); }
+  function pvLkSave(it){ const was=it.config; it.config=snapshotForPreset(); savePresets(presets); renderPanels(); pvLkPaint(); const u=shLkUses(it.id); takeNote("Saved \u201c"+(it.name||"Look")+"\u201d"+(u?". It has changed on "+u+" too":"")); pvLkWas={it,was}; }
+  let pvLkWas=null;      // what the last Save replaced
+  function pvLkMenu(it){ const ch=pvLkSaved(it)!==pvLkHash(preview), u=shLkUses(it.id), back=pvLkWas&&pvLkWas.it===it&&pvLkWas.was!==it.config;
+    return [{heading:u?"Used by "+u:"Not used in Shows yet"},{label:"Save",disabled:!ch,run:()=>pvLkSave(it)},{label:"Save as a new look\u2026",run:()=>askText("Name this look",(it.name||"Look")+" 2","Save").then(n=>{ if(!n) return; const f=presets.folders.find(x=>(x.items||[]).indexOf(it)>=0)||presets.folders[0], x={id:uid(),name:n.slice(0,80),config:snapshotForPreset()}; f.items.splice(f.items.indexOf(it)+1||f.items.length,0,x); currentLookId=x.id; savePresets(presets); renderPanels(); pvLkPaint(); })},
+      {label:"Put back what was saved",disabled:!ch,title:"Takes your changes off Preview",run:()=>{ histBreak(); loadPreset(it); histBreak(); }}].concat(back?[{label:"Undo the last save",title:"The look goes back to what it was before",run:()=>{ it.config=pvLkWas.was; pvLkWas=null; savePresets(presets); renderPanels(); pvLkPaint(); }}]:[],["-"],shLkTo(it),["-",{label:"Rename\u2026",run:()=>askText("Rename this look",it.name||"Look","Rename").then(n=>{ if(n){ it.name=n.slice(0,80); savePresets(presets); renderPanels(); pvLkPaint(); } })}]); }
   function blankLook(){ const c=defaultConfig(); c.elements=[]; return c; }
   function setView(m){
     if(m!=="shows") m="builder";          // also a computer last left on Showcaller or Simple, which are gone
@@ -19326,7 +19386,37 @@ if(!isOutput){
   const shTmp=(p)=>/^bib:/.test(p&&typeof p==="object"?p.id:p||"");
   const shPres=(id)=>id==="stage:"?shStgPres():/^theme:/.test(id||"")?shThPres(shTheme(id.slice(6))):(shTmp(id)?shDoc.bibs:shDoc.pres).find(p=>p.id===id)||null;
   const shList=(id)=>shDoc.playlists.find(p=>p.id===id)||null;
-  const shTheme=(id)=>shDoc.themes.find(t=>t.id===id)||null;
+  const shTheme=(id)=>lookIdOf(id)?lookTheme(id):shDoc.themes.find(t=>t.id===id)||null;
+  /* ---- Builder's looks, in Shows (ONE SET OF DESIGNS) ---- */
+  const lkEnt=new WeakMap(); lookSrc=(id)=>{ const p=id&&shLookFind(id); if(!p||p.blank||!p.config) return null; let x=lkEnt.get(p); if(!x||x.cfg!==p.config||x.name!==(p.name||"Look")){ x={h:shHash(JSON.stringify(p.config)),name:p.name||"Look",cfg:p.config}; lkEnt.set(p,x); } return x; };
+  window.ltLooks=(id)=>lookSrc(id);
+  // the looks that what is on air, or a screen, is drawn with: {id: which version}
+  function shLksOf(st){ const o={}, add=(id)=>{ const x=id&&!o[id]&&lookSrc(id); if(x) o[id]=x.h; }, of=(m)=>Object.keys(m||{}).forEach(k=>add(lookIdOf(k))); of(st.themes); of(st.stg&&st.stg.nth); (st.msgs||[]).forEach(m=>add(lookIdOf(m.th))); (st.screens||[]).forEach(s=>add(s.look)); return Object.keys(o).length?o:null; }
+  const shLksPut=(st)=>{ const l=shLksOf(st); if(l) st.lks=l; else delete st.lks; return st; };
+  const shLkSent={};      // which version of each the outputs have
+  function shLkOut(st,again){ const need=st.lks||{}, l=Object.keys(need).filter(id=>shLkSent[id]!==need[id]), lkc=l.reduce((o,id)=>{ const x=lookSrc(id); if(x) o[id]={h:x.h,name:x.name,cfg:x.cfg}; return o; },{});
+    return bus.publishShow(st,l.length?lkc:null).then(r=>{ if(r&&r.ok) l.forEach(id=>{ if(lkc[id]) shLkSent[id]=lkc[id].h; }); if(r&&r.want&&r.want.length&&!again&&shLive.last===st){ r.want.forEach(id=>{ delete shLkSent[id]; }); return shLkOut(st,true); } return r; }); }
+  // by folder, for lists: [[folder, [[id as a theme, name]]]]
+  const shLkGroups=()=>(presets.folders||[]).map(f=>[f.name||"Presets",(f.items||[]).filter(x=>x&&x.id&&x.config).map(x=>["look:"+x.id,opTileName(x.name||"Look",f.name)])]).filter(g=>g[1].length);
+  const shLkMenu=(cur,run)=>{ const g=shLkGroups(), l=(a)=>a.map(([v,t])=>({label:t,check:v===cur,run:()=>run(v)})); return !g.length?[{label:"No saved looks yet",disabled:true,title:"Save one in Builder, under Looks & media"}]:g.length===1?l(g[0][1]):g.map(([n,a])=>({label:n,check:a.some(x=>x[0]===cur),sub:l(a)})); };
+  // in a drop-down, after its own choices. as: what the choice is called there
+  function shLkOpts(sel,cur,as){ shLkGroups().forEach(([n,l])=>sel.append(el("optgroup",{label:"Builder looks: "+n},l.map(([v,t])=>{ const o=el("option",{value:as?as(v):v,text:t}); if(v===cur) o.selected=true; return o; })))); return sel; }
+  // a look was saved, renamed or deleted: what is drawn with it follows
+  let shLkT=0; _looksTouch=()=>{ pvLkSoon(); clearTimeout(shLkT); shLkT=setTimeout(()=>{ showsLooks(); const st=shLive.last; if(remote||(!st&&!shDoc.screens.some(s=>s.look))) return; if(JSON.stringify(shLksOf(Object.assign({},st,{screens:shDoc.screens})))!==JSON.stringify((st&&st.lks)||null)){ shRepubScreens(); if(viewMode==="shows"&&!shLayerEdit) shRenderSoft(); } },60); };
+  const shLookTh=(id)=>{ const l=lookIdOf(id); return l&&shTheme(id)?l:""; };
+  // a look, on Preview in Builder, to change it. true: it is there now
+  function shLkEdit(id){ const p=shLookFind(id); if(!p||p.blank){ shToast("That look has been deleted.",{warn:true}); return false; }
+    if(remote){ shToast("Go back to this computer's own tab first: a look is changed on its Preview.",{warn:true}); return false; }
+    if(shLayerEdit) shLayersDone(true,true); histBreak(); loadPreset(p); histBreak(); setView("builder"); if(sideTab!=="layers") setSideTab("layers"); return true; }
+  // a theme of its own, from a look
+  function shLkToTheme(t){ const l=clone(lookDrawn(t.slides[0].layers||[],{text:SH_TRY})), n=normTheme(Object.assign({},t,shThemeOf(l,null,t.name)||{},{id:"",name:t.name,slides:undefined})), out=normTheme(Object.assign({},n,{slides:[{label:"Words",text:SH_TRY,bg:null,layers:l}]})); for(let i=2,b=out.name;shDoc.themes.some(x=>x.name.toLowerCase()===out.name.toLowerCase());i++) out.name=b+" "+i; return out; }
+  // the other way: a slide's, a theme's or a prop's design, saved among Builder's looks
+  function shLkSave(name,els){ if(!els||!els.length){ shToast("There is nothing on it to save.",{warn:true}); return; }
+    askText("Name this look",name,"Save").then(n=>{ if(!n) return; const c=defaultConfig(); c.elements=clone(els); c.rules=[]; delete c.conn; c.elements.forEach((d,i)=>{ d.layer=i; if(!d.id) d.id=uid(); }); let f=presets.folders.find(x=>x.name==="From Shows"); if(!f){ f={id:uid(),name:"From Shows",items:[]}; presets.folders.push(f); }
+      const it={id:uid(),name:n.slice(0,80),config:c}; f.items.push(it); savePresets(presets); renderPanels(); shToast("\u201c"+shCut(it.name,40)+"\u201d is one of Builder\u2019s looks now.",{act:["Edit it in Builder","",()=>shLkEdit(it.id)]}); }); }
+  const shLkSaveItem=(name,els)=>({label:"Save as a Builder look\u2026",title:"For lower thirds, other screens and other songs",run:()=>shLkSave(name(),els())});
+  // everything in Shows that is drawn with a look, in words: "2 screens and 3 presentations"
+  function shLkUses(id){ const k="look:"+id, n=(a,w)=>a?[shN(a,w)]:[], l=[].concat(n(shDoc.screens.filter(s=>s.look===id).length,"screen"),n(shDoc.pres.filter(p=>p.theme===k||p.groups.some(g=>g.slides.some(s=>s.th===k))).length,"presentation"),n(shDoc.msgs.filter(m=>m.th===k).length,"message")); return l.length>1?l.slice(0,-1).join(", ")+" and "+l[l.length-1]:l[0]||""; }
   // a theme's own slides, for the slide editor: as if the theme were a presentation, and its slides the real ones
   const shThPres=(t)=>t?{id:"theme:"+t.id,name:t.name,kind:"",theme:"",look:t,tx:null,arrs:[],arr:"",notes:"",copyright:"",groups:[{id:"th",name:"",color:"#4F7DF3",slides:t.slides||[]}]}:null;
   // the stage layouts, for it too
@@ -19510,7 +19600,7 @@ if(!isOutput){
   const shUpOf=(k)=>JSON.parse(JSON.stringify(shLive[k].map(id=>shDoc[k].find(x=>x.id===id)).filter(Boolean)));
   const shPropsUp=()=>shUpOf("props"), shMsgsUp=()=>shUpOf("msgs").map(m=>{ m.text=msgFill(m.text,shFill(m.id)); return shMsgTh(m); });
   // the bar, or a theme: that theme's layers, or how it writes when it has none
-  function shMsgTh(m){ const t=m.th&&shTheme(m.th); if(!t) return m; const f=themeFor(t,{tv:m.tv}); if(f.layers) m.lay=f.layers; else { m.lk=Object.assign({},f); delete m.lk.bg; delete m.lk.layers; } return m; }
+  function shMsgTh(m){ const t=m.th&&shTheme(m.th); if(!t||t.lk) return m; const f=themeFor(t,{tv:m.tv}); if(f.layers) m.lay=f.layers; else { m.lk=Object.assign({},f); delete m.lk.bg; delete m.lk.layers; } return m; }
   // what is typed in a message's blanks: this computer's, and gone by the next day (yesterday's name never goes up)
   const SH_FILLFOR=432e5;      // 12 hours
   const shFill=(id)=>{ const f=shUI.fill[id]; if(f&&!(+f.at>Date.now()-SH_FILLFOR)&&shLive.msgs.indexOf(id)<0) delete shUI.fill[id]; return (shUI.fill[id]&&shUI.fill[id].v)||{}; };
@@ -19527,7 +19617,7 @@ if(!isOutput){
   function shMain(){ return shDoc.screens.find(s=>s.id==="main")||normScreen({id:"main"}); }
   // (out: the slide going up. Of a theme's slides only the ones that are up go along, and its first)
   function shThemesFor(p,out){ const m={}, up=[out,shLive.slide&&shLive.last&&shLive.last.slide,shAnnUp()&&shLive.ann.out].filter(Boolean), med=(x)=>x.bg&&x.bg.src?Object.assign({},x,{bg:medOut(x.bg)}):x;
-    const add=(id)=>{ const t=id&&!m[id]&&shTheme(id), L=shLayerEdit; if(!t) return; { const h=L&&L.dirty&&L.pres==="theme:"+id&&((shLive.last||{}).themes||{})[id]; if(h){ m[id]=h; return; } } m[id]=med(t); if(t.slides&&t.slides.length){ const use=new Set([t.slides[0]].concat(up.map(s=>themePick(t,s)))); m[id]=Object.assign({},m[id],{slides:t.slides.filter(s=>use.has(s)).map(med)}); } };
+    const add=(id)=>{ const t=id&&!m[id]&&shTheme(id), L=shLayerEdit; if(!t) return; if(t.lk){ m[id]={id,lk:1}; return; } { const h=L&&L.dirty&&L.pres==="theme:"+id&&((shLive.last||{}).themes||{})[id]; if(h){ m[id]=h; return; } } m[id]=med(t); if(t.slides&&t.slides.length){ const use=new Set([t.slides[0]].concat(up.map(s=>themePick(t,s)))); m[id]=Object.assign({},m[id],{slides:t.slides.filter(s=>use.has(s)).map(med)}); } };
     if(p) add(p.theme); up.forEach(s=>add(s.theme)); shDoc.screens.forEach(s=>add(s.theme)); return m; }
   // a slide's own transition, else its presentation's, else the one at the foot of the page
   const shTxDef=()=>shUI.tx||TX_DEF;
@@ -19596,8 +19686,8 @@ if(!isOutput){
      asks for. What changes with nothing going up (a song ends, the next slide is another one, a file is
      saved) is noticed once a second, and only while something asks. ---- */
   let shLnWas={}, shLnT=0; const shLnTx=new Map();      // shLnTx: a file or a feed, by its name: {text, at: when it was read, k, busy}
-  function shLnNeeds(st){ const o=new Set(), one=(s)=>{ if(!s) return; linkAsk(s.text,o); linkNeeds(s.layers,o); }, th=(s)=>{ if(s&&!(s.layers&&s.layers.length)) for(const k in st.themes||{}) linkNeeds((themeFor(st.themes[k],s)||{}).layers,o); };
-    if(st){ one(st.slide); one(st.ann); th(st.slide); th(st.ann); (st.props||[]).forEach(one); (st.msgs||[]).forEach(one); } shStgOn().forEach(x=>linkNeeds(x.layers,o)); linkNeeds(program.elements,o); if(!shLayerEdit) linkNeeds(preview.elements,o); return o; }
+  function shLnNeeds(st){ const o=new Set(), one=(s)=>{ if(!s) return; linkAsk(s.text,o); linkNeeds(s.layers,o); }, th=(s)=>{ if(s&&!(s.layers&&s.layers.length)) for(const k in st.themes||{}) linkNeeds((themeFor(stTheme(st,k),s)||{}).layers,o); };
+    shDoc.screens.forEach(s=>{ const x=s.look&&lookSrc(s.look); if(x) linkNeeds(x.cfg.elements,o); }); if(st){ one(st.slide); one(st.ann); th(st.slide); th(st.ann); (st.props||[]).forEach(one); (st.msgs||[]).forEach(one); } shStgOn().forEach(x=>linkNeeds(x.layers,o)); linkNeeds(program.elements,o); if(!shLayerEdit) linkNeeds(preview.elements,o); return o; }
   // a video or a song: the same words as last time while it only runs on, so that nothing is sent for that
   function shLnMt(k,x){ if(!x) return null; const a=shMtAt(x), X=(x.u?shAuMx(x.u):x.m.mx)||{}, now=Date.now(), rate=x.u?1:X.rate||1, from=!x.u&&a.q?X.in||0:0;
     const o={n:String(x.name||"").replace(/\.(mp4|m4v|mov|webm|mp3|m4a|wav|aac|flac|ogg)$/i,""),d:Math.round((a.dur||0)*100)/100,t:Math.round((a.t||0)*100)/100,s:now,on:!!a.on,...(a.loop&&!x.u?{lp:1}:{}),...(rate!==1?{r:rate}:{})}, m=(X.marks||[]).map(y=>[Math.round((y.t-from)*100)/100,y.name||""]).filter(y=>y[0]>=0&&(!o.d||y[0]<=o.d)); if(m.length) o.m=m;
@@ -19623,7 +19713,7 @@ if(!isOutput){
   function shLnRead(all){ if(!SERVED) return; const now=Date.now(); shDoc.txts.forEach(t=>{ let x=shLnTx.get(t.id); if(!x||x.src!==t.at) shLnTx.set(t.id,x={text:"",at:0,src:t.at,err:"",busy:false}); if(x.busy||(!all&&now-x.at<(t.k==="feed"?120000:2500))) return; x.busy=true; shTxtGet(t).then(s=>{ if(x.src===t.at){ x.text=s; x.err=""; } },(e)=>{ x.err=String((e&&e.message)||e); }).then(()=>{ x.busy=false; x.at=Date.now(); shEdLnSoon(); }); }); }
   async function shTxtGet(t){ if(t.k==="file"){ const j=await binApi("/bin/text?at="+encodeURIComponent(t.at)); return String(j.text||"").replace(/\s+$/,""); }
     const c=new AbortController(), k=setTimeout(()=>c.abort(),12000); try{ const r=await fetch(relayBase()+"/fetch?target="+encodeURIComponent(t.at),{signal:c.signal}); if(!r.ok) throw new Error("that address didn\u2019t answer"); return feedText(await r.text()); } finally{ clearTimeout(k); } }
-  function shPublish(st){ shUseSoon(); lkSoon(); const ln=shLnOut(st); if(ln) st.ln=ln; else delete st.ln; shVsMine=true; try{ sessionStorage.setItem("lt-mine",String(st.seq)); }catch(e){} setTimeout(()=>{ shMedPlan(); shVsTick(); },0); const g=shStageOut(); if(g) st.stg=g; else delete st.stg; if(shPat) st.pat=shPat; else delete st.pat; shLive.last=st; shMux.show(st); return shSend(st); }
+  function shPublish(st){ shUseSoon(); lkSoon(); const ln=shLnOut(st); if(ln) st.ln=ln; else delete st.ln; shVsMine=true; try{ sessionStorage.setItem("lt-mine",String(st.seq)); }catch(e){} setTimeout(()=>{ shMedPlan(); shVsTick(); },0); const g=shStageOut(); if(g) st.stg=g; else delete st.stg; if(shPat) st.pat=shPat; else delete st.pat; shLksPut(st); shLive.last=st; shMux.show(st); return shSend(st); }
   // what comes next can change with nothing going up: the platform is told soon after
   // (once it has stopped changing, or after a second and a half of typing; and never before what is on air has been read back: shRestore)
   let shStageT=0, shStageAt=0, shStageWas="", shReady=!SERVED;
@@ -19633,7 +19723,7 @@ if(!isOutput){
   function shStageMsg(on){ if(on&&!String(shUI.stm.text||"").trim()) return false; shUI.stm.on=!!on; shSaveUI(); if(shStages().length) shTopSend(); return true; }
   // to the outputs, through the relay: once more if it didn't take, then say so
   function shSend(st,again){ if(!again) shLwKnown(st);
-    return bus.publishShow(st).then(r=>{
+    return shLkOut(st).then(r=>{
       if((r&&r.ok)||!SERVED||shLive.last!==st) return r;
       if(!again) return new Promise(res=>setTimeout(()=>res(shLive.last===st?shSend(st,true):r),350));
       shToast(r&&r.status===413?"That slide is too big to send to the outputs. Use a picture from the Media bin instead of one pasted in."
@@ -19660,7 +19750,7 @@ if(!isOutput){
     const a=args||[];
     if(shPPAllClear(a)){ shLive.bg=null; shTopDown(); } else if(shLive.bg&&shLive.bg.fg) shLive.bg=null;      // a video that was playing in front has had its turn
     shLive.slide="";
-    const st=shState("pp",{src:"pp"}), g=shStageOut(); if(g) st.stg=g; shLive.last=st; bus.publishShow(st);
+    const st=shState("pp",{src:"pp"}), g=shStageOut(); if(g) st.stg=g; shLksPut(st); shLive.last=st; shLkOut(st);
     setTimeout(()=>{ if(shLive.last===st) shMux.show(st); },0);
   }
   const shMux=createSourceMux({onSlide:(t,a,c,s)=>onSlide(t,a,c,s),onShow:shOnShow,onSwitch:shOnSwitch,
@@ -19692,7 +19782,7 @@ if(!isOutput){
     fetch(relayBase()+"/show").then(r=>r&&r.ok?r.json():null).then(st=>{
       if(!st||typeof st!=="object"||shLive.last) return;          // no answer, or already used since
       if(st.v!==1){ if(shUI.stm.on){ shUI.stm.on=false; shSaveUI(); if(shUI.insp==="stage") shRenderRight(); }
-        bus.publishShow(Object.assign(shState("pp",{src:"pp",slide:null,bg:null}),{ppSig:null,ann:null,props:[],msgs:[]})); return; }     // ProPresenter's own slide, whatever each page reads
+        shLkOut(shLksPut(Object.assign(shState("pp",{src:"pp",slide:null,bg:null}),{ppSig:null,ann:null,props:[],msgs:[]}))); return; }     // ProPresenter's own slide, whatever each page reads
       shSeqN=Math.max(shSeqN,+st.seq||0);
       const L=shLive, up=st.src==="shows"&&st.slide?String(st.slide.id||""):"", pos=st.pos&&typeof st.pos==="object"?st.pos:null;
       L.last=st; L.bg=st.bg||null; L.slide=up;
@@ -20226,7 +20316,7 @@ if(!isOutput){
     if(i<0&&s.slide){ arr="*"; i=at(arr); } return i<0?null:{p,i,arr,e:showSeq(p,arr)[i]}; }
   const shStepGear=(s)=>{ const g=shGearOf(s.id), c=g&&gearCmd(g,s.cmd); return c?{g,c}:null; };
   const shStepLx=(s)=>{ const g=shGearOf(s.id); return g&&g.kind==="desk"?{g,c:s.c}:null; }, shDesks=()=>shDoc.gear.filter(g=>g.kind==="desk");
-const shStepOf=(s)=>s.do==="gear"?shStepGear(s):s.do==="lx"?shStepLx(s):s.do==="look"?shLookFind(s.id):s.do==="prop"?shDoc.props.find(x=>x.id===s.id):s.do==="msg"?shDoc.msgs.find(x=>x.id===s.id):s.do==="timer"&&s.id==="*"?{id:"*",name:"every timer"}:s.do==="timer"||s.do==="tset"?shTmById(s.id):s.do==="list"?shList(s.id):s.do==="audio"&&s.act==="play"?shAuById(s.id)||shAul(s.id):s.do==="slide"?shStepSlide(s):s.do==="mac"?shMacById(s.id):s.do==="clg"?shClrFind(s.id):s.do==="stl"?shLayFind(s.lay,s.name):s.do==="scr"?shSlookFind(s.id)||shDoc.slooks.find(l=>l.name.toLowerCase()===String(s.name||"").toLowerCase()):s;
+const shStepOf=(s)=>s.do==="gear"?shStepGear(s):s.do==="lx"?shStepLx(s):s.do==="look"?shLookFind(s.id):s.do==="prop"?shDoc.props.find(x=>x.id===s.id):s.do==="msg"?shDoc.msgs.find(x=>x.id===s.id):s.do==="timer"&&s.id==="*"?{id:"*",name:"every timer"}:s.do==="timer"||s.do==="tset"?shTmById(s.id):s.do==="list"?shList(s.id):s.do==="audio"&&s.act==="play"?shAuById(s.id)||shAul(s.id):s.do==="slide"?shStepSlide(s):s.do==="mac"?shMacById(s.id):s.do==="clg"?shClrFind(s.id):s.do==="stl"?shLayFind(s.lay,s.name):s.do==="sd"?shSdOf(s):s.do==="scr"?shSlookFind(s.id)||shDoc.slooks.find(l=>l.name.toLowerCase()===String(s.name||"").toLowerCase()):s;
   function shStepText(s){
     if(!SH_STEPS.test(s.do)) return "A step this version of the app doesn't know";
     const x=shStepOf(s), q=(n)=>x?"\u201c"+shCut(n(),40)+"\u201d":"(deleted)";
@@ -20237,6 +20327,7 @@ const shStepOf=(s)=>s.do==="gear"?shStepGear(s):s.do==="lx"?shStepLx(s):s.do==="
     if(s.do==="mac") return "Run the macro "+q(()=>x.name);
     if(s.do==="stm") return s.on?"Tell the platform \u201c"+shCut(s.text,40)+"\u201d":"Take the platform\u2019s message down";
     if(s.do==="stl") return "Stage layout \u201c"+shCut(x?x.name:s.name||"a layout",60)+"\u201d"+(s.scr?" on "+shCut((shStgScr(s)||{}).name||s.sn||"a stage screen",40):"")+(x?"":" (deleted)");
+    if(s.do==="sd"){ const y=shSdScr(s); return shCut(y?y.name:s.sn||"A screen",40)+": "+shCut(shDesignName(s.d)||s.name||"a design",50)+(!y?" (not on this computer)":x?"":" (deleted)"); }
     if(s.do==="scr") return "Every screen: \u201c"+shCut(x?x.name:s.name||"a screen look",60)+"\u201d"+(x?"":" (not on this computer)");
     if(s.do==="prop") return (s.on?"Put up the prop ":"Take down the prop ")+q(()=>x.name);
     if(s.do==="msg") return (s.on?"Show the message ":"Take down the message ")+q(()=>shMsgSay(x));
@@ -20253,6 +20344,7 @@ if(s.do==="lx") return x?shCut((shDesks().length>1?x.g.name+": ":"Lights: ")+des
     if(s.do==="atem"){ const at=(l)=>{ const o=shAt.st==="ok"&&l.find(o=>(o.id==null?o.i:o.id)===s.n); return "\u201c"+shCut(o?o.name:s.name||"number "+s.n,40)+"\u201d"; };
       return "ATEM: "+(s.act==="in"?(s.how==="auto"?"transition to ":"cut to ")+at(shAt.inputs):s.act==="macro"?"run its macro "+at(shAt.macros):s.act==="key"?(s.on?"put on ":"take off ")+shAtKey(s.n,s.up).toLowerCase():s.on?"fade to black":"bring the picture back from black"); }
     return "Slide "+(x?"\u201c"+shCut((s.slide&&x.e.s.text.trim().split("\n")[0])||x.p.name,40)+"\u201d"+(s.slide?" from "+shCut(x.p.name,30):", the first slide"):"(deleted)"); }
+  const shSdScr=(s)=>{ const l=shRooms(), k=String(s.sn||"").trim().toLowerCase(); return l.find(x=>x.id===s.scr)||l.find(x=>k&&x.name.trim().toLowerCase()===k)||null; }, shSdOf=(s)=>shSdScr(s)&&shDesignName(s.d)?s:null;
   // the one stage screen a step is for: by its id, on another computer by its name
   const shStgScr=(s)=>{ const l=shStages(), k=String(s.sn||"").trim().toLowerCase(); return l.find(x=>x.id===s.scr)||l.find(x=>k&&x.name.trim().toLowerCase()===k)||null; };
   const shCut=(t,n)=>{ t=String(t||"").replace(/\s+/g," ").trim(); return t.length>n?t.slice(0,n-1).trim()+"\u2026":t; };
@@ -20261,7 +20353,7 @@ if(s.do==="lx") return x?shCut((shDesks().length>1?x.g.name+": ":"Lights: ")+des
   // one step. "" when it was done, else why not. x: {from: the presentation it runs with, after: something is put up later, slide: ... a slide}
   function shStepDo(s,x){
     if(!SH_STEPS.test(s.do)) return "it was made with a newer version. Update the app on this computer";
-    const o=shStepOf(s); if(!o) return s.do==="slide"?"that slide has been deleted":s.do==="scr"?"this computer has no screen look with that name":"it has been deleted";
+    const o=shStepOf(s); if(!o) return s.do==="slide"?"that slide has been deleted":s.do==="scr"?"this computer has no screen look with that name":s.do==="sd"&&!shSdScr(s)?"this computer has no screen called \u201c"+(s.sn||"that")+"\u201d":"it has been deleted";
     if(s.do==="clear"){
       if(s.what==="all"){ clearAllHere(x.slide); if(!x.after) ppClearAll(); }      // ProPresenter's own clear would arrive after what goes up next, and take it down
       else if(s.what!=="slide") shClear(s.what);
@@ -20274,6 +20366,7 @@ if(s.do==="lx") return x?shCut((shDesks().length>1?x.g.name+": ":"Lights: ")+des
       const pd=shLive.pend; shLive.pend=null;            // a slide waiting on Preview isn't what this Take is for
       shLoadLook(o); doTake(); if(pd){ shLive.pend=pd; shRestage(); } return ""; }
     if(s.do==="scr"){ if(!shSlookOn(o)) shSlookUse(o,true); return ""; }
+    if(s.do==="sd"){ const y=shSdScr(s); if(s.d[0]==="l"&&y.id==="main") return "the stream shows the look you take in Builder"; if(shDesignOf(y)!==s.d||y.dark){ shEdit(()=>{ shDesignSet(y,s.d); delete y.dark; }); shRepubScreens(); } return ""; }
     if(s.do==="stl"){ const all=shStages(), one=s.scr?shStgScr(s):null, l=(s.scr?[one]:all).filter(Boolean); if(!l.length) return x.from?"":s.scr&&all.length?"this computer has no stage screen called \u201c"+(s.sn||"that")+"\u201d":"this computer has no stage screen"; const go=l.filter(y=>shLayAt(y)!==o.id); if(go.length) shLayUse(o,go); if(shUI.insp==="stage"&&viewMode==="shows") shRenderRight(); return ""; }
     if(s.do==="gear"||s.do==="lx") return shGearDo(o.g,o.c,x.from);
     if(s.do==="prop"){ shToggleTop("props",o.id,s.on); return ""; }
@@ -20602,7 +20695,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     put(); n.addEventListener(vid?"loadedmetadata":"load",put,{once:true}); if(vid) n.muted=true; n.src=m.src+(vid?"#t="+((X.in||0)+(X.in?.05:1)):"");
     mxLay(X).forEach(c=>{ const d=el("div",{}); d.style.cssText="position:absolute;inset:0;"+c.replace(/;animation:[^;]*/,""); b.append(d); }); const mk=mxMask(X); if(mk){ b.style.maskImage=b.style.webkitMaskImage=mk; b.style.maskComposite="intersect"; b.style.webkitMaskComposite="source-in"; } return b; }
   function shThumb(s,th,w,kind){
-    const design=th&&!Array.isArray(th.slides)&&th.layers||null; th=normTheme(th||{});
+    let design=th&&!Array.isArray(th.slides)&&th.layers||null; if(design&&th.lk) design=lookDrawn(design,s||{}); th=normTheme(th||{});
     const box=el("div",{class:"sh-th"});
     const bg=(s&&s.bg&&s.bg.src)?s.bg:th.bg;
     const mb=bg&&bg.src&&bg.type!=="input"?medOut(bg):null;
@@ -20764,7 +20857,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   }
   function shThemeMenu(p){
     const edit={label:p?"Edit themes\u2026":"Themes\u2026",title:"The looks a full-screen slide is drawn in",run:()=>shThemesDialog(p&&p.theme)};
-    return p?[{heading:p.name}].concat([["","Default theme"]].concat(shDoc.themes.map(x=>[x.id,x.name])).map(([v,n])=>({label:n,check:(shTheme(p.theme)?p.theme:"")===v,run:()=>{ shEdit(()=>{ p.theme=v; }); if(shTmp(p)) shUI.bib.theme=v; shSaveUI(); shRender(); }})),["-",edit]):[edit]; }
+    return p?[{heading:p.name}].concat([["","Default theme"]].concat(shDoc.themes.map(x=>[x.id,x.name])).map(([v,n])=>({label:n,check:(shTheme(p.theme)?p.theme:"")===v,run:()=>{ shEdit(()=>{ p.theme=v; }); if(shTmp(p)) shUI.bib.theme=v; shSaveUI(); shRender(); }})),["-",{label:"A look from Builder",title:"Drawn with everything the look has",sub:shLkMenu(p.theme,(v)=>{ shEdit(()=>{ p.theme=v; }); if(shTmp(p)) shUI.bib.theme=v; shSaveUI(); shRender(); shLiveText(); })},edit]):[edit]; }
   function shQuickOpen(){ if(document.querySelector(".lt-ask")) return; shPickPres("Find a presentation").then(p=>{ if(p) shOpen(p.id); }); }
   function shEditWords(){
     const p=shPres(shUI.pres); if(!p){ shToast("Open a presentation first, then click the slide to change."); return; }
@@ -20963,7 +21056,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       {label:"Words on a slide",sub:one("max",[[170,"Few, large"],[260,"Usual"],[420,"Many, small"]])},
       {label:"Verse numbers",sub:one("nums",[["auto","When a slide has several verses"],["on","Always"],["off","Never"]])},
       {label:"Reference",sub:[...one("ref",[["slide","The verses on the slide","John 3:16"],["whole","The whole passage","John 3:16-18 on every slide"],["none","None","A lower third then has no reference to show"]]).map(x=>theirs&&x.label==="None"?Object.assign(x,{disabled:true,check:false,title:named}):theirs&&B.ref==="none"&&/^The verses on/.test(x.label)?Object.assign(x,{check:true}):x),"-",...one("at",[["below","Under the words"],["above","Over the words"]]),"-",{label:"With the Bible\u2019s name",check:B.tag||!!theirs,disabled:!!theirs,title:named||undefined,run:set("tag",!B.tag)}]},
-      {label:"Theme",title:"How it looks on a screen that draws slides full screen",sub:[["","Default theme"]].concat(shDoc.themes.map(x=>[x.id,x.name])).map(([v,n])=>({label:n,check:(shTheme(B.theme)?B.theme:"")===v,run:set("theme",v)})).concat(["-",{label:"Edit themes\u2026",run:()=>shThemesDialog(B.theme)}])},
+      {label:"Theme",title:"How it looks on a screen that draws slides full screen",sub:[["","Default theme"]].concat(shDoc.themes.map(x=>[x.id,x.name])).map(([v,n])=>({label:n,check:(shTheme(B.theme)?B.theme:"")===v,run:set("theme",v)})).concat(["-",{label:"A look from Builder",sub:shLkMenu(B.theme,(v)=>set("theme",v)())},{label:"Edit themes\u2026",run:()=>shThemesDialog(B.theme)}])},
       "-",{label:"Get more Bibles\u2026",title:"Free Bibles in many languages, and the NIV, ESV and others with a free key",run:()=>shBibMore()}]; }
 
   function shRenderBib(){
@@ -21837,7 +21930,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   /* ---- actions: what a slide does besides showing its words ----
      Steps, as a macro's (s.acts), done just before it goes up. They are dragged onto it from
      the Actions tab, or chosen from a menu; so is a prop, a message, a timer or a sound. */
-  const SH_ACTI={clear:"x",bg:"image",audio:"note",look:"looks",prop:"prop",msg:"msg",slide:"slide",timer:"clock",tset:"clock",list:"order",tr:"go",scr:"screen",obs:"cam",atem:"cam",gear:"plug",lx:"lamp",mac:"macro",stm:"mic",stl:"mic"};
+  const SH_ACTI={clear:"x",bg:"image",audio:"note",look:"looks",prop:"prop",msg:"msg",slide:"slide",timer:"clock",tset:"clock",list:"order",tr:"go",scr:"screen",sd:"screen",obs:"cam",atem:"cam",gear:"plug",lx:"lamp",mac:"macro",stm:"mic",stl:"mic"};
   // one small picture for each kind of thing it does
   function shActMarks(s,mac){ const lx=(s.acts||[]).filter(a=>a.do==="lx"&&a.c.w==="cue"&&a.c.q).map(a=>a.c.q).slice(0,2), k=[...new Set((s.ch&&s.ch.length?["chord"]:[]).concat(mac?["macro"]:[]).concat((s.acts||[]).map(a=>SH_ACTI[a.do]||"more")))]; return k.length?el("span",{class:"mks"},k.slice(0,5).map(i=>i==="lamp"&&lx.length?el("span",{class:"mk q",html:shSvg(i)},[lx.join(", ")]):el("span",{class:"mk",html:shSvg(i)}))):null; }
   function shDragStep(d){ const at=(l)=>shDoc[l][d.i]||null; let x=null;
@@ -21858,6 +21951,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   function shActGroups(){ const out=[], add=(name,items)=>{ if(items.length) out.push({name,items}); }, onOff=(l,name,k,up)=>[].concat(...l.map(x=>[{t:up+" "+name(x),step:{do:k,id:x.id,on:true}},{t:"Take down "+name(x),step:{do:k,id:x.id,on:false}}]));
     add("Clear",SH_CLEARS.map(([k,n])=>({t:n.charAt(0).toUpperCase()+n.slice(1),step:{do:"clear",what:k}})));
     add("Every screen",shSlooks().map(l=>({t:l.name,step:{do:"scr",id:l.id,name:l.name}})));
+    add("One screen",[].concat(...shRooms().map(y=>shDesignList(y).map(([d,n])=>({t:y.name+": "+n,step:{do:"sd",scr:y.id,sn:y.name,d,name:n}})))));
     add("Macros",shDoc.macros.map(m=>({t:m.name,step:{do:"mac",id:m.id}})));
     add("Props",onOff(shDoc.props,x=>x.name,"prop","Show")); add("Messages",onOff(shDoc.msgs,x=>shCut(shMsgSay(x),40),"msg","Show"));
     add("Timers",[].concat(...shDoc.timers.filter(t=>t.kind!=="to").map(t=>SH_TMACTS.map(([a,n])=>({t:n+": "+t.name,step:{do:"timer",id:t.id,act:a}})).concat([[60,"One minute more"],[-60,"One minute less"]].map(([n,l])=>({t:l+": "+t.name,step:{do:"tset",id:t.id,add:n}}))))).concat(shDoc.timers.some(t=>t.kind!=="to")?[["start","Start every timer"],["pause","Pause every timer"],["reset","Reset every timer"]].map(([a,l])=>({t:l,step:{do:"timer",id:"*",act:a}})):[]));
@@ -22066,7 +22160,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       p.groups.length>1?{label:"Move to group",sub:p.groups.map(g=>({label:g.name||"Slides",check:g===e.g,disabled:g===e.g,run:()=>shMoveSlide(p,s.id,g,g.slides.length)}))}:null,
       {label:"Label"+(s.label?": "+shCut(s.label,24):""),title:"A word or two of its own, in a color",sub:shLabelMenu([s],(fn)=>shEach(p,[{s}],fn))},
       shTmp(p)?null:{label:"Chord chart"+(s.cc&&s.cc.name?": "+shCut(s.cc.name,24):""),title:"A picture for the band, on a stage layout that has a place for it",sub:shCcMenu(p,[s])},
-      {label:"Theme"+(s.tv?": "+shCut(s.tv,24):""),title:"How this slide is drawn on a full-screen screen: a title, a passage, another theme",sub:shThSlides(p,[s])},
+      {label:"Theme"+(s.tv?": "+shCut(s.tv,24):""),title:"How this slide is drawn on a full-screen screen: a title, a passage, another theme",sub:shThSlides(p,[s])},...(s.layers&&s.layers.length?[shLkSaveItem(()=>p.name,()=>s.layers)]:[]),
       {label:"Lighting cue"+(q=>q.length?": "+shCut(q.join(", "),24):"")((s.acts||[]).filter(a=>a.do==="lx"&&shStepOf(a)).map(a=>deskSay(shGearOf(a.id),a.c).replace(/^Cue (?=\d)/,""))),title:"Sent to the lighting console as this slide goes up",sub:shLxMenu(null,p,[s])},
 {label:"Add an action",title:"Done as this slide goes up: a prop, a message, a timer, a sound\u2026",sub:shStepMenu(null,(x)=>shActGive(p,[s],x))},
       {label:"Macro"+(shMacById(s.mac)?": "+shMacById(s.mac).name:""),title:"Runs as this slide goes up",sub:shMacChoose(p,s)},
@@ -22516,7 +22610,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       b.dataset.top=p.id; b.dataset.k="props"; if(p.id===shUI.prop) b.classList.add("sel");
       b.onclick=()=>{ shUI.prop=p.id; shSaveUI(); shToggleTop("props",p.id); shRenderRight(); };
       b.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{label:"Edit",title:"Without putting it up",run:()=>{ shUI.prop=p.id; shSaveUI(); shRenderRight(); }},
-        {label:"Design in Builder\u2026",run:()=>shEditProp(p)},{label:"Duplicate",run:()=>shDupTop("props",p)},shColItem("props",p),shBtnItem(p.name||shCut(p.text,60)),"-",{label:"Delete prop",danger:true,title:"Undo brings it back",run:()=>shDelTop("props",p,"Prop")}]); };
+        {label:"Design in Builder\u2026",run:()=>shEditProp(p)},...(p.layers&&p.layers.length?[shLkSaveItem(()=>p.name||"Prop",()=>p.layers)]:[]),{label:"Duplicate",run:()=>shDupTop("props",p)},shColItem("props",p),shBtnItem(p.name||shCut(p.text,60)),"-",{label:"Delete prop",danger:true,title:"Undo brings it back",run:()=>shDelTop("props",p,"Prop")}]); };
       shDragFrom(b,()=>({t:"prop",i}),p.name); shDropOn(b,"drag-over",(d)=>d.t==="prop"&&d.i!==i,(d)=>{ shColDrop("props",d.i,i); });
       return b; });
     const add=el("button",{type:"button",class:"btn sm"+(shDoc.props.length?"":" primary"),id:"shPropAdd",html:svg("plus")+" New prop",title:"A picture, a few words, or the layers of a saved look",onclick:()=>shMenuAt(add,shPropNew())});
@@ -22585,7 +22679,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const put=(s,a,z)=>{ const ta=$("shMsgText"); if(!ta||shUI.msg!==m.id) return; const i=ta.selectionStart==null?ta.value.length:ta.selectionStart, j=ta.selectionEnd==null?i:ta.selectionEnd; ta.value=ta.value.slice(0,i)+s+ta.value.slice(j); ta.oninput(); ta.focus(); ta.setSelectionRange(i+(a==null?s.length:a),i+(z==null?s.length:z)); };
     const ins=el("button",{type:"button",class:"btn tiny",id:"shMsgIns",html:svg("plus")+" Insert",title:"Put a blank to fill in, a timer or the time of day in the words",onclick:()=>shMenuAt(ins,[{label:"A blank to fill in",title:"Asked for each time the message goes up",run:()=>put("{name}",1,5)},{label:"The time of day",run:()=>put("{time}")},"-"].concat(shDoc.timers.map(t=>({label:"Timer: "+t.name,run:()=>put("{timer: "+t.name+"}")})),[{label:"New timer\u2026",run:()=>{ const t=shTmNew({name:"Countdown"}); put("{timer: "+t.name+"}"); shUI.tm=t.id; shUI.insp="timers"; shSaveUI(); shRenderRight(); }}]))});
     const lk=el("select",{id:"shMsgLook","aria-label":"How it looks",title:"A bar across the screen, or one of your themes"}), opt=(v,t,on)=>{ const o=el("option",{value:v,text:t}); if(on) o.selected=true; lk.append(o); }, tv=(s)=>String(s.label||"").trim(); opt("","A bar",!shTheme(m.th));
-    shDoc.themes.forEach(t=>{ const l=t.slides||[]; if(l.length<2) opt(t.id+"|","Theme: "+t.name,m.th===t.id); else l.forEach((s,i)=>opt(t.id+"|"+tv(s),"Theme: "+t.name+" \u00b7 "+(tv(s)||"Slide "+(i+1)),m.th===t.id&&themePick(t,{tv:m.tv})===s)); });
+    shDoc.themes.forEach(t=>{ const l=t.slides||[]; if(l.length<2) opt(t.id+"|","Theme: "+t.name,m.th===t.id); else l.forEach((s,i)=>opt(t.id+"|"+tv(s),"Theme: "+t.name+" \u00b7 "+(tv(s)||"Slide "+(i+1)),m.th===t.id&&themePick(t,{tv:m.tv})===s)); }); shLkOpts(lk,m.th,(v)=>v+"|");
     lk.onchange=()=>{ const i=lk.value.indexOf("|"); set(()=>{ if(i<0){ if("th" in m){ m.th=""; m.tv=""; } } else { m.th=lk.value.slice(0,i); m.tv=lk.value.slice(i+1); } }); shRenderRight(); };
     const pos=el("div",{class:"seg",role:"group","aria-label":"Where it sits"},[["top","Top"],["bottom","Bottom"]].map(([v,t])=>el("button",{type:"button",class:m.pos===v?"on":"","aria-pressed":String(m.pos===v),text:t,onclick:()=>{ set(()=>{ m.pos=v; }); shRenderRight(); }})));
     const col=(k,t)=>{ const c=el("input",{type:"color",value:m[k],title:t,"aria-label":t}); c.oninput=()=>set(()=>{ m[k]=c.value; },"mc:"+k+m.id); return c; };
@@ -22675,6 +22769,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       {label:"Background",sub:shBgMenu((v)=>give({do:"bg",media:v}),false)}]:[]).concat([
       {label:"Look",title:"Puts one of your saved looks on air",sub:[{label:"Blank / Clear",title:"No lower thirds at all",run:add({do:"look",id:"__blank__"})}].concat(looks)},
       {label:"Every screen",title:"What the stream and the room screens show, all at once",sub:shSlooks().map(l=>({label:shCut(l.name,60),title:l.title||"",run:add({do:"scr",id:l.id,name:l.name})}))},
+      {label:"One screen",title:"What one screen shows, the others left as they are",sub:shRooms().map(y=>({label:y.name,sub:shDesignMenu(y,"",(d,n)=>give({do:"sd",scr:y.id,sn:y.name,d,name:n}))}))},
       {label:"Prop",sub:updown("prop",shDoc.props,x=>x.name,"Put up","Take down","No props yet")},
       {label:"Message",sub:updown("msg",shDoc.msgs,x=>shMsgSay(x),"Show","Take down","No messages yet")},
       {label:"Timer",sub:shDoc.timers.length?shDoc.timers.map(t=>({label:t.name,sub:SH_TMACTS.map(([a,n])=>({label:n,disabled:t.kind==="to",title:t.kind==="to"?"It counts to a time of day, so it is always running":"",run:add({do:"timer",id:t.id,act:a})})).concat(["-",{label:"Set it to\u2026",disabled:t.kind==="to",run:()=>shAskTset(t,give)}],[[60,"One minute more"],[300,"Five minutes more"],[-60,"One minute less"]].map(([n,l])=>({label:l,disabled:t.kind==="to",run:add({do:"tset",id:t.id,add:n})})))})).concat(["-"],[["start","Start every timer"],["pause","Pause every timer"],["reset","Reset every timer"]].map(([a,l])=>({label:l,run:add({do:"timer",id:"*",act:a})}))):none("No timers yet")},
@@ -23066,7 +23161,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   }
   function shLooksList(){
     const box=$("shLooks"); if(!box) return; box.innerHTML=""; const q=shLookQ.trim().toLowerCase(), act=shUI.clickPv?"Click to load it onto Preview; Take sends it":"Click to put it on air";
-    const tile=(id,name,title,it,th)=>{ const b=el("button",{type:"button",class:"sh-look"+(it?"":" blank"),"data-look":id,title:title+"\n"+act,onclick:()=>shUseLook(it)},[th,el("span",{class:"nm",text:name}),el("span",{class:"st"})]); return b; };
+    const tile=(id,name,title,it,th)=>{ const b=el("button",{type:"button",class:"sh-look"+(it?"":" blank"),"data-look":id,title:title+"\n"+act,onclick:()=>shUseLook(it)},[th,el("span",{class:"nm",text:name}),el("span",{class:"st"})]); if(it) b.oncontextmenu=(ev)=>{ ev.preventDefault(); openCtx(ev.clientX,ev.clientY,shLkTile(it)); }; return b; };
     const folders=(presets.folders||[]), n=folders.reduce((k,f)=>k+(f.items||[]).length,0);
     if(!q) box.append(el("div",{class:"lg"},[tile("__blank__","Blank / Clear","An empty look: no lower thirds at all",null,el("div",{class:"sh-th"},[el("span",{class:"sh-thin",text:"Empty"})]))]));
     let shown=0;
@@ -23079,6 +23174,12 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     else if(q&&!shown) box.append(el("div",{class:"sh-empty",text:"No look matches \u201c"+shLookQ.trim()+"\u201d."}));
     shLooksFit(); shLooksMark();
   }
+  // where a look can go, and what can be done with it
+  function shLkTo(it){ const k="look:"+it.id, p=shPres(shUI.pres), rooms=shRooms().filter(s=>s.id!=="main"); return [
+      {label:"Show it on",title:"Only that screen; the others stay as they are",sub:rooms.length?rooms.map(s=>({label:s.name,check:s.look===it.id,run:()=>{ shEdit(()=>{ shDesignSet(s,s.look===it.id?"air":"l:"+it.id); }); shRepubScreens(); shToast(s.look===it.id?"\u201c"+shCut(it.name||"Look",40)+"\u201d is on "+s.name+".":s.name+" shows the look on air again.",{undo:true}); }})):[{label:"No other screens yet",disabled:true,title:"Add one in the Screens window"}]},
+      {label:p?"Draw \u201c"+shCut(p.name,30)+"\u201d with it":"Draw a presentation with it",disabled:!p,title:p?"Its slides, on the screens that show slides full screen":"Open one first",check:!!p&&p.theme===k,run:p?()=>{ const on=p.theme===k; shEdit(()=>{ p.theme=on?"":k; }); if(shTmp(p)) shUI.bib.theme=p.theme; shSaveUI(); shRender(); shLiveText(); }:null}]; }
+  function shLkTile(it){ return [{label:shUI.clickPv?"Load it onto Preview":"Put it on air",run:()=>shUseLook(it)}].concat(shLkTo(it),["-",{label:"Edit in Builder",run:()=>shLkEdit(it.id)},{label:"Rename\u2026",run:()=>askText("Rename this look",it.name||"Look","Rename").then(n=>{ if(n&&shLookFind(it.id)===it){ it.name=n.slice(0,80); savePresets(presets); renderPanels(); } })},
+      {label:"Duplicate",run:()=>{ const f=presets.folders.find(x=>(x.items||[]).indexOf(it)>=0); if(!f) return; f.items.splice(f.items.indexOf(it)+1,0,{id:uid(),name:(it.name||"Look")+" copy",config:clone(it.config)}); savePresets(presets); renderPanels(); }}]); }
   function shLooksFit(){ const pb=$("shProps"), pt=pb&&pb.querySelector(".sh-look"); if(pt) pb.style.setProperty("--k",String((pt.clientWidth||150)/1920));
     const box=$("shLooks"), t=box&&box.querySelector(".sh-look"); if(t) box.style.setProperty("--lk",String((t.clientWidth||150)/1920)); }
   // which tile is on air, and which is waiting on Preview
@@ -23193,7 +23294,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     if(!tmp) box.append(el("div",{class:"row2"},[el("div",null,[fld("Kind"),ks]),el("div",null,[fld("Folder"),fs])]));
     const txb=el("button",{type:"button",class:"sh-chip",title:"How its slides change from one to the next"},[el("span",{text:shTxName(p.tx||shTxDef())})]);
     txb.onclick=()=>shTxPop(txb,p.tx||shTxDef(),(v)=>{ shEdit(()=>{ p.tx=v; },"tx:"+p.id); shRenderGrid(); txb.firstChild.textContent=shTxName(v); });
-    const ths=pick("The theme its slides are drawn in on full-screen screens",[["","Default theme"]].concat(shDoc.themes.map(x=>[x.id,x.name])).concat([["+edit","Edit themes\u2026"]]),shTheme(p.theme)?p.theme:"",(v)=>{ if(v==="+edit"){ ths.value=p.theme; shThemesDialog(p.theme); return; } shEdit(()=>{ p.theme=v; }); if(tmp) shUI.bib.theme=v; shSaveUI(); shRender(); });
+    const ths=pick("The theme its slides are drawn in on full-screen screens",[["","Default theme"]].concat(shDoc.themes.map(x=>[x.id,x.name])),shTheme(p.theme)?p.theme:"",(v)=>{ if(v==="+edit"){ ths.value=shTheme(p.theme)?p.theme:""; if(lookIdOf(p.theme)) shLkEdit(lookIdOf(p.theme)); else shThemesDialog(p.theme); return; } shEdit(()=>{ p.theme=v; }); if(tmp) shUI.bib.theme=v; shSaveUI(); shRender(); shLiveText(); }); shLkOpts(ths,p.theme).append(el("option",{value:"+edit",text:shLookTh(p.theme)?"Edit this look in Builder\u2026":"Edit themes\u2026"}));
     box.append(el("div",{class:"row2"},[el("div",null,[fld("Theme"),ths]),el("div",null,[fld("Transition"),txb])]));
     const ds=pick("The layer its slides are shown in",SH_DESTS.map(d=>d.slice(0,2)),p.dest||"",(v)=>shSetDest(p,!!v)); ds.id="shDest";
     box.append(fld("Goes to","The layer its slides are shown in"),ds,...(p.dest?[el("p",{class:"hint",text:"Its slides go over everything. Take them down with Announce (F7) and the slide under them is still there."})]:[]));
@@ -23267,7 +23368,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   // the layers a slide starts from: its own, or what the theme makes of its words, so nothing moves when it is opened
   function shEdStart(p,s){
     if(s.layers&&s.layers.length) return clone(s.layers); if(p.look&&p.look.stg) return [];
-    const out=[], th=shThOf(p,s); if(th.layers){ const l=clone(th.layers), d=s.bw&&liveWords(l); if(d) d.build={i:shBwPart(s.bw)}; return l; } themedSlide(out,{text:s.text.trim()?s.text:"Words",kind:p.kind==="scripture"?"scripture":"",themeObj:th},{},{},"",0,true);
+    const out=[], th=shThOf(p,s); if(th.layers){ const l=clone(th.lk?lookDrawn(th.layers,{text:s.text,label:s.label}):th.layers), d=s.bw&&liveWords(l); if(d) d.build={i:shBwPart(s.bw)}; return l; } themedSlide(out,{text:s.text.trim()?s.text:"Words",kind:p.kind==="scripture"?"scripture":"",themeObj:th},{},{},"",0,true);
     return out.filter(x=>x.id==="text"||x.id==="ref").map((x,i,all)=>{ const c=clone(x), ref=x.id==="ref"; c.id=shId("e"); c.name=ref?"Reference":"Slide words"; c.layer=i; c.clearImmune=false; c.source={kind:"live"}; if(all.length>1) c.source.part=ref?"ref":"body"; c.content={text:""}; if(s.bw&&!ref) c.build={i:shBwPart(s.bw)}; return c; }); }
   function shEditLayers(p,s,here){
     if(shLayerEdit) return;
@@ -23330,8 +23431,8 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
         const back=liveMode&&_lastLive.seen?_lastLive:null; pvStage.setLive(back?back.data:null,back?back.blank:false); setTally(pvMonTally,!!(back&&back.data)); } }
     if(here&&f&&!p.look){ shUI.pres=p.id; shUI.sel=f.s.id; const i=showSeq(p,shOpenArr()).findIndex(x=>x.s===f.s); if(i>=0) shUI.at=i; shSaveUI(); }
     if(!stay) setView("shows");
-    if(/^theme:/.test(L.pres)){ if(L.dirty) shRepubScreens(); if(!stay) shThemesDialog(L.pres.slice(6)); return; }
-    if(L.pres==="stage:"){ if(L.dirty) shRepubScreens(); if(!stay){ if(shLayBack==="screens") shScreensDialog(); else { shUI.insp="stage"; shSaveUI(); shRenderRight(); } } return; }
+    if(/^theme:/.test(L.pres)){ if(L.dirty||save) shRepubScreens(); if(!stay) shThemesDialog(L.pres.slice(6)); return; }
+    if(L.pres==="stage:"){ if(L.dirty||save) shRepubScreens(); if(!stay){ if(shLayBack==="screens") shScreensDialog(); else { shUI.insp="stage"; shSaveUI(); shRenderRight(); } } return; }
     if((here&&L.dirty)||(save&&f)) shLiveText(); else if(save) shToast("That "+(L.prop?"prop":"slide")+" has been deleted, so its layers weren't kept.",{warn:true});
   }
 
@@ -23504,7 +23605,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function shEdUseMenu(){ const f=shEdFind(), all=[].concat(...f.p.groups.map(g=>g.slides)), some=(l)=>l.filter(s=>s!==f.s), plain=!(f.s.layers&&f.s.layers.length)&&JSON.stringify(preview.elements||[])===shLayerEdit.from;
     if(plain) return [{label:"This slide has no design of its own yet",disabled:true,title:"Change something on it first"}];
     const go=(l,what)=>({label:what,sub:null,disabled:!l.length,title:shN(l.length,"slide"),run:()=>shEdSpread(l)});
-    return [go(some(f.g.slides),"The rest of "+(f.g.name||"this group")),go(some(all),"Every slide of this presentation"),go(some(all).filter(s=>!(s.layers&&s.layers.length)),"Slides without a design of their own"),"-",{label:"Make it a theme",title:"This design, for any presentation",run:()=>shEdToTheme()},{label:"Add it to a theme",title:"As one of its slides",disabled:!shDoc.themes.length,sub:shDoc.themes.map(t=>({label:t.name,run:()=>shEdToTheme(t)}))}]; }
+    return [go(some(f.g.slides),"The rest of "+(f.g.name||"this group")),go(some(all),"Every slide of this presentation"),go(some(all).filter(s=>!(s.layers&&s.layers.length)),"Slides without a design of their own"),"-",{label:"Make it a theme",title:"This design, for any presentation",run:()=>shEdToTheme()},shLkSaveItem(()=>f.p.name,()=>preview.elements),{label:"Add it to a theme",title:"As one of its slides",disabled:!shDoc.themes.length,sub:shDoc.themes.map(t=>({label:t.name,run:()=>shEdToTheme(t)}))}]; }
   /* A layer's look on the same layer of other slides: the one it was copied with ("Use on\u2026" keeps ids), or
      else the one of that name and kind. Where the words are, and what they say, stays. */
   function shEdSameMenu(d){ if(!shEdOn()||shLayerEdit.prop||/^(theme|stage):/.test(shLayerEdit.pres)) return []; const f=shEdFind(); if(!f) return []; const all=[].concat(...f.p.groups.map(g=>g.slides)), of=(l)=>l.filter(s=>s!==f.s&&shEdSame(s,d)), go=(l,label)=>({label,disabled:!l.length,title:l.length?shN(l.length,"slide")+" with this layer":"No other slide there has this layer",run:()=>shEdLook(l,d.id)});
@@ -23527,7 +23628,6 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   /* ---- a theme's own slides ----
      Designed in the slide editor like any other (shThPres). What a presentation's slide is drawn as is
      its tv, a name: so a song keeps its Title when its theme is changed for another with a Title. */
-  const SH_TRY="Amazing grace, how sweet the sound\nThat saved a wretch like me";
   const SH_THKINDS=[["words","Words","As the theme says",SH_TRY],["title","Title","A large first line, and the rest under it","Welcome\nWe are glad you are here"],["scripture","Scripture","The verse, with its reference at the foot. Bible passages take it by themselves.","For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.\nJohn 3:16 (KJV)"],["lower","Lower third","A strip at the foot","Sam Rivera\nWelcome team"]];
   // a name no other slide of the theme has
   function shThFree(t,want,but){ const l=(t.slides||[]).filter(s=>s!==but).map(s=>s.label.toLowerCase()), b=String(want||"").replace(/\s+/g," ").trim().slice(0,60)||"Slide"; let n=b, i=2; while(l.includes(n.toLowerCase())) n=b+" "+i++; return n; }
@@ -23546,7 +23646,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function shThMenu(t,s,then,open){ const l=t.slides||[], i=l.indexOf(s), done=(id)=>then(id||s.id), ed=shEdOn(), move=(d)=>()=>{ shHist.merge=""; shEdit(()=>{ l.splice(i,1); l.splice(i+d,0,s); }); done(); };
     return [open?{label:"Edit\u2026",run:()=>open(s)}:null,{label:"Rename\u2026",run:()=>askText("Rename this slide",s.label,"Rename").then(n=>{ if(!n) return; shThName(t,s,n); done(); })},{label:ed?"New slide after":"Add a slide",sub:shThNew(t,(x)=>done(x.id),s)},
       {label:"Make it the first",title:"The first is for every slide that asks for no other",disabled:!i,run:()=>{ shHist.merge=""; shEdit(()=>{ l.splice(i,1); l.unshift(s); }); done(); }},{label:"Move up",disabled:!i,run:move(-1)},{label:"Move down",disabled:i===l.length-1,run:move(1)},
-      {label:"Take the design off",title:"It looks as the theme says again",disabled:!(s.layers&&s.layers.length),run:()=>{ if(ed&&shLayerEdit.slide===s.id){ shEdPlain(); return; } shHist.merge=""; shEdit(()=>{ s.layers=null; }); done(); }},
+      ...(s.layers&&s.layers.length?[shLkSaveItem(()=>t.name+(l.length>1?", "+s.label:""),()=>ed&&shLayerEdit.slide===s.id?preview.elements:s.layers)]:[]),{label:"Take the design off",title:"It looks as the theme says again",disabled:!(s.layers&&s.layers.length),run:()=>{ if(ed&&shLayerEdit.slide===s.id){ shEdPlain(); return; } shHist.merge=""; shEdit(()=>{ s.layers=null; }); done(); }},
       "-",{label:"Delete",danger:true,disabled:ed&&l.length<2,title:"Slides drawn as this one are drawn as the first one",run:()=>{ if(ed){ shEdDel(s); return; } shHist.merge=""; shEdit(()=>{ l.splice(l.indexOf(s),1); }); done(l[0]&&l[0].id); }}].filter(Boolean); }
   function shEdTheme(t,sid){ if(!t) return; if(remote){ shToast("Go back to this computer's own tab first: a theme is designed on its Preview.",{warn:true}); return; }
     if(!(t.slides&&t.slides.length)) shEdit(()=>{ t.slides=[shThMake(t,"words")]; }); const p=shThPres(t); shEditLayers(p,t.slides.find(x=>x.id===sid)||t.slides[0],true); }
@@ -23557,18 +23657,22 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   const shThIs=(p,s,t,x)=>shThId(p,s)===(t?t.id:"")&&themePick(t,{tv:s.tv,kind:p.kind})===(x||null);
   function shThSlides(p,ss){ const cur=shTheme(p.theme), one=(t,x,i)=>({label:x.label,check:ss.every(s=>shThIs(p,s,t,x)),run:()=>shThPut(p,ss,t===cur?"":t.id,!i&&p.kind!=="scripture"?"":x.label)}), l=(cur&&cur.slides)||[];
     return [{heading:cur?cur.name:"Default theme"}].concat(l.length>1?l.map((x,i)=>one(cur,x,i)):[{label:"As the presentation",check:ss.every(s=>!(s.th&&shTheme(s.th))),run:()=>shThPut(p,ss,"","")}],shDoc.themes.some(t=>t!==cur)?["-",{heading:"Another theme"}]:[],
-      shDoc.themes.filter(t=>t!==cur).map(t=>{ const m=t.slides||[], on=ss.every(s=>s.th===t.id); return m.length>1?{label:t.name,check:on,sub:m.map((x,i)=>one(t,x,i))}:{label:t.name,check:on,run:()=>shThPut(p,ss,t.id,"")}; }),["-",{label:"Edit themes\u2026",run:()=>shThemesDialog(p.theme)}]); }
+      shDoc.themes.filter(t=>t!==cur).map(t=>{ const m=t.slides||[], on=ss.every(s=>s.th===t.id); return m.length>1?{label:t.name,check:on,sub:m.map((x,i)=>one(t,x,i))}:{label:t.name,check:on,run:()=>shThPut(p,ss,t.id,"")}; }),["-",{label:"A look from Builder",title:"Drawn with everything the look has",sub:shLkMenu(ss.every(s=>s.th===ss[0].th)?ss[0].th||"":"",(v)=>shThPut(p,ss,v===p.theme?"":v,""))},{label:"Edit themes\u2026",run:()=>shThemesDialog(p.theme)}]); }
   /* The themes, as pictures of the open presentation's first words. */
   function shThemePop(anchor,p,done){
     const old=document.querySelector(".sh-pop"); if(old){ old.remove(); if(old._for===anchor) return; } const s0=p&&[].concat(...p.groups.map(g=>g.slides)).find(s=>s.text.trim()), text=s0?s0.text:"Amazing grace, how sweet the sound";
     const pop=el("div",{class:"sh-pop wide",role:"dialog","aria-label":"Theme"}), off=()=>{ pop.remove(); document.removeEventListener("pointerdown",out,true); document.removeEventListener("keydown",esc,true); }; pop._for=anchor;
     const out=(e)=>{ if(!pop.contains(e.target)&&!anchor.contains(e.target)) off(); }, esc=(e)=>{ if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); off(); anchor.focus(); } }, cur=p&&shTheme(p.theme)?p.theme:"";
-    const set=(v)=>{ off(); if(!p) return; shEdit(()=>{ p.theme=v; }); if(shTmp(p)) shUI.bib.theme=v; shSaveUI(); if(done) done(); shRender(); shLiveText(); };
-    pop.append(el("div",{class:"ph",text:p?"Theme for \u201c"+shCut(p.name,40)+"\u201d":"Themes"}),el("div",{class:"sh-tp"},[["","Default theme",{}]].concat(shDoc.themes.map(t=>[t.id,t.name,t])).map(([v,n,t])=>el("button",{type:"button",class:p&&cur===v?"on":"","data-theme":v,"aria-pressed":String(!!p&&cur===v),title:n,onclick:()=>set(v)},[shThumb({text},themeFor(t,{kind:p&&p.kind}),0,p&&p.kind),el("span",{class:"nm",text:n})]))));
-    { const t=p&&shTheme(p.theme), f=p&&(shEdOn()?shEdFind():shFind(p,shUI.sel)), ss=!f?[]:shEdOn()?[f.s]:shPickList(p).length?shPickList(p).map(x=>x.s):[f.s];
-      if(t&&t.slides&&t.slides.length>1&&ss.length) pop.append(el("div",{class:"ph",text:ss.length>1?"These "+ss.length+" slides":"This slide"}),el("div",{class:"sh-tp",id:"shThSlides"},t.slides.map((x,i)=>{ const on=ss.every(s=>shThIs(p,s,t,x)); return el("button",{type:"button",class:on?"on":"","data-tv":x.label,"aria-pressed":String(on),title:"Drawn as \u201c"+x.label+"\u201d",onclick:()=>{ off(); shThPut(p,ss,"",!i&&p.kind!=="scripture"?"":x.label); }},[shThumb({text:ss[0].text||x.text,tv:x.label},themeFor(t,{tv:x.label}),0,p.kind),el("span",{class:"nm",text:x.label})]); }))); }
+    const f0=p&&!p.look&&(shEdOn()?shEdFind():shFind(p,shUI.sel)), some=!f0||shTmp(p)?[]:shEdOn()?[f0.s]:shPickList(p).length?shPickList(p).map(x=>x.s):[f0.s]; let one=false;
+    const set=(v)=>{ off(); if(!p) return; if(one){ shThPut(p,some,v===cur?"":v,""); if(done) done(); return; } shEdit(()=>{ p.theme=v; }); if(shTmp(p)) shUI.bib.theme=v; shSaveUI(); if(done) done(); shRender(); shLiveText(); };
+    const tile=([v,n,t])=>el("button",{type:"button",class:p&&cur===v?"on":"","data-theme":v,"aria-pressed":String(!!p&&cur===v),title:n,onclick:()=>set(v)},[shThumb({text},themeFor(t,{kind:p&&p.kind}),0,p&&p.kind),el("span",{class:"nm",text:n})]);
+    const body=el("div",{class:"tb"}), who=some.length?el("div",{class:"seg",id:"shThFor",role:"group","aria-label":"What it is for"},[[false,"The whole presentation"],[true,some.length>1?"These "+some.length+" slides":"This slide only"]].map(([v,t])=>el("button",{type:"button",class:v===one?"on":"","aria-pressed":String(v===one),text:t,title:v?"The others stay as they are":"Every slide without a design of its own",onclick:()=>{ one=v; [...who.children].forEach((b,i)=>{ b.classList.toggle("on",!!i===one); b.setAttribute("aria-pressed",String(!!i===one)); }); const now=one?(some.every(s=>shThId(p,s)===shThId(p,some[0]))?shThId(p,some[0]):null):cur; body.querySelectorAll("[data-theme]").forEach(b=>{ const o=b.dataset.theme===now; b.classList.toggle("on",o); b.setAttribute("aria-pressed",String(o)); }); }}))):null;
+    pop.append(el("div",{class:"ph",text:p?"Theme for \u201c"+shCut(p.name,40)+"\u201d":"Themes"}),...(who?[who]:[]),body); body.append(el("div",{class:"sh-tp"},[["","Default theme",{}]].concat(shDoc.themes.map(t=>[t.id,t.name,t])).map(tile)));
+    { const l=[].concat(...shLkGroups().map(g=>g[1])); if(l.length) body.append(el("div",{class:"ph",text:"Looks from Builder"}),el("div",{class:"sh-tp",id:"shThLooks"},l.slice(0,60).map(([v,n])=>tile([v,n,shTheme(v)||{}])))); }
+    { const t=p&&shTheme(p.theme), f=f0||p&&(shEdOn()?shEdFind():shFind(p,shUI.sel)), ss=some.length?some:!f?[]:[f.s];
+      if(t&&t.slides&&t.slides.length>1&&ss.length) body.append(el("div",{class:"ph",text:ss.length>1?"What these "+ss.length+" slides are":"What this slide is"}),el("div",{class:"sh-tp",id:"shThSlides"},t.slides.map((x,i)=>{ const on=ss.every(s=>shThIs(p,s,t,x)); return el("button",{type:"button",class:on?"on":"","data-tv":x.label,"aria-pressed":String(on),title:"Drawn as \u201c"+x.label+"\u201d",onclick:()=>{ off(); shThPut(p,ss,"",!i&&p.kind!=="scripture"?"":x.label); }},[shThumb({text:ss[0].text||x.text,tv:x.label},themeFor(t,{tv:x.label}),0,p.kind),el("span",{class:"nm",text:x.label})]); }))); }
     pop.append(
-      el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm",id:"shThEdit",text:"Edit themes\u2026",title:"Fonts, colors, margins, backgrounds; make and delete them",onclick:()=>{ off(); shThemesDialog(cur); }})]));
+      el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm",id:"shThEdit",text:"Edit themes\u2026",title:"Fonts, colors, margins, backgrounds; make and delete them",onclick:()=>{ off(); shThemesDialog(cur); }}),shLookTh(cur)?el("button",{type:"button",class:"btn sm",id:"shThLook",text:"Edit this look in Builder",title:"It changes everywhere it is used",onclick:()=>{ off(); shLkEdit(lookIdOf(cur)); }}):null]));
     document.body.append(pop); const r=anchor.getBoundingClientRect(), vw=window.innerWidth||1280, vh=window.innerHeight||720; pop.style.left=Math.max(8,Math.min(r.left,vw-486))+"px"; pop.style.top=Math.max(8,Math.min(r.bottom+6,vh-(pop.offsetHeight||360)-8))+"px";
     setTimeout(()=>{ document.addEventListener("pointerdown",out,true); document.addEventListener("keydown",esc,true); },0); }
 
@@ -23824,20 +23928,23 @@ else if(/\.(pptx|pptm|ppsx|ppsm|potx)$/i.test(nm)||/presentationml/.test(f.type|
     const share=bag&&bag.share, had=share?share.had:[]; if(share&&!made.length&&!share.lists.length&&had.length&&!no.length){ const l=list?shList(list):null; if(l) shEdit(()=>{ had.forEach(id=>l.items.push(shItem({ref:id}))); }); shOpen(had[0],l?{list:l.id,item:l.items[l.items.length-1].id}:null); shToast((had.length===1?"\u201c"+shCut(shPres(had[0]).name,60)+"\u201d is":"Those presentations are")+" in the library already, just as in the file."); return made; }
 if(!made.length&&!(share&&share.lists.length)){ shToast(no.length===1?"\u201c"+shCut(no[0][0],60)+"\u201d wasn't imported: "+no[0][1]:"None of the "+no.length+" files could be imported.",{warn:true,...(no.length>1?{stay:true,act:["See why","What was wrong with each file",()=>shLeftDialog(no,[]),true]}:{})}); return made; }
     const l=list&&!(share&&share.lists.length)?shList(list):null, at=!l&&shUI.tab!=="playlists"&&shUI.folder!=="*"?shUI.folder:"", its=[], names=new Set(shDoc.pres.map(p=>p.name.toLowerCase())); made.forEach(p=>{ const n=p.name; for(let i=2;names.has(p.name.toLowerCase());i++) p.name=n+" "+i; names.add(p.name.toLowerCase()); p.updated=Date.now(); p.folder=at; if(l) its.push(shItem({ref:p.id})); }); if(l) had.forEach(id=>its.push(shItem({ref:id})));
+    const lks=share&&share.looks.length?share.looks:null; let lkF=null; if(lks){ lkF=presets.folders.find(f=>f.name==="Shared"); if(!lkF){ lkF={id:uid(),name:"Shared",items:[]}; presets.folders.push(lkF); } lkF.items.push(...lks); savePresets(presets); renderPanels(); }
     shEdit(()=>{ if(share) share.adds.forEach(([k,x])=>shDoc[k].push(x)); shDoc.pres.push(...made); if(share) share.lists.forEach(q=>shDoc.playlists.push(q)); if(l) l.items.push(...its); });
-    if(!shSaveNow()){ shUndo(false); bag.undo(); shToast("There is no room on this computer to keep "+(made.length===1?"it":"them")+", so nothing was added. Deleting presentations or saved looks you no longer use makes room.",{warn:true}); return []; }
+    if(!shSaveNow()){ shUndo(false); bag.undo(); if(lks){ lkF.items=lkF.items.filter(x=>lks.indexOf(x)<0); savePresets(presets); renderPanels(); } shToast("There is no room on this computer to keep "+(made.length===1?"it":"them")+", so nothing was added. Deleting presentations or saved looks you no longer use makes room.",{warn:true}); return []; }
     const pl=share&&share.lists[0], open=()=>pl?shShowList(pl):shOpen(made[0].id,l?{list:l.id,item:its[0].id}:null), wait=!!shLive.slide&&showsOwnsAir(); if(wait) shRender(); else open();
     const miss=shFontMiss({pres:made,themes:shDoc.themes.filter(t=>made.some(p=>p.theme===t.id)||(share?share.adds:[]).some(a=>a[1].id===t.id)),props:share?share.adds.filter(a=>a[0]==="props").map(a=>a[1]):[]}), some=no.length+left.length+miss.length; shToast("Imported "+(pl?"the playlist \u201c"+shCut(pl.name,60)+"\u201d: "+shN(pl.items.length,"item")+(had.length?", "+(had.length===1?"one of them":had.length+" of them")+" in the library already":""):made.length===1?"\u201c"+shCut(made[0].name,60)+"\u201d: "+shN(shSlideCount(made[0]),"slide"):shN(made.length,"presentation"))+"."+(no.length?" "+shN(no.length,"file")+" couldn't be.":"")+(left.length?" Some things on the slides didn't come.":"")+shFontSaid(miss),{undo:true,stay:!!some,acts:(wait?[["Open","Show "+(made.length===1||pl?"it":"the first of them")+" here. What is on air stays.",open,!!some]]:[]).concat(no.length+left.length?[["See what","What didn't come across, and what to do about it",()=>shLeftDialog(no,left),true]]:[],shFontAct(miss))});
     return made; }
   /* ---- A FILE TO SHARE ----
 A presentation, or a playlist with all of its presentations, and what they need: pictures, videos, sounds, themes,
 and the macros, props, messages and timers they use. A plain zip: show.json, and media/ with each file under its own
-name (what is in it, hashed: a damaged one is noticed). Equipment, screens and looks belong to a room and stay.
+name (what is in it, hashed: a damaged one is noticed). Builder's looks go along when a slide is drawn with one or puts
+one on air. Equipment and screens belong to a room and stay.
 On the other computer nothing that is there is changed: what it has already isn't added again. */
 const SHARE_PARTS=["themes","macros","props","msgs","timers","audio","auls","clears","fxs","mls","webs","txts","stgs"], SHARE_MAX=3.9e9, SHARE_ROOM=/^(macros|props|msgs|timers|clears|stgs)$/;      // SHARE_ROOM: one of the same name here is this church's own, and is the one used
 function shShareOf(ps,l){ const ids=new Set(), strs=(v)=>{ if(typeof v==="string") ids.add(v); else if(v&&typeof v==="object") (Array.isArray(v)?v:Object.values(v)).forEach(strs); }, d={pres:JSON.parse(JSON.stringify(ps))};
 d.pres.forEach(p=>{ delete p.pco; p.pp=null; p.folder=""; }); if(l){ const q=JSON.parse(JSON.stringify(l)); delete q.pco; q.pp=null; q.folder=""; q.items.forEach(i=>["pco","pcoArr","pcoRef","pcoIs"].forEach(k=>delete i[k])); d.playlists=[q]; } strs(d);
 SHARE_PARTS.forEach(k=>{ d[k]=[]; }); for(let more=true;more;){ more=false; SHARE_PARTS.forEach(k=>(shDoc[k]||[]).forEach(x=>{ if(ids.has(x.id)&&d[k].indexOf(x)<0){ d[k].push(x); strs(x); more=true; } })); }
+{ const looks=[]; (presets.folders||[]).forEach(f=>(f.items||[]).forEach(p=>{ if(p&&p.id&&p.config&&(ids.has(p.id)||ids.has("look:"+p.id))){ const c=clone(p.config); delete c.conn; looks.push({id:p.id,name:p.name||"Look",config:c}); } })); if(looks.length) d.looks=looks; }
 const files=binRefs(d,new Set()); d.audio.forEach(a=>files.add(a.file)); d.med=(shDoc.med||[]).filter(x=>[...files].some(f=>x.id.indexOf(f)>=0));
 return {doc:d,files:[...files].map(file=>{ const it=binIdx.items.find(x=>x.file===file), a=d.audio.find(x=>x.file===file); return {file,name:(it||a||{}).name||"",kind:a?"audio":"media"}; })}; }
 async function shShareSave(ps,l){ if(!SERVED){ shToast("Open this page from the app to share a file: it has the pictures and videos.",{warn:true}); return; }
@@ -23855,8 +23962,11 @@ if(binIdx.items.some(x=>x.file===file)&&(!binLocal||binLocal.has(file))) continu
 try{ const b=await z.blob("media/"+file,SHARE_MAX), was=binIdx.items.length; let r; if(m.kind==="audio"){ r=await binApi("/bin/upload?ext="+ext,{method:"POST",body:b}); if(binLocal) binLocal.set(r.name,r.bytes); r=r.name; } else { fold=fold||bag.folder(shStr(j.name,80)||"Shared",bag.folder("Shared","")); r=(await bag.take(b,ext,nm,fold)).file; } if(r!==file) throw new Error("hash"); }catch(e){ left.push(["",0,"\u201c"+nm+"\u201d didn\u2019t arrive whole"]); } }
 if(fold) shBinShow();
 miss.forEach(n=>{ if(!binIdx.items.some(x=>x.file===n)&&!shDoc.audio.some(a=>a.file===n)) left.push(["",0,"\u201c"+((names.get(n)||{}).name||"A picture or video")+"\u201d wasn\u2019t in the file"]); });
-const S=bag.share=bag.share||{adds:[],lists:[],had:[]}, map=new Map(), low=(x)=>String(x&&x.name||"").trim().toLowerCase(), bare=(x)=>JSON.stringify(Object.assign({},x,{id:"",pp:null,name:""})), d=normShows(j.doc);
+const S=bag.share=bag.share||{adds:[],lists:[],had:[],looks:[]}, map=new Map(), low=(x)=>String(x&&x.name||"").trim().toLowerCase(), bare=(x)=>JSON.stringify(Object.assign({},x,{id:"",pp:null,name:""})), d=normShows(j.doc);
 const put=[]; SHARE_PARTS.concat("med").forEach(k=>(d[k]||[]).forEach(x=>{ const here=(shDoc[k]||[]).concat(S.adds.filter(a=>a[0]===k).map(a=>a[1])); if(here.some(y=>y.id===x.id)) return; const same=k==="med"?null:here.find(y=>k==="audio"?y.file===x.file:low(y)&&low(y)===low(x)&&(SHARE_ROOM.test(k)||bare(y)===bare(x))); if(same){ map.set(x.id,same.id); return; } if(k==="themes"){ const n=x.name; for(let i=2;here.some(y=>low(y)===low(x));i++) x.name=n+" "+i; } put.push([k,x]); }));
+(Array.isArray(j.doc.looks)?j.doc.looks:[]).slice(0,80).forEach(x=>{ if(!x||typeof x.id!=="string"||!/^[\w-]{1,60}$/.test(x.id)||!x.config||shLookFind(x.id)||S.looks.some(y=>y.id===x.id)) return; const lib=sanitizeLibrary([{name:"x",items:[x]}]), it=lib[0]&&lib[0].items[0]; if(!it) return;
+const plain=(c)=>pvLkHash(Object.assign({},c,{elements:(c.elements||[]).map(e=>Object.assign({},e,{id:""}))})), all=[].concat(...presets.folders.map(f=>f.items||[]),S.looks), like=all.find(y=>low(y)===low(it)&&plain(y.config)===plain(it.config)); if(like){ map.set(x.id,like.id); map.set("look:"+x.id,"look:"+like.id); return; }      /* this very look, under another id */
+it.id=x.id; S.looks.push(it); });
 const swap=(x)=>map.size?JSON.parse(JSON.stringify(x),(k,v)=>typeof v==="string"&&map.has(v)&&k!=="text"&&k!=="name"?map.get(v):v):x; put.forEach(([k,x])=>S.adds.push([k,swap(x)]));
 const body=(p)=>JSON.stringify(Object.assign({},normPres(p),{updated:0,folder:"",pp:null,pco:undefined,name:"",uses:undefined})), made=[], to=new Map();
 d.pres.forEach(q=>{ const p=swap(q), was=shPres(p.id); if(was&&body(was)===body(p)){ to.set(q.id,p.id); if(S.had.indexOf(p.id)<0) S.had.push(p.id); return; } const n=was||busy.ids&&busy.ids.has(p.id)?shCopyPres(p):p; (busy.ids=busy.ids||new Set()).add(n.id); to.set(q.id,n.id); made.push(n); });
@@ -23918,16 +24028,18 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
     ["'Playfair Display',Georgia,serif","Playfair Display"],["Georgia,'Times New Roman',serif","Georgia"],["'Merriweather',Georgia,serif","Merriweather"],
     ["'Bebas Neue','Oswald',Impact,sans-serif","Bebas Neue"],["Arial,Helvetica,sans-serif","Arial"],["'Segoe UI',system-ui,sans-serif","System"]];
   function shThemesDialog(focusId){
-    let cur=shTheme(focusId)||shDoc.themes[0]||null, sample="Amazing grace, how sweet the sound\nThat saved a wretch like me";
+    let cur=shTheme(focusId)||shDoc.themes[0]||null; let sample="Amazing grace, how sweet the sound\nThat saved a wretch like me";
     const list=el("div",{class:"tl"}), form=el("div",{class:"tf"}), view=el("div",{class:"tv"});
     const mk=()=>{ const t=normTheme({name:"Theme "+(shDoc.themes.length+1)}); shEdit(()=>{ shDoc.themes.push(t); }); cur=t; paint(); };
     const paintList=()=>{ list.innerHTML="";
       shDoc.themes.forEach(t=>{ const r=el("button",{type:"button",class:"sh-row"+(t===cur?" on":""),title:t.name},[el("span",{class:"nm",text:t.name})]); r.onclick=()=>{ cur=t; paint(); }; list.append(r); });
-      list.append(el("button",{type:"button",class:"sh-row ph",text:"+ New theme",onclick:mk})); };
+      list.append(el("button",{type:"button",class:"sh-row ph",text:"+ New theme",onclick:mk}));
+      const l=[].concat(...shLkGroups().map(g=>g[1])); if(l.length) list.append(el("div",{class:"tlh",text:"Looks from Builder"}),...l.map(([v,n])=>{ const r=el("button",{type:"button",class:"sh-row"+(cur&&cur.id===v?" on":""),"data-look":lookIdOf(v),title:n},[el("span",{class:"nm",text:n})]); r.onclick=()=>{ cur=shTheme(v); paint(); }; return r; })); };
     const paintView=()=>{ view.innerHTML=""; if(!cur) return;
       const w=Math.max(320,Math.min(520,(view.clientWidth||420)));
-      const plain=()=>shThumb({text:sample},Object.assign({},cur,{slides:undefined,layers:null}),w); view.append(plain());
+      const plain=()=>shThumb({text:sample},cur.lk?themeFor(cur,{}):Object.assign({},cur,{slides:undefined,layers:null}),w); view.append(plain());
       const si=el("textarea",{class:"notes",title:"Words to try the theme with"}); si.value=sample; si.oninput=()=>{ sample=si.value; const n=view.querySelector(".sh-th"); if(n) n.replaceWith(plain()); };
+      if(cur.lk){ view.append(fld("Try it with"),si); return; }
       view.append(fld("Try it with"),si,el("div",{class:"ths"},[fld("Its slides","A title, a passage, a lower third: each with a design of its own"),el("button",{type:"button",class:"btn tiny",id:"shThAdd",text:"Add a slide",title:"A title, a passage, a lower third: each with a design of its own",onclick:(e)=>shMenuAt(e.currentTarget,shThNew(cur,()=>paintView()))})]));
       const its=cur.slides||[]; if(!its.length){ view.append(el("p",{class:"hint",text:"Every slide looks like this. Add a title, a Scripture or a lower third slide to choose from."})); return; }
       view.append(el("div",{class:"sh-tp",id:"shThList"},its.map((x,i)=>{ const b=el("button",{type:"button","data-slide":x.id,title:(i?"":"For every slide that asks for no other. ")+"Click to design it; right-click for more",onclick:()=>open(x)},[shThumb({text:x.text,bg:x.bg,layers:x.layers},Object.assign({},cur,{slides:undefined,layers:null}),0),el("span",{class:"nm",text:x.label})]); b.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,shThMenu(cur,x,()=>paintView(),open)); }; return b; }))); };
@@ -23941,6 +24053,8 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
     const tog=(label,k)=>{ const i=el("input",{type:"checkbox"}); i.checked=!!cur[k]; i.onchange=()=>set(k,i.checked); return el("label",{class:"sh-tg"},[i,label]); };
     const paintForm=()=>{ form.innerHTML=""; if(!cur){ form.append(el("div",{class:"sh-empty"},[el("b",{text:"No themes yet"}),"A theme is how a slide looks on a screen that draws it full screen: the font, the colors, where the words sit.",
         el("div",null,[el("button",{class:"btn sm primary",text:"New theme",onclick:mk})])])); return; }
+      if(cur.lk){ const id=lookIdOf(cur.id), uses=shLkUses(id); form.append(el("div",{class:"lkf"},[el("h4",{text:cur.name}),el("p",{text:"This is one of Builder\u2019s looks. A presentation, a slide, a message or a screen can be drawn with it, and a change to it in Builder shows everywhere."}),el("p",{class:"hint",text:uses?"Used by "+uses+" now.":"Nothing in Shows is drawn with it yet."}),
+        el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm primary",id:"shThLkEdit",text:"Edit in Builder",onclick:()=>{ if(shLkEdit(id)) dlg.close(); }}),el("button",{type:"button",class:"btn sm",id:"shThLkCopy",text:"Copy as a theme",title:"A theme of its own, that no longer follows the look",onclick:()=>{ const src=cur, t=shLkToTheme(src); shEdit(()=>{ shDoc.themes.push(t); }); cur=t; paint(); shToast("Made the theme \u201c"+t.name+"\u201d.",{undo:true}); }})])])); return; }
       const nm=el("input",{type:"text",value:cur.name}); nm.oninput=()=>set("name",nm.value.slice(0,80)||"Theme");
       form.append(...[fld("Name"),nm,seg("Where the words sit","area",[["full","Full screen"],["lower","Lower third"],["upper","Upper third"]]),
         el("div",{class:"row2"},[fontRow("Font",cur.font,SH_FONTS,(v)=>set("font",v),{still:true}),sel("Weight","weight",[["300","Light"],["400","Regular"],["500","Medium"],["600","Semibold"],["700","Bold"],["800","Extra bold"],["900","Black"]])]),
@@ -24205,8 +24319,26 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
   let shScrAt="main";
   function shAddScreen(o){ const s=normScreen(Object.assign({kind:shHasDisplays()?"display":"obs",name:"Screen "+(shDoc.screens.length+1)},o),shDoc.screens.length); shEdit(()=>{ shDoc.screens.push(s); }); shScrAt=s.id; shRepubScreens(); return s; }
   const shIsStream=(s)=>s.id==="main"||s.kind==="obs"||s.kind==="sdi";
+  /* What a screen shows, as one choice: "air" the look on air in Builder; "l:<id>" another of Builder's looks, its own;
+     "song" slides full screen, each in its own theme; "t:<id>" in this theme; "off" no slides; "feed" (from before)
+     slides through the lower thirds only. */
+  const shRooms=()=>shDoc.screens.filter(s=>s.role!=="stage");
+  function shDesignOf(s){ const v=s.show.slides; return v==="off"||v==="feed"?v:v==="theme"||s.show.lower===false?(s.theme&&shTheme(s.theme)?"t:"+s.theme:"song"):s.look?"l:"+s.look:"air"; }
+  function shDesignSet(s,d){ const was=shDesignOf(s), own=was==="air"||was[0]==="l"; delete s.look;
+    if(d==="air"||d[0]==="l"){ s.show.lower=true; s.show.slides="auto"; if(d[0]==="l"&&s.id!=="main") s.look=d.slice(2); return; }
+    if(d==="off"||d==="feed"){ s.show.slides=d; return; }
+    s.show.slides="theme"; s.theme=d[0]==="t"?d.slice(2):""; if(own) s.show.lower=false; }
+  const SH_DESIGNS=[["air","The look on air in Builder"],["song","Slides full screen, each in its own theme"],["off","No slides"]];
+  function shDesignName(d){ const x=SH_DESIGNS.find(x=>x[0]===d); if(x) return x[1]; if(d==="feed") return "Slides through the lower thirds only"; const id=String(d||"").slice(2), t=d[0]==="t"?shTheme(id):shLookFind(id); return t&&!t.blank?t.name||"Look":""; }
+  const shDesignList=(s)=>SH_DESIGNS.concat(shDoc.themes.map(t=>["t:"+t.id,t.name]),s.id==="main"?[]:[].concat(...shLkGroups().map(g=>g[1].map(([v,n])=>["l:"+lookIdOf(v),n]))));
+  function shDesignMenu(s,cur,run){ const it=([d,n])=>({label:n,check:cur===d,run:()=>run(d,n)}); return SH_DESIGNS.map(it).concat([{label:"Slides full screen, in a theme",sub:shDoc.themes.length?shDoc.themes.map(t=>it(["t:"+t.id,t.name])):[{label:"No themes yet",disabled:true}]}],
+    s.id==="main"?[]:[{label:"A look of its own, from Builder",title:"Lower thirds, pictures, clocks: everything the look has, on this screen only",sub:shLkMenu(cur[0]==="l"?"look:"+cur.slice(2):"",(v)=>{ const id=lookIdOf(v); run("l:"+id,shDesignName("l:"+id)); })}]); }
+  function shDesignPick(s,done){ const cur=shDesignOf(s), n=el("select",{id:"shScrShow",title:"What this screen shows when a slide, a verse or a name goes up","aria-label":"What it shows"}), put=(to,v,t)=>{ const o=el("option",{value:v,text:t}); if(v===cur) o.selected=true; to.append(o); };
+    SH_DESIGNS.concat(cur==="feed"?[["feed",shDesignName("feed")]]:[]).forEach(([v,t])=>put(n,v,t)); if(shDoc.themes.length){ const g=el("optgroup",{label:"Slides full screen, in a theme"}); shDoc.themes.forEach(t=>put(g,"t:"+t.id,t.name)); n.append(g); }
+    if(cur[0]==="t"&&lookIdOf(cur.slice(2))) put(n,cur,shDesignName(cur)+", full screen"); if(s.id!=="main") shLkOpts(n,s.look?"look:"+s.look:"",(v)=>"l:"+lookIdOf(v)); if(cur[0]==="l"&&!shDesignName(cur)) put(n,cur,"A look that was deleted"); n.value=cur;
+    n.onchange=()=>done(n.value); return n; }
   // ready-made screen looks, worked out for the screens there are; then the saved ones
-  function shSlooks(){ const room=(s)=>s.role!=="stage", mk=(id,name,title,f)=>({id,name,title,ready:true,set:shDoc.screens.filter(room).reduce((m,s)=>{ m[s.id]=scrShowOf(normScreen(Object.assign({},s,{dark:false},f(s,shIsStream(s))))); return m; },{})});
+  function shSlooks(){ const room=(s)=>s.role!=="stage", mk=(id,name,title,f)=>({id,name,title,ready:true,set:shDoc.screens.filter(room).reduce((m,s)=>{ m[s.id]=scrShowOf(normScreen(Object.assign({},s,{dark:false,look:""},f(s,shIsStream(s))))); return m; },{})});
     const full={lower:false,slides:"theme",media:true,ann:true,props:true,msgs:true}, low={lower:true,slides:"auto",media:false,ann:true,props:true,msgs:true};
     return [mk("r:usual","Full screen in the room, lower third on the stream","The usual: the room reads it large, the stream sees the speaker",(s,m)=>({show:m?low:full})),
       mk("r:full","Full screen everywhere","The stream shows the slide too, instead of the lower third",()=>({show:full})),
@@ -24214,11 +24346,11 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
       mk("r:ann","Announcements only in the room","Songs and verses go to the stream only",(s,m)=>({show:m?low:Object.assign({},full,{slides:"off",media:false})})),
       mk("r:stream","Stream only","The room screens go black",(s,m)=>m?{show:low}:{dark:true})].concat(shDoc.slooks); }
   const shSlookFind=(id)=>shSlooks().find(l=>l.id===id)||null;
-  const shSlookOn=(l)=>{ const k=Object.keys(l.set).filter(id=>shDoc.screens.some(s=>s.id===id)); return k.length>0&&k.every(id=>{ const a=scrShowOf(shDoc.screens.find(s=>s.id===id)), b=l.set[id]; return a.dark===b.dark&&(a.dark||(a.theme===b.theme&&SCREEN_SHOWS.every(x=>a.show[x]===b.show[x])&&(b.mask==null||(a.mask||"")===b.mask))); }); };
+  const shSlookOn=(l)=>{ const k=Object.keys(l.set).filter(id=>shDoc.screens.some(s=>s.id===id)); return k.length>0&&k.every(id=>{ const a=scrShowOf(shDoc.screens.find(s=>s.id===id)), b=l.set[id]; return a.dark===b.dark&&(a.dark||(a.theme===b.theme&&(a.look||"")===(b.look||"")&&SCREEN_SHOWS.every(x=>a.show[x]===b.show[x])&&(b.mask==null||(a.mask||"")===b.mask))); }); };
   let shSlkWas=null;
   function shSlookBack(){ const w=shSlkWas; shSlkWas=null; if(w){ shSlookUse({set:w}); if(viewMode==="shows") shRenderRight(); } }
   function shSlookUse(l,quiet){ const mix=l.id&&!shSlooks().some(shSlookOn)?shSlookNow():null; if(mix) shSlkWas=mix; else if(!l.id) shSlkWas=null; if(mix&&!quiet) setTimeout(()=>shToast("Your own mix of what each screen shows was replaced.",{back:shSlookBack}),0);
-    shEdit(()=>{ shDoc.screens.forEach(s=>{ const o=l.set[s.id]; if(!o||s.role==="stage") return; s.show=Object.assign({},o.show); s.theme=o.theme; if(o.dark&&s.id!=="main") s.dark=true; else delete s.dark; if(o.mask!=null&&s.id!=="main") s.mask=(s.masks||[]).some(m=>m.id===o.mask)?o.mask:""; }); }); shRepubScreens(); }
+    shEdit(()=>{ shDoc.screens.forEach(s=>{ const o=l.set[s.id]; if(!o||s.role==="stage") return; s.show=Object.assign({},o.show); s.theme=o.theme; if(o.look&&s.id!=="main") s.look=o.look; else delete s.look; if(o.dark&&s.id!=="main") s.dark=true; else delete s.dark; if(o.mask!=null&&s.id!=="main") s.mask=(s.masks||[]).some(m=>m.id===o.mask)?o.mask:""; }); }); shRepubScreens(); }
   function shScreensDialog(){
     const looks=el("div",{class:"sh-sl"}), pics=el("div",{class:"sh-pics",role:"group","aria-label":"Screens"}), card=el("div"), io=el("div"); let had="";
     const paint=()=>{ if(!shDoc.screens.some(s=>s.id===shScrAt)) shScrAt="main";
@@ -24293,20 +24425,14 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
     } else dest.append(el("span",{text:"Not going anywhere yet. Set where it goes when it's ready; its look is kept."}));
     // what it shows
     const tg=(label,on,title,fn)=>{ const c=el("input",{type:"checkbox"}); c.checked=!!on; c.onchange=()=>fn(c.checked); return el("label",{title},[c,label]); };
-    const sl=el("select",{title:"How the Shows slide appears on this screen","aria-label":"Slides"});
-    SCREEN_SLIDES.forEach(([k,t])=>{ const o=el("option",{value:k,text:t}); if(s.show.slides===k) o.selected=true; sl.append(o); });
-    sl.onchange=()=>{ save(()=>{ s.show.slides=sl.value; }); repaint(); };
-    const th=el("select",{title:"The theme it draws slides in (or each presentation's own)","aria-label":"Theme"});
-    [["","Each presentation's theme"]].concat(shDoc.themes.map(t=>[t.id,t.name])).forEach(([v,t])=>{ const o=el("option",{value:v,text:t}); if(s.theme===v) o.selected=true; th.append(o); });
-    th.onchange=()=>save(()=>{ s.theme=th.value; });
-    const r2=el("div",{class:"sr2"},[el("span",{text:"Shows"}),
-      tg("Lower thirds",s.show.lower,"The looks you take from Builder",(v)=>save(()=>{ s.show.lower=v; })),
-      el("label",null,["Slides ",sl]),
+    const ds=shDesignOf(s), own=ds==="air"||ds[0]==="l", go=ds[0]==="l"&&shDesignName(ds)?["Edit in Builder","Change this look. It changes everywhere it is used",()=>{ if(shLkEdit(s.look)&&shScrDlg) shScrDlg.close(); }]:ds[0]==="t"&&!lookIdOf(s.theme)?["Edit the theme","Fonts, colors and pictures",()=>{ if(shScrDlg) shScrDlg.close(); shThemesDialog(s.theme); }]:null;
+    const r2a=el("div",{class:"sr2 dsg"},[el("span",{text:"Shows"}),shDesignPick(s,(v)=>{ save(()=>shDesignSet(s,v)); repaint(); const n=$("shScrShow"); if(n) n.focus({preventScroll:true}); }),go?el("button",{type:"button",class:"btn tiny",id:"shScrEdit",text:go[0],title:go[1],onclick:go[2]}):null]);
+    const r2=el("div",{class:"sr2"},[el("span",{text:"With it"}),
+      own?null:tg("Lower thirds",s.show.lower,"The look on air in Builder, as well",(v)=>save(()=>{ s.show.lower=v; })),
       tg("Backgrounds",s.show.media,"Slide backgrounds and media cues",(v)=>save(()=>{ s.show.media=v; })),
       tg("Announcements",s.show.ann,"Presentations that go to the Announcements layer",(v)=>save(()=>{ s.show.ann=v; })),
       tg("Props",s.show.props,"Logos, corner bugs and words that stay up",(v)=>save(()=>{ s.show.props=v; })),
-      tg("Messages",s.show.msgs,"Lines of words across the screen",(v)=>save(()=>{ s.show.msgs=v; })),
-      s.show.slides==="theme"?el("label",null,["Theme ",th]):null]);
+      tg("Messages",s.show.msgs,"Lines of words across the screen",(v)=>save(()=>{ s.show.msgs=v; }))]);
     const stage=s.role==="stage", set=(fn)=>{ save(fn); repaint(); shRenderRight(); };
     const role=main?null:el("div",{class:"sr2 who"},[el("span",{text:"For"}),el("div",{class:"seg",role:"group","aria-label":"Who it is for"},[["","The room","A projector, a side screen, the lobby"],["stage","The platform","Singers and speakers: the words now and next, the clock, a timer"]].map(([v,t,title])=>el("button",{type:"button",class:(s.role||"")===v?"on":"","aria-pressed":String((s.role||"")===v),"data-role":v||"room",text:t,title,onclick:()=>set(()=>{ if(v){ s.role=v; s.stage=normStage(s.stage); } else { delete s.role; delete s.stage; } })})))]);
     let r3=r2;
@@ -24320,7 +24446,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
       tg("Mirrored",!!s.mirror,"For a projector behind the screen",(v)=>save(()=>{ if(v) s.mirror=true; else delete s.mirror; }))]);
     const mk=(s.masks||[]).find(m=>m.id===s.mask), adj=(s.adj||[]).some(a=>Object.keys(a).length), more=main?null:el("div",{class:"sr2"},[el("span",{text:"Display"}),el("button",{type:"button",class:"btn tiny"+(adj?" on":""),id:"shScrAdj",text:"Corners and color\u2026",title:adj?"Changed from the usual. Straighten the picture, or match two projectors":"Straighten a projector that isn't square to the wall, or match the color of two",onclick:()=>shAdjDialog(s.id,repaint)}),
       el("button",{type:"button",class:"btn tiny"+(mk?" on":""),id:"shScrMask",text:mk?"Mask: "+mk.name:"Mask\u2026",title:"Hide part of this screen",onclick:()=>shMaskDialog(s.id,repaint)}),el("button",{type:"button",class:"btn tiny",id:"shScrOwn",text:"In a window",title:"See this screen in a window of its own on this computer",onclick:()=>shScrWindow(s.id)})]);
-    return el("div",{class:"sh-scrn"},[r1,dest,...(s.wide?wide:[]),shNdRow(s),role,r3,shape,more].filter(Boolean));
+    return el("div",{class:"sh-scrn"},[r1,dest,...(s.wide?wide:[]),shNdRow(s),role,stage?null:r2a,r3,shape,more].filter(Boolean));
   }
   function shIOList(repaint){
     const box=el("div",{class:"sh-io"});
@@ -24990,8 +25116,9 @@ const keep=setInterval(()=>{ pair(); paint(); },25000); shLk.paint=paint; paint(
 
   /* ---- SLIDES AS PICTURES: a presentation as PNG files, drawn just as a screen shows it (ltStill, on a hidden page) ---- */
   function shStillShow(p,arr,i,e,bg){ const out=shSlideOut(p,e), th=shThemesFor(p,out); return {v:1,seq:1,at:Date.now(),src:"shows",ppSig:null,ev:"slide",slide:out,bg:bg?medOut(bg)||bg:null,clear:"",tx:{type:"cut",dur:0,ease:"linear",dir:"left"},ann:null,props:[],msgs:[],timers:shTmOut(),screens:shDoc.screens,themes:th,ln:shLnOut({slide:out,themes:th},{p,arr,i})}; }
+  const shStillLk=(st)=>{ shLksPut(st); if(st.lks) st.lkc=Object.keys(st.lks).reduce((o,id)=>{ o[id]=Object.assign({},lookSrc(id)); return o; },{}); return st; };
   async function shStillGo(p,o,say){ const arr=p.id===shUI.pres?shOpenCtx().arr:"", all=showSeq(p,arr), l=all.filter(x=>!x.s.off), first=await shCaAsk({do:"pics",on:true,screen:o.screen||"main",size:o.size,name:p.name}); let bg=null, n=0, r=first; if(r.ok===false) throw new Error(r.error); if(!r.dir) return null;
-    try{ for(const e of l){ if(o.stop) break; if(e.s.bg&&e.s.bg.src) bg=e.s.bg; say(n+1,l.length); r=await shCaAsk({do:"pic",name:[e.g.name,e.s.label].filter((t,k,a)=>t&&a.indexOf(t)===k).join(" "),clear:!!o.clear,q:{show:shStillShow(p,arr,all.indexOf(e),e,o.clear?null:bg),clear:!!o.clear}}); if(r.ok===false) throw new Error(r.error); n++; } }finally{ shCaAsk({do:"pics",on:false}); } return {dir:first.dir,n,of:l.length}; }
+    try{ for(const e of l){ if(o.stop) break; if(e.s.bg&&e.s.bg.src) bg=e.s.bg; say(n+1,l.length); r=await shCaAsk({do:"pic",name:[e.g.name,e.s.label].filter((t,k,a)=>t&&a.indexOf(t)===k).join(" "),clear:!!o.clear,q:{show:shStillLk(shStillShow(p,arr,all.indexOf(e),e,o.clear?null:bg)),clear:!!o.clear}}); if(r.ok===false) throw new Error(r.error); n++; } }finally{ shCaAsk({do:"pics",on:false}); } return {dir:first.dir,n,of:l.length}; }
   function shStillDialog(p){ if(!shCaCan()){ shToast("Saving slides as pictures works in the app itself, not in a browser.",{warn:true}); return; } const was=shUI.still&&typeof shUI.still==="object"?shUI.still:{}, scr=shDoc.screens.filter(s=>s.kind!=="placeholder"&&s.role!=="stage"), o={screen:scr.some(s=>s.id===was.screen)?was.screen:(scr.find(s=>s.id!=="main")||scr[0]||{id:"main"}).id,size:was.size||"1080",clear:!!was.clear,stop:false};
     const pick=(id,l,v,fn,title)=>{ const s=el("select",{id,title,"aria-label":title}); l.forEach(([k,t])=>s.append(el("option",{value:k,text:t}))); s.value=v; s.onchange=()=>fn(s.value); return s; }, say=el("p",{class:"hint",id:"shStSay",role:"status",text:shN(showSeq(p,p.id===shUI.pres?shOpenCtx().arr:"").filter(x=>!x.s.off).length,"slide")+". Each one becomes a PNG file, in a new folder."});
     const c=el("input",{type:"checkbox",id:"shStClear"}); c.checked=o.clear; c.onchange=()=>{ o.clear=c.checked; }; let on=false;
@@ -25400,7 +25527,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
     // words brought in
     function importing(){ const c=shOpt("imp"), set=(k,v)=>{ shOptSet("imp",(x)=>{ x[k]=v; }); paint(); }, l=el("div",{class:"l"}), r=el("div",{class:"r"}), TXT="Verse 1\nAmazing grace, how sweet the sound,\nthat saved a wretch like me.\nI once was lost, but now am found,\nwas blind, but now I see.\n\nVerse 2\n\u2019Twas grace that taught my heart to fear,\nand grace my fears relieved.";
       l.append(cell("Lines on a slide",pick(SH_PER,c.per,"Longer stanzas are split into slides of this many lines",(v)=>set("per",+v))),cell("A new slide starts after",pick([[1,"An empty line"],[2,"Two empty lines"]],c.blank,"With two, a single empty line is only a gap",(v)=>set("blank",+v))),cell("Capitals",pick([["","As they are written"],["line","Each line starts with one"],["up","ALL CAPITALS"]],c.caps,"What the words become as they come in. A theme can show capitals without changing the words.",(v)=>set("caps",v))),
-        sw(c.end,"Take off commas and periods at the ends of lines","Question marks and exclamation marks stay",(v)=>set("end",v)),cell("Theme",pick([["","The usual one"]].concat(shDoc.themes.map(t=>[t.id,t.name])),shImpTheme(),"What new presentations are drawn with",(v)=>set("theme",v))),el("p",{class:"hint",text:"For lyrics you paste, song files, Word and text files, and songs from Planning Center. PowerPoint and ProPresenter files come as they were made."}));
+        sw(c.end,"Take off commas and periods at the ends of lines","Question marks and exclamation marks stay",(v)=>set("end",v)),cell("Theme",shLkOpts(pick([["","The usual one"]].concat(shDoc.themes.map(t=>[t.id,t.name])),shImpTheme(),"What new presentations are drawn with",(v)=>set("theme",v)),shImpTheme())),el("p",{class:"hint",text:"For lyrics you paste, song files, Word and text files, and songs from Planning Center. PowerPoint and ProPresenter files come as they were made."}));
       const g=shImpRead(TXT), pv=el("div",{class:"ipv"}); g.groups.forEach(x=>{ pv.append(el("div",{class:"pg"},[el("i",{style:"background:"+x.color}),el("span",{text:x.name})])); x.slides.forEach(s=>pv.append(el("div",{class:"ps",text:s.text}))); }); r.append(el("div",{class:"ce"},[fld("How it comes out")]),pv); box.append(el("div",{class:"l2"},[l,r])); }
     // which fonts the library uses, and whether they are here
     function fonts(){ if(!(FN.list&&FN.list.length)) fontsHere().then(l=>{ if(l.length&&cur==="fonts"&&box.isConnected) paint(); }); const l=shFontUse(), no=l.filter(f=>!fontHas(f.n)); if(!l.length){ box.append(el("div",{class:"sh-empty"},[el("b",{text:"No fonts yet"}),"They are listed here as soon as something in the library has one."])); return; }

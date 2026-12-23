@@ -3,7 +3,8 @@
 //
 // Checked here, with a store of media for each computer (as relay.js keeps it, by what is in the file):
 //   - what goes in: the presentations, their pictures, videos and sounds, themes, and the macros, props, messages and
-//     timers they use, and nothing else: no equipment, screens, looks or Planning Center;
+//     timers they use, and Builder's looks they are drawn with (shows_builder_looks_test), and
+//     nothing else: no equipment, screens or Planning Center;
 //   - the file is a plain zip that any program can open;
 //   - on a computer that has nothing of it: all of it, in one step that Undo takes back;
 //   - on one that has it already: nothing twice; one that was changed there is left alone, the other comes beside it;

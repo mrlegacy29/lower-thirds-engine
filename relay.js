@@ -768,16 +768,16 @@ function createNet(o) {
   }
   /* The files on this computer that the look or the show on air has as a picture or a video
      (mediaSrc, src), and no others. Not by a path among the words: a phone can type those. */
-  const named = new WeakMap();
+  const named = new WeakMap(), onAir = () => [o.program(), o.show()].concat(o.looks ? o.looks() : []);      // looks: Builder's, that a screen or a slide is drawn with
   function usesMedia(src) {
-    return [o.program(), o.show()].some((x) => { if (!x) return false; let s = named.get(x);
+    return onAir().some((x) => { if (!x) return false; let s = named.get(x);
       if (!s) { s = new Set(); JSON.stringify(x, (k, v) => { const m = typeof v === "string" && /^(mediaSrc|src)$/.test(k) && /^\/media\?src=([^&#]+)$/.exec(v); if (m) try { s.add(decodeURIComponent(m[1])); } catch (e) {} return v; }); named.set(x, s); }
       return s.has(src); });
   }
   const wins = new WeakMap();
-  function usesWin(id) { return [o.program(), o.show()].some((x) => { if (!x) return false; let s = wins.get(x); if (!s) { s = new Set(JSON.stringify(x, (k, v) => (k === "themes" && !x.slide && !x.ann ? null : v)).match(/input:win:[a-z0-9]{6,20}/g) || []); wins.set(x, s); } return s.has("input:win:" + id); }); }
+  function usesWin(id) { return onAir().some((x) => { if (!x) return false; let s = wins.get(x); if (!s) { s = new Set(JSON.stringify(x, (k, v) => (k === "themes" && !x.slide && !x.ann ? null : v)).match(/input:win:[a-z0-9]{6,20}/g) || []); wins.set(x, s); } return s.has("input:win:" + id); }); }
   const webs = new WeakMap();
-  function usesWeb(id) { return [o.program(), o.show()].some((x) => { if (!x) return false; let s = webs.get(x); if (!s) { s = new Set(JSON.stringify(x, (k, v) => (k === "themes" && !x.slide && !x.ann ? null : v)).match(/input:web:[a-z0-9]{4,40}/gi) || []); webs.set(x, s); } return s.has("input:web:" + id); }); }
+  function usesWeb(id) { return onAir().some((x) => { if (!x) return false; let s = webs.get(x); if (!s) { s = new Set(JSON.stringify(x, (k, v) => (k === "themes" && !x.slide && !x.ann ? null : v)).match(/input:web:[a-z0-9]{4,40}/gi) || []); webs.set(x, s); } return s.has("input:web:" + id); }); }
   /* ProPresenter, for a screen: each asks five times a second, as every output page does. The same
      question from several screens is asked once, and its answer is good for 150 ms. */
   const pps = new Map();
@@ -870,7 +870,7 @@ function createNet(o) {
       if (d.role === "screen") res.write("data: " + JSON.stringify({ type: "screen", screen: d.screen }) + "\n\n"); return; }       // it may have been given another one while it was away
     if (post && p === "/presence") return own(req, res, "/presence");
     if (get && p === "/pp") return askPP(u.query.target, res);
-    if (get && p === "/fetch") { const f = String(u.query.target || ""), l = (((o.program() || {}).data) || {}).sources; return Array.isArray(l) && l.some((x) => x && x.url === f) ? own(req, res) : json(res, 403, { ok: false, error: "forbidden" }); }
+    if (get && p === "/fetch") { const f = String(u.query.target || ""); return [o.program()].concat(o.looks ? o.looks() : []).some((c) => { const l = (((c || {}).data) || {}).sources; return Array.isArray(l) && l.some((x) => x && x.url === f); }) ? own(req, res) : json(res, 403, { ok: false, error: "forbidden" }); }
     if (get && p === "/media") return typeof u.query.src === "string" && usesMedia(u.query.src) ? own(req, res) : json(res, 403, { ok: false, error: "forbidden" });
     if (!post && /^\/bin\/[0-9a-f]{64}\.[a-z0-9]{2,5}$/.test(p)) return own(req, res);
     if (get && /^\/win\/[a-z0-9]{6,20}$/.test(p) && usesWin(p.slice(5))) { req.ltMay = () => usesWin(p.slice(5)); return own(req, res); }      // it waits for the next picture, and may be off air by then
@@ -1446,6 +1446,15 @@ function createServer(htmlFile, opts) {
      because a slide click must reach OBS at once and stay small: posting the whole look on
      every slide would send megabytes per click. Same gate and same SSE stream as /config. */
   let showState = null;
+  /* Builder's looks that a screen, a slide or a message is drawn with (lt.html, ONE SET OF DESIGNS): showState.lks names
+     them, {id: version}. Each comes once, in lkc, and is kept here for the outputs that connect later. */
+  const lookBag = new Map(), LOOKS_KEPT = 40;
+  function looksIn(st) { const c = st.lkc; delete st.lkc; if (c && typeof c === "object") Object.keys(c).forEach((id) => { const x = c[id]; if (x && x.cfg && typeof x.cfg === "object") { lookBag.delete(id); lookBag.set(id, { h: x.h, name: String(x.name || ""), cfg: x.cfg }); } });
+    const need = st.lks && typeof st.lks === "object" ? st.lks : {}; for (const id of [...lookBag.keys()]) { if (lookBag.size <= LOOKS_KEPT) break; if (!(id in need)) lookBag.delete(id); }
+    return Object.keys(need).filter((id) => (lookBag.get(id) || {}).h !== need[id]); }
+  const looksNow = () => Object.keys((showState && showState.lks) || {}).filter((id) => lookBag.has(id));
+  const looksUsed = () => looksNow().map((id) => lookBag.get(id).cfg);
+  const showFull = (st) => { const l = looksNow(); return l.length ? Object.assign({}, st, { lkc: l.reduce((o, id) => { o[id] = lookBag.get(id); return o; }, {}) }) : st; };
   const sseClients  = new Set();     // open /events connections (the outputs)
   const PACK_ROOT   = path.dirname(htmlFile);
   // The Media bin's files (see mediabin.js). Created lazily, on the first /bin request.
@@ -1453,7 +1462,7 @@ function createServer(htmlFile, opts) {
   // phones, tablets and Wi-Fi screens: a small server of its own on the network, off until asked for
   const remote = createNet({ file: opts.remoteFile || path.join(path.dirname(bin.dir), "remote.json"), page: path.join(PACK_ROOT, "overlays", "remote", "index.html"),
     host: opts.netHost || process.env.LT_NET_HOST || "", route: (req, res) => route(req, res), readHtml, buildId, port: () => { const a = server.address(); return (a && a.port) || 0; },
-    ping: opts.netPing, name: opts.linkName, program: () => programConfig, show: () => showState, usesNdi: (id) => usesNdi(id), consoles: () => [...sseClients].filter((c) => c._role === "console"),
+    ping: opts.netPing, name: opts.linkName, program: () => programConfig, show: () => showState, looks: looksUsed, usesNdi: (id) => usesNdi(id), consoles: () => [...sseClients].filter((c) => c._role === "console"),
     linked: (m, from, d) => linkPass(m, from, d), linkup: (n) => linkUp(n) });
   // computers in step: the ones let in here (remote) and the one this is joined to (link). Each message goes to all of them once
   const linkSeen = [];
@@ -1475,7 +1484,7 @@ function createServer(htmlFile, opts) {
   const ndi = createNdi({ node: opts.ndiPart, find: opts.ndiFind, view: opts.castView || opts.view, file: opts.ndiFile || path.join(path.dirname(bin.dir), "ndi.json"), port: () => { const a = server.address(); return (a && a.port) || 0; },
     say: (st) => { const t = "data: " + JSON.stringify({ type: "ndi", st }) + "\n\n"; for (const c of sseClients) if (c._role === "console") { try { c.write(t); } catch (e) {} } } });
   // what others send as NDI, as a live input (input:ndi:<its name>)
-  const ndis = new WeakMap(), usesNdi = (id) => [programConfig, showState].some((x) => { if (!x) return false; let s = ndis.get(x); if (!s) { s = new Set(JSON.stringify(x, (k, v) => (k === "themes" && !x.slide && !x.ann ? null : v)).match(/input:ndi:[A-Za-z0-9_-]{2,400}/g) || []); ndis.set(x, s); } return s.has("input:ndi:" + id); });
+  const ndis = new WeakMap(), usesNdi = (id) => [programConfig, showState].concat(looksUsed()).some((x) => { if (!x) return false; let s = ndis.get(x); if (!s) { s = new Set(JSON.stringify(x, (k, v) => (k === "themes" && !x.slide && !x.ann ? null : v)).match(/input:ndi:[A-Za-z0-9_-]{2,400}/g) || []); ndis.set(x, s); } return s.has("input:ndi:" + id); });
   const ndiIn = createNdiIn(Object.assign({ ndi, ffmpeg: findFfmpeg(opts.ffmpeg), air: usesNdi, say: (st) => { const t = "data: " + JSON.stringify({ type: "ndiin", st }) + "\n\n"; for (const c of sseClients) if (c._role === "console") { try { c.write(t); } catch (e) {} } } }, opts.ndiIn));
   const library = createLibrary({ dir: opts.libraryDir || path.join(path.dirname(bin.dir), "library"), now: opts.libraryNow, every: opts.libraryEvery });
   function castPart(req, res, it) {
@@ -1735,15 +1744,15 @@ function createServer(htmlFile, opts) {
       req.on("aborted", () => {});
       req.on("end", () => {
         if (tooBig) return;
-        let ok = true, detail = null;
+        let ok = true, detail = null, want = [];
         try {
           const st = JSON.parse(Buffer.concat(chunks).toString("utf8"));
           if (!st || typeof st !== "object" || Array.isArray(st)) throw new Error("not an object");
-          showState = st; broadcastShow(showState);
+          const all = Object.assign({}, st); want = looksIn(st); showState = st; broadcastShow(all);
         } catch (e) { ok = false; detail = String((e && e.message) || e); }
         cors(res, req);
         res.writeHead(ok ? 200 : 400, { "Content-Type": "application/json" });
-        res.end(JSON.stringify(ok ? { ok: true } : { ok: false, error: "bad json", detail }));
+        res.end(JSON.stringify(ok ? Object.assign({ ok: true }, want.length ? { want } : null) : { ok: false, error: "bad json", detail }));
       });
       return;
     }
@@ -1859,7 +1868,7 @@ function createServer(htmlFile, opts) {
       // app has updated itself since OBS loaded it) reloads itself at a quiet moment.
       res.write("data: " + JSON.stringify({ type: "hello", build: buildId() }) + "\n\n");
       if (programConfig) res.write("data: " + JSON.stringify({ type: "program", cfg: programConfig }) + "\n\n");
-      if (showState) res.write("data: " + JSON.stringify({ type: "show", state: showOut(showState) }) + "\n\n");
+      if (showState) res.write("data: " + JSON.stringify({ type: "show", state: showOut(showFull(showState)) }) + "\n\n");
       // Default to "output": an OBS Browser Source added before this change (or any
       // third-party consumer) has no role param, and it IS an output.
       // The role is a self-declared hint used only for the console's "is OBS attached?"

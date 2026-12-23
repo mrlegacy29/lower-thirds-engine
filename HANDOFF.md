@@ -477,6 +477,17 @@ very first setup, on Windows. They are done. Don't follow them.
   seconds, only while the tab is open, a layer says `{live: ...}`, or it moves along with the playlist). `shPlGo` moves along forward only.
   Linked words: `{live: item | next | left | left on time | left to end on time | gone}` (`LINKS`, `linkSay`, `ln.live`).
   Tests: `shows_plan_live_test`; `fake_planning.js` has a Live page now. Not tried on a real Planning Center account.
+- **1.75.0: one set of designs.** A Builder look is a theme in Shows, by the id `look:<preset id>`; nothing is copied.
+  `lookTheme(id)` makes the theme (one slide, brand colors filled in, remembered by the look's config object), `lookDrawn(layers, slide)`
+  says which layers a slide gets. `shTheme` and `stTheme` answer for both kinds, so every place that takes a theme takes a look.
+  **What the outputs get**: the state names the looks in use with a hash (`lks`), and carries a look (`lkc`) only when the relay hasn't got
+  it: the relay keeps 40 (`lookBag`), adds them for a page that connects later, and answers `want` when one is missing (after it was
+  restarted). A page uses only looks that `lks` names, so a deleted one is gone. `themes` in the state has `{id, lk:1}` for one.
+  **A screen's own look**: `screen.look`, never on `main`. `progOf`/`outCfg` give that page its config in place of Program's; `outNeeds` says
+  what it needs polled. `shDesignOf`/`shDesignSet` turn the settings into one choice (`air`, `song`, `off`, `feed`, `t:<id>`, `l:<id>`) and back;
+  the step `sd` uses the same words.
+  **Builder**: `#pvLook`; `pvLkHash` leaves out what the panel writes in by being opened (`dock`, `loop`, both off).
+  Tests: `shows_builder_looks_test`.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same

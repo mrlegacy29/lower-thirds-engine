@@ -937,7 +937,7 @@ Each one shows its own copy with its own looks and screens, so both need the sam
 ### Share as a file
 
 Right-click a presentation or a playlist, then **Share as a file…**. It makes one file (`.ltshow`) with the slides, pictures, videos,
-sounds and themes, and the macros, props, messages and timers they use. Bring it over on a USB stick or in any file sharing, and drop
+sounds and themes, the Builder looks they are drawn with, and the macros, props, messages and timers they use. Bring it over on a USB stick or in any file sharing, and drop
 it on the Shows page of the other computer (or **+**, **Import files…**). One **Undo** takes it out again.
 
 - What is there already isn't added twice. A presentation that was changed on that computer is left alone; the shared one comes beside it.
@@ -1093,6 +1093,26 @@ A layer of a slide or a prop can be **Shown only when** something is so. Pick th
 choose **+ A condition**: a timer (running, has run out), the video or the music (playing, nearly over), some words (say
 something, are empty), a slide being up, a camera. With more than one, choose whether all, any or none of them have to be so.
 In the editor the layer is always drawn, to work on; the screens follow the conditions.
+
+### One set of designs: Builder's looks in Shows, and back
+
+A look you made in Builder can be used anywhere in Shows. It stays one look: change it in Builder, press **Save**, and it
+changes everywhere it is used, on air too.
+
+- **On a song or a slide**: **Theme**, then **Looks from Builder**. At the top of that box, choose **The whole presentation**
+  or **This slide only**. They are also in the right-click menus, in the Bible window, on a message, and on the Presentation tab.
+- **On one screen**: **Screens**, click a screen, and choose what it **Shows**: the look on air, slides full screen, one of your
+  themes, or one of your Builder looks. The stream can have a lower third while the projector has a full-screen look and the
+  lobby a third one, from the same click. **With it** says what else goes there (backgrounds, props, messages, announcements).
+  The stream itself always shows the look you take.
+- **From a slide, a macro, a key or a MIDI pad**: the action **One screen** gives a single screen another design.
+- **From Shows to Builder**: right-click a slide, or a theme in the Themes window, and **Save as a Builder look**. It goes into
+  the folder **From Shows**. A look can also be **copied as a theme**, to change it without touching the first one.
+- **In Builder**, the name beside **Preview** says which look you are changing. **Changed** and **Save** appear when it differs
+  from the saved one. Click the name to save it as a new one, undo the last save, or show it on a screen.
+- A song's lines aren't drawn on a layer made for Bible verses when the look has another one for words. A layer that is for one
+  group only (**Shows on**) appears on that group only.
+- Deleting a look says first where it is used. Those screens go back to the look on air.
 
 ### Themes with a title, a Scripture and a lower third slide
 
