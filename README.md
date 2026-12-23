@@ -1290,15 +1290,36 @@ Right-click a slide, then **Lighting cue**. The first time, pick your console an
 in the console. Then type the cue's number and press Enter. The number is shown on the slide, and the console goes to that cue as
 the slide goes up.
 
-- **Which consoles**: ETC Eos, Ion, Element, Gio and Nomad, ETC ColorSource, grandMA2 and grandMA3, ChamSys MagicQ and QuickQ,
-  Obsidian ONYX, Hog 4, Avolites Titan and Lightkey, over the network. Any other that knows MIDI Show Control (Vista, older ETC
-  and Strand) or OSC (LightShark, QLC+) works too.
+- **Which consoles**: every one. The list has a ready setup for the common ones (the table below), and **Any other console or
+  program** for the rest.
 - **The next one**: on a later slide, the next number is in the menu, one click. **Go: the next cue** just presses Go.
 - **Something else**: stop, release, run a macro, set a level, or a command of your own, as far as that console knows them.
 - **Several slides**: select them, right-click, **Lighting cue**. A switch gives each slide the cue after the last one.
 - **Try it** sends it now. Right-click the slide again to change it, send it or take it off.
 - The same menu is in macros and in the calendar. Cues with a name (**Remote**, **Equipment**) are for buttons, pedals and keys.
 - Only one computer should control the equipment: the switch is in the Equipment window.
+
+#### Every console, and the ones with a ready setup
+
+| Kind | Ready to use |
+| --- | --- |
+| Consoles | ETC Eos, Ion, Element, Gio, Nomad, ColorSource, Cobalt, Congo and SmartFade; grandMA2, grandMA3 and dot2; ChamSys MagicQ and QuickQ; Obsidian ONYX and Elation M-PC; Hog 4; Avolites Titan; Strand and Vari-Lite NEO; Zero 88 FLX; Vista; Compulite Vibe; LightShark; Leprecon LP-1600; Chauvet Obey and small desks like it |
+| Programs on a computer | Lightkey; QLC+; ShowXpress, SweetLight and QuickDMX; ENTTEC ELM; MADRIX 5; Resolume; Pangolin BEYOND; and every program that learns MIDI: Daslight, Sunlite, SoundSwitch, Luminair, Lightjams, DMXIS |
+| Buildings and architecture | ETC Paradigm and Echo; Pharos; CueServer; Philips Hue |
+
+The window says for each what to turn on in the console, and only offers what that console can do.
+
+**Any other console or program** is told whatever its manual says it wants to hear. Choose how it is told, then write down one
+line for each thing it can do (go to a cue, Go, Back, Stop, Carry on, Release, a level) and leave out what it can't:
+
+- **How**: OSC over UDP or TCP, plain text over TCP (Telnet) or UDP, a web address (GET, POST or PUT, with headers), a WebSocket,
+  MIDI notes, controls and programs, MIDI Show Control, and MIDI Show Control over the network.
+- `{cue}`, `{list}`, `{level}` and `{fade}` are filled in. `{cue-1}` is for a console that counts from 0.
+- Two lines are sent one after the other: a press and a release.
+- A console that wants a sign-in first gets it as the line opens. `{pw}` is the password, which stays on this computer.
+- **Try it** sends one now. The app can say that it was sent; whether the lights moved, only the room can say.
+
+A console that takes nothing but DMX: **Another one, by DMX** sends it channels over Art-Net or sACN, and it uses them as buttons.
 
 ### A lighting console that runs the slides
 

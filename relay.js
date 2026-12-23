@@ -1121,6 +1121,8 @@ function createAtem(o) {
    console (lt.html, shGear) knows what each one understands and makes the message; a browser can't
    speak UDP or plain TCP, and can't keep lights lit, so that is done here, to the address typed there:
      POST /gear {do:"udp",host,port,data:[base64,...]}        each sent, a moment apart
+     POST /gear {do:"tcp",hold:true,hi:[base64,...],...}      over a line that stays open; hi: said once, as it opens
+     POST /gear {do:"ws",host,port,path,data:[...],hi}        the same over a WebSocket
                 {do:"tcp",host,port,data,hello,answer}        hello: it speaks first; answer: wait for a line back; gap: ms between two
                 {do:"pj",host,port,data,pw}                   a projector (PJLink), which may want a password
                 {do:"http",url,method,body}
@@ -1233,9 +1235,34 @@ function createGear(o) {
     let held = false; const go = () => { if (over || held) return; let a; try { a = talk(got); } catch (e) { return end(e); } if (a === true) return end(); if (!a) return; got = Buffer.alloc(0); const put = () => { held = false; if (!over) s.write(a.data || a, () => go()); }; if (a.after) { held = true; setTimeout(put, a.after); } else put(); };
     s.setNoDelay(true); s.on("connect", go); s.on("data", (d) => { got = Buffer.concat([got, d]).subarray(-8192); go(); }); s.on("error", end); s.on("close", () => end(say("It hung up."))); }); }
   const line = (b) => /[\r\n]/.test(b.toString("latin1"));
+  /* ---- a line that stays open: a program that wants a greeting first, or that only listens while it is connected ----
+     One for each place (and greeting), opened by the first thing sent, closed after ten quiet minutes. It is opened
+     again by itself when it was closed at the other end. */
+  const kept = new Map(), IDLE = o.idle || 600000;
+  function keep(key, open) { const was = kept.get(key); if (was) return was.up.then((c) => ({ c, old: true })); if (kept.size >= 24) return Promise.reject(say("That is too many places at once."));
+    const c = { over: false, end() { if (c.over) return; c.over = true; clearTimeout(c.t); if (kept.get(key) === c) kept.delete(key); if (c.shut) c.shut(); }, rest() { clearTimeout(c.t); c.t = setTimeout(() => c.end(), IDLE); c.t.unref(); } };
+    kept.set(key, c); c.up = open(c).then((put) => { c.put = put; c.rest(); return c; }, (e) => { c.end(); throw e; }); return c.up.then(() => ({ c, old: false })); }
+  function along(key, open, data, gap) { const go = (again) => keep(key, open).then(({ c, old }) => data.reduce((p, b, i) => p.then(() => (i ? later(gap || 60) : null)).then(() => c.put(b)), Promise.resolve()).then(() => { c.rest(); return "Sent"; }, (e) => { c.end(); if (old && !again) return go(true); throw e; })); return go(false); }
+  const tcpLine = (host, port, hi) => (c) => new Promise((ok, no) => { let up = false; const s = net.connect({ host, port }), t = setTimeout(() => fail(say("It didn't answer. Is it on, and is the address right?")), WAIT); const fail = (e) => { clearTimeout(t); s.destroy(); c.end(); if (!up) { up = true; no(e); } };
+    c.shut = () => s.destroy(); s.setNoDelay(true); s.setKeepAlive(true, 15000); s.on("data", () => {}); s.on("error", fail); s.on("close", () => fail(say("It hung up.")));
+    s.on("connect", () => { clearTimeout(t); hi.reduce((p, b) => p.then(() => { s.write(b); return later(250); }), Promise.resolve()).then(() => { if (up) return; up = true; ok((b) => new Promise((y, n) => (c.over ? n(say("It hung up.")) : s.write(b, (e) => (e ? n(e) : y()))))); }); }); });
+  // WebSocket, as RFC 6455 has it: words only, one frame each
+  function wsFrame(op, b) { const n = b.length, h = n < 126 ? Buffer.from([128 | op, 128 | n]) : n < 65536 ? Buffer.from([128 | op, 254, n >> 8, n & 255]) : null; if (!h) throw say("That is too much to send."); const m = cr.randomBytes(4), d = Buffer.from(b); for (let i = 0; i < n; i++) d[i] ^= m[i & 3]; return Buffer.concat([h, m, d]); }
+  const wsLine = (host, port, path, hi) => (c) => new Promise((ok, no) => { let up = false, sock = null, buf = Buffer.alloc(0); const key = cr.randomBytes(16).toString("base64"), tls = port === 443, fail = (e) => { c.end(); if (!up) { up = true; no(e); } };
+    const r = (tls ? require("https") : http).request({ host, port, path, headers: { Connection: "Upgrade", Upgrade: "websocket", "Sec-WebSocket-Key": key, "Sec-WebSocket-Version": "13", "User-Agent": "LowerThirdsEngine" }, timeout: WAIT, ...(tls && near(host) ? { rejectUnauthorized: false } : {}) });
+    c.shut = () => { if (sock) { try { sock.write(wsFrame(8, Buffer.alloc(0))); } catch (e) {} sock.end(); setTimeout(() => sock.destroy(), 200).unref(); } else r.destroy(); }; r.on("timeout", () => fail(say("It didn't answer. Is it on, and is the address right?"))); r.on("error", fail);
+    r.on("response", (a) => { a.resume(); fail(say("It answered " + a.statusCode + ": that isn't where it listens.")); });
+    r.on("upgrade", (a, s, head) => { sock = s; if (a.headers["sec-websocket-accept"] !== cr.createHash("sha1").update(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64")) return fail(say("What answered isn't a WebSocket."));
+      s.setTimeout(0); s.setNoDelay(true); s.on("error", fail); s.on("close", () => fail(say("It hung up.")));
+      const read = (d) => { buf = Buffer.concat([buf, d]); for (;;) { if (buf.length < 2) return; let n = buf[1] & 127, at = 2; if (n === 126) { if (buf.length < 4) return; n = buf.readUInt16BE(2); at = 4; } else if (n === 127) { if (buf.length < 10) return; n = Number(buf.readBigUInt64BE(2)); at = 10; } if (n > 4194304) return fail(say("It said too much.")); if (buf.length < at + n) return; const op = buf[0] & 15, b = buf.subarray(at, at + n); buf = buf.subarray(at + n); if (op === 8) return fail(say("It hung up.")); if (op === 9) try { s.write(wsFrame(10, b.subarray(0, 125))); } catch (e) {} } }; s.on("data", read); if (head && head.length) read(head);
+      const put = (b) => new Promise((y, n) => (c.over ? n(say("It hung up.")) : s.write(wsFrame(1, b), (e) => (e ? n(e) : y())))); hi.reduce((p, b) => p.then(() => put(b)).then(() => later(150)), Promise.resolve()).then(() => { if (up) return; up = true; ok(put); }, fail); }); r.end(); });
+  // an address of a network of one's own: what is there makes its own certificate, if it has one at all
+  const near = (h) => /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(String(h || "")) && net.isIPv4(String(h));
+  // headers a person typed: names and words only, and never the ones that say where it goes and how long it is
+  const heads = (l) => (Array.isArray(l) ? l : []).slice(0, 20).reduce((m, x) => { const k = String((x && x[0]) || "").trim(), v = String((x && x[1]) || "").replace(/[^\x20-\x7e]/g, "").trim(); if (/^[A-Za-z0-9-]{1,60}$/.test(k) && v && v.length <= 2000 && !/^(host|content-length|transfer-encoding|connection|upgrade|expect|trailer|te)$/i.test(k)) m[k] = v; return m; }, {});
   function web(q) { return new Promise((ok, no) => { let u; try { u = new url.URL(q.url); } catch (e) { return no(say("That isn't a web address.")); } if (!/^https?:$/.test(u.protocol) || u.username || u.password) return no(say("That isn't a web address."));
-    const m = /^(GET|POST|PUT)$/.test(q.method) ? q.method : "GET", body = m === "GET" ? "" : String(q.body || ""), h = { "User-Agent": "LowerThirdsEngine" }; if (m !== "GET") { h["Content-Length"] = Buffer.byteLength(body); h["Content-Type"] = /^\s*[[{]/.test(body) ? "application/json" : /^[^\s=&]+=/.test(body) ? "application/x-www-form-urlencoded" : "text/plain; charset=utf-8"; }
-    const r = (u.protocol === "https:" ? require("https") : http).request(u, { method: m, headers: h, timeout: WAIT }, (a) => { const code = a.statusCode || 0; let n = 0, t = ""; a.on("data", (d) => { n += d.length; if (n < 2000) t += d; }); const end = () => { clearTimeout(all); if (code >= 200 && code < 400) ok(plain(Buffer.from(t, "utf8")) || "Done"); else no(say("It answered " + code + (code === 401 || code === 403 ? ": it wants a sign-in." : code === 404 ? ": it has no such address." : "."))); }; a.on("end", end); a.on("error", end); });
+    const own = heads(q.headers), has = (k) => Object.keys(own).some((x) => x.toLowerCase() === k); const m = /^(GET|POST|PUT)$/.test(q.method) ? q.method : "GET", body = m === "GET" ? "" : String(q.body || ""), h = Object.assign({ "User-Agent": "LowerThirdsEngine" }, own); if (m !== "GET") { h["Content-Length"] = Buffer.byteLength(body); if (!has("content-type")) h["Content-Type"] = /^\s*[[{]/.test(body) ? "application/json" : /^[^\s=&]+=/.test(body) ? "application/x-www-form-urlencoded" : "text/plain; charset=utf-8"; }
+    const r = (u.protocol === "https:" ? require("https") : http).request(u, { method: m, headers: h, timeout: WAIT, ...(u.protocol === "https:" && near(u.hostname) ? { rejectUnauthorized: false } : {}) }, (a) => { const code = a.statusCode || 0; let n = 0, t = ""; a.on("data", (d) => { n += d.length; if (n < 2000) t += d; }); const end = () => { clearTimeout(all); if (code >= 200 && code < 400) ok(plain(Buffer.from(t, "utf8")) || "Done"); else no(say("It answered " + code + (code === 401 || code === 403 ? ": it wants a sign-in." : code === 404 ? ": it has no such address." : "."))); }; a.on("end", end); a.on("error", end); });
     const all = setTimeout(() => r.destroy(say("It didn't answer.")), WAIT + 500); r.on("timeout", () => r.destroy(say("It didn't answer."))); r.on("error", (e) => { clearTimeout(all); no(e); }); r.end(body); }); }
   /* ---- lights ---- */
   const at = (u, now) => { const f = u.from && now < u.t0 + u.ms ? Math.max(0, (now - u.t0) / u.ms) : 1; if (f >= 1) { u.from = null; return u.to; } const d = Buffer.alloc(512); for (let i = 0; i < 512; i++) d[i] = Math.round(u.from[i] + (u.to[i] - u.from[i]) * f); return d; };
@@ -1272,9 +1299,12 @@ function createGear(o) {
         tEar = setInterval(() => { if (ear === e && e.last && Date.now() - e.at > SILENT) { e.last = null; e.who = ""; earTell({}); } }, 500); tEar.unref(); s.unref(); ok(""); }); }); }
   function run(q) {
     if (q.do === "listen") return listen(q).then(() => earSay()); if (q.do === "listenoff") { deaf(); return Promise.resolve(earSay()); } if (q.do === "listened") return Promise.resolve(earSay());
-    if (q.do === "dmx") return dmx(q); if (q.do === "dmxoff") return dark(q.k); if (q.do === "http") return (Array.isArray(q.next) ? q.next : []).slice(0, 4).reduce((p, u) => p.then(() => web({ url: String(u), method: "GET" })), web(q));
+    if (q.do === "dmx") return dmx(q); if (q.do === "dmxoff") return dark(q.k); if (q.do === "http") return (Array.isArray(q.next) ? q.next : []).slice(0, 4).reduce((p, u) => p.then(() => web(u && typeof u === "object" ? u : { url: String(u), method: "GET" })), web(q));
     const host = gearHost(q.host), port = gearPort(q.port); if (!host) throw say("It has no address yet."); if (!port) throw say("It has no port yet.");
     const data = (Array.isArray(q.data) ? q.data : [q.data]).slice(0, 8).map((d) => Buffer.from(String(d || ""), "base64")).filter((b) => b.length); if (!data.length) throw say("There is nothing to send.");
+    const hi = (Array.isArray(q.hi) ? q.hi : []).slice(0, 4).map((d) => Buffer.from(String(d || ""), "base64")).filter((b) => b.length), hold = () => cr.createHash("sha1").update([host, port, q.path || "", ...hi].join("|")).digest("hex");
+    if (q.do === "ws") { const path = String(q.path || "/"); if (!/^\/[\x21-\x7e]*$/.test(path)) throw say("That isn't an address."); return along("ws " + hold(), wsLine(host, port, path, hi), data, Number(q.gap)); }
+    if (q.do === "tcp" && q.hold) return along("tcp " + hold(), tcpLine(host, port, hi), data, Math.min(2000, Number(q.gap) || 0));
     if (q.do === "udp") return data.reduce((p, b, i) => p.then(() => (i ? later(40) : null)).then(() => put(b, port, host)), Promise.resolve()).then(() => "Sent");
     if (q.do === "tcp") { let i = q.hello ? -1 : 0; return tcp(host, port, (got) => { if (i < 0) { if (!line(got)) return null; i = 0; } else if (i > 0 && q.answer && !line(got)) return null; if (i > 0 && q.answer && /^\s*(1\d\d |ERR)/i.test(got.toString("latin1"))) throw say("It said: " + plain(got)); if (i >= data.length) return true; const d = data[i++]; return i > 1 && q.gap ? { after: Math.min(2000, Number(q.gap) || 0), data: d } : d; }); }
     if (q.do === "pj") { let sent = false; return tcp(host, port, (got) => { if (!line(got)) return null; const t = got.toString("latin1"); if (sent) { if (/ERRA/i.test(t)) throw say("The password isn't right."); const e = /=ERR(\d)/i.exec(t); if (e) throw say({ 1: "It can't do that.", 2: "It has no such input.", 3: "It can't do that now: it may still be warming up or cooling down.", 4: "It says something is wrong with it." }[e[1]] || "It said no."); return true; }
@@ -1290,7 +1320,7 @@ function createGear(o) {
       Promise.resolve().then(() => run(q)).then((text) => json(200, text && typeof text === "object" ? { ok: true, desk: text } : { ok: true, text: text || "" }), (e) => json(200, { ok: false, error: words(e) })); });
     return true;
   }
-  return { handle, run, close() { shut = true; deaf(); clearTimeout(tick); lit.clear(); if (sock) { try { sock.close(); } catch (e) {} sock = null; } } };
+  return { handle, run, close() { shut = true; deaf(); clearTimeout(tick); lit.clear(); [...kept.values()].forEach((c) => c.end()); if (sock) { try { sock.close(); } catch (e) {} sock = null; } } };
 }
 
 /* WINDOWS OF OTHER PROGRAMS as a live input, "input:win:<id>": a call in Zoom, Teams or FaceTime,
@@ -1478,7 +1508,7 @@ function createServer(htmlFile, opts) {
   const planning = createPlanning({ file: opts.planningFile || path.join(path.dirname(bin.dir), "planning.json"), url: opts.planningUrl, second: opts.planningSecond });
   const wins = createWins({ file: opts.winsFile || path.join(path.dirname(bin.dir), "windows.json"), desk: opts.desk, port: () => { const a = server.address(); return (a && a.port) || 0; }, consoles: () => [...sseClients].filter((c) => c._role === "console"),
     look: opts.winLook, idle: opts.winIdle, hold: opts.winHold, first: opts.winFirst, dead: opts.winDead, still: opts.winStill });
-  const gear = createGear({ ports: opts.gearPorts, wait: opts.gearWait, silent: opts.gearSilent, earHost: opts.gearEar, host: () => remote.host() });
+  const gear = createGear({ ports: opts.gearPorts, wait: opts.gearWait, silent: opts.gearSilent, idle: opts.gearIdle, earHost: opts.gearEar, host: () => remote.host() });
   const atem = createAtem({ file: opts.atemFile || path.join(path.dirname(bin.dir), "atem.json"), port: opts.atemPort, silent: opts.atemSilent, again: opts.atemAgain, first: opts.atemFirst, host: () => remote.host(), consoles: () => [...sseClients].filter((c) => c._role === "console") });
   // recording to a file and sending live (cast.js). The hidden window that draws the screen is the app's own (capture.js, here as opts.view)
   const cast = createCast({ ffmpeg: findFfmpeg(opts.ffmpeg), file: opts.castFile || path.join(path.dirname(bin.dir), "cast.json"), view: opts.castView || opts.view, dir: opts.castDir, port: () => { const a = server.address(); return (a && a.port) || 0; },

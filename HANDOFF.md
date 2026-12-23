@@ -500,6 +500,15 @@ very first setup, on Windows. They are done. Don't follow them.
   program may hold the card.
   **The ATEM's key** (`do: "lay"`): CDsF, CDsC, CDsG, on a downstream key that isn't on air. Only against the stand-in so far.
   Tests: `shows_outputs_test`. Two cards at once, and keying over a card's input, have not been tried on real cards.
+- **1.77.0: every lighting console.** `DESKS` has makes that are only texts (`t`, one for each word: cue, go, back, stop, res, off, mac, lev),
+  filled in by `deskFill` and sent by `deskTpl`; the comment above `DESKS` says what each field is. A new console is one more line there.
+  `any` is the same with the user's own texts, in `g.x` (`normDeskX` keeps it; a make this version doesn't know keeps its `x` too).
+  `deskM(g)` is what a console really is: use it, `deskBy(g)`, `deskHas(g, w)`, not `DESKS[g.p]`, wherever `any` can come.
+  A cue can have a name (`c.s`, for makes with `nm`) and seconds (`c.f`). A MIDI cue can be several messages (`q.then`).
+  `relay.js`: `do:"ws"`, and `do:"tcp", hold:true` with `hi` (said once as the line opens): lines that stay open, one for each place and
+  greeting, ten quiet minutes, opened again by themselves. `http` takes `headers` and a body in `next` too. A certificate made by the
+  thing itself is taken only on the network of one's own (`near`).
+  Tests: `shows_consoles_test`. Every setup follows the maker's manual or source; none has been tried on the real console yet.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
   `shows_timeline_test` each raced a clock. Both have more room now. So did the hover check in
   `media_bin_test`, on a busy computer. A failure there that passed on the same
