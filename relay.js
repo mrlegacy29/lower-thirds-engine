@@ -1163,17 +1163,17 @@ function oscRead(b, out, deep) {
    so a copy is how the library was before the changes that came after it. Kept are all copies of two days, then one
    a day for a month, then one a month for a year, and those kept by hand. They are plain files (JSON, gzip) in "Earlier copies". */
 const zlib = require("zlib");
+// a file is never half written: the new one takes the old one's place when it is whole (a virus scanner can hold a new file for a moment on Windows)
+async function putWhole(f, data) { const fsp = fs.promises, t = f + ".new"; await fsp.mkdir(path.dirname(f), { recursive: true }); const h = await fsp.open(t, "w"); try { await h.writeFile(data); await h.sync(); } finally { await h.close(); }
+  for (let i = 0; ; i++) { try { return await fsp.rename(t, f); } catch (e) { if (i > 8 || !/EPERM|EACCES|EBUSY/.test(e.code || "")) throw e; await new Promise((r) => setTimeout(r, 60)); } } }
 function createLibrary(o) {
-  const F = path.join(o.dir, "library.json"), C = path.join(o.dir, "Earlier copies"), now = o.now || Date.now, every = o.every || 18e5, fsp = fs.promises, DAY = 864e5;
+  const F = path.join(o.dir, "library.json"), C = path.join(o.dir, "Earlier copies"), now = o.now || Date.now, every = o.every || 18e5, fsp = fs.promises, DAY = 864e5, put = putWhole;
   const head = (t) => { const m = /^\{"n":(\d+),"at":(\d+),"p":(\d+),"l":(\d+),"doc":/.exec(t.slice(0, 120)); return m ? { n: +m[1], at: +m[2], p: +m[3], l: +m[4], len: m[0].length } : null; };
   const whole = (t) => { if (!t || !head(t)) return false; try { const d = JSON.parse(t).doc; return !!d && typeof d === "object" && !Array.isArray(d); } catch (e) { return false; } };
   const nameOf = (h, why) => [h.at, h.p, h.l].join("-") + (why ? "-" + why : "") + ".json.gz", parse = (f) => { const m = /^(\d{12,14})-(\d+)-(\d+)(?:-([a-z]{2,12}))?\.json\.gz$/.exec(f); return m ? { id: f, at: +m[1], p: +m[2], l: +m[3], why: m[4] || "" } : null; };
   let q = Promise.resolve(); const one = (f) => { const p = q.then(f); q = p.catch(() => {}); return p; };
   const read = () => fsp.readFile(F, "utf8").catch(() => "");
   const top = async () => { let h = null; try { h = await fsp.open(F, "r"); const b = Buffer.alloc(120), k = await h.read(b, 0, 120, 0); return head(b.toString("latin1", 0, k.bytesRead)); } catch (e) { return null; } finally { if (h) await h.close().catch(() => {}); } };
-  // (a virus scanner can hold a new file for a moment on Windows)
-  async function put(f, data) { const t = f + ".new"; await fsp.mkdir(path.dirname(f), { recursive: true }); const h = await fsp.open(t, "w"); try { await h.writeFile(data); await h.sync(); } finally { await h.close(); }
-    for (let i = 0; ; i++) { try { return await fsp.rename(t, f); } catch (e) { if (i > 8 || !/EPERM|EACCES|EBUSY/.test(e.code || "")) throw e; await new Promise((r) => setTimeout(r, 60)); } } }
   const list = async () => (await fsp.readdir(C).catch(() => [])).map(parse).filter(Boolean).sort((a, b) => b.at - a.at);
   async function thin() {
     const l = await list(), t = now(), seen = new Set(), day = (at) => { const d = new Date(at); return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); }, month = (at) => { const d = new Date(at); return d.getFullYear() + "-" + d.getMonth(); };
@@ -1216,6 +1216,45 @@ function createLibrary(o) {
     return true;
   }
   return { handle, save: (h, d, w) => one(() => save(h, d, w)), list: () => one(list), idle: () => q };
+}
+/* BUILDER'S DESIGNS, KEPT BY THEMSELVES. What stands on Preview is one design that is written over with every change, and
+   Undo ends with the window. So the app hands a design in now and then as it is made, always before something takes its
+   place, when it goes on air, and when a saved look is deleted or saved over (POST /designs, with ?why=). Each is a plain
+   file (JSON, gzip) in "designs" beside the library, once: the same design handed in again only gets the newer time. All
+   of two weeks are kept, then one a day for four months, then one a month for a year; and never more than fit in `room`. */
+function createDesigns(o) {
+  const C = o.dir, now = o.now || Date.now, MAX = o.max || 500, ROOM = o.room || 5e8, BIG = 64e6, fsp = fs.promises, DAY = 864e5, cr = require("crypto"), heads = new Map();
+  const nameOf = (x) => [x.at, x.n, x.h].join("-") + (x.why ? "-" + x.why : "") + ".json.gz", parse = (f) => { const m = /^(\d{12,14})-(\d{1,4})-([0-9a-f]{12})(?:-([a-z]{2,12}))?\.json\.gz$/.exec(f); return m ? { id: f, at: +m[1], n: +m[2], h: m[3], why: m[4] || "" } : null; };
+  let q = Promise.resolve(); const one = (f) => { const p = q.then(f); q = p.catch(() => {}); return p; };
+  const files = async () => (await fsp.readdir(C).catch(() => [])).map(parse).filter(Boolean).sort((a, b) => b.at - a.at), unzip = (b, x) => new Promise((res, rej) => zlib.gunzip(b, Object.assign({ maxOutputLength: 256e6 }, x), (e, t) => (e ? rej(e) : res(t.toString("utf8")))));
+  // what it is called and the names of its layers stand first in the file: the list reads only that much
+  async function head(x) { if (heads.has(x.h)) return heads.get(x.h); let h = null, r = { look: "", names: [] }; try { h = await fsp.open(path.join(C, x.id), "r"); const b = Buffer.alloc(8192), k = await h.read(b, 0, 8192, 0), t = await unzip(b.subarray(0, k.bytesRead), { finishFlush: zlib.constants.Z_SYNC_FLUSH }), i = t.indexOf(',"cfg":'); if (i > 0) { const j = JSON.parse(t.slice(0, i) + "}"); r = { look: String(j.look || ""), names: (Array.isArray(j.names) ? j.names : []).map(String) }; } } catch (e) {} finally { if (h) await h.close().catch(() => {}); } heads.set(x.h, r); return r; }
+  async function thin() {
+    const l = await files(), t = now(), seen = new Set(), key = (at, m) => { const d = new Date(at); return d.getFullYear() + "-" + d.getMonth() + (m ? "" : "-" + d.getDate()); }; let n = 0, by = 0;
+    for (const x of l) { const age = t - x.at, k = age < 14 * DAY ? "" : age < 120 * DAY ? "d" + key(x.at) : age < 366 * DAY ? "m" + key(x.at, true) : "-"; let size = 0; try { size = (await fsp.stat(path.join(C, x.id))).size; } catch (e) {}
+      if (k !== "-" && !(k && seen.has(k)) && n < MAX && (!n || by + size <= ROOM)) { if (k) seen.add(k); n++; by += size; continue; } await fsp.unlink(path.join(C, x.id)).catch(() => {}); }
+  }
+  async function save(t, why, look) {
+    let c = null; try { c = JSON.parse(t); } catch (e) {} const el = c && Array.isArray(c.elements) ? c.elements.filter((e) => e && typeof e === "object") : []; if (!el.length) return { ok: false, error: "That isn\u2019t a design." };
+    const x = { at: now(), n: Math.min(el.length, 9999), h: cr.createHash("sha1").update(t).digest("hex").slice(0, 12), why }, l = await files(), was = l.find((y) => y.h === x.h); if (l[0] && l[0].at >= x.at && l[0] !== was) x.at = l[0].at + 1; x.id = nameOf(x);
+    if (was) { if (!why) x.id = nameOf(Object.assign(x, { why: was.why })); if (x.id !== was.id) await fsp.rename(path.join(C, was.id), path.join(C, x.id)); return { ok: true, id: x.id, again: true }; }
+    const cut = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n), text = '{"at":' + x.at + ',"look":' + JSON.stringify(cut(look, 80)) + ',"names":' + JSON.stringify(el.slice(0, 12).map((e) => cut(e.name || e.type, 60))) + ',"cfg":' + t + "}";
+    await putWhole(path.join(C, x.id), await new Promise((res, rej) => zlib.gzip(text, (e, b) => (e ? rej(e) : res(b))))); await thin(); return { ok: true, id: x.id };
+  }
+  function handle(req, res, p, query, g) {
+    if (p !== "/designs" && p !== "/designs/one") return false; if (!g.allowed(req)) { req.resume(); g.deny(res, "cross-origin use of the designs"); return true; }
+    const out = (code, b) => { if (res.writableEnded) return; res.writeHead(code, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" }); res.end(typeof b === "string" ? b : JSON.stringify(b)); }, fail = (e) => out(500, { ok: false, error: "The design couldn\u2019t be kept: " + ((e && e.code) || "unknown") });
+    if (req.method === "GET") {
+      if (p === "/designs") one(async () => { const l = await files(); for (const x of l) Object.assign(x, await head(x)); return l; }).then((l) => out(200, { ok: true, dir: C, list: l }), fail);
+      else one(async () => (parse(String(query.id || "")) ? unzip(await fsp.readFile(path.join(C, String(query.id)))) : "")).then((t) => (t ? out(200, t) : out(404, { ok: false })), () => out(404, { ok: false, error: "That design isn\u2019t there any more." }));
+      return true;
+    }
+    if (req.method !== "POST" || p !== "/designs") { req.resume(); out(405, { ok: false }); return true; }
+    const why = /^[a-z]{2,12}$/.test(query.why || "") ? query.why : "", parts = []; let n = 0, cut = false; req.on("data", (c) => { n += c.length; if (n <= BIG) parts.push(c); }); req.on("aborted", () => { cut = true; }); req.on("error", () => { cut = true; });
+    req.on("end", () => { if (cut) return; if (n > BIG) return out(413, { ok: false, error: "That design is too large to keep." }); one(() => save(Buffer.concat(parts).toString("utf8"), why, query.look)).then((r) => out(r.ok ? 200 : 400, r), fail); });
+    return true;
+  }
+  return { handle, save: (t, w, l) => one(() => save(t, w, l)), list: () => one(files), idle: () => q };
 }
 const ownIps = () => [].concat(...Object.values(require("os").networkInterfaces())).filter((a) => a && (a.family === "IPv4" || a.family === 4));
 function createGear(o) {
@@ -1524,6 +1563,7 @@ function createServer(htmlFile, opts) {
   const ndis = new WeakMap(), usesNdi = (id) => [programConfig, showState].concat(looksUsed()).some((x) => { if (!x) return false; let s = ndis.get(x); if (!s) { s = new Set(JSON.stringify(x, (k, v) => (k === "themes" && !x.slide && !x.ann ? null : v)).match(/input:ndi:[A-Za-z0-9_-]{2,400}/g) || []); ndis.set(x, s); } return s.has("input:ndi:" + id); });
   const ndiIn = createNdiIn(Object.assign({ ndi, ffmpeg: findFfmpeg(opts.ffmpeg), air: usesNdi, say: (st) => { const t = "data: " + JSON.stringify({ type: "ndiin", st }) + "\n\n"; for (const c of sseClients) if (c._role === "console") { try { c.write(t); } catch (e) {} } } }, opts.ndiIn));
   const library = createLibrary({ dir: opts.libraryDir || path.join(path.dirname(bin.dir), "library"), now: opts.libraryNow, every: opts.libraryEvery });
+  const designs = createDesigns({ dir: opts.designsDir || path.join(path.dirname(bin.dir), "designs"), now: opts.libraryNow, max: opts.designsMax, room: opts.designsRoom });
   function castPart(req, res, it) {
     const json = (code, obj) => { if (res.writableEnded) return; cors(res, req); res.writeHead(code, { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); };
     if (!proxyAllowed(req)) { req.resume(); return deny(res, "cross-origin use of the recorder"); }
@@ -2141,6 +2181,7 @@ function createServer(htmlFile, opts) {
     if (atem.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     if (gear.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
     if (library.handle(req, res, p, u.query, { deny, allowed: ownPage })) return;
+    if (designs.handle(req, res, p, u.query, { deny, allowed: ownPage })) return;
     if (p === "/cast") return castPart(req, res, cast);
     if (p === "/ndi") return castPart(req, res, ndi);
     if (ndiIn.handle(req, res, p, u.query, { cors, deny, allowed: ownPage })) return;
@@ -2181,6 +2222,8 @@ function createServer(htmlFile, opts) {
   // the network goes first, and at once: it must never outlive the app
   const close = server.close.bind(server);
   server.close = (cb) => { link.close(); remote.close(); buttons.close(); atem.close(); gear.close(); wins.close(); cast.close(); ndiIn.close(); ndi.close(); return close(cb); };
+  // something shows what the app sends: a screen of the room, a TV, SDI, NDI or a recording, or OBS with the source in its picture (main.js keeps the computer awake for it)
+  server.inUse = () => [...sseClients].some((c) => c._role === "output" && c._via !== "still" && c._via !== "browser" && (c._via !== "obs" || c._live !== false));
   server.remote = remote; server.link = link; server.ndi = ndi; server.ndiIn = ndiIn; server.cast = Object.assign({}, cast, { pcm: (b) => { ndi.pcm(b); cast.pcm(b); } });      // the console sends its sound once
   return server;
 

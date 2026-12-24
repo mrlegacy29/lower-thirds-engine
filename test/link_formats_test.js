@@ -206,7 +206,7 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
 
     // a format on top
     const fsel = () => row0().querySelector('select.afmt');
-    ok('the "format" list names the target\'s main line', !!fsel() && [...fsel().options].map(o => o.textContent).join('|') === 'Like the design|Large name|Large name, centred|Centred|Left-aligned|Compact');
+    ok('the "format" list names the target\'s main line', !!fsel() && [...fsel().options].map(o => o.textContent).join('|') === 'Like the design|Large name|Large name, centered|Centered|Left-aligned|Compact');
     choose(W, fsel(), 'bigc');
     await until(() => A().fmt === 'bigc', 3000);
     ok('"Large name, centred": the name 1.5x and centred, still the Scripture plate', A().fmt === 'bigc' && A().dt === 'scripture' &&

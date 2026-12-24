@@ -9,6 +9,7 @@
    Plain Node with Electron passed in (createDisplays({BrowserWindow, screen, ...})), so
    test/shows_test.js drives all of it with stand-ins. */
 
+const { revive } = require("./revive");
 const SID = /^[a-z0-9_-]{1,40}$/i;
 
 function createDisplays(o) {
@@ -65,7 +66,8 @@ function createDisplays(o) {
     win.on("closed", () => { if (wins.get(id) === entry) { wins.delete(id); changed(); } });
     // nothing this page opens leaves it (it has no links); never a new window from it
     try { win.webContents.setWindowOpenHandler(() => ({ action: "deny" })); } catch (e) {}
-    win.loadURL(urlFor(id));
+    try { revive(win, { name: "screen " + id, url: urlFor(id), log: o.log }); } catch (e) {}      // a projector must not stay dark
+    Promise.resolve(win.loadURL(urlFor(id))).catch(() => {});
     changed();
     return { ok: true, screen: id, display: String(d.id) };
   }

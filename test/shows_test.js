@@ -313,7 +313,12 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     const songItem = menu && [...menu.querySelectorAll('.ctx-l')].find(b => b.textContent.trim() === 'Song');
     click(W, songItem); await sleep(50);
     ok('+ → Song adds a presentation (and asks for its name)', W.ltShows.doc().pres.length === n0 + 1);
-    await sleep(60); key(W, 'Escape'); await sleep(20);
+    await sleep(60); key(W, 'Escape'); await sleep(40);
+    ok('...Escape there: nothing is made after all', W.ltShows.doc().pres.length === n0 && !D.querySelector('.lt-ask'));
+    click(W, [...D.querySelectorAll('#shLib button')].find(b => (b.title || '').match(/New presentation/))); await sleep(40);
+    click(W, [...D.querySelectorAll('.ctx-menu .ctx-l')].find(b => b.textContent.trim() === 'Song')); await sleep(110);
+    key(W, 'Enter'); await sleep(40);
+    ok('...Enter keeps it', W.ltShows.doc().pres.length === n0 + 1 && !D.querySelector('.lt-ask'));
     key(W, 'z', { ctrlKey: true }); await sleep(40);
     ok('Ctrl+Z takes it away again', W.ltShows.doc().pres.length === n0);
 

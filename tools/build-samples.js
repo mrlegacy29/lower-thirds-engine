@@ -175,7 +175,7 @@ function make(W) {
         { text: s2 + '\nMatthew 5:14', tv: 'Quote', tx: D('push', 600, { dir: 'up' }) }]),
       G('c', 'Closing', COL.ending, [
         { text: 'One small light\nWho will you share it with this week?', label: 'A picture beside the words', notes: 'Give them a quiet minute.', tx: D('split', 700), layers: [P('Dark', [0, 0, 1920, 1080], '#0A0F1B', { z: 0 }), M('Picture', [960, 0, 960, 1080], 'candles', { anim: { in: 'zoom-out', durIn: 1200 } }), LV('First line', [120, 330, 780, 260], 'first', { size: 96, weight: '800', letter: -1, valign: 'bottom', lh: 1.06 }), BAR(124, 624, 120, GOLD), LV('The rest', [120, 662, 760, 240], 'rest', { size: 46, weight: '400', color: '#C9D6EA' })] },
-        { text: 'Band: come back up quietly', stg: true, label: 'Only on the stage screens', notes: 'The room keeps the slide before.' }]),
+        { text: 'Band: come back up quietly', stg: true, label: 'Only on the stage screens', notes: 'The room shows no words while this one is up.' }]),
     ], pic('drift')) });
 
   const card = (k, tag, color, title, when, more) => ({ text: title + '\n' + when + '\n' + more, layers: [M('Picture', [0, 0, 1920, 1080], k, { z: 0 }), SCRIM(90, .92, .1), P('Tag', [160, 230, 60 + tag.length * 25, 64], color, { r: 32 }), T('Tag words', [160, 230, 60 + tag.length * 25, 64], tag, { size: 28, weight: '800', letter: 3, upper: true, align: 'center', valign: 'center', color: '#0A0F1B', shadow: false }), LV('Title', [160, 330, 1300, 260], 'first', { size: 116, weight: '800', letter: -2, lh: 1.04, valign: 'bottom' }), T('When', [160, 630, 1300, 70], when, { size: 46, weight: '700', color }), T('More', [160, 712, 1100, 160], more, { size: 42, weight: '400', color: '#DCE6F5' })] });

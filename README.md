@@ -426,6 +426,13 @@ Program's name makes Program small, beside the clear buttons, and gives the tabs
 In Builder, your saved looks are pictures along the foot: one click puts a look on Preview, two take it to air, and a
 right-click has the rest. A layer's card is one line until you select it.
 
+**Earlier designs** (Settings, or the button in an empty Builder) has what stood on Preview before: the app keeps the design every
+ten minutes while you work on it, before something else takes its place, when it goes on air, and a saved look before it is deleted or
+saved over. Pick one to see it, then put it back on Preview. When something takes the place of a design you hadn't saved, the message says
+so, with **Put it back**. Each computer has its own, from 1.83.2 on.
+
+If the console's page or a projector's ever stops, it opens again by itself, and what is on air stays there.
+
 Questions and messages come up inside the app. Timers, timelines and slides that go by themselves carry on behind them.
 
 The bar has the name, the **Builder / Shows** switch beside it
@@ -535,8 +542,9 @@ New keys (**⌘** on a Mac, **Ctrl** on Windows):
   its transition and a menu (**…**). A song can sit in a playlist twice, each time in its
   own order. Click a presentation in the library to see it on its own.
 - **The bar at the foot**: add something, the usual transition, back and next, three ways to
-  see the slides (**Slides**, **Words**, **Table**) and their size. **Click: On air / Preview**
-  sets whether a click goes straight up or waits for **Take**. A slide and a background picked
+  see the slides (**Slides**, **Words**, **Table**) and their size. A click goes straight up. To have it wait
+  for **Take** instead, choose **Settings, General, A click on a slide: Preview first**; **Click: On air / Preview** is
+  then in this bar too, to change it for a moment. A slide and a background picked
   one after the other wait together, and Take sends both. **Esc** lets go of them.
 - **Program and the clear buttons** (right): one for each layer, **All** (F1), **Slide** (F2),
   **Media** (F3), **Props** (F4), **Audio**, **Messages** (F6) and **Announce** (F7). Each lights up red
@@ -577,8 +585,8 @@ New keys (**⌘** on a Mac, **Ctrl** on Windows):
   - **Markers**: a place in the video where something happens by itself: a prop comes up, a timer starts, OBS changes scene.
 - **Media playlists** (**Media**, on the left): pictures and videos that follow each other by themselves, for
   before the service. **+** makes one, then drag things onto it. Set how many seconds a picture stays, shuffle, and what comes after the
-  last one: from the top again, stay, take it down, or go to the next slide. Click to play it, or drag it to a
-  slide, a playlist or a macro. While it plays, the play bar has back, next and which one it is.
+  last one: from the top again, stay, take it down, or go to the next slide. A click opens it; double-click it, or press
+  **Play**, to put it up. You can also drag it to a slide, a playlist or a macro. While it plays, the play bar has back, next and which one it is.
 - **Music playlists** (**Audio** tab): choose one at the top, or **+** for a new one. Its songs play one after another, shuffled if you
   like, with a **Crossfade** of up to 15 seconds. Right-click a song for **Trim, fades and markers…**:
   where it starts and ends, how it comes up and goes down, and what happens on the way.
@@ -632,9 +640,9 @@ go to another slide or press **Done**: nobody sees a design half made. F1 to F7 
   choose, each keeping its own words.
 - A words layer shows **the slide's words**, all of them, only the reference of a verse, or all but the
   reference. Or it says something of **its own**.
-- **All the words** is the whole presentation as text. Type anywhere; an empty line you make starts a
-  new slide, and Backspace at the start of one joins it to the one above. An empty line that was there
-  already, as between two translations of a verse, stays where it is.
+- **All the words** is the whole presentation as text. Type anywhere. Enter makes a new line; pressed
+  twice, it starts a new slide. Backspace at the start of a slide joins it to the one above. An empty line
+  that was there already, as between two translations of a verse, stays where it is.
 - **Undo** and **Redo** (Ctrl/⌘+Z) are there on both pages.
 - Update every computer before you design verses: a version before this one shows a designed verse's
   words more than once.
@@ -1325,7 +1333,8 @@ service, the slides in the lobby at half past eight, everything off at noon.
 - The calendar is the same on all your computers, but only the ones where **This computer goes by the calendar** is on do
   what it says. Turn it on at the one that runs the screens. The app has to be open there.
 - If the app was closed or the computer asleep, nothing is done late. A note says what was missed, with **Do it now**.
-- Right-click a macro or a playlist and choose **Put it on the calendar**.
+- Right-click a macro or a playlist and choose **Put it on the calendar**. Pick the day and the time there, then press
+  **Put it on the calendar**. Until then nothing is on it.
 - A macro can also **run when the app opens**, on this computer (the switch is under its steps).
 
 ### Folders, and props and messages that come down by themselves
@@ -1479,7 +1488,7 @@ plays, and from then on they follow by themselves.
 2. Choose the sound. It comes from the **Audio** list; **Add a sound…** brings in a new one. **No
    sound** uses a clock, for a video that has its own sound.
 3. Press **Record** and put each slide up at its place: **Next**, the arrow keys, Space or a click.
-   Press **Stop** at the end. With **Click** set to **Preview**, nothing goes on air while you record.
+   Press **Stop** at the end. With clicks going to Preview first (**Settings, General**), nothing goes on air while you record.
 4. Press play, there or in the bar above the slides.
 
 Every slide has a mark on the track. Click a mark to type its time or move it by a tenth of a second,

@@ -109,6 +109,11 @@ const DOC = () => ({ v: 1, folders: [], pres: [{ id: 'pa', name: 'Grace', kind: 
     const live = (n) => anims.filter(x => x.n === n && !x.cancelled), pic = (src) => all('.lt-el').filter(e => e.querySelector('img') && e.querySelector('img').src.includes(src) && +e.style.zIndex < 0);
     T.go('pa', 0); await sleep(120); T.go('pa', 1); await sleep(120); const one = pic(PIC)[0]; ok('The first background is on its way out', !!one && live(one).some(x => +x.kf[x.kf.length - 1].opacity === 0 || x.o.duration === 1500), one && live(one).length);
     T.go('pa', 0); await sleep(120); const l = live(one); ok('Called back: what took it out is stopped, and it comes in', pic(PIC).includes(one) && l.length === 1 && +l[0].kf[l[0].kf.length - 1].opacity !== 0 && one.style.opacity === '1', l.map(x => x.kf)); }
+  // ---- a change in pieces: once it is over, not a piece is left on any stage (each stayed behind, out of sight, and a video in it went on being drawn)
+  { const P2 = '/bin/' + 'e'.repeat(64) + '.png', d = DOC(), kinds = ['shutters', 'tiles', 'gatefold', 'slices']; const HP = W.HTMLElement.prototype, was = ['offsetWidth', 'offsetHeight'].map(k => [k, Object.getOwnPropertyDescriptor(HP, k)]); Object.defineProperty(HP, 'offsetWidth', { configurable: true, get() { return 1920; } }); Object.defineProperty(HP, 'offsetHeight', { configurable: true, get() { return 1080; } });
+    d.pres[0].groups[0].slides.forEach((s, i) => { s.tx = { type: kinds[i % 4], dur: 150, ease: 'smooth', dir: 'left' }; s.bg = { src: i % 2 ? P2 : PIC, type: 'image', name: 'x' }; }); T.clear('all'); T.set(d); await sleep(300); let most = 0; const P = () => all('.lt-pcs').length;
+    for (let i = 0; i < 6; i++) { T.go('pa', i % 2); for (let j = 0; j < 5; j++) { await sleep(25); most = Math.max(most, P()); } await sleep(330); } ok('(it was played in pieces)', most > 0, most); T.clear('all'); await sleep(700); ok('A change in pieces leaves nothing behind', P() === 0, P());
+    was.forEach(([k, v]) => { if (v) Object.defineProperty(HP, k, v); else delete HP[k]; }); }
   ok('No errors', !errors.length, errors.slice(0, 4).join(' | '));
   console.log('\nSHOWS TRANSITIONS RESULT  pass=' + pass + '  fail=' + fail); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('**FAIL**  crashed: ' + (e && e.stack || e)); process.exit(1); });

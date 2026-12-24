@@ -39,6 +39,7 @@
 // only thing that needs a real BrowserWindow, and it checks before using it.
 let BrowserWindow = null;
 try { ({ BrowserWindow } = require("electron")); } catch (e) { BrowserWindow = null; }
+const { revive } = require("./revive");
 
 // Try the upstream package and its known forks, so whichever one is made to build
 // on this machine gets picked up without a code change. All of them expose the same
@@ -176,18 +177,22 @@ function startRenderer(url, mode) {
       // Guard against a resize race: a wrong-sized buffer would be garbage on air.
       if (size.width !== mode.w || size.height !== mode.h) return;
       latest = image.getBitmap();     // BGRA, top-down, pre-multiplied
+      if (rendererDead) { rendererDead = false; state.error = null; notify(); }       // it is back
       lastPaintAt = Date.now();
     } catch (e) { /* drop this frame, keep the last good one */ }
   });
   // A crashed renderer stops painting but the pump keeps sending the LAST frame, so the
   // graphic freezes on air while the lamp stays green. Record it so health() can go red,
-  // and blank the output rather than leaving a stale graphic up.
+  // and blank the output rather than leaving a stale graphic up. The page is loaded again by
+  // itself (revive.js), and with its first picture the lamp is green again.
   win.webContents.on("render-process-gone", (_e, d) => {
-    state.error = "Output renderer crashed (" + ((d && d.reason) || "unknown") + "). Stop and start SDI output to recover.";
+    state.error = "The page that draws the picture stopped (" + ((d && d.reason) || "unknown") + "). It is starting again by itself.";
     rendererDead = true;
     latest = null;                 // pump falls back to a transparent frame
     notify();
   });
+  const wc = win.webContents, fps = Math.min(60, mode.fps);
+  try { revive(win, { name: "sdi " + outId, url }); wc.on("did-finish-load", () => { if (rendererDead) try { wc.setAudioMuted(true); wc.setFrameRate(fps); wc.invalidate(); } catch (e) {} }); } catch (e) {}
   win.webContents.on("unresponsive", () => { state.error = "Output renderer is unresponsive."; notify(); });
   // loadURL() never settles if the window is destroyed mid-load (Stop pressed while the page
   // is still coming up), and start() then waited forever with `starting` set, so every later
@@ -389,7 +394,7 @@ function health() {
       deviceCaps && deviceCaps.keyable === false ? "Card did not report external-keying support — output may be fill-only." : "");
 
   if (rendererDead) {
-    add("render", "Graphics page rendering", "fail", "The output renderer crashed — the picture is frozen. Stop and start SDI output.");
+    add("render", "Graphics page rendering", "fail", "The page that draws the picture stopped. It is starting again by itself; if this stays, stop and start SDI output.");
     return { level: "red", checks, summary: "Output renderer crashed" };
   }
   const paintAge = lastPaintAt ? now - lastPaintAt : Infinity;

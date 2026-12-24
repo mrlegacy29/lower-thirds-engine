@@ -150,7 +150,7 @@ const clickText = (sel, re) => { const b = [...D.querySelectorAll(sel)].find(x =
   W.eval('TIPS');
   const T = W.eval('TIPS'), tipFor = W.eval('tipFor');
   ok('one button of a segmented control is matched by its row', T['source = manual text'] && /words you type/.test(T['source = manual text']));
-  ok('a label is matched by its group first', /Main text colour/.test(T['brand theme > text']) && /words this layer shows/.test(T['text']));
+  ok('a label is matched by its group first', /Main text color/.test(T['brand theme > text']) && /words this layer shows/.test(T['text']));
   ok('a count badge, decoration and ON/OFF are not part of a label', W.eval('tipKey')('\u25cb ProPresenter feed: OFF') === 'propresenter feed'
     && W.eval('tipKey')('Layers 14', true) === 'layers' && W.eval('tipKey')('\u2744 Christmas') === 'christmas' && W.eval('tipKey')('Fill 2') === 'fill 2');
   const rev = D.getElementById('btnRevert');

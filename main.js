@@ -12,7 +12,7 @@
      (macupdate.js).
    ========================================================================== */
 
-const { app, BrowserWindow, Menu, dialog, shell, ipcMain, globalShortcut, systemPreferences } = require("electron");
+const { app, BrowserWindow, Menu, dialog, shell, ipcMain, globalShortcut, systemPreferences, powerSaveBlocker } = require("electron");
 const path = require("path");
 const fs = require("fs");
 // The relay is required in boot(): it is loaded from the hot-update folder when a newer
@@ -60,6 +60,13 @@ process.on("uncaughtException", (err) => {
   const msg = "[main] uncaught: " + ((err && err.stack) || err);
   try { if (log) log.error(msg); else console.error(msg); } catch (e) {}
 });
+
+/* THE CONSOLE NEVER SLEEPS. Its page runs the timers, slides that go on by themselves, the calendar, lighting cues, the
+   sound of a recording and Cloud sync, and is often out of sight: behind OBS, minimized, on another desktop. Chrome slows
+   such a page down to a step a minute, and macOS puts the whole app to sleep ("App Nap"). So all of that is off, here and
+   in the window's own settings (createWindow), and in package.json (LSAppNapIsDisabled). */
+for (const s of ["disable-background-timer-throttling", "disable-renderer-backgrounding", "disable-backgrounding-occluded-windows"]) app.commandLine.appendSwitch(s);
+if (process.platform === "darwin" && app.isPackaged) { try { systemPreferences.setUserDefault("NSAppSleepDisabled", "boolean", true); } catch (e) {} }
 
 const PORT = 7777;
 let win = null;
@@ -152,11 +159,12 @@ function boot() {
     if (booted) return; booted = true;
     if (displays && !displaysApi) {
       try {
-        displaysApi = displays.install(require("electron"), { port: PORT,
+        displaysApi = displays.install(require("electron"), { port: PORT, log: (t) => { try { if (log) log.warn(t); } catch (e) {} },
           notify: (list) => { if (win && !win.isDestroyed()) win.webContents.send("displays:changed", list); } });
       } catch (e) { displaysApi = null; }
     }
     createWindow();
+    keepAwake(); setInterval(keepAwake, 5000);
     watchTrial();
     relayReady = true;
     buildMenu();
@@ -199,9 +207,11 @@ function createWindow() {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
+      backgroundThrottling: false,      // see THE CONSOLE NEVER SLEEPS
     },
   });
-  win.loadURL("http://localhost:" + PORT + "/");
+  try { require("./revive").revive(win, { name: "console", url: "http://localhost:" + PORT + "/", log: (t) => { try { if (log) log.warn(t); else console.error(t); } catch (e) {} } }); } catch (e) {}
+  Promise.resolve(win.loadURL("http://localhost:" + PORT + "/")).catch(() => {});
   win.webContents.on("did-finish-load", () => pushUpdateState());
   // open target=_blank / external links in the user's real browser
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -212,6 +222,16 @@ function createWindow() {
   // it is recording or live: closing asks first (the sound comes from this window, so without it there is none)
   win.on("close", (e) => { if (!casting()) return; e.preventDefault(); if (mayEnd()) endCast(() => { if (win && !win.isDestroyed()) win.close(); }); });
   win.on("closed", () => { win = null; if (displaysApi) { try { displaysApi.closeAll(); } catch (e) {} } });
+}
+
+/* Nobody touches the computer during a sermon. While a screen of the room is open its monitor stays on, and while anything
+   else shows what the app sends (OBS, a TV, SDI, NDI, a recording) the computer doesn't fall asleep. Otherwise it may. */
+const awake = { id: null, kind: "" };
+function keepAwake() {
+  let k = ""; try { if (displaysApi && displaysApi.count() > 0) k = "prevent-display-sleep"; else if (casting() || (relayServer && relayServer.inUse && relayServer.inUse())) k = "prevent-app-suspension"; } catch (e) {}
+  if (k === awake.kind) return; const was = awake.id; awake.kind = k; awake.id = null;
+  try { if (k) awake.id = powerSaveBlocker.start(k); } catch (e) { awake.kind = ""; }
+  try { if (was !== null) powerSaveBlocker.stop(was); } catch (e) {}
 }
 
 /* ----- recording and live (cast.js, in the relay) -----

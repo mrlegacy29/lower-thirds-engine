@@ -609,6 +609,28 @@ very first setup, on Windows. They are done. Don't follow them.
   clean stretch. `FEED_WK` now fades that step away (`w()`: what was last heard, less what comes next, dying out in about 5 ms). Sound that
   comes on time is the same to the last sample. `shows_inputs_test` runs the store itself with late pieces; the old code fails it.
   `node tools/build-ndi.js` builds the pretend NDI on a Mac without a download; without it `cast_app_test` leaves its NDI part out.
+- **1.83.2: everything gone through by hand, 23 December.** The whole app was used on a walled-off copy, with a pretend OBS, ATEM, ProPresenter,
+  lighting console, NDI and Planning Center, and a service rehearsed on five screens. What it turned up:
+  - **The owner's layers were lost.** The "Blank / Clear" tile in Shows, Looks put an empty design on Preview, over the unsaved one from Builder.
+    Now it takes down what is on air and leaves Preview alone; the unsaved design is a tile of its own there (`data-look="__pv__"`, "From Builder").
+    And there is a way back: `createDesigns` in relay.js keeps every design that is written over (folder `designs` beside the library, `/designs`),
+    with **Settings, Earlier designs** and a **Put it back** in the message. Test: `designs_test`.
+  - **The console's page slept** when its window was out of sight: timers, automatic slides, cloud. main.js, THE CONSOLE NEVER SLEEPS, and
+    `keepAwake`. Test: `awake_app_test`, in Electron.
+  - **A page that died stayed blank**, a projector's and the console's; the SDI picture went see-through until Stop and Start. `revive.js` loads it
+    again at once (a new shell file: in `files` and in `SHELL_FILES`). Test: `revive_test`, which ends a real page's process.
+  - **Windows over windows**: `overAll(n)` puts one that opens over a higher one on top, `overTop(n)` says who Escape belongs to. Use both for a new
+    `.lt-ask`, `.sh-pop` or `.mb-back`. Escape uses `stopImmediatePropagation`: they all listen on `document`.
+  - **A Take after F1 or F2** didn't show in OBS without ProPresenter, though Program said so (`takeLifts`). With ProPresenter the clear still holds
+    until its next slide: that is on purpose.
+  - The clear buttons went out of sight in Preview mode with the drawer open (`shPgSm`, "low"), and the strip of looks in Builder on a low window
+    (`.main.lk`, `--lkh`). "Put it on the calendar" asks first (`shCalMake`, a draft). A new presentation that isn't named after all isn't made.
+  - **What a change in pieces left behind** (`.lt-pcs`: shutters, tiles, gatefold and 16 more, since 1.82.0): `destroy()` of a layer took the layer
+    away, but not its pieces beside it. They couldn't be seen, but a video in them went on being drawn, every frame: a few dozen changes of
+    background brought a projector's page to a stop. Test: the end of `shows_transitions_test`.
+  - A look's name and its Save button beside Preview go away while a slide is designed there (`pvLkSoon` before the `shLayerEdit` return in
+    `savePreview`), or Save would have put the slide in the look.
+  - Tests for the rest: `shows_checkup_test`, `builder_checkup_test`.
 - **`cast_test`, the half second**: it was the one check of sound against pictures with a margin of its own (.08), and tripped in 1.80.0's
   release run on a computer that stood still. It has .15 now, like the others.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and
