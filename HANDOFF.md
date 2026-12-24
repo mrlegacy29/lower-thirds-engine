@@ -647,6 +647,8 @@ very first setup, on Windows. They are done. Don't follow them.
     pictures a second, now 45 to 57. **Shatter from a video to a picture is no better** (13 to 29 both ways, up to a third of a second in one go): 70
     canvases on every screen. Redrawing less often or canvases without the graphics part (`willReadFrequently`) didn't help. Measure by turns:
     one good run said 61, and it was chance. Compared to the film itself, to the pixel: no difference.
+    `txInk` is what a film is drawn into: see-through, and with "copy", so a frame takes the place of the last. Before, moving snow left trails in
+    every change in pieces (since 1.82.0). Held against the owner's two see-through films, see-through parts included: the same.
   - The Media bin: Undo after a delete (`binDoom`, `binReap`, `binHeld`; the file goes a minute later), and a picture that can't be read is refused.
   - Builder with nothing up says so (`paintPgNil`), and an empty design is TAKEN, not ON AIR (`cfgBare`).
   - **`cast_app_test` failed once on GitHub** (1.83.2, a jump of .335) because the pretend NDI camera leaves sound out when it is asked too late. It

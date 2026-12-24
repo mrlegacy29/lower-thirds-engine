@@ -68,7 +68,15 @@ setTimeout(() => { ok('in time', false); process.exit(1); }, 90000).unref();
     ok('A piece takes its own part of the picture, on whole pixels', c.sx === 100 && c.sy === 50 && c.w === 201 && c.h === 101 && c.sw === 201 && c.sh === 101 && /left:100px;top:50px;width:201px;height:101px/.test(c.css), c);
     const e = JSON.parse(cut(b, 1800, 1000, 400, 300)); ok('...never more than there is', e.sx + e.sw === 1920 && e.sy + e.sh === 1080, e); ok('...and nothing where the picture isn\u2019t', JSON.parse(cut(b, 2000, 0, 50, 50)).w === 0);
     const h = JSON.parse(cut(Object.assign({}, b, { sw: 1280, sh: 720 }), 0, 0, 960, 540)); ok('A smaller film: its own pixels, no more', h.w === 640 && h.h === 360 && h.sw === 640 && h.sh === 360, h);
-    const n = 9, all9 = Array.from({ length: n }, (_, i) => JSON.parse(cut(b, 0, i * 120, 1920, 120))); ok('Nine shutters together are one picture, not nine', all9.reduce((a, x) => a + x.w * x.h, 0) === 1920 * 1080); });
+    const n = 9, all9 = Array.from({ length: n }, (_, i) => JSON.parse(cut(b, 0, i * 120, 1920, 120))); ok('Nine shutters together are one picture, not nine', all9.reduce((a, x) => a + x.w * x.h, 0) === 1920 * 1080);
+    // a see-through film (the Christmas frame) in 9 and in 70 pieces: whatever is drawn into is see-through itself, and every frame takes the place of the last
+    const ink = (type) => JSON.parse(ev(`(()=>{ const made=[], was=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(k,o){ const x={canvas:this,o:o||null,drawImage(){}}; made.push(x); return x; };
+      const host=document.createElement("div"), n=document.createElement("div"), v=document.createElement("video"); n.style.position="absolute"; v.style.position="absolute"; const box={offsetWidth:1920,offsetHeight:1080}, set=(e,o)=>Object.keys(o).forEach(k=>Object.defineProperty(e,k,{value:o[k],configurable:true})); set(n,box); set(v,Object.assign({videoWidth:1920,videoHeight:1080,offsetLeft:0,offsetTop:0,offsetParent:n},box)); n.append(v); host.append(n); document.body.append(host); const an=Element.prototype.animate; Element.prototype.animate=function(){ return {cancel(){}}; };
+      try{ const tx={type:"${type}",dur:900,dir:"left"}, g={W:1920,H:1080}, f=txFrames(tx,g), x=txPieces(n,"out",tx,g,false,f,900,"linear",false), pcs=host.querySelectorAll(".lt-pc canvas").length; if(x) x.stop(); return JSON.stringify({pcs,made:made.length,solid:made.filter(x=>x.o&&x.o.alpha===false).length,trail:made.filter(x=>x.globalCompositeOperation!=="copy").length}); }
+      finally{ HTMLCanvasElement.prototype.getContext=was; Element.prototype.animate=an; host.remove(); } })()`));
+    const few = ink('shutters'), lot = ink('shatter');
+    ok('A see-through film stays see-through in every piece', few.pcs > 1 && few.pcs <= 16 && lot.pcs > 16 && lot.made === lot.pcs + 1 && !few.solid && !lot.solid, JSON.stringify([few, lot]));
+    ok('...and nothing trails behind what moves in it', !few.trail && !lot.trail, JSON.stringify([few, lot])); });
 
   await part('Small things', async () => {
     const css = src.slice(0, src.indexOf('</style>')); ok('What pulses does so in steps', !/animation:(airpulse|pulse|takepulse) [\d.]+s(?! steps)/.test(css), (css.match(/animation:(airpulse|pulse|takepulse)[^;}]*/g) || []));

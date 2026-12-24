@@ -8632,6 +8632,8 @@ function txCutBox(v,node){ try{ const sw=v.videoWidth||(v.tagName==="CANVAS"?v.w
 function txCutOf(b,x,y,w,h){ let l=Math.max(x,b.x,b.dx), t=Math.max(y,b.y,b.dy), r=Math.min(x+w,b.x+b.w,b.dx+b.dw), d=Math.min(y+h,b.y+b.h,b.dy+b.dh); if(r-l<.5||d-t<.5) return {w:0};
   const kx=b.sw/b.dw, ky=b.sh/b.dh; if(Math.abs(kx-1)<1e-6&&Math.abs(ky-1)<1e-6){ const X=Math.max(0,Math.floor(l-b.dx)), Y=Math.max(0,Math.floor(t-b.dy)); w=Math.min(b.sw,Math.ceil(r-b.dx))-X; h=Math.min(b.sh,Math.ceil(d-b.dy))-Y; l=b.dx+X; t=b.dy+Y; r=l+w; d=t+h; } return {w:Math.max(1,Math.round((r-l)*Math.min(1,kx))),h:Math.max(1,Math.round((d-t)*Math.min(1,ky))),sx:(l-b.dx)*kx,sy:(t-b.dy)*ky,sw:(r-l)*kx,sh:(d-t)*ky,
     css:";position:absolute;left:"+(b.ox+l-b.x)+"px;top:"+(b.oy+t-b.y)+"px;width:"+(r-l)+"px;height:"+(d-t)+"px;right:auto;bottom:auto;min-width:0;min-height:0;max-width:none;max-height:none;margin:0;object-fit:fill"}; }
+// what a moving picture is drawn into: each frame takes the place of the last, see-through parts and all, so nothing trails behind
+function txInk(c){ let x=null; try{ x=c.getContext("2d"); if(x) x.globalCompositeOperation="copy"; }catch(e){} return x; }
 /* In pieces: the node is copied once for each piece it lies in, and each copy is cut to its piece and goes its
    own way; the node itself is out of sight meanwhile. A video in it goes on playing in every piece. */
 function txPieces(node,side,tx,g,solid,f,dur,ease,rev){
@@ -8648,13 +8650,13 @@ function txPieces(node,side,tx,g,solid,f,dur,ease,rev){
     i.style.cssText="position:absolute;inset:0;clip-path:"+(c.poly?"polygon("+c.poly.map(p=>(p[0]-c.x).toFixed(1)+"px "+(p[1]-c.y).toFixed(1)+"px").join(",")+")":"inset("+T+"px "+R2+"px "+B+"px "+L+"px)");
     Object.assign(n.style,{position:"absolute",left:(X-c.x)+"px",top:(Y-c.y)+"px",width:w+"px",height:h+"px",margin:"0",opacity:"1",transform:"none",visibility:"visible",right:"auto",bottom:"auto",transition:"none"});
     [...n.querySelectorAll("video,canvas")].forEach((v,j)=>{ const s=vids[j], q=document.createElement("canvas"), cut=cuts[j]&&txCutOf(cuts[j],c.x-X-1,c.y-Y-1,c.w+2,c.h+2);
-      if(cut){ if(!cut.w){ v.remove(); return; } q.width=cut.w; q.height=cut.h; q.className=v.className; q.style.cssText=v.style.cssText+cut.css; if(cuts[j].hold){ v.parentElement.style.width=cuts[j].hold[0]+"px"; v.parentElement.style.height=cuts[j].hold[1]+"px"; } v.replaceWith(q); let x=null; try{ x=q.getContext("2d"); }catch(e){} if(x) live.push([x,s,cut.w,cut.h,cut.sx,cut.sy,cut.sw,cut.sh]); return; }
-      const sw=(s&&(s.videoWidth||s.width))||2, sh=(s&&(s.videoHeight||s.height))||2, z=Math.min(1,big/sw); q.width=Math.max(2,Math.round(sw*z)); q.height=Math.max(2,Math.round(sh*z)); q.className=v.className; q.style.cssText=v.style.cssText; v.replaceWith(q); let x=null; try{ x=q.getContext("2d"); }catch(e){} if(x&&s) live.push([x,s,q.width,q.height]); });
+      if(cut){ if(!cut.w){ v.remove(); return; } q.width=cut.w; q.height=cut.h; q.className=v.className; q.style.cssText=v.style.cssText+cut.css; if(cuts[j].hold){ v.parentElement.style.width=cuts[j].hold[0]+"px"; v.parentElement.style.height=cuts[j].hold[1]+"px"; } v.replaceWith(q); const x=txInk(q); if(x) live.push([x,s,cut.w,cut.h,cut.sx,cut.sy,cut.sw,cut.sh]); return; }
+      const sw=(s&&(s.videoWidth||s.width))||2, sh=(s&&(s.videoHeight||s.height))||2, z=Math.min(1,big/sw); q.width=Math.max(2,Math.round(sw*z)); q.height=Math.max(2,Math.round(sh*z)); q.className=v.className; q.style.cssText=v.style.cssText; v.replaceWith(q); const x=txInk(q); if(x&&s) live.push([x,s,q.width,q.height]); });
     n.querySelectorAll("img").forEach(m=>{ m.decoding="sync"; });
     i.append(n); o.append(i); list.push([o,k,c]); }
   if(!list.length) return null;
   const many=cells.length>16, once=new Map(), draw=()=>{ if(many) once.forEach((x,s)=>{ try{ x.drawImage(s,0,0); }catch(e){} }); live.forEach(([x,s0,a,b,sx,sy,sw,sh])=>{ const s=sw&&many&&once.has(s0)?once.get(s0).canvas:s0; try{ if(sw) x.drawImage(s,sx,sy,sw,sh,0,0,a,b); else x.drawImage(s,0,0,a,b); }catch(e){} }); };
-  if(many) vids.forEach((v,j)=>{ if(!cuts[j]||v.tagName!=="VIDEO") return; const c=document.createElement("canvas"); c.width=cuts[j].sw; c.height=cuts[j].sh; let x=null; try{ x=c.getContext("2d",{alpha:false}); }catch(e){} if(x) once.set(v,x); });
+  if(many) vids.forEach((v,j)=>{ if(!cuts[j]||v.tagName!=="VIDEO") return; const c=document.createElement("canvas"); c.width=cuts[j].sw; c.height=cuts[j].sh; const x=txInk(c); if(x) once.set(v,x); });
   let raf=0, dead=false, tick=0; if(live.length){ draw(); const go=()=>{ if(dead) return; if(!many||++tick%3===0) draw(); raf=requestAnimationFrame(go); }; raf=requestAnimationFrame(go); }
   // the pieces take the node's place among the layers; among themselves, k.z says who is in front
   const hold=el("div",{class:"lt-pcs"}); hold.style.cssText="position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;isolation:isolate;z-index:"+(node.style.zIndex||"auto");
@@ -18993,8 +18995,8 @@ if(!isOutput){
   function binUndoom(d){ clearTimeout(d.T); binDoomed=binDoomed.filter(x=>x!==d); const have=new Set(binIdx.items.map(x=>x.file)); d.list.forEach(it=>{ if(!have.has(it.file)) binIdx.items.push(it); }); binIdx=binClean(binIdx); saveBin(); if(binWin) binWin.render(); binSyncSoon(); }
   // what is used, and what was deleted a moment ago and can still come back
   function binHeld(){ const u=binUsedFiles(); binDoomed.forEach(o=>o.list.forEach(it=>{ u.add(it.file); if(it.thumb) u.add(it.thumb); })); return u; }
-  async function binReap(d){ binDoomed=binDoomed.filter(x=>x!==d); const used=binHeld();
-    for(const it of d.list) for(const f of [it.file,it.thumb]) if(f&&!used.has(f)){ try{ await binApi("/bin/"+f,{method:"DELETE"}); if(binLocal) binLocal.delete(f); }catch(e){} }
+  async function binReap(d){ binDoomed=binDoomed.filter(x=>x!==d);
+    for(const it of d.list) for(const f of [it.file,it.thumb]) if(f&&!binHeld().has(f)){ try{ await binApi("/bin/"+f,{method:"DELETE"}); if(binLocal) binLocal.delete(f); }catch(e){} }
     if(binWin) binWin.paintFoot(); }
   const binUrl=(file)=>relayBase()+"/bin/"+file;
   function binExtOf(it){ return String(it.file||"").split(".").pop(); }
