@@ -72,7 +72,7 @@ const UI = { tab: 'playlists', list: 'l1', mid: 'l1' };
   const menu = () => all('.ctx-menu .ctx-it'), pick = (t) => menu().find(b => b.textContent.indexOf(t) >= 0);
 
   T.go('pa', 1, { list: 'l1', item: 'i1' }); await wait();
-  ok('the box is at the foot of the playlist, over the filter', !!$('shQs') && !$('shQs').hidden && $('shQs').nextElementSibling.classList.contains('sh-ff') && Q().placeholder === 'Add a scripture: John 3:16');
+  ok('the box is at the foot of the playlist, over the filter', !!$('shQs') && !$('shQs').hidden && $('shQs').nextElementSibling.classList.contains('sh-ff') && Q().placeholder === 'Verse: John 3:16');
   await until(() => $('shQsV').textContent === 'KJV'); ok('...with the Bible it takes them from', $('shQsV').textContent === 'KJV');
 
   await look('jn 3 16-18'); ok('typing shows what it is: the reference, the Bible, its slides, its words', rows().length === 1 && /John 3:16-18 \(KJV\)3 slidesFor God so loved the world/.test(rows()[0].textContent) && /Enter adds it/.test(say()), rows().map(r => r.textContent));
