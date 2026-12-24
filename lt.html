@@ -6169,7 +6169,7 @@ function makeElRenderer(){
      air. Called when it shows, on every update, when its length becomes known, and once a second
      while it is up (a decoder that lags or a page that slept is pulled back into step). */
   function syncPlay(){
-    if(!mediaEl||mediaKind!=="video"||!def||mediaEl._rest) return;      // _rest: Builder's monitors, out of sight (monRest)
+    if(!mediaEl||mediaKind!=="video"||!def||mediaEl._rest||(mxB&&mxB._rest)) return;      // _rest: Builder's monitors, out of sight (monRest)
     const d=def, end=pbEnd(d), loop=end==="loop", P=motionOn(d)?d._play:null;
     if(mediaEl.loop!==loop&&!mxB) mediaEl.loop=loop;
     if(!visible) return;
@@ -8625,7 +8625,7 @@ function txCutBox(v,node){ try{ const sw=v.videoWidth||(v.tagName==="CANVAS"?v.w
     // in the flow: only when it is by itself in a box that is placed, which then keeps its size without it
     const up0=v.parentElement, flow=C.position!=="absolute"; if(flow&&(!up0||up0===node||up0.children.length!==1||getComputedStyle(up0).position!=="absolute")) return null;
     const plain=(k)=>(!k.transform||/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(k.transform))&&["filter","rotate","scale","translate","clipPath"].every(p=>!k[p]||k[p]==="none")&&(!k.maskImage||k.maskImage==="none"); if(!plain(C)||parseFloat(C.borderTopLeftRadius)||parseFloat(C.borderTopWidth)||parseFloat(C.paddingTop)) return null;
-    let x=0, y=0, n=v; while(n&&n!==node){ if(n!==v&&!plain(getComputedStyle(n))) return null; x+=n.offsetLeft; y+=n.offsetTop; const up=n.offsetParent; if(!up||(up!==node&&!node.contains(up))) return null; for(let k=n.parentElement;k&&k!==up;k=k.parentElement) if(!plain(getComputedStyle(k))) return null; n=up; } if(n!==node) return null;
+    let x=0, y=0, n=v; while(n&&n!==node){ if(n!==v&&!plain(getComputedStyle(n))) return null; x+=n.offsetLeft; y+=n.offsetTop; const up=n.offsetParent; if(!up||(up!==node&&!node.contains(up))) return null; for(let k=n.parentElement;k&&k!==up;k=k.parentElement) if(!plain(getComputedStyle(k))) return null; x+=up.clientLeft; y+=up.clientTop; n=up; } if(n!==node) return null;
     const at=/^([\d.]+)% ([\d.]+)%$/.exec(C.objectPosition||"50% 50%"), fit=C.objectFit||"fill"; if(!at||!/^(fill|cover|contain)$/.test(fit)) return null;
     const z=fit==="fill"?0:Math[fit==="cover"?"max":"min"](w/sw,h/sh), dw=z?sw*z:w, dh=z?sh*z:h; return {x,y,w,h,hold:flow?[up0.offsetWidth,up0.offsetHeight]:null,ox:v.offsetLeft,oy:v.offsetTop,sw,sh,dx:x+(w-dw)*at[1]/100,dy:y+(h-dh)*at[2]/100,dw,dh}; }catch(e){ return null; } }
 // the part of it that lies in this box of the node
@@ -8650,12 +8650,12 @@ function txPieces(node,side,tx,g,solid,f,dur,ease,rev){
     i.style.cssText="position:absolute;inset:0;clip-path:"+(c.poly?"polygon("+c.poly.map(p=>(p[0]-c.x).toFixed(1)+"px "+(p[1]-c.y).toFixed(1)+"px").join(",")+")":"inset("+T+"px "+R2+"px "+B+"px "+L+"px)");
     Object.assign(n.style,{position:"absolute",left:(X-c.x)+"px",top:(Y-c.y)+"px",width:w+"px",height:h+"px",margin:"0",opacity:"1",transform:"none",visibility:"visible",right:"auto",bottom:"auto",transition:"none"});
     [...n.querySelectorAll("video,canvas")].forEach((v,j)=>{ const s=vids[j], q=document.createElement("canvas"), cut=cuts[j]&&txCutOf(cuts[j],c.x-X-1,c.y-Y-1,c.w+2,c.h+2);
-      if(cut){ if(!cut.w){ v.remove(); return; } q.width=cut.w; q.height=cut.h; q.className=v.className; q.style.cssText=v.style.cssText+cut.css; if(cuts[j].hold){ v.parentElement.style.width=cuts[j].hold[0]+"px"; v.parentElement.style.height=cuts[j].hold[1]+"px"; } v.replaceWith(q); const x=txInk(q); if(x) live.push([x,s,cut.w,cut.h,cut.sx,cut.sy,cut.sw,cut.sh]); return; }
+      if(cut){ if(!cut.w){ v.remove(); return; } q.width=cut.w; q.height=cut.h; q.className=v.className; q.style.cssText=v.style.cssText+cut.css; if(cuts[j].hold){ v.parentElement.style.width=cuts[j].hold[0]+"px"; v.parentElement.style.height=cuts[j].hold[1]+"px"; } v.replaceWith(q); const x=txInk(q); if(x) live.push([x,s,cut.w,cut.h,cut.sx,cut.sy,cut.sw,cut.sh,cuts[j].sw,cuts[j].sh]); return; }
       const sw=(s&&(s.videoWidth||s.width))||2, sh=(s&&(s.videoHeight||s.height))||2, z=Math.min(1,big/sw); q.width=Math.max(2,Math.round(sw*z)); q.height=Math.max(2,Math.round(sh*z)); q.className=v.className; q.style.cssText=v.style.cssText; v.replaceWith(q); const x=txInk(q); if(x&&s) live.push([x,s,q.width,q.height]); });
     n.querySelectorAll("img").forEach(m=>{ m.decoding="sync"; });
     i.append(n); o.append(i); list.push([o,k,c]); }
   if(!list.length) return null;
-  const many=cells.length>16, once=new Map(), draw=()=>{ if(many) once.forEach((x,s)=>{ try{ x.drawImage(s,0,0); }catch(e){} }); live.forEach(([x,s0,a,b,sx,sy,sw,sh])=>{ const s=sw&&many&&once.has(s0)?once.get(s0).canvas:s0; try{ if(sw) x.drawImage(s,sx,sy,sw,sh,0,0,a,b); else x.drawImage(s,0,0,a,b); }catch(e){} }); };
+  const many=cells.length>16, once=new Map(), draw=()=>{ if(many) once.forEach((x,s)=>{ try{ x.drawImage(s,0,0,x.canvas.width,x.canvas.height); }catch(e){} }); live.forEach(([x,s0,a,b,sx,sy,sw,sh,fw,fh])=>{ const s=sw&&many&&once.has(s0)?once.get(s0).canvas:s0, kx=sw?((s.videoWidth||s.width)/fw||1):1, ky=sw?((s.videoHeight||s.height)/fh||1):1; try{ if(sw) x.drawImage(s,sx*kx,sy*ky,sw*kx,sh*ky,0,0,a,b); else x.drawImage(s,0,0,a,b); }catch(e){} }); };
   if(many) vids.forEach((v,j)=>{ if(!cuts[j]||v.tagName!=="VIDEO") return; const c=document.createElement("canvas"); c.width=cuts[j].sw; c.height=cuts[j].sh; const x=txInk(c); if(x) once.set(v,x); });
   let raf=0, dead=false, tick=0; if(live.length){ draw(); const go=()=>{ if(dead) return; if(!many||++tick%3===0) draw(); raf=requestAnimationFrame(go); }; raf=requestAnimationFrame(go); }
   // the pieces take the node's place among the layers; among themselves, k.z says who is in front
@@ -12013,7 +12013,7 @@ if(!isOutput){
   const monLay=(v)=>{ if(v.srcObject) return; if(!v._rest) v._rest=Date.now(); try{ v.pause(); }catch(e){} };
   function monRest(){ [pvScaler,pgScaler].forEach(n=>{ const out=monOut(n); n.querySelectorAll("video").forEach(v=>{
     if(out){ if(!v.paused) monLay(v); return; } if(!v._rest) return; const gone=(Date.now()-v._rest)/1000*(v.playbackRate||1), D=v.duration; v._rest=0; if(!v.autoplay) return;
-    try{ if(D&&isFinite(D)) v.currentTime=v.loop?((v.currentTime||0)+gone)%D:Math.min(D,(v.currentTime||0)+gone); const p=v.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }); }); }
+    try{ const t=(v.currentTime||0)+gone; if(D&&isFinite(D)){ if(!v.loop&&t>=D){ v.currentTime=D; return; } v.currentTime=t%D; } const p=v.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }); }); }
   [pvScaler,pgScaler].forEach(n=>n.addEventListener("play",(e)=>{ if(e.target.tagName==="VIDEO"&&monOut(n)) monLay(e.target); },true));
 
   const bus=createBus();
@@ -12962,7 +12962,7 @@ if(!isOutput){
   let _slideOnAir=false;
   // is anything to be seen on Program: a layer of the design that is up, or something from Shows
   const pgAnyUp=()=>((program&&program.elements)||[]).some(e=>{ if(!e||e.visible===false) return false; const r=pgStage.getRenderer(e.id); return !!r&&r.isVisible(); })||_slideOnAir||showsBgOnAir(true)||showsTopOnAir();
-  function paintPgNil(){ const m=$("pgMon"); if(m) try{ m.classList.toggle("nil",!pgAnyUp()); }catch(e){} }
+  function paintPgNil(){ const m=$("pgMon"); if(m) try{ const no=!pgAnyUp(), was=m.classList.contains("nil"); if(no!==was){ m.classList.toggle("nil",no); if(cfgBare(program)) updateTakeState(); } }catch(e){} }
   // a design with nothing switched on in it: a Take of it puts nothing up
   const cfgBare=(c)=>!((c&&c.elements)||[]).some(e=>e&&e.visible!==false);
   function paintAir(){ const on=_slideOnAir||showsBgOnAir(true)||showsTopOnAir(), air=$("opAir"), at=$("opAirTxt"); if(!air) return; paintPgNil();
@@ -13754,11 +13754,11 @@ if(!isOutput){
     const failed = !pending && !!_takeFail;      // the same look, but OBS never got it
     const b=$("btnTrans"); if(b){ b.classList.toggle("pending",pending||failed); b.classList.toggle("synced",!pending&&!failed);
       b.classList.toggle("notsent",failed);
-      const span=b.querySelector("span"); if(span)span.textContent=pending?"TAKE TO AIR":failed?"NOT SENT":cfgBare(program)?"TAKEN":"ON AIR"; }
+      const span=b.querySelector("span"); if(span)span.textContent=pending?"TAKE TO AIR":failed?"NOT SENT":cfgBare(program)&&!pgAnyUp()?"TAKEN":"ON AIR"; }
     const cap=document.querySelector(".tb-cap"); if(cap){ cap.classList.remove("note");
       cap.textContent=pending?"Preview has changes to send"
         :failed?"OBS didn't get the last Take \u2014 press to send it again"
-        :cfgBare(program)?"Program is empty, like Preview":"Program matches Preview"; }
+        :cfgBare(program)&&!pgAnyUp()?"Program is empty, like Preview":"Program matches Preview"; }
     const pgt=$("pgMon"); if(pgt)pgt.classList.toggle("pending-diff",pending);
   }
 
@@ -18989,14 +18989,16 @@ if(!isOutput){
     if(Number(j.part)>=1024) binPartSize=Number(j.part);
   }
   /* What was deleted goes from this computer's disk a minute later, so Undo can bring it back whole. A file that
-     something needs by then stays. If the app is closed before, the files are "unused" and the foot of the bin frees them. */
+     something needs by then stays, and so does one that was in use when it was deleted: Undo in Shows or in Builder
+     can bring back what used it. If the app is closed before, the files are "unused" and the foot of the bin frees them. */
   const BIN_DOOM=60000; let binDoomed=[];
-  function binDoom(list){ const d={list:list.map(x=>Object.assign({},x)),T:0}; binDoomed.push(d); d.T=setTimeout(()=>binReap(d),BIN_DOOM); if(binWin) binWin.paintFoot(); }
-  function binUndoom(d){ clearTimeout(d.T); binDoomed=binDoomed.filter(x=>x!==d); const have=new Set(binIdx.items.map(x=>x.file)); d.list.forEach(it=>{ if(!have.has(it.file)) binIdx.items.push(it); }); binIdx=binClean(binIdx); saveBin(); if(binWin) binWin.render(); binSyncSoon(); }
+  function binDoom(list){ const d={list:list.map(x=>Object.assign({},x)),keep:binUsedFiles(),T:0}; binDoomed.push(d); d.T=setTimeout(()=>binReap(d),BIN_DOOM); if(binWin) binWin.paintFoot(); }
+  function binUndoom(d){ clearTimeout(d.T); binDoomed=binDoomed.filter(x=>x!==d); const have=new Set(binIdx.items.map(x=>x.id)); d.list.forEach(it=>{ if(!have.has(it.id)) binIdx.items.push(it); }); binIdx=binClean(binIdx); saveBin(); if(binWin) binWin.render(); binSyncSoon(); }
   // what is used, and what was deleted a moment ago and can still come back
   function binHeld(){ const u=binUsedFiles(); binDoomed.forEach(o=>o.list.forEach(it=>{ u.add(it.file); if(it.thumb) u.add(it.thumb); })); return u; }
-  async function binReap(d){ binDoomed=binDoomed.filter(x=>x!==d);
-    for(const it of d.list) for(const f of [it.file,it.thumb]) if(f&&!binHeld().has(f)){ try{ await binApi("/bin/"+f,{method:"DELETE"}); if(binLocal) binLocal.delete(f); }catch(e){} }
+  async function binReap(d){ if(binXfer.cur){ d.T=setTimeout(()=>binReap(d),5000); return; }      // something is being added: it could be this very file
+    binDoomed=binDoomed.filter(x=>x!==d);
+    for(const it of d.list) for(const f of [it.file,it.thumb]) if(f&&!d.keep.has(f)&&!binHeld().has(f)){ try{ await binApi("/bin/"+f,{method:"DELETE"}); if(binLocal) binLocal.delete(f); }catch(e){} }
     if(binWin) binWin.paintFoot(); }
   const binUrl=(file)=>relayBase()+"/bin/"+file;
   function binExtOf(it){ return String(it.file||"").split(".").pop(); }
@@ -19027,7 +19029,7 @@ if(!isOutput){
   function binUsedFiles(){
     const used=new Set();
     binIdx.items.forEach(it=>{ used.add(it.file); if(it.thumb) used.add(it.thumb); });
-    binRefs(presets,used); binRefs(preview,used); binRefs(program,used); looksAside().forEach(c=>binRefs(c,used)); binRefs(shDoc,used); shDoc.audio.forEach(x=>used.add(x.file));
+    binRefs(presets,used); binRefs(preview,used); binRefs(program,used); looksAside().forEach(c=>binRefs(c,used)); binRefs(shDoc,used); if(shLive) binRefs(shLive,used); shDoc.audio.forEach(x=>used.add(x.file));
     Object.keys(binPackMedia).forEach(k=>(binPackMedia[k]||[]).forEach(m=>used.add(m.sha256+"."+m.ext)));
     return used;
   }
@@ -20012,7 +20014,7 @@ if(!isOutput){
   // every control's hover tip, and the bubble that shows it (HOVER TIPS above)
   window.ltTips=startTips();
   setInterval(()=>{ const c=$("opClock"); if(c){ const d=new Date(),p=(x)=>String(x).padStart(2,"0");
-    c.textContent=p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()); } },1000);
+    c.textContent=p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()); } paintPgNil(); },1000);      // a layer can come or go by its own clock
 
   /* ============================================================= SHOWS (console)
      The Shows view: a library of presentations (songs, scripture, quotes, announcements,
@@ -22243,7 +22245,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     }
     shScaleMons();
   }
-  function shScaleMons(){ requestAnimationFrame(()=>{ try{ fitPv(); fitScaler(pgScaler,pgMon); }catch(e){} }); }
+  function shScaleMons(){ requestAnimationFrame(()=>{ try{ fitPv(); fitScaler(pgScaler,pgMon); }catch(e){} monRest(); }); }
   function showsView(on){
     if(!shRoot) return;
     shRoot.hidden=!on;
@@ -26909,9 +26911,9 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
   const ckSome=(l,n)=>l.slice(0,n).join(", ")+(l.length>n?" and "+(l.length-n)+" more":"");
   // all that one presentation needs: its files, its fonts, and what its slides do
   function ckPres(p,out){ const seen=new Set(), th=(t)=>{ if(t&&!seen.has(t)){ seen.add(t); out.themes.add(t); binRefs(t,out.files); } }; let n=0;
-    binRefs(p,out.files); if(p.tl&&p.tl.a) ckSound(p.tl.a,out);
+    binRefs(p,out.files); if(p.tl&&p.tl.a){ if(!shAul(p.tl.a)&&!shAuById(p.tl.a)) out.tl=true; else ckSound(p.tl.a,out); }
     showSeq(p,"*").forEach((e,i)=>{ n++; try{ th(shThOf(p,e.s)); }catch(x){} const l=(e.s.acts||[]).slice(); if(e.s.mac){ const m=shMacById(e.s.mac); if(m) l.push(...m.steps); else out.gone.push({p,s:e.s,i,say:"Its macro has been deleted"}); }
-      l.forEach(a=>{ ckStep(a,out); const w=shStepText(a); if(/\((deleted|not on this computer)\)/.test(w)) out.gone.push({p,s:e.s,i,say:w}); }); }); return n; }
+      l.forEach(a=>{ ckStep(a,out); const w=shStepText(a); if(/\((deleted|its console was deleted|not on this computer)\)/.test(w)) out.gone.push({p,s:e.s,i,say:w}); }); }); return n; }
   function ckSound(id,out){ const l=shAul(id), a=shAuById(id); (l?l.items.map(x=>shAuById(typeof x==="string"?x:x.a||x.ref||x.id)):[a]).forEach(x=>{ if(x&&x.file) out.files.add(x.file); }); }
   function ckStep(a,out){ if(a.do==="audio"&&a.act==="play") ckSound(a.id,out); else { const x=shStepOf(a); if(x&&typeof x==="object") binRefs(x,out.files); } }
   // a file the bin doesn't know: by the name it has where it is used
@@ -26927,6 +26929,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
       if(lost.length) add("lost","warn",lost.length===1?"One line of the playlist leads nowhere":lost.length+" lines of the playlist lead nowhere","What they showed has been deleted. Take them out, or undo.",open);
       if(ph.length) add("ph","warn","Still to be chosen: "+ckSome(ph.map(x=>x.name||"To be added"),3),"A placeholder shows nothing. Right-click it to fill it.",open);
       bare.slice(0,4).forEach(x=>add("bare-"+x.p.id,"warn",q(x.p.name)+" has no slides","Nothing comes up when it is its turn.",see(x.p,x.it)));
+      by.filter(x=>x.o.tl).slice(0,4).forEach(x=>add("tl-"+x.p.id,"warn","The sound for the timeline of "+q(x.p.name)+" has been deleted","Choose another in its timeline, or undo.",see(x.p,x.it)));
       if(have) by.forEach(x=>{ const f=[...x.o.files].filter(y=>!have.has(y)); if(!f.length) return; const nm=f.map(y=>{ const b=binIdx.items.find(z=>z.file===y), a=shDoc.audio.find(z=>z.file===y); return b?b.name:a?a.name:ckName(x.p||x.it,y); }).filter(Boolean);
         add("file-"+(x.it.id||x.n),"bad",q(x.n)+": "+(f.length===1?"a file isn\u2019t":f.length+" files aren\u2019t")+" on this computer",(nm.length?ckSome(nm,2)+". ":"")+(binXfer.cloud?"The cloud is sending files now: give it a moment.":"Open the app on the computer that has it, with Cloud sync on, or put another in its place."),x.p?see(x.p,x.it):open); });
       const miss=shFontUse({pres:by.map(x=>x.p).filter(Boolean),themes:[...all.themes]}).filter(f=>!fontHas(f.n)); if(miss.length) add("font","warn",miss.length===1?"The font "+miss[0].n+" isn\u2019t on this computer":miss.length+" fonts aren\u2019t on this computer","Used in "+ckSome([...new Set(miss.flatMap(f=>f.names))],2)+(miss.length>1?" ("+ckSome(miss.map(f=>f.n),3)+")":"")+". The words come up in another font.",["Fonts\u2026","See where, and put others in their place",()=>shLibDialog("fonts")]);
@@ -26956,7 +26959,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
     // the computer itself
     { const o=shUI.auOut, D=["Sound\u2026","",()=>pfOpen("sound")]; if(o&&o.id&&shAuDevs.seen&&!shAuDevs.list.some(x=>x.id===o.id)) add("sound","warn",q(o.label||"The sound output")+" isn\u2019t connected","Sound comes out of this computer\u2019s usual output instead.",D); else if(o&&o.id) add("sound","ok","Sound",o.label||"The output you chose"); }
     { const i=shCa.info; if(i&&i.room!=null){ const lo=i.room<2e10; add("disk",lo?"warn":"ok",lo?"Only "+shCaSize(i.room)+" free on this computer":"Room on this computer",lo?"A recording may not fit. "+shCaLeft(i)+".":shCaSize(i.room)+" free",lo?["Record\u2026","Where recordings go",()=>shCaDialog()]:null); } }
-    { const b=ckBat.v; if(b){ const p=Math.round(b.level*100); if(!b.charging&&b.level<1) add("power",p<30?"bad":"warn","This computer runs on its battery ("+p+"%)","Plug it in before the service."); else add("power","ok","Power","Plugged in"); } }
+    { const b=ckBat.v; if(b){ const p=Math.round(b.level*100); if(!b.charging) add("power",p<30?"bad":"warn","This computer runs on its battery ("+p+"%)","Plug it in before the service."); else add("power","ok","Power","Plugged in"); } }
     { const U=pfUp||{}; if(U.status==="ready"&&window.ltDesktop&&window.ltDesktop.installUpdate) add("upd","note",(U.newVersion?"Version "+U.newVersion:"A new version")+" is ready","Restart well before the service, or leave it until after.",U.manual?["Updates\u2026","",()=>pfOpen("updates")]:["Restart now","Closes the app and opens the new version",()=>window.ltDesktop.installUpdate()]); }
     { const n=shCalSoon(1)[0]; if(n&&n.at-Date.now()<864e5) add("cal",shUI.cal?"ok":"note",shUI.cal?"Calendar":"This computer doesn\u2019t go by the calendar",shUI.cal?shCalName(n.x)+", "+shCalWhen(n.at):q(shCalName(n.x))+" is due "+shCalWhen(n.at)+", and isn\u2019t done here.",shUI.cal?null:["Calendar\u2026","",()=>shCalDialog()]); }
     // what isn't used today can be left out: it no longer counts, until tomorrow
@@ -26976,7 +26979,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
   function ckLook(){ if(!ck) return; ck.busy=true; ck.again.disabled=true; ckPaint(); const me=ck; ckAsk().then(()=>{ me.busy=false; me.again.disabled=false; if(ck===me) ckPaint(); }); }
   function shCheck(){ if(ck||remote){ if(remote) shToast("This is another computer\u2019s tab. Go back to your own to check this one.",{warn:true}); return; }
     const box=el("div",{class:"ck",id:"shCk"}), at=el("span",{class:"note",id:"shCkAt"}), dlg=shDialog("Check before the service",[box],[["Look again",()=>ckLook(),"","Everything is looked at anew"],["Done",()=>dlg.close(),"primary"]],{gone:()=>{ clearInterval(ck&&ck.T); ck=null; }}), again=dlg.foot.querySelector("button");
-    again.id="shCkAgain"; dlg.foot.prepend(at); ck={dlg,box,at,again,sig:"",busy:true,T:setInterval(ckPaint,1500)}; ckLook(); }
+    again.id="shCkAgain"; dlg.foot.prepend(at); ck={dlg,box,at,again,sig:"",busy:true,n:0,T:setInterval(()=>{ ckPaint(); if(ck&&!ck.busy&&++ck.n%14===0) ckAsk().then(ckPaint); },1500)}; ckLook(); }
 
   /* ---- the toolbar and the tabs, the way this computer wants them ----
      What is shown and in which order: the header buttons of Shows, its tabs at the right, its clear buttons, the

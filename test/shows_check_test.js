@@ -63,9 +63,31 @@ setTimeout(() => { ok('in time', false); process.exit(1); }, 90000).unref();
     ok('Back in Builder it goes on, where it would have been by then', !v.paused && Math.abs(v.currentTime - 3) < .5, v.currentTime); v.remove();
     const o = at('#pgMon'); ok('Program\u2019s own picture is asked for by its place on the screen, not by the view alone', /monOut=\(n\)=>viewMode==="shows"&&!n\.offsetWidth/.test(src) && !!o); });
 
+  await part('What a second look found', async () => {
+    // an empty design, but a slide of Shows is up: that is on air
+    ev('_slideOnAir=true; paintPgNil(); updateTakeState();'); ok('An empty design with a slide up is ON AIR', /ON AIR/.test(at('#btnTrans').textContent) && !at('#pgMon').classList.contains('nil') && !/empty/.test(at('.tb-cap').textContent), at('#btnTrans').textContent + at('.tb-cap').textContent);
+    ev('_slideOnAir=false; paintPgNil();'); ok('...and TAKEN again by itself once it is down', /TAKEN/.test(at('#btnTrans').textContent) && at('#pgMon').classList.contains('nil'));
+    // a film that doesn't go round stays on its last picture
+    ev('(()=>{ const v=document.createElement("video"); v.id="rw"; v.autoplay=true; v.loop=false; Object.defineProperty(v,"duration",{value:30}); let t=5; Object.defineProperty(v,"currentTime",{get:()=>t,set:(x)=>{ t=x; }}); $("pv-scaler").appendChild(v); v.play(); })()'); const v = at('#rw'); ev('setView("shows")'); await sleep(60); v._rest = Date.now() - 60000; ev('setView("builder")'); await sleep(60);
+    ok('A film that ended meanwhile isn\u2019t started again', v.paused && v.currentTime === 30, v.currentTime); v.remove();
+    // the Media bin: Undo by the item, and what was in use when it was deleted keeps its file
+    const F = (c) => c.repeat(64) + '.png', gone = [], was = W.fetch; W.fetch = async (u, q) => { if (q && q.method === 'DELETE') gone.push(String(u).split('/').pop()); return was(u, q); };
+    try { const it = (id, c) => '{id:"' + id + '",file:"' + F(c) + '",name:"' + id + '",kind:"image",folder:"",thumb:""}';
+      ev('binIdx.items=[' + it('one', 'a') + ',' + it('two', 'a') + ',' + it('used', 'b') + ',' + it('idle', 'c') + ']; { const x=binIdx.items.shift(); binDoom([x]); binUndoom(binDoomed[binDoomed.length-1]); }');
+      ok('The same picture twice in the bin: Undo brings back the one that was deleted', ev('binIdx.items.map(x=>x.id).sort().join()') === 'idle,one,two,used', ev('binIdx.items.map(x=>x.id).join()'));
+      ev('shPres("p1").groups[0].slides[0].bg={src:"/bin/' + F('b') + '",name:"B"}; { const l=binIdx.items.filter(x=>x.id==="used"||x.id==="idle"); binIdx.items=binIdx.items.filter(x=>l.indexOf(x)<0); binDoom(l); } delete shPres("p1").groups[0].slides[0].bg;'); ev('binXfer.cur="Adding 1 of 1"'); await ev('ltBin.tidy()'); await sleep(20);
+      ok('While something is being added, nothing goes', !gone.length, gone); ev('binXfer.cur=""'); await ev('ltBin.tidy()'); await sleep(20);
+      ok('A picture a slide used when it was deleted keeps its file: Undo can bring that slide back', gone.indexOf(F('b')) < 0, gone); ok('...and one nothing used goes', gone.indexOf(F('c')) >= 0, gone); } finally { W.fetch = was; }
+    // Check: a cue of a console that is gone, the sound of a timeline, a full battery without its cable
+    W.navigator.getBattery = async () => ({ level: 1, charging: false }); ev('setView("shows"); { const p=shPres("p2"); p.groups[0].slides[0].acts=[{do:"lx",g:"gone",c:"x"}]; p.tl={a:"nosound",t:[]}; }'); await open(); await sleep(30);
+    ok('A lighting cue whose console was deleted', !!like(/its console was deleted/)); ok('The sound of a timeline that was deleted', !!like(/The sound for the timeline of \u201cSecond\u201d has been deleted/)); const b = row('power'); ok('A full battery without its cable is a battery', !!b && !b.classList.contains('ok') && /100%/.test(b.textContent), b && b.textContent);
+    W.navigator.getBattery = async () => ({ level: 1, charging: true }); ev('ck.n=13'); ok('It goes on looking: the cable is seen by itself', await until(() => row('power') && row('power').classList.contains('ok'), 4000)); await shut(); ev('setView("builder")'); await sleep(40); });
+
   await part('Pieces', async () => {
     const b = { x: 0, y: 0, w: 1920, h: 1080, ox: 0, oy: 0, sw: 1920, sh: 1080, dx: 0, dy: 0, dw: 1920, dh: 1080 }, cut = (b, ...a) => ev('JSON.stringify(txCutOf(' + J(b) + ',' + a.join() + '))'), c = JSON.parse(cut(b, 100.4, 50.2, 200, 100));
     ok('A piece takes its own part of the picture, on whole pixels', c.sx === 100 && c.sy === 50 && c.w === 201 && c.h === 101 && c.sw === 201 && c.sh === 101 && /left:100px;top:50px;width:201px;height:101px/.test(c.css), c);
+    const bd = ev(`(()=>{ const n=document.createElement("div"), o=document.createElement("div"), v=document.createElement("video"), set=(e,x)=>Object.keys(x).forEach(k=>Object.defineProperty(e,k,{value:x[k],configurable:true})); n.append(o); o.append(v); document.body.append(n); v.style.position="absolute";
+      set(n,{offsetWidth:1920,offsetHeight:1080,clientLeft:0,clientTop:0}); set(o,{offsetWidth:800,offsetHeight:450,offsetLeft:100,offsetTop:50,clientLeft:12,clientTop:12,offsetParent:n}); set(v,{videoWidth:1920,videoHeight:1080,offsetWidth:776,offsetHeight:426,offsetLeft:0,offsetTop:0,offsetParent:o}); const b=txCutBox(v,n); n.remove(); return b?b.x+","+b.y:"null"; })()`); ok('A film inside a border is looked for inside it', bd === '112,62', bd);
     const e = JSON.parse(cut(b, 1800, 1000, 400, 300)); ok('...never more than there is', e.sx + e.sw === 1920 && e.sy + e.sh === 1080, e); ok('...and nothing where the picture isn\u2019t', JSON.parse(cut(b, 2000, 0, 50, 50)).w === 0);
     const h = JSON.parse(cut(Object.assign({}, b, { sw: 1280, sh: 720 }), 0, 0, 960, 540)); ok('A smaller film: its own pixels, no more', h.w === 640 && h.h === 360 && h.sw === 640 && h.sh === 360, h);
     const n = 9, all9 = Array.from({ length: n }, (_, i) => JSON.parse(cut(b, 0, i * 120, 1920, 120))); ok('Nine shutters together are one picture, not nine', all9.reduce((a, x) => a + x.w * x.h, 0) === 1920 * 1080);
