@@ -1958,7 +1958,7 @@
     <div class="opstatus" id="opStatus">
       <!-- \u2026 and \u2014 are JAVASCRIPT escapes, not HTML ones. Written in markup they
            render literally as "Connecting\u2026". Use the real characters/entities. -->
-      <div class="ops-cell ops-air" id="opAir" title="Lit while a slide, or a background from Shows, is on air in OBS"><span class="ops-airdot"></span><span id="opAirTxt">STANDBY</span></div>
+      <div class="ops-cell ops-air" id="opAir" title="Lit while anything shows on Program: a slide, a frame, a motion overlay or a background"><span class="ops-airdot"></span><span id="opAirTxt">STANDBY</span></div>
       <div class="ops-cell ops-conn" id="opConn" role="button" tabindex="0"><span class="ops-dot" id="opConnDot"></span><span id="opConnTxt">Connecting&hellip;</span></div>
       <div class="ops-cell ops-slide none"><span class="ops-k">Slide</span><span class="ops-v" id="opSlideTxt">&mdash;</span></div>
       <div class="ops-cell ops-cloud" id="opCloud" style="display:none"><span class="ops-dot" id="opCloudDot"></span><span id="opCloudTxt"></span></div>
@@ -13076,7 +13076,7 @@ if(!isOutput){
     logEverShown=false; pvStage.setHeaderHold(false); pgStage.setHeaderHold(false);
     _clearNonce=Math.max(Date.now(),_clearNonce+1); const c=clone(remote?remote.stash.program:program); c._clearHist=_clearNonce;
     if(live){ takeDownHere(live); c._clearLive={n:_clearNonce,kind:live}; }
-    publishOwn(c); }
+    publishOwn(c); renderLogoRow(); }        // its tile and the ON AIR sign follow at once
   // F2 / Clear slide: the slide comes down on the console and in OBS now; the list stays.
   function takeDownLive(kind){
     _clearNonce=Math.max(Date.now(),_clearNonce+1);
@@ -13235,14 +13235,15 @@ if(!isOutput){
   // the header's light: a live slide, or a background from Shows still up behind nothing
   let _slideOnAir=false;
   // is anything to be seen on Program: a layer of the design that is up, or something from Shows
-  const pgAnyUp=()=>((program&&program.elements)||[]).some(e=>{ if(!e||e.visible===false) return false; const r=pgStage.getRenderer(e.id); return !!r&&r.isVisible(); })||_slideOnAir||showsBgOnAir(true)||showsTopOnAir();
-  function paintPgNil(){ const m=$("pgMon"); if(m) try{ const no=!pgAnyUp(), was=m.classList.contains("nil"); if(no!==was){ m.classList.toggle("nil",no); if(cfgBare(program)) updateTakeState(); else if(!remote) takeWord(!no); } }catch(e){} }
+  const pgLayUp=()=>((program&&program.elements)||[]).some(e=>{ if(!e||e.visible===false) return false; const r=pgStage.getRenderer(e.id); return !!r&&r.isVisible(); }), pgAnyUp=()=>pgLayUp()||_slideOnAir||showsBgOnAir(true)||showsTopOnAir();
+  function paintPgNil(){ const m=$("pgMon"); if(m) try{ const no=!pgAnyUp(), was=m.classList.contains("nil"); airSign(!no); if(no!==was){ m.classList.toggle("nil",no); if(cfgBare(program)) updateTakeState(); else if(!remote) takeWord(!no); } }catch(e){} }
   // the big button when Preview and Program match: ON AIR while something shows, TAKEN while nothing does (after F1, or before the first slide). Only its word: comparing both designs again at every clear would cost time just then
   function takeWord(up){ const b=$("btnTrans"), s=b&&b.classList.contains("synced")&&b.querySelector("span"); if(s) s.textContent=up?"ON AIR":"TAKEN"; if(b) b.classList.toggle("nilup",!!s&&!up); }
   // a design with nothing switched on in it: a Take of it puts nothing up
   const cfgBare=(c)=>!((c&&c.elements)||[]).some(e=>e&&e.visible!==false);
-  function paintAir(){ const on=_slideOnAir||showsBgOnAir(true)||showsTopOnAir(), air=$("opAir"), at=$("opAirTxt"); if(!air) return; paintPgNil();
-    air.classList.toggle("live",on); if(at) at.textContent=on?"ON AIR":"STANDBY"; shPaintClr(); }
+  // the header's sign and the light beside "Program" say what Program itself says: a frame or snow that stays up is on air too, slide or no slide
+  function airSign(on){ const air=$("opAir"), at=$("opAirTxt"), t=$("pgTitle"); if(t) t.classList.toggle("on",on&&(pgLayUp()||_slideOnAir||showsBgOnAir()||showsTopOnAir())); if(air&&(air.classList.contains("live")!==on||!at.textContent)){ air.classList.toggle("live",on); at.textContent=on?"ON AIR":"STANDBY"; } }
+  function paintAir(){ paintPgNil(); shPaintClr(); }
 
   // sample buttons only drive the PREVIEW main scripture (for styling) — they do NOT log
   $("simMore").onclick=()=>{ const on=$("simMore").parentNode.classList.toggle("smps"); $("simMore").setAttribute("aria-expanded",String(on)); };
@@ -20981,7 +20982,7 @@ if(!isOutput){
   function shOnShow(st,src){
     const main=shMain(), tx=st&&st.tx;
     pgStage.setShow(showFor(st,main,src,program,tx));
-    paintAir(); if($("pgTitle")) $("pgTitle").classList.toggle("on",_slideOnAir||showsBgOnAir()||showsTopOnAir());
+    paintAir();
     try{ paintPPAlert(); }catch(e){}       // the not-answering bar offers Take down only for ProPresenter's slide
     if(!shLive.pend&&!shLayerEdit) pvStage.setShow(liveMode?showFor(st,main,src,preview,tx):{src:"pp",own:false,layers:[],timers:shTmOut(),ln:(shLive.last||{}).ln});
     shPaintLive();

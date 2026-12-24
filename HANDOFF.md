@@ -665,6 +665,7 @@ very first setup, on Windows. They are done. Don't follow them.
   - `picCutOf` / `picCutPaint`: a template set to "Fill the space" says how much of what is in it is cut off, from a fifth up, with a button that shows all of it.
   - A slide's kind is a small picture in its corner (`.tag.ic1`; its word is still in the text). The header says "Picture or video" for a slide without words, no longer "(clear)".
   - The big button says ON AIR only while something shows, TAKEN when nothing does (`takeWord`; it changes the word alone, the two designs aren't compared again at a clear).
+    The header's sign goes by the same (`airSign`): a frame that stays up is ON AIR without a slide too, where it said STANDBY.
 - **1.86.1: "Turn this layer into a template", 24 December** (the owner's name for it; it was "Put it in a plate").
   - `tplMenu(d)`: **Keep it where it is** (`picStay`, the same place and size, see-through box) or **Put it in my scripture plate** (`addPicTo`). The first choice of a
     picture layer's Graphic list does the first. A template's card has the same list (`picSelect`): whatever is live, or always one file.

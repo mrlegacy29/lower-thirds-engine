@@ -451,7 +451,7 @@ The app itself is graphite, and what you have chosen is a light key with dark wo
 like the tally lights on a switcher, and for your own things (slides, groups, macros):
 
 - **Red** is on air: the Program monitor, the lit Take key, LIVE layers and the header's
-  **ON AIR** sign (lit while a slide, or a background from Shows, is on air).
+  **ON AIR** sign (lit while anything shows: a slide, a frame, a motion overlay or a background).
 - **Nothing showing** on Program: a design has been taken, but none of its layers is up right now, as after F1
   or before the first slide. The big button then says **TAKEN** in place of ON AIR.
 - **Amber** is ready or waiting: READY layers, and Program's border when Preview has

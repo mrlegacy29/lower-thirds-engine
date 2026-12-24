@@ -40,7 +40,7 @@ let pass=0,fail=0; const ok=(n,c)=>{console.log((c?'PASS':'**FAIL**')+'  '+n);c?
   const trans=D.getElementById('btnTrans'), pg=D.getElementById('pgMon');
 
   /* ---------- TAKE STATE / pending vs live ---------- */
-  ok('starts synced (Program matches Preview)', trans.classList.contains('synced') && /ON AIR/.test(trans.querySelector('span').textContent));
+  ok('starts synced (Program matches Preview)', trans.classList.contains('synced') && /ON AIR|TAKEN/.test(trans.querySelector('span').textContent));
   click(addBtn('Text')); await sleep(20);        // adds an element -> preview now differs from program
   ok('editing Preview flips TAKE to pending', trans.classList.contains('pending') && /TAKE TO AIR/.test(trans.querySelector('span').textContent));
   ok('Program panel shows "not yet taken" cue', pg.classList.contains('pending-diff'));

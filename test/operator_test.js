@@ -110,7 +110,10 @@ let pass=0,fail=0; const ok=(n,c)=>{console.log((c?'PASS':'**FAIL**')+'  '+n);c?
   ok('ON AIR lights when a verse is live on program', air.classList.contains('live') && D.getElementById('opAirTxt').textContent==='ON AIR');
   ok('slide text mirrored into the header', /John 3:16/.test(D.getElementById('opSlideTxt').textContent||''));
   slideText=""; slideActive=false; await sleep(420);
-  ok('returns to STANDBY on clear', !air.classList.contains('live') && D.getElementById('opAirTxt').textContent==='STANDBY');
+  // the sign says what Program says (1.88.0): a cleared slide leaves the list of scriptures up, and that is on air
+  ok('the slide is cleared, the scripture list is still up: ON AIR', air.classList.contains('live') && /\(clear\)/.test(D.getElementById('opSlideTxt').textContent));
+  click([...D.querySelectorAll('#logoBtns button')].find(b=>/Clear scripture list/.test(b.textContent))); await sleep(120);
+  ok('returns to STANDBY once that is cleared too, its tile with it', ![...D.querySelectorAll('#logoBtns .ltile')].some(n=>/ON AIR/.test(n.textContent)) && !air.classList.contains('live') && D.getElementById('opAirTxt').textContent==='STANDBY');
 
   /* ---- clock is ticking ---- */
   ok('clock renders HH:MM:SS', /^\d\d:\d\d:\d\d$/.test(D.getElementById('opClock').textContent||''));
