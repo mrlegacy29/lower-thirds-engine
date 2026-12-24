@@ -669,6 +669,8 @@ very first setup, on Windows. They are done. Don't follow them.
   - **Where a plate sits** (`box.side`: missing = the frame's bottom, `t`, `l`, `r`, `free`; 1.87.0): `setSide` / `sideMake`. The art for another side is made once in the console and
     stored as the plate's `mediaSrc` (`plateArt`: the upper half and the same upside down, inside one SVG that holds the art it came from between `lt[` and `]lt`, so `plateWhole` gets it back);
     the outputs just show a picture. `box.sideWas` holds the bottom place, paddings and link, to go back exactly. `free` takes the layer out of the frame's `attach` and puts it after the frame.
+  - **The seam of those halves** (`plateOver`, 1.87.1): drawn smaller than 1:1 the line where they meet was up to 7% see-through. A solid panel's halves lie 2 dots over each other; a see-through one's
+    end on the same line and are added up there (`plus-lighter`). Measured on all 30 plates at nine sizes. A line down the MIDDLE of a plate while it comes in is no seam: that is the fold of a page turn.
   - **The picture's own place in its plate** (`box.pbox`, parts of the plate, may go past it): the text box's handles on Preview, for a template of pictures. The border's mask still cuts it.
   - **Mixed readings of ProPresenter** (`mixed` in createPP): the words are asked before the slide's number, so a click in between paired the old words with the new slide. That reading is
     skipped, the next one (200 ms) has both. Before 1.87.0 a film slide right after a verse could stay ProPresenter's still picture.
