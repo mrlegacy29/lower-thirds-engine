@@ -6296,8 +6296,10 @@ function makeElRenderer(){
   function edgeOff(){ if(edgeOn){ edgeOn.forEach(n=>n.remove()); edgeOn=null; if(mediaEl) mediaEl.style.visibility=""; } }
   function edgePut(b){ const m=mediaEl, nw=m&&m.naturalWidth||0, nh=m&&m.naturalHeight||0, L=layoutSig?layoutSig.split(",").map(Number):[0,0,def&&def.layout.w||1,def&&def.layout.h||1], W=L[2], H=L[3]; if(!nw||!nh){ edgeOff(); return; }
     if(!edgeOn){ edgeOn=[el("div",{class:"lt-edge"}),el("div",{class:"lt-edge"})]; media.append(...edgeOn); } m.style.visibility="hidden";
+    // very small (the console's Program picture), the browser puts repeated side pieces beside their place: there they are one stretched piece
+    const zr=media.offsetWidth?media.getBoundingClientRect().width/media.offsetWidth:0, tiny=zr>0&&zr<.3;
     const sy=Math.round(nh*.42), sx=Math.round(Math.min(nw*.3,nh*.75)), k=Math.max(.05,Math.min(b.edgeK>0?+b.edgeK:1,H/(2*sy+4),W/(2*sx+4))), u='url("'+String(m.currentSrc||m.src).replace(/["\\]/g,c=>"\\"+c).replace(/[\n\r]/g,"")+'")', w=sy*k+"px "+sx*k+"px", a=Math.round(sx*k*.29), z=Math.round(sx*k*.32), mk="linear-gradient(to right,#000 "+a+"px,transparent "+z+"px,transparent calc(100% - "+z+"px),#000 calc(100% - "+a+"px))";
-    [[sy+" "+sx+" fill","round stretch",""],[sy+" "+sx,"stretch round",mk]].forEach((x,i)=>Object.assign(edgeOn[i].style,{borderImageSource:u,borderImageSlice:x[0],borderImageWidth:w,borderImageRepeat:x[1],maskImage:x[2],webkitMaskImage:x[2]})); }
+    [[sy+" "+sx+" fill","round stretch",""],[sy+" "+sx,tiny?"stretch":"stretch round",mk]].forEach((x,i)=>Object.assign(edgeOn[i].style,{borderImageSource:u,borderImageSlice:x[0],borderImageWidth:w,borderImageRepeat:x[1],maskImage:x[2],webkitMaskImage:x[2]})); }
   function startSync(){ if(!playT&&mediaKind==="video"){ playMs=def&&def._play&&def._play.tight?200:1000; playT=setInterval(syncPlay,playMs); } }
   // two halves of one picture (a joined screen) must not be a frame apart: a little faster or slower until it is where it should be
   function trimTo(v,t,rate,len){ let off=(v.currentTime||0)-t; if(len){ if(off>len/2) off-=len; else if(off<-len/2) off+=len; } const r=Math.abs(off)<.012?rate:rate*(1-Math.max(-.2,Math.min(.2,off*1.5))); if(Math.abs((v.playbackRate||1)-r)>.002) try{ v.playbackRate=r; }catch(e){} }
