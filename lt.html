@@ -178,7 +178,7 @@
   .brand #connDot{display:none}
   .dot{width:9px;height:9px;border-radius:50%;background:var(--faint);flex:none}
   .dot.ok{background:var(--ok)} .dot.err{background:var(--live)}
-  .dot.try{background:var(--standby);animation:pulse 1s infinite}
+  .dot.try{background:var(--standby);animation:pulse 1s steps(6) infinite}
   @keyframes pulse{50%{opacity:.35}}
   @keyframes ltmxgrain{0%{transform:translate(0,0)}14%{transform:translate(-31px,44px)}28%{transform:translate(52px,-27px)}42%{transform:translate(-70px,-58px)}57%{transform:translate(38px,71px)}71%{transform:translate(-14px,-80px)}85%{transform:translate(77px,20px)}}
   .opstatus{display:flex;align-items:center;gap:18px;min-width:0;flex:1 1 auto}
@@ -196,7 +196,7 @@
   .ops-air:not(.live){letter-spacing:.02em}
   .ops-airdot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
   .ops-air.live{background:var(--live);border-color:var(--live);color:#fff}
-  .ops-air.live .ops-airdot{background:#fff;animation:airpulse 1.6s infinite}
+  .ops-air.live .ops-airdot{background:#fff;animation:airpulse 1.6s steps(8) infinite}
   @keyframes airpulse{0%,100%{opacity:1}50%{opacity:.35}}
   .ops-cloud{font-size:12.5px;color:var(--muted)}
   .ops-clock{flex:none;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;font-weight:550;letter-spacing:.02em}
@@ -451,7 +451,7 @@
     color:var(--muted);white-space:nowrap}
   .lchip .ld{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
   .lchip.live{background:var(--live);border-color:var(--live);color:#fff}
-  .lchip.live .ld{background:#fff;animation:airpulse 1.6s infinite}
+  .lchip.live .ld{background:#fff;animation:airpulse 1.6s steps(8) infinite}
   .lchip .lt::first-letter{text-transform:uppercase}
   .lchip.ready{color:var(--standby)}
   .lchip.off{color:var(--faint)}
@@ -591,7 +591,7 @@
   .montitle .lamp{width:9px;height:9px;border-radius:50%;background:var(--faint);flex:none}
   .montitle.pv .lamp{background:var(--pv);box-shadow:0 0 0 3px rgba(76,158,255,.18)}
   .montitle.pg .lamp{background:var(--faint)}
-  .montitle.pg.on .lamp{background:var(--live);box-shadow:0 0 0 3px rgba(240,68,58,.2),0 0 12px var(--live);animation:pulse 1.4s infinite}
+  .montitle.pg.on .lamp{background:var(--live);box-shadow:0 0 0 3px rgba(240,68,58,.2),0 0 12px var(--live);animation:pulse 1.4s steps(7) infinite}
   /* Undo / Redo sit on Preview's own title bar: they only ever change Preview */
   .montitle .mt-acts{margin-left:auto;display:flex;gap:4px}
   .complist{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
@@ -650,6 +650,7 @@
   #pgMon::after{content:"\25CF\2002ON AIR";position:absolute;top:10px;right:10px;z-index:5;
     font:750 11.5px/1 var(--ui);font-stretch:84%;letter-spacing:.05em;color:#fff;background:var(--live);
     padding:5px 9px 5px 8px;border-radius:5px;pointer-events:none}
+  #pgMon.nil{box-shadow:0 0 0 1px var(--line2)} #pgMon.nil::after{content:"Nothing showing";font-weight:650;letter-spacing:0;color:var(--muted);background:rgba(20,20,22,.82);padding:5px 9px}
   #pgMon.pending-diff{box-shadow:0 0 0 2px var(--standby),0 0 28px rgba(242,181,68,.12)}
   #pgMon.pending-diff::before{content:"Preview not taken yet";position:absolute;top:10px;left:10px;z-index:5;
     font:700 11.5px/1 var(--ui);font-stretch:88%;color:#231a05;background:var(--standby);
@@ -671,9 +672,10 @@
   .transition.synced svg{display:none}
   .transition.synced span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--live);
     margin-right:10px;vertical-align:1px;box-shadow:0 0 8px rgba(240,68,58,.7)}
-  .transition.pending{background:var(--live);border-color:var(--live);color:#fff;animation:takepulse 1.8s infinite}
-  .transition.pending:hover{background:#F75A50}
-  @keyframes takepulse{0%,100%{box-shadow:0 0 0 2px rgba(240,68,58,.3)} 50%{box-shadow:0 0 0 6px rgba(240,68,58,.12)}}
+  .transition.pending{background:var(--live);border-color:var(--live);color:#fff;position:relative}
+  /* what pulses does so in steps, by its opacity: ten pictures a second in place of sixty, a tenth of the work */
+  .transition.pending::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:0 0 0 5px rgba(240,68,58,.3);pointer-events:none;animation:pulse 1.8s steps(9) infinite}
+  .transition.pending:hover{background:#F75A50} .transition.flashok::after,.transition.flashfail::after{display:none}
   .transition.flashok{background:linear-gradient(180deg,#3fdc8c,#22b469)!important;border-color:#5ae6a0;color:#06210f;animation:none;
     box-shadow:0 6px 20px rgba(56,205,130,.45),inset 0 1px 0 rgba(255,255,255,.3)}
   .transition.flashok span::before{display:none}
@@ -772,7 +774,7 @@
   .ltile .tsub{font-size:11.5px;font-weight:500;color:var(--faint);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ltile.t-live{background:rgba(240,68,58,.13);border-color:rgba(240,68,58,.75)}
   .ltile.t-live::before{background:var(--live);box-shadow:0 0 12px rgba(240,68,58,.8)}
-  .ltile.t-live .ts{color:#ff6a61} .ltile.t-live .ts .d{background:var(--live);box-shadow:0 0 8px rgba(240,68,58,.8);animation:airpulse 1.6s infinite}
+  .ltile.t-live .ts{color:#ff6a61} .ltile.t-live .ts .d{background:var(--live);box-shadow:0 0 8px rgba(240,68,58,.8);animation:airpulse 1.6s steps(8) infinite}
   .ltile.t-live .tsub{color:#ffb3ad}
   .ltile.t-ready{border-color:rgba(242,181,68,.4)} .ltile.t-ready::before{background:var(--standby)}
   .ltile.t-ready .ts{color:var(--standby)} .ltile.t-ready .ts .d{background:var(--standby)}
@@ -878,6 +880,13 @@
   .cz-i i,.cz-i svg{display:block;width:17px;height:17px} .cz-i:hover{border-color:var(--line2);background:var(--panel3)} .cz-i.no{border-style:dashed;background:none;color:var(--faint)} .cz-i.no span{text-decoration:line-through} .cz-i.no:hover{color:var(--ink)} .cz-i.mv{cursor:grabbing;border-color:var(--lamp);box-shadow:0 6px 18px rgba(0,0,0,.45);z-index:2} .cz-i.fix{cursor:default;color:var(--muted);background:none}
   .cz[data-cz=head] .cz-i{cursor:pointer} .cz+.pf-r{border-top:1px solid var(--line)}
   .pf-hit{animation:pfhit 2.2s ease-out} @keyframes pfhit{0%,55%{box-shadow:0 0 0 2px var(--brass);border-radius:8px;background-color:rgba(210,174,94,.10)}100%{box-shadow:0 0 0 2px transparent;border-radius:8px}}
+  /* Check: what needs a hand first, then what is good to know, and what is fine in two columns */
+  .ck-h{display:flex;align-items:center;gap:14px;padding:4px 2px 16px} .ck-h>i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;font-style:normal;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:#1B1405;background:var(--standby)} .ck-h.bad>i{background:var(--live);color:#fff} .ck-h.ok>i{background:var(--ok);color:#06210F} .ck-h>i svg{width:28px;height:28px}
+  .ck-h>div{display:grid;gap:2px} .ck-h b{font-size:19px;font-weight:700} .ck-h span{font-size:13px;color:var(--muted)}
+  .ck-l{border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.018)} .ck-r{display:flex;align-items:center;gap:12px;min-height:54px;padding:9px 14px;border-top:1px solid var(--line)} .ck-r:first-child{border-top:0}
+  .ck-r>i{flex:none;width:9px;height:9px;border-radius:50%;background:#6A6A70} .ck-r.ok>i{background:var(--ok)} .ck-r.warn>i{background:var(--standby)} .ck-r.bad>i{background:var(--live)}
+  .ck-r .w{flex:1;min-width:0;display:grid;gap:2px} .ck-r b{font-size:13.5px;font-weight:600;overflow-wrap:anywhere} .ck-r .w span{font-size:12.5px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere;text-wrap:pretty} .ck-r .acts{flex:none;display:flex;gap:8px;margin:0}
+  .ck .sh-h{margin:18px 2px 8px} .ck-ok{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2px 18px} .ck-ok .ck-r{min-height:0;padding:7px 2px;border:0;align-items:flex-start} .ck-ok .ck-r>i{margin-top:5px} #shCkAt{margin-right:auto;font-size:12.5px;color:var(--muted)}
   @media(max-width:860px){ .lt-ask .set>.db{grid-template-columns:186px minmax(0,1fr)} .pf-p{padding:16px 18px 20px} .pf-r{flex-wrap:wrap} .pf-c{max-width:none} } @media(prefers-reduced-motion:reduce){ .pf-hit{animation:none;box-shadow:0 0 0 2px var(--brass);border-radius:8px} }
   .relaypill,#opConn{cursor:pointer}
   #opConn:hover{color:var(--ink)}
@@ -899,7 +908,7 @@
     .pgcol{padding-top:16px}
   }
   @media(prefers-reduced-motion:reduce){
-    .transition.pending,.ops-air.live .ops-airdot,.lchip.live .ld,.ltile.t-live .ts .d,.montitle.pg.on .lamp,.dot.try{animation:none}
+    .transition.pending::after,.ops-air.live .ops-airdot,.lchip.live .ld,.ltile.t-live .ts .d,.montitle.pg.on .lamp,.dot.try{animation:none}
   }
 
   /* ============ Media bin window ============ */
@@ -989,6 +998,7 @@
   .mb-acts .mb-more{margin-left:auto;padding:0 6px} .mb-acts .mb-more svg{display:block;width:15px;height:15px}
   .mb-card:hover .mb-badge,.mb-card:focus-within .mb-badge{opacity:0} .mb-card .mb-thumb .hv-bar{z-index:1}
   @media (hover:none){ .mb-acts,.mb-star{opacity:1} .mb-acts .btn{pointer-events:auto} .mb-badge{bottom:auto;right:auto;left:7px;top:7px} }
+  .mb-un{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-size:12px;white-space:nowrap}
   .mb-foot{grid-column:1/3;display:flex;align-items:center;gap:10px;padding:9px 16px;border-top:1px solid var(--line);
     background:var(--panel);font-size:12px;color:var(--muted);min-height:40px}
   .mb-sync{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -1462,6 +1472,9 @@
   .sh-cl i{display:grid} .sh-cl span{grid-column:1/-1;grid-row:2} .sh-cl svg{width:14px;height:14px} .sh-cl:first-child{grid-row:1/span 2;height:auto}
   .sh-cl kbd{justify-self:end;min-width:0;height:auto;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:600 9.5px/1 var(--mono);opacity:.7}
   .sh-cl:hover{background:var(--panel3);color:var(--ink)}
+  .sh-cl.own.long i{display:none} .sh-cl.own.long span{grid-row:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.2}
+  .shows:not(.pv) .sh-right.sm .sh-cl.own:last-child:nth-child(3n){grid-column:span 3} .shows:not(.pv) .sh-right.sm .sh-cl.own:last-child:nth-child(3n+1){grid-column:span 2}
+  #shScrBtn .n:empty{display:none} #shScrBtn .n.warn{background:var(--standby);color:#231a05} #shScrBtn .n.bad{background:var(--live);color:#fff}
   .sh-cl.up{background:#4A1D1A;border-color:#8E332C;color:#fff}
   .sh-cl.up:hover{background:#6B2621}
   .sh-cl.up:first-child{background:var(--live);border-color:var(--live)} .sh-cl.up:first-child:hover{background:#F75A50}
@@ -1537,7 +1550,7 @@
   .sh-cal .hd{display:flex;align-items:center;gap:6px;margin-bottom:8px} .sh-cal .hd b{font-size:16px;font-weight:650} .sh-cal .gd{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(0,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
   .sh-cal .wd{padding:5px 8px;background:var(--panel);color:var(--muted);font-size:11px;font-weight:650} .sh-cal .dy{display:flex;flex-direction:column;gap:2px;min-height:0;overflow:hidden;padding:3px;background:var(--panel2);cursor:pointer} .sh-cal .dy:hover{background:var(--panel3)} .sh-cal .dy.out{background:var(--panel)} .sh-cal .dy.out .dn{color:var(--faint)}
   .sh-cal .dn{align-self:flex-start;min-width:22px;height:20px;padding:0 5px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:12px;font-variant-numeric:tabular-nums} .sh-cal .dn:hover{background:rgba(255,255,255,.12)} .sh-cal .now .dn{background:var(--accent);color:var(--on-accent);font-weight:700}
-  .sh-cal .ev{display:flex;align-items:center;gap:5px;width:100%;height:19px;flex:none;padding:0 5px;border:0;border-radius:4px;background:color-mix(in srgb,var(--c) 34%,transparent);color:var(--ink);font-size:11px;text-align:left;white-space:nowrap;overflow:hidden} .sh-cal .ev i{display:none} .sh-cal .ev .t{color:var(--ink);opacity:.8;flex:none;font-variant-numeric:tabular-nums} .sh-cal .ev .nm{overflow:hidden;text-overflow:ellipsis;font-weight:600} .sh-cal .ev:hover{background:color-mix(in srgb,var(--c) 55%,transparent)} .sh-cal .ev.past{opacity:.55} .sh-cal .ev.off{background:none;box-shadow:inset 0 0 0 1px var(--line2);opacity:.6;text-decoration:line-through} .sh-cal .ev.sel{box-shadow:inset 0 0 0 1.5px #fff}
+  .sh-cal .ev{display:flex;align-items:center;gap:5px;width:100%;height:19px;flex:none;padding:0 5px;border:0;border-radius:4px;background:color-mix(in srgb,var(--c) 34%,transparent);color:var(--ink);font-size:11px;text-align:left;white-space:nowrap;overflow:hidden} .sh-cal .dy .dn+.ev:last-child{height:auto;min-height:19px;padding:3px 5px;align-items:flex-start;white-space:normal;line-height:1.25} .sh-cal .dy .dn+.ev:last-child .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere} .sh-cal .ev i{display:none} .sh-cal .ev .t{color:var(--ink);opacity:.8;flex:none;font-variant-numeric:tabular-nums} .sh-cal .ev .nm{overflow:hidden;text-overflow:ellipsis;font-weight:600} .sh-cal .ev:hover{background:color-mix(in srgb,var(--c) 55%,transparent)} .sh-cal .ev.past{opacity:.55} .sh-cal .ev.off{background:none;outline:1px dashed var(--line2);outline-offset:-1px;opacity:.72} .sh-cal .ev.sel{box-shadow:inset 0 0 0 1.5px #fff}
   .sh-cal .mr{align-self:flex-start;height:17px;padding:0 5px;border:0;background:none;color:var(--muted);font-size:10.5px} .sh-cal .mr:hover{color:var(--ink)}
   .sh-cal .tp{display:flex;align-items:center;margin:0 0 4px -8px} .sh-cal .tp svg{width:12px;height:12px} .sh-cal .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0 2px} .sh-cal .wk button{height:28px;padding:0;border:1px solid var(--line2);border-radius:6px;background:none;color:var(--muted);font-size:12px} .sh-cal .wk .on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:650}
   .sh-cal .sk{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:12px;color:var(--muted)} .sh-cal .sk span{flex:1} .sh-cal .nx{margin:8px 0 0} .sh-cal .ft{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:8px;border-top:1px solid var(--line)}
@@ -1559,7 +1572,7 @@
   .seg + .sh-obss{margin-top:8px} .sh-obss{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px} .sh-obsw{position:relative} .sh-obsw .ed{position:absolute;top:3px;right:3px;width:24px;height:22px;min-height:0;border:0;background:none;box-shadow:none;color:inherit;opacity:.65} .sh-obsw .ed:hover,.sh-obsw .ed:focus-visible{opacity:1}
   .sh-obsc{display:flex;flex-direction:column;justify-content:flex-end;gap:3px;width:100%;min-height:54px;padding:8px 26px 8px 10px;border:0;border-radius:7px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-size:12.5px;font-weight:600;line-height:1.25;text-align:left} .sh-obsc:hover{box-shadow:inset 0 0 0 1px var(--line2)} .sh-obsc .nm{overflow-wrap:anywhere} .sh-obsc.pv{box-shadow:inset 0 0 0 2px var(--ok)} .sh-obsc.live{background:var(--live);box-shadow:none;color:#fff}
   .sh-obsc .mc{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:500;opacity:.85} .sh-obsc .mc svg{width:12px;height:12px;flex:none} .sh-obsc .mc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .sh-obsc.going{box-shadow:inset 0 0 0 2px var(--live);animation:airpulse 1s ease-in-out infinite} .sh-obsr.in{padding-left:28px} .obslive.lostl{background:#8a5a00;border-color:#f0b429;color:#fff} .sh-obso.busy{opacity:.75}
+  .sh-obsc.going{box-shadow:inset 0 0 0 2px var(--live);animation:airpulse 1s steps(6) infinite} .sh-obsr.in{padding-left:28px} .obslive.lostl{background:#8a5a00;border-color:#f0b429;color:#fff} .sh-obso.busy{opacity:.75}
   .sh-obsi{display:flex;flex-direction:column;gap:3px} .sh-obsr{display:flex;align-items:center;gap:9px;width:100%;min-height:30px;padding:3px 9px;border:0;border-radius:6px;background:none;color:var(--ink);font-size:12.5px;text-align:left} .sh-obsr:hover{background:var(--panel2)} .sh-obsr svg{width:15px;height:15px;flex:none} .sh-obsr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-obsr.off{color:var(--faint)}
   .sh-steps{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;padding:0;list-style:none}
   .sh-steps li{display:flex;align-items:center;gap:8px;min-height:32px;padding:3px 4px 3px 10px;border-radius:6px;background:var(--panel2);box-shadow:0 0 0 1px var(--line);font-size:12.5px;cursor:grab}
@@ -1714,7 +1727,7 @@
   #shPastBtn[hidden]{display:none} #shPastBtn .n:empty{display:none} #shPastBtn.bad .n{background:#F0B429;color:#1a1405}
   .sh-past .pl{display:grid;max-height:min(50vh,420px);overflow-y:auto} .sh-past .pl:focus{outline:none} .sh-past .pr{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.4} .sh-past .pr:first-child{border-top:0} .sh-past .pr .n{color:var(--muted);font-variant-numeric:tabular-nums} .sh-past .pr.w span:last-child{color:var(--amber,#E8B04A)} .sh-past .pr.m span:last-child{font-weight:600}
   .fnl{display:grid;margin-top:6px} .fnl .fr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,.9fr) auto;align-items:center;gap:14px;min-height:42px;border-top:1px solid var(--line)} .fnl .n{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .fnl .u{font-size:12.5px;color:var(--muted)} .fnl .s{font-size:12.5px;color:var(--amber,#E8B04A)}
-  .sh-lbs .ut{align-items:flex-end} .sh-lbs .ut .ce{flex:0 1 170px} .sh-lbs .ut .acts{margin:0 0 1px auto} .utw{margin-top:14px;max-height:360px;overflow:auto} .ust{width:100%;border-collapse:collapse;font-size:13px} .ust th{position:sticky;top:0;z-index:1;padding:6px 10px 6px 0;background:var(--panel);text-align:left;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap} .ust td{padding:7px 10px 7px 0;border-top:1px solid var(--line);vertical-align:top} .ust .r{text-align:right;font-variant-numeric:tabular-nums;padding-right:22px} .ust .nm{padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left} .ust .nm:hover{text-decoration:underline;text-underline-offset:3px} .ust .dy td{border-top:0;padding-top:0} .ust .dc{display:inline-flex;align-items:center;gap:4px;margin:0 6px 6px 0;padding:2px 4px 2px 9px;border-radius:6px;background:var(--panel2);font-size:12px} .ust .dc button{width:20px;height:20px;border:0;border-radius:5px;background:none;color:var(--muted)} .ust .dc button:hover{background:var(--panel3);color:var(--ink)}
+  .sh-lbs .ut{align-items:flex-end} .sh-lbs .ut .ce{flex:0 1 170px} .sh-lbs .ut .acts{margin:0 0 1px auto} .utw{margin-top:14px;max-height:360px;overflow:auto} .ust{width:100%;border-collapse:collapse;font-size:13px} .ust th{position:sticky;top:0;z-index:1;padding:6px 10px 6px 0;background:var(--panel);text-align:left;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap} .ust td{padding:7px 10px 7px 0;border-top:1px solid var(--line);vertical-align:top} .ust .r{text-align:right;font-variant-numeric:tabular-nums;padding-right:22px} .ust td:last-child:not([colspan]){white-space:nowrap} .ust .nm{padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:600;text-align:left} .ust .nm:hover{text-decoration:underline;text-underline-offset:3px} .ust .dy td{border-top:0;padding-top:0} .ust .dc{display:inline-flex;align-items:center;gap:4px;margin:0 6px 6px 0;padding:2px 4px 2px 9px;border-radius:6px;background:var(--panel2);font-size:12px} .ust .dc button{width:20px;height:20px;border:0;border-radius:5px;background:none;color:var(--muted)} .ust .dc button:hover{background:var(--panel3);color:var(--ink)}
   .sh-pr{grid-template-columns:270px minmax(0,1fr)} .sh-pr .l{display:flex;flex-direction:column;align-items:flex-start;gap:2px} .sh-pr .l .seg{margin-bottom:8px} .sh-pr .l .seg button{white-space:nowrap;padding:0 11px} .sh-pr .l select{width:100%} .sh-pr .prv{overflow:auto;border-radius:8px;background:#fff;padding:36px 0} .sh-pr .prv .shp{zoom:.86;width:720px;margin:0 auto}
   /* what is printed: ink on paper, whatever the console looks like */
   .shp{color:#121213;font:14px/1.45 "Helvetica Neue",Arial,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact} .shp h1{margin:0 0 2px;font-size:25px;line-height:1.2} .shp h2{margin:30px 0 2px;font-size:20px;line-height:1.25} .shp h3{margin:0 0 3px;font-size:12.5px;font-weight:700;color:#444} .shp p{margin:0 0 9px} .shp .sub{margin:0 0 4px;font-size:12.5px;color:#555} .shp .pgr{margin:15px 0 0;padding-left:12px;border-left:3px solid var(--gc)} .shp .wd{white-space:pre-wrap;break-inside:avoid;font-size:15px} .shp h1,.shp h2,.shp h3,.shp .hdr{break-after:avoid} .shp .nt{white-space:pre-wrap;padding:5px 9px;border-radius:4px;background:#f1f1f1;font-size:12.5px;color:#333} .shp .cr{margin-top:18px;white-space:pre-wrap;font-size:11px;color:#666}
@@ -6156,7 +6169,7 @@ function makeElRenderer(){
      air. Called when it shows, on every update, when its length becomes known, and once a second
      while it is up (a decoder that lags or a page that slept is pulled back into step). */
   function syncPlay(){
-    if(!mediaEl||mediaKind!=="video"||!def) return;
+    if(!mediaEl||mediaKind!=="video"||!def||mediaEl._rest) return;      // _rest: Builder's monitors, out of sight (monRest)
     const d=def, end=pbEnd(d), loop=end==="loop", P=motionOn(d)?d._play:null;
     if(mediaEl.loop!==loop&&!mxB) mediaEl.loop=loop;
     if(!visible) return;
@@ -7014,7 +7027,7 @@ function makeElRenderer(){
      wherever it happened to be. */
   function playMedia(on){
     if(!mediaEl||mediaKind!=="video")return;
-    try{ if(on){ const p=mediaEl.play(); if(p&&p.catch)p.catch(()=>{}); } else mediaEl.pause(); }catch(e){}
+    try{ if(on){ if(mediaEl._rest) return; const p=mediaEl.play(); if(p&&p.catch)p.catch(()=>{}); } else { mediaEl._rest=0; mediaEl.pause(); } }catch(e){}
   }
   function hide(){
     const waits0=waits; cancelLoop(); txStop(); rootStop(); pcsStop(); outReal=0; behindOut();
@@ -8605,6 +8618,20 @@ const txEaseOf=(tx,f)=>txEase(tx.ease==="overshoot"&&(f.mask||f.pc||f.stay||f.fx
 /* one layer by itself: is it played backwards? A page that is lifted off comes in by being laid down;
    what drops in from above goes back up. */
 const txRev=(tx,f,side)=>side==="in"?!!f.top&&!f.landed:!!f.under&&!f.soloOut&&!TX_SHAPE[tx.type]&&tx.type!=="wipe";
+/* Where a moving picture stands in the node, so that a piece can draw just its own part of it: all the pieces
+   together are one frame then, at its full sharpness. null: something turns, softens or rounds it, or it isn't
+   placed by itself; then every piece draws all of it, small. */
+function txCutBox(v,node){ try{ const sw=v.videoWidth||(v.tagName==="CANVAS"?v.width:0), sh=v.videoHeight||(v.tagName==="CANVAS"?v.height:0), C=getComputedStyle(v), w=v.offsetWidth, h=v.offsetHeight; if(!sw||!sh||!w||!h) return null;
+    // in the flow: only when it is by itself in a box that is placed, which then keeps its size without it
+    const up0=v.parentElement, flow=C.position!=="absolute"; if(flow&&(!up0||up0===node||up0.children.length!==1||getComputedStyle(up0).position!=="absolute")) return null;
+    const plain=(k)=>(!k.transform||/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(k.transform))&&["filter","rotate","scale","translate","clipPath"].every(p=>!k[p]||k[p]==="none")&&(!k.maskImage||k.maskImage==="none"); if(!plain(C)||parseFloat(C.borderTopLeftRadius)||parseFloat(C.borderTopWidth)||parseFloat(C.paddingTop)) return null;
+    let x=0, y=0, n=v; while(n&&n!==node){ if(n!==v&&!plain(getComputedStyle(n))) return null; x+=n.offsetLeft; y+=n.offsetTop; const up=n.offsetParent; if(!up||(up!==node&&!node.contains(up))) return null; for(let k=n.parentElement;k&&k!==up;k=k.parentElement) if(!plain(getComputedStyle(k))) return null; n=up; } if(n!==node) return null;
+    const at=/^([\d.]+)% ([\d.]+)%$/.exec(C.objectPosition||"50% 50%"), fit=C.objectFit||"fill"; if(!at||!/^(fill|cover|contain)$/.test(fit)) return null;
+    const z=fit==="fill"?0:Math[fit==="cover"?"max":"min"](w/sw,h/sh), dw=z?sw*z:w, dh=z?sh*z:h; return {x,y,w,h,hold:flow?[up0.offsetWidth,up0.offsetHeight]:null,ox:v.offsetLeft,oy:v.offsetTop,sw,sh,dx:x+(w-dw)*at[1]/100,dy:y+(h-dh)*at[2]/100,dw,dh}; }catch(e){ return null; } }
+// the part of it that lies in this box of the node
+function txCutOf(b,x,y,w,h){ let l=Math.max(x,b.x,b.dx), t=Math.max(y,b.y,b.dy), r=Math.min(x+w,b.x+b.w,b.dx+b.dw), d=Math.min(y+h,b.y+b.h,b.dy+b.dh); if(r-l<.5||d-t<.5) return {w:0};
+  const kx=b.sw/b.dw, ky=b.sh/b.dh; if(Math.abs(kx-1)<1e-6&&Math.abs(ky-1)<1e-6){ const X=Math.max(0,Math.floor(l-b.dx)), Y=Math.max(0,Math.floor(t-b.dy)); w=Math.min(b.sw,Math.ceil(r-b.dx))-X; h=Math.min(b.sh,Math.ceil(d-b.dy))-Y; l=b.dx+X; t=b.dy+Y; r=l+w; d=t+h; } return {w:Math.max(1,Math.round((r-l)*Math.min(1,kx))),h:Math.max(1,Math.round((d-t)*Math.min(1,ky))),sx:(l-b.dx)*kx,sy:(t-b.dy)*ky,sw:(r-l)*kx,sh:(d-t)*ky,
+    css:";position:absolute;left:"+(b.ox+l-b.x)+"px;top:"+(b.oy+t-b.y)+"px;width:"+(r-l)+"px;height:"+(d-t)+"px;right:auto;bottom:auto;min-width:0;min-height:0;max-width:none;max-height:none;margin:0;object-fit:fill"}; }
 /* In pieces: the node is copied once for each piece it lies in, and each copy is cut to its piece and goes its
    own way; the node itself is out of sight meanwhile. A video in it goes on playing in every piece. */
 function txPieces(node,side,tx,g,solid,f,dur,ease,rev){
@@ -8612,7 +8639,7 @@ function txPieces(node,side,tx,g,solid,f,dur,ease,rev){
   if(!node.parentNode||!w||!h||node.querySelector("iframe,object,embed")||node.getElementsByTagName("*").length*pc.cells.length>9000) return null;
   const bx=own?node.offsetLeft:g.solo?g.x||0:0, by=own?node.offsetTop:g.solo?g.y||0:0, list=[], live=[];
   const cells=pc.cells.filter(c=>{ if(c.w==null){ const a=c.poly.map(p=>p[0]), b=c.poly.map(p=>p[1]); c.x=Math.min(...a); c.y=Math.min(...b); c.w=Math.max(...a)-c.x; c.h=Math.max(...b)-c.y; } return c.x<X+w+60&&c.x+c.w>X-60&&c.y<Y+h+60&&c.y+c.h>Y-60; });
-  const vids=[...node.querySelectorAll("video,canvas")], big=cells.length<=16?1280:640;
+  const vids=[...node.querySelectorAll("video,canvas")], cuts=vids.map(v=>txCutBox(v,node)), big=cells.length<=16||cuts.every(Boolean)?1280:640;
   for(const c of cells){ const k=pc.kf(c,rev?(side==="in"?"out":"in"):side,solid&&!rev); if(!k) return null;
     const o=el("div",{class:"lt-pc"}), i=el("div"), n=node.cloneNode(true); n.removeAttribute("id"); n.classList.remove("lt-el","selected","interactive","also"); n.classList.add("lt-pcn");
     o.style.cssText="position:absolute;left:"+(bx+c.x)+"px;top:"+(by+c.y)+"px;width:"+c.w+"px;height:"+c.h+"px;pointer-events:none;will-change:transform,opacity;"+(k.o?"transform-origin:"+k.o+";":"")+(k.back?"backface-visibility:hidden;":"");
@@ -8620,11 +8647,15 @@ function txPieces(node,side,tx,g,solid,f,dur,ease,rev){
     const L=c.x<=.5?-M:-.4, T=c.y<=.5?-M:-.4, R2=c.x+c.w>=W-.5?-M:-.4, B=c.y+c.h>=H-.5?-M:-.4;
     i.style.cssText="position:absolute;inset:0;clip-path:"+(c.poly?"polygon("+c.poly.map(p=>(p[0]-c.x).toFixed(1)+"px "+(p[1]-c.y).toFixed(1)+"px").join(",")+")":"inset("+T+"px "+R2+"px "+B+"px "+L+"px)");
     Object.assign(n.style,{position:"absolute",left:(X-c.x)+"px",top:(Y-c.y)+"px",width:w+"px",height:h+"px",margin:"0",opacity:"1",transform:"none",visibility:"visible",right:"auto",bottom:"auto",transition:"none"});
-    [...n.querySelectorAll("video,canvas")].forEach((v,j)=>{ const s=vids[j], q=document.createElement("canvas"), sw=(s&&(s.videoWidth||s.width))||2, sh=(s&&(s.videoHeight||s.height))||2, z=Math.min(1,big/sw); q.width=Math.max(2,Math.round(sw*z)); q.height=Math.max(2,Math.round(sh*z)); q.className=v.className; q.style.cssText=v.style.cssText; v.replaceWith(q); let x=null; try{ x=q.getContext("2d"); }catch(e){} if(x&&s) live.push([x,s,q.width,q.height]); });
+    [...n.querySelectorAll("video,canvas")].forEach((v,j)=>{ const s=vids[j], q=document.createElement("canvas"), cut=cuts[j]&&txCutOf(cuts[j],c.x-X-1,c.y-Y-1,c.w+2,c.h+2);
+      if(cut){ if(!cut.w){ v.remove(); return; } q.width=cut.w; q.height=cut.h; q.className=v.className; q.style.cssText=v.style.cssText+cut.css; if(cuts[j].hold){ v.parentElement.style.width=cuts[j].hold[0]+"px"; v.parentElement.style.height=cuts[j].hold[1]+"px"; } v.replaceWith(q); let x=null; try{ x=q.getContext("2d"); }catch(e){} if(x) live.push([x,s,cut.w,cut.h,cut.sx,cut.sy,cut.sw,cut.sh]); return; }
+      const sw=(s&&(s.videoWidth||s.width))||2, sh=(s&&(s.videoHeight||s.height))||2, z=Math.min(1,big/sw); q.width=Math.max(2,Math.round(sw*z)); q.height=Math.max(2,Math.round(sh*z)); q.className=v.className; q.style.cssText=v.style.cssText; v.replaceWith(q); let x=null; try{ x=q.getContext("2d"); }catch(e){} if(x&&s) live.push([x,s,q.width,q.height]); });
     n.querySelectorAll("img").forEach(m=>{ m.decoding="sync"; });
     i.append(n); o.append(i); list.push([o,k,c]); }
   if(!list.length) return null;
-  const draw=()=>live.forEach(([x,s,a,b])=>{ try{ x.drawImage(s,0,0,a,b); }catch(e){} }); let raf=0, dead=false, tick=0; if(live.length){ draw(); const go=()=>{ if(dead) return; if(big>640||++tick%3===0) draw(); raf=requestAnimationFrame(go); }; raf=requestAnimationFrame(go); }
+  const many=cells.length>16, once=new Map(), draw=()=>{ if(many) once.forEach((x,s)=>{ try{ x.drawImage(s,0,0); }catch(e){} }); live.forEach(([x,s0,a,b,sx,sy,sw,sh])=>{ const s=sw&&many&&once.has(s0)?once.get(s0).canvas:s0; try{ if(sw) x.drawImage(s,sx,sy,sw,sh,0,0,a,b); else x.drawImage(s,0,0,a,b); }catch(e){} }); };
+  if(many) vids.forEach((v,j)=>{ if(!cuts[j]||v.tagName!=="VIDEO") return; const c=document.createElement("canvas"); c.width=cuts[j].sw; c.height=cuts[j].sh; let x=null; try{ x=c.getContext("2d",{alpha:false}); }catch(e){} if(x) once.set(v,x); });
+  let raf=0, dead=false, tick=0; if(live.length){ draw(); const go=()=>{ if(dead) return; if(!many||++tick%3===0) draw(); raf=requestAnimationFrame(go); }; raf=requestAnimationFrame(go); }
   // the pieces take the node's place among the layers; among themselves, k.z says who is in front
   const hold=el("div",{class:"lt-pcs"}); hold.style.cssText="position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;isolation:isolate;z-index:"+(node.style.zIndex||"auto");
   const anims=[]; list.forEach(([o,k])=>{ o.style.zIndex=String(k.z||0); hold.append(o); }); node.after(hold);
@@ -11973,6 +12004,15 @@ if(!isOutput){
     // on a slide or a prop: several at once, guides, a grid (see the slide editor's hands)
     many:()=>!!shLayerEdit, view:()=>edView, onMany:()=>edPicks(), onGuide:(ax,i,v,end)=>edGuide(ax,i,v,end), onPen:(o)=>edPen(o)});
   const pgStage=createStage(pgScaler,{interactive:false});
+  /* Builder's two monitors while Shows is open: nobody sees them, and a see-through video (snow, a frame) costs half a
+     processor core each time it is drawn. Their videos rest, and go on where they would have been by then. What goes
+     out is drawn in its own windows and in OBS, and never rests. */
+  const monOut=(n)=>viewMode==="shows"&&!n.offsetWidth;
+  const monLay=(v)=>{ if(v.srcObject) return; if(!v._rest) v._rest=Date.now(); try{ v.pause(); }catch(e){} };
+  function monRest(){ [pvScaler,pgScaler].forEach(n=>{ const out=monOut(n); n.querySelectorAll("video").forEach(v=>{
+    if(out){ if(!v.paused) monLay(v); return; } if(!v._rest) return; const gone=(Date.now()-v._rest)/1000*(v.playbackRate||1), D=v.duration; v._rest=0; if(!v.autoplay) return;
+    try{ if(D&&isFinite(D)) v.currentTime=v.loop?((v.currentTime||0)+gone)%D:Math.min(D,(v.currentTime||0)+gone); const p=v.play(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }); }); }
+  [pvScaler,pgScaler].forEach(n=>n.addEventListener("play",(e)=>{ if(e.target.tagName==="VIDEO"&&monOut(n)) monLay(e.target); },true));
 
   const bus=createBus();
   // With another computer's tab open, Program on screen is THAT computer's: it never goes to
@@ -12918,7 +12958,12 @@ if(!isOutput){
   function setTally(t,on){ if(t&&t.el)t.el.classList.toggle("on",on); }
   // the header's light: a live slide, or a background from Shows still up behind nothing
   let _slideOnAir=false;
-  function paintAir(){ const on=_slideOnAir||showsBgOnAir(true)||showsTopOnAir(), air=$("opAir"), at=$("opAirTxt"); if(!air) return;
+  // is anything to be seen on Program: a layer of the design that is up, or something from Shows
+  const pgAnyUp=()=>((program&&program.elements)||[]).some(e=>{ if(!e||e.visible===false) return false; const r=pgStage.getRenderer(e.id); return !!r&&r.isVisible(); })||_slideOnAir||showsBgOnAir(true)||showsTopOnAir();
+  function paintPgNil(){ const m=$("pgMon"); if(m) try{ m.classList.toggle("nil",!pgAnyUp()); }catch(e){} }
+  // a design with nothing switched on in it: a Take of it puts nothing up
+  const cfgBare=(c)=>!((c&&c.elements)||[]).some(e=>e&&e.visible!==false);
+  function paintAir(){ const on=_slideOnAir||showsBgOnAir(true)||showsTopOnAir(), air=$("opAir"), at=$("opAirTxt"); if(!air) return; paintPgNil();
     air.classList.toggle("live",on); if(at) at.textContent=on?"ON AIR":"STANDBY"; shPaintClr(); }
 
   // sample buttons only drive the PREVIEW main scripture (for styling) — they do NOT log
@@ -13329,7 +13374,7 @@ if(!isOutput){
         title:"Empty the Previously Referenced list and drop its title — the end-of-service clear. Takes effect on air immediately.",
         onclick:()=>sure("Clear the scripture reference list?\n\nIt empties on air straight away. The verses already shown are not recoverable.","Clear the list",()=>manualClearList(),true)}));
     }
-    renderMotionStrip();
+    renderMotionStrip(); paintPgNil();
   }
   function layerSetVisible(id,on){
     // Preview only, like every edit: Take sends it. (Until 1.23.2 it went straight to air,
@@ -13707,11 +13752,11 @@ if(!isOutput){
     const failed = !pending && !!_takeFail;      // the same look, but OBS never got it
     const b=$("btnTrans"); if(b){ b.classList.toggle("pending",pending||failed); b.classList.toggle("synced",!pending&&!failed);
       b.classList.toggle("notsent",failed);
-      const span=b.querySelector("span"); if(span)span.textContent=pending?"TAKE TO AIR":failed?"NOT SENT":"ON AIR"; }
+      const span=b.querySelector("span"); if(span)span.textContent=pending?"TAKE TO AIR":failed?"NOT SENT":cfgBare(program)?"TAKEN":"ON AIR"; }
     const cap=document.querySelector(".tb-cap"); if(cap){ cap.classList.remove("note");
       cap.textContent=pending?"Preview has changes to send"
         :failed?"OBS didn't get the last Take \u2014 press to send it again"
-        :"Program matches Preview"; }
+        :cfgBare(program)?"Program is empty, like Preview":"Program matches Preview"; }
     const pgt=$("pgMon"); if(pgt)pgt.classList.toggle("pending-diff",pending);
   }
 
@@ -17858,7 +17903,7 @@ if(!isOutput){
           // click was the natural next move.
           iconBtn("refresh","Overwrite with current preview",(e)=>{
             const b=e&&e.currentTarget;
-            sure('Overwrite "'+p.name+'" with the current preview?\n\nThis replaces the saved look. '+dzSay,"Overwrite",()=>{
+            const bare=!(preview.elements||[]).length&&((p.config&&p.config.elements)||[]).length; sure((bare?'Preview is empty. Overwrite "'+p.name+'" with nothing?\n\nIts '+shN(bare,"layer")+" "+(bare===1?"goes":"go")+". ":'Overwrite "'+p.name+'" with the current preview?\n\nThis replaces the saved look. ')+dzSay,"Overwrite",()=>{
             dzKeep(p.config,"look",p.name); p.config=snapshotForPreset(); savePresets(presets);
             if(b){ b.classList.add("ok"); setTimeout(()=>b.classList.remove("ok"),900); } },true); }),
           iconBtn("pencil","Rename",()=>{askText("Look name:",p.name,"Rename").then(n=>{if(n){p.name=n;savePresets(presets);renderPanels();}});}),
@@ -18941,6 +18986,16 @@ if(!isOutput){
     binDirPath=String(j.dir||"");
     if(Number(j.part)>=1024) binPartSize=Number(j.part);
   }
+  /* What was deleted goes from this computer's disk a minute later, so Undo can bring it back whole. A file that
+     something needs by then stays. If the app is closed before, the files are "unused" and the foot of the bin frees them. */
+  const BIN_DOOM=60000; let binDoomed=[];
+  function binDoom(list){ const d={list:list.map(x=>Object.assign({},x)),T:0}; binDoomed.push(d); d.T=setTimeout(()=>binReap(d),BIN_DOOM); if(binWin) binWin.paintFoot(); }
+  function binUndoom(d){ clearTimeout(d.T); binDoomed=binDoomed.filter(x=>x!==d); const have=new Set(binIdx.items.map(x=>x.file)); d.list.forEach(it=>{ if(!have.has(it.file)) binIdx.items.push(it); }); binIdx=binClean(binIdx); saveBin(); if(binWin) binWin.render(); binSyncSoon(); }
+  // what is used, and what was deleted a moment ago and can still come back
+  function binHeld(){ const u=binUsedFiles(); binDoomed.forEach(o=>o.list.forEach(it=>{ u.add(it.file); if(it.thumb) u.add(it.thumb); })); return u; }
+  async function binReap(d){ binDoomed=binDoomed.filter(x=>x!==d); const used=binHeld();
+    for(const it of d.list) for(const f of [it.file,it.thumb]) if(f&&!used.has(f)){ try{ await binApi("/bin/"+f,{method:"DELETE"}); if(binLocal) binLocal.delete(f); }catch(e){} }
+    if(binWin) binWin.paintFoot(); }
   const binUrl=(file)=>relayBase()+"/bin/"+file;
   function binExtOf(it){ return String(it.file||"").split(".").pop(); }
   function binFileName(it){ const ext=binExtOf(it);
@@ -19022,7 +19077,7 @@ if(!isOutput){
       } else {
         const im=new Image();
         im.onload=()=>{ let w=im.naturalWidth,h=im.naturalHeight; if(!w||!h){ w=1920; h=1080; } shoot(im,w,h,0); };
-        im.onerror=()=>out({w:0,h:0,dur:0,alpha:false,blob:null});
+        im.onerror=()=>out({w:0,h:0,dur:0,alpha:false,blob:null,bad:true});
         im.src=binUrl(file);
       }
     });
@@ -19082,6 +19137,7 @@ if(!isOutput){
       try{
         const r=await binApi("/bin/upload?ext="+ext,{method:"POST",body:f});
         const meta=await binProbe(r.name);
+        if(meta.bad){ if(!binUsedFiles().has(r.name)) binApi("/bin/"+r.name,{method:"DELETE"}).catch(()=>{}); failed.push(f.name+" (it can\u2019t be read as a picture)"); continue; }
         let thumb="";
         if(meta.blob){ try{ thumb=(await binApi("/bin/upload?ext="+(meta.blob.type==="image/webp"?"webp":"png"),{method:"POST",body:meta.blob})).name; }catch(e){} }
         binIdx.items.push({id:uid(),file:r.name,name:String(f.name||"Untitled").replace(/\.[a-z0-9]{2,5}$/i,"").slice(0,120)||"Untitled",
@@ -19740,13 +19796,7 @@ if(!isOutput){
         "\n\nWith Cloud sync on, this removes "+(list.length===1?"it":"them")+" from the bin on your other computers too.","Delete",async()=>{
       const ids=new Set(list.map(x=>x.id));
       binIdx.items=binIdx.items.filter(x=>!ids.has(x.id));
-      saveBin(); sel.clear();
-      // a file nothing else needs is removed from this PC's disk as well
-      const used=binUsedFiles();
-      for(const it of list){
-        for(const f of [it.file,it.thumb]) if(f&&!used.has(f)){ try{ await binApi("/bin/"+f,{method:"DELETE"}); if(binLocal) binLocal.delete(f); }catch(e){} }
-      }
-      render(); },true);
+      saveBin(); sel.clear(); binDoom(list); render(); },true);
     }
     function itemMenu(it,x,y){
       openMenu(x,y,[
@@ -19871,15 +19921,16 @@ if(!isOutput){
       if(binLocal) binLocal.forEach((b)=>{ bytes+=b; n++; });
       foot.append(el("span",{class:"mb-store",title:(binLocal?n+" file"+(n===1?"":"s")+", with the small pictures made of them\n":"")+(binDirPath||""),text:binLocal?"On this computer: "+binSize(bytes):"…"}));
       if(binLocal){
-        const used=binUsedFiles(); let ob=0, on=0;
+        const used=binHeld(); let ob=0, on=0;
         binLocal.forEach((b,f)=>{ if(!used.has(f)){ ob+=b; on++; } });
         if(on) foot.append(el("button",{class:"btn tiny ghost",text:"Free "+binSize(ob)+" ("+on+" unused file"+(on===1?"":"s")+")",
           title:"Files on this computer that no bin item, look, slide, sound or pack uses any more",onclick:async()=>{
             sure("Remove "+on+" file"+(on===1?"":"s")+" ("+binSize(ob)+") that nothing in the bin, your looks or Shows uses?\n\nCopies in the cloud are kept.","Remove",async()=>{
-            await binRefreshLocal(); const u=binUsedFiles();
+            await binRefreshLocal(); const u=binHeld();
             for(const f of [...binLocal.keys()]) if(!u.has(f)){ try{ await binApi("/bin/"+f,{method:"DELETE"}); }catch(e){} }
             await binRefreshLocal(); paintFoot(); },true); }}));
       }
+      const d=binDoomed[binDoomed.length-1]; if(d) foot.append(el("span",{class:"mb-un",role:"status"},[el("span",{text:(d.list.length===1?"\u201c"+shCut(d.list[0].name,32)+"\u201d":d.list.length+" items")+" deleted"}),el("button",{type:"button",class:"btn tiny",text:"Undo",title:"Puts "+(d.list.length===1?"it":"them")+" back. For a minute; then the "+(d.list.length===1?"file is":"files are")+" gone from this computer.",onclick:()=>binUndoom(d)})]));
       foot.append(el("span",{class:"mb-gap"}));
       const st=flashMsg||binStatusText();
       foot.append(el("span",{class:"mb-sync"+(binXfer.err&&!flashMsg?" err":""),text:st}));
@@ -19947,7 +19998,7 @@ if(!isOutput){
     root.classList.toggle("shows-v",m==="shows");
     const vs=$("viewSwitch"); if(vs)[...vs.querySelectorAll("button")].forEach(b=>b.classList.toggle("on",b.dataset.view===m));
     showsView(m==="shows"); if(m==="builder") try{ lkShelf(); }catch(e){}      /* (the first time, before the looks are read, there is nothing to show yet) */
-    requestAnimationFrame(()=>{ try{ fitPv(); fitScaler(pgScaler,pgMon); }catch(e){} });
+    requestAnimationFrame(()=>{ try{ fitPv(); fitScaler(pgScaler,pgMon); }catch(e){} monRest(); });
   }
   // A pack's looks are named "Christmas - Framed - Candlelight" and live in a folder named
   // "Christmas". The tile sits under its folder's name, so don't say it twice: on a
@@ -21306,6 +21357,7 @@ if(s.do==="lx") return x?shCut((shDesks().length>1?x.g.name+": ":"Lights: ")+des
   /* ---- the view ---- */
   const shRoot=$("showsRoot");
   const SH_ICONS={
+    check:'<circle cx="8" cy="8" r="6.200"/><path d="M5.200 8.200l2 2 3.700-4.200"/>',
     rec:'<circle cx="8" cy="8" r="6.2"/><circle cx="8" cy="8" r="2.9" fill="currentColor" stroke="none"/>',
     link:'<path d="M6.700 9.300a2.600 2.600 0 0 0 3.700 0l2.300-2.300a2.600 2.600 0 0 0-3.700-3.700l-.9.900"/><path d="M9.300 6.700a2.600 2.600 0 0 0-3.700 0L3.300 9a2.600 2.600 0 0 0 3.700 3.700l.9-.9"/>',
     build:'<rect x="2.400" y="8.600" width="5" height="5" rx="1"/><path d="M5.200 6V4.600a1 1 0 0 1 1-1h1.900M9.600 9.900h2.800a1 1 0 0 0 1-1V8"/><rect x="8.600" y="2.400" width="5" height="5" rx="1" stroke-dasharray="1.700 1.300"/>',
@@ -21545,7 +21597,8 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
         b("shEditBtn","edit","Edit","Design the open presentation's slides, or edit all its words ("+shKey("E")+")",()=>shEdOpen()),
         b("shTextBtn","text","Text","Type the selected slide's words",()=>shEditWords()),
         b("shThemeBtn","theme","Theme","How the open presentation's slides look on a screen that draws them full screen",(e)=>shThemePop(e.currentTarget,shPres(shUI.pres))),
-        b("shBibBtn","book","Bible",SERVED?"Look up a verse or a passage and put it up ("+shKey("B")+")":"The Bible needs the app",()=>shBibToggle())]),
+        b("shBibBtn","book","Bible",SERVED?"Look up a verse or a passage and put it up ("+shKey("B")+")":"The Bible needs the app",()=>shBibToggle()),
+        b("shCkBtn","check","Check","Is everything ready? The playlist, screens, files, fonts, OBS and the keys, looked at in one press",()=>shCheck())]),
       el("span",{class:"sp"}),tm,el("span",{class:"sp"}),
       el("div",{class:"tg"},[
         b("shMediaBtn","image","Media",SERVED?"Show or hide your pictures and videos along the foot of the page":"The Media bin needs the app",()=>shBinToggle()),
@@ -21815,7 +21868,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     catch(err){ o={say:"Couldn\u2019t look in the "+shBibShort(B.a)+": "+String(err&&err.message||err)+".",bad:true}; }
     shQs.busy=false; if(tk===shQs.tok) Object.assign(shQs,{rows:[],kind:"",sel:0,say:"",bad:false},o,{of:v}); shQsPaint(); }
   function shQsPaint(){ const S=shQs, q=$("shQsQ"), L=$("shQsList"), h=$("shQsSay"), at=$("shQsAt"), l=shLeftList(); if(!q||!l) return; const good=S.rows.filter(r=>!r.why), w=S.kind==="words";
-    q.placeholder="Add a scripture: John 3:16"; at.hidden=!S.after; at.innerHTML=""; if(S.after) at.append(el("span",{text:(S.after.fill?"In place of \u201c":"After \u201c")+S.after.name+"\u201d",title:S.after.name}),shIb("x","At the end of the playlist instead",()=>{ S.after=null; shQsPaint(); q.focus({preventScroll:true}); },"ghost"));
+    q.placeholder="Verse: John 3:16"; at.hidden=!S.after; at.innerHTML=""; if(S.after) at.append(el("span",{text:(S.after.fill?"In place of \u201c":"After \u201c")+S.after.name+"\u201d",title:S.after.name}),shIb("x","At the end of the playlist instead",()=>{ S.after=null; shQsPaint(); q.focus({preventScroll:true}); },"ghost"));
     L.innerHTML=""; L.hidden=!S.rows.length; q.setAttribute("aria-expanded",String(!!S.rows.length)); q.removeAttribute("aria-activedescendant");
     S.rows.forEach((r,i)=>{ const on=w&&i===S.sel, has=!r.why&&l.items.some(x=>{ const p=x.kind==="pres"&&shPres(x.ref); return p&&p.bib&&p.bib.ref===r.ref&&p.bib.a===r.a; }), said=el("span",{class:"qw"});
       if(r.why||r.note) said.textContent=r.why||r.note; else if(r.marks) shBibMark(said,r.words,r.marks); else said.textContent=r.far?"Its words come from the internet when you press Enter.":r.words;
@@ -21971,7 +22024,9 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
      whatever is added, renamed or put in a folder in the Media bin is here too. */
   const shBinQ={q:"",t:null};
   const shBinOpen=()=>SERVED&&(shUI.bin==null?window.innerHeight>=860:!!shUI.bin);      // never asked: open where there is room
-  function shBinToggle(on){ shUI.bin=on==null?!shBinOpen():!!on; shSaveUI(); shRenderBin(); shFit(); }
+  function shBinToggle(on){ shUI.bin=on==null?!shBinOpen():!!on; shSaveUI(); shRenderBin(); shFit(); requestAnimationFrame(shLibSee); }
+  // the list at the left got shorter: the playlist or the folder that is open stays in sight
+  function shLibSee(){ const t=$("shTree"), n=t&&t.querySelector(".sh-row.on"); if(!n||!t.contains(n)) return; let b=n.parentNode; while(b&&b!==document.body&&!(b.scrollHeight>b.clientHeight+4&&/auto|scroll/.test(getComputedStyle(b).overflowY))) b=b.parentNode; if(!b||b===document.body) return; const r=n.getBoundingClientRect(), v=b.getBoundingClientRect(); if(r.bottom>v.bottom-2) b.scrollTop+=r.bottom-v.bottom+8; else if(r.top<v.top) b.scrollTop-=v.top-r.top+30; }
   // the bin's list changed: repainted once it settles
   function showsBin(){ if(shBinQ.t||viewMode!=="shows"||!shBinOpen()) return; shBinQ.t=setTimeout(()=>{ shBinQ.t=null; if($("shBin")) shBinPaint(); },80); }
   function shBinViews(){                     // [view, name, how deep, count]
@@ -23068,7 +23123,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     SH_CLR.forEach(([id,icon,t,k,title,fn])=>{ if(k==="F1") k=clearAllKeyCfg().key; else if(k==="F2") k=clearSlideKeyCfg().key; else if(shKeyTaken(k)) k="";
       box.append(el("button",{type:"button",class:"sh-cl",id,title:title+(k?" ("+k+")":""),"aria-label":"Clear "+t,onclick:fn,oncontextmenu:(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,shClrNew().concat(["-",shBtnItem("clear")],barMenu("clr",id.slice(5).toLowerCase()))); }},[el("i",{html:shSvg(icon)}),el("span",{text:t}),k&&k.length<4?el("kbd",{text:k}):null])); });
     shDoc.clears.forEach((c,i)=>{
-      const b=el("button",{type:"button",class:"sh-cl own",title:shClrSay(c)+".\nRight-click to change it; drag to move it.",onclick:()=>shClrRun(c)},[el("i",{html:shSvg(c.icon)}),el("span",{text:c.name})]); b.dataset.clr=c.id; b.style.setProperty("--cc",c.color);
+      const b=el("button",{type:"button",class:"sh-cl own"+(c.name.length>9?" long":""),title:shClrSay(c)+".\nRight-click to change it; drag to move it.",onclick:()=>shClrRun(c)},[el("i",{html:shSvg(c.icon)}),el("span",{text:c.name})]); b.dataset.clr=c.id; b.style.setProperty("--cc",c.color);
       b.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{label:"Change it\u2026",run:()=>shClrDialog(c)},shBtnItem(c.name),"-"].concat(shClrNew(),["-",{label:"Delete this button",danger:true,title:"Undo brings it back",run:()=>{ shEdit(()=>{ shDoc.clears=shDoc.clears.filter(x=>x.id!==c.id); }); shRenderClr(); shToast("Deleted the button \u201c"+c.name+"\u201d.",{undo:true}); }}])); };
       shDragFrom(b,()=>({t:"clr",i}),c.name); shDropOn(b,"drag-over",(d)=>d.t==="clr"&&d.i!==i,(d)=>{ shEdit(()=>{ const [x]=shDoc.clears.splice(d.i,1); shDoc.clears.splice(i,0,x); }); shRenderClr(); });
       box.append(b); });
@@ -23325,7 +23380,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       pos.textContent=t; pos.classList.toggle("live",up);
       pos.title=up?(p?"On air: "+p.name+(L.gap?". The slide has been deleted here; it stays up until the next one.":", slide "+(L.idx+1)+" of "+n):"On air"):(t==="ProPresenter"?"ProPresenter's slide is on air":L.pend?"A slide is waiting on Preview: Take sends it":t==="Background"?"Only the background is on air":"No slide is on air"); }
     shTmPaint();
-    const sb=$("shScrBtn"); if(sb){ const on=shDoc.screens.filter(s=>s.id==="main"||s.on).length; sb.lastChild.textContent=String(on); }
+    const sb=$("shScrBtn"); if(sb) shScrMark(sb);
     [["shRoomBtn",false,"room"],["shStageBtn",true,"stage"]].forEach(([id,stage,what])=>{ const b=$(id); if(!b) return; const l=shScrGroup(stage), on=l.filter(s=>s.on).length, away=l.filter(s=>s.on&&shAway(s)).length, dark=l.filter(s=>s.on&&!shAway(s)&&s.dark).length, lit=on-away-dark; b.style.display=l.length?"":"none"; b.classList.toggle("go",on>0); b.classList.toggle("part",on>0&&lit<l.length); b.setAttribute("aria-pressed",String(on>0));
       b.title=(l.length===1?l[0].name+" is "+(!on?"closed":away?"waiting for its display, which isn't connected":dark?"open, and black":"open"):on+" of "+l.length+" "+what+" screens are open"+(away?", "+away+" waiting for a display":"")+(dark?", "+dark+" black":""))+". Click to "+(on?"close":"open")+(l.length===1?" it.":" them all."); });
     shPaintClr();
@@ -24022,7 +24077,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   if(typeof ResizeObserver==="function") try{ new ResizeObserver(()=>{ const t=$("lkShelf").querySelector(".sh-look .sh-th"); if(t) $("lkShelf").style.setProperty("--lk",String((t.clientWidth||140)/1920)); }).observe($("lkShelf")); }catch(e){}
   function shLooksMark(){ [$("shLooks"),$("lkShelf")].forEach(b=>{ if(b) shLooksMark1(b); }); }
   function shLooksMark1(box){ const air=shLookAir(), on=currentLookId;
-    box.querySelectorAll(".sh-look").forEach(b=>{ const id=b.dataset.look, pv=id==="__pv__", a=pv?cfgSansMeta(program)===cfgSansMeta(preview):id===air, p=!a&&(pv||id===on); b.classList.toggle("live",a); b.classList.toggle("on",p); b.lastChild.textContent=a?"On air":p?"On Preview":""; }); }
+    box.querySelectorAll(".sh-look").forEach(b=>{ const id=b.dataset.look, pv=id==="__pv__", a=pv?cfgSansMeta(program)===cfgSansMeta(preview):id===air, p=!a&&(pv||id===on); const no=a&&cfgBare(program); b.classList.toggle("live",a&&!no); b.classList.toggle("on",p||no); b.lastChild.textContent=no?"Taken, empty":a?"On air":p?"On Preview":""; }); }
   // the saved looks changed, or another was loaded
   function showsLooks(){ if(viewMode==="builder") lkShelf(); if(viewMode==="shows"&&$("shLooks")) shLooksList(); }
   const fld=(t,title)=>el("label",{class:"fld",text:t,title:title||""});
@@ -25266,7 +25321,9 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
     const pg=$("pgTitle"), m=shScrBy("main"), sm=$("shPgSm"); if(pg&&m){ let w=$("shPgWays"); if(!w){ w=el("button",{type:"button",id:"shPgWays",class:"pgways",title:"Where Program goes: see and change it",onclick:()=>{ shScrAt="main"; shScreensDialog(); }}); w.oncontextmenu=(e)=>{ e.preventDefault(); const x=shScrBy("main"); if(x) shOutMenu(x,e); }; if(sm&&sm.parentNode===pg) sm.before(w); else pg.append(w); }
       const L=shWays(m).filter(x=>x.st||x.k==="obs"), sig=JSON.stringify(L.map(x=>[x.k,x.st])); if(w._k!==sig){ w._k=sig; w.innerHTML=""; L.forEach(x=>w.append(el("span",{class:"w "+(x.st||"off"),"data-way":x.k},[el("i"),{obs:"OBS",sdi:"SDI",ndi:"NDI",rec:"Rec",live:"Live"}[x.k]||x.t]))); } const t="Program goes to:\n"+shWays(m).map(x=>x.t+": "+x.says).join("\n"); if(w.title!==t) w.title=t; } }
   const shWaysSum=()=>{ let on=0, bad=0; shDoc.screens.forEach(s=>shWays(s).forEach(w=>{ if(w.st==="ok") on++; else if(w.st==="bad"||(w.st==="warn"&&w.k!=="obs")) bad++; })); return {on,bad}; };
-  function shWaysPaint(){ shSdiStray(); shOutsPaint(); const box=$("shPics"); if(!box) return; shDoc.screens.forEach(s=>{ const n=box.querySelector('[data-scr="'+s.id+'"] .pw'); if(!n) return; const l=shWays(s), sig=JSON.stringify(l.map(w=>[w.k,w.t,w.st,w.says])); if(n._k===sig) return; n._k=sig; n.innerHTML=""; l.forEach(w=>n.append(el("span",{class:"w"+(w.st?" "+w.st:""),"data-way":w.k,title:w.t+": "+w.says},[el("i"),el("b",{text:w.t}),w.says]))); if(!l.length) n.append(el("span",{class:"w",text:"Not going anywhere yet"})); });
+  // the number on the Screens button: how many screens something shows now; amber or red while one needs a look
+  function shScrMark(b){ if(!b||!b.lastChild) return; const l=shDoc.screens.map(shOutSt).filter(Boolean), n=b.lastChild, t=l.length?String(l.length):""; if(n.textContent!==t) n.textContent=t; n.classList.toggle("warn",l.indexOf("warn")>=0&&l.indexOf("bad")<0); n.classList.toggle("bad",l.indexOf("bad")>=0); }
+  function shWaysPaint(){ shSdiStray(); shScrMark($("shScrBtn")); shOutsPaint(); const box=$("shPics"); if(!box) return; shDoc.screens.forEach(s=>{ const n=box.querySelector('[data-scr="'+s.id+'"] .pw'); if(!n) return; const l=shWays(s), sig=JSON.stringify(l.map(w=>[w.k,w.t,w.st,w.says])); if(n._k===sig) return; n._k=sig; n.innerHTML=""; l.forEach(w=>n.append(el("span",{class:"w"+(w.st?" "+w.st:""),"data-way":w.k,title:w.t+": "+w.says},[el("i"),el("b",{text:w.t}),w.says]))); if(!l.length) n.append(el("span",{class:"w",text:"Not going anywhere yet"})); });
     const S=shWaysSum(), t=$("shOutSum"); if(t) t.textContent=S.on?shN(S.on,"output is","outputs are")+" on"+(S.bad?", "+shN(S.bad,"needs","need")+" a look":""):"Nothing is going out"; const c=$("shSdiSt"), o=c&&shScrBy(c.getAttribute("data-scr")); if(o){ const w=shWays(o).find(x=>x.k==="sdi"); if(w&&c.lastChild.textContent!==w.says){ c.lastChild.textContent=w.says; c.className="st"+(w.st?" "+w.st:""); const b=$("shSdiGo"); if(b){ b.textContent=w.on?"Stop":"Start"; b.classList.toggle("primary",!w.on); } } } }
   // everything that is switched from here, on or off together. OBS, a recording and a stream are left alone
   function shAllOut(on){ const l=[]; shDoc.screens.forEach(s=>shWays(s).forEach(w=>{ if(!w.go||w.on===on||(on&&w.k==="display"&&shHasDisplays()&&!shDispIds(s).some(Boolean))) return; l.push([s,w]); }));
@@ -26538,7 +26595,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
     function olds(){ if(!old.l){ box.append(el("div",{class:"sh-empty",text:"Looking for the copies\u2026"})); if(old.l!==0){ old.l=0; oldList(); } return; }
       const l=el("div",{class:"ol",role:"listbox","aria-label":"Earlier copies"}), r=el("div",{class:"or"}), WHY={hand:"kept by you",back:"before you went back",older:"before an older version changed it"};
       old.l.forEach(x=>l.append(el("button",{type:"button",role:"option","aria-selected":String(x.id===old.id),class:x.id===old.id?"on":"","data-old":x.id,onclick:()=>{ if(x.id!==old.id) oldPick(x.id); }},[el("b",{text:oldAt(x.at)}),el("span",{text:shN(x.p,"presentation")+", "+shN(x.l,"playlist")}),WHY[x.why]?el("em",{text:WHY[x.why]}):null])));
-      const keep=el("button",{type:"button",class:"btn tiny",id:"shOldKeep",text:"Keep a copy now",title:"Before a big change. A copy you make yourself is never thrown away.",onclick:async()=>{ keep.disabled=true; await shLfFlush(); let ok=null; try{ ok=await (await fetch(location.origin+"/library/keep",{method:"POST"})).json(); }catch(e){} if(!ok||!ok.ok) shToast("The copy couldn\u2019t be made.",{warn:true}); await oldList(); }});
+      const keep=el("button",{type:"button",class:"btn tiny",id:"shOldKeep",text:"Keep a copy now",title:"Before a big change. A copy you make yourself is never thrown away.",onclick:async()=>{ keep.disabled=true; await shLfFlush(); let ok=null; try{ ok=await (await fetch(location.origin+"/library/keep",{method:"POST"})).json(); }catch(e){} if(!ok||!ok.ok) shToast("The copy couldn\u2019t be made.",{warn:true}); else shToast("Copy kept. It has the time of your last change."); await oldList(); }});
       const d=old.d;
       if(!old.l.length) r.append(el("div",{class:"sh-empty"},[el("b",{text:"No copies yet"}),"The first one is made half an hour into your work."]));
       else if(old.bad) r.append(el("div",{class:"sh-empty",text:old.bad})); else if(!old.id) r.append(el("div",{class:"sh-empty"},[el("b",{text:"Pick a copy"}),"You see what is missing or different now, and choose what to bring back."])); else if(!d) r.append(el("div",{class:"sh-empty",text:"Comparing\u2026"}));
@@ -26839,17 +26896,97 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
       pfCard("What the app controls",[
         pfRow("Equipment",g?shN(g,"thing")+" set up: "+shDoc.gear.slice(0,4).map(x=>x.name).join(", ")+(g>4?"\u2026":""):"Lighting consoles, stage lights, cameras, projectors and timecode.",go("Open\u2026","Lights, cameras, projectors and timecode",()=>shGearDialog()),"gear"),
         pfRow("ATEM switcher","Its inputs and keys, beside the slides.",[pfDot(shAt.st==="ok"?"ok":shAt.on?"warn":"",shAt.st==="ok"?"Linked":shAt.on?"Trying\u2026":"Not linked"),pfBtn("Open the ATEM tab","It is at the right of Shows",pfShows("atem"))],"atem")])); }
+  /* ---- CHECK: before a service, in one press ----
+     All the app knows about itself, gone through. What needs a hand comes first, each with the button that sees to
+     it; what is good to know next; what is fine stands below in a line. It changes nothing, puts nothing on air and
+     sends nothing to the equipment. ckList() -> [{id, st: "bad" | "warn" | "note" | "ok", t, say, act: [[text, title, run]]}] */
+  const LS_CK="pplt.check.v1", CK_LINK=/^(scr-main|pp|obs|atem|plan|cloud|gear-.+)$/, ckOff=()=>{ const o=shLsObj(LS_CK)||{}; return o.d===calDay(Date.now())&&Array.isArray(o.off)?o.off.filter(x=>typeof x==="string"):[]; };
+  var ck=null;
+  const ckBat={v:null}, ckTimeOf=(t)=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+  const ckAway=(run)=>()=>{ if(ck) ck.dlg.close(); run(); }, ckShows=(run)=>ckAway(()=>{ if(viewMode!=="shows") setView("shows"); run(); });
+  const ckSome=(l,n)=>l.slice(0,n).join(", ")+(l.length>n?" and "+(l.length-n)+" more":"");
+  // all that one presentation needs: its files, its fonts, and what its slides do
+  function ckPres(p,out){ const seen=new Set(), th=(t)=>{ if(t&&!seen.has(t)){ seen.add(t); out.themes.add(t); binRefs(t,out.files); } }; let n=0;
+    binRefs(p,out.files); if(p.tl&&p.tl.a) ckSound(p.tl.a,out);
+    showSeq(p,"*").forEach((e,i)=>{ n++; try{ th(shThOf(p,e.s)); }catch(x){} const l=(e.s.acts||[]).slice(); if(e.s.mac){ const m=shMacById(e.s.mac); if(m) l.push(...m.steps); else out.gone.push({p,s:e.s,i,say:"Its macro has been deleted"}); }
+      l.forEach(a=>{ ckStep(a,out); const w=shStepText(a); if(/\((deleted|not on this computer)\)/.test(w)) out.gone.push({p,s:e.s,i,say:w}); }); }); return n; }
+  function ckSound(id,out){ const l=shAul(id), a=shAuById(id); (l?l.items.map(x=>shAuById(typeof x==="string"?x:x.a||x.ref||x.id)):[a]).forEach(x=>{ if(x&&x.file) out.files.add(x.file); }); }
+  function ckStep(a,out){ if(a.do==="audio"&&a.act==="play") ckSound(a.id,out); else { const x=shStepOf(a); if(x&&typeof x==="object") binRefs(x,out.files); } }
+  // a file the bin doesn't know: by the name it has where it is used
+  function ckName(o,f){ let n=""; const go=(x,d)=>{ if(n||!x||typeof x!=="object"||d>14) return; if(typeof x.name==="string"&&x.name&&Object.keys(x).some(k=>typeof x[k]==="string"&&k!=="name"&&x[k].includes(f))){ n=x.name; return; } Object.values(x).forEach(v=>go(v,d+1)); }; go(o,0); return n; }
+  function ckList(){ const r=[], add=(id,st,t,say,...act)=>r.push({id,st,t,say:say||"",act:act.filter(Boolean)}), l=shLeftList()||shMidList(), one=!l&&shPres(shUI.pres), have=binLocal, its=l?l.items.filter(x=>!x.hid):one?[{id:"",kind:"pres",ref:one.id}]:[];
+    const go=(p,it)=>()=>shOpen(p.id,l?{list:l.id,item:it.id}:{}), see=(p,it)=>["Show","Opens it in Shows",ckShows(go(p,it))], q=(n)=>"\u201c"+shCut(n,48)+"\u201d";
+    // what is shown: the playlist that is open, or the presentation
+    if(!l&&!one) add("list","note","No playlist is open","Open the one for this service, and its slides, files and fonts are looked at too.",["Open Shows","",ckShows(()=>{})]);
+    else { const lost=[], ph=[], bare=[], all={files:new Set(),themes:new Set(),gone:[]}, by=[]; let slides=0, press=0;
+      its.forEach(it=>{ const o={files:new Set(),themes:new Set(),gone:[]}; if(it.kind==="placeholder"){ ph.push(it); return; } if(it.kind==="pres"){ const p=shPres(it.ref); if(!p){ lost.push(it); return; } press++; const n=ckPres(p,o); slides+=n; if(!n) bare.push({p,it}); by.push({it,p,n:p.name,o}); } else { binRefs(it,o.files); by.push({it,p:null,n:it.name||"A media cue",o}); }
+        o.files.forEach(f=>all.files.add(f)); o.themes.forEach(t=>all.themes.add(t)); all.gone.push(...o.gone.map(g=>Object.assign(g,{it}))); });
+      const was=r.length, open=["Show","Opens the playlist",ckShows(()=>{ if(l) shShowList(l); })];
+      if(lost.length) add("lost","warn",lost.length===1?"One line of the playlist leads nowhere":lost.length+" lines of the playlist lead nowhere","What they showed has been deleted. Take them out, or undo.",open);
+      if(ph.length) add("ph","warn","Still to be chosen: "+ckSome(ph.map(x=>x.name||"To be added"),3),"A placeholder shows nothing. Right-click it to fill it.",open);
+      bare.slice(0,4).forEach(x=>add("bare-"+x.p.id,"warn",q(x.p.name)+" has no slides","Nothing comes up when it is its turn.",see(x.p,x.it)));
+      if(have) by.forEach(x=>{ const f=[...x.o.files].filter(y=>!have.has(y)); if(!f.length) return; const nm=f.map(y=>{ const b=binIdx.items.find(z=>z.file===y), a=shDoc.audio.find(z=>z.file===y); return b?b.name:a?a.name:ckName(x.p||x.it,y); }).filter(Boolean);
+        add("file-"+(x.it.id||x.n),"bad",q(x.n)+": "+(f.length===1?"a file isn\u2019t":f.length+" files aren\u2019t")+" on this computer",(nm.length?ckSome(nm,2)+". ":"")+(binXfer.cloud?"The cloud is sending files now: give it a moment.":"Open the app on the computer that has it, with Cloud sync on, or put another in its place."),x.p?see(x.p,x.it):open); });
+      const miss=shFontUse({pres:by.map(x=>x.p).filter(Boolean),themes:[...all.themes]}).filter(f=>!fontHas(f.n)); if(miss.length) add("font","warn",miss.length===1?"The font "+miss[0].n+" isn\u2019t on this computer":miss.length+" fonts aren\u2019t on this computer","Used in "+ckSome([...new Set(miss.flatMap(f=>f.names))],2)+(miss.length>1?" ("+ckSome(miss.map(f=>f.n),3)+")":"")+". The words come up in another font.",["Fonts\u2026","See where, and put others in their place",()=>shLibDialog("fonts")]);
+      all.gone.slice(0,6).forEach((g,i)=>add("gone-"+g.s.id+"-"+i,"warn","Slide "+(g.i+1)+" of "+q(g.p.name)+" does something that isn\u2019t there",g.say+".",["Show","Opens that slide",ckShows(()=>{ go(g.p,g.it)(); shShow(g.p,g.s.id,true); })])); if(all.gone.length>6) add("gone-more","warn",(all.gone.length-6)+" more slides do something that isn\u2019t there","They come here as the first ones are seen to.");
+      const files=r.slice(was).some(x=>/^file-/.test(x.id)), nm=l?q(l.name):q(one.name); add("list","ok",r.length===was?nm+" is complete":"The rest of "+nm,(l?shN(press,"presentation")+", ":"")+shN(slides,"slide")+(!have||files?".":miss.length?". Every file is here.":". Every file and font is here.")); }
+    // where it goes
+    const off=[]; shDoc.screens.forEach(s=>{ if(s.kind==="placeholder") return; const w=shWays(s), main=s.id==="main", bad=w.find(x=>x.st==="bad")||w.find(x=>x.st==="warn"), up=w.filter(x=>x.st==="ok"), scr=["Screens\u2026","Where each screen goes, and what it shows",()=>{ shScrAt=s.id; shScreensDialog(); }], id="scr-"+s.id;
+      if(s.dark){ add(id,"warn",q(s.name)+" is black","It was told to go black, and shows nothing until it is brought back.",["Bring it back","",()=>{ shEdit(()=>{ delete s.dark; }); shRepubScreens(); shOutsPaint(); }]); return; }
+      if(bad){ add(id,bad.st,q(s.name)+": "+bad.t,bad.says.replace(/\.?$/,"."),bad.k==="obs"?["OBS\u2026","The steps to add it to OBS",()=>showObsSetup()]:scr); return; }
+      if(up.length){ add(id,"ok",s.name,up.map(x=>x.says==="Open"||x.says==="Sending"?x.t:x.says).join(", ")); return; }
+      if(main){ add(id,"warn","Nothing shows the stream\u2019s picture",_obsState===null?"The app\u2019s own server doesn\u2019t answer. Close the app and open it again.":"OBS isn\u2019t listening.",["How to add it\u2026","The steps for OBS",()=>showObsSetup()]); return; }
+      off.push({s,w,scr,id}); });
+    if(off.length>2) add("scr-off","note",off.length+" screens are off",ckSome(off.map(o=>o.s.name),6)+".",["Screens\u2026","Open the ones you need",()=>shScreensDialog()]);
+    else off.forEach(({s,w,scr,id})=>{ const d=w.find(x=>x.go); add(id,"note",q(s.name)+" is off",(d?d.t+": "+d.says.toLowerCase():w[0]?w[0].says:"It goes nowhere yet")+".",d&&(d.k!=="display"||shHasDisplays())?["Open it","",()=>Promise.resolve(d.go(true)).then(()=>ckPaint())]:scr); });
+    // what is up already
+    { const up=shClrUp(), on=Object.keys(up).filter(k=>up[k]).map(k=>({slide:"the slide",bg:"the background",props:"a prop",audio:"the sound",msgs:"a message",ann:"announcements"})[k]).filter(Boolean); if(on.length) add("air","note","On air now: "+ckSome(on,4),"Left over from trying things? Clear it before people come in.",["Clear All","Takes everything down (F1)",()=>{ doClearAll(); setTimeout(ckPaint,60); }]);
+      const tm=shDoc.timers.filter(t=>t.kind!=="to"&&shTmOn(t)&&!shTmDone(t)); if(tm.length) add("tm","note",tm.length===1?q(tm[0].name)+" is running":tm.length+" timers are running",tm.length===1?"At "+timerText(shTmSecs(tm[0]))+" now.":ckSome(tm.map(t=>t.name),3)+".",["Timers","",ckShows(()=>barTab("timers"))]);
+      if(cfgSansMeta(preview)!==cfgSansMeta(program)&&!shLayerEdit) add("take","note","Builder\u2019s Preview isn\u2019t on air yet","The design there differs from what goes out now. Take sends it.",["Open Builder","Look at it before you take it",ckAway(()=>setView("builder"))]); }
+    // what it is linked to
+    { const n=$("opConnDot"), c=n?n.className:"", host=preview.conn&&preview.conn.host, S=["Settings\u2026","ProPresenter\u2019s page in Settings",()=>pfOpen("pp")]; if(host){ if(/ ok/.test(c)) add("pp","ok","ProPresenter","Connected"); else add("pp","warn","ProPresenter isn\u2019t answering",/ err/.test(c)?"It is asked again all the time.":"It is being asked now.",S); } }
+    { const a=_clearAllKeyState, b=_clearSlideKeyState, K=["Keys\u2026","The Keys page in Settings",()=>pfOpen("keys")], no=[[a,clearAllKeyCfg()],[b,clearSlideKeyCfg()]].filter(x=>x[0].conflict).map(x=>x[1].key); if(no.length) add("keys","warn",no.join(" and ")+(no.length===1?" doesn\u2019t":" don\u2019t")+" work outside this window","Another program has "+(no.length===1?"that key":"those keys")+". Close it, or choose another key.",K); else if(passApi()&&_passState.mac&&!_passState.trusted&&preview.conn&&preview.conn.host) add("keys","warn","The clear keys can\u2019t reach ProPresenter while it is busy","macOS has to allow it, once.",K); else if(a.registered||b.registered) add("keys","ok","Clear keys",[a.registered?clearAllKeyCfg().key:"",b.registered?clearSlideKeyCfg().key:""].filter(Boolean).join(" and ")+" work from any program"); }
+    if(shObsSet.on){ const ok=shObs.S.st==="ok"; add("obs",ok?"ok":"warn",ok?"Link to OBS":"The link to OBS isn\u2019t up",ok?"Scenes and recording can be run from here":"Scenes, sources and recording can\u2019t be run from here until it is.",ok?null:["OBS\u2026","",ckShows(()=>shObsOpen())]); }
+    if(shAt.on){ const ok=shAt.st==="ok"; add("atem",ok?"ok":"warn",ok?(shAt.model||"ATEM"):"The ATEM isn\u2019t answering",ok?"Connected":"Look at its power and its network cable.",ok?null:["ATEM\u2026","",ckShows(()=>barTab("atem"))]); }
+    shDoc.gear.forEach(g=>{ const x=shGearSt[g.id]; if(x&&!x.ok) add("gear-"+g.id,"warn",q(g.name)+" didn\u2019t get the last thing it was sent",String(x.why||"It didn\u2019t answer").replace(/\.?$/,"."),["Open\u2026","Its address and its commands",()=>shGearDialog(g.id)]); else if(x) add("gear-"+g.id,"ok",g.name,"The last thing it was sent arrived"); });
+    if(shPlOf()&&shPl.err) add("plan","warn","Planning Center isn\u2019t answering",String(shPl.err).replace(/\.?$/,"."),["Plan","",ckShows(()=>barTab("plan"))]);
+    { const s=cloud&&cloud.status(); if(s&&(s.signedIn||s.msg)){ const L=cloudLine(s); if(L.cls==="on") add("cloud","ok","Cloud sync",L.txt.replace(/^Cloud: s/,"S")); else add("cloud",L.cls==="err"?"warn":"note",L.cls==="err"?"Cloud sync has stopped":s.state==="offline"?"Cloud sync is offline":"Cloud sync is at work",s.msg||"What you have here works without it.",["Cloud sync\u2026","",()=>pfOpen("cloud")]); } }
+    // the computer itself
+    { const o=shUI.auOut, D=["Sound\u2026","",()=>pfOpen("sound")]; if(o&&o.id&&shAuDevs.seen&&!shAuDevs.list.some(x=>x.id===o.id)) add("sound","warn",q(o.label||"The sound output")+" isn\u2019t connected","Sound comes out of this computer\u2019s usual output instead.",D); else if(o&&o.id) add("sound","ok","Sound",o.label||"The output you chose"); }
+    { const i=shCa.info; if(i&&i.room!=null){ const lo=i.room<2e10; add("disk",lo?"warn":"ok",lo?"Only "+shCaSize(i.room)+" free on this computer":"Room on this computer",lo?"A recording may not fit. "+shCaLeft(i)+".":shCaSize(i.room)+" free",lo?["Record\u2026","Where recordings go",()=>shCaDialog()]:null); } }
+    { const b=ckBat.v; if(b){ const p=Math.round(b.level*100); if(!b.charging&&b.level<1) add("power",p<30?"bad":"warn","This computer runs on its battery ("+p+"%)","Plug it in before the service."); else add("power","ok","Power","Plugged in"); } }
+    { const U=pfUp||{}; if(U.status==="ready"&&window.ltDesktop&&window.ltDesktop.installUpdate) add("upd","note",(U.newVersion?"Version "+U.newVersion:"A new version")+" is ready","Restart well before the service, or leave it until after.",U.manual?["Updates\u2026","",()=>pfOpen("updates")]:["Restart now","Closes the app and opens the new version",()=>window.ltDesktop.installUpdate()]); }
+    { const n=shCalSoon(1)[0]; if(n&&n.at-Date.now()<864e5) add("cal",shUI.cal?"ok":"note",shUI.cal?"Calendar":"This computer doesn\u2019t go by the calendar",shUI.cal?shCalName(n.x)+", "+shCalWhen(n.at):q(shCalName(n.x))+" is due "+shCalWhen(n.at)+", and isn\u2019t done here.",shUI.cal?null:["Calendar\u2026","",()=>shCalDialog()]); }
+    // what isn't used today can be left out: it no longer counts, until tomorrow
+    const no=ckOff(); r.forEach(x=>{ if(x.st!=="warn"||!CK_LINK.test(x.id)) return; const out=no.indexOf(x.id)>=0; if(out){ x.st="note"; x.say="Left out for today."; x.act=[]; } x.act.push([out?"Count it again":"Not today",out?"Puts it back among what needs a look":"Leaves it out until tomorrow",()=>{ const l=ckOff().filter(i=>i!==x.id); lsSet(LS_CK,{d:calDay(Date.now()),off:out?l:l.concat(x.id)}); ckPaint(); }]); });
+    return r; }
+  // asks again for what is only known when it is asked for
+  function ckAsk(){ const g=navigator.getBattery, l=[]; if(SERVED){ l.push(binRefreshLocal()); l.push(shCaAsk({do:"look"})); } if(shUI.auOut) l.push(shAuScan()); l.push(readPassState());
+    if(typeof g==="function") l.push(Promise.resolve(g.call(navigator)).then(b=>{ ckBat.v=b?{level:b.level,charging:b.charging}:null; }));
+    return Promise.all(l.map(p=>Promise.resolve(p).catch(()=>null))); }
+  function ckPaint(){ if(!ck||!ck.box.isConnected) return; const l=ckList(), sig=JSON.stringify(l.map(x=>[x.id,x.st,x.t,x.say,x.act.map(a=>a[0])])); ck.at.textContent=ck.busy?"Looking\u2026":"Looked at "+ckTimeOf(Date.now())+". It keeps looking while this is open."; if(sig===ck.sig) return; ck.sig=sig;
+    const of=(...k)=>l.filter(x=>k.indexOf(x.st)>=0), todo=of("bad").concat(of("warn")), note=of("note"), ok=of("ok"), a=document.activeElement, had=a&&ck.box.contains(a)?(a.closest("[data-ck]")||{dataset:{}}).dataset.ck:"", top=ck.box.parentNode?ck.box.parentNode.scrollTop:0;
+    const row=(x)=>el("div",{class:"ck-r "+x.st,"data-ck":x.id},[el("i"),el("div",{class:"w"},[el("b",{text:x.t}),x.say?el("span",{text:x.say}):null]),el("div",{class:"acts"},x.act.map(([t,title,run])=>el("button",{type:"button",class:"btn sm",text:t,title:title||t,onclick:()=>run()})))]);
+    ck.box.innerHTML=""; ck.box.append(el("div",{class:"ck-h "+(!todo.length?"ok":todo[0].st),id:"shCkSay",role:"status"},[el("i",{html:todo.length?"":shSvg("check"),text:todo.length?String(todo.length):null}),el("div",{},[el("b",{text:!todo.length?"Ready":todo.length===1?"One thing to look at":todo.length+" things to look at"}),el("span",{text:!todo.length?"Nothing needs a hand.":"The button beside each one sees to it."})])]));
+    if(todo.length) ck.box.append(el("div",{class:"ck-l"},todo.map(row))); if(note.length) ck.box.append(el("h4",{class:"sh-h",text:"Good to know"}),el("div",{class:"ck-l"},note.map(row)));
+    if(ok.length) ck.box.append(el("h4",{class:"sh-h",text:"Fine"}),el("div",{class:"ck-ok"},ok.map(x=>el("div",{class:"ck-r ok","data-ck":x.id},[el("i"),el("div",{class:"w"},[el("b",{text:x.t}),el("span",{text:x.say})])]))));
+    if(ck.box.parentNode) ck.box.parentNode.scrollTop=top; if(had){ const n=[...ck.box.querySelectorAll("[data-ck]")].find(x=>x.dataset.ck===had), b=n&&n.querySelector("button"); (b||ck.again).focus({preventScroll:true}); } }
+  function ckLook(){ if(!ck) return; ck.busy=true; ck.again.disabled=true; ckPaint(); const me=ck; ckAsk().then(()=>{ me.busy=false; me.again.disabled=false; if(ck===me) ckPaint(); }); }
+  function shCheck(){ if(ck||remote){ if(remote) shToast("This is another computer\u2019s tab. Go back to your own to check this one.",{warn:true}); return; }
+    const box=el("div",{class:"ck",id:"shCk"}), at=el("span",{class:"note",id:"shCkAt"}), dlg=shDialog("Check before the service",[box],[["Look again",()=>ckLook(),"","Everything is looked at anew"],["Done",()=>dlg.close(),"primary"]],{gone:()=>{ clearInterval(ck&&ck.T); ck=null; }}), again=dlg.foot.querySelector("button");
+    again.id="shCkAgain"; dlg.foot.prepend(at); ck={dlg,box,at,again,sig:"",busy:true,T:setInterval(ckPaint,1500)}; ckLook(); }
+
   /* ---- the toolbar and the tabs, the way this computer wants them ----
      What is shown and in which order: the header buttons of Shows, its tabs at the right, its clear buttons, the
      states at the top and a few buttons for Builder's header. The buttons themselves are always there (the rest
      of the app paints them): one that is hidden has the class "off" and is a line under a More button. One comes
      back by itself while it has something to say (a recording, a link that went). Kept on this computer. */
   const LS_BAR="pplt.bar.v1", BAR={
-    top:[["find","search","Search","shFindBtn"],["edit","edit","Edit","shEditBtn"],["text","text","Text","shTextBtn"],["theme","theme","Theme","shThemeBtn"],["bible","book","Bible","shBibBtn"],["timer","clock","Timer","shTimer"],["media","image","Media","shMediaBtn"],["looks","looks","Looks","shLooksBtn"],["room","tv","Room","shRoomBtn"],["stage","mic","Stage","shStageBtn"],["screens","screen","Screens","shScrBtn"],["cal","cal","Calendar","shCalBtn"],["remote","phone","Remote","shNetBtn"],["record","rec","Record","shCaBtn"]],
+    top:[["find","search","Search","shFindBtn"],["edit","edit","Edit","shEditBtn"],["text","text","Text","shTextBtn"],["theme","theme","Theme","shThemeBtn"],["bible","book","Bible","shBibBtn"],["check","check","Check","shCkBtn"],["timer","clock","Timer","shTimer"],["media","image","Media","shMediaBtn"],["looks","looks","Looks","shLooksBtn"],["room","tv","Room","shRoomBtn"],["stage","mic","Stage","shStageBtn"],["screens","screen","Screens","shScrBtn"],["cal","cal","Calendar","shCalBtn"],["remote","phone","Remote","shNetBtn"],["record","rec","Record","shCaBtn"]],
     tabs:[["slide","slide","Slide"],["pres","easy","Presentation"],["looks","looks","Looks"],["stage","mic","Stage"],["props","prop","Props"],["timers","clock","Timers"],["msgs","msg","Messages"],["macros","macro","Macros"],["acts","link","Actions"],["audio","note","Audio"],["obs","cam","OBS"],["atem","switcher","ATEM"],["plan","cal","Plan"]],
     clr:SH_CLR.slice(1).map(c=>[c[0].slice(5).toLowerCase(),c[1],c[2],c[0]]),
     head:[["pp","link","ProPresenter link"],["slide","slide","Slide number"],["obs","cam","OBS link"],["cloud","cloud","Cloud sync"],["clock","clock","Clock"]],
-    tools:[["screens","screen","Screens","Screens: where shows go and what each one shows",()=>shScreensDialog()],["media","image","Media","Your pictures and videos",()=>openMediaBin()],["cal","cal","Calendar","What is done by itself, on a day or every week",()=>shCalDialog()],["remote","phone","Remote","Phones, tablets, Stream Deck, MIDI and equipment",()=>shNetDialog()],["record","rec","Record","Record a screen, or stream it live",()=>shCaDialog()],["ppimp","tray","Import","Copy songs and playlists from ProPresenter into Shows",()=>shPPImportDialog()]]};
+    tools:[["check","check","Check","Is everything ready? Screens, files, fonts, OBS and the keys, looked at in one press",()=>shCheck()],["screens","screen","Screens","Screens: where shows go and what each one shows",()=>shScreensDialog()],["media","image","Media","Your pictures and videos",()=>openMediaBin()],["cal","cal","Calendar","What is done by itself, on a day or every week",()=>shCalDialog()],["remote","phone","Remote","Phones, tablets, Stream Deck, MIDI and equipment",()=>shNetDialog()],["record","rec","Record","Record a screen, or stream it live",()=>shCaDialog()],["ppimp","tray","Import","Copy songs and playlists from ProPresenter into Shows",()=>shPPImportDialog()]]};
   var barV=null;
   const barHid=(set)=>set==="tools";      // what isn't shown until it is asked for
   function barRead(){ if(barV) return barV; const o=lsRaw(LS_BAR), r=o&&typeof o==="object"?o:{}; barV={names:r.names!==false,icons:r.icons===true};
@@ -26944,7 +27081,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
     const app=[sub("set","Settings",[it("set.open","Open Settings\u2026",()=>pfOpen(),{key:M+",",over:true}),"-"].concat(pages),gate),it("app.own","Keys of Your Own\u2026",()=>shKeyDialog()),it("app.keys","Keyboard Shortcuts",()=>showShortcuts(),{over:over&&!document.querySelector(".lt-ask:not(.lt-set)")})];
     const file=[it("file.pres","New Presentation",sh(()=>kinds[0].run()),{key:M+"N",off:ed}),sub("file.kind","New Presentation Of",from("file.kind",kinds,{shows:true}),ed),it("file.list","New Playlist",sh(()=>shNewList()),{key:M+"Shift+N",off:ed}),shDoc.tpls.length?sub("file.tpl","New Playlist From",from("file.tpl",shTplMenu(),{shows:true}),ed):null,
       sub("file.folder","New Folder",[it("file.folder.lib","In the Library\u2026",sh(()=>shNewFolder("library")),{off:ed}),it("file.folder.list","For Playlists\u2026",sh(()=>shNewFolder("playlist")),{off:ed})],ed),"-",sub("file.add","Import",from("file.add",more,{shows:true}),ed),it("file.smp",shSmpHas()?"Take the Samples Out\u2026":"Add Samples",()=>shSmpGo(shSmpHas()),{off:!SERVED||ed}),it("file.bin","Media Bin\u2026",()=>openMediaBin(),{off:!SERVED}),"-",
-      it("file.print",l&&S?"Print Playlist\u2026":"Print\u2026",()=>shPrintDialog(l&&S?{l}:{p:song}),{key:M+"P",off:ed||!(l&&S||song)}),"-",it("app:copyurl","Copy OBS Address",()=>{ const t=relayURL(); Promise.resolve(navigator.clipboard&&navigator.clipboard.writeText(t)).then(()=>shToast("Copied "+t+"."),()=>pfOpen("obs")); },{over:true,any:true}),it("app:output","Open Output in Browser",()=>window.open(relayURL(),"pplt_out"),{over:true,any:true})];
+      it("file.check","Check Before the Service\u2026",()=>shCheck(),{off:ed}),it("file.print",l&&S?"Print Playlist\u2026":"Print\u2026",()=>shPrintDialog(l&&S?{l}:{p:song}),{key:M+"P",off:ed||!(l&&S||song)}),"-",it("app:copyurl","Copy OBS Address",()=>{ const t=relayURL(); Promise.resolve(navigator.clipboard&&navigator.clipboard.writeText(t)).then(()=>shToast("Copied "+t+"."),()=>pfOpen("obs")); },{over:true,any:true}),it("app:output","Open Output in Browser",()=>window.open(relayURL(),"pplt_out"),{over:true,any:true})];
     // Undo and the clipboard: for the words that are typed, or for the slide or the layer that is picked
     const layer=(!S||ed)&&!shEdWordsOn(), f=S&&!ed&&song?shFind(song,shUI.sel):null, n=S&&!ed&&song?shPickList(song).length||(f?1:0):0, what=layer?"Layer":n>1?"Slides":"Slide", words=typing||!!picked||busy, has=layer?!!sel(selectedId):n>0, clip=layer?!!layerClip:!!(song&&shClip.length);
     const u=(back)=>!words&&(S?!(back?shHist.back:shHist.fwd).length&&!ed:$(back?"btnUndo":"btnRedo").disabled), ek=(name,label,key,alt,on)=>words||!on?{role:alt}:it(name,label+" "+what,()=>mnPress(key,{mod:true}),{key:M+key.toUpperCase(),alt});
@@ -27039,7 +27176,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
     setInterval(()=>binSyncFiles(),120000);   // picks up files another PC added
   }
   // for the tests and for checking on a PC from the devtools console
-  window.ltBin={open:(o)=>openMediaBin(o),list:()=>clone(binIdx),syncFiles:()=>binSyncFiles(),status:()=>Object.assign({},binXfer),
+  window.ltBin={tidy:()=>Promise.all(binDoomed.slice().map(d=>{ clearTimeout(d.T); return binReap(d); })),open:(o)=>openMediaBin(o),list:()=>clone(binIdx),syncFiles:()=>binSyncFiles(),status:()=>Object.assign({},binXfer),
     importFiles:(files,folder)=>binImport(files,folder),win:()=>binWin};
   applyBg(pgMon,program.out.bg); pgStage.setConfig(program); pgStage.setHistory(liveLog);
   applyPreview(); pvStage.setHistory(liveLog);

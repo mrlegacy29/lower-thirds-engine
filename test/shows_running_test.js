@@ -87,9 +87,9 @@ const page = (ui, doc) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1': 
   T.clear('ann'); T.clear('bg'); ok('Taken down: the rows go', !rows().length);
 
   // ---- an output, on a computer whose clock is 40 seconds ahead
-  { T.go('pa', 0); T.mt.seek('bg', 20); const st = last(), out = boot({}, 'http://localhost:7777/output', 40000); await sleep(400);
+  { T.go('pa', 0); const t0 = Date.now(); T.mt.seek('bg', 20); const st = last(), out = boot({}, 'http://localhost:7777/output', 40000); await sleep(400);
     const el2 = out.W.eval('typeof mediaElement==="function"?(SHOW_SKEW=40000,JSON.stringify(mediaElement("x",' + JSON.stringify(st.bg) + ',0,null)._play)):""'); const P = el2 && JSON.parse(el2);
-    ok('A screen works out the place by the console\u2019s clock', !!P && P.state === 'play' && near((out.W.Date.now() - P.at) / 1000, 20, 1.5), P); out.W.close(); }
+    ok('A screen works out the place by the console\u2019s clock', !!P && P.state === 'play' && near((out.W.Date.now() - P.at - (Date.now() - t0)) / 1000, 20, .5), P); out.W.close(); }
   await reset();
 
   // ---- clear buttons

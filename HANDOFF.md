@@ -631,6 +631,27 @@ very first setup, on Windows. They are done. Don't follow them.
   - A look's name and its Save button beside Preview go away while a slide is designed there (`pvLkSoon` before the `shLayerEdit` return in
     `savePreview`), or Save would have put the slide in the look.
   - Tests for the rest: `shows_checkup_test`, `builder_checkup_test`.
+- **1.84.0: made better, 23 December** ("go through and improve and make better the whole thing", the evening before the Christmas Eve service, so
+  nothing in it changes how a slide looks on air).
+  - **Check** (`shCheck`, `ckList` in lt.html): one window that looks at all of it before a service. `ckList()` gives rows `{id, st, t, say, act}`;
+    `st` is bad, warn, note or ok. Something new that can go wrong gets its row there. `CK_LINK` says which rows may be left out for today
+    (`pplt.check.v1`). It only looks: nothing in it may send or change by itself.
+  - **Builder's monitors rest while Shows is open** (`monRest`, `v._rest`). See-through WebM is decoded by the processor: the owner's two Christmas
+    layers took 44% of a core for a Preview nobody saw, and the installed app stood at 70% all evening. Now 4%. With Builder open they play
+    as before (about 65% for two of them), which is what such a film costs. `_rest` also keeps `syncPlay` and `playMedia` off it.
+  - **What pulses does so in steps** (`steps(9)`), by opacity: the Take button's glow alone cost 13% of a core and 11% of the graphics part, now 3%.
+    A new animation without an end: the same way. `shows_check_test` looks for it.
+  - **A video in pieces** (Shutters, Shatter...): every piece drew the whole frame for itself. `txCutBox` finds where the film stands, `txCutOf` what
+    lies in a piece, on whole pixels; with more than 16 pieces the frame is taken from the film once for all of them, every third picture as before.
+    If something turns, rounds or filters the film, it goes the old way. Old and new by turns, five screens on a very busy Mac: Shutters 21 to 37
+    pictures a second, now 45 to 57. **Shatter from a video to a picture is no better** (13 to 29 both ways, up to a third of a second in one go): 70
+    canvases on every screen. Redrawing less often or canvases without the graphics part (`willReadFrequently`) didn't help. Measure by turns:
+    one good run said 61, and it was chance. Compared to the film itself, to the pixel: no difference.
+  - The Media bin: Undo after a delete (`binDoom`, `binReap`, `binHeld`; the file goes a minute later), and a picture that can't be read is refused.
+  - Builder with nothing up says so (`paintPgNil`), and an empty design is TAKEN, not ON AIR (`cfgBare`).
+  - **`cast_app_test` failed once on GitHub** (1.83.2, a jump of .335) because the pretend NDI camera leaves sound out when it is asked too late. It
+    writes that down now (`skip`), and the test doesn't judge gaps the app didn't make. `shows_running_test` raced its own clock; it measures now.
+  - Tests: `shows_check_test`, and more in `media_bin_test`.
 - **`cast_test`, the half second**: it was the one check of sound against pictures with a margin of its own (.08), and tripped in 1.80.0's
   release run on a computer that stood still. It has .15 now, like the others.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and

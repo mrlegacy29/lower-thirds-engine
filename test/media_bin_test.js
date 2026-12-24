@@ -463,7 +463,17 @@ async function partC() {
   church.w.ltBin.open(); await sleep(20);
   const more = [...church.w.document.querySelectorAll('.mb-acts button')].find(b => b.title === 'More'); more.click(); await sleep(10);
   [...church.w.document.querySelectorAll('.mb-menu button')].find(b => b.textContent === 'Delete').click(); await sleep(40);
-  ok('delete: gone from the Church bin, and the file from its disk', church.w.ltBin.list().items.length === 0 && !church.R.files.has(ci[0].file));
+  ok('delete: gone from the Church bin; the file waits, so it can be undone', church.w.ltBin.list().items.length === 0 && church.R.files.has(ci[0].file));
+  const undo = () => church.w.document.querySelector('.mb-foot .mb-un button');
+  ok('delete: the foot of the window says so, with Undo beside it', !!undo() && undo().textContent === 'Undo' && /deleted/.test(church.w.document.querySelector('.mb-foot .mb-un').textContent));
+  undo().click(); await sleep(20);
+  ok('delete, undone: the item is back, under its own name and with its file', church.w.ltBin.list().items.length === 1 && church.w.ltBin.list().items[0].name === ci[0].name && church.R.files.has(ci[0].file));
+  await church.w.ltBin.tidy();
+  ok('...and nothing is taken from the disk afterwards', church.R.files.has(ci[0].file));
+  [...church.w.document.querySelectorAll('.mb-acts button')].find(b => b.title === 'More').click(); await sleep(10);
+  [...church.w.document.querySelectorAll('.mb-menu button')].find(b => b.textContent === 'Delete').click(); await sleep(40);
+  await church.w.ltBin.tidy();
+  ok('delete, left alone: gone from the bin, and the file from its disk', church.w.ltBin.list().items.length === 0 && !church.R.files.has(ci[0].file));
   await church.w.ltCloud.syncNow(); await mac.w.ltCloud.syncNow();
   ok('delete: gone from the Mac\'s bin too', mac.w.ltBin.list().items.length === 0);
   ok('delete: the Mac keeps the file a look in Preview still uses', mac.R.files.has(bound));

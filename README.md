@@ -196,7 +196,7 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
 
 - **Add files:** click **Import**, or drag pictures and videos from Explorer / Finder
   onto the window. PNG, JPG, GIF, WebP, AVIF, SVG, MP4, M4V, WebM and MOV, up to 4 GB
-  each. The bin keeps its own copy, so moving or deleting the original later doesn't
+  each. A picture that is damaged isn't added, and the app says which one. The bin keeps its own copy, so moving or deleting the original later doesn't
   break anything. The same file added twice is stored once.
 - **Organize:** **New folder**, then drag cards onto a folder in the sidebar, or select
   several (tick boxes, Ctrl/⌘+A) and use **Move to…**. Right-click a folder to rename
@@ -214,6 +214,8 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
   new layer (full-frame if it's a 16:9 picture or video). An Image / Media layer's
   inspector also has **Choose from the Media bin…**. A look that uses a bin file
   works in OBS like any other look, at any size, with no 5 MB limit.
+- **Delete:** a deleted item can come back for a minute: **Undo** at the foot of the window. After that its file goes from this
+  computer too, unless a look or a slide still uses it.
 - **Download:** every card has **Download**, which saves the original under its
   name. **Download (.zip)** saves the selected cards, and **Download all (.zip)**
   saves everything in the current view, folders included.
@@ -411,6 +413,8 @@ like the tally lights on a switcher, and for your own things (slides, groups, ma
 
 - **Red** is on air: the Program monitor, the lit Take key, LIVE layers and the header's
   **ON AIR** sign (lit while a slide, or a background from Shows, is on air).
+- **Nothing showing** on Program: a design has been taken, but none of its layers is up right now. If the design is empty, the big button
+  says **TAKEN** in place of ON AIR.
 - **Amber** is ready or waiting: READY layers, and Program's border when Preview has
   changes you haven't taken.
 - **Blue** is Preview, and the handles of what you are moving.
@@ -499,7 +503,7 @@ theme** is in **Looks & media**. The search in Settings knows them too, and goes
 **Settings → Toolbar and tabs**, or right-click the bar at the top and choose **Customize toolbar...**. Click a button to hide it or
 show it again; drag it, or use the arrow keys, to move it. It works for the buttons at the top of Shows, the tabs at the right,
 the clear buttons, and what the top line tells you. The names under the icons can go, and the tabs can be icons only. **Builder**
-can have extra buttons: Screens, Media, Calendar, Remote, Record and Import.
+can have extra buttons: Check, Screens, Media, Calendar, Remote, Record and Import.
 
 Nothing is lost by hiding it: a hidden button is under **More**, where it was. What matters stays: Clear All, Take, the gear, the
 switch between Builder and Shows; a light you hid comes back while something is wrong, and Record while it is recording. **Back to
@@ -520,6 +524,22 @@ New keys (**⌘** on a Mac, **Ctrl** on Windows):
 | Ctrl+P | Print the open playlist or presentation |
 | Ctrl+1, Ctrl+2 | The room screens, the stage screens: on or off |
 | Ctrl+Alt+1 (⌥⌘1) | Configure screens |
+
+### Check before the service
+
+**Check**, at the top of Shows (also in the **File** menu, and as a button for Builder in **Settings → Toolbar and tabs**), looks at
+everything a service needs and says what isn't right:
+
+- **The open playlist**: lines that lead nowhere, placeholders nobody filled, presentations without slides, pictures, videos and sounds
+  that aren't on this computer, fonts that are missing, and slides that start something that has been deleted.
+- **The screens**: which are going out, which are off, black, or have a problem.
+- **What it is connected to**: OBS, ProPresenter, the ATEM, your lighting and other equipment, Planning Center and Cloud sync.
+- **The rest**: the F1 and F2 keys, where the sound comes out, room on the disk, the battery, an update that is waiting, and what the
+  calendar will do today.
+
+What needs a hand is at the top, with a button that sees to it or takes you there. Things that are only good to know come next, and what
+is fine is at the foot. It keeps looking while it is open, so a line goes away as soon as it is put right. Something you aren't using this time,
+such as the ATEM: **Not today** leaves it out until tomorrow. It only looks. It never changes what is on air.
 
 ### Shows: songs, readings and playlists
 

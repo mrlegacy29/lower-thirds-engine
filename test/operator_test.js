@@ -95,7 +95,7 @@ let pass=0,fail=0; const ok=(n,c)=>{console.log((c?'PASS':'**FAIL**')+'  '+n);c?
   /* ---- with clicks set to On air, one tap is the whole job ---- */
   await clickTo(/^On air$/); { const p=W.localStorage.getItem('pplt.program.v2');
     click(tileByName('Blank / Clear')); await sleep(150);
-    ok('one tap puts a look on air', W.localStorage.getItem('pplt.program.v2')!==p&&tileByName('Blank / Clear').classList.contains('live')&&!tileByName('Test Look').classList.contains('live'));
+    ok('one tap puts a look on air', W.localStorage.getItem('pplt.program.v2')!==p&&/Taken, empty/.test(tileByName('Blank / Clear').textContent)&&!tileByName('Blank / Clear').classList.contains('live')&&!tileByName('Test Look').classList.contains('live'),tileByName('Blank / Clear').textContent);
     click(tileByName('Test Look')); await sleep(150);
     ok('...and the next tap puts the next one up', tileByName('Test Look').classList.contains('live')&&D.querySelectorAll('#shLooks .sh-look.live').length===1);      // (Builder's own row of looks marks the same one, once it has been drawn)
     ok('...in Builder\'s row of looks too, if it is there', [...D.querySelectorAll('#lkShelf .sh-look')].every(b=>b.classList.contains('live')===(b.querySelector('.nm').textContent==='Test Look'))); }

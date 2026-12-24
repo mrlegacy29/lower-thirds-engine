@@ -43,7 +43,8 @@ OUT bool NDIlib_send_get_tally(void* p, tally_t* t, uint32_t ms) { (void)p; (voi
 
 /* Taking in: what "is on the network" is a line each in the file FAKE_NDI_SOURCES names. Each sends 30 pictures a second,
    as large as its name says ("... 1280x720)"), a bar that moves over plain orange, and a tone. ALPHA: half see-through blue. MUTE: no tone.
-   GREEN: a green screen, with the orange in the middle of it. */
+   GREEN: a green screen, with the orange in the middle of it. Asked too late (a sixth of a second), it leaves out what
+   is past, as a network does, and writes down that it did (skip): the sound has a gap then that isn't the app's. */
 typedef struct { const char* name; const char* url; } source_t;
 typedef struct { bool local; const char* groups; const char* ips; } find_t;
 typedef struct { source_t from; int color, width; bool fields; const char* name; } recv_t;
@@ -66,7 +67,7 @@ OUT void NDIlib_recv_destroy(void* p) { rin_t* o = p; char b[400]; snprintf(b, s
 OUT bool NDIlib_recv_set_tally(void* p, const tally_t* t) { rin_t* o = p; char b[400]; snprintf(b, sizeof b, "air %s|%d", o->name, t->program); say(b); return true; }
 OUT int NDIlib_recv_capture_v2(void* p, video_t* v, sound_t* a, void* m, uint32_t ms) { (void)m; (void)ms; rin_t* o = p; double t = now() - o->t0; long k = (long)(t * 30); if (o->v > k && o->a > k) return 0;
   char l[16][256]; int n = on_net(l, 16), is = 0; for (int i = 0; i < n; i++) if (!strcmp(l[i], o->name)) is = 1; if (!is) { o->v = o->a = k + 1; return 0; }
-  if (o->a <= k && !strstr(o->name, "MUTE")) { long at = o->a * 1600; o->a = k - o->a > 5 ? k : o->a + 1; a->rate = 48000; a->channels = 2; a->samples = 1600; a->stride = 1600 * 4; a->data = malloc(1600 * 8); for (int i = 0; i < 1600; i++) { a->data[i] = (float)(.5 * sin((at + i) * 2 * 3.14159265 * 440 / 48000)); a->data[i + 1600] = a->data[i] / 2; } return 2; }
+  if (o->a <= k && !strstr(o->name, "MUTE")) { long at = o->a * 1600; if (k - o->a > 5 && o->a) { char b[400]; snprintf(b, sizeof b, "skip %s|%ld", o->name, k - o->a); say(b); } o->a = k - o->a > 5 ? k : o->a + 1; a->rate = 48000; a->channels = 2; a->samples = 1600; a->stride = 1600 * 4; a->data = malloc(1600 * 8); for (int i = 0; i < 1600; i++) { a->data[i] = (float)(.5 * sin((at + i) * 2 * 3.14159265 * 440 / 48000)); a->data[i + 1600] = a->data[i] / 2; } return 2; }
   o->a = o->a > k ? o->a : k + 1; if (o->v > k) return 0; o->v = k + 1; int green = strstr(o->name, "GREEN") != NULL, clear = strstr(o->name, "ALPHA") != NULL, by = clear ? 4 : 2; v->xres = o->w; v->yres = o->h; v->rate_n = 30000; v->rate_d = 1000; v->fourcc = clear ? ('B' | 'G' << 8 | 'R' << 16 | (uint32_t)'A' << 24) : ('U' | 'Y' << 8 | 'V' << 16 | (uint32_t)'Y' << 24); v->stride = o->w * by + 64; v->data = malloc((size_t)v->stride * o->h);
   int bar = (int)(k * 8 % (o->w - 40)) & ~1; for (int y = 0; y < o->h; y++) { uint8_t* q = v->data + (size_t)y * v->stride; if (clear) for (int x = 0; x < o->w; x++) { q[x * 4] = 200; q[x * 4 + 1] = q[x * 4 + 2] = 0; q[x * 4 + 3] = 128; } else for (int x = 0; x < o->w; x += 2) { int b = y < 40 && x >= bar && x < bar + 40, g = green && (x < o->w / 4 || x >= o->w * 3 / 4 || y < o->h / 4); q[x * 2] = b ? 128 : g ? 96 : 55; q[x * 2 + 1] = q[x * 2 + 3] = b ? 235 : g ? 129 : 134; q[x * 2 + 2] = b ? 128 : g ? 55 : 188; } } return 1; }
 OUT void NDIlib_recv_free_video_v2(void* p, const video_t* v) { (void)p; free(v->data); }
