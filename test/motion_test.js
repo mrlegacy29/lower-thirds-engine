@@ -256,17 +256,19 @@ async function partB() {
   const pb = (end, fade) => ({ end, fade: fade == null ? 800 : fade });
 
   // the bug: ProPresenter cleared (nothing live), an ordinary layer made from the loop
-  push(cfgWith({}, true)); await sleep(450);
+  push(cfgWith({ clr: 'both' }, true)); await sleep(450);
   ok('ProPresenter shows nothing live (Clear All)', true);
   meta(W, vid());
   ok('the reported bug: an ordinary layer holding the loop stays off air while ProPresenter is cleared', !!vid() && !onAir());
+  push(cfgWith({})); await sleep(150);
+  ok('one over the whole screen with nothing chosen for it stays up until Clear All (1.85: frames and snow)', onAir());
   push(cfgWith({ clearImmune: true })); await sleep(150);
   ok('a loop that stays up through clears (what a bin video now gets) is on air', onAir());
   ok('...playing, looping', vid().paused === false && vid().loop === true);
 
   // Play: on air until Stop, whatever ProPresenter does; every page works out the same place
   const now = () => Date.now();
-  push(cfgWith({ _play: { state: 'play', at: now() - 5000 }, playback: pb('loop') })); await sleep(150);
+  push(cfgWith({ clr: 'both', _play: { state: 'play', at: now() - 5000 }, playback: pb('loop') })); await sleep(150);
   ok('Play puts it on air with ProPresenter cleared, on an ordinary layer', onAir());
   ok('...at the place the player\'s clock says (5 s in)', near(vid().currentTime, 5, 0.6) && vid().paused === false, vid().currentTime);
   push(cfgWith({ _play: { state: 'pause', pos: 12.5 }, playback: pb('loop') })); await sleep(150);
@@ -532,7 +534,8 @@ async function partC() {
      bg.layout.w === 1920 && bg.layout.h === 1080 && bg.clearImmune === true && bg.playback.end === 'loop' && bg.name === 'Gold bokeh' &&
      bg.layer <= Math.min(...els.slice(1).map(e => Number(e.layer) || 0)));
   click(addBtn('+ Motion overlay')); await sleep(300);
-  click(cardOf('Confetti')); await sleep(300);
+  click(cardOf('Confetti')); await sleep(60); ok('...several can be chosen: a click ticks it', !!D.querySelector('.mb-win') && cardOf('Confetti').classList.contains('sel'));
+  click(D.querySelector('.mb-selbar .primary')); await sleep(300);
   els = ls('pplt.preview.v2').elements;
   const fg = els[els.length - 1];
   ok('a Motion overlay goes in at the front', fg.box.mediaSrc === '/bin/' + FG && fg.clearImmune === true &&

@@ -1134,4 +1134,4 @@ function createMediaBin(opts) {
   return { handle, dir, list, intake, pull, push, makeZip, ppStart, ppCheck, webStart, webCheck, watchList, watchPost, dirsAt, textAt, streamsPost, streamSays, close, PART, ffmpeg };
 }
 
-module.exports = { createMediaBin, defaultDir, partsFor, safeName, findFfmpeg, pourFile, PART, TYPES, PP_KEEP };
+module.exports = { createMediaBin, defaultDir, partsFor, safeName, findFfmpeg, pourFile, readJson, PART, TYPES, PP_KEEP };

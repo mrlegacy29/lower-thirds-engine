@@ -142,7 +142,7 @@ const page = (ui) => boot({ 'pplt.shows.v1': DOC(), 'pplt.view.v1': '"shows"', '
   { // a picture imported onto a slide goes in the Media bin: slides are sent again with everything that goes up
     const Im = W.Image; W.Image = class { set src(v) { setTimeout(() => this.onload && this.onload(), 0); } get naturalWidth() { return 40; } get naturalHeight() { return 40; } };
     const id = slide('a1').layers.slice(-1)[0].id; let inp = null; for (const t of all('.elrow')) { click(t); await sleep(20); inp = all('#panels input[type=file]').find(n => /image/.test(n.accept || '')); if (inp) break; }
-    if (inp) { Object.defineProperty(inp, 'files', { value: [new W.File(['x'.repeat(9)], 'Logo.png', { type: 'image/png' })] }); inp.onchange(); await sleep(500); }
+    if (inp) { Object.defineProperty(inp, 'files', { value: [new W.File(['x'.repeat(9)], 'Logo.png', { type: 'image/png' })] }); inp.onchange(); for (const t = Date.now(); Date.now() - t < 8000 && !JSON.stringify(slide('a1').layers).includes('/bin/' + 'c'.repeat(64) + '.png');) await sleep(50); }
     const js = JSON.stringify(slide('a1').layers); ok('A picture from this computer put on a slide goes in the Media bin, the slide only points at it', !!inp && js.includes('/bin/' + 'c'.repeat(64) + '.png') && !js.includes('data:image'), [!!inp, id, js.slice(0, 200)]); W.Image = Im; }
   { const d = JSON.parse(JSON.stringify(T.doc())); d.pres = d.pres.filter(p => p.id !== 'pa'); T.sync(d); await sleep(40);
     ok('Its presentation deleted meanwhile: the editor closes, nothing breaks', !editing() && !errors.length, errors.slice(0, 2)); }

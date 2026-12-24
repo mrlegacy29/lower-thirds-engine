@@ -657,6 +657,23 @@ very first setup, on Windows. They are done. Don't follow them.
   - **`cast_app_test` failed once on GitHub** (1.83.2, a jump of .335) because the pretend NDI camera leaves sound out when it is asked too late. It
     writes that down now (`skip`), and the test doesn't judge gaps the app didn't make. `shows_running_test` raced its own clock; it measures now.
   - Tests: `shows_check_test`, and more in `media_bin_test`.
+- **1.85.0: pictures in a plate, 23 December** (asked for the evening before the Christmas Eve service; 1.84.0 was stopped by a test and goes out in it).
+  - **A lower third can hold a picture or a video** (`isPicLt`, `addPicLayer`, `addPicTo`): a `text` layer whose `source` has `pic: "only"` shows the
+    picture of whatever slide is live, with `picSrc` always the same one. It wears the scripture plate and is attached to the frame, so the plates change
+    places by themselves. "Put it in a plate" does it to a media layer that is there (`platable`) and keeps its ProPresenter label.
+  - **ProPresenter doesn't say which file is on a slide**, only its label. `/pp/find` (relay.js) looks for a file with the slide's name: the Media bin first
+    (the console tells the names, `/pp/names`, kept in `media-names.json`), then `<workspace>/Media/Assets`, worked out from the presentation's own
+    path. If there is none, `/pp/thumb` passes on ProPresenter's still. Only by name, only in that folder, one question at a time. A network screen gets
+    only the files that were found this way.
+  - **Clear Slide leaves frames and moving overlays up** (the owner's wish: "until F1 is pressed"): `clearWay(d)` is f1, both or never; without a choice (`d.clr`)
+    `clearAuto` decides, and a picture or video over the whole screen (`wholePic`) is f1. Clear All takes them down (`framesDownNow`); the next live
+    slide or a Take brings them back (`framesBack`).
+  - **Edit and crop** (`picEdit`, `shMedDlg` with its Crop tab): one window for a slide's media, a layer's and a plate's picture. A plate can keep it for all
+    pictures or for one (`picKeyOf`).
+  - **Choosing many**: the Media bin (`choose`, `selDo`, `opt.many`), the drawer in Shows (`shBinPk`), and every window made with
+    `shDialog(..., {ticks: true})`. In the drawer a plain click is still live: Cmd/Ctrl-click starts choosing.
+  - Adding several used to put each in the place of the last (`selected()` falls back to the first layer): `binUse(src, meta, true)` always makes a new layer.
+  - Tests: `pp_pictures_test`, `select_many_test`. `packs_test` waits for what it looks at now, it raced a busy computer.
 - **`cast_test`, the half second**: it was the one check of sound against pictures with a margin of its own (.08), and tripped in 1.80.0's
   release run on a computer that stood still. It has .15 now, like the others.
 - **Two tests tripped on GitHub's slow Windows machine** (1.53.2): `cloud_sync_test` and

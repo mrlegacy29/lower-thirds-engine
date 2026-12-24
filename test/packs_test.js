@@ -396,7 +396,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
   const p2 = srv2.address().port;
   {
     const { W, D, log } = bootConsole(p2);
-    await sleep(600);
+    await sleep(600); for (let t = Date.now(); Date.now() - t < 9000 && !(byPk(D, '__scene') && packIn(D, "New Year's Eve") && packIn(D, "New Year's Eve").querySelector('input.pk-url'));) await sleep(50);      // (a busy computer takes longer)
     const sec = packSec(D);
     ok('the console has a "Seasonal packs" section', !!sec);
     ok('it asked the relay for /packs', log.fetched.includes('http://localhost:7777/packs'));
@@ -470,7 +470,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     const rMatch = () => [...packSec(D).querySelectorAll('button')].find(b => /^Load the matching look:/.test(b.textContent));
     ok('Refined: the matching look is the Refined twin', !!rMatch() && rMatch().textContent === 'Load the matching look: Frame - Santa Suit (Refined)');
     log.confirms.length = 0;
-    rMatch().click(); await sleep(300);
+    rMatch().click(); await sleep(300); for (let t = Date.now(); Date.now() - t < 9000 && !log.confirms.length;) await sleep(50); await sleep(60);
     const santaR = JSON.parse(fs.readFileSync(path.join(LOOK_DIR, 'frame-santa-refined.json'), 'utf8'));
     const prevR = lsJSON(W, 'pplt.preview.v2') || {};
     ok('Refined: it loads the Refined look into Preview', /Santa Suit \(Refined\)/.test(log.confirms[0] || '') &&
@@ -527,7 +527,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     const ownFolders = presetsBefore ? presetsBefore.folders.length : 1;
     log.confirms.length = 0; log.alerts.length = 0;
     const addBtn = () => [...packSec(D).querySelectorAll('button')].find(b => /Add all to my looks/.test(b.textContent));
-    addBtn().click(); await sleep(500);
+    addBtn().click(); await sleep(500); for (let t = Date.now(); Date.now() - t < 9000 && !((lsJSON(W, 'pplt.presets.v2') || { folders: [] }).folders.find(f => f.name === 'Christmas'));) await sleep(50);
     let lib = lsJSON(W, 'pplt.presets.v2');
     let xf = lib && lib.folders.find(f => f.name === 'Christmas');
     ok('"Add all" makes a Christmas folder with all 36 looks', !!xf && xf.items.length === 36 && lib.folders.length === ownFolders + 1);

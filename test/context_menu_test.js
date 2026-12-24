@@ -88,7 +88,7 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
   ok('...headed with the layer\'s name', menus()[0].querySelector('.ctx-h').textContent === 'Scripture');
   ok('...and it selects that layer', D.querySelector('.elrow.sel') && D.querySelector('.elrow.sel').getAttribute('data-el') === sc.id);
   const labels = [...menus()[0].querySelectorAll(':scope > .ctx-it .ctx-l')].map(x => x.textContent);
-  ['Transform', 'Arrange', 'Hide this layer', 'Shows on', 'Stay on through ProPresenter clears', 'Animation', 'Background', 'Text', 'Edit',
+  ['Transform', 'Arrange', 'Hide this layer', 'Shows on', 'When cleared', 'Animation', 'Background', 'Text', 'Edit',
    'Rename\u2026', 'Copy look', 'Paste look', 'Duplicate', 'Export this layer\u2026', 'Delete'].forEach(l =>
     ok('it offers "' + l + '"', labels.indexOf(l) >= 0, labels.join(' | ')));
   ok('no Picture entry on a layer without a picture', labels.indexOf('Picture') < 0);
@@ -229,10 +229,12 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
     const hs = [...top().querySelectorAll('.ctx-h')].map(h => h.textContent), b = item('Sermon verse');
     return hs.indexOf('Slide labels') >= 0 && !!b && b.getAttribute('aria-checked') === 'true'; })());
   key('Escape'); key('Escape'); await sleep(20);
-  await menuFor('Scripture'); await pick(['#immune']);
-  ok('Stay on through ProPresenter clears toggles the immunity', byName('Scripture').clearImmune === true);
-  await menuFor('Scripture'); await pick(['#immune']);
-  ok('...and back off', byName('Scripture').clearImmune === false);
+  await menuFor('Scripture'); await pick(['#immune', 'Never comes down']);
+  ok('When cleared > Never comes down', byName('Scripture').clearImmune === true && !byName('Scripture').clr, [byName('Scripture').clr, byName('Scripture').clearImmune]);
+  await menuFor('Scripture'); await pick(['#immune', 'Stays up until F1']);
+  ok('...Stays up until F1: Clear Slide leaves it', byName('Scripture').clr === 'f1', byName('Scripture').clr);
+  await menuFor('Scripture'); await pick(['#immune', 'F1 or F2 takes it down']);
+  ok('...and back to either', byName('Scripture').clearImmune === false && !byName('Scripture').clr, [byName('Scripture').clr, byName('Scripture').clearImmune]);
 
   /* ---- Animation ---- */
   await menuFor('Scripture'); await pick(['#anim', 'Comes in with', 'Fade']);

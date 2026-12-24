@@ -39,13 +39,15 @@ in-app relay and GitHub-Releases auto-update.
    Preview it goes dark and reads **ON AIR**. **Ctrl+Enter** (**⌘+Enter** on a Mac)
    presses it from anywhere in the console.
 
-**F2 (Clear Slide)** takes **everything** off air except the running lists — the
-Scripture reference list and the Event list keep their title and their entries.
-That's the state you sit in between sermon points. **F1 (Clear All)** ends the
+**F2 (Clear Slide)** takes the slide and its lower thirds off air. The running lists
+(the Scripture reference list and the Event list) keep their title and their entries, and
+**frames and moving overlays stay up**: a picture or a video over the whole screen, like the
+Christmas frame or the snow, stays until **F1**. That's the state you sit in between sermon points. **F1 (Clear All)** ends the
 session: everything goes, lists, logo and all. Both are transient — the next
 live slide brings every element back with nothing to re-arm. If one element
-should ride through clears (a countdown, a watermark), tick **Stay on air
-through ProPresenter clears** in its *Display & layering* panel. ProPresenter
+should do something else (a countdown, a watermark), choose it under **When cleared** in its
+*Display & layering* panel, or with a right-click on it: *F1 or F2 takes it down*, *Stays up
+until F1*, or *Never comes down*. ProPresenter
 can only tell the two clears apart when something besides the slide is on
 screen (a background counts), so pick the detection rule under **Settings → ProPresenter
 → Telling F1 from F2** and watch the live layer readout while you test.
@@ -198,8 +200,14 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
   onto the window. PNG, JPG, GIF, WebP, AVIF, SVG, MP4, M4V, WebM and MOV, up to 4 GB
   each. A picture that is damaged isn't added, and the app says which one. The bin keeps its own copy, so moving or deleting the original later doesn't
   break anything. The same file added twice is stored once.
+- **Choose many:** click the cards you want; **Shift** takes all in between, **Ctrl/⌘+A** takes everything
+  shown. **Enter** does the first button at the foot: **Add to Preview** (a layer for each), **Make slides** (a
+  presentation with a slide for each) or, in a pack, **Add to my bin**. **Add to playlist…** is beside it. It is the same wherever pictures are
+  chosen: for a playlist, a media playlist, props, the slide editor and motion overlays, and in the **Media** drawer of Shows, where a
+  plain click still puts one up and Ctrl/⌘-click starts choosing. The lists for songs and for the ProPresenter import take Ctrl/⌘+A, Shift and Enter as well,
+  and **Import** for looks takes several files.
 - **Organize:** **New folder**, then drag cards onto a folder in the sidebar, or select
-  several (tick boxes, Ctrl/⌘+A) and use **Move to…**. Right-click a folder to rename
+  several and use **Move to…**. Right-click a folder to rename
   or delete it. A deleted folder's files move up to the top level and are not deleted.
   Star a card to mark it a favorite. **Favorites** lists them all.
 - **Find:** search by name; show **All / Pictures / Videos**; sort by newest, name,
@@ -333,8 +341,9 @@ To add one, use **Add a layer → Motion background** (full screen, behind every
 **Motion overlay** (full screen, in front of everything) and pick a video from the Media
 bin, or press **Use** on a video in the bin: an opaque full-screen video goes in at the back,
 a see-through one (snow, confetti) or one whose size the browser couldn't read goes in at
-the front. Motion layers stay up through ProPresenter clears (F1 / F2), so the snow keeps
-falling while the lyrics clear.
+the front. Motion layers stay up through **F2**, so the snow keeps falling while the lyrics clear.
+**F1** takes them down with everything else; the next live slide or a Take brings them back. A layer
+set to **Never comes down** (*When cleared*) stays through both.
 
 **A video that won't play.** OBS's browser can't play some files, ProRes and HEVC `.mov`
 files above all. The player then says so, and for a file in the Media bin offers **Make a
@@ -369,16 +378,35 @@ plain logo bug).
 Like everything else, **F1 / Clear All takes it down** — and the next live slide
 brings it straight back, still armed. Clicking its button on while the screen is
 cleared forces the logo up anyway — for the post-service ident — and the next
-live slide hands control back to ProPresenter. Tick **Stay on air through
-ProPresenter clears** on the element (or pick **● Always live** in its Layers
-dropdown) if it should ignore F1/F2 entirely.
+live slide hands control back to ProPresenter. Choose **Never comes down** under
+**When cleared** (or pick **● Always live** in its Layers dropdown) if it should ignore F1/F2 entirely.
+
+### A picture or video in a lower third
+
+A lower third can hold a picture or a video instead of words, in the plate of your scripture lower third: pages of a book the
+pastor reads, a title film, photos.
+
+1. On the frame's card in Builder, press **+ Picture or video**, then **Whatever picture or video is live**. If you had already put the picture on as a layer, press
+   **Put it in a plate** on that layer instead: it keeps the ProPresenter group it goes by.
+2. Under **Shows on**, choose the slides that bring it up, for example the group **Images/Videos**. Under **Which one**, leave
+   **Whatever is live**: it shows the picture or video of the slide that is up, from ProPresenter or from Shows. **Always the same one…** keeps one.
+3. Press **TAKE TO AIR**.
+
+A verse brings up the scripture plate and the picture's plate leaves, and the other way round. **F2** takes the plate down and leaves the frame and the snow.
+
+- **Size:** drag it on Preview like any layer. **Fit the plate to the picture** makes the plate the shape of the picture that is in it.
+- **Edit and crop:** right-click it, **Picture → Edit…** or **Crop…**. Brightness, contrast, colors, ready-made looks and effects, and a frame you drag over the
+  part to keep. For a plate that shows whatever is live, choose **Every picture in it** or **Only this one**. Any picture or video layer has the same window.
+- **Where it looks for the file:** ProPresenter tells which slide is up, not which file is on it. So the app looks for a file with the slide's name, in the
+  Media bin first and then in ProPresenter's own media folder on this computer. If there is none, it shows ProPresenter's still picture of the slide: a video
+  doesn't move then. Import the video into the Media bin under the same name, and it plays.
 
 ### Clearing: F1, F2 and F5
 
 | Key | What happens |
 |---|---|
-| **F1** | Everything off air — scripture list and title included. The app owns this key and clears ProPresenter itself. |
-| **F2** | Everything off air **except** the scripture reference list and event list, which keep their entries and title. The app owns this key too and clears ProPresenter's slide. |
+| **F1** | Everything off air: frames, snow, the scripture list and its title included. The app owns this key and clears ProPresenter itself. |
+| **F2** | The slide and its lower thirds. Frames and moving overlays stay up, and so do the scripture reference list and the event list, with their entries and title. The app owns this key too and clears ProPresenter's slide. |
 | **F5** | Clears the scripture list and its title on demand, from anywhere. |
 
 In the desktop app, **F1** and **F2** work the same wherever you press them, in ProPresenter
@@ -1612,7 +1640,10 @@ Under it, two lists you can change on the fly:
   (position, box and text style; its words and its ProPresenter label stay as they are), or
   give it a background picture from the Media bin.
 
-**+ Add a layer** opens the list of layer types, grouped as Text, Lists and Graphics.
+**+ Attach a lower third** on a frame makes a lower third come up with it, in the matching plate. **+ Picture or video** does the
+same for a picture: see [A picture or video in a lower third](#a-picture-or-video-in-a-lower-third).
+
+**+ Add a layer** opens the list of layer types, grouped as Text, Lists, Graphics, Pictures and Motion.
 
 ### Right-click menu
 
@@ -1626,13 +1657,13 @@ Control-click or a two-finger click) for the edits you reach for most:
 - **Arrange**: bring to front, bring forward, send backward, send to back, and its stacking
   layer (behind the lower thirds, normal, on top of everything).
 - **Hide / Show this layer**, **Shows on** (the same choices as the card: any slide, always,
-  never, a slide label or group, or type one), and **Stay on through ProPresenter clears**.
+  never, a slide label or group, or type one), and **When cleared** (what F1 and F2 do to it).
 - **Animation**: how it comes in and goes out, its speed, and **Play it in Preview**.
 - **Background**: style, shape, opacity, drop shadow, border, accent bar, bevel.
 - **Text**: bigger or smaller (every line of it), align, vertical position, all capitals,
   shrink to fit the graphic, outline, drop shadow, glow, **Words of Jesus in red** (a
   scripture layer) and **Center the text** (when the text has been moved inside the graphic).
-- **Picture** (a layer with an image or video): how it fills the box.
+- **Picture** (a layer with an image or video): **Edit…**, **Crop…**, how it fills the box, **Put it in a plate**.
 - **Edit**: opens the layer's settings on the Content, Style, Layout, Motion or All tab.
 - **Layers here**: when several layers sit under the pointer, pick the one underneath.
 - **Rename…**, **Copy look** / **Paste look** (Ctrl+Alt+C and Ctrl+Alt+V; on a Mac, Option+Command+C and V), **Duplicate**,

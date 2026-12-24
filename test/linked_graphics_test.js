@@ -253,10 +253,10 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
 
     // the add menu: grouped, folded away until asked for
     const addWrap = D.querySelector('.addwrap');
-    // twelve layer kinds, plus Motion background / overlay (1.21)
-    ok('the fourteen add buttons sit in a folded "Add a layer" menu', !!addWrap && !addWrap.classList.contains('open') && D.querySelectorAll('.addmenu button').length === 14);
+    // twelve layer kinds, plus Motion background / overlay (1.21) and a picture lower third (1.85)
+    ok('the fifteen add buttons sit in a folded "Add a layer" menu', !!addWrap && !addWrap.classList.contains('open') && D.querySelectorAll('.addmenu button').length === 15, [...D.querySelectorAll('.addmenu button')].map(b => b.textContent).join(', '));
     click(W, D.querySelector('.addtog'));
-    ok('...that opens on click, grouped by kind, with Motion last', D.querySelector('.addwrap').classList.contains('open') && D.querySelectorAll('.addgrp').length === 4
+    ok('...that opens on click, grouped by kind, with Motion last', D.querySelector('.addwrap').classList.contains('open') && D.querySelectorAll('.addgrp').length === 5
       && /^Motion/.test([...D.querySelectorAll('.addgrp')].pop().textContent));
     // start from a clean Preview with one scripture + a frame
     W.localStorage.setItem('pplt.sidetab.v1', 'layers');

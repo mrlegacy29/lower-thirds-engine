@@ -23,7 +23,7 @@ const fs   = require("fs");
 const path = require("path");
 const os   = require("os");
 const url  = require("url");
-const { createMediaBin, findFfmpeg, pourFile } = require("./mediabin");
+const { createMediaBin, findFfmpeg, pourFile, readJson } = require("./mediabin");
 const { createCast } = require("./cast");
 const { createNdi, createNdiIn } = require("./ndi");
 
@@ -871,7 +871,9 @@ function createNet(o) {
     if (post && p === "/presence") return own(req, res, "/presence");
     if (get && p === "/pp") return askPP(u.query.target, res);
     if (get && p === "/fetch") { const f = String(u.query.target || ""); return [o.program()].concat(o.looks ? o.looks() : []).some((c) => { const l = (((c || {}).data) || {}).sources; return Array.isArray(l) && l.some((x) => x && x.url === f); }) ? own(req, res) : json(res, 403, { ok: false, error: "forbidden" }); }
-    if (get && p === "/media") return typeof u.query.src === "string" && usesMedia(u.query.src) ? own(req, res) : json(res, 403, { ok: false, error: "forbidden" });
+    if (get && (p === "/pp/find" || p === "/pp/thumb")) { const c = (o.program() || {}).conn || {}; let t = null; try { t = p === "/pp/thumb" ? new url.URL(String(u.query.at || "")) : null; } catch (e) {}
+      if (!c.host || (p === "/pp/thumb" && (!t || t.hostname.toLowerCase() !== String(c.host).trim().toLowerCase() || Number(t.port || 80) !== Number(c.port || 80)))) return json(res, 403, { error: "forbidden" }); return own(req, res); }
+    if (get && p === "/media") return typeof u.query.src === "string" && (usesMedia(u.query.src) || (o.ppHas && o.ppHas(u.query.src))) ? own(req, res) : json(res, 403, { ok: false, error: "forbidden" });
     if (!post && /^\/bin\/[0-9a-f]{64}\.[a-z0-9]{2,5}$/.test(p)) return own(req, res);
     if (get && /^\/win\/[a-z0-9]{6,20}$/.test(p) && usesWin(p.slice(5))) { req.ltMay = () => usesWin(p.slice(5)); return own(req, res); }      // it waits for the next picture, and may be off air by then
     if (get && /^\/ndi\/in\/[A-Za-z0-9_-]{2,400}$/.test(p) && o.usesNdi(p.slice(8))) { req.ltMay = () => o.usesNdi(p.slice(8)); return own(req, res); }
@@ -1537,7 +1539,7 @@ function createServer(htmlFile, opts) {
   const bin = createMediaBin({ dir: opts.mediaDir, packRoot: PACK_ROOT, ffmpeg: opts.ffmpeg });
   // phones, tablets and Wi-Fi screens: a small server of its own on the network, off until asked for
   const remote = createNet({ file: opts.remoteFile || path.join(path.dirname(bin.dir), "remote.json"), page: path.join(PACK_ROOT, "overlays", "remote", "index.html"),
-    host: opts.netHost || process.env.LT_NET_HOST || "", route: (req, res) => route(req, res), readHtml, buildId, port: () => { const a = server.address(); return (a && a.port) || 0; },
+    host: opts.netHost || process.env.LT_NET_HOST || "", route: (req, res) => route(req, res), ppHas: (f) => ppFound.has(f), readHtml, buildId, port: () => { const a = server.address(); return (a && a.port) || 0; },
     ping: opts.netPing, name: opts.linkName, program: () => programConfig, show: () => showState, looks: looksUsed, usesNdi: (id) => usesNdi(id), consoles: () => [...sseClients].filter((c) => c._role === "console"),
     linked: (m, from, d) => linkPass(m, from, d), linkup: (n) => linkUp(n) });
   // computers in step: the ones let in here (remote) and the one this is joined to (link). Each message goes to all of them once
@@ -1730,6 +1732,46 @@ function createServer(htmlFile, opts) {
       preq.end();
     });
   }
+
+  /* THE PICTURE OR VIDEO ON A PROPRESENTER SLIDE. ProPresenter says which slide is live, never which file is on it. It
+     names a slide after its file, though, so the file is looked for by that name: in the Media bin (the console tells
+     its names, POST /pp/names, kept beside the bin so the outputs find them with no console open), then in
+     ProPresenter's own media folder, when it runs on this computer.
+       GET /pp/find?n=<the slide's name>&path=<its presentation's file>   {src, kind} or {}
+       GET /pp/thumb?at=http://host:port&uid=<presentation>&i=<slide>     ProPresenter's own picture of a slide, for one
+                                                                          whose file isn't here (a still, up to 1920 wide) */
+  const PP_KIND = { ".mp4": "video", ".webm": "video", ".m4v": "video", ".mov": "video", ".png": "image", ".jpg": "image", ".jpeg": "image", ".webp": "image", ".gif": "image", ".bmp": "image", ".avif": "image" };
+  const PP_BEST = Object.keys(PP_KIND);
+  const ppNorm = (n) => { n = String(n || "").normalize("NFC").trim().toLowerCase(); const e = path.extname(n); return PP_KIND[e] ? n.slice(0, -e.length).trim() : n; };
+  const ppNamesFile = path.join(path.dirname(bin.dir), "media-names.json");
+  let ppNames = null, ppDirs = new Map();
+  const ppFound = new Set();           // what /pp/find has answered: a screen on the network may have those files too
+  const ppNamesSet = (l) => { ppNames = new Map(); (Array.isArray(l) ? l : []).slice(0, 20000).forEach((x) => { const n = Array.isArray(x) && ppNorm(x[0]); if (n && /^[0-9a-f]{64}\.[a-z0-9]{2,5}$/.test(String(x[1] || "")) && !ppNames.has(n)) ppNames.set(n, { src: "/bin/" + x[1], kind: x[2] === "video" ? "video" : "image" }); }); };
+  const ppNamesGet = () => { if (!ppNames) { let l = []; try { l = JSON.parse(fs.readFileSync(ppNamesFile, "utf8")); } catch (e) {} ppNamesSet(l); } return ppNames; };
+  // every file in ProPresenter's media folder, by name (looked at again after a while: one may have been added)
+  async function ppAssets(pres) {
+    const m = /^(.*)[\\/]Libraries[\\/]/i.exec(String(pres || "")); if (!m || pres.indexOf("\0") >= 0 || !path.isAbsolute(m[1]) || !/propresenter/i.test(m[1])) return null;
+    const root = path.join(m[1], "Media"), had = ppDirs.get(root); if (had && Date.now() - had.t < 15000) return had.l;
+    const out = new Map(), l = (async () => { const go = async (dir, deep) => { let es = []; try { es = await fs.promises.readdir(dir, { withFileTypes: true }); } catch (e) { return; }
+      for (const e of es) { if (out.size > 20000) return; const f = path.join(dir, e.name); if (e.isDirectory()) { if (deep < 4 && !e.name.startsWith(".")) await go(f, deep + 1); continue; }
+        const x = path.extname(e.name).toLowerCase(), n = PP_KIND[x] && ppNorm(e.name), was = n && out.get(n); if (n && (!was || PP_BEST.indexOf(x) < was.b)) out.set(n, { f, kind: PP_KIND[x], b: PP_BEST.indexOf(x) }); } };
+      await go(root, 0); return out; })();
+    ppDirs.set(root, { t: Date.now(), l }); if (ppDirs.size > 8) ppDirs.delete(ppDirs.keys().next().value); return l; }
+  async function ppFind(name, pres) {
+    const n = ppNorm(name); if (!n) return {};
+    const b = ppNamesGet().get(n); if (b && fs.existsSync(path.join(bin.dir, b.src.slice(5)))) return b;
+    const a = await ppAssets(pres), x = a && a.get(n); if (!x) return {};
+    if (ppFound.size > 5000) ppFound.clear(); ppFound.add(x.f); return { src: "/media?src=" + encodeURIComponent(x.f), kind: x.kind }; }
+  // one at a time: drawing them takes ProPresenter a moment, and it may be on air
+  const ppShots = new Map(); let ppLine = Promise.resolve();
+  function ppShot(at, uid, i) { const key = at + "|" + uid + "|" + i, had = ppShots.get(key); if (had && Date.now() - had.t < 300000) return had.p;
+    const p = (ppLine = ppLine.catch(() => {}).then(() => new Promise((ok, no) => { const t = new url.URL(at), port = Number(t.port || 80);
+      ppConnect(ppHostsFor(t.hostname), port, (err, sock, host) => { if (err) return no(new Error("ProPresenter didn't answer"));
+        const q = http.request({ host, port, path: "/v1/presentation/" + encodeURIComponent(uid) + "/thumbnail/" + i + "?quality=1920", timeout: 15000, createConnection: () => sock, headers: { Host: t.host } }, (x) => {
+          const b = []; let n = 0; x.on("data", (d) => { n += d.length; if (n > 24e6) { q.destroy(); no(new Error("too big")); } else b.push(d); }); x.on("error", no);
+          x.on("end", () => { const d = Buffer.concat(b), type = d[0] === 0xff && d[1] === 0xd8 ? "image/jpeg" : d.length > 8 && d.readUInt32BE(0) === 0x89504e47 ? "image/png" : ""; if (x.statusCode !== 200 || !type) return no(new Error("no picture of that slide")); ok({ d, type }); }); });
+        q.on("timeout", () => { q.destroy(); no(new Error("it took too long")); }); q.on("error", no); q.end(); }); })));
+    ppShots.set(key, { t: Date.now(), p }); p.catch(() => { ppShots.delete(key); }); while (ppShots.size > 40) ppShots.delete(ppShots.keys().next().value); return p; }
 
   const server = http.createServer((req, res) => {
     // One bad request must never take the relay down: in the desktop app it runs inside
@@ -2090,6 +2132,16 @@ function createServer(htmlFile, opts) {
       if (!proxyAllowed(req)) return deny(res, "cross-origin use of the ProPresenter proxy");
       if (!u.query.target) { res.writeHead(400); return res.end("missing target"); }
       return proxyPP(u.query.target, res, req);
+    }
+    if (p === "/pp/find" || p === "/pp/thumb" || p === "/pp/names") {
+      const say = (c, o) => { cors(res, req); res.writeHead(c, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(o)); };
+      if (!proxyAllowed(req)) return deny(res, "cross-origin use of the ProPresenter pictures");
+      if (p === "/pp/names" && req.method === "POST") { return readJson(req, 4e6).then((l) => { ppNamesSet(l); return fs.promises.mkdir(path.dirname(ppNamesFile), { recursive: true }).then(() => fs.promises.writeFile(ppNamesFile, JSON.stringify(l))).then(() => say(200, { ok: true, n: ppNames.size })); }).catch((e) => say(400, { ok: false, error: String((e && e.message) || e) })); }
+      if (req.method !== "GET") { res.writeHead(405); return res.end(); }
+      if (p === "/pp/find") return ppFind(u.query.n, u.query.path).then((o) => say(200, o), () => say(200, {}));
+      let at = null; try { at = new url.URL(String(u.query.at || "")); } catch (e) {} const i = Number(u.query.i);
+      if (!at || at.protocol !== "http:" || !/^[0-9A-Fa-f-]{8,64}$/.test(String(u.query.uid || "")) || !Number.isInteger(i) || i < 0 || i > 5000) return say(400, { ok: false, error: "bad request" });
+      return ppShot(at.origin, String(u.query.uid), i).then((o) => { if (res.destroyed) return; cors(res, req); res.writeHead(200, { "Content-Type": o.type, "Content-Length": o.d.length, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" }); res.end(o.d); }, (e) => say(404, { ok: false, error: String((e && e.message) || e) }));
     }
     /* ----- local media, OBS-style ------------------------------------------------
        Serves a local media file to the output/console pages, so a look can point at
