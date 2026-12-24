@@ -64,7 +64,7 @@
   .lt-slp{position:absolute;inset:0;overflow:hidden;background:#000} .lt-sub{position:absolute;width:1920px;height:1080px;transform-origin:0 0}
   .lt-scrim{position:absolute;inset:0;z-index:1;pointer-events:none;display:none}
   .lt-picm{position:absolute;inset:0;z-index:2;pointer-events:none} .lt-pics{position:absolute;inset:0;background-size:100% 100%;opacity:0;transition:opacity .3s ease} .lt-pic{position:absolute;z-index:2;overflow:hidden;pointer-events:none;border-radius:4px} .lt-nw{visibility:hidden!important} .lt-nw *{visibility:hidden!important}
-  .lt-edge{position:absolute;inset:0;border:0 solid transparent;pointer-events:none}
+  .lt-edge,.lt-under{position:absolute;inset:0;border:0 solid transparent;pointer-events:none}
   .lt-outline{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible;display:block}
   .lt-hid *{visibility:hidden!important}
   .lt-hole{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;clip-path:inset(1px)} .lt-hole>video,.lt-hole>img{position:absolute;left:4px;top:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:cover;display:block} .lt-hole>svg{position:absolute;width:0;height:0}
@@ -83,7 +83,7 @@
   /* Preview only: the graphic's text box, picked by clicking its words (dashed until it is its own) */
   .tbox-sel{position:absolute;pointer-events:none;z-index:2147482998;box-sizing:border-box;border:dashed #4DA3FF;
     background:rgba(77,163,255,.05)}
-  .tbox-sel.own{border-style:solid}
+  .tbox-sel.own{border-style:solid} .tbox-sel.in .ps-tag{bottom:auto!important;top:0;border-radius:0 0 3px 0!important}
   /* the hover tip bubble (startTipBubble): the control's own title, sooner and easier to read */
   #ltTip{position:fixed;left:0;top:0;z-index:2147483647;max-width:300px;padding:7px 10px;border-radius:7px;
     background:#0C1117;color:#E8ECF1;border:1px solid #364050;box-shadow:0 8px 24px rgba(0,0,0,.45);
@@ -2953,6 +2953,10 @@ function tboxOf(b){
   return {x,y,w:Math.max(TBOX_MIN,Math.min(1-x,t.w)),h:Math.max(TBOX_MIN,Math.min(1-y,t.h))};
 }
 function tboxRound(t){ const r=(v)=>Math.round(v*10000)/10000; const c=tboxOf({tbox:t}); return c?{x:r(c.x),y:r(c.y),w:r(c.w),h:r(c.h)}:null; }
+/* The same for a PICTURE in a plate (box.pbox): where it goes and how large it is, also past the plate's edges, where the border and
+   the plate's shape cut it off. Missing = all of the space inside the border. */
+function pboxOf(b){ const t=b&&b.pbox, n=(v)=>typeof v==="number"&&isFinite(v); if(!t||typeof t!=="object"||!n(t.x)||!n(t.y)||!n(t.w)||!n(t.h)||t.w<.02||t.h<.02) return null;
+  const r=(v,a,z)=>Math.round(Math.max(a,Math.min(z,v))*10000)/10000; return {x:r(t.x,-12,12),y:r(t.y,-12,12),w:r(t.w,.05,12),h:r(t.h,.05,12)}; }
 const FIT_MODES=[["both","Up or down"],["up","Up only"],["down","Down only"],["none","No scaling"]];
 const FIT_MODE_TIPS={both:"Grows or shrinks so the words fill the graphic",up:"Never smaller than the size you set: short words grow to fill the graphic",
   down:"Never bigger than the size you set: words too long for the graphic get smaller",none:"Always exactly the size you set, however many words there are"};
@@ -3089,7 +3093,7 @@ const OPT_SCR={refPos:"",quotes:false,trWrap:"",trPos:"",trSize:0,trOpacity:0,tr
 function sanitizeTemplate(base,type){
   const t=clone(base);
   if(t.box&&typeof t.box==="object") Object.assign(t.box,{textX:0,textY:0,sh:{n:0,in:0,hd:0,sf:0,pts:[],open:false,a:"",z:""},grad:{k:"",st:[],x:0,y:0},dash:"",behind:"",behindN:0,feather:0});
-  Object.assign(t,{rot:0,flip:"",grp:"",lock:false,clr:""}); if(t.box&&typeof t.box==="object") t.box.edgeK=1; if(t.source&&typeof t.source==="object") Object.assign(t.source,{pic:"",any:false,picTop:false,picFit:"",picSrc:"",picType:"",picName:""});
+  Object.assign(t,{rot:0,flip:"",grp:"",lock:false,clr:""}); if(t.box&&typeof t.box==="object") Object.assign(t.box,{edgeK:1,side:"",pbox:{x:0,y:0,w:0,h:0},sideWas:{x:0,y:0,w:0,h:0,fit:"",k:0,padX:0,padY:0,textX:0,textY:0,tbox:{x:0,y:0,w:0,h:0},cw:0,ch:0,va:"",name:"",from:"",dt:"",fmt:""}}); if(t.source&&typeof t.source==="object") Object.assign(t.source,{pic:"",any:false,picTop:false,picFit:"",picSrc:"",picType:"",picName:""});
   const st=(t.style&&typeof t.style==="object")?t.style:null;
   if(st) Object.keys(st).forEach(k=>{ if(st[k]&&typeof st[k]==="object"&&!Array.isArray(st[k])) st[k]=Object.assign({fill:{k:"",g:{k:"",st:[],x:0,y:0},ang:0,src:"",type:""}},OPT_TEXT,st[k]); });
   if(type==="scripture"){ if(st) st.vnum=Object.assign({},OPT_TEXT,VNUM_DEF); t.scr=Object.assign({},OPT_SCR); }
@@ -3149,7 +3153,7 @@ function sanitizeElement(raw){
     if(c!==undefined) filtered[k]=c;
   });
   const e=deepMerge(base,filtered);
-  fitClean(e); shapeClean(e); mxClean(raw,e);
+  fitClean(e); shapeClean(e); mxClean(raw,e); if(e.box){ if(e.box.side!==undefined&&!/^(t|l|r|free)$/.test(e.box.side)) delete e.box.side; if(e.box.pbox){ const q=pboxOf(e.box); if(q) e.box.pbox=q; else delete e.box.pbox; } }
   // a layer's own way in and out: a transition, and its words a piece at a time
   { const a=raw.anim; if(a&&typeof a==="object"){ ["tin","tout"].forEach(k=>{ if(a[k]&&TX_BY.has(a[k].type)) e.anim[k]=normTx(a[k]); }); if(BY_KINDS.some(x=>x[0]&&x[0]===a.by)){ e.anim.by=a.by; if(+a.gap>0) e.anim.gap=Math.min(2000,Math.round(+a.gap)); } } }
   e.attach=cleanAttach(raw.attach).map(a=>Object.assign({},a));   // coerce passes arrays through unchecked
@@ -5868,7 +5872,10 @@ function createPP(opts){
       // group), and without them here the update would be skipped as a duplicate.
       const key=(cleared?"__CLEAR__":slideText)+"|"+active+"|"+clearAll+"|"+presPop+"|"+slideGroup+"|"+slideLabel
         +(signals.pic&&!signals.pic.text?"|"+presUid+"#"+slideIdx:"");      // two pictures in a row have the same (no) words
-      if(key!==lastKey){ lastKey=key; try{ opts.onUpdate(cleared?"":slideText, active, clearAll, signals); }catch(e){} }
+      // The words are read before the slide's number. A click between the two gives the new slide the words of the one before (a video slide
+      // taken for a slide of words, and shown as a still): the next reading, a moment later, has both. Never held back for a clear.
+      const mixed=!cleared&&!clearAll&&wasAt!==null&&wasAt!==presUid+"#"+slideIdx&&!!slideText.trim()&&slideText===wasWords; wasAt=presUid+"#"+slideIdx; wasWords=slideText;
+      if(key!==lastKey&&!mixed){ lastKey=key; try{ opts.onUpdate(cleared?"":slideText, active, clearAll, signals); }catch(e){} }
     }catch(e){
       /* nothing above may kill the loop — the finally below always re-arms */
     }finally{
@@ -5886,7 +5893,7 @@ function createPP(opts){
      Only the tiny "focused" call runs on the poll: when the focused deck IS the live one,
      the main presentation path already has it and the heavy fetch is skipped. Everything
      is contained — this is optional enrichment and must never disturb the feed. */
-  let focusSig="", focusEvery=0;
+  let focusSig="", focusEvery=0, wasAt=null, wasWords="";
   async function pollFocusedDeck(signal,myGen){
     if(!opts.onDeck) return;                       // the output page has no dropdown to fill
     if((focusEvery++ % 10)!==0) return;            // ~every 2s at the default 200ms poll
@@ -6075,6 +6082,8 @@ function rimFind(i){ const nw=i.naturalWidth, nh=i.naturalHeight; if(!nw||!nh) r
   for(let k=0;k<4;k++){ const add=[]; for(let y=2;y<h-2;y++){ const P=at(y), far=(n)=>Math.abs(p[n*4]-P[0])+Math.abs(p[n*4+1]-P[1])+Math.abs(p[n*4+2]-P[2])+Math.abs(p[n*4+3]-P[3]); for(let x=2;x<w-2;x++){ const n=y*w+x; if(!O[n]) continue; const d=!O[n-1]?1:!O[n+1]?-1:!O[n-w]?w:!O[n+w]?-w:0; if(!d) continue; const f=far(n); if(f<330&&far(n+d)>f*1.12+8) add.push(n); } } add.forEach(n=>{ O[n]=0; }); }
   const a=cv(), b=cv(), ga=a.getContext("2d"), gb=b.getContext("2d"), da=ga.createImageData(w,h), db=gb.createImageData(w,h); for(let n=0;n<N;n++){ da.data[n*4+3]=O[n]?0:255; db.data[n*4+3]=O[n]?p[n*4+3]:0; } ga.putImageData(da,0,0); gb.putImageData(db,0,0);
   const e=cv(), ge=e.getContext("2d"); if("filter" in ge) ge.filter="blur(.6px)"; ge.drawImage(a,0,0); return {w:nw,h:nh,q,inn:e,rim:b}; }
+// is the plate's panel solid where its pieces meet?
+const EDGES=new Map(), edgeSolid=(m,nw,nh,sx,sy)=>{ const s=String(m.currentSrc||m.src), key=s.length+"|"+shHash(s); let v=EDGES.get(key); if(v===undefined){ v=false; try{ const c=document.createElement("canvas"), g=c.getContext("2d",{willReadFrequently:true}); c.width=48; c.height=2; g.drawImage(m,sx,sy-2,nw-2*sx,4,0,0,48,1); g.drawImage(m,sx,nh-sy-2,nw-2*sx,4,0,1,48,1); const p=g.getImageData(0,0,48,2).data; v=1; for(let i=3;i<p.length;i+=4) if(p[i]<250) v=0; if(v){ const e=Math.round(sy*.5); g.clearRect(0,0,48,2); g.drawImage(m,sx-3,e,6,nh-2*e,0,0,48,1); g.drawImage(m,nw-sx-3,e,6,nh-2*e,0,1,48,1); const s=g.getImageData(0,0,48,2).data; v=2; for(let i=3;i<s.length;i+=4) if(s[i]<250) v=1; } }catch(e){ v=0; } EDGES.set(key,v); if(EDGES.size>60) EDGES.delete(EDGES.keys().next().value); } return v; };
 // how a plate's art is cut up to keep its border (edgePut), in dots of the plate
 const edgeGeo=(b,nw,nh,W,H)=>{ const sy=Math.round(nh*.42), sx=Math.round(Math.min(nw*.3,nh*.75)), k=Math.max(.05,Math.min(b.edgeK>0?+b.edgeK:1,H/(2*sy+4),W/(2*sx+4))); return {sy,sx,k,a:Math.round(sx*k*.29),z:Math.round(sx*k*.32)}; };
 // that inside at the plate's size: {mask, shade: pictures; l,t,r,b: how far in it begins on each side}
@@ -6090,7 +6099,7 @@ function rimAt(src,m,b,W,H){ const fit=b.mediaFit==="edges"?"e"+(+b.edgeK||1):"s
   const first=(l,len)=>{ let i=0; while(i<l.length&&l[i]<len) i++; return i; }, dy=Math.max(3,cw*.02), dx=Math.max(3,ch*.04); o={l:first(col,dx)/q,r:first([...col].reverse(),dx)/q,t:first(row,dy)/q,b:first([...row].reverse(),dy)/q,mask:"url("+a.toDataURL()+")",shade:""};
   try{ const c=document.createElement("canvas"), g=c.getContext("2d"); c.width=cw; c.height=ch; if("filter" in g){ g.filter="blur("+Math.max(1,5*q)+"px)"; g.globalAlpha=.8; g.drawImage(draw(m.rim),0,3*q); o.shade="url("+c.toDataURL()+")"; } }catch(e){}
   RIMC.set(key,o); if(RIMC.size>16) RIMC.delete(RIMC.keys().next().value); return o; }
-const ppPicKey=(i)=>i.uid+"#"+i.i+"|"+i.label, ppPicWas=new Map();
+const ppPicKey=(i)=>i.uid+"#"+i.i+"|"+i.label+(i.text?"|w":""), ppPicWas=new Map();
 const ppPicFor=(d,i)=>!!i&&!!picWay(d)&&d.visible!==false&&(d.source.feed||"auto")!=="shows"&&ppMatches(d.ppMatch,i)&&(!i.text||(!!d.ppMatch&&d.source.pic==="only"));
 function ppPicGet(i){ const k=ppPicKey(i), was=ppPicWas.get(k); if(was&&(!was.done||was.m||Date.now()-was.t<4000)) return was;
   const o={t:Date.now(),done:false,m:null}, base=relayBase(), end=(m)=>{ o.m=m; o.done=true; o.t=Date.now(); return m; };
@@ -6352,14 +6361,16 @@ function makeElRenderer(){
   }
   /* "Keep its border": a plate's art at any size and shape. The corners keep their look, the sides are repeated, and the
      middle fills the rest, so a snow edge or a gold rim isn't pulled out of shape when a lower third is made taller. */
-  let edgeOn=null;
-  function edgeOff(){ if(edgeOn){ edgeOn.forEach(n=>n.remove()); edgeOn=null; if(mediaEl) mediaEl.style.visibility=""; } }
+  let edgeOn=null, edgeLow=null;
+  function edgeOff(){ if(edgeLow){ edgeLow.remove(); edgeLow=null; } if(edgeOn){ edgeOn.forEach(n=>n.remove()); edgeOn=null; if(mediaEl) mediaEl.style.visibility=""; } }
   function edgePut(b){ const m=mediaEl, nw=m&&m.naturalWidth||0, nh=m&&m.naturalHeight||0, L=layoutSig?layoutSig.split(",").map(Number):[0,0,def&&def.layout.w||1,def&&def.layout.h||1], W=L[2], H=L[3]; if(!nw||!nh){ edgeOff(); return; }
     if(!edgeOn){ edgeOn=[el("div",{class:"lt-edge"}),el("div",{class:"lt-edge"})]; media.append(...edgeOn); } m.style.visibility="hidden";
     // very small (the console's Program picture), the browser puts repeated side pieces beside their place: there they are one stretched piece
     const zr=media.offsetWidth?media.getBoundingClientRect().width/media.offsetWidth:0, tiny=zr>0&&zr<.3;
     const {sy,sx,k,a,z}=edgeGeo(b,nw,nh,W,H), u='url("'+String(m.currentSrc||m.src).replace(/["\\]/g,c=>"\\"+c).replace(/[\n\r]/g,"")+'")', w=sy*k+"px "+sx*k+"px", mk="linear-gradient(to right,#000 "+a+"px,transparent "+z+"px,transparent calc(100% - "+z+"px),#000 calc(100% - "+a+"px))";
-    [[sy+" "+sx+" fill","round stretch",""],[sy+" "+sx,tiny?"stretch":"stretch round",mk]].forEach((x,i)=>Object.assign(edgeOn[i].style,{borderImageSource:u,borderImageSlice:x[0],borderImageWidth:w,borderImageRepeat:x[1],maskImage:x[2],webkitMaskImage:x[2]})); }
+    [[sy+" "+sx+" fill","round stretch",""],[sy+" "+sx,tiny?"stretch":"stretch round",mk]].forEach((x,i)=>Object.assign(edgeOn[i].style,{borderImageSource:u,borderImageSlice:x[0],borderImageWidth:w,borderImageRepeat:x[1],maskImage:x[2],webkitMaskImage:x[2]}));
+    // at a size where the pieces meet between two dots, what is behind showed through as a hairline: the panel lies under that seam once more (not a see-through panel, that would get darker)
+    const solid=edgeSolid(m,nw,nh,sx,sy); if(solid){ if(!edgeLow){ edgeLow=el("div",{class:"lt-under"}); media.insertBefore(edgeLow,edgeOn[0]); } const x=sx*k, y=sy*k, o=Math.min(y*.3,Math.max(3,zr>0?2/zr:0)); Object.assign(edgeLow.style,{borderImageSource:u,borderImageSlice:sy+" "+sx+" fill",borderImageWidth:(y-2*o)+"px "+(x-2*o)+"px",borderImageRepeat:"stretch",clipPath:"inset("+(solid>1?y*.52:y-o)+"px "+(x-o)+"px)"}); } else if(edgeLow){ edgeLow.remove(); edgeLow=null; } }
   function startSync(){ if(!playT&&mediaKind==="video"){ playMs=def&&def._play&&def._play.tight?200:1000; playT=setInterval(syncPlay,playMs); } }
   // two halves of one picture (a joined screen) must not be a frame apart: a little faster or slower until it is where it should be
   function trimTo(v,t,rate,len){ let off=(v.currentTime||0)-t; if(len){ if(off>len/2) off-=len; else if(off<-len/2) off+=len; } const r=Math.abs(off)<.012?rate:rate*(1-Math.max(-.2,Math.min(.2,off*1.5))); if(Math.abs((v.playbackRate||1)-r)>.002) try{ v.playbackRate=r; }catch(e){} }
@@ -6424,17 +6435,18 @@ function makeElRenderer(){
   /* A PICTURE OR A VIDEO IN THE WORDS' PLACE (source.pic): the whole slide, drawn on a small stage of its own inside the
      graphic, in the area the words would have. P: {layers, one: it is a single picture, which then has all of that
      area, tx, ...} (picOf). It comes and goes with the graphic; from one picture to the next is the slide's transition. */
-  let pic=null, picT=0;
+  let pic=null, picT=0; const picOnly=()=>picWay(def)==="only"||picFixed(def);
   function picEnd(){ clearTimeout(picT); picT=0; if(!pic) return; const p=pic; pic=null; clearTimeout(p.rt); p.st.end(); p.mw.remove(); }
   function picFit(b){
-    if(!pic) return; b=b||def&&def.box||{}; const a=wordsArea(b); if(!a) return; let ax=a.t.x*a.W, ay=a.t.y*a.H, aw=Math.max(2,a.t.w*a.W), ah=Math.max(2,a.t.h*a.H); const R=picRim(b,a.W,a.H), one=!!(pic.P&&pic.P.one), A0=aw/ah;
+    if(!pic) return; b=b||def&&def.box||{}; const a=wordsArea(b), mine=pboxOf(b); if(!a) return; if(mine) a.t=mine; let ax=a.t.x*a.W, ay=a.t.y*a.H, aw=Math.max(2,a.t.w*a.W), ah=Math.max(2,a.t.h*a.H); const R=picRim(b,a.W,a.H), one=!!(pic.P&&pic.P.one), A0=aw/ah;
     // under the border: out to where the panel begins, on each side where it comes near it
-    if(R&&one){ const far=46*Math.max(.6,Math.min(1.6,R.k)), l=ax>R.l&&ax-R.l<far?ax-R.l:0, t=ay>R.t&&ay-R.t<far?ay-R.t:0, er=a.W-ax-aw, eb=a.H-ay-ah, r=er>R.r&&er-R.r<far?er-R.r:0, u=eb>R.b&&eb-R.b<far?eb-R.b:0; ax-=l; ay-=t; aw+=l+r; ah+=t+u; }
+    if(R&&one&&!mine){ const far=46*Math.max(.6,Math.min(1.6,R.k)), l=ax>R.l&&ax-R.l<far?ax-R.l:0, t=ay>R.t&&ay-R.t<far?ay-R.t:0, er=a.W-ax-aw, eb=a.H-ay-ah, r=er>R.r&&er-R.r<far?er-R.r:0, u=eb>R.b&&eb-R.b<far?eb-R.b:0; ax-=l; ay-=t; aw+=l+r; ah+=t+u; }
     { const m=R?R.mask:"none"; if(pic.mk!==m){ pic.mk=m; Object.assign(pic.mw.style,{maskImage:m,webkitMaskImage:m,maskSize:"100% 100%",webkitMaskSize:"100% 100%",maskRepeat:"no-repeat",webkitMaskRepeat:"no-repeat"}); pic.sh.style.backgroundImage=R&&R.shade||"none"; pic.bx.style.borderRadius=R?"0px":""; } pic.sh.style.clipPath=R?"inset("+Math.max(0,ay)+"px "+Math.max(0,a.W-ax-aw)+"px "+Math.max(0,a.H-ay-ah)+"px "+Math.max(0,ax)+"px)":"none"; }
+    pic.area={x:ax/a.W,y:ay/a.H,w:aw/a.W,h:ah/a.H}; if(!mine) pic.auto=pic.area;
     const k=Math.min(aw/1920,ah/1080);
     Object.assign(pic.bx.style,{left:ax+"px",top:ay+"px",width:aw+"px",height:ah+"px"});
     Object.assign(pic.sc.style,{transform:"scale("+k+")",left:(aw-1920*k)/2+"px",top:(ah-1080*k)/2+"px"});
-    { let W=aw/k, H=ah/k; const q=R&&one&&pic.fit!=="cover"?picShape():0; if(q&&Math.abs(q/A0-1)<.05){ if(W/H>q) H=W/q; else W=H*q; }      // it filled its place: it still does, its edges under the border
+    { let W=aw/k, H=ah/k; const q=R&&one&&!mine&&pic.fit!=="cover"?picShape():0; if(q&&Math.abs(q/A0-1)<.05){ if(W/H>q) H=W/q; else W=H*q; }      // it filled its place: it still does, its edges under the border
       pic.at={x:Math.round((1920-W)/2),y:Math.round((1080-H)/2),w:Math.round(W),h:Math.round(H)}; }
     if(pic.P&&pic.P.one) pic.P.layers.forEach(d=>{ const r=pic.st.getRenderer(d.id); if(r) r.applyLayout({layout:pic.at}); }); }
   // the shape of the picture that is in it, as it is cropped
@@ -7314,13 +7326,16 @@ function makeElRenderer(){
     textArea(){ return content; }, boxNode(){ return box; },
     // while the text box is dragged on Preview: the words move and refit at once; the edit
     // itself is written when the drag ends (onTextBox)
-    liveTextBox(tb){ if(!def) return; const b=Object.assign({},def.box,{tbox:tb}); delete b.textX; delete b.textY;
+    liveTextBox(tb){ if(!def) return; if(picOnly()){ placeContent(Object.assign({},def.box,{pbox:tb})); return; } const b=Object.assign({},def.box,{tbox:tb}); delete b.textX; delete b.textY;
       placeContent(b); if(fitLast) fitText(def); },
     // where the words sit inside the graphic, as parts of it: its text box, or where the
     // padding, the accent bar and Move text put them; with the graphic's place on the stage
     // (as laid out now: docked, or wearing a frame's look). null for a layer with no words
     // to box (a picture, a QR code, a ticker that scrolls).
-    wordsBox(){ return !def||TBOX_SKIP.indexOf(def.type)>=0||marqOn?null:wordsArea(); },
+    // (for a template of pictures: where the picture goes)
+    wordsBox(){ if(!def||TBOX_SKIP.indexOf(def.type)>=0||marqOn) return null; const a=wordsArea(); if(a&&picOnly()){ const m=pboxOf(def.box); a.pic=true; a.own=!!m; a.t=m||pic&&!pic.off&&pic.area||a.t; } return a; },
+    // that place when nothing was moved, in parts of the graphic
+    picAuto(){ const a=wordsArea(); return pic&&pic.auto&&!pboxOf(def.box)?pic.auto:a&&a.t; },
     picUp(){ return !!pic&&!pic.off; },
     // a line that moves on its own (TEXT_PARTS), as it is on screen now; null when the layer
     // has no such line, it is a ticker, or the line is empty
@@ -8034,7 +8049,7 @@ function createStage(scaler,opts){
   function segHit(l,q,r,shut){ for(let i=0;i<(shut?l.length:l.length-1);i++) if(segDist(l[i],l[(i+1)%l.length],q)<=r) return true; return false; }
   // What a drag moves: a lower third wearing a frame's look moves THAT look (its slot in the
   // frame), unless the console says to edit its own; anything else moves its own layout.
-  let dragLay=null;
+  let dragLay=null; const sideNow=(d)=>(withAttach(d).box||{}).side||"";
   function dragLayout(d){
     const a=attachNow.get(d.id);
     if(a&&a.look&&!(opts.editWorn&&!opts.editWorn(d.id))){
@@ -8167,13 +8182,18 @@ function createStage(scaler,opts){
         const snap=snapOk(e), thx=SNAP_PX*k/G.W, thy=SNAP_PX*k/G.H;
         const b=(defOf(r)||{}).box||{}, px=(+b.padX||0)/G.W, py=(+b.padY||0)/G.H;
         const XS=[0,px,0.5,1-px,1], YS=[0,py,0.5,1-py,1];
-        let vx=[], hy=[];
+        let vx=[], hy=[]; const near=(a,T,s)=>hits(a.map(v=>v*s),T.map(v=>v*s)).map(v=>v/s);
+        // a picture: anywhere, also past the plate's edges; a corner keeps its shape (Shift: any shape), a side makes its place wider or taller
+        if(G.pic){ let x=o.x, y=o.y, w=o.w, h=o.h;
+          if(c==="mv"){ if(e.shiftKey){ if(Math.abs(dx*G.W)>=Math.abs(dy*G.H)) dy=0; else dx=0; } x+=dx; y+=dy; if(snap){ if(dx){ const s=nearestSnap([x,x+w/2,x+w],[0,.5,1],thx); x+=s; } if(dy){ const s=nearestSnap([y,y+h/2,y+h],[0,.5,1],thy); y+=s; } } }
+          else { const W=c.includes("w"), E=c.includes("e"), N=c.includes("n"), S=c.includes("s"); let nw=W?o.w-dx:E?o.w+dx:o.w, nh=N?o.h-dy:S?o.h+dy:o.h; if((W||E)&&(N||S)&&!e.shiftKey){ const q=Math.max(.05,Math.abs(nw/o.w-1)*G.W*o.w>=Math.abs(nh/o.h-1)*G.H*o.h?nw/o.w:nh/o.h); nw=o.w*q; nh=o.h*q; } w=Math.max(.05,nw); h=Math.max(.05,nh); if(W) x=o.x+o.w-w; if(N) y=o.y+o.h-h; }
+          t=pboxOf({pbox:{x,y,w,h}}); if(!t) return; vx=near([t.x,t.x+t.w/2,t.x+t.w],[0,.5,1],G.W); hy=near([t.y,t.y+t.h/2,t.y+t.h],[0,.5,1],G.H); tbcur=t; r.liveTextBox(t); showGuides(vx.map(v=>G.X+v*G.W),hy.map(v=>G.Y+v*G.H),{x:G.X,y:G.Y,w:G.W,h:G.H},"Picture   "+Math.round(t.w*G.W)+" \u00d7 "+Math.round(t.h*G.H)); drawTb(t); return; }
         if(c==="mv"){
           if(e.shiftKey){ if(Math.abs(dx*G.W)>=Math.abs(dy*G.H)) dy=0; else dx=0; }
           t={x:clampN(o.x+dx,0,1-o.w),y:clampN(o.y+dy,0,1-o.h),w:o.w,h:o.h};
           const ax=()=>[t.x,t.x+t.w/2,t.x+t.w], ay=()=>[t.y,t.y+t.h/2,t.y+t.h];
-          if(snap&&!(e.shiftKey&&dx===0)){ const s=nearestSnap(ax(),XS,thx); if(s) t.x=clampN(t.x+s,0,1-t.w); vx=hits(ax(),XS); }
-          if(snap&&!(e.shiftKey&&dy===0)){ const s=nearestSnap(ay(),YS,thy); if(s) t.y=clampN(t.y+s,0,1-t.h); hy=hits(ay(),YS); }
+          if(snap&&!(e.shiftKey&&dx===0)){ const s=nearestSnap(ax(),XS,thx); if(s) t.x=clampN(t.x+s,0,1-t.w); vx=near(ax(),XS,G.W); }
+          if(snap&&!(e.shiftKey&&dy===0)){ const s=nearestSnap(ay(),YS,thy); if(s) t.y=clampN(t.y+s,0,1-t.h); hy=near(ay(),YS,G.H); }
         } else {
           let x0=o.x, y0=o.y, x1=o.x+o.w, y1=o.y+o.h;
           if(c.includes("w")) x0+=dx; if(c.includes("e")) x1+=dx; if(c.includes("n")) y0+=dy; if(c.includes("s")) y1+=dy;
@@ -8189,7 +8209,7 @@ function createStage(scaler,opts){
           t={x:x0,y:y0,w:x1-x0,h:y1-y0};
           if(snap){ const ex=[], ey=[];
             if(c.includes("w")) ex.push(x0); if(c.includes("e")) ex.push(x1); if(c.includes("n")) ey.push(y0); if(c.includes("s")) ey.push(y1);
-            vx=hits(ex,XS); hy=hits(ey,YS); }
+            vx=near(ex,XS,G.W); hy=near(ey,YS,G.H); }
         }
         tbcur=tboxOf({tbox:t})||t;
         r.liveTextBox(tbcur);
@@ -8239,6 +8259,7 @@ function createStage(scaler,opts){
           if(!(e.shiftKey&&mx===0)){ const b=nearestSnap([x,x+L.w/2,x+L.w],T.xs,thr); if(b) x=clampN(x+b,0,STAGE_W-L.w); }
           if(!(e.shiftKey&&my===0)){ const b=nearestSnap([y,y+L.h/2,y+L.h],T.ys,thr); if(b) y=clampN(y+b,0,STAGE_H-L.h); }
         }
+        { const sd=sideNow(d); if(sd==="t") y=0; else if(sd==="l") x=0; else if(sd==="r") x=STAGE_W-L.w; }
         L.x=Math.round(x); L.y=Math.round(y);
         showGuides(snap?hits([L.x,L.x+L.w/2,L.x+L.w],T.xs):[],snap?hits([L.y,L.y+L.h/2,L.y+L.h],T.ys):[],L,"X "+L.x+"   Y "+L.y);
       }
@@ -8253,6 +8274,9 @@ function createStage(scaler,opts){
           if(c.includes("n")){ const b=nearestSnap([y],T.ys,thr); if(b){ y+=b; h-=b; } }
         }
         w=Math.max(80,w); h=Math.max(50,h);
+        { const wb=withAttach(d).box||{}, sd=wb.side||"", W=c.includes("w"), N=c.includes("n");
+          if(sd==="t"){ if(N) h=orig.h; y=0; } else if(sd==="l"){ if(W) w=orig.w; x=0; } else if(sd==="r"){ if(c.includes("e")) w=orig.w; x=STAGE_W-w; }
+          else if(sd==="free"&&c.length===2&&!e.shiftKey&&(picWay(d)==="only"||picFixed(d))){ const ix=2*(+wb.padX||0), iy=2*(+wb.padY||0), a=(orig.w-ix)/Math.max(1,orig.h-iy); if(a>.05){ if(Math.abs(w-orig.w)>=Math.abs(h-orig.h)*a) h=(w-ix)/a+iy; else w=(h-iy)*a+ix; if(w>STAGE_W){ w=STAGE_W; h=(w-ix)/a+iy; } if(h>STAGE_H){ h=STAGE_H; w=(h-iy)*a+ix; } if(w>=80&&h>=50){ if(W) x=orig.x+orig.w-w; if(N) y=orig.y+orig.h-h; } } } }
         // Clamp to the stage like the move branch already does. Without this a resize
         // could push an element off the 1920x1080 frame into a position the inspector
         // sliders (which are bounded to the stage) could not represent or recover.
@@ -8266,7 +8290,7 @@ function createStage(scaler,opts){
     });
     function end(e){ hideGuides(); if(!mode)return;
       if(mode==="tb"){ mode=null; const t=tbcur; tbcur=null;
-        if(moved&&t&&opts.onTextBox) opts.onTextBox(id,tboxRound(t)); else drawTb();
+        if(moved&&t&&opts.onTextBox) opts.onTextBox(id,tbg&&tbg.pic?pboxOf({pbox:t}):tboxRound(t)); else drawTb();
         return; }
       if(mode==="mv"&&!moved&&tbClick){ tbClick=false; mode=null; dragLay=null; onChange&&onChange(); selectTb(id); return; }
       if(mode==="pt"){ mode=null; const k=pk; pk=null;
@@ -8347,7 +8371,7 @@ function createStage(scaler,opts){
     partEl.style.width=(nb.width*f+2*g)+"px"; partEl.style.height=(nb.height*f+2*g)+"px";
   }
   // a press on empty Preview goes back to the whole layer too
-  if(interactive) scaler.addEventListener("pointerdown",(e)=>{ if(e.target!==scaler) return; if(selPart) selectPart(null); if(selTb) selectTb(null); if(edOn()&&e.button===0&&!e.ctrlKey) edArea(e,null); });
+  if(interactive) scaler.addEventListener("pointerdown",(e)=>{ if(e.target!==scaler) return; if(selPart) selectPart(null); if(selTb&&e.button===0&&!e.ctrlKey){ const tr=renderers.get(selTb), h=tr&&tr.isVisible()?tbHit(tr,e):null; if(h&&tbPressers.get(tr)){ tbPressers.get(tr)(e,h); return; } } if(selTb) selectTb(null); if(edOn()&&e.button===0&&!e.ctrlKey) edArea(e,null); });
 
   /* ---- the graphic's TEXT BOX ----
      A click (no drag) on the words of the graphic already selected picks its text box: a blue
@@ -8367,6 +8391,8 @@ function createStage(scaler,opts){
     const k=sb.width/STAGE_W, l=sb.left+(g.X+g.t.x*g.W)*k, t=sb.top+(g.Y+g.t.y*g.H)*k;
     return {l,t,r:l+g.t.w*g.W*k,b:t+g.t.h*g.H*k};
   }
+  // over a picture that is picked, the wheel (two fingers on a Mac's pad) makes it larger or smaller, from where the pointer is
+  let whT=0; if(interactive) scaler.addEventListener("wheel",(e)=>{ const r=selTb&&renderers.get(selTb), g=r&&r.isVisible()&&r.wordsBox&&r.wordsBox(), p=g&&g.pic&&pressPoint(e); if(!p||e.shiftKey||p.x<g.X||p.x>g.X+g.W||p.y<g.Y||p.y>g.Y+g.H) return; e.preventDefault(); const o=r._wh||g.t, q=Math.max(.05/Math.min(o.w,o.h),Math.min(12/Math.max(o.w,o.h),Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.004))), px=(p.x-g.X)/g.W, py=(p.y-g.Y)/g.H, t=pboxOf({pbox:{x:px-(px-o.x)*q,y:py-(py-o.y)*q,w:o.w*q,h:o.h*q}}); if(!t) return; r._wh=t; r.liveTextBox(t); drawTb(t); const id=selTb; clearTimeout(whT); whT=setTimeout(()=>{ r._wh=null; if(opts.onTextBox) opts.onTextBox(id,t); },260); },{passive:false});
   // what a press there does: "mv" inside, an edge or corner ("n", "se"...) on its border
   function tbHit(r,e){
     const R=tbRect(r); if(!R) return null;
@@ -8393,7 +8419,7 @@ function createStage(scaler,opts){
     if(tbEl.parentNode!==scaler) scaler.appendChild(tbEl);
     const t=cur||g.t, k=1/(scale||1), hs=9*k, own=g.own||!!cur;
     tbEl.classList.toggle("own",own);
-    const tag=tbEl.firstChild; tag.textContent=own?"Text box":"Text box \u00b7 set by the padding";
+    const tag=tbEl.firstChild; tag.textContent=g.pic?"The picture: drag it, or its corners":own?"Text box":"Text box \u00b7 set by the padding"; tbEl.classList.toggle("in",!!g.pic&&t.y*g.H+g.Y<26*k);
     tag.style.fontSize=(11*k)+"px"; tag.style.padding=(1*k)+"px "+(6*k)+"px";
     const bw=Math.max(1,1.5*k); tbEl.style.borderWidth=bw+"px";
     const W=t.w*g.W, H=t.h*g.H;
@@ -11645,6 +11671,8 @@ const TIP_RAW={
   "When cleared":"What Clear Slide (F2) and Clear All (F1) do to this layer. A frame or an overlay over the whole screen stays up until F1 unless you choose otherwise.",
   "Shows in it":"The live slide's words, its pictures and videos (from Shows), or either.",
   "Picture size":"All of the picture, or the whole space filled with its edges cut off.",
+  "Sits on":"Where this plate sits: on the frame's bottom, top or a side, or off the frame, anywhere on the screen and any size.",
+  "Picture zoom":"How large the picture is inside the plate. What goes past the border is hidden behind it.",
   "Border size":"How big the border of the plate's art is drawn. The corners and edges keep their shape at any size.",
   "Only on air when the live slide is":"Limits this layer to slides with one ProPresenter label or group.",
   "Stacking layer":"Where this layer sits in the stack: behind the lower thirds, normal, or on top of everything. Hover a choice to see it on Preview.",
@@ -13905,6 +13933,7 @@ if(!isOutput){
   // a foot that is behind the frame's: the picture goes on until just under that
   const picFoot=(ins,foot,not)=>{ if(foot>1040&&preview.elements.some(e=>e&&e!==not&&e.visible!==false&&clearWay(e)==="f1"&&wholePic(e))) ins.b=Math.max(ins.b,Math.min(foot,1080)-1036); return ins; };
   const isPicLt=(d)=>!!d&&(picWay(d)==="only"||picFixed(d));
+  const plateMade=(w)=>{ const b=w&&w.box, S=b&&b.side&&b.sideWas; if(!S||!(S.w>0)) return w; const c=clone(b); c.mediaSrc=plateWhole(b.mediaSrc); c.mediaFit=S.fit||"stretch"; c.edgeK=S.k||1; ["side","sideWas","pbox"].forEach(k=>delete c[k]); return Object.assign({},w,{layout:{x:S.x,y:S.y,w:S.w,h:S.h},box:c}); };
   // how wide a picture or video is for its height
   function picRatio(src,type){ return new Promise(done=>{ const vid=type==="video", x=vid?document.createElement("video"):new Image(); let over=false; const end=()=>{ if(over) return; over=true; const w=x.videoWidth||x.naturalWidth||0, h=x.videoHeight||x.naturalHeight||0; if(vid) try{ x.removeAttribute("src"); x.load(); }catch(e){} done(w>0&&h>0?Math.max(.4,Math.min(6,w/h)):0); }; setTimeout(end,2500); x.onerror=end; if(vid){ x.muted=true; x.preload="metadata"; x.onloadedmetadata=end; } else x.onload=end; x.src=src; }); }
   // of the one that is live now, ProPresenter's or Shows' (0: none is)
@@ -13912,7 +13941,7 @@ if(!isOutput){
       const st=ltShows.sent(); if(st&&st.src==="shows"&&st.slide&&(st.slide.ob||(st.slide.layers||[]).length)){ const P=picOf(st,null), b=P.one&&P.layers[0].box; if(b) return picRatio(b.mediaSrc,b.mediaType); } }catch(e){} return 0; }
   const plateFrom=()=>{ const live=(d)=>d&&/^(scripture|name|text)$/.test(d.type)&&d.source&&d.source.kind==="live"&&!isPicLt(d), l=preview.elements.filter(Boolean); return l.find(d=>d.id===selectedId&&live(d))||l.find(d=>live(d)&&d.type==="scripture")||l.find(live)||null; };
   /* o.was: a picture layer whose place, ProPresenter group and order it takes; o.quiet: the caller goes on with it */
-  async function addPicLayer(pt,o){ o=o||{}; const was=o.was||null, from=plateFrom(), w=from?pvStage.wears(from):null, low=w?w.layout.y+w.layout.h:0, own=isPicLt(was), big=!was||wholePic(was)||low>1040, k=was&&!own?await picRatio(was.box.mediaSrc,isVideoSrc(was.box.mediaSrc,was.box.mediaType)?"video":"image"):own&&was.source.picSrc?await picRatio(was.source.picSrc,was.source.picType):await picLiveRatio();
+  async function addPicLayer(pt,o){ o=o||{}; const was=o.was||null, from=plateFrom(), w=plateMade(from?pvStage.wears(from):null), low=w?w.layout.y+w.layout.h:0, own=isPicLt(was), big=!was||wholePic(was)||low>1040, k=was&&!own?await picRatio(was.box.mediaSrc,isVideoSrc(was.box.mediaSrc,was.box.mediaType)?"video":"image"):own&&was.source.picSrc?await picRatio(was.source.picSrc,was.source.picType):await picLiveRatio();
     const d=createElement("text"); d.name="Picture template"; d.source=own?clone(was.source):{kind:"live",pic:"only",any:true}; d.content={text:""}; const {b,ins}=await picPlate(w); d.box=b; let L;
     if(big){ const foot=w?Math.min(1080,w.layout.y+w.layout.h):1040, H=500, a=k||16/9; picFoot(ins,foot,from); const room=Math.pow(H-ins.t-ins.b,2)*16/9, iw=Math.min(1500,Math.sqrt(room*a)), W=Math.round(iw)+ins.l+ins.r, h=Math.round(iw/a)+ins.t+ins.b;
       L={x:Math.round(pt?Math.max(0,Math.min(1920-W,pt.x-W/2)):(1920-W)/2),y:Math.round(pt?Math.max(0,Math.min(1080-h,pt.y-h/2)):foot-h),w:W,h}; }
@@ -13939,7 +13968,7 @@ if(!isOutput){
     const L=layoutOf(d), e=wornEntry(d), b=e&&!_editOwn.has(d.id)?e.entry.look.box:d.box, n=picIns(b), iw=Math.max(40,L.w-n.l-n.r), foot=L.y+L.h; let w=iw, h=iw/a; const most=Math.max(60,Math.min(foot,1080)-20-n.t-n.b); if(h>most){ h=most; w=h*a; }
     L.x=Math.round(L.x+(iw-w)/2); L.w=Math.round(w+n.l+n.r); L.h=Math.round(h+n.t+n.b); L.y=Math.round(foot-L.h); applyPreview(); renderPanels(); }
   // a look that a frame gives a picture lower third: its art and border, at the layer's own size and place
-  async function picLook(part,e){ const {b,ins}=await picPlate(part); picFoot(ins,e.layout.y+e.layout.h,e); picPads(b,ins); return Object.assign({},part,{layout:clone(e.layout),box:b}); }
+  async function picLook(part,e){ const {b,ins}=await picPlate(part); picFoot(ins,e.layout.y+e.layout.h,e); picPads(b,ins); const S=e.box&&e.box.side&&e.box.sideWas; return Object.assign({},part,{layout:S&&S.w>0?{x:S.x,y:S.y,w:S.w,h:S.h}:clone(e.layout),box:b}); }
   try{ window.ltPicLayer=addPicLayer; }catch(e){}
 
   /* ---- TRANSITION (take) / REVERT ---- */
@@ -14215,7 +14244,7 @@ if(!isOutput){
      graphic), set in the inspector's Text box rows, or from the right-click menu's Text >
      Text box. Text size fits the words to it. Writing one folds Move text into it. */
   function setTextBox(d,t){
-    const B=boxOfEl(d); if(!B) return;
+    const B=boxOfEl(d); if(!B) return; if(isPicLt(d)){ const had=!!pboxOf(B), q=t&&pboxOf({pbox:t}); if(q) B.pbox=q; else delete B.pbox; applyPreview(); if(had!==!!q) renderPanels(); else paintPicBox(d); return; }
     const had=!!tboxOf(B);
     if(t){ const c=tboxRound(t); if(!c) return; B.tbox=c; delete B.textX; delete B.textY; } else delete B.tbox;
     applyPreview();
@@ -14226,7 +14255,7 @@ if(!isOutput){
   // the arrow keys while the text box is picked: one stage pixel (Shift: ten)
   function nudgeTextBox(d,dx,dy){
     const r=pvStage.getRenderer(d.id), g=r&&r.wordsBox&&r.wordsBox(); if(!g) return;
-    const t=Object.assign({},g.t);
+    const t=Object.assign({},g.t); if(g.pic){ t.x+=dx/g.W; t.y+=dy/g.H; setTextBox(d,t); return; }
     t.x=Math.max(0,Math.min(1-t.w,t.x+dx/g.W)); t.y=Math.max(0,Math.min(1-t.h,t.y+dy/g.H));
     setTextBox(d,t);
   }
@@ -14234,9 +14263,78 @@ if(!isOutput){
   function paintTbSel(id){
     document.querySelectorAll(".tboxrow").forEach(g=>{
       const on=!!id&&g.getAttribute("data-el")===id; g.classList.toggle("psel",on);
-      const b=g.querySelector(".tb-edit"); if(b){ b.textContent=on?"Done":"Edit on Preview"; b.setAttribute("aria-pressed",on?"true":"false"); } });
+      const b=g.querySelector(".tb-edit"); if(b){ b.textContent=on?"Done":b.dataset.t||"Edit on Preview"; b.setAttribute("aria-pressed",on?"true":"false"); } });
   }
-  function textBoxRow(d,b,onCh){
+  /* THE PICTURE INSIDE A TEMPLATE: dragged on Preview (click it once the template is picked), or with these. The plate and its border stay. */
+  const picSpace=(d)=>{ const v=pvStage.getRenderer(d.id), a=v&&v.picAuto&&v.picAuto(); if(a) return a; const b=boxOfEl(d)||{}, L=layoutOf(d), n=picIns(b); return {x:n.l/L.w,y:n.t/L.h,w:Math.max(.05,1-(n.l+n.r)/L.w),h:Math.max(.05,1-(n.t+n.b)/L.h)}; };
+  const picNums=(d)=>{ const a=picSpace(d), t=pboxOf(boxOfEl(d))||a; return {z:Math.round(Math.sqrt(t.w/a.w*t.h/a.h)*100),x:Math.round((t.x+t.w/2-a.x-a.w/2)*100),y:Math.round((t.y+t.h/2-a.y-a.h/2)*100)}; };
+  function picNudge(d,ch){ const a=picSpace(d), t=Object.assign({},pboxOf(boxOfEl(d))||a), n=picNums(d); if(ch.z){ const q=ch.z/Math.max(1,n.z), cx=t.x+t.w/2, cy=t.y+t.h/2; t.w*=q; t.h*=q; t.x=cx-t.w/2; t.y=cy-t.h/2; } if(ch.x!=null) t.x=a.x+a.w/2+ch.x/100-t.w/2; if(ch.y!=null) t.y=a.y+a.h/2+ch.y/100-t.h/2; const B=boxOfEl(d), q=pboxOf({pbox:t}); if(q) B.pbox=q; applyPreview(); const u=document.querySelector(".picbox .pb-back"); if(u) u.disabled=!pboxOf(B); }
+  function paintPicBox(d){ const g=document.querySelector(".picbox"); if(!g||g.getAttribute("data-el")!==d.id) return; const n=picNums(d); [["pzZ","z"],["pzX","x"],["pzY","y"]].forEach(([k,f])=>{ const i=g.querySelector('[data-lay="'+k+'"]'), o=g.querySelector('[data-layv="'+k+'"]'); if(i) i.value=n[f]; if(o) o.textContent=n[f]+"%"; }); const u=g.querySelector(".pb-back"); if(u) u.disabled=!pboxOf(boxOfEl(d)); }
+  function picBoxRow(d){ const real=preview.elements.find(e=>e&&e.id===d.id)||d, n=picNums(real), B=boxOfEl(real)||{}, on=!!(pvStage.tbSel&&pvStage.tbSel()===d.id);
+    const edit=el("button",{class:"btn sm tb-edit",type:"button",text:on?"Done":"Move it on Preview","data-t":"Move it on Preview","aria-pressed":on?"true":"false",title:"Drag the picture inside the plate, or pull its corners. Two fingers (or the wheel) over it make it larger or smaller. Clicking the picture of a template that is picked does the same. Esc: done",onclick:()=>{ const cur=pvStage.tbSel&&pvStage.tbSel()===d.id; pvStage.selectTb(cur?null:d.id); try{ pvMon.focus({preventScroll:true}); }catch(e){} }});
+    const back=el("button",{class:"btn sm pb-back",type:"button",text:"Put it back",title:"The picture fills the space inside the border again",onclick:()=>{ histBreak(); setTextBox(real,null); }}); back.disabled=!pboxOf(B);
+    const g=el("div",{class:"tboxrow picbox"+(on?" psel":"")},[rowRange("Picture zoom",n.z,25,400,1,"%",(v)=>picNudge(real,{z:v}),"pzZ"),split(rowRange("Left / right",n.x,-100,100,1,"%",(v)=>picNudge(real,{x:v}),"pzX"),rowRange("Up / down",n.y,-100,100,1,"%",(v)=>picNudge(real,{y:v}),"pzY")),
+      !barePic(real)&&B.mediaFit==="edges"?rowRange("Border size",Math.round((+B.edgeK||1)*100),20,250,5,"%",(v)=>borderSize(real,v/100)):null,el("div",{class:"row"},[edit,back])]); g.setAttribute("data-el",d.id); return g; }
+  // a thicker or thinner border: the picture's place keeps to it
+  function borderSize(d,k){ const B=boxOfEl(d), o=+B.edgeK||1, n=picIns(B), f=(v)=>v>6?6+(v-6)*k/o:v, i={l:f(n.l),r:f(n.r),t:f(n.t),b:f(n.b)}, sd=B.side||""; if(sd==="") i.b=n.b; if(sd==="t") i.t=n.t; if(sd==="l") i.l=n.l; if(sd==="r") i.r=n.r; B.edgeK=Math.round(k*100)/100; picPads(B,i); applyPreview(); }
+
+  /* WHERE A PLATE SITS (box.side). Its art is made for the frame's bottom: a border over the top and down both sides, open where it
+     runs into the frame. "t", "l", "r": the same on the frame's top or a side; "free": off the frame, a border all round, any size, any
+     place. The art for that is put together from its own upper half, drawn again upside down (plateArt), so any plate can. What it
+     was is kept (box.sideWas), to go back to exactly that. */
+  const SIDES=[["","The frame\u2019s bottom"],["t","The frame\u2019s top"],["l","The frame\u2019s left side"],["r","The frame\u2019s right side"],["free","Off the frame: anywhere, any size"]];
+  const SVG_B64="data:image/svg+xml;base64,", svgIn=(s)=>{ const m=/^data:image\/svg\+xml([^,]*),([\s\S]*)$/i.exec(s||""); if(!m) return ""; try{ return /;base64/i.test(m[1])?new TextDecoder().decode(Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))):decodeURIComponent(m[2]); }catch(e){ return ""; } };
+  const svgOut=(t)=>{ const u=new TextEncoder().encode(t); let s=""; for(let i=0;i<u.length;i+=8192) s+=String.fromCharCode.apply(null,u.subarray(i,i+8192)); return SVG_B64+btoa(s); };
+  // the art as it was made, out of one that was put together here
+  const plateWhole=(src)=>{ const t=svgIn(src), m=/<!--lt\[-->([\s\S]*)<!--\]lt-->/.exec(t); return m?svgOut(m[1]):src; };
+  const plateSize=(src)=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>i.naturalWidth>0&&i.naturalHeight>0?ok({w:i.naturalWidth,h:i.naturalHeight}):no(new Error("That plate\u2019s picture has no size.")); i.onerror=()=>no(new Error("That plate\u2019s picture didn\u2019t open.")); i.src=src; });
+  function plateSvg(t,w,h,side){ const n=t.indexOf("<svg"), a=t.indexOf(">",n), z=t.lastIndexOf("</svg>"); if(n<0||a<0||z<a) return ""; let head=t.slice(n,a).replace(/\s(width|height|x|y)="[^"]*"/g,""); if(!/\sviewBox=/.test(head)) head+=' viewBox="0 0 '+w+" "+h+'"'; if(!/\sxmlns=/.test(head)) head+=' xmlns="http://www.w3.org/2000/svg"';
+    const m=Math.round(h*.5), cut=Math.round(Math.min(w*.3,h*.75)), H=side==="t"?h:2*m, x=side==="l"?cut:0, W=side==="l"||side==="r"?w-cut:w, use='<use href="#ltp"/>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="'+x+" 0 "+W+" "+H+'"><defs><g id="ltp"><!--lt[-->'+head+' width="'+w+'" height="'+h+'">'+t.slice(a+1,z)+'</svg><!--]lt--></g><clipPath id="ltc"><rect width="'+w+'" height="'+(m+.4)+'"/></clipPath></defs>'+
+      (side==="t"?'<g transform="matrix(1 0 0 -1 0 '+h+')">'+use+"</g>":'<g clip-path="url(#ltc)">'+use+'</g><g transform="matrix(1 0 0 -1 0 '+H+')" clip-path="url(#ltc)">'+use+"</g>")+"</svg>"; }
+  async function plateArt(src0,side){ const src=plateWhole(src0); if(!side) return src; const q=await plateSize(src); let t=svgIn(src); if(!t){ let u=src; if(!/^data:/.test(u)){ const b=await (await fetch(u)).blob(); u=await new Promise((ok,no)=>{ const f=new FileReader(); f.onload=()=>ok(String(f.result)); f.onerror=no; f.readAsDataURL(b); }); } t='<svg xmlns="http://www.w3.org/2000/svg"><image href="'+u+'" width="'+q.w+'" height="'+q.h+'"/></svg>'; }
+    const o=plateSvg(t,q.w,q.h,side); if(!o) throw new Error("That plate can\u2019t be put there."); return svgOut(o); }
+  // how far the frame that is up comes in from that side of the screen, where the plate is (a..b, along it)
+  function frameIn(side,a,b){ const f=frameUp(); if(!f) return 0; const D={t:50,l:46,r:46}[side]||44; try{ const r=pvStage.getRenderer(f.id), m=r&&r.root.querySelector(".lt-media video,.lt-media img"); if(!m) return D; const c=document.createElement("canvas"); c.width=480; c.height=270; const g=c.getContext("2d",{willReadFrequently:true}); if(!g) return D; g.drawImage(m,0,0,480,270); const p=g.getImageData(0,0,480,270).data, at=(x,y)=>p[(y*480+x)*4+3]>140, l=[];
+      const n=side==="t"?480:270; for(let k=Math.max(2,Math.round(a/4));k<Math.min(n-2,b/4);k+=3){ let v=side==="t"?135:240; const go=side==="r"?()=>at(479-v,k):side==="l"?()=>at(v,k):()=>at(k,v); if(go()) continue; while(v>0&&!go()) v--; l.push((v+1)*4); } if(l.length<4) return D; l.sort((x,y)=>x-y); return Math.max(8,Math.min(200,l[Math.floor(l.length*.72)]-6)); }catch(e){ return D; } }
+  // the frame that is up: one with plates made for it before any other picture over the whole screen (snow is one too)
+  const frameUp=()=>{ const l=preview.elements.filter(g=>isFrameLayer(g)&&g.visible!==false&&wholePic(g)); return l.find(g=>pairFor(g))||l.find(g=>Array.isArray(g.attach)&&g.attach.length)||l[0]||null; };
+  const realOf=(d)=>preview.elements.find(e=>e&&e.id===d.id)||d, sideOf=(d)=>{ const b=boxOfEl(realOf(d)); return b&&b.side||""; };
+  // a plate that can: its border is a picture
+  const sidable=(d)=>{ if(!d||shLayerEdit||ATTACH_TARGETS.indexOf(d.type)<0) return false; const b=boxOfEl(realOf(d)), L=layoutOf(realOf(d)); return !!(b&&b.mediaSrc&&!isVideoSrc(b.mediaSrc,b.mediaType)&&!(L.w>=1728&&L.h>=900)); };
+  /* box B at layout L, on that side: {box, layout}. pic: a template of pictures (its paddings are the border itself), else words, which keep their distance from it */
+  async function sideMake(B,L,side,pic,ratio){ const b=clone(B), was=b.side||"", W0=b.sideWas; if(was===side) return {box:b,layout:clone(L)};
+    const m0=await plateRim(b.mediaSrc), k=b.mediaFit==="edges"?+b.edgeK||1:m0?L.h/m0.h:1, rim=(m)=>{ const f=(v,n)=>Math.round(Math.min(v,n*.4)*k)+6; return m?{t:f(m.t,m.h),b:f(m.b,m.h),l:f(m.l,m.h*1.5),r:f(m.r,m.h*1.5)}:{t:16,r:16,b:16,l:16}; }, i0=rim(m0);
+    const tb=pic?null:tboxOf(b), n=tb?{l:tb.x*L.w,t:tb.y*L.h,r:(1-tb.x-tb.w)*L.w,b:(1-tb.y-tb.h)*L.h}:picIns(b), mg=pic?{x:0,y:0}:{x:Math.max(14,Math.min(90,(n.l+n.r)/2-(i0.l+i0.r)/2)),y:Math.max(10,Math.min(60,Math.min(n.t-i0.t,n.b-6)))}; let cw=Math.max(60,L.w-n.l-n.r), ch=Math.max(40,L.h-n.t-n.b);
+    const old=pboxOf(b), a0={x:n.l/L.w,y:n.t/L.h,w:cw/L.w,h:ch/L.h}, up=was==="l"||was==="r", cx=L.x+L.w/2, cy=L.y+L.h/2; let l;
+    if(!side&&W0&&W0.w>0){ b.mediaSrc=plateWhole(b.mediaSrc); b.mediaFit=W0.fit||"stretch"; b.edgeK=W0.k||1; b.padX=W0.padX; b.padY=W0.padY; delete b.tbox; delete b.textX; delete b.textY; if(W0.textX) b.textX=W0.textX; if(W0.textY) b.textY=W0.textY; if(W0.tbox) b.tbox=clone(W0.tbox); if(W0.va) b.valign=W0.va; l={x:W0.x,y:W0.y,w:W0.w,h:W0.h}; delete b.side; delete b.sideWas; }
+    else { if(!was) b.sideWas={x:L.x,y:L.y,w:L.w,h:L.h,fit:b.mediaFit||"",k:+b.edgeK||1,padX:+b.padX||0,padY:+b.padY||0,textX:+b.textX||0,textY:+b.textY||0,cw,ch,va:b.valign||"",...(b.tbox?{tbox:clone(b.tbox)}:null)};
+      if(up&&W0&&W0.cw){ cw=W0.cw; ch=W0.ch; } b.mediaSrc=await plateArt(b.mediaSrc,side); b.mediaType="image"; b.mediaFit="edges"; b.edgeK=Math.round(k*100)/100; if(side) b.side=side; else { delete b.side; delete b.sideWas; } const i=rim(await plateRim(b.mediaSrc)), a=pic&&ratio||cw/ch;
+      if(side==="l"||side==="r"){ if(pic){ cw=600; ch=cw/a; if(ch<240){ ch=240; } if(ch>760){ ch=760; cw=Math.max(240,ch*a); } } else { cw=430; ch=520; } }
+      const span=side==="t"?[cx-cw/2,cx+cw/2]:[cy-ch/2,cy+ch/2], fr=side==="free"?0:side?frameIn(side,span[0],span[1]):44; if(side==="t") i.t=Math.max(i.t,fr); else if(side==="l") i.l=Math.max(i.l,fr); else if(side==="r") i.r=Math.max(i.r,fr); else if(!side) i.b=Math.max(i.b,fr);
+      const q={l:i.l+mg.x,r:i.r+mg.x,t:i.t+mg.y,b:i.b+mg.y}, w=Math.min(1800,Math.round(cw+q.l+q.r)), h=Math.min(980,Math.round(ch+q.t+q.b)), at=(c,s,n)=>Math.round(Math.max(Math.min(70,(n-s)/2),Math.min(n-s-Math.min(70,(n-s)/2),c-s/2))); delete b.tbox; picPads(b,q); if(!pic) b.valign="center";
+      l={w,h,x:side==="l"?0:side==="r"?1920-w:at(cx,w,1920),y:side==="t"?0:!side?1080-h:side==="free"?at(cy,h,1080):at(was==="l"||was==="r"?cy:540,h,1080)}; }
+    // the picture keeps the place it was given inside the border
+    if(old){ const t=picIns(b), A={x:t.l/l.w,y:t.t/l.h,w:1-(t.l+t.r)/l.w,h:1-(t.t+t.b)/l.h}, q=pboxOf({pbox:{x:A.x+(old.x-a0.x)/a0.w*A.w,y:A.y+(old.y-a0.y)/a0.h*A.h,w:old.w/a0.w*A.w,h:old.h/a0.h*A.h}}); if(q) b.pbox=q; else delete b.pbox; }
+    return {box:b,layout:l}; }
+  let sideBusy=false;
+  async function setSide(d0,side){ const d=realOf(d0), was=sideOf(d); if(sideBusy||was===side) return; sideBusy=true; try{ histBreak(); const B=boxOfEl(d), L=layoutOf(d), wn=_editOwn.has(d.id)?null:wornEntry(d), pic=isPicLt(d), ratio=pic&&(side==="l"||side==="r")?await picLiveRatio():0, st=styleOfEl(d), N=await sideMake(B,L,side,pic,ratio), E=preview.elements, f=frameUp();
+      if(side==="free"){ if(wn&&N.box.sideWas) Object.assign(N.box.sideWas,{name:wn.entry.name||"",from:wn.entry.from||"",dt:wn.entry.dt||"",fmt:wn.entry.fmt||""}); if(wn) E.forEach(g=>{ if(g&&Array.isArray(g.attach)&&g.attach.some(a=>a&&a.to===d.id)) g.attach=g.attach.filter(a=>a&&a.to!==d.id); }); d.box=N.box; d.layout=N.layout; if(st) d.style=clone(st);
+        // in front of the frame, where it can go over the frame's border
+        if(f){ d.layer=Math.max(+d.layer||0,+f.layer||0); const i=E.indexOf(d); if(i<E.indexOf(f)){ E.splice(i,1); E.splice(E.indexOf(f)+1,0,d); } } }
+      else if(was==="free"){ const S=B.sideWas||{}; d.box=N.box; d.layout=N.layout; const pr=f&&pairFor(f);
+        // it wears the frame's plate again: the same one, or that of the frame that is up now
+        if(f&&S.from){ let ne={to:d.id,name:S.name||"",from:S.from,look:{layout:clone(N.layout),box:clone(N.box),style:clone(d.style),ttype:d.type}}; if(S.dt) ne.dt=S.dt; if(S.fmt) ne.fmt=S.fmt; if(pr&&/^auto:/.test(S.from)&&pr.v!==S.from) try{ ne=await attachEntryBest(d.id,d.type,pr.v); }catch(e){} f.attach=cleanAttach(f.attach).filter(a=>a.to!==d.id).concat([ne]); }
+        if(f){ d.layer=0; const i=E.indexOf(d), j=E.indexOf(f); if(i>j){ E.splice(i,1); const s=E.findIndex(e=>e&&e!==d&&e.type==="scripture"); E.splice(s>=0&&s<j?s+1:E.indexOf(f),0,d); } } }
+      else if(wn){ wn.entry.look.box=N.box; wn.entry.look.layout=N.layout; } else { d.box=N.box; d.layout=N.layout; }
+      selectedId=d.id; applyPreview(); renderPanels(); updateTakeState(); takeNote(side==="free"?"The plate is off the frame: drag it anywhere, pull a corner for its size (Shift: any shape). Then Take":side?"The plate sits on "+SIDES.find(s=>s[0]===side)[1].replace(/^The/,"the")+". It slides along it when you drag it. Then Take":"The plate is back on the frame\u2019s bottom. Then Take");
+    }catch(e){ tell("That didn\u2019t work.\n\n"+String((e&&e.message)||e)); } finally{ sideBusy=false; } }
+  // a small picture in a corner
+  function pipAt(d0,c){ const d=realOf(d0), L=layoutOf(d), b=boxOfEl(d), n=picIns(b), a=isPicLt(d)?Math.max(.4,Math.min(6,(L.w-n.l-n.r)/Math.max(1,L.h-n.t-n.b))):0, w=c==="big"?1200:620, iw=w-n.l-n.r; let W=a?w:Math.min(L.w,w), H=a?Math.round(iw/a+n.t+n.b):L.h; if(H>880){ W=Math.round((880-n.t-n.b)*a+n.l+n.r); H=880; } const g=96; L.w=Math.round(W); L.h=Math.round(H); L.x=/l$/.test(c)?g:/r$/.test(c)?1920-g-L.w:Math.round((1920-L.w)/2); L.y=/^t/.test(c)?g:/^b[lr]/.test(c)?1080-g-L.h:Math.round((1080-L.h)/2); applyPreview(); renderPanels(); }
+  const PIPS=[["tl","Small, top left"],["tr","Small, top right"],["bl","Small, bottom left"],["br","Small, bottom right"],["big","Large, in the middle"]];
+  const sideMenu=(d)=>{ const c=sideOf(d); return SIDES.map(([v,t])=>({label:t,check:c===v,run:()=>setSide(d,v)})).concat(c==="free"?["-",{heading:"Size and place"},...PIPS.map(([v,t])=>({label:t,run:()=>pipAt(d,v)}))]:[]); };
+  function sideSelect(d){ const c=sideOf(d), s=el("select",{class:"lsel aside",title:"Where this plate sits: on the frame\u2019s bottom, top or a side, or off the frame, where it can be any size anywhere on the screen"}); SIDES.forEach(([v,t])=>optAdder(s,v,t)); s.value=c; s.onclick=(e)=>e.stopPropagation(); s.onchange=()=>{ const v=s.value; s.disabled=true; setSide(d,v).then(()=>{ if(s.isConnected){ s.disabled=false; s.value=sideOf(d); } }); }; return s; }
+  function textBoxRow(d,b,onCh){ if(isPicLt(d)) return null;
     if(TBOX_SKIP.indexOf(d.type)>=0) return null;
     const t=tboxOf(b), pct=(v)=>Math.round(v*1000)/10, on=!!(pvStage.tbSel&&pvStage.tbSel()===d.id);
     const edit=el("button",{class:"areset tb-edit",type:"button",text:on?"Done":"Edit on Preview","aria-pressed":on?"true":"false",
@@ -14858,7 +14956,8 @@ if(!isOutput){
     }
     const e=preview.elements.find(x=>x&&x.id===to), pic=isPicLt(e);
     return resolveLook(v,type,was,dt,fmt).then(async r=>{
-      const o={to,name:r.name,from:v,look:pic?await picLook(r.part,e):r.part};
+      const o={to,name:r.name,from:v,look:pic?await picLook(r.part,e):r.part}, sd=e?sideOf(e):"";
+      if(/^[tlr]$/.test(sd)&&o.look.box.mediaSrc&&!o.look.box.side) try{ const M=await sideMake(o.look.box,o.look.layout,sd,pic,0); o.look.box=M.box; o.look.layout=clone(layoutOf(e)); }catch(x){}
       if(dt&&dt!==type&&!/^el:/.test(v)) o.dt=dt;
       if(fmt) o.fmt=fmt;
       return o;
@@ -14950,6 +15049,7 @@ if(!isOutput){
       const row=el("div",{class:"attrow"+(linked&&t?" lnk"+(t.id===selectedId?" sel":""):"")},[head,
         shows?el("div",{class:"aline a2"},[el("span",{class:"aw",text:"shows on"}),shows]):null,
         el("div",{class:"aline a2"},[el("span",{class:"aw",text:"wears"}),lsel]),
+        linked&&t&&sidable(t)?el("div",{class:"aline a2"},[el("span",{class:"aw",text:"sits on"}),sideSelect(t)]):null,
         el("div",{class:"afoot"},foot),box]);
       if(linked&&t){
         row.setAttribute("data-link-el",t.id);
@@ -15188,7 +15288,7 @@ if(!isOutput){
       paintChip(chip,d);              // again, now that the chip is in its card: the card's tally edge
       row.append(el("div",{class:"lopts"},[
         fieldOf("Shows on",bind,"When this layer goes on air: a ProPresenter slide label or group, any slide, always, or never."),
-        isGraphicLayer(d)?fieldOf("Graphic",graphicSelect(d)):!shLayerEdit&&isPicLt(d)?fieldOf("Graphic",picSelect(d)):fieldOf("Look",lookSelect(d))]));
+        isGraphicLayer(d)?fieldOf("Graphic",graphicSelect(d)):!shLayerEdit&&isPicLt(d)?fieldOf("Graphic",picSelect(d)):fieldOf("Look",lookSelect(d)),sidable(d)&&(sideOf(d)||preview.elements.some(isFrameLayer))?fieldOf("Sits on",sideSelect(d)):null]));
       if(!shLayerEdit&&isPicLt(d)) row.append(el("div",{class:"lopts"},[fieldOf("Look",lookSelect(d))]));
       const w=wearsLine(d); if(w) row.append(w);
       if(isMotionLayer(d)) row.append(motionBar(d));
@@ -15866,9 +15966,11 @@ if(!isOutput){
       {id:"pic-edit",label:"Edit\u2026",title:"Brightness, contrast, color, filters, blur, turn and flip, of the picture or video that is in it",run:()=>picEdit(d)},
       {id:"pic-crop",label:"Crop\u2026",title:"Cut off its edges, by dragging",run:()=>picEdit(d,"crop")},
       {id:"pic-fit",label:"Fit its shape to the picture",title:"Makes the template the shape of what is in it",run:()=>picFit(d)},
+      {id:"pic-move",label:"Move or resize it in the plate",title:"Drag the picture on Preview, or pull its corners. The plate and its border stay where they are. Esc: done",check:!!(pvStage.tbSel&&pvStage.tbSel()===d.id),run:()=>{ const c=pvStage.tbSel&&pvStage.tbSel()===d.id; pvStage.selectTb(c?null:d.id); try{ pvMon.focus({preventScroll:true}); }catch(e){} }},
+      pboxOf(b)?{id:"pic-back",label:"Put it back in the plate",title:"The picture fills the space inside the border again",run:()=>setTextBox(d,null)}:null,
       {heading:"Picture size"},...radio([["","All of it"],["cover","Fill the space"]],d.source.picFit==="cover"?"cover":"",(v)=>{ if(v) d.source.picFit=v; else delete d.source.picFit; }),
       ...(barePic(d)?[]:[{heading:"The plate's border"},...radio([["","Over the picture"],["under","Under the picture"]],d.source.picTop===true?"under":"",(v)=>{ if(v) d.source.picTop=true; else delete d.source.picTop; })])
-    ]:b.mediaSrc?[
+    ].filter(Boolean):b.mediaSrc?[
       {id:"pic-edit",label:"Edit\u2026",title:"Brightness, contrast, color, filters, blur, turn and flip",run:()=>picEdit(d)},
       /^(tile|edges)$/.test(b.mediaFit||"")?null:{id:"pic-crop",label:"Crop\u2026",title:"Cut off its edges, by dragging",run:()=>picEdit(d,"crop")},
       !shLayerEdit&&platable(d)?{id:"pic-plate",label:"Turn this layer into a template",title:"Then each slide you click, here or in ProPresenter, puts its own picture or video in it",sub:tplMenu(d)}:null,
@@ -15893,6 +15995,7 @@ if(!isOutput){
       text?{id:"text",label:"Text",sub:text}:null,
       ...parts,
       media?{id:"media",label:"Picture",sub:media}:null,
+      sidable(d)?{id:"side",label:"Where the plate sits",title:"On the frame\u2019s bottom, top or a side, or off the frame: anywhere, any size",sub:sideMenu(d)}:null,
       {id:"edit",label:"Edit",sub:[
         {label:"Content",run:()=>editTab(d,"content")},{label:"Style",run:()=>editTab(d,"style")},
         {label:"Layout",run:()=>editTab(d,"layout")},{label:"Motion",run:()=>editTab(d,"motion")},
@@ -16252,7 +16355,7 @@ if(!isOutput){
     if(w){ const fit=el("button",{class:"btn sm",id:"picPlateFit",type:"button",text:"Fit its shape to the picture",title:"Makes the template the shape of the picture or video that is in it, with nothing left over above and below. Its foot stays where it is",onclick:()=>picFit(d)});
       const ed=el("button",{class:"btn sm",id:"picEditBtn",type:"button",text:"Edit the picture\u2026",title:"Brightness, contrast, color, filters and crop of what is in it",onclick:()=>picEdit(d)});
       box.append(rowSelect("Picture size",s.picFit==="cover"?"cover":"",[["","All of it"],["cover","Fill the space"]],(v)=>{ if(v) s.picFit=v; else delete s.picFit; onCh(); }),
-        ...barePic(d)?[]:[rowSelect("The plate's border",s.picTop===true?"under":"",[["","Over the picture"],["under","Under the picture"]],(v)=>{ if(v) s.picTop=true; else delete s.picTop; onCh(); })],el("div",{class:"row"},[ed,fit]),
+        ...barePic(d)?[]:[rowSelect("The plate's border",s.picTop===true?"under":"",[["","Over the picture"],["under","Under the picture"]],(v)=>{ if(v) s.picTop=true; else delete s.picTop; onCh(); })],picBoxRow(d),el("div",{class:"row"},[ed,fit]),
       el("p",{class:"hint",text:one?"Drag this layer's corners on Preview for its size.":"A slide that is a picture, a PDF page, a video or a live input shows in here when it goes live, from Shows or from ProPresenter. Drag this layer's corners on Preview for its size."})); }
     return [box]; }
   function split(a,b){ return el("div",{class:"row split"},[a,b]); }

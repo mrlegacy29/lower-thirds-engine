@@ -151,6 +151,20 @@ let pass = 0, fail = 0; const ok = (n, c) => { console.log((c ? 'PASS' : '**FAIL
        M('Z:whatever', {label:'x'}) === true);
   }
 
+  // ---- a click between two questions: the slide's number is new, its words are still the last slide's ----
+  if (typeof W.createPP === 'function') {
+    const was = W.fetch, deck = { presentation: { id: { uuid: 'deck-1', name: 'Service' }, presentation_path: '/x/Libraries/Service.pro', groups: [{ name: 'Verses', slides: [{ label: 'Verse' }] }, { name: 'Images/Videos', slides: [{ label: '01_Film' }, { label: '02_Film' }] }] } };
+    const words = ['John 3:16 For God so loved the world', '', '']; let at = 0, jump = -1, seen = [];
+    W.fetch = (u) => { const t = decodeURIComponent(String(u)); let j = {};
+      if (/status\/layers/.test(t)) j = { slide: true, media: true }; else if (/status\/slide/.test(t)) { j = { current: { text: words[at] } }; if (jump >= 0) { at = jump; jump = -1; } }   // the click comes right after the words were read
+      else if (/presentation\/active/.test(t)) j = deck; else if (/slide_index/.test(t)) j = { presentation_index: { index: at, presentation_id: { uuid: 'deck-1' } } };
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(j), text: () => Promise.resolve(JSON.stringify(j)) }); };
+    const p = W.createPP({ onUpdate: (text, active, all, s) => seen.push({ text, i: s && s.pic ? s.pic.i : -1, words: s && s.pic ? s.pic.text : '' }) }); p.connect('127.0.0.1', 50001, 30); await sleep(250);
+    ok('Mixed reading: the verse is up first', seen.length > 0 && seen[seen.length - 1].i === 0 && /John 3:16/.test(seen[seen.length - 1].text));
+    seen = []; jump = 1; await sleep(400); ok('Mixed reading: a film slide never gets the words of the verse before it', seen.length > 0 && !seen.some(x => x.i === 1 && x.words)); ok('Mixed reading: ...and it arrives a moment later, as a film slide', seen.length > 0 && seen[seen.length - 1].i === 1 && seen[seen.length - 1].words === '');
+    seen = []; at = 0; await sleep(250); words[1] = words[0]; seen = []; at = 1; await sleep(300); ok('Mixed reading: a slide that really has the same words still comes', seen.length > 0 && seen[seen.length - 1].i === 1 && /John 3:16/.test(seen[seen.length - 1].words)); p.stop(); W.fetch = was;
+  } else ok('createPP can be reached', false);
+
   console.log('PP-RESILIENCE RESULT  pass=' + pass + '  fail=' + fail + '  ERRORS=' + (errors.length ? JSON.stringify(errors.slice(0, 6)) : 'NONE'));
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('**FAIL** THREW: ' + e.message); console.log('PP-RESILIENCE RESULT  pass=' + pass + '  fail=' + (fail + 1) + '  ERRORS=THREW'); process.exit(1); });

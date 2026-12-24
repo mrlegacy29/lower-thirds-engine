@@ -666,6 +666,13 @@ very first setup, on Windows. They are done. Don't follow them.
     through gaps in a thin line, its soft edge and the border's shadow with it) and the picture is masked with that, cut up like `edgePut` does it (`edgeGeo`). `picRim` in the renderer; the
     picture runs under the border (`picFit`), `picShape` keeps one that filled its place filling it. No panel or no real border: null, a box as before. `source.picTop` puts it on top.
     A template turned from a layer goes below the frame, like one made on the frame's card, and reaches the frame's foot (`picFoot`, 1036).
+  - **Where a plate sits** (`box.side`: missing = the frame's bottom, `t`, `l`, `r`, `free`; 1.87.0): `setSide` / `sideMake`. The art for another side is made once in the console and
+    stored as the plate's `mediaSrc` (`plateArt`: the upper half and the same upside down, inside one SVG that holds the art it came from between `lt[` and `]lt`, so `plateWhole` gets it back);
+    the outputs just show a picture. `box.sideWas` holds the bottom place, paddings and link, to go back exactly. `free` takes the layer out of the frame's `attach` and puts it after the frame.
+  - **The picture's own place in its plate** (`box.pbox`, parts of the plate, may go past it): the text box's handles on Preview, for a template of pictures. The border's mask still cuts it.
+  - **Mixed readings of ProPresenter** (`mixed` in createPP): the words are asked before the slide's number, so a click in between paired the old words with the new slide. That reading is
+    skipped, the next one (200 ms) has both. Before 1.87.0 a film slide right after a verse could stay ProPresenter's still picture.
+  - **Hairlines between the pieces of a border** (`edgeSolid`, `.lt-under`): under a solid panel the same art lies once more, a little smaller cut, where the pieces meet.
 - **1.86.0: one app, 23 December** (their answer to "keep two pages, or one?": "make them one. and start doing it, get it done asap").
   - **Shows is the page, Builder its editor.** `#console-root.one` (`viewOne()`, localStorage `pplt.one.v1`, "two" = the tabs as they were, in Settings,
     General) changes only the header: the button that is on is hidden, the other is a tool named Builder, or "Back to Shows". `viewMode` and `setView` are

@@ -398,6 +398,12 @@ A verse brings up the scripture plate and the picture's plate leaves, and the ot
 - **Size:** drag it on Preview like any layer. **Fit its shape to the picture** makes it the shape of the picture that is in it.
 - **The border:** the plate's border lies over the picture's edges, along its own shape (snow, leaves, a gold line). Under **The plate's border** (also on the right-click menu) you can
   put the picture on top of it instead.
+- **Move or resize the picture behind the border:** click the template on Preview, then click the picture in it. Drag it, pull a corner, or use two fingers (the wheel) over
+  it. What goes past the border is hidden behind it. The template's page has the same as **Picture zoom**, **Left / right**, **Up / down** and **Border size**, and **Put it back**.
+- **Where the plate sits:** **Sits on**, on the layer's card (also on the right-click menu as **Where the plate sits**), puts any plate on **The frame's bottom**, **The frame's
+  top**, **The frame's left side** or **The frame's right side**. There it stays against that side and slides along it when you drag it. **Off the frame: anywhere, any size** gives it a
+  border all round and lets go of it: drag it anywhere, pull a corner (it keeps the picture's shape; hold Shift for any shape), or right-click it for a small picture in a corner.
+  Going back to **The frame's bottom** puts it exactly where it was. It works for the scripture and name plates too.
 - **Slides from Shows:** a template that goes by a ProPresenter group also takes every picture and video slide of Shows. Under **Slides from Shows** you can keep it
   to the group's own name.
 - **Edit and crop:** right-click it, **Picture → Edit…** or **Crop…**. Brightness, contrast, colors, ready-made looks and effects, and a frame you drag over the
