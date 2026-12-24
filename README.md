@@ -386,15 +386,20 @@ live slide hands control back to ProPresenter. Choose **Never comes down** under
 A lower third can hold a picture or a video instead of words, in the plate of your scripture lower third: pages of a book the
 pastor reads, a title film, photos.
 
-1. On the frame's card in Builder, press **+ Picture or video**, then **Whatever picture or video is live**. If you had already put the picture on as a layer, press
-   **Put it in a plate** on that layer instead: it keeps the ProPresenter group it goes by.
+1. On the frame's card in Builder, press **+ Picture or video**, then **Whatever picture or video is live**. If you had already put a picture on as a layer, press
+   **Turn this layer into a template** on that layer instead (or choose **Whatever slide is live** in its **Graphic** list). **Keep it where it is** leaves the
+   area you made as it is, **Put it in my scripture plate** makes it a lower third in the plate of your scriptures. It keeps the ProPresenter group it goes by.
 2. Under **Shows on**, choose the slides that bring it up, for example the group **Images/Videos**. Under **Which one**, leave
    **Whatever is live**: it shows the picture or video of the slide that is up, from ProPresenter or from Shows. **Always the same one…** keeps one.
 3. Press **TAKE TO AIR**.
 
 A verse brings up the scripture plate and the picture's plate leaves, and the other way round. **F2** takes the plate down and leaves the frame and the snow.
 
-- **Size:** drag it on Preview like any layer. **Fit the plate to the picture** makes the plate the shape of the picture that is in it.
+- **Size:** drag it on Preview like any layer. **Fit its shape to the picture** makes it the shape of the picture that is in it.
+- **The border:** the plate's border lies over the picture's edges, along its own shape (snow, leaves, a gold line). Under **The plate's border** (also on the right-click menu) you can
+  put the picture on top of it instead.
+- **Slides from Shows:** a template that goes by a ProPresenter group also takes every picture and video slide of Shows. Under **Slides from Shows** you can keep it
+  to the group's own name.
 - **Edit and crop:** right-click it, **Picture → Edit…** or **Crop…**. Brightness, contrast, colors, ready-made looks and effects, and a frame you drag over the
   part to keep. For a plate that shows whatever is live, choose **Every picture in it** or **Only this one**. Any picture or video layer has the same window.
 - **Where it looks for the file:** ProPresenter tells which slide is up, not which file is on it. So the app looks for a file with the slide's name, in the
@@ -1687,7 +1692,7 @@ Control-click or a two-finger click) for the edits you reach for most:
 - **Text**: bigger or smaller (every line of it), align, vertical position, all capitals,
   shrink to fit the graphic, outline, drop shadow, glow, **Words of Jesus in red** (a
   scripture layer) and **Center the text** (when the text has been moved inside the graphic).
-- **Picture** (a layer with an image or video): **Edit…**, **Crop…**, how it fills the box, **Put it in a plate**.
+- **Picture** (a layer with an image or video): **Edit…**, **Crop…**, how it fills the box, **Turn this layer into a template**.
 - **Edit**: opens the layer's settings on the Content, Style, Layout, Motion or All tab.
 - **Layers here**: when several layers sit under the pointer, pick the one underneath.
 - **Rename…**, **Copy look** / **Paste look** (Ctrl+Alt+C and Ctrl+Alt+V; on a Mac, Option+Command+C and V), **Duplicate**,

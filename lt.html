@@ -63,7 +63,7 @@
   .lt-media img,.lt-media video,.lt-media canvas{width:100%;height:100%;display:block}
   .lt-slp{position:absolute;inset:0;overflow:hidden;background:#000} .lt-sub{position:absolute;width:1920px;height:1080px;transform-origin:0 0}
   .lt-scrim{position:absolute;inset:0;z-index:1;pointer-events:none;display:none}
-  .lt-pic{position:absolute;z-index:2;overflow:hidden;pointer-events:none;border-radius:4px} .lt-nw{visibility:hidden!important} .lt-nw *{visibility:hidden!important}
+  .lt-picm{position:absolute;inset:0;z-index:2;pointer-events:none} .lt-pics{position:absolute;inset:0;background-size:100% 100%;opacity:0;transition:opacity .3s ease} .lt-pic{position:absolute;z-index:2;overflow:hidden;pointer-events:none;border-radius:4px} .lt-nw{visibility:hidden!important} .lt-nw *{visibility:hidden!important}
   .lt-edge{position:absolute;inset:0;border:0 solid transparent;pointer-events:none}
   .lt-outline{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible;display:block}
   .lt-hid *{visibility:hidden!important}
@@ -134,6 +134,7 @@
   /* Preview only: a live-fed layer whose slide isn't live, shown because it is the one being
      edited (its example words). It is off on Program and OBS; the dashes and the tag say so. */
   .lt-el.lt-ex{outline:3px dashed var(--pv);outline-offset:4px}
+  .lt-el.lt-ex.lt-exp::after{content:"Example picture \00b7  not on air: its slide isn't live"}
   .lt-el.lt-ex::after{content:"Example words \00b7  not on air: its slide isn't live";position:absolute;left:0;bottom:100%;margin-bottom:10px;
     padding:4px 12px;border-radius:6px;background:rgba(11,14,18,.86);color:#cfe3ff;font:600 22px/1.3 system-ui,sans-serif;white-space:nowrap;pointer-events:none;z-index:5}
   .lt-handle{position:absolute;width:26px;height:26px;border-radius:50%;
@@ -3088,7 +3089,7 @@ const OPT_SCR={refPos:"",quotes:false,trWrap:"",trPos:"",trSize:0,trOpacity:0,tr
 function sanitizeTemplate(base,type){
   const t=clone(base);
   if(t.box&&typeof t.box==="object") Object.assign(t.box,{textX:0,textY:0,sh:{n:0,in:0,hd:0,sf:0,pts:[],open:false,a:"",z:""},grad:{k:"",st:[],x:0,y:0},dash:"",behind:"",behindN:0,feather:0});
-  Object.assign(t,{rot:0,flip:"",grp:"",lock:false,clr:""}); if(t.box&&typeof t.box==="object") t.box.edgeK=1; if(t.source&&typeof t.source==="object") Object.assign(t.source,{pic:"",picFit:"",picSrc:"",picType:"",picName:""});
+  Object.assign(t,{rot:0,flip:"",grp:"",lock:false,clr:""}); if(t.box&&typeof t.box==="object") t.box.edgeK=1; if(t.source&&typeof t.source==="object") Object.assign(t.source,{pic:"",any:false,picTop:false,picFit:"",picSrc:"",picType:"",picName:""});
   const st=(t.style&&typeof t.style==="object")?t.style:null;
   if(st) Object.keys(st).forEach(k=>{ if(st[k]&&typeof st[k]==="object"&&!Array.isArray(st[k])) st[k]=Object.assign({fill:{k:"",g:{k:"",st:[],x:0,y:0},ang:0,src:"",type:""}},OPT_TEXT,st[k]); });
   if(type==="scripture"){ if(st) st.vnum=Object.assign({},OPT_TEXT,VNUM_DEF); t.scr=Object.assign({},OPT_SCR); }
@@ -6033,8 +6034,9 @@ function createPP(opts){
    the slides of that. */
 const PIC_BLANK={ref:"",body:"",translation:"",text:"",name:"",title:""};
 const picWay=(d)=>{ const s=d&&d.source; return s&&s.kind==="live"&&!s.picSrc&&/^(only|both)$/.test(s.pic||"")?s.pic:""; };
-const picFor=(d,sl)=>{ if(!picWay(d)||d.visible===false||(d.source.feed||"auto")==="pp"||!ppMatches(d.ppMatch,{group:sl.group||"",label:sl.label||""})) return false;
-  if(sl.inp) return sl.inp>0; return (!!sl.ob||(Array.isArray(sl.layers)&&sl.layers.length>0))&&(!!d.ppMatch||!String(sl.text||"").trim()); };
+const picAny=(sl)=>sl.inp?sl.inp>0:!String(sl.text||"").trim();      // what a template takes from Shows whatever its group (source.any): the group it is tied to is ProPresenter's
+const picFor=(d,sl)=>{ if(!picWay(d)||d.visible===false||(d.source.feed||"auto")==="pp") return false; const on=ppMatches(d.ppMatch,{group:sl.group||"",label:sl.label||""}); if(!on&&!(d.source.any===true&&picAny(sl))) return false;
+  if(sl.inp) return sl.inp>0; return (!!sl.ob||(Array.isArray(sl.layers)&&sl.layers.length>0))&&((on&&!!d.ppMatch)||!String(sl.text||"").trim()); };
 function picSlide(cfg,state){ const sl=state&&state.slide; return !!sl&&!!cfg&&Array.isArray(cfg.elements)&&cfg.elements.some(d=>d&&picFor(d,sl)); }
 // that slide, as the graphic needs it (picPut)
 function picOf(state,tx){ const sl=state.slide, own=Array.isArray(sl.layers)&&sl.layers.length>0, st=Object.assign({},state,{ann:null,props:null,msgs:null,bg:sl.ob?state.bg:null});
@@ -6042,10 +6044,52 @@ function picOf(state,tx){ const sl=state.slide, own=Array.isArray(sl.layers)&&sl
   const big=(d)=>d.type==="media"&&d.layout&&d.layout.w>=1900&&d.layout.h>=1060&&!d.rot; let one=String(sl.text||"").trim()?null:own?(sl.layers.length===1&&!st.bg?l.find(d=>/^sh:c:/.test(d.id)&&big(d)):null):l.find(d=>/^sh:bg:/.test(d.id));
   // as a background: the one before stays whole under it until it is there, so nothing of the graphic shows through
   if(one&&!/^sh:bg:/.test(one.id)){ const {_tx,_by,_bi,build,...e}=one, d=tx&&tx.type==="cut"?0:Math.max(150,+(tx&&tx.dur)||400); one=Object.assign(e,{id:"sh:bg:c"+shHash(e.box.mediaSrc),layer:-900,anim:animDefaults({in:"fade",out:"fade",durIn:d,durOut:d,easing:"ease"})},txMark(txUnder(tx),true)); }
-  if(one) l=[one]; return {layers:l,one:!!one,tx:tx||null,timers:state.timers||[],ln:state.ln,at:String(sl.id||""),step:state.ev==="build"}; }
+  if(one) l=[one]; return {layers:l,one:!!one,any:picAny(sl),tx:tx||null,timers:state.timers||[],ln:state.ln,at:String(sl.id||""),step:state.ev==="build"}; }
 /* PICTURES FROM PROPRESENTER. It says which slide is live, not what is on it. The relay finds the file by the slide's name (its
    own copy, a video moving as it should), and for a slide whose file isn't on this computer it brings ProPresenter's own picture
    of the slide, without the checkerboard drawn where that is empty. Remembered, and the slide after it is fetched ahead. */
+/* A PLATE'S BORDER LIES OVER THE PICTURE. The art of a plate is one picture, its panel and its border together, so the panel is
+   looked up in it: everything that has the panel's color (or that color in the border's shadow) from the middle out. The picture is cut
+   along that, at the size the plate has now, and the border's shadow falls on it. null: no panel was found, and the picture stays a box. */
+const RIMS=new Map(), RIMC=new Map();
+function rimOf(src){ let o=RIMS.get(src); if(o) return o; o={m:null,p:null}; RIMS.set(src,o); if(RIMS.size>24) RIMS.delete(RIMS.keys().next().value);
+  o.p=new Promise(done=>{ const i=new Image(); i.onerror=()=>done(null); i.onload=()=>{ try{ o.m=rimFind(i); }catch(e){} done(o.m); }; i.src=src; }); return o; }
+function rimFind(i){ const nw=i.naturalWidth, nh=i.naturalHeight; if(!nw||!nh) return null; const q=Math.min(1,1500/nw,800/nh), w=Math.round(nw*q), h=Math.round(nh*q), cv=()=>{ const c=document.createElement("canvas"); c.width=w; c.height=h; return c; }, c0=cv(), g=c0.getContext("2d",{willReadFrequently:true}); if(!g||w<40||h<24) return null;
+  g.drawImage(i,0,0,w,h); const p=g.getImageData(0,0,w,h).data, N=w*h, smp=[]; for(let y=Math.round(h*.38);y<h*.78;y+=Math.max(1,h>>6)) for(let x=Math.round(w*.2);x<w*.8;x+=Math.max(1,w>>7)){ const n=(y*w+x)*4; smp.push([x/w,y/h,p[n],p[n+1],p[n+2],p[n+3]]); }
+  const mid=[2,3,4,5].map(k=>smp.map(s=>s[k]).sort((a,b)=>a-b)[smp.length>>1]), ok=smp.filter(s=>Math.abs(s[2]-mid[0])+Math.abs(s[3]-mid[1])+Math.abs(s[4]-mid[2])+Math.abs(s[5]-mid[3])<110); if(ok.length<smp.length*.6) return null;
+  // the panel's color runs from top to bottom: a line through it, kept to what a color can be
+  const my=ok.reduce((a,s)=>a+s[1],0)/ok.length, vy=ok.reduce((a,s)=>a+(s[1]-my)*(s[1]-my),0)||1, fit=[2,3,4,5].map(k=>{ const m=ok.reduce((a,s)=>a+s[k],0)/ok.length, b=ok.reduce((a,s)=>a+(s[1]-my)*(s[k]-m),0)/vy; return [m,b]; });
+  const at=(y)=>fit.map(f=>Math.max(0,Math.min(255,f[0]+f[1]*(y/h-my)))), inn=new Uint8Array(N); for(let y=0;y<h;y++){ const P=at(y), PP=P[0]*P[0]+P[1]*P[1]+P[2]*P[2]; for(let x=0;x<w;x++){ const n=(y*w+x)*4, a=p[n+3]; if(Math.abs(a-P[3])>70){ continue; } if(a<20&&P[3]<20){ inn[y*w+x]=1; continue; }
+      const R=p[n], G=p[n+1], B=p[n+2]; if(Math.abs(R-P[0])+Math.abs(G-P[1])+Math.abs(B-P[2])<58){ inn[y*w+x]=1; continue; } if(PP<2400) continue; const t=(R*P[0]+G*P[1]+B*P[2])/PP; if(t>.22&&t<1.12&&Math.abs(R-t*P[0])+Math.abs(G-t*P[1])+Math.abs(B-t*P[2])<46) inn[y*w+x]=1; } }
+  const flood=(seeds,want)=>{ const m=new Uint8Array(N), st=seeds.filter(n=>inn[n]===want&&!m[n]&&(m[n]=1)); while(st.length){ const n=st.pop(), x=n%w; if(x>0&&!m[n-1]&&inn[n-1]===want){ m[n-1]=1; st.push(n-1); } if(x<w-1&&!m[n+1]&&inn[n+1]===want){ m[n+1]=1; st.push(n+1); } if(n>=w&&!m[n-w]&&inn[n-w]===want){ m[n-w]=1; st.push(n-w); } if(n<N-w&&!m[n+w]&&inn[n+w]===want){ m[n+w]=1; st.push(n+w); } } return m; };
+  const from=[]; for(let k=0;k<41;k++) from.push(Math.round(h*.58)*w+Math.round(w*(.3+k*.01))); 
+  // not through a gap in a thin gold line: only what is at least seven dots wide counts, and then back out to its edge
+  const near=(m,want)=>{ const o=new Uint8Array(N); for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const n=y*w+x; o[n]=m[n]===want||(x>0&&m[n-1]===want)||(x<w-1&&m[n+1]===want)||(y>0&&m[n-w]===want)||(y<h-1&&m[n+w]===want)?1:0; } return o; };
+  const all=inn.slice(); let gone=near(inn,0); gone=near(gone,1); gone=near(gone,1); for(let n=0;n<N;n++) inn[n]=gone[n]?0:1; let A=flood(from,1); for(let k=0;k<5;k++){ A=near(A,1); for(let n=0;n<N;n++) if(!all[n]) A[n]=0; }
+  let n1=0; for(let n=0;n<N;n++) if(A[n]) n1++; if(n1<N*.2) return null;
+  // a border has an edge; a backdrop that only grows darker has none, and then the picture stays a box
+  { const D=[]; for(let y=8;y<h-8;y++){ for(let x=8;x<w-8;x++){ const n=y*w+x; if(!A[n]) continue; const d=!A[n-1]?-1:!A[n+1]?1:!A[n-w]?-w:!A[n+w]?w:0; if(!d) continue; let m=0; for(let k=1;k<8;k++){ const z=(n+d*k)*4, o=n*4; m=Math.max(m,Math.abs(p[z]-p[o])+Math.abs(p[z+1]-p[o+1])+Math.abs(p[z+2]-p[o+2])+Math.abs(p[z+3]-p[o+3])); } D.push(m); } } D.sort((a,b)=>a-b); if(D.length<12||D[D.length>>1]<([0,w-1,(h-1)*w,N-1].every(n=>p[n*4+3]>200)?140:70)) return null; }
+  // what lies wholly inside it (a star, a fleck of its pattern) belongs to it; what comes in from outside is border
+  for(let n=0;n<N;n++) inn[n]=A[n]; const rim=[]; for(let x=0;x<w;x++) rim.push(x,(h-1)*w+x); for(let y=0;y<h;y++) rim.push(y*w,y*w+w-1); const O=flood(rim,0);
+  // the soft edge between the two still has some of the panel's color: up to four dots of it go with the panel, as long as it grows further from it (a leaf or a line that starts there stays whole)
+  for(let k=0;k<4;k++){ const add=[]; for(let y=2;y<h-2;y++){ const P=at(y), far=(n)=>Math.abs(p[n*4]-P[0])+Math.abs(p[n*4+1]-P[1])+Math.abs(p[n*4+2]-P[2])+Math.abs(p[n*4+3]-P[3]); for(let x=2;x<w-2;x++){ const n=y*w+x; if(!O[n]) continue; const d=!O[n-1]?1:!O[n+1]?-1:!O[n-w]?w:!O[n+w]?-w:0; if(!d) continue; const f=far(n); if(f<330&&far(n+d)>f*1.12+8) add.push(n); } } add.forEach(n=>{ O[n]=0; }); }
+  const a=cv(), b=cv(), ga=a.getContext("2d"), gb=b.getContext("2d"), da=ga.createImageData(w,h), db=gb.createImageData(w,h); for(let n=0;n<N;n++){ da.data[n*4+3]=O[n]?0:255; db.data[n*4+3]=O[n]?p[n*4+3]:0; } ga.putImageData(da,0,0); gb.putImageData(db,0,0);
+  const e=cv(), ge=e.getContext("2d"); if("filter" in ge) ge.filter="blur(.6px)"; ge.drawImage(a,0,0); return {w:nw,h:nh,q,inn:e,rim:b}; }
+// how a plate's art is cut up to keep its border (edgePut), in dots of the plate
+const edgeGeo=(b,nw,nh,W,H)=>{ const sy=Math.round(nh*.42), sx=Math.round(Math.min(nw*.3,nh*.75)), k=Math.max(.05,Math.min(b.edgeK>0?+b.edgeK:1,H/(2*sy+4),W/(2*sx+4))); return {sy,sx,k,a:Math.round(sx*k*.29),z:Math.round(sx*k*.32)}; };
+// that inside at the plate's size: {mask, shade: pictures; l,t,r,b: how far in it begins on each side}
+function rimAt(src,m,b,W,H){ const fit=b.mediaFit==="edges"?"e"+(+b.edgeK||1):"s", key=src.length+"|"+shHash(src)+"|"+fit+"|"+W+"x"+H; let o=RIMC.get(key); if(o) return o; const q=Math.min(1,1000/W), cw=Math.max(8,Math.round(W*q)), ch=Math.max(8,Math.round(H*q));
+  const draw=(art)=>{ const c=document.createElement("canvas"); c.width=cw; c.height=ch; const g=c.getContext("2d"); if(fit==="s"){ g.drawImage(art,0,0,cw,ch); return c; } const G=edgeGeo(b,m.w,m.h,W,H), {sx,sy,k}=G, nw=m.w, nh=m.h, X=sx*k, Y=sy*k, iw=W-2*X, ih=H-2*Y, mw=nw-2*sx, mh=nh-2*sy;
+    const put=(g,x,y,w,h,X1,Y1,W1,H1)=>g.drawImage(art,x*m.q,y*m.q,w*m.q,h*m.q,X1*q,Y1*q,W1*q,H1*q), nx=Math.max(1,Math.round(iw/(mw*k))), ny=Math.max(1,Math.round(ih/(mh*k)));
+    put(g,0,0,sx,sy,0,0,X,Y); put(g,nw-sx,0,sx,sy,W-X,0,X,Y); put(g,0,nh-sy,sx,sy,0,H-Y,X,Y); put(g,nw-sx,nh-sy,sx,sy,W-X,H-Y,X,Y); put(g,0,sy,sx,mh,0,Y,X,ih); put(g,nw-sx,sy,sx,mh,W-X,Y,X,ih);
+    for(let i=0;i<nx;i++){ const x=X+i*iw/nx, w=iw/nx; put(g,sx,0,mw,sy,x,0,w,Y); put(g,sx,sy,mw,mh,x,Y,w,ih); put(g,sx,nh-sy,mw,sy,x,H-Y,w,Y); }
+    // the sides, repeated, as far in as edgePut shows them
+    if(ny>1){ g.clearRect(0,Y*q,G.a*q,ih*q); g.clearRect((W-G.a)*q,Y*q,G.a*q,ih*q); for(let i=0;i<ny;i++){ const y=Y+i*ih/ny, h=ih/ny, w=G.a/k; put(g,0,sy,w,mh,0,y,G.a,h); put(g,nw-w,sy,w,mh,W-G.a,y,G.a,h); } }
+    return c; };
+  const a=draw(m.inn), px=a.getContext("2d").getImageData(0,0,cw,ch).data, row=new Uint32Array(ch), col=new Uint32Array(cw); for(let y=0,n=3;y<ch;y++) for(let x=0;x<cw;x++,n+=4) if(px[n]>128){ row[y]++; col[x]++; }
+  const first=(l,len)=>{ let i=0; while(i<l.length&&l[i]<len) i++; return i; }, dy=Math.max(3,cw*.02), dx=Math.max(3,ch*.04); o={l:first(col,dx)/q,r:first([...col].reverse(),dx)/q,t:first(row,dy)/q,b:first([...row].reverse(),dy)/q,mask:"url("+a.toDataURL()+")",shade:""};
+  try{ const c=document.createElement("canvas"), g=c.getContext("2d"); c.width=cw; c.height=ch; if("filter" in g){ g.filter="blur("+Math.max(1,5*q)+"px)"; g.globalAlpha=.8; g.drawImage(draw(m.rim),0,3*q); o.shade="url("+c.toDataURL()+")"; } }catch(e){}
+  RIMC.set(key,o); if(RIMC.size>16) RIMC.delete(RIMC.keys().next().value); return o; }
 const ppPicKey=(i)=>i.uid+"#"+i.i+"|"+i.label, ppPicWas=new Map();
 const ppPicFor=(d,i)=>!!i&&!!picWay(d)&&d.visible!==false&&(d.source.feed||"auto")!=="shows"&&ppMatches(d.ppMatch,i)&&(!i.text||(!!d.ppMatch&&d.source.pic==="only"));
 function ppPicGet(i){ const k=ppPicKey(i), was=ppPicWas.get(k); if(was&&(!was.done||was.m||Date.now()-was.t<4000)) return was;
@@ -6252,6 +6296,7 @@ function makeElRenderer(){
       mediaEl.style.transform=`scale(${b.mediaZoom||1})`; mediaEl.style.transformOrigin=`${fx}% ${fy}%`; }
     if(b.mx||mediaEl._put||mediaEl.style.filter||media.style.filter||mxOver||mxBack||mxMove) mxLook(b); if(mxB&&!mxTimed(b.mx)) mxDrop();
     if(fit==="edges"&&mediaKind==="image"&&!pic) edgePut(b); else edgeOff();
+    if(mediaKind==="image"&&def&&def.source&&def.source.pic&&def.source.kind==="live") rimOf(src);      // (ready before the first picture goes up)
     // a clip that faded out or was cut off at its end stays gone until it plays again
     if(endMode!=="fadeout"&&endMode!=="cut") media.style.opacity=(b.mediaOpacity==null?1:b.mediaOpacity);
     media.style.borderRadius=(b.style==="bar"?0:b.radius)+"px";
@@ -6313,7 +6358,7 @@ function makeElRenderer(){
     if(!edgeOn){ edgeOn=[el("div",{class:"lt-edge"}),el("div",{class:"lt-edge"})]; media.append(...edgeOn); } m.style.visibility="hidden";
     // very small (the console's Program picture), the browser puts repeated side pieces beside their place: there they are one stretched piece
     const zr=media.offsetWidth?media.getBoundingClientRect().width/media.offsetWidth:0, tiny=zr>0&&zr<.3;
-    const sy=Math.round(nh*.42), sx=Math.round(Math.min(nw*.3,nh*.75)), k=Math.max(.05,Math.min(b.edgeK>0?+b.edgeK:1,H/(2*sy+4),W/(2*sx+4))), u='url("'+String(m.currentSrc||m.src).replace(/["\\]/g,c=>"\\"+c).replace(/[\n\r]/g,"")+'")', w=sy*k+"px "+sx*k+"px", a=Math.round(sx*k*.29), z=Math.round(sx*k*.32), mk="linear-gradient(to right,#000 "+a+"px,transparent "+z+"px,transparent calc(100% - "+z+"px),#000 calc(100% - "+a+"px))";
+    const {sy,sx,k,a,z}=edgeGeo(b,nw,nh,W,H), u='url("'+String(m.currentSrc||m.src).replace(/["\\]/g,c=>"\\"+c).replace(/[\n\r]/g,"")+'")', w=sy*k+"px "+sx*k+"px", mk="linear-gradient(to right,#000 "+a+"px,transparent "+z+"px,transparent calc(100% - "+z+"px),#000 calc(100% - "+a+"px))";
     [[sy+" "+sx+" fill","round stretch",""],[sy+" "+sx,tiny?"stretch":"stretch round",mk]].forEach((x,i)=>Object.assign(edgeOn[i].style,{borderImageSource:u,borderImageSlice:x[0],borderImageWidth:w,borderImageRepeat:x[1],maskImage:x[2],webkitMaskImage:x[2]})); }
   function startSync(){ if(!playT&&mediaKind==="video"){ playMs=def&&def._play&&def._play.tight?200:1000; playT=setInterval(syncPlay,playMs); } }
   // two halves of one picture (a joined screen) must not be a frame apart: a little faster or slower until it is where it should be
@@ -6380,18 +6425,31 @@ function makeElRenderer(){
      graphic, in the area the words would have. P: {layers, one: it is a single picture, which then has all of that
      area, tx, ...} (picOf). It comes and goes with the graphic; from one picture to the next is the slide's transition. */
   let pic=null, picT=0;
-  function picEnd(){ clearTimeout(picT); picT=0; if(!pic) return; const p=pic; pic=null; p.st.end(); p.bx.remove(); }
+  function picEnd(){ clearTimeout(picT); picT=0; if(!pic) return; const p=pic; pic=null; clearTimeout(p.rt); p.st.end(); p.mw.remove(); }
   function picFit(b){
-    if(!pic) return; const a=wordsArea(b); if(!a) return; const aw=Math.max(2,a.t.w*a.W), ah=Math.max(2,a.t.h*a.H), k=Math.min(aw/1920,ah/1080);
-    Object.assign(pic.bx.style,{left:a.t.x*a.W+"px",top:a.t.y*a.H+"px",width:aw+"px",height:ah+"px"});
+    if(!pic) return; b=b||def&&def.box||{}; const a=wordsArea(b); if(!a) return; let ax=a.t.x*a.W, ay=a.t.y*a.H, aw=Math.max(2,a.t.w*a.W), ah=Math.max(2,a.t.h*a.H); const R=picRim(b,a.W,a.H), one=!!(pic.P&&pic.P.one), A0=aw/ah;
+    // under the border: out to where the panel begins, on each side where it comes near it
+    if(R&&one){ const far=46*Math.max(.6,Math.min(1.6,R.k)), l=ax>R.l&&ax-R.l<far?ax-R.l:0, t=ay>R.t&&ay-R.t<far?ay-R.t:0, er=a.W-ax-aw, eb=a.H-ay-ah, r=er>R.r&&er-R.r<far?er-R.r:0, u=eb>R.b&&eb-R.b<far?eb-R.b:0; ax-=l; ay-=t; aw+=l+r; ah+=t+u; }
+    { const m=R?R.mask:"none"; if(pic.mk!==m){ pic.mk=m; Object.assign(pic.mw.style,{maskImage:m,webkitMaskImage:m,maskSize:"100% 100%",webkitMaskSize:"100% 100%",maskRepeat:"no-repeat",webkitMaskRepeat:"no-repeat"}); pic.sh.style.backgroundImage=R&&R.shade||"none"; pic.bx.style.borderRadius=R?"0px":""; } pic.sh.style.clipPath=R?"inset("+Math.max(0,ay)+"px "+Math.max(0,a.W-ax-aw)+"px "+Math.max(0,a.H-ay-ah)+"px "+Math.max(0,ax)+"px)":"none"; }
+    const k=Math.min(aw/1920,ah/1080);
+    Object.assign(pic.bx.style,{left:ax+"px",top:ay+"px",width:aw+"px",height:ah+"px"});
     Object.assign(pic.sc.style,{transform:"scale("+k+")",left:(aw-1920*k)/2+"px",top:(ah-1080*k)/2+"px"});
-    pic.at={x:Math.round((1920-aw/k)/2),y:Math.round((1080-ah/k)/2),w:Math.round(aw/k),h:Math.round(ah/k)};
+    { let W=aw/k, H=ah/k; const q=R&&one&&pic.fit!=="cover"?picShape():0; if(q&&Math.abs(q/A0-1)<.05){ if(W/H>q) H=W/q; else W=H*q; }      // it filled its place: it still does, its edges under the border
+      pic.at={x:Math.round((1920-W)/2),y:Math.round((1080-H)/2),w:Math.round(W),h:Math.round(H)}; }
     if(pic.P&&pic.P.one) pic.P.layers.forEach(d=>{ const r=pic.st.getRenderer(d.id); if(r) r.applyLayout({layout:pic.at}); }); }
+  // the shape of the picture that is in it, as it is cropped
+  function picShape(){ const l=pic.bx.querySelectorAll("video,img"), m=l[l.length-1], w=m&&(m.videoWidth||m.naturalWidth)||0, h=m&&(m.videoHeight||m.naturalHeight)||0; if(!w||!h) return 0; let x=null; try{ x=pic.ow?Object.assign({},pic.P.layers[0].box.mx,JSON.parse(pic.ow)):pic.P.layers[0].box.mx; }catch(e){}
+    const c=(v)=>Math.max(0,Math.min(95,+v||0))/100, u=x?1-c(x.l)-c(x.r):1, v=x?1-c(x.t)-c(x.b):1; return x&&(x.rot||x.turn)?0:w*Math.max(.05,u)/(h*Math.max(.05,v)); }
+  // the inside of this plate's art, for the size it has now (null: none, or its picture lies on top of the border)
+  let rimT=0, rimWas="";
+  function picRim(b,W,H){ const s=b.mediaSrc, S=def&&def.source||{}; if(!s||S.picTop===true||mediaKind!=="image"||!/^(edges|stretch)$/.test(b.mediaFit||"")||(b.mediaZoom||1)!==1||b.mx) return null; const o=rimOf(s); if(!o.m){ if(!pic.wait) { const me=pic; me.wait=true; o.p.then(m=>{ me.wait=false; if(m&&pic===me&&def) picFit(); }); } return null; }
+    W=Math.round(W); H=Math.round(H); let R=null; try{ const now=performance.now(), sz=W+"x"+H; if(rimWas&&rimWas!==sz&&pic.R&&pic.R.src===s&&now-rimT<140){ clearTimeout(pic.rt); pic.rt=setTimeout(()=>{ if(pic&&def){ rimT=0; picFit(); } },150); R=pic.R.o; } else { rimT=now; rimWas=sz; R=rimAt(s,o.m,b,W,H); } }catch(e){ return null; }
+    pic.R={src:s,o:R}; return Object.assign({k:b.mediaFit==="edges"?+b.edgeK||1:H/o.m.h},R); }
   function picPut(d,P,tx){
-    if(!P){ if(pic&&!pic.off){ pic.off=true; const ms=!visible?0:tx&&tx.type==="cut"?0:Math.max(120,Math.min(900,+(tx&&tx.dur)||300)); pic.bx.style.transition="opacity "+ms+"ms ease"; pic.bx.style.opacity="0"; clearTimeout(picT); picT=setTimeout(picEnd,ms+40); } return; }
+    if(!P){ if(pic&&!pic.off){ pic.off=true; const ms=!visible?0:tx&&tx.type==="cut"?0:Math.max(120,Math.min(900,+(tx&&tx.dur)||300)); pic.bx.style.transition="opacity "+ms+"ms ease"; pic.bx.style.opacity=pic.sh.style.opacity="0"; clearTimeout(picT); picT=setTimeout(picEnd,ms+40); } return; }
     clearTimeout(picT); picT=0; const was=!!pic&&!pic.off&&visible, fresh=!pic||pic.off;
-    if(!pic){ const bx=el("div",{class:"lt-pic"}), sc=el("div",{class:"lt-sub"}); bx.append(sc); scrim.after(bx); const st=createStage(sc,{interactive:false}); st.setConfig({elements:[]}); pic={bx,sc,st,P:null,off:false,at:null}; bx.style.opacity="0"; }
-    if(fresh){ pic.off=false; const ms=!visible||(tx&&tx.type==="cut")?0:Math.max(120,Math.min(900,+(tx&&tx.dur)||300)); void pic.bx.offsetWidth; pic.bx.style.transition=ms?"opacity "+ms+"ms ease":"none"; pic.bx.style.opacity="1"; }
+    if(!pic){ const mw=el("div",{class:"lt-picm"}), sh=el("div",{class:"lt-pics"}), bx=el("div",{class:"lt-pic"}), sc=el("div",{class:"lt-sub"}); bx.append(sc); mw.append(bx,sh); scrim.after(mw); const st=createStage(sc,{interactive:false}); st.setConfig({elements:[]}); pic={bx,sc,st,mw,sh,P:null,off:false,at:null}; bx.style.opacity="0"; ["load","loadedmetadata"].forEach(n=>bx.addEventListener(n,()=>{ if(pic&&pic.bx===bx&&pic.R) picFit(); },true)); }
+    if(fresh){ pic.off=false; const ms=!visible||(tx&&tx.type==="cut")?0:Math.max(120,Math.min(900,+(tx&&tx.dur)||300)); void pic.bx.offsetWidth; pic.bx.style.transition=pic.sh.style.transition=ms?"opacity "+ms+"ms ease":"none"; pic.bx.style.opacity=pic.sh.style.opacity="1"; }
     const S=d.source||{}, own=P.one&&(S.mx||S.mxs)?(S.mxs&&S.mxs[picKeyOf(P.layers[0].box.mediaSrc)])||S.mx||null:null, ow=own?JSON.stringify(own):"";
     const same=pic.P===P, fit=S.picFit||"", o=pic.fit!==fit||(pic.ow||"")!==ow; pic.fit=fit; pic.ow=ow; pic.P=P; picFit(); if(same&&was&&!o) return;
     const still={_tx:null,_by:null,_bi:false}, l=P.layers.map(e=>{ let n=e;
@@ -7476,6 +7534,7 @@ function createStage(scaler,opts){
      what OBS is showing. Same precedent as the QR element's unscannable-payload gate. */
   function ppGateOk(d){
     if(interactive) return true;
+    if(showPic&&showPic.any&&showSrc==="shows"&&d&&d.source&&d.source.any===true&&picWay(d)) return true;      // a template takes every picture of ours
     return ppMatches(d&&d.ppMatch, slideMeta);
   }
   /* A ProPresenter clear takes the SCREEN down, not just the verse.
@@ -7643,7 +7702,7 @@ function createStage(scaler,opts){
         r.setLayout(s.layout, wasVisible, ms, ease);   // animate the move only if already on screen
         r.showContent(withWords(withAttach(d)), contentFor(withWords(d)), curTx);
       } else { r.hide(); }
-      if(interactive) r.root.classList.toggle("lt-ex",exShown.has(d.id));
+      if(interactive) { r.root.classList.toggle("lt-ex",exShown.has(d.id)); r.root.classList.toggle("lt-exp",exShown.has(d.id)&&picWay(d)==="only"); }
     });
     if(selPart) drawPart();
     if(selTb) drawTb();
@@ -13843,8 +13902,8 @@ if(!isOutput){
     if(b.mediaSrc&&!isVideoSrc(b.mediaSrc,b.mediaType)){ const m=await plateRim(b.mediaSrc); if(m){ const k=b.mediaFit==="edges"?+b.edgeK||1:w.layout.h/m.h, f=(v,n)=>Math.round(Math.min(v,n*.4)*k)+6; ins={t:f(m.t,m.h),b:f(m.b,m.h),l:f(m.l,m.h*1.5),r:f(m.r,m.h*1.5)}; b.mediaFit="edges"; b.edgeK=Math.round(k*100)/100; } }
     return {b,ins}; }
   const picPads=(b,ins)=>{ b.padX=(ins.l+ins.r)/2; b.textX=(ins.l-ins.r)/2; b.padY=(ins.t+ins.b)/2; b.textY=(ins.t-ins.b)/2; return b; }, picIns=(b)=>({l:(+b.padX||0)+(+b.textX||0),r:(+b.padX||0)-(+b.textX||0),t:(+b.padY||0)+(+b.textY||0),b:(+b.padY||0)-(+b.textY||0)});
-  // a foot that is behind the frame's: the picture ends above that
-  const picFoot=(ins,foot,not)=>{ if(foot>1040&&preview.elements.some(e=>e&&e!==not&&e.visible!==false&&clearWay(e)==="f1"&&wholePic(e))) ins.b=Math.max(ins.b,Math.min(foot,1080)-1008); return ins; };
+  // a foot that is behind the frame's: the picture goes on until just under that
+  const picFoot=(ins,foot,not)=>{ if(foot>1040&&preview.elements.some(e=>e&&e!==not&&e.visible!==false&&clearWay(e)==="f1"&&wholePic(e))) ins.b=Math.max(ins.b,Math.min(foot,1080)-1036); return ins; };
   const isPicLt=(d)=>!!d&&(picWay(d)==="only"||picFixed(d));
   // how wide a picture or video is for its height
   function picRatio(src,type){ return new Promise(done=>{ const vid=type==="video", x=vid?document.createElement("video"):new Image(); let over=false; const end=()=>{ if(over) return; over=true; const w=x.videoWidth||x.naturalWidth||0, h=x.videoHeight||x.naturalHeight||0; if(vid) try{ x.removeAttribute("src"); x.load(); }catch(e){} done(w>0&&h>0?Math.max(.4,Math.min(6,w/h)):0); }; setTimeout(end,2500); x.onerror=end; if(vid){ x.muted=true; x.preload="metadata"; x.onloadedmetadata=end; } else x.onload=end; x.src=src; }); }
@@ -13853,20 +13912,30 @@ if(!isOutput){
       const st=ltShows.sent(); if(st&&st.src==="shows"&&st.slide&&(st.slide.ob||(st.slide.layers||[]).length)){ const P=picOf(st,null), b=P.one&&P.layers[0].box; if(b) return picRatio(b.mediaSrc,b.mediaType); } }catch(e){} return 0; }
   const plateFrom=()=>{ const live=(d)=>d&&/^(scripture|name|text)$/.test(d.type)&&d.source&&d.source.kind==="live"&&!isPicLt(d), l=preview.elements.filter(Boolean); return l.find(d=>d.id===selectedId&&live(d))||l.find(d=>live(d)&&d.type==="scripture")||l.find(live)||null; };
   /* o.was: a picture layer whose place, ProPresenter group and order it takes; o.quiet: the caller goes on with it */
-  async function addPicLayer(pt,o){ o=o||{}; const was=o.was||null, from=plateFrom(), w=from?pvStage.wears(from):null, low=w?w.layout.y+w.layout.h:0, big=!was||wholePic(was)||low>1040, k=was?await picRatio(was.box.mediaSrc,isVideoSrc(was.box.mediaSrc,was.box.mediaType)?"video":"image"):await picLiveRatio();
-    const d=createElement("text"); d.name="Picture lower third"; d.source={kind:"live",pic:"only"}; d.content={text:""}; const {b,ins}=await picPlate(w); d.box=b; let L;
+  async function addPicLayer(pt,o){ o=o||{}; const was=o.was||null, from=plateFrom(), w=from?pvStage.wears(from):null, low=w?w.layout.y+w.layout.h:0, own=isPicLt(was), big=!was||wholePic(was)||low>1040, k=was&&!own?await picRatio(was.box.mediaSrc,isVideoSrc(was.box.mediaSrc,was.box.mediaType)?"video":"image"):own&&was.source.picSrc?await picRatio(was.source.picSrc,was.source.picType):await picLiveRatio();
+    const d=createElement("text"); d.name="Picture template"; d.source=own?clone(was.source):{kind:"live",pic:"only",any:true}; d.content={text:""}; const {b,ins}=await picPlate(w); d.box=b; let L;
     if(big){ const foot=w?Math.min(1080,w.layout.y+w.layout.h):1040, H=500, a=k||16/9; picFoot(ins,foot,from); const room=Math.pow(H-ins.t-ins.b,2)*16/9, iw=Math.min(1500,Math.sqrt(room*a)), W=Math.round(iw)+ins.l+ins.r, h=Math.round(iw/a)+ins.t+ins.b;
       L={x:Math.round(pt?Math.max(0,Math.min(1920-W,pt.x-W/2)):(1920-W)/2),y:Math.round(pt?Math.max(0,Math.min(1080-h,pt.y-h/2)):foot-h),w:W,h}; }
-    else { const q=was.layout; let h=q.h, y=q.y; if(k&&(was.box.mediaFit||"cover")==="contain"&&q.w/k<h){ h=q.w/k; y+=q.h-h; } L={x:Math.round(q.x-ins.l),y:Math.round(y-ins.t),w:Math.round(q.w+ins.l+ins.r),h:Math.round(h+ins.t+ins.b)}; }
+    else { const q=was.layout; let h=q.h, y=q.y; if(k&&(own?was.source.picFit!=="cover":(was.box.mediaFit||"cover")==="contain")&&q.w/k<h){ h=q.w/k; y+=q.h-h; } L={x:Math.round(q.x-ins.l),y:Math.round(y-ins.t),w:Math.round(q.w+ins.l+ins.r),h:Math.round(h+ins.t+ins.b)}; }
     picPads(b,ins); d.layout=L; if(from){ d.anim=Object.assign(clone(from.anim||d.anim),{by:""}); d.layer=from.layer||0; }
     if(was){ d.ppMatch=was.ppMatch||""; d.visible=was.visible; if(was.clr) d.clr=was.clr; }
-    const E=preview.elements, i=was?E.indexOf(was):from?E.indexOf(from):-1; if(was&&i>=0){ E.splice(i,1,d); picSwapIds(was.id,d.id); } else if(i>=0) E.splice(i+1,0,d); else E.push(d);
+    const E=preview.elements, i=was?E.indexOf(was):from?E.indexOf(from):-1; if(was&&i>=0){ E.splice(i,1,d); picSwapIds(was.id,d.id); const f=big&&from?E.indexOf(from):-1; if(f>=0&&f<i){ E.splice(i,1); E.splice(f+1,0,d); } }      // (at the foot, the frame's own border is in front of it, as it is of the scriptures)
+ else if(i>=0) E.splice(i+1,0,d); else E.push(d);
     selectedId=d.id; addOpen=false; if(viewMode==="shows") setView("builder"); if(o.quiet) return d; applyPreview(); renderPanels(); updateTakeState();
     takeNote("Drag its corners on Preview for the size, then Take. A slide that is a picture or a video goes inside it, from Shows or ProPresenter"); return d; }
+  // the same, right where it is and as large as it is, with no plate round it
+  function picStay(was){ const d=createElement("text"), b=was.box||{}, nm=graphicName(was); ["layout","anim","layer","ppMatch","visible","clr","rot","flip","grp","lock","dock","vis","visWith","yieldTo","clearImmune"].forEach(k=>{ if(was[k]!==undefined) d[k]=clone(was[k]); });
+    d.name=!was.name||was.name===nm||was.name===TYPE_LABELS[was.type]||binPics().some(it=>it.name===was.name)?"Picture template":was.name; d.source={kind:"live",pic:"only",any:true}; if((b.mediaFit||"cover")==="cover"&&b.mediaSrc) d.source.picFit="cover"; d.content={text:""}; if(d.anim) d.anim.by="";
+    d.box=boxDefaults({style:"minimal",useGrad:false,opacity:0,radius:+b.radius||0,padX:0,padY:0,shadow:false,blur:0,accent:false}); const E=preview.elements, i=E.indexOf(was); if(i<0) return; E.splice(i,1,d); picSwapIds(was.id,d.id); selectedId=d.id; applyPreview(); renderPanels(); updateTakeState(); picTold(was,d); }
+  const picTold=(was,d)=>takeNote("\u201c"+(was.name||"The picture")+"\u201d is a template now: each picture or video you click shows in it"+(d.ppMatch?", from "+ppOptText(d.ppMatch)+" in ProPresenter and from Shows":", in Shows or ProPresenter")+". Then Take");
+  // a picture layer that can be one (not a frame, snow or a background), and a template with nothing round it yet
+  const livable=(e)=>!!e&&e.type==="media"&&!shLayerEdit&&!(isFrameLayer(e)&&(!e.ppMatch||pairFor(e)))&&!cleanAttach(e.attach).length;
+  const barePic=(e)=>isPicLt(e)&&!!e.box&&!e.box.mediaSrc&&e.box.style==="minimal"&&!(+e.box.opacity>.04)&&!preview.elements.some(o=>o&&o!==e&&cleanAttach(o.attach).some(a=>a.to===e.id));
+  const tplMenu=(d)=>[{heading:"Where should it be?"},{label:"Keep it where it is",title:"The same place and size, with nothing round it",run:()=>picStay(d)},{label:"Put it in my scripture plate",title:"A lower third that looks like your scriptures, in the frame that is up",run:()=>addPicTo(null,d)}];
   // whatever pointed at the layer it was
   function picSwapIds(a,b){ const go=(o)=>{ if(!o||typeof o!=="object") return; Object.keys(o).forEach(k=>{ if(o[k]===a&&k!=="id") o[k]=b; else go(o[k]); }); }; preview.elements.forEach(e=>{ if(e) ["dock","visWith","attach"].forEach(k=>{ if(e[k]===a) e[k]=b; else go(e[k]); }); }); go(preview.rules); }
   // the plate of picture lower third d, made the shape of what is in it (or is live)
-  async function picFit(d){ const r=pvStage.getRenderer(d.id), g=pgStage.getRenderer(d.id), at=(x)=>{ const m=x&&x.root.querySelector(".lt-pic video,.lt-pic img"), w=m&&(m.videoWidth||m.naturalWidth), h=m&&(m.videoHeight||m.naturalHeight); return w&&h&&!/^data:image\/svg/.test(m.src||"")?w/h:0; }, a=at(g)||at(r)||await picLiveRatio(); if(!a){ takeNote("Put a picture or video on first, then the plate takes its shape"); return; }
+  async function picFit(d){ const r=pvStage.getRenderer(d.id), g=pgStage.getRenderer(d.id), at=(x)=>{ const m=x&&x.root.querySelector(".lt-pic video,.lt-pic img"), w=m&&(m.videoWidth||m.naturalWidth), h=m&&(m.videoHeight||m.naturalHeight); return w&&h&&!/^data:image\/svg/.test(m.src||"")?w/h:0; }, a=at(g)||at(r)||await picLiveRatio(); if(!a){ takeNote("Put a picture or video on first, then it takes that shape"); return; }
     const L=layoutOf(d), e=wornEntry(d), b=e&&!_editOwn.has(d.id)?e.entry.look.box:d.box, n=picIns(b), iw=Math.max(40,L.w-n.l-n.r), foot=L.y+L.h; let w=iw, h=iw/a; const most=Math.max(60,Math.min(foot,1080)-20-n.t-n.b); if(h>most){ h=most; w=h*a; }
     L.x=Math.round(L.x+(iw-w)/2); L.w=Math.round(w+n.l+n.r); L.h=Math.round(h+n.t+n.b); L.y=Math.round(foot-L.h); applyPreview(); renderPanels(); }
   // a look that a frame gives a picture lower third: its art and border, at the layer's own size and place
@@ -14640,10 +14709,16 @@ if(!isOutput){
     preview.elements.filter(isFrameLayer).forEach(g=>{ if(g.id===owner.id) return;
       const L=cleanAttach(g.attach); if(L.some(x=>x.to===to&&x.every)) g.attach=L.filter(x=>!(x.to===to&&x.every)); });
   }
+  // the same list on a template's card: whatever is live, or always one
+  function picSelect(d){ const s=el("select",{class:"lsel",title:"What this template shows: the picture or video of the slide that is live, or always the same one"}), S=d.source, one=picFixed(d);
+    optAdder(s,"",one?"Always "+(S.picName||"the same one"):"Whatever slide is live"); if(one) optAdder(s," live","\u25cf Whatever slide is live"); binGroups(s,optAdder,["image","video"]); { const og=el("optgroup"); og.label="More"; if(SERVED) optAdder(og," browse","Browse the Media bin\u2026"); if(og.children.length) s.append(og); }
+    const put=(src,m)=>{ if(src) Object.assign(S,{picSrc:src,picType:m&&m.kind==="video"?"video":"image",picName:String((m&&m.name)||"").slice(0,80)}); else ["picSrc","picType","picName"].forEach(k=>delete S[k]); applyPreview(); renderPanels(); };
+    s.value=""; s.onclick=(e)=>e.stopPropagation(); s.onchange=()=>{ const v=s.value; s.value=""; if(v===" live") put(""); else if(v===" browse") openMediaBin({pick:put}); else if(v.indexOf("bin:")===0){ const it=binPics().find(x=>x.file===v.slice(4)); if(it) put("/bin/"+it.file,it); } }; return s; }
   function graphicSelect(d){
     const s=el("select",{class:"lsel",title:"The picture or video this layer shows. Pick one from the Media bin or a pack."});
     const nm=graphicName(d);
     optAdder(s,"",nm?nm:"(none yet)");
+    if(livable(d)) optAdder(s," live","\u25cf Whatever slide is live (a template)");
     binGroups(s,optAdder,["image","video"]);
     // each pack, and each set inside it (Christmas Eve), as a folder of its own, by group
     (packs||[]).forEach(pk=>{
@@ -14659,6 +14734,7 @@ if(!isOutput){
     s.onchange=()=>{
       const v=s.value; s.value="";
       const fail=(e)=>{ tell("Couldn't use that graphic.\n\n"+String((e&&e.message)||e)); renderPanels(); };
+      if(v===" live"){ picStay(d); return; }
       if(v===" browse"){ openMediaBin({pick:(src,meta)=>{ setGraphic(d,src,meta||{}).catch(fail); }}); return; }
       if(v===" none"){ setGraphic(d,"",null).catch(fail); return; }
       if(v.indexOf("bin:")===0){
@@ -14744,12 +14820,12 @@ if(!isOutput){
     if(t.vis==="linked") return "with another layer";
     return t.ppMatch?ppOptText(t.ppMatch):isPicLt(t)?"any picture or video":"any slide";
   }
-  // picture layers that could go in a plate instead (not a frame, snow or a background)
-  const platable=(e)=>!!e&&e.type==="media"&&!!(e.box&&e.box.mediaSrc)&&!(isFrameLayer(e)&&(!e.ppMatch||pairFor(e)))&&!cleanAttach(e.attach).length, attachPics=(d)=>preview.elements.filter(e=>e!==d&&platable(e));
+  // picture layers that could be a template instead
+  const platable=(e)=>livable(e)&&!!(e.box&&e.box.mediaSrc), attachPics=(d)=>preview.elements.filter(e=>e!==d&&platable(e));
   // a lower third for pictures and videos, made here and wearing frame d's plate (or that of the frame that is up). was: a picture layer that becomes it
   async function addPicTo(d,was,fail){ if(addPicTo.busy) return; addPicTo.busy=true; try{ if(d) delete _attachDraft[d.id]; const n=await addPicLayer(null,{was,quiet:true}), f=d&&d!==was&&pairFor(d)?d:preview.elements.find(g=>isFrameLayer(g)&&g.visible!==false&&pairFor(g)), pair=f&&pairFor(f); let ne=null; if(pair) try{ ne=await attachEntryBest(n.id,n.type,pair.v); }catch(e){}
       if(ne) f.attach=cleanAttach(f.attach).concat([ne]); applyPreview(); renderPanels(); updateTakeState();      // (with no frame it keeps the plate it was made with)
-      takeNote(was?"\u201c"+(was.name||"The picture")+"\u201d is in a plate now, and so is any other picture or video that goes live"+(n.ppMatch?" in "+ppOptText(n.ppMatch):"")+". Then Take":"A picture or video that goes live shows in this plate, from Shows or ProPresenter. Then Take"); }catch(e){ if(fail) fail(e); else tell("That didn\u2019t work.\n\n"+String((e&&e.message)||e)); } finally{ addPicTo.busy=false; } }
+      if(was) picTold(was,n); else takeNote("Each picture or video you click shows in this template, from Shows or ProPresenter. Then Take"); }catch(e){ if(fail) fail(e); else tell("That didn\u2019t work.\n\n"+String((e&&e.message)||e)); } finally{ addPicTo.busy=false; } }
   function attachTargets(d){ return preview.elements.filter(e=>e&&e.id!==d.id&&ATTACH_TARGETS.indexOf(e.type)>=0); }
   // the look list an attachment picks from, for a target of type `type`
   function attachLookSelect(d,type,cur,curName,onPick,to){
@@ -14813,7 +14889,7 @@ if(!isOutput){
     const tgtSelect=(cur,onPick)=>{
       const s=el("select",{class:"lsel atgt",title:"The layer that wears this look while this one is on air"});
       targets.forEach(t=>{ if(t.id===cur||!used.has(t.id)) optAdder(s,t.id,(t.name||TYPE_LABELS[t.type])); });
-      { const og=el("optgroup"); og.label="Pictures and videos"; optAdder(og," new","New one, for whatever picture or video is live"); attachPics(d).forEach(e=>optAdder(og," p:"+e.id,"\u201c"+(e.name||"Picture")+"\u201d, in a plate")); s.append(og); }
+      { const og=el("optgroup"); og.label="Pictures and videos"; optAdder(og," new","New one, for whatever picture or video is live"); attachPics(d).forEach(e=>optAdder(og," p:"+e.id,"\u201c"+(e.name||"Picture")+"\u201d, as a template")); s.append(og); }
       s.value=cur||""; s.onclick=(e)=>e.stopPropagation();
       s.onchange=()=>{ const v=s.value; s.value=cur||""; if(v===" new") addPic(null); else if(/^ p:/.test(v)) addPic(preview.elements.find(e=>e&&e.id===v.slice(3))||null); else if(v&&v!==cur) onPick(v); };
       return s;
@@ -14976,12 +15052,13 @@ if(!isOutput){
           .catch(()=>{ _attachDraft[d.id]=t.id; renderPanels(); }); return; }
         _attachDraft[d.id]=t.id; renderPanels(); }});
     if(!free.length) btn.disabled=true;
-    if(platable(d)){ const own=el("button",{class:"addatt",type:"button",text:"Put it in a plate",title:"Makes it a lower third in your scripture plate. It keeps the ProPresenter group it fires on, and shows whatever picture or video is live",onclick:(e)=>{ e.stopPropagation(); own.disabled=true; addPic(d); }}); wrap.append(own); return wrap; }
-    const pbtn=el("button",{class:"addatt",type:"button",text:"+ Picture or video",title:"A lower third that shows whatever picture or video is live, from Shows or ProPresenter, in this frame\u2019s own plate",
+    if(livable(d)){ const own=el("button",{class:"addatt",type:"button",text:"Turn this layer into a template",title:"Then each slide you click, here or in ProPresenter, puts its own picture or video in it",onclick:(e)=>{ e.stopPropagation(); const q=own.getBoundingClientRect(); openCtx(q.left,q.bottom+4,tplMenu(d)); }}); wrap.append(own); return wrap; }
+    if(barePic(d)){ const own=el("button",{class:"addatt",type:"button",text:"Put it in my scripture plate",title:"The template gets the border and place of your scripture lower third",onclick:(e)=>{ e.stopPropagation(); own.disabled=true; addPic(d); }}); wrap.append(own); return wrap; }
+    const pbtn=el("button",{class:"addatt",type:"button",text:"+ Picture or video",title:"A template: each slide you click, here or in ProPresenter, puts its picture or video in this frame\u2019s own plate",
       onclick:(e)=>{ e.stopPropagation(); const L=attachPics(d); if(!pics.length&&!L.length){ pbtn.disabled=true; addPic(null); return; } const q=pbtn.getBoundingClientRect();
         openCtx(q.left,q.bottom+4,[{heading:"In this frame\u2019s plate"},{label:"Whatever picture or video is live",title:"A new lower third. You can make it fire on one ProPresenter group only",run:()=>addPic(null)},
-          ...pics.map(t=>({label:"\u201c"+(t.name||"Picture lower third")+"\u201d",title:"The picture lower third you have already",run:()=>{ const pair=pairFor(d); if(!pair){ _attachDraft[d.id]=t.id; renderPanels(); return; } attachEntryBest(t.id,t.type,pair.v).then(ne=>setAttach(d,cleanAttach(d.attach).concat([ne]))).catch(fail); }})),
-          ...(L.length?[{heading:"Put this layer in a plate"}].concat(L.map(x=>({label:"\u201c"+(x.name||"Picture")+"\u201d",title:"It keeps the ProPresenter group it fires on, sits where your scripture plate does, and shows whatever picture or video is live",run:()=>addPic(x)}))):[])]); }});
+          ...pics.map(t=>({label:"\u201c"+(t.name||"Picture template")+"\u201d",title:"The template you have already",run:()=>{ const pair=pairFor(d); if(!pair){ _attachDraft[d.id]=t.id; renderPanels(); return; } attachEntryBest(t.id,t.type,pair.v).then(ne=>setAttach(d,cleanAttach(d.attach).concat([ne]))).catch(fail); }})),
+          ...(L.length?[{heading:"Turn this layer into a template"}].concat(L.map(x=>({label:"\u201c"+(x.name||"Picture")+"\u201d",title:"It keeps the ProPresenter group it fires on, sits where your scripture plate does, and shows whatever picture or video is live",run:()=>addPic(x)}))):[])]); }});
     wrap.append(el("div",{class:"addatts"},[btn,pbtn]));
     return wrap;
   }
@@ -15111,10 +15188,11 @@ if(!isOutput){
       paintChip(chip,d);              // again, now that the chip is in its card: the card's tally edge
       row.append(el("div",{class:"lopts"},[
         fieldOf("Shows on",bind,"When this layer goes on air: a ProPresenter slide label or group, any slide, always, or never."),
-        isGraphicLayer(d)?fieldOf("Graphic",graphicSelect(d)):fieldOf("Look",lookSelect(d))]));
+        isGraphicLayer(d)?fieldOf("Graphic",graphicSelect(d)):!shLayerEdit&&isPicLt(d)?fieldOf("Graphic",picSelect(d)):fieldOf("Look",lookSelect(d))]));
+      if(!shLayerEdit&&isPicLt(d)) row.append(el("div",{class:"lopts"},[fieldOf("Look",lookSelect(d))]));
       const w=wearsLine(d); if(w) row.append(w);
       if(isMotionLayer(d)) row.append(motionBar(d));
-      if(isGraphicLayer(d)||cleanAttach(d.attach).length) row.append(attachBlock(d));
+      if(isGraphicLayer(d)||cleanAttach(d.attach).length||(!shLayerEdit&&barePic(d))) row.append(attachBlock(d));
       list.append(row);
     });
     const add=el("div",{class:"addmenu"});
@@ -15125,7 +15203,7 @@ if(!isOutput){
       add.append(el("div",{class:"addgrp"},[el("span",{class:"addgl",text:g}),box]));
     });
     add.append(el("div",{class:"addgrp"},[el("span",{class:"addgl",text:"Pictures"}),el("div",{class:"addrow"},[
-      el("button",{class:"btn tiny",id:"addPicLt",text:"+ Picture lower third",title:"Your scripture plate, made for pictures, PDF pages and videos instead of words. Slides like that in Shows go inside it.",onclick:()=>addPicLayer()})])]));
+      el("button",{class:"btn tiny",id:"addPicLt",text:"+ Picture template",title:"Your scripture plate, made for pictures, PDF pages and videos instead of words. Each slide you click puts its own in it.",onclick:()=>addPicLayer()})])]));
     add.append(el("div",{class:"addgrp"},[el("span",{class:"addgl",text:"Motion"}),el("div",{class:"addrow"},[
       el("button",{class:"btn tiny",text:"+ Motion background",title:"A looping video, full screen, behind everything else. Choose it from the Media bin.",onclick:()=>addMotionLayer("bg")}),
       el("button",{class:"btn tiny",text:"+ Motion overlay",title:"A video in front of everything (snow, confetti, light leaks): see-through where the video is. Choose it from the Media bin.",onclick:()=>addMotionLayer("fg")})])]));
@@ -15787,12 +15865,13 @@ if(!isOutput){
     const picLt=!shLayerEdit&&(isPicLt(d)||!!picWay(d)), media=picLt?[
       {id:"pic-edit",label:"Edit\u2026",title:"Brightness, contrast, color, filters, blur, turn and flip, of the picture or video that is in it",run:()=>picEdit(d)},
       {id:"pic-crop",label:"Crop\u2026",title:"Cut off its edges, by dragging",run:()=>picEdit(d,"crop")},
-      {id:"pic-fit",label:"Fit the plate to the picture",title:"Makes the plate the shape of what is in it",run:()=>picFit(d)},
-      {heading:"Picture size"},...radio([["","All of it"],["cover","Fill the space"]],d.source.picFit==="cover"?"cover":"",(v)=>{ if(v) d.source.picFit=v; else delete d.source.picFit; })
+      {id:"pic-fit",label:"Fit its shape to the picture",title:"Makes the template the shape of what is in it",run:()=>picFit(d)},
+      {heading:"Picture size"},...radio([["","All of it"],["cover","Fill the space"]],d.source.picFit==="cover"?"cover":"",(v)=>{ if(v) d.source.picFit=v; else delete d.source.picFit; }),
+      ...(barePic(d)?[]:[{heading:"The plate's border"},...radio([["","Over the picture"],["under","Under the picture"]],d.source.picTop===true?"under":"",(v)=>{ if(v) d.source.picTop=true; else delete d.source.picTop; })])
     ]:b.mediaSrc?[
       {id:"pic-edit",label:"Edit\u2026",title:"Brightness, contrast, color, filters, blur, turn and flip",run:()=>picEdit(d)},
       /^(tile|edges)$/.test(b.mediaFit||"")?null:{id:"pic-crop",label:"Crop\u2026",title:"Cut off its edges, by dragging",run:()=>picEdit(d,"crop")},
-      !shLayerEdit&&platable(d)?{id:"pic-plate",label:"Put it in a plate",title:"Makes it a lower third in your scripture plate, for whatever picture or video is live",run:()=>addPicTo(null,d)}:null,
+      !shLayerEdit&&platable(d)?{id:"pic-plate",label:"Turn this layer into a template",title:"Then each slide you click, here or in ProPresenter, puts its own picture or video in it",sub:tplMenu(d)}:null,
       {heading:"Fit the picture"},
       ...radio([["cover","Fill and crop"],["contain","Fit inside"],["stretch","Stretch"],["center","Actual size"],["tile","Tile"],["edges","Keep its border"]],b.mediaFit||"cover",(v)=>{ b.mediaFit=v; })
     ].filter(Boolean):null;
@@ -15956,7 +16035,7 @@ if(!isOutput){
           L.y=Math.round(Math.max(0,Math.min(STAGE_H-L.h,pt.y-L.h/2))); }
         edTop(ne); preview.elements.push(ne); selectedId=ne.id; applyPreview(); renderPanels(); }}));
     });
-    add.push({heading:"Pictures"},{label:"Picture lower third",title:"Your scripture plate, made for pictures and videos instead of words",run:()=>addPicLayer(pt)},{heading:"Motion"},
+    add.push({heading:"Pictures"},{label:"Picture template",title:"Your scripture plate, made for pictures and videos instead of words. Each slide you click puts its own in it",run:()=>addPicLayer(pt)},{heading:"Motion"},
       {label:"Motion background",title:"A looping video, full screen, behind everything else",run:()=>addMotionLayer("bg")},
       {label:"Motion overlay",title:"A video in front of everything (snow, confetti)",run:()=>addMotionLayer("fg")});
     const all=(preview.elements||[]).filter(Boolean);
@@ -16169,9 +16248,11 @@ if(!isOutput){
   function picRows(d,onCh){ if(shLayerEdit||!d.source||d.source.kind!=="live") return [];
     const s=d.source, one=picFixed(d), w=one?s.pic:picWay(d), again=()=>{ onCh(); renderPanels(); }, box=el("div",null,[rowSelect("Shows in it",w,[["","The slide's words"],["only","Its pictures and videos"],["both","Words, pictures and videos"]],(v)=>{ if(v) s.pic=v; else { delete s.pic; delete s.picFit; } if(v!=="only"){ delete s.picSrc; delete s.picType; delete s.picName; } again(); })]);
     if(w==="only"&&(one||SERVED)) box.append(rowSelect("Which one",one?"one":"",[["","Whatever is live"],["one",one?"Always \u201c"+(s.picName||"the same one")+"\u201d":"Always the same one\u2026"]],(v)=>{ if(!v){ delete s.picSrc; delete s.picType; delete s.picName; again(); return; } renderPanels(); openMediaBin({pick:(src,meta)=>{ s.picSrc=src; s.picType=meta&&meta.kind==="video"?"video":"image"; s.picName=String((meta&&meta.name)||"").slice(0,80); again(); }}); }));
-    if(w){ const fit=el("button",{class:"btn sm",id:"picPlateFit",type:"button",text:"Fit the plate to the picture",title:"Makes the plate the shape of the picture or video that is in it, so nothing of the plate shows above and below. Its foot stays where it is",onclick:()=>picFit(d)});
+    if(w==="only"&&!one&&/^[LG]:/.test(d.ppMatch||"")&&s.feed!=="pp") box.append(rowSelect("Slides from Shows",s.any===true?"any":"",[["any","Every picture and video"],["","Only \u201c"+d.ppMatch.slice(2)+"\u201d"]],(v)=>{ if(v) s.any=true; else delete s.any; again(); }));
+    if(w){ const fit=el("button",{class:"btn sm",id:"picPlateFit",type:"button",text:"Fit its shape to the picture",title:"Makes the template the shape of the picture or video that is in it, with nothing left over above and below. Its foot stays where it is",onclick:()=>picFit(d)});
       const ed=el("button",{class:"btn sm",id:"picEditBtn",type:"button",text:"Edit the picture\u2026",title:"Brightness, contrast, color, filters and crop of what is in it",onclick:()=>picEdit(d)});
-      box.append(rowSelect("Picture size",s.picFit==="cover"?"cover":"",[["","All of it"],["cover","Fill the space"]],(v)=>{ if(v) s.picFit=v; else delete s.picFit; onCh(); }),el("div",{class:"row"},[ed,fit]),
+      box.append(rowSelect("Picture size",s.picFit==="cover"?"cover":"",[["","All of it"],["cover","Fill the space"]],(v)=>{ if(v) s.picFit=v; else delete s.picFit; onCh(); }),
+        ...barePic(d)?[]:[rowSelect("The plate's border",s.picTop===true?"under":"",[["","Over the picture"],["under","Under the picture"]],(v)=>{ if(v) s.picTop=true; else delete s.picTop; onCh(); })],el("div",{class:"row"},[ed,fit]),
       el("p",{class:"hint",text:one?"Drag this layer's corners on Preview for its size.":"A slide that is a picture, a PDF page, a video or a live input shows in here when it goes live, from Shows or from ProPresenter. Drag this layer's corners on Preview for its size."})); }
     return [box]; }
   function split(a,b){ return el("div",{class:"row split"},[a,b]); }
@@ -22748,13 +22829,13 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     const L=shLive, A=L.ann, ann=k==="ann", had=p.dest==="ann"; if(shDestOf(p)===k) return;
     if(L.pend&&L.pend.pres===p.id) shUnstage();
     shEdit(()=>{ delete p.dest; delete p.inp; if(ann) p.dest="ann"; else if(k) p.inp=k==="in"?1:-1; });
-    if(k==="in"){ const has=(c)=>((c&&c.elements)||[]).some(d=>d&&d.visible!==false&&picWay(d)); if(!has(program)) shToast(has(preview)?"The picture lower third is on Preview. Take puts it on air.":"The look on air has no lower third for pictures yet.",has(preview)?{}:{stay:true,act:["Make one","From your scripture plate, on Preview",()=>addPicLayer()]}); }
+    if(k==="in"){ const has=(c)=>((c&&c.elements)||[]).some(d=>d&&d.visible!==false&&picWay(d)); if(!has(program)) shToast(has(preview)?"The picture template is on Preview. Take puts it on air.":"The look on air has no template for pictures yet.",has(preview)?{}:{stay:true,act:["Make one","From your scripture plate, on Preview",()=>addPicLayer()]}); }
     if(ann===had){ shRender(); shLiveText(); return; }
     // what is on air of it goes along to its new layer
     if(ann&&L.slide&&!L.gap&&L.pres===p.id&&showsOwnsAir()){ const o={now:true,nomac:true,list:L.of?L.list:"",item:L.of,arr:L.arr}, i=L.idx; shClear("slide"); shGo(p.id,i,o); }
     else if(!ann&&A&&A.up&&A.pres===p.id){ const o={now:true,nomac:true,over:true,list:A.list,item:A.item,arr:A.arr}, i=A.idx; if(!A.at||!shGo(p.id,i,o)) shClear("ann"); }
     shRender(); }
-  const SH_DESTS=[["","Slide","Its slides are the slide on air. One that is only a picture or a video goes inside the look's picture lower third, when it has one"],["in","Inside the lower third","Every slide of it, words too, shows small inside the look's picture lower third"],["full","Always the full screen","Its pictures and videos never go inside a lower third"],["ann","Announcements","Its slides go over everything, and the slide under them is still there when they are taken down"]];
+  const SH_DESTS=[["","Slide","Its slides are the slide on air. One that is only a picture or a video goes inside the look's picture lower third, when it has one"],["in","Inside the lower third","Every slide of it, words too, shows small inside the look's picture template"],["full","Always the full screen","Its pictures and videos never go inside a lower third"],["ann","Announcements","Its slides go over everything, and the slide under them is still there when they are taken down"]];
   function shPresMenu(p){
     const lists=shDoc.playlists.map(l=>({label:l.name,run:()=>shAddToList(l,p.id)}));
     const fol=[{label:"Not in a folder",check:!p.folder,run:()=>{ shEdit(()=>{ p.folder=""; }); shRenderList(); }}]
@@ -22990,7 +23071,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     txb.dataset.for="p:"+s.item+":"+p.id; txb.onclick=()=>shTxOpen(txb,"pres",p,null,()=>{ txb.lastChild.textContent=shTxName(p.tx||shTxDef()); txb.classList.toggle("dim",!p.tx); if(shUI.insp==="pres"&&shUI.pres===p.id) shRenderRight(); });
     const h=el("div",{class:"sh-sh"},[
       s.l?shIb("down",s.shut?"Show its slides":"Fold its slides away",()=>{ if(shUI.closed[key]) delete shUI.closed[key]; else shUI.closed[key]=true; shSaveUI(); shRenderGrid(); },"ghost chev"):null,
-      el("i",{class:"kd",style:"background:"+(SH_KIND_COL[p.kind]||"#6E7B8B"),title:shKindName(p.kind)}),t,el("i",{class:"air",title:"On air"}),p.dest?el("span",{class:"sh-dest",title:"Its slides go to the Announcements layer",html:shSvg("ann")+"Announcements"}):p.inp===1?el("span",{class:"sh-dest",title:"Its slides show inside the look's picture lower third",text:"In the lower third"}):null,el("span",{class:"n",text:shN(n,"slide")}),el("span",{class:"sp"}),
+      el("i",{class:"kd",style:"background:"+(SH_KIND_COL[p.kind]||"#6E7B8B"),title:shKindName(p.kind)}),t,el("i",{class:"air",title:"On air"}),p.dest?el("span",{class:"sh-dest",title:"Its slides go to the Announcements layer",html:shSvg("ann")+"Announcements"}):p.inp===1?el("span",{class:"sh-dest",title:"Its slides show inside the look's picture template",text:"In the lower third"}):null,el("span",{class:"n",text:shN(n,"slide")}),el("span",{class:"sp"}),
       shTmp(p)?null:p.arrs.length||p.groups.length>1?shArrSelect(p,s.it):null,          // one group has only one order
       ...(shTmp(p)?shBibActs(p):[]),...shTlHead(p,s),txb,shIb("more","More: undo, add a slide or group, paste lyrics into it, theme, save as text\u2026",(e)=>{ const b=e.currentTarget; shActivate(s); shMenuAt(b,shSecMenu(s)); },"ghost")]);
     if(shTmp(p)) shDragFrom(h,()=>({t:"pres",id:p.id}),p.name);

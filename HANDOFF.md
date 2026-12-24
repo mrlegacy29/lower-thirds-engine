@@ -657,6 +657,15 @@ very first setup, on Windows. They are done. Don't follow them.
   - **`cast_app_test` failed once on GitHub** (1.83.2, a jump of .335) because the pretend NDI camera leaves sound out when it is asked too late. It
     writes that down now (`skip`), and the test doesn't judge gaps the app didn't make. `shows_running_test` raced its own clock; it measures now.
   - Tests: `shows_check_test`, and more in `media_bin_test`.
+- **1.86.1: "Turn this layer into a template", 24 December** (the owner's name for it; it was "Put it in a plate").
+  - `tplMenu(d)`: **Keep it where it is** (`picStay`, the same place and size, see-through box) or **Put it in my scripture plate** (`addPicTo`). The first choice of a
+    picture layer's Graphic list does the first. A template's card has the same list (`picSelect`): whatever is live, or always one file.
+  - **`source.any`**: a layer's group is ProPresenter's. A template made from now on takes the picture slides of Shows too (`picAny`), whatever its group; one made
+    before keeps going by its group until **Slides from Shows** is changed. `picFor` and `ppGateOk` both know it.
+  - **The plate's border over the picture** (`rimOf`, `rimFind`, `rimAt`): the art of a plate is one picture, so its panel is looked up in it once (its color from the middle out, not
+    through gaps in a thin line, its soft edge and the border's shadow with it) and the picture is masked with that, cut up like `edgePut` does it (`edgeGeo`). `picRim` in the renderer; the
+    picture runs under the border (`picFit`), `picShape` keeps one that filled its place filling it. No panel or no real border: null, a box as before. `source.picTop` puts it on top.
+    A template turned from a layer goes below the frame, like one made on the frame's card, and reaches the frame's foot (`picFoot`, 1036).
 - **1.86.0: one app, 23 December** (their answer to "keep two pages, or one?": "make them one. and start doing it, get it done asap").
   - **Shows is the page, Builder its editor.** `#console-root.one` (`viewOne()`, localStorage `pplt.one.v1`, "two" = the tabs as they were, in Settings,
     General) changes only the header: the button that is on is hidden, the other is a tool named Builder, or "Back to Shows". `viewMode` and `setView` are
