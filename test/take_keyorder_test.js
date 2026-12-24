@@ -89,8 +89,8 @@ function makeEventSource() {
   const btn = () => D.getElementById('btnTrans');
   const btnText = () => ((btn() && btn().querySelector('span')) || {}).textContent || '';
 
-  await until(() => /ON AIR/.test(btnText()), 4000);
-  ok('boots with Program matching Preview (ON AIR)', /ON AIR/.test(btnText()));
+  await until(() => /ON AIR|TAKEN/.test(btnText()), 4000);
+  ok('boots with Program matching Preview (TAKEN while nothing shows, 1.88.0)', /ON AIR|TAKEN/.test(btnText()) && btn().classList.contains('synced'));
 
   // Looks tab → Seasonal packs → the first Christmas look
   click(D.querySelector('#sideTabs .stab[data-tab="looks"]'));

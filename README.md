@@ -452,8 +452,8 @@ like the tally lights on a switcher, and for your own things (slides, groups, ma
 
 - **Red** is on air: the Program monitor, the lit Take key, LIVE layers and the header's
   **ON AIR** sign (lit while a slide, or a background from Shows, is on air).
-- **Nothing showing** on Program: a design has been taken, but none of its layers is up right now. If the design is empty, the big button
-  says **TAKEN** in place of ON AIR.
+- **Nothing showing** on Program: a design has been taken, but none of its layers is up right now, as after F1
+  or before the first slide. The big button then says **TAKEN** in place of ON AIR.
 - **Amber** is ready or waiting: READY layers, and Program's border when Preview has
   changes you haven't taken.
 - **Blue** is Preview, and the handles of what you are moving.
@@ -1665,6 +1665,9 @@ OBS shows:
 
 "edited" on a chip means you have changed that layer in Preview since the last Take.
 
+Only the card you pick is open. The others are one line each, with the lower thirds that are linked to them
+underneath and, for a video, a thin line along the foot that shows where it is. Click a card anywhere to open it.
+
 Under it, two lists you can change on the fly:
 
 - **Shows on**: when the layer goes on air. A ProPresenter slide label or group, any
@@ -2011,7 +2014,8 @@ keeps showing what is on air until you press **Take**. The tile then says so und
 Clicking it again before the Take puts Preview back, and nothing is left pending. A Take
 only re-plays the entrance of the layers it changes, so turning the logo on doesn't send the
 verse already on screen through its entrance again (see *What a Take re-plays* below).
-**Clear scripture list** is the one button there that still acts at once. Each tile shows the same states as the cards, with the reason under it:
+**Clear slide** and **Clear scripture list**, at the right of the row's heading, act at once. Under the tiles is one line for
+each video: play, stop, where it is and what it does at the end. Each tile shows the same states as the cards, with the reason under it:
 
 - **LIVE**: painted right now ("wears ..." when it's wearing an attached look); click to
   switch it off in Preview, then Take.

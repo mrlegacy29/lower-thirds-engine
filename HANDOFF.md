@@ -657,6 +657,14 @@ very first setup, on Windows. They are done. Don't follow them.
   - **`cast_app_test` failed once on GitHub** (1.83.2, a jump of .335) because the pretend NDI camera leaves sound out when it is asked too late. It
     writes that down now (`skip`), and the test doesn't judge gaps the app didn't make. `shows_running_test` raced its own clock; it measures now.
   - Tests: `shows_check_test`, and more in `media_bin_test`.
+- **1.88.0: a calmer Builder, 24 December** ("improve and make better, make more modern").
+  - Only the picked layer card is open. All of that is CSS (`.elrow:not(.sel,.sel2):not(:has(.attrow.sel))`): the card is built whole, so what reads or tests it finds everything. A
+    linked lower third keeps its one line under its frame, since it has no other card; picking it opens the frame. A click anywhere on a closed card is a click on its name.
+  - The strip under the monitors is a grid of even tiles; its two clears are in `.lacts`, still inside `#logoBtns`, placed in the heading. `.mstrip` players are one line (two under 760 px).
+  - `.alertstack`: a warning is one line, the whole of it in its tooltip; two share a row from 1020 px.
+  - `picCutOf` / `picCutPaint`: a template set to "Fill the space" says how much of what is in it is cut off, from a fifth up, with a button that shows all of it.
+  - A slide's kind is a small picture in its corner (`.tag.ic1`; its word is still in the text). The header says "Picture or video" for a slide without words, no longer "(clear)".
+  - The big button says ON AIR only while something shows, TAKEN when nothing does (`takeWord`; it changes the word alone, the two designs aren't compared again at a clear).
 - **1.86.1: "Turn this layer into a template", 24 December** (the owner's name for it; it was "Put it in a plate").
   - `tplMenu(d)`: **Keep it where it is** (`picStay`, the same place and size, see-through box) or **Put it in my scripture plate** (`addPicTo`). The first choice of a
     picture layer's Graphic list does the first. A template's card has the same list (`picSelect`): whatever is live, or always one file.

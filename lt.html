@@ -226,7 +226,7 @@
   .one.shows-v .viewswitch [data-view="builder"],.one.sh-ed .viewswitch [data-view="builder"]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:52px;height:44px;padding:0 6px;border-radius:7px;font-size:11px;font-stretch:80%;line-height:1}
   .one.shows-v .viewswitch [data-view="builder"]:hover{background:rgba(255,255,255,.08);color:#fff}
   .one .viewswitch .vi{display:grid;place-items:center;height:17px} .one .viewswitch .vi svg{width:17px;height:17px;display:block}
-  .one:not(.shows-v):not(.sh-ed) .viewswitch [data-view="shows"]{height:34px;padding:0 15px 0 12px;background:var(--lamp);color:var(--on-accent)} .one:not(.shows-v):not(.sh-ed) .viewswitch [data-view="shows"]:hover{background:#fff}
+  .one:not(.shows-v):not(.sh-ed) .viewswitch [data-view="shows"]{height:34px;padding:0 14px 0 11px;background:var(--panel3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)} .one:not(.shows-v):not(.sh-ed) .viewswitch [data-view="shows"]:hover{background:var(--line2)}
   .one:not(.shows-v):not(.sh-ed) .viewswitch [data-view="shows"]::before{content:"\2039\00a0 Back to "}
   @media(max-width:1360px){ .ops-slide{display:none} .relaypill{max-width:200px} }
   /* in Shows the page's tools are up here, so the header says only what they don't: on air or not, and the links as lamps */
@@ -388,6 +388,14 @@
   /* ---- layer cards ---- */
   .ellist{display:flex;flex-direction:column;gap:4px;margin-top:8px}
   .elrow:not(.sel) .lopts{display:none}
+  /* only the card that is picked is open: the others are one line, with the lower thirds linked to them under it (picking one
+     of those opens its card too) and, for a video, a hairline that shows where it is. Its player is in the dock as well */
+  .elrow:not(.sel,.sel2):not(:has(.attrow.sel)){cursor:pointer;gap:0} .elrow:not(.sel,.sel2):not(:has(.attrow.sel)) .lhead{min-height:30px}
+  .elrow:not(.sel,.sel2):not(:has(.attrow.sel)) .mtr{position:absolute;left:14px;right:10px;bottom:0;padding:0;border:0;background:none;gap:0} .elrow:not(.sel,.sel2):not(:has(.attrow.sel)) .mtr-row{display:block} .elrow:not(.sel,.sel2):not(:has(.attrow.sel)) :is(.mtr-row2,.mtr-warn,.mtr-name,.mtr-b,.mtr-time){display:none}
+  .elrow:not(.sel,.sel2):not(:has(.attrow.sel)) .mtr-track{height:2px;border-radius:2px;background:none;pointer-events:none} .elrow:not(.sel,.sel2):not(:has(.attrow.sel)) .mtr.on .mtr-fill{box-shadow:none}
+  .elrow:not(.sel,.sel2):not(:has(.attrow.sel)) .latt{border-top:0;padding:0;gap:0} .elrow:not(.sel,.sel2):not(:has(.attrow.sel)) .latt:not(:has(.aline)),.elrow:not(.sel,.sel2):not(:has(.attrow.sel)) .latt>:not(.attrow){display:none}
+  .elrow:not(.sel,.sel2):not(:has(.attrow.sel)) .attrow{margin:2px 0 3px 22px;padding:1px 4px 1px 8px;gap:0;border:0;background:none} .elrow:not(.sel,.sel2):not(:has(.attrow.sel)) .attrow:hover{background:rgba(255,255,255,.05)} .elrow:not(.sel,.sel2):not(:has(.attrow.sel)) .attrow::before{display:none} .elrow:not(.sel,.sel2):not(:has(.attrow.sel)) .attrow>:not(.aline:first-child),.elrow:not(.sel,.sel2):not(:has(.attrow.sel)) .attrow :is(.axe,.aedit){display:none}
+  .elrow:not(.sel,.sel2):not(:has(.attrow.sel)) .atgt{height:26px;min-height:26px;padding:0 4px;border-color:transparent;background:none;font-weight:600;color:var(--muted);pointer-events:none} .elrow:not(.sel,.sel2):not(:has(.attrow.sel)) .lwear{margin:0 0 3px 47px}
   .elrow{position:relative;display:flex;flex-direction:column;gap:9px;padding:6px 8px 6px 14px;border:1px solid transparent;
     border-radius:8px;background:var(--panel2);font-size:13px;transition:border-color .12s,background .12s}
   .elrow:hover{border-color:var(--line2)}
@@ -557,6 +565,7 @@
   /* the tools of a row stay quiet until the row is pointed at */
   .folder .ic:not(.ok){border-color:transparent;background:none;color:var(--faint)} .folder>.fh:hover .ic,.folder .preset:hover .ic,.folder .ic:focus-visible{color:var(--ink);background:var(--panel3)}
   .folder .preset:hover{background:var(--panel2)}
+  .lkacts{display:grid!important;grid-template-columns:5fr 7fr;gap:6px 8px} .lkacts .btn{width:100%;min-width:0;justify-content:flex-start}
 
   /* ---- main: the monitors, the Take key and the layers dock ----
      Builder: Preview (the canvas you drag on) is the big screen; Program sits beside it with
@@ -567,7 +576,7 @@
     grid-template-rows:auto minmax(min-content,0px) auto auto auto minmax(var(--lkh,0px),1fr) auto auto;column-gap:20px;padding:14px 20px 0}
   /* a row of looks stays in sight however many layers there are: their tiles scroll instead */
   .main.lk{--lkh:162px} @media(max-height:880px) and (min-width:1001px){ .main.lk{--lkh:92px} }
-  @media(max-height:760px) and (min-width:1001px){ .main.lk{--lkh:80px} .main>.logorow{margin-top:8px;padding:6px 20px 8px;gap:6px} .main .ltile{padding:8px 13px 7px} .main .lkshelf{padding-top:4px} .main .lkshelf .lh{margin-bottom:2px} }
+  @media(max-height:760px) and (min-width:1001px){ .main.lk{--lkh:80px} .main>.logorow{margin-top:8px;padding:6px 20px 8px;gap:6px} .main .ltile{padding:6px 12px 6px} .main .logobtns{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))} .main .lkshelf{padding-top:4px} .main .lkshelf .lh{margin-bottom:2px} }
   #console-root.remote .main.lk,#console-root.sh-ed .main.lk{--lkh:0px}
   /* the shelf: every saved look as a picture, under the monitors */
   .main>.sh-outs{grid-area:outs;margin:10px -2px 0;align-self:end} .main>.sh-outs .sh-out{flex:1 1 0} #console-root.remote .main>.sh-outs,#console-root.sh-ed .main>.sh-outs{display:none!important}
@@ -681,7 +690,7 @@
   .transition:active{transform:translateY(1px)}
   .transition svg{opacity:.9;flex:none}
   .transition.synced{color:var(--muted)}
-  .transition.synced svg{display:none}
+  .transition.synced svg{display:none} .transition.synced.nilup span::before{background:#8b8b90!important;box-shadow:none!important;animation:none!important}
   .transition.synced span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--live);
     margin-right:10px;vertical-align:1px;box-shadow:0 0 8px rgba(240,68,58,.7)}
   .transition.pending{background:var(--live);border-color:var(--live);color:#fff;position:relative}
@@ -733,7 +742,7 @@
   .simbtn.live{border-color:#2b5c43;background:rgba(56,205,130,.12);color:var(--ok)}
 
   /* the layers dock: one tile per layer, lit along the top in its tally colour */
-  .logorow{grid-area:dock;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:12px;margin:14px -20px 0;padding:10px 20px 12px;
+  .logorow{grid-area:dock;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:8px;margin:12px -20px 0;padding:8px 20px 10px;
     border-top:1px solid var(--line);background:var(--panel);min-height:0;overflow:auto;align-content:flex-start}
   .lrhead{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   .lrhead .lbl{font-size:13.5px;font-weight:650;color:var(--ink)}
@@ -774,21 +783,24 @@
   .mstrip{display:flex;flex-direction:column;gap:8px;width:100%}
   .mstrip-h{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   .mstrip-h .lbl{font-size:13.5px;font-weight:650;color:var(--ink)}
-  .mstrip .mtr{max-width:760px}
+  .elrow .mtr-row2{flex-wrap:nowrap;white-space:nowrap} .elrow .mtr-left{min-width:0;overflow:hidden;text-overflow:ellipsis} .elrow .mtr-endl>span{display:none} .elrow .mtr-end{width:104px}
+  .piccut{display:flex;align-items:center;gap:10px;margin:8px 0 12px;padding:8px 8px 8px 12px;border-radius:8px;background:rgba(244,182,63,.1);color:var(--ink);font-size:12.5px;line-height:1.4} .piccut[hidden]{display:none} .piccut span{flex:1;min-width:0} .piccut .btn{flex:none}
+  .mstrip{container-type:inline-size} .mstrip .mtr{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:5px 12px 5px 14px;border-radius:9px} .mstrip .mtr-row{flex:1 1 380px} .mstrip .mtr-row2{flex:0 0 auto;flex-wrap:nowrap;white-space:nowrap} .mstrip .mtr-name{width:150px;flex:none} .mstrip .mtr-warn{flex-basis:100%} .mstrip .mtr-track{height:6px}
+  @container (max-width:760px){ .mstrip .mtr-row2{flex:1 1 100%} }
   .elrow .mtr{margin-top:8px}
-  .logobtns{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
-  .ltile{position:relative;display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;padding:11px 14px 10px 13px;
-    min-width:156px;max-width:270px;text-align:left;border-radius:10px;overflow:hidden;background:var(--panel2)}
-  .ltile::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:transparent}
+  .logobtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:8px} .logobtns .ltile{width:100%;max-width:340px} .main>.logorow{position:relative}
+  /* the two clears sit at the end of the strip's heading, so the tiles keep whole rows */
+  .logobtns .lacts{position:absolute;right:20px;top:8px;display:flex;gap:6px} .logobtns .lacts .simbtn{min-height:28px;padding:3px 11px} .lrhead{min-height:26px;padding-right:260px}
+  .ltile{position:relative;display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;padding:8px 12px 8px;
+    min-width:0;max-width:none;text-align:left;border-radius:9px;overflow:hidden;background:var(--panel2);border-color:transparent}
   .ltile .tn{font-size:13.5px;font-weight:650;color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ltile .ts{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:650;font-stretch:86%;text-transform:lowercase} .tw{display:inline-block;white-space:pre} .tw::first-letter{text-transform:uppercase}
   .ltile .ts .d{width:8px;height:8px;border-radius:50%;flex:none}
   .ltile .tsub{font-size:11.5px;font-weight:500;color:var(--faint);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ltile.t-live{background:rgba(240,68,58,.13);border-color:rgba(240,68,58,.75)}
-  .ltile.t-live::before{background:var(--live);box-shadow:0 0 12px rgba(240,68,58,.8)}
+  .ltile{flex-flow:row wrap;column-gap:7px} .ltile .tn{flex:1 0 100%} .ltile .tsub{flex:1 1 0;min-width:0} .ltile:hover{border-color:var(--line2)}
+  .ltile.t-live{background:rgba(240,68,58,.15);border-color:rgba(240,68,58,.5)}
   .ltile.t-live .ts{color:#ff6a61} .ltile.t-live .ts .d{background:var(--live);box-shadow:0 0 8px rgba(240,68,58,.8);animation:airpulse 1.6s steps(8) infinite}
   .ltile.t-live .tsub{color:#ffb3ad}
-  .ltile.t-ready{border-color:rgba(242,181,68,.4)} .ltile.t-ready::before{background:var(--standby)}
   .ltile.t-ready .ts{color:var(--standby)} .ltile.t-ready .ts .d{background:var(--standby)}
   .ltile.t-off{background:transparent}
   .ltile.t-off .ts{color:var(--faint)} .ltile.t-off .ts .d{border:1.5px solid var(--faint);width:6px;height:6px}
@@ -798,9 +810,6 @@
   .ltile.t-new .ts{color:var(--pvink)} .ltile.t-new .ts .d{border:1.5px dashed var(--pv);width:6px;height:6px}
   .ltile.t-new .tn{color:var(--muted)}
   .ltile.edited .tsub{color:var(--pvink)}
-  .logobtns .clrlist{align-self:center;margin-left:auto}
-  .logobtns .clrslide{align-self:center;margin-left:auto}
-  .logobtns .clrslide+.clrlist{margin-left:0}
 
   /* the link with the look inside it, on its page in Settings */
   .topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:12px 16px;
@@ -824,7 +833,9 @@
      this is the message that has to reach someone who cannot see the OBS & output section. */
   .obsalert{grid-area:alert;display:flex;align-items:center;gap:8px 11px;flex-wrap:wrap;margin:0 -20px;padding:9px 20px;
     background:var(--panel);border-top:1px solid var(--line);color:var(--muted);font-size:13px;line-height:1.5}
-  .alertstack{grid-area:alert;display:flex;flex-direction:column;min-width:0}
+  /* a warning is one line (all of it is in its tooltip), and two of them share a row where there is room */
+  .alertstack{grid-area:alert;display:flex;flex-wrap:wrap;min-width:0} .main>.alertstack{margin:0 -20px} .alertstack>.obsalert{flex:1 1 510px;min-width:0;margin:0;flex-wrap:nowrap;min-height:40px;padding-block:5px}
+  .alertstack>.obsalert .oa-t{flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .alertstack>.obsalert+.obsalert{box-shadow:-1px 0 0 var(--line)}
   .obsalert b{font-weight:700;color:var(--ink)} .obsalert .oa-x{font-size:16px;line-height:1}
   .obsalert .oa-dot{width:8px;height:8px;border-radius:50%;background:var(--live);flex:none}
   .obsalert .oa-t{flex:1 1 380px;min-width:0}
@@ -1353,6 +1364,7 @@
   .sh-tile.drop::before{content:"";position:absolute;left:-9px;top:0;bottom:0;width:3px;border-radius:2px;background:var(--accent)}
   .sh-tile.drop.after::before{left:auto;right:-9px}
   .sh-add.drop{border-color:var(--accent);color:var(--ink)}
+  .sh-tile .tag.ic1{display:grid;place-items:center;width:20px;height:20px;padding:0;font-size:0} .sh-tile .tag.ic1 svg{width:13px;height:13px}
   .sh-tile .tag{position:absolute;top:6px;right:6px;z-index:2;font:650 10px/1 var(--ui);padding:3px 6px;border-radius:4px;background:rgba(0,0,0,.66);color:#fff}
   .sh-add{flex:none;width:var(--tw,188px);aspect-ratio:16/10.6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px;
     border:1px dashed var(--line2);border-bottom:4px solid var(--gc,var(--line2));border-radius:5px;background:none;color:var(--muted);font-size:12px;font-weight:600;text-align:center}
@@ -1845,7 +1857,7 @@
   .sh-scrn .st i{width:7px;height:7px;border-radius:50%;background:var(--faint)}
   .sh-scrn .st.ok i{background:var(--ok)} .sh-scrn .st.warn i{background:var(--standby)}
   .sh-h4{margin:0 0 8px;font-size:13px;font-weight:650} .sh-hd{display:inline-flex;gap:8px}
-  .sh-sl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px} .sh-slk.on{background:var(--accent-soft,rgba(46,124,246,.25));border-color:var(--accent);color:var(--ink)}
+  .sh-sl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px} .sh-slk.on{background:var(--lamp);border-color:var(--lamp);color:var(--on-accent)}
   .sh-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:14px}
   .sh-pic{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:baseline;padding:6px 6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);text-align:left} .sh-pic:hover{border-color:var(--line2)} .sh-pic.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
   .sh-pic .pv{grid-column:1/-1;position:relative;display:block;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#000} .sh-pic iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000}
@@ -13224,7 +13236,9 @@ if(!isOutput){
   let _slideOnAir=false;
   // is anything to be seen on Program: a layer of the design that is up, or something from Shows
   const pgAnyUp=()=>((program&&program.elements)||[]).some(e=>{ if(!e||e.visible===false) return false; const r=pgStage.getRenderer(e.id); return !!r&&r.isVisible(); })||_slideOnAir||showsBgOnAir(true)||showsTopOnAir();
-  function paintPgNil(){ const m=$("pgMon"); if(m) try{ const no=!pgAnyUp(), was=m.classList.contains("nil"); if(no!==was){ m.classList.toggle("nil",no); if(cfgBare(program)) updateTakeState(); } }catch(e){} }
+  function paintPgNil(){ const m=$("pgMon"); if(m) try{ const no=!pgAnyUp(), was=m.classList.contains("nil"); if(no!==was){ m.classList.toggle("nil",no); if(cfgBare(program)) updateTakeState(); else if(!remote) takeWord(!no); } }catch(e){} }
+  // the big button when Preview and Program match: ON AIR while something shows, TAKEN while nothing does (after F1, or before the first slide). Only its word: comparing both designs again at every clear would cost time just then
+  function takeWord(up){ const b=$("btnTrans"), s=b&&b.classList.contains("synced")&&b.querySelector("span"); if(s) s.textContent=up?"ON AIR":"TAKEN"; if(b) b.classList.toggle("nilup",!!s&&!up); }
   // a design with nothing switched on in it: a Take of it puts nothing up
   const cfgBare=(c)=>!((c&&c.elements)||[]).some(e=>e&&e.visible!==false);
   function paintAir(){ const on=_slideOnAir||showsBgOnAir(true)||showsTopOnAir(), air=$("opAir"), at=$("opAirTxt"); if(!air) return; paintPgNil();
@@ -13327,6 +13341,7 @@ if(!isOutput){
             :" "+keys+" still take the graphics down from anywhere, because this app owns them, but ProPresenter's own screen won't clear until it answers.")
         :(up?" The "+what+" on air stays up, and F1 or F2 pressed in ProPresenter can't take it down. Take it down here, or press F1 or F2 with this window in front."
             :" F1 and F2 pressed in ProPresenter can't reach the graphics until it answers. Press them with this window in front instead."))]));
+    bar.title=bar.textContent;
     const acts=[];
     if(up) acts.push(el("button",{class:"btn sm pa-down",text:"Take "+what+" down",
       title:"Takes the "+what+" off air now, on this console and in OBS, as F2 does, and asks ProPresenter to clear its slide.",
@@ -13418,7 +13433,7 @@ if(!isOutput){
     $("stSlide")&&($("stSlide").textContent=text?(text.length>42?text.slice(0,42)+"\u2026":text):"(clear)");
     $("stLayer")&&($("stLayer").textContent=active===null?"n/a (text mode) \u2014 checking again":active?"slide ON":"slide CLEAR");
     const on=(active===null)?!!text:!!active;
-    { const o=$("opSlideTxt"); if(o){ o.textContent=text?(text.length>34?text.slice(0,34)+"\u2026":text):"(clear)"; o.parentNode.classList.remove("none"); } }
+    { const o=$("opSlideTxt"); if(o){ o.textContent=text?(text.length>34?text.slice(0,34)+"\u2026":text):!on?"(clear)":signals&&signals.pic?"Picture or video":"(no words)"; o.parentNode.classList.remove("none"); } }
     _slideOnAir=on; paintAir();
   }
   /* ---- ProPresenter label / group library (fills the per-element binding dropdown) ----
@@ -13603,7 +13618,7 @@ if(!isOutput){
         title="Armed, but ProPresenter's "+(_clearKind==="all"?"Clear All (F1)":"Clear Slide (F2)")+
               " has it off air. It comes back on the next slide, or click to put it up over the clear in Preview, then Take.";
       } else if(e.ppMatch && !ppMatches(e.ppMatch,meta)){
-        cls="t-ready"; state="ready"; sub="waiting for its slide: "+ppOptText(e.ppMatch);
+        cls="t-ready"; state="ready"; sub="waits for "+String(e.ppMatch).slice(2);
         title="Armed, bound to “"+String(e.ppMatch).slice(2)+"”. It goes on air when ProPresenter's live slide carries it. Click to switch it off in Preview, then Take.";
       } else {
         cls="t-ready"; state="ready"; sub="nothing to show yet";
@@ -13630,11 +13645,12 @@ if(!isOutput){
     // is the control that always works, and it belongs beside the layers rather than buried
     // in the Connection panel where it used to be the only copy.
     // F2 as a button: the slide comes down on air now, and ProPresenter is told to clear it.
-    box.append(el("button",{class:"simbtn clrslide",text:"Clear slide",
+    const acts=el("span",{class:"lacts"}); box.append(acts);
+    acts.append(el("button",{class:"simbtn clrslide",text:"Clear slide",
       title:"Takes the verse or lyric off air now, on this console and in OBS, and asks ProPresenter to clear its slide. The same as F2 with this window in front. The scripture list stays.",
       onclick:()=>doClearSlide()}));
     if(els.some(e=>e&&e.type==="history")){
-      box.append(el("button",{class:"simbtn clrlist",
+      acts.append(el("button",{class:"simbtn clrlist",
         text:"Clear scripture list",
         title:"Empty the Previously Referenced list and drop its title — the end-of-service clear. Takes effect on air immediately.",
         onclick:()=>sure("Clear the scripture reference list?\n\nIt empties on air straight away. The verses already shown are not recoverable.","Clear the list",()=>manualClearList(),true)}));
@@ -13894,7 +13910,7 @@ if(!isOutput){
     _mstripSig=sig; strip.textContent="";
     strip.hidden=!list.length;
     if(!list.length) return;
-    strip.append(el("div",{class:"mstrip-h"},[el("span",{class:"lbl",text:"Motion",
+    strip.append(el("div",{class:"mstrip-h vh"},[el("span",{class:"lbl",text:"Motion",
       title:"Play, pause and stop videos in Preview; Take puts them on air. The bar shows the clip, where it is and what's left."})]));
     list.forEach(e=>strip.append(motionBar(e,{name:true})));
   }
@@ -14072,7 +14088,7 @@ if(!isOutput){
     const failed = !pending && !!_takeFail;      // the same look, but OBS never got it
     const b=$("btnTrans"); if(b){ b.classList.toggle("pending",pending||failed); b.classList.toggle("synced",!pending&&!failed);
       b.classList.toggle("notsent",failed);
-      const span=b.querySelector("span"); if(span)span.textContent=pending?"TAKE TO AIR":failed?"NOT SENT":cfgBare(program)&&!pgAnyUp()?"TAKEN":"ON AIR"; }
+      const span=b.querySelector("span"); if(span)span.textContent=pending?"TAKE TO AIR":failed?"NOT SENT":"ON AIR"; takeWord(pgAnyUp()); }
     const cap=document.querySelector(".tb-cap"); if(cap){ cap.classList.remove("note");
       cap.textContent=pending?"Preview has changes to send"
         :failed?"OBS didn't get the last Take \u2014 press to send it again"
@@ -15295,6 +15311,8 @@ if(!isOutput){
       const w=wearsLine(d); if(w) row.append(w);
       if(isMotionLayer(d)) row.append(motionBar(d));
       if(isGraphicLayer(d)||cleanAttach(d.attach).length||(!shLayerEdit&&barePic(d))) row.append(attachBlock(d));
+      // a closed card opens wherever it is clicked, not only on its name
+      row.addEventListener("click",(e)=>{ if(row.matches(".sel,.sel2")||e.target.closest("button,select,input,label,textarea,.nm,.attrow")) return; nm.click(); });
       list.append(row);
     });
     const add=el("div",{class:"addmenu"});
@@ -15323,7 +15341,12 @@ if(!isOutput){
      every slide change, so it must not rebuild the panel — that would close the operator's
      open sections and steal focus from a field they are typing in, 5 times a second while
      ProPresenter is being clicked through. */
+  /* "Fill the space" cuts a picture of another shape: said beside the choice, with how much is gone, once that is a fifth or more */
+  function picCutOf(d){ if(!d||!d.source||d.source.picFit!=="cover") return 0; for(const st of [pgStage,pvStage]){ const R=st.getRenderer(d.id), bx=R&&R.root.querySelector(".lt-pic"), m=bx&&bx.querySelector("video,img"), w=m&&(m.videoWidth||m.naturalWidth), h=m&&(m.videoHeight||m.naturalHeight), W=bx&&bx.offsetWidth, H=bx&&bx.offsetHeight; if(w&&h&&W&&H&&!/^data:image\/svg/.test(m.src||"")){ const a=w/h, b=W/H; return a>b?1-b/a:-(1-a/b); } } return 0; }
+  function picCutPaint(){ const n=$("picCut"); if(!n) return; const c=picCutOf(preview.elements.find(e=>e&&e.id===n._for)), on=Math.abs(c)>=.2; n.hidden=!on; if(on) n.firstChild.textContent=(c>0?"The sides are":"The top and bottom are")+" cut off: about "+Math.round(Math.abs(c)*100)+"% of what is in it now doesn't show."; }
+  let picCutT=0; const picCutSoon=()=>{ if(!$("picCut")) return; clearTimeout(picCutT); picCutT=setTimeout(()=>{ picCutPaint(); picCutT=setTimeout(picCutPaint,1800); },500); };
   function refreshPpRows(){
+    picCutSoon();
     const meta=(typeof pgStage.slideMeta==="function")?pgStage.slideMeta():{group:"",label:""};
     document.querySelectorAll(".elrow[data-el]").forEach(row=>{
       const d=(preview.elements||[]).find(e=>e&&e.id===row.getAttribute("data-el"));
@@ -16356,7 +16379,8 @@ if(!isOutput){
     if(w==="only"&&!one&&/^[LG]:/.test(d.ppMatch||"")&&s.feed!=="pp") box.append(rowSelect("Slides from Shows",s.any===true?"any":"",[["any","Every picture and video"],["","Only \u201c"+d.ppMatch.slice(2)+"\u201d"]],(v)=>{ if(v) s.any=true; else delete s.any; again(); }));
     if(w){ const fit=el("button",{class:"btn sm",id:"picPlateFit",type:"button",text:"Fit its shape to the picture",title:"Makes the template the shape of the picture or video that is in it, with nothing left over above and below. Its foot stays where it is",onclick:()=>picFit(d)});
       const ed=el("button",{class:"btn sm",id:"picEditBtn",type:"button",text:"Edit the picture\u2026",title:"Brightness, contrast, color, filters and crop of what is in it",onclick:()=>picEdit(d)});
-      box.append(rowSelect("Picture size",s.picFit==="cover"?"cover":"",[["","All of it"],["cover","Fill the space"]],(v)=>{ if(v) s.picFit=v; else delete s.picFit; onCh(); }),
+      box.append(rowSelect("Picture size",s.picFit==="cover"?"cover":"",[["","All of it"],["cover","Fill the space"]],(v)=>{ if(v) s.picFit=v; else delete s.picFit; onCh(); picCutPaint(); picCutSoon(); }),
+        (()=>{ const n=el("div",{class:"piccut",id:"picCut"},[el("span"),el("button",{class:"btn sm",type:"button",text:"Show all of it",onclick:()=>{ delete s.picFit; again(); }})]); n.hidden=true; n._for=d.id; setTimeout(()=>{ picCutPaint(); picCutSoon(); },0); return n; })(),
         ...barePic(d)?[]:[rowSelect("The plate's border",s.picTop===true?"under":"",[["","Over the picture"],["under","Under the picture"]],(v)=>{ if(v) s.picTop=true; else delete s.picTop; onCh(); })],picBoxRow(d),el("div",{class:"row"},[ed,fit]),
       el("p",{class:"hint",text:one?"Drag this layer's corners on Preview for its size.":"A slide that is a picture, a PDF page, a video or a live input shows in here when it goes live, from Shows or from ProPresenter. Drag this layer's corners on Preview for its size."})); }
     return [box]; }
@@ -18367,7 +18391,7 @@ if(!isOutput){
       }); }
       wrap.append(fol);
     });
-    const actions=el("div",{class:"row",style:"flex-wrap:wrap;gap:8px"},[
+    const actions=el("div",{class:"row lkacts"},[
       el("button",{class:"btn sm",html:svg("plus")+" New folder",onclick:()=>{askText("New folder name:","Folder","Create").then(n=>{if(n){presets.folders.push({id:uid(),name:n,items:[]});savePresets(presets);renderPanels();}});}}),
       el("button",{class:"btn sm",html:svg("save")+" Save Preview as a look",onclick:()=>savePresetTo(0)}),
       el("button",{class:"btn ghost sm",html:svg("download")+" Export look",title:"Saves everything on Preview to a .json file, to load into another console",onclick:exportLook}),
@@ -18375,7 +18399,7 @@ if(!isOutput){
       el("button",{class:"btn ghost sm",html:svg("upload")+" Import…",title:"Loads a look, a single layer or a library of looks from a .json file",onclick:importGraphics}),
       dz.on?el("button",{class:"btn ghost sm",html:svg("reset")+" Earlier designs\u2026",title:"Bring back a design, or a saved look, as it was before",onclick:()=>pfOpen("designs")}):null
     ]);
-    const note=el("p",{class:"hint",html:"<b>Export look</b> saves the current design (a picture you imported into a layer is inside the file; one from the Media bin is not: on another computer it shows once that file is in its Media bin too, which Cloud sync sees to). <b>Import</b> accepts a look, a single layer or a library of looks — it validates the file first and won't overwrite anything if it's bad."});
+    const note=el("p",{class:"hint",html:"<b>Export look</b> saves the design on Preview to a file, and <b>Import</b> reads one back. It asks before it replaces anything. Pictures from the Media bin aren't in the file: Cloud sync brings them to your other computers."});
     return section("Looks & folders",[wrap,actions,note],false,"presets");
   }
   /* ---- cloud sync (engine: createCloudSync, top of the script) ---- */
@@ -23289,7 +23313,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     const nb=buildClicks(s), bd=nb?el("span",{class:"bd","data-n":String(nb),text:String(nb)}):null; if(bd) t.title+="\nIt comes in by parts: "+shN(nb,"click")+".";
     const mk=sec.tlAt?sec.tlAt.get(e.i):undefined, secs=slideAdv(p,s), adv=mk!==undefined?el("span",{class:"adv tl",text:timerText(Math.floor(mk))}):secs?el("span",{class:"adv",text:advText(secs)}):null; if(mk!==undefined) t.title+="\nIn the timeline it goes up at "+tlText(mk)+"."; if(secs) t.title+="\nGoes on by itself after "+advText(secs)+".";
     const txm=s.tx?el("span",{class:"txm",html:shSvg("trans"),title:"Its own transition: "+shTxName(s.tx)}):null; if(txm) t.title+="\nIt comes in with a transition of its own: "+shTxName(s.tx)+".";
-    if(v==="grid"){ t.append(shThumb(s,th,0,p.kind)); if(marks) t.append(marks); if(tag||so) t.append(el("span",{class:"tag",text:[so?"Stage only":"",tag].filter(Boolean).join(", ")})); t.append(el("div",{class:"ft"},[no,gn,lb,txm,bd,adv,key])); }
+    if(v==="grid"){ t.append(shThumb(s,th,0,p.kind)); if(marks) t.append(marks); if(so) t.append(el("span",{class:"tag",text:["Stage only",tag].filter(Boolean).join(", ")})); else if(tag){ const k=el("span",{class:"tag ic1",title:{Layers:"It has layers of its own",Video:"It has a video",Image:"It has a picture",Input:"It shows a camera or another input"}[tag]||tag,text:tag}); k.insertAdjacentHTML("beforeend",shSvg({Layers:"all",Video:"play",Image:"image",Input:"cam"}[tag]||"image")); t.append(k); } t.append(el("div",{class:"ft"},[no,gn,lb,txm,bd,adv,key])); }
     else if(v==="easy") t.append(no,gn,words(),el("span",{class:"lx"},[marks,so?el("span",{class:"so",text:"Stage only"}):null,s.label?lb:null,txm,bd,adv]),key||el("span"));
     else t.append(no,shThumb(s,th,0,p.kind),gn,words(),lb,el("span",{class:"bn",text:[s.bg&&s.bg.src?(s.bg.name||tag):s.layers&&s.layers.length?shN(s.layers.length,"layer"):"",mac?"Macro: "+mac.name:"",s.acts&&s.acts.length?shN(s.acts.length,"action"):"",so?"Stage only":"",nb?shN(nb,"part"):"",secs?"Next after "+advText(secs):""].filter(Boolean).join(", ")}),el("span",{class:"nt",text:s.notes||""}),key||el("span"));
     // what is on the tile is what goes up, even if the order has changed behind it
@@ -24594,7 +24618,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   // what a row says: where the layer stands, and what it waits for or how long it stays
   function airState(e){ if(e.visible===false) return ["off","Off"]; const r=pgStage.getRenderer(e.id); if(airHeld(e)) return ["wait",clearWay(e)==="f1"?"Down since F1":"Cleared"]; return r&&r.isVisible()?["live","On air"]:["wait","Ready"]; }
   function airSays(e){ const b=e.box||{}, pic=picWay(e)==="only", way=clearWay(e), what=e.type==="history"?"Scriptures already shown":pic?"The live picture or video":e.type==="scripture"&&airWords(e)?"The live scripture":airWords(e)?"The live slide\u2019s words":b.mediaSrc&&!(e.content&&e.content.text)?(isVideoSrc(b.mediaSrc,b.mediaType)?"Video":"Picture"):TYPE_LABELS[e.type]||"Layer";
-    return what+(e.ppMatch?", for "+ppOptText(e.ppMatch):"")+(way==="f1"?". Stays up until F1":way==="never"?". Never comes down":""); }
+    return what+(e.ppMatch?", for "+String(e.ppMatch).slice(2):"")+(way==="f1"?". Stays up until F1":way==="never"?". Never comes down":""); }
   function layBuild(id){ setView("builder"); setSideTab("layers"); if(id&&preview.elements.some(e=>e&&e.id===id)){ selectedId=id; pvStage.select(id); renderPanels(); } else if(id) takeNote("Builder has another design open. Revert there brings in the one on air"); }
   function layMenu(e){ const p=shPres(shUI.pres), f=p&&!shTmp(p)?shFind(p,shUI.sel):null, up=!airGoes(e), give=(on)=>()=>shDesPut(p,[f.s],airIs(e),{do:"lay",id:e.id,name:airName(e),on});
     return [{label:up?"Take it off air":"Put it on air",run:()=>layGo(e.id)},{label:"When cleared",title:"What Clear Slide (F2) and Clear All (F1) do to it",sub:CLEAR_WAYS.map(([v,t])=>({label:t,check:clearWay(e)===v,run:()=>{ const no=airNo(); if(no) shToast("Not now: "+no+".",{warn:true}); else airEdit(e.id,x=>setClearWay(x,v)); }}))},
