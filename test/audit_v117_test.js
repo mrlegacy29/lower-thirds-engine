@@ -212,6 +212,8 @@ function boot(url, opts) {
     const PV = () => JSON.parse(W.localStorage.getItem('pplt.preview.v2'));
     const key = (k, o) => { const t = (o && o.target) || D.body; t.dispatchEvent(new W.KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true, cancelable: true }, o || {}))); };
     const ev = (n, type, o) => n.dispatchEvent(new W.MouseEvent(type, Object.assign({ bubbles: true, cancelable: true, button: 0 }, o || {})));
+    // Preview and Program match: ON AIR, or TAKEN while nothing shows on Program, as here (1.88.0)
+    const inStep = () => take.classList.contains('synced') && /^(ON AIR|TAKEN)$/.test(label());
     // a real change: select the first layer on Preview and nudge it
     const first = D.querySelector('#pv-scaler .lt-el');
     ev(first, 'pointerdown', { clientX: 300, clientY: 300 }); ev(D, 'pointerup', { clientX: 300, clientY: 300 }); await sleep(20);
@@ -224,12 +226,12 @@ function boot(url, opts) {
     ok('F: ... the caption says OBS did not get it', /didn't get the last Take/.test(cap.textContent), cap.textContent);
     refuse = false;
     take.click(); await sleep(80);
-    ok('F: pressing it again, and landing, reads ON AIR', label() === 'ON AIR' && !take.classList.contains('notsent'), label());
+    ok('F: pressing it again, and landing, reads ON AIR, or TAKEN', inStep() && !take.classList.contains('notsent'), label());
 
     // G: Clear All with ProPresenter not answering
     const kids = take.children.length;
     W.ltClearAll(); await sleep(120);
-    ok('G: Clear All leaves the Take key as it was (icon + label)', take.children.length === kids && !!take.querySelector('svg') && label() === 'ON AIR', take.innerHTML.slice(0, 80));
+    ok('G: Clear All leaves the Take key as it was (icon + label)', take.children.length === kids && !!take.querySelector('svg') && inStep(), take.innerHTML.slice(0, 80));
     ok('G: ... and says ProPresenter did not answer in the caption', /ProPresenter did not answer/.test(cap.textContent), cap.textContent);
 
     // H: Ctrl+Enter inside a naming dialog
@@ -245,7 +247,7 @@ function boot(url, opts) {
     take.click(); await sleep(80);
 
     // I: the safe-area guides
-    ok('I: (on air and in step)', label() === 'ON AIR', label());
+    ok('I: (on air and in step)', inStep(), label());
     // flip them the way an operator does: right-click empty Preview > Safe-area guides
     const safe0 = !!PV().out.safe;
     $('pv-scaler').getBoundingClientRect = () => ({ left: 0, top: 0, width: 960, height: 540, right: 960, bottom: 540, x: 0, y: 0 });
@@ -254,10 +256,10 @@ function boot(url, opts) {
     let it = await safeItem();
     if (it) { ev(it, 'click'); await sleep(60); }
     ok('I: (the guides changed)', !!it && !!PV().out.safe === !safe0);
-    ok('I: turning the safe-area guides on is not a change waiting for Take', label() === 'ON AIR', label());
+    ok('I: turning the safe-area guides on is not a change waiting for Take', inStep(), label());
     it = await safeItem();
     if (it) { ev(it, 'click'); await sleep(60); }
-    ok('I: ... nor is turning them off', !!it && !!PV().out.safe === safe0 && label() === 'ON AIR', label());
+    ok('I: ... nor is turning them off', !!it && !!PV().out.safe === safe0 && inStep(), label());
 
     W.close();
   }
