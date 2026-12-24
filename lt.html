@@ -219,6 +219,14 @@
   .viewswitch button{height:28px;padding:0 13px;border:0;background:transparent;color:var(--muted);border-radius:6px;font-size:12.5px;font-weight:600}
   .viewswitch button:hover{color:var(--ink)}
   .viewswitch button.on,.viewswitch button.on:hover{background:var(--lamp);color:var(--on-accent)}
+  .viewswitch .vi{display:none}
+  /* Builder opens from Shows (viewOne): there a tool like the others, in Builder the way back */
+  .one .viewswitch{padding:0;border:0;background:none} .one .viewswitch button.on{display:none}
+  .one.shows-v .viewswitch [data-view="builder"],.one.sh-ed .viewswitch [data-view="builder"]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:52px;height:44px;padding:0 6px;border-radius:7px;font-size:11px;font-stretch:80%;line-height:1}
+  .one.shows-v .viewswitch [data-view="builder"]:hover{background:rgba(255,255,255,.08);color:#fff}
+  .one .viewswitch .vi{display:grid;place-items:center;height:17px} .one .viewswitch .vi svg{width:17px;height:17px;display:block}
+  .one:not(.shows-v):not(.sh-ed) .viewswitch [data-view="shows"]{height:34px;padding:0 15px 0 12px;background:var(--lamp);color:var(--on-accent)} .one:not(.shows-v):not(.sh-ed) .viewswitch [data-view="shows"]:hover{background:#fff}
+  .one:not(.shows-v):not(.sh-ed) .viewswitch [data-view="shows"]::before{content:"\2039\00a0 Back to "}
   @media(max-width:1360px){ .ops-slide{display:none} .relaypill{max-width:200px} }
   /* in Shows the page's tools are up here, so the header says only what they don't: on air or not, and the links as lamps */
   #console-root.shows-v:not(.sh-ed) .brand .bn,#console-root.shows-v:not(.sh-ed) .ops-slide,#console-root.shows-v:not(.sh-ed) .ops-conn{display:none}
@@ -1522,6 +1530,13 @@
   .sh-insp > .seg{position:sticky;top:0;z-index:3;margin:0 -12px 6px;padding:6px 12px;border-radius:0;border:0;border-bottom:1px solid var(--line);background:var(--panel)}
   /* the looks: tiles two or more to a row, under their folder's name */
   .sh-looks{margin-top:10px}
+  .sh-lay{margin:0 0 16px} .sh-lay .lh{display:flex;align-items:center;gap:2px;margin-bottom:6px} .sh-lay .lh b{flex:1;font-size:13px} .sh-layh{display:block;margin:0 0 8px;font-size:13px} .sh-lay .hint{margin:4px 0 0}
+  .sh-lay .lr{display:flex;align-items:center;border-radius:7px} .sh-lay .lr+.lr{margin-top:2px} .sh-lay .lr:hover{background:rgba(255,255,255,.06)}
+  .sh-lay .lb{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:40px;padding:3px 4px 3px 9px;border:0;border-radius:7px;background:none;color:var(--ink);text-align:left}
+  .sh-lay .lb>i{flex:none;display:grid;place-items:center;width:20px;color:var(--ink)} .sh-lay .lb svg{width:18px;height:18px;display:block}
+  .sh-lay .tx{flex:1;min-width:0} .sh-lay .nm,.sh-lay .sy{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-lay .nm{font-size:13px;font-weight:600;line-height:1.35} .sh-lay .sy{color:var(--muted);font-size:11.5px;line-height:1.35}
+  .sh-lay .st{flex:none;color:var(--muted);font-size:11.5px;font-weight:600} .sh-lay .live .st{padding:3px 7px;border-radius:4px;background:var(--live);color:#fff;font-size:11px;line-height:1}
+  .sh-lay .off .nm,.sh-lay .off .lb>i{color:var(--muted)} .sh-lay .cm{flex:none;opacity:.55} .sh-lay .lr:hover .cm,.sh-lay .cm:focus-visible{opacity:1}
   .sh-looks .lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin:4px 0 12px}
   .sh-look{position:relative;display:block;min-width:0;padding:0;border:0;border-radius:6px;background:var(--panel2);color:var(--ink);text-align:left;box-shadow:0 0 0 1px var(--line)}
   .sh-look:hover{box-shadow:0 0 0 2px #77756F}
@@ -1924,7 +1939,7 @@
       <span class="dot" id="connDot"></span>
     </div>
     <div id="viewSwitch" class="viewswitch" role="tablist" aria-label="View">
-      <button data-view="builder" class="on">Builder</button>
+      <button data-view="builder" class="on" title="Builder: design your lower thirds, frames and looks"><i class="vi" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M8 2l6 3-6 3-6-3z"/><path d="M2 8l6 3 6-3"/><path d="M2 11l6 3 6-3"/></svg></i>Builder</button>
       <button data-view="shows" title="Shows: your library of songs, scripture and slides, playlists, and running them live">Shows</button>
     </div>
     <div class="opstatus" id="opStatus">
@@ -9965,7 +9980,7 @@ function createOBS(on){
     use(x){ set=x||null; wait=0; S.lost=null; if(set) { S.st="off"; open(); } else { close(); to("off"); } }};
 }
 const SH_OBSACTS=[["scene","Go to"],["show","Show"],["hide","Hide"],["rec","Start recording"],["recstop","Stop recording"]], SH_CAACTS=[["rec","Start recording"],["recstop","Stop recording"],["live","Go live"],["livestop","End the stream"]];
-const SH_STEPS=/^(clear|clg|bg|audio|look|prop|msg|slide|timer|tset|list|tr|scr|sd|obs|atem|mac|stm|stl|gear|lx|cast)$/;
+const SH_STEPS=/^(clear|clg|bg|audio|look|lay|prop|msg|slide|timer|tset|list|tr|scr|sd|obs|atem|mac|stm|stl|gear|lx|cast)$/;
 const SH_TROF=[["bg","The video"],["audio","The music"],["ann","The announcement\u2019s video"]], SH_TRACTS=[["play","Play"],["pause","Pause"],["top","From the start"],["back","Back 15 seconds"],["on","On 15 seconds"],["last10","The last 10 seconds"],["last30","The last 30 seconds"],["last60","The last minute"]];
 function normStep(s){ if(!s||typeof s!=="object") return null; const id=shStr(s.id,80), k=s.do;
   if(!SH_STEPS.test(k)){ const t=typeof k==="string"&&/^[a-z][a-z0-9]{0,19}$/i.test(k)?JSON.stringify(s):""; return t&&t.length<4000?JSON.parse(t):null; }
@@ -9979,6 +9994,7 @@ function normStep(s){ if(!s||typeof s!=="object") return null; const id=shStr(s.
   if(k==="stm"){ const t=shStr(s.text,300).trim(); return s.on===false?{do:k,on:false}:t?{do:k,on:true,text:t}:null; }      // the platform's own message
   if(k==="sd"){ const sc=shStr(s.scr,40), d=shStr(s.d,90); return sc&&/^(air|song|off|[tl]:.+)$/.test(d)?{do:k,scr:sc,sn:shStr(s.sn,80),d,name:shStr(s.name,120)}:null; }      // what one screen shows (shDesignSet). sn, name: a screen is found by its name on another computer
   if(k==="stl"){ const lay=shStr(s.lay,40), sc=shStr(s.scr,40); return lay?Object.assign({do:k,lay,name:shStr(s.name,120)},sc?{scr:sc,sn:shStr(s.sn,80)}:{}):null; }      // a stage screen's layout. scr: only this one (each is found by its name on another computer)
+  if(k==="lay"){ const name=shStr(s.name,80); return id||name?{do:k,id,name,on:s.on!==false}:null; }      // one layer of the lower thirds on air, shown or hidden. name: another look, or computer, finds its own by it
   if(k==="tr") return SH_TROF.some(x=>x[0]===s.of)&&SH_TRACTS.some(x=>x[0]===s.act)?{do:k,of:s.of,act:s.act}:null;      // the play controls
   if(!id) return null;
   if(k==="tset"){ const n=Math.round(+s.add), v=Math.round(+s.secs); return s.add!=null?(n&&Math.abs(n)<36000?{do:k,id,add:n}:null):v>0?{do:k,id,secs:Math.min(v,359999),...(s.go?{go:true}:{})}:null; }      // a timer set to a length, or given more or less
@@ -13536,7 +13552,7 @@ if(!isOutput){
         title:"Empty the Previously Referenced list and drop its title — the end-of-service clear. Takes effect on air immediately.",
         onclick:()=>sure("Clear the scripture reference list?\n\nIt empties on air straight away. The verses already shown are not recoverable.","Clear the list",()=>manualClearList(),true)}));
     }
-    renderMotionStrip(); paintPgNil();
+    renderMotionStrip(); paintPgNil(); try{ shLayPaint(); }catch(e){}
   }
   function layerSetVisible(id,on){
     // Preview only, like every edit: Take sends it. (Until 1.23.2 it went straight to air,
@@ -20259,6 +20275,9 @@ if(!isOutput){
 
   /* ---- the two views: Builder and Shows ---- */
   const LS_VIEW="pplt.view.v1";
+  /* ONE APP: everything is run from Shows, and Builder is the editor that opens from it. "two": the two tabs
+     there were before (Settings, General). Only the header and where the app opens differ. */
+  const LS_ONE="pplt.one.v1", viewOne=()=>lsRaw(LS_ONE)!=="two";
   let viewMode="builder", currentLookId=null;
   /* Which of the saved looks is on Preview, beside its title: its name, whether it was changed since, and Save. What is
      saved is compared as it is when loaded (loadPreset), so an old look isn't "changed" by being opened. */
@@ -20281,7 +20300,7 @@ if(!isOutput){
     if(shLayerEdit&&(m!=="builder"||shEdOn())) shLayersDone(true,true);
     viewMode=m; lsSet(LS_VIEW,m);
     const root=$("console-root");
-    root.classList.toggle("shows-v",m==="shows");
+    root.classList.toggle("shows-v",m==="shows"); root.classList.toggle("one",viewOne());
     const vs=$("viewSwitch"); if(vs)[...vs.querySelectorAll("button")].forEach(b=>b.classList.toggle("on",b.dataset.view===m));
     showsView(m==="shows"); if(m==="builder") try{ lkShelf(); }catch(e){}      /* (the first time, before the looks are read, there is nothing to show yet) */
     requestAnimationFrame(()=>{ try{ fitPv(); fitScaler(pgScaler,pgMon); }catch(e){} monRest(); });
@@ -20292,7 +20311,10 @@ if(!isOutput){
   function opTileName(name,folder){ const n=String(name||""), f=String(folder||"").trim();
     const m=f?n.match(/^(.+?)\s*[-\u2013\u2014:]\s+(.+)$/):null;
     return (m&&m[1].trim().toLowerCase()===f.toLowerCase()&&m[2].trim())?m[2].trim():n; }
-  { const vs=$("viewSwitch"); if(vs)[...vs.querySelectorAll("button")].forEach(b=>{ b.onclick=()=>setView(b.dataset.view); }); }
+  { const vs=$("viewSwitch"); if(vs)[...vs.querySelectorAll("button")].forEach(b=>{ b.onclick=()=>{ const from=viewMode, ed=!!shLayerEdit; setView(b.dataset.view); if(from==="builder"&&!ed) shBackNote(); }; }); }
+  // back in Shows with something in Builder that isn't on air: said, with the way to send it
+  function shBackNote(){ if(viewMode!=="shows"||remote||!viewOne()||cfgSansMeta(preview)===cfgSansMeta(program)) return;
+    shToast("What you changed in Builder isn\u2019t on air yet.",{stay:true,act:["Put it on air","The same as Take in Builder",()=>doTake()]}); }
   // every control's hover tip, and the bubble that shows it (HOVER TIPS above)
   window.ltTips=startTips();
   setInterval(()=>{ const c=$("opClock"); if(c){ const d=new Date(),p=(x)=>String(x).padStart(2,"0");
@@ -21330,7 +21352,7 @@ if(!isOutput){
     if(i<0&&s.slide){ arr="*"; i=at(arr); } return i<0?null:{p,i,arr,e:showSeq(p,arr)[i]}; }
   const shStepGear=(s)=>{ const g=shGearOf(s.id), c=g&&gearCmd(g,s.cmd); return c?{g,c}:null; };
   const shStepLx=(s)=>{ const g=shGearOf(s.id); return g&&g.kind==="desk"?{g,c:s.c}:null; }, shDesks=()=>shDoc.gear.filter(g=>g.kind==="desk");
-const shStepOf=(s)=>s.do==="gear"?shStepGear(s):s.do==="lx"?shStepLx(s):s.do==="look"?shLookFind(s.id):s.do==="prop"?shDoc.props.find(x=>x.id===s.id):s.do==="msg"?shDoc.msgs.find(x=>x.id===s.id):s.do==="timer"&&s.id==="*"?{id:"*",name:"every timer"}:s.do==="timer"||s.do==="tset"?shTmById(s.id):s.do==="list"?shList(s.id):s.do==="audio"&&s.act==="play"?shAuById(s.id)||shAul(s.id):s.do==="slide"?shStepSlide(s):s.do==="mac"?shMacById(s.id):s.do==="clg"?shClrFind(s.id):s.do==="stl"?shLayFind(s.lay,s.name):s.do==="sd"?shSdOf(s):s.do==="scr"?shSlookFind(s.id)||shDoc.slooks.find(l=>l.name.toLowerCase()===String(s.name||"").toLowerCase()):s;
+const shStepOf=(s)=>s.do==="gear"?shStepGear(s):s.do==="lx"?shStepLx(s):s.do==="look"?shLookFind(s.id):s.do==="lay"?airFind(s)||{name:s.name||"Layer",away:true}:s.do==="prop"?shDoc.props.find(x=>x.id===s.id):s.do==="msg"?shDoc.msgs.find(x=>x.id===s.id):s.do==="timer"&&s.id==="*"?{id:"*",name:"every timer"}:s.do==="timer"||s.do==="tset"?shTmById(s.id):s.do==="list"?shList(s.id):s.do==="audio"&&s.act==="play"?shAuById(s.id)||shAul(s.id):s.do==="slide"?shStepSlide(s):s.do==="mac"?shMacById(s.id):s.do==="clg"?shClrFind(s.id):s.do==="stl"?shLayFind(s.lay,s.name):s.do==="sd"?shSdOf(s):s.do==="scr"?shSlookFind(s.id)||shDoc.slooks.find(l=>l.name.toLowerCase()===String(s.name||"").toLowerCase()):s;
   function shStepText(s){
     if(!SH_STEPS.test(s.do)) return "A step this version of the app doesn't know";
     const x=shStepOf(s), q=(n)=>x?"\u201c"+shCut(n(),40)+"\u201d":"(deleted)";
@@ -21338,6 +21360,7 @@ const shStepOf=(s)=>s.do==="gear"?shStepGear(s):s.do==="lx"?shStepLx(s):s.do==="
     if(s.do==="clg") return "Press the clear button "+q(()=>x.name);
     if(s.do==="bg") return "Background \u201c"+shCut(s.media.name||s.media.src.split("/").pop(),40)+"\u201d";
     if(s.do==="look") return "Look "+q(()=>x.name||"Look");
+    if(s.do==="lay") return (s.on?"Show the layer ":"Hide the layer ")+"\u201c"+shCut(x.away?x.name:airName(x),40)+"\u201d";
     if(s.do==="mac") return "Run the macro "+q(()=>x.name);
     if(s.do==="stm") return s.on?"Tell the platform \u201c"+shCut(s.text,40)+"\u201d":"Take the platform\u2019s message down";
     if(s.do==="stl") return "Stage layout \u201c"+shCut(x?x.name:s.name||"a layout",60)+"\u201d"+(s.scr?" on "+shCut((shStgScr(s)||{}).name||s.sn||"a stage screen",40):"")+(x?"":" (deleted)");
@@ -21381,6 +21404,7 @@ if(s.do==="lx") return x?shCut((shDesks().length>1?x.g.name+": ":"Lights: ")+des
       if(shLookAir()===o.id) return "";
       const pd=shLive.pend; shLive.pend=null;            // a slide waiting on Preview isn't what this Take is for
       if(o.blank) shAirBlank(); else { shLoadLook(o); doTake(); } if(pd){ shLive.pend=pd; shRestage(); } return ""; }
+    if(s.do==="lay"){ const no=airNo(); if(no) return no; if(o.away) return s.on?"the design on air has no layer with that name":""; airLayer(o,s.on); return ""; }
     if(s.do==="scr"){ if(!shSlookOn(o)) shSlookUse(o,true); return ""; }
     if(s.do==="sd"){ const y=shSdScr(s); if(s.d[0]==="l"&&y.id==="main") return "the stream shows the look you take in Builder"; if(shDesignOf(y)!==s.d||y.dark){ shEdit(()=>{ shDesignSet(y,s.d); delete y.dark; }); shRepubScreens(); } return ""; }
     if(s.do==="stl"){ const all=shStages(), one=s.scr?shStgScr(s):null, l=(s.scr?[one]:all).filter(Boolean); if(!l.length) return x.from?"":s.scr&&all.length?"this computer has no stage screen called \u201c"+(s.sn||"that")+"\u201d":"this computer has no stage screen"; const go=l.filter(y=>shLayAt(y)!==o.id); if(go.length) shLayUse(o,go); if(shUI.insp==="stage"&&viewMode==="shows") shRenderRight(); return ""; }
@@ -21888,7 +21912,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       el("span",{class:"sp"}),tm,el("span",{class:"sp"}),
       el("div",{class:"tg"},[
         b("shMediaBtn","image","Media",SERVED?"Show or hide your pictures and videos along the foot of the page":"The Media bin needs the app",()=>shBinToggle()),
-        b("shLooksBtn","looks","Looks","Your saved looks as tiles: one tap puts one on air",()=>{ shUI.insp=shUI.insp==="looks"?"slide":"looks"; shSaveUI(); shRenderRight(); }),
+        b("shLooksBtn","looks","Looks","The layers on air, each with its switch, and your saved looks: one click puts one on air",()=>{ shUI.insp=shUI.insp==="looks"?"slide":"looks"; shSaveUI(); shRenderRight(); }),
         sw("shRoomBtn",false,"tv","Room"),sw("shStageBtn",true,"mic","Stage"),scr,cal,rem,ca,bell]));
     shCaMark(); shPastMark();
     shCalPaint();
@@ -23103,7 +23127,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   /* ---- actions: what a slide does besides showing its words ----
      Steps, as a macro's (s.acts), done just before it goes up. They are dragged onto it from
      the Actions tab, or chosen from a menu; so is a prop, a message, a timer or a sound. */
-  const SH_ACTI={clear:"x",bg:"image",audio:"note",look:"looks",prop:"prop",msg:"msg",slide:"slide",timer:"clock",tset:"clock",list:"order",tr:"go",scr:"screen",sd:"screen",obs:"cam",atem:"cam",gear:"plug",lx:"lamp",mac:"macro",stm:"mic",stl:"mic"};
+  const SH_ACTI={clear:"x",bg:"image",audio:"note",look:"looks",lay:"eye",prop:"prop",msg:"msg",slide:"slide",timer:"clock",tset:"clock",list:"order",tr:"go",scr:"screen",sd:"screen",obs:"cam",atem:"cam",gear:"plug",lx:"lamp",mac:"macro",stm:"mic",stl:"mic"};
   // one small picture for each kind of thing it does
   function shActMarks(s,mac){ const lx=(s.acts||[]).filter(a=>a.do==="lx"&&a.c.w==="cue"&&a.c.q).map(a=>a.c.q).slice(0,2), k=[...new Set((s.ch&&s.ch.length?["chord"]:[]).concat(mac?["macro"]:[]).concat((s.acts||[]).map(a=>SH_ACTI[a.do]||"more")))]; return k.length?el("span",{class:"mks"},k.slice(0,5).map(i=>i==="lamp"&&lx.length?el("span",{class:"mk q",html:shSvg(i)},[lx.join(", ")]):el("span",{class:"mk",html:shSvg(i)}))):null; }
   function shDragStep(d){ const at=(l)=>shDoc[l][d.i]||null; let x=null;
@@ -23125,6 +23149,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     add("Clear",SH_CLEARS.map(([k,n])=>({t:n.charAt(0).toUpperCase()+n.slice(1),step:{do:"clear",what:k}})));
     add("Every screen",shSlooks().map(l=>({t:l.name,step:{do:"scr",id:l.id,name:l.name}})));
     add("One screen",[].concat(...shRooms().map(y=>shDesignList(y).map(([d,n])=>({t:y.name+": "+n,step:{do:"sd",scr:y.id,sn:y.name,d,name:n}})))));
+    add("Layers",[].concat(...airL().map(e=>[true,false].map(on=>({t:(on?"Show ":"Hide ")+airName(e),step:{do:"lay",id:e.id,name:airName(e),on}})))));
     add("Macros",shDoc.macros.map(m=>({t:m.name,step:{do:"mac",id:m.id}})));
     add("Props",onOff(shDoc.props,x=>x.name,"prop","Show")); add("Messages",onOff(shDoc.msgs,x=>shCut(shMsgSay(x),40),"msg","Show"));
     add("Timers",[].concat(...shDoc.timers.filter(t=>t.kind!=="to").map(t=>SH_TMACTS.map(([a,n])=>({t:n+": "+t.name,step:{do:"timer",id:t.id,act:a}})).concat([[60,"One minute more"],[-60,"One minute less"]].map(([n,l])=>({t:l+": "+t.name,step:{do:"tset",id:t.id,add:n}}))))).concat(shDoc.timers.some(t=>t.kind!=="to")?[["start","Start every timer"],["pause","Pause every timer"],["reset","Reset every timer"]].map(([a,l])=>({t:l,step:{do:"timer",id:"*",act:a}})):[]));
@@ -23261,7 +23286,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function shPicksMenu(p){ const l=shPickList(p), set=(fn)=>shEach(p,l,fn), all=(f)=>l.every(x=>f(x.s)), ss=l.map(x=>x.s);
     return [{heading:shN(l.length,"slide")},{label:"Copy",key:shKey("C"),run:()=>shCopySlides(l)},{label:"Duplicate",key:shKey("D"),run:()=>shDupSlides(p,l)},"-",
       {label:"Group",sub:shPicksGroup(p,l)},{label:"Label",sub:shLabelMenu(ss,set)},{label:"Theme",title:"How they are drawn on a full-screen screen",sub:shThSlides(p,ss)},{label:"Background",sub:shBgMenu((v)=>set(s=>{ s.bg=v?JSON.parse(JSON.stringify(v)):null; }),l.some(x=>x.s.bg))},
-      {label:"Lighting cue",title:"Sent to the lighting console as each of them goes up",sub:shLxMenu(null,p,ss)},{label:"Add an action",title:"Done as each of them goes up",sub:shStepMenu(null,(x)=>shActGive(p,ss,x))},{label:"Macro",sub:shPicksMac(set)},{label:"Transition\u2026",title:"How these slides come in, instead of the usual way",run:()=>shTxOpen(shTxAt(ss[0]),"slide",p,ss,()=>shRenderRight())},{label:"Words come in",sub:shBwMenu(p,ss)},{label:"Next slide",sub:shNextMenu(set)},"-",
+      {label:"Lighting cue",title:"Sent to the lighting console as each of them goes up",sub:shLxMenu(null,p,ss)},{label:"Look and layers",title:"Another look, or a layer shown or hidden, as they go up",sub:shDesMenu(p,ss)},{label:"Add an action",title:"Done as each of them goes up",sub:shStepMenu(null,(x)=>shActGive(p,ss,x))},{label:"Macro",sub:shPicksMac(set)},{label:"Transition\u2026",title:"How these slides come in, instead of the usual way",run:()=>shTxOpen(shTxAt(ss[0]),"slide",p,ss,()=>shRenderRight())},{label:"Words come in",sub:shBwMenu(p,ss)},{label:"Next slide",sub:shNextMenu(set)},"-",
       p.dest==="ann"?null:{label:"Only the platform sees them",check:all(s=>s.stg),run:()=>{ const v=!all(s=>s.stg); set(s=>{ s.stg=v; }); }},
       {label:all(s=>s.off)?"Use these slides again":"Skip these slides",run:()=>{ const v=!all(s=>s.off); set(s=>{ s.off=v; }); }},"-",{label:"Delete "+shN(l.length,"slide"),danger:true,title:"Undo brings them back",run:()=>shDelSlides(p,l)}].filter(Boolean); }
   // the Slide tab while several are picked
@@ -23337,6 +23362,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
         shEdit(()=>{ const i=e.g.slides.indexOf(s), was=s.text, mk=s.mk||[], ch=normChords(s.ch||[],was); let at=0; const chs=parts.map(t=>{ const a=was.indexOf(t,at); at=a+t.length; return chordCut(ch,was,a,at); }); s.text=parts[0]; if(mk.length) s.mk=markPart(mk,was,parts[0]); if(ch.length) s.ch=chs[0]; parts.map((t,k)=>[t,chs[k]]).slice(1).reverse().forEach(([t,c])=>e.g.slides.splice(i+1,0,normSlide(Object.assign({text:t},mk.length?{mk:markPart(mk,was,t)}:{},c.length?{ch:c}:{})))); }); shRender(); shLiveText(); }}].filter(Boolean))},
       {label:"Label"+(s.label?": "+shCut(s.label,24):""),title:"A word or two of its own, in a color",sub:shLabelMenu([s],(fn)=>shEach(p,[{s}],fn))},
       {label:"Theme"+(s.tv?": "+shCut(s.tv,24):""),title:"How this slide is drawn on a full-screen screen: a title, a passage, another theme",sub:shThSlides(p,[s])},"-",{label:"Lighting cue"+(q=>q.length?": "+shCut(q.join(", "),24):"")((s.acts||[]).filter(a=>a.do==="lx"&&shStepOf(a)).map(a=>deskSay(shGearOf(a.id),a.c).replace(/^Cue (?=\d)/,""))),title:"Sent to the lighting console as this slide goes up",sub:shLxMenu(null,p,[s])},
+      {label:"Look and layers",title:"Another look, or a layer shown or hidden, as this slide goes up",sub:shDesMenu(p,[s])},
       {label:"Add an action",title:"Done as this slide goes up: a prop, a message, a timer, a sound\u2026",sub:shStepMenu(null,(x)=>shActGive(p,[s],x))},
       {label:"Macro"+(shMacById(s.mac)?": "+shMacById(s.mac).name:""),title:"Runs as this slide goes up",sub:shMacChoose(p,s)},
       {label:"Transition"+(s.tx?": "+shTxName(s.tx):"")+"\u2026",title:"How this slide comes in, instead of the usual way",run:()=>{ shUI.sel=s.id; shUI.at=e.i; shTxOpen(shTxAt(s),"slide",p,[s],()=>shRenderRight()); }},
@@ -23759,7 +23785,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const settle=()=>{ if(col&&col.scrollTop!==top) col.scrollTop=top; if(box.scrollTop!==own) box.scrollTop=own; };
     shDrawing=true; try{ box.innerHTML=""; }finally{ shDrawing=false; } box.dataset.tab=of; box.dataset.of=shOf();
     const tb=$("shLooksBtn"); if(tb) tb.classList.toggle("on",v==="looks");
-    box.append(el("div",{class:"seg",role:"tablist"},[["slide","Slide","The selected slide: words, group, background, transition"],["pres","Presentation","The whole presentation: kind, folder, theme, transition, arrangements"],["looks","Looks","Your saved looks: one tap puts one on air"],["stage","Stage","A private message for the platform, and what its screens show"],["props","Props","Logos, corner bugs and words that stay up over everything"],["timers","Timers","Count down to the service, or time a sermon"],["-"],
+    box.append(el("div",{class:"seg",role:"tablist"},[["slide","Slide","The selected slide: words, group, background, transition"],["pres","Presentation","The whole presentation: kind, folder, theme, transition, arrangements"],["looks","Looks","The layers on air, each with its switch, and your saved looks"],["stage","Stage","A private message for the platform, and what its screens show"],["props","Props","Logos, corner bugs and words that stay up over everything"],["timers","Timers","Count down to the service, or time a sermon"],["-"],
       ["msgs","Messages","A line of words across the screen: a car to move, a parent to find"],["macros","Macros","Several things with one click"],["acts","Actions","Everything a slide can do as it goes up: drag one onto it"],["audio","Audio","Music and sound effects, played by this computer"],["obs","OBS","Scenes, sources, streaming and recording in OBS"],["atem","ATEM","Cameras, keys and macros in a Blackmagic ATEM switcher"],["plan","Plan","Planning Center Live: which item the service is on, how long it has left, and moving it along for everyone"]].map(([k,t,title])=>k==="-"?el("i",{class:"br"}):
       el("button",{type:"button",role:"tab","data-tab":k,"aria-selected":String(v===k),class:v===k?"on":"",text:t,title,onclick:()=>{ shUI.insp=k; shSaveUI(); shRenderRight(); },oncontextmenu:(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,barMenu("tabs",k).slice(1)); }})))); barTabs(box.firstChild,v);
     if(v==="looks") shLooksTab(box); else if(v==="stage") shStageTab(box); else if(v==="props") shPropsTab(box); else if(v==="msgs") shMsgsTab(box); else if(v==="timers") shTimersTab(box); else if(v==="macros") shMacrosTab(box); else if(v==="acts") shActsTab(box); else if(v==="audio") shAudioTab(box); else if(v==="obs") shObsTab(box); else if(v==="atem") shAtemTab(box); else if(v==="plan") shPlTab(box);
@@ -23982,6 +24008,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       {label:"Start a playlist",title:"From its first item",sub:shDoc.playlists.length?list(shDoc.playlists,x=>x.name,x=>({do:"list",id:x.id})):none("No playlists yet")},
       {label:"Background",sub:shBgMenu((v)=>give({do:"bg",media:v}),false)}]:[]).concat([
       {label:"Look",title:"Puts one of your saved looks on air",sub:[{label:"Blank / Clear",title:"No lower thirds at all",run:add({do:"look",id:"__blank__"})}].concat(looks)},
+      {label:"Layer",title:"Shows or hides one layer of the design on air",sub:airL().length?[["Show",true],["Hide",false]].map(([label,on])=>({label,sub:list(airL(),airName,e=>({do:"lay",id:e.id,name:airName(e),on}))})):none("No layers on air")},
       {label:"Every screen",title:"What the stream and the room screens show, all at once",sub:shSlooks().map(l=>({label:shCut(l.name,60),title:l.title||"",run:add({do:"scr",id:l.id,name:l.name})}))},
       {label:"One screen",title:"What one screen shows, the others left as they are",sub:shRooms().map(y=>({label:y.name,sub:shDesignMenu(y,"",(d,n)=>give({do:"sd",scr:y.id,sn:y.name,d,name:n}))}))},
       {label:"Prop",sub:updown("prop",shDoc.props,x=>x.name,"Put up","Take down","No props yet")},
@@ -24347,8 +24374,8 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   let shLookQ="", shLookMemo={prog:null,h:""};
   function shHash(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return s.length+":"+h; }
   function shLookTook(is){                     // Take has just been pressed
-    const id=is||currentLookId||"", pg=program, mine=shUI.look={id,h:""}; shLookMemo={prog:pg,h:""};
-    if(id) setTimeout(()=>{ const h=shHash(cfgSansMeta(pg)); if(shUI.look!==mine) return; mine.h=h; if(shLookMemo.prog===pg) shLookMemo.h=h; shSaveUI(); shLooksMark(); },60); else shSaveUI();
+    const id=is||currentLookId||"", pg=program, mine=shUI.look={id,h:""}; shLookMemo={prog:pg,h:""};      // "__mix__": a look with a layer of it switched (of: which, oh: how it was)
+    if(id) setTimeout(()=>{ const h=shHash(cfgSansMeta(pg)); if(shUI.look!==mine) return; mine.h=h; if(mine.of&&mine.oh===h){ mine.id=mine.of; delete mine.of; delete mine.oh; } if(shLookMemo.prog===pg) shLookMemo.h=h; shSaveUI(); shLooksMark(); },60); else shSaveUI();
     shLooksMark();
   }
   function shLookAir(){ const k=shUI.look; if(!k||!k.id||remote) return "";
@@ -24362,6 +24389,46 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     else { shLoadLook(it); if(!shUI.clickPv) doTake(); else shRestage(); }
     shLooksMark();
   }
+  /* ---- THE LAYERS ON AIR, each by itself: the Looks tab, a slide's action, a macro ----
+     What goes out gets the change and nothing else. Preview gets the same one for that layer, so what is being
+     made in Builder doesn't go out with it, and the next Take doesn't undo it. */
+  const airName=(e)=>e.name||TYPE_LABELS[e.type]||e.type||"Layer", airL=()=>((program&&program.elements)||[]).filter(Boolean);
+  // a step's layer: that one, or the one with its name (in another look, on another computer)
+  function airFind(s){ const l=airL(), n=String(s.name||"").trim().toLowerCase(); return l.find(e=>e.id===s.id)||(n?l.find(e=>airName(e).trim().toLowerCase()===n):null)||null; }
+  const airWords=(e)=>e.type==="history"||!!(e.source&&e.source.kind==="live");      // what it shows comes from the live slide
+  const airHeld=(e)=>e.visible!==false&&_clearKind!=="none"&&!(typeof pgStage.clearGateOk==="function"&&pgStage.clearGateOk(e));
+  function airEdit(id,fn){ const air=clone(program), a=(air.elements||[]).find(e=>e&&e.id===id), p=(preview.elements||[]).find(e=>e&&e.id===id); if(!a) return false;
+    const was=Object.assign({},shUI.look), pd=shLive.pend; if(was.id&&was.id!=="__mix__"&&!was.h) was.h=shHash(cfgSansMeta(program)); fn(a); if(p) fn(p); shLive.pend=null; if(p){ applyPreview(); renderPanels(); }
+    doTake(air,"__mix__"); if(shUI.look) Object.assign(shUI.look,was.id==="__mix__"?{of:was.of||"",oh:was.oh||""}:{of:was.id||"",oh:was.h||""}); if(pd){ shLive.pend=pd; shRestage(); } shLooksMark(); shLayPaint(); return true; }
+  function airLayer(e,on){ if(on&&airHeld(e)&&clearWay(e)==="f1"){ framesBack(); shLayPaint(); return; }      // F1 took it: Put back
+    const up=e.visible!==false, over=on&&_clearKind!=="none"&&!airWords(e); if(up===on&&!(over&&airHeld(e))) return;
+    airEdit(e.id,x=>{ if(!on) x.visible=false; else if(x.visible===false) x.visible=true; if(over) x._clearOver=true; else delete x._clearOver; if(!on) delete x._play; }); }
+  const airGoes=(e)=>e.visible===false||(airHeld(e)&&(clearWay(e)==="f1"||!airWords(e)));      // a click puts it on air (else it takes it off)
+  const airNo=()=>remote?"you\u2019re on another computer\u2019s tab":shLayerEdit?"a slide is being designed in Builder":"";
+  // what a row says: where the layer stands, and what it waits for or how long it stays
+  function airState(e){ if(e.visible===false) return ["off","Off"]; const r=pgStage.getRenderer(e.id); if(airHeld(e)) return ["wait",clearWay(e)==="f1"?"Down since F1":"Cleared"]; return r&&r.isVisible()?["live","On air"]:["wait","Ready"]; }
+  function airSays(e){ const b=e.box||{}, pic=picWay(e)==="only", way=clearWay(e), what=e.type==="history"?"Scriptures already shown":pic?"The live picture or video":e.type==="scripture"&&airWords(e)?"The live scripture":airWords(e)?"The live slide\u2019s words":b.mediaSrc&&!(e.content&&e.content.text)?(isVideoSrc(b.mediaSrc,b.mediaType)?"Video":"Picture"):TYPE_LABELS[e.type]||"Layer";
+    return what+(e.ppMatch?", for "+ppOptText(e.ppMatch):"")+(way==="f1"?". Stays up until F1":way==="never"?". Never comes down":""); }
+  function layBuild(id){ setView("builder"); setSideTab("layers"); if(id&&preview.elements.some(e=>e&&e.id===id)){ selectedId=id; pvStage.select(id); renderPanels(); } else if(id) takeNote("Builder has another design open. Revert there brings in the one on air"); }
+  function layMenu(e){ const p=shPres(shUI.pres), f=p&&!shTmp(p)?shFind(p,shUI.sel):null, up=!airGoes(e), give=(on)=>()=>shDesPut(p,[f.s],airIs(e),{do:"lay",id:e.id,name:airName(e),on});
+    return [{label:up?"Take it off air":"Put it on air",run:()=>layGo(e.id)},{label:"When cleared",title:"What Clear Slide (F2) and Clear All (F1) do to it",sub:CLEAR_WAYS.map(([v,t])=>({label:t,check:clearWay(e)===v,run:()=>{ const no=airNo(); if(no) shToast("Not now: "+no+".",{warn:true}); else airEdit(e.id,x=>setClearWay(x,v)); }}))},
+      {label:"With the selected slide",title:f?"Done each time that slide goes up":"Select a slide first",sub:f?[{label:"Show it",run:give(true)},{label:"Hide it",run:give(false)}]:[{label:"Select a slide first",disabled:true}]},"-",{label:"Edit in Builder",run:()=>layBuild(e.id)}]; }
+  function layGo(id){ const e=airL().find(x=>x.id===id), no=airNo(); if(!e) return; if(no){ shToast("Not now: "+no+".",{warn:true}); return; } airLayer(e,airGoes(e)); }
+  function shLayPaint(){ const box=$("shLay"); if(!box) return; const l=airL(), rows=l.map(e=>[e.id,airName(e),airSays(e)].concat(airState(e),airGoes(e))), sig=JSON.stringify(rows); if(box._sig===sig) return; box._sig=sig;
+    const act=document.activeElement, at=act&&box.contains(act)?[act.closest("[data-lay]"),act.className]:null, was=at&&at[0]?at[0].dataset.lay:""; box.innerHTML="";
+    box.append(el("div",{class:"lh"},[el("b",{text:"Layers on air"}),el("button",{type:"button",class:"btn tiny ghost",id:"shLayAdd",text:"Add",title:"A frame, a picture or video, a lower third\u2026 in Builder",onclick:()=>{ layBuild(); addOpen=true; renderPanels(); }}),el("button",{type:"button",class:"btn tiny ghost",id:"shLayEdit",text:"Edit in Builder",title:"Move, resize and restyle the design",onclick:()=>layBuild()})]));
+    if(!l.length) box.append(el("p",{class:"hint",text:"None. Pick a look below, or make one in Builder."}));
+    rows.forEach(([id,name,says,k,t,goes])=>{ const e=()=>airL().find(x=>x.id===id), menu=(fn)=>{ const x=e(); if(x) fn(layMenu(x)); }, on=k!=="off", more=shIb("more","More for \u201c"+name+"\u201d",()=>menu(m=>shMenuAt(more,m)),"ghost cm");
+      const b=el("button",{type:"button",class:"lb","aria-pressed":String(on),title:name+"\n"+says+"\n"+(goes?"Click to put it on air":"Click to take it off air"),onclick:()=>layGo(id)},[el("i",{html:shSvg(on?"eye":"eyeoff")}),el("span",{class:"tx"},[el("span",{class:"nm",text:name}),el("span",{class:"sy",text:says})]),el("span",{class:"st",text:t})]);
+      const row=el("div",{class:"lr "+k,"data-lay":id},[b,more]); row.oncontextmenu=(ev)=>{ ev.preventDefault(); menu(m=>openCtx(ev.clientX,ev.clientY,m)); }; box.append(row); if(was===id){ const n=/\blb\b/.test(at[1])?b:more; try{ n.focus({preventScroll:true}); }catch(x){} } }); }
+  // which look, and which layers, come with these slides
+  const airIs=(e)=>(a)=>a.do==="lay"&&(a.id===e.id||String(a.name||"").trim().toLowerCase()===airName(e).trim().toLowerCase());
+  function shDesPut(p,ss,drop,step){ const x=step?normStep(step):null; shEdit(()=>ss.forEach(s=>{ const l=(s.acts||[]).filter(a=>!drop(a)); if(x&&l.length<20) l[x.do==="look"?"unshift":"push"](JSON.parse(JSON.stringify(x))); if(l.length||s.acts) s.acts=l; })); ss.forEach(s=>shRepaintTile(p,s)); shRenderRight();
+    shToast(x?shStepText(x)+": now with "+(ss.length===1?"that slide.":shN(ss.length,"slide")+"."):(ss.length===1?"That slide leaves":"Those slides leave")+" it as it is.",{undo:true}); }
+  function shDesMenu(p,ss){ const has=(f)=>ss.some(s=>(s.acts||[]).some(f)), all=(f)=>ss.every(s=>(s.acts||[]).some(f)), lk=(a)=>a.do==="look", look=(id,name)=>({label:shCut(name,44),check:all(a=>lk(a)&&a.id===id),run:()=>shDesPut(p,ss,lk,{do:"look",id})});
+    const on=airL(), l=on.concat((preview.elements||[]).filter(e=>e&&!on.some(x=>x.id===e.id)));
+    return [{label:"Look",title:"The whole design, changed as "+(ss.length===1?"this slide goes":"these slides go")+" up",sub:[{label:"As it is",check:!has(lk),run:()=>shDesPut(p,ss,lk)},"-",look("__blank__","Blank / Clear")].concat((presets.folders||[]).filter(f=>(f.items||[]).length).map(f=>({label:f.name||"Presets",sub:f.items.map(x=>look(x.id,opTileName(x.name||"Look",f.name)))})))},{heading:l.length?"One layer, the others left as they are":"No layers in the design yet"}]
+      .concat(l.map(e=>{ const is=airIs(e), step=(v)=>({do:"lay",id:e.id,name:airName(e),on:v}); return {label:shCut(airName(e),40),sub:[{label:"As it is",check:!has(is),run:()=>shDesPut(p,ss,is)},{label:"Show it",check:all(a=>is(a)&&a.on),run:()=>shDesPut(p,ss,is,step(true))},{label:"Hide it",check:all(a=>is(a)&&!a.on),run:()=>shDesPut(p,ss,is,step(false))}]}; })); }
   // a look, sketched: its layers in their places, over a dark picture so white words show
   function shLookThumb(c){
     const box=el("div",{class:"sh-th"}), inner=el("div",{class:"sh-tin"}); inner.style.transform="scale(var(--lk,.08))";
@@ -24369,6 +24436,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     box.append(inner); return box;
   }
   function shLooksTab(box){
+    box.append(el("section",{class:"sh-lay",id:"shLay","aria-label":"Layers on air"}),el("b",{class:"sh-layh",text:"Your looks"})); shLayPaint();
     const q=el("input",{type:"text",id:"shLookQ",value:shLookQ,placeholder:"Search your looks",title:"Show the looks whose name, or folder, has these letters","aria-label":"Search your looks"});
     q.oninput=()=>{ shLookQ=q.value; shLooksList(); };
     if(shDoc.screens.filter(s=>s.role!=="stage").length>1){ const all=shSlooks(), on=all.find(shSlookOn), n=el("select",{id:"shLkScr",title:"What the stream and every room screen show, all at once. Your own go in the list from the Screens window.","aria-label":"Every screen"});
@@ -24416,8 +24484,8 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     box.append(hd,g); requestAnimationFrame(()=>{ const t=g.querySelector(".sh-look .sh-th"); if(t) box.style.setProperty("--lk",String((t.clientWidth||140)/1920)); g.scrollTop=top; }); shLooksMark(); }
   if(typeof ResizeObserver==="function") try{ new ResizeObserver(()=>{ const t=$("lkShelf").querySelector(".sh-look .sh-th"); if(t) $("lkShelf").style.setProperty("--lk",String((t.clientWidth||140)/1920)); }).observe($("lkShelf")); }catch(e){}
   function shLooksMark(){ [$("shLooks"),$("lkShelf")].forEach(b=>{ if(b) shLooksMark1(b); }); }
-  function shLooksMark1(box){ const air=shLookAir(), on=currentLookId;
-    box.querySelectorAll(".sh-look").forEach(b=>{ const id=b.dataset.look, pv=id==="__pv__", a=pv?cfgSansMeta(program)===cfgSansMeta(preview):id===air, p=!a&&(pv||id===on); const no=a&&cfgBare(program); b.classList.toggle("live",a&&!no); b.classList.toggle("on",p||no); b.lastChild.textContent=no?"Taken, empty":a?"On air":p?"On Preview":""; }); }
+  function shLooksMark1(box){ const air=shLookAir(), on=currentLookId, mix=air==="__mix__"&&shUI.look.of||"";
+    box.querySelectorAll(".sh-look").forEach(b=>{ const id=b.dataset.look, pv=id==="__pv__", a=pv?cfgSansMeta(program)===cfgSansMeta(preview):id===air||id===mix, p=!a&&(pv||id===on); const no=a&&cfgBare(program); b.classList.toggle("live",a&&!no); b.classList.toggle("on",p||no); b.lastChild.textContent=no?"Taken, empty":a?(id===mix?"On air, changed":"On air"):p?"On Preview":""; }); }
   // the saved looks changed, or another was loaded
   function showsLooks(){ if(viewMode==="builder") lkShelf(); if(viewMode==="shows"&&$("shLooks")) shLooksList(); }
   const fld=(t,title)=>el("label",{class:"fld",text:t,title:title||""});
@@ -27167,9 +27235,10 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
         pfRow("A click on a slide",pv?"It goes to Preview first. "+M+"+Enter (Take) sends it on air.":"It is on air at once.",pfSeg([["live","On air","A click puts the slide on air at once"],["pv","Preview first","A click puts the slide on Preview; "+M+"+Enter sends it"]],pv?"pv":"live","What a click on a slide does",(v)=>shSetClick(v==="pv")),"click"),
         pfRow("Usual transition","How one slide changes to the next, unless a presentation or a slide has its own.",tx,"tx"),
         pfRow("Column widths",wide?"You changed them, with the lines between the columns or the arrow beside Program.":"As they come. Drag the lines between the columns to change them.",Object.assign(pfBtn("Usual widths","Puts the columns, the slides and the media drawer back to their usual size",()=>{ shUI.wl=shUI.wr=shUI.ht=shUI.hb=0; shUI.pgsm=null; shSaveUI(); shLayout(); pfPaint(true); }),{disabled:!wide}),"cols")]),
-      pfCard("Builder",[pfRow("Safe-area guides","Two thin frames on Preview that show what every TV is sure to show. They never go on air.",pfSw(preview.out.safe,"Show the safe-area guides on Preview",(v)=>{ preview.out.safe=v; applyPreview(); }),"safe")]),
+      pfCard("Builder",[pfRow("Where Builder is",viewOne()?"It opens from Shows, with the Builder button at the top left, and goes back there.":"It has a tab of its own beside Shows.",pfSeg([["one","Inside Shows","One page to run everything from; Builder is its editor"],["two","A tab beside it","Two tabs at the top left, Builder and Shows"]],viewOne()?"one":"two","Where Builder is",(v)=>{ lsSet(LS_ONE,v); $("console-root").classList.toggle("one",viewOne()); pfPaint(true); }),"one"),
+        pfRow("Safe-area guides","Two thin frames on Preview that show what every TV is sure to show. They never go on air.",pfSw(preview.out.safe,"Show the safe-area guides on Preview",(v)=>{ preview.out.safe=v; applyPreview(); }),"safe")]),
       pfCard("This computer",[
-        pfRow("Open the app in",null,pfSel([["","Where I left it"],["builder","Builder"],["shows","Shows"]],pfStart(),"What is on screen when the app opens",(v)=>lsSet(LS_START,v)),"start"),
+        pfRow("Open the app in",null,pfSel((viewOne()?[["","Shows"],["builder","Builder"]]:[["","Where I left it"],["builder","Builder"],["shows","Shows"]]),viewOne()&&pfStart()==="shows"?"":pfStart(),"What is on screen when the app opens",(v)=>lsSet(LS_START,v)),"start"),
         login?pfRow("Open when this computer starts","For the computer that runs the service.",lg,"login"):null,
         pfRow("This computer\u2019s name",compMyName()+". Your other computers see it.",pfBtn("Change\u2026","It is on the Cloud sync page",()=>{ pfOpen("cloud"); pfFind('[data-cloud="device"]'); }),"name")]),
       smp?pfCard("To try things",[smp]):""); }
@@ -27544,7 +27613,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
   // never matched, so the operator's view choice silently reset to Builder on every
   // launch. Parse it, and still accept a legacy unquoted value.
   startObsPoll();
-  setView(pfStart()||(function(){ try{ const r=localStorage.getItem(LS_VIEW); if(!r)return "builder";
+  setView(pfStart()||(viewOne()&&window.ltDesktop?"shows":"")||(function(){ try{ const r=localStorage.getItem(LS_VIEW); if(!r)return "builder";
     try{ return JSON.parse(r); }catch(e){ return r; } }catch(e){ return "builder"; } })());
   updateTakeState();
   histReset(); dzSoon();              // Undo starts from the look as it opened

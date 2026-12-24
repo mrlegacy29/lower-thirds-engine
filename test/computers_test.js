@@ -149,7 +149,7 @@ function memStorage(seed) {
            clear: () => { for (const k in mem) delete mem[k]; }, key: i => Object.keys(mem)[i] || null, get length() { return Object.keys(mem).length; }, _mem: mem };
 }
 function boot(S, name, seed, url) {
-  const st = memStorage(seed);
+  const st = memStorage(seed); st.setItem('pplt.start.v1', '"builder"');   // two people in Builder: the app opens on Shows by itself
   const log = { posts: [], gets: [] };
   const dom = new JSDOM(html, {
     url: url || 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,

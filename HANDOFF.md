@@ -657,6 +657,17 @@ very first setup, on Windows. They are done. Don't follow them.
   - **`cast_app_test` failed once on GitHub** (1.83.2, a jump of .335) because the pretend NDI camera leaves sound out when it is asked too late. It
     writes that down now (`skip`), and the test doesn't judge gaps the app didn't make. `shows_running_test` raced its own clock; it measures now.
   - Tests: `shows_check_test`, and more in `media_bin_test`.
+- **1.86.0: one app, 23 December** (their answer to "keep two pages, or one?": "make them one. and start doing it, get it done asap").
+  - **Shows is the page, Builder its editor.** `#console-root.one` (`viewOne()`, localStorage `pplt.one.v1`, "two" = the tabs as they were, in Settings,
+    General) changes only the header: the button that is on is hidden, the other is a tool named Builder, or "Back to Shows". `viewMode` and `setView` are
+    as before, so everything that opens Builder still does. In the app it opens on Shows unless "Open the app in" says Builder; a page in a browser
+    opens where it was left. `shBackNote` says that Preview isn't on air when coming back.
+  - **The layers on air** (`shLay` in the Looks tab, painted at the end of `renderLogoRow`). `airEdit(id, fn)` changes a copy of Program and takes that
+    (`doTake(air, "__mix__")`), and does the same to that layer on Preview, so half-made work doesn't go out and the next Take doesn't undo it.
+    `shUI.look` is then `{id: "__mix__", of, oh}`: which look it was and its hash; when the hash is that again, it is that look again.
+    A look step therefore still brings the whole look back after one of its layers was switched.
+  - **Step `lay`** `{do, id, name, on}` on slides and in macros; by id, else by name. Older versions keep a step they don't know.
+  - A layer of live words isn't forced up over a clear by its switch (`airWords`); a frame F1 took comes back with `framesBack`, all of them.
 - **1.85.0: pictures in a plate, 23 December** (asked for the evening before the Christmas Eve service; 1.84.0 was stopped by a test and goes out in it).
   - **A lower third can hold a picture or a video** (`isPicLt`, `addPicLayer`, `addPicTo`): a `text` layer whose `source` has `pic: "only"` shows the
     picture of whatever slide is live, with `picSrc` always the same one. It wears the scripture plate and is attached to the frame, so the plates change

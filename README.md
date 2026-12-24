@@ -467,8 +467,8 @@ If the console's page or a projector's ever stops, it opens again by itself, and
 
 Questions and messages come up inside the app. Timers, timelines and slides that go by themselves carry on behind them.
 
-The bar has the name, the **Builder / Shows** switch beside it
-at the top left, the ON AIR sign, the ProPresenter link and live
+The bar has the name, **Builder** beside it at the top left
+(**Back to Shows** while you are in Builder), the ON AIR sign, the ProPresenter link and live
 slide, the **OBS** light, Cloud sync and the clock. The OBS light is the real answer to "is OBS listening?": the app's server counts
 the outputs connected to it, and each output page says what is showing it (OBS, a browser
 tab, or the app's SDI output), so the light means OBS itself:
@@ -534,7 +534,7 @@ the clear buttons, and what the top line tells you. The names under the icons ca
 can have extra buttons: Check, Screens, Media, Calendar, Remote, Record and Import.
 
 Nothing is lost by hiding it: a hidden button is under **More**, where it was. What matters stays: Clear All, Take, the gear, the
-switch between Builder and Shows; a light you hid comes back while something is wrong, and Record while it is recording. **Back to
+button for Builder and the one back to Shows; a light you hid comes back while something is wrong, and Record while it is recording. **Back to
 standard** undoes it all. It is kept on this computer only, so two people can have it differently.
 
 ### The menus
@@ -569,14 +569,38 @@ What needs a hand is at the top, with a button that sees to it or takes you ther
 is fine is at the foot. It keeps looking while it is open, so a line goes away as soon as it is put right. Something you aren't using this time,
 such as the ATEM: **Not today** leaves it out until tomorrow. It only looks. It never changes what is on air.
 
+### One app: Shows, with Builder inside it
+
+You run everything from **Shows**, and that is where the app opens. **Builder**, at the top left, is the editor for your lower
+thirds, frames and looks: it opens in the same window, and **Back to Shows** closes it. What is on air stays on air meanwhile.
+If you changed something in Builder and didn't press Take, Shows says so and has a button to put it on air.
+
+**Looks**, at the right, has what is on air now and what can be:
+
+- **Layers on air** lists every layer of the design that is up: the frame, the snow, the scripture plate, the plate for pictures.
+  Each row is a switch. One click takes that layer off air or puts it back, at once, and nothing else changes: what you are
+  half way through in Builder stays there. The row says whether it is on air, ready (it waits for a verse or a picture), off,
+  or down since F1. A click on a frame that F1 took brings the frames and overlays back.
+- **Right-click a row** (or the dots) to say what F1 and F2 do to it, to show or hide it with the selected slide, or to open it
+  in Builder.
+- **Your looks** are under it: a click puts a whole design on air. **On air, changed** means one of its layers is switched.
+
+**Each slide can have its own.** Right-click a slide, **Look and layers**: choose a look, or **Show it** / **Hide it** for one
+layer. It is done as the slide goes up, from a click, the arrow keys, a playlist or the calendar. So the snow can come on with
+the first carol and go with the reading. A macro can do the same (**Layer**), and under **Actions** each one can be dragged onto
+a slide. In another look, the layer with the same name is used.
+
+Would you rather have the two tabs back? **Settings → General → Where Builder is**. Only the header and the page the app opens
+on differ.
+
 ### Shows: songs, readings and playlists
 
-**Shows**, at the top left, runs your own slides beside ProPresenter, and is laid out like it.
+**Shows** runs your own slides beside ProPresenter, and is laid out like it.
 
 - **Toolbar** (top): **Search** finds a song by its name or its words, **Edit** opens the slide
   editor (below), **Text** goes to the selected slide's words, **Theme** sets how the open
   presentation looks full screen, **Bible** looks up a verse (below). A timer is in the middle: click it to start or pause it, or to pick another. **Media** shows or hides your pictures and videos along the foot of
-  the page, **Looks** opens your saved looks, **Screens** says what each output shows.
+  the page, **Looks** opens the layers on air and your saved looks, **Screens** says what each output shows.
   With projectors or stage screens set up, **Room** and **Stage** beside it open or close them all
   at once.
 - **Library and Playlists** (left): folders and playlists on top, what is in the chosen one
