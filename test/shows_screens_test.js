@@ -101,7 +101,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   T.slook('r:full'); await sleep(20); ok('Full screen everywhere: back, and the stream too', !('dark' in scr('proj')) && scr('main').show.slides === 'theme' && !scr('main').show.lower && scr('main').show.media);
   T.slook('r:ann'); ok('Announcements only in the room', scr('proj').show.slides === 'off' && scr('proj').show.ann && !scr('proj').show.media && scr('main').show.lower);
   T.slook('r:lower'); ok('Lower third everywhere', scr('proj').show.lower && scr('proj').show.media && !scr('main').show.media); ok('The stage screen is never touched by them', json(scr('stg').stage) === json(STAGE()));
-  T.slook('r:usual'); T.screens(); await sleep(60); ok('The Screens window: one picture for each', all('.sh-pic').length === 4 && all('.sh-slk').length === 5);
+  T.slook('r:usual'); T.screens(); await sleep(60); ok('The Screens window: one picture for each', all('.sh-pic').length === 4 && all('.sh-slk').length === 6);
   click(q('[data-scr="lob"]')); click($('shScrDark')); await sleep(20); ok('One screen goes black by itself', scr('lob').dark && !scr('proj').dark && $('shScrDark').textContent === 'Bring it back' && !on().length);
   click($('shSlkAdd')); await sleep(20); $('shAskT').value = 'My look'; click([...D.querySelectorAll('button')].filter(b => b.textContent === 'Save').pop()); await sleep(30);
   ok('What they show now is saved under a name', T.doc().slooks.length === 1 && on().join() === 'My look' && T.doc().slooks[0].set.lob.dark === true && !('stg' in T.doc().slooks[0].set), on().join());
@@ -109,7 +109,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   T.macro('m2'); await sleep(20); ok('...your own too, found by its name on another computer', !scr('proj').dark && scr('lob').dark && on().join() === 'My look', on().join());
   { let c = posts.length; T.macro('m2'); await sleep(20); ok('...and nothing is sent when they already show it', posts.length === c); } T.macro('m3'); await sleep(20); ok('...one that isn\'t on this computer is named', /Not here/.test(toast()) && /no screen look/.test(toast()), toast());
   ok('The macro says what it does', T.steps('m1')[0] === 'Every screen: \u201cStream only\u201d' && /not on this computer/.test(T.steps('m3')[0]), T.steps('m1').concat(T.steps('m3')).join(' | '));
-  ok('The step goes into the menu of a macro', (x => x && x.sub.length === 6)(T.stepMenu('m1').find(x => x.label === 'Every screen')));
+  ok('The step goes into the menu of a macro', (x => x && x.sub.length === 7)(T.stepMenu('m1').find(x => x.label === 'Every screen')));
   click([...D.querySelectorAll('button')].filter(b => b.textContent === 'Done').pop()); click(q('#shInsp [data-tab="looks"]')); await sleep(30);
   ok('The Looks tab has them as well', $('shLkScr') && $('shLkScr').value === T.doc().slooks[0].id); $('shLkScr').value = 'r:usual'; $('shLkScr').dispatchEvent(new W.Event('change')); await sleep(20); ok('...and changes them', on()[0] === 'Full screen in the room, lower third on the stream' && !scr('lob').dark);
 

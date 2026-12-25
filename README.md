@@ -381,16 +381,44 @@ cleared forces the logo up anyway — for the post-service ident — and the nex
 live slide hands control back to ProPresenter. Choose **Never comes down** under
 **When cleared** (or pick **● Always live** in its Layers dropdown) if it should ignore F1/F2 entirely.
 
+### Templates: how a slide goes up, made once in Builder
+
+A template is a layout made in Builder: your scripture plate, a plate for pictures, large song words, a name. In Shows you link slides to templates, and from then on a click
+puts the slide up that way. The frame and the snow that are up stay up.
+
+**Make one.** In Builder, the strip at the bottom has two tabs, **Templates** and **Looks**. Press **New template** and choose what it is for: **Scripture**, **Picture or video**,
+**Song lyrics**, **Name and title**, **Points** or **Blank**. The first two start from the plates your look has. **From a layer on Preview** copies a layer you have already designed,
+and **Turn this layer into a template** (right-click a picture or video layer) moves it out of the look. The template opens on Preview with the frame that is on air behind it. Change it as you
+would a look; it is kept as you go. The bar above it has:
+
+- its name and what it is for;
+- **Goes to:** for each screen and output, the template, the slide as it looks, or nothing. Unless you say so, it goes to the stream and to every screen that shows your look, and a
+  full-screen projector gets the slide as it looks;
+- **ProPresenter:** ProPresenter's slides can go in it too: every scripture, every picture, or only certain groups or slide labels;
+- **…:** whether the frame is behind it or in front of it, and whether the slide's own background shows as well;
+- **With:** the slide you see it with. The arrows go through the slides that are linked to it;
+- **Done:** the look that was on Preview comes back.
+
+A template that is on air stays there as it was until you press **TAKE TO AIR**.
+
+**Link slides.** In Shows, right-click a slide, then **Template**. Pick one, or two: a verse in the scripture template and its picture in the picture template go up with one click.
+The same menu is on several slides at once, a group, a whole presentation (also the button over its slides), a picture in a playlist, a file in the media drawer, and in the Bible panel.
+A slide follows its presentation unless it has a choice of its own. Linked slides have a small mark.
+
+**A slide with no template** goes out as it looks in Shows, full screen. Looks, themes and macros work on it as before. For a screen that should take its slides through the look's own
+lower thirds instead, choose **The look on air in Builder** under **Screens**.
+
+**The first start with templates** does this once: the scripture plate and the picture plate of your look become templates, and every slide that went in them is linked to them, so it looks the same.
+
 ### A picture or video in a lower third
 
 A lower third can hold a picture or a video instead of words, in the plate of your scripture lower third: pages of a book the
-pastor reads, a title film, photos.
+pastor reads, a title film, photos. For slides of Shows, make it a template (above). In a look, for ProPresenter's slides:
 
 1. On the frame's card in Builder, press **+ Picture or video**, then **Whatever picture or video is live**. If you had already put a picture on as a layer, press
-   **Turn this layer into a template** on that layer instead (or choose **Whatever slide is live** in its **Graphic** list). **Keep it where it is** leaves the
-   area you made as it is, **Put it in my scripture plate** makes it a lower third in the plate of your scriptures. It keeps the ProPresenter group it goes by.
+   **Turn this layer into a template**, **Leave it in this look** on that layer instead (or choose **Whatever slide is live** in its **Graphic** list). It keeps the ProPresenter group it goes by.
 2. Under **Shows on**, choose the slides that bring it up, for example the group **Images/Videos**. Under **Which one**, leave
-   **Whatever is live**: it shows the picture or video of the slide that is up, from ProPresenter or from Shows. **Always the same one…** keeps one.
+   **Whatever is live**: it shows the picture or video of the slide that is up in ProPresenter (and in Shows, on a screen that takes its slides through the look). **Always the same one…** keeps one.
 3. Press **TAKE TO AIR**.
 
 A verse brings up the scripture plate and the picture's plate leaves, and the other way round. **F2** takes the plate down and leaves the frame and the snow.
@@ -412,7 +440,7 @@ A verse brings up the scripture plate and the picture's plate leaves, and the ot
   top**, **The frame's left side** or **The frame's right side**. There it stays against that side and slides along it when you drag it. **Off the frame: anywhere, any size** gives it a
   border all round and lets go of it: drag it anywhere, pull a corner, or right-click it for a small picture in a corner.
   Going back to **The frame's bottom** puts it exactly where it was. It works for the scripture and name plates too.
-- **Slides from Shows:** a template that goes by a ProPresenter group also takes every picture and video slide of Shows. Under **Slides from Shows** you can keep it
+- **Slides from Shows:** on such a screen, one that goes by a ProPresenter group also takes every picture and video slide of Shows. Under **Slides from Shows** you can keep it
   to the group's own name.
 - **Edit and crop:** right-click it, **Picture → Edit…** or **Crop…**. Brightness, contrast, colors, ready-made looks and effects, and a frame you drag over the
   part to keep. For a plate that shows whatever is live, choose **Every picture in it** or **Only this one**. Any picture or video layer has the same window.
