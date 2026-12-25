@@ -147,6 +147,12 @@ const LOOK = `(()=>{ const f=createElement("media"), s=createElement("scripture"
     ok('A theme\u2019s own color and picture stay behind too', !L(Object.assign({ media: 'pics' }, full), th).some(i => /fill|thbg|sh:bg/.test(i)) && L(Object.assign({ media: true }, full), th).length > L(Object.assign({ media: 'pics' }, full), th).length, L(Object.assign({ media: true }, full), th));
     ev(`shEdit(()=>{ Object.assign(shMain().show,${was}); })`); ev('shClear("all")'); });
 
+  await part('After F1', async () => {
+    ev('shEdit(()=>{ Object.assign(shMain().show,{media:true,slides:"theme",ann:true}); }),ltShows.repubScreens(),1'); const f1 = async () => { ev('shClear("all")'); await sleep(60); };
+    await f1(); ok('Everything is down', ev('pgStage.clearKind()') === 'all' && !ids().length, ids()); ev(`shSendBg(normMedia(${J(PIC)}))`); await sleep(60); ok('A picture from Media comes up, with no slide first', ids().some(i => /^sh:bg/.test(i)), ids());
+    await f1(); ok('...and F1 takes it down again', !ids().length, ids()); ev(`shEdit(()=>{ const p=shPres("m"); p.dest="ann"; p.groups[0].slides[2].layers=[Object.assign(mediaElement("wp",${J(PIC)},0,null),{clearImmune:false,vis:"auto",clr:"f1"})]; })`);
+    await go('m', 2); ok('An announcement comes up whole: its picture over the full screen too', ids().includes('sh:a:c:wp'), ids()); await f1(); ok('...and goes', !ids().length, ids()); ev('shEdit(()=>{ const p=shPres("m"); delete p.dest; delete p.groups[0].slides[2].layers; })'); });
+
   await part('A whole playlist or folder', async () => {
     ev('shEdit(()=>{ shPres("v").tp=[]; shPres("m").tp=[]; shPres("m").kind="song"; shPres("v").kind="scripture"; shDoc.folders.push({id:"fo",name:"Sunday",kind:"library"}); shPres("v").folder="fo"; shDoc.playlists[0].items.push(shItem({ref:"v"}),shItem({ref:"m"}),shItem({ref:"v"})); })');
     const M = 'tplManyMenu(shDoc.playlists[0].items.filter(i=>i.kind==="pres").map(i=>shPres(i.ref)))', l = items(M), sc = nm('tpl-scripture'); ok('Kind by kind, or all of it', J(l) === J(['By what they are', 'Song (1)', 'Scripture (1)', '-', 'All 2']), l);

@@ -18,6 +18,10 @@
 #define SYM(h, n) ((void*)GetProcAddress((HMODULE)(h), n))
 #else
 #include <dlfcn.h>
+#include <pthread.h>
+#include <pthread/qos.h>
+#include <sys/resource.h>
+#include <Accelerate/Accelerate.h>
 #define SYM(h, n) dlsym(h, n)
 #endif
 
@@ -178,8 +182,52 @@ static napi_value take(napi_env e, napi_callback_info i) {
 static napi_value onair(napi_env e, napi_callback_info i) { size_t c = 2; napi_value a[2]; napi_get_cb_info(e, i, &c, a, NULL, NULL); in_t* o = c > 1 ? from(e, a[0]) : NULL; if (!o) return NULL; tally_t t = { false, false }; napi_get_value_bool(e, a[1], &t.program); if (N.onair) N.onair(o->p, &t); return NULL; }
 static napi_value leave(napi_env e, napi_callback_info i) { size_t c = 1; napi_value a[1]; void* p = NULL; napi_get_cb_info(e, i, &c, a, NULL, NULL); if (c && napi_get_value_external(e, a[0], &p) == napi_ok && p) { in_t* o = p; if (o->p) { N.leave(o->p); o->p = NULL; } } return NULL; }
 
+/* first(): the thread that asks goes before the ones that only draw. first(pid): a program this app started (ffmpeg) goes level with
+   the windows, not behind them. -> true when the computer agreed.
+   For the recorder (cast.js): it has little to do, but it has to have its turn on time. On a busy Mac it stood in line behind
+   every window, and a picture that takes 2 ms to hand over took 30, and ffmpeg was put aside for 80 ms in the middle of one. Nothing to do with NDI: it lives here as this is the app's own part. */
+static napi_value first(napi_env e, napi_callback_info i) {
+  bool ok; napi_value v, a[1]; size_t c = 1; int32_t pid = 0; napi_get_cb_info(e, i, &c, a, NULL, NULL);
+  if (c && napi_get_value_int32(e, a[0], &pid) == napi_ok && pid > 1) {
+#ifdef _WIN32
+    HANDLE p = OpenProcess(PROCESS_SET_INFORMATION, FALSE, (DWORD)pid); ok = p && SetPriorityClass(p, ABOVE_NORMAL_PRIORITY_CLASS) != 0; if (p) CloseHandle(p);
+#else
+    ok = setpriority(6 /* PRIO_DARWIN_ROLE */, (id_t)pid, 1 /* ..._UI_FOCAL: as a program in front */) == 0;
+#endif
+    napi_get_boolean(e, ok, &v); return v;
+  }
+  if (c && pid) { napi_get_boolean(e, false, &v); return v; }
+#ifdef _WIN32
+  ok = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST) != 0;
+#else
+  ok = pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0) == 0;
+#endif
+  napi_get_boolean(e, ok, &v); return v;
+}
+
+/* nv12(from, to, w, h): a picture from the screen (BGRA) in the colours a video has (BT.709, video range; the brightness first, then
+   the colour of every two by two), which is also less than half as much to hand over. -> true when it was done. The recorder does it
+   once for the file and the stream together; ffmpeg did it for each, and that was most of what it had to do. Only a Mac has it. */
+#ifdef __APPLE__
+static napi_value nv12(napi_env e, napi_callback_info i) {
+  size_t c = 4, na = 0, nb = 0; napi_value a[4], v; uint8_t *from = NULL, *to = NULL; int32_t w = 0, h = 0; bool ok = false; static vImage_ARGBToYpCbCr how; static dispatch_once_t once; static bool can;
+  dispatch_once(&once, ^{ const vImage_YpCbCrPixelRange r = { 16, 128, 235, 240, 235, 16, 240, 16 }; can = vImageConvert_ARGBToYpCbCr_GenerateConversion(kvImage_ARGBToYpCbCrMatrix_ITU_R_709_2, &r, &how, kvImageARGB8888, kvImage420Yp8_CbCr8, kvImageNoFlags) == kvImageNoError; });
+  napi_get_cb_info(e, i, &c, a, NULL, NULL);
+  if (can && c == 4 && napi_get_buffer_info(e, a[0], (void**)&from, &na) == napi_ok && napi_get_buffer_info(e, a[1], (void**)&to, &nb) == napi_ok && napi_get_value_int32(e, a[2], &w) == napi_ok && napi_get_value_int32(e, a[3], &h) == napi_ok
+      && w > 0 && h > 0 && w <= 16384 && h <= 16384 && !(w & 1) && !(h & 1) && na >= (size_t)w * h * 4 && nb >= (size_t)w * h * 3 / 2) {
+    const vImage_Buffer s = { from, h, w, (size_t)w * 4 }, y = { to, h, w, w }, uv = { to + (size_t)w * h, h / 2, w / 2, w }; const uint8_t order[4] = { 3, 2, 1, 0 };
+    ok = vImageConvert_ARGB8888To420Yp8_CbCr8(&s, &y, &uv, &how, order, kvImageDoNotTile) == kvImageNoError;
+  }
+  napi_get_boolean(e, ok, &v); return v;
+}
+#endif
+
 NAPI_MODULE_INIT(/* napi_env env, napi_value exports */) {
   const napi_property_descriptor d[] = { { "load", 0, load, 0, 0, 0, napi_enumerable, 0 }, { "open", 0, open_, 0, 0, 0, napi_enumerable, 0 }, { "video", 0, video, 0, 0, 0, napi_enumerable, 0 }, { "audio", 0, audio, 0, 0, 0, napi_enumerable, 0 }, { "state", 0, state, 0, 0, 0, napi_enumerable, 0 }, { "close", 0, close_, 0, 0, 0, napi_enumerable, 0 },
-    { "sources", 0, sources, 0, 0, 0, napi_enumerable, 0 }, { "join", 0, join, 0, 0, 0, napi_enumerable, 0 }, { "take", 0, take, 0, 0, 0, napi_enumerable, 0 }, { "onair", 0, onair, 0, 0, 0, napi_enumerable, 0 }, { "leave", 0, leave, 0, 0, 0, napi_enumerable, 0 } };
+    { "sources", 0, sources, 0, 0, 0, napi_enumerable, 0 }, { "join", 0, join, 0, 0, 0, napi_enumerable, 0 }, { "take", 0, take, 0, 0, 0, napi_enumerable, 0 }, { "onair", 0, onair, 0, 0, 0, napi_enumerable, 0 }, { "leave", 0, leave, 0, 0, 0, napi_enumerable, 0 }, { "first", 0, first, 0, 0, 0, napi_enumerable, 0 },
+#ifdef __APPLE__
+    { "nv12", 0, nv12, 0, 0, 0, napi_enumerable, 0 },
+#endif
+  };
   napi_define_properties(env, exports, sizeof(d) / sizeof(d[0]), d); return exports;
 }

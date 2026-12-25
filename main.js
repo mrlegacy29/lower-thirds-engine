@@ -109,7 +109,7 @@ function bundledFfmpeg() {
 }
 // The part that joins the app to NDI's own software (native/ndi.c, built by tools/build-ndi.js; ndi.js uses it).
 // NDI_PART is that file's fingerprint: a new one must come as a whole-app update, as a restart doesn't bring it (test/ndi_test.js).
-const NDI_PART = "23423ac9b03e";
+const NDI_PART = "94ece1d22307";
 function ndiPart() {
   const w = process.platform === "win32" ? "win" : "mac", f = app.isPackaged ? path.join(process.resourcesPath, "ndi", "ndi.node") : path.join(__dirname, "vendor", "ndi", w, "ndi.node");
   try { return NDI_PART && fs.statSync(f).isFile() ? f : undefined; } catch (e) { return undefined; }

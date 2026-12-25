@@ -403,6 +403,7 @@ A template that is on air stays there as it was until you press **TAKE TO AIR**.
 
 **Link slides.** In Shows, right-click a slide, then **Template**. Pick one, or two: a verse in the scripture template and its picture in the picture template go up with one click.
 The same menu is on several slides at once, a group, a whole presentation (also the button over its slides), a picture in a playlist, a file in the media drawer, and in the Bible panel.
+Everything in a playlist or a library folder at once: right-click its name, **Link to a template**.
 A slide follows its presentation unless it has a choice of its own. Linked slides have a small mark.
 
 **A slide with no template** goes out as it looks in Shows, full screen. Looks, themes and macros work on it as before. For a screen that should take its slides through the look's own
@@ -722,8 +723,8 @@ on differ.
   - **Playing**: where it starts and ends (type it, or drag the ends of the strip), its speed, how many
     times or how long, **Melts into itself** (the end fades over the beginning, so nobody sees where it
     comes round), and what comes after it: hold, fade to black, take it down, or go on to the next slide.
-  - **Sound**: a video that plays in front is heard; a background isn't, unless you turn it on. Its volume and
-    its fades are here. The sound comes out of the computer that put the video up, through the output
+  - **Sound**: a video that plays in front is heard, and so is one that is a slide of its own; a background isn't, unless
+    you turn it on. Its volume and its fades are here. The sound comes out of the computer that put the video up, through the output
     chosen in the **Audio** tab.
   - **Markers**: a place in the video where something happens by itself: a prop comes up, a timer starts, OBS changes scene.
 - **Media playlists** (**Media**, on the left): pictures and videos that follow each other by themselves, for
@@ -934,20 +935,33 @@ lobby TV, a stage screen, SDI. Click one to change it. What you change is on it 
   SDI and a second OBS source count as the stream. If a ready-made one replaced a mix you had set by
   hand, **Put my mix back** undoes it.
 - **For one screen**: lower thirds, slides (in the look's own lower third, or full screen in a
-  theme), backgrounds, announcements, props and messages, each on or off. So a logo can be on the
-  stream and not in the room. **Go black** empties that one screen until you bring it back.
+  theme), pictures and videos, the backgrounds behind words, announcements, props and messages, each on or off. So a
+  logo can be on the stream and not in the room, and the stream can have your pictures while a song's
+  background never covers the cameras there. **Go black** empties that one screen until you bring it back.
 - **Its picture**: for a screen that isn't 16:9, **Fit**, **Fill** or **Stretch**; **Turned**, for a
   TV hung on its side; **Mirrored**, for a projector behind the screen.
 - **Which is which** (in the desktop app) has every open display say its name for five seconds. The
   stream never does.
 - A projector that loses its connection gets its picture back when it returns.
 
+**Which one for what:**
+
+| You want | Press or choose |
+| --- | --- |
+| Words over the cameras in OBS, slides full screen in the room | **Change every screen at once** → *Full screen in the room, lower third on the stream* |
+| Only projectors and TVs, no stream | *Full screen everywhere* |
+| Only OBS or a switcher, nothing in the room | *Stream only* |
+| Verses, songs, names or pictures in your own plates | Link them: right-click → **Template** |
+| The frame and the snow the whole time | Leave their layers on in Builder. **F2** takes the words off and leaves them; **F1** takes everything down |
+| A video full screen on the stream as well | Leave **Pictures and videos** on for that screen |
+| A moving background behind the words on the stream too | Turn on **Backgrounds behind words** for that screen. It covers the cameras |
+
 **Stage screens** are for the people on the platform. **Screens** → **Add screen** → **Stage
 screen**, then choose its display. It has the words now and the words coming next, and if you want
 them the slide's notes, the song and its group, the time of day and a timer. **Singers**, **Speaker**
 and **Timer only** set it up in one click, and the size of the words is yours. It follows
 ProPresenter's slides too. *Next* is whatever goes up at your next press: the slide waiting on Preview,
-or the one after the slide on air. An announcement over a song doesn't change it: the platform keeps the
+or the one after the slide on air. A slide that is a picture shows small, now and next. An announcement over a song doesn't change it: the platform keeps the
 song's words and what follows. In the **Stage** tab, **Message to the platform** puts a line in red at its foot
 ("Two minutes left") that nobody else sees. F1 leaves it there: take it down with the same button.
 
@@ -1146,7 +1160,9 @@ touched**: use either, or both side by side.
   or a microphone. The computer asks once whether the app may use it. If lips and words don't match, set a **Delay**.
 - The button shows **REC** or **LIVE** and the time. Ending it asks first, and so does closing the app or **Restart now**.
 - To start and end it with a slide, a key, a macro or the calendar: **Record and stream**, in the list of actions.
-- If this computer can't keep up, or the disk is nearly full, the window says so. Try it once before a service, on the internet of the
+- If this computer can't keep up, the **Record** button turns amber and says so. Some pictures are left out then, so moving things look
+  less smooth. Nothing is missing, and the sound is whole. Close programs you don't need, or choose a smaller size: 720p asks for less than
+  half of 1080p. The window also says when the disk is nearly full. Try it once before a service, on the internet of the
   church: the stream needs about twice its quality as upload speed.
 
 ### NDI: a screen over the network, without a cable

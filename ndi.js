@@ -62,7 +62,7 @@ function createNdi(o) {
     if (!can()) return fell("This works in the app itself, not in a browser."); if (!look()) return fell("NDI\u2019s own software isn\u2019t on this computer yet.");
     const [w, h] = SIZES[s.size], size = w * h * 4, buf = new SharedArrayBuffer(size * 3), meta = new SharedArrayBuffer(8), m = new Int32Array(meta), all = new Uint8Array(buf); m[0] = -1; let i = 0; const { Worker } = require("worker_threads");
     try {
-      me.worker = new Worker("(" + work.toString() + ")()", { eval: true, workerData: { buf, meta, w, h, fps: s.fps, rate: RATE, lag: LAG, delay: 0, ndi: { node: o.node, lib, name: me.name, clear: s.clear, sound: s.sound } } });
+      me.worker = new Worker("(" + work.toString() + ")()", { eval: true, workerData: { buf, meta, w, h, fps: s.fps, rate: RATE, lag: LAG, delay: 0, part: o.node, ndi: { node: o.node, lib, name: me.name, clear: s.clear, sound: s.sound } } });
       await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("It didn\u2019t start.")), o.upWait || 8000), no = (why) => { clearTimeout(t); rej(new Error(why)); fell(why); };
         me.worker.on("message", (x) => { if (x.ready) { clearTimeout(t); res(); } else if (x.st) { me.quiet = 0; if (x.st.sent > 60) me.lasted = true; const was = me.seen + "/" + me.air; me.seen = x.st.seen; me.air = x.st.air; if (was !== me.seen + "/" + me.air) tell(); } });
         me.worker.on("error", (e) => no(/name used/i.test(String(e && e.message)) ? "NDI didn\u2019t take it. Does another program use this name?" : "NDI stopped.")); me.worker.on("exit", () => no("NDI stopped.")); });

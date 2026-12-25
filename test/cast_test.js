@@ -4,7 +4,7 @@
 // Checked here:
 //   - a recording plays: its size, length, pictures and sound; a flash and a beep at the same moment stay together;
 //   - it is whole at any moment, also if ffmpeg is killed; two in one minute don't overwrite each other;
-//   - a computer that can't keep up: pictures and sound skip together;
+//   - a computer that can't keep up: pictures are left out, the time and the sound are whole;
 //   - live to two places at once, made once; one that hangs up is tried again and doesn't touch the other, nor the file;
 //   - no internet, a wrong key, no key: said in words, and never with the key in it; keys aren't given to any page;
 //   - what is chosen is kept, what makes no sense isn't; nothing changes size in the middle; the hidden window closes after;
@@ -13,11 +13,14 @@ const fs = require('fs'), os = require('os'), path = require('path'), http = req
 const ROOT = path.join(__dirname, '..'), cast = require('../cast'), { findFfmpeg } = require('../mediabin'), relay = require('../relay');
 let pass = 0, fail = 0; const J = JSON.stringify, ok = (n, c, x) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n + ((c && !process.env.LT_SAY) || x === undefined ? '' : '   -> ' + J(x))); c ? pass++ : fail++; };
 const sleep = (ms) => new Promise(r => setTimeout(r, ms)), until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < (ms || 15000);) { let x = false; try { x = await f(); } catch (e) {} if (x) return true; await sleep(25); } return false; };
+const PART = [path.join(ROOT, 'vendor', 'ndi', process.platform === 'win32' ? 'win' : 'mac', 'ndi.node')].find(fs.existsSync);      // the app's own part, if it is built here
 const FF = findFfmpeg(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lt-cast-')), kids = new Set();
 if (!FF) { console.log('no ffmpeg here: run  node tools/fetch-ffmpeg.js  first\nCAST RESULT  pass=0  fail=0  SKIPPED'); if (process.env.LT_REQUIRE_FFMPEG) console.log('**FAIL**  it has to run here'); process.exit(process.env.LT_REQUIRE_FFMPEG ? 1 : 0); }
 const run = (...a) => spawnSync(FF, ['-hide_banner', '-nostdin'].concat(a), { maxBuffer: 1 << 28 });
 const free = () => new Promise(r => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
 
+// pictures as the recorder hands them over: a line about them all, then each with its own time
+const ivf = (tag, w, h, fps, pics, at) => { const t = Buffer.alloc(32); t.write('DKIF'); t.writeUInt16LE(32, 6); t.write(tag, 8, 'latin1'); t.writeUInt16LE(w, 12); t.writeUInt16LE(h, 14); t.writeUInt32LE(fps, 16); t.writeUInt32LE(1, 20); return Buffer.concat([t].concat(...pics.map((p, i) => { const q = Buffer.alloc(12); q.writeUInt32LE(p.length); q.writeUInt32LE(at ? at[i] : i, 4); return [q, p]; }))); };
 // a hidden window made of nothing: grey, white while FLASH
 const W = 1280, H = 720, V = { open: 0, all: 0, urls: [], flash: false, fail: '', ran: [], shown: [], pick: '' };
 const grey = Buffer.alloc(W * H * 4, 90), white = Buffer.alloc(W * H * 4, 255);
@@ -25,7 +28,7 @@ const view = { frames: async (q, got, gone) => { if (V.fail) throw new Error(V.f
 // the console's sound: quiet, a loud tone while FLASH
 let C, tone = 0; function speak(c) { let n = 0; const t0 = process.hrtime.bigint(), t = setInterval(() => { const want = Math.floor(Number(process.hrtime.bigint() - t0) / 1e9 * 48000), k = want - n; if (k < 960) return; const b = Buffer.alloc(k * 4); for (let i = 0; i < k; i++) { const v = V.flash ? Math.round(Math.sin(tone++ * 2 * Math.PI * 1000 / 48000) * 16000) : 0; b.writeInt16LE(v, i * 4); b.writeInt16LE(v, i * 4 + 2); } n = want; c.pcm(b); }, 10); return () => clearInterval(t); }
 // when it gets bright, and when it gets loud (s)
-function ups(f) { const v = run('-i', f, '-vf', 'scale=2:2,format=gray', '-f', 'rawvideo', '-').stdout, a = run('-i', f, '-ac', '1', '-ar', '48000', '-f', 's16le', '-').stdout, p = [], s = []; const fps = V.q.fps;
+function ups(f) { const v = run('-i', f, '-vf', 'fps=' + V.q.fps + ',scale=2:2,format=gray', '-f', 'rawvideo', '-').stdout, a = run('-i', f, '-ac', '1', '-ar', '48000', '-f', 's16le', '-').stdout, p = [], s = []; const fps = V.q.fps;
   for (let i = 1; i < v.length / 4; i++) if (v[i * 4] > 170 && v[i * 4 - 4] <= 170) p.push(i / fps); let last = -1e9; for (let i = 0; i < a.length / 2; i++) if (Math.abs(a.readInt16LE(i * 2)) > 4000) { if (i - last > 9600) s.push(i / 48000); last = i; } return { pics: v.length / 4 / fps, sound: a.length / 2 / 48000, p, s }; }
 const about = (f) => { const t = String(run('-i', f).stderr); return { t, w: /, (\d{3,4}x\d{3,4})/.exec(t)?.[1], v: /Video: (\w+)/.exec(t)?.[1], a: /Audio: (\w+)/.exec(t)?.[1], tags: /bt709/.test(t) }; };
 
@@ -40,7 +43,7 @@ const three = (u, at) => at < 0 ? [] : [0, 1, 2].map((i) => u.p.reduce((a, t) =>
 const together = (u, at) => { const p = three(u, at); return p.length === 3 && p.every((t, i) => Math.abs(t - u.s[at + i]) < .15); };
 
 (async () => {
-  const says = [], F = path.join(dir, 'cast.json'), out = path.join(dir, 'Films'), make = (x) => cast.createCast(Object.assign({ ffmpeg: FF, file: F, view, port: () => 7777, dir: out, say: (s) => says.push(J(s)), every: 200, again: [.3, .3, .5], encs: ['no_such_chip', 'libx264'] }, x));
+  const says = [], F = path.join(dir, 'cast.json'), out = path.join(dir, 'Films'), make = (x) => cast.createCast(Object.assign({ ffmpeg: FF, part: PART, file: F, view, port: () => 7777, dir: out, say: (s) => says.push(J(s)), every: 200, again: [.3, .3, .5], encs: ['no_such_chip', 'libx264'] }, x));
   C = make(); const quiet = speak(C); const set = (o) => C.control({ do: 'set', set: Object.assign({ screen: 'sc main', size: '720', fps: 30 }, o) });
 
   /* ---- a file ---- */
@@ -53,6 +56,10 @@ const together = (u, at) => { const p = three(u, at); return p.length === 3 && p
   await C.control({ do: 'rec', on: true }); await sleep(700); r = await C.control({ do: 'rec', on: false }); ok('Another one in the same minute has a name of its own', r.rec.last !== path.basename(f1) && fs.readdirSync(out).length === 2 && fs.existsSync(f1), fs.readdirSync(out));
   await set({ sound: { delay: 500 } }); await C.control({ do: 'rec', on: true }); await sleep(600); V.flash = true; await sleep(200); V.flash = false; await sleep(1100); r = await C.control({ do: 'rec', on: false }); { const x = ups(path.join(out, r.rec.last)); ok('Sound moved half a second, for a desk that is ahead', x.s.length === 1 && Math.abs(x.s[0] - x.p[0] - .5) < .15, x); }   // (.15, as for the others: a piece of this console's sound is loud from its start, so on a computer that stood still the beep is a piece early, and the picture up to a frame late)
   await set({ rec: { kind: 'prores' } }); await C.control({ do: 'rec', on: true }); await sleep(900); r = await C.control({ do: 'rec', on: false }); { const x = about(path.join(out, r.rec.last)); ok('For editing: ProRes in a .mov', /\.mov$/.test(r.rec.last) && x.v === 'prores' && /^pcm/.test(x.a), [r.rec, x.t.slice(-300)]); } await set();
+  // a computer that is swamped: ffmpeg gets no turn at all for two and a half seconds, in the middle. The film is as long as it took, with all of its sound, and what comes after is together
+  if (process.platform !== 'win32') { await C.control({ do: 'rec', on: true }); await sleep(2200); const n = C.info().rec.file, pid = +String(spawnSync('pgrep', ['-f', n]).stdout).trim().split('\n')[0], t = C.info().rec.since; process.kill(pid, 'SIGSTOP'); await sleep(2500); process.kill(pid, 'SIGCONT'); await sleep(900); V.flash = true; await sleep(200); V.flash = false; await sleep(700);
+    const lost = C.info().lost, s = (Date.now() - t) / 1000; r = await C.control({ do: 'rec', on: false }); const g = path.join(out, r.rec.last), x = ups(g), n2 = +(String(run('-i', g, '-map', '0:v', '-fps_mode', 'passthrough', '-f', 'null', '-').stderr).match(/frame= *(\d+)/g) || ['0']).pop().replace(/\D/g, '');
+    ok('Swamped for a while: pictures are left out, and it knows', lost > 1 && lost < 4 && n2 < x.pics * 30 - 30, [lost, n2, x.pics]); ok('...the film is as long as it took, and so is its sound', Math.abs(x.pics - s) < .5 && Math.abs(x.sound - x.pics) < .15, [s, x.pics, x.sound]); ok('...and what comes after is together', x.p.length === 1 && x.s.length === 1 && Math.abs(x.s[0] - x.p[0]) < .15, x); }
   r = await Promise.all([C.control({ do: 'rec', on: true }), C.control({ do: 'rec', on: true })]); ok('Two clicks at once: one recording', r.every(x => x.ok) && V.open === 1, V.open); await C.control({ do: 'rec', on: false });
   // ffmpeg is killed while it records (as if the power went)
   { const seen = []; const D = make({ file: path.join(dir, 'c2.json'), dir: path.join(dir, 'Cut') }), q = speak(D); await D.control({ do: 'set', set: { size: '720', rec: { mbit: 20 } } }); await D.control({ do: 'rec', on: true }); await sleep(5200); const f = path.join(dir, 'Cut', D.info().rec.file); if (process.platform === 'win32') spawnSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"name='ffmpeg.exe'\" | Where-Object { $_.CommandLine -like '*Cut*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"]); else spawnSync('pkill', ['-9', '-f', path.join(dir, 'Cut')]);
@@ -92,6 +99,16 @@ const together = (u, at) => { const p = three(u, at); return p.length === 3 && p
   r = await set(to([{ id: 'n', kind: 'other', name: 'Nobody', url: 'rtmp://127.0.0.1:' + P1 + '/live2' }])); ok('The keys of what was taken out are gone', !r.keys.length && !fs.readFileSync(F, 'utf8').includes(KEY), r.keys); await C.control({ do: 'live', on: true }); ok('Nobody there: tried again, and said', await until(() => st('n').n >= 2 && /reached/.test(st('n').err), 45000), C.info().live); r = await C.control({ do: 'live', on: false }); ok('...and stopped at once', !r.live.on && V.open === 0, r.live);
   r = await set(to([{ id: 'n', kind: 'other', name: 'Bad', url: 'https://example.com/x' }])); r = await C.control({ do: 'live', on: true }); ok('An address it can\'t send to', !r.ok && /rtmp:/.test(r.error), r);
   ok('Reasons in words', [['[rtmp] Server error: NetStream.Publish.BadName', /stream key/], ['Failed to resolve hostname a.rtmps', /internet/], ['Connection refused', /reached/], ['Error number -138 occurred', /reached/], ['Error number -10061 occurred', /reached/], ['whatever', /hung up/]].every(([e, x]) => x.test(cast.why(e))) && /cut/.test(cast.why('Broken pipe', true)) && /cut/.test(cast.why('Error number -10054 occurred', true)));
+
+  /* ---- the app's own part: this thread first, and (a Mac) a picture turned into a video's colours once, for the file and the stream ---- */
+  if (PART) { const n = require(PART), w = 640, h = 360, cols = [[255, 255, 255], [0, 0, 0], [255, 0, 0], [0, 255, 0], [0, 0, 255], [200, 120, 40], [128, 128, 128], [20, 60, 90]]; ok('The recorder may go first', n.first() === true);
+    ok('Turning colours is a Mac\'s own', !!n.nv12 === (process.platform === 'darwin'));
+    if (n.nv12) { const src = Buffer.alloc(w * h * 4, 255), to = Buffer.alloc(w * h * 3 / 2); for (let i = 0; i < w * h; i++) { const c = cols[Math.floor(i % w / 80)]; src[i * 4] = c[2]; src[i * 4 + 1] = c[1]; src[i * 4 + 2] = c[0]; }
+      const look = (px, pic, name, a) => { const g = path.join(dir, name + (px || 'bgra') + '.ts'); a = a.slice(); a[a.indexOf('pipe:3')] = 'anullsrc=r=48000:cl=stereo'; a.splice(a.indexOf('s16le') - 1, 6, '-f', 'lavfi', '-t', '1'); a[a.length - 1] = g; const x = spawnSync(FF, a, { input: ivf(px === 'nv12' ? 'NV12' : 'BGRA', w, h, 30, Array(8).fill(pic)) }), v = run('-i', g, '-frames:v', '1', '-vf', 'format=yuv444p', '-f', 'rawvideo', '-').stdout, W2 = Math.round(Math.sqrt(v.length / 3 * 16 / 9)), H2 = W2 * 9 / 16;
+        return cols.map((_, k) => [0, 1, 2].map(p => v[p * W2 * H2 + (H2 >> 1) * W2 + Math.floor((k + .5) * W2 / 8)])).concat([String(x.stderr).slice(-300)]); };
+      ok('...done, and never outside its memory', n.nv12(src, to, w, h) === true && !n.nv12(src, to, w, h + 2) && !n.nv12(src, to.subarray(1), w, h) && !n.nv12(src, to, 0, 0) && !n.nv12(src, to, -640, 360) && !n.nv12(src, to, 639, 360) && !n.nv12());
+      for (const [t, mk] of [['the file', (px) => cast.recArgs({ w, h, fps: 30, kind: 'h264', enc: 'libx264', mbit: 6, px, file: 'x' })], ['a smaller stream', (px) => cast.liveArgs({ w, h, fps: 30, outH: 180, enc: 'libx264', mbit: 6, px })]]) {
+        const a = look('', src, t.length + 'a', mk()), b = look('nv12', to, t.length + 'b', mk('nv12')); ok('...the colours of ' + t + ' are the same either way', cols.every((_, k) => a[k].every((v, p) => Math.abs(v - b[k][p]) <= 2)), [a, b]); } } }
 
   /* ---- who may ---- */
   { r = await C.control({ do: 'set', set: { size: 'x', fps: 7, enc: { a: 1 }, rec: 5, live: { to: [{ id: 'q w' }, null, { id: 'g', kind: 'zz', name: 'A\u0007B' }, { id: 'g' }] }, sound: { vol: 99, delay: 'x' } } }); ok('What makes no sense isn\'t kept', r.set.size === '1080' && r.set.fps === 30 && r.set.live.to.length === 1 && r.set.live.to[0].name === 'AB' && r.set.live.to[0].kind === 'other' && r.set.sound.vol === 2 && r.set.sound.delay === 0, r.set); r = await C.control({ do: 'nothing' }); ok('...nor done', !r.ok); C.pcm(Buffer.alloc(3)); C.pcm(null); }

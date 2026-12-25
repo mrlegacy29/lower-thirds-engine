@@ -21,7 +21,7 @@ if (plat === "win") {
 } else {
   const inc = [path.join(path.dirname(fs.realpathSync(process.execPath)), "..", "include", "node"), "/usr/local/include/node", "/opt/homebrew/include/node"].find((d) => fs.existsSync(path.join(d, "node_api.h"))); if (!inc) { console.error("node_api.h isn't on this Mac"); process.exit(1); }
   const cc = ["-O2", "-Wall", "-arch", "arm64", "-arch", "x86_64", "-mmacosx-version-min=12.0"];
-  run("clang", cc.concat(["-bundle", "-undefined", "dynamic_lookup", "-DNAPI_VERSION=8", "-I" + inc, path.join(SRC, "ndi.c"), "-o", path.join(OUT, "ndi.node")]));
+  run("clang", cc.concat(["-bundle", "-undefined", "dynamic_lookup", "-framework", "Accelerate", "-DNAPI_VERSION=8", "-I" + inc, path.join(SRC, "ndi.c"), "-o", path.join(OUT, "ndi.node")]));
   run("clang", cc.concat(["-dynamiclib", path.join(SRC, "fake_ndi.c"), "-o", path.join(TEST, "libfakendi.dylib")]));
 }
 const n = require(path.join(OUT, "ndi.node")); if (typeof n.load !== "function" || n.load(path.join(OUT, "nothing here")) !== "") { console.error("the NDI part doesn't answer"); process.exit(1); }

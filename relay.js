@@ -1556,7 +1556,7 @@ function createServer(htmlFile, opts) {
   const gear = createGear({ ports: opts.gearPorts, wait: opts.gearWait, silent: opts.gearSilent, idle: opts.gearIdle, earHost: opts.gearEar, host: () => remote.host() });
   const atem = createAtem({ file: opts.atemFile || path.join(path.dirname(bin.dir), "atem.json"), port: opts.atemPort, silent: opts.atemSilent, again: opts.atemAgain, first: opts.atemFirst, host: () => remote.host(), consoles: () => [...sseClients].filter((c) => c._role === "console") });
   // recording to a file and sending live (cast.js). The hidden window that draws the screen is the app's own (capture.js, here as opts.view)
-  const cast = createCast({ ffmpeg: findFfmpeg(opts.ffmpeg), file: opts.castFile || path.join(path.dirname(bin.dir), "cast.json"), view: opts.castView || opts.view, dir: opts.castDir, port: () => { const a = server.address(); return (a && a.port) || 0; },
+  const cast = createCast({ ffmpeg: findFfmpeg(opts.ffmpeg), file: opts.castFile || path.join(path.dirname(bin.dir), "cast.json"), view: opts.castView || opts.view, dir: opts.castDir, part: opts.ndiPart, port: () => { const a = server.address(); return (a && a.port) || 0; },
     say: (st) => { const t = "data: " + JSON.stringify({ type: "cast", st }) + "\n\n"; for (const c of sseClients) if (c._role === "console") { try { c.write(t); } catch (e) {} } } });
   // the app's screens as NDI (ndi.js), drawn by the same hidden windows
   const ndi = createNdi({ node: opts.ndiPart, find: opts.ndiFind, view: opts.castView || opts.view, file: opts.ndiFile || path.join(path.dirname(bin.dir), "ndi.json"), port: () => { const a = server.address(); return (a && a.port) || 0; },
