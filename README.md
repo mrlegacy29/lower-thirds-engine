@@ -410,6 +410,30 @@ lower thirds instead, choose **The look on air in Builder** under **Screens**.
 
 **The first start with templates** does this once: the scripture plate and the picture plate of your look become templates, and every slide that went in them is linked to them, so it looks the same.
 
+**Samples.** Six sample templates come with the app, beside the ones you made: a slideshow, two pictures, pictures in a row, a verse with a picture, song words, and a name and title.
+No slide is linked to them until you do it. Open one to see how it is made, change it, or delete it. **New template**, then **Add the samples**, brings back what is missing.
+
+### Several pictures and videos on one slide
+
+One slide can hold up to 60 pictures and videos. To make one:
+
+- **+**, then **Slideshow from the Media bin…**, and pick as many as you like;
+- or right-click a slide, then **Pictures**, **Add pictures…**;
+- or drop several files, or several from the media drawer, on a slide. Dropping one on a slide that already has one replaces it, and the message offers **Keep both**;
+- or select slides that are a picture each, then **Put their pictures on one slide**. **One slide for each**, in the slide's **Pictures** menu, does the opposite.
+
+The **Slide** tab shows them as a strip: drag to change the order, × takes one out, and a click opens that picture's own settings. Under it is how they show:
+
+- **One after the other:** each stays for the seconds you choose, and a video plays to its end. **Start again after the last** can be turned off;
+- **When I press Next:** Next, the arrow keys and the clicker bring the next picture, and after the last one the next slide. Previous goes back;
+- **Side by side:** all at once. **In a row** and **Space between** set the grid.
+
+**Between them** is the transition from one to the next. A slide with no words takes its pictures with it when it leaves. Behind words they are a background, and stay until another takes their place.
+
+**In a template.** Click the plate in Builder; under **Content** it has the same choices, for every slide that is linked to it. A slide can still have its own. **From a slide with several** gives a
+plate only the first picture, or the second, and so on, and **Another plate for the next picture** adds that plate for you. **Which pictures** can also be set to always the same ones, for a
+slideshow that belongs to the template.
+
 ### A picture or video in a lower third
 
 A lower third can hold a picture or a video instead of words, in the plate of your scripture lower third: pages of a book the
@@ -417,7 +441,7 @@ pastor reads, a title film, photos. For slides of Shows, make it a template (abo
 
 1. On the frame's card in Builder, press **+ Picture or video**, then **Whatever picture or video is live**. If you had already put a picture on as a layer, press
    **Turn this layer into a template**, **Leave it in this look** on that layer instead (or choose **Whatever slide is live** in its **Graphic** list). It keeps the ProPresenter group it goes by.
-2. Under **Shows on**, choose the slides that bring it up, for example the group **Images/Videos**. Under **Which one**, leave
+2. Under **Shows on**, choose the slides that bring it up, for example the group **Images/Videos**. Under **Which pictures**, leave
    **Whatever is live**: it shows the picture or video of the slide that is up in ProPresenter (and in Shows, on a screen that takes its slides through the look). **Always the same one…** keeps one.
 3. Press **TAKE TO AIR**.
 
