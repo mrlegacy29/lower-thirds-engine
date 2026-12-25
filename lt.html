@@ -12820,6 +12820,8 @@ if(!isOutput){
     const restSame=JSON.stringify(Object.assign({},a,{elements:0}))===JSON.stringify(Object.assign({},b,{elements:0}));
     if(changed.length===1&&restSame){
       const p=A.get(changed[0].id), q=changed[0], keys=diff(p,q);
+      // a plate made larger or smaller takes the space around its words along
+      if(keys.length===2&&keys.includes("layout")&&keys.includes("box")&&(p.layout.w!==q.layout.w||p.layout.h!==q.layout.h)&&diff(p.box,q.box).every(k=>/^(padX|padY|textX|textY)$/.test(k))) return "resize "+nm(q);
       if(keys.length===1&&keys[0]==="layout"){ const L=p.layout||{}, M=q.layout||{};
         return ((L.w!==M.w||L.h!==M.h)?"resize ":"move ")+nm(q); }
       if(keys.length===1&&keys[0]==="name") return "rename "+nm(p);
