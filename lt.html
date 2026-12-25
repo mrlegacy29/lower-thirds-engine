@@ -585,7 +585,7 @@
   .lkshelf{grid-area:shelf;display:flex;flex-direction:column;min-height:0;margin:0 -20px;padding:10px 20px 0;border-top:1px solid var(--line);overflow:hidden}
   .lkshelf .tts{display:flex;gap:16px;flex:none} .lkshelf .tt{display:flex;align-items:center;gap:6px;height:30px;padding:0;border:0;background:none;color:var(--muted);box-shadow:none;border-radius:0} .lkshelf .tt:hover{color:var(--ink)} .lkshelf .tt.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)} .lkshelf .tt i{font-style:normal;font-size:11.5px;font-weight:600;color:var(--faint)}
   .lkshelf .lh>.btn{flex:none}
-  .sh-edbar.tpl{flex-wrap:wrap;gap:8px;padding:8px 10px} .sh-edbar.tpl b{color:var(--ink)} .sh-edbar.tpl input{width:190px;margin:0;font-weight:650} .sh-edbar.tpl select{width:auto;margin:0} .sh-edbar.tpl .btn .k{color:var(--muted);font-weight:500;margin-right:6px} .sh-edbar.tpl .btn.primary{min-width:72px;justify-content:center} .sh-edbar.tpl .try{display:flex;align-items:center;gap:2px} .sh-edbar.tpl .n{color:var(--muted);font-size:12.5px;white-space:nowrap}
+  .sh-edbar.tpl{flex-wrap:nowrap;gap:6px;padding:8px 10px;container-type:inline-size} .sh-edbar.tpl .btn{flex:0 1 auto;min-width:0;overflow:hidden} .sh-edbar.tpl .btn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-edbar.tpl .try,.sh-edbar.tpl .btn.primary{flex:none} .sh-edbar.tpl .try b{max-width:150px} @container (max-width:1040px){ .sh-edbar.tpl .n{display:none} .sh-edbar.tpl .try b{max-width:84px} } .sh-edbar.tpl b{color:var(--ink)} .sh-edbar.tpl input{flex:0 1 190px;min-width:96px;width:190px;margin:0;font-weight:650} .sh-edbar.tpl select{width:auto;margin:0} .sh-edbar.tpl .btn .k{color:var(--muted);font-weight:500;margin-right:6px} .sh-edbar.tpl .btn.primary{min-width:72px;justify-content:center} .sh-edbar.tpl .try{display:flex;align-items:center;gap:2px} .sh-edbar.tpl .n{color:var(--muted);font-size:12.5px;white-space:nowrap}
   #console-root.tpl-on .elrow .lchip,#console-root.tpl-on .lrkey{display:none} .sh-edbar.tpl .end{display:flex;align-items:center;gap:8px;margin-left:auto}
   #console-root.tpl-on .montitle.pv .ms,#console-root.tpl-on .elrow .ppbind,#console-root.tpl-on .pvlk{display:none}
   .lkshelf:empty{padding:0} .lkshelf .lh{display:flex;align-items:center;gap:12px;flex:none;min-height:30px;margin-bottom:8px} .lkshelf .lh b{font-size:13.5px;font-weight:650} .lkshelf .lh .fs{display:flex;gap:2px;min-width:0;overflow:auto hidden;scrollbar-width:none}
@@ -3121,7 +3121,7 @@ const OPT_SCR={refPos:"",quotes:false,trWrap:"",trPos:"",trSize:0,trOpacity:0,tr
 function sanitizeTemplate(base,type){
   const t=clone(base);
   if(t.box&&typeof t.box==="object") Object.assign(t.box,{textX:0,textY:0,sh:{n:0,in:0,hd:0,sf:0,pts:[],open:false,a:"",z:""},grad:{k:"",st:[],x:0,y:0},dash:"",behind:"",behindN:0,feather:0});
-  Object.assign(t,{rot:0,flip:"",grp:"",lock:false,clr:"",wear:false,tplId:""}); if(t.box&&typeof t.box==="object") Object.assign(t.box,{edgeK:1,side:"",pbox:{x:0,y:0,w:0,h:0},sideWas:{x:0,y:0,w:0,h:0,fit:"",k:0,padX:0,padY:0,textX:0,textY:0,tbox:{x:0,y:0,w:0,h:0},cw:0,ch:0,va:"",name:"",from:"",dt:"",fmt:""}}); if(t.source&&typeof t.source==="object") Object.assign(t.source,{pic:"",any:false,picTop:false,picFit:"",picIn:{l:0,t:0,r:0,b:0},picSrc:"",picType:"",picName:""});
+  Object.assign(t,{rot:0,flip:"",grp:"",lock:false,clr:"",wear:false}); if(t.box&&typeof t.box==="object") Object.assign(t.box,{edgeK:1,side:"",pbox:{x:0,y:0,w:0,h:0},sideWas:{x:0,y:0,w:0,h:0,fit:"",k:0,padX:0,padY:0,textX:0,textY:0,tbox:{x:0,y:0,w:0,h:0},cw:0,ch:0,va:"",name:"",from:"",dt:"",fmt:""}}); if(t.source&&typeof t.source==="object") Object.assign(t.source,{pic:"",any:false,picTop:false,picFit:"",picIn:{l:0,t:0,r:0,b:0},picSrc:"",picType:"",picName:""});
   const st=(t.style&&typeof t.style==="object")?t.style:null;
   if(st) Object.keys(st).forEach(k=>{ if(st[k]&&typeof st[k]==="object"&&!Array.isArray(st[k])) st[k]=Object.assign({fill:{k:"",g:{k:"",st:[],x:0,y:0},ang:0,src:"",type:""}},OPT_TEXT,st[k]); });
   if(type==="scripture"){ if(st) st.vnum=Object.assign({},OPT_TEXT,VNUM_DEF); t.scr=Object.assign({},OPT_SCR); }
@@ -7450,13 +7450,12 @@ function createStage(scaler,opts){
      template, and the look on air is behind it (_bk 1) and over it (_bk 2). */
   let showTp=null, showTpIds=null, tryTp=null, tpNow={p:false,f:false,o:false};
   const overUp=(e)=>wholePic(e)&&e.visible!==false&&clearWay(e)==="f1"&&!frameUp(e);
-  const lookTakes=(v)=>((cfg&&cfg.elements)||[]).some(e=>e&&e.visible!==false&&isLive(e)&&(e.source.feed||"auto")!=="shows"&&!(e.tplId&&(showTpIds||[]).includes(e.tplId))&&(v?e.type==="scripture"&&!picWay(e):!!picWay(e))&&ppMatches(e.ppMatch,slideMeta));
-  function tpHit(pm){ if(showSrc!=="pp"||showOver||clearKind!=="none"||!(live||liveBlank||ppSl)) return false; return (pm||[]).some(b=>b==="*v"?!!(live&&live.ref)&&!lookTakes(true):b==="*p"?!!ppSl&&!ppSl.text&&!lookTakes(false):ppMatches(b,slideMeta)); }
+  function tpHit(pm){ if(showSrc!=="pp"||showOver||clearKind!=="none"||!(live||liveBlank||ppSl)) return false; return (pm||[]).some(b=>b==="*v"?!!(live&&live.ref):b==="*p"?!!ppSl&&!ppSl.text:ppMatches(b,slideMeta)); }
   function tpLook(){ const C=((cfg&&cfg.elements)||[]).filter(Boolean), up=tryTp?C.filter(e=>e.visible!==false):showEls.filter(e=>e._tp&&(e._tp==="s"||tpHit(e._pm))); tpNow={p:up.some(e=>e._tp==="p"),f:up.some(frameUp),o:up.some(overUp)}; }
   // from the back to the front: a template that lies under the frame goes in just before it
   function stackEls(){ const C=(cfg&&cfg.elements)||[]; if(showEls.some(d=>d._bk)) return showEls.filter(d=>d._bk===1).concat(C,showEls.filter(d=>d._bk!==1)); const un=showEls.filter(d=>d._un), at=un.length?C.findIndex(e=>e&&frameUp(e)):-1; return at<0?allEls():C.slice(0,at).concat(un,C.slice(at),showEls.filter(d=>!d._un)); }
   function feedOk(d){ const f=(d.source&&d.source.feed)||"auto"; if(d._tp) return d._tp==="p"&&tpHit(d._pm);
-    if(showSrc==="pp"&&(tpNow.p||(d.tplId&&(showTpIds||[]).includes(d.tplId)))) return false;      // a template has this one
+    if(showSrc==="pp"&&tpNow.p) return false;      // a template has this one
     if(showOver||(showSrc==="shows"&&showOwn)) return false;      // an announcement is up in their place
     return f==="auto"||f===showSrc; }
 
@@ -9691,12 +9690,12 @@ const tplOf=(c)=>c&&c.tpl&&typeof c.tpl==="object"&&!Array.isArray(c.tpl)?c.tpl:
 const TPL_BIND=/^(\*[vp]|[GL]:.+)$/, wearKey=(o)=>"w"+shHash(o&&o.box&&o.box.mediaSrc);
 function normTpl(t){ t=(t&&typeof t==="object")?t:{}; const to={}; Object.keys(t.to&&typeof t.to==="object"?t.to:{}).slice(0,60).forEach(k=>{ if(/^[a-z0-9_-]{1,40}$/i.test(k)&&/^(tpl|slide|none)$/.test(t.to[k])) to[k]=t.to[k]; });
   return {kind:TPL_KINDS.some(k=>k[0]===t.kind)?t.kind:"other",to,pp:[...new Set((Array.isArray(t.pp)?t.pp:[]).map(b=>shStr(b,160)).filter(b=>TPL_BIND.test(b)))].slice(0,40),...(t.bg?{bg:true}:{}),...(t.under?{under:true}:{})}; }
-const tplWay=(t,sid)=>{ const w=t&&t.to&&t.to[sid]; return w||(sid==="main"&&!(t&&t.to&&Object.keys(t.to).length)?"tpl":"slide"); };
+const tplWay=(t,s)=>(t&&t.to&&t.to[s.id])||(s.id==="main"||(s.show&&s.show.lower&&!s.look)?"tpl":"slide");
 // its layers, as they are put on a stage. tag: "s" brought up by a slide of Shows, "p" by ProPresenter's
 const tplElC=new WeakMap();
 function tplEls(id,cfg,tag){ let m=tplElC.get(cfg); if(!m) tplElC.set(cfg,m={}); if(m[tag]) return m[tag];
   const T=tplOf(cfg)||{}, pre="sh:tp:"+id+":", els=(Array.isArray(cfg.elements)?cfg.elements:[]).filter(d=>d&&d.type&&d.visible!==false), mine=new Set(els.map(d=>d.id)), to=(v)=>v&&mine.has(v)?pre+v:v;
-  return m[tag]=els.map(d=>{ const e=lookBake(d,cfg.theme); e.id=pre+d.id; e._tp=tag; e.ppMatch=""; if(tag==="p") e._pm=T.pp||[]; if(T.under) e._un=1; delete e.tplId;
+  return m[tag]=els.map(d=>{ const e=lookBake(d,cfg.theme); e.id=pre+d.id; e._tp=tag; e.ppMatch=""; if(tag==="p") e._pm=T.pp||[]; if(T.under) e._un=1;
     if(e.visWith) e.visWith=to(e.visWith); if(e.dock&&e.dock.to) e.dock=Object.assign({},e.dock,{to:to(e.dock.to)}); if(Array.isArray(e.attach)) e.attach=e.attach.map(a=>a&&a.to?Object.assign({},a,{to:to(a.to)}):a); return e; }); }
 // the words of a slide, as a layer takes them, and its picture: its own background, the largest picture in its design, or (no words) the design as a whole
 function tplWords(sl){ const t=String((sl&&sl.text)||"").trim(); if(!t) return null; const d=parseScripture(t)||{ref:"",body:t,translation:"",rawText:t}; return sl.mk&&sl.mk.length?Object.assign({},d,{mk:sl.mk}):d; }
@@ -9708,11 +9707,11 @@ function tplPic(state,tx){ const sl=state.slide, own=(Array.isArray(sl.layers)?s
    empty for it; tp: the words and the picture for them; ids: those ProPresenter's slides bring up (always sent along) */
 function tplFor(state,screen,src){ if(!state||!screen||screen.dark||screen.role==="stage") return null; const o={els:[],hit:false,none:false,bg:false,tp:null,ids:[]};
   if(src==="shows"){ const sl=state.slide, l=sl&&Array.isArray(sl.tp)?sl.tp:[]; if(!l.length||(state.ann&&screen.show&&screen.show.ann!==false)) return null;
-    l.forEach(id=>{ const x=lookSrc(id), t=x&&tplOf(x.cfg); if(!t) return; const w=tplWay(t,screen.id); if(w==="none") o.none=true; if(w!=="tpl") return; o.hit=true; if(t.bg) o.bg=true; o.els.push(...tplEls(id,x.cfg,"s")); });
+    l.forEach(id=>{ const x=lookSrc(id), t=x&&tplOf(x.cfg); if(!t) return; const w=tplWay(t,screen); if(w==="none") o.none=true; if(w!=="tpl") return; o.hit=true; if(t.bg) o.bg=true; o.els.push(...tplEls(id,x.cfg,"s")); });
     if(o.hit){ const P=tplPic(state,state.tx), L=tplWords(sl), live=(d)=>!!(d.source&&d.source.kind==="live"), W=(d)=>live(d)&&picWay(d)!=="only", pc=o.els.some(picWay);
       // words in a template for pictures only, or the other way round: there is no place for it, so it goes out as it looks
       if((L||P)&&o.els.some(live)&&!(L&&o.els.some(W))&&!(P&&pc)){ o.hit=false; o.els=[]; o.bg=false; } else o.tp={L,pic:pc?P:null}; } return o.hit||o.none?o:null; }
-  Object.keys(state.lks||{}).forEach(id=>{ const x=lookSrc(id), t=x&&tplOf(x.cfg); if(!t||!(t.pp||[]).length||tplWay(t,screen.id)!=="tpl") return; o.ids.push(id); o.els.push(...tplEls(id,x.cfg,"p")); });
+  Object.keys(state.lks||{}).forEach(id=>{ const x=lookSrc(id), t=x&&tplOf(x.cfg); if(!t||!(t.pp||[]).length||tplWay(t,screen)!=="tpl") return; o.ids.push(id); o.els.push(...tplEls(id,x.cfg,"p")); });
   return o.ids.length?o:null; }
 /* PROPS and MESSAGES: what sits above the slides and stays until it is taken down. A prop is a
    picture (a logo, a bug in the corner), words, or layers copied from a look. */
@@ -14080,7 +14079,7 @@ if(!isOutput){
   const plateFrom=()=>{ const live=(d)=>d&&/^(scripture|name|text)$/.test(d.type)&&d.source&&d.source.kind==="live"&&!isPicLt(d), l=preview.elements.filter(Boolean); return l.find(d=>d.id===selectedId&&live(d))||l.find(d=>live(d)&&d.type==="scripture")||l.find(live)||null; };
   /* o.was: a picture layer whose place, ProPresenter group and order it takes; o.quiet: the caller goes on with it */
   async function addPicLayer(pt,o){ o=o||{}; const was=o.was||null, tq=tplE&&!plateFrom()?tplOwn():null, from=tq?tq.d:plateFrom(), w=plateMade(tq?tq.w:from?pvStage.wears(from):null), low=w?w.layout.y+w.layout.h:0, own=isPicLt(was), big=!was||wholePic(was)||low>1040, k=was&&!own?await picRatio(was.box.mediaSrc,isVideoSrc(was.box.mediaSrc,was.box.mediaType)?"video":"image"):own&&was.source.picSrc?await picRatio(was.source.picSrc,was.source.picType):await picLiveRatio();
-    const d=createElement("text"); d.name="Picture template"; d.source=own?clone(was.source):picSrcNew(); d.content={text:""}; const {b,ins}=await picPlate(w); d.box=b; let L;
+    const d=createElement("text"); d.name="Picture or video"; d.source=own?clone(was.source):picSrcNew(); d.content={text:""}; const {b,ins}=await picPlate(w); d.box=b; let L;
     if(big){ const foot=w?Math.min(1080,w.layout.y+w.layout.h):1040, H=500, a=k||16/9; picFoot(ins,foot,from); const room=Math.pow(H-ins.t-ins.b,2)*16/9, iw=Math.min(1500,Math.sqrt(room*a)), W=Math.round(iw)+ins.l+ins.r, h=Math.round(iw/a)+ins.t+ins.b;
       L={x:Math.round(pt?Math.max(0,Math.min(1920-W,pt.x-W/2)):(1920-W)/2),y:Math.round(pt?Math.max(0,Math.min(1080-h,pt.y-h/2)):foot-h),w:W,h}; }
     else { const q=was.layout; let h=q.h, y=q.y; if(k&&(own?!picFitOf(was.source):(was.box.mediaFit||"cover")==="contain")&&q.w/k<h){ h=q.w/k; y+=q.h-h; } L={x:Math.round(q.x-ins.l),y:Math.round(y-ins.t),w:Math.round(q.w+ins.l+ins.r),h:Math.round(h+ins.t+ins.b)}; }
@@ -14092,13 +14091,19 @@ if(!isOutput){
     takeNote("Drag its corners on Preview for the size, then Take. A slide that is a picture or a video goes inside it, from Shows or ProPresenter"); return d; }
   // the same, right where it is and as large as it is, with no plate round it
   function picStay(was){ const d=createElement("text"), b=was.box||{}, nm=graphicName(was); ["layout","anim","layer","ppMatch","visible","clr","rot","flip","grp","lock","dock","vis","visWith","yieldTo","clearImmune"].forEach(k=>{ if(was[k]!==undefined) d[k]=clone(was[k]); });
-    d.name=!was.name||was.name===nm||was.name===TYPE_LABELS[was.type]||binPics().some(it=>it.name===was.name)?"Picture template":was.name; d.source=picSrcNew(); if(b.mediaSrc&&layFitOf(b)&&/^(cover|stretch|blur|smart)$/.test(layFitOf(b))) d.source.picFit=layFitOf(b); d.content={text:""}; if(d.anim) d.anim.by="";
+    d.name=!was.name||was.name===nm||was.name===TYPE_LABELS[was.type]||binPics().some(it=>it.name===was.name)?"Picture or video":was.name; d.source=picSrcNew(); if(b.mediaSrc&&layFitOf(b)&&/^(cover|stretch|blur|smart)$/.test(layFitOf(b))) d.source.picFit=layFitOf(b); d.content={text:""}; if(d.anim) d.anim.by="";
     d.box=boxDefaults({style:"minimal",useGrad:false,opacity:0,radius:+b.radius||0,padX:0,padY:0,shadow:false,blur:0,accent:false}); const E=preview.elements, i=E.indexOf(was); if(i<0) return; E.splice(i,1,d); picSwapIds(was.id,d.id); selectedId=d.id; applyPreview(); renderPanels(); updateTakeState(); picTold(was,d); }
   const picTold=(was,d)=>takeNote("\u201c"+(was.name||"The picture")+"\u201d is a template now: each picture or video you click shows in it"+(d.ppMatch?", from "+ppOptText(d.ppMatch)+" in ProPresenter and from Shows":", in Shows or ProPresenter")+". Then Take");
   // a picture layer that can be one (not a frame, snow or a background), and a template with nothing round it yet
   const livable=(e)=>!!e&&e.type==="media"&&!shLayerEdit&&!(isFrameLayer(e)&&(!e.ppMatch||pairFor(e)))&&!cleanAttach(e.attach).length;
   const barePic=(e)=>isPicLt(e)&&!!e.box&&!e.box.mediaSrc&&e.box.style==="minimal"&&!(+e.box.opacity>.04)&&!preview.elements.some(o=>o&&o!==e&&cleanAttach(o.attach).some(a=>a.to===e.id));
-  const tplMenu=(d)=>[{heading:"Where should it be?"},{label:"Keep it where it is",title:"The same place and size, with nothing round it",run:()=>picStay(d)},{label:"Put it in my scripture plate",title:"A lower third that looks like your scriptures, in the frame that is up",run:()=>addPicTo(null,d)}];
+  const tplMenu=(d)=>[{heading:"Where should it be?"},{label:"Keep it where it is",title:"The same place and size, with nothing round it",run:()=>tplTurn(d,false)},{label:"Put it in my scripture plate",title:"A lower third that looks like your scriptures, in the frame that is up",run:()=>tplTurn(d,true)}].concat(tplE?[]:["-",{label:"Leave it in this look",title:"It stays a layer of this look and shows whatever picture is live: ProPresenter\u2019s, and Shows\u2019 on a screen that takes its slides through the look",sub:[{label:"Where it is",run:()=>picStay(d)},{label:"In my scripture plate",run:()=>addPicTo(null,d)}]}]);
+  // the layer leaves the look (Undo brings it back) and is a template: ProPresenter's group goes with it
+  async function tplTurn(d,plate){ if(tplE){ if(plate) addPicTo(null,d); else picStay(d); return; }
+    const c=clone(realOf(d)), nm=graphicName(d), name=!c.name||c.name===nm||c.name===TYPE_LABELS[c.type]||binPics().some(it=>it.name===c.name)?"Picture or video":c.name, e=clone(c); e.id=uid();
+    const it=tplNew(name,"pictures",[e],{quiet:true,tpl:{pp:[c.ppMatch||"*p"]}}); histBreak(); preview.elements=preview.elements.filter(x=>x!==realOf(d)); releaseRefsTo(d.id); selectedId=preview.elements[0]?preview.elements[0].id:null; applyPreview(); histBreak(); savePresets(presets);
+    if(!tplOpen(it.id)) return; const was=preview.elements.find(x=>x.id===e.id); if(!was) return; was.ppMatch=""; if(plate) await addPicLayer(null,{was,quiet:true}); else picStay(was);
+    if(tplE&&tplE.id===it.id){ applyPreview(); renderPanels(); histReset(); tplNow(); takeNote("\u201c"+name+"\u201d is a template now. In Shows, right-click a slide and pick it under Template"); } }
   // whatever pointed at the layer it was
   function picSwapIds(a,b){ const go=(o)=>{ if(!o||typeof o!=="object") return; Object.keys(o).forEach(k=>{ if(o[k]===a&&k!=="id") o[k]=b; else go(o[k]); }); }; preview.elements.forEach(e=>{ if(e) ["dock","visWith","attach"].forEach(k=>{ if(e[k]===a) e[k]=b; else go(e[k]); }); }); go(preview.rules); }
   // the plate of picture lower third d, made the shape of what is in it (or is live)
@@ -15477,7 +15482,7 @@ if(!isOutput){
       add.append(el("div",{class:"addgrp"},[el("span",{class:"addgl",text:g}),box]));
     });
     add.append(el("div",{class:"addgrp"},[el("span",{class:"addgl",text:"Pictures"}),el("div",{class:"addrow"},[
-      el("button",{class:"btn tiny",id:"addPicLt",text:"+ Picture template",title:"Your scripture plate, made for pictures, PDF pages and videos instead of words. Each slide you click puts its own in it.",onclick:()=>addPicLayer()})])]));
+      el("button",{class:"btn tiny",id:"addPicLt",text:"+ Picture plate",title:"Your scripture plate, made for pictures, PDF pages and videos instead of words. Each slide you click puts its own in it.",onclick:()=>addPicLayer()})])]));
     add.append(el("div",{class:"addgrp"},[el("span",{class:"addgl",text:"Motion"}),el("div",{class:"addrow"},[
       el("button",{class:"btn tiny",text:"+ Motion background",title:"A looping video, full screen, behind everything else. Choose it from the Media bin.",onclick:()=>addMotionLayer("bg")}),
       el("button",{class:"btn tiny",text:"+ Motion overlay",title:"A video in front of everything (snow, confetti, light leaks): see-through where the video is. Choose it from the Media bin.",onclick:()=>addMotionLayer("fg")})])]));
@@ -16317,7 +16322,7 @@ if(!isOutput){
           L.y=Math.round(Math.max(0,Math.min(STAGE_H-L.h,pt.y-L.h/2))); }
         edTop(ne); preview.elements.push(ne); selectedId=ne.id; applyPreview(); renderPanels(); }}));
     });
-    add.push({heading:"Pictures"},{label:"Picture template",title:"Your scripture plate, made for pictures and videos instead of words. Each slide you click puts its own in it",run:()=>addPicLayer(pt)},{heading:"Motion"},
+    add.push({heading:"Pictures"},{label:"Picture plate",title:"Your scripture plate, made for pictures and videos instead of words. Each slide you click puts its own in it",run:()=>addPicLayer(pt)},{heading:"Motion"},
       {label:"Motion background",title:"A looping video, full screen, behind everything else",run:()=>addMotionLayer("bg")},
       {label:"Motion overlay",title:"A video in front of everything (snow, confetti)",run:()=>addMotionLayer("fg")});
     const all=(preview.elements||[]).filter(Boolean);
@@ -20802,6 +20807,9 @@ if(!isOutput){
   const tplCls=(id)=>{ const it=tplFind(id), k=it?tplOf(it.config).kind:"other"; return k==="pictures"?"p":k==="other"?"o":"w"; };
   const tplWith=(l,id,more)=>{ l=tplHere(l); return l.indexOf(id)>=0?l.filter(x=>x!==id):(more?l:l.filter(x=>tplCls(x)!==tplCls(id))).concat(id); };
   const tplNames=(l)=>{ const n=tplHere(l).map(id=>"\u201c"+shCut(tplFind(id).name||"Template",32)+"\u201d"); return n.length>1?n.slice(0,-1).join(", ")+" and "+n[n.length-1]:n[0]||""; };
+  // the slide's own picture is in a plate (of a template, or of the look), so it goes when the slide goes. As a background it stays, until another comes
+  function tplEats(sl){ if(!sl||!sl.ob) return 0; const l=tplHere(sl.tp).map(id=>tplFind(id).config); if(l.length) return l.some(c=>(c.elements||[]).some(e=>e&&e.visible!==false&&picWay(e)))||!l.some(c=>tplOf(c).bg)?1:0;
+    return shDoc.screens.some(s=>s.role!=="stage"&&!s.dark&&!s.look&&s.show.lower&&s.show.slides==="auto")&&picSlide(program,{slide:sl})?1:0; }
   const tplPut=(o,l)=>{ if(l.length||"tp" in o) o.tp=l; };      // (taken away again it stays, empty: see showsHeal)
   /* T: [{get: the ones it goes up in, own: its own list, set}]; put(fn): makes the change; as: what "as the one above says" is
      called, when there is something above; at: the slide a template is opened with */
@@ -21235,7 +21243,7 @@ if(!isOutput){
         shLkOut(shLksPut(Object.assign(shState("pp",{src:"pp",slide:null,bg:null}),{ppSig:null,ann:null,props:[],msgs:[]}))); return; }     // ProPresenter's own slide, whatever each page reads
       shSeqN=Math.max(shSeqN,+st.seq||0);
       const L=shLive, up=st.src==="shows"&&st.slide?String(st.slide.id||""):"", pos=st.pos&&typeof st.pos==="object"?st.pos:null;
-      L.last=st; L.bg=st.bg||null; L.slide=up; L.tp=up&&st.slide.tp&&st.slide.ob?1:0;
+      L.last=st; L.bg=st.bg||null; L.slide=up; L.tp=up?tplEats(st.slide):0;
       let p=pos&&shPres(pos.pres);
       if(p){ L.pres=p.id; L.arr=String(pos.arr||""); L.idx=isFinite(+pos.idx)?+pos.idx:-1; L.at=String(pos.slide||""); L.gap=!!pos.gap; }
       else if(up&&(p=shDoc.pres.concat(shDoc.bibs).find(x=>shFind(x,up)))){ L.pres=p.id; L.arr=""; L.at=up; L.idx=showSeq(p).findIndex(e=>e.s.id===up); }
@@ -21368,7 +21376,7 @@ if(!isOutput){
     if(opt.bg) L.bg=shBgPut(opt.bg,L.bg); else if(e.s.bg&&e.s.bg.src) L.bg=shBgPut(e.s.bg,L.bg);    // a slide's own background replaces the one up
     else if(L.bg&&(L.bg.fg||inT)) L.bg=null;           // a video that was playing in front has had its turn
     if(L.pend&&L.pend.slide===e.s.id) shUnstage();
-    const out=shSlideOut(p,e), bl=shBlStart("s",p,e.s,opt.full); if(bl) out.bld=bl; if(out.tp&&out.ob) L.tp=1;
+    const out=shSlideOut(p,e), bl=shBlStart("s",p,e.s,opt.full); if(bl) out.bld=bl; L.tp=tplEats(out);
     shPublish(shState("slide",{slide:out,tx:shTxFor(p,e.s),themes:shThemesFor(p,out)}));
     return true;
   }
@@ -25006,7 +25014,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     // while a slide is being designed only its words go out; how it looks waits until you leave it (all)
     const keep=(out,was)=>hold&&was&&was.id===out.id?Object.assign(out,{layers:was.layers||null,theme:was.theme,tv:was.tv}):out;
     if(L.slide&&!L.gap&&showsOwnsAir()){ const p=shPres(L.pres), e=p&&showSeq(p,L.arr)[L.idx];
-      if(e&&e.s.id===L.slide){ const was=L.last&&L.last.slide, out=shBlKeep("s",p,e.s,keep(shSlideOut(p,e),was),was,hold); if(JSON.stringify(out)!==JSON.stringify(L.last&&L.last.slide)){ if(!hold) L.tp=out.tp&&out.ob?1:0; shPublish(shState("slide",{slide:out,tx:{type:"cut",dur:0,ease:"linear",dir:"left"},themes:hold&&L.last&&L.last.themes||shThemesFor(p,out)})); } } }
+      if(e&&e.s.id===L.slide){ const was=L.last&&L.last.slide, out=shBlKeep("s",p,e.s,keep(shSlideOut(p,e),was),was,hold); if(JSON.stringify(out)!==JSON.stringify(L.last&&L.last.slide)){ if(!hold) L.tp=tplEats(out); shPublish(shState("slide",{slide:out,tx:{type:"cut",dur:0,ease:"linear",dir:"left"},themes:hold&&L.last&&L.last.themes||shThemesFor(p,out)})); } } }
     const A=L.ann; if(A&&A.up&&A.at){ const p=shPres(A.pres), e=p&&showSeq(p,A.arr)[A.idx], out=e&&e.s.id===A.at?keep(shAnnOut(p,e),A.out):null; if(out){ out.bg=shBgPut(out.bg,A.out&&A.out.bg); shBlKeep("a",p,e.s,out,A.out,hold); }
       if(out&&JSON.stringify(out)!==JSON.stringify(A.out)){ A.out=out; shTopSend({type:"cut",dur:0,ease:"linear",dir:"left"}); } }
     const pd=L.pend; if(pd&&!pd.cue&&!shLayerEdit&&!tplE){ const p=shPres(pd.pres), e=p&&showSeq(p,pd.arr)[pd.idx]; if(e&&JSON.stringify(shSlideOut(p,e))!==pd.out) shStage(p,pd.idx,{list:pd.list,item:pd.item,arr:pd.arr},true); }
@@ -25189,8 +25197,9 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function tplOwn(pic){ for(const c of [tplE?tplE.preview:shLayerEdit?shLayerEdit.preview:preview,program]){ const l=((c&&c.elements)||[]).filter(Boolean), d=l.find(e=>e.source&&e.source.kind==="live"&&(pic?isPicLt(e):e.type==="scripture"&&!picWay(e))); if(!d) continue;
       let a=null; l.find(e=>e!==d&&e.visible!==false&&!!(a=cleanAttach(e.attach).find(a=>a.to===d.id&&!(a.look&&a.look.ttype!==d.type)))); const box=a&&!a.look?Object.assign({},d.box,{mediaSrc:a.src,mediaType:a.type,mediaLocal:""}):d.box;
       return {d,c,worn:!!a,w:a&&a.look?{layout:a.look.layout,box:a.look.box,style:a.look.style}:{layout:d.layout,box,style:d.style}}; } return null; }
+  const tplWorn=(l,d)=>l.some(e=>e!==d&&e.visible!==false&&cleanAttach(e.attach).some(a=>a.to===d.id&&!(a.look&&a.look.ttype!==d.type)));
   // a layer of a look, as a template has it: its own, and with the frame's plate where the frame had one for it
-  function tplCopy(d,worn){ const e=clone(d); e.id=uid(); e.visible=true; e.ppMatch=""; e.vis="auto"; ["visWith","yieldTo","clearImmune","_clearOver","_play","tplId","looks"].forEach(k=>delete e[k]); e.attach=[]; if(e.dock) e.dock.on=false; if(worn) e.wear=true; else delete e.wear; if(e.source&&e.source.feed) delete e.source.feed; return e; }
+  function tplCopy(d,worn){ const e=clone(d); e.id=uid(); e.visible=true; e.ppMatch=""; e.vis="auto"; ["visWith","yieldTo","clearImmune","_clearOver","_play","looks"].forEach(k=>delete e[k]); e.attach=[]; if(e.dock) e.dock.on=false; if(worn) e.wear=true; else delete e.wear; if(e.source&&e.source.feed) delete e.source.feed; return e; }
   function tplSeed(kind){ if(kind==="scripture"||kind==="pictures"){ const o=tplOwn(kind==="pictures"); if(o) return [tplCopy(o.d,o.worn)]; }
     if(kind==="scripture"||kind==="name"){ const d=createElement(kind==="name"?"name":"scripture"); d.source={kind:"live"}; return [d]; }
     if(kind==="lyrics"||kind==="points"){ const d=createElement("text"), low=kind==="lyrics"; d.name=low?"Lyrics":"Points"; d.source={kind:"live"}; d.content={text:""}; d.layout=low?{x:210,y:760,w:1500,h:250}:{x:120,y:250,w:860,h:540};
@@ -25201,6 +25210,23 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   // one of the layers that are on Preview, as a template of its own. gone: it leaves the look
   function tplFrom(d,gone){ const on=!!wornEntry(d), e=tplCopy(realOf(d),on), kind=picWay(d)?"pictures":d.type==="scripture"||d.type==="reference"?"scripture":d.type==="name"||d.type==="sermonTitle"?"name":d.type==="text"&&d.source&&d.source.kind==="live"?"lyrics":"other";
     const it=tplNew(d.name||TYPE_LABELS[d.type]||"Template",kind,[e],{quiet:true}); if(gone){ histBreak(); preview.elements=preview.elements.filter(x=>x!==realOf(d)); releaseRefsTo(d.id); selectedId=preview.elements[0]?preview.elements[0].id:null; applyPreview(); histBreak(); } savePresets(presets); renderPanels(); tplOpen(it.id); return it; }
+  /* THE FIRST START WITH TEMPLATES. What the look's own plates did for a slide, a template does from now on: the scripture and
+     the picture plate become templates, every slide that goes in them today is linked to them, and a slide with no link goes
+     out as it looks. So nothing that was made looks different. Once in a computer; not while a slide is up. */
+  function tplFirst(){ if(shUI.tp1||!SERVED) return; const again=(ms)=>{ clearTimeout(tplFirst.t); tplFirst.t=setTimeout(tplFirst,ms); }; if(!tplFirst.at) tplFirst.at=Date.now();
+    if(remote||tplE||shLayerEdit||shLive.slide||shEdOn()) return again(20000);
+    let st=null; try{ st=cloud&&cloud.status(); }catch(e){} if(st&&st.signedIn&&!st.last&&Date.now()-tplFirst.at<20000) return again(1500);      // the other computer's library first: it may have been done there
+    const n=tplStart(); shUI.tp1=1; shSaveUI(); if(n){ renderPanels(); lkShelf(); shStale(); shRender(); shRepubScreens(); } if(n&&n.t.length) shToast((n.t.length>1?"Your scripture and picture plates are templates now":"\u201c"+n.t[0]+"\u201d is a template now")+(n.s?", and the "+shN(n.s,"slide")+" that went in "+(n.t.length>1?"them are":"it "+(n.s===1?"is":"are"))+" linked":"")+". They are in Builder, under Templates.",{ms:14000}); }
+  function tplStart(){ const main=shMain(), out={t:[],s:0}, auto=(s)=>s.role!=="stage"&&s.show.slides==="auto"&&s.show.lower&&!s.look, took=auto(main)&&!main.dark;
+    if(took&&!tplFind("tpl-scripture")&&!tplFind("tpl-pictures")){ const live=(c)=>((c&&c.elements)||[]).filter(e=>e&&e.visible!==false&&e.source&&e.source.kind==="live"&&e.type!=="history"&&(e.source.feed||"auto")!=="pp"), C=[program,preview].find(c=>live(c).length);
+      if(C){ const L=live(C), W=L.filter(e=>picWay(e)!=="only"&&/^(scripture|reference|text|name)$/.test(e.type)), P=L.filter(e=>picWay(e)==="only"), mk=(l,id,name,kind)=>{ const ids=new Map(), els=l.map(d=>{ const e=tplCopy(d,tplWorn(C.elements.filter(Boolean),d)); ids.set(d.id,e.id); return e; }); l.forEach((d,i)=>{ if(d.dock&&d.dock.on&&ids.has(d.dock.to)) els[i].dock=Object.assign(clone(d.dock),{to:ids.get(d.dock.to)}); }); out.t.push(tplNew(name,kind,els,{id,quiet:true,tpl:main.show.media&&kind!=="pictures"?{bg:true}:{}}).name); return id; };
+        const w=W.length?mk(W,"tpl-scripture",W.length===1&&W[0].name||(W.some(e=>/^(scripture|reference)$/.test(e.type))?"Scripture":"Words"),W.some(e=>/^(scripture|reference)$/.test(e.type))?"scripture":W.some(e=>e.type==="name")?"name":"lyrics"):"", q=P.length?mk(P,"tpl-pictures",P.length===1&&P[0].name||"Picture or video","pictures"):"";
+        const bare=Object.assign({},C,{elements:L});
+        shEdit(()=>{ shDoc.pres.forEach(p=>{ if(p.dest==="ann"||"tp" in p) return; const all=[]; p.groups.forEach(g=>g.slides.forEach(s=>{ if("tp" in s) return; const sl=shSlideOut(p,{s,g}), pic=!!q&&picSlide(bare,{slide:sl,bg:s.bg}), txt=!!w&&!pic&&cfgTakesShows(bare,sl.text); all.push([s,pic?q:txt?w:""]); }));
+          const u=new Set(all.map(x=>x[1])); out.s+=all.filter(x=>x[1]).length; if(u.size===1&&!u.has("")) p.tp=[...u]; else all.forEach(([s,id])=>{ if(id) s.tp=[id]; }); }); });
+        if(w&&cfgTakesShows(bare,"For God so loved the world.\nJohn 3:16 (KJV)")&&!tplHere(shUI.bib.tp).length) shUI.bib.tp=[w]; savePresets(presets); } }
+    if(shDoc.screens.some(auto)) shEdit(()=>{ shDoc.screens.filter(auto).forEach(s=>{ s.show.slides="theme"; if(s.id==="main"&&!shDoc.pres.length) s.show.media=true; }); });
+    return out; }
   const tplNewMenu=()=>{ const l=(preview.elements||[]).filter(d=>d&&!tplE&&d.type!=="history"&&!isFrameLayer(d)&&!(wholePic(d)&&clearWay(d)==="f1"));
     return [{heading:"What is it for?"}].concat(TPL_NEW.map(([k,t,h])=>({label:t,title:h,run:()=>tplMake(k)})),l.length?["-",{label:"From a layer on Preview",title:"A copy of it; the look stays as it is",sub:l.map(d=>({label:d.name||TYPE_LABELS[d.type]||"Layer",run:()=>tplFrom(d)}))}]:[],tplE||!(preview.elements||[]).some(Boolean)?[]:[{label:"From everything on Preview",title:"With its frame and overlays: they take the place of those that are up",run:()=>{ const c=snapshotForPreset(), it=tplNew(currentLookId&&(shLookFind(currentLookId)||{}).name||"Template","other",c.elements.filter(Boolean)); it.config.rules=[]; tplOpen(it.id); }}]); };
   /* Preview takes the template; the look that was there is put aside until Done. at: the slide it is tried with */
@@ -25239,10 +25265,10 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const cap=document.querySelector(".tb-cap"); if(cap&&!cap.classList.contains("note")) cap.textContent=old?"It is on air as it was. Take shows the changes":up?"On air, as it is here":"Changes are kept as you go. Nothing on air uses it"; const g=$("pgMon"); if(g) g.classList.toggle("pending-diff",old); }
   // the bar over the monitors: its name, what it is for, where it goes
   const tplScreens=()=>shDoc.screens.filter(s=>s.role!=="stage"), TPL_WAYS=[["tpl","In this template"],["slide","The slide as it looks"],["none","Nothing"]];
-  const tplGoes=(T)=>{ const l=tplScreens().filter(s=>tplWay(T,s.id)==="tpl"); return !l.length?"nowhere yet":l.length===1?shCut(l[0].name,24):l.length===tplScreens().length?"every screen":l.length+" screens"; };
+  const tplGoes=(T)=>{ const l=tplScreens().filter(s=>tplWay(T,s)==="tpl"); return !l.length?"nowhere yet":l.length===1?shCut(l[0].name,24):l.length===tplScreens().length?"every screen":l.length+" screens"; };
   function tplSet(fn){ histBreak(); if(!tplOf(preview)) preview.tpl=normTpl({}); fn(preview.tpl); applyPreview(); histBreak(); tplShow(); tplBar(); }
   const tplToMenu=()=>{ const T=tplOf(preview)||{}, all=(w)=>()=>tplSet(t=>{ t.to={}; tplScreens().forEach(s=>{ t.to[s.id]=w; }); });
-    return [{heading:"What shows on each screen"}].concat(tplScreens().map(s=>{ const w=tplWay(T,s.id); return {label:s.name+": "+(w==="tpl"?"this template":w==="slide"?"the slide as it looks":"nothing"),sub:TPL_WAYS.map(([v,t])=>({label:t,check:w===v,run:()=>tplSet(x=>{ const to={}; tplScreens().forEach(y=>{ to[y.id]=tplWay(T,y.id); }); to[s.id]=v; x.to=to; })}))}; }),["-",{label:"This template on every screen",run:all("tpl")},{label:"Screens and outputs\u2026",title:"Add a screen: a projector, OBS, NDI, key and fill, or a placeholder",run:()=>{ tplDone(true); shScreensDialog(); }}]); };
+    return [{heading:"What shows on each screen"}].concat(tplScreens().map(s=>{ const w=tplWay(T,s); return {label:s.name+": "+(w==="tpl"?"this template":w==="slide"?"the slide as it looks":"nothing"),sub:TPL_WAYS.map(([v,t])=>({label:t,check:w===v,run:()=>tplSet(x=>{ x.to=Object.assign({},x.to,{[s.id]:v}); })}))}; }),["-",{label:"This template on every screen",run:all("tpl")},{label:"Screens and outputs\u2026",title:"Add a screen: a projector, OBS, NDI, key and fill, or a placeholder",run:()=>{ tplDone(true); shScreensDialog(); }}]); };
   const tplPpSay=(T)=>{ const l=T.pp||[]; return !l.length?"off":l.length>1?l.length+" ways":l[0]==="*v"?"every scripture":l[0]==="*p"?"every picture":shCut(l[0].slice(2),22); };
   const tplPpMenu=()=>{ const has=(b)=>((tplOf(preview)||{}).pp||[]).indexOf(b)>=0, one=(b,label,title)=>({label,title,check:has(b),run:()=>tplSet(t=>{ t.pp=has(b)?t.pp.filter(x=>x!==b):t.pp.concat(b); })}), more=(k,l)=>[...new Set(l.concat(((tplOf(preview)||{}).pp||[]).filter(b=>b.slice(0,2)===k+":").map(b=>b.slice(2))))].map(v=>one(k+":"+v,v)), ask=(k)=>({label:k==="G"?"Type a group\u2026":"Type a label\u2026",run:()=>ppAskCustom(k).then(v=>{ if(v&&tplE) tplSet(t=>{ if(t.pp.indexOf(v)<0) t.pp=t.pp.concat(v); }); })});
     return [{heading:"ProPresenter slides that go in it"},one("*v","Every scripture","Slides with a verse and its reference"),one("*p","Every picture or video","Slides with no words on them"),"-",{label:"Groups",sub:more("G",ppLib.groups).concat(ppLib.groups.length?["-"]:[],[ask("G")])},{label:"Slide labels",sub:more("L",ppLib.labels).concat(ppLib.labels.length?["-"]:[],[ask("L")])},"-",{label:"None: only what I link in Shows",check:!((tplOf(preview)||{}).pp||[]).length,run:()=>tplSet(t=>{ t.pp=[]; })}]; };
@@ -25255,7 +25281,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const bar=el("div",{class:"sh-edbar tpl",id:"tplBar",role:"group","aria-label":"Template"},[name,kind,menu("tplTo",["Goes to",tplGoes(T)],"Which screens show this template, and what the others show",tplToMenu),menu("tplPp",["ProPresenter",tplPpSay(T)],"ProPresenter\u2019s slides can go in it too",tplPpMenu),
       menu("tplZ",["Frame",T.under?"in front":"behind"],"Where the frame that is up lies",()=>[{label:"The frame is behind it",check:!T.under,run:()=>tplSet(t=>{ delete t.under; })},{label:"The frame is in front of it",title:"Its edge covers the edge of the plate",check:!!T.under,run:()=>tplSet(t=>{ t.under=true; })},"-",{label:"Show the slide\u2019s own background too",title:"Full screen, behind everything",check:!!T.bg,run:()=>tplSet(t=>{ if(t.bg) delete t.bg; else t.bg=true; })}]),
       el("span",{class:"sp"}),el("span",{class:"try"},[el("button",{type:"button",class:"sh-ib",title:"Try it with the slide before",disabled:n?null:"","aria-label":"The slide before",text:"\u2039",onclick:()=>tplStep(-1)}),el("button",{type:"button",class:"btn sm",id:"tplTry",title:"The words and the picture it is shown with here","aria-haspopup":"menu",onclick:(e)=>shMenuAt(e.currentTarget,tplTryMenu())},[el("span",{class:"k",text:"With"}),el("b",{text:tplTryName(q)})]),el("button",{type:"button",class:"sh-ib",title:"Try it with the next slide",disabled:n?null:"","aria-label":"The next slide",text:"\u203a",onclick:()=>tplStep(1)})]),
-      el("span",{class:"n",id:"tplN",title:"Link slides to it in Shows: right-click a slide, then Template",text:n?shN(n,"slide")+" linked":"No slides linked yet"}),el("button",{type:"button",class:"btn sm primary",id:"tplDone",text:"Done",title:"Back to the look that was on Preview. What you changed is kept",onclick:()=>tplDone()})]);
+      el("span",{class:"n",id:"tplN",title:"Link slides to it in Shows: right-click a slide, then Template",text:n?n+" linked":"None linked"}),el("button",{type:"button",class:"btn sm primary",id:"tplDone",text:"Done",title:"Back to the look that was on Preview. What you changed is kept",onclick:()=>tplDone()})]);
     if(old) old.replaceWith(bar); else { const main=document.querySelector("#console-root .main"); if(main) main.insertBefore(bar,main.firstChild); } }
   // a template, by a right-click: in the strip and in Shows
   function tplMenuOf(it){ const n=tplLinks(it.id).length; return [{heading:TPL_KIND(tplOf(it.config).kind)+", "+(n?shN(n,"slide")+" linked":"no slides linked yet")},{label:"Edit",run:()=>tplOpen(it.id)},{label:"Rename\u2026",run:()=>askText("Rename this template",it.name||"Template","Rename").then(v=>{ const x=v&&tplFind(it.id); if(x){ x.name=v.slice(0,80); savePresets(presets); renderPanels(); lkShelf(); tplBar(); } })},
@@ -26283,7 +26309,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
      slides through the lower thirds only. */
   const shRooms=()=>shDoc.screens.filter(s=>s.role!=="stage");
   function shDesignOf(s){ const v=s.show.slides; return v==="off"||v==="feed"?v:v==="theme"||s.show.lower===false?(s.theme&&shTheme(s.theme)?"t:"+s.theme:"song"):s.look?"l:"+s.look:"air"; }
-  function shDesignSet(s,d){ const was=shDesignOf(s), own=was==="air"||was[0]==="l"; delete s.look;
+  function shDesignSet(s,d){ const was=shDesignOf(s), own=s.id!=="main"&&(was==="air"||was[0]==="l"); delete s.look;
     if(d==="air"||d[0]==="l"){ s.show.lower=true; s.show.slides="auto"; if(d[0]==="l"&&s.id!=="main") s.look=d.slice(2); return; }
     if(d==="off"||d==="feed"){ s.show.slides=d; return; }
     s.show.slides="theme"; s.theme=d[0]==="t"?d.slice(2):""; if(own) s.show.lower=false; }
@@ -26300,6 +26326,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
   function shSlooks(){ const room=(s)=>s.role!=="stage", mk=(id,name,title,f)=>({id,name,title,ready:true,set:shDoc.screens.filter(room).reduce((m,s)=>{ m[s.id]=scrShowOf(normScreen(Object.assign({},s,{dark:false,look:""},f(s,shIsStream(s))))); return m; },{})});
     const full={lower:false,slides:"theme",media:true,ann:true,props:true,msgs:true}, low={lower:true,slides:"auto",media:false,ann:true,props:true,msgs:true};
     return [mk("r:usual","Full screen in the room, lower third on the stream","The usual: the room reads it large, the stream sees the speaker",(s,m)=>({show:m?low:full})),
+      mk("r:tpl","Templates, the rest as it looks","A slide that is linked to one of Builder\u2019s templates goes up in it. Any other goes out full screen, over what the stream sees too",(s,m)=>({show:m?{lower:true,slides:"theme",media:true,ann:true,props:true,msgs:true}:full})),
       mk("r:full","Full screen everywhere","The stream shows the slide too, instead of the lower third",()=>({show:full})),
       mk("r:lower","Lower third everywhere","The room has your look as well, over its backgrounds",(s,m)=>({show:m?low:Object.assign({},low,{media:true})})),
       mk("r:ann","Announcements only in the room","Songs and verses go to the stream only",(s,m)=>({show:m?low:Object.assign({},full,{slides:"off",media:false})})),
@@ -28140,6 +28167,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
   const ro2=new ResizeObserver(()=>fitScaler(pgScaler,pgMon)); ro2.observe(pgMon); fitScaler(pgScaler,pgMon);
   startConsolePP();
   { const b=$("obsLive"); if(b){ b.onclick=()=>shObsOpen(); b.onkeydown=(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); shObsOpen(); } }; } } if(shObsSet.on) shObsUse();
+  if(SERVED&&!shUI.tp1&&!window.LT_NO_FIRST) setTimeout(tplFirst,6000);
   shRestore();                        // a Shows slide still on air after a reload: the arrow keys go on from it
   // lsSet writes JSON, so the stored value is `"simple"` WITH quotes. Reading it raw
   // never matched, so the operator's view choice silently reset to Builder on every
