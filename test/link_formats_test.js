@@ -231,7 +231,7 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
     ev(root(), 'pointermove', { clientX: 350, clientY: 310 });
     ev(root(), 'pointerup', { clientX: 350, clientY: 310 });
     await sleep(60);
-    ok('dragging it on Preview moves the worn look (+100, +20)', A().look.layout.x === dragX && A().look.layout.y === Math.min(1080 - A().look.layout.h, sS.layout.y + 20) && nameEl().layout.x === nm.layout.x,
+    ok('dragging it on Preview moves the worn look (+100, +20)', A().look.layout.x === dragX && A().look.layout.y === sS.layout.y + 20 && nameEl().layout.x === nm.layout.x,
        A().look.layout.x + ',' + A().look.layout.y + ' own ' + nameEl().layout.x);
     D.getElementById('pvMon').dispatchEvent(new W.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
     await sleep(40);
@@ -478,7 +478,7 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
     const sel = () => D.querySelector('select.ppbind');
     const grp = (re) => [...sel().querySelectorAll('optgroup')].find(g => re.test(g.label));
     const vals = (g) => g ? [...g.querySelectorAll('option')].map(o => o.value) : [];
-    const cur = () => vals(grp(/^L· Slide labels/)).concat(vals(grp(/^G· Groups/)));
+    const cur = () => [...sel().querySelectorAll('optgroup')].filter(g => /^(Slide labels|Groups)/.test(g.label)).reduce((o, g) => o.concat(vals(g)), []);
     const old = () => [...sel().querySelectorAll('optgroup')].filter(g => /^Older/.test(g.label)).reduce((o, g) => o.concat(vals(g)), []);
     const oldL = () => vals(grp(/^Older labels — not on the open or playlist decks/)), oldG = () => vals(grp(/^Older groups — not in ProPresenter now/));
     ok('before ProPresenter has been read, nothing is called old', !grp(/^Older/));

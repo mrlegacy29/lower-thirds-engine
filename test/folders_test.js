@@ -157,10 +157,12 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     ok('...the Media bin, each pack, and Christmas Eve apart from Christmas',
        ['Media bin', 'Christmas', 'Christmas Eve'].every(n => top().some(f => f.querySelector('.hp-fn').textContent === n)), top().map(f => f.querySelector('.hp-fn').textContent).join(' | '));
     const eve = MEDIA.filter(m => m.set === 'Christmas Eve'), first = MEDIA.filter(m => !m.set);
-    ok('...each with how many it holds (Christmas Eve ' + eve.length + ', Christmas ' + first.length + ', the bin 6)',
-       count(top().find(f => f.querySelector('.hp-fn').textContent === 'Christmas Eve')) === eve.length &&
-       count(top().find(f => f.querySelector('.hp-fn').textContent === 'Christmas')) === first.length &&
-       count(fold('Media bin')) === 6);
+    const tab = (re) => [...menu().querySelectorAll('.hp-tab')].find(b => re.test(b.textContent)), nOf = (n) => count(top().find(f => f.querySelector('.hp-fn').textContent === n)), of = (l, k) => l.filter(m => m.kind === k).length;
+    ok('...with a tab for motion graphics and one for stills, each saying how many', [...menu().querySelectorAll('.hp-tab')].map(b => b.textContent.replace(/\d+$/, '')).join() === 'Motion graphics,Stills', [...menu().querySelectorAll('.hp-tab')].map(b => b.textContent).join());
+    click(W, tab(/^Motion/)); await sleep(20);
+    ok('...on Motion graphics, each folder with how many videos it holds', nOf('Christmas Eve') === of(eve, 'video') && nOf('Christmas') === of(first, 'video') && nOf('Media bin') === 1, top().map(f => f.textContent.slice(0, 20)).join(' | '));
+    click(W, tab(/^Stills/)); await sleep(20);
+    ok('...and on Stills, how many pictures', nOf('Christmas Eve') === of(eve, 'image') && nOf('Christmas') === of(first, 'image') && nOf('Media bin') === 5, top().map(f => f.textContent.slice(0, 20)).join(' | '));
     ok('...all closed: nothing inside them shows', folders().every(f => f.getAttribute('aria-expanded') === 'false' && f.nextElementSibling.hidden));
     ok('...with a Find box, and the plain choices still there (Browse the Media bin…)', !!menu().querySelector('.hp-find') &&
        [...menu().querySelectorAll('.hp-it')].some(b => b._v === ' browse' && !b.closest('.hp-sub')));

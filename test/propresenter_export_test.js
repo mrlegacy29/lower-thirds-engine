@@ -330,7 +330,7 @@ async function partB() {
   await waitFor(() => C.doc.querySelectorAll('.mb-card').length > 100, 8000);
   const pcards = [...C.doc.querySelectorAll('.mb-card')];
   const pcard = (name) => pcards.find(c => (c.querySelector('.mb-name') || {}).textContent === name);
-  const snow = pcard('Snowfall layer'), slate = pcards.find(c => /Welcome slate/.test(c.textContent) && /Video/.test(c.textContent));
+  const snow = pcard('Snowfall layer'), slate = pcards.find(c => /Welcome slate/.test(c.textContent) && /Motion, /.test(c.textContent));
   ok('pack view: the snowfall video and a slate video are there', !!snow && !!slate);
   const before = C.log.saved.length;
   btn(C.doc, 'Download', snow).click(); await calm(C);

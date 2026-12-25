@@ -206,12 +206,17 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
   chosen: for a playlist, a media playlist, props, the slide editor and motion overlays, and in the **Media** drawer of Shows, where a
   plain click still puts one up and Ctrl/⌘-click starts choosing. The lists for songs and for the ProPresenter import take Ctrl/⌘+A, Shift and Enter as well,
   and **Import** for looks takes several files.
-- **Organize:** **New folder**, then drag cards onto a folder in the sidebar, or select
+- **It keeps itself in order:** what you import is filed by what it is: **Motion overlays** (snow, rain, haze, see-through videos), **Motion backgrounds**,
+  **Countdowns**, **Videos**, **Frames**, **Lower thirds**, **Logos**, **Backgrounds** and **Pictures**. Pictures numbered one after the other (a sermon's slides) get a
+  folder of their own under **Slides**, and a file with the name of one of your folders in it goes in that folder. The foot of the window says where things went, with
+  **Undo**. Something dropped on a folder stays in that folder. **Organize…** at the top files what is still loose, and sorts a pack that was dropped in one folder into
+  its kinds (**Christmas / Edge frames**); the same menu turns **File new imports by themselves** off. The first start with this does it once for the bin you have. Nothing is renamed or deleted.
+- **Folders of your own:** **New folder**, then drag cards onto a folder in the sidebar, or select
   several and use **Move to…**. Right-click a folder to rename
   or delete it. A deleted folder's files move up to the top level and are not deleted.
   Star a card to mark it a favorite. **Favorites** lists them all.
-- **Find:** search by name; show **All / Pictures / Videos**; sort by newest, name,
-  size, or pictures before videos. Each card shows the size, the length of a video,
+- **Find:** search by name; show **All / Motion graphics / Stills**; sort by newest, name,
+  size, or kind. Under **All**, the motion graphics come first and the stills under them. Each card shows the size, the length of a video,
   and a checkerboard behind a picture that has transparency.
 - **See a video move:** point at a video's card (or Tab to it) and it plays, muted and
   looping, with a thin bar showing where it is. Move away and the still comes back. A pack
@@ -328,6 +333,9 @@ player, shown in three places: the layer's card, the **Playback** group in its i
   last frame**, **Fade out**, **Fade to black** or **Cut off**. Fade out and Fade to black
   have a **Fade length** (0.2 to 5 seconds) in the inspector.
 
+**Several motions at once.** Sway, pulse, glow and the others can run together on one layer: point at one in the list to see it on Preview, click to add it, click it again to take
+it out. Each has its own speed and strength. **Comes in with** and **Goes out with** work the same way: a layer can fade, slide and zoom in at once.
+
 **The player only changes Preview**, like every other edit. Play, Pause, Stop, a jump on the
 bar and At the end all wait for **Take**; the player's status says where things stand:
 *Playing · not taken yet*, *Paused · Take to send* or *Playing · on air*. Take sends the clip
@@ -401,6 +409,9 @@ would a look; it is kept as you go. The bar above it has:
 
 A template that is on air stays there as it was until you press **TAKE TO AIR**.
 
+**From a slide.** Draw a frame or a lower third on a slide in Shows (a **Blank slide** is the easiest start), then right-click it, **Use it in Builder, or keep it**, **Use it as a template in
+Builder…**. In the editor it is under **Save as**. The window shows every part of the slide and what it does when another slide goes in the template: it stays, takes the slide's words, or takes its picture. It opens in Builder.
+
 **Link slides.** In Shows, right-click a slide, then **Template**. Pick one, or two: a verse in the scripture template and its picture in the picture template go up with one click.
 The same menu is on several slides at once, a group, a whole presentation (also the button over its slides), a picture in a playlist, a file in the media drawer, and in the Bible panel.
 Everything in a playlist or a library folder at once: right-click its name, **Link to a template**.
@@ -468,7 +479,8 @@ A verse brings up the scripture plate and the picture's plate leaves, and the ot
 - **Slides from Shows:** on such a screen, one that goes by a ProPresenter group also takes every picture and video slide of Shows. Under **Slides from Shows** you can keep it
   to the group's own name.
 - **Edit and crop:** right-click it, **Picture → Edit…** or **Crop…**. Brightness, contrast, colors, ready-made looks and effects, and a frame you drag over the
-  part to keep. For a plate that shows whatever is live, choose **Every picture in it** or **Only this one**. Any picture or video layer has the same window.
+  part to keep. For a plate that shows whatever is live, choose **Every picture in it** or **Only this one**. Any picture or video layer has the same window. It opens beside Preview, and
+  Preview shows each change at once, on a real picture from your bin when nothing is live. **Shown with** picks which one; it is only for looking.
 - **Where it looks for the file:** ProPresenter tells which slide is up, not which file is on it. So the app looks for a file with the slide's name, in the
   Media bin first and then in ProPresenter's own media folder on this computer. If there is none, it shows ProPresenter's still picture of the slide: a video
   doesn't move then. Import the video into the Media bin under the same name, and it plays.
@@ -1182,7 +1194,17 @@ Any of the app's screens can also go out as **NDI**, for OBS, vMix, a TriCaster,
 - It is a lot for a network, about 100 Mbit a second for each screen while somebody looks: use a cable, not Wi-Fi.
 - NDI® is a registered trademark of Vizrt NDI AB. More on it: [ndi.video](https://ndi.video).
 
+### A blank slide
+
+**Blank slide** is under every **+** in Shows, on the menu of a playlist, with a right-click beside the slides, and in the editor's strip. It is an empty page: add shapes, pictures and words with the buttons on
+top. Words typed in its box are drawn in the theme.
+
 ### Slides as pictures
+
+The slides of a show are kept with the show, not in the Media bin. To have one there as a picture: right-click it, **Use it in Builder, or keep it**, **Save to the Media bin…** (in the editor
+under **Save as**). It is sharp, 1920 × 1080 or 3840 × 2160, and see-through wherever nothing is drawn, so a frame drawn on a slide lies over the camera. **With its background** saves the whole page instead.
+Several slides can be picked first. They go in the folder **From Shows**.
+
 
 Right-click a presentation, **Save slides as pictures…**. Each slide becomes a PNG file in a new folder, just as the screen you choose
 shows it. **Only the words** makes the rest see-through, to lay over something else.
@@ -1332,7 +1354,9 @@ on the right then goes to all of them, and one Undo takes it back.
   behind, group and lock. One layer by itself lines up with the slide.
 - **View**: zoom, rulers, a grid and guides. Drag a guide out of a ruler, or use **Add a guide**. This is only how you look at
   the slide on this computer; it never shows on a screen.
-- Type a place, a size or a turn in the boxes under the layer's name. A layer may hang over the edge of the slide.
+- Type a place, a size or a turn in the boxes under the layer's name. A layer may hang over the edge of the slide: drag it or pull a corner past the edge, here and on Preview in Builder. While
+  something hangs over, the picture steps back so you can take hold of it; the button in the corner turns that off. In Builder, **Fill the screen** and **Past the edges** do it in one click, for snow or a frame that
+  leaves a gap at the side.
 
 | Keys | |
 |---|---|

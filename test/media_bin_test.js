@@ -403,6 +403,7 @@ async function partC() {
   const mi = mac.w.ltBin.list().items;
   ok('import: the picture is in the Mac\'s bin, named, sized, with a thumbnail', mi.length === 1 && mi[0].name === 'Church Logo' && mi[0].file === sha(png) + '.png' &&
      mi[0].bytes === png.length && mi[0].w === 1920 && mi[0].h === 1080 && /\.webp$/.test(mi[0].thumb), JSON.stringify(mi));
+  ok('import: a file dropped on nothing in particular is filed by what it is: a logo under Logos', ((mac.w.ltBin.list().folders.find(f => f.id === mi[0].folder)) || {}).name === 'Logos', JSON.stringify(mac.w.ltBin.list().folders));
   ok('import: the file and its thumbnail went to the Mac\'s relay', mac.R.files.has(mi[0].file) && mac.R.files.has(mi[0].thumb));
   await mac.w.ltCloud.syncNow(); await mac.w.ltBin.syncFiles();
   const row = S.lib.get(L.id);
@@ -429,7 +430,7 @@ async function partC() {
   const dlAll = [...doc.querySelectorAll('.mb-bar button')].find(b => /Download all/.test(b.textContent));
   dlAll.click(); await waitFor(() => church.R.zips.length === 1, 2000); await sleep(20);
   ok('window: "Download all" zips the view, under the item names', church.R.zips[0] && church.R.zips[0].name === 'All media' &&
-     church.R.zips[0].entries[0].name === 'Church Logo.png' && church.R.zips[0].entries[0].file === ci[0].file);
+     church.R.zips[0].entries[0].name === 'Logos/Church Logo.png' && church.R.zips[0].entries[0].file === ci[0].file);
   ok('window: ...and saves the zip from the relay', church.log.saved.some(s => /\/bin\/zip\/z{24}\/All%20media\.zip$/.test(s.href)));
   const dl = [...doc.querySelectorAll('.mb-acts button')].find(b => b.textContent === 'Download'); dl.click(); await sleep(30);
   ok('window: "Download" saves the original under its name', church.log.saved.some(s => s.href === 'http://localhost:7777/bin/' + ci[0].file + '?dl=Church%20Logo.png' && s.download === 'Church Logo.png'));
@@ -518,15 +519,15 @@ async function partC() {
   // the grid is drawn again by itself when files arrive: begin once it has been left alone for a while
   let drawnAt = Date.now(); const seen = new mac.w.MutationObserver((l) => { if (l.some(m => [...m.removedNodes].some(x => x.querySelector && (x.classList.contains('mb-card') || x.querySelector('.mb-card'))))) drawnAt = Date.now(); }); seen.observe(D.body, { childList: true, subtree: true });
   await waitFor(() => Date.now() - drawnAt > 1500, 12000);
-  let vCard = [...D.querySelectorAll('.mb-card')].find(c => /^Video/.test(c.querySelector('.mb-sub').textContent));
-  const pCard = [...D.querySelectorAll('.mb-card')].find(c => /^Picture/.test(c.querySelector('.mb-sub').textContent));
+  let vCard = [...D.querySelectorAll('.mb-card')].find(c => /^Motion/.test(c.querySelector('.mb-sub').textContent));
+  const pCard = [...D.querySelectorAll('.mb-card')].find(c => /^Still/.test(c.querySelector('.mb-sub').textContent));
   const vItem = mjson.items.find(m => m.kind === 'video' && m.name === vCard.querySelector('.mb-name').textContent);
   ok('hover: a video card has no player until the pointer comes', !!vItem && !vCard.querySelector('video'));
   PE(vCard, 'pointerenter'); await sleep(60);
   ok('hover: ...nor in the first moment (a pointer passing over starts nothing)', !vCard.querySelector('video'));
   await waitFor(() => vCard.querySelector('.mb-thumb.hv-on'), 2000);
   // a slow computer may draw the list again just then: the pointer is over the new card
-  for (let i = 0; i < 4 && !vCard.querySelector('video.hv-vid'); i++) { vCard = [...D.querySelectorAll('.mb-card')].find(c => c.querySelector('.mb-name').textContent === vItem.name && /^Video/.test(c.querySelector('.mb-sub').textContent)) || vCard; PE(vCard, 'pointerenter'); await waitFor(() => vCard.querySelector('.mb-thumb.hv-on'), 3000); }
+  for (let i = 0; i < 4 && !vCard.querySelector('video.hv-vid'); i++) { vCard = [...D.querySelectorAll('.mb-card')].find(c => c.querySelector('.mb-name').textContent === vItem.name && /^Motion/.test(c.querySelector('.mb-sub').textContent)) || vCard; PE(vCard, 'pointerenter'); await waitFor(() => vCard.querySelector('.mb-thumb.hv-on'), 3000); }
   const hv = vCard.querySelector('video.hv-vid');
   ok('hover: a pack video plays its file from the cloud (the first part of one kept in parts), muted and looping', !!hv && hv.getAttribute('src') === URL0 + '/storage/v1/object/public/lt-packs/christmas/' + vItem.sha256 + '.' + vItem.ext + (vItem.bytes > PART ? '.p0' : '') &&
      hv.muted && hv.loop && hv._playing, hv && hv.getAttribute('src'));
@@ -534,7 +535,7 @@ async function partC() {
   PE(pCard, 'pointerenter'); PE(vCard, 'pointerleave'); await sleep(250);
   ok('hover: leaving puts the still back and lets the file go; a picture plays nothing', !D.querySelector('video.hv-vid') && !vCard.querySelector('.hv-on,.hv-bar') && !hv._playing && !hv.getAttribute('src'));
   let vCard2; for (let i = 0; i < 4; i++) {       // tiles that were drawn again while the pointer moved: with the new ones
-    const [a, b] = [...D.querySelectorAll('.mb-card')].filter(c => /^Video/.test(c.querySelector('.mb-sub').textContent)); vCard2 = b;
+    const [a, b] = [...D.querySelectorAll('.mb-card')].filter(c => /^Motion/.test(c.querySelector('.mb-sub').textContent)); vCard2 = b;
     PE(a, 'pointerenter'); await waitFor(() => !a.isConnected || a.querySelector('video.hv-vid'), 3000); PE(b, 'pointerenter'); await waitFor(() => !b.isConnected || b.querySelector('video.hv-vid'), 3000); await sleep(100);
     if (a.isConnected && b.isConnected) break; }
   seen.disconnect();

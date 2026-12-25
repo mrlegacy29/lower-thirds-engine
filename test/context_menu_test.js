@@ -225,9 +225,7 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
   ask.querySelector('input').value = 'Sermon verse'; click(ask.querySelector('[data-ask="ok"]')); await sleep(80);
   ok('...and binds the layer to it', byName('Scripture').ppMatch === 'L:Sermon verse');
   await menuFor('Scripture'); ev(itemId('shows'), 'mouseenter'); itemId('shows').dispatchEvent(new W.MouseEvent('mouseenter')); await sleep(130);
-  ok('...shown ticked under "Slide labels", where a typed label joins the list', (() => {
-    const hs = [...top().querySelectorAll('.ctx-h')].map(h => h.textContent), b = item('Sermon verse');
-    return hs.indexOf('Slide labels') >= 0 && !!b && b.getAttribute('aria-checked') === 'true'; })());
+  ok('...shown ticked among the slide labels, where a typed label joins the list', (() => { const b = item('Sermon verse'); return !!b && b.getAttribute('aria-checked') === 'true'; })(), top().textContent.slice(0, 300));
   key('Escape'); key('Escape'); await sleep(20);
   await menuFor('Scripture'); await pick(['#immune', 'Never comes down']);
   ok('When cleared > Never comes down', byName('Scripture').clearImmune === true && !byName('Scripture').clr, [byName('Scripture').clr, byName('Scripture').clearImmune]);
@@ -237,10 +235,17 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
   ok('...and back to either', byName('Scripture').clearImmune === false && !byName('Scripture').clr, [byName('Scripture').clr, byName('Scripture').clearImmune]);
 
   /* ---- Animation ---- */
+  // several at once: a click adds one, a click on a ticked one takes it out again
+  const kinds = (k) => { const a = byName('Scripture').anim; return [a[k], ...(a[k + 'More'] || [])]; }, inWas = kinds('in'), outWas = kinds('out');
+  const NAME = { 'slide-up': 'Slide up', 'slide-down': 'Slide down', fade: 'Fade' };
   await menuFor('Scripture'); await pick(['#anim', 'Comes in with', 'Fade']);
-  ok('Animation > Comes in with > Fade', byName('Scripture').anim.in === 'fade');
+  ok('Animation > Comes in with > Fade: together with what it had', inWas.join() === 'slide-up' && kinds('in').slice().sort().join() === 'fade,slide-up', [inWas, kinds('in')]);
+  await menuFor('Scripture'); await pick(['#anim', 'Comes in with', NAME[inWas[0]]]);
+  ok('...a click on the other one takes that out: Fade alone', kinds('in').join() === 'fade', kinds('in'));
   await menuFor('Scripture'); await pick(['#anim', 'Goes out with', 'Zoom out']);
-  ok('Animation > Goes out with > Zoom out', byName('Scripture').anim.out === 'zoom-out');
+  ok('Animation > Goes out with > Zoom out: together with what it had', kinds('out').indexOf('zoom-out') >= 0 && kinds('out').length === outWas.length + 1, [outWas, kinds('out')]);
+  for (const k of outWas) { await menuFor('Scripture'); await pick(['#anim', 'Goes out with', NAME[k]]); }
+  ok('...and alone', kinds('out').join() === 'zoom-out', kinds('out'));
   await menuFor('Scripture'); await pick(['#anim', 'Speed', 'Slow  (900 ms)']);
   ok('Animation > Speed > Slow: 900 ms in, 720 out', byName('Scripture').anim.durIn === 900 && byName('Scripture').anim.durOut === 720);
   await menuFor('Scripture'); ev(itemId('anim'), 'mouseenter'); itemId('anim').dispatchEvent(new W.MouseEvent('mouseenter')); await sleep(130);
