@@ -3227,6 +3227,7 @@ function sanitizeElement(raw){
   { const a=raw.anim; if(a&&typeof a==="object") ["in","out"].forEach(k=>{ if(Array.isArray(a[k+"More"])) animPut(e.anim,k,animKinds(Object.assign({},e.anim,{[k+"More"]:a[k+"More"]}),k)); });
     if(raw.loop&&Array.isArray(raw.loop.more)&&e.loop){ const M=raw.loop.more.slice(0,12).map(x=>x&&typeof x==="object"?loopDefaults(coerce(x,loopDefaults())||{}):null); loopPut(e,loopsOf(Object.assign({},e.loop,{more:M}))); } }
   e.attach=cleanAttach(raw.attach).map(a=>Object.assign({},a));   // coerce passes arrays through unchecked
+  { const k=cleanAttach(raw.kit).filter(a=>a.look).map(a=>Object.assign({},a)); if(k.length) e.kit=k; else delete e.kit; }      // the plates its frame came with (frameKit)
   if(raw.looks&&typeof raw.looks==="object"&&!Array.isArray(raw.looks)){ const o={}; Object.keys(raw.looks).slice(0,40).forEach(k=>{ const a=/^w[\w-]{1,40}$/.test(k)&&cleanAttach([{to:"x",look:raw.looks[k]}])[0]; if(a&&a.look) o[k]=a.look; }); if(Object.keys(o).length) e.looks=o; }      // its plate for each frame (wear)
   e.type=raw.type; e.id=uid();                          // always re-id: incoming ids can collide
   return e;
@@ -3342,6 +3343,7 @@ function cleanAttach(list,typeOf){
     if(typeof a.dt==="string"&&LOOK_LINES[a.dt]) o.dt=a.dt;
     if(typeof a.fmt==="string"&&a.fmt&&LOOK_FORMATS.some(f=>f[0]===a.fmt)) o.fmt=a.fmt;
     if(a.every===true) o.every=true;
+    if(a.pic===true) o.pic=true;
     seen.add(a.to); out.push(o);
   });
   if(fp) _attachMemo.set(list,{fp,out});
@@ -7837,7 +7839,7 @@ function createStage(scaler,opts){
     // a template's plate goes with whichever frame is up: the one it was given for that frame, else the one the frame has for its kind
     els.forEach(t=>{ if(!t.wear||ov.has(t.id)||ATTACH_TARGETS.indexOf(t.type)<0) return; const on=els.filter(o=>o!==t&&(state.get(o.id)||{}).active&&wholePic(o)), own=t.looks&&on.find(o=>t.looks[wearKey(o)]);
       if(own){ ov.set(t.id,{to:t.id,look:t.looks[wearKey(own)],owner:own.id,own:true}); return; }
-      for(const o of on){ const a=cleanAttach(o.attach).find(a=>{ const q=byId(a.to); return a.look?a.look.ttype===t.type&&(q?!!picWay(q)===!!picWay(t):!picWay(t)):!!q&&q.type===t.type&&!!picWay(q)===!!picWay(t); }); if(a){ ov.set(t.id,Object.assign({},a,{to:t.id,owner:o.id})); return; } } });
+      for(const o of on){ const a=frameLends(o,t,byId); if(a){ ov.set(t.id,Object.assign({},a,{to:t.id,owner:o.id})); return; } } });
     return ov;
   }
   // The element as it should paint: its own config wearing the attached graphic (as its
@@ -9810,6 +9812,9 @@ function lookDrawn(layers,sl){ const text=String((sl&&sl.text)||""), ref=!!(pars
    plate for the frame that is up (looks: its own for a frame, by wearKey). An output uses the version the console sent. */
 const TPL_KINDS=[["scripture","Scripture"],["pictures","Pictures and videos"],["lyrics","Song lyrics"],["name","Names and titles"],["points","Points"],["other","Anything"]];
 const tplOf=(c)=>c&&c.tpl&&typeof c.tpl==="object"&&!Array.isArray(c.tpl)?c.tpl:null;
+/* What a frame lends a layer that wears the plate of the frame that is up: the plate linked to a layer like it (by(id): the
+   layers beside the frame), else the one the frame came with. A plate for pictures only goes to a layer for pictures. */
+const frameLends=(o,t,by)=>cleanAttach(o.attach).find(a=>{ const q=by(a.to); return a.look?a.look.ttype===t.type&&(q?!!picWay(q):!!a.pic)===!!picWay(t):!!q&&q.type===t.type&&!!picWay(q)===!!picWay(t); })||cleanAttach(o.kit).find(a=>a.look&&a.look.ttype===t.type&&!!a.pic===!!picWay(t));
 const TPL_BIND=/^(\*[vp]|[GL]:.+)$/, wearKey=(o)=>"w"+shHash(o&&o.box&&o.box.mediaSrc);
 function normTpl(t){ t=(t&&typeof t==="object")?t:{}; const to={}; Object.keys(t.to&&typeof t.to==="object"?t.to:{}).slice(0,60).forEach(k=>{ if(/^[a-z0-9_-]{1,40}$/i.test(k)&&/^(tpl|slide|none)$/.test(t.to[k])) to[k]=t.to[k]; });
   return {kind:TPL_KINDS.some(k=>k[0]===t.kind)?t.kind:"other",to,pp:[...new Set((Array.isArray(t.pp)?t.pp:[]).map(b=>shStr(b,160)).filter(b=>TPL_BIND.test(b)))].slice(0,40),...(t.bg?{bg:true}:{}),...(t.under?{under:true}:{})}; }
@@ -15111,7 +15116,15 @@ if(!isOutput){
     if(src&&meta&&meta.name&&(!d.name||d.name===TYPE_LABELS[d.type]||d.name===oldName)) d.name=String(meta.name).slice(0,60);
     return repairAttach(d).then(()=>{ applyPreview(); renderPanels(); });
   }
+  /* The plates that belong to a frame of one of our own packs, kept with the layer (kit): a template that wears the plate of
+     the frame that is up finds them there, on every screen. The layers there are stay as they are: linking is up to the person. */
+  async function frameKit(d){ const src=d.box.mediaSrc, no=()=>{ if(d.kit) delete d.kit; }; if(!/^\/bin\//.test(String(src||""))) return no();
+    await Promise.all((packs||[]).filter(pk=>pk&&pk.folders&&pk.media&&!binPackMedia[pk.id]).map(pk=>binLoadPackMedia(pk).catch(()=>{})));
+    const pi=packItemOf(src), file=pi&&pi.pk.own&&/^frame-/.test(pi.m.id)&&pairedLook(pi.pk,pi.m); if(!file) return no();
+    try{ const c=(await fetchPackLook(pi.pk,file)).config, f=(c.elements||[]).find(e=>e&&e.type==="media"&&(e.attach||[]).length); packFiles(pi.pk,c).catch(()=>{}); if(d.box.mediaSrc!==src) return;
+      d.kit=cleanAttach(f&&f.attach).map(a=>Object.assign({},a,picWay((c.elements||[]).find(e=>e&&e.id===a.to))?{pic:true}:{})); }catch(e){ no(); } }
   async function repairAttach(d){
+    await frameKit(d);
     const p=pairFor(d);
     const list=(d.attach||[]).slice(); let changed=false;
     if(p) for(let i=0;i<list.length;i++){
@@ -20317,6 +20330,7 @@ if(!isOutput){
     d.box.mediaSrc=src; d.box.mediaType=meta.kind==="video"?"video":"image"; d.box.mediaLocal="";
     if(!d.box.mediaFit||d.box.mediaFit==="cover") d.box.mediaFit="contain";
     selectedId=d.id; applyPreview(); renderPanels();
+    const at=stableJSON([d.attach,d.kit]); repairAttach(d).then(()=>{ if(stableJSON([d.attach,d.kit])!==at&&preview.elements.indexOf(d)>=0){ applyPreview(); renderPanels(); } },()=>{});
   }
   async function binUsePack(pk,m,pick){
     try{
@@ -25633,7 +25647,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       return {d,c,worn:!!a,w:a&&a.look?{layout:a.look.layout,box:a.look.box,style:a.look.style}:{layout:d.layout,box,style:d.style}}; } return null; }
   const tplWorn=(l,d)=>l.some(e=>e!==d&&e.visible!==false&&cleanAttach(e.attach).some(a=>a.to===d.id&&!(a.look&&a.look.ttype!==d.type)));
   // a layer of a look, as a template has it: its own, and with the frame's plate where the frame had one for it
-  function tplCopy(d,worn){ const e=clone(d); e.id=uid(); e.visible=true; e.ppMatch=""; e.vis="auto"; ["visWith","yieldTo","clearImmune","_clearOver","_play","looks"].forEach(k=>delete e[k]); e.attach=[]; if(e.dock) e.dock.on=false; if(worn) e.wear=true; else delete e.wear; if(e.source&&e.source.feed) delete e.source.feed; return e; }
+  function tplCopy(d,worn){ const e=clone(d); e.id=uid(); e.visible=true; e.ppMatch=""; e.vis="auto"; ["visWith","yieldTo","clearImmune","_clearOver","_play","looks","kit"].forEach(k=>delete e[k]); e.attach=[]; if(e.dock) e.dock.on=false; if(worn) e.wear=true; else delete e.wear; if(e.source&&e.source.feed) delete e.source.feed; return e; }
   function tplSeed(kind){ if(kind==="scripture"||kind==="pictures"){ const o=tplOwn(kind==="pictures"); if(o) return [tplCopy(o.d,o.worn)]; }
     if(kind==="scripture"||kind==="name"){ const d=createElement(kind==="name"?"name":"scripture"); d.source={kind:"live"}; return [d]; }
     if(kind==="lyrics"||kind==="points"){ const d=createElement("text"), low=kind==="lyrics"; d.name=low?"Lyrics":"Points"; d.source={kind:"live"}; d.content={text:""}; d.layout=low?{x:210,y:760,w:1500,h:250}:{x:120,y:250,w:860,h:540};
@@ -25712,7 +25726,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     pvStage.setCleared("none"); pvStage.setTry({L,pic,ex:true}); pvStage.setShow({src:"shows",own:false,over:false,layers:tplE.back,timers:shTmOut(),ln:(shLive.last||{}).ln,tx:null}); setTally(pvMonTally,false); }
   const tplShowSoon=()=>{ clearTimeout(tplShow.t); tplShow.t=setTimeout(tplShow,120); };
   // the plate a frame has for a layer like this one
-  function tplLent(f,d){ const l=((cfgBare(program)?tplE.preview:program).elements||[]).filter(Boolean), a=cleanAttach(f.attach).find(a=>{ const q=l.find(e=>e.id===a.to); return !!a.look&&a.look.ttype===d.type&&(q?!!picWay(q)===!!picWay(d):!picWay(d)); }); return a?a.look:null; }
+  function tplLent(f,d){ const l=((cfgBare(program)?tplE.preview:program).elements||[]).filter(Boolean), a=frameLends(f,d,id=>l.find(e=>e.id===id)); return a&&a.look||null; }
   // what was changed goes into the template. A plate that is still just as the frame has it isn't a copy of its own
   const tplSoon=()=>{ if(!tplE||tplE.busy) return; clearTimeout(tplE.t); tplE.t=setTimeout(tplKeep,300); clearTimeout(tplE.bt); tplE.bt=setTimeout(()=>{ if(!tplE) return; const T=tplOf(preview)||{}, k=JSON.stringify([T,tplE.back.length]); if(k!==tplE.tk){ tplE.tk=k; tplShow(); tplBar(); } },60); };
   function tplNow(){ const c=snapshotForPreset(); (c.elements||[]).forEach(d=>{ if(!d||!d.looks) return; tplE.back.forEach(f=>{ const k=wearKey(f), a=d.looks[k]&&tplLent(f,d); if(a&&stableJSON(a)===stableJSON(d.looks[k])) delete d.looks[k]; }); if(!Object.keys(d.looks).length) delete d.looks; }); c.tpl=normTpl(c.tpl); return c; }
@@ -25743,17 +25757,23 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const name=el("input",{type:"text",id:"tplName",value:it.name||"",maxlength:"80","aria-label":"Template name",title:"What it is called, here and in Shows"}); name.onchange=()=>{ const x=tplFind(tplE&&tplE.id), v=name.value.trim(); if(x&&v){ x.name=v.slice(0,80); savePresets(presets); lkShelf(); } else name.value=x?x.name:""; }; name.onkeydown=(e)=>{ if(e.key==="Enter") name.blur(); };
     const kind=el("select",{id:"tplKind","aria-label":"What it is for",title:"What it is for: Shows lists it with these"},TPL_KINDS.map(([k,t])=>{ const o=el("option",{value:k,text:t}); if(k===T.kind) o.selected=true; return o; })); kind.onchange=()=>tplSet(t=>{ t.kind=kind.value; });
     const bar=el("div",{class:"sh-edbar tpl",id:"tplBar",role:"group","aria-label":"Template"},[name,kind,menu("tplTo",["Goes to",tplGoes(T)],"Which screens show this template, and what the others show",tplToMenu),menu("tplPp",["ProPresenter",tplPpSay(T)],"ProPresenter\u2019s slides can go in it too",tplPpMenu),
-      el("button",{type:"button",class:"btn sm mo",id:"tplZ",title:"The frame that is up, and the slide\u2019s background","aria-label":"More about this template","aria-haspopup":"menu",onclick:(e)=>shMenuAt(e.currentTarget,[{heading:"The frame that is up"},{label:"The frame is behind it",check:!T.under,run:()=>tplSet(t=>{ delete t.under; })},{label:"The frame is in front of it",title:"Its edge covers the edge of the plate",check:!!T.under,run:()=>tplSet(t=>{ t.under=true; })},"-",{label:"Show the slide\u2019s own background too",title:"Full screen, behind everything",check:!!T.bg,run:()=>tplSet(t=>{ if(t.bg) delete t.bg; else t.bg=true; })}])},[el("b",{text:"\u2026"})]),
+      el("button",{type:"button",class:"btn sm mo",id:"tplZ",title:"The frame that is up, and the slide\u2019s background","aria-label":"More about this template","aria-haspopup":"menu",onclick:(e)=>shMenuAt(e.currentTarget,[{heading:"The frame that is up"},...(tplWearItem(it).length?[...tplWearItem(it),"-"]:[]),{label:"The frame is behind it",check:!T.under,run:()=>tplSet(t=>{ delete t.under; })},{label:"The frame is in front of it",title:"Its edge covers the edge of the plate",check:!!T.under,run:()=>tplSet(t=>{ t.under=true; })},"-",{label:"Show the slide\u2019s own background too",title:"Full screen, behind everything",check:!!T.bg,run:()=>tplSet(t=>{ if(t.bg) delete t.bg; else t.bg=true; })}])},[el("b",{text:"\u2026"})]),
       el("span",{class:"sp"}),el("span",{class:"try"},[el("button",{type:"button",class:"sh-ib",title:"Try it with the slide before",disabled:n?null:"","aria-label":"The slide before",text:"\u2039",onclick:()=>tplStep(-1)}),el("button",{type:"button",class:"btn sm",id:"tplTry",title:"The words and the picture it is shown with here","aria-haspopup":"menu",onclick:(e)=>shMenuAt(e.currentTarget,tplTryMenu())},[el("span",{class:"k",text:"With"}),el("b",{text:tplTryName(q)})]),el("button",{type:"button",class:"sh-ib",title:"Try it with the next slide",disabled:n?null:"","aria-label":"The next slide",text:"\u203a",onclick:()=>tplStep(1)})]),
       el("span",{class:"n",id:"tplN",title:"Link slides to it in Shows: right-click a slide, then Template",text:n?n+" linked":"None linked"}),el("button",{type:"button",class:"btn sm primary",id:"tplDone",text:"Done",title:"Back to the look that was on Preview. What you changed is kept",onclick:()=>tplDone()})]);
     if(old) old.replaceWith(bar); else { const main=document.querySelector("#console-root .main"); if(main) main.insertBefore(bar,main.firstChild); } }
+  // whether it takes the plate of the frame that is up. Only a template with one layer: two would lie over each other in it
+  const tplWearer=(c)=>{ const l=((c&&c.elements)||[]).filter(e=>e&&/^(scripture|reference|name|sermonTitle|bulletList|text)$/.test(e.type)); return l.length===1?l[0]:null; };
+  function tplWears(id,on){ const it=tplFind(id); if(!it) return; const put=(d)=>{ if(on) d.wear=true; else delete d.wear; };
+    if(tplE&&tplE.id===id){ const d=tplWearer(preview); if(!d) return; histBreak(); put(d); tplShow(); applyPreview(); tplShow(); renderPanels(); histBreak(); tplBar(); return; }
+    const c=clone(it.config), d=tplWearer(c); if(!d) return; put(d); it.config=c; savePresets(presets); lkShelf(); updateTakeState(); if(viewMode==="shows") shRender(); }
+  const tplWearItem=(it)=>{ const d=tplWearer(tplE&&tplE.id===it.id?preview:it.config); return d?[{label:"Take the plate of the frame that is up",title:"When the frame changes, the border, the place and the letters change with it. With a frame that has no plate for it, it stays as it is",check:!!d.wear,run:()=>tplWears(it.id,!d.wear)}]:[]; };
   // a template, by a right-click: in the strip and in Shows
   function tplMenuOf(it){ const n=tplLinks(it.id).length; return [{heading:TPL_KIND(tplOf(it.config).kind)+", "+(n?shN(n,"slide")+" linked":"no slides linked yet")},{label:"Edit",run:()=>tplOpen(it.id)},{label:"Rename\u2026",run:()=>askText("Rename this template",it.name||"Template","Rename").then(v=>{ const x=v&&tplFind(it.id); if(x){ x.name=v.slice(0,80); savePresets(presets); renderPanels(); lkShelf(); tplBar(); } })},
       {label:"Duplicate",title:"To make another like it",run:()=>{ if(tplE) tplKeep(); const x=tplFind(it.id); if(!x) return; const c=clone(x.config), y=tplNew(x.name,tplOf(c).kind,c.elements,{quiet:true}); c.tpl=Object.assign(normTpl(c.tpl),{pp:[]}); y.config=c; savePresets(presets); renderPanels(); tplOpen(y.id); }},
-      {label:"Use as a look",title:"A copy among your looks, to put on air by itself",run:()=>{ const c=clone(it.config); delete c.tpl; (presets.folders.find(f=>f.id!==TPL_FOLD)||presets.folders[0]).items.push({id:uid(),name:it.name||"Look",config:c}); savePresets(presets); renderPanels(); takeNote("A copy is among your looks"); }},"-",
+      ...tplWearItem(it),{label:"Use as a look",title:"A copy among your looks, to put on air by itself",run:()=>{ const c=clone(it.config); delete c.tpl; (presets.folders.find(f=>f.id!==TPL_FOLD)||presets.folders[0]).items.push({id:uid(),name:it.name||"Look",config:c}); savePresets(presets); renderPanels(); takeNote("A copy is among your looks"); }},"-",
       {label:"Delete",danger:true,run:()=>sure("Delete the template \""+it.name+"\"?\n\n"+(n?(n===1?"The slide that is":"The "+n+" slides that are")+" linked to it will go up as "+(n===1?"it looks":"they look")+", full screen. ":"")+dzSay,"Delete",()=>{ if(tplE&&tplE.id===it.id) tplDone(true); dzKeep(it.config,"look",it.name); presets.folders.forEach(f=>{ f.items=(f.items||[]).filter(x=>x.id!==it.id); }); tplHeld.delete(it.id); savePresets(presets); renderPanels(); lkShelf(); if(viewMode==="shows") shRender(); })}]; }
   // as a picture: the frame that is up, and the template as it is with it
-  function tplThumb(it){ const c=it.config, back=((cfgBare(program)?preview:program).elements||[]).filter(e=>e&&e.visible!==false&&frameUpOf(e)).slice(0,1), F=back[0], l=(c.elements||[]).filter(Boolean).map(d=>{ let a=null; if(F&&d.wear){ a=(d.looks||{})[wearKey(F)]; if(!a){ const x=cleanAttach(F.attach).find(x=>x.look&&x.look.ttype===d.type&&!picWay(d)); a=x&&x.look; } } return a?Object.assign({},d,{layout:a.layout,box:a.box,style:a.style}):d; }), own=l.some(frameUpOf);
+  function tplThumb(it){ const c=it.config, all=((cfgBare(program)?preview:program).elements||[]).filter(Boolean), back=all.filter(e=>e&&e.visible!==false&&frameUpOf(e)).slice(0,1), F=back[0], l=(c.elements||[]).filter(Boolean).map(d=>{ let a=null; if(F&&d.wear){ a=(d.looks||{})[wearKey(F)]; if(!a){ const x=frameLends(F,d,id=>all.find(e=>e.id===id)); a=x&&x.look; } } return a?Object.assign({},d,{layout:a.layout,box:a.box,style:a.style}):d; }), own=l.some(frameUpOf);
     return shLookThumb({elements:own?l:tplOf(c).under?l.concat(back):back.concat(l)}); }
 
   /* ---- the slide editor's page ----

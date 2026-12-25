@@ -81,7 +81,7 @@ function look({ f, c, id, name }, items) {
       style: { title: { font: K.font, size: 62, weight: W(700), color: c.ink }, sub: { font: K.font, size: 30, weight: W(500), color: c.accent, italic: false } }, ...plate('plate', P[0] * 0.84, P[1] * 0.84, foot(P[1] * 0.84), K.pad, 0.84), anim: anim('slide-up', 'fade'), visible: false },
   ];
   // the frame brings its plates: a template that takes the plate of the frame that is up (Builder, "wear") wears these
-  const lend = (to, what) => { const e = el.find((x) => x.id === to); return { to, name: name + what, from: 'pl:everyday:' + id + '.json', look: { ttype: e.type, layout: e.layout, box: e.box, ...(e.style ? { style: e.style } : {}) } }; };
+  const lend = (to, what) => { const e = el.find((x) => x.id === to); return { to, name: name + what, from: 'auto:everyday:' + id + '.json', look: { ttype: e.type, layout: e.layout, box: e.box, ...(e.style ? { style: e.style } : {}) } }; };
   el[0].attach = [lend('xScripture', ' scripture plate'), lend('xSong', ' song plate'), lend('xPicture', ' picture plate'), lend('xName', ' name plate'), lend('xTitle', ' title plate')];
   return { format: 'lower-thirds-engine', version: 1, kind: 'look', name: 'Everyday - ' + f.level + ' - ' + name, config: { out: { bg: 'transparent', safe: false },
     theme: { accent: c.accent, ink: c.ink, muted: c.soft, panel: fill, display: K.font, body: K.font },

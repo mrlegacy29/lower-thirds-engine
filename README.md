@@ -2407,12 +2407,17 @@ the frame and all its plates load into Preview.
 
 **Only the frame, or only a plate.** **Media bin → Everyday**. Each frame is there moving (a
 20 second loop at 1920×1080) and as a still (3840×2160), both see-through in the middle. A frame
-put up as a layer brings its matching plates along.
+put up by itself brings its plates along for the templates that take the plate of the frame that is
+up (below). For a lower third of your own, press **+ Attach a lower third** on the frame's card.
 
 **As templates for your slides.** **New template → The plates of a ready-made frame**, then a
 design and a color: its scripture, song, picture and name plates become templates to link slides
-to. A template that is set to wear the plate of
-the frame that is up changes by itself when you change frames.
+to.
+
+**Templates that follow the frame.** Right-click a template and tick **Take the plate of the frame
+that is up**. From then on its border, place and letters change with the frame: put up Marble and
+the verse sits in marble, change to Silk and it sits in silk. With a frame that has no plate for it
+(the Christmas and New Year's frames, or one of your own), it stays as you made it.
 
 **They download the first time you use them.** The pictures and films (about 220 MB for all
 thirty) are not part of the update. Each file comes from this app's own releases page the first
