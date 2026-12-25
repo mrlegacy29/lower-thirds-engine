@@ -23,6 +23,9 @@
                                          {state: waiting|working|ready|failed, pct, url};
                                          post again to follow it (it runs once)
      GET    /bin/pp/<hash>-hap1.mov[?dl=name]   the result
+     POST   /bin/small {names}           the console asks for smaller copies of see-through
+                                         videos for its own monitors -> {ready, wait}
+     GET    /bin/small/<hash>.webm       such a copy
      GET    /bin/web                     can this PC make a playable copy? {available, why}
      POST   /bin/web   {name}            a copy of a video that browsers and OBS can play
                                          (ProRes, HAP or HEVC .mov -> H.264 MP4, or VP9 WebM
@@ -58,6 +61,12 @@
    so such a layer shows nothing. /bin/web converts one into H.264 MP4, or VP9 WebM with
    its alpha when it is see-through, files the result in the bin like an upload (by its
    hash), and remembers which copy came from which file (web-copies.json).
+
+   "Small copies": a see-through video (VP8 or VP9 with alpha) is decoded by the processor, never
+   by the graphics chip: at 1920x1080 a third of a core each time it is drawn, and the console
+   draws it on Preview, on Program and in every small picture of a screen. So its monitors play
+   a copy a quarter that size (<dir>/monitor/), made here once, one at a time and behind
+   everything else the computer does. OBS, the screens and a recording always get the file itself.
 
    "Watch a folder": pictures and videos saved into a folder of this PC come into the bin by
    themselves. The console asks every few seconds; a file counts once it has stopped growing.
@@ -128,11 +137,12 @@ function findFfmpeg(given) {
   return null;
 }
 // Run a program to the end: {code, out, err}. Never through a shell.
-function runTool(bin, args, onOut) {
+function runTool(bin, args, onOut, low) {
   return new Promise((resolve, reject) => {
     let child;
     try { child = spawn(bin, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); }
     catch (e) { return reject(e); }
+    if (low && child.pid) try { os.setPriority(child.pid, os.constants.priority.PRIORITY_LOW); } catch (e) {}   // everything else first
     let out = "", err = "";
     child.stdout.on("data", (c) => { out += c; if (out.length > 1e6) out = out.slice(-5e5); if (onOut) onOut(String(c), child); });
     child.stderr.on("data", (c) => { err += c; if (err.length > 2e5) err = err.slice(-1e5); });
@@ -583,7 +593,8 @@ function createMediaBin(opts) {
     const v = /Stream #\d+:\d+[^\n]*?: Video: (\w+)/.exec(t);
     if (!v) throw new Error("ffmpeg found no video in it");
     const d = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(t);
-    return { codec: v[1], alpha: /alpha_mode\s*:\s*1/.test(t), dur: d ? (+d[1]) * 3600 + (+d[2]) * 60 + (+d[3]) : 0 };
+    const z = /Video: [^\n]*?[ ,](\d{2,5})x(\d{2,5})[ ,\n]/.exec(t) || [0, 0, 0];
+    return { codec: v[1], alpha: /alpha_mode\s*:\s*1/.test(t), w: +z[1], h: +z[2], dur: d ? (+d[1]) * 3600 + (+d[2]) * 60 + (+d[3]) : 0 };
   }
   async function ppRun(job) {
     if (closed) { job.state = "failed"; job.error = "the app is closing"; return; }
@@ -666,6 +677,43 @@ function createMediaBin(opts) {
     ppJobs.set(name, job);
     ppQueue = ppQueue.then(() => ppRun(job), () => ppRun(job));
     return ppStatus(job);
+  }
+  /* ----- small copies for the console's own monitors ------------------------ */
+  const SM_W = 960, SM_LONG = 30 * 60;      // how wide a copy is; a longer video than this (seconds) is left alone
+  const smDir = path.join(dir, "monitor");
+  const smJobs = new Map();                 // name -> "wait" | "ready" | "no" (none needed, or it can't be made)
+  let smQueue = Promise.resolve(), smChild = null, smTidied = null;
+  // what a crash left behind, and copies of videos that are gone from the bin
+  function smTidy() {
+    if (!smTidied) smTidied = fs.promises.readdir(smDir).then((names) => Promise.all(names.map((n) => {
+      if (NAME.test(n) && fs.existsSync(fileOf(n))) return null; return fs.promises.unlink(path.join(smDir, n)).catch(() => {}); }))).catch(() => {});
+    return smTidied;
+  }
+  async function smRun(name) {
+    const src = fileOf(name), out = path.join(smDir, name), tmp = path.join(smDir, ".tmp-" + crypto.randomBytes(8).toString("hex") + ".webm"); let idle = null;
+    try {
+      if (closed) throw new Error("the app is closing");
+      const i = await ppProbe(src);
+      if (!i.alpha || !/^vp[89]$/.test(i.codec) || Math.max(i.w, i.h) < SM_W * 1.3 || !(i.dur > 0) || i.dur > SM_LONG) return smJobs.set(name, "no");
+      await fs.promises.mkdir(smDir, { recursive: true });
+      const kick = (child) => { smChild = child; clearTimeout(idle); idle = setTimeout(() => { try { child.kill(); } catch (e) {} }, PP_IDLE); };
+      const r = await runTool(ffmpeg, ["-hide_banner", "-nostdin", "-y", "-loglevel", "error", "-nostats", "-progress", "pipe:1",
+        "-c:v", i.codec === "vp8" ? "libvpx" : "libvpx-vp9", "-i", src, "-map", "0:v:0", "-an",
+        "-vf", i.w >= i.h ? "scale=" + SM_W + ":-2" : "scale=-2:" + SM_W, "-pix_fmt", "yuva420p",
+        "-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "8", "-threads", "2", "-crf", "33", "-b:v", "0", "-g", "60", "-auto-alt-ref", "0", "-f", "webm", tmp], (c, child) => kick(child), true);
+      if (r.code !== 0 || !(await fs.promises.stat(tmp)).size) throw new Error(r.err.trim().slice(-300) || "ffmpeg ended with code " + r.code);
+      if (!fs.existsSync(src)) throw new Error("deleted meanwhile");
+      await fs.promises.rename(tmp, out); smJobs.set(name, "ready");
+    } catch (e) { drop(tmp); smJobs.set(name, "no"); }      // the monitors go on with the file itself
+    finally { clearTimeout(idle); smChild = null; }
+  }
+  async function smAsk(body) {
+    const names = [...new Set((Array.isArray(body && body.names) ? body.names : []).map(String).filter((n) => { const m = NAME.exec(n); return !!m && m[2] === "webm"; }))].slice(0, 60);
+    if (!ffmpeg || closed) return { ok: true, ready: [], wait: false };
+    await smTidy();
+    names.forEach((n) => { if (smJobs.has(n) && smJobs.get(n) !== "ready") return; if (fs.existsSync(path.join(smDir, n))) return smJobs.set(n, "ready"); if (!fs.existsSync(fileOf(n))) return smJobs.delete(n);
+      smJobs.set(n, "wait"); smQueue = smQueue.then(() => smRun(n)); });
+    return { ok: true, ready: names.filter((n) => smJobs.get(n) === "ready"), wait: names.some((n) => smJobs.get(n) === "wait") };
   }
   /* ----- a copy that plays in OBS ------------------------------------------ */
   const webJobs = new Map();         // source name -> job
@@ -1010,6 +1058,7 @@ function createMediaBin(opts) {
   function close() {
     closed = true; streams.forEach((s) => { clearTimeout(s.leave); if (s.run) streamStop(s, s.run); }); copies.forEach((j) => { if (j.state === "working" && j.kid) j.kid(); });
     if (ppChild) { try { ppChild.kill(); } catch (e) {} }
+    if (smChild) { try { smChild.kill(); } catch (e) {} }
   }
 
   /* ----- routing --------------------------------------------------------------
@@ -1111,6 +1160,17 @@ function createMediaBin(opts) {
       sendFile(path.join(ppDir, m[1]), m[1], "mov", TYPES.mov, "private, no-cache", req, res, u.query);
       return true;
     }
+    if (p === "/bin/small" && method === "POST") {
+      if (!gate.write(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
+      readJson(req, 64e3).then(smAsk).then(ok, fail);
+      return true;
+    }
+    if ((m = /^\/bin\/small\/([0-9a-f]{64}\.webm)$/.exec(p)) && (method === "GET" || method === "HEAD")) {
+      if (!gate.read(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
+      gate.cors(res, req);
+      sendFile(path.join(smDir, m[1]), m[1], "webm", TYPES.webm, "private, max-age=86400", req, res, u.query);
+      return true;
+    }
     if ((m = /^\/bin\/([0-9a-f]{64}\.[a-z0-9]{2,5})$/.exec(p))) {
       if (method === "GET" || method === "HEAD") {
         if (!gate.read(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
@@ -1122,7 +1182,9 @@ function createMediaBin(opts) {
         Promise.all([fs.promises.unlink(fileOf(m[1])).catch((e) => { if (e.code !== "ENOENT") throw e; }),
                      fs.promises.unlink(fileOf(m[1]) + ".crc").catch(() => {}),
                      // and what was made from it for ProPresenter
-                     /\.webm$/.test(m[1]) ? fs.promises.unlink(path.join(ppDir, ppOutName(m[1]))).catch(() => {}) : null])
+                     /\.webm$/.test(m[1]) ? fs.promises.unlink(path.join(ppDir, ppOutName(m[1]))).catch(() => {}) : null,
+                     // and the monitors' copy of it
+                     /\.webm$/.test(m[1]) ? fs.promises.unlink(path.join(smDir, m[1])).catch(() => {}).then(() => { smJobs.delete(m[1]); }) : null])
           .then(() => ok({ ok: true }), fail);
         return true;
       }
@@ -1131,7 +1193,7 @@ function createMediaBin(opts) {
     return true;
   }
 
-  return { handle, dir, list, intake, pull, push, makeZip, ppStart, ppCheck, webStart, webCheck, watchList, watchPost, dirsAt, textAt, streamsPost, streamSays, close, PART, ffmpeg };
+  return { handle, dir, list, intake, pull, push, makeZip, ppStart, ppCheck, smAsk, webStart, webCheck, watchList, watchPost, dirsAt, textAt, streamsPost, streamSays, close, PART, ffmpeg };
 }
 
 module.exports = { createMediaBin, defaultDir, partsFor, safeName, findFfmpeg, pourFile, readJson, PART, TYPES, PP_KEEP };

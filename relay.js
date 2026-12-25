@@ -1654,7 +1654,7 @@ function createServer(htmlFile, opts) {
   const OWN_NAME = /^[a-z0-9]{4,32}\.localhost(:\d+)?$/i;
   function ownName(req) {
     const h = (req && req.headers && req.headers.host) || "";
-    return req.method === "GET" && OWN_NAME.test(h) && LOCAL_ORIGIN.test(originOf(req)) && /^\/(events|bin\/[0-9a-f]{64}\.\w+|win\/[a-z0-9]{6,20}|ndi\/in\/[A-Za-z0-9_-]{2,400}(\/sound)?)(\?|$)/.test(req.url || "");
+    return req.method === "GET" && OWN_NAME.test(h) && LOCAL_ORIGIN.test(originOf(req)) && /^\/(events|bin\/(small\/)?[0-9a-f]{64}\.\w+|win\/[a-z0-9]{6,20}|ndi\/in\/[A-Za-z0-9_-]{2,400}(\/sound)?)(\?|$)/.test(req.url || "");
   }
   function deny(res, why) {
     res.writeHead(403, { "Content-Type": "application/json" });

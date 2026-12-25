@@ -146,8 +146,19 @@ async function partA() {
   r = await post(base, '/bin/pp', { name: 'c'.repeat(64) + '.webm' });
   ok('a WebM that is not in the bin: 404', r.status === 404, r.status + ' ' + JSON.stringify(r.json));
 
-  // ---- a transparent clip, 66x50 (not a multiple of 4), 3 seconds
+  // ---- small copies of see-through videos, for the console's own monitors
   const work = tmpDir('lt-ppclip-');
+  { const big = await upload(base, makeClip(work, 'big.webm', { alpha: true, size: '1600x900', dur: 1 })), solid = await upload(base, makeClip(work, 'solid.webm', { alpha: false, size: '1600x900', dur: 1 })), little = await upload(base, makeClip(work, 'little.webm', { alpha: true, size: '640x360', dur: 1 }));
+    const names = [big.name, solid.name, little.name], ask = async () => (await post(base, '/bin/small', { names: names.concat(['../x.webm', 'e'.repeat(64) + '.webm']) })).json; let j = await ask(); ok('small copies: it says it is at it', j.ok && j.wait && !j.ready.length, JSON.stringify(j)); for (let i = 0; i < 300 && j.wait; i++) { await sleep(100); j = await ask(); }
+    ok('...only the big see-through one gets one', !j.wait && JSON.stringify(j.ready) === JSON.stringify([big.name]), JSON.stringify(j)); r = await req(base, '/bin/small/' + big.name); const f = path.join(work, 'small.webm'); fs.writeFileSync(f, r.buf);
+    const said = spawnSync(FF, ['-hide_banner', '-i', f], { encoding: 'utf8', windowsHide: true }).stderr || '', raw = ff(['-c:v', 'libvpx-vp9', '-i', f, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:1']).stdout, at = (270 * 960 + 480) * 4;
+    ok('...960 across, still see-through', r.status === 200 && r.headers.get('content-type') === 'video/webm' && /960x540/.test(said) && Math.abs(raw[at + 3] - 128) < 14 && raw[at] > 180, r.status + ' ' + said.split('\n').filter(l => /Video:/.test(l)).join() + ' ' + [...raw.subarray(at, at + 4)]);
+    r = await post(base, '/bin/small', { names }, { 'Sec-Fetch-Site': 'cross-site', Origin: 'https://evil.example' }); ok('...not for another web page', r.status === 403 && (await req(base, '/bin/small/' + big.name, { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status === 403);
+    const host = (h) => new Promise((res) => { const q = require('http').request(base + '/bin/small/' + big.name, { headers: { Host: h, Origin: base } }, (x) => { x.resume(); res(x.statusCode); }); q.end(); }); ok('...a window with a name of its own may have it', await host('abcd1234.localhost:' + new URL(base).port) === 200);
+    await req(base, '/bin/' + big.name, { method: 'DELETE' }); for (let i = 0; i < 40 && fs.existsSync(path.join(mediaDir, 'monitor', big.name)); i++) await sleep(25); ok('...it goes when the video is deleted', !fs.existsSync(path.join(mediaDir, 'monitor', big.name)));
+    for (const x of [solid, little]) await req(base, '/bin/' + x.name, { method: 'DELETE' }); }
+
+  // ---- a transparent clip, 66x50 (not a multiple of 4), 3 seconds
   const clip = makeClip(work, 'alpha.webm', { alpha: true, size: '66x50', dur: 3 });
   const up = await upload(base, clip, 'webm');
   ok('the test clip is in the bin', up && up.name === sha(clip) + '.webm', JSON.stringify(up));

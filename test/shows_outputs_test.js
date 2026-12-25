@@ -52,7 +52,7 @@ function boot(o) {
 
   /* ---- fill and key on two displays ---- */
   click($('shScrAdd')); await sleep(20); C.menu(/Over the cameras/); await sleep(20); C.menu(/two HDMI/); await sleep(40); const kid = C.T().doc().screens[2].id, K = () => scr(kid);
-  ok('Added: laid over the cameras, so no background of its own', J(K().wide) === J({ how: 'key', more: [''] }) && K().show.media === false && K().show.lower === true && K().show.slides === 'auto', K()); ok('What to do at the switcher is said', /pre-multiplied/.test(C.D.querySelector('.khow').textContent)); ok('What makes no sense for it isn\u2019t there', !$('shScrBg') && !/Turned/.test(C.D.querySelector('.sh-scrn').textContent) && !C.D.querySelector('.sh-scrn .who'));
+  ok('Added: laid over the cameras, so nothing behind the words', J(K().wide) === J({ how: 'key', more: [''] }) && K().show.media === 'pics' && K().show.lower === true && K().show.slides === 'auto', K()); ok('What to do at the switcher is said', /pre-multiplied/.test(C.D.querySelector('.khow').textContent)); ok('What makes no sense for it isn\u2019t there', !$('shScrBg') && !/Turned/.test(C.D.querySelector('.sh-scrn').textContent) && !C.D.querySelector('.sh-scrn .who'));
   { const s = () => all('.sh-scrn .dest select'); C.put(s()[0], '2'); await sleep(20); C.put(s()[1], '3'); await sleep(20); } ok('The picture on one, the key on the other', K().dest.display === '2' && K().wide.more[0] === '3', K());
   click(all('.sh-scrn .dest .btn').find(b => b.textContent === 'Open')); await sleep(40); ok('Open: both windows', C.opened.join() === kid + '>2,' + kid + '__2>3' && K().on, C.opened); ok('...the board says so', C.ways(kid)[0] === 'Fill and keyOpen', C.ways(kid));
 

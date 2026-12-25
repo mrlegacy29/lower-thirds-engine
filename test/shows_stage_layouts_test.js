@@ -54,6 +54,10 @@ const DOC = (more) => Object.assign({ v: 1, folders: [], themes: [{ id: 't1', na
   ok('They are part of what is synced', E('SHOWS_SYNCED').includes('stgs') && E('SHOWS_LATER').includes('stgs') && !E('SHOWS_SYNCED').includes('screens'));
 
   /* ---- what is sent ---- */
+  { const S = E('stageLayers'), st = { stg: {}, timers: [] }, sc = { stage: stage() }, ids = (f) => S(st, sc, f).map(x => x.id), at = (f, id) => S(st, sc, f).find(x => x.id === id);
+    ok('A slide with no words is there as a small picture, now and next', ids({ now: { text: '', pic: 1 }, next: { text: '', label: 'Page 2', pic: 1 } }).join() === 'sh:s:fill,sh:s:clock,sh:s:nowc,sh:s:nowp,sh:s:nextc,sh:s:nextp', ids({ now: { text: '', pic: 1 }, next: { text: '', label: 'Page 2', pic: 1 } }));
+    const p = at({ now: { text: '', pic: 1 } }, 'sh:s:nowp'); ok('...the slide itself, whole, in its own shape', p.box.mediaSrc === 'slide:now' && p.box.mediaFit === 'contain' && Math.abs(p.layout.w / p.layout.h - 16 / 9) < .01 && p.layout.x + p.layout.w <= 1920, p.layout);
+    ok('...words are words, as before', at({ now: { text: 'Sing' }, next: null }, 'sh:s:now').content.text === 'Sing' && !at({ now: { text: 'Sing' } }, 'sh:s:nowp')); }
   T.go('pa', 0); await sleep(40); ok('Ready-made ones only: no layouts are sent', last().stg && !('lays' in last().stg) && !('nx' in last().stg), last().stg);
   put({ screens: screens('L1') }); await sleep(40); ok('A layout in use is sent, the other isn\'t', lays() && Object.keys(lays()).join() === 'L1' && lays().L1.layers.length === 3, last().stg); ok('...without the whole next slide: nobody asks for it', !('nx' in last().stg));
   ok('...and the words it links to are', last().ln && last().ln.next && last().ln.next.words === 'second words', last().ln);

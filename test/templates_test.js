@@ -8,7 +8,8 @@
 //   - Builder: one opens on Preview, the look that was there comes back; a change to one that is on air waits for Take;
 //   - a layer turned into a template leaves the look; ProPresenter's slides go in a template that was told to take them;
 //   - the first start with templates: the look's own plates become templates and what went in them is linked, looking the same; once only;
-//   - an older version that has saved the library in between doesn't lose the links.
+//   - an older version that has saved the library in between doesn't lose the links;
+//   - a screen over cameras: words come without what is behind them, a picture by itself fills it; a playlist or a folder is linked in one go (1.92.0).
 const fs = require('fs'), path = require('path'), { JSDOM } = require('jsdom'), ROOT = path.join(__dirname, '..');
 const src = fs.readFileSync(path.join(ROOT, 'lt.html'), 'utf8'), MARK = '  let presets=loadPresets();', html = src.replace(MARK, () => '  window.__ev=(c)=>eval(c);\n' + MARK);
 let pass = 0, fail = 0; const errors = [], J = JSON.stringify, ok = (n, c, x) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n + (c || x === undefined ? '' : '   -> ' + (typeof x === 'string' ? x : J(x)).slice(0, 600))); c ? pass++ : fail++; };
@@ -134,6 +135,24 @@ const LOOK = `(()=>{ const f=createElement("media"), s=createElement("scripture"
     ev(`shEdit(()=>{ ${S}.tp=["${T[0]}"]; ${S}.many=""; shPicsPut(${S},shPics(${S}).slice(0,1)); })`); await go('m', 0); ok('...they come up for a slide with a picture of another', inT(T[0]) && !ids().some(i => /^sh:bg/.test(i)), ids()); ok('...and with each press of Next, when it says so', J(ev('shPiSay("s")')) === '[1,2]', ev('shPiSay("s")')); ev('shStep(1)'); ok('...the second', (ev('shLive.last.pi') || 0) === 1 && ev('shLive.slide') === ev(S + '.id'));
     ev(`shEdit(()=>{ ${S}.bg=null; delete ${S}.pics; ${S}.text=""; })`); ev('shClear("all")'); await go('m', 0); ok('...and for a slide with nothing on it', inT(T[0]), ids()); ev('shClear("all")');
   });
+
+  await part('Over cameras', async () => {
+    const was = ev('JSON.stringify(shMain().show)'), md = (v) => ev(`shEdit(()=>{ shMain().show.media=${J(v)}; shMain().show.slides="theme"; shMain().show.lower=false; }),ltShows.repubScreens(),1`), bg = () => ids().some(i => /^sh:bg/.test(i)), row = async (p, i) => { ev('shClear("all")'); await go(p, i); return bg(); };
+    ok('What is kept: always, never, or pictures only', J(['pics', true, false, undefined].map(v => ev(`normScreen({id:"main",show:{media:${J(v)}}}).show.media`))) === '["pics",true,false,"pics"]' && ev('normScreen({id:"r"}).show.media') === true);
+    ev('shEdit(()=>{ const p=shPres("m"), l=p.groups[0].slides; p.tp=[]; l.forEach(s=>{ s.tp=[]; delete s.pics; }); l[0].text="Joy to the world"; l[0].bg=null; })'); md(true); const all = [await row('m', 1), await row('m', 2)]; md('pics'); const only = [await row('m', 1), await row('m', 2)]; md(false); const none = [await row('m', 1), await row('m', 2)];
+    ok('A picture by itself fills the screen, words come without theirs', J([all, only, none]) === '[[true,true],[true,false],[false,false]]', [all, only, none]);
+    md('pics'); await row('m', 2); ok('...the words are up, and nothing behind them', ids().some(i => /^sh:/.test(i)) && !bg(), ids()); ev('shClear("slide")'); await sleep(40); ok('...F2: what was behind them doesn\u2019t come up either', !bg(), ids());
+    await row('m', 1); await go('m', 0); ok('A song over a picture that is up already: the cameras again', !bg() && ids().length > 0, ids()); await go('m', 1); ok('...and the picture is there when it is clicked', bg());
+    const L = (show, th) => ev(`showLayersFor({slide:{id:"q",text:"Sing",theme:"t"},themes:{t:${J(Object.assign({ size: 80 }, th))}}},normScreen({id:"x",show:${J(show)}}),"shows",null).map(e=>e.id)`), th = { bgOpacity: 1, bgColor: '#112233', bg: PIC }, full = { slides: 'theme', lower: false };
+    ok('A theme\u2019s own color and picture stay behind too', !L(Object.assign({ media: 'pics' }, full), th).some(i => /fill|thbg|sh:bg/.test(i)) && L(Object.assign({ media: true }, full), th).length > L(Object.assign({ media: 'pics' }, full), th).length, L(Object.assign({ media: true }, full), th));
+    ev(`shEdit(()=>{ Object.assign(shMain().show,${was}); })`); ev('shClear("all")'); });
+
+  await part('A whole playlist or folder', async () => {
+    ev('shEdit(()=>{ shPres("v").tp=[]; shPres("m").tp=[]; shPres("m").kind="song"; shPres("v").kind="scripture"; shDoc.folders.push({id:"fo",name:"Sunday",kind:"library"}); shPres("v").folder="fo"; shDoc.playlists[0].items.push(shItem({ref:"v"}),shItem({ref:"m"}),shItem({ref:"v"})); })');
+    const M = 'tplManyMenu(shDoc.playlists[0].items.filter(i=>i.kind==="pres").map(i=>shPres(i.ref)))', l = items(M), sc = nm('tpl-scripture'); ok('Kind by kind, or all of it', J(l) === J(['By what they are', 'Song (1)', 'Scripture (1)', '-', 'All 2']), l);
+    ev(`${M}[2].sub.find(x=>x.label===${J(sc)}).run()`); await sleep(40); ok('The verses in one go; the songs as they were', J(ev('shPres("v").tp')) === '["tpl-scripture"]' && !ev('shPres("m").tp').length);
+    ev(`${M}[4].sub.find(x=>x.label===${J(sc)}).run()`); await sleep(40); ok('All of it', J(ev('[shPres("v").tp,shPres("m").tp]')) === '[["tpl-scripture"],["tpl-scripture"]]'); ev('shUndo()'); await sleep(40); ok('...and Undo', !ev('shPres("m").tp').length);
+    ok('A folder has it as well, a folder of playlists doesn\u2019t', ev('shFolderMenu(shDoc.folders.find(f=>f.id==="fo")).some(x=>x.label==="Link to a template")') && !ev('shFolderMenu({id:"z",name:"z",kind:"playlist"}).some(x=>x&&x.label==="Link to a template")')); ev('shEdit(()=>{ shPres("v").tp=[]; shPres("m").tp=[]; })'); });
 
   await part('Kept', async () => {
     ev('shEdit(()=>{ shPres("v").tp=["tpl-scripture"]; shFind(shPres("m"),"m1").s.tp=["tpl-pictures"]; })'); const n = ev('normShows(JSON.parse(JSON.stringify(shDoc)))'); ok('The links are saved', J(n.pres[0].tp) === '["tpl-scripture"]' && J(n.pres[1].groups[0].slides[0].tp) === '["tpl-pictures"]');
