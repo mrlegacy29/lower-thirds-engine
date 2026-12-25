@@ -395,14 +395,22 @@ pastor reads, a title film, photos.
 
 A verse brings up the scripture plate and the picture's plate leaves, and the other way round. **F2** takes the plate down and leaves the frame and the snow.
 
-- **Size:** drag it on Preview like any layer. **Fit its shape to the picture** makes it the shape of the picture that is in it.
+- **Size:** pull its corners on Preview, to any shape: the picture fills it the whole time. Hold **Shift** to keep the shape it has. **Fit its shape to the picture** makes
+  it the shape of the picture that is in it.
+- **How the picture fits:** click the template and a bar comes up beside it on Preview (its page and the right-click menu have the same). **Smart** fills every edge, unless that would
+  cut off more than a quarter of the picture; then all of it shows, over a blurred copy of itself. **Fill** fills every edge and cuts off what doesn't fit. **Stretch** pulls the picture
+  to the plate's shape. **Blur** shows all of it, with the blurred copy out to the edges. **Whole** shows all of it and nothing beside it. The bar also has **Zoom**, **Edit…** and
+  **Put it back**. An ordinary picture or video layer has the same bar. **Settings, Media, Pictures in a template** is what a new template starts with.
+- **Space around the picture:** none, unless you ask for it: the picture goes right up to the border (or to the plate's edge, when it has no border). The slider under the fits keeps some free on every side;
+  **Each side on its own** gives left, right, top and bottom each their own. The words have the same under **Style** (**Space around the words**), and a plate you make larger or smaller
+  takes that space along.
 - **The border:** the plate's border lies over the picture's edges, along its own shape (snow, leaves, a gold line). Under **The plate's border** (also on the right-click menu) you can
   put the picture on top of it instead.
 - **Move or resize the picture behind the border:** click the template on Preview, then click the picture in it. Drag it, pull a corner, or use two fingers (the wheel) over
   it. What goes past the border is hidden behind it. The template's page has the same as **Picture zoom**, **Left / right**, **Up / down** and **Border size**, and **Put it back**.
 - **Where the plate sits:** **Sits on**, on the layer's card (also on the right-click menu as **Where the plate sits**), puts any plate on **The frame's bottom**, **The frame's
   top**, **The frame's left side** or **The frame's right side**. There it stays against that side and slides along it when you drag it. **Off the frame: anywhere, any size** gives it a
-  border all round and lets go of it: drag it anywhere, pull a corner (it keeps the picture's shape; hold Shift for any shape), or right-click it for a small picture in a corner.
+  border all round and lets go of it: drag it anywhere, pull a corner, or right-click it for a small picture in a corner.
   Going back to **The frame's bottom** puts it exactly where it was. It works for the scripture and name plates too.
 - **Slides from Shows:** a template that goes by a ProPresenter group also takes every picture and video slide of Shows. Under **Slides from Shows** you can keep it
   to the group's own name.
@@ -1950,7 +1958,7 @@ behaviour until you turn it on. Max lines is ignored while it's on.
 ### Moving the text inside a graphic
 
 The words no longer have to sit where the padding puts them. In a layer's **Style** tab
-(the *Background shape* group, under the padding), **Move text ↔** and **Move text ↕** slide the text inside the graphic, left/right and up/down,
+(the *Background shape* group, under **Space around the words**), **Move text ↔** and **Move text ↕** slide the text inside the graphic, left/right and up/down,
 without touching the padding or the graphic itself; **↺ Center text** puts it back. With the
 layer selected on Preview, **Alt** (**⌥ Option**) + the arrow keys do the same, 1 pixel at a time
 (10 with Shift). The right-click menu's *Text → Center the text* resets it too.

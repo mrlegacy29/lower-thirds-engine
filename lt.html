@@ -784,6 +784,14 @@
   .mstrip-h{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   .mstrip-h .lbl{font-size:13.5px;font-weight:650;color:var(--ink)}
   .elrow .mtr-row2{flex-wrap:nowrap;white-space:nowrap} .elrow .mtr-left{min-width:0;overflow:hidden;text-overflow:ellipsis} .elrow .mtr-endl>span{display:none} .elrow .mtr-end{width:104px}
+  .fitrow{margin:10px 0 12px} .fitrow>label{display:block;margin-bottom:6px}
+  .fitpk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:3px;background:var(--field);border:1px solid var(--line);border-radius:10px}
+  .fitpk button{display:grid;justify-items:center;gap:3px;padding:6px 2px 5px;border:0;border-radius:7px;background:none;color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:500;line-height:1.2;cursor:pointer} .fitpk button:hover{background:var(--panel3);color:var(--ink)} .fitpk button.on{background:var(--lamp);color:var(--on-accent)} .fitpk button:focus-visible{outline:2px solid var(--lamp);outline-offset:1px}
+  .fitpk svg .f{fill:currentColor;opacity:.62} .fitpk svg .g{fill:currentColor;opacity:.24} .fitpk svg .o{fill:none;stroke:currentColor;stroke-opacity:.55} .fitpk svg .k{fill:var(--field)} .fitpk svg .s{fill:none;stroke:var(--field);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round} .fitpk svg .d{fill:none;stroke:currentColor;stroke-width:1.3;stroke-dasharray:2.5 2.5;opacity:.8} .fitpk .on svg .k{fill:var(--lamp)} .fitpk .on svg .s{stroke:var(--lamp)}
+  .picbar{position:absolute;z-index:40;display:flex;align-items:center;gap:8px;padding:5px 8px 5px 5px;border-radius:12px;background:rgba(24,24,26,.94);box-shadow:0 0 0 1px var(--line2),0 8px 24px rgba(0,0,0,.45);max-width:calc(100% - 12px);transition:opacity .12s ease} .picbar[hidden]{display:none} .picbar.away{opacity:0;pointer-events:none}
+  .picbar .fitpk{border:0;background:none;padding:0;gap:1px} .picbar .fitpk button{padding:4px 6px 3px;font-size:10.5px} .picbar .fitpk svg{width:24px;height:18px} .picbar .fitpk svg .k{fill:#18181a} .picbar .fitpk svg .s{stroke:#18181a} .picbar .fitpk .on svg .k{fill:var(--lamp)} .picbar .fitpk .on svg .s{stroke:var(--lamp)}
+  .picbar .sp{width:1px;align-self:stretch;margin:4px 0;background:var(--line2)} .picbar .zm{display:flex;align-items:center;gap:7px;margin:0;font-size:11.5px;color:var(--muted)} .picbar .zm input{width:84px;margin:0} .picbar .btn{flex:none;white-space:nowrap}
+  .sides{margin:10px 0 4px} .sides .sdh{display:flex;align-items:center;gap:10px;margin-bottom:2px} .sides .sdh label{flex:1;margin:0}
   .piccut{display:flex;align-items:center;gap:10px;margin:8px 0 12px;padding:8px 8px 8px 12px;border-radius:8px;background:rgba(244,182,63,.1);color:var(--ink);font-size:12.5px;line-height:1.4} .piccut[hidden]{display:none} .piccut span{flex:1;min-width:0} .piccut .btn{flex:none}
   .mstrip{container-type:inline-size} .mstrip .mtr{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:5px 12px 5px 14px;border-radius:9px} .mstrip .mtr-row{flex:1 1 380px} .mstrip .mtr-row2{flex:0 0 auto;flex-wrap:nowrap;white-space:nowrap} .mstrip .mtr-name{width:150px;flex:none} .mstrip .mtr-warn{flex-basis:100%} .mstrip .mtr-track{height:6px}
   @container (max-width:760px){ .mstrip .mtr-row2{flex:1 1 100%} }
@@ -1991,6 +1999,7 @@
             <rect x="96" y="54" width="1728" height="972" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-dasharray="10 8"/>
             <rect x="192" y="108" width="1536" height="864" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="2" stroke-dasharray="6 8"/>
           </svg>
+          <div class="picbar" id="pvPicBar" role="toolbar" aria-label="The picture" hidden></div>
         </div>
       </div>
       <div class="moncol pgcol">
@@ -2968,7 +2977,7 @@ function tboxRound(t){ const r=(v)=>Math.round(v*10000)/10000; const c=tboxOf({t
 /* The same for a PICTURE in a plate (box.pbox): where it goes and how large it is, also past the plate's edges, where the border and
    the plate's shape cut it off. Missing = all of the space inside the border. */
 function pboxOf(b){ const t=b&&b.pbox, n=(v)=>typeof v==="number"&&isFinite(v); if(!t||typeof t!=="object"||!n(t.x)||!n(t.y)||!n(t.w)||!n(t.h)||t.w<.02||t.h<.02) return null;
-  const r=(v,a,z)=>Math.round(Math.max(a,Math.min(z,v))*10000)/10000; return {x:r(t.x,-12,12),y:r(t.y,-12,12),w:r(t.w,.05,12),h:r(t.h,.05,12)}; }
+  const r=(v,a,z)=>Math.round(Math.max(a,Math.min(z,v))*10000)/10000; return {x:r(t.x,-12,12),y:r(t.y,-12,12),w:r(t.w,.05,12),h:r(t.h,.05,12),...(t.f?{f:1}:{})}; }      // f: it covers the space inside the border, whatever the plate's size
 const FIT_MODES=[["both","Up or down"],["up","Up only"],["down","Down only"],["none","No scaling"]];
 const FIT_MODE_TIPS={both:"Grows or shrinks so the words fill the graphic",up:"Never smaller than the size you set: short words grow to fill the graphic",
   down:"Never bigger than the size you set: words too long for the graphic get smaller",none:"Always exactly the size you set, however many words there are"};
@@ -3105,7 +3114,7 @@ const OPT_SCR={refPos:"",quotes:false,trWrap:"",trPos:"",trSize:0,trOpacity:0,tr
 function sanitizeTemplate(base,type){
   const t=clone(base);
   if(t.box&&typeof t.box==="object") Object.assign(t.box,{textX:0,textY:0,sh:{n:0,in:0,hd:0,sf:0,pts:[],open:false,a:"",z:""},grad:{k:"",st:[],x:0,y:0},dash:"",behind:"",behindN:0,feather:0});
-  Object.assign(t,{rot:0,flip:"",grp:"",lock:false,clr:""}); if(t.box&&typeof t.box==="object") Object.assign(t.box,{edgeK:1,side:"",pbox:{x:0,y:0,w:0,h:0},sideWas:{x:0,y:0,w:0,h:0,fit:"",k:0,padX:0,padY:0,textX:0,textY:0,tbox:{x:0,y:0,w:0,h:0},cw:0,ch:0,va:"",name:"",from:"",dt:"",fmt:""}}); if(t.source&&typeof t.source==="object") Object.assign(t.source,{pic:"",any:false,picTop:false,picFit:"",picSrc:"",picType:"",picName:""});
+  Object.assign(t,{rot:0,flip:"",grp:"",lock:false,clr:""}); if(t.box&&typeof t.box==="object") Object.assign(t.box,{edgeK:1,side:"",pbox:{x:0,y:0,w:0,h:0},sideWas:{x:0,y:0,w:0,h:0,fit:"",k:0,padX:0,padY:0,textX:0,textY:0,tbox:{x:0,y:0,w:0,h:0},cw:0,ch:0,va:"",name:"",from:"",dt:"",fmt:""}}); if(t.source&&typeof t.source==="object") Object.assign(t.source,{pic:"",any:false,picTop:false,picFit:"",picIn:{l:0,t:0,r:0,b:0},picSrc:"",picType:"",picName:""});
   const st=(t.style&&typeof t.style==="object")?t.style:null;
   if(st) Object.keys(st).forEach(k=>{ if(st[k]&&typeof st[k]==="object"&&!Array.isArray(st[k])) st[k]=Object.assign({fill:{k:"",g:{k:"",st:[],x:0,y:0},ang:0,src:"",type:""}},OPT_TEXT,st[k]); });
   if(type==="scripture"){ if(st) st.vnum=Object.assign({},OPT_TEXT,VNUM_DEF); t.scr=Object.assign({},OPT_SCR); }
@@ -6099,7 +6108,8 @@ const EDGES=new Map(), edgeSolid=(m,nw,nh,sx,sy)=>{ const s=String(m.currentSrc|
 // how a plate's art is cut up to keep its border (edgePut), in dots of the plate
 const edgeGeo=(b,nw,nh,W,H)=>{ const sy=Math.round(nh*.42), sx=Math.round(Math.min(nw*.3,nh*.75)), k=Math.max(.05,Math.min(b.edgeK>0?+b.edgeK:1,H/(2*sy+4),W/(2*sx+4))); return {sy,sx,k,a:Math.round(sx*k*.29),z:Math.round(sx*k*.32)}; };
 // that inside at the plate's size: {mask, shade: pictures; l,t,r,b: how far in it begins on each side}
-function rimAt(src,m,b,W,H){ const fit=b.mediaFit==="edges"?"e"+(+b.edgeK||1):"s", key=src.length+"|"+shHash(src)+"|"+fit+"|"+W+"x"+H; let o=RIMC.get(key); if(o) return o; const q=Math.min(1,1000/W), cw=Math.max(8,Math.round(W*q)), ch=Math.max(8,Math.round(H*q));
+// quick: only how far in the border reaches, for the moments while the plate is being resized
+function rimAt(src,m,b,W,H,quick){ const fit=b.mediaFit==="edges"?"e"+(+b.edgeK||1):"s", key=src.length+"|"+shHash(src)+"|"+fit+"|"+W+"x"+H; let o=RIMC.get(key); if(o) return o; const q=Math.min(1,(quick?500:1000)/W), cw=Math.max(8,Math.round(W*q)), ch=Math.max(8,Math.round(H*q));
   const draw=(art)=>{ const c=document.createElement("canvas"); c.width=cw; c.height=ch; const g=c.getContext("2d"); if(fit==="s"){ g.drawImage(art,0,0,cw,ch); return c; } const G=edgeGeo(b,m.w,m.h,W,H), {sx,sy,k}=G, nw=m.w, nh=m.h, X=sx*k, Y=sy*k, iw=W-2*X, ih=H-2*Y, mw=nw-2*sx, mh=nh-2*sy;
     const put=(g,x,y,w,h,X1,Y1,W1,H1)=>g.drawImage(art,x*m.q,y*m.q,w*m.q,h*m.q,X1*q,Y1*q,W1*q,H1*q), nx=Math.max(1,Math.round(iw/(mw*k))), ny=Math.max(1,Math.round(ih/(mh*k)));
     put(g,0,0,sx,sy,0,0,X,Y); put(g,nw-sx,0,sx,sy,W-X,0,X,Y); put(g,0,nh-sy,sx,sy,0,H-Y,X,Y); put(g,nw-sx,nh-sy,sx,sy,W-X,H-Y,X,Y); put(g,0,sy,sx,mh,0,Y,X,ih); put(g,nw-sx,sy,sx,mh,W-X,Y,X,ih);
@@ -6108,7 +6118,7 @@ function rimAt(src,m,b,W,H){ const fit=b.mediaFit==="edges"?"e"+(+b.edgeK||1):"s
     if(ny>1){ g.clearRect(0,Y*q,G.a*q,ih*q); g.clearRect((W-G.a)*q,Y*q,G.a*q,ih*q); for(let i=0;i<ny;i++){ const y=Y+i*ih/ny, h=ih/ny, w=G.a/k; put(g,0,sy,w,mh,0,y,G.a,h); put(g,nw-w,sy,w,mh,W-G.a,y,G.a,h); } }
     return c; };
   const a=draw(m.inn), px=a.getContext("2d").getImageData(0,0,cw,ch).data, row=new Uint32Array(ch), col=new Uint32Array(cw); for(let y=0,n=3;y<ch;y++) for(let x=0;x<cw;x++,n+=4) if(px[n]>128){ row[y]++; col[x]++; }
-  const first=(l,len)=>{ let i=0; while(i<l.length&&l[i]<len) i++; return i; }, dy=Math.max(3,cw*.02), dx=Math.max(3,ch*.04); o={l:first(col,dx)/q,r:first([...col].reverse(),dx)/q,t:first(row,dy)/q,b:first([...row].reverse(),dy)/q,mask:"url("+a.toDataURL()+")",shade:""};
+  const first=(l,len)=>{ let i=0; while(i<l.length&&l[i]<len) i++; return i; }, dy=Math.max(3,cw*.02), dx=Math.max(3,ch*.04); o={l:first(col,dx)/q,r:first([...col].reverse(),dx)/q,t:first(row,dy)/q,b:first([...row].reverse(),dy)/q}; if(quick) return o; o.mask="url("+a.toDataURL()+")"; o.shade="";
   try{ const c=document.createElement("canvas"), g=c.getContext("2d"); c.width=cw; c.height=ch; if("filter" in g){ g.filter="blur("+Math.max(1,5*q)+"px)"; g.globalAlpha=.8; g.drawImage(draw(m.rim),0,3*q); o.shade="url("+c.toDataURL()+")"; } }catch(e){}
   RIMC.set(key,o); if(RIMC.size>16) RIMC.delete(RIMC.keys().next().value); return o; }
 const ppPicKey=(i)=>i.uid+"#"+i.i+"|"+i.label+(i.text?"|w":""), ppPicWas=new Map();
@@ -6201,7 +6211,7 @@ function makeElRenderer(){
     } else {
       root.style.left=L.x+"px"; root.style.top=L.y+"px"; root.style.width=L.w+"px"; root.style.height=L.h+"px";
     }
-    if(def){ if(pic) picFit(); if(edgeOn) edgePut(def.box); }
+    if(def){ if(pic) picFit(); if(edgeOn) edgePut(def.box); if(mediaEl&&def.box&&def.box.mx&&mxPlaced(def.box.mx)) mxLook(def.box,L); }      // (what is placed in it goes with its size)
   }
   function applyLayout(d){ setLayout(d.layout,false); }   // instant (used while dragging in preview)
   function applyZ(z){ root.style.zIndex=String(z||0); }
@@ -6237,14 +6247,14 @@ function makeElRenderer(){
   function mxDrop(){ clearInterval(mxT); mxT=0; if(mxB){ try{ mxB.pause(); mxB.removeAttribute("src"); mxB.load(); }catch(e){} mxB.remove(); mxB=null; if(mediaEl) mediaEl.style.opacity=""; } }
   function mxOverlay(X){ const l=mxLay(X); if(l.length){ if(!mxOver){ mxOver=el("div",{}); mxOver.style.cssText="position:absolute;inset:0;pointer-events:none"; } if(mxOver._k!==l.join("|")){ mxOver._k=l.join("|"); mxOver.innerHTML=""; l.forEach(c=>{ const d=el("div",{}); d.style.cssText="position:absolute;inset:0;"+c; mxOver.appendChild(d); }); } if(media.lastChild!==mxOver) media.appendChild(mxOver); } else if(mxOver){ mxOver.remove(); mxOver=null; }
     const mk=mxMask(X)||""; media.style.maskImage=media.style.webkitMaskImage=mk; media.style.maskComposite=mk?"intersect":""; media.style.webkitMaskComposite=mk?"source-in":""; }
-  function mxLook(b){ const X=b.mx, m=mediaEl, bz=+b.mediaZoom||1, bx=b.mediaX==null?50:+b.mediaX, by=b.mediaY==null?50:+b.mediaY; if(!m) return;
+  function mxLook(b,at){ const X=b.mx, m=mediaEl, bz=+b.mediaZoom||1, bx=b.mediaX==null?50:+b.mediaX, by=b.mediaY==null?50:+b.mediaY; if(!m) return;
     // tiled, or with its border kept: drawn by the box, so the effects go there and it is not placed
-    if(/^(tile|edges)$/.test(b.mediaFit||"")&&mediaKind==="image"){ const f=mxFilter(X); media.style.filter=f==="none"?"":f; mxOverlay(X); return; } else if(media.style.filter) media.style.filter=""; const W=media.clientWidth||(def&&def.layout&&def.layout.w)||1920, H=media.clientHeight||(def&&def.layout&&def.layout.h)||1080, nw=m.videoWidth||m.naturalWidth||(m.tagName==="CANVAS"&&m.width>2&&m.width)||0, nh=m.videoHeight||m.naturalHeight||(m.tagName==="CANVAS"&&m.width>2&&m.height)||0;
-    const F=X?Object.assign({},X,X.fit?null:{fit:/^(contain|stretch|center)$/.test(b.mediaFit||"")?b.mediaFit:"cover"},bz!==1?{zoom:(X.zoom||100)*bz}:null,X.x==null&&bx!==50?{x:bx}:null,X.y==null&&by!==50?{y:by}:null):null, put=mxPlaced(X)&&nw&&nh?mxPlace(F,nw,nh,W,H):null, fx=mxFilter(X);
-    [m,mxB].filter(Boolean).forEach(e=>{ if(put) Object.assign(e.style,put); else if(e._put) ["position","left","top","width","height","maxWidth","clipPath"].forEach(k=>{ e.style[k]=""; }); e._put=!!put; if(!put&&X){ e.style.transform=bz===1?"none":"scale("+bz+")"; e.style.objectFit=F.fit==="contain"||F.fit==="blur"?"contain":F.fit==="stretch"?"fill":F.fit==="center"?"none":"cover"; } e.style.filter=fx==="none"?"":fx; });
+    if(/^(tile|edges)$/.test(b.mediaFit||"")&&mediaKind==="image"){ const f=mxFilter(X); media.style.filter=f==="none"?"":f; mxOverlay(X); return; } else if(media.style.filter) media.style.filter=""; const W=at&&at.w||media.clientWidth||(def&&def.layout&&def.layout.w)||1920, H=at&&at.h||media.clientHeight||(def&&def.layout&&def.layout.h)||1080, nw=m.videoWidth||m.naturalWidth||(m.tagName==="CANVAS"&&m.width>2&&m.width)||0, nh=m.videoHeight||m.naturalHeight||(m.tagName==="CANVAS"&&m.width>2&&m.height)||0;
+    const F=X?Object.assign({},X,X.fit?null:{fit:/^(contain|stretch|center)$/.test(b.mediaFit||"")?b.mediaFit:"cover"},bz!==1?{zoom:(X.zoom||100)*bz}:null,X.x==null&&bx!==50?{x:bx}:null,X.y==null&&by!==50?{y:by}:null):null, put=mxPlaced(X)&&nw&&nh?mxPlace(F,nw,nh,W,H):null, fx=mxFilter(X), fn=F?F.fit==="smart"?nw&&nh?mxFitNow(F,nw,nh,W,H):"cover":F.fit:"";
+    [m,mxB].filter(Boolean).forEach(e=>{ if(put) Object.assign(e.style,put); else if(e._put) ["position","left","top","width","height","maxWidth","clipPath"].forEach(k=>{ e.style[k]=""; }); e._put=!!put; if(!put&&X){ e.style.transform=bz===1?"none":"scale("+bz+")"; e.style.objectFit=fn==="contain"||fn==="blur"?"contain":fn==="stretch"?"fill":fn==="center"?"none":"cover"; } e.style.filter=fx==="none"?"":fx; });
     if(mxB){ mxB.style.position="absolute"; if(!put){ mxB.style.left=mxB.style.top="0"; mxB.style.width=mxB.style.height="100%"; } }
     // behind one that is fitted inside: itself, filling the screen, out of focus. Drawn small a few times a second
-    const back=!!X&&X.fit==="blur"&&m.tagName!=="CANVAS"; if(back&&!mxBack){ mxBack=el("canvas",{width:64,height:36}); mxBack.style.cssText="position:absolute;inset:-4%;width:108%;height:108%;filter:blur(24px) brightness(.72)"; media.insertBefore(mxBack,media.firstChild); const cx=mxBack.getContext&&mxBack.getContext("2d"), mine=mxBack; let k=0;
+    const back=!!X&&fn==="blur"&&m.tagName!=="CANVAS"; if(back&&!mxBack){ mxBack=el("canvas",{width:64,height:36}); mxBack.style.cssText="position:absolute;inset:-4%;width:108%;height:108%;filter:blur(24px) brightness(.72)"; media.insertBefore(mxBack,media.firstChild); const cx=mxBack.getContext&&mxBack.getContext("2d"), mine=mxBack; let k=0;
         const dr=()=>{ if(mxBack!==mine) return; const v=mediaEl, w=v&&(v.videoWidth||v.naturalWidth), h=v&&(v.videoHeight||v.naturalHeight); if(cx&&w&&h&&(v.tagName==="VIDEO"||k<3)){ if(v.tagName!=="VIDEO") k++; const s=Math.max(64/w,36/h); try{ cx.drawImage(v,(64-w*s)/2,(36-h*s)/2,w*s,h*s); }catch(e){} } setTimeout(dr,v&&v.tagName==="VIDEO"?90:300); }; dr(); }
     else if(!back&&mxBack){ mxBack.remove(); mxBack=null; } if(mxBack) [m,mxB].filter(Boolean).forEach(e=>{ if(!e.style.position) e.style.position="relative"; });
     mxOverlay(X);
@@ -6447,37 +6457,42 @@ function makeElRenderer(){
   /* A PICTURE OR A VIDEO IN THE WORDS' PLACE (source.pic): the whole slide, drawn on a small stage of its own inside the
      graphic, in the area the words would have. P: {layers, one: it is a single picture, which then has all of that
      area, tx, ...} (picOf). It comes and goes with the graphic; from one picture to the next is the slide's transition. */
-  let pic=null, picT=0; const picOnly=()=>picWay(def)==="only"||picFixed(def);
+  let pic=null, picT=0, framed=false; const picOnly=()=>picWay(def)==="only"||picFixed(def);
   function picEnd(){ clearTimeout(picT); picT=0; if(!pic) return; const p=pic; pic=null; clearTimeout(p.rt); p.st.end(); p.mw.remove(); }
   function picFit(b){
-    if(!pic) return; b=b||def&&def.box||{}; const a=wordsArea(b), mine=pboxOf(b); if(!a) return; if(mine) a.t=mine; let ax=a.t.x*a.W, ay=a.t.y*a.H, aw=Math.max(2,a.t.w*a.W), ah=Math.max(2,a.t.h*a.H); const R=picRim(b,a.W,a.H), one=!!(pic.P&&pic.P.one), A0=aw/ah;
-    // under the border: out to where the panel begins, on each side where it comes near it
-    if(R&&one&&!mine){ const far=46*Math.max(.6,Math.min(1.6,R.k)), l=ax>R.l&&ax-R.l<far?ax-R.l:0, t=ay>R.t&&ay-R.t<far?ay-R.t:0, er=a.W-ax-aw, eb=a.H-ay-ah, r=er>R.r&&er-R.r<far?er-R.r:0, u=eb>R.b&&eb-R.b<far?eb-R.b:0; ax-=l; ay-=t; aw+=l+r; ah+=t+u; }
-    { const m=R?R.mask:"none"; if(pic.mk!==m){ pic.mk=m; Object.assign(pic.mw.style,{maskImage:m,webkitMaskImage:m,maskSize:"100% 100%",webkitMaskSize:"100% 100%",maskRepeat:"no-repeat",webkitMaskRepeat:"no-repeat"}); pic.sh.style.backgroundImage=R&&R.shade||"none"; pic.bx.style.borderRadius=R?"0px":""; } pic.sh.style.clipPath=R?"inset("+Math.max(0,ay)+"px "+Math.max(0,a.W-ax-aw)+"px "+Math.max(0,a.H-ay-ah)+"px "+Math.max(0,ax)+"px)":"none"; }
-    pic.area={x:ax/a.W,y:ay/a.H,w:aw/a.W,h:ah/a.H}; if(!mine) pic.auto=pic.area;
+    if(!pic) return; b=b||def&&def.box||{}; const a=wordsArea(b), mine=pboxOf(b); if(!a) return; let ax=a.t.x*a.W, ay=a.t.y*a.H, aw=Math.max(2,a.t.w*a.W), ah=Math.max(2,a.t.h*a.H); const R0=picRim(b,a.W,a.H), R=R0&&!R0.top?R0:null, one=!!(pic.P&&pic.P.one), hole=picHoleOk(b)&&(!!R0||(!b.mediaSrc&&picFills())); let A0=aw/ah, G=null;
+    // from border to border, whatever the padding is (a plate with no border: when the picture fills it). The part a frame lies over isn't counted
+    if(hole){ const c=!!b.accent&&b.style!=="minimal"&&!b.mediaSrc?+b.accentW||0:0, q=R0||{l:b.accentSide!=="right"?c:0,r:b.accentSide==="right"||b.accentSide==="both"?c:0,t:0,b:0}, F=framed?{l:44-a.X,t:44-a.Y,r:a.X+a.W-1876,b:a.Y+a.H-1036}:{l:0,t:0,r:0,b:0}; G=picInOf(def&&def.source);
+      const e=(k)=>Math.max(q[k],F[k])+G[k], l=e("l"), t=e("t"); ax=l; ay=t; aw=Math.max(2,a.W-l-e("r")); ah=Math.max(2,a.H-t-e("b")); }
+    pic.auto={x:ax/a.W,y:ay/a.H,w:aw/a.W,h:ah/a.H}; if(mine){ const m=mine.f&&picFills()?picCover(mine,pic.auto):mine; ax=m.x*a.W; ay=m.y*a.H; aw=Math.max(2,m.w*a.W); ah=Math.max(2,m.h*a.H); A0=aw/ah; }
+    { const m=R?R.mask:"none"; if(pic.mk!==m){ pic.mk=m; Object.assign(pic.mw.style,{maskImage:m,webkitMaskImage:m,maskSize:"100% 100%",webkitMaskSize:"100% 100%",maskRepeat:"no-repeat",webkitMaskRepeat:"no-repeat"}); pic.sh.style.backgroundImage=R&&R.shade||"none"; }
+      pic.bx.style.borderRadius=R||(hole&&!(G.l>0||G.t>0||G.r>0||G.b>0))?"0px":"";
+      { const u=pic.auto, f=(v)=>Math.max(0,v)+"px"; pic.bx.style.clipPath=hole&&mine?"inset("+f(u.y*a.H-ay)+" "+f(ax+aw-(u.x+u.w)*a.W)+" "+f(ay+ah-(u.y+u.h)*a.H)+" "+f(u.x*a.W-ax)+")":"none"; } pic.sh.style.clipPath=R?"inset("+Math.max(0,ay)+"px "+Math.max(0,a.W-ax-aw)+"px "+Math.max(0,a.H-ay-ah)+"px "+Math.max(0,ax)+"px)":"none"; }
+    pic.area={x:ax/a.W,y:ay/a.H,w:aw/a.W,h:ah/a.H};
     const k=Math.min(aw/1920,ah/1080);
     Object.assign(pic.bx.style,{left:ax+"px",top:ay+"px",width:aw+"px",height:ah+"px"});
     Object.assign(pic.sc.style,{transform:"scale("+k+")",left:(aw-1920*k)/2+"px",top:(ah-1080*k)/2+"px"});
-    { let W=aw/k, H=ah/k; const q=R&&one&&!mine&&pic.fit!=="cover"?picShape():0; if(q&&Math.abs(q/A0-1)<.05){ if(W/H>q) H=W/q; else W=H*q; }      // it filled its place: it still does, its edges under the border
+    { let W=aw/k, H=ah/k; const q=R&&one&&!mine&&(pic.ef||"contain")==="contain"?picShape():0; if(q&&Math.abs(q/A0-1)<.05){ if(W/H>q) H=W/q; else W=H*q; }      // it filled its place: it still does, its edges under the border
       pic.at={x:Math.round((1920-W)/2),y:Math.round((1080-H)/2),w:Math.round(W),h:Math.round(H)}; }
     if(pic.P&&pic.P.one) pic.P.layers.forEach(d=>{ const r=pic.st.getRenderer(d.id); if(r) r.applyLayout({layout:pic.at}); }); }
+  const picFills=()=>!!pic&&!!pic.ef&&!/^(contain|center)$/.test(pic.ef);      // it reaches every edge of its space
   // the shape of the picture that is in it, as it is cropped
   function picShape(){ const l=pic.bx.querySelectorAll("video,img"), m=l[l.length-1], w=m&&(m.videoWidth||m.naturalWidth)||0, h=m&&(m.videoHeight||m.naturalHeight)||0; if(!w||!h) return 0; let x=null; try{ x=pic.ow?Object.assign({},pic.P.layers[0].box.mx,JSON.parse(pic.ow)):pic.P.layers[0].box.mx; }catch(e){}
     const c=(v)=>Math.max(0,Math.min(95,+v||0))/100, u=x?1-c(x.l)-c(x.r):1, v=x?1-c(x.t)-c(x.b):1; return x&&(x.rot||x.turn)?0:w*Math.max(.05,u)/(h*Math.max(.05,v)); }
   // the inside of this plate's art, for the size it has now (null: none, or its picture lies on top of the border)
   let rimT=0, rimWas="";
-  function picRim(b,W,H){ const s=b.mediaSrc, S=def&&def.source||{}; if(!s||S.picTop===true||mediaKind!=="image"||!/^(edges|stretch)$/.test(b.mediaFit||"")||(b.mediaZoom||1)!==1||b.mx) return null; const o=rimOf(s); if(!o.m){ if(!pic.wait) { const me=pic; me.wait=true; o.p.then(m=>{ me.wait=false; if(m&&pic===me&&def) picFit(); }); } return null; }
-    W=Math.round(W); H=Math.round(H); let R=null; try{ const now=performance.now(), sz=W+"x"+H; if(rimWas&&rimWas!==sz&&pic.R&&pic.R.src===s&&now-rimT<140){ clearTimeout(pic.rt); pic.rt=setTimeout(()=>{ if(pic&&def){ rimT=0; picFit(); } },150); R=pic.R.o; } else { rimT=now; rimWas=sz; R=rimAt(s,o.m,b,W,H); } }catch(e){ return null; }
-    pic.R={src:s,o:R}; return Object.assign({k:b.mediaFit==="edges"?+b.edgeK||1:H/o.m.h},R); }
+  function picRim(b,W,H){ const s=b.mediaSrc, S=def&&def.source||{}; if(!s||mediaKind!=="image"||!/^(edges|stretch)$/.test(b.mediaFit||"")||(b.mediaZoom||1)!==1||b.mx) return null; const o=rimOf(s); if(!o.m){ if(!pic.wait) { const me=pic; me.wait=true; o.p.then(m=>{ me.wait=false; if(m&&pic===me&&def) picFit(); }); } return null; }
+    W=Math.round(W); H=Math.round(H); let R=null; try{ const now=performance.now(), sz=W+"x"+H; if(rimWas&&rimWas!==sz&&pic.R&&pic.R.src===s&&now-rimT<140){ clearTimeout(pic.rt); pic.rt=setTimeout(()=>{ if(pic&&def){ rimT=0; picFit(); } },150); R=Object.assign({},pic.R.o,rimAt(s,o.m,b,W,H,true)); } else { rimT=now; rimWas=sz; R=rimAt(s,o.m,b,W,H); } }catch(e){ return null; }
+    pic.R={src:s,o:R}; return Object.assign({k:b.mediaFit==="edges"?+b.edgeK||1:H/o.m.h,top:S.picTop===true},R); }
   function picPut(d,P,tx){
     if(!P){ if(pic&&!pic.off){ pic.off=true; const ms=!visible?0:tx&&tx.type==="cut"?0:Math.max(120,Math.min(900,+(tx&&tx.dur)||300)); pic.bx.style.transition="opacity "+ms+"ms ease"; pic.bx.style.opacity=pic.sh.style.opacity="0"; clearTimeout(picT); picT=setTimeout(picEnd,ms+40); } return; }
     clearTimeout(picT); picT=0; const was=!!pic&&!pic.off&&visible, fresh=!pic||pic.off;
     if(!pic){ const mw=el("div",{class:"lt-picm"}), sh=el("div",{class:"lt-pics"}), bx=el("div",{class:"lt-pic"}), sc=el("div",{class:"lt-sub"}); bx.append(sc); mw.append(bx,sh); scrim.after(mw); const st=createStage(sc,{interactive:false}); st.setConfig({elements:[]}); pic={bx,sc,st,mw,sh,P:null,off:false,at:null}; bx.style.opacity="0"; ["load","loadedmetadata"].forEach(n=>bx.addEventListener(n,()=>{ if(pic&&pic.bx===bx&&pic.R) picFit(); },true)); }
     if(fresh){ pic.off=false; const ms=!visible||(tx&&tx.type==="cut")?0:Math.max(120,Math.min(900,+(tx&&tx.dur)||300)); void pic.bx.offsetWidth; pic.bx.style.transition=pic.sh.style.transition=ms?"opacity "+ms+"ms ease":"none"; pic.bx.style.opacity=pic.sh.style.opacity="1"; }
     const S=d.source||{}, own=P.one&&(S.mx||S.mxs)?(S.mxs&&S.mxs[picKeyOf(P.layers[0].box.mediaSrc)])||S.mx||null:null, ow=own?JSON.stringify(own):"";
-    const same=pic.P===P, fit=S.picFit||"", o=pic.fit!==fit||(pic.ow||"")!==ow; pic.fit=fit; pic.ow=ow; pic.P=P; picFit(); if(same&&was&&!o) return;
+    const same=pic.P===P, fit=S.picFit||"", o=pic.fit!==fit||(pic.ow||"")!==ow; pic.fit=fit; pic.ow=ow; pic.P=P; const f0=/^(cover|stretch|blur|smart)$/.test(fit)?fit:"contain", X=P.one?own?Object.assign({},P.layers[0].box.mx,own):P.layers[0].box.mx:null, f=X&&X.fit&&!/^(cover|contain)$/.test(X.fit)?X.fit:f0; pic.ef=P.one?f:""; picFit(); if(same&&was&&!o) return;
     const still={_tx:null,_by:null,_bi:false}, l=P.layers.map(e=>{ let n=e;
-      if(P.one){ const f=fit==="cover"?"cover":"contain", X=own?Object.assign({},e.box.mx,own):e.box.mx; n=Object.assign({},n,{layout:pic.at||n.layout,box:Object.assign({},n.box,{mediaFit:f},X&&(!X.fit||X.fit==="cover"||X.fit==="contain")?{mx:Object.assign({},X,{fit:f})}:null)}); }
+      if(P.one) n=Object.assign({},n,{layout:pic.at||n.layout,box:Object.assign({},n.box,{mediaFit:/^(contain|blur)$/.test(f0)?"contain":"cover"},X||!/^(cover|contain)$/.test(f)?{mx:Object.assign({},X,{fit:f})}:null)});
       return was?n:Object.assign({},n,still,{anim:Object.assign({},n.anim,{in:"none",durIn:0,delay:0,tin:null,by:""})}); });
     pic.st.setShow({src:"shows",own:true,layers:l,timers:P.timers,ln:P.ln,tx:was?P.tx:null,at:P.at,step:P.step}); }
   function placeContent(b){
@@ -7345,9 +7360,13 @@ function makeElRenderer(){
     // (as laid out now: docked, or wearing a frame's look). null for a layer with no words
     // to box (a picture, a QR code, a ticker that scrolls).
     // (for a template of pictures: where the picture goes)
-    wordsBox(){ if(!def||TBOX_SKIP.indexOf(def.type)>=0||marqOn) return null; const a=wordsArea(); if(a&&picOnly()){ const m=pboxOf(def.box); a.pic=true; a.own=!!m; a.t=m||pic&&!pic.off&&pic.area||a.t; } return a; },
+    wordsBox(){ if(!def||TBOX_SKIP.indexOf(def.type)>=0||marqOn) return null; const a=wordsArea(); if(a&&picOnly()){ const m=pboxOf(def.box); a.pic=true; a.own=!!m; a.t=pic&&!pic.off&&pic.area||m||a.t; if(picFills()&&!pic.off&&pic.auto){ a.fill=true; a.auto=pic.auto; } } return a; },
+    // the padding while the plate is being resized
+    livePad(p){ if(!def||!def.box) return; placeContent(Object.assign({},def.box,p)); if(fitLast&&!picOnly()) fitText(def); },
+    // a frame is up around the picture
+    framed(v){ if(framed===!!v) return; framed=!!v; if(pic&&def) picFit(); },
     // that place when nothing was moved, in parts of the graphic
-    picAuto(){ const a=wordsArea(); return pic&&pic.auto&&!pboxOf(def.box)?pic.auto:a&&a.t; },
+    picAuto(){ const a=wordsArea(); return pic&&pic.auto?pic.auto:a&&a.t; },
     picUp(){ return !!pic&&!pic.off; },
     // a line that moves on its own (TEXT_PARTS), as it is on screen now; null when the layer
     // has no such line, it is a ticker, or the line is empty
@@ -7374,7 +7393,7 @@ function makeElRenderer(){
 
 function createStage(scaler,opts){
   opts=opts||{}; const interactive=!!opts.interactive;
-  const renderers=new Map(); let cfg=null; let selectedId=null;
+  const renderers=new Map(); let cfg=null; let selectedId=null, frames=[];
   let live=null;   // {ref,body,translation,rawText} or null
   let ruleState={};// {elementId:bool} from evalRules() — automation overrides
   // ProPresenter group / slide label of the live slide. Rules can match on these, so a
@@ -7703,7 +7722,7 @@ function createStage(scaler,opts){
     if(!cfg) return;
     setCurTheme(cfg.theme);   // this stage's brand tokens, for the whole synchronous pass
     setCurVars(dataVars);     // and its live-data variables
-    const els=allEls().filter(Boolean);
+    const els=allEls().filter(Boolean); frames=els.filter(frameUp);
     const state=new Map();
     els.forEach(d=>state.set(d.id,{active:resolveActive(d,new Set())}));
     exShown.clear();
@@ -7769,7 +7788,7 @@ function createStage(scaler,opts){
       if(!r){ r=makeElRenderer(); renderers.set(d.id,r); scaler.appendChild(r.root); r.onTx(b=>{ if(fxAsk) fxAsk.push(b); }); r.onGate(()=>gate);
         if(SH_BG.test(d.id)) bgIn[/^sh:a:/.test(d.id)?"a":"s"]=r;
         if(act) wireInteract(r); }
-      r.update(d); r.setInteractive(act); r.setSelected(act&&d.id===selectedId); if(act) r.root.classList.toggle("also",also.has(d.id));
+      r.framed(frames.some(e=>e.id!==d.id)); r.update(d); r.setInteractive(act); r.setSelected(act&&d.id===selectedId); if(act) r.root.classList.toggle("also",also.has(d.id));
     }); if(interactive) edDraw();
     for(const [id,r] of renderers){ if(!ids.has(id)){
       renderers.delete(id); pressers.delete(r); partPressers.delete(r); tbPressers.delete(r);
@@ -8061,7 +8080,7 @@ function createStage(scaler,opts){
   function segHit(l,q,r,shut){ for(let i=0;i<(shut?l.length:l.length-1);i++) if(segDist(l[i],l[(i+1)%l.length],q)<=r) return true; return false; }
   // What a drag moves: a lower third wearing a frame's look moves THAT look (its slot in the
   // frame), unless the console says to edit its own; anything else moves its own layout.
-  let dragLay=null; const sideNow=(d)=>(withAttach(d).box||{}).side||"";
+  let dragLay=null, rzP=null; const sideNow=(d)=>(withAttach(d).box||{}).side||"";
   function dragLayout(d){
     const a=attachNow.get(d.id);
     if(a&&a.look&&!(opts.editWorn&&!opts.editWorn(d.id))){
@@ -8137,7 +8156,7 @@ function createStage(scaler,opts){
       id=d.id; select(id); onSelect&&onSelect(id);
       // the right button (or Ctrl+click on a Mac) selects for the menu; it never drags
       if(e.button===2||e.ctrlKey){ mode=null; e.stopPropagation(); return; }
-      mode=h?("rz-"+h):"mv"; sx=e.clientX; sy=e.clientY; dragLay=dragLayout(d); orig=clone(dragLay); moved=false;
+      mode=h?("rz-"+h):"mv"; sx=e.clientX; sy=e.clientY; dragLay=dragLayout(d); orig=clone(dragLay); moved=false; rzP=null;
       e.preventDefault(); e.stopPropagation();
       // the rest of the drag comes to this layer even when the press landed on another box
       try{ r.root.setPointerCapture&&r.root.setPointerCapture(e.pointerId); }catch(err){}
@@ -8199,7 +8218,7 @@ function createStage(scaler,opts){
         if(G.pic){ let x=o.x, y=o.y, w=o.w, h=o.h;
           if(c==="mv"){ if(e.shiftKey){ if(Math.abs(dx*G.W)>=Math.abs(dy*G.H)) dy=0; else dx=0; } x+=dx; y+=dy; if(snap){ if(dx){ const s=nearestSnap([x,x+w/2,x+w],[0,.5,1],thx); x+=s; } if(dy){ const s=nearestSnap([y,y+h/2,y+h],[0,.5,1],thy); y+=s; } } }
           else { const W=c.includes("w"), E=c.includes("e"), N=c.includes("n"), S=c.includes("s"); let nw=W?o.w-dx:E?o.w+dx:o.w, nh=N?o.h-dy:S?o.h+dy:o.h; if((W||E)&&(N||S)&&!e.shiftKey){ const q=Math.max(.05,Math.abs(nw/o.w-1)*G.W*o.w>=Math.abs(nh/o.h-1)*G.H*o.h?nw/o.w:nh/o.h); nw=o.w*q; nh=o.h*q; } w=Math.max(.05,nw); h=Math.max(.05,nh); if(W) x=o.x+o.w-w; if(N) y=o.y+o.h-h; }
-          t=pboxOf({pbox:{x,y,w,h}}); if(!t) return; vx=near([t.x,t.x+t.w/2,t.x+t.w],[0,.5,1],G.W); hy=near([t.y,t.y+t.h/2,t.y+t.h],[0,.5,1],G.H); tbcur=t; r.liveTextBox(t); showGuides(vx.map(v=>G.X+v*G.W),hy.map(v=>G.Y+v*G.H),{x:G.X,y:G.Y,w:G.W,h:G.H},"Picture   "+Math.round(t.w*G.W)+" \u00d7 "+Math.round(t.h*G.H)); drawTb(t); return; }
+          t=pboxOf({pbox:G.fill&&G.auto?picCover({x,y,w,h},G.auto,c.length===2&&c!=="mv"&&!e.shiftKey):{x,y,w,h}}); if(!t) return; vx=near([t.x,t.x+t.w/2,t.x+t.w],[0,.5,1],G.W); hy=near([t.y,t.y+t.h/2,t.y+t.h],[0,.5,1],G.H); tbcur=t; r.liveTextBox(t); showGuides(vx.map(v=>G.X+v*G.W),hy.map(v=>G.Y+v*G.H),{x:G.X,y:G.Y,w:G.W,h:G.H},"Picture   "+Math.round(t.w*G.W)+" \u00d7 "+Math.round(t.h*G.H)); drawTb(t); return; }
         if(c==="mv"){
           if(e.shiftKey){ if(Math.abs(dx*G.W)>=Math.abs(dy*G.H)) dy=0; else dx=0; }
           t={x:clampN(o.x+dx,0,1-o.w),y:clampN(o.y+dy,0,1-o.h),w:o.w,h:o.h};
@@ -8288,7 +8307,8 @@ function createStage(scaler,opts){
         w=Math.max(80,w); h=Math.max(50,h);
         { const wb=withAttach(d).box||{}, sd=wb.side||"", W=c.includes("w"), N=c.includes("n");
           if(sd==="t"){ if(N) h=orig.h; y=0; } else if(sd==="l"){ if(W) w=orig.w; x=0; } else if(sd==="r"){ if(c.includes("e")) w=orig.w; x=STAGE_W-w; }
-          else if(sd==="free"&&c.length===2&&!e.shiftKey&&(picWay(d)==="only"||picFixed(d))){ const ix=2*(+wb.padX||0), iy=2*(+wb.padY||0), a=(orig.w-ix)/Math.max(1,orig.h-iy); if(a>.05){ if(Math.abs(w-orig.w)>=Math.abs(h-orig.h)*a) h=(w-ix)/a+iy; else w=(h-iy)*a+ix; if(w>STAGE_W){ w=STAGE_W; h=(w-ix)/a+iy; } if(h>STAGE_H){ h=STAGE_H; w=(h-iy)*a+ix; } if(w>=80&&h>=50){ if(W) x=orig.x+orig.w-w; if(N) y=orig.y+orig.h-h; } } } }
+          // Shift: a corner keeps the shape it had. A template that shows all of the picture keeps to that shape without it, and Shift lets go
+          else if(c.length===2&&((picWay(d)==="only"||picFixed(d))&&!picFitOf(d.source)&&sd==="free")!==!!e.shiftKey){ const own=picWay(d)==="only"||picFixed(d), ix=own?2*(+wb.padX||0):0, iy=own?2*(+wb.padY||0):0, a=(orig.w-ix)/Math.max(1,orig.h-iy); if(a>.05){ if(Math.abs(w-orig.w)>=Math.abs(h-orig.h)*a) h=(w-ix)/a+iy; else w=(h-iy)*a+ix; if(w>STAGE_W){ w=STAGE_W; h=(w-ix)/a+iy; } if(h>STAGE_H){ h=STAGE_H; w=(h-iy)*a+ix; } if(w>=80&&h>=50){ if(W) x=orig.x+orig.w-w; if(N) y=orig.y+orig.h-h; } } } }
         // Clamp to the stage like the move branch already does. Without this a resize
         // could push an element off the 1920x1080 frame into a position the inspector
         // sliders (which are bounded to the stage) could not represent or recover.
@@ -8297,8 +8317,8 @@ function createStage(scaler,opts){
         L.x=Math.round(x); L.y=Math.round(y); L.w=Math.round(w); L.h=Math.round(h);
         const ex=[], ey=[]; if(c.includes("w"))ex.push(L.x); if(c.includes("e"))ex.push(L.x+L.w);
         if(c.includes("n"))ey.push(L.y); if(c.includes("s"))ey.push(L.y+L.h);
-        showGuides(snap?hits(ex,T.xs):[],snap?hits(ey,T.ys):[],L,L.w+" \u00d7 "+L.h); }
-      r.applyLayout({layout:L});
+        showGuides(snap?hits(ex,T.xs):[],snap?hits(ey,T.ys):[],L,L.w+" \u00d7 "+L.h); rzP=padFor(withAttach(d).box,L.w/orig.w,L.h/orig.h); }
+      r.applyLayout({layout:L}); if(rzP&&mode!=="mv") r.livePad(rzP);
     });
     function end(e){ hideGuides(); if(!mode)return;
       if(mode==="tb"){ mode=null; const t=tbcur; tbcur=null;
@@ -8308,7 +8328,7 @@ function createStage(scaler,opts){
       if(mode==="pt"){ mode=null; const k=pk; pk=null;
         if(moved&&pcur&&opts.onPartMove) opts.onPartMove(id,k,pcur.x,pcur.y);
         drawPart(); return; }
-      mode=null; dragLay=null; onChange&&onChange(); }
+      const rz=mode!=="mv"&&moved&&rzP; mode=null; dragLay=null; rzP=null; if(rz&&opts.onPad) opts.onPad(id,rz); onChange&&onChange(); }
     r.root.addEventListener("pointerup",end);
     r.root.addEventListener("pointercancel",end);
     // right-click: the console's menu for this layer
@@ -8404,7 +8424,7 @@ function createStage(scaler,opts){
     return {l,t,r:l+g.t.w*g.W*k,b:t+g.t.h*g.H*k};
   }
   // over a picture that is picked, the wheel (two fingers on a Mac's pad) makes it larger or smaller, from where the pointer is
-  let whT=0; if(interactive) scaler.addEventListener("wheel",(e)=>{ const r=selTb&&renderers.get(selTb), g=r&&r.isVisible()&&r.wordsBox&&r.wordsBox(), p=g&&g.pic&&pressPoint(e); if(!p||e.shiftKey||p.x<g.X||p.x>g.X+g.W||p.y<g.Y||p.y>g.Y+g.H) return; e.preventDefault(); const o=r._wh||g.t, q=Math.max(.05/Math.min(o.w,o.h),Math.min(12/Math.max(o.w,o.h),Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.004))), px=(p.x-g.X)/g.W, py=(p.y-g.Y)/g.H, t=pboxOf({pbox:{x:px-(px-o.x)*q,y:py-(py-o.y)*q,w:o.w*q,h:o.h*q}}); if(!t) return; r._wh=t; r.liveTextBox(t); drawTb(t); const id=selTb; clearTimeout(whT); whT=setTimeout(()=>{ r._wh=null; if(opts.onTextBox) opts.onTextBox(id,t); },260); },{passive:false});
+  let whT=0; if(interactive) scaler.addEventListener("wheel",(e)=>{ const r=selTb&&renderers.get(selTb), g=r&&r.isVisible()&&r.wordsBox&&r.wordsBox(), p=g&&g.pic&&pressPoint(e); if(!p||e.shiftKey||p.x<g.X||p.x>g.X+g.W||p.y<g.Y||p.y>g.Y+g.H) return; e.preventDefault(); const o=r._wh||g.t, q=Math.max(.05/Math.min(o.w,o.h),Math.min(12/Math.max(o.w,o.h),Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.004))), px=(p.x-g.X)/g.W, py=(p.y-g.Y)/g.H, t0={x:px-(px-o.x)*q,y:py-(py-o.y)*q,w:o.w*q,h:o.h*q}, t=pboxOf({pbox:g.fill&&g.auto?picCover(t0,g.auto,true):t0}); if(!t) return; r._wh=t; r.liveTextBox(t); drawTb(t); const id=selTb; clearTimeout(whT); whT=setTimeout(()=>{ r._wh=null; if(opts.onTextBox) opts.onTextBox(id,t); },260); },{passive:false});
   // what a press there does: "mv" inside, an edge or corner ("n", "se"...) on its border
   function tbHit(r,e){
     const R=tbRect(r); if(!R) return null;
@@ -9130,7 +9150,7 @@ function mxEdgeColor(n){ const w=n&&(n.videoWidth||n.naturalWidth||n.width), h=n
 // ready-made ones; a person's own are kept with the library's (shows.fxs)
 const MX_LOOKS=[["Behind words",{bri:55,blur:6}],["Dim",{bri:45}],["Black and white",{gray:100,con:112}],["Warm",{cR:112,cB:84,sat:108}],["Cool",{cR:86,cB:114}],["Faded",{con:78,bri:112,sat:70}],["Vivid",{sat:150,con:112}],["Old film",{sepia:70,grain:55,vig:60,con:110}],["Dream",{glow:70,blur:2,bri:108}],["Two-tone gold",{two:100}],["Spotlight",{vig:100,con:108}],["Night",{bri:60,sat:60,cR:72,cB:122}],["Slow zoom",{kb:50}]];
 const MX_ENDS=[["hold","Hold the last frame"],["black","Fade to black"],["fadeout","Fade out"],["clear","Clear it"],["next","Go to what comes next"],["first","Start the presentation again"]];
-const MX_FITS=[["cover","Fill the screen"],["contain","Fit inside"],["blur","Fit inside, blurred behind"],["stretch","Stretch"],["center","Its own size"]];
+const MX_FITS=[["cover","Fill the screen"],["smart","Smart fill"],["contain","Fit inside"],["blur","Fit inside, blurred behind"],["stretch","Stretch"],["center","Its own size"]];
 function normMx(x){ if(!x||typeof x!=="object") return null; const o={};
   const num=(k,d,a,b,p)=>{ if(!(k in x)) return; const v=+x[k]; if(!isFinite(v)) return; const m=p||100, r=Math.round(Math.max(a,Math.min(b,v))*m)/m; if(r!==d) o[k]=r; };
   const one=(k,l)=>{ if(l.indexOf(x[k])>=0) o[k]=x[k]; };
@@ -9142,6 +9162,29 @@ function normMx(x){ if(!x||typeof x!=="object") return null; const o={};
   if(Array.isArray(x.marks)){ const l=x.marks.filter(m=>m&&typeof m==="object"&&isFinite(+m.t)).slice(0,200).map(m=>({id:shStr(m.id,40)||shId("k"),t:Math.round(Math.max(0,Math.min(86400,+m.t))*100)/100,name:shStr(m.name,80),color:shHex(m.color,"#F5B73C"),acts:(Array.isArray(m.acts)?m.acts:[]).map(normStep).filter(Boolean).slice(0,20)})).sort((a,b)=>a.t-b.t); if(l.length) o.marks=l; }
   if(x.tx&&TX_BY.has(x.tx.type)) o.tx=normTx(x.tx); if(x.lib) o.lib=1;
   return Object.keys(o).length?o:null; }
+/* HOW A PICTURE MEETS THE SPACE IT HAS (a template's source.picFit, a layer's own fit). smart: it fills the space, unless that would cut
+   off more than a quarter of it; then all of it shows, over a blurred copy of itself. Only "" (Whole) leaves part of the space open. */
+const mxSmart=(a,b)=>Math.min(a/b,b/a)>=.745?"cover":"blur";
+const mxFitNow=(X,nw,nh,W,H)=>{ if(!X||X.fit!=="smart") return X&&X.fit; const p=(k)=>(X[k]||0)/100, w=nw*Math.max(.02,1-p("l")-p("r")), h=nh*Math.max(.02,1-p("t")-p("b")), t=X.rot===90||X.rot===270; return mxSmart(t?h/w:w/h,W/H); };
+const PIC_FITS=[["smart","Smart","Fills every edge. If that would cut off more than a quarter of the picture, all of it shows, over a blurred copy of itself",'<rect x="3" y="4" width="22" height="13" rx="1.5" class="f"/><path d="M14 6.5l1.2 2.8 2.8 1.2-2.8 1.2L14 14.5l-1.2-2.8-2.8-1.2 2.8-1.2z" class="k"/>'],
+  ["cover","Fill","Fills every edge. What doesn\u2019t fit is cut off",'<rect x="3" y="4" width="22" height="13" rx="1.500" class="f"/><path d="M1 1.500h26M1 19.500h26" class="d"/>'],
+  ["stretch","Stretch","Pulled to the shape of the plate: every edge is full and nothing is cut off",'<rect x="3" y="4" width="22" height="13" rx="1.500" class="f"/><path d="M8 10.500h12M8 10.500l2.500-2.500M8 10.500l2.500 2.500M20 10.500l-2.500-2.500M20 10.500l-2.500 2.500" class="s"/>'],
+  ["blur","Blur","All of the picture, with a blurred copy of it out to every edge",'<rect x="3" y="4" width="22" height="13" rx="1.500" class="g"/><rect x="8.500" y="4" width="11" height="13" class="f"/>'],
+  ["","Whole","All of the picture and nothing beside it: the plate shows where it doesn\u2019t reach",'<rect x="3" y="4" width="22" height="13" rx="1.500" class="o"/><rect x="8.500" y="4" width="11" height="13" class="f"/>']];
+const picFitOf=(s)=>s?s.mx&&/^(stretch|blur|smart|center)$/.test(s.mx.fit||"")?s.mx.fit:/^(cover|stretch|blur|smart)$/.test(s.picFit||"")?s.picFit:"":"";
+function picFitSet(s,v){ if(s.mx&&s.mx.fit){ const m=Object.assign({},s.mx); delete m.fit; if(Object.keys(m).length) s.mx=m; else delete s.mx; } if(v) s.picFit=v; else delete s.picFit; }
+// the same for a layer that is a picture or a video itself
+const layFitOf=(b)=>{ const f=b.mx&&/^(tile|edges)$/.test(b.mediaFit||"")?"":b.mx&&b.mx.fit||"", m=f||b.mediaFit||"cover"; return m==="contain"?"":m; };
+function layFitSet(b,v){ if(b.mx&&b.mx.fit){ const m=Object.assign({},b.mx); delete m.fit; if(Object.keys(m).length) b.mx=m; else delete b.mx; } b.mediaFit=v==="cover"||v==="stretch"?v:v==="smart"?"cover":"contain"; if(v==="smart"||v==="blur") b.mx=Object.assign({},b.mx,{fit:v}); }
+/* THE SPACE AT ITS EDGES. The padding is for words. A picture goes past it, out to the plate's own border (or the plate's edge, when it has
+   none and the picture fills it), less what source.picIn asks for on each side. */
+const picInOf=(s)=>{ const t=s&&s.picIn, n=(k)=>{ const v=t&&typeof t==="object"?+t[k]:0; return isFinite(v)?Math.max(-60,Math.min(600,Math.round(v))):0; }; return {l:n("l"),t:n("t"),r:n("r"),b:n("b")}; };
+const picHoleOk=(b)=>!!b&&(!b.mediaSrc||(/^(edges|stretch)$/.test(b.mediaFit||"")&&(b.mediaZoom||1)===1&&!b.mx&&!isVideoSrc(b.mediaSrc,b.mediaType)));
+const frameUp=(e)=>wholePic(e)&&e.visible!==false&&clearWay(e)==="f1"&&(cleanAttach(e.attach).length>0||/frame|border/i.test(e.name||""));
+// a plate that is made larger or smaller keeps its look: the padding goes with it (a border that keeps its own size keeps its padding too)
+const padFor=(b,fx,fy)=>{ if(!b||tboxOf(b)||b.mediaFit==="edges"&&b.mediaSrc||!(fx>0&&fy>0)||(fx===1&&fy===1)) return null; const q=(v,f)=>Math.round((+v||0)*f*100)/100, o={padX:q(b.padX,fx),padY:q(b.padY,fy)}; if(b.textX) o.textX=q(b.textX,fx); if(b.textY) o.textY=q(b.textY,fy); return o; };
+// a picture that fills its space leaves no strip of it open: its box t (parts of the graphic) is made to cover A. keep: its shape stays
+const picCover=(t,A,keep)=>{ let {x,y,w,h}=t; const q=Math.max(1,A.w/w,A.h/h), W=keep?w*q:Math.max(w,A.w), H=keep?h*q:Math.max(h,A.h); x-=(W-w)/2; y-=(H-h)/2; return {x:Math.min(A.x,Math.max(A.x+A.w-W,x)),y:Math.min(A.y,Math.max(A.y+A.h-H,y)),w:W,h:H,f:1}; };
 const medKey=(m)=>String(m&&m.src||"").replace(/^https?:\/\/[^/]+(?=\/bin\/)/,"").replace(/^\/bin\//,"").slice(0,300);
 function normMed(x){ const o=normMx(x)||{}; delete o.lib; o.id=shStr(x&&x.id,300); return o.id&&Object.keys(o).length>1?o:null; }
 // a look somebody kept: the effects only, by name
@@ -9174,7 +9217,7 @@ function mxAt(X,d,c,loop){ X=X||{}; const a=Math.min(X.in||0,Math.max(0,d-.1)), 
   const laps=!loop?1:X.lp==="n"&&X.n>1?X.n:Infinity, all=loop&&X.lp==="secs"&&X.secs>0?X.secs*(X.rate||1):laps===Infinity?Infinity:(laps-1)*step+s, over=c>=all-.04, at=over?Math.max(0,all-.04):c;
   const n=Math.min(laps-1,Math.floor(at/step)), l=at-n*step; return {t:a+Math.min(l,s-.02),n,over,a,s,step,all,was:n>0&&l<soft?{t:b-soft+l,k:l/soft}:null}; }
 // where it sits: nw nh the file's size, W H the layer's
-function mxPlace(X,nw,nh,W,H){ const p=(k)=>(X[k]||0)/100, cw=nw*(1-p("l")-p("r")), ch=nh*(1-p("t")-p("b")), turn=X.rot===90||X.rot===270, rw=turn?ch:cw, rh=turn?cw:ch, fit=X.fit||"cover"; let sx=1, sy=1;
+function mxPlace(X,nw,nh,W,H){ const p=(k)=>(X[k]||0)/100, cw=nw*(1-p("l")-p("r")), ch=nh*(1-p("t")-p("b")), turn=X.rot===90||X.rot===270, rw=turn?ch:cw, rh=turn?cw:ch, fit=mxFitNow(X,nw,nh,W,H)||"cover"; let sx=1, sy=1;
   if(fit==="stretch"){ sx=W/rw; sy=H/rh; } else if(fit!=="center") sx=sy=fit==="cover"?Math.max(W/rw,H/rh):Math.min(W/rw,H/rh);
   let z=(X.zoom||100)/100; if(X.blur&&fit!=="contain"&&fit!=="blur"&&fit!=="center") z*=1+4*X.blur/Math.min(W,H); sx*=z; sy*=z;      // (a blurred edge would let the black in)
   const dw=rw*sx, dh=rh*sy, x=(W-dw)*(X.x==null?.5:X.x/100), y=(H-dh)*(X.y==null?.5:X.y/100), w=nw*(turn?sy:sx), h=nh*(turn?sx:sy), ox=(p("l")+(1-p("l")-p("r"))/2)*w, oy=(p("t")+(1-p("t")-p("b"))/2)*h, n=(v)=>Math.round(v*100)/100+"px";
@@ -9762,16 +9805,17 @@ function normGearCmd(c,kind){ if(!c||typeof c!=="object") return null; const one
              church's CCLI licence number), where (at: t or b, then l, c or r), size, color, op, and low: over the
              lower thirds too, at the top
      use     off: what is sung isn't noted (shows.uses)
+     pic     fit: how a new template meets a picture of another shape (PIC_FITS; whole: "")
      imp     words brought in: per (lines a slide, 0: as they come), blank (how many empty lines start a slide), caps
              ("", line, up), end (no commas and periods at the end of a line), theme
    One this version doesn't know is kept whole. */
-const OPT_DEF={groups:{id:"groups",list:[]},labels:{id:"labels",list:[]},cr:{id:"cr",when:"",name:true,lines:true,lic:"",at:"bc",size:24,color:"#FFFFFF",op:80,low:false},imp:{id:"imp",per:0,blank:1,caps:"",end:false,theme:""},use:{id:"use",off:false}};
+const OPT_DEF={groups:{id:"groups",list:[]},labels:{id:"labels",list:[]},cr:{id:"cr",when:"",name:true,lines:true,lic:"",at:"bc",size:24,color:"#FFFFFF",op:80,low:false},imp:{id:"imp",per:0,blank:1,caps:"",end:false,theme:""},use:{id:"use",off:false},pic:{id:"pic",fit:"smart"}};
 function normOpt(x){ if(!x||typeof x!=="object") return null; const id=typeof x.id==="string"&&/^[a-z]{1,20}$/.test(x.id)?x.id:""; if(!id) return null; const D=Object.prototype.hasOwnProperty.call(OPT_DEF,id)?OPT_DEF[id]:null;
   if(!D){ const t=JSON.stringify(x); return t.length<60000?JSON.parse(t):null; }
   const one=(k,l)=>l.indexOf(x[k])>=0?x[k]:D[k], num=(k,a,b)=>{ const v=x[k]===""||x[k]==null?NaN:+x[k]; return isFinite(v)?Math.max(a,Math.min(b,Math.round(v))):D[k]; }, yes=(k)=>typeof x[k]==="boolean"?x[k]:D[k];
   if(D.list){ const seen=new Set(); return {id,list:(Array.isArray(x.list)?x.list:[]).slice(0,200).map(g=>{ const n=shStr(g&&g.n,80).trim(), k=n.toLowerCase(); if(!n||seen.has(k)) return null; seen.add(k); return {n,c:shHex(g.c,id==="groups"?"#6E7B8B":""),...(id==="groups"&&/^[A-Z0-9]$/.test(g.k||"")?{k:g.k}:{})}; }).filter(Boolean)}; }
   if(id==="cr") return {id,when:one("when",["","first","last","both","all"]),name:yes("name"),lines:yes("lines"),lic:shStr(x.lic,40).trim(),at:one("at",["tl","tc","tr","bl","bc","br"]),size:num("size",12,60),color:shHex(x.color,D.color),op:num("op",10,100),low:yes("low")};
-  if(id==="use") return {id,off:yes("off")};
+  if(id==="use") return {id,off:yes("off")}; if(id==="pic") return {id,fit:one("fit",["smart","cover","stretch","blur","whole"])};
   return {id,per:num("per",0,12),blank:num("blank",1,2),caps:one("caps",["","line","up"]),end:yes("end"),theme:shStr(x.theme,40)}; }
 /* What was sung (shows.uses), for the report a church sends to CCLI: once a day for each song, by the day and the
    song, so that two computers that both saw it say the same thing. Kept for two years. */
@@ -11631,8 +11675,11 @@ const TIP_RAW={
   "Gradient angle":"Which way the blend of colors runs.",
   "Opacity":"How solid the panel is: 1 is solid, 0 is invisible.",
   "Corner radius":"How rounded the panel's corners are.",
-  "Pad X":"Space between the words and the panel's left and right edges.",
-  "Pad Y":"Space between the words and the panel's top and bottom edges.",
+  "Left":"Empty space on the left. 0 goes all the way to the edge, or to the border when the plate has one.",
+  "Right":"Empty space on the right. 0 goes all the way to the edge, or to the border when the plate has one.",
+  "Top":"Empty space at the top. 0 goes all the way to the edge, or to the border when the plate has one.",
+  "Bottom":"Empty space at the bottom. 0 goes all the way to the edge, or to the border when the plate has one.",
+  "All sides":"Empty space kept on every side. 0 goes all the way to the edge, or to the border when the plate has one.",
   "Move text ↔":"Moves the words left or right inside the panel. The panel stays where it is.",
   "Move text ↕":"Moves the words up or down inside the panel. The panel stays where it is.",
   "Center text":"Puts the words back in the middle of the panel.",
@@ -12269,7 +12316,7 @@ if(!isOutput){
     onPart:(ps)=>paintPartSel(ps,true),
     // the graphic's text box dragged or resized on Preview: onto the look it wears
     onTextBox:(id,t)=>{ const d=preview.elements.find(e=>e&&e.id===id); if(d) setTextBox(d,t); },
-    onTextBoxSel:(id)=>paintTbSel(id),
+    onTextBoxSel:(id)=>{ paintTbSel(id); picBarSoon(); }, onPad:(id,q)=>{ const d=preview.elements.find(e=>e&&e.id===id), B=d&&boxOfEl(d); if(B){ Object.assign(B,q); applyPreview(); } },
     onAttach:()=>inspWornCheck(),
     // on a slide or a prop: several at once, guides, a grid (see the slide editor's hands)
     many:()=>!!shLayerEdit, view:()=>edView, onMany:()=>edPicks(), onGuide:(ax,i,v,end)=>edGuide(ax,i,v,end), onPen:(o)=>edPen(o)});
@@ -12361,7 +12408,7 @@ if(!isOutput){
     if(remote) compKeepLocal(); else lsSet(LS_PREVIEW,preview);
     histNote(); if(typeof updateTakeState==="function")updateTakeState();
     if(comp){ if(remote) comp.viewChanged(); else comp.ownChanged(); } }
-  function applyPreview(){ applyBg(pvMon,preview.out.bg); $("pvSafe").style.display=preview.out.safe?"block":"none";
+  function applyPreview(){ picBarSoon(); applyBg(pvMon,preview.out.bg); $("pvSafe").style.display=preview.out.safe?"block":"none";
     pvStage.setConfig(preview); savePreview(); if(typeof updateTakeState==="function")updateTakeState();
     // adding/removing a PP-timer clock decides whether the poller fetches timers
     if(typeof refreshWantTimers==="function")refreshWantTimers();
@@ -13959,10 +14006,10 @@ if(!isOutput){
   const plateFrom=()=>{ const live=(d)=>d&&/^(scripture|name|text)$/.test(d.type)&&d.source&&d.source.kind==="live"&&!isPicLt(d), l=preview.elements.filter(Boolean); return l.find(d=>d.id===selectedId&&live(d))||l.find(d=>live(d)&&d.type==="scripture")||l.find(live)||null; };
   /* o.was: a picture layer whose place, ProPresenter group and order it takes; o.quiet: the caller goes on with it */
   async function addPicLayer(pt,o){ o=o||{}; const was=o.was||null, from=plateFrom(), w=plateMade(from?pvStage.wears(from):null), low=w?w.layout.y+w.layout.h:0, own=isPicLt(was), big=!was||wholePic(was)||low>1040, k=was&&!own?await picRatio(was.box.mediaSrc,isVideoSrc(was.box.mediaSrc,was.box.mediaType)?"video":"image"):own&&was.source.picSrc?await picRatio(was.source.picSrc,was.source.picType):await picLiveRatio();
-    const d=createElement("text"); d.name="Picture template"; d.source=own?clone(was.source):{kind:"live",pic:"only",any:true}; d.content={text:""}; const {b,ins}=await picPlate(w); d.box=b; let L;
+    const d=createElement("text"); d.name="Picture template"; d.source=own?clone(was.source):picSrcNew(); d.content={text:""}; const {b,ins}=await picPlate(w); d.box=b; let L;
     if(big){ const foot=w?Math.min(1080,w.layout.y+w.layout.h):1040, H=500, a=k||16/9; picFoot(ins,foot,from); const room=Math.pow(H-ins.t-ins.b,2)*16/9, iw=Math.min(1500,Math.sqrt(room*a)), W=Math.round(iw)+ins.l+ins.r, h=Math.round(iw/a)+ins.t+ins.b;
       L={x:Math.round(pt?Math.max(0,Math.min(1920-W,pt.x-W/2)):(1920-W)/2),y:Math.round(pt?Math.max(0,Math.min(1080-h,pt.y-h/2)):foot-h),w:W,h}; }
-    else { const q=was.layout; let h=q.h, y=q.y; if(k&&(own?was.source.picFit!=="cover":(was.box.mediaFit||"cover")==="contain")&&q.w/k<h){ h=q.w/k; y+=q.h-h; } L={x:Math.round(q.x-ins.l),y:Math.round(y-ins.t),w:Math.round(q.w+ins.l+ins.r),h:Math.round(h+ins.t+ins.b)}; }
+    else { const q=was.layout; let h=q.h, y=q.y; if(k&&(own?!picFitOf(was.source):(was.box.mediaFit||"cover")==="contain")&&q.w/k<h){ h=q.w/k; y+=q.h-h; } L={x:Math.round(q.x-ins.l),y:Math.round(y-ins.t),w:Math.round(q.w+ins.l+ins.r),h:Math.round(h+ins.t+ins.b)}; }
     picPads(b,ins); d.layout=L; if(from){ d.anim=Object.assign(clone(from.anim||d.anim),{by:""}); d.layer=from.layer||0; }
     if(was){ d.ppMatch=was.ppMatch||""; d.visible=was.visible; if(was.clr) d.clr=was.clr; }
     const E=preview.elements, i=was?E.indexOf(was):from?E.indexOf(from):-1; if(was&&i>=0){ E.splice(i,1,d); picSwapIds(was.id,d.id); const f=big&&from?E.indexOf(from):-1; if(f>=0&&f<i){ E.splice(i,1); E.splice(f+1,0,d); } }      // (at the foot, the frame's own border is in front of it, as it is of the scriptures)
@@ -13971,7 +14018,7 @@ if(!isOutput){
     takeNote("Drag its corners on Preview for the size, then Take. A slide that is a picture or a video goes inside it, from Shows or ProPresenter"); return d; }
   // the same, right where it is and as large as it is, with no plate round it
   function picStay(was){ const d=createElement("text"), b=was.box||{}, nm=graphicName(was); ["layout","anim","layer","ppMatch","visible","clr","rot","flip","grp","lock","dock","vis","visWith","yieldTo","clearImmune"].forEach(k=>{ if(was[k]!==undefined) d[k]=clone(was[k]); });
-    d.name=!was.name||was.name===nm||was.name===TYPE_LABELS[was.type]||binPics().some(it=>it.name===was.name)?"Picture template":was.name; d.source={kind:"live",pic:"only",any:true}; if((b.mediaFit||"cover")==="cover"&&b.mediaSrc) d.source.picFit="cover"; d.content={text:""}; if(d.anim) d.anim.by="";
+    d.name=!was.name||was.name===nm||was.name===TYPE_LABELS[was.type]||binPics().some(it=>it.name===was.name)?"Picture template":was.name; d.source=picSrcNew(); if(b.mediaSrc&&layFitOf(b)&&/^(cover|stretch|blur|smart)$/.test(layFitOf(b))) d.source.picFit=layFitOf(b); d.content={text:""}; if(d.anim) d.anim.by="";
     d.box=boxDefaults({style:"minimal",useGrad:false,opacity:0,radius:+b.radius||0,padX:0,padY:0,shadow:false,blur:0,accent:false}); const E=preview.elements, i=E.indexOf(was); if(i<0) return; E.splice(i,1,d); picSwapIds(was.id,d.id); selectedId=d.id; applyPreview(); renderPanels(); updateTakeState(); picTold(was,d); }
   const picTold=(was,d)=>takeNote("\u201c"+(was.name||"The picture")+"\u201d is a template now: each picture or video you click shows in it"+(d.ppMatch?", from "+ppOptText(d.ppMatch)+" in ProPresenter and from Shows":", in Shows or ProPresenter")+". Then Take");
   // a picture layer that can be one (not a frame, snow or a background), and a template with nothing round it yet
@@ -14133,7 +14180,7 @@ if(!isOutput){
 
   function renderPanels(){
     if(_pvMute) return;                 // a hover preview runs a choice's own code; nothing redraws for it
-    panels.innerHTML="";
+    picBarSoon(); panels.innerHTML="";
     panels.append(secLayers());
     const s=selected();
     if(s){ selectedId=s.id; pvStage.select(s.id); panels.append(secInspector(s)); }
@@ -14285,12 +14332,41 @@ if(!isOutput){
   /* THE PICTURE INSIDE A TEMPLATE: dragged on Preview (click it once the template is picked), or with these. The plate and its border stay. */
   const picSpace=(d)=>{ const v=pvStage.getRenderer(d.id), a=v&&v.picAuto&&v.picAuto(); if(a) return a; const b=boxOfEl(d)||{}, L=layoutOf(d), n=picIns(b); return {x:n.l/L.w,y:n.t/L.h,w:Math.max(.05,1-(n.l+n.r)/L.w),h:Math.max(.05,1-(n.t+n.b)/L.h)}; };
   const picNums=(d)=>{ const a=picSpace(d), t=pboxOf(boxOfEl(d))||a; return {z:Math.round(Math.sqrt(t.w/a.w*t.h/a.h)*100),x:Math.round((t.x+t.w/2-a.x-a.w/2)*100),y:Math.round((t.y+t.h/2-a.y-a.h/2)*100)}; };
-  function picNudge(d,ch){ const a=picSpace(d), t=Object.assign({},pboxOf(boxOfEl(d))||a), n=picNums(d); if(ch.z){ const q=ch.z/Math.max(1,n.z), cx=t.x+t.w/2, cy=t.y+t.h/2; t.w*=q; t.h*=q; t.x=cx-t.w/2; t.y=cy-t.h/2; } if(ch.x!=null) t.x=a.x+a.w/2+ch.x/100-t.w/2; if(ch.y!=null) t.y=a.y+a.h/2+ch.y/100-t.h/2; const B=boxOfEl(d), q=pboxOf({pbox:t}); if(q) B.pbox=q; applyPreview(); const u=document.querySelector(".picbox .pb-back"); if(u) u.disabled=!pboxOf(B); }
+  // how a new template meets a picture of another shape (Settings, Media)
+  const picDefFit=()=>{ try{ const f=shOpt("pic").fit; return f==="whole"?"":f; }catch(e){ return "smart"; } };
+  const picSrcNew=()=>Object.assign({kind:"live",pic:"only",any:true},picDefFit()?{picFit:picDefFit()}:{});
+  const picFillsNow=(d)=>{ const r=pvStage.getRenderer(d.id), g=r&&r.wordsBox&&r.wordsBox(); return !!(g&&g.fill)||/^(cover|stretch|blur|smart)$/.test(picFitOf(d.source)); };
+  function fitPick(cur,go,mini){ const g=el("div",{class:"fitpk"+(mini?" mini":""),role:"group","aria-label":"How the picture fits"});
+    PIC_FITS.forEach(([k,t,tip,pic])=>{ const b=el("button",{type:"button",class:k===cur?"on":"","aria-pressed":String(k===cur),"data-fit":k||"whole","aria-label":t,title:t+": "+tip,onclick:()=>{ if(k!==cur) go(k); }}); b.innerHTML='<svg viewBox="0 0 28 21" width="28" height="21" aria-hidden="true">'+pic+"</svg>"; b.append(el("span",{text:t})); g.append(b); }); return g; }
+  /* THE BAR AT A PICTURE on Preview: how it fits, its size, and the way to everything else. It keeps out of the way while something is dragged. */
+  const PB={key:"",t:0,drag:false}, picBarSoon=()=>{ if(PB.t) return; PB.t=setTimeout(()=>{ PB.t=0; try{ picBar(); }catch(e){} },30); };
+  function picBarFor(){ if((viewMode!=="builder"&&!shLayerEdit)||_pvMute) return null; const d=preview.elements.find(e=>e&&e.id===selectedId); if(!d||d.lock||d.visible===false) return null; if(!shLayerEdit&&(isPicLt(d)||picWay(d))) return {d,tp:true}; const b=boxOfEl(d); return d.type==="media"&&b&&b.mediaSrc&&!/^(edges|tile)$/.test(b.mediaFit||"")&&clearWay(d)!=="f1"?{d,b,tp:false}:null; }
+  function picBar(){ const n=$("pvPicBar"); if(!n) return; const o=picBarFor(), r=o&&pvStage.getRenderer(o.d.id); if(!o||!r||!r.isVisible()){ n.hidden=true; PB.key=""; return; }
+    const d=o.d, id=d.id, cur=()=>preview.elements.find(e=>e&&e.id===id)||d, fit=o.tp?picFitOf(d.source):layFitOf(o.b), moved=o.tp?!!pboxOf(boxOfEl(d)):(+o.b.mediaZoom||1)!==1||(o.b.mediaX!=null&&+o.b.mediaX!==50)||(o.b.mediaY!=null&&+o.b.mediaY!==50), z=o.tp?picNums(d).z:Math.round((+o.b.mediaZoom||1)*100), key=[id,fit,moved,o.tp].join("|");
+    if(PB.key!==key||n.hidden){ PB.key=key; n.innerHTML="";
+      const done=()=>{ applyPreview(); renderPanels(); }, zm=el("input",{type:"range",min:100,max:o.tp?400:300,step:1,value:z,"aria-label":"Picture size in its plate",title:"Larger or smaller. The wheel, or two fingers over the picture, do the same"}), setZ=(v)=>{ const c=cur(); if(o.tp) picNudge(c,{z:v}); else { boxOfEl(c).mediaZoom=Math.round(v)/100; applyPreview(); } };
+      zm.oninput=()=>setZ(+zm.value);
+      n.append(fitPick(fit,(v)=>{ histBreak(); const c=cur(); if(o.tp) picFitSet(c.source,v); else layFitSet(boxOfEl(c),v); done(); },true),el("span",{class:"sp"}),el("label",{class:"zm",title:"Larger or smaller"},[el("span",{text:"Zoom"}),zm]));
+      if(moved) n.append(el("button",{type:"button",class:"btn tiny",id:"pbBack",text:"Put it back",title:"In the middle, at its usual size",onclick:()=>{ histBreak(); const c=cur(); if(o.tp) setTextBox(c,null); else { const b=boxOfEl(c); b.mediaZoom=1; b.mediaX=50; b.mediaY=50; } done(); }}));
+      n.append(el("button",{type:"button",class:"btn tiny",id:"pbEdit",text:"Edit\u2026",title:"Crop, brightness, contrast, color, turn and flip",onclick:()=>picEdit(cur())})); }
+    else { const i=n.querySelector(".zm input"); if(i&&document.activeElement!==i) i.value=z; }
+    n.hidden=false; const m=pvMon.getBoundingClientRect(), R=r.root.getBoundingClientRect(), w=n.offsetWidth, h=n.offsetHeight; let y=R.bottom-m.top+12; if(y+h>m.height-6) y=R.top-m.top-h-12; if(y<6) y=Math.max(6,Math.min(m.height-h-6,R.top-m.top+14));
+    n.style.left=Math.round(Math.max(6,Math.min(m.width-w-6,(R.left+R.right)/2-m.left-w/2)))+"px"; n.style.top=Math.round(y)+"px"; }
+  { const n=$("pvPicBar"); if(n){ ["pointerdown","dblclick","contextmenu"].forEach(k=>n.addEventListener(k,(e)=>e.stopPropagation()));
+      pvMon.addEventListener("pointerdown",(e)=>{ if(!n.contains(e.target)&&e.button===0) n.classList.add("away"); },true); ["pointerup","pointercancel","blur"].forEach(k=>window.addEventListener(k,()=>{ if(n.classList.contains("away")){ n.classList.remove("away"); picBarSoon(); } },true)); window.addEventListener("resize",picBarSoon); } }
+  /* THE SPACE AT THE EDGES, left, right, top and bottom: one slider while they are the same, or one for each. */
+  const SD_OPEN={pic:false,words:false}, SD=[["l","Left"],["r","Right"],["t","Top"],["b","Bottom"]];
+  function sideRows(kind,label,min,get,set){ const v=get(), same=SD.every(([k])=>Math.round(v[k])===Math.round(v.l)), each=!same||SD_OPEN[kind], off=()=>{ const n=get(); no.disabled=SD.every(([k])=>!Math.round(n[k])); }, put=(c)=>{ set(Object.assign(get(),c)); off(); }, row=(t,ks)=>rowRange(t,Math.round(v[ks[0]]),min,300,1,"px",(x)=>{ const c={}; ks.forEach(k=>{ c[k]=x; }); put(c); },"sp-"+kind+(ks.length>1?"":ks[0])), all=(n)=>put({l:n,r:n,t:n,b:n});
+    const sw=el("button",{class:"areset",type:"button",text:each?"All sides the same":"Each side on its own",title:each?"One slider for all four sides":"Left, right, top and bottom, each with its own slider",onclick:()=>{ histBreak(); SD_OPEN[kind]=!each; if(each&&!same) all(Math.round((v.l+v.r+v.t+v.b)/4)); renderPanels(); }}), no=el("button",{class:"areset",type:"button",text:"\u21ba None",title:"No space on any side",onclick:()=>{ histBreak(); all(0); renderPanels(); }}); off();
+    const g=el("div",{class:"sides"},[el("div",{class:"sdh"},[el("label",{text:label}),sw,no]),...each?[split(row("Left",["l"]),row("Right",["r"])),split(row("Top",["t"]),row("Bottom",["b"]))]:[row("All sides",["l","r","t","b"])]]); g.setAttribute("data-sides",kind); return g; }
+  const wordSides=(d,b,onCh)=>{ const L=()=>layoutOf(d); return sideRows("words","Space around the words",0,()=>{ const t=tboxOf(b), W=L().w, H=L().h, x=+b.textX||0, y=+b.textY||0; return t?{l:t.x*W+x,r:W-(t.x+t.w)*W-x,t:t.y*H+y,b:H-(t.y+t.h)*H-y}:picIns(b); },(n)=>{ const t=tboxOf(b), W=L().w, H=L().h; if(t){ delete b.textX; delete b.textY; b.tbox=tboxRound({x:n.l/W,y:n.t/H,w:(W-n.l-n.r)/W,h:(H-n.t-n.b)/H})||t; } else { picPads(b,n); if(!b.textX) delete b.textX; if(!b.textY) delete b.textY; } onCh(); }); };
+  const picSides=(d,onCh)=>{ const B=()=>boxOfEl(d)||{}, own=picHoleOk(B())&&(!!B().mediaSrc||/^(cover|stretch|blur|smart)$/.test(picFitOf(d.source))); return sideRows("pic","Space around the picture",own?-40:0,()=>own?picInOf(d.source):picIns(B()),(n)=>{ if(own){ if(n.l||n.r||n.t||n.b) d.source.picIn=n; else delete d.source.picIn; } else picPads(B(),n); onCh(); }); };
+  function picNudge(d,ch){ const a=picSpace(d), t=Object.assign({},pboxOf(boxOfEl(d))||a), n=picNums(d); if(ch.z){ const q=ch.z/Math.max(1,n.z), cx=t.x+t.w/2, cy=t.y+t.h/2; t.w*=q; t.h*=q; t.x=cx-t.w/2; t.y=cy-t.h/2; } if(ch.x!=null) t.x=a.x+a.w/2+ch.x/100-t.w/2; if(ch.y!=null) t.y=a.y+a.h/2+ch.y/100-t.h/2; const B=boxOfEl(d), q=pboxOf({pbox:picFillsNow(d)?picCover(t,a,true):t}); if(q) B.pbox=q; applyPreview(); const u=document.querySelector(".picbox .pb-back"); if(u) u.disabled=!pboxOf(B); }
   function paintPicBox(d){ const g=document.querySelector(".picbox"); if(!g||g.getAttribute("data-el")!==d.id) return; const n=picNums(d); [["pzZ","z"],["pzX","x"],["pzY","y"]].forEach(([k,f])=>{ const i=g.querySelector('[data-lay="'+k+'"]'), o=g.querySelector('[data-layv="'+k+'"]'); if(i) i.value=n[f]; if(o) o.textContent=n[f]+"%"; }); const u=g.querySelector(".pb-back"); if(u) u.disabled=!pboxOf(boxOfEl(d)); }
   function picBoxRow(d){ const real=preview.elements.find(e=>e&&e.id===d.id)||d, n=picNums(real), B=boxOfEl(real)||{}, on=!!(pvStage.tbSel&&pvStage.tbSel()===d.id);
     const edit=el("button",{class:"btn sm tb-edit",type:"button",text:on?"Done":"Move it on Preview","data-t":"Move it on Preview","aria-pressed":on?"true":"false",title:"Drag the picture inside the plate, or pull its corners. Two fingers (or the wheel) over it make it larger or smaller. Clicking the picture of a template that is picked does the same. Esc: done",onclick:()=>{ const cur=pvStage.tbSel&&pvStage.tbSel()===d.id; pvStage.selectTb(cur?null:d.id); try{ pvMon.focus({preventScroll:true}); }catch(e){} }});
     const back=el("button",{class:"btn sm pb-back",type:"button",text:"Put it back",title:"The picture fills the space inside the border again",onclick:()=>{ histBreak(); setTextBox(real,null); }}); back.disabled=!pboxOf(B);
-    const g=el("div",{class:"tboxrow picbox"+(on?" psel":"")},[rowRange("Picture zoom",n.z,25,400,1,"%",(v)=>picNudge(real,{z:v}),"pzZ"),split(rowRange("Left / right",n.x,-100,100,1,"%",(v)=>picNudge(real,{x:v}),"pzX"),rowRange("Up / down",n.y,-100,100,1,"%",(v)=>picNudge(real,{y:v}),"pzY")),
+    const g=el("div",{class:"tboxrow picbox"+(on?" psel":"")},[rowRange("Picture zoom",n.z,picFillsNow(real)?100:25,400,1,"%",(v)=>picNudge(real,{z:v}),"pzZ"),split(rowRange("Left / right",n.x,-100,100,1,"%",(v)=>picNudge(real,{x:v}),"pzX"),rowRange("Up / down",n.y,-100,100,1,"%",(v)=>picNudge(real,{y:v}),"pzY")),
       !barePic(real)&&B.mediaFit==="edges"?rowRange("Border size",Math.round((+B.edgeK||1)*100),20,250,5,"%",(v)=>borderSize(real,v/100)):null,el("div",{class:"row"},[edit,back])]); g.setAttribute("data-el",d.id); return g; }
   // a thicker or thinner border: the picture's place keeps to it
   function borderSize(d,k){ const B=boxOfEl(d), o=+B.edgeK||1, n=picIns(B), f=(v)=>v>6?6+(v-6)*k/o:v, i={l:f(n.l),r:f(n.r),t:f(n.t),b:f(n.b)}, sd=B.side||""; if(sd==="") i.b=n.b; if(sd==="t") i.t=n.t; if(sd==="l") i.l=n.l; if(sd==="r") i.r=n.r; B.edgeK=Math.round(k*100)/100; picPads(B,i); applyPreview(); }
@@ -15343,7 +15419,7 @@ if(!isOutput){
      open sections and steal focus from a field they are typing in, 5 times a second while
      ProPresenter is being clicked through. */
   /* "Fill the space" cuts a picture of another shape: said beside the choice, with how much is gone, once that is a fifth or more */
-  function picCutOf(d){ if(!d||!d.source||d.source.picFit!=="cover") return 0; for(const st of [pgStage,pvStage]){ const R=st.getRenderer(d.id), bx=R&&R.root.querySelector(".lt-pic"), m=bx&&bx.querySelector("video,img"), w=m&&(m.videoWidth||m.naturalWidth), h=m&&(m.videoHeight||m.naturalHeight), W=bx&&bx.offsetWidth, H=bx&&bx.offsetHeight; if(w&&h&&W&&H&&!/^data:image\/svg/.test(m.src||"")){ const a=w/h, b=W/H; return a>b?1-b/a:-(1-a/b); } } return 0; }
+  function picCutOf(d){ if(!d||!d.source||picFitOf(d.source)!=="cover") return 0; for(const st of [pgStage,pvStage]){ const R=st.getRenderer(d.id), bx=R&&R.root.querySelector(".lt-pic"), m=bx&&bx.querySelector("video,img"), w=m&&(m.videoWidth||m.naturalWidth), h=m&&(m.videoHeight||m.naturalHeight), W=bx&&bx.offsetWidth, H=bx&&bx.offsetHeight; if(w&&h&&W&&H&&!/^data:image\/svg/.test(m.src||"")){ const a=w/h, b=W/H; return a>b?1-b/a:-(1-a/b); } } return 0; }
   function picCutPaint(){ const n=$("picCut"); if(!n) return; const c=picCutOf(preview.elements.find(e=>e&&e.id===n._for)), on=Math.abs(c)>=.2; n.hidden=!on; if(on) n.firstChild.textContent=(c>0?"The sides are":"The top and bottom are")+" cut off: about "+Math.round(Math.abs(c)*100)+"% of what is in it now doesn't show."; }
   let picCutT=0; const picCutSoon=()=>{ if(!$("picCut")) return; clearTimeout(picCutT); picCutT=setTimeout(()=>{ picCutPaint(); picCutT=setTimeout(picCutPaint,1800); },500); };
   function refreshPpRows(){
@@ -15994,14 +16070,14 @@ if(!isOutput){
       {id:"pic-fit",label:"Fit its shape to the picture",title:"Makes the template the shape of what is in it",run:()=>picFit(d)},
       {id:"pic-move",label:"Move or resize it in the plate",title:"Drag the picture on Preview, or pull its corners. The plate and its border stay where they are. Esc: done",check:!!(pvStage.tbSel&&pvStage.tbSel()===d.id),run:()=>{ const c=pvStage.tbSel&&pvStage.tbSel()===d.id; pvStage.selectTb(c?null:d.id); try{ pvMon.focus({preventScroll:true}); }catch(e){} }},
       pboxOf(b)?{id:"pic-back",label:"Put it back in the plate",title:"The picture fills the space inside the border again",run:()=>setTextBox(d,null)}:null,
-      {heading:"Picture size"},...radio([["","All of it"],["cover","Fill the space"]],d.source.picFit==="cover"?"cover":"",(v)=>{ if(v) d.source.picFit=v; else delete d.source.picFit; }),
+      {heading:"How the picture fits"},...radio([["smart","Smart fill"],["cover","Fill and crop"],["stretch","Stretch"],["blur","All of it, blurred edges"],["","All of it, nothing beside it"]],picFitOf(d.source),(v)=>picFitSet(d.source,v)),
       ...(barePic(d)?[]:[{heading:"The plate's border"},...radio([["","Over the picture"],["under","Under the picture"]],d.source.picTop===true?"under":"",(v)=>{ if(v) d.source.picTop=true; else delete d.source.picTop; })])
     ].filter(Boolean):b.mediaSrc?[
       {id:"pic-edit",label:"Edit\u2026",title:"Brightness, contrast, color, filters, blur, turn and flip",run:()=>picEdit(d)},
       /^(tile|edges)$/.test(b.mediaFit||"")?null:{id:"pic-crop",label:"Crop\u2026",title:"Cut off its edges, by dragging",run:()=>picEdit(d,"crop")},
       !shLayerEdit&&platable(d)?{id:"pic-plate",label:"Turn this layer into a template",title:"Then each slide you click, here or in ProPresenter, puts its own picture or video in it",sub:tplMenu(d)}:null,
       {heading:"Fit the picture"},
-      ...radio([["cover","Fill and crop"],["contain","Fit inside"],["stretch","Stretch"],["center","Actual size"],["tile","Tile"],["edges","Keep its border"]],b.mediaFit||"cover",(v)=>{ b.mediaFit=v; })
+      ...radio([["cover","Fill and crop"],["smart","Smart fill"],["contain","Fit inside"],["blur","Fit inside, blurred behind"],["stretch","Stretch"],["center","Actual size"],["tile","Tile"],["edges","Keep its border"]],/^(tile|edges|center)$/.test(b.mediaFit||"")?b.mediaFit:layFitOf(b)||"contain",(v)=>{ layFitSet(b,v==="contain"?"":v); if(/^(center|tile|edges)$/.test(v)) b.mediaFit=v; })
     ].filter(Boolean):null;
     const here=layersAt(pt); if(shLayerEdit&&edAll().length>1) return edMenu();
     const canPaste=!!styleClip&&styleClip.fromId!==d.id;
@@ -16375,14 +16451,14 @@ if(!isOutput){
     return r; }
   // words, pictures, or either (PICTURES AND VIDEOS IN A LOWER THIRD)
   function picRows(d,onCh){ if(shLayerEdit||!d.source||d.source.kind!=="live") return [];
-    const s=d.source, one=picFixed(d), w=one?s.pic:picWay(d), again=()=>{ onCh(); renderPanels(); }, box=el("div",null,[rowSelect("Shows in it",w,[["","The slide's words"],["only","Its pictures and videos"],["both","Words, pictures and videos"]],(v)=>{ if(v) s.pic=v; else { delete s.pic; delete s.picFit; } if(v!=="only"){ delete s.picSrc; delete s.picType; delete s.picName; } again(); })]);
+    const s=d.source, one=picFixed(d), w=one?s.pic:picWay(d), again=()=>{ onCh(); renderPanels(); }, box=el("div",null,[rowSelect("Shows in it",w,[["","The slide's words"],["only","Its pictures and videos"],["both","Words, pictures and videos"]],(v)=>{ if(v) s.pic=v; else { delete s.pic; delete s.picFit; } if(v&&!s.picFit&&!w){ const f=picDefFit(); if(f) s.picFit=f; } if(v!=="only"){ delete s.picSrc; delete s.picType; delete s.picName; } again(); })]);
     if(w==="only"&&(one||SERVED)) box.append(rowSelect("Which one",one?"one":"",[["","Whatever is live"],["one",one?"Always \u201c"+(s.picName||"the same one")+"\u201d":"Always the same one\u2026"]],(v)=>{ if(!v){ delete s.picSrc; delete s.picType; delete s.picName; again(); return; } renderPanels(); openMediaBin({pick:(src,meta)=>{ s.picSrc=src; s.picType=meta&&meta.kind==="video"?"video":"image"; s.picName=String((meta&&meta.name)||"").slice(0,80); again(); }}); }));
     if(w==="only"&&!one&&/^[LG]:/.test(d.ppMatch||"")&&s.feed!=="pp") box.append(rowSelect("Slides from Shows",s.any===true?"any":"",[["any","Every picture and video"],["","Only \u201c"+d.ppMatch.slice(2)+"\u201d"]],(v)=>{ if(v) s.any=true; else delete s.any; again(); }));
     if(w){ const fit=el("button",{class:"btn sm",id:"picPlateFit",type:"button",text:"Fit its shape to the picture",title:"Makes the template the shape of the picture or video that is in it, with nothing left over above and below. Its foot stays where it is",onclick:()=>picFit(d)});
       const ed=el("button",{class:"btn sm",id:"picEditBtn",type:"button",text:"Edit the picture\u2026",title:"Brightness, contrast, color, filters and crop of what is in it",onclick:()=>picEdit(d)});
-      box.append(rowSelect("Picture size",s.picFit==="cover"?"cover":"",[["","All of it"],["cover","Fill the space"]],(v)=>{ if(v) s.picFit=v; else delete s.picFit; onCh(); picCutPaint(); picCutSoon(); }),
-        (()=>{ const n=el("div",{class:"piccut",id:"picCut"},[el("span"),el("button",{class:"btn sm",type:"button",text:"Show all of it",onclick:()=>{ delete s.picFit; again(); }})]); n.hidden=true; n._for=d.id; setTimeout(()=>{ picCutPaint(); picCutSoon(); },0); return n; })(),
-        ...barePic(d)?[]:[rowSelect("The plate's border",s.picTop===true?"under":"",[["","Over the picture"],["under","Under the picture"]],(v)=>{ if(v) s.picTop=true; else delete s.picTop; onCh(); })],picBoxRow(d),el("div",{class:"row"},[ed,fit]),
+      box.append(el("div",{class:"fitrow"},[el("label",{text:"How the picture fits"}),fitPick(picFitOf(s),(v)=>{ histBreak(); picFitSet(s,v); again(); })]),
+        (()=>{ const n=el("div",{class:"piccut",id:"picCut"},[el("span"),el("button",{class:"btn sm",type:"button",text:"Show all of it",title:"With a blurred copy of itself behind it, so every edge stays full",onclick:()=>{ picFitSet(s,"blur"); again(); }})]); n.hidden=true; n._for=d.id; setTimeout(()=>{ picCutPaint(); picCutSoon(); },0); return n; })(),
+        picSides(d,onCh),...barePic(d)?[]:[rowSelect("The plate's border",s.picTop===true?"under":"",[["","Over the picture"],["under","Under the picture"]],(v)=>{ if(v) s.picTop=true; else delete s.picTop; onCh(); })],picBoxRow(d),el("div",{class:"row"},[ed,fit]),
       el("p",{class:"hint",text:one?"Drag this layer's corners on Preview for its size.":"A slide that is a picture, a PDF page, a video or a live input shows in here when it goes live, from Shows or from ProPresenter. Drag this layer's corners on Preview for its size."})); }
     return [box]; }
   function split(a,b){ return el("div",{class:"row split"},[a,b]); }
@@ -16879,8 +16955,8 @@ if(!isOutput){
     if(!shLayerEdit) nodes.push(group("Position and size",[
       split(rowRange("X",d.layout.x,0,STAGE_W,1,"",(v)=>{d.layout.x=v;layoutLive(d);},"x"),
             rowRange("Y",d.layout.y,0,STAGE_H,1,"",(v)=>{d.layout.y=v;layoutLive(d);},"y")),
-      split(rowRange("Width",d.layout.w,80,STAGE_W,1,"",(v)=>{d.layout.w=v;layoutLive(d);},"w"),
-            rowRange("Height",d.layout.h,50,STAGE_H,1,"",(v)=>{d.layout.h=v;layoutLive(d);},"h")),
+      split(rowRange("Width",d.layout.w,80,STAGE_W,1,"",(v)=>{padWith(d,v/d.layout.w,1);d.layout.w=v;layoutLive(d);},"w"),
+            rowRange("Height",d.layout.h,50,STAGE_H,1,"",(v)=>{padWith(d,1,v/d.layout.h);d.layout.h=v;layoutLive(d);},"h")),
       el("div",{class:"row"},[
         el("button",{class:"btn tiny",text:"Lower third",onclick:()=>{quickPos(d,"lower");}}),
         el("button",{class:"btn tiny",text:"Bottom L",onclick:()=>{quickPos(d,"bl");}}),
@@ -16935,8 +17011,7 @@ if(!isOutput){
               if(b.style==="bar"&&v>0){ b.style="solid"; bgSync();
                 setTimeout(()=>takeNote("A Flat bar has square corners, so Style is now Solid and the corners round."),0); }
               onCh();})),
-      LN?null:split(rowRange("Pad X",b.padX,0,160,2,"",(v)=>{b.padX=v;onCh();}),
-            rowRange("Pad Y",b.padY,0,160,2,"",(v)=>{b.padY=v;onCh();})),
+      LN||isPicLt(d)?null:wordSides(d,b,onCh),
       LN?null:textMoveRow(b,onCh),
       LN?null:textBoxRow(d,b,onCh),
       LN?shadowRow:split(shadowRow,
@@ -17253,7 +17328,7 @@ if(!isOutput){
         rows.push(el("p",{class:"hint",text:"Reading this URL as an IMAGE (no video extension found). If it is a video, set “Treat as” to Video — otherwise it will show nothing."}));
       if(b.mediaFit==="tile" && isVideoSrc(b.mediaSrc,b.mediaType))
         rows.push(el("p",{class:"hint",text:"Tile / repeat cannot tile a video — this one renders as Fit inside instead. Use an image to tile."}));
-      rows.push(rowSelect("Fit",b.mediaFit,[["cover","Fill & crop (cover)"],["contain","Fit inside (contain)"],["stretch","Stretch to fill"],["center","Center (no scale)"],["tile","Tile / repeat"],["edges","Keep its border (a plate, any size)"]],(v)=>{b.mediaFit=v;onCh();renderPanels();}));
+      rows.push(rowSelect("Fit",b.mediaFit,[["cover","Fill & crop (cover)"],["contain","Fit inside (contain)"],["stretch","Stretch to fill"],["center","Center (no scale)"],["tile","Tile / repeat"],["edges","Keep its border (a plate, any size)"]],(v)=>{layFitSet(b,v==="contain"?"":v);b.mediaFit=v;onCh();renderPanels();}));
       if(b.mediaFit==="edges") rows.push(rowRange("Border size",Math.round((+b.edgeK||1)*100),20,200,5,"%",(v)=>{ b.edgeK=v/100; onCh(); }));
       rows.push(split(rowRange("Zoom / crop",b.mediaZoom,1,3,0.05,"x",(v)=>{b.mediaZoom=v;onCh();}),
                       rowRange("Media opacity",b.mediaOpacity,0,1,0.02,"",(v)=>{b.mediaOpacity=v;onCh();})));
@@ -17439,6 +17514,7 @@ if(!isOutput){
     return group("Motion while it is up",rows);
   }
 
+  function padWith(d,fx,fy){ const B=boxOfEl(d), q=B===d.box?padFor(B,fx,fy):null; if(!q) return; Object.assign(B,q); clearTimeout(padWith.t); padWith.t=setTimeout(applyPreview,60); }
   function layoutLive(d){ const r=pvStage.getRenderer(d.id); if(r){ if(d.box&&shapeNew(d.box.shape)) r.update(d); r.applyLayout(d); } savePreview(); }
   function quickPos(d,where){ const L=d.layout;
     if(where==="lower"){L.x=120;L.w=Math.max(L.w,1100);L.h=Math.max(L.h,160);
@@ -23911,7 +23987,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function picEdit(d,tab){ const id=d.id, cur=()=>preview.elements.find(e=>e&&e.id===id)||d, L=layoutOf(d), done=()=>renderPanels(), put=()=>applyPreview();
     if(isPicLt(d)||picWay(d)){ const g=pgStage.getRenderer(id), v=pvStage.getRenderer(id), q=(v&&v.picIn&&v.picIn())||(g&&g.picIn&&g.picIn()); if(!q){ takeNote(q===false?"This slide is more than one picture. Change it in Shows":"Put a picture or video on first, then edit it here"); return null; }
       const k=picKeyOf(q.src), S=()=>cur().source, one=()=>!!(S().mxs&&S().mxs[k]), at=q.at||{w:1600,h:900}, own=picFixed(d);
-      return shMedDlg({src:q.src,type:q.type==="video"?"video":"image",fit:"contain",name:picLiveName()||d.name},{only:true,tab,w:at.w,h:at.h,fit:"As this lower third has it",box:{mediaFit:S().picFit==="cover"?"cover":"contain"},done,
+      return shMedDlg({src:q.src,type:q.type==="video"?"video":"image",fit:"contain",name:picLiveName()||d.name},{only:true,tab,w:at.w,h:at.h,fit:"As this template has it",box:{mediaFit:{cover:"cover",smart:"cover",stretch:"stretch"}[S().picFit]||"contain"},done,
         get:()=>Object.assign({},q.mx,one()?S().mxs[k]:S().mx),set:(x)=>{ const s=S(); if(one()) s.mxs[k]=x||{}; else if(x) s.mx=x; else delete s.mx; put(); },
         who:own?null:[["Every picture in it","Whatever shows in this lower third is changed the same way",()=>!one(),()=>{ const s=S(); delete s.mxs[k]; if(!Object.keys(s.mxs).length) delete s.mxs; put(); }],["Only this one","Just this picture or video, whenever it shows in here",one,()=>{ const s=S(); s.mxs=s.mxs||{}; s.mxs[k]=clone(s.mx||{}); const l=Object.keys(s.mxs); if(l.length>80) delete s.mxs[l[0]]; put(); }]]}); }
     const B=()=>boxOfEl(cur()), b=B(); if(!b||!b.mediaSrc) return null; const vid=isVideoSrc(b.mediaSrc,b.mediaType), f=b.mediaFit||"cover", bin=binIdx.items.find(x=>"/bin/"+x.file===b.mediaSrc);
@@ -27383,7 +27459,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
       lib("cr","cc","Copyright",[["Show copyright lines","ccli song","Show copyright lines"],["CCLI license number","church ccli",()=>{ pfOpen("cr"); }]]),
       lib("imp","tray","Importing",[["Lines on a slide","paste lyrics split","Lines on a slide"],["A new slide starts after","empty line","A new slide starts after"],["Capitals","upper case","Capitals"],["Theme for new presentations","import look","Theme"]]),
       {id:"bibles",group:"Library",icon:"book",name:"Bibles",build:pfBibles,find:[["Get more Bibles","translation version kjv king james nkjv niv nlt esv spanish espanol download language",'[data-set="more"]']]},
-      {id:"media",group:"Library",icon:"image",name:"Media",build:pfMedia,find:[["Media bin","pictures videos import",'[data-set="bin"]'],["Watch a folder","automatic import",'[data-set="watch"]'],["Where the files are kept","path disk space size",'[data-set="dir"]']]},
+      {id:"media",group:"Library",icon:"image",name:"Media",build:pfMedia,find:[["Media bin","pictures videos import",'[data-set="bin"]'],["Watch a folder","automatic import",'[data-set="watch"]'],["Where the files are kept","path disk space size",'[data-set="dir"]'],["Pictures in a template","fit fill stretch crop blur smart plate default size",'[data-set="picfit"]']]},
       lib("fonts","text","Fonts",[["Missing fonts","replace typeface letters",".hint,.sh-empty"]]),
       lib("use","list","Songs used",[["Note the songs that are shown","ccli report","Note the songs that are shown"],["Songs used","report spreadsheet csv","Dates"]])]
       .concat(SH_LIBT.some(x=>x[0]==="old")?[lib("old","clock","Earlier copies",[["Keep a copy now","backup restore","#shOldKeep"]])]:[],dz.on?[{id:"designs",group:"Library",icon:"theme",name:"Earlier designs",wide:true,build:pfDesigns,find:[["Bring back a design","restore layers preview lost gone deleted undo back builder look backup",".olds"]]}]:[],[
@@ -27496,7 +27572,8 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
         pfRow("Pictures and videos",SERVED?(n?shN(n,"item")+", "+shN(v,"video")+" among them"+(binIdx.folders.length?", in "+shN(binIdx.folders.length,"folder"):"")+".":"Nothing in it yet."):"The Media bin needs the app.",Object.assign(pfBtn("Open the Media bin","Import, sort, rename and delete",pfOver(()=>openMediaBin()),"primary"),{disabled:!SERVED}),"bin"),
         pfRow("Where the files are kept",SERVED?(binDirPath||"With the app, on this computer")+(by?". They take "+binSize(by)+".":""):"",null,"dir"),
         pfRow("Between your computers",binStatusText(),pfBtn("Cloud sync","Opens that page",()=>pfOpen("cloud")),"binc")]),
-      pfCard("",[pfRow("Watch a folder",dirs.length?"What is put into "+(dirs.length===1?"a folder of this computer":dirs.length+" folders of this computer")+" comes into the Media bin by itself.":"What is put into a folder of this computer comes into the Media bin by itself.",Object.assign(pfBtn(dirs.length?"See or change\u2026":"Choose a folder\u2026","Pictures and videos put into it come in by themselves",pfOver(()=>shWatchDlg())),{disabled:!SERVED||!!remote}),"watch")])); }
+      pfCard("",[pfRow("Watch a folder",dirs.length?"What is put into "+(dirs.length===1?"a folder of this computer":dirs.length+" folders of this computer")+" comes into the Media bin by itself.":"What is put into a folder of this computer comes into the Media bin by itself.",Object.assign(pfBtn(dirs.length?"See or change\u2026":"Choose a folder\u2026","Pictures and videos put into it come in by themselves",pfOver(()=>shWatchDlg())),{disabled:!SERVED||!!remote}),"watch")]),
+      pfCard("Pictures in a template",[pfRow("A picture of another shape","How it fits in a template you make from now on. You can change it for each template, on Preview.",pfSel([["smart","Smart fill"],["cover","Fill and crop"],["stretch","Stretch"],["blur","All of it, blurred edges"],["whole","All of it, nothing beside it"]],shOpt("pic").fit,"How a picture fits in a new template",(v)=>shOptSet("pic",(x)=>{ x.fit=v; }),"pfPicFit"),"picfit")])); }
   /* Builder's designs as they were (EARLIER DESIGNS, by Undo): a list, a picture of the one that is picked, and the way back to Preview. */
   const dzV={l:null,id:"",d:null,bad:"",n:0,st:null,ro:null}, DZ_WHY={gone:"before something took its place",air:"went on air",look:"a saved look, before it was changed or deleted"};
   const dzWhen=(t)=>{ const d=new Date(t), a=new Date(); a.setHours(0,0,0,0); const y=a.getTime()-864e5; return (t>=a.getTime()?"Today":t>=y?"Yesterday":d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric",...(d.getFullYear()!==a.getFullYear()?{year:"numeric"}:{})}))+", "+shCalTime(t); };
