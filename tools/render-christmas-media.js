@@ -296,7 +296,7 @@ async function renderItem(browser, it, outDir, opts) {
 function thumb(src, dst, isVideo) {
   const pick = isVideo ? ['-ss', '3'] : [];
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...pick, '-i', src, '-f', 'lavfi', '-i', 'color=c=0x1d2230:s=' + W + 'x' + H,
-    '-filter_complex', '[1][0]overlay=shortest=1,scale=320:180:flags=lanczos', '-frames:v', '1', '-q:v', '5', dst]);
+    '-filter_complex', '[1][0]overlay=shortest=1,scale=640:360:flags=lanczos', '-frames:v', '1', '-q:v', '5', dst]);
 }
 
 if (require.main === module) (async () => {

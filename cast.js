@@ -284,14 +284,15 @@ function createCast(o) {
   function picsEnd() { const p = pics; pics = null; if (p) { clearTimeout(p.t); try { p.view.close(); } catch (e) {} } }
   const idle = () => { clearTimeout(pics.t); pics.t = setTimeout(picsEnd, 60000); if (pics.t.unref) pics.t.unref(); };
   async function picsStart(q) {
-    if (!o.view || !o.view.frames) throw new Error("This works in the app itself, not in a browser."); picsEnd(); const [w, h] = SIZES[q.size] || SIZES["1080"], d = await o.view.pick(dir()); if (!d) return "";
-    const name = str(q.name, 80).replace(/[\\/:*?"<>|]/g, "-").replace(/^\.+|[. ]+$/g, "") || "Slides"; let to = path.join(d, name); for (let i = 2; fs.existsSync(to); i++) to = path.join(d, name + " (" + i + ")");
-    try { await fs.promises.mkdir(to, { recursive: true }); } catch (e) { throw new Error("That folder can\u2019t be written to. Choose another one."); }
-    const me = { w, h, dir: to, n: 0, got: null }; me.view = await o.view.frames({ url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(str(q.screen, 80)) + "&via=still", w, h, fps: 30 }, (b) => { if (me.got) me.got(b); }, () => { if (pics === me) picsEnd(); }); pics = me; lastPics = to; idle(); return to;
+    if (!o.view || !o.view.frames) throw new Error("This works in the app itself, not in a browser."); picsEnd(); const [w, h] = SIZES[q.size] || SIZES["1080"], mem = q.mem === true, d = mem ? "" : await o.view.pick(dir()); if (!d && !mem) return "";      // mem: for the Media bin. The page is given each picture, nothing is written
+    const name = str(q.name, 80).replace(/[\\/:*?"<>|]/g, "-").replace(/^\.+|[. ]+$/g, "") || "Slides"; let to = mem ? "" : path.join(d, name); for (let i = 2; to && fs.existsSync(to); i++) to = path.join(d, name + " (" + i + ")");
+    if (to) try { await fs.promises.mkdir(to, { recursive: true }); } catch (e) { throw new Error("That folder can\u2019t be written to. Choose another one."); }
+    const me = { w, h, dir: to, mem, n: 0, got: null }; me.view = await o.view.frames({ url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(str(q.screen, 80)) + "&via=still", w, h, fps: 30 }, (b) => { if (me.got) me.got(b); }, () => { if (pics === me) picsEnd(); }); pics = me; if (to) lastPics = to; idle(); return to;
   }
   async function pic(q) {
     const p = pics; if (!p) throw new Error("It was stopped."); idle(); await p.view.run("window.ltStill(" + JSON.stringify(q.q || {}).replace(/</g, "\\u003c").replace(/\u2028|\u2029/g, " ") + ")");
     const b = await new Promise((res, rej) => { const t = setTimeout(() => { p.got = null; rej(new Error("The picture didn\u2019t come.")); }, o.picWait || 8000); let n = 0; p.got = (x) => { if (++n < 2) { p.view.again(); return; } p.got = null; clearTimeout(t); res(x); }; p.view.again(); });      // the second one: the first may have been on its way already
+    if (p.mem) return { png: (await png(b, p.w, p.h, !!q.clear)).toString("base64") };
     const f = path.join(p.dir, String(++p.n).padStart(2, "0") + (str(q.name, 60).replace(/[\\/:*?"<>|]/g, "-") ? " " + str(q.name, 60).replace(/[\\/:*?"<>|]/g, "-").replace(/[. ]+$/, "") : "") + ".png"); await fs.promises.writeFile(f, await png(b, p.w, p.h, !!q.clear)); return f;
   }
 
@@ -307,7 +308,7 @@ function createCast(o) {
       else if (q.do === "look") { await encoders(); await space(); }
       else if (q.do === "folder") { if (!o.view || !o.view.pick) return { ok: false, error: "This works in the app itself." }; const d = await o.view.pick(dir()); if (d) { S.set.rec.dir = d; save(); await space(); } }
       else if (q.do === "pics") { const d = q.on ? await one(() => picsStart(q)) : (picsEnd(), ""); return { ok: true, dir: d }; }
-      else if (q.do === "pic") { const f = await one(() => pic(q)); return { ok: true, file: path.basename(f) }; }
+      else if (q.do === "pic") { const f = await one(() => pic(q)); return f.png ? { ok: true, png: f.png } : { ok: true, file: path.basename(f) }; }
       else if (q.do === "show" && q.at) { if (o.view && o.view.show && q.at === lastPics && fs.existsSync(lastPics)) o.view.show(lastPics); return { ok: true }; }
       else if (q.do === "show") { if (o.view && o.view.show) o.view.show(rec.last && fs.existsSync(rec.last) ? rec.last : rec.on ? rec.file : dir()); }
       else return { ok: false, error: "?" };

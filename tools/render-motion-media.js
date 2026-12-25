@@ -236,7 +236,7 @@ async function renderItem(browser, it, outDir, opts) {
 }
 
 // The bin's preview: the effect over the console's dark panel colour, so white snow and pale
-// fog show (a see-through picture alone would look empty). Shrunk to 320x180, a 3 px snowflake
+// fog show (a see-through picture alone would look empty). Shrunk to 640x360, a 3 px snowflake
 // or raindrop would vanish, so for the groups made of small specks each speck is first grown
 // a little (ffmpeg's dilation, `grow` times): the thumbnail reads as the effect, not as noise.
 const GROW = { Snow: 2, Snowflakes: 1, Particles: 2, Rain: 2, Fireflies: 2, 'Dust, embers & glitter': 2, Candlelight: 1, Fireworks: 1,
@@ -244,7 +244,7 @@ const GROW = { Snow: 2, Snowflakes: 1, Particles: 2, Rain: 2, Fireflies: 2, 'Dus
 function thumb(src, dst, grow) {
   const pre = '[0]format=rgba' + ',dilation'.repeat(grow || 0) + '[o];';
   execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-i', src, '-f', 'lavfi', '-i', 'color=c=0x1d2230:s=' + W + 'x' + H,
-    '-filter_complex', pre + '[1][o]overlay=shortest=1,scale=320:180:flags=lanczos', '-frames:v', '1', '-q:v', '4', dst]);
+    '-filter_complex', pre + '[1][o]overlay=shortest=1,scale=640:360:flags=lanczos', '-frames:v', '1', '-q:v', '4', dst]);
 }
 
 module.exports = { items, clockScript, LOOP, FPS };
