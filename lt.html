@@ -6305,7 +6305,7 @@ function makeElRenderer(){
     const loop=pbEnd(def)==="loop"||!!(def.playback&&def.playback.reps), q=mxAt(X,dur,playRaw(P),loop), rate=X.rate||1, on=P.state!=="pause", two=loop&&(q.s<dur-.06||q.step<q.s);
     if(two&&!mxB){ mxB=el("video",{playsinline:true}); mxB.muted=true; mxB.setAttribute("muted",""); mxB.style.opacity="0"; const c=mediaEl.getAttribute("crossorigin"); if(c!=null) mxB.setAttribute("crossorigin",c); mxB.src=mediaEl.getAttribute("src"); mediaEl.after(mxB); mxB.addEventListener("loadeddata",()=>{ if(def) mxLook(def.box); },{once:true}); mxLook(def.box); } else if(!two&&mxB) mxDrop();
     mediaEl.loop=loop&&!two&&!q.over;
-    const go=(v,t,run)=>{ if(P.tight&&run&&Math.abs((v.currentTime||0)-t)<.3) trimTo(v,t,rate,0); else if(v.playbackRate!==rate) try{ v.playbackRate=rate; }catch(e){} const off=Math.abs((v.currentTime||0)-t); if(run?off>.3&&Date.now()-(v._sk||0)>900:off>.03){ v._sk=Date.now(); try{ v.currentTime=t; }catch(e){} } if(run){ if(v.paused){ const p=v.play(); if(p&&p.catch) p.catch(()=>{}); } } else if(!v.paused) v.pause(); };
+    const go=(v,t,run)=>{ if(P.tight&&run) vidLag(v,t); if(P.tight&&run&&Math.abs((v.currentTime||0)-t)<.3) trimTo(v,t,rate,0); else if(v.playbackRate!==rate) try{ v.playbackRate=rate; }catch(e){} const off=Math.abs((v.currentTime||0)-t); if(run?off>.3&&Date.now()-(v._sk||0)>900&&!vidOnWay(v):off>.03){ if(P.tight&&run) vidJump(v,t); else { v._sk=Date.now(); try{ v.currentTime=t; }catch(e){} } } if(run){ if(v.paused){ const p=v.play(); if(p&&p.catch) p.catch(()=>{}); } } else if(!v.paused) v.pause(); };
     if(q.over){ const gone=playRaw(P)-q.all; go(two&&q.n%2?mxB:mediaEl,q.t,false); if(two){ mxB.style.opacity=q.n%2?"1":"0"; } atEnd(gone/rate>pbFade(def)/1000+.5,q.t); }
     else { if(endMode) clearEnd(); if(!two) go(mediaEl,q.t,on);
       else { const mine=q.n%2?mxB:mediaEl, other=q.n%2?mediaEl:mxB; if(mine._lap!==q.n){ mine._lap=q.n; mine._sk=0; } go(mine,q.t,on); if(q.was) go(other,q.was.t,on); else go(other,q.a,false); mxB.style.opacity=String(q.n%2?(q.was?q.was.k:1):(q.was?1-q.was.k:0)); } }
@@ -6378,12 +6378,15 @@ function makeElRenderer(){
      works out the same place from the same clock; without it the clip runs from when it came on
      air. Called when it shows, on every update, when its length becomes known, and once a second
      while it is up (a decoder that lags or a page that slept is pulled back into step). */
+  // a film that has been put up and hasn't begun (FILM_LEAD): ms to go
+  let filmT=0; const filmWaits=(d)=>{ const P=d&&motionOn(d)&&d._play, w=P&&P.tight&&P.state==="play"?+P.at-Date.now():0; return w>0&&w<5000?w:0; };
   function syncPlay(){
     if(!mediaEl||mediaKind!=="video"||!def||mediaEl._rest||(mxB&&mxB._rest)) return;      // _rest: Builder's monitors, out of sight (monRest)
     const d=def, end=pbEnd(d), loop=end==="loop", P=motionOn(d)?d._play:null;
     if(mediaEl.loop!==loop&&!mxB) mediaEl.loop=loop;
     if(!visible) return;
     if(playT&&playMs!==(P&&P.tight?200:1000)){ clearInterval(playT); playT=0; startSync(); }
+    { const w=filmWaits(d); clearTimeout(filmT); filmT=0; if(w>0){ filmT=setTimeout(()=>{ filmT=0; syncPlay(); },w+2); try{ if(!mediaEl.paused) mediaEl.pause(); const a=(mxNow()||{}).in||0; if(Math.abs((mediaEl.currentTime||0)-a)>.02){ mediaEl._sk=Date.now(); mediaEl._jp=true; mediaEl._ld=0; mediaEl.currentTime=a; } }catch(e){} return; } }
     const dur=(mediaEl.duration&&isFinite(mediaEl.duration))?mediaEl.duration:0;
     if(mxNow()&&mxSync(P,dur)) return; if(mediaEl.playbackRate!==1&&!(P?P.rate||P.tight:(mxNow()||{}).rate)) try{ mediaEl.playbackRate=1; }catch(e){}
     if(P){
@@ -6395,7 +6398,8 @@ function makeElRenderer(){
       }
       if(endMode) clearEnd();
       const t=dur?(loop?raw%dur:Math.min(raw,dur)):raw;
-      if(dur&&Math.abs((mediaEl.currentTime||0)-t)>0.35&&!(P.tight&&loop&&dur-Math.abs(mediaEl.currentTime-t)<.35)){ try{ mediaEl.currentTime=t; }catch(e){} }
+      if(P.tight&&dur&&P.state==="play") vidLag(mediaEl,t);
+      if(dur&&Math.abs((mediaEl.currentTime||0)-t)>0.35&&!(P.tight&&loop&&dur-Math.abs(mediaEl.currentTime-t)<.35)){ if(!P.tight||P.state!=="play") try{ mediaEl.currentTime=t; }catch(e){} else if(!vidOnWay(mediaEl)&&Date.now()-(mediaEl._sk||0)>900) vidJump(mediaEl,t); }
       else if(P.tight&&dur&&P.state==="play") trimTo(mediaEl,t,P.rate||1,loop?dur:0);
       if(P.state==="pause"){ try{ mediaEl.pause(); }catch(e){} } else playMedia(true);
       return;
@@ -6438,7 +6442,12 @@ function makeElRenderer(){
   function startSync(){ if(!playT&&mediaKind==="video"){ playMs=def&&def._play&&def._play.tight?200:1000; playT=setInterval(syncPlay,playMs); } }
   // two halves of one picture (a joined screen) must not be a frame apart: a little faster or slower until it is where it should be
   function trimTo(v,t,rate,len){ let off=(v.currentTime||0)-t; if(len){ if(off>len/2) off-=len; else if(off<-len/2) off+=len; } const r=Math.abs(off)<.012?rate:rate*(1-Math.max(-.2,Math.min(.2,off*1.5))); if(Math.abs((v.playbackRate||1)-r)>.002) try{ v.playbackRate=r; }catch(e){} }
-  function stopSync(){ if(playT){ clearInterval(playT); playT=0; } if(mxT){ clearInterval(mxT); mxT=0; } if(mxB) try{ mxB.pause(); }catch(e){} }
+  // to another place in a film that is running: getting there takes it a moment, so it is sent as far ahead as it was late the last time (_ld, in seconds)
+  // on its way to another place: asked again before it is there, a film with few places to jump to (a long way to the one before) would never arrive
+  const vidOnWay=(v)=>!!v.seeking&&Date.now()-(v._sk||0)<6000;
+  function vidJump(v,t){ const d=v.duration||0, ld=v.readyState>1?(v._ld==null?.2:v._ld):0; v._sk=Date.now(); v._jp=ld||v.readyState>1; try{ v.currentTime=d?Math.min(t+ld,Math.max(t,d-.05)):t; }catch(e){} }
+  function vidLag(v,t){ if(!v._jp||v.seeking||!(v.readyState>2)||Date.now()-v._sk<250) return; v._jp=false; const lag=t-(v.currentTime||0); if(Math.abs(lag)<3) v._ld=Math.max(0,Math.min(2,(v._ld==null?.2:v._ld)+lag)); if(Math.abs(lag)<=.12) v._jn=0; else if((v._jn=(v._jn||0)+1)<4) v._sk=0; }      // (still off: once more, better aimed)
+  function stopSync(){ clearTimeout(filmT); filmT=0; if(playT){ clearInterval(playT); playT=0; } if(mxT){ clearInterval(mxT); mxT=0; } if(mxB) try{ mxB.pause(); }catch(e){} }
   function applyBox(d){ const b=d.box;
     const hasMedia=!!(b.mediaSrc);
     // Set backgroundImage/backgroundColor, NOT the `background` shorthand. The shorthand
@@ -7318,7 +7327,7 @@ function makeElRenderer(){
      wherever it happened to be. */
   function playMedia(on){
     if(!mediaEl||mediaKind!=="video")return;
-    try{ if(on){ if(mediaEl._rest) return; const p=mediaEl.play(); if(p&&p.catch)p.catch(()=>{}); } else { mediaEl._rest=0; mediaEl.pause(); } }catch(e){}
+    try{ if(on){ if(mediaEl._rest||filmWaits(def)) return; const p=mediaEl.play(); if(p&&p.catch)p.catch(()=>{}); } else { mediaEl._rest=0; mediaEl.pause(); } }catch(e){}
   }
   function hide(){
     const waits0=waits; cancelLoop(); txStop(); rootStop(); pcsStop(); outReal=0; behindOut();
@@ -7400,7 +7409,9 @@ function makeElRenderer(){
       if(!mediaEl||mediaKind!=="video") return null;
       const v=mediaEl, du=(v.duration&&isFinite(v.duration))?v.duration:0;
       const failed=!!v.error||mediaFailed===(v._want||v.getAttribute("src"))||(v.readyState>=1&&!v.videoWidth);
-      return {dur:du,t:Number(v.currentTime)||0,paused:!!v.paused,ended:!!endMode,end:endMode,failed,ready:v.readyState>=1,src:v._want||v.getAttribute("src")||""};
+      // resting while nobody looks (monRest): where it has got to by now, not where it was put down
+      let t=Number(v.currentTime)||0, over=!!endMode; if(v._rest){ t+=(Date.now()-v._rest)/1000*(v.playbackRate||1); if(du){ if(pbEnd(def)==="loop") t%=du; else if(t>=du){ t=du; over=true; } } }
+      return {dur:du,t,paused:!!v.paused&&!v._rest,ended:over,end:endMode,failed,ready:v.readyState>=1,src:v._want||v.getAttribute("src")||""};
     },
     applyLayout, setLayout, applyZ, setText, replay,
     // the text area (the words' box) and the graphic it sits in, for Preview's text box
@@ -9767,7 +9778,7 @@ function tplWords(sl){ const t=String((sl&&sl.text)||"").trim(); if(!t) return n
 function tplPic(state,tx){ const sl=state.slide; if(sl.inp>0) return picOf(state,tx); const own=(Array.isArray(sl.layers)?sl.layers:[]).filter(d=>d&&d.visible!==false); if(sl.ob&&state.bg&&state.bg.src) return picOf(Object.assign({},state,{slide:Object.assign({},sl,{text:"",layers:null})}),tx);
   if(!own.length) return null; if(!String(sl.text||"").trim()) return picOf(state,tx);
   const m=own.filter(d=>d.type==="media"&&d.box&&d.box.mediaSrc&&d.layout).sort((a,b)=>b.layout.w*b.layout.h-a.layout.w*a.layout.h)[0]; if(!m) return null;
-  return picWith({src:m.box.mediaSrc,type:isVideoSrc(m.box.mediaSrc,m.box.mediaType)?"video":"image",...(m.box.mx?{mx:m.box.mx}:{})},tx||null,String(sl.id||"")); }
+  return picWith({src:m.box.mediaSrc,type:isVideoSrc(m.box.mediaSrc,m.box.mediaType)?"video":"image",...(m.box.mx?{mx:m.box.mx}:{}),...(pbEnd(m)!=="loop"?{loop:false}:{}),...(at=>at?{at}:{})(state.fa&&state.fa["s:"+sl.id+":"+m.id])},tx||null,String(sl.id||"")); }
 /* What templates put on this screen now. null: none. els: their layers; hit: one goes here; none: this screen is to stay
    empty for it; tp: the words and the picture for them; ids: those ProPresenter's slides bring up (always sent along) */
 function tplFor(state,screen,src){ if(!state||!screen||screen.dark||screen.role==="stage") return null; const o={els:[],hit:false,none:false,bg:false,tp:null,ids:[]};
@@ -10110,6 +10121,13 @@ function ppMsgText(m){ let s=String((m&&m.message)||""); (Array.isArray(m&&m.tok
 function msgFill(text,val,none){ return String(text||"").replace(SHOW_BLANK,(m,n)=>String((val&&val[n.toLowerCase()])||"").trim()||none||""); }
 // this computer's clock against the one Shows runs on (ms), so a TV on another computer counts with it
 let SHOW_SKEW=0; const showNow=()=>Date.now()-SHOW_SKEW;
+/* FILMS: a video that plays once, or is heard. Every screen shows the same moment of it, and its sound goes by the same clock,
+   so lips and words are together in the room, on the stream and on a TV. It begins FILM_LEAD after the click, its first picture
+   standing there meanwhile, so that each screen has had the time to load it. FILM_SKEW: what this device's clock differs
+   from the console's (none on the same computer; else the best of the last messages, as each took a moment to arrive). */
+const FILM_LEAD=700, FILM_HERE=/^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|)$/.test(location.hostname), FILM_STILL=/[?&]via=still(&|$)/.test(location.search), filmSkews=[]; let FILM_SKEW=0;
+const isFilm=(m)=>!!m&&m.type==="video"&&(m.loop===false||!!(m.mx&&m.mx.snd==="on")), filmPlay=(at,mx)=>({state:"play",at:+at+FILM_SKEW,tight:true,...(mx&&mx.rate?{rate:mx.rate}:{})});
+function skewIn(now){ SHOW_SKEW=Date.now()-now; if(FILM_HERE) return; if(filmSkews.length&&SHOW_SKEW-Math.min(...filmSkews)>1500) filmSkews.length=0; filmSkews.push(SHOW_SKEW); if(filmSkews.length>16) filmSkews.shift(); FILM_SKEW=Math.min(...filmSkews); }
 function normMsg(m){ m=(m&&typeof m==="object")?m:{};
   return {id:shStr(m.id,40)||shId("m"),name:shStr(m.name,80),text:shStr(m.text,2000),pos:m.pos==="top"?"top":"bottom",
     color:shHex(m.color,"#B3261E"),ink:shHex(m.ink,"#FFFFFF"),...topMore(m),
@@ -11045,7 +11063,8 @@ function mediaElement(id,m,z,tx,full){
   e.playback={end:m.loop===false?"hold":"loop",fade:800};
   if(m.mx){ e.box.mx=m.mx; const X=m.mx; if(m.type==="video"){ if(m.loop===false&&mxLoops(m)) e.playback.reps=true; if(m.loop===false&&(X.end==="black"||X.end==="fadeout")) e.playback.end=X.end; if(X.fade!=null) e.playback.fade=X.fade; } }
   // pl: the play controls have hold of it (see shMtSet), so every screen shows the same moment. Left alone it runs by itself
-  if(m.pl&&m.type==="video") e._play=m.pl.state==="pause"?{state:"pause",pos:Math.max(0,+m.pl.pos||0)}:{state:"play",at:(+m.pl.at||0)+SHOW_SKEW,...(m.mx&&m.mx.rate?{rate:m.mx.rate}:{})};
+  if(m.pl&&m.type==="video") e._play=m.pl.state==="pause"?{state:"pause",pos:Math.max(0,+m.pl.pos||0)}:isFilm(m)?filmPlay(+m.pl.at||0,m.mx):{state:"play",at:(+m.pl.at||0)+SHOW_SKEW,...(m.mx&&m.mx.rate?{rate:m.mx.rate}:{})};
+  else if(m.at&&isFilm(m)&&!FILM_STILL) e._play=filmPlay(m.at,m.mx);
   else if(m.at&&m.type==="video"&&(mxTimed(m.mx)||e.playback.reps)) e._play={state:"play",at:+m.at+SHOW_SKEW,...(m.mx.rate?{rate:m.mx.rate}:{})};
   const d=!tx?500:tx.type==="cut"?0:Math.max(150,+tx.dur||500);
   e.anim=animDefaults({in:"fade",out:"fade",durIn:d,durOut:d,easing:"ease"});
@@ -11108,6 +11127,7 @@ function ownLayers(out,layers,text,id,z,tx,how){ const bld=how&&how.bld||null;
     // it comes and goes with the slide, unless it was given a way of its own
     if(B.i&&!e._uk&&v!=="u0") e._bi=true;      // it was let in by a build: it comes in its own way, not with the slide's
     else if(tx&&animPlain(d.anim)){ const n=tx.type==="cut"?0:Math.max(120,+tx.dur||400); e.anim=animDefaults({in:"fade",out:"fade",durIn:n,durOut:n,easing:txEase(tx.ease)}); if(B.o) Object.assign(e.anim,{out:d.anim&&d.anim.out||"fade",durOut:d.anim&&+d.anim.durOut||400}); const k=d.anim||{}; if(k.tin) Object.assign(e.anim,{tin:k.tin,delay:+k.delay||0}); if(k.tout) e.anim.tout=k.tout; Object.assign(e,txMark(tx)); }
+    { const at=how&&how.fa&&d.id!=null&&how.fa[0]&&how.fa[0][how.fa[1]+d.id]; if(at&&!FILM_STILL) e._play=filmPlay(at,d.box&&d.box.mx); }      // a film on the slide: everywhere at once (shFilmsAt)
     if(e.source&&e.source.kind==="live"){ e.source={kind:"manual"};
       const t=String(text||""), c=e.content=Object.assign({},e.content||{});
       if(text==null){}                        // no slide behind it: what the layer itself says
@@ -11188,12 +11208,12 @@ function showLayersFor(state,screen,src,cfg,T){
     const own=Array.isArray(sl.layers)&&sl.layers.length>0;
     if(mode==="theme") themedSlide(out,own?Object.assign({},sl,{text:"",own:true}):sl,state,screen,"sh:",0,bg,look.media==="pics"&&!screen.theme&&hasWords(sl));
     if(sl.cr&&(mode==="theme"||(mode==="feed"&&sl.cr.low))){ const T=themeFor(stTheme(state,sl.theme),sl)||{}; if(!crSaid(sl.layers)&&!(mode==="theme"&&crSaid(T.layers))) out.push(crElement(sl.cr,T.font,mode==="feed",state.tx)); }
-    if(mode!=="off"&&own) ownLayers(out,mode==="feed"?sl.layers.filter(d=>!(d&&d.full)&&!(d&&d.source&&d.source.kind==="live"&&/^(text|scripture|reference|name)$/.test(d.type))):sl.layers,sl.text,"sh:c:",0,state.tx,{mk:sl.mk,bld:sl.bld});
+    if(mode!=="off"&&own) ownLayers(out,mode==="feed"?sl.layers.filter(d=>!(d&&d.full)&&!(d&&d.source&&d.source.kind==="live"&&/^(text|scripture|reference|name)$/.test(d.type))):sl.layers,sl.text,"sh:c:",0,state.tx,{mk:sl.mk,bld:sl.bld,fa:[state.fa,"s:"+sl.id+":"]});
   }
   if(ann){ const z=SH_TOP.ann, own=!!(ann.bg&&ann.bg.src);
     if(own) out.push(isMany(ann.bg)?manyElement("sh:a:bg:m"+shHash(ann.bg.many.at+ann.bg.src),ann.bg,z-900,state.tx,+ann.pi||0):mediaElement("sh:a:bg:"+shHash(ann.bg.src),ann.bg,z-900,state.tx));
     themedSlide(out,ann.layers&&ann.layers.length?Object.assign({},ann,{text:"",own:true}):ann,state,screen,"sh:a:",z,own);
-    if(Array.isArray(ann.layers)) ownLayers(out,ann.layers,ann.text,"sh:a:c:",z,state.tx,{mk:ann.mk,bld:ann.bld});
+    if(Array.isArray(ann.layers)) ownLayers(out,ann.layers,ann.text,"sh:a:c:",z,state.tx,{mk:ann.mk,bld:ann.bld,fa:[state.fa,"a:"+ann.id+":"]});
   }
   if(look.props!==false&&Array.isArray(state.props)) state.props.forEach((p,i)=>propLayers(out,p,i));
   if(look.msgs!==false&&Array.isArray(state.msgs)) msgLayers(out,state.msgs);
@@ -11444,7 +11464,7 @@ if(isOutput){
     outFix.querySelectorAll(".seam").forEach(n=>n.remove()); if(b&&b.n>1&&(b.ox||b.oy)) [[b.p>0,b.down?"bottom":"right",b.down?"top:0;left:0;right:0;height:"+b.oy+"px":"left:0;top:0;bottom:0;width:"+b.ox+"px"],[b.p<b.n-1,b.down?"top":"left",b.down?"bottom:0;left:0;right:0;height:"+b.oy+"px":"right:0;top:0;bottom:0;width:"+b.ox+"px"]].forEach(([on,dir,at])=>{ if(on) outFix.append(el("div",{class:"seam",style:"position:absolute;z-index:3;"+at+";background:"+seamCss(dir,s.wide.seam)})); }); }
   // a video that runs on from one display to the next: both by the same clock (this computer's own, so without what a message took to arrive)
   function inStep(st,o){ if(!st||OUT_LOOK||!(joinOf(curScreen())||keyOf(curScreen()))) return o; const sk=Math.abs(SHOW_SKEW)<400?SHOW_SKEW:0;
-    const step=(e)=>{ if(!e||e.type!=="media"||!e.box||e.box.mediaType!=="video") return e; const m=/^sh:a:bg:/.test(e.id)?(st.ann||{}).bg:/^sh:bg:/.test(e.id)?st.bg:null, P=e._play||(m&&+m.at?{state:"play",at:+m.at+SHOW_SKEW}:pbEnd(e)==="loop"?{state:"play",at:SHOW_SKEW}:null); return !P?e:Object.assign({},e,{_play:Object.assign({},P,{tight:true},P.at!=null?{at:P.at-sk}:{})}); };
+    const step=(e)=>{ if(!e||e.type!=="media"||!e.box||e.box.mediaType!=="video"||(e._play&&e._play.tight)) return e; const m=/^sh:a:bg:/.test(e.id)?(st.ann||{}).bg:/^sh:bg:/.test(e.id)?st.bg:null, P=e._play||(m&&+m.at?{state:"play",at:+m.at+SHOW_SKEW}:pbEnd(e)==="loop"?{state:"play",at:SHOW_SKEW}:null); return !P?e:Object.assign({},e,{_play:Object.assign({},P,{tight:true},P.at!=null?{at:P.at-sk}:{})}); };
     return Object.assign({},o,{layers:o.layers.map(step)},o.pic?{pic:Object.assign({},o.pic,{layers:o.pic.layers.map(step)})}:null); }
   // words whole in the middle, and what is behind them out to the edges of a screen of another shape
   function toEdges(o){ const s=curScreen(); if(s.fit!=="wide"||s.turn) return o; const w=rootStage.clientWidth, h=rootStage.clientHeight; if(!w||!h) return o; const k=Math.min(w/STAGE_W,h/STAGE_H), W=Math.ceil(w/k), H=Math.ceil(h/k), box={x:Math.floor((STAGE_W-W)/2),y:Math.floor((STAGE_H-H)/2),w:W,h:H};
@@ -11485,7 +11505,7 @@ if(isOutput){
 
   const bus=createBus();
   const showIn=(st)=>{ const had=JSON.stringify((showSt&&showSt.lks)||0), more=lookTake(st); showSt=st; mux.show(st); if(more||JSON.stringify(st.lks||0)!==had){ outNeeds(); if(more&&mux.state()) outOnShow(mux.state(),mux.src(),true); } };
-  bus.onShow((st)=>{ if(!st||typeof st!=="object"||OUT_STILL) return; if(+st.now) SHOW_SKEW=Date.now()-st.now; showIn(st); });
+  bus.onShow((st)=>{ if(!st||typeof st!=="object"||OUT_STILL) return; if(+st.now) skewIn(+st.now); showIn(st); });
   // a page that is not served by the app (a file, a tab with no relay) starts from the last state kept here
   if(!SERVED){ const st=shLsObj(LS_SHOWLIVE); if(st) showIn(st); }
   const takeProgram=(cfg)=>{ toldProg=true;
@@ -21118,8 +21138,8 @@ if(!isOutput){
   function shBgPut(m,was){ if(!m||!m.src) return m||null;
     if(m.many){ const v={l:m.many.l.map(x=>{ const o=medOut(x)||x, n=o.type==="video"?picLen(o,shMtLen(o)):0; return n>0?Object.assign({},o,{len:n}):o; }),m:m.many.m||null,of:m.many.of||""}, key=(l)=>JSON.stringify(l.map(x=>x.src)); v.at=(was&&was.many&&key(was.many.l)===key(v.l)&&was.many.at)||Date.now(); return Object.assign({},medOut(m)||m,{many:v}); }      // several pictures: the same ones go on where they are
     if(m.ml&&!m.mi){ const l=shMl(m.ml); if(l&&l.items.length){ if(was&&was.ml===l.id&&was.mi) return was; m=shMlFirst(l)||m; } else { m=normMedia(m); delete m.ml; } }      // a media playlist: the one whose turn it is. One that is running already goes on
-    { const had=m; m=medOut(m)||had; if(had.fg&&had.n) m.n=had.n; } if(m.ml) return Object.assign({},shMlOnce(m),{at:Date.now()}); if(m.type!=="video") return m; const keep=!!was&&!m.fg&&!was.fg&&shSame(was,m);
-    return Object.assign({},m,{at:(keep&&was.at)||Date.now()},keep&&was.pl?{pl:was.pl}:{}); }
+    { const had=m; m=medOut(m)||had; if(had.fg&&had.n) m.n=had.n; } if(m.ml) return Object.assign({},shMlOnce(m),{at:Date.now()+(m.type==="video"?FILM_LEAD:0)}); if(m.type!=="video") return m; const keep=!!was&&!m.fg&&!was.fg&&shSame(was,m);
+    return Object.assign({},m,{at:(keep&&was.at)||Date.now()+(isFilm(m)?FILM_LEAD:0)},keep&&was.pl?{pl:was.pl}:{}); }
   /* ---- media playlists: shDoc.mls (normMl) ---- */
   const shMl=(id)=>id?shDoc.mls.find(l=>l.id===id)||null:null, shMlIt=(l,id)=>l.items.find(i=>i.id===id)||null, shMlHere=(i)=>!binLocal||!/^\/bin\//.test(i.src)||binLocal.has(i.src.slice(5)), shMlSeed=(l)=>l.mix&&l.items.length>1?1+Math.floor(Math.random()*1e9):0;
   // the whole list as one thing to put on a slide or in a playlist, with the picture of its first
@@ -21192,8 +21212,8 @@ if(!isOutput){
   const shPiSay=(k)=>{ const b=shPi[k]; return b?[b.n+1,b.of+1]:null; };
   // which of them is up now, for its sound: {k, m}
   function shManyUp(k){ const L=shLive, A=shAnnUp(), b=k==="ann"?A&&A.bg:L.bg; if(!b||!b.many) return null; const l=b.many.l, p=k==="ann"?null:shPres(L.pres), f=p&&shFind(p,b.many.of), M=Object.assign({},MANY,f?shManySay(p,f.s):null,b.many.m), q=shPi[k==="ann"?"a":"s"];
-    if(M.how==="side"){ const m=l.find(x=>x.type==="video"&&shSndOn(x)); return m?{k,m:Object.assign({},m,{at:b.many.at})}:null; }
-    if(M.how==="click"){ const m=l[Math.min(b.many.pi||(q?q.n:0),l.length-1)]; return {k,m:Object.assign({},m,{at:q&&q.at||b.many.at})}; } const T=picTurn(l,M,Date.now()-b.many.at); return {k,m:Object.assign({},l[T.i],{loop:false,at:b.many.at+T.at})}; }
+    if(M.how==="side"){ const m=l.find(x=>x.type==="video"&&shSndOn(x)); return m?{k,pic:true,m:Object.assign({},m,{at:b.many.at})}:null; }
+    if(M.how==="click"){ const m=l[Math.min(b.many.pi||(q?q.n:0),l.length-1)]; return {k,pic:true,m:Object.assign({},m,{at:q&&q.at||b.many.at})}; } const T=picTurn(l,M,Date.now()-b.many.at); return {k,m:Object.assign({},l[T.i],{loop:false,at:b.many.at+T.at})}; }
   // the pictures of the slide that is up were changed: the screens follow
   function shBgNow(s){ const b=shLive.bg, l=shPics(s); if(!b||!l.length||!(b.many?b.many.of===s.id:l.length>1&&shSame(b,s.bg))) return false; const n=shBgPut(shBgFor(s),b); if(JSON.stringify(n)===JSON.stringify(b)) return false; shLive.bg=n; return true; }
   /* ---- a slide that comes in by parts (buildPlan) ----
@@ -21285,7 +21305,7 @@ if(!isOutput){
   function shLnRead(all){ if(!SERVED) return; const now=Date.now(); shDoc.txts.forEach(t=>{ let x=shLnTx.get(t.id); if(!x||x.src!==t.at) shLnTx.set(t.id,x={text:"",at:0,src:t.at,err:"",busy:false}); if(x.busy||(!all&&now-x.at<(t.k==="feed"?120000:2500))) return; x.busy=true; shTxtGet(t).then(s=>{ if(x.src===t.at){ x.text=s; x.err=""; } },(e)=>{ x.err=String((e&&e.message)||e); }).then(()=>{ x.busy=false; x.at=Date.now(); shEdLnSoon(); }); }); }
   async function shTxtGet(t){ if(t.k==="file"){ const j=await binApi("/bin/text?at="+encodeURIComponent(t.at)); return String(j.text||"").replace(/\s+$/,""); }
     const c=new AbortController(), k=setTimeout(()=>c.abort(),12000); try{ const r=await fetch(relayBase()+"/fetch?target="+encodeURIComponent(t.at),{signal:c.signal}); if(!r.ok) throw new Error("that address didn\u2019t answer"); return feedText(await r.text()); } finally{ clearTimeout(k); } }
-  function shPublish(st){ shUseSoon(); lkSoon(); const ln=shLnOut(st); if(ln) st.ln=ln; else delete st.ln; shVsMine=true; try{ sessionStorage.setItem("lt-mine",String(st.seq)); }catch(e){} setTimeout(()=>{ shMedPlan(); shVsTick(); },0); const g=shStageOut(); if(g) st.stg=g; else delete st.stg; if(shPat) st.pat=shPat; else delete st.pat; shLksPut(st); shLive.last=st; shMux.show(st); return shSend(st); }
+  function shPublish(st){ shUseSoon(); lkSoon(); const ln=shLnOut(st); if(ln) st.ln=ln; else delete st.ln; shVsMine=true; try{ sessionStorage.setItem("lt-mine",String(st.seq)); }catch(e){} setTimeout(()=>{ shMedPlan(); shVsTick(); },0); const g=shStageOut(); if(g) st.stg=g; else delete st.stg; if(shPat) st.pat=shPat; else delete st.pat; shLksPut(st); shFilmsAt(st); shLive.last=st; shMux.show(st); return shSend(st); }
   // what comes next can change with nothing going up: the platform is told soon after
   // (once it has stopped changing, or after a second and a half of typing; and never before what is on air has been read back: shRestore)
   let shStageT=0, shStageAt=0, shStageWas="", shReady=!SERVED;
@@ -21322,7 +21342,7 @@ if(!isOutput){
     const a=args||[];
     if(shPPAllClear(a)){ shLive.bg=null; shTopDown(); } else if(shLive.bg&&shLive.bg.fg) shLive.bg=null;      // a video that was playing in front has had its turn
     shLive.slide="";
-    const st=shState("pp",{src:"pp"}), g=shStageOut(); if(g) st.stg=g; shLksPut(st); shLive.last=st; shLkOut(st);
+    const st=shState("pp",{src:"pp"}), g=shStageOut(); if(g) st.stg=g; shLksPut(st); shFilmsAt(st); shLive.last=st; shLkOut(st);
     setTimeout(()=>{ if(shLive.last===st) shMux.show(st); },0);
   }
   const shMux=createSourceMux({onSlide:(t,a,c,s)=>{ onSlide(t,a,c,s); if(tplHeld.size&&!showsOwnsAir()&&tplFree()&&_looksTouch) _looksTouch(); },onShow:shOnShow,onSwitch:shOnSwitch,
@@ -24076,10 +24096,8 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   // where it has got to: t seconds of dur (0: not known yet), on: it is moving
   function shMtAt(x){ if(x.u) return {t:x.u.a.currentTime||0,dur:shAuLen(x.u),on:!x.u.a.paused};
     const m=x.m, loop=m.loop!==false, P=m.pl||{state:"play",at:m.at||Date.now()}, raw=playRaw(P); if(m.ml&&m.type!=="video"){ const d=shMlSec(m); return {t:Math.min(raw,d),c:raw,dur:d,on:P.state==="play"&&raw<d,over:raw>=d,loop:false}; }      // a picture of a media playlist: how long it has been up
-    if(x.lay){ const q=shLaySeen(m); if(q) return q; }
     let dur=shMtLen(m), t=raw;
     if(m.mx&&(mxTimed(m.mx)||(!loop&&mxLoops(m)))){ const c=playRaw(Object.assign({},P,{rate:m.mx.rate||1})); if(!dur) return {t:c,c,dur:0,on:P.state==="play",loop}; const q=mxAt(m.mx,dur,c,mxLoops(m)); return {t:q.t-q.a,c,q,dur:q.s,on:P.state==="play"&&!q.over,over:q.over,loop}; }      // c: all of it that has gone by, q: its place in the file
-    if(!m.pl&&x.k){ const r=pgStage.getRenderer(x.k==="ann"?"sh:a:bg:"+shHash(m.src):"sh:bg:"+shHash(m.src+(m.n?"|"+m.n:""))), i=r&&r.mediaInfo?r.mediaInfo():null; if(i&&i.ready&&i.dur){ dur=i.dur; t=i.t; return {t,dur,on:!i.ended&&(loop||t<dur-.05),loop}; } }
     const over=!!dur&&!loop&&raw>=dur; if(dur) t=loop?raw%dur:Math.min(raw,dur); return {t,dur,on:P.state==="play"&&!over,over,loop}; }
   function shMtSet(x,pl,wait){ if(x.k==="ann"){ const o=shLive.ann&&shLive.ann.out; if(!o||!o.bg) return; o.bg=Object.assign({},o.bg,{pl}); } else { if(!shLive.bg) return; shLive.bg=Object.assign({},shLive.bg,{pl}); }
     if(!wait) shPublish(shState("bg",{src:shMux.src()})); shMedPlan(); shVsTick(); shMtPaint(); }
@@ -24124,21 +24142,32 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   /* A film that sits on a slide (dropped in as a slide, or put on one in the editor) is heard too, unless it goes round and
      round, which is a background. Its volume, and whether it is heard, are set in the Media bin like any other's. In step
      with the live picture here, wherever on the slide or in which template it shows; k: the slide and the layer. */
+  /* The films among the layers of what is up (w s: the slide, a: the announcement), and when each began: state.fa, so that
+     every screen shows the same moment. Clicked again it goes on; taken down, it begins at the top the next time. */
   const shLfAt=new Map();
-  function shLayFilms(){ const st=shMux.state()||{}, out=[], now=Date.now(); [["s",st.slide],["a",st.ann]].forEach(([w,x])=>{ if(!x||!Array.isArray(x.layers)) return; x.layers.forEach(d=>{ const b=d&&d.box; if(!b||!b.mediaSrc||d.visible===false||b.mediaType==="input"||!isVideoSrc(b.mediaSrc,b.mediaType)||(x.bld&&x.bld[d.id]===0)) return;
-      const once=pbEnd(d)!=="loop", m={src:b.mediaSrc,type:"video",loop:!once}, L=medLook(medKey(m))||{}, X=Object.assign({},b.mx), snd=X.snd||L.snd; if(snd?snd!=="on":!once) return; X.snd="on"; ["vol","fi","fo"].forEach(k=>{ if(X[k]==null&&L[k]!=null) X[k]=L[k]; });
-      const k="lay:"+w+":"+x.id+":"+d.id; if(!shLfAt.has(k)) shLfAt.set(k,now); m.at=shLfAt.get(k); m.mx=X; out.push({k,lay:true,m}); }); }); [...shLfAt.keys()].forEach(k=>{ if(!out.some(x=>x.k===k)) shLfAt.delete(k); }); return out; }
-  function shLaySeen(m){ const k=shMtKey(m), v=[...pgScaler.querySelectorAll("video")].find(v=>v.readyState>1&&v.duration>0&&shMtKey({src:v.currentSrc||v.src})===k); return v?{t:v.currentTime,dur:v.duration,on:!v.paused&&!v.ended,over:v.ended,loop:m.loop}:null; }
+  function shLayVids(st,go){ [["s",st.slide],["a",st.ann]].forEach(([w,x])=>{ if(x&&Array.isArray(x.layers)) x.layers.forEach(d=>{ const b=d&&d.box; if(!b||!b.mediaSrc||d.visible===false||b.mediaType==="input"||!isVideoSrc(b.mediaSrc,b.mediaType)||(x.bld&&x.bld[d.id]===0)) return;
+      const once=pbEnd(d)!=="loop", L=medLook(medKey({src:b.mediaSrc,type:"video"}))||{}, snd=(b.mx&&b.mx.snd)||L.snd, on=snd?snd==="on":once; go(w+":"+x.id+":"+d.id,b,once,on,L); }); }); }
+  function shFilmsAt(st){ const fa={}, was=(shLive.last&&shLive.last.fa)||{}, now=Date.now(), up=new Set(); shLayVids(st,(k,b,once,on)=>{ up.add(k); if(!shLfAt.has(k)) shLfAt.set(k,+was[k]||now+(once||on?FILM_LEAD:0)); if(once||on) fa[k]=shLfAt.get(k); }); [...shLfAt.keys()].forEach(k=>{ if(!up.has(k)) shLfAt.delete(k); }); if(Object.keys(fa).length) st.fa=fa; else delete st.fa; }
+  function shLayFilms(){ const st=shMux.state()||{}, fa=st.fa||{}, out=[]; shLayVids(st,(k,b,once,on,L)=>{ const at=fa[k]||shLfAt.get(k); if(!on||!at) return; const X=Object.assign({},b.mx,{snd:"on"}); ["vol","fi","fo"].forEach(n=>{ if(X[n]==null&&L[n]!=null) X[n]=L[n]; }); out.push({k:"lay:"+k,lay:true,pic:!fa[k],m:{src:b.mediaSrc,type:"video",loop:!once,at,mx:X}}); }); return out; }      // (pic: turned on while it is up)
+  /* One of several pictures has no clock of its own: where it is just now on the live picture here (m; the one nearest to
+     want seconds), and its sound goes by that. _want: it may be a small copy (monUrl).
+     It rests while nobody sees it (monRest): the film goes on, and so does its sound. null: there is none; 0: it is loading */
+  function shFilmAt(m,want){ const k=shMtKey(m); let best=null, by=Infinity; pgScaler.querySelectorAll("video").forEach(v=>{ if(shMtKey({src:v._want||v.currentSrc||v.src})!==k) return; const D=v.duration; if(!(v.readyState>1&&D>0)){ if(!best) best=0; return; }
+      let t=v.currentTime, over=v.ended; if(v._rest){ t+=(Date.now()-v._rest)/1000*(v.playbackRate||1); if(m.loop!==false) t%=D; else if(t>=D){ t=D; over=true; } } const d=Math.abs(t-want); if(!best||d<by){ by=d; best={t,over}; } }); return best; }
   function shVsStop(k,ms){ const v=shVs.get(k); if(!v) return; shVs.delete(k); const a=v.a, from=a.volume||0, t0=Date.now(), t=setInterval(()=>{ const f=ms>0?Math.min(1,(Date.now()-t0)/ms):1; try{ a.volume=from*(1-f); }catch(e){} if(f>=1){ clearInterval(t); try{ a.pause(); a.removeAttribute("src"); a.load(); }catch(e){} } },40); }
   function shVsTick(){ const want=new Map(); if(shVsMine){ shMtList().forEach(x=>{ if(x.m&&shSndOn(x.m)) want.set(x.k,x); }); ["bg","ann"].forEach(k=>{ const x=shManyUp(k); if(x&&x.m.type==="video"&&shSndOn(x.m)) want.set(k,x); }); shLayFilms().forEach(x=>want.set(x.k,x)); }
     [...shVs.keys()].forEach(k=>{ const x=want.get(k), v=shVs.get(k); if(!x||v.key!==shMtKey(x.m)+"|"+(x.m.n||"")) shVsStop(k,400); });
-    want.forEach((x,k)=>{ let v=shVs.get(k); if(!v){ if(typeof Audio!=="function") return; const a=new Audio(); a.preload="auto"; a.src=x.m.src; v={a,key:shMtKey(x.m)+"|"+(x.m.n||""),ok:false,dead:false,sk:0}; shVs.set(k,v); a.onerror=()=>{ v.dead=true; }; shAuSink(a).then(()=>{ v.ok=true; shVsTick(); }); }
-      if(!v.ok||v.dead) return; const a=v.a, s=shMtAt(x), X=x.m.mx||{}, rate=X.rate||1, at=s.q?s.q.t:s.t, c=(s.c!=null?s.c:s.t)/rate, left=s.q&&s.q.all!==Infinity?(s.q.all-(s.c||0))/rate:!s.loop&&s.dur?(s.dur-s.t)/rate:Infinity;
+    want.forEach((x,k)=>{ let v=shVs.get(k); if(!v){ if(typeof Audio!=="function") return; const a=new Audio(); a.preload="auto"; a.src=x.m.src; v={a,key:shMtKey(x.m)+"|"+(x.m.n||""),ok:false,dead:false,sk:0}; shVs.set(k,v); a.onerror=()=>{ v.dead=true; }; a.onseeked=()=>{ if(shVs.get(k)===v&&!a.paused) shVsTick(); }; shAuSink(a).then(()=>{ v.ok=true; shVsTick(); }); }
+      if(!v.ok||v.dead) return; const a=v.a, s=shMtAt(x), X=x.m.mx||{}, rate=X.rate||1, seen=x.pic?shFilmAt(x.m,s.t):null, at=seen?seen.t:s.q?s.q.t:s.t, soon=x.m.pl||x.pic?0:(+x.m.at||0)-Date.now()-40, up=seen?!seen.over:s.on&&!(soon>0)&&!(seen===0&&Date.now()-(x.m.at||0)<2500), c=(s.c!=null?s.c:s.t)/rate, left=s.q&&s.q.all!==Infinity?(s.q.all-(s.c||0))/rate:!s.loop&&s.dur?(s.dur-s.t)/rate:Infinity;
       let lv=(X.vol==null?100:X.vol)/100*shUI.auVol/100; if(X.fi>0) lv*=Math.min(1,Math.max(0,c/X.fi)); if(X.fo>0&&left<X.fo) lv*=Math.max(0,left/X.fo); const gap=at-(a.currentTime||0), off=Math.abs(gap);
       // a little early or late: it runs a touch faster or slower until lips and words are together, which nobody hears
-      v.nu=s.on&&!a.paused&&a.readyState>2&&off<=.14&&off>(v.nu?.012:.035); const run=v.nu?rate*(1+Math.max(-.05,Math.min(.05,gap*.8))):rate; try{ a.volume=Math.max(0,Math.min(1,lv)); if(Math.abs(a.playbackRate-run)>.002) a.playbackRate=run; }catch(e){}
-      if(!s.on){ if(!a.paused) a.pause(); return; }
-      if(a.paused||(off>.14&&Date.now()-v.sk>1500)){ v.sk=Date.now(); try{ a.currentTime=at; }catch(e){} } if(a.paused){ const p=a.play(); if(p&&p.catch) p.catch(e=>{ if(e&&e.name==="NotAllowedError"&&!shVsSaid){ shVsSaid=true; shToast("The browser holds sound back until the page has been clicked. Click anywhere and the video is heard.",{warn:true}); } }); } });
+      v.nu=up&&!a.paused&&a.readyState>2&&off<=.2&&off>(v.nu?.01:.03); const run=v.nu?rate*(1+Math.max(-.06,Math.min(.06,gap))):rate; try{ a.volume=Math.max(0,Math.min(1,lv)); if(Math.abs(a.playbackRate-run)>.002) a.playbackRate=run; }catch(e){}
+      if(!up){ v.hold=false; if(!a.paused) a.pause(); if(soon>0){ try{ if(Math.abs((a.currentTime||0)-at)>.02){ a.currentTime=at; v.j=true; } }catch(e){} clearTimeout(v.T); v.T=setTimeout(shVsTick,soon+2); } return; }
+      // further off than that it is put where it belongs. That takes this computer a moment (v.ld, learned from the last time), so it is aimed as far ahead; one that begins is left as it lies (it is told to a hair early: soon)
+      if(v.sk&&v.j&&!a.paused&&!a.seeking&&a.readyState>2&&Date.now()-v.sk>400){ v.j=false; v.ld=Math.max(0,Math.min(2,(v.ld||0)+gap)); }
+      // it came out ahead: it stands still until the clock is there, and comes in with it
+      if(!s.loop&&!a.seeking&&a.readyState>2&&(!a.paused||v.hold)&&-gap>(v.hold?.05:.2)&&-gap<3){ if(!a.paused) a.pause(); v.hold=true; v.j=false; clearTimeout(v.T); v.T=setTimeout(shVsTick,Math.max(10,-gap*1000/rate-30)); return; } v.hold=false;
+      if(a.paused||(off>.2&&Date.now()-v.sk>(a.seeking?6000:900))){ if(!a.paused||off>.2){ v.j=true; try{ a.currentTime=at+(s.over?0:Math.max(v.ld||0,a.paused||s.loop?0:.25)); }catch(e){} } v.sk=Date.now(); } if(a.paused){ const p=a.play(); if(p&&p.catch) p.catch(e=>{ if(e&&e.name==="NotAllowedError"&&!shVsSaid){ shVsSaid=true; shToast("The browser holds sound back until the page has been clicked. Click anywhere and the video is heard.",{warn:true}); } }); } });
     // another window of this app that has put something up since plays its own
     if(shVs.size&&SERVED&&Date.now()-shVsLook>3000){ shVsLook=Date.now(); fetch(relayBase()+"/show").then(r=>r&&r.ok?r.json():null).then(st=>{ if(st&&st.v===1&&+st.seq>shSeqN){ shVsMine=false; shVsTick(); } }).catch(()=>{}); } }
   setInterval(shVsTick,250);
@@ -25150,7 +25179,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const keep=(out,was)=>hold&&was&&was.id===out.id?Object.assign(out,{layers:was.layers||null,theme:was.theme,tv:was.tv}):out;
     if(L.slide&&!L.gap&&showsOwnsAir()){ const p=shPres(L.pres), e=p&&showSeq(p,L.arr)[L.idx];
       if(e&&e.s.id===L.slide){ const was=L.last&&L.last.slide, out=shBlKeep("s",p,e.s,keep(shSlideOut(p,e),was),was,hold), pb=!hold&&shBgNow(e.s); if(!hold) shPiKeep("s",p,e.s); if(pb||JSON.stringify(out)!==JSON.stringify(L.last&&L.last.slide)){ if(!hold) L.tp=tplEats(out); shPublish(shState("slide",{slide:out,tx:{type:"cut",dur:0,ease:"linear",dir:"left"},themes:hold&&L.last&&L.last.themes||shThemesFor(p,out)})); } } }
-    const A=L.ann; if(A&&A.up&&A.at){ const p=shPres(A.pres), e=p&&showSeq(p,A.arr)[A.idx], out=e&&e.s.id===A.at?keep(shAnnOut(p,e),A.out):null; if(out){ out.bg=shBgPut(out.bg,A.out&&A.out.bg); shBlKeep("a",p,e.s,out,A.out,hold); if(!hold) shPiKeep("a",p,e.s); if(shPi.a&&shPi.a.n) out.pi=shPi.a.n; }
+    const A=L.ann; if(A&&A.up&&A.at){ const p=shPres(A.pres), e=p&&showSeq(p,A.arr)[A.idx], out=e&&e.s.id===A.at?keep(shAnnOut(p,e),A.out):null; if(out){ out.bg=shBgPut(out.bg,A.out&&A.out.bg); { const o=A.out&&A.out.bg, b=out.bg; if(o&&b&&o.at&&b.at&&b!==o&&o.src===b.src){ b.at=o.at; if(o.pl) b.pl=o.pl; if(o.n) b.n=o.n; } } shBlKeep("a",p,e.s,out,A.out,hold); if(!hold) shPiKeep("a",p,e.s); if(shPi.a&&shPi.a.n) out.pi=shPi.a.n; }
       if(out&&JSON.stringify(out)!==JSON.stringify(A.out)){ A.out=out; shTopSend({type:"cut",dur:0,ease:"linear",dir:"left"}); } }
     const pd=L.pend; if(pd&&!pd.cue&&!shLayerEdit&&!tplE){ const p=shPres(pd.pres), e=p&&showSeq(p,pd.arr)[pd.idx]; if(e&&JSON.stringify(shSlideOut(p,e))!==pd.out) shStage(p,pd.idx,{list:pd.list,item:pd.item,arr:pd.arr},true); }
   }

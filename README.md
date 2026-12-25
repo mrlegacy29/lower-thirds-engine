@@ -726,6 +726,9 @@ on differ.
   - **Sound**: a video that plays in front is heard, and so is one that is a slide of its own; a background isn't, unless
     you turn it on. Its volume and its fades are here. The sound comes out of the computer that put the video up, through the output
     chosen in the **Audio** tab.
+    A video that is heard, or plays once, begins on every screen and in the sound at the same moment: its first picture comes
+    up with your click and it starts to move a little under a second later, once each screen has it loaded. Paused, moved or
+    trimmed, the room, the stream, a TV and the sound stay together.
   - **Markers**: a place in the video where something happens by itself: a prop comes up, a timer starts, OBS changes scene.
 - **Media playlists** (**Media**, on the left): pictures and videos that follow each other by themselves, for
   before the service. **+** makes one, then drag things onto it. Set how many seconds a picture stays, shuffle, and what comes after the
