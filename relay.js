@@ -1536,7 +1536,7 @@ function createServer(htmlFile, opts) {
   const sseClients  = new Set();     // open /events connections (the outputs)
   const PACK_ROOT   = path.dirname(htmlFile);
   // The Media bin's files (see mediabin.js). Created lazily, on the first /bin request.
-  const bin = createMediaBin({ dir: opts.mediaDir, packRoot: PACK_ROOT, ffmpeg: opts.ffmpeg });
+  const bin = createMediaBin({ dir: opts.mediaDir, packRoot: PACK_ROOT, ffmpeg: opts.ffmpeg, packFrom: opts.packFrom });
   // phones, tablets and Wi-Fi screens: a small server of its own on the network, off until asked for
   const remote = createNet({ file: opts.remoteFile || path.join(path.dirname(bin.dir), "remote.json"), page: path.join(PACK_ROOT, "overlays", "remote", "index.html"),
     host: opts.netHost || process.env.LT_NET_HOST || "", route: (req, res) => route(req, res), ppHas: (f) => ppFound.has(f), readHtml, buildId, port: () => { const a = server.address(); return (a && a.port) || 0; },
@@ -1783,6 +1783,9 @@ function createServer(htmlFile, opts) {
       try { if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" }); res.end(JSON.stringify({ error: "relay error" })); } catch (_) {}
     }
   });
+  // Node hangs up on a connection that was quiet for 5 seconds. On a computer that is busy for longer
+  // than that, this cut off a file that was still on its way (a Bible: "terminated").
+  server.keepAliveTimeout = 55000;
   function route(req, res) {
     if (!hostAllowed(req)) return deny(res, "this server only answers to localhost");
     let u;
@@ -2310,7 +2313,8 @@ function createServer(htmlFile, opts) {
       if (!looks.length && !scenes.length) continue;
       // media.json: the pack's rendered stills and videos, for the Media bin
       const media = fs.existsSync(path.join(PACK_ROOT, "overlays", id, "media.json"));
-      packs.push({ id, name: String(man.name || id).slice(0, 60), about: String(man.about || "").slice(0, 400), scenes, looks, media });
+      packs.push({ id, name: String(man.name || id).slice(0, 60), about: String(man.about || "").slice(0, 400), scenes, looks, media,
+        ...(Array.isArray(man.folders) ? { folders: man.folders.map(String).slice(0, 12) } : {}) });      // its looks in folders, in this order
     }
     return packs;
   }

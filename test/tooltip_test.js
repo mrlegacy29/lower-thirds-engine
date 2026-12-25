@@ -164,7 +164,7 @@ const clickText = (sel, re) => { const b = [...D.querySelectorAll(sel)].find(x =
   /* ---- a pack scene's choices */
   clickText('button,[role=tab]', /^Looks & media/); openAll(); await settle();
   const pk = D.querySelector('[data-tipk^="pack "]');
-  ok("a seasonal pack scene's choices have tips of their own", !pk || !!(pk.getAttribute('title') || '').trim(), pk && pk.getAttribute('data-tipk'));
+  ok("a pack scene's choices have tips of their own", !pk || !!(pk.getAttribute('title') || '').trim(), pk && pk.getAttribute('data-tipk'));
   clickText('button,[role=tab]', /^Layers/); await settle();
 
   /* ---- a control made later gets its tip without a reload */

@@ -4,7 +4,7 @@
 //
 // Each output file is an ordinary "look" export (the same envelope the console's
 // Graphics -> Export look writes), so the operator brings it in with Graphics -> Import, or
-// from the console's Seasonal packs panel, and nothing in lt.html has to know these exist.
+// from the console's Ready-made packs panel, and nothing in lt.html has to know these exist.
 // The files only carry the fields that differ from the factory defaults: parseGfx()
 // rebuilds every element from a fresh createElement() and deep-merges these values on top.
 // test/newyear_test.js pins that every file imports clean and renders, and that this script

@@ -2,7 +2,7 @@
 //
 // relay.js serves looks/<pack>/*.json and overlays/<pack>/* (so OBS points at
 // http://localhost:7777/overlays/... and an app update delivers new ones), and the console's
-// "Seasonal packs" panel loads a pack's looks and builds the OBS address for its scenes.
+// "Ready-made packs" panel loads a pack's looks and builds the OBS address for its scenes.
 //
 // Pinned here:
 //   - the routes serve exactly the pack files and nothing else: no traversal in any
@@ -32,6 +32,7 @@ const OVL_DIR = path.join(ROOT, 'overlays', 'christmas');
 let pass = 0, fail = 0;
 const ok = (n, c) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n); c ? pass++ : fail++; };
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < (ms || 15000);) { let x = false; try { x = f(); } catch (e) {} if (x) return true; await sleep(20); } return false; };      // (a busy computer takes its time: wait for the thing, not the clock)
 const errors = [];
 
 function get(port, p, headers) {
@@ -87,9 +88,9 @@ function bootConsole(port, opts) {
   });
   return { dom, W: dom.window, D: dom.window.document, log };
 }
-// The Seasonal packs section lists every pack the app ships, one block each (.grp, headed by
+// The Ready-made packs section lists every pack the app ships, one block each (.grp, headed by
 // the pack's name). This suite drives the Christmas block; packIn() reaches any other.
-const packsSection = (D) => [...D.querySelectorAll('details.sec')].find(x => /Seasonal packs/.test(x.querySelector('summary')?.textContent || ''));
+const packsSection = (D) => [...D.querySelectorAll('details.sec')].find(x => /Ready-made packs/.test(x.querySelector('summary')?.textContent || ''));
 const packIn = (D, name) => { const s = packsSection(D);
   return s && [...s.querySelectorAll('.grp')].find(g => (g.querySelector('.gh') || {}).textContent === name); };
 const packSec = (D) => packIn(D, 'Christmas') || packsSection(D);
@@ -398,7 +399,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     const { W, D, log } = bootConsole(p2);
     await sleep(600); for (let t = Date.now(); Date.now() - t < 9000 && !(byPk(D, '__scene') && packIn(D, "New Year's Eve") && packIn(D, "New Year's Eve").querySelector('input.pk-url'));) await sleep(50);      // (a busy computer takes longer)
     const sec = packSec(D);
-    ok('the console has a "Seasonal packs" section', !!sec);
+    ok('the console has a "Ready-made packs" section', !!sec);
     ok('it asked the relay for /packs', log.fetched.includes('http://localhost:7777/packs'));
     const rows = sec ? [...sec.querySelectorAll('.pk-looks .pn')] : [];
     ok('it lists the 36 Christmas looks (18 in each tone), without the "Christmas - " prefix', rows.length === 36 &&
@@ -450,11 +451,11 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     const before = lsJSON(W, 'pplt.preview.v2') || {};
     const keepConn = JSON.stringify(before.conn);
     log.confirmAnswer = false;
-    match.click(); await sleep(250);
+    match.click(); await until(() => log.confirms.length); await sleep(60);
     ok('loading a look asks first, and Cancel changes nothing', log.confirms.length === 1 && /Frame - Santa Suit/.test(log.confirms[0]) &&
        JSON.stringify(lsJSON(W, 'pplt.preview.v2')) === JSON.stringify(before));
     log.confirmAnswer = true;
-    [...packSec(D).querySelectorAll('button')].find(b => /^Load the matching look:/.test(b.textContent)).click(); await sleep(300);
+    [...packSec(D).querySelectorAll('button')].find(b => /^Load the matching look:/.test(b.textContent)).click(); await until(() => log.confirms.length > 1 && JSON.stringify(lsJSON(W, 'pplt.preview.v2')) !== JSON.stringify(before)); await sleep(60);
     const after = lsJSON(W, 'pplt.preview.v2') || {};
     const santa = JSON.parse(fs.readFileSync(path.join(LOOK_DIR, 'frame-santa.json'), 'utf8'));
     ok('OK loads the look into Preview', (after.elements || []).length === santa.config.elements.length &&

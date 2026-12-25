@@ -47,7 +47,7 @@ let pass=0,fail=0; const ok=(n,c)=>{console.log((c?'PASS':'**FAIL**')+'  '+n);c?
   await looksTab(); await clickTo(/^Preview$/);
   ok('Blank/Clear tile always present', !!tileByName('Blank / Clear'));
   ok('empty-state hint shows when no saved looks', /No saved looks yet/.test((D.querySelector('#shLooks .sh-empty')||{}).textContent||''));
-  click([...D.querySelectorAll('#shLooks .sh-empty button')].find(b=>/Seasonal packs/.test(b.textContent))); await sleep(60);
+  click([...D.querySelectorAll('#shLooks .sh-empty button')].find(b=>/Ready-made packs/.test(b.textContent))); await sleep(60);
   ok('...and its button goes to the packs in Builder', !root().classList.contains('shows-v')&&!!D.querySelector('details.sec[data-sec="packs"][open]'));
 
   /* ---- save a look in Builder, see it as a tile in Shows ---- */

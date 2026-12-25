@@ -252,10 +252,10 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     ok('a short list (the box Style) stays flat: no folders, no Find box', !!menu() && !menu().querySelector('.hp-fold,.hp-find') && menu().querySelectorAll('.hp-it').length >= 3);
     key(W, D.body, 'Escape'); await sleep(20);
 
-    /* ---- Seasonal packs: a pack's many looks in two folders, Classic and Refined ---- */
+    /* ---- Ready-made packs: a pack's many looks in two folders, Classic and Refined ---- */
     const grps = [...D.querySelectorAll('details.sec[data-sec="packs"] .pk-looks details.pk-grp')];
     const xg = grps.filter(g => g.closest('.pk-looks').querySelector('.pn') && /Frame - Santa Suit/.test(g.closest('.pk-looks').textContent));
-    ok('Seasonal packs: the Christmas looks in two folders, Classic and Refined, 18 each', xg.map(g => g.dataset.tone + ':' + g.querySelector('summary .n').textContent).join() === 'Classic:18,Refined:18',
+    ok('Ready-made packs: the Christmas looks in two folders, Classic and Refined, 18 each', xg.map(g => g.dataset.tone + ':' + g.querySelector('summary .n').textContent).join() === 'Classic:18,Refined:18',
        grps.map(g => g.dataset.tone + ':' + g.querySelector('summary .n').textContent).join());
     ok('...closed at first, so the panel is two rows', xg.every(g => !g.open));
     ok('...the Refined looks only in Refined', [...xg[1].querySelectorAll('.pn')].every(p => /Refined/.test(p.textContent)) && [...xg[0].querySelectorAll('.pn')].every(p => !/Refined/.test(p.textContent)));
@@ -379,12 +379,12 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     const z = log.zips[log.zips.length - 1];
     ok('Download folder (.zip) has the folders inside it as folders', !!z && z.entries.some(e => /^Edge frames\//.test(e.name)) && z.entries.some(e => /^Christmas Eve\/Countdowns\//.test(e.name)),
        z && z.entries.map(e => e.name).join(' | '));
-    // Seasonal packs: Christmas Eve on its own, and Add all to my bin in folders by group
+    // Ready-made packs: Christmas Eve on its own, and Add all to my bin in folders by group
     await until(() => nav('Christmas Eve') && nav('Christmas Eve').querySelector('.i').innerHTML.length, 4000);
     const eveNav = [...D.querySelectorAll('.mb-side .mb-nav')].filter(b => b.querySelector('.t') && b.querySelector('.t').textContent === 'Christmas Eve').pop();
     click(W, eveNav); await sleep(40);
     await until(() => D.querySelectorAll('.mb-card').length >= 52, 4000);
-    ok('Seasonal packs → Christmas Eve: its own pictures and videos only', D.querySelectorAll('.mb-card').length === MEDIA.filter(m => m.set).length, D.querySelectorAll('.mb-card').length);
+    ok('Ready-made packs → Christmas Eve: its own pictures and videos only', D.querySelectorAll('.mb-card').length === MEDIA.filter(m => m.set).length, D.querySelectorAll('.mb-card').length);
     const addAll = [...D.querySelectorAll('.mb-bar button')].find(b => b.textContent === 'Add all to my bin');
     click(W, addAll);
     await until(() => bin(W).items.length >= 6 + 51, 8000);

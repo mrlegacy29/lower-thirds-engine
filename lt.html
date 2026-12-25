@@ -11677,15 +11677,15 @@ const TIP_RAW={
   "sum:How to add it to OBS":"Shows the steps to add this scene to OBS as a Browser Source.",
   "Blank / Clear empty the screen":"Takes every layer off the screen at once (except ones set to stay up through clears).",
   "Blank / Clear":"Takes every layer off the screen at once (except ones set to stay up through clears).",
-  "Open Looks & media":"Opens the Looks & media tab: saved looks, the Media bin and the seasonal packs.",
+  "Open Looks & media":"Opens the Looks & media tab: saved looks, the Media bin and the ready-made packs.",
   "Open Media bin":"Opens the Media bin, where your pictures and videos are kept.",
-  "Seasonal packs":"Opens the Christmas, New Year's Eve and motion graphics packs that come with the app.",
+  "Ready-made packs":"Opens the everyday, Christmas, New Year's Eve and motion graphics packs that come with the app.",
   "Keyboard shortcuts":"Shows every keyboard shortcut. Press ? at any time to see them.",
   "Update OBS now":"Reloads the OBS output page so it runs this version of the app. Anything on air comes straight back.",
 
   /* ---- side tabs and inspector tabs */
   "Layers":"The layers that make up Preview: their order, what they show and their settings.",
-  "Looks & media":"Saved looks, the Media bin and the seasonal packs.",
+  "Looks & media":"Saved looks, the Media bin and the ready-made packs.",
   "tab:content":"Shows the settings for what this layer says and where its words come from.",
   "tab:style":"Shows the settings for how it looks: fonts, colors and the panel behind the words.",
   "tab:layout":"Shows the settings for where it sits, how big it is, and when it is on air.",
@@ -12054,7 +12054,7 @@ const TIP_RAW={
   "Then":"Whether a match shows the layer or hides it.",
   "Element":"The layer the rule shows or hides.",
 
-  /* ---- seasonal packs */
+  /* ---- ready-made packs */
   "OBS scene":"The scene to add to OBS: a frame, a countdown, slides and more.",
   "Tone":"Classic, or Refined: a quieter version with a slimmer band and deeper colors.",
   "Frame":"The style of the frame round the edge of the screen.",
@@ -14978,11 +14978,12 @@ if(!isOutput){
     return null;
   }
   // frame-santa / frame-santa-refined / plate-santa(-video) -> the framed look cut for that
-  // frame, from the pack's scene manifest (the same map the Seasonal packs panel uses)
+  // frame, from the pack's scene manifest (the same map the Ready-made packs panel uses)
   function pairedLook(pk,m){
     let id=String(m&&m.id||"").replace(/-video$/,"");
     const refined=/-refined$/.test(id); id=id.replace(/-refined$/,"");
-    const mt=/^(?:frame|plate)-(.+)$/.exec(id); if(!mt) return "";
+    const mt=/^(?:frame|plate|song|picture)-(.+)$/.exec(id); if(!mt) return "";
+    if(pk.own) return (pk.looks||[]).some(l=>l&&l.file===mt[1]+".json")?mt[1]+".json":"";
     for(const sc of (pk.scenes||[])){
       const lk=sc&&sc.look; if(!lk||!lk.files||typeof lk.files[mt[1]]!=="string") continue;
       const v=lk.variant&&lk.variant.files&&lk.variant.files.refined;
@@ -15000,9 +15001,11 @@ if(!isOutput){
   }
   // one element of a look, as a design another layer can wear (or take on). dt: wear the
   // design of THAT type instead (a Name on the Scripture plate); fmt: a LOOK_FORMATS layout.
-  function lookPartFor(cfg,type,dt,fmt){
-    const st=dt||type;
-    const e=((cfg&&cfg.elements)||[]).find(x=>x&&x.type===st);
+  // pic: for a layer that takes the slide's picture: the look's own plate for pictures, where it has one
+  function lookPartFor(cfg,type,dt,fmt,pic){
+    const st=dt||type, l=((cfg&&cfg.elements)||[]).filter(Boolean), own=pic&&type==="text"&&l.find(x=>x.type==="text"&&picWay(x)==="only"&&x.box&&x.box.mediaSrc);
+    if(own){ const o=cleanAttachLook({layout:own.layout,box:own.box,style:own.style},type); return o&&Object.assign(o,{_pic:true}); }
+    const e=l.find(x=>x.type===st&&picWay(x)!=="only")||l.find(x=>x.type===st);
     if(!e) return null;
     const part=cleanAttachLook(convertDesign({layout:e.layout,box:e.box,style:e.style},st,type),type);
     return part?applyLookFormat(part,type,fmt):null;
@@ -15020,6 +15023,8 @@ if(!isOutput){
   // and the presets (by their own folder when there is more than one)
   function packLookRows(pk){
     const ls=(pk.looks||[]).filter(l=>l&&l.file), split=ls.length>12;
+    if(pk.folders){ const cut=(l)=>{ const n=packShortName(pk,l.name), i=n.indexOf(" - "); return i>0?[n.slice(0,i),n.slice(i+3)]:["",n]; }, order=[...new Set(ls.map(l=>cut(l)[0]))].sort((a,b)=>(pk.folders.indexOf(a)+1||99)-(pk.folders.indexOf(b)+1||99));
+      return order.flatMap(g=>ls.filter(l=>cut(l)[0]===g).map(l=>({path:[pk.name+" looks"].concat(g?[g]:[]),v:"pl:"+pk.id+":"+l.file,t:cut(l)[1]}))); }
     const tone=(l)=>/-refined\.json$/.test(l.file)?"Refined":"Classic";
     return (split?ls.filter(l=>tone(l)==="Classic").concat(ls.filter(l=>tone(l)==="Refined")):ls)
       .map(l=>({path:[pk.name+" looks"].concat(split?[tone(l)]:[]),v:"pl:"+pk.id+":"+l.file,t:packShortName(pk,l.name)}));
@@ -15032,7 +15037,7 @@ if(!isOutput){
   // (Older looks saved "pr:<folder>:<item>", by position. That pointed at a different preset
   // after any delete, reorder or cloud update, so it is now read by the name it was picked
   // as when there is one, and the position only if that name is gone.)
-  function resolveLook(v,type,was,dt,fmt){
+  function resolveLook(v,type,was,dt,fmt,pic){
     const tl=TYPE_LABELS[dt||type]||dt||type;
     // "el:<id>": the design another layer in Preview has right now
     const me=/^el:(.+)$/.exec(String(v||""));
@@ -15049,7 +15054,8 @@ if(!isOutput){
       const pk=(packs||[]).find(p=>p&&p.id===m[1]);
       if(!pk) return Promise.reject(new Error("That pack isn't loaded."));
       return fetchPackLook(pk,m[2]).then(lk=>{
-        const part=lookPartFor(lk.config,type,dt,fmt);
+        if(pk.own) packFiles(pk,lk.config).catch(()=>{});
+        const part=lookPartFor(lk.config,type,dt,fmt,pic);
         if(!part) throw new Error("“"+packShortName(pk,lk.name)+"” has no "+tl+" design.");
         return {part,name:packShortName(pk,lk.name)};
       });
@@ -15060,7 +15066,7 @@ if(!isOutput){
     if(m||byId){
       let p=byId?allPr().find(x=>x.id===byId[1]):(was&&allPr().find(x=>x.name===was));
       if(!p&&m){ const f=presets.folders[+m[1]]; p=f&&f.items&&f.items[+m[2]]; }
-      const part=p&&lookPartFor(p.config,type,dt,fmt);
+      const part=p&&lookPartFor(p.config,type,dt,fmt,pic);
       return part?Promise.resolve({part,name:p.name||"Preset"})
                  :Promise.reject(new Error("That look has no "+tl+" design."));
     }
@@ -15208,7 +15214,7 @@ if(!isOutput){
       const file=pk&&pm?pairedLook(pk,pm):"", pv="auto:"+(pk?pk.id:"")+":"+file;
       const list=cleanAttach(d.attach);
       // a still comes whole from the cloud: Preview waits for it rather than showing a poor one
-      const there=kind==="image"&&/^https:/.test(src)?new Promise(ok=>{ const im=new Image(); im.onload=im.onerror=()=>ok(); im.src=src; }):null;
+      const there=kind==="image"&&(/^https:/.test(src)||(pk&&pk.own))?new Promise(ok=>{ const im=new Image(); im.onload=im.onerror=()=>ok(); im.src=src; }):null;
       return Promise.all(list.map(a=>{
         if(!file||!/^auto:/.test(a.from||"")||a.from===pv) return Promise.resolve(a);
         const t=preview.elements.find(e=>e&&e.id===a.to); if(!t) return Promise.resolve(a);
@@ -15241,7 +15247,7 @@ if(!isOutput){
       if(v.indexOf("bg:")===0){ const it=binPics().find(x=>x.file===v.slice(3)); if(it) setBg("/bin/"+it.file,it); return; }
       if(!v) return;
       s.disabled=true;
-      resolveLook(v,d.type).then(r=>{
+      resolveLook(v,d.type,"","","",isPicLt(d)).then(r=>{
         d.layout=r.part.layout; d.box=r.part.box; d.style=r.part.style; d.lookFrom=r.name.slice(0,80);
         applyPreview(); renderPanels();
       }).catch(e=>{ tell("Couldn't use that look.\n\n"+String((e&&e.message)||e)); renderPanels(); });
@@ -15253,7 +15259,7 @@ if(!isOutput){
       if(v===" nobg") return pic("",null);
       if(v.indexOf("bg:")===0){ const it=binPics().find(x=>x.file===v.slice(3)); return it?pic("/bin/"+it.file,it.kind):null; }
       if(!/^(pl|pr|auto):/.test(v)) return null;
-      return resolveLook(v,d.type).then(r=>pvCopy((c,E)=>{ const e=E(d.id); if(e){ e.layout=r.part.layout; e.box=r.part.box; e.style=r.part.style; } }));
+      return resolveLook(v,d.type,"","","",isPicLt(d)).then(r=>pvCopy((c,E)=>{ const e=E(d.id); if(e){ e.layout=r.part.layout; e.box=r.part.box; e.style=r.part.style; } }));
     });
     return s;
   }
@@ -15302,8 +15308,9 @@ if(!isOutput){
       return Promise.resolve({to,name:it.name,from:v,src:"/bin/"+it.file,type:it.kind==="video"?"video":"image"});
     }
     const e=preview.elements.find(x=>x&&x.id===to), pic=isPicLt(e);
-    return resolveLook(v,type,was,dt,fmt).then(async r=>{
-      const o={to,name:r.name,from:v,look:pic?await picLook(r.part,e):r.part}, sd=e?sideOf(e):"";
+    return resolveLook(v,type,was,dt,fmt,pic).then(async r=>{
+      const own=!!r.part._pic; delete r.part._pic; if(own) dt="";
+      const o={to,name:r.name,from:v,look:pic&&!own?await picLook(r.part,e):r.part}, sd=e?sideOf(e):"";
       if(/^[tlr]$/.test(sd)&&o.look.box.mediaSrc&&!o.look.box.side) try{ const M=await sideMake(o.look.box,o.look.layout,sd,pic,0); o.look.box=M.box; o.look.layout=clone(layoutOf(e)); }catch(x){}
       if(dt&&dt!==type&&!/^el:/.test(v)) o.dt=dt;
       if(fmt) o.fmt=fmt;
@@ -19584,7 +19591,7 @@ if(!isOutput){
   }
 
   /* ================= BUNDLED PACKS ============================================
-     Seasonal packs (Christmas first) ship INSIDE the app — looks/<pack>/*.json and
+     Ready-made packs (Christmas first) ship INSIDE the app — looks/<pack>/*.json and
      overlays/<pack>/* next to this file — and relay.js serves them, so an app update
      delivers them. Nothing to download or import by hand:
        • a pack's looks load straight into Preview, or all of them into the preset library
@@ -19624,8 +19631,13 @@ if(!isOutput){
   // "Christmas - Frame - Santa Suit" reads as "Frame - Santa Suit" inside the Christmas pack.
   function packShortName(pk,name){ const pre=String(pk.name||"")+" - "; name=String(name||"");
     return pre.length>3&&name.indexOf(pre)===0?name.slice(pre.length):name; }
+  // the frame and the plates a look of such a pack points at, on this computer before it is used
+  async function packFiles(pk,cfg){ await binLoadPackMedia(pk).catch(()=>{}); const want=new Set(JSON.stringify(cfg).match(/\/bin\/[0-9a-f]{64}\.[a-z0-9]{2,5}/g)||[]);
+    const l=[...want].map(packItemOf).filter(x=>x&&x.pk.own); if(!binLocal) await binRefreshLocal(); if(l.some(x=>!(binLocal&&binLocal.has(x.m.sha256+"."+x.m.ext)))) takeNote("Getting the pictures of this look\u2026");
+    await Promise.all(l.map(x=>binEnsurePack(x.pk,x.m))); }
   function loadPackLook(pk,file){
-    fetchPackLook(pk,file).then(lk=>{
+    fetchPackLook(pk,file).then(async lk=>{
+      if(pk.own) await packFiles(pk,lk.config);
       sure('Load "'+packShortName(pk,lk.name)+'" into Preview?\n\nIt replaces the current preview. Your saved looks are untouched, and nothing goes to air until you press TAKE.',"Load it",()=>replacePreviewWithLook(lk.config));
     }).catch(e=>tell("Couldn't load that look.\n\n"+String((e&&e.message)||e)));
   }
@@ -19758,7 +19770,7 @@ if(!isOutput){
       g.append(el("label",{class:"fld",text:"Looks (a click loads one into Preview)"}));
       const list=el("div",{class:"pk-looks"});
       const row=(l)=>el("div",{class:"preset"},[
-        el("span",{class:"pn",title:"Load into Preview",text:packShortName(pk,l.name),onclick:()=>loadPackLook(pk,l.file)})]);
+        el("span",{class:"pn",title:"Load into Preview",text:pk.folders?(packLookRows(pk).find(r=>r.v==="pl:"+pk.id+":"+l.file)||{t:l.name}).t:packShortName(pk,l.name),onclick:()=>loadPackLook(pk,l.file)})]);
       // many looks: in folders by tone (the same split as the Look lists), each opening in place
       const rows=packLookRows(pk), tones=[...new Set(rows.map(r=>r.path[1]).filter(Boolean))];
       if(tones.length>1) tones.forEach(t=>{
@@ -19786,11 +19798,11 @@ if(!isOutput){
     const body=[];
     if(packs===null) body.push(el("p",{class:"hint",text:"Looking for the packs that came with the app…"}));
     else if(!packs.length) body.push(el("p",{class:"hint",text: packsErr==="file"
-        ? "Seasonal packs come with the desktop app. Open the console from the app, or from http://localhost:"+RELAY_PORT+" while node relay.js is running, to use them."
-        : packsErr ? "Couldn't reach the app's relay for the seasonal packs ("+packsErr+")."
-        : "This version of the app has no seasonal packs."}));
+        ? "Ready-made packs come with the desktop app. Open the console from the app, or from http://localhost:"+RELAY_PORT+" while node relay.js is running, to use them."
+        : packsErr ? "Couldn't reach the app's relay for the ready-made packs ("+packsErr+")."
+        : "This version of the app has no ready-made packs."}));
     (packs||[]).forEach(pk=>body.push(packBlock(pk)));
-    return section("Seasonal packs",body,false,"packs");
+    return section("Ready-made packs",body,false,"packs");
   }
 
   /* =========================================================== MEDIA BIN (console)
@@ -20025,8 +20037,10 @@ if(!isOutput){
         const c=cloud&&cloud.creds();
         binXfer.cloud=!!c;
         if(!c){ binXfer.up=binXfer.down=binXfer.waiting=0; break; }
-        const need=new Map();
-        binIdx.items.forEach(it=>{ need.set(it.file,it.bytes||binLocal.get(it.file)||0); if(it.thumb&&!need.has(it.thumb)) need.set(it.thumb,binLocal.get(it.thumb)||0); });
+        const need=new Map(); await tidyPacks();
+        for(const it of binIdx.items){ const x=packItemOf("/bin/"+it.file); if(x&&x.pk.own&&binLocal&&!binLocal.has(it.file)) await binEnsurePack(x.pk,x.m).catch(()=>{}); }
+        const fromApp=(f)=>{ const x=packItemOf("/bin/"+f); return !!(x&&x.pk.own); };
+        binIdx.items.forEach(it=>{ if(!fromApp(it.file)) need.set(it.file,it.bytes||binLocal.get(it.file)||0); if(it.thumb&&!need.has(it.thumb)) need.set(it.thumb,binLocal.get(it.thumb)||0); });
         shDoc.audio.forEach(x=>{ if(!need.has(x.file)) need.set(x.file,x.bytes||binLocal.get(x.file)||0); });      // the sounds of Shows
         const names=[...need.keys()];
         if(!names.length){ binXfer.up=binXfer.down=binXfer.waiting=0; break; }
@@ -20103,6 +20117,7 @@ if(!isOutput){
       .then(j=>{
         const ok=(m)=>m&&typeof m==="object"&&/^[0-9a-f]{64}$/.test(m.sha256||"")&&/^(png|jpg|webp|mp4|webm|mov)$/.test(m.ext||"")&&
           typeof m.id==="string"&&/^[a-z0-9][a-z0-9-]{0,80}$/.test(m.id);
+        pk.own=!!(j&&/^https:\/\//.test(j.from||""));      // its files lie with the app's releases: the relay fetches one by itself (mediabin.js, ownGet), with or without Cloud sync
         binPackMedia[pk.id]=(j&&Array.isArray(j.items)?j.items:[]).filter(ok).map(m=>({id:m.id,item:String(m.item||m.id),
           name:String(m.name||m.id).slice(0,120),group:String(m.group||"").slice(0,40),set:String(m.set||"").slice(0,40),kind:m.kind==="video"?"video":"image",
           ext:m.ext,sha256:m.sha256,file:String(m.file||(m.id+"."+m.ext)),bytes:Number(m.bytes)||0,w:Number(m.w)||0,h:Number(m.h)||0,
@@ -20112,15 +20127,17 @@ if(!isOutput){
       });
   }
   // A pack file is fetched into this PC's bin the first time it's used or saved.
-  async function binEnsurePack(pk,m){
+  const binGetting=new Map();      // asked for twice at once (a look and a layer, two clicks): one download
+  function binEnsurePack(pk,m){ const k=m.sha256+"."+m.ext; if(!binGetting.has(k)) binGetting.set(k,binGetPack(pk,m).finally(()=>binGetting.delete(k))); return binGetting.get(k); }
+  async function binGetPack(pk,m){
     const file=m.sha256+"."+m.ext;
     if(!binLocal) await binRefreshLocal();
     if(binLocal&&binLocal.has(file)) return file;
     const c=cloud&&cloud.creds();
-    if(!c) throw new Error("The pack's stills and videos download through Cloud sync. Enter your sync code in the Cloud sync panel first (the looks themselves work without it).");
+    if(!c&&!pk.own) throw new Error("The pack's stills and videos download through Cloud sync. Enter your sync code in the Cloud sync panel first (the looks themselves work without it).");
     binXfer.cur="Downloading "+m.name+" ("+binSize(m.bytes)+")"; binPaint();
     try{
-      await binPost("/bin/pull",{url:c.url+"/storage/v1/object/public/lt-packs/"+pk.id+"/"+file,headers:{apikey:c.key},name:file,bytes:m.bytes});
+      await binPost("/bin/pull",pk.own?{name:file}:{url:c.url+"/storage/v1/object/public/lt-packs/"+pk.id+"/"+file,headers:{apikey:c.key},name:file,bytes:m.bytes});
     }finally{ binXfer.cur=""; binPaint(); }
     binLocal.set(file,m.bytes);
     return file;
@@ -20129,7 +20146,7 @@ if(!isOutput){
   // the cloud (public; one stored in parts plays its first part). Needs Cloud sync's address.
   function binPackPlayUrl(pk,m){
     const file=m.sha256+"."+m.ext;
-    if(binLocal&&binLocal.has(file)) return binUrl(file);
+    if(pk.own||(binLocal&&binLocal.has(file))) return binUrl(file);
     const c=cloud&&cloud.creds&&cloud.creds();
     if(!c||!c.url) return "";
     return c.url+"/storage/v1/object/public/lt-packs/"+encodeURIComponent(pk.id)+"/"+file+(m.bytes>binPartSize?".p0":"");
@@ -20510,7 +20527,7 @@ if(!isOutput){
       }
       const withMedia=(packs||[]).filter(p=>p.media||(p.looks||[]).length);
       if(withMedia.length){
-        side.append(el("div",{class:"mb-h",text:"Seasonal packs"}));
+        side.append(el("div",{class:"mb-h",text:"Ready-made packs"}));
         withMedia.forEach(p=>{
           side.append(navBtn("pack:"+p.id,p.name||p.id,null,shSvg("pack")));
           // a set inside the pack (Christmas Eve) is a collection of its own
@@ -25278,8 +25295,8 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       const key="k:"+f.id; box.append(shFolderHead(f.name||"Presets",its.length,key,null,"",shLooksList)); if(shUI.closed[key]&&!q) return;
       box.append(el("div",{class:"lg"},its.map(it=>tile(it.id,opTileName(it.name||"Look",f.name),(it.name||"Look"),it,shLookThumb(it.config||it))))); });
     // an empty list is an invitation: say where looks come from and take the operator there
-    if(!n) box.append(el("div",{class:"sh-empty"},[el("b",{text:"No saved looks yet"}),"Looks you save in Builder show up here as tiles, one tap to put on air. Ready-made seasonal looks (Christmas and more) are in Seasonal packs.",
-      el("div",null,[el("button",{type:"button",class:"btn sm primary",text:"Open Looks & media",title:"Builder's saved looks",onclick:()=>openSection("looks","presets")}),el("button",{type:"button",class:"btn sm",text:"Seasonal packs",title:"Ready-made looks to add",onclick:()=>openSection("looks","packs")})])]));
+    if(!n) box.append(el("div",{class:"sh-empty"},[el("b",{text:"No saved looks yet"}),"Looks you save in Builder show up here as tiles, one tap to put on air. Ready-made looks (everyday, Christmas and more) are in Ready-made packs.",
+      el("div",null,[el("button",{type:"button",class:"btn sm primary",text:"Open Looks & media",title:"Builder's saved looks",onclick:()=>openSection("looks","presets")}),el("button",{type:"button",class:"btn sm",text:"Ready-made packs",title:"Ready-made looks to add",onclick:()=>openSection("looks","packs")})])]));
     else if(q&&!shown) box.append(el("div",{class:"sh-empty",text:"No look matches \u201c"+shLookQ.trim()+"\u201d."}));
     shLooksFit(); shLooksMark();
   }
@@ -25307,7 +25324,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       if(!T.length) hd.append(el("span",{class:"none",text:"Make one for scriptures, one for pictures, one for songs. Then link slides to them in Shows."}));
       T.forEach(it=>{ const n=tplLinks(it.id).length, b=el("button",{type:"button",class:"sh-look tp","data-tpl":it.id,title:(it.name||"Template")+"\n"+TPL_KIND(tplOf(it.config).kind)+", "+(n?shN(n,"slide")+" linked":"no slides linked yet")+"\nClick to change it",onclick:()=>tplOpen(it.id)},[tplThumb(it),el("span",{class:"nm",text:it.name||"Template"}),el("span",{class:"st"})]); b.oncontextmenu=(ev)=>{ ev.preventDefault(); openCtx(ev.clientX,ev.clientY,tplMenuOf(it)); }; g.append(b); });
       box.append(hd,g); requestAnimationFrame(()=>{ const t=g.querySelector(".sh-look .sh-th"); if(t) box.style.setProperty("--lk",String((t.clientWidth||140)/1920)); g.scrollTop=top; }); shLooksMark(); return; }
-    if(!fs.length){ hd.append(el("span",{class:"none"},["Save what is on Preview and it stays here as a picture, for Builder and for Shows.",el("button",{type:"button",class:"btn sm",text:"Seasonal packs",title:"Ready-made looks to add",onclick:()=>openSection("looks","packs")})])); box.append(hd); return; }
+    if(!fs.length){ hd.append(el("span",{class:"none"},["Save what is on Preview and it stays here as a picture, for Builder and for Shows.",el("button",{type:"button",class:"btn sm",text:"Ready-made packs",title:"Ready-made looks to add",onclick:()=>openSection("looks","packs")})])); box.append(hd); return; }
     if(fs.length>1) hd.append(el("div",{class:"fs",role:"tablist","aria-label":"Folders"},[["","All"]].concat(fs.map(f=>[f.id,f.name||"Looks"])).map(([id,t])=>el("button",{type:"button",class:"fb"+(at===id?" on":""),role:"tab","aria-selected":String(at===id),text:t,title:id?"Only the looks in "+t:"Every look",onclick:()=>{ shUI.shelf=id; shSaveUI(); lkShelf(); }}))));
     const g=el("div",{class:"lg"}); fs.filter(f=>!at||f.id===at).forEach(f=>f.items.forEach(it=>{ const b=el("button",{type:"button",class:"sh-look","data-look":it.id,title:(it.name||"Look")+"\nClick to put it on Preview; double-click to take it to air too",onclick:(e)=>{ lkHit=e.detail?{id:it.id,at:e.timeStamp,x:e.clientX,y:e.clientY}:null; if(currentLookId!==it.id||pvLkHash(preview)!==pvLkSaved(it)){ histBreak(); loadPreset(it); histBreak(); } }},[shLookThumb(it.config||it),el("span",{class:"nm",text:it.name||"Look"}),el("span",{class:"st"})]);
       b.oncontextmenu=(ev)=>{ ev.preventDefault(); openCtx(ev.clientX,ev.clientY,shLkTile(it)); }; g.append(b); }));
@@ -25666,8 +25683,16 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
         if(w&&cfgTakesShows(bare,"For God so loved the world.\nJohn 3:16 (KJV)")&&!tplHere(shUI.bib.tp).length) shUI.bib.tp=[w]; savePresets(presets); } }
     if((out.m=shDoc.screens.some(auto))) shEdit(()=>{ shDoc.screens.filter(auto).forEach(s=>{ s.show.slides="theme"; if(s.id==="main"&&!shDoc.pres.length) s.show.media=true; }); });
     return out; }
+  // the plates that come with a frame: a template of each, to link slides to with any frame up
+  async function tplPackAdd(pk,row){ const file=row.v.split(":").slice(2).join(":"), lk=await fetchPackLook(pk,file); if(pk.folders) await binLoadPackMedia(pk).catch(()=>{}); if(pk.own) await packFiles(pk,lk.config);
+    const l=(lk.config.elements||[]).filter(d=>d&&!isFrameLayer(d)&&!wholePic(d)&&/^(scripture|text|name)$/.test(d.type)&&d.box&&d.box.mediaSrc), k=(d)=>picWay(d)?"pictures":d.type==="scripture"?"scripture":d.type==="name"?"name":"lyrics";
+    if(!l.length) throw new Error("That look has no plates of its own."); const had=new Set(tplAll().map(x=>x.name)), base=row.t+": ", W={scripture:"scripture",pictures:"picture or video",name:"name",lyrics:"song"}, L=l.filter(d=>!had.has(base+W[k(d)]));
+    L.forEach(d=>{ const e=tplCopy(d,false); if(e.type==="name") e.source={kind:"live"}; tplNew(base+W[k(d)],k(d),[Object.assign(e,{style:lookBake(d,lk.config.theme).style})],{quiet:true}); });
+    savePresets(presets); renderPanels(); lkShelf(); shToast(L.length?shN(L.length,"template")+" added, each called \u201c"+row.t+"\u201d. Right-click a slide in Shows, then Template, to use one.":"The templates of \u201c"+row.t+"\u201d are here already.",{ms:9000}); }
+  const tplPackMenu=()=>(packs||[]).filter(pk=>pk&&pk.folders&&(pk.looks||[]).length).map(pk=>{ const by=new Map(); packLookRows(pk).forEach(r=>{ const g=r.path[1]||""; if(!by.has(g)) by.set(g,[]); by.get(g).push(r); });
+    return {label:"The plates of a ready-made frame",title:"A scripture, a song, a picture and a name plate that match, as templates",sub:[...by].map(([g,l])=>({label:g||pk.name,sub:l.map(r=>({label:r.t,run:()=>tplPackAdd(pk,r).catch(e=>shToast(String(e&&e.message||e),{warn:true}))}))}))}; });
   const tplNewMenu=()=>{ const l=(preview.elements||[]).filter(d=>d&&!tplE&&d.type!=="history"&&!isFrameLayer(d)&&!(wholePic(d)&&clearWay(d)==="f1"));
-    return [{heading:"What is it for?"}].concat(TPL_NEW.map(([k,t,h])=>({label:t,title:h,run:()=>tplMake(k)})),l.length?["-",{label:"From a layer on Preview",title:"A copy of it; the look stays as it is",sub:l.map(d=>({label:d.name||TYPE_LABELS[d.type]||"Layer",run:()=>tplFrom(d)}))}]:[],tplE||!(preview.elements||[]).some(Boolean)?[]:[{label:"From everything on Preview",title:"With its frame and overlays: they take the place of those that are up",run:()=>{ const c=snapshotForPreset(), it=tplNew(currentLookId&&(shLookFind(currentLookId)||{}).name||"Template","other",c.elements.filter(Boolean)); it.config.rules=[]; tplOpen(it.id); }}],tplSmpNo().length?["-",{label:tplSmpNo().length===TPL_SMP.length?"Add the samples":"Add the samples that are missing",title:"A slideshow, two pictures, a verse with a picture and more, to look at and to change. Nothing goes on air",run:()=>tplSmpAdd()}]:[]); };
+    return [{heading:"What is it for?"}].concat(TPL_NEW.map(([k,t,h])=>({label:t,title:h,run:()=>tplMake(k)})),l.length?["-",{label:"From a layer on Preview",title:"A copy of it; the look stays as it is",sub:l.map(d=>({label:d.name||TYPE_LABELS[d.type]||"Layer",run:()=>tplFrom(d)}))}]:[],tplE||!(preview.elements||[]).some(Boolean)?[]:[{label:"From everything on Preview",title:"With its frame and overlays: they take the place of those that are up",run:()=>{ const c=snapshotForPreset(), it=tplNew(currentLookId&&(shLookFind(currentLookId)||{}).name||"Template","other",c.elements.filter(Boolean)); it.config.rules=[]; tplOpen(it.id); }}],tplE||!tplPackMenu().length?[]:["-",...tplPackMenu()],tplSmpNo().length?["-",{label:tplSmpNo().length===TPL_SMP.length?"Add the samples":"Add the samples that are missing",title:"A slideshow, two pictures, a verse with a picture and more, to look at and to change. Nothing goes on air",run:()=>tplSmpAdd()}]:[]); };
   /* Preview takes the template; the look that was there is put aside until Done. at: the slide it is tried with */
   function tplOpen(id,at){ const it=tplFind(id); if(!it){ shToast("That template has been deleted.",{warn:true}); return false; }
     if(remote){ shToast("Go back to this computer's own tab first: a template is changed on its Preview.",{warn:true}); return false; }
@@ -28242,7 +28267,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
       {id:"plan",group:C,icon:"cal",name:"Planning Center",build:pfPlan,find:[["Planning Center","services plan key connect token integration",'[data-set="pco"]']]},
       {id:"remote",group:C,icon:"phone",name:"Remote and equipment",build:pfRemote,find:[["Phones, tablets and Wi-Fi screens","ipad pair qr remote tv network",'[data-set="net"]'],["Computers in step","link second backup",'[data-set="lnk"]'],["Stream Deck and MIDI","buttons pads pedal",'[data-set="btn"]'],["Equipment","lights lighting console desk stage camera projector osc dmx midi grandma onyx eos chamsys hog timecode",'[data-set="gear"]'],["ATEM switcher","blackmagic mixer",'[data-set="atem"]']]}]); }
   // what stays where the work is: the search says so and goes there
-  const pfElse=()=>[["Automation rules","show hide layer label group","Builder, Layers",pfBuilder("layers","rules")],["Live data","sheet feed placeholder","Builder, Layers",pfBuilder("layers","data")],["Brand theme","colors fonts tokens","Builder, Looks & media",pfBuilder("looks","theme")],["Seasonal packs","christmas motion","Builder, Looks & media",pfBuilder("looks","packs")],["Themes","full-screen slides look","A window of its own",pfOver(()=>shThemesDialog())],["Calendar","automatic schedule weekly","A window of its own",pfOver(()=>shCalDialog())],["Slide size","tiles larger smaller","The foot of Shows",pfShows("slide")],["Clear groups","own clear buttons","Shows, right-click a clear button",pfShows("slide")],["Timers","countdown clock stopwatch minutes","Shows, Timers",pfShows("timers")],["Stage layouts","stage display confidence monitor notes clock","Shows, Stage",pfShows("stage")],["Messages","nursery announcement crawl","Shows, Messages",pfShows("msgs")],["Props","logo bug corner","Shows, Props",pfShows("props")],["Macros","several things at once","Shows, Macros",pfShows("macros")],["Screen looks","what each screen shows","Shows, Looks",pfShows("looks")]];
+  const pfElse=()=>[["Automation rules","show hide layer label group","Builder, Layers",pfBuilder("layers","rules")],["Live data","sheet feed placeholder","Builder, Layers",pfBuilder("layers","data")],["Brand theme","colors fonts tokens","Builder, Looks & media",pfBuilder("looks","theme")],["Ready-made packs","christmas motion","Builder, Looks & media",pfBuilder("looks","packs")],["Themes","full-screen slides look","A window of its own",pfOver(()=>shThemesDialog())],["Calendar","automatic schedule weekly","A window of its own",pfOver(()=>shCalDialog())],["Slide size","tiles larger smaller","The foot of Shows",pfShows("slide")],["Clear groups","own clear buttons","Shows, right-click a clear button",pfShows("slide")],["Timers","countdown clock stopwatch minutes","Shows, Timers",pfShows("timers")],["Stage layouts","stage display confidence monitor notes clock","Shows, Stage",pfShows("stage")],["Messages","nursery announcement crawl","Shows, Messages",pfShows("msgs")],["Props","logo bug corner","Shows, Props",pfShows("props")],["Macros","several things at once","Shows, Macros",pfShows("macros")],["Screen looks","what each screen shows","Shows, Looks",pfShows("looks")]];
 
   /* ---- the window ---- */
   const pfPage=(id)=>pf.pages.find(p=>p.id===id);

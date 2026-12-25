@@ -504,7 +504,7 @@ async function partC() {
   const findEve = () => [...mac.w.document.querySelectorAll('.mb-side .mb-nav')].find(b => b.querySelector('.t') && b.querySelector('.t').textContent === 'Christmas Eve');
   await waitFor(findEve, 4000);
   const eveNav = findEve();
-  ok('pack view: Christmas Eve is its own entry under Seasonal packs', !!eveNav && eveNav.querySelector('.t').textContent === 'Christmas Eve');
+  ok('pack view: Christmas Eve is its own entry under Ready-made packs', !!eveNav && eveNav.querySelector('.t').textContent === 'Christmas Eve');
   eveNav.click();
   await waitFor(() => thumbsNow().length >= eveSet.length && thumbsNow().length < firstSet.length, 4000);
   ok('pack view: Christmas Eve shows exactly its own pictures and videos', thumbsNow().length === eveSet.length && eveSet.every(m => thumbsNow().indexOf('http://localhost:7777/overlays/christmas/' + m.thumb) >= 0),
@@ -556,7 +556,7 @@ async function partC() {
 
 /* ================================================================ D. the Christmas pack's media list */
 // overlays/christmas/media.json (written by tools/render-christmas-media.js) is what the bin
-// lists under Seasonal packs -> Christmas; the files are in the lt-packs bucket, named by hash.
+// lists under Ready-made packs -> Christmas; the files are in the lt-packs bucket, named by hash.
 async function partD() {
   const PACKDIR = path.join(__dirname, '..', 'overlays', 'christmas');
   const mj = JSON.parse(fs.readFileSync(path.join(PACKDIR, 'media.json'), 'utf8'));

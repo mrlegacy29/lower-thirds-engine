@@ -17,6 +17,7 @@
      GET    /bin/zip/<id>/<name>.zip     streams one .zip (stored, not deflated:
                                          PNG/MP4/WebM are compressed already)
      POST   /bin/pull  {url, headers, name}  download into the store (cloud -> PC)
+                       {name} alone: a file of a pack the app gets by itself (see "A pack's files")
      POST   /bin/push  {url, headers, name}  upload from the store (PC -> cloud)
      GET    /bin/pp                      can this PC make ProPresenter files? {available, why}
      POST   /bin/pp    {name}            turn <hash>.webm into a HAP Alpha .mov; answers
@@ -49,6 +50,11 @@
    memory or a browser CORS check. Files over PART bytes travel as numbered
    parts (<url>.p0, .p1, ...) because a storage bucket caps one object's size.
    Every file that arrives is hashed and kept only if the hash matches its name.
+
+   A pack's files: the pictures and videos of a pack whose media.json says "from" (the everyday
+   frames) lie with the app's releases on GitHub. One that a look or a screen asks for and that
+   isn't here is fetched then, once, checked by its hash and kept: no setup, on every computer.
+   Only names that a media.json shipped with the app lists, from that address and no other.
 
    "Download for ProPresenter": ProPresenter 7 keeps a video's transparency only for
    HAP Alpha or ProRes 4444 (.mov), and the bin's transparent videos are WebM. /bin/pp
@@ -114,6 +120,8 @@ const BIN_MAX = Math.max(1e6, parseInt(process.env.LT_BIN_MAX || "", 10) || 4 * 
 const ZIP_MAX = 0xFFFFFFFF - 1024 * 1024;           // no ZIP64: one zip stays under 4 GB
 const ZIP_TTL = 15 * 60 * 1000;
 const PASS_HEADERS = ["apikey", "authorization", "x-lt-code"];
+// where the files of a pack that the app gets by itself may lie: with this app's own releases
+const OWN_FROM = /^https:\/\/github\.com\/mrlegacy29\/lower-thirds-engine\/releases\/download\/[a-z0-9][a-z0-9.-]{0,60}\/$/;
 const PP_KEEP = 4;                // converted files kept for ProPresenter
 const PP_TAG = "hap1";            // part of each result's name: change it when the conversion changes
 const PP_IDLE = 120 * 1000;       // ffmpeg silent this long = stuck
@@ -203,6 +211,7 @@ function createMediaBin(opts) {
   opts = opts || {};
   const dir = path.resolve(opts.dir || defaultDir());
   const packRoot = opts.packRoot || null;
+  const packFrom = opts.packFrom || process.env.LT_PACK_FROM || "";      // the tests' own server
   const ffmpeg = findFfmpeg(opts.ffmpeg);
   const ppDir = path.join(dir, "propresenter");
   const zips = new Map();
@@ -315,6 +324,8 @@ function createMediaBin(opts) {
   function serveFile(name, req, res, query) {
     const m = NAME.exec(name); const type = m && TYPES[m[2]];
     if (!type) { res.writeHead(404); return res.end("not found"); }
+    const own = !fs.existsSync(fileOf(name)) && ownGet(name);
+    if (own) return void own.then(() => { if (!res.destroyed) serveFile(name, req, res, query); }, () => { if (!res.destroyed) sendJson(res, 404, { error: "not in the media bin", name }); });
     // content-addressed: the bytes behind a name never change
     sendFile(fileOf(name), name, m[2], type, "private, max-age=31536000, immutable", req, res, query);
   }
@@ -492,15 +503,46 @@ function createMediaBin(opts) {
     let j = null; try { j = JSON.parse(t); } catch (e) {}
     return { text: (j && (j.message || j.error)) || t || ("HTTP " + r.statusCode), json: j };
   }
+  // GitHub answers with where the file lies: that is followed, a few times, and nothing of ours is sent there
+  async function requestTo(t, headers, hops) {
+    const r = await request(t, "GET", headers);
+    if (!(r.statusCode >= 300 && r.statusCode < 400 && r.headers.location)) return r;
+    r.resume(); const to = hops > 0 ? target(new url.URL(r.headers.location, t).href) : null;
+    if (!to) throw Object.assign(new Error("the download led nowhere"), { status: 502 });
+    return requestTo(to, to.host === t.host ? headers : passHeaders(null), hops - 1);
+  }
+  let ownMap = null, ownAt = 0; const ownBusy = new Map(), ownBad = new Map();
+  // (read again, at most every few seconds, for a name that isn't in it: an update may have brought a newer list)
+  function ownFiles(name) {
+    if (ownMap && (!name || ownMap.has(name) || Date.now() - ownAt < 5000)) return ownMap; ownMap = new Map(); ownAt = Date.now(); if (!packRoot) return ownMap;
+    let ids = []; try { ids = fs.readdirSync(path.join(packRoot, "overlays")); } catch (e) {}
+    for (const id of ids) try {
+      const j = JSON.parse(fs.readFileSync(path.join(packRoot, "overlays", id, "media.json"), "utf8")), from = j.from ? packFrom || String(j.from) : "";
+      if (!OWN_FROM.test(from) && !(packFrom && target(from))) continue;
+      for (const m of j.items || []) if (NAME.test(m.sha256 + "." + m.ext)) ownMap.set(m.sha256 + "." + m.ext, from + m.sha256 + "." + m.ext);
+    } catch (e) { /* a pack without media, or a broken list: nothing to fetch */ }
+    return ownMap;
+  }
+  // -> the download, or null: not such a file. Asked for by several screens at once it is fetched once; after a failure, not again for a few seconds
+  function ownGet(name) {
+    const from = ownFiles(name).get(name); if (!from) return null;
+    if (ownBusy.has(name)) return ownBusy.get(name);
+    const bad = ownBad.get(name); if (bad && Date.now() - bad.t < 5000) return Promise.reject(bad.e);
+    const p = pull({ name, url: from, whole: true }).then((r) => { ownBad.delete(name); return r; }, (e) => {
+      if (/ENOTFOUND|EAI_AGAIN|ENETUNREACH|ENETDOWN|EHOSTUNREACH/.test((e && e.code) || "")) e = Object.assign(new Error("There is no internet connection. This file is downloaded the first time it is used."), { status: 502 });
+      ownBad.set(name, { t: Date.now(), e }); throw e; }).finally(() => ownBusy.delete(name));
+    ownBusy.set(name, p); return p;
+  }
   // cloud -> this PC
   async function pull(body) {
     const name = String(body && body.name || "");
     const m = NAME.exec(name);
     if (!m || !TYPES[m[2]]) throw Object.assign(new Error("bad file name"), { status: 400 });
+    if (!body.url && !fs.existsSync(fileOf(name)) && ownFiles(name).has(name)) return ownGet(name);
     const t = target(body.url);
     if (!t) throw Object.assign(new Error("bad source address"), { status: 400 });
     if (fs.existsSync(fileOf(name))) return { ok: true, name, had: true };
-    const bytes = Number(body.bytes) || 0, n = partsFor(bytes);
+    const bytes = Number(body.bytes) || 0, n = body.whole === true ? 0 : partsFor(bytes);
     const headers = passHeaders(body.headers);
     const { PassThrough } = require("stream");
     const pipe = new PassThrough();
@@ -510,7 +552,7 @@ function createMediaBin(opts) {
     try {
       for (let i = 0; i < Math.max(1, n); i++) {
         const tu = n ? target(t.href + ".p" + i) : t;
-        const r = await request(tu, "GET", headers);
+        const r = await requestTo(tu, headers, 5);
         if (r.statusCode !== 200) {
           const e = await errText(r);
           // Supabase Storage answers a missing object with 400 {"statusCode":"404",...}
@@ -1193,7 +1235,7 @@ function createMediaBin(opts) {
     return true;
   }
 
-  return { handle, dir, list, intake, pull, push, makeZip, ppStart, ppCheck, smAsk, webStart, webCheck, watchList, watchPost, dirsAt, textAt, streamsPost, streamSays, close, PART, ffmpeg };
+  return { handle, dir, list, intake, ownGet, pull, push, makeZip, ppStart, ppCheck, smAsk, webStart, webCheck, watchList, watchPost, dirsAt, textAt, streamsPost, streamSays, close, PART, ffmpeg };
 }
 
 module.exports = { createMediaBin, defaultDir, partsFor, safeName, findFfmpeg, pourFile, readJson, PART, TYPES, PP_KEEP };

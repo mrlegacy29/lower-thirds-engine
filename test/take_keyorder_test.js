@@ -92,12 +92,12 @@ function makeEventSource() {
   await until(() => /ON AIR|TAKEN/.test(btnText()), 4000);
   ok('boots with Program matching Preview (TAKEN while nothing shows, 1.88.0)', /ON AIR|TAKEN/.test(btnText()) && btn().classList.contains('synced'));
 
-  // Looks tab → Seasonal packs → the first Christmas look
+  // Looks tab → Ready-made packs → the first Christmas look
   click(D.querySelector('#sideTabs .stab[data-tab="looks"]'));
   const sec = D.querySelector('details.sec[data-sec="packs"]');
   if (sec && !sec.open) { sec.open = true; sec.dispatchEvent(new W.Event('toggle')); }
   const gotLooks = await until(() => D.querySelector('details.sec[data-sec="packs"] .pk-looks .preset .pn'), 5000);
-  ok('the Seasonal packs panel lists the Christmas looks from the relay', !!gotLooks);
+  ok('the Ready-made packs panel lists the Christmas looks from the relay', !!gotLooks);
   const pick = D.querySelector('details.sec[data-sec="packs"] .pk-looks .preset .pn');
   const lookName = pick ? pick.textContent : '';
   click(pick);

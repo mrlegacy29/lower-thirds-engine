@@ -1,7 +1,7 @@
 // New Year's Eve pack: the lower-thirds looks (looks/newyear/*.json) and the OBS scenes
 // (overlays/newyear/*.html) for a watch-night service.
 //
-// The looks are brought in through Graphics -> Import or the console's Seasonal packs panel,
+// The looks are brought in through Graphics -> Import or the console's Ready-made packs panel,
 // both of which run parseGfx(). That importer DROPS a field it does not know, without a word,
 // so the core check is that every value written in a file survives it, leaf by leaf.
 //

@@ -124,7 +124,7 @@ no password: the sync code is the key.
 Setting up a database: any Supabase project works, including one that already runs
 something else. [`supabase/lt-sync.sql`](supabase/lt-sync.sql) adds only its own
 five `lt_` tables, `lt_` functions, two Storage buckets (`lt-media` for the Media bin,
-private, and `lt-packs` for the seasonal packs' pictures and videos, public) and two
+private, and `lt-packs` for the ready-made packs' pictures and videos, public) and two
 `lt_` Storage policies. It changes nothing else (no logins, no other tables or buckets,
 no migration history). Run it once in the project's SQL editor, then:
 
@@ -257,8 +257,8 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
   while one of its saved looks still uses it. The files are stored privately with the
   library: only PCs with the sync code can see or download them.
 
-**Seasonal packs** appear in the same window, under **Seasonal packs** in the
-sidebar (or **Pictures and videos…** in the Seasonal packs panel). The
+**Ready-made packs** appear in the same window, under **Ready-made packs** in the
+sidebar (or **Pictures and videos…** in the Ready-made packs panel). The
 Christmas pack has every frame style, scripture plate, slate, snowfall and medallion
 as a transparent PNG and as a video (looping WebM with transparency for the frames,
 plates and snow; MP4 for the slates and the 5-minute countdown). It also has all 28
@@ -1743,7 +1743,7 @@ The left panel is split by what you are doing:
 
 - **Layers**: a card for every layer, and the selected layer's settings under it. At the
   foot: **automation rules** and **live data**.
-- **Looks & media**: your looks and their folders, the Seasonal packs, the Media bin and the brand theme.
+- **Looks & media**: your looks and their folders, the Ready-made packs, the Media bin and the brand theme.
 
 What is set once (OBS, ProPresenter, Cloud sync, the keys) is in [Settings](#settings).
 
@@ -2147,7 +2147,7 @@ services, and **Candlelight** (midnight navy and gold) for Christmas Eve. Type
 is Georgia, which ships with Windows and macOS, so nothing has to download.
 
 **Lower thirds (inside the app).** The looks come with the app. Open
-**Seasonal packs** in the console and click a look to load it into Preview
+**Ready-made packs** in the console and click a look to load it into Preview
 (the **Framed** ones are made for the edge frame below), then hit **Take**.
 Loading replaces the current Preview, so save your current look first
 first if you want to keep it. Every look, frame, plate, slate and snow layer is also
@@ -2177,7 +2177,7 @@ palette's colour, so the camera shows round them. The framed text-only look keep
 in the plate's lane, above the border's bottom band.
 
 **Full-screen scenes (add to OBS directly).** The app serves these too. In
-**Seasonal packs → OBS scenes**, pick the scene and its settings, then **Copy**
+**Ready-made packs → OBS scenes**, pick the scene and its settings, then **Copy**
 the address it builds into an OBS Browser Source. For the frame, **Load the
 matching look** loads the lower thirds made for that style. The scenes:
 
@@ -2194,7 +2194,7 @@ matching look** loads the lower thirds made for that style. The scenes:
 
 **Christmas Eve (Dec 24, 5:00 PM).** Four scenes are made for the Christmas Eve service:
 the pre-service loop, the 5- or 3-minute countdown, the candle lighting and the
-post-service loop. In **Seasonal packs → OBS scenes** each has the same choices:
+post-service loop. In **Ready-made packs → OBS scenes** each has the same choices:
 
 - **Tone**: Classic or Refined (a lighter title, finer gold, gentler snow).
 - **Colours**: Evergreen & Gold or Candlelight (navy and gold).
@@ -2237,7 +2237,7 @@ full screen and see-through), for ProPresenter or a video source.
 **Two tones: Classic and Refined.** Everything in the pack comes in two tones. *Classic*
 (the default) is everything described here. *Refined* is the quieter one, for when the
 decorated frames feel like too much: add `&tone=refined` to any scene's address, or pick
-**Tone → Refined** in **Seasonal packs → OBS scenes**, and load the Refined look to match
+**Tone → Refined** in **Ready-made packs → OBS scenes**, and load the Refined look to match
 (the panel's **Load the matching look** follows the tone). In Refined:
 
 - **The frame** is a slim band of the style's colour round the screen with one trim along
@@ -2390,6 +2390,36 @@ empty to hide the countdown. Both pages say "Victory World Outreach" (`church=` 
 `thanks=` on the closing slate) and turn the church medallion in a gold bezel at the centre of the gold rule
 (`logo=off` puts the small star back; `coin=white` for the white coin).
 
+### Everyday graphics pack
+
+Ten designs for any Sunday, nothing seasonal, each in three colors: thirty frames. Every
+frame has a scripture plate, a song plate, a name plate and a picture or video plate that
+match it.
+
+| | Designs |
+|---|---|
+| **Simple** | Fine Line (gold, silver, copper), Brackets (cobalt, emerald, coral), Edge Light (ember, ocean, orchid) |
+| **Medium** | Silk (navy, burgundy, pearl), Cut Paper (ocean, canyon, dusk), Brushed Metal (graphite, champagne, blue steel) |
+| **Advanced** | Stained Glass (sapphire, dawn, garden), Olive Branch (olive, eucalyptus, gilded), Marble & Gold (black, white, emerald), Timber & Brass (walnut, oak, ebony) |
+
+**The whole look at once.** **Ready-made packs → Everyday**, open a design and click a color:
+the frame and all its plates load into Preview.
+
+**Only the frame, or only a plate.** **Media bin → Everyday**. Each frame is there moving (a
+20 second loop at 1920×1080) and as a still (3840×2160), both see-through in the middle. A frame
+put up as a layer brings its matching plates along.
+
+**As templates for your slides.** **New template → The plates of a ready-made frame**, then a
+design and a color: its scripture, song, picture and name plates become templates to link slides
+to. A template that is set to wear the plate of
+the frame that is up changes by itself when you change frames.
+
+**They download the first time you use them.** The pictures and films (about 220 MB for all
+thirty) are not part of the update. Each file comes from this app's own releases page the first
+time it is asked for, on each computer, and stays there. So open the ones you mean to use once
+while the computer is online, before the service. **Media bin → Everyday → Add all to my bin**
+gets every one of them.
+
 ### New Year's Eve graphics pack
 
 Everything for a watch-night service, in three colourways that share one layout:
@@ -2397,7 +2427,7 @@ Everything for a watch-night service, in three colourways that share one layout:
 champagne gold) and **Silver & Royal Blue**, each in two tones, **Classic** and the
 quieter **Refined**. Type is Georgia; the countdown figures are Helvetica / Arial.
 
-**Lower thirds (inside the app).** Open **Seasonal packs → New Year's Eve** and click
+**Lower thirds (inside the app).** Open **Ready-made packs → New Year's Eve** and click
 a look to load it into Preview. There are 30: for each colourway, **plated** (a panel
 behind every line), **Text only** (no panel, a soft dark feather behind the words),
 **Framed** (made for the edge frame below), **Night sky background** and **Night sky,
@@ -2416,7 +2446,7 @@ Refined. **Add all to my looks** puts them in a "New Year's Eve" folder.
 | Happy New Year greeting | **Off.** "Happy New Year! from Victory World Outreach", top right. |
 | Give / connect QR | **Off.** "Year-End Giving": put your link in first. |
 
-**OBS scenes.** In **Seasonal packs → New Year's Eve → OBS scenes**, pick the scene and
+**OBS scenes.** In **Ready-made packs → New Year's Eve → OBS scenes**, pick the scene and
 its settings, then **Copy** the address into an OBS **Browser Source** (1920×1080,
 **Local file** unticked). Every scene takes the colourway (`theme=`, or `style=` on the
 frame) and `tone=refined`; the slates also take `bg=clear` (a see-through panel over the
@@ -2479,7 +2509,7 @@ re-renders the media (`--list` shows what and how long).
 ### Motion overlays
 
 See-through weather and atmosphere for any time of year, to lay over the camera (or over
-everything): **Seasonal packs → Motion overlays**. Each one loops every 30 seconds without
+everything): **Ready-made packs → Motion overlays**. Each one loops every 30 seconds without
 a jump.
 
 | Scene | Choices |
