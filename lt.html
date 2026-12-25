@@ -25363,6 +25363,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function tplFirst(){ if(!SERVED) return; if(shUI.tp1) return tplSmpFirst(); const again=(ms)=>{ clearTimeout(tplFirst.t); tplFirst.t=setTimeout(tplFirst,ms); };
     if(remote||tplE||shLayerEdit||shLive.slide||shEdOn()||pf) return again(20000);
     if(tplWaits()) return again(1500);      // the other computer's library first: it may have been done there
+    if(($("shToast")||document.querySelector(".tb-cap.note"))&&(tplFirst.w=(tplFirst.w||0)+1)<6) return again(4000);      // something is being said: this is said after it
     const n=tplStart(); shUI.tp1=1; shSaveUI(); if(n.t.length){ renderPanels(); lkShelf(); shStale(); shRender(); } if(n.t.length||n.m) shRepubScreens(); if(n.t.length) shToast((n.t.length>1?"Your scripture and picture plates are templates now":"\u201c"+n.t[0]+"\u201d is a template now")+(n.s?", and the "+shN(n.s,"slide")+" that went in "+(n.t.length>1?"them are":"it "+(n.s===1?"is":"are"))+" linked":"")+". They are in Builder, under Templates.",{ms:14000}); tplSmpFirst(); }
   function tplStart(){ const main=shMain(), out={t:[],s:0,m:false}, auto=(s)=>s.role!=="stage"&&s.show.slides==="auto"&&s.show.lower&&!s.look, took=auto(main)&&!main.dark;
     if(took&&!tplFind("tpl-scripture")&&!tplFind("tpl-pictures")){ const live=(c)=>((c&&c.elements)||[]).filter(e=>e&&e.visible!==false&&e.source&&e.source.kind==="live"&&e.type!=="history"&&(e.source.feed||"auto")!=="pp"), C=[program,preview].find(c=>live(c).length);
