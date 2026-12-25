@@ -1699,6 +1699,13 @@
   .sh-media .mth{width:64px;flex:none;border-radius:5px}
   .sh-media .mn{flex:1;min-width:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sh-media .mn.none{color:var(--faint)}
+  .sh-pstrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:8px;padding:6px;border:1px solid var(--line);border-radius:9px} .sh-pstrip.drop{border-color:var(--accent)}
+  .sh-pstrip .pc{position:relative;aspect-ratio:16/9;border-radius:5px;overflow:hidden;background:#000 center/cover no-repeat;cursor:grab;border:0;padding:0} .sh-pstrip .pc video{width:100%;height:100%;object-fit:cover;display:block} .sh-pstrip .pc.drop{box-shadow:-3px 0 0 var(--accent)} .sh-pstrip .pc.dragging{opacity:.45} .sh-pstrip .pc:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .sh-pstrip .pc .n{position:absolute;left:4px;bottom:4px;font:650 10px/1 var(--ui);padding:2px 5px;border-radius:4px;background:rgba(0,0,0,.66);color:#fff;pointer-events:none}
+  .sh-pstrip .pc .x{position:absolute;top:2px;right:2px;width:20px;height:20px;padding:0;border:0;border-radius:4px;background:rgba(0,0,0,.66);color:#fff;font-size:13px;line-height:1;opacity:0} .sh-pstrip .pc:hover .x,.sh-pstrip .pc:focus-within .x{opacity:1} .sh-pstrip .pc .x:hover{background:var(--red)}
+  .sh-pstrip .add{aspect-ratio:16/9;border:1px dashed var(--line2);border-radius:5px;background:none;color:var(--muted);font:600 12px/1.2 var(--ui);padding:4px} .sh-pstrip .add:hover{color:var(--ink);border-color:var(--muted)}
+  .sh-turn{display:grid;gap:8px;margin-top:8px} .sh-turn .ln{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)} .sh-turn .ln input[type=number]{width:72px} .sh-turn select{width:100%} .sh-turn .ln select{width:auto}
+  .sh-tile .tag.ic1.nn{width:auto;grid-auto-flow:column;gap:4px;padding:0 6px;font:650 11px/1 var(--ui)} .sh-th .cell{position:absolute;background:#000 center/cover no-repeat;overflow:hidden} .sh-th .cell video{width:100%;height:100%;object-fit:cover}
   .sh-arr{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;min-height:30px;padding:6px;border:1px dashed var(--line2);border-radius:8px}
   .sh-arr.drop{border-color:var(--accent)}
   .sh-arr .ac{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 8px;border:1px solid var(--line2);border-radius:6px;background:var(--panel2);font-size:12px;font-weight:600;color:var(--ink);cursor:grab}
@@ -3145,7 +3152,8 @@ function fitClean(e){
 // what was changed on a picture (its crop, brightness and so on): of the layer's own, and of those a picture lower third shows
 const picKeyOf=(src)=>{ const s=String(src||""); return /^data:/.test(s)?"d"+shHash(s):medKey({src:s}); };
 function mxClean(raw,e){ const b=raw.box, s=raw.source; if(b&&typeof b==="object"&&b.mx&&e.box){ const x=normMx(b.mx); if(x) e.box.mx=x; }
-  if(s&&typeof s==="object"&&e.source){ const x=normMx(s.mx); if(x) e.source.mx=x; if(s.mxs&&typeof s.mxs==="object"&&!Array.isArray(s.mxs)){ const o={}; Object.keys(s.mxs).slice(0,80).forEach(k=>{ const v=normMx(s.mxs[k]); if(v) o[String(k).slice(0,300)]=v; }); if(Object.keys(o).length) e.source.mxs=o; } } }
+  if(s&&typeof s==="object"&&e.source){ const x=normMx(s.mx); if(x) e.source.mx=x; if(s.mxs&&typeof s.mxs==="object"&&!Array.isArray(s.mxs)){ const o={}; Object.keys(s.mxs).slice(0,80).forEach(k=>{ const v=normMx(s.mxs[k]); if(v) o[String(k).slice(0,300)]=v; }); if(Object.keys(o).length) e.source.mxs=o; }
+    const l=normPics(s.list).filter(m=>attachSrcOk(m.src)), M=normMany(s.many), n=Math.round(+s.nth); if(l.length>1&&e.source.picSrc) e.source.list=l; if(M) e.source.many=M; if(n>0&&n<=20) e.source.nth=n; } }
 function sanitizeElement(raw){
   if(!raw||typeof raw!=="object")return null;
   if(ADD_TYPES.indexOf(raw.type)<0)return null;         // unknown type -> drop it
@@ -6076,12 +6084,12 @@ const picFor=(d,sl)=>{ if(!picWay(d)||d.visible===false||(d.source.feed||"auto")
   if(sl.inp) return sl.inp>0; return (!!sl.ob||(Array.isArray(sl.layers)&&sl.layers.length>0))&&((on&&!!d.ppMatch)||!String(sl.text||"").trim()); };
 function picSlide(cfg,state){ const sl=state&&state.slide; return !!sl&&!!cfg&&Array.isArray(cfg.elements)&&cfg.elements.some(d=>d&&picFor(d,sl)); }
 // that slide, as the graphic needs it (picPut)
-function picOf(state,tx){ const sl=state.slide, own=Array.isArray(sl.layers)&&sl.layers.length>0, st=Object.assign({},state,{ann:null,props:null,msgs:null,bg:sl.ob?state.bg:null});
+function picOf(state,tx){ const sl=state.slide, own=Array.isArray(sl.layers)&&sl.layers.length>0, st=Object.assign({},state,{ann:null,props:null,msgs:null,bg:sl.ob&&state.bg?Object.assign({},state.bg,{many:null}):null});
   let l=showLayersFor(st,normScreen({id:"pic",show:{lower:false,slides:"theme",media:true,ann:false,props:false,msgs:false}}),"shows",null);
   const big=(d)=>d.type==="media"&&d.layout&&d.layout.w>=1900&&d.layout.h>=1060&&!d.rot; let one=String(sl.text||"").trim()?null:own?(sl.layers.length===1&&!st.bg?l.find(d=>/^sh:c:/.test(d.id)&&big(d)):null):l.find(d=>/^sh:bg:/.test(d.id));
   // as a background: the one before stays whole under it until it is there, so nothing of the graphic shows through
   if(one&&!/^sh:bg:/.test(one.id)){ const {_tx,_by,_bi,build,...e}=one, d=tx&&tx.type==="cut"?0:Math.max(150,+(tx&&tx.dur)||400); one=Object.assign(e,{id:"sh:bg:c"+shHash(e.box.mediaSrc),layer:-900,anim:animDefaults({in:"fade",out:"fade",durIn:d,durOut:d,easing:"ease"})},txMark(txUnder(tx),true)); }
-  if(one) l=[one]; return {layers:l,one:!!one,any:picAny(sl),tx:tx||null,timers:state.timers||[],ln:state.ln,at:String(sl.id||""),step:state.ev==="build"}; }
+  const many=one&&sl.ob&&state.bg&&state.bg.many||null; if(one) l=[one]; return {layers:l,one:!!one,any:picAny(sl),tx:tx||null,timers:state.timers||[],ln:state.ln,at:String(sl.id||""),step:state.ev==="build",...(many?{many,pi:+state.pi||0}:{})}; }
 /* PICTURES FROM PROPRESENTER. It says which slide is live, not what is on it. The relay finds the file by the slide's name (its
    own copy, a video moving as it should), and for a slide whose file isn't on this computer it brings ProPresenter's own picture
    of the slide, without the checkerboard drawn where that is empty. Remembered, and the slide after it is fetched ahead. */
@@ -6149,11 +6157,19 @@ async function ppShotTrim(blob){ const u=URL.createObjectURL(blob); try{ const i
   if(t) t+=6; if(b<h) b-=6; if(l) l+=6; if(r<w) r-=6; if(r-l<16||b-t<16) return "";
   const o=document.createElement("canvas"); o.width=r-l; o.height=b-t; o.getContext("2d").drawImage(c,l,t,r-l,b-t,0,0,r-l,b-t); return o.toDataURL("image/jpeg",.92); } finally{ URL.revokeObjectURL(u); } }
 const PP_PIC_TX={type:"dissolve",dur:400,ease:"smooth",dir:"left"};
-const picWith=(m,tx,at)=>({layers:[mediaElement("sh:bg:"+shHash(m.src),{src:m.src,type:m.type,fit:"contain",...(m.mx?{mx:m.mx}:{})},-900,tx)],one:true,tx,timers:[],at});
+const picWith=(m,tx,at)=>({layers:[mediaElement("sh:bg:"+shHash(m.src),{src:m.src,type:m.type,fit:"contain",...(m.mx?{mx:m.mx}:{}),...(m.loop===false?{loop:false}:{}),...(m.at?{at:m.at}:{})},-900,tx)],one:true,tx,timers:[],at,...(m.fit?{ft:m.fit}:{})});
 // one that always shows the same picture or video (source.picSrc)
 const picFixed=(d)=>{ const s=d&&d.source; return !!(s&&s.kind==="live"&&s.pic&&s.picSrc); }, picFixWas=new Map();
-function picFix(d){ const s=d.source, k=s.picSrc+"|"+s.picType; let P=picFixWas.get(k); if(!P){ P=picWith({src:s.picSrc,type:s.picType==="video"?"video":"image"},{type:"cut",dur:0},k); picFixWas.set(k,P); if(picFixWas.size>40) picFixWas.delete(picFixWas.keys().next().value); } return P; }
+function picFix(d,pi){ const s=d.source, k=s.picSrc+"|"+s.picType+(pi&&s.list?"|"+pi:""); let P=picFixWas.get(k); if(!P){ P=picWith({src:s.picSrc,type:s.picType==="video"?"video":"image"},{type:"cut",dur:0},k); if(pi) P.pi=pi; picFixWas.set(k,P); if(picFixWas.size>40) picFixWas.delete(picFixWas.keys().next().value); } return P; }
+// is there one for this layer? (it can be for the second picture of a slide, or the third: source.nth)
+const picNth=(d,P)=>!(d.source.nth>1)||!!(P&&P.many&&P.many.l[d.source.nth-1]);
+// a slide with several pictures, over the whole screen: a layer with a list of its own, on the slide's time
+function manyElement(id,m,z,tx,pi){ const a=mediaElement(id,Object.assign({},m,{type:"image",mx:null,at:0,pl:null}),z,tx), e=createElement("text"); ["id","name","layout","vis","clearImmune","layer","anim"].concat(Object.keys(a).filter(k=>k[0]==="_")).forEach(k=>{ e[k]=a[k]; });
+  e.box=Object.assign({},a.box,{mediaSrc:"",mediaType:""}); e.content={text:""}; e.source={kind:"live",pic:"only",picSrc:m.src,picType:m.type,list:m.many.l,many:m.many.m||null,picFit:"own",at:m.many.at,full:true}; if(pi!=null) e.source.pi=pi; return e; }
+const isMany=(m)=>!!(m&&m.many&&Array.isArray(m.many.l)&&m.many.l.length>1);
 // what an empty one shows on Preview, so it can be placed
+const PIC_EXN=(()=>{ let p=null; return ()=>{ if(p) return p; const l=[["#2f5d50","#9fd3c0"],["#5a3b63","#dcb6e6"],["#6a4a26","#f0cf9d"]].map(([a,b],i)=>({src:"data:image/svg+xml;utf8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><rect width="1920" height="1080" fill="'+a+'"/><circle cx="1500" cy="260" r="120" fill="'+b+'"/><path d="M0 1080L620 420l420 440 260-240 620 460z" fill="'+b+'" opacity=".55"/><text x="960" y="640" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="420" fill="#fff">'+(i+1)+'</text></svg>'),type:"image",name:"Picture "+(i+1),fit:"cover"})); p=picWith(l[0],null,"exn"); p.many={l,m:null,at:Date.now()}; return p; }; })();
+const PIC_EXD=(d)=>d.source.many||d.source.nth>0?PIC_EXN():PIC_EX();
 const PIC_EX=(()=>{ let p=null; return ()=>{ if(p) return p; const ln=(x,y,w)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="12" rx="6" fill="#b9a98a"/>'; let t=""; for(let i=0;i<9;i++) t+=ln(300,300+i*48,i===8?300:560)+ln(1060,300+i*48,i===8?340:560);
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><rect width="1920" height="1080" fill="#2a3140"/><path d="M960 220C820 150 420 140 220 200V840c200-60 600-50 740 20 140-70 540-80 740-20V200c-200-60-600-50-740 20z" fill="#f6eedd"/><path d="M960 220V860" stroke="#cdbfa2" stroke-width="6"/>'+t+'<text x="960" y="985" text-anchor="middle" font-family="Arial,sans-serif" font-size="58" fill="#dfe5f0">Your picture or video shows here</text></svg>';
   const e=mediaElement("sh:bg:ex",{src:"data:image/svg+xml,"+encodeURIComponent(svg),type:"image",fit:"contain"},-900,{type:"cut",dur:0}); return p={layers:[e],one:true,tx:null,timers:[],at:"ex"}; }; })();
@@ -6466,12 +6482,12 @@ function makeElRenderer(){
   /* A PICTURE OR A VIDEO IN THE WORDS' PLACE (source.pic): the whole slide, drawn on a small stage of its own inside the
      graphic, in the area the words would have. P: {layers, one: it is a single picture, which then has all of that
      area, tx, ...} (picOf). It comes and goes with the graphic; from one picture to the next is the slide's transition. */
-  let pic=null, picT=0, framed=false; const picOnly=()=>picWay(def)==="only"||picFixed(def);
-  function picEnd(){ clearTimeout(picT); picT=0; if(!pic) return; const p=pic; pic=null; clearTimeout(p.rt); p.st.end(); p.mw.remove(); }
+  let pic=null, picT=0, framed=false, picF=0, picOn=null; const picOnly=()=>picWay(def)==="only"||picFixed(def);
+  function picEnd(){ clearTimeout(picF); picF=0; clearTimeout(picT); picT=0; if(!pic) return; const p=pic; pic=null; clearTimeout(p.rt); p.st.end(); p.mw.remove(); }
   function picFit(b){
     if(!pic) return; b=b||def&&def.box||{}; const a=wordsArea(b), mine=pboxOf(b); if(!a) return; let ax=a.t.x*a.W, ay=a.t.y*a.H, aw=Math.max(2,a.t.w*a.W), ah=Math.max(2,a.t.h*a.H); const R0=picRim(b,a.W,a.H), R=R0&&!R0.top?R0:null, one=!!(pic.P&&pic.P.one), hole=picHoleOk(b)&&(!!R0||(!b.mediaSrc&&picFills())); let A0=aw/ah, G=null;
     // from border to border, whatever the padding is (a plate with no border: when the picture fills it). The part a frame lies over isn't counted
-    if(hole){ const c=!!b.accent&&b.style!=="minimal"&&!b.mediaSrc?+b.accentW||0:0, q=R0||{l:b.accentSide!=="right"?c:0,r:b.accentSide==="right"||b.accentSide==="both"?c:0,t:0,b:0}, F=framed?{l:44-a.X,t:44-a.Y,r:a.X+a.W-1876,b:a.Y+a.H-1036}:{l:0,t:0,r:0,b:0}; G=picInOf(def&&def.source);
+    if(hole){ const c=!!b.accent&&b.style!=="minimal"&&!b.mediaSrc?+b.accentW||0:0, q=R0||{l:b.accentSide!=="right"?c:0,r:b.accentSide==="right"||b.accentSide==="both"?c:0,t:0,b:0}, F=framed&&!(def.source&&def.source.full)?{l:44-a.X,t:44-a.Y,r:a.X+a.W-1876,b:a.Y+a.H-1036}:{l:0,t:0,r:0,b:0}; G=picInOf(def&&def.source);
       const e=(k)=>Math.max(q[k],F[k])+G[k], l=e("l"), t=e("t"); ax=l; ay=t; aw=Math.max(2,a.W-l-e("r")); ah=Math.max(2,a.H-t-e("b")); }
     pic.auto={x:ax/a.W,y:ay/a.H,w:aw/a.W,h:ah/a.H}; if(mine){ const m=mine.f&&picFills()?picCover(mine,pic.auto):mine; ax=m.x*a.W; ay=m.y*a.H; aw=Math.max(2,m.w*a.W); ah=Math.max(2,m.h*a.H); A0=aw/ah; }
     { const m=R?R.mask:"none"; if(pic.mk!==m){ pic.mk=m; Object.assign(pic.mw.style,{maskImage:m,webkitMaskImage:m,maskSize:"100% 100%",webkitMaskSize:"100% 100%",maskRepeat:"no-repeat",webkitMaskRepeat:"no-repeat"}); pic.sh.style.backgroundImage=R&&R.shade||"none"; }
@@ -6483,7 +6499,18 @@ function makeElRenderer(){
     Object.assign(pic.sc.style,{transform:"scale("+k+")",left:(aw-1920*k)/2+"px",top:(ah-1080*k)/2+"px"});
     { let W=aw/k, H=ah/k; const q=R&&one&&!mine&&(pic.ef||"contain")==="contain"?picShape():0; if(q&&Math.abs(q/A0-1)<.05){ if(W/H>q) H=W/q; else W=H*q; }      // it filled its place: it still does, its edges under the border
       pic.at={x:Math.round((1920-W)/2),y:Math.round((1080-H)/2),w:Math.round(W),h:Math.round(H)}; }
-    if(pic.P&&pic.P.one) pic.P.layers.forEach(d=>{ const r=pic.st.getRenderer(d.id); if(r) r.applyLayout({layout:pic.at}); }); }
+    if(pic.P&&pic.P.one) pic.P.layers.forEach(d=>{ const r=pic.st.getRenderer(d.id); if(r) r.applyLayout({layout:pic.at}); });
+    else if(pic.P&&pic.P.cells){ const a=pic.at, C=pic.P.cells; pic.cl=picCells(pic.P.layers.length,a.w,a.h,C.cols,C.gap/k).map(c=>({x:Math.round(a.x+c.x),y:Math.round(a.y+c.y),w:Math.round(c.w),h:Math.round(c.h)})); pic.P.layers.forEach((d,i)=>{ const r=pic.st.getRenderer(d.id); if(r) r.applyLayout({layout:pic.cl[i]}); }); } }
+  // which of several is up now, and when it is the turn of the next. picOn: {k: which pictures, up: since when, i, one: what was put up, was: for what}
+  const picSrcAt=(P)=>P.layers[0].box.mediaSrc; let picAgain=null;
+  const PIC_NEXT={type:"dissolve",dur:800,ease:"smooth",dir:"left"};
+  function picRun(d,P,tx){ clearTimeout(picF); picF=0; const S=d.source||{}, fix=picFixed(d), L=!P?null:fix?(Array.isArray(S.list)?S.list:null):P.many?P.many.l:null; if(!L||L.length<2){ picOn=null; return picPut(d,P,tx); }
+    if(!fix&&S.nth>0){ picOn=null; const n=S.nth-1, c=P.nths=P.nths||{}; return picPut(d,L[n]?c[n]||(c[n]=picWith(L[n],P.tx,(P.at||"")+"#"+n)):P,tx); }
+    const M=Object.assign({},MANY,S.many,fix?null:P.many.m), from=fix?+S.at||0:+P.many.at||0, k=L.map(m=>m.src).join("|")+"|"+M.how+"|"+from+"|"+(fix?"":P.at); if(!picOn||picOn.k!==k) picOn={k,up:Date.now(),i:-1,one:null,was:""}; const o=picOn;
+    if(M.how==="side"){ const w=JSON.stringify([M.cols,M.gap,L]); if(!o.one||o.was!==w||o.P!==P){ o.was=w; o.P=P; o.one={layers:L.map((m,i)=>Object.assign(mediaElement("sh:c:pic"+i+shHash(m.src),Object.assign({},m,{fit:"contain"}),-900+i,P.tx,{x:0,y:0,w:1920,h:1080}),{_ft:m.fit})),one:false,cells:{cols:M.cols,gap:M.gap},tx:P.tx,timers:[],at:(P.at||"")+"#s"}; } return picPut(d,o.one,tx); }
+    const T=M.how==="click"?{i:Math.min(+P.pi||0,L.length-1),next:0,at:0}:picTurn(L,M,!fix||S.at?(from?showNow()-from:-1):Date.now()-o.up), m=L[T.i], flip=o.i>=0&&o.i!==T.i, w=T.i+JSON.stringify([m,M.tx||0]);
+    if(!o.one||o.was!==w||o.P!==P){ o.was=w; o.P=P; const run=M.how==="timer"; o.one=picWith(Object.assign({},m,run?{loop:false,at:(from||o.up-SHOW_SKEW)+T.at}:null),flip?normTx(M.tx||PIC_NEXT):P.tx,(P.at||"")+"#"+T.i); } o.i=T.i;
+    picAgain=()=>{ if(picOn===o) picRun(d,P,null); }; picPut(d,o.one,flip?o.one.tx:tx); if(T.next>0) picF=setTimeout(()=>{ picF=0; if(picOn===o) picRun(d,P,null); },Math.min(T.next+12,2e9)); }
   const picFills=()=>!!pic&&!!pic.ef&&!/^(contain|center)$/.test(pic.ef);      // it reaches every edge of its space
   // the shape of the picture that is in it, as it is cropped
   function picShape(){ const l=pic.bx.querySelectorAll("video,img"), m=l[l.length-1], w=m&&(m.videoWidth||m.naturalWidth)||0, h=m&&(m.videoHeight||m.naturalHeight)||0; if(!w||!h) return 0; let x=null; try{ x=pic.ow?Object.assign({},pic.P.layers[0].box.mx,JSON.parse(pic.ow)):pic.P.layers[0].box.mx; }catch(e){}
@@ -6496,11 +6523,12 @@ function makeElRenderer(){
   function picPut(d,P,tx){
     if(!P){ if(pic&&!pic.off){ pic.off=true; const ms=!visible?0:tx&&tx.type==="cut"?0:Math.max(120,Math.min(900,+(tx&&tx.dur)||300)); pic.bx.style.transition="opacity "+ms+"ms ease"; pic.bx.style.opacity=pic.sh.style.opacity="0"; clearTimeout(picT); picT=setTimeout(picEnd,ms+40); } return; }
     clearTimeout(picT); picT=0; const was=!!pic&&!pic.off&&visible, fresh=!pic||pic.off;
-    if(!pic){ const mw=el("div",{class:"lt-picm"}), sh=el("div",{class:"lt-pics"}), bx=el("div",{class:"lt-pic"}), sc=el("div",{class:"lt-sub"}); bx.append(sc); mw.append(bx,sh); scrim.after(mw); const st=createStage(sc,{interactive:false}); st.setConfig({elements:[]}); pic={bx,sc,st,mw,sh,P:null,off:false,at:null}; bx.style.opacity="0"; ["load","loadedmetadata"].forEach(n=>bx.addEventListener(n,()=>{ if(pic&&pic.bx===bx&&pic.R) picFit(); },true)); }
+    if(!pic){ const mw=el("div",{class:"lt-picm"}), sh=el("div",{class:"lt-pics"}), bx=el("div",{class:"lt-pic"}), sc=el("div",{class:"lt-sub"}); bx.append(sc); mw.append(bx,sh); scrim.after(mw); const st=createStage(sc,{interactive:false}); st.setConfig({elements:[]}); pic={bx,sc,st,mw,sh,P:null,off:false,at:null}; bx.style.opacity="0"; ["load","loadedmetadata"].forEach(n=>bx.addEventListener(n,(e)=>{ if(pic&&pic.bx===bx&&pic.R) picFit(); const v=e.target, o=picOn; if(o&&v.tagName==="VIDEO"&&v.duration>0&&isFinite(v.duration)){ const m=o.one&&o.one.one&&picSrcAt(o.one); if(m&&PICLEN.get(m)!==v.duration){ PICLEN.set(m,v.duration); if(picF&&picAgain) picAgain(); } } },true)); }
     if(fresh){ pic.off=false; const ms=!visible||(tx&&tx.type==="cut")?0:Math.max(120,Math.min(900,+(tx&&tx.dur)||300)); void pic.bx.offsetWidth; pic.bx.style.transition=pic.sh.style.transition=ms?"opacity "+ms+"ms ease":"none"; pic.bx.style.opacity=pic.sh.style.opacity="1"; }
-    const S=d.source||{}, own=P.one&&(S.mx||S.mxs)?(S.mxs&&S.mxs[picKeyOf(P.layers[0].box.mediaSrc)])||S.mx||null:null, ow=own?JSON.stringify(own):"";
-    const same=pic.P===P, fit=S.picFit||"", o=pic.fit!==fit||(pic.ow||"")!==ow; pic.fit=fit; pic.ow=ow; pic.P=P; const f0=/^(cover|stretch|blur|smart)$/.test(fit)?fit:"contain", X=P.one?own?Object.assign({},P.layers[0].box.mx,own):P.layers[0].box.mx:null, f=X&&X.fit&&!/^(cover|contain)$/.test(X.fit)?X.fit:f0; pic.ef=P.one?f:""; picFit(); if(same&&was&&!o) return;
-    const still={_tx:null,_by:null,_bi:false}, l=P.layers.map(e=>{ let n=e;
+    const S=d.source||{}, own=P.one&&(S.mx||S.mxs)?(S.mxs&&S.mxs[picKeyOf(P.layers[0].box.mediaSrc)])||S.mx||null:null, ow=own?JSON.stringify(own):P.cells&&(S.mx||S.mxs)?JSON.stringify([S.mx||0,S.mxs||0]):"";
+    const same=pic.P===P, fit=S.picFit||"", o=pic.fit!==fit||(pic.ow||"")!==ow; pic.fit=fit; pic.ow=ow; pic.P=P; const own0=(ft)=>fit==="own"?(ft==="contain"?"contain":"cover"):/^(cover|stretch|blur|smart)$/.test(fit)?fit:"contain", f0=own0(P.ft), X=P.one?own?Object.assign({},P.layers[0].box.mx,own):P.layers[0].box.mx:null, f=X&&X.fit&&!/^(cover|contain)$/.test(X.fit)?X.fit:f0; pic.ef=P.one||P.cells?f:""; picFit(); if(same&&was&&!o) return;
+    const still={_tx:null,_by:null,_bi:false}, l=P.layers.map((e,i)=>{ let n=e;
+      if(P.cells){ const g=own0(e._ft), q=(S.mxs&&S.mxs[picKeyOf(e.box.mediaSrc)])||S.mx, X=q?Object.assign({},e.box.mx,q):e.box.mx, h=X&&X.fit&&!/^(cover|contain)$/.test(X.fit)?X.fit:g; n=Object.assign({},n,{layout:pic.cl&&pic.cl[i]||n.layout,box:Object.assign({},n.box,{mediaFit:/^(contain|blur)$/.test(g)?"contain":"cover"},X||!/^(cover|contain)$/.test(h)?{mx:Object.assign({},X,{fit:h})}:null)}); }
       if(P.one) n=Object.assign({},n,{layout:pic.at||n.layout,box:Object.assign({},n.box,{mediaFit:/^(contain|blur)$/.test(f0)?"contain":"cover"},X||!/^(cover|contain)$/.test(f)?{mx:Object.assign({},X,{fit:f})}:null)});
       return was?n:Object.assign({},n,still,{anim:Object.assign({},n.anim,{in:"none",durIn:0,delay:0,tin:null,by:""})}); });
     pic.st.setShow({src:"shows",own:true,layers:l,timers:P.timers,ln:P.ln,tx:was?P.tx:null,at:P.at,step:P.step}); }
@@ -7238,7 +7266,7 @@ function makeElRenderer(){
     const txOn=!!(visible&&tx&&tx.type&&(tx.type!=="cut"||tx.by)&&TX_LAYER_TYPES.indexOf(d.type)>=0&&!marqOn);
     const ghost=txOn?content.cloneNode(true):null, before=txOn?content.textContent:"";
     if(visible&&tx&&!txOn) txStop();
-    picPut(d,P,tx); content.classList.toggle("lt-nw",!!P);
+    picRun(d,P,tx); content.classList.toggle("lt-nw",!!P);
     lnNew=[]; setText(d,data);
     const hg=txOn&&hole&&holeId==="vid"&&holeKind(d)==="vid"&&tx.type!=="cut"&&content.textContent!==before?holeGhost():null;
     fitText(d); fitLast={d,data}; wordsHole(d); if(hg) holeFade(hg,Math.max(80,+tx.dur||300)); if(bhCss&&!bhOn){ clearTimeout(bhT); bhT=setTimeout(()=>{ if(visible) behindIn(0); },0); }
@@ -7278,7 +7306,7 @@ function makeElRenderer(){
   function hide(){
     const waits0=waits; cancelLoop(); txStop(); rootStop(); pcsStop(); outReal=0; behindOut();
     playMedia(false); stopSync();
-    if(pic&&!picT) picT=setTimeout(picEnd,visible?Math.max(300,def&&def.anim&&def.anim.tout?+def.anim.tout.dur||0:0,def&&def.anim?animMs(def.anim,"out"):0)+120:0);      // (its video stops once the graphic has gone)
+    clearTimeout(picF); picF=0; picOn=null; if(pic&&!picT) picT=setTimeout(picEnd,visible?Math.max(300,def&&def.anim&&def.anim.tout?+def.anim.tout.dur||0:0,def&&def.anim?animMs(def.anim,"out"):0)+120:0);      // (its video stops once the graphic has gone)
     if(!visible){ root.style.opacity="0"; return; }
     const a=def.anim; const my=++token, P=pcsOf(def,"out");
     if(P){ const r=pcsGo(content,P,"out"), f=hasPanel(def)?Math.min(300,P.dur):1; pcsHold({un:r.un,ms:r.ms+f},""); outReal=r.ms+f; root.style.transition="opacity "+f+"ms linear "+r.ms+"ms"; root.style.opacity="0"; visible=false; return; }
@@ -7430,6 +7458,7 @@ function createStage(scaler,opts){
     o.p.then(()=>{ if(n!==ppN||!i.next) return; const x=Object.assign({},i,{i:i.i+1,group:i.next.group||"",label:i.next.label||"",text:"",next:null}); if(L.some(d=>fits(d,x))) ppPicGet(x); }); }
   let dataVars={}; // {name:value} from bound live-data sources
   let timers=[];   // live ProPresenter timer objects, for clock elements in "pptimer" mode
+  let showPi=0;        // how many times Next has gone to another picture of the slide (SEVERAL PICTURES)
   let showTimers=[];   // Shows' own, found by name before ProPresenter's
   let history=[];
   let onChange=opts.onChange||null, onSelect=opts.onSelect||null, onContext=opts.onContext||null;
@@ -7544,13 +7573,13 @@ function createStage(scaler,opts){
       }
       return {clockText:text,clockLabel:label,ink};
     }
-    if(picFixed(d)) return {pic:picFix(d)};
-    const T=!isLive(d)?null:d._tp==="s"?showTp:tryTp&&!d._bk?tryTp:null; if(T){ const w=picWay(d); if(w&&T.pic&&(w==="only"||!T.L)) return {pic:T.pic}; if(w==="only") return T.ex?{pic:PIC_EX()}:null; }
+    if(picFixed(d)) return {pic:picFix(d,d.source.pi!=null?d.source.pi:showPi)};
+    const T=!isLive(d)?null:d._tp==="s"?showTp:tryTp&&!d._bk?tryTp:null; if(T){ const w=picWay(d); if(w&&T.pic&&(w==="only"||!T.L)&&picNth(d,T.pic)) return {pic:T.pic}; if(w==="only") return T.ex?{pic:PIC_EXD(d)}:null; }
     if(isLive(d)&&(T||d._tp!=="s")){
       if(!T&&!feedOk(d)) return null;
-      if(!T&&showSrc!=="shows"&&ppPic&&(d._tp?!!picWay(d)&&(d.source.pic==="only"||!ppSl.text):ppPicFor(d,ppSl))) return {pic:ppPic};
-      if(!T&&showPic) return picWay(d)?{pic:showPic}:null;       // a picture has the lower third made for it; the others have nothing to say
-      if(!T&&d.source.pic==="only"){ if(!interactive||d._tp||(exampleOn&&d.id!==selectedId)) return null; if(exampleOn) exShown.add(d.id); return {pic:PIC_EX()}; }
+      if(!T&&showSrc!=="shows"&&ppPic&&(d._tp?!!picWay(d)&&(d.source.pic==="only"||!ppSl.text):ppPicFor(d,ppSl))) return picNth(d,ppPic)?{pic:ppPic}:null;
+      if(!T&&showPic) return picWay(d)&&picNth(d,showPic)?{pic:showPic}:null;       // a picture has the lower third made for it; the others have nothing to say
+      if(!T&&d.source.pic==="only"){ if(!interactive||d._tp||(exampleOn&&d.id!==selectedId)) return null; if(exampleOn) exShown.add(d.id); return {pic:PIC_EXD(d)}; }
       // PREVIEW FOLLOWING PROPRESENTER (the console's Preview only, while its feed is live):
       // a layer shows the live slide's words when that slide is one it fires on (its group
       // or label, a verse for a scripture), and otherwise (nothing live, or a slide meant
@@ -7859,7 +7888,7 @@ function createStage(scaler,opts){
     return gate=g; }
   function setShow(s){
     s=s||{};
-    showSrc=s.src==="shows"?"shows":"pp"; showOwn=!!s.own; showOver=!!s.over; showTp=s.tp||null; showTpIds=Array.isArray(s.tpIds)&&s.tpIds.length?s.tpIds:null;
+    showSrc=s.src==="shows"?"shows":"pp"; showOwn=!!s.own; showOver=!!s.over; showPi=+s.pi||0; showTp=s.tp||null; showTpIds=Array.isArray(s.tpIds)&&s.tpIds.length?s.tpIds:null;
     if(showPic&&!s.pic&&s.words){ picHold=true; setTimeout(()=>{ if(picHold){ picHold=false; showPic=null; renderAll(); } },0); } else { showPic=s.pic||null; picHold=false; }      // (it stays until the words that take its place are here: setLive)
     showEls=(Array.isArray(s.layers)?s.layers:[]).filter(d=>d&&d.id); showTimers=Array.isArray(s.timers)?s.timers:[]; showLn=s.ln&&typeof s.ln==="object"?s.ln:{};
     if(s.warm) txWarm(s.warm); if(s.tx) txWarm(s.tx);
@@ -9212,6 +9241,23 @@ const frameUpOf=(e)=>frameUp(e), frameUp=(e)=>wholePic(e)&&e.visible!==false&&cl
 const padFor=(b,fx,fy)=>{ if(!b||tboxOf(b)||b.mediaFit==="edges"&&b.mediaSrc||!(fx>0&&fy>0)||(fx===1&&fy===1)) return null; const q=(v,f)=>Math.round((+v||0)*f*100)/100, o={padX:q(b.padX,fx),padY:q(b.padY,fy)}; if(b.textX) o.textX=q(b.textX,fx); if(b.textY) o.textY=q(b.textY,fy); return o; };
 // a picture that fills its space leaves no strip of it open: its box t (parts of the graphic) is made to cover A. keep: its shape stays
 const picCover=(t,A,keep)=>{ let {x,y,w,h}=t; const q=Math.max(1,A.w/w,A.h/h), W=keep?w*q:Math.max(w,A.w), H=keep?h*q:Math.max(h,A.h); x-=(W-w)/2; y-=(H-h)/2; return {x:Math.min(A.x,Math.max(A.x+A.w-W,x)),y:Math.min(A.y,Math.max(A.y+A.h-H,y)),w:W,h:H,f:1}; };
+/* SEVERAL PICTURES. A slide can have more pictures than its background (pics), and a picture layer of Builder's can have its own
+   (source.list) in place of the slide's. How they are shown (normMany): "timer" one after the other, "click" the next one with
+   each press of Next, "side" all of them side by side. What the slide says (pm) comes before what the layer says (source.many).
+   source.nth: the layer shows only that one of them, so several layers can have one each. Every screen works out for itself
+   which one is up, from when the slide went up (bg.many: {l: all of them, m: the slide's say, at}); the clicks are counted by the console (pi). */
+const MANY={how:"timer",secs:8,loop:true,cols:0,gap:16}, MANY_HOW=[["timer","One after the other"],["click","When I press Next"],["side","Side by side"]], PICLEN=new Map();
+function normMany(v){ if(!v||typeof v!=="object") return null; const o={}, n=(k,a,b)=>{ const x=+v[k]; if(v[k]!=null&&v[k]!==""&&isFinite(x)) o[k]=Math.max(a,Math.min(b,x)); };
+  if(/^(timer|click|side)$/.test(v.how)) o.how=v.how; n("secs",.5,3600); n("cols",0,8); n("gap",0,200); if(typeof v.loop==="boolean") o.loop=v.loop; if(v.tx) o.tx=normTx(v.tx); return Object.keys(o).length?o:null; }
+const normPics=(l)=>(Array.isArray(l)?l:[]).slice(0,60).map(m=>{ const x=normMedia(m); if(x&&+m.len>0) x.len=Math.min(36000,+m.len); return x; }).filter(Boolean);
+// how long a video of them is up: what is played of it. d: how long the file is
+const picLen=(m,d)=>{ if(!(d>0)) return 0; const X=m.mx; return X?mxAt(X,d,0,false).s/(X.rate||1):d; }, picDur=(m,secs)=>m.type!=="video"?secs:m.len>0?m.len:picLen(m,PICLEN.get(m.src))||secs;
+// t: ms since the first came up (less than 0: it stands still). {i: which, next: ms until the one after it, at: when it came up}
+function picTurn(L,M,t){ const n=L.length; if(!(t>=0)) return {i:0,next:0,at:0}; const ds=L.map(m=>Math.max(500,1000*picDur(m,M.secs))), T=ds.reduce((a,b)=>a+b,0); let at=0, i=0;
+  if(M.loop!==false){ at=Math.floor(t/T)*T; t%=T; } else if(t>=T) return {i:n-1,next:0,at:T-ds[n-1]}; while(i<n-1&&t>=ds[i]){ t-=ds[i]; at+=ds[i]; i++; } return {i,next:M.loop===false&&i===n-1?0:ds[i]-t,at}; }
+// places for n pictures side by side in W x H: every row is full. cols 0: as many as keeps them from being very wide or very narrow
+function picCells(n,W,H,cols,g){ const fit=(c)=>{ const q=Math.ceil(n/c), w=(W-(c-1)*g)/c, h=(H-(q-1)*g)/q; return w<8||h<8?99:Math.abs(Math.log(w/h/1.45))+(q*c-n)*.12; }; let c=Math.min(n,Math.round(cols)||0); if(!(c>0)){ c=1; for(let k=2;k<=n;k++) if(fit(k)<fit(c)) c=k; }
+  const q=Math.ceil(n/c), h=Math.max(2,(H-(q-1)*g)/q), out=[]; for(let i=0;i<n;i++){ const y=Math.floor(i/c), k=y===q-1?n-y*c:c, w=Math.max(2,(W-(k-1)*g)/k); out.push({x:(i-y*c)*(w+g),y:y*(h+g),w,h}); } return out; }
 const medKey=(m)=>String(m&&m.src||"").replace(/^https?:\/\/[^/]+(?=\/bin\/)/,"").replace(/^\/bin\//,"").slice(0,300);
 function normMed(x){ const o=normMx(x)||{}; delete o.lib; if(x&&Array.isArray(x.tp)) o.tp=normTp(x.tp);      // tp: the templates it goes up in when it is put up by itself
   o.id=shStr(x&&x.id,300); return o.id&&Object.keys(o).length>1?o:null; }
@@ -9561,8 +9607,10 @@ function normSlide(s){ s=(s&&typeof s==="object")?s:{};
     ...(typeof s.th==="string"?{th:shStr(s.th,80)}:{}),...(typeof s.tv==="string"?{tv:shStr(s.tv,80)}:{}),
     // ch: the chords over its words; cc: its chord chart, a picture. Only the stage shows them
     ...(Array.isArray(s.ch)?{ch:normChords(s.ch,shStr(s.text,20000))}:{}),...("cc" in s?{cc:normMedia(s.cc)||""}:{}),...(Array.isArray(s.tp)?{tp:normTp(s.tp)}:{}),
+    // pics: more pictures and videos beside its background; many: how they are shown (SEVERAL PICTURES). Empty: it had them (showsHeal)
+    ...(Array.isArray(s.pics)?{pics:normPics(s.pics)}:{}),...("many" in s?{many:normMany(s.many)||""}:{}),
     layers:Array.isArray(s.layers)?s.layers.filter(e=>e&&typeof e==="object"&&e.type).slice(0,40).map(layerMore).map(layerNorm):null}; }
-const SLIDE_LATER=["mac","adv","acts","lc","key","stg","mk","bw","th","tv","ch","cc","tp"], slideNone=(k)=>k==="acts"||k==="mk"||k==="ch"||k==="tp"?[]:k==="stg"?false:"";      // what a slide got after the first version, and what it says once it is taken away
+const SLIDE_LATER=["mac","adv","acts","lc","key","stg","mk","bw","th","tv","ch","cc","tp","pics","many"], slideNone=(k)=>k==="acts"||k==="pics"||k==="mk"||k==="ch"||k==="tp"?[]:k==="stg"?false:"";      // what a slide got after the first version, and what it says once it is taken away
 function normGroup(g){ g=(g&&typeof g==="object")?g:{}; const name=shStr(g.name,80);
   return {id:shStr(g.id,40)||shId("g"),name,color:shHex(g.color,shGroupColor(name)),
     slides:(Array.isArray(g.slides)?g.slides:[]).map(normSlide)}; }
@@ -11104,10 +11152,10 @@ function stageLayers(state,screen,feed){
 function showLayersFor(state,screen,src,cfg,T){
   const out=[]; if(!state) return out;
   screen=screen||normScreen({id:"main"});
-  const look=screen.show||{}, mode=screenMode(screen,cfg,state), pic=picHere(state,screen,src,cfg), ts=!!T&&src==="shows", bg=!!(look.media&&state.bg&&state.bg.src)&&!(pic&&state.slide.ob)&&!(ts&&!(T.hit&&T.bg&&!(T.tp.pic&&state.slide.ob)));      // (T: its templates)
+  const look=screen.show||{}, mode=screenMode(screen,cfg,state), pic=picHere(state,screen,src,cfg), ts=!!T&&src==="shows", bg=!!(look.media&&state.bg&&state.bg.src)&&!(pic&&state.slide.ob)&&!(ts&&!(T.hit&&T.bg&&!(T.tp.pic&&state.slide.ob)))||(isMany(state.bg)&&src==="shows"&&!!state.slide&&mode==="theme"&&!pic&&!ts&&!look.media&&state.bg.many.of===state.slide.id&&picAny(state.slide));      // (T: its templates; and a slide that is nothing but its pictures shows them, backgrounds or not)
   // an announcement stands in for the slide on a screen that shows it: words never sit on words
   const ann=look.ann!==false&&state.ann?state.ann:null;
-  if(bg) out.push(mediaElement("sh:bg:"+shHash(state.bg.src+(state.bg.n?"|"+state.bg.n:"")),state.bg,-900,(state.bg.mx&&state.bg.mx.tx)||state.btx||state.tx));
+  if(bg&&isMany(state.bg)) out.push(manyElement("sh:bg:m"+shHash(state.bg.many.at+state.bg.many.l.map(m=>m.src).join("|")),state.bg,-900,state.btx||state.tx)); else if(bg) out.push(mediaElement("sh:bg:"+shHash(state.bg.src+(state.bg.n?"|"+state.bg.n:"")),state.bg,-900,(state.bg.mx&&state.bg.mx.tx)||state.btx||state.tx));
   if(T) out.push(...T.els);
   if(src==="shows"&&state.slide&&!ann&&!pic&&!ts){
     const sl=state.slide;
@@ -11120,7 +11168,7 @@ function showLayersFor(state,screen,src,cfg,T){
     if(mode!=="off"&&own) ownLayers(out,mode==="feed"?sl.layers.filter(d=>!(d&&d.full)&&!(d&&d.source&&d.source.kind==="live"&&/^(text|scripture|reference|name)$/.test(d.type))):sl.layers,sl.text,"sh:c:",0,state.tx,{mk:sl.mk,bld:sl.bld});
   }
   if(ann){ const z=SH_TOP.ann, own=!!(ann.bg&&ann.bg.src);
-    if(own) out.push(mediaElement("sh:a:bg:"+shHash(ann.bg.src),ann.bg,z-900,state.tx));
+    if(own) out.push(isMany(ann.bg)?manyElement("sh:a:bg:m"+shHash(ann.bg.many.at+ann.bg.src),ann.bg,z-900,state.tx,+ann.pi||0):mediaElement("sh:a:bg:"+shHash(ann.bg.src),ann.bg,z-900,state.tx));
     themedSlide(out,ann.layers&&ann.layers.length?Object.assign({},ann,{text:"",own:true}):ann,state,screen,"sh:a:",z,own);
     if(Array.isArray(ann.layers)) ownLayers(out,ann.layers,ann.text,"sh:a:c:",z,state.tx,{mk:ann.mk,bld:ann.bld});
   }
@@ -11147,7 +11195,7 @@ function showFor(state,screen,src,cfg,tx,layersOn,feed){
       ln:src!=="pp"?chordLinks(state):Object.assign({},state.ln,{slide:n?{words:n.text||"",notes:F.notes||"",group:n.group||"",label:n.label||""}:null,next:x?{words:x.text||"",label:x.label||""}:null,show:null})}; }
   if(screen&&(screen.dark||screen.role==="stage")) return {src,own:true,over:false,timers:(state&&state.timers)||[],ln:state&&state.ln,layers:screen.dark?[]:stageLayers(state,screen,feed),tx:null};
   const T=tplFor(state,screen,src), ts=!!T&&src==="shows";
-  return {src,own:ts||screenOwnsSlides(screen,cfg,state),tp:T?T.tp:null,tpIds:T&&!ts?T.ids:null,over:!!(state&&state.ann&&screen&&screen.show&&screen.show.ann!==false),timers:(state&&state.timers)||[],ln:state&&state.ln,layers:showLayersFor(state,layersOn||screen,src,cfg,T),tx,step:!!(state&&state.ev==="build"),
+  return {src,own:ts||screenOwnsSlides(screen,cfg,state),tp:T?T.tp:null,tpIds:T&&!ts?T.ids:null,over:!!(state&&state.ann&&screen&&screen.show&&screen.show.ann!==false),timers:(state&&state.timers)||[],ln:state&&state.ln,layers:showLayersFor(state,layersOn||screen,src,cfg,T),tx,pi:(state&&+state.pi)||0,step:!!(state&&state.ev==="build"),
     pic:!ts&&picHere(state,screen,src,cfg)?picOf(state,tx):null,words:!!(state&&state.ev==="slide"&&src==="shows"&&state.slide&&String(state.slide.text||"").trim()),
     at:state?[state.slide&&state.slide.id,state.ann&&state.ann.id].join("|"):"",warm:(state&&state.txw)||null}; }
 
@@ -14986,9 +15034,9 @@ if(!isOutput){
   }
   // the same list on a template's card: whatever is live, or always one
   function picSelect(d){ const s=el("select",{class:"lsel",title:"What this template shows: the picture or video of the slide that is live, or always the same one"}), S=d.source, one=picFixed(d);
-    optAdder(s,"",one?"Always "+(S.picName||"the same one"):"Whatever slide is live"); if(one) optAdder(s," live","\u25cf Whatever slide is live"); binGroups(s,optAdder,["image","video"]); { const og=el("optgroup"); og.label="More"; if(SERVED) optAdder(og," browse","Browse the Media bin\u2026"); if(og.children.length) s.append(og); }
-    const put=(src,m)=>{ if(src) Object.assign(S,{picSrc:src,picType:m&&m.kind==="video"?"video":"image",picName:String((m&&m.name)||"").slice(0,80)}); else ["picSrc","picType","picName"].forEach(k=>delete S[k]); applyPreview(); renderPanels(); };
-    s.value=""; s.onclick=(e)=>e.stopPropagation(); s.onchange=()=>{ const v=s.value; s.value=""; if(v===" live") put(""); else if(v===" browse") openMediaBin({pick:put}); else if(v.indexOf("bin:")===0){ const it=binPics().find(x=>x.file===v.slice(4)); if(it) put("/bin/"+it.file,it); } }; return s; }
+    optAdder(s,"",picOwn(d).length>1?"Always these "+picOwn(d).length:one?"Always "+(S.picName||"the same one"):"Whatever slide is live"); if(one) optAdder(s," live","\u25cf Whatever slide is live"); binGroups(s,optAdder,["image","video"]); { const og=el("optgroup"); og.label="More"; if(SERVED) optAdder(og," browse","Browse the Media bin\u2026"); if(og.children.length) s.append(og); }
+    const put=(src,m)=>{ picOwnPut(d,src?[normMedia({src,type:m&&m.kind==="video"?"video":"image",name:m&&m.name,fit:"contain"})]:[]); applyPreview(); renderPanels(); };
+    s.value=""; s.onclick=(e)=>e.stopPropagation(); s.onchange=()=>{ const v=s.value; s.value=""; if(v===" live") put(""); else if(v===" browse") openMediaBin({many:(ms)=>{ picOwnPut(d,shMetas(ms)); applyPreview(); renderPanels(); }}); else if(v.indexOf("bin:")===0){ const it=binPics().find(x=>x.file===v.slice(4)); if(it) put("/bin/"+it.file,it); } }; return s; }
   function graphicSelect(d){
     const s=el("select",{class:"lsel",title:"The picture or video this layer shows. Pick one from the Media bin or a pack."});
     const nm=graphicName(d);
@@ -16532,9 +16580,20 @@ if(!isOutput){
     r.title="Where this layer's words come from: the slide on air from ProPresenter or from Shows (whichever went live last), or only one of them";
     return r; }
   // words, pictures, or either (PICTURES AND VIDEOS IN A LOWER THIRD)
+  // the pictures a layer always shows, as a list. put: none of them: whatever is live
+  const picOwn=(d)=>{ const s=d.source; return !picFixed(d)?[]:Array.isArray(s.list)&&s.list.length>1?s.list:[normMedia({src:s.picSrc,type:s.picType,name:s.picName,fit:"contain"})]; };
+  function picOwnPut(d,l){ const s=d.source; l=(l||[]).filter(m=>m&&m.src).slice(0,60); if(l[0]) Object.assign(s,{picSrc:l[0].src,picType:l[0].type,picName:String(l[0].name||"").slice(0,80)}); else ["picSrc","picType","picName"].forEach(k=>delete s[k]); if(l.length>1){ s.list=l; delete s.nth; } else delete s.list; }
+  // a second plate for the second picture: beside this one where there is room, else they share its place
+  function picNextPlate(d){ histBreak(); const s=d.source, L=layoutOf(d), G=24, all=preview.elements.filter(x=>x&&picWay(x)&&(x.ppMatch||"")===(d.ppMatch||"")), n=Math.max(1,...all.map(x=>x.source.nth||0))+1; if(!(s.nth>0)) s.nth=1; const w=L.w, right=L.x+w+G+w<=STAGE_W, left=L.x-G-w>=0, half=!right&&!left&&w>=400&&all.length===1;
+    if(half) L.w=Math.round((w-G)/2); const e=duplicateEl(d); if(!e) return; e.source.nth=Math.min(20,n); e.name="Picture "+n; const M=layoutOf(e); M.y=L.y; M.x=half||right?L.x+L.w+G:left?L.x-G-w:Math.min(STAGE_W-M.w,L.x+G*2*(n-1)); if(half) M.w=L.w; applyPreview(); renderPanels(); histBreak(); takeNote("\u201c"+e.name+"\u201d shows the "+(["","first","second","third","fourth","fifth","sixth"][n]||n+"th")+" picture of a slide. With fewer pictures it stays empty"); return e; }
   function picRows(d,onCh){ if(shLayerEdit||!d.source||d.source.kind!=="live") return [];
-    const s=d.source, one=picFixed(d), w=one?s.pic:picWay(d), again=()=>{ onCh(); renderPanels(); }, box=el("div",null,[rowSelect("Shows in it",w,[["","The slide's words"],["only","Its pictures and videos"],["both","Words, pictures and videos"]],(v)=>{ if(v) s.pic=v; else { delete s.pic; delete s.picFit; } if(v&&!s.picFit&&!w){ const f=picDefFit(); if(f) s.picFit=f; } if(v!=="only"){ delete s.picSrc; delete s.picType; delete s.picName; } again(); })]);
-    if(w==="only"&&(one||SERVED)) box.append(rowSelect("Which one",one?"one":"",[["","Whatever is live"],["one",one?"Always \u201c"+(s.picName||"the same one")+"\u201d":"Always the same one\u2026"]],(v)=>{ if(!v){ delete s.picSrc; delete s.picType; delete s.picName; again(); return; } renderPanels(); openMediaBin({pick:(src,meta)=>{ s.picSrc=src; s.picType=meta&&meta.kind==="video"?"video":"image"; s.picName=String((meta&&meta.name)||"").slice(0,80); again(); }}); }));
+    const s=d.source, one=picFixed(d), w=one?s.pic:picWay(d), again=()=>{ onCh(); renderPanels(); }, box=el("div",null,[rowSelect("Shows in it",w,[["","The slide's words"],["only","Its pictures and videos"],["both","Words, pictures and videos"]],(v)=>{ if(v) s.pic=v; else { delete s.pic; delete s.picFit; } if(v&&!s.picFit&&!w){ const f=picDefFit(); if(f) s.picFit=f; } if(v!=="only") picOwnPut(d,[]); again(); })]);
+    const mine=picOwn(d), put=(l)=>{ picOwnPut(d,l); again(); };
+    if(w==="only"&&(one||SERVED)) box.append(rowSelect("Which pictures",one?"one":"",[["","Whatever is live"],["one",mine.length>1?"Always these "+mine.length:one?"Always \u201c"+(s.picName||"the same one")+"\u201d":"Always the same ones\u2026"]],(v)=>{ if(!v){ put([]); return; } renderPanels(); openMediaBin({many:(ms)=>put(shMetas(ms))}); }));
+    if(one) box.append(shPicStrip({at:"d:"+d.id,list:()=>mine,put,add:(ms)=>put(mine.concat(ms))}));
+    if(w&&!one) box.append(rowSelect("From a slide with several",s.nth>0?String(s.nth):"",[["","All of them"]].concat(["first","second","third","fourth","fifth","sixth"].map((t,i)=>[String(i+1),"Only the "+t])),(v)=>{ if(v) s.nth=+v; else delete s.nth; again(); }));
+    if(w&&(one?mine.length>1:!(s.nth>0))) box.append(el("label",{class:"fld",text:"When there are several"}),shTurnBox({get:()=>s.many||null,click:!!tplE,set:(k,v)=>{ const m=Object.assign({},s.many||null); if(v==null) delete m[k]; else m[k]=v; const n=normMany(m); if(n) s.many=n; else delete s.many; onCh(); }}));
+    if(w&&!one) box.append(el("div",{class:"row"},[el("button",{class:"btn sm",id:"picNextBtn",type:"button",text:"Another plate for the next picture",title:"A copy of this one beside it. This one shows the first picture of the slide, the copy the next",onclick:()=>picNextPlate(d)})]));
     if(w==="only"&&!one&&/^[LG]:/.test(d.ppMatch||"")&&s.feed!=="pp") box.append(rowSelect("Slides from Shows",s.any===true?"any":"",[["any","Every picture and video"],["","Only \u201c"+d.ppMatch.slice(2)+"\u201d"]],(v)=>{ if(v) s.any=true; else delete s.any; again(); }));
     if(w){ const fit=el("button",{class:"btn sm",id:"picPlateFit",type:"button",text:"Fit its shape to the picture",title:"Makes the template the shape of the picture or video that is in it, with nothing left over above and below. Its foot stays where it is",onclick:()=>picFit(d)});
       const ed=el("button",{class:"btn sm",id:"picEditBtn",type:"button",text:"Edit the picture\u2026",title:"Brightness, contrast, color, filters and crop of what is in it",onclick:()=>picEdit(d)});
@@ -21028,6 +21087,7 @@ if(!isOutput){
   const shAnnUp=()=>shLive.ann&&shLive.ann.up?shLive.ann.out:null;
   // a video as it goes up: when that was, and for the one that is up already, where the play controls have it
   function shBgPut(m,was){ if(!m||!m.src) return m||null;
+    if(m.many){ const v={l:m.many.l.map(x=>{ const o=medOut(x)||x, n=o.type==="video"?picLen(o,shMtLen(o)):0; return n>0?Object.assign({},o,{len:n}):o; }),m:m.many.m||null,of:m.many.of||""}, key=(l)=>JSON.stringify(l.map(x=>x.src)); v.at=(was&&was.many&&key(was.many.l)===key(v.l)&&was.many.at)||Date.now(); return Object.assign({},medOut(m)||m,{many:v}); }      // several pictures: the same ones go on where they are
     if(m.ml&&!m.mi){ const l=shMl(m.ml); if(l&&l.items.length){ if(was&&was.ml===l.id&&was.mi) return was; m=shMlFirst(l)||m; } else { m=normMedia(m); delete m.ml; } }      // a media playlist: the one whose turn it is. One that is running already goes on
     { const had=m; m=medOut(m)||had; if(had.fg&&had.n) m.n=had.n; } if(m.ml) return Object.assign({},shMlOnce(m),{at:Date.now()}); if(m.type!=="video") return m; const keep=!!was&&!m.fg&&!was.fg&&shSame(was,m);
     return Object.assign({},m,{at:(keep&&was.at)||Date.now()},keep&&was.pl?{pl:was.pl}:{}); }
@@ -21081,6 +21141,30 @@ if(!isOutput){
   function shTxFor(p,s){ return normTx((s&&s.tx)||(p&&p.tx)||shTxDef()); }
   const shStgOnly=(p,s)=>!!s.stg&&p.dest!=="ann";      // its words are for the stage screens (shStageOut); every other screen gets an empty slide
   function shSlideOut(p,e){ const so=shStgOnly(p,e.s); return Object.assign({id:e.s.id,text:so?"":e.s.text,group:e.g.name,label:e.s.label,theme:shThId(p,e.s),layers:so||!e.s.layers?null:clone(e.s.layers)},p.kind==="scripture"?{kind:"scripture"}:null,e.s.tv?{tv:e.s.tv}:null,!so&&e.s.bg&&e.s.bg.src?{ob:1}:null,!so&&p.inp?{inp:p.inp}:null,e.s.mk&&e.s.mk.length&&!so?{mk:e.s.mk}:null,(l=>l.length?{tp:l}:null)(tplOfSlide(p,e.s)),(c=>c?{cr:c}:null)(so?null:crOut(p,e,shOpt("cr")))); }
+  /* ---- a slide with several pictures (SEVERAL PICTURES) ----
+     Its background is the first of them, s.pics are the others. The screens turn them over by themselves; where Next
+     does it (shPi), the console counts: n of the of presses that there are. One for the slide, one for the announcement. */
+  const shPics=(s)=>!s||!s.bg||!s.bg.src?[]:s.bg.ml||s.bg.fg?[s.bg]:[s.bg].concat((s.pics||[]).filter(m=>m&&m.src)), shBgFor=(s)=>{ const l=shPics(s); return l.length>1?Object.assign({},s.bg,{many:{l,m:s.many||null,of:s.id}}):s.bg; };
+  // the picture layers of the templates it goes up in, and what they say about several
+  const shPicLays=(p,s)=>[].concat(...tplOfSlide(p,s).map(id=>(((tplFind(id)||{}).config||{}).elements||[]).filter(d=>d&&d.visible!==false&&picWay(d)))), shTurns=(l)=>l.filter(d=>!picFixed(d)&&!(d.source.nth>0));
+  const shManySay=(p,s)=>{ const l=p&&s?shTurns(shPicLays(p,s)):[], d=l.find(d=>d.source.many)||l[0]; return d&&d.source.many||null; };
+  const shPi={s:null,a:null};
+  function shPiMax(p,s){ const l=shPics(s), D=shPicLays(p,s), T=shTurns(D), click=(M)=>!!M&&M.how==="click"; let n=l.length>1&&(s.many&&s.many.how?click(s.many)&&(!D.some(d=>!picFixed(d))||T.length>0):T.some(d=>click(d.source.many)))?l.length-1:0;
+    D.forEach(d=>{ const k=picFixed(d)&&Array.isArray(d.source.list)?d.source.list.length:0; if(k>1&&click(d.source.many)) n=Math.max(n,k-1); }); return n; }
+  // a slide goes up: with its first, or (full: back to it) with its last
+  function shPiStart(k,p,s,full){ const of=shPiMax(p,s); shPi[k]=of>0?{sid:s.id,of,n:full?of:0,at:Date.now()}:null; return full?of:0; }
+  function shPiKeep(k,p,s){ const of=shPiMax(p,s), b=shPi[k]; if(b&&b.sid===s.id&&of>0){ b.of=of; b.n=Math.min(b.n,of); } else shPi[k]=of>0?{sid:s.id,of,n:0,at:Date.now()}:null; }
+  // the arrow keys, before they go to another slide. true: another picture of this one came
+  function shPiStep(d,up){ const k=shBlNow(d,up,shPi), b=k&&shPi[k]; return !!b&&b.n+d>=0&&b.n+d<=b.of&&shPiGo(k,b.n+d); }
+  function shPiGo(k,n){ const L=shLive, b=shPi[k], A=L.ann; b.n=n; b.at=Date.now(); shAuto.n[k]++; if(k==="a"){ if(!A||!A.up||!A.out||A.out.id!==b.sid) return false; A.out=Object.assign({},A.out,{pi:n}); }
+    shPublish(shState("build",{src:shMux.src(),tx:L.last&&L.last.tx,themes:L.last&&L.last.themes})); shPaintLive(); return true; }
+  const shPiSay=(k)=>{ const b=shPi[k]; return b?[b.n+1,b.of+1]:null; };
+  // which of them is up now, for its sound: {k, m}
+  function shManyUp(k){ const L=shLive, A=shAnnUp(), b=k==="ann"?A&&A.bg:L.bg; if(!b||!b.many) return null; const l=b.many.l, p=k==="ann"?null:shPres(L.pres), f=p&&shFind(p,b.many.of), M=Object.assign({},MANY,f?shManySay(p,f.s):null,b.many.m), q=shPi[k==="ann"?"a":"s"];
+    if(M.how==="side"){ const m=l.find(x=>x.type==="video"&&shSndOn(x)); return m?{k,m:Object.assign({},m,{at:b.many.at})}:null; }
+    if(M.how==="click"){ const m=l[Math.min(q?q.n:0,l.length-1)]; return {k,m:Object.assign({},m,{at:q&&q.at||b.many.at})}; } const T=picTurn(l,M,Date.now()-b.many.at); return {k,m:Object.assign({},l[T.i],{loop:false,at:b.many.at+T.at})}; }
+  // the pictures of the slide that is up were changed: the screens follow
+  function shBgNow(s){ const b=shLive.bg, l=shPics(s); if(!b||!l.length||!(b.many?b.many.of===s.id:l.length>1&&shSame(b,s.bg))) return false; const n=shBgPut(shBgFor(s),b); if(JSON.stringify(n)===JSON.stringify(b)) return false; shLive.bg=n; return true; }
   /* ---- a slide that comes in by parts (buildPlan) ----
      This console keeps the time: it says how far the slide that is up has come (bld on it), and every
      screen shows that, also one that opens part-way. n: how many of its groups have begun; the first
@@ -21102,8 +21186,8 @@ if(!isOutput){
   // a click: what was still on its way is there at once, and the next group begins
   function shBlClick(k){ const b=shBl[k]; shBlOff(b); b.m=buildAt(b.plan,b.n); shAuto.n[k]++; shBlGroup(k); shBlSend(k); return true; }
   // which one the arrow keys would be stepping through: only while they go on from that very slide
-  function shBlNow(d,up){ const L=shLive, A=L.ann; if(!shBl.s&&!shBl.a) return ""; shNextC=null; shNextFrom(d,up); const c=shNextC; if(!c||c.cue||c.gap||c.back||(shUI.clickPv&&L.pend&&!up)) return "";
-    if(shBl.a&&A&&A.up&&L.run==="ann"&&A.at===shBl.a.sid&&c.pres===A.pres&&c.idx===A.idx) return "a"; return shBl.s&&L.slide===shBl.s.sid&&showsOwnsAir()&&c.pres===L.pres&&c.idx===L.idx?"s":""; }
+  function shBlNow(d,up,X){ X=X||shBl; const L=shLive, A=L.ann; if(!X.s&&!X.a) return ""; shNextC=null; shNextFrom(d,up); const c=shNextC; if(!c||c.cue||c.gap||c.back||(shUI.clickPv&&L.pend&&!up)) return "";
+    if(X.a&&A&&A.up&&L.run==="ann"&&A.at===X.a.sid&&c.pres===A.pres&&c.idx===A.idx) return "a"; return X.s&&L.slide===X.s.sid&&showsOwnsAir()&&c.pres===L.pres&&c.idx===L.idx?"s":""; }
   // the arrow keys, before they go to another slide. true: a part of this one came (or went back)
   function shBlStep(d,up){ const k=shBlNow(d,up), b=k&&shBl[k]; if(!b) return false; if(d>0) return shBlMore(k)?shBlClick(k):false;
     if(b.n<=1) return false; shBlOff(b); b.n--; b.m=buildAt(b.plan,b.n); shAuto.n[k]++; shBlSend(k); return true; }
@@ -21113,13 +21197,13 @@ if(!isOutput){
   // the console was loaded again with the slide up
   function shBlBack(k,p,s,out,n){ const plan=shBlPlan(p,s); if(!plan||!out) return; n=n>0?Math.min(+n,plan.go.length):plan.go.length; const b=shBl[k]={pid:p.id,sid:s.id,plan,n,m:buildAt(plan,n),off:[]}; if(out.bld&&JSON.stringify(out.bld)!==JSON.stringify(b.m)) setTimeout(()=>{ if(shBl[k]===b) shBlSend(k); },300); }      // (what was on its way is there now)
   const shBlSay=(k)=>{ const b=shBl[k]; return b&&b.plan.go.length>1?[b.n-1,b.plan.go.length-1]:null; };
-  const shAnnOut=(p,e)=>Object.assign(shSlideOut(p,e),{bg:e.s.bg&&e.s.bg.src?e.s.bg:null});
-  function shPosNow(){ const L=shLive, A=L.ann; return L.pres||L.item||A?{run:L.run,ann:A?{pres:A.pres,arr:A.arr,idx:A.idx,at:A.at,list:A.list,item:A.item,...(shBl.a&&shBl.a.sid===A.at?{b:shBl.a.n}:{})}:null,...(shBl.s&&shBl.s.sid===L.slide?{b:shBl.s.n}:{}),pres:L.pres,arr:L.arr,idx:L.idx,slide:L.at,gap:L.gap,list:L.list,item:L.item,of:L.of,cue:L.cue}:null; }
+  const shAnnOut=(p,e)=>Object.assign(shSlideOut(p,e),{bg:e.s.bg&&e.s.bg.src?shBgFor(e.s):null});
+  function shPosNow(){ const L=shLive, A=L.ann; return L.pres||L.item||A?{run:L.run,ann:A?{pres:A.pres,arr:A.arr,idx:A.idx,at:A.at,list:A.list,item:A.item,...(shBl.a&&shBl.a.sid===A.at?{b:shBl.a.n}:{}),...(shPi.a&&shPi.a.sid===A.at?{q:shPi.a.n}:{})}:null,...(shBl.s&&shBl.s.sid===L.slide?{b:shBl.s.n}:{}),...(shPi.s&&shPi.s.sid===L.slide?{q:shPi.s.n}:{}),pres:L.pres,arr:L.arr,idx:L.idx,slide:L.at,gap:L.gap,list:L.list,item:L.item,of:L.of,cue:L.cue}:null; }
   // the transitions of the presentation that is up, by name: the screens draw their masks before they are needed
   function shTxWarm(){ const p=shPres(shLive.pres), l=new Set([shUI.tx,shUI.btx,p&&p.tx].concat(p?[].concat(...p.groups.map(g=>g.slides.map(s=>s.tx))):[]).filter(t=>t&&TX_FIELD[t.type]).map(t=>t.type+":"+txDir(t))); return l.size?{txw:[...l].slice(0,12).map(k=>{ const [type,dir]=k.split(":"); return {type,dir}; })}:{}; }
   function shState(ev,o){ o=o||{};
     return {v:1,seq:shSeqNext(),at:Date.now(),src:o.src||"shows",ppSig:shMux.ppSig(),ev,
-      slide:("slide" in o)?(o.slide||null):((shLive.slide&&shLive.last)?shLive.last.slide:null),bg:("bg" in o)?o.bg:shLive.bg,clear:o.clear||"",tx:o.tx||TX_DEF,...(o.btx||shUI.btx?{btx:normTx(o.btx||shUI.btx)}:{}),...shTxWarm(),...shTop(),timers:shTmOut(),
+      slide:("slide" in o)?(o.slide||null):((shLive.slide&&shLive.last)?shLive.last.slide:null),bg:("bg" in o)?o.bg:shLive.bg,clear:o.clear||"",tx:o.tx||TX_DEF,...(o.btx||shUI.btx?{btx:normTx(o.btx||shUI.btx)}:{}),...(n=>n?{pi:n}:{})(shPi.s&&shPi.s.sid===shLive.slide?shPi.s.n:0),...shTxWarm(),...shTop(),timers:shTmOut(),
       screens:shDoc.screens,themes:o.themes||shThemesFor(shPres(shLive.pres)),pos:shPosNow()}; }
   /* For the stage screens: what comes next, the notes of the slide that is up, the toolbar's timer
      and the platform's own message. Only sent while there is a stage screen to read it. */
@@ -21251,7 +21335,7 @@ if(!isOutput){
       const ids=(a)=>(Array.isArray(a)?a:[]).map(x=>String(x&&x.id||"")).filter(Boolean), pa=pos&&pos.ann;
       L.props=ids(st.props); L.msgs=ids(st.msgs); L.run=pos&&pos.run==="ann"?"ann":"";
       if(pa) L.ann={pres:String(pa.pres||""),arr:String(pa.arr||""),idx:isFinite(+pa.idx)?+pa.idx:-1,at:String(pa.at||""),near:[],list:String(pa.list||""),item:String(pa.item||""),out:st.ann||null,up:!!st.ann};
-      { const f=p&&up&&shFind(p,up); if(f) shBlBack("s",p,f.s,st.slide,pos&&pos.b); const q=L.ann&&L.ann.up&&shPres(L.ann.pres), g=q&&shFind(q,L.ann.at); if(g) shBlBack("a",q,g.s,L.ann.out,pa&&pa.b); }
+      { const f=p&&up&&shFind(p,up); if(f) shBlBack("s",p,f.s,st.slide,pos&&pos.b); const q=L.ann&&L.ann.up&&shPres(L.ann.pres), g=q&&shFind(q,L.ann.at); if(g) shBlBack("a",q,g.s,L.ann.out,pa&&pa.b); if(f){ shPiKeep("s",p,f.s); if(shPi.s&&pos) shPi.s.n=Math.min(shPi.s.of,+pos.q||0); } if(g){ shPiKeep("a",q,g.s); if(shPi.a&&pa) shPi.a.n=Math.min(shPi.a.of,+pa.q||0); } }
       L.near=[]; shPosSync();
       try{ if(sessionStorage.getItem("lt-mine")===String(st.seq)){ shVsMine=true; setTimeout(()=>{ shMedPlan(); shVsTick(); shMtDraw(); },300); } }catch(e){}      // it was this window that had it, before it was loaded again
       const pp=shMux.lastPP(); shMux.show(st); paintAir();
@@ -21360,7 +21444,7 @@ if(!isOutput){
       const past=opt.auto?(L.ann&&L.ann.past)||"":opt.after&&opt.after.list===at.list?opt.after.item:"";      // a picture picked with it: the arrow keys go on after that
       if(at.list&&!opt.auto) shPlace(at.list,at.item,false);
       if(opt.bg) L.bg=shBgPut(opt.bg,L.bg); else if(L.bg&&L.bg.fg) L.bg=null;
-      const aout=shAnnOut(p,e), ab=shBlStart("a",p,e.s,opt.full); aout.bg=shBgPut(aout.bg,(shAnnUp()||{}).bg); if(ab) aout.bld=ab;
+      const aout=shAnnOut(p,e), ab=shBlStart("a",p,e.s,opt.full); aout.bg=shBgPut(aout.bg,(shAnnUp()||{}).bg); if(ab) aout.bld=ab; { const n=shPiStart("a",p,e.s,opt.full); if(n) aout.pi=n; }
       L.ann={past,pres:p.id,arr:at.arr,idx,at:e.s.id,near:seq.map(x=>x.s.id),list:at.list,item:at.item,out:aout,up:true}; L.run=opt.auto?run:"ann";
       if(L.pend&&L.pend.slide===e.s.id) shUnstage();
       shTopSend(shTxFor(p,e.s));
@@ -21373,10 +21457,10 @@ if(!isOutput){
     if(opt.auto) L.run=run;
     L.of=at.item; { const T=tplOfSlide(p,e.s); if(T.length) tplFree(T); }
     const inT=L.tp; L.tp=0;      // the picture that was in a template goes with it
-    if(opt.bg) L.bg=shBgPut(opt.bg,L.bg); else if(e.s.bg&&e.s.bg.src) L.bg=shBgPut(e.s.bg,L.bg);    // a slide's own background replaces the one up
+    if(opt.bg) L.bg=shBgPut(opt.bg,L.bg); else if(e.s.bg&&e.s.bg.src) L.bg=shBgPut(shBgFor(e.s),L.bg);    // a slide's own background replaces the one up
     else if(L.bg&&(L.bg.fg||inT)) L.bg=null;           // a video that was playing in front has had its turn
     if(L.pend&&L.pend.slide===e.s.id) shUnstage();
-    const out=shSlideOut(p,e), bl=shBlStart("s",p,e.s,opt.full); if(bl) out.bld=bl; L.tp=tplEats(out);
+    const out=shSlideOut(p,e), bl=shBlStart("s",p,e.s,opt.full); if(bl) out.bld=bl; L.tp=tplEats(out); shPiStart("s",p,e.s,opt.full);
     shPublish(shState("slide",{slide:out,tx:shTxFor(p,e.s),themes:shThemesFor(p,out)}));
     return true;
   }
@@ -21388,7 +21472,7 @@ if(!isOutput){
     const seq=showSeq(p,at.arr), e=seq[idx]; if(!e) return;
     const ann=p.dest==="ann"; let was=shLive.pend;
     if(was&&!was.cue&&!was.ann&&ann){ const keep=was; shUnstage(); was=keep; }       // the words that were waiting go back
-    const own=!ann&&e.s.bg&&e.s.bg.src?e.s.bg:null, bg=was&&(still||!own)&&!(was.bg&&was.bg.fg)?was.bg||null:null, over=!!(at.over||(still&&was&&was.over));
+    const own=!ann&&e.s.bg&&e.s.bg.src?shPics(e.s).length>1?shBgPut(shBgFor(e.s),null):e.s.bg:null, bg=was&&(still||!own)&&!(was.bg&&was.bg.fg)?was.bg||null:null, over=!!(at.over||(still&&was&&was.over));
     shLive.pend={pres:p.id,ann,over,arr:at.arr,idx,slide:e.s.id,near:seq.map(x=>x.s.id),list:at.list,item:at.item,bg,after:(still&&was&&was.after)||null,out:JSON.stringify(shSlideOut(p,e))};
     const main=shMain(), tx=still?{type:"cut",dur:0,ease:"linear",dir:"left"}:shTxFor(p,e.s);
     const last=shLive.last, on=showsOwnsAir()&&!!shLive.slide;
@@ -21713,7 +21797,7 @@ if(!isOutput){
   }
   // to: this one, and on air whatever a click does (a phone: shNetDo)
   function shStep(d,to){
-    if(!to&&shBlStep(d)) return true;
+    if(!to&&(d>0?shBlStep(d)||shPiStep(d):shPiStep(d)||shBlStep(d))) return true;
     const n=to||shNextFrom(d); if(!n) return false;
     const inMid=!!n.list&&shUI.mid===n.list, c=shCur();
     if(n.cue){ if(inMid) shSecInto(n.it.id); return shCue(n.l,n.it,{now:!!to}); }
@@ -22182,8 +22266,9 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     let design=th&&!Array.isArray(th.slides)&&th.layers||null; if(design&&th.lk) design=lookDrawn(design,s||{}); th=normTheme(th||{});
     const box=el("div",{class:"sh-th"});
     const bg=(s&&s.bg&&s.bg.src)?s.bg:th.bg;
-    const mb=bg&&bg.src&&bg.type!=="input"?medOut(bg):null;
-    if(mb&&mb.mx&&shMedSeen(mb.mx)) box.append(shThMed(mb,w));
+    const mb=bg&&bg.src&&bg.type!=="input"?medOut(bg):null, side=s&&s.many&&s.many.how==="side"&&s.bg===bg?shPics(s):[];
+    if(side.length>1){ const S=Object.assign({},MANY,s.many); picCells(side.length,1920,1080,S.cols,S.gap).forEach((c,i)=>{ const m=side[i], n=el("div",{class:"cell"}); n.style.cssText="left:"+c.x/19.2+"%;top:"+c.y/10.8+"%;width:"+c.w/19.2+"%;height:"+c.h/10.8+"%"; const con=m.fit==="contain"; if(m.type==="image"){ n.style.backgroundImage=shCssUrl(m.src); if(con) n.style.backgroundSize="contain"; } else if(m.type==="video"){ const v=el("video",{preload:"metadata",playsinline:""}); v.muted=true; v.src=m.src+"#t=1"; if(con) v.style.objectFit="contain"; n.append(v); } box.append(n); }); }
+    else if(mb&&mb.mx&&shMedSeen(mb.mx)) box.append(shThMed(mb,w));
     else if(bg&&bg.src){
       if(bg.type==="image") box.style.backgroundImage=shCssUrl(bg.src);
       else if(bg.type==="video"){ const v=el("video",{class:"sh-thv",preload:"metadata",muted:"",playsinline:""}); v.muted=true; v.src=bg.src+"#t=1"; box.append(v); }
@@ -22796,7 +22881,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   function shMlMenu(l){ const p=shPres(shUI.pres), f=p&&shFind(p,shUI.sel), none=!l.items.length, ref=()=>shMlRef(l);
     return [{label:"Play it",disabled:none,title:"From the top",run:()=>shMlPlay(l)},{label:"Show it on Preview",disabled:none,title:"Take sends it",run:()=>{ if(!shUI.clickPv) shSetClick(true); shStageBg(shMlFirst(l)); }},"-",
       {label:"Add to playlist",disabled:none,sub:shDoc.playlists.length?shDoc.playlists.map(x=>({label:x.name,run:()=>shAddMedia(x,ref())})):[{label:"No playlists yet",disabled:true}]},
-      {label:"Make it the selected slide\u2019s background",disabled:!f||none,run:()=>{ shEdit(()=>{ f.s.bg=ref(); }); shRender(); shLiveText(); }},
+      {label:"Make it the selected slide\u2019s background",disabled:!f||none,run:()=>{ shEdit(()=>{ shPicsPut(f.s,[]); f.s.bg=ref(); }); shRender(); shLiveText(); }},
       {label:"Make a macro of it",disabled:none,title:"A button that starts it",run:()=>{ shEdit(()=>{ shDoc.macros.push(normMacro({name:l.name,steps:[{do:"bg",media:ref()}]})); }); shUI.insp="macros"; shSaveUI(); shRenderRight(); shToast("\u201c"+l.name+"\u201d is a macro now.",{undo:true}); }},"-",
       {label:"Rename\u2026",run:()=>askText("Media playlist name",l.name,"Rename").then(n=>{ if(n&&n.trim()) shMlName(l,n.trim().slice(0,80)); })},
       {label:"Duplicate",run:()=>{ const c=normMl(Object.assign(JSON.parse(JSON.stringify(l)),{id:"",name:l.name+" copy"})); c.items.forEach(i=>{ i.id=shId("i"); }); shEdit(()=>{ shDoc.mls.splice(shDoc.mls.indexOf(l)+1,0,c); }); shBinGo("ml:"+c.id); }},
@@ -22862,7 +22947,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       {label:"Show it on Preview",title:"Take sends it",run:to((m)=>{ if(!shUI.clickPv) shSetClick(true); shStageBg(m); })},...(m=>m?[{label:"Template"+tplIn(tplOfMed(m)),title:"Which of Builder\u2019s templates it goes up in, wherever you click it",sub:tplMedMenu(m)}]:[])(shBinRef(x)),"-",
       {label:"Add to playlist",sub:shDoc.playlists.length?shDoc.playlists.map(l=>({label:l.name,run:to((m)=>shAddMedia(l,m))})):[{label:"No playlists yet",disabled:true}]},
       ...(x.m?[]:[{label:"Add to media playlist",title:"Pictures and videos that follow each other by themselves",sub:shDoc.mls.map(l=>({label:l.name,run:to((m)=>{ if(shMlAdd(l,[m])) shToast("Added \u201c"+(m.name||"it")+"\u201d to "+l.name+".",{undo:true}); })})).concat(shDoc.mls.length?["-"]:[],[{label:"New media playlist\u2026",run:to((m)=>shMlNew([m]))}])}]),
-      {label:"Make it the selected slide's background",disabled:!f,run:to((m)=>{ shEdit(()=>{ f.s.bg=m; }); shRender(); shLiveText(); })},
+      {label:"Make it the selected slide's background",disabled:!f,run:to((m)=>{ shEdit(()=>{ f.s.bg=m; }); shRender(); shLiveText(); })},...(f&&!x.m&&shPicsAll(f.s).length?[{label:"Add it to the selected slide\u2019s pictures",title:"Beside what is there: one after the other, with each press of Next, or side by side",run:to((m)=>{ if(shPicsAdd(p,f.s,[m])) shRenderRight(); })}]:[]),
       {label:(x.kind==="video"?"Video":x.m?"Input":"Picture")+" settings\u2026",title:x.kind==="video"?"Size, effects, where it starts and ends, sound, markers":"Size, crop, effects, how it comes in",run:to((m)=>shMedDlg(m))},
       ...(x.m&&!x.win?[{label:shInHeard(x.m)?"Don\u2019t play its sound":"Play its sound",title:"Out of this computer, through the output chosen in the Audio tab, while it is up",run:()=>{ const on=!shInHeard(x.m), c=shCamOf(x.m.src); shInHear(x.m,on); if(on&&c&&!shCamSnd(c)){ shMedTab="sound"; shMedDlg(x.m); } }}]:[]),
       {label:"Make it a prop",title:"A logo or a corner bug that stays up",run:to((m)=>{ shUI.insp="props"; shAddProp({name:m.name||"Picture",media:m}); })},...(x.m&&!x.win&&!x.web?[]:["-"]),
@@ -22966,7 +23051,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   function shBinPkSet(k,e){ const l=shBinCards().map(b=>b.dataset.src), a=l.indexOf(shBinPk.last), b=l.indexOf(k); if(e&&e.shiftKey&&a>=0&&b>=0) for(let i=Math.min(a,b);i<=Math.max(a,b);i++) shBinPk.s.add(l[i]); else { if(shBinPk.s.has(k)) shBinPk.s.delete(k); else shBinPk.s.add(k); shBinPk.last=k; } shBinPkDraw(); }
   function shBinPkOff(){ if(!shBinPk.s.size) return; shBinPk.s.clear(); shBinPkDraw(); }
   const shBinPkGet=(fn)=>()=>{ const l=shBinPks(); shDragAll({many:l.map(b=>()=>shBinGet(b._x))}).then(ms=>{ shBinPkOff(); if(ms.length) fn(ms); }); };
-  function shBinPkMenu(){ const mk=shBinPkGet, l=shMidList(); return [{label:"Make slides",title:"A new presentation, with a slide for each",run:mk(ms=>shMediaSlides(ms))},{label:"Add to playlist",sub:shDoc.playlists.length?shDoc.playlists.map(x=>({label:x.name,check:!!l&&x.id===l.id,run:mk(ms=>shAddMedias(x,ms))})):[{label:"No playlists yet",disabled:true}]},
+  function shBinPkMenu(){ const mk=shBinPkGet, l=shMidList(); return [{label:"Make slides",title:"A new presentation, with a slide for each",run:mk(ms=>shMediaSlides(ms))},{label:"Make one slide of them",title:"One after the other, with each press of Next, or side by side",run:mk(ms=>shMediaOne(ms))},...((p,f)=>f?[{label:"Add them to the selected slide",title:"In "+p.name,run:mk(ms=>{ if(shPicsAdd(p,f.s,ms)){ shUI.insp="slide"; shSaveUI(); shRenderRight(); } })}]:[])(shPres(shUI.pres),shPres(shUI.pres)&&shFind(shPres(shUI.pres),shUI.sel)),{label:"Add to playlist",sub:shDoc.playlists.length?shDoc.playlists.map(x=>({label:x.name,check:!!l&&x.id===l.id,run:mk(ms=>shAddMedias(x,ms))})):[{label:"No playlists yet",disabled:true}]},
       {label:"Add to media playlist",title:"They follow each other by themselves",sub:shDoc.mls.map(x=>({label:x.name,run:mk(ms=>{ if(shMlAdd(x,ms)) shToast("Added "+shN(ms.length,"item")+" to "+x.name+".",{undo:true}); })})).concat(shDoc.mls.length?["-"]:[],[{label:"New media playlist\u2026",run:mk(ms=>shMlNew(ms))}])},"-",
       {label:"Select none",run:shBinPkOff}]; }
   function shBinPkDraw(){ const bar=$("shBinPicks"), cs=shBinCards(), have=new Set(cs.map(b=>b.dataset.src)); [...shBinPk.s].forEach(k=>{ if(!have.has(k)) shBinPk.s.delete(k); }); cs.forEach(b=>b.classList.toggle("pk",shBinPk.s.has(b.dataset.src))); if(!bar) return; const n=shBinPks().length; bar.hidden=!n; bar.innerHTML=""; if(!n) return;
@@ -23084,7 +23169,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
        {label:"Paste lyrics\u2026",title:"Paste a song's words: a blank line starts a slide, [Chorus] or Chorus: starts a group",run:()=>shLyricsDialog()},
        {label:"Import files\u2026",title:"PowerPoint, SongSelect, ChordPro, Word and text files: one presentation for each",run:()=>shPickFiles(SH_FILES,(l)=>shImportFiles(l))},
        {label:"Pictures as slides\u2026",title:SERVED?"One slide for each picture: slides saved as pictures from PowerPoint, Keynote or Canva":"Pictures need the app",disabled:!SERVED,run:()=>shPickFiles("image/*",(l)=>shPicSlides(l))},
-       {label:"Media bin as slides\u2026",title:SERVED?"One slide for each picture or video you choose there":"The Media bin needs the app",disabled:!SERVED,run:()=>openMediaBin({many:(ms)=>shMediaSlides(shMetas(ms))})},
+       {label:"Media bin as slides\u2026",title:SERVED?"One slide for each picture or video you choose there":"The Media bin needs the app",disabled:!SERVED,run:()=>openMediaBin({many:(ms)=>shMediaSlides(shMetas(ms))})},{label:"Slideshow from the Media bin\u2026",title:SERVED?"Several pictures and videos on one slide":"The Media bin needs the app",disabled:!SERVED,run:()=>openMediaBin({many:(ms)=>shMediaOne(shMetas(ms))})},
        {label:"Planning Center\u2026",title:"Turn a service planned there into a playlist, with its songs, their order and the readings",disabled:!SERVED,run:()=>shPlanDialog()},
        {label:"Import from ProPresenter\u2026",title:"Bring in libraries, playlists, themes and messages from ProPresenter, choosing what to bring",run:()=>shPPImportDialog()},
        "-",{label:"New folder\u2026",title:"A folder in the library",run:()=>shNewFolder("library")},
@@ -23527,7 +23612,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     box.append(body);
     return box;
   }
-  const shTag=(s)=>s.layers&&s.layers.length?"Layers":s.bg&&s.bg.src?(s.bg.type==="video"?"Video":s.bg.type==="input"?"Input":"Image"):"";
+  const shTag=(s)=>shPics(s).length>1?"Pictures":s.layers&&s.layers.length?"Layers":s.bg&&s.bg.src?(s.bg.type==="video"?"Video":s.bg.type==="input"?"Input":"Image"):"";
   /* One slide, in the view chosen at the foot of the page: a picture of it with its group's
      color, name and jump key under it (Slides), its words large (Words), or a row with
      everything about it (Table). */
@@ -23539,20 +23624,22 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     const no=el("span",{class:"no",text:String(e.i+1)}), gn=el("span",{class:"gn",text:first?g.name:""}), lb=el("span",{class:"lb",text:s.label}), key=kb?el("span",{class:"kb",title:"Press "+kb+" to jump here",text:kb}):null, words=()=>el("span",{class:"wd"+(s.text.trim()?"":" none"),text:s.text.trim()||(tag?"("+tag.toLowerCase()+")":"(blank)")});
     const mac=shMacById(s.mac), marks=shActMarks(s,mac); if(mac) t.title+="\nRuns the macro \u201c"+mac.name+"\u201d."; (s.acts||[]).forEach(a=>{ t.title+="\n"+shStepText(a)+"."; });
     const so=shStgOnly(p,s); if(so) t.title+="\nOnly the stage screens show its words."; if(s.ch&&s.ch.length) t.title+="\nIt has chords, for the stage."; if(s.lc&&s.label){ lb.classList.add("c"); lb.style.background=s.lc; lb.style.color=shInk(s.lc); }
-    const nb=buildClicks(s), bd=nb?el("span",{class:"bd","data-n":String(nb),text:String(nb)}):null; if(bd) t.title+="\nIt comes in by parts: "+shN(nb,"click")+".";
+    const pn=shPiMax(p,s)+1, nb=buildClicks(s)||(pn>1?pn:0), bd=nb?el("span",{class:"bd","data-n":String(nb),text:String(nb)}):null; if(bd&&buildClicks(s)) t.title+="\nIt comes in by parts: "+shN(nb,"click")+".";
     const mk=sec.tlAt?sec.tlAt.get(e.i):undefined, secs=slideAdv(p,s), adv=mk!==undefined?el("span",{class:"adv tl",text:timerText(Math.floor(mk))}):secs?el("span",{class:"adv",text:advText(secs)}):null; if(mk!==undefined) t.title+="\nIn the timeline it goes up at "+tlText(mk)+"."; if(secs) t.title+="\nGoes on by itself after "+advText(secs)+".";
     const txm=s.tx?el("span",{class:"txm",html:shSvg("trans"),title:"Its own transition: "+shTxName(s.tx)}):null; if(txm) t.title+="\nIt comes in with a transition of its own: "+shTxName(s.tx)+".";
+    if(tag==="Pictures") t.title+="\n"+shPicsSay(p,s)+".";
     const tl=tplOfSlide(p,s), tn=tl.length?tplNames(tl):"", tm=tl.length?el("span",{class:"tpm"},[el("i",{html:shSvg("tpl")}),s.tp&&s.tp.length?tl.map(x=>tplFind(x).name||"Template").join(", "):""]):null; if(tn) t.title+="\nGoes up in "+tn+(s.tp&&s.tp.length?".":", like the rest of the presentation.");
-    if(v==="grid"){ t.append(shThumb(s,th,0,p.kind)); if(tm) t.append(tm); if(marks) t.append(marks); if(so) t.append(el("span",{class:"tag",text:["Stage only",tag].filter(Boolean).join(", ")})); else if(tag){ const k=el("span",{class:"tag ic1",title:{Layers:"It has layers of its own",Video:"It has a video",Image:"It has a picture",Input:"It shows a camera or another input"}[tag]||tag,text:tag}); k.insertAdjacentHTML("beforeend",shSvg({Layers:"all",Video:"play",Image:"image",Input:"cam"}[tag]||"image")); t.append(k); } t.append(el("div",{class:"ft"},[no,gn,lb,txm,bd,adv,key])); }
+    if(v==="grid"){ t.append(shThumb(s,th,0,p.kind)); if(tm) t.append(tm); if(marks) t.append(marks); if(so) t.append(el("span",{class:"tag",text:["Stage only",tag].filter(Boolean).join(", ")})); else if(tag){ const k=el("span",{class:"tag ic1",title:{Layers:"It has layers of its own",Video:"It has a video",Image:"It has a picture",Input:"It shows a camera or another input",Pictures:shPicsSay(p,s)}[tag]||tag,text:tag==="Pictures"?String(shPics(s).length):tag}); k.insertAdjacentHTML("beforeend",shSvg({Layers:"all",Video:"play",Image:"image",Input:"cam"}[tag]||"image")); if(tag==="Pictures") k.classList.add("nn"); t.append(k); } t.append(el("div",{class:"ft"},[no,gn,lb,txm,bd,adv,key])); }
     else if(v==="easy") t.append(no,gn,words(),el("span",{class:"lx"},[tm,marks,so?el("span",{class:"so",text:"Stage only"}):null,s.label?lb:null,txm,bd,adv]),key||el("span"));
-    else t.append(no,shThumb(s,th,0,p.kind),gn,words(),lb,el("span",{class:"bn",text:[tn?"In "+tn.replace(/[\u201c\u201d]/g,""):"",s.bg&&s.bg.src?(s.bg.name||tag):s.layers&&s.layers.length?shN(s.layers.length,"layer"):"",mac?"Macro: "+mac.name:"",s.acts&&s.acts.length?shN(s.acts.length,"action"):"",so?"Stage only":"",nb?shN(nb,"part"):"",secs?"Next after "+advText(secs):""].filter(Boolean).join(", ")}),el("span",{class:"nt",text:s.notes||""}),key||el("span"));
+    else t.append(no,shThumb(s,th,0,p.kind),gn,words(),lb,el("span",{class:"bn",text:[tn?"In "+tn.replace(/[\u201c\u201d]/g,""):"",shPics(s).length>1?shPicsSay(p,s):s.bg&&s.bg.src?(s.bg.name||tag):s.layers&&s.layers.length?shN(s.layers.length,"layer"):"",mac?"Macro: "+mac.name:"",s.acts&&s.acts.length?shN(s.acts.length,"action"):"",so?"Stage only":"",nb?shN(nb,"part"):"",secs?"Next after "+advText(secs):""].filter(Boolean).join(", ")}),el("span",{class:"nt",text:s.notes||""}),key||el("span"));
     // what is on the tile is what goes up, even if the order has changed behind it
     // with Shift or Cmd/Ctrl it is picked, not put up
     t.onclick=(ev)=>{ if(ev&&(ev.shiftKey||(KEY_MAC?ev.metaKey:ev.ctrlKey))){ shPickClick(sec,e,ev.shiftKey); t.blur(); return; }
       const q=showSeq(p,sec.arr), i=q[e.i]&&q[e.i].s.id===s.id?e.i:q.findIndex(x=>x.s.id===s.id); if(i<0){ shRender(); return; } shActivate(sec); shSelect(s.id,false,i); if(ev&&ev.detail) t.blur(); shGo(p.id,i); };
     t.oncontextmenu=(ev)=>{ ev.preventDefault(); if(shPicked(p,s.id)){ openCtx(ev.clientX,ev.clientY,shPicksMenu(p)); return; } shActivate(sec); shSelect(s.id,false,e.i); openCtx(ev.clientX,ev.clientY,shSlideMenu(p,e)); };
     shDragFrom(t,()=>Object.assign({t:"slide",id:s.id,pres:p.id},shPicked(p,s.id)?{ids:shPickList(p).map(x=>x.s.id)}:null),s.text||"slide");
-    shDropOn(t,"drag-bg",(d)=>d.t==="media",(d)=>shDragMedia(d,(m)=>{ shEdit(()=>{ s.bg=m; }); shStale(p); shRender(); shLiveText(); shToast("\u201c"+(m.name||"It")+"\u201d is now that slide's background.",{undo:true}); }));
+    shDropOn(t,"drag-bg",(d)=>d.t==="media",(d)=>shDragAll(d).then((ms)=>{ const m=ms[0], l=shPicsAll(s); if(!m) return; if(ms.length>1||(l.length>1&&!m.ml)){ const n=shPicsAdd(p,s,ms); if(n) shToast((n>1?n+" pictures are":"\u201c"+(m.name||"It")+"\u201d is")+" on that slide now: "+shPicsSay(p,s)+".",{undo:true}); return; }
+      const both=l.length===1&&!m.ml?[["Keep both","The picture that was there too, one after the other",()=>{ shUndo(false); const f=shFind(shPres(p.id)||p,s.id); if(f) shPicsAdd(shPres(p.id)||p,f.s,[m]); }]]:[]; shEdit(()=>{ if(shPicOne(s)) s.layers=null; s.bg=m; }); shStale(p); shRender(); shLiveText(); shToast("\u201c"+(m.name||"It")+"\u201d is now that slide's background.",{undo:true,acts:both}); }));
     shDropOn(t,"drag-bg",(d)=>d.t==="mac"&&!!shMacById(d.id),(d)=>shMacSet(p,s,d.id));
     shDropOn(t,"drag-bg",(d)=>!!shDragStep(d),(d)=>shActGive(p,shPicked(p,s.id)?shPickList(p).map(x=>x.s):[s],shDragStep(d)));
     // dropped on its left half a slide goes before it, on its right half after it
@@ -23725,7 +23812,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   const shPicksMac=(set)=>[{label:"None",run:()=>set(s=>{ if(s.mac) s.mac=""; })}].concat(shDoc.macros.map(m=>({label:m.name,run:()=>set(s=>{ s.mac=m.id; })})));
   function shPicksMenu(p){ const l=shPickList(p), set=(fn)=>shEach(p,l,fn), all=(f)=>l.every(x=>f(x.s)), ss=l.map(x=>x.s);
     return [{heading:shN(l.length,"slide")},{label:"Copy",key:shKey("C"),run:()=>shCopySlides(l)},{label:"Duplicate",key:shKey("D"),run:()=>shDupSlides(p,l)},"-",
-      {label:"Group",sub:shPicksGroup(p,l)},{label:"Label",sub:shLabelMenu(ss,set)},...(p.dest==="ann"?[]:[{label:"Template",title:"One of Builder\u2019s templates, or more: how they go on the stream and the screens",sub:tplSlideMenu(p,ss)}]),{label:"Theme",title:"How they are drawn on a full-screen screen",sub:shThSlides(p,ss)},{label:"Background",sub:shBgMenu((v)=>set(s=>{ s.bg=v?JSON.parse(JSON.stringify(v)):null; }),l.some(x=>x.s.bg))},
+      {label:"Group",sub:shPicksGroup(p,l)},{label:"Label",sub:shLabelMenu(ss,set)},...(p.dest==="ann"?[]:[{label:"Template",title:"One of Builder\u2019s templates, or more: how they go on the stream and the screens",sub:tplSlideMenu(p,ss)}]),{label:"Theme",title:"How they are drawn on a full-screen screen",sub:shThSlides(p,ss)},{label:"Background",sub:shBgMenu((v)=>set(s=>{ if(v) s.bg=JSON.parse(JSON.stringify(v)); else shPicsPut(s,[]); }),l.some(x=>x.s.bg))},shPicsCan(l)?{label:"Put their pictures on one slide",title:"One after the other, with each press of Next, or side by side",run:()=>shPicsJoin(p,l)}:null,
       {label:"Lighting cue",title:"Sent to the lighting console as each of them goes up",sub:shLxMenu(null,p,ss)},{label:"Look and layers",title:"Another look, or a layer shown or hidden, as they go up",sub:shDesMenu(p,ss)},{label:"Add an action",title:"Done as each of them goes up",sub:shStepMenu(null,(x)=>shActGive(p,ss,x))},{label:"Macro",sub:shPicksMac(set)},{label:"Transition\u2026",title:"How these slides come in, instead of the usual way",run:()=>shTxOpen(shTxAt(ss[0]),"slide",p,ss,()=>shRenderRight())},{label:"Words come in",sub:shBwMenu(p,ss)},{label:"Next slide",sub:shNextMenu(set)},"-",
       p.dest==="ann"?null:{label:"Only the platform sees them",check:all(s=>s.stg),run:()=>{ const v=!all(s=>s.stg); set(s=>{ s.stg=v; }); }},
       {label:all(s=>s.off)?"Use these slides again":"Skip these slides",run:()=>{ const v=!all(s=>s.off); set(s=>{ s.off=v; }); }},"-",{label:"Delete "+shN(l.length,"slide"),danger:true,title:"Undo brings them back",run:()=>shDelSlides(p,l)}].filter(Boolean); }
@@ -23735,7 +23822,8 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     box.append(el("div",{class:"sh-many",id:"shMany"},[el("b",{text:shN(l.length,"slide")+" selected"}),el("button",{type:"button",class:"btn tiny",text:"Clear selection",title:"Esc does the same",onclick:shPicksDrop})]),
       el("p",{class:"hint",text:"What you change here is changed on all of them."}),
       el("div",{class:"row2"},[row("Group",g?(p.groups.find(x=>x.id===g)||{}).name||"Slides":"More than one","Move them to a group, or make a new one of them",()=>shPicksGroup(p,l)),row("Label",lb==null?"More than one":lb||"None","A word or two of their own, in a color",()=>shLabelMenu(ss,set))]),
-      el("div",{class:"row2"},[row("Background",bg==null?"More than one":bg?ss[0].bg.name||"Picture":"None","A picture, video or live input under each of them",()=>shBgMenu((v)=>set(s=>{ s.bg=v?JSON.parse(JSON.stringify(v)):null; }),l.some(x=>x.s.bg))),row("Next slide",n0==null?"More than one":n0,"When the slide after each of them comes",()=>shNextMenu(set))]));
+      el("div",{class:"row2"},[row("Background",bg==null?"More than one":bg?ss[0].bg.name||"Picture":"None","A picture, video or live input under each of them",()=>shBgMenu((v)=>set(s=>{ if(v) s.bg=JSON.parse(JSON.stringify(v)); else shPicsPut(s,[]); }),l.some(x=>x.s.bg))),row("Next slide",n0==null?"More than one":n0,"When the slide after each of them comes",()=>shNextMenu(set))]));
+    if(shPicsCan(l)) box.append(el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm",id:"shPicJoin",text:"Put their pictures on one slide",title:"One after the other, with each press of Next, or side by side",onclick:()=>shPicsJoin(p,l)})]));
     if(p.dest!=="ann"){ const v=same(s=>tplHere(tplSays(p,s)).join()); box.append(row("Template",v==null?"More than one":v?v.split(",").map(x=>tplFind(x).name||"Template").join(", "):"No template","Which of Builder\u2019s templates each of them goes up in",()=>tplSlideMenu(p,ss))); }
     const own=ss.filter(s=>s.tx), txb=el("button",{type:"button",class:"sh-chip",title:"How each of them comes in"},[el("span",{text:!own.length?"Same as the presentation":own.length===ss.length&&same(s=>JSON.stringify(s.tx))?shTxName(ss[0].tx):"More than one"})]);
     txb.onclick=()=>shTxOpen(txb,"slide",p,ss,()=>{ txb.lastChild.textContent=ss[0].tx?shTxName(ss[0].tx):"Same as the presentation"; });
@@ -23797,6 +23885,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       {label:"Words and chords",title:"Every slide\u2019s words on one page, chords, a chart for the band",sub:[{label:"Edit its words",run:()=>{ shUI.insp="slide"; shSaveUI(); shUI.sel=s.id; shUI.at=e.i; shRenderRight(); setTimeout(()=>{ const ta=$("shText"); if(ta) ta.focus(); },20); }},{label:"Edit all the words\u2026",title:"The whole presentation on one page",run:()=>shEdOpen(s.id,true)},shTmp(p)?null:{label:"Chords\u2026",title:"Over its words, for the band. Only the stage shows them.",run:()=>shChords(p,s.id)},
       shTmp(p)?null:{label:"Chord chart"+(s.cc&&s.cc.name?": "+shCut(s.cc.name,24):""),title:"A picture for the band, on a stage layout that has a place for it",sub:shCcMenu(p,[s])}].filter(Boolean)},
       p.dest==="ann"?null:{label:"Template"+tplIn(tplSays(p,s)),title:"One of Builder\u2019s templates, or more: how it goes on the stream and the screens",sub:tplSlideMenu(p,[s])},
+      {label:(n=>n>1?"Pictures: "+n:"Pictures")(shPicsAll(s).length),title:"Several on one slide: one after the other, with each press of Next, or side by side",sub:[{label:shPicsAll(s).length?"Add more\u2026":"Add pictures\u2026",disabled:!SERVED,title:"From the Media bin, as many as you like",run:()=>openMediaBin({many:(ms)=>{ if(shPicsAdd(p,s,shMetas(ms))){ shUI.sel=s.id; shUI.at=e.i; shUI.insp="slide"; shSaveUI(); shRenderRight(); } }})}].concat(shPicsAll(s).length>1?["-"].concat(MANY_HOW.map(([k,t])=>({label:t,check:(Object.assign({},MANY,shManySay(p,s),s.many||null)).how===k,run:()=>shEach(p,[{s}],x=>{ x.many=normMany(Object.assign({},x.many||null,{how:k})); })})),["-",{label:"One slide for each",title:"Each picture gets a slide of its own",run:()=>{ const l=shPicsAll(s); shEdit(()=>{ const f=shFind(p,s.id); shPicsPut(s,[l[0]]); f.g.slides.splice(f.i+1,0,...l.slice(1).map(m=>normSlide(Object.assign({text:"",label:m.name||"",bg:m},Array.isArray(s.tp)?{tp:s.tp}:{})))); }); shStale(p); shRender(); shLiveText(); }}]):[])},
       "-",{label:"Group: "+(e.g.name||"Slides"),title:"Rename, color, move or delete the group this slide is in",sub:shGroupMenu(p,e.g,e.gi).concat(["-",
       shTmp(p)?null:{label:"A group of its own",title:"This slide becomes a group; the slides after it stay as they are",sub:shGroupNew(p,[e])},
       p.groups.length>1?{label:"Move to group",sub:p.groups.map(g=>({label:g.name||"Slides",check:g===e.g,disabled:g===e.g,run:()=>shMoveSlide(p,s.id,g,g.slides.length)}))}:null,
@@ -23859,7 +23948,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       s.el.classList.toggle("airing",(lv&&!!L.slide&&!shMedUp()&&L.pres===p.id)||av);
       s.el.querySelectorAll(".sh-tile").forEach(t=>{ const e=seq[+t.dataset.idx]; if(!e) return;
         const live=(lv&&shIsLive(p,e,s.arr))||(av&&shIsAnn(p,e,s.arr)), pend=pn&&(showArr(p,pd.arr)===A?pd.idx===e.i:pd.slide===e.s.id);
-        t.classList.toggle("live",live); t.classList.toggle("pend",pend); { const b=t.querySelector(".bd"); if(b){ const w=live&&(shBlSay(av&&shIsAnn(p,e,s.arr)?"a":"s")), x=w?w[0]+"/"+w[1]:b.dataset.n; if(b.textContent!==x) b.textContent=x; } }
+        t.classList.toggle("live",live); t.classList.toggle("pend",pend); { const b=t.querySelector(".bd"); if(b){ const w=live&&((k=>shBlSay(k)||shPiSay(k))(av&&shIsAnn(p,e,s.arr)?"a":"s")), x=w?w[0]+"/"+w[1]:b.dataset.n; if(b.textContent!==x) b.textContent=x; } }
         t.classList.toggle("next",!live&&!pend&&!!nx&&(same?nx.i===e.i:nx.e.s.id===e.s.id)); });
     });
     shPaintDots(); shRenderNext(n); shPaintRun(); shAutoPaint();
@@ -23867,10 +23956,10 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function shRenderNext(n){
     shStageSync();
     const box=$("shNext"); if(!box) return; if(n===undefined) n=shNextFrom(1);
-    const bk=shBlNow(1), bw=bk&&shBlMore(bk)?shBlSay(bk):null, part=bw?el("button",{type:"button",class:"sh-nb",title:"The right arrow brings in the next part of the slide that is up. Click to do it now.",onclick:()=>shStep(1)},[el("i",{html:shSvg("build")}),el("span",{text:bw[1]-bw[0]===1?"First: the "+(bw[1]>1?"last part":"rest")+" of this slide":"First: part "+(bw[0]+1)+" of "+bw[1]+" of this slide"})]):null;
+    const bk=shBlNow(1), bw=bk&&shBlMore(bk)?shBlSay(bk):null, pk=bw?null:shBlNow(1,undefined,shPi), pq=pk&&shPiSay(pk), pw=pq&&pq[0]<pq[1]?pq:null, part=bw?el("button",{type:"button",class:"sh-nb",title:"The right arrow brings in the next part of the slide that is up. Click to do it now.",onclick:()=>shStep(1)},[el("i",{html:shSvg("build")}),el("span",{text:bw[1]-bw[0]===1?"First: the "+(bw[1]>1?"last part":"rest")+" of this slide":"First: part "+(bw[0]+1)+" of "+bw[1]+" of this slide"})]):pw?el("button",{type:"button",class:"sh-nb",title:"The right arrow brings the next picture of the slide that is up. Click to do it now.",onclick:()=>shStep(1)},[el("i",{html:shSvg("image")}),el("span",{text:"First: picture "+(pw[0]+1)+" of "+pw[1]+" of this slide"})]):null;
     const L=shLive, th=n&&!n.cue?shThOf(n.p,n.e.s):null, other=n&&!n.cue&&n.p.id!==(L.pres||shUI.pres);
     // the same card as before is left alone (a video in it would load again)
-    const sig=(bw?bw.join("/")+"|":"")+(!n?"end|"+(L.list||L.pres)+"|"+!!shUI.pres:n.cue?JSON.stringify(["cue",n.it.id,n.it.name,n.it.media]):JSON.stringify([n.p.id,n.i,n.e.s.id,n.e.s.text,n.e.s.label,n.e.s.bg,n.e.g.name,n.p.name,other,(n.e.s.layers||[]).length,th]));
+    const sig=(bw?bw.join("/")+"|":"")+(pw?"p"+pw.join("/")+"|":"")+(!n?"end|"+(L.list||L.pres)+"|"+!!shUI.pres:n.cue?JSON.stringify(["cue",n.it.id,n.it.name,n.it.media]):JSON.stringify([n.p.id,n.i,n.e.s.id,n.e.s.text,n.e.s.label,n.e.s.bg,n.e.g.name,n.p.name,other,(n.e.s.layers||[]).length,th]));
     if(box._sig===sig&&box.firstChild) return; box._sig=sig; box.innerHTML=""; if(part) box.append(part);
     if(!n){ const l=shList(L.list), p=shPres(L.pres||shUI.pres); box.className="sh-next none"; if(p||l) box.append(el("span",{text:"End of "+(l?l.name:p.name)})); else box.className=""; return; }
     box.className="sh-next";
@@ -23945,8 +24034,8 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     try{ const v=document.createElement("video"); v.preload="metadata"; v.muted=true; v.onloadedmetadata=()=>{ const d=v.duration; if(isFinite(d)&&d>0){ shMtLens.set(k,d); shMtPaint(); } v.onloadedmetadata=null; try{ v.removeAttribute("src"); v.load(); }catch(e){} }; v.src=m.src; }catch(e){}
     return 0; }
   function shMtList(){ const b=shLive.bg, A=shAnnUp(), u=shAuNow(), vid=(m)=>!!m&&!!m.src&&m.type==="video", out=[], nm=(m,t)=>m.name||t;
-    if(vid(b)||(b&&b.src&&shMl(b.ml))) out.push({k:"bg",m:b,name:nm(b,b.fg?"Video":"Background"),icon:b.fg?"front":"image",what:b.ml?"The media playlist":b.fg?"The video playing in front":"The background video"});
-    if(A&&(vid(A.bg)||(A.bg&&A.bg.src&&shMl(A.bg.ml)))) out.push({k:"ann",m:A.bg,name:nm(A.bg,"Announcement"),icon:"ann",what:"The announcement\u2019s video"});
+    if((vid(b)&&!b.many)||(b&&b.src&&shMl(b.ml))) out.push({k:"bg",m:b,name:nm(b,b.fg?"Video":"Background"),icon:b.fg?"front":"image",what:b.ml?"The media playlist":b.fg?"The video playing in front":"The background video"});
+    if(A&&((vid(A.bg)&&!A.bg.many)||(A.bg&&A.bg.src&&shMl(A.bg.ml)))) out.push({k:"ann",m:A.bg,name:nm(A.bg,"Announcement"),icon:"ann",what:"The announcement\u2019s video"});
     if(u&&!u.out) out.push({k:"audio",u,name:u.name,icon:"note",what:"The music"});
     return out; }
   const shMtOf=(k)=>shMtList().find(x=>x.k===k)||null;
@@ -23998,7 +24087,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   const shVs=new Map(), shSndOn=(m)=>{ const X=(m&&m.mx)||{}; return !!m&&m.type==="video"&&!/^input:/.test(m.src)&&(X.snd?X.snd==="on":!!m.fg); };
   let shVsMine=false, shVsSaid=false, shVsLook=0;
   function shVsStop(k,ms){ const v=shVs.get(k); if(!v) return; shVs.delete(k); const a=v.a, from=a.volume||0, t0=Date.now(), t=setInterval(()=>{ const f=ms>0?Math.min(1,(Date.now()-t0)/ms):1; try{ a.volume=from*(1-f); }catch(e){} if(f>=1){ clearInterval(t); try{ a.pause(); a.removeAttribute("src"); a.load(); }catch(e){} } },40); }
-  function shVsTick(){ const want=new Map(); if(shVsMine) shMtList().forEach(x=>{ if(x.m&&shSndOn(x.m)) want.set(x.k,x); });
+  function shVsTick(){ const want=new Map(); if(shVsMine){ shMtList().forEach(x=>{ if(x.m&&shSndOn(x.m)) want.set(x.k,x); }); ["bg","ann"].forEach(k=>{ const x=shManyUp(k); if(x&&x.m.type==="video"&&shSndOn(x.m)) want.set(k,x); }); }
     [...shVs.keys()].forEach(k=>{ const x=want.get(k), v=shVs.get(k); if(!x||v.key!==shMtKey(x.m)+"|"+(x.m.n||"")) shVsStop(k,400); });
     want.forEach((x,k)=>{ let v=shVs.get(k); if(!v){ if(typeof Audio!=="function") return; const a=new Audio(); a.preload="auto"; a.src=x.m.src; v={a,key:shMtKey(x.m)+"|"+(x.m.n||""),ok:false,dead:false,sk:0}; shVs.set(k,v); a.onerror=()=>{ v.dead=true; }; shAuSink(a).then(()=>{ v.ok=true; shVsTick(); }); }
       if(!v.ok||v.dead) return; const a=v.a, s=shMtAt(x), X=x.m.mx||{}, rate=X.rate||1, at=s.q?s.q.t:s.t, c=(s.c!=null?s.c:s.t)/rate, left=s.q&&s.q.all!==Infinity?(s.q.all-(s.c||0))/rate:!s.loop&&s.dur?(s.dur-s.t)/rate:Infinity;
@@ -24043,7 +24132,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
 
   /* ---- the window ---- */
   // the settings of a file changed: what is up follows, a few times a second while something is dragged
-  let shMedT=0; function shMedLive(){ if(shMedT) return; shMedT=setTimeout(()=>{ shMedT=0; const L=shLive, again=(m)=>{ if(!m||!m.src) return null; const o=Object.assign({},m); if(o.mx&&o.mx.lib) delete o.mx; const lp=o.fg||o.ml?false:true; if(!o.mx) o.loop=o.wasLoop!=null?o.wasLoop:lp; const v=medOut(o); if(v.ml) shMlOnce(v); return Object.assign(v,m.at?{at:m.at}:{},m.pl?{pl:m.pl}:{},m.n?{n:m.n}:{}); };
+  let shMedT=0; function shMedLive(){ if(shMedT) return; shMedT=setTimeout(()=>{ shMedT=0; const L=shLive, again=(m)=>{ if(!m||!m.src) return null; if(m.many) return Object.assign({},again(Object.assign({},m,{many:null})),{many:Object.assign({},m.many,{l:m.many.l.map(x=>{ const o=again(x), n=o.type==="video"?picLen(o,shMtLen(o)):0; if(n>0) o.len=n; return o; })})}); const o=Object.assign({},m); if(o.mx&&o.mx.lib) delete o.mx; const lp=o.fg||o.ml?false:true; if(!o.mx) o.loop=o.wasLoop!=null?o.wasLoop:lp; const v=medOut(o); if(v.ml) shMlOnce(v); return Object.assign(v,m.at?{at:m.at}:{},m.pl?{pl:m.pl}:{},m.n?{n:m.n}:{}); };
       const b=again(L.bg), A=shAnnUp(), c=A&&again(A.bg); let ch=false; if(b&&JSON.stringify(b)!==JSON.stringify(L.bg)){ L.bg=b; ch=true; } if(c&&JSON.stringify(c)!==JSON.stringify(A.bg)){ A.bg=c; ch=true; } if(ch) shPublish(shState("bg",{src:shMux.src()})); shMedPlan(); shVsTick(); shMtDraw(); },90); }
   const shMedSay=(X)=>{ if(!X) return ""; const o=[]; if(MX_PLACED.some(k=>k!=="blur"&&X[k]!=null)) o.push("place"); if(MX_FXK.some(k=>X[k]!=null)) o.push("effects"); if(mxTimed(X)||X.lp||X.end) o.push("playing"); if(X.snd||X.vol!=null) o.push("sound"); if(X.marks) o.push(shN(X.marks.length,"marker")); if(X.tx) o.push("transition"); return o.join(", "); };
   let shMedTab="place", shMedRe=null;      // shMedRe: the window that is open reads its settings again (after an undo)
@@ -24140,7 +24229,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     who(); pane(); fields(); size(); draw(); setTimeout(()=>{ if(!gone){ size(); draw(); } },0); if(vid) T=setInterval(tick,60); tick(); return dlg; }
   // the picture or video of a layer in Builder (or what a picture lower third shows), as ProPresenter's inspector: effects, crop, place
   function picEdit(d,tab){ const id=d.id, cur=()=>preview.elements.find(e=>e&&e.id===id)||d, L=layoutOf(d), done=()=>renderPanels(), put=()=>applyPreview();
-    if(isPicLt(d)||picWay(d)){ const g=pgStage.getRenderer(id), v=pvStage.getRenderer(id), q=(v&&v.picIn&&v.picIn())||(g&&g.picIn&&g.picIn()); if(!q){ takeNote(q===false?"This slide is more than one picture. Change it in Shows":"Put a picture or video on first, then edit it here"); return null; }
+    if(isPicLt(d)||picWay(d)){ const g=pgStage.getRenderer(id), v=pvStage.getRenderer(id), q=(v&&v.picIn&&v.picIn())||(g&&g.picIn&&g.picIn()); if(!q){ takeNote(q===false?"There are several pictures in it. In Shows, click one of them on the slide to change it":"Put a picture or video on first, then edit it here"); return null; }
       const k=picKeyOf(q.src), S=()=>cur().source, one=()=>!!(S().mxs&&S().mxs[k]), at=q.at||{w:1600,h:900}, own=picFixed(d);
       return shMedDlg({src:q.src,type:q.type==="video"?"video":"image",fit:"contain",name:picLiveName()||d.name},{only:true,tab,w:at.w,h:at.h,fit:"As this template has it",box:{mediaFit:{cover:"cover",smart:"cover",stretch:"stretch"}[S().picFit]||"contain"},done,
         get:()=>Object.assign({},q.mx,one()?S().mxs[k]:S().mx),set:(x)=>{ const s=S(); if(one()) s.mxs[k]=x||{}; else if(x) s.mx=x; else delete s.mx; put(); },
@@ -24963,8 +25052,9 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     if(s.bg&&s.bg.src){ m.append(shThumb({text:"",bg:s.bg},{},64),el("span",{class:"mn",text:s.bg.name||s.bg.src.split("/").pop(),title:s.bg.name||""}));
       m.firstChild.classList.add("mth"); }
     else m.append(el("span",{class:"mn none",text:"None: what is up already stays"}));
-    m.append(el("button",{type:"button",class:"btn tiny",text:s.bg?"Change":"Choose",title:"A picture, video or live input under this slide",onclick:(e)=>shMenuAt(e.currentTarget,shBgMenu((v)=>{ shEdit(()=>{ s.bg=v; }); shRenderRight(); shRepaintTile(p,s); },!!s.bg,s.bg?{m:s.bg,own:shBgOwn(()=>s.bg,(v)=>{ s.bg=v; },"Only this slide")}:null))}));
-    box.append(fld("Background","Comes up with this slide on screens that show backgrounds, and stays until another replaces it"),m);
+    m.append(el("button",{type:"button",class:"btn tiny",text:s.bg?"Change":"Choose",title:"A picture, video or live input under this slide",onclick:(e)=>shMenuAt(e.currentTarget,shBgMenu((v)=>{ shEdit(()=>{ if(v) s.bg=v; else shPicsPut(s,[]); }); shRenderRight(); shRepaintTile(p,s); },!!s.bg,s.bg?{m:s.bg,own:shBgOwn(()=>s.bg,(v)=>{ s.bg=v; },"Only this slide")}:null,false,(ms)=>{ if(shPicsAdd(p,s,ms)) shRenderRight(); }))}));
+    const pcs=shPicsBox(p,s,()=>shRenderRight());
+    box.append(fld("Background","Comes up with this slide on screens that show backgrounds, and stays until another replaces it"),m); if(pcs) box.append(fld("Pictures on this slide","One, or as many as you like"),pcs);
     if(p.dest!=="ann") box.append(fld("Template","Which of Builder\u2019s templates it goes up in. With none it goes out as it looks here"),el("div",{class:"acts"},[tplChip("shTplS",tplSays(p,s),()=>tplSlideMenu(p,[s]),s.tp&&s.tp[0]==="-"?"None, whatever the presentation says":"No template")]));
     // transition
     const own=!!s.tx, tx=normTx(s.tx||p.tx||shTxDef());
@@ -25014,18 +25104,50 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     // while a slide is being designed only its words go out; how it looks waits until you leave it (all)
     const keep=(out,was)=>hold&&was&&was.id===out.id?Object.assign(out,{layers:was.layers||null,theme:was.theme,tv:was.tv}):out;
     if(L.slide&&!L.gap&&showsOwnsAir()){ const p=shPres(L.pres), e=p&&showSeq(p,L.arr)[L.idx];
-      if(e&&e.s.id===L.slide){ const was=L.last&&L.last.slide, out=shBlKeep("s",p,e.s,keep(shSlideOut(p,e),was),was,hold); if(JSON.stringify(out)!==JSON.stringify(L.last&&L.last.slide)){ if(!hold) L.tp=tplEats(out); shPublish(shState("slide",{slide:out,tx:{type:"cut",dur:0,ease:"linear",dir:"left"},themes:hold&&L.last&&L.last.themes||shThemesFor(p,out)})); } } }
-    const A=L.ann; if(A&&A.up&&A.at){ const p=shPres(A.pres), e=p&&showSeq(p,A.arr)[A.idx], out=e&&e.s.id===A.at?keep(shAnnOut(p,e),A.out):null; if(out){ out.bg=shBgPut(out.bg,A.out&&A.out.bg); shBlKeep("a",p,e.s,out,A.out,hold); }
+      if(e&&e.s.id===L.slide){ const was=L.last&&L.last.slide, out=shBlKeep("s",p,e.s,keep(shSlideOut(p,e),was),was,hold), pb=!hold&&shBgNow(e.s); if(!hold) shPiKeep("s",p,e.s); if(pb||JSON.stringify(out)!==JSON.stringify(L.last&&L.last.slide)){ if(!hold) L.tp=tplEats(out); shPublish(shState("slide",{slide:out,tx:{type:"cut",dur:0,ease:"linear",dir:"left"},themes:hold&&L.last&&L.last.themes||shThemesFor(p,out)})); } } }
+    const A=L.ann; if(A&&A.up&&A.at){ const p=shPres(A.pres), e=p&&showSeq(p,A.arr)[A.idx], out=e&&e.s.id===A.at?keep(shAnnOut(p,e),A.out):null; if(out){ out.bg=shBgPut(out.bg,A.out&&A.out.bg); shBlKeep("a",p,e.s,out,A.out,hold); if(!hold) shPiKeep("a",p,e.s); if(shPi.a&&shPi.a.n) out.pi=shPi.a.n; }
       if(out&&JSON.stringify(out)!==JSON.stringify(A.out)){ A.out=out; shTopSend({type:"cut",dur:0,ease:"linear",dir:"left"}); } }
     const pd=L.pend; if(pd&&!pd.cue&&!shLayerEdit&&!tplE){ const p=shPres(pd.pres), e=p&&showSeq(p,pd.arr)[pd.idx]; if(e&&JSON.stringify(shSlideOut(p,e))!==pd.out) shStage(p,pd.idx,{list:pd.list,item:pd.item,arr:pd.arr},true); }
   }
+  /* SEVERAL PICTURES ON ONE SLIDE. All of them as one list (the first is its background) */
+  const shPicsPut=(s,l)=>{ l=(l||[]).filter(m=>m&&m.src).slice(0,60); s.bg=l[0]||null; if(l.length>1||s.pics) s.pics=l.slice(1); if(l.length<2&&s.many) s.many=""; };
+  // a slide that is one picture has it as a layer (Media bin as slides). Among several it is one of them
+  const shPicOne=(s)=>{ const d=(s.layers||[]).length===1&&!String(s.text||"").trim()&&!(s.bg&&s.bg.src)?s.layers[0]:null, b=d&&d.box; return d&&d.type==="media"&&b&&b.mediaSrc&&!d.rot&&d.layout&&d.layout.w>=1900&&d.layout.h>=1060?normMedia({src:b.mediaSrc,type:b.mediaType,name:s.label||d.name,fit:layFitOf(b)==="contain"?"contain":"cover",loop:!(d.playback&&d.playback.end&&d.playback.end!=="loop"),...(b.mx?{mx:b.mx}:{})}):null; };
+  const shPicsAll=(s)=>{ const o=shPicOne(s); return o?[o]:shPics(s).filter(m=>!m.ml&&!m.fg); };
+  function shPicsAdd(p,s,ms){ ms=(ms||[]).filter(m=>m&&m.src&&!m.ml).map(m=>{ m=Object.assign({},m); delete m.fg; delete m.tp; return m; }); if(!ms.length) return 0; const l=shPicsAll(s), fit=l.length?l[0].fit:String(s.text||"").trim()?"cover":"contain", room=Math.max(0,60-l.length);
+    shEdit(()=>{ if(shPicOne(s)) s.layers=null; shPicsPut(s,l.concat(ms.slice(0,room).map(m=>normMedia(Object.assign({},m,{fit}))))); }); shStale(p); shRender(); shLiveText(); if(ms.length>room) shToast("A slide can have 60 pictures. The last "+(ms.length-room)+" were left out.",{warn:true,undo:true}); return Math.min(ms.length,room); }
+  const shLow=(t)=>t.charAt(0).toLowerCase()+t.slice(1), shTurnName=(M)=>(MANY_HOW.find(x=>x[0]===(M&&M.how||"timer"))||MANY_HOW[0])[1], shTurnSay=(n,M)=>{ M=Object.assign({},MANY,M); return n+" pictures"+(M.how==="side"?" side by side":M.how==="click"?", the next one when you press Next":", one after the other, "+advText(M.secs)+" each"); };
+  const shPicsSay=(p,s)=>{ const n=shPics(s).length; return n>1?shTurnSay(n,Object.assign({},shManySay(p,s),s.many||null)):""; };
+  // the pictures as a strip: drag to change their order, x takes one out, click for its settings. O: {list, put, add, own, at}
+  function shPicStrip(O){ const l=O.list(), box=el("div",{class:"sh-pstrip",role:"list"}); l.forEach((m,i)=>{ const n=el("div",{class:"pc",role:"listitem",tabindex:"0",title:(m.name||"Picture")+(O.own?"\nClick for its settings, drag to move it":"\nDrag to move it")});
+      if(m.type==="video"){ const v=el("video",{preload:"metadata",playsinline:""}); v.muted=true; v.src=m.src+"#t=1"; n.append(v); } else if(m.type==="image") n.style.backgroundImage=shCssUrl(m.src); n.append(el("span",{class:"n",text:String(i+1)}),el("button",{type:"button",class:"x",title:"Take it out","aria-label":"Take out "+(m.name||"this picture"),text:"\u00d7",onclick:(e)=>{ e.stopPropagation(); O.put(l.filter((x,k)=>k!==i)); }}));
+      if(O.own){ n.onclick=()=>O.own(i); } n.onkeydown=(e)=>{ if(e.target!==n) return; const to=e.key==="ArrowLeft"?i-1:e.key==="ArrowRight"?i+1:-1; if((e.altKey||e.metaKey)&&to>=0&&to<l.length){ e.preventDefault(); const a=l.slice(); a.splice(to,0,a.splice(i,1)[0]); O.put(a); } else if(e.key==="Delete"||e.key==="Backspace"){ e.preventDefault(); O.put(l.filter((x,k)=>k!==i)); } else if(O.own&&e.key==="Enter"){ e.preventDefault(); O.own(i); } };
+      shDragFrom(n,()=>({t:"pic",i,of:O.at}),m.name||"picture"); shDropOn(n,"drop",(d)=>d.t==="pic"&&d.of===O.at&&d.i!==i,(d)=>{ const a=l.slice(), x=a.splice(d.i,1)[0]; a.splice(d.i<i?i-1:i,0,x); O.put(a); }); box.append(n); });
+    box.append(el("button",{type:"button",class:"add",title:SERVED?"From the Media bin, as many as you like":"The Media bin needs the app",...(SERVED?{}:{disabled:""}),text:l.length?"Add\u2026":"Add pictures\u2026",onclick:()=>openMediaBin({many:(x)=>O.add(shMetas(x))})})); shDropOn(box,"drop",(d)=>d.t==="media"||(d.t==="pic"&&d.of===O.at),(d)=>{ if(d.t==="pic"){ const a=l.slice(); a.push(a.splice(d.i,1)[0]); O.put(a); } else shDragAll(d).then(ms=>{ if(ms.length) O.add(ms); }); }); return box; }
+  // how several are shown. O: {get, set(key, value, what), say (what the template says; undefined: there is none), click (false: Next has no part in it)}
+  function shTurnBox(O){ const M=O.get()||{}, S=Object.assign({},MANY,O.say||null,M), box=el("div",{class:"sh-turn"}), re=()=>{ const n=shTurnBox(O); box.replaceWith(n); }, sel=el("select",{"aria-label":"When there are several",title:"How the pictures are shown"}), own=M.how||(O.say===undefined?"timer":"");
+    if(O.say!==undefined) sel.append(el("option",{value:"",text:"As the template says: "+shLow(shTurnName(O.say))})); MANY_HOW.forEach(([k,t])=>{ if(k!=="click"||O.click!==false||own==="click") sel.append(el("option",{value:k,text:t})); }); sel.value=own; sel.onchange=()=>{ O.set("how",sel.value||null); re(); }; box.append(sel);
+    const num=(k,v,min,max,step,label,title)=>{ const n=el("input",{type:"number",min:String(min),max:String(max),step:String(step),value:String(v),title,"aria-label":label}); n.oninput=()=>{ const x=parseFloat(n.value); if(isFinite(x)) O.set(k,Math.max(min,Math.min(max,x))); }; n.onchange=()=>{ if(!isFinite(parseFloat(n.value))) n.value=String(v); }; return n; };
+    if(S.how==="timer"){ const c=el("input",{type:"checkbox"}); c.checked=S.loop!==false; c.onchange=()=>O.set("loop",c.checked); box.append(el("div",{class:"ln"},["Each picture stays",num("secs",S.secs,.5,3600,.5,"Seconds","How long each picture is up. A video plays to its end"),"seconds"]),el("label",{class:"sh-tg",title:"Off: the last one stays up"},[c,"Start again after the last"])); }
+    if(S.how==="side"){ const c=el("select",{"aria-label":"In a row",title:"How many next to each other. The rows are always full"},[["0","As fits best"]].concat([1,2,3,4,5,6].map(n=>[String(n),String(n)])).map(([v,t])=>el("option",{value:v,text:t}))); c.value=String(S.cols||0); c.onchange=()=>O.set("cols",+c.value); box.append(el("div",{class:"ln"},["In a row",c,"Space between",num("gap",S.gap,0,200,2,"Space between them","In pixels of a 1920 screen")])); }
+    else { const b=el("button",{type:"button",class:"btn tiny",text:S.tx?shTxName(S.tx):"Dissolve",title:"How one changes to the next"}); b.onclick=()=>shTxPop(b,normTx(S.tx||{type:"dissolve",dur:800}),(v)=>{ O.set("tx",normTx(v)); b.textContent=shTxName(v); },{title:"From one to the next",how:{bg:true}}); box.append(el("div",{class:"ln"},["Between them",b])); }
+    return box; }
+  // both, for a slide: in the Slide tab and in the slide editor. done: draws them again
+  function shPicsBox(p,s,done){ const l=shPicsAll(s); if(!l.length||(s.bg&&(s.bg.ml||s.bg.fg))) return null; const put=(a)=>{ shEdit(()=>{ if(shPicOne(s)) s.layers=null; shPicsPut(s,a); }); shRepaintTile(p,s); shLiveSoon(); done(); }, T=shPicLays(p,s).filter(d=>!picFixed(d)), out=[];
+    out.push(shPicStrip({at:s.id,list:()=>l,put,add:(ms)=>{ if(shPicsAdd(p,s,ms)) done(); },own:shPicOne(s)?null:(i)=>{ const get=()=>shPics(s)[i], back=(v)=>{ if(i) s.pics[i-1]=v; else s.bg=v; }; shMedDlg(get(),shBgOwn(get,back,"Only this slide")); }}));
+    if(l.length>1) out.push(shTurnBox({say:T.length?shManySay(p,s):undefined,get:()=>s.many||null,set:(k,v)=>{ shEdit(()=>{ const m=Object.assign({},s.many||null); if(v==null) delete m[k]; else m[k]=v; s.many=normMany(m)||""; },"many:"+s.id+k); shRepaintTile(p,s); shLiveSoon(); }})); return el("div",{class:"sh-picsb"},out); }
+  // the pictures of several slides, all on the first of them
+  function shPicsJoin(p,l){ const L=l.filter(x=>shPicsAll(x.s).length&&!String(x.s.text||"").trim()); if(L.length<2) return; const ms=[].concat(...L.map(x=>shPicsAll(x.s))), a=L[0]; if(ms.length>60){ shToast("A slide can have 60 pictures. Pick fewer slides.",{warn:true}); return; }
+    shEdit(()=>{ a.s.layers=null; shPicsPut(a.s,ms); if(L.length&&a.s.label===(ms[0].name||"")) a.s.label=ms.length+" pictures"; L.slice(1).forEach(x=>x.g.slides.splice(x.g.slides.indexOf(x.s),1)); }); shPicks.clear(); shUI.sel=a.s.id; shUI.insp="slide"; shSaveUI(); shShow(p,a.s.id); shLiveText(); shToast(shPicsSay(p,a.s)+". Change that in the Slide tab.",{undo:true}); }
+  const shPicsCan=(l)=>l.filter(x=>shPicsAll(x.s).length&&!String(x.s.text||"").trim()).length>1;
   // cur: {get, name}: the media itself, which can have settings of its own there
   const shBgOwn=(get,put,name)=>({get:()=>{ const m=get(); return m&&m.mx&&!m.mx.lib?m.mx:null; },set:(v)=>{ const m=get(); if(!m) return; const c=Object.assign({},m); if(v) c.mx=v; else delete c.mx; put(normMedia(c)); },name});
-  function shBgMenu(set,has,cur,plain){
+  function shBgMenu(set,has,cur,plain,more){
     const items=[{label:"From the Media bin\u2026",disabled:!SERVED,title:SERVED?"Pick a picture or video":"The Media bin needs the app",run:()=>openMediaBin({pick:(src,meta)=>set(normMedia({src,type:meta&&meta.kind==="video"?"video":"image",name:meta&&meta.name}))})}];
     items.push({label:"Live input",sub:shInMenu(set)});
     if(!plain) items.push({label:"Media playlist",title:"Pictures and videos that follow each other by themselves",sub:shDoc.mls.length?shDoc.mls.map(l=>({label:l.name,disabled:!l.items.length,title:l.items.length?shN(l.items.length,"item"):"It is empty",run:()=>set(shMlRef(l))})):[{label:"None yet: make one under Media",disabled:true}]});
     if(cur&&cur.m) items.push({label:"Its settings\u2026",title:"Size, crop, effects; a video\u2019s start and end, sound and markers",run:()=>shMedDlg(cur.m,cur.own)});
+    if(more) items.push({label:"Add more pictures\u2026",disabled:!SERVED,title:"Beside the one that is there: one after the other, with each press of Next, or side by side",run:()=>openMediaBin({many:(ms)=>more(shMetas(ms))})});
     if(has) items.push("-",{label:"No background",run:()=>set(null)});
     return items;
   }
@@ -25243,7 +25365,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     return l.map((d,i)=>{ const e=lookBake(d,c.theme); e.id="sh:bk:"+d.id; e._bk=at>=0&&i>=at?2:1; e.ppMatch=""; if(e.visWith) e.visWith=to(e.visWith); if(e.dock&&e.dock.to) e.dock=Object.assign({},e.dock,{to:to(e.dock.to)}); return e; }); }
   // the slide it is tried with, and what of it goes in
   const tplTrying=()=>{ const id=tplE&&tplE.at; if(!id) return null; for(const p of shDoc.pres){ const f=shFind(p,id); if(f) return {p,s:f.s,g:f.g}; } return null; };
-  function tplShow(){ clearTimeout(tplShow.t); if(!tplE) return; const q=tplTrying(); let L=null, pic=null; if(q){ const sl=shSlideOut(q.p,q); L=tplWords(sl); pic=tplPic({slide:sl,bg:q.s.bg?medOut(q.s.bg):null},null); }
+  function tplShow(){ clearTimeout(tplShow.t); if(!tplE) return; const q=tplTrying(); let L=null, pic=null; if(q){ const sl=shSlideOut(q.p,q); L=tplWords(sl); pic=tplPic({slide:sl,bg:q.s.bg?shPics(q.s).length>1?shBgPut(shBgFor(q.s),null):medOut(q.s.bg):null},null); }
     tplE.back=tplBackdrop(); (preview.elements||[]).forEach(d=>{ if(!d||!d.wear) return; tplE.back.forEach(f=>{ if(!wholePic(f)) return; const k=wearKey(f); if(d.looks&&d.looks[k]) return; const a=tplLent(f,d); if(a) (d.looks=d.looks||{})[k]=clone(a); }); });
     pvStage.setCleared("none"); pvStage.setTry({L,pic,ex:true}); pvStage.setShow({src:"shows",own:false,over:false,layers:tplE.back,timers:shTmOut(),ln:(shLive.last||{}).ln,tx:null}); setTally(pvMonTally,false); }
   const tplShowSoon=()=>{ clearTimeout(tplShow.t); tplShow.t=setTimeout(tplShow,120); };
@@ -25404,10 +25526,10 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     if(soft&&box.dataset.at===f.s.id){ const r=$("shEdReset"), h=$("shEdHow"), w=$("shEdTa"); if(w&&w!==document.activeElement&&w.value!==f.s.text) w.value=f.s.text; if(r) r.style.display=own?"":"none"; if(h) h.textContent=look?(own?"Slides drawn as \u201c"+f.s.label+"\u201d look like this, with their own words.":"It looks as the theme says: its font, colors and margins. Change anything here and it has a design."):own?"This slide has its own design.":"Drawn in the theme. Change anything and it has its own design."; shEdBuilds(); return; }
     box.innerHTML=""; box.dataset.at=f.s.id; const s=f.s, ta=el("textarea",{id:"shEdTa",spellcheck:"true",title:"What the slide says. Each line stays a line.","aria-label":"The slide's words",placeholder:"The slide's words"}); ta.value=s.text;
     ta.oninput=()=>{ shEdit(()=>slideSay(s,ta.value),"text:"+s.id); shEdShow(); shEdThumb(f.p,s); shLiveSoon(); };
-    const m=el("div",{class:"sh-media"},[el("span",{class:"mn"+(s.bg?"":" none"),text:s.bg?s.bg.name||s.bg.src.split("/").pop():look&&look.stg?"None: black":"None: what is up already stays"}),el("button",{type:"button",class:"btn tiny",id:"shEdBg",text:s.bg?"Change":"Choose",title:"A picture, video or live input under this slide",onclick:(ev)=>shMenuAt(ev.currentTarget,shBgMenu((v)=>{ shEdit(()=>{ s.bg=v; }); shEdShow(); shEdThumb(f.p,s); box.dataset.at=""; shEdForm(); },!!s.bg,s.bg?{m:s.bg,own:shBgOwn(()=>s.bg,(v)=>{ s.bg=v; },"Only this slide")}:null))})]);
+    const m=el("div",{class:"sh-media"},[el("span",{class:"mn"+(s.bg?"":" none"),text:s.bg?s.bg.name||s.bg.src.split("/").pop():look&&look.stg?"None: black":"None: what is up already stays"}),el("button",{type:"button",class:"btn tiny",id:"shEdBg",text:s.bg?"Change":"Choose",title:"A picture, video or live input under this slide",onclick:(ev)=>shMenuAt(ev.currentTarget,shBgMenu((v)=>{ shEdit(()=>{ if(v) s.bg=v; else shPicsPut(s,[]); }); shEdShow(); shEdThumb(f.p,s); box.dataset.at=""; shEdForm(); },!!s.bg,s.bg?{m:s.bg,own:shBgOwn(()=>s.bg,(v)=>{ s.bg=v; },"Only this slide")}:null,false,look?null:(ms)=>{ if(shPicsAdd(f.p,s,ms)) edRe(); }))})]), edRe=()=>{ shEdShow(); shEdThumb(f.p,s); box.dataset.at=""; shEdForm(); }, pcs=look||!shPics(s).length?null:shPicsBox(f.p,s,edRe);
     const nm=look?el("input",{type:"text",id:"shEdName",value:s.label,maxlength:"60",title:look.stg?"What this layout is called":"What this slide of the theme is called. A slide asks for it by this name.","aria-label":"Name"}):null; if(nm) nm.onchange=()=>{ shThName(look,s,nm.value); nm.value=s.label; shEdStrip(); shEdForm(true); };
     if(look&&look.stg){ box.append(el("div",null,[fld("Name"),nm,el("p",{class:"hint",text:"Tried here with what is up now, else with the slide you have selected. It changes on the stage when you press Done."})]),el("div",null,[fld("Background","Behind everything on it. Black when there is none."),m])); return; }
-    box.append(el("div",null,[fld(look?"Words to try it with":"Words"),shWordBar(ta,f.p,()=>s,()=>{ shEdShow(); shEdThumb(f.p,s); }),ta]),el("div",null,[look?fld("Name"):null,nm,fld("Background",look?"Under every slide drawn as this one that has no background of its own":"Comes up with this slide, behind everything on it"),m,el("p",{class:"hint",id:"shEdHow"}),el("button",{type:"button",class:"btn tiny",id:"shEdReset",text:look?"Take the design off":"Use the theme again",title:look?"It looks as the theme says again":"Takes this slide's own design away; its words stay",onclick:()=>shEdPlain()})].filter(Boolean)),el("div",{class:"sh-bls",id:"shEdBuilds"})); shEdForm(true); }
+    box.append(el("div",null,[fld(look?"Words to try it with":"Words"),shWordBar(ta,f.p,()=>s,()=>{ shEdShow(); shEdThumb(f.p,s); }),ta]),el("div",null,[look?fld("Name"):null,nm,fld("Background",look?"Under every slide drawn as this one that has no background of its own":"Comes up with this slide, behind everything on it"),m,pcs,el("p",{class:"hint",id:"shEdHow"}),el("button",{type:"button",class:"btn tiny",id:"shEdReset",text:look?"Take the design off":"Use the theme again",title:look?"It looks as the theme says again":"Takes this slide's own design away; its words stay",onclick:()=>shEdPlain()})].filter(Boolean)),el("div",{class:"sh-bls",id:"shEdBuilds"})); shEdForm(true); }
   function shEdPlain(){ const f=shEdFind(); if(!f) return; clearTimeout(shEdT); shEdit(()=>{ f.s.layers=null; }); shEdPut(f.p,f.s); shLiveText(); shToast("The slide is drawn in the theme again.",{undo:true}); }
   function shEdNew(){ const f=shEdFind(); if(!f) return; shEdKeep(); if(f.p.look){ shMenuAt($("shEdAdd"),(f.p.look.stg?shStgNew:shThNew)(f.p.look,(s)=>shEdGo(s.id),f.s)); return; } const s=shNewSlide(""), live=(f.s.layers||[]).some(d=>d.source&&d.source.kind==="live"); if(live) s.layers=clone(f.s.layers);
     shEdit(()=>{ const g=shFind(f.p,f.s.id); g.g.slides.splice(g.i+1,0,s); }); shEdGo(s.id); setTimeout(()=>{ const t=$("shEdTa"); if(t) t.focus(); },20); }
@@ -25932,6 +26054,8 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
   // a slide for each picture or video of the Media bin, in a new presentation
   function shMediaSlides(ms,list){ ms=(ms||[]).filter(m=>m&&m.type!=="input"); if(!ms.length) return []; const slides=ms.map(m=>{ const n=String(m.name||(m.type==="video"?"Video":"Picture")).replace(/_+/g," ").trim().slice(0,160), e=mediaElement("px"+shHash(m.src+"|"+n),{src:m.src,type:m.type,fit:"contain",...(m.type==="video"?{loop:false}:{})},0,null); e.name=m.type==="video"?"Video":"Picture"; e.clearImmune=false; e.full=true; return {text:"",label:n,layers:[e]}; });
     const vid=ms.some(m=>m.type==="video"), out=shImported([normPres({name:slides.length===1?slides[0].label:vid?"Pictures and videos":"Pictures",kind:"custom",groups:[{name:"",slides}]})],[],[],list,{undo(){}}); if(viewMode!=="shows") setView("shows"); if(out.length&&slides.length>1) shRenameAsk(out[0]); return out; }
+  // all of them on one slide
+  function shMediaOne(ms,list){ ms=(ms||[]).filter(m=>m&&m.type!=="input"&&!m.ml).slice(0,60); if(!ms.length) return []; const s=normSlide({text:"",label:ms.length>1?ms.length+" pictures":ms[0].name||""}); shPicsPut(s,ms.map(m=>normMedia({src:m.src,type:m.type,name:m.name,fit:"contain"}))); const out=shImported([normPres({name:ms.length>1?"Slideshow":ms[0].name||"Picture",kind:"custom",groups:[{name:"",slides:[s]}]})],[],[],list,{undo(){}}); if(viewMode!=="shows") setView("shows"); if(out.length){ shShow(out[0],out[0].groups[0].slides[0].id); shUI.insp="slide"; shSaveUI(); shRenderRight(); shRenameAsk(out[0]); } return out; }
   // files dropped anywhere on Shows that isn't a place for something else (the Media drawer, Audio)
   if(shRoot){ const files=(e)=>!shDrag&&!!e.dataTransfer&&[...(e.dataTransfer.types||[])].indexOf("Files")>=0; let T=0; const off=()=>{ clearTimeout(T); shRoot.classList.remove("filedrop"); };
     shRoot.addEventListener("dragover",(e)=>{ if(!files(e)||e.defaultPrevented) return; e.preventDefault(); shRoot.classList.add("filedrop"); clearTimeout(T); T=setTimeout(off,300); });
@@ -26827,8 +26951,8 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
   /* ---- the whole list of what a phone can ask for ---- */
   const SH_NETGONE="That isn\u2019t on the computer any more.", SH_NETMOVED="The slide had just changed. Look, then tap again.";
   const SH_NETDO={
-    next:(c)=>{ if(c.k&&c.k!==shNetKey()) return SH_NETMOVED; if(shBlStep(1,shNetUp())) return true; const n=shNetNext(1); return n?shStep(1,n):"That was the last slide."; },
-    back:(c)=>{ if(c.k&&c.k!==shNetKey()) return SH_NETMOVED; if(shBlStep(-1,shNetUp())) return true; const n=shNetNext(-1); return n?shStep(-1,n):"That is the first slide."; },
+    next:(c)=>{ if(c.k&&c.k!==shNetKey()) return SH_NETMOVED; if(shBlStep(1,shNetUp())||shPiStep(1,shNetUp())) return true; const n=shNetNext(1); return n?shStep(1,n):"That was the last slide."; },
+    back:(c)=>{ if(c.k&&c.k!==shNetKey()) return SH_NETMOVED; if(shPiStep(-1,shNetUp())||shBlStep(-1,shNetUp())) return true; const n=shNetNext(-1); return n?shStep(-1,n):"That is the first slide."; },
     go:(c)=>{ const p=shPres(c.pres); if(!p) return SH_NETGONE; const at=shNetAt(c,p), seq=showSeq(p,at.arr); let i=Math.floor(+c.i); if(!seq[i]||seq[i].s.id!==c.id){ const was=i; i=-1; seq.forEach((e,j)=>{ if(e.s.id===c.id&&(i<0||Math.abs(j-was)<=Math.abs(i-was))) i=j; }); }       // slides were added or taken out: the nearest one with that name
       return i<0?SH_NETGONE:shStep(1,{p,i,e:seq[i],list:at.list,item:at.item,arr:at.arr}); },
     cue:(c)=>{ const l=shList(c.list), it=l&&l.items.find(x=>x.id===c.item&&x.kind==="media"&&x.media); return it?shCue(l,it,{now:true}):SH_NETGONE; },
@@ -26911,13 +27035,13 @@ const lkMates=()=>shNetOn()?shNet.info.devices.filter(d=>d.role==="link"):[];
 const lkOn=()=>!!(shLk.info&&shLk.info.on)||lkMates().length>0;
 // who is there now
 const lkWith=()=>(shLk.info&&shLk.info.on&&shLk.info.up?[shLk.info.name]:[]).concat(lkMates().filter(d=>d.on).map(d=>d.name));
-function lkNow(){ const L=shLive, A=L.ann&&L.ann.up?L.ann:null, W={}, at=(k,pid,idx,sid,arr,list,item)=>{ const p=shPres(pid), b=shBl[k]; return p&&!/^(stage|theme):/.test(p.id)?{p:p.id,n:p.name,i:idx,s:sid,a:arr||"",l:list||"",it:item||"",b:b&&b.sid===sid?b.n:0}:undefined; };
+function lkNow(){ const L=shLive, A=L.ann&&L.ann.up?L.ann:null, W={}, at=(k,pid,idx,sid,arr,list,item)=>{ const p=shPres(pid), b=shBl[k]; return p&&!/^(stage|theme):/.test(p.id)?{p:p.id,n:p.name,i:idx,s:sid,a:arr||"",l:list||"",it:item||"",b:b&&b.sid===sid?b.n:0,...(q=>q&&q.sid===sid&&q.n?{q:q.n}:{})(shPi[k])}:undefined; };
 W.a=A?at("a",A.pres,A.idx,A.at,A.arr,A.list,A.item):null; W.s=L.slide&&showsOwnsAir()?L.gap?undefined:at("s",L.pres,L.idx,L.slide,L.arr,L.list,L.of):null;
-const g=L.bg&&L.bg.src?normMedia(L.bg):null; W.b=g?Object.assign({m:g},L.cue&&L.list?{l:L.list,it:L.item}:{}):null;
+const g=L.bg&&L.bg.src?normMedia(L.bg):null; W.b=g?Object.assign({m:g},L.bg.many?{of:L.bg.many.of}:L.cue&&L.list?{l:L.list,it:L.item}:{}):null;      // (of: the several pictures of a slide, which come with it)
 W.g=shUI.stm.on?{t:String(shUI.stm.text||"")}:null;
 shDoc.props.forEach(x=>{ W["p:"+x.id]=L.props.indexOf(x.id)>=0?{n:x.name||""}:null; }); shDoc.msgs.forEach(x=>{ W["m:"+x.id]=L.msgs.indexOf(x.id)>=0?{n:x.name||"",x:x.text,f:Object.assign({},shFill(x.id))}:null; });
 shDoc.timers.forEach(x=>{ if(x.kind==="to") return; const r=shTmRun(x.id); W["t:"+x.id]={n:x.name||"",r:r.r?1:0,f:r.r?r.f:0,b:+r.b||0}; }); return W; }
-const lkKey=(k,v)=>v===undefined?undefined:!v?"0":JSON.stringify(k==="b"?v.m.ml?["ml",v.m.ml]:[v.m.src,v.m.fit,v.m.loop,v.m.fg?v.m.n||1:0,v.m.mx||0]:k==="s"||k==="a"?[v.p,v.i,v.s,v.a,v.b,v.l,v.it]:/^t:/.test(k)?[v.r,v.f,Math.round(v.b*10)]:/^p:/.test(k)?1:/^m:/.test(k)?["m",v.f]:v);
+const lkKey=(k,v)=>v===undefined?undefined:!v?"0":JSON.stringify(k==="b"?v.of?["of",v.of]:v.m.ml?["ml",v.m.ml]:[v.m.src,v.m.fit,v.m.loop,v.m.fg?v.m.n||1:0,v.m.mx||0]:k==="s"||k==="a"?[v.p,v.i,v.s,v.a,v.b,v.l,v.it].concat(v.q?[v.q]:[]):/^t:/.test(k)?[v.r,v.f,Math.round(v.b*10)]:/^p:/.test(k)?1:/^m:/.test(k)?["m",v.f]:v);
 function lkSoon(){ if(!shLk.T&&SERVED&&lkOn()) shLk.T=setTimeout(lkTell,0); }
 function lkTell(){ clearTimeout(shLk.T); shLk.T=0; if(!SERVED||!shReady||shLk.hold) return; if(!lkOn()){ shLk.was=null; shLk.st={}; return; }
 const now=lkNow(), first=!shLk.was, was=shLk.was||(shLk.was={}), d={}; let any=false;
@@ -26949,7 +27073,7 @@ if(k[0]==="m"){ const x=shDoc.msgs.find(x=>x.id===id)||(v&&shDoc.msgs.find(x=>lk
 if(k[0]==="t"&&v){ const x=shTmById(id)||shDoc.timers.find(x=>lkSame(x.name,v.n)); if(x&&x.kind!=="to") shTmSet(x,{r:v.r?1:0,f:v.r?(+v.f||0)+off:0,b:+v.b||0}); } });
 if(has("g")){ if(t.g) shUI.stm.text=String(t.g.t||"").slice(0,400); shStageMsg(!!t.g); }
 if(has("a")){ if(t.a) lkSlide("a",t.a,null,from); else if(L.ann&&L.ann.up) shClear("ann"); }
-const bg=has("b")&&t.b?lkBg(t.b,from):null; let done=false; if(has("s")){ if(t.s){ const w=L.bg; if(has("b")&&!t.b) L.bg=null; done=lkSlide("s",t.s,bg,from); if(!done) L.bg=w; } else if(L.slide&&showsOwnsAir()) shClear("slide"); }
+const bg=has("b")&&t.b&&!t.b.of?lkBg(t.b,from):null; let done=false; if(has("s")){ if(t.s){ const w=L.bg; if(has("b")&&!t.b) L.bg=null; done=lkSlide("s",t.s,bg,from); if(!done) L.bg=w; } else if(L.slide&&showsOwnsAir()) shClear("slide"); }
 if(has("b")){ if(!t.b){ if(L.bg) shClear("bg"); } else if(bg){ const l=shList(t.b.l), it=l&&l.items.find(x=>x.id===t.b.it&&x.kind==="media"); if(it) shPlace(l.id,it.id,true); if(!done||bg.fg) shSendBg(bg); } }
 const A=L.run==="ann"&&L.ann, p=A?A.pres:L.pres; if(viewMode==="shows"&&was&&!shTyping()&&p!==was&&(t.s||t.a)&&shPres(p)) shOpen(p,A?{list:A.list,item:A.item}:{list:L.list,item:L.of}); else if(viewMode==="shows"&&!shTyping()&&/^(props|msgs|timers|stage)$/.test(shUI.insp)) shRenderRight(); shPaintLive();
 }catch(e){ console.error("[link]",e); } shLk.hold=false; const w=lkNow(); shLk.was=shLk.was||{}; Object.keys(w).forEach(k=>{ const j=lkKey(k,w[k]); if(j!==undefined) shLk.was[k]=j; }); }
@@ -26957,7 +27081,7 @@ function lkSlide(k,v,bg,from){ const L=shLive; if(v.x&&shTmp(v.p)&&!shPres(v.p))
 let p=shPres(String(v.p||"")); const own=!!p; if(!p) p=shDoc.pres.find(x=>lkSame(x.name,v.n)); if(!p){ lkGone("s",v.n,from); return false; }
 const l=shList(v.l), it=l&&l.items.find(x=>x.id===v.it&&x.kind==="pres"&&x.ref===p.id), arr=it&&!own?it.arr:String(v.a||""), seq=showSeq(p,arr); let i=Math.floor(+v.i); if(own&&(!seq[i]||seq[i].s.id!==v.s)){ const w=i; i=-1; seq.forEach((e,j)=>{ if(e.s.id===v.s&&(i<0||Math.abs(j-w)<=Math.abs(i-w))) i=j; }); } if(!seq[i]){ lkGone("s",v.n,from); return false; }
 const sid=seq[i].s.id, A=L.ann, up=k==="a"?A&&A.up&&A.pres===p.id&&A.idx===i&&A.at===sid:showsOwnsAir()&&L.slide===sid&&L.pres===p.id&&L.idx===i; if(!up||bg) shGo(p.id,i,{now:true,tl:true,nomac:true,list:it?l.id:"",item:it?it.id:"",arr,...(bg?{bg}:{})}); else if(it&&k==="s"){ shPlace(l.id,it.id,false); L.of=it.id; }
-const b=shBl[k], n=Math.floor(+v.b)||0; if(n>0&&b&&b.sid===sid){ for(let z=0;b.n<n&&z<200&&shBlMore(k);z++) shBlClick(k); if(b.n>n){ shBlOff(b); b.n=n; b.m=buildAt(b.plan,n); shAuto.n[k]++; shBlSend(k); } } return true; }
+const b=shBl[k], n=Math.floor(+v.b)||0; if(n>0&&b&&b.sid===sid){ for(let z=0;b.n<n&&z<200&&shBlMore(k);z++) shBlClick(k); if(b.n>n){ shBlOff(b); b.n=n; b.m=buildAt(b.plan,n); shAuto.n[k]++; shBlSend(k); } } const w=shPi[k], q=Math.max(0,Math.floor(+v.q)||0); if(w&&w.sid===sid&&w.n!==Math.min(w.of,q)) shPiGo(k,Math.min(w.of,q)); return true; }
 // a picture or a video of the other computer, if it is here as well. A camera is that computer's own
 function lkBg(v,from){ const m=normMedia(v.m); if(!m) return null; if(/^input:/.test(m.src)&&!/^input:(web|ndi):/.test(m.src)) return null; const f=/^\/bin\/([0-9a-f]{64}\.[a-z0-9]{2,5})$/.exec(m.src);
 if((f&&binLocal&&!binLocal.has(f[1]))||/^\/media\?/.test(m.src)||(m.ml&&!shMl(m.ml))||(/^input:web:/.test(m.src)&&!shDoc.webs.some(w=>m.src==="input:web:"+w.id))){ lkGone("b",m.name||"A background",from); return null; } return m; }
