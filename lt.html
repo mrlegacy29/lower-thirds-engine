@@ -9756,7 +9756,7 @@ function tplPic(state,tx){ const sl=state.slide; if(sl.inp>0) return picOf(state
 function tplFor(state,screen,src){ if(!state||!screen||screen.dark||screen.role==="stage") return null; const o={els:[],hit:false,none:false,bg:false,tp:null,ids:[]};
   if(src==="shows"){ const sl=state.slide, l=sl&&Array.isArray(sl.tp)?sl.tp:[]; if(!l.length||(state.ann&&screen.show&&screen.show.ann!==false)) return null;
     l.forEach(id=>{ const x=lookSrc(id), t=x&&tplOf(x.cfg); if(!t) return; const w=tplWay(t,screen); if(w==="none") o.none=true; if(w!=="tpl") return; o.hit=true; if(t.bg) o.bg=true; o.els.push(...tplEls(id,x.cfg,"s")); });
-    if(o.hit){ const P=tplPic(state,state.tx), L=sl.inp>0?null:tplWords(sl), live=(d)=>!!(d.source&&d.source.kind==="live"), W=(d)=>live(d)&&picWay(d)!=="only", pc=o.els.some(picWay);
+    if(o.hit){ const P=tplPic(state,state.tx), L=sl.inp>0?null:tplWords(sl), live=(d)=>!!(d.source&&d.source.kind==="live")&&!(picFixed(d)&&d.source.pic==="only"), W=(d)=>live(d)&&picWay(d)!=="only", pc=o.els.some(picWay);      // (a plate that always has the same pictures waits for nothing)
       // words in a template for pictures only, or the other way round: there is no place for it, so it goes out as it looks
       if((L||P)&&o.els.some(live)&&!(L&&o.els.some(W))&&!(P&&pc)){ o.hit=false; o.els=[]; o.bg=false; } else o.tp={L,pic:pc?P:null}; } return o.hit||o.none?o:null; }
   Object.keys(state.lks||{}).forEach(id=>{ const x=lookSrc(id), t=x&&tplOf(x.cfg); if(!t||!(t.pp||[]).length||tplWay(t,screen)!=="tpl") return; o.ids.push(id); o.els.push(...tplEls(id,x.cfg,"p")); });
@@ -21147,7 +21147,7 @@ if(!isOutput){
      does it (shPi), the console counts: n of the of presses that there are. One for the slide, one for the announcement. */
   const shPics=(s)=>!s||!s.bg||!s.bg.src?[]:s.bg.ml||s.bg.fg?[s.bg]:[s.bg].concat((s.pics||[]).filter(m=>m&&m.src)), shBgFor=(s)=>{ const l=shPics(s); return l.length>1?Object.assign({},s.bg,{many:{l,m:s.many||null,of:s.id}}):s.bg; };
   // the picture layers of the templates it goes up in, and what they say about several
-  const shPicLays=(p,s)=>[].concat(...tplOfSlide(p,s).map(id=>(((tplFind(id)||{}).config||{}).elements||[]).filter(d=>d&&d.visible!==false&&picWay(d)))), shTurns=(l)=>l.filter(d=>!picFixed(d)&&!(d.source.nth>0));
+  const shPicLays=(p,s)=>[].concat(...tplOfSlide(p,s).map(id=>(((tplFind(id)||{}).config||{}).elements||[]).filter(d=>d&&d.visible!==false&&(picWay(d)||picFixed(d))))), shTurns=(l)=>l.filter(d=>!picFixed(d)&&!(d.source.nth>0));
   const shManySay=(p,s)=>{ const l=p&&s?shTurns(shPicLays(p,s)):[], d=l.find(d=>d.source.many)||l[0]; return d&&d.source.many||null; };
   const shPi={s:null,a:null};
   function shPiMax(p,s){ const l=shPics(s), D=shPicLays(p,s), T=shTurns(D), click=(M)=>!!M&&M.how==="click"; let n=l.length>1&&(s.many&&s.many.how?click(s.many)&&(!D.some(d=>!picFixed(d))||T.length>0):T.some(d=>click(d.source.many)))?l.length-1:0;
