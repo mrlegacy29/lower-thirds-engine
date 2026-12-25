@@ -503,6 +503,7 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     ok('...which reaches the other PC', lib(ch3).folders.some(f => f.name === 'Mid-round'));
 
     // ---------- the sync code is replaced (lt_library_key run again) ----------
+    await sync(m8);   // the other PC may have had something of its own to send: with that fetched, both have the same
     const NEW = S.rotate(LIB);
     const keep = JSON.stringify(lib(m8));
     await sync(m8);
