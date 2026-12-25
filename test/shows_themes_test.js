@@ -61,7 +61,7 @@ const DOC = () => ({ v: 1, folders: [], themes: THEMES(), props: [], msgs: [], t
   ok('A theme with none: none', pick(th('t2'), { tv: 'Title' }) === undefined);
 
   // ---------- on the screens ----------
-  const draw = () => { W._st = last(); return JSON.parse(E('JSON.stringify(showLayersFor(_st,normScreen({id:"main",show:{slides:"theme"}}),"shows",{}))')); }, texts = () => draw().filter(e => e.type === 'text').map(e => e.content.text);
+  const draw = (media) => { W._st = last(); W._m = media === undefined ? { media: true } : media === null ? {} : { media }; return JSON.parse(E('JSON.stringify(showLayersFor(_st,normScreen({id:"main",show:Object.assign({slides:"theme"},_m)}),"shows",{}))')); }, texts = () => draw().filter(e => e.type === 'text').map(e => e.content.text);
   T.go('pa', 0); await sleep(120); let L = last();
   ok('The first one has no design: it looks as the theme says', texts().join('|') === 'one\ntwo\nthree' && draw().find(e => e.type === 'text').style.text.color === '#112233', texts());
   ok('Only the one in use goes along', L.themes.t1.slides.map(s => s.label).join() === 'Words' && !('tv' in L.slide) && !('ln' in L), L.themes.t1.slides.map(s => s.label));
@@ -70,7 +70,7 @@ const DOC = () => ({ v: 1, folders: [], themes: THEMES(), props: [], msgs: [], t
   ok('Another one: the slide that is up changes there and then', slide('a1').tv === 'Title' && L.slide.tv === 'Title' && L.themes.t1.slides.map(s => s.label).join() === 'Words,Title', [L.slide.tv, L.themes.t1.slides.map(s => s.label)]);
   ok('Its layers, each with its part of the words, and the next slide\u2019s', texts().sort().join('|') === 'Next: {next: words}|one|two\nthree', texts());
   ok('What its linked words need is sent', L.ln && L.ln.next && L.ln.next.words === 'four', L.ln);
-  ok('Its background is under it', draw().some(e => /title\.jpg/.test(JSON.stringify(e))));
+  { const back = (m) => draw(m).some(e => /title\.jpg/.test(JSON.stringify(e))); ok('Its background is under it, on a screen that has backgrounds', back()); ok('... not over the cameras: the stream, where nobody chose them', !back(null) && !back('pics')); }
   { const r = E('(o)=>{ const th=themeFor(o.themes.t1,{}); return th.layers===null&&!("slides" in th); }')(L); ok('A screen of an older version sees the plain theme', r && L.themes.t1.color === '#112233' && !L.slide.layers); }
   T.go('pa', 3); await sleep(80); ok('A slide without words shows nothing of a design', texts().length === 0, texts());
   T.go('pa', 2); await sleep(80); ok('One with a design of its own keeps it', texts().sort().join() === 'five,mine', texts());
