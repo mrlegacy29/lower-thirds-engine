@@ -2,6 +2,20 @@
 const { execFileSync } = require('child_process');
 const fs = require('fs'); const path = require('path'); const os = require('os');
 
+// Every suite gets one work folder for its temp files, deleted when the run ends: left in the
+// computer's own temp folder they came to gigabytes in a few days (Dec 26 2026). A run that was
+// killed can't tidy up, so the next one clears work folders older than six hours.
+const gone = (d) => { try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (e) { /* still held open (Windows): the next run gets it */ } };
+for (const n of fs.readdirSync(os.tmpdir())) {
+  if (!/^lt-(run|hot-[a-z]+)-[A-Za-z0-9]{6}$/.test(n)) continue;
+  const d = path.join(os.tmpdir(), n); let old = false;
+  try { old = Date.now() - fs.statSync(d).mtimeMs > 6 * 36e5; } catch (e) { /* gone already */ }
+  if (old) gone(d);
+}
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'lt-run-'));
+process.on('exit', () => gone(work));
+process.env.TMPDIR = process.env.TEMP = process.env.TMP = work;   // what os.tmpdir() and Electron go by, here and in every suite
+
 // 1) syntax check the single-file app first
 const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
 const m = html.match(/<script\b[^>]*>([\s\S]*)<\/script>/i);

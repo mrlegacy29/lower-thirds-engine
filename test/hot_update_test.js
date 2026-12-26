@@ -27,7 +27,8 @@ const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < m
 const rejects = async (p) => { try { await p; return null; } catch (e) { return e; } };
 const throwsMsg = (f) => { try { f(); return null; } catch (e) { return e.message; } };
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
-const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), p));
+const made = [], tmp = (p) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), p)); made.push(d); return d; };
+process.on('exit', () => made.forEach((d) => { try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch (e) { /* still held open */ } }));   // whole copies of the app, about 70 MB a run
 const ELECTRON = '42.4.0';
 
 // A copy of the checkout's shell + hot files, to change one thing at a time.
