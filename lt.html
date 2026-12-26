@@ -15293,13 +15293,17 @@ if(!isOutput){
     const nm=graphicName(d), cv=(packItemOf(d.box&&d.box.mediaSrc)||{m:{}}).m.ver;
     optAdder(s,"",nm?nm:"(none yet)");
     if(livable(d)) optAdder(s," live","\u25cf Whatever slide is live (a template)");
-    binGroups(s,optAdder,["image","video"]);
+    // Over a thousand choices, and every picture layer has this list: it is filled when it is opened, not each time the panel is drawn
+    s._fill=()=>{ const k=[binPics().length].concat((packs||[]).map(pk=>(binPackMedia[pk.id]||[]).length)).join(); if(s._full===k) return; s._full=k;      // (a pack that came in since: filled again)
+    [...s.children].forEach(x=>{ if(x.hasAttribute("data-path")) x.remove(); }); const more=[...s.children].find(x=>x.tagName==="OPTGROUP")||null, t=el("select");
+    binGroups(t,optAdder,["image","video"]);
     // each pack, and each set inside it (Christmas Eve), as a folder of its own, by group
     (packs||[]).forEach(pk=>{
       const list=binPackMedia[pk.id]; if(!list||!list.length) return;
-      optFolders(s,fvOnly(list,null,cv).map(m=>({path:[packSetName(pk,m),m.group||"Media"],v:"pk:"+pk.id+":"+m.id,t:fvLayer(m)+(m.kind==="video"?"  (video)":""),k:m.kind,say:m.name})));
+      optFolders(t,fvOnly(list,null,cv).map(m=>({path:[packSetName(pk,m),m.group||"Media"],v:"pk:"+pk.id+":"+m.id,t:fvLayer(m)+(m.kind==="video"?"  (video)":""),k:m.kind,say:m.name})));
     });
-    kindTabs(s,nm?(d.box.mediaType==="video"?"video":"image"):"");
+    kindTabs(t,nm?(d.box.mediaType==="video"?"video":"image"):""); s._tabs=t._tabs; [...t.children].forEach(x=>s.insertBefore(x,more)); s.value=""; };
+    s.addEventListener("focus",()=>s._fill()); s.addEventListener("pointerdown",()=>s._fill());
     const og=el("optgroup"); og.label="More";
     if(SERVED) optAdder(og," browse","Browse the Media bin…");
     if(nm) optAdder(og," none","Remove the graphic");

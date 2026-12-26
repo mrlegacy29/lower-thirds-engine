@@ -90,7 +90,8 @@ function boot(port, seed) {
   return { dom, W, D, log };
 }
 const click = (W, n) => n && n.dispatchEvent(new W.MouseEvent('click', { bubbles: true }));
-const choose = (W, s, v) => { s.value = v; s.dispatchEvent(new W.Event('change', { bubbles: true })); };
+// (a list of pictures is filled when it is opened)
+const choose = (W, s, v) => { if (s._fill) s._fill(); s.value = v; s.dispatchEvent(new W.Event('change', { bubbles: true })); };
 const rowByType = (D, ty) => [...D.querySelectorAll('.elrow')].find(r => r.querySelector('.ty') && r.querySelector('.ty').textContent === ty);
 const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); } catch (e) { return null; } };
 const pv = (W) => lsJSON(W, 'pplt.preview.v2');
@@ -264,7 +265,10 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
     click(W, addBtn('Image / Media')); await sleep(50);
     const frameRow = () => [...D.querySelectorAll('.elrow.gfx')].pop();
     ok('a new Image / Media layer shows "Not taken"', /Not taken/i.test(frameRow().querySelector('.lchip').textContent));
-    ok('...and a Graphic list with the Christmas pack\'s frames', [...frameRow().querySelectorAll('.lopts select.lsel optgroup')].some(g => /Christmas \/ Edge frames/.test(g.label)));
+    // the packs are read in the background and the list is drawn again when they are there
+    const packIn = () => { const s = frameRow().querySelector('.lopts select.lsel'); s._fill(); return [...s.querySelectorAll('optgroup')].some(g => /Christmas \/ Edge frames/.test(g.label)); };
+    await until(packIn, 8000);
+    ok('...and a Graphic list with the Christmas pack\'s frames', packIn());
 
     // Graphic: the Santa frame (from the pack; it's on this PC already)
     choose(W, frameRow().querySelector('.lopts select.lsel'), 'pk:christmas:frame-santa');

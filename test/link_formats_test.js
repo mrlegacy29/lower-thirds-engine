@@ -94,7 +94,8 @@ function boot(port, opts) {
   return { W: dom.window, D: dom.window.document };
 }
 const click = (W, n) => n && n.dispatchEvent(new W.MouseEvent('click', { bubbles: true, cancelable: true }));
-const choose = (W, s, v) => { s.value = v; s.dispatchEvent(new W.Event('change', { bubbles: true })); };
+// (a list of pictures is filled when it is opened)
+const choose = (W, s, v) => { if (s._fill) s._fill(); s.value = v; s.dispatchEvent(new W.Event('change', { bubbles: true })); };
 const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); } catch (e) { return null; } };
 const pv = (W) => lsJSON(W, 'pplt.preview.v2');
 async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms || 3000)) { try { if (fn()) return true; } catch (e) {} await sleep(20); } return false; }
@@ -172,6 +173,7 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
     click(W, D.querySelector('.addtog'));
     click(W, addBtn('Image / Media')); await sleep(50);
     const f1Row = () => gfxRows()[gfxRows().length - 1];
+    await until(() => { const l = f1Row().querySelector('.lopts select.lsel'); l._fill(); return [...l.options].some(o => o.value === 'pk:christmas:frame-santa'); }, 8000);
     choose(W, f1Row().querySelector('.lopts select.lsel'), 'pk:christmas:frame-santa');
     await until(() => frames().some(e => e.box.mediaSrc === '/bin/' + SHA1 + '.png'), 3000);
     const f1 = frames().find(e => e.box.mediaSrc === '/bin/' + SHA1 + '.png');
