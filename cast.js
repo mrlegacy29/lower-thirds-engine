@@ -36,14 +36,17 @@ function work() {
   const t0 = hr(); let made = 0, peak = 0;
   // the sound that came in: a ring of four seconds, read a little faster or slower than it is written,
   // as no two clocks run the same: over a whole service that is more than a blink
-  const N = RATE * 4, ring = new Float32Array(N * 2); let wr = 0, rd = 0, primed = false, extra = d.delay || 0;
+  const N = RATE * 4, ring = new Float32Array(N * 2); let wr = 0, rd = 0, at = 0, primed = false, extra = d.delay || 0;
   const target = Math.round(d.lag * RATE);
-  function hear(b) { const s = new Int16Array(b), n = s.length >> 1; for (let i = 0; i < n; i++) { const k = ((wr + i) % N) * 2; ring[k] = s[i * 2]; ring[k + 1] = s[i * 2 + 1]; } wr += n; if (wr - rd > N - RATE / 2) rd = wr - target; }
+  function hear(b, when) { at = when || hr(); const s = new Int16Array(b), n = s.length >> 1; for (let i = 0; i < n; i++) { const k = ((wr + i) % N) * 2; ring[k] = s[i * 2]; ring[k + 1] = s[i * 2 + 1]; } wr += n; if (wr - rd > N - RATE / 2) { rd = wr - target; primed = false; } }
   const curve = (a, b, c, d, f) => Math.max(-32768, Math.min(32767, b + .5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))));
-  function sound(n) {
-    const out = Buffer.alloc(n * 4); let have = wr - rd;
-    if (!primed) { if (have < target) return out; rd = wr - target; primed = true; have = target; }
-    const step = 1 + Math.max(-.004, Math.min(.004, (have - target) / target * .004));
+  /* n samples, the last of them as it was d.lag before NOW. How much has to lie ready for that is told by the clock: this thread and the
+     app's each stand still now and then on a busy computer, and "as much as the lag" was too little by as long as this one had: a stop just
+     as the sound began left all of it early, by up to a fifth of a second. */
+  function sound(n, now) {
+    const out = Buffer.alloc(n * 4), want = target + n - Math.round((now - at) * RATE); let have = wr - rd;
+    if (!primed) { if (have < want || want <= n) return out; rd = wr - want; primed = true; have = want; }
+    const step = 1 + Math.max(-.004, Math.min(.004, (have - want) / target * .004));
     for (let i = 0; i < n; i++) {
       if (rd + 2 >= wr) { primed = false; break; }
       // between two samples: a curve through four of them, as a straight line would dull the high notes
@@ -58,10 +61,10 @@ function work() {
     const N = require(d.ndi.node); if (!N.load(d.ndi.lib)) throw new Error("NDI didn\u2019t start"); const out = N.open(d.ndi.name), S16 = (b) => new Int16Array(b.buffer, b.byteOffset, b.length >> 1); let n = 0, sent = 0, seen = 0, air = 0, asked = -1, skip = 0;
     const go = setInterval(() => {
       const now = hr(), want = Math.floor((now - t0) * d.fps); if (now - asked > .25) { asked = now; const s = N.state(out); seen = s[0]; air = s[1]; } if (want <= n) return; n = want;
-      const k = Math.floor((now - t0) * RATE) - made; if (k > 0) { const b = sound(Math.min(k, RATE)); made += k; if (d.ndi.sound && seen) N.audio(out, S16(b), RATE); }
+      const k = Math.floor((now - t0) * RATE) - made; if (k > 0) { const b = sound(Math.min(k, RATE), now); made += k; if (d.ndi.sound && seen) N.audio(out, S16(b), RATE); }
       const f = Atomics.load(meta, 0); if (f < 0 || (!seen && now - skip < .5)) return; skip = now; N.video(out, shared.subarray(f * size, (f + 1) * size), d.w, d.h, d.fps, d.ndi.clear); sent++;
     }, 4), told = setInterval(() => parentPort.postMessage({ st: { sent, seen, air } }), 500);
-    parentPort.on("message", (m) => { if (m.pcm) hear(m.pcm); else if (m.quit) { clearInterval(go); clearInterval(told); N.close(out); parentPort.postMessage({ shut: 1 }); process.exit(0); } }); parentPort.postMessage({ ready: 1 });
+    parentPort.on("message", (m) => { if (m.pcm) hear(m.pcm, m.at); else if (m.quit) { clearInterval(go); clearInterval(told); N.close(out); parentPort.postMessage({ shut: 1 }); process.exit(0); } }); parentPort.postMessage({ ready: 1 });
   }
   /* A Mac's pipe between two programs holds 8 KB: a picture of 8 MB goes over in a thousand small pieces, each one waiting for
      both programs to have their turn, and on a busy computer most of a recording was lost to that waiting while the encoder had
@@ -72,7 +75,7 @@ function work() {
     v.maxConnections = 1; v.on("error", () => { try { v.close(); } catch (e) {} once(null); }); v.listen(0, "127.0.0.1", () => once(v));      // (no such connection to be had: the pipe)
   }
   function go(m, v) {
-    const live = m.live, nv = !!(m.thin && part.nv12), told = nv ? m.thin : m.args, args = v ? told.map((a) => a === "pipe:0" ? "tcp://127.0.0.1:" + v.address().port + "?recv_buffer_size=4194304" : a) : told, kid = spawn(d.ffmpeg, args, { windowsHide: true, stdio: ["pipe", live ? "pipe" : "ignore", "pipe", "pipe"] }), j = { pic: v ? null : kid.stdin, nv, most: nv ? size * 3 / 4 : size * 2, id: m.id, kid, t0: hr(), n: 0, a: 0, owe: 0, cut: Math.round((d.lag - extra) * RATE), lost: 0, late: 0, stop: false, over: false, err: "" };
+    const live = m.live, nv = !!(m.thin && part.nv12), told = nv ? m.thin : m.args, args = v ? told.map((a) => a === "pipe:0" ? "tcp://127.0.0.1:" + v.address().port + "?recv_buffer_size=4194304" : a) : told, kid = spawn(d.ffmpeg, args, { windowsHide: true, stdio: ["pipe", live ? "pipe" : "ignore", "pipe", "pipe"] }), j = { pic: v ? null : kid.stdin, nv, most: nv ? size * 3 / 4 : size * 2, id: m.id, kid, t0: hr(), n: 0, a: 0, owe: 0, cut: Math.round((d.lag - extra) * RATE) + Math.max(0, Math.floor((hr() - t0) * RATE) - made), lost: 0, late: 0, stop: false, over: false, err: "" };
     if (kid.pid && part.first) try { part.first(kid.pid); } catch (e) {}      // ffmpeg too
     jobs.set(m.id, j); kid.stdin.on("error", () => {}); kid.stdio[3].on("error", () => {}); kid.stderr.on("data", (x) => { j.err = (j.err + x).slice(-3000); });
     if (live) kid.stdout.on("data", (x) => { const b = new Uint8Array(x); parentPort.postMessage({ data: m.id, b }, [b.buffer]); });
@@ -88,7 +91,8 @@ function work() {
      the app fills only a place nobody is sending. Two pictures at a time: catching up all at once stopped everything else.
      More than a few behind: this computer is swamped. The pictures in between are left out then, and the next one says its own time,
      so nothing is missing: the film is as long as it was, with all of its sound, and a little less smooth just there. (Until it had
-     begun, an encoder takes a second or two to start: that isn't counted.)
+     begun, an encoder takes a second or two to start: that isn't counted.) Never among the first five: the encoder looks at a few pictures
+     ahead, and with a hole there it moves the start of the film, which then has a gap at the front of its sound.
      On a Mac the app's own part turns each picture into a video's colours first (native/ndi.c, nv12), once for the file and the
      stream together: meta[1] counts the pictures, so one that is there already is used again. */
   const lay = [], sent = (k) => () => Atomics.sub(meta, 2 + k, 1); let blank = null;
@@ -105,11 +109,11 @@ function work() {
     const t = newest || (newest = { b: Buffer.alloc(size * 3 / 8, 128).fill(16, 0, size / 4), used: 0, c: -1 }); t.used++; return [t.b, () => { t.used--; }];
   }
   function put(j, n) { for (let i = 0; i < 2 && j.pic && j.n < n && j.pic.writableLength < j.most; i++) {
-    const k = n - j.n - 1; if (j.n && k > Math.max(4, d.fps / 6)) { if (j.up || j.n > d.fps * 10) j.lost += k; j.n += k; } else if (k < 2 && j.n > d.fps) j.up = true;
+    const k = n - j.n - 1; if (j.n > 4 && k > Math.max(4, d.fps / 6)) { if (j.up || j.n > d.fps * 10) j.lost += k; j.n += k; } else if (k < 2 && j.n > d.fps) j.up = true;
     const [b, done] = j.nv ? small() : pic(), q = Buffer.alloc(12); q.writeUInt32LE(b.length); q.writeUInt32LE(j.n, 4); j.pic.write(q); j.pic.write(b, done); j.n++;
   } }
   function tick() {
-    const now = hr(), n = Math.floor((now - t0) * RATE) - made; let snd = null; if (n > 0) { snd = sound(n); made += n; }
+    const now = hr(), n = Math.floor((now - t0) * RATE) - made; let snd = null; if (n > 0) { snd = sound(n, now); made += n; }
     for (const j of jobs.values()) { if (j.over) continue;
       const want = j.stop || Math.floor((now - j.t0) * d.fps), late = want - j.n;
       put(j, want); if (!j.stop) j.late = Math.max(j.late, want - j.n);   // how far behind the pictures are, at worst since it was last told
@@ -122,7 +126,7 @@ function work() {
   }
   const timer = setInterval(tick, 8), tell = setInterval(() => { parentPort.postMessage({ st: [...jobs.values()].map((j) => { const late = j.late; j.late = 0; return { id: j.id, n: j.n, lost: j.lost, late }; }), peak: Math.min(1, peak / 32767), heard: wr > 0 && primed }); peak = 0; }, 500);
   parentPort.on("message", (m) => {
-    if (m.pcm) hear(m.pcm); else if (m.start) start(m.start); else if (m.delay != null) extra = m.delay;
+    if (m.pcm) hear(m.pcm, m.at); else if (m.start) start(m.start); else if (m.delay != null) extra = m.delay;
     else if (m.stop) { const j = jobs.get(m.stop); if (!j && coming.has(m.stop)) early.add(m.stop); if (j && !j.stop) { j.stop = Math.max(1, Math.floor((hr() - j.t0) * d.fps)); setTimeout(() => { if (jobs.get(j.id) === j) j.kid.kill("SIGKILL"); }, m.by || 30000); } }
     else if (m.kill) { for (const j of jobs.values()) j.kid.kill(); }
     else if (m.quit) { clearInterval(timer); clearInterval(tell); for (const j of jobs.values()) j.kid.kill(); process.exit(0); }
@@ -316,7 +320,7 @@ function createCast(o) {
     } catch (e) { if (/^pic/.test(q.do)) { if (q.do === "pics") picsEnd(); return { ok: false, error: String(e && e.message || e) }; } shut(); tell(); return Object.assign(info(), { ok: false, error: String(e && e.message || e) }); }
   }
   // sound from the console: 48 kHz, two channels, 16 bits
-  function pcm(b) { if (!src || !b || !b.byteLength || b.byteLength % 4 || b.byteLength > 768000) return; const c = b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b; src.worker.postMessage({ pcm: c }, [c]); }
+  function pcm(b) { if (!src || !b || !b.byteLength || b.byteLength % 4 || b.byteLength > 768000) return; const c = b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b; src.worker.postMessage({ pcm: c, at: Number(process.hrtime.bigint()) / 1e9 }, [c]); }
   // the app is closing: the file is ended properly first
   async function close(ms) { if (closing) return; closing = true; picsEnd(); const s = src; const all = Promise.all([stopRec(), stopLive()]); await Promise.race([all, new Promise((r) => { const t = setTimeout(r, ms || 8000); if (t.unref) t.unref(); })]); drop(); if (src === s && s) { src = null; try { s.view.close(); } catch (e) {} s.worker.postMessage({ quit: 1 }); } clearInterval(timer); }
   return { control, info, pcm, close, busy: () => rec.on || live.on || !!rec.ending || !!live.ending };

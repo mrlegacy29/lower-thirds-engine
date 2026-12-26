@@ -87,7 +87,7 @@ function createNdi(o) {
   }
   function begin() { if (begun) return; begun = true; const l = Object.keys(S.outs).filter((k) => S.outs[k].on && !S.outs[k].gone); if (l.length && can()) l.reduce((p, k) => p.then(() => start(k)), Promise.resolve()); }
   // sound from the console: a copy for each that sends it
-  function pcm(b) { if (!b || !b.byteLength || b.byteLength % 4 || b.byteLength > 768000) return; for (const r of run.values()) if (r.up && r.s.sound && r.worker) { const c = b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b.slice(0); r.worker.postMessage({ pcm: c }, [c]); } }
+  function pcm(b) { if (!b || !b.byteLength || b.byteLength % 4 || b.byteLength > 768000) return; for (const r of run.values()) if (r.up && r.s.sound && r.worker) { const c = b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b.slice(0); r.worker.postMessage({ pcm: c, at: Number(process.hrtime.bigint()) / 1e9 }, [c]); } }
   function close() { if (closing) return; closing = true; for (const k of [...run.keys()]) stop(k); }
   // for the inputs: NDI's software, once it is there, and what this app sends itself (a screen shown inside itself would be a hall of mirrors)
   const use = () => (look() ? { node: o.node, part, lib } : null), ours = () => { const h = os.hostname().replace(/\.local$/i, "").toUpperCase(); return new Set([...run.values()].map((r) => (h + " (" + r.name + ")").toLowerCase())); };
