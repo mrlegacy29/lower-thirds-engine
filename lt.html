@@ -4398,8 +4398,9 @@ function cloudAgo(t,now){
    <sha256>.<ext>. What the console keeps - and what Cloud sync carries between PCs - is the
    LIST: folders, and one item per entry the operator sees (name, folder, favourite, a small
    thumbnail, size). Two items may point at the same file (the same logo in two folders).
-     {folders:[{id,name,parent?}], items:[{id,file,name,kind,bytes,w,h,dur,alpha,folder,fav,added,thumb}]}
+     {folders:[{id,name,parent?}], items:[{id,file,name,kind,bytes,w,h,dur,alpha,folder,fav,added,thumb,once?}]}
    A folder may sit inside another (parent: that folder's id); a top-level folder has no parent.
+   once: a film made to play one time, a countdown of a ready-made pack (filmOnce).
    thumb is the file name of a small WebP (640x360) made at import, kept and synced like the rest. */
 const BIN_FILE=/^[0-9a-f]{64}\.(png|jpg|jpeg|gif|webp|avif|svg|mp4|m4v|webm|mov)$/;
 const BIN_PART=32*1024*1024;           // mediabin.js PART: bigger files travel to the cloud in parts
@@ -4431,7 +4432,7 @@ function binClean(d){
       dur:Math.round(binNum(it.dur,1e6)*10)/10,alpha:!!it.alpha,folder:(typeof it.folder==="string"&&sf.has(it.folder))?it.folder:"",
       fav:!!it.fav,added:Math.round(binNum(it.added)),
       // the thumbnail is itself a small bin file (so the list stays tiny in localStorage)
-      thumb:(typeof it.thumb==="string"&&BIN_FILE.test(it.thumb))?it.thumb:""});
+      thumb:(typeof it.thumb==="string"&&BIN_FILE.test(it.thumb))?it.thumb:"",...(vid&&it.once===true?{once:true}:{})});
   });
   return out;
 }
@@ -14210,7 +14211,7 @@ if(!isOutput){
       d.name=String((meta&&meta.name)||(kind==="bg"?"Motion background":"Motion overlay")).slice(0,60);
       d.layout={x:0,y:0,w:1920,h:1080}; d.box.radius=0;
       d.box.mediaSrc=src||""; d.box.mediaType=(meta&&meta.kind==="image")?"image":"video"; d.box.mediaLocal=""; d.box.mediaFit="cover";
-      d.clearImmune=true; d.playback={end:"loop",fade:800};
+      d.clearImmune=true; d.playback={end:"loop",fade:800}; filmEnd(d,src,meta);
       if(kind==="bg"){ d.layer=Math.min(0,...preview.elements.map(e=>Number(e&&e.layer)||0)); preview.elements.unshift(d); }
       else { d.layer=Math.max(0,...preview.elements.map(e=>Number(e&&e.layer)||0)); edTop(d); preview.elements.push(d); }
       selectedId=d.id; addOpen=false; applyPreview(); renderPanels();
@@ -14982,6 +14983,11 @@ if(!isOutput){
       if(m.sha256===mm[1]&&m.ext===mm[2]) return {pk,m};
     return null;
   }
+  // A film made to play one time (a countdown, a finale): it stops on its last picture. Round and round it
+  // would count down again after midnight.
+  function filmOnce(src,x){ if(x&&x.once) return true; const p=packItemOf(src); return !!p&&p.m.once; }
+  function filmEnd(d,src,meta,was){ if(!d) return; const end=pbEnd(d); if(meta&&meta.kind==="video"&&filmOnce(src,meta)){ if(end==="loop") d.playback=Object.assign({fade:800},d.playback||{},{end:"hold"}); }
+    else if(end==="hold"&&was&&filmOnce(was)) d.playback=Object.assign({},d.playback,{end:"loop"}); }      // a loop in the place of one: it goes round again
   // frame-santa / frame-santa-refined / plate-santa(-video) -> the framed look cut for that
   // frame, from the pack's scene manifest (the same map the Ready-made packs panel uses)
   function pairedLook(pk,m){
@@ -17595,7 +17601,7 @@ if(!isOutput){
       // The Media bin: full quality, any size, kept on this PC (and synced), and the look only
       // carries its /bin/ address - so this is the way for big pictures and every video.
       SERVED?el("div",{class:"row"},[el("button",{class:"btn sm",style:"flex:1",text:isBin?"Choose another from the Media bin\u2026":"Choose from the Media bin\u2026",
-        onclick:()=>openMediaBin({pick:(src,meta)=>{ b.mediaSrc=src; b.mediaType=meta&&meta.kind==="video"?"video":"image"; b.mediaLocal=""; onCh(); renderPanels(); }})})]):null,
+        onclick:()=>openMediaBin({pick:(src,meta)=>{ filmEnd(d,src,meta,b.mediaSrc); b.mediaSrc=src; b.mediaType=meta&&meta.kind==="video"?"video":"image"; b.mediaLocal=""; onCh(); renderPanels(); }})})]):null,
       isBin?el("p",{class:"hint",text:"From the Media bin"+(binItem?": \u201c"+binItem.name+"\u201d":"")+
         ". Kept full quality on this computer, and on your other computers through Cloud sync - the look itself stays tiny."}):null,
       fileInput,
@@ -18029,7 +18035,7 @@ if(!isOutput){
       const b=d.box||(d.box={}), has=!!b.mediaSrc, item=/^\/bin\//.test(b.mediaSrc||"")?binIdx.items.find(it=>"/bin/"+it.file===b.mediaSrc):null;
       return group("Image / Media",[
         SERVED?el("button",{type:"button",class:"btn sm",style:"width:100%",id:"mediaPick",text:has?"Choose another picture or video\u2026":"Choose a picture or video\u2026",title:"From the Media bin. Import in its window adds one from this computer.",
-          onclick:()=>openMediaBin({pick:(src,meta)=>{ b.mediaSrc=src; b.mediaType=meta&&meta.kind==="video"?"video":"image"; b.mediaLocal=""; onCh(); renderPanels(); }})}):null,
+          onclick:()=>openMediaBin({pick:(src,meta)=>{ filmEnd(d,src,meta,b.mediaSrc); b.mediaSrc=src; b.mediaType=meta&&meta.kind==="video"?"video":"image"; b.mediaLocal=""; onCh(); renderPanels(); }})}):null,
         item?el("p",{class:"hint",text:"Now: \u201c"+item.name+"\u201d."}):null,
         el("p",{class:"hint",text:"How it fits, zoom and its focal point are in Style, under \u201cBackground image / video\u201d. A web address or a linked file goes there too."}),
         el("p",{class:"hint",text:"Add Motion \u2192 Float for a slow Ken-Burns drift, Spin for a rotating logo, or Pulse to draw the eye."})
@@ -20134,7 +20140,7 @@ if(!isOutput){
         binPackMedia[pk.id]=(j&&Array.isArray(j.items)?j.items:[]).filter(ok).map(m=>({id:m.id,item:String(m.item||m.id),
           name:String(m.name||m.id).slice(0,120),group:String(m.group||"").slice(0,40),set:String(m.set||"").slice(0,40),kind:m.kind==="video"?"video":"image",
           ext:m.ext,sha256:m.sha256,file:String(m.file||(m.id+"."+m.ext)),bytes:Number(m.bytes)||0,w:Number(m.w)||0,h:Number(m.h)||0,
-          dur:Number(m.dur)||0,alpha:!!m.alpha,loop:!!m.loop,
+          dur:Number(m.dur)||0,alpha:!!m.alpha,loop:!!m.loop,once:m.kind==="video"&&m.loop===false,
           thumb:(t=>/^[a-z0-9][a-z0-9._-]{0,80}\.jpg$/.test(t)?t:"")(String(m.thumb||"").replace(/^thumbs\//,""))}));   // media.json says "thumbs/<id>.jpg"
         return binPackMedia[pk.id];
       });
@@ -20326,7 +20332,7 @@ if(!isOutput){
       else if(w&&h){ const sc=Math.min(1,620/w,560/h), lw=Math.round(w*sc), lh=Math.round(h*sc);
         d.layout={x:Math.round((1920-lw)/2),y:Math.round((1080-lh)/2),w:lw,h:lh}; }
     }
-    d.name=String(meta.name||"Media").slice(0,60);
+    d.name=String(meta.name||"Media").slice(0,60); filmEnd(d,src,meta,d.box.mediaSrc);
     d.box.mediaSrc=src; d.box.mediaType=meta.kind==="video"?"video":"image"; d.box.mediaLocal="";
     if(!d.box.mediaFit||d.box.mediaFit==="cover") d.box.mediaFit="contain";
     selectedId=d.id; applyPreview(); renderPanels();
@@ -20335,7 +20341,7 @@ if(!isOutput){
   async function binUsePack(pk,m,pick){
     try{
       const file=await binEnsurePack(pk,m);
-      const meta={name:m.name,kind:m.kind,w:m.w,h:m.h};
+      const meta={name:m.name,kind:m.kind,w:m.w,h:m.h,once:m.once};
       if(pick){ pick("/bin/"+file,meta); return true; }
       binUse("/bin/"+file,meta); return true;
     }catch(e){ tell("Couldn't use "+m.name+".\n\n"+String((e&&e.message)||e)); return false; }
@@ -20358,7 +20364,7 @@ if(!isOutput){
         let thumb="";
         try{ const r=await fetch(relayBase()+"/overlays/"+pk.id+"/thumbs/"+m.thumb); if(r.ok){ const b=await r.blob();
           thumb=(await binApi("/bin/upload?ext=jpg",{method:"POST",body:b})).name; } }catch(e){}
-        binIdx.items.push({id:uid(),file,name:m.name,kind:m.kind,bytes:m.bytes,w:m.w,h:m.h,dur:m.dur,alpha:m.alpha,folder:dest.id,fav:false,added:Date.now(),thumb});
+        binIdx.items.push({id:uid(),file,name:m.name,kind:m.kind,bytes:m.bytes,w:m.w,h:m.h,dur:m.dur,alpha:m.alpha,folder:dest.id,fav:false,added:Date.now(),thumb,...(m.once?{once:true}:{})});
         n++;
       }catch(e){ tell("Stopped at "+m.name+".\n\n"+String((e&&e.message)||e)); break; }
     }
@@ -23186,13 +23192,13 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   const shBinFolder=()=>{ const m=/^folder:(.+)$/.exec(shUI.binView||""); return m&&binFolderById(m[1])?m[1]:""; };
   // its media, on this computer; a pack's is downloaded the first time
   function shBinGet(x,fg){ if(x.m) return Object.assign({},x.m);
-    const mk=(file,o)=>normMedia({src:"/bin/"+file,type:o.kind==="video"?"video":"image",name:o.name,fg:!!fg,loop:!fg});
+    const mk=(file,o)=>normMedia({src:"/bin/"+file,type:o.kind==="video"?"video":"image",name:o.name,fg:!!fg,loop:!fg&&!(o.kind==="video"&&filmOnce("/bin/"+file,o))});
     if(x.pm) return binEnsurePack(x.pk,x.pm).then(f=>mk(f,x.pm)).catch(err=>{ shToast("Couldn't get \u201c"+x.pm.name+"\u201d: "+String((err&&err.message)||err),{warn:true}); return null; });
     if(!binLocal||!binLocal.has(x.it.file)){ shToast("\u201c"+x.it.name+"\u201d isn't on this computer yet. It is still coming from the cloud; try again in a moment.",{warn:true}); binSyncSoon(); return Promise.resolve(null); }
     return mk(x.it.file,x.it); }
   // straight away when it is here already: no wait between the click and the screen
   // (a pack's comes down first: if anything else has gone up or down meanwhile, it waits for another click)
-  const shBinRef=(x)=>x.m?x.m:x.it?normMedia({src:"/bin/"+x.it.file,type:x.it.kind==="video"?"video":"image",name:x.it.name}):null;
+  const shBinRef=(x)=>x.m?x.m:x.it?shMetas([{src:"/bin/"+x.it.file,meta:x.it}])[0]:null;
   let shBinTok=0;
   function shBinUse(x,fg,run,coming){
     const air=!run||run===shSendBg, go=run||shUseBg, n=++shBinTok, at=()=>JSON.stringify([shBinTok,shSeqN,shMux.ppSig(),!!shLive.pend]), was=at(), m=coming||shBinGet(x,fg);
@@ -23309,8 +23315,8 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   function shBinMark(){ const g=$("shBinGrid"); if(!g) return; const src=(m)=>String(m&&m.src||"").replace(/^https?:\/\/[^/]+/,""), up=src(shLive.bg), pd=src(shLive.pend&&shLive.pend.bg);
     const A=shAnnUp(), on=[shLive.bg,A&&A.bg].filter(m=>m&&m.ml&&shMl(m.ml)); document.querySelectorAll("#shBinSide [data-view^='ml:']").forEach(b=>b.classList.toggle("airing",on.some(m=>"ml:"+m.ml===b.dataset.view)));
     g.querySelectorAll(".sh-m").forEach(b=>{ const s=b.dataset.src; if(b.dataset.mi){ const p=shLive.pend&&shLive.pend.bg, u=on.some(m=>m.ml===b.dataset.ml&&m.mi===b.dataset.mi); b.classList.toggle("live",u); b.classList.toggle("pend",!u&&!!p&&p.ml===b.dataset.ml&&p.mi===b.dataset.mi); return; } b.classList.toggle("live",s===up); b.classList.toggle("pend",s!==up&&s===pd); }); }
-  const shMetas=(l)=>l.map(x=>normMedia({src:x.src,type:x.meta.kind==="video"?"video":"image",name:x.meta.name})).filter(Boolean);
-  function shPickBg(){ openMediaBin({pick:(src,meta)=>{ const m=normMedia({src,type:meta&&meta.kind==="video"?"video":"image",name:meta&&meta.name}); if(m) shUseBg(m); }}); }
+  const shMetas=(l)=>l.map(x=>normMedia({src:x.src,type:x.meta.kind==="video"?"video":"image",name:x.meta.name,...(x.meta.kind==="video"&&filmOnce(x.src,x.meta)?{loop:false}:{})})).filter(Boolean);
+  function shPickBg(){ openMediaBin({pick:(src,meta)=>{ const m=shMetas([{src,meta:meta||{}}])[0]; if(m) shUseBg(m); }}); }
   /* Several of the drawer's at once: Cmd or Ctrl-click, Shift-click, or Cmd/Ctrl+A when the drawer was the last thing touched.
      A plain click still puts one up. Enter does the first button. */
   const shBinPk={s:new Set(),last:"",at:false}; document.addEventListener("pointerdown",(e)=>{ const t=e.target; shBinPk.at=!!(t&&t.closest&&t.closest("#shBin,.sh-bin")); },true);
@@ -24731,7 +24737,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     box.append(el("h4",{class:"sh-h",text:"Edit prop"}),fld("Name"),nm);
     if(p.layers) box.append(el("p",{class:"hint",text:"This prop is made of "+shN(p.layers.length,"layer")+", designed in Builder."}));
     else {
-      if(p.media) box.append(fld("Picture"),el("div",{class:"sh-media"},[el("span",{class:"mn",text:p.media.name||"From the Media bin"}),el("button",{type:"button",class:"btn tiny",text:"Change\u2026",title:"Another picture or video from the Media bin",onclick:()=>openMediaBin({pick:(src,meta)=>{ set(()=>{ p.media=normMedia({src,type:meta&&meta.kind==="video"?"video":"image",name:meta&&meta.name}); }); shRenderRight(); }})})]));
+      if(p.media) box.append(fld("Picture"),el("div",{class:"sh-media"},[el("span",{class:"mn",text:p.media.name||"From the Media bin"}),el("button",{type:"button",class:"btn tiny",text:"Change\u2026",title:"Another picture or video from the Media bin",onclick:()=>openMediaBin({pick:(src,meta)=>{ set(()=>{ p.media=shMetas([{src,meta:meta||{}}])[0]; }); shRenderRight(); }})})]));
       else { const ta=el("textarea",{class:"notes",id:"shPropText",title:"What it says","aria-label":"Prop words"}); ta.value=p.text; ta.oninput=()=>set(()=>{ p.text=ta.value; },"pt:"+p.id); box.append(fld("Words"),ta); }
       const pos=el("div",{class:"sh-pos",role:"group","aria-label":"Where it sits"},SH_POS.slice(0,9).map(([v,t])=>el("button",{type:"button","aria-pressed":String(p.pos===v),class:p.pos===v?"on":"",title:t,"aria-label":t,onclick:()=>{ set(()=>{ p.pos=v; }); shRenderRight(); }})));
       const full=el("button",{type:"button",class:"btn tiny"+(p.pos==="full"?" primary":""),text:"Full screen",title:"Fill the whole screen","aria-pressed":String(p.pos==="full"),onclick:()=>{ set(()=>{ p.pos=p.pos==="full"?"br":"full"; }); shRenderRight(); }});
@@ -25472,7 +25478,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   // cur: {get, name}: the media itself, which can have settings of its own there
   const shBgOwn=(get,put,name)=>({get:()=>{ const m=get(); return m&&m.mx&&!m.mx.lib?m.mx:null; },set:(v)=>{ const m=get(); if(!m) return; const c=Object.assign({},m); if(v) c.mx=v; else delete c.mx; put(normMedia(c)); },name});
   function shBgMenu(set,has,cur,plain,more){
-    const items=[{label:"From the Media bin\u2026",disabled:!SERVED,title:SERVED?"Pick a picture or video":"The Media bin needs the app",run:()=>openMediaBin({pick:(src,meta)=>set(normMedia({src,type:meta&&meta.kind==="video"?"video":"image",name:meta&&meta.name}))})}];
+    const items=[{label:"From the Media bin\u2026",disabled:!SERVED,title:SERVED?"Pick a picture or video":"The Media bin needs the app",run:()=>openMediaBin({pick:(src,meta)=>set(shMetas([{src,meta:meta||{}}])[0])})}];
     items.push({label:"Live input",sub:shInMenu(set)});
     if(!plain) items.push({label:"Media playlist",title:"Pictures and videos that follow each other by themselves",sub:shDoc.mls.length?shDoc.mls.map(l=>({label:l.name,disabled:!l.items.length,title:l.items.length?shN(l.items.length,"item"):"It is empty",run:()=>set(shMlRef(l))})):[{label:"None yet: make one under Media",disabled:true}]});
     if(cur&&cur.m) items.push({label:"Its settings\u2026",title:"Size, crop, effects; a video\u2019s start and end, sound and markers",run:()=>shMedDlg(cur.m,cur.own)});
@@ -25946,7 +25952,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     else if(kind==="link"){ const time=/left|gone|length|auto|time|timer|number|count/.test(t.t)&&!/marker\}/.test(t.t), long=/words|notes|copyright|message|file|feed/.test(t.t); const w=time?600:1300, h=time?200:long?220:140; put(words(String(t.name||"Linked").slice(0,60),t.t,{x:Math.round((1920-w)/2),y:1080-h-50,w,h},{size:time?130:long?52:64})); }
     else if(kind==="shape"){ const k=t||"rect", z={ellipse:[420,420],rhombus:[420,420],polygon:[440,400],star:[460,440],triangle:[460,400],rtriangle:[460,400],arrow:[640,260],arrow2:[700,240],line:[800,40],pill:[640,200]}[k]||[700,260], d=words(k==="rect"?"Shape":(SHAPE_KINDS.find(x=>x[0]===k)||["","Shape"])[1].replace("Circle or oval","Circle").replace("Drawn by hand","Drawing"),"",own&&own.L||mid(z[0],z[1])); d.box=edShape(k,own); try{ localStorage.setItem(LS_ITAB,"style"); }catch(x){} put(d); }
     else if(kind==="qr"){ const d=createElement("qr"); d.layout=mid(360,360); put(d); }
-    else if(kind==="media"){ if(!SERVED){ shToast("The Media bin needs the app."); return; } openMediaBin({many:(ms)=>ms.forEach(({src,meta},i)=>{ if(!shEdOn()) return; const d=createElement("media"); d.name=String((meta&&meta.name)||"Picture").slice(0,60); d.layout=mid(960,540); d.layout.x+=i%12*36; d.layout.y+=i%12*36; d.box.radius=0; d.box.mediaSrc=src; d.box.mediaType=meta&&meta.kind==="video"?"video":"image"; d.box.mediaLocal=""; d.box.mediaFit="contain"; d.playback={end:"loop",fade:800}; put(d); })}); } }
+    else if(kind==="media"){ if(!SERVED){ shToast("The Media bin needs the app."); return; } openMediaBin({many:(ms)=>ms.forEach(({src,meta},i)=>{ if(!shEdOn()) return; const d=createElement("media"); d.name=String((meta&&meta.name)||"Picture").slice(0,60); d.layout=mid(960,540); d.layout.x+=i%12*36; d.layout.y+=i%12*36; d.box.radius=0; d.box.mediaSrc=src; d.box.mediaType=meta&&meta.kind==="video"?"video":"image"; d.box.mediaLocal=""; d.box.mediaFit="contain"; d.playback={end:"loop",fade:800}; filmEnd(d,src,meta); put(d); })}); } }
   // one design for many: the layers go over, each slide keeps its own words
   function shEdUseMenu(){ const f=shEdFind(), all=[].concat(...f.p.groups.map(g=>g.slides)), some=(l)=>l.filter(s=>s!==f.s), plain=!(f.s.layers&&f.s.layers.length)&&JSON.stringify(preview.elements||[])===shLayerEdit.from;
     if(plain) return [{label:"This slide has no design of its own yet",disabled:true,title:"Change something on it first"}];

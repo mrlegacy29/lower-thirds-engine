@@ -2452,6 +2452,10 @@ ready-made frame: New Year's 2027** for templates. The files download the first 
 open the ones you need once while the computer is online, before the service, or press **Add all to
 my bin**.
 
+A film of a ready-made pack that plays once (a countdown, the sparkler) stops on its last picture; before 1.95.0 it
+started over. **At the end**, under **Playback** in its layer, changes that. A layer you put up before the update keeps
+what it had.
+
 ### New Year's Eve graphics pack
 
 Everything for a watch-night service, in three colourways that share one layout:
