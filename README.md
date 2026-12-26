@@ -1519,8 +1519,9 @@ service, the slides in the lobby at half past eight, everything off at noon.
 - The calendar is the same on all your computers, but only the ones where **This computer goes by the calendar** is on do
   what it says. Turn it on at the one that runs the screens. The app has to be open there.
 - If the app was closed or the computer asleep, nothing is done late. A note says what was missed, with **Do it now**.
-- **To the second**, under the time, is for a time like 11:59:50 PM. A countdown to midnight: save a look with it
-  (for example the last ten seconds from the New Year's 2027 pack), then **Add → Look** on the calendar.
+- **To the second**, under the time, is for a time like 11:59:50 PM. A countdown to midnight: in Builder, add the
+  last ten seconds (New Year's 2027 pack) to the frame you have up, save both as one look, and put that on the calendar
+  with **Add → Look**. The frame goes on without a break, and the countdown comes over it on the second.
 - Right-click a macro or a playlist and choose **Put it on the calendar**. Pick the day and the time there, then press
   **Put it on the calendar**. Until then nothing is on it.
 - A macro can also **run when the app opens**, on this computer (the switch is under its steps).
