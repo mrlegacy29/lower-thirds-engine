@@ -1,9 +1,9 @@
 // Draws the pictures of the calm frames (tools/calm/art.js):
-//   frame-<id>.png, frame-<id>--name.png, frame-<id>--outline|solid|silver|gold.png   3840 x 2160, see-through
+//   frame-<id>.png, frame-<id>--name.png, frame-<id>--[m-]outline|solid|silver|gold.png   3840 x 2160, see-through
 //   plate-, song-, picture-<id>.png   camera-<shape>-<id>.png   name-<id>.png   coin-mark-*.png, coin-solid-*.png
 //   calm-1.json   where the name and the medallion are on each frame, and where the camera's picture lies in each camera frame
 //
-//   node_modules/.bin/electron tools/calm/render.js --out=media-out/calm [--coins=media-out/church] [--only=mat,arc-navy] [--kind=frame,plate,song,picture,name,camera,coin] [--part=1/3]
+//   node_modules/.bin/electron tools/calm/render.js --out=media-out/calm [--coins=media-out/church] [--only=mat,arc-navy] [--kind=frame,plate,song,picture,name,camera,coin] [--ver=m-outline,name] [--part=1/3]
 //   node_modules/.bin/electron tools/calm/render.js --look=<dir> [--back=<picture>]     sheets to look at, over a picture
 //
 // --part: every third frame only, so that three of these can work side by side; each writes its own calm-<part>.json.
@@ -14,7 +14,7 @@
 const { app, BrowserWindow } = require('electron'), fs = require('fs'), path = require('path'), os = require('os'), { pathToFileURL } = require('url'), { execFile } = require('child_process');
 const ROOT = path.join(__dirname, '..', '..'), arg = (k, d) => { const a = process.argv.find((x) => x === '--' + k || x.startsWith('--' + k + '=')); return a ? (a.includes('=') ? a.slice(a.indexOf('=') + 1) : true) : d; };
 const FF = process.env.LT_FFMPEG || path.join(ROOT, 'vendor', 'ffmpeg', 'mac', 'ffmpeg'), A = require('./art.js'), { SHAPES } = A, SIZE = { plate: [1480, 250], song: [1240, 168], picture: [1040, 620] };
-const COINS = path.resolve(String(arg('coins', path.join(ROOT, 'media-out', 'church')))), only = String(arg('only', '')).split(',').filter(Boolean), kinds = String(arg('kind', 'frame,plate,song,picture,name,camera,coin')).split(',');
+const COINS = path.resolve(String(arg('coins', path.join(ROOT, 'media-out', 'church')))), only = String(arg('only', '')).split(',').filter(Boolean), kinds = String(arg('kind', 'frame,plate,song,picture,name,camera,coin')).split(','), vers = String(arg('ver', '')).split(',').filter(Boolean);
 // the medallion by itself, flat: [id, what is said of it, ink, the figure on a solid one]
 const FLAT = { white: ['white', '#ffffff', '#12161d'], black: ['black', '#12161d', '#ffffff'], champagne: ['champagne', '#e6d3a6', '#12161d'], navy: ['navy', '#0f1b2d', '#ffffff'], burgundy: ['burgundy', '#5b1a26', '#ffffff'] };
 if (app.dock) app.dock.hide(); app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'lt-calm-')));
@@ -38,7 +38,7 @@ app.whenReady().then(async () => {
   if (arg('look', false)) {
     const out = path.resolve(String(arg('look'))), back = arg('back', '') ? pathToFileURL(path.resolve(String(arg('back')))).href : ''; fs.mkdirSync(out, { recursive: true });
     const css = 'body{margin:0;background:#1b1e24!important;color:#e9ebef;font:400 22px "LTE Archivo"} .g{display:grid;grid-template-columns:repeat(4,620px);gap:10px 12px;padding:20px} .c{position:relative;width:620px;height:349px;background:#555 center/cover} .c svg{position:absolute;inset:0;width:100%;height:100%} .n{grid-column:1/-1;padding-top:6px;font-weight:600}';
-    for (const f of A.DESIGNS.filter((d) => list.some((a) => a.f === d))) { const mine = list.filter((a) => a.f === f), html = '<div class=g>' + mine.map((a) => `<div class=n>${a.name}</div>` + ['blank', 'name', 'outline', a.c.light ? 'solid' : a === mine[0] ? 'silver' : 'gold'].map((v) => `<div class=c data-id="${a.id}" data-v="${v}"${back ? ` style="background-image:url(${back})"` : ''}></div>`).join('')).join('') + '</div>';
+    for (const f of A.DESIGNS.filter((d) => list.some((a) => a.f === d))) { const mine = list.filter((a) => a.f === f), html = '<div class=g>' + mine.map((a) => `<div class=n>${a.name}</div>` + (vers.length ? vers : ['blank', 'name', 'outline', a.c.light ? 'm-solid' : a === mine[0] ? 'm-silver' : 'm-gold']).map((v) => `<div class=c data-id="${a.id}" data-v="${v}"${back ? ` style="background-image:url(${back})"` : ''}></div>`).join('')).join('') + '</div>';
       await js(`(async()=>{ document.getElementById('a').innerHTML=${JSON.stringify('<style>' + css + '</style>' + html)}; document.querySelectorAll('.c').forEach(c=>{ const o=make('frame',c.dataset.id,c.dataset.v); c.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">'+o.svg+'</svg>'; }); await new Promise(r=>setTimeout(r,350)); })()`);
       const H = 20 + mine.length * (349 + 10 + 43) + 10; await g.sendCommand('Emulation.setDeviceMetricsOverride', { width: 2556, height: H, deviceScaleFactor: 1, mobile: false }); await js('new Promise(r=>setTimeout(r,200))'); const r = await g.sendCommand('Page.captureScreenshot', { format: 'jpeg', quality: 88 }); fs.writeFileSync(path.join(out, f.id + '.jpg'), Buffer.from(r.data, 'base64')); }
     fs.rmSync(tmp, { recursive: true, force: true }); app.exit(0); return;
@@ -51,7 +51,7 @@ app.whenReady().then(async () => {
     execFile(FF, ['-y', '-loglevel', 'error', '-i', raw, '-pix_fmt', 'rgba', '-compression_level', '9', '-pred', 'mixed', '-bitexact', path.join(out, key + '.png')], (e, a, b) => { left--; if (e) errs.push(key + ' ' + b); fs.rmSync(raw, { force: true }); }); };
   const t0 = Date.now();
   if (arg('info', false)) { for (const a of list) for (const v of A.VERS) note('frame-' + a.id + (v === 'blank' ? '' : '--' + v), await js(`(()=>{ const o=make('frame','${a.id}','${v}'); return {w:o.w,h:o.h,keep:o.keep}; })()`)); fs.writeFileSync(file, JSON.stringify(info)); fs.rmSync(tmp, { recursive: true, force: true }); console.log(Object.keys(info).length + ' known'); app.exit(0); return; }
-  if (kinds.includes('frame')) for (const a of list) for (const v of A.VERS) await save('frame-' + a.id + (v === 'blank' ? '' : '--' + v), await shoot('frame', a.id, v, 2));
+  if (kinds.includes('frame')) for (const a of list) for (const v of A.VERS) if (!vers.length || vers.includes(v)) await save('frame-' + a.id + (v === 'blank' ? '' : '--' + v), await shoot('frame', a.id, v, 2));
   for (const k of ['plate', 'song', 'picture']) if (kinds.includes(k)) for (const a of list) await save(k + '-' + a.id, await shoot(k, a.id, SIZE[k], 2));
   if (kinds.includes('name')) for (const a of list) await save('name-' + a.id, await shoot('name', a.id, null, 2));
   if (kinds.includes('camera')) for (const s of Object.keys(SHAPES)) for (const a of list) await save('camera-' + s + '-' + a.id, await shoot('camera', a.id, SHAPES[s], 2));

@@ -2,26 +2,44 @@
 //
 //   node_modules/.bin/electron tools/calm/render.js --out=media-out/calm --coins=media-out/church
 //   node tools/build-calm.js [--in=media-out/calm] [--files=<dir>]
-//                                --files: also copies each file there under the name the app asks for (its SHA-256), in two folders,
+//                                --files: also copies each file there under the name the app asks for (its SHA-256), in folders,
 //                                one for each release below (GitHub takes a thousand files with one)
 //   node tools/build-calm.js --looks       only the looks, from the media.json there is
 //
-// A design in a color is one look, and six pictures of its frame: blank, with the church's name, and with the name and the
-// medallion in four ways (ver). The app shows them as one card with a choice (lt.html, "FRAMES IN VERSIONS").
+// A design in a color is one look, and ten pictures of its frame: blank, with the church's name, with the name and the medallion
+// in four ways, and with the medallion alone in the same four (ver). The app shows them as one card with a choice (lt.html, "FRAMES IN VERSIONS").
 // The rest of the pack comes from tools/build-pieces.js, which leaves what is made here as it is.
 'use strict';
 const fs = require('fs'), path = require('path');
 const { DESIGNS, LEVELS, MARKS, VERS, SEAT, all } = require('./calm/art.js'), B = require('./build-pieces.js'), E = require('./build-everyday.js');
 const ROOT = path.join(__dirname, '..'), PACK = path.join(ROOT, 'overlays', B.ID), LOOKS = path.join(ROOT, 'looks', B.ID);
 const arg = (k, d) => { const a = process.argv.find((x) => x === '--' + k || x.startsWith('--' + k + '=')); return a ? (a.includes('=') ? a.slice(a.indexOf('=') + 1) : true) : d; };
-const AT = 'https://github.com/mrlegacy29/lower-thirds-engine/releases/download/', FROM = { frames: AT + 'frames-4-1/', pieces: AT + 'frames-4-2/' };
-const is = (i) => i.from === FROM.frames || i.from === FROM.pieces, GROUPS = [...LEVELS, 'Scripture plates', 'Song plates', 'Picture plates', 'Camera frames', 'Name plates', 'Medallion'];
+const AT = 'https://github.com/mrlegacy29/lower-thirds-engine/releases/download/', FROM = { frames: AT + 'frames-4-1/', pieces: AT + 'frames-4-2/', frames2: AT + 'frames-5-1/', pieces2: AT + 'frames-5-2/' };
+// drawn on Dec 26 2026, after the others: the designs with a large name, and every frame with the medallion alone
+const LATE = DESIGNS.filter((d) => d.level === LEVELS[0]).map((d) => d.id), page = (f, v) => LATE.includes(f.id) || /^m-/.test(v || '') ? '2' : '';
+const is = (i) => Object.values(FROM).includes(i.from), GROUPS = [...LEVELS, 'Scripture plates', 'Song plates', 'Picture plates', 'Camera frames', 'Name plates', 'Medallion'];
 // the letters of the frames themselves: they come with the app
 const FONT = { sans: "'LTE Archivo',Arial,sans-serif", serif: E.FONTS.serif };
-const SAYS = { blank: '', name: ', with the name', ...Object.fromEntries(MARKS.map(([k, t]) => [k, ', name and ' + t])) };
+const SAYS = { blank: '', name: ', with the name', ...Object.fromEntries(MARKS.flatMap(([k, t]) => [[k, ', name and ' + t], ['m-' + k, ', ' + t + ' only']])) };
 const FLAT = { white: 'white', black: 'black', champagne: 'champagne', navy: 'navy', burgundy: 'burgundy' };
 // King James Version; hymns in the public domain
 const WORDS = {
+  'crest-bar': ['1 Corinthians 15:57', 'But thanks be to God, which giveth us the victory through our Lord Jesus Christ.', 'Would you be free from the burden of sin? There\u2019s power in the blood'],
+  'top-crest': ['Psalm 47:1', 'O clap your hands, all ye people; shout unto God with the voice of triumph.', 'To God be the glory, great things he hath done'],
+  keystone: ['Psalm 118:22', 'The stone which the builders refused is become the head stone of the corner.', 'The church\u2019s one foundation is Jesus Christ her Lord'],
+  'corner-badge': ['Isaiah 54:17', 'No weapon that is formed against thee shall prosper.', 'Onward, Christian soldiers, marching as to war'],
+  'right-rail': ['Psalm 16:8', 'I have set the LORD always before me: because he is at my right hand, I shall not be moved.', 'Guide me, O thou great Jehovah, pilgrim through this barren land'],
+  horizon: ['Psalm 113:3', 'From the rising of the sun unto the going down of the same the LORD\u2019s name is to be praised.', 'Holy, holy, holy! Lord God Almighty! Early in the morning our song shall rise to thee'],
+  brackets: ['Psalm 139:5', 'Thou hast beset me behind and before, and laid thine hand upon me.', 'Rock of Ages, cleft for me, let me hide myself in thee'],
+  inset: ['Philippians 4:7', 'And the peace of God, which passeth all understanding, shall keep your hearts and minds through Christ Jesus.', 'When peace, like a river, attendeth my way'],
+  swoosh: ['Psalm 98:1', 'O sing unto the LORD a new song; for he hath done marvellous things.', 'Come, thou Fount of every blessing, tune my heart to sing thy grace'],
+  stage: ['Habakkuk 2:14', 'For the earth shall be filled with the knowledge of the glory of the LORD, as the waters cover the sea.', 'O for a thousand tongues to sing my great Redeemer\u2019s praise'],
+  architect: ['Hebrews 11:10', 'For he looked for a city which hath foundations, whose builder and maker is God.', 'Immortal, invisible, God only wise'],
+  ribbon: ['Psalm 60:4', 'Thou hast given a banner to them that fear thee, that it may be displayed because of the truth.', 'There\u2019s a royal banner given for display to the soldiers of the King'],
+  capsule: ['1 Peter 5:7', 'Casting all your care upon him; for he careth for you.', 'What a friend we have in Jesus, all our sins and griefs to bear'],
+  masthead: ['Mark 16:15', 'Go ye into all the world, and preach the gospel to every creature.', 'I love to tell the story of unseen things above'],
+  pillars: ['Proverbs 18:10', 'The name of the LORD is a strong tower: the righteous runneth into it, and is safe.', 'A mighty fortress is our God, a bulwark never failing'],
+  chapel: ['Psalm 122:1', 'I was glad when they said unto me, Let us go into the house of the LORD.', 'All creatures of our God and King, lift up your voice and with us sing'],
   hairline: ['Psalm 27:1', 'The LORD is my light and my salvation; whom shall I fear? the LORD is the strength of my life; of whom shall I be afraid?', 'Be thou my vision, O Lord of my heart'],
   bulletin: ['Psalm 100:4', 'Enter into his gates with thanksgiving, and into his courts with praise: be thankful unto him, and bless his name.', 'Praise God, from whom all blessings flow'],
   corners: ['Proverbs 3:5-6', 'Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths.', 'When we walk with the Lord in the light of his word'],
@@ -59,16 +77,21 @@ const look = ({ f, c, id, name }, items, ver) => { const [ref, body, song] = WOR
 async function media() {
   const src = path.resolve(String(arg('in', path.join(ROOT, 'media-out', 'calm')))), out = arg('files', ''), info = {}; for (const n of fs.readdirSync(src).filter((x) => /^calm-\d+\.json$/.test(x)).sort()) Object.assign(info, JSON.parse(fs.readFileSync(path.join(src, n), 'utf8')));
   const old = B.list(PACK).filter((i) => !is(i)), F = B.files(PACK, '', '0x5d6675'), L = all(), put = {}; for (const k of Object.keys(FROM)) { put[k] = out ? path.join(path.resolve(String(out)), path.basename(FROM[k])) : ''; if (out) fs.mkdirSync(put[k], { recursive: true }); }
-  const add = (k, name, group, where, more) => { const q = info[k]; if (!q) throw new Error('nothing is known of ' + k); F.add(path.join(src, k + '.png'), k, k, name, group, q.w, q.h, { ...more, ...(q.keep ? { keep: q.keep } : {}), ...(q.win ? { win: q.win } : {}), from: FROM[where] }, put[where]); };
-  for (const { f, c, id, name } of L) for (const v of VERS) add(key(id, v), name + ' frame' + SAYS[v], f.level, 'frames', { ver: v, of: id, ...(v === 'blank' ? { tint: [c.bar, c.line || c.two || c.acc] } : {}) });
-  for (const [k, words, group] of [['plate', 'scripture plate', 'Scripture plates'], ['song', 'song plate', 'Song plates'], ['picture', 'picture plate', 'Picture plates']]) for (const { c, id, name } of L) add(k + '-' + id, name + ' ' + words, group, 'pieces', k === 'plate' ? { panel: c.bar } : {});
-  for (const s of Object.keys(B.SHAPE)) for (const { id, name } of L) add('camera-' + s + '-' + id, name + ' camera frame, ' + B.SHAPE[s], 'Camera frames', 'pieces', {});
-  for (const { f, c, id, name } of L) add('name-' + id, name + ' name plate', 'Name plates', 'pieces', { brand: { coin: coin(c), ink: c.ink, accent: c.acc, panel: c.bar, font: FONT[f.serif ? 'serif' : 'sans'], bold: !f.serif } });
+  // two that are drawn alike (a silver medallion alone, whatever the frame's color is) must still be two files: the app knows a picture by its
+  // SHA-256. A late one that is like another has its own id written in it (PNG "tEXt", before the end); what is on GitHub stays as it is
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'lt-calm-')), sha = (b) => require('crypto').createHash('sha256').update(b).digest('hex'), seen = new Map(), mine = (k, late) => { const f = path.join(src, k + '.png'), b = fs.readFileSync(f), h = sha(b); if (!seen.has(h)) seen.set(h, k); if (!late || seen.get(h) === k) return f;
+    const d = Buffer.concat([Buffer.from('tEXt'), Buffer.from('Title\0' + k, 'latin1')]), n = Buffer.alloc(4), c = Buffer.alloc(4), t = path.join(tmp, k + '.png'); n.writeUInt32BE(d.length - 4); c.writeUInt32BE(require('zlib').crc32(d)); if (b.toString('latin1', b.length - 8, b.length - 4) !== 'IEND') throw new Error(k + ' isn\u2019t a whole PNG'); fs.writeFileSync(t, Buffer.concat([b.subarray(0, b.length - 12), n, d, c, b.subarray(b.length - 12)])); return t; };
+  const add = (k, name, group, where, more) => { const q = info[k]; if (!q) throw new Error('nothing is known of ' + k); F.add(mine(k, /2$/.test(where)), k, k, name, group, q.w, q.h, { ...more, ...(q.keep ? { keep: q.keep } : {}), ...(q.win ? { win: q.win } : {}), from: FROM[where] }, put[where]); };
+  for (const { f, id } of L) { for (const v of VERS) if (!page(f, v)) mine(key(id, v)); if (!page(f)) for (const k of ['plate-', 'song-', 'picture-', 'name-', ...Object.keys(B.SHAPE).map((x) => 'camera-' + x + '-')]) mine(k + id); }
+  for (const { f, c, id, name } of L) for (const v of VERS) add(key(id, v), name + ' frame' + SAYS[v], f.level, 'frames' + page(f, v), { ver: v, of: id, ...(f.front ? { front: f.front } : {}), ...(v === 'blank' ? { tint: [c.bar, c.line || c.two || c.acc] } : {}) });
+  for (const [k, words, group] of [['plate', 'scripture plate', 'Scripture plates'], ['song', 'song plate', 'Song plates'], ['picture', 'picture plate', 'Picture plates']]) for (const { f, c, id, name } of L) add(k + '-' + id, name + ' ' + words, group, 'pieces' + page(f), k === 'plate' ? { panel: c.bar } : {});
+  for (const s of Object.keys(B.SHAPE)) for (const { f, id, name } of L) add('camera-' + s + '-' + id, name + ' camera frame, ' + B.SHAPE[s], 'Camera frames', 'pieces' + page(f), {});
+  for (const { f, c, id, name } of L) add('name-' + id, name + ' name plate', 'Name plates', 'pieces' + page(f), { brand: { coin: coin(c), ink: c.ink, accent: c.acc, panel: c.bar, font: FONT[f.serif ? 'serif' : 'sans'], bold: !f.serif } });
   for (const k of ['mark', 'solid']) for (const id of Object.keys(FLAT)) add('coin-' + k + '-' + id, 'Medallion, ' + (k === 'mark' ? 'outline in ' : 'solid ') + FLAT[id], 'Medallion', 'frames', {});
   // how far each frame reaches in; the four medallions stand on the same place
-  const by = new Map(F.items.map((i) => [i.id, i])), jobs = L.flatMap(({ id }) => ['blank', 'name', 'outline'].map((v) => [id, v])); let n = 0;
-  await Promise.all([0, 1, 2, 3].map(async () => { while (n < jobs.length) { const [id, v] = jobs[n++], s = await B.safeOf(path.join(src, key(id, v) + '.png')); for (const w of v === 'outline' ? MARKS.map((m) => m[0]) : [v]) by.get(key(id, w)).safe = s; } }));
-  await B.thumbs(F.jobs); const rank = (i) => GROUPS.indexOf(i.group); F.items.sort((a, b) => rank(a) - rank(b));
+  const by = new Map(F.items.map((i) => [i.id, i])), jobs = L.flatMap(({ id }) => ['blank', 'name', 'outline', 'm-outline'].map((v) => [id, v])); let n = 0;
+  await Promise.all([0, 1, 2, 3].map(async () => { while (n < jobs.length) { const [id, v] = jobs[n++], s = await B.safeOf(path.join(src, key(id, v) + '.png')); for (const w of v === 'outline' ? MARKS.map((m) => m[0]) : v === 'm-outline' ? MARKS.map((m) => 'm-' + m[0]) : [v]) by.get(key(id, w)).safe = s; } }));
+  await B.thumbs(F.jobs); fs.rmSync(tmp, { recursive: true, force: true }); const rank = (i) => GROUPS.indexOf(i.group); F.items.sort((a, b) => rank(a) - rank(b));
   B.save([...F.items, ...old]); return F.items;
 }
 function looks(items) { fs.mkdirSync(LOOKS, { recursive: true }); for (const a of all()) B.write(path.join(LOOKS, a.id + '.json'), look(a, items)); }
