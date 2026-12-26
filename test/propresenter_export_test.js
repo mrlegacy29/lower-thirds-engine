@@ -280,14 +280,15 @@ async function partB() {
     { id: 'p1', file: pUp.name, name: 'Church logo', bytes: 20, w: 1920, h: 1080, added: 2 }] }) };
   const C = boot(base, seed);
   await sleep(300);
-  C.w.ltBin.open(); await sleep(150);
+  C.w.ltBin.open(); await waitFor(() => C.doc.querySelectorAll('.mb-card').length >= 2, 20000); await sleep(150);
   const cards = [...C.doc.querySelectorAll('.mb-card')];
   const cardOf = (name) => cards.find(c => (c.querySelector('.mb-name') || {}).textContent === name);
   const vCard = cardOf('Santa frame'), pCard = cardOf('Church logo');
   ok('console: both bin items have cards', !!vCard && !!pCard, cards.map(c => c.textContent).join(' | '));
 
   // a picture: Download saves right away
-  btn(C.doc, 'Download', pCard).click(); await calm(C);
+  // (the first download asks the server what is on this computer before it saves: wait for the answer, however slow the computer)
+  btn(C.doc, 'Download', pCard).click(); await waitFor(() => C.log.saved.length + C.log.alerts.length > 0, 20000); await calm(C);
   ok('a picture\'s Download saves it at once (no choice to make)', C.log.saved.length === 1 && C.log.saved[0].href === 'http://localhost:7777/bin/' + pUp.name + '?dl=Church%20logo.png' &&
      !C.doc.querySelector('.mb-menu'), JSON.stringify(C.log.saved));
 
@@ -297,7 +298,7 @@ async function partB() {
   const labels = menu ? [...menu.querySelectorAll('button')].map(b => b.textContent) : [];
   ok('a WebM\'s Download offers "as it is" and "for ProPresenter"', labels.join('|') === 'Download (.webm)|Download for ProPresenter (.mov)', labels.join('|'));
   ok('...and says what the ProPresenter copy is', menu && /HAP Alpha/.test(btn(C.doc, 'Download for ProPresenter (.mov)', menu).title));
-  btn(C.doc, 'Download (.webm)', menu).click(); await calm(C);
+  btn(C.doc, 'Download (.webm)', menu).click(); await waitFor(() => C.log.saved.length > 1 || C.log.alerts.length > 0, 20000); await calm(C);
   ok('"Download (.webm)" saves the WebM as it is', C.log.saved.length === 2 && C.log.saved[1].href === 'http://localhost:7777/bin/' + vUp.name + '?dl=Santa%20frame.webm', JSON.stringify(C.log.saved[1]));
 
   // the card's ⋯ menu has both too
@@ -320,14 +321,14 @@ async function partB() {
        JSON.stringify(C.log.saved[2]));
     ok('...telling the operator while it works', statuses.some(s => /Making “Santa frame” for ProPresenter/.test(s)), statuses.slice(0, 3).join(' / '));
     ok('...and the file it points at is HAP Alpha', (() => { const f = path.join(mediaDir, 'propresenter', sha(clip) + '-hap1.mov'); return fs.existsSync(f) && fs.readFileSync(f).indexOf('Hap5') > 0; })());
-    await sleep(50);
+    await waitFor(() => !C.w.ltBin.status().cur, 20000);
     ok('...and clears its status line after', !C.w.ltBin.status().cur, C.w.ltBin.status().cur);
     ok('no alerts on the way', C.log.alerts.length === 0, C.log.alerts.join(' / '));
   }
 
   // the Christmas pack: its WebM videos get the choice, its pictures and MP4s don't
   C.w.ltBin.open({ view: 'pack:christmas' });
-  await waitFor(() => C.doc.querySelectorAll('.mb-card').length > 100, 8000);
+  await waitFor(() => C.doc.querySelectorAll('.mb-card').length > 100, 30000);
   const pcards = [...C.doc.querySelectorAll('.mb-card')];
   const pcard = (name) => pcards.find(c => (c.querySelector('.mb-name') || {}).textContent === name);
   const snow = pcard('Snowfall layer'), slate = pcards.find(c => /Welcome slate/.test(c.textContent) && /Motion, /.test(c.textContent));
@@ -337,7 +338,7 @@ async function partB() {
   menu = C.doc.querySelector('.mb-menu');
   ok('pack: a transparent WebM\'s Download offers the ProPresenter copy', !!menu && !!btn(C.doc, 'Download for ProPresenter (.mov)', menu));
   btn(C.doc, 'Download for ProPresenter (.mov)', menu).click();
-  await waitFor(() => C.log.alerts.length > 0, 3000);
+  await waitFor(() => C.log.alerts.length > 0, 20000);
   ok('pack: without Cloud sync it says the sync code is needed (the pack files come from the cloud)',
      C.log.alerts.length === 1 && /sync code/.test(C.log.alerts[0]) && C.log.saved.length === before, C.log.alerts.join(' / '));
   C.log.alerts.length = 0;
@@ -354,11 +355,11 @@ async function partB() {
   const vUp0 = await upload(base0, clip, 'webm');
   const C0 = boot(base0, { 'pplt.bin.v1': JSON.stringify({ folders: [], items: [{ id: 'v1', file: vUp0.name, name: 'Santa frame', bytes: clip.length, added: 1 }] }) });
   await sleep(300);
-  C0.w.ltBin.open(); await sleep(150);
+  C0.w.ltBin.open(); await waitFor(() => C0.doc.querySelector('.mb-card'), 20000); await sleep(150);
   const c0 = C0.doc.querySelector('.mb-card');
   btn(C0.doc, 'Download', c0).click(); await calm(C0);
   btn(C0.doc, 'Download for ProPresenter (.mov)', C0.doc.querySelector('.mb-menu')).click();
-  await waitFor(() => C0.log.alerts.length > 0, 3000);
+  await waitFor(() => C0.log.alerts.length > 0, 20000);
   ok('no ffmpeg: the operator is told the desktop app does it, and nothing is saved',
      C0.log.alerts.length === 1 && /ProPresenter copy of “Santa frame”/.test(C0.log.alerts[0]) && /desktop app/.test(C0.log.alerts[0]) && C0.log.saved.length === 0,
      C0.log.alerts.join(' / '));
