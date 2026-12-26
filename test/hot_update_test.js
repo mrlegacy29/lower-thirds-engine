@@ -216,6 +216,9 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
     }
     res.writeHead(404); res.end();
   });
+  // this process builds the bundles between two requests, and an old Mac takes more than the usual five seconds for one:
+  // the kept connection must not have run out by then (the next request would find it closed, "ECONNRESET")
+  server.keepAliveTimeout = 120000;
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const source = { base: 'http://127.0.0.1:' + server.address().port, owner: 'o', repo: 'r' };
   const D = tmp('lt-hot-check-');
