@@ -34,10 +34,13 @@ const about = (f) => { const t = String(run('-i', f).stderr); return { t, w: /, 
 
 // Three flashes, each with its beep, made while this computer keeps up. One that falls behind in the encoding writes a picture early until it
 // has caught up (the sound stays whole), and says how far behind it is: those three aren't measured, and three more are made.
+// The same goes for a computer that stood still (GitHub's Macs do, for up to .2 s): this program hands over the picture after that, while the
+// sound has its own clock, so the picture is late by as long. STOOD: the longest stop since it was last set to 0, in s.
+let stood = 0; { let was = Date.now(); setInterval(() => { const n = Date.now(); stood = Math.max(stood, (n - was - 5) / 1000); was = n; }, 5).unref(); }
 let made = 0; const behind = () => C.info().behind || 0;
-async function flashes(on, off) { for (let k = 0; k < 6; k++) { await until(() => behind() < .1, 20000); const at = made; let worst = 0;
+async function flashes(on, off) { for (let k = 0; k < 6; k++) { await until(() => behind() < .1, 20000); const at = made; let worst = 0; stood = 0;
   for (let i = 0; i < 3; i++) { V.flash = true; await sleep(on); V.flash = false; made++; for (let t = 0; t < off; t += 50) { await sleep(50); worst = Math.max(worst, behind()); } }
-  if (worst < .1) return at; } return -1; }
+  if (worst < .1 && stood < .06) return at; } return -1; }
 // the pictures that belong to those three beeps
 const three = (u, at) => at < 0 ? [] : [0, 1, 2].map((i) => u.p.reduce((a, t) => Math.abs(t - u.s[at + i]) < Math.abs(a - u.s[at + i]) ? t : a, -9));
 const together = (u, at) => { const p = three(u, at); return p.length === 3 && p.every((t, i) => Math.abs(t - u.s[at + i]) < .15); };
@@ -54,7 +57,7 @@ const together = (u, at) => { const p = three(u, at); return p.length === 3 && p
   const f1 = path.join(out, r.rec.last), a = about(f1), u = ups(f1); ok('A film any program plays: H.264, AAC, its size, the right colours', a.v === 'h264' && a.a === 'aac' && a.w === '1280x720' && a.tags, a.t.slice(-600)); ok('As long as it took', Math.abs(u.pics - secs) < .5 && Math.abs(u.sound - u.pics) < .1, [secs, u.pics, u.sound]);
   ok('Three flashes, three beeps, each at the same moment', together(u, at1), [at1, u]); { const p = three(u, at1), s = u.s.slice(at1); ok('The pace is even', p.length === 3 && Math.abs((p[2] - p[0]) - (s[2] - s[0])) < .15, u.p); }
   await C.control({ do: 'rec', on: true }); await sleep(700); r = await C.control({ do: 'rec', on: false }); ok('Another one in the same minute has a name of its own', r.rec.last !== path.basename(f1) && fs.readdirSync(out).length === 2 && fs.existsSync(f1), fs.readdirSync(out));
-  await set({ sound: { delay: 500 } }); await C.control({ do: 'rec', on: true }); await sleep(600); V.flash = true; await sleep(200); V.flash = false; await sleep(1100); r = await C.control({ do: 'rec', on: false }); { const x = ups(path.join(out, r.rec.last)); ok('Sound moved half a second, for a desk that is ahead', x.s.length === 1 && Math.abs(x.s[0] - x.p[0] - .5) < .15, x); }   // (.15, as for the others: a piece of this console's sound is loud from its start, so on a computer that stood still the beep is a piece early, and the picture up to a frame late)
+  await set({ sound: { delay: 500 } }); for (let k = 0; k < 6; k++) { await C.control({ do: 'rec', on: true }); await sleep(600); stood = 0; V.flash = true; await sleep(200); const was = stood; V.flash = false; await sleep(1100); r = await C.control({ do: 'rec', on: false }); if (was < .06) break; } { const x = ups(path.join(out, r.rec.last)); ok('Sound moved half a second, for a desk that is ahead', x.s.length === 1 && Math.abs(x.s[0] - x.p[0] - .5) < .15, x); }   // (.15, as for the others: a piece of this console's sound is loud from its start, so on a computer that stood still the beep is a piece early, and the picture up to a frame late)
   await set({ rec: { kind: 'prores' } }); await C.control({ do: 'rec', on: true }); await sleep(900); r = await C.control({ do: 'rec', on: false }); { const x = about(path.join(out, r.rec.last)); ok('For editing: ProRes in a .mov', /\.mov$/.test(r.rec.last) && x.v === 'prores' && /^pcm/.test(x.a), [r.rec, x.t.slice(-300)]); } await set();
   // a computer that is swamped: ffmpeg gets no turn at all for two and a half seconds, in the middle. The film is as long as it took, with all of its sound, and what comes after is together
   // (the recorder is found by its file's name as it stands, never as a pattern: "... (2).mp4" found nothing, and process 0 is this test and everything around it)
