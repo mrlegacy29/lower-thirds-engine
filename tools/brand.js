@@ -21,7 +21,7 @@ function layers({ set, f, c, id, K, bin, coin, frame }) {
   if (own) {
     const b = f.badge, w = f.words; cx = b.x; cy = b.y; r = b.r - 5; const wh = Math.min(w.h, R(w.size * 1.5));      // as high as one line: longer words get smaller, they don't break
     // turned words are given by their middle
-    name = { layout: w.turn ? { x: R(w.x - w.w / 2), y: R(w.y - wh / 2), w: w.w, h: wh } : { x: w.x, y: R(w.y + (w.h - wh) / 2), w: w.w, h: wh }, ...(w.turn ? { rot: w.turn } : {}), box: { ...NONE, align: w.align, valign: 'center' }, size: w.size, color: f.nameInk || '#ffffff' };
+    name = { layout: w.turn ? { x: R(w.x - w.w / 2), y: R(w.y - wh / 2), w: w.w, h: wh } : { x: w.x, y: R(w.y + (w.h - wh) / 2), w: w.w, h: wh }, ...(w.turn ? { rot: w.turn } : {}), box: { ...NONE, align: w.align, valign: 'center' }, size: w.size, color: c.nameInk || '#ffffff' };
   } else {
     const [x, y, k] = PLACE[set][f.id], M = NAME.m; cx = x; cy = y; r = (NAME.r - 4) * k;
     const W = NAME.w + 2 * M, H = 2 * NAME.r + 16 + 2 * M;

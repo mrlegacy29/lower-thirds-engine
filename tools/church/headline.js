@@ -3,7 +3,7 @@
 module.exports = { id: 'headline', name: 'Headline', level: 'TV broadcast', about: 'A bold rail down the left side with the name running up it, and clean blocks of color. Like a modern morning show.',
   badge: { x: 62, y: 996, r: 44 }, words: { x: 62, y: 560, w: 700, h: 60, size: 30, align: 'center', turn: -90 },
   colors: [
-    { id: 'daylight', name: 'Daylight', c: ['#0f55e8', '#23c3ff', '#ffffff', '#ffffff', '#e4ecf7', '#ffb300'], coin: 'silver-light', ink: '#0d1a33', soft: '#4b5b78', accent: '#0f55e8', light: true, panel: '#ffffff' },
+    { id: 'daylight', name: 'Daylight', c: ['#0f55e8', '#23c3ff', '#ffffff', '#ffffff', '#e4ecf7', '#ffb300'], coin: 'silver-light', ink: '#0d1a33', soft: '#4b5b78', accent: '#0f55e8', light: true, panel: '#ffffff', nameInk: '#0d1a33' },
     { id: 'evening', name: 'Evening', c: ['#ff5a36', '#ffb03a', '#ffffff', '#141821', '#262d3b', '#22d3c5'], coin: 'gold', ink: '#ffffff', soft: '#c9d0dc', accent: '#ffa35c', panel: '#141821', v: 1 }],
   kit: { font: 'sans', foot: 66, pad: [84, 28], song: [70, 20], pic: [14, 14], bold: true },
   glsl: `

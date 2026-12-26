@@ -7664,7 +7664,7 @@ function createStage(scaler,opts){
       // styled empty box on the OBS output. Same rule and same reason as the logo above and
       // the QR below: still shown in the builder so it can be placed.
       if(!String((d.box||{}).mediaSrc||"").trim() && !(d.cam&&d.cam.src) && !interactive) return null;
-      if(d.cam&&d.cam.only&&!interactive&&slideOf(d.cam.src)){ const s=slideNow(); if(s&&slidePicOf(slideOf(d.cam.src),s).none) return null; }      // the slide in a small frame: nothing is up, so no empty frame either
+      if(d.cam&&d.cam.only&&!interactive&&slideOf(d.cam.src)){ if(slidePicOf(slideOf(d.cam.src),slideNow()||slidePics.of).none) return null; }      // the slide in a small frame: nothing is up, so no empty frame either
       return {};
     }
     if(d.type==="eventList"){ const lines=String(subVars(d.content||{}).items||"").split("\n").map(s=>s.trim()).filter(Boolean);
@@ -7865,7 +7865,7 @@ function createStage(scaler,opts){
     // "Always on screen" must not override an element that explicitly asked to hide. A logo
     // is added to this guard for the same reason as the clock: it SHIPS vis:"always", so
     // without it an unconfigured one is pinned on air permanently by default.
-    if(d.vis==="always") return !((d.type==="clock"||d.type==="logo"||(d.type==="text"&&d.content&&linkBare(d.content.text))) && contentFor(d)===null);
+    if(d.vis==="always") return !(((d.cam&&d.cam.only)||d.type==="clock"||d.type==="logo"||(d.type==="text"&&d.content&&linkBare(d.content.text))) && contentFor(d)===null);
     // "Only with another layer" follows its target, but it still needs something of its own
     // to show: an empty Name layer linked to the scripture was put up as a bare plate.
     if(d.vis==="linked") return contentFor(d)===null ? false : null;   // null = resolve through target
@@ -16302,7 +16302,7 @@ if(!isOutput){
     const i=preview.elements.findIndex(x=>x&&x.id===d.id); if(i<0) return false;
     preview.elements.splice(i,1); if(d.type==="media") preview.elements=preview.elements.filter(e=>!(e&&e.brand&&e.visWith===d.id));      // a frame takes the church's name and medallion along
     releaseRefsTo(d.id);      // or anything linked/docked/attached to it is hidden forever
-    if(selectedId===d.id) selectedId=preview.elements[0]?preview.elements[0].id:null;
+    if(!preview.elements.some(e=>e&&e.id===selectedId)) selectedId=preview.elements[0]?preview.elements[0].id:null;
     applyPreview(); renderPanels();
     return true;
   }
@@ -20501,11 +20501,14 @@ if(!isOutput){
     const cams=[], l=[], back=o.lay==="big"||o.back==="none"?null:camFull(o.back==="black"?"data:image/svg+xml;base64,"+btoa('<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080"><rect width="1920" height="1080" fill="#000"/></svg>'):camBack(b),"image","Backdrop"); let nm=[], under=[];
     if(back) l.push(back);
     if(o.lay==="corner"){ under.push(camFull("slide:now","image","The slide","contain")); const w=to(300,760)*(shape==="standard"?.84:shape==="ultra"?1.2:1), at=inCorner(w,w/s); cams.push(camMade(it,shape,at,o.a,"Camera")); if(own){ const k=Math.min(.9,at.w*.84/560); nm=own1(nameMade(own,at.x+at.w/2-228*k,at.y+at.h+(/t/.test(o.at)?6:0),k)); } }
-    else if(o.lay==="beside"){ const cw=to(380,640)*(shape==="standard"?.9:1), ch=cw/s, e=rim(it,cw,ch), z=rim(slideIt,1240,697), A=room(o.side==="left"?[e[0],z[1],z[2],z[3]]:[z[0],z[1],e[2],z[3]]), gap=30+(o.side==="left"?e[2]+z[0]:z[2]+e[0]); let w=A.w-cw-gap, h=w*9/16; if(h>A.h){ h=A.h; w=h*16/9; } const k=own?Math.min(1,cw/560):0, col=ch+(k?e[3]+18+96*k:0), x0=A.x+(A.w-w-gap-cw)/2, y0=A.y+(A.h-h)/2, left=o.side==="left", cx=left?x0:x0+w+gap, cy=Math.max(A.y,Math.min(A.y+A.h-col,y0+(h-col)/2));
+    else if(o.lay==="beside"){ let cw=to(380,640)*(shape==="standard"?.9:1), ch=cw/s; const e=rim(it,cw,ch), z=rim(slideIt,1240,697), A=room(o.side==="left"?[e[0],z[1],z[2],z[3]]:[z[0],z[1],e[2],z[3]]), gap=30+(o.side==="left"?e[2]+z[0]:z[2]+e[0]); cw=Math.min(cw,(A.w-gap)*.42); ch=cw/s; let w=A.w-cw-gap, h=w*9/16; if(h>A.h){ h=A.h; w=h*16/9; } const k=own?Math.min(1,cw/560):0, col=ch+(k?e[3]+18+96*k:0), x0=A.x+(A.w-w-gap-cw)/2, y0=A.y+(A.h-h)/2, left=o.side==="left", cx=left?x0:x0+w+gap, cy=Math.max(A.y,Math.min(A.y+A.h-col,y0+(h-col)/2));
       const sl=camMade(slideIt,"wide",{x:left?x0+cw+gap:x0,y:y0,w,h},{src:"slide:now"},"The slide"); cams.push(camMade(it,shape,{x:cx,y:cy,w:cw,h:ch},o.a,"Camera")); under.push(sl); if(k) nm=own1(nameMade(own,cx+cw/2-228*k,cy+ch+e[3]+18+48*k,k)); }
     else if(o.lay==="big"){ if(o.a&&o.a.src){ const c=camFull(o.a.src,o.a.type==="input"?"input":o.a.type||"image","Camera"); l.push(c); } const w=to(420,900), at=inCorner(w,w*9/16), d=camMade(it,"wide",at,{src:"slide:now"},"The slide"); d.cam.only=true; cams.push(d); if(own) nm=own1(nameMade(own,/tl/.test(o.at)?1920-118-456:118,98,1)); }
-    else { const e=rim(it,800,800/s), A=room(e), gap=34+e[0]+e[2], top=own?Math.max(A.y,158+e[1]):A.y, sc=look.filter(e=>e.type==="scripture").map(e=>e.layout.y)[0]||800, h0=sc+14-e[3]-top; let w=(A.w-gap)/2*to(.7,1), h=w/s; if(h>h0){ h=h0; w=h*s; } const x=A.x+(A.w-2*w-gap)/2, y=top+(h0-h)/2; cams.push(camMade(it,shape,{x,y,w,h},o.a,"Camera 1"),camMade(it,shape,{x:x+w+gap,y,w,h},o.b,"Camera 2")); if(own) nm=own1(nameMade(own,960-228,92,1)); }
-    if(nm.length>1&&!nm.some(e=>e.brand==="name")) nm=nm.filter(e=>e.brand==="coin"); nm.forEach(e=>Object.assign(e,{vis:"linked",visWith:cams[0].id}));
+    else { const e=rim(it,800,800/s), A=room(e), gap=34+e[0]+e[2], sc=look.filter(e=>e.type==="scripture").map(e=>e.layout.y)[0]||800, put=(top)=>{ const h0=sc+14-e[3]-top; let w=(A.w-gap)/2*to(.7,1), h=w/s; if(h>h0){ h=h0; w=h*s; } return {x:A.x+(A.w-2*w-gap)/2,y:top+(h0-h)/2,w,h}; };
+      // what the name's plate and the medallion take up at the top (the picture of the plate has some room round it)
+      const up=brand.filter(b=>!b.rot&&b.layout.y<420).map(b=>{ const L=b.layout, i=b.box.mediaSrc&&b.brand==="name"?26:0; return {x0:L.x+i,x1:L.x+L.w-i,y0:L.y+i,y1:L.y+L.h-i}; }), hits=(P,b)=>b.x1+14>P.x-e[0]&&b.x0-14<P.x+2*P.w+gap+e[2]&&b.y1+10>P.y-e[1]&&b.y0-10<P.y+P.h&&!(b.x0>P.x+P.w+e[2]&&b.x1<P.x+P.w+gap-e[0]);
+      let P=put(own?Math.max(A.y,158+e[1]):A.y); const over=up.filter(b=>hits(P,b)); if(over.length) P=put(Math.max(A.y,...up.map(b=>b.y1+12+e[1]))); const {x,y,w,h}=P; cams.push(camMade(it,shape,{x,y,w,h},o.a,"Camera 1"),camMade(it,shape,{x:x+w+gap,y,w,h},o.b,"Camera 2")); if(own) nm=own1(nameMade(own,960-228,92,1)); }
+    if(nm.length>1&&!nm.some(e=>e.brand==="name")) nm=nm.filter(e=>e.brand==="coin"); nm.forEach((e,i)=>Object.assign(e,o.lay!=="big"?{vis:"linked",visWith:cams[0].id}:i?{vis:"linked",visWith:nm[0].id}:{vis:"always"}));
     l.push(...under); if(o.frame&&F){ if(o.lay!=="two") delete F.attach; await frameKit(F); l.push(F,...brand); } l.push(...cams,...nm); if(o.lay==="two") l.push(...look); else cfg.rules=[];
     cfg.elements=l; return {cfg,cams,name:nm}; }
   // the pictures of it, on this computer
@@ -20573,7 +20576,7 @@ if(!isOutput){
       else if(w&&h){ const sc=Math.min(1,620/w,560/h), lw=Math.round(w*sc), lh=Math.round(h*sc);
         d.layout={x:Math.round((1920-lw)/2),y:Math.round((1080-lh)/2),w:lw,h:lh}; }
     }
-    const was=d.box.mediaSrc; d.name=String(meta.name||"Media").slice(0,60); filmEnd(d,src,meta,d.box.mediaSrc);
+    const was=d.box.mediaSrc; if(!d.cam||packSort(src)!=="camera") d.name=String(meta.name||"Media").slice(0,60); filmEnd(d,src,meta,d.box.mediaSrc);
     d.box.mediaSrc=src; d.box.mediaType=meta.kind==="video"?"video":"image"; d.box.mediaLocal="";
     if(!d.box.mediaFit||d.box.mediaFit==="cover") d.box.mediaFit="contain"; camArt(d,src);
     selectedId=d.id; applyPreview(); renderPanels();
