@@ -1,4 +1,4 @@
-// SHOWS, transitions: the 152 of them, their picker, whose is used, and an item’s own way in and out.
+// SHOWS, transitions: the 161 of them, their picker, whose is used, and an item’s own way in and out.
 //
 // Checked here:
 //   - each one can be made for what goes and for what comes, in every direction it has, and starts
@@ -44,7 +44,7 @@ const DOC = () => ({ v: 1, folders: [], pres: [{ id: 'pa', name: 'Grace', kind: 
   const { W, D, posts, anims } = boot({ 'pplt.shows.v1': DOC(), 'pplt.view.v1': 'shows', 'pplt.showsui.v1': { tab: 'library', pres: 'pa', sel: 'a1' } }), T = W.ltShows; await sleep(500);
   const $ = (id) => D.getElementById(id), q = (s) => D.querySelector(s), all = (s) => [...D.querySelectorAll(s)], last = () => posts[posts.length - 1], click = (n) => n.dispatchEvent(new W.MouseEvent('click', { bubbles: true, detail: 1 })), put = (n, v, ev) => { n.value = String(v); n.dispatchEvent(new W.Event(ev || 'input', { bubbles: true })); };
   const LIST = W.eval('TX_LIST'), DIRS = W.eval('txOpt');
-  const N = 152; ok('A hundred and fifty-two, each with a name and a group of its own', LIST.length === N && new Set(LIST.map(x => x[0])).size === N && new Set(LIST.map(x => x[1])).size === N && LIST.every(x => x[2]), LIST.length);
+  const N = 161; ok('A hundred and sixty-one, each with a name and a group of its own', LIST.length === N && new Set(LIST.map(x => x[0])).size === N && new Set(LIST.map(x => x[1])).size === N && LIST.every(x => x[2]), LIST.length);
 
   // ---- every one of them, both ways, in every direction
   const g = { x: 0, y: 0, W: 1920, H: 1080 }, bad = [], open = []; let n = 0;
