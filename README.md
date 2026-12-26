@@ -1035,6 +1035,9 @@ streaming). A stream that doesn't start, or stops without being stopped here, is
 The password, the address and which scene runs which macro stay on this computer. They are not in
 Cloud sync.
 
+For the camera small in a frame with the slide around it, see
+[A small camera in a frame](#a-small-camera-in-a-frame-with-the-slide-as-the-background).
+
 ### A call or a phone on the screen
 
 Any window that is open on this computer can go on the screens: a call in Zoom, Teams, FaceTime or
@@ -2398,8 +2401,9 @@ empty to hide the countdown. Both pages say "Victory World Outreach" (`church=` 
 ### Everyday graphics pack
 
 Ten designs for any Sunday, nothing seasonal, each in three colors: thirty frames. Every
-frame has a scripture plate, a song plate, a name plate and a picture or video plate that
-match it.
+frame has a scripture plate, a song plate, a name plate, a picture or video plate that match it,
+the [church's name and medallion](#the-churchs-name-and-the-medallion-on-any-frame), and frames for a
+[small camera](#a-small-camera-in-a-frame-with-the-slide-as-the-background).
 
 | | Designs |
 |---|---|
@@ -2458,6 +2462,64 @@ my bin**.
 A film of a ready-made pack that plays once (a countdown, the sparkler) stops on its last picture; before 1.95.0 it
 started over. **At the end**, under **Playback** in its layer, changes that. A layer you put up before the update keeps
 what it had.
+
+### Victory World Outreach graphics pack
+
+Twelve designs, thirty frames with their colors, made for this church: the name **VICTORY WORLD OUTREACH** and the
+medallion are part of every one. The medallion is made of the metal of its frame and turns slowly from side to side, with
+the figure always facing the camera.
+
+| | Designs |
+|---|---|
+| **TV broadcast** | Newsroom (blue, crimson, onyx & gold), Arena (navy & silver, black & gold, red & steel), Headline (daylight, evening) |
+| **Modern stream** | Frosted Glass (ice, violet, coral), Neon Pulse (electric, sunset, aurora), Light Flow (ocean, sunrise) |
+| **Cinematic worship** | Premiere (gold, anamorphic blue, rose), Glory (dawn, heaven blue), Rose Window (royal, daybreak) |
+| **Colorado and nature** | Front Range (alpenglow, blue hour, evergreen), Aspen Grove (autumn gold, summer green), High Country Night (Milky Way, northern lights) |
+
+It works like the everyday pack above: **Ready-made packs → Victory World Outreach** for a whole look, **Media bin →
+Victory World Outreach** for one frame, plate or medallion, and **New template → The plates of a ready-made frame: Victory
+World Outreach** for templates. The files download the first time you use them, so open the ones you need once while the
+computer is online, before the service, or press **Add all to my bin**.
+
+#### The church's name and the medallion, on any frame
+
+- **On and off.** The card of a frame has **Church name** and **Medallion**: a click takes one away, another brings it back.
+  Without the medallion, a frame made for it shows a plain cross in that place.
+- **The everyday and New Year's 2027 frames have them too**, on a small plate in a corner that matches the frame. A look you saved
+  before the update stays as it is: press the two buttons on the frame's card to add them.
+- **Other words.** The name is an ordinary text layer, called **Church name**: change its words, letters, size or place like any other.
+- **On a picture of your own.** Press the two buttons on its card, or take a plate from **Media bin → … → Name plates** or a medallion from
+  **Victory World Outreach → Medallion**.
+- They belong to their frame: they come up and go down with it, take its new metal when you change the frame, and leave when you delete it.
+- They aren't lower thirds: a verse, a song or a picture never takes the place of the name.
+
+### A small camera in a frame, with the slide as the background
+
+**Small camera…** on a frame's card (or **+ Add a layer → Small camera…**) makes a layout with the camera small in a frame of its own and the
+slide filling the rest:
+
+| Layout | What it is |
+|---|---|
+| **Camera in a corner** | The slide fills the screen, the camera sits in the corner you pick. |
+| **Camera beside the slide** | Each in a frame of its own, left and right. |
+| **Big camera, small slide** | The camera fills the screen. The slide's frame is only there while a slide is up. |
+| **Two cameras** | Side by side; scripture, songs and pictures come up under them. |
+
+Pick the shape of the camera (**16:9**, **4:3** or **Extra wide**), its size and side, and one of the 75 frames: every design of the three packs
+has a camera frame in each shape. **Put it on Preview** puts the whole layout there. **Add only the camera** lays the camera in its
+frame over what is on Preview already. Nothing goes on air until you press **TAKE TO AIR**.
+
+**When the camera is in OBS.** The place inside the frame is see-through, also through the backdrop and the slide behind it. The camera's card
+gives the numbers, for example *In OBS: Position 1426, 697 and Size 445 by 334*. In OBS, put the camera **under** this app's source, right-click it, **Transform → Edit Transform**, and type them
+in (for a canvas of 1920×1080). Set **Bounding Box Type** to **Scale to outer bounds** and give the box that size, so that a camera of another shape fills it without being squeezed; what sticks out lies behind the slide. Move or resize the frame on
+Preview and the numbers change with it.
+
+**When the camera is plugged into this computer.** On the camera's card, under **In it**, choose the camera instead of **My camera in OBS or on the ATEM**. The app draws it in the
+frame itself, on every screen, and the card has **Zoom**, **Mirror** and its place in the frame. A picture or a video can be in the frame too.
+
+- **F2** takes the slide down and leaves the camera's frame. **F1** takes everything down.
+- To change the frame, choose another one on the card, or **Use** one from **Media bin → … → Camera frames** while the camera's layer is the chosen one. What is in it stays, in the same place.
+- Save it as a look like anything else.
 
 ### New Year's Eve graphics pack
 
