@@ -20,7 +20,7 @@ vec4 art(vec2 p){ vec4 a=vec4(0); vec3 f0=metalOf(); float br=sin(TAU*T);
     { float y0=1040., d=y0-p.y; shade(a,d,11.,.55); panel(a,p,d,y0,1080.,C[3],C[4],.97); if(d<0.){ a.rgb+=C[1]*hatch(p,34.)*.05*smoothstep(1900.,300.,p.x)*a.a; } float g=sweep(p.x,0.,1920.,1.,.15,240.); float l=abs(p.y-y0-1.5); vec3 c=mixl(C[1],C[5],smoothstep(1250.,1700.,p.x)); put(a,mix(c,vec3(1),g*.75),cov(2.2-l)); lit(a,c*(.20+g*.7)*exp(-l/7.)); }
     // the corner at the bottom right: panels one behind the other
     { float s=6.*br; float d0=slab(p,1452.+s,2200.,1008.,1080.,K); shade(a,d0,12.,.5); panel(a,p,d0,1008.,1080.,C[3],C[4],.92); 
-      float d1=slab(p,1560.-s*.6,2200.,972.,1062.,K); shade(a,d1,14.,.6); panel(a,p,d1,972.,1062.,C[0],C[1],1.); if(d1<0.){ a.rgb+=vec3(1)*hatch(p,46.)*.055*a.a; float g=sweep(p.x+p.y*K,1500.,2100.,2.,.0,60.); lit(a,vec3(1)*g*.45); }
+      float d1=slab(p,1560.-s*.6,2200.,972.,1062.,K); shade(a,d1,14.,.6); panel(a,p,d1,972.,1062.,C[0],C[1],1.); if(d1<0.){ a.rgb+=vec3(1)*hatch(p,46.)*.055*a.a; float g=sweep(p.x+p.y*K,1940.,2370.,2.,.0,60.); lit(a,vec3(1)*g*.45); }
       float d2=slab(p,1612.-s,2200.,944.,957.,K); shade(a,d2,8.,.5); put(a,C[5],cov(-d2)); if(d2<0.) lit(a,vec3(.4)*sweep(p.x,1500.,2000.,2.,.1,50.));
       float d3=slab(p,1676.+s*1.6,2200.,925.,931.,K); put(a,C[2],cov(-d3)*.9);
       for(int i=0;i<5;i++){ float x=1590.+float(i)*26.; float d=slab(p,x,x+13.,1000.,1032.,K), ph=fract(T*4.-float(i)*.12); put(a,C[2],cov(-d)*(.30+.70*smoothstep(0.,.18,ph)*smoothstep(.8,.35,ph))); } }
