@@ -1519,6 +1519,8 @@ service, the slides in the lobby at half past eight, everything off at noon.
 - The calendar is the same on all your computers, but only the ones where **This computer goes by the calendar** is on do
   what it says. Turn it on at the one that runs the screens. The app has to be open there.
 - If the app was closed or the computer asleep, nothing is done late. A note says what was missed, with **Do it now**.
+- **To the second**, under the time, is for a time like 11:59:50 PM. A countdown to midnight: save a look with it
+  (for example the last ten seconds from the New Year's 2027 pack), then **Add → Look** on the calendar.
 - Right-click a macro or a playlist and choose **Put it on the calendar**. Pick the day and the time there, then press
   **Put it on the calendar**. Until then nothing is on it.
 - A macro can also **run when the app opens**, on this computer (the switch is under its steps).
@@ -2410,20 +2412,45 @@ the frame and all its plates load into Preview.
 put up by itself brings its plates along for the templates that take the plate of the frame that is
 up (below). For a lower third of your own, press **+ Attach a lower third** on the frame's card.
 
-**As templates for your slides.** **New template → The plates of a ready-made frame**, then a
-design and a color: its scripture, song, picture and name plates become templates to link slides
+**As templates for your slides.** **New template → The plates of a ready-made frame: Everyday**,
+then a design and a color: its scripture, song, picture and name plates become templates to link slides
 to.
 
 **Templates that follow the frame.** Right-click a template and tick **Take the plate of the frame
 that is up**. From then on its border, place and letters change with the frame: put up Marble and
 the verse sits in marble, change to Silk and it sits in silk. With a frame that has no plate for it
-(the Christmas and New Year's frames, or one of your own), it stays as you made it.
+(the Christmas and New Year's Eve packs' frames, or one of your own), it stays as you made it.
 
 **They download the first time you use them.** The pictures and films (about 220 MB for all
 thirty) are not part of the update. Each file comes from this app's own releases page the first
 time it is asked for, on each computer, and stays there. So open the ones you mean to use once
 while the computer is online, before the service. **Media bin → Everyday → Add all to my bin**
 gets every one of them.
+
+### New Year's 2027 graphics pack
+
+Six new frames for the last night of the year, fifteen with their colors, and nine effects. Every
+frame has a scripture plate, a song plate, a name plate and a picture or video plate that match it.
+
+| | Designs |
+|---|---|
+| **Elegant** | Midnight Clock (navy, onyx, emerald): the picture is the face of a clock, and a light goes round it once a minute. Sky Lanterns (amber, pearl): paper lanterns rise past the picture. |
+| **Meaningful** | Made New (black, lapis, ivory): broken stone put together again with gold, for "Behold, I make all things new". Morning Star (sunrise, blue): a leaded window from night to morning. |
+| **Festive** | Marquee (ruby, midnight, black): a theatre sign with running lamps. Mountain Fireworks (color, gold): fireworks over the mountains. |
+
+| Effect | What it does |
+|---|---|
+| Last ten seconds, see-through / full screen | Counts 10 to 1, then the celebration. 20 seconds, plays once. It has to start at exactly 11:59:50 PM: the [calendar](#the-calendar-things-that-are-done-by-themselves) can do that by itself (**To the second**). |
+| Sparkler writes 2027 | See-through, 13 seconds, plays once. |
+| Fireworks finale, Gold dust, Falling foil | See-through layers over the camera. They go round without a seam. |
+| Lantern sky over a lake, Fireworks over the mountains | Full-screen backgrounds. They go round without a seam. |
+| Gold wave | Gold silk sweeps across, 1.8 seconds, plays once. As an OBS **Stinger** transition: transition point 850 ms. |
+
+They work like the everyday pack above: **Ready-made packs → New Year's 2027** for a whole look,
+**Media bin → New Year's 2027** for one frame, plate or effect, and **New template → The plates of a
+ready-made frame: New Year's 2027** for templates. The files download the first time you use them, so
+open the ones you need once while the computer is online, before the service, or press **Add all to
+my bin**.
 
 ### New Year's Eve graphics pack
 

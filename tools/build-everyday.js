@@ -5,7 +5,7 @@
 //                                                                             name the app asks for (its SHA-256), to be put with the release below
 //   node tools/build-everyday.js --looks                                      only the looks, from the media.json there is
 //
-// The files themselves are not in the repository (about 150 MB): they lie with the release FROM names, and the
+// The files themselves are not in the repository (about 220 MB): they lie with the release FROM names, and the
 // app fetches each one the first time it is used (mediabin.js, "A pack's files"). A file that is drawn again
 // gets another name, so put it with a NEW release and change FROM: a copy of the app out there still asks for the old one.
 'use strict';
@@ -57,8 +57,10 @@ function media() {
   return items;
 }
 
-function look({ f, c, id, name }, items) {
-  const K = KIT[f.id], m = f.m || 26, bin = (key) => { const x = items.find((i) => i.id === key); if (!x) throw new Error('no ' + key); return '/bin/' + x.sha256 + '.' + x.ext; };
+// pack: another pack that is made the same way (tools/build-newyear27.js); its frames carry their own kit
+const EVERYDAY = { id: 'everyday', name: 'Everyday', ref: 'Psalm 121:1-2', body: 'I will lift up mine eyes unto the hills, from whence cometh my help. My help cometh from the LORD, which made heaven and earth.', song: 'Great is thy faithfulness, O God my Father', sub: 'Psalm 121' };
+function look({ f, c, id, name }, items, pack) {
+  const Q = pack || EVERYDAY, K = pack ? f.kit : KIT[f.id], m = f.m || 26, bin = (key) => { const x = items.find((i) => i.id === key); if (!x) throw new Error('no ' + key); return '/bin/' + x.sha256 + '.' + x.ext; };
   const fill = c.panel || (c.light ? '#fbf8f1' : '#10141c'), W = (v) => (K.bold ? String(v) : '400');
   // k: how large, next to how it was drawn. The corners go by the same number, so at this size nothing of it is stretched
   const plate = (kind, w, h, y, pad, k = 1) => ({ layout: { x: Math.round((1920 - w) / 2 - m * k), y: Math.round(y - m * k), w: Math.round(w + 2 * m * k), h: Math.round(h + 2 * m * k) },
@@ -70,20 +72,20 @@ function look({ f, c, id, name }, items) {
   const beside = (o) => { o.layout.x = Math.round(1920 - K.foot - 18 - o.layout.w + m * 0.85); return o; };
   const el = [
     { id: 'xFrame', type: 'media', name: f.name + ' frame', layout: { x: 0, y: 0, w: 1920, h: 1080 }, source: { kind: 'manual' }, box: { style: 'minimal', opacity: 0, radius: 0, padX: 0, padY: 0, shadow: false, border: false, accent: false, mediaSrc: bin('frame-' + id + '-video'), mediaType: 'video', mediaFit: 'contain' }, anim: anim('fade', 'fade'), clearImmune: true },
-    { id: 'xScripture', type: 'scripture', name: 'Scripture', source: { kind: 'live', requireRef: true }, content: { ref: 'Psalm 121:1-2', translation: 'KJV', body: 'I will lift up mine eyes unto the hills, from whence cometh my help. My help cometh from the LORD, which made heaven and earth.' },
+    { id: 'xScripture', type: 'scripture', name: 'Scripture', source: { kind: 'live', requireRef: true }, content: { ref: Q.ref, translation: 'KJV', body: Q.body },
       style: { ref: { font: K.font, color: c.accent, upper: false, letter: 1, weight: W(700), size: 27 }, body: { font: K.font, size: 36, weight: W(500), color: c.ink, lh: 1.24, maxLines: 3 } }, showTr: true, ...plate('plate', P[0], P[1], foot(P[1]), K.pad), anim: anim('slide-up', 'fade') },
-    { id: 'xSong', type: 'text', name: 'Song', source: { kind: 'live' }, content: { text: 'Great is thy faithfulness, O God my Father' },
+    { id: 'xSong', type: 'text', name: 'Song', source: { kind: 'live' }, content: { text: Q.song },
       style: { text: { font: K.font, size: 42, weight: W(600), color: c.ink, lh: 1.22, maxLines: 2 } }, ...plate('song', S[0], S[1], foot(S[1]), K.song), anim: anim('slide-up', 'fade') },
     { id: 'xPicture', type: 'text', name: 'Picture or video', source: { kind: 'live', pic: 'only', any: true }, content: { text: '' }, ...beside(plate('picture', B[0] * 0.85, B[1] * 0.85, foot(B[1] * 0.85), K.pic, 0.85)), anim: anim('fade', 'fade') },
     { id: 'xName', type: 'name', name: 'Name and title', source: { kind: 'manual' }, content: { name: 'Pastor Name', title: 'Lead Pastor' },
       style: { name: { font: K.font, size: 52, weight: W(700), color: c.ink }, title: { font: K.font, color: c.accent, upper: false, letter: 1, weight: W(500), size: 26, italic: false } }, ...plate('song', 860, 168, foot(168), K.song), anim: anim('slide-up', 'fade'), visible: false },
-    { id: 'xTitle', type: 'sermonTitle', name: 'Message title', source: { kind: 'manual' }, content: { title: 'Message title', sub: 'Psalm 121' },
+    { id: 'xTitle', type: 'sermonTitle', name: 'Message title', source: { kind: 'manual' }, content: { title: 'Message title', sub: Q.sub },
       style: { title: { font: K.font, size: 62, weight: W(700), color: c.ink }, sub: { font: K.font, size: 30, weight: W(500), color: c.accent, italic: false } }, ...plate('plate', P[0] * 0.84, P[1] * 0.84, foot(P[1] * 0.84), K.pad, 0.84), anim: anim('slide-up', 'fade'), visible: false },
   ];
   // the frame brings its plates: a template that takes the plate of the frame that is up (Builder, "wear") wears these
-  const lend = (to, what) => { const e = el.find((x) => x.id === to); return { to, name: name + what, from: 'auto:everyday:' + id + '.json', look: { ttype: e.type, layout: e.layout, box: e.box, ...(e.style ? { style: e.style } : {}) } }; };
+  const lend = (to, what) => { const e = el.find((x) => x.id === to); return { to, name: name + what, from: 'auto:' + Q.id + ':' + id + '.json', look: { ttype: e.type, layout: e.layout, box: e.box, ...(e.style ? { style: e.style } : {}) } }; };
   el[0].attach = [lend('xScripture', ' scripture plate'), lend('xSong', ' song plate'), lend('xPicture', ' picture plate'), lend('xName', ' name plate'), lend('xTitle', ' title plate')];
-  return { format: 'lower-thirds-engine', version: 1, kind: 'look', name: 'Everyday - ' + f.level + ' - ' + name, config: { out: { bg: 'transparent', safe: false },
+  return { format: 'lower-thirds-engine', version: 1, kind: 'look', name: Q.name + ' - ' + f.level + ' - ' + name, config: { out: { bg: 'transparent', safe: false },
     theme: { accent: c.accent, ink: c.ink, muted: c.soft, panel: fill, display: K.font, body: K.font },
     // a live slide that has a reference is a scripture, not a song
     rules: [{ id: 'rSongOffForVerse', enabled: true, on: 'ref', match: 'regex', pattern: '\\S', act: 'hide', target: 'xSong' }], data: { sources: [] }, elements: el } };
@@ -94,5 +96,5 @@ function build(items) {
   for (const a of all) write(path.join(LOOKS, a.id + '.json'), look(a, items));
   write(path.join(PACK, 'pack.json'), { name: 'Everyday', about: 'Frames for any service of the year: simple, medium and advanced, ten designs in three colors each. Every frame comes as a 4K still and as a film that loops, see-through in the middle for the camera, with a scripture plate, a song plate and a plate for pictures and videos that match it.', folders: LEVELS, scenes: [] });
 }
-module.exports = { all, look, KIT, SIZE, FROM };
+module.exports = { all, look, KIT, SIZE, FROM, FONTS: { serif: SERIF, sans: SANS, human: HUMAN } };
 if (require.main === module) { const items = arg('looks', false) ? JSON.parse(fs.readFileSync(path.join(PACK, 'media.json'), 'utf8')).items : media(); build(items); console.log(items.length + ' files, ' + Math.round(items.reduce((n, i) => n + i.bytes, 0) / 1e6) + ' MB; ' + all.length + ' looks'); }

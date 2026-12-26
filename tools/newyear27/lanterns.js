@@ -1,0 +1,38 @@
+// Sky lanterns, let go on both sides, going up all night. The year hangs in four of them.
+'use strict';
+const LAMP = `
+float wide(float y){ float top=sqrt(max(0.,1.-pow(1.-clamp(y/.27,0.,1.),2.))); return .415*top*(1.-.30*smoothstep(.35,1.,y)); }
+vec3 paper(float I){ return V==1.?mix(mix(vec3(.42,.27,.40),vec3(.96,.72,.62),smoothstep(.12,.55,I)),vec3(1.,.93,.82),smoothstep(.50,1.15,I)):mix(mix(vec3(.85,.16,.025),vec3(1.,.46,.10),smoothstep(.12,.55,I)),vec3(1.,.80,.40),smoothstep(.55,1.25,I)); }
+// one paper lantern, lit from inside. u: x from its middle, y down from its top, both in heights of it
+vec4 lamp(vec2 u,float cell,float ink){ float y=u.y, w=wide(y), bow=.045*(1.-pow(u.x/.30,2.)), a=0.; vec3 c=vec3(0);
+  if(y>0.&&y<.955+bow&&abs(u.x)<w){ a=smoothstep(0.,.006,w-abs(u.x)); float X=u.x/w, nz=sqrt(max(0.,1.-X*X)), ang=asin(clamp(X,-1.,1.)), fl=length(vec2(u.x*1.1,(y-1.02)*.86)), I=1.75*exp(-fl*2.15)+.10, rib=abs(fract(ang/.52+.5)-.5)*2., seam=smoothstep(.93,1.,rib), wr=fbm(vec2(ang*3.+cell*3.,y*7.),5,30+int(cell)), w2=vn(vec2(ang*22.,y*5.+cell*7.),44+int(cell));
+    I*=(.72+.55*wr)*(.92+.16*w2)*(.50+.50*nz)*(1.-.34*seam); c=paper(I)*I*1.25; c+=vec3(.05,.05,.09)*smoothstep(.35,0.,y)*nz*.5; c*=mix(1.,.045,ink); float rim=y-(.905+bow); if(rim>0.){ float r=rim/.05; c=mix(c,vec3(.10,.045,.02)+vec3(.9,.5,.2)*.35*(1.-r),smoothstep(0.,.10,r)); } }
+  vec2 f=vec2(u.x,y-.985); float fl=exp(-dot(f/vec2(.055,.045),f/vec2(.055,.045))); c+=vec3(1.,.72,.34)*fl*1.8; return vec4(c,max(a,min(1.,fl*1.3))); }`;
+const lantern = ({ sdf }) => ({ w: 1920, h: 512, tiles: 2, tex: [sdf(1920, 512, (x) => { x.font = '700 250px "Bodoni 72"'; '2027'.split('').forEach((c, i) => x.fillText(c, 384 * (i + 1.5), 262)); })], frag: `
+uniform highp sampler2D X0;${LAMP}
+void main(){ vec4 s=vec4(0); for(int j=0;j<3;j++) for(int k=0;k<3;k++){ vec2 p=PX+SUB(k,j,3); float cell=floor(p.x/384.); vec4 l=lamp(vec2(mod(p.x,384.)/384.-.5,(p.y-26.)/436.),cell,cell>.5?smoothstep(-.9,.9,texture(X0,p/R).r):0.); s+=vec4(aces(l.rgb*1.02)*l.a,l.a); } if(s.a>0.) s.rgb/=s.a; O=vec4(gam(s.rgb),s.a/9.); }` });
+const words = ({ canvas, k }) => { const c = canvas(1920 * k, 200 * k), g = c.getContext('2d'); g.scale(k, k); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.font = '600 74px "Snell Roundhand"'; g.textAlign = 'right'; g.fillText('Happy', 960 - 236, 100); g.textAlign = 'left'; g.fillText('New Year', 960 + 232, 100); return c; };
+module.exports = { id: 'lanterns', name: 'Sky Lanterns', level: 'Elegant', about: 'Paper lanterns go up at both sides all night long, and the year hangs in four of them at the top.', still: 3, loop: 30, m: 64, LAMP,
+  colors: [
+    { id: 'amber', name: 'Amber', v: 0, c: ['#07131f', '#0e2434', '#e7b465', '#ffb45c'], g: [], sky: ['vec3(.0035,.012,.026)', 'vec3(.010,.034,.055)', 'vec3(1.,.80,.46)', 'vec3(1.,.93,.76)', 'vec3(1.,.5,.15)'], ink: '#fff8ea', soft: '#cdd8df', accent: '#ffc873' },
+    { id: 'pearl', name: 'Pearl', v: 1, c: ['#120d24', '#231a3f', '#d9c6c0', '#ffd9c0'], g: [], sky: ['vec3(.010,.006,.028)', 'vec3(.032,.020,.070)', 'vec3(1.,.90,.80)', 'vec3(1.,.97,.93)', 'vec3(1.,.62,.45)'], ink: '#fffaf5', soft: '#d9d0e6', accent: '#ffdcc2' }],
+  bake: { lantern, words },
+  kit: { font: 'serif', foot: 70, pad: [180, 34], song: [140, 26], pic: [22, 22] },
+  frame: (N, col) => { const r = N.rnd(2027), L = [], glow = col.v ? [1, .72, .58] : [1, .46, .12];
+    // each kind goes up the whole height in k loops, with k of it at even distances: so a loop closes
+    [[9, 34, 1.6, 4, .60], [9, 58, .0, 3, .88], [7, 92, 0, 2, 1.0], [3, 150, 2.6, 1, .95]].forEach(([count, size, soft, k, bright], g) => { for (let i = 0; i < count; i++) { const left = i % 2, m = [250, 215, 150, 24][g], x = r() ** 1.25 * m, y = r(), a = r() * N.TAU, sw = 1 + Math.floor(r() * 2), s = size * (.85 + .3 * r()); const lit = bright * (.86 + .2 * r()); for (let c = 0; c < k; c++) L.push({ x: left ? x : 1920 - x, y: y + c / k, k, s, soft, bright: lit, a, sw }); } });
+    [[560, 26], [1380, 24], [420, 40], [1540, 38]].forEach(([x, s], i) => L.push({ x, fix: 150 + 26 * r(), s, soft: s < 30 ? 1.2 : 0, bright: .7, a: i * 1.7, sw: 1 }));
+    return { lines: true, sprites: 90, cells: [5, 1], atlas: 0, pics: ['lantern', 'words'],
+      step(t, line) { const w = N.TAU * t / 30; for (const l of L) { const H = 1080 + l.s * 3.2, f = l.fix != null ? 0 : ((l.y - t / 30 / l.k) % 1 + 1) % 1, y = l.fix != null ? l.fix + 7 * Math.sin(w + l.a) : f * H - l.s * 1.6, bend = l.k > 1 ? [0, 0, 52, 74, 78][l.k] * (Math.sin(f * 7.9 + l.a * 3) * .6 + Math.sin(f * 17.3 + l.a * 5) * .4) : 0, x = l.x + (l.x < 960 ? Math.max(bend, 14 - l.x) : Math.min(bend, 1906 - l.x)) * (l.fix != null ? 0 : 1) + (10 + l.s * .12) * Math.sin(w * l.sw + l.a) + 5 * Math.sin(w * 3 + l.a * 2), fl = 1 + .06 * Math.sin(w * 31 + l.a * 7) + .05 * Math.sin(w * 47 + l.a * 3), b = l.bright * fl, e = .10 * b * l.s / 60; line.sprite(x, y, l.s * .75, l.s, .07 * Math.sin(w * l.sw + l.a + 1), 0, l.soft, b, 1); line(x, y + l.s * .55, x, y + l.s * .2, l.s * .34, e * glow[0], e * glow[1], e * glow[2]); }
+        for (let i = 0; i < 4; i++) { const x = 960 + (i - 1.5) * 102 + 3 * Math.sin(w + i * 1.3), y = 76 + 5 * Math.sin(w * 2 + i * 1.1), b = 1 + .05 * Math.sin(w * 29 + i * 4); line.sprite(x, y, 58, 77, .035 * Math.sin(w * 2 + i * 1.7), i + 1, 0, b, 1); line(x, y + 40, x, y + 10, 26, .12 * glow[0], .12 * glow[1], .12 * glow[2]); } },
+      frag: `
+vec4 scene(vec2 p){ vec2 q=p/R; float top=smoothstep(235.,0.,p.y), bot=smoothstep(190.,0.,R.y-p.y), side=smoothstep(330.,0.,min(p.x,R.x-p.x)), a=1.-(1.-.92*pow(top,1.2))*(1.-.82*pow(side,1.6))*(1.-.55*pow(bot,1.5)); vec3 sky=mix(${col.sky[0]},${col.sky[1]},smoothstep(0.,900.,p.y)); vec2 g=p/31.; ivec2 c=ivec2(floor(g)); vec3 h=h3(c,3); vec2 d=(g-vec2(c)-.2-.6*h.xy)*31.; sky+=vec3(.8,.9,1.)*pow(h.z,15.)*(.65+.35*sin(T*TAU/30.*floor(6.+20.*h.x)+h.y*40.))*exp(-dot(d,d)/1.2)*1.8; vec3 B=texture(B2,q).rgb+texture(B3,q).rgb; sky+=B*.10; vec4 k=img(gam(sky),a); k=over(glow((texture(B1,q).rgb*.2+B*.62)*1.05),k); vec4 s=texture(SP,q); k=over(s,k);
+  float w=p.y<178.?texture(X1,vec2(q.x,(p.y+22.)/200.)).a:0., b=p.y<178.?tl(X1,vec2(q.x,(p.y+22.)/200.),3.).a:0.; if(b>.003){ k=over(glow(${col.sky[4]}*b*.25),k); vec3 ln=mix(${col.sky[2]},${col.sky[3]},.5+.5*sin(p.x*.02-T*TAU/15.)); k=over(img(ln,w),k); }
+  return k; }` }; },
+  plate: LAMP + `
+vec4 art(vec2 p){ vec4 a=vec4(0); shadow(a,p,20.,.60); float s=outer(p,20.), o=-s; vec2 Z=R-2.*MG(), q=p-MG(); float ends=KIND==3?0.:1.;
+  if(s<1.){ vec3 bg=mix(C[1],C[0],q.y/Z.y); float x=min(q.x,Z.x-q.x); vec2 g=p/26.; ivec2 c=ivec2(floor(g)); vec3 h=h3(c,3); vec2 d=(g-vec2(c)-.2-.6*h.xy)*26.; bg+=.75*pow(h.z,11.)*exp(-dot(d,d)/1.1)*(KIND==3?.8:mix(1.,.25,smoothstep(120.,260.,x))); put(a,bg,1.); lit(a,lin(C[3])*.30*exp(-pow(max(x-40.,0.)/110.,1.5))*(.35+.65*q.y/Z.y)*ends); }
+  put(a,gam(aces(bar(o/2.2-1.,vec2(0.,-1.),AU,.15)*1.15)),cov(2.2-abs(o-2.2))); a*=cov(-s);
+  // the lanterns at both ends: x y of the middle of the top, height
+  if(KIND!=3){ float H=Z.y; const int N=7; vec3 L[7]=vec3[7](vec3(.21,.40,.23),vec3(.52,.20,.17),vec3(.62,.58,.20),vec3(.30,.02,.20),vec3(.20,.62,.42),vec3(.02,.16,.58),vec3(.46,.56,.52)); for(int e=0;e<2;e++) for(int i=0;i<N;i++){ vec3 l=L[i]; if(e==1){ l.x+=.05*sin(float(i)*3.); l.y+=.05*cos(float(i)*2.); } float h=l.z*H; vec2 u=vec2((e==0?q.x:Z.x-q.x)-l.x*H*.86-.03*H,q.y-l.y*H); if(abs(u.x)>h||u.y<-h*.5||u.y>h*1.6) continue; float gl=exp(-dot(u-vec2(0,h*.6),u-vec2(0,h*.6))/(h*h*.32)); if(s<0.||i>4) lit(a,lin(C[3])*.16*gl*(s<0.?1.:0.)); vec4 k=lamp(u/h,float(i)+float(e)*7.,0.); float dimm=i<4?.78:1.; if(k.a>0.) put(a,gam(aces(k.rgb*1.02*dimm)),k.a*(s<0.?1.:i>4?1.:0.)); } }
+  return a; }` };
