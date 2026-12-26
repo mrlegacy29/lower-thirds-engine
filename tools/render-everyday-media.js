@@ -3,6 +3,7 @@
 //   node_modules/.bin/electron tools/render-everyday-media.js --look --out=/tmp/x                 small and quick, to look at
 //   node_modules/.bin/electron tools/render-everyday-media.js --look --only=silk,glass-dawn --kind=0,1 --at=0,0.5
 //   node_modules/.bin/electron tools/render-everyday-media.js --out=media-out/everyday [--only=…]  the real files
+//   … --art=tools/church/art.js --out=media-out/church                                             another set of families, drawn the same way
 //
 // The real files: for each frame a still, 3840 by 2160, and a film of LOOP seconds that loops,
 // 1920 by 1080, both see-through; for each plate a still at twice its size on a 1920 by 1080 screen.
@@ -20,7 +21,7 @@ const SIZE = [[1920, 1080], [1480, 250], [1240, 168], [1040, 620]], sizeOf = (f,
 
 if (process.type === 'renderer') (async () => {
   const { ipcRenderer } = require('electron'), { spawn } = require('child_process'), say = (m) => ipcRenderer.send('say', String(m));
-  const { LIB, FAMILIES, branch, hex } = require(path.join(ROOT, 'tools', 'everyday-art.js')), tick = () => new Promise((r) => setTimeout(r, 0));
+  const { LIB, FAMILIES, branch, hex } = require(path.resolve(ROOT, String(arg('art', 'tools/everyday-art.js')))), tick = () => new Promise((r) => setTimeout(r, 0));
   try {
     const only = String(arg('only', '')).split(',').filter(Boolean), kinds = String(arg('kind', '0,1,2,3')).split(',').map(Number), look = !!arg('look', false), at = String(arg('at', '0.12')).split(',').map(Number); fs.mkdirSync(OUT, { recursive: true });
     const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: false });
