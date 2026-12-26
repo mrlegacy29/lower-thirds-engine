@@ -1,7 +1,7 @@
 // Beams of light that fan out from behind the medallion, dust in the light, thin rings like the halo in an old painting.
 'use strict';
 module.exports = { id: 'glory', name: 'Glory', level: 'Cinematic worship', about: 'Beams of light fan out from behind the medallion and dust drifts through them, with thin halo rings in the far corner.',
-  badge: { x: 116, y: 108, r: 62 }, words: { x: 204, y: 68, w: 540, h: 80, size: 31, align: 'left' },
+  badge: { x: 116, y: 108, r: 62 }, words: { x: 218, y: 68, w: 540, h: 80, size: 31, align: 'left' },
   colors: [
     { id: 'dawn', name: 'Dawn', c: ['#ff9b2f', '#ffe0a0', '#ffffff', '#140c06', '#2b1a0c'], coin: 'gold', ink: '#ffffff', soft: '#f0d9b2', accent: '#ffd38a', v: 1 },
     { id: 'heaven', name: 'Heaven Blue', c: ['#2f7dff', '#a9dcff', '#ffffff', '#060c1a', '#0f1f3b'], coin: 'silver', ink: '#ffffff', soft: '#c9def5', accent: '#a5d8ff' }],

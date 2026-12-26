@@ -6,7 +6,7 @@ module.exports = { id: 'arena', name: 'Arena', level: 'TV broadcast', about: 'Ca
     { id: 'navy', name: 'Navy & Silver', c: ['#0b1b3f', '#3f7bd8', '#eef4fb', '#0a0d14', '#1a2334', '#c9d3df'], coin: 'silver', ink: '#ffffff', soft: '#c5d0df', accent: '#9cc3ff' },
     { id: 'gold', name: 'Black & Gold', c: ['#3a2507', '#e0a83c', '#fff1c8', '#09090b', '#1e1c1a', '#e8bd68'], coin: 'gold', ink: '#ffffff', soft: '#dccfb0', accent: '#f0c468', v: 1 },
     { id: 'red', name: 'Red & Steel', c: ['#4a0710', '#e0323c', '#fff0f0', '#0c0a0c', '#251a1f', '#bcc4cd'], coin: 'steel', ink: '#ffffff', soft: '#e3c9cc', accent: '#ff8d8f', v: 2 }],
-  kit: { font: 'sans', foot: 82, pad: [92, 34], song: [80, 26], pic: [26, 26], bold: true },
+  kit: { font: 'sans', foot: 82, pad: [116, 34], song: [100, 26], pic: [26, 26], bold: true },
   glsl: `
 vec3 F0(){ return V>.5&&V<1.5?vec3(1.,.70,.30):vec3(.86,.89,.94); }
 // carbon fibre: a twill of small dark threads
@@ -33,6 +33,6 @@ vec4 art(vec2 p){ vec4 a=vec4(0); vec3 f0=F0();
   vec2 S=R-2.*MG(), q=p-MG(), z=min(q,S-q), u=q/S; float ct=KIND==2?24.:30.; float s=max(outer(p,0.),(ct-(z.x+z.y))*.7071); { vec2 pp=p-vec2(0,7); vec2 qq=pp-MG(), zz=min(qq,S-qq); float so=max(outer(pp,0.),(ct-(zz.x+zz.y))*.7071); shade(a,so,13.,.62); }
   float o=-s, B=KIND==3?15.:8.; vec3 b=KIND==3?C[3]:mix(carbon(p)*.95,C[3],.45+.35*smoothstep(0.,.5,min(u.x,1.-u.x)*2.)); if(KIND!=3) b+=C[0]*.55*pow(1.-u.y,3.); put(a,b,cov(o)*(KIND==2?.95:.97));
   vec2 e=vec2(1.,0); vec2 n=vec2(0,-1); { float m=min(z.x,z.y); if(z.x+z.y-ct<m*1.4142) n=normalize(vec2(q.x<S.x*.5?-1.:1.,q.y<S.y*.5?-1.:1.)); else n=z.x<z.y?vec2(q.x<S.x*.5?-1.:1.,0):vec2(0,q.y<S.y*.5?-1.:1.); }
-  float w=KIND==3?6.:3.6; put(a,steel(abs(n.x)>.8?p.yx:p,-n*vec2(.4,.75)*(1.-o/w),(o-w)/w),cov(w-abs(o-w))); float g=sweep(q.x+q.y,0.,S.x+S.y,2.,.0,110.); float l=abs(o-w*2.-4.); put(a,mix(C[1],vec3(1),g*.7),cov(1.3-l)); lit(a,C[1]*(.2+g*.8)*exp(-l/4.)*step(0.,o));
+  float w=KIND==3?6.:3.6; put(a,steel(abs(n.x)>.8?p.yx:p,-n*vec2(.4,.75)*(1.-o/w),(o-w)/w),cov(w-abs(o-w))); float g=sweep(q.x+q.y,0.,S.x+S.y,2.,.0,110.); float l=abs(o-w*2.-4.); put(a,mix(C[1],vec3(1),g*.7),cov(1.3-l)); lit(a,C[1]*(.2+g*.8)*exp(-l/4.)*step(0.,o)*(KIND==3?step(o,w*2.+4.):1.));
   if(KIND!=3) for(int k=0;k<2;k++){ float x=k==0?q.x:S.x-q.x; for(int i=0;i<3;i++){ vec2 v=vec2(x-24.-float(i)*15.,abs(q.y-S.y*.5)); float c=max(abs(v.x-v.y*.55)-3.6,v.y-S.y*.20); float ph=fract(T*4.-float(i)*.14); put(a,C[1],cov(-c)*(.35+.65*smoothstep(0.,.2,ph)*smoothstep(.8,.3,ph))*(1.-.25*float(i))); } }
   return a; }` };
