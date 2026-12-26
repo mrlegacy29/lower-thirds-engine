@@ -1534,7 +1534,7 @@ function createServer(htmlFile, opts) {
   const looksUsed = () => looksNow().map((id) => lookBag.get(id).cfg);
   const showFull = (st) => { const l = looksNow(); return l.length ? Object.assign({}, st, { lkc: l.reduce((o, id) => { o[id] = lookBag.get(id); return o; }, {}) }) : st; };
   const sseClients  = new Set();     // open /events connections (the outputs)
-  const PACK_ROOT   = path.dirname(htmlFile);
+  const PACK_ROOT   = path.dirname(htmlFile), thumbPacks = new Map();
   // The Media bin's files (see mediabin.js). Created lazily, on the first /bin request.
   const bin = createMediaBin({ dir: opts.mediaDir, packRoot: PACK_ROOT, ffmpeg: opts.ffmpeg, packFrom: opts.packFrom });
   // phones, tablets and Wi-Fi screens: a small server of its own on the network, off until asked for
@@ -2261,7 +2261,7 @@ function createServer(htmlFile, opts) {
     if (req.method === "GET" && (pm = /^\/looks\/([a-z0-9][a-z0-9-]{0,40})\/([a-z0-9][a-z0-9._-]{0,80}\.json)$/i.exec(p))) {
       return sendPackFile(path.join(PACK_ROOT, "looks", pm[1], pm[2]), "application/json", req, res);
     }
-    // one optional "thumbs/" level: the Media bin's previews of a pack's stills and videos
+    // one optional "thumbs/" level: the Media bin's previews of a pack's stills and videos (a file each, or all in thumbs.bin)
     if (req.method === "GET" && (pm = /^\/overlays\/([a-z0-9][a-z0-9-]{0,40})\/((?:thumbs\/)?[a-z0-9][a-z0-9._-]{0,80})$/i.exec(p))) {
       // media.json lists the pack's rendered stills and videos for the Media bin; library.json is
       // what Add samples puts in the library of Shows (overlays/samples). They are the JSON files
@@ -2318,8 +2318,21 @@ function createServer(htmlFile, opts) {
     }
     return packs;
   }
+  // The small pictures of a big pack lie in one file (tools/thumbs.js), read once when the first is asked for.
+  function packThumbs(dir) {
+    if (!thumbPacks.has(dir)) {
+      const p = fs.promises.readFile(path.join(dir, "thumbs.bin")).then((b) => {
+        const n = 4 + b.readUInt32LE(0);
+        return new Map(Object.entries(JSON.parse(b.toString("utf8", 4, n))).map(([k, [at, len]]) => [k, b.subarray(n + at, n + at + len)]));
+      }).catch(() => { thumbPacks.delete(dir); return new Map(); });      // no such file, or not now: looked for again next time
+      thumbPacks.set(dir, p);
+    }
+    return thumbPacks.get(dir);
+  }
   function sendPackFile(fp, type, req, res) {
-    fs.readFile(fp, (err, buf) => {
+    fs.readFile(fp, async (err, buf) => {
+      const at = path.dirname(fp);
+      if (err && path.basename(at) === "thumbs") { buf = (await packThumbs(path.dirname(at))).get(path.basename(fp)); err = !buf; }
       if (err) { res.writeHead(404); return res.end("not found"); }
       const headers = { "Content-Type": type, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-cache" };
       // An overlay page runs as an opaque, sandboxed origin: it can draw and animate, but

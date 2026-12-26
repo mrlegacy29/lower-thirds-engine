@@ -13,7 +13,7 @@
 // each one the first time it is used. In a pack from before, each new file says itself where it lies (from).
 // The thirty frames made here are the pack's "Earlier frames" now: the calm ones in front of them come from tools/build-calm.js.
 'use strict';
-const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process'), T = require('./thumbs.js');
 const ROOT = path.join(__dirname, '..'), ID = 'victory', PACK = path.join(ROOT, 'overlays', ID), LOOKS = path.join(ROOT, 'looks', ID);
 const arg = (k, d) => { const a = process.argv.find((x) => x === '--' + k || x.startsWith('--' + k + '=')); return a ? (a.includes('=') ? a.slice(a.indexOf('=') + 1) : true) : d; };
 const FF = process.env.LT_FFMPEG || path.join(ROOT, 'vendor', 'ffmpeg', process.platform === 'win32' ? 'win' : 'mac', process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg');
@@ -46,6 +46,7 @@ const all = () => require('./church/art.js').FAMILIES.flatMap((d) => d.colors.ma
 
 // back: the color behind the small picture of a see-through one
 function files(pack, out, back) {
+  T.unpack(pack);
   const items = [], want = new Set(), jobs = [], was = new Map(list(pack).map((i) => [i.id, i.sha256])); fs.mkdirSync(path.join(pack, 'thumbs'), { recursive: true }); if (out) fs.mkdirSync(out, { recursive: true });
   // a plate is shown whole, on the dark of the bin; libvpx reads a WebM's transparency, ffmpeg's own decoder drops it
   const add = (src, key, item, name, group, w, h, more, put) => {
@@ -94,7 +95,7 @@ async function church(src, pieces, out) {
 // the list: the calm frames, then the thirty from before in a folder of their own; the medallion in its metals stays with the first
 function save(items) {
   for (const i of items) if (!C().is(i) && i.group !== 'Medallion') i.set = EARLIER; const have = new Set(items.map((i) => path.basename(i.thumb))); for (const n of fs.readdirSync(path.join(PACK, 'thumbs'))) if (!have.has(n)) fs.unlinkSync(path.join(PACK, 'thumbs', n));
-  coins = null; write(path.join(PACK, 'media.json'), { format: 'lt-pack-media', version: 1, pack: ID, from: FROM, items });
+  T.pack(PACK); coins = null; write(path.join(PACK, 'media.json'), { format: 'lt-pack-media', version: 1, pack: ID, from: FROM, items });
 }
 const look = (a, items) => { const [ref, body, song] = WORDS[a.f.id], p = items.find((i) => i.id === 'plate-' + a.id); return E().look({ ...a, f: { ...a.f, level: EARLIER }, c: { ...a.c, panel: p.panel } }, items, { id: ID, set: 'church', name: 'Victory World Outreach', ref, body, song, sub: ref }); };
 function build() {

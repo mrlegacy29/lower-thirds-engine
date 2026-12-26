@@ -96,6 +96,8 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
   /* ---------- 3) the bundle a release publishes ---------- */
   const t0 = Date.now();
   const built = hu.buildBundle({ root: ROOT, version: '1.18.0', electron: ELECTRON });
+  // each is written on its own, on computers with a virus scanner: a pack of many small pictures keeps them in one file (tools/thumbs.js)
+  ok('An update is no more than 1,300 files', hu.listHotFiles(ROOT).length <= 1300, hu.listHotFiles(ROOT).length);
   const names = Object.keys(built.manifest.files);
   ok('bundle: carries lt.html, the relay, the bin store, the looks and the OBS scenes (' + names.length + ' files)',
      ['lt.html', 'relay.js', 'mediabin.js', 'cast.js'].every(f => names.includes(f)) &&
