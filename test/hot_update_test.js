@@ -102,7 +102,7 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
      names.includes('overlays/christmas/pack.json') && names.includes('overlays/christmas/medallion.js'));
   ok('bundle: nothing else (no shell, tests, plates or tools)', names.every(hu.hotPathOk) && !names.some(f => /plates|test|tools|main\.js/.test(f)));
   ok('bundle: small (' + (built.bundle.length / 1048576).toFixed(2) + ' MB) and quick to build (' + (Date.now() - t0) + ' ms)',
-     built.bundle.length < 20 * 1048576);      // (6 MB without the sample library's pictures, films and sounds; the updater takes up to 64)
+     built.bundle.length < 26 * 1048576);      // (the sample library's pictures, films and sounds are 11 MB of it, the small pictures of the three ready-made packs 6; the updater takes up to 64)
   ok('manifest: version, shell, Electron, bundle name/size/sha, a sha per file',
      built.manifest.version === '1.18.0' && built.manifest.shell === SHELL && built.manifest.electron === ELECTRON &&
      built.manifest.bundle.name === 'lt-hot-1.18.0.bin' && built.manifest.bundle.size === built.bundle.length &&

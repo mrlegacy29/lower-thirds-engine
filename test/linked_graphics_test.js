@@ -253,8 +253,8 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
 
     // the add menu: grouped, folded away until asked for
     const addWrap = D.querySelector('.addwrap');
-    // twelve layer kinds, plus Motion background / overlay (1.21) and a picture lower third (1.85)
-    ok('the fifteen add buttons sit in a folded "Add a layer" menu', !!addWrap && !addWrap.classList.contains('open') && D.querySelectorAll('.addmenu button').length === 15, [...D.querySelectorAll('.addmenu button')].map(b => b.textContent).join(', '));
+    // twelve layer kinds, plus Motion background / overlay (1.21), a picture lower third (1.85) and a small camera (1.96)
+    ok('the sixteen add buttons sit in a folded "Add a layer" menu', !!addWrap && !addWrap.classList.contains('open') && D.querySelectorAll('.addmenu button').length === 16, [...D.querySelectorAll('.addmenu button')].map(b => b.textContent).join(', '));
     click(W, D.querySelector('.addtog'));
     ok('...that opens on click, grouped by kind, with Motion last', D.querySelector('.addwrap').classList.contains('open') && D.querySelectorAll('.addgrp').length === 5
       && /^Motion/.test([...D.querySelectorAll('.addgrp')].pop().textContent));
