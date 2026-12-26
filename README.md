@@ -224,7 +224,9 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
   without downloading it. A layer's **Graphic** list does the same on Preview while you
   point at a video in it.
 - **Use one:** **Use** puts it in Preview: on the selected Image / Media layer, or as a
-  new layer (full-frame if it's a 16:9 picture or video). An Image / Media layer's
+  new layer (full-frame if it's a 16:9 picture or video). Out of a ready-made pack, a frame
+  takes the place of the chosen frame and a plate that of the chosen plate. Anything else (a
+  countdown, snow, gold dust) is a layer of its own, so the frame stays up. An Image / Media layer's
   inspector also has **Choose from the Media bin…**. A look that uses a bin file
   works in OBS like any other look, at any size, with no 5 MB limit.
 - **Delete:** a deleted item can come back for a minute: **Undo** at the foot of the window. After that its file goes from this
@@ -349,7 +351,7 @@ To add one, use **Add a layer → Motion background** (full screen, behind every
 **Motion overlay** (full screen, in front of everything) and pick a video from the Media
 bin, or press **Use** on a video in the bin: an opaque full-screen video goes in at the back,
 a see-through one (snow, confetti) or one whose size the browser couldn't read goes in at
-the front. Motion layers stay up through **F2**, so the snow keeps falling while the lyrics clear.
+the front. One out of a ready-made pack goes behind the words and plates, and over a background that fills the screen. Motion layers stay up through **F2**, so the snow keeps falling while the lyrics clear.
 **F1** takes them down with everything else; the next live slide or a Take brings them back. A layer
 set to **Never comes down** (*When cleared*) stays through both.
 

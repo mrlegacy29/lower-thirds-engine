@@ -20311,11 +20311,17 @@ if(!isOutput){
     }catch(e){ tell("Couldn't make the download.\n\n"+String((e&&e.message)||e)); }
     finally{ binXfer.cur=""; binPaint(); }
   }
+  // What a file of a pack is: "Use" puts a frame where a frame was and a plate where a plate was. Anything else (a countdown, snow,
+  // gold dust with the frame still chosen) is a layer of its own, or it would take the frame down. "": not from a pack.
+  const packSort=(src)=>{ const p=packItemOf(src), m=p&&p.m; return !m?"":/^frame-/.test(m.id)?"frame":/^(plate|song|picture)-/.test(m.id)?"plate":!m.alpha?"full":m.once?"once":"over "+m.group; };
+  // a layer that hides all that is under it: a film put up "at the back" goes over it, not behind it
+  const coversAll=(e)=>{ if(!e||e.type!=="media"||e.visible===false||!e.box||!e.box.mediaSrc||!e.layout||e.layout.w<1900||e.layout.h<1060) return false; const p=packItemOf(e.box.mediaSrc); return p?!p.m.alpha:/\.(mp4|m4v|mov|jpe?g)$/i.test(e.box.mediaSrc); };
   // Into Preview: onto the selected Image / Media element, or as a new one. A full-frame
   // picture (a frame, a slate, a 1920x1080 loop) becomes a full-frame layer.
   // fresh: always a layer of its own, never the chosen one's picture changed
   function binUse(src,meta,fresh){
     let d=fresh?null:selected();
+    if(d&&d.type==="media"&&d.box.mediaSrc){ const a=packSort(d.box.mediaSrc), b=packSort(src); if(a&&b&&a!==b) d=null; }
     if(!d||d.type!=="media"){
       d=createElement("media");
       const w=meta.w||0, h=meta.h||0, vid=meta.kind==="video";
@@ -20326,7 +20332,8 @@ if(!isOutput){
       // through ProPresenter's clears, or it never comes up while nothing is live. An opaque
       // full-screen one is a background and goes at the back; a see-through one stays in front.
       if(vid) d.clearImmune=true;
-      if(vid&&full&&w&&!meta.alpha){ d.layer=Math.min(0,...preview.elements.map(e=>Number(e&&e.layer)||0)); preview.elements.unshift(d); }
+      if(vid&&full&&w&&!meta.alpha){ const under=preview.elements.filter(coversAll).reduce((a,e)=>!a||(+e.layer||0)>=(+a.layer||0)?e:a,null);
+        if(under){ d.layer=+under.layer||0; preview.elements.splice(preview.elements.indexOf(under)+1,0,d); } else { d.layer=Math.min(0,...preview.elements.map(e=>Number(e&&e.layer)||0)); preview.elements.unshift(d); } }
       else { edTop(d); preview.elements.push(d); }
       if(full){ d.layout={x:0,y:0,w:1920,h:1080}; d.box.radius=0; }
       else if(w&&h){ const sc=Math.min(1,620/w,560/h), lw=Math.round(w*sc), lh=Math.round(h*sc);
@@ -20843,7 +20850,7 @@ if(!isOutput){
             el("button",{class:"btn tiny mb-more",html:shSvg("more"),title:"More",onclick:(e)=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect(); itemMenu(x.mine,r.left,r.bottom+4); }}));
           c.oncontextmenu=(e)=>{ e.preventDefault(); itemMenu(x.mine,e.clientX,e.clientY); };
         } else if(x.pm){
-          acts.append(el("button",{class:"btn tiny",text:"Use",title:"Put it in Preview as a layer",onclick:(e)=>{ e.stopPropagation(); binUsePack(pk,x.pm).then(ok=>{ if(ok) close(); }); }}),
+          acts.append(el("button",{class:"btn tiny",text:"Use",title:"Put it in Preview. A frame takes the place of the chosen frame, a plate that of the chosen plate; anything else is a layer of its own",onclick:(e)=>{ e.stopPropagation(); binUsePack(pk,x.pm).then(ok=>{ if(ok) close(); }); }}),
             el("button",{class:"btn tiny",text:"Download",title:binIsWebm(x.pm.file)?"Save it as it is, or as a .mov for ProPresenter":"",onclick:(e)=>{ e.stopPropagation();
               if(!binIsWebm(x.pm.file)) return binDownloadPack(pk,x.pm);
               const r=e.currentTarget.getBoundingClientRect(); openMenu(r.left,r.bottom+4,binDownloadChoices(()=>binDownloadPack(pk,x.pm),()=>binDownloadPackPP(pk,x.pm))); }}),
