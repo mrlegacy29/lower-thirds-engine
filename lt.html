@@ -13652,6 +13652,8 @@ if(!isOutput){
     // Turning the feed on hands Preview the slide that is live NOW: waiting for the next slide
     // change left Preview on the sample until ProPresenter moved.
     if(v && _lastLive.seen && !shLayerEdit && !tplE){ pvStage.setPpSlide(_lastLive.pic); pvStage.setLive(_lastLive.data,_lastLive.blank); setTally(pvMonTally,!!_lastLive.data); }
+    // ...and what Shows has up now: after a reload that was only there from its next slide on
+    if(v) try{ if(shLive.last&&!shLive.pend&&!shLayerEdit&&!tplE) showsRefresh(); }catch(e){}      // (while the page is starting there is no Shows yet)
     // RED = live, GREEN = off, per the on-air convention. "on" is removed explicitly: it is
     // the generic accent style every other simbtn uses, and leaving it set painted the live
     // state in the same amber as an inert button.
@@ -15105,7 +15107,7 @@ if(!isOutput){
   // design of THAT type instead (a Name on the Scripture plate); fmt: a LOOK_FORMATS layout.
   // pic: for a layer that takes the slide's picture: the look's own plate for pictures, where it has one
   function lookPartFor(cfg,type,dt,fmt,pic){
-    const st=dt||type, l=((cfg&&cfg.elements)||[]).filter(Boolean), own=pic&&type==="text"&&l.find(x=>x.type==="text"&&picWay(x)==="only"&&x.box&&x.box.mediaSrc);
+    const st=dt||type, l=((cfg&&cfg.elements)||[]).filter(x=>x&&!x.brand), own=pic&&type==="text"&&l.find(x=>x.type==="text"&&picWay(x)==="only"&&x.box&&x.box.mediaSrc);
     if(own){ const o=cleanAttachLook({layout:own.layout,box:own.box,style:own.style},type); return o&&Object.assign(o,{_pic:true}); }
     const e=l.find(x=>x.type===st&&picWay(x)!=="only")||l.find(x=>x.type===st);
     if(!e) return null;
@@ -15115,7 +15117,7 @@ if(!isOutput){
   function presetsWith(type){
     const out=[];
     ((presets&&presets.folders)||[]).forEach((f,fi)=>((f&&f.items)||[]).forEach((p,ii)=>{
-      if(p&&p.config&&Array.isArray(p.config.elements)&&p.config.elements.some(e=>e&&e.type===type))
+      if(p&&p.config&&Array.isArray(p.config.elements)&&p.config.elements.some(e=>e&&!e.brand&&e.type===type))
         out.push({v:p.id?"pr:"+p.id:"pr:"+fi+":"+ii,name:(f.name?f.name+" / ":"")+(p.name||"Preset"),
           folder:String(f.name||"Presets"),label:String(p.name||"Preset")});
     }));
@@ -25954,7 +25956,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     return out; }
   // the plates that come with a frame: a template of each, to link slides to with any frame up
   async function tplPackAdd(pk,row){ const file=row.v.split(":").slice(2).join(":"), lk=await fetchPackLook(pk,file); if(pk.folders) await binLoadPackMedia(pk).catch(()=>{}); if(pk.own) await packFiles(pk,lk.config);
-    const l=(lk.config.elements||[]).filter(d=>d&&!isFrameLayer(d)&&!wholePic(d)&&/^(scripture|text|name)$/.test(d.type)&&d.box&&d.box.mediaSrc), k=(d)=>picWay(d)?"pictures":d.type==="scripture"?"scripture":d.type==="name"?"name":"lyrics";
+    const l=(lk.config.elements||[]).filter(d=>d&&!d.brand&&!isFrameLayer(d)&&!wholePic(d)&&/^(scripture|text|name)$/.test(d.type)&&d.box&&d.box.mediaSrc), k=(d)=>picWay(d)?"pictures":d.type==="scripture"?"scripture":d.type==="name"?"name":"lyrics";
     if(!l.length) throw new Error("That look has no plates of its own."); const had=new Set(tplAll().map(x=>x.name)), base=row.t+": ", W={scripture:"scripture",pictures:"picture or video",name:"name",lyrics:"song"}, L=l.filter(d=>!had.has(base+W[k(d)]));
     L.forEach(d=>{ const e=tplCopy(d,false); if(e.type==="name") e.source={kind:"live"}; tplNew(base+W[k(d)],k(d),[Object.assign(e,{style:lookBake(d,lk.config.theme).style})],{quiet:true}); });
     savePresets(presets); renderPanels(); lkShelf(); shToast(L.length?shN(L.length,"template")+" added, each called \u201c"+row.t+"\u201d. Right-click a slide in Shows, then Template, to use one.":"The templates of \u201c"+row.t+"\u201d are here already.",{ms:9000}); }
@@ -26211,7 +26213,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function shEdSpread(l){ shEdKeep(); const f=shEdFind(), els=f.s.layers; if(!els) return; const live=els.some(d=>d.source&&d.source.kind==="live"); shEdit(()=>{ l.forEach(s=>{ s.layers=clone(els); }); }); shEdStrip(); shLiveText();
     shToast("Used on "+shN(l.length,"more slide")+"."+(live?"":" This design has no layer for the slide's words, so they won't show."),{undo:true}); }
   // the theme nearest to a design: its words layer's font, colors and place
-  function shThemeOf(els,bg,name){ const d=els.find(x=>x.type==="text"&&x.source&&x.source.kind==="live"&&x.source.part!=="ref")||els.find(x=>x.type==="text"&&String((x.content||{}).text||"").trim()); if(!d) return null;
+  function shThemeOf(els,bg,name){ const d=els.find(x=>x.type==="text"&&x.source&&x.source.kind==="live"&&x.source.part!=="ref")||els.find(x=>x.type==="text"&&!x.brand&&String((x.content||{}).text||"").trim()); if(!d) return null;
     const L=d.layout, b=d.box||{}, s=(d.style&&d.style.text)||{}, low=L.y>=600, up=!low&&L.y+L.h<=480, H0=low?680:0, H=low||up?400:1080, plate=b.style==="solid"&&+b.opacity>0;
     return normTheme({name,area:low?"lower":up?"upper":"full",font:s.font,size:s.size,weight:s.weight,color:s.color,upper:s.upper,italic:s.italic,lh:s.lh,letter:s.letter,shadow:!!s.shadow,stroke:s.stroke,strokeColor:s.strokeColor,align:b.align,valign:b.valign,
       padX:Math.round(Math.max(0,Math.min(L.x,1920-L.x-L.w))+(+b.padX||0)),padY:Math.round(Math.max(0,Math.min(L.y-H0,H0+H-L.y-L.h))+(+b.padY||0)),plate,plateColor:b.fill1,plateOpacity:plate?+b.opacity:undefined,bg}); }

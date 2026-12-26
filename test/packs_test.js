@@ -541,8 +541,9 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     W.localStorage.setItem('pplt.presets.v2', JSON.stringify(lib));
     // the console holds presets in memory: start a fresh one on this storage
     const b3 = bootConsole(p2, { seed: { 'pplt.presets.v2': JSON.stringify(lib) } });
-    await sleep(600);
-    const add3 = [...packSec(b3.D).querySelectorAll('button')].find(b => /Add all to my looks/.test(b.textContent));
+    const find3 = () => { const x = packSec(b3.D); return x && [...x.querySelectorAll('button')].find(b => /Add all to my looks/.test(b.textContent)); };
+    await sleep(600); for (const t = Date.now(); Date.now() - t < 15000 && !find3();) await sleep(50);
+    const add3 = find3();
     add3.click(); for (const t = Date.now(); Date.now() - t < 10000 && !b3.log.alerts.length;) await sleep(20); await sleep(100);
     lib = lsJSON(b3.W, 'pplt.presets.v2');
     xf = lib.folders.find(f => f.name === 'Christmas');

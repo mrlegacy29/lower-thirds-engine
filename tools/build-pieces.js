@@ -94,7 +94,7 @@ const look = (a, items) => { const [ref, body, song] = WORDS[a.f.id], p = items.
 function build() {
   const items = list(PACK), A = all().filter((a) => items.some((i) => i.id === 'frame-' + a.id)); fs.mkdirSync(LOOKS, { recursive: true }); const want = new Set(A.map((a) => a.id + '.json')); for (const n of fs.readdirSync(LOOKS)) if (!want.has(n)) fs.unlinkSync(path.join(LOOKS, n));
   for (const a of A) write(path.join(LOOKS, a.id + '.json'), look(a, items));
-  write(path.join(PACK, 'pack.json'), { name: 'Victory World Outreach', about: 'Thirty frames with the church name and the medallion on them, for any service: like television, like a modern stream, like a film, like Colorado. The medallion turns a little from side to side and is made of the metal of its frame. Name and medallion have an eye of their own; a cross stands in the place of the medallion when it is off. Each frame has its scripture, song and picture plates and three frames for a small camera.', folders: STYLES, scenes: [] });
+  write(path.join(PACK, 'pack.json'), { name: 'Victory World Outreach', about: 'Thirty frames with the church name and the medallion on them, for any service: like television, a modern stream, a film, or Colorado. The medallion is made of the metal of its frame and turns a little from side to side. Name and medallion can each be turned off; a cross stands in when the medallion is off. Each frame has its scripture, song and picture plates and three frames for a small camera.', folders: STYLES, scenes: [] });
   E().build(list(path.join(ROOT, 'overlays', 'everyday'))); N().build(list(path.join(ROOT, 'overlays', 'new-year-2027')));
 }
 module.exports = { ID, FROM, STYLES, GROUPS, all, look, kept, coin };
