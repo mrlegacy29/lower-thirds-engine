@@ -20660,7 +20660,7 @@ if(!isOutput){
     shToast(all?"The Media bin is in order: "+shN(t.n,"file")+" went into folders by kind. Nothing was renamed or deleted.":tidySay(t,true),{ms:all?20000:8000,acts:[["Undo","Puts them back where they were",()=>{ t.undo(); binFiled=null; }]].concat(all?[["Show it","Opens the Media bin",()=>openMediaBin({view:"all"})]]:[])}); }
   // once, by itself, for the bin as it was before there was any order; not while something is up or being made
   function binSortFirst(){ if(!SERVED||shDoc.opts.some(o=>o.id==="binsort")) return; const w=!shReady||tplWaits()||!shDoc.opts.some(o=>o.id==="tsmp"); if(w||remote||tplE||shLayerEdit||shLive.slide||shEdOn()||pf||binWin){ clearTimeout(binSortFirst.t); binSortFirst.t=setTimeout(binSortFirst,w?3000:20000); return; }
-    binTidyAll().then(t=>{ if(!shDoc.opts.some(o=>o.id==="binsort")) shEdit(()=>{ shDoc.opts.push(normOpt({id:"binsort",at:1})); }); if(t) binSayFiled(t,true); },()=>{}); }
+    binTidyAll().then(t=>{ shNoted("binsort"); const say=(n)=>{ if($("shToast")&&n<6) setTimeout(()=>say(n+1),4000); else binSayFiled(t,true); }; if(t) say(0); },()=>{}); }      // (something is being said: this is said after it)
   setTimeout(()=>binSortFirst(),6000);
 
   /* ---- the window ---- */
@@ -21489,6 +21489,9 @@ if(!isOutput){
     if(!same) shToastGone();                // its Undo would now undo this instead
     shPosSync(); shSave(!!merge); shAutoSync(); return true;
   }
+  /* The app's own note that something was done once. It is no change of theirs: no step of Undo, and what is being said with its
+     Undo stays (it came in the middle of their work on a slow computer, and Undo took back the note). */
+  function shNoted(id){ if(shDoc.opts.some(o=>o.id===id)) return; shDoc.opts.push(normOpt({id,at:1})); shSnapOne("opts"); shSave(); shAutoSync(); }
   // a slide's macro and a message's time that this takes away say so (see showsHeal)
   function shTaken(k,cur,want){ let n=0; if(k==="msgs"&&"secs" in cur&&!("secs" in want)){ want.secs=0; n++; }
     if(k==="themes"&&"slides" in cur&&!("slides" in want)){ want.slides=[]; n++; }
@@ -25931,7 +25934,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       ["name","Name and title","name",()=>{ const d=createElement("name"); d.source={kind:"live"}; d.layout=lay(200,790,860,150); d.box=box({padX:36,padY:20,accent:true,accentColor:GOLD,accentW:10,accentSide:"left",radius:10}); d.style={name:st(54,750,"#ffffff",{lh:1.12}),title:st(27,500,GOLD,{lh:1.3})}; return [d]; }]
     ].map(([k,name,kind,els])=>({id:"tpl-sample-"+k,name:name+" (sample)",kind,els})); })();
   const tplSmpNo=()=>TPL_SMP.filter(x=>!tplFind(x.id));
-  function tplSmpAdd(quiet){ const l=tplSmpNo(); if(!l.length) return 0; l.forEach(x=>tplNew(x.name,x.kind,x.els(),{id:x.id,quiet:true})); savePresets(presets); if(!shDoc.opts.some(o=>o.id==="tsmp")) shEdit(()=>{ shDoc.opts.push(normOpt({id:"tsmp",at:1})); }); renderPanels(); lkShelf(); if(!quiet) shToast(shN(l.length,"sample template")+" added. Click one under Templates to look at it.",{ms:9000}); return l.length; }
+  function tplSmpAdd(quiet){ const l=tplSmpNo(); if(!l.length) return 0; l.forEach(x=>tplNew(x.name,x.kind,x.els(),{id:x.id,quiet:true})); savePresets(presets); shNoted("tsmp"); renderPanels(); lkShelf(); if(!quiet) shToast(shN(l.length,"sample template")+" added. Click one under Templates to look at it.",{ms:9000}); return l.length; }
   // once, by itself: after tplFirst, and not while something is up or being made
   function tplSmpFirst(){ if(!SERVED||shDoc.opts.some(o=>o.id==="tsmp")) return; const w=tplWaits(); if(w||remote||!shUI.tp1||tplE||shLayerEdit||shLive.slide||shEdOn()||pf){ clearTimeout(tplSmpFirst.t); tplSmpFirst.t=setTimeout(tplSmpFirst,w?1500:20000); return; } tplSmpAdd(true); }
   /* THE FIRST START WITH TEMPLATES. What the look's own plates did for a slide, a template does from now on: the scripture and

@@ -112,6 +112,15 @@ const LOOK = `(()=>{ const f=createElement("media"), s=createElement("scripture"
     ok('New template brings them back', items('tplNewMenu()').includes('Add the samples')); await pick('tplNewMenu()', 'Add the samples'); ok('...all six', ev('tplAll().filter(x=>/^tpl-sample-/.test(x.id)).length') === 6 && !items('tplNewMenu()').some(x => /^Add the samples/.test(x))); ok('...each a template that can be opened', ev('TPL_SMP.every(x=>{ const it=tplFind(x.id), T=tplOf(it.config); return T&&T.kind===x.kind&&it.config.elements.length>0; })'));
   });
 
+  // what the app notes for itself, once, comes at any moment: in the middle of a change with its message up, too (it took the message away, and its Undo)
+  await part('The app’s own notes', async () => {
+    main('theme'); ev('shClear("all")'); const was = ev('shPres("m").name'), forget = (id) => ev(`shDoc.opts=shDoc.opts.filter(o=>o.id!=="${id}"),shSnapAll()`), has = (id) => ev(`shDoc.opts.some(o=>o.id==="${id}")`);
+    for (const [id, run] of [['binsort', 'binSortFirst()'], ['tsmp', 'tplSmpAdd(true)']]) {
+      forget(id); if (id === 'tsmp') ev('presets.folders.forEach(f=>{ f.items=f.items.filter(x=>!/^tpl-sample-/.test(x.id)); })'); ev('shEdit(()=>{ shPres("m").name="One"; }),shEdit(()=>{ shPres("m").name="Two"; }),shUndo(false),shToast("Changed",{undo:true})'); const n = J(ev('[shHist.back.length,shHist.fwd.length]'));
+      ev(run); ok('It is noted: ' + id, await until(() => has(id))); ok('...what is being said stays, with its Undo', /Changed.*Undo/.test((at('#shToast') || {}).textContent || ''), (at('#shToast') || {}).textContent); ok('...it is no step of Undo, and Redo is still there', J(ev('[shHist.back.length,shHist.fwd.length]')) === n, [n, ev('[shHist.back.length,shHist.fwd.length]')]);
+      ev('shUndo(false)'); ok('...Undo takes back the last thing they did', ev('shPres("m").name') === was && has(id), ev('shPres("m").name')); ok('...and it is saved', await until(() => ev(`JSON.parse(localStorage.getItem(LS_SHOWS)||"{}").opts||[]`).some(o => o.id === id), 4000)); }
+  });
+
   await part('Several pictures on one slide', async () => {
     main('theme'); const P = (n) => ({ src: '/bin/' + n.repeat(64) + '.png', type: 'image', name: 'Page ' + n }), A = P('a'), B = P('b'), C = P('c'), S = 'shPres("m").groups[0].slides[0]'; ev('shClear("all"),shEdit(()=>{ const s=' + S + '; s.text=""; s.layers=null; delete s.tp; s.bg=null; }),shOpen("m")');
     ok('Added, they are one list', ev(`shPicsAdd(shPres("m"),${S},${J([A, B, C])})`) === 3 && J(ev(`shPics(${S}).map(m=>m.name)`)) === '["Page a","Page b","Page c"]'); ok('...the first is its background', ev(S + '.bg.name') === 'Page a' && ev(S + '.pics.length') === 2); ok('...and they are saved', ev(`normSlide(JSON.parse(JSON.stringify(${S}))).pics.length`) === 2);
