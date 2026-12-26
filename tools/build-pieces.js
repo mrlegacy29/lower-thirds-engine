@@ -11,13 +11,14 @@
 //
 // Like the other packs: the files are not in the repository, they lie with the release FROM names, and the app fetches
 // each one the first time it is used. In a pack from before, each new file says itself where it lies (from).
+// The thirty frames made here are the pack's "Earlier frames" now: the calm ones in front of them come from tools/build-calm.js.
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '..'), ID = 'victory', PACK = path.join(ROOT, 'overlays', ID), LOOKS = path.join(ROOT, 'looks', ID);
 const arg = (k, d) => { const a = process.argv.find((x) => x === '--' + k || x.startsWith('--' + k + '=')); return a ? (a.includes('=') ? a.slice(a.indexOf('=') + 1) : true) : d; };
 const FF = process.env.LT_FFMPEG || path.join(ROOT, 'vendor', 'ffmpeg', process.platform === 'win32' ? 'win' : 'mac', process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg');
 const FROM = 'https://github.com/mrlegacy29/lower-thirds-engine/releases/download/frames-3-1/', LOOP = 20;
-const STYLES = ['TV broadcast', 'Modern stream', 'Cinematic worship', 'Colorado and nature'];
+const EARLIER = 'Earlier frames', STYLES = ['TV broadcast', 'Modern stream', 'Cinematic worship', 'Colorado and nature'];
 const GROUPS = [...STYLES.map((s) => s + ' frames'), 'Scripture plates', 'Song plates', 'Picture plates', 'Camera frames', 'Name plates', 'Medallion'];
 const PIECES = [['frame', 'png', 'frame'], ['frame', 'webm', 'frame (moving)'], ['plate', 'png', 'scripture plate'], ['song', 'png', 'song plate'], ['picture', 'png', 'picture plate']];
 const SHAPE = { wide: 'wide (16:9)', standard: 'standard (4:3)', ultra: 'extra wide (21:9)' };
@@ -40,16 +41,17 @@ const list = (dir) => { try { return JSON.parse(fs.readFileSync(path.join(dir, '
 const kept = (dir) => list(dir).filter((i) => i.from);
 let coins = null; const coin = (key) => { coins = coins || list(PACK); const x = coins.find((i) => i.id === key); if (!x) throw new Error('no ' + key); return '/bin/' + x.sha256 + '.' + x.ext; };
 const write = (p, o) => fs.writeFileSync(p, JSON.stringify(o, null, 1) + '\n');
-const E = () => require('./build-everyday.js'), N = () => require('./build-newyear27.js');
+const C = () => require('./build-calm.js'), E = () => require('./build-everyday.js'), N = () => require('./build-newyear27.js');
 const all = () => require('./church/art.js').FAMILIES.flatMap((d) => d.colors.map((c) => ({ f: { ...d, kit: { ...d.kit, font: E().FONTS[d.kit.font] || d.kit.font } }, c, id: d.id + '-' + c.id, name: d.name + ', ' + c.name })));
 
-function files(pack, out) {
+// back: the color behind the small picture of a see-through one
+function files(pack, out, back) {
   const items = [], want = new Set(), jobs = [], was = new Map(list(pack).map((i) => [i.id, i.sha256])); fs.mkdirSync(path.join(pack, 'thumbs'), { recursive: true }); if (out) fs.mkdirSync(out, { recursive: true });
   // a plate is shown whole, on the dark of the bin; libvpx reads a WebM's transparency, ffmpeg's own decoder drops it
-  const add = (src, key, item, name, group, w, h, more) => {
+  const add = (src, key, item, name, group, w, h, more, put) => {
     const ext = path.extname(src).slice(1), vid = ext === 'webm', buf = fs.readFileSync(src), sha = crypto.createHash('sha256').update(buf).digest('hex'), th = path.join(pack, 'thumbs', key + '.jpg'), fit = Math.abs(w / h - 16 / 9) < .001 ? '640:360' : '600:320:force_original_aspect_ratio=decrease';
-    if (was.get(key) !== sha || !fs.existsSync(th)) jobs.push(['-y', '-loglevel', 'error', ...(vid ? ['-ss', '6', '-c:v', 'libvpx-vp9'] : []), '-i', src, '-f', 'lavfi', '-i', 'color=c=0x39404f:s=640x360', '-filter_complex', '[0]scale=' + fit + ':flags=lanczos[a];[1][a]overlay=(W-w)/2:(H-h)/2:shortest=1', '-frames:v', '1', '-q:v', '5', '-bitexact', '-map_metadata', '-1', th]); want.add(key + '.jpg');
-    if (out) fs.copyFileSync(src, path.join(out, sha + '.' + ext));
+    if (was.get(key) !== sha || !fs.existsSync(th)) jobs.push(['-y', '-loglevel', 'error', ...(vid ? ['-ss', '6', '-c:v', 'libvpx-vp9'] : []), '-i', src, '-f', 'lavfi', '-i', 'color=c=' + (back || '0x39404f') + ':s=640x360', '-filter_complex', '[0]scale=' + fit + ':flags=lanczos[a];[1][a]overlay=(W-w)/2:(H-h)/2:shortest=1', '-frames:v', '1', '-q:v', '5', '-bitexact', '-map_metadata', '-1', th]); want.add(key + '.jpg');
+    if (put || out) fs.copyFileSync(src, path.join(put || out, sha + '.' + ext));
     items.push({ id: key, item, name, group, kind: vid ? 'video' : 'image', ext, mime: vid ? 'video/webm' : 'image/png', file: path.basename(pack) + '-' + item + '.' + ext, bytes: buf.length, sha256: sha, w, h, alpha: true, thumb: 'thumbs/' + key + '.jpg', ...more });
   };
   return { items, want, jobs, add };
@@ -63,11 +65,12 @@ const cameras = (F, dir, set, id, name, from) => { const W = JSON.parse(fs.readF
 // brand: what the app needs to put the name and the medallion on that plate anywhere (Small camera, or "Use" in the Media bin)
 const nameplate = (F, dir, set, { f, c, id, name }, panel, from) => { const { NAME, coinOf } = require('./render-pieces.js'), K = set === 'everyday' ? E().KIT[f.id] : f.kit, brand = { coin: coinOf(set, f, c), ink: c.ink, accent: c.accent, panel, font: K.font, bold: !!K.bold }; F.add(path.join(dir, 'name-' + id + '.png'), 'name-' + id, 'name-' + id, name + ' name plate', 'Name plates', (NAME.w + 2 * NAME.m) * 2, (2 * NAME.r + 16 + 2 * NAME.m) * 2, { brand, ...from }); };
 // how far a frame reaches in from each side, away from its corners, in dots of the screen: what is put beside each other in it keeps clear of that
-function safe(src) {
-  const W = 480, H = 270, b = execFileSync(FF, ['-loglevel', 'error', '-i', src, '-vf', 'format=rgba,alphaextract,scale=' + W + ':' + H, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', '-']), a = (x, y) => b[y * W + x] > 70;
-  const deep = (n, m, f) => { const v = []; for (let i = 0; i < n; i++) { let d = 0; for (let j = 0; j < m; j++) if (f(i, j)) d = j + 1; v.push(d); } return v.sort((x, y) => x - y)[Math.floor((n - 1) * .97)] * 4; };
-  const y = 65, h = 140, x = 154, w = 172; return [deep(h, 144, (i, j) => a(j, y + i)), deep(w, 94, (i, j) => a(x + i, j)), deep(h, 144, (i, j) => a(W - 1 - j, y + i)), deep(w, 94, (i, j) => a(x + i, H - 1 - j))];
+const SW = 480, SH = 270, alpha = (src) => ['-loglevel', 'error', '-i', src, '-vf', 'format=rgba,alphaextract,scale=' + SW + ':' + SH, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'];
+function reach(b) {
+  const a = (x, y) => b[y * SW + x] > 70, deep = (n, m, f) => { const v = []; for (let i = 0; i < n; i++) { let d = 0; for (let j = 0; j < m; j++) if (f(i, j)) d = j + 1; v.push(d); } return v.sort((x, y) => x - y)[Math.floor((n - 1) * .97)] * 4; };
+  const y = 65, h = 140, x = 154, w = 172; return [deep(h, 144, (i, j) => a(j, y + i)), deep(w, 94, (i, j) => a(x + i, j)), deep(h, 144, (i, j) => a(SW - 1 - j, y + i)), deep(w, 94, (i, j) => a(x + i, SH - 1 - j))];
 }
+const safe = (src) => reach(execFileSync(FF, alpha(src))), safeOf = (src) => new Promise((ok, no) => require('child_process').execFile(FF, alpha(src), { encoding: 'buffer', maxBuffer: 1e7 }, (e, b) => e ? no(e) : ok(reach(b))));
 // a pack from before: what it has stays as it is, its new files are put behind
 async function older(B, dir, set, pieces, out) {
   const P = path.join(ROOT, 'overlays', dir), j = JSON.parse(fs.readFileSync(path.join(P, 'media.json'), 'utf8')), F = files(P, out), from = { from: FROM };
@@ -80,24 +83,27 @@ async function older(B, dir, set, pieces, out) {
   await thumbs(F.jobs); write(path.join(P, 'media.json'), j); return F.items;
 }
 async function church(src, pieces, out) {
-  const F = files(PACK, out), { SIZE } = E(), C = require('./church/coin.js'), drawn = () => all().filter((a) => !arg('some', false) || fs.existsSync(path.join(src, 'frame-' + a.id + '.webm')) && fs.existsSync(path.join(src, 'picture-' + a.id + '.png')));
+  const F = files(PACK, out), { SIZE } = E(), M = require('./church/coin.js'), drawn = () => all().filter((a) => !arg('some', false) || fs.existsSync(path.join(src, 'frame-' + a.id + '.webm')) && fs.existsSync(path.join(src, 'picture-' + a.id + '.png')));
   for (const { f, id, name } of drawn()) for (const [kind, ext, words] of PIECES) { const vid = ext === 'webm', [w, h] = kind === 'frame' ? (vid ? [1920, 1080] : [3840, 2160]) : SIZE[kind].map((v) => (v + 52) * 2), file = path.join(src, kind + '-' + id + '.' + ext);
     F.add(file, kind + '-' + id + (vid ? '-video' : ''), kind + '-' + id, name + ' ' + words, kind === 'frame' ? f.level + ' frames' : { plate: 'Scripture plates', song: 'Song plates', picture: 'Picture plates' }[kind], w, h, { ...(vid ? { dur: LOOP, loop: true } : {}), ...(kind === 'plate' ? { panel: middle(file) } : {}), ...(kind === 'frame' && !vid ? { safe: safe(file) } : {}) }); }
   for (const { id, name } of drawn()) cameras(F, pieces, 'church', id, name, {});
   for (const a of drawn()) nameplate(F, pieces, 'church', a, F.items.find((i) => i.id === 'plate-' + a.id).panel, {});
-  for (const m of Object.keys(C.METALS)) for (const ext of ['png', 'webm']) F.add(path.join(src, 'coin-' + m + '.' + ext), 'coin-' + m + (ext === 'webm' ? '-video' : ''), 'coin-' + m, 'Medallion, ' + METAL[m] + (ext === 'webm' ? ' (turning)' : ''), 'Medallion', C.SIZE, C.SIZE, ext === 'webm' ? { dur: C.LOOP, loop: true } : {});
-  for (const n of fs.readdirSync(path.join(PACK, 'thumbs'))) if (!F.want.has(n)) fs.unlinkSync(path.join(PACK, 'thumbs', n));
-  F.items.sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group)); await thumbs(F.jobs); coins = null;
-  write(path.join(PACK, 'media.json'), { format: 'lt-pack-media', version: 1, pack: ID, from: FROM, items: F.items }); return F.items;
+  for (const m of Object.keys(M.METALS)) for (const ext of ['png', 'webm']) F.add(path.join(src, 'coin-' + m + '.' + ext), 'coin-' + m + (ext === 'webm' ? '-video' : ''), 'coin-' + m, 'Medallion, ' + METAL[m] + (ext === 'webm' ? ' (turning)' : ''), 'Medallion', M.SIZE, M.SIZE, ext === 'webm' ? { dur: M.LOOP, loop: true } : {});
+  F.items.sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group)); await thumbs(F.jobs); save([...list(PACK).filter(C().is), ...F.items]); return F.items;
 }
-const look = (a, items) => { const [ref, body, song] = WORDS[a.f.id], p = items.find((i) => i.id === 'plate-' + a.id); return E().look({ ...a, c: { ...a.c, panel: p.panel } }, items, { id: ID, set: 'church', name: 'Victory World Outreach', ref, body, song, sub: ref }); };
+// the list: the calm frames, then the thirty from before in a folder of their own; the medallion in its metals stays with the first
+function save(items) {
+  for (const i of items) if (!C().is(i) && i.group !== 'Medallion') i.set = EARLIER; const have = new Set(items.map((i) => path.basename(i.thumb))); for (const n of fs.readdirSync(path.join(PACK, 'thumbs'))) if (!have.has(n)) fs.unlinkSync(path.join(PACK, 'thumbs', n));
+  coins = null; write(path.join(PACK, 'media.json'), { format: 'lt-pack-media', version: 1, pack: ID, from: FROM, items });
+}
+const look = (a, items) => { const [ref, body, song] = WORDS[a.f.id], p = items.find((i) => i.id === 'plate-' + a.id); return E().look({ ...a, f: { ...a.f, level: EARLIER }, c: { ...a.c, panel: p.panel } }, items, { id: ID, set: 'church', name: 'Victory World Outreach', ref, body, song, sub: ref }); };
 function build() {
-  const items = list(PACK), A = all().filter((a) => items.some((i) => i.id === 'frame-' + a.id)); fs.mkdirSync(LOOKS, { recursive: true }); const want = new Set(A.map((a) => a.id + '.json')); for (const n of fs.readdirSync(LOOKS)) if (!want.has(n)) fs.unlinkSync(path.join(LOOKS, n));
-  for (const a of A) write(path.join(LOOKS, a.id + '.json'), look(a, items));
-  write(path.join(PACK, 'pack.json'), { name: 'Victory World Outreach', about: 'Thirty frames with the church name and the medallion on them, for any service: like television, a modern stream, a film, or Colorado. The medallion is made of the metal of its frame and turns a little from side to side. Name and medallion can each be turned off; a cross stands in when the medallion is off. Each frame has its scripture, song and picture plates and three frames for a small camera.', folders: STYLES, scenes: [] });
+  const items = list(PACK), A = all().filter((a) => items.some((i) => i.id === 'frame-' + a.id)); fs.mkdirSync(LOOKS, { recursive: true }); const want = new Set([...A, ...C().all()].map((a) => a.id + '.json')); for (const n of fs.readdirSync(LOOKS)) if (!want.has(n)) fs.unlinkSync(path.join(LOOKS, n));
+  for (const a of A) write(path.join(LOOKS, a.id + '.json'), look(a, items)); C().looks(items);
+  write(path.join(PACK, 'pack.json'), { name: 'Victory World Outreach', about: 'Calm, modern frames for any service: twenty-seven designs in three colors each. Every one comes blank, with the church name, or with the name and the medallion, and the medallion as an outline, solid, in silver or in gold. Each has its own scripture, song, picture and name plate and three frames for a small camera. The thirty frames from before are under Earlier frames.', folders: [...C().LEVELS, EARLIER], scenes: [] });
   E().build(list(path.join(ROOT, 'overlays', 'everyday'))); N().build(list(path.join(ROOT, 'overlays', 'new-year-2027')));
 }
-module.exports = { ID, FROM, STYLES, GROUPS, all, look, kept, coin };
+module.exports = { ID, FROM, STYLES, EARLIER, GROUPS, SHAPE, all, look, kept, coin, list, files, thumbs, safeOf, save, write, build };
 if (require.main === module) (async () => {
   if (!arg('looks', false)) { const src = path.resolve(String(arg('in', path.join(ROOT, 'media-out', 'church')))), pieces = path.resolve(String(arg('pieces', path.join(ROOT, 'media-out', 'pieces')))), out = arg('files', '');
     const n = [...await church(src, pieces, out), ...await older(E(), 'everyday', 'everyday', pieces, out), ...await older(N(), 'new-year-2027', 'newyear27', pieces, out)]; console.log(n.length + ' files, ' + Math.round(n.reduce((s, i) => s + i.bytes, 0) / 1e6) + ' MB'); }

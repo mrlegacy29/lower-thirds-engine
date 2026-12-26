@@ -73,7 +73,7 @@ function look({ f, c, id, name }, items, pack) {
   // the picture stands at the right, so that whoever speaks stays in sight
   const beside = (o) => { o.layout.x = Math.round(1920 - K.foot - 18 - o.layout.w + m * 0.85); return o; };
   const el = [
-    { id: 'xFrame', type: 'media', name: f.name + ' frame', layout: { x: 0, y: 0, w: 1920, h: 1080 }, source: { kind: 'manual' }, box: { style: 'minimal', opacity: 0, radius: 0, padX: 0, padY: 0, shadow: false, border: false, accent: false, mediaSrc: bin('frame-' + id + '-video'), mediaType: 'video', mediaFit: 'contain' }, anim: anim('fade', 'fade'), clearImmune: true },
+    { id: 'xFrame', type: 'media', name: f.name + ' frame', layout: { x: 0, y: 0, w: 1920, h: 1080 }, source: { kind: 'manual' }, box: { style: 'minimal', opacity: 0, radius: 0, padX: 0, padY: 0, shadow: false, border: false, accent: false, mediaSrc: bin(Q.still || 'frame-' + id + '-video'), mediaType: Q.still ? 'image' : 'video', mediaFit: 'contain' }, anim: anim('fade', 'fade'), clearImmune: true },
     { id: 'xScripture', type: 'scripture', name: 'Scripture', source: { kind: 'live', requireRef: true }, content: { ref: Q.ref, translation: 'KJV', body: Q.body },
       style: { ref: { font: K.font, color: c.accent, upper: false, letter: 1, weight: W(700), size: 27 }, body: { font: K.font, size: 36, weight: W(500), color: c.ink, lh: 1.24, maxLines: 3 } }, showTr: true, ...plate('plate', P[0], P[1], foot(P[1]), K.pad), anim: anim('slide-up', 'fade') },
     { id: 'xSong', type: 'text', name: 'Song', source: { kind: 'live' }, content: { text: Q.song },
@@ -87,8 +87,8 @@ function look({ f, c, id, name }, items, pack) {
   // the frame brings its plates: a template that takes the plate of the frame that is up (Builder, "wear") wears these
   const lend = (to, what) => { const e = el.find((x) => x.id === to); return { to, name: name + what, from: 'auto:' + Q.id + ':' + id + '.json', look: { ttype: e.type, layout: e.layout, box: e.box, ...(e.style ? { style: e.style } : {}) } }; };
   el[0].attach = [lend('xScripture', ' scripture plate'), lend('xSong', ' song plate'), lend('xPicture', ' picture plate'), lend('xName', ' name plate'), lend('xTitle', ' title plate')];
-  // the church's name and its medallion, over the frame and under what lies on it
-  el.splice(1, 0, ...require('./brand.js').layers({ set: Q.set || 'everyday', f, c, id, K, bin, coin: require('./build-pieces.js').coin, frame: 'xFrame' }));
+  // the church's name and its medallion, over the frame and under what lies on it (still: a frame that has them in its picture)
+  if (!Q.still) el.splice(1, 0, ...require('./brand.js').layers({ set: Q.set || 'everyday', f, c, id, K, bin, coin: require('./build-pieces.js').coin, frame: 'xFrame' }));
   return { format: 'lower-thirds-engine', version: 1, kind: 'look', name: Q.name + ' - ' + f.level + ' - ' + name, config: { out: { bg: 'transparent', safe: false },
     theme: { accent: c.accent, ink: c.ink, muted: c.soft, panel: fill, display: K.font, body: K.font },
     // a live slide that has a reference is a scripture, not a song
