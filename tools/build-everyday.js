@@ -50,14 +50,16 @@ function media() {
     items.push({ id: key, item: kind + '-' + id, name: name + ' ' + words, group: kind === 'frame' ? f.level + ' frames' : { plate: 'Scripture plates', song: 'Song plates', picture: 'Picture plates' }[kind], kind: vid ? 'video' : 'image', ext, mime: vid ? 'video/webm' : 'image/png',
       file: 'everyday-' + key.replace(/-video$/, '') + '.' + ext, bytes: buf.length, sha256: sha, w, h, alpha: true, thumb: 'thumbs/' + key + '.jpg', ...(vid ? { dur: LOOP, loop: true } : {}) });
   }
-  for (const n of fs.readdirSync(path.join(PACK, 'thumbs'))) if (!want.has(n)) fs.unlinkSync(path.join(PACK, 'thumbs', n));
+  for (const n of fs.readdirSync(path.join(PACK, 'thumbs'))) if (!want.has(n) && !/^(camera|name)-/.test(n)) fs.unlinkSync(path.join(PACK, 'thumbs', n));
+  // the camera frames and the plates for the church's name come from tools/build-pieces.js: they stay as they are
+  items.push(...require('./build-pieces.js').kept(PACK));
   // the frames by level, then the plates
-  const order = LEVELS.map((l) => l + ' frames').concat('Scripture plates', 'Song plates', 'Picture plates'); items.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+  const order = LEVELS.map((l) => l + ' frames').concat('Scripture plates', 'Song plates', 'Picture plates', 'Camera frames', 'Name plates'); items.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
   write(path.join(PACK, 'media.json'), { format: 'lt-pack-media', version: 1, pack: 'everyday', from: FROM, items });
   return items;
 }
 
-// pack: another pack that is made the same way (tools/build-newyear27.js); its frames carry their own kit
+// pack: another pack that is made the same way (tools/build-newyear27.js, tools/build-pieces.js); its frames carry their own kit
 const EVERYDAY = { id: 'everyday', name: 'Everyday', ref: 'Psalm 121:1-2', body: 'I will lift up mine eyes unto the hills, from whence cometh my help. My help cometh from the LORD, which made heaven and earth.', song: 'Great is thy faithfulness, O God my Father', sub: 'Psalm 121' };
 function look({ f, c, id, name }, items, pack) {
   const Q = pack || EVERYDAY, K = pack ? f.kit : KIT[f.id], m = f.m || 26, bin = (key) => { const x = items.find((i) => i.id === key); if (!x) throw new Error('no ' + key); return '/bin/' + x.sha256 + '.' + x.ext; };
@@ -85,6 +87,8 @@ function look({ f, c, id, name }, items, pack) {
   // the frame brings its plates: a template that takes the plate of the frame that is up (Builder, "wear") wears these
   const lend = (to, what) => { const e = el.find((x) => x.id === to); return { to, name: name + what, from: 'auto:' + Q.id + ':' + id + '.json', look: { ttype: e.type, layout: e.layout, box: e.box, ...(e.style ? { style: e.style } : {}) } }; };
   el[0].attach = [lend('xScripture', ' scripture plate'), lend('xSong', ' song plate'), lend('xPicture', ' picture plate'), lend('xName', ' name plate'), lend('xTitle', ' title plate')];
+  // the church's name and its medallion, over the frame and under what lies on it
+  el.splice(1, 0, ...require('./brand.js').layers({ set: Q.set || 'everyday', f, c, id, K, bin, coin: require('./build-pieces.js').coin, frame: 'xFrame' }));
   return { format: 'lower-thirds-engine', version: 1, kind: 'look', name: Q.name + ' - ' + f.level + ' - ' + name, config: { out: { bg: 'transparent', safe: false },
     theme: { accent: c.accent, ink: c.ink, muted: c.soft, panel: fill, display: K.font, body: K.font },
     // a live slide that has a reference is a scripture, not a song
@@ -94,7 +98,7 @@ function look({ f, c, id, name }, items, pack) {
 function build(items) {
   fs.mkdirSync(LOOKS, { recursive: true }); const want = new Set(all.map((a) => a.id + '.json')); for (const n of fs.readdirSync(LOOKS)) if (!want.has(n)) fs.unlinkSync(path.join(LOOKS, n));
   for (const a of all) write(path.join(LOOKS, a.id + '.json'), look(a, items));
-  write(path.join(PACK, 'pack.json'), { name: 'Everyday', about: 'Frames for any service of the year: simple, medium and advanced, ten designs in three colors each. Every frame comes as a 4K still and as a film that loops, see-through in the middle for the camera, with a scripture plate, a song plate and a plate for pictures and videos that match it.', folders: LEVELS, scenes: [] });
+  write(path.join(PACK, 'pack.json'), { name: 'Everyday', about: 'Frames for any service of the year: simple, medium and advanced, ten designs in three colors each. Every frame comes as a 4K still and as a film that loops, see-through in the middle for the camera, with a scripture plate, a song plate, a plate for pictures and videos, a plate for the church name and three frames for a small camera that match it.', folders: LEVELS, scenes: [] });
 }
-module.exports = { all, look, KIT, SIZE, FROM, FONTS: { serif: SERIF, sans: SANS, human: HUMAN } };
+module.exports = { all, look, build, KIT, SIZE, FROM, FONTS: { serif: SERIF, sans: SANS, human: HUMAN } };
 if (require.main === module) { const items = arg('looks', false) ? JSON.parse(fs.readFileSync(path.join(PACK, 'media.json'), 'utf8')).items : media(); build(items); console.log(items.length + ' files, ' + Math.round(items.reduce((n, i) => n + i.bytes, 0) / 1e6) + ' MB; ' + all.length + ' looks'); }

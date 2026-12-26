@@ -517,9 +517,9 @@ function createMediaBin(opts) {
     if (ownMap && (!name || ownMap.has(name) || Date.now() - ownAt < 5000)) return ownMap; ownMap = new Map(); ownAt = Date.now(); if (!packRoot) return ownMap;
     let ids = []; try { ids = fs.readdirSync(path.join(packRoot, "overlays")); } catch (e) {}
     for (const id of ids) try {
-      const j = JSON.parse(fs.readFileSync(path.join(packRoot, "overlays", id, "media.json"), "utf8")), from = j.from ? packFrom || String(j.from) : "";
-      if (!OWN_FROM.test(from) && !(packFrom && target(from))) continue;
-      for (const m of j.items || []) if (NAME.test(m.sha256 + "." + m.ext)) ownMap.set(m.sha256 + "." + m.ext, from + m.sha256 + "." + m.ext);
+      const j = JSON.parse(fs.readFileSync(path.join(packRoot, "overlays", id, "media.json"), "utf8")), ok = (f) => { const from = f ? packFrom || String(f) : ""; return OWN_FROM.test(from) || (packFrom && target(from)) ? from : ""; }, all = ok(j.from);
+      // a file that came to the pack later lies with another release, and says so itself
+      for (const m of j.items || []) { const from = m && m.from ? ok(m.from) : all; if (from && NAME.test(m.sha256 + "." + m.ext)) ownMap.set(m.sha256 + "." + m.ext, from + m.sha256 + "." + m.ext); }
     } catch (e) { /* a pack without media, or a broken list: nothing to fetch */ }
     return ownMap;
   }
