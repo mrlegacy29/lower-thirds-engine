@@ -70,6 +70,19 @@ function work() {
      both programs to have their turn, and on a busy computer most of a recording was lost to that waiting while the encoder had
      nothing to do. A connection on this computer itself holds a few MB. Windows hands a picture over in one piece. */
   const net = require("net"), wide = d.wide !== false && process.platform === "darwin", early = new Set(), coming = new Set();   // (stopped before it had begun)
+  /* The first time so much is on its way, macOS has to find the memory for it, and on an Intel Mac that has just worked hard it looks for that
+     for seconds: this thread stood still in the middle of handing over a picture, right after a recording had begun, and the film had a
+     still picture without sound there. So before anything begins, as much as a file and a stream together can have on their way (17 MB)
+     goes into connections nobody reads: the memory is there then, and stays. (About 30 ms; no more than 5 s.) */
+  function warm() {
+    return new Promise((res) => {
+      const t = hr(), b = Buffer.alloc(65536), ends = [], all = 17e6 / b.length; let made = 0, over = false;
+      const v = net.createServer({ noDelay: true, pauseOnConnect: true }, (s) => { s.on("error", () => {}); ends.push(s); });
+      const end = () => { if (over) return; over = true; clearInterval(look); for (const s of ends) try { if (s.resetAndDestroy) s.resetAndDestroy(); else s.destroy(); } catch (e) {} try { v.close(); } catch (e) {} res({ s: hr() - t, mb: made * b.length / 1e6 }); };
+      const more = () => { if (over || ends.length > 80) return; const s = net.connect({ port: v.address().port, host: "127.0.0.1", noDelay: true }, () => { if (over) { s.destroy(); return; } const next = () => s.write(b, (e) => { if (e || over) return; if (++made >= all) end(); else next(); }); next(); more(); }); s.on("error", () => {}); ends.push(s); };
+      const look = setInterval(() => { if (hr() - t > (made ? 5 : 2)) end(); }, 50); v.on("error", end); v.listen(0, "127.0.0.1", more);
+    });
+  }
   function start(m) {
     if (!wide) return go(m, null); const v = net.createServer({ noDelay: true }); let on = false; coming.add(m.id); const once = (x) => { if (on) return; on = true; coming.delete(m.id); go(m, x); if (early.delete(m.id)) jobs.get(m.id).stop = 1; };
     v.maxConnections = 1; v.on("error", () => { try { v.close(); } catch (e) {} once(null); }); v.listen(0, "127.0.0.1", () => once(v));      // (no such connection to be had: the pipe)
@@ -131,7 +144,7 @@ function work() {
     else if (m.kill) { for (const j of jobs.values()) j.kid.kill(); }
     else if (m.quit) { clearInterval(timer); clearInterval(tell); for (const j of jobs.values()) j.kid.kill(); process.exit(0); }
   });
-  parentPort.postMessage({ ready: 1 });
+  if (wide) warm().then((w) => parentPort.postMessage({ ready: 1, warm: w })); else parentPort.postMessage({ ready: 1 });
 }
 
 /* ------------------------------------------------------------------ what ffmpeg is told */
@@ -224,7 +237,7 @@ function createCast(o) {
     const { Worker } = require("worker_threads"), me = { w, h, fps, got: 0 };
     me.worker = new Worker("(" + (o.work || work).toString() + ")()", { eval: true, workerData: { buf, meta, w, h, fps, rate: RATE, lag: LAG, delay: S.set.sound.delay / 1000, ffmpeg: o.ffmpeg, part: o.part } });
     // it has to answer before anything is called recording
-    const up = new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("The recorder didn\u2019t start. Restart the app, then try again.")), o.upWait || 8000); me.up = (e) => { clearTimeout(t); if (e) rej(e); else res(); }; });
+    const up = new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("The recorder didn\u2019t start. Restart the app, then try again.")), o.upWait || 20000); me.up = (e) => { clearTimeout(t); if (e) rej(e); else res(); }; });
     const dead = (why) => { me.up(new Error(why)); if (src === me) stuck(why); };
     me.worker.on("message", (x) => { if (x.ready) me.up(); else heard(me, x); }); me.worker.on("error", (e) => dead("The recorder stopped: " + (e && e.message || e))); me.worker.on("exit", () => dead("The recorder stopped."));
     try { await up; } catch (e) { me.worker.terminate(); throw e; }
