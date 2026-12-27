@@ -86,9 +86,9 @@ const page = (ui, doc) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1': 
   ok('The Slide tab lists them', $('shActSteps') && $('shActSteps').children.length === 2 && T.ui().sel === 'a2', T.ui().sel);
   T.drag({ t: 'step', i: 1, of: 'a2' }); fire($('shActSteps').children[0], 'dragover'); fire($('shActSteps').children[0], 'drop'); await sleep(20); ok('Dragged into another order', S('a2').acts[0].do === 'timer');
   click($('shActSteps').children[0].querySelector('.sh-ib')); await sleep(20); ok('Taken out', S('a2').acts.length === 1 && all('.sh-tile[data-slide="a2"] .mk').length === 2); T.undo(); ok('... and Undo puts it back', S('a2').acts.length === 2);
-  const menu = T.slideMenu('pa', 0); find(menu, 'Add an action', 'Prop', 'Put up', 'Logo').run(); await sleep(20);
+  const menu = T.slideMenu('pa', 0); find(menu, 'Actions and macros', 'Add an action', 'Prop', 'Put up', 'Logo').run(); await sleep(20);
   ok('Added from the right-click menu', S('a1').acts && S('a1').acts.length === 1 && S('a1').acts[0].do === 'prop', JSON.stringify(S('a1').acts));
-  ok('A slide’s menu of actions has no slide and no background: it has its own', !find(menu, 'Add an action').sub.some(x => x && /Show a slide|Background/.test(x.label)));
+  ok('A slide’s menu of actions has no slide and no background: it has its own', !find(menu, 'Actions and macros', 'Add an action').sub.some(x => x && /Show a slide|Background/.test(x.label)));
 
   // ---- the Actions tab ----
   await reset(); click(q('#shInsp [data-tab="acts"]')); await sleep(20); const chips = () => all('#shActs .sh-act'), chip = (t) => chips().find(b => b.textContent === t);
@@ -144,7 +144,7 @@ const page = (ui, doc) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1': 
   { const NEW = ['acts', 'lc', 'key', 'stg'], d = DOC(); Object.assign(d.pres[0].groups[0].slides[0], { acts: [on('o1')], lc: '#46A758', label: 'Wait', key: 'W', stg: true }); const one = W.normShows(d), old = JSON.parse(JSON.stringify(one));
     old.pres[0].groups[0].slides.forEach(x => NEW.forEach(k => delete x[k])); old.pres[0].name = 'Renamed there'; const h = W.normShows(W.showsHeal(old, one, old, {}, null)), s = h.pres[0].groups[0].slides[0];
     ok('Saved by a version that doesn\u2019t know them: nothing is lost', h.pres[0].name === 'Renamed there' && s.acts && s.acts.length === 1 && s.lc === '#46A758' && s.key === 'W' && s.stg === true, JSON.stringify(s));
-    await reset(); find(T.slideMenu('pa', 0), 'Add an action', 'Prop', 'Put up', 'Logo').run(); find(T.slideMenu('pa', 0), 'Label', 'Repeat').run(); T.undo(); T.undo(); await sleep(20); const u = S('a1');
+    await reset(); find(T.slideMenu('pa', 0), 'Actions and macros', 'Add an action', 'Prop', 'Put up', 'Logo').run(); find(T.slideMenu('pa', 0), 'Label', 'Repeat').run(); T.undo(); T.undo(); await sleep(20); const u = S('a1');
     ok('Taken away, it says so, or that version would bring it back', Array.isArray(u.acts) && !u.acts.length && u.lc === '', JSON.stringify(u)); }
   ok('The log is clean', !errors.length, errors.slice(0, 3).join(' | '));
   console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

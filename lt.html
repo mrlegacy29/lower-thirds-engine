@@ -414,7 +414,7 @@
   .addmatch{padding:0 0 10px;border-bottom:1px solid var(--line);font-size:12.5px} .addmatch span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .fsh{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)} .fsb{display:grid;grid-template-columns:minmax(150px,1fr) 1.6fr minmax(120px,.8fr);gap:8px;margin:8px 0} .fsl .f{display:flex;align-items:center;gap:12px;padding:5px 4px;border-top:1px solid var(--line)} .fsl .w{flex:1;min-width:0;font-size:25px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .fsl .n{flex:none;font-size:12px;color:var(--muted)} .fsl .st{flex:none;border:0;background:none;color:var(--faint);font-size:17px;padding:2px 6px;border-radius:6px;cursor:pointer} .fsl .st:hover{color:var(--ink);background:var(--panel3)} .fsl .st.on{color:var(--lamp)}
   .fn-no .lnk{border:0;background:none;padding:0;font:inherit;color:var(--pvink);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-  .lfoldall{display:flex;justify-content:flex-end;gap:2px;margin:2px 0 -4px} .lfoldall button{border:0;background:none;color:var(--faint);font:inherit;font-size:11.5px;font-weight:600;padding:3px 7px;border-radius:6px;cursor:pointer} .lfoldall button:hover{color:var(--ink);background:var(--panel3)} .lfoldall button:disabled{opacity:.4;cursor:default;background:none;color:var(--faint)}
+  .lfoldall{display:flex;justify-content:flex-end;gap:2px;margin:-37px 22px 7px 80px;position:relative;z-index:1;pointer-events:none} .lfoldall button{pointer-events:auto} .lfoldall button{border:0;background:none;color:var(--faint);font:inherit;font-size:11.5px;font-weight:600;padding:3px 7px;border-radius:6px;cursor:pointer} .lfoldall button:hover{color:var(--ink);background:var(--panel3)} .lfoldall button:disabled{opacity:.4;cursor:default;background:none;color:var(--faint)}
   .elrow.shut{cursor:pointer;gap:0} .elrow.shut .lhead{min-height:30px}
   .elrow.shut .mtr{position:absolute;left:14px;right:10px;bottom:0;padding:0;border:0;background:none;gap:0} .elrow.shut .mtr-row{display:block} .elrow.shut :is(.mtr-row2,.mtr-warn,.mtr-name,.mtr-b,.mtr-time){display:none}
   .elrow.shut .mtr-track{height:2px;border-radius:2px;background:none;pointer-events:none} .elrow.shut .mtr.on .mtr-fill{box-shadow:none}
@@ -495,6 +495,11 @@
   .elrow .ic.q.mvup,.elrow .ic.q.mvdn{opacity:.5}
   .elrow:hover .ic.q.mvup,.elrow:hover .ic.q.mvdn,.elrow.sel .ic.q.mvup,.elrow.sel .ic.q.mvdn,.elrow:focus-within .ic.q{opacity:1}
   .elrow .ic.q.mvup:hover,.elrow .ic.q.mvdn:hover{opacity:1;color:var(--pvink);background:rgba(241,235,221,.09)}
+  /* a row at rest shows its eye, its name and where it stands; the pencil, the cross, the arrows and the bin come up when it is pointed at */
+  @media(hover:hover){ .elrow .ic.q,.elrow .aline>:is(.aedit,.axe){transition:opacity .12s} .elrow:not(:hover):not(.sel):not(:focus-within) .ic.q{opacity:0!important}
+    .elrow .attrow.fold:not(:hover):not(:focus-within) .aline>:is(.aedit,.axe){opacity:0} }
+  .elrow .lchip.off,.attrow.lnk .ahint:not(.warn){display:none} .attrow.lnk .ahint:not(.warn)+*{margin-left:auto}
+  .elrow .lhead .nm{flex:0 1 auto} .elrow .lhead .lmv{margin-left:auto} .elrow .lhead .lchip{margin-left:2px} .elrow .attrow.fold .atgt{flex:0 1 auto;width:auto} .elrow .attrow.fold .aedit{margin-left:auto} .elrow .latt{gap:5px}
   .elrow .ic.q:disabled,.elrow .ic.q.mvup:disabled,.elrow .ic.q.mvdn:disabled{opacity:.18;cursor:default;pointer-events:none}
   /* reordering: drag a card by its grip (or its name), or focus the grip and use the arrow keys */
   .lgrip{width:18px;height:28px;margin-left:-9px;margin-right:-2px;display:inline-flex;align-items:center;justify-content:center;
@@ -613,6 +618,7 @@
   /* the tools of a row stay quiet until the row is pointed at */
   .folder .ic:not(.ok){border-color:transparent;background:none;color:var(--faint)} .folder>.fh:hover .ic,.folder .preset:hover .ic,.folder .ic:focus-visible{color:var(--ink);background:var(--panel3)}
   .folder .preset:hover{background:var(--panel2)}
+  @media(hover:hover){ .folder>.fh:not(:hover):not(:focus-within) .ic:not(.ok),.folder .preset:not(:hover):not(:focus-within) .ic:not(.ok){opacity:0} }
   .lkacts{display:grid!important;grid-template-columns:5fr 7fr;gap:6px 8px} .lkacts .btn{width:100%;min-width:0;justify-content:flex-start}
 
   /* ---- main: the monitors, the Take key and the layers dock ----
@@ -871,6 +877,8 @@
   .ltile.t-new .ts{color:var(--pvink)} .ltile.t-new .ts .d{border:1.5px dashed var(--pv);width:6px;height:6px}
   .ltile.t-new .tn{color:var(--muted)}
   .ltile.edited .tsub{color:var(--pvink)}
+  .lofs{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px} .lofh{flex:none;min-width:58px;font-size:12px;color:var(--faint)} .logobtns .lofs .ltile{width:auto;max-width:220px;min-height:28px;padding:3px 11px;border-color:var(--line2);border-radius:8px} .logobtns .lofs .ltile.t-new{border-color:var(--pvline)}
+  .lofs .ltile{align-items:center;align-content:center} .lofs .ltile .tn{flex:0 1 auto;font-size:12.5px;font-weight:600} .lofs .ltile :is(.ts,.tsub){display:none} .lofs .ltile:not(:disabled):hover .tn{color:var(--ink)}
 
   /* the link with the look inside it, on its page in Settings */
   .topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:12px 16px;
@@ -1005,6 +1013,8 @@
   .mb-head input.mb-search{max-width:280px}
   .mb-gh,.sh-gh{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;font-weight:650;font-size:14px;color:var(--ink);padding:2px 0 6px;border-bottom:1px solid var(--line)} .mb-gh .n,.sh-gh .n{color:var(--faint);font-weight:500;font-size:12px;font-variant-numeric:tabular-nums}
   .mb-gh:not(:first-child){margin-top:10px} .mb-gh.sub,.sh-gh.sub{border:0;padding:0;margin:0;font-size:12.5px;font-weight:600;color:var(--muted)} .mb-gh.sub:not(:nth-child(2)){margin-top:6px} .sh-gh{font-size:12.5px;padding-bottom:4px}
+  /* the drawer is low: a heading and the first one under it share a line */
+  .sh-gh:not(.sub):has(+.sh-gh.sub){border:0;padding:0;margin-bottom:-18px;pointer-events:none} .sh-gh:not(.sub)+.sh-gh.sub{padding-left:150px;margin-top:-10px}
   .mb-head .mb-seg{flex:0 0 auto}
   .mb-head .mb-seg button{flex:0 0 auto;padding:4px 12px}
   .mb-head select.mb-sort{width:auto;max-width:190px}
@@ -1158,6 +1168,7 @@
   .ctx-it:disabled{opacity:.4;cursor:default;background:none;box-shadow:none}
   .ctx-ck{color:var(--pvink);font-size:12px;text-align:center}
   .ctx-k{color:var(--faint);font-size:11.5px;padding-left:16px;font-variant-numeric:tabular-nums}
+  .ctx-w{display:block;color:var(--faint);font-size:11px;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
   .ctx-it.has-sub .ctx-k{font-size:16px;line-height:1;color:var(--muted)}
   .ctx-it.danger{color:#ff8a82}
   #pvMon:focus,#pvMon:focus-visible{outline:none}
@@ -1622,6 +1633,7 @@
   .sh-lay .tx{flex:1;min-width:0} .sh-lay .nm,.sh-lay .sy{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-lay .nm{font-size:13px;font-weight:600;line-height:1.35} .sh-lay .sy{color:var(--muted);font-size:11.5px;line-height:1.35}
   .sh-lay .st{flex:none;color:var(--muted);font-size:11.5px;font-weight:600} .sh-lay .live .st{padding:3px 7px;border-radius:4px;background:var(--live);color:#fff;font-size:11px;line-height:1}
   .sh-lay .off .nm,.sh-lay .off .lb>i{color:var(--muted)} .sh-lay .cm{flex:none;opacity:.55} .sh-lay .lr:hover .cm,.sh-lay .cm:focus-visible{opacity:1}
+  .sh-lay .off .st{display:none} @media(hover:hover){ .sh-lay .lr:not(:hover):not(:focus-within) .cm{opacity:0} }
   .sh-looks .lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin:4px 0 12px}
   .sh-look{position:relative;display:block;min-width:0;padding:0;border:0;border-radius:6px;background:var(--panel2);color:var(--ink);text-align:left;box-shadow:0 0 0 1px var(--line)}
   .sh-look:hover{box-shadow:0 0 0 2px #77756F}
@@ -1689,6 +1701,7 @@
   .sh-tile .adv::before{content:"";display:inline-block;width:8px;height:8px;margin-right:4px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-1px}
   .sh-tile .bd{font-size:11px;font-weight:600;opacity:.92;font-variant-numeric:tabular-nums;white-space:nowrap}
   .sh-tile .tpm{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:calc(100% - 12px);font:600 10.5px/1 var(--ui);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .sh-tile .tpm i{display:grid;flex:none} .sh-tile .tpm svg{width:13px;height:13px} .sh-tile>.tpm{position:absolute;left:6px;bottom:34px;z-index:2;padding:4px 6px;border-radius:4px;background:rgba(0,0,0,.66)} .sh-tile .lx .tpm{color:var(--muted);max-width:150px}
+  .sh-chip.tpc.dim:not([id]) span{display:none} .sh-chip.tpc.dim:not([id]){opacity:.55} .sh-chip.tpc.dim:not([id]):is(:hover,:focus-visible){opacity:1}
   .sh-chip.tpc{display:inline-flex;align-items:center;gap:6px} .sh-chip.tpc i{display:grid} .sh-chip.tpc svg{width:14px;height:14px}
   .sh-tile .txm{flex:none;display:inline-grid;place-items:center} .sh-tile .txm svg{width:14px;height:14px;display:block}
   .sh-tile .bd::before{content:"";display:inline-block;width:5px;height:5px;margin-right:5px;background:currentColor;border-radius:1px;box-shadow:0 -4px 0 -1px currentColor,4px 0 0 -1px currentColor;vertical-align:0}
@@ -14393,10 +14406,11 @@ if(!isOutput){
       const act=!pv?null:(pvOn&&held&&!pvOver)?()=>layerOverClear(e.id):()=>layerSetVisible(e.id,!pvOn);
       box.append(tile(cls+((pend||edited)?" edited":"")+(pend?" pend":""),nm,state,sub,title,act));
     });
+    const small=[...box.children].filter(b=>b.className==="simbtn ltile t-off"), fresh=[]; if(small.length) box.append(el("span",{class:"lofs"},[el("span",{class:"lofh",text:"Off"})].concat(small)));
     pending.forEach(e=>{
-      box.append(tile("t-new",(e.name||TYPE_LABELS[e.type]||e.type),"not taken","press Take to send",
+      fresh.push(tile("t-new",(e.name||TYPE_LABELS[e.type]||e.type),"not taken","press Take to send",
         "This layer is in Preview only. Press TAKE TO AIR to send it to OBS first.",null));
-    });
+    }); if(fresh.length) box.append(el("span",{class:"lofs"},[el("span",{class:"lofh",text:"Not taken"})].concat(fresh)));
     // END THE SESSION, DETERMINISTICALLY. ProPresenter cannot always tell Clear All from
     // Clear Slide — with no background layer the two keys report identically — so the list
     // deliberately refuses to empty on a clear it cannot attribute (see isListClear). This
@@ -16655,13 +16669,23 @@ if(!isOutput){
       let sep=true;
       // more choices than fit: a box to find one by name
       if((items||[]).filter(x=>x&&x!=="-"&&x.heading==null).length>HP_FOLD){ const q=m._q=el("input",{type:"search",class:"hp-find",placeholder:"Find\u2026",title:"Type a few letters: only what has them in its name stays","aria-label":"Find in this menu",autocomplete:"off",spellcheck:"false"});
-        q.addEventListener("input",()=>{ const w=q.value.toLowerCase().split(/\s+/).filter(Boolean); let first=null; [...m.children].forEach(x=>{ if(x.classList.contains("hp-findrow")) return; if(!x._it){ x.hidden=!!w.length; return; } x.hidden=!w.every(y=>String(x._it.label).toLowerCase().indexOf(y)>=0); x.classList.remove("hot"); if(!x.hidden&&!x.disabled&&!first) first=x; }); if(w.length&&first) first.classList.add("hot"); });
+        q.addEventListener("input",()=>{ const w=q.value.toLowerCase().split(/\s+/).filter(Boolean); let first=null; [...m.children].forEach(x=>{ if(x.classList.contains("hp-findrow")) return; if(!x._it){ x.hidden=!!w.length; return; } x.hidden=!w.every(y=>String(x._it.label).toLowerCase().indexOf(y)>=0); x.classList.remove("hot"); if(!x.hidden&&!x.disabled&&!first) first=x; });
+          // and what is inside the lines that open, each with the way to it: the nearest first, twelve at most
+          (m._deep||[]).forEach(x=>x.remove()); const hit=[]; if(w.length) (function look(list,way){ (list||[]).forEach(s=>{ if(!s||s==="-"||s.heading!=null||s.disabled) return; const own=String(s.label).toLowerCase(), all=(way.join(" ")+" "+own).toLowerCase();
+            if(way.length&&w.some(y=>own.indexOf(y)>=0)&&w.every(y=>all.indexOf(y)>=0)) hit.push([way.length*2+(own.indexOf(w[0])===0?0:1),s,way]);
+            if(Array.isArray(s.sub)&&way.length<4) look(s.sub,way.concat(String(s.label).replace(/\u2026$/,""))); }); })(items,[]);
+          m._deep=hit.sort((a,b)=>a[0]-b[0]).slice(0,12).map(([,s,way])=>{ const b=line(s); b.classList.add("deep"); b.querySelector(".ctx-l").append(el("span",{class:"ctx-w",text:way.join(" \u203a ")})); m.append(b); if(!first&&!b.disabled) first=b; return b; });
+          { const r=m.getBoundingClientRect(), vh=window.innerHeight||720; if(r.bottom>vh-6) m.style.top=Math.round(Math.max(6,vh-6-r.height))+"px"; }
+          if(w.length&&first) first.classList.add("hot"); });
         m.append(el("div",{class:"hp-findrow"},[q])); }
       (items||[]).forEach(it=>{
         if(!it) return;
         if(it==="-"){ if(!sep) m.append(el("div",{class:"ctx-sep",role:"separator"})); sep=true; return; }
         sep=false;
         if(it.heading!=null){ m.append(el("div",{class:"ctx-h",role:"presentation",text:it.heading,title:it.title||it.heading})); return; }
+        m.append(line(it));
+      });
+      function line(it){
         const hasSub=Array.isArray(it.sub);
         const b=el("button",{type:"button",tabindex:"-1",
           class:"ctx-it"+(it.danger?" danger":"")+(hasSub?" has-sub":""),
@@ -16683,8 +16707,8 @@ if(!isOutput){
           c.hov=setTimeout(()=>{ if(_ctx!==c) return; if(hasSub) openSub(b,false); else closeFrom(depth); },hasSub?90:180);
         });
         b.addEventListener("click",(e)=>{ e.stopPropagation(); run(b); });
-        m.append(b);
-      });
+        return b;
+      }
       while(m.lastChild&&m.lastChild.classList.contains("ctx-sep")) m.lastChild.remove();
       return m;
     }
@@ -19245,6 +19269,7 @@ if(!isOutput){
      that answer was three clicks deep inside a closed <details>, and the operator was left
      guessing between ProPresenter, the app and OBS. It only appears when something is
      wrong, so it costs nothing on a normal Sunday. */
+  const OBSPUT="pplt.obsput.v1";
   function paintObsAlert(s){
     const bar=$("obsAlert"); if(!bar) return;
     let k="",head="",msg="",fix=false,up=false;
@@ -19259,6 +19284,8 @@ if(!isOutput){
     const link=fix&&window.ltShows&&ltShows.obsFix?ltShows.obsFix():null; if(link) msg=" "+link.why;
     const key=k+"|"+msg;
     if(bar._key===key) return;          // repainted every 2 s: leave the buttons alone unless it changed
+    if(paintObsAlert.put===undefined){ const o=lsGet(OBSPUT,{}); paintObsAlert.put=o.day===new Date().toDateString()?String(o.k):""; }
+    if(!k) try{ localStorage.removeItem(OBSPUT); }catch(e){}
     bar._key=key; bar.className="obsalert"+(k?" "+k:"")+(k&&paintObsAlert.put===k+head?" put":""); if(!k) paintObsAlert.put=""; bar.textContent=""; bar.title=k?head+msg:"";
     if(!k){ bar.style.display="none"; return; }
     bar.append(el("span",{class:"oa-dot"}),el("span",{class:"oa-t"},[el("b",{text:head}),document.createTextNode(msg)]));
@@ -19270,7 +19297,7 @@ if(!isOutput){
     }
     if(up){ const b=el("button",{class:"btn sm oa-update",text:"Update OBS now"}); b.onclick=()=>updateObsNow(b);
       bar.append(el("span",{class:"oa-acts"},[b])); }
-    { const x=el("button",{type:"button",class:"sh-ib ghost oa-x","aria-label":"Put this away",title:"Put this away until something changes",text:"\u00d7"}); x.onclick=()=>{ paintObsAlert.put=k+head; bar.classList.add("put"); }; bar.append(x); }
+    { const x=el("button",{type:"button",class:"sh-ib ghost oa-x","aria-label":"Put this away",title:"Put this away for today, or until OBS has been connected again. The header goes on saying how OBS is",text:"\u00d7"}); x.onclick=()=>{ paintObsAlert.put=k+head; lsSet(OBSPUT,{k:k+head,day:new Date().toDateString()}); bar.classList.add("put"); }; bar.append(x); }
     bar.style.display="";
   }
   /* OBS sources on a page from another build (the relay's /status kinds). auto: pages that
@@ -24575,13 +24602,13 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       {label:"Kind",sub:SH_KINDS.map(([k,t])=>({label:t,check:p.kind===k,run:()=>{ shEdit(()=>{ p.kind=k; }); shRender(); }}))},
       p.dest==="ann"?null:{label:"Template"+tplIn(p.tp),title:"Which of Builder\u2019s templates its slides go up in",sub:tplPresMenu(p)},
       {label:"Goes to",title:"The layer its slides are shown in",sub:shDests(p).map(([k,t,title])=>({label:t,title,check:shDestOf(p)===k,run:()=>shSetDest(p,k)}))},
-      {label:"Transition\u2026",title:"How its slides change from one to the next, instead of the usual way",run:()=>shTxOpen(shTxAt(null),"pres",p,[],()=>shRenderRight())},
+      {label:"How it runs",title:"Its transition, going on by itself, and its timeline",sub:[{label:"Transition\u2026",title:"How its slides change from one to the next, instead of the usual way",run:()=>shTxOpen(shTxAt(null),"pres",p,[],()=>shRenderRight())},
       {label:"Slides go on",title:"By themselves after a time, or when you click",sub:shAdvMenu(p,null)},
-      {label:"Timeline\u2026",title:"Slides that follow a song or a recording by themselves",run:()=>shTlOpen(p)},
+      {label:"Timeline\u2026",title:"Slides that follow a song or a recording by themselves",run:()=>shTlOpen(p)}]},
       {label:"Chords\u2026",title:"Over its words, for the band, in the key it is played in",run:()=>shChords(p)},
       {label:"Move to folder",sub:fol},
       {label:"Add to playlist",sub:lists.length?lists:[{label:"No playlists yet",disabled:true}]},
-      {label:"Save as text\u2026",title:"The words as a .txt file, groups in [brackets]",run:()=>shSaveTxt(p)},shChHas(p)?{label:"Save as a chord sheet\u2026",title:"A ChordPro file, in the key it is played in",run:()=>shSaveCho(p)}:null,{label:"Print\u2026",title:"Its words, with chords if you like, or small pictures of its slides",run:()=>shPrintDialog({p})},{label:"Save slides as pictures\u2026",title:"A PNG file of each slide, as a screen shows it",run:()=>shStillDialog(p)},{label:"Share as a file\u2026",title:"With its pictures, videos, sounds and theme, for another computer or another church",run:()=>shShareSave([p])},
+      {label:"Save, print or share",title:"As text, on paper, as pictures, or as a file for another computer",sub:[{label:"Save as text\u2026",title:"The words as a .txt file, groups in [brackets]",run:()=>shSaveTxt(p)},shChHas(p)?{label:"Save as a chord sheet\u2026",title:"A ChordPro file, in the key it is played in",run:()=>shSaveCho(p)}:null,{label:"Print\u2026",title:"Its words, with chords if you like, or small pictures of its slides",run:()=>shPrintDialog({p})},{label:"Save slides as pictures\u2026",title:"A PNG file of each slide, as a screen shows it",run:()=>shStillDialog(p)},{label:"Share as a file\u2026",title:"With its pictures, videos, sounds and theme, for another computer or another church",run:()=>shShareSave([p])}].filter(Boolean)},
       "-",{label:"Delete presentation",danger:true,title:"Undo brings it back",run:()=>shDelPres(p)}].filter(Boolean);
   }
 
@@ -25112,7 +25139,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function shPicksMenu(p){ const l=shPickList(p), set=(fn)=>shEach(p,l,fn), all=(f)=>l.every(x=>f(x.s)), ss=l.map(x=>x.s);
     return [{heading:shN(l.length,"slide")},{label:"Copy",key:shKey("C"),run:()=>shCopySlides(l)},{label:"Duplicate",key:shKey("D"),run:()=>shDupSlides(p,l)},"-",
       {label:"Group",sub:shPicksGroup(p,l)},{label:"Label",sub:shLabelMenu(ss,set)},...(p.dest==="ann"?[]:[{label:"Template",title:"One of Builder\u2019s templates, or more: how they go on the stream and the screens",sub:tplSlideMenu(p,ss)}]),{label:"Theme",title:"How they are drawn on a full-screen screen",sub:shThSlides(p,ss)},{label:"Background",sub:shBgMenu((v)=>set(s=>{ if(v) s.bg=JSON.parse(JSON.stringify(v)); else shPicsPut(s,[]); }),l.some(x=>x.s.bg))},shPicsCan(l)?{label:"Put their pictures on one slide",title:"One after the other, with each press of Next, or side by side",run:()=>shPicsJoin(p,l)}:null,
-      {label:"Save to the Media bin\u2026",title:"A picture of each of them, see-through where nothing is drawn",run:()=>shBinDialog(p,ss)},{label:"Lighting cue",title:"Sent to the lighting console as each of them goes up",sub:shLxMenu(null,p,ss)},{label:"Look and layers",title:"Another look, or a layer shown or hidden, as they go up",sub:shDesMenu(p,ss)},{label:"Add an action",title:"Done as each of them goes up",sub:shStepMenu(null,(x)=>shActGive(p,ss,x))},{label:"Macro",sub:shPicksMac(set)},{label:"Transition\u2026",title:"How these slides come in, instead of the usual way",run:()=>shTxOpen(shTxAt(ss[0]),"slide",p,ss,()=>shRenderRight())},{label:"Words come in",sub:shBwMenu(p,ss)},{label:"Next slide",sub:shNextMenu(set)},"-",
+      {label:"Save to the Media bin\u2026",title:"A picture of each of them, see-through where nothing is drawn",run:()=>shBinDialog(p,ss)},{label:"Lighting cue",title:"Sent to the lighting console as each of them goes up",sub:shLxMenu(null,p,ss)},{label:"Actions and macros",title:"What else happens as each of them goes up",sub:[{label:"Look and layers",title:"Another look, or a layer shown or hidden, as they go up",sub:shDesMenu(p,ss)},{label:"Add an action",title:"Done as each of them goes up",sub:shStepMenu(null,(x)=>shActGive(p,ss,x))},{label:"Macro",sub:shPicksMac(set)}]},{label:"How they come in",title:"Their transition, their words part by part, and going on by itself",sub:[{label:"Transition\u2026",title:"How these slides come in, instead of the usual way",run:()=>shTxOpen(shTxAt(ss[0]),"slide",p,ss,()=>shRenderRight())},{label:"Words come in",sub:shBwMenu(p,ss)},{label:"Next slide",sub:shNextMenu(set)}]},"-",
       p.dest==="ann"?null:{label:"Only the platform sees them",check:all(s=>s.stg),run:()=>{ const v=!all(s=>s.stg); set(s=>{ s.stg=v; }); }},
       {label:all(s=>s.off)?"Use these slides again":"Skip these slides",run:()=>{ const v=!all(s=>s.off); set(s=>{ s.off=v; }); }},"-",{label:"Delete "+shN(l.length,"slide"),danger:true,title:"Undo brings them back",run:()=>shDelSlides(p,l)}].filter(Boolean); }
   // the Slide tab while several are picked
@@ -25192,15 +25219,15 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
         shEdit(()=>{ const i=e.g.slides.indexOf(s), was=s.text, mk=s.mk||[], ch=normChords(s.ch||[],was); let at=0; const chs=parts.map(t=>{ const a=was.indexOf(t,at); at=a+t.length; return chordCut(ch,was,a,at); }); s.text=parts[0]; if(mk.length) s.mk=markPart(mk,was,parts[0]); if(ch.length) s.ch=chs[0]; parts.map((t,k)=>[t,chs[k]]).slice(1).reverse().forEach(([t,c])=>e.g.slides.splice(i+1,0,normSlide(Object.assign({text:t},mk.length?{mk:markPart(mk,was,t)}:{},c.length?{ch:c}:{})))); }); shRender(); shLiveText(); }}].filter(Boolean))},
       {label:"Label"+(s.label?": "+shCut(s.label,24):""),title:"A word or two of its own, in a color",sub:shLabelMenu([s],(fn)=>shEach(p,[{s}],fn))},
       {label:"Theme"+(s.tv?": "+shCut(s.tv,24):""),title:"How this slide is drawn on a full-screen screen: a title, a passage, another theme",sub:shThSlides(p,[s])},"-",{label:"Lighting cue"+(q=>q.length?": "+shCut(q.join(", "),24):"")((s.acts||[]).filter(a=>a.do==="lx"&&shStepOf(a)).map(a=>deskSay(shGearOf(a.id),a.c).replace(/^Cue (?=\d)/,""))),title:"Sent to the lighting console as this slide goes up",sub:shLxMenu(null,p,[s])},
-      {label:"Look and layers",title:"Another look, or a layer shown or hidden, as this slide goes up",sub:shDesMenu(p,[s])},
+      {label:"Actions and macros"+(shMacById(s.mac)?": "+shCut(shMacById(s.mac).name,20):""),title:"What else happens as this slide goes up",sub:[{label:"Look and layers",title:"Another look, or a layer shown or hidden, as this slide goes up",sub:shDesMenu(p,[s])},
       {label:"Add an action",title:"Done as this slide goes up: a prop, a message, a timer, a sound\u2026",sub:shStepMenu(null,(x)=>shActGive(p,[s],x))},
-      {label:"Macro"+(shMacById(s.mac)?": "+shMacById(s.mac).name:""),title:"Runs as this slide goes up",sub:shMacChoose(p,s)},
-      {label:"Transition"+(s.tx?": "+shTxName(s.tx):"")+"\u2026",title:"How this slide comes in, instead of the usual way",run:()=>{ shUI.sel=s.id; shUI.at=e.i; shTxOpen(shTxAt(s),"slide",p,[s],()=>shRenderRight()); }},
+      {label:"Macro"+(shMacById(s.mac)?": "+shMacById(s.mac).name:""),title:"Runs as this slide goes up",sub:shMacChoose(p,s)}]},
+      {label:"How it comes in"+(s.tx?": "+shCut(shTxName(s.tx),20):""),title:"Its transition, its words part by part, and going on by itself",sub:[{label:"Transition"+(s.tx?": "+shTxName(s.tx):"")+"\u2026",title:"How this slide comes in, instead of the usual way",run:()=>{ shUI.sel=s.id; shUI.at=e.i; shTxOpen(shTxAt(s),"slide",p,[s],()=>shRenderRight()); }},
       {label:"Words come in",title:"All at once, or a part with each click on Next",sub:shBwMenu(p,[s])},
-      {label:"Next slide",title:"Go on to the next slide by itself",sub:shAdvMenu(p,s)},
+      {label:"Next slide",title:"Go on to the next slide by itself",sub:shAdvMenu(p,s)}]},
       "-",{label:"Copy",key:shKey("C"),run:()=>shCopySlides([{s}])},{label:"Paste after it",key:shKey("V"),disabled:!shClip.length,run:()=>shPasteSlides(p,s.id)},
       {label:"Duplicate",key:shKey("D"),run:()=>{ const c=shTwin(s); shEdit(()=>{ e.g.slides.splice(e.g.slides.indexOf(s)+1,0,c); }); shShow(p,c.id); }},
-      {label:"Insert a slide after",run:()=>shAddSlide(p,s.id)},shTmp(p)?null:{label:"Insert a blank slide after",title:"An empty page to design on",run:()=>shBlank(null,s.id)},
+      shTmp(p)?{label:"Insert a slide after",run:()=>shAddSlide(p,s.id)}:{label:"Insert after it",sub:[{label:"A slide",run:()=>shAddSlide(p,s.id)},{label:"A blank slide",title:"An empty page to design on",run:()=>shBlank(null,s.id)}]},
       "-",{label:"Use it in Builder, or keep it",title:"As a template, as a look, or as a picture in the Media bin",sub:shKeepMenu(p,[s])},
       "-",p.dest==="ann"||shTmp(p)?null:{label:"Only the platform sees it",check:!!s.stg,title:"The stage screens show its words; the room and the stream show none",run:()=>shEach(p,[{s}],x=>{ x.stg=!x.stg; })},
       {label:s.off?"Use this slide again":"Skip this slide",title:"A skipped slide stays here but the arrow keys pass it",run:()=>{ shEdit(()=>{ s.off=!s.off; }); shRender(); }},

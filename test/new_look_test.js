@@ -18,7 +18,7 @@ const LOOKS = { folders: [{ id: 'f1', name: 'Sunday', items: [look('l1', 'Red ba
 
 (async () => {
   const C = { status: { screens: {}, outputs: 0 }, asked: 0 };
-  const dom = new JSDOM(html, { url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) {
+  const dom = new JSDOM(html.replace('  let presets=loadPresets();', (m) => '  window.__ev=(c)=>eval(c);\n' + m), { url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) {
     w.LT_PP_HOME = null; w.ResizeObserver = class { observe() {} disconnect() {} }; w.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
     // what a real window has: the computer's own boxes
     w.confirm = function () { C.asked++; return true; }.bind(null); w.alert = function () { C.asked++; }.bind(null); w.requestAnimationFrame = (c) => setTimeout(c, 0);
@@ -68,7 +68,12 @@ const LOOKS = { folders: [{ id: 'f1', name: 'Sunday', items: [look('l1', 'Red ba
   ok('On a laptop every name has room: tabs, clear keys, looks', /@media\(max-width:1400px\)\{ #shInsp>\.seg/.test(html) && /@media\(max-height:880px\) and \(min-width:1001px\)\{ \.lkshelf/.test(html) && /\.sh-tp \.sh-th\{container-type:inline-size/.test(html));
 
   /* ---- the notice ---- */
-  { const bar = $('obsAlert'); await until(() => bar.classList.contains('show') || bar.textContent, 4000); const x = bar.querySelector('.oa-x'); ok('The notice about OBS can be put away', !!x); if (x) { click(x); await sleep(20); ok('...and stays away', bar.classList.contains('put'), bar.className); } }
+  { const bar = $('obsAlert'); await until(() => bar.classList.contains('show') || bar.textContent, 4000); const x = bar.querySelector('.oa-x'); ok('The notice about OBS can be put away', !!x); if (x) { click(x); await sleep(20); ok('...and stays away', bar.classList.contains('put'), bar.className); const kept = JSON.parse(W.localStorage.getItem('pplt.obsput.v1') || 'null'); ok('...for today, also when the app is opened again', !!kept && kept.day === new Date().toDateString() && /OBS|server/.test(kept.k), kept);
+    W.localStorage.setItem('pplt.obsput.v1', J({ k: "errOBS isn't connected.", day: kept.day })); W.__ev('paintObsAlert.put=undefined;$("obsAlert")._key="";paintObsAlert({clients:0})'); ok('(opened again: put away)', bar.classList.contains('put') && /isn\u2019t connected|isn't connected/.test(bar.textContent), [bar.className, bar.textContent.slice(0, 60)]); W.localStorage.setItem('pplt.obsput.v1', J({ k: "errOBS isn't connected.", day: 'Mon Jan 01 2024' })); W.__ev('paintObsAlert.put=undefined;$("obsAlert")._key="";paintObsAlert({clients:0})'); ok('...the next day it is said again', !bar.classList.contains('put'), bar.className); } }
+
+  /* ---- calmer: what is off is small, what a row can do comes up when it is pointed at, a slide's menu in groups ---- */
+  { const box = $('logoBtns'), off = [...box.querySelectorAll('.lofs .ltile')], big = [...box.children].filter(x => x.classList.contains('ltile')); ok('Layers on air: what is off or not taken is a chip, under its word', off.every(x => /t-off|t-new/.test(x.className)) && big.every(x => !/t-new/.test(x.className) && x.className !== 'simbtn ltile t-off') && [...box.querySelectorAll('.lofs')].every(x => /^(Off|Not taken)$/.test(x.querySelector('.lofh').textContent)), [off.length, big.map(x => x.className)]);
+    ok('...and still says all of it when pointed at', off.every(x => x.title.length > 20 && x.querySelector('.tn').textContent)); ok('The pencil, the cross and the arrows are hidden only where there is a mouse to point with', /@media\(hover:hover\)\{ \.elrow \.ic\.q/.test(html) && !/\n  \.elrow:not\(:hover\)/.test(html)); }
 
   /* ---- the app's own boxes ---- */
   const box = () => D.querySelector('.lt-ask .ask-say'), btns = () => [...box().querySelectorAll('button')], layers = () => all('#panels .elrow').length; click(all('.stab,[role=tab]').find(x => /^Layers/.test(x.textContent))); await sleep(40); const n0 = layers(), bin = () => D.querySelector('#panels .elrow .danger'); ok('(a layer to delete)', n0 >= 1, n0);
