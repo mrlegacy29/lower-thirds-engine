@@ -401,7 +401,7 @@ async function partC() {
   D.querySelectorAll('video').forEach(v => meta(W, v));
   await sleep(300);
 
-  const card = [...D.querySelectorAll('.elrow')].find(r => /Snow loop/.test(r.textContent));
+  const card = [...D.querySelectorAll('.elrow')].find(r => /Snow loop/.test(r.querySelector('.nm').textContent));
   ok('C: the video layer\'s card has a player', !!card && !!card.querySelector('.mtr .mtr-play') && !!card.querySelector('.mtr .mtr-stop') && !!card.querySelector('.mtr .mtr-track'));
   ok('the bottom bar has a Motion strip with a player for each video on Program', !!D.getElementById('motionStrip') && !D.getElementById('motionStrip').hidden &&
      D.querySelectorAll('#motionStrip .mtr').length === 2 && /Snow loop/.test(bar().textContent));
@@ -472,7 +472,7 @@ async function partC() {
   click(take()); await sleep(250);
 
   // the inspector
-  const pickCard = [...D.querySelectorAll('.elrow')].find(r => /Snow loop/.test(r.textContent));
+  const pickCard = [...D.querySelectorAll('.elrow')].find(r => /Snow loop/.test(r.querySelector('.nm').textContent));
   click(pickCard.querySelector('.nm') || pickCard); await sleep(300);
   const grp = [...D.querySelectorAll('.grp')].find(g => { const h = g.querySelector('.gh'); return h && h.textContent.trim() === 'Playback'; });
   ok('the inspector has a Playback group with the player', !!grp && !!grp.querySelector('.mtr .mtr-play'));

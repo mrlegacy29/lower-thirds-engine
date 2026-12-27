@@ -46,6 +46,7 @@ function boot(port, opts) {
   const dom = new JSDOM(html, {
     url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
     beforeParse(w) {
+      w.localStorage.setItem('pplt.addmatch.v1', '0');      // layers added here arrive plain: matching a frame has its own test (match_frame_test)
       for (const k in (opts.seed || {})) w.localStorage.setItem(k, opts.seed[k]);
       w.LT_PP_HOME = null;
       w.ResizeObserver = class { observe() {} };
@@ -416,12 +417,12 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
     click(W, rowOfFrame(f2.id).querySelector('.attrow .areset')); await sleep(600);
     ok('Reset on the Tinsel frame leaves the Santa frame\'s fine-tuning alone', A().look.layout.x === 200 && B().look.layout.x === x2, A().look.layout.x + ' / ' + B().look.layout.x);
     // fine-tune the Tinsel frame's own copy: take the Santa frame down so the Tinsel one paints
-    const eye = rowOfFrame(frE.id).querySelector('.lgrip').nextElementSibling;
+    const eye = rowOfFrame(frE.id).querySelector('.lhead > .eye, .lhead > .lgrip + .lfoldb + *');
     click(W, eye); await sleep(80);
     click(W, nmRow() ? nmRow().querySelector('.nm') : D.querySelector('.attrow.lnk[data-link-el="' + nmE.id + '"] .ic.aedit')); await sleep(80);
     await setX(345);
     ok('with the Santa frame down, the inspector fine-tunes the Tinsel frame\'s copy', B().look.layout.x === 345 && A().look.layout.x === 200, B().look.layout.x);
-    click(W, rowOfFrame(frE.id).querySelector('.lgrip').nextElementSibling); await sleep(80);
+    click(W, rowOfFrame(frE.id).querySelector('.lhead > .eye, .lhead > .lgrip + .lfoldb + *')); await sleep(80);
     click(W, rowOfFrame(frE.id).querySelector('.attrow .areset')); await sleep(600);
     ok('Reset on the Santa frame puts that one back, and leaves the Tinsel frame\'s fine-tuning', A().look.layout.x !== 200 && B().look.layout.x === 345, A().look.layout.x + ' / ' + B().look.layout.x);
     const fs2 = rowOfFrame(frE.id).querySelector('.attrow select.afmt');

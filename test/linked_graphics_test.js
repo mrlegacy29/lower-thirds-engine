@@ -52,6 +52,7 @@ function boot(port, seed) {
   const dom = new JSDOM(html, {
     url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
     beforeParse(w) {
+      w.localStorage.setItem('pplt.addmatch.v1', '0');      // layers added here arrive plain: matching a frame has its own test (match_frame_test)
       for (const k in (seed || {})) w.localStorage.setItem(k, seed[k]);
       w.LT_PP_HOME = null;   // the blank-address boot this suite is about (lt.html seeds the church's ProPresenter otherwise)
       w.ResizeObserver = class { observe() {} };

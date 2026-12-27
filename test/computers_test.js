@@ -419,7 +419,7 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
     await sleep(80);
     ok('(a console whose "Linked" layer shows with, docks to and is attached to "Anchor")', names(shown(SOLO).preview).join() === 'Linked,Anchor' && shown(SOLO).selected === 'bb1');
     key(SOLO, 'c', { ctrlKey: true });
-    const anchorRow = [...SOLO.D.querySelectorAll('.elrow')].find(r => /Anchor/.test(r.textContent));
+    const anchorRow = [...SOLO.D.querySelectorAll('.elrow')].find(r => /Anchor/.test(r.querySelector('.nm').textContent));
     anchorRow.querySelector('.nm').click();
     key(SOLO, 'Delete');
     ok('(Anchor deleted)', names(shown(SOLO).preview).join() === 'Linked', names(shown(SOLO).preview).join());
