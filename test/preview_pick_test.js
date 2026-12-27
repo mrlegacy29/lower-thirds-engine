@@ -157,11 +157,11 @@ async function press(x, y, dx, dy, o) {
 
   /* ---- a layer that is not showing is never picked through the snow ---- */
   ev(D.querySelector('.elrow[data-el="sc"] .nm'), 'click'); await sleep(40);
-  ev(D.querySelector('.elrow[data-el="list"] .lhead').children[1], 'click'); await sleep(80);
+  ev([...D.querySelectorAll('.elrow[data-el="list"] .lhead button')].find(b => /click to (hide|show)/.test(b.title)), 'click'); await sleep(80);
   ok('the list is switched off with its eye', PV().elements.find(e => e.id === 'list').visible === false && rootOf('list').style.opacity === '0');
   await press(700, 700);
   ok('...and a press where it is (but not showing) does not pick it through the snow', selId() === 'snow', selId());
-  ev(D.querySelector('.elrow[data-el="list"] .lhead').children[1], 'click'); await sleep(80);
+  ev([...D.querySelectorAll('.elrow[data-el="list"] .lhead button')].find(b => /click to (hide|show)/.test(b.title)), 'click'); await sleep(80);
 
   /* ---- a live-fed layer whose slide isn't live ---- */
   await press(1600, 130);
