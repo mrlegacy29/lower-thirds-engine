@@ -17,7 +17,9 @@ const arg = (k, d) => { const a = process.argv.find((x) => x === '--' + k || x.s
 const AT = 'https://github.com/mrlegacy29/lower-thirds-engine/releases/download/', FROM = { frames: AT + 'frames-4-1/', pieces: AT + 'frames-4-2/', frames2: AT + 'frames-5-1/', pieces2: AT + 'frames-5-2/' };
 // drawn on Dec 26 2026, after the others: the designs with a large name, and every frame with the medallion alone
 const LATE = DESIGNS.filter((d) => d.level === LEVELS[0]).map((d) => d.id), page = (f, v) => LATE.includes(f.id) || /^m-/.test(v || '') ? '2' : '';
-const is = (i) => Object.values(FROM).includes(i.from), GROUPS = [...LEVELS, 'Scripture plates', 'Song plates', 'Picture plates', 'Camera frames', 'Name plates', 'Medallion'];
+// their films (tools/build-calm-films.js): the frames in two halves by what is on them, then everything else
+const FILMS = ['frames-6-1/', 'frames-6-2/', 'frames-6-3/'].map((x) => AT + x), film = (i) => FILMS.includes(i.from);
+const is = (i) => Object.values(FROM).includes(i.from) || film(i), GROUPS = [...LEVELS, 'Scripture plates', 'Song plates', 'Picture plates', 'Camera frames', 'Name plates', 'Medallion'];
 // the letters of the frames themselves: they come with the app
 const FONT = { sans: "'LTE Archivo',Arial,sans-serif", serif: E.FONTS.serif };
 const SAYS = { blank: '', name: ', with the name', ...Object.fromEntries(MARKS.flatMap(([k, t]) => [[k, ', name and ' + t], ['m-' + k, ', ' + t + ' only']])) };
@@ -76,7 +78,7 @@ const look = ({ f, c, id, name }, items, ver) => { const [ref, body, song] = WOR
 
 async function media() {
   const src = path.resolve(String(arg('in', path.join(ROOT, 'media-out', 'calm')))), out = arg('files', ''), info = {}; for (const n of fs.readdirSync(src).filter((x) => /^calm-\d+\.json$/.test(x)).sort()) Object.assign(info, JSON.parse(fs.readFileSync(path.join(src, n), 'utf8')));
-  const old = B.list(PACK).filter((i) => !is(i)), F = B.files(PACK, '', '0x5d6675'), L = all(), put = {}; for (const k of Object.keys(FROM)) { put[k] = out ? path.join(path.resolve(String(out)), path.basename(FROM[k])) : ''; if (out) fs.mkdirSync(put[k], { recursive: true }); }
+  const was = B.list(PACK), films = was.filter(film), old = was.filter((i) => !is(i)), F = B.files(PACK, '', '0x5d6675'), L = all(), put = {}; for (const k of Object.keys(FROM)) { put[k] = out ? path.join(path.resolve(String(out)), path.basename(FROM[k])) : ''; if (out) fs.mkdirSync(put[k], { recursive: true }); }
   // two that are drawn alike (a silver medallion alone, whatever the frame's color is) must still be two files: the app knows a picture by its
   // SHA-256. A late one that is like another has its own id written in it (PNG "tEXt", before the end); what is on GitHub stays as it is
   const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'lt-calm-')), sha = (b) => require('crypto').createHash('sha256').update(b).digest('hex'), seen = new Map(), mine = (k, late) => { const f = path.join(src, k + '.png'), b = fs.readFileSync(f), h = sha(b); if (!seen.has(h)) seen.set(h, k); if (!late || seen.get(h) === k) return f;
@@ -92,8 +94,8 @@ async function media() {
   const by = new Map(F.items.map((i) => [i.id, i])), jobs = L.flatMap(({ id }) => ['blank', 'name', 'outline', 'm-outline'].map((v) => [id, v])); let n = 0;
   await Promise.all([0, 1, 2, 3].map(async () => { while (n < jobs.length) { const [id, v] = jobs[n++], s = await B.safeOf(path.join(src, key(id, v) + '.png')); for (const w of v === 'outline' ? MARKS.map((m) => m[0]) : v === 'm-outline' ? MARKS.map((m) => 'm-' + m[0]) : [v]) by.get(key(id, w)).safe = s; } }));
   await B.thumbs(F.jobs); fs.rmSync(tmp, { recursive: true, force: true }); const rank = (i) => GROUPS.indexOf(i.group); F.items.sort((a, b) => rank(a) - rank(b));
-  B.save([...F.items, ...old]); return F.items;
+  B.save([...F.items, ...films, ...old]); return F.items;
 }
 function looks(items) { fs.mkdirSync(LOOKS, { recursive: true }); for (const a of all()) B.write(path.join(LOOKS, a.id + '.json'), look(a, items)); }
-module.exports = { FROM, LEVELS, GROUPS, VERS, MARKS, SAYS, DESIGNS, SEAT, FONT, WORDS, is, all, key, coin, look, looks };
+module.exports = { FROM, FILMS, film, LEVELS, GROUPS, VERS, MARKS, SAYS, DESIGNS, SEAT, FONT, WORDS, is, all, key, coin, look, looks };
 if (require.main === module) (async () => { if (!arg('looks', false)) { const n = await media(); console.log(n.length + ' files, ' + Math.round(n.reduce((s, i) => s + i.bytes, 0) / 1e6) + ' MB'); } B.build(); console.log(fs.readdirSync(LOOKS).length + ' looks'); })().catch((e) => { console.error(e); process.exit(1); });

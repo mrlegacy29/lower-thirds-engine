@@ -408,7 +408,8 @@ async function partC() {
   await mac.w.ltCloud.syncNow(); await mac.w.ltBin.syncFiles();
   const row = S.lib.get(L.id);
   ok('cloud: the list is in the synced library', row.data && row.data.bin && row.data.bin.items.length === 1 && row.data.bin.items[0].file === mi[0].file);
-  ok('cloud: the file is in Storage, in parts, under the library\'s folder', S.objects.has('lt-media/' + L.id + '/' + mi[0].file + '.p1') && S.objects.has('lt-media/' + L.id + '/' + mi[0].thumb));
+  await waitFor(() => S.objects.has('lt-media/' + L.id + '/' + mi[0].thumb), 8000);      // (it had begun by itself: what was asked for comes after it)
+  ok('cloud: the file is in Storage, in parts, under the library\'s folder', S.objects.has('lt-media/' + L.id + '/' + mi[0].file + '.p1') && S.objects.has('lt-media/' + L.id + '/' + mi[0].thumb), [...S.objects.keys()].slice(0, 5).join(' ') + ' ' + JSON.stringify(mac.w.ltBin.status()));
 
   const church = boot(S, 'Church', seed('Church'));
   await waitFor(() => church.w.ltBin.list().items.length === 1, 6000);
@@ -521,13 +522,13 @@ async function partC() {
   await waitFor(() => Date.now() - drawnAt > 1500, 12000);
   let vCard = [...D.querySelectorAll('.mb-card')].find(c => /^Motion/.test(c.querySelector('.mb-sub').textContent));
   const pCard = [...D.querySelectorAll('.mb-card')].find(c => /^Still/.test(c.querySelector('.mb-sub').textContent));
-  const vItem = mjson.items.find(m => m.kind === 'video' && m.name === vCard.querySelector('.mb-name').textContent);
+  const vItem = mjson.items.find(m => 'pk:' + m.id === vCard.dataset.k && m.kind === 'video');
   ok('hover: a video card has no player until the pointer comes', !!vItem && !vCard.querySelector('video'));
   PE(vCard, 'pointerenter'); await sleep(60);
   ok('hover: ...nor in the first moment (a pointer passing over starts nothing)', !vCard.querySelector('video'));
   await waitFor(() => vCard.querySelector('.mb-thumb.hv-on'), 2000);
   // a slow computer may draw the list again just then: the pointer is over the new card
-  for (let i = 0; i < 4 && !vCard.querySelector('video.hv-vid'); i++) { vCard = [...D.querySelectorAll('.mb-card')].find(c => c.querySelector('.mb-name').textContent === vItem.name && /^Motion/.test(c.querySelector('.mb-sub').textContent)) || vCard; PE(vCard, 'pointerenter'); await waitFor(() => vCard.querySelector('.mb-thumb.hv-on'), 3000); }
+  for (let i = 0; i < 4 && !vCard.querySelector('video.hv-vid'); i++) { vCard = [...D.querySelectorAll('.mb-card')].find(c => c.dataset.k === 'pk:' + vItem.id) || vCard; PE(vCard, 'pointerenter'); await waitFor(() => vCard.querySelector('.mb-thumb.hv-on'), 3000); }
   const hv = vCard.querySelector('video.hv-vid');
   ok('hover: a pack video plays its file from the cloud (the first part of one kept in parts), muted and looping', !!hv && hv.getAttribute('src') === URL0 + '/storage/v1/object/public/lt-packs/christmas/' + vItem.sha256 + '.' + vItem.ext + (vItem.bytes > PART ? '.p0' : '') &&
      hv.muted && hv.loop && hv._playing, hv && hv.getAttribute('src'));

@@ -184,7 +184,7 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     click(W, packX);
     ok('opening another folder at the same level closes the one that was open', packX.getAttribute('aria-expanded') === 'true' && fold('Media bin').getAttribute('aria-expanded') === 'false');
     const groups = [...packX.nextElementSibling.children].filter(n => n.classList.contains('hp-fold')).map(f => f.querySelector('.hp-fn').textContent);
-    ok('a pack is in folders by group: Edge frames, Scripture plates, Slates, Countdowns…', ['Edge frames', 'Scripture plates', 'Slates', 'Countdowns', 'Snow'].every(g => groups.indexOf(g) >= 0) &&
+    ok('a pack is in folders by what it holds: Frames first, then Plates, Slates, Countdowns…', groups[0] === 'Frames' && groups[1] === 'Plates' && ['Slates', 'Countdowns', 'Snow'].every(g => groups.indexOf(g) >= 0) &&
        groups.indexOf('Pre-service') < 0, groups.join(' | '));
     const eveF = top().find(f => f.querySelector('.hp-fn').textContent === 'Christmas Eve');
     const eveGroups = [...eveF.nextElementSibling.children].filter(n => n.classList.contains('hp-fold')).map(f => f.querySelector('.hp-fn').textContent);

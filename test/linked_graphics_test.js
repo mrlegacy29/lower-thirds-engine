@@ -266,7 +266,7 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
     const frameRow = () => [...D.querySelectorAll('.elrow.gfx')].pop();
     ok('a new Image / Media layer shows "Not taken"', /Not taken/i.test(frameRow().querySelector('.lchip').textContent));
     // the packs are read in the background and the list is drawn again when they are there
-    const packIn = () => { const s = frameRow().querySelector('.lopts select.lsel'); s._fill(); return [...s.querySelectorAll('optgroup')].some(g => /Christmas \/ Edge frames/.test(g.label)); };
+    const packIn = () => { const s = frameRow().querySelector('.lopts select.lsel'); s._fill(); return [...s.querySelectorAll('optgroup')].some(g => /Christmas \/ Frames/.test(g.label)); };
     await until(packIn, 8000);
     ok('...and a Graphic list with the Christmas pack\'s frames', packIn());
 
