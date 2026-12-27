@@ -10,6 +10,7 @@
 const { JSDOM } = require('jsdom');
 const path = require('path');
 const html = require('fs').readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
+const relaySrc = require('fs').readFileSync(path.join(__dirname, '..', 'relay.js'), 'utf8');
 
 let pass = 0, fail = 0;
 const ok = (n, c) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n); c ? pass++ : fail++; };
@@ -177,9 +178,11 @@ const putLive = (els) => {
     // ppTimerSeconds() accepts BOTH payload shapes by design, so no parser assertion
     // can catch a revert — the endpoint string is the only pinnable thing.
     // match the CALL SITE, not the comment above it
-    ok('polls /v1/timers/current', /ppGet\(\s*["'`]\/v1\/timers\/current["'`]/.test(html));
+    // two places ask since 1.99.1: the page itself, when nobody tells it, and the relay for all of them
+    ok('polls /v1/timers/current', /\bget\(\s*["'`]\/v1\/timers\/current["'`]/.test(html));
+    ok('...and the relay asks the same one', /\btimers:\s*["'`]\/v1\/timers\/current["'`]/.test(relaySrc));
     ok('does not poll the bare /v1/timers definitions endpoint',
-       !/ppGet\(\s*["'`]\/v1\/timers["'`]/.test(html));
+       !/\b(?:ppGet|get)\(\s*["'`]\/v1\/timers["'`]/.test(html) && !/["'`]\/v1\/timers["'`]/.test(relaySrc));
   }
 
   /* ------------------------- hide-at-zero takes it off air ------------------------ */
