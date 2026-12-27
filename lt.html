@@ -14052,8 +14052,7 @@ if(!isOutput){
       _clearKind="none";                                       // live slide: everything comes back
     }
     renderLogoRow();   // an armed-but-cleared logo must stop claiming "ON AIR"
-    $("stSlide")&&($("stSlide").textContent=text?(text.length>42?text.slice(0,42)+"\u2026":text):"(clear)");
-    $("stLayer")&&($("stLayer").textContent=active===null?"n/a (text mode) \u2014 checking again":active?"slide ON":"slide CLEAR");
+    _ppLast={text,active}; paintPPSlide();
     const on=(active===null)?!!text:!!active;
     { const o=$("opSlideTxt"); if(o){ o.textContent=text?(text.length>34?text.slice(0,34)+"\u2026":text):!on?"(clear)":signals&&signals.pic?"Picture or video":"(no words)"; o.parentNode.classList.remove("none"); } }
     _slideOnAir=on; paintAir();
@@ -14132,16 +14131,24 @@ if(!isOutput){
       const sig=ok?"ok":JSON.stringify(R);
       // for the computer status: the cause and each code, never the address
       if(!ok) _ppWhy=(R.status+(info&&info.timeout?" (took the connection, no reply)":"")+": "+((info&&info.tried)||[]).map(t=>(t.loopback?"this computer ":"network ")+t.code).join(", ")+(info&&info.status?" HTTP "+info.status:"")+(info&&info.odd?info.odd:"")+(info&&info.err&&!info.odd&&!info.timeout?info.err:"")).slice(0,160);
-      const st=$("stStatus"); if(st&&st.dataset.sig!==sig){ st.dataset.sig=sig; st.textContent=ok?"Connected":R.status; }
-      const hp=$("ppHelp"); if(hp&&hp.dataset.sig!==sig){ hp.dataset.sig=sig; hp.style.display=ok?"none":"";
-        hp.textContent="";
-        if(!ok){ hp.append(el("b",{text:R.lead})," ",R.fix);
-          if(R.tried) hp.append(el("br"),el("span",{class:"pptried",text:R.tried})); } }
+      _ppReach={ok,R,sig}; paintPPReach();
       const od=$("opConnDot"); if(od)od.className="ops-dot "+(ok?"ok":"err");
       const ot=$("opConnTxt"); if(ot)ot.textContent=ok?"ProPresenter connected":R.short;
       const oc=$("opConn"); if(oc) oc.title=ok?("ProPresenter answers at "+preview.conn.host+":"+preview.conn.port)
         :(R.lead+" "+R.fix+" (Settings \u2192 ProPresenter)"); }});
-  // Settings: how a slide gets here
+  // Settings: whether ProPresenter answers, what it shows, how a slide gets here. It says so once, when that changes, so a page of
+  // Settings that is built later is filled in from what was said last (paintPP)
+  var _ppReach=null,_ppLast=null;
+  function paintPPReach(){ if(!_ppReach) return; const {ok,R,sig}=_ppReach;
+    const st=$("stStatus"); if(st&&st.dataset.sig!==sig){ st.dataset.sig=sig; st.textContent=ok?"Connected":R.status; }
+    const hp=$("ppHelp"); if(hp&&hp.dataset.sig!==sig){ hp.dataset.sig=sig; hp.style.display=ok?"none":"";
+      hp.textContent="";
+      if(!ok){ hp.append(el("b",{text:R.lead})," ",R.fix);
+        if(R.tried) hp.append(el("br"),el("span",{class:"pptried",text:R.tried})); } } }
+  function paintPPSlide(){ if(!_ppLast) return; const {text,active}=_ppLast, a=$("stSlide"), b=$("stLayer");
+    if(a) a.textContent=text?(text.length>42?text.slice(0,42)+"\u2026":text):"(clear)";
+    if(b) b.textContent=active===null?"n/a (text mode) \u2014 checking again":active?"slide ON":"slide CLEAR"; }
+  function paintPP(){ paintPPHow(); paintPPReach(); if(_ppReach&&_ppReach.ok) paintPPSlide(); }
   let _ppHow=null;
   function paintPPHow(){ const n=$("ppHow"); if(!n) return; const h=_ppHow, ms=h&&h.ask>=150?" It takes ProPresenter about "+h.ask+" ms to answer, so it is busy or far away: that is time this app can't win back.":""; const t=!h?"":h.push?"Slides arrive the moment they change: ProPresenter tells this app, and it tells every screen and OBS at once."+ms:"This ProPresenter doesn't send its changes, so it is asked for them every "+(preview.conn.pollMs||200)+" ms, once for every screen together."+ms; if(n.textContent!==t) n.textContent=t; n.style.display=t?"":"none"; }
   let _ppConnSig="";
@@ -14154,7 +14161,7 @@ if(!isOutput){
      screens would go on asking the old address until the next Take. */
   function connAir(){ if(remote||shLayerEdit||tplE||!program.conn) return; const a=preview.conn, b=program.conn, ks=["host","port","pollMs"]; if(ks.every(k=>a[k]===b[k])) return; ks.forEach(k=>{ b[k]=a[k]; }); lsSet(LS_PROGRAM,program); bus.publish(program); pgStage.setConfig(program); updateTakeState(); }
   function startConsolePP(){ pp.stop(); refreshWantTimers(); _ppDownAt=0; paintPPAlert();
-    ["stStatus","ppHelp"].forEach(id=>{ const n=$(id); if(n) delete n.dataset.sig; });   // repaint on the next answer
+    _ppReach=null; ["stStatus","ppHelp"].forEach(id=>{ const n=$(id); if(n) delete n.dataset.sig; });   // repaint on the next answer
     const od=$("opConnDot"), ot=$("opConnTxt"), oc=$("opConn");
     const bad=preview.conn.host?ppAddrProblem(preview.conn.host):"";
     if(bad){
@@ -18529,7 +18536,7 @@ if(!isOutput){
         (()=>{ const r=statLine("Clear detect","stLayer","\u2014");
           r.title="How the app sees ProPresenter's clear keys. \u201cn/a (text mode)\u201d means ProPresenter's layer status can't be read right now, so the app watches for empty slide text instead, and asks for the layers again every few seconds.";
           return r; })(),
-        (()=>{ setTimeout(paintLayersOn,0); return statLine("Layers on","stLayRaw",layersOnText(_lastSignals)); })(),
+        (()=>{ setTimeout(()=>{ paintLayersOn(); paintPP(); },0); return statLine("Layers on","stLayRaw",layersOnText(_lastSignals)); })(),
         el("p",{class:"hint",id:"ppHelp",style:"display:none"})]),
       el("div",{class:"grp"},[el("div",{class:"gh",text:"Telling F1 from F2"}),
         el("p",{class:"hint",html:"<b>Clear Slide (F2)</b> takes the verse off and keeps the list of earlier verses up. <b>Clear All (F1)</b> empties the list too. These settings decide how the app tells the two apart."}),

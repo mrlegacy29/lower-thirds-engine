@@ -279,6 +279,7 @@ const PV = (W) => JSON.parse(W.localStorage.getItem('pplt.preview.v2'));
       if (!/\/pp\?target=/.test(u)) return Promise.reject(new Error('offline'));
       polls++;
       const hdr = (o) => ({ get: (k) => o[String(k).toLowerCase()] || null });
+      if (mode === 'hang') return new Promise(() => {});
       if (mode === 'ok') return Promise.resolve({ ok: true, status: 200, headers: hdr({ 'x-lt-pp': '127.0.0.1' }), json: () => Promise.resolve({ current: { text: '' } }) });
       return Promise.resolve({ ok: false, status: 502, headers: hdr({}), json: () => Promise.resolve({ error: 'pp unreachable', port: 60114,
         tried: [lo('ECONNREFUSED'), lo6('ECONNREFUSED'), lan('EHOSTUNREACH')] }) });
@@ -298,6 +299,9 @@ const PV = (W) => JSON.parse(W.localStorage.getItem('pplt.preview.v2'));
     ok('F: the same answer poll after poll doesn\'t rebuild the help (' + (polls - p0) + ' polls)', polls - p0 >= 2 && help().firstChild === node1);
     mode = 'ok'; await sleep(700);
     ok('F: once ProPresenter answers: Connected, help hidden', st() === 'Connected' && help().style.display === 'none', st());
+    // Settings opened again while no answer comes in: what was said last is there at once
+    mode = 'hang'; await sleep(250); settings(B.W, 'general'); await sleep(30); settings(B.W, 'pp'); await sleep(60);
+    ok('F: opened again: Connected at once, not at the next answer', st() === 'Connected' && (B.D.getElementById('stSlide') || {}).textContent === '(clear)', [st(), (B.D.getElementById('stSlide') || {}).textContent]);
     B.W.close();
   }
 
