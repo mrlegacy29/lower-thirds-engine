@@ -124,7 +124,7 @@ function work() {
         if (b.length) { p.write(Buffer.from(b)); j.a += b.length / 4; } }
       if (j.stop && j.n >= want && j.a >= Math.round(j.n / d.fps * RATE)) { j.over = true; if (j.pic) j.pic.end(); j.kid.stdio[3].end(); } }
   }
-  const timer = setInterval(tick, 8), tell = setInterval(() => { parentPort.postMessage({ st: [...jobs.values()].map((j) => { const late = j.late; j.late = 0; return { id: j.id, n: j.n, lost: j.lost, late }; }), peak: Math.min(1, peak / 32767), heard: wr > 0 && primed }); peak = 0; }, 500);
+  const timer = setInterval(tick, 8), tell = setInterval(() => { parentPort.postMessage({ st: [...jobs.values()].map((j) => { const late = j.late; j.late = 0; return { id: j.id, n: j.n, lost: j.lost, late }; }), peak: Math.min(1, peak / 32767), heard: wr > 0 && primed, at: hr() }); peak = 0; }, 500);
   parentPort.on("message", (m) => {
     if (m.pcm) hear(m.pcm, m.at); else if (m.start) start(m.start); else if (m.delay != null) extra = m.delay;
     else if (m.stop) { const j = jobs.get(m.stop); if (!j && coming.has(m.stop)) early.add(m.stop); if (j && !j.stop) { j.stop = Math.max(1, Math.floor((hr() - j.t0) * d.fps)); setTimeout(() => { if (jobs.get(j.id) === j) j.kid.kill("SIGKILL"); }, m.by || 30000); } }
@@ -203,8 +203,12 @@ function createCast(o) {
   function info() {
     return { ok: true, can: !!(o.view && o.view.frames), ffmpeg: !!o.ffmpeg, set: S.set, keys: Object.keys(S.keys), dir: dir(), room, encs: encs && encs.map((e) => e), size: src ? [src.w, src.h, src.fps] : null, now: Date.now(),
       rec: { on: rec.on, since: rec.since, file: rec.file && path.basename(rec.file), err: rec.err, bytes: rec.bytes, last: rec.last && path.basename(rec.last), gone: !!rec.ending },
-      live: { on: live.on, since: live.since, err: live.err, to: [...to.values()].map((t) => ({ id: t.id, st: t.st, err: t.err, since: t.since, n: t.tries })) }, sound: { peak: stat.peak, heard: stat.heard }, lost: stat.lost, behind: stat.behind };
+      live: { on: live.on, since: live.since, err: live.err, to: [...to.values()].map((t) => ({ id: t.id, st: t.st, err: t.err, since: t.since, n: t.tries })) }, sound: { peak: stat.peak, heard: stat.heard }, lost: stat.lost, still, behind: Math.max(stat.behind, quiet()) };
   }
+  // the recorder says every half second how it is. Nothing for longer: it stands still, and what is on now is missing from the film.
+  // (It said "all well" until then, as the last thing heard was that nothing was behind.)
+  let still = 0;      // s it stood still, since it was opened last
+  const quiet = () => { const q = src && src.at && (rec.on || live.on) ? Number(process.hrtime.bigint()) / 1e9 - src.at - .5 : 0; return q > .7 ? q : 0; };
   const tell = () => { if (!closing) say(info()); };
 
   /* ---- which encoder: the computer's own chip if it has one, else the processor ---- */
@@ -226,7 +230,7 @@ function createCast(o) {
     try { await up; } catch (e) { me.worker.terminate(); throw e; }
     try { me.view = await o.view.frames({ url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(S.set.screen) + "&via=cast", w, h, fps }, (b) => { if (b.length !== size) return; me.got++; let at = -1; for (let i = 1; i < HOLD && at < 0; i++) { const x = (k + i) % HOLD; if (Atomics.compareExchange(m, 2 + x, 0, -1) === 0) at = x; } if (at < 0) return; k = at; all.set(b, k * size); Atomics.store(m, 2 + k, 0); Atomics.store(m, 0, k); Atomics.add(m, 1, 1); }, (why) => fell(why)); }
     catch (e) { me.worker.postMessage({ quit: 1 }); throw e; }
-    src = me; return me;
+    me.at = Number(process.hrtime.bigint()) / 1e9; still = 0; src = me; return me;
   }
   function shut() { if (!src || rec.on || rec.ending || live.on || live.ending) return; const s = src; src = null; stat = { peak: 0, heard: false, lost: 0, behind: 0 }; try { s.view.close(); } catch (e) {} s.worker.postMessage({ quit: 1 }); clearInterval(timer); timer = null; }
   function fell(why) { if (rec.on) { rec.err = why; stopRec(); } if (live.on) { live.err = why; stopLive(); } tell(); }
@@ -242,7 +246,7 @@ function createCast(o) {
 
   function heard(me, x) {
     if (x.data) { const b = Buffer.from(x.b.buffer, x.b.byteOffset, x.b.length); for (const t of to.values()) give(t, b); return; }
-    if (x.st) { me.quiet = 0; me.jobs = x.st; stat.peak = x.peak; stat.heard = x.heard; stat.lost = x.st.reduce((a, j) => Math.max(a, j.lost / me.fps), 0); stat.behind = x.st.reduce((a, j) => Math.max(a, (j.late || 0) / me.fps), 0); return; }
+    if (x.st) { if (me.at && x.at - me.at > 1.5 && x.st.length) still += x.at - me.at - .5; me.at = x.at; me.quiet = 0; me.jobs = x.st; stat.peak = x.peak; stat.heard = x.heard; stat.lost = x.st.reduce((a, j) => Math.max(a, j.lost / me.fps), 0); stat.behind = x.st.reduce((a, j) => Math.max(a, (j.late || 0) / me.fps), 0); return; }
     if (x.end === "rec") { const was = rec.on; rec.on = false; const f = rec.file; rec.ending = false; if (was && !rec.err) rec.err = recWhy(x.err); if (x.n && fs.existsSync(f)) rec.last = f; if (rec.done) { rec.done(); rec.done = null; } shut(); tell(); }
     if (x.end === "live") { const was = live.on; live.ending = false; if (was) { live.on = false; live.err = live.err || "The stream stopped by itself. Press Go live again."; drop(); } if (live.done) { live.done(); live.done = null; } shut(); tell(); }
   }
