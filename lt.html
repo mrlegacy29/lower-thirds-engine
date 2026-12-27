@@ -3356,14 +3356,14 @@ const hugPos=(L)=>{ const x=L.x+L.w/2, y=L.y+L.h/2; return (x<760?"l":x>1160?"r"
 // the room between the words and the edges of the box, as it is now
 function hugPad(b,W,H){ const t=tboxOf(b), tx=+b.textX||0, ty=+b.textY||0, R=Math.round; if(t) return {l:R(t.x*W+tx),t:R(t.y*H+ty),r:R((1-t.x-t.w)*W-tx),b:R((1-t.y-t.h)*H-ty)};
   const a=!!b.accent&&b.style!=="minimal"&&!b.mediaSrc?+b.accentW||0:0, s=b.accentSide, px=+b.padX||0, py=+b.padY||0; return {l:R((s!=="right"?a:0)+px+tx),r:R((s==="right"||s==="both"?a:0)+px-tx),t:R(py+ty),b:R(py-ty)}; }
-const HUG_W=(b)=>/^(l|r)$/.test(b&&b.side||"")?640:1200;      // how wide the words may get when nobody said
+const HUG_W=(b,c)=>{ const n=Math.max(1,Math.min(3,+(c&&c.cols)||1)); return /^(l|r)$/.test(b&&b.side||"")?[640,1000,1240][n-1]:[1200,1400,1600][n-1]; };      // how wide the words may get when nobody said (more for a list in columns)
 // a hidden copy of the words, drawn by the same hands as the real ones
 let _inkR=null, _inkH=null, hugEp=0;
 function hugInk(d,data){ if(!_inkR){ _inkR=makeElRenderer(); _inkH=el("div",{class:"lt-inkh","aria-hidden":"true"}); } if(!_inkH.isConnected) document.body.append(_inkH); const n=_inkR.ink(d,data); if(n&&n.parentNode!==_inkH) _inkH.append(n); return n; }
 /* The box for these words: {layout, p (the room round them), iw, ih, free (all of them are in it), at}. null: nothing to measure. */
 function hugFit(d,data,L,h){ const b=d.box||{}, can=hugCan(b), aw=!!h.w&&can.w, ah=!!h.h&&can.h; if(!aw&&!ah) return null; const n=hugInk(d,data); if(!n) return null;
   const p=hugPad(b,L.w,L.h), at=hugAt(h,b,L), s=n.style, W=1920, H=1080, sx=p.l+p.r, sy=p.t+p.b, up=2*Math.min(L.x+L.w/2,W-L.x-L.w/2), dn=2*Math.min(L.y+L.h/2,H-L.y-L.h/2);
-  const rw=Math.max(240,at[0]==="l"?W-24-L.x:at[0]==="r"?L.x+L.w-24:up-48), rh=Math.max(120,at[1]==="t"?H-20-L.y:at[1]==="b"?L.y+L.h-20:H-48), mw=Math.max(40,Math.min(rw,h.mw>0?+h.mw:HUG_W(b)+sx)-sx), mh=Math.min(rh,h.mh>0?+h.mh:rh);
+  const rw=Math.max(240,at[0]==="l"?W-24-L.x:at[0]==="r"?L.x+L.w-24:up-48), rh=Math.max(120,at[1]==="t"?H-20-L.y:at[1]==="b"?L.y+L.h-20:H-48), mw=Math.max(40,Math.min(rw,h.mw>0?+h.mw:HUG_W(b,d.content)+sx)-sx), mh=Math.min(rh,h.mh>0?+h.mh:rh);
   n.classList.add("hug-ink","hug-h"); s.position="absolute"; s.height="auto"; s.padding="0px"; s.width="max-content"; let iw=Math.max(8,L.w-sx), ih=0;
   if(aw){ const all=Math.ceil(n.getBoundingClientRect().width); if(!(all>0)) return null; iw=Math.min(all+2,mw);
     // on more than one line: only as wide as the longest of them
@@ -18580,7 +18580,7 @@ if(!isOutput){
   function hugHand(d,w,h){ const r=realOf(d), b=boxOfEl(d); if(b) delete b.ha; if(r.box) delete r.box.ha; if(!hugOf(r)) return; if(w&&r.hug.w) hugSet(r,"w",0); if(h&&r.hug&&r.hug.h) hugSet(r,"h",0); }
   function hugRows(d){ const b=d.box||{}, L=d.layout, can=hugCan(b), h=hugOf(d)||{}, fx=HUG_SIDE[b.side]?/^(l|r|pl|pr|cl|cr|slant)$/.test(b.side):false, fy=HUG_SIDE[b.side]?/^(t|pt|top|band|drawer|bottom|cl|cr)$/.test(b.side):false, redo=()=>{ applyPreview(); renderPanels(); }, turn=(k)=>(v)=>{ histBreak(); hugSet(d,k,v==="auto"); redo(); }, most=(k,v,hi)=>rowRange("At most",v,k==="mw"?200:100,hi,10,"px",(x)=>{ hugSet(d,k,x); applyPreview(); }), p=hugPad(b,L.w,L.h), way=(k,l)=>rowSelect("When it gets larger",h[k]||"",[["",'By where it stands']].concat(l),(v)=>{ histBreak(); hugSet(d,k,v); redo(); });
     const size=(k,fn)=>rowRange(k==="w"?"Width":"Height",L[k],...layLim(k,L[k]),1,"",(v)=>{ if(k==="w") padWith(d,v/L.w,1); else padWith(d,1,v/L.h); L[k]=v; if(hugOf(d)) applyPreview(); else layoutLive(d); },k), seg=(k,name)=>rowSeg(name,h[k]?"auto":"set",[["auto","Auto"],["set","Set"]],turn(k));
-    return [can.w?seg("w","Width is"):null,can.w&&h.w?most("mw",h.mw||Math.min(1860,Math.round((HUG_W(b)+p.l+p.r)/10)*10),1920):size("w"),can.w&&h.w&&!fx?way("ax",[["l","To the right"],["r","To the left"],["c","Both ways"]]):null,
+    return [can.w?seg("w","Width is"):null,can.w&&h.w?most("mw",h.mw||Math.min(1860,Math.round((HUG_W(b,d.content)+p.l+p.r)/10)*10),1920):size("w"),can.w&&h.w&&!fx?way("ax",[["l","To the right"],["r","To the left"],["c","Both ways"]]):null,
       can.h?seg("h","Height is"):null,can.h&&h.h?most("mh",h.mh||1040,1080):size("h"),can.h&&h.h&&!fy?way("ay",[["t","Downwards"],["b","Upwards"],["m","Both ways"]]):null].filter(Boolean); }
   /* POINT BY POINT. The next one comes up on Preview, and on air at once when the list is there: nothing else of Preview goes with it. */
   const listAll=(e)=>listPoints(subVars(e.content||{})).length, listAt=(e)=>Math.min(listAll(e),+((e.content||{}).show)||0);
