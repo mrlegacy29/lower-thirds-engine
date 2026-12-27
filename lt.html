@@ -5415,6 +5415,8 @@ function outputVia(){
   try{ if(window.obsstudio) return "obs"; }catch(e){}
   return "browser";
 }
+/* ProPresenter's changes, on the same line (see createPPFeed in relay.js): hear(m) gets each, again() once the line is (back) up, lost() when it is cut */
+const PPFEED={up:false,hear:null,again:null,lost:null};
 function createBus(){
   let onProg=null, es=null, relayOk=false, statusCb=null, onBuild=null, onReload=null, onShow=null, onMsg=null;
   let bc=null; try{bc=new BroadcastChannel("pplt");}catch(e){}
@@ -5445,14 +5447,15 @@ function createBus(){
       // the OBS lamp would read green with nothing actually on air.
       es=new EventSource((ownBase||relayBase())+"/events?role="+(isOutputMode()?"output&via="+outputVia():"console")+"&sid="+sid+(isOutputMode()&&outputScreen()?"&screen="+outputScreen():""));
       es.onmessage=(ev)=>{ heard=Date.now(); try{const d=JSON.parse(ev.data);
+        if(d&&d.type==="pp"){ if(PPFEED.hear) PPFEED.hear(d); return; }
         if(d&&d.type==="program"&&onProg)onProg(d.cfg);
         else if(d&&d.type==="show"&&onShow)onShow(d.state);
-        else if(d&&d.type==="hello"){ const b=String(d.build||""); if(pageBuild===null&&b) pageBuild=b; sendBuild(); if(onBuild) onBuild(b); }
+        else if(d&&d.type==="hello"){ const b=String(d.build||""); if(pageBuild===null&&b) pageBuild=b; sendBuild(); if(onBuild) onBuild(b); PPFEED.up=true; if(PPFEED.again) PPFEED.again(); }
         else if(d&&d.type==="reload"&&onReload&&isOutputMode()) onReload(String(d.build||""));
         else if(d&&onMsg) onMsg(d);}catch(e){} };
       // (re)connected: a new connection on the relay, so tell it again what OBS last said
       es.onopen=()=>{ opened=true; relayOk=true; statusCb&&statusCb(true); sendLive(); };
-      es.onerror=()=>{ if(ownBase&&!opened){ ownBase=""; try{ es.close(); }catch(e){} connectSSE(); return; }      // that name doesn't work here: the usual one
+      es.onerror=()=>{ PPFEED.up=false; if(PPFEED.lost) PPFEED.lost(); if(ownBase&&!opened){ ownBase=""; try{ es.close(); }catch(e){} connectSSE(); return; }      // that name doesn't work here: the usual one
         relayOk=false; statusCb&&statusCb(false); if(NET_SCREEN&&es.readyState===2) netBack(); };
     }catch(e){ relayOk=false; statusCb&&statusCb(false); }
   }
@@ -5856,6 +5859,7 @@ function createPP(opts){
      F2 pressed, and every poll after it "failed"). A complete, empty answer is null here. One
      cut off part-way still throws, and still holds the slide. */
   async function ppBody(r){
+    if("_v" in r) return r._v;                     // told: read already
     if(r.status===204) return null;
     if(typeof r.text!=="function") return r.json();
     const t=(await r.text()).trim();
@@ -5863,19 +5867,50 @@ function createPP(opts){
     try{ return JSON.parse(t); }
     catch(e){ const x=new Error("unreadable"); x.odd=t.length+" characters"; throw x; }
   }
+  /* TOLD, NOT ASKED. The relay listens to ProPresenter once for every page, and sends each change here the moment it happens,
+     as one whole slide: its words, layers, number and (when it is another one) its presentation. Reading that is the same
+     tick() as before, with the answers at hand. For as long as it comes, this page asks nothing itself; when the line is cut,
+     or stays quiet for longer than its beat, it asks again as it always did, until the line is back. */
+  const FEED_QUIET_MS=6500;
+  let fed=false, fedAsked=0, fedNo=0, fedNot=false, fedAt=0, fedT=0, fedDeck=null, fedN=0, fedHow="";
+  const feedAt=()=>"http://"+String(host).toLowerCase()+":"+(+port||80);
+  const feedGet=(m)=>(path)=>{ if(m.down) return {ok:false,status:m.down.status,headers:{get:()=>m.down.via||null},_v:null,json:async()=>({tried:m.down.tried||[]})};
+    const x=(path==="/v1/status/slide"?m.slide:path==="/v1/status/layers"?m.layers:path==="/v1/presentation/slide_index"?m.index:path==="/v1/presentation/active"?fedDeck:null)||[0,null];
+    return {ok:x[0]===200,status:x[0]||502,headers:{get:()=>m.via||null},_v:x[1],json:async()=>x[1]}; };
+  function feedAsk(on){ if(!PPFEED.up||(on!==false&&(!running||!host))||typeof fetch!=="function") return; fedAsked=Date.now(); try{ const r=fetch(relayBase()+"/pp/watch?sid="+PAGE_ID+"&n="+(++fedNo)+(on===false?"":"&at="+encodeURIComponent(feedAt())+"&ms="+(+pollMs||200)+(wantTimers?"&timers=1":"")),{cache:"no-store"}); if(r&&r.then) r.then(x=>{ fedNot=!!x&&x.status===404; },()=>{}); }catch(e){} }
+  function feedHow(h){ const k=JSON.stringify(h); if(k===fedHow) return; fedHow=k; try{ opts.onFeed&&opts.onFeed(h); }catch(e){} }
+  function feedHear(m){
+    if(!running||m.at!==feedAt()) return; fedAt=Date.now();
+    if(m.timers){ if(m.timers[0]===200) timersIn(m.timers[1]); return; }
+    if(m.beat&&!fed) return;                       // (the slide comes first)
+    if(m.deck) fedDeck=m.deck;
+    if(!fed){ if(!m.down&&!fedDeck) return; fed=true; if(timer){ clearTimeout(timer); timer=null; } clearInterval(fedT); fedT=setInterval(()=>{ if(Date.now()-fedAt>FEED_QUIET_MS) feedLost(); },1000); enrich(gen,++fedN); }
+    if(!m.down) feedHow({push:!!m.push,ask:Math.round((+m.ask||0)/5)*5});
+    if(m.beat){ try{ opts.onReach&&opts.onReach(true); }catch(e){} return; }
+    tick(gen,m);
+  }
+  function feedLost(){ if(!fed) return; fed=false; fedN++; clearInterval(fedT); feedHow(null); if(running){ feedAsk(); tick(gen); } }
+  function feedOff(){ fed=false; fedN++; fedDeck=null; clearInterval(fedT); feedHow(null); }
+  if(typeof EventSource!=="undefined"){ PPFEED.hear=feedHear; PPFEED.again=()=>feedAsk(); PPFEED.lost=feedLost; }
+  // the console's lists of labels and groups go on being read, a little at a time, and never right after a slide
+  async function enrich(g,n){ if(!opts.onDeck) return; const nap=(t)=>new Promise(r=>setTimeout(r,t));
+    for(;;){ await nap(200); if(!running||g!==gen||n!==fedN) return; if(Date.now()-fedNews<400) continue; await pollFocusedDeck(undefined,g); if(!running||g!==gen||n!==fedN) return; await pollPlaylistDecks(undefined,g); } }
+  let fedNews=0;
   // an empty answer while the slide layer says ON is a contradiction: believed the third time
   const NO_SLIDE_READS=3;
   let noSlide=0;
 
-  async function tick(myGen){
-    if(!running || myGen!==gen) return;
+  async function tick(myGen,told){
+    const over=()=>!running||myGen!==gen||(!told&&fed);      // (a round of its own that was under way when the first slide was told says nothing more)
+    if(over()) return; if(told) fedNews=Date.now();
+    const get=told?feedGet(told):ppGet;
     const ctl=(typeof AbortController!=="undefined")?new AbortController():null;
     const sig=ctl?ctl.signal:undefined;
-    const watchdog=setTimeout(()=>{ try{ ctl&&ctl.abort(); }catch(e){} }, Math.max(3500,(pollMs||200)*8));
+    const watchdog=told?0:setTimeout(()=>{ try{ ctl&&ctl.abort(); }catch(e){} }, Math.max(3500,(pollMs||200)*8));
     try{
       let slideText="",active=null,allClr=null,slideOk=false,layersMap=lastLayers,presPop=lastPres,presFresh=false;
       try{
-        const r=await ppGet("/v1/status/slide",sig);
+        const r=await get("/v1/status/slide",sig);
         if(r.ok){ const d=await ppBody(r); const dd=(d&&d.data&&(d.current||d.next)?d:((d&&d.data)||d));
           const cur=dd&&dd.current; slideText=cur&&cur.text!=null?cur.text:""; slideOk=true;
           noSlide=d===null?noSlide+1:0; opts.onReach&&opts.onReach(true);
@@ -5888,14 +5923,14 @@ function createPP(opts){
           opts.onReach&&opts.onReach(false,info);
         }
       }catch(e){ opts.onReach&&opts.onReach(false,{timeout:!!(e&&e.name==="AbortError"),odd:(e&&e.odd)||"",err:(e&&e.name)||""}); }
-      if(!running || myGen!==gen) return;
+      if(over()) return;
       // A failed slide poll (network blip / PP busy) must NOT blank the on-air verse:
       // hold the last good state and try again next tick.
       if(!slideOk){ return; }
       const probing=!supportsLayers && Date.now()>=layersRetryAt;
       if(supportsLayers||probing){
         let layerOkThisTick=false;
-        try{ const lr=await ppGet("/v1/status/layers",sig);
+        try{ const lr=await get("/v1/status/layers",sig);
           if(lr.ok){ const lj=await ppBody(lr); const a=slideLayerActive(lj);
             try{ layersRaw=JSON.stringify(lj).slice(0,240); }catch(e){ layersRaw="?"; }
             if(a===null){ if(probing) layersRetryAt=Date.now()+LAYERS_RETRY_MS;
@@ -5903,7 +5938,7 @@ function createPP(opts){
             else { supportsLayers=true; unknownLayers=0; active=a; allClr=allLayersClear(lj); layersMap=normLayers(lj); lastActive=active; lastAllClr=allClr; lastLayers=layersMap; layerOkThisTick=true; } }
           else { layerFails++; layersRaw="HTTP "+lr.status; }   // a 404 / 500 / 502 IS a failure, not a shrug
         }catch(e){ layerFails++; layersRaw=(e&&e.name==="AbortError")?"timed out":"no answer"; }   // abort (the watchdog above), timeout, socket reset
-        if(!running || myGen!==gen) return;
+        if(over()) return;
         if(!supportsLayers){
           // still in text mode: this was only a probe, ask again in a few seconds
           if(!layerOkThisTick){ layersRetryAt=Date.now()+LAYERS_RETRY_MS; active=null; allClr=null; }
@@ -5928,7 +5963,7 @@ function createPP(opts){
       if(noSlide && noSlide<NO_SLIDE_READS && active===true) return;
       // presentation/active distinguishes Clear All (presentation cleared -> null) from
       // Clear Slide (slide hidden but the presentation stays active -> populated). Hold last on a blip.
-      try{ const pr=await ppGet("/v1/presentation/active",sig);
+      try{ const pr=await get("/v1/presentation/active",sig);
         if(pr.ok){ const pj=await ppBody(pr); const pd=(pj&&pj.data)||pj||{}; presPop=(pd.presentation!=null); lastPres=presPop; presFresh=true;
           // Same response already carries the GROUP structure — names, colours and every
           // slide's label. Cache it by presentation uuid so the flat slide list is only
@@ -5958,30 +5993,32 @@ function createPP(opts){
           }
         }
       }catch(e){ /* transient — hold last */ }
-      if(!running || myGen!==gen) return;
+      if(over()) return;
       // Which slide is live, so it can be resolved back to its group + label. Only worth
       // asking when the deck actually has groups to resolve into.
       if(presFlat.length){
-        try{ const ir=await ppGet("/v1/presentation/slide_index",sig);
+        try{ const ir=await get("/v1/presentation/slide_index",sig);
           if(ir.ok){ const ij=await ppBody(ir);
             const idx=(ij&&ij.presentation_index&&typeof ij.presentation_index.index==="number")?ij.presentation_index.index:null;
             if(idx!=null && presFlat[idx]){ slideGroup=presFlat[idx].group||""; slideLabel=presFlat[idx].label||""; slideIdx=idx; }
           }
         }catch(e){ /* transient — hold the last group/label */ }
       } else { slideGroup=""; slideLabel=""; slideIdx=-1; }
-      if(!running || myGen!==gen) return;
-      await pollFocusedDeck(sig,myGen);
-      if(!running || myGen!==gen) return;
-      await pollPlaylistDecks(sig,myGen);
-      if(!running || myGen!==gen) return;
+      if(over()) return;
+      if(!told){
+        await pollFocusedDeck(sig,myGen);
+        if(over()) return;
+        await pollPlaylistDecks(sig,myGen);
+        if(over()) return;
+      }
       // Timers are only polled when a clock element is actually mirroring one, so
       // the common config pays nothing for this.
-      if(wantTimers){
+      if(wantTimers&&!told){
         // /v1/timers returns the timer DEFINITIONS (countdown.duration etc) — polling
         // that showed a frozen configured value instead of a running clock. The LIVE
         // values are on /v1/timers/current: [{id:{name,index,uuid}, time:"00:05:00",
         // state:"stopped"|"running"}]. Verified against ProPresenter 21.2.
-        try{ const tr=await ppGet("/v1/timers/current",sig);
+        try{ const tr=await get("/v1/timers/current",sig);
           if(tr.ok){ const tj=await tr.json();
             // null (not []) when the body is a shape we don't recognise. Falling back to []
             // meant a 200 with an unexpected envelope — a keyed object map on some PP build,
@@ -5990,10 +6027,9 @@ function createPP(opts){
             // failure degraded gracefully and the milder one didn't; now both hold.
             // A recognised but EMPTY array still passes through: that legitimately means
             // "this rig has no timers".
-            const arr=Array.isArray(tj)?tj:(Array.isArray(tj&&tj.data)?tj.data:(Array.isArray(tj&&tj.timers)?tj.timers:null));
-            if(arr){ try{ opts.onTimers && opts.onTimers(arr); }catch(e){} } }
+            timersIn(tj); }
         }catch(e){ /* transient — keep the last known timers */ }
-        if(!running || myGen!==gen) return;
+        if(over()) return;
       }
       // clear when layer inactive (preferred) OR no text;  clearAll = every visual layer off (F1)
       if(presPop===true && slideText.trim()) presSeen=true;
@@ -6035,15 +6071,16 @@ function createPP(opts){
         +(signals.pic&&!signals.pic.text?"|"+presUid+"#"+slideIdx:"");      // two pictures in a row have the same (no) words
       // The words are read before the slide's number. A click between the two gives the new slide the words of the one before (a video slide
       // taken for a slide of words, and shown as a still): the next reading, a moment later, has both. Never held back for a clear.
-      const mixed=!cleared&&!clearAll&&wasAt!==null&&wasAt!==presUid+"#"+slideIdx&&!!slideText.trim()&&slideText===wasWords; wasAt=presUid+"#"+slideIdx; wasWords=slideText;
+      const mixed=!(told&&told.sure)&&!cleared&&!clearAll&&wasAt!==null&&wasAt!==presUid+"#"+slideIdx&&!!slideText.trim()&&slideText===wasWords; wasAt=presUid+"#"+slideIdx; wasWords=slideText;
       if(key!==lastKey&&!mixed){ lastKey=key; try{ opts.onUpdate(cleared?"":slideText, active, clearAll, signals); }catch(e){} }
     }catch(e){
       /* nothing above may kill the loop — the finally below always re-arms */
     }finally{
       clearTimeout(watchdog);
-      if(running && myGen===gen) timer=setTimeout(()=>tick(myGen),pollMs);
+      if(!over()&&!told){ timer=setTimeout(()=>tick(myGen),pollMs); if(!fedNot&&Date.now()-fedAsked>4000) feedAsk(); }      // (still asking by itself: once more whether it can be told)
     }
   }
+  function timersIn(tj){ const arr=Array.isArray(tj)?tj:(Array.isArray(tj&&tj.data)?tj.data:(Array.isArray(tj&&tj.timers)?tj.timers:null)); if(arr){ try{ opts.onTimers && opts.onTimers(arr); }catch(e){} } }
   /* The deck ProPresenter merely has OPEN, as opposed to the one it is presenting.
      /v1/presentation/focused (verified on PP 21.2) returns just {uuid,name,index} for
      whatever is selected in the editor, and /v1/presentation/<uuid> returns its full
@@ -6054,7 +6091,7 @@ function createPP(opts){
      Only the tiny "focused" call runs on the poll: when the focused deck IS the live one,
      the main presentation path already has it and the heavy fetch is skipped. Everything
      is contained — this is optional enrichment and must never disturb the feed. */
-  let focusSig="", focusEvery=0, wasAt=null, wasWords="";
+  let focusUid="", focusAt=0, focusSig="", focusEvery=0, wasAt=null, wasWords="";
   async function pollFocusedDeck(signal,myGen){
     if(!opts.onDeck) return;                       // the output page has no dropdown to fill
     if((focusEvery++ % 10)!==0) return;            // ~every 2s at the default 200ms poll
@@ -6064,6 +6101,7 @@ function createPP(opts){
       const fj=await fr.json();
       const uuid=String((fj&&fj.uuid)||(fj&&fj.id&&fj.id.uuid)||"");
       if(!uuid || uuid===presUid) return;          // it is the live deck; already covered
+      if(fed&&uuid===focusUid&&Date.now()-focusAt<5000) return; focusUid=uuid; focusAt=Date.now();      // (a whole presentation keeps ProPresenter busy for a moment)
       const dr=await ppGet("/v1/presentation/"+encodeURIComponent(uuid),signal);
       if(!running || myGen!==gen || !dr.ok) return;
       const dj=await dr.json();
@@ -6148,7 +6186,7 @@ function createPP(opts){
       Array.from(plDecks.keys()).forEach(k=>{ if(q.indexOf(k)<0){ plDecks.delete(k); plPass.delete(k); } });
       reportNow(); return;
     }
-    if((n%5)!==4||!plQueue.length) return;                                  // ~1 s per deck
+    if((n%(fed&&plQueue.every(u=>plPass.has(u))?25:5))!==4||!plQueue.length) return;      // ~1 s per deck; ~5 s once each has been read
     const uid=plQueue[plIdx++ % plQueue.length];
     try{
       const r=await ppGet("/v1/presentation/"+encodeURIComponent(uid),signal);
@@ -6188,9 +6226,9 @@ function createPP(opts){
       libTried=false; libOk=false; libGroups=[]; focusLib={labels:[],groups:[]};
       plDecks=new Map(); plQueue=[]; plIdx=0; plTick=0; plTried=false; plPass=new Set(); nowSig="";
       if(opts.onNow){ try{ opts.onNow({ready:false,groupsKnown:false,labels:new Set(),groups:new Set()}); }catch(e){} }
-      const myGen=++gen; tick(myGen); loadLibrary(myGen); },
-    stop(){ running=false; gen++; if(timer){clearTimeout(timer);timer=null;} },
-    setWantTimers(b){ wantTimers=!!b; },
+      const myGen=++gen; feedAsk(); tick(myGen); loadLibrary(myGen); },
+    stop(){ if(running&&fed) feedAsk(false); running=false; gen++; feedOff(); if(timer){clearTimeout(timer);timer=null;} },
+    setWantTimers(b){ const was=wantTimers; wantTimers=!!b; if(was!==wantTimers) feedAsk(); },
     layersSupported(){return supportsLayers;},
     // what the last /v1/status/layers answer was, for Settings and the computer tabs
     layersRaw(){return layersRaw;}
@@ -14081,7 +14119,7 @@ if(!isOutput){
   function lookTell(k,a){ lookHas[k]=a; for(let i=lookers.length-1;i>=0;i--){ const l=lookers[i]; if(!l.w||l.w.closed){ lookers.splice(i,1); continue; } try{ l.f[k](...a); }catch(e){} } }
   const lookPrune=()=>{ for(let i=lookers.length-1;i>=0;i--) if(!lookers[i].w||lookers[i].w.closed) lookers.splice(i,1); };
   window.ltLook=(w,f)=>{ lookPrune(); if(!lookers.some(l=>l.w===w)) lookers.push({w,f}); setTimeout(()=>{ for(const k in lookHas) try{ f[k](...lookHas[k]); }catch(e){} },0); let s=null; try{ s=ltShows.sent(); }catch(e){} return {cfg:program,show:s}; };
-  const pp=createPP({onUpdate:(...a)=>{ feedSlide(...a); lookTell("pp",a); }, onNext:(t,n)=>lookTell("next",[t,n]), onSignals:(s)=>renderClearDiag(s), onDeck:ppLibMerge, onNow:ppNowSet,
+  const pp=createPP({onUpdate:(...a)=>{ feedSlide(...a); lookTell("pp",a); }, onNext:(t,n)=>lookTell("next",[t,n]), onSignals:(s)=>renderClearDiag(s), onFeed:(h)=>{ _ppHow=h; paintPPHow(); }, onDeck:ppLibMerge, onNow:ppNowSet,
     // Live timers feed BOTH monitors so a mirrored PP countdown previews correctly.
     onTimers:(t)=>{ pvStage.setTimers(t); pgStage.setTimers(t); lookTell("timers",[t]); },
     onReach:(ok,info)=>{ const dot=$("connDot"); if(dot)dot.className="dot "+(ok?"ok":"err");
@@ -14103,6 +14141,9 @@ if(!isOutput){
       const ot=$("opConnTxt"); if(ot)ot.textContent=ok?"ProPresenter connected":R.short;
       const oc=$("opConn"); if(oc) oc.title=ok?("ProPresenter answers at "+preview.conn.host+":"+preview.conn.port)
         :(R.lead+" "+R.fix+" (Settings \u2192 ProPresenter)"); }});
+  // Settings: how a slide gets here
+  let _ppHow=null;
+  function paintPPHow(){ const n=$("ppHow"); if(!n) return; const h=_ppHow, ms=h&&h.ask>=150?" It takes ProPresenter about "+h.ask+" ms to answer, so it is busy or far away: that is time this app can't win back.":""; const t=!h?"":h.push?"Slides arrive the moment they change: ProPresenter tells this app, and it tells every screen and OBS at once."+ms:"This ProPresenter doesn't send its changes, so it is asked for them every "+(preview.conn.pollMs||200)+" ms, once for every screen together."+ms; if(n.textContent!==t) n.textContent=t; n.style.display=t?"":"none"; }
   let _ppConnSig="";
   // Poll PP timers only while some element on either side is mirroring one.
   function refreshWantTimers(){
@@ -18475,6 +18516,7 @@ if(!isOutput){
       })(),
       el("p",{class:"hint",html:"In ProPresenter: <b>Settings &rarr; Network &rarr; Enable Network</b>, then copy its IP and Port here. On this same computer, use <b>localhost</b>."}),
       rowRange("Poll rate (ms)",cn.pollMs,80,1000,20,"ms",(v)=>{cn.pollMs=v;savePreview();}),
+      el("p",{class:"hint",id:"ppHow",style:"display:none"}),
       // With an empty IP this silently tore down a working feed and then had nothing to
       // connect to, while the status line kept its last value ("ProPresenter connected").
       el("div",{class:"row"},[el("button",{class:"btn primary full",text:"Connect / reconnect",onclick:(e)=>{

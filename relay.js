@@ -425,6 +425,184 @@ function ppConnect(hosts, port, cb) {
 // so every later poll goes straight to it instead of racing again.
 const _ppWinner = new Map();
 
+/* ===== PROPRESENTER TELLS, INSTEAD OF BEING ASKED ===========================================
+   Every page (the console, OBS, each projector) used to ask ProPresenter by itself: the words, the
+   layers, the whole presentation, which slide it is, one after another, then wait and start again.
+   A slide was seen only when the last answer was in, and the more often it was asked, the longer
+   ProPresenter took to answer. Now this computer listens once, for all of them:
+   - ProPresenter's API sends a change the moment it happens (GET ...?chunked=true: the connection
+     stays open and every change is a new answer on it). Those five are kept open here (FEED_AT).
+   - What came is put together into one whole slide (its words, its number, its presentation: they
+     arrive apart) and goes at once to every page that asked for it, on the line it already listens
+     to (/events). Nothing waits for a next round.
+   - It is asked as well, once a second, in case something was missed. A ProPresenter that doesn't
+     send changes, or missed one, is asked at the rate of the setting instead: three small questions
+     side by side for everybody together, and the whole presentation only when it is another one.
+   Only reads, and only these paths. A page asks for it with GET /pp/watch?at=&ms=&sid=[&timers=1]. */
+const FEED_AT = { slide: "/v1/status/slide", layers: "/v1/status/layers", index: "/v1/presentation/slide_index", deck: "/v1/presentation/active", timers: "/v1/timers/current" };
+const FEED_PAIR_MS = 25, FEED_LONGEST_MS = 500, FEED_CHECK_MS = 1000, FEED_BEAT_MS = 2000, FEED_AGAIN_MS = 60000, FEED_LEAVE_MS = 10000;
+function createPPFeed(o) {
+  const feeds = new Map(), { StringDecoder } = require("string_decoder");
+  // the same answer, whatever order its fields came in
+  const flat = (v) => v && typeof v === "object" ? (Array.isArray(v) ? "[" + v.map(flat).join() + "]" : "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + flat(v[k])).join() + "}") : JSON.stringify(v === undefined ? null : v);
+  const on1 = (v) => typeof v === "boolean" ? v : typeof v === "number" ? v !== 0 : typeof v === "string" ? /^(true|on|yes|active|enabled|1)$/i.test(v.trim()) || (/^(false|off|no|inactive|disabled|cleared|0)$/i.test(v.trim()) ? false : null) : v && typeof v === "object" ? on1([v.status, v.active, v.value, v.on, v.enabled, v.state].find((x) => x !== undefined && x !== null)) : null;
+  // the slide layer: on, off, or null when this answer doesn't say
+  const slideOn = (v) => { if (v && v.data !== undefined) v = v.data; if (Array.isArray(v)) { const x = v.find((y) => /^slides?$/i.test(String((y && (y.name || y.id || y.layer)) || ""))); return x ? on1(x) : null; } if (!v || typeof v !== "object") return null; const k = ["slide", "Slide", "slides"].find((y) => y in v); return k ? on1(v[k]) : null; };
+  const inner = (v) => (v && v.data !== undefined && v.data !== null ? v.data : v) || {};
+  const indexUid = (v) => { const p = inner(v).presentation_index; return String((p && p.presentation_id && p.presentation_id.uuid) || ""); };
+  const deckUid = (v) => { const p = inner(v).presentation; return String((p && p.id && p.id.uuid) || ""); };
+
+  function open(t) {
+    const port = Number(t.port || 80), at = "http://" + t.hostname.toLowerCase() + ":" + port, key = t.hostname.toLowerCase() + ":" + port;
+    const F = { at, who: new Set(), ms: 200, host: "", val: {}, dv: 0, seq: 0, neu: new Set(), sure: new Set(), busy: new Set(), first: 0, round: 0, apart: new Set(), str: {}, owe: {}, push: false, proven: false, no: 0, deckT: 0, took: 0, up: null, shut: false, asked: 0 };
+    const agent = new http.Agent({ keepAlive: true, maxSockets: 6, maxFreeSockets: 4 });
+    feeds.set(at, F);
+
+    /* ---- asking ---- */
+    // one question, on a connection that stays open for the next. Never throws: {code: 0, tried} when nobody answered
+    const get = (p, wait) => new Promise((ok) => {
+      const done = (a) => { if (ok) { const f = ok; ok = null; f(a); } }, t0 = Date.now();
+      const go = (host, sock, again) => {
+        const q = http.request(Object.assign({ host, port, path: p, headers: { Host: t.host }, timeout: wait }, sock ? { createConnection: () => sock } : { agent }), (r) => {
+          const b = []; let n = 0; r.on("data", (d) => { n += d.length; if (n > 48e6) q.destroy(); else b.push(d); });
+          r.on("end", () => done({ code: r.statusCode || 502, body: Buffer.concat(b).toString("utf8"), via: host, ms: Date.now() - t0 })); r.on("error", () => {}); r.on("close", () => done({ code: 0, tried: [{ host, code: "ECONNRESET" }] })); });
+        q.on("timeout", () => q.destroy(Object.assign(new Error("timeout"), { code: "ETIMEDOUT" })));
+        q.on("error", (e) => { const c = (e && e.code) || "ERROR"; if (q.reusedSocket && !again && c !== "ETIMEDOUT") return go(host, null, true); F.host = ""; done({ code: 0, tried: [{ host, code: c }] }); }); q.end(); };
+      if (F.host) return go(F.host);
+      let hosts = ppHostsFor(t.hostname); const best = _ppWinner.get(key); if (best && hosts.indexOf(best) > 0) hosts = [best].concat(hosts.filter((h) => h !== best));
+      ppConnect(hosts, port, (err, sock, host, tried) => { if (err) { _ppWinner.delete(key); return done({ code: 0, tried }); } _ppWinner.set(key, host); F.host = host; go(host, sock); });
+    });
+    const flying = {}, ask = (k) => flying[k] || (F.asked++, flying[k] = (() => { const t0 = Date.now(); return get(FEED_AT[k], k === "deck" ? 6000 : 3500).then((a) => { delete flying[k]; a.t0 = t0; return a; }); })());
+    // one that began before the change may still have the old answer: that one first, then a new one
+    const askNew = (k) => flying[k] ? flying[k].then(() => ask(k)) : ask(k);
+
+    /* ---- what is known ---- */
+    // true: this is news
+    function put(k, a, told) {
+      const was = F.val[k]; if (!told && was && was.t > a.t0) return false;                 // told something newer while this was on its way
+      let v = null; if (a.code === 200) { const s = String(a.body || "").trim(); if (was && was.code === 200 && was.raw === s) { if (told) was.t = Date.now() + .5; return false; } if (s) { try { v = JSON.parse(s); } catch (e) { return false; } } a.raw = s; }
+      const f = a.code === 200 ? flat(v) : ""; if (was && was.code === a.code && was.flat === f) { was.raw = a.raw; if (told) was.t = Date.now() + .5; return false; }
+      F.val[k] = { code: a.code, v, raw: a.raw, flat: f, t: told ? Date.now() + .5 : a.t0, via: a.via }; if (k === "deck") { F.dv++; F.apart.clear(); } return true;
+    }
+    const val = (k) => (F.val[k] && F.val[k].code === 200 ? F.val[k].v : null);
+    /* The words, the number and the presentation of one click arrive apart. What is still missing before this is one whole
+       slide: the words of one with the number of another would go to the wrong lower third for a moment.
+       The presentation has the words of all its slides, so mostly it can be seen at once: these words are number so-and-so
+       (hits). Otherwise the other one is waited for, a moment, and then asked for. */
+    const plain = (x) => String(x === undefined || x === null ? "" : x).replace(/\s+/g, " ").trim();
+    let wordsOf = [], wordsV = -1;
+    const texts = () => { if (wordsV !== F.dv) { wordsV = F.dv; const p = inner(val("deck")).presentation; wordsOf = []; ((p && p.groups) || []).forEach((g) => ((g && g.slides) || []).forEach((x) => wordsOf.push(plain(x && x.text)))); } return wordsOf; };
+    const nowWords = () => { const d = inner(val("slide")), c = d.current; return plain(c && c.text); };
+    const nowIndex = () => { const p = inner(val("index")).presentation_index; return p && typeof p.index === "number" ? p.index : -1; };
+    const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+    // the number of the slide with these words: the one it is said to be, or the only one that has them. -1: can't be told
+    function hits() { const w = nowWords(), l = texts(), i = nowIndex(), iu = indexUid(val("index")), du = deckUid(val("deck")); if (!w || !l.length || !du) return -1;
+      if (l[i] === w && same(iu, du)) return i; const j = l.indexOf(w); return j >= 0 && l.indexOf(w, j + 1) < 0 && same(iu, du) ? j : -1; }
+    const apart = () => { const iu = indexUid(val("index")), du = deckUid(val("deck")); return iu && !same(iu, du) && (du || slideOn(val("layers")) !== false) && !F.apart.has(iu + "|" + du) ? iu + "|" + du : ""; };
+    function lacks() {
+      const n = F.neu, l = new Set(), on = slideOn(val("layers")), i = nowIndex(), ap = apart();
+      if (hits() < 0) { if (n.has("slide") !== n.has("index")) l.add(n.has("slide") ? "index" : "slide");
+        // both came, but these words are another slide's in this presentation: the number, or the words, of an earlier click
+        else if (n.has("slide") && !ap && nowWords() && texts()[i] !== undefined && texts().indexOf(nowWords()) >= 0) l.add("index"); }
+      if (n.has("layers")) { if (on === false) { if (!n.has("deck")) l.add("deck"); l.delete("slide"); l.delete("index"); } else if (!n.has("slide")) l.add("slide"); }
+      F.sure.forEach((k) => l.delete(k)); if (ap || i < 0 && n.has("index") && deckUid(val("deck")) && !n.has("deck") && !F.sure.has("deck")) l.add("deck");
+      return [...l];
+    }
+    function news() { if (!F.first) F.first = Date.now(); step(); }
+    function step() {
+      clearTimeout(F.stepT); if (F.shut || !F.first) return; const l = lacks(), gone = Date.now() - F.first;
+      if (!l.length || gone >= FEED_LONGEST_MS) { const ap = apart(); if (ap) F.apart.add(ap); return say(!l.length); }        // (one that never comes together isn't waited for again)
+      if (F.push && gone < FEED_PAIR_MS) { F.stepT = setTimeout(step, FEED_PAIR_MS - gone); return; }        // it is on its way
+      l.filter((k) => !F.busy.has(k)).forEach((k) => { F.busy.add(k); const mine = F.round;
+        // not there yet: ProPresenter changes one after the other. Once more, or until the presentation is the one of this slide
+        const go = (n) => askNew(k).then((a) => { if (F.shut) return; if (a.code && put(k, a)) { F.neu.add(k); if (!F.first) F.first = Date.now(); } else if (F.first && lacks().includes(k) && (n < 1 && !F.neu.has("layers") || k === "deck" && apart())) return setTimeout(() => go(n + 1), 40);
+          F.busy.delete(k); if (mine === F.round) F.sure.add(k); step(); }); go(0); });
+      F.stepT = setTimeout(step, FEED_LONGEST_MS - gone);
+    }
+
+    /* ---- telling the pages ---- */
+    const pack = (k) => { const x = F.val[k]; return x ? [x.code, x.v] : [0, null]; };
+    const told = () => { const x = pack("index"), j = hits(); return j < 0 || j === nowIndex() ? x : [200, { presentation_index: { index: j, presentation_id: { uuid: deckUid(val("deck")) } } }]; };
+    const odd = () => { const L = F.val.layers, on = slideOn(val("layers")); return !L || L.code !== 200 || on === null || (val("slide") === null && on === true); };
+    const line = (m) => "data: " + JSON.stringify(m) + "\n\n", put1 = (w, s) => { try { w.res.write(s); } catch (e) {} };
+    const state = (sure) => ({ type: "pp", at, seq: F.seq, via: F.host || (F.val.slide && F.val.slide.via) || "", push: F.push, ask: F.took, sure, slide: pack("slide"), layers: pack("layers"), index: told(), dv: F.dv });
+    function say(sure) {
+      clearTimeout(F.stepT); if (!F.val.slide) { F.first = 0; return; } F.seq++; const m = state(sure !== false); F.first = 0; F.round++; F.neu.clear(); F.sure.clear(); let a = "", b = "";
+      F.unsure = sure === false; F.who.forEach((w) => { if (w.dv === F.dv) put1(w, a || (a = line(m))); else { w.dv = F.dv; put1(w, b || (b = line(Object.assign({}, m, { deck: pack("deck") })))); } });
+    }
+    const down = (a) => { F.up = false; const s = line({ type: "pp", at, down: { status: a.code || 502, via: a.via || "", tried: (a.tried || []).map((x) => ({ host: x.host, code: x.code, loopback: isLoopback(x.host) })) } }); F.who.forEach((w) => put1(w, s)); };
+    function clocks() { const s = line({ type: "pp", at, timers: pack("timers") }); F.who.forEach((w) => { if (w.timers) put1(w, s); }); }
+    const wants = () => [...F.who].some((w) => w.timers);
+
+    /* ---- being told: one connection for each, that stays open ---- */
+    function listen(k) {
+      if (F.shut || F.str[k] || !F.host || Date.now() < F.no || (k === "timers" && !wants())) return;
+      const my = F.str[k] = { got: 0, t: Date.now(), buf: "", i: 0, from: -1, deep: 0, str: false, esc: false }, dec = new StringDecoder("utf8");
+      const over = () => { if (F.str[k] !== my) return; delete F.str[k]; if (F.shut) return; try { my.q.destroy(); } catch (e) {}
+        if (my.got <= 1 && Date.now() - my.t < 3000 && F.up) hush();                                         // one answer and goodbye: this ProPresenter doesn't send changes
+        else { F.push = false; clearTimeout(F.listenT); F.listenT = setTimeout(listenAll, 400); soon(0); } };
+      my.q = http.request({ host: F.host, port, path: FEED_AT[k] + "?chunked=true", headers: { Host: t.host }, agent: false }, (r) => {
+        if (r.statusCode !== 200) { r.resume(); if (k !== "timers") return over(); const w = setTimeout(() => { if (F.str[k] === my) delete F.str[k]; }, FEED_AGAIN_MS); if (w.unref) w.unref(); return; }
+        r.on("data", (d) => { my.buf += dec.write(d); if (my.buf.length > 64e6) return over(); parts(my, (s) => heard(k, my, s)); }); r.on("end", over); r.on("close", over); r.on("error", over); });
+      my.q.on("socket", (s) => { s.setNoDelay(true); s.setKeepAlive(true, 10000); }); my.q.on("error", over); my.q.end();
+    }
+    function listenAll() { ["slide", "index", "layers", "deck", "timers"].forEach(listen); }
+    function hush(ms) { F.push = F.proven = false; F.no = Date.now() + (ms || FEED_AGAIN_MS); F.owe = {}; Object.keys(F.str).forEach((k) => { const s = F.str[k]; delete F.str[k]; try { s.q.destroy(); } catch (e) {} }); soon(0); }
+    // one whole answer after another, however they are cut up and whatever is between them
+    function parts(my, f) { const b = my.buf; let i = my.i, cut = 0;
+      for (; i < b.length; i++) { const c = b.charCodeAt(i);
+        if (my.str) { if (my.esc) my.esc = false; else if (c === 92) my.esc = true; else if (c === 34) my.str = false; continue; }
+        if (c === 34) { if (my.deep) my.str = true; } else if (c === 123 || c === 91) { if (!my.deep++) my.from = i; }
+        else if ((c === 125 || c === 93) && my.deep) { if (!--my.deep) { f(b.slice(my.from, i + 1)); my.from = -1; cut = i + 1; } }
+        else if (!my.deep && c === 110) { if (b.length - i < 4) break; if (b.substr(i, 4) === "null") { f("null"); i += 3; cut = i + 1; } } else if (!my.deep) cut = i + 1; }
+      if (my.from >= 0) cut = my.from; my.buf = b.slice(cut); my.i = i - cut; if (my.from >= 0) my.from = 0; }
+    function heard(k, my, s) {
+      if (F.shut || F.str[k] !== my) return; my.got++; delete F.owe[k]; const is = put(k, { code: 200, body: s, via: F.host }, true);
+      if (!F.push && ["slide", "layers", "index", "deck"].every((x) => F.str[x] && F.str[x].got)) F.push = true;
+      if (k === "timers") { if (is) clocks(); return; } if (!is) return; if (my.got > 1 && k === "slide") F.proven = true; F.neu.add(k); news();
+    }
+
+    /* ---- and asked all the same ---- */
+    const soon = (ms) => { if (F.shut) return; clearTimeout(F.roundT); if (F.on) { F.hurry = true; return; } F.roundT = setTimeout(round, ms); };
+    async function round() {
+      if (F.shut || F.on) return; F.on = true; F.hurry = false; const t0 = Date.now(), ks = ["slide", "layers", "index"].concat(wants() ? ["timers"] : []), as = await Promise.all(ks.map(ask)); if (F.shut) return;
+      const s = as[0]; let is = false;
+      if (s.code !== 200) { down(s); if (!s.code) { F.push = false; } }
+      else {
+        const back = F.up !== true; F.up = true; F.took = Math.round(F.took ? F.took * .8 + s.ms * .2 : s.ms); if (back) { F.no = 0; F.beatT = Date.now(); }
+        // the change that was found by asking last time, and still hasn't been told: it isn't being told
+        if (F.push && Object.keys(F.owe).some((k) => Date.now() - F.owe[k] > 600)) hush();
+        ks.forEach((k, i) => { const a = as[i]; if (k === "timers") { if (put(k, a)) clocks(); return; } if (put(k, a)) { if (F.push) F.owe[k] = Date.now(); F.neu.add(k); is = true; } });
+        if (!F.val.deck) { const d = await ask("deck"); if (F.shut) return; F.deckT = Date.now(); if (put("deck", d)) F.neu.add("deck"); is = true; }
+        if (is) news(); else if (back || F.unsure || odd()) { if (!F.first) say(); }
+        if (F.host) listenAll();
+        // labels and groups that were changed while it is on, and a ProPresenter that has no layers to tell a clear by
+        if (Date.now() - F.deckT > (F.push ? 5000 : odd() ? 0 : 2000)) { F.deckT = Date.now(); ask("deck").then((d) => { if (!F.shut && put("deck", d)) { F.neu.add("deck"); news(); } }); }
+      }
+      F.on = false; const ms = Math.max(80, F.ms), used = Date.now() - t0; soon(F.hurry ? 0 : F.up === false ? 500 : F.push && !odd() ? (F.proven ? FEED_CHECK_MS : Math.max(200, ms)) : Math.max(ms / 2, ms - used));
+    }
+    F.beat = setInterval(() => { if (F.up) { const s = line({ type: "pp", at, beat: 1, push: F.push, ask: F.took }); F.who.forEach((w) => put1(w, s)); } if (!F.who.size && Date.now() - F.left > FEED_LEAVE_MS) F.close(); }, FEED_BEAT_MS); if (F.beat.unref) F.beat.unref();
+    F.close = () => { if (F.shut) return; F.shut = true; feeds.delete(at); clearInterval(F.beat); clearTimeout(F.roundT); clearTimeout(F.stepT); clearTimeout(F.listenT); Object.keys(F.str).forEach((k) => { try { F.str[k].q.destroy(); } catch (e) {} }); agent.destroy(); };
+    F.join = (res, ms, timers) => { const w = { res, ms, timers, dv: -1 }; F.who.add(w); F.ms = Math.min(...[...F.who].map((x) => x.ms)); if (F.val.slide && F.up) { w.dv = F.dv; put1(w, line(Object.assign(state(true), { deck: pack("deck") }))); if (timers && F.val.timers) put1(w, line({ type: "pp", at, timers: pack("timers") })); } if (timers) listen("timers"); return w; };
+    F.leave = (w) => { F.who.delete(w); F.left = Date.now(); if (F.who.size) F.ms = Math.min(...[...F.who].map((x) => x.ms)); };
+    F.left = Date.now(); soon(0); return F;
+  }
+  const off = (res) => { const w = res._pp; if (!w) return; res._pp = null; w.F.leave(w.w); };
+  return {
+    // a page wants to hear about the ProPresenter at this address (none: it doesn't any more)
+    watch(q) {
+      const n = Number(q.n) || 0, l = o.clients().filter((c) => c._sid && c._sid === q.sid && !(n && c._ppn > n)); if (!l.length) return { ok: false, later: true };        // (n: a page's questions can overtake each other, the last one it asked counts)
+      if (n) l.forEach((c) => { c._ppn = n; });
+      if (!q.at) { l.forEach(off); return { ok: true }; }
+      let t; try { t = new url.URL(String(q.at)); } catch (e) { return { ok: false }; } if (t.protocol !== "http:" || !t.hostname) return { ok: false };
+      const at = "http://" + t.hostname.toLowerCase() + ":" + Number(t.port || 80), ms = Math.max(80, Math.min(1000, Number(q.ms) || 200)), timers = q.timers === "1";
+      if (!feeds.has(at) && feeds.size >= 4) { const idle = [...feeds.values()].find((f) => !f.who.size); if (!idle) return { ok: false }; idle.close(); }
+      const F = feeds.get(at) || open(t); l.forEach((res) => { const w = F.join(res, ms, timers); off(res); res._pp = { F, w }; }); return { ok: true, at, push: F.push };
+    },
+    off, close() { [...feeds.values()].forEach((f) => f.close()); }, info: () => [...feeds.values()].map((f) => ({ at: f.at, push: f.push, proven: f.proven, who: f.who.size, ask: f.took, seq: f.seq, asked: f.asked, up: f.up }))
+  };
+}
+
 /* ===== PHONES, TABLETS AND WI-FI SCREENS =====================================================
    The relay only ever listens on this computer (see start()), and that stays so. When the
    operator switches it on (Shows, Remote), a SECOND and much smaller server listens on the
@@ -781,6 +959,7 @@ function createNet(o) {
   /* ProPresenter, for a screen: each asks five times a second, as every output page does. The same
      question from several screens is asked once, and its answer is good for 150 ms. */
   const pps = new Map();
+  const ppOurs = (at) => { const c = (o.program() || {}).conn || {}; let t; try { t = new url.URL(String(at)); } catch (e) { return false; } return t.protocol === "http:" && !!c.host && t.hostname.toLowerCase() === String(c.host).trim().toLowerCase() && Number(t.port || 80) === Number(c.port || 80); };
   function askPP(target, res) {
     const c = (o.program() || {}).conn || {}; let t; try { t = new url.URL(String(target || "")); } catch (e) { return json(res, 400, { error: "bad target" }); }
     if (t.protocol !== "http:" || !c.host || t.hostname.toLowerCase() !== String(c.host).trim().toLowerCase() || Number(t.port || 80) !== Number(c.port || 80) || !NET_PP.test(t.pathname) || t.search) return json(res, 403, { error: "forbidden" });
@@ -870,6 +1049,7 @@ function createNet(o) {
       if (d.role === "screen") res.write("data: " + JSON.stringify({ type: "screen", screen: d.screen }) + "\n\n"); return; }       // it may have been given another one while it was away
     if (post && p === "/presence") return own(req, res, "/presence");
     if (get && p === "/pp") return askPP(u.query.target, res);
+    if (get && p === "/pp/watch") { if (u.query.at && !ppOurs(u.query.at)) return json(res, 403, { error: "forbidden" }); return own(req, res); }
     if (get && p === "/fetch") { const f = String(u.query.target || ""); return [o.program()].concat(o.looks ? o.looks() : []).some((c) => { const l = (((c || {}).data) || {}).sources; return Array.isArray(l) && l.some((x) => x && x.url === f); }) ? own(req, res) : json(res, 403, { ok: false, error: "forbidden" }); }
     if (get && (p === "/pp/find" || p === "/pp/thumb")) { const c = (o.program() || {}).conn || {}; let t = null; try { t = p === "/pp/thumb" ? new url.URL(String(u.query.at || "")) : null; } catch (e) {}
       if (!c.host || (p === "/pp/thumb" && (!t || t.hostname.toLowerCase() !== String(c.host).trim().toLowerCase() || Number(t.port || 80) !== Number(c.port || 80)))) return json(res, 403, { error: "forbidden" }); return own(req, res); }
@@ -1534,6 +1714,7 @@ function createServer(htmlFile, opts) {
   const looksUsed = () => looksNow().map((id) => lookBag.get(id).cfg);
   const showFull = (st) => { const l = looksNow(); return l.length ? Object.assign({}, st, { lkc: l.reduce((o, id) => { o[id] = lookBag.get(id); return o; }, {}) }) : st; };
   const sseClients  = new Set();     // open /events connections (the outputs)
+  const ppFeed      = createPPFeed({ clients: () => [...sseClients] });      // ProPresenter, listened to once for every page
   const PACK_ROOT   = path.dirname(htmlFile), thumbPacks = new Map();
   // The Media bin's files (see mediabin.js). Created lazily, on the first /bin request.
   const bin = createMediaBin({ dir: opts.mediaDir, packRoot: PACK_ROOT, ffmpeg: opts.ffmpeg, packFrom: opts.packFrom });
@@ -2018,7 +2199,7 @@ function createServer(htmlFile, opts) {
       if (res._role === "console") res.write("data: " + JSON.stringify({ type: "netinfo", first: true, info: remote.info() }) + "\n\ndata: " + JSON.stringify({ type: "linkinfo", first: true, info: link.info() }) + "\n\n");
       if (res._role === "console") { res.write("data: " + JSON.stringify({ type: "cast", st: cast.info() }) + "\n\n"); res.write("data: " + JSON.stringify({ type: "ndi", st: ndi.info() }) + "\n\n"); atem.wake(); res.write("data: " + JSON.stringify({ type: "wins", s: wins.info() }) + "\n\n"); res.write("data: " + JSON.stringify({ type: "atem", s: atem.info() }) + "\n\n"); }
       const ka = setInterval(() => { try { res.write(": ping\n\n"); } catch (e) {} }, 25000);
-      req.on("close", () => { clearInterval(ka); sseClients.delete(res); if (res._role === "console") remote.left(res); });
+      req.on("close", () => { clearInterval(ka); sseClients.delete(res); ppFeed.off(res); if (res._role === "console") remote.left(res); });
       return;
     }
     // A press of a Stream Deck button (createButtons). Not from a page of another site, whatever it knows.
@@ -2135,6 +2316,11 @@ function createServer(htmlFile, opts) {
       if (!proxyAllowed(req)) return deny(res, "cross-origin use of the ProPresenter proxy");
       if (!u.query.target) { res.writeHead(400); return res.end("missing target"); }
       return proxyPP(u.query.target, res, req);
+    }
+    // a page (named by sid, its line at /events) wants every change of the ProPresenter at this address
+    if (p === "/pp/watch" && req.method === "GET") {
+      if (!proxyAllowed(req)) return deny(res, "cross-origin use of the ProPresenter proxy");
+      cors(res, req); res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); return res.end(JSON.stringify(ppFeed.watch(u.query)));
     }
     if (p === "/pp/find" || p === "/pp/thumb" || p === "/pp/names") {
       const say = (c, o) => { cors(res, req); res.writeHead(c, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(o)); };
