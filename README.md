@@ -623,6 +623,21 @@ Nothing is lost by hiding it: a hidden button is under **More**, where it was. W
 button for Builder and the one back to Shows; a light you hid comes back while something is wrong, and Record while it is recording. **Back to
 standard** undoes it all. It is kept on this computer only, so two people can have it differently.
 
+### The tutorial
+
+**Help → Tutorial...** opens lessons on a practice copy of the app: eleven short ones (put a slide on air, F1 or F2, scriptures,
+templates, Take, a lighting cue, ProPresenter stops answering...), then eight questions of the kind "what would you press?".
+**Show me** does a step for you. Beside it are how it all works, **What Not to Do**, things worth trying, and the **Service Day
+Checklist**, whose ticks stay until you clear them. **What Not to Do** and the checklist also have a line of their own in **Help**.
+
+It works without the internet, and nothing in it reaches your real screens, your library or your looks. You can open it while something is on air:
+the line at the top says so.
+
+- On its **Practice** page, with the app in front, **F1**, **F2** and **F5** go to the practice copy.
+- Pressed in ProPresenter they clear the real screens, as always. So they do on the tutorial's other pages, and so does **Clear
+  All** in the menu.
+- **Escape** or **Close** closes it. It opens again at the lesson you were in.
+
 ### The menus
 
 On a Mac at the top of the screen, on Windows at the top of the window: **File**, **Edit**, **Presentation**, **Screens**, **View**,

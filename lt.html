@@ -1210,6 +1210,11 @@
   .people-row.off .pn{color:var(--muted)}
   .people-empty{font-size:12px;color:var(--muted);margin:2px 0 4px}
   .lt-ask{position:fixed;inset:0;z-index:2147483630;background:rgba(6,9,14,.66);display:flex;align-items:center;justify-content:center;font-family:var(--ui)}
+  /* Help: the tutorial, in a frame of its own (tutOpen) */
+  .tut-box{position:relative;width:calc(100vw - 32px);height:calc(100vh - 32px);border-radius:12px;overflow:hidden;background:#161617;box-shadow:0 0 0 1px var(--line2),0 24px 70px rgba(0,0,0,.6)}
+  .tut-f{display:block;width:100%;height:100%;border:0}
+  .tut-box>.btn{position:absolute;top:12px;right:16px;min-height:34px;padding:0 16px;z-index:2}
+  .tut-no{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--ink);background:#161617;z-index:1} .tut-no[hidden]{display:none}
   .lt-ask .ask-box{min-width:360px;max-width:90vw;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:18px 18px 16px;
     box-shadow:0 24px 70px rgba(0,0,0,.55);color:var(--ink)}
   .lt-ask .ask-h{font-size:14px;font-weight:650;margin-bottom:12px}
@@ -13946,7 +13951,7 @@ if(!isOutput){
   // operator chose and pressed deliberately, and a modal in front of ProPresenter mid-service
   // is worse than the thing it is guarding.
   if(window.ltDesktop&&window.ltDesktop.clearKey){
-    try{ window.ltDesktop.clearKey.onFire(()=>{ manualClearList(true); flashClearKey(); }); }catch(e){}
+    try{ window.ltDesktop.clearKey.onFire(()=>{ if(tutKey("F5")) return; manualClearList(true); flashClearKey(); }); }catch(e){}
     applyClearKey();
   }
   /* CLEAR ALL, initiated here rather than detected.
@@ -14005,7 +14010,7 @@ if(!isOutput){
   // ProPresenter IS the mechanism that makes F1 exact, so it has to be testable.
   try{ window.ltClearAll=doClearAll; window.ltClearList=manualClearList; }catch(e){}
   if(window.ltDesktop&&window.ltDesktop.clearAllKey){
-    try{ window.ltDesktop.clearAllKey.onFire(()=>doClearAll(true,true)); }catch(e){}
+    try{ window.ltDesktop.clearAllKey.onFire((i)=>{ if(i&&i.here===true&&tutKey("F1")) return; doClearAll(true,true); }); }catch(e){}
     applyClearAllKey();
   }
   /* F2 = Clear Slide, and F1 = Clear All, as in ProPresenter, with THIS window in front.
@@ -14053,13 +14058,14 @@ if(!isOutput){
   }
   // F2 wherever it is pressed (ProPresenter in front, most of all): this computer's own clear
   if(window.ltDesktop&&window.ltDesktop.clearSlideKey){
-    try{ window.ltDesktop.clearSlideKey.onFire((i)=>keyClearSlide("app",true,!(i&&i.here))); }catch(e){}
+    try{ window.ltDesktop.clearSlideKey.onFire((i)=>{ if(i&&i.here===true&&tutKey("F2")) return; keyClearSlide("app",true,!(i&&i.here)); }); }catch(e){}
     applyClearSlideKey();
   }
   readPassState();
   if(passApi()) window.addEventListener("focus",()=>readPassState());   // back from System Settings
   document.addEventListener("keydown",(e)=>{
     if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey) return;
+    if((e.key==="F1"||e.key==="F2")&&tutKey(e.key)){ e.preventDefault(); return; }
     if(e.key==="F2"){ e.preventDefault(); keyClearSlide("page"); return; }
     if(e.key==="F1"){ e.preventDefault(); doClearAll(); }
   });
@@ -17359,6 +17365,31 @@ if(!isOutput){
     setTimeout(()=>{ try{ close.focus({preventScroll:true}); }catch(e){} },0);
   }
   window.ltShortcuts=showShortcuts;
+
+  /* ---- Help: the tutorial ----
+     overlays/tutorial/index.html (made by tools/build-tutorial.js): lessons on a practice copy of the app, a list of what
+     not to do and one for the day of the service. It lies over the app in a frame that is shut off from everything here:
+     it can't read, save or send. It says "keep this", which page it shows, "Escape" and a clear key pressed in it; it hears a
+     key, and whether something is on air. Its lessons say "press F1", and that must never take down what is on air: while its
+     Practice page shows and THIS window is in front, F1, F2 and F5 are its keys. On its other pages, and pressed in
+     ProPresenter, they are the real ones, as always; so are the menu, the phone and the buttons. */
+  const LS_TUT="pplt.tutorial.v1"; var tut=null;
+  function tutKey(k){ if(!tut||!tut.keys||!document.hasFocus()) return false; tut.say({key:k}); return true; }
+  function tutOpen(page){
+    if(tut) tut.close(); if(!SERVED) return;
+    const was=document.activeElement, back=el("div",{class:"lt-ask tut",role:"dialog","aria-modal":"true","aria-label":"Tutorial"}), close=el("button",{type:"button",class:"btn sm",text:"Close",title:"Close the tutorial. It remembers where you are"});
+    const f=el("iframe",{class:"tut-f","aria-label":"Tutorial",sandbox:"allow-scripts",name:"lte:"+JSON.stringify({keep:lsGet(LS_TUT,{}),page:page||""}),src:relayBase()+"/overlays/tutorial/index.html"});
+    const no=el("p",{class:"tut-no",role:"alert",text:"The tutorial didn\u2019t come up. Close this and open it again from Help."}); no.hidden=true;
+    const T={up:false,keys:false,say:(m)=>{ try{ f.contentWindow.postMessage(Object.assign({lte:1},m),"*"); }catch(e){} },close:()=>{ if(tut!==T) return; tut=null; clearInterval(t); clearTimeout(late); window.removeEventListener("message",hear); document.removeEventListener("keydown",onKey,true); back.remove(); if(was&&was.isConnected&&was!==document.body) try{ was.focus({preventScroll:true}); }catch(e){} mnSoon(); }};
+    let said=null; const air=()=>{ const a=$("opAir"), on=!!(a&&a.classList.contains("live")); if(T.up&&on!==said){ said=on; T.say({air:on}); } }, t=setInterval(air,400), late=setTimeout(()=>{ no.hidden=T.up; },8000);
+    function hear(e){ const m=e.source===f.contentWindow&&e.data; if(!m||m.lte!==1) return;
+      if(m.keep&&typeof m.keep==="object"&&JSON.stringify(m.keep).length<20000) lsSet(LS_TUT,m.keep);
+      if(m.page) T.keys=m.page==="practice"; if(m.ready){ T.up=true; said=null; no.hidden=true; air(); }
+      if(m.key&&!T.keys){ if(m.key==="F1") doClearAll(); else if(m.key==="F2") keyClearSlide("page"); } if(m.esc) T.close(); }
+    function onKey(e){ if(e.key==="Escape"&&overTop(back)&&!_ctx&&!_hp){ e.preventDefault(); e.stopImmediatePropagation(); T.close(); } }
+    window.addEventListener("message",hear); document.addEventListener("keydown",onKey,true); close.onclick=T.close;
+    back.append(el("div",{class:"tut-box"},[no,f,close])); tut=T; ($("console-root")||document.body).append(overAll(back)); f.onload=()=>{ try{ f.focus({preventScroll:true}); }catch(e){} };
+  }
   function undoItems(){
     return [
       {id:"undo",label:undoLabel(true),key:UNDO_KEY,disabled:!uPast.length,run:()=>histGo(true)},
@@ -19704,7 +19735,7 @@ if(!isOutput){
   // operator is typing in. While a naming dialog is open it waits: that dialog holds a
   // folder by its position in the list, and a merge can move it.
   function cloudApply(lib,pp,bin,shows){
-    if(document.querySelector(".lt-ask:not(.lt-set),.lt-set.lib")) return false;      // (a library page of Settings has the lists open; its other pages don't mind)
+    if(document.querySelector(".lt-ask:not(.lt-set):not(.tut),.lt-set.lib")) return false;      // (a library page of Settings has the lists open; its other pages don't mind)
     // the Shows library (null: the cloud copy predates it). This PC's screens stay its own.
     if(shows&&typeof shows==="object"){
       const ns=showsForCloud(shows);
@@ -20019,7 +20050,7 @@ if(!isOutput){
   document.addEventListener("input",()=>{ _compTyped=Date.now(); },true);
   function compBusy(){
     try{ if(_ctx||shLayerEdit||tplE) return true; }catch(e){}
-    return _compPointer||Date.now()-_compTyped<2500||!!document.querySelector(".lt-ask:not(.lt-set),.mb-back,.lt-gate");
+    return _compPointer||Date.now()-_compTyped<2500||!!document.querySelector(".lt-ask:not(.lt-set):not(.tut),.mb-back,.lt-gate");
   }
   function compUse(cfg,keepFrom){
     const c=deepMerge(defaultConfig(),cfg||{});
@@ -29858,7 +29889,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
       sub("view.tab","Tab at the Right",barL("tabs").map(x=>it("view.tab."+x.id,x.name,()=>barTab(x.id),{on:S&&shUI.insp===x.id,radio:true,off:ed})),ed),"-",it("view.bin","Media Drawer",sh(()=>shBinToggle(S?null:true)),{on:S&&shBinOpen(),off:!SERVED||ed}),it("view.bible","Bible",sh(()=>shBibToggle(S?null:true)),{on:S&&!!shUI.bib.on,off:!SERVED||ed}),it("view.small","Small Program",()=>{ const b=$("shPgSm"); if(b) b.click(); },{on:shPgIs(),off:!S||ed||!!shUI.clickPv}),it("view.cal","Calendar\u2026",()=>shCalDialog()),it("view.net","Remote\u2026",()=>shNetDialog(),{off:!SERVED}),"-",
       it("view.names","Names Under the Icons",()=>{ v.names=!v.names; barSave(); },{on:v.names,over:true}),it("view.bar","Customize Toolbar\u2026",()=>pfOpen("bar"),{over:true}),"-",{role:"resetZoom"},{role:"zoomIn"},{role:"zoomOut"},"-",{role:"togglefullscreen"}];
     const win=[it("win.all","All Screens in a Window",()=>shScrWindow(),{off:!SERVED}),it("win.bin","Media Bin\u2026",()=>openMediaBin(),{off:!SERVED})];
-    const help=[it("help.obs","How to Set Up OBS",()=>{ pfOpen("obs"); pfFind("How to add it to OBS"); },{over:true}),it("help.pp","How to Connect ProPresenter",()=>pfOpen("pp"),{over:true}),sub("help.fix","Troubleshooting",[{role:"reload"},{role:"forceReload"},{role:"toggleDevTools"}])];
+    const help=[it("help.tut","Tutorial\u2026",()=>tutOpen("practice"),{over:true,off:!SERVED}),it("help.dont","What Not to Do\u2026",()=>tutOpen("dont"),{over:true,off:!SERVED}),it("help.day","Service Day Checklist\u2026",()=>tutOpen("service"),{over:true,off:!SERVED}),"-",it("help.obs","How to Set Up OBS",()=>{ pfOpen("obs"); pfFind("How to add it to OBS"); },{over:true}),it("help.pp","How to Connect ProPresenter",()=>pfOpen("pp"),{over:true}),sub("help.fix","Troubleshooting",[{role:"reload"},{role:"forceReload"},{role:"toggleDevTools"}])];
     return {run,tree:{app,menus:[["file","File",file],["edit","Edit",edit],["pres","Presentation",pres],["scr","Screens",scr],["view","View",view],["window","Window",win],["help","Help",help]].map(([name,label,items])=>({name,label,items:items.filter(Boolean)}))}}; }
   function mnDo(name){ if(typeof name!=="string"||!MN_NAME.test(name)) return false; const f=mnTree().run; if(!Object.prototype.hasOwnProperty.call(f,name)) return false; if(_ctx) closeCtx(); histBreak(); f[name](); mnSoon(); return true; }
   var mnSent="", mnT=0;
