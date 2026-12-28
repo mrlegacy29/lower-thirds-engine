@@ -3232,30 +3232,49 @@ function safeName(s){ return String(s||"graphic").normalize("NFC").replace(/[^\p
    for the city (style.place). A layer with neither is drawn, and reads a slide, as it always did. */
 const nameWide=(d)=>!!d&&d.type==="name"&&!!(d.nm||(d.style&&d.style.place));
 const accFlat=(b)=>b.accentSide==="top"||b.accentSide==="bottom";      // the accent lies along the top or the foot: it takes no room from the words
-const NAME_TAIL=/^(?:jr|sr|ii|iii|iv|m\.?d|ph\.?d|d\.?d|d\.?min|esq|rn)\.?$/i, NAME_CITY=/^\p{L}[\p{L} .'\u2019-]{1,40},\s*[A-Z]{2}$/u,
-  NAME_ROLE=/(?:^|[^\p{L}])(?:pastors?|evangelists?|ministers?|deacon(?:ess)?|elders?|bishop|reverend|rev|speaker|leaders?|director|coordinator|missionar(?:y|ies)|guest|chaplain|overseer|apostle|prophet(?:ess)?|founder|president|teacher|singer|musician|host|secretary|treasurer|trustee|superintendent|counselor|author|testimony)(?!\p{L})/iu,
-  NAME_PRE=/^(?:pastors?|rev(?:erend)?\.?|dr\.?|bishop|evangelist|minister|elder|deacon(?:ess)?|apostle|missionary|brother|sister|mr\.?|mrs\.?|ms\.?|chaplain)\s+/i,
-  NAME_NOT=/(?:^|[^\p{L}])(?:jesus|christ|god|lord|king|holy|spirit|savior|lamb|hallelujah|glory|heaven|verse|chorus|bridge|welcome|appreciation|month|day|sunday|monday|tuesday|wednesday|thursday|friday|saturday|service|meeting|conference|retreat|night|breakfast|lunch|dinner|fellowship|prayer|ministry|ministries|school|class|board|team)(?!\p{L})/iu;
-// does this read as somebody's name: a few words, each with a capital, no figures, no sentence
-function nameLike(v){ v=String(v||"").trim(); if(!v||v.length>48||/[\d?!:;"\u201c\u201d]/.test(v)) return false; const pre=NAME_PRE.test(v), w=v.replace(NAME_PRE,"").replace(/,/g," ").split(/\s+/);
-  return w.length>=2&&w.length<=7&&w.every(x=>/^(?:&|and|y|de|la|del|van|von|der|di|da|dos)$/i.test(x)||/^\p{Lu}[\p{L}'\u2019.-]*$/u.test(x))||pre&&w.length===1&&/^\p{Lu}\p{L}+$/u.test(w[0]); }
+const NAME_TAIL=/^(?:jr|sr|ii|iii|iv|m\.?d|ph\.?d|d\.?d|d\.?min|esq|rn)\.?$/i, nmRe=(l,x)=>new RegExp("(?:^|[^\\p{L}])(?:"+l+")(?!\\p{L})"+(x||""),"iu"), nmSet=(l)=>new Set(l.split(" ")),
+  // what somebody is, by itself enough to tell; and with a "|" in the slide also these
+  NAME_JOB="pastora?s?|pastores|evangelists?|evangelista|ministers?|ministr[oa]|deacon(?:ess)?s?|di[a\u00e1]con[oa]|elders?|ancian[oa]|bishops?|obispo|reverend[oa]?|rev|speakers?|leaders?|l[i\u00ed]der(?:es)?|director[a]?s?|coordinators?|coordinador[a]?|missionar(?:y|ies)|misioner[oa]s?|chaplain|overseer|apostle|ap[o\u00f3]stol|prophet(?:ess)?|profeta|founders?|president|superintendent|secretary|treasurer|trustee|preacher|predicador[a]?|teacher|maestr[oa]|singer|cantante|musician|guitarist|bassist|drummer|pianist|organist|vocalist|soloist|counselor|usher",
+  NAME_ROLE=nmRe(NAME_JOB+"|guest|invitad[oa]|host|author|testimony|testimonio|member|assistant|manager|technician|engineer|operator|volunteer|helper|student|intern|candidate|graduate|doctor|nurse|officer|mayor|governor|senator|judge|veteran|father|mother|dad|mom|son|daughter|wife|husband|brother|sister|grandfather|grandmother|coach|principal|owner|ceo|administrator|admin|editor|artist|composer|performer|contractor|sponsor|organizer|planter|chief|greeter|clerk|producer|graphics|camera"),
+  NAME_JOB1=nmRe(NAME_JOB), NAME_PLAYS=/^(?:(?:lead|backing|background|electric|acoustic|bass|rhythm|worship|youth|choir|audio|video|sound|media|children\u2019?'?s?|kids|ministry|vocals?|guitars?|drums?|keys|keyboards?|piano|organ|violin|cello|saxophone|sax|trumpet|percussion|m[u\u00fa]sica|voz|guitarra|bater[i\u00ed]a|bajo|teclado|and|y|&)[\s,\/&]*)+$/iu,
+  NAME_PRE=/^(?:pastor(?:a|s|es)?|rev(?:erend[oa]?)?\.?|dr\.?|bishop|obispo|evangelist|evangelista|minister|ministr[oa]|elder|deacon(?:ess)?|apostle|missionary|misioner[oa]|brother|sister|herman[oa]|mr\.?|mrs\.?|ms\.?|sr\.|sra\.|chaplain)\s+/i,
+  // never in a name; and what church slides are about. Some of these are also family names: those may stand last
+  NAME_STOP=nmSet("the this that these those my your his her our their its is are was were be been am let lets we you he she they us them me it of in on over under for to from with by at all when where how what why who shall could would come comes go goes no not more than every each soon here there now new up down out into through oh yes amen if as or but about around before after again always never until unless el los las un una es son mi tu su nuestro para con por en"),
+  NAME_NOT=nmSet("jesus christ god lord king holy spirit savior lamb hallelujah glory heaven heavenly verse chorus bridge welcome appreciation month day sunday monday tuesday wednesday thursday friday saturday service services meeting conference retreat night breakfast lunch dinner fellowship prayer ministry ministries school class classes board team group groups update updates search care project drive bible study studies baptism baptisms communion eve christmas easter thanksgiving memorial veterans independence labor year years worship song songs music choir kids children youth young adult adults women men ladies family families father mother church kingdom gospel living life amazing mighty great good way maker miracle miracles worker part offering tithe tithes giving outreach food announcement announcements event events campaign camp picnic potluck revival crusade concert festival party shower wedding funeral graduation registration information volunteer volunteers needed wanted today tonight tomorrow week weekend morning evening afternoon noon january february july september october november december water winter foundation seminar workshop marriage coming sermon series message lesson topic title guest speaker holiday bring join sign save free special schedule reminder love light chapel temple center tabernacle assembly world dios se\u00f1or santo cristo jes\u00fas bienvenidos domingo oraci\u00f3n"),
+  NAME_LAST=nmSet("king day lord young good church lamb love bible bridge camp song way maker worker father group light year week winter christmas speaker noon marriage party drive board class great");
+const nmCaps=(x)=>/^(?:&|and|y|e|de|la|le|du|des|del|van|von|der|den|ter|ten|di|da|das|dos|do|al|bin|ibn)$/i.test(x)||/^\p{Lu}[\p{L}'\u2019.-]*$/u.test(x);
+// does this read as somebody's name: a few words, each with a capital (any: typed without), no figures, no sentence
+function nameLike(v,any){ v=String(v||"").normalize("NFC").trim().replace(/\s["\u201c('\u2018][\p{L}. -]{1,20}["\u201d)'\u2019](?=\s)/gu,""); if(!v||v.length>48||/[\d?!:;"\u201c\u201d]/.test(v)) return false; const pre=NAME_PRE.test(v), w=v.replace(NAME_PRE,"").replace(/,/g," ").split(/\s+/);
+  if(w.some((x,i)=>NAME_STOP.has(x.toLowerCase())||(!i&&w.length>1&&/^[aio]$/i.test(x)))) return false;
+  return w.length>=2&&w.length<=7&&w.every(x=>nmCaps(x)||(any&&w.length<=4&&/^\p{L}[\p{L}'\u2019.-]*$/u.test(x)))||pre&&w.length===1&&/^\p{Lu}\p{L}+$/u.test(w[0]); }
+// how much of it is what church slides are about: 0 none, 1 some, 2 all of it
+function nameOff(v){ const w=String(v||"").normalize("NFC").replace(NAME_PRE,"").toLowerCase().split(/[^\p{L}'\u2019]+/u).map(x=>x.replace(/['\u2019]s?$/,"")).filter(Boolean), b=w.map((x,i)=>NAME_NOT.has(x)&&!(i&&i===w.length-1&&NAME_LAST.has(x)&&!NAME_NOT.has(w[i-1]))); return !b.some(Boolean)?0:b.every(Boolean)?2:1; }
+const nmPerson=(v)=>{ const r=String(v||"").replace(NAME_PRE,""); return NAME_PRE.test(v)&&nameLike(v)&&r.trim().split(/\s+/).length>1&&!NAME_ROLE.test(r)&&!/(?:church|chapel|temple|center|fellowship|outreach|ministries|assembly|tabernacle|house|door|iglesia|templo)/i.test(r); };      // (a title that is somebody: what is above it is a sermon)
+const NAME_CITY=/^\p{L}[\p{L} .'\u2019-]{1,40},\s*(?:[A-Z]{2}|Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New (?:Hampshire|Jersey|Mexico|York)|(?:North|South) (?:Carolina|Dakota)|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming)$/u;
+// on a line of its own under a name: "London, England" too
+const nmPlace=(v)=>NAME_CITY.test(v)||(/^\p{Lu}[\p{L} .'\u2019-]{1,40},\s*\p{Lu}[\p{L} .'\u2019-]{1,40}$/u.test(v)&&!NAME_ROLE.test(v)&&!NAME_PLAYS.test(v)&&!NAME_TAIL.test(v.split(/,\s*/)[1]));
 /* A slide's lines as {name, title, place}: "Name | Title" (or a dash with a space on both sides, or a comma), the city on the next line; or the name,
-   the title and the city on a line each. A role by itself over a name ("Guest Speaker") goes beside the name. */
-function nameLines(t){ const l=String(t||"").split("\n").map(x=>x.trim()).filter(Boolean), J=(a)=>a.filter(Boolean).join("  \u00b7  "); if(!l.length) return {name:"",title:"",place:""};
+   the title and the city on a line each. A role by itself over a name ("Guest Speaker"), or before the "|", goes beside the name. "Name |": it has no title. */
+function nameLines(t){ const l=String(t||"").normalize("NFC").split("\n").map(x=>x.trim()).filter(Boolean), J=(a)=>a.filter(Boolean).join("  \u00b7  "); if(!l.length) return {name:"",title:"",place:""};
   { const i=l.findIndex(x=>x.indexOf("|")>0); if(i>0) l.unshift(l.splice(i,1)[0]); }      // (boxes of a slide can come in any order)
-  if(l.length>1&&l[0].indexOf("|")<0&&NAME_ROLE.test(l[0])&&!NAME_PRE.test(l[0])&&nameLike(l[1])&&!NAME_ROLE.test(l[1].replace(NAME_PRE,""))) l.splice(0,2,l[1],l[0]);
-  let a=l[0].split("|").map(x=>x.trim()).filter(Boolean); const rest=l.slice(1);
+  const job=(x)=>NAME_ROLE.test(x)&&!(NAME_PRE.test(x)&&nameLike(x)), who=(x)=>nameLike(x)&&!NAME_ROLE.test(x.replace(NAME_PRE,""));
+  if(l.length>1&&l[0].indexOf("|")<0&&job(l[0])&&who(l[1])) l.splice(0,2,l[1],l[0]);
+  let a=l[0].split("|").map(x=>x.trim()).filter(Boolean); const rest=l.slice(1), bar=l[0].indexOf("|")>0; if(bar&&a.length<2) return {name:a[0]||"",title:"",place:J(rest)};
+  if(bar&&a.length===2&&job(a[0])&&who(a[1])) a.reverse();
   if(a.length<2){ const m=/^(.{2,}?)\s+[-\u2013\u2014]\s+(.{2,})$/.exec(l[0]); if(m) a=[m[1],m[2]]; }
   if(a.length<2&&!NAME_CITY.test(l[0])){ const p=l[0].split(/\s*,\s*/); let i=1; while(i<p.length&&NAME_TAIL.test(p[i])) i++; if(i<p.length&&p[i]) a=[p.slice(0,i).join(", "),p.slice(i).join(", ")]; }
-  if(a.length<2) a=a.concat(rest.splice(0,1));
-  return a[1]&&NAME_CITY.test(a[1])?{name:a[0],title:"",place:J(a.slice(1).concat(rest))}:{name:a[0]||"",title:a[1]||"",place:J(a.slice(2).concat(rest))}; }
+  const own=a.length<2; if(own) a=a.concat(rest.splice(0,1));
+  return a[1]&&(own?nmPlace(a[1]):NAME_CITY.test(a[1]))?{name:a[0],title:"",place:J(a.slice(1).concat(rest))}:{name:a[0]||"",title:a[1]||"",place:J(a.slice(2).concat(rest))}; }
 // ... for this layer: with no line for the city, it goes after the title
 function nameOf(d,t){ const q=nameLines(t); if(!(d.style&&d.style.place)&&q.place){ q.title=[q.title,q.place].filter(Boolean).join("  \u00b7  "); q.place=""; } return q; }
-// is this a slide with somebody's name on it? ("*n": every name goes in one template)
-function nameSlide(t){ t=String(t||"").trim(); if(!t||t.length>200) return false; const l=t.split("\n").map(x=>x.trim()).filter(Boolean); if(l.length>4||l.some(x=>x.length>80)) return false;
-  const q=nameLines(t), role=q.title.length<=60&&NAME_ROLE.test(q.title); if(!nameLike(q.name)) return false; if(l[0].indexOf("|")>0) return !!q.title&&(role||!NAME_NOT.test(q.name)); if(NAME_NOT.test(q.name)) return false;
-  return role||(!q.title&&NAME_PRE.test(q.name)&&q.name.replace(NAME_PRE,"").trim().split(/\s+/).length>1); }
-const nameGroup=(v)=>/^(?:names?|speakers?|name slides?)$/i.test(String(v||"").trim());
+/* Is this a slide with somebody's name on it? ("*n": every name goes in one template.) With a "|" it was written as one, so what the title says may be anything
+   that is not what church slides are about; without, the title has to say what somebody is. Songs, sermons and announcements stay as they are. */
+function nameSlide(t){ t=String(t||"").normalize("NFC").trim(); if(!t||t.length>200) return false; const l=t.split("\n").map(x=>x.trim()).filter(Boolean); if(l.length>4||l.some(x=>x.length>80)) return false;
+  const q=nameLines(t), bar=l.some(x=>x.indexOf("|")>0), T=q.title, first=(T.match(/^\p{L}+/u)||[""])[0].toLowerCase(), plays=NAME_PLAYS.test(T), off=nameOff(q.name), city=NAME_CITY.test(q.place); if(T.length>60||nmPerson(T)||NAME_STOP.has(first)||/^(?:and|y)$/.test(first)) return false;
+  if(bar){ const role=plays||NAME_ROLE.test(T); if(!nameLike(q.name,role)) return false; return off<(role||city?2:1)&&(!T||role||!(/\d/.test(T)||nameOff(T))); }
+  if(!nameLike(q.name)||off) return false; if(T) return plays||(NAME_JOB1.test(T)&&!/leaders?\s+of/i.test(T));
+  return city||(NAME_PRE.test(q.name)&&q.name.replace(NAME_PRE,"").trim().split(/\s+/).length>1); }
+const nameGroup=(v)=>/^(?:names?|speakers?|name slides?)$/i.test(String(v||"").trim()), songPart=(v)=>/^(?:verse|chorus|bridge|tag|pre-?\s?chorus|intro|outro|ending|interlude|refrain|vamp|hook|turnaround|verso|estrofa|coro|puente)\b/i.test(String(v||"").trim());
 const OPT_TEXT={stroke:0,strokeColor:"",shadow:false,shadowColor:"",shadowAlpha:0,shadowBlur:0,shadowX:0,shadowY:0,
   glow:false,glowColor:"",glowAlpha:0,glowSize:0,opacity:0,word:0,space:0,case:"",dx:0,dy:0,align:"",ul:"",ulColor:"",strike:false,hl:"",hlFull:false,list:"",para:0,tab:0};
 const OPT_SCR={refPos:"",quotes:false,trWrap:"",trPos:"",trSize:0,trOpacity:0,trColor:"",
@@ -3329,7 +3348,7 @@ function sanitizeElement(raw){
   fitClean(e); shapeClean(e); mxClean(raw,e); if(e.hug){ if(!/^[lcr]$/.test(e.hug.ax||"")) delete e.hug.ax; if(!/^[tmb]$/.test(e.hug.ay||"")) delete e.hug.ay; if(!e.hug.w&&!e.hug.h) delete e.hug; } if(e.box){ if(e.box.side!==undefined&&!/^(t|l|r|free)$/.test(e.box.side)&&!shpOf(e.box)) delete e.box.side; if(e.box.pbox){ const q=pboxOf(e.box); if(q) e.box.pbox=q; else delete e.box.pbox; } if(e.box.tbox){ const q=TBOX_SKIP.indexOf(e.type)<0&&tboxRound(e.box.tbox); if(q) e.box.tbox=q; else delete e.box.tbox; } }
   // a layer's own way in and out: a transition, and its words a piece at a time
   { const a=raw.anim; if(a&&typeof a==="object"){ ["tin","tout"].forEach(k=>{ if(a[k]&&TX_BY.has(a[k].type)) e.anim[k]=normTx(a[k]); }); if(BY_KINDS.some(x=>x[0]&&x[0]===a.by)){ e.anim.by=a.by; if(+a.gap>0) e.anim.gap=Math.min(2000,Math.round(+a.gap)); } if(/^(up|glide)$/.test(a.lines||"")) e.anim.lines=a.lines; } }
-  if(raw.type==="name"&&raw.nm&&typeof raw.nm==="object"){ const m={}; ["row","bar","badge"].forEach(k=>{ if(raw.nm[k]===true) m[k]=true; }); if(/^(#[0-9a-f]{6}|@[a-z]+)$/i.test(raw.nm.barColor||"")) m.barColor=raw.nm.barColor; if(Object.keys(m).length) e.nm=m; }
+  if(raw.type==="name"&&raw.nm&&typeof raw.nm==="object"){ const m={}; ["row","bar","badge"].forEach(k=>{ if(raw.nm[k]===true) m[k]=true; }); if(/^(#[0-9a-f]{6}([0-9a-f]{2})?|@[a-z]+)$/i.test(raw.nm.barColor||"")) m.barColor=raw.nm.barColor; if(Object.keys(m).length) e.nm=m; }
   // ... in several ways at once, and several motions
   { const a=raw.anim; if(a&&typeof a==="object") ["in","out"].forEach(k=>{ if(Array.isArray(a[k+"More"])) animPut(e.anim,k,animKinds(Object.assign({},e.anim,{[k+"More"]:a[k+"More"]}),k)); });
     if(raw.loop&&Array.isArray(raw.loop.more)&&e.loop){ const M=raw.loop.more.slice(0,12).map(x=>x&&typeof x==="object"?loopDefaults(coerce(x,loopDefaults())||{}):null); loopPut(e,loopsOf(Object.assign({},e.loop,{more:M}))); } }
@@ -7620,9 +7639,10 @@ function makeElRenderer(){
      "glide": from the side. On the way out they go first. ms: how long they take, 0 when they come with the plate. */
   let lns=null; function linesStop(){ const l=lns; lns=null; if(l) content.classList.remove("lt-free"); if(l) l.forEach(a=>{ try{ a.cancel(); }catch(e){} }); }
   const linesOn=(d)=>!!(d&&d.type==="name"&&d.anim&&/^(up|glide)$/.test(d.anim.lines||"")&&!marqOn&&typeof root.animate==="function"&&content.textContent.trim());
-  function linesGo(d,side,wait){ linesStop(); if(!linesOn(d)) return 0; const inn=side==="in", up=d.anim.lines==="up", dur=inn?640:340, gap=inn?130:60, l=[...content.children].filter(n=>n.classList.contains("node")&&n.style.display!=="none"&&n.textContent.trim()); if(!inn) l.reverse();
+  function linesGo(d,side,wait){ if(!linesOn(d)){ linesStop(); return 0; } const inn=side==="in", up=d.anim.lines==="up", l=[...content.children].filter(n=>n.classList.contains("node")&&n.style.display!=="none"&&n.textContent.trim()); if(!inn) l.reverse();
+    const at=!inn&&lns?l.map(n=>{ const c=getComputedStyle(n); return up?{transform:c.transform||"none",clipPath:c.clipPath||"none"}:{transform:c.transform||"none",opacity:c.opacity}; }):null, dur=inn?640:at?200:340, gap=inn?130:at?0:60; linesStop();      // (sent away while they come in: from where they are)
     const me=lns=[]; content.classList.toggle("lt-free",!up); l.forEach((n,i)=>{ const t=n.style.transform&&n.style.transform!=="none"?n.style.transform+" ":"", on=up?{transform:t+"translateY(0%)",clipPath:"inset(-20% -20% -20% -20%)"}:{transform:t+"translateX(0px)",opacity:1}, off=up?{transform:t+"translateY(125%)",clipPath:"inset(-20% -20% 105% -20%)"}:{transform:t+"translateX(-46px)",opacity:0};
-      try{ const a=n.animate(inn?[off,on]:[on,off],{duration:dur,delay:wait+i*gap,easing:inn?"cubic-bezier(.16,1,.3,1)":"cubic-bezier(.5,0,.9,.4)",fill:"both"}); me.push(a); if(inn&&i===l.length-1) a.onfinish=()=>{ if(lns===me) linesStop(); }; }catch(e){} });
+      try{ const a=n.animate(inn?[off,on]:[at?at[i]:on,off],{duration:dur,delay:wait+i*gap,easing:inn?"cubic-bezier(.16,1,.3,1)":"cubic-bezier(.5,0,.9,.4)",fill:"both"}); me.push(a); if(inn&&i===l.length-1) a.onfinish=()=>{ if(lns===me) linesStop(); }; }catch(e){} });
     return wait+Math.max(0,l.length-1)*gap+dur; }
   function soloGo(side,tx,after){ const g=Object.assign(rootGeo(),{solo:true,W:root.offsetWidth||1,H:root.offsetHeight||1});
     if(txEdged(tx.type)){ const e=outOf&&outOf(def,g,txDir(tx)); outWas=e&&(e.on||!outWas||side==="in")?e:outWas; const o=Object.assign({},outWas); delete o.on; Object.assign(g,o); }
@@ -7632,8 +7652,8 @@ function makeElRenderer(){
     const fx=root.parentNode?txOver(root.parentNode,tx,g.W,g.H,parseInt(root.style.zIndex,10)||0,"left:"+g.x+"px;top:"+g.y+"px",{solo:true,side}):null, stop=t.stop; t.stop=()=>{ if(fx) fx(); stop(); };
     rootTx=t; t.a.onfinish=()=>{ if(rootTx!==t) return; if(after) after(); rootStop(); }; return true; }
   function soloIn(tx,delay){ rootWait(!!mediaEl,delay,tx,()=>{ if(tx.type==="cut"||!soloGo("in",tx)) linesGo(def,"in",0); }); }
-  function soloOut(tx,w){ const s=root.style, cut=tx.type==="cut", ms=cut?1:Math.max(1,+tx.dur||0), my=token; rootStop(); outReal=(w||0)+ms; s.transition="none";
-    const go=()=>{ if(cut){ s.opacity="0"; return; } if(!soloGo("out",tx,()=>{ s.opacity="0"; })){ s.transition="opacity "+ms+"ms linear"; s.opacity="0"; } };
+  function soloOut(tx,w){ const s=root.style, cut=tx.type==="cut", ms=cut?1:Math.max(1,+tx.dur||0), my=token; rootStop(); outReal=(w||0)+ms; s.transition="none"; outRun=my;
+    const go=()=>{ if(cut){ s.opacity="0"; outRun=0; return; } if(!soloGo("out",tx,()=>{ s.opacity="0"; outRun=0; })){ s.transition="opacity "+ms+"ms linear"; s.opacity="0"; } };
     if(w) setTimeout(()=>{ if(my===token&&!visible) go(); },w); else go(); }      // (its words first, then the plate)
   /* THE WORDS A PIECE AT A TIME: a line, a word or a letter after the other (or everything that
      isn't underlined, then what is). The words are cut into spans that move on their own, and are
@@ -7666,7 +7686,7 @@ function makeElRenderer(){
     const old=hole.querySelector("svg"); if(old) old.remove(); let css; if(typeof CSS!=="undefined"&&CSS.supports&&CSS.supports("mask-mode","alpha")){ hole.append(mk("svg",{},m)); css="url(#"+hole._id+")"; }
     else { const s=mk("svg",{width:W,height:H},m,mk("rect",{x:0,y:0,width:W,height:H,fill:"#000",mask:"url(#"+hole._id+")"})); css='url("data:image/svg+xml,'+encodeURIComponent(new XMLSerializer().serializeToString(s))+'")'; }      // an older browser source: as a picture, with the computer's own fonts
     content.classList.add("lt-hid"); if(kind==="box"){ hole._mask=css; maskBox(); } else hole.style.maskImage=hole.style.webkitMaskImage=css; }
-  let pcs=null, outReal=0, lnNew=[], lnMore=false, inkT="";
+  let pcs=null, outRun=0, outReal=0, lnNew=[], lnMore=false, inkT="";
   function pcsStop(){ const p=pcs; pcs=null; if(p){ clearTimeout(p.t); p.un(); } }
   function pcsHold(r,sig){ pcsStop(); const me=pcs={un:r.un,sig,t:setTimeout(()=>{ if(pcs===me) pcsStop(); },r.ms+30)}; }
   const pcsSig=(d,data)=>JSON.stringify([d.content,d.style,d.fit,d.layout,d.scr,d._ln,d._uk,data]);
@@ -7750,13 +7770,14 @@ function makeElRenderer(){
     try{ if(on){ if(mediaEl._rest||filmWaits(def)) return; const p=mediaEl.play(); if(p&&p.catch)p.catch(()=>{}); } else { mediaEl._rest=0; mediaEl.pause(); } }catch(e){}
   }
   function hide(){
+    if(!visible&&outRun&&outRun===token) return;      // (told twice, by a clear and by the empty slide after it: it is on its way out, and goes on)
     const waits0=waits; cancelLoop(); txStop(); rootStop(); pcsStop(); outReal=0; behindOut();
     playMedia(false); stopSync();
     clearTimeout(picF); picF=0; picOn=null; if(pic&&!picT) picT=setTimeout(picEnd,visible?Math.max(300,def&&def.anim&&def.anim.tout?+def.anim.tout.dur||0:0,def&&def.anim?animMs(def.anim,"out"):0)+120:0);      // (its video stops once the graphic has gone)
     if(!visible){ root.style.opacity="0"; return; }
     const D=upAnim?Object.assign({},def,{anim:upAnim}):def, a=D.anim; const my=++token, P=pcsOf(D,"out");
     if(P){ const r=pcsGo(content,P,"out"), f=hasPanel(def)?Math.min(300,P.dur):1; pcsHold({un:r.un,ms:r.ms+f},""); outReal=r.ms+f; root.style.transition="opacity "+f+"ms linear "+r.ms+"ms"; root.style.opacity="0"; visible=false; return; }
-    const wl=waits0?0:Math.round(linesGo(D,"out",0)*(hasPanel(def)?.75:1));
+    const mid=!!lns, wl0=waits0?0:linesGo(D,"out",0), wl=mid?0:Math.round(wl0*(hasPanel(def)?.75:1));      // (still coming in: the plate goes at once)
     { const o=ownTx(D,"out"); if(o&&!waits0){ soloOut(o,wl); visible=false; return; } }
     if(wl) outReal=wl+(+a.durOut||0);
     root.style.transition=wl?["opacity","transform","clip-path","filter"].map(k=>k+" "+a.durOut+"ms "+a.easing+" "+wl+"ms").join(","):`opacity ${a.durOut}ms ${a.easing},transform ${a.durOut}ms ${a.easing},clip-path ${a.durOut}ms ${a.easing},filter ${a.durOut}ms ${a.easing}`;
@@ -7978,8 +7999,9 @@ function createStage(scaler,opts){
   const overUp=(e)=>wholePic(e)&&e.visible!==false&&clearWay(e)==="f1"&&!frameUp(e);
   function tpHit(pm){ if(showSrc!=="pp"||showOver||clearKind!=="none"||!(live||liveBlank||ppSl)) return false; return (pm||[]).some(b=>b==="*v"?!!(live&&live.ref):b==="*p"?!!ppSl&&!ppSl.text:b==="*n"?tpName(pm):ppMatches(b,slideMeta)); }
   // somebody's name is on it (or its group or label says so), and no other template was told to take this group or label
-  function tpName(pm){ const t=live&&!live.ref?live.rawText:""; if(!String(t||"").trim()||!(nameSlide(t)||nameGroup(slideMeta&&slideMeta.group)||nameGroup(slideMeta&&slideMeta.label))) return false;
-    return !showEls.some(e=>e._tp==="p"&&e._pm!==pm&&(e._pm||[]).some(b=>b[0]!=="*"&&ppMatches(b,slideMeta))); }
+  let tpNm=false;
+  function tpName(pm){ const t=live&&!live.ref?live.rawText:""; if(!String(t||"").trim()||live===metaOf) return tpNm; const g=slideMeta||{}; if(!(nameGroup(g.group)||nameGroup(g.label)||(nameSlide(t)&&!songPart(g.group)&&!songPart(g.label)))) return tpNm=false;
+    return tpNm=!showEls.some(e=>e._tp==="p"&&e._pm!==pm&&(e._pm||[]).some(b=>b[0]!=="*"&&ppMatches(b,slideMeta))); }
   function tpLook(){ const C=((cfg&&cfg.elements)||[]).filter(Boolean), up=tryTp?C.filter(e=>e.visible!==false):showEls.filter(e=>e._tp&&(e._tp==="s"||tpHit(e._pm))); tpNow={p:up.some(e=>e._tp==="p"),f:up.some(frameUp),o:up.some(overUp)}; }
   // from the back to the front: a template that lies under the frame goes in just before it
   /* Whose plates come out of it (ptx), a frame lies over them, wherever they stand in the list: they pass behind its line, its name and its medallion.
@@ -8296,7 +8318,7 @@ function createStage(scaler,opts){
     if(cameNow.has(o.id)&&o.anim) n.delay=Math.round((+o.anim.delay||0)+(o.anim.tin?(+o.anim.tin.dur||0)*(TX_FIELD[o.anim.tin.type]?.78:.6):(+o.anim.durIn||0)*.6)); return {anim:n,_wa:true}; }
   function withAttach(d){
     const a=attachNow.get(d.id); if(!a) return d; const mv=plateAnim(d,a);
-    if(a.look) return Object.assign({},d,{layout:a.look.layout,box:a.look.box,style:a.look.style},a.look.lines,mv);
+    if(a.look) return Object.assign({},d,{layout:a.look.layout,box:a.look.box,style:a.look.style},d.nm?{nm:a.look.style&&a.look.style.place?Object.assign({},d.nm,{badge:false}):undefined}:null,a.look.lines,mv);      // (no room for the medallion there)
     return Object.assign({},d,mv,{box:Object.assign({},d.box,{mediaSrc:a.src,mediaType:a.type,mediaLocal:""})});
   }
 
@@ -8485,10 +8507,11 @@ function createStage(scaler,opts){
   }
   // Set BEFORE setLive on each poll, so the very first render of a slide already knows
   // its group — otherwise a group-routed element would flash in the wrong slot for one frame.
+  let metaOf=null;      // the words that were there when the group changed: it says nothing about them
   function setSlideMeta(g,l){
     const ng=String(g||""), nl=String(l||"");
     if(ng===slideMeta.group && nl===slideMeta.label) return;
-    slideMeta={group:ng,label:nl};
+    slideMeta={group:ng,label:nl}; metaOf=live;
     ruleState=evalRules(cfg&&cfg.rules, ruleCtx(live));
     renderAll();
   }
@@ -10344,9 +10367,9 @@ function normTpl(t){ t=(t&&typeof t==="object")?t:{}; const to={}; Object.keys(t
 const tplWay=(t,s)=>(t&&t.to&&t.to[s.id])||(s.id==="main"||(s.show&&s.show.lower&&!s.look)?"tpl":"slide");
 // its layers, as they are put on a stage. tag: "s" brought up by a slide of Shows, "p" by ProPresenter's
 const tplElC=new WeakMap();
-function tplEls(id,cfg,tag){ let m=tplElC.get(cfg); if(!m) tplElC.set(cfg,m={}); if(m[tag]) return m[tag];
+function tplEls(id,cfg,tag,no){ const K=tag+(no?"-":""); let m=tplElC.get(cfg); if(!m) tplElC.set(cfg,m={}); if(m[K]) return m[K];
   const T=tplOf(cfg)||{}, pre="sh:tp:"+id+":", els=(Array.isArray(cfg.elements)?cfg.elements:[]).filter(d=>d&&d.type&&d.visible!==false), mine=new Set(els.map(d=>d.id)), to=(v)=>v&&mine.has(v)?pre+v:v;
-  return m[tag]=els.map(d=>{ const e=lookBake(d,cfg.theme); e.id=pre+d.id; e._tp=tag; e.ppMatch=""; if(tag==="p") e._pm=T.pp||[]; if(T.under) e._un=1;
+  return m[K]=els.map(d=>{ const e=lookBake(d,cfg.theme); e.id=pre+d.id; e._tp=tag; e.ppMatch=""; if(tag==="p") e._pm=(T.pp||[]).filter(b=>!no||b!=="*n"); if(T.under) e._un=1;
     if(e.visWith) e.visWith=to(e.visWith); if(e.dock&&e.dock.to) e.dock=Object.assign({},e.dock,{to:to(e.dock.to)}); if(Array.isArray(e.attach)) e.attach=e.attach.map(a=>a&&a.to?Object.assign({},a,{to:to(a.to)}):a); return e; }); }
 // the words of a slide, as a layer takes them, and its picture: its own background, the largest picture in its design, or (no words) the design as a whole
 function tplWords(sl){ const t=String((sl&&sl.text)||"").trim(); if(!t) return null; const d=parseScripture(t)||{ref:"",body:t,translation:"",rawText:t}; return sl.mk&&sl.mk.length?Object.assign({},d,{mk:sl.mk}):d; }
@@ -10362,7 +10385,7 @@ function tplFor(state,screen,src){ if(!state||!screen||screen.dark||screen.role=
     if(o.hit){ const P=tplPic(state,state.tx), L=sl.inp>0?null:tplWords(sl), live=(d)=>!!(d.source&&d.source.kind==="live")&&!(picFixed(d)&&d.source.pic==="only"), W=(d)=>live(d)&&picWay(d)!=="only", pc=o.els.some(picWay);      // (a plate that always has the same pictures waits for nothing)
       // words in a template for pictures only, or the other way round: there is no place for it, so it goes out as it looks
       if((L||P)&&o.els.some(live)&&!(L&&o.els.some(W))&&!(P&&pc)){ o.hit=false; o.els=[]; o.bg=false; } else o.tp={L,pic:pc?P:null}; } return o.hit||o.none?o:null; }
-  Object.keys(state.lks||{}).forEach(id=>{ const x=lookSrc(id), t=x&&tplOf(x.cfg); if(!t||!(t.pp||[]).length||tplWay(t,screen)!=="tpl") return; o.ids.push(id); o.els.push(...tplEls(id,x.cfg,"p")); });
+  let nm1=""; Object.keys(state.lks||{}).forEach(id=>{ const x=lookSrc(id), t=x&&tplOf(x.cfg); if(!t||!(t.pp||[]).length) return; const n=t.pp.indexOf("*n")>=0, no=n&&!!nm1; if(n&&!nm1) nm1=id; if(tplWay(t,screen)!=="tpl") return; o.ids.push(id); o.els.push(...tplEls(id,x.cfg,"p",no)); });      // (two computers can each have chosen one for the names: the first has them)
   return o.ids.length?o:null; }
 /* PROPS and MESSAGES: what sits above the slides and stays until it is taken down. A prop is a
    picture (a logo, a bug in the corner), words, or layers copied from a look. */
@@ -22281,7 +22304,7 @@ if(!isOutput){
   const tplNameId=()=>{ const it=tplAll().find(x=>(tplOf(x.config).pp||[]).indexOf("*n")>=0); return it?it.id:""; };
   const nameSeen=new WeakMap();
   function tplIsName(p,s){ if(!p||!s||"tp" in s||"tp" in p||p.kind==="scripture"||(s.layers&&s.layers.length)) return false; const t=String(s.text||""); if(!t.trim()||t.length>200||(p.kind==="song"&&t.indexOf("|")<0)) return false;      // (a new presentation is a song until it is told otherwise)
-    const w=nameSeen.get(s); let y=w&&w.t===t?w.y:null; if(y==null){ y=nameSlide(t); nameSeen.set(s,{t,y}); } return y||nameGroup(s.label)||nameGroup(p.name)||nameGroup((p.groups.find(g=>g.slides.indexOf(s)>=0)||{}).name); }
+    const w=nameSeen.get(s); let y=w&&w.t===t?w.y:null; if(y==null){ y=nameSlide(t); nameSeen.set(s,{t,y}); } const g=(p.groups.find(g=>g.slides.indexOf(s)>=0)||{}).name; return nameGroup(s.label)||nameGroup(p.name)||nameGroup(g)||(y&&(t.indexOf("|")>=0||(!songPart(g)&&!songPart(s.label)))); }
   // the ones this slide goes up in
   const tplOfSlide=(p,s)=>!p||p.dest==="ann"||shStgOnly(p,s)?[]:tplHere(tplSays(p,s));
   const tplOfMed=(m)=>!m||m.fg?[]:tplHere(m.tp&&m.tp.length?m.tp:(shDoc.med.find(x=>x.id===medKey(m))||{}).tp);
@@ -26956,7 +26979,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function nmAsk(id){ const it=tplFind(id); if(!it) return; const f=(l,ph)=>el("input",{type:"text",placeholder:ph,"aria-label":l,maxlength:"120"}), N=f("Name","First and last name"), T=f("Title","Pastor, Guest Speaker\u2026"), C=f("City","City, State"), row=(l,i)=>el("label",{class:"nmr"},[el("span",{text:l}),i]);
     const add=(more)=>{ const q={name:N.value.trim(),title:T.value.trim(),place:C.value.trim()}; if(!q.name){ N.focus(); return; } nmSlide(id,q); if(!more){ d.close(); setView("shows"); return; } takeNote("\u201c"+shCut(q.name,32)+"\u201d is in Names"); N.value=T.value=""; N.focus(); };
     const d=shDialog("A name in \u201c"+shCut(it.name||"this template",36)+"\u201d",el("div",{class:"nmf"},[el("p",{class:"hint",text:"It becomes a slide in Shows, in \u201cNames\u201d. Click it there to put it up, and type over it there to change it."}),row("Name",N),row("Title",T),row("City",C)]),[["Cancel",()=>d.close()],["Add another",()=>add(true)],["Add",()=>add(false),"primary"]]); [N,T,C].forEach(i=>i.addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); add(false); } })); setTimeout(()=>N.focus(),30); }
-  function nmSlide(id,q){ const s=normSlide({text:[q.name+(q.title?" | "+q.title:""),q.place].filter(Boolean).join("\n")}); let p=shDoc.pres.find(x=>/^names$/i.test(x.name)&&x.kind!=="song"&&x.dest!=="ann"); if(tplNameId()!==id||(p&&"tp" in p)) s.tp=[id];
+  function nmSlide(id,q){ let t=[q.name+(q.title?" | "+q.title:""),q.place].filter(Boolean).join("\n"); if(q.place&&!q.title&&nameLines(t).title) t=q.name+" |\n"+q.place; const s=normSlide({text:t}); let p=shDoc.pres.find(x=>/^names$/i.test(x.name)&&x.kind!=="song"&&x.dest!=="ann"); if(tplNameId()!==id||(p&&"tp" in p)) s.tp=[id];
     shEdit(()=>{ if(p){ if(!p.groups.length) shPutGroup(p,normGroup({name:"",slides:[]})); p.groups[p.groups.length-1].slides.push(s); p.updated=Date.now(); } else { p=shNewPres("custom","Names",[{name:"",slides:[s]}]); shDoc.pres.push(p); } }); const at=shFind(p,s.id)||shFind(p,p.groups[p.groups.length-1].slides.slice(-1)[0].id); shStale(p); shOpen(p.id); if(at) shShow(p,at.s.id); lkShelf(); return at&&at.s; }
   // a template, by a right-click: in the strip and in Shows
   const tplNameItems=(it)=>(it.config.elements||[]).some(d=>d&&d.type==="name")?[{label:"Type a name for it\u2026",title:"A slide in Shows with this name, title and city",run:()=>nmAsk(it.id)},{label:"Use it for every name",title:"Slides with somebody\u2019s name and title go up in it by themselves, from ProPresenter and from Shows",check:tplNameId()===it.id,run:()=>tplNameSet(it.id,tplNameId()!==it.id)}]:[];
