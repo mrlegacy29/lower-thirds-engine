@@ -14068,7 +14068,8 @@ if(!isOutput){
   let _slideOnAir=false;
   // is anything to be seen on Program: a layer of the design that is up, or something from Shows
   const pgLayUp=()=>((program&&program.elements)||[]).some(e=>{ if(!e||e.visible===false) return false; const r=pgStage.getRenderer(e.id); return !!r&&r.isVisible(); }), pgAnyUp=()=>pgLayUp()||_slideOnAir||showsBgOnAir(true)||showsTopOnAir();
-  function paintPgNil(){ const m=$("pgMon"); if(m) try{ const no=!pgAnyUp(), was=m.classList.contains("nil"); airSign(!no); if(no!==was){ m.classList.toggle("nil",no); if(cfgBare(program)) updateTakeState(); else if(!remote) takeWord(!no); } }catch(e){} }
+  let _tpAir="";
+  function paintPgNil(){ const m=$("pgMon"); if(m) try{ const no=!pgAnyUp(), was=m.classList.contains("nil"); airSign(!no); if(no!==was){ m.classList.toggle("nil",no); if(cfgBare(program)) updateTakeState(); else if(!remote) takeWord(!no); } const up=pgStage.showIds().filter(i=>i.indexOf("sh:tp:")===0).map(i=>i.split(":")[2]).join(); if(up!==_tpAir){ _tpAir=up; shLooksMark(); } }catch(e){} }      // (and the mark on the template that is up)
   // the big button when Preview and Program match: ON AIR while something shows, TAKEN while nothing does (after F1, or before the first slide). Only its word: comparing both designs again at every clear would cost time just then
   function takeWord(up){ const b=$("btnTrans"), s=b&&b.classList.contains("synced")&&b.querySelector("span"); if(s) s.textContent=up?"ON AIR":"TAKEN"; if(b) b.classList.toggle("nilup",!!s&&!up); }
   // a design with nothing switched on in it: a Take of it puts nothing up
