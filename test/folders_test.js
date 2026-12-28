@@ -42,7 +42,7 @@ function boot(port, seed, log) {
     url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
     beforeParse(w) {
       for (const k in (seed || {})) w.localStorage.setItem(k, seed[k]);
-      w.LT_PP_HOME = null;
+      w.LT_PP_HOME = null; w.ltToday = '12-20';      // (a pack for Christmas goes to the bottom in summer)
       w.ResizeObserver = class { observe() {} };
       w.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
       w.requestAnimationFrame = (c) => setTimeout(c, 0);
@@ -146,7 +146,7 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     const row = () => [...D.querySelectorAll('.elrow')].find(r => r.querySelector('.ty') && r.querySelector('.ty').textContent === 'media');
     const gsel = () => row().querySelector('select.lsel');
     ok('The list is short until it is opened: it is on every picture layer', gsel().querySelectorAll('option').length < 10, gsel().querySelectorAll('option').length);
-    await until(() => { const s = gsel(); if (!s) return false; s._fill(); return s.querySelectorAll('option').length > 100; }, 6000);
+    await until(() => { const s = gsel(); if (!s) return false; s._fill(); return s.querySelectorAll('option').length > 100 && s.querySelector('option[value^="pk:christmas:"]') && s.querySelector('option[value^="pk:victory:"]'); }, 20000);
     ok('the Graphic list holds the bin and every pack\'s pictures', gsel().querySelectorAll('option').length > 100, gsel() && gsel().querySelectorAll('option').length);
     mouse(W, gsel(), 'mousedown');
     const menu = () => D.querySelector('.hp-menu');
@@ -155,21 +155,24 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     const fold = (name, within) => [...(within || menu()).querySelectorAll('.hp-fold')].find(f => f.querySelector('.hp-fn').textContent === name);
     const count = (f) => +f.querySelector('.hp-n').textContent;
     ok('opening it shows folders, not one long list', !!menu() && top().length >= 3, menu() && top().map(f => f.textContent).join(' | '));
-    ok('...the Media bin, each pack, and Christmas Eve apart from Christmas',
-       ['Media bin', 'Christmas', 'Christmas Eve'].every(n => top().some(f => f.querySelector('.hp-fn').textContent === n)), top().map(f => f.querySelector('.hp-fn').textContent).join(' | '));
+    ok('...your media and each pack',
+       ['Your media', 'Christmas'].every(n => top().some(f => f.querySelector('.hp-fn').textContent === n)), top().map(f => f.querySelector('.hp-fn').textContent).join(' | '));
     const eve = MEDIA.filter(m => m.set === 'Christmas Eve'), first = MEDIA.filter(m => !m.set);
     const tab = (re) => [...menu().querySelectorAll('.hp-tab')].find(b => re.test(b.textContent)), nOf = (n) => count(top().find(f => f.querySelector('.hp-fn').textContent === n)), of = (l, k) => l.filter(m => m.kind === k).length;
     ok('...with a tab for motion graphics and one for stills, each saying how many', [...menu().querySelectorAll('.hp-tab')].map(b => b.textContent.replace(/\d+$/, '')).join() === 'Motion graphics,Stills', [...menu().querySelectorAll('.hp-tab')].map(b => b.textContent).join());
+    const xf = () => top().find(f => f.querySelector('.hp-fn').textContent === 'Christmas'), ef0 = () => [...xf().nextElementSibling.children].find(n => n.classList.contains('hp-fold') && n.querySelector('.hp-fn').textContent === 'Christmas Eve');
+    const idsIn = (f) => { const s = f.nextElementSibling, k = menu().querySelector('.hp-tab.on')._k, l = new Set(); [...s.querySelectorAll('.hp-it')].filter(b => b._tab === k).forEach(b => { l.add(b._v); b.querySelectorAll('.hp-dot').forEach(d => l.add(d._o.value)); }); return [...l].filter(v => /^pk:christmas:/.test(v)).map(v => v.slice(13)); }, idsOf = (l, k) => l.filter(m => m.kind === k).map(m => m.id), same = (a, b) => a.slice().sort().join() === b.slice().sort().join();
     click(W, tab(/^Motion/)); await sleep(20);
-    ok('...on Motion graphics, each folder with how many videos it holds', nOf('Christmas Eve') === of(eve, 'video') && nOf('Christmas') === of(first, 'video') && nOf('Media bin') === 1, top().map(f => f.textContent.slice(0, 20)).join(' | '));
+    ok('...on Motion graphics, every video of the pack, each design on one line with its colors', same(idsIn(xf()), idsOf(MEDIA, 'video')) && same(idsIn(ef0()), idsOf(eve, 'video')) && nOf('Christmas') < of(MEDIA, 'video') && nOf('Your media') === 1, [idsIn(xf()).length, of(MEDIA, 'video'), nOf('Christmas')].join());
     click(W, tab(/^Stills/)); await sleep(20);
-    ok('...and on Stills, how many pictures', nOf('Christmas Eve') === of(eve, 'image') && nOf('Christmas') === of(first, 'image') && nOf('Media bin') === 5, top().map(f => f.textContent.slice(0, 20)).join(' | '));
+    ok('...and on Stills, every picture', same(idsIn(xf()), idsOf(MEDIA, 'image')) && same(idsIn(ef0()), idsOf(eve, 'image')) && nOf('Christmas') < of(MEDIA, 'image') && nOf('Your media') === 4,      // (the copy of a pack's frame is not listed twice)
+      [idsIn(xf()).length, of(MEDIA, 'image'), nOf('Christmas')].join());
     ok('...all closed: nothing inside them shows', folders().every(f => f.getAttribute('aria-expanded') === 'false' && f.nextElementSibling.hidden));
     ok('...with a Find box, and the plain choices still there (Browse the Media bin…)', !!menu().querySelector('.hp-find') &&
        [...menu().querySelectorAll('.hp-it')].some(b => b._v === ' browse' && !b.closest('.hp-sub')));
     // the bin's own folders, a folder inside a folder
-    click(W, fold('Media bin'));
-    const mb = fold('Media bin'), mbSub = mb.nextElementSibling;
+    click(W, fold('Your media'));
+    const mb = fold('Your media'), mbSub = mb.nextElementSibling;
     ok('clicking a folder opens it in place', mb.getAttribute('aria-expanded') === 'true' && !mbSub.hidden);
     const xmas = fold('Christmas', mbSub);
     ok('...the bin\'s folders are inside it, folders first, then its loose pictures', !!xmas && !!fold('Logos', mbSub) &&
@@ -178,21 +181,23 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     click(W, xmas);
     const ef = fold('Edge frames', xmas.nextElementSibling);
     ok('...and a folder inside a folder is a folder inside it here too', !!ef && /Gold frame/.test(ef.nextElementSibling.textContent) &&
-       /Santa frame/.test(xmas.nextElementSibling.textContent) && !/Gold frame/.test([...xmas.nextElementSibling.children].filter(n => n.classList.contains('hp-it')).map(n => n.textContent).join()));
+       !/Santa frame/.test(menu().querySelector('.hp-sub').textContent) && !!xf().nextElementSibling.querySelector('.hp-it') && !/Gold frame/.test([...xmas.nextElementSibling.children].filter(n => n.classList.contains('hp-it')).map(n => n.textContent).join()));
     // one open at a time on each level
     const packX = top().find(f => f.querySelector('.hp-fn').textContent === 'Christmas');
     click(W, packX);
-    ok('opening another folder at the same level closes the one that was open', packX.getAttribute('aria-expanded') === 'true' && fold('Media bin').getAttribute('aria-expanded') === 'false');
+    ok('opening another folder at the same level closes the one that was open', packX.getAttribute('aria-expanded') === 'true' && fold('Your media').getAttribute('aria-expanded') === 'false');
     const groups = [...packX.nextElementSibling.children].filter(n => n.classList.contains('hp-fold')).map(f => f.querySelector('.hp-fn').textContent);
-    ok('a pack is in folders by what it holds: Frames first, then Plates, Slates, Countdowns…', groups[0] === 'Frames' && groups[1] === 'Plates' && ['Slates', 'Countdowns', 'Snow'].every(g => groups.indexOf(g) >= 0) &&
+    ok('a pack is in folders by what it holds: Frames first, then Plates, Motion overlays, Countdowns, Slates… and its set last', groups.join() === 'Frames,Plates,Motion overlays,Countdowns,Slates,Medallion,Christmas Eve' &&
        groups.indexOf('Pre-service') < 0, groups.join(' | '));
-    const eveF = top().find(f => f.querySelector('.hp-fn').textContent === 'Christmas Eve');
+    const subs = (f) => [...f.nextElementSibling.children].filter(n => n.classList.contains('hp-fold')), named = (l, n) => l.find(f => f.querySelector('.hp-fn').textContent === n);
+    ok('...without a folder that has nothing in it but one more folder', !subs(named(subs(packX), 'Plates')).length && folders().every(f => subs(f).length !== 1 || [...f.nextElementSibling.children].some(n => n.classList.contains('hp-it')) || f.nextElementSibling.children.length > 2), folders().filter(f => subs(f).length === 1).map(f => f.textContent.slice(0, 30)));
+    const eveF = ef0();
     const eveGroups = [...eveF.nextElementSibling.children].filter(n => n.classList.contains('hp-fold')).map(f => f.querySelector('.hp-fn').textContent);
-    ok('Christmas Eve has its own: Countdowns, Pre-service, Post-service, Candle lighting', eveGroups.slice().sort().join() === 'Candle lighting,Countdowns,Post-service,Pre-service', eveGroups.join(' | '));
+    const eveS = subs(named(subs(eveF), 'Slates')).map(f => f.querySelector('.hp-fn').textContent); ok('Christmas Eve has its own: Countdowns, and its Slates by when they are for', eveGroups.join() === 'Countdowns,Slates' && eveS.slice().sort().join() === 'Candle lighting,Post-service,Pre-service', [eveGroups, eveS].join(' | '));
     // hover previews from inside a folder; nothing is saved
     const saved0 = W.localStorage.getItem('pplt.preview.v2');
     const santa = [...packX.nextElementSibling.querySelectorAll('.hp-it')].find(b => b._v === 'pk:christmas:frame-santa');
-    click(W, fold('Edge frames', packX.nextElementSibling));
+    click(W, fold('Frames', packX.nextElementSibling));
     mouse(W, santa, 'mouseenter');
     await until(() => D.getElementById('pvMon').classList.contains('pvtrying'), 3000);
     ok('hovering a picture inside a folder shows it on Preview', D.getElementById('pvMon').classList.contains('pvtrying'));
@@ -203,30 +208,30 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     find.value = 'candle lighting see'; find.dispatchEvent(new W.Event('input', { bubbles: true })); await sleep(20);
     const vis = () => [...menu().querySelectorAll('.hp-it')].filter(b => !b.hidden && !b.closest('.hp-sub[hidden]'));
     ok('typing finds the choices with those words, wherever they are', vis().length >= 2 && vis().every(b => /see-through/i.test(b.textContent)), vis().map(b => b.textContent).join(' | '));
-    ok('...their folders open, the others hidden', !eveF.hidden && eveF.getAttribute('aria-expanded') === 'true' && !eveF.nextElementSibling.hidden && packX.hidden && fold('Media bin').hidden);
+    ok('...their folders open, the others hidden', !eveF.hidden && eveF.getAttribute('aria-expanded') === 'true' && !eveF.nextElementSibling.hidden && !packX.hidden && packX.getAttribute('aria-expanded') === 'true' && fold('Your media').hidden);
     ok('...and the first one is ready for Enter', vis()[0].classList.contains('hot'));
     key(W, find, 'Escape'); await sleep(20);
-    ok('Escape empties the Find box first, and the list comes back as it was', !!menu() && find.value === '' && !packX.hidden && packX.getAttribute('aria-expanded') === 'true' && !fold('Media bin').hidden);
+    ok('Escape empties the Find box first, and the list comes back as it was', !!menu() && find.value === '' && !packX.hidden && packX.getAttribute('aria-expanded') === 'true' && !fold('Your media').hidden);
     // the keyboard: down to a folder, → opens, → again goes in, ← back up, ← closes
     key(W, D.body, 'Home'); await sleep(10);
     const hot = () => menu().querySelector('.hot');
-    let guard = 0; while (hot() && hot() !== fold('Media bin') && guard++ < 20) { key(W, D.body, 'ArrowDown'); await sleep(5); }
-    ok('the arrow keys reach a folder', hot() === fold('Media bin'));
+    let guard = 0; while (hot() && hot() !== fold('Your media') && guard++ < 20) { key(W, D.body, 'ArrowDown'); await sleep(5); }
+    ok('the arrow keys reach a folder', hot() === fold('Your media'));
     key(W, D.body, 'ArrowRight'); await sleep(10);
-    ok('→ opens it', fold('Media bin').getAttribute('aria-expanded') === 'true');
+    ok('→ opens it', fold('Your media').getAttribute('aria-expanded') === 'true');
     key(W, D.body, 'ArrowRight'); await sleep(10);
-    ok('→ again moves into it', fold('Media bin').nextElementSibling.contains(hot()));
+    ok('→ again moves into it', fold('Your media').nextElementSibling.contains(hot()));
     // the first thing inside is the bin's Christmas folder, still open from before
     const inner = hot();
-    ok('...onto the first thing in it (the bin\'s Christmas folder, left open earlier)', inner === fold('Christmas', fold('Media bin').nextElementSibling) && inner.getAttribute('aria-expanded') === 'true');
+    ok('...onto the first thing in it (the bin\'s Christmas folder, left open earlier)', inner === fold('Christmas', fold('Your media').nextElementSibling) && inner.getAttribute('aria-expanded') === 'true');
     key(W, D.body, 'ArrowLeft'); await sleep(10);
     ok('← on an open folder closes it', inner.getAttribute('aria-expanded') === 'false' && hot() === inner);
     key(W, D.body, 'ArrowLeft'); await sleep(10);
-    ok('← on a closed one goes back up to its folder', hot() === fold('Media bin'));
+    ok('← on a closed one goes back up to its folder', hot() === fold('Your media'));
     key(W, D.body, 'ArrowLeft'); await sleep(10);
-    ok('← again closes that', fold('Media bin').getAttribute('aria-expanded') === 'false');
+    ok('← again closes that', fold('Your media').getAttribute('aria-expanded') === 'false');
     key(W, D.body, 'Enter'); await sleep(10);
-    ok('Enter on a folder opens it (and does not pick anything)', !!menu() && fold('Media bin').getAttribute('aria-expanded') === 'true');
+    ok('Enter on a folder opens it (and does not pick anything)', !!menu() && fold('Your media').getAttribute('aria-expanded') === 'true');
     // a click inside a folder picks, as the plain list did
     const gold = [...menu().querySelectorAll('.hp-it')].find(b => /Gold frame/.test(b.textContent));
     click(W, gold);
@@ -245,7 +250,7 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     ok('a Look list: the pack\'s looks in a folder, Classic and Refined inside', ['Christmas looks', 'Classic', 'Refined'].every(n => lf().indexOf(n) >= 0), lf().join(' | '));
     ok('...your presets in a folder, by their own folders (Sunday, Easter)', ['Your looks', 'Sunday', 'Easter'].every(n => lf().indexOf(n) >= 0) &&
        [...menu().querySelectorAll('.hp-it')].some(b => b.textContent === 'Sunday verse'));
-    ok('...and the bin\'s pictures as backgrounds, in its folders', ['Media bin', 'Christmas', 'Logos'].every(n => lf().indexOf(n) >= 0));
+    ok('...and the bin\'s pictures as backgrounds, in its folders', ['Your media', 'Christmas', 'Logos'].every(n => lf().indexOf(n) >= 0));
     key(W, D.body, 'Escape'); await sleep(20);
     click(W, srow().querySelector('.nm')); await sleep(60);
     const styleSel = [...D.querySelectorAll('#panels select')].find(s => s.previousSibling && s.previousSibling.textContent === 'Style');
@@ -254,12 +259,13 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     key(W, D.body, 'Escape'); await sleep(20);
 
     /* ---- Ready-made packs: a pack's many looks in two folders, Classic and Refined ---- */
+    click(W, D.querySelector('details.sec[data-sec="packs"] [data-pack="christmas"] .pk-h')); await until(() => D.querySelector('[data-pack="christmas"] .pk-looks .pn'), 4000);
     const grps = [...D.querySelectorAll('details.sec[data-sec="packs"] .pk-looks details.pk-grp')];
     const xg = grps.filter(g => g.closest('.pk-looks').querySelector('.pn') && /Frame - Santa Suit/.test(g.closest('.pk-looks').textContent));
-    ok('Ready-made packs: the Christmas looks in two folders, Classic and Refined, 18 each', xg.map(g => g.dataset.tone + ':' + g.querySelector('summary .n').textContent).join() === 'Classic:18,Refined:18',
+    ok('Ready-made packs: the Christmas looks in two folders, Classic and Refined, 18 each (a design once, its colors as dots)', xg.map(g => g.dataset.tone + ':' + [...g.querySelectorAll('.preset')].reduce((a, p) => a + Math.max(1, p.querySelectorAll('.cdots>*').length), 0)).join() === 'Classic:18,Refined:18' && xg.every(g => +g.querySelector('summary .n').textContent === g.querySelectorAll('.preset').length),
        grps.map(g => g.dataset.tone + ':' + g.querySelector('summary .n').textContent).join());
     ok('...closed at first, so the panel is two rows', xg.every(g => !g.open));
-    ok('...the Refined looks only in Refined', [...xg[1].querySelectorAll('.pn')].every(p => /Refined/.test(p.textContent)) && [...xg[0].querySelectorAll('.pn')].every(p => !/Refined/.test(p.textContent)));
+    ok('...the same names in both, the finish only in the heading', [...xg[0].querySelectorAll('.pn')].map(p => p.textContent).sort().join() === [...xg[1].querySelectorAll('.pn')].map(p => p.textContent).sort().join() && !/Refined/.test([...xg[1].querySelectorAll('.pn')].map(p => p.textContent).join()), [...xg[1].querySelectorAll('.pn')].map(p => p.textContent));
     W.close();
   }
 
@@ -274,7 +280,7 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     const nav = (name) => [...D.querySelectorAll('.mb-side .mb-nav')].find(b => b.querySelector('.t') && b.querySelector('.t').textContent === name);
     const F = (name, parent) => bin(W).folders.find(f => f.name === name && (parent === undefined || (f.parent || '') === parent));
     ok('sidebar: a folder with folders inside has an arrow; what\'s inside is hidden until it\'s opened', !!nav('Christmas') && nav('Christmas').querySelector('.mb-tw').textContent === '▸' && !nav('Edge frames'));
-    ok('...and counts everything in it, folders inside included', nav('Christmas').querySelector('.n').textContent === '4');
+    const nX = () => nav('Christmas').querySelector('.n').textContent; await until(() => nX() === '3', 15000); ok('...and counts everything in it, folders inside included (the copy of a pack\'s frame is put away, once the packs are in)', nX() === '3', nX());
     click(W, nav('Christmas').querySelector('.mb-tw')); await sleep(20);
     ok('the arrow shows the folders inside, set in', !!nav('Edge frames') && nav('Edge frames').style.getPropertyValue('--d') === '1');
     ok('...and the open state is remembered', JSON.parse(W.localStorage.getItem('pplt.binui.v1')).open.fx === 1);
@@ -335,15 +341,15 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     click(W, items.find(b => b.textContent === 'Move folder to…')); await sleep(20);
     ok('a folder can\'t go inside a folder of its own', ![...D.querySelectorAll('.mb-menu button')].some(b => /^Christmas \/ Edge frames$/.test(b.textContent)));
     D.body.dispatchEvent(new W.MouseEvent('mousedown', { bubbles: true })); await sleep(10);
-    // dragging a folder onto another puts it inside; onto All media, back to the top level
+    // dragging a folder onto another puts it inside; onto All your media, back to the top level
     const dt = () => { const d = {}; return { types: [], setData(k, v) { d[k] = v; this.types.push(k); }, getData(k) { return d[k] || ''; }, effectAllowed: '' }; };
     const drag = (from, to) => { const t = dt(); const ev = (n, type) => { const e = new W.Event(type, { bubbles: true, cancelable: true }); e.dataTransfer = t; n.dispatchEvent(e); };
       ev(from, 'dragstart'); ev(to, 'dragover'); ev(to, 'drop'); };
     click(W, nav('Logos')); await sleep(20);
     drag(nav('Logos'), nav('Christmas')); await sleep(30);
     ok('drag a folder onto another: it goes inside', F('Logos').parent === 'fx');
-    drag(nav('Logos'), nav('All media')); await sleep(30);
-    ok('...onto All media: back to the top level', !F('Logos').parent);
+    drag(nav('Logos'), nav('All your media')); await sleep(30);
+    ok('...onto All your media: back to the top level', !F('Logos').parent);
     // delete keeps the media and the folders inside, one level up
     click(W, nav('Christmas')); await sleep(20);
     items = menuOf('Edge frames');
@@ -380,26 +386,27 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     const z = log.zips[log.zips.length - 1];
     ok('Download folder (.zip) has the folders inside it as folders', !!z && z.entries.some(e => /^Edge frames\//.test(e.name)) && z.entries.some(e => /^Christmas Eve\/Countdowns\//.test(e.name)),
        z && z.entries.map(e => e.name).join(' | '));
-    // Ready-made packs: Christmas Eve on its own, and Add all to my bin in folders by group
-    await until(() => nav('Christmas Eve') && nav('Christmas Eve').querySelector('.i').innerHTML.length, 4000);
-    const eveNav = [...D.querySelectorAll('.mb-side .mb-nav')].filter(b => b.querySelector('.t') && b.querySelector('.t').textContent === 'Christmas Eve').pop();
-    click(W, eveNav); await sleep(40);
-    await until(() => D.querySelectorAll('.mb-card').length >= 52, 4000);
-    ok('Ready-made packs → Christmas Eve: its own pictures and videos only', D.querySelectorAll('.mb-card').length === MEDIA.filter(m => m.set).length, D.querySelectorAll('.mb-card').length);
-    const addAll = [...D.querySelectorAll('.mb-bar button')].find(b => b.textContent === 'Add all to my bin');
-    click(W, addAll);
-    await until(() => bin(W).items.length >= 6 + 51, 8000);
+    // Ready-made packs: Christmas Eve on its own, inside Christmas, and copies of it for one's own, in folders by group
+    const evN = () => [...D.querySelectorAll('.mb-side .mb-nav')].filter(b => b.querySelector('.t') && b.querySelector('.t').textContent === 'Christmas Eve').pop(), pkN = () => [...D.querySelectorAll('.mb-side .mb-nav')].filter(b => b.querySelector('.t') && b.querySelector('.t').textContent === 'Christmas').pop(), title = () => D.querySelector('.mb-path').textContent, win = (q) => [...D.querySelectorAll('.mb-win ' + q)];
+    click(W, pkN()); await sleep(40); await until(() => evN() && win('.pcat').length, 6000); click(W, evN()); await until(() => title() === 'Christmas Eve' && win('.mb-card').length, 6000);
+    const EVE = MEDIA.filter(m => m.set), pics = () => win('.mb-card img').map(i => i.src.split('/').pop());
+    ok('Ready-made packs, Christmas Eve: its own pictures and videos only', pics().length > 0 && pics().every(p => EVE.some(m => m.thumb.split('/').pop() === p)), pics());
+    // what is on the page, a kind at a time (with a copy of it in the bin there are two places of that name: the pack's is under the pack)
+    const goEve = async (k, c, t) => { click(W, pkN()); await until(() => title() === 'Christmas' && win('.pcat').length, 4000); click(W, evN()); await until(() => title() === 'Christmas Eve' && /^pack:/.test(JSON.parse(W.localStorage.getItem('pplt.binui.v1')).view), 4000);
+      const kb = win('.mb-seg button').find(b => b.textContent === k); if (kb) click(W, kb); await sleep(10); const n = win('.pcat button').length; if (win('.pcat button')[c]) click(W, win('.pcat button')[c]); await sleep(10); const fin = win('[data-opt^="ft:"]'); if (fin[t]) click(W, fin[t]); await sleep(10); return [Math.max(1, n), Math.max(1, fin.length)]; };
+    const keepAll = async () => { for (const k of ['Motion graphics', 'Stills']) for (let c = 0, nc = 1; c < nc; c++) for (let t = 0, nt = 1; t < nt; t++) { [nc, nt] = await goEve(k, c, t); click(W, win('.mb-bar button').find(b => /^Download these/.test(b.textContent))); await sleep(10); const kc = [...D.querySelectorAll('.mb-menu button')].find(b => /^Keep copies in your media/.test(b.textContent)); click(W, kc);
+      await until(() => /^folder:/.test(JSON.parse(W.localStorage.getItem('pplt.binui.v1')).view), 8000); await sleep(10); } };
+    await keepAll();
     const top = F('Christmas Eve', '');
     const kids = top ? bin(W).folders.filter(f => f.parent === top.id).map(f => f.name).sort() : [];
-    ok('Add all to my bin: a "Christmas Eve" folder, with Countdowns, Pre-service, Post-service and Candle lighting inside', !!top && kids.join() === 'Candle lighting,Countdowns,Post-service,Pre-service', kids.join());
+    ok('Copies in your media: a "Christmas Eve" folder, with Countdowns, Pre-service, Post-service and Candle lighting inside', !!top && kids.join() === 'Candle lighting,Countdowns,Post-service,Pre-service', kids.join());
     const inTop = (id) => { const s = new Set([id]); bin(W).folders.forEach(f => { if (s.has(f.parent)) s.add(f.id); }); bin(W).folders.forEach(f => { if (s.has(f.parent)) s.add(f.id); }); return s; };
     const added = bin(W).items.filter(i => inTop(top.id).has(i.folder));
     ok('...every one of them, once (the countdown already in the bin elsewhere is added here too)', added.length === MEDIA.filter(m => m.set).length, added.length);
     ok('...and the window opens that folder', /Christmas Eve/.test(D.querySelector('.mb-path').textContent) && !/Christmas \//.test(D.querySelector('.mb-path').textContent));
-    click(W, eveNav); await sleep(40);
-    click(W, [...D.querySelectorAll('.mb-bar button')].find(b => b.textContent === 'Add all to my bin'));
-    await sleep(300);
-    ok('Add all again adds nothing twice', bin(W).items.filter(i => inTop(top.id).has(i.folder)).length === added.length);
+    ok('...and they are there to see: a copy that was asked for is not put away', added.every(i => i.own === true), added.filter(i => i.own !== true).length);
+    await keepAll(); await sleep(200);
+    ok('Again adds nothing twice', bin(W).items.filter(i => inTop(top.id).has(i.folder)).length === added.length);
     W.close();
   }
 

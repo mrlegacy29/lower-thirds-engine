@@ -37,7 +37,7 @@ function boot(port, opts) {
     url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
     beforeParse(w) {
       for (const k in (opts.seed || {})) w.localStorage.setItem(k, opts.seed[k]);
-      w.LT_PP_HOME = null;
+      w.LT_PP_HOME = null; w.ltToday = '12-20';
       w.ResizeObserver = class { observe() {} };
       w.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
       w.requestAnimationFrame = (c) => setTimeout(c, 0);
@@ -100,7 +100,8 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
     ok('pressing it opens the preview list in place of the plain one', !!menu());
     const items = () => [...menu().querySelectorAll('.hp-it')];
     // a long list: every choice is in it, and its folder groups are folders that open in place
-    ok('...with every choice of the list', items().length === lsel().querySelectorAll('option').length, items().length + ' / ' + lsel().querySelectorAll('option').length);
+    { const has = new Set(items().map(b => b._v).concat([...menu().querySelectorAll('.hp-dot')].map(d => d._o.value))), opts = [...lsel().querySelectorAll('option')].map(o => o.value), lost = opts.filter(v => !has.has(v));
+      ok('...with every choice of the list: a design on one line, its colors as dots on it', !lost.length && items().length < opts.length, items().length + ' / ' + opts.length + ' lost: ' + lost.slice(0, 5)); }
     const folders = () => [...menu().querySelectorAll('.hp-fold')];
     ok('...its pack looks in a folder (Classic and Refined inside), closed until opened', folders().some(f => /Christmas looks/.test(f.textContent)) &&
        folders().some(f => /Classic/.test(f.textContent)) && folders().some(f => /Refined/.test(f.textContent)) &&

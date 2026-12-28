@@ -12676,14 +12676,14 @@ const TIP_RAW={
   "Videos":"Shows videos only.",
   "Looks":"Shows only the pack's looks.",
   "Close":"Closes this window.",
-  "All media":"Shows everything in the bin.",
+  "All your media":"Shows everything of your own.",
   "Favorites":"Shows the files you starred.",
   "Favorite":"Stars it, so it shows under Favorites.",
   "+ New folder":"Makes a new folder in the bin.",
   "New folder":"Makes a new folder.",
   "New folder inside":"Makes a new folder inside this one.",
-  "Add to my bin":"Copies this pack file into your own Media bin.",
-  "Add all to my bin":"Copies all of these into your own Media bin.",
+  "Keep a copy in your media":"Copies this pack file into your own media.",
+  "Keep copies in your media":"Copies these into your own media.",
   "Use":"Puts it on Preview.",
   "Use in Preview":"Puts it on Preview.",
   "Download":"Saves it to this computer's Downloads folder.",
@@ -20773,7 +20773,7 @@ if(!isOutput){
       // a design once, its colors as dots: a click loads the color that is shown
       const row=(c)=>{ const l=c.look, f=lookFam(pk,l), one=c.all.length<2, dots=colDots(c.all.map(y=>lookDot(pk,y)),lookDot(pk,l),(d)=>{ c.look=d.look; famCol.set(c.fam,lookFam(pk,d.look).col); b.replaceWith(row(c)); },true), tip="Load into Preview"+(one?"":": "+f.des+", "+f.col), go=()=>loadPackLook(pk,l.file);
         const b=pk.folders?el("button",{type:"button",class:"preset pc",title:tip,onclick:go},[((t)=>el("span",{class:"th"},[t?el("img",{src:t,alt:"",loading:"lazy",draggable:"false"}):null]))(binLookThumb(pk,l.file)),el("span",{class:"pn",text:one?(rows.find(x=>x.v==="pl:"+pk.id+":"+l.file)||{t:l.name}).t:f.des}),dots]):el("div",{class:"preset"},[
-          el("span",{class:"pn",title:tip,text:one?packShortName(pk,l.name):f.des,onclick:go}),dots]); return b; };
+          el("span",{class:"pn",title:tip,text:one?tones.length>1?packShortName(pk,l.name).replace(/ \(Refined\)$/,"").replace(/, Refined\)$/,")"):packShortName(pk,l.name):f.des,onclick:go}),dots]); return b; };      // (its finish is the heading above it)
       // many looks: in folders by tone (the same split as the Look lists), each opening in place
       const at=(r)=>r.path[packOff(pk)?2:1], rows=packLookRows(pk), tones=[...new Set(rows.map(at).filter(Boolean))];
       if(pk.folders&&tones.length>1&&!pk._fold){ pk._fold=1; packFold.add(pk.id+"|"+tones[0]); }      // its pictures are seen without opening anything
@@ -21204,8 +21204,11 @@ if(!isOutput){
   // what a file of a pack is, in a word: "Scripture plate", "Frame"
   const packWhat=(m)=>{ const p=packPath(m); return PACK_CATS.indexOf(p[0])<0?"":p[0]==="Plates"&&p[1]?p[1].replace(/s$/,""):p[0]==="Camera frames"&&famOf(m).shape?"Camera frame, "+famOf(m).shape.replace(/ \(.*$/,""):p[0].replace(/s$/,""); };
   // a pack's files as lines of a list (optFolders): the same headings, in the same order, as in the Media bin
-  const packRows=(pk,list)=>packOrder(list,m=>m).sort((a,b)=>!!a.set-!!b.set).map(m=>{ const p=packPath(m), v=m.ver?fvKind(m.ver):"", f=famOf(m), sh=p[0]==="Camera frames"&&SHAPES.find(x=>x[0]===f.shape); return {path:packTop(pk).concat(m.set?[packSetName(pk,m)]:[],v?[p[0]].concat(p.slice(2)):sh?[p[0],sh[1]].concat(p.slice(1)):p),v:"pk:"+pk.id+":"+m.id,t:fvLayer(m).replace(/ \(moving\)$/,"")+(m.kind==="video"?mateOf({pk,m})?"  (moving)":"  (video)":""),k:m.kind,say:packShort(m)+(m.kind==="video"&&mateOf({pk,m})?" (moving)":""),
-    th:m.thumb?relayBase()+"/overlays/"+encodeURIComponent(pk.id)+"/thumbs/"+m.thumb:"",fam:pk.id+"|"+famKey(m).replace(/\|(?:video|image)\|/,"|"),des:f.des+(f.tone?" ("+f.tone+")":""),col:f.col,ver:v}; });
+  // a folder that holds one folder and nothing else is left out: one click less
+  function onePath(rows,from){ const kids=new Map(); rows.forEach(r=>{ for(let i=from;i<=r.path.length;i++){ const k=r.path.slice(0,i).join("\u0000"); if(!kids.has(k)) kids.set(k,new Set()); kids.get(k).add(i<r.path.length?r.path[i]:"\u0001"); } });
+    rows.forEach(r=>{ r.path=r.path.filter((x,i)=>i<from||kids.get(r.path.slice(0,i).join("\u0000")).size>1); }); return rows; }
+  const packRows=(pk,list)=>onePath(packOrder(list,m=>m).sort((a,b)=>!!a.set-!!b.set).map(m=>{ const p=packPath(m), v=m.ver?fvKind(m.ver):"", f=famOf(m), sh=p[0]==="Camera frames"&&SHAPES.find(x=>x[0]===f.shape); return {path:packTop(pk).concat(m.set?[packSetName(pk,m)]:[],v?[p[0]].concat(p.slice(2)):sh?[p[0],sh[1]].concat(p.slice(1)):p),v:"pk:"+pk.id+":"+m.id,t:fvLayer(m).replace(/ \(moving\)$/,"")+(m.kind==="video"?mateOf({pk,m})?"  (moving)":"  (video)":""),k:m.kind,say:packShort(m)+(m.kind==="video"&&mateOf({pk,m})?" (moving)":""),
+    th:m.thumb?relayBase()+"/overlays/"+encodeURIComponent(pk.id)+"/thumbs/"+m.thumb:"",fam:pk.id+"|"+famKey(m).replace(/\|(?:video|image)\|/,"|"),des:f.des+(f.tone?" ("+f.tone+")":""),col:f.col,ver:v}; }),packTop(pk).length+1);
   // moving or still: the one that is chosen, where there is any of it
   const packKindNow=(list,k)=>{ const has=(x)=>list.some(m=>m.kind===x); return has(k)?k:has("video")?"video":"image"; };
   /* STILL OR MOVING. A film and its still are two files of one thing (item): the same frame, plate or medallion. */
@@ -22058,7 +22061,7 @@ if(!isOutput){
         if(pk||mixed) binZip(pk?collName(pk):"Media",items.map(x=>x.pm?{name:x.pm.file,pack:x.pk||pk,m:x.pm}:x.mine?{name:binFileName(x.mine),file:x.mine.file}:{name:x.look.file,look:pk.id+"/"+x.look.file}));
         else binZip("Media",items.map(x=>({name:binFileName(x.mine),file:x.mine.file}))); }}));
       if(pk){
-        if(med) selbar.append(el("button",{class:"btn tiny primary",text:"Add to my bin",title:"Copies of your own, in a folder. Enter does the same",onclick:async()=>{
+        if(med) selbar.append(el("button",{class:"btn tiny primary",text:"Keep copies in your media",title:"Copies of your own, in a folder. Enter does the same",onclick:async()=>{
           const r=await binAddPackToMine(pk,items.filter(x=>x.pm).map(x=>x.pm)); if(r.n) go("folder:"+r.folder.id); }}));
       } else if(!mixed){
         selbar.append(el("button",{class:"btn tiny",text:"Move to…",onclick:(e)=>{ const r=e.currentTarget.getBoundingClientRect(); moveMenu(items.map(x=>x.key),r.left,r.bottom+4); }}));
@@ -22173,7 +22176,7 @@ if(!isOutput){
               if(!binIsWebm(x.pm.file)) return binDownloadPack(pk,x.pm);
               const r=e.currentTarget.getBoundingClientRect(); openMenu(r.left,r.bottom+4,binDownloadChoices(()=>binDownloadPack(pk,x.pm),()=>binDownloadPackPP(pk,x.pm))); }}),
             el("button",{class:"btn tiny mb-more",html:shSvg("more"),title:"More",onclick:(e)=>{ e.stopPropagation(); const r=e.currentTarget.getBoundingClientRect();
-              openMenu(r.left,r.bottom+4,[{label:"Add to my bin",run:async()=>{ const res=await binAddPackToMine(pk,[x.pm]); if(res.n) flashFoot("Added to “"+res.folder.name+"”"); }},
+              openMenu(r.left,r.bottom+4,[{label:"Keep a copy in your media",run:async()=>{ const res=await binAddPackToMine(pk,[x.pm]); if(res.n) flashFoot("Added to “"+res.folder.name+"”"); }},
                 binIsWebm(x.pm.file)?{label:"Download for ProPresenter (.mov)",title:"HAP Alpha: ProPresenter keeps the transparency. About 300 MB per 30 seconds.",run:()=>binDownloadPackPP(pk,x.pm)}:null]); }}));
         } else {
           acts.append(el("button",{class:"btn tiny",text:"Load",title:"Load this look into Preview",onclick:(e)=>{ e.stopPropagation(); loadPackLook(pk,x.look.file); }}),

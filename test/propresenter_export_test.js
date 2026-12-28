@@ -240,6 +240,7 @@ function boot(realBase, seed) {
   const dom = new JSDOM(html, {
     url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
     beforeParse(w) {
+      w.ltToday = '12-20';
       Object.defineProperty(w, 'localStorage', { configurable: true, get: () => st });
       w.ResizeObserver = class { observe() {} };
       w.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
@@ -328,11 +329,11 @@ async function partB() {
 
   // the Christmas pack: its WebM videos get the choice, its pictures and MP4s don't
   C.w.ltBin.open({ view: 'pack:christmas' });
-  await waitFor(() => C.doc.querySelectorAll('.mb-card').length > 100, 30000);
-  const pcards = [...C.doc.querySelectorAll('.mb-card')];
-  const pcard = (name) => pcards.find(c => (c.querySelector('.mb-name') || {}).textContent === name);
-  const snow = pcard('Snowfall layer'), slate = pcards.find(c => /Welcome slate/.test(c.textContent) && /Motion, /.test(c.textContent));
-  ok('pack view: the snowfall video and a slate video are there', !!snow && !!slate);
+  await waitFor(() => C.doc.querySelectorAll('.mb-card').length >= 5 && C.doc.querySelector('.mb-win .pcat'), 30000);
+  const kindOf = async (re) => { const b = [...C.doc.querySelectorAll('.mb-win .pcat button')].find(b => re.test(b.textContent)); if (b) b.click(); await calm(C); return [...C.doc.querySelectorAll('.mb-card')]; }, cats = [...C.doc.querySelectorAll('.mb-win .pcat button')].map(b => b.textContent);
+  const slate = (await kindOf(/^Slates/)).find(c => /Welcome/.test(c.textContent) && /-video$/.test(c.dataset.k)), slateOk = !!slate && (() => { const b = btn(C.doc, 'Download', slate); return b && !/ProPresenter/.test(b.title); })();
+  const snow = (await kindOf(/^Motion overlays/)).find(c => /Snowfall/.test(c.querySelector('.mb-name').textContent) && /-video$/.test(c.dataset.k));
+  ok('pack view: the snowfall video and a slate video are there', !!snow && !!slate, cats);
   const before = C.log.saved.length;
   btn(C.doc, 'Download', snow).click(); await calm(C);
   menu = C.doc.querySelector('.mb-menu');
@@ -342,7 +343,7 @@ async function partB() {
   ok('pack: without Cloud sync it says the sync code is needed (the pack files come from the cloud)',
      C.log.alerts.length === 1 && /sync code/.test(C.log.alerts[0]) && C.log.saved.length === before, C.log.alerts.join(' / '));
   C.log.alerts.length = 0;
-  ok('pack: an MP4 slate\'s Download needs no choice', slate && (() => { const b = btn(C.doc, 'Download', slate); return b && !/ProPresenter/.test(b.title); })());
+  ok('pack: an MP4 slate\'s Download needs no choice', slateOk);
   snow.querySelector('button[title="More"]').click(); await calm(C);
   menu = C.doc.querySelector('.mb-menu');
   ok('pack: the ⋯ menu of a WebM has "Download for ProPresenter (.mov)" too', !!menu && !!btn(C.doc, 'Download for ProPresenter (.mov)', menu));

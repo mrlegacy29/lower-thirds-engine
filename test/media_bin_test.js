@@ -362,6 +362,7 @@ function boot(S, name, seed, url) {
   const dom = new JSDOM(html, {
     url: url || 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
     beforeParse(w) {
+      w.ltToday = '12-20';      // (a pack for another season is at the bottom, under a heading)
       Object.defineProperty(w, 'localStorage', { configurable: true, get: () => st });
       w.ResizeObserver = class { observe() {} };
       w.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
@@ -428,11 +429,11 @@ async function partC() {
   await church.w.ltCloud.syncNow(); await mac.w.ltCloud.syncNow();
   ok('favourite made on the Church PC shows on the Mac', mac.w.ltBin.list().items[0].fav === true);
   // download all -> the relay is asked for the right zip
-  const dlAll = [...doc.querySelectorAll('.mb-bar button')].find(b => /Download all/.test(b.textContent));
+  const dlAll = [...doc.querySelectorAll('.mb-bar button')].find(b => /^Download all/.test(b.textContent));
   dlAll.click(); await waitFor(() => church.R.zips.length === 1, 2000); await sleep(20);
-  ok('window: "Download all" zips the view, under the item names', church.R.zips[0] && church.R.zips[0].name === 'All media' &&
+  ok('window: "Download all" zips the view, under the item names', church.R.zips[0] && church.R.zips[0].name === 'All your media' &&
      church.R.zips[0].entries[0].name === 'Logos/Church Logo.png' && church.R.zips[0].entries[0].file === ci[0].file);
-  ok('window: ...and saves the zip from the relay', church.log.saved.some(s => /\/bin\/zip\/z{24}\/All%20media\.zip$/.test(s.href)));
+  ok('window: ...and saves the zip from the relay', church.log.saved.some(s => /\/bin\/zip\/z{24}\/All%20your%20media\.zip$/.test(s.href)));
   const dl = [...doc.querySelectorAll('.mb-acts button')].find(b => b.textContent === 'Download'); dl.click(); await sleep(30);
   ok('window: "Download" saves the original under its name', church.log.saved.some(s => s.href === 'http://localhost:7777/bin/' + ci[0].file + '?dl=Church%20Logo.png' && s.download === 'Church Logo.png'));
   doc.querySelector('.mb-win .btn:not(.primary)') && [...doc.querySelectorAll('.mb-head button')].find(b => b.textContent === 'Close').click();
@@ -491,37 +492,43 @@ async function partC() {
 
   // the Christmas pack in the bin: every picture and video, with its thumbnail from the app
   mac.w.ltBin.open({ view: 'pack:christmas' });
-  await waitFor(() => mac.w.document.querySelectorAll('.mb-card').length > 100, 6000);
+  await waitFor(() => mac.w.document.querySelectorAll('.mb-card').length >= 5 && mac.w.document.querySelector('.mb-win .pcat'), 6000);
   const mjson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'overlays', 'christmas', 'media.json'), 'utf8'));
   const thumbsNow = () => [...mac.w.document.querySelectorAll('.mb-card img')].map(i => i.getAttribute('src') || '').filter(x => /\/overlays\/christmas\/thumbs\/[a-z0-9-]+\.jpg$/.test(x));
   const srcs = [...mac.w.document.querySelectorAll('.mb-card img')].map(i => i.getAttribute('src') || '');
   const packThumbs = thumbsNow();
   // the first Christmas set here; the Christmas Eve set ("set" in media.json) is a collection of its own
   const firstSet = mjson.items.filter(m => !m.set), eveSet = mjson.items.filter(m => m.set === 'Christmas Eve');
-  ok('pack view: a card for every picture and video of the first Christmas set', [...mac.w.document.querySelectorAll('.mb-card')].length >= firstSet.length, mac.w.document.querySelectorAll('.mb-card').length);
-  ok('pack view: each shows its thumbnail from /overlays/christmas/thumbs/', firstSet.every(m => packThumbs.indexOf('http://localhost:7777/overlays/christmas/' + m.thumb) >= 0),
-     packThumbs.length + ' of ' + firstSet.length + ' e.g. ' + srcs.slice(0, 2).join(' '));
+  // one card for a design, its colors as dots on it; the kinds, and what a plate is for, are choices above. Every file is behind one of them
+  const inWin = (q) => [...mac.w.document.querySelectorAll('.mb-win ' + q)], pic = (c) => ((c.querySelector('img') || {}).src || c.dataset.k).split('/').pop(), all1 = new Set(), sum = () => { for (let i = 0, n = inWin('.mb-card').length; i < n; i++) { const at = () => inWin('.mb-card')[i], d = at().querySelectorAll('.cdots>*').length; all1.add(pic(at())); for (let k = 0; k < d; k++) { at().querySelectorAll('.cdots>*')[k].click(); all1.add(pic(at())); } } };
+  const every = async () => { all1.clear(); const over = (sets, then) => sets.length ? sets[0].forEach(k => { const b = inWin('[data-opt="' + k + '"]')[0]; if (b) b.click(); over(sets.slice(1), then); }) : then();
+    for (const k of inWin('.mb-seg button').map(b => b.textContent).filter(t => t !== 'Looks')) { inWin('.mb-seg button').find(b => b.textContent === k).click(); await sleep(5);
+      for (const c of inWin('.pcat button').length ? inWin('.pcat button').map(b => b.dataset.cat) : [null]) { if (c !== null) { const b = inWin('.pcat [data-cat="' + c + '"]')[0]; if (!b) continue; b.click(); } await sleep(5);
+        const by = {}; inWin('[data-opt]').forEach(b => { const o = b.dataset.opt; (by[o.split(':')[0]] = by[o.split(':')[0]] || []).push(o); }); over(Object.values(by), () => sum()); } } return all1.size; };
+  const n1 = await every(), cards1 = inWin('.mb-card').length;
+  ok('pack view: every picture and video of the first Christmas set is behind a card, each design once', n1 === firstSet.length && cards1 < 40, n1 + ' of ' + firstSet.length + ', ' + cards1 + ' cards');
+  ok('pack view: each shows its thumbnail from /overlays/christmas/thumbs/', packThumbs.length >= 5 && packThumbs.length === srcs.length && packThumbs.every(t => firstSet.some(m => t === 'http://localhost:7777/overlays/christmas/' + m.thumb)), packThumbs.length + ' of ' + srcs.length + ' e.g. ' + srcs.slice(0, 2).join(' '));
   ok('pack view: ...and none of the Christmas Eve set', eveSet.length > 40 && eveSet.every(m => packThumbs.indexOf('http://localhost:7777/overlays/christmas/' + m.thumb) < 0));
-  const findEve = () => [...mac.w.document.querySelectorAll('.mb-side .mb-nav')].find(b => b.querySelector('.t') && b.querySelector('.t').textContent === 'Christmas Eve');
+  let nEve = 0; const findEve = () => [...mac.w.document.querySelectorAll('.mb-side .mb-nav')].find(b => b.querySelector('.t') && b.querySelector('.t').textContent === 'Christmas Eve');
   await waitFor(findEve, 4000);
   const eveNav = findEve();
-  ok('pack view: Christmas Eve is its own entry under Ready-made packs', !!eveNav && eveNav.querySelector('.t').textContent === 'Christmas Eve');
+  ok('pack view: Christmas Eve is its own entry under its pack', !!eveNav && eveNav.querySelector('.t').textContent === 'Christmas Eve');
   eveNav.click();
-  await waitFor(() => thumbsNow().length >= eveSet.length && thumbsNow().length < firstSet.length, 4000);
-  ok('pack view: Christmas Eve shows exactly its own pictures and videos', thumbsNow().length === eveSet.length && eveSet.every(m => thumbsNow().indexOf('http://localhost:7777/overlays/christmas/' + m.thumb) >= 0),
-     thumbsNow().length + ' of ' + eveSet.length);
+  await waitFor(() => mac.w.document.querySelector('.mb-path').textContent === 'Christmas Eve' && thumbsNow().length, 4000);
+  ok('pack view: Christmas Eve shows exactly its own pictures and videos', thumbsNow().every(t => eveSet.some(m => t === 'http://localhost:7777/overlays/christmas/' + m.thumb)) && (nEve = await every()) === eveSet.length, nEve + ' of ' + eveSet.length);
   ok('pack view: ...titled Christmas Eve, with no looks of its own', mac.w.document.querySelector('.mb-path').textContent === 'Christmas Eve' &&
      ![...mac.w.document.querySelectorAll('.mb-badge')].some(b => /^look$/i.test(b.textContent)), mac.w.document.querySelector('.mb-path').textContent);
   mac.w.ltBin.open({ view: 'pack:christmas' });
-  await waitFor(() => mac.w.document.querySelectorAll('.mb-card').length > 100, 6000);
+  await waitFor(() => mac.w.document.querySelectorAll('.mb-card').length >= 5 && mac.w.document.querySelector('.mb-win .pcat'), 6000);
 
   // play on hover: a pack video plays from the cloud over its still while the pointer is on it
   const D = mac.w.document, PE = (n, t) => n.dispatchEvent(new mac.w.PointerEvent(t, { pointerType: 'mouse' }));
   // the grid is drawn again by itself when files arrive: begin once it has been left alone for a while
-  let drawnAt = Date.now(); const seen = new mac.w.MutationObserver((l) => { if (l.some(m => [...m.removedNodes].some(x => x.querySelector && (x.classList.contains('mb-card') || x.querySelector('.mb-card'))))) drawnAt = Date.now(); }); seen.observe(D.body, { childList: true, subtree: true });
+  { const q = D.querySelector('.mb-win input[type="text"],.mb-win input[type="search"]'); q.value = 'frame'; q.dispatchEvent(new mac.w.Event('input', { bubbles: true })); await sleep(50); const b = [...D.querySelectorAll('.mb-seg button')].find(b => /^All/.test(b.textContent)); if (b) b.click(); await waitFor(() => D.querySelector('.mb-card[data-k$="-video"]'), 5000); }
+  const film = (c) => /-video$/.test(c.dataset.k); let drawnAt = Date.now(); const seen = new mac.w.MutationObserver((l) => { if (l.some(m => [...m.removedNodes].some(x => x.querySelector && (x.classList.contains('mb-card') || x.querySelector('.mb-card'))))) drawnAt = Date.now(); }); seen.observe(D.body, { childList: true, subtree: true });
   await waitFor(() => Date.now() - drawnAt > 1500, 12000);
-  let vCard = [...D.querySelectorAll('.mb-card')].find(c => /^Motion/.test(c.querySelector('.mb-sub').textContent));
-  const pCard = [...D.querySelectorAll('.mb-card')].find(c => /^Still/.test(c.querySelector('.mb-sub').textContent));
+  let vCard = [...D.querySelectorAll('.mb-card')].find(film);
+  const pCard = [...D.querySelectorAll('.mb-card')].find(c => /^pk:/.test(c.dataset.k) && !film(c));
   const vItem = mjson.items.find(m => 'pk:' + m.id === vCard.dataset.k && m.kind === 'video');
   ok('hover: a video card has no player until the pointer comes', !!vItem && !vCard.querySelector('video'));
   PE(vCard, 'pointerenter'); await sleep(60);
@@ -536,7 +543,7 @@ async function partC() {
   PE(pCard, 'pointerenter'); PE(vCard, 'pointerleave'); await sleep(250);
   ok('hover: leaving puts the still back and lets the file go; a picture plays nothing', !D.querySelector('video.hv-vid') && !vCard.querySelector('.hv-on,.hv-bar') && !hv._playing && !hv.getAttribute('src'));
   let vCard2; for (let i = 0; i < 4; i++) {       // tiles that were drawn again while the pointer moved: with the new ones
-    const [a, b] = [...D.querySelectorAll('.mb-card')].filter(c => /^Motion/.test(c.querySelector('.mb-sub').textContent)); vCard2 = b;
+    const [a, b] = [...D.querySelectorAll('.mb-card')].filter(film); vCard2 = b;
     PE(a, 'pointerenter'); await waitFor(() => !a.isConnected || a.querySelector('video.hv-vid'), 3000); PE(b, 'pointerenter'); await waitFor(() => !b.isConnected || b.querySelector('video.hv-vid'), 3000); await sleep(100);
     if (a.isConnected && b.isConnected) break; }
   seen.disconnect();

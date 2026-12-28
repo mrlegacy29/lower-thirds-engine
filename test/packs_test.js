@@ -65,7 +65,7 @@ function bootConsole(port, opts) {
         Object.defineProperty(w, 'localStorage', { configurable: true, get: () => st });
       }
       for (const k in (opts.seed || {})) w.localStorage.setItem(k, opts.seed[k]);
-      w.ResizeObserver = class { observe() {} };
+      w.ltToday = '12-20'; w.ResizeObserver = class { observe() {} };      // (out of season, a pack is at the bottom under a heading)
       w.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} };
       w.requestAnimationFrame = (c) => setTimeout(c, 0);
       w.confirm = (m) => { log.confirms.push(String(m)); return log.confirmAnswer; };
@@ -92,7 +92,7 @@ function bootConsole(port, opts) {
 // the pack's name). This suite drives the Christmas block; packIn() reaches any other.
 const packsSection = (D) => [...D.querySelectorAll('details.sec')].find(x => /Ready-made packs/.test(x.querySelector('summary')?.textContent || ''));
 const packIn = (D, name) => { const s = packsSection(D);
-  return s && [...s.querySelectorAll('.grp')].find(g => (g.querySelector('.gh') || {}).textContent === name); };
+  const at = () => s && [...s.querySelectorAll('.pk-blk')].find(g => (g.querySelector('.pk-h .t') || {}).textContent === name), g = at(), h = g && g.querySelector('.pk-h[aria-expanded="false"]'); if (h) { h.click(); return at(); } return g; };      // one pack at a time is open
 const packSec = (D) => packIn(D, 'Christmas') || packsSection(D);
 const byPk = (D, k) => packSec(D) && packSec(D).querySelector('[data-pk="' + k + '"]');
 const urlOf = (D) => { const i = packSec(D) && packSec(D).querySelector('input.pk-url'); return i ? i.value : ''; };
@@ -401,9 +401,9 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     const sec = packSec(D);
     ok('the console has a "Ready-made packs" section', !!sec);
     ok('it asked the relay for /packs', log.fetched.includes('http://localhost:7777/packs'));
-    const rows = sec ? [...sec.querySelectorAll('.pk-looks .pn')] : [];
-    ok('it lists the 36 Christmas looks (18 in each tone), without the "Christmas - " prefix', rows.length === 36 &&
-       rows.some(r => r.textContent === 'Frame - Santa Suit') && rows.some(r => r.textContent === 'Frame - Santa Suit (Refined)') &&
+    const rows = sec ? [...sec.querySelectorAll('.pk-looks .pn')] : [], count = (s) => [...s.querySelectorAll('.pk-looks .preset')].reduce((a, p) => a + Math.max(1, p.querySelectorAll('.cdots>*').length), 0);
+    ok('it lists the 36 Christmas looks (18 in each tone), each design once, without the "Christmas - " prefix', count(sec) === 36 && rows.length < 36 &&
+       rows.filter(r => r.textContent === 'Frame - Santa Suit').length === 2 && ['Classic', 'Refined'].every(t => sec.querySelector('details[data-tone="' + t + '"]')) &&
        rows.every(r => !/^Christmas - /.test(r.textContent)));
     ok('it offers the nine OBS scenes', byPk(D, '__scene') && byPk(D, '__scene').options.length === 9);
     // The New Year's Eve block, under the Christmas one: its looks and its edge frame.
@@ -412,11 +412,11 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
       const nyPk = (k) => ny() && ny().querySelector('[data-pk="' + k + '"]');
       const nyURL = () => { const i = ny() && ny().querySelector('input.pk-url'); return i ? i.value : ''; };
       const nyPick = (k, v) => { const x = nyPk(k); x.value = v; x.dispatchEvent(new W.Event('change')); };
-      const grps = [...packsSection(D).querySelectorAll('.grp')].map(g => (g.querySelector('.gh') || {}).textContent);
+      const grps = [...packsSection(D).querySelectorAll('.pk-blk')].map(g => g.querySelector('.pk-h .t').textContent);
       ok('the New Year\'s Eve pack is listed under Christmas', grps.indexOf('Christmas') >= 0 && grps.indexOf("New Year's Eve") > grps.indexOf('Christmas'));
       const nyRows = ny() ? [...ny().querySelectorAll('.pk-looks .pn')].map(r => r.textContent) : [];
-      ok('it lists its 30 looks without the "New Year\'s Eve - " prefix', nyRows.length === 30 &&
-         nyRows.includes('Silver & Royal Blue - Framed (Refined)') && nyRows.includes('Midnight & Gold') && nyRows.every(r => !/^New Year/.test(r)));
+      ok('it lists its 30 looks, each design once with its colors, without the "New Year\'s Eve - " prefix', count(ny()) === 30 && nyRows.length < 30 &&
+         nyRows.includes('Framed') && [...ny().querySelectorAll('.cdots>*')].some(d => d.title === 'Silver & Royal Blue') && nyRows.every(r => !/^New Year/.test(r)), nyRows);
       ok('its eleven scenes, and the frame address from its choices', !!nyPk('__scene') && nyPk('__scene').options.length === 11 &&
          nyURL() === 'http://localhost:7777/overlays/newyear/frame.html?tone=classic&style=midnight&logo=bottomleft&badge=seal&coin=black&fill=none');
       nyPick('style', 'royal');
@@ -442,7 +442,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     ok('no medallion: no coin either', !byPk(D, 'coin') && /logo=none$/.test(urlOf(D)));
     choose(W, D, 'logo', 'topright'); choose(W, D, 'badge', 'wreath'); choose(W, D, 'style', 'santa');
     ok('picking a style updates the address', urlOf(D) === 'http://localhost:7777/overlays/christmas/frame.html?tone=classic&style=santa&logo=topright&badge=wreath&coin=black');
-    const match = [...sec.querySelectorAll('button')].find(b => /^Load the matching look:/.test(b.textContent));
+    const match = [...packSec(D).querySelectorAll('button')].find(b => /^Load the matching look:/.test(b.textContent));
     ok('the matching look follows the style', !!match && match.textContent === 'Load the matching look: Frame - Santa Suit');
     const st = lsJSON(W, 'pplt.packs.v1');
     ok('the choices are remembered', st && st.vals['christmas/frame.html'].style === 'santa' && st.vals['christmas/frame.html'].badge === 'wreath');
@@ -528,12 +528,12 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     const ownFolders = presetsBefore ? presetsBefore.folders.length : 1;
     log.confirms.length = 0; log.alerts.length = 0;
     const addBtn = () => [...packSec(D).querySelectorAll('button')].find(b => /Add all to my looks/.test(b.textContent));
-    addBtn().click(); await sleep(500); for (let t = Date.now(); Date.now() - t < 9000 && !((lsJSON(W, 'pplt.presets.v2') || { folders: [] }).folders.find(f => f.name === 'Christmas'));) await sleep(50);
+    addBtn().click(); await sleep(500); for (let t = Date.now(); Date.now() - t < 9000 && !((lsJSON(W, 'pplt.presets.v2') || { folders: [] }).folders.find(f => f.name === 'Christmas'));) await sleep(50); await until(() => log.alerts.length);
     let lib = lsJSON(W, 'pplt.presets.v2');
     let xf = lib && lib.folders.find(f => f.name === 'Christmas');
     ok('"Add all" makes a Christmas folder with all 36 looks', !!xf && xf.items.length === 36 && lib.folders.length === ownFolders + 1);
     ok('…named as the looks are named, without a connection inside', xf && xf.items.every(it => /^Christmas - /.test(it.name) && it.config && !it.config.conn && it.config.elements.length > 0));
-    ok('…with no confirm the first time, and a note of what it did', log.confirms.length === 0 && /36 added/.test(log.alerts[0] || ''));
+    ok('…with no confirm the first time, and a note of what it did', log.confirms.length === 0 && /36 added/.test(log.alerts[0] || ''), [log.confirms, log.alerts]);
     // the operator keeps something of their own in that folder
     xf.items.push({ id: 'mine1', name: 'My own Christmas look', config: xf.items[0].config });
     const safe3 = xf.items[3].config.out.safe, id3 = xf.items[3].id;
@@ -547,7 +547,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     add3.click(); for (const t = Date.now(); Date.now() - t < 10000 && !b3.log.alerts.length;) await sleep(20); await sleep(100);
     lib = lsJSON(b3.W, 'pplt.presets.v2');
     xf = lib.folders.find(f => f.name === 'Christmas');
-    ok('a second "Add all" asks before refreshing same-named looks', b3.log.confirms.length === 1 && /36 look\(s\)/.test(b3.log.confirms[0]));
+    ok('a second "Add all" asks before refreshing same-named looks', b3.log.confirms.length === 1 && /36 look\(s\)/.test(b3.log.confirms[0]), [b3.log.confirms, b3.log.alerts]);
     ok('…and refreshes them in place: still 36, plus the operator\'s own', xf.items.length === 37 && lib.folders.filter(f => f.name === 'Christmas').length === 1 &&
        xf.items.some(it => it.id === 'mine1'));
     ok('…restoring the bundled version of a changed one, under the same id', xf.items[3].id === id3 && xf.items[3].config.out.safe === safe3);
