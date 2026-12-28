@@ -39,10 +39,10 @@ in-app relay and GitHub-Releases auto-update.
    Preview it goes dark and reads **ON AIR**. **Ctrl+Enter** (**⌘+Enter** on a Mac)
    presses it from anywhere in the console.
 
-**F2 (Clear Slide)** takes the slide and its lower thirds off air. The running lists
+**F2 (Clear slide)** takes the slide and its lower thirds off air. The running lists
 (the Scripture reference list and the Event list) keep their title and their entries, and
 **frames and moving overlays stay up**: a picture or a video over the whole screen, like the
-Christmas frame or the snow, stays until **F1**. That's the state you sit in between sermon points. **F1 (Clear All)** ends the
+Christmas frame or the snow, stays until **F1**. That's the state you sit in between sermon points. **F1 (Clear everything)** ends the
 session: everything goes, lists, logo and all. Both are transient — the next
 live slide brings every element back with nothing to re-arm. If one element
 should do something else (a countdown, a watermark), choose it under **When cleared** in its
@@ -164,8 +164,8 @@ stream and the Windows PC is at the back of the room: either one can work the ot
   you do on Preview here happens to *its* Preview: drag, restyle, add or delete layers,
   load a look, Undo. Its operator sees the change within a couple of seconds.
 - **TAKE** reads **TAKE ON MAC** and asks that computer to take: it sends its own
-  Preview to its own OBS, exactly as if someone pressed TAKE there. **Clear Slide (F2)**,
-  **Clear All (F1)** and **Clear scripture list** are done by that computer too. Your own
+  Preview to its own OBS, exactly as if someone pressed TAKE there. **Clear slide (F2)**,
+  **Clear everything (F1)** and **Clear scripture list** are done by that computer too. Your own
   OBS is never touched from another computer's tab, and the global clear keys (pressed
   with ProPresenter in front) always act on the computer they were pressed on.
 - **Back to your own tab** puts your own Preview, Program and Undo back exactly as you
@@ -315,7 +315,7 @@ can share a name and route differently, so the kind is always in the text. The
 right now, without you having to remember how the slide was filed.
 
 The same dropdown also answers the rest of "when does this layer show?":
-**● Always live / on** keeps the layer up through Clear Slide, Clear All and
+**● Always live / on** keeps the layer up through Clear slide, Clear everything and
 every slide change — perfect for the logo — and **○ Never show** hides it (same
 as the eye). Picking a label or *Any slide* afterwards brings it back to normal
 routing.
@@ -423,7 +423,7 @@ rides above the lower thirds and carries text, a slogan line, and an image or
 MP4 (drop a PNG in *Background image / video* and leave the text blank for a
 plain logo bug).
 
-Like everything else, **F1 / Clear All takes it down** — and the next live slide
+Like everything else, **F1 / Clear everything takes it down** — and the next live slide
 brings it straight back, still armed. Clicking its button on while the screen is
 cleared forces the logo up anyway — for the post-service ident — and the next
 live slide hands control back to ProPresenter. Choose **Never comes down** under
@@ -486,6 +486,18 @@ The **Slide** tab shows them as a strip: drag to change the order, × takes one 
 plate only the first picture, or the second, and so on, and **Another plate for the next picture** adds that plate for you. **Which pictures** can also be set to always the same ones, for a
 slideshow that belongs to the template.
 
+### A name, typed in
+
+**Add a name**, at the foot of Shows: the name, the title and the city, and how it looks. It becomes a slide in the presentation
+**Names** (also put in the open playlist, if you like), and goes up with a click like any other. Nothing is changed in the
+ready-made design: a name typed on the design itself, in Builder, is only an example and isn't kept in it. A ready-made design that
+was changed can go back: right-click it, **Put it back as it came**.
+
+### Frames
+
+**Frames…**, over the strip in Builder and first under **Add a layer**, opens every frame, pack by pack. The one you click goes on
+Preview, over the whole screen. If a frame is there already, the new one takes its place; plates and pictures stay. **Take** sends it.
+
 ### A picture or video in a lower third
 
 A lower third can hold a picture or a video instead of words, in the plate of your scripture lower third: pages of a book the
@@ -532,6 +544,10 @@ A verse brings up the scripture plate and the picture's plate leaves, and the ot
 | **F1** | Everything off air: frames, snow, the scripture list and its title included. The app owns this key and clears ProPresenter itself. |
 | **F2** | The slide and its lower thirds. Frames and moving overlays stay up, and so do the scripture reference list and the event list, with their entries and title. The app owns this key too and clears ProPresenter's slide. |
 | **F5** | Clears the scripture list and its title on demand, from anywhere. |
+
+On screen they are **Clear everything** and **Clear slide**: at the top of Shows' clear buttons, and beside **Layers on air** in
+Builder. **Clear everything** is lit whenever something is up that it can take down. While no slide is up but a frame or the
+scripture list still is, the foot of Shows says so ("On air: Scripture list"), as the red **ON AIR** at the top does.
 
 In the desktop app, **F1** and **F2** work the same wherever you press them, in ProPresenter
 or in Lower Thirds Engine: the graphics come down at once, and ProPresenter clears its own
@@ -657,11 +673,30 @@ show it again; drag it, or use the arrow keys, to move it. It works for the butt
 the clear buttons, and what the top line tells you. The names under the icons can go, and the tabs can be icons only. **Builder**
 can have extra buttons: Check, Screens, Media, Calendar, Remote, Record and Import.
 
-Nothing is lost by hiding it: a hidden button is under **More**, where it was. What matters stays: Clear All, Take, the gear, the
+Nothing is lost by hiding it: a hidden button is under **More**, where it was. What matters stays: Clear everything, Take, the gear, the
 button for Builder and the one back to Shows; a light you hid comes back while something is wrong, and Record while it is recording. **Back to
 standard** undoes it all. It is kept on this computer only, so two people can have it differently.
 
+### The volunteer view
+
+For somebody who only runs the service: **Settings → General → Show only what a volunteer needs**, or **Volunteer view** under
+**Help** or **View**. It leaves the library and the playlist, the slides, **Search**, the **Bible**, the timer, **Add a name**,
+Program and two large buttons, **Clear everything** and **Clear slide**. Everything else is out of sight, the menus are short, and
+nothing can be deleted or redrawn. A click still puts a slide on air, and the keys work as always.
+
+**Full view**, at the top, brings it all back. It is off until you turn it on, it is kept on this computer only, and it is
+no lock: anybody can press **Full view**.
+
+### Without ProPresenter
+
+This app can run a service by itself. **I don't use ProPresenter**, on the line that says it isn't answering, stops the app from
+looking for it: no more warnings, no lamp for it. The × only puts the warning away for today. **Settings → ProPresenter → Use
+ProPresenter with this computer** turns it back on, with the address it had. Songs and playlists can still be imported from it.
+
 ### The tutorial
+
+The first time the app is opened on a computer that has never used it, it offers the tutorial, once. After that it is under the
+**?** at the top (**Help**), with the checklist, the keys and how to set up OBS and ProPresenter.
 
 **Help → Tutorial...** opens lessons on a practice copy of the app: eleven short ones (put a slide on air, F1 or F2, scriptures,
 templates, Take, a lighting cue, ProPresenter stops answering...), then eight questions of the kind "what would you press?".
@@ -673,7 +708,7 @@ the line at the top says so.
 
 - On its **Practice** page, with the app in front, **F1**, **F2** and **F5** go to the practice copy.
 - Pressed in ProPresenter they clear the real screens, as always. So they do on the tutorial's other pages, and so does **Clear
-  All** in the menu.
+  Everything** in the menu.
 - **Escape** or **Close** closes it. It opens again at the lesson you were in.
 
 ### The menus
@@ -1381,7 +1416,7 @@ always has all of the words.
 
 Over every box where a slide's words are typed is a small toolbar: bold, italic, underlined, struck through, a color, a
 marker behind the words, bigger or smaller, raised or lowered. Pick the words first (or just click in one). Typing
-before or after them leaves them as they are. **Ctrl+B**, **Ctrl+I** and **Ctrl+U** (Command on a Mac) work there too;
+before or after them leaves them as they are. With nothing picked, the size is for all the words. **Ctrl+B**, **Ctrl+I** and **Ctrl+U** (Command on a Mac) work there too;
 anywhere else Ctrl+B still opens the Bible.
 
 For all the words of a text layer, its **Content** tab has underlining, lists (dots, dashes, ticks, numbers, letters, roman
@@ -1927,7 +1962,7 @@ Menu key) opens the menu on it, the arrow keys nudge it (1 px, with Shift 10 px)
 - A layer's exit animation is no longer cut short when an unrelated Take lands. A layer
   set to **Shrink to fit** that is still moving re-fits once it lands.
 - **NOT SENT:** if the relay refuses a Take, the Take key says **NOT SENT** in red and the
-  caption says OBS didn't get it. Clear All with ProPresenter not answering says so in the
+  caption says OBS didn't get it. Clear everything with ProPresenter not answering says so in the
   caption, and the Take key stays as it was.
 - **Ctrl/⌘+Enter** in a naming dialog belongs to the dialog; it no longer takes the edit to
   air. Turning the safe-area guides on or off no longer counts as a change waiting for

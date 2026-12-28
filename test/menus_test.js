@@ -85,7 +85,7 @@ const tree = (items, more) => Object.assign({ app: [], menus: [{ name: 'file', l
     ok('...and every line has words that fit', raw.every(x => x.role || x.label.length <= 90 && /\S/.test(x.label))); ok('Settings has all its pages', find(t, 'set').sub.filter(x => x.name && x.name !== 'set.open').length >= 18, find(t, 'set').sub.length); }
   mac.win = { isDestroyed: () => false, webContents: mac.wc }; mac.say(t); pc.say(t); ok('The Mac\'s bar, as in every app: its own menu first', J(mac.top()) === J(['Lower Thirds Engine', 'File', 'Edit', 'Presentation', 'Screens', 'View', 'Window', 'Help']), mac.top());
   ok('Windows: the same menus; Settings is in File', J(pc.top()) === J(['File', 'Edit', 'Presentation', 'Screens', 'View', 'Window', 'Help']) && flat(pc.e.bar.t[0].submenu).some(x => x.id === 'set.open'), pc.top());
-  ok('F1 is named beside Clear All, not taken', mac.get('clear.all').label === 'Clear All  (F1)' && !mac.get('clear.all').accelerator, mac.get('clear.all'));
+  ok('F1 is named beside Clear All, not taken', mac.get('clear.all').label === 'Clear Everything  (F1)' && !mac.get('clear.all').accelerator, mac.get('clear.all'));
 
   const doc = () => T().doc(), run = async (n) => { A.run(n, false); await sleep(60); return fresh(); };
   ok('What is on has a tick', find(t, 'view.shows').on === true && find(t, 'view.builder').on === false); t = await run('view.builder'); ok('View, Builder: goes there, and the tick with it', A.D.querySelector('#viewSwitch button.on, #viewSwitch button[aria-pressed="true"]').textContent.trim() === 'Builder' && find(t, 'view.builder').on === true);

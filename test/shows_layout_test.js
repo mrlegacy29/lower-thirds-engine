@@ -178,7 +178,7 @@ const page = (ui, doc) => { const o = { 'pplt.shows.v1': doc || DOC(), 'pplt.vie
   click($('shClrSlide')); await sleep(20);
   ok('Clear Slide takes the words and leaves the background', !T.state().slide && !!T.state().bg && !$('shClrSlide').classList.contains('up') && $('shClrMedia').classList.contains('up'));
   click($('shClrMedia')); await sleep(20);
-  ok('Clear Media takes the background', !T.state().bg && !$('shClrAll').classList.contains('up'));
+  ok('Clear Media takes the background; Clear everything is lit only while something is still up', !T.state().bg && !$('shClrMedia').classList.contains('up') && $('shClrAll').classList.contains('up') === /On air/.test($('shPos').textContent), $('shPos').textContent);
   T.bg({ src: '/bin/x.png', type: 'image' }); T.go('pa', 0, { list: 'l1', item: 'i2', arr: '' }); await sleep(20); click($('shClrAll')); await sleep(20);
   ok('Clear all takes both', !T.state().slide && !T.state().bg && !all('.sh-cl.up').length);
 

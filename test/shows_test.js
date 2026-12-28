@@ -570,7 +570,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     T.go('pb', 1, { list: 'l1', item: 'i3', arr: '' }); await sleep(10); key(W, 'ArrowRight'); await sleep(20);
     ok('a media cue in its turn: the background goes up, the cue is marked, and so is the reading whose slide is still up over it', T.state().bg && T.state().bg.src === '/bin/c.mp4' && item('i4').classList.contains('airing') && item('i3').classList.contains('airing') && !item('i2').classList.contains('airing'));
     key(W, 'F2'); await sleep(20);
-    ok('F2 leaves the background up, and the header still says ON AIR', !T.state().slide && !!T.state().bg && D.getElementById('opAirTxt').textContent === 'ON AIR' && D.getElementById('shPos').textContent === 'Background', D.getElementById('opAirTxt').textContent + ' ' + D.getElementById('shPos').textContent);
+    ok('F2 leaves the background up, and the header still says ON AIR', !T.state().slide && !!T.state().bg && D.getElementById('opAirTxt').textContent === 'ON AIR' && D.getElementById('shPos').textContent === 'On air: Background', D.getElementById('opAirTxt').textContent + ' ' + D.getElementById('shPos').textContent);
     key(W, 'F3'); await sleep(20);
     ok('...until the background goes too', !T.state().bg && D.getElementById('opAirTxt').textContent === 'STANDBY' && D.getElementById('shPos').textContent === 'Nothing on air', D.getElementById('opAirTxt').textContent + ' ' + D.getElementById('shPos').textContent);
     key(W, 'ArrowRight'); await sleep(20);

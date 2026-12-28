@@ -40,7 +40,7 @@ const TIPS={
 };
 const DONTS=[
  ["While you are live",[
-  ["Don\u2019t press F1 to take a verse down","F1 is Clear All. The frame, the snow and the list of verses go with it.","Press F2","It takes only the slide. The frame stays, and you are back on the camera."],
+  ["Don\u2019t press F1 to take a verse down","F1 is Clear everything. The frame, the snow and the list of verses go with it.","Press F2","It takes only the slide. The frame stays, and you are back on the camera."],
   ["Don\u2019t clear first when the wrong slide is up","People see the empty moment, and then the change.","Click the right slide","It takes the place of the wrong one straight away."],
   ["Don\u2019t click a slide just to see what it is","A click is live, on the stream and in the room.","Right-click it, Show it on Preview","Only you see it there. Press Take when it is right."],
   ["Don\u2019t press Restart now during a service","The app closes and opens again, and the graphics are gone until it is back.","Leave the banner alone until after","If you forget, the new version is there the next time the app opens."],
@@ -58,6 +58,9 @@ const DONTS=[
   ["Don\u2019t let two computers control the lights","Each cue would be sent twice.","Turn on \u201cThis computer controls it\u201d on one of them","It is under Remote, Equipment."]]]
 ];
 const MORE=[
+ ["A name when somebody comes up","Type the name, the title and the city, choose how it looks, and it is a slide in \u201cNames\u201d.","Add a name, at the foot of Shows"],
+ ["A frame in two clicks","Every frame by its pack. The one you pick takes the place of the one on Preview.","Frames\u2026, over the strip in Builder"],
+ ["A view for volunteers","Only the playlist, songs, the Bible, names and the clear buttons. \u201cFull view\u201d brings the rest back.","Help, Volunteer view"],
  ["Slideshow on one slide","Up to 60 pictures and videos: one after the other, on each Next, or side by side.","+, Slideshow from the Media bin\u2026"],
  ["Words that arrive by themselves","The time, a timer, or the next item, written as {time} or {timer: Its name} in any slide.","Type it in the words"],
  ["Clear to the logo","A clear button of your own that takes the words down and leaves your logo up.","Right-click a clear button"],
