@@ -29,6 +29,8 @@
      GET    /bin/small/<hash>.webm       such a copy
      GET    /bin/web                     can this PC make a playable copy? {available, why}
      POST   /bin/web   {name}            a copy of a video that browsers and OBS can play
+     POST   /bin/remake {name, lut, sh...} the film with other colors or another shape: a new
+                                         file of the bin; GET ?id= says how far it is
                                          (ProRes, HAP or HEVC .mov -> H.264 MP4, or VP9 WebM
                                          when it has transparency), added to the bin; answers
                                          {state, pct, name, bytes, alpha}; post again to follow
@@ -145,10 +147,10 @@ function findFfmpeg(given) {
   return null;
 }
 // Run a program to the end: {code, out, err}. Never through a shell.
-function runTool(bin, args, onOut, low) {
+function runTool(bin, args, onOut, low, cwd) {
   return new Promise((resolve, reject) => {
     let child;
-    try { child = spawn(bin, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); }
+    try { child = spawn(bin, args, Object.assign({ windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }, cwd ? { cwd } : null)); }
     catch (e) { return reject(e); }
     if (low && child.pid) try { os.setPriority(child.pid, os.constants.priority.PRIORITY_LOW); } catch (e) {}   // everything else first
     let out = "", err = "";
@@ -867,6 +869,97 @@ function createMediaBin(opts) {
     return webStatus(job);
   }
 
+  /* ----- a film with other colors, another shape, other edges ----------------
+     The page works out what changes (lt.html, RC) and sends it: a table of colors, how the
+     shape moves, and small pictures of what stays (keep), of the light on its edges (shade)
+     and of its outline (cut). ffmpeg does it to every picture of the film, which stays as it
+     was; the new one is a file of the bin like any other. mapOf is the page's own, word for
+     word (test/recolor_test.js holds them to it). */
+/*[lt-map*/
+  // where each dot of the new shape comes from: f(x, y), then f.u and f.v. w: the opening [l,t,r,b] or null; marks: [[x,y,w,h]] what is written
+  // or set on a side, which isn't stretched; all in dots of W x H
+  function mapOf(sh,w,marks,W,H){ const z=[0,0,0,0], c=(sh.c||z).map(v=>v*H), hump=(p)=>p<=0||p>=1?0:4*p*(1-p), lim=(v,a,b)=>v<a?a:v>b?b:v;
+    if(!w){ const e=c.map(v=>Math.max(0,-v)), f=(x,y)=>{ const p=hump(x/W), q=hump(y/H), T=e[0]+c[0]*p, B=e[2]+c[2]*p, L=e[3]+c[3]*q, R=e[1]+c[1]*q; f.u=(x-L)/Math.max(1,W-L-R)*W; f.v=(y-T)/Math.max(1,H-T-B)*H; }; return f; }
+    const [l,t,r,b]=w, s=(sh.s||z).map(v=>v*H), X0=l?lim(l+s[3],1,W*.4):0, X1=W-(r?lim(r+s[1],1,W*.4):0), Y0=t?lim(t+s[0],1,H*.4):0, Y1=H-(b?lim(b+s[2],1,H*.4):0), R=Math.min((sh.ri||0)*H,(X1-X0)*.5,(Y1-Y0)*.5);
+    const seg=(v,a,b,n,a0,b0)=>v<a?v*a0/a:v>b?n-(n-v)*(n-b0)/Math.max(1,n-b):a0+(v-a)*(b0-a0)/Math.max(1,b-a), way=(v,o,i)=>{ let k=1; while(k<o.length-1&&v>o[k]) k++; return i[k-1]+(v-o[k-1])*(i[k]-i[k-1])/Math.max(.5,o[k]-o[k-1]); };
+    // a mark keeps its size: it goes along with the inside edge if it stands over it, else it stays in the middle of its side. o, i: the steps on the way across, new and old, from the middle of the picture to its edge
+    const one=(p,q,n,e0,e1)=>{ if(q>n-2) q=n-2; const over=p<e0-2, d=over?Math.min(e1-e0,n-q):lim((e1-e0)/2,e1+3-p,n-q); return over?{d,o:[n/2,p+d,q+d,n],i:[n/2,p,q,n]}:{d,o:[n/2,e1,p+d,q+d,n],i:[n/2,e0,p,q,n],own:true}; };
+    const M=[], moved=[], stop=[0,0,0,0]; (marks||[]).forEach(([x,y,mw,mh])=>{ const cy=y+mh/2, cx=x+mw/2, low=cy>H*.6, top=cy<H*.4, lf=cx<W/2, near=Math.min(cx,W-cx)<W*.12, L=[]; let dx=0, dy=0;
+      if((low||top)&&(top?t:b)){ const h=hump((cx-X0)/(X1-X0)), k=top?one(H-y-mh,H-y,H,H-t,H-Y0-c[0]*h):one(y,y+mh,H,H-b,Y1-c[2]*h); dy=top?-(k.d):k.d; L.push(Object.assign(k,{ax:1,m:top})); }
+      if((near||!(low||top))&&(lf?l:r)){ const h=hump((cy-Y0)/(Y1-Y0)), k=lf?one(W-x-mw,W-x,W,W-l,W-X0-c[3]*h):one(x,x+mw,W,W-r,X1-c[1]*h); dx=lf?-(k.d):k.d; L.push(Object.assign(k,{ax:0,m:lf})); }
+      L.forEach(k=>{ k.a=k.ax?x+dx:y+dy; k.b=k.a+(k.ax?mw:mh); M.push(k); }); moved.push([x+dx,y+dy,mw,mh]); if(near&&(low||top)) stop[(low?2:0)+(lf?0:1)]=1; });      // (a corner with a medallion in it isn't rounded)
+    const f=(x,y)=>{ if(R>0){ const lf=x<X0+R, rt=x>X1-R, up=y<Y0+R, dn=y>Y1-R; if((lf||rt)&&(up||dn)&&!stop[(dn?2:0)+(rt?1:0)]){ const cx=lf?X0+R:X1-R, cy=up?Y0+R:Y1-R, dx=x-cx, dy=y-cy, p=Math.sqrt(dx*dx+dy*dy); if(p>.01){ const cs=Math.abs(dx)/p, sn=Math.abs(dy)/p, k=1/Math.max(cs,sn), out=Math.min((lf?cx:W-cx)/Math.max(cs,1e-6),(up?cy:H-cy)/Math.max(sn,1e-6)), g=(p<=R||out-R<1?p*k:R*k+(p-R)*(out-R*k)/(out-R))/p; x=cx+dx*g; y=cy+dy*g; } } }
+      let hx=false, hy=false; for(let j=0;j<M.length;j++){ const k=M[j]; if(k.ax){ if(x>=k.a&&x<=k.b&&(k.m?y<H/2:y>=H/2)){ if(k.own) k.o[1]=Math.min(k.o[2]-1,k.m?H-Y0-c[0]*hump((x-X0)/(X1-X0)):Y1-c[2]*hump((x-X0)/(X1-X0))); f.v=k.m?H-way(H-y,k.o,k.i):way(y,k.o,k.i); hy=true; } } else if(y>=k.a&&y<=k.b&&(k.m?x<W/2:x>=W/2)){ if(k.own) k.o[1]=Math.min(k.o[2]-1,k.m?W-X0-c[3]*hump((y-Y0)/(Y1-Y0)):X1-c[1]*hump((y-Y0)/(Y1-Y0))); f.u=k.m?W-way(W-x,k.o,k.i):way(x,k.o,k.i); hx=true; } }
+      if(!hx){ const q=hump((y-Y0)/(Y1-Y0)); f.u=seg(x,Math.max(l?1:0,X0+c[3]*q),Math.min(r?W-1:W,X1-c[1]*q),W,l,W-r); } if(!hy){ const p=hump((x-X0)/(X1-X0)); f.v=seg(y,Math.max(t?1:0,Y0+c[0]*p),Math.min(b?H-1:H,Y1-c[2]*p),H,t,H-b); } }; f.marks=moved; f.hold=true; return f; }
+/*lt-map]*/
+  const reJobs = new Map(), RE_N = 33; let reTidied = false;
+  const reStatus = (job) => { const o = webStatus(job); o.id = job.id; return o; };
+  // the two maps ffmpeg's remap reads: for each dot, the dot it comes from. A few rows at a time: this
+  // is the program that answers OBS too
+  async function reMaps(q, w, h, W, H, at) {
+    const f = mapOf(q.sh, q.win ? q.win.map((v, i) => v * (i & 1 ? H : W)) : null, (q.marks || []).map((m) => m.map((v, i) => v * (i & 1 ? H : W))), W, H);
+    const head = Buffer.from("P5\n" + W + " " + H + "\n65535\n"), bx = Buffer.alloc(head.length + W * H * 2), by = Buffer.alloc(bx.length); head.copy(bx); head.copy(by);
+    let o = head.length;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++, o += 2) { f(x + 0.5, y + 0.5); let u = Math.floor(f.u), v = Math.floor(f.v); if (f.hold) { u = Math.max(0, Math.min(W - 1, u)); v = Math.max(0, Math.min(H - 1, v)); } const ok = u >= 0 && v >= 0 && u < W && v < H; bx.writeUInt16BE(ok ? u : 65535, o); by.writeUInt16BE(ok ? v : 65535, o); }
+      if (y % 24 === 23) { await new Promise((r) => setImmediate(r)); if (closed) throw new Error("the app is closing"); }
+    }
+    await fs.promises.writeFile(path.join(at, "x.pgm"), bx); await fs.promises.writeFile(path.join(at, "y.pgm"), by);
+  }
+  async function reRun(job) {
+    if (closed) { job.state = "failed"; job.error = "the app is closing"; return; }
+    job.state = "working"; job.pct = 0; const q = job.q, src = fileOf(job.src), at = path.join(dir, ".remake-" + job.id.slice(0, 16)); let tmp = null; job.q = null;
+    try {
+      const i = await ppProbe(src), w = i.w & ~1, h = i.h & ~1; if (!(w > 1 && h > 1)) throw new Error("ffmpeg found no size in it");
+      await ensureDir(); if (!reTidied) { reTidied = true; for (const x of await fs.promises.readdir(dir)) if (/^\.remake-[0-9a-f]{16}$/.test(x)) await fs.promises.rm(path.join(dir, x), { recursive: true, force: true }).catch(() => {}); }      // what a crash left behind
+      await fs.promises.mkdir(at, { recursive: true });
+      const args = ["-hide_banner", "-nostdin", "-y", "-loglevel", "error", "-nostats", "-progress", "pipe:1"], g = []; let n = 1, now = "v0";
+      if (/^vp[89]$/.test(i.codec)) args.push("-c:v", i.codec === "vp8" ? "libvpx" : "libvpx-vp9"); args.push("-i", src);
+      const add = async (name, data) => { await fs.promises.writeFile(path.join(at, name), data); args.push("-i", path.join(at, name)); return n++; }, step = (f, to) => { g.push(f); now = to; };
+      g.push("[0:v:0]scale=" + w + ":" + h + ":in_color_matrix=bt709:in_range=tv:flags=bicubic+full_chroma_int+accurate_rnd,format=gbrap[v0]");
+      if (q.lut) {
+        const N = RE_N, t = q.lut, l = ["LUT_3D_SIZE " + N]; for (let k = 0; k < N * N * N * 3; k += 3) l.push((t[k] / 255).toFixed(5) + " " + (t[k + 1] / 255).toFixed(5) + " " + (t[k + 2] / 255).toFixed(5)); await fs.promises.writeFile(path.join(at, "c.cube"), l.join("\n") + "\n");
+        if (q.keep) { const k = await add("keep.png", q.keep); step("[" + now + "]split[ka][kb];[ka]lut3d=file=c.cube:interp=tetrahedral[kc];[" + k + ":v]scale=" + w + ":" + h + ",format=gray,format=gbrap[kk];[kc][kb][kk]maskedmerge=planes=7[v1]", "v1"); }
+        else step("[" + now + "]lut3d=file=c.cube:interp=tetrahedral[v1]", "v1");
+      }
+      if (q.sh) {
+        // twice as large and back again: remap takes the nearest dot. See-through dots must not lend their color to the edge: premultiplied
+        await reMaps(q, w, h, w * 2, h * 2, at); args.push("-i", path.join(at, "x.pgm"), "-i", path.join(at, "y.pgm")); n += 2;
+        step("[" + now + "]premultiply=inplace=1,scale=" + w * 2 + ":" + h * 2 + ":flags=bilinear,format=gbrap[ra];[ra][" + (n - 2) + ":v][" + (n - 1) + ":v]remap=fill=black@0,scale=" + w + ":" + h + ":flags=area,format=gbrap,unpremultiply=inplace=1[v2]", "v2");
+      }
+      if (q.shade) { const k = await add("shade.png", q.shade); step("[" + now + "]split[sa][sb];[sb]alphaextract[sc];[sa]format=gbrp[sd];[" + k + ":v]scale=" + w + ":" + h + ",format=gbrap[se];[sd][se]overlay=format=gbrp[sf];[sf][sc]alphamerge,format=gbrap[v3]", "v3"); }
+      if (q.cut) { const k = await add("cut.png", q.cut); step("[" + now + "]split[ca][cb];[cb]alphaextract[cc];[" + k + ":v]scale=" + w + ":" + h + ",format=gray[cd];[cc][cd]blend=all_mode=multiply[ce];[ca][ce]alphamerge,format=gbrap[v4]", "v4"); }
+      g.push("[" + now + "]scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+full_chroma_int+accurate_rnd,format=yuva420p[out]");
+      tmp = fileOf(".tmp-" + crypto.randomBytes(8).toString("hex") + ".webm");
+      args.push("-filter_complex", g.join(";"), "-map", "[out]", "-an", "-sn", "-dn", "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0", "-crf", "22", "-deadline", "realtime", "-cpu-used", "6", "-row-mt", "1", "-tile-columns", "2", "-auto-alt-ref", "0",
+        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-f", "webm", tmp);
+      let idle = null; const kick = (child) => { clearTimeout(idle); idle = setTimeout(() => { job.stuck = true; try { child.kill(); } catch (e) {} }, PP_IDLE); };
+      const r = await runTool(ffmpeg, args, (chunk, child) => {
+        ppChild = child; job.child = child; kick(child);
+        const t = [...chunk.matchAll(/out_time_(?:us|ms)=(\d+)/g)].pop(); if (t && i.dur > 0) job.pct = Math.max(job.pct, Math.min(99, (Number(t[1]) / 1e6) / i.dur * 100));
+      }, true, at);
+      clearTimeout(idle); ppChild = null; job.child = null;
+      if (job.gone) throw new Error("stopped");
+      if (r.code !== 0) throw new Error((job.stuck ? "ffmpeg stopped responding" : closed ? "the app is closing" : (r.err.trim().split(/\r?\n/).filter(Boolean).slice(-2).join(" ") || ("ffmpeg ended with code " + r.code))).slice(0, 400));
+      const got = await intake(fs.createReadStream(tmp), "webm", null); await drop(tmp); tmp = null;
+      Object.assign(job, { state: "ready", pct: 100, name: got.name, bytes: got.bytes, alpha: true, w, h, dur: i.dur });
+    } catch (e) { ppChild = null; job.child = null; if (tmp) drop(tmp); Object.assign(job, { state: "failed", error: String((e && e.message) || e) }); }
+    finally { fs.promises.rm(at, { recursive: true, force: true }).catch(() => {}); }
+  }
+  async function reStart(body) {
+    const bad = (t) => { throw Object.assign(new Error(t), { status: 400 }); }, name = String(body && body.name || ""), m = NAME.exec(name); if (!m || !/^(webm|mp4|mov|m4v)$/.test(m[2])) bad("not a video in the media bin");
+    if (body.stop) { for (const j of reJobs.values()) if (j.src === name && (j.state === "waiting" || j.state === "working")) { j.gone = true; try { if (j.child) j.child.kill(); } catch (e) {} } return { ok: true }; }
+    const raw = (k, max) => { if (body[k] == null) return null; const b = Buffer.from(String(body[k]), "base64"); if (!b.length || b.length > max) bad("bad " + k); return b; }, png = (k) => { const b = raw(k, 12e6); if (b && b.readUInt32BE(0) !== 0x89504e47) bad("bad " + k); return b; };
+    const nums = (l, n, a, b) => { if (l == null) return null; if (!Array.isArray(l) || l.length !== n || !l.every((v) => typeof v === "number" && v >= a && v <= b)) bad("bad numbers"); return l; };
+    const q = { lut: raw("lut", RE_N ** 3 * 3), keep: png("keep"), shade: png("shade"), cut: png("cut") }; if (q.lut && q.lut.length !== RE_N ** 3 * 3) bad("bad lut");
+    if (body.sh) { const s = body.sh; q.sh = { s: nums(s.s, 4, -1, 1), c: nums(s.c, 4, -1, 1), ri: Math.max(0, Math.min(1, +s.ri || 0)) }; q.win = nums(body.win, 4, 0, 1); q.marks = (Array.isArray(body.marks) ? body.marks : []).slice(0, 12).map((k) => nums(k, 4, 0, 1)); }
+    if (!q.lut && !q.sh && !q.shade && !q.cut) bad("nothing to change");
+    const id = crypto.createHash("sha1").update(JSON.stringify(body)).digest("hex"), was = reJobs.get(id); if (was && !was.gone && (was.state !== "failed") && (was.state !== "ready" || fs.existsSync(fileOf(was.name)))) return reStatus(was);
+    const cap = await webCheck(); if (!cap.available) throw Object.assign(new Error(cap.why), { status: 503, unavailable: true }); if (!fs.existsSync(fileOf(name))) throw Object.assign(new Error("not in the media bin"), { status: 404 });
+    const job = { id, src: name, q, state: "waiting", pct: 0, seq: ++ppSeq }; if (reJobs.size > 60) for (const [k, j] of reJobs) if (j.state === "ready" || j.state === "failed") { reJobs.delete(k); break; } reJobs.set(id, job);
+    ppQueue = ppQueue.then(() => (job.gone ? Object.assign(job, { state: "failed", error: "stopped", q: null }) : reRun(job)), () => reRun(job)); return reStatus(job);
+  }
+
   /* ----- watched folders ----------------------------------------------------- */
   const KEEPS = new Set(Object.keys(TYPES).filter((x) => /^(image|video)\//.test(TYPES[x])));
   const extOf = (n) => { const e = path.extname(n).slice(1).toLowerCase(); return e === "jpeg" ? "jpg" : e; };
@@ -1163,6 +1256,16 @@ function createMediaBin(opts) {
     if (p === "/bin/web" && method === "POST") {
       if (!gate.write(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
       readJson(req, 4e3).then(webStart).then(ok, fail);
+      return true;
+    }
+    if (p === "/bin/remake" && method === "POST") {
+      if (!gate.write(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
+      readJson(req, 50e6).then(reStart).then(ok, fail);
+      return true;
+    }
+    if (p === "/bin/remake" && method === "GET") {
+      if (!gate.read(req)) { gate.deny(res, "cross-origin use of the media bin"); return true; }
+      const j = reJobs.get(String(u.query.id || "")); Promise.resolve(j ? reStatus(j) : { ok: true, state: "gone" }).then(ok, fail);
       return true;
     }
     if (p === "/bin/dirs" && method === "GET") {

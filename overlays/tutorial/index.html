@@ -568,6 +568,7 @@ const MORE=[
  ["Green screen","Pick the color from the picture\u2019s edge, and what is under it shows through.","Right-click an input, Input settings\u2026"],
  ["Two computers in step","A click on one shows the slide on the other: a spare that is ready to take over.","Remote, Computers"],
  ["Timelines","Slides that follow a recording by themselves, or the band\u2019s timecode.","Open the song, Timeline"],
+ ["A page of your own","An empty slide for anything: words, frames, pictures, shapes. Save it to the Media bin, and open it there again to change it.","Blank slide, at the foot of Shows"],
  ["Earlier designs","Builder keeps a copy every ten minutes while you work, so an old design is never gone.","Settings, Earlier designs"],
  ["Over 300 fonts, 54 Bibles","The fonts come with the app. Two Bibles do too, and the others are free to add.","Bible, Get more Bibles"],
  ["Something to play with","26 sample presentations and a playlist called \u201cTry everything: a guided tour\u201d. They come out again in one click.","File menu, Add samples"]
@@ -1032,6 +1033,14 @@ function fxPage(){
     const go2=(again)=>{ const [a,b]=inp.value.split("|"); it.a=(a||"").trim()||"First Last"; it.b=(b||"").trim(); it.id="n"+(again?++uid:"1"); draw(base({it,look:{c:{name:c},z:100}})); const p=$$(".pl",el).pop(); if(p&&!again){ $("b",p).textContent=it.a; $("span",p).textContent=it.b; } };
     inp.addEventListener("input",()=>go2()); const b=toggles(["Navy and gold","Burgundy","Charcoal","Forest"],(i)=>{ c=i; go2(true); }); b[0].setAttribute("aria-pressed","true"); go2();
     out.push(card("Names in seconds","Write First Last | Title and it goes in the name plate. The app has 16 name looks: solid, gradient, moving, or words only.",h("div",{},el,h("div",{style:"margin-top:10px"},inp),h("div",{class:"ctl"},b)),"Where: right-click a slide, Template, Name looks."));
+  }
+  { // the frame in other colors
+    const el=h("div",{class:"demo stage"}), draw=stage(el,"stream"), made=[PIC.frame]; let cur=0;
+    // the dark blue of it turns into c, each shade by its own light; the gold stays
+    const dyed=(c)=>new Promise((ok)=>{ const i=new Image(); i.onerror=()=>ok(PIC.frame); i.onload=()=>{ try{ const v=document.createElement("canvas"), g=v.getContext("2d"); v.width=i.naturalWidth; v.height=i.naturalHeight; g.drawImage(i,0,0); const o=g.getImageData(0,0,v.width,v.height), d=o.data, to=[1,3,5].map(k=>parseInt(c.slice(k,k+2),16)); for(let k=0;k<d.length;k+=4) if(d[k+2]>=d[k]&&d[k]<140){ const y=Math.min(1.6,(d[k]*.3+d[k+1]*.59+d[k+2]*.11+4)/30); for(let j=0;j<3;j++) d[k+j]=Math.min(255,to[j]*y); } g.putImageData(o,0,0); ok(v.toDataURL()); }catch(e){ ok(PIC.frame); } }; i.src=PIC.frame; });
+    const go2=async()=>{ const n=cur; draw(base({it:get("jn316"),look:{c:{verse:n},z:100}})); if(!made[n]) made[n]=await dyed(COLORS[n][1]); if(n===cur) $(".fr",el).src=made[n]; };
+    const b=toggles(COLORS.map(c=>c[0]),(i)=>{ cur=i; go2(); }); b[0].setAttribute("aria-pressed","true"); go2();
+    out.push(card("Any frame, in your colors","Click a color in a frame and choose what it turns into. Its plates go along. You can also pull its sides, bend them, round the corners, give it a bevel, or turn it. What you make is kept in the Media bin, and the first one stays as it was.",h("div",{},el,h("div",{class:"ctl"},b)),"Where: right-click it in Builder or on a slide you edit, Change its colors\u2026"));
   }
   { // moving overlays
     const el=h("div",{class:"demo stage"}), draw=stage(el,"stream"), box=h("div"); draw(base({it:get("s1")})); el.insertBefore(box,$(".plates",el)); const K=["snow","rain","flies","haze"], ns=K.map(k=>{ const n=h("div",{class:"fall "+k+" off"},h("i")); el.insertBefore(n,$(".plates",el)); return n; });

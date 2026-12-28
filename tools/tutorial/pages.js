@@ -34,6 +34,14 @@ function fxPage(){
     inp.addEventListener("input",()=>go2()); const b=toggles(["Navy and gold","Burgundy","Charcoal","Forest"],(i)=>{ c=i; go2(true); }); b[0].setAttribute("aria-pressed","true"); go2();
     out.push(card("Names in seconds","Write First Last | Title and it goes in the name plate. The app has 16 name looks: solid, gradient, moving, or words only.",h("div",{},el,h("div",{style:"margin-top:10px"},inp),h("div",{class:"ctl"},b)),"Where: right-click a slide, Template, Name looks."));
   }
+  { // the frame in other colors
+    const el=h("div",{class:"demo stage"}), draw=stage(el,"stream"), made=[PIC.frame]; let cur=0;
+    // the dark blue of it turns into c, each shade by its own light; the gold stays
+    const dyed=(c)=>new Promise((ok)=>{ const i=new Image(); i.onerror=()=>ok(PIC.frame); i.onload=()=>{ try{ const v=document.createElement("canvas"), g=v.getContext("2d"); v.width=i.naturalWidth; v.height=i.naturalHeight; g.drawImage(i,0,0); const o=g.getImageData(0,0,v.width,v.height), d=o.data, to=[1,3,5].map(k=>parseInt(c.slice(k,k+2),16)); for(let k=0;k<d.length;k+=4) if(d[k+2]>=d[k]&&d[k]<140){ const y=Math.min(1.6,(d[k]*.3+d[k+1]*.59+d[k+2]*.11+4)/30); for(let j=0;j<3;j++) d[k+j]=Math.min(255,to[j]*y); } g.putImageData(o,0,0); ok(v.toDataURL()); }catch(e){ ok(PIC.frame); } }; i.src=PIC.frame; });
+    const go2=async()=>{ const n=cur; draw(base({it:get("jn316"),look:{c:{verse:n},z:100}})); if(!made[n]) made[n]=await dyed(COLORS[n][1]); if(n===cur) $(".fr",el).src=made[n]; };
+    const b=toggles(COLORS.map(c=>c[0]),(i)=>{ cur=i; go2(); }); b[0].setAttribute("aria-pressed","true"); go2();
+    out.push(card("Any frame, in your colors","Click a color in a frame and choose what it turns into. Its plates go along. You can also pull its sides, bend them, round the corners, give it a bevel, or turn it. What you make is kept in the Media bin, and the first one stays as it was.",h("div",{},el,h("div",{class:"ctl"},b)),"Where: right-click it in Builder or on a slide you edit, Change its colors\u2026"));
+  }
   { // moving overlays
     const el=h("div",{class:"demo stage"}), draw=stage(el,"stream"), box=h("div"); draw(base({it:get("s1")})); el.insertBefore(box,$(".plates",el)); const K=["snow","rain","flies","haze"], ns=K.map(k=>{ const n=h("div",{class:"fall "+k+" off"},h("i")); el.insertBefore(n,$(".plates",el)); return n; });
     const b=toggles(["Snow","Rain","Fireflies","Haze"],(i,on)=>ns.forEach((n,k)=>n.classList.toggle("off",!on[k])),true); b[0].click(); box.remove();

@@ -382,6 +382,28 @@ layer onto it. A 30-second 1080p clip takes under a minute. It needs the desktop
 **Counting down to midnight.** A countdown's *Count down to* takes **24:00** for midnight
 at the end of today, for a watch night service.
 
+### Your own colors and shapes
+
+Every graphic can be made over: a frame, a plate, a camera frame, a moving one, a picture of yours. What you change is a new version; the one it was made from stays as it was.
+
+- **Its colors.** Right-click it, **Change its colors…** (or **Colors and shape…** on its card). Click a color, in the row or on the picture itself, and choose what it turns into: the color wheel, a number such as
+  `#1d4ed8`, one of the colors beside it, or **Pick from the screen**. All shades of that color go along, so snow, folds and gilding stay as they were painted.
+- **Its shape.** On the page **Shape**, drag a side of the frame on the picture to pull or push it, drag a round grip to bend a side, and round the corners inside and outside. Each has a slider and a box for a number too.
+- **Its edges.** **Raised**, **Sunken** or **Ridge** gives it a bevel: how wide, how strong, and where the light comes from. **A line round it** draws an outline.
+- **Its plates go along.** The lower thirds that belong to a frame get the same colors and edges. A plate you link to it later does too. **Change its plates too** turns that off, and **Leave the medallion as it is** keeps the colors of the medallion.
+- **A moving frame** shows the new look at once as a still. The moving one is made in the background, which can take some minutes, and takes the still's place by itself. The card says how far it is.
+- **Done** keeps it in the Media bin, in the folder **My versions** (its plates in **Plates** inside it), named by its colors: "Santa frame (blue and green)". Open it again whenever you like: it remembers what was changed.
+  **Put everything back** is the first one again, and Undo takes the whole change back in one step.
+
+The plates of the older Christmas and New Year's Eve frames are drawings, so for those there are colors only.
+
+**Turn it.** Drag the round handle above a layer; with Shift it goes in steps of 15°. Or right-click, **Rotate**: a quarter turn, half round, a small tilt, an angle you type, or flipped. **Straighten** puts it back.
+**Pull its corners…**, in the same menu, moves one corner at a time, for a picture that lies on something or seems to lean back. Double-click a corner to put it back. In Builder both are also under **Layout**, **Turn and flip**.
+
+**Every color box** in the app opens the same wheel.
+
+From the **Media bin** and in the drawer of Shows, **Change its colors or shape…** makes a new version of a file without putting it on a layer.
+
 ### Matching layers to each other
 
 Styling four positions to look identical used to mean setting the same ~30
@@ -1232,6 +1254,8 @@ Any of the app's screens can also go out as **NDI**, for OBS, vMix, a TriCaster,
 
 ### A blank slide
 
+**Blank slide** at the foot of Shows opens an empty page at once, in the presentation that is open or in a new one.
+
 **Blank slide** is under every **+** in Shows, on the menu of a playlist, with a right-click beside the slides, and in the editor's strip. It is an empty page: add shapes, pictures and words with the buttons on
 top. Words typed in its box are drawn in the theme.
 
@@ -1240,6 +1264,9 @@ top. Words typed in its box are drawn in the theme.
 The slides of a show are kept with the show, not in the Media bin. To have one there as a picture: right-click it, **Use it in Builder, or keep it**, **Save to the Media bin…** (in the editor
 under **Save as**). It is sharp, 1920 × 1080 or 3840 × 2160, and see-through wherever nothing is drawn, so a frame drawn on a slide lies over the camera. **With its background** saves the whole page instead.
 Several slides can be picked first. They go in the folder **From Shows**.
+
+**Open it again.** The picture has the slide in it, with all its layers. Right-click it in the drawer, **Edit it as a slide…** (also in the Media bin, and on a layer in Builder that shows it). Change what you like, then **Done**:
+**Change it** puts the new one everywhere the old one was used, **Save as a new one** keeps both. Pictures saved before version 1.105.0 have no slide in them, so they don't have this line.
 
 
 Right-click a presentation, **Save slides as pictures…**. Each slide becomes a PNG file in a new folder, just as the screen you choose
