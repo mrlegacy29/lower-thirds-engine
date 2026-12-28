@@ -21435,7 +21435,10 @@ if(!isOutput){
     return rcMade.get(key); }
   /* What was made on the way to what they wanted: Undo can bring it back while the app is open. The next start frees what nothing uses. */
   const LS_RCSCRAP="pplt.rcscrap.v1", rcScraps=()=>{ try{ const l=JSON.parse(localStorage.getItem(LS_RCSCRAP)||"[]"); return Array.isArray(l)?l:[]; }catch(e){ return []; } }; function rcScrap(f){ const l=rcScraps(); if(l.indexOf(f)<0){ l.push(f); lsSet(LS_RCSCRAP,l.slice(-400)); } }
-  async function rcSweep(){ const l=rcScraps(); if(!l.length) return; const u=binHeld(); lsSet(LS_RCSCRAP,[]); for(const f of l) if(typeof f==="string"&&BIN_FILE.test(f)&&!u.has(f)&&binLocal&&binLocal.has(f)){ try{ await binApi("/bin/"+f,{method:"DELETE"}); binLocal.delete(f); }catch(e){} } }
+  // what an earlier design (dz) still shows stays, and is asked again at the next start. If they can't be read, all of it stays
+  async function rcOld(l){ const s=new Set(); if(!dz.on||!l.length) return s; const get=async(p)=>{ const r=await fetch(location.origin+p); if(!r.ok) throw new Error("designs "+r.status); return r; };
+    for(const x of (await (await get("/designs")).json()).list){ const t=await (await get("/designs/one?id="+encodeURIComponent(x.id))).text(); l.forEach(f=>{ if(t.indexOf(f)>=0) s.add(f); }); } return s; }
+  async function rcSweep(){ const free=(f)=>typeof f==="string"&&BIN_FILE.test(f)&&!binHeld().has(f)&&binLocal&&binLocal.has(f), all=rcScraps(), l=all.filter(free); if(!all.length) return; const old=await rcOld(l); lsSet(LS_RCSCRAP,rcScraps().filter(f=>all.indexOf(f)<0||old.has(f)||rcNew.has(f))); for(const f of l) if(!old.has(f)&&!rcNew.has(f)&&free(f)){ try{ await binApi("/bin/"+f,{method:"DELETE"}); binLocal.delete(f); }catch(e){} } }
   // ---- the films
   const rcFilms=new Map(), rcB64=async(b)=>{ const u=new Uint8Array(b instanceof Blob?await b.arrayBuffer():b); let s=""; for(let i=0;i<u.length;i+=8192) s+=String.fromCharCode.apply(null,u.subarray(i,i+8192)); return btoa(s); };
   const rcPct=(file)=>{ for(const f of rcFilms.values()) if(f.still===file&&!f.out&&!f.bad) return Math.round(f.pct||0); return -1; };

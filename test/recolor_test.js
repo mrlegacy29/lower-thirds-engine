@@ -6,6 +6,7 @@
 //   D. turned, flipped, its corners pulled: from the right-click menu, on air as on Preview, Straighten puts it back;
 //   E. Blank slide is always on the Shows page; a slide saved to the Media bin opens again, and is changed everywhere it is used;
 //   F. a film gets the same colors (ffmpeg), one after the other, and a film that can't be made says so.
+//   G. pictures that were only tried are freed at the next start, but never one that an earlier design still shows.
 const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib'), cp = require('child_process'), { JSDOM } = require('jsdom'), relay = require('../relay');
 const ROOT = path.join(__dirname, '..'), src = fs.readFileSync(path.join(ROOT, 'lt.html'), 'utf8'), MARK = '  let presets=loadPresets();', html = src.replace(MARK, () => '  window.__ev=(c)=>eval(c);\n' + MARK);
 let pass = 0, fail = 0; const errors = [], J = JSON.stringify, ok = (n, c, x) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n + (c || x === undefined ? '' : '   -> ' + (typeof x === 'string' ? x : J(x) || '').slice(0, 700))); c ? pass++ : fail++; };
@@ -132,6 +133,13 @@ async function boot(PORT, job) {
     let j = await post({ name, lut }); const id = j.id; for (let i = 0; i < 400 && /^(waiting|working)$/.test(j.state); i++) { await sleep(100); j = await (await fetch('http://127.0.0.1:' + PORT + '/bin/remake?id=' + id)).json(); } ok('The film maker: a new film from the old one', j.state === 'ready' && /^[0-9a-f]{64}\.webm$/.test(j.name || ''), j);
     if (j.name) { const px = cp.execFileSync(FF, ['-v', 'error', '-c:v', 'libvpx-vp9', '-i', path.join(T, j.name), '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], { maxBuffer: 1e8 }), p = (x, y) => [...px.subarray((y * 192 + x) * 4, (y * 192 + x) * 4 + 4)]; ok('...green where it was red, and still open in the middle', p(40, 2)[1] > p(40, 2)[0] + 30 && p(96, 54)[3] < 20, [p(40, 2), p(96, 54)]); }
     const no = await post({ name: '../../etc/passwd', lut }), no2 = await post({ name: 'f'.repeat(64) + '.webm', lut }); ok('...only of a film that is in the Media bin', no.status >= 400 && (no2.status >= 400 || no2.state === 'failed'), [no, no2]);
+  });
+
+  await part('G', async () => {
+    const f = []; for (const k of [3, 5, 7]) { const o = drawn(60, 40, true); o.px[0] = k; f.push((await up(o)).name); } const used = A().bin().items.find(i => i.rc && i.kind === 'image').file, left = () => fs.readdirSync(T), list = () => JSON.parse(W.localStorage.getItem('pplt.rcscrap.v1') || '[]'), real = W.fetch; let down = true;
+    ev(`dz.on=true; ${J(f)}.forEach(x=>binLocal.set(x,9)); lsSet("pplt.rcscrap.v1",${J(f.concat(used))})`); W.fetch = async (u, q) => { const x = new URL(String(u), W.location.href), r = (o) => ({ ok: true, status: 200, json: async () => o, text: async () => J(o) }); if (x.pathname === '/designs' && !(q && q.method)) return down ? { ok: false, status: 500 } : r({ ok: true, list: [{ id: 'one' }] }); return x.pathname === '/designs/one' ? r({ config: { elements: [{ box: { mediaSrc: '/bin/' + f[1] } }] } }) : real(u, q); };
+    await A().sweep().catch(() => {}); ok('What was only tried: nothing is freed while the earlier designs can\u2019t be read', f.every(x => left().includes(x)) && list().length === 4, [left().length, list().length]);
+    down = false; await A().sweep(); ok('...then what nothing shows is freed', !left().includes(f[0]) && !left().includes(f[2]), left()); ok('...what an earlier design shows stays, and is asked again next time', left().includes(f[1]) && list().includes(f[1]) && !list().includes(f[0]), list()); ok('...and so does what is in the Media bin', left().includes(used)); W.fetch = real; ev('dz.on=false');
   });
 
   const odd = errors.filter(m => !/Not implemented|Could not parse CSS/.test(m)); ok('No errors on the page', !odd.length, odd.slice(0, 4)); console.log('\nRESULT: ' + pass + ' passed, ' + fail + ' failed'); server.close(); try { fs.rmSync(T, { recursive: true, force: true }); } catch (e) {} process.exit(fail ? 1 : 0);
