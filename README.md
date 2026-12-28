@@ -202,7 +202,7 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
   break anything. The same file added twice is stored once.
 - **Choose many:** click the cards you want; **Shift** takes all in between, **Ctrl/⌘+A** takes everything
   shown. **Enter** does the first button at the foot: **Add to Preview** (a layer for each), **Make slides** (a
-  presentation with a slide for each) or, in a pack, **Add to my bin**. **Add to playlist…** is beside it. It is the same wherever pictures are
+  presentation with a slide for each) or, in a pack, **Keep copies in your media**. **Add to playlist…** is beside it. It is the same wherever pictures are
   chosen: for a playlist, a media playlist, props, the slide editor and motion overlays, and in the **Media** drawer of Shows, where a
   plain click still puts one up and Ctrl/⌘-click starts choosing. The lists for songs and for the ProPresenter import take Ctrl/⌘+A, Shift and Enter as well,
   and **Import** for looks takes several files.
@@ -215,7 +215,13 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
   several and use **Move to…**. Right-click a folder to rename
   or delete it. A deleted folder's files move up to the top level and are not deleted.
   Star a card to mark it a favorite. **Favorites** lists them all.
-- **Find:** search by name; show **All / Motion graphics / Stills**; sort by newest, name,
+- **Yours, and what comes with the app:** the sidebar has two parts. **Yours**: all your media, **Favorites**, **Recently used** and
+  your folders. **Comes with the app**: the ready-made packs, the church's own first. A pack for another season (Christmas in July) is
+  under **Other seasons** at the bottom until its time comes: Christmas from November 1 to January 6, New Year's from December 1 to
+  January 15.
+- **Nothing twice:** a file of a pack that also lies in your folders is listed once, under its pack. "185 copies of pack files put
+  away. **Show**" in the sidebar brings them back. Nothing is deleted. One you renamed or made a favorite, or a copy you ask for from now on, stays in sight.
+- **Find:** the box at the top looks through everything, yours and the packs (try "navy crest" or "santa"); show **All / Motion graphics / Stills**; sort by newest, name,
   size, or kind. Under **All**, the motion graphics come first and the stills under them. Each card shows the size, the length of a video,
   and a checkerboard behind a picture that has transparency.
 - **See a video move:** point at a video's card (or Tab to it) and it plays, muted and
@@ -259,16 +265,26 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
   while one of its saved looks still uses it. The files are stored privately with the
   library: only PCs with the sync code can see or download them.
 
-**Ready-made packs** appear in the same window, under **Ready-made packs** in the
-sidebar (or **Pictures and videos…** in the Ready-made packs panel). The
-Christmas pack has every frame style, scripture plate, slate, snowfall and medallion
+**Ready-made packs** appear in the same window, under **Comes with the app** in the
+sidebar (or **Pictures and videos…** in the Ready-made packs panel). Each design is one card,
+with its colors as dots: click a dot to see it in that color, click **Use** to use it. The row at the top says which kind of
+thing is on the page: **Frames**, **Plates**, **Camera frames**, **Motion overlays**, **Backgrounds**, **Countdowns**, **Slates**,
+**Medallion**, the same kinds in the same order for every pack. Under it are the choices for that kind: which
+version of the church's frames (name and medallion, name only, medallion only, blank), what a plate is
+for (scripture, song, picture, name), the shape of a camera frame, and Classic or Refined.
+
+The long lists in Builder and Shows are the same: one line for each design with its colors as dots, in the same folders, and what you **recently
+used** at the top. On a line, ← and → go through its colors.
+
+The Christmas pack has every frame style, scripture plate, slate, snowfall and medallion
 as a transparent PNG and as a video (looping WebM with transparency for the frames,
 plates and snow; MP4 for the slates and the 5-minute countdown). It also has all 28
-look files. Each item has **Download** and **Use**, a look has **Load**, and **Download
-all (.zip)** saves the whole pack. The pictures and videos aren't inside the app (they're
-big). Each one downloads the first time you use or save it, then stays in the bin.
+look files. Each item has **Download** and **Use**, a look has **Load**. **Download these…** at the top
+is for everything on the page, in every color: **Have them ready on this computer** (so they work without the internet, with nothing
+added to your media), **Download (.zip)**, or **Keep copies in your media**. The pictures and videos aren't inside the app (they're
+big). Each one downloads the first time you use or save it, then stays on that computer.
 They download through Cloud sync, so enter the sync code first. The looks work without
-it. **Add all to my bin** copies the whole pack into a folder of your own.
+it.
 
 ### Routing by ProPresenter group (or slide label)
 
@@ -1766,7 +1782,7 @@ The left panel is split by what you are doing:
 
 - **Layers**: a card for every layer, and the selected layer's settings under it. At the
   foot: **automation rules** and **live data**.
-- **Looks & media**: your looks and their folders, the Ready-made packs, the Media bin and the brand theme.
+- **Looks & media**: your looks and their folders, the Ready-made packs (one open at a time; click a pack's name to open it), the Media bin and the brand theme.
 
 What is set once (OBS, ProPresenter, Cloud sync, the keys) is in [Settings](#settings).
 
@@ -2434,8 +2450,8 @@ the frame and all its plates load into Preview.
 put up by itself brings its plates along for the templates that take the plate of the frame that is
 up (below). For a lower third of your own, press **+ Attach a lower third** on the frame's card.
 
-**As templates for your slides.** **New template → The plates of a ready-made frame: Everyday**,
-then a design and a color: its scripture, song, picture and name plates become templates to link slides
+**As templates for your slides.** **New template → The plates of a ready-made frame…**, then **Everyday**,
+a color and a design: its scripture, song, picture and name plates become templates to link slides
 to.
 
 **Templates that follow the frame.** Right-click a template and tick **Take the plate of the frame
@@ -2446,8 +2462,8 @@ the verse sits in marble, change to Silk and it sits in silk. With a frame that 
 **They download the first time you use them.** The pictures and films (about 220 MB for all
 thirty) are not part of the update. Each file comes from this app's own releases page the first
 time it is asked for, on each computer, and stays there. So open the ones you mean to use once
-while the computer is online, before the service. **Media bin → Everyday → Add all to my bin**
-gets every one of them.
+while the computer is online, before the service. **Media bin → Everyday → Download these… → Have them ready on this computer**
+gets everything on that page.
 
 ### New Year's 2027 graphics pack
 
@@ -2492,9 +2508,8 @@ the figure always facing the camera.
 | **Colorado and nature** | Front Range (alpenglow, blue hour, evergreen), Aspen Grove (autumn gold, summer green), High Country Night (Milky Way, northern lights) |
 
 It works like the everyday pack above: **Ready-made packs → Victory World Outreach** for a whole look, **Media bin →
-Victory World Outreach** for one frame, plate or medallion, and **New template → The plates of a ready-made frame: Victory
-World Outreach** for templates. The files download the first time you use them, so open the ones you need once while the
-computer is online, before the service, or press **Add all to my bin**.
+Victory World Outreach** for one frame, plate or medallion, and **New template → The plates of a ready-made frame…** for templates (choose the frame by its picture). The files download the first time you use them, so open the ones you need once while the
+computer is online, before the service, or press **Download these…**, then **Have them ready on this computer**.
 
 #### The church's name and the medallion, on any frame
 

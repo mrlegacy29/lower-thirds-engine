@@ -4,7 +4,8 @@
 //   B. a pack for another season is under "Other seasons" at the bottom, in every list; in its season it stands with the others;
 //   C. a file of a pack that also lies in the bin is listed once, under its pack, and can be shown again; nothing is taken out of the bin;
 //   D. what was used last is at the top; a file of a pack can be a favorite; the arrows change the color;
-//   E. ready-made packs: one open at a time.
+//   E. ready-made packs: one open at a time;
+//   F. the files on a page of a pack can be on this computer before they are needed, without a copy of them in the bin.
 const fs = require('fs'), os = require('os'), path = require('path'), { JSDOM } = require('jsdom'), relay = require('../relay');
 const ROOT = path.join(__dirname, '..'), src = fs.readFileSync(path.join(ROOT, 'lt.html'), 'utf8'), MARK = '  let presets=loadPresets();', html = src.replace(MARK, () => '  window.__ev=(c)=>eval(c);\n' + MARK);
 let pass = 0, fail = 0; const errors = [], J = JSON.stringify, ok = (n, c, x) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n + (c || x === undefined ? '' : '   -> ' + (typeof x === 'string' ? x : J(x)).slice(0, 600))); c ? pass++ : fail++; };
@@ -16,14 +17,15 @@ const file = (m) => m.sha256 + '.' + m.ext, H = (c) => c.repeat(64), santa = MED
 const own = (id, m, x) => ({ id, file: file(m), name: m.name, folder: 'fx', kind: m.kind, w: 1920, h: 1080, ...x });
 const BIN = { v: 1, folders: [{ id: 'fx', name: 'From a pack' }, { id: 'fl', name: 'Logos' }], items: [own('t1', santa), own('t2', mat), own('t3', plate, { name: 'Santa plate for the kids' }), own('t4', snow, { fav: true }), { id: 'm1', file: H('1') + '.png', name: 'Church logo', folder: 'fl', kind: 'image', w: 800, h: 800 }, { id: 'm2', file: H('2') + '.png', name: 'Lobby', folder: '', kind: 'image', w: 1920, h: 1080 }] };
 
-async function boot(PORT, today) {
-  const mem = { 'pplt.view.v1': 'builder', 'pplt.bin.v1': J(BIN) }, here = BIN.items.map(i => i.file).concat(Object.values(MEDIA).flatMap(l => l.map(file)));
+async function boot(PORT, today, away) {
+  const pulls = [];
+  const mem = { 'pplt.view.v1': 'builder', 'pplt.bin.v1': J(BIN) }, here = BIN.items.map(i => i.file).concat(Object.values(MEDIA).flatMap(l => l.filter(m => !(away && away(m))).map(file)));
   const dom = new JSDOM(html, { url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) {
     for (const k in mem) w.localStorage.setItem(k, mem[k]);
     w.ltToday = today; w.LT_PP_HOME = null; w.LT_SIGNIN = false; w.ResizeObserver = class { observe() {} disconnect() {} }; w.EventSource = class { constructor() { setTimeout(() => this.onopen && this.onopen(), 5); } close() {} }; w.requestAnimationFrame = (c) => setTimeout(c, 0); w.confirm = () => true; w.alert = () => {};
     w.Image = class { set src(v) { this._s = v; setTimeout(() => this.onload && this.onload(), 0); } get src() { return this._s; } decode() { return Promise.resolve(); } };
     w.fetch = async (u, q) => { const x = new URL(String(u), w.location.href), at = x.pathname, say = (o) => ({ ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => o, text: async () => J(o), blob: async () => new w.Blob([]) });
-      if (at === '/bin/pull') return say({ ok: true, name: JSON.parse(q.body).name }); if (at === '/bin') return say({ dir: '/bin', files: here.map(name => ({ name, bytes: 9 })) });
+      if (at === '/bin/pull') { const n = JSON.parse(q.body).name; pulls.push(n); here.push(n); return say({ ok: true, name: n }); } if (at === '/bin') return say({ dir: '/bin', files: here.map(name => ({ name, bytes: 9 })) });
       if (/^\/(packs|looks\/|overlays\/)/.test(at)) { const r = await fetch('http://127.0.0.1:' + PORT + at + x.search), t = await r.text(); return { ok: r.ok, status: r.status, headers: r.headers, json: async () => JSON.parse(t), text: async () => t }; } return say({ ok: true }); };
     w.Element.prototype.animate = () => ({ cancel() {}, finished: Promise.resolve() }); w.Element.prototype.scrollIntoView = () => {}; w.HTMLMediaElement.prototype.play = () => Promise.resolve(); w.HTMLMediaElement.prototype.pause = () => {}; w.HTMLMediaElement.prototype.load = () => {};
     w.console.error = (...a) => { const m = a.join(' ').slice(0, 300); if (!/getContext/.test(m)) errors.push(m); }; w.addEventListener('error', (e) => errors.push('uncaught: ' + e.message)); } });
@@ -34,14 +36,14 @@ async function boot(PORT, today) {
   // a picture layer, and its list of graphics
   const layer = () => { ev('(()=>{ const c=snapshotForPreset(); c.elements=[]; replacePreviewWithLook(c); const pk=packs.find(p=>p.id==="victory"); binUsePack(pk,binPackMedia.victory.find(m=>m.id==="frame-mat-navy--outline"),null,"image"); })()'); return until(() => all('.elrow').some(r => (r.querySelector('.ty') || {}).textContent === 'media')); };
   const graphics = () => { const r = all('.elrow').find(r => (r.querySelector('.ty') || {}).textContent === 'media'), s = r && r.querySelector('select.lsel'); s._fill(); return s; }, menu = () => D.querySelector('.hp-menu');
-  const open = async () => { down(graphics()); await until(menu); return menu(); }, tops = () => [...menu().children].filter(n => n.classList.contains('hp-fold')), name = (f) => f.querySelector('.hp-fn').textContent, inside = (f) => [...f.nextElementSibling.children].filter(n => n.classList.contains('hp-fold'));
+  const open = async () => { for (let i = 0; i < 20; i++) { down(graphics()); await until(menu, 3000); await sleep(60); if (menu()) break; } return menu(); }, tops = () => [...menu().children].filter(n => n.classList.contains('hp-fold')), name = (f) => f.querySelector('.hp-fn').textContent, inside = (f) => [...f.nextElementSibling.children].filter(n => n.classList.contains('hp-fold'));
   const media = () => ev('(preview.elements.find(e=>e.type==="media"&&!e.brand)||{box:{}}).box.mediaSrc');
-  return { W, D, ev, all, key, layer, graphics, menu, open, tops, name, inside, media };
+  return { W, D, ev, all, pulls, key, layer, graphics, menu, open, tops, name, inside, media };
 }
 
 (async () => {
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'lt-org-')), server = relay.createServer(path.join(ROOT, 'lt.html'), { mediaDir: T, remoteFile: path.join(T, 'r.json'), packFrom: 'http://127.0.0.1:9/' }), PORT = await new Promise(r => server.listen(0, '127.0.0.1', () => r(server.address().port)));
-  const [X, Y] = await Promise.all([boot(PORT, '12-20'), boot(PORT, '07-04')]);
+  const [X, Y] = await Promise.all([boot(PORT, '12-20'), boot(PORT, '07-04', (m) => /^frame-.*--outline$/.test(m.id))]);
 
   await part('A', async () => {
     const { ev, all, layer, open, tops, name, inside, menu } = X; ok('A picture layer to work with', !!await layer());
@@ -95,6 +97,13 @@ async function boot(PORT, today) {
   await part('E', async () => {
     const { all, W } = X, openOnes = () => all('.pk-blk .pk-h[aria-expanded="true"] .t').map(n => n.textContent), head = (n) => all('.pk-blk .pk-h').find(h => h.querySelector('.t').textContent === n); ok('One pack is open: the church\u2019s', J(openOnes()) === J(['Victory World Outreach']), openOnes());
     ok('...the others say how many looks they have', all('.pk-blk .pk-h').filter(h => h.querySelector('.t').textContent !== 'Motion overlays').every(h => /^\d+ looks?$/.test((h.querySelector('.n') || {}).textContent)), all('.pk-blk .pk-h').map(n => n.textContent)); head('Everyday').click(); await sleep(30); ok('Opening another closes it', J(openOnes()) === J(['Everyday']), openOnes()); head('Everyday').click(); await sleep(30); ok('...and a second click closes that', !openOnes().length, openOnes());
+  });
+
+  await part('F', async () => {
+    const { W, D, ev, all, pulls } = Y, n0 = ev('binIdx.items.length'), want = MEDIA.victory.filter(m => /^frame-.*--outline$/.test(m.id) && m.id !== 'frame-mat-navy--outline'), foot = () => (D.querySelector('.mb-win .mb-foot') || {}).textContent || '', dl = () => { all('.mb-win .mb-bar button').find(b => /^Download these/.test(b.textContent)).click(); return all('.mb-menu button').map(b => b.textContent); };
+    ev('openMediaBin({view:"pack:victory"})'); await until(() => all('.mb-win .mb-card').length > 40); all('.mb-win .mb-seg button').find(b => b.textContent === 'Stills').click(); await sleep(30); pulls.length = 0; const rows = dl(); ok('A page of a pack can be made ready before the service', rows[0] === 'Have them ready on this computer' && rows.some(t => /^Download 129 files/.test(t)) && rows.some(t => /^Keep copies in your media/.test(t)), rows);
+    all('.mb-menu button').find(b => /^Have them ready/.test(b.textContent)).click(); await until(() => pulls.length === want.length && /Ready on this computer: 128 files/.test(foot())); ok('...every file on it comes down, in each color, and it says so', J(pulls.slice().sort()) === J(want.map(file).sort()) && /Ready on this computer: 128 files/.test(foot()), [pulls.length, want.length, foot()]); ok('...with nothing added to the bin', ev('binIdx.items.length') === n0);
+    await ev('binRefreshLocal()'); D.body.dispatchEvent(new W.MouseEvent('mousedown', { bubbles: true })); await sleep(20); const again = dl(); ok('The second time it says they are here', again[0] === 'All of these are on this computer already', again); ev('binWin.close()');
   });
 
   ok('No page errors', !errors.length, errors.slice(0, 4)); console.log('\nORGANIZE RESULT  pass=' + pass + '  fail=' + fail); server.close(); try { fs.rmSync(T, { recursive: true, force: true }); } catch (e) {} process.exit(fail ? 1 : 0);

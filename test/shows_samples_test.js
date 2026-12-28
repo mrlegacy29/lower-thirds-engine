@@ -96,7 +96,7 @@ const pics = LIB.media.filter(m => m.kind !== 'audio').length;
 
 (async () => {
   {
-    const x = boot({ 'pplt.view.v1': '"shows"' }), { T, D, posts, store } = x, k = kit(x); await sleep(450);
+    const x = boot({ 'pplt.view.v1': '"shows"' }), { T, D, posts, store } = x, k = kit(x); await until(() => posts.length); await sleep(450);
     const adds = k.all('button').filter(b => b.textContent === 'Add samples'); ok('an empty library offers them, on the left and in the middle', adds.length === 2 && adds.every(b => b.title), adds.length);
     const menu = () => { k.click(k.all('.sh-tt1 button').find(b => b.querySelector('svg') && b.closest('.sh-tt1').textContent.indexOf('Library') === 0 && /new/i.test(b.title + b.getAttribute('aria-label')))); const l = k.all('.ctx-menu .ctx-it'), t = l.length ? l[l.length - 1] : null, s = t && t.textContent; D.body.dispatchEvent(new x.W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); k.all('.ctx-menu').forEach(m => m.remove()); return s; };
     ok('...and so does the menu of + beside Library', /^Add samples/.test(menu() || ''));
@@ -117,7 +117,7 @@ const pics = LIB.media.filter(m => m.kind !== 'audio').length;
   {
     const own = { v: 1, folders: [{ id: 'f1', name: 'Ours', kind: 'library' }], pres: [{ id: 'pa', name: 'Our song', kind: 'song', folder: 'f1', groups: [{ id: 'ag', name: 'Verse 1', slides: [{ id: 'a1', text: 'verse one' }, { id: 'a2', text: 'verse two' }] }] }],
       playlists: [{ id: 'l1', name: 'Sunday', items: [{ id: 'i1', kind: 'pres', ref: 'pa' }] }], props: [{ id: 'o1', name: 'Ours', text: 'x' }], timers: [{ id: 't1', name: 'Ours', kind: 'down', secs: 60 }] };
-    const x = boot({ 'pplt.view.v1': '"shows"', 'pplt.shows.v1': own, 'pplt.showsui.v1': { tab: 'playlists', list: 'l1', mid: 'l1' } }), { T, D } = x, k = kit(x); await sleep(450);
+    const x = boot({ 'pplt.view.v1': '"shows"', 'pplt.shows.v1': own, 'pplt.showsui.v1': { tab: 'playlists', list: 'l1', mid: 'l1' } }), { T, D } = x, k = kit(x); await until(() => x.posts.length); await sleep(450);
     ok('a library with something in it isn\'t offered them in the middle of it', !k.all('.sh-pl button, #shList button').some(b => b.textContent === 'Add samples'));
     const mine = () => { const d = T.doc(), o = {}; Object.keys(d).forEach(n => { if (Array.isArray(d[n]) && n !== 'med') o[n] = d[n].filter(y => !y || !/^smp/.test(y.id)); }); return JSON.stringify(o); }, was = mine();
     T.go('pa', 0, { list: 'l1', item: 'i1' }); await sleep(80); const n = x.posts.length; await T.smp.add();
@@ -140,7 +140,7 @@ const pics = LIB.media.filter(m => m.kind !== 'audio').length;
     T.undo(); T.undo();
   }
   {
-    const x = boot({ 'pplt.view.v1': '"shows"' }), { T, store, net } = x, k = kit(x); await sleep(450);
+    const x = boot({ 'pplt.view.v1': '"shows"' }), { T, store, net } = x, k = kit(x); await until(() => x.posts.length); await sleep(450);
     net.miss = 'pad.mp3'; await T.smp.add(); ok('a file is missing: nothing is added, and it says which', await until(() => same(k.count(), NONE) && !k.looks() && !k.bin().length && k.warn() && /couldn.t be added: Soft pad is missing/.test(k.toast())), k.toast()); ok('...and nothing of it is left behind', await until(() => store.size === 0), store.size);
     net.miss = ''; net.bad = 'dawn.jpg'; await T.smp.add(); ok('a file that isn\'t whole: the same', k.warn() && /didn.t arrive whole/.test(k.toast()) && same(k.count(), NONE), k.toast());
     net.bad = ''; await T.smp.add(); ok('and then it goes in', same(k.count(), FULL) && k.files() === LIB.media.length, [k.count(), LIB.media.filter(m => !store.has(m.sha + '.' + m.ext)).map(m => m.file), store.size]);

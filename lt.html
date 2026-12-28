@@ -13411,7 +13411,7 @@ if(!isOutput){
           lines(n.items).forEach(l=>add(l[0],sub,depth+1,n.path.join(" / "),l));
         };
         // what was used last comes before the first folder, once more
-        const all=[...sel.querySelectorAll("option")], rec=(sel._rec||[]).map(v=>all.find(o=>o.value===v)).filter(Boolean).slice(0,5); let told=!rec.length;
+        const all=[...sel.querySelectorAll("option")], rec=(recents[sel._rec]||[]).map(v=>all.find(o=>o.value===v)).filter(Boolean).slice(0,5); let told=!rec.length;
         const lately=()=>{ if(told) return; told=true; const h=el("div",{class:"hp-gh",text:"Recently used"}); m.append(h); h._items=rec.map(o=>{ const b=add(o,m,0,""); b._dup=true; b._tab=""; b._ver=""; return b; }); };
         order.forEach(x=>{ if(x.opt) add(x.opt,m,0,""); else if(x.flat) flatHead(x.flat); else { lately(); folder(x.node,m,0); } });
       }
@@ -16053,7 +16053,7 @@ if(!isOutput){
       const list=binPackMedia[pk.id]; if(!list||!list.length) return;
       optFolders(t,packRows(pk,list.filter(m=>!m.ver||vers.indexOf(m.ver)>=0)));
     });
-    s._rec=recents.media; s._at=mediaRef(d.box.mediaSrc); s._ver=cv?fvKind(cv):"";
+    s._rec="media"; s._at=mediaRef(d.box.mediaSrc); s._ver=cv?fvKind(cv):"";
     kindTabs(t,nm?(d.box.mediaType==="video"?"video":"image"):""); s._tabs=t._tabs; [...t.children].forEach(x=>s.insertBefore(x,more)); s.value=""; };
     s.addEventListener("focus",()=>s._fill()); s.addEventListener("pointerdown",()=>s._fill());
     const og=el("optgroup"); og.label="More";
@@ -16187,7 +16187,7 @@ if(!isOutput){
     return s;
   }
   // every look, for a layer of that kind: your own first, then the packs
-  function lookRows(s,type){ optFolders(s,presetRows(type)); (packs||[]).forEach(pk=>optFolders(s,packLookRows(pk))); s._rec=recents.looks; }
+  function lookRows(s,type){ optFolders(s,presetRows(type)); (packs||[]).forEach(pk=>optFolders(s,packLookRows(pk))); s._rec="looks"; }
   // a look choice -> an attachment entry (Promise)
   function attachEntry(to,type,v,was,dt,fmt,o){
     if(v.indexOf("bg:")===0){
@@ -17629,7 +17629,7 @@ if(!isOutput){
     const opt=(v,t,at)=>{ const x=el("option",{value:v,text:t}); x._face=!!v&&v[0]!=="@"&&v[0]!=="\u0001"; (at||s).append(x); return x; };
     if(cur&&!opts.some(x=>x[0]===cur)) opt(cur,cur[0]==="@"?"Brand theme ("+cur+")":fontLabel(fontName(cur)).slice(0,60)); opts.forEach(x=>opt(x[0],x[1])); const more=opt("\u0001","Another font by name\u2026"); s.value=cur;
     if(typeof window.queryLocalFonts==="function"&&!(window.ltDesktop&&window.ltDesktop.isDesktop)&&!(FN.list&&FN.list.length)) s.insertBefore(opt("\u0001all","Every font on this computer\u2026"),more);
-    const built=()=>{ s._rec=recents.fonts; if(!FNB_ON||s._built) return; s._built=true; const was=s.value, fav=fontFavs(); if(fav.length){ const g=el("optgroup"); g.label="Your favorites"; fav.forEach(n=>{ const b=fontBuilt(n); if(b) opt(b.css,b.n,g); }); s.insertBefore(g,s.firstChild); } FONT_KINDS.forEach(([kind])=>{ const g=optFolder([kind]); FNB.forEach(b=>{ if(b.kind===kind) opt(b.css,b.n,g); }); s.insertBefore(g,more); }); s.value=was; };
+    const built=()=>{ s._rec="fonts"; if(!FNB_ON||s._built) return; s._built=true; const was=s.value, fav=fontFavs(); if(fav.length){ const g=el("optgroup"); g.label="Your favorites"; fav.forEach(n=>{ const b=fontBuilt(n); if(b) opt(b.css,b.n,g); }); s.insertBefore(g,s.firstChild); } FONT_KINDS.forEach(([kind])=>{ const g=optFolder([kind]); FNB.forEach(b=>{ if(b.kind===kind) opt(b.css,b.n,g); }); s.insertBefore(g,more); }); s.value=was; };
     s._fill=()=>{ built(); if(!FN.list||!FN.list.length||s._own) return; s._own=true; const all="Every font on this computer", gs=new Map(), was=s.value; FN.list.forEach(n=>{ const l=FN.list.length>40?(/^[a-z]/i.test(n)?n[0].toUpperCase():"0\u20139, others"):""; if(!gs.has(l)) gs.set(l,optFolder(l?[all,l]:[all])); opt(fontCss(n),n,gs.get(l)); }); const a=s.querySelector('option[value="\u0001all"]'); if(a) a.remove(); [...gs.values()].forEach(g=>s.insertBefore(g,more)); s.value=was; };
     const set=(v)=>{ cur=v; if(![...s.options].some(x=>x.value===v)) s.insertBefore(opt(v,fontLabel(fontName(v)).slice(0,60)),s.firstChild); s.value=v; say(); if(fontBuilt(fontName(v))||fontHas(fontName(v))) recPut("fonts",v); onCh(v); };
     s.onchange=()=>{ const v=s.value; if(v==="\u0001"){ s.value=cur; askText("The font\u2019s name, as other programs show it. It can be one that another computer has.",cur[0]==="@"?"":fontLabel(fontName(cur)),"Use it").then(n=>{ if(n) set(!fontHas(n)&&fontBuilt(n)?fontBuilt(n).css:fontCss(n)); }); return; }
@@ -21645,6 +21645,9 @@ if(!isOutput){
   // Pack media into my own bin: a folder named after its collection (the pack, or its set:
   // "Christmas Eve"), and inside it a folder per group (Edge frames, Countdowns...) when the
   // collection has more than one. Something already somewhere in that folder isn't added twice.
+  // those of a pack's files that aren't on this computer yet; and all of them, three at a time
+  const packAway=(l)=>l.filter(m=>!(binLocal&&binLocal.has(m.sha256+"."+m.ext)));
+  async function packReady(pk,l,say){ let i=0, n=0, bad=0, err=""; const one=async()=>{ while(i<l.length&&bad<4){ const m=l[i++]; try{ await binEnsurePack(pk,m); n++; }catch(e){ bad++; err=err||String((e&&e.message)||e); } if(say) say(n,l.length); } }; await Promise.all([one(),one(),one()]); return {n,bad:l.length-n,err}; }
   async function binAddPackToMine(pk,list){
     let f=null, n=0;
     const all=binPackMedia[pk.id]||list;
@@ -22005,8 +22008,12 @@ if(!isOutput){
       else if(pick) bar.append(el("span",{class:"mb-hint",text:"Click a picture or video to use it."}));
       else if(pk){
         const every=()=>[].concat(...shown.map(x=>x.pm?x.all.map(m=>({pm:m})):x.all.map(l=>({look:l}))));      // in each of its colors
-        bar.append(el("button",{class:"btn sm ghost",text:"Download these\u2026",title:"Everything on this page, in every color",onclick:(e)=>{ const btn=e.currentTarget, r=btn.getBoundingClientRect(), list=every(), n=list.length; if(!n) return; openMenu(r.left,r.bottom+4,[{label:"Download "+shN(n,"file")+" (.zip)",title:"To use in other programs",run:()=>zipAll(list)},
+        bar.append(el("button",{class:"btn sm ghost",text:"Download these\u2026",title:"Everything on this page, in every color",onclick:(e)=>{ const btn=e.currentTarget, r=btn.getBoundingClientRect(), list=every(), n=list.length; if(!n) return; openMenu(r.left,r.bottom+4,[readyRow(pk,list),{label:"Download "+shN(n,"file")+" (.zip)",title:"To use in other programs",run:()=>zipAll(list)},
           list.some(x=>x.pm)?{label:"Keep copies in your media",title:"In a folder named \u201c"+collName(pk)+"\u201d. You don\u2019t need this to use them: the packs are in every list already",run:async()=>{ btn.disabled=true; const a=await binAddPackToMine(pk,list.filter(x=>x.pm).map(x=>x.pm)); btn.disabled=false; if(a.folder.id){ binUI.open[a.folder.id]=1; lsSet(LS_BINUI,binUI); go("folder:"+a.folder.id); } }}:null]); }}));
+        // a pack's files come down the first time they are used; this has them here before, for a church without internet
+        const readyRow=(pk,list)=>{ const l=list.filter(x=>x.pm).map(x=>x.pm), no=packAway(l), by=no.reduce((a,m)=>a+(m.bytes||0),0); if(!l.length) return null; if(!no.length) return {label:"All of these are on this computer already",run:()=>flashFoot("They work without the internet.")};
+          const go=async()=>{ const r=await packReady(pk,no,(i,n)=>flashFoot("Getting them ready: "+i+" of "+n+"\u2026")), t=r.bad?"Couldn\u2019t get "+shN(r.bad,"file")+": "+(r.err||"is this computer online?"):"Ready on this computer: "+shN(r.n,"file")+". They work without the internet now."; if(bar.isConnected) flashFoot(t); else takeNote(t); };
+          return {label:"Have them ready on this computer",title:shN(no.length,"file")+", "+binSize(by)+". They stay where they are; nothing is added to your media",run:()=>by>300*1048576?sure("That\u2019s about "+binSize(by)+" to download. Go ahead?","Download",go):go()}; };
         const zipAll=(list)=>{
           const name=collName(pk);
           const bytes=list.reduce((n,x)=>n+(x.pm?x.pm.bytes:0),0);
