@@ -8,6 +8,8 @@
 //   D. an answer cut up anywhere, or with anything between two, is read;
 //   E. a ProPresenter that sends no changes, that goes silent, or that is closed and opened again;
 //   F. lt.html: asks nothing itself while it is told, asks again when the line is cut, and stops;
+//   H. with nothing up, the real one answers 204 and says nothing on the slide's line: that is "no slide", not
+//      "ProPresenter has gone", and the first slide after it is told like any other;
 //   G. only this computer's own pages can ask for it, only for an http address, only by reading.
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const { JSDOM } = require('jsdom');
@@ -24,14 +26,15 @@ function presenter(o) {
   o = Object.assign({ tells: true, light: 1, heavy: 5 }, o);
   const deck = (u, name) => ({ presentation: { id: { uuid: u, name, index: 0 }, groups: [{ name: 'Verse', slides: [0, 1, 2, 3].map(i => ({ label: 'v' + i })) }, { name: 'Points', slides: [4, 5, 6, 7].map(i => ({ label: 'p' + i })) }], presentation_path: '' } });
   const X = { o, asked: {}, other: [], n: 0, subs: [], v: { slide: { current: { text: 'one 0', uuid: 'a0', notes: '' }, next: { text: 'one 1' } }, layers: { slide: true, media: true, audio: false }, index: { presentation_index: { index: 0, presentation_id: { uuid: 'one' } } }, deck: said('one', deck('one', 'One')), timers: [{ id: { uuid: 't' }, time: '00:05:00', state: 'running' }] } };
+  const nil = (v) => !!o.real && v === '';       // as the real one: nothing up is no answer at all
   const write = o.write || ((r, s) => r.write(s + '\r\n\r\n'));
   // k: what changed. It is sent on the open connections; a "quiet" one changes without saying so
-  X.tell = (k, v) => { X.v[k] = v; if (!X.mute) X.subs.filter(s => s.k === k).forEach(s => write(s.r, JSON.stringify(v))); };
+  X.tell = (k, v) => { X.v[k] = v; if (!X.mute && !nil(v)) X.subs.filter(s => s.k === k).forEach(s => write(s.r, JSON.stringify(v))); };
   X.go = async (i, d, order, gap) => { d = d || 'one'; const V = { slide: { current: { text: d + ' ' + i, uuid: d + i, notes: '' }, next: { text: d + ' ' + (i + 1) } }, index: { presentation_index: { index: i, presentation_id: { uuid: d } } }, deck: said(d, deck(d, d)), layers: { slide: true, media: true, audio: false } }; for (const k of order || ['slide', 'index']) { X.tell(k, V[k]); if (gap) await sleep(gap); } };
   const srv = http.createServer((q, r) => { const u = new URL(q.url, 'http://x'), k = Object.keys(P).find(y => P[y] === u.pathname); r.setHeader('Content-Type', 'application/json'); X.n++;
     if (q.method !== 'GET' || !k) { X.other.push(q.method + ' ' + u.pathname); r.writeHead(404); return r.end('{}'); }
-    if (u.searchParams.get('chunked') === 'true' && o.tells) { const s = { k, r }; X.subs.push(s); q.on('close', () => { X.subs = X.subs.filter(y => y !== s); }); return write(r, JSON.stringify(X.v[k])); }
-    X.asked[k] = (X.asked[k] || 0) + 1; setTimeout(() => r.end(X.v[k] === '' ? '' : JSON.stringify(X.v[k])), k === 'deck' ? o.heavy : o.light); });
+    if (u.searchParams.get('chunked') === 'true' && o.tells) { const s = { k, r }; X.subs.push(s); q.on('close', () => { X.subs = X.subs.filter(y => y !== s); }); return nil(X.v[k]) ? r.flushHeaders() : write(r, JSON.stringify(X.v[k])); }
+    X.asked[k] = (X.asked[k] || 0) + 1; setTimeout(() => nil(X.v[k]) ? (r.writeHead(204), r.end()) : r.end(X.v[k] === '' ? '' : JSON.stringify(X.v[k])), k === 'deck' ? o.heavy : o.light); });
   X.up = (port) => new Promise(z => srv.listen(port || 0, '127.0.0.1', () => { X.port = srv.address().port; z(X); }));
   X.down = () => new Promise(z => { X.subs.forEach(s => s.r.destroy()); srv.close(z); srv.closeAllConnections && srv.closeAllConnections(); });
   return X;
@@ -113,6 +116,19 @@ const watch = (port, sid, pp, more) => get(port, '/pp/watch?sid=' + sid + '&at='
   for (let i = 1; i < 7; i++) { t = Date.now(); await pp.go(i, 'one', ['slide', 'index'], 9); await until(() => d.now() === 'one ' + i, 2000); ds.push(d.last().t - t); await sleep(30 + i * 23); }
   ok('E: one that sends no changes is asked: every slide, soon, and whole', d.now() === 'one 6' && Math.max(...ds) < 600 && d.slides().every(whole), ds); ok('E: and says so', d.last().push === false); d.close(); await pp.down();
 
+  /* ---- H: nothing up, as the real one says it ---- */
+  { const x = await presenter({ real: true }).up(), off = { slide: false, media: false, audio: false }; x.v.slide = ''; x.v.index = { presentation_index: null }; x.v.deck = { presentation: null }; x.v.layers = off;
+    const h = await join('pagehhhh8', x); await until(() => h.l.some(m => m.beat), 4000);
+    ok('H: nothing is up yet: ProPresenter is there, with no slide', !h.l.some(m => m.down) && h.last() && h.last().slide[0] === 200 && h.last().slide[1] === null, h.l.slice(0, 3));
+    ok('H: and it is known to send its changes', h.l.filter(m => m.beat).pop().push === true, h.l.filter(m => m.beat));
+    t = Date.now(); await x.go(1, 'one', ['deck', 'layers', 'index', 'slide'], 3); await until(() => h.now() === 'one 1'); ok('H: the first slide is there at once, whole', h.last().t - t < 150 && whole(h.last()) && h.deck.presentation.id.uuid === 'one', [h.last().t - t, h.last().index]);
+    for (const i of [2, 3]) { h.l.length = 0; x.v.slide = ''; x.v.index = { presentation_index: null }; x.v.deck = { presentation: null }; t = Date.now(); x.tell('layers', off); x.tell('index', x.v.index); x.tell('deck', x.v.deck); await until(() => h.last() && h.last().layers[1].slide === false); const took = h.last() ? h.last().t - t : -1;
+      await until(() => h.last() && h.last().slide[1] === null, 3000); await sleep(1300); const beats = h.l.filter(m => m.beat);
+      ok('H: a clear (' + (i - 1) + '): down at once, and ProPresenter has not gone', took >= 0 && took < 400 && !h.l.some(m => m.down) && h.last().slide[1] === null && h.last().layers[1].slide === false, [took, h.l.filter(m => m.down).length]);
+      await until(() => h.l.some(m => m.beat), 2500); ok('H: ...it goes on being told', h.l.filter(m => m.beat).every(m => m.push === true), beats);
+      t = Date.now(); await x.go(i, 'one', ['deck', 'layers', 'index', 'slide'], 3); await until(() => h.now() === 'one ' + i); ok('H: ...and the next slide is there at once', h.last().t - t < 150 && whole(h.last()), h.last().t - t); }
+    h.close(); await x.down(); }
+
   /* ---- D: cut up ---- */
   const ways = { 'in pieces of seven bytes': (r, s) => { const x = Buffer.from(s + '\r\n\r\n'); for (let i = 0; i < x.length; i += 7) r.write(x.subarray(i, i + 7)); }, 'with nothing between two': (r, s) => r.write(s), 'spread over lines': (r, s) => r.write(JSON.stringify(JSON.parse(s), null, 2) + '\n\n'), 'as events': (r, s) => r.write('data: ' + s + '\n\n') };
   for (const n in ways) { const x = await presenter({ write: ways[n] }).up(), g = await join('pagee' + Object.keys(ways).indexOf(n) + 'xyz', x); await until(() => x.subs.length === 4); await sleep(60);
@@ -136,8 +152,8 @@ const watch = (port, sid, pp, more) => get(port, '/pp/watch?sid=' + sid + '&at='
     w.EventSource = class { constructor(u) { this.readyState = 0; const go = () => { if (this.shut) return; if (down) { this.onerror && this.onerror(); return setTimeout(go, 100); } let buf = ''; const p = new URL(u, 'http://127.0.0.1:' + R); this.q = http.get({ host: '127.0.0.1', port: R, path: p.pathname + p.search }, (r) => { r.setEncoding('utf8'); this.readyState = 1; this.onopen && this.onopen(); r.on('data', (x) => { buf += x; let i; while ((i = buf.indexOf('\n\n')) >= 0) { const s = buf.slice(0, i); buf = buf.slice(i + 2); if (s.startsWith('data: ') && this.onmessage) this.onmessage({ data: s.slice(6) }); } }); }); const over = () => { if (this.q) { this.q = null; this.onerror && this.onerror(); setTimeout(go, 100); } }; this.q.on('error', over); this.q.on('close', over); }; cut = () => this.q && this.q.destroy(); setTimeout(go, 1); } close() { this.shut = true; if (this.q) this.q.destroy(); } };
     w.fetch = (u, o) => { u = String(u); const to = /[?&](?:target|at)=([^&]+)/.exec(u); if (to && new URL(decodeURIComponent(to[1])).host !== '127.0.0.1:' + pp.port) return Promise.reject(new Error('not the stand-in')); if (/\/pp\/watch/.test(u)) { if (to && drop) { drop--; return Promise.reject(new Error('lost')); } if (!to && slow) return sleep(80).then(() => fetch(new URL(u, 'http://127.0.0.1:' + R))); } if (/\/pp\?target=/.test(u)) asked.push([Date.now() - t9, decodeURIComponent(u.split('target=')[1]).replace(/^http:\/\/[^/]+/, '')]); if (!/\/pp[?/]/.test(u)) return Promise.resolve({ ok: true, status: 200, headers: { get: () => null }, json: () => Promise.resolve({}), text: () => Promise.resolve('{}') }); return fetch(new URL(u, 'http://127.0.0.1:' + R).href.replace('localhost', '127.0.0.1'), { cache: 'no-store' }); };
     w.console.error = (...x) => errors.push(x.join(' ')); w.onerror = (m) => errors.push(String(m)); } });
-  const W = dom.window; await sleep(700); const got = [], hows = []; W.got = got;
-  const me = W.eval('createPP')({ onUpdate: (text, active, all, s) => got.push({ t: Date.now(), text, active, all, group: s.group, label: s.label, pres: s.presPopulated, sure: s.allOffSure }), onReach() {}, onFeed: (h) => hows.push(h), onDeck() {}, onNow() {} });
+  const W = dom.window; await sleep(700); const got = [], hows = []; let lost = 0; W.got = got;
+  const me = W.eval('createPP')({ onUpdate: (text, active, all, s) => got.push({ t: Date.now(), text, active, all, group: s.group, label: s.label, pres: s.presPopulated, sure: s.allOffSure }), onReach: (y) => { if (!y) lost++; }, onFeed: (h) => hows.push(h), onDeck() {}, onNow() {} });
   me.connect('127.0.0.1', pp.port, 200); await until(() => hows.length && hows[hows.length - 1] && got.length, 4000); await until(() => pp.subs.length >= 4); await sleep(150);
   ok('F: the page shows the slide that is up', got.length && got[got.length - 1].text === 'one 0' && got[got.length - 1].group === 'Verse', got.slice(-1));
   asked.length = 0; got.length = 0; t = Date.now(); await pp.go(5); await until(() => got.length); const g1 = got[got.length - 1];
@@ -152,6 +168,9 @@ const watch = (port, sid, pp, more) => get(port, '/pp/watch?sid=' + sid + '&at='
   ok('F: the line is cut: the page asks by itself again', got.length && got[got.length - 1].text === 'one 3' && asked.length > 3, [got, asked.length]);
   pp.mute = false; down = false; await until(() => hows[hows.length - 1], 4000); await sleep(300); asked.length = 0; got.length = 0; t = Date.now(); await pp.go(6); await until(() => got.length); await sleep(300);
   ok('F: the line is back: told again, and it stops asking', got.length === 1 && got[0].text === 'one 6' && !asked.some(x => /status\//.test(x[1])), [got, asked.slice(0, 3)]);
+  pp.o.real = true; lost = 0; got.length = 0; pp.v.slide = ''; pp.v.index = { presentation_index: null }; pp.tell('layers', { slide: false, media: false, audio: false }); pp.tell('index', pp.v.index); pp.tell('deck', { presentation: null }); await until(() => got.length); await sleep(1600);
+  ok('F: cleared, and nothing left up: empty, and never "no response"', got.length && got[got.length - 1].text === '' && lost === 0, [got, lost]);
+  await pp.go(1, 'one', ['deck', 'layers', 'index', 'slide'], 3); await until(() => got.some(x => x.text === 'one 1')); ok('F: the slide after it', got[got.length - 1].text === 'one 1' && got[got.length - 1].group === 'Verse' && lost === 0, [got.slice(-1), lost]); pp.o.real = false;
   slow = true; me.stop(); me.connect('127.0.0.1', pp.port, 200); await until(() => hows[hows.length - 1], 3000); await sleep(250); got.length = 0; asked.length = 0; await pp.go(4); await until(() => got.length); await sleep(300);
   ok('F: another address, or the same again: told at once, also when "stop" comes in after "start"', got.some(x => x.text === 'one 4') && !asked.some(x => /status\//.test(x[1])), [got, asked.slice(0, 3)]); slow = false;
   drop = 1; me.connect('127.0.0.1', pp.port, 200); await until(() => asked.some(x => /status\//.test(x[1])), 2000); const alone = !hows[hows.length - 1]; await until(() => hows[hows.length - 1], 7000); await sleep(250); asked.length = 0; await sleep(500);
