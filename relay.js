@@ -82,7 +82,7 @@ function createBibles(o) {
       if (buf.length !== b.size || require("crypto").createHash("sha256").update(buf).digest("hex") !== b.sha256) throw new Error("the file that came isn't the right one");
       await fs.promises.mkdir(o.dir, { recursive: true });
       const tmp = path.join(o.dir, ".tmp-" + id + "-" + process.pid + "-" + Date.now());
-      try { await fs.promises.writeFile(tmp, buf); await fs.promises.rename(tmp, own(id)); }
+      try { await fs.promises.writeFile(tmp, buf); await takePlace(tmp, own(id)); }
       catch (e) { await fs.promises.unlink(tmp).catch(() => {}); throw e.code === "ENOSPC" ? new Error("this computer's disk is full") : e; }
       return { ok: true, id };
     })();
@@ -195,7 +195,7 @@ function createOnline(o) {
   async function keep(next) {
     try {
       if (!next.esv && !next.api) await fs.promises.unlink(o.file).catch((e) => { if (e.code !== "ENOENT") throw e; });
-      else { await fs.promises.mkdir(path.dirname(o.file), { recursive: true }); const tmp = o.file + ".tmp-" + process.pid + "-" + (++nth); try { await fs.promises.writeFile(tmp, JSON.stringify(Object.assign({ v: 1 }, next)), { mode: 0o600 }); await fs.promises.rename(tmp, o.file); } catch (e) { await fs.promises.unlink(tmp).catch(() => {}); throw e; } }
+      else { await fs.promises.mkdir(path.dirname(o.file), { recursive: true }); const tmp = o.file + ".tmp-" + process.pid + "-" + (++nth); try { await fs.promises.writeFile(tmp, JSON.stringify(Object.assign({ v: 1 }, next)), { mode: 0o600 }); await takePlace(tmp, o.file); } catch (e) { await fs.promises.unlink(tmp).catch(() => {}); throw e; } }
     } catch (e) { throw say(e.code === "ENOSPC" ? "this computer's disk is full" : "it couldn't be kept on this computer", 500); }
     st = next;
   }
@@ -685,7 +685,7 @@ function createPlanning(o) {
   async function keep(k) {
     await fs.promises.mkdir(path.dirname(o.file), { recursive: true });
     const tmp = o.file + ".tmp-" + process.pid + "-" + Date.now();
-    try { await fs.promises.writeFile(tmp, JSON.stringify(k), { mode: 0o600 }); await fs.promises.rename(tmp, o.file); }
+    try { await fs.promises.writeFile(tmp, JSON.stringify(k), { mode: 0o600 }); await takePlace(tmp, o.file); }
     catch (e) { await fs.promises.unlink(tmp).catch(() => {}); throw say(e.code === "ENOSPC" ? "this computer's disk is full" : "it couldn't be kept on this computer", 500); }
     key = k;
   }
@@ -1350,9 +1350,11 @@ function oscRead(b, out, deep) {
    so a copy is how the library was before the changes that came after it. Kept are all copies of two days, then one
    a day for a month, then one a month for a year, and those kept by hand. They are plain files (JSON, gzip) in "Earlier copies". */
 const zlib = require("zlib");
-// a file is never half written: the new one takes the old one's place when it is whole (a virus scanner can hold a new file for a moment on Windows)
+// the new file takes the old one's place. On Windows that is refused while anything has either of them open (a virus scanner, a page that reads it just then): a moment later it works
+async function takePlace(t, f) { for (let i = 0; ; i++) { try { return await fs.promises.rename(t, f); } catch (e) { if (i > 8 || !/EPERM|EACCES|EBUSY/.test(e.code || "")) throw e; await new Promise((r) => setTimeout(r, 60)); } } }
+// a file is never half written: the new one takes the old one's place when it is whole
 async function putWhole(f, data) { const fsp = fs.promises, t = f + ".new"; await fsp.mkdir(path.dirname(f), { recursive: true }); const h = await fsp.open(t, "w"); try { await h.writeFile(data); await h.sync(); } finally { await h.close(); }
-  for (let i = 0; ; i++) { try { return await fsp.rename(t, f); } catch (e) { if (i > 8 || !/EPERM|EACCES|EBUSY/.test(e.code || "")) throw e; await new Promise((r) => setTimeout(r, 60)); } } }
+  return takePlace(t, f); }
 function createLibrary(o) {
   const F = path.join(o.dir, "library.json"), C = path.join(o.dir, "Earlier copies"), now = o.now || Date.now, every = o.every || 18e5, fsp = fs.promises, DAY = 864e5, put = putWhole;
   const head = (t) => { const m = /^\{"n":(\d+),"at":(\d+),"p":(\d+),"l":(\d+),"doc":/.exec(t.slice(0, 120)); return m ? { n: +m[1], at: +m[2], p: +m[3], l: +m[4], len: m[0].length } : null; };
