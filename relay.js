@@ -2514,7 +2514,8 @@ function createServer(htmlFile, opts) {
       // media.json: the pack's rendered stills and videos, for the Media bin
       const media = fs.existsSync(path.join(PACK_ROOT, "overlays", id, "media.json"));
       packs.push({ id, name: String(man.name || id).slice(0, 60), about: String(man.about || "").slice(0, 400), scenes, looks, media,
-        ...(Array.isArray(man.folders) ? { folders: man.folders.map(String).slice(0, 12) } : {}) });      // its looks in folders, in this order
+        ...(Array.isArray(man.folders) ? { folders: man.folders.map(String).slice(0, 12) } : {}),      // its looks in folders, in this order
+        ...(Array.isArray(man.season) && man.season.length === 2 && man.season.every((d) => /^\d\d-\d\d$/.test(d)) ? { season: man.season } : {}) });      // the time of the year it is for: "11-01" to "01-06"
     }
     return packs;
   }
