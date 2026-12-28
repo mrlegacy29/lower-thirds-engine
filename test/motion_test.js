@@ -344,7 +344,7 @@ async function partC() {
 
   const errors = [], posts = [];
   let webCalls = 0;
-  const dom = new JSDOM(html, {
+  const dom = new JSDOM(html.replace('  let presets=loadPresets();', (m) => '  window.__ev=(c)=>eval(c);\n' + m), {
     url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
     beforeParse(w) {
       fakeVideo(w);
@@ -460,6 +460,10 @@ async function partC() {
   ok('...Take pauses it on air at that frame', pgEl('snow')._play.state === 'pause' && near(pgEl('snow')._play.pos, pvEl('snow')._play.pos, 0.01) && pgVid().paused === true);
   click(bar().querySelector('.mtr-play')); await sleep(200); click(take()); await sleep(250);
   ok('...and Play then Take carries on on air, in step with Preview', pgEl('snow')._play.state === 'play' && pgEl('snow')._play.at === pvEl('snow')._play.at);
+  // another clip in the same layer: it plays in Preview, but the one on air is still the old one
+  W.__ev('(()=>{ const e=preview.elements.find(x=>x.id==="snow"); window._was=e.box.mediaSrc; e.box.mediaSrc="/bin/'+'9'.repeat(64)+'.webm"; applyPreview(); paintMotion(); })()'); await sleep(250);
+  ok('Another clip in the layer: the bar doesn\u2019t say it is on air', !/on air/.test(st()) && /Take to send$/.test(st()) && bar().classList.contains('unsent') && pgEl('snow').visible === true, st());
+  W.__ev('(()=>{ preview.elements.find(x=>x.id==="snow").box.mediaSrc=window._was; applyPreview(); paintMotion(); })()'); await sleep(250); ok('...and does again with the clip that is', /on air$/.test(st()) && take().classList.contains('synced'), st());
 
   // At the end
   const sel = bar().querySelector('.mtr-end'); sel.value = 'black'; sel.dispatchEvent(new W.Event('change', { bubbles: true })); await sleep(250);

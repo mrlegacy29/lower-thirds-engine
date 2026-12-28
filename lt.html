@@ -14776,7 +14776,7 @@ if(!isOutput){
   // what a Take would change about a clip's player: shown or not, its _play, its end
   function playSig(e){ return e?stableJSON({v:e.visible!==false,p:motionOn(e)?e._play:null,end:pbEnd(e)}):""; }
   // Where the clip is in PREVIEW and what it is doing, in one place for every bar and the
-  // ticker; `sent` says whether Program plays it the same way, `live` whether it is on air.
+  // ticker; `sent` says whether Program plays the same clip the same way, `live` whether it is on air.
   function motionState(id){
     const e=sel(id), g=pgEl(id), i=motionClip(id), r=pvStage.getRenderer(id);
     const onAir=!!e&&e.visible!==false&&!!r&&r.isVisible();
@@ -14789,7 +14789,7 @@ if(!isOutput){
     const playing=onAir&&!ended&&(P?P.state==="play":!!i&&!i.paused);
     const paused=!!P&&P.state==="pause";
     const gr=pgStage.getRenderer(id), live=!!g&&g.visible!==false&&!!gr&&gr.isVisible();
-    return {e,i,dur,t,end,loop,onAir,playing,paused,ended,taken:!!g,sent:!!g&&playSig(g)===playSig(e),live,failed:!!(i&&i.failed)};
+    return {e,i,dur,t,end,loop,onAir,playing,paused,ended,taken:!!g,sent:!!g&&playSig(g)===playSig(e)&&((e&&e.box&&e.box.mediaSrc)||"")===((g.box&&g.box.mediaSrc)||""),live,failed:!!(i&&i.failed)};
   }
   function motionApply(id,fn){
     const e=sel(id); if(!e) return;
