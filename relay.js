@@ -465,7 +465,8 @@ function createPPFeed(o) {
       const go = (host, sock, again) => {
         const q = http.request(Object.assign({ host, port, path: p, headers: { Host: t.host }, timeout: wait }, sock ? { createConnection: () => sock } : { agent }), (r) => {
           const b = []; let n = 0; r.on("data", (d) => { n += d.length; if (n > 48e6) q.destroy(); else b.push(d); });
-          r.on("end", () => done({ code: r.statusCode || 502, body: Buffer.concat(b).toString("utf8"), via: host, ms: Date.now() - t0 })); r.on("error", () => {}); r.on("close", () => done({ code: 0, tried: [{ host, code: "ECONNRESET" }] })); });
+          // (204: nothing is up. An answer like any other, with nothing in it; ProPresenter hasn't gone)
+          r.on("end", () => done({ code: r.statusCode === 204 ? 200 : r.statusCode || 502, body: Buffer.concat(b).toString("utf8"), via: host, ms: Date.now() - t0 })); r.on("error", () => {}); r.on("close", () => done({ code: 0, tried: [{ host, code: "ECONNRESET" }] })); });
         q.on("timeout", () => q.destroy(Object.assign(new Error("timeout"), { code: "ETIMEDOUT" })));
         q.on("error", (e) => { const c = (e && e.code) || "ERROR"; if (q.reusedSocket && !again && c !== "ETIMEDOUT") return go(host, null, true); F.host = ""; done({ code: 0, tried: [{ host, code: c }] }); }); q.end(); };
       if (F.host) return go(F.host);
@@ -542,10 +543,14 @@ function createPPFeed(o) {
         if (my.got <= 1 && Date.now() - my.t < 3000 && F.up) hush();                                         // one answer and goodbye: this ProPresenter doesn't send changes
         else { F.push = false; clearTimeout(F.listenT); F.listenT = setTimeout(listenAll, 400); soon(0); } };
       my.q = http.request({ host: F.host, port, path: FEED_AT[k] + "?chunked=true", headers: { Host: t.host }, agent: false }, (r) => {
-        if (r.statusCode !== 200) { r.resume(); if (k !== "timers") return over(); const w = setTimeout(() => { if (F.str[k] === my) delete F.str[k]; }, FEED_AGAIN_MS); if (w.unref) w.unref(); return; }
+        if (r.statusCode !== 200) { r.resume(); const none = r.statusCode === 204; if (k !== "timers" && !none) return over(); const w = setTimeout(() => { if (F.str[k] === my) delete F.str[k]; }, none ? FEED_CHECK_MS : FEED_AGAIN_MS); if (w.unref) w.unref(); return; }
+        my.open = true; pushes();
         r.on("data", (d) => { my.buf += dec.write(d); if (my.buf.length > 64e6) return over(); parts(my, (s) => heard(k, my, s)); }); r.on("end", over); r.on("close", over); r.on("error", over); });
       my.q.on("socket", (s) => { s.setNoDelay(true); s.setKeepAlive(true, 10000); }); my.q.on("error", over); my.q.end();
     }
+    // it sends its changes: each line is open and has said something. With no slide up there is nothing to say on the slide's
+    const hollow = () => !!F.val.slide && F.val.slide.code === 200 && F.val.slide.v === null;
+    const pushes = () => { if (!F.push && ["slide", "layers", "index", "deck"].every((x) => F.str[x] && (F.str[x].got || x === "slide" && F.str[x].open && hollow()))) F.push = true; };
     function listenAll() { ["slide", "index", "layers", "deck", "timers"].forEach(listen); }
     function hush(ms) { F.push = F.proven = false; F.no = Date.now() + (ms || FEED_AGAIN_MS); F.owe = {}; Object.keys(F.str).forEach((k) => { const s = F.str[k]; delete F.str[k]; try { s.q.destroy(); } catch (e) {} }); soon(0); }
     // one whole answer after another, however they are cut up and whatever is between them
@@ -557,9 +562,9 @@ function createPPFeed(o) {
         else if (!my.deep && c === 110) { if (b.length - i < 4) break; if (b.substr(i, 4) === "null") { f("null"); i += 3; cut = i + 1; } } else if (!my.deep) cut = i + 1; }
       if (my.from >= 0) cut = my.from; my.buf = b.slice(cut); my.i = i - cut; if (my.from >= 0) my.from = 0; }
     function heard(k, my, s) {
-      if (F.shut || F.str[k] !== my) return; my.got++; delete F.owe[k]; const is = put(k, { code: 200, body: s, via: F.host }, true);
-      if (!F.push && ["slide", "layers", "index", "deck"].every((x) => F.str[x] && F.str[x].got)) F.push = true;
-      if (k === "timers") { if (is) clocks(); return; } if (!is) return; if (my.got > 1 && k === "slide") F.proven = true; F.neu.add(k); news();
+      if (F.shut || F.str[k] !== my) return; my.got++; delete F.owe[k]; const first = k === "slide" && hollow(), is = put(k, { code: 200, body: s, via: F.host }, true);
+      pushes();
+      if (k === "timers") { if (is) clocks(); return; } if (!is) return; if (k === "slide" && (my.got > 1 || first)) F.proven = true; F.neu.add(k); news();
     }
 
     /* ---- and asked all the same ---- */
@@ -572,7 +577,7 @@ function createPPFeed(o) {
         const back = F.up !== true; F.up = true; F.took = Math.round(F.took ? F.took * .8 + s.ms * .2 : s.ms); if (back) { F.no = 0; F.beatT = Date.now(); }
         // the change that was found by asking last time, and still hasn't been told: it isn't being told
         if (F.push && Object.keys(F.owe).some((k) => Date.now() - F.owe[k] > 600)) hush();
-        ks.forEach((k, i) => { const a = as[i]; if (k === "timers") { if (put(k, a)) clocks(); return; } if (put(k, a)) { if (F.push) F.owe[k] = Date.now(); F.neu.add(k); is = true; } });
+        ks.forEach((k, i) => { const a = as[i]; if (k === "timers") { if (put(k, a)) clocks(); return; } if (put(k, a)) { if (F.push && !(k === "slide" && hollow())) F.owe[k] = Date.now(); F.neu.add(k); is = true; } });
         if (!F.val.deck) { const d = await ask("deck"); if (F.shut) return; F.deckT = Date.now(); if (put("deck", d)) F.neu.add("deck"); is = true; }
         if (is) news(); else if (back || F.unsure || odd()) { if (!F.first) say(); }
         if (F.host) listenAll();
