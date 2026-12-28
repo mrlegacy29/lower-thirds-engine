@@ -32,8 +32,9 @@ process.on('exit', () => made.forEach((d) => { try { fs.rmSync(d, { recursive: t
 const ELECTRON = '42.4.0';
 
 // A copy of the checkout's shell + hot files, to change one thing at a time.
-function copyApp(dest, { crlf = false } = {}) {
-  const files = hu.SHELL_FILES.concat(['package.json']).concat(hu.listHotFiles(ROOT));
+// only: which of the hot files go along (all of them, unless told)
+function copyApp(dest, { crlf = false, only = () => true } = {}) {
+  const files = hu.SHELL_FILES.concat(['package.json']).concat(hu.listHotFiles(ROOT).filter(only));
   for (const f of files) {
     const d = path.join(dest, f);
     fs.mkdirSync(path.dirname(d), { recursive: true });
@@ -72,7 +73,7 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
      hu.shellId({ root: a, electron: ELECTRON }) === SHELL);
   ok('shell id: changed by another Electron', hu.shellId({ root: a, electron: '43.0.0' }) !== SHELL);
   for (const f of hu.SHELL_FILES) {
-    const b = copyApp(tmp('lt-hot-b-'));
+    const b = copyApp(tmp('lt-hot-b-'), { only: () => false });
     fs.appendFileSync(path.join(b, f), '\n// shell change');
     ok('shell id: changed by ' + f, hu.shellId({ root: b, electron: ELECTRON }) !== SHELL);
     fs.rmSync(b, { recursive: true, force: true });
@@ -140,11 +141,16 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
   const bomb = { format: 1, version: '1.18.0', bundle: { size: gzBomb.length, sha256: sha(gzBomb) }, files: {} };
   ok('unpack: a gzip bomb is refused, not unpacked', /damaged/.test(throwsMsg(() => hu.unpack(bomb, gzBomb))));
 
+  /* The whole app is some 1,300 files, and writing them all for every step took this suite up to its time limit at GitHub.
+     It is packed, downloaded, unpacked and run in full in 3, 6 and 7; where only the steps count, this has its own files and one pack. */
+  const LITE = copyApp(tmp('lt-hot-lite-'), { only: (f) => hu.HOT_FILES.includes(f) || /^(looks|overlays)\/christmas\/[^/]+$/.test(f) });
+  ok('the small copy is the same shell, and an app of its own', hu.shellId({ root: LITE, electron: ELECTRON }) === SHELL && hu.listHotFiles(LITE).length > hu.HOT_FILES.length && hu.listHotFiles(LITE).length < 200, hu.listHotFiles(LITE).length);
+
   /* ---------- 5) the hot folder: stage, trial, confirm, roll back ---------- */
   const H = tmp('lt-hot-state-');
   const opt = { dir: H, shell: SHELL, bundledVersion: '1.18.0' };
   ok('a new install starts on its own files', hu.pickAtBoot(opt) === null);
-  const v1 = hu.buildBundle({ root: ROOT, version: '1.18.1', electron: ELECTRON });
+  const v1 = hu.buildBundle({ root: LITE, version: '1.18.1', electron: ELECTRON });
   hu.stage(H, v1.manifest, hu.unpack(v1.manifest, v1.bundle));
   ok('stage: writes <dir>/1.18.1 (with .hot.json) and sets it pending',
      fs.existsSync(path.join(H, '1.18.1', 'lt.html')) && fs.existsSync(path.join(H, '1.18.1', 'looks', 'christmas')) &&
@@ -159,7 +165,7 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
   p = hu.pickAtBoot(opt);
   ok('the start after that: 1.18.1, no longer a trial', p && p.version === '1.18.1' && p.trial === false);
 
-  const v2 = hu.buildBundle({ root: ROOT, version: '1.18.2', electron: ELECTRON });
+  const v2 = hu.buildBundle({ root: LITE, version: '1.18.2', electron: ELECTRON });
   hu.stage(H, v2.manifest, hu.unpack(v2.manifest, v2.bundle));
   p = hu.pickAtBoot(opt);
   ok('1.18.2 arrives: tried on the next start', p.version === '1.18.2' && p.trial);
@@ -172,7 +178,7 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
   p = hu.pickAtBoot(opt);
   ok('a bad version is not tried again even if it turns up pending', p.version === '1.18.1');
 
-  const v3 = hu.buildBundle({ root: ROOT, version: '1.18.3', electron: ELECTRON });
+  const v3 = hu.buildBundle({ root: LITE, version: '1.18.3', electron: ELECTRON });
   hu.stage(H, v3.manifest, hu.unpack(v3.manifest, v3.bundle));
   p = hu.pickAtBoot(opt);
   s = hu.rollback(H, p.version);
@@ -189,7 +195,7 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
   ok('an incomplete folder is never run', hu.pickAtBoot(opt) === null);
   fs.writeFileSync(path.join(H, 'state.json'), '{not json');
   ok('a damaged state file: starts on its own files', hu.pickAtBoot(opt) === null);
-  const v4 = hu.buildBundle({ root: ROOT, version: '1.18.4', electron: ELECTRON });
+  const v4 = hu.buildBundle({ root: LITE, version: '1.18.4', electron: ELECTRON });
   hu.stage(H, v4.manifest, hu.unpack(v4.manifest, v4.bundle)); hu.pickAtBoot(opt); hu.confirm(H);
   ok('confirm tidies the folders it no longer needs', JSON.stringify(fs.readdirSync(H).sort()) === '["1.18.4","state.json"]');
   fs.rmSync(H, { recursive: true, force: true });
@@ -229,10 +235,10 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
 
   let r = await chk();
   ok('check: a release without lt-hot.json (1.17 and older) -> "none"', r.kind === 'none');
-  rel = hu.buildBundle({ root: ROOT, version: '1.18.0', electron: ELECTRON });
+  rel = hu.buildBundle({ root: LITE, version: '1.18.0', electron: ELECTRON });
   r = await chk();
   ok('check: the version running -> "current", nothing downloaded', r.kind === 'current' && hits.bundle === 0);
-  rel = hu.buildBundle({ root: ROOT, version: '1.18.1', electron: '43.0.0' });
+  rel = hu.buildBundle({ root: LITE, version: '1.18.1', electron: '43.0.0' });
   r = await chk();
   ok('check: a newer release on another shell -> "full" (the installer path), nothing downloaded', r.kind === 'full' && r.version === '1.18.1' && hits.bundle === 0);
   rel = hu.buildBundle({ root: ROOT, version: '1.18.1', electron: ELECTRON });
@@ -252,7 +258,7 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
   const st = hu.readState(D); st.bad = ['1.18.1']; st.pending = null; hu.writeState(D, st);
   r = await chk();
   ok('check: a version that failed to start here -> "bad", never fetched again', r.kind === 'bad' && hits.bundle === nb);
-  rel = hu.buildBundle({ root: ROOT, version: '1.18.1', electron: ELECTRON });
+  rel = hu.buildBundle({ root: LITE, version: '1.18.1', electron: ELECTRON });
   rel.manifest.bundle.size = 200 * 1048576;
   e = await rejects(chk({ current: '1.17.0', dir: tmp('lt-hot-big-') }));
   ok('check: a bundle over the size limit is refused before downloading', e && /bad bundle/.test(e.message));
