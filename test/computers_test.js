@@ -203,6 +203,8 @@ const ctxItem = (pc, id) => pc.D.querySelector('.ctx-menu .ctx-it[data-ctx="' + 
 const closeMenus = (pc) => key(pc, 'Escape', { target: pc.D.querySelector('.ctx-menu') || pc.D.body });
 const relayConfigs = (pc) => pc.log.posts.filter(p => /:7777\/config$/.test(p.url));
 const note = (pc) => { const c = pc.D.querySelector('.tb-cap'); return c ? c.textContent : ''; };
+// a message stays for four seconds, and a busy computer may take longer than that to get here: every one said since is kept
+const hear = (pc) => { const l = [note(pc)], c = pc.D.querySelector('.tb-cap'); new pc.W.MutationObserver(() => l.push(c.textContent)).observe(c, { childList: true, characterData: true, subtree: true }); return l; };
 // one round on each computer, in turn
 async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const pc of pcs) { await pc.W.ltComp.syncNow(); await sleep(5); } }
 
@@ -502,6 +504,7 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
     const before = names(ownPV(MAC)).length;
     const hasCard = !!card(WIN, 'Sent lower third');
     const programMac0 = canon(ownPG(MAC));
+    const heard = hear(WIN);
     let r = hasCard ? await sendVia(WIN, 'Sent lower third', 'Mac') : 'no card';
     ok('the layer menu has Send to -> Mac', r === true, JSON.stringify(r));
     for (let i = 0; i < 4; i++) await rounds(1, WIN, MAC);
@@ -512,19 +515,19 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
        JSON.stringify(got && { n: got.name }));
     ok('...in place of the Mac\'s copy of it, or added beside its own layers', names(ownPV(MAC)).length === before + (macHad ? 0 : 1), names(ownPV(MAC)).join());
     ok("...and the Mac's Program (on air) is untouched", canon(ownPG(MAC)) === programMac0);
-    ok('Windows says it was sent', /Sent .Sent lower third. to Mac/.test(note(WIN)), note(WIN));
+    ok('Windows says it was sent', heard.some(x => /Sent .Sent lower third. to Mac/.test(x)), heard.join(' | '));
     // sending it again, changed, replaces the Mac's copy, in its place
     ok('(set-up) renamed again on Windows', await renameVia(WIN, 'Sent lower third', 'Sent lower third v2'));
     await sleep(1400);
     const n0 = names(ownPV(MAC)).length, at0 = ownPV(MAC).elements.findIndex(e => e.id === SID);
-    r = await sendVia(WIN, 'Sent lower third v2', 'Mac');
+    heard.length = 0; r = await sendVia(WIN, 'Sent lower third v2', 'Mac');
     for (let i = 0; i < 4; i++) await rounds(1, WIN, MAC);
     await sleep(2600); await rounds(2, MAC, WIN);
     const got2 = ownPV(MAC).elements.find(e => e.id === SID);
     ok('sent again: it replaces the Mac\'s copy of that layer, in the same place, no duplicate',
        r === true && got2 && got2.name === 'Sent lower third v2' && names(ownPV(MAC)).length === n0 && ownPV(MAC).elements.findIndex(e => e.id === SID) === at0,
        JSON.stringify([r, names(ownPV(MAC))]));
-    ok('...and Windows says it replaced it', /replaced Mac's own/.test(note(WIN)), note(WIN));
+    ok('...and Windows says it replaced it', heard.some(x => /replaced Mac's own/.test(x)), heard.join(' | '));
     // as a new layer: a copy beside it, with its own id
     r = await sendVia(WIN, 'Sent lower third v2', 'Mac, as a new layer');
     for (let i = 0; i < 4; i++) await rounds(1, WIN, MAC);
