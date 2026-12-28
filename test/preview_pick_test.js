@@ -200,7 +200,7 @@ async function press(x, y, dx, dy, o) {
 
   key('?'); await sleep(60);
   const sheet = D.querySelector('.kbd-list');
-  ok('the shortcuts sheet lists F2 and F1 with this window in front', !!sheet && /Clear Slide/.test(sheet.textContent) && /F2/.test(sheet.textContent) && /F1/.test(sheet.textContent));
+  ok('the shortcuts sheet lists F2 and F1 with this window in front', !!sheet && /Clear slide/.test(sheet.textContent) && /F2/.test(sheet.textContent) && /F1/.test(sheet.textContent));
 
   ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
   console.log(`\n${pass} passed, ${fail} failed`);
