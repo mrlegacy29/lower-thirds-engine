@@ -126,6 +126,12 @@
   .tw-m[data-u]{transition:color .3s ease} .tw-m.bl{color:transparent!important;text-shadow:none!important}
   .t-text{white-space:pre-line}   /* a text layer keeps its line breaks: a song lyric's lines stay as ProPresenter has them */
   .n-title,.s-sub{display:block;margin-top:.22em}
+  .lt-content.lt-free{overflow:visible}      /* (words gliding in from the side: the edge of their own room would cut them) */
+  /* a name with its title beside it, a thin line between them, and the city under them (nameWide); the medallion before them */
+  .n-row{display:flex;align-items:baseline;gap:.4em;white-space:nowrap;max-width:100%} .n-row>*{flex:none} .n-row .n-title{margin-top:0}
+  .n-bar{width:.068em;height:.93em;position:relative;top:.19em} .n-place{display:block;margin-top:.07em}
+  .lt-badge{position:absolute;left:0;top:0;bottom:0;width:174px;z-index:2;pointer-events:none} .lt-badge>i{position:absolute;left:31px;top:50%;width:125px;height:125px;max-height:86%;transform:translateY(-50%);background:url(/overlays/names/medallion.png) center/contain no-repeat}
+  .lt-badge>b{position:absolute;left:171px;top:19%;bottom:19%;width:2px;opacity:.8}
   .clamp{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
   .b-list{list-style:none;margin:0;padding:0;display:block}
   .lt-inkh{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none} .lt-content.hug-ink{position:absolute;left:0;top:0;padding:0;height:auto;max-width:none;overflow:visible}
@@ -1757,7 +1763,8 @@
   .shows:not(.pv) #pgMon.pending-diff::before{display:none}
   .shows:not(.pv) #pgMon.pending-diff{border-color:var(--live);box-shadow:none}
   .sh-look .st{position:absolute;top:6px;left:6px;padding:3px 7px;border-radius:4px;font-size:10px;font-weight:700;line-height:1;color:#fff}
-  .sh-look .st:empty{display:none}
+  .nmf{min-width:340px} .nmf .hint{margin:0 0 12px} .nmf .nmr{display:flex;align-items:center;gap:10px;margin:0 0 8px} .nmf .nmr span{flex:none;width:44px;color:var(--muted);font-size:13px} .nmf .nmr input{flex:1;min-width:0}
+  .sh-look .st:empty{display:none} .sh-look .ev{position:absolute;top:6px;right:6px;padding:3px 7px;border-radius:4px;font-size:10px;font-weight:700;line-height:1;color:#fff;background:rgba(20,24,32,.82)}
   .sh-look.live{box-shadow:0 0 0 3px var(--live)} .sh-look.live .st{background:var(--live)}
   .sh-look.on{box-shadow:0 0 0 3px var(--pv)} .sh-look.on .st{background:var(--pv)}
   .sh-insp textarea{min-height:120px;resize:vertical;font-size:14px;line-height:1.45}
@@ -2027,7 +2034,8 @@
   .sh-wr{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;align-items:start;margin-bottom:8px;border-left:3px solid var(--gc,#6E7B8B);padding-left:12px} .sh-wr .sh-et{margin:0} .sh-wr .sh-th{--k:calc(190/1920)} .sh-wr textarea{min-height:107px;font-size:16.5px;line-height:1.45;resize:none;overflow:hidden;background:var(--field)}
   .sh-eb .on2{color:#fff} .sh-tp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-height:min(60vh,460px);overflow:auto;padding:2px} .sh-tp button{display:block;padding:0;border:0;border-radius:8px;background:none;overflow:hidden;box-shadow:0 0 0 1px var(--line2);text-align:left} .sh-tp button.on{box-shadow:0 0 0 2.5px var(--accent)} .sh-tp button:hover{box-shadow:0 0 0 1px var(--muted)} .sh-tp .sh-th{display:block;width:100%;aspect-ratio:16/9;border-radius:0;--k:.075} @supports (scale:calc(1px/1px)){ .sh-tp .sh-th{container-type:inline-size;--k:calc(100cqw/1920px)} } .sh-tp .nm{display:block;padding:5px 8px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-pop.wide{width:470px;max-width:calc(100vw - 16px)}
   @media(max-width:1000px){ #console-root.sh-ed{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto;grid-template-areas:"head" "ebar" "estrip" "main" "side"} .sh-es .el{display:flex;gap:10px;overflow-x:auto} .sh-es .el>*{flex:0 0 150px} .sh-es .sh-eg{flex:none} .sh-ef{grid-template-columns:minmax(0,1fr)} .sh-wr{grid-template-columns:minmax(0,1fr)} }
-  .sh-edbar~.comptabs{display:none!important}      /* one or the other: they share a place */
+  .sh-edbar~.comptabs{display:none!important}      /* one or the other: they share a place */
+
   .sh-edbar b{color:var(--pvink)}
   .sh-edbar .sp{flex:1}
 </style>
@@ -3102,7 +3110,7 @@ function fitModeOf(d,key){
   return f.on?"down":"none";
 }
 // the lines of a layer that may change size: its parts, or the layer as one
-function fitKeys(d){ const P=(d&&TEXT_PARTS[d.type])||[]; return P.length?P.map(p=>p[0]):[null]; }
+function fitKeys(d){ const P=((d&&TEXT_PARTS[d.type])||[]).filter(p=>p[0]!=="place"||(d.style&&d.style.place)); return P.length?P.map(p=>p[0]):[null]; }
 function fitAny(d){ return !!d&&FIT_TYPES.indexOf(d.type)>=0&&fitKeys(d).some(k=>fitModeOf(d,k)!=="none"); }
 // set one line's way (key) or the layer's (key null); `on` follows, for older copies of the app
 function setFitMode(d,key,v){
@@ -3219,6 +3227,35 @@ function safeName(s){ return String(s||"graphic").normalize("NFC").replace(/[^\p
    without these every look that passes through it dropped them: the look a linked lower
    third wears while its frame is up (the words stayed put however far Move text was set), a
    pack or preset look from a card's Look list, "Same as" another layer, a look file. */
+/* A NAME AS A LOWER THIRD HAS IT: "Name | Title" on one line, the city under it. A name layer has this only where it says so:
+   nm {row: the title beside the name, bar: a thin line between them, barColor, badge: the medallion before them}, and a style
+   for the city (style.place). A layer with neither is drawn, and reads a slide, as it always did. */
+const nameWide=(d)=>!!d&&d.type==="name"&&!!(d.nm||(d.style&&d.style.place));
+const accFlat=(b)=>b.accentSide==="top"||b.accentSide==="bottom";      // the accent lies along the top or the foot: it takes no room from the words
+const NAME_TAIL=/^(?:jr|sr|ii|iii|iv|m\.?d|ph\.?d|d\.?d|d\.?min|esq|rn)\.?$/i, NAME_CITY=/^\p{L}[\p{L} .'\u2019-]{1,40},\s*[A-Z]{2}$/u,
+  NAME_ROLE=/(?:^|[^\p{L}])(?:pastors?|evangelists?|ministers?|deacon(?:ess)?|elders?|bishop|reverend|rev|speaker|leaders?|director|coordinator|missionar(?:y|ies)|guest|chaplain|overseer|apostle|prophet(?:ess)?|founder|president|teacher|singer|musician|host|secretary|treasurer|trustee|superintendent|counselor|author|testimony)(?!\p{L})/iu,
+  NAME_PRE=/^(?:pastors?|rev(?:erend)?\.?|dr\.?|bishop|evangelist|minister|elder|deacon(?:ess)?|apostle|missionary|brother|sister|mr\.?|mrs\.?|ms\.?|chaplain)\s+/i,
+  NAME_NOT=/(?:^|[^\p{L}])(?:jesus|christ|god|lord|king|holy|spirit|savior|lamb|hallelujah|glory|heaven|verse|chorus|bridge|welcome|appreciation|month|day|sunday|monday|tuesday|wednesday|thursday|friday|saturday|service|meeting|conference|retreat|night|breakfast|lunch|dinner|fellowship|prayer|ministry|ministries|school|class|board|team)(?!\p{L})/iu;
+// does this read as somebody's name: a few words, each with a capital, no figures, no sentence
+function nameLike(v){ v=String(v||"").trim(); if(!v||v.length>48||/[\d?!:;"\u201c\u201d]/.test(v)) return false; const pre=NAME_PRE.test(v), w=v.replace(NAME_PRE,"").replace(/,/g," ").split(/\s+/);
+  return w.length>=2&&w.length<=7&&w.every(x=>/^(?:&|and|y|de|la|del|van|von|der|di|da|dos)$/i.test(x)||/^\p{Lu}[\p{L}'\u2019.-]*$/u.test(x))||pre&&w.length===1&&/^\p{Lu}\p{L}+$/u.test(w[0]); }
+/* A slide's lines as {name, title, place}: "Name | Title" (or a dash with a space on both sides, or a comma), the city on the next line; or the name,
+   the title and the city on a line each. A role by itself over a name ("Guest Speaker") goes beside the name. */
+function nameLines(t){ const l=String(t||"").split("\n").map(x=>x.trim()).filter(Boolean), J=(a)=>a.filter(Boolean).join("  \u00b7  "); if(!l.length) return {name:"",title:"",place:""};
+  { const i=l.findIndex(x=>x.indexOf("|")>0); if(i>0) l.unshift(l.splice(i,1)[0]); }      // (boxes of a slide can come in any order)
+  if(l.length>1&&l[0].indexOf("|")<0&&NAME_ROLE.test(l[0])&&!NAME_PRE.test(l[0])&&nameLike(l[1])&&!NAME_ROLE.test(l[1].replace(NAME_PRE,""))) l.splice(0,2,l[1],l[0]);
+  let a=l[0].split("|").map(x=>x.trim()).filter(Boolean); const rest=l.slice(1);
+  if(a.length<2){ const m=/^(.{2,}?)\s+[-\u2013\u2014]\s+(.{2,})$/.exec(l[0]); if(m) a=[m[1],m[2]]; }
+  if(a.length<2&&!NAME_CITY.test(l[0])){ const p=l[0].split(/\s*,\s*/); let i=1; while(i<p.length&&NAME_TAIL.test(p[i])) i++; if(i<p.length&&p[i]) a=[p.slice(0,i).join(", "),p.slice(i).join(", ")]; }
+  if(a.length<2) a=a.concat(rest.splice(0,1));
+  return a[1]&&NAME_CITY.test(a[1])?{name:a[0],title:"",place:J(a.slice(1).concat(rest))}:{name:a[0]||"",title:a[1]||"",place:J(a.slice(2).concat(rest))}; }
+// ... for this layer: with no line for the city, it goes after the title
+function nameOf(d,t){ const q=nameLines(t); if(!(d.style&&d.style.place)&&q.place){ q.title=[q.title,q.place].filter(Boolean).join("  \u00b7  "); q.place=""; } return q; }
+// is this a slide with somebody's name on it? ("*n": every name goes in one template)
+function nameSlide(t){ t=String(t||"").trim(); if(!t||t.length>200) return false; const l=t.split("\n").map(x=>x.trim()).filter(Boolean); if(l.length>4||l.some(x=>x.length>80)) return false;
+  const q=nameLines(t), role=q.title.length<=60&&NAME_ROLE.test(q.title); if(!nameLike(q.name)) return false; if(l[0].indexOf("|")>0) return !!q.title&&(role||!NAME_NOT.test(q.name)); if(NAME_NOT.test(q.name)) return false;
+  return role||(!q.title&&NAME_PRE.test(q.name)&&q.name.replace(NAME_PRE,"").trim().split(/\s+/).length>1); }
+const nameGroup=(v)=>/^(?:names?|speakers?|name slides?)$/i.test(String(v||"").trim());
 const OPT_TEXT={stroke:0,strokeColor:"",shadow:false,shadowColor:"",shadowAlpha:0,shadowBlur:0,shadowX:0,shadowY:0,
   glow:false,glowColor:"",glowAlpha:0,glowSize:0,opacity:0,word:0,space:0,case:"",dx:0,dy:0,align:"",ul:"",ulColor:"",strike:false,hl:"",hlFull:false,list:"",para:0,tab:0};
 const OPT_SCR={refPos:"",quotes:false,trWrap:"",trPos:"",trSize:0,trOpacity:0,trColor:"",
@@ -3228,6 +3265,7 @@ function sanitizeTemplate(base,type){
   if(t.box&&typeof t.box==="object") Object.assign(t.box,{textX:0,textY:0,sh:{n:0,in:0,hd:0,sf:0,pts:[],open:false,a:"",z:""},grad:{k:"",st:[],x:0,y:0},dash:"",behind:"",behindN:0,feather:0});
   Object.assign(t,{rot:0,flip:"",grp:"",lock:false,clr:"",wear:false,mf:false,hug:{w:false,h:false,mw:0,mh:0,ax:"",ay:""}}); if(type==="bulletList"&&t.content) Object.assign(t.content,{mark:"",mkColor:"",gap:0,cols:0,show:0}); if(/^(bulletList|sermonTitle)$/.test(type)&&t.source) Object.assign(t.source,{head:false,feed:""}); if(t.box&&typeof t.box==="object") Object.assign(t.box,{edgeK:1,edgeY:0,side:"",ha:"",tbox:{x:0,y:0,w:0,h:0},pbox:{x:0,y:0,w:0,h:0},sideWas:{x:0,y:0,w:0,h:0,fit:"",k:0,padX:0,padY:0,textX:0,textY:0,tbox:{x:0,y:0,w:0,h:0},cw:0,ch:0,va:"",name:"",from:"",dt:"",fmt:""}}); if(t.source&&typeof t.source==="object") Object.assign(t.source,{pic:"",any:false,picTop:false,picFit:"",picIn:{l:0,t:0,r:0,b:0},picSrc:"",picType:"",picName:""});
   const st=(t.style&&typeof t.style==="object")?t.style:null;
+  if(type==="name"){ if(t.content) t.content.place=""; if(st) st.place=styleDefaults(); }
   if(st) Object.keys(st).forEach(k=>{ if(st[k]&&typeof st[k]==="object"&&!Array.isArray(st[k])) st[k]=Object.assign({fill:{k:"",g:{k:"",st:[],x:0,y:0},ang:0,src:"",type:""}},OPT_TEXT,st[k]); });
   if(type==="scripture"){ if(st) st.vnum=Object.assign({},OPT_TEXT,VNUM_DEF); t.scr=Object.assign({},OPT_SCR); }
   // Text size: the settings a fit only has once chosen (Same size for every verse, the
@@ -3290,7 +3328,8 @@ function sanitizeElement(raw){
   const e=deepMerge(base,filtered);
   fitClean(e); shapeClean(e); mxClean(raw,e); if(e.hug){ if(!/^[lcr]$/.test(e.hug.ax||"")) delete e.hug.ax; if(!/^[tmb]$/.test(e.hug.ay||"")) delete e.hug.ay; if(!e.hug.w&&!e.hug.h) delete e.hug; } if(e.box){ if(e.box.side!==undefined&&!/^(t|l|r|free)$/.test(e.box.side)&&!shpOf(e.box)) delete e.box.side; if(e.box.pbox){ const q=pboxOf(e.box); if(q) e.box.pbox=q; else delete e.box.pbox; } if(e.box.tbox){ const q=TBOX_SKIP.indexOf(e.type)<0&&tboxRound(e.box.tbox); if(q) e.box.tbox=q; else delete e.box.tbox; } }
   // a layer's own way in and out: a transition, and its words a piece at a time
-  { const a=raw.anim; if(a&&typeof a==="object"){ ["tin","tout"].forEach(k=>{ if(a[k]&&TX_BY.has(a[k].type)) e.anim[k]=normTx(a[k]); }); if(BY_KINDS.some(x=>x[0]&&x[0]===a.by)){ e.anim.by=a.by; if(+a.gap>0) e.anim.gap=Math.min(2000,Math.round(+a.gap)); } } }
+  { const a=raw.anim; if(a&&typeof a==="object"){ ["tin","tout"].forEach(k=>{ if(a[k]&&TX_BY.has(a[k].type)) e.anim[k]=normTx(a[k]); }); if(BY_KINDS.some(x=>x[0]&&x[0]===a.by)){ e.anim.by=a.by; if(+a.gap>0) e.anim.gap=Math.min(2000,Math.round(+a.gap)); } if(/^(up|glide)$/.test(a.lines||"")) e.anim.lines=a.lines; } }
+  if(raw.type==="name"&&raw.nm&&typeof raw.nm==="object"){ const m={}; ["row","bar","badge"].forEach(k=>{ if(raw.nm[k]===true) m[k]=true; }); if(/^(#[0-9a-f]{6}|@[a-z]+)$/i.test(raw.nm.barColor||"")) m.barColor=raw.nm.barColor; if(Object.keys(m).length) e.nm=m; }
   // ... in several ways at once, and several motions
   { const a=raw.anim; if(a&&typeof a==="object") ["in","out"].forEach(k=>{ if(Array.isArray(a[k+"More"])) animPut(e.anim,k,animKinds(Object.assign({},e.anim,{[k+"More"]:a[k+"More"]}),k)); });
     if(raw.loop&&Array.isArray(raw.loop.more)&&e.loop){ const M=raw.loop.more.slice(0,12).map(x=>x&&typeof x==="object"?loopDefaults(coerce(x,loopDefaults())||{}):null); loopPut(e,loopsOf(Object.assign({},e.loop,{more:M}))); } }
@@ -3316,7 +3355,7 @@ const ATTACH_TARGETS=["scripture","reference","name","sermonTitle","bulletList",
 function attachSrcOk(v){
   if(typeof v!=="string"||!v||v.length>4e6) return false;
   return /^\/bin\/[A-Za-z0-9._-]+$/.test(v) || /^\/media\?/.test(v) || /^https?:\/\/\S+$/i.test(v) ||
-         /^data:(image|video)\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=]+$/i.test(v);
+         /^\/overlays\/[a-z0-9-]+\/[a-z0-9][a-z0-9._-]*$/i.test(v) || /^data:(image|video)\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=]+$/i.test(v);
 }
 /* An attachment carries either a GRAPHIC (src: the picture or video the target wears as its
    background, its own position and type kept) or a whole LOOK (the target's design from a pack
@@ -3368,7 +3407,7 @@ const hugCan=(b)=>{ const s=shpOf(b), z=s?s.rz:"nesw"; return {w:/[ew]/.test(z),
 const hugPos=(L)=>{ const x=L.x+L.w/2, y=L.y+L.h/2; return (x<760?"l":x>1160?"r":"c")+(y<400?"t":y>690?"b":"m"); }, hugAt=(h,b,L)=>{ const a=b&&(HUG_SIDE[b.side]||(!b.side&&/^[lcr][tmb]$/.test(b.ha||"")&&b.ha))||hugPos(L); return (h&&h.ax||a[0])+(h&&h.ay||a[1]); };
 // the room between the words and the edges of the box, as it is now
 function hugPad(b,W,H){ const t=tboxOf(b), tx=+b.textX||0, ty=+b.textY||0, R=Math.round; if(t) return {l:R(t.x*W+tx),t:R(t.y*H+ty),r:R((1-t.x-t.w)*W-tx),b:R((1-t.y-t.h)*H-ty)};
-  const a=!!b.accent&&b.style!=="minimal"&&!b.mediaSrc?+b.accentW||0:0, s=b.accentSide, px=+b.padX||0, py=+b.padY||0; return {l:R((s!=="right"?a:0)+px+tx),r:R((s==="right"||s==="both"?a:0)+px-tx),t:R(py+ty),b:R(py-ty)}; }
+  const a=!!b.accent&&b.style!=="minimal"&&!b.mediaSrc&&!accFlat(b)?+b.accentW||0:0, s=b.accentSide, px=+b.padX||0, py=+b.padY||0; return {l:R((s!=="right"?a:0)+px+tx),r:R((s==="right"||s==="both"?a:0)+px-tx),t:R(py+ty),b:R(py-ty)}; }
 const HUG_W=(b,c)=>{ const n=Math.max(1,Math.min(3,+(c&&c.cols)||1)); return /^(l|r)$/.test(b&&b.side||"")?[640,1000,1240][n-1]:[1200,1400,1600][n-1]; };      // how wide the words may get when nobody said (more for a list in columns)
 // a hidden copy of the words, drawn by the same hands as the real ones
 let _inkR=null, _inkH=null, hugEp=0;
@@ -3382,7 +3421,7 @@ function hugFit(d,data,L,h){ const b=d.box||{}, can=hugCan(b), aw=!!h.w&&can.w, 
     // on more than one line: only as wide as the longest of them
     if(all+2>mw){ s.width=mw+"px"; const h0=n.offsetHeight; let lo=mw*.55, hi=mw; for(let i=0;i<6&&hi-lo>6;i++){ const m=(lo+hi)/2; s.width=m+"px"; if(n.offsetHeight<=h0&&n.scrollWidth<=m+1) hi=m; else lo=m; } iw=Math.ceil(hi); } }
   const w=aw?2*Math.ceil((iw+sx)/2):L.w; iw=w-sx; s.width=iw+"px"; ih=n.offsetHeight+2; if(!(ih>3)) return null;
-  const hh=ah?2*Math.ceil(Math.max(24,Math.min(mh,ih+sy))/2):L.h, free=ih<=hh-sy+1, on=L.x>=0&&L.x+L.w<=W, ony=L.y>=0&&L.y+L.h<=H;
+  const hh=ah?2*Math.ceil(Math.max(24,Math.min(mh,ih+sy))/2):L.h, free=ih<=hh-sy+1&&!(d.nm&&d.nm.row&&n.scrollWidth>iw+2), on=L.x>=0&&L.x+L.w<=W, ony=L.y>=0&&L.y+L.h<=H;
   let x=at[0]==="l"?L.x:at[0]==="r"?L.x+L.w-w:Math.round(L.x+(L.w-w)/2), y=at[1]==="t"?L.y:at[1]==="b"?L.y+L.h-hh:Math.round(L.y+(L.h-hh)/2); if(aw&&on) x=Math.max(0,Math.min(W-w,x)); if(ah&&ony) y=Math.max(0,Math.min(H-hh,y));
   return {layout:{x,y,w,h:hh},p,iw,ih:hh-sy,ah,free,at}; }
 // two boxes that differ only by what their words made of them are the same box (is what is on Preview on air?)
@@ -3402,7 +3441,7 @@ function lineLook(l,type){ if(!l||typeof l!=="object"||!/^(history|eventList)$/.
    on the style, they ride with the look everywhere a look goes (a Take, a preset, a worn
    look, Copy look, Cloud sync). */
 const TEXT_PARTS={scripture:[["ref","Reference",".r-ref"],["body","Verse",".r-body"]],
-  name:[["name","Name",".n-name"],["title","Title",".n-title"]],
+  name:[["name","Name",".n-name"],["title","Title",".n-title"],["place","City",".n-place"]],
   sermonTitle:[["title","Title",".s-title"],["sub","Subtitle",".s-sub"]],
   logo:[["title","Logo text",".s-title"],["sub","Slogan",".s-sub"]]};
 const PART_MOVE_X=1000, PART_MOVE_Y=600;
@@ -6778,6 +6817,9 @@ function makeElRenderer(){
   function vidJump(v,t){ const d=v.duration||0, ld=v.readyState>1?(v._ld==null?.2:v._ld):0; v._sk=Date.now(); v._jp=ld||v.readyState>1; try{ v.currentTime=d?Math.min(t+ld,Math.max(t,d-.05)):t; }catch(e){} }
   function vidLag(v,t){ if(!v._jp||v.seeking||!(v.readyState>2)||Date.now()-v._sk<250) return; v._jp=false; const lag=t-(v.currentTime||0); if(Math.abs(lag)<3) v._ld=Math.max(0,Math.min(2,(v._ld==null?.2:v._ld)+lag)); if(Math.abs(lag)<=.12) v._jn=0; else if((v._jn=(v._jn||0)+1)<4) v._sk=0; }      // (still off: once more, better aimed)
   function stopSync(){ clearTimeout(filmT); filmT=0; if(playT){ clearInterval(playT); playT=0; } if(mxT){ clearInterval(mxT); mxT=0; } if(mxB) try{ mxB.pause(); }catch(e){} }
+  // the medallion before a name, in a ring, and the thin line after it
+  let badge=null; function badgePut(d){ if(!(d.type==="name"&&d.nm&&d.nm.badge)){ if(badge){ badge.remove(); badge=null; } return; }
+    if(!badge) box.append(badge=el("div",{class:"lt-badge"},[el("i"),el("b")])); badge.lastChild.style.background=tok(d.nm.barColor||d.box.accentColor); }
   function applyBox(d){ const b=d.box;
     const hasMedia=!!(b.mediaSrc);
     // Set backgroundImage/backgroundColor, NOT the `background` shorthand. The shorthand
@@ -6820,11 +6862,12 @@ function makeElRenderer(){
     accent.style.display=showAcc?"block":"none";
     accent.style.width=b.accentW+"px"; accent.style.background=tok(b.accentColor);   // tok(): a brand token here rendered as the literal string "@accent" and the bar kept its old colour
     accent.style.order=(b.accentSide==="right")?2:0;
+    { const f=showAcc&&accFlat(b), up=b.accentSide==="top"; if(f||accent._flat){ accent._flat=f; Object.assign(accent.style,f?{position:"absolute",left:"0",right:"0",top:up?"0":"auto",bottom:up?"auto":"0",width:"auto",height:b.accentW+"px"}:{position:"",left:"",right:"",top:"",bottom:"",height:""}); } }
     // "Both sides": a matching bar on the right as well
     const both=showAcc&&b.accentSide==="both";
     accent2.style.display=both?"block":"none";
     if(both){ accent2.style.width=b.accentW+"px"; accent2.style.background=tok(b.accentColor); accent2.style.order=2; }
-    setMedia(b); camSet(d);
+    setMedia(b); camSet(d); badgePut(d);
     const sc=+(b.scrim||0);
     scrim.style.display=(hasMedia&&sc>0)?"block":"none";
     scrim.style.background=hexA(b.scrimColor||"#000000",sc);
@@ -6843,7 +6886,7 @@ function makeElRenderer(){
   function picFit(b){
     if(!pic) return; b=b||def&&def.box||{}; const a=wordsArea(b), mine=pboxOf(b); if(!a) return; let ax=a.t.x*a.W, ay=a.t.y*a.H, aw=Math.max(2,a.t.w*a.W), ah=Math.max(2,a.t.h*a.H); const R0=picRim(b,a.W,a.H), R=R0&&!R0.top?R0:null, one=!!(pic.P&&pic.P.one), hole=picHoleOk(b)&&(!!R0||(!b.mediaSrc&&picFills())); let A0=aw/ah, G=null;
     // from border to border, whatever the padding is (a plate with no border: when the picture fills it). The part a frame lies over isn't counted
-    if(hole){ const c=!!b.accent&&b.style!=="minimal"&&!b.mediaSrc?+b.accentW||0:0, q=R0||{l:b.accentSide!=="right"?c:0,r:b.accentSide==="right"||b.accentSide==="both"?c:0,t:0,b:0}, F=framed&&!(def.source&&def.source.full)?{l:44-a.X,t:44-a.Y,r:a.X+a.W-1876,b:a.Y+a.H-1036}:{l:0,t:0,r:0,b:0}; G=picInOf(def&&def.source);
+    if(hole){ const c=!!b.accent&&b.style!=="minimal"&&!b.mediaSrc&&!accFlat(b)?+b.accentW||0:0, q=R0||{l:b.accentSide!=="right"?c:0,r:b.accentSide==="right"||b.accentSide==="both"?c:0,t:0,b:0}, F=framed&&!(def.source&&def.source.full)?{l:44-a.X,t:44-a.Y,r:a.X+a.W-1876,b:a.Y+a.H-1036}:{l:0,t:0,r:0,b:0}; G=picInOf(def&&def.source);
       // (a shape that comes out of the frame: also clear of the medallion and the name, shapeMake)
       const w=shpOf(b)?{l:a.t.x*a.W,t:a.t.y*a.H,r:(1-a.t.x-a.t.w)*a.W,b:(1-a.t.y-a.t.h)*a.H}:null, e=(k)=>Math.max(q[k],F[k],w&&w[k]>q[k]+15?w[k]:0)+G[k], l=e("l"), t=e("t"); ax=l; ay=t; aw=Math.max(2,a.W-l-e("r")); ah=Math.max(2,a.H-t-e("b")); }
     pic.auto={x:ax/a.W,y:ay/a.H,w:aw/a.W,h:ah/a.H}; if(mine){ const m=mine.f&&picFills()?picCover(mine,pic.auto):mine; ax=m.x*a.W; ay=m.y*a.H; aw=Math.max(2,m.w*a.W); ah=Math.max(2,m.h*a.H); A0=aw/ah; }
@@ -6916,7 +6959,7 @@ function makeElRenderer(){
     if(b._hg){ const p=b._hg.p; x=p.l; y=p.t; w=Math.max(8,W-p.l-p.r); h=Math.max(8,H-p.t-p.b); }
     else if(tb){ x=tb.x*W+tx; y=tb.y*H+ty; w=tb.w*W; h=tb.h*H; }
     else{
-      const acc=!!b.accent&&b.style!=="minimal"&&!b.mediaSrc, aw=acc?(+b.accentW||0):0;
+      const acc=!!b.accent&&b.style!=="minimal"&&!b.mediaSrc&&!accFlat(b), aw=acc?(+b.accentW||0):0;
       const aL=(acc&&b.accentSide!=="right")?aw:0, aR=(acc&&(b.accentSide==="right"||b.accentSide==="both"))?aw:0;
       const px=+b.padX||0, py=+b.padY||0;
       x=aL+px+tx; y=py+ty; w=Math.max(8,W-aL-aR-2*px); h=Math.max(8,H-2*py);
@@ -7096,6 +7139,8 @@ function makeElRenderer(){
     // nameFor() which already goes through manualContent()
     return nv?(subVars(d.content||{}).title||""):"";
   }
+  // the city: the slide's, else the one that was typed, which stands under every name
+  function placeFor(d,data,nv){ return (data&&data.place)||(nv?(subVars(d.content||{}).place||""):""); }
 
   function buildContent(d){
     content.querySelectorAll(".node").forEach(n=>n.remove());
@@ -7109,7 +7154,8 @@ function makeElRenderer(){
     // the sermon-title shape — so it reuses those nodes and that render path rather than
     // adding a second one to keep in sync.
     else if(t==="sermonTitle"||t==="logo"){ content.append(el("div",{class:"node s-title"}),el("div",{class:"node s-sub"})); }
-    else if(t==="name"){ content.append(el("div",{class:"node n-name"}),el("div",{class:"node n-title"})); }
+    else if(t==="name"){ const n=el("div",{class:"node n-name"}), ti=el("div",{class:"node n-title"}); if(d.nm&&d.nm.row) content.append(el("div",{class:"node n-row"},[n,el("div",{class:"n-bar"}),ti])); else content.append(n,ti);
+      if(d.style&&d.style.place) content.append(el("div",{class:"node n-place"})); }
     else if(t==="text"){ content.append(el("div",{class:"node t-text"})); }
     else if(t==="media"){ content.append(el("div",{class:"node media-hint"})); }
     else if(t==="clock"){ content.append(el("div",{class:"node k-label"}),el("div",{class:"node k-time"})); }
@@ -7130,7 +7176,7 @@ function makeElRenderer(){
     if(t==="reference"){ const mc=manualContent(d); return [(data&&data.ref)||(mc&&mc.ref)||""]; }
     if(t==="scripture"){ const mc=manualContent(d);
       const b=(data&&data.body)||(mc&&mc.body)||""; const r=(data&&data.ref)||(mc&&mc.ref)||""; return [b||r]; }
-    if(t==="name"){ const n=nameFor(d,data), ti=titleFor(d,data,n); return [n+(ti?"  \u2014  "+ti:"")]; }
+    if(t==="name"){ const n=nameFor(d,data), ti=titleFor(d,data,n), pl=d.style&&d.style.place?placeFor(d,data,n):""; return [n+(ti?"  \u2014  "+ti:"")+(pl?"  \u2014  "+pl:"")]; }
     if(t==="clock"){ const lab=(data&&data.clockLabel)||"", tv=(data&&data.clockText)||""; return [lab?(lab+"  \u2014  "+tv):tv]; }
     if(t==="sermonTitle"){ const q=data&&data.title!=null?data:c; return [(q.title||"")+(q.sub?"  \u2014  "+q.sub:"")]; }
     if(t==="bulletList") return listPoints(data&&data.bullets!=null?data:c).slice(0,+c.show>0?+c.show:undefined);
@@ -7251,8 +7297,12 @@ function makeElRenderer(){
       ti.textContent=mc.title||""; ti.style.display=mc.title?"block":"none"; typeCss(ti,st.title);
       su.textContent=mc.sub||""; su.style.display=mc.sub?"block":"none"; typeCss(su,st.sub);
     } else if(t==="name"){
-      const nm=content.querySelector(".n-name"), ti=content.querySelector(".n-title");
-      const nv=nameFor(d,data), tv=titleFor(d,data,nv);
+      const row=!!(d.nm&&d.nm.row), has=!!st.place; if(!!content.querySelector(".n-row")!==row||!!content.querySelector(".n-place")!==has) buildContent(d);
+      const nm=content.querySelector(".n-name"), ti=content.querySelector(".n-title"), pl=content.querySelector(".n-place");
+      let nv=nameFor(d,data), tv=titleFor(d,data,nv), pv=has?placeFor(d,data,nv):"";
+      if(row&&nv.indexOf("|")>0){ const q=nameOf(d,nv); nv=q.name; tv=q.title||tv; pv=q.place||pv; }      // typed as one line
+      if(row){ const r=nm.parentNode, b=r.children[1]; r.style.display=nv||tv?"flex":"none"; r.style.fontSize=st.name.size+"px"; b.style.display=nv&&tv&&d.nm.bar?"block":"none"; b.style.background=tok(d.nm.barColor||d.box.accentColor); }
+      if(pl){ pl.textContent=pv; pl.style.display=pv?"block":"none"; typeCss(pl,st.place); }
       nm.textContent=nv; nm.style.display=nv?"block":"none"; typeCss(nm,st.name);
       ti.textContent=tv; ti.style.display=tv?"block":"none"; typeCss(ti,st.title);
     } else if(t==="text"){
@@ -7461,7 +7511,11 @@ function makeElRenderer(){
        past the top edge, and scrollHeight never counts it. So a long verse on a plate aligned
        to the bottom was never shrunk at all. Also look for any text above the padding's top. */
     const over=()=>{
+      // (while its lines slide up they lie lower than they will: their places are read, not where they are drawn)
+      if(lns&&d.type==="name"){ const l=[...content.children].filter(n=>n.style.display!=="none"&&n.offsetHeight), a=l[0], b=l[l.length-1], c=getComputedStyle(content), w=content.querySelector(".n-row"); if(!a) return false;
+        return b.offsetTop+b.offsetHeight-a.offsetTop>content.clientHeight-(parseFloat(c.paddingTop)||0)-(parseFloat(c.paddingBottom)||0)+1||content.scrollWidth>content.clientWidth+1||!!(w&&w.scrollWidth>w.clientWidth+1); }
       if(content.scrollHeight>content.clientHeight+1||content.scrollWidth>content.clientWidth+1) return true;
+      { const w=content.querySelector(".n-row"); if(w&&w.scrollWidth>w.clientWidth+1) return true; }
       const r=content.getBoundingClientRect(); if(!r.height) return false;
       const k=r.height/(content.offsetHeight||r.height)||1;          // the stage is scaled
       const top=r.top+(parseFloat(getComputedStyle(content).paddingTop)||0)*k-1;
@@ -7562,15 +7616,25 @@ function makeElRenderer(){
      uncovered, turned and taken to pieces by its own size; what travels comes from the edge of the screen. */
   const ownTx=(d,side)=>{ const a=d&&d.anim, t=a&&(side==="in"?a.tin:a.tout); return t&&TX_BY.has(t.type)?d.marks&&TX_MARKED[t.type]&&wholePic(d)&&mediaEl?Object.assign({},t,{mk:Object.assign(d.marks.slice(),{free:marksFree(rimMap(mediaEl,d),d.marks)})}):t:null; };
   let outOf=null, outWas=null;      // the stage: where the frame's edge is that this layer comes out of; and where it was
+  /* THE WORDS AFTER THE PLATE (anim.lines, for a name). "up": each line comes up from behind an edge just under it, one after the other;
+     "glide": from the side. On the way out they go first. ms: how long they take, 0 when they come with the plate. */
+  let lns=null; function linesStop(){ const l=lns; lns=null; if(l) content.classList.remove("lt-free"); if(l) l.forEach(a=>{ try{ a.cancel(); }catch(e){} }); }
+  const linesOn=(d)=>!!(d&&d.type==="name"&&d.anim&&/^(up|glide)$/.test(d.anim.lines||"")&&!marqOn&&typeof root.animate==="function"&&content.textContent.trim());
+  function linesGo(d,side,wait){ linesStop(); if(!linesOn(d)) return 0; const inn=side==="in", up=d.anim.lines==="up", dur=inn?640:340, gap=inn?130:60, l=[...content.children].filter(n=>n.classList.contains("node")&&n.style.display!=="none"&&n.textContent.trim()); if(!inn) l.reverse();
+    const me=lns=[]; content.classList.toggle("lt-free",!up); l.forEach((n,i)=>{ const t=n.style.transform&&n.style.transform!=="none"?n.style.transform+" ":"", on=up?{transform:t+"translateY(0%)",clipPath:"inset(-20% -20% -20% -20%)"}:{transform:t+"translateX(0px)",opacity:1}, off=up?{transform:t+"translateY(125%)",clipPath:"inset(-20% -20% 105% -20%)"}:{transform:t+"translateX(-46px)",opacity:0};
+      try{ const a=n.animate(inn?[off,on]:[on,off],{duration:dur,delay:wait+i*gap,easing:inn?"cubic-bezier(.16,1,.3,1)":"cubic-bezier(.5,0,.9,.4)",fill:"both"}); me.push(a); if(inn&&i===l.length-1) a.onfinish=()=>{ if(lns===me) linesStop(); }; }catch(e){} });
+    return wait+Math.max(0,l.length-1)*gap+dur; }
   function soloGo(side,tx,after){ const g=Object.assign(rootGeo(),{solo:true,W:root.offsetWidth||1,H:root.offsetHeight||1});
     if(txEdged(tx.type)){ const e=outOf&&outOf(def,g,txDir(tx)); outWas=e&&(e.on||!outWas||side==="in")?e:outWas; const o=Object.assign({},outWas); delete o.on; Object.assign(g,o); }
     const t=txNode(root,side,tx,g,false); if(!t) return false;
-    if(t.f.late&&content.animate&&content.textContent.trim()){ const a=[{opacity:0},{opacity:0,offset:t.f.late},{opacity:1}], w=content.animate(side==="in"?a:[{opacity:1},{opacity:0,offset:.3},{opacity:0}],{duration:t.dur,easing:"linear",fill:"both"}), s0=t.stop; t.stop=()=>{ w.cancel(); s0(); }; }
+    if(side==="in"&&linesOn(def)) linesGo(def,"in",Math.round((+t.dur||0)*(hasPanel(def)?t.f.late||.55:0)));
+    else if(t.f.late&&content.animate&&content.textContent.trim()&&!linesOn(def)){ const a=[{opacity:0},{opacity:0,offset:t.f.late},{opacity:1}], w=content.animate(side==="in"?a:[{opacity:1},{opacity:0,offset:.3},{opacity:0}],{duration:t.dur,easing:"linear",fill:"both"}), s0=t.stop; t.stop=()=>{ w.cancel(); s0(); }; }
     const fx=root.parentNode?txOver(root.parentNode,tx,g.W,g.H,parseInt(root.style.zIndex,10)||0,"left:"+g.x+"px;top:"+g.y+"px",{solo:true,side}):null, stop=t.stop; t.stop=()=>{ if(fx) fx(); stop(); };
     rootTx=t; t.a.onfinish=()=>{ if(rootTx!==t) return; if(after) after(); rootStop(); }; return true; }
-  function soloIn(tx,delay){ rootWait(!!mediaEl,delay,tx,()=>{ if(tx.type!=="cut") soloGo("in",tx); }); }
-  function soloOut(tx){ const s=root.style, cut=tx.type==="cut"; rootStop(); outReal=cut?1:Math.max(1,+tx.dur||0); s.transition="none"; if(cut){ s.opacity="0"; return; }
-    if(!soloGo("out",tx,()=>{ s.opacity="0"; })){ s.transition="opacity "+outReal+"ms linear"; s.opacity="0"; } }
+  function soloIn(tx,delay){ rootWait(!!mediaEl,delay,tx,()=>{ if(tx.type==="cut"||!soloGo("in",tx)) linesGo(def,"in",0); }); }
+  function soloOut(tx,w){ const s=root.style, cut=tx.type==="cut", ms=cut?1:Math.max(1,+tx.dur||0), my=token; rootStop(); outReal=(w||0)+ms; s.transition="none";
+    const go=()=>{ if(cut){ s.opacity="0"; return; } if(!soloGo("out",tx,()=>{ s.opacity="0"; })){ s.transition="opacity "+ms+"ms linear"; s.opacity="0"; } };
+    if(w) setTimeout(()=>{ if(my===token&&!visible) go(); },w); else go(); }      // (its words first, then the plate)
   /* THE WORDS A PIECE AT A TIME: a line, a word or a letter after the other (or everything that
      isn't underlined, then what is). The words are cut into spans that move on their own, and are
      whole again once the last has arrived. For a layer's own way in and out (anim.by) and for a
@@ -7654,7 +7718,7 @@ function makeElRenderer(){
     if(visible){ if(ghost&&!lnMore&&content.textContent!==before&&!hole) runTx(ghost,tx,pcsSig(d,data)); else if(lnNew.length) linesIn(d,lnNew);
       applyLoop(d); syncPlay(); return; } // update text in place, refresh motion
     if(mediaEl&&mediaKind==="video"&&!motionOn(d)){ clearEnd(); try{ mediaEl.currentTime=0; }catch(e){} }
-    const a=d.anim; const my=++token;
+    const a=d.anim; const my=++token; linesStop();
     { const o=ownTx(d,"in"); if(o&&!o.by){ visible=true; soloIn(o,Math.max(0,+a.delay||0)); syncPlay(); startSync(); applyLoop(d); return; } }
     if(d._tx&&typeof root.animate==="function"){ visible=true; rootIn(d._tx.tx,!!d._tx.solid); syncPlay(); startSync(); applyLoop(d); return; }
     rootStop();
@@ -7667,6 +7731,7 @@ function makeElRenderer(){
     root.style.transition=`opacity ${a.durIn}ms ${a.easing} ${dl}ms,transform ${a.durIn}ms ${a.easing} ${dl}ms,clip-path ${a.durIn}ms ${a.easing} ${dl}ms,filter ${a.durIn}ms ${a.easing} ${dl}ms`;
     root.style.opacity="1"; root.style.transform="none"; setRootFilter("none");
     if(animHas(a,"in","wipe"))root.style.clipPath="inset(0 0 0 0)";
+    linesGo(d,"in",dl+(hasPanel(d)?Math.round((+a.durIn||0)*.55):0));
     visible=true; if(my!==token)return;
     syncPlay(); startSync();
     applyLoop(d);
@@ -7691,8 +7756,10 @@ function makeElRenderer(){
     if(!visible){ root.style.opacity="0"; return; }
     const D=upAnim?Object.assign({},def,{anim:upAnim}):def, a=D.anim; const my=++token, P=pcsOf(D,"out");
     if(P){ const r=pcsGo(content,P,"out"), f=hasPanel(def)?Math.min(300,P.dur):1; pcsHold({un:r.un,ms:r.ms+f},""); outReal=r.ms+f; root.style.transition="opacity "+f+"ms linear "+r.ms+"ms"; root.style.opacity="0"; visible=false; return; }
-    { const o=ownTx(D,"out"); if(o&&!waits0){ soloOut(o); visible=false; return; } }
-    root.style.transition=`opacity ${a.durOut}ms ${a.easing},transform ${a.durOut}ms ${a.easing},clip-path ${a.durOut}ms ${a.easing},filter ${a.durOut}ms ${a.easing}`;
+    const wl=waits0?0:Math.round(linesGo(D,"out",0)*(hasPanel(def)?.75:1));
+    { const o=ownTx(D,"out"); if(o&&!waits0){ soloOut(o,wl); visible=false; return; } }
+    if(wl) outReal=wl+(+a.durOut||0);
+    root.style.transition=wl?["opacity","transform","clip-path","filter"].map(k=>k+" "+a.durOut+"ms "+a.easing+" "+wl+"ms").join(","):`opacity ${a.durOut}ms ${a.easing},transform ${a.durOut}ms ${a.easing},clip-path ${a.durOut}ms ${a.easing},filter ${a.durOut}ms ${a.easing}`;
     root.style.opacity="0"; root.style.transform=exitTf(a);
     setRootFilter(animHas(a,"out","blur")?"blur(16px)":"none");
     if(animHas(a,"out","wipe"))root.style.clipPath="inset(0 0 0 100%)";
@@ -7701,7 +7768,7 @@ function makeElRenderer(){
   // re-play the entrance animation on an element that is already on screen (used by TAKE)
   function replay(){
     if(!visible||!def)return;
-    const a=def.anim; const my=++token; pcsStop(); rootStop(); if(byIn(def,fitLast&&fitLast.data)) return;
+    const a=def.anim; const my=++token; pcsStop(); rootStop(); linesStop(); if(byIn(def,fitLast&&fitLast.data)) return;
     { const o=ownTx(def,"in"); if(o&&!o.by){ soloIn(o,Math.max(0,+a.delay||0)); return; } }
     root.style.transition="none"; root.style.opacity="0"; root.style.transform=enterTf(a);
     setRootFilter(animHas(a,"in","blur")?"blur(16px)":"none");
@@ -7711,6 +7778,7 @@ function makeElRenderer(){
     root.style.transition=`opacity ${a.durIn}ms ${a.easing} ${dl}ms,transform ${a.durIn}ms ${a.easing} ${dl}ms,clip-path ${a.durIn}ms ${a.easing} ${dl}ms,filter ${a.durIn}ms ${a.easing} ${dl}ms`;
     root.style.opacity="1"; root.style.transform="none"; setRootFilter("none");
     if(animHas(a,"in","wipe"))root.style.clipPath="inset(0 0 0 0)";
+    linesGo(def,"in",dl+(hasPanel(def)?Math.round((+a.durIn||0)*.55):0));
     if(my!==token)return;
   }
 
@@ -7908,7 +7976,10 @@ function createStage(scaler,opts){
      template, and the look on air is behind it (_bk 1) and over it (_bk 2). */
   let showTp=null, showTpIds=null, tryTp=null, tpNow={p:false,f:false,o:false};
   const overUp=(e)=>wholePic(e)&&e.visible!==false&&clearWay(e)==="f1"&&!frameUp(e);
-  function tpHit(pm){ if(showSrc!=="pp"||showOver||clearKind!=="none"||!(live||liveBlank||ppSl)) return false; return (pm||[]).some(b=>b==="*v"?!!(live&&live.ref):b==="*p"?!!ppSl&&!ppSl.text:ppMatches(b,slideMeta)); }
+  function tpHit(pm){ if(showSrc!=="pp"||showOver||clearKind!=="none"||!(live||liveBlank||ppSl)) return false; return (pm||[]).some(b=>b==="*v"?!!(live&&live.ref):b==="*p"?!!ppSl&&!ppSl.text:b==="*n"?tpName(pm):ppMatches(b,slideMeta)); }
+  // somebody's name is on it (or its group or label says so), and no other template was told to take this group or label
+  function tpName(pm){ const t=live&&!live.ref?live.rawText:""; if(!String(t||"").trim()||!(nameSlide(t)||nameGroup(slideMeta&&slideMeta.group)||nameGroup(slideMeta&&slideMeta.label))) return false;
+    return !showEls.some(e=>e._tp==="p"&&e._pm!==pm&&(e._pm||[]).some(b=>b[0]!=="*"&&ppMatches(b,slideMeta))); }
   function tpLook(){ const C=((cfg&&cfg.elements)||[]).filter(Boolean), up=tryTp?C.filter(e=>e.visible!==false):showEls.filter(e=>e._tp&&(e._tp==="s"||tpHit(e._pm))); tpNow={p:up.some(e=>e._tp==="p"),f:up.some(frameUp),o:up.some(overUp)}; }
   // from the back to the front: a template that lies under the frame goes in just before it
   /* Whose plates come out of it (ptx), a frame lies over them, wherever they stand in the list: they pass behind its line, its name and its medallion.
@@ -8038,6 +8109,7 @@ function createStage(scaler,opts){
       if(d.type==="reference"){ if(!L.ref) return null; return {ref:L.ref,translation:L.translation}; }
       if(d.type==="text"&&d.source.part){ const w=wordsPart(L.rawText,d.source.part,d.source.n); return w?{text:w,tick:!!L.tick,...(L.mk?{mk:markPart(L.mk,L.rawText,w)}:{})}:null; }
       if(d.type==="text"){ return L.tick?{text:L.rawText||" ",tick:true,ink:inkOf((T?T.L||L:live).rawText)}:{text:L.rawText,...(L.mk?{mk:L.mk}:{})}; }
+      if(nameWide(d)) return nameOf(d,L.rawText);
       if(d.type==="name"){ const ls=(L.rawText||"").split("\n").map(s=>s.trim()).filter(Boolean);
         return {name:ls[0]||"",title:ls.slice(1).join("  \u00b7  ")}; }
       if(LINES_KIND(d)) return L.ref?null:linesOf(d,L.rawText);      // (a verse isn’t a list of points)
@@ -8436,6 +8508,7 @@ function createStage(scaler,opts){
       const ref=S(c.ref,"John 3:16"), body=S(c.body,"For God so loved the world, that he gave his only begotten Son.");
       return {ref,body,translation:String(c.translation||""),rawText:ref+"\n"+body};
     }
+    if(nameWide(d)){ const t=S(c.name,"Pastor Name")+" | "+S(c.title,"Title")+(d.style&&d.style.place?"\n"+S(c.place,"City, State"):""); return {ref:"",body:t,translation:"",rawText:t}; }
     if(d.type==="name"){ const t=S(c.name,"Pastor Name")+"\n"+S(c.title,"Title"); return {ref:"",body:t,translation:"",rawText:t}; }
     if(LINES_KIND(d)){ const b=d.type==="bulletList", t=(b?(d.source.head?S(c.heading,"Main points")+"\n":"")+S(c.bullets,"The first point\nThe second point"):S(c.title,"The title")+(String(c.sub||"").trim()?"\n"+c.sub:"")); return {ref:"",body:t,translation:"",rawText:t}; }
     if(d.type==="text"){ const t=S(c.text,"Your words show here"); return {ref:"",body:t,translation:"",rawText:t}; }
@@ -10256,7 +10329,7 @@ function lookDrawn(layers,sl){ const text=String((sl&&sl.text)||""), ref=!!(pars
   return l.map(d=>{ const a=worn.get(d.id), k=d.dock; return a?Object.assign({},d,a.look?Object.assign({layout:a.look.layout,box:a.look.box,style:a.look.style},a.look.lines):{box:Object.assign({},d.box,{mediaSrc:a.src,mediaType:a.type,mediaLocal:""})}):k&&k.on&&by.has(k.to)?Object.assign({},d,{layout:{x:k.x,y:k.y,w:k.w,h:k.h}}):d; }); }
 /* BUILDER'S TEMPLATES. A template is one of Builder's saved designs that slides are linked to (tp on a slide: one or more).
    cfg.tpl says what it is for (kind), where it goes (to: a screen -> "tpl"; "slide": the slide as it looks there; "none"),
-   what of ProPresenter brings it up (pp: groups and labels, "*v" every verse, "*p" every picture), whether the slide's own
+   what of ProPresenter brings it up (pp: groups and labels, "*v" every verse, "*p" every picture, "*n" every name: those of Shows too, one template at a time), whether the slide's own
    background is shown behind it (bg) and whether it lies under the frame that is up (under). On a screen it goes to, its
    layers are laid into the look on air: the frame and the snow stay, unless it has its own. A layer with wear takes the
    plate for the frame that is up (looks: its own for a frame, by wearKey). An output uses the version the console sent. */
@@ -10265,7 +10338,7 @@ const tplOf=(c)=>c&&c.tpl&&typeof c.tpl==="object"&&!Array.isArray(c.tpl)?c.tpl:
 /* What a frame lends a layer that wears the plate of the frame that is up: the plate linked to a layer like it (by(id): the
    layers beside the frame), else the one the frame came with. A plate for pictures only goes to a layer for pictures. */
 const frameLends=(o,t,by)=>cleanAttach(o.attach).find(a=>{ const q=by(a.to); return a.look?a.look.ttype===t.type&&(q?!!picWay(q):!!a.pic)===!!picWay(t):!!q&&q.type===t.type&&!!picWay(q)===!!picWay(t); })||cleanAttach(o.kit).find(a=>a.look&&a.look.ttype===t.type&&!!a.pic===!!picWay(t));
-const TPL_BIND=/^(\*[vp]|[GL]:.+)$/, wearKey=(o)=>"w"+shHash(o&&o.box&&o.box.mediaSrc);
+const TPL_BIND=/^(\*[vpn]|[GL]:.+)$/, wearKey=(o)=>"w"+shHash(o&&o.box&&o.box.mediaSrc);
 function normTpl(t){ t=(t&&typeof t==="object")?t:{}; const to={}; Object.keys(t.to&&typeof t.to==="object"?t.to:{}).slice(0,60).forEach(k=>{ if(/^[a-z0-9_-]{1,40}$/i.test(k)&&/^(tpl|slide|none)$/.test(t.to[k])) to[k]=t.to[k]; });
   return {kind:TPL_KINDS.some(k=>k[0]===t.kind)?t.kind:"other",to,pp:[...new Set((Array.isArray(t.pp)?t.pp:[]).map(b=>shStr(b,160)).filter(b=>TPL_BIND.test(b)))].slice(0,40),...(t.bg?{bg:true}:{}),...(t.under?{under:true}:{})}; }
 const tplWay=(t,s)=>(t&&t.to&&t.to[s.id])||(s.id==="main"||(s.show&&s.show.lower&&!s.look)?"tpl":"slide");
@@ -11638,6 +11711,7 @@ function ownLayers(out,layers,text,id,z,tx,how){ const bld=how&&how.bld||null;
       else if(e.type==="reference"){ const sc=parseScripture(t)||{}; if(!sc.ref) return; c.ref=sc.ref; c.translation=sc.translation||""; }
       else if(e.type==="scripture"){ const sc=parseScripture(t)||{}; c.ref=sc.ref||""; c.body=sc.body||t; c.translation=sc.translation||""; }
       else if(LINES_KIND(e)){ const q=!(parseScripture(t)||{}).ref&&linesOf(d,t); if(!q) return; if(!q.heading) delete q.heading; Object.assign(c,q); }
+      else if(nameWide(e)){ const q=nameOf(e,t); c.name=q.name; c.title=q.title; if(e.style.place) c.place=q.place; }
       else if(e.type==="name"){ const ls=t.split("\n"); c.name=ls[0]||""; c.title=ls.slice(1).join("  \u00b7  "); } }
     out.push(e); });
 }
@@ -17066,7 +17140,7 @@ if(!isOutput){
       {id:"bg-shadow",label:"Drop shadow",check:!!b.shadow,run:set(()=>{ b.shadow=!b.shadow; })},
       {id:"bg-border",label:"Border",check:!!b.border,run:set(()=>{ b.border=!b.border; })},
       {id:"bg-accent",label:"Accent bar",check:!!b.accent,run:set(()=>{ b.accent=!b.accent; })},
-      {id:"bg-accent-side",label:"Accent side",sub:radio([["left","Left"],["right","Right"],["both","Both sides"]],b.accent?(b.accentSide||"left"):"",(v)=>{ b.accent=true; b.accentSide=v; })},
+      {id:"bg-accent-side",label:"Accent side",sub:radio([["left","Left"],["right","Right"],["both","Both sides"],["top","Top"],["bottom","Bottom"]],b.accent?(b.accentSide||"left"):"",(v)=>{ b.accent=true; b.accentSide=v; })},
       {id:"bg-bevel",label:"Bevel (3D edge)",check:!!b.bevel,run:set(()=>{ b.bevel=!b.bevel; })},
       "-",
       {label:"More style settings\u2026",run:()=>editTab(d,"style")}
@@ -17623,7 +17697,7 @@ if(!isOutput){
     return {
       fromId:d.id, fromType:d.type, fromName:(d.name||TYPE_LABELS[d.type]),
       box:clone(d.box||{}), anim:clone(d.anim||{}), loop:clone(d.loop||{}),
-      style:clone(d.style||{}), scr:d.scr?clone(d.scr):null,
+      style:clone(d.style||{}), scr:d.scr?clone(d.scr):null, nm:d.nm?clone(d.nm):null,
       // chip chrome + list animation, for the two list types that have them
       chipBg:d.chipBg, accentColor:d.accentColor, histAnim:d.histAnim, histDur:d.histDur,
       lineBg:LINE_BG_KEYS.reduce((o,k)=>{ if(d[k]!==undefined) o[k]=d[k]; return o; },{})
@@ -17659,6 +17733,7 @@ if(!isOutput){
         const want=byRole[tgtRoles[k]];
         if(want){ d.style[k]=clone(want); touched=true; }
       });
+      if(clip.fromType==="name"&&d.type==="name"){ if(clip.nm) d.nm=clone(clip.nm); else delete d.nm; if(clip.style&&clip.style.place) d.style.place=clone(clip.style.place); else delete d.style.place; }
       // a verse's own options (reference place, tag, verse numbers and their style, red
       // letter) go with its lettering, between scripture and reference layers only
       const SCR_TYPES=["scripture","reference"];
@@ -17797,7 +17872,7 @@ if(!isOutput){
     return r;
   }
   // which line a style group is for, by the style object it edits
-  function partKeyFor(type,title){ const m={"Reference style":"ref","Verse body style":"body","Name style":"name","Title style":"title",
+  function partKeyFor(type,title){ const m={"Reference style":"ref","Verse body style":"body","Name style":"name","Title style":"title","City style":"place",
     "Subtitle style":"sub","Logo text style":"title","Slogan style":"sub"}[title]; return m&&partOf(type,m)?m:null; }
   /* A scripture layer's own options (d.scr, made only when one is set, so a layer nobody
      touched stays exactly as it was): where the reference goes, the translation tag's look,
@@ -18098,7 +18173,7 @@ if(!isOutput){
       ...(LN?[]:[rowToggle("Accent bar",b.accent,(v)=>{b.accent=v;onCh();}),
       split(rowColor("Accent color",b.accentColor,(v)=>{b.accentColor=v;onCh();}),
             rowRange("Accent w",b.accentW,0,40,1,"",(v)=>{b.accentW=v;onCh();})),
-      rowSeg("Accent side",b.accentSide||"left",[["left","Left"],["right","Right"],["both","Both sides"]],(v)=>{b.accentSide=v;onCh();}),
+      rowSeg("Accent side",b.accentSide||"left",[["left","Left"],["right","Right"],["both","Both sides"],["top","Top"],["bottom","Bottom"]],(v)=>{b.accentSide=v;onCh();}),
       split(rowSeg("Align",b.align,[["left","L"],["center","C"],["right","R"]],(v)=>{b.align=v;onCh();}),
             rowSeg("V-align",b.valign,[["top","Top"],["center","Mid"],["bottom","Bot"]],(v)=>{b.valign=v;onCh();}))])
     ]));
@@ -18124,6 +18199,7 @@ if(!isOutput){
     ].filter(Boolean);
     if(shLayerEdit) animRows.unshift(rowSeg("This item",inSl?"slide":"own",[["slide","With the slide"],["own","In its own way"]],(v)=>{ if(v==="slide"){ d.anim=animDefaults({in:"fade",out:"fade",durIn:400,durOut:400}); onCh(); renderPanels(); return; } if(inSl){ a.tin=normTx({type:"slide",dir:"up",dur:600}); onCh(); renderPanels(); const b=$("anTx"); if(b) shTxItem(b,d,"in",onCh); } }));
     if(FIT_TYPES.indexOf(d.type)>=0&&!plain&&!(a.tin&&a.tout)) animRows.push(split(rowSelect("Words come",a.by||"",BY_KINDS.filter(x=>x[0]!=="ul"||a.by==="ul"),(v)=>{ if(v) a.by=v; else delete a.by; delete a.gap; onCh(); renderPanels(); }),a.by?rowRange("From one to the next",byGap(a),10,1000,10,"ms",(v)=>{a.gap=v;onCh();}):null));
+    if(d.type==="name"&&!plain&&!a.by) animRows.push(rowSelect("The words",a.lines||"",[["","Come with the plate"],["up","Slide up after it"],["glide","Glide in after it"]],(v)=>{ if(v) a.lines=v; else delete a.lines; onCh(); renderPanels(); }));
     if((animHas(a,"in","fly")&&!a.tin)||(animHas(a,"out","fly")&&!a.tout))
       animRows.push(split(rowRange("Fly angle",a.angle,0,360,5,"\u00b0",(v)=>{a.angle=v;onCh();}),
                           rowRange("Fly distance",a.dist,10,600,5,"px",(v)=>{a.dist=v;onCh();})));
@@ -18739,14 +18815,21 @@ if(!isOutput){
       return group("Content",[
         rowSeg("Source",d.source.kind,srcNames([["manual","Manual"],["live","Live (current slide lines)"]]),(v)=>{d.source.kind=v;onCh();renderPanels();}),
         feedRow(d,onCh), ...picRows(d,onCh),
+        (()=>{ const n=rowSelect("Look",nmNow(d),[["",nameWide(d)?"Its own":"Pick one\u2026"]].concat(NM_LOOKS.map(x=>[x.id,x.name])),(v)=>{ if(v&&nmWear(d,v)){ onCh(); renderPanels(); } }); n.title="Another design for the same words"; return n; })(),
         d.source.kind==="manual"?rowText("Name",c.name,(v)=>{c.name=v;onCh();}):null,
         rowText("Title / role",c.title,(v)=>{c.title=v;onCh();}),
+        st.place?rowText("City",c.place||"",(v)=>{c.place=v;onCh();}):null,
         // Shown in LIVE mode too: it is the standing role label used when the slide has no
         // second line. Leaving it hidden meant the factory default ("Lead Pastor") could go
         // on air under a guest speaker with no way for the operator to see or clear it.
-        d.source.kind==="live"?el("p",{class:"hint",text:"Shown under the name when the live slide has only one line. Leave empty for no role label."}):null,
+        d.source.kind==="live"?el("p",{class:"hint",text:nameWide(d)?"The slide says it: First Last | Title, and the city on the next line. What you type here shows when the slide has none.":"Shown under the name when the live slide has only one line. Leave empty for no role label."}):null,
+        ...(()=>{ const nm=d.nm||{}, put=(k,v)=>{ const n=Object.assign({},d.nm); if(v) n[k]=v; else delete n[k]; if(Object.keys(n).some(x=>x!=="barColor")) d.nm=n; else delete d.nm; onCh(); renderPanels(); };
+          return [split(rowToggle("Title beside the name",!!nm.row,(v)=>{ if(v&&!nm.bar) d.nm=Object.assign({},d.nm,{bar:true}); put("row",v); }),rowToggle("City under them",!!st.place,(v)=>{ if(v) st.place=Object.assign(clone(st.title),{size:Math.max(12,Math.round((+st.name.size||48)*.76)),weight:"500",color:st.name.color,dx:0,dy:0}); else { delete st.place; if(d.content) delete d.content.place; } onCh(); renderPanels(); })),
+            split(nm.row?rowToggle("Line between them",!!nm.bar,(v)=>put("bar",v)):null,rowToggle("Medallion",!!nm.badge,(v)=>{ const k=v?72:-72; d.box.padX=Math.max(0,(+d.box.padX||0)+k); d.box.textX=(+d.box.textX||0)+k; put("badge",v); })),
+            (nm.row&&nm.bar)||nm.badge?rowColor("Line color",nm.barColor||d.box.accentColor,(v)=>{ d.nm=Object.assign({},d.nm,{barColor:v}); onCh(); }):null]; })(),
         typeGroup("Name style",st.name,onCh,d),
-        typeGroup("Title style",st.title,onCh,d)
+        typeGroup("Title style",st.title,onCh,d),
+        st.place?typeGroup("City style",st.place,onCh,d):null
       ]);
     }
     if(t==="text"){
@@ -22160,7 +22243,8 @@ if(!isOutput){
     const add=(id,more)=>go(t=>all(id)?(l=>l.length||!o.as?l:["-"])(tplWith(t.get(),id)):tplHere(t.get()).indexOf(id)>=0?tplHere(t.get()):tplWith(t.get(),id,more)), A=tplAll(), on=A.filter(x=>some(x.id)), out=[{heading:"Goes up in"}];
     if(o.as) out.push({label:o.as,check:T.every(t=>!(t.own()||[]).length),run:go(()=>[])});
     out.push({label:"No template",title:"The slide as it looks here, full screen",check:T.every(t=>!tplHere(t.get()).length&&(!o.as||(t.own()||[]).length)),run:go(()=>o.as?["-"]:[])});
-    TPL_KINDS.forEach(([k,t])=>{ const l=A.filter(x=>tplOf(x.config).kind===k); if(l.length) out.push("-",{heading:t},...l.map(x=>({label:shCut(x.name||"Template",40),check:all(x.id),run:add(x.id)}))); });
+    TPL_KINDS.forEach(([k,t])=>{ const l=A.filter(x=>tplOf(x.config).kind===k); if(!l.length) return; const row=(x)=>({label:shCut(x.name||"Template",40),check:all(x.id),run:add(x.id)}), nm=l.filter(x=>nmIs(x.id)), sub=nm.length>4;
+      out.push("-",{heading:t},...l.filter(x=>!sub||!nmIs(x.id)).map(row),...(sub?[{label:"Name looks",title:"The ones that come with the app",check:nm.some(x=>all(x.id)),sub:nm.map(row)}]:[])); });
     const twin=on.length?A.filter(x=>!some(x.id)&&on.some(y=>tplCls(y.id)===tplCls(x.id))):[], after=(id)=>put(()=>T.forEach(t=>t.set(tplWith(t.get(),id))));
     out.push("-"); if(twin.length) out.push({label:"And in one more like it",title:"The same words or picture in two places at once",sub:twin.map(x=>({label:shCut(x.name||"Template",40),run:add(x.id,true)}))});
     if(on.length===1) out.push({label:"Edit it in Builder",run:()=>tplOpen(on[0].id,o.at)}); else if(on.length) out.push({label:"Edit in Builder",sub:on.map(x=>({label:shCut(x.name||"Template",40),run:()=>tplOpen(x.id,o.at)}))});
@@ -22185,7 +22269,13 @@ if(!isOutput){
   // the folders of saved looks without the templates in them
   const lkFolders=()=>(presets.folders||[]).map(f=>(f.items||[]).some(x=>x&&x.config&&tplOf(x.config))?Object.assign({},f,{items:f.items.filter(x=>!(x&&x.config&&tplOf(x.config)))}):f);
   const tplHere=(l)=>(Array.isArray(l)?l:[]).filter(id=>tplFind(id));
-  const tplSays=(p,s)=>s&&s.tp&&s.tp.length?s.tp:(p&&p.tp)||[];
+  const tplSays=(p,s)=>{ const l=tplOwnSays(p,s); return l.length||!tplIsName(p,s)?l:tplHere([tplNameId()]); };
+  const tplOwnSays=(p,s)=>s&&s.tp&&s.tp.length?s.tp:(p&&p.tp)||[];
+  // the one that takes every name ("*n"), and whether this slide is one: nobody chose for it, or for its presentation, and it has no design of its own
+  const tplNameId=()=>{ const it=tplAll().find(x=>(tplOf(x.config).pp||[]).indexOf("*n")>=0); return it?it.id:""; };
+  const nameSeen=new WeakMap();
+  function tplIsName(p,s){ if(!p||!s||"tp" in s||"tp" in p||p.kind==="scripture"||(s.layers&&s.layers.length)) return false; const t=String(s.text||""); if(!t.trim()||t.length>200||(p.kind==="song"&&t.indexOf("|")<0)) return false;      // (a new presentation is a song until it is told otherwise)
+    const w=nameSeen.get(s); let y=w&&w.t===t?w.y:null; if(y==null){ y=nameSlide(t); nameSeen.set(s,{t,y}); } return y||nameGroup(s.label)||nameGroup(p.name)||nameGroup((p.groups.find(g=>g.slides.indexOf(s)>=0)||{}).name); }
   // the ones this slide goes up in
   const tplOfSlide=(p,s)=>!p||p.dest==="ann"||shStgOnly(p,s)?[]:tplHere(tplSays(p,s));
   const tplOfMed=(m)=>!m||m.fg?[]:tplHere(m.tp&&m.tp.length?m.tp:(shDoc.med.find(x=>x.id===medKey(m))||{}).tp);
@@ -22220,7 +22310,7 @@ if(!isOutput){
   // everything in Shows that is drawn with a look, in words: "2 screens and 3 presentations"
   function shLkUses(id){ const k="look:"+id, n=(a,w)=>a?[shN(a,w)]:[], l=[].concat(n(shDoc.screens.filter(s=>s.look===id).length,"screen"),n(shDoc.pres.filter(p=>p.theme===k||p.groups.some(g=>g.slides.some(s=>s.th===k))).length,"presentation"),n(shDoc.msgs.filter(m=>m.th===k).length,"message"),n(tplLinks(id).length,"slide")); return l.length>1?l.slice(0,-1).join(", ")+" and "+l[l.length-1]:l[0]||""; }
   // the slides that go up in it, one by one: [{p, s}]
-  const tplLinks=(id)=>[].concat(...shDoc.pres.map(p=>[].concat(...p.groups.map(g=>g.slides)).filter(s=>tplSays(p,s).indexOf(id)>=0).map(s=>({p,s}))));
+  const tplLinks=(id)=>{ const n=tplNameId()===id; return [].concat(...shDoc.pres.map(p=>[].concat(...p.groups.map(g=>g.slides)).filter(s=>{ const l=tplOwnSays(p,s); return l.indexOf(id)>=0||(n&&!l.length&&tplIsName(p,s)); }).map(s=>({p,s})))); };
   // a theme's own slides, for the slide editor: as if the theme were a presentation, and its slides the real ones
   const shThPres=(t)=>t?{id:"theme:"+t.id,name:t.name,kind:"",theme:"",look:t,tx:null,arrs:[],arr:"",notes:"",copyright:"",groups:[{id:"th",name:"",color:"#4F7DF3",slides:t.slides||[]}]}:null;
   // the stage layouts, for it too
@@ -23610,6 +23700,12 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     const c=shRuler; if(!c) return null; c.font="400 100px sans-serif"; c.font=(o.italic?"italic ":"")+(o.weight||400)+" 100px "+(o.font||"sans-serif"); const up=!!o.upper, gap=c.measureText(" ").width/100, ls=+o.letter||0; let word=0;
     const L=String(text||"").slice(0,1500).split("\n").map(l=>(up?l.toUpperCase():l).split(/[ \t]+/).map(w=>{ const n=c.measureText(w).width/100; if(n>word) word=n; return [n,w.length*ls]; }));
     return {word,rows:(z,W)=>{ let n=0; for(const l of L){ let x=-1; n++; for(const [w,k] of l){ const a=w*z+k; if(x<0) x=a; else if(x+gap*z+ls+a>W){ n++; x=a; } else x+=gap*z+ls+a; } } return n; }}; }
+  function nmSketch(n,d,q){ const b=d.box||{}, st=d.style||{}, nm=d.nm||{}, L=d.layout, p=hugPad(b,L.w,L.h), w=(t,s)=>{ const x=el("span",{text:t||""}); if(s) Object.assign(x.style,{fontFamily:s.font||"",fontWeight:s.weight||"",fontSize:(+s.size||48)+"px",lineHeight:String(s.lh||1.2),color:s.color||"#fff"}); return x; }, abs=(o)=>{ const x=el("i"); Object.assign(x.style,{position:"absolute"},o); n.append(x); return x; };
+    if(isVideoSrc(b.mediaSrc,b.mediaType)&&b.grad) n.style.background=gradCss(b.grad,b.gradAngle,1,x=>x); if(b.accent&&b.style!=="minimal"&&!b.mediaSrc){ const a=(+b.accentW||0)+"px", k=b.accentSide; abs(Object.assign({background:b.accentColor},accFlat(b)?{left:"0",right:"0",[k]:"0",height:a}:{top:"0",bottom:"0",[k==="right"?"right":"left"]:"0",width:a})); }
+    if(nm.badge){ abs({left:"31px",top:"50%",width:"125px",height:"125px",marginTop:"-62px",background:"url(/overlays/names/medallion.png) center/contain no-repeat"}); abs({left:"171px",top:"19%",bottom:"19%",width:"2px",background:nm.barColor||b.accentColor}); }
+    Object.assign(n.style,{display:"flex",flexDirection:"column",justifyContent:b.valign==="top"?"flex-start":b.valign==="bottom"?"flex-end":"center",alignItems:b.align==="right"?"flex-end":b.align==="center"?"center":"flex-start",padding:Math.max(0,p.t)+"px "+Math.max(0,p.r)+"px "+Math.max(0,p.b)+"px "+Math.max(0,p.l)+"px",overflow:"hidden",whiteSpace:"nowrap",boxSizing:"border-box"});
+    const N=w(q.name,st.name), T=q.title?w(q.title,st.title):null; if(nm.row){ const r=el("div"); Object.assign(r.style,{display:"flex",alignItems:"baseline",gap:"0"}); const sz=+(st.name||{}).size||48; r.append(N); if(T){ if(nm.bar){ const i=el("i"); Object.assign(i.style,{width:Math.max(2,sz*.07)+"px",height:sz*.93+"px",margin:"0 "+sz*.4+"px",position:"relative",top:sz*.19+"px",background:nm.barColor||b.accentColor||"#fff"}); r.append(i); } else T.style.marginLeft=sz*.4+"px"; r.append(T); } n.append(r); } else { n.append(N); if(T) n.append(T); }
+    if(st.place&&q.place) n.append(w(q.place,st.place)); return n; }
   function shSketch(d,text,lite,mk,ln){
     if(!d||!d.layout||d.visible===false) return null; const L=d.layout, b=d.box||{}, c=d.content||{};
     const n=el("div",{class:"sh-tl"});
@@ -23622,6 +23718,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     { const cut=shapeCut(b,L.w,L.h), id=(c)=>c; if(cut){ n.style.borderRadius="0"; n.style.clipPath=cut; if(cut==="none"&&!b.mediaSrc) n.style.background="none"; const o=shapeLine(b,L.w,L.h,colOk(b.borderColor)?b.borderColor:"#fff"); if(o) n.append(o); } else if(b.border&&+b.borderW) Object.assign(n.style,{border:b.borderW+"px "+(b.dash==="dash"?"dashed":b.dash==="dot"?"dotted":"solid")+" "+(b.borderColor||"#fff"),boxSizing:"border-box"});
       if(!b.mediaSrc&&b.style!=="minimal"&&b.useGrad&&b.grad&&cut!=="none") n.style.background=gradCss(b.grad,b.gradAngle,b.opacity==null?1:b.opacity,id); if(d.rot) n.style.rotate=d.rot+"deg"; if(d.flip&&!(c.text&&String(c.text).trim())&&!(d.source&&d.source.kind==="live")) n.style.scale=(/h/.test(d.flip)?-1:1)+" "+(/v/.test(d.flip)?-1:1); const m=featherCss(b); if(m.length){ n.style.maskImage=n.style.webkitMaskImage=m.join(","); if(m.length>1) n.style.maskComposite="intersect"; } }
     const live=d.source&&d.source.kind==="live";
+    if(nameWide(d)) return nmSketch(n,d,live?(lite?{name:"First Last",title:"Title",place:"City, State"}:nameOf(d,text)):c);
     if(live&&d.source.pic==="only"&&!d.source.picSrc){ const m=PIC_REAL&&PIC_REAL()[0], u=m?picTryThumb(m):""; Object.assign(n.style,{backgroundImage:u?shCssUrl(u):"linear-gradient(135deg,#40566f,#1f2a3a)",backgroundSize:"cover",backgroundPosition:"center"}); return n; }
     let w=live?(d.type==="text"&&d.source.part?wordsPart(text,d.source.part,d.source.n):text):(c.text||c.body||c.name||c.title||""); if(w&&hasShowTok(w)) w=showTokens(w,shTmOut(),Date.now(),ln?ln():null,true);
     const st=(d.style&&(d.style.text||d.style.body||d.style.name))||{};
@@ -24953,7 +25050,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     const mk=sec.tlAt?sec.tlAt.get(e.i):undefined, secs=slideAdv(p,s), adv=mk!==undefined?el("span",{class:"adv tl",text:timerText(Math.floor(mk))}):secs?el("span",{class:"adv",text:advText(secs)}):null; if(mk!==undefined) t.title+="\nIn the timeline it goes up at "+tlText(mk)+"."; if(secs) t.title+="\nGoes on by itself after "+advText(secs)+".";
     const txm=s.tx?el("span",{class:"txm",html:shSvg("trans"),title:"Its own transition: "+shTxName(s.tx)}):null; if(txm) t.title+="\nIt comes in with a transition of its own: "+shTxName(s.tx)+".";
     if(tag==="Pictures") t.title+="\n"+shPicsSay(p,s)+".";
-    const tl=tplOfSlide(p,s), tn=tl.length?tplNames(tl):"", tm=tl.length?el("span",{class:"tpm"},[el("i",{html:shSvg("tpl")}),s.tp&&s.tp.length?tl.map(x=>tplFind(x).name||"Template").join(", "):""]):null; if(tn) t.title+="\nGoes up in "+tn+(s.tp&&s.tp.length?".":", like the rest of the presentation.");
+    const tl=tplOfSlide(p,s), tn=tl.length?tplNames(tl):"", tm=tl.length?el("span",{class:"tpm"},[el("i",{html:shSvg("tpl")}),(s.tp&&s.tp.length)||!tplOwnSays(p,s).length?tl.map(x=>tplFind(x).name||"Template").join(", "):""]):null; if(tn) t.title+="\nGoes up in "+tn+(s.tp&&s.tp.length?".":tplOwnSays(p,s).length?", like the rest of the presentation.":", as every slide with a name does.");
     if(v==="grid"){ t.append(shThumb(s,th,0,p.kind)); if(tm) t.append(tm); if(marks) t.append(marks); if(so) t.append(el("span",{class:"tag",text:["Stage only",tag].filter(Boolean).join(", ")})); else if(tag){ const k=el("span",{class:"tag ic1",title:{Layers:"It has layers of its own",Video:"It has a video",Image:"It has a picture",Input:"It shows a camera or another input",Pictures:shPicsSay(p,s)}[tag]||tag,text:tag==="Pictures"?String(shPics(s).length):tag}); k.insertAdjacentHTML("beforeend",shSvg({Layers:"all",Video:"play",Image:"image",Input:"cam"}[tag]||"image")); if(tag==="Pictures") k.classList.add("nn"); t.append(k); } t.append(el("div",{class:"ft"},[no,gn,lb,txm,bd,adv,key])); }
     else if(v==="easy") t.append(no,gn,words(),el("span",{class:"lx"},[tm,marks,so?el("span",{class:"so",text:"Stage only"}):null,s.label?lb:null,txm,bd,adv]),key||el("span"));
     else t.append(no,shThumb(s,th,0,p.kind),gn,words(),lb,el("span",{class:"bn",text:[tn?"In "+tn.replace(/[\u201c\u201d]/g,""):"",shPics(s).length>1?shPicsSay(p,s):s.bg&&s.bg.src?(s.bg.name||tag):s.layers&&s.layers.length?shN(s.layers.length,"layer"):"",mac?"Macro: "+mac.name:"",s.acts&&s.acts.length?shN(s.acts.length,"action"):"",so?"Stage only":"",nb?shN(nb,"part"):"",secs?"Next after "+advText(secs):""].filter(Boolean).join(", ")}),el("span",{class:"nt",text:s.notes||""}),key||el("span"));
@@ -26380,13 +26477,15 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   window.addEventListener("click",(e)=>{ if(!lkTwice(e)) return; const id=lkHit.id; lkHit=null; e.preventDefault(); e.stopImmediatePropagation(); if(currentLookId===id) doTake(); },true);
   function lkShelf(){ const box=$("lkShelf"); if(!box||viewMode!=="builder"||remote) return; const fs=lkFolders().filter(f=>(f.items||[]).length), at=fs.some(f=>f.id===shUI.shelf)?shUI.shelf:"";
     const T=tplAll(), tp=T.length&&shUI.shelfT!==false||tplE?true:shUI.shelfT===true;
-    const now=JSON.stringify([at,tp,tp?T.map(it=>[it.id,it.name,shHash(stableJSON(it.config)),tplLinks(it.id).length]):T.length,tp?1:fs.map(f=>[f.id,f.name,f.items.map(it=>[it.id,it.name,pvLkSaved(it)])])]); if(box.firstChild&&lkShelf.was===now){ shLooksMark(); return; } lkShelf.was=now; box.parentNode.classList.toggle("lk",!!fs.length||tp);      /* the same ones: a second click must land on the same picture */
+    const K=TPL_KINDS.filter(([k])=>T.some(x=>tplOf(x.config).kind===k)), kAt=T.length>8&&K.length>1&&K.some(x=>x[0]===shUI.shelfK)?shUI.shelfK:"", nId=tplNameId();
+    const now=JSON.stringify([at,tp,kAt,tp?T.map(it=>[it.id,it.name,shHash(stableJSON(it.config)),tplLinks(it.id).length]):T.length,tp?1:fs.map(f=>[f.id,f.name,f.items.map(it=>[it.id,it.name,pvLkSaved(it)])])]); if(box.firstChild&&lkShelf.was===now){ shLooksMark(); return; } lkShelf.was=now; box.parentNode.classList.toggle("lk",!!fs.length||tp);      /* the same ones: a second click must land on the same picture */
     const top=box.querySelector(".lg")?box.querySelector(".lg").scrollTop:0; box.innerHTML="";
     const tab=(on,id,t,n,title)=>el("button",{type:"button",class:"tt"+(on?" on":""),role:"tab",id,"aria-selected":String(!!on),title,onclick:()=>{ shUI.shelfT=id==="lkTpl"; shSaveUI(); lkShelf(); }},[el("b",{text:t}),n?el("i",{text:String(n)}):null].filter(Boolean));
     const hd=el("div",{class:"lh"},[el("div",{class:"tts",role:"tablist","aria-label":"What the strip shows"},[tab(tp,"lkTpl","Templates",T.length,"What slides are linked to: how a scripture, a picture or a song looks when it goes up"),tab(!tp,"lkLooks","Looks",fs.reduce((n,f)=>n+f.items.length,0),"Whole designs: the frame, the snow and everything on air")])]);
     if(tp){ const g=el("div",{class:"lg"}); hd.append(el("button",{type:"button",class:"btn sm",id:"tplNew",text:"New template",title:"For scriptures, pictures, songs, names or points","aria-haspopup":"menu",onclick:(e)=>shMenuAt(e.currentTarget,tplNewMenu())}));
       if(!T.length) hd.append(el("span",{class:"none",text:"Make one for scriptures, one for pictures, one for songs. Then link slides to them in Shows."}));
-      T.forEach(it=>{ const n=tplLinks(it.id).length, b=el("button",{type:"button",class:"sh-look tp","data-tpl":it.id,title:(it.name||"Template")+"\n"+TPL_KIND(tplOf(it.config).kind)+", "+(n?shN(n,"slide")+" linked":"no slides linked yet")+"\nClick to change it",onclick:()=>tplOpen(it.id)},[tplThumb(it),el("span",{class:"nm",text:it.name||"Template"}),el("span",{class:"st"})]); b.oncontextmenu=(ev)=>{ ev.preventDefault(); openCtx(ev.clientX,ev.clientY,tplMenuOf(it)); }; g.append(b); });
+      if(T.length>8&&K.length>1) hd.append(el("div",{class:"fs",id:"tplKinds",role:"tablist","aria-label":"What they are for"},[["","All"]].concat(K).map(([k,t])=>el("button",{type:"button",class:"fb"+(kAt===k?" on":""),role:"tab","aria-selected":String(kAt===k),text:t,title:k?"Only the templates for: "+t.toLowerCase():"Every template",onclick:()=>{ shUI.shelfK=k; shSaveUI(); lkShelf(); }}))));
+      T.filter(it=>!kAt||tplOf(it.config).kind===kAt).forEach(it=>{ const n=tplLinks(it.id).length, b=el("button",{type:"button",class:"sh-look tp","data-tpl":it.id,title:(it.name||"Template")+"\n"+TPL_KIND(tplOf(it.config).kind)+", "+(n?shN(n,"slide")+" linked":"no slides linked yet")+"\nClick to change it",onclick:()=>tplOpen(it.id)},[tplThumb(it),it.id===nId?el("span",{class:"ev",text:"Every name",title:"Slides with somebody\u2019s name on them go up in it by themselves"}):null,el("span",{class:"nm",text:it.name||"Template"}),el("span",{class:"st"})].filter(Boolean)); b.oncontextmenu=(ev)=>{ ev.preventDefault(); openCtx(ev.clientX,ev.clientY,tplMenuOf(it)); }; g.append(b); });
       box.append(hd,g); requestAnimationFrame(()=>{ const t=g.querySelector(".sh-look .sh-th"); if(t) box.style.setProperty("--lk",String((t.clientWidth||140)/1920)); g.scrollTop=top; }); shLooksMark(); return; }
     if(!fs.length){ hd.append(el("span",{class:"none"},["Save what is on Preview and it stays here as a picture, for Builder and for Shows.",el("button",{type:"button",class:"btn sm",text:"Ready-made packs",title:"Ready-made looks to add",onclick:()=>openSection("looks","packs")})])); box.append(hd); return; }
     if(fs.length>1) hd.append(el("div",{class:"fs",role:"tablist","aria-label":"Folders"},[["","All"]].concat(fs.map(f=>[f.id,f.name||"Looks"])).map(([id,t])=>el("button",{type:"button",class:"fb"+(at===id?" on":""),role:"tab","aria-selected":String(at===id),text:t,title:id?"Only the looks in "+t:"Every look",onclick:()=>{ shUI.shelf=id; shSaveUI(); lkShelf(); }}))));
@@ -26723,10 +26822,35 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       ["lyrics","Song words","lyrics",()=>{ const d=createElement("text"); d.name="Words"; d.source={kind:"live"}; d.content={text:""}; d.layout=lay(260,770,1400,190); d.box=box({style:"glass",opacity:.62,blur:12,radius:20,padX:50,padY:22,align:"center",valign:"center",shadow:false}); d.style.text=st(56,650,"#ffffff",{align:"center",lh:1.24}); d.anim=soft(); return [d]; }],
       ["name","Name and title","name",()=>{ const d=createElement("name"); d.source={kind:"live"}; d.layout=lay(200,790,860,150); d.box=box({padX:36,padY:20,accent:true,accentColor:GOLD,accentW:10,accentSide:"left",radius:10}); d.style={name:st(54,750,"#ffffff",{lh:1.12}),title:st(27,500,GOLD,{lh:1.3})}; return [d]; }]
     ].map(([k,name,kind,els])=>({id:"tpl-sample-"+k,name:name+" (sample)",kind,els})); })();
+  /* THE NAME LOOKS: sixteen ways to put up a name, a title and a city, as templates. Each fits itself to the words, so any name goes in any of
+     them. They come once into a library, like the samples. The moving plates and the medallion are the app's own files (overlays/names,
+     made by tools/names). [key, name, how it looks, the colors of the name, the line, the title and the city] */
+  const NM_LOOKS=(()=>{ const F="'LTE Montserrat','Montserrat',sans-serif", W="#ffffff", tx=(type,dir,dur,ease)=>normTx({type,dir,dur,ease:ease||"smooth"}), film=(f,...c)=>({film:f,grad:c}), g=(l)=>({k:"lin",st:l.map((c,i)=>Array.isArray(c)?c:[Math.round(i*100/(l.length-1)),c])}), NV="#0b1626";
+    const make=(o,c)=>{ const d=createElement("name"), plate=!!(o.fill||o.grad), k=plate?1:80/67; d.source={kind:"live"}; d.content={name:"",title:"",place:""}; d.nm=Object.assign({row:true,bar:true,barColor:c[1]},o.medal?{badge:true}:{});
+      d.style={name:styleDefaults({font:F,size:plate?67:80,weight:"800",color:c[0],lh:1.15,letter:-.3}),title:styleDefaults({font:F,size:plate?67:80,weight:"800",color:c[2],lh:1.15,letter:-.3}),place:styleDefaults({font:F,size:plate?51:61,weight:"500",color:c[3],lh:1.15})}; d.fit=Object.assign({},d.fit,{on:true,mode:"down",min:40});
+      if(!plate){ d.layout={x:96,y:796,w:1728,h:200}; d.box=boxDefaults({style:"minimal",useGrad:false,opacity:0,accent:false,shadow:false,blur:0,radius:0,padX:16,padY:13,align:"left",valign:"bottom"}); d.anim=animDefaults({in:"fade",out:"fade",durIn:200,durOut:120}); d.anim.tin=tx("dissolve","left",160); d.anim.tout=tx("dissolve","left",120); d.anim.lines="up"; return d; }
+      const l=o.line||[], left=l[0]==="left"; d.layout={x:96,y:809,w:1180,h:187}; d.hug=Object.assign({w:true,h:!o.medal,mw:1728,ax:"l",ay:"b"});
+      d.box=boxDefaults({style:"solid",useGrad:!!o.grad,fill1:o.fill||o.grad[1][1]||o.grad[0],fill2:o.fill||"#000000",gradAngle:o.ang||90,opacity:1,blur:0,shadow:false,radius:o.radius||0,padX:o.medal?116:left?43:44,textX:o.medal?72:0,padY:23,textY:-3,align:"left",valign:"center",accent:!!l.length,accentSide:l[0]||"left",accentColor:l[1]||c[1],accentW:left?11:3,border:!!o.edge,borderColor:o.edge||c[1],borderW:2});
+      if(o.grad) d.box.grad=g(o.grad); if(o.fade){ d.box.padX=94; d.box.textX=-52; } if(o.film) Object.assign(d.box,{mediaSrc:"/overlays/names/"+o.film+".mp4",mediaType:"video",mediaFit:"cover"});
+      d.anim=animDefaults({in:"fade",out:"fade",durIn:500,durOut:400}); d.anim.lines=o.fade?"glide":"up"; const [a,b]=o.film?[tx("open","left",1000),tx("open","left",640)]:o.fade?[tx("dissolve","left",520),tx("dissolve","left",560)]:o.grad?[tx("wipe","up",660),tx("wipe","down",480)]:[tx("wipe","right",730),tx("wipe","left",520)]; d.anim.tin=a; d.anim.tout=b; return d; };
+    return [
+      ["text-gold","Text Gold",{},["#e8c777","#e8c777","#e8c777","#e8c777"]],["text-white-gold","Text White and Gold",{},[W,"#e3bd66","#e3bd66",W]],["text-white-blue","Text White and Sky Blue",{},[W,"#8cc4f7","#8cc4f7",W]],["text-black","Text Black",{},["#12161d","#12161d","#12161d","#12161d"]],
+      ["navy","Solid Navy and Gold",{fill:"#0f1b2d",line:["top","#c8a45c"]},[W,"#c8a45c","#e0bf78","#e9edf3"]],["ivory","Solid Ivory and Burgundy",{fill:"#f4f0e7",line:["left","#7a2333"]},["#171a20","#7a2333","#7a2333","#454a54"]],["burgundy","Solid Burgundy",{fill:"#5b1a26",line:["bottom","#d9ba8c"]},[W,"#d9ba8c",W,"#e6cda6"]],["charcoal","Solid Charcoal with Medallion",{fill:"#171a20",medal:true},[W,"#8d97a6","#a9c8ee","#d3d9e2"]],
+      ["royal","Gradient Royal Blue",{grad:["#0d2350","#2866b8"],ang:75,radius:12},[W,"#a7c4f2",W,"#d6e5fb"]],["violet","Gradient Violet",{grad:["#151c52","#7a2f97"],ang:75,radius:12},[W,"#d9b6f2",W,"#ecd9fa"]],["sunset","Gradient Sunset",{grad:["#4a1220","#b4532a"],ang:75,radius:12},[W,"#f2c79a",W,"#fbe3c8"]],
+      ["navy-fade","Gradient Navy Fade",{grad:[[0,NV,.95],[42,NV,.95],[56,NV,.81],[70,NV,.5],[85,NV,.16],[100,NV,0]],fade:true,line:["left","#c8a45c"]},[W,"#c8a45c","#ecca84",W]],
+      ["waves","Motion Blue Waves",Object.assign(film("waves","#071a3a","#1d5fb4","#0b2b5c"),{radius:12}),[W,"#8fc8ff",W,"#cfe6ff"]],["aurora","Motion Aurora",Object.assign(film("aurora","#101540","#6a2c92","#0f6f86"),{radius:12}),[W,"#b9f0e4",W,"#d8f3ee"]],["gold-dust","Motion Gold Dust",Object.assign(film("gold-dust","#0b0b0c","#241a0c","#0b0b0c"),{edge:"#b99a5b"}),["#f7f2e6","#b99a5b","#e6c67c","#e9e1cf"]],["ember","Motion Ember",Object.assign(film("ember","#3a0f1c","#a8431f","#7a1c30"),{radius:12}),[W,"#f6c98f",W,"#ffe4c4"]]
+    ].map(([k,name,o,c])=>({id:"tpl-nm-"+k,name,make:()=>make(o,c)})); })();
+  const nmIs=(id)=>/^tpl-nm-/.test(id||""), nmNo=()=>NM_LOOKS.filter(x=>!tplFind(x.id));
+  function nmAdd(quiet){ const l=nmNo(); if(!l.length) return 0; l.forEach(x=>tplNew(x.name,"name",[x.make()],{id:x.id,quiet:true})); savePresets(presets); shNoted("tnmlook"); renderPanels(); lkShelf(); if(!quiet) shToast(l.length===NM_LOOKS.length?"Sixteen looks for names are in Builder now, under Templates. Any name goes in any of them: right-click one, then \u201cType a name for it\u201d.":shN(l.length,"look")+" for names added, under Templates.",{ms:12000}); return l.length; }
+  // once, by itself, when the samples are there: not while something is up or being made
+  function nmFirst(){ if(!SERVED||shDoc.opts.some(o=>o.id==="tnmlook")) return; const w=tplWaits(); if(w||remote||!shUI.tp1||tplE||shLayerEdit||shLive.slide||shEdOn()||pf){ clearTimeout(nmFirst.t); nmFirst.t=setTimeout(nmFirst,w?1500:20000); return; } nmAdd(); }
+  // one of them on a layer that is there already: its words stay, and its left end and its foot stay where they are
+  function nmWear(d,id){ const x=NM_LOOKS.find(n=>n.id===id); if(!x||!d) return false; const n=x.make(), L=d.layout, y=L.y+L.h-n.layout.h; Object.assign(d,{box:n.box,style:n.style,anim:n.anim,fit:n.fit,nm:n.nm,layout:{x:L.x,y:Math.max(0,Math.min(STAGE_H-n.layout.h,y)),w:Math.min(n.layout.w,Math.max(400,STAGE_W-L.x-24)),h:n.layout.h}}); if(n.hug) d.hug=n.hug; else delete d.hug; d.content=Object.assign({name:"",title:"",place:""},d.content); return true; }
+  const nmSig=(d)=>{ const e=sanitizeElement(JSON.parse(JSON.stringify(d))), b=Object.assign({},e.box); delete b.ha; return stableJSON([b,e.style,e.nm||0]); }; let nmSigs=null; const nmNow=(d)=>{ if(!nameWide(d)) return ""; if(!nmSigs) nmSigs=NM_LOOKS.map(n=>nmSig(n.make())); const i=nmSigs.indexOf(nmSig(d)); return i<0?"":NM_LOOKS[i].id; };
   const tplSmpNo=()=>TPL_SMP.filter(x=>!tplFind(x.id));
   function tplSmpAdd(quiet){ const l=tplSmpNo(); if(!l.length) return 0; l.forEach(x=>tplNew(x.name,x.kind,x.els(),{id:x.id,quiet:true})); savePresets(presets); shNoted("tsmp"); renderPanels(); lkShelf(); if(!quiet) shToast(shN(l.length,"sample template")+" added. Click one under Templates to look at it.",{ms:9000}); return l.length; }
   // once, by itself: after tplFirst, and not while something is up or being made
-  function tplSmpFirst(){ if(!SERVED||shDoc.opts.some(o=>o.id==="tsmp")) return; const w=tplWaits(); if(w||remote||!shUI.tp1||tplE||shLayerEdit||shLive.slide||shEdOn()||pf){ clearTimeout(tplSmpFirst.t); tplSmpFirst.t=setTimeout(tplSmpFirst,w?1500:20000); return; } tplSmpAdd(true); }
+  function tplSmpFirst(){ if(!SERVED) return; if(shDoc.opts.some(o=>o.id==="tsmp")) return nmFirst(); const w=tplWaits(); if(w||remote||!shUI.tp1||tplE||shLayerEdit||shLive.slide||shEdOn()||pf){ clearTimeout(tplSmpFirst.t); tplSmpFirst.t=setTimeout(tplSmpFirst,w?1500:20000); return; } tplSmpAdd(true); if(!shDoc.opts.some(o=>o.id==="tnmlook")) nmAdd(true); }
   /* THE FIRST START WITH TEMPLATES. What the look's own plates did for a slide, a template does from now on: the scripture and
      the picture plate become templates, every slide that goes in them today is linked to them, and a slide with no link goes
      out as it looks. So nothing that was made looks different. Once in a computer; not while a slide is up. */
@@ -26756,7 +26880,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   const tplPackMenu=()=>(packs||[]).filter(pk=>pk&&pk.folders&&(pk.looks||[]).length).map(pk=>{ const by=new Map(); packLookRows(pk).forEach(r=>{ const g=r.path[1]||""; if(!by.has(g)) by.set(g,[]); by.get(g).push(r); });
     return {label:"The plates of a ready-made frame"+((packs||[]).filter(x=>x&&x.folders&&(x.looks||[]).length).length>1?": "+pk.name:""),title:"A scripture, a song, a picture and a name plate that match, as templates",sub:[...by].map(([g,l])=>({label:g||pk.name,sub:l.map(r=>({label:r.t,run:()=>tplPackAdd(pk,r).catch(e=>shToast(String(e&&e.message||e),{warn:true}))}))}))}; });
   const tplNewMenu=()=>{ const l=(preview.elements||[]).filter(d=>d&&!tplE&&d.type!=="history"&&!isFrameLayer(d)&&!(wholePic(d)&&clearWay(d)==="f1"));
-    return [{heading:"What is it for?"}].concat(TPL_NEW.map(([k,t,h])=>({label:t,title:h,run:()=>tplMake(k)})),l.length?["-",{label:"From a layer on Preview",title:"A copy of it; the look stays as it is",sub:l.map(d=>({label:d.name||TYPE_LABELS[d.type]||"Layer",run:()=>tplFrom(d)}))}]:[],tplE||!(preview.elements||[]).some(Boolean)?[]:[{label:"From everything on Preview",title:"With its frame and overlays: they take the place of those that are up",run:()=>{ const c=snapshotForPreset(), it=tplNew(currentLookId&&(shLookFind(currentLookId)||{}).name||"Template","other",c.elements.filter(Boolean)); it.config.rules=[]; tplOpen(it.id); }}],tplE||!tplPackMenu().length?[]:["-",...tplPackMenu()],tplSmpNo().length?["-",{label:tplSmpNo().length===TPL_SMP.length?"Add the samples":"Add the samples that are missing",title:"A slideshow, two pictures, a verse with a picture and more, to look at and to change. Nothing goes on air",run:()=>tplSmpAdd()}]:[]); };
+    return [{heading:"What is it for?"}].concat(TPL_NEW.map(([k,t,h])=>({label:t,title:h,run:()=>tplMake(k)})),l.length?["-",{label:"From a layer on Preview",title:"A copy of it; the look stays as it is",sub:l.map(d=>({label:d.name||TYPE_LABELS[d.type]||"Layer",run:()=>tplFrom(d)}))}]:[],tplE||!(preview.elements||[]).some(Boolean)?[]:[{label:"From everything on Preview",title:"With its frame and overlays: they take the place of those that are up",run:()=>{ const c=snapshotForPreset(), it=tplNew(currentLookId&&(shLookFind(currentLookId)||{}).name||"Template","other",c.elements.filter(Boolean)); it.config.rules=[]; tplOpen(it.id); }}],tplE||!tplPackMenu().length?[]:["-",...tplPackMenu()],tplSmpNo().length?["-",{label:tplSmpNo().length===TPL_SMP.length?"Add the samples":"Add the samples that are missing",title:"A slideshow, two pictures, a verse with a picture and more, to look at and to change. Nothing goes on air",run:()=>tplSmpAdd()}]:[],nmNo().length?[...(tplSmpNo().length?[]:["-"]),{label:nmNo().length===NM_LOOKS.length?"Add the name looks":"Add the name looks that are missing",title:"Sixteen ways to put up a name, a title and a city",run:()=>nmAdd()}]:[]); };
   /* Preview takes the template; the look that was there is put aside until Done. at: the slide it is tried with */
   function tplOpen(id,at){ const it=tplFind(id); if(!it){ shToast("That template has been deleted.",{warn:true}); return false; }
     if(remote){ shToast("Go back to this computer's own tab first: a template is changed on its Preview.",{warn:true}); return false; }
@@ -26797,9 +26921,9 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function tplSet(fn){ histBreak(); if(!tplOf(preview)) preview.tpl=normTpl({}); fn(preview.tpl); applyPreview(); histBreak(); tplShow(); tplBar(); }
   const tplToMenu=()=>{ const T=tplOf(preview)||{}, all=(w)=>()=>tplSet(t=>{ t.to={}; tplScreens().forEach(s=>{ t.to[s.id]=w; }); });
     return [{heading:"What shows on each screen"}].concat(tplScreens().map(s=>{ const w=tplWay(T,s); return {label:s.name+": "+(w==="tpl"?"this template":w==="slide"?"the slide as it looks":"nothing"),sub:TPL_WAYS.map(([v,t])=>({label:t,check:w===v,run:()=>tplSet(x=>{ x.to=Object.assign({},x.to,{[s.id]:v}); })}))}; }),["-",{label:"This template on every screen",run:all("tpl")},{label:"Screens and outputs\u2026",title:"Add a screen: a projector, OBS, NDI, key and fill, or a placeholder",run:()=>{ tplDone(true); shScreensDialog(); }}]); };
-  const tplPpSay=(T)=>{ const l=T.pp||[]; return !l.length?"off":l.length>1?l.length+" ways":l[0]==="*v"?"every scripture":l[0]==="*p"?"every picture":shCut(l[0].slice(2),22); };
+  const tplPpSay=(T)=>{ const l=T.pp||[]; return !l.length?"off":l.length>1?l.length+" ways":l[0]==="*v"?"every scripture":l[0]==="*p"?"every picture":l[0]==="*n"?"every name":shCut(l[0].slice(2),22); };
   const tplPpMenu=()=>{ const has=(b)=>((tplOf(preview)||{}).pp||[]).indexOf(b)>=0, one=(b,label,title)=>({label,title,check:has(b),run:()=>tplSet(t=>{ t.pp=has(b)?t.pp.filter(x=>x!==b):t.pp.concat(b); })}), more=(k,l)=>[...new Set(l.concat(((tplOf(preview)||{}).pp||[]).filter(b=>b.slice(0,2)===k+":").map(b=>b.slice(2))))].map(v=>one(k+":"+v,v)), ask=(k)=>({label:k==="G"?"Type a group\u2026":"Type a label\u2026",run:()=>ppAskCustom(k).then(v=>{ if(v&&tplE) tplSet(t=>{ if(t.pp.indexOf(v)<0) t.pp=t.pp.concat(v); }); })});
-    return [{heading:"ProPresenter slides that go in it"},one("*v","Every scripture","Slides with a verse and its reference"),one("*p","Every picture or video","Slides with no words on them"),"-",{label:"Groups",sub:more("G",ppLib.groups).concat(ppLib.groups.length?["-"]:[],[ask("G")])},{label:"Slide labels",sub:more("L",ppLib.labels).concat(ppLib.labels.length?["-"]:[],[ask("L")])},"-",{label:"None: only what I link in Shows",check:!((tplOf(preview)||{}).pp||[]).length,run:()=>tplSet(t=>{ t.pp=[]; })}]; };
+    return [{heading:"ProPresenter slides that go in it"},one("*v","Every scripture","Slides with a verse and its reference"),one("*p","Every picture or video","Slides with no words on them"),Object.assign(one("*n","Every name","Slides with somebody\u2019s name and title on them, here in Shows as well. One template at a time has these"),{run:()=>tplNameSet(tplE.id,!has("*n"))}),"-",{label:"Groups",sub:more("G",ppLib.groups).concat(ppLib.groups.length?["-"]:[],[ask("G")])},{label:"Slide labels",sub:more("L",ppLib.labels).concat(ppLib.labels.length?["-"]:[],[ask("L")])},"-",{label:"None: only what I link in Shows",check:!((tplOf(preview)||{}).pp||[]).length,run:()=>tplSet(t=>{ t.pp=[]; })}]; };
   const tplTryName=(q)=>q?(q.s.label||shCut(String(q.s.text||"").trim().split("\n")[0],28)||(q.s.bg&&shCut(q.s.bg.name,28))||"Slide"):"Example";
   function tplStep(d){ const l=[""].concat(tplLinks(tplE.id).map(x=>x.s.id)), i=Math.max(0,l.indexOf(tplE.at)); tplE.at=l[(i+d+l.length)%l.length]; tplShow(); tplBar(); }
   const tplTryMenu=()=>[{heading:"Try it with"},{label:"Example words and picture",check:!tplE.at,run:()=>{ tplE.at=""; tplShow(); tplBar(); }}].concat(tplLinks(tplE.id).slice(0,40).map(x=>({label:tplTryName(x)+"  ("+shCut(x.p.name,28)+")",check:tplE.at===x.s.id,run:()=>{ tplE.at=x.s.id; tplShow(); tplBar(); }})));
@@ -26817,13 +26941,27 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     if(tplE&&tplE.id===id){ const d=tplWearer(preview); if(!d) return; histBreak(); put(d); tplShow(); applyPreview(); tplShow(); renderPanels(); histBreak(); tplBar(); return; }
     const c=clone(it.config), d=tplWearer(c); if(!d) return; put(d); it.config=c; savePresets(presets); lkShelf(); updateTakeState(); if(viewMode==="shows") shRender(); }
   const tplWearItem=(it)=>{ const d=tplWearer(tplE&&tplE.id===it.id?preview:it.config); return d?[{label:"Take the plate of the frame that is up",title:"When the frame changes, the border, the place and the letters change with it. With a frame that has no plate for it, it stays as it is",check:!!d.wear,run:()=>tplWears(it.id,!d.wear)}]:[]; };
+  /* EVERY NAME ("*n"): one template takes every slide with somebody's name on it, from ProPresenter and from Shows. Off until somebody picks one */
+  function tplNameSet(id,on){ const has=(T)=>((T||{}).pp||[]).indexOf("*n")>=0, put=(l,w)=>(l||[]).filter(b=>b!=="*n").concat(w?["*n"]:[]);
+    tplAll().forEach(x=>{ const w=on&&x.id===id, me=!!tplE&&tplE.id===x.id; if(has(tplOf(me?preview:x.config))===w) return; if(me){ tplSet(t=>{ t.pp=put(t.pp,w); }); tplKeep(); return; } const c=clone(x.config); c.tpl=normTpl(Object.assign({},c.tpl,{pp:put(c.tpl.pp,w)})); x.config=c; });
+    savePresets(presets); renderPanels(); lkShelf(); tplBar(); shStale(); if(viewMode==="shows") shRender(); shLiveText(); if(_looksTouch) _looksTouch(); const it=tplFind(id);
+    shToast(on?"Every name goes up in \u201c"+shCut(it&&it.name||"this template",40)+"\u201d now, from ProPresenter and from Shows. Write a slide like this: First Last | Title, and the city on the next line.":"Names go up as their slides say again.",{ms:on?12000:5000}); }
+  // somebody's name, typed here: a slide of its own in Shows, in the presentation "Names", that goes up in this template
+  function nmAsk(id){ const it=tplFind(id); if(!it) return; const f=(l,ph)=>el("input",{type:"text",placeholder:ph,"aria-label":l,maxlength:"120"}), N=f("Name","First and last name"), T=f("Title","Pastor, Guest Speaker\u2026"), C=f("City","City, State"), row=(l,i)=>el("label",{class:"nmr"},[el("span",{text:l}),i]);
+    const add=(more)=>{ const q={name:N.value.trim(),title:T.value.trim(),place:C.value.trim()}; if(!q.name){ N.focus(); return; } nmSlide(id,q); if(!more){ d.close(); setView("shows"); return; } takeNote("\u201c"+shCut(q.name,32)+"\u201d is in Names"); N.value=T.value=""; N.focus(); };
+    const d=shDialog("A name in \u201c"+shCut(it.name||"this template",36)+"\u201d",el("div",{class:"nmf"},[el("p",{class:"hint",text:"It becomes a slide in Shows, in \u201cNames\u201d. Click it there to put it up, and type over it there to change it."}),row("Name",N),row("Title",T),row("City",C)]),[["Cancel",()=>d.close()],["Add another",()=>add(true)],["Add",()=>add(false),"primary"]]); [N,T,C].forEach(i=>i.addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); add(false); } })); setTimeout(()=>N.focus(),30); }
+  function nmSlide(id,q){ const s=normSlide({text:[q.name+(q.title?" | "+q.title:""),q.place].filter(Boolean).join("\n")}); let p=shDoc.pres.find(x=>/^names$/i.test(x.name)&&x.kind!=="song"&&x.dest!=="ann"); if(tplNameId()!==id||(p&&"tp" in p)) s.tp=[id];
+    shEdit(()=>{ if(p){ if(!p.groups.length) shPutGroup(p,normGroup({name:"",slides:[]})); p.groups[p.groups.length-1].slides.push(s); p.updated=Date.now(); } else { p=shNewPres("custom","Names",[{name:"",slides:[s]}]); shDoc.pres.push(p); } }); const at=shFind(p,s.id)||shFind(p,p.groups[p.groups.length-1].slides.slice(-1)[0].id); shStale(p); shOpen(p.id); if(at) shShow(p,at.s.id); lkShelf(); return at&&at.s; }
   // a template, by a right-click: in the strip and in Shows
+  const tplNameItems=(it)=>(it.config.elements||[]).some(d=>d&&d.type==="name")?[{label:"Type a name for it\u2026",title:"A slide in Shows with this name, title and city",run:()=>nmAsk(it.id)},{label:"Use it for every name",title:"Slides with somebody\u2019s name and title go up in it by themselves, from ProPresenter and from Shows",check:tplNameId()===it.id,run:()=>tplNameSet(it.id,tplNameId()!==it.id)}]:[];
   function tplMenuOf(it){ const n=tplLinks(it.id).length; return [{heading:TPL_KIND(tplOf(it.config).kind)+", "+(n?shN(n,"slide")+" linked":"no slides linked yet")},{label:"Edit",run:()=>tplOpen(it.id)},{label:"Rename\u2026",run:()=>askText("Rename this template",it.name||"Template","Rename").then(v=>{ const x=v&&tplFind(it.id); if(x){ x.name=v.slice(0,80); savePresets(presets); renderPanels(); lkShelf(); tplBar(); } })},
       {label:"Duplicate",title:"To make another like it",run:()=>{ if(tplE) tplKeep(); const x=tplFind(it.id); if(!x) return; const c=clone(x.config), y=tplNew(x.name,tplOf(c).kind,c.elements,{quiet:true}); c.tpl=Object.assign(normTpl(c.tpl),{pp:[]}); y.config=c; savePresets(presets); renderPanels(); tplOpen(y.id); }},
-      ...tplWearItem(it),{label:"Use as a look",title:"A copy among your looks, to put on air by itself",run:()=>{ const c=clone(it.config); delete c.tpl; (presets.folders.find(f=>f.id!==TPL_FOLD)||presets.folders[0]).items.push({id:uid(),name:it.name||"Look",config:c}); savePresets(presets); renderPanels(); takeNote("A copy is among your looks"); }},"-",
+      ...tplNameItems(it),...tplWearItem(it),{label:"Use as a look",title:"A copy among your looks, to put on air by itself",run:()=>{ const c=clone(it.config); delete c.tpl; (presets.folders.find(f=>f.id!==TPL_FOLD)||presets.folders[0]).items.push({id:uid(),name:it.name||"Look",config:c}); savePresets(presets); renderPanels(); takeNote("A copy is among your looks"); }},"-",
       {label:"Delete",danger:true,run:()=>sure("Delete the template \""+it.name+"\"?\n\n"+(n?(n===1?"The slide that is":"The "+n+" slides that are")+" linked to it will go up as "+(n===1?"it looks":"they look")+", full screen. ":"")+dzSay,"Delete",()=>{ if(tplE&&tplE.id===it.id) tplDone(true); dzKeep(it.config,"look",it.name); presets.folders.forEach(f=>{ f.items=(f.items||[]).filter(x=>x.id!==it.id); }); tplHeld.delete(it.id); savePresets(presets); renderPanels(); lkShelf(); if(viewMode==="shows") shRender(); })}]; }
   // as a picture: the frame that is up, and the template as it is with it
-  function tplThumb(it){ const c=it.config, all=((cfgBare(program)?preview:program).elements||[]).filter(Boolean), back=all.filter(e=>e&&e.visible!==false&&frameUpOf(e)).slice(0,1), F=back[0], l=(c.elements||[]).filter(Boolean).map(d=>{ let a=null; if(F&&d.wear){ a=(d.looks||{})[wearKey(F)]; if(!a){ const x=frameLends(F,d,id=>all.find(e=>e.id===id)); a=x&&x.look; } } return a?Object.assign({},d,{layout:a.layout,box:a.box,style:a.style}):d; }), own=l.some(frameUpOf);
+  function tplThumb(it){ const c=it.config, nm=(c.elements||[]).filter(Boolean);
+    if(nm.length&&nm.every(nameWide)){ const t=shLookThumb(c), d=nm[0], n=(d.style.name||{}).color; t.classList.add("nmz"); t.firstChild.style.transform="translateY(calc(var(--lk,.08)*-486px)) scale(calc(var(--lk,.08)*1.45))"; if(d.box.style==="minimal"&&shInk(n)==="#fff") t.style.background="#9aa4ae"; return t; }      // a name: its corner of the screen, larger
+    const all=((cfgBare(program)?preview:program).elements||[]).filter(Boolean), back=all.filter(e=>e&&e.visible!==false&&frameUpOf(e)).slice(0,1), F=back[0], l=(c.elements||[]).filter(Boolean).map(d=>{ let a=null; if(F&&d.wear){ a=(d.looks||{})[wearKey(F)]; if(!a){ const x=frameLends(F,d,id=>all.find(e=>e.id===id)); a=x&&x.look; } } return a?Object.assign({},d,{layout:a.layout,box:a.box,style:a.style}):d; }), own=l.some(frameUpOf);
     return shLookThumb({elements:own?l:tplOf(c).under?l.concat(back):back.concat(l)}); }
 
   /* ---- the slide editor's page ----
