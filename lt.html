@@ -12301,7 +12301,12 @@ const TIP_RAW={
   "Max lines (0 = no limit)":"The most lines the text may use before it shrinks to fit. 0 means no limit.",
   "Space above (0 = as designed)":"Space above this text. 0 keeps the look's own spacing.",
   "Name":"The person's name, as it shows on screen.",
-  "Title / role":"The person's title or role, under the name (Lead Pastor).",
+  "Title / role":"The person's title or role (Lead Pastor).",
+  "City":"The city, on the line under the name.",
+  "Title beside the name":"The title on the same line as the name. Off: under it.",
+  "City under them":"A line of its own for the city, under the name and the title.",
+  "Line between them":"A thin line between the name and the title.",
+  "The words":"When the words come in: with the plate, or after it.",
   "Title":"The title, as it shows on screen.",
   "Subtitle / speaker":"The line under the title: a series name or the speaker.",
   "Text":"The words this layer shows. Each new line here is a new line on screen.",
@@ -12785,7 +12790,7 @@ const TIP_RAW={
   "Vertical":"Puts the words at the top, middle or bottom of the panel.",
   "All capitals":"Shows the words in capitals, or as typed.",
   "Glow":"Puts a soft glow round the letters, or takes it off.",
-  "Accent side":"Which side the accent bar is on: left, right or both.",
+  "Accent side":"Where the accent bar is: left, right, both, or along the top or the bottom.",
   "Center on screen":"Puts the layer in the middle of the screen.",
   "Center horizontally":"Centres the layer from left to right.",
   "Center vertically":"Centres the layer from top to bottom.",
@@ -18824,10 +18829,10 @@ if(!isOutput){
         // second line. Leaving it hidden meant the factory default ("Lead Pastor") could go
         // on air under a guest speaker with no way for the operator to see or clear it.
         d.source.kind==="live"?el("p",{class:"hint",text:nameWide(d)?"The slide says it: First Last | Title, and the city on the next line. What you type here shows when the slide has none.":"Shown under the name when the live slide has only one line. Leave empty for no role label."}):null,
-        ...(()=>{ const nm=d.nm||{}, put=(k,v)=>{ const n=Object.assign({},d.nm); if(v) n[k]=v; else delete n[k]; if(Object.keys(n).some(x=>x!=="barColor")) d.nm=n; else delete d.nm; onCh(); renderPanels(); };
+        ...(()=>{ const nm=d.nm||{}, tt=(n,t)=>{ n.title=t; return n; }, put=(k,v)=>{ const n=Object.assign({},d.nm); if(v) n[k]=v; else delete n[k]; if(Object.keys(n).some(x=>x!=="barColor")) d.nm=n; else delete d.nm; onCh(); renderPanels(); };
           return [split(rowToggle("Title beside the name",!!nm.row,(v)=>{ if(v&&!nm.bar) d.nm=Object.assign({},d.nm,{bar:true}); put("row",v); }),rowToggle("City under them",!!st.place,(v)=>{ if(v) st.place=Object.assign(clone(st.title),{size:Math.max(12,Math.round((+st.name.size||48)*.76)),weight:"500",color:st.name.color,dx:0,dy:0}); else { delete st.place; if(d.content) delete d.content.place; } onCh(); renderPanels(); })),
-            split(nm.row?rowToggle("Line between them",!!nm.bar,(v)=>put("bar",v)):null,rowToggle("Medallion",!!nm.badge,(v)=>{ const k=v?72:-72; d.box.padX=Math.max(0,(+d.box.padX||0)+k); d.box.textX=(+d.box.textX||0)+k; put("badge",v); })),
-            (nm.row&&nm.bar)||nm.badge?rowColor("Line color",nm.barColor||d.box.accentColor,(v)=>{ d.nm=Object.assign({},d.nm,{barColor:v}); onCh(); }):null]; })(),
+            split(nm.row?rowToggle("Line between them",!!nm.bar,(v)=>put("bar",v)):null,tt(rowToggle("Medallion",!!nm.badge,(v)=>{ const k=v?72:-72; d.box.padX=Math.max(0,(+d.box.padX||0)+k); d.box.textX=(+d.box.textX||0)+k; put("badge",v); }),"The church's medallion before the name.")),
+            (nm.row&&nm.bar)||nm.badge?tt(rowColor("Line color",nm.barColor||d.box.accentColor,(v)=>{ d.nm=Object.assign({},d.nm,{barColor:v}); onCh(); }),"The color of the thin line between the name and the title, and of the one after the medallion."):null]; })(),
         typeGroup("Name style",st.name,onCh,d),
         typeGroup("Title style",st.title,onCh,d),
         st.place?typeGroup("City style",st.place,onCh,d):null
