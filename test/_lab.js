@@ -21,11 +21,12 @@ if (process.env.LT_LAB !== 'off' && !globalThis.__ltLab) {
   const Module = require('module'), vm = require('vm'), net = require('net'), run = vm.runInContext;
 
   /* ------------------------------------------------------------------ the clock */
-  if (process.env.LT_CLOCK !== 'off') {
+  if (process.env.LT_CLOCK !== 'off' && require('worker_threads').isMainThread) {   // (a helper thread works in real time)
   const R = { setTimeout, clearTimeout, clearInterval, setImmediate, clearImmediate, Date, now: performance.now.bind(performance) };
   const SPEED = Math.max(1, Number(process.env.LT_SPEED) || 5), STEP = 5, CHILD_STEP = 25, STUCK = 250;
   const EPOCH = R.Date.now(), PERF = R.now(), HR = process.hrtime.bigint();
-  let V = 0, last = R.now(), stuck = 0, seq = 0, refs = 0, armed = null, asked = 0;
+  let V = 0, last = R.now(), stuck = 0, seq = 0, refs = 0, armed = null, asked = 0, real = false, left = 0;
+  const SAY = process.env.LT_LAB_SAY === '1' ? { turns: 0, idle: 0, others: 0, othersV: 0, wait: 0, by: {} } : null;   // LT_LAB_SAY=1: how the clock went, at the end
   const q = [], ids = new Map();
   // a loop that waits for Date.now() to move on would wait for ever: after a while of asking and nothing else it does
   const at = () => { if (++asked > 20000) V += .01; return V; };
@@ -48,23 +49,33 @@ if (process.env.LT_LAB !== 'off' && !globalThis.__ltLab) {
   }
   function drop(t) { if (!t.on) return; t.on = false; if (t.r) refs--; const i = q.indexOf(t); if (i >= 0) q.splice(i, 1); hold(); }
   // the one real timer behind them all: it keeps Node alive as long as one of them would
-  function hold() { if (armed) { if (refs > 0) armed.h.ref(); else armed.h.unref(); } }
+  function hold() { if (armed && !armed.spin) { if (refs > 0) armed.h.ref(); else armed.h.unref(); } }
+  // The shortest wait Windows gives is 15 ms, not 1: there the clock would crawl. It goes round the loop
+  // instead until a millisecond is over, which also hears at once of a file or a message that has come.
+  const SPIN = process.platform === 'win32' || process.env.LT_LAB_SPIN === '1';
+  function rest() { armed = { now: false, h: R.setTimeout(turn, 1) }; hold(); }
+  function spin() { if (!armed || !armed.spin) return; if (R.now() - last >= 1) return turn(); if (refs <= 0) return rest(); armed.h = R.setImmediate(spin); }
   function arm() {
-    const due = q.length && q[0].due <= V;
-    if (armed) { if (!due || armed.now) return; R.clearTimeout(armed.h); armed = null; } else last = R.now();
+    const due = q.length && (q[0].due <= V || left > 0);
+    if (armed) { if (!due || armed.now) return; if (armed.spin) R.clearImmediate(armed.h); else R.clearTimeout(armed.h); armed = null; } else last = R.now();
     if (!q.length) return;
-    armed = due ? { now: true, h: R.setImmediate(turn) } : { now: false, h: R.setTimeout(turn, 1) }; hold();
+    if (due) { armed = { now: true, h: R.setImmediate(turn) }; hold(); }
+    else if (SPIN && refs > 0 && !real) armed = { now: false, spin: true, h: R.setImmediate(spin) };
+    else rest();
   }
   const WAITS = /^(FSReq|GetAddrInfo|GetNameInfo|TCPConnect|PipeConnect|WriteWrap|ShutdownWrap|FileHandleClose|ZLIB|ZSTD|BROTLI|PBKDF2|SCRYPT|HASH|SIGN|RANDOM|CIPHER|KEY|BLOB)/i, OTHERS = /^(ProcessWrap|Worker|MessagePort)$/;
+  function say(d, wait, others) { const k = others ? 'others' : wait ? 'wait' : 'idle'; SAY.turns++; SAY[k] += d; if (others) SAY.othersV += Math.min(d, CHILD_STEP); if (k !== 'idle') for (const n of new Set(process.getActiveResourcesInfo())) if (OTHERS.test(n) || (WAITS.test(n) && !others)) SAY.by[n] = (SAY.by[n] || 0) + d; }
+  if (SAY) process.on('exit', () => { console.log('LAB took ' + Math.round(R.now() - PERF) + ' ms, the clock went ' + Math.round(V) + ' ms ' + JSON.stringify(SAY, (k, v) => typeof v === 'number' ? Math.round(v) : v)); });
   function pass(d) {                                   // d ms went by with nothing to do: how far the clock moves
     let wait = false, others = false; for (const k of process.getActiveResourcesInfo()) { if (OTHERS.test(k)) others = true; else if (WAITS.test(k)) wait = true; }
+    real = others; if (SAY) say(d, wait, others);
     if (others) { stuck = 0; return Math.min(d, CHILD_STEP); }
     if (wait) { stuck += d; return stuck < STUCK ? 0 : Math.min(d, STEP); }   // the disk or the network has something for us (one that never answers must not stop the clock)
     stuck = 0; return Math.min(d * SPEED, STEP);
   }
   function turn() {
     armed = null; asked = 0; const r = R.now(), d = r - last; last = r;
-    if (q.length && q[0].due > V) V = Math.min(V + pass(d), q[0].due);
+    if (q.length && q[0].due > V) { const go = V + pass(d) + left; V = Math.min(go, q[0].due); left = real ? Math.min(go - V, CHILD_STEP) : 0; }   // (at real speed no part of a wait gets lost)
     const t = q[0];
     if (t && t.due <= V) {
       q.shift(); t.on = false; if (t.r) refs--;
