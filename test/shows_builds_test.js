@@ -7,7 +7,8 @@
 //   - the plan of a slide (buildPlan): what comes with the slide, what waits for a click, "after"
 //     and "with", delays, lines, blanks, going out;
 //   - live: Next brings in the next part before the next slide, Back takes it back, and going
-//     back to a slide has everything there; a click on the slide starts it over; by itself; the
+//     back to a slide has everything there; a click on the slide brings its next part, and once all
+//     of it is there changes nothing (its menu starts it over); by itself; the
 //     phone; an announcement; reloaded part-way; edited while it is up;
 //   - what a screen draws from it (createStage), and a transition of the words by letters;
 //   - the toolbar, the menus, the build order under the slide, and Undo.
@@ -103,10 +104,29 @@ const page = (ui, show, more) => boot(Object.assign({ 'pplt.shows.v1': DOC(), 'p
   T.step(1); ok('...the third', sl().bld.text === 3); T.step(-1); ok('Back takes it back', sl().bld.text === 2 && T.live().slide === 's1');
   T.step(1); T.step(1); ok('...and once all of it is there, the next slide', last().ev === 'slide' && sl().id === 's2' && sl().bld.text === 'u0' && sl().mk.length === 2, sl());
   T.step(1); ok('A blank filled in', sl().bld.text === 'u1'); T.step(-1); T.step(-1); ok('Back past the first part: the slide before, with everything there', sl().id === 's1' && !sl().bld, sl());
-  T.step(-1); ok('...from there Back takes its parts away again', sl().id === 's1' && sl().bld.text === 2, sl()); T.go('pa', 0); ok('A click on it starts it over', sl().bld.text === 1);
+  T.step(-1); ok('...from there Back takes its parts away again', sl().id === 's1' && sl().bld.text === 2, sl()); T.go('pa', 0); ok('Put up anew it starts over', sl().bld.text === 1);
   T.go('pa', 3); await sleep(20); ok('A slide of its own design: its parts are not there yet', JSON.stringify(sl().bld) === '{"p":0,"q":0}'); T.step(1); T.step(1); ok('One out, and what follows it by itself waits', sl().bld.p === 0 && sl().bld.q === 0, sl().bld);
   await sleep(650); ok('...then comes', JSON.stringify(sl().bld) === '{"p":0}' && last().ev === 'build', sl().bld);
   T.go('pa', 3); T.step(1); T.step(1); T.step(-1); await sleep(700); ok('Taken back before it came: it stays away', JSON.stringify(sl().bld) === '{"q":0}', sl().bld);
+
+  /* ---- a click on the slide itself ---- */
+  { const tap = (id, n) => tile(id).dispatchEvent(new W.MouseEvent('click', { bubbles: true, cancelable: true, detail: n || 1 })), n = () => posts.length, told = () => (D.getElementById('shToast') || {}).textContent || '', bd = (id) => tile(id).querySelector('.bd').textContent; let was;
+    const menuOf = (id) => { tile(id).dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })); const l = [...D.querySelectorAll('.ctx-it')], x = l.map(b => b.querySelector('.ctx-l') ? b.querySelector('.ctx-l').childNodes[0].textContent : b.textContent); return { x, press: (t) => l[x.indexOf(t)].click(), shut: () => D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) }; };
+    T.clear('slide'); await sleep(20); ok('A slide that is down can be put on air from its menu', (() => { const m = menuOf('s2'); m.shut(); return m.x.includes('Put it on air') && !m.x.includes('Start it over'); })());
+    tap('s2'); ok('A click puts it up, its blanks open', sl().id === 's2' && sl().bld.text === 'u0' && bd('s2') === '0/2', [sl(), bd('s2')]); tap('s2', 2); ok('The second half of a double-click fills nothing in', sl().bld.text === 'u0' && bd('s2') === '0/2', sl());
+    tap('s2'); ok('A click on it again fills in the next one', last().ev === 'build' && sl().id === 's2' && sl().bld.text === 'u1' && bd('s2') === '1/2', [last().ev, sl(), bd('s2')]); await sleep(470); tap('s2', 2); ok('...also when the clicks come fast after each other', sl().bld.text === 'u2' && bd('s2') === '2/2', sl());
+    was = n(); tap('s2'); ok('With all of it there one more click changes nothing on air, and says so', n() === was && bd('s2') === '2/2' && /All of that slide is up/.test(told()) && /Start over/.test(told()), [n() - was, told()]);
+    [...D.querySelectorAll('#shToast button')].find(b => /Start over/.test(b.textContent)).click(); ok('...with a button that starts it over', last().ev === 'slide' && sl().id === 's2' && sl().bld.text === 'u0' && bd('s2') === '0/2', sl());
+    tap('s2'); { const m = menuOf('s2'); ok('...and so does its menu', m.x.includes('Start it over') && !m.x.includes('Put it on air'), m.x.slice(0, 3)); m.press('Start it over'); } ok('...from its first part', last().ev === 'slide' && sl().bld.text === 'u0', sl());
+    tap('s2'); T.step(1); ok('A click and the arrow keys count together', sl().bld.text === 'u2'); T.step(-1); ok('...Back takes one away', sl().bld.text === 'u1'); T.step(1); T.step(1); ok('...and Next goes on to the slide after it', sl().id === 's3', sl());
+    was = n(); tap('s3'); ok('A slide that comes in at once goes up again, as always', last().ev === 'slide' && sl().id === 's3' && n() > was);
+    tap('s1'); tap('s1'); T.clear('slide'); await sleep(20); tap('s1'); ok('Cleared and clicked: from its beginning', last().ev === 'slide' && sl().id === 's1' && sl().bld.text === 1, sl());
+    tap('s1'); tap('s1'); tap('s1'); const said = /All of that slide is up/.test(told()); tap('s3'); ok('That message goes when another slide goes up', said && !/All of that slide/.test(told()), told()); tap('s1');
+    { const q = page({ sel: 's1', clickPv: true }); await sleep(450); const TT = q.W.ltShows, up = () => JSON.stringify((q.posts[q.posts.length - 1] || {}).slide); TT.go('pa', 0, { now: true }); await sleep(20); was = up(); q.D.querySelector('.sh-tile[data-slide="s1"]').dispatchEvent(new q.W.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); await sleep(20);
+      ok('Where a click goes to Preview, nothing changes on air', /"text":1/.test(was) && up() === was && (TT.live().pend || {}).slide === 's1', [was, up(), TT.live().pend]); q.W.close(); } T.clear('slide'); await sleep(20);
+    const go = () => T.net.run({ a: 'go', pres: 'pa', i: 0, id: 's1' }); go(); ok('The phone puts it up', sl().id === 's1' && sl().bld.text === 1, sl()); go(); ok('...tapped twice at once it is one tap', sl().bld.text === 1, sl()); await sleep(470); go(); ok('...and a tap on it is the next part', last().ev === 'build' && sl().bld.text === 2, sl());
+    go(); const end = JSON.stringify(go()); ok('...at the end it says so', /All of that slide is up/.test(end) && sl().bld.text === 3, end);
+    T.open('pn'); await sleep(40); tap('n1'); ok('An announcement: up with its first line', (last().ann || {}).id === 'n1' && last().ann.bld.text === 1, last().ann); tap('n1'); ok('...a click on it brings the next', (last().ann || {}).id === 'n1' && last().ann.bld.text === 2, last().ann); T.step(1); ok('...and Next goes on from there', (last().ann || {}).id === 'n2', last().ann); T.clear('all'); T.open('pa'); await sleep(40); }
 
   /* ---- edited while it is up ---- */
   T.go('pa', 0); T.step(1); { T.ui().insp = 'slide'; const t = D.querySelector('.sh-tile[data-slide="s1"]'); T.ui().sel = 's1'; T.render && T.render(); edit(() => {}); await sleep(30); const x = D.getElementById('shText'); x.value = 'First\nSecond\n\nThird\nFourth'; x.dispatchEvent(new W.Event('input', { bubbles: true })); await sleep(500); }

@@ -19,6 +19,7 @@ const TPLS={verse:"Scripture",pict:"Picture plate",song:"Song words",name:"Name 
 const COLORS=[["Navy and gold","#0f1b2d","#c8a45c"],["Burgundy","#5b1a26","#d9ba8c"],["Charcoal","#23262b","#a9c8ee"],["Forest","#12352b","#d2c28a"]];
 const TIPS={
  search:["Search","Finds a song by its name or by its words. Ctrl+F, or \u2318F on a Mac."],
+ show:["Show","Your slides. When the Bible is open, one click goes back to what you had open."],
  edit:["Edit","Opens the slide editor on the slide you have picked. If that slide is on air, how it looks waits until you press Done."],
  text:["Text","Goes to the words of the slide you have picked, at the right."],
  theme:["Theme","How the open presentation looks full screen."],

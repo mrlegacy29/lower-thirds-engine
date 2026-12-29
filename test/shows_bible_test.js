@@ -193,6 +193,12 @@ const DOC = () => ({ v: 1, folders: [{ id: 'f1', name: 'Readings', kind: 'librar
   ok('closed, the playlist is back where it was', !$('shBib').classList.contains('open') && T.ui().mid === 'l1' && T.ui().pres === 'pa' && !D.querySelector('.sh-mid').classList.contains('bibpick') && /Romans 8:28/.test(live()));
   ok('...what comes next is the song\'s next verse', T.next() && T.next().slide === 'a3', T.next()); key('ArrowLeft', {}, D.body); await sleep(30); ok('...and Back is the verse the reading came after', live() === 'verse two', live());
   key('ArrowRight', {}, D.body); await sleep(30); ok('...then on as usual', live() === 'verse three' && !B.state().from);
+  { const lit = () => ['shShowBtn', 'shBibBtn'].map(id => +$(id).classList.contains('on')).join(''), was = live(), at = JSON.stringify([T.ui().mid, T.ui().pres, T.ui().sel]), say = () => [lit(), live(), JSON.stringify([T.ui().mid, T.ui().pres, T.ui().sel])];
+    ok('Show is at the top beside the Bible, and lit while the slides are open', lit() === '10' && $('shShowBtn').textContent === 'Show' && $('shShowBtn').getAttribute('aria-pressed') === 'true', lit()); click($('shBibBtn')); await sleep(60);
+    ok('...in the Bible the light is on Bible', lit() === '01' && $('shBib').classList.contains('open') && $('shBibBtn').getAttribute('aria-pressed') === 'true', lit()); click($('shShowBtn')); await sleep(60);
+    ok('Show goes back to what was open, and what is up stays up', lit() === '10' && !$('shBib').classList.contains('open') && live() === was && JSON.stringify([T.ui().mid, T.ui().pres, T.ui().sel]) === at, say()); click($('shShowBtn')); await sleep(40);
+    ok('...pressed again it changes nothing', lit() === '10' && live() === was && JSON.stringify([T.ui().mid, T.ui().pres, T.ui().sel]) === at, say()); key('b', { ctrlKey: true }); await sleep(60); const k = lit(); key('Escape', {}, D.body); await sleep(60);
+    ok('Ctrl+B and Esc move the light too', k === '01' && lit() === '10', [k, lit()]); }
   B.toggle(true); await sleep(80); ok('opened again it shows the last passage', /Romans 8:28/.test(title())); T.go(cur().id, 0); await sleep(20);
   click(D.querySelector('#shTree .sh-row[data-list="l1"]') || all('#shTree .sh-row').find(r => /Sunday/.test(r.textContent))); await sleep(60);
   ok('opening a playlist closes the Bible, the verse stays up', !B.state().ui.on && T.ui().mid === 'l1' && /Romans/.test(live())); ok('...and next is still where the song had got to', T.next() && T.next().slide === 'a4', T.next());

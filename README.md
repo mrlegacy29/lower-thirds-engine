@@ -771,7 +771,8 @@ on differ.
 
 **Shows** runs your own slides beside ProPresenter, and is laid out like it.
 
-- **Toolbar** (top): **Search** finds a song by its name or its words, **Edit** opens the slide
+- **Toolbar** (top): **Search** finds a song by its name or its words, **Show** is your slides (from the Bible, one
+  click goes back to what was open), **Edit** opens the slide
   editor (below), **Text** goes to the selected slide's words, **Theme** sets how the open
   presentation looks full screen, **Bible** looks up a verse (below). A timer is in the middle: click it to start or pause it, or to pick another. **Media** shows or hides your pictures and videos along the foot of
   the page, **Looks** opens the layers on air and your saved looks, **Screens** says what each output shows.
@@ -955,8 +956,8 @@ in the playlist, and the box is ready for the next one. Nothing goes on air.
 - **Ctrl/⌘+Shift+B** goes to the box from anywhere. In the Bible window, Ctrl/⌘+Enter adds what you looked up, and every
   verse that a search found has an **Add** button.
 
-**The Bible** (**Bible** in the toolbar, or Ctrl/⌘+B) opens over the slides. No internet is needed, except
-for the ones marked "online" (below).
+**The Bible** (**Bible** in the toolbar, or Ctrl/⌘+B) opens over the slides, and **Show** beside it goes back to them.
+No internet is needed, except for the ones marked "online" (below).
 
 - **Type a reference** and its slides are there: `John 3:16-18`, `jn 3 16`, `psalm 23`,
   `first john 4 8 to 10`, `juan 3:16`, or several at once (`john 3:16; romans 5:8`). Press
@@ -1395,7 +1396,8 @@ they keep going while you work on something else.
 
 ### Slides that come in by parts
 
-A slide can come in a piece at a time: one line, then the next, with each click on Next (or the right arrow).
+A slide can come in a piece at a time: one line, then the next, with each click on the slide itself, on Next, or on the
+right arrow.
 
 - **The quick way**: right-click a slide, **Words come in**, then **One line at a time**. The first line comes with the
   slide, each click brings the next one, and after the last one Next goes on to the next slide.
@@ -1408,9 +1410,9 @@ A slide can come in a piece at a time: one line, then the next, with each click 
   are editing; nothing goes on air.
 
 A slide's picture shows how many clicks it has, and "1/3" while it is up. The Next box says when a part of this slide
-comes first. The left arrow takes the last part back, and going back to a slide brings it up with everything there; a
-click on it starts it over. The phone, slides that go on by themselves and announcements do the same. The stage screen
-always has all of the words.
+comes first. The left arrow takes the last part back, and going back to a slide brings it up with everything there. Once
+all of it is up, one more click changes nothing on air; **Start it over** (right-click the slide) begins again. The phone,
+slides that go on by themselves and announcements do the same. The stage screen always has all of the words.
 
 ### Some words in another color, size or font style
 

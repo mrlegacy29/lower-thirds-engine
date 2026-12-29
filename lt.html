@@ -1277,9 +1277,9 @@
   .sh-tb:active:not(:disabled){background:rgba(255,255,255,.13)}
   .sh-tb.on{background:var(--panel3);color:var(--lamp)} .sh-tb.on::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:2px;border-radius:2px 2px 0 0;background:var(--lamp)}
   /* the names give way when they no longer fit: later while Room and Stage (or More) aren't there */
-  @container (max-width:735px){ .sh-tb{min-width:38px;width:38px;height:36px;padding:0} .sh-tb .t{display:none} .sh-tb .dot{right:7px;top:5px} .sh-tb .n{right:2px;top:1px} .sh-top .tg{gap:0} }
-  @container (max-width:850px){ .sh-top:has(#shRoomBtn:not([style*="none"]),#shStageBtn:not([style*="none"]),#shMoreBtn) .sh-tb{min-width:38px;width:38px;height:36px;padding:0} .sh-top:has(#shRoomBtn:not([style*="none"]),#shStageBtn:not([style*="none"]),#shMoreBtn) .sh-tb .t{display:none} .sh-top:has(#shRoomBtn:not([style*="none"]),#shStageBtn:not([style*="none"]),#shMoreBtn) .sh-tb .dot{right:7px;top:5px} .sh-top:has(#shRoomBtn:not([style*="none"]),#shStageBtn:not([style*="none"]),#shMoreBtn) .sh-tb .n{right:2px;top:1px} .sh-top:has(#shRoomBtn:not([style*="none"]),#shStageBtn:not([style*="none"]),#shMoreBtn) .tg{gap:0} }
-  @container (max-width:660px){ .sh-top .tg .sh-tb,.sh-top:has(#shRoomBtn:not([style*="none"]),#shStageBtn:not([style*="none"]),#shMoreBtn) .sh-tb{min-width:33px;width:33px} .sh-top .sh-timer{padding:4px 8px;font-size:14px} } @container (max-width:570px){ .sh-top .tg .sh-tb,.sh-top:has(#shRoomBtn:not([style*="none"]),#shStageBtn:not([style*="none"]),#shMoreBtn) .sh-tb{min-width:28px;width:28px} .sh-top .sh-timer i{display:none} }
+  @container (max-width:806px){ .sh-tb{min-width:38px;width:38px;height:36px;padding:0} .sh-tb .t{display:none} .sh-tb .dot{right:7px;top:5px} .sh-tb .n{right:2px;top:1px} .sh-top .tg{gap:0} }
+  @container (max-width:916px){ .sh-top:has(#shRoomBtn:not([style*="none"]),#shStageBtn:not([style*="none"]),#shMoreBtn) .sh-tb{min-width:38px;width:38px;height:36px;padding:0} .sh-top:has(#shRoomBtn:not([style*="none"]),#shStageBtn:not([style*="none"]),#shMoreBtn) .sh-tb .t{display:none} .sh-top:has(#shRoomBtn:not([style*="none"]),#shStageBtn:not([style*="none"]),#shMoreBtn) .sh-tb .dot{right:7px;top:5px} .sh-top:has(#shRoomBtn:not([style*="none"]),#shStageBtn:not([style*="none"]),#shMoreBtn) .sh-tb .n{right:2px;top:1px} .sh-top:has(#shRoomBtn:not([style*="none"]),#shStageBtn:not([style*="none"]),#shMoreBtn) .tg{gap:0} }
+  @container (max-width:698px){ .sh-top .tg .sh-tb,.sh-top:has(#shRoomBtn:not([style*="none"]),#shStageBtn:not([style*="none"]),#shMoreBtn) .sh-tb{min-width:33px;width:33px} .sh-top .sh-timer{padding:4px 8px;font-size:14px} } @container (max-width:603px){ .sh-top .tg .sh-tb,.sh-top:has(#shRoomBtn:not([style*="none"]),#shStageBtn:not([style*="none"]),#shMoreBtn) .sh-tb{min-width:28px;width:28px} .sh-top .sh-timer i{display:none} }
   .sh-tb .dot{position:absolute;top:5px;right:11px;width:7px;height:7px;border-radius:50%;background:#6A6A70} .sh-tb.sw.go .dot{background:#35C46A} .sh-tb.sw.part .dot{background:#F0B429} .sh-tb.sw.go{color:#fff}
   .sh-tb:disabled{opacity:.4}
   .sh-tb .n{position:absolute;top:1px;right:5px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--panel3);color:var(--ink);font-size:10px;font-weight:700;line-height:15px;text-align:center;font-variant-numeric:tabular-nums}
@@ -23160,7 +23160,7 @@ if(!isOutput){
   function shBlOff(b){ if(b){ b.off.forEach(f=>f()); b.off=[]; } }
   const shBlPut=(b,x)=>{ if(x.v===null) delete b.m[x.id]; else b.m[x.id]=x.v; };
   // a slide goes up: from its beginning, or (full: back to it) with everything there. Gives the bld to send with it
-  function shBlStart(k,p,s,full){ shBlOff(shBl[k]); shBl[k]=null; const plan=shBlPlan(p,s); if(!plan) return null; const n=full?plan.go.length:0, b=shBl[k]={pid:p.id,sid:s.id,plan,n,m:buildAt(plan,n),off:[]}; if(full) return null; shBlGroup(k); return Object.assign({},b.m); }
+  function shBlStart(k,p,s,full){ shUpAt[k]=Date.now(); { const t=$("shToast"); if(t&&t._end) t.remove(); } shBlOff(shBl[k]); shBl[k]=null; const plan=shBlPlan(p,s); if(!plan) return null; const n=full?plan.go.length:0, b=shBl[k]={pid:p.id,sid:s.id,plan,n,m:buildAt(plan,n),off:[]}; if(full) return null; shBlGroup(k); return Object.assign({},b.m); }
   // the next group begins: what comes at once is in b.m, the rest has an alarm of its own
   function shBlGroup(k){ const b=shBl[k], g=b.plan.go[b.n], at=new Map(); b.n++; g.forEach(x=>{ if(x.t<=0) shBlPut(b,x); else { if(!at.has(x.t)) at.set(x.t,[]); at.get(x.t).push(x); } });
     at.forEach((l,t)=>b.off.push(shAlarm(()=>{ if(shBl[k]!==b) return; l.forEach(x=>shBlPut(b,x)); shBlSend(k); },t))); }
@@ -23176,6 +23176,16 @@ if(!isOutput){
   // the arrow keys, before they go to another slide. true: a part of this one came (or went back)
   function shBlStep(d,up){ const k=shBlNow(d,up), b=k&&shBl[k]; if(!b) return false; if(d>0) return shBlMore(k)?shBlClick(k):false;
     if(b.n<=1) return false; shBlOff(b); b.n--; b.m=buildAt(b.plan,b.n); shAuto.n[k]++; shBlSend(k); return true; }
+  /* A click on the slide that is up, when it comes in by parts or turns its pictures on a click: the next one, as the
+     right arrow does. With all of it there a click leaves it as it is; its menu starts it over. "": none of that, so it
+     goes up as always. "end": nothing is left to come. at: where in a playlist it was clicked. o.now: on air whatever
+     a click does. o.quick: the second half of a double-click (or of a phone tapped twice) is no part. */
+  const shUpAt={s:0,a:0};
+  function shTapOn(p,e,at,o){ o=o||{}; if(shUI.clickPv&&!o.now) return ""; const L=shLive, A=L.ann, k=p.dest==="ann"?"a":"s", b=shBl[k], q=shPi[k], sid=e.s.id;
+    if(k==="a"?!shIsAnn(p,e,at.arr):!showsOwnsAir()||shAnnOver()||!shIsLive(p,e,at.arr)) return ""; const parts=!!b&&b.sid===sid&&b.plan.go.length>1, pics=!!q&&q.sid===sid; if(!parts&&!pics) return "";
+    if(o.quick&&Date.now()-shUpAt[k]<450) return "on"; const near=showSeq(p,at.arr).map(x=>x.s.id);
+    if(k==="a"){ if(at.list) shPlace(at.list,at.item,false); L.run="ann"; Object.assign(A,{arr:at.arr,idx:e.i,near,list:at.list,item:at.item}); } else { shPlace(at.list,at.item,false); Object.assign(L,{arr:at.arr,idx:e.i,near,of:at.item}); }
+    if(parts&&shBlMore(k)) shBlClick(k); else if(pics&&q.n<q.of) shPiGo(k,q.n+1); else { shPaintLive(); return "end"; } return "on"; }
   // the slide was changed while it is up: its builds are worked out again, and it stands where it stood
   function shBlKeep(k,p,s,out,was,hold){ const b=shBl[k], same=()=>{ if(was&&was.bld) out.bld=was.bld; return out; }; if(hold) return same(); const plan=shBlPlan(p,s); if(JSON.stringify(plan)===JSON.stringify(b&&b.sid===s.id?b.plan:null)) return same();
     shBlOff(b); if(!plan){ shBl[k]=null; return out; } const n=b&&b.sid===s.id?Math.min(b.n,plan.go.length):plan.go.length; shBl[k]={pid:p.id,sid:s.id,plan,n,m:buildAt(plan,n),off:[]}; out.bld=Object.assign({},shBl[k].m); return out; }
@@ -24173,6 +24183,7 @@ if(s.do==="lx") return x?shCut((shDesks().length>1?x.g.name+": ":"Lights: ")+des
   /* ---- the view ---- */
   const shRoot=$("showsRoot");
   const SH_ICONS={
+    show:'<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.6"/><path d="M6.7 5.6v4.8l4-2.4z"/>',
     tpl:'<rect x="1.8" y="2.8" width="12.4" height="10.400" rx="1.600"/><path d="M4.200 10.200h7.600M4.200 7.700h4"/>',
     check:'<circle cx="8" cy="8" r="6.200"/><path d="M5.200 8.200l2 2 3.700-4.200"/>',
     help:'<circle cx="8" cy="8" r="6.200"/><path d="M6.200 6.300a1.900 1.900 0 1 1 2.700 1.700c-.6.3-.9.6-.9 1.200"/><path stroke-width="1.900" d="M8 11.300h.01"/>',
@@ -24421,6 +24432,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     bar.append(
       el("div",{class:"tg"},[
         b("shFindBtn","search","Search","Find a song, reading or announcement by its name or its words ("+shKey("F")+")",()=>shQuickOpen()),
+        b("shShowBtn","show","Show","Your slides. From the Bible, this goes back to what was open",()=>shShowTab()),
         b("shEditBtn","edit","Edit","Design the open presentation's slides, or edit all its words ("+shKey("E")+")",()=>shEdOpen()),
         b("shTextBtn","text","Text","Type the selected slide's words",()=>shEditWords()),
         b("shThemeBtn","theme","Theme","How the open presentation's slides look on a screen that draws them full screen",(e)=>shThemePop(e.currentTarget,shPres(shUI.pres))),
@@ -24435,9 +24447,12 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     shCalPaint();
     if(!SERVED) $("shMediaBtn").disabled=$("shBibBtn").disabled=$("shNetBtn").disabled=ca.disabled=true;
     shNetMark();
-    $("shBibBtn").classList.toggle("on",shUI.bib.on);
+    shTopTab();
     shPaintRun(); barTop();
   }
+  // Show and Bible are two sides of the same place: the one that is open is lit
+  function shTopTab(){ const on=!!shUI.bib.on; [["shShowBtn",!on],["shBibBtn",on]].forEach(([id,is])=>{ const n=$(id); if(n){ n.classList.toggle("on",is); n.setAttribute("aria-pressed",String(is)); } }); }
+  function shShowTab(){ if(shUI.bib.on) shBibToggle(false); else shScrollTo(shUI.at); }
   function shThemeMenu(p){
     const edit={label:p?"Edit themes\u2026":"Themes\u2026",title:"The looks a full-screen slide is drawn in",run:()=>shThemesDialog(p&&p.theme)};
     return p?[{heading:p.name}].concat([["","Default theme"]].concat(shDoc.themes.map(x=>[x.id,x.name])).map(([v,n])=>({label:n,check:(shTheme(p.theme)?p.theme:"")===v,run:()=>{ shEdit(()=>{ p.theme=v; }); if(shTmp(p)) shUI.bib.theme=v; shSaveUI(); shRender(); }})),["-",{label:"A look from Builder",title:"Drawn with everything the look has",sub:shLkMenu(p.theme,(v)=>{ shEdit(()=>{ p.theme=v; }); if(shTmp(p)) shUI.bib.theme=v; shSaveUI(); shRender(); shLiveText(); })},edit]):[edit]; }
@@ -24737,7 +24752,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       "-",{label:"Get more Bibles\u2026",title:"Free Bibles in many languages, and the NIV, ESV and others with a free key",run:()=>shBibMore()}]; }
 
   function shRenderBib(){
-    const box=$("shBib"); if(!box) return; const B=shUI.bib, V=shBV, tb=$("shBibBtn"), mid=box.parentNode; if(tb) tb.classList.toggle("on",B.on);
+    const box=$("shBib"); if(!box) return; const B=shUI.bib, V=shBV, mid=box.parentNode; shTopTab();
     if(B.on&&!V.view&&!shBibCur()) V.view="books";
     if(B.on&&!V.view&&!V.nav) V.nav=shBibAt(shBibCur());
     box.classList.toggle("open",B.on); mid.classList.toggle("bibpick",B.on&&!!V.view); if(!B.on) return;
@@ -25668,7 +25683,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     const no=el("span",{class:"no",text:String(e.i+1)}), gn=el("span",{class:"gn",text:first?g.name:""}), lb=el("span",{class:"lb",text:s.label}), key=kb?el("span",{class:"kb",title:"Press "+kb+" to jump here",text:kb}):null, words=()=>el("span",{class:"wd"+(s.text.trim()?"":" none"),text:s.text.trim()||(tag?"("+tag.toLowerCase()+")":"(blank)")});
     const mac=shMacById(s.mac), marks=shActMarks(s,mac); if(mac) t.title+="\nRuns the macro \u201c"+mac.name+"\u201d."; (s.acts||[]).forEach(a=>{ t.title+="\n"+shStepText(a)+"."; });
     const so=shStgOnly(p,s); if(so) t.title+="\nOnly the stage screens show its words."; if(s.ch&&s.ch.length) t.title+="\nIt has chords, for the stage."; if(s.lc&&s.label){ lb.classList.add("c"); lb.style.background=s.lc; lb.style.color=shInk(s.lc); }
-    const pn=shPiMax(p,s)+1, nb=buildClicks(s)||(pn>1?pn:0), bd=nb?el("span",{class:"bd","data-n":String(nb),text:String(nb)}):null; if(bd&&buildClicks(s)) t.title+="\nIt comes in by parts: "+shN(nb,"click")+".";
+    const pn=shPiMax(p,s)+1, nb=buildClicks(s)||(pn>1?pn:0), bd=nb?el("span",{class:"bd","data-n":String(nb),text:String(nb)}):null; if(bd) t.title+=buildClicks(s)?"\nIt comes in by parts: click it again for the next one, "+shN(nb,"click")+" in all.":"\nClick it again for its next picture.";
     const mk=sec.tlAt?sec.tlAt.get(e.i):undefined, secs=slideAdv(p,s), adv=mk!==undefined?el("span",{class:"adv tl",text:timerText(Math.floor(mk))}):secs?el("span",{class:"adv",text:advText(secs)}):null; if(mk!==undefined) t.title+="\nIn the timeline it goes up at "+tlText(mk)+"."; if(secs) t.title+="\nGoes on by itself after "+advText(secs)+".";
     const txm=s.tx?el("span",{class:"txm",html:shSvg("trans"),title:"Its own transition: "+shTxName(s.tx)}):null; if(txm) t.title+="\nIt comes in with a transition of its own: "+shTxName(s.tx)+".";
     if(tag==="Pictures") t.title+="\n"+shPicsSay(p,s)+".";
@@ -25679,7 +25694,8 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     // what is on the tile is what goes up, even if the order has changed behind it
     // with Shift or Cmd/Ctrl it is picked, not put up
     t.onclick=(ev)=>{ if(ev&&(ev.shiftKey||(KEY_MAC?ev.metaKey:ev.ctrlKey))){ shPickClick(sec,e,ev.shiftKey); t.blur(); return; }
-      const q=showSeq(p,sec.arr), i=q[e.i]&&q[e.i].s.id===s.id?e.i:q.findIndex(x=>x.s.id===s.id); if(i<0){ shRender(); return; } shActivate(sec); shSelect(s.id,false,i); if(ev&&ev.detail) t.blur(); shGo(p.id,i); };
+      const q=showSeq(p,sec.arr), i=q[e.i]&&q[e.i].s.id===s.id?e.i:q.findIndex(x=>x.s.id===s.id); if(i<0){ shRender(); return; } shActivate(sec); shSelect(s.id,false,i); if(ev&&ev.detail) t.blur();
+      const at=shOpenCtx(), on=shTapOn(p,q[i],at,{quick:!!ev&&ev.detail>1}); if(on==="end"){ shToast("All of that slide is up.",{act:["Start over","From its first part, on air",()=>shGo(p.id,i,Object.assign({now:true},at))]}); const n=$("shToast"); if(n) n._end=true; } if(!on) shGo(p.id,i); };
     t.oncontextmenu=(ev)=>{ ev.preventDefault(); if(shPicked(p,s.id)){ openCtx(ev.clientX,ev.clientY,shPicksMenu(p)); return; } shActivate(sec); shSelect(s.id,false,e.i); openCtx(ev.clientX,ev.clientY,shSlideMenu(p,e)); };
     shDragFrom(t,()=>Object.assign({t:"slide",id:s.id,pres:p.id},shPicked(p,s.id)?{ids:shPickList(p).map(x=>x.s.id)}:null),s.text||"slide");
     shDropOn(t,"drag-bg",(d)=>d.t==="media",(d)=>shDragAll(d).then((ms)=>{ const m=ms[0], l=shPicsAll(s); if(!m) return; if(ms.length>1||(l.length>1&&!m.ml)){ const n=shPicsAdd(p,s,ms); if(n) shToast((n>1?n+" pictures are":"\u201c"+(m.name||"It")+"\u201d is")+" on that slide now: "+shPicsSay(p,s)+".",{undo:true}); return; }
@@ -25923,9 +25939,10 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   }
   function shSlideMenu(p,e){
     const s=e.s;
-    if(volOn()) return [{label:"Put it on air",title:"It goes up at once",run:()=>shGo(p.id,e.i,Object.assign(shOpenCtx(),{now:true}))},{label:"Quick edit",title:"Type its words right here",run:()=>shQuickEdit(p,s.id)},"-",
+    const again=!!((buildClicks(s)||shPiMax(p,s))&&(p.dest==="ann"?shIsAnn(p,e,shOpenArr()):showsOwnsAir()&&shIsLive(p,e,shOpenArr()))), put={label:again?"Start it over":"Put it on air",title:again?"From its first part, on air":"It goes up at once",run:()=>shGo(p.id,e.i,Object.assign(shOpenCtx(),{now:true}))};
+    if(volOn()) return [put,{label:"Quick edit",title:"Type its words right here",run:()=>shQuickEdit(p,s.id)},"-",
       {label:s.off?"Use this slide again":"Skip this slide",title:"A skipped slide stays here but the arrow keys pass it",run:()=>{ shEdit(()=>{ s.off=!s.off; }); shRender(); }}];
-    return [{label:"Put it on air",title:"It goes up at once",run:()=>shGo(p.id,e.i,Object.assign(shOpenCtx(),{now:true}))},
+    return [put,
       {label:"Show it on Preview",title:"Take sends it",run:()=>{ if(!shUI.clickPv) shSetClick(true); shStage(p,e.i,shOpenCtx()); }},
       "-",{label:"Edit slide\u2026",title:"Design it: words, shapes, pictures, timers",run:()=>shEdOpen(s.id)},
       {label:"Quick edit",title:"Type its words right here",run:()=>shQuickEdit(p,s.id)},
@@ -29244,7 +29261,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
     next:(c)=>{ if(c.k&&c.k!==shNetKey()) return SH_NETMOVED; if(shBlStep(1,shNetUp())||shPiStep(1,shNetUp())) return true; const n=shNetNext(1); return n?shStep(1,n):"That was the last slide."; },
     back:(c)=>{ if(c.k&&c.k!==shNetKey()) return SH_NETMOVED; if(shPiStep(-1,shNetUp())||shBlStep(-1,shNetUp())) return true; const n=shNetNext(-1); return n?shStep(-1,n):"That is the first slide."; },
     go:(c)=>{ const p=shPres(c.pres); if(!p) return SH_NETGONE; const at=shNetAt(c,p), seq=showSeq(p,at.arr); let i=Math.floor(+c.i); if(!seq[i]||seq[i].s.id!==c.id){ const was=i; i=-1; seq.forEach((e,j)=>{ if(e.s.id===c.id&&(i<0||Math.abs(j-was)<=Math.abs(i-was))) i=j; }); }       // slides were added or taken out: the nearest one with that name
-      return i<0?SH_NETGONE:shStep(1,{p,i,e:seq[i],list:at.list,item:at.item,arr:at.arr}); },
+      if(i<0) return SH_NETGONE; const on=shTapOn(p,seq[i],{list:at.list||"",item:at.item||"",arr:at.arr||""},{now:true,quick:true}); return on==="end"?"All of that slide is up.":on?true:shStep(1,{p,i,e:seq[i],list:at.list,item:at.item,arr:at.arr}); },
     cue:(c)=>{ const l=shList(c.list), it=l&&l.items.find(x=>x.id===c.item&&x.kind==="media"&&x.media); return it?shCue(l,it,{now:true}):SH_NETGONE; },
     open:(c)=>{ const p=shPres(c.pres); return p?shNetPres(p,shNetAt(c,p)):SH_NETGONE; },
     find:(c)=>{ const q=String(c.q||"").trim().slice(0,80); return q?shDoc.pres.filter(p=>shMatch(p,q)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"})).slice(0,40).map(p=>({id:p.id,name:p.name})):[]; },
@@ -30459,7 +30476,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
      of the app paints them): one that is hidden has the class "off" and is a line under a More button. One comes
      back by itself while it has something to say (a recording, a link that went). Kept on this computer. */
   const LS_BAR="pplt.bar.v1", BAR={
-    top:[["find","search","Search","shFindBtn"],["edit","edit","Edit","shEditBtn"],["text","text","Text","shTextBtn"],["theme","theme","Theme","shThemeBtn"],["bible","book","Bible","shBibBtn"],["check","check","Check","shCkBtn"],["timer","clock","Timer","shTimer"],["media","image","Media","shMediaBtn"],["looks","looks","Looks","shLooksBtn"],["room","tv","Room","shRoomBtn"],["stage","mic","Stage","shStageBtn"],["screens","screen","Screens","shScrBtn"],["cal","cal","Calendar","shCalBtn"],["remote","phone","Remote","shNetBtn"],["record","rec","Record","shCaBtn"]],
+    top:[["find","search","Search","shFindBtn"],["show","show","Show","shShowBtn"],["edit","edit","Edit","shEditBtn"],["text","text","Text","shTextBtn"],["theme","theme","Theme","shThemeBtn"],["bible","book","Bible","shBibBtn"],["check","check","Check","shCkBtn"],["timer","clock","Timer","shTimer"],["media","image","Media","shMediaBtn"],["looks","looks","Looks","shLooksBtn"],["room","tv","Room","shRoomBtn"],["stage","mic","Stage","shStageBtn"],["screens","screen","Screens","shScrBtn"],["cal","cal","Calendar","shCalBtn"],["remote","phone","Remote","shNetBtn"],["record","rec","Record","shCaBtn"]],
     tabs:[["slide","slide","Slide"],["pres","easy","Presentation"],["looks","looks","Looks"],["stage","mic","Stage"],["props","prop","Props"],["timers","clock","Timers"],["msgs","msg","Messages"],["macros","macro","Macros"],["acts","link","Actions"],["audio","note","Audio"],["obs","cam","OBS"],["atem","switcher","ATEM"],["plan","cal","Plan"]],
     clr:SH_CLR.slice(1).map(c=>[c[0].slice(5).toLowerCase(),c[1],c[2],c[0]]),
     head:[["pp","link","ProPresenter link"],["slide","slide","Slide number"],["obs","cam","OBS link"],["cloud","cloud","Cloud sync"],["clock","clock","Clock"],["help","help","Help"]],
