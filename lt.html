@@ -65,7 +65,37 @@
   .lt-cam{position:absolute;overflow:hidden;z-index:0;pointer-events:none} .lt-cam .lt-slp{background:none}
   .lt-el.interactive>.lt-box>.lt-cam.none,.lt-el.interactive .lt-slp.none{background:repeating-linear-gradient(135deg,rgba(120,150,190,.20) 0 26px,rgba(120,150,190,.10) 26px 52px)}
   .lt-el.interactive>.lt-box>.lt-cam.none::after,.lt-el.interactive .lt-slp.none::after{content:attr(data-say);position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:0 24px;font:600 30px/1.3 "Barlow",system-ui,sans-serif;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.75);white-space:pre-line}
-  .lt-slp{position:absolute;inset:0;overflow:hidden;background:#000} .lt-sub{position:absolute;width:1920px;height:1080px;transform-origin:0 0}
+  /* scrolling lyrics (createLyrics) */
+  .ly{position:absolute;left:0;top:0;overflow:hidden;line-height:1.16;letter-spacing:-.012em;color:var(--ink)}
+  .ly-bg{position:absolute;inset:0;display:none;transition:opacity calc(var(--ms)*.9) ease}
+  .ly[data-bg=color] .ly-bg{display:block;background:var(--c1)}
+  .ly[data-bg=move] .ly-bg{display:block;background:var(--c2);overflow:hidden}
+  .ly[data-bg=move] .ly-bg::before,.ly[data-bg=move] .ly-bg::after{content:"";position:absolute;width:110%;height:150%;left:-20%;top:-60%;background:radial-gradient(closest-side,var(--c1),transparent);animation:lyA 26s ease-in-out infinite alternate}
+  .ly[data-bg=move] .ly-bg::after{left:30%;top:10%;background:radial-gradient(closest-side,var(--c3),transparent);opacity:.6;animation:lyB 34s ease-in-out infinite alternate}
+  @keyframes lyA{to{transform:translate(28%,34%) scale(1.15)}} @keyframes lyB{to{transform:translate(-34%,-22%) scale(.86)}}
+  .ly-card>.ly-bg{display:none!important}
+  .ly-pane,.ly-view{position:absolute} .ly-view{inset:0}
+  .ly-pane{transition:opacity calc(var(--ms)*.8) ease} .ly.off .ly-pane,.ly.off .ly-bg{opacity:0}
+  .ly-col{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;gap:var(--gap);transition:transform var(--ms) cubic-bezier(.33,0,.12,1);will-change:transform}
+  .ly-l{position:relative;font-size:var(--size);white-space:pre-wrap;overflow-wrap:break-word;text-wrap:balance;color:var(--ink);transform-origin:0 50%;transition:opacity var(--ms) ease,color var(--ms) ease,filter var(--ms) ease,transform var(--ms) cubic-bezier(.33,0,.12,1)}
+  .ly-l.was{color:var(--sung)} .ly-l.come{color:var(--next)}
+  .ly-b{display:block;font-size:.56em;font-weight:600;line-height:1.25;opacity:.82;margin-top:.22em}
+  .ly-sh .ly-t{text-shadow:0 .03em .16em rgba(0,0,0,.45),0 .01em .04em rgba(0,0,0,.35)}
+  .ly-center .ly-col,.ly-focus .ly-col,.ly-quote .ly-col{text-align:center} .ly-center .ly-l,.ly-focus .ly-l{transform-origin:50% 50%}
+  .ly-focus .ly-l:not(.now){transform:scale(.56)} .ly-focus .ly-l.was{transform-origin:50% 100%} .ly-focus .ly-l.come{transform-origin:50% 0}
+  .ly-stack .ly-view,.ly-center .ly-view{-webkit-mask-image:linear-gradient(transparent 0,#000 12%,#000 86%,transparent);mask-image:linear-gradient(transparent 0,#000 12%,#000 86%,transparent)}
+  .ly-stack .ly-view{left:-3%;right:-3%} .ly-stack .ly-col{left:2.83%;right:2.83%}
+  .ly-card>.ly-pane{border-radius:calc(var(--pad)*.72);background:linear-gradient(160deg,var(--c1),var(--c2));overflow:hidden;box-shadow:0 calc(var(--pad)*.5) calc(var(--pad)*1.6) rgba(0,0,0,.35)}
+  .ly-card .ly-view{left:var(--pad);right:var(--pad);top:calc(var(--pad)*2.1);bottom:0;-webkit-mask-image:linear-gradient(transparent 0,#000 9%,#000 74%,transparent);mask-image:linear-gradient(transparent 0,#000 9%,#000 74%,transparent)}
+  .ly-name{position:absolute;left:0;right:0;bottom:5%;font-size:calc(var(--pad)*.68);font-weight:700;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.76}
+  .ly-card .ly-name{left:var(--pad);right:var(--pad);top:calc(var(--pad)*.82);bottom:auto;font-size:calc(var(--pad)*.62);opacity:.84}
+  .ly-quote .ly-name,.ly-center .ly-name,.ly-focus .ly-name,.ly-depth .ly-name{text-align:center} .ly-sh .ly-name{text-shadow:0 .03em .16em rgba(0,0,0,.5)}
+  .ly-strip .ly-view{overflow:hidden} .ly-strip .ly-l.come{transform:scale(.74)} .ly-strip .ly-l{transform-origin:0 0}
+  .ly-quote .ly-l{line-height:1.12}
+  .ly-depth .ly-view{perspective:var(--deep);perspective-origin:50% 50%} .ly-depth .ly-col{bottom:0;display:block;transform-style:preserve-3d;transition:none}
+  .ly-depth .ly-l{position:absolute;left:50%;top:50%;width:100%;text-align:center;transform-origin:50% 50%;backface-visibility:hidden}
+  .ly.still *{transition:none!important}
+  .lt-slp{position:absolute;inset:0;overflow:hidden;background:#000} .lt-slp.lyr{background:none} .lt-sub{position:absolute;width:1920px;height:1080px;transform-origin:0 0}
   .lt-scrim{position:absolute;inset:0;z-index:1;pointer-events:none;display:none}
   .lt-picm{position:absolute;inset:0;z-index:2;pointer-events:none} .lt-pics{position:absolute;inset:0;background-size:100% 100%;opacity:0;transition:opacity .3s ease} .lt-pic{position:absolute;z-index:2;overflow:hidden;pointer-events:none;border-radius:4px} .lt-nw{visibility:hidden!important} .lt-nw *{visibility:hidden!important}
   .lt-low{position:absolute;overflow:hidden;pointer-events:none} .lt-low>canvas{display:block} .lt-media.lt-lid{filter:url(#lt-lid-top)} .lt-low.lt-lid>canvas{filter:url(#lt-lid-low)}
@@ -1993,6 +2023,16 @@
   .sh-scrn .st.ok i{background:var(--ok)} .sh-scrn .st.warn i{background:var(--standby)}
   .sh-h4{margin:0 0 8px;font-size:13px;font-weight:650} .sh-hd{display:inline-flex;gap:8px}
   .sh-sl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px} #shSlkSay{margin:0 0 16px;max-width:86ch;min-height:2.6em} #shScrSays{margin:2px 0 4px;max-width:86ch} .sh-slk.on{background:var(--lamp);border-color:var(--lamp);color:var(--on-accent)}
+  /* scrolling lyrics: choosing how they look (lyDialog), and putting them in ProPresenter (lyGuide) */
+  .ly-d{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(290px,1fr);gap:22px;height:min(690px,calc(88vh - 150px))} .ly-d>div{min-height:0} .ly-d .lv{display:flex;flex-direction:column} .ly-d .lt{flex:none;padding:1px 1px 0} .ly-d .ly-ts{flex:1;min-height:0;overflow-y:auto;align-content:start;padding:1px 6px 1px 1px} .ly-d .lf{overflow-y:auto;padding-right:16px} .ly-d .lf>div{margin-bottom:9px} .ly-d h4{margin:18px 0 8px;font-size:13px;font-weight:650} .ly-d .lv>h4{flex:none;margin-top:14px} .ly-d .lf>h4:first-child{margin-top:0} .ly-d .lf .row2.three{grid-template-columns:repeat(3,1fr);align-items:start}
+  .ly-pv{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;border-radius:10px;background:#000 center/cover no-repeat;box-shadow:0 0 0 1px var(--line2)} .ly-pv>div{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;text-align:left}
+  .ly-pc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:var(--muted)} .ly-pc select{width:auto;max-width:240px} .ly-pc .sp{flex:1}
+  .ly-ts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px} .ly-ts>button{display:grid;gap:6px;padding:4px 4px 7px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink);font-size:12px;text-align:left} .ly-ts>button:hover{border-color:var(--line2)} .ly-ts>button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)} .ly-ts .ly-pv{border-radius:7px;box-shadow:none} .ly-ts .nm{padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ly-ts .ly *,.ly-ts .ly *::before,.ly-ts .ly *::after{animation:none!important;transition:none!important}
+  .ly-d .lf .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px} .ly-d .lf label.sh-tg{display:flex;align-items:center;gap:7px;margin:7px 0;font-size:12.5px} .ly-d .lf .cw{display:flex;align-items:center;gap:8px} .ly-d .lf input[type=color]{width:52px;height:30px;padding:2px} .ly-d .lf .hint{margin:4px 0 8px}
+  .ly-g{display:grid;gap:0;max-width:86ch;counter-reset:lyg} .ly-g .gs{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 12px;padding:14px 0;border-top:1px solid var(--line);counter-increment:lyg} .ly-g .gs:first-child{border-top:0;padding-top:4px} .ly-g .gs::before{content:counter(lyg);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--panel2);box-shadow:0 0 0 1px var(--line2);font-size:13px;font-weight:700} .ly-g .gs.ok::before{content:"\2713";background:var(--ok);box-shadow:none;color:#0B1410}
+  .ly-g .gs>div{min-width:0} .ly-g b{display:block;font-size:14px;line-height:26px} .ly-g p{margin:2px 0 0;font-size:13px;line-height:1.55;color:var(--muted)} .ly-g p i{font-style:normal;font-weight:650;color:var(--ink)} .ly-g .ga{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px} .ly-g .ga input[type=text]{width:170px} .ly-g .ga input.pt{width:84px} .ly-g .st{font-size:12.5px;color:var(--muted)} .ly-g .gs.ok .st{color:var(--ok)}
+  @container (max-width:760px){ .ly-d{display:block;height:auto} .ly-d .ly-ts{overflow:visible} .ly-d .lf{margin-top:18px;overflow:visible} .ly-ts{grid-template-columns:repeat(2,minmax(0,1fr))} }
   .sh-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:14px}
   .sh-pic{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:baseline;padding:6px 6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);text-align:left} .sh-pic:hover{border-color:var(--line2)} .sh-pic.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
   .sh-pic .pv{grid-column:1/-1;position:relative;display:block;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#000} .sh-pic iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000}
@@ -5578,7 +5618,7 @@ function camFeed(a,id,say){ let off=false, st=null, T=0; const end=()=>{ if(st){
   go(); return f; }
 /* THE SLIDE THAT IS UP, AND THE NEXT ONE, AS PICTURES (on a stage layout): a layer whose picture is "slide:now"
    or "slide:next" ("slide:chart": the chord chart that slide has). Every one on a page shows the same two, so the page says once what there is (slidePicSet). */
-const slideOf=(src)=>{ const m=/^slide:(now|next|chart)$/.exec(String(src||"")); return m?m[1]:""; };
+const slideOf=(src)=>{ const m=/^slide:(now|next|chart|lyrics)$/.exec(String(src||"")); return m?m[1]:""; };
 const slidePics={of:{},to:new Set()};
 function slidePicOf(which,of){ const {state,src,feed,pic}=of||slidePics.of, S=state||{}, F=feed||{}, g=S.stg||{}, say=(t)=>t&&String(t.text||"").trim()?{id:"w",text:t.text}:null, now=S.slide&&typeof g.now==="string"?Object.assign({},S.slide,{text:g.now,layers:null}):S.slide||null; let st;
   if(which==="chart") return {src:"shows",own:true,layers:src==="shows"&&g.cc&&g.cc.src?[mediaElement("sh:cc",Object.assign({},g.cc,{fit:"contain"}),0,{type:"cut",dur:0})]:[]};
@@ -5588,12 +5628,88 @@ function slidePicOf(which,of){ const {state,src,feed,pic}=of||slidePics.of, S=st
   const n=S.ln&&S.ln.next, ln=which==="next"&&n?Object.assign({},S.ln,{slide:Object.assign({},S.ln.slide,n),next:null}):S.ln;      // linked words on the next slide are about that one
   return {src:"shows",own:true,layers:l.filter(d=>!slideOf((d.box||{}).mediaSrc)),timers:S.timers||[],ln,...(of?{tx:of.tx||null,at:(S.slide&&S.slide.id)||"",step:S.ev==="build",none:!st.slide&&!st.bg}:{})}; }
 // from: where a stage says itself what is up on it (a look's own layer); without it, what the page was told last
-function slidePicShow(which,box,from){ const sc=document.createElement("div"); sc.className="lt-sub"; box.append(sc); const st=createStage(sc,{interactive:false}); st.setConfig({elements:[]});
+function slidePicShow(which,box,from){ if(which==="lyrics") return lyShow(box); const sc=document.createElement("div"); sc.className="lt-sub"; box.append(sc); const st=createStage(sc,{interactive:false}); st.setConfig({elements:[]});
   let first=true; const f={draw(){ try{ const o=from&&from()||null; if(o&&first) o.tx=null; first=false; const s=slidePicOf(which,o); box.classList.toggle("none",!!from&&!!s.none); st.setShow(s); }catch(e){} },fit(w,h){ const k=Math.min(w/1920,h/1080); Object.assign(sc.style,{transform:"scale("+k+")",left:(w-1920*k)/2+"px",top:(h-1080*k)/2+"px"}); },stop(){ slidePics.to.delete(f); st.setShow({src:"shows",own:true,layers:[]}); sc.remove(); }}; slidePics.to.add(f); f.draw(); return f; }
 function slidePicSet(state,src,feed){ slidePics.of={state,src,feed}; slidePics.to.forEach(f=>f.draw()); }
 // does this look show the slide that is up as it is, as a picture or in a frame?
 const showsSlide=(d)=>!!d&&d.type==="media"&&d.visible!==false&&!!d.box&&(slideOf(d.box.mediaSrc)==="now"||!!d.cam&&slideOf(d.cam.src)==="now");
 const cfgSlides=(cfg)=>!!cfg&&(cfg.elements||[]).some(showsSlide);
+/* SCROLLING LYRICS: a whole song in one column, as music apps show it. The slide that is up is bright; what was sung goes up and
+   fades, what comes waits below. It follows whoever clicks, forward, back, and to a chorus that comes again. It is a layer whose
+   picture is "slide:lyrics" (box.ly: its look, normLy): a screen draws one when it is set to (show.slides "lyrics"), and Builder and a
+   stage layout can have one anywhere. Every one on a page shows the same song, so the page says once which (lyTell).
+   song: {id, title, l:[{t}] in the order it is sung (a chorus that comes three times is there three times), at: which one is up,
+   on: it is up now, gap: a slide of it with no words is, song: it is one, and not a reading or points}. */
+const LY_KINDS=[["stack","Big, on the left","The whole song in large words on the left, scrolling up"],["center","Centered","The same, in the middle of the screen"],["focus","Spotlight","The words that are sung, large; those before and after small and soft"],
+  ["card","Card","A rounded card in a color with the song\u2019s name; your background stays around it"],["strip","Two lines, low","These words and the next ones at the foot of the screen, over a camera"],["quote","One slide, large","Only the words that are up, very large, with the song\u2019s name under them"],["depth","Fly through","The words come from far away, and go past you"]];
+const LY_BASE={k:"stack",font:"'LTE Figtree','Figtree','Montserrat',sans-serif",size:84,weight:"800",caps:false,ink:"#FFFFFF",inkSung:"",inkNext:"",sung:42,next:62,before:2,after:4,at:40,gap:46,width:80,soft:0,shadow:true,ms:650,bg:"none",c1:"song",name:false,two:false,of:"songs",rest:"slides",blank:"off"};
+const LY_OWN={stack:{},center:{size:80},focus:{size:104,sung:34,next:44,before:1,after:1,at:50,gap:64,soft:3},card:{size:62,sung:38,next:58,before:1,at:36,gap:34,width:58,shadow:false,name:true},strip:{size:66,next:64,before:0,after:1,gap:14,width:84,ms:450},quote:{size:112,before:0,after:0,at:46,width:78,name:true},depth:{size:96,sung:0,next:46,before:1,after:3,at:46,ms:900}};
+// ready-made ones: the ways music apps show words, and some for a church. What is not said is as the kind has it
+const LY_READY=[["music","Music app",{k:"stack",bg:"color",inkNext:"#000000",next:74,sung:66,shadow:false}],["left","Big, on the left",{k:"stack"}],["center","Centered",{k:"center"}],["focus","Spotlight",{k:"focus"}],["card","Card",{k:"card"}],["strip","Two lines, low",{k:"strip"}],["quote","One slide, large",{k:"quote"}],
+  ["glow","Moving color",{k:"center",bg:"move",size:86,next:50,sung:26,after:3,soft:1.5}],["depth","Fly through",{k:"depth"}],["serif","Classic letters",{k:"center",font:"'LTE Cinzel','Cinzel',Georgia,serif",weight:"600",size:72,next:40,sung:22,soft:2.5,after:2,gap:60}],["tall","Tall capitals",{k:"stack",font:"'LTE Oswald','Oswald',sans-serif",weight:"600",caps:true,size:98,next:46,sung:26,gap:34}],["two","Two languages",{k:"center",two:true,size:78,before:1,after:2,gap:60}]];
+const LY_HUES=["#8E2A3B","#1E6E6A","#5B3B8C","#A5512A","#1F5C8F","#2F6B3C","#8A3A6B","#3B4A8F","#7A5A1E","#0F6F86","#7A3030","#455A64"];
+const lyHue=(id)=>LY_HUES[parseInt(shHash(id),36)%LY_HUES.length];
+function normLy(x){ x=x&&typeof x==="object"?x:{}; const k=LY_KINDS.some(q=>q[0]===x.k)?x.k:"stack", d=Object.assign({},LY_BASE,LY_OWN[k]), n=(v,a,b,o)=>v==null||v===""||!isFinite(+v)?o:Math.min(b,Math.max(a,Math.round(+v*10)/10)), hex=(v,o)=>/^#[0-9a-f]{6}$/i.test(String(v||""))?String(v):o, b=(v,o)=>v==null?o:!!v;
+  return {k,font:typeof x.font==="string"&&x.font&&!/[;{}<>]/.test(x.font)?x.font.slice(0,160):d.font,size:n(x.size,24,240,d.size),weight:/^[1-9]00$/.test(String(x.weight))?String(x.weight):d.weight,caps:b(x.caps,d.caps),ink:hex(x.ink,d.ink),inkSung:hex(x.inkSung,""),inkNext:hex(x.inkNext,""),
+    sung:n(x.sung,0,100,d.sung),next:n(x.next,0,100,d.next),before:n(x.before,0,8,d.before),after:n(x.after,0,10,d.after),at:n(x.at,10,90,d.at),gap:n(x.gap,0,200,d.gap),width:n(x.width,20,100,d.width),soft:n(x.soft,0,12,d.soft),shadow:b(x.shadow,d.shadow),ms:n(x.ms,0,4000,d.ms),
+    bg:/^(none|color|move)$/.test(x.bg)?x.bg:d.bg,c1:x.c1==="song"?"song":hex(x.c1,d.c1),name:b(x.name,d.name),two:b(x.two,d.two),of:x.of==="all"?"all":"songs",rest:x.rest==="off"?"off":"slides",blank:x.blank==="dim"?"dim":"off"}; }
+// how: what a look looks like, without what it follows (of, rest, blank): two are the same one when that is
+const lyLook=(l)=>{ const o=normLy(l); delete o.of; delete o.rest; delete o.blank; return JSON.stringify(o); }, lyReadyOf=(l)=>{ const k=lyLook(l); return (LY_READY.find(r=>lyLook(r[2])===k)||[""])[0]; };
+const lyClean=(t)=>String(t||"").replace(/\r\n?|[\u2028\u2029\v]/g,"\n").split("\n").map(x=>x.trim()).filter(Boolean).join("\n");
+const LY_SKIP=/^(?:title|blank|black|empty|copyright|ccli|credits?|logo)\b/i;      // slides that are not sung, by their group or label
+// slides: [{text, skip}] in the order they are sung; at: the one that is up, -1: none
+function lyMake(id,title,slides,at,on,song){ const l=[], map=[]; slides.forEach((s,i)=>{ const t=s.skip?"":lyClean(s.text); map[i]=t?l.length:l.length-1; if(t) l.push({t}); }); if(!l.length) return null;
+  const s=slides[at], words=!!s&&!s.skip&&!!lyClean(s.text); return {id,title:String(title||""),l,at:Math.max(0,s?map[at]:0),on:!!on&&words,...(on&&s&&!lyClean(s.text)?{gap:true}:{}),song:!!song}; }
+/* Which slide of ProPresenter's this is. i: the number it says; it counts the slides as the song's arrangement has them, and not every
+   version says what that is. So when the words there are others, it is the slide that has them: the one before the same next words, the nearest to where it was. */
+function ppPlace(l,i,text,next,was){ const k=(t)=>lyClean(t).replace(/\s+/g," ").toLowerCase(), T=k(text); if(!T||(l[i]&&k(l[i].text)===T)) return i; const W=l.map(s=>k(s.text)), hit=W.map((w,j)=>w===T?j:-1).filter(j=>j>=0); if(!hit.length) return i;
+  const N=k(next), good=N?hit.filter(j=>W.slice(j+1).find(Boolean)===N):[], at=was>=0?was:i; return (good.length?good:hit).reduce((a,b)=>Math.abs(b-at)<=Math.abs(a-at)?b:a); }
+const lyNow={pp:null,st:null,src:"pp",to:new Set()}, lySong=()=>lyNow.demo?lyNow.demo:lyNow.src==="shows"?lyNow.st:lyNow.pp, lyFits=(L,s)=>!!s&&((L&&L.of==="all")||!!s.song), lyHas=(L,s)=>lyFits(L,s)&&!!(s.on||s.gap), lyUp=(L)=>{ const s=lySong(); return lyHas(L,s)?s:null; };      // (gap: a blank slide in the song; its title slide is a slide like any other)
+function lyTell(o){ Object.assign(lyNow,o); lyNow.to.forEach(f=>f.draw()); }
+const isLy=(d)=>!!d&&d.type==="media"&&d.visible!==false&&!!d.box&&slideOf(d.box.mediaSrc)==="lyrics", cfgLy=(cfg)=>!!cfg&&(cfg.elements||[]).find(isLy)||null;
+function lyElement(id,ly,z){ const e=mediaElement(id,{src:"slide:lyrics",type:"image"},z,null,{x:0,y:0,w:1920,h:1080}); e.name="Lyrics"; e.box.ly=normLy(ly); return e; }
+// words of our own, to look at a design with: nobody's song
+const LY_DEMO={id:"demo",title:"Morning Over Me",on:true,song:true,at:2,l:["Every shadow has to go\nwhen You speak my name","I was tired, I was far\nstill You ran the same","So let the morning rise\nlet the morning rise over me","Every wall is coming down\nI can finally see","You were there in the valley\nYou were there on the hill","And the mercy that found me\nis finding me still","So let the morning rise\nlet the morning rise over me","Every wall is coming down\nI can finally see"].map(t=>({t}))};
+const LY_DEMO2=Object.assign({},LY_DEMO,{id:"demo2",l:["Every shadow has to go\nToda sombra se tiene que ir","I was tired, I was far\nYo estaba cansado y lejos","So let the morning rise\nQue se levante la ma\u00f1ana","Every wall is coming down\nCada muro va cayendo","You were there in the valley\nT\u00fa estabas en el valle","And the mercy that found me\nY la gracia que me hall\u00f3","So let the morning rise\nQue se levante la ma\u00f1ana","Every wall is coming down\nCada muro va cayendo"].map(t=>({t}))});
+const lyDemo=(l)=>l&&l.two?LY_DEMO2:LY_DEMO;
+function lyShow(box){ box.classList.add("lyr"); const y=createLyrics(box); let L=null, was=""; const f={look(l){ const k=JSON.stringify(l||0); if(k===was) return; was=k; L=normLy(l); f.draw(); },
+    draw(){ if(!L) return; const s=lySong(), fit=lyFits(L,s)?s:null; try{ y.set(!fit&&box.closest(".lt-el.interactive")?lyDemo(L):fit,L); }catch(e){} },fit(w,h){ y.fit(w,h); f.draw(); },again(){ y.again(); },stop(){ lyNow.to.delete(f); y.stop(); }}; lyNow.to.add(f); return f; }
+// words were measured before their letters were there
+if(typeof document!=="undefined"&&document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener("loadingdone",()=>lyNow.to.forEach(f=>f.again()));
+const lyMix=(hex,to,p)=>{ const f=(h)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), a=f(hex), b=f(to); return "rgb("+a.map((v,i)=>Math.round(v+(b[i]-v)*p)).join(",")+")"; };
+function createLyrics(host){
+  const D=(c,p)=>{ const n=document.createElement("div"); n.className=c; p.append(n); return n; }, root=D("ly off",host); D("ly-bg",root); const pane=D("ly-pane",root), view=D("ly-view",pane), col=D("ly-col",view), name=D("ly-name",pane);
+  let W=1920, H=1080, L=normLy(null), S=null, want=null, rows=[], sig="", lay="", up=false, swapT=0;
+  const sigOf=(s)=>JSON.stringify([s.id,s.title,s.l]), isOn=(s)=>!!s&&(!!s.on||(!!s.gap&&L.blank==="dim")), shown=()=>root.classList.toggle("off",!up);
+  // where the words are, inside the screen
+  function place(){ const k=L.k, w=L.width/100*W; let x=(W-w)/2, y=0, h=H; if(k==="stack") x=W*.075; else if(k==="card"){ h=H*.8; y=H*.1; } else if(k==="strip"){ h=H*.3; y=H*.65; } Object.assign(pane.style,{left:x+"px",top:y+"px",width:Math.min(w,W-x)+"px",height:h+"px"}); return h; }
+  function dress(){ const u=H/1080, r=root.style, c=L.c1==="song"?lyHue(S?S.id:"demo"):L.c1, v=(k,x)=>r.setProperty("--"+k,x); try{ fontsUse([{font:L.font,weight:L.weight}]); }catch(e){}
+    ["stack","center","focus","card","strip","quote","depth"].forEach(k=>root.classList.toggle("ly-"+k,k===L.k)); root.classList.toggle("ly-sh",L.shadow); root.dataset.bg=L.bg;
+    Object.assign(r,{width:W+"px",height:H+"px",fontFamily:L.font,fontWeight:L.weight,textTransform:L.caps?"uppercase":"none"}); v("ms",L.ms+"ms"); v("ink",L.ink); v("sung",L.inkSung||L.ink); v("next",L.inkNext||L.ink); v("gap",L.gap*u+"px"); v("c1",c); v("c2",lyMix(c,"#000000",.55)); v("c3",lyMix(c,"#FFFFFF",.22)); v("pad",Math.round(56*u)+"px"); v("deep",H*.83+"px");
+    name.style.display=L.name&&S&&S.title?"":"none"; name.textContent=L.name&&S&&S.title||""; }
+  // as large as it is set to; smaller, for the whole song alike, when its longest slide wouldn't fit
+  function size(){ const u=H/1080, room=(L.k==="quote"?.74:L.k==="card"?.6:.62)*place(); let z=L.size*u; for(let i=0;i<8;i++){ root.style.setProperty("--size",z+"px"); const tall=Math.max(0,...rows.map(r=>r.n.offsetHeight)), wide=rows.some(r=>r.n.scrollWidth-r.n.clientWidth>1); if((!(tall>room)&&!wide)||z<=24*u) break; z=Math.max(24*u,z*Math.min(.94,tall>room?room/tall+.04:1,wide?.9:1)); } }
+  function build(){ col.textContent=""; rows=S.l.map(x=>{ const n=D("ly-l",col), t=D("ly-t",n), l=x.t.split("\n"), h=L.two&&l.length>1?Math.ceil(l.length/2):0; if(h){ const a=document.createElement("span"), b=document.createElement("span"); b.className="ly-b"; a.textContent=l.slice(0,h).join("\n"); b.textContent=l.slice(h).join("\n"); t.append(a,b); } else t.textContent=x.t; return {n}; }); }
+  function go(jump){ const n=rows.length, a=Math.max(0,Math.min(n-1,S.at)); if(!n) return; if(jump) root.classList.add("still"); const h=view.clientHeight||H, me=rows[a].n, deep=L.k==="depth", gap=!S.on;
+    // flying through: each one farther off is smaller, and as far under the one before it as it is large
+    const z=(d)=>1/(1+d*1.145), under=[0]; if(deep) for(let d=1,e=me.offsetHeight/2+H*.02;d<=L.after&&a+d<n;d++){ const t=rows[a+d].n.offsetHeight*z(d), g=H*.085*z(d); under[d]=e+g+t/2; e+=g+t; }
+    rows.forEach((r,i)=>{ const d=i-a, s=r.n.style, far=Math.abs(d)-1, seen=!d||(d<0?-d<=L.before:d<=L.after), dim=!d?(gap?L.sung/100:1):(d<0?L.sung:L.next)/100*Math.pow(L.k==="focus"?1:d<0?.72:.86,far); r.n.className="ly-l "+(d<0?"was":d?"come":"now");
+      s.opacity=String(seen?+dim.toFixed(3):0); s.filter=L.soft&&d&&seen?"blur("+(L.soft*(1+far*.4)*H/1080).toFixed(1)+"px)":"none"; const y=(L.at-50)/100*H;
+      s.transform=!deep?"":d<0?"translate(-50%,-50%) translate3d(0,"+(y-H*.1)+"px,"+H*.62+"px)":"translate(-50%,-50%) translate3d(0,"+Math.round((y+(under[d]||(d?H*.5:0)))/z(d))+"px,"+Math.round(-d*H*.95)+"px)"; });
+    if(deep) col.style.transform=""; else if(L.k==="strip"){ const e=rows[Math.min(n-1,a+(L.after?1:0))].n, k=e===me?1:.74; col.style.transform="translateY("+Math.round(h-(e.offsetTop+e.offsetHeight*k))+"px)"; }
+    // (on the left and in a card the first line stays where it is, however many lines a slide has)
+    else col.style.transform="translateY("+Math.round(h*L.at/100-me.offsetTop-(/^(stack|card)$/.test(L.k)?Math.min(me.offsetHeight/2,h*.1):me.offsetHeight/2))+"px)";
+    if(jump){ void root.offsetWidth; root.classList.remove("still"); } }
+  function draw(){ if(!S) return; dress(); size(); go(true); }
+  function put(){ swapT=0; if(!want) return; S=want; sig=sigOf(S); build(); draw(); up=isOn(S); shown(); }
+  return {
+    set(song,look){ const l=normLy(look), ls=JSON.stringify(l), re=ls!==lay, two=l.two!==L.two; L=l; lay=ls; want=song||null;
+      if(!song){ clearTimeout(swapT); swapT=0; if(re) draw(); up=false; shown(); return; }
+      if(sigOf(song)===sig){ clearTimeout(swapT); swapT=0; const back=!up; S=song; up=isOn(song); if(two) build(); if(re||(back&&up)) draw(); else if(up) go(false); shown(); return; }
+      if(swapT) return; if(!S||!up||S.id===song.id){ put(); return; }
+      root.classList.add("off"); swapT=setTimeout(put,Math.min(450,L.ms*.7)); },      // another song: this one goes first
+    fit(w,h){ if(w===W&&h===H) return; W=w; H=h; draw(); }, again(){ draw(); }, stop(){ clearTimeout(swapT); root.remove(); } };
+}
 /* A SMALL CAMERA (d.cam, on a media layer whose art is a frame with nothing in its middle). win: how far in from each side of the art's
    file the picture lies and how round its corners are, [left,top,right,bottom,radius]; nat: the file's size. src: what is in it: "" nothing,
    and then what lies under the layer is cut out there, so what is behind this app's graphics (the camera in OBS or on the ATEM) is seen
@@ -5722,7 +5838,7 @@ function createBus(){
     try{ fetch(relayBase()+"/presence",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({sid,build:pageBuild})}).catch(()=>{}); }catch(e){}
   }
-  let opened=false, heard=Date.now();
+  let opened=false, heard=Date.now(), cfgN=0;
   // over Wi-Fi a line can die without either end being told: the relay says something every 8 s
   if(NET_SCREEN) setInterval(()=>{ if(es&&es.readyState!==2&&Date.now()-heard>20000){ try{ es.close(); }catch(e){} relayOk=false; statusCb&&statusCb(false); connectSSE(); } },4000);
   function connectSSE(){ heard=Date.now();
@@ -5762,7 +5878,8 @@ function createBus(){
       // 413 when the config is over the cap and 403 on a refused origin — all of which
       // resolve, so the operator was told "on air" when nothing had been sent.
       // Resolves {ok,msg}, so a Take can say it was not sent rather than read ON AIR.
-      return fetch(relayBase()+"/config",{method:"POST",headers:{"Content-Type":"application/json"},
+      // (numbered: of two that are under way at once, the relay keeps the later one)
+      return fetch(relayBase()+"/config",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},SERVED?{"X-LT-N":sid+"."+(++cfgN)}:null),
         body:JSON.stringify(cfg)})
         .then((r)=>{
           if(r&&r.ok){ relayOk=true; statusCb&&statusCb(true); return {ok:true}; }
@@ -6006,14 +6123,18 @@ function localClearSignals(kind){
    position (/v1/presentation/slide_index) is a FLAT index across the whole deck. Flatten
    once per deck so the index resolves in O(1) instead of walking groups on every poll.
    Verified against PP 21.2: groups carry `name` + `color`, each slide carries `label`,
-   `notes` and `text`. Slides expose no uuid, so the index is the only join. */
+   `notes` and `text`. Slides expose no uuid, so the index is the only join.
+   With an arrangement chosen the index counts the slides as that has them, a chorus each time it
+   comes; newer versions send the arrangements along, so the list is made in that order. */
 function flattenGroups(pres){
   const out=[];
-  const gs=(pres&&pres.groups)||[];
+  let gs=(pres&&pres.groups)||[];
+  { const id=(x)=>String((x&&typeof x==="object"&&(x.uuid||(x.id&&x.id.uuid)))||x||""), cur=pres&&id(pres.current_arrangement), arr=cur&&(Array.isArray(pres.arrangements)?pres.arrangements:[]).find(a=>id(a)===cur), l=arr&&Array.isArray(arr.groups)?arr.groups.map(id):[], by=new Map(gs.filter(g=>g&&g.uuid).map(g=>[String(g.uuid),g]));
+    if(l.length&&l.every(u=>by.has(u))) gs=l.map(u=>by.get(u)); }
   gs.forEach(g=>{
     const gname=(g&&g.name!=null)?String(g.name):"";
     ((g&&g.slides)||[]).forEach(s=>{
-      out.push({ group:gname, label:(s&&s.label!=null)?String(s.label):"" });
+      out.push({ group:gname, label:(s&&s.label!=null)?String(s.label):"", text:(s&&s.text!=null)?String(s.text):"", ...(s&&s.enabled===false?{off:true}:{}) });
     });
   });
   return out;
@@ -6063,6 +6184,7 @@ function createPP(opts){
   // "which group is this verse in" instead of only "is something live" — one scripture
   // element per screen position, chosen by the group the operator built in PP.
   let presName="", presUid=null, presFlat=[], presSig="", slideGroup="", slideLabel="", slideIdx=-1, presPath="";
+  let slideAt=-1, nextText="", presWords="", presN=0, songKey="", songUid="";      // (scrolling lyrics) where in presFlat it is; the words after it
   /* CAN WE ACTUALLY TELL CLEAR ALL FROM CLEAR SLIDE?
      Measured on PP 21.2: presentation/active reports null for BOTH, so the only
      discriminator is the other visual layers. That works when a background/media layer is
@@ -6199,6 +6321,7 @@ function createPP(opts){
         if(r.ok){ const d=await ppBody(r); const dd=(d&&d.data&&(d.current||d.next)?d:((d&&d.data)||d));
           const cur=dd&&dd.current; slideText=cur&&cur.text!=null?cur.text:""; slideOk=true;
           noSlide=d===null?noSlide+1:0; opts.onReach&&opts.onReach(true);
+          nextText=String((dd&&dd.next&&dd.next.text)||"");
           if(opts.onNext) try{ opts.onNext(dd&&dd.next&&dd.next.text,cur&&cur.notes); }catch(e){} }
         else {
           // What the relay found (see ppReachHelp): which address answered, or what each
@@ -6262,10 +6385,12 @@ function createPP(opts){
           // when they are in the middle of setting these labels up. Flattening is a walk
           // over groups/slides, far cheaper than the JSON parse that already happens on
           // every tick, so the uuid is now only a fast path.
-          if(!puid){ presUid=null; presFlat=[]; presSig=""; }
+          if(!puid){ presUid=null; presFlat=[]; presSig=""; presWords=""; }
           else{
             presName=String((pres.id&&pres.id.name)||pres.name||"");
             const flat=flattenGroups(pres);
+            // a word changed while it is up: the song that scrolls has it too
+            if(opts.onSong){ const w=puid+"|"+presName+"|"+flat.map(s=>s.text+(s.off?"-":"")).join("\u0001"); if(w!==presWords){ presWords=w; presN++; presFlat=flat; } }
             const sig=puid+"|"+flat.map(s=>s.group+""+s.label).join("");
             if(sig!==presSig){
               presSig=sig; presUid=puid; presFlat=flat;
@@ -6286,9 +6411,10 @@ function createPP(opts){
           if(ir.ok){ const ij=await ppBody(ir);
             const idx=(ij&&ij.presentation_index&&typeof ij.presentation_index.index==="number")?ij.presentation_index.index:null;
             if(idx!=null && presFlat[idx]){ slideGroup=presFlat[idx].group||""; slideLabel=presFlat[idx].label||""; slideIdx=idx; }
+            if(idx!=null&&opts.onSong) slideAt=ppPlace(presFlat,idx,slideText,nextText,songUid===presUid?slideAt:-1); songUid=presUid;
           }
         }catch(e){ /* transient — hold the last group/label */ }
-      } else { slideGroup=""; slideLabel=""; slideIdx=-1; }
+      } else { slideGroup=""; slideLabel=""; slideIdx=-1; slideAt=-1; }
       if(over()) return;
       if(!told){
         await pollFocusedDeck(sig,myGen);
@@ -6357,6 +6483,8 @@ function createPP(opts){
       // The words are read before the slide's number. A click between the two gives the new slide the words of the one before (a video slide
       // taken for a slide of words, and shown as a still): the next reading, a moment later, has both. Never held back for a clear.
       const mixed=!(told&&told.sure)&&!cleared&&!clearAll&&wasAt!==null&&wasAt!==presUid+"#"+slideIdx&&!!slideText.trim()&&slideText===wasWords; wasAt=presUid+"#"+slideIdx; wasWords=slideText;
+      // the song it is in, for scrolling lyrics: said before the slide itself, and also when only its place is another one (the same chorus twice in a row)
+      if(opts.onSong&&!mixed){ const k=[presUid,presN,slideAt,cleared,slideText,presUid&&presFlat.some(s=>s.text)?"":nextText].join("\u0001"); if(k!==songKey){ songKey=k; try{ opts.onSong(ppSongNow(cleared,slideText)); }catch(e){} } }
       if(key!==lastKey&&!mixed){ lastKey=key; try{ opts.onUpdate(cleared?"":slideText, active, clearAll, signals); }catch(e){} }
     }catch(e){
       /* nothing above may kill the loop — the finally below always re-arms */
@@ -6365,6 +6493,9 @@ function createPP(opts){
       if(!over()&&!told){ timer=setTimeout(()=>tick(myGen),pollMs); if(!fedNot&&Date.now()-fedAsked>4000) feedAsk(); }      // (still asking by itself: once more whether it can be told)
     }
   }
+  function ppSongNow(cleared,text){ if(!presUid) return null; const has=presFlat.some(s=>s.text), no=(s)=>!!s.off||LY_SKIP.test(s.group.trim())||LY_SKIP.test(s.label.trim()), song=presFlat.some(s=>songPart(s.group)||songPart(s.label));
+    // (a version that doesn't send the words of every slide: this one and the next)
+    const o=has?lyMake("pp:"+presUid,presName,presFlat.map((s,i)=>({text:s.text,skip:no(s)&&!(s.off&&i===slideAt)})),slideAt,!cleared,song):lyMake("pp:"+presUid,presName,[{text},{text:nextText}],0,!cleared,song); return o&&Object.assign(o,{text}); }
   function timersIn(tj){ const arr=Array.isArray(tj)?tj:(Array.isArray(tj&&tj.data)?tj.data:(Array.isArray(tj&&tj.timers)?tj.timers:null)); if(arr){ try{ opts.onTimers && opts.onTimers(arr); }catch(e){} } }
   /* The deck ProPresenter merely has OPEN, as opposed to the one it is presenting.
      /v1/presentation/focused (verified on PP 21.2) returns just {uuid,name,index} for
@@ -6867,7 +6998,7 @@ function makeElRenderer(){
       media.appendChild(mediaEl); mediaKind=kind; }
     if(win){ if(mediaEl._inSrc!==src){ stopInput(); mediaEl._inSrc=src; mediaFailed=""; mediaEl._win=winShow(win,mediaEl); } }
     else if(web){ if(mediaEl._inSrc!==src){ stopInput(); mediaEl._inSrc=src; mediaFailed=""; mediaEl._win=webFeed(mediaEl,web).stop; } }
-    else if(pic){ if(mediaEl._inSrc!==src){ stopInput(); mediaEl._inSrc=src; mediaFailed=""; mediaEl._pic=slidePicShow(pic,mediaEl,slFrom); mediaEl._win=mediaEl._pic.stop; if(slFrom){ mediaEl.style.background="none"; mediaEl.setAttribute("data-say","The slide that is live\nshows here"); } } mediaEl._pic.fit(def.layout.w,def.layout.h); }
+    else if(pic){ if(mediaEl._inSrc!==src){ stopInput(); mediaEl._inSrc=src; mediaFailed=""; mediaEl._pic=slidePicShow(pic,mediaEl,slFrom); mediaEl._win=mediaEl._pic.stop; if(slFrom&&pic!=="lyrics"){ mediaEl.style.background="none"; mediaEl.setAttribute("data-say","The slide that is live\nshows here"); } } if(mediaEl._pic.look) mediaEl._pic.look(b.ly); mediaEl._pic.fit(def.layout.w,def.layout.h); }
     else if(isIn) startInput(src);
     else { mediaEl._full=/^(center|edges)$/.test(b.mediaFit||"")||!!(b.mx&&b.mx.fit==="center");      // (drawn at its own size: only the file itself is right)
       const sm=isVid&&!mediaEl._full&&!mediaEl._plain?monUrl(src):"", from=sm||src, at=isVid&&!mediaEl._plain?ownUrl(from):from;
@@ -8138,7 +8269,7 @@ function createStage(scaler,opts){
      the layers Shows puts up of its own (the themed slide, the background, a custom slide's
      layers): rendered with the look's layers, never part of the config, so Take, export and
      sync never see them. curTx: the transition the render in progress applies. */
-  let showEls=[], showSrc="pp", showOwn=false, showOver=false, curTx=null;
+  let showEls=[], showSrc="pp", showOwn=false, showOver=false, showLy=null, curTx=null;
   const SH_BG=/^sh:(a:)?(bg|tbg):/, leaving=new Map();   // Shows layers on their way out: id -> {r, t}
   function allEls(){ return ((cfg&&cfg.elements)||[]).concat(showEls); }
   /* BUILDER'S TEMPLATES (tplFor). Their layers are among showEls (_tp). showTp: the words and the picture for those a slide of
@@ -8165,6 +8296,7 @@ function createStage(scaler,opts){
   function feedOk(d){ const f=(d.source&&d.source.feed)||"auto"; if(d._tp) return d._tp==="p"&&tpHit(d._pm);
     if(showSrc==="pp"&&tpNow.p) return false;      // a template has this one
     if(showOver||(showSrc==="shows"&&showOwn)) return false;      // an announcement is up in their place
+    if(showLy&&lyUp(showLy)) return false;      // the song scrolls on this screen
     return f==="auto"||f===showSrc; }
 
   function isLive(d){ return (d.source&&d.source.kind==="live"); }
@@ -8619,7 +8751,7 @@ function createStage(scaler,opts){
     return gate=g; }
   function setShow(s){
     s=s||{};
-    showSrc=s.src==="shows"?"shows":"pp"; showOwn=!!s.own; showOver=!!s.over; showPi=+s.pi||0; showTp=s.tp||null; showTpIds=Array.isArray(s.tpIds)&&s.tpIds.length?s.tpIds:null;
+    showSrc=s.src==="shows"?"shows":"pp"; showOwn=!!s.own; showOver=!!s.over; showLy=s.ly||null; showPi=+s.pi||0; showTp=s.tp||null; showTpIds=Array.isArray(s.tpIds)&&s.tpIds.length?s.tpIds:null;
     if(showPic&&!s.pic&&s.words){ picHold=true; setTimeout(()=>{ if(picHold){ picHold=false; showPic=null; renderAll(); } },0); } else { showPic=s.pic||null; picHold=false; }      // (it stays until the words that take its place are here: setLive)
     showEls=(Array.isArray(s.layers)?s.layers:[]).filter(d=>d&&d.id); showTimers=Array.isArray(s.timers)?s.timers:[]; showLn=s.ln&&typeof s.ln==="object"?s.ln:{};
     if(s.warm) txWarm(s.warm); if(s.tx) txWarm(s.tx); showSt="st" in s?s.st||null:undefined;
@@ -11050,7 +11182,7 @@ function normStep(s){ if(!s||typeof s!=="object") return null; const id=shStr(s.
   if(k==="atem"){ const n=Number.isInteger(s.n)&&s.n>=0&&s.n<65536?s.n:-1, a=s.act, name=shStr(s.name,60);      // n: the input's, key's or macro's number in the ATEM; the name is for reading
     return a==="black"?{do:k,act:a,on:s.on!==false}:n<0?null:a==="in"?{do:k,act:a,n,how:s.how==="auto"?"auto":"cut",name}:a==="macro"?{do:k,act:a,n,name}:a==="key"&&n<4?{do:k,act:a,n,up:s.up===true,on:s.on!==false}:null; }
   if(k==="stm"){ const t=shStr(s.text,300).trim(); return s.on===false?{do:k,on:false}:t?{do:k,on:true,text:t}:null; }      // the platform's own message
-  if(k==="sd"){ const sc=shStr(s.scr,40), d=shStr(s.d,90); return sc&&/^(air|song|off|[tl]:.+)$/.test(d)?{do:k,scr:sc,sn:shStr(s.sn,80),d,name:shStr(s.name,120)}:null; }      // what one screen shows (shDesignSet). sn, name: a screen is found by its name on another computer
+  if(k==="sd"){ const sc=shStr(s.scr,40), d=shStr(s.d,90); return sc&&/^(air|song|off|lyrics|[tl]:.+)$/.test(d)?{do:k,scr:sc,sn:shStr(s.sn,80),d,name:shStr(s.name,120)}:null; }      // what one screen shows (shDesignSet). sn, name: a screen is found by its name on another computer
   if(k==="stl"){ const lay=shStr(s.lay,40), sc=shStr(s.scr,40); return lay?Object.assign({do:k,lay,name:shStr(s.name,120)},sc?{scr:sc,sn:shStr(s.sn,80)}:{}):null; }      // a stage screen's layout. scr: only this one (each is found by its name on another computer)
   if(k==="lay"){ const name=shStr(s.name,80); return id||name?{do:k,id,name,on:s.on!==false}:null; }      // one layer of the lower thirds on air, shown or hidden. name: another look, or computer, finds its own by it
   if(k==="tr") return SH_TROF.some(x=>x[0]===s.of)&&SH_TRACTS.some(x=>x[0]===s.act)?{do:k,of:s.of,act:s.act}:null;      // the play controls
@@ -11071,7 +11203,7 @@ function normMacro(m){ m=(m&&typeof m==="object")?m:{};
    lower thirds, the Shows slide (through the lower-third layers, full screen in a theme, or
    not at all), the slide backgrounds, announcements, props and messages. */
 const SCREEN_KINDS=[["obs","OBS browser source"],["display","Display / projector / AirPlay"],["net","Wi-Fi: TV, tablet or computer"],["sdi","SDI fill + key (DeckLink)"],["placeholder","Placeholder"]];
-const SCREEN_SLIDES=["auto","feed","theme","off"];      // lower thirds if the look has one, else full screen; through the lower thirds; full screen in a theme; none
+const SCREEN_SLIDES=["auto","feed","theme","off","lyrics"];      // lower thirds if the look has one, else full screen; through the lower thirds; full screen in a theme; none; a song scrolls (createLyrics)
 /* A STAGE screen is for the people on the platform: the words now, the words next, the slide's
    notes, the clock, a timer, and a message only they see. What it has on it is its own (stage);
    the switches of a room screen don't apply to it. */
@@ -11127,7 +11259,7 @@ function maskSvg(m,W,H){ const s=m.s.map((q,i)=>{ const x=q.x*W/100,y=q.y*H/100,
 // where two displays share a stretch of the picture, each fades so that together they give as much light as one
 function seamCss(dir,seam){ const o=[], g=(seam||220)/100; for(let i=0;i<=16;i++){ const t=i/16, l=t<.5?2*t*t:1-2*(1-t)*(1-t); o.push("rgba(0,0,0,"+(1-Math.pow(l,1/g)).toFixed(4)+") "+(t*100).toFixed(2)+"%"); } return "linear-gradient(to "+dir+","+o.join(",")+")"; }
 const TEST_PATS=[["grid","Grid","Straight lines, a circle and the edges: for size, shape and corners"],["bars","Color bars",""],["grey","Black to white","Every step should be told from the next"],["focus","Focus","Fine lines and small letters"],["white","White","For the seam between two projectors, and dead dots"],["red","Red",""],["green","Green",""],["blue","Blue",""],["black","Black",""],["flash","Flash and beep","The screen flashes when this computer beeps: is the sound late?"]];
-const scrShowOf=(s)=>({show:Object.assign({},s.show),theme:s.theme,dark:!!s.dark,...(s.look?{look:s.look}:{}),...(typeof s.mask==="string"?{mask:s.mask}:{})});
+const scrShowOf=(s)=>({show:Object.assign({},s.show),theme:s.theme,dark:!!s.dark,...(s.show.slides==="lyrics"?{ly:normLy(s.ly)}:{}),...(s.look?{look:s.look}:{}),...(typeof s.mask==="string"?{mask:s.mask}:{})});
 function normSlook(x){ x=(x&&typeof x==="object")?x:{}; const set={}; Object.keys((x.set&&typeof x.set==="object")?x.set:{}).slice(0,40).forEach(id=>{ if(!/^[a-z0-9_-]{1,40}$/i.test(id)) return; const n=normScreen(Object.assign({id},x.set[id])); set[id]=scrShowOf(n); });
   return {id:shStr(x.id,40)||shId("l"),name:shStr(x.name,60)||"Screen look",set}; }
 function normScreen(s,i){ s=(s&&typeof s==="object")?s:{}; const main=s.id==="main";
@@ -11140,6 +11272,7 @@ function normScreen(s,i){ s=(s&&typeof s==="object")?s:{}; const main=s.id==="ma
       media:sh.media==="pics"?"pics":sh.media!=null?!!sh.media:main?"pics":true,ann:sh.ann!==false,props:sh.props!==false,msgs:sh.msgs!==false},
     theme:shStr(s.theme,80),on:!!s.on,...(!main&&typeof s.look==="string"&&s.look?{look:shStr(s.look,80)}:{}),      // look: one of Builder's, in place of the one on air
     // written only when set, so a screen from before them stays as it was
+    ...(s.ly||sh.slides==="lyrics"?{ly:normLy(s.ly)}:{}),
     ...(!main&&s.role==="stage"?{role:"stage",stage:normStage(s.stage)}:{}),...(!main&&s.dark?{dark:true}:{}),
     ...(!main&&/^(wide|fill|stretch)$/.test(s.fit)?{fit:s.fit}:{}),...(!main&&/^(90|180|270)$/.test(String(s.turn))?{turn:+s.turn}:{}),...(!main&&s.mirror?{mirror:true}:{}),
     ...(!main&&normWide(s.wide)?{wide:normWide(s.wide)}:{}),...(!main&&Array.isArray(s.adj)&&s.adj.some(a=>Object.keys(normAdj(a)).length)?{adj:s.adj.slice(0,PART_MAX).map(normAdj)}:{}),
@@ -11853,6 +11986,7 @@ function cfgTakesShows(cfg,text){
   return !!(sc&&sc.ref&&live.some(e=>e.type==="scripture"||e.type==="reference"));
 }
 function screenMode(screen,cfg,state){ const s=(screen&&screen.show&&screen.show.slides)||"feed";
+  if(s==="lyrics"){ const L=normLy(screen.ly); return L.rest==="off"||(state&&state.slide&&lyHas(L,state.ly))?"off":"theme"; }      // (what isn't a song goes up full screen, or not at all)
   return s==="auto"?(picSlide(cfg,state)||cfgTakesShows(cfg,state&&state.slide&&state.slide.text)?"feed":"theme"):s; }
 // on this screen the slide that is up goes inside one of the look's lower thirds
 function picHere(state,screen,src,cfg){ return src==="shows"&&!!(state&&state.slide)&&!(state.ann&&screen&&screen.show&&screen.show.ann!==false)&&screenMode(screen,cfg,state)==="feed"&&picSlide(cfg,state); }
@@ -11971,6 +12105,9 @@ function showLayersFor(state,screen,src,cfg,T){
   const look=screen.show||{}, inLook=cfgSlides(cfg)&&look.lower!==false, mode=screenMode(screen,cfg,state), pic=picHere(state,screen,src,cfg), ts=!!T&&src==="shows", back=!inLook&&scrBg(look,state,src), bg=!!(back&&state.bg&&state.bg.src)&&!(pic&&state.slide.ob)&&!(ts&&!(T.hit&&T.bg&&!(T.tp.pic&&state.slide.ob)))||(isMany(state.bg)&&src==="shows"&&!!state.slide&&mode==="theme"&&!pic&&!ts&&!back&&!inLook&&state.bg.many.of===state.slide.id&&picAny(state.slide));      // (T: its templates; and a slide that is nothing but its pictures shows them, backgrounds or not)
   // an announcement stands in for the slide on a screen that shows it: words never sit on words
   const ann=look.ann!==false&&state.ann?state.ann:null;
+  // a song that scrolls on this screen, or in a layer of its look: its words aren't there a second time
+  const ly=look.slides==="lyrics"?normLy(screen.ly):null, lyIn=!ly&&look.lower!==false&&cfgLy(cfg), sung=!!(ly||lyIn)&&src==="shows"&&!!state.slide&&lyHas(ly||normLy(lyIn.box.ly),state.ly);
+  if(ly&&!ann) out.push(lyElement("sh:ly",ly,49));
   if(bg&&isMany(state.bg)) out.push(manyElement("sh:bg:m"+shHash(state.bg.many.at+state.bg.many.l.map(m=>m.src).join("|")),state.bg,-900,state.btx||state.tx)); else if(bg) out.push(mediaElement("sh:bg:"+shHash(state.bg.src+(state.bg.n?"|"+state.bg.n:"")),state.bg,-900,(state.bg.mx&&state.bg.mx.tx)||state.btx||state.tx));
   if(T) out.push(...T.els);
   if(src==="shows"&&state.slide&&!ann&&!pic&&!ts&&!inLook){      // (inLook: the look shows the slide itself, as it is)
@@ -11979,9 +12116,10 @@ function showLayersFor(state,screen,src,cfg,T){
     // background, and where the look's lower thirds carry the words, its own copy of them stands back,
     // and so does what only makes sense on a full screen (full: the rest of a PowerPoint slide)
     const own=Array.isArray(sl.layers)&&sl.layers.length>0;
-    if(mode==="theme") themedSlide(out,own?Object.assign({},sl,{text:"",own:true}):sl,state,screen,"sh:",0,bg,look.media==="pics"&&!screen.theme&&hasWords(sl));
-    if(sl.cr&&(mode==="theme"||(mode==="feed"&&sl.cr.low))){ const T=themeFor(stTheme(state,sl.theme),sl)||{}; if(!crSaid(sl.layers)&&!(mode==="theme"&&crSaid(T.layers))) out.push(crElement(sl.cr,T.font,mode==="feed",state.tx)); }
-    if(mode!=="off"&&own) ownLayers(out,mode==="feed"?sl.layers.filter(d=>!(d&&d.full)&&!(d&&d.source&&d.source.kind==="live"&&/^(text|scripture|reference|name)$/.test(d.type))):sl.layers,sl.text,"sh:c:",0,state.tx,{mk:sl.mk,bld:sl.bld,fa:[state.fa,"s:"+sl.id+":"]});
+    if(sung&&sl.cr&&!crSaid(sl.layers)) out.push(crElement(sl.cr,"",mode==="feed",state.tx));
+    if(sung) ; else if(mode==="theme") themedSlide(out,own?Object.assign({},sl,{text:"",own:true}):sl,state,screen,"sh:",0,bg,look.media==="pics"&&!screen.theme&&hasWords(sl));
+    if(!sung&&sl.cr&&(mode==="theme"||(mode==="feed"&&sl.cr.low))){ const T=themeFor(stTheme(state,sl.theme),sl)||{}; if(!crSaid(sl.layers)&&!(mode==="theme"&&crSaid(T.layers))) out.push(crElement(sl.cr,T.font,mode==="feed",state.tx)); }
+    if(!sung&&mode!=="off"&&own) ownLayers(out,mode==="feed"?sl.layers.filter(d=>!(d&&d.full)&&!(d&&d.source&&d.source.kind==="live"&&/^(text|scripture|reference|name)$/.test(d.type))):sl.layers,sl.text,"sh:c:",0,state.tx,{mk:sl.mk,bld:sl.bld,fa:[state.fa,"s:"+sl.id+":"]});
   }
   if(ann){ const z=SH_TOP.ann, own=!!(ann.bg&&ann.bg.src);
     if(own) out.push(isMany(ann.bg)?manyElement("sh:a:bg:m"+shHash(ann.bg.many.at+ann.bg.src),ann.bg,z-900,state.tx,+ann.pi||0):mediaElement("sh:a:bg:"+shHash(ann.bg.src),ann.bg,z-900,state.tx));
@@ -12000,6 +12138,7 @@ function screenConfig(cfg,screen){
 }
 /* Does this screen draw Shows' slides itself (so the look's live-fed layers stand back)? */
 function screenOwnsSlides(screen,cfg,state){ const s=screenMode(screen,cfg,state); return s==="theme"||s==="off"; }
+const lyScreen=(s)=>!!s&&!!s.show&&s.show.slides==="lyrics"&&s.role!=="stage";
 /* Everything a stage needs to know about Shows (see setShow). over: an announcement is up on this
    screen, so the words in the look's lower thirds stand back for it, whoever sent them. */
 // the links, with the chords of the slide that is up and of the next one
@@ -12011,7 +12150,7 @@ function showFor(state,screen,src,cfg,tx,layersOn,feed){
       ln:src!=="pp"?chordLinks(state):Object.assign({},state.ln,{slide:n?{words:n.text||"",notes:F.notes||"",group:n.group||"",label:n.label||""}:null,next:x?{words:x.text||"",label:x.label||""}:null,show:null})}; }
   if(screen&&(screen.dark||screen.role==="stage")) return {src,own:true,over:false,timers:(state&&state.timers)||[],ln:state&&state.ln,layers:screen.dark?[]:stageLayers(state,screen,feed),tx:null};
   const inLook=cfgSlides(cfg)&&!!screen&&!!screen.show&&screen.show.lower!==false, T=inLook?null:tplFor(state,screen,src), ts=!!T&&src==="shows";
-  return {st:state||null,src,own:!inLook&&(ts||screenOwnsSlides(screen,cfg,state)),tp:T?T.tp:null,tpIds:T&&!ts?T.ids:null,over:!!(state&&state.ann&&screen&&screen.show&&screen.show.ann!==false),timers:(state&&state.timers)||[],ln:state&&state.ln,layers:showLayersFor(state,layersOn||screen,src,cfg,T),tx,pi:(state&&+state.pi)||0,step:!!(state&&state.ev==="build"),
+  return {st:state||null,src,...(lyScreen(screen)?{ly:normLy(screen.ly)}:{}),own:!inLook&&(ts||screenOwnsSlides(screen,cfg,state)),tp:T?T.tp:null,tpIds:T&&!ts?T.ids:null,over:!!(state&&state.ann&&screen&&screen.show&&screen.show.ann!==false),timers:(state&&state.timers)||[],ln:state&&state.ln,layers:showLayersFor(state,layersOn||screen,src,cfg,T),tx,pi:(state&&+state.pi)||0,step:!!(state&&state.ev==="build"),
     pic:!ts&&!inLook&&picHere(state,screen,src,cfg)?picOf(state,tx):null,words:!!(state&&state.ev==="slide"&&src==="shows"&&state.slide&&String(state.slide.text||"").trim()),
     at:state?[state.slide&&state.slide.id,state.ann&&state.ann.id].join("|"):"",warm:(state&&state.txw)||null}; }
 
@@ -12185,7 +12324,7 @@ if(isOutput){
     if(!cl||!cl.n||cl.n===lastClearLive) return; lastClearLive=cl.n;
     if(Math.abs(Date.now()-Number(cl.n))>CLEAR_LIVE_FRESH) return;
     const kind=cl.kind==="all"?"all":"slide";
-    heldDown=feedText||null;
+    heldDown=feedText||null; songIn(ppSong);
     slideClearAt=kind==="slide"?Date.now():0;
     // as if ProPresenter had cleared: through the mux, so a later switch back from Shows
     // can't bring the slide that was taken down back up
@@ -12213,7 +12352,10 @@ if(isOutput){
   const ppNext={text:"",notes:""}; let ppNow=null, ppMet=false, ppNextT=0;
   function stageFeed(st,src){ if(src==="pp"){ const on=ppNow&&!isClear(ppNow[1])&&String(ppNow[0]||"").trim(), g=(ppNow&&ppNow[3])||{}; return {now:on?{text:ppNow[0],group:g.group||"",label:g.label||""}:null,next:ppNext.text?{text:ppNext.text}:!ppMet&&st&&st.stg?st.stg.next||null:null,notes:on?ppNext.notes:""}; }
     const g=(st&&st.stg)||{}, s=st&&st.slide; return {now:s?{text:typeof g.now==="string"?g.now:s.text,group:s.group,label:s.label,pres:g.pres||"",...(g.ch?{ch:g.ch,ck:g.ck}:{}),...(typeof g.now!=="string"&&!hasWords(s)&&(s.ob||(s.layers&&s.layers.length))?{pic:1}:{})}:null,next:g.next||null,notes:s?g.notes||"":""}; }
-  function outOnShow(st,src,still){
+  let ppSong=null; const songIn=(s)=>{ ppSong=s; if(s&&s.on) lyNow.demo=null; lyTell({pp:s&&heldDown!==null&&s.text===heldDown?null:s}); };      // (taken down by hand: the song goes too)
+  // (sample words, asked for from the guide for ProPresenter: only on that screen, and gone by themselves if nobody says so)
+  let lyTryEnd=0; const lyTryIn=(t)=>{ clearTimeout(lyTryEnd); const on=t&&t.scr===curScreen().id&&!(ppSong&&ppSong.on)&&Math.abs(Date.now()-t.at)<20000; if(on) lyTryEnd=setTimeout(()=>lyTell({demo:null}),8000); return on?Object.assign({},LY_DEMO,{at:t.i|0}):null; };
+  function outOnShow(st,src,still){ lyTell({st:st&&st.slide&&st.ly||null,src,demo:lyTryIn(st&&st.lyt)});
     const scr=curScreen(), sig=[scr.show.lower,!!scr.dark,scr.role||"",scr.look?scr.look+(lookSrc(scr.look)||{}).h:""].join();
     if(showLower!==sig){ showLower=sig; stage.setConfig(outCfg()); if(scr.look) stage.setHistory(history); }
     paintBg(); const c=outCfg(), feed=scr.role==="stage"?stageFeed(st,src):null; if(feed) slidePicSet(st,src,feed);
@@ -12270,7 +12412,7 @@ if(isOutput){
   const onNext=(t,n)=>{ ppMet=true; t=String(t||""); n=String(n||""); const w=ppSoon||[ppNext.text,ppNext.notes]; if(w[0]===t&&w[1]===n) return; ppSoon=[t,n]; clearTimeout(ppNextT); ppNextT=setTimeout(()=>{ nextIn(); restage(); },600); };
   // ProPresenter's slides: through the hand-clear hold (feedSlide), then the mux
   const ppUp=(...a)=>{ if(feedSlide(...a)===false) return; ppMet=true; nextIn(); ppNow=a; if(mux.src()==="pp") restage(); };
-  const pp=createPP({onUpdate:ppUp,onNext,onReach:()=>{},onTimers:(t)=>stage.setTimers(t)});
+  const pp=createPP({onUpdate:ppUp,onNext,onSong:songIn,onReach:()=>{},onTimers:(t)=>stage.setTimers(t)});
   // only poll PP's timers when a clock element is actually mirroring one
   const wantsPpTimers=(c)=>(c&&c.elements||[]).some(d=>d&&d.type==="clock"&&d.content&&d.content.mode==="pptimer");
   pp.setWantTimers(wantsPpTimers(program));
@@ -12311,7 +12453,7 @@ if(isOutput){
       await late(Promise.all(pics.filter(i=>!i.complete).map(i=>once(i,"load","error")).concat([...urls].map(u=>{ const i=new Image(), p=once(i,"load","error"); i.src=u; return p; }))),6000); await late(Promise.all(pics.map(i=>i.decode?i.decode().catch(()=>{}):0)),3000); await drawn(); }
       await late(Promise.all([...document.querySelectorAll("#output-root video")].map(async v=>{ if(v.readyState<1) await once(v,"loadedmetadata","error"); v.pause(); const p=once(v,"seeked","error"); v.currentTime=Math.min(1,(v.duration||0)/2)||.01; await p; })),6000);
       (document.getAnimations?document.getAnimations():[]).forEach(a=>{ try{ a.finish(); }catch(e){ try{ a.pause(); }catch(x){} } }); await drawn(); return true; }; }
-  if(OUT_LOOK) try{ const st=window.parent.ltLook&&window.parent.ltLook(window,{pp:ppUp,next:onNext,timers:(t)=>stage.setTimers(t),vars:(v)=>stage.setVars(v)}); if(st){ if(st.cfg) takeProgram(st.cfg); if(st.show) showIn(st.show); } }catch(e){}
+  if(OUT_LOOK) try{ const st=window.parent.ltLook&&window.parent.ltLook(window,{pp:ppUp,next:onNext,song:songIn,timers:(t)=>stage.setTimers(t),vars:(v)=>stage.setVars(v)}); if(st){ if(st.cfg) takeProgram(st.cfg); if(st.show) showIn(st.show); } }catch(e){}
   /* AN UPDATE REACHES OBS BY ITSELF. The app updates its own files (hotupdate.js); after
      the restart the relay serves a newer lt.html, but OBS keeps running the page it loaded
      until someone refreshes the source by hand. The relay names its build (a hash of
@@ -12324,7 +12466,7 @@ if(isOutput){
   function outputQuiet(){
     const ids=stage.showingIds();
     // a Shows slide on air is not a quiet moment; its background is (it comes straight back)
-    if(stage.showIds().some(id=>!/^sh:(bg|tbg|fill|p|s):/.test(id)&&id!=="sh:fill"||id==="sh:s:now"||id==="sh:s:msg")) return false;
+    if(stage.showIds().some(id=>id==="sh:ly"?!!lyUp(curScreen().ly):!/^sh:(bg|tbg|fill|p|s):/.test(id)&&id!=="sh:fill"||id==="sh:s:now"||id==="sh:s:msg")) return false;
     return (progOf(curScreen()).elements||[]).every(d=>!d||alwaysUp(d)||ids.indexOf(d.id)<0);
   }
   function reloadWhenQuiet(){
@@ -14365,7 +14507,7 @@ if(!isOutput){
     paintPPAlert();
   }
   function takeDownHere(kind){
-    _heldDown=_feedText||null;
+    _heldDown=_feedText||null; songIn(_ppSong);
     _slideClearAt=kind==="slide"?Date.now():0;
     showsPP("",false,kind==="all",localClearSignals(kind)); if(kind==="all") pgStage.setCleared("all",true);
     paintPPAlert();
@@ -14586,7 +14728,8 @@ if(!isOutput){
   function lookTell(k,a){ lookHas[k]=a; for(let i=lookers.length-1;i>=0;i--){ const l=lookers[i]; if(!l.w||l.w.closed){ lookers.splice(i,1); continue; } try{ l.f[k](...a); }catch(e){} } }
   const lookPrune=()=>{ for(let i=lookers.length-1;i>=0;i--) if(!lookers[i].w||lookers[i].w.closed) lookers.splice(i,1); };
   window.ltLook=(w,f)=>{ lookPrune(); if(!lookers.some(l=>l.w===w)) lookers.push({w,f}); setTimeout(()=>{ for(const k in lookHas) try{ f[k](...lookHas[k]); }catch(e){} },0); let s=null; try{ s=ltShows.sent(); }catch(e){} return {cfg:program,show:s}; };
-  const pp=createPP({onUpdate:(...a)=>{ feedSlide(...a); lookTell("pp",a); }, onNext:(t,n)=>lookTell("next",[t,n]), onSignals:(s)=>renderClearDiag(s), onFeed:(h)=>{ _ppHow=h; paintPPHow(); }, onDeck:ppLibMerge, onNow:ppNowSet,
+  let _ppSong=null; const songIn=(s)=>{ _ppSong=s; lyTell({pp:s&&_heldDown!==null&&s.text===_heldDown?null:s}); };
+  const pp=createPP({onUpdate:(...a)=>{ feedSlide(...a); lookTell("pp",a); }, onSong:(s)=>{ songIn(s); lookTell("song",[s]); }, onNext:(t,n)=>lookTell("next",[t,n]), onSignals:(s)=>renderClearDiag(s), onFeed:(h)=>{ _ppHow=h; paintPPHow(); }, onDeck:ppLibMerge, onNow:ppNowSet,
     // Live timers feed BOTH monitors so a mirrored PP countdown previews correctly.
     onTimers:(t)=>{ pvStage.setTimers(t); pgStage.setTimers(t); lookTell("timers",[t]); },
     onReach:(ok,info)=>{ const dot=$("connDot"); if(dot)dot.className="dot "+(ok?"ok":"err");
@@ -15037,6 +15180,9 @@ if(!isOutput){
     histBreak(); const had=frCur(), d=had||createElement("media");
     if(!had){ d.layout={x:0,y:0,w:STAGE_W,h:STAGE_H}; d.box.radius=0; d.clearImmune=true; const i=preview.elements.findIndex(e=>!(e&&e.type==="media"&&wholePic(e))); d.name=TYPE_LABELS.media; preview.elements.splice(i<0?preview.elements.length:i,0,d); }
     selectedId=d.id; addOpen=false; await setGraphic(d,src,meta); histBreak(); takeNote("\u201c"+shCut(d.name||"The frame",40)+"\u201d is on Preview. Take sends it"); }
+  // the song, scrolling, as a layer: full screen to begin with, in front of what there is
+  function addLyrLayer(){ const d=createElement("media"); d.name="Scrolling lyrics"; d.layout={x:0,y:0,w:1920,h:1080}; Object.assign(d.box,{radius:0,mediaSrc:"slide:lyrics",mediaType:"image",mediaLocal:"",ly:normLy({k:"stack"})}); d.clearImmune=true;
+    d.layer=Math.max(0,...preview.elements.map(e=>Number(e&&e.layer)||0)); edTop(d); preview.elements.push(d); selectedId=d.id; addOpen=false; applyPreview(); renderPanels(); return d; }
   function addMotionLayer(kind){
     const make=(src,meta)=>{
       const d=createElement("media");
@@ -16763,7 +16909,7 @@ if(!isOutput){
       paintChip(chip,d);              // again, now that the chip is in its card: the card's tally edge
       row.append(el("div",{class:"lopts"},[
         tplE?null:fieldOf("Shows on",bind,"When this layer goes on air: a ProPresenter slide label or group, any slide, always, or never."),
-        isGraphicLayer(d)?fieldOf("Graphic",graphicSelect(d)):!shLayerEdit&&isPicLt(d)?fieldOf("Graphic",picSelect(d)):fieldOf("Look",lookSelect(d)),sidable(d)&&(sideOf(d)||preview.elements.some(isFrameLayer))?fieldOf("Sits on",sideSelect(d)):null]));
+        slideOf((d.box||{}).mediaSrc)==="lyrics"?null:isGraphicLayer(d)?fieldOf("Graphic",graphicSelect(d)):!shLayerEdit&&isPicLt(d)?fieldOf("Graphic",picSelect(d)):fieldOf("Look",lookSelect(d)),sidable(d)&&(sideOf(d)||preview.elements.some(isFrameLayer))?fieldOf("Sits on",sideSelect(d)):null]));
       if((!shLayerEdit&&isPicLt(d))||d.type==="logo") row.append(el("div",{class:"lopts"},[fieldOf("Look",lookSelect(d))]));
       const w=wearsLine(d); if(w) row.append(w);
       { const x=frameBar(d), m=moveBar(d), a=artBar(d); if(x) row.append(x); if(a) row.append(a); if(m) row.append(m); } if(d.cam&&!shLayerEdit) row.append(camBar(d));
@@ -16786,6 +16932,8 @@ if(!isOutput){
     });
     add.append(el("div",{class:"addgrp"},[el("span",{class:"addgl",text:"Pictures"}),el("div",{class:"addrow"},[
       el("button",{class:"btn tiny",id:"addPicLt",text:"+ Picture plate",title:"Your scripture plate, made for pictures, PDF pages and videos instead of words. Each slide you click puts its own in it.",onclick:()=>addPicLayer()})])]));
+    add.append(el("div",{class:"addgrp"},[el("span",{class:"addgl",text:"Songs"}),el("div",{class:"addrow"},[
+      el("button",{class:"btn tiny",id:"addLyr",text:"+ Scrolling lyrics",title:"The whole song, scrolling with the slides, as in a music app. Make it any size, over any background or frame",onclick:()=>addLyrLayer()})])]));
     add.append(el("div",{class:"addgrp"},[el("span",{class:"addgl",text:"Motion"}),el("div",{class:"addrow"},[
       el("button",{class:"btn tiny",text:"+ Motion background",title:"A looping video, full screen, behind everything else. Choose it from the Media bin.",onclick:()=>addMotionLayer("bg")}),
       el("button",{class:"btn tiny",text:"+ Motion overlay",title:"A video in front of everything (snow, confetti, light leaks): see-through where the video is. Choose it from the Media bin.",onclick:()=>addMotionLayer("fg")})])]));
@@ -17708,7 +17856,7 @@ if(!isOutput){
       add.push({heading:g});
       types.forEach(t=>add.push({label:TYPE_LABELS[t],run:()=>addLayer(t,pt)}));
     });
-    add.push({heading:"Pictures"},{label:"Picture plate",title:"Your scripture plate, made for pictures and videos instead of words. Each slide you click puts its own in it",run:()=>addPicLayer(pt)},{heading:"Motion"},
+    add.push({heading:"Pictures"},{label:"Picture plate",title:"Your scripture plate, made for pictures and videos instead of words. Each slide you click puts its own in it",run:()=>addPicLayer(pt)},{heading:"Songs"},{label:"Scrolling lyrics",title:"The whole song, scrolling with the slides, as in a music app",run:()=>addLyrLayer()},{heading:"Motion"},
       {label:"Motion background",title:"A looping video, full screen, behind everything else",run:()=>addMotionLayer("bg")},
       {label:"Motion overlay",title:"A video in front of everything (snow, confetti)",run:()=>addMotionLayer("fg")});
     { const m=frameMatch({type:"bulletList",id:""}); if(m) add.unshift({label:"Match the “"+(m.f.name||"frame")+"”",title:"A layer you add gets the design made for the frame that is up",check:addMatches(),run:()=>setAddMatches(!addMatches())},"-"); }
@@ -19246,6 +19394,10 @@ if(!isOutput){
         typeGroup("Time style",st.time,onCh)
       ]);
     }
+    if(t==="media"&&slideOf((d.box||{}).mediaSrc)==="lyrics"){ const L=normLy(d.box.ly), rd=lyReadyOf(L), nm=(LY_READY.find(r=>r[0]===rd)||[])[1]||(LY_KINDS.find(k=>k[0]===L.k)||["","Lyrics"])[1]+", changed";
+      return group("Scrolling lyrics",[el("p",{class:"hint",text:"Now: "+nm+". The song that is up scrolls here, whether it is clicked in Shows or in ProPresenter. With nothing up, sample words stand here in Preview; on air it is empty."}),
+        el("button",{type:"button",class:"btn sm",style:"width:100%",id:"lyStyle",text:"Style\u2026",title:"Letters, colors, how many lines, and how they move",onclick:()=>lyDialog({name:d.name,ly:d.box.ly,layer:true,use:(l)=>{ histBreak(); d.box.ly=l; onCh(); renderPanels(); }})}),
+        el("p",{class:"hint",text:"Pull the layer to the size and place you want: the words are sized to it."})]); }
     if(t==="media"){
       const b=d.box||(d.box={}), has=!!b.mediaSrc, item=/^\/bin\//.test(b.mediaSrc||"")?binIdx.items.find(it=>"/bin/"+it.file===b.mediaSrc):null;
       return group("Image / Media",[
@@ -23249,7 +23401,11 @@ if(!isOutput){
   function shLnRead(all){ if(!SERVED) return; const now=Date.now(); shDoc.txts.forEach(t=>{ let x=shLnTx.get(t.id); if(!x||x.src!==t.at) shLnTx.set(t.id,x={text:"",at:0,src:t.at,err:"",busy:false}); if(x.busy||(!all&&now-x.at<(t.k==="feed"?120000:2500))) return; x.busy=true; shTxtGet(t).then(s=>{ if(x.src===t.at){ x.text=s; x.err=""; } },(e)=>{ x.err=String((e&&e.message)||e); }).then(()=>{ x.busy=false; x.at=Date.now(); shEdLnSoon(); }); }); }
   async function shTxtGet(t){ if(t.k==="file"){ const j=await binApi("/bin/text?at="+encodeURIComponent(t.at)); return String(j.text||"").replace(/\s+$/,""); }
     const c=new AbortController(), k=setTimeout(()=>c.abort(),12000); try{ const r=await fetch(relayBase()+"/fetch?target="+encodeURIComponent(t.at),{signal:c.signal}); if(!r.ok) throw new Error("that address didn\u2019t answer"); return feedText(await r.text()); } finally{ clearTimeout(k); } }
-  function shPublish(st){ shUseSoon(); lkSoon(); const ln=shLnOut(st); if(ln) st.ln=ln; else delete st.ln; shVsMine=true; try{ sessionStorage.setItem("lt-mine",String(st.seq)); }catch(e){} setTimeout(()=>{ shMedPlan(); shVsTick(); },0); const g=shStageOut(); if(g) st.stg=g; else delete st.stg; if(shPat) st.pat=shPat; else delete st.pat; shLksPut(st); shFilmsAt(st); shLive.last=st; shMux.show(st); return shSend(st); }
+  /* The whole song, for a screen or a layer where it scrolls: only sent while there is one */
+  const shLyAsk=()=>shDoc.screens.some(s=>lyScreen(s)||(s.look&&cfgLy((lookSrc(s.look)||{}).cfg)))||!!cfgLy(program)||!!cfgLy(preview)||shStgOn().some(x=>(x.layers||[]).some(isLy));
+  function shLyOut(){ const L=shLive, p=L.slide?shPres(L.pres):null; if(!p||p.dest==="ann"||!shLyAsk()) return null; const q=showSeq(p,L.arr), i=q[L.idx]&&q[L.idx].s.id===L.at?L.idx:q.findIndex(x=>x.s.id===L.at);
+    return lyMake("s:"+p.id+"|"+(L.arr||""),p.name,q.map((e,j)=>({text:e.s.text,skip:(e.s.off&&j!==i)||shStgOnly(p,e.s)||LY_SKIP.test(String(e.g.name||"").trim())||LY_SKIP.test(String(e.s.label||"").trim())})),i,true,p.kind==="song"); }
+  function shPublish(st){ shUseSoon(); lkSoon(); const ln=shLnOut(st); if(ln) st.ln=ln; else delete st.ln; const ly=shLyOut(); if(ly) st.ly=ly; else delete st.ly; shVsMine=true; try{ sessionStorage.setItem("lt-mine",String(st.seq)); }catch(e){} setTimeout(()=>{ shMedPlan(); shVsTick(); },0); const g=shStageOut(); if(g) st.stg=g; else delete st.stg; if(shPat) st.pat=shPat; else delete st.pat; shLksPut(st); shFilmsAt(st); shLive.last=st; shMux.show(st); return shSend(st); }
   // what comes next can change with nothing going up: the platform is told soon after
   // (once it has stopped changing, or after a second and a half of typing; and never before what is on air has been read back: shRestore)
   let shStageT=0, shStageAt=0, shStageWas="", shReady=!SERVED;
@@ -23269,7 +23425,7 @@ if(!isOutput){
   function shTextData(t,mk){ t=String(t||"").trim(); if(!t) return null;
     const d=parseScripture(t)||{ref:"",body:t,translation:"",rawText:t}; return mk&&mk.length?Object.assign({},d,{mk}):d; }
   // the console's monitors, from the mux: Program always, Preview while it follows the live feed
-  function shOnShow(st,src){
+  function shOnShow(st,src){ lyTell({st:st&&st.slide&&st.ly||null,src});
     const main=shMain(), tx=st&&st.tx;
     pgStage.setShow(showFor(st,main,src,program,tx));
     paintAir();
@@ -23917,7 +24073,7 @@ if(s.do==="lx") return x?shCut((shDesks().length>1?x.g.name+": ":"Lights: ")+des
       if(o.blank) shAirBlank(); else { shLoadLook(o); doTake(); } if(pd){ shLive.pend=pd; shRestage(); } return ""; }
     if(s.do==="lay"){ const no=airNo(); if(no) return no; if(o.away) return s.on?"the design on air has no layer with that name":""; airLayer(o,s.on); return ""; }
     if(s.do==="scr"){ if(!shSlookOn(o)) shSlookUse(o,true); return ""; }
-    if(s.do==="sd"){ const y=shSdScr(s); if(s.d[0]==="l"&&y.id==="main") return "the stream shows the look you take in Builder"; if(shDesignOf(y)!==s.d||y.dark){ shEdit(()=>{ shDesignSet(y,s.d); delete y.dark; }); shRepubScreens(); } return ""; }
+    if(s.do==="sd"){ const y=shSdScr(s); if(shIsLk(s.d)&&y.id==="main") return "the stream shows the look you take in Builder"; if(shDesignOf(y)!==s.d||y.dark){ shEdit(()=>{ shDesignSet(y,s.d); delete y.dark; }); shRepubScreens(); } return ""; }
     if(s.do==="stl"){ const all=shStages(), one=s.scr?shStgScr(s):null, l=(s.scr?[one]:all).filter(Boolean); if(!l.length) return x.from?"":s.scr&&all.length?"this computer has no stage screen called \u201c"+(s.sn||"that")+"\u201d":"this computer has no stage screen"; const go=l.filter(y=>shLayAt(y)!==o.id); if(go.length) shLayUse(o,go); if(shUI.insp==="stage"&&viewMode==="shows") shRenderRight(); return ""; }
     if(s.do==="gear"||s.do==="lx") return shGearDo(o.g,o.c,x.from);
     if(s.do==="prop"){ shToggleTop("props",o.id,s.on); return ""; }
@@ -24339,7 +24495,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       for(;size>14;size-=2){ if(R){ if(R.word*size<=W&&R.rows(size,W)*size*lh<=H*1.04) break; continue; } const per=Math.max(1,Math.floor(W/(size*cw+(+st.letter||0)))); if(ls.reduce((k,l)=>k+Math.max(1,Math.ceil(l/per)),0)*size*lh<=H*1.04) break; }
       const t=el("div",{class:"sh-tlw",text:String(w||"").slice(0,600)}), ms=live?markPart(mk,text,w):c.mk, al=b.align||"center", va=b.valign||"center"; Object.assign(n.style,{display:"flex",padding:py+"px "+px+"px",alignItems:va==="top"?"flex-start":va==="bottom"?"flex-end":"center",justifyContent:al==="left"?"flex-start":al==="right"?"flex-end":"center",overflow:"hidden"});
       Object.assign(t.style,{fontFamily:st.font||"",fontWeight:st.weight||"",fontSize:size+"px",lineHeight:String(lh),letterSpacing:(+st.letter||0)+"px",textAlign:al,color:st.color||"#fff",textTransform:st.upper?"uppercase":"",fontStyle:st.italic?"italic":"",whiteSpace:"pre-wrap",textShadow:st.shadow?"0 4px 14px rgba(0,0,0,.6)":""}); if(w&&((ms&&ms.length)||st.list||st.para||st.hl||/\t/.test(w))) paintWords(t,w.slice(0,600),{mk:ms,st,align:al}); if(st.fill) fillWords(t,st,(c)=>c); if(st.ul||st.strike) Object.assign(t.style,{textDecorationLine:[st.ul?"underline":"",st.strike?"line-through":""].filter(Boolean).join(" "),textDecorationStyle:st.ul&&st.ul!=="thick"?st.ul:"solid"}); if(w) n.append(t); return n; }
-    if(slideOf(b.mediaSrc)){ n.textContent={now:"This slide",next:"Next slide",chart:"Chord chart"}[slideOf(b.mediaSrc)]; n.style.fontSize="64px"; } else if(w&&d.type!=="qr") n.textContent=String(w).slice(0,200); else if(d.type==="qr"||d.type==="clock"){ n.textContent=d.type==="qr"?"QR":"0:00"; if(d.type==="qr") Object.assign(n.style,{background:"#fff",color:"#111",display:"grid",placeItems:"center"}); }
+    if(slideOf(b.mediaSrc)){ n.textContent={now:"This slide",next:"Next slide",chart:"Chord chart",lyrics:"Scrolling lyrics"}[slideOf(b.mediaSrc)]; n.style.fontSize="64px"; } else if(w&&d.type!=="qr") n.textContent=String(w).slice(0,200); else if(d.type==="qr"||d.type==="clock"){ n.textContent=d.type==="qr"?"QR":"0:00"; if(d.type==="qr") Object.assign(n.style,{background:"#fff",color:"#111",display:"grid",placeItems:"center"}); }
     if(st.color) n.style.color=st.color; if(st.size) n.style.fontSize=Math.min(160,+st.size||48)+"px";
     return n;
   }
@@ -26887,7 +27043,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   const shLayFind=(id,name)=>{ const l=shLays(), k=String(name||"").trim().toLowerCase(); return l.find(x=>x.id===id)||l.find(x=>k&&x.name.toLowerCase()===k)||null; };
   const shLayAt=(s)=>shDoc.stgs.some(x=>x.id===s.stage.lay)?s.stage.lay:shLayoutOf(s.stage), shLayPut=(s,l)=>{ if(l.own) s.stage.lay=l.id; else { delete s.stage.lay; const ch=s.stage.ch; delete s.stage.ch; Object.assign(s.stage,l.o,{timer:l.o.timer?s.stage.timer||l.o.timer:""}); if(l.o.ch&&ch) s.stage.ch=ch; } };
   const SH_STGP=[["now","The words now","{slide: words}",{x:48,y:150,w:1824,h:440},{size:120}],["next","The words next","{next: words}",{x:48,y:640,w:1824,h:300},{size:84,color:"#F5C451"}],["notes","The notes","{slide: notes}",{x:48,y:640,w:1824,h:300},{size:58,color:"#8FD0FF"}],["notes2","The next slide's notes","{next: notes}",{x:48,y:640,w:1824,h:300},{size:58,color:"#8FD0FF"}],"-",
-    ["pnow","A picture of the slide that is up","slide:now",{x:48,y:150,w:1120,h:630}],["pnext","A picture of the next slide","slide:next",{x:1200,y:150,w:672,h:378}],["chart","The slide's chord chart","slide:chart",{x:1200,y:150,w:672,h:700}],["key","The key it is played in","{show: key}",{x:1500,y:34,w:372,h:104},{size:78,color:"#F5C451",align:"right",valign:"center"}],"-",
+    ["pnow","A picture of the slide that is up","slide:now",{x:48,y:150,w:1120,h:630}],["pnext","A picture of the next slide","slide:next",{x:1200,y:150,w:672,h:378}],["chart","The slide's chord chart","slide:chart",{x:1200,y:150,w:672,h:700}],["lyr","The song, scrolling","slide:lyrics",{x:48,y:150,w:1824,h:760}],["key","The key it is played in","{show: key}",{x:1500,y:34,w:372,h:104},{size:78,color:"#F5C451",align:"right",valign:"center"}],"-",
     ["song","The song and the group","{show: name}  \u00b7  {slide: group}",{x:480,y:34,w:960,h:118},{size:54,color:"#8A93A3",align:"center",valign:"center"}],["group2","The next group","{next: group}",{x:48,y:600,w:900,h:64},{size:44,color:"#8A93A3",valign:"center"}],["item","The next item in the playlist","{playlist: next}",{x:48,y:970,w:1824,h:80},{size:48,color:"#8A93A3",valign:"center"}],"-",
     ["clock","The time of day","{time}",{x:48,y:34,w:430,h:118},{size:78,color:"#B9C0CC",valign:"center"}],["timer","The timer in the toolbar","{timer}",{x:1312,y:34,w:560,h:118},{size:96,color:"#7CE38B",align:"right",valign:"center"}],["video","Time left in the video","{video: left}",{x:1312,y:160,w:560,h:118},{size:96,color:"#FF9E6B",align:"right",valign:"center"}],"-",
     ["msg","Your message to the platform","{stage: message}",{x:0,y:890,w:1920,h:190},{size:88,color:"#FFFFFF",align:"center",valign:"center",padX:48,padY:14,plate:true,plateColor:"#C62828",plateOpacity:1,lh:1.1}]];
@@ -27870,7 +28026,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const words=(name,text,L,o)=>{ const d=themeElement(Object.assign({size:80,weight:"700",padX:20,padY:10,shadow:true},o),text,null); d.id=shId("e"); d.name=name; d.clearImmune=false; d.layout=L; d.anim=animDefaults({in:"fade",out:"fade",durIn:400,durOut:400}); return d; }, mid=(w,h)=>({x:Math.round((1920-w)/2),y:Math.round((1080-h)/2),w,h});
     if(kind==="words"){ try{ localStorage.setItem(LS_ITAB,"content"); }catch(x){} }
     if(kind==="words") put(words("Words","Type here",mid(900,160)));
-    else if(kind==="stage"){ const [k,n1,tx,L,o]=t, nm={pnow:"This slide",pnext:"The next slide",chart:"Chord chart",msg:"Your message"}[k]||n1; if(/^slide:/.test(tx)){ const d=createElement("media"); d.name=nm; d.layout=Object.assign({},L); Object.assign(d.box,{radius:0,mediaSrc:tx,mediaType:"image",mediaLocal:"",mediaFit:"contain",border:true,borderW:3,borderColor:"#3A4250"}); put(d); } else put(words(nm,tx,Object.assign({},L),Object.assign({shadow:false,padX:0,padY:0,lh:1.18,align:"left",valign:"top"},o))); }
+    else if(kind==="stage"){ const [k,n1,tx,L,o]=t, nm={pnow:"This slide",pnext:"The next slide",chart:"Chord chart",msg:"Your message"}[k]||n1; if(/^slide:/.test(tx)){ const d=createElement("media"); d.name=nm; d.layout=Object.assign({},L); Object.assign(d.box,{radius:0,mediaSrc:tx,mediaType:"image",mediaLocal:"",mediaFit:"contain",...(slideOf(tx)==="lyrics"?{ly:normLy({k:"stack",size:110,width:96,of:"all"})}:{border:true,borderW:3,borderColor:"#3A4250"})}); put(d); } else put(words(nm,tx,Object.assign({},L),Object.assign({shadow:false,padX:0,padY:0,lh:1.18,align:"left",valign:"top"},o))); }
     else if(kind==="timer"||kind==="clock") put(words(t?t.name:"Time of day",t?"{timer: "+t.name+"}":"{time}",mid(700,200),{size:130}));
     else if(kind==="link"){ const time=/left|gone|length|auto|time|timer|number|count/.test(t.t)&&!/marker\}/.test(t.t), long=/words|notes|copyright|message|file|feed/.test(t.t); const w=time?600:1300, h=time?200:long?220:140; put(words(String(t.name||"Linked").slice(0,60),t.t,{x:Math.round((1920-w)/2),y:1080-h-50,w,h},{size:time?130:long?52:64})); }
     else if(kind==="shape"){ const k=t||"rect", z={ellipse:[420,420],rhombus:[420,420],polygon:[440,400],star:[460,440],triangle:[460,400],rtriangle:[460,400],arrow:[640,260],arrow2:[700,240],line:[800,40],pill:[640,200]}[k]||[700,260], d=words(k==="rect"?"Shape":(SHAPE_KINDS.find(x=>x[0]===k)||["","Shape"])[1].replace("Circle or oval","Circle").replace("Drawn by hand","Drawing"),"",own&&own.L||mid(z[0],z[1])); d.box=edShape(k,own); try{ localStorage.setItem(LS_ITAB,"style"); }catch(x){} put(d); }
@@ -28729,19 +28885,22 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
      "song" slides full screen, each in its own theme; "t:<id>" in this theme; "off" no slides; "feed" (from before)
      slides through the lower thirds only. */
   const shRooms=()=>shDoc.screens.filter(s=>s.role!=="stage");
-  function shDesignOf(s){ const v=s.show.slides; return v==="off"||v==="feed"?v:v==="theme"||s.show.lower===false?(s.theme&&shTheme(s.theme)?"t:"+s.theme:"song"):s.look?"l:"+s.look:"air"; }
-  function shDesignSet(s,d){ const was=shDesignOf(s), own=s.id!=="main"&&(was==="air"||was[0]==="l"); delete s.look;
-    if(d==="air"||d[0]==="l"){ s.show.lower=true; s.show.slides="auto"; if(d[0]==="l"&&s.id!=="main") s.look=d.slice(2); return; }
+  function shDesignOf(s){ const v=s.show.slides; return v==="off"||v==="feed"||v==="lyrics"?v:v==="theme"||s.show.lower===false?(s.theme&&shTheme(s.theme)?"t:"+s.theme:"song"):s.look?"l:"+s.look:"air"; }
+  function shDesignSet(s,d){ const was=shDesignOf(s), own=s.id!=="main"&&(was==="air"||shIsLk(was)); delete s.look;
+    if(d==="air"||shIsLk(d)){ s.show.lower=true; s.show.slides="auto"; if(shIsLk(d)&&s.id!=="main") s.look=d.slice(2); return; }
     if(d==="off"||d==="feed"){ s.show.slides=d; return; }
+    if(d==="lyrics"){ s.show.slides=d; s.ly=normLy(s.ly); if(own) s.show.lower=false; return; }
     s.show.slides="theme"; s.theme=d[0]==="t"?d.slice(2):""; if(own) s.show.lower=false; }
-  const SH_DESIGNS=[["air","The look on air in Builder"],["song","Slides full screen, each in its own theme"],["off","No slides"]];
+  // one of the looks, on this screen only ("l:" and its id)
+  const shIsLk=(d)=>/^l:/.test(String(d||""));
+  const SH_DESIGNS=[["air","The look on air in Builder"],["song","Slides full screen, each in its own theme"],["lyrics","Songs as scrolling lyrics"],["off","No slides"]];
   function shDesignName(d){ const x=SH_DESIGNS.find(x=>x[0]===d); if(x) return x[1]; if(d==="feed") return "Slides through the lower thirds only"; const id=String(d||"").slice(2), t=d[0]==="t"?shTheme(id):shLookFind(id); return t&&!t.blank?t.name||"Look":""; }
   const shDesignList=(s)=>SH_DESIGNS.concat(shDoc.themes.map(t=>["t:"+t.id,t.name]),s.id==="main"?[]:[].concat(...shLkGroups().map(g=>g[1].map(([v,n])=>["l:"+lookIdOf(v),n]))));
   function shDesignMenu(s,cur,run){ const it=([d,n])=>({label:n,check:cur===d,run:()=>run(d,n)}); return SH_DESIGNS.map(it).concat([{label:"Slides full screen, in a theme",sub:shDoc.themes.length?shDoc.themes.map(t=>it(["t:"+t.id,t.name])):[{label:"No themes yet",disabled:true}]}],
-    s.id==="main"?[]:[{label:"A look of its own, from Builder",title:"Lower thirds, pictures, clocks: everything the look has, on this screen only",sub:shLkMenu(cur[0]==="l"?"look:"+cur.slice(2):"",(v)=>{ const id=lookIdOf(v); run("l:"+id,shDesignName("l:"+id)); })}]); }
+    s.id==="main"?[]:[{label:"A look of its own, from Builder",title:"Lower thirds, pictures, clocks: everything the look has, on this screen only",sub:shLkMenu(shIsLk(cur)?"look:"+cur.slice(2):"",(v)=>{ const id=lookIdOf(v); run("l:"+id,shDesignName("l:"+id)); })}]); }
   function shDesignPick(s,done){ const cur=shDesignOf(s), n=el("select",{id:"shScrShow",title:"What this screen shows when a slide, a verse or a name goes up","aria-label":"What it shows"}), put=(to,v,t)=>{ const o=el("option",{value:v,text:t}); if(v===cur) o.selected=true; to.append(o); };
     SH_DESIGNS.concat(cur==="feed"?[["feed",shDesignName("feed")]]:[]).forEach(([v,t])=>put(n,v,t)); if(shDoc.themes.length){ const g=el("optgroup",{label:"Slides full screen, in a theme"}); shDoc.themes.forEach(t=>put(g,"t:"+t.id,t.name)); n.append(g); }
-    if(cur[0]==="t"&&lookIdOf(cur.slice(2))) put(n,cur,shDesignName(cur)+", full screen"); if(s.id!=="main") shLkOpts(n,s.look?"look:"+s.look:"",(v)=>"l:"+lookIdOf(v)); if(cur[0]==="l"&&!shDesignName(cur)) put(n,cur,"A look that was deleted"); n.value=cur;
+    if(cur[0]==="t"&&lookIdOf(cur.slice(2))) put(n,cur,shDesignName(cur)+", full screen"); if(s.id!=="main") shLkOpts(n,s.look?"look:"+s.look:"",(v)=>"l:"+lookIdOf(v)); if(shIsLk(cur)&&!shDesignName(cur)) put(n,cur,"A look that was deleted"); n.value=cur;
     n.onchange=()=>done(n.value); return n; }
   // ready-made screen looks, worked out for the screens there are; then the saved ones
   function shSlooks(){ const room=(s)=>s.role!=="stage", rooms=shDoc.screens.filter(s=>room(s)&&!shIsStream(s)).length>0, mk=(id,name,a,b,f)=>({id,name,title:a+(b&&rooms?" "+b:""),ready:true,set:shDoc.screens.filter(room).reduce((m,s)=>{ m[s.id]=scrShowOf(normScreen(Object.assign({},s,{dark:false,look:""},f(s,shIsStream(s))))); return m; },{})});
@@ -28753,11 +28912,11 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
       mk("r:ann","Announcements only in the room","Songs and verses go to the stream only.","The room shows announcements and nothing else.",(s,m)=>({show:m?low:Object.assign({},full,{slides:"off",media:false})})),
       mk("r:stream","Stream only","The stream goes on as over cameras.","The room screens go black.",(s,m)=>m?{show:low}:{dark:true})].concat(shDoc.slooks); }
   const shSlookFind=(id)=>shSlooks().find(l=>l.id===id)||null;
-  const shSlookOn=(l)=>{ const k=Object.keys(l.set).filter(id=>shDoc.screens.some(s=>s.id===id)); return k.length>0&&k.every(id=>{ const a=scrShowOf(shDoc.screens.find(s=>s.id===id)), b=l.set[id]; return a.dark===b.dark&&(a.dark||(a.theme===b.theme&&(a.look||"")===(b.look||"")&&SCREEN_SHOWS.every(x=>a.show[x]===b.show[x])&&(b.mask==null||(a.mask||"")===b.mask))); }); };
+  const shSlookOn=(l)=>{ const k=Object.keys(l.set).filter(id=>shDoc.screens.some(s=>s.id===id)); return k.length>0&&k.every(id=>{ const a=scrShowOf(shDoc.screens.find(s=>s.id===id)), b=l.set[id]; return a.dark===b.dark&&(a.dark||(a.theme===b.theme&&(a.look||"")===(b.look||"")&&SCREEN_SHOWS.every(x=>a.show[x]===b.show[x])&&(a.show.slides!=="lyrics"||JSON.stringify(normLy(a.ly))===JSON.stringify(normLy(b.ly)))&&(b.mask==null||(a.mask||"")===b.mask))); }); };
   let shSlkWas=null;
   function shSlookBack(){ const w=shSlkWas; shSlkWas=null; if(w){ shSlookUse({set:w}); if(viewMode==="shows") shRenderRight(); } }
   function shSlookUse(l,quiet){ const mix=l.id&&!shSlooks().some(shSlookOn)?shSlookNow():null; if(mix) shSlkWas=mix; else if(!l.id) shSlkWas=null; if(mix&&!quiet) setTimeout(()=>shToast("Your own mix of what each screen shows was replaced.",{back:shSlookBack}),0);
-    shEdit(()=>{ shDoc.screens.forEach(s=>{ const o=l.set[s.id]; if(!o||s.role==="stage") return; s.show=Object.assign({},o.show); s.theme=o.theme; if(o.look&&s.id!=="main") s.look=o.look; else delete s.look; if(o.dark&&s.id!=="main") s.dark=true; else delete s.dark; if(o.mask!=null&&s.id!=="main") s.mask=(s.masks||[]).some(m=>m.id===o.mask)?o.mask:""; }); }); shRepubScreens(); }
+    shEdit(()=>{ shDoc.screens.forEach(s=>{ const o=l.set[s.id]; if(!o||s.role==="stage") return; s.show=Object.assign({},o.show); s.theme=o.theme; if(o.ly) s.ly=normLy(o.ly); if(o.look&&s.id!=="main") s.look=o.look; else delete s.look; if(o.dark&&s.id!=="main") s.dark=true; else delete s.dark; if(o.mask!=null&&s.id!=="main") s.mask=(s.masks||[]).some(m=>m.id===o.mask)?o.mask:""; }); }); shRepubScreens(); }
   function shScreensDialog(){
     const looks=el("div",{class:"sh-sl"}), say=el("p",{class:"hint",id:"shSlkSay",role:"status"}), pics=el("div",{class:"sh-pics",id:"shPics",role:"group","aria-label":"Screens"}), card=el("div"), io=el("div"); let had="";
     const paint=()=>{ if(!shDoc.screens.some(s=>s.id===shScrAt)) shScrAt="main";
@@ -28772,7 +28931,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
       { const on=all.find(shSlookOn); say.textContent=on?on.title||"\u201c"+on.name+"\u201d is one you saved.":"A mix of your own: what each screen shows is set below."; }
       const s=shDoc.screens.find(x=>x.id===shScrAt); card.innerHTML=""; card.append(shScreenCard(s,shDoc.screens.indexOf(s),paint)); io.innerHTML=""; io.append(shIOList(paint)); };
     const add=el("button",{type:"button",class:"btn sm",id:"shScrAdd",html:svg("plus")+" Add screen",title:"A projector or TV, a stage screen, another OBS source, or SDI"});
-    add.onclick=()=>shMenuAt(add,[{label:"Room screen",title:"A projector, a side screen, a TV, the lobby",run:()=>{ shAddScreen(); paint(); }},{label:"Wi-Fi screen",title:"A smart TV, a tablet or another computer on this network: no cable",run:()=>{ shAddScreen({kind:"net",name:"Wi-Fi screen"}); paint(); }},{label:"Stage screen",title:"For the people on the platform",run:()=>{ shAddScreen({name:"Stage",role:"stage"}); paint(); shRenderRight(); }},{label:"Another OBS source",title:"With an address of its own",run:()=>{ shAddScreen({kind:"obs",name:"OBS "+(shDoc.screens.filter(s=>s.kind==="obs").length+1)}); paint(); }},"-",
+    add.onclick=()=>shMenuAt(add,[{label:"Room screen",title:"A projector, a side screen, a TV, the lobby",run:()=>{ shAddScreen(); paint(); }},{label:"Wi-Fi screen",title:"A smart TV, a tablet or another computer on this network: no cable",run:()=>{ shAddScreen({kind:"net",name:"Wi-Fi screen"}); paint(); }},{label:"Stage screen",title:"For the people on the platform",run:()=>{ shAddScreen({name:"Stage",role:"stage"}); paint(); shRenderRight(); }},{label:"Scrolling lyrics for ProPresenter",title:"The whole song scrolls, see-through, and goes into ProPresenter as NDI. ProPresenter still runs the service",run:()=>{ const s=lyAdd(); paint(); lyGuide(s.id,paint); }},{label:"Another OBS source",title:"With an address of its own",run:()=>{ shAddScreen({kind:"obs",name:"OBS "+(shDoc.screens.filter(s=>s.kind==="obs").length+1)}); paint(); }},"-",
       {label:"Over the cameras, in a switcher",title:"An ATEM or another switcher lays it over its picture",sub:[{label:"Fill and key, on two HDMI outputs",title:"Two display outputs of this computer into two inputs of the switcher: soft edges and shadows stay",run:()=>{ shAddScreen({kind:"display",name:"Fill and key",wide:{how:"key",more:[""]},show:SH_KEYED}); paint(); }},{label:"Fill and key over SDI (DeckLink)",title:"A Blackmagic card in this computer, with a key output",run:()=>{ const s=shAddScreen({kind:"sdi",name:"SDI fill and key",show:SH_KEYED}); shEdit(()=>{ s.sdi=shSdiCfg(s); }); paint(); }},{label:"One HDMI cable, on green",title:"The switcher takes the green out: hard edges only",run:()=>{ shAddScreen({kind:"display",name:"On green",bg:"green",show:SH_KEYED}); paint(); }}]}]);
     const who=shHasDisplays()?el("button",{type:"button",class:"btn sm",id:"shScrWho",text:"Which is which",title:"Each open display says its name for five seconds. The stream never does.",onclick:()=>shIdentify()}):null;
     const pat=el("button",{type:"button",class:"btn sm",id:"shScrPat",text:"Test patterns",title:"A grid, color bars, focus, and a flash with a beep, on the screens you choose",onclick:()=>shPatDialog()}), own=el("button",{type:"button",class:"btn sm",id:"shScrAll",text:"All in a window",title:"Every screen, live, in a window you can put on another monitor",onclick:()=>shScrWindow()});
@@ -28789,8 +28948,81 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
     const d=shDialog(title,[fld(label),n],[["Cancel",()=>d.close()],["Save",ok,"primary"]]); n.focus(); }
   // what will be on a screen, in words
   function shScrSays(s){ const d=shDesignOf(s), m=s.show.media, tp=tplWay({},s)==="tpl"; if(s.role==="stage") return ""; if(s.dark) return "Black until you bring it back.";
+    if(d==="lyrics"){ const L=normLy(s.ly), k=L.of==="all"; return (k?"Every slide with words scrolls with the ones around it":"A song scrolls, with the words around the ones that are up")+", whether you click here or in ProPresenter. "+(L.rest==="off"?(k?"":"Anything else isn\u2019t on this screen. "):(k?"Pictures go up full screen. ":"Anything else goes up full screen. "))+(L.bg==="none"?"It is see-through around the words.":"It has a background of its own."); }
     const w=d==="off"?"No slides here.":d==="feed"?"Slides go in the lower thirds of the look on air, or nowhere.":d==="air"?(tp?"A linked slide goes up in its template; any other in the lower third of the look on air, or full screen where that has none for it.":"Slides go in the lower third of the look on air, or full screen where that has none for it."):d[0]==="l"?"Slides go in the lower thirds of its own look, or full screen where that has none for them.":(tp?"A linked slide goes up in its template; any other full screen, in ":"Every slide full screen, in ")+(d[0]==="t"?"this theme.":"its own theme.");
     return w+" "+(m==="pics"?"Words come without their background; a picture or a video by itself fills the screen.":m?"Behind the words is their background"+(shIsStream(s)?", over the cameras too.":"."):"No backgrounds, and no picture or video by itself."); }
+  /* ---- scrolling lyrics: how they look ----
+     What is chosen is a draft until "Use it". The words in the pictures are nobody's song (LY_DEMO), or those of the song that is open in Shows. */
+  // one picture: a whole screen, made small
+  function lyPic(cls,o){ const inn=el("div"), box=el("span",Object.assign({class:"ly-pv"},o||{}),[inn]), y=createLyrics(inn); if(cls) box.classList.add(cls); box.style.backgroundImage='url("'+LY_BEHIND+'")'; box.ly=y; box.size=()=>{ const w=box.clientWidth; if(w) inn.style.transform="scale("+w/1920+")"; return w; }; return box; }
+  const LY_BEHIND="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" preserveAspectRatio="none"><defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#141E3C"/><stop offset=".6" stop-color="#3B3F70"/><stop offset="1" stop-color="#8A5A72"/></linearGradient><radialGradient id="b"><stop stop-color="#E9B98A" stop-opacity=".6"/><stop offset="1" stop-color="#E9B98A" stop-opacity="0"/></radialGradient></defs><path fill="url(#a)" d="M0 0h320v180H0z"/><ellipse cx="238" cy="172" rx="150" ry="90" fill="url(#b)"/><path fill="#1B1E3C" d="M0 152l50-26 44 20 60-36 58 34 46-18 62 28v26H0z" opacity=".75"/></svg>');
+  const lyMine=()=>{ const o=shDoc.opts.find(x=>x.id==="lyrics"); return (o&&Array.isArray(o.list)?o.list:[]).filter(x=>x&&typeof x.n==="string"&&x.n&&x.ly).map(x=>({n:x.n.slice(0,60),ly:normLy(x.ly)})).slice(0,60); };
+  const lyMineSet=(l)=>shEdit(()=>{ const n={id:"lyrics",list:l}, at=shDoc.opts.findIndex(x=>x.id==="lyrics"); if(at<0) shDoc.opts.push(n); else shDoc.opts[at]=n; });
+  // the song that is open in Shows, to look at a design with its own words
+  function lyOpenSong(){ const p=shUI.open&&shPres(shUI.open.pres||shUI.open); if(!p||p.kind!=="song") return null; return lyMake("open:"+p.id,p.name,showSeq(p,p.arr).map(e=>({text:e.s.text,skip:!!e.s.off||LY_SKIP.test(String(e.g.name||"").trim())})),0,true,true); }
+  function lyDialog(o){ let L=normLy(o.ly), at=2, auto=true, T=0, own=null; const layer=!!o.layer, open_=lyOpenSong(), keep=()=>({of:L.of,rest:L.rest,blank:L.blank});
+    const big=lyPic("",{id:"lyBig",role:"img","aria-label":"How it looks, with words to try it with"}), tiles=el("div",{class:"ly-ts",id:"lyTiles",role:"group","aria-label":"Ready-made"}), form=el("div",{class:"lf",id:"lyForm"}), pics=[];
+    const song=()=>{ const s=own||lyDemo(L); at=Math.max(0,Math.min(s.l.length-1,at)); return Object.assign({},s,{at}); }, show=()=>{ big.size(); big.ly.set(song(),L); };
+    const step=(n,by)=>{ if(by){ auto=false; ap.checked=false; } const len=song().l.length; at=by?Math.max(0,Math.min(len-1,at+n)):(at+n)%len; show(); }, tick=()=>{ clearTimeout(T); T=setTimeout(()=>{ if(!big.isConnected) return; if(auto&&!document.hidden) step(1); tick(); },2600); };
+    const ap=el("input",{type:"checkbox",id:"lyPlay"}); ap.checked=true; ap.onchange=()=>{ auto=ap.checked; tick(); };
+    const words=open_?el("select",{id:"lyWords",title:"The words in the picture","aria-label":"Words to try it with"},[el("option",{value:"",text:"Words to try it with"}),el("option",{value:"open",text:shCut(open_.title,40)})]):null; if(words) words.onchange=()=>{ own=words.value?open_:null; at=0; show(); };
+    const ctl=el("div",{class:"ly-pc"},[el("button",{type:"button",class:"btn tiny",id:"lyBack",text:"Back",title:"The words before",onclick:()=>step(-1,true)}),el("button",{type:"button",class:"btn tiny",id:"lyNext",text:"Next",title:"The next words, as if you clicked the next slide",onclick:()=>step(1,true)}),el("label",{class:"sh-tg",title:"Go through the song by itself"},[ap,"Play through"]),el("span",{class:"sp"}),words].filter(Boolean));
+    const set=(k,v)=>{ L=normLy(Object.assign({},L,{[k]:v})); show(); mark(); };
+    const mark=()=>{ const k=lyLook(L); [...tiles.children].forEach(b=>{ const on=b._k===k; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); }); };
+    // a setting that decides which others there are: the form again, with the same one in hand
+    const setF=(k,v,id)=>{ set(k,v); paintForm(); const n=id&&$(id); if(n) n.focus({preventScroll:true}); };
+    function paintTiles(){ tiles.innerHTML=""; pics.length=0; const add=(name,ly,title,mine)=>{ const p=lyPic("",{"aria-hidden":"true"}), b=el("button",{type:"button",title,onclick:()=>{ L=normLy(Object.assign({},ly,keep())); show(); paintForm(); mark(); }},[p,el("span",{class:"nm",text:name})]); b._k=lyLook(ly); p._d=ly; pics.push(p); if(mine) b.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{label:"Delete \u201c"+shCut(name,30)+"\u201d",danger:true,title:"Screens that look like it stay as they are",run:()=>{ lyMineSet(lyMine().filter(x=>x.n!==name)); paintTiles(); }}]); }; tiles.append(b); };
+      lyMine().forEach(x=>add(x.n,x.ly,"Your own. Right-click it to delete it",true)); LY_READY.forEach(([id,n,ly])=>add(n,ly,(LY_KINDS.find(k=>k[0]===normLy(ly).k)||["","",""])[2])); drawTiles(); mark(); }
+    const drawTiles=()=>pics.forEach(p=>{ if(p.size()) p.ly.set(Object.assign({},lyDemo(p._d),{at:2}),normLy(p._d)); });
+    const num=(label,k,min,max,st,unit,title)=>{ const out=el("span",{class:"rv",text:L[k]+(unit||"")}), r=el("input",{type:"range",min:String(min),max:String(max),step:String(st),value:String(L[k]),id:"ly_"+k,title:title||label,"aria-label":label}); r.oninput=()=>{ out.textContent=r.value+(unit||""); set(k,+r.value); }; return el("div",null,[el("label",{class:"fld"},[label+" ",out]),r]); };
+    const tog=(label,k,title,again)=>{ const i=el("input",{type:"checkbox",id:"ly_"+k}); i.checked=!!L[k]; i.onchange=()=>again?setF(k,i.checked,"ly_"+k):set(k,i.checked); return el("label",{class:"sh-tg",title},[i,label]); };
+    const sel=(label,k,l,title,again)=>{ const s=el("select",{id:"ly_"+k,title,"aria-label":label},l.map(([v,t])=>el("option",{value:v,text:t}))); s.value=L[k]; s.onchange=()=>again?setF(k,s.value,"ly_"+k):set(k,s.value); return el("div",null,[fld(label),s]); };
+    // a color of its own, or the one the words that are up have
+    const col=(label,k,title)=>{ const i=el("input",{type:"color",value:L[k]||L.ink,id:"ly_"+k,title,"aria-label":label}); i.oninput=()=>set(k,i.value); i.onchange=()=>{ if(k!=="ink") setF(k,i.value,"ly_"+k); else paintForm(); }; return el("div",null,[fld(label),el("div",{class:"cw"},[i,k!=="ink"&&L[k]?el("button",{type:"button",class:"btn tiny",text:"Same as now",title:"The color of the words that are up",onclick:()=>setF(k,"","ly_"+k)}):null].filter(Boolean))]); };
+    function paintForm(){ const k=L.k, many=k!=="quote", q=form.parentNode?form.scrollTop:0; form.innerHTML=""; const h=(t)=>el("h4",{text:t});
+      form.append(...[h("Letters"),el("div",{class:"row2"},[fontRow("Font",L.font,SH_FONTS,(v)=>set("font",v),{still:true}),sel("Weight","weight",[["300","Light"],["400","Regular"],["500","Medium"],["600","Semibold"],["700","Bold"],["800","Extra bold"],["900","Black"]],"How heavy the letters are")]),
+        el("div",{class:"row2"},[num("Size","size",24,220,2,"","How large the words are. A slide that is too long makes the whole song smaller"),num("Width","width",20,100,1,"%","How much of the screen the words may take across")]),tog("Capitals","caps","All words in capital letters"),tog("Shadow","shadow","Easier to read over a picture or a camera"),
+        h("Colors"),el("div",{class:"row2 three"},[col("Now","ink","The words that are being sung"),many?col("Still to come","inkNext","The words after them"):null,many&&k!=="strip"?col("Sung already","inkSung","The words before them"):null].filter(Boolean)),
+        many?el("div",{class:"row2"},[num("Still to come, how strong","next",0,100,2,"%","0%: they aren\u2019t there"),k==="strip"?null:num("Sung, how strong","sung",0,100,2,"%","0%: they are gone")].filter(Boolean)):null,
+        k==="card"?h("Card"):h("Background"),k==="card"?null:sel("Behind the words","bg",[["none","Nothing: see-through"],["color","One color"],["move","Moving color"]],"See-through: your background, or the camera, shows behind the words",true),
+        k==="card"||L.bg!=="none"?(()=>{ const c=el("input",{type:"checkbox",id:"lySong"}); c.checked=L.c1==="song"; c.onchange=()=>setF("c1",c.checked?"song":LY_BASE.c1,"lySong"); return el("div",null,[el("label",{class:"sh-tg",title:"The way music apps take it from the cover: a song always has the same one"},[c,"Another color for each song"]),L.c1==="song"?null:col1()].filter(Boolean)); })():el("p",{class:"hint",text:"Whatever is under it shows: a background, or the camera."}),
+        many?h("Lines"):h("Place"),many?el("div",{class:"row2"},[k==="strip"?null:num("Slides before","before",0,6,1,"","How many of the sung ones stay in sight"),num("Slides after","after",0,k==="strip"?1:8,1,"","How many of the next ones are in sight")].filter(Boolean)):null,
+        el("div",{class:"row2"},[k==="strip"?null:num("How far down","at",15,85,1,"%","Where the words that are up stand"),many&&k!=="depth"?num("Space between","gap",0,160,2,"","Between one slide\u2019s words and the next"):null].filter(Boolean)),many&&k!=="strip"?num("Blur the others","soft",0,10,.5,"","Only the words that are up are sharp"):null,
+        h("Movement"),num("How long it takes","ms",0,2000,50," ms","From one slide to the next. 0: at once"),
+        h("The song"),tog("The song\u2019s name","name","Small, beside the words"),tog("Two languages","two","The second half of a slide\u2019s lines goes under the first, smaller: for slides with both languages on them"),
+        h("What scrolls"),sel("On this "+(layer?"layer":"screen"),"of",[["songs","Songs only"],["all","Everything with words"]],"A song is a presentation of the kind Song; in ProPresenter, one with groups such as Verse and Chorus"),
+        layer?null:sel("What isn\u2019t a song","rest",[["slides","Goes up full screen"],["off","Isn\u2019t shown here"]],"Scripture, points, a picture by itself"),sel("On a blank slide","blank",[["off","The words go away"],["dim","They stay, dimmed"]],"A slide without words in the middle of a song")].filter(Boolean)); if(q) form.scrollTop=q; }
+    const col1=()=>{ const i=el("input",{type:"color",value:L.c1==="song"?LY_BASE.c1:L.c1,id:"ly_c1",title:"The color behind the words","aria-label":"Color"}); i.oninput=()=>set("c1",i.value); return el("div",null,[fld("Color"),i]); };
+    const saveAs=()=>shAskText("Save this style","Name","",(v)=>{ lyMineSet(lyMine().filter(x=>x.n!==v).concat([{n:v,ly:normLy(JSON.parse(lyLook(L)))}])); paintTiles(); shToast("Saved \u201c"+shCut(v,40)+"\u201d with the ready-made ones."); });
+    const d=shDialog("Scrolling lyrics"+(o.name?": "+shCut(o.name,40):""),[el("div",{class:"ly-d"},[el("div",{class:"lv"},[el("div",{class:"lt"},[big,ctl]),el("h4",{text:"Start from one of these"}),tiles]),form])],[["Cancel",()=>d.close()],["Save as a style\u2026",saveAs,"","Keep it with the ready-made ones, for any screen"],["Use it",()=>{ d.close(); o.use(normLy(L)); },"primary","Put it on"]],{wide:true,gone:()=>{ clearTimeout(T); removeEventListener("resize",fit); big.ly.stop(); pics.forEach(p=>p.ly.stop()); }});
+    const fit=()=>{ show(); drawTiles(); }; addEventListener("resize",fit); paintForm(); paintTiles(); show(); setTimeout(fit,40); tick(); return d; }
+
+  /* ---- scrolling lyrics in ProPresenter ----
+     ProPresenter goes on running the service; it only gets one more picture. This says what to do there, and what of it is done. */
+  function lyAdd(){ const n=shDoc.screens.filter(s=>/^Lyrics\b/.test(s.name)).length, s=shAddScreen({kind:"placeholder",name:"Lyrics"+(n?" "+(n+1):""),show:{lower:false,slides:"lyrics",media:false,ann:false,props:false,msgs:false},ly:{k:"stack",of:"all",rest:"off"}}); if(shNdCan()) lyNdi(s,true); return s; }
+  const lyNdi=(s,on)=>shNdAsk({do:"set",screen:s.id,set:shNd.st.outs[s.id]?{name:s.name,on}:{name:s.name,size:"1080",fps:30,clear:true,sound:false,on}}).then(r=>{ shNd.err=r.ok===false?r.error||"":""; shNd.at=s.id; return r; });
+  // this app takes F1, F2 and F5 on its computer before any other program (main.js); or leaves them
+  const lyKeys=()=>[clearAllKeyCfg(),clearSlideKeyCfg(),clearKeyCfg()].some(c=>c.on);
+  function lyKeysSet(on){ [[LS_CLEARALLKEY,clearAllKeyCfg(),applyClearAllKey],[LS_CLEARSLIDEKEY,clearSlideKeyCfg(),applyClearSlideKey],[LS_CLEARKEY,clearKeyCfg(),applyClearKey]].forEach(([k,c,go])=>{ lsSet(k,{key:c.key,on}); go(); }); renderPanels(); }
+  // sample words on that screen, until a slide goes up or it is pressed again: to see it arrive in ProPresenter with nobody singing
+  let lyTryAt="", lyTryT=0;
+  function lyTry(id){ clearInterval(lyTryT); let was=Date.now(); const L=shLive.last||{}; if(id&&lySong()&&lySong().on){ shToast("A song is up now. Try it when nothing is up.",{warn:true}); return false; } lyTryAt=id; let n=0; const put=()=>{ const s=shScrBy(id); if(id&&(!s||(lySong()&&lySong().on))){ lyTry(""); return; } shPublish(Object.assign({},shLive.last||L,{v:1,seq:shSeqNext(),at:(shLive.last||L).at||Date.now(),src:shMux.src(),ppSig:shMux.ppSig(),ev:"screens",screens:shDoc.screens,lyt:id?{scr:id,i:n++%8,at:Date.now()}:null})); }; put(); if(id) lyTryT=setInterval(()=>{ if((lySong()&&lySong().on)||Date.now()-was>=2600){ was=Date.now(); put(); } },200); return !!id; }
+  function lyGuide(id,done){ const box=el("div",{class:"ly-g",id:"lyGuide"}); let T=0, sig="";
+    const S=()=>shScrBy(id), here=()=>/^(localhost|127\.|::1|$)/i.test(String((preview.conn||{}).host||"")), pr=(...a)=>el("p",null,a.map(x=>typeof x==="string"?x:el("i",{text:x[0]}))), b=(t,title,fn,o)=>el("button",Object.assign({type:"button",class:"btn sm"+(o&&o.main?" primary":""),text:t,title,onclick:fn},o&&o.id?{id:o.id}:{}));
+    const stp=(ok,title,...kids)=>el("div",{class:"gs"+(ok?" ok":"")},[el("div",null,[el("b",{text:title})].concat(kids.filter(Boolean)))]);
+    const st=()=>{ const s=S(); if(!s) return null; const pp=!!(_ppReach&&_ppReach.ok), can=shNdCan(), o=can?shNdOf(s):null; return {pp,can,on:!!(o&&o.on),st:o?shNdSays(o)[1]:"",seen:!!(o&&o.on&&(o.seen||o.air)),as:o&&o.on&&o.as?shNd.st.host+" ("+o.as+")":"",miss:can&&!shNd.st.there,keys:lyKeys(),err:shNd.at===id?shNd.err:"",tr:lyTryAt===id,here:here(),name:s.name}; };
+    const paint=(force)=>{ const x=st(); if(!x){ dlg.close(); return; } const k=JSON.stringify(x); if(!force&&(k===sig||box.contains(document.activeElement)&&/^INPUT$/.test(document.activeElement.tagName))) return; const f=document.activeElement&&box.contains(document.activeElement)?document.activeElement.id:""; sig=k; box.innerHTML=""; const cn=preview.conn||{};
+      const hi=el("input",{type:"text",id:"lyHost",value:cn.host||"localhost",title:"localhost when ProPresenter is on this computer; else its IP address","aria-label":"ProPresenter\u2019s address",spellcheck:"false",autocomplete:"off"}), pi=el("input",{type:"text",class:"pt",id:"lyPort",value:cn.port||"",title:"The port ProPresenter shows under Network","aria-label":"Port",inputmode:"numeric",autocomplete:"off"});
+      box.append(...[stp(x.pp,"This app hears which slide is up",x.pp?pr("Connected. The lyrics follow every click in ProPresenter."):pr("In ProPresenter: ",["Settings"],", ",["Network"],", switch on ",["Enable Network"],". Type the port it shows here. On this computer the address is ",["localhost"],"."),x.pp?null:el("div",{class:"ga"},[hi,pi,b("Connect","Connect to ProPresenter",()=>{ const a=normPPAddr(hi.value), bad=ppAddrProblem(a.host); if(bad){ shToast(bad,{warn:true}); return; } cn.host=a.host; cn.port=a.port||parseInt(String(pi.value).replace(/\D+/g,""),10)||1025; savePreview(); connAir(); startConsolePP(); shToast("Asking ProPresenter\u2026"); },{main:true,id:"lyConn"})])),
+        stp(x.on&&!/tried again/.test(x.st),"The lyrics go out as NDI",!x.can?pr("NDI needs the installed app: open this window there."):x.on?pr(x.st+"."):pr("NDI is video over the network, see-through. Between two programs on one computer it doesn\u2019t need a network at all."),x.can&&!x.on?el("div",{class:"ga"},[b("Switch it on","Send this screen as NDI, see-through",()=>lyNdi(S(),true).then(()=>paint(true)),{main:true,id:"lyNd"}),x.miss?b("Get NDI\u2019s free software\u2026","Opens NDI\u2019s download in your browser",()=>window.open(shNd.st.get,"_blank"),{id:"lyNdGet"}):null].filter(Boolean)):null,x.err&&!x.on?pr(x.err):null),
+        stp(x.seen,"Give it to ProPresenter as a video input",pr("In ProPresenter: ",["Settings"],", ",["Inputs"],", ",["Video Inputs"],", the ",["+"],". Choose ",[x.as||"the one with LTE and this screen\u2019s name"],", and set ",["Alpha Type"]," to ",["Straight"],"."),x.seen?el("div",{class:"ga"},[el("span",{class:"st",text:"A program is showing it."})]):null),
+        stp(false,"Make a Prop with it",pr("In ",["Props"],", add one, name it ",["Lyrics"],", and put that video input on it as large as the slide.")),
+        stp(false,"Make a Look for songs",pr("In ",["Looks"],", add one named ",["Scrolling lyrics"],". On the main screen switch ",["Slide"]," off and leave ",["Props"]," on. Backgrounds stay on behind the words, and the stage screens stay as they are.")),
+        stp(false,"Two macros switch it",pr(["Lyrics on"],": the look Scrolling lyrics, and the prop Lyrics. ",["Lyrics off"],": your usual look, and Clear Props. Put the first on the first slide of a song, and the second on its last. If anything goes wrong, Lyrics off brings the usual slides back.")),
+        window.ltDesktop&&(!x.keys||x.here)?stp(!x.keys,"F1 and F2 on this computer",x.keys?pr("This app takes F1 and F2 first, also while you are in ProPresenter. Where the operator only uses ProPresenter, leave them to it. Clearing there takes the lyrics off as well."):pr("ProPresenter has them. Clearing there takes the lyrics off as well."),el("div",{class:"ga"},[x.keys?b("Leave them to ProPresenter","On this computer only",()=>{ lyKeysSet(false); paint(true); },{id:"lyKeys"}):b("Let this app have them","As it was: they clear here and in ProPresenter together",()=>{ lyKeysSet(true); paint(true); },{id:"lyKeys"})])):null].filter(Boolean));
+      const t=$("lyTryB"); if(t){ t.textContent=x.tr?"Stop the sample words":"Show sample words"; t.classList.toggle("on",x.tr); } const n=f&&$(f); if(n) n.focus({preventScroll:true}); };
+    const dlg=shDialog("Scrolling lyrics in ProPresenter",[el("p",{class:"hint",style:"max-width:86ch;margin:0 0 10px",text:"ProPresenter goes on running the service. It only gets one more picture: the song, scrolling, see-through. A step gets its tick here when this app can see that it is done; what is set in ProPresenter itself it can\u2019t see."}),box],[["Style\u2026",()=>{ const s=S(); if(s) lyDialog({name:s.name,ly:s.ly,use:(l)=>{ shEdit(()=>{ s.ly=l; }); shRepubScreens(); if(done) done(); }}); },"","Letters, colors, how many lines, and how they move"],["Done",()=>dlg.close(),"primary"]],{gone:()=>{ clearInterval(T); if(lyTryAt===id) lyTry(""); if(done) done(); }});
+    dlg.foot.prepend(el("button",{type:"button",class:"btn sm",id:"lyTryB",style:"margin-right:auto",text:"Show sample words",title:"Made-up words on this screen, one after another, to see them arrive in ProPresenter. A slide that goes up ends it",onclick:()=>{ lyTry(lyTryAt===id?"":id); paint(true); }})); paint(true); T=setInterval(()=>paint(),700); return dlg; }
   function shScreenCard(s,i,repaint){
     const main=s.id==="main";
     const save=(fn)=>{ shEdit(fn); shRepubScreens(); };
@@ -28835,13 +29067,13 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
         st,el("button",{type:"button",class:"btn tiny"+(W&&W.on?"":" primary"),id:"shSdiGo",text:W&&W.on?"Stop":"Start",title:"Send this screen, with its own look, out of that card",...(can?{}:{disabled:""}),onclick:()=>{ const o=shSdiOf(s.id); shSdiGo(s,!(o&&o.on)).then(repaint); }}));
       const auto=el("input",{type:"checkbox",id:"shSdiAuto"}); auto.checked=!!c.auto; auto.onchange=()=>put("auto",auto.checked);
       wide=[el("div",{class:"sr2 who"},[el("span",{text:"Sends"}),el("div",{class:"seg",role:"group","aria-label":"What the card sends"},SDI_HOW.map(([k,t,title])=>el("button",{type:"button",class:c.how===k?"on":"","aria-pressed":String(c.how===k),"data-how":k,text:t,title,onclick:()=>{ put("how",k); again(); }}))),el("label",{title:"It goes on by itself when the app starts. Leave it off if another program uses the card"},[auto,"Start with the app"])]),c.how==="fill"?null:(()=>{ const n=el("span",{class:"pc",text:Math.round(c.level/2.55)+"%"}), r=el("input",{type:"range",id:"shSdiLvl",min:"0",max:"255",step:"1",value:String(c.level),title:"How strongly the key lets the graphics through. 100% is the usual","aria-label":"Key level"}); r.oninput=()=>{ n.textContent=Math.round(r.value/2.55)+"%"; shSdiLevel(s,+r.value); }; r.onchange=()=>put("level",+r.value); return el("div",{class:"sr2 lvl"},[el("span",{text:"Key level"}),r,n]); })(),c.how==="key"?shKeyHow(s):null].filter(Boolean);
-    } else dest.append(el("span",{text:"Not going anywhere yet. Set where it goes when it's ready; its look is kept."}));
+    } else dest.append(el("span",{text:shNdCan()&&shNdOf(s).on?"It goes out as NDI: see below.":"Not going anywhere yet. Set where it goes when it's ready; its look is kept."}));
     // what it shows
     const tg=(label,on,title,fn,k)=>{ const c=el("input",{type:"checkbox"}); if(k) c.dataset.k=k; c.checked=!!on; c.onchange=()=>fn(c.checked); return el("label",{title},[c,label]); };
     // what is ticked here changes the words under it and which of the ready-made ones is on
     const tk=(k,label,on,title,fn)=>tg(label,on,title,(v)=>{ save(()=>fn(v)); repaint(); const n=document.querySelector('.sh-scrn [data-k="'+k+'"]'); if(n) n.focus({preventScroll:true}); },k);
-    const ds=shDesignOf(s), own=ds==="air"||ds[0]==="l", go=ds[0]==="l"&&shDesignName(ds)?["Edit in Builder","Change this look. It changes everywhere it is used",()=>{ if(shLkEdit(s.look)&&shScrDlg) shScrDlg.close(); }]:ds[0]==="t"&&!lookIdOf(s.theme)?["Edit the theme","Fonts, colors and pictures",()=>{ if(shScrDlg) shScrDlg.close(); shThemesDialog(s.theme); }]:null;
-    const r2a=el("div",{class:"sr2 dsg"},[el("span",{text:"Shows"}),shDesignPick(s,(v)=>{ save(()=>shDesignSet(s,v)); repaint(); const n=$("shScrShow"); if(n) n.focus({preventScroll:true}); }),go?el("button",{type:"button",class:"btn tiny",id:"shScrEdit",text:go[0],title:go[1],onclick:go[2]}):null]);
+    const ds=shDesignOf(s), own=ds==="air"||shIsLk(ds), go=shIsLk(ds)&&shDesignName(ds)?["Edit in Builder","Change this look. It changes everywhere it is used",()=>{ if(shLkEdit(s.look)&&shScrDlg) shScrDlg.close(); }]:ds[0]==="t"&&!lookIdOf(s.theme)?["Edit the theme","Fonts, colors and pictures",()=>{ if(shScrDlg) shScrDlg.close(); shThemesDialog(s.theme); }]:ds==="lyrics"?["Style\u2026","Letters, colors, how many lines, and how they move",()=>lyDialog({name:s.name,ly:s.ly,use:(l)=>{ save(()=>{ s.ly=l; }); repaint(); }})]:null;
+    const r2a=el("div",{class:"sr2 dsg"},[el("span",{text:"Shows"}),shDesignPick(s,(v)=>{ save(()=>shDesignSet(s,v)); repaint(); const n=$("shScrShow"); if(n) n.focus({preventScroll:true}); }),go?el("button",{type:"button",class:"btn tiny",id:"shScrEdit",text:go[0],title:go[1],onclick:go[2]}):null,ds==="lyrics"&&!main?el("button",{type:"button",class:"btn tiny",id:"shScrPP",text:"Put it in ProPresenter\u2026",title:"For a computer where ProPresenter runs the main screen: step by step, with what is done already",onclick:()=>lyGuide(s.id,repaint)}):null]);
     const r2=el("div",{class:"sr2"},[el("span",{text:"With it"}),
       own?null:tk("lower","Lower thirds",s.show.lower,"The look on air in Builder, as well",(v)=>{ s.show.lower=v; }),
       tk("pics","Pictures and videos",s.show.media,"One that goes up by itself, from a slide with no words or from Media, fills this screen",(v)=>{ s.show.media=v?"pics":false; }),
@@ -29457,7 +29689,7 @@ const keep=setInterval(()=>{ pair(); paint(); },25000); shLk.paint=paint; paint(
   function shNdGot(i){ if(!i||!i.outs) return; const was=shNd.st; shNd.st=i; if(was) Object.keys(i.outs).forEach(id=>{ const a=was.outs[id], b=i.outs[id], s=shScrBy(id); if(s&&a&&a.st==="on"&&b.st==="err") shToast("\u201c"+s.name+"\u201d stopped going out as NDI. "+b.err+" It is tried again by itself.",{warn:true}); }); shNdNames(); shCaMix(); shNdPaint(); shWaysPaint(); }
   // NDI programs list a screen by its name, so a new name goes along; one that was removed isn't sent any more
   function shNdNames(){ if(!shNdCan()||!Object.keys(shNd.st.outs).length) return; const n={}; shDoc.screens.forEach(s=>{ n[s.id]=s.name; }); const j=JSON.stringify(n); if(shNd.sent===j) return; shNd.sent=j; shNdAsk({do:"names",names:n}); }
-  const shNdOf=(s)=>shNd.st.outs[s.id]||{on:false,size:"1080",fps:30,clear:shIsStream(s),sound:false};
+  const shNdOf=(s)=>shNd.st.outs[s.id]||{on:false,size:"1080",fps:30,clear:shIsStream(s)||lyScreen(s),sound:false};
   const shNdSet=(o)=>JSON.stringify([o.on,o.size,o.fps,o.clear,o.sound,shNd.st.there]);
   function shNdSays(o){ return !o.on?["",""]:o.st==="err"?["warn",o.err+" It is tried again by itself."]:o.st!=="on"?["","Starting\u2026"]:o.air?["ok","On air in another program"]:o.seen?["ok",shN(o.seen,"program is","programs are")+" showing it"]:["ok","In the list of NDI programs as \u201c"+shNd.st.host+" ("+o.as+")\u201d"]; }
   const shNdSt=(o)=>{ const [c,t]=shNdSays(o); return el("span",{class:"st"+(c?" "+c:""),title:"What NDI says about it"},[el("i"),t]); };

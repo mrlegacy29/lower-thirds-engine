@@ -1288,6 +1288,45 @@ Any of the app's screens can also go out as **NDI**, for OBS, vMix, a TriCaster,
 - It is a lot for a network, about 100 Mbit a second for each screen while somebody looks: use a cable, not Wi-Fi.
 - NDI® is a registered trademark of Vizrt NDI AB. More on it: [ndi.video](https://ndi.video).
 
+### Scrolling lyrics: a song as a music app shows it
+
+The whole song stands on the screen, the words that are up are bright, and it moves along with every slide. It goes by the
+slides, so a chorus that comes back, a jump and an extra round are right by themselves. Nobody has to time anything.
+
+It follows **Shows** and **ProPresenter** alike, whichever has the slide on air, and it goes wherever a screen of this app goes:
+
+- **A screen of its own.** **Screens**, **Add screen**, **Scrolling lyrics for ProPresenter**: a see-through picture as NDI, with a guide
+  beside it. Any other screen (a projector, SDI, OBS, a Wi-Fi screen) can have it too: choose **Songs as scrolling lyrics** under what it shows.
+- **A layer in Builder.** **+**, **Scrolling lyrics**. Pull it to the size and place you want.
+- **On the platform.** **The song, scrolling** is one of the pieces of a stage layout.
+
+**Style…** has twelve to start from: Music app, Big on the left, Centered, Spotlight, Card, Two lines low, One slide large, Moving color,
+Fly through, Classic letters, Tall capitals and Two languages. The letters, sizes, colors, what stands before and after, and how it moves can all
+be changed, and **Save as a style…** keeps your own. A change is on the screen once you press **Use it**.
+
+- A **title slide** isn't sung, so it isn't in the list. On a **blank slide** the words go, or stay dimmed: your choice.
+- What isn't a song goes up full screen as usual, or not at all. For ProPresenter it is not at all: it has its own slides.
+- **Show sample words** scrolls a made-up song on that screen only, to line things up. It ends by itself when a slide goes up.
+
+#### On the main screen, while the operator only uses ProPresenter
+
+ProPresenter can't scroll lyrics itself, but it can show this app's as a video input, over its own backgrounds. It works best when this app
+runs **on the same computer as ProPresenter**: then the picture never touches the network. **Put it in ProPresenter…** in the Screens window
+opens these steps, and ticks off the ones it can see:
+
+1. In ProPresenter: **Settings**, **Network**, **Enable Network**. Type the port into the guide here; on the same computer the address is `localhost`.
+2. The lyrics go out as NDI, see-through. The guide switches it on.
+3. In ProPresenter: **Settings**, **Inputs**, **Video Inputs**, **+**. Choose the one with **LTE Lyrics**, and set **Alpha Type** to **Straight**.
+4. In **Props**, add one named **Lyrics**, and put that video input on it as large as the slide.
+5. In **Looks**, add one named **Scrolling lyrics**: on the main screen **Slide** off, **Props** on.
+6. Two macros. **Lyrics on**: that look, and that prop. **Lyrics off**: the usual look, and Clear Props. The first goes on a song's first slide,
+   the second on its last.
+7. **Leave them to ProPresenter**: F1 and F2 on that computer stay ProPresenter's own. Clearing there takes the lyrics off as well.
+
+The operator then clicks slides as always. If anything goes wrong, **Lyrics off** brings the usual slides back.
+
+If this app runs on another computer, the lyrics travel as NDI over the network: use a cable. The words follow by about a tenth of a second.
+
 ### A blank slide
 
 **Blank slide** at the foot of Shows opens an empty page at once, in the presentation that is open or in a new one.

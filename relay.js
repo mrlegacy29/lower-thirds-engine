@@ -491,8 +491,11 @@ function createPPFeed(o) {
        The presentation has the words of all its slides, so mostly it can be seen at once: these words are number so-and-so
        (hits). Otherwise the other one is waited for, a moment, and then asked for. */
     const plain = (x) => String(x === undefined || x === null ? "" : x).replace(/\s+/g, " ").trim();
+    // ProPresenter counts slides in the arrangement that is on, and lists the groups without it: here in the order they are sung
+    const groupsOf = (p) => { const gs = (p && Array.isArray(p.groups) && p.groups) || [], id = (x) => String((x && typeof x === "object" && (x.uuid || (x.id && x.id.uuid))) || x || ""), cur = p && id(p.current_arrangement); if (!cur) return gs;
+      const a = (Array.isArray(p.arrangements) ? p.arrangements : []).find((x) => id(x) === cur), l = a && Array.isArray(a.groups) ? a.groups.map(id) : [], by = new Map(gs.filter((g) => g && g.uuid).map((g) => [String(g.uuid), g])); return l.length && l.every((u) => by.has(u)) ? l.map((u) => by.get(u)) : gs; };
     let wordsOf = [], wordsV = -1;
-    const texts = () => { if (wordsV !== F.dv) { wordsV = F.dv; const p = inner(val("deck")).presentation; wordsOf = []; ((p && p.groups) || []).forEach((g) => ((g && g.slides) || []).forEach((x) => wordsOf.push(plain(x && x.text)))); } return wordsOf; };
+    const texts = () => { if (wordsV !== F.dv) { wordsV = F.dv; const p = inner(val("deck")).presentation; wordsOf = []; groupsOf(p).forEach((g) => ((g && g.slides) || []).forEach((x) => wordsOf.push(plain(x && x.text)))); } return wordsOf; };
     const nowWords = () => { const d = inner(val("slide")), c = d.current; return plain(c && c.text); };
     const nowIndex = () => { const p = inner(val("index")).presentation_index; return p && typeof p.index === "number" ? p.index : -1; };
     const same = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -1706,6 +1709,7 @@ function createWins(o) {
 function createServer(htmlFile, opts) {
   opts = opts || {};
   let programConfig = null;          // last config the console "took" to program
+  let configBy = ["", 0];      // which console the last one came from, and its number there
   /* SHOWS: what the console's Shows section has on air (the live slide, its background,
      the transition, which source is live, the screens). Kept apart from the Program config
      because a slide click must reach OBS at once and stay small: posting the whole look on
@@ -2022,7 +2026,9 @@ function createServer(htmlFile, opts) {
       req.on("end", () => {
         if (tooBig) return;                 // already answered with 413 above
         let ok = true, detail = null;
-        try { programConfig = JSON.parse(Buffer.concat(chunks).toString("utf8")); broadcast(programConfig); }
+        // two Takes right after each other come on connections of their own, and the first can arrive last: it doesn't undo the second
+        const by = /^([\w-]{1,64})\.(\d{1,12})$/.exec(String(req.headers["x-lt-n"] || "")), late = !!by && by[1] === configBy[0] && +by[2] < configBy[1];
+        try { const c = JSON.parse(Buffer.concat(chunks).toString("utf8")); if (!late) { programConfig = c; if (by) configBy = [by[1], +by[2]]; broadcast(programConfig); } }
         catch (e) { ok = false; detail = String((e && e.message) || e); }
         cors(res, req);
         // Report a parse failure honestly. Answering 200 made a failed Take look

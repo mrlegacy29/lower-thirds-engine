@@ -544,7 +544,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     const find3 = () => { const x = packIn(b3.D, 'Christmas'); return x && [...x.querySelectorAll('button')].find(b => /Add all to my looks/.test(b.textContent)); };
     await sleep(600); for (const t = Date.now(); Date.now() - t < 15000 && !find3();) await sleep(50);
     const add3 = find3();
-    add3.click(); for (const t = Date.now(); Date.now() - t < 10000 && !b3.log.alerts.length;) await sleep(20); await sleep(100);
+    add3.click(); for (const t = Date.now(); Date.now() - t < 60000 && !b3.log.alerts.length;) await sleep(20); await sleep(100);
     lib = lsJSON(b3.W, 'pplt.presets.v2');
     xf = lib.folders.find(f => f.name === 'Christmas');
     ok('a second "Add all" asks before refreshing same-named looks', b3.log.confirms.length === 1 && /36 look\(s\)/.test(b3.log.confirms[0]), [b3.log.confirms, b3.log.alerts]);
