@@ -18,9 +18,17 @@ const { work, RATE, SIZES, FPS } = require("./cast");
 
 const LAG = 0.08;                         // sound: as little behind the picture as goes without holes
 const AGAIN = [1, 2, 5, 10, 20];          // seconds before the next try
+const REST = 4;                           // pictures a second while no program shows it
 const LIBS = { win32: /^Processing\.NDI\.Lib\.x64\.dll$/i, darwin: /^libndi(\.\d+)*\.dylib$/, linux: /^libndi\.so(\.\d+)*$/ };
 const GET = { win32: "http://ndi.link/NDIRedistV6", darwin: "http://ndi.link/NDIRedistV6Apple", linux: "https://ndi.video" };
 const str = (v, n) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, n) : "");
+
+/* The pace of a hidden window (capture.js), by its address: it is Electron that knows it. -> whether it goes at that pace now.
+   A full HD window at 60 a second keeps a good part of a processor core busy, on and on, for nobody. */
+function pace(url, fps) {
+  try { for (const w of require("electron").webContents.getAllWebContents()) if (!w.isDestroyed() && w.isOffscreen() && w.getURL() === url) { if (w.getFrameRate() !== fps) w.setFrameRate(fps); return w.getFrameRate() === fps; } } catch (e) {}
+  return false;
+}
 
 // Where NDI's own software is: the folder it names itself, then where its installers put it. env, plat and roots: for the tests.
 function places(env, plat) {
@@ -50,13 +58,15 @@ function createNdi(o) {
   const has = () => !!(o.node && fs.existsSync(o.node));
   function look() { if (ver || !has()) return !!ver; try { part = part || require(o.node); } catch (e) { return false; } for (const f of find()) { let v = ""; try { v = part.load(f); } catch (e) {} if (v) { ver = v; lib = f; break; } } return !!ver; }
 
-  function info() { const outs = {}; for (const k of Object.keys(S.outs)) { const s = S.outs[k], r = run.get(k); outs[k] = Object.assign({}, s, { st: !s.on || s.gone ? "off" : r && r.up ? "on" : r && r.err ? "err" : "try", err: r ? r.err : "", as: r ? r.name : "", seen: r && r.up ? r.seen : 0, air: !!(r && r.up && r.air) }); }
+  function info() { const outs = {}; for (const k of Object.keys(S.outs)) { const s = S.outs[k], r = run.get(k); outs[k] = Object.assign({}, s, { st: !s.on || s.gone ? "off" : r && r.up ? "on" : r && r.err ? "err" : "try", err: r ? r.err : "", as: r ? r.name : "", seen: r && r.up ? r.seen : 0, air: !!(r && r.up && r.air), rest: !!(r && r.up && r.rest) }); }
     return { ok: true, can: can(), there: !!ver, ver, get: GET[process.platform] || GET.linux, host: os.hostname().replace(/\.local$/i, "").toUpperCase(), sound: [...run.values()].some((r) => r.up && r.s.sound && r.seen > 0), outs }; }
   const tell = (always) => { if (closing) return; const i = info(), t = JSON.stringify(i); if (!always && t === shown) return; shown = t; say(i); };
 
   const nameOf = (k) => { const base = "LTE " + (S.outs[k].name.replace(/[()]/g, "").replace(/\s+/g, " ").trim() || "Screen"), used = new Set([...run.entries()].filter(([x]) => x !== k).map(([, r]) => r.name)); let n = base; for (let i = 2; used.has(n); i++) n = base + " " + i; return n; };
+  // nobody has shown it for a while: its window rests. Somebody does: at once as fast as it was set (asked for each time, so it can't stay behind)
+  function easy(me) { if (!me.up || me.over) return; const now = performance.now(); if (me.seen) me.none = 0; else if (!me.none) me.none = now; const rest = !me.seen && now - me.none >= (o.rest || 5000); if (!rest && !me.slow) return; me.slow = true; const done = (o.pace || pace)(me.url, rest ? REST : me.s.fps); me.rest = rest && done; if (!rest && done) me.slow = false; }
   async function start(k, tries) {
-    const s = S.outs[k]; stop(k); if (closing || !s || !s.on || s.gone) return; const me = { s: Object.assign({}, s), name: "", up: false, err: "", seen: 0, air: 0, over: false, quiet: 0 }; me.name = nameOf(k); run.set(k, me);
+    const s = S.outs[k]; stop(k); if (closing || !s || !s.on || s.gone) return; const me = { s: Object.assign({}, s), name: "", up: false, err: "", seen: 0, air: 0, over: false, quiet: 0, none: 0, slow: false, rest: false, url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(k) + "&via=cast&to=ndi" }; me.name = nameOf(k); run.set(k, me);
     // it stopped or didn't start: said, and tried again by itself, later each time
     const fell = (why) => { if (me.over) return; end(me); me.over = true; me.up = false; me.err = why; tell(); const n = me.lasted ? 0 : tries || 0; me.t = setTimeout(() => { if (run.get(k) === me) start(k, n + 1); }, again[Math.min(n, again.length - 1)] * 1000); if (me.t.unref) me.t.unref(); };
     if (!can()) return fell("This works in the app itself, not in a browser."); if (!look()) return fell("NDI\u2019s own software isn\u2019t on this computer yet.");
@@ -64,9 +74,9 @@ function createNdi(o) {
     try {
       me.worker = new Worker("(" + work.toString() + ")()", { eval: true, workerData: { buf, meta, w, h, fps: s.fps, rate: RATE, lag: LAG, delay: 0, part: o.node, ndi: { node: o.node, lib, name: me.name, clear: s.clear, sound: s.sound } } });
       await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("It didn\u2019t start.")), o.upWait || 8000), no = (why) => { clearTimeout(t); rej(new Error(why)); fell(why); };
-        me.worker.on("message", (x) => { if (x.ready) { clearTimeout(t); res(); } else if (x.st) { me.quiet = 0; if (x.st.sent > 60) me.lasted = true; const was = me.seen + "/" + me.air; me.seen = x.st.seen; me.air = x.st.air; if (was !== me.seen + "/" + me.air) tell(); } });
+        me.worker.on("message", (x) => { if (x.ready) { clearTimeout(t); res(); } else if (x.st) { me.quiet = 0; if (x.st.sent > 60) me.lasted = true; const as = () => [me.seen, me.air, me.rest].join(), was = as(); me.seen = x.st.seen; me.air = x.st.air; easy(me); if (was !== as()) tell(); } });
         me.worker.on("error", (e) => no(/name used/i.test(String(e && e.message)) ? "NDI didn\u2019t take it. Does another program use this name?" : "NDI stopped.")); me.worker.on("exit", () => no("NDI stopped.")); });
-      if (me.over) return; me.view = await o.view.frames({ url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(k) + "&via=cast", w, h, fps: s.fps }, (b) => { if (b.length !== size) return; i = (i + 1) % 3; all.set(b, i * size); Atomics.store(m, 0, i); }, (why) => fell(why));
+      if (me.over) return; me.view = await o.view.frames({ url: me.url, w, h, fps: s.fps }, (b) => { if (b.length !== size) return; i = (i + 1) % 3; all.set(b, i * size); Atomics.store(m, 0, i); }, (why) => fell(why));
       if (me.over) { try { me.view.close(); } catch (e) {} return; } me.up = true;
       me.beat = setInterval(() => { if (++me.quiet > 8) fell("NDI stopped answering."); }, o.every || 1000); if (me.beat.unref) me.beat.unref(); tell();
     } catch (e) { fell(String(e && e.message || e)); }

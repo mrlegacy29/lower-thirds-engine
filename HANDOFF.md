@@ -430,6 +430,10 @@ very first setup, on Windows. They are done. Don't follow them.
   screens' names (`names`); only the app's own window does. The sound is the Record window's mix, asked for only while a program looks.
   The sound's clock matching (`sound()` in `cast.js`) reads between samples with a curve now, not a line: the line dulled high notes.
   Tests: `ndi_test`, `shows_ndi_test`, and the last part of `cast_app_test`. Not tried with the real NDI, nor with OBS or vMix looking.
+  **1.109.1: it rests while nobody shows it.** After 5 seconds without a receiver the hidden window draws 4 pictures a second instead of 60
+  (.65 of a core became .06, full HD with star dust on an M1), and goes back to its own pace within a quarter of a second. `easy()` in `ndi.js`
+  decides, `pace()` tells Electron, by the window's address: that is why an NDI window has `&to=ndi` in it. A recorder of the same screen has
+  its own window and never rests. `capture.js` could have done it, but that is a shell file.
   Also: a new file in a watched folder is noted as taken before the disk is asked (`watchPost`), as two open windows could both take it.
 - **1.72.0: what comes in.** A whole-app update: `native/ndi.c` can receive too, so `NDI_PART` in `main.js` changed.
   **NDI in**: `createNdiIn` in `ndi.js` listens for sources only while somebody asks (`/ndi/in`), and joins one only while a picture or its
