@@ -2130,8 +2130,8 @@ of those decks; you can always type one in.
 ### Changing the order of the layers
 
 The Layers list's order is how the layers stack on screen: the top card is drawn at the back,
-the bottom card in front. It says so over the list (**Back**) and under it (**Front**), and names any
-layer that stands past that end all the same, because of its own **Stacking layer**. To move a card:
+the bottom card in front. Two lines over the list say so, and name any layer that stands past that end
+all the same, because of its own **Stacking layer**. To move a card:
 
 - **drag it** by the grip at its left edge (or by its name): a blue line shows where it will
   land, the list scrolls when you reach its top or bottom, and Escape cancels;

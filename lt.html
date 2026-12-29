@@ -605,8 +605,8 @@
   .lwear{font-size:12px;color:var(--faint);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:-2px}
   /* add a layer */
   .addwrap{margin-top:10px}
-  /* what the two ends of the list are, over it and under it */
-  .lend{display:flex;align-items:center;gap:8px;margin:7px 0 0;padding:0 6px 0 5px;font-size:12px;line-height:1.35;color:var(--muted)} .lend b{font-weight:600;color:var(--ink);margin-right:5px} .lend svg{flex:none;width:16px;height:16px} .lend+.ellist{margin-top:6px}
+  /* the order of the list, said over it */
+  .lend{display:flex;align-items:center;gap:8px;margin:7px 0 0;padding:0 6px 0 5px;font-size:12.5px;line-height:1.35;color:var(--muted)} .lend+.lend{margin-top:4px} .lend b{font-weight:600;color:var(--ink);margin-right:5px} .lend svg{flex:none;width:16px;height:16px} .lend+.ellist{margin-top:8px}
   .addtog{width:100%;border-style:dashed}
   .addwrap .addmenu{display:none;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:10px;
     background:var(--panel2);flex-direction:column;gap:10px}
@@ -16681,16 +16681,16 @@ if(!isOutput){
   function nmTitle(d){ const n=d.name||TYPE_LABELS[d.type]||d.type, k=TYPE_LABELS[d.type]||d.type;
     return n+(String(n).toLowerCase()===String(k).toLowerCase()?"":" ("+k+")")+"\nClick to edit it. Drag the grip to restack it."; }
 
-  /* What the two ends of the list are: the top card is drawn at the back, the bottom one in front. A stacking number of its own ("On top of
+  /* The order of the list, said over it: the top card is drawn at the back, the bottom one in front. A stacking number of its own ("On top of
      everything"), or a place in another card, can put a layer past the end: then it is named. One that yields goes under a lower third. */
   function stackSay(){ const all=preview.elements.filter(Boolean), a=all.filter(d=>!_linkedIn.has(d.id)); if(a.length<2) return null;
     const F=a[0], L=a[a.length-1], pos=(d)=>[+d.layer||0,all.indexOf(d)], over=(x,y)=>{ const p=pos(x), q=pos(y); return p[0]-q[0]||p[1]-q[1]; };
     const own=(o)=>new Set(cleanAttach(o.attach).filter(x=>_linkedIn.has(x.to)).map(x=>x.to)), oF=own(F), oL=own(L);
     const but=(l)=>!l.length?"":", except "+(l.length>2?l.length+" of them":l.map(d=>"\u201C"+(d.name||TYPE_LABELS[d.type]||"Layer")+"\u201D").join(" and "));
     const ex={back:all.filter(d=>d!==F&&!oF.has(d.id)&&over(d,F)<0),front:all.filter(d=>d!==L&&!oL.has(d.id)&&over(d,L)>0)};
-    return {back:"Behind the other layers"+but(ex.back),front:"On top of the other layers"+(ex.front.length?but(ex.front):L.yieldTo&&all.some(d=>d!==L&&/^(scripture|reference|name|sermonTitle|bulletList|text)$/.test(d.type))?", but under a lower third it overlaps":""),ex}; }
+    return {back:"behind all other layers"+but(ex.back),front:"in front of all other layers"+(ex.front.length?but(ex.front):L.yieldTo&&all.some(d=>d!==L&&/^(scripture|reference|name|sermonTitle|bulletList|text)$/.test(d.type))?", but under a lower third it overlaps":""),ex}; }
   const STK_PIC=(f)=>'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true">'+(f?'<path d="M4.500 9.500h-2v-7h9v2"/><rect x="5" y="6" width="9" height="7.500" fill="currentColor"/>':'<path d="M2.500 9.500v-7h9v2.500H5v4.500z" fill="currentColor"/><rect x="5" y="6" width="9" height="7.500"/>')+'</svg>';
-  function stackEnd(front){ const s=stackSay(), n=el("div",{class:"lend",id:front?"layFront":"layBack",html:STK_PIC(front)+"<span><b>"+(front?"Front":"Back")+"</b><span></span></span>"}); if(!s){ n.style.display="none"; return n; } stackPut(n,s,front); return n; }
+  function stackEnd(front){ const s=stackSay(), n=el("div",{class:"lend",id:front?"layFront":"layBack",html:STK_PIC(front)+"<span><b>"+(front?"Bottom":"Top")+" of the list:</b><span></span></span>"}); if(!s){ n.style.display="none"; return n; } stackPut(n,s,front); return n; }
   function stackPut(n,s,front){ const l=s.ex[front?"front":"back"]; n.querySelector("span>span").textContent=s[front?"front":"back"]; n.title=(l.length?l.map(d=>"\u201C"+(d.name||TYPE_LABELS[d.type]||"Layer")+"\u201D").join(", ")+(l.length>1?" are":" is")+(front?" over it all the same: see Stacking layer in the right-click menu.":" behind it all the same: see Stacking layer in the right-click menu."):front?"The bottom card is drawn last, over the others.":"The top card is drawn first, and the ones below it go over it.")+"\nDrag a card to change the order."; }
   function stackPaint(){ const b=$("layBack"), f=$("layFront"), s=b&&f&&stackSay(); if(!b||!f) return; [b,f].forEach(n=>{ n.style.display=s?"":"none"; }); if(s){ stackPut(b,s,false); stackPut(f,s,true); } }
 
@@ -16795,7 +16795,7 @@ if(!isOutput){
     list.setAttribute("aria-label","Layers, back to front");
     _movedId=null;
     foldPaint(list); const nFold=list.querySelectorAll(".lfoldb").length, bar=nFold>1?el("div",{class:"lfoldall"},[el("button",{type:"button",id:"layShut",text:"Collapse all",title:"Every layer on one line",onclick:()=>foldAll("shut")}),el("button",{type:"button",id:"layOpen",text:"Expand all",title:"Every layer with all its settings",onclick:()=>foldAll("open")})]):null;
-    return section("Layers",[bar,stackEnd(false),list,stackEnd(true),addWrap].filter(Boolean),true,"layers");
+    return section("Layers",[bar,stackEnd(false),stackEnd(true),list,addWrap].filter(Boolean),true,"layers");
   }
   /* Repaint the Layers rows' bound/live markers from whatever slide is up NOW. Called on
      every slide change, so it must not rebuild the panel — that would close the operator's
