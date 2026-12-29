@@ -68,8 +68,8 @@ const WEIGHT_ELSE = 7, weight = (s) => WEIGHT[s] || WEIGHT_ELSE;
 // These run other programs (Electron, ffmpeg, a shell) that keep real time: two of them at most side by side
 const HEAVY = new Set(['cast_test', 'cast_app_test', 'awake_app_test', 'shows_cast_test', 'ndi_in_test', 'propresenter_export_test', 'recolor_test', 'motion_test', 'hot_update_test', 'mac_update_test']);
 
-// These record picture and sound in real time and measure it: on the real clock
-const REAL = new Set(['cast_test']);
+// These record or send picture and sound in real time and measure the pace: on the real clock
+const REAL = new Set(['cast_test', 'ndi_test', 'ndi_in_test']);
 
 // LT_PART=2/3 runs the second of three parts, so that GitHub's slow Windows computers can share
 // the work (the workflows run every part). Without it: all of them.
