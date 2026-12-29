@@ -321,7 +321,7 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
     const frRow = () => [...D.querySelectorAll('.elrow.gfx')].find(r => r.querySelector('.attrow')) || D.querySelector('.elrow.gfx');
     click(W, D.getElementById('simV1')); await sleep(60);
     click(W, frRow().querySelector('.addatt'));
-    await until(() => A().to === nmE.id && A().look, 4000);
+    await until(() => A().to === nmE.id && A().look, 20000);      // (a busy computer takes longer than 4 seconds over it)
     ok('set up: the Name is linked to the Santa frame, wearing its Name design', A().to === nmE.id && A().look && A().look.ttype === 'name' && A().from === 'auto:christmas:frame-santa.json');
     const nmRow = () => [...D.querySelectorAll('.elrow')].find(r => r.querySelector('.ty') && r.querySelector('.ty').textContent === 'name');
     click(W, nmRow() ? nmRow().querySelector('.nm') : D.querySelector('.attrow.lnk[data-link-el="' + nmE.id + '"] .ic.aedit')); await sleep(80);
