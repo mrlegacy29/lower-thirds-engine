@@ -41,7 +41,8 @@ standing instructions.
 5. **Pull request.** Commit with explicit paths, push the branch, then `gh pr create --draft
    --base main`. Say what changed for the operator, and what was not tested on real equipment.
 
-6. **Wait for both builds**, about 20 minutes:
+6. **Wait for the checks**, about 10 minutes (once the commit is on `main` as it was tested,
+   the release publishes those very files, in a few minutes more):
 
    ```bash
    gh pr checks <number> --watch

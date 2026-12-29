@@ -6,7 +6,8 @@ name: Build
 #   - windows: builds the installer and checks what is in it.
 #   - mac: builds the .dmg, opens it and starts the app (tools/mac-smoke.sh), and keeps
 #     the .dmg on the run's page (Artifacts) so it can be tried on a real Mac first.
-# Nothing here publishes; release.yml does that once a new version reaches main.
+# Nothing here publishes; release.yml does that once a new version reaches main, with the
+# very files that were built and tried here (they are kept for two weeks).
 on:
   pull_request:
     branches: [main]
@@ -20,8 +21,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Every test suite, on Windows (some need it): in three parts at the same time, as they take
-  # forty minutes one after another. All three have to pass.
+  # Every test suite, on Windows (some need it): in three parts at the same time, each with
+  # several suites side by side (test/run-all.js). All three have to pass.
   tests:
     name: tests ${{ matrix.part }}
     strategy:
@@ -58,6 +59,7 @@ jobs:
         run: npm test
         env:
           LT_PART: ${{ matrix.part }}
+          LT_TIMES: "1"
           LT_REQUIRE_FFMPEG: "1"
           LT_REQUIRE_NDI: "1"
 
@@ -124,8 +126,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node tools/hot-bundle.js hot-out/
+          node tools/hot-bundle.js release/
           node tools/hot-bundle.js --verify release/win-unpacked/resources/app.asar
+
+      # what release.yml publishes when this commit reaches main
+      - name: Keep the installer for the release
+        uses: actions/upload-artifact@v5
+        with:
+          name: windows
+          path: |
+            release/latest.yml
+            release/*Setup*.exe
+            release/*Setup*.exe.blockmap
+            release/lt-hot.json
+            release/lt-hot-*.bin
+          if-no-files-found: error
+          retention-days: 14
 
   # On both kinds of Mac GitHub has. The Apple Silicon ones are sometimes all taken (the job
   # is then "cancelled" after a quarter of an hour); a release falls back on the Intel one.
@@ -156,30 +172,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Mac update suites (incl. the in-place swap script on macOS's own sh)
-        run: |
-          node test/mac_update_test.js
-          node test/hot_update_test.js
-
       # npm runs predist:mac first: it fetches both Mac ffmpeg builds and joins them into one
       # universal file (tools/fetch-ffmpeg.js).
       - name: Build the Mac app (.dmg, Apple Silicon + Intel)
         # (a second try: GitHub's Macs sometimes cannot let go of the disk image they just made, "Resource busy")
         run: npm run dist:mac || (sleep 30 && npm run dist:mac)
 
-      - name: ProPresenter suite, with the Mac ffmpeg that ships
-        run: node test/propresenter_export_test.js
-        env:
-          LT_REQUIRE_FFMPEG: "1"
-
-      - name: Recording and streaming suites, with the Mac ffmpeg that ships
-        run: |
-          node test/cast_test.js
-          node test/cast_app_test.js
-          node test/recolor_test.js
-          node test/easy_test.js
-          node test/ndi_test.js
-          node test/ndi_in_test.js
+      # what differs on a Mac: the update (its in-place swap script runs on macOS's own sh), and
+      # everything that works with the Mac ffmpeg that ships
+      - name: Mac update, ProPresenter, recording and streaming suites
+        run: node test/run-all.js mac_update hot_update propresenter_export cast cast_app recolor easy ndi ndi_in
         env:
           LT_REQUIRE_FFMPEG: "1"
           LT_REQUIRE_NDI: "1"

@@ -173,7 +173,13 @@ that is exactly how the manual-Scripture-scrolls-only-diamonds bug survived v1.0
 4. A new suite **must** call `process.exit()` when it finishes. Loading `lt.html`
    in jsdom starts the app's `setInterval` timers, which hold Node's event loop
    open forever — one ad-hoc probe ran for 44 HOURS before anyone noticed.
-   `run-all.js` now caps each suite at 120 s and reports a hang as a failure.
+   `run-all.js` now caps each suite at five minutes and reports a hang as a failure.
    Exit non-zero on failure and mark failed assertions `**FAIL**`; `run-all.js`
    checks for both. An `ERRORS:` line is optional, but if you print one it must say
    `none` (or `NONE`) when clean: any other value, even `ERRORS: []`, counts as FAILED.
+5. `run-all.js` runs each suite in the lab (`test/_lab.js`), several side by side. There the
+   suite and the app share a clock that stands still while there is work to do, so
+   `await sleep(600)` means "once the app has had 600 ms with nothing else to do", on any
+   computer. The page's script is read once and isn't in the page's text: a check on
+   `document.body.textContent` sees what the page shows, not the code. One suite by itself:
+   `node test/run-all.js designs`, or plain `node test/designs_test.js` without the lab.

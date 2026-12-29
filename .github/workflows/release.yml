@@ -8,6 +8,11 @@ name: Release
 # "version" in package.json, merge to main. A push to main that leaves the version alone
 # finds its release already published and stops after the first job.
 #
+# A commit that came through a pull request was tested and built there (build.yml), and a
+# plain step forward puts that very commit on main. Then nothing is done twice: the files
+# that were tried are the files that go out, a few minutes after the push. Only when there
+# is no such run, or its files are gone, does this test and build by itself.
+#
 # Pushing a v* tag (`npm version patch && git push --tags`) still works too. Both can fire
 # for one version; they run one at a time (concurrency below), and whichever comes second
 # finds the release published and does nothing.
@@ -18,6 +23,7 @@ on:
 
 permissions:
   contents: write   # needed to create the GitHub Release (and, on publish, its tag)
+  actions: read     # to find the run that tested this commit, and fetch what it built
 
 # One release run at a time, never cancelled half way: a cancelled run could leave a
 # draft with half its files uploaded.
@@ -31,6 +37,8 @@ jobs:
     outputs:
       tag: ${{ steps.plan.outputs.tag }}
       go: ${{ steps.plan.outputs.go }}
+      tested: ${{ steps.before.outputs.tested }}   # "yes": build.yml passed on this very commit
+      run: ${{ steps.before.outputs.run }}         # that run, when its files are still there
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -71,11 +79,29 @@ jobs:
           echo "::notice::Releasing ${tag} from ${GITHUB_SHA}."
           echo "go=true" >> "$GITHUB_OUTPUT"
 
-  # Every test suite, on Windows (some need it): in three parts at the same time, as they take
-  # forty minutes one after another. All three have to pass.
+      - name: Look for the run that tested this very commit
+        id: before
+        if: steps.plan.outputs.go == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          run="$(gh run list --workflow build.yml --commit "${GITHUB_SHA}" --json databaseId,status,conclusion,headSha \
+            --jq "[.[] | select(.status == \"completed\" and .conclusion == \"success\" and .headSha == \"${GITHUB_SHA}\")][0].databaseId // empty" || true)"
+          if [ -z "${run}" ]; then echo "::notice::No passed run for this commit: testing and building here."; exit 0; fi
+          echo "tested=yes" >> "$GITHUB_OUTPUT"
+          have="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${run}/artifacts" --jq '[.artifacts[] | select(.expired | not) | .name] | join(" ")' || true)"
+          case " ${have} " in *" windows "*) ;; *) echo "::notice::Run ${run} passed, but its files are gone: building again."; exit 0;; esac
+          case " ${have} " in *" Lower-Thirds-Engine-mac "*) ;; *) echo "::notice::Run ${run} passed, but its Mac app is gone: building again."; exit 0;; esac
+          echo "run=${run}" >> "$GITHUB_OUTPUT"
+          echo "::notice::Run ${run} tested and built this commit: its files go out."
+
+  # Every test suite, on Windows (some need it): in three parts at the same time. All three
+  # have to pass. Not again for a commit that has passed them.
   tests:
     needs: plan
-    if: needs.plan.outputs.go == 'true'
+    if: needs.plan.outputs.go == 'true' && needs.plan.outputs.tested != 'yes'
     strategy:
       fail-fast: false
       matrix:
@@ -115,7 +141,7 @@ jobs:
 
   build-windows:
     needs: plan
-    if: needs.plan.outputs.go == 'true'
+    if: needs.plan.outputs.go == 'true' && needs.plan.outputs.run == ''
     runs-on: windows-latest
     steps:
       # @v5 or newer: the v4 actions run on Node 20, which GitHub deprecated and now
@@ -208,7 +234,7 @@ jobs:
 
   build-mac:
     needs: plan
-    if: needs.plan.outputs.go == 'true'
+    if: needs.plan.outputs.go == 'true' && needs.plan.outputs.run == ''
     runs-on: macos-latest
     timeout-minutes: 45
     # "yes" once a Mac has picked the job up. With none free the job never starts, and what
@@ -256,7 +282,7 @@ jobs:
   # release used to go out without a Mac app. The .dmg holds both halves either way.
   build-mac-intel:
     needs: plan
-    if: needs.plan.outputs.go == 'true'
+    if: needs.plan.outputs.go == 'true' && needs.plan.outputs.run == ''
     runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
@@ -295,11 +321,34 @@ jobs:
     # Windows is what runs the services, so it ships even if both Mac builds failed: the
     # release then has no .dmg, and the Mac app keeps waiting (macupdate.js offers nothing,
     # and says the version is coming when asked) until a later release carries one.
-    # The test suites (all parts) have to have passed, always.
-    if: always() && needs.plan.outputs.go == 'true' && needs.tests.result == 'success' && needs.build-windows.result == 'success'
+    # The test suites (all parts) have to have passed on this commit, always: here, or in the
+    # run whose files these are.
+    if: >-
+      always() && needs.plan.outputs.go == 'true'
+      && (needs.plan.outputs.tested == 'yes' || needs.tests.result == 'success')
+      && (needs.plan.outputs.run != '' || needs.build-windows.result == 'success')
     runs-on: ubuntu-latest
     steps:
+      - name: Get what was tested (Windows)
+        if: needs.plan.outputs.run != ''
+        uses: actions/download-artifact@v5
+        with:
+          name: windows
+          path: dist
+          run-id: ${{ needs.plan.outputs.run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Get what was tested (Mac)
+        if: needs.plan.outputs.run != ''
+        uses: actions/download-artifact@v5
+        with:
+          name: Lower-Thirds-Engine-mac
+          path: dist
+          run-id: ${{ needs.plan.outputs.run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Get the Windows installer
+        if: needs.plan.outputs.run == ''
         uses: actions/download-artifact@v5
         with:
           name: windows
@@ -315,7 +364,7 @@ jobs:
       # Only when no Apple Silicon Mac was free. If one was and the app FAILED there, the
       # Intel build of the same app is not a way around it.
       - name: Get the Mac .dmg (from the Intel Mac)
-        if: needs.build-mac.result != 'success' && needs.build-mac.outputs.began != 'yes' && needs.build-mac-intel.result == 'success'
+        if: needs.plan.outputs.run == '' && needs.build-mac.result != 'success' && needs.build-mac.outputs.began != 'yes' && needs.build-mac-intel.result == 'success'
         uses: actions/download-artifact@v5
         with:
           name: mac-intel

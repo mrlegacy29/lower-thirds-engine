@@ -770,7 +770,10 @@ npm test
 
 - `sdi_test` **always fails** on a Mac: "the vendored macadam bridge is loadable". That file is
   a Windows program (`vendor/macadam`). The Windows build runs it.
-- Everything else passes (90 suites, 22 December 2026). Any *other* failure is yours.
+  `run-all.js` knows that one, names it, and doesn't count it on a Mac.
+- Everything else passes (29 December 2026). Any *other* failure is yours.
+- A busy Mac makes the suites slower, not wrong (`test/_lab.js`). One that "passed only the
+  second time" is named at the end: look at it.
 - `big_look_test` used to pass and fail by turns: it gave a 9 MB look 120 ms to be read. It now
   waits for the look itself, up to 5 seconds.
 
