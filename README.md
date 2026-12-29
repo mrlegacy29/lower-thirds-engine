@@ -435,14 +435,14 @@ A template is a layout made in Builder: your scripture plate, a plate for pictur
 puts the slide up that way. The frame and the snow that are up stay up.
 
 **Make one.** In Builder, the strip at the bottom has two tabs, **Templates** and **Looks**. Press **New template** and choose what it is for: **Scripture**, **Picture or video**,
-**Song lyrics**, **Name and title**, **Points** or **Blank**. The first two start from the plates your look has. **From a layer on Preview** copies a layer you have already designed,
+**Song lyrics**, **Scrolling lyrics**, **Name and title**, **Points** or **Blank**. The first two start from the plates your look has. **From a layer on Preview** copies a layer you have already designed,
 and **Turn this layer into a template** (right-click a picture or video layer) moves it out of the look. The template opens on Preview with the frame that is on air behind it. Change it as you
 would a look; it is kept as you go. The bar above it has:
 
 - its name and what it is for;
 - **Goes to:** for each screen and output, the template, the slide as it looks, or nothing. Unless you say so, it goes to the stream and to every screen that shows your look, and a
   full-screen projector gets the slide as it looks;
-- **ProPresenter:** ProPresenter's slides can go in it too: every scripture, every picture, or only certain groups or slide labels;
+- **ProPresenter:** ProPresenter's slides can go in it too: every scripture, every picture, every song, or only certain groups or slide labels;
 - **…:** whether the frame is behind it or in front of it, and whether the slide's own background shows as well;
 - **With:** the slide you see it with. The arrows go through the slides that are linked to it;
 - **Done:** the look that was on Preview comes back.
@@ -462,7 +462,7 @@ lower thirds instead, choose **The look on air in Builder** under **Screens**.
 
 **The first start with templates** does this once: the scripture plate and the picture plate of your look become templates, and every slide that went in them is linked to them, so it looks the same.
 
-**Samples.** Six sample templates come with the app, beside the ones you made: a slideshow, two pictures, pictures in a row, a verse with a picture, song words, and a name and title.
+**Samples.** Seven sample templates come with the app, beside the ones you made: a slideshow, two pictures, pictures in a row, a verse with a picture, song words, scrolling lyrics, and a name and title.
 No slide is linked to them until you do it. Open one to see how it is made, change it, or delete it. **New template**, then **Add the samples**, brings back what is missing.
 
 ### Several pictures and videos on one slide
@@ -1297,12 +1297,22 @@ It follows **Shows** and **ProPresenter** alike, whichever has the slide on air,
 
 - **A screen of its own.** **Screens**, **Add screen**, **Scrolling lyrics for ProPresenter**: a see-through picture as NDI, with a guide
   beside it. Any other screen (a projector, SDI, OBS, a Wi-Fi screen) can have it too: choose **Songs as scrolling lyrics** under what it shows.
-- **A layer in Builder.** **+**, **Scrolling lyrics**. Pull it to the size and place you want.
+- **A template.** In Builder, **New template**, **Scrolling lyrics**. Link songs to it in Shows (right-click the song, **Link to a template**), and they scroll in it on the stream
+  and wherever else the template goes. Its title slide goes up as it looks.
+- **A layer in Builder.** **+**, **Scrolling lyrics**. Pull it to the size and place you want. **Turn this layer into a template** makes a template of it.
 - **On the platform.** **The song, scrolling** is one of the pieces of a stage layout.
 
-**Style…** has twelve to start from: Music app, Big on the left, Centered, Spotlight, Card, Two lines low, One slide large, Moving color,
-Fly through, Classic letters, Tall capitals and Two languages. The letters, sizes, colors, what stands before and after, and how it moves can all
-be changed, and **Save as a style…** keeps your own. A change is on the screen once you press **Use it**.
+**How it looks is a template.** Open it from the **Templates** strip in Builder, or with **Edit in Builder** beside the screen under **Screens**. The settings are in the panel beside
+the layer, under **Content**, **Style** and **Motion**. Every change shows on **Preview at once**. What is on air stays as it was until you press **TAKE TO AIR**; if you
+press **Done** without it, the next song has the changes.
+
+- There are twelve to start from: Music app, Big on the left, Centered, Spotlight, Card, Two lines low, One slide large, Moving color, Fly through, Classic letters,
+  Tall capitals and Two languages. The letters, sizes, colors, what stands before and after, and how it moves can all be changed. **Keep this style…** puts your own first in the list.
+- **With**, above Preview, is the song you see it with: the one that is on air, one of your songs, or made-up words. The arrows go through the words as if you clicked the next slide,
+  and **Play through** does it by itself. Only Preview shows this.
+- One template can be on several screens. Under **Screens** each one says which **Template** its songs use, **What scrolls** (songs only, or everything with words) and what
+  happens to the rest.
+- A screen that had a style of its own from before keeps it. The first time you press **Edit in Builder** it becomes a template.
 
 - A **title slide** isn't sung, so it isn't in the list. On a **blank slide** the words go, or stay dimmed: your choice.
 - What isn't a song goes up full screen as usual, or not at all. For ProPresenter it is not at all: it has its own slides.
