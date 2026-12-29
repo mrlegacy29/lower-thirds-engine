@@ -434,6 +434,11 @@ very first setup, on Windows. They are done. Don't follow them.
   (.65 of a core became .06, full HD with star dust on an M1), and goes back to its own pace within a quarter of a second. `easy()` in `ndi.js`
   decides, `pace()` tells Electron, by the window's address: that is why an NDI window has `&to=ndi` in it. A recorder of the same screen has
   its own window and never rests. `capture.js` could have done it, but that is a shell file.
+  **1.109.2: a builder's lyrics take the place of the screen's own.** A screen where songs scroll has a look of its own (`lyTpl` or `ly`). When a
+  builder with a lyrics layer goes to that screen, live and with its slides on, `lyOwnOf()` finds it (`_dk.ly`, worked out in `deckCfg` from
+  what is really drawn) and `showLayersFor` leaves the screen's own out, or the song would be there twice. What scrolls stays the screen's
+  to say (`lyAs` puts its `of` on the layer). In the panel `lyWhere` says which such screens don't show the open builder, with one button to
+  put it there, and `lyIsntPaint` says when what is up isn't a song. A ProPresenter deck is a song by its groups or by its name (`songName`).
   Also: a new file in a watched folder is noted as taken before the disk is asked (`watchPost`), as two open windows could both take it.
 - **1.72.0: what comes in.** A whole-app update: `native/ndi.c` can receive too, so `NDI_PART` in `main.js` changed.
   **NDI in**: `createNdiIn` in `ndi.js` listens for sources only while somebody asks (`/ndi/in`), and joins one only while a picture or its

@@ -575,11 +575,12 @@
   .lchip.ready .led{background:var(--standby)}
   .lchip.off .led,.lchip.new .led{background:var(--pvink)}
   .llegend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:11.5px;color:var(--faint);margin:0 0 2px}
-  .wearnote{border:1px solid var(--line2);background:var(--panel2);border-radius:10px;padding:10px 12px;margin:10px 0 4px;
+  .wearnote,.lynote{border:1px solid var(--line2);background:var(--panel2);border-radius:10px;padding:10px 12px;margin:10px 0 4px;
     font-size:12.5px;line-height:1.45;color:var(--muted);display:flex;flex-direction:column;gap:8px;align-items:stretch}
-  .wearnote .wgo{border:0;background:none;padding:0;font:inherit;color:var(--pvink);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-  .wearnote .wgo:hover{color:var(--ink)}
-  .wearnote b{color:var(--ink)}
+  .wearnote .wgo,.lynote .wgo{border:0;background:none;padding:0;font:inherit;color:var(--pvink);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+  .wearnote .wgo:hover,.lynote .wgo:hover{color:var(--ink)}
+  .lynote{margin:8px 0 10px} .lynote .wgo{align-self:flex-start} .lynote[hidden]{display:none}
+  .wearnote b,.lynote b{color:var(--ink)}
   /* attached lower thirds */
   .latt{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
   .attrow{display:flex;flex-direction:column;gap:4px}
@@ -3381,7 +3382,7 @@ function nameSlide(t){ t=String(t||"").normalize("NFC").trim(); if(!t||t.length>
   if(bar){ const role=plays||NAME_ROLE.test(T); if(!nameLike(q.name,role)) return false; return off<(role||city?2:1)&&(!T||role||!(/\d/.test(T)||nameOff(T))); }
   if(!nameLike(q.name)||off) return false; if(T) return plays||(NAME_JOB1.test(T)&&!/leaders?\s+of/i.test(T));
   return city||(NAME_PRE.test(q.name)&&q.name.replace(NAME_PRE,"").trim().split(/\s+/).length>1); }
-const nameGroup=(v)=>/^(?:names?|speakers?|name slides?)$/i.test(String(v||"").trim()), songPart=(v)=>/^(?:verse|chorus|bridge|tag|pre-?\s?chorus|intro|outro|ending|interlude|refrain|vamp|hook|turnaround|verso|estrofa|coro|puente)\b/i.test(String(v||"").trim());
+const nameGroup=(v)=>/^(?:names?|speakers?|name slides?)$/i.test(String(v||"").trim()), songPart=(v)=>/^(?:verse|chorus|bridge|tag|pre-?\s?chorus|intro|outro|ending|interlude|refrain|vamp|hook|turnaround|verso|estrofa|coro|puente)\b/i.test(String(v||"").trim()), songName=(v)=>/\b(?:songs?|hymns?|lyrics|canci[o\u00f3]n(?:es)?|himnos?)\b/i.test(String(v||""))&&!/\bsongs? of\b/i.test(String(v||""));
 const OPT_TEXT={stroke:0,strokeColor:"",shadow:false,shadowColor:"",shadowAlpha:0,shadowBlur:0,shadowX:0,shadowY:0,
   glow:false,glowColor:"",glowAlpha:0,glowSize:0,opacity:0,word:0,space:0,case:"",dx:0,dy:0,align:"",ul:"",ulColor:"",strike:false,hl:"",hlFull:false,list:"",para:0,tab:0};
 const OPT_SCR={refPos:"",quotes:false,trWrap:"",trPos:"",trSize:0,trOpacity:0,trColor:"",
@@ -5702,7 +5703,7 @@ const LY_DEMO={id:"demo",title:"Morning Over Me",on:true,song:true,at:2,l:["Ever
 const LY_DEMO2=Object.assign({},LY_DEMO,{id:"demo2",l:["Every shadow has to go\nToda sombra se tiene que ir","I was tired, I was far\nYo estaba cansado y lejos","So let the morning rise\nQue se levante la ma\u00f1ana","Every wall is coming down\nCada muro va cayendo","You were there in the valley\nT\u00fa estabas en el valle","And the mercy that found me\nY la gracia que me hall\u00f3","So let the morning rise\nQue se levante la ma\u00f1ana","Every wall is coming down\nCada muro va cayendo"].map(t=>({t}))});
 const lyDemo=(l)=>l&&l.two?LY_DEMO2:LY_DEMO;
 function lyShow(box){ box.classList.add("lyr"); const y=createLyrics(box); let L=null, was=""; const f={look(l){ const k=JSON.stringify(l||0); if(k===was) return; was=k; L=normLy(l); f.draw(); },
-    draw(){ if(!L) return; const own=!!box.closest(".lt-el.interactive"), s=(lyNow.pv&&box.closest("#pv-scaler")&&lyNow.pv(L,own))||lySong(), fit=lyFits(L,s)?s:null; try{ y.set(own&&!lyHas(L,fit)?lyDemo(L):fit,L); }catch(e){} },fit(w,h){ y.fit(w,h); f.draw(); },again(){ y.again(); },stop(){ lyNow.to.delete(f); y.stop(); }}; lyNow.to.add(f); return f; }
+    draw(){ if(!L) return; const own=!!box.closest(".lt-el.interactive"), s=(lyNow.pv&&box.closest("#pv-scaler")&&lyNow.pv(L,own))||lySong(), F=own&&lyNow.all&&lyNow.all()?{of:"all"}:L, fit=lyFits(F,s)?s:null; try{ y.set(own&&!lyHas(F,fit)?lyDemo(L):fit,L); }catch(e){} },fit(w,h){ y.fit(w,h); f.draw(); },again(){ y.again(); },stop(){ lyNow.to.delete(f); y.stop(); }}; lyNow.to.add(f); return f; }
 // words were measured before their letters were there
 if(typeof document!=="undefined"&&document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener("loadingdone",()=>lyNow.to.forEach(f=>f.again()));
 const lyMix=(hex,to,p)=>{ const f=(h)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), a=f(hex), b=f(to); return "rgb("+a.map((v,i)=>Math.round(v+(b[i]-v)*p)).join(",")+")"; };
@@ -6522,7 +6523,7 @@ function createPP(opts){
       if(!over()&&!told){ timer=setTimeout(()=>tick(myGen),pollMs); if(!fedNot&&Date.now()-fedAsked>4000) feedAsk(); }      // (still asking by itself: once more whether it can be told)
     }
   }
-  function ppSongNow(cleared,text){ if(!presUid) return null; const has=presFlat.some(s=>s.text), no=(s)=>!!s.off||LY_SKIP.test(s.group.trim())||LY_SKIP.test(s.label.trim()), song=presFlat.some(s=>songPart(s.group)||songPart(s.label));
+  function ppSongNow(cleared,text){ if(!presUid) return null; const has=presFlat.some(s=>s.text), no=(s)=>!!s.off||LY_SKIP.test(s.group.trim())||LY_SKIP.test(s.label.trim()), song=presFlat.some(s=>songPart(s.group)||songPart(s.label))||songName(presName);
     // (a version that doesn't send the words of every slide: this one and the next)
     const o=has?lyMake("pp:"+presUid,presName,presFlat.map((s,i)=>({text:s.text,skip:no(s)&&!(s.off&&i===slideAt)})),slideAt,!cleared,song):lyMake("pp:"+presUid,presName,[{text},{text:nextText}],0,!cleared,song); return o&&Object.assign(o,{text}); }
   function timersIn(tj){ const arr=Array.isArray(tj)?tj:(Array.isArray(tj&&tj.data)?tj.data:(Array.isArray(tj&&tj.timers)?tj.timers:null)); if(arr){ try{ opts.onTimers && opts.onTimers(arr); }catch(e){} } }
@@ -12143,7 +12144,7 @@ function stageLayers(state,screen,feed){
    bw, one that is up already, their theme's color and picture), so the cameras stay in sight. An older version reads it as true. */
 const hasWords=(sl)=>!!sl&&(!!String(sl.text||"").trim()||(Array.isArray(sl.layers)?sl.layers:[]).some(d=>d&&d.visible!==false&&/^(text|scripture|reference|name)$/.test(d.type)&&String((d.content&&(d.content.text||d.content.body||d.content.name))||"").trim()));
 const scrBg=(look,state,src)=>look.media==="pics"?!(state.bg&&state.bg.bw)&&!(src==="shows"&&hasWords(state.slide)):!!look.media;
-function showLayersFor(state,screen,src,cfg,T){
+function showLayersFor(state,screen,src,cfg,T,lyOwn){
   const out=[]; if(!state) return out;
   screen=screen||normScreen({id:"main"});
   const look=screen.show||{}, inLook=cfgSlides(cfg)&&look.lower!==false, mode=screenMode(screen,cfg,state), pic=picHere(state,screen,src,cfg), ts=!!T&&src==="shows", back=!inLook&&scrBg(look,state,src), bg=!!(back&&state.bg&&state.bg.src)&&!(pic&&state.slide.ob)&&!(ts&&!(T.hit&&T.bg&&!(T.tp.pic&&state.slide.ob)))||(isMany(state.bg)&&src==="shows"&&!!state.slide&&mode==="theme"&&!pic&&!ts&&!back&&!inLook&&state.bg.many.of===state.slide.id&&picAny(state.slide));      // (T: its templates; and a slide that is nothing but its pictures shows them, backgrounds or not)
@@ -12151,7 +12152,7 @@ function showLayersFor(state,screen,src,cfg,T){
   const ann=look.ann!==false&&state.ann?state.ann:null;
   // a song that scrolls on this screen, or in a layer of its look: its words aren't there a second time
   const ly=look.slides==="lyrics"?normLy(screen.ly):null, lyIn=!ly&&look.lower!==false&&cfgLy(cfg), sung=!!(ly||lyIn)&&src==="shows"&&!!state.slide&&lyHas(ly||normLy(lyIn.box.ly),state.ly);
-  if(ly&&!ann){ const x=screen.lyTpl?lookSrc(screen.lyTpl):null; if(x&&cfgLy(x.cfg)) out.push(...lyTplEls(screen.lyTpl,x.cfg,ly.of)); else out.push(lyElement("sh:ly",ly,49)); }
+  if(ly&&!ann&&!lyOwn){ const x=screen.lyTpl?lookSrc(screen.lyTpl):null; if(x&&cfgLy(x.cfg)) out.push(...lyTplEls(screen.lyTpl,x.cfg,ly.of)); else out.push(lyElement("sh:ly",ly,49)); }
   if(bg&&isMany(state.bg)) out.push(manyElement("sh:bg:m"+shHash(state.bg.many.at+state.bg.many.l.map(m=>m.src).join("|")),state.bg,-900,state.btx||state.tx)); else if(bg) out.push(mediaElement("sh:bg:"+shHash(state.bg.src+(state.bg.n?"|"+state.bg.n:"")),state.bg,-900,(state.bg.mx&&state.bg.mx.tx)||state.btx||state.tx));
   if(T) out.push(...T.els);
   if(src==="shows"&&state.slide&&!ann&&!pic&&!ts&&!inLook){      // (inLook: the look shows the slide itself, as it is)
@@ -12183,18 +12184,22 @@ function screenConfig(cfg,screen){
 /* Does this screen draw Shows' slides itself (so the look's live-fed layers stand back)? */
 function screenOwnsSlides(screen,cfg,state){ const s=screenMode(screen,cfg,state); return s==="theme"||s==="off"; }
 const lyScreen=(s)=>!!s&&!!s.show&&s.show.slides==="lyrics"&&s.role!=="stage";
+/* A builder whose lyrics are on such a screen: they are the ones that show there, in place of the screen's own (its template), or the song would
+   be there twice. What scrolls is said by the screen, for them as well. */
+const lyAs=(c,s)=>{ if(!lyScreen(s)||!cfgLy(c)) return c; const of=normLy(s.ly).of; return Object.assign({},c,{elements:c.elements.map(d=>isLy(d)?Object.assign({},d,{box:Object.assign({},d.box,{ly:Object.assign({},d.box.ly,{of})})}):d)}); };
+const lyOwnOf=(cfg,s)=>!lyScreen(s)?null:cfg&&cfg._dk?cfg._dk.ly:s.show.lower!==false?cfgLy(cfg):null;
 /* Everything a stage needs to know about Shows (see setShow). over: an announcement is up on this
    screen, so the words in the look's lower thirds stand back for it, whoever sent them. */
 // the links, with the chords of the slide that is up and of the next one
 function chordLinks(state){ const g=state.stg||{}, l=state.ln, n=g.next; if(!l||(!g.ch&&!(n&&n.ch))) return l; return Object.assign({},l,l.slide&&g.ch?{slide:Object.assign({},l.slide,{ch:g.ch,ck:g.ck})}:null,l.next&&n&&n.ch?{next:Object.assign({},l.next,{ch:n.ch,ck:n.ck})}:null); }
-function showFor(state,screen,src,cfg,tx,layersOn,feed){ if(cfg&&cfg._dk) cfg=cfg._dk.all;      // (several builders on this screen: does one of them take the slide)
+function showFor(state,screen,src,cfg,tx,layersOn,feed){ const lyOwn=lyOwnOf(cfg,screen); if(cfg&&cfg._dk) cfg=cfg._dk.all;      // (several builders on this screen: does one of them take the slide)
   // a layout of the operator's own: {timer} is the toolbar's, and what is linked says what ProPresenter has up while that is on air
   if(screen&&!screen.dark&&stageLay(state,screen)){ const tm=state.timers||[], tb=tm.find(t=>t.id===state.stg.timer), F=feed||{}, n=F.now, x=F.next;
     return {src:"shows",own:true,over:false,timers:tb?[tb].concat(tm.filter(t=>t!==tb)):tm,layers:stageLayers(state,screen,feed),tx:null,
       ln:src!=="pp"?chordLinks(state):Object.assign({},state.ln,{slide:n?{words:n.text||"",notes:F.notes||"",group:n.group||"",label:n.label||""}:null,next:x?{words:x.text||"",label:x.label||""}:null,show:null})}; }
   if(screen&&(screen.dark||screen.role==="stage")) return {src,own:true,over:false,timers:(state&&state.timers)||[],ln:state&&state.ln,layers:screen.dark?[]:stageLayers(state,screen,feed),tx:null};
   const only=!!(screen&&screen.bl), inLook=cfgSlides(cfg)&&!!screen&&!!screen.show&&screen.show.lower!==false, T=inLook||only?null:tplFor(state,screen,src), ts=!!T&&src==="shows";      // only: an output made for a builder has nothing of Shows' own on it
-  return {st:state||null,src,...(lyScreen(screen)?{ly:normLy(screen.ly)}:{}),own:!inLook&&!only&&(ts||screenOwnsSlides(screen,cfg,state)),tp:T?T.tp:null,tpIds:T&&!ts?T.ids:null,over:!only&&!!(state&&state.ann&&screen&&screen.show&&screen.show.ann!==false),timers:(state&&state.timers)||[],ln:state&&state.ln,layers:only?[]:showLayersFor(state,layersOn||screen,src,cfg,T),tx,pi:(state&&+state.pi)||0,step:!!(state&&state.ev==="build"),
+  return {st:state||null,src,...(lyScreen(screen)?{ly:normLy(screen.ly)}:{}),own:!inLook&&!only&&(ts||screenOwnsSlides(screen,cfg,state)),tp:T?T.tp:null,tpIds:T&&!ts?T.ids:null,over:!only&&!!(state&&state.ann&&screen&&screen.show&&screen.show.ann!==false),timers:(state&&state.timers)||[],ln:state&&state.ln,layers:only?[]:showLayersFor(state,layersOn||screen,src,cfg,T,lyOwn),tx,pi:(state&&+state.pi)||0,step:!!(state&&state.ev==="build"),
     pic:!ts&&!inLook&&picHere(state,screen,src,cfg)?picOf(state,tx):null,words:!!(state&&state.ev==="slide"&&src==="shows"&&state.slide&&String(state.slide.text||"").trim()),
     at:state?[state.slide&&state.slide.id,state.ann&&state.ann.id].join("|"):"",warm:(state&&state.txw)||null}; }
 
@@ -12219,12 +12224,12 @@ const blTo=(b,s)=>b&&s&&!s.dark&&s.role!=="stage"?b.l.filter(x=>x.to.indexOf(s.i
 /* What a screen shows of them, as one config: shown is Builder 1 there (or the look the screen was given), the rest is in _dk.
    all: every layer that could take a slide here, Builder 1's too when it isn't live, or its words would go up full screen instead.
    o: {own: the one the questions are about, ghost: {id, cfg} one that isn't sent here, drawn alone (the console)} */
-function deckCfg(shown,b,s,o){ const G=o&&o.ghost||null, L=blTo(b,s), M=b&&s&&!s.look&&!s.dark&&s.role!=="stage"?b.m:{off:[],on:[]}, dead=!!M.dead||M.off.indexOf(s&&s.id)>=0||!!(s&&s.bl&&!s.look&&M.on.indexOf(s.id)<0); if(!L.length&&!G&&!dead&&!M.nf) return shown;
+function deckCfg(shown,b,s,o){ shown=lyAs(shown,s); const G=o&&o.ghost||null, L=blTo(b,s).map(x=>{ const c=lyAs(x.cfg,s); return c===x.cfg?x:Object.assign({},x,{cfg:c}); }), M=b&&s&&!s.look&&!s.dark&&s.role!=="stage"?b.m:{off:[],on:[]}, dead=!!M.dead||M.off.indexOf(s&&s.id)>=0||!!(s&&s.bl&&!s.look&&M.on.indexOf(s.id)<0); if(!L.length&&!G&&!dead&&!M.nf) return shown;
   const at=(x)=>b.o.indexOf(x), up=(x)=>at(x.id)>at("main")||at(x.id)<0; let c=M.nf?blMute(shown):shown; if(dead) c=blHide(c); let [bot,top]=blRange(c);
   const put=(x,z)=>({id:x.id,n:x.n,up:x.n>(+shown._clearHist||0),cfg:blRaise(x.nf?blMute(x.cfg):x.cfg,z)}), l=L.slice().sort((p,q)=>at(p.id)-at(q.id)), more=[];
   l.filter(up).forEach(x=>{ const r=blRange(x.cfg), z=Math.max(0,top+2-r[0]); top=r[1]+z; more.push(put(x,z)); }); const front=more.length;
   l.filter(x=>!up(x)).reverse().forEach(x=>{ const r=blRange(x.cfg), z=Math.min(0,bot-2-r[1]); bot=r[0]+z; more.unshift(put(x,z)); });
-  return Object.assign({},c,{_dk:{more,back:more.length-front,own:G?"~"+G.id:(o&&o.own)||"",ghost:G,all:Object.assign({},shown,{elements:((shown&&shown.elements)||[]).concat(...L.filter(x=>!x.nf).map(x=>x.cfg.elements||[]),G?G.cfg.elements||[]:[])})}}); }
+  return Object.assign({},c,{_dk:{more,ly:cfgLy(c)||more.map(x=>cfgLy(x.cfg)).find(Boolean)||null,back:more.length-front,own:G?"~"+G.id:(o&&o.own)||"",ghost:G,all:Object.assign({},shown,{elements:((shown&&shown.elements)||[]).concat(...L.filter(x=>!x.nf).map(x=>x.cfg.elements||[]),G?G.cfg.elements||[]:[])})}}); }
 /* THE STAGES OF AN OUTPUT, as if they were one. The first is Builder 1's, with what Shows puts up; each other builder has its own
    on top, made when it comes and gone when its layers have left. What is asked is asked of the builder that is open (own). */
 function createDeck(scaler,opts){
@@ -15308,7 +15313,8 @@ if(!isOutput){
     selectedId=d.id; addOpen=false; await setGraphic(d,src,meta); histBreak(); takeNote("\u201c"+shCut(d.name||"The frame",40)+"\u201d is on Preview. Take sends it"); }
   // the song, scrolling, as a layer: full screen to begin with, in front of what there is
   function lyLayer(ly){ const d=createElement("media"); d.name="Scrolling lyrics"; d.layout={x:0,y:0,w:1920,h:1080}; Object.assign(d.box,{radius:0,mediaSrc:"slide:lyrics",mediaType:"image",mediaLocal:"",ly:normLy(ly)}); return d; }
-  function addLyrLayer(){ const d=lyLayer({k:"stack"}); if(tplE) d.box.ly.of="all"; else d.clearImmune=true;
+  // (what scrolls: every slide with words, unless another layer is there to take what isn't a song)
+  function addLyrLayer(){ const d=lyLayer({k:"stack"}), takes=(c)=>((c&&c.elements)||[]).some(e=>e&&e.visible!==false&&e.source&&e.source.kind==="live"); if(tplE||(!takes(preview)&&!airCfgs().some(takes))) d.box.ly.of="all"; if(!tplE) d.clearImmune=true;
     d.layer=Math.max(0,...preview.elements.map(e=>Number(e&&e.layer)||0)); edTop(d); preview.elements.push(d); selectedId=d.id; addOpen=false; applyPreview(); renderPanels(); return d; }
   function addMotionLayer(kind){
     const make=(src,meta)=>{
@@ -18652,6 +18658,20 @@ if(!isOutput){
     },150);
   }
   /* ---- the inspector for the selected element ---- */
+  /* An output where songs scroll has a look of its own: a template, or the lyrics of a builder that goes to it (lyFrom). Beside a layer that isn't the one
+     there, that is said, with the way to put it there: somebody who changes the layer looks for the change on that output. */
+  const lyFrom=(s)=>bl.order.filter(id=>{ const r=blRec(id); return r.live&&r.slides&&blOn(id,s)&&!!cfgLy(id==="main"?mainProg():r.program); }).pop()||"";
+  function lyWhere(L){ if(tplE||shLayerEdit||remote) return []; const at=blAt(), nd=(s)=>{ const o=shNdCan()?shNdOf(s):null; return o&&o.on&&o.as?" ("+o.as+" in the list of NDI sources)":""; };
+    return shDoc.screens.filter(s=>lyScreen(s)&&!s.dark&&!blOn(at,s)).slice(0,3).map(s=>{ const f=lyFrom(s), t=tplFind(s.lyTpl), go=f&&at==="main"?["Open "+blName(f),"That is where its lyrics are changed",()=>blOpen(f)]
+        :at!=="main"?["Show "+blName(at)+" there","This builder goes to \u201c"+s.name+"\u201d too, in place of what its songs look like now. The same as choosing it under Goes to",()=>{ const r=blRec(at); blTo(at,s,true); renderPanels(); takeNote(!r.live?blName(at)+" goes to \u201c"+s.name+"\u201d as soon as it is live":(blDif()?"What is on air here is on \u201c"+s.name+"\u201d too now. Take sends the changes you made since":blName(at)+" is on \u201c"+s.name+"\u201d too now")); }]
+        :["Use this style there","That output\u2019s template gets this style, on Preview. Take puts it on air",()=>lyGive(s,L)];
+      return el("div",{class:"lynote ly-else"},[el("b",{text:"\u201c"+s.name+"\u201d shows something else. "}),el("span",{text:"That output"+nd(s)+" follows "+(f?blName(f):t?"the template \u201c"+shCut(t.name||"Template",40)+"\u201d":"a style of its own")+", not this layer. "}),el("button",{class:"wgo",type:"button",text:go[0],title:go[1],onclick:go[2]})]); }); }
+  const blDif=()=>!!bo&&cfgSansMeta(preview)!==cfgSansMeta(program);
+  function lyGive(s,L){ if(!lyEdit(s.id)) return false; const e=cfgLy(preview); if(!e) return false; histBreak(); const o=normLy(e.box.ly); e.box.ly=normLy(Object.assign({},L,{of:o.of,rest:o.rest,blank:o.blank})); selectedId=e.id; applyPreview(); histBreak(); renderPanels(); takeNote("The template has this style on Preview. Take puts it on \u201c"+s.name+"\u201d"); return true; }
+  // what is up now isn't a song, and only songs scroll here: that is why nothing shows
+  function lyIsntPaint(){ const n=$("lyIsnt"); if(!n) return; const d=selected(), s=lyNow.src==="shows"?lyNow.st:lyNow.pp, on=!tplE&&isLy(d)&&!!s&&!!s.on&&!lyFits(normLy(d.box.ly),s)&&!lyNow.all(); if(n.hidden===on) n.hidden=!on; if(!on) return;
+    const t="\u201c"+shCut(s.title||"What is up now",40)+"\u201d isn\u2019t scrolling here: it isn\u2019t marked as a song. "; if(n.firstChild.textContent!==t) n.firstChild.textContent=t; const w=lyNow.src==="shows"?"Its kind, in Shows, isn\u2019t Song. ":"In ProPresenter, a song has groups such as Verse and Chorus, or the word \u201csong\u201d in its name. "; if(n.childNodes[1].textContent!==w) n.childNodes[1].textContent=w; }
+  lyNow.all=()=>!remote&&!tplE&&!shLayerEdit&&blGoes(blAt()).some(s=>lyScreen(s)&&normLy(s.ly).of==="all"); { let T=0; lyNow.to.add({draw(){ if(!T) T=setTimeout(()=>{ T=0; lyIsntPaint(); },0); },again(){},fit(){}}); }
   /* A LAYER WHERE A SONG SCROLLS, in the panel: every setting is its own (box.ly), so each change is on Preview at once and on air after Take, as with any layer. */
   function lyGroups(d,onCh){ if(!d.box) d.box={}; const L=normLy(d.box.ly), k=L.k, many=k!=="quote", tp=!!tplE;
     const mark=()=>{ const z=lyLook(d.box.ly), t=$("lyTiles"); if(t) [...t.children].forEach(b=>{ const on=b._k===z; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); }); };
@@ -18666,12 +18686,14 @@ if(!isOutput){
     const two=(a,b)=>a&&b?split(a,b):a||b||null, btn=(id,text,title,fn)=>el("button",{type:"button",class:"btn tiny",id,text,title,onclick:fn}), play=btn("lyPlay",lyPv.T?"Stop":"Play through","Go through the song by itself, on Preview only",()=>lyPlay(!lyPv.T));
     const out=[group("Scrolling lyrics",[
       el("p",{class:"hint",text:tp?"The song scrolls here. Each change shows on Preview at once, and is on air when you press Take.":"The song that is up scrolls here, from Shows or from ProPresenter. Each change shows on Preview at once, and is on air when you press Take."}),
+      ...(tp?[]:lyWhere(L)),
+      tp?null:el("div",{class:"lynote",id:"lyIsnt",hidden:""},[el("b"),el("span"),el("button",{class:"wgo",type:"button",text:"Scroll everything with words",title:"Then every slide with words scrolls here. Take puts it on air",onclick:()=>{ re({of:"all"},"ly_of"); takeNote("Every slide with words scrolls here now. Take puts it on air"); }})]),
       el("div",{class:"ly-pc"},tp?[play]:[btn("lyBack","Back","The words before, on Preview only",()=>lyStep(-1)),btn("lyNext","Next","The next words, as if you clicked the next slide. On Preview only",()=>lyStep(1)),play,el("button",{type:"button",class:"btn tiny",id:"lyWords",title:"The words on Preview","aria-haspopup":"menu",text:lyPvName(),onclick:(e)=>shMenuAt(e.currentTarget,lyTryMenu())})]),
       el("label",{class:"fld",text:"Start from one of these"}),
       lyTiles((ly)=>{ const o=normLy(d.box.ly); histBreak(); d.box.ly=normLy(Object.assign({},ly,{of:o.of,rest:o.rest,blank:o.blank})); onCh(); histBreak(); renderPanels(); },lyLook(d.box.ly)),
       el("div",{class:"row",style:"flex-wrap:wrap;margin-top:10px"},[btn("lySave","Keep this style\u2026","It stands with these from then on, for any template or layer",()=>shAskText("Keep this style","Name","",(v)=>{ lyMineSet(lyMine().filter(x=>x.n!==v).concat([{n:v,ly:normLy(JSON.parse(lyLook(d.box.ly)))}])); renderPanels(); shToast("\u201c"+shCut(v,40)+"\u201d is first in the list now."); })),
         tp||shLayerEdit?null:btn("lyToTpl","Turn this layer into a template","Then songs in Shows can be linked to it, and a screen can show every song in it",()=>tplFrom(d,true))].filter(Boolean)),
-      el("p",{class:"hint",text:"Its letters, colors and lines are under Style, and how it moves is under Motion. Pull the layer to the size and place you want."})]),
+      el("p",{class:"hint",text:"Its letters, colors and lines are under Style, and how it moves is under Motion. Pull the layer to the size and place you want."})].filter(Boolean)),
     group("Letters",[tag(fontRow("Font",L.font,SH_FONTS,set("font")),"font","","Font"),sel("Weight","weight",[["300","Light"],["400","Regular"],["500","Medium"],["600","Semibold"],["700","Bold"],["800","Extra bold"],["900","Black"]],"How heavy the letters are"),
       two(num("Size","size",24,220,2,"","How large the words are. A slide that is too long makes the whole song smaller"),num("Width","width",20,100,1,"%","How much of the layer the words may take across")),two(tog("Capitals","caps","All words in capital letters"),tog("Shadow","shadow","Easier to read over a picture or a camera"))]),
     group("Colors of the words",[col("Now","ink","The words that are being sung"),many?col("Still to come","inkNext","The words after them"):null,many&&k!=="strip"?col("Sung already","inkSung","The words before them"):null,
@@ -18683,8 +18705,8 @@ if(!isOutput){
       two(k==="strip"?null:num("How far down","at",15,85,1,"%","Where the words that are up stand"),many&&k!=="depth"?num("Space between","gap",0,160,2,"","Between one slide\u2019s words and the next"):null),many&&k!=="strip"?num("Blur the others","soft",0,10,.5,"","Only the words that are up are sharp"):null]),
     group("How the song moves",[num("From one slide to the next","ms",0,2000,50," ms","0: at once")]),
     group("The song",[tog("The song\u2019s name","name","Small, beside the words"),tog("Two languages","two","The second half of a slide\u2019s lines goes under the first, smaller: for slides with both languages on them"),
-      tp?null:sel("What scrolls","of",[["songs","Songs only"],["all","Everything with words"]],"A song is a presentation of the kind Song; in ProPresenter, one with groups such as Verse and Chorus"),sel("On a blank slide","blank",[["off","The words go away"],["dim","They stay, dimmed"]],"A slide without words in the middle of a song")])];
-    setTimeout(mark,0); return out; }
+      tp?null:sel("What scrolls","of",[["songs","Songs only"],["all","Everything with words"]],"A song is a presentation of the kind Song; in ProPresenter, one with groups such as Verse and Chorus, or \u201csong\u201d in its name"),sel("On a blank slide","blank",[["off","The words go away"],["dim","They stay, dimmed"]],"A slide without words in the middle of a song")])];
+    setTimeout(()=>{ mark(); lyIsntPaint(); },0); return out; }
   const LY_BASE_C1="#8E2A3B";
   // the ready-made styles, and those that were kept, as small pictures. They are drawn once: the panel is made anew at every turn
   const lyTileC=new Map(); let lyTakes=null, lyRO=null;
@@ -20646,9 +20668,9 @@ if(!isOutput){
   /* What the Program monitor shows: the output the open builder goes to, with everything that is on it. One that isn't sent is
      drawn by itself, dimmed. With Builder 1 alone it is Program, as it always was. */
   function pgScreen(){ if(remote||blPlain()) return shMain(); const l=blGoes(blAt()); return l.find(s=>s.id==="main")||l[0]||shMain(); }
-  function pgCfg(){ if(remote) return program; const id=blAt(), b=blBld(), dead=blDead(); if(!b&&!dead) return program;
+  function pgCfg(){ if(remote) return program; const id=blAt(), b=blBld(), dead=blDead(); if(!b&&!dead) return lyAs(program,pgScreen());
     const M=mainProg(), s=pgScreen(), x=s.look&&s.id!=="main"?lookSrc(s.look):null; let c=M; if(x&&x.cfg){ c=migrateLayout(migrateClearRule(deepMerge(defaultConfig(),clone(x.cfg)))); c.conn=M.conn; ["_take","_lift","_clearHist"].forEach(k=>{ if(M[k]!=null) c[k]=M[k]; else delete c[k]; }); }
-    return deckCfg(c,b,s,{own:id==="main"?"":id,ghost:dead?{id,cfg:blRec(id).slides?program:blMute(program)}:null}); }
+    return deckCfg(screenConfig(c,s),b,s,{own:id==="main"?"":id,ghost:dead?{id,cfg:blRec(id).slides?program:blMute(program)}:null}); }
   function pgSet(){ pgMon.classList.toggle("ghost",blDead()); pgStage.setConfig(pgCfg()); }
   function pgShow(st,src,tx){ if(src!==undefined) blShown={st,src}; if(blShown) pgStage.setShow(showFor(blShown.st,pgScreen(),blShown.src,pgCfg(),tx)); }
   // what is up of a live builder that isn't on that monitor, as far as its design tells
@@ -29239,7 +29261,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
   function shDesignSet(s,d){ const was=shDesignOf(s), own=s.id!=="main"&&(was==="air"||shIsLk(was)); delete s.look;
     if(d==="air"||shIsLk(d)){ s.show.lower=true; s.show.slides="auto"; if(shIsLk(d)&&s.id!=="main") s.look=d.slice(2); return; }
     if(d==="off"||d==="feed"){ s.show.slides=d; return; }
-    if(d==="lyrics"){ if(!s.ly&&!s.lyTpl) s.lyTpl=lyTplDef().id; s.show.slides=d; s.ly=normLy(s.ly); if(own) s.show.lower=false; return; }
+    if(d==="lyrics"){ if(!s.ly&&!s.lyTpl) s.lyTpl=lyTplDef().id; s.show.slides=d; s.ly=normLy(s.ly); if(s.id!=="main") s.show.lower=false; return; }      // (the song, and not the frames of the stream around it)
     s.show.slides="theme"; s.theme=d[0]==="t"?d.slice(2):""; if(own) s.show.lower=false; }
   // one of the looks, on this screen only ("l:" and its id)
   const shIsLk=(d)=>/^l:/.test(String(d||""));
@@ -29298,7 +29320,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
     const d=shDialog(title,[fld(label),n],[["Cancel",()=>d.close()],["Save",ok,"primary"]]); n.focus(); }
   // what will be on a screen, in words
   function shScrSays(s){ const d=shDesignOf(s), m=s.show.media, tp=tplWay({},s)==="tpl"; if(s.role==="stage") return ""; if(s.dark) return "Black until you bring it back.";
-    if(d==="lyrics"){ const L=normLy(s.ly), k=L.of==="all"; return (k?"Every slide with words scrolls with the ones around it":"A song scrolls, with the words around the ones that are up")+", whether you click here or in ProPresenter. "+(L.rest==="off"?(k?"":"Anything else isn\u2019t on this screen. "):(k?"Pictures go up full screen. ":"Anything else goes up full screen. "))+((x=>x.bg==="none"?"It is see-through around the words.":"It has a background of its own.")(tplLy(s.lyTpl)?normLy(cfgLy(tplFind(s.lyTpl).config).box.ly):L)); }
+    if(d==="lyrics"){ const L=normLy(s.ly), k=L.of==="all"; return (k?"Every slide with words scrolls with the ones around it":"A song scrolls, with the words around the ones that are up")+", whether you click here or in ProPresenter. "+(L.rest==="off"?(k?"":"Anything else isn\u2019t on this screen. "):(k?"Pictures go up full screen. ":"Anything else goes up full screen. "))+(f=>f?"They look as in "+blName(f)+", while that is live. ":"")(lyFrom(s))+((x=>x.bg==="none"?"It is see-through around the words.":"It has a background of its own.")((f=>f?normLy(cfgLy(f==="main"?mainProg():blBy(f).program).box.ly):null)(lyFrom(s))||(tplLy(s.lyTpl)?normLy(cfgLy(tplFind(s.lyTpl).config).box.ly):L))); }
     const w=d==="off"?"No slides here.":d==="feed"?"Slides go in the lower thirds of the look on air, or nowhere.":d==="air"?(tp?"A linked slide goes up in its template; any other in the lower third of the look on air, or full screen where that has none for it.":"Slides go in the lower third of the look on air, or full screen where that has none for it."):d[0]==="l"?"Slides go in the lower thirds of its own look, or full screen where that has none for them.":(tp?"A linked slide goes up in its template; any other full screen, in ":"Every slide full screen, in ")+(d[0]==="t"?"this theme.":"its own theme.");
     return w+" "+(m==="pics"?"Words come without their background; a picture or a video by itself fills the screen.":m?"Behind the words is their background"+(shIsStream(s)?", over the cameras too.":"."):"No backgrounds, and no picture or video by itself."); }
   /* ---- scrolling lyrics: how they look ----
@@ -29309,11 +29331,12 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
   const lyMine=()=>{ const o=shDoc.opts.find(x=>x.id==="lyrics"); return (o&&Array.isArray(o.list)?o.list:[]).filter(x=>x&&typeof x.n==="string"&&x.n&&x.ly).map(x=>({n:x.n.slice(0,60),ly:normLy(x.ly)})).slice(0,60); };
   const lyMineSet=(l)=>shEdit(()=>{ const n={id:"lyrics",list:l}, at=shDoc.opts.findIndex(x=>x.id==="lyrics"); if(at<0) shDoc.opts.push(n); else shDoc.opts[at]=n; });
   // a screen's songs, in Builder. One from before there were templates gets one that looks as it does
-  function lyEdit(id){ const s=shScrBy(id); if(!s) return false; if(!tplLy(s.lyTpl)){ const n=lyTplNew(s.ly,"Scrolling lyrics").id; shEdit(()=>{ s.lyTpl=n; }); shRepubScreens(); } if(shScrDlg) shScrDlg.close(); return tplOpen(s.lyTpl); }
+  function lyEdit(id){ const s=shScrBy(id); if(!s) return false; const f=lyFrom(s); if(f){ if(shScrDlg) shScrDlg.close(); setView("builder"); if(blAt()!==f) blOpen(f); const e=cfgLy(preview); if(e){ selectedId=e.id; pvStage.select(e.id); renderPanels(); } return true; }      // (a builder's lyrics are on it: there)
+    if(!tplLy(s.lyTpl)){ const n=lyTplNew(s.ly,"Scrolling lyrics").id; shEdit(()=>{ s.lyTpl=n; }); shRepubScreens(); } if(shScrDlg) shScrDlg.close(); return tplOpen(s.lyTpl); }
   function lyRow(s,save,repaint){ const L=normLy(s.ly), at=tplLy(s.lyTpl)?s.lyTpl:"", back=(id)=>{ repaint(); const n=$(id); if(n) n.focus({preventScroll:true}); };
     const pick=(id,label,l,v,title,run)=>{ const n=el("select",{id,title,"aria-label":label}); l.forEach(([k,t])=>n.append(el("option",{value:k,text:t}))); n.value=v; n.onchange=()=>{ save(()=>run(n.value)); back(id); }; return el("label",null,[label,n]); };
-    return el("div",{class:"sr2"},[el("span",{text:"Songs"}),pick("shScrLy","Template",(at?[]:[["","Its own style"]]).concat(lyTpls().map(x=>[x.id,x.name||"Template"])),at,"How the songs look here: a template from Builder",(v)=>{ if(v) s.lyTpl=v; }),
-      pick("shScrLyOf","What scrolls",[["songs","Songs only"],["all","Everything with words"]],L.of,"A song is a presentation of the kind Song; in ProPresenter, one with groups such as Verse and Chorus",(v)=>{ s.ly=normLy(Object.assign({},s.ly,{of:v})); }),
+    const f=lyFrom(s); return el("div",{class:"sr2"},[el("span",{text:"Songs"}),f?el("span",{class:"hint",id:"shScrLyBl",text:"They look as in "+blName(f)}):pick("shScrLy","Template",(at?[]:[["","Its own style"]]).concat(lyTpls().map(x=>[x.id,x.name||"Template"])),at,"How the songs look here: a template from Builder",(v)=>{ if(v) s.lyTpl=v; }),
+      pick("shScrLyOf","What scrolls",[["songs","Songs only"],["all","Everything with words"]],L.of,"A song is a presentation of the kind Song; in ProPresenter, one with groups such as Verse and Chorus, or \u201csong\u201d in its name",(v)=>{ s.ly=normLy(Object.assign({},s.ly,{of:v})); }),
       pick("shScrLyRest","What doesn\u2019t",[["slides","Goes up full screen"],["off","Isn\u2019t shown here"]],L.rest,"Scripture, points, a picture by itself",(v)=>{ s.ly=normLy(Object.assign({},s.ly,{rest:v})); })]); }
 
 
@@ -29330,12 +29353,12 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
   function lyGuide(id,done){ const box=el("div",{class:"ly-g",id:"lyGuide"}); let T=0, sig="";
     const S=()=>shScrBy(id), here=()=>/^(localhost|127\.|::1|$)/i.test(String((preview.conn||{}).host||"")), pr=(...a)=>el("p",null,a.map(x=>typeof x==="string"?x:el("i",{text:x[0]}))), b=(t,title,fn,o)=>el("button",Object.assign({type:"button",class:"btn sm"+(o&&o.main?" primary":""),text:t,title,onclick:fn},o&&o.id?{id:o.id}:{}));
     const stp=(ok,title,...kids)=>el("div",{class:"gs"+(ok?" ok":"")},[el("div",null,[el("b",{text:title})].concat(kids.filter(Boolean)))]);
-    const st=()=>{ const s=S(); if(!s) return null; const pp=!!(_ppReach&&_ppReach.ok), can=shNdCan(), o=can?shNdOf(s):null; return {pp,can,on:!!(o&&o.on),st:o?shNdSays(o)[1]:"",seen:!!(o&&o.on&&(o.seen||o.air)),as:o&&o.on&&o.as?shNd.st.host+" ("+o.as+")":"",miss:can&&!shNd.st.there,keys:lyKeys(),err:shNd.at===id?shNd.err:"",tr:lyTryAt===id,here:here(),name:s.name}; };
+    const st=()=>{ const s=S(); if(!s) return null; const pp=!!(_ppReach&&_ppReach.ok), can=shNdCan(), o=can?shNdOf(s):null; return {pp,can,on:!!(o&&o.on),st:o?shNdSays(o)[1]:"",seen:!!(o&&o.on&&(o.seen||o.air)),as:o&&o.on&&o.as?shNd.st.host+" ("+o.as+")":"",...(l=>({other:l.join(", "),others:l.length}))(can?shDoc.screens.filter(q=>q.id!==s.id).map(q=>shNdOf(q)).filter(q=>q&&q.on&&q.as).map(q=>q.as):[]),miss:can&&!shNd.st.there,keys:lyKeys(),err:shNd.at===id?shNd.err:"",tr:lyTryAt===id,here:here(),name:s.name}; };
     const paint=(force)=>{ const x=st(); if(!x){ dlg.close(); return; } const k=JSON.stringify(x); if(!force&&(k===sig||box.contains(document.activeElement)&&/^INPUT$/.test(document.activeElement.tagName))) return; const f=document.activeElement&&box.contains(document.activeElement)?document.activeElement.id:""; sig=k; box.innerHTML=""; const cn=preview.conn||{};
       const hi=el("input",{type:"text",id:"lyHost",value:cn.host||"localhost",title:"localhost when ProPresenter is on this computer; else its IP address","aria-label":"ProPresenter\u2019s address",spellcheck:"false",autocomplete:"off"}), pi=el("input",{type:"text",class:"pt",id:"lyPort",value:cn.port||"",title:"The port ProPresenter shows under Network","aria-label":"Port",inputmode:"numeric",autocomplete:"off"});
       box.append(...[stp(x.pp,"This app hears which slide is up",x.pp?pr("Connected. The lyrics follow every click in ProPresenter."):pr("In ProPresenter: ",["Settings"],", ",["Network"],", switch on ",["Enable Network"],". Type the port it shows here. On this computer the address is ",["localhost"],"."),x.pp?null:el("div",{class:"ga"},[hi,pi,b("Connect","Connect to ProPresenter",()=>{ const a=normPPAddr(hi.value), bad=ppAddrProblem(a.host); if(bad){ shToast(bad,{warn:true}); return; } cn.host=a.host; cn.port=a.port||parseInt(String(pi.value).replace(/\D+/g,""),10)||1025; savePreview(); connAir(); startConsolePP(); shToast("Asking ProPresenter\u2026"); },{main:true,id:"lyConn"})])),
         stp(x.on&&!/tried again/.test(x.st),"The lyrics go out as NDI",!x.can?pr("NDI needs the installed app: open this window there."):x.on?pr(x.st+"."):pr("NDI is video over the network, see-through. Between two programs on one computer it doesn\u2019t need a network at all."),x.can&&!x.on?el("div",{class:"ga"},[b("Switch it on","Send this screen as NDI, see-through",()=>lyNdi(S(),true).then(()=>paint(true)),{main:true,id:"lyNd"}),x.miss?b("Get NDI\u2019s free software\u2026","Opens NDI\u2019s download in your browser",()=>window.open(shNd.st.get,"_blank"),{id:"lyNdGet"}):null].filter(Boolean)):null,x.err&&!x.on?pr(x.err):null),
-        stp(x.seen,"Give it to ProPresenter as a video input",pr("In ProPresenter: ",["Settings"],", ",["Inputs"],", ",["Video Inputs"],", the ",["+"],". Choose ",[x.as||"the one with LTE and this screen\u2019s name"],", and set ",["Alpha Type"]," to ",["Straight"],"."),x.seen?el("div",{class:"ga"},[el("span",{class:"st",text:"A program is showing it."})]):null),
+        stp(x.seen,"Give it to ProPresenter as a video input",pr("In ProPresenter: ",["Settings"],", ",["Inputs"],", ",["Video Inputs"],", the ",["+"],". Choose ",[x.as||"the one with LTE and this screen\u2019s name"],", and set ",["Alpha Type"]," to ",["Straight"],". The others in that list are something else: "+(x.other?x.other+(x.others>1?" are other outputs of this app, and ":" is another output of this app, and "):"")+"a name without LTE is another program\u2019s, such as ProPresenter\u2019s own picture."),x.seen?el("div",{class:"ga"},[el("span",{class:"st",text:"A program is showing it."})]):null),
         stp(false,"Make a Prop with it",pr("In ",["Props"],", add one, name it ",["Lyrics"],", and put that video input on it as large as the slide.")),
         stp(false,"Make a Look for songs",pr("In ",["Looks"],", add one named ",["Scrolling lyrics"],". On the main screen switch ",["Slide"]," off and leave ",["Props"]," on. Backgrounds stay on behind the words, and the stage screens stay as they are.")),
         stp(false,"Two macros switch it",pr(["Lyrics on"],": the look Scrolling lyrics, and the prop Lyrics. ",["Lyrics off"],": your usual look, and Clear Props. Put the first on the first slide of a song, and the second on its last. If anything goes wrong, Lyrics off brings the usual slides back.")),
