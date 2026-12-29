@@ -298,14 +298,14 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   ok('Windows reports watching the Mac (fast polling on the Mac)', await (async () => { await rounds(1, WIN, MAC); return S.dev(LIB, macId).watch_at > S.now() - 20000; })());
 
   /* ---- an edit on the Mac tab reaches the Mac */
-  const sel = shown(WIN).selected, macPostsE = relayConfigs(MAC).length;
+  const sel = shown(WIN).selected, macPostsE = relayConfigs(MAC).length, macSaid = hear(MAC);      // (what is said is gone after four seconds: a busy machine can be slower than that)
   key(WIN, 'ArrowRight', { shiftKey: true });          // nudge the selected layer 10 px
   const movedX = shown(WIN).preview.elements.find(e => e.id === sel).layout.x;
   ok("an edit on the Mac tab isn't saved on Windows", canon(ownPV(WIN)) === canon(winOwnPV));
   await sleep(600); await rounds(2, WIN, MAC);
   const macAfter = ownPV(MAC).elements.find(e => e.id === sel);
   ok('it reached the Mac and is saved there', macAfter && macAfter.layout.x === movedX, macAfter && macAfter.layout.x + ' vs ' + movedX);
-  ok('the Mac says who changed it', /Windows changed this Preview/.test(note(MAC)), note(MAC));
+  ok('the Mac says who changed it', macSaid.some(x => /Windows changed this Preview/.test(x)), macSaid.join(' | '));
   ok("the Mac's own OBS wasn't sent anything by it", relayConfigs(MAC).length === macPostsE);
   { const before = ownPV(MAC).elements.find(e => e.id === sel).layout.x;
     key(MAC, 'z', { ctrlKey: true });
@@ -360,7 +360,7 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   ok("Windows' own OBS never got the Mac's Program", relayConfigs(WIN).length === winPosts0);
   ok("the tab's Program follows the Mac's", await waitFor(() => canon(shown(WIN).program.elements) === canon(macPG.elements), 3000));
   ok('the key reads ON AIR, naming the Mac in its caption', await waitFor(() => /ON AIR/.test(takeLabel(WIN)), 3000) && /Mac/.test(note(WIN)), takeLabel(WIN) + ' / ' + note(WIN));
-  ok('the Mac says who took it', /Windows took this Preview to air/.test(note(MAC)) || /Windows/.test(MAC.D.querySelector('.tb-cap').textContent));
+  ok('the Mac says who took it', macSaid.some(x => /Windows took this Preview to air/.test(x)), macSaid.join(' | '));
 
   /* ---- clears on the Mac tab are done by the Mac */
   const macGets0 = MAC.log.gets.length;
@@ -619,6 +619,16 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
     const now = macEls(); MAC.D.getElementById('shEdDone').click(); await sleep(60);
     ok('...and after Done the Mac\'s Preview is that look', !root.classList.contains('sh-ed') && canon(MAC.W.compStrip(shown(MAC).preview).elements) === now && macEls() === now);
     tabOf(WIN, 'Windows') && tabOf(WIN, 'Windows').click(); await sleep(30); }
+
+  /* ---- a builder copied to the other computer: it arrives as one of its own, not live */
+  { const M = MAC.W.ltBuilders, B = WIN.W.ltBuilders, hear1 = hear(MAC), rec = (pc, i) => LSJ(pc, 'pplt.builders.v1').list[i], posts = relayConfigs(WIN).length, wasPV = canon(ownPV(WIN)), n0 = S.cmds.length;
+    MAC.D.querySelector('#viewSwitch [data-view="builder"]').click(); await sleep(30); ok('one builder on each', M.list().length === 1 && B.list().length === 1);
+    const done = M.copy('main', { dev: winId, name: 'Windows' }); await rounds(6, WIN, MAC); await done;
+    ok('Copy to Windows: Windows has a builder with those layers, not live', B.list().length === 2 && B.list()[1].live === false && canon(names(rec(WIN, 0).preview)) === canon(names(ownPV(MAC))) && !rec(WIN, 0).program.elements.length, JSON.stringify(B.list()));
+    ok('...the Mac says so', hear1.some(x => /is on Windows now, Not live/.test(x)), hear1.join('|'));
+    ok('...and nothing of Windows\' own changed, nor was anything sent', canon(ownPV(WIN)) === wasPV && relayConfigs(WIN).length === posts && WIN.W.ltBuilders.at() === 'main');
+    ok('...in pieces no request is too big for', S.cmds.length > n0 && S.cmds.slice(n0).every(c => JSON.stringify(c.arg || {}).length < 64000));
+    const x = await B.got({ k: 'z', i: 1, n: 2, s: '{}', name: 'Half' }, 'Mac'); ok('a piece that comes alone makes no builder', x.ok === false && B.list().length === 2, JSON.stringify(x)); }
 
   /* ---- the OBS output page */
   const OUT = boot(S, 'OBS', {}, 'http://localhost:7777/output');

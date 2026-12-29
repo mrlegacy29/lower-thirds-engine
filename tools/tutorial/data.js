@@ -61,6 +61,7 @@ const DONTS=[
 const MORE=[
  ["A name when somebody comes up","Type the name, the title and the city, choose how it looks, and it is a slide in \u201cNames\u201d.","Add a name, at the foot of Shows"],
  ["A frame in two clicks","Every frame by its pack. The one you pick takes the place of the one on Preview.","Frames\u2026, over the strip in Builder"],
+ ["More than one builder","Each has its own layers and its own Take. They go to the same output, one in front of the other, or each to its own, NDI too. The switch beside the name says Live or Not live.","Builder, + over the monitors"],
  ["A view for volunteers","Only the playlist, songs, the Bible, names and the clear buttons. \u201cFull view\u201d brings the rest back.","Help, Volunteer view"],
  ["Slideshow on one slide","Up to 60 pictures and videos: one after the other, on each Next, or side by side.","+, Slideshow from the Media bin\u2026"],
  ["Words that arrive by themselves","The time, a timer, or the next item, written as {time} or {timer: Its name} in any slide.","Type it in the words"],

@@ -182,6 +182,8 @@ stream and the Windows PC is at the back of the room: either one can work the ot
   Undo there puts its Preview back.
 - **Copy settings to …** hands over the clear keys, the clear rules and the seasonal
   pack choices.
+- With [more than one builder](#more-than-one-builder), the other computer's tab is its Builder 1. **Copy to …**, at the right of
+  the builders, gives it one of yours.
 - A grey tab is a computer that hasn't been seen for half a minute: its Preview can still
   be edited (it picks the change up when it's back), but it can't take. Right-click a tab
   to **Rename** or **Hide** it; **Settings → Cloud sync → Computers** shows them all, with
@@ -573,6 +575,28 @@ engine and OBS all end up in the same state.
 
 Both keys are configurable, or can be handed back to ProPresenter, under
 **Settings → Keys**.
+
+### More than one builder
+
+Builder can hold up to eight builders, each with its own layers, its own Preview and its own **Take**. Use one for the
+scripture and names, another for the frame and the snow, a third for a lobby TV, or keep one ready for later.
+
+- **Add a builder** (the **+** over the monitors) makes a new, empty one. It starts as **Not live**, so nothing of it is sent
+  until you say so.
+- **Live / Not live**, beside each name, is the switch. **Not live** takes that builder off every output and leaves its layers as they
+  are. Take still works there: it gets the builder ready, and **Live** sends it.
+- **On the same output they show together.** The tab on the right is in front. Drag a tab to change that.
+- **Goes to** chooses the outputs: the stream, any of your screens, or several at once. **New NDI output for it** and **New OBS
+  output for it** make an output with only that builder on it, see-through around it.
+- **Slides on / off** decides whether the live slide (from Shows or ProPresenter) shows in that builder's layers. Off is for a builder
+  with only frames, pictures or words of its own.
+- **F1** and **F2** always count for all of them, on every output.
+- Right-click a tab to rename, duplicate, move or delete it. A layer can be dragged onto another tab, or sent there from its
+  right-click menu.
+- **Copy to …** puts a builder on your other computer, where it arrives as **Not live**. Otherwise each computer has its own set.
+
+Looks, templates and macros in **Shows** work with **Builder 1**. The other builders have their switches there too, at the top of
+**Looks**, and every output's card in **Screens** says which builders are on it.
 
 ### The console at a glance
 
@@ -1282,6 +1306,7 @@ Any of the app's screens can also go out as **NDI**, for OBS, vMix, a TriCaster,
 2. **Screens**, choose the screen, and tick **Send it over the network** beside **NDI**.
 3. In the other program it is in the list of NDI sources, as this computer's name and **LTE** with the screen's name.
 
+- One of several builders can be an NDI source of its own: **Goes to**, **New NDI output for it**, in Builder.
 - **See-through** is on for the stream's own screen: a lower third lies over the camera there, with no key and no color to take out.
 - **With sound** sends the songs and videos that Shows plays, as they are set under **Sound** in the **Record** window.
 - It says how many programs show it, and when one has it on air. It goes on by itself the next time the app starts.
