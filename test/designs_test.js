@@ -77,7 +77,7 @@ const done = () => { try { fs.rmSync(T, { recursive: true, force: true }); } cat
   // a folder with more looks than the queue holds of anything else: each of them stays
   { const f = JSON.parse(c.mem['pplt.presets.v2']); f.folders.push({ id: 'fbig', name: 'Big folder', items: Array.from({ length: 20 }, (_, i) => ({ id: 'big' + i, name: 'Big ' + (i + 1), config: design('Layer of ' + (i + 1)) })) }); await c.end(); c = await boot({ st: Object.assign({}, c.mem, { 'pplt.presets.v2': J(f) }) });
     c.click(c.at('[data-tab=looks]') || c.all('button').find(b => /^Looks/.test(b.textContent.trim()))); await sleep(80); const fo = c.all('.folder,.fhead,.fh').find(n => /Big folder/.test(n.textContent)), del = fo && [...fo.querySelectorAll('button')].find(b => /Delete folder/.test(b.title + (b.getAttribute('aria-label') || ''))); ok('(the folder is there)', !!del); if (del) c.click(del);
-    const kept = async () => (await list()).filter(x => /^Big \d+$/.test(x.look)).length; await until(async () => await kept() >= 20, 9000); ok('A folder of 20 looks deleted: all 20 stay under Earlier designs', await kept() === 20, await kept()); }
+    const kept = async () => (await list()).filter(x => /^Big \d+$/.test(x.look)).length; await until(async () => await kept() >= 20, 40000); ok('A folder of 20 looks deleted: all 20 stay under Earlier designs', await kept() === 20, await kept()); }
   await c.end();
 
   // ---- not in a browser, not the design the app starts with

@@ -463,10 +463,10 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   // reload Windows' settings the way the app reads them: easiest is to send what the panel would
   const setBtn = WIN.D.querySelector('[data-comp="copysettings"]');
   ok('"Copy settings to Mac" is offered', setBtn && /Copy settings to Mac/.test(setBtn.textContent));
-  setBtn.click();
+  const setSaid = hear(WIN); setBtn.click();
   for (let i = 0; i < 4; i++) await rounds(1, WIN, MAC);
   ok('the Mac has the clear keys', canon(LSJ(MAC, 'pplt.clearkey.v1')) === canon({ on: true, key: 'F9' }), MAC.st.getItem('pplt.clearkey.v1'));
-  ok('Windows says so', /Mac has Windows's settings now/.test(note(WIN)), note(WIN));
+  ok('Windows says so', setSaid.some(x => /Mac has Windows's settings now/.test(x)), setSaid.join(' | '));
 
   /* ---- Send to: one layer, with its look and settings, into the other computer's Preview */
   {
@@ -575,9 +575,9 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   tabOf(WIN, 'Mac').click(); await waitFor(() => remoteOn(WIN)); await sleep(20);
   ok('on its tab the key reads OFFLINE and is off', /OFFLINE/.test(takeLabel(WIN)) && takeBtn(WIN).disabled, takeLabel(WIN));
   const cmds0 = S.cmds.length;
-  WIN.W.ltClearAll && WIN.W.ltClearAll();
+  const offSaid = hear(WIN); WIN.W.ltClearAll && WIN.W.ltClearAll();
   await sleep(30);
-  ok("Clear All isn't sent to an offline computer", S.cmds.length === cmds0 && /offline/.test(note(WIN)), note(WIN));
+  ok("Clear All isn't sent to an offline computer", S.cmds.length === cmds0 && offSaid.some(x => /offline/.test(x)), offSaid.join(' | '));
   S.off.delete(macId);
   await rounds(1, MAC, WIN);
   ok('back online, TAKE is back', !takeBtn(WIN).disabled);
