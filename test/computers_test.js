@@ -128,7 +128,7 @@ function fakeSupabase() {
     }
     if (fn === 'lt_dev_done') {
       const c = S.cmds.find(x => x.lib === id && x.dev === b.p_dev && x.id === b.p_id && !x.done);
-      if (c) { c.done = now; c.result = b.p_result == null ? {} : copy(b.p_result); }
+      if (c) { c.done = now; c.result = b.p_result == null ? {} : S.old ? { ok: true } : copy(b.p_result); }
       return res(200, { ok: true });
     }
     if (fn === 'lt_dev_set') {
@@ -372,10 +372,10 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
     return MAC.log.gets.slice(macGets0).some(sl) && !WIN.log.gets.some(sl);
   })(), MAC.log.gets.slice(macGets0).map(decodeURIComponent).join(' '));
   const macPosts1 = relayConfigs(MAC).length;
-  WIN.W.ltClearList && WIN.W.ltClearList();
+  const winSaid = hear(WIN); WIN.W.ltClearList && WIN.W.ltClearList();
   for (let i = 0; i < 4; i++) await rounds(1, WIN, MAC);
   ok('Clear scripture list on the tab: the Mac clears its own list (its OBS updated)', relayConfigs(MAC).length > macPosts1 && relayConfigs(WIN).length === winPosts0);
-  ok('the request answered: the note says done', /done on Mac|Clear scripture list/.test(note(WIN)), note(WIN));
+  ok('the request answered: the note says done', winSaid.some(x => /done on Mac|Clear scripture list/.test(x)), winSaid.join(' | '));
 
   /* ---- copy a layer from Windows' own tab, paste on the Mac tab */
   tabOf(WIN, 'Windows').click();
@@ -628,7 +628,9 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
     ok('...the Mac says so', hear1.some(x => /is on Windows now, Not live/.test(x)), hear1.join('|'));
     ok('...and nothing of Windows\' own changed, nor was anything sent', canon(ownPV(WIN)) === wasPV && relayConfigs(WIN).length === posts && WIN.W.ltBuilders.at() === 'main');
     ok('...in pieces no request is too big for', S.cmds.length > n0 && S.cmds.slice(n0).every(c => JSON.stringify(c.arg || {}).length < 64000));
-    const x = await B.got({ k: 'z', i: 1, n: 2, s: '{}', name: 'Half' }, 'Mac'); ok('a piece that comes alone makes no builder', x.ok === false && B.list().length === 2, JSON.stringify(x)); }
+    const x = await B.got({ k: 'z', i: 1, n: 2, s: '{}', name: 'Half' }, 'Mac'); ok('a piece that comes alone makes no builder', x.ok === false && B.list().length === 2, JSON.stringify(x));
+    S.old = true; const o = M.copy('main', { dev: winId, name: 'Windows' }); await rounds(6, WIN, MAC); const y = await o; S.old = false;
+    ok('a computer with an older version answers with a plain yes: it says to update it', y.old === true && hear1.some(s => /older version/.test(s)), JSON.stringify(y)); }
 
   /* ---- the OBS output page */
   const OUT = boot(S, 'OBS', {}, 'http://localhost:7777/output');
