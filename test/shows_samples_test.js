@@ -103,7 +103,8 @@ const pics = LIB.media.filter(m => m.kind !== 'audio').length;
     const before = posts.length; k.click(adds[0]); ok('one click', await until(() => T.smp.has() && /samples are in/.test(k.toast()), 20000), k.toast());
     ok('all of it is there', same(k.count(), FULL), k.count()); ok('...with Builder\'s looks', k.looks() === LIB.looks.length, k.looks());
     ok('...the pictures and films in the Media bin, in a folder Samples', k.bin().length === pics && k.bin().every(i => i.thumb && i.folder) && k.ls('pplt.bin.v1').folders.some(f => f.name === 'Samples'), k.bin().length); ok('...and their files kept, with the sounds', k.files() === LIB.media.length, k.files());
-    ok('it says what it did', /^The samples are in: 26 presentations, 3 playlists, .*Nothing went on air\./.test(k.toast()) && !k.warn(), k.toast()); ok('nothing went on air', posts.length === before && !T.live().slide && !T.live().bg, posts.length - before);
+    ok('it says what it did', /^The samples are in: 26 presentations, 3 playlists, .*Nothing went on air\./.test(k.toast()) && !k.warn(), k.toast()); // (on a busy computer the page's own word at its start, "nothing is up", can come this late: what was sent counts, not how often)
+    const up = posts.slice(before).filter(p => p.slide || p.bg || p.ann || (p.props || []).length || (p.msgs || []).length); ok('nothing went on air', !up.length && !T.live().slide && !T.live().bg, up);
     ok('the tour is open', T.ui().mid === 'smp-l-tour' && T.ui().list === 'smp-l-tour'); ok('it is kept', k.ls('pplt.shows.v1').pres.length === DOC.pres.length); ok('the menu now takes them out', /^Take the samples out/.test(menu() || ''));
     const off = []; DOC.pres.forEach(p => { try { T.open(p.id); } catch (e) { off.push(p.name + ': ' + e.message); } }); ok('every presentation opens', !off.length, off);
     await T.smp.add(); ok('again: nothing twice', same(k.count(), FULL) && /all here already/.test(k.toast()), k.toast());
