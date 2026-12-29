@@ -15997,6 +15997,9 @@ if(!isOutput){
       binLoadPackMedia(pk).then(()=>{ try{ repaintLayers(); }catch(e){} },()=>{});
     });
   }
+  // Just after the start the packs' lists are still being read: which frame a picture is isn't known until they are in.
+  const packsLate=(d)=>/^\/bin\/[0-9a-f]{64}\./.test(String(d&&d.box&&d.box.mediaSrc||""))&&(packs===null||packs.some(pk=>pk&&binPackAsk.has(pk.id)));
+  const packsIn=()=>new Promise(res=>{ const t0=Date.now(), f=()=>{ if(!(packs===null||packs.some(pk=>pk&&binPackAsk.has(pk.id)))||Date.now()-t0>8000) return res(); setTimeout(f,80); }; f(); });
   // the pack still or video a bin file is, if it came from a pack
   let _pmBy=new Map(), _pmOf=[];
   function packItemOf(src){
@@ -16592,7 +16595,7 @@ if(!isOutput){
                        :(targets.length?"Every text layer is already attached here.":"Add a Scripture, Name or Text layer first."),
       onclick:(e)=>{ e.stopPropagation();
         const t=free.find(x=>x.type==="scripture")||free[0]; if(!t) return;
-        const pair=pairFor(d);
+        const pair=pairFor(d); if(!pair&&!btn._late&&packsLate(d)){ btn.disabled=true; packsIn().then(()=>{ if(!preview.elements.includes(d)||cleanAttach(d.attach).length!==list.length) return; btn._late=true; btn.disabled=false; btn.click(); }); return; }
         _fold.set(t.id,"open"); if(pair){ btn.disabled=true; attachEntryBest(t.id,t.type,pair.v).then(ne=>setAttach(d,list.concat([ne])))
           .catch(()=>{ _attachDraft[d.id]=t.id; renderPanels(); }); return; }
         _attachDraft[d.id]=t.id; renderPanels(); }});

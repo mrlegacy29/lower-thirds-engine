@@ -87,7 +87,7 @@ function boot(port, opts) {
           }
           return { ok: r.status >= 200 && r.status < 300, status: r.status,
                    json: () => Promise.resolve(JSON.parse(body)), text: () => Promise.resolve(body) };
-        });
+        }).then(r => opts.slow && /media\.json$/.test(m[1]) ? sleep(opts.slow).then(() => r) : r);
       };
       w.console.error = (...a) => errors.push(a.join(' ')); w.onerror = (m) => errors.push(String(m));
     }
@@ -312,8 +312,17 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
     frE.box.mediaSrc = '/bin/' + SHA1 + '.png'; frE.box.mediaType = 'image'; frE.box.radius = 0;
     nmE.layout = { x: 120, y: 820, w: 900, h: 170 };
     const seedCfg = { elements: [frE, nmE], rules: [{ id: 'r1', enabled: true, target: frE.id, on: 'ref', match: 'contains', pattern: 'Romans', act: 'hide' }] };
+    // the lists of the packs come in late (a slow start): the button waits for them, and links it once however often it is pressed
+    {
+      const x = boot(port, { slow: 2500, seed: { 'pplt.preview.v2': JSON.stringify(seedCfg) } }), at = () => pv(x.W).elements.find(e => e.id === frE.id).attach || [];
+      const btn = () => x.D.querySelector('.elrow.gfx .addatt');
+      await until(btn, 15000); click(x.W, btn()); await sleep(300); const early = at().length, pick = !!x.D.querySelector('.elrow.gfx .attrow'); click(x.W, btn());
+      await until(() => at().length, 20000); await sleep(500);
+      ok('pressed before the frames are known: it waits, then the Name wears the Santa frame\u2019s design', early === 0 && !pick && at().length === 1 && at()[0].from === 'auto:christmas:frame-santa.json' && !!at()[0].look, JSON.stringify([early, pick, at().map(a => a.from)]));
+      x.W.close();
+    }
     const { W, D } = boot(port, { seed: { 'pplt.preview.v2': JSON.stringify(seedCfg) } });
-    await until(() => D.querySelector('.elrow.gfx .addatt'), 4000);
+    await until(() => D.querySelector('.elrow.gfx .addatt'), 15000);
     await sleep(600);
     const F = () => pv(W).elements.find(e => e.id === frE.id);
     const nameEl = () => pv(W).elements.find(e => e.id === nmE.id);
