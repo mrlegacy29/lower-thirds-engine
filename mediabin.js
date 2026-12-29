@@ -540,10 +540,11 @@ function createMediaBin(opts) {
     const name = String(body && body.name || "");
     const m = NAME.exec(name);
     if (!m || !TYPES[m[2]]) throw Object.assign(new Error("bad file name"), { status: 400 });
-    if (!body.url && !fs.existsSync(fileOf(name)) && ownFiles(name).has(name)) return ownGet(name);
-    const t = target(body.url);
-    if (!t) throw Object.assign(new Error("bad source address"), { status: 400 });
+    // it is here already: looked at in a list, a screen that showed it, another window. Asked for by its name alone (the app's own graphics) that was refused as a "bad source address"
     if (fs.existsSync(fileOf(name))) return { ok: true, name, had: true };
+    if (!body.url && ownFiles(name).has(name)) return ownGet(name);
+    const t = target(body.url);
+    if (!t) throw Object.assign(new Error(body.url ? "bad source address" : "That file isn't on this computer, and no pack of the app says where to get it. Updating the app usually brings the list."), { status: 400 });
     const bytes = Number(body.bytes) || 0, n = body.whole === true ? 0 : partsFor(bytes);
     const headers = passHeaders(body.headers);
     const { PassThrough } = require("stream");

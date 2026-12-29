@@ -15028,7 +15028,7 @@ if(!isOutput){
   const FR_SAY="The border around the stream picture. Choose it by its picture: it goes on Preview, in the place of the frame that is there. Your other layers stay.";
   const frCan=()=>SERVED&&!shLayerEdit&&!tplE&&(packs||[]).some(p=>p&&p.folders);
   const frCur=()=>{ const l=preview.elements.filter(e=>e&&e.type==="media"&&!e.cam&&!e.brand&&e.box&&e.box.mediaSrc&&e.visible!==false&&wholePic(e)); return l.find(e=>frameOf(e.box.mediaSrc))||l.find(e=>frameUpOf(e))||null; };
-  function frPick(){ if(!frCan()) return; const d=frCur(), p=d&&packBase(d.box.mediaSrc), l=packs.filter(x=>x&&x.folders), own=/^pack:([^:]+)/.exec(binUI.view||""), at=p&&p.pk.folders?p.pk:own&&l.find(x=>x.id===own[1])||l.find(x=>x.id==="victory")||l[0];
+  function frPick(){ if(!frCan()) return; const d=frCur(), p=d&&packBase(d.box.mediaSrc), l=packs.filter(x=>x&&x.folders), own=/^pack:([^:]+)/.exec(binUI.view||""), at=p&&(p.pk.folders||/^frame-/.test(p.m.id))?p.pk:own&&l.find(x=>x.id===own[1])||l.find(x=>x.id==="victory")||l[0];
     openMediaBin({title:d?"Choose another frame":"Choose a frame",view:"pack:"+at.id,cat:"Frames",pick:(src,meta)=>{ frUse(src,meta||{}).catch(e=>tell("Couldn\u2019t get that frame.\n\n"+String((e&&e.message)||e))); }}); }
   async function frUse(src,meta){ const p=packBase(src), w=+meta.w||0, h=+meta.h||0;
     if(p&&/^(plate|song|picture|name|camera)-/.test(p.m.id)||!p&&w&&h&&Math.abs(w/h-16/9)>.02){ tell("That picture isn\u2019t a frame.\n\nA frame goes all the way around the screen and is see-through in the middle. In a pack they are under Frames."); return; }
@@ -21401,7 +21401,7 @@ if(!isOutput){
      frames in versions opens at its frames: they are what it is for, and all of it at once is some thousands of pictures. */
   function packCat(box,view,media){ const all=packAllOk(media), l=packOrder(media,m=>m); if(box.at!==view){ box.at=view; box.c=all||!l.length?"":packPath(l[0])[0]; } return media.some(m=>packPath(m)[0]===box.c)?box.c:all||!l.length?"":packPath(l[0])[0]; }
   // how many designs there are of each, whichever of them is on show just now
-  function packCatRow(media,c,go){ const n=new Map(); packOrder(media,m=>m).forEach(m=>{ const k=packPath(m)[0]; if(!n.has(k)) n.set(k,[]); n.get(k).push(m); }); if(n.size<2) return null; const say=(k,l)=>desCount(packOnly(l,k));
+  function packCatRow(media,c,go){ const n=new Map(); packOrder(media,m=>m).forEach(m=>{ const k=packPath(m)[0]; if(!n.has(k)) n.set(k,[]); n.get(k).push(m); }); if(n.size<2) return null; const say=(k,l)=>{ const o=packOnly(l,k); return isFew(o,k)?o.length:desCount(o); };
     return el("div",{class:"pcat",role:"group","aria-label":"What to show"},(packAllOk(media)?[["","All",say("",media)]]:[]).concat([...n].map(([k,l])=>[k,k,say(k,l)])).map(([k,t,x])=>el("button",{type:"button","data-cat":k,class:k===c?"on":"","aria-pressed":String(k===c),onclick:()=>{ if(k!==c) go(k); }},[t,el("span",{class:"n",text:String(x)})]))); }
   /* ONE CARD, ONE DESIGN. A design comes in several colors, some in a second finish (Refined), and a camera's frame in three shapes: each of them
      is a file. A list shows the design once, its colors as dots, so some thousands of files are a page of cards. famOf says which design a file
@@ -21416,11 +21416,15 @@ if(!isOutput){
   function famOf(m){ if(m._fam) return m._fam; const raw=m.ver?fvName(m):String(m.name||"").replace(/ \((?:moving|turning)\)/,""), tone=/ \(Refined\)$/.test(raw)?"Refined":"", own=/^(?:frame|plate|song|picture|name|camera)-/.test(m.id); let n=raw.replace(/ \(Refined\)$/,""), shape="", des="", col="", x;
     if((x=/ camera frame, (.+)$/.exec(n))){ shape=x[1]; n=n.slice(0,x.index); } n=n.replace(/ (?:frame|(?:scripture|song|picture|name) plate)$/,""); const i=n.lastIndexOf(" \u00b7 "), j=n.indexOf(", ");
     if((x=/^Medallion, (?:(outline) in |(solid) )?(.+)$/.exec(n))){ des=x[1]?"Outline":x[2]?"Solid":"Metal"; col=x[3].replace(/^./,c=>c.toUpperCase()); } else if(i>0&&colHex(n.slice(i+3))){ des=n.slice(0,i); col=n.slice(i+3); } else if(own&&j>0){ des=n.slice(0,j); col=n.slice(j+2); } else if(own&&colHex(n)){ des=String(m.group||"Frame").replace(/s$/,""); col=n; } else des=n;
-    return m._fam={des,col,shape,tone}; }
-  const famName=(m)=>{ const f=famOf(m); return f.des+(f.col?", "+f.col:""); }, famKey=(m)=>{ const f=famOf(m); return [m.set||"",packPath(m).join("/"),m.kind,f.des,f.shape,f.tone].join("|"); };
+    return m._fam={des,col,shape,tone,only:!!col&&des===String(m.group||"Frame").replace(/s$/,"")}; }
+  // (only: it is called after its color and nothing else, "Midnight & Gold")
+  const famName=(m)=>{ const f=famOf(m); return f.only?f.col:f.des+(f.col?", "+f.col:""); }, famKey=(m)=>{ const f=famOf(m); return [m.set||"",packPath(m).join("/"),m.kind,f.des,f.shape,f.tone].join("|"); };
   const famCol=new Map();      // the color a design was last looked at in, until the app is closed
-  // list (in order) as designs: {key, pk, fam, des, all: its files, pm: the one on show}
-  function packCards(pk,list){ const by=new Map(); list.forEach(m=>{ let k=famKey(m), c=by.get(k); if(c&&c.all.some(x=>famOf(x).col===famOf(m).col)){ k+="|"+m.id; c=null; } if(!c) by.set(k,c={key:"pk:"+m.id,pk,fam:pk.id+"|"+famKey(m).replace(/\|(?:video|image)\|/,"|"),all:[],pm:m}); c.all.push(m); });
+  /* So few frames that they fit on a page: each color is a picture of its own there. Fifteen New Year's frames as six cards with small dots
+     looked like nine of them were gone. */
+  const FEW=18, isFew=(l,c)=>c==="Frames"&&l.length<=FEW;
+  // list (in order) as designs: {key, pk, fam, des, all: its files, pm: the one on show}. few: each file by itself
+  function packCards(pk,list,few){ const by=new Map(); list.forEach(m=>{ let k=famKey(m)+(few?"|"+m.id:""), c=by.get(k); if(c&&c.all.some(x=>famOf(x).col===famOf(m).col)){ k+="|"+m.id; c=null; } if(!c) by.set(k,c={key:"pk:"+m.id,pk,fam:pk.id+"|"+famKey(m).replace(/\|(?:video|image)\|/,"|"),all:[],pm:m}); c.all.push(m); });
     const out=[...by.values()]; out.forEach(c=>{ const w=famCol.get(c.fam), m=w&&c.all.find(x=>famOf(x).col===w); if(m) c.pm=m; }); return out; }
   const cardName=(c)=>c.all.length>1?famOf(c.pm).des:c.pm.ver||famOf(c.pm).col?famName(c.pm):packShort(c.pm);
   const desCount=(l)=>new Set(l.map(famKey)).size, packAllOk=(l)=>!l.some(m=>PACK_CATS.indexOf(packPath(m)[0])>=0);      // (everything on one page only in a pack that is all of one kind)
@@ -21443,8 +21447,13 @@ if(!isOutput){
   // a folder that holds one folder and nothing else is left out: one click less
   function onePath(rows,from){ const kids=new Map(); rows.forEach(r=>{ for(let i=from;i<=r.path.length;i++){ const k=r.path.slice(0,i).join("\u0000"); if(!kids.has(k)) kids.set(k,new Set()); kids.get(k).add(i<r.path.length?r.path[i]:"\u0001"); } });
     rows.forEach(r=>{ r.path=r.path.filter((x,i)=>i<from||kids.get(r.path.slice(0,i).join("\u0000")).size>1); }); return rows; }
-  const packRows=(pk,list)=>onePath(packOrder(list,m=>m).sort((a,b)=>!!a.set-!!b.set).map(m=>{ const p=packPath(m), v=m.ver?fvKind(m.ver):"", f=famOf(m), sh=p[0]==="Camera frames"&&SHAPES.find(x=>x[0]===f.shape); return {path:packTop(pk).concat(m.set?[packSetName(pk,m)]:[],v?[p[0]].concat(p.slice(2)):sh?[p[0],sh[1]].concat(p.slice(1)):p),v:"pk:"+pk.id+":"+m.id,t:fvLayer(m).replace(/ \(moving\)$/,"")+(m.kind==="video"?mateOf({pk,m})?"  (moving)":"  (video)":""),k:m.kind,say:packShort(m)+(m.kind==="video"&&mateOf({pk,m})?" (moving)":""),
-    th:m.thumb?relayBase()+"/overlays/"+encodeURIComponent(pk.id)+"/thumbs/"+m.thumb:"",fam:pk.id+"|"+famKey(m).replace(/\|(?:video|image)\|/,"|"),des:f.des+(f.tone?" ("+f.tone+")":""),col:f.col,ver:v}; }),packTop(pk).length+1);
+  const packRows=(pk,list)=>{ const same=(m)=>[m.set||"",m.kind,m.ver||"",famOf(m).tone].join("|"), n={}; list.forEach(m=>{ if(packPath(m)[0]==="Frames") n[same(m)]=(n[same(m)]||0)+1; }); return packRowsOf(pk,list,(m)=>packPath(m)[0]==="Frames"&&n[same(m)]<=FEW); };
+  const packRowsOf=(pk,list,few)=>onePath(packOrder(list,m=>m).sort((a,b)=>!!a.set-!!b.set).map(m=>{ const p=packPath(m), v=m.ver?fvKind(m.ver):"", f=famOf(m), sh=p[0]==="Camera frames"&&SHAPES.find(x=>x[0]===f.shape); return {path:packTop(pk).concat(m.set?[packSetName(pk,m)]:[],v?[p[0]].concat(p.slice(2)):sh?[p[0],sh[1]].concat(p.slice(1)):p),v:"pk:"+pk.id+":"+m.id,t:fvLayer(m).replace(/ \(moving\)$/,"")+(m.kind==="video"?mateOf({pk,m})?"  (moving)":"  (video)":""),k:m.kind,say:packShort(m)+(m.kind==="video"&&mateOf({pk,m})?" (moving)":""),
+    th:m.thumb?relayBase()+"/overlays/"+encodeURIComponent(pk.id)+"/thumbs/"+m.thumb:"",...(few(m)?{}:{fam:pk.id+"|"+famKey(m).replace(/\|(?:video|image)\|/,"|"),des:f.des+(f.tone?" ("+f.tone+")":""),col:f.col}),ver:v}; }),packTop(pk).length+1);
+  // the other pack for the same feast: New Year's Eve and New Year's 2027 each say where the other's frames are
+  const packKin=(pk)=>{ const w=(p)=>(/^New Year/i.exec(p.name||p.id)||[""])[0].toLowerCase(), a=w(pk); return a?(packs||[]).filter(p=>p.id!==pk.id&&p.media&&w(p)===a):[]; };
+  function packKinRow(pk,kind,go){ const l=packKin(pk); return l.length?el("div",{class:"mb-subs"},l.map(p=>{ const all=(binPackMedia[p.id]||[]).filter(m=>!m.set&&m.kind===kind&&packPath(m)[0]==="Frames"), n=packOnly(all,"Frames").length;
+    return el("button",{type:"button",class:"mb-subf","data-kin":p.id,title:"Open \u201c"+p.name+"\u201d",onclick:()=>go("pack:"+p.id)},[el("span",{class:"i",html:shSvg("pack")}),el("span",{text:(n?shN(n,"more frame")+" in ":"More in ")+p.name})]); })):null; }
   // moving or still: the one that is chosen, where there is any of it
   const packKindNow=(list,k)=>{ const has=(x)=>list.some(m=>m.kind===x); return has(k)?k:has("video")?"video":"image"; };
   /* STILL OR MOVING. A film and its still are two files of one thing (item): the same frame, plate or medallion. */
@@ -22313,7 +22322,7 @@ if(!isOutput){
     function packShown(pk){
       const k=kindNow(), c=catNow(pk), w=words();      // (words only where a look is chosen: see view)
       let list=[];
-      if(k!=="look") list=packCards(pk,packOnly(packOrder(packMedia(pk,k).filter(m=>!c||packPath(m)[0]===c),m=>m),c));
+      if(k!=="look"){ const l=packOnly(packOrder(packMedia(pk,k).filter(m=>!c||packPath(m)[0]===c),m=>m),c); list=packCards(pk,l,isFew(l,c)); }
       else list=list.concat(lookCards(pk,packLooks(pk).filter(l=>w.every(x=>(pk.name+" "+l.name).toLowerCase().indexOf(x)>=0))));
       const name=(x)=>x.pm?cardName(x):x.look.name;
       if(binUI.sort==="name") list.sort((a,b)=>String(name(a)).localeCompare(String(name(b)),undefined,{numeric:true}));
@@ -22370,7 +22379,8 @@ if(!isOutput){
           binZip(title,shown.filter(x=>x.mine).map(x=>({name:(v==="all"&&x.mine.folder?binFolderPath(x.mine.folder).join("/")+"/":"")+binFileName(x.mine),file:x.mine.file}))); }}));
       }
       const kn=kindNow(); if(pk&&kn!=="look"&&!q){ const all=packAll(pk), c=catNow(pk), w=packCatRow(all.filter(m=>m.kind===kn||!all.some(x=>x.kind===kn&&packPath(x)[0]===packPath(m)[0])),c,(k)=>{ cat.c=k; sel.clear(); render(); grid.scrollTop=0; const b=bar.querySelector('[data-cat="'+k+'"]'); if(b) b.focus({preventScroll:true}); }); if(w) bar.append(w);
-        const o=packOptRow(packMedia(pk,kn).filter(m=>!c||packPath(m)[0]===c),c,(k)=>{ sel.clear(); render(); grid.scrollTop=0; const b=bar.querySelector('[data-opt="'+k+'"]'); if(b) b.focus({preventScroll:true}); }); if(o){ o.classList.add("mb-fv"); bar.append(o); } }
+        const o=packOptRow(packMedia(pk,kn).filter(m=>!c||packPath(m)[0]===c),c,(k)=>{ sel.clear(); render(); grid.scrollTop=0; const b=bar.querySelector('[data-opt="'+k+'"]'); if(b) b.focus({preventScroll:true}); }); if(o){ o.classList.add("mb-fv"); bar.append(o); }
+        const kin=c==="Frames"&&!setOf()&&packKinRow(pk,kn,go); if(kin) bar.append(kin); }
       if(pk&&!q&&(kn==="look"?!setOf():/^(Frames)?$/.test(catNow(pk)))&&fvHas(pk,setOf()?collName(pk):"")){ const w=fvRow(()=>{ sel.clear(); const y=grid.scrollTop; render(); grid.scrollTop=y; fvFocus(bar); },kn==="look"); w.classList.add("mb-fv"); bar.append(w); }
       // the folders inside this one, to open with a click
       if(/^folder:/.test(v)){
@@ -25002,7 +25012,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       const more=[]; (packs||[]).slice().sort((a,b)=>(!!pack&&b===pack.pk)-(!!pack&&a===pack.pk)).forEach(pk=>{ const l=packOrder((binPackMedia[pk.id]||[]).filter(m=>(!kind||m.kind===kind)&&has(((pk.name||pk.id)+" "+m.name+" "+packPath(m).join(" ")).toLowerCase())),m=>m), one=packOnly(l,""); packCards(pk,one.length?one:l).forEach(c=>more.push(shBinCard(pk,c.pm,c))); }); list=pack?more.concat(list):list.concat(more); n=1; }
     else if(pack){ const all=binPackMedia[pack.pk.id];
       if(!all){ g.innerHTML=""; g.append(el("div",{class:"sh-empty",text:"Looking in "+(pack.pk.name||"the pack")+"\u2026"})); if(!pack.pk._sh){ pack.pk._sh=1; binLoadPackMedia(pack.pk).then(showsBin,()=>{ const b=$("shBinGrid"); if(b){ b.innerHTML=""; b.append(el("div",{class:"sh-empty",text:"Couldn't read this pack just now."})); } }).then(()=>{ delete pack.pk._sh; }); } return; }
-      const set=pack.set&&packSets(pack.pk).find(s=>s.key===pack.set); media=all.filter(m=>set?m.set===set.name:!m.set); at1=packCat(shBinCat,v,media); const l=media.filter(m=>!at1||packPath(m)[0]===at1); kind=packKindNow(l,kind); shBinKindsOn(kind); list=packCards(pack.pk,packOnly(packOrder(l.filter(m=>m.kind===kind),m=>m),at1)).map(c=>shBinCard(pack.pk,c.pm,c)); }
+      const set=pack.set&&packSets(pack.pk).find(s=>s.key===pack.set); media=all.filter(m=>set?m.set===set.name:!m.set); at1=packCat(shBinCat,v,media); const l=media.filter(m=>!at1||packPath(m)[0]===at1); kind=packKindNow(l,kind); shBinKindsOn(kind); const o=packOnly(packOrder(l.filter(m=>m.kind===kind),m=>m),at1); list=packCards(pack.pk,o,isFew(o,at1)).map(c=>shBinCard(pack.pk,c.pm,c)); }
     else if(live) list=shLwMiss().map(([id,name])=>({miss:id,m:normMedia({src:"input:win:"+id,type:"input",name:name||"A window",fit:"contain"}),name:name||"A window",kind:"window",thumb:"",off:"Choose its window"})).concat(shLws.list.map(w=>({win:w,m:shLwMedia(w),name:w.name,kind:"window",thumb:shLwStill(w.id),off:shLwSays(w)}))).concat(shWebs().map(w=>({web:w,m:shWebMedia(w),name:w.name,kind:"web",thumb:"",off:shWebSays(w)}))).concat(shNiList().map(x=>({ndi:x,m:shNiMedia(x),name:x.name,kind:"ndi",thumb:shNiStill(x.id),off:shNiSays(x)}))).concat(shInputs.list.filter(d=>d.kind==="videoinput").map((d,i)=>({m:normMedia({src:"input:"+d.deviceId,type:"input",name:d.label||"Camera "+(i+1)}),name:d.label||"Camera "+(i+1),kind:"cam",thumb:""})));
     else { const f=shBinFolder(), t=f?binFolderTree(f):null, of=(l)=>l.map(mediaOf).filter(Boolean).map(r=>r.it?shBinMine(r.it):shBinCard(r.pk,r.pm));
       if(/^(?:fav|recent)$/.test(v)) wantPackMedia(); list=v==="recent"?of(recents.media):binMine().filter(it=>v==="fav"?it.fav:!t||t.has(it.folder)).sort((a,b)=>(b.added||0)-(a.added||0)).map(shBinMine).concat(v==="fav"?of(binUI.pf):[]); }
@@ -25014,7 +25024,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     let at=g.firstChild; const put=(b)=>{ if(b===at) at=at.nextSibling; else g.insertBefore(b,at); };
     const inPk=!!pack&&!found, vs=inPk&&list.some(x=>x.pm.ver), top=(x)=>found?x.pk?x.pk.name||x.pk.id:"Yours":KIND_NAME[x.kind]||"", both=!live&&v!=="recent"&&new Set(list.map(top)).size>1, sub=(x)=>packSub(x.pm,at1), grps=inPk&&new Set(list.map(sub)).size>1; let kindAt="", grpAt="";
     const head=(t,n,sub)=>{ const s="h:"+kindAt+":"+t+":"+n; let h=old.get(s); if(h) old.delete(s); else { h=el("div",{class:"sh-gh"+(sub?" sub":""),role:"heading","aria-level":sub?"4":"3"},[t,n?el("span",{class:"n",text:String(n)}):null]); h._sig=s; } put(h); };
-    g.classList.toggle("fv",vs||inPk); if(inPk){ const l=media.filter(m=>m.kind===kind||!media.some(y=>y.kind===kind&&packPath(y)[0]===packPath(m)[0])), s="cat:"+v+":"+kind+":"+at1+":"+l.length+[binUI.fp,binUI.fs,binUI.ft]; let w=old.get(s); if(w) old.delete(s); else { w=packCatRow(l,at1,(k)=>{ shBinCat.c=k; shBinPkOff(); shBinGrid(); g.scrollTop=0; const b=g.querySelector('[data-cat="'+k+'"]'); if(b) b.focus({preventScroll:true}); }); if(w) w._sig=s; } if(w) put(w);
+    g.classList.toggle("fv",vs||inPk); if(inPk){ const l=media.filter(m=>m.kind===kind||!media.some(y=>y.kind===kind&&packPath(y)[0]===packPath(m)[0])), kin=at1==="Frames"&&!pack.set?packKin(pack.pk):[], s="cat:"+v+":"+kind+":"+at1+":"+l.length+[binUI.fp,binUI.fs,binUI.ft]+kin.map(p=>(binPackMedia[p.id]||[]).length); let w=old.get(s); if(w) old.delete(s); else { w=packCatRow(l,at1,(k)=>{ shBinCat.c=k; shBinPkOff(); shBinGrid(); g.scrollTop=0; const b=g.querySelector('[data-cat="'+k+'"]'); if(b) b.focus({preventScroll:true}); }); const k=w&&kin.length&&packKinRow(pack.pk,kind,shBinOpenAt); if(k) w.append(...k.children); if(w) w._sig=s; } if(w) put(w);
       { const l=media.filter(m=>m.kind===kind&&(!at1||packPath(m)[0]===at1)), s="opt:"+at1+[binUI.fp,binUI.fs,binUI.ft]; let w=old.get(s); if(w) old.delete(s); else { w=packOptRow(l,at1,(k)=>{ shBinPkOff(); shBinGrid(); g.scrollTop=0; const b=g.querySelector('[data-opt="'+k+'"]'); if(b) b.focus({preventScroll:true}); }); if(w) w._sig=s; } if(w) put(w); } }
     if(vs){ const s="fv:"+(fvAll()?"all:"+fmNow():fvVer(binUI.fw)); let w=old.get(s); if(w) old.delete(s); else { w=fvRow(()=>{ const y=g.scrollTop; shBinPkOff(); shBinGrid(); g.scrollTop=y; fvFocus(g); }); w._sig=s; } put(w); }
     list.forEach(x=>{
