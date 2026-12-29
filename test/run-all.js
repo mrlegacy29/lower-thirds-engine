@@ -30,7 +30,7 @@ try { execFileSync('node', ['--check', checkFile], { stdio: 'pipe' }); }
 catch (e) { console.error('SYNTAX ERROR in lt.html:\n' + e.stdout + e.stderr); process.exit(1); }
 console.log('syntax OK\n');
 
-const suites = ['final_check2','exclude_test2','sweep','evtest4',
+const suites = ['lab_test','final_check2','exclude_test2','sweep','evtest4',
                 'media_motion_test','motion_waapi_test','layer_dock_test','operator_test','custom_take_test',
                 'relay_test','output_test','pp_resilience_test','clear_rule_test','manual_source_test',
                 'source_fallback_test','sdi_test','shows_outputs_test','new_look_test','relay_security_test','graphics_io_test','clock_test','theme_rules_test','qr_test','qr_smoke_test','take_status_test','preset_resilience_test','console_controls_test','databind_test','audit_fixes_test','pp_label_ui_test','logo_layer_test','clear_screen_test','copy_look_test','local_media_test','big_look_test','christmas_looks_test','newyear_test','everyday_test','newyear27_test','victory_test','calm_frames_test','moving_frames_test','frame_moves_test','match_frame_test','organize_test','recolor_test','easy_test','pp_feed_test','small_camera_test','packs_test','mac_update_test','cloud_sync_test','media_bin_test','propresenter_export_test','linked_graphics_test','obs_setup_test','obs_detect_test','take_keyorder_test','context_menu_test','undo_snap_test','relay_hardening_test','audit_v117_test','pp_connect_attach_test','hot_update_test','link_formats_test','hover_preview_test','layer_reorder_test','motion_test','preview_pick_test','scripture_text_test','take_replay_test','motion_pack_test','computers_test','people_test','part_move_test', 'scripture_live_test', 'steady_fit_test', 'folders_test', 'text_size_test', 'background_test', 'text_box_test', 'tooltip_test','shows_test','shows_layout_test','shows_layers_test','shows_bible_test','shows_quick_scripture_test','shows_samples_test','shows_timers_test','shows_macros_test','shows_actions_test','shows_running_test','shows_transitions_test','shows_media_test','shows_lists_test','web_and_folders_test','shows_screens_test','shows_editor_test','shows_builds_test', 'shows_shapes_test', 'shows_linked_test', 'shows_themes_test','shows_stage_layouts_test', 'shows_chords_test', 'shows_projectors_test','shows_calendar_test','shows_equipment_test','shows_timecode_test','shows_library_test','shows_lighting_test','shows_consoles_test','shows_link_test','shows_share_test','shows_builder_looks_test','cast_test','shows_cast_test','cast_app_test','textmenu_test','ndi_test','shows_ndi_test','ndi_in_test','shows_inputs_test','library_file_test','shows_copies_test','shows_fonts_test','shows_small_tools_test','shows_plan_live_test','shows_obs_test','shows_remote_test','shows_import_test','shows_planning_test','shows_auto_test','shows_timeline_test','shows_buttons_test','shows_online_bibles_test','shows_online_bibles_slow_test','shows_atem_test','shows_windows_test','remote_test','bibles_server_test','local_clear_test','clear_slide_key_test','menus_test','settings_window_test','designs_test','awake_app_test','shows_checkup_test', 'shows_check_test', 'builder_checkup_test', 'revive_test', 'pp_pictures_test', 'select_many_test', 'one_app_test', 'templates_test','name_looks_test','tutorial_test','shows_lyrics_test','builders_test'];
@@ -66,10 +66,10 @@ const WEIGHT = {
 };
 const WEIGHT_ELSE = 7, weight = (s) => WEIGHT[s] || WEIGHT_ELSE;
 // These run other programs (Electron, ffmpeg, a shell) that keep real time: two of them at most side by side
-const HEAVY = new Set(['cast_test', 'cast_app_test', 'awake_app_test', 'shows_cast_test', 'ndi_in_test', 'propresenter_export_test', 'recolor_test', 'motion_test', 'hot_update_test', 'mac_update_test']);
+const HEAVY = new Set(['awake_app_test', 'shows_cast_test', 'propresenter_export_test', 'recolor_test', 'motion_test', 'hot_update_test', 'mac_update_test']);
 
-// These record or send picture and sound in real time and measure the pace: on the real clock
-const REAL = new Set(['cast_test', 'ndi_test', 'ndi_in_test']);
+// These record or send picture and sound in real time and measure the pace: on the real clock, and with nothing beside them
+const REAL = new Set(['cast_test', 'cast_app_test', 'ndi_test', 'ndi_in_test']);
 
 // LT_PART=2/3 runs the second of three parts, so that GitHub's slow Windows computers can share
 // the work (the workflows run every part). Without it: all of them.
@@ -103,14 +103,16 @@ function judge(s, out, code, timedOut) {
   if (code !== 0) return { bad: lines.filter(l => /FAIL|ERROR|Error/.test(l)).slice(0, 3).join(' | ') || 'ended with ' + code };
   return { bad: '', line };
 }
+// a run that is stopped half way takes its suites with it
+const going = new Set(); for (const n of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(n, () => { going.forEach(c => c.kill('SIGKILL')); process.exit(1); });
 function run(s) {
   return new Promise((done) => {
     const dir = fs.mkdtempSync(path.join(work, s.slice(0, 12) + '-')), t0 = Date.now(); let out = '', late = false;
-    const c = spawn(process.execPath, ['-r', path.join(__dirname, '_lab.js'), path.join(__dirname, s + '.js')], { env: Object.assign({}, process.env, { TMPDIR: dir, TEMP: dir, TMP: dir }, REAL.has(s) ? { LT_CLOCK: 'off' } : {}), stdio: ['ignore', 'pipe', 'pipe'] });
+    const c = spawn(process.execPath, ['-r', path.join(__dirname, '_lab.js'), path.join(__dirname, s + '.js')], { env: Object.assign({}, process.env, { TMPDIR: dir, TEMP: dir, TMP: dir }, REAL.has(s) ? { LT_CLOCK: 'off' } : {}), stdio: ['ignore', 'pipe', 'pipe'] }); going.add(c);
     const t = setTimeout(() => { late = true; c.kill('SIGKILL'); }, SUITE_TIMEOUT_MS); let err = '';
     c.stdout.setEncoding('utf8').on('data', d => { out += d; }); c.stderr.setEncoding('utf8').on('data', d => { err = (err + d).slice(-20000); });
     c.on('error', e => { err += e.message; }); 
-    c.on('close', code => { clearTimeout(t); gone(dir); const j = judge(s, code === 0 ? out : out + '\n' + err, code, late); done(Object.assign(j, { s, sec: Math.round((Date.now() - t0) / 1000) })); });
+    c.on('close', code => { clearTimeout(t); going.delete(c); gone(dir); const j = judge(s, code === 0 ? out : out + '\n' + err, code, late); done(Object.assign(j, { s, sec: Math.round((Date.now() - t0) / 1000) })); });
   });
 }
 (async () => {
@@ -120,7 +122,8 @@ function run(s) {
     let i = todo.findIndex(s => !HEAVY.has(s) || heavy < 2); if (i < 0) i = 0;
     const s = todo.splice(i, 1)[0], h = HEAVY.has(s); if (h) heavy++; const r = await run(s); if (h) heavy--;
     times.push([s, r.sec]); say(r); if (r.bad) again.push(s); } };
-  await Promise.all(Array.from({ length: JOBS }, worker));
+  const alone = todo.filter(s => REAL.has(s)); alone.forEach(s => todo.splice(todo.indexOf(s), 1));
+  await Promise.all(Array.from({ length: JOBS }, worker)); todo.push(...alone); await worker();
   // One that failed beside others is tried once more by itself. It counts when it passes, and is named, so that it gets looked at.
   const failed = [], unsteady = [];
   if (again.length && again.length <= 8) { console.log('\nonce more, by themselves:'); for (const s of again) { const r = await run(s); say(r); (r.bad ? failed : unsteady).push(s); } }

@@ -6,8 +6,8 @@
    suite failed. Here a suite and the app it opens share one clock, and that clock stands still while
    there is work to do. It moves on only when nothing is left to do but wait. A busy computer makes a
    suite slower, never wrong; and since waiting is all that happens then, it goes by faster than real time.
-   While another program works for the suite (ffmpeg, Electron, a shell script) it runs at real speed,
-   for that program knows no other.
+   While another program or a helper thread works for the suite (ffmpeg, Electron, a shell script) it runs
+   at real speed, for those know no other. test/lab_test.js holds it to all of this.
 
    2. THE PAGE. Opening lt.html in jsdom reads its 2.5 MB of script letter by letter and compiles it, each
    time, and a suite opens it up to forty times. Here the script is read and compiled once per suite and
@@ -25,12 +25,24 @@ if (process.env.LT_LAB !== 'off' && !globalThis.__ltLab) {
   const R = { setTimeout, clearTimeout, clearInterval, setImmediate, clearImmediate, Date, now: performance.now.bind(performance) };
   const SPEED = Math.max(1, Number(process.env.LT_SPEED) || 5), STEP = 5, CHILD_STEP = 25, STUCK = 250;
   const EPOCH = R.Date.now(), PERF = R.now(), HR = process.hrtime.bigint();
-  let V = 0, last = R.now(), stuck = 0, seq = 0, refs = 0, armed = null, asked = 0, real = false, left = 0;
-  const SAY = process.env.LT_LAB_SAY === '1' ? { turns: 0, idle: 0, others: 0, othersV: 0, wait: 0, by: {} } : null;   // LT_LAB_SAY=1: how the clock went, at the end
+  let V = 0, last = R.now(), stuck = 0, seq = 0, refs = 0, armed = null, asked = 0, left = 0, kids = 0, inTurn = false, idle0 = 0;
+  const SAY = process.env.LT_LAB_SAY === '1' ? { turns: 0, idle: 0, others: 0, wait: 0, by: {} } : null;   // LT_LAB_SAY=1: how the clock went, at the end
   const q = [], ids = new Map();
   // a loop that waits for Date.now() to move on would wait for ever: after a while of asking and nothing else it does
-  const at = () => { if (++asked > 20000) V += .01; return V; };
+  const at = () => { settle(); if (++asked > 20000) V += .01; return V; };
   const now = () => Math.floor(EPOCH + at());
+
+  // kids: the programs and helper threads at work. All of the time spent waiting for them counts, and none of it is
+  // lost when the suite itself has no wait of its own running.
+  const node = performance.nodeTiming, mark = (r) => { last = r; if (kids) idle0 = node.idleTime; };
+  const credit = (r) => { return Math.min(r - last, node.idleTime - idle0 + CHILD_STEP); };
+  function settle() { if (!kids || armed || inTurn) return; const r = R.now(); V += credit(r); mark(r); }
+  function kid(k) {
+    settle(); if (++kids === 1) mark(R.now()); let on = true; const emit = k.emit;
+    k.emit = function (n) { if (on && (n === 'exit' || n === 'error' || n === 'close')) { on = false; settle(); if (armed && !armed.now) { const r = R.now(); left += credit(r); mark(r); arm(); } kids--; } return emit.apply(this, arguments); };
+  }
+  { const C = require('child_process').ChildProcess.prototype, spawn = C.spawn; C.spawn = function () { const r = spawn.apply(this, arguments); if (this.pid !== undefined) kid(this); return r; };
+    const T = require('worker_threads'); T.Worker = class Worker extends T.Worker { constructor(...a) { super(...a); kid(this); } }; }
 
   class Timer {
     constructor(fn, args, ms, every) { this.fn = fn; this.args = args; this.ms = ms >= 1 && ms <= 2147483647 ? Math.trunc(ms) : 1; this.every = every; this.id = ++seq; this.on = false; this.r = true; add(this); }
@@ -43,9 +55,9 @@ if (process.env.LT_LAB !== 'off' && !globalThis.__ltLab) {
     [Symbol.dispose || Symbol('dispose')]() { drop(this); }
   }
   function add(t) {
-    t.due = V + t.ms; t.n = ++seq; t.on = true; if (t.r) refs++;
+    settle(); t.due = V + t.ms; t.n = ++seq; t.on = true; if (t.r) refs++;
     let a = 0, b = q.length; while (a < b) { const m = (a + b) >> 1; if (q[m].due <= t.due) a = m + 1; else b = m; }
-    q.splice(a, 0, t); arm();
+    q.splice(a, 0, t); arm(); hold();
   }
   function drop(t) { if (!t.on) return; t.on = false; if (t.r) refs--; const i = q.indexOf(t); if (i >= 0) q.splice(i, 1); hold(); }
   // the one real timer behind them all: it keeps Node alive as long as one of them would
@@ -56,33 +68,33 @@ if (process.env.LT_LAB !== 'off' && !globalThis.__ltLab) {
   function rest() { armed = { now: false, h: R.setTimeout(turn, 1) }; hold(); }
   function spin() { if (!armed || !armed.spin) return; if (R.now() - last >= 1) return turn(); if (refs <= 0) return rest(); armed.h = R.setImmediate(spin); }
   function arm() {
-    const due = q.length && (q[0].due <= V || left > 0);
-    if (armed) { if (!due || armed.now) return; if (armed.spin) R.clearImmediate(armed.h); else R.clearTimeout(armed.h); armed = null; } else last = R.now();
+    const due = q.length && (q[0].due <= V || left > .01);
+    if (armed) { if (!due || armed.now) return; if (armed.spin) R.clearImmediate(armed.h); else R.clearTimeout(armed.h); armed = null; } else mark(R.now());
     if (!q.length) return;
     if (due) { armed = { now: true, h: R.setImmediate(turn) }; hold(); }
-    else if (SPIN && refs > 0 && !real) armed = { now: false, spin: true, h: R.setImmediate(spin) };
+    else if (SPIN && refs > 0 && !kids) armed = { now: false, spin: true, h: R.setImmediate(spin) };
     else rest();
   }
-  const WAITS = /^(FSReq|GetAddrInfo|GetNameInfo|TCPConnect|PipeConnect|WriteWrap|ShutdownWrap|FileHandleClose|ZLIB|ZSTD|BROTLI|PBKDF2|SCRYPT|HASH|SIGN|RANDOM|CIPHER|KEY|BLOB)/i, OTHERS = /^(ProcessWrap|Worker|MessagePort)$/;
-  function say(d, wait, others) { const k = others ? 'others' : wait ? 'wait' : 'idle'; SAY.turns++; SAY[k] += d; if (others) SAY.othersV += Math.min(d, CHILD_STEP); if (k !== 'idle') for (const n of new Set(process.getActiveResourcesInfo())) if (OTHERS.test(n) || (WAITS.test(n) && !others)) SAY.by[n] = (SAY.by[n] || 0) + d; }
+  const WAITS = /^(FSReq|GetAddrInfo|GetNameInfo|\w*ConnectWrap|\w*WriteWrap|\w*ShutdownWrap|CloseReq|FileHandleClose)/;   // (as Node names them)
+  function say(d, wait) { const k = kids ? 'others' : wait ? 'wait' : 'idle'; SAY.turns++; SAY[k] += d; if (k === 'wait') for (const n of new Set(process.getActiveResourcesInfo())) if (WAITS.test(n)) SAY.by[n] = (SAY.by[n] || 0) + d; }
   if (SAY) process.on('exit', () => { console.log('LAB took ' + Math.round(R.now() - PERF) + ' ms, the clock went ' + Math.round(V) + ' ms ' + JSON.stringify(SAY, (k, v) => typeof v === 'number' ? Math.round(v) : v)); });
   function pass(d) {                                   // d ms went by with nothing to do: how far the clock moves
-    let wait = false, others = false; for (const k of process.getActiveResourcesInfo()) { if (OTHERS.test(k)) others = true; else if (WAITS.test(k)) wait = true; }
-    real = others; if (SAY) say(d, wait, others);
-    if (others) { stuck = 0; return Math.min(d, CHILD_STEP); }
+    const wait = !kids && process.getActiveResourcesInfo().some(k => WAITS.test(k)); if (SAY) say(d, wait);
     if (wait) { stuck += d; return stuck < STUCK ? 0 : Math.min(d, STEP); }   // the disk or the network has something for us (one that never answers must not stop the clock)
     stuck = 0; return Math.min(d * SPEED, STEP);
   }
   function turn() {
-    armed = null; asked = 0; const r = R.now(), d = r - last; last = r;
-    if (q.length && q[0].due > V) { const go = V + pass(d) + left; V = Math.min(go, q[0].due); left = real ? Math.min(go - V, CHILD_STEP) : 0; }   // (at real speed no part of a wait gets lost)
-    const t = q[0];
+    armed = null; asked = 0; const r = R.now(), d = r - last; if (kids) { if (SAY) say(d); left += credit(r); stuck = 0; } mark(r);
+    const t = q[0]; if (!t) { V += left; left = 0; }
+    if (t && t.due > V) {
+      if (left > .01) { const go = Math.min(V + left, t.due); left -= go - V; V = go; }   // (at real speed no part of a wait gets lost)
+      else if (!kids) V = Math.min(V + pass(d), t.due);
+    }
     if (t && t.due <= V) {
-      q.shift(); t.on = false; if (t.r) refs--;
-      try { t.fn.apply(t, t.args); } finally { if (t.every && !t.on && !t.dead) add(t); again(); }
-    } else again();
+      q.shift(); t.on = false; if (t.r) refs--; inTurn = true;
+      try { t.fn.apply(t, t.args); } finally { inTurn = false; if (t.every && !t.on && !t.dead) add(t); arm(); }
+    } else arm();
   }
-  function again() { const l = last; arm(); if (armed && !armed.now) last = Math.max(l, last); }
 
   const make = (every) => function (fn, ms, ...args) { if (typeof fn !== 'function') { const e = new TypeError('The "callback" argument must be of type function. Received ' + fn); e.code = 'ERR_INVALID_ARG_TYPE'; throw e; } return new Timer(fn, args, ms, every); };
   const clear = (t) => { if (t instanceof Timer) { t.dead = true; drop(t); } else if (typeof t === 'number' || typeof t === 'string') { const x = ids.get(Number(t)); if (x) { x.dead = true; drop(x); ids.delete(Number(t)); } } else if (t) R.clearTimeout(t); };
