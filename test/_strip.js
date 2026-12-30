@@ -19,7 +19,7 @@ module.exports = (D) => {
     sets: (id) => o.rows().filter(x => x.value.indexOf(id + '|') === 0).map(x => x.value),
     pack(v) { const x = o.rows().find(x => x.value === v || x.value.indexOf(v + '|') === 0), s = $('lkPack'); if (!x) return null; if (s.value !== x.value) { s.value = x.value; s.dispatchEvent(new W.Event('change', { bubbles: true })); } return $('lkShelf'); },
     tiles: () => all('#lkShelf .lg > button'), name: (b) => ((b.querySelector('.nm,.pn') || b).textContent || '').trim(), tile: (n) => o.tiles().find(b => o.name(b) === n),
-    count: () => o.tiles().reduce((a, b) => a + Math.max(1, all('.cdots>*', b).length), 0),
+    count: () => o.tiles().reduce((a, b) => a + Math.max(1, all('.cdots>:not([data-wheel])', b).length), 0),
     more(re) { click(all('#lkShelf .la .sh-ib').pop(), 'the three dots'); line(re); },
     menu(b, re) { fire(b, 'contextmenu', { clientX: 5, clientY: 5, button: 2 }); line(re); },
     win: () => (all('.pk-scene').pop() || { closest: () => null }).closest('.lt-ask'),

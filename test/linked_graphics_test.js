@@ -342,7 +342,7 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
 
     // Take: chips and the bottom bar
     click(W, D.getElementById('btnTrans')); await sleep(150);
-    ok('after Take the frame card reads Live', /Live/i.test(frameRow().querySelector('.lhead .lchip').textContent));
+    ok('after Take the frame card reads On air', /^On air$/.test(frameRow().querySelector('.lhead .lchip').textContent));
     const tile = () => [...D.querySelectorAll('#logoBtns button.ltile')].find(b => /Santa/i.test(b.querySelector('.tn').textContent));
     ok('the bottom bar has a LIVE tile for it, "<name>  ON AIR"', !!tile() && tile().classList.contains('t-live') && /^.*Santa.*  ON AIR/.test(tile().textContent));
     ok('the bar has a key for the four states', /Live/.test(D.querySelector('.lrkey').textContent) && /Not taken/.test(D.querySelector('.lrkey').textContent));

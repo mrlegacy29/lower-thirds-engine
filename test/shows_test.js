@@ -345,7 +345,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
 
     // the Fed by row
     click(W, D.querySelector('#viewSwitch button[data-view="builder"]')); await sleep(60);
-    ok('back in Builder, Program is home again', !!D.querySelector('.mons #pgMon') && !D.querySelector('#shMons #pgMon') && D.getElementById('showsRoot').hidden);
+    ok('back in Builder, Program is home again', !!D.querySelector('#bSide #pgMon') && !D.querySelector('#shMons #pgMon') && D.getElementById('showsRoot').hidden);
     keptDoc = W.ltShows.doc();
     W.close(); O.W.close();
   }
@@ -557,7 +557,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     click(W, item('i2')); await sleep(20);
     ok('...and there in its own arrangement', tiles().length === 6, tiles().length);
     click(W, tiles()[5]); await sleep(20);
-    ok('the playlist and the item on air are marked, once', air() === 'l1,i2', air());
+    ok('the playlist and the item on air are marked, once', air().split(',').sort().join() === 'i2,l1', air());
     ok('...in the middle too: only the place it is played from, not the same song further down', D.querySelectorAll('#shGrid .sh-tile.live').length === 1 && D.querySelectorAll('#shGrid .sh-sec.airing').length === 1 && D.querySelector('#shGrid .sh-sec.airing').dataset.sec === 'i2');
     ok('past the song\'s end, Next is the reading', /Next: Reading B/.test(D.getElementById('shNext').textContent), D.getElementById('shNext').textContent);
     key(W, 'ArrowRight'); await sleep(20);

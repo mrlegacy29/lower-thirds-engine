@@ -88,7 +88,7 @@ async function run(dom2) {
   ok('the arrows say which way is back and front', /further back/.test(card('B').querySelector('.ic.mvup').title) && /further forward/.test(card('B').querySelector('.ic.mvdn').title));
 
   const say = (id) => { const n = $(id); return n && n.style.display !== 'none' ? n.textContent : ''; };
-  ok('over the list it says what the top and the bottom of it are', say('layBack') === 'Top of the list:behind all other layers' && say('layFront') === 'Bottom of the list:in front of all other layers' &&
+  ok('over the list it says what the top and the bottom of it are', say('layBack').trim() === 'Top of this list is at the back.' && say('layFront') === 'Bottom is in front.' &&
      $('layBack').nextElementSibling === $('layFront') && $('layFront').nextElementSibling === D.querySelector('.ellist'), say('layBack') + ' / ' + say('layFront'));
 
   /* ---- the arrows ---- */
@@ -227,7 +227,7 @@ async function run(dom2) {
     const gF = card4('F').querySelector('.lgrip'); gF.focus(); key4(gF, 'ArrowUp'); await sleep(30);
     ok('F\'s grip, Arrow up: one card up', cards() === 'TFN' && order() === 'STFN', cards() + ' / ' + order());
     ok('...and the first card\'s up arrow is off even with S above it', card4('T').querySelector('.ic.mvup').disabled);
-    ok('...and the line for the top names S, which is behind the first card though it has no card', D4.getElementById('layBack').textContent === 'Top of the list:behind all other layers, except \u201CS\u201D' && D4.getElementById('layFront').textContent === 'Bottom of the list:in front of all other layers', D4.getElementById('layBack').textContent);
+    ok('...and the line for the top names S, which is behind the first card though it has no card', D4.getElementById('layBack').textContent.trim() === 'Top of this list is at the back, but \u201CS\u201D is behind it.' && D4.getElementById('layFront').textContent === 'Bottom is in front.', D4.getElementById('layBack').textContent);
     // drag N (third card) to the top: the drop line sits above T
     const ptr4 = (n, type, y) => n.dispatchEvent(new W4.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, button: 0, buttons: 1, clientX: 10, clientY: y }));
     const gN = card4('N').querySelector('.lgrip');
@@ -239,17 +239,17 @@ async function run(dom2) {
 
   /* ---- what the two ends say when a layer's own stacking overrules the list ---- */
   {
-    const see = async (list) => { const x = boot({ 'pplt.preview.v2': JSON.stringify({ elements: list }) }); await sleep(600); const t = (id) => { const n = x.window.document.getElementById(id); return !n ? '?' : n.style.display === 'none' ? '' : n.textContent.replace(/^(Top|Bottom) of the list:/, ''); };
+    const see = async (list) => { const x = boot({ 'pplt.preview.v2': JSON.stringify({ elements: list }) }); await sleep(600); const t = (id) => { const n = x.window.document.getElementById(id); return !n ? '?' : n.style.display === 'none' ? '' : n.textContent.replace(/^(Top of this list|Bottom) /, '').trim(); };
       const o = [t('layBack'), t('layFront')]; o.t = (x.window.document.getElementById('layFront') || {}).title; return { o, x }; };
     const mk = (n, o) => Object.assign(JSON.parse(JSON.stringify(elementsABCD['ABCD'.indexOf(n)])), o || {});
     let r = await see([mk('A'), mk('B', { layer: 10 }), mk('C')]);
-    ok('a layer set to stay on top is named at the front', same([...r.o], ['behind all other layers', 'in front of all other layers, except \u201CB\u201D']) && /Stacking layer/.test(r.o.t), JSON.stringify(r.o));
+    ok('a layer set to stay on top is named at the front', same([...r.o], ['is at the back.', 'is in front, but \u201CB\u201D is over it.']) && /Stacking layer/.test(r.o.t), JSON.stringify(r.o));
     const D5 = r.x.window.document, cb = [...D5.querySelectorAll('.ellist > .elrow')][2]; cb.querySelector('.ic.mvup').dispatchEvent(new r.x.window.MouseEvent('click', { bubbles: true, cancelable: true })); await sleep(300);
-    ok('...and once it is the last card there is nothing to name', D5.getElementById('layFront').textContent === 'Bottom of the list:in front of all other layers', D5.getElementById('layFront').textContent); r.x.window.close();
+    ok('...and once it is the last card there is nothing to name', D5.getElementById('layFront').textContent === 'Bottom is in front.', D5.getElementById('layFront').textContent); r.x.window.close();
     r = await see([mk('A'), mk('B', { layer: -5 }), mk('C', { layer: -5 }), mk('D', { layer: -5 })]);
-    ok('three that sit behind the first card: a number, not a row of names', r.o[0] === 'behind all other layers, except 3 of them' && r.o[1] === 'in front of all other layers, except \u201CA\u201D', JSON.stringify(r.o)); r.x.window.close();
+    ok('three that sit behind the first card: a number, not a row of names', r.o[0] === 'is at the back, but 3 of the others are behind it.' && r.o[1] === 'is in front, but \u201CA\u201D is over it.', JSON.stringify(r.o)); r.x.window.close();
     r = await see([mk('A'), mk('C', { yieldTo: true })]);
-    ok('a layer at the front that yields: it says where it goes under', r.o[1] === 'in front of all other layers, but under a lower third it overlaps', JSON.stringify(r.o)); r.x.window.close();
+    ok('a layer at the front that yields: it says where it goes under', r.o[1] === 'is in front, but under a lower third it overlaps.', JSON.stringify(r.o)); r.x.window.close();
     r = await see([mk('A')]);
     ok('one layer alone: nothing to say', same([...r.o], ['', '']), JSON.stringify(r.o)); r.x.window.close();
   }

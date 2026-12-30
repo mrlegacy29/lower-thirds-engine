@@ -676,7 +676,7 @@ Wherever a color is chosen there are a few dots first, and the round rainbow but
 slider for bright and dark, a box for the number (`#c8a45c`), **Pick from the screen** to take a color from anything you see, and the colors you used lately.
 It is the same everywhere: a layer in Builder, the words and shapes on a slide, themes, messages, transitions, timers, groups, lights, and the background
 of a screen. A menu of colors ends in **Color wheel…**. A frame has the rainbow dot after its own colors: it opens **Colors and shape**, where every
-part of the frame has a wheel. Turning the wheel shows on Preview as you go, and one **Undo** takes all of it back.
+part of the frame has a wheel. Turning the wheel shows on Preview as you go, and **Undo** takes it back.
 
 ### Settings
 

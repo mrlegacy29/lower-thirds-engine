@@ -56,6 +56,13 @@ const DOC = { v: 1, folders: [], themes: [], props: [], msgs: [], timers: [], ma
     click(at('#lkFold')); ok('It folds away', at('#lkShelf').classList.contains('shut') && at('#console-root').classList.contains('lkx')); click(at('#lkFold')); ok('...and comes back', !at('#lkShelf').classList.contains('shut'));
   });
 
+  await part('A prop being designed', async () => {
+    ev('setView("builder")'); await sleep(40); const cap = () => at('.tb-cap').textContent, key = () => at('#btnTrans'); ev('preview.elements[0].name="Changed"; applyPreview()'); await sleep(40); ok('Something to send: Take is lit', key().classList.contains('pending'), cap()); const said = cap();
+    ev('shDoc.props.push(normShows({props:[{id:"pr1",name:"Mark",on:false,el:JSON.parse(JSON.stringify(preview.elements[0]))}]}).props[0]||{id:"pr1",name:"Mark",layers:[]}); shEditProp(shDoc.props[0])'); await until(() => ev('!!shLayerEdit')); await sleep(60);
+    ok('Take is not lit: nothing here goes on air', !key().classList.contains('pending') && /TAKE/.test(key().textContent) && /Save it first/.test(cap()), [key().className, cap()]); ok('...and the layers on air do not say they were removed', !/removed in Preview/.test(at('#logoBtns').textContent), at('#logoBtns').textContent);
+    click(all('button').find(b => b.textContent === 'Cancel' && b.closest('#bLayerBar,.sh-edbar,.monwrap,main,section'))); await until(() => !ev('!!shLayerEdit')); await sleep(60); ok('Closed again: what waited to be sent is still waiting', key().classList.contains('pending') && cap() === said, cap());
+  });
+
   await part('A short window', async () => {
     ev('setView("shows")'); await sleep(60); const r = at('.sh-right'), size = (h) => { Object.defineProperty(r, 'clientHeight', { configurable: true, get: () => h }); Object.defineProperty(r, 'clientWidth', { configurable: true, get: () => 370 }); ev('delete shUI.pgsm; shPgSm()'); };
     size(720); ok('Room enough: what is on air as wide as the column', !r.classList.contains('sm')); size(620); ok('A short one: what comes next stands beside it', r.classList.contains('sm')); click(at('#shPgSm')); ok('The button on the picture changes it', !r.classList.contains('sm')); size(620); ok('...', r.classList.contains('sm'));

@@ -175,16 +175,16 @@ const page = (ui, doc, o) => boot(Object.assign({ 'pplt.shows.v1': doc || DOC(),
   ok('...while a background stays behind the slides', T.state().bg && !T.state().bg.fg && T.state().slide.text === 'verse three'); T.clear('all');
 
   /* ---- the media drawer ---- */
-  ok('the drawer starts hidden on a small screen', !$('shBin').classList.contains('open'));
-  click($('shMediaBtn')); await sleep(160);
+  ok('the drawer is open where there is room for it', $('shBin').classList.contains('open')); click(all('#shBin .sh-ib').find(b => /^Fold the media/.test(b.title))); await sleep(60); ok('...its arrow folds it away', !$('shBin').classList.contains('open') && !!$('shBinShow'));
+  click($('shBinShow')); await sleep(160);
   const media = () => all('#shBinGrid .sh-m'), names = () => media().map(b => b.querySelector('.nm').textContent).join('|'), tile = (n) => media().find(b => b.querySelector('.nm').textContent === n);
-  ok('Media opens it: motion graphics, then stills, newest first in each', $('shBin').classList.contains('open') && $('shMediaBtn').classList.contains('on') && names() === 'Snow loop|Blue sky|Church logo|Far away', names());
+  ok('...and Show opens it again: motion graphics, then stills, newest first in each', $('shBin').classList.contains('open') && names() === 'Snow loop|Blue sky|Church logo|Far away', names());
   ok('...along the foot of the whole page, under all three columns', $('shBin').parentNode === $('showsRoot') && $('showsRoot').lastElementChild === $('shBin') && /\.sh-bin\{[^}]*grid-column:1\/-1/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'lt.html'), 'utf8')));
   ok('...with the bin\'s folders beside it, one inside the other', all('#shBinSide .sh-row').map(r => r.querySelector('.nm').textContent).join('|') === 'All your media|Favorites|Live inputs|Christmas|Loops');
   click(all('#shBinSide .sh-row')[3]); ok('a folder shows what is in it and in the folders inside', names() === 'Snow loop');
   click(all('#shBinSide .sh-row')[1]); ok('Favorites', names() === 'Church logo');
   click(all('#shBinSide .sh-row')[0]); const bq = $('shBinQ'); bq.value = 'loop'; bq.dispatchEvent(new W.Event('input', { bubbles: true })); ok('search finds by name', names() === 'Snow loop'); bq.value = ''; bq.dispatchEvent(new W.Event('input', { bubbles: true }));
-  const seg = (t) => all('.sh-binh .seg button').find(b => b.textContent.trim() === t); click(seg('Motion graphics')); ok('Motion graphics only', names() === 'Snow loop', names()); click(seg('Stills')); ok('Stills only', names() === 'Blue sky|Church logo|Far away', names()); click(all('.sh-binh .seg button')[0]);
+  const seg = (t) => all('#shBinKinds button').find(b => b.textContent.trim() === t); click(seg('Motion')); ok('Motion graphics only', names() === 'Snow loop', names()); click(seg('Stills')); ok('Stills only', names() === 'Blue sky|Church logo|Far away', names()); click(seg('All'));
   T.go('pa', 0); await sleep(20); click(tile('Blue sky'));
   ok('a click puts it up at once, behind the slide', T.state().bg.src === '/bin/' + F.sky && T.state().bg.name === 'Blue sky' && !!T.state().slide);
   ok('...and it is marked', tile('Blue sky').classList.contains('live') && !tile('Snow loop').classList.contains('live'));
@@ -199,7 +199,7 @@ const page = (ui, doc, o) => boot(Object.assign({ 'pplt.shows.v1': doc || DOC(),
   ok('...with Undo', (T.undo(), !T.doc().pres[0].groups[0].slides[1].bg));
   ok('dropped on a playlist it joins it as a cue', drag(tile('Snow loop'), D.querySelector('[data-list="l1"]')) && (await sleep(20), (i => i.length === 3 && i[2].kind === 'media' && i[2].media.type === 'video')(T.doc().playlists[0].items)));
   tab('props'); ok('dropped on the Props tab it becomes a prop', drag(tile('Church logo'), D.querySelector('.sh-looks')) && (await sleep(20), (p => p.length === 3 && p[2].name === 'Church logo')(T.doc().props)));
-  click(all('.sh-binh .sh-ib').find(b => (b.getAttribute('title') || b.getAttribute('data-tip') || b.getAttribute('aria-label') || '').startsWith('Hide the media'))); await sleep(20); ok('the x hides it, and it stays hidden', !$('shBin').classList.contains('open') && T.ui().bin === false);
+  click(all('.sh-binh .sh-ib').find(b => (b.getAttribute('title') || b.getAttribute('data-tip') || b.getAttribute('aria-label') || '').startsWith('Fold the media'))); await sleep(20); ok('folded away it stays that way', !$('shBin').classList.contains('open') && T.ui().bin === false);
   W.close();
 
   /* ---- what the outputs are sent, and ProPresenter with the air ---- */

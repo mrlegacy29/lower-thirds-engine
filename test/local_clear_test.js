@@ -132,9 +132,9 @@ const ROMANS = 'Romans 8:28\nAnd we know that all things work together.';
     pp.show(JOHN); await sleep(600);
     ok('after ProPresenter clears, the same verse can go up again', /For God so loved/.test(pg()));
 
-    // ---- Clear slide in the Layers row
-    const cs = D.querySelector('#logoBtns button.clrslide');
-    ok('the Layers row has Clear slide', !!cs && /Clear slide/.test(cs.textContent) && !!cs.title);
+    // ---- Clear slide, the big button at the right
+    const cs = D.querySelector('#bSide #shClrSlide');
+    ok('Clear slide is at the right, under the pictures', !!cs && /Clear slide/.test(cs.textContent) && !!cs.title);
     const c2 = pp.clears.length;
     click(cs); await sleep(300);
     ok('Clear slide: down on Program at once', !/For God so loved/.test(pg()));

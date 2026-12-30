@@ -112,7 +112,8 @@ const DOC = () => ({ v: 1, folders: [{ id: 'f1', name: 'Readings', kind: 'librar
   const key = (k, o, t) => { const e = new W.KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true, cancelable: true }, o || {})); (t || D.activeElement || D.body).dispatchEvent(e); return e; };
   const tiles = () => all('#shGrid .sh-tile'), type = (v) => { const q = $('shBibQ'); q.focus(); q.value = v; q.dispatchEvent(new W.Event('input', { bubbles: true })); }, cur = () => B.cur(), title = () => (cur() || {}).name || '', vs = (n) => D.querySelector('#shBibVs [data-v="' + n + '"]');
   const live = () => (T.state() && T.state().slide || {}).text || '', ref = () => live().split('\n').pop();
-  const enter = async (v) => { type(v); key('Enter', {}, $('shBibQ')); await until(() => B.state().ui.on && title() && $('shBibGo').textContent !== 'Look up'); };
+  const upB = () => ($('shBibUpB') || {}).textContent;
+  const enter = async (v) => { type(v); key('Enter', {}, $('shBibQ')); await until(() => B.state().ui.on && title() && B.state().done === $('shBibQ').value.trim()); };
 
   T.go('pa', 1, { list: 'l1', item: 'i1' }); await sleep(30);
   ok('a song from the playlist is up', live() === 'verse two' && !$('shBib').classList.contains('open') && !$('shBibBtn').classList.contains('on'));
@@ -127,7 +128,7 @@ const DOC = () => ({ v: 1, folders: [{ id: 'f1', name: 'Readings', kind: 'librar
   ok('...nothing has gone up, and the box keeps what was typed', live() === 'verse two' && $('shBibQ').value === 'jn 3 16-18' && D.activeElement === $('shBibQ'));
   ok('...the library hasn\'t changed either', T.doc().pres.length === 2 && T.doc().bibs.length === 1);
   key('Enter', {}, $('shBibQ')); await sleep(60);
-  ok('Enter the first time only looks it up, and says what the next one does', live() === 'verse two' && /Enter again/.test($('shBibHint').textContent) && $('shBibGo').textContent === 'Put it up');
+  ok('Enter the first time only looks it up, and says what the next one does', live() === 'verse two' && /Enter again/.test($('shBibHint').textContent) && upB() === 'Put verses 16 to 18 on air', upB());
   key('Enter', {}, $('shBibQ')); await sleep(60);
   ok('Enter again puts the first verse up', ref() === 'John 3:16 KJV' && D.activeElement !== $('shBibQ') && posts[posts.length - 1].slide.kind === 'scripture');
   ok('...and it is marked as up', tiles()[0].classList.contains('live'));
@@ -136,7 +137,7 @@ const DOC = () => ({ v: 1, folders: [{ id: 'f1', name: 'Readings', kind: 'librar
   const typed = key('j', {}, D.body); await sleep(20); ok('a letter pressed at a passage doesn\'t put anything up', ref() === 'John 3:18 KJV' && !typed.defaultPrevented);
 
   /* ---- more of the chapter while a verse is up ---- */
-  const sent = posts.length; click(all('#shBibVs .all')[0]); await until(() => tiles().length === 36);
+  const sent = posts.length; click(all('#shBibNav .all')[0]); await until(() => tiles().length === 36);
   ok('All opens the whole chapter', title() === 'John 3 (KJV)' && $('shBibQ').value === 'John 3');
   ok('...the verse that was up is still up, and marked there', ref() === 'John 3:18 KJV' && tiles()[17].classList.contains('live') && posts.length === sent);
   key('ArrowRight', {}, D.body); await sleep(30); ok('...and the arrow key goes on to the next verse', ref() === 'John 3:19 KJV' && tiles()[18].classList.contains('live'));
@@ -144,15 +145,15 @@ const DOC = () => ({ v: 1, folders: [{ id: 'f1', name: 'Readings', kind: 'librar
   click(vs(8)); await until(() => tiles().length === 4); ok('...a later one next takes everything up to it', title() === 'John 3:5-8 (KJV)' && all('#shBibVs .on').length === 4);
   click(vs(20)); await until(() => tiles().length === 1); ok('...and the one after that starts again', title() === 'John 3:20 (KJV)');
   click(vs(30), { ctrlKey: true }); await until(() => tiles().length === 2); ok('Ctrl-click adds one', title() === 'John 3:20, 30 (KJV)', title());
-  click(all('#shBibVs .all').pop()); await until(() => tiles().length === 3); ok('+ Next takes one more verse at the end', title() === 'John 3:20, 30-31 (KJV)', title());
+  click(all('#shBibNav .all').pop()); await until(() => tiles().length === 3); ok('+ Next takes one more verse at the end', title() === 'John 3:20, 30-31 (KJV)', title());
   click(all('#shBibNav .sh-ib')[1]); await until(() => /John 4/.test(title())); ok('the next chapter', title() === 'John 4 (KJV)' && tiles().length === 54);
   await B.look('malachi 4'); click(all('#shBibNav .sh-ib')[1]); await until(() => /Matthew/.test(title())); ok('...and on into the next book', title() === 'Matthew 1 (KJV)');
   click(all('#shBibNav .sh-ib')[0]); await until(() => /Malachi/.test(title())); ok('...and back', title() === 'Malachi 4 (KJV)');
 
   /* ---- books and chapters ---- */
-  click($('shBibBook')); await until(() => all('#shBibBody .bk button').length); ok('the book button shows the books, with what was up lately', /John 3:16-18|John 3 /.test(all('#shBibBody .rc button').map(b => b.textContent).join()));
-  click(D.querySelector('#shBibBody [data-b="PSA"]')); await until(() => all('#shBibBody .ch button').length === 150); ok('a book shows its chapters', all('#shBibBody .ch button').length === 150);
-  click(D.querySelector('#shBibBody [data-c="23"]')); await until(() => /Psalm 23/.test(title())); ok('a chapter shows its verses as slides', title() === 'Psalm 23 (KJV)' && tiles().length === 6);
+  click($('shBibBook')); await until(() => all('#shBibBody .bk button').length); ok('the book button shows the books, with what was up lately', /John 3:16-18|John 3 /.test(all('#shBibNav .rc button').map(b => b.textContent).join()));
+  click(D.querySelector('#shBibBody [data-b="PSA"]')); await until(() => all('#shBibNav .ch button').length === 150); ok('a book shows its chapters', all('#shBibNav .ch button').length === 150);
+  click(D.querySelector('#shBibNav [data-c="23"]')); await until(() => /Psalm 23/.test(title())); ok('a chapter shows its verses as slides', title() === 'Psalm 23 (KJV)' && tiles().length === 6);
   click($('shBibBook')); await until(() => D.querySelector('#shBibBody [data-b="JUD"]')); click(D.querySelector('#shBibBody [data-b="JUD"]')); await until(() => /Jude/.test(title())); ok('a book of one chapter opens at once', title() === 'Jude 1 (KJV)' && tiles().length >= 25);
 
   /* ---- finding words ---- */
@@ -207,7 +208,7 @@ const DOC = () => ({ v: 1, folders: [{ id: 'f1', name: 'Readings', kind: 'librar
   /* ---- Preview ---- */
   key('b', { metaKey: true }, D.body); await sleep(60); W.eval('0'); clicks(W, true); await sleep(20);
   await enter('psalm 1:1'); const before = live(); key('Enter', {}, $('shBibQ')); await sleep(60);
-  ok('with Click: Preview it waits there', live() === before && T.live().pend && /Psalm 1:1/.test($('shGrid').textContent) && $('shBibGo').textContent === 'To Preview', $('shBibGo').textContent); T.take(); await sleep(60); ok('...until Take', /Psalm 1:1 KJV$/.test(live()));
+  ok('with Click: Preview it waits there', live() === before && T.live().pend && /Psalm 1:1/.test($('shGrid').textContent) && upB() === 'Put verse 1 on Preview', upB()); T.take(); await sleep(60); ok('...until Take', /Psalm 1:1 KJV$/.test(live()));
   const air = all('#shRun button').find(b => /air|Live/i.test(b.textContent)); if (air) click(air); await sleep(20);
 
   /* ---- full screen ---- */
@@ -232,7 +233,7 @@ const DOC = () => ({ v: 1, folders: [{ id: 'f1', name: 'Readings', kind: 'librar
   const store = {}; for (let i = 0; i < W.localStorage.length; i++) { const k = W.localStorage.key(i); store[k] = W.localStorage.getItem(k); } const last = posts[posts.length - 1];
   const b2 = boot(store, { show: last }); await sleep(600); const T2 = b2.W.ltShows;
   ok('after a restart the passage is open and its verse still up', b2.D.getElementById('shBib').classList.contains('open') && T2.bible.cur() && /John 3:16-18/.test(T2.bible.cur().name) && b2.D.querySelectorAll('#shGrid .sh-tile')[1].classList.contains('live') && b2.D.getElementById('shBibQ').value === 'John 3:16-18'); ok('...with its chapter and verses to pick from', await until(() => b2.D.querySelectorAll('#shBibVs [data-v]').length === 36) && b2.D.getElementById('shBibBook').textContent === 'John' && b2.D.querySelectorAll('#shBibVs .on').length === 3);
-  ok('...and what comes next is named like a verse', /John 3:18/.test((b2.D.querySelector('#shows .ns, .ns') || {}).textContent || ''), (b2.D.querySelector('.ns') || {}).textContent);
+  ok('...and what comes next is named like a verse', (b2.D.querySelector('#shNext .nh') || {}).textContent === 'Next: John 3:18', (b2.D.querySelector('#shNext .nh') || {}).textContent);
   T2.step(1); await sleep(30); ok('...and the arrow key goes on', /John 3:18 KJV$/.test(T2.state().slide.text));
   ok('looked-up passages are never sent to the cloud', !('bibs' in W.eval('(d)=>showsForCloud(d)')(T.doc())) && T.doc().bibs.length > 0 && T.doc().bibs.length <= 16); const n0 = T.doc().bibs.length; T.set(DOC()); await sleep(30); ok('...and a sync leaves them alone', T.doc().bibs.length === n0);
 
@@ -241,21 +242,21 @@ const DOC = () => ({ v: 1, folders: [{ id: 'f1', name: 'Readings', kind: 'librar
     const c = { W: w, D: d, T: t, B: t.bible, posts: b.posts, all: (s) => [...d.querySelectorAll(s)], q, live: () => ((t.state() || {}).slide || {}).text || '', ref: () => (((t.state() || {}).slide || {}).text || '').split('\n').pop(), title: () => (t.bible.cur() || {}).name || '', hint: () => d.getElementById('shBibHint').textContent,
       key: (k, x, n) => { const e = new w.KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true, cancelable: true }, x || {})); (n || d.body).dispatchEvent(e); return e; }, click: (n) => n.dispatchEvent(new w.MouseEvent('click', { bubbles: true, detail: 1 })),
       type: (v) => { q().focus(); q().value = v; q().dispatchEvent(new w.Event('input', { bubbles: true })); } };
-    c.enter = async (v) => { c.type(v); c.key('Enter', {}, q()); await until(() => d.getElementById('shBibGo').textContent !== 'Look up'); await sleep(20); }; c.up = async (v) => { await c.enter(v); c.key('Enter', {}, q()); await sleep(30); };
+    c.enter = async (v) => { c.type(v); c.key('Enter', {}, q()); await until(() => c.B.state().done === q().value.trim()); await sleep(20); }; c.up = async (v) => { await c.enter(v); c.key('Enter', {}, q()); await sleep(30); };
     c.right = async () => { c.key('ArrowRight'); await sleep(30); }; c.left = async () => { c.key('ArrowLeft'); await sleep(30); }; c.store = () => { const s = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); s[k] = w.localStorage.getItem(k); } return s; }; return c; };
   const inPreview = (c) => clicks(c.W, true);
 
   { // a reading goes on from where it is, whatever is changed about it
     for (const [what, how] of [['verse numbers', { nums: 'on' }], ['the theme', { theme: 't1' }], ['the reference', { ref: 'whole' }], ['a second translation', { b: 'rv1909' }], ['another translation', { a: 'rv1909' }]]) { const c = await page(); c.B.toggle(true); await c.up('john 3:16-20'); await c.right(); await c.right(); c.B.set(how); await sleep(120);
       const was = c.ref(), next = c.B.cur().groups[0].slides[3].text; await c.right(); ok('changing ' + what + ' in the middle of a reading: the next verse is still the next one', /3:18/.test(was) && c.live() === next, c.live()); if (how.nums) { await c.left(); ok('...and back is the one before it', c.live() === c.B.cur().groups[0].slides[2].text, c.live()); } }
-    const c = await page(); c.B.toggle(true); c.B.set({ per: 'fill' }); await sleep(60); await c.up('john 3:16-18'); const last = +/(\d+) KJV$/.exec(c.ref())[1]; c.click(c.all('#shBibVs .all')[0]); await until(() => /John 3 \(/.test(c.title())); await c.right();
+    const c = await page(); c.B.toggle(true); c.B.set({ per: 'fill' }); await sleep(60); await c.up('john 3:16-18'); const last = +/(\d+) KJV$/.exec(c.ref())[1]; c.click(c.all('#shBibNav .all')[0]); await until(() => /John 3 \(/.test(c.title())); await c.right();
     ok('several verses to a slide, then the whole chapter: it goes on after them', new RegExp('(^|[:-])' + (last + 1) + '\\b').test(c.ref().split(' ')[1]) || +/-(\d+) KJV$/.exec(c.ref())[1] > last, last + ' then ' + c.ref());
-    c.B.set({ per: 'one' }); await sleep(60); await c.up('john 3:16'); c.key('F2'); await sleep(20); c.click(c.all('#shBibVs .all').pop()); await until(() => /16-17/.test(c.title())); await c.right(); ok('cleared, one more verse taken: it goes on to that one', c.ref() === 'John 3:17 KJV', c.ref()); }
+    c.B.set({ per: 'one' }); await sleep(60); await c.up('john 3:16'); c.key('F2'); await sleep(20); c.click(c.all('#shBibNav .all').pop()); await until(() => /16-17/.test(c.title())); await c.right(); ok('cleared, one more verse taken: it goes on to that one', c.ref() === 'John 3:17 KJV', c.ref()); }
   { // Enter, Enter is always the first verse asked for
     const c = await page(); c.B.toggle(true); await c.up('john 3:16-18'); await c.right(); await c.right(); await c.up('john 3:16-18'); ok('the same passage asked for again starts at its first verse', c.ref() === 'John 3:16 KJV', c.ref());
     await c.up('john 3:18'); await c.up('john 3:14-20'); ok('...and so does one with the verse that is up in it', c.ref() === 'John 3:14 KJV', c.ref());
     c.type('john 3:20'); c.key('Enter', {}, c.q()); await sleep(200); c.key('Enter', { repeat: true }, c.q()); await sleep(30); ok('Enter held down is one press', c.ref() === 'John 3:14 KJV', c.ref());
-    inPreview(c); await sleep(20); await c.enter('john 3:21'); ok('with Click: Preview the button and the hint say so', c.D.getElementById('shBibGo').textContent === 'To Preview' && /Preview/.test(c.hint())); c.click(c.all('#shRun button').find(b => /air|Live/i.test(b.textContent))); await sleep(20); ok('...and change back with it', c.D.getElementById('shBibGo').textContent === 'Put it up' && !/Press Enter again/.test(c.hint())); }
+    inPreview(c); await sleep(20); await c.enter('john 3:21'); ok('with Click: Preview the button and the hint say so', /on Preview$/.test(c.D.getElementById('shBibUpB').textContent) && /Preview/.test(c.hint())); c.click(c.all('#shRun button').find(b => /air|Live/i.test(b.textContent))); await sleep(20); ok('...and change back with it', /on air$/.test(c.D.getElementById('shBibUpB').textContent) && !/Press Enter again/.test(c.hint())); }
   { // two translations: only where the verses are the same ones
     const c = await page(); c.B.toggle(true); c.B.set({ b: 'rv1909' }); await sleep(60); await c.B.look('jonah 2:1-3'); const sl = () => c.B.cur().groups[0].slides;
     ok('Jonah 2 is numbered differently in Spanish: it isn\'t put beside the wrong verse', sl().length === 3 && sl().every(s => / KJV$/.test(s.text) && !/Jehov/.test(s.text)) && /number these verses differently/.test(c.hint()) && c.title() === 'Jonah 2:1-3 (KJV)', c.title() + ' | ' + sl()[0].text + ' | ' + c.hint());
