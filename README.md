@@ -28,7 +28,7 @@ in-app relay and GitHub-Releases auto-update.
    it to go straight there.)
 4. In OBS: add a **Browser Source**, URL **`http://localhost:7777/output`**,
    1920×1080, and turn **off** "Shutdown source when not visible." The console walks
-   you through it: **Settings → OBS and output** has the address with a **Copy** button and
+   you through it: **Settings → Screens and OBS → OBS** has the address with a **Copy** button and
    the six steps (they fold away once OBS is connected). (Menu **File → Copy OBS
    Address** copies it too.) The header's **OBS** light says **OBS: connected** once
    OBS itself is listening; until then it reads **OBS: not connected** and a bar under
@@ -50,7 +50,7 @@ should do something else (a countdown, a watermark), choose it under **When clea
 until F1*, or *Never comes down*. ProPresenter
 can only tell the two clears apart when something besides the slide is on
 screen (a background counts), so pick the detection rule under **Settings → ProPresenter
-→ Telling F1 from F2** and watch the live layer readout while you test.
+→ Clear keys pressed in ProPresenter** and watch the live layer readout while you test.
 
 ### Installing on a Mac
 
@@ -267,8 +267,8 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
   while one of its saved looks still uses it. The files are stored privately with the
   library: only PCs with the sync code can see or download them.
 
-**Ready-made packs** appear in the same window, under **Comes with the app** in the
-sidebar (or **Pictures and videos…** in the Ready-made packs panel). Each design is one card,
+**The packs that come with the app** appear in the same window, under **Comes with the app** in the
+sidebar (or **Their pictures and videos…** under the three dots of the **Frames** tab under Preview). Each design is one card,
 with its colors as dots: click a dot to see it in that color, click **Use** to use it. The row at the top says which kind of
 thing is on the page: **Frames**, **Plates**, **Camera frames**, **Motion overlays**, **Backgrounds**, **Countdowns**, **Slates**,
 **Medallion**, the same kinds in the same order for every pack. Under it are the choices for that kind: which
@@ -388,7 +388,7 @@ at the end of today, for a watch night service.
 
 Every graphic can be made over: a frame, a plate, a camera frame, a moving one, a picture of yours. What you change is a new version; the one it was made from stays as it was.
 
-- **Its colors.** Right-click it, **Change its colors…** (or **Colors and shape…** on its card). Click a color, in the row or on the picture itself, and choose what it turns into: the color wheel, a number such as
+- **Its colors.** Right-click it, **Colors and shape**, **Change its colors…** (or **Colors and shape…** on its card). Click a color, in the row or on the picture itself, and choose what it turns into: the color wheel, a number such as
   `#1d4ed8`, one of the colors beside it, or **Pick from the screen**. All shades of that color go along, so snow, folds and gilding stay as they were painted.
 - **Its shape.** On the page **Shape**, drag a side of the frame on the picture to pull or push it, drag a round grip to bend a side, and round the corners inside and outside. Each has a slider and a box for a number too.
 - **Its edges.** **Raised**, **Sunken** or **Ridge** gives it a bevel: how wide, how strong, and where the light comes from. **A line round it** draws an outline.
@@ -399,7 +399,7 @@ Every graphic can be made over: a frame, a plate, a camera frame, a moving one, 
 
 The plates of the older Christmas and New Year's Eve frames are drawings, so for those there are colors only.
 
-**Turn it.** Drag the round handle above a layer; with Shift it goes in steps of 15°. Or right-click, **Rotate**: a quarter turn, half round, a small tilt, an angle you type, or flipped. **Straighten** puts it back.
+**Turn it.** Drag the round handle above a layer; with Shift it goes in steps of 15°. Or right-click, **Rotate and flip**: a quarter turn, half round, a small tilt, an angle you type, or flipped. **Straighten** puts it back.
 **Pull its corners…**, in the same menu, moves one corner at a time, for a picture that lies on something or seems to lean back. Double-click a corner to put it back. In Builder both are also under **Layout**, **Turn and flip**.
 
 **Every color box** in the app opens the same wheel.
@@ -451,7 +451,7 @@ would a look; it is kept as you go. The bar above it has:
 
 A template that is on air stays there as it was until you press **TAKE TO AIR**.
 
-**From a slide.** Draw a frame or a lower third on a slide in Shows (a **Blank slide** is the easiest start), then right-click it, **Use it in Builder, or keep it**, **Use it as a template in
+**From a slide.** Draw a frame or a lower third on a slide in Shows (a **Blank slide** is the easiest start), then right-click it, **Look**, **Use it as a template in
 Builder…**. In the editor it is under **Save as**. The window shows every part of the slide and what it does when another slide goes in the template: it stays, takes the slide's words, or takes its picture. It opens in Builder.
 
 **Link slides.** In Shows, right-click a slide, then **Template**. Pick one, or two: a verse in the scripture template and its picture in the picture template go up with one click.
@@ -472,7 +472,7 @@ No slide is linked to them until you do it. Open one to see how it is made, chan
 One slide can hold up to 60 pictures and videos. To make one:
 
 - **+**, then **Slideshow from the Media bin…**, and pick as many as you like;
-- or right-click a slide, then **Pictures**, **Add pictures…**;
+- or right-click a slide, then **Words and pictures**, **Pictures**, **Add pictures…**;
 - or drop several files, or several from the media drawer, on a slide. Dropping one on a slide that already has one replaces it, and the message offers **Keep both**;
 - or select slides that are a picture each, then **Put their pictures on one slide**. **One slide for each**, in the slide's **Pictures** menu, does the opposite.
 
@@ -518,7 +518,7 @@ A verse brings up the scripture plate and the picture's plate leaves, and the ot
 - **How the picture fits:** click the template and a bar comes up beside it on Preview (its page and the right-click menu have the same). **Smart** fills every edge, unless that would
   cut off more than a quarter of the picture; then all of it shows, over a blurred copy of itself. **Fill** fills every edge and cuts off what doesn't fit. **Stretch** pulls the picture
   to the plate's shape. **Blur** shows all of it, with the blurred copy out to the edges. **Whole** shows all of it and nothing beside it. The bar also has **Zoom**, **Edit…** and
-  **Put it back**. An ordinary picture or video layer has the same bar. **Settings, Media, Pictures in a template** is what a new template starts with.
+  **Put it back**. An ordinary picture or video layer has the same bar. **Settings, Media and fonts, Pictures in a template** is what a new template starts with.
 - **Space around the picture:** none, unless you ask for it: the picture goes right up to the border (or to the plate's edge, when it has no border). The slider under the fits keeps some free on every side;
   **Each side on its own** gives left, right, top and bottom each their own. The words have the same under **Style** (**Space around the words**), and a plate you make larger or smaller
   takes that space along.
@@ -557,7 +557,7 @@ screen too. Normally the app asks ProPresenter to clear over its network link. W
 ProPresenter **isn't answering** that link, the app hands the key press itself on to
 ProPresenter instead, so one press still clears both.
 
-On a Mac that needs one permission: **Settings → Keys → Clear Slide (F2) →
+On a Mac that needs one permission: **Settings → Keys and buttons → Clear Slide (F2) →
 Allow in macOS…**, then turn on Lower Thirds Engine under **Privacy & Security →
 Accessibility** (the newest macOS calls that page **Device Control and Data Access**). Until then, press the key twice while ProPresenter isn't answering: the
 second press reaches ProPresenter. macOS may ask again after a full update of the app.
@@ -574,7 +574,7 @@ to clear every layer (its documented  call), so ProPresenter, this
 engine and OBS all end up in the same state.
 
 Both keys are configurable, or can be handed back to ProPresenter, under
-**Settings → Keys**.
+**Settings → Keys and buttons**.
 
 ### More than one builder
 
@@ -623,7 +623,7 @@ Program's name makes Program small, beside the clear buttons, and gives the tabs
 In Builder, your saved looks are pictures along the foot: one click puts a look on Preview, two take it to air, and a
 right-click has the rest. A layer's card is one line until you select it.
 
-**Earlier designs** (Settings, or the button in an empty Builder) has what stood on Preview before: the app keeps the design every
+**Earlier designs** (**Settings → Backups and updates → Builder designs**, or the button in an empty Builder) has what stood on Preview before: the app keeps the design every
 ten minutes while you work on it, before something else takes its place, when it goes on air, and a saved look before it is deleted or
 saved over. Pick one to see it, then put it back on Preview. When something takes the place of a design you hadn't saved, the message says
 so, with **Put it back**. Each computer has its own, from 1.83.2 on.
@@ -654,7 +654,7 @@ An OBS source that loaded from a version older than 1.15 still counts as OBS unt
 refreshed once. From 1.18, the OBS page reloads itself after an update. Click the light, or the ProPresenter or Cloud sync status, to open its settings. In **Builder**, Preview is the big screen on the left, with
 **Samples** under it (Verse 1, Verse 2, a name); Program sits on the right with the Take key
 right below it; the **Layers on air** row fills the space underneath. The **address for OBS** is under
-**Settings**, **OBS and output**, with the steps for adding it: one address, updated on every Take while the
+**Settings**, **Screens and OBS**, with the steps for adding it: one address, updated on every Take while the
 app is open. For an OBS on a computer without the app, **Make a link with the look inside it** (under
 the steps) opens a row at the foot of the page with a **Standalone link**. A refused Take shows its reason in a red bar in every view (under the
 monitors in Builder, under the toolbar in Shows), and so does an OBS that isn't listening
@@ -667,7 +667,7 @@ The console uses Archivo, embedded in the app (SIL Open Font License 1.1), so it
 same on every computer, offline too. The OBS output is untouched: every graphic keeps its own font.
 
 In a low window (the media drawer open, a small display) **Program** makes itself small and **Next** takes one line, so the
-tabs below have room. The arrow beside **Program** decides for good; **Settings → General → Usual widths** gives it back to the
+tabs below have room. The arrow beside **Program** decides for good; **Settings → Toolbar and layout → Usual widths** gives it back to the
 app.
 
 ### Settings
@@ -676,24 +676,26 @@ The **gear** at the top right, **Ctrl+,** (on a Mac **⌘,**) or the menu bar op
 Everything is kept as you change it. Type a word at the top left ("crossfade", "youtube", "login") and it finds the setting,
 whichever page it is on. It opens at the page you left.
 
-- **This app**: **General** (what a click on a slide does, the usual transition, column widths, what the app opens in, the
-  safe-area guides, this computer's name, opening with the computer, the samples), **Toolbar and tabs**, **Keys** (F1, F2, F5 and your own),
-  **Updates**.
-- **Pictures and sound**: **Screens**, **Inputs** (cameras and capture cards, windows of other programs, videos from the web, NDI
-  coming in: add them and set their size, crop and sound; nothing here puts one on a screen), **OBS and output** (the address for OBS, the steps, the standalone link, the output
-  background, SDI), **Sound** (where it comes out, how songs change over, what a video does to the music).
-- **Library**: **Groups**, **Slide labels**, **Copyright**, **Importing**, **Bibles**, **Media**, **Fonts**, **Songs used**, and
-  **Earlier copies** when there are some.
-- **Connections**: **ProPresenter**, **Cloud sync**, **Planning Center**, **Remote and equipment**.
+The list at the left has thirteen lines. A line with several pages shows them as tabs at the top.
+
+- **General** (what a click on a slide does, the usual transition, the volunteer view, this computer's name, what the app opens in,
+  opening with the computer, the samples), **Toolbar and layout** (the buttons and tabs you see, where Builder opens, the safe-area guides,
+  column widths), **Keys and buttons** (F1, F2, F5 and your own).
+- **Screens and OBS**: **Screens**; **OBS** (the address for OBS, the steps, the standalone link, the output background, SDI).
+  **Cameras and inputs** (cameras and capture cards, windows of other programs, videos from the web, NDI coming in: add them and set
+  their size, crop and sound; nothing here puts one on a screen). **Audio** (speakers, volume, crossfade, what a video does to the music).
+- **Songs and slides**: **Groups**, **Labels**, **Importing**, **Copyright**, **Song report**. **Bibles**. **Media and fonts**: **Media**, **Fonts**.
+- **ProPresenter**, **Cloud sync**, **Other connections** (Planning Center, the remote, lights, MIDI and the rest).
+- **Backups and updates**: **Updates**, **Library backups**, **Builder designs**.
 
 An amber dot on the gear means OBS isn't listening. The pills at the top (OBS, Cloud, ProPresenter) go straight to their page.
 
 What belongs to a look stayed in Builder: **automation rules** and **live data** are at the foot of **Layers**, the **brand
-theme** is in **Looks & media**. The search in Settings knows them too, and goes there.
+theme** is there too. The search in Settings knows them too, and goes there.
 
 ### The toolbar and the tabs, your way
 
-**Settings → Toolbar and tabs**, or right-click the bar at the top and choose **Customize toolbar...**. Click a button to hide it or
+**Settings → Toolbar and layout**, or right-click the bar at the top and choose **Customize toolbar...**. Click a button to hide it or
 show it again; drag it, or use the arrow keys, to move it. It works for the buttons at the top of Shows, the tabs at the right,
 the clear buttons, and what the top line tells you. The names under the icons can go, and the tabs can be icons only. **Builder**
 can have extra buttons: Check, Screens, Media, Calendar, Remote, Record and Import.
@@ -704,7 +706,7 @@ standard** undoes it all. It is kept on this computer only, so two people can ha
 
 ### The volunteer view
 
-For somebody who only runs the service: **Settings → General → Show only what a volunteer needs**, or **Volunteer view** under
+For somebody who only runs the service: **Settings → General → Volunteer view**, or **Volunteer view** under
 **Help** or **View**. It leaves the library and the playlist, the slides, **Search**, the **Bible**, the timer, **Add a name**,
 Program and two large buttons, **Clear everything** and **Clear slide**. Everything else is out of sight, the menus are short, and
 nothing can be deleted or redrawn. A click still puts a slide on air, and the keys work as always.
@@ -754,7 +756,7 @@ New keys (**⌘** on a Mac, **Ctrl** on Windows):
 
 ### Check before the service
 
-**Check**, at the top of Shows (also in the **File** menu, and as a button for Builder in **Settings → Toolbar and tabs**), looks at
+**Check**, at the top of Shows (also in the **File** menu, and as a button for Builder in **Settings → Toolbar and layout**), looks at
 everything a service needs and says what isn't right:
 
 - **The open playlist**: lines that lead nowhere, placeholders nobody filled, presentations without slides, pictures, videos and sounds
@@ -784,12 +786,12 @@ If you changed something in Builder and didn't press Take, Shows says so and has
   in Builder.
 - **Your looks** are under it: a click puts a whole design on air. **On air, changed** means one of its layers is switched.
 
-**Each slide can have its own.** Right-click a slide, **Look and layers**: choose a look, or **Show it** / **Hide it** for one
+**Each slide can have its own.** Right-click a slide, **Look**, **Look and layers**: choose a look, or **Show it** / **Hide it** for one
 layer. It is done as the slide goes up, from a click, the arrow keys, a playlist or the calendar. So the snow can come on with
 the first carol and go with the reading. A macro can do the same (**Layer**), and under **Actions** each one can be dragged onto
 a slide. In another look, the layer with the same name is used.
 
-Would you rather have the two tabs back? **Settings → General → Where Builder is**. Only the header and the page the app opens
+Would you rather have the two tabs back? **Settings → Toolbar and layout → Builder opens**. Only the header and the page the app opens
 on differ.
 
 ### Shows: songs, readings and playlists
@@ -815,7 +817,7 @@ on differ.
   own order. Click a presentation in the library to see it on its own.
 - **The bar at the foot**: add something, the usual transition, back and next, three ways to
   see the slides (**Slides**, **Words**, **Table**) and their size. A click goes straight up. To have it wait
-  for **Take** instead, choose **Settings, General, A click on a slide: Preview first**; **Click: On air / Preview** is
+  for **Take** instead, choose **Settings, General, Clicking a slide: Shows it on Preview first**; **Click: On air / Preview** is
   then in this bar too, to change it for a moment. A slide and a background picked
   one after the other wait together, and Take sends both. **Esc** lets go of them.
 - **Program and the clear buttons** (right): one for each layer, **All** (F1), **Slide** (F2),
@@ -837,7 +839,7 @@ on differ.
     own keeps that. Each is a tab in the same window, a dot shows which have one, and a button goes back to the one before. A
     slide with its own has a small mark. **Backgrounds** can have one of their own too. Under **Usual**, *n slides have their
     own…* lists them, to have them all do the usual one again.
-  - Also with a right-click: on a slide, on several that are selected, or on a presentation, choose **Transition…**.
+  - Also with a right-click: on a slide, on several that are selected, or on a presentation, choose **Transition and timing**, **Transition…**.
   - **Each item on a slide** can come in and go out in a way of its own: **Edit slide…**, click the item, **Motion**, and under
     **Coming in and going out** choose **In its own way**. **Page turns, wipes, light and more…** has all of them, one for coming
     in and another for going out. A layer in Builder has the same button. **Test animation in preview** shows both.
@@ -889,11 +891,11 @@ background, transition or group together on the right. Ctrl/⌘+A picks them all
 **On one slide**, right-click it:
 
 - **Quick edit** lets you type on the slide itself. Enter adds a line; click away when you are done.
-- **Label** gives it a word and a color, for the operator only.
-- **Add an action** does something else as the slide goes up: a prop, a timer, a sound, a macro, an OBS
+- **Group and label**, **Label** gives it a word and a color, for the operator only.
+- **Actions and macros**, **Add an action** does something else as the slide goes up: a prop, a timer, a sound, a macro, an OBS
   scene and so on. The **Actions** tab on the right has all of them: click one to give it to the selected
   slide, or drag it onto any slide. Small marks on the slide show what it does.
-- **Only the platform sees it**: its words go to the stage screens and nowhere else.
+- **Look**, **Only the platform sees it**: its words go to the stage screens and nowhere else.
 
 **Key**, in the Slide tab on the right, gives a slide a letter or number that goes straight to it.
 
@@ -1919,13 +1921,16 @@ that came from Planning Center and choose **Follow in Planning Center Live**.
 
 It needs the internet. When Planning Center can't be reached it says so, keeps showing where the service was, and asks again.
 
-### The console's side panel: two tabs
+### Builder: layers at the left, everything ready-made under Preview
 
-The left panel is split by what you are doing:
+- **The left side** is only for layers: a card for every layer, and the selected layer's settings under it. At the
+  foot: **automation rules**, **live data** and the **brand theme**.
+- **The strip under Preview** has four tabs, each with pictures: **Templates**, **Looks** (yours, in their folders), **Frames** (the ones
+  that come with the app, by pack, with their colors as dots) and **Media**. A click puts it on Preview; a right-click has the rest. Drag its
+  top edge for more room, or **Hide** it.
 
-- **Layers**: a card for every layer, and the selected layer's settings under it. At the
-  foot: **automation rules** and **live data**.
-- **Looks & media**: your looks and their folders, the Ready-made packs (one open at a time; click a pack's name to open it), the Media bin and the brand theme.
+**The menus have levels.** A right-click shows what is done every week; the lines with an arrow open the rest of that group.
+Start typing with a menu open to find a line, whichever group it is in.
 
 What is set once (OBS, ProPresenter, Cloud sync, the keys) is in [Settings](#settings).
 
@@ -2330,7 +2335,7 @@ services, and **Candlelight** (midnight navy and gold) for Christmas Eve. Type
 is Georgia, which ships with Windows and macOS, so nothing has to download.
 
 **Lower thirds (inside the app).** The looks come with the app. Open
-**Ready-made packs** in the console and click a look to load it into Preview
+**Frames**, the tab in the strip under Preview, choose the pack in its list and click a look to load it into Preview
 (the **Framed** ones are made for the edge frame below), then hit **Take**.
 Loading replaces the current Preview, so save your current look first
 first if you want to keep it. Every look, frame, plate, slate and snow layer is also
@@ -2360,7 +2365,7 @@ palette's colour, so the camera shows round them. The framed text-only look keep
 in the plate's lane, above the border's bottom band.
 
 **Full-screen scenes (add to OBS directly).** The app serves these too. In
-**Ready-made packs → OBS scenes**, pick the scene and its settings, then **Copy**
+**Frames** (under Preview) **→ ⋯ → OBS scenes**, pick the scene and its settings, then **Copy**
 the address it builds into an OBS Browser Source. For the frame, **Load the
 matching look** loads the lower thirds made for that style. The scenes:
 
@@ -2377,7 +2382,7 @@ matching look** loads the lower thirds made for that style. The scenes:
 
 **Christmas Eve (Dec 24, 5:00 PM).** Four scenes are made for the Christmas Eve service:
 the pre-service loop, the 5- or 3-minute countdown, the candle lighting and the
-post-service loop. In **Ready-made packs → OBS scenes** each has the same choices:
+post-service loop. In **Frames** (under Preview) **→ ⋯ → OBS scenes** each has the same choices:
 
 - **Tone**: Classic or Refined (a lighter title, finer gold, gentler snow).
 - **Colours**: Evergreen & Gold or Candlelight (navy and gold).
@@ -2420,7 +2425,7 @@ full screen and see-through), for ProPresenter or a video source.
 **Two tones: Classic and Refined.** Everything in the pack comes in two tones. *Classic*
 (the default) is everything described here. *Refined* is the quieter one, for when the
 decorated frames feel like too much: add `&tone=refined` to any scene's address, or pick
-**Tone → Refined** in **Ready-made packs → OBS scenes**, and load the Refined look to match
+**Tone → Refined** in **Frames** (under Preview) **→ ⋯ → OBS scenes**, and load the Refined look to match
 (the panel's **Load the matching look** follows the tone). In Refined:
 
 - **The frame** is a slim band of the style's colour round the screen with one trim along
@@ -2586,7 +2591,7 @@ the [church's name and medallion](#the-churchs-name-and-the-medallion-on-any-fra
 | **Medium** | Silk (navy, burgundy, pearl), Cut Paper (ocean, canyon, dusk), Brushed Metal (graphite, champagne, blue steel) |
 | **Advanced** | Stained Glass (sapphire, dawn, garden), Olive Branch (olive, eucalyptus, gilded), Marble & Gold (black, white, emerald), Timber & Brass (walnut, oak, ebony) |
 
-**The whole look at once.** **Ready-made packs → Everyday**, open a design and click a color:
+**The whole look at once.** **Frames** (under Preview) **→ Everyday**, open a design and click a color:
 the frame and all its plates load into Preview.
 
 **Only the frame, or only a plate.** **Media bin → Everyday**. Each frame is there moving (a
@@ -2628,7 +2633,7 @@ frame has a scripture plate, a song plate, a name plate and a picture or video p
 | Lantern sky over a lake, Fireworks over the mountains | Full-screen backgrounds. They go round without a seam. |
 | Gold wave | Gold silk sweeps across, 1.8 seconds, plays once. As an OBS **Stinger** transition: transition point 850 ms. |
 
-They work like the everyday pack above: **Ready-made packs → New Year's 2027** for a whole look,
+They work like the everyday pack above: **Frames** (under Preview) **→ New Year's 2027** for a whole look,
 **Media bin → New Year's 2027** for one frame, plate or effect, and **New template → The plates of a
 ready-made frame: New Year's 2027** for templates. The files download the first time you use them, so
 open the ones you need once while the computer is online, before the service, or press **Add all to
@@ -2651,7 +2656,7 @@ the figure always facing the camera.
 | **Cinematic worship** | Premiere (gold, anamorphic blue, rose), Glory (dawn, heaven blue), Rose Window (royal, daybreak) |
 | **Colorado and nature** | Front Range (alpenglow, blue hour, evergreen), Aspen Grove (autumn gold, summer green), High Country Night (Milky Way, northern lights) |
 
-It works like the everyday pack above: **Ready-made packs → Victory World Outreach** for a whole look, **Media bin →
+It works like the everyday pack above: **Frames** (under Preview) **→ Victory World Outreach** for a whole look, **Media bin →
 Victory World Outreach** for one frame, plate or medallion, and **New template → The plates of a ready-made frame…** for templates (choose the frame by its picture). The files download the first time you use them, so open the ones you need once while the
 computer is online, before the service, or press **Download these…**, then **Have them ready on this computer**.
 
@@ -2702,7 +2707,7 @@ Everything for a watch-night service, in three colourways that share one layout:
 champagne gold) and **Silver & Royal Blue**, each in two tones, **Classic** and the
 quieter **Refined**. Type is Georgia; the countdown figures are Helvetica / Arial.
 
-**Lower thirds (inside the app).** Open **Ready-made packs → New Year's Eve** and click
+**Lower thirds (inside the app).** Open **Frames** (under Preview) **→ New Year's Eve** and click
 a look to load it into Preview. There are 30: for each colourway, **plated** (a panel
 behind every line), **Text only** (no panel, a soft dark feather behind the words),
 **Framed** (made for the edge frame below), **Night sky background** and **Night sky,
@@ -2721,7 +2726,7 @@ Refined. **Add all to my looks** puts them in a "New Year's Eve" folder.
 | Happy New Year greeting | **Off.** "Happy New Year! from Victory World Outreach", top right. |
 | Give / connect QR | **Off.** "Year-End Giving": put your link in first. |
 
-**OBS scenes.** In **Ready-made packs → New Year's Eve → OBS scenes**, pick the scene and
+**OBS scenes.** In **Frames** (under Preview), **New Year's Eve → ⋯ → OBS scenes**, pick the scene and
 its settings, then **Copy** the address into an OBS **Browser Source** (1920×1080,
 **Local file** unticked). Every scene takes the colourway (`theme=`, or `style=` on the
 frame) and `tone=refined`; the slates also take `bg=clear` (a see-through panel over the
@@ -2784,7 +2789,7 @@ re-renders the media (`--list` shows what and how long).
 ### Motion overlays
 
 See-through weather and atmosphere for any time of year, to lay over the camera (or over
-everything): **Ready-made packs → Motion overlays**. Each one loops every 30 seconds without
+everything): **Frames** (under Preview) **→ Motion overlays**. Each one loops every 30 seconds without
 a jump.
 
 | Scene | Choices |

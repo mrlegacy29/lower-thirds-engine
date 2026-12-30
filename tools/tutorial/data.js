@@ -76,7 +76,7 @@ const MORE=[
  ["Two computers in step","A click on one shows the slide on the other: a spare that is ready to take over.","Remote, Computers"],
  ["Timelines","Slides that follow a recording by themselves, or the band\u2019s timecode.","Open the song, Timeline"],
  ["A page of your own","An empty slide for anything: words, frames, pictures, shapes. Save it to the Media bin, and open it there again to change it.","Blank slide, at the foot of Shows"],
- ["Earlier designs","Builder keeps a copy every ten minutes while you work, so an old design is never gone.","Settings, Earlier designs"],
+ ["Earlier designs","Builder keeps a copy every ten minutes while you work, so an old design is never gone.","Settings, Backups and updates, Builder designs"],
  ["Over 300 fonts, 54 Bibles","The fonts come with the app. Two Bibles do too, and the others are free to add.","Bible, Get more Bibles"],
  ["Something to play with","26 sample presentations and a playlist called \u201cTry everything: a guided tour\u201d. They come out again in one click.","File menu, Add samples"]
 ];

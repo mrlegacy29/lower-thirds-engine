@@ -445,6 +445,12 @@ very first setup, on Windows. They are done. Don't follow them.
   puts them on as CSS variables (`dress`, `place`, `around`). `lyGroups` is the panel, `lySketch` the small picture on a tile. Save as Template
   is `lyTplSave`: a template with a copy of the layer, and the style first in the tiles; the same name asks, then changes that template in place.
   The strip under Preview folds to its bar (`#lkFold`, `shUI.shelfX`). "Slides on/off" reads "Follows slides yes/no". Test: `lyrics_style_test`.
+  **1.111.0: a tidy-up of everything that opens.** *Settings*: `pfPages()` items have `at` (their line in the list) and `group` (1 to 5, the gaps);
+  pages with the same `at` are its tabs (`pfTops`, `pfTabs`), `data-has` on a line lists them. `PF_OLD` keeps old ids working. *Menus*: three
+  levels, no more than about a dozen lines in each; a new line goes in the group it belongs to, never at the top. The find box shows when
+  somebody types. *The strip*: `SF_DRAW` has a drawer for each tab (`sfTpls`, `sfLooks`, `sfFrames`, `sfMedia`): `sig` (what it depends on),
+  `pick` (lists in its bar), `acts` (buttons), `none` (what to say when it is empty), `fill` (the pictures). `SIDE_TABS`, the looks panel and
+  the pack panel are gone. In tests: `test/_strip.js` and `test/_settings.js` (`settings`, `pages`).
 - **1.72.0: what comes in.** A whole-app update: `native/ndi.c` can receive too, so `NDI_PART` in `main.js` changed.
   **NDI in**: `createNdiIn` in `ndi.js` listens for sources only while somebody asks (`/ndi/in`), and joins one only while a picture or its
   sound is asked for; it lets go a few seconds after the last one. A source is a medium with the address `input:ndi:<its name, encoded>`; it
@@ -589,7 +595,7 @@ very first setup, on Windows. They are done. Don't follow them.
     `pfOpen(id, {find, gone})` opens it from anywhere. `lib:true` pages are the library dialogs' own (`shLibPage`). `live:true` pages
     are drawn again when the look changes (`pfAgain`). The `.topbar` row (standalone link) is one node that visits the OBS page and must
     go back (`pfBarPark`).
-  - **Setup is gone.** `SIDE_TABS` is layers and looks; `secRules`/`secData` are at the foot of Layers; `secConnection` and the clear keys
+  - **Setup is gone.** `secRules`/`secData` are at the foot of Layers; `secConnection` and the clear keys
     (`secKeys`) are Settings pages. In tests use `test/_settings.js`: `settings(W, page)`, `done(W)`, `clicks(W, preview)`.
   - **Toolbar and tabs**: `BAR` lists what can be arranged (`top, tabs, clr, head, tools`); a new top button or tab goes in `BAR` too, or
     it can't be hidden. Kept in `pplt.bar.v1`, per computer, never synced, and removed when it is as standard. `barAt(id)` gives a
