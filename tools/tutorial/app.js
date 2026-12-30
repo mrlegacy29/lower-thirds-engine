@@ -155,9 +155,9 @@ function skeleton(){
   const T=(k,l,run)=>h("button",{type:"button",id:"t-"+k,"data-f":"t-"+k,html:ico(ICO[k]),onclick:(e)=>run?run(e.currentTarget):tip(e.currentTarget,TIPS[k])},l);
   app.replaceChildren(
     h("div",{class:"tb",role:"toolbar","aria-label":"Toolbar"},
-      T("builder","Builder",()=>act("view",{v:S.view==="builder"?"shows":"builder"})),T("search","Search"),T("show","Show"),T("edit","Edit"),T("text","Text"),T("theme","Theme"),T("bible","Bible"),T("check","Check",()=>act("check")),
-      h("span",{class:"gap"}),h("button",{type:"button",class:"clk",onclick:(e)=>tip(e.currentTarget,TIPS.timer)},"5:00"),h("span",{class:"gap"}),
-      T("media","Media"),T("looks","Looks"),T("screens","Screens"),T("calendar","Calendar"),T("remote","Remote"),T("record","Record"),
+      h("div",{class:"sw2",role:"group","aria-label":"Pages"},[["shows","Shows"],["builder","Builder"]].map(([v,l])=>h("button",{type:"button",id:"t-"+v,"data-f":"t-"+v,onclick:()=>act("view",{v})},l))),
+      T("edit","Edit"),T("bible","Bible"),T("theme","Themes"),T("media","Media"),T("screens","Screens"),T("calendar","Calendar"),T("remote","Remote"),T("record","Record"),T("check","Check",()=>act("check")),
+      h("span",{class:"gap"}),h("button",{type:"button",class:"clk",onclick:(e)=>tip(e.currentTarget,TIPS.timer)},"5:00"),
       h("span",{class:"sign",id:"sign"},"Standby"),
       h("button",{type:"button",class:"pill",id:"obs",onclick:(e)=>S.issues.includes("obs")?act("check"):tip(e.currentTarget,TIPS.obs)},h("i",{class:"g"}),"OBS"),
       h("button",{type:"button",class:"pill",onclick:(e)=>tip(e.currentTarget,TIPS.cloud)},h("i",{class:"g"}),"Cloud"),
@@ -167,14 +167,14 @@ function skeleton(){
     const box=h("input",{id:"vbox",type:"text",autocomplete:"off",spellcheck:"false",placeholder:"Verse: John 3:16","aria-label":"Type a scripture and press Enter",onkeydown:(e)=>{ if(e.key==="Enter"){ e.preventDefault(); addRefs(e.target); } }});
     app.append(h("div",{class:"cols"},
       h("div",{class:"lib"},h("h3",{},"Sunday service"),h("ul",{id:"lib"}),h("div",{class:"vbox"},box,h("p",{id:"vsay"},"Type it, press Enter. Nothing goes on air."))),
-      h("div",{class:"mid",id:"mid"}),
-      h("div",{class:"right"},h("h3",{},h("i",{class:"dot",id:"pdot"}),"Program"),h("div",{class:"pgrow"},h("div",{class:"stage",id:"prog"}),h("div",{class:"clr",id:"clr"})),h("div",{class:"nx",id:"nx"}),h("h3",{},"Layers on air"),h("div",{class:"lay",id:"lay"}))));
+      h("div",{class:"midw"},h("div",{class:"mid",id:"mid"}),h("div",{class:"nx",id:"nx"})),
+      h("div",{class:"right"},h("h3",{},h("i",{class:"dot",id:"pdot"}),"Program"),h("div",{class:"stage",id:"prog"}),h("div",{class:"clr",id:"clr"}),h("h3",{},"On air now"),h("div",{class:"lay",id:"lay"}))));
     draws.prog=stage($("#prog"),"stream"); delete draws.pv; delete draws.prog2;
   }else{
     app.append(h("div",{class:"bcols"},
       h("div",{class:"lib"},h("h3",{},"Layers"),h("div",{id:"cards"})),
       h("div",{},h("h3",{},h("i",{class:"dot b"}),"Preview"),h("div",{class:"stage",id:"pv"}),h("div",{id:"set"})),
-      h("div",{},h("h3",{},h("i",{class:"dot l"}),"Program"),h("div",{class:"stage",id:"prog2"}),h("div",{id:"takes"}))));
+      h("div",{},h("h3",{},h("i",{class:"dot l"}),"Program"),h("div",{class:"stage",id:"prog2"}),h("div",{id:"takes"}),h("div",{class:"clr",id:"clr"}))));
     draws.pv=stage($("#pv"),"stream"); draws.prog2=stage($("#prog2"),"stream"); $("#pv").classList.add("pvb"); delete draws.prog;
   }
 }
@@ -194,15 +194,15 @@ function render(){
   skeleton();
   const v=look(); draws.stream(v); draws.room(v);
   $("#sign").textContent=v.air?"On air":"Standby"; $("#sign").classList.toggle("on",v.air);
-  $("#obs i").className=S.issues.includes("obs")?"w":"g"; $("#t-builder").classList.toggle("on",S.view==="builder"); $("#t-looks").classList.toggle("on",S.view==="shows");
+  $("#obs i").className=S.issues.includes("obs")?"w":"g"; ["shows","builder"].forEach(k=>{ const b=$("#t-"+k); b.classList.toggle("on",S.view===k); b.setAttribute("aria-pressed",pressed(S.view===k)); });
+  const C=(k,l,key,can,run)=>h("button",{type:"button","data-f":"c-"+k,id:"c-"+k,class:can?"can":"",onclick:run},l,key?h("small",{},key):null);
+  $("#clr").replaceChildren(C("all","Clear everything","F1",v.air||S.refs.length||S.msg,()=>act("f1")),C("slide","Clear slide","F2",!!S.air,()=>act("f2")),C("media","Media","F3",false,(e)=>tip(e.currentTarget,TIPS.media3)),C("props","Props","F4",false,(e)=>tip(e.currentTarget,TIPS.props)),C("audio","Audio","",false,(e)=>tip(e.currentTarget,TIPS.audio)),C("msgs","Messages","F6",!!S.msg,()=>act("f6")),C("ann","Announce","F7",false,(e)=>tip(e.currentTarget,TIPS.announce)));
   banner();
   if(S.view==="shows"){
     draws.prog(v); $("#pdot").className="dot"+(v.air?" l":"");
     $("#lib").replaceChildren(...S.list.map(p=>p.h?h("li",{class:"h",style:"--c:"+p.c},p.h):h("li",{class:p.s.some(x=>x.id===S.air)?"on":"",style:"--c:"+p.c},h("button",{type:"button","data-f":"lib"+p.id,onclick:()=>{ act("sel",{id:p.s[0].id}); const t=$('.sl[data-id="'+p.s[0].id+'"]'), m=$("#mid"); if(t&&m.scrollHeight>m.clientHeight) m.scrollTo({top:t.offsetTop-m.offsetTop-48,behavior:calm.matches?"auto":"smooth"}); }},h("i",{class:"dot"}),p.t,p.s.some(x=>x.id===S.air)?h("i",{class:"dot"}):null))));
     $("#mid").replaceChildren(...S.list.filter(p=>p.s).flatMap(p=>[h("div",{class:"it"},h("i",{class:"dot",style:"background:"+p.c+";border-radius:2px"}),p.t,h("span",{},p.s.length+(p.s.length===1?" slide":" slides"))),h("div",{class:"grid"},p.s.map(s=>tile(s,p.c)))]));
     $("#mid").scrollTop=keep;
-    const C=(k,l,key,can,run)=>h("button",{type:"button","data-f":"c-"+k,id:"c-"+k,class:can?"can":"",onclick:run},l,key?h("small",{},key):null);
-    $("#clr").replaceChildren(C("all","Clear everything","F1",v.air||S.refs.length||S.msg,()=>act("f1")),C("slide","Clear slide","F2",!!S.air,()=>act("f2")),C("media","Media","F3",false,(e)=>tip(e.currentTarget,TIPS.media3)),C("props","Props","F4",false,(e)=>tip(e.currentTarget,TIPS.props)),C("audio","Audio","",false,(e)=>tip(e.currentTarget,TIPS.audio)),C("msgs","Messages","F6",!!S.msg,()=>act("f6")),C("ann","Announce","F7",false,(e)=>tip(e.currentTarget,TIPS.announce)));
     fill($("#nx"),h("button",{type:"button",class:"btn",id:"prev","data-f":"prev",onclick:()=>go(-1)},"\u2039 Back"),h("button",{type:"button",class:"btn",id:"next","data-f":"next",onclick:()=>go(1)},"Next \u203a"),S.pv?h("button",{type:"button",class:"btn lamp",id:"takepv","data-f":"takepv",onclick:()=>act("take")},"Take"):null);
     const it=air(), waitsFor=(k)=>it&&it.tpl===k?"live":"ready";
     const row=(k,n,st)=>h("button",{type:"button",id:"l-"+k,"data-f":"l-"+k,class:st==="On air"?"live":st==="Ready"?"ready":"no",onclick:(e)=>k==="frame"||k==="snow"?act("layer",{k}):tip(e.currentTarget,["Scripture list","The verses read so far, at the top right of the stream. F5 empties it, and so does F1."])},h("span",{style:"display:contents",html:ico(st==="On air"||st==="Ready"?ICO.eye:ICO.noeye)}),h("b",{},n),h("span",{},st));
@@ -228,9 +228,8 @@ function render(){
 function takes(){
   const w=waits();
   $("#takes").replaceChildren(
-    h("button",{type:"button",id:"take","data-f":"take",class:"take"+(w?" go":""),onclick:()=>act("take")},w?"TAKE TO AIR":"ON AIR"),
-    h("div",{class:"nx"},h("button",{type:"button",class:"btn",id:"revert","data-f":"revert",disabled:!w,onclick:()=>act("revert")},"Revert"),h("button",{type:"button",class:"btn",id:"toShows","data-f":"toShows",onclick:()=>act("view",{v:"shows"})},"\u2039 Back to Shows")),
-    h("p",{style:"color:var(--mut);margin-top:10px"},w?"Something is waiting. The stream still has the old one.":"What you see here is what is on air."));
+    h("p",{},w?"Something is waiting. The stream still has the old one.":"What you see here is what is on air."),
+    h("div",{class:"tkr"},h("button",{type:"button",class:"btn",id:"revert","data-f":"revert",disabled:!w,onclick:()=>act("revert")},"Revert"),h("button",{type:"button",id:"take","data-f":"take",class:"take"+(w?" go":""),onclick:()=>act("take")},w?"TAKE TO AIR":"ON AIR")));
 }
 function banner(){
   const b=$("#bar"), B=(t,id,run,cls)=>h("button",{type:"button",class:"btn"+(cls||""),id,"data-f":id,onclick:run},t);

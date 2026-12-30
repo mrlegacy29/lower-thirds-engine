@@ -66,8 +66,8 @@ const DOC = () => ({ v: 1, folders: [], pres: [{ id: 'pa', name: 'Grace', kind: 
   // ---- sent with what goes up
   T.go('pa', 0); T.go('pa', 1); ok('A slide\u2019s own goes with it', last().tx.type === 'cube' && last().tx.dir === 'right' && last().tx.dur === 900, last().tx); T.go('pa', 2); ok('The next has the usual', last().tx.type !== 'cube', last().tx);
 
-  // ---- the picker, from the foot of the page
-  const chip = $('shTxBtn') || all('.sh-foot button, .sh-bar button').find(b => /Dissolve/.test(b.textContent)); ok('A button at the foot of the page', !!chip); click(chip); await sleep(30); const pop = () => q('.sh-pop'), tiles = () => all('.sh-pop [data-tx]').filter(b => b.offsetParent !== undefined && b.style.display !== 'none');
+  // ---- the picker, from the title of the song
+  const chip = q('#shGrid .sh-chip.txp'); ok('A button beside the title says which it is', !!chip && /Dissolve/.test(chip.textContent)); click(chip); await sleep(30); click(all('.sh-txp .hd .seg button').find(b => b.textContent === 'Usual')); await sleep(30); const pop = () => q('.sh-pop'), tiles = () => all('.sh-pop [data-tx]').filter(b => b.offsetParent !== undefined && b.style.display !== 'none');
   ok('It opens with all of them', new Set(all('.sh-pop [data-tx]').map(b => b.dataset.tx)).size === N, all('.sh-pop [data-tx]').length);
   click(q('.sh-pop [data-tx="iris"]')); await sleep(20); T.go('pa', 0); ok('Picked: the next slide comes in that way', last().tx.type === 'iris', last().tx); ok('... and it stays open, to try another', !!pop());
   put(q('.sh-pop input[type=range]'), 1500); await sleep(20); T.go('pa', 2); ok('Its length', last().tx.dur === 1500, last().tx);
@@ -80,7 +80,7 @@ const DOC = () => ({ v: 1, folders: [], pres: [{ id: 'pa', name: 'Grace', kind: 
 
   // ---- whose is used: the usual one, the presentation's, the slide's
   { T.go('pa', 2); const usual = last().tx.type, tabs = () => all('.sh-txp .hd .seg button').map(b => b.textContent), tab = (x) => all('.sh-txp .hd .seg button').find(b => b.textContent === x), btn = (re) => all('.sh-pop button').find(b => re.test(b.textContent)), P = () => T.doc().pres[0];
-    click($('shTxBtn')); await sleep(30); ok('A page for the usual one, the presentation, the slide and the backgrounds', tabs().join() === 'Usual,Presentation,Slide,Backgrounds', tabs());
+    click(q('#shGrid .sh-chip.txp')); await sleep(30); ok('A page for the usual one, the presentation, the slide and the backgrounds', tabs().join() === 'Usual,Presentation,Slide,Backgrounds', tabs()); click(tab('Usual')); await sleep(20);
     ok('It says how many have their own', !!btn(/^1 slide has their own/), pop().textContent.slice(0, 200));
     click(tab('Presentation')); await sleep(20); ok('Without one of its own: it says so, and offers no way back', /has the usual one/.test(pop().textContent) && !btn(/^Use the usual one$/)); ok('... and the usual one is the one that is marked', !!q('.sh-pop [data-tx="' + usual + '"].on'));
     click(q('.sh-pop [data-tx="letter"]')); await sleep(20); T.go('pa', 0); ok('A presentation\u2019s own takes over from the usual one', last().tx.type === 'letter' && P().tx.type === 'letter', last().tx); T.go('pa', 1); ok('... but not from a slide\u2019s own', last().tx.type === 'cube', last().tx); ok('... and the usual one stays what it was', T.ui().tx.type === usual, T.ui().tx);

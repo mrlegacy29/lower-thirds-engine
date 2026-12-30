@@ -34,7 +34,7 @@ let pass=0,fail=0; const ok=(n,c)=>{console.log((c?'PASS':'**FAIL**')+'  '+n);c?
   /* ---- the view switch sits top left, right after the name, the same in every view ---- */
   { const kids=[...D.querySelector('.apphead').children];
     ok('the view switch is first in the header after the name', kids[0].classList.contains('brand')&&kids[1].id==='viewSwitch');
-    ok('...and only once', D.querySelectorAll('#viewSwitch').length===1&&[...D.querySelectorAll('#viewSwitch button')].map(b=>b.dataset.view).join()==='builder,shows'); }
+    ok('...and only once', D.querySelectorAll('#viewSwitch').length===1&&[...D.querySelectorAll('#viewSwitch button')].map(b=>b.dataset.view).join()==='shows,builder'); }
 
   /* ---- view switching toggles the right classes ---- */
   click(vbtn('shows')); await sleep(20);
@@ -116,7 +116,7 @@ let pass=0,fail=0; const ok=(n,c)=>{console.log((c?'PASS':'**FAIL**')+'  '+n);c?
   ok('returns to STANDBY once that is cleared too, its tile with it', ![...D.querySelectorAll('#logoBtns .ltile')].some(n=>/ON AIR/.test(n.textContent)) && !air.classList.contains('live') && D.getElementById('opAirTxt').textContent==='STANDBY');
 
   /* ---- clock is ticking ---- */
-  ok('clock renders HH:MM:SS', /^\d\d:\d\d:\d\d$/.test(D.getElementById('opClock').textContent||''));
+  ok('clock renders HH:MM', /^\d?\d:\d\d$/.test(D.getElementById('opClock').textContent||''));
 
   /* ---------- the Preview-feed sample buttons must actually DO something ----------
      Reported from the app: "I used the sample names and clear button and it didn't do

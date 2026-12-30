@@ -18,15 +18,11 @@ const PPS=[{id:"pp1",k:"verse",r:"Romans 8:28",bg:"night",tpl:"verse"},{id:"pp2"
 const TPLS={verse:"Scripture",pict:"Picture plate",song:"Song words",name:"Name and title",points:"Points"};
 const COLORS=[["Navy and gold","#0f1b2d","#c8a45c"],["Burgundy","#5b1a26","#d9ba8c"],["Charcoal","#23262b","#a9c8ee"],["Forest","#12352b","#d2c28a"]];
 const TIPS={
- search:["Search","Finds a song by its name or by its words. Ctrl+F, or \u2318F on a Mac."],
- show:["Show","Your slides. When the Bible is open, one click goes back to what you had open."],
  edit:["Edit","Opens the slide editor on the slide you have picked. If that slide is on air, how it looks waits until you press Done."],
- text:["Text","Goes to the words of the slide you have picked, at the right."],
- theme:["Theme","How the open presentation looks full screen."],
+ theme:["Themes","How the open presentation looks full screen."],
  bible:["Bible","Type a reference, or some of the words, and the verse is there. Ctrl+B, or \u2318B on a Mac. It works without internet, except for the Bibles marked online."],
  timer:["Timer","Click it to start or pause. Type {timer: Its name} in any slide, prop or message to show one."],
- media:["Media","Your pictures and videos, along the foot of the page. A click puts one up behind the words."],
- looks:["Looks","The layers on air, each with its own switch, and your saved looks under them."],
+ media:["Media","All your pictures and videos, in folders. The strip along the foot of the page has them too: a click there puts one up behind the words."],
  screens:["Screens","A live picture of every output. Click one to choose what it shows."],
  calendar:["Calendar","Things that happen by themselves: the countdown five minutes before the service, everything off at noon."],
  remote:["Remote","Run it from a phone, an iPad, a Stream Deck, a MIDI pad or a foot pedal. Your lights and cameras are here too, under Equipment."],

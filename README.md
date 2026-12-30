@@ -341,7 +341,7 @@ idea as OBS's media sources:
 
 A video layer (a snow or confetti loop, a moving background, a countdown clip) has its own
 player, shown in three places: the layer's card, the **Playback** group in its inspector
-(Content tab), and the **Motion** strip under the Layers on air tiles.
+(Content tab), and the **Motion** strip under the **On air now** tiles.
 
 - **Play** (green) runs the clip in Preview; it turns amber and becomes **Pause** while it
   plays. **Play** after a Pause carries on from where it stopped. **Stop** takes the clip off
@@ -362,7 +362,7 @@ bar and At the end all wait for **Take**; the player's status says where things 
 playing (or paused) exactly where Preview has it, and the console's Program monitor, OBS
 and the SDI output all keep to the same clock, so they stay in step. A clip that's playing
 on air carries on through a Take that didn't touch it, and a Stop then a Take takes it off
-air. The **Layers on air** tiles under the monitors work the same way: switching a tile off
+air. The **On air now** tiles under Preview work the same way: switching a tile off
 stops the clip in Preview, and the Take takes it off air.
 
 To add one, use **Add a layer → Motion background** (full screen, behind everything) or
@@ -547,7 +547,7 @@ A verse brings up the scripture plate and the picture's plate leaves, and the ot
 | **F2** | The slide and its lower thirds. Frames and moving overlays stay up, and so do the scripture reference list and the event list, with their entries and title. The app owns this key too and clears ProPresenter's slide. |
 | **F5** | Clears the scripture list and its title on demand, from anywhere. |
 
-On screen they are **Clear everything** and **Clear slide**: at the top of Shows' clear buttons, and beside **Layers on air** in
+On screen they are **Clear everything** and **Clear slide**: the two big ones under what is on air, at the right in Shows and in
 Builder. **Clear everything** is lit whenever something is up that it can take down. While no slide is up but a frame or the
 scripture list still is, the foot of Shows says so ("On air: Scripture list"), as the red **ON AIR** at the top does.
 
@@ -632,14 +632,13 @@ If the console's page or a projector's ever stops, it opens again by itself, and
 
 Questions and messages come up inside the app. Timers, timelines and slides that go by themselves carry on behind them.
 
-The bar has the name, **Builder** beside it at the top left
-(**Back to Shows** while you are in Builder), the ON AIR sign, the ProPresenter link and live
-slide, the **OBS** light, Cloud sync and the clock. The OBS light is the real answer to "is OBS listening?": the app's server counts
+The bar at the top is the same on every page: **Shows** and **Builder** side by side at the left, then the tools (Edit, Bible, Themes,
+Media, Screens and so on), and at the right a timer, the ON AIR sign, the ProPresenter link, the **OBS** light, Cloud sync and the clock. The OBS light is the real answer to "is OBS listening?": the app's server counts
 the outputs connected to it, and each output page says what is showing it (OBS, a browser
 tab, or the app's SDI output), so the light means OBS itself:
 
 - **OBS: connected** (green): an OBS Browser source is listening.
-- **OBS: not connected** (amber, with a red bar under the monitors): nothing is listening.
+- **OBS: not connected** (amber, with a red bar under the tools): nothing is listening.
 - **OBS: not detected** (amber, with a bar): the output is only open in a browser tab
   (for example from **Open**), so takes won't reach the stream.
 - **OBS: not in live scene** (amber): OBS has the source, but the scene it has on air
@@ -651,13 +650,14 @@ tab, or the app's SDI output), so the light means OBS itself:
 - **OBS: app server down** (red): close the app and open it again.
 
 An OBS source that loaded from a version older than 1.15 still counts as OBS until it is
-refreshed once. From 1.18, the OBS page reloads itself after an update. Click the light, or the ProPresenter or Cloud sync status, to open its settings. In **Builder**, Preview is the big screen on the left, with
-**Samples** under it (Verse 1, Verse 2, a name); Program sits on the right with the Take key
-right below it; the **Layers on air** row fills the space underneath. The **address for OBS** is under
+refreshed once. From 1.18, the OBS page reloads itself after an update. Click the light, or the ProPresenter or Cloud sync status, to open its settings. In **Builder**, Preview is the big screen in the middle, with
+a small **Samples** button over it (Verse 1, Verse 2, a name). At the right, as in Shows, is what is on air, then how much of Preview isn't on air
+yet, **Take to air** with **Revert** beside it, the clear buttons, and **Where it goes**: each screen with what it gets. **On air now** under Preview has
+a switch for every layer. In a short window the pictures get smaller first, never the buttons. The **address for OBS** is under
 **Settings**, **Screens and OBS**, with the steps for adding it: one address, updated on every Take while the
 app is open. For an OBS on a computer without the app, **Make a link with the look inside it** (under
 the steps) opens a row at the foot of the page with a **Standalone link**. A refused Take shows its reason in a red bar in every view (under the
-monitors in Builder, under the toolbar in Shows), and so does an OBS that isn't listening
+tools), and so does an OBS that isn't listening
 (with a **Copy OBS address** button). The × puts that one away until something changes.
 
 **Showcaller** and **Simple** were removed in 1.38. Their one-tap look tiles are now
@@ -669,6 +669,14 @@ same on every computer, offline too. The OBS output is untouched: every graphic 
 In a low window (the media drawer open, a small display) **Program** makes itself small and **Next** takes one line, so the
 tabs below have room. The arrow beside **Program** decides for good; **Settings → Toolbar and layout → Usual widths** gives it back to the
 app.
+
+### Any color there is
+
+Wherever a color is chosen there are a few dots first, and the round rainbow button at their end is the **color wheel**. The wheel has the presets again, a
+slider for bright and dark, a box for the number (`#c8a45c`), **Pick from the screen** to take a color from anything you see, and the colors you used lately.
+It is the same everywhere: a layer in Builder, the words and shapes on a slide, themes, messages, transitions, timers, groups, lights, and the background
+of a screen. A menu of colors ends in **Color wheel…**. A frame has the rainbow dot after its own colors: it opens **Colors and shape**, where every
+part of the frame has a wheel. Turning the wheel shows on Preview as you go, and one **Undo** takes all of it back.
 
 ### Settings
 
@@ -775,13 +783,13 @@ such as the ATEM: **Not today** leaves it out until tomorrow. It only looks. It 
 
 ### One app: Shows, with Builder inside it
 
-You run everything from **Shows**, and that is where the app opens. **Builder**, at the top left, is the editor for your lower
-thirds, frames and looks: it opens in the same window, and **Back to Shows** closes it. What is on air stays on air meanwhile.
+You run everything from **Shows**, and that is where the app opens. **Builder**, beside it at the top left, is the editor for your lower
+thirds, frames and looks. Both are in the same window with the same tools and the same right side, and going from one to the other changes nothing on air.
 If you changed something in Builder and didn't press Take, Shows says so and has a button to put it on air.
 
 **Looks**, at the right, has what is on air now and what can be:
 
-- **Layers on air** lists every layer of the design that is up: the frame, the snow, the scripture plate, the plate for pictures.
+- **On air now** lists every layer of the design that is up: the frame, the snow, the scripture plate, the plate for pictures.
   Each row is a switch. One click takes that layer off air or puts it back, at once, and nothing else changes: what you are
   half way through in Builder stays there. The row says whether it is on air, ready (it waits for a verse or a picture), off,
   or down since F1. A click on a frame that F1 took brings the frames and overlays back.
@@ -794,22 +802,17 @@ layer. It is done as the slide goes up, from a click, the arrow keys, a playlist
 the first carol and go with the reading. A macro can do the same (**Layer**), and under **Actions** each one can be dragged onto
 a slide. In another look, the layer with the same name is used.
 
-Would you rather have the two tabs back? **Settings → Toolbar and layout → Builder opens**. Only the header and the page the app opens
-on differ.
-
 ### Shows: songs, readings and playlists
 
 **Shows** runs your own slides beside ProPresenter, and is laid out like it.
 
-- **Toolbar** (top): **Search** finds a song by its name or its words, **Show** is your slides (from the Bible, one
-  click goes back to what was open), **Edit** opens the slide
-  editor (below), **Text** goes to the selected slide's words, **Theme** sets how the open
-  presentation looks full screen, **Bible** looks up a verse (below). A timer is in the middle: click it to start or pause it, or to pick another. **Media** shows or hides your pictures and videos along the foot of
-  the page, **Looks** opens the layers on air and your saved looks, **Screens** says what each output shows.
-  With projectors or stage screens set up, **Room** and **Stage** beside it open or close them all
-  at once.
-- **Library and Playlists** (left): folders and playlists on top, what is in the chosen one
-  under them, and a search box at the foot. **+** makes a new presentation, turns pasted
+- **Tools** (top): **Edit** opens the slide
+  editor (below), **Bible** looks up a verse (below), **Themes** sets how the open
+  presentation looks full screen, **Media** opens all your pictures and videos in their folders, **Screens** says what each output shows. A timer
+  is at the right: click it to start or pause it, or to pick another. **Search**, **Text**, **Looks**, **Room** and **Stage** (open or close
+  all projectors or stage screens at once) can be there too: **Settings, Toolbar and layout**.
+- **Search, playlists and library** (left): a search box on top (Ctrl/⌘+F finds a song by its name or its words), under it what is in the
+  chosen playlist or folder, then your playlists and your library. **+** makes a new presentation, turns pasted
   lyrics into slides, imports PowerPoint and song files (below), or brings presentations, playlists and themes over from ProPresenter
   (you tick what comes; importing again updates them in place). A service from **Planning Center** (below) becomes a playlist. Drop a presentation on a
   folder to move it, or on a playlist to add it. Hold it there to choose its place.
@@ -818,21 +821,21 @@ on differ.
   has its number, group and jump key. A song's title row folds it away and holds its order,
   its transition and a menu (**…**). A song can sit in a playlist twice, each time in its
   own order. Click a presentation in the library to see it on its own.
-- **The bar at the foot**: add something, the usual transition, back and next, three ways to
-  see the slides (**Slides**, **Words**, **Table**) and their size. A click goes straight up. To have it wait
+- **The bar at the foot**: **+ New slide**, a blank slide, a name, back and next with where you are, three ways to
+  see the slides (**Tiles**, **Words**, **Table**) and their size. A click goes straight up. To have it wait
   for **Take** instead, choose **Settings, General, Clicking a slide: Shows it on Preview first**; **Click: On air / Preview** is
   then in this bar too, to change it for a moment. A slide and a background picked
   one after the other wait together, and Take sends both. **Esc** lets go of them.
-- **Program and the clear buttons** (right): one for each layer, **All** (F1), **Slide** (F2),
+- **What is on air, what comes next, and the clear buttons** (right): **Clear everything** (F1) and **Clear slide** (F2) are the big ones, then
   **Media** (F3), **Props** (F4), **Audio**, **Messages** (F6) and **Announce** (F7). Each lights up red
-  while there is something of its own to clear. **Next** is what the right arrow puts up.
+  while there is something of its own to clear. **Next** is what the right arrow puts up. In a short window it stands beside what is on air.
   Right-click one to make **a clear button of your own**: tick what it takes down, or have it leave
   your logo up (**New "clear to logo" button**). Drag yours to put them in order.
 - **The play bar** (under the clear buttons, while a video or music is playing): pause, 15 seconds back
   or on, drag to any place, and in its menu (**…**) the last 10, 20, 30 or 60 seconds. Every screen
   goes to the same moment.
 - **Transitions**: 152 of them, in groups (Basic, Page, Color, Move, 3D, Pieces, Wipe, Texture, Light, Seasons). Click the one
-  at the foot of the page. Each is shown on a small slide; it plays under the pointer, or all of them with **Play all**. The
+  at the top right of the open presentation or playlist. Each is shown on a small slide; it plays under the pointer, or all of them with **Play all**. The
   one you pick plays large at the right, with **your slides** or with samples. Search by name, keep the ones you like with the star,
   and set the length (up to 5 seconds), the movement, the direction, a sharp or a soft edge, and for some a color.
   - **Page** has seventeen ways to turn a page: Page turn, Peel a corner, Magazine page, Book, Flip through a book, Spiral notepad,
@@ -986,7 +989,7 @@ in the playlist, and the box is ready for the next one. Nothing goes on air.
 - **Ctrl/⌘+Shift+B** goes to the box from anywhere. In the Bible window, Ctrl/⌘+Enter adds what you looked up, and every
   verse that a search found has an **Add** button.
 
-**The Bible** (**Bible** in the toolbar, or Ctrl/⌘+B) opens over the slides, and **Show** beside it goes back to them.
+**The Bible** (**Bible** in the toolbar, or Ctrl/⌘+B) opens in the place of the slides, and **Shows** at the top left goes back to them. The books are at the left, the chapter at the right.
 No internet is needed, except for the ones marked "online" (below).
 
 - **Type a reference** and its slides are there: `John 3:16-18`, `jn 3 16`, `psalm 23`,
@@ -2197,7 +2200,7 @@ With a ProPresenter address set, the Preview feed starts LIVE. A layer whose sli
 ProPresenter (its group or label, a verse for a scripture) shows those words in Preview, so
 you style what is really about to go out. A layer whose slide isn't live shows its own example
 words (the sample verse, "Pastor Mike Reynolds", and so on) instead of disappearing, so you
-never edit a blank. Program still shows only what is live. The feed switch under the monitors
+never edit a blank. Program still shows only what is live. The feed switch over Preview
 turns it off and brings back the sample buttons.
 
 ### Accent on both sides
@@ -2299,26 +2302,26 @@ None of it is set on a layer until you change it, so existing looks are unchange
 look** / **Paste look** (text styling) carries these options and the verse number style from
 one scripture or reference layer to another.
 
-### The Layers row under the monitors
+### On air now: the row under Preview
 
-The **Layers on air** row under the monitors has a tile for **every layer** in Program.
+The **On air now** row under Preview has a tile for **every layer** in Program.
 Clicking a tile switches that layer on or off **in Preview**, like every other edit: Program
 keeps showing what is on air until you press **Take**. The tile then says so under its name
 ("on in Preview: Take to send", "off in Preview: Take to send"), and the Take button lights up.
 Clicking it again before the Take puts Preview back, and nothing is left pending. A Take
 only re-plays the entrance of the layers it changes, so turning the logo on doesn't send the
 verse already on screen through its entrance again (see *What a Take re-plays* below).
-**Clear slide** and **Clear scripture list**, at the right of the row's heading, act at once. Under the tiles is one line for
+**Clear scripture list**, at the right of the row's heading, acts at once. Under the tiles is one line for
 each video: play, stop, where it is and what it does at the end. Each tile shows the same states as the cards, with the reason under it:
 
-- **LIVE**: painted right now ("wears ..." when it's wearing an attached look); click to
+- **On air**: painted right now ("wears ..." when it's wearing an attached look); click to
   switch it off in Preview, then Take.
-- **READY**: armed but off air, because a ProPresenter clear (F1 / F2) is holding it down
+- **Ready**: armed but off air, because a ProPresenter clear (F1 / F2) is holding it down
   (the next slide returns it; click to put it up over the clear in Preview, then Take), it is
   waiting for its slide,
   or it has nothing to show yet.
-- **OFF**: switched off; click to switch it on in Preview, then Take.
-- **NOT TAKEN**: added in Preview but not taken yet; press Take.
+- **Off**: switched off; click to switch it on in Preview, then Take.
+- **Not taken**: added in Preview but not taken yet; press Take.
 
 ### What a Take re-plays
 

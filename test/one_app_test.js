@@ -1,7 +1,7 @@
-// ONE APP: Shows is the page everything is run from, and Builder is the editor that opens from it (1.86.0).
+// ONE APP: Shows is the page everything is run from, and Builder is the editor beside it (1.86.0, 1.113.0).
 //
 // Checked here:
-//   - the app opens on Shows, a browser page where it was left; the header has one button there and one back; "A tab beside it" (Settings) is how it was;
+//   - the app opens on Shows, a browser page where it was left; Shows and Builder stand side by side at the top of both;
 //   - back from Builder with something that isn't on air: it is said, with the way to send it;
 //   - the Looks tab: every layer on air has a switch. It changes that layer on air at once, and nothing that is half made in Builder goes with it;
 //   - F2 and F1 as they were; a frame that F1 took comes back with a click;
@@ -28,11 +28,9 @@ const DOC = { v: 1, folders: [], themes: [], props: [], msgs: [], timers: [], ma
   if (src.split(MARK).length !== 2) throw new Error('the place for the test’s own line moved');
 
   await part('Where it opens', async () => {
-    let B = await open({ app: true, st: { 'pplt.view.v1': '"builder"' } }); ok('The app opens on Shows', B.ev('viewMode') === 'shows' && B.at('#console-root').classList.contains('one'), B.ev('viewMode'));
+    let B = await open({ app: true, st: { 'pplt.view.v1': '"builder"' } }); ok('The app opens on Shows', B.ev('viewMode') === 'shows', B.ev('viewMode')); ok('...Shows and Builder side by side at the top, wherever you are', [...B.all('#viewSwitch button')].map(b => b.dataset.view).join() === 'shows,builder' && B.at('#viewSwitch [data-view="shows"]').getAttribute('aria-pressed') === 'true', B.at('#viewSwitch').outerHTML);
     B.click(B.at('#viewSwitch [data-view="builder"]')); ok('...Builder opens from it', B.ev('viewMode') === 'builder'); B.click(B.at('#viewSwitch [data-view="shows"]')); ok('...and goes back', B.ev('viewMode') === 'shows'); await sleep(40); ok('...with nothing to say when nothing was changed', !B.at('#shToast'), B.at('#shToast') && B.at('#shToast').textContent); B.W.close();
-    B = await open({ app: true, st: { 'pplt.view.v1': '"builder"', 'pplt.one.v1': '"two"' } }); ok('Two tabs, for who wants them: where it was left', B.ev('viewMode') === 'builder' && !B.at('#console-root').classList.contains('one'));
-    B.ev('pfOpen("bar")'); await sleep(60); const row = () => B.at('[data-set="one"]'); ok('...in Settings', !!row() && /tab of its own/.test(row().textContent), row() && row().textContent); B.click(B.btn('Inside Shows', row())); await sleep(40);
-    ok('...one click makes it one again', B.at('#console-root').classList.contains('one') && B.ev('viewOne()') && /Builder button/.test(row().textContent)); B.W.close();
+    B = await open({ app: true, st: { 'pplt.view.v1': '"builder"', 'pplt.one.v1': '"two"' } }); ok('Who chose two tabs in an earlier version: where it was left', B.ev('viewMode') === 'builder'); ok('...and nothing about it is left in Settings', (B.ev('pfOpen("bar")'), !B.at('[data-set="one"]'))); B.W.close();
     B = await open({ app: true, st: { 'pplt.start.v1': '"builder"' } }); ok('Who chose to open in Builder still does', B.ev('viewMode') === 'builder'); B.W.close();
     B = await open({ st: { 'pplt.view.v1': '"builder"' } }); ok('A page in a browser opens where it was left', B.ev('viewMode') === 'builder'); B.W.close();
   });

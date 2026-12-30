@@ -125,6 +125,9 @@ header small.live{color:var(--ink)}header small.live::before{content:"";display:
 .tb button.on{background:var(--p2);color:var(--ink);box-shadow:inset 0 -2px var(--lamp)}
 .tb svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tb .gap{flex:1 0 8px}
+.sw2{flex:none;display:flex;background:var(--field);border-radius:9px;padding:3px;margin-right:8px}
+.tb .sw2 button{display:block;font-size:14.5px;font-weight:700;padding:9px 15px;min-width:0}
+.tb .sw2 button.on{background:var(--lamp);color:var(--onlamp);box-shadow:none}
 .tb .clk{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;font-weight:700;background:var(--field);border:1px solid var(--line);color:var(--ink);padding:9px 12px}
 .sign{flex:none;border-radius:8px;border:1px solid var(--line2);background:var(--field);color:var(--mut);font-weight:750;padding:8px 13px;margin-inline:6px}
 .sign.on{background:var(--live);border-color:var(--live);color:#fff}
@@ -147,7 +150,9 @@ i.g{background:var(--ok)!important}i.w{background:var(--wait)!important}i.l{back
 .vbox{border-top:1px solid var(--line);padding:10px;display:grid;gap:6px}
 .vbox input{width:100%;min-height:40px;border:1px solid var(--line2);background:var(--field);border-radius:8px;padding:0 10px;font-size:16px}
 .vbox p{font-size:13px;color:var(--mut);line-height:1.35}
-.mid{padding-bottom:12px}
+.midw{display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden!important}
+.midw .nx{margin:0;padding:8px 14px;border-top:1px solid var(--line);background:var(--panel);justify-content:center}.midw .nx .btn{flex:0 1 150px}
+.mid{padding-bottom:12px;overflow:auto}
 .mid .it{display:flex;gap:9px;align-items:center;background:var(--panel);border-block:1px solid var(--line);padding:8px 14px;font-weight:700;position:sticky;top:0;z-index:2}
 .mid .it span{color:var(--mut);font-weight:500}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:12px 14px}
@@ -165,7 +170,14 @@ i.g{background:var(--ok)!important}i.w{background:var(--wait)!important}i.l{back
 .right{background:var(--panel);border-left:1px solid var(--line);padding:12px}
 .right h3{font-size:14px;margin:14px 0 6px}
 .right h3:first-child{margin-top:0;display:flex;align-items:center;gap:8px}
-.pgrow{display:grid;grid-template-columns:128px minmax(0,1fr);gap:10px;align-items:start}
+.stage+.clr,#takes+.clr{margin-top:10px}
+#takes p{color:var(--mut);margin:8px 0;font-size:14px;line-height:1.35}
+.tkr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}.tkr .btn{padding-inline:16px}
+/* a short window, as in the app: the picture beside the two big buttons, so the layers under them stay in sight */
+@media(min-width:761px) and (max-height:1040px){
+ .right{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-content:start}.right>*{grid-column:1/-1}.right h3{margin:0}.right h3~h3{margin-top:4px}
+ .right .stage{grid-column:span 3;grid-row:span 2;align-self:start}.right .clr{display:contents}.right .lay button{min-height:36px;padding-block:5px}
+}
 .clr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.clr button{grid-column:span 2}.clr button:is(:nth-child(-n+2),:nth-child(n+6)){grid-column:span 3}
 .clr button{border:1px solid var(--line);background:var(--p2);border-radius:7px;min-height:36px;font-weight:600;font-size:13px;color:var(--mut);padding:2px 4px}
 .clr button:hover{background:var(--p3)}
@@ -196,7 +208,7 @@ i.g{background:var(--ok)!important}i.w{background:var(--wait)!important}i.l{back
 .sw{width:40px;height:36px;border-radius:8px;border:2px solid var(--line2);background:linear-gradient(var(--x) 76%,var(--y) 76%)}
 .sw[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--lamp)}
 input[type=range]{accent-color:var(--lamp);width:150px;height:32px}
-.take{width:100%;min-height:52px;margin-top:10px;border-radius:9px;border:1px solid var(--line2);background:var(--p2);color:var(--mut);font-weight:800;font-size:17px}
+.take{width:100%;min-height:52px;border-radius:9px;border:1px solid var(--line2);background:var(--p2);color:var(--mut);font-weight:800;font-size:17px}
 .take.go{background:var(--live);border-color:var(--live);color:#fff}
 .feed{margin-top:10px;border:0;border-radius:8px;min-height:38px;padding:6px 14px;font-weight:700;background:var(--live);color:#fff}
 .feed.offf{background:#1f8a58}
@@ -303,13 +315,14 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--field);p
 }
 @media(max-width:1080px){
  .tb{padding-inline:6px;gap:2px}.tb button{padding-inline:4px;min-width:0}.clr button{padding-inline:1px;letter-spacing:-.01em}
- .cols{grid-template-columns:160px minmax(0,1fr) 300px}.pgrow{grid-template-columns:78px minmax(0,1fr)}.clr{gap:4px}.bcols{grid-template-columns:240px minmax(0,1.2fr) minmax(0,1fr)}
+ .cols{grid-template-columns:160px minmax(0,1fr) 300px}.clr{gap:4px}.bcols{grid-template-columns:240px minmax(0,1.2fr) minmax(0,1fr)}
  header small:not(.live){display:none}
 }
 @media(max-width:760px){
  .cols,.bcols{grid-template-columns:minmax(0,1fr);height:auto}.cols>*,.bcols>*{overflow:visible!important}
  .lib{border-right:0;border-bottom:1px solid var(--line)}.lib ul{display:flex;overflow-x:auto;gap:4px}.lib li{flex:none}.lib li.h{display:none}
- .right{border-left:0;border-top:1px solid var(--line);order:-1}.pgrow{grid-template-columns:minmax(0,1fr)}.pgrow>.stage{display:none}
+ .right{border-left:0;border-top:1px solid var(--line);order:-1}.right .stage{display:none}
+ .midw{display:flex;flex-direction:column}.midw .nx{order:-1;border-top:0;border-bottom:1px solid var(--line)}.mid{overflow:visible}
  .mid .it{position:static}
  .grid,.pp .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  header{position:static}html{scroll-padding-top:150px}
@@ -517,15 +530,11 @@ const PPS=[{id:"pp1",k:"verse",r:"Romans 8:28",bg:"night",tpl:"verse"},{id:"pp2"
 const TPLS={verse:"Scripture",pict:"Picture plate",song:"Song words",name:"Name and title",points:"Points"};
 const COLORS=[["Navy and gold","#0f1b2d","#c8a45c"],["Burgundy","#5b1a26","#d9ba8c"],["Charcoal","#23262b","#a9c8ee"],["Forest","#12352b","#d2c28a"]];
 const TIPS={
- search:["Search","Finds a song by its name or by its words. Ctrl+F, or \u2318F on a Mac."],
- show:["Show","Your slides. When the Bible is open, one click goes back to what you had open."],
  edit:["Edit","Opens the slide editor on the slide you have picked. If that slide is on air, how it looks waits until you press Done."],
- text:["Text","Goes to the words of the slide you have picked, at the right."],
- theme:["Theme","How the open presentation looks full screen."],
+ theme:["Themes","How the open presentation looks full screen."],
  bible:["Bible","Type a reference, or some of the words, and the verse is there. Ctrl+B, or \u2318B on a Mac. It works without internet, except for the Bibles marked online."],
  timer:["Timer","Click it to start or pause. Type {timer: Its name} in any slide, prop or message to show one."],
- media:["Media","Your pictures and videos, along the foot of the page. A click puts one up behind the words."],
- looks:["Looks","The layers on air, each with its own switch, and your saved looks under them."],
+ media:["Media","All your pictures and videos, in folders. The strip along the foot of the page has them too: a click there puts one up behind the words."],
  screens:["Screens","A live picture of every output. Click one to choose what it shows."],
  calendar:["Calendar","Things that happen by themselves: the countdown five minutes before the service, everything off at noon."],
  remote:["Remote","Run it from a phone, an iPad, a Stream Deck, a MIDI pad or a foot pedal. Your lights and cameras are here too, under Equipment."],
@@ -742,9 +751,9 @@ function skeleton(){
   const T=(k,l,run)=>h("button",{type:"button",id:"t-"+k,"data-f":"t-"+k,html:ico(ICO[k]),onclick:(e)=>run?run(e.currentTarget):tip(e.currentTarget,TIPS[k])},l);
   app.replaceChildren(
     h("div",{class:"tb",role:"toolbar","aria-label":"Toolbar"},
-      T("builder","Builder",()=>act("view",{v:S.view==="builder"?"shows":"builder"})),T("search","Search"),T("show","Show"),T("edit","Edit"),T("text","Text"),T("theme","Theme"),T("bible","Bible"),T("check","Check",()=>act("check")),
-      h("span",{class:"gap"}),h("button",{type:"button",class:"clk",onclick:(e)=>tip(e.currentTarget,TIPS.timer)},"5:00"),h("span",{class:"gap"}),
-      T("media","Media"),T("looks","Looks"),T("screens","Screens"),T("calendar","Calendar"),T("remote","Remote"),T("record","Record"),
+      h("div",{class:"sw2",role:"group","aria-label":"Pages"},[["shows","Shows"],["builder","Builder"]].map(([v,l])=>h("button",{type:"button",id:"t-"+v,"data-f":"t-"+v,onclick:()=>act("view",{v})},l))),
+      T("edit","Edit"),T("bible","Bible"),T("theme","Themes"),T("media","Media"),T("screens","Screens"),T("calendar","Calendar"),T("remote","Remote"),T("record","Record"),T("check","Check",()=>act("check")),
+      h("span",{class:"gap"}),h("button",{type:"button",class:"clk",onclick:(e)=>tip(e.currentTarget,TIPS.timer)},"5:00"),
       h("span",{class:"sign",id:"sign"},"Standby"),
       h("button",{type:"button",class:"pill",id:"obs",onclick:(e)=>S.issues.includes("obs")?act("check"):tip(e.currentTarget,TIPS.obs)},h("i",{class:"g"}),"OBS"),
       h("button",{type:"button",class:"pill",onclick:(e)=>tip(e.currentTarget,TIPS.cloud)},h("i",{class:"g"}),"Cloud"),
@@ -754,14 +763,14 @@ function skeleton(){
     const box=h("input",{id:"vbox",type:"text",autocomplete:"off",spellcheck:"false",placeholder:"Verse: John 3:16","aria-label":"Type a scripture and press Enter",onkeydown:(e)=>{ if(e.key==="Enter"){ e.preventDefault(); addRefs(e.target); } }});
     app.append(h("div",{class:"cols"},
       h("div",{class:"lib"},h("h3",{},"Sunday service"),h("ul",{id:"lib"}),h("div",{class:"vbox"},box,h("p",{id:"vsay"},"Type it, press Enter. Nothing goes on air."))),
-      h("div",{class:"mid",id:"mid"}),
-      h("div",{class:"right"},h("h3",{},h("i",{class:"dot",id:"pdot"}),"Program"),h("div",{class:"pgrow"},h("div",{class:"stage",id:"prog"}),h("div",{class:"clr",id:"clr"})),h("div",{class:"nx",id:"nx"}),h("h3",{},"Layers on air"),h("div",{class:"lay",id:"lay"}))));
+      h("div",{class:"midw"},h("div",{class:"mid",id:"mid"}),h("div",{class:"nx",id:"nx"})),
+      h("div",{class:"right"},h("h3",{},h("i",{class:"dot",id:"pdot"}),"Program"),h("div",{class:"stage",id:"prog"}),h("div",{class:"clr",id:"clr"}),h("h3",{},"On air now"),h("div",{class:"lay",id:"lay"}))));
     draws.prog=stage($("#prog"),"stream"); delete draws.pv; delete draws.prog2;
   }else{
     app.append(h("div",{class:"bcols"},
       h("div",{class:"lib"},h("h3",{},"Layers"),h("div",{id:"cards"})),
       h("div",{},h("h3",{},h("i",{class:"dot b"}),"Preview"),h("div",{class:"stage",id:"pv"}),h("div",{id:"set"})),
-      h("div",{},h("h3",{},h("i",{class:"dot l"}),"Program"),h("div",{class:"stage",id:"prog2"}),h("div",{id:"takes"}))));
+      h("div",{},h("h3",{},h("i",{class:"dot l"}),"Program"),h("div",{class:"stage",id:"prog2"}),h("div",{id:"takes"}),h("div",{class:"clr",id:"clr"}))));
     draws.pv=stage($("#pv"),"stream"); draws.prog2=stage($("#prog2"),"stream"); $("#pv").classList.add("pvb"); delete draws.prog;
   }
 }
@@ -781,15 +790,15 @@ function render(){
   skeleton();
   const v=look(); draws.stream(v); draws.room(v);
   $("#sign").textContent=v.air?"On air":"Standby"; $("#sign").classList.toggle("on",v.air);
-  $("#obs i").className=S.issues.includes("obs")?"w":"g"; $("#t-builder").classList.toggle("on",S.view==="builder"); $("#t-looks").classList.toggle("on",S.view==="shows");
+  $("#obs i").className=S.issues.includes("obs")?"w":"g"; ["shows","builder"].forEach(k=>{ const b=$("#t-"+k); b.classList.toggle("on",S.view===k); b.setAttribute("aria-pressed",pressed(S.view===k)); });
+  const C=(k,l,key,can,run)=>h("button",{type:"button","data-f":"c-"+k,id:"c-"+k,class:can?"can":"",onclick:run},l,key?h("small",{},key):null);
+  $("#clr").replaceChildren(C("all","Clear everything","F1",v.air||S.refs.length||S.msg,()=>act("f1")),C("slide","Clear slide","F2",!!S.air,()=>act("f2")),C("media","Media","F3",false,(e)=>tip(e.currentTarget,TIPS.media3)),C("props","Props","F4",false,(e)=>tip(e.currentTarget,TIPS.props)),C("audio","Audio","",false,(e)=>tip(e.currentTarget,TIPS.audio)),C("msgs","Messages","F6",!!S.msg,()=>act("f6")),C("ann","Announce","F7",false,(e)=>tip(e.currentTarget,TIPS.announce)));
   banner();
   if(S.view==="shows"){
     draws.prog(v); $("#pdot").className="dot"+(v.air?" l":"");
     $("#lib").replaceChildren(...S.list.map(p=>p.h?h("li",{class:"h",style:"--c:"+p.c},p.h):h("li",{class:p.s.some(x=>x.id===S.air)?"on":"",style:"--c:"+p.c},h("button",{type:"button","data-f":"lib"+p.id,onclick:()=>{ act("sel",{id:p.s[0].id}); const t=$('.sl[data-id="'+p.s[0].id+'"]'), m=$("#mid"); if(t&&m.scrollHeight>m.clientHeight) m.scrollTo({top:t.offsetTop-m.offsetTop-48,behavior:calm.matches?"auto":"smooth"}); }},h("i",{class:"dot"}),p.t,p.s.some(x=>x.id===S.air)?h("i",{class:"dot"}):null))));
     $("#mid").replaceChildren(...S.list.filter(p=>p.s).flatMap(p=>[h("div",{class:"it"},h("i",{class:"dot",style:"background:"+p.c+";border-radius:2px"}),p.t,h("span",{},p.s.length+(p.s.length===1?" slide":" slides"))),h("div",{class:"grid"},p.s.map(s=>tile(s,p.c)))]));
     $("#mid").scrollTop=keep;
-    const C=(k,l,key,can,run)=>h("button",{type:"button","data-f":"c-"+k,id:"c-"+k,class:can?"can":"",onclick:run},l,key?h("small",{},key):null);
-    $("#clr").replaceChildren(C("all","Clear everything","F1",v.air||S.refs.length||S.msg,()=>act("f1")),C("slide","Clear slide","F2",!!S.air,()=>act("f2")),C("media","Media","F3",false,(e)=>tip(e.currentTarget,TIPS.media3)),C("props","Props","F4",false,(e)=>tip(e.currentTarget,TIPS.props)),C("audio","Audio","",false,(e)=>tip(e.currentTarget,TIPS.audio)),C("msgs","Messages","F6",!!S.msg,()=>act("f6")),C("ann","Announce","F7",false,(e)=>tip(e.currentTarget,TIPS.announce)));
     fill($("#nx"),h("button",{type:"button",class:"btn",id:"prev","data-f":"prev",onclick:()=>go(-1)},"\u2039 Back"),h("button",{type:"button",class:"btn",id:"next","data-f":"next",onclick:()=>go(1)},"Next \u203a"),S.pv?h("button",{type:"button",class:"btn lamp",id:"takepv","data-f":"takepv",onclick:()=>act("take")},"Take"):null);
     const it=air(), waitsFor=(k)=>it&&it.tpl===k?"live":"ready";
     const row=(k,n,st)=>h("button",{type:"button",id:"l-"+k,"data-f":"l-"+k,class:st==="On air"?"live":st==="Ready"?"ready":"no",onclick:(e)=>k==="frame"||k==="snow"?act("layer",{k}):tip(e.currentTarget,["Scripture list","The verses read so far, at the top right of the stream. F5 empties it, and so does F1."])},h("span",{style:"display:contents",html:ico(st==="On air"||st==="Ready"?ICO.eye:ICO.noeye)}),h("b",{},n),h("span",{},st));
@@ -815,9 +824,8 @@ function render(){
 function takes(){
   const w=waits();
   $("#takes").replaceChildren(
-    h("button",{type:"button",id:"take","data-f":"take",class:"take"+(w?" go":""),onclick:()=>act("take")},w?"TAKE TO AIR":"ON AIR"),
-    h("div",{class:"nx"},h("button",{type:"button",class:"btn",id:"revert","data-f":"revert",disabled:!w,onclick:()=>act("revert")},"Revert"),h("button",{type:"button",class:"btn",id:"toShows","data-f":"toShows",onclick:()=>act("view",{v:"shows"})},"\u2039 Back to Shows")),
-    h("p",{style:"color:var(--mut);margin-top:10px"},w?"Something is waiting. The stream still has the old one.":"What you see here is what is on air."));
+    h("p",{},w?"Something is waiting. The stream still has the old one.":"What you see here is what is on air."),
+    h("div",{class:"tkr"},h("button",{type:"button",class:"btn",id:"revert","data-f":"revert",disabled:!w,onclick:()=>act("revert")},"Revert"),h("button",{type:"button",id:"take","data-f":"take",class:"take"+(w?" go":""),onclick:()=>act("take")},w?"TAKE TO AIR":"ON AIR")));
 }
 function banner(){
   const b=$("#bar"), B=(t,id,run,cls)=>h("button",{type:"button",class:"btn"+(cls||""),id,"data-f":id,onclick:run},t);
@@ -877,14 +885,14 @@ const LESSONS=[
   {say:"Click the slide that says <b>Welcome</b>, and watch both pictures.",ring:at("w1"),ok:want("w1","That works too, but this lesson starts with Welcome. Click it."),show:[["click",at("w1")]],why:"It was live at once. There is no second button to press. This slide has no template, so on the stream it fills the screen and hides the camera. The frame stays over it."},
   {say:"Now click <b>Verse 1</b> of the opening song.",ring:at("s1"),ok:want("s1","Close. Click Verse 1 of the opening song."),show:[["click",at("s1")]],why:"This one is linked to the template \u201cSong words\u201d. On the stream it sits in the plate and the camera is back. In the room it is still full screen. One click did both."}]},
  {t:"Go to the next slide and back",go(){ ACTS.air({id:"s1"}); },steps:[
-  {say:"Press <b>\u2192</b> on the keyboard, or <b>Next</b> under Program.",ring:"#next",ok:(t,d)=>t==="air"?d.by===1||"Clicking a slide works. This time use \u2192 or Next.":false,show:[["click","#next"]],why:"At the end of a song it goes on into the next item of the playlist by itself."},
+  {say:"Press <b>\u2192</b> on the keyboard, or <b>Next</b> by the slides.",ring:"#next",ok:(t,d)=>t==="air"?d.by===1||"Clicking a slide works. This time use \u2192 or Next.":false,show:[["click","#next"]],why:"At the end of a song it goes on into the next item of the playlist by itself."},
   {say:"Go back one with <b>\u2190</b>, or <b>Back</b>.",ring:"#prev",ok:(t,d)=>t==="air"?d.by===-1||"Use \u2190 or Back for this one.":false,show:[["click","#prev"]],why:"Space does the same as \u2192."},
   {say:"The band jumps to the chorus. Press the letter under that slide, <b>C</b>, or click it.",ring:at("s2"),ok:want("s2","That isn\u2019t the chorus. Press C."),show:[["key","c"]],why:"Every part of a song has its own key: V for a verse, C for the chorus, B for the bridge."}]},
  {t:"Take the words down: F2 or F1?",go(){ S.snow=true; ACTS.air({id:"ps23"}); ACTS.air({id:"jn316"}); },steps:[
   {say:"The reading is over. Take the words down with <b>F2</b>, or click <b>Clear slide</b>.",ring:"#c-slide",ok:(t)=>t==="f2"||(t==="f1"?"That was F1. The frame, the snow and the list of verses went too. Press \u201cPut them back\u201d, click John 3:16, and try F2.":false),show:[["key","F2"]],why:"Only the words left. The frame, the snow and the list of verses are still there, and you see the camera."},
   {say:"Put <b>John 3:16</b> up again.",ring:at("jn316"),ok:want("jn316","Click John 3:16."),show:[["click",at("jn316")]],why:"Good. Now the other key."},
   {say:"Press <b>F1</b>, or click <b>Clear everything</b>, and look at what else goes.",ring:"#c-all",ok:(t)=>t==="f1"||(t==="f2"?"That was F2 again. Press F1 this time.":false),show:[["key","F1"]],why:"F1 takes everything: the words, the frame, the snow, the list of verses, and the sound. It is for the end of the service."},
-  {say:"Get the frame and the snow back: click <b>Church frame</b> under Layers on air.",ring:"#l-frame",ok:(t,d)=>t==="back"||(t==="layer"&&!S.down)||(t==="air"?"The next slide brings them back as well. That\u2019s fine too. Press \u201cStart again\u201d if you want to try the switch.":false),show:[["click","#l-frame"]],why:"The next slide you click would have brought them back too."}]},
+  {say:"Get the frame and the snow back: click <b>Church frame</b> under On air now.",ring:"#l-frame",ok:(t,d)=>t==="back"||(t==="layer"&&!S.down)||(t==="air"?"The next slide brings them back as well. That\u2019s fine too. Press \u201cStart again\u201d if you want to try the switch.":false),show:[["click","#l-frame"]],why:"The next slide you click would have brought them back too."}]},
  {t:"Add a scripture in seconds",go(){},steps:[
   {say:"The pastor adds a verse. In the box at the foot of the playlist type <b>John 14:6</b> and press <b>Enter</b>.",ring:"#vbox",ok:(t)=>t==="add"||(t==="air"?"That put a slide on air. Type the verse in the box first.":false),show:[["type","#vbox","John 14:6"]],why:"It is in the playlist and nothing went on air. Short forms work, and several at once: ps 46:10; rom 5:8."},
   {say:"When the pastor gets to it, click the slide.",ring:()=>S.list.filter(p=>/^pv\d/.test(p.id||"")).map(p=>at(p.s[0].id)).join(",")||"#vbox",ok:(t,d)=>t==="air"?/^v\d/.test(d.id)||"Click the verse you just added.":false,show:[["click",()=>at((S.list.find(p=>/^pv\d/.test(p.id||""))||{s:[{id:"jn316"}]}).s[0].id)]],why:"You typed it once and never opened the Bible window. New verses go in the template that is picked in Bible (Ctrl+B), so pick your scripture plate there once."}]},
@@ -898,15 +906,15 @@ const LESSONS=[
   {say:"The pastor goes on to the second point. Press <b>\u2192</b>, or <b>Next</b>.",ring:"#next",ok:(t)=>t==="step"||(t==="air"?"That left the list. Click Main points, then press \u2192.":false),show:[["click","#next"]],why:"The point came in, and the box grew with it."},
   {say:"And the third.",ring:"#next",ok:(t)=>t==="step"||(t==="air"?"That left the list. Click Main points and go on from there.":false),show:[["click","#next"]],why:"In Builder, \u201cWidth is\u201d and \u201cHeight is\u201d can each be Auto or Set. Auto follows the words. Set keeps the size you gave it."}]},
  {t:"Change the design in Builder",go(){ ACTS.air({id:"jn316"}); },steps:[
-  {say:"A verse is on air. Open <b>Builder</b>, at the top left.",ring:"#t-builder",ok:(t)=>t==="view"&&S.view==="builder",show:[["click","#t-builder"]],why:"The verse is still on air. Opening Builder changes nothing for the people watching."},
+  {say:"A verse is on air. Open <b>Builder</b>, beside Shows at the top left.",ring:"#t-builder",ok:(t)=>t==="view"&&S.view==="builder",show:[["click","#t-builder"]],why:"The verse is still on air. Opening Builder changes nothing for the people watching."},
   {say:"Pick <b>another color</b> for the plate.",ring:"#swatches",ok:(t,d)=>t==="draft"&&d.c!=null&&waits(),show:[["click","#swatches button:nth-child(2)"]],why:"Preview has the new color. Program and the stream still have the old one. This is where people think it\u2019s broken. It isn\u2019t."},
   {say:"Press <b>TAKE TO AIR</b>.",ring:"#take",ok:(t)=>t==="take"||(t==="view"?"You left with the change still waiting. Shows says so at the top. Press \u201cPut it on air\u201d there, or go back.":false),show:[["click","#take"]],why:"Now everybody sees it. Every verse linked to this template has the new color too. For one slide only, use \u201cEdit slide\u2026\u201d in Shows."},
-  {say:"Go back with <b>\u2039 Back to Shows</b>.",ring:"#toShows",ok:(t)=>t==="view"&&S.view==="shows",show:[["click","#toShows"]],why:"You run the service from Shows. Builder is for designing."}]},
+  {say:"Go back with <b>Shows</b>, at the top left.",ring:"#t-shows",ok:(t)=>t==="view"&&S.view==="shows",show:[["click","#t-shows"]],why:"You run the service from Shows. Builder is for designing."}]},
  {t:"Lights that follow the words",go(){ ACTS.air({id:"s1"}); },steps:[
   {say:"Right-click the <b>chorus</b>, or press <b>\u22ef</b> under it. Choose <b>Lighting cue</b>, then <b>Blue wash</b>.",ring:()=>$("#m-q-2")?"#m-q-2":$("#m-cue")?"#m-cue":at("s2"),ok:(t,d)=>t==="cue"?(d.id==="s2"&&d.n>0)||"Set it on the chorus.":false,show:[["menu","s2"],["click","#m-cue"],["click","#m-q-2"]],why:"The cue is on the slide now. In the real app you see the cues of your own console here."},
   {say:"Click the <b>chorus</b> and watch the room.",ring:at("s2"),ok:want("s2","Click the chorus."),show:[["click",at("s2")]],why:"The words and the lights changed with one click. The console is set up once, under Remote, Equipment."}]},
  {t:"Snow that stays up",go(){},steps:[
-  {say:"Under Layers on air, switch <b>Snow</b> on.",ring:"#l-snow",ok:(t,d)=>t==="layer"&&d.k==="snow"&&S.snow,show:[["click","#l-snow"]],why:"It falls over the camera at once, and it doesn\u2019t need a slide."},
+  {say:"Under On air now, switch <b>Snow</b> on.",ring:"#l-snow",ok:(t,d)=>t==="layer"&&d.k==="snow"&&S.snow,show:[["click","#l-snow"]],why:"It falls over the camera at once, and it doesn\u2019t need a slide."},
   {say:"Put <b>Verse 1</b> up.",ring:at("s1"),ok:want("s1","Click Verse 1 of the opening song."),show:[["click",at("s1")]],why:"The words come up. The snow never stopped."},
   {say:"Now <b>F2</b>.",ring:"#c-slide",ok:(t)=>t==="f2"||(t==="f1"?"F1 takes the snow down. The next slide brings it back. Then try F2.":false),show:[["key","F2"]],why:"The words left, and the snow is still falling. You switch it off here, or with F1."}]},
  {t:"ProPresenter and Shows together",go(){ ACTS.air({id:"s1"}); },steps:[
@@ -922,7 +930,7 @@ const QUIZ=[
  {q:"The pastor starts to pray. The verse should go, and the frame should stay.",go(){ S.snow=true; ACTS.air({id:"jn316"}); },a:[["F1",0,"That took the frame and the snow with it.",()=>act("f1")],["F2",1,"Only the words left.",()=>act("f2")],["Close the app",0,"Then OBS has no graphics at all, and the next slide is a restart away.",null]]},
  {q:"The service is over. Nothing should be left on any screen.",go(){ S.snow=true; ACTS.air({id:"s2"}); },a:[["F2",0,"The frame and the snow are still up.",()=>act("f2")],["F1",1,"Everything is off, and ProPresenter is cleared with it.",()=>act("f1")],["Take the next slide",0,"That puts something new up.",()=>go(1)]]},
  {q:"You changed the plate to burgundy in Builder, but the stream still shows navy.",go(){ ACTS.air({id:"jn316"}); S.view="builder"; S.dr.c.verse=1; },a:[["Restart the app",0,"Nothing is broken. The change is waiting for you, and a restart would take the graphics off.",null],["Pick the color again",0,"Preview already has it. It is only waiting.",null],["Press TAKE TO AIR",1,"Preview is yours. Program is everybody\u2019s. Take moves it over.",()=>act("take")]]},
- {q:"You hit F1 by mistake. The frame is gone in the middle of the sermon.",go(){ S.refs=[]; S.down=true; },a:[["Click Church frame under Layers on air",1,"It is back at once. The button that pops up after F1 does the same.",()=>act("back")],["Build the look again in Builder",0,"It was never lost, only taken down.",null],["Restart the app",0,"Slower, and not needed.",null]]},
+ {q:"You hit F1 by mistake. The frame is gone in the middle of the sermon.",go(){ S.refs=[]; S.down=true; },a:[["Click Church frame under On air now",1,"It is back at once. The button that pops up after F1 does the same.",()=>act("back")],["Build the look again in Builder",0,"It was never lost, only taken down.",null],["Restart the app",0,"Slower, and not needed.",null]]},
  {q:"The service has started, and a bar says a new version is ready.",go(){ S.bar="upd"; ACTS.air({id:"s1"}); },a:[["Press Restart now, it\u2019s quick",0,"The app closes and the words leave the stream until it is open again.",()=>{ S.air=null; S.down=true; render(); }],["Leave it until after the service",1,"It never forces you. If you forget, it is there the next time the app opens.",()=>act("bar",{k:""})],["Close the app and open it later",0,"Then there are no graphics in between.",null]]},
  {q:"Slides change here, but no words show in OBS. The OBS light is amber.",go(){ S.issues=["obs"]; S.bar="obs"; ACTS.air({id:"s1"}); },a:[["Press TAKE TO AIR a few more times",0,"Program is right already. OBS isn\u2019t looking at it.",null],["Click the light and do what it says",1,"It knows whether the source is missing, or whether the scene on air is one without the graphics.",()=>act("check")],["Change the address in OBS",0,"The address never changes. It is always http://localhost:7777/output.",null]]},
  {q:"ProPresenter stops answering in the middle of a song.",go(){ S.ppDead=true; S.bar="pp"; ACTS.air({id:"s1"}); },a:[["Go on from Shows",1,"Shows doesn\u2019t need it. When there is a quiet moment: Settings, ProPresenter, Status.",()=>go(1)],["Press F1 and wait",0,"The screens would be empty for no reason.",()=>act("f1")],["Restart both programs",0,"Not in the middle of a song. What is on air stays up without ProPresenter.",null]]}

@@ -74,11 +74,11 @@ const page = (ui, doc) => { const o = { 'pplt.shows.v1': doc || DOC(), 'pplt.vie
   /* ---- the tree ---- */
   ok('the tree has the folders and the playlists, with how many are in each', all('#shTree [data-folder]').map(r => r.querySelector('.nm').textContent + ' ' + r.querySelector('.sub').textContent).join() === 'All presentations 3,Readings 1,Songs 1,Not in a folder 1', all('#shTree [data-folder]').map(r => r.textContent).join());
   click(q('#shTree [data-folder="f1"]')); await sleep(10);
-  ok('a folder lists what is in it', names() === 'Song A' && $('shOf').textContent === 'Songs' && /^1 item$/.test($('shCount').textContent));
+  ok('a folder lists what is in it', names() === 'Song A' && $('shOf').textContent === 'Songs' && $('shCount').textContent === '1' && $('shCount').title === '1 item');
   $('shSearch').value = 'shepherds'; $('shSearch').dispatchEvent(new W.Event('input', { bubbles: true })); await sleep(10);
   ok('...a search looks through the whole library, by the words in the slides too', names() === 'Reading B');
   $('shSearch').value = ''; $('shSearch').dispatchEvent(new W.Event('input', { bubbles: true })); await sleep(10);
-  click(D.querySelectorAll('#shTree .sh-tt1 .sh-ib')[1]); await sleep(10); await pick(/^Song$/);
+  click($('shItemAdd')); await sleep(10); await pick(/^Song$/);
   for (let i = 0; i < 40 && !q('.lt-ask'); i++) await sleep(10); await ask('Song New');
   ok('...and is named straight away', !q('.lt-ask') && T.doc().pres[3].name === 'Song New');
   ok('a new presentation goes into the folder that is open', T.doc().pres.length === 4 && T.doc().pres[3].folder === 'f1', JSON.stringify(T.doc().pres.map(p => [p.name, p.folder])));
@@ -163,11 +163,11 @@ const page = (ui, doc) => { const o = { 'pplt.shows.v1': doc || DOC(), 'pplt.vie
 
   /* ---- the usual transition ---- */
   T.set(Object.assign(T.doc(), {})); const ui0 = T.ui();
-  ok('the usual transition is the built-in one until it is chosen', !ui0.tx && /Dissolve/.test($('shTxBtn').textContent));
-  click($('shTxBtn')); await sleep(20);
+  const chip = () => sec('i2').querySelector('.sh-chip.txp'); ok('the usual transition is the built-in one until it is chosen', !ui0.tx && /Dissolve/.test(chip().textContent), chip().textContent);
+  click(chip()); await sleep(20); click(all('.sh-txp .hd .seg button').find(b => b.textContent === 'Usual')); await sleep(20);
   click(q('.sh-pop [data-tx="cut"]'));
   await sleep(20); D.body.dispatchEvent(new W.Event('pointerdown', { bubbles: true })); ok('...its box closes with a click elsewhere', !q('.sh-pop')); T.go('pa', 0, { list: 'l1', item: 'i2', arr: '' }); await sleep(10);
-  ok('chosen at the foot of the page, every slide without its own uses it', T.ui().tx && T.state().tx.type === T.ui().tx.type && /Cut/i.test($('shTxBtn').textContent) && T.state().tx.type !== 'dissolve', JSON.stringify([T.ui().tx, T.state().tx]));
+  ok('chosen beside the title of a song, every slide without its own uses it', T.ui().tx && T.state().tx.type === T.ui().tx.type && /Cut/i.test(chip().textContent) && T.state().tx.type !== 'dissolve', JSON.stringify([T.ui().tx, T.state().tx]));
   { const d = T.doc(); d.pres[0].tx = { type: 'dissolve', dur: 900 }; T.set(d); await sleep(10); T.go('pa', 1, { list: 'l1', item: 'i2', arr: '' }); await sleep(10); }
   ok('...a presentation with its own keeps it', T.state().tx.type === 'dissolve' && T.state().tx.dur === 900);
   click(sec('i2').querySelectorAll('.sh-sh .sh-ib')[1]); await sleep(10); await pick(/^Use the usual transition/);
@@ -195,9 +195,9 @@ const page = (ui, doc) => { const o = { 'pplt.shows.v1': doc || DOC(), 'pplt.vie
   /* ---- the columns ---- */
   const bar = q('.sh-vsplit.r'), ptr = (n, t, x) => { const e = new W.MouseEvent(t, { bubbles: true, cancelable: true, clientX: x, button: 0 }); n.dispatchEvent(e); };
   ptr(bar, 'pointerdown', 250); ptr(W, 'pointermove', 610); ptr(W, 'pointerup', 610); await sleep(10);
-  ok('a column is dragged wider, within reason, and kept', JSON.parse(W.localStorage.getItem('pplt.showsui.v1')).wl === 360 && $('showsRoot').style.getPropertyValue('--shl') === '360px' && !D.body.classList.contains('sh-sizing'), JSON.stringify(T.ui().wl));
+  ok('a column is dragged wider, within reason, and kept', JSON.parse(W.localStorage.getItem('pplt.showsui.v1')).wl === 360 && $('console-root').style.getPropertyValue('--shl') === '360px' && !D.body.classList.contains('sh-sizing'), JSON.stringify(T.ui().wl));
   bar.dispatchEvent(new W.MouseEvent('dblclick', { bubbles: true })); await sleep(10);
-  ok('...a double-click gives it its usual width', !T.ui().wl && !$('showsRoot').style.getPropertyValue('--shl'));
+  ok('...a double-click gives it its usual width', !T.ui().wl && !$('console-root').style.getPropertyValue('--shl'));
 
   /* ---- deleted from somewhere else ---- */
   { const d = T.doc(); d.playlists = d.playlists.filter(l => l.id !== 'l1'); T.sync(W.showsForCloud(d)); await sleep(30); }
@@ -287,7 +287,7 @@ const page = (ui, doc) => { const o = { 'pplt.shows.v1': doc || DOC(), 'pplt.vie
     click(q('#shTree [data-folder="f1"]')); await sleep(10); drag(q('#shList [data-pres="pa"]'), q('#shTree [data-list="l2"]')); await sleep(20);
     ok('the first song put in an empty playlist is open on the right as well', T.ui().pres === 'pa' && $('shText') && $('shText').value === 'verse one');
     x.menu(q('#shTree [data-folder="f1"]')); await sleep(10); await x.pick(/^Delete folder/);
-    ok('the open folder deleted: everything is listed, nothing looks lost', T.ui().folder === '*' && all('#shList [data-pres]').length === 3 && /^3 items$/.test($('shCount').textContent)); x.W.close(); }
+    ok('the open folder deleted: everything is listed, nothing looks lost', T.ui().folder === '*' && all('#shList [data-pres]').length === 3 && $('shCount').textContent === '3'); x.W.close(); }
 
   { // a song that is there twice, deleted while its second place is live
     const d = DOC(); d.playlists[0].items.splice(5, 0, { id: 'i7', kind: 'pres', ref: 'pc' });
