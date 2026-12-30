@@ -62,7 +62,7 @@ const MORE=[
  ["Slideshow on one slide","Up to 60 pictures and videos: one after the other, on each Next, or side by side.","+, Slideshow from the Media bin\u2026"],
  ["Words that arrive by themselves","The time, a timer, or the next item, written as {time} or {timer: Its name} in any slide.","Type it in the words"],
  ["Clear to the logo","A clear button of your own that takes the words down and leaves your logo up.","Right-click a clear button"],
- ["Lyrics that scroll","The whole song on the screen, moving along with each slide, as a music app shows it. It is a template: change it on Preview, then Take. ProPresenter can show it too: on the same Mac through Syphon, which is smoother than NDI.","Builder, New template, Scrolling lyrics. For ProPresenter: Screens, Add screen"],
+ ["Lyrics that scroll","The whole song on the screen, moving along with each slide, as a music app shows it. It is a template: change it on Preview, then Take. ProPresenter can show it too: on the same Mac through Syphon, which is smoother than NDI. Keep only the words on that screen: a frame or snow on it makes the scrolling catch.","Builder, New template, Scrolling lyrics. For ProPresenter: Screens, Add screen"],
  ["A call on the big screen","Zoom, FaceTime or a phone, with its edges cut off.","Media, Live inputs, Add a window\u2026"],
  ["Run it from your phone","Point the camera at the code: big Next and Back, songs, messages and clear.","Remote, Switch it on"],
  ["What the platform sees","Words now and next, notes, a timer, and a private message such as \u201cTwo minutes left\u201d.","Screens, Add screen, Stage screen"],

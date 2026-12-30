@@ -1067,7 +1067,7 @@ console again in the middle of a song keeps its place.
 **Screens** (at the right of the toolbar) shows a live picture of each output: OBS, a projector, a
 lobby TV, a stage screen, SDI. Click one to change it. What you change is on it straight away.
 
-- **Change every screen at once**: *Full screen in the room, lower third on the stream* (the
+- **Change every screen at once** (a screen for scrolling lyrics stays as it is): *Full screen in the room, lower third on the stream* (the
   usual), *Full screen everywhere*, *Lower third everywhere*, *Announcements only in the room* and
   *Stream only*. **Save as a new one** keeps what they all show now under a name of your own. They
   are also at the top of the **Looks** tab, with a right-click on **Screens**, and as a step in a macro.
@@ -1351,6 +1351,9 @@ It follows **Shows** and **ProPresenter** alike, whichever has the slide on air,
 
 - **A screen of its own.** **Screens**, **Add screen**, **Scrolling lyrics for ProPresenter**: a see-through picture for it (Syphon, or NDI), with a guide
   beside it. Any other screen (a projector, SDI, OBS, a Wi-Fi screen) can have it too: choose **Songs as scrolling lyrics** under what it shows.
+- **Only the words.** Such a screen starts with nothing on it but the words. Whatever else is ticked for it (lower thirds, backgrounds, props) is drawn
+  again with every picture, and a frame or snow, which is a see-through video, is by far the most work. The row **On it** says what has been added, and
+  **Only the words** takes it all off, with **Undo**. **Change every screen at once** leaves these screens alone.
 - **A template.** In Builder, **New template**, **Scrolling lyrics**. Link songs to it in Shows (right-click the song, **Link to a template**), and they scroll in it on the stream
   and wherever else the template goes. Its title slide goes up as it looks.
 - **A layer in Builder.** **+**, **Scrolling lyrics**. Pull it to the size and place you want. **Turn this layer into a template** makes a template of it.
