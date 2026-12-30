@@ -53,7 +53,7 @@ setTimeout(async()=>{
   const range=D.querySelector('.secbody input[type=range]'); setVal(range, range.value? (parseFloat(range.value)+3):40);
   // color: a color field
   const color=D.querySelector('.secbody input[type=color]'); setVal(color, '#123456');
-  const colorText=color.parentElement.querySelector('input[type=text]'); setVal(colorText,'#abcdef');
+  const colorText=color.closest('.rcol').querySelector('input[type=text]'); setVal(colorText,'#abcdef');
   // select: font or weight. Two exclusions, both learned the hard way:
   //   - skip selects with nothing to pick (options[1] was undefined and threw, killing the
   //     whole sweep);
