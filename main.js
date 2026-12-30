@@ -114,6 +114,12 @@ function ndiPart() {
   const w = process.platform === "win32" ? "win" : "mac", f = app.isPackaged ? path.join(process.resourcesPath, "ndi", "ndi.node") : path.join(__dirname, "vendor", "ndi", w, "ndi.node");
   try { return NDI_PART && fs.statSync(f).isFile() ? f : undefined; } catch (e) { return undefined; }
 }
+// The same for Syphon, on a Mac (native/syphon.m): it lies beside NDI's (test/syphon_test.js).
+const SYPHON_PART = "aab703a98ec9";
+function syphonPart() {
+  if (process.platform !== "darwin" || !SYPHON_PART) return undefined; const f = path.join(app.isPackaged ? path.join(process.resourcesPath, "ndi") : path.join(__dirname, "vendor", "ndi", "mac"), "syphon.node");
+  try { return fs.statSync(f).isFile() ? f : undefined; } catch (e) { return undefined; }
+}
 
 function boot() {
   if (log) { try { log.transports.file.level = "info"; if (autoUpdater) autoUpdater.logger = log; } catch (e) {} }
@@ -144,7 +150,7 @@ function boot() {
     relayServer = relay.start({ port: PORT, htmlFile, quiet: true, view: captureApi,
                                // the Media bin's files live with the app's other user data
                                mediaDir: path.join(app.getPath("userData"), "media-bin"),
-                               ffmpeg: bundledFfmpeg(), desk: winsApi, ndiPart: ndiPart() });
+                               ffmpeg: bundledFfmpeg(), desk: winsApi, ndiPart: ndiPart(), syphonPart: syphonPart() });
   } catch (e) {
     // A hot version whose relay throws on start: back to the last version that worked.
     if (HOT) { failTrial("its local server didn't start: " + ((e && e.message) || e)); return; }

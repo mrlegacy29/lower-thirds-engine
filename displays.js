@@ -25,7 +25,7 @@ function createDisplays(o) {
     return all().map((d, i) => {
       const b = d.bounds || { x: 0, y: 0, width: 0, height: 0 };
       return { id: String(d.id), label: String(d.label || ("Display " + (i + 1))), primary: !!(prim && prim.id === d.id),
-               internal: !!d.internal, width: b.width, height: b.height, x: b.x, y: b.y, scale: d.scaleFactor || 1 };
+               internal: !!d.internal, width: b.width, height: b.height, x: b.x, y: b.y, scale: d.scaleFactor || 1, hz: Math.round(+d.displayFrequency || 0) };
     });
   }
   function open() { return [...wins].map(([screenId, w]) => ({ screen: screenId, display: w.display })); }

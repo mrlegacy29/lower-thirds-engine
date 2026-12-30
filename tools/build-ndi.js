@@ -23,6 +23,10 @@ if (plat === "win") {
   const cc = ["-O2", "-Wall", "-arch", "arm64", "-arch", "x86_64", "-mmacosx-version-min=12.0"];
   run("clang", cc.concat(["-bundle", "-undefined", "dynamic_lookup", "-framework", "Accelerate", "-DNAPI_VERSION=8", "-I" + inc, path.join(SRC, "ndi.c"), "-o", path.join(OUT, "ndi.node")]));
   run("clang", cc.concat(["-dynamiclib", path.join(SRC, "fake_ndi.c"), "-o", path.join(TEST, "libfakendi.dylib")]));
+  // Syphon, for a program on the same Mac (native/syphon.m): its own part is ProPresenter's or OBS's, so nothing of it is built or shipped here either
+  const sy = cc.concat(["-fobjc-arc", "-framework", "Foundation", "-framework", "IOSurface"]);
+  run("clang", sy.concat(["-bundle", "-undefined", "dynamic_lookup", "-framework", "Metal", "-DNAPI_VERSION=8", "-I" + inc, path.join(SRC, "syphon.m"), "-o", path.join(OUT, "syphon.node")]));
+  run("clang", sy.concat(["-dynamiclib", path.join(SRC, "fake_syphon.m"), "-o", path.join(TEST, "libfakesyphon.dylib")]));
 }
 const n = require(path.join(OUT, "ndi.node")); if (typeof n.load !== "function" || n.load(path.join(OUT, "nothing here")) !== "") { console.error("the NDI part doesn't answer"); process.exit(1); }
 console.log("NDI part built: " + path.join("vendor", "ndi", plat, "ndi.node") + ", " + fs.statSync(path.join(OUT, "ndi.node")).size + " bytes");

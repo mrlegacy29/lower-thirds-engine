@@ -1307,6 +1307,26 @@ touched**: use either, or both side by side.
   half of 1080p. The window also says when the disk is nearly full. Try it once before a service, on the internet of the
   church: the stream needs about twice its quality as upload speed.
 
+### Syphon: a screen for ProPresenter or OBS on the same Mac
+
+Between two programs on one Mac there is a better way than NDI. ProPresenter and OBS have **Syphon** built in: they take the picture straight
+off the graphics chip. NDI packs up every picture, sends it and unpacks it again, which makes it late and lets some of them drop out.
+
+| Scrolling lyrics, measured on an M1 MacBook | How late | Pictures that drop out |
+|---|---|---|
+| NDI, 1920 × 1080 | about 55 thousandths of a second | now and then |
+| NDI, 3840 × 2160 | half a second and more | a third of them or more |
+| Syphon, 1920 × 1080 | about 40 | hardly any |
+| Syphon, 3840 × 2160 | about 60 | hardly any |
+
+1. **Screens**, choose the screen, and tick **Hand it to a program on this Mac** beside **Syphon**. There is nothing to install.
+2. In ProPresenter it is under **Settings**, **Inputs**, **Video Inputs**, **+**, as **LTE** with the screen's name; set **Alpha Type** to **Premultiplied**. In OBS, add a **Syphon Client** source.
+
+- It is always see-through, 60 pictures a second, and it has no sound.
+- It works on one Mac only. To another computer, or on Windows, use NDI.
+- One of several builders can have one of its own: **Goes to**, **New Syphon output for it**, in Builder.
+- **Smooth scrolling needs a screen that shows 60 pictures a second.** Many 4K screens run at 30, and then what scrolls moves in steps, however it gets there. 1920 × 1080 at 60 looks smoother than 4K at 30.
+
 ### NDI: a screen over the network, without a cable
 
 Any of the app's screens can also go out as **NDI**, for OBS, vMix, a TriCaster, a switcher or a TV box on the same network.
@@ -1329,7 +1349,7 @@ slides, so a chorus that comes back, a jump and an extra round are right by them
 
 It follows **Shows** and **ProPresenter** alike, whichever has the slide on air, and it goes wherever a screen of this app goes:
 
-- **A screen of its own.** **Screens**, **Add screen**, **Scrolling lyrics for ProPresenter**: a see-through picture as NDI, with a guide
+- **A screen of its own.** **Screens**, **Add screen**, **Scrolling lyrics for ProPresenter**: a see-through picture for it (Syphon, or NDI), with a guide
   beside it. Any other screen (a projector, SDI, OBS, a Wi-Fi screen) can have it too: choose **Songs as scrolling lyrics** under what it shows.
 - **A template.** In Builder, **New template**, **Scrolling lyrics**. Link songs to it in Shows (right-click the song, **Link to a template**), and they scroll in it on the stream
   and wherever else the template goes. Its title slide goes up as it looks.
@@ -1363,13 +1383,14 @@ runs **on the same computer as ProPresenter**: then the picture never touches th
 opens these steps, and ticks off the ones it can see:
 
 1. In ProPresenter: **Settings**, **Network**, **Enable Network**. Type the port into the guide here; on the same computer the address is `localhost`.
-2. The lyrics go out as NDI, see-through. The guide switches it on.
-3. In ProPresenter: **Settings**, **Inputs**, **Video Inputs**, **+**. Choose the one with **LTE Lyrics**, and set **Alpha Type** to **Straight**.
+2. The lyrics are handed over inside the Mac (Syphon, above), see-through. The guide switches it on. On Windows, or from another computer, they go out as NDI.
+3. In ProPresenter: **Settings**, **Inputs**, **Video Inputs**, **+**. Under **Syphon** choose **LTE Lyrics**, and set **Alpha Type** to **Premultiplied**. (For NDI: **Straight**.)
 4. In **Props**, add one named **Lyrics**, and put that video input on it as large as the slide.
 5. In **Looks**, add one named **Scrolling lyrics**: on the main screen **Slide** off, **Props** on.
 6. Two macros. **Lyrics on**: that look, and that prop. **Lyrics off**: the usual look, and Clear Props. The first goes on a song's first slide,
    the second on its last.
-7. **Leave them to ProPresenter**: F1 and F2 on that computer stay ProPresenter's own. Clearing there takes the lyrics off as well.
+7. The screen itself has to show 60 pictures a second. The guide says when one shows only 30, as many 4K screens do.
+8. **Leave them to ProPresenter**: F1 and F2 on that computer stay ProPresenter's own. Clearing there takes the lyrics off as well.
 
 The operator then clicks slides as always. If anything goes wrong, **Lyrics off** brings the usual slides back.
 

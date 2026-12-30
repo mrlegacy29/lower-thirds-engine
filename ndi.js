@@ -5,6 +5,7 @@
      a hidden window draws a screen (capture.js, in the app itself)
         |  the newest picture, BGRA, in memory both sides can see
      a worker (work() in cast.js) hands them to NDI at an even pace, with the sound the console sends
+   To a program on this same Mac there is a shorter way (createSyphon, below): nothing is packed up, sent and unpacked.
    and the other way (createNdiIn, below): a worker takes a source in, ffmpeg makes a JPEG of each picture, and the
      pages ask for the one after the one they have, as they do for a window of another program (createWins, relay.js)
    NDI itself is Vizrt's: people install its own free software, and it is looked for here. Nothing of it is in the app;
@@ -104,6 +105,59 @@ function createNdi(o) {
   return { control, info, begin, pcm, close, use, has, ours };
 }
 
+/* ------------------------------------------------------------------ Syphon: a screen for a program on this same Mac
+   ProPresenter and OBS take a picture straight off the graphics chip that way. NDI packs each one up, sends it and unpacks it, though
+   both are on one computer: a delay, a picture left out now and then, and in 4K more than a Mac can do. Here the hidden window's
+   surface is drawn into Syphon's (native/syphon.m), so 4K costs next to nothing. Syphon's own part isn't in this app: ProPresenter
+   and OBS each have it inside them, and theirs is used. What is on is kept in syphon.json. */
+const SY_PART = ["Contents", "Frameworks", "Syphon.framework", "Syphon"], SY_NONE = "Syphon comes with ProPresenter and with OBS, and neither is in this Mac\u2019s Applications folder.", SY_NOT = "Syphon didn\u2019t start on this Mac. Use NDI for this screen instead.";
+function findSyphon(dirs) {
+  const out = [], rank = (n) => (/^propresenter/i.test(n) ? 0 : /^obs/i.test(n) ? 1 : 2);
+  for (const d of dirs || ["/Applications", path.join(os.homedir(), "Applications")]) { let l; try { l = fs.readdirSync(d).filter((n) => /\.app$/i.test(n)); } catch (e) { continue; } for (const n of l) { const f = path.join(d, n, ...SY_PART); if (fs.existsSync(f)) out.push([rank(n), f]); } }
+  return out.sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+}
+function createSyphon(o) {
+  // o: node (native/syphon.m, or nothing), view (capture.js), port, file (syphon.json), say(state), find (for the tests)
+  const say = o.say || (() => {}), again = o.again || AGAIN, find = o.find || findSyphon, run = new Map(); let part = null, there = false, have = false, closing = false, begun = false, shown = "";
+  const okId = (k) => typeof k === "string" && /^[\w-]{1,60}$/.test(k) && k !== "__proto__" && k !== "constructor", clean = (s) => { s = s && typeof s === "object" ? s : {}; return { on: s.on === true, name: str(s.name, 80), size: SIZES[s.size] ? String(s.size) : "1080", gone: s.gone === true }; };
+  let S = { v: 1, outs: {} }; try { const j = JSON.parse(fs.readFileSync(o.file, "utf8")); if (j && j.outs && typeof j.outs === "object") for (const k of Object.keys(j.outs).slice(0, 40)) if (okId(k)) S.outs[k] = clean(j.outs[k]); } catch (e) {}
+  const save = () => { try { fs.mkdirSync(path.dirname(o.file), { recursive: true }); const t = o.file + ".tmp"; fs.writeFileSync(t, JSON.stringify(S)); fs.renameSync(t, o.file); } catch (e) {} };
+  const can = () => !!(o.view && o.view.shared && o.node && fs.existsSync(o.node));
+  // is it on this Mac? Looked for until it is, so ProPresenter can be installed while the app is open. It is only started once a screen goes out that way
+  function seek() { if (!have && can()) try { have = find().length > 0; } catch (e) {} return have; }
+  function look() { if (there) return true; if (!seek()) return false; try { part = part || require(o.node); } catch (e) { return false; } for (const f of find()) { try { if (part.load(f) === true) { there = true; break; } } catch (e) {} } return there; }
+  const none = () => (have ? SY_NOT : SY_NONE);
+  function info() { const outs = {}; for (const k of Object.keys(S.outs)) { const s = S.outs[k], r = run.get(k); outs[k] = Object.assign({}, s, { st: !s.on || s.gone ? "off" : r && r.up ? "on" : r && r.err ? "err" : "try", err: r ? r.err : "", as: r ? r.name : "", seen: !!(r && r.up && r.seen) }); } return { ok: true, can: can(), there: have, outs }; }
+  const tell = (always) => { if (closing) return; const i = info(), t = JSON.stringify(i); if (!always && t === shown) return; shown = t; say(i); };
+  const nameOf = (k) => { const base = "LTE " + (S.outs[k].name.replace(/\s+/g, " ").trim() || "Screen"), used = new Set([...run.entries()].filter(([x]) => x !== k).map(([, r]) => r.name)); let n = base; for (let i = 2; used.has(n); i++) n = base + " " + i; return n; };
+  async function start(k, tries) {
+    const s = S.outs[k]; stop(k); if (closing || !s || !s.on || s.gone) return; const me = { s: Object.assign({}, s), name: "", up: false, err: "", seen: false, over: false, out: null }; me.name = nameOf(k); run.set(k, me);
+    const fell = (why) => { if (me.over) return; end(me); me.over = true; me.up = false; me.seen = false; me.err = why; tell(); me.t = setTimeout(() => { if (run.get(k) === me) start(k, (tries || 0) + 1); }, again[Math.min(tries || 0, again.length - 1)] * 1000); if (me.t.unref) me.t.unref(); };
+    if (!can()) return fell("This works in the app itself, on a Mac."); if (!look()) return fell(none()); const [w, h] = SIZES[s.size];
+    try {
+      me.out = part.open(me.name);
+      const v = await o.view.shared({ url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(k) + "&via=cast&to=syphon", w, h, fps: 60 }, (surface, done) => !me.over && !!me.out && part.send(me.out, surface, false, done), (why) => fell(why));
+      if (me.over) { try { v.close(); } catch (e) {} return; } me.view = v; me.up = true; tries = 0;
+      me.beat = setInterval(() => { let n = false; try { n = part.seen(me.out) === true; } catch (e) {} if (n !== me.seen) { me.seen = n; tell(); } }, o.every || 500); if (me.beat.unref) me.beat.unref(); tell();
+    } catch (e) { fell(String(e && e.message || e)); }
+  }
+  function end(me) { clearTimeout(me.t); clearInterval(me.beat); try { if (me.view) me.view.close(); } catch (e) {} me.view = null; try { if (me.out) part.close(me.out); } catch (e) {} me.out = null; }
+  function stop(k) { const me = run.get(k); if (!me) return; run.delete(k); if (!me.over) { me.over = true; end(me); } else clearTimeout(me.t); }
+  async function control(q) {
+    q = q || {};
+    if (q.do === "look") seek();
+    else if (q.do === "set") { if (!okId(q.screen)) return { ok: false, error: "no such screen" }; const was = S.outs[q.screen], s = clean(Object.assign({}, was, q.set && typeof q.set === "object" ? q.set : {}, { gone: false })); if (!was && Object.keys(S.outs).length >= 40) return { ok: false, error: "Too many screens." };
+      if (s.on && !(was && was.on)) { if (!can()) return Object.assign(info(), { ok: false, error: "This works in the app itself, on a Mac." }); if (!look()) return Object.assign(info(), { ok: false, error: none() }); }
+      S.outs[q.screen] = s; save(); const r = run.get(q.screen); if (!s.on) stop(q.screen); else if (!r || r.err || JSON.stringify(r.s) !== JSON.stringify(s)) await start(q.screen); }
+    else if (q.do === "names") { const n = q.names && typeof q.names === "object" ? q.names : null; if (!n || !Object.keys(n).length) return info(); let dirty = false; for (const k of Object.keys(S.outs)) { const s = S.outs[k], gone = !Object.prototype.hasOwnProperty.call(n, k), name = gone ? s.name : str(n[k], 80); if (gone === s.gone && name === s.name) continue; s.gone = gone; s.name = name; dirty = true; if (gone) stop(k); else if (s.on) await start(k); } if (dirty) save(); }
+    else return { ok: false, error: "?" };
+    tell(true); return info();
+  }
+  function begin() { if (begun) return; begun = true; if (!can()) return; seek(); Object.keys(S.outs).filter((k) => S.outs[k].on && !S.outs[k].gone).reduce((p, k) => p.then(() => start(k)), Promise.resolve()); }
+  function close() { if (closing) return; closing = true; for (const k of [...run.keys()]) stop(k); }
+  return { control, info, begin, close };
+}
+
 /* ------------------------------------------------------------------ taking one in: the worker
    Started from its own text, as work() in cast.js is. NDI is never waited for: a picture is a few megabytes
    on its way to ffmpeg, and that only moves while nothing holds this thread up. */
@@ -182,4 +236,4 @@ function createNdiIn(o) {
   }
   return { handle, info, close() { if (shut) return; [...run.keys()].forEach(end); shut = true; clearInterval(tMind); clearTimeout(tFind); try { const u = found.length && o.ndi.use(); if (u) u.part.sources(false); } catch (e) {} } };
 }
-module.exports = { createNdi, createNdiIn, findNdi, places, inId, inName };
+module.exports = { createNdi, createNdiIn, createSyphon, findNdi, findSyphon, places, inId, inName };

@@ -25,7 +25,7 @@ const os   = require("os");
 const url  = require("url");
 const { createMediaBin, findFfmpeg, pourFile, readJson } = require("./mediabin");
 const { createCast } = require("./cast");
-const { createNdi, createNdiIn } = require("./ndi");
+const { createNdi, createNdiIn, createSyphon } = require("./ndi");
 
 /* ----- Bibles for Shows -------------------------------------------------------
    Whole Bibles, one gzipped JSON file each (tools/build-bibles.js makes them). The list,
@@ -1753,6 +1753,9 @@ function createServer(htmlFile, opts) {
   // the app's screens as NDI (ndi.js), drawn by the same hidden windows
   const ndi = createNdi({ node: opts.ndiPart, find: opts.ndiFind, view: opts.castView || opts.view, file: opts.ndiFile || path.join(path.dirname(bin.dir), "ndi.json"), port: () => { const a = server.address(); return (a && a.port) || 0; },
     say: (st) => { const t = "data: " + JSON.stringify({ type: "ndi", st }) + "\n\n"; for (const c of sseClients) if (c._role === "console") { try { c.write(t); } catch (e) {} } } });
+  // the app's screens for a program on this same Mac: ProPresenter, OBS (ndi.js, native/syphon.m)
+  const syphon = createSyphon({ node: opts.syphonPart, find: opts.syphonFind, view: opts.castView || opts.view, file: opts.syphonFile || path.join(path.dirname(bin.dir), "syphon.json"), port: () => { const a = server.address(); return (a && a.port) || 0; },
+    say: (st) => { const t = "data: " + JSON.stringify({ type: "syphon", st }) + "\n\n"; for (const c of sseClients) if (c._role === "console") { try { c.write(t); } catch (e) {} } } });
   // what others send as NDI, as a live input (input:ndi:<its name>)
   const ndis = new WeakMap(), usesNdi = (id) => [programConfig, showState].concat(looksUsed()).some((x) => { if (!x) return false; let s = ndis.get(x); if (!s) { s = new Set(JSON.stringify(x, (k, v) => (k === "themes" && !x.slide && !x.ann ? null : v)).match(/input:ndi:[A-Za-z0-9_-]{2,400}/g) || []); ndis.set(x, s); } return s.has("input:ndi:" + id); });
   const ndiIn = createNdiIn(Object.assign({ ndi, ffmpeg: findFfmpeg(opts.ffmpeg), air: usesNdi, say: (st) => { const t = "data: " + JSON.stringify({ type: "ndiin", st }) + "\n\n"; for (const c of sseClients) if (c._role === "console") { try { c.write(t); } catch (e) {} } } }, opts.ndiIn));
@@ -2210,7 +2213,7 @@ function createServer(htmlFile, opts) {
       res._t0 = Date.now();
       sseClients.add(res);
       if (res._role === "console") res.write("data: " + JSON.stringify({ type: "netinfo", first: true, info: remote.info() }) + "\n\ndata: " + JSON.stringify({ type: "linkinfo", first: true, info: link.info() }) + "\n\n");
-      if (res._role === "console") { res.write("data: " + JSON.stringify({ type: "cast", st: cast.info() }) + "\n\n"); res.write("data: " + JSON.stringify({ type: "ndi", st: ndi.info() }) + "\n\n"); atem.wake(); res.write("data: " + JSON.stringify({ type: "wins", s: wins.info() }) + "\n\n"); res.write("data: " + JSON.stringify({ type: "atem", s: atem.info() }) + "\n\n"); }
+      if (res._role === "console") { res.write("data: " + JSON.stringify({ type: "cast", st: cast.info() }) + "\n\n"); res.write("data: " + JSON.stringify({ type: "ndi", st: ndi.info() }) + "\n\n"); res.write("data: " + JSON.stringify({ type: "syphon", st: syphon.info() }) + "\n\n"); atem.wake(); res.write("data: " + JSON.stringify({ type: "wins", s: wins.info() }) + "\n\n"); res.write("data: " + JSON.stringify({ type: "atem", s: atem.info() }) + "\n\n"); }
       const ka = setInterval(() => { try { res.write(": ping\n\n"); } catch (e) {} }, 25000);
       req.on("close", () => { clearInterval(ka); sseClients.delete(res); ppFeed.off(res); if (res._role === "console") remote.left(res); });
       return;
@@ -2438,6 +2441,7 @@ function createServer(htmlFile, opts) {
     if (designs.handle(req, res, p, u.query, { deny, allowed: ownPage })) return;
     if (p === "/cast") return castPart(req, res, cast);
     if (p === "/ndi") return castPart(req, res, ndi);
+    if (p === "/syphon") return castPart(req, res, syphon);
     if (ndiIn.handle(req, res, p, u.query, { cors, deny, allowed: ownPage })) return;
     if (online.handle(req, res, p, u.query, { cors, deny, allowed: proxyAllowed })) return;
     if (bibles.handle(req, res, p, { cors, deny, allowed: proxyAllowed })) return;
@@ -2484,10 +2488,10 @@ function createServer(htmlFile, opts) {
   server.on("close", () => bin.close());
   // the network goes first, and at once: it must never outlive the app
   const close = server.close.bind(server);
-  server.close = (cb) => { ppFeed.close(); link.close(); remote.close(); buttons.close(); atem.close(); gear.close(); wins.close(); cast.close(); ndiIn.close(); ndi.close(); return close(cb); };
+  server.close = (cb) => { ppFeed.close(); link.close(); remote.close(); buttons.close(); atem.close(); gear.close(); wins.close(); cast.close(); ndiIn.close(); ndi.close(); syphon.close(); return close(cb); };
   // something shows what the app sends: a screen of the room, a TV, SDI, NDI or a recording, or OBS with the source in its picture (main.js keeps the computer awake for it)
   server.inUse = () => [...sseClients].some((c) => c._role === "output" && c._via !== "still" && c._via !== "browser" && (c._via !== "obs" || c._live !== false));
-  server.remote = remote; server.link = link; server.ndi = ndi; server.ndiIn = ndiIn; server.cast = Object.assign({}, cast, { pcm: (b) => { ndi.pcm(b); cast.pcm(b); } });      // the console sends its sound once
+  server.remote = remote; server.link = link; server.ndi = ndi; server.syphon = syphon; server.ndiIn = ndiIn; server.cast = Object.assign({}, cast, { pcm: (b) => { ndi.pcm(b); cast.pcm(b); } });      // the console sends its sound once
   return server;
 
   function listPacks() {
@@ -2571,12 +2575,13 @@ function start(opts) {
   opts = opts || {};
   const port = opts.port || (process.env.PORT ? parseInt(process.env.PORT) : 7777);
   const htmlFile = opts.htmlFile || defaultHtmlFile();
-  const server = createServer(htmlFile, { mediaDir: opts.mediaDir, ffmpeg: opts.ffmpeg, netHost: opts.netHost, desk: opts.desk, view: opts.view, castDir: opts.castDir, ndiPart: opts.ndiPart, ndiFind: opts.ndiFind });
+  const server = createServer(htmlFile, { mediaDir: opts.mediaDir, ffmpeg: opts.ffmpeg, netHost: opts.netHost, desk: opts.desk, view: opts.view, castDir: opts.castDir, ndiPart: opts.ndiPart, ndiFind: opts.ndiFind, syphonPart: opts.syphonPart, syphonFind: opts.syphonFind });
   // Bind to loopback only. OBS reads http://localhost:7777/output on the SAME PC,
   // so this keeps the open /pp proxy and writable /config off the church LAN.
   server.listen(port, "127.0.0.1", () => {
     server.remote.resume(); server.link.resume();       // phones and Wi-Fi screens, when they were left switched on
     server.ndi.begin();                                  // and the screens that go out as NDI
+    server.syphon.begin();
     if (opts.quiet) return;
     const line = "=".repeat(58);
     console.log("\n" + line);

@@ -1,7 +1,7 @@
 /* ============================================================================
    Lower Thirds Engine: one of the app's screens as pictures, from a window nobody sees
    ----------------------------------------------------------------------------
-   For recording, streaming, NDI and saving slides as pictures (cast.js). A hidden window opens a
+   For recording, streaming, NDI, Syphon and saving slides as pictures (cast.js, ndi.js). A hidden window opens a
    page of ours and draws it at exactly the size asked for, whatever the monitors here are; each
    time it changes, the picture is handed on (BGRA, the see-through already multiplied in).
    Also the two things of the computer cast.js needs: choosing a folder, and showing a file.
@@ -44,13 +44,37 @@ function createCapture(o) {
         return new Promise((go) => { ready = go; setTimeout(() => { if (over || up === 3) return; up = 3; js(MARK.off); try { wc.invalidate(); } catch (e) {} go(); }, 4000); }); }).then(() => { if (over) return; end(res, { close: stop, run: (js) => wc.executeJavaScript(js, true), again: () => { try { wc.invalidate(); } catch (e) {} } }); }, (e) => { stop(); end(rej, new Error("The picture didn't come up: " + (e && e.message || e))); });
     });
   }
+  /* The same window, on a Mac, with its picture left on the graphics chip (ndi.js, Syphon). got(surface, done) is given each new one
+     and says whether it took it; done() gives it back, and has to come, as there are only a few to go round.
+     The newest is held until the next is there: invalidate() draws nothing new here, so what stands still, and the last picture of a
+     movement, would never come if it wasn't taken the first time. It is offered again until it is. */
+  function shared(q, got, gone) {
+    if (!ours(q.url)) return Promise.reject(new Error("Only the app's own screens can go out."));
+    const w = new BrowserWindow({ width: q.w, height: q.h, useContentSize: true, show: false, frame: false, transparent: true, backgroundColor: "#00000000", skipTaskbar: true, title: "Lower Thirds Engine",
+      webPreferences: { offscreen: { useSharedTexture: true, deviceScaleFactor: 1 }, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
+    try { w.setContentSize(q.w, q.h); } catch (e) {}
+    const wc = w.webContents, me = { w }; let over = false, up = false, first = null, tm = 0, now = null; w.ltHidden = true; open.add(me);
+    const less = (x) => { if (x && !--x.n) try { x.t.release(); } catch (e) {} };      // n: who still needs it
+    const stop = () => { if (over) return; over = true; clearTimeout(tm); const x = now; now = null; less(x); open.delete(me); try { if (!w.isDestroyed()) w.destroy(); } catch (e) {} }, fell = (why) => { if (over) return; stop(); try { gone && gone(why); } catch (e) {} };
+    const NONE = "This Mac\u2019s graphics chip doesn\u2019t hand the picture over. Use NDI for this screen instead.";
+    function hand() { const x = now; if (over || !up || !x || x.sent) return; let back = false, took = false; const give = () => { if (!back) { back = true; less(x); } }; x.n++; try { took = got(x.h, give) === true; } catch (e) {} if (took) { x.sent = true; if (first) first(); } else { give(); if (!tm) tm = setTimeout(() => { tm = 0; hand(); }, 6); } }
+    wc.setAudioMuted(true); wc.setFrameRate(Math.min(60, q.fps)); wc.setWindowOpenHandler(() => ({ action: "deny" })); wc.on("will-navigate", (e, u) => { if (!ours(u)) e.preventDefault(); });
+    wc.on("paint", (e) => { const t = e && e.texture; if (!t) return; const h = t.textureInfo && t.textureInfo.handle && t.textureInfo.handle.ioSurface; if (over || !h) { try { t.release(); } catch (x) {} return; } const was = now; now = { t, h, n: 1, sent: false }; less(was); hand(); });
+    wc.on("render-process-gone", () => fell("The hidden window that draws the picture stopped. Start again."));
+    return new Promise((res, rej) => {
+      let done = false; const end = (e) => { if (done) return; done = true; clearTimeout(t); first = null; if (e) { stop(); rej(e); } else res({ close: stop, run: (js) => wc.executeJavaScript(js, true) }); }; first = end;
+      const t = setTimeout(() => end(new Error(up ? NONE : "The picture took too long to come up. Try again.")), WAIT); w.once("closed", () => { if (!done) end(new Error("The picture was closed while it came up. Try again.")); else fell("The hidden window that draws the picture was closed."); });
+      // what is drawn before the page is there isn't handed on. (A speck for a moment: something has to be drawn, or there is no picture of an empty page)
+      Promise.resolve(w.loadURL(q.url)).then(() => wc.executeJavaScript("new Promise(r=>{const i=document.createElement('i'),f=requestAnimationFrame;i.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;background:#fff;opacity:.01';document.body.append(i);f(()=>f(()=>{i.remove();f(()=>f(()=>r(1)));}));})", true)).then(() => { if (over) return; up = true; hand(); }, (e) => end(new Error("The picture didn't come up: " + (e && e.message || e))));
+    });
+  }
   async function pick(dir) {
     const opt = { title: "Choose a folder", defaultPath: dir, properties: ["openDirectory", "createDirectory"] }, p = o.parent && o.parent();
     const r = await (p ? dialog.showOpenDialog(p, opt) : dialog.showOpenDialog(opt)); return r && !r.canceled && r.filePaths && r.filePaths[0] ? path.resolve(r.filePaths[0]) : "";
   }
   function show(f) { try { shell.showItemInFolder(path.resolve(f)); } catch (e) {} }
   function closeAll() { for (const m of [...open]) { open.delete(m); try { if (!m.w.isDestroyed()) m.w.destroy(); } catch (e) {} } }
-  return { frames, pick, show, closeAll, count: () => open.size };
+  return { frames, shared, pick, show, closeAll, count: () => open.size };
 }
 
 const install = (electron, opts) => createCapture(Object.assign({ BrowserWindow: electron.BrowserWindow, dialog: electron.dialog, shell: electron.shell }, opts));
