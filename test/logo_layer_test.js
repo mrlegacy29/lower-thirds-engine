@@ -42,7 +42,7 @@ const dom = new JSDOM(html, {
 });
 const W = dom.window, D = W.document;
 const click = (n) => { if (!n) throw new Error('control missing'); n.dispatchEvent(new W.MouseEvent('click', { bubbles: true })); };
-const addBtn = (t) => [...D.querySelectorAll('.addmenu button')].find(b => b.textContent.trim() === '+ ' + t);
+const addBtn = (t) => [...D.querySelectorAll('.addmenu button')].find(b => b.textContent.trim() === t);
 const rowByType = (ty) => [...D.querySelectorAll('.elrow')].find(r => r.querySelector('.ty') && r.querySelector('.ty').textContent === ty);
 const logoBtns = () => [...D.querySelectorAll('#logoBtns button')];
 const logoRowShown = () => { const r = D.getElementById('logoRow'); return !!r && r.style.display !== 'none'; };

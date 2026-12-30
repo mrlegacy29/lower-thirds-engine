@@ -159,7 +159,7 @@ const W = dom.window, D = dom.window.document;
     ok('...and "Import"', /Import/.test(t)); D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     const insp = D.querySelector('details.sec[data-sec="element"]');
     ok('UI: per-element export is offered in the inspector',
-       !!insp && /Export this element/.test(insp.textContent));
+       !!insp && /Export this layer/.test(insp.textContent));
   }
 
   ok('nothing threw', errors.length === 0);

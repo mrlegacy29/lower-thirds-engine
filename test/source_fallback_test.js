@@ -162,7 +162,7 @@ async function builderInspector() {
   });
   const w = bdom.window, d = w.document;
   const click = (n) => n && n.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-  const addBtn = (t) => [...d.querySelectorAll('.addmenu button')].find(b => b.textContent.trim() === '+ ' + t);
+  const addBtn = (t) => [...d.querySelectorAll('.addmenu button')].find(b => b.textContent.trim() === t);
   const rowByType = (ty) => [...d.querySelectorAll('.elrow')]
     .find(r => r.querySelector('.ty') && r.querySelector('.ty').textContent === ty);
   const contentGroup = () => [...d.getElementById('panels').querySelectorAll('.grp')]

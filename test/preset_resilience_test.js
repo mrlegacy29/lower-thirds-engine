@@ -64,7 +64,7 @@ const CASES = [
     const good = JSON.stringify({ folders: [{ id: 'f1', name: 'Sunday', items: [{ id: 'p1', name: 'Sermon look', config: {} }] }] });
     const { dom, errors } = bootWith(good);
     await new Promise(r => setTimeout(r, 700));
-    const D = dom.window.document;
+    const D = dom.window.document; require('./_strip')(D).open('looks');
     const txt = D.body.textContent || '';
     ok('a valid preset library still loads', /Sunday/.test(txt) && errors.length === 0);
     ok('...and keeps its saved look', /Sermon look/.test(txt));

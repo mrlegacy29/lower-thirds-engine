@@ -18,10 +18,10 @@ const W=dom.window,D=W.document;
 const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
 const click=(n)=>n&&n.dispatchEvent(new W.MouseEvent('click',{bubbles:true}));
 const rows=()=>[...D.querySelectorAll('.elrow')];
-const addBtn=(t)=>[...D.querySelectorAll('.addmenu button')].find(b=>b.textContent.trim()==="+ "+t);
+const addBtn=(t)=>[...D.querySelectorAll('.addmenu button')].find(b=>b.textContent.trim()===t);
 const LABELS={scripture:"Scripture",reference:"Reference",name:"Name/title",sermonTitle:"Sermon title",bulletList:"Bullet list",history:"Scripture ref list",eventList:"Event list",text:"Text"};
 const rowByType=(ty)=>rows().find(r=>r.querySelector('.ty')&&r.querySelector('.ty').textContent===ty);
-const SAFE=/Lower third|Bottom L|Top L|Center|Test animation|Add test verse|Clear log/;
+const SAFE=/Lower third|Bottom left|Top left|Center|Test animation|Add test verse|Clear log/;
 function fireControls(){
   const P=D.getElementById('panels');
   P.querySelectorAll('input[type=range]').forEach(i=>{i.value=parseFloat(i.min||0)+parseFloat(i.step||1);i.dispatchEvent(new W.Event('input',{bubbles:true}));});

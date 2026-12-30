@@ -418,7 +418,7 @@ async function partC() {
   const ci = church.w.ltBin.list().items;
   ok('second PC: the Mac\'s picture is in the Church bin', ci.length === 1 && ci[0].name === 'Church Logo');
   ok('second PC: ...and its file and thumbnail arrived, intact', church.R.files.has(ci[0].file) && church.R.files.get(ci[0].file).equals(png) && church.R.files.has(ci[0].thumb));
-  ok('second PC: status says every file is here', /every file is on this computer and in the cloud/.test((church.w.document.querySelector('[data-binstat]') || {}).textContent || ''));
+  ok('second PC: status says every file is here', /every file is on this computer and in the cloud/.test((require('./_settings').settings(church.w, 'media').querySelector('[data-set="binc"]') || {}).textContent || '')); require('./_settings').done(church.w);
 
   // favourite + folder on the Church PC through the window, back on the Mac
   church.w.ltBin.open();

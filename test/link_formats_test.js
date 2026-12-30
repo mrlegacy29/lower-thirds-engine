@@ -165,7 +165,7 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
     const { W, D } = boot(port);
     await until(() => D.querySelector('.elrow'), 4000);
     await sleep(600);   // /packs, then each pack's media list
-    const addBtn = (t) => [...D.querySelectorAll('.addmenu button')].find(b => b.textContent.trim() === '+ ' + t);
+    const addBtn = (t) => [...D.querySelectorAll('.addmenu button')].find(b => b.textContent.trim() === t);
     const gfxRows = () => [...D.querySelectorAll('.elrow.gfx')];
     const frames = () => pv(W).elements.filter(e => e.type === 'media');
     const nameEl = () => pv(W).elements.filter(e => e.type === 'name').pop();
@@ -409,7 +409,7 @@ const look = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'looks/christmas/
     click(W, D.getElementById('simV1')); await until(() => sw().length === 2, 2000);
 
     // "On every frame": Reset on one frame leaves the other frames' fine-tuning alone
-    const addBtn = (t) => [...D.querySelectorAll('.addmenu button')].find(b => b.textContent.trim() === '+ ' + t);
+    const addBtn = (t) => [...D.querySelectorAll('.addmenu button')].find(b => b.textContent.trim() === t);
     click(W, D.querySelector('.addtog')); click(W, addBtn('Image / Media')); await sleep(50);
     const gfxRows = () => [...D.querySelectorAll('.elrow.gfx')];
     choose(W, gfxRows()[gfxRows().length - 1].querySelector('.lopts select.lsel'), 'pk:christmas:frame-tinsel');

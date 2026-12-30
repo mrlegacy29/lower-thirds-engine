@@ -95,8 +95,8 @@ async function boot(PORT, today, away) {
   });
 
   await part('E', async () => {
-    const { all, W } = X, openOnes = () => all('.pk-blk .pk-h[aria-expanded="true"] .t').map(n => n.textContent), head = (n) => all('.pk-blk .pk-h').find(h => h.querySelector('.t').textContent === n); ok('One pack is open: the church\u2019s', J(openOnes()) === J(['Victory World Outreach']), openOnes());
-    ok('...the others say how many looks they have', all('.pk-blk .pk-h').filter(h => h.querySelector('.t').textContent !== 'Motion overlays').every(h => /^\d+ looks?$/.test((h.querySelector('.n') || {}).textContent)), all('.pk-blk .pk-h').map(n => n.textContent)); head('Everyday').click(); await sleep(30); ok('Opening another closes it', J(openOnes()) === J(['Everyday']), openOnes()); head('Everyday').click(); await sleep(30); ok('...and a second click closes that', !openOnes().length, openOnes());
+    const { W } = X, st = require('./_strip')(W.document), rows = st.rows(), now = () => W.document.getElementById('lkPack').value; ok('Frames begins with the church\u2019s own', /^victory\|/.test(now()) && st.tiles().length > 0, [now(), st.tiles().length]);
+    ok('...the others are one list away, those out of season last', ['christmas', 'everyday', 'new-year-2027'].every(p => st.sets(p).length), rows.map(r => r.textContent)); st.pack('everyday'); await sleep(30); ok('Another one takes its place: one at a time', /^everyday\|/.test(now()) && st.tiles().every(b => b.dataset.file) && st.tiles().length > 0, [now(), st.tiles().length]);
   });
 
   await part('F', async () => {

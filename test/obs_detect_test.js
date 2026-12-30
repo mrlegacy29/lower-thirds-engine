@@ -197,7 +197,7 @@ async function consolePart() {
   ok('...the alert bar explains it (amber) with the Copy and setup buttons',
      shown(bar()) && /\bwarn\b/.test(bar().className) && /Only a browser tab is showing the output\./.test(bar().textContent)
      && [...bar().querySelectorAll('button:not(.oa-x)')].map(b => b.textContent).join('|') === 'Copy OBS address|How to set up OBS');
-  ok('...the gear of Settings carries the attention dot, and so does its OBS page', dot() && !!D.querySelector('#pfNav [data-page="obs"] .at'));
+  ok('...the gear of Settings carries the attention dot, and so does its OBS page', dot() && !!D.querySelector('#pfNav [data-has~="obs"] .at'));
   ok('...and the OBS card says only a browser tab is listening', /\bwarn\b/.test(card().className) && /Only a browser tab is listening/.test(card().textContent));
   const how = () => D.querySelector('#obsGrp .obshow');
   ok('...with its setup steps open', !!how() && how().open && how().querySelectorAll('ol.obssteps li').length === 6);

@@ -14,7 +14,7 @@ const W=dom.window,D=W.document;
 const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
 const click=(n)=>n&&n.dispatchEvent(new W.MouseEvent('click',{bubbles:true}));
 const rows=()=>[...D.querySelectorAll('.elrow')];
-const addBtn=(t)=>[...D.querySelectorAll('.addmenu button')].find(b=>b.textContent.trim()==="+ "+t);
+const addBtn=(t)=>[...D.querySelectorAll('.addmenu button')].find(b=>b.textContent.trim()===t);
 const rowByType=(ty)=>rows().find(r=>r.querySelector('.ty')&&r.querySelector('.ty').textContent===ty);
 const P=()=>D.getElementById('panels');
 const selByLabel=(sub)=>[...P().querySelectorAll('select')].find(s=>{const l=s.parentNode.querySelector('label.fld');return l&&l.textContent.includes(sub);});
@@ -68,7 +68,7 @@ const simClear=()=>click(D.getElementById('simClear'));
 
   /* ---------- YIELD: drop beneath an overlapping live scripture ---------- */
   setSel(selByLabel('Stacking layer'),'10'); await sleep(10);
-  setTog(swByLabel('Yield'),true); await sleep(10);
+  setTog(swByLabel('Go behind a lower third'),true); await sleep(10);
   // The stock scripture is now (120,720,1100,280) and the Text element is (120,820,900,160),
   // so they still overlap from y=820 down — but assert the precondition rather than trusting
   // a comment, or this silently stops testing yield if either default moves again.
@@ -82,18 +82,18 @@ const simClear=()=>click(D.getElementById('simClear'));
   ok('yield: drops below overlapping scripture (z -1)', Broot().style.zIndex==='-1');
   simClear(); await sleep(40);
   ok('yield: returns to its layer when scripture clears (z 10)', Broot().style.zIndex==='10');
-  setTog(swByLabel('Yield'),false); await sleep(10);
+  setTog(swByLabel('Go behind a lower third'),false); await sleep(10);
 
   /* ---------- DOCK: reflow to a 2nd position while trigger active, slide home on clear ---------- */
   selectRow('text'); await sleep(10);
   // home X is default 120
   ok('home position is x=120 before docking', Broot().style.left==='120px');
-  setTog(swByLabel('Shift to a second position'),true); await sleep(15);
-  const trigSel=selByLabel('Triggered by');
+  setTog(swByLabel('Move to a second place'),true); await sleep(15);
+  const trigSel=selByLabel('Which layer');
   const scrOpt2=trigSel&&optByText(trigSel,'(scripture)');
   ok('dock trigger picker lists the scripture', !!scrOpt2);
   setSel(trigSel, scrOpt2.value); await sleep(10);
-  setRange(rangeByLabel('Docked X'),1500); await sleep(10);
+  setRange(rangeByLabel('Second X'),1500); await sleep(10);
   simV(); await sleep(50);
   ok('docks to x=1500 when scripture fires', Broot().style.left==='1500px');
   simClear(); await sleep(50);

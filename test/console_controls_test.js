@@ -64,12 +64,12 @@ const click = (n) => n && n.dispatchEvent(new W.MouseEvent('click', { bubbles: t
        sn.textContent === orig);
   }
 
-  /* ---- "Connect / reconnect" with an empty IP ----
+  /* ---- "Connect" with an empty IP ----
      It tore down any working feed and had nothing to reconnect to, while the status line
      kept whatever it last said. */
   {
     require('./_settings').settings(W, 'pp');
-    const btn = [...D.querySelectorAll('button')].find(b => /Connect \/ reconnect/i.test(b.textContent));
+    const btn = [...D.querySelectorAll('button')].find(b => b.textContent.trim() === 'Connect');
     ok('the connect button exists', !!btn);
     if (btn) {
       const before = btn.textContent;

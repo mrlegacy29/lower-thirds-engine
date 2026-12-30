@@ -527,8 +527,8 @@ async function partC() {
   // Motion background / overlay, and a bin video's defaults
   const before = ls('pplt.preview.v2').elements.length;
   const addBtn = (t) => [...D.querySelectorAll('.addmenu button')].find(b => b.textContent === t);
-  ok('the Add-a-layer menu has Motion background and Motion overlay', !!addBtn('+ Motion background') && !!addBtn('+ Motion overlay'));
-  click(addBtn('+ Motion background')); await sleep(300);
+  ok('the Add-a-layer menu has Motion background and Motion overlay', !!addBtn('Motion background') && !!addBtn('Motion overlay'));
+  click(addBtn('Motion background')); await sleep(300);
   const cardOf = (name) => [...D.querySelectorAll('.mb-card')].find(c => c.textContent.includes(name));
   ok('...which opens the Media bin to choose a video', !!D.querySelector('.mb-win') && !!cardOf('Gold bokeh'));
   click(cardOf('Gold bokeh')); await sleep(300);
@@ -537,7 +537,7 @@ async function partC() {
   ok('a Motion background goes in at the back, full screen, looping, up through clears', els.length === before + 1 && bg.box.mediaSrc === '/bin/' + BGV &&
      bg.layout.w === 1920 && bg.layout.h === 1080 && bg.clearImmune === true && bg.playback.end === 'loop' && bg.name === 'Gold bokeh' &&
      bg.layer <= Math.min(...els.slice(1).map(e => Number(e.layer) || 0)));
-  click(addBtn('+ Motion overlay')); await sleep(300);
+  click(addBtn('Motion overlay')); await sleep(300);
   click(cardOf('Confetti')); await sleep(60); ok('...several can be chosen: a click ticks it', !!D.querySelector('.mb-win') && cardOf('Confetti').classList.contains('sel'));
   click(D.querySelector('.mb-selbar .primary')); await sleep(300);
   els = ls('pplt.preview.v2').elements;

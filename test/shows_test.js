@@ -458,6 +458,7 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     ok('...ProPresenter\'s group colours applied', hg2[0].groups[1].color === '#ff8000', hg2[0].groups[1].color);
     // the dialog
     click(W, [...D.querySelectorAll('#shLib button')].find(b => /New presentation/.test(b.title || ''))); await sleep(30);
+    click(W, [...D.querySelectorAll('.ctx-menu .ctx-l')].find(b => b.textContent.trim() === 'Import')); await sleep(60);
     const imp = [...D.querySelectorAll('.ctx-menu .ctx-l')].find(b => /ProPresenter/.test(b.textContent));
     click(W, imp); await until(() => D.querySelector('.sh-dlg input[type=checkbox]'), 2000);
     const dlg = D.querySelector('.sh-dlg');

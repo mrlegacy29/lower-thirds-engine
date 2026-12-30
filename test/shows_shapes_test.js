@@ -119,7 +119,7 @@ const DOC = () => ({ v: 1, folders: [], playlists: [], themes: [], timers: [], p
   arrange('Make the same size', 'Same width'); { const a = await at('Triangle'), b = await at('Circle'), c = await at('Shape'); ok('...as wide as the last one picked', a.w === 300 && b.w === 300 && c.w === 300 && b.h === 100, [a, b, c]); }
   choose('Border style', 'dot'); { const L = await layers(); ok('a setting goes to all of them, and to nothing else', ['Triangle', 'Circle', 'Shape'].every(n => L.find(x => x.name === n).box.dash === 'dot') && L.find(x => x.name === 'Star').box.dash === 'dash' && L.find(x => x.name === 'Triangle').box.shape === 'triangle', L.map(x => [x.name, x.box.dash, x.box.shape])); }
   { const a = await at('Triangle'), b = await at('Circle'); key('ArrowRight', { shiftKey: true }); key('ArrowDown'); const c = await at('Triangle'), e = await at('Circle'); ok('the arrow keys move them all', c.x > a.x && c.x - a.x === e.x - b.x && c.y > a.y, [a, c]); }
-  arrange('Turn and flip', 'Turn right'); ok('turned together', (await lay('Triangle')).rot === 90 && (await lay('Shape')).rot === 90); arrange('Turn and flip', 'Straighten'); ok('...and straight again', !(await lay('Triangle')).rot);
+  arrange('Rotate and flip', 'Turn right'); ok('turned together', (await lay('Triangle')).rot === 90 && (await lay('Shape')).rot === 90); arrange('Rotate and flip', 'Straighten'); ok('...and straight again', !(await lay('Triangle')).rot);
   cmd('g'); { const L = await layers(), g = (n) => L.find(x => x.name === n).grp; ok('grouped', !!g('Triangle') && g('Triangle') === g('Circle') && g('Circle') === g('Shape') && !g('Star')); }
   cmd('g', { shiftKey: true }); ok('...and not', !(await lay('Triangle')).grp); cmd('g');
 

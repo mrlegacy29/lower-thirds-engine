@@ -95,7 +95,7 @@ const clickText = (sel, re) => { const b = [...D.querySelectorAll(sel)].find(x =
   /* ---- the strip under Preview, a tab at a time, then every page of Settings */
   const before = missing.size;
   for (const b of ['lkTpl', 'lkLooks', 'lkFr', 'lkMed']) { if (D.getElementById(b)) { D.getElementById(b).click(); await settle(); note('the strip, ' + b, untipped(D.getElementById('lkShelf'))); } } openAll(); await settle(); note('the left panel', untipped());
-  settings(W, 'general'); const pages = [...D.querySelectorAll('#pfNav [data-page]')].map(b => b.dataset.page);
+  settings(W, 'general'); const pages = require('./_settings').pages(W);
   for (const p of pages) { settings(W, p); openAll(); await settle(); note('Settings, ' + p, untipped()); }
   setDone(W);
   ok('The strip and the ' + pages.length + ' pages of Settings: each control has a tip', pages.length > 15 && missing.size === before, [...missing].slice(before, before + 8).map(([k]) => k).join(' | '));
@@ -104,7 +104,7 @@ const clickText = (sel, re) => { const b = [...D.querySelectorAll(sel)].find(x =
   const b2 = missing.size;
   clickText('button', /^Add a layer$/); await settle();
   note('add', untipped());
-  ok('Add a layer: each kind says what it adds', missing.size === b2 && /scripture layer/.test(tipOf([...D.querySelectorAll('button')].find(b => /^\+ Scripture$/.test(b.textContent.trim())) || D.body)),
+  ok('Add a layer: each kind says what it adds', missing.size === b2 && /scripture layer/.test(tipOf([...D.querySelectorAll('button')].find(b => /^Scripture$/.test(b.textContent.trim())) || D.body)),
     [...missing].slice(b2).map(([k]) => k).join(' | '));
   clickText('button', /^Add a layer$/); await settle();
 

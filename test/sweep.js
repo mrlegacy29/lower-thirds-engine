@@ -34,8 +34,8 @@ setTimeout(async()=>{
   out.push(['boot: with a ProPresenter address the live feed starts LIVE', /LIVE/.test(D.getElementById('simLive').textContent)]);
 
   // ---- preset icon buttons are real SVG icons, not empty boxes ----
-  const presetIcons=D.querySelectorAll('.folder .fh .ic svg, .folder .fh .ic');
-  const folderBtns=D.querySelectorAll('.folder .fh .ic');
+  const strip=require('./_strip')(D); strip.open('looks');
+  const folderBtns=D.querySelectorAll('#lkShelf .la .sh-ib');
   const allHaveSvg=[...folderBtns].every(b=>b.querySelector('svg'));
   out.push(['preset/folder buttons render SVG (no white boxes)', folderBtns.length>0 && allHaveSvg]);
   const layerBtns=D.querySelectorAll('.elrow .ic');
@@ -116,7 +116,7 @@ setTimeout(async()=>{
     answerAsk('Swept Preset');
     await new Promise(r=>setTimeout(r,30));   // let the dialog's promise settle
     out.push(['save preset: no errors', errors.length===be]);
-    out.push(['preset row created with SVG icons', [...D.querySelectorAll('.preset .ic')].every(b=>b.querySelector('svg')) && D.querySelectorAll('.preset').length>0]); }
+    out.push(['the saved look is in the strip, with its picture', !!strip.tile('Swept Preset') && !!strip.tile('Swept Preset').querySelector('.sh-th')]); }
 
   out.forEach(([n,ok])=>console.log((ok?'PASS':'**FAIL**')+'  '+n));
   console.log('TOTAL ERRORS: '+(errors.length?JSON.stringify(errors.slice(0,8)):'none'));

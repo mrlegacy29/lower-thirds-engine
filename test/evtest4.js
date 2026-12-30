@@ -30,7 +30,7 @@ function run(){
   // ON AIR while OBS (whose list comes from ProPresenter alone) showed nothing.
   out.push(['Add test verse stays off Program (OBS never shows it)', pg().flat().length===0]);
 
-  const addEvent=[...D.querySelectorAll('.addmenu .btn')].find(b=>/\+ Event list/.test(b.textContent));
+  const addEvent=[...D.querySelectorAll('.addmenu .btn')].find(b=>/^Event list$/.test(b.textContent));
   out.push(['"Event list" in add menu', !!addEvent]);
   click(addEvent);
   out.push(['manual Event list renders items', ['Welcome','Worship','Message'].every(x=>pv().flat().includes(x))]);

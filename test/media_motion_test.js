@@ -18,7 +18,7 @@ const W=dom.window,D=W.document;
 const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
 const click=(n)=>n&&n.dispatchEvent(new W.MouseEvent('click',{bubbles:true}));
 const rows=()=>[...D.querySelectorAll('.elrow')];
-const addBtn=(t)=>[...D.querySelectorAll('.addmenu button')].find(b=>b.textContent.trim()==="+ "+t);
+const addBtn=(t)=>[...D.querySelectorAll('.addmenu button')].find(b=>b.textContent.trim()===t);
 const rowByType=(ty)=>rows().find(r=>r.querySelector('.ty')&&r.querySelector('.ty').textContent===ty);
 const P=()=>D.getElementById('panels');
 const selByOption=(val)=>[...P().querySelectorAll('select')].find(s=>[...s.options].some(o=>o.value===val));

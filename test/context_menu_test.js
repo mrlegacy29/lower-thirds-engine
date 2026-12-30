@@ -376,7 +376,7 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
   ok('ArrowRight opens its submenu on its first entry', menus().length === 2 && D.activeElement.textContent.indexOf('Center on screen') >= 0);
   key('ArrowLeft'); await sleep(20);
   ok('ArrowLeft goes back', menus().length === 1 && D.activeElement.getAttribute('data-ctx') === 'transform');
-  key('ArrowUp'); await sleep(10);
+  key('ArrowUp'); key('ArrowUp'); key('ArrowUp'); await sleep(10);
   ok('ArrowUp wraps to the last entry (Delete)', D.activeElement.getAttribute('data-ctx') === 'delete');
   key('Home'); key('ArrowDown'); key('ArrowDown'); await sleep(10);
   key('Enter'); await sleep(20);

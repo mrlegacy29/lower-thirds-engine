@@ -407,7 +407,7 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   { const row = WIN.D.querySelectorAll('.elrow')[0];
     row.dispatchEvent(new WIN.W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 })); ctxItem(WIN, 'copy').dispatchEvent(new WIN.W.MouseEvent('click', { bubbles: true })); await sleep(10);
     ok("a layer's right-click menu has Copy layer", !!ctxItem(WIN, 'copylayer') && !!ctxItem(WIN, 'pastelayer'));
-    closeMenus(WIN); await sleep(10); }
+    closeMenus(WIN); closeMenus(WIN); await sleep(10); }
   ok('the shortcuts sheet lists Copy and Paste', (() => { key(WIN, '?'); const t = (WIN.D.querySelector('.lt-ask:not(.lt-set)') || {}).textContent || '';
     const b = WIN.D.querySelector('.lt-ask:not(.lt-set) [data-ask="ok"]'); if (b) b.click(); return /Copy it/.test(t) && /Paste the copied layer/.test(t); })());
 

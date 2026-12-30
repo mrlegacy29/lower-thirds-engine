@@ -71,14 +71,14 @@ const gear = () => $('btnSet'), page = () => (D.querySelector('#pfNav button.on'
   ok('nothing of it is in Builder', !$('obsGrp') && !$('setBox') && !shown($('urlMode')));
   click($('relayPill')); await sleep(80);
   ok('clicking the pill opens Settings at OBS and output, with Builder still behind it', page() === 'obs' && !!$('setBox') && D.querySelector('#viewSwitch .on').textContent === 'Builder');
-  ok('...whose name in the list has the dot too', !!D.querySelector('#pfNav [data-page="obs"] .at'));
+  ok('...whose name in the list has the dot too', !!D.querySelector('#pfNav [data-has~="obs"] .at'));
   const card = $('obsStat');
   ok('the OBS card says so too', !!card && /\berr\b/.test(card.className) && /OBS isn't connected yet/.test(card.textContent));
   const grp = $('obsGrp');
   ok('the OBS card has the address to paste', !!grp && grp.querySelector('.obsaddr input').value === 'http://localhost:7777/output');
   ok('...and six numbered setup steps', !!grp && grp.querySelectorAll('ol.obssteps li').length === 6 && /1920/.test(grp.textContent) && /Shutdown source when not visible/.test(grp.textContent));
   ok('the page is called "OBS and output" and starts with the OBS card',
-     $('pfPage').querySelector('h2').textContent === 'OBS and output' && $('pfPage').querySelector('.sec[data-sec="output"] .secbody').firstElementChild === grp);
+     $('pfPage').querySelector('h2').textContent === 'Screens and OBS' && D.querySelector('#pfTabs .on').textContent === 'OBS' && $('pfPage').querySelector('.sec[data-sec="output"] .secbody').firstElementChild === grp);
 
   // the alert is rebuilt only when it changes, so its buttons survive the 2-second poll
   const b0 = bar.querySelector('button'); await sleep(2300);
@@ -186,7 +186,7 @@ const gear = () => $('btnSet'), page = () => (D.querySelector('#pfNav button.on'
   /* ---- the ProPresenter page is tidy ---- */
   settings(W, 'pp');
   const conn = D.querySelector('#pfPage .sec[data-sec="conn"]'), heads = [...conn.querySelectorAll('.secbody>.grp>.gh:first-child')].map(x => x.textContent);
-  ok('the ProPresenter page: where it is, how it stands, and the tuning of the clear keys', heads.join() === 'Where ProPresenter is,Status,Telling F1 from F2');
+  ok('the ProPresenter page: where it is, how it stands, and the tuning of the clear keys', heads.join() === 'Where ProPresenter is,Status,Clear keys pressed in ProPresenter');
   const ck = [...conn.querySelectorAll('.secbody>.grp')][2];
   ok('...the tuning starts folded', !!ck && ck.classList.contains('shut'));
   ok('...with every control still inside it (sub-headings hide with it)', !!ck && ck.querySelectorAll('.gsub').length >= 2 && !!ck.querySelector('select, .seg') && !shown(ck.querySelector('.gsub')));
