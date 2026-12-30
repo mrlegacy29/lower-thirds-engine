@@ -436,7 +436,7 @@ live slide hands control back to ProPresenter. Choose **Never comes down** under
 A template is a layout made in Builder: your scripture plate, a plate for pictures, large song words, a name. In Shows you link slides to templates, and from then on a click
 puts the slide up that way. The frame and the snow that are up stay up.
 
-**Make one.** In Builder, the strip at the bottom has two tabs, **Templates** and **Looks**. Press **New template** and choose what it is for: **Scripture**, **Picture or video**,
+**Make one.** In Builder, the strip at the bottom has two tabs, **Templates** and **Looks**. **Hide**, at its right end, folds it to that one bar and gives the room to Preview; **Show** opens it again. Press **New template** and choose what it is for: **Scripture**, **Picture or video**,
 **Song lyrics**, **Scrolling lyrics**, **Name and title**, **Points** or **Blank**. The first two start from the plates your look has. **From a layer on Preview** copies a layer you have already designed,
 and **Turn this layer into a template** (right-click a picture or video layer) moves it out of the look. The template opens on Preview with the frame that is on air behind it. Change it as you
 would a look; it is kept as you go. The bar above it has:
@@ -588,8 +588,9 @@ scripture and names, another for the frame and the snow, a third for a lobby TV,
 - **On the same output they show together.** The tab on the right is in front. Drag a tab to change that.
 - **Goes to** chooses the outputs: the stream, any of your screens, or several at once. **New NDI output for it** and **New OBS
   output for it** make an output with only that builder on it, see-through around it.
-- **Slides on / off** decides whether the live slide (from Shows or ProPresenter) shows in that builder's layers. Off is for a builder
-  with only frames, pictures or words of its own.
+- **Follows slides yes / no** decides whether the slide that is up (from Shows or ProPresenter) shows in that builder's layers. **No** hides the
+  layers that go by the slide (scriptures, songs, names, the slide's pictures) and leaves its frames, pictures, clocks and own words. The
+  line under the buttons names the layers that are hidden by it.
 - **F1** and **F2** always count for all of them, on every output.
 - Right-click a tab to rename, duplicate, move or delete it. A layer can be dragged onto another tab, or sent there from its
   right-click menu.
@@ -1332,7 +1333,11 @@ the layer, under **Content**, **Style** and **Motion**. Every change shows on **
 press **Done** without it, the next song has the changes.
 
 - There are twelve to start from: Music app, Big on the left, Centered, Spotlight, Card, Two lines low, One slide large, Moving color, Fly through, Classic letters,
-  Tall capitals and Two languages. The letters, sizes, colors, what stands before and after, and how it moves can all be changed. **Keep this style…** puts your own first in the list.
+  Tall capitals and Two languages. Everything about them can be changed.
+- **Place and line up** has nine places to stand, left, center or right, and sliders to move, narrow and lower it. Under **Style**: font, size, size of the other
+  words, room between letters and lines, colors, outline, shadow, glow, a plate behind the words, one or two colors behind it all, how many slides show before and
+  after, and the fade at the top and bottom. Under **Motion**: scroll or fade over, how fast, and the feel of it. **Back to normal** undoes one group.
+- **Save as Template…** makes a template of it for any song or screen, and puts it first among the ready-made styles.
 - **With**, above Preview, is the song you see it with: the one that is on air, one of your songs, or made-up words. The arrows go through the words as if you clicked the next slide,
   and **Play through** does it by itself. Only Preview shows this.
 - One template can be on several screens. Under **Screens** each one says which **Template** its songs use, **What scrolls** (songs only, or everything with words) and what

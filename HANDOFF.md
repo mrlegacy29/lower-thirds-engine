@@ -440,6 +440,11 @@ very first setup, on Windows. They are done. Don't follow them.
   to say (`lyAs` puts its `of` on the layer). In the panel `lyWhere` says which such screens don't show the open builder, with one button to
   put it there, and `lyIsntPaint` says when what is up isn't a song. A ProPresenter deck is a song by its groups or by its name (`songName`).
   Also: a new file in a watched folder is noted as taken before the disk is asked (`watchPost`), as two open windows could both take it.
+  **1.110.0: everything about the lyrics can be set.** The settings are in `LY_NUM`, `LY_WORD`, `LY_COL` and `LY_TOG`; `lyDef(k)` is what an
+  arrangement has by itself, and `normLy` keeps only what differs from it, so a look from before is the same object as it was. `createLyrics`
+  puts them on as CSS variables (`dress`, `place`, `around`). `lyGroups` is the panel, `lySketch` the small picture on a tile. Save as Template
+  is `lyTplSave`: a template with a copy of the layer, and the style first in the tiles; the same name asks, then changes that template in place.
+  The strip under Preview folds to its bar (`#lkFold`, `shUI.shelfX`). "Slides on/off" reads "Follows slides yes/no". Test: `lyrics_style_test`.
 - **1.72.0: what comes in.** A whole-app update: `native/ndi.c` can receive too, so `NDI_PART` in `main.js` changed.
   **NDI in**: `createNdiIn` in `ndi.js` listens for sources only while somebody asks (`/ndi/in`), and joins one only while a picture or its
   sound is asked for; it lets go a few seconds after the last one. A source is a medium with the address `input:ndi:<its name, encoded>`; it

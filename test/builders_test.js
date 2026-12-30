@@ -48,7 +48,7 @@ function page(q, C) { const O = boot({ at: 'output' + (q || ''), app: false }); 
 
   /* ---- C ---- */
   X.cfgs.length = 0; X.click(X.at('.bl-add')); await sleep(40); ok('C: +: Builder 2 is open, empty and not live', X.W.ltBuilders.at() !== 'main' && J(X.names()) === '[]' && X.tab('Builder 2').querySelector('.bv').textContent === 'Not live' && X.tab('Builder 2').classList.contains('on') && !X.tab('Builder 1').classList.contains('on'), X.bl());
-  ok('C: what is in front is said, and where it goes', X.at('.bl-say').textContent === 'The tab on the right is in front' && /Goes to Stream/.test(X.at('.bl-acts').textContent) && /Slides on/.test(X.at('.bl-acts').textContent)); const b2 = X.W.ltBuilders.at();
+  ok('C: what is in front is said, and where it goes', X.at('.bl-say').textContent === 'The tab on the right is in front' && /Goes to Stream/.test(X.at('.bl-acts').textContent) && /Follows slides yes/.test(X.at('.bl-acts').textContent)); const b2 = X.W.ltBuilders.at();
   X.add('Two'); await sleep(20); ok('C: its layers are its own: Builder 1\u2019s are kept as they were', J(X.names()) === '["Two"]' && J(X.j('JSON.parse(localStorage.getItem(LS_PREVIEW)).elements.map(e=>e.name)')) === '["One"]');
   ok('C: Take gets it ready', X.at('#btnTrans span').textContent === 'TAKE' && /isn\u2019t live/.test(X.cap()), [X.at('#btnTrans span').textContent, X.cap()]); E('doTake()'); await sleep(40); ok('C: ...and sends nothing', X.cfgs.length === 0 && J(X.j('program.elements.map(e=>e.name)')) === '["Two"]' && X.at('#pgMon').classList.contains('ghost') && X.at('#btnTrans span').textContent === 'READY', [X.cfgs.length, X.at('#btnTrans span').textContent]);
   ok('C: nobody else\u2019s sign says it is on air', !X.at('#pgMon').classList.contains('pending-diff') && /not sent/.test(X.at('#pgTitle').textContent) && /isn\u2019t live/.test((X.at('.ltile') || {}).textContent || ''), [X.at('#pgTitle').textContent, (X.at('.ltile') || {}).textContent]);
@@ -65,7 +65,7 @@ function page(q, C) { const O = boot({ at: 'output' + (q || ''), app: false }); 
 
   /* ---- E ---- */
   const w1 = X.add('Slide one', { live: true }); E('doTake()'); X.open('Builder 2'); X.add('Slide two', { live: true }); E('doTake()'); X.sent.length = 0; X.W.ltShows.go('p1', 0, { list: 'l1', item: 'i1' }); await until(() => X.sent.length); await sleep(60); r = await O.feed(); ok('E: the live slide shows in both', r.includes('Slide one') && r.includes('Slide two'), r);
-  X.click([...X.D.querySelectorAll('.bl-acts button')].find(b => /^Slides/.test(b.textContent))); await sleep(60); r = await O.feed(); ok('E: slides off for Builder 2: only Builder 1 shows it, and Two stays', r.includes('Slide one') && !r.includes('Slide two') && r.includes('Two') && /Slides off/.test(X.at('.bl-acts').textContent), r);
+  X.click([...X.D.querySelectorAll('.bl-acts button')].find(b => /^Follows slides/.test(b.textContent))); await sleep(60); r = await O.feed(); ok('E: slides off for Builder 2: only Builder 1 shows it, and Two stays', r.includes('Slide one') && !r.includes('Slide two') && r.includes('Two') && /Follows slides no/.test(X.at('.bl-acts').textContent), r);
   E('blSlides(blAt(),true); preview.elements=preview.elements.filter(e=>e.name!=="Slide two"); applyPreview(); doTake(); blOpen("main"); preview.elements=preview.elements.filter(e=>e.name!=="Slide one"); applyPreview(); doTake()'); await sleep(60);
 
   /* ---- F ---- */
