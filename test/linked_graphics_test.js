@@ -233,19 +233,14 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
     await until(() => D.querySelector('.elrow'), 4000);
     await sleep(600);   // /packs, then each pack's media list
 
-    // side panel tabs
-    const tabs = [...D.querySelectorAll('#sideTabs .stab')].map(b => b.getAttribute('data-tab'));
-    ok('the side panel has two tabs: Layers, Looks & media (what is set once is in Settings)', tabs.join(',') === 'layers,looks');
-    const P = D.getElementById('panels');
-    ok('Layers is the starting tab', P.getAttribute('data-tab') === 'layers');
-    const tabOf = (k) => { const s = D.querySelector('details.sec[data-sec="' + k + '"]'); return s && s.getAttribute('data-tab'); };
-    ok('every section is filed under a tab', tabOf('layers') === 'layers' && tabOf('presets') === 'looks' && tabOf('packs') === 'looks' &&
-       tabOf('media') === 'looks' && tabOf('theme') === 'looks' && tabOf('rules') === 'layers' && tabOf('data') === 'layers');
-    ok('ProPresenter, OBS and Cloud sync are not among them', !tabOf('conn') && !tabOf('output') && !tabOf('cloud') && !D.querySelector('#panels .sec[data-sec="conn"], #panels .sec[data-sec="cloud"]'));
-    click(W, D.querySelector('.stab[data-tab="looks"]'));
-    ok('clicking Looks & media switches the tab, and remembers it', P.getAttribute('data-tab') === 'looks' && W.localStorage.getItem('pplt.sidetab.v1') === 'looks');
-    ok('...and every section is still in the page (a tab only hides the others)', !!D.querySelector('details.sec[data-sec="presets"]') && !!D.querySelector('details.sec[data-sec="layers"]'));
-    click(W, D.querySelector('.stab[data-tab="layers"]'));
+    // the left panel is for the layers and their settings; what is saved or ready-made is in the strip under Preview
+    const P = D.getElementById('panels'), secs = [...P.querySelectorAll('details.sec[data-sec]')].map(s => s.getAttribute('data-sec'));
+    ok('the left panel has no tabs: the layers first, then the chosen layer, then what goes for the whole design', !D.querySelector('.stab') && secs[0] === 'layers' && secs.includes('element') && ['rules', 'data', 'theme'].every(k => secs.includes(k)), secs);
+    ok('what is saved or ready-made is not there', !['presets', 'packs', 'media'].some(k => secs.includes(k)));
+    ok('ProPresenter, OBS and Cloud sync are not there either', !['conn', 'output', 'cloud'].some(k => secs.includes(k)));
+    ok('the strip under Preview has four tabs', [...D.querySelectorAll('#lkShelf .tt b')].map(b => b.textContent).join() === 'Templates,Looks,Frames,Media');
+    click(W, D.getElementById('lkMed'));
+    ok('...a click changes it, and it is remembered', D.getElementById('lkMed').getAttribute('aria-selected') === 'true' && JSON.parse(W.localStorage.getItem('pplt.showsui.v1')).shelfAt === 'media');
 
     // the stock layers: cards with a chip each
     const rows = [...D.querySelectorAll('.elrow')];
@@ -261,7 +256,6 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
     ok('...that opens on click, grouped by kind, with Motion last', D.querySelector('.addwrap').classList.contains('open') && D.querySelectorAll('.addgrp').length === (D.querySelector('#addFrame') ? 7 : 6)
       && /^Motion/.test([...D.querySelectorAll('.addgrp')].pop().textContent));
     // start from a clean Preview with one scripture + a frame
-    W.localStorage.setItem('pplt.sidetab.v1', 'layers');
     const addBtn = (t) => [...D.querySelectorAll('.addmenu button')].find(b => b.textContent.trim() === '+ ' + t);
     click(W, addBtn('Image / Media')); await sleep(50);
     const frameRow = () => [...D.querySelectorAll('.elrow.gfx')].pop();

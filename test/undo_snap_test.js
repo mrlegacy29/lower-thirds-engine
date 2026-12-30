@@ -125,8 +125,8 @@ const L = (t) => { const l = byType(t).layout; return [l.x, l.y, l.w, l.h].join(
   ok('...and Redo', ctxLabel('redo') === 'Redo' || /^Redo/.test(ctxLabel('redo') || ''));
   closeMenus(); await sleep(10);
   const cp = byName('Scripture copy');
-  ev(rootOf(cp.id), 'contextmenu', { button: 2, clientX: 200, clientY: 200 }); await sleep(20);
-  ok('a layer\'s menu offers Undo too', !!ctxItem('undo'));
+  ev(rootOf(cp.id), 'contextmenu', { button: 2, clientX: 200, clientY: 200 }); await sleep(20); ev(ctxItem('more'), 'click'); await sleep(20);
+  ok('a layer\'s menu offers Undo too, under More', !!ctxItem('undo'));
   ev(ctxItem('undo'), 'click'); await sleep(30);
   ok('...and it works from there', !byName('Scripture copy'));
 

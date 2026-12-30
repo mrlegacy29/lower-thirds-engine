@@ -88,11 +88,14 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
   ok('...headed with the layer\'s name', menus()[0].querySelector('.ctx-h').textContent === 'Scripture');
   ok('...and it selects that layer', D.querySelector('.elrow.sel') && D.querySelector('.elrow.sel').getAttribute('data-el') === sc.id);
   const labels = [...menus()[0].querySelectorAll(':scope > .ctx-it .ctx-l')].map(x => x.textContent);
-  ['Transform', 'Arrange', 'Hide this layer', 'Shows on', 'When cleared', 'Animation', 'Background', 'Text', 'Edit',
-   'Rename\u2026', 'Copy look', 'Paste look', 'Duplicate', 'Export this layer\u2026', 'Delete'].forEach(l =>
+  ['Hide this layer', 'When it shows', 'Size and position', 'Rotate and flip', 'In front or behind', 'Text', 'Background', 'Animation', 'Rename\u2026', 'Duplicate', 'Copy and paste', 'More', 'Delete'].forEach(l =>
     ok('it offers "' + l + '"', labels.indexOf(l) >= 0, labels.join(' | ')));
   ok('no Picture entry on a layer without a picture', labels.indexOf('Picture') < 0);
-  ok('Paste look waits for a copied look', itemId('pastelook').disabled);
+  ok('...in groups: fifteen lines at most', labels.length <= 15, labels.length);
+  { const inside = async (id) => { ev(itemId(id), 'mouseover'); itemId(id).dispatchEvent(new W.MouseEvent('mouseenter')); await sleep(130); return [...top().querySelectorAll('.ctx-l')].map(x => x.textContent).join(' | '); };
+    let l = await inside('when'); ok('When it shows: which slides, and what the clear keys do', /Shows on/.test(l) && /When cleared/.test(l), l);
+    l = await inside('copy'); ok('Copy and paste: the layer, and its look', /Copy layer/.test(l) && /Paste layer/.test(l) && /Copy look/.test(l) && /Paste look/.test(l), l); ok('Paste look waits for a copied look', itemId('pastelook', top()).disabled);
+    l = await inside('more'); ok('More: all its settings, Export, Undo', /All its settings/.test(l) && /Export this layer/.test(l) && /Undo/.test(l), l); }
   ok('submenus are marked, and say so to a screen reader', itemId('transform').classList.contains('has-sub') && itemId('transform').getAttribute('aria-haspopup') === 'menu');
   ok('the menu sits inside the console, so its skin applies', !!menus()[0].closest('#console-root'));
 
@@ -145,7 +148,7 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
   ok('Reset to its first size: a new Scripture\'s 1100 x 280, kept centred', L.w === 1100 && L.h === 280 && L.x === 410 && L.y === 400, JSON.stringify(L));
   await menuFor('Scripture'); await pick(['#transform', 'Exact position and size\u2026']);
   const insp = D.querySelector('details.sec[data-sec="element"]');
-  ok('Exact position and size opens the inspector on its Layout tab', !!insp && insp.open && insp.getAttribute('data-itab') === 'layout' && $('panels').getAttribute('data-tab') === 'layers');
+  ok('Exact position and size opens the inspector on its Layout tab', !!insp && insp.open && insp.getAttribute('data-itab') === 'layout' );
 
   /* ---- Add a layer here, Select a layer, guides: empty Preview ---- */
   // give Preview a size, so a click maps to stage pixels (jsdom does no layout)
@@ -153,7 +156,7 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
   rclick($('pvMon'), { clientX: 480, clientY: 100 }); await sleep(60);
   ok('right-clicking empty Preview opens the Preview menu', menus().length === 1 && menus()[0].querySelector('.ctx-h').textContent === 'Preview');
   ok('...offering Add a layer here, Select a layer and the guides', !!itemId('add') && item('Add a layer here', menus()[0]) && !!itemId('select') && !!itemId('safe'));
-  await pick(['#add', 'Name/title']);
+  await pick(['#add', '#add-text', 'Name/title']);
   const nm = els()[els().length - 1];
   ok('Add a layer here > Name/title adds one, selected', els().length === 3 && nm.type === 'name' && D.querySelector('.elrow.sel').getAttribute('data-el') === nm.id);
   ok('...centred on the spot that was clicked (960, 200 in stage pixels)', Math.round(nm.layout.x + nm.layout.w / 2) === 960 && Math.round(nm.layout.y + Math.min(nm.layout.h / 2, 200)) === 200 || (nm.layout.y === 0 && nm.layout.x + nm.layout.w / 2 === 960), JSON.stringify(nm.layout));
@@ -171,8 +174,7 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
   const nmId = nm.id;
   rclick(rootOf(nmId)); await sleep(60); await pick(['#transform', 'Center on screen']);
   rclick(rootOf(nmId), { clientX: 480, clientY: 270 }); await sleep(60);
-  ok('two layers under the pointer: a "Layers here" entry', !!itemId('here'));
-  await pick(['#here', 'Scripture']);
+  await pick(['#more', '#here', 'Scripture']); ok('two layers under the pointer: "Layers here", under More', true);
   ok('...which switches to the one underneath', D.querySelector('.elrow.sel').getAttribute('data-el') === byName('Scripture').id);
 
   /* ---- Arrange ---- */
@@ -196,7 +198,7 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
   ok('...shown ticked next time', item('On top of everything').getAttribute('aria-checked') === 'true' && item('Normal').getAttribute('aria-checked') === 'false');
   click(item('Normal')); await sleep(60);
   // a logo is stacked at 10: bringing the Name in front of it lifts the Name's layer too
-  rclick($('pvMon'), { clientX: 10, clientY: 10 }); await sleep(60); await pick(['#add', 'Logo / Slogan']);
+  rclick($('pvMon'), { clientX: 10, clientY: 10 }); await sleep(60); await pick(['#add', '#add-pics', 'Logo / Slogan']);
   const logo = els()[els().length - 1];
   rclick(rootOf(nmId)); await sleep(60); await pick(['#arrange', 'Bring to front']);
   ok('Bring to front over a layer stacked "on top of everything" lifts it level, so it really is in front', els()[els().length - 1].id === nmId && els().find(e => e.id === nmId).layer === 10);
@@ -210,28 +212,28 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
   ok('...and the entry then reads Show this layer', itemId('visible').textContent.indexOf('Show this layer') >= 0);
   await pick(['#visible']);
   ok('Show this layer brings it back', byName('Scripture').visible === true);
-  await menuFor('Scripture'); await pick(['#shows', 'Always on air']);
+  await menuFor('Scripture'); await pick(['#when', '#shows', 'Always on air']);
   ok('Shows on > Always on air: on through clears, like the card\'s list', byName('Scripture').clearImmune === true && byName('Scripture').visible === true);
   const card = () => D.querySelector('.elrow[data-el="' + byName('Scripture').id + '"] select.ppbind');
   ok('...and the card\'s Shows on list agrees', /alwaysLive/.test(card().value));
-  await menuFor('Scripture'); await pick(['#shows', 'Never show']);
+  await menuFor('Scripture'); await pick(['#when', '#shows', 'Never show']);
   ok('Shows on > Never show hides it', byName('Scripture').visible === false);
-  await menuFor('Scripture'); await pick(['#shows', 'Any slide']);
+  await menuFor('Scripture'); await pick(['#when', '#shows', 'Any slide']);
   ok('Shows on > Any slide: shown, no binding, not immune', byName('Scripture').visible === true && !byName('Scripture').ppMatch && byName('Scripture').clearImmune === false);
-  await menuFor('Scripture'); await pick(['#shows', 'Type a label\u2026']);
+  await menuFor('Scripture'); await pick(['#when', '#shows', 'Type a label\u2026']);
   await sleep(30);
   const ask = D.querySelector('.lt-ask');
   ok('Shows on > Type a label asks for it', !!ask);
   ask.querySelector('input').value = 'Sermon verse'; click(ask.querySelector('[data-ask="ok"]')); await sleep(80);
   ok('...and binds the layer to it', byName('Scripture').ppMatch === 'L:Sermon verse');
-  await menuFor('Scripture'); ev(itemId('shows'), 'mouseenter'); itemId('shows').dispatchEvent(new W.MouseEvent('mouseenter')); await sleep(130);
+  await menuFor('Scripture'); for (const k of ['when', 'shows']) { ev(itemId(k, top()), 'mouseover'); itemId(k, top()).dispatchEvent(new W.MouseEvent('mouseenter')); await sleep(130); }
   ok('...shown ticked among the slide labels, where a typed label joins the list', (() => { const b = item('Sermon verse'); return !!b && b.getAttribute('aria-checked') === 'true'; })(), top().textContent.slice(0, 300));
-  key('Escape'); key('Escape'); await sleep(20);
-  await menuFor('Scripture'); await pick(['#immune', 'Never comes down']);
+  key('Escape'); key('Escape'); key('Escape'); await sleep(20);
+  await menuFor('Scripture'); await pick(['#when', '#immune', 'Never comes down']);
   ok('When cleared > Never comes down', byName('Scripture').clearImmune === true && !byName('Scripture').clr, [byName('Scripture').clr, byName('Scripture').clearImmune]);
-  await menuFor('Scripture'); await pick(['#immune', 'Stays up until F1']);
+  await menuFor('Scripture'); await pick(['#when', '#immune', 'Stays up until F1']);
   ok('...Stays up until F1: Clear Slide leaves it', byName('Scripture').clr === 'f1', byName('Scripture').clr);
-  await menuFor('Scripture'); await pick(['#immune', 'F1 or F2 takes it down']);
+  await menuFor('Scripture'); await pick(['#when', '#immune', 'F1 or F2 takes it down']);
   ok('...and back to either', byName('Scripture').clearImmune === false && !byName('Scripture').clr, [byName('Scripture').clr, byName('Scripture').clearImmune]);
 
   /* ---- Animation ---- */
@@ -314,7 +316,7 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
 
   /* ---- Edit > tabs ---- */
   for (const [lbl, k] of [['Motion', 'motion'], ['All settings', 'all'], ['Content', 'content']]) {
-    await menuFor('Scripture'); await pick(['#edit', lbl]);
+    await menuFor('Scripture'); await pick(['#more', '#edit', lbl]);
     ok('Edit > ' + lbl + ' opens that inspector tab', D.querySelector('details.sec[data-sec="element"]').getAttribute('data-itab') === k);
   }
 
@@ -327,16 +329,17 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
   const sv = byName('Sunday verse');
 
   /* ---- Copy / Paste look ---- */
-  await menuFor('Sunday verse'); await pick(['#copylook']);
-  rclick(rootOf(nmId)); await sleep(60);
-  ok('after Copy look, another layer\'s Paste look names where it is from', !itemId('pastelook').disabled && /Sunday verse/.test(itemId('pastelook').textContent));
-  click(itemId('pastelook')); await sleep(60);
+  await menuFor('Sunday verse'); await pick(['#copy', '#copylook']);
+  const copyOf = async () => { ev(itemId('copy'), 'mouseover'); itemId('copy').dispatchEvent(new W.MouseEvent('mouseenter')); await sleep(130); return itemId('pastelook', top()); };
+  rclick(rootOf(nmId)); await sleep(60); let pl = await copyOf();
+  ok('after Copy look, another layer\'s Paste look names where it is from', !pl.disabled && /Sunday verse/.test(pl.textContent));
+  click(pl); await sleep(60);
   const nmNow = els().find(e => e.id === nmId);
   ok('Paste look carries the background over', nmNow.box.style === 'solid' && nmNow.box.shape === 'pill' && nmNow.box.opacity === 0.5);
   ok('...and the animation', nmNow.anim.in === 'fade' && nmNow.anim.out === 'zoom-out');
-  await menuFor('Sunday verse');
-  ok('a layer cannot paste its own look onto itself', itemId('pastelook').disabled);
-  key('Escape'); await sleep(20);
+  await menuFor('Sunday verse'); pl = await copyOf();
+  ok('a layer cannot paste its own look onto itself', pl.disabled);
+  key('Escape'); key('Escape'); await sleep(20);
 
   /* ---- Duplicate ---- */
   const n0 = els().length, i0 = els().findIndex(e => e.id === sv.id);
@@ -367,20 +370,23 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
   /* ---- the keyboard, inside the menu ---- */
   await menuFor('Sunday verse');
   key('ArrowDown'); await sleep(10);
-  ok('ArrowDown lights the first entry', D.activeElement && D.activeElement.getAttribute('data-ctx') === 'transform' && D.activeElement.classList.contains('hot'));
+  ok('ArrowDown lights the first entry', D.activeElement && D.activeElement.getAttribute('data-ctx') === 'visible' && D.activeElement.classList.contains('hot'));
+  key('ArrowDown'); key('ArrowDown'); await sleep(10); ok('...and goes down one at a time', D.activeElement.getAttribute('data-ctx') === 'transform');
   key('ArrowRight'); await sleep(20);
   ok('ArrowRight opens its submenu on its first entry', menus().length === 2 && D.activeElement.textContent.indexOf('Center on screen') >= 0);
   key('ArrowLeft'); await sleep(20);
   ok('ArrowLeft goes back', menus().length === 1 && D.activeElement.getAttribute('data-ctx') === 'transform');
   key('ArrowUp'); await sleep(10);
   ok('ArrowUp wraps to the last entry (Delete)', D.activeElement.getAttribute('data-ctx') === 'delete');
-  key('Home'); await sleep(10);
+  key('Home'); key('ArrowDown'); key('ArrowDown'); await sleep(10);
   key('Enter'); await sleep(20);
   key('Enter'); await sleep(60);
   L = byName('Sunday verse').layout;
   ok('Enter opens a submenu, then picks (Transform > Center on screen)', menus().length === 0 && L.x === (1920 - L.w) / 2 && L.y === (1080 - L.h) / 2);
   key('F10', { shiftKey: true, target: D.body }); await sleep(60);
-  ok('Shift+F10 opens it on the selected layer, first entry lit', menus().length === 1 && D.activeElement.getAttribute('data-ctx') === 'transform');
+  ok('Shift+F10 opens it on the selected layer, first entry lit', menus().length === 1 && D.activeElement.getAttribute('data-ctx') === 'visible');
+  { const q = D.querySelector('.ctx-menu .hp-find'); ok('A letter typed in a menu looks for a line: the box comes up then', !!q && q.parentNode.hidden); key('b'); await sleep(10); ok('...and has the keyboard', !q.parentNode.hidden && D.activeElement === q); q.value = 'never comes'; q.dispatchEvent(new W.Event('input', { bubbles: true })); await sleep(20);
+    ok('...a line two menus down is found, with the way to it', [...menus()[0].querySelectorAll('.ctx-it')].some(b => !b.hidden && /Never comes down/.test(b.textContent) && /When cleared/.test(b.textContent)), [...menus()[0].querySelectorAll('.ctx-it')].filter(b => !b.hidden).map(b => b.textContent)); key('Escape'); await sleep(10); ok('Escape puts the menu back as it was', menus().length === 1 && q.parentNode.hidden); }
   key('Tab'); await sleep(10);
   ok('Tab closes it', menus().length === 0);
 

@@ -258,14 +258,12 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     ok('a short list (the box Style) stays flat: no folders, no Find box', !!menu() && !menu().querySelector('.hp-fold,.hp-find') && menu().querySelectorAll('.hp-it').length >= 3);
     key(W, D.body, 'Escape'); await sleep(20);
 
-    /* ---- Ready-made packs: a pack's many looks in two folders, Classic and Refined ---- */
-    click(W, D.querySelector('details.sec[data-sec="packs"] [data-pack="christmas"] .pk-h')); await until(() => D.querySelector('[data-pack="christmas"] .pk-looks .pn'), 4000);
-    const grps = [...D.querySelectorAll('details.sec[data-sec="packs"] .pk-looks details.pk-grp')];
-    const xg = grps.filter(g => g.closest('.pk-looks').querySelector('.pn') && /Frame - Santa Suit/.test(g.closest('.pk-looks').textContent));
-    ok('Ready-made packs: the Christmas looks in two folders, Classic and Refined, 18 each (a design once, its colors as dots)', xg.map(g => g.dataset.tone + ':' + [...g.querySelectorAll('.preset')].reduce((a, p) => a + Math.max(1, p.querySelectorAll('.cdots>*').length), 0)).join() === 'Classic:18,Refined:18' && xg.every(g => +g.querySelector('summary .n').textContent === g.querySelectorAll('.preset').length),
-       grps.map(g => g.dataset.tone + ':' + g.querySelector('summary .n').textContent).join());
-    ok('...closed at first, so the panel is two rows', xg.every(g => !g.open));
-    ok('...the same names in both, the finish only in the heading', [...xg[0].querySelectorAll('.pn')].map(p => p.textContent).sort().join() === [...xg[1].querySelectorAll('.pn')].map(p => p.textContent).sort().join() && !/Refined/.test([...xg[1].querySelectorAll('.pn')].map(p => p.textContent).join()), [...xg[1].querySelectorAll('.pn')].map(p => p.textContent));
+    /* ---- the strip under Preview: a pack's many looks in two parts, Classic and Refined ---- */
+    const st = require('./_strip')(D); await until(() => st.sets('christmas').length, 4000);
+    ok('Frames: the Christmas looks in two parts, Classic and Refined', st.sets('christmas').join() === 'christmas|Classic,christmas|Refined', st.rows().map(o => o.value));
+    const part = (v) => { st.pack(v); return { n: st.count(), names: st.tiles().map(st.name).sort() }; }, cl = part('christmas|Classic'), rf = part('christmas|Refined');
+    ok('...18 looks in each (a design once, its colors as dots)', cl.n === 18 && rf.n === 18 && cl.names.length < 18, [cl.n, rf.n, cl.names.length]);
+    ok('...the same names in both, the finish only in the list', cl.names.join() === rf.names.join() && !/Refined/.test(rf.names.join()), rf.names);
     W.close();
   }
 

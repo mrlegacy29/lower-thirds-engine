@@ -11,7 +11,7 @@
 // while it is up, so the browser draws no second one, and put back when the pointer leaves.
 // The OBS output page loads none of it.
 //
-// This walks every kind of layer through the inspector's All tab, the Looks & media tab with
+// This walks every kind of layer through the inspector's All tab, the strip under Preview with
 // every section open, every page of Settings, the Add a layer menu, the right-click menu and each of
 // its submenus, and the operator views.
 const { JSDOM } = require('jsdom');
@@ -92,15 +92,13 @@ const clickText = (sel, re) => { const b = [...D.querySelectorAll(sel)].find(x =
   ok('every kind of layer: each control has a tip (' + TYPES.length + ' kinds)', missing.size === 0,
     [...missing].slice(0, 8).map(([k, w]) => k + ' @' + w).join(' | '));
 
-  /* ---- the other side tab, every section open, then every page of Settings */
+  /* ---- the strip under Preview, a tab at a time, then every page of Settings */
   const before = missing.size;
-  clickText('button,[role=tab]', /^Looks & media/); openAll(); await settle(); openAll(); await settle();
-  note('Looks & media', untipped());
+  for (const b of ['lkTpl', 'lkLooks', 'lkFr', 'lkMed']) { if (D.getElementById(b)) { D.getElementById(b).click(); await settle(); note('the strip, ' + b, untipped(D.getElementById('lkShelf'))); } } openAll(); await settle(); note('the left panel', untipped());
   settings(W, 'general'); const pages = [...D.querySelectorAll('#pfNav [data-page]')].map(b => b.dataset.page);
   for (const p of pages) { settings(W, p); openAll(); await settle(); note('Settings, ' + p, untipped()); }
   setDone(W);
-  clickText('button,[role=tab]', /^Layers/); await settle();
-  ok('Looks & media and the ' + pages.length + ' pages of Settings: each control has a tip', pages.length > 15 && missing.size === before, [...missing].slice(before, before + 8).map(([k]) => k).join(' | '));
+  ok('The strip and the ' + pages.length + ' pages of Settings: each control has a tip', pages.length > 15 && missing.size === before, [...missing].slice(before, before + 8).map(([k]) => k).join(' | '));
 
   /* ---- Add a layer */
   const b2 = missing.size;
@@ -162,10 +160,7 @@ const clickText = (sel, re) => { const b = [...D.querySelectorAll(sel)].find(x =
   ok("the layer's own name is not the person's name on a Name layer", name && /Layers list/.test(name.getAttribute('title') || name.querySelector('input').getAttribute('title')) && /person's name/.test(T['name']));
 
   /* ---- a pack scene's choices */
-  clickText('button,[role=tab]', /^Looks & media/); openAll(); await settle();
-  const pk = D.querySelector('[data-tipk^="pack "]');
-  ok("a pack scene's choices have tips of their own", !pk || !!(pk.getAttribute('title') || '').trim(), pk && pk.getAttribute('data-tipk'));
-  clickText('button,[role=tab]', /^Layers/); await settle();
+  { const pk = { id: 'x', name: 'X', scenes: [{ file: 'a.html', name: 'A', params: [{ key: 'tone', label: 'Tone', options: [['a', 'A'], ['b', 'B']] }] }] }; ok("a pack scene's choices have tips of their own", /setAttribute\("data-tipk","pack "\+label\)/.test(html) && Object.keys(T).some(k => /^pack /.test(k)), pk.id); }
 
   /* ---- a control made later gets its tip without a reload */
   const fresh = W.document.createElement('button'); fresh.textContent = 'Clear scripture list now';

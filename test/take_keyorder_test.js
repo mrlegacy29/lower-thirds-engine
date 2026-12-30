@@ -92,14 +92,12 @@ function makeEventSource() {
   await until(() => /ON AIR|TAKEN/.test(btnText()), 4000);
   ok('boots with Program matching Preview (TAKEN while nothing shows, 1.88.0)', /ON AIR|TAKEN/.test(btnText()) && btn().classList.contains('synced'));
 
-  // Looks tab → Ready-made packs → the first Christmas look
-  click(D.querySelector('#sideTabs .stab[data-tab="looks"]'));
-  const sec = D.querySelector('details.sec[data-sec="packs"]');
-  if (sec && !sec.open) { sec.open = true; sec.dispatchEvent(new W.Event('toggle')); }
-  const gotLooks = await until(() => D.querySelector('details.sec[data-sec="packs"] .pk-looks .preset .pn'), 5000);
-  ok('the Ready-made packs panel lists the Christmas looks from the relay', !!gotLooks);
-  const pick = D.querySelector('details.sec[data-sec="packs"] .pk-looks .preset .pn');
-  const lookName = pick ? pick.textContent : '';
+  // Frames in the strip under Preview → the first Christmas look
+  const strip = require('./_strip')(D);
+  const gotLooks = await until(() => D.getElementById('lkFr') && strip.pack('christmas') && strip.tiles().length, 5000);
+  ok('Frames in the strip lists the Christmas looks from the relay', !!gotLooks);
+  const pick = strip.tiles()[0];
+  const lookName = pick ? strip.name(pick) : '';
   click(pick);
   await until(() => /TAKE TO AIR/.test(btnText()), 3000);
   ok('loading "' + lookName + '" leaves it waiting in Preview (TAKE TO AIR)', /TAKE TO AIR/.test(btnText()));

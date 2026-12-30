@@ -47,12 +47,12 @@ let pass=0,fail=0; const ok=(n,c)=>{console.log((c?'PASS':'**FAIL**')+'  '+n);c?
   await looksTab(); await clickTo(/^Preview$/);
   ok('Blank/Clear tile always present', !!tileByName('Blank / Clear'));
   ok('empty-state hint shows when no saved looks', /No saved looks yet/.test((D.querySelector('#shLooks .sh-empty')||{}).textContent||''));
-  click([...D.querySelectorAll('#shLooks .sh-empty button')].find(b=>/Ready-made packs/.test(b.textContent))); await sleep(60);
-  ok('...and its button goes to the packs in Builder', !root().classList.contains('shows-v')&&!!D.querySelector('details.sec[data-sec="packs"][open]'));
+  click([...D.querySelectorAll('#shLooks .sh-empty button')].find(b=>/Ready-made frames/.test(b.textContent))); await sleep(60);
+  ok('...and its button goes to them in Builder', !root().classList.contains('shows-v')&&!!D.querySelector('#lkFr[aria-selected="true"]'));
 
   /* ---- save a look in Builder, see it as a tile in Shows ---- */
   click(vbtn('builder')); await sleep(10);
-  const saveBtn=btnByText(/Save Preview as a look/);
+  click(D.getElementById('lkLooks')); await sleep(10); const saveBtn=D.getElementById('lkSave');
   ok('found "Save Preview as a look" button', !!saveBtn);
   click(saveBtn); await sleep(20);
   // in-page naming dialog (Electron has no window.prompt)

@@ -366,19 +366,19 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
   ok('images came back inline, byte for byte', looks(church).pA.config.bgImage === IMG && looks(church).x1.config.bgImage === IMG2);
   ok('the merge went back up as revision 2', serverDoc(S).rev === 2 && serverDoc(S).by === 'Church PC');
   ok('the label lists merged', JSON.stringify(lsJSON(church, 'pplt.pplib.v1').labels) === JSON.stringify(['Lyrics', 'scripture']) || lsJSON(church, 'pplt.pplib.v1').labels.length === 2);
-  ok('the Church presets panel shows the new looks', /Announcements/.test(church.D.querySelector('details.sec[data-sec="presets"]').textContent));
-  const xmasFolder = (pc) => [...pc.D.querySelectorAll('details.sec[data-sec="presets"] .folder')].find(f => /Christmas/.test(f.querySelector('.fn').textContent));
-  xmasFolder(mac).querySelector('.fn').click(); await sleep(5);       // the operator collapses a folder on the Mac
+  const strip = (pc) => require('./_strip')(pc.D), looksOf = (pc) => strip(pc).open('looks').textContent;
+  ok('Church\u2019s strip shows the new looks', /Announcements/.test(looksOf(church)), looksOf(church));
+  const fold = (pc, n) => [...pc.D.querySelectorAll('#lkFolds .fb')].find(b => b.textContent === n);
+  strip(mac).open('looks'); fold(mac, 'Christmas').click(); await sleep(5);       // the operator looks at one folder on the Mac
   await sync(mac);
   ok('Mac picks up Church\'s looks on its next sync', JSON.stringify(lookNames(mac)) === JSON.stringify(lookNames(church)));
-  ok('Mac\'s collapsed folder stays collapsed through the sync (open/closed is per PC)', !!xmasFolder(mac) && xmasFolder(mac).querySelectorAll('.preset').length === 0 &&
-     xmasFolder(church).querySelectorAll('.preset').length === 1);
+  ok('the folder looked at on the Mac stays through the sync (each PC has its own)', fold(mac, 'Christmas').classList.contains('on') && strip(mac).tiles().length === 1 && fold(church, 'All').classList.contains('on') && strip(church).tiles().length > 1, [strip(mac).tiles().length, strip(church).tiles().length]);
   ok('Mac learned the Church label list', lsJSON(mac, 'pplt.pplib.v1').labels.some(l => l === 'Lyrics'));
   ok('Mac\'s status names the other PC as the last change', /last change from Church PC/.test(mac.D.getElementById('cloudStat').textContent));
 
   // ---------- a look saved on the Mac reaches the church ----------
   {
-    const btn = [...mac.D.querySelectorAll('details.sec[data-sec="presets"] button')].find(b => /Save Preview as a look/.test(b.textContent));
+    fold(mac, 'My Presets').click(); const btn = mac.D.getElementById('lkSave');
     btn.click(); await sleep(10);
     const dlg = mac.D.querySelector('.lt-ask:not(.lt-set)');
     dlg.querySelector('input').value = 'Baptism Sunday';
@@ -387,12 +387,12 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     await sync(mac);
     ok('Mac: a newly saved look goes up', JSON.stringify(serverDoc(S).data).indexOf('Baptism Sunday') > 0);
     // church: someone is typing in another field when it arrives, and the look tiles are showing
-    const other = [...church.D.querySelectorAll('#panels input[type="text"]')].find(i => !i.closest('details.sec[data-sec="presets"]') && !i.closest('details.sec[data-sec="cloud"]'));
+    const other = [...church.D.querySelectorAll('#panels input[type="text"]')].find(i => !i.closest('details.sec[data-sec="cloud"]'));
     other.focus();
     await sync(church);
     ok('Church: the new look arrives in its presets', lookNames(church).indexOf('My Presets/Baptism Sunday') >= 0);
-    ok('Church: the presets panel repaints with it', /Baptism Sunday/.test(church.D.querySelector('details.sec[data-sec="presets"]').textContent));
-    ok('Church: the field being typed in keeps focus (only the presets panel was repainted)', church.D.activeElement === other && other.isConnected);
+    ok('Church: the strip repaints with it', /Baptism Sunday/.test(church.D.getElementById('lkShelf').textContent), church.D.getElementById('lkShelf').textContent);
+    ok('Church: the field being typed in keeps focus (only the strip was repainted)', church.D.activeElement === other && other.isConnected);
     church.D.querySelector('#viewSwitch button[data-view="shows"]').click(); await sleep(20);
     church.D.getElementById('shLooksBtn').click(); await sleep(20);
     ok('Shows: a healthy sync is just the green dot (no words), and says so on hover', church.D.getElementById('opCloud').style.display === '' && church.D.getElementById('opCloudDot').className === 'ops-dot ok' && church.D.getElementById('opCloudTxt').textContent === '' && /Looks synced/.test(church.D.getElementById('opCloud').title));
@@ -417,8 +417,7 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     mac2.st.setItem('pplt.presets.v2', JSON.stringify(ml));
     const m3 = boot(S, 'Mac', Object.assign({}, mac2.st._mem)); mac2.W.close(); await sleep(60);
     await sync(m3);
-    const trash = [...church.D.querySelectorAll('details.sec[data-sec="presets"] .preset')].find(n => /Announcements/.test(n.textContent)).querySelector('button.danger');
-    trash.click(); await sleep(10);
+    church.D.querySelector('#viewSwitch button[data-view="builder"]').click(); await sleep(20); { const s = strip(church); s.open('looks'); fold(church, 'All').click(); s.menu(s.tile('Announcements'), /^Delete look/); } await sleep(10);
     await sync(church);
     ok('concurrent: Church kept its delete AND got Mac\'s rename', !looks(church).pB && looks(church).pA.name === 'Sermon (Mac)');
     await sync(m3);
@@ -452,7 +451,7 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     const m6 = boot(S, 'Mac', Object.assign({}, m5.st._mem)); m5.W.close(); await sleep(60);
     await sync(m6);
     S.onRowRead = async () => {   // the operator at church saves a look just as the download starts
-      const btn = [...ch3.D.querySelectorAll('details.sec[data-sec="presets"] button')].find(x => /Save Preview as a look/.test(x.textContent));
+      strip(ch3).open('looks'); const btn = ch3.D.getElementById('lkSave');
       btn.click(); await sleep(5);
       const dlg = ch3.D.querySelector('.lt-ask:not(.lt-set)'); dlg.querySelector('input').value = 'Saved mid-sync'; dlg.querySelector('[data-ask="ok"]').click();
     };
@@ -464,7 +463,7 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     // ---------- a naming dialog holds the apply back ----------
     const y = lib(m6); y.folders[0].items.push({ id: 'pY', name: 'While naming', config: cfg(W, 'Y') }); m6.st.setItem('pplt.presets.v2', JSON.stringify(y));
     const m7 = boot(S, 'Mac', Object.assign({}, m6.st._mem)); m6.W.close(); await sleep(60);
-    [...ch3.D.querySelectorAll('details.sec[data-sec="presets"] button')].find(x => /New folder/.test(x.textContent)).click(); await sleep(5);      // open before the other PC sends it: on a slow machine this one may look by itself in between
+    strip(ch3).open('looks'); strip(ch3).more(/^New folder/); await sleep(5);      // open before the other PC sends it: on a slow machine this one may look by itself in between
     await sync(m7);
     await sync(ch3);
     ok('while a naming dialog is open, an incoming change waits', lookNames(ch3).indexOf('My Presets/While naming') < 0 && !!ch3.D.querySelector('.lt-ask:not(.lt-set)'));
@@ -491,7 +490,7 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
     // reached the cloud, so the next round must still send it; it used to read "nothing to
     // do" and leave it on this PC until the operator happened to change something else.
     S.failFns = new Set(['lt_sync_put']);
-    [...m8.D.querySelectorAll('details.sec[data-sec="presets"] button')].find(x => /New folder/.test(x.textContent)).click(); await sleep(5);
+    strip(m8).open('looks'); strip(m8).more(/^New folder/); await sleep(5);
     { const dlg = m8.D.querySelector('.lt-ask:not(.lt-set)'); dlg.querySelector('input').value = 'Mid-round'; dlg.querySelector('[data-ask="ok"]').click(); }
     await sleep(10);
     await sync(m8);

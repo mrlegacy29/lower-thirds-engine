@@ -290,21 +290,9 @@
   .scroll{overflow:hidden auto;flex:1;min-height:0;padding-bottom:40px}   /* never sideways: one long word must not push the panel out of view */
   .scroll::-webkit-scrollbar,.main::-webkit-scrollbar,.logorow::-webkit-scrollbar{width:10px;height:10px}
   .scroll::-webkit-scrollbar-thumb,.main::-webkit-scrollbar-thumb,.logorow::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px;border:2px solid transparent;background-clip:padding-box}
-  .sidetabs{display:flex;gap:2px;margin:12px 14px 6px;padding:3px;border-radius:10px;background:var(--field);border:1px solid var(--line);flex:none}
-  .sidetabs:empty{display:none}
-  .stab{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 6px;border:0;
-    background:transparent;border-radius:7px;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
-  .stab:hover{color:var(--ink)}
-  .stab.on,.stab.on:hover{color:var(--on-accent);background:var(--lamp)}
-  .stab .stn{display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;min-width:18px;height:18px;padding:0 5px;
-    border-radius:999px;background:var(--panel2);color:var(--muted);font-variant-numeric:tabular-nums}
-  .stab.on .stn{background:rgba(28,27,24,.16);color:var(--on-accent)}
   #panels{display:flex;flex-direction:column}
   #panels>*{flex:none}
-  #panels[data-tab="layers"]>details.sec:not([data-tab="layers"]),
-  #panels[data-tab="looks"]>details.sec:not([data-tab="looks"]){display:none}
   /* Looks & media reads presets, packs, bin, then theme */
-  #panels>details.sec[data-sec="presets"]{order:1} #panels>details.sec[data-sec="packs"]{order:2}
   #panels>details.sec[data-sec="media"]{order:3} #panels>details.sec[data-sec="theme"]{order:4}
   details.sec{border-bottom:1px solid var(--line)}
   details.sec>summary{list-style:none;padding:15px 18px;cursor:pointer;font-size:14px;font-weight:650;display:flex;
@@ -671,18 +659,25 @@
     grid-template-areas:"tabs tabs" "pv pg" "pv take" "feed outs" "dock dock" "shelf shelf" "msg msg" "alert alert";
     grid-template-rows:auto minmax(min-content,0px) auto auto auto minmax(var(--lkh,0px),1fr) auto auto;column-gap:20px;padding:14px 20px 0}
   /* a row of looks stays in sight however many layers there are: their tiles scroll instead */
-  .main.lk{--lkh:162px} @media(max-height:880px) and (min-width:1001px){ .main.lk{--lkh:92px} }
-  @media(max-height:760px) and (min-width:1001px){ .main.lk{--lkh:80px} .main>.logorow{margin-top:8px;padding:6px 20px 8px;gap:6px} .main .ltile{padding:6px 12px 6px} .main .logobtns{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))} .main .lkshelf{padding-top:4px} .main .lkshelf .lh{margin-bottom:2px} }
-  #console-root.remote .main.lk,#console-root.sh-ed .main.lk{--lkh:0px}
+  .main.lk{--lkh:176px} @media(max-height:880px) and (min-width:1001px){ .main.lk{--lkh:112px} .main.lk.lkf{--lkh:150px} }
+  @media(max-height:760px) and (min-width:1001px){ .main.lk{--lkh:92px} .main.lk.lkf{--lkh:132px} .main>.logorow{margin-top:8px;padding:6px 20px 8px;gap:6px} .main .ltile{padding:6px 12px 6px} .main .logobtns{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))} .main .lkshelf{padding-top:4px} .main .lkshelf .lh{margin-bottom:2px} }
+  #console-root.sh-ed .main.lk{--lkh:0px!important}
   /* the shelf: every saved look as a picture, under the monitors */
   .main>.sh-outs{grid-area:outs;margin:10px -2px 0;align-self:end} .main>.sh-outs .sh-out{flex:1 1 0} #console-root.remote .main>.sh-outs,#console-root.sh-ed .main>.sh-outs{display:none!important}
   /* the standalone link: on its page in Settings (pfObs), never here */
   .main>.topbar,.topbar.idle{display:none}
-  .lkshelf{grid-area:shelf;display:flex;flex-direction:column;min-height:0;margin:0 -20px;padding:10px 20px 0;border-top:1px solid var(--line);overflow:hidden}
+  .lkshelf{grid-area:shelf;position:relative;display:flex;flex-direction:column;min-height:0;margin:0 -20px;padding:10px 20px 0;border-top:1px solid var(--line)}
   .lkshelf .tts{display:flex;gap:16px;flex:none} .lkshelf .tt{display:flex;align-items:center;gap:6px;height:30px;padding:0;border:0;background:none;color:var(--muted);box-shadow:none;border-radius:0} .lkshelf .tt:hover{color:var(--ink)} .lkshelf .tt.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)} .lkshelf .tt i{font-style:normal;font-size:11.5px;font-weight:600;color:var(--faint)}
-  .lkshelf .lh>.btn{flex:none}
+  .lkshelf .lh .btn{flex:none} .lkshelf .la{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto} .lkshelf .lh #lkPack{flex-basis:330px} .lkshelf .lh select{flex:0 1 240px;min-width:120px;width:auto;height:30px;margin:0} .lkshelf .lh .seg{flex:none;margin:0}
+  .lkshelf>.sz{position:absolute;left:0;right:0;top:-4px;height:9px;cursor:ns-resize;z-index:2} .lkshelf>.sz::after{content:"";position:absolute;left:50%;top:3px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:var(--line2);opacity:0;transition:opacity .15s} .lkshelf:hover>.sz::after{opacity:1} .lkshelf.shut>.sz{display:none}
+  /* a frame, a picture or a video: the tile of a look, with what it is under it */
+  .lk-t{position:relative;display:block;min-width:0;padding:0;border:0;border-radius:6px;background:var(--panel2);color:var(--ink);text-align:left;cursor:pointer;box-shadow:0 0 0 1px var(--line)} .lk-t:hover{box-shadow:0 0 0 2px #77756F} .lk-t.on{box-shadow:0 0 0 2px var(--accent)}
+  .lk-t .th{position:relative;display:grid;place-items:center;aspect-ratio:16/9;border-radius:6px 6px 0 0;overflow:hidden;background:#05070A;color:var(--faint)} .lk-t .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .lk-t .th.fit img{object-fit:contain} .lk-t .th svg{width:22px;height:22px}
+  .lk-t .du,.lk-t .aw{position:absolute;right:4px;bottom:4px;padding:1px 5px;border-radius:4px;background:rgba(0,0,0,.72);color:#EFEDE8;font-size:11px;font-weight:600} .lk-t .aw{left:4px;right:auto}
+  .lk-t .ft{display:flex;align-items:center;gap:4px;min-width:0;padding:0 8px;min-height:28px} .lk-t .pn{flex:1;min-width:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .lk-t .cdots{margin:-3px -5px -3px 0;max-width:62%;overflow:hidden}
+  .lkshelf .lg>.fv-row{grid-column:1/-1;margin:0 0 2px} .lkshelf .fv-row .fv-l{line-height:30px} .lkshelf .fv-row .seg button{padding:3px 10px}
   /* folded: its bar at the foot of the page, and Preview takes the room */
-  .lkfold{flex:none;display:flex;align-items:center;gap:6px;height:28px;margin-left:auto;padding:0 10px 0 7px;border:1px solid var(--line);border-radius:7px;background:none;color:var(--muted);font-size:12.5px;font-weight:600} .lkfold:hover{color:var(--ink);background:var(--panel2);border-color:var(--line2)}
+  .lkfold{flex:none;display:flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 7px;border:1px solid var(--line);border-radius:7px;background:none;color:var(--muted);font-size:12.5px;font-weight:600} .lkfold:hover{color:var(--ink);background:var(--panel2);border-color:var(--line2)}
   .main.lkx{--lkh:44px} .lkshelf.shut{align-self:end;padding-top:7px} .lkshelf.shut .lh{margin-bottom:7px} @media(min-width:1001px){ .main.lkx{grid-template-columns:minmax(0,2.35fr) minmax(260px,1fr)} }
   .sh-edbar.tpl{flex-wrap:nowrap;gap:6px;padding:8px 10px;container-type:inline-size} .sh-edbar.tpl .btn{flex:0 1 auto;min-width:0;overflow:hidden} .sh-edbar.tpl .btn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-edbar.tpl .try,.sh-edbar.tpl .btn.primary,.sh-edbar.tpl .btn.mo{flex:none} .sh-edbar.tpl .try b{max-width:150px} @container (max-width:1040px){ .sh-edbar.tpl .n{display:none} .sh-edbar.tpl .try b{max-width:84px} .sh-edbar.tpl.sg .try b{max-width:112px} } .sh-edbar.tpl b{color:var(--ink)} .sh-edbar.tpl input{flex:0 1 190px;min-width:96px;width:190px;margin:0;font-weight:650} .sh-edbar.tpl select{width:auto;margin:0} .sh-edbar.tpl .btn .k{color:var(--muted);font-weight:500;margin-right:6px} .sh-edbar.tpl .btn.primary{min-width:72px;justify-content:center} .sh-edbar.tpl .try{display:flex;align-items:center;gap:2px} .sh-edbar.tpl .n{color:var(--muted);font-size:12.5px;white-space:nowrap}
   #console-root.tpl-on .elrow .lchip,#console-root.tpl-on .lrkey{display:none} .sh-edbar.tpl .end{display:flex;align-items:center;gap:8px;margin-left:auto}
@@ -692,8 +687,8 @@
   .lkshelf .lg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));align-content:start;gap:12px;overflow:hidden auto;padding:3px 3px 14px;margin:0 -3px}
   .lkshelf .sh-look .nm{-webkit-line-clamp:1;margin:6px 8px 7px} .lkshelf .none{color:var(--muted);font-size:13px;line-height:1.5} .lkshelf .none .btn{margin:0 0 0 10px}
   /* a laptop: a small picture with the name beside it, so a whole row of looks stays in sight */
-  @media(max-height:880px) and (min-width:1001px){ .lkshelf .lg{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px} .lkshelf .lh{margin-bottom:5px} .lkshelf .sh-look{display:flex;align-items:center} .lkshelf .sh-look .sh-th{flex:none;width:68px;border-radius:6px 0 0 6px} .lkshelf .sh-look .nm{flex:1;min-width:0;margin:0 9px} .lkshelf .sh-look .st{position:static;flex:none;margin-right:8px} }
-  #console-root.sh-ed .lkshelf,#console-root.remote .lkshelf{display:none}
+  @media(max-height:880px) and (min-width:1001px){ .lkshelf .lg{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px} .lkshelf .lh{margin-bottom:5px} .lkshelf .sh-look{display:flex;align-items:center} .lkshelf .sh-look .sh-th{flex:none;width:68px;border-radius:6px 0 0 6px} .lkshelf .sh-look .nm{flex:1;min-width:0;margin:0 9px} .lkshelf .sh-look .st{position:static;flex:none;margin-right:8px} .lk-t{display:flex;align-items:center} .lk-t .th{flex:none;width:84px;border-radius:6px 0 0 6px} .lk-t .ft{flex:1;flex-wrap:wrap;padding:0 8px 0 9px;min-height:0} .lk-t .pn{flex:1 1 60%} .lk-t .cdots{margin:-2px 0 -2px -4px;max-width:none} }
+  #console-root.sh-ed .lkshelf{display:none}
   .mons{display:contents}
   .moncol{display:flex;flex-direction:column;min-width:0}
   .pvcol{grid-area:pv} .pgcol{grid-area:pg}
@@ -1202,9 +1197,9 @@
   .mb-menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 
   /* the right-click menu on Preview and the layer cards, with its submenus */
-  .ctx-menu{position:fixed;z-index:2147483647;min-width:214px;max-width:300px;max-height:calc(100vh - 12px);overflow-y:auto;
-    background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:4px;color:var(--ink);
-    box-shadow:0 18px 46px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.25);font:13px/1.25 var(--ui)}
+  .ctx-menu{position:fixed;z-index:2147483647;min-width:224px;max-width:320px;max-height:calc(100vh - 12px);overflow-y:auto;
+    background:var(--panel2);border:1px solid var(--line2);border-radius:11px;padding:5px;color:var(--ink);
+    box-shadow:0 18px 46px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.25);font:13.5px/1.25 var(--ui)}
   .ctx-menu:focus{outline:none} .ctx-it[hidden],.ctx-h[hidden],.ctx-sep[hidden]{display:none}
   /* hover preview: a list that shows each choice on Preview as the pointer reaches it */
   .hp-menu{position:fixed;z-index:2147483200;min-width:200px;max-width:380px;overflow-y:auto;
@@ -1235,7 +1230,7 @@
   .hp-fold.hot{background:var(--selbg);box-shadow:inset 0 0 0 1px var(--pvline)}
   .hp-fold:focus{outline:none}
   .hp-sub[hidden],.hp-it[hidden],.hp-fold[hidden],.hp-gh[hidden]{display:none}
-  .hp-findrow{position:sticky;top:-4px;z-index:1;margin:-4px -4px 4px;padding:6px 6px 6px;background:var(--panel2);border-bottom:1px solid var(--line)}
+  .hp-findrow[hidden]{display:none} .hp-findrow{position:sticky;top:-4px;z-index:1;margin:-4px -4px 4px;padding:6px 6px 6px;background:var(--panel2);border-bottom:1px solid var(--line)}
   .hp-find{width:100%;box-sizing:border-box;height:28px;padding:0 9px;border:1px solid var(--line2);border-radius:7px;background:var(--panel);
     color:var(--ink);font:13px/1 var(--ui)}
   .hp-tabs{display:flex;gap:4px;margin-top:6px} .hp-tab{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:7px;background:none;color:var(--muted);font:600 12px/1 var(--ui);white-space:nowrap;cursor:pointer} .hp-tab:hover{color:var(--ink)} .hp-tab.on{background:var(--selbg);border-color:var(--pvline);color:var(--ink)} .hp-tab .hp-n{padding:0}
@@ -1249,10 +1244,12 @@
   #console-root:not(.sh-ed):not(.remote) #pvMon:not(:has(.lt-el:not([style*="opacity: 0;"])))>.pvempty{display:grid;animation:pvempty .25s .6s both} #pvMon:not(:has(.lt-el))>.pvempty .no{display:grid;gap:4px} #pvMon:not(:has(.lt-el))>.pvempty .off{display:none} .pvempty .off{display:grid;gap:4px;justify-items:center} @keyframes pvempty{from{opacity:0}}
   #pvMon.pvtrying{box-shadow:0 0 0 2px var(--pvline)}
   .ctx-h{padding:6px 10px 4px 30px;font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ctx-root>.ctx-h:first-child{padding-top:5px;color:var(--ink);font-size:12.5px}
-  .ctx-sep{height:1px;background:var(--line);margin:4px 6px}
+  .ctx-root>:is(.ctx-h:first-child,.hp-findrow[hidden]+.ctx-h){padding-top:6px;padding-bottom:7px;color:var(--ink);font-size:13px}
+  .ctx-sep{height:1px;background:var(--line2);opacity:.7;margin:5px 8px 5px 30px} .ctx-menu:not(:has(>.ctx-it[aria-checked]))>.ctx-sep{margin-left:10px}
+  /* no tick in this one: no empty column in front of it either */
+  .ctx-menu:not(:has(>.ctx-it[aria-checked]))>.ctx-it{grid-template-columns:minmax(0,1fr) auto;padding-left:11px} .ctx-menu:not(:has(>.ctx-it[aria-checked]))>.ctx-it>.ctx-ck{display:none} .ctx-menu:not(:has(>.ctx-it[aria-checked]))>.ctx-h{padding-left:11px}
   .ctx-it{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:6px;width:100%;
-    border:0;background:none;padding:6px 8px 6px 6px;border-radius:6px;text-align:left;font:inherit;color:inherit;white-space:nowrap}
+    border:0;background:none;padding:7px 9px 7px 6px;border-radius:7px;text-align:left;font:inherit;color:inherit;white-space:nowrap}
   .ctx-it .ctx-l{overflow:hidden;text-overflow:ellipsis} .ctx-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
   .ctx-it:focus{outline:none}
   .ctx-it.hot,.ctx-it.open{background:var(--selbg);box-shadow:inset 0 0 0 1px var(--pvline)}
@@ -1260,7 +1257,7 @@
   .ctx-ck{color:var(--pvink);font-size:12px;text-align:center}
   .ctx-k{color:var(--faint);font-size:11.5px;padding-left:16px;font-variant-numeric:tabular-nums}
   .ctx-w{display:block;color:var(--faint);font-size:11px;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
-  .ctx-it.has-sub .ctx-k{font-size:16px;line-height:1;color:var(--muted)}
+  .ctx-it.has-sub .ctx-k{font-size:0;padding-left:14px} .ctx-it.has-sub .ctx-k::after{content:"";display:block;width:6px;height:6px;margin-right:2px;border:solid var(--muted);border-width:1.6px 1.6px 0 0;transform:rotate(45deg)} .ctx-it.has-sub:is(.hot,.open) .ctx-k::after{border-color:var(--ink)}
   .ctx-it.danger{color:#ff8a82}
   #pvMon:focus,#pvMon:focus-visible{outline:none}
 
@@ -2120,7 +2117,7 @@
   /* the slide editor: the slides down the left, the one being designed large, its controls right */
   #console-root.sh-ed{grid-template-columns:228px minmax(0,1fr) 392px;grid-template-rows:52px auto minmax(0,1fr);grid-template-areas:"head head head" "ebar ebar ebar" "estrip main side"}
   #console-root.sh-ed .side{border-right:0;border-left:1px solid var(--line)}
-  #console-root.sh-ed .sidetabs,#console-root.sh-ed .pgcol,#console-root.sh-ed .main>*:not(.mons):not(.sh-ef):not(.alertstack):not(#opTake){display:none!important}
+  #console-root.sh-ed .pgcol,#console-root.sh-ed .main>*:not(.mons):not(.sh-ef):not(.alertstack):not(#opTake){display:none!important}
   #console-root.sh-ed .main{grid-template-columns:minmax(0,1fr);grid-template-areas:"pv" "eform" "msg" "alert";grid-template-rows:auto auto auto minmax(0,1fr);padding:14px 22px 0}
   #console-root.sh-ed .pvcol{width:100%;max-width:calc((100vh - 390px)*16/9);min-width:min(420px,100%);margin:0 auto} #console-root.sh-ed .pvcol .monitor{max-width:none}
   #console-root.sh-ed .montitle.pv .lamp,#console-root.sh-ed .montitle.pv .ms,#console-root.sh-ed .elrow .lchip,#console-root.sh-ed .elrow .lopts,#console-root.sh-ed .elrow .latt:not(:has(.aline)){display:none}
@@ -2186,7 +2183,6 @@
   </header>
 
   <aside class="side">
-    <div class="sidetabs" id="sideTabs" role="tablist"></div>
     <div class="scroll" id="panels"></div>
   </aside>
 
@@ -2238,7 +2234,7 @@
         <span class="lrkey" title="Where each layer stands in Program, what OBS shows. Click a tile to switch it on or off in Preview, then Take to send it."><i class="k-live"></i>Live <i class="k-ready"></i>Ready <i class="k-off"></i>Off <i class="k-new"></i>Not taken</span></div>
       <span id="logoBtns" class="logobtns"></span>
     </div>
-    <section class="lkshelf" id="lkShelf" aria-label="Your looks"></section>
+    <section class="lkshelf" id="lkShelf" aria-label="Templates, looks, frames and media"></section>
     <!-- The other kind of link for OBS, with the look inside it. It is shown on the "OBS and output" page of
          Settings (pfObs), which borrows this row; here it is never on show. -->
     <div class="topbar">
@@ -13568,7 +13564,7 @@ if(!isOutput){
   const pvStage=createStage(pvScaler,{interactive:true,keep:true,onHug:()=>{ applyPreview(); renderPanels(); },
     editWorn:(id)=>!_editOwn.has(id),
     onChange:()=>{ savePreview(); rebuildInspectorLayoutOnly(); },
-    onSelect:(id)=>{ selectedId=id; if(sideTab!=="layers") setSideTab("layers"); renderPanels();
+    onSelect:(id)=>{ selectedId=id; renderPanels();
       try{ pvMon.focus({preventScroll:true}); }catch(e){} },        // so the arrow keys nudge it
     onContext:(id,x,y)=>{ const d=preview.elements.find(e=>e&&e.id===id); if(d) openLayerMenu(d,x,y,stagePoint(x,y)); },
     // a line dragged on its own (the reference, the verse): its move, onto the look it wears
@@ -15603,11 +15599,7 @@ if(!isOutput){
     panels.append(secRules());
     panels.append(secData());
     panels.append(secTheme());
-    panels.append(secPresets());
-    panels.append(secMedia());
-    panels.append(secPacks());
     if(pf) pfAgain();
-    paintSideTabs();
     foldGroups(panels);
     // Adding, renaming or deleting a logo has to reach the operator row immediately — it
     // lives outside #panels, so nothing else would repaint it.
@@ -16058,39 +16050,10 @@ if(!isOutput){
     return new Proxy(d,{get:(t,k)=>K[k]?entry.look[k]:N(k)&&entry.look.lines[k]!==undefined?entry.look.lines[k]:t[k], set:(t,k,v)=>{ if(K[k]) entry.look[k]=v; else if(N(k)) entry.look.lines[k]=v; else t[k]=v; return true; }});
   }
 
-  /* ---- side panel tabs ----
-     What a look is made of, and nothing else: LAYERS (the layer cards, the selected layer's
-     inspector, and what drives them: the look's automation rules and live data) and LOOKS &
-     MEDIA (presets, packs, the Media bin, the brand theme). What is set once (ProPresenter,
-     OBS and output, the clear keys, Cloud sync) is in Settings (pfOpen), which draws those
-     sections itself. Every section stays in the page and a tab only hides the others, so a
-     section repainted on its own, or found by its data-sec, works the same in any tab. */
-  const SEC_TAB={layers:"layers",element:"layers",presets:"looks",packs:"looks",media:"looks",theme:"looks",
-    rules:"layers",data:"layers"}, SEC_SET={conn:1,keys:1,output:1,cloud:1};      // SEC_SET: on a page of Settings
-  const SIDE_TABS=[["layers","Layers"],["looks","Looks & media"]];
-  const LS_SIDETAB="pplt.sidetab.v1";
-  let sideTab=(function(){ try{ const v=localStorage.getItem(LS_SIDETAB); return SIDE_TABS.some(t=>t[0]===v)?v:"layers"; }catch(e){ return "layers"; } })();
-  function setSideTab(t){
-    if(!SIDE_TABS.some(x=>x[0]===t)) return;
-    sideTab=t; try{ localStorage.setItem(LS_SIDETAB,t); }catch(e){}
-    paintSideTabs();
-    // a tab whose sections are all folded would open on nothing: its first one opens
-    const own=[...panels.querySelectorAll('details.sec[data-tab="'+t+'"]')], first=own.find(d=>d.getAttribute("data-sec")===(t==="looks"?"presets":"layers"));
-    if(first&&!own.some(d=>d.open)) first.open=true;
-    try{ panels.scrollTop=0; }catch(e){}
-  }
-  function paintSideTabs(){
-    const bar=$("sideTabs"); if(!bar) return;
-    panels.setAttribute("data-tab",sideTab);
-    bar.textContent="";
-    SIDE_TABS.forEach(([k,label])=>{
-      const n=k==="layers"?((preview&&preview.elements)||[]).filter(Boolean).length:0;
-      const b=el("button",{class:"stab"+(k===sideTab?" on":""),role:"tab","aria-selected":k===sideTab?"true":"false","data-tab":k,
-        onclick:()=>setSideTab(k)},[el("span",{text:label})]);
-      if(n) b.append(el("span",{class:"stn",text:String(n)}));
-      bar.append(b);
-    });
-  }
+  /* The side panel holds what a design is made of, and nothing else: the layers, the settings of the chosen one, and
+     what goes for all of them (rules, live data, the brand's colors and fonts). What is picked from (templates, looks,
+     frames, media) is in the strip under Preview (lkShelf), and what is set once is in Settings (pfOpen). */
+  const SEC_SET={conn:1,keys:1,output:1,cloud:1};      // on a page of Settings
   /* Groups fold: click a group's heading. "Match other layers" starts
      folded, and so does the tuning of the clear keys in Settings, the rest open (the inspector's tabs keep it short now, so Animation and Motion no
      longer need to start shut); each heading remembers what it was left as. */
@@ -16112,7 +16075,7 @@ if(!isOutput){
     key=key||title;
     if(SEC_SET[key]){ const b=el("div",{class:"secbody"}); (bodyNodes||[]).forEach(n=>n&&b.append(n)); return el("div",{class:"sec","data-sec":key},[b]); }
     const isOpen=(key in secState)?secState[key]:!!open;
-    const d=el("details",{class:"sec","data-sec":key,"data-tab":SEC_TAB[key]||"layers"}); if(isOpen)d.setAttribute("open","");
+    const d=el("details",{class:"sec","data-sec":key}); if(isOpen)d.setAttribute("open","");
     d.addEventListener("toggle",()=>{ secState[key]=d.open; });
     const sm=el("summary",null,[el("span",{text:title}),el("span",{class:"chev",html:"&#8250;"})]);
     const b=el("div",{class:"secbody"}); (bodyNodes||[]).forEach(n=>n&&b.append(n));
@@ -17366,7 +17329,8 @@ if(!isOutput){
       m.addEventListener("mouseenter",()=>clearTimeout(c.hov));
       let sep=true;
       // more choices than fit: a box to find one by name
-      if((items||[]).filter(x=>x&&x!=="-"&&x.heading==null).length>HP_FOLD){ const q=m._q=el("input",{type:"search",class:"hp-find",placeholder:"Find\u2026",title:"Type a few letters: only what has them in its name stays","aria-label":"Find in this menu",autocomplete:"off",spellcheck:"false"});
+      const many=(items||[]).filter(x=>x&&x!=="-"&&x.heading==null).length;
+      if(many>HP_FOLD||(!c.stack.length&&many>6)){ const q=m._q=el("input",{type:"search",class:"hp-find",placeholder:"Find\u2026",title:"Type a few letters: only what has them in its name stays","aria-label":"Find in this menu",autocomplete:"off",spellcheck:"false"});
         q.addEventListener("input",()=>{ const w=q.value.toLowerCase().split(/\s+/).filter(Boolean); let first=null; [...m.children].forEach(x=>{ if(x.classList.contains("hp-findrow")) return; if(!x._it){ x.hidden=!!w.length; return; } x.hidden=!w.every(y=>String(x._it.label).toLowerCase().indexOf(y)>=0); x.classList.remove("hot"); if(!x.hidden&&!x.disabled&&!first) first=x; });
           // and what is inside the lines that open, each with the way to it: the nearest first, twelve at most
           (m._deep||[]).forEach(x=>x.remove()); const hit=[]; if(w.length) (function look(list,way){ (list||[]).forEach(s=>{ if(!s||s==="-"||s.heading!=null||s.disabled) return; const own=String(s.label).toLowerCase(), all=(way.join(" ")+" "+own).toLowerCase();
@@ -17375,7 +17339,7 @@ if(!isOutput){
           m._deep=hit.sort((a,b)=>a[0]-b[0]).slice(0,12).map(([,s,way])=>{ const b=line(s); b.classList.add("deep"); b.querySelector(".ctx-l").append(el("span",{class:"ctx-w",text:way.join(" \u203a ")})); m.append(b); if(!first&&!b.disabled) first=b; return b; });
           { const r=m.getBoundingClientRect(), vh=window.innerHeight||720; if(r.bottom>vh-6) m.style.top=Math.round(Math.max(6,vh-6-r.height))+"px"; }
           if(w.length&&first) first.classList.add("hot"); });
-        m.append(el("div",{class:"hp-findrow"},[q])); }
+        m.append(el("div",Object.assign({class:"hp-findrow"},many>HP_FOLD?{}:{hidden:""}),[q])); }
       (items||[]).forEach(it=>{
         if(!it) return;
         if(it==="-"){ if(!sep) m.append(el("div",{class:"ctx-sep",role:"separator"})); sep=true; return; }
@@ -17421,10 +17385,10 @@ if(!isOutput){
       const top=c.stack[c.stack.length-1], cur=(a&&a._it&&menuOf(a))||(a&&c.stack.find(m=>m._q===a))||top, inQ=!!a&&a===cur._q;
       const items=kids(cur), i=inQ?items.findIndex(b=>b.classList.contains("hot"))-(a.value?0:1):items.indexOf(a);
       const stop=()=>{ e.preventDefault(); e.stopPropagation(); };
-      if(inQ&&a.value&&k==="Escape"){ stop(); a.value=""; a.dispatchEvent(new Event("input")); return; }
+      if(inQ&&a.value&&k==="Escape"){ stop(); a.value=""; a.dispatchEvent(new Event("input")); if(items.length<=HP_FOLD){ a.parentNode.hidden=true; cur.focus({preventScroll:true}); } return; }
       if(inQ&&k==="Enter"){ stop(); run(items.find(b=>b.classList.contains("hot"))||(a.value?items[0]:null)); return; }
       if(inQ&&(k.length===1||k==="Home"||k==="End"||(a.value&&/^Arrow(Left|Right)$/.test(k)))) return;
-      if(top._q&&k.length===1&&k!==" "&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ top._q.focus({preventScroll:true}); return; }
+      if(top._q&&k.length===1&&k!==" "&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ top._q.parentNode.hidden=false; top._q.focus({preventScroll:true}); return; }
       if(k==="Escape"){ stop(); if(!back(cur)) closeCtx(); return; }
       if(k==="ArrowDown"||k==="ArrowUp"){ stop(); if(!items.length) return;
         hot(items[k==="ArrowDown"?(i+1)%items.length:(i<=0?items.length-1:i-1)]); return; }
@@ -17668,7 +17632,6 @@ if(!isOutput){
     try{ localStorage.setItem(LS_ITAB,k); }catch(e){}
     if(viewMode!=="builder") setView("builder");
     secState.element=true;
-    if(sideTab!=="layers") setSideTab("layers");
     renderPanels();
     const s=panels.querySelector('details.sec[data-sec="element"]');
     if(s){ s.open=true; try{ s.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){} }
@@ -17687,7 +17650,7 @@ if(!isOutput){
   }
   const layersAt=(pt)=>pt?preview.elements.filter(e=>e&&e.layout&&pt.x>=e.layout.x&&pt.x<=e.layout.x+e.layout.w&&pt.y>=e.layout.y&&pt.y<=e.layout.y+e.layout.h):[];
   const layerLabel=(e)=>(e.name||TYPE_LABELS[e.type]||e.type)+(e.visible===false?"  (hidden)":"");
-  function pickLayer(id){ selectedId=id; pvStage.select(id); if(sideTab!=="layers") setSideTab("layers"); renderPanels(); }
+  function pickLayer(id){ selectedId=id; pvStage.select(id); renderPanels(); }
 
   function layerMenuItems(d,pt){
     // While its frame is up, a linked lower third shows the look it wears, and the menu edits
@@ -17833,50 +17796,58 @@ if(!isOutput){
     const here=layersAt(pt); if(shLayerEdit&&edAll().length>1) return edMenu();
     const canPaste=!!styleClip&&styleClip.fromId!==d.id;
     const mod=KEY_MAC?"\u2318":"Ctrl+";
-    const own=!!shLayerEdit, menu=[
-      {heading:d.name||TYPE_LABELS[d.type]||d.type,title:TYPE_LABELS[d.type]||d.type},
-      {id:"transform",label:"Transform",sub:transform},
-      {id:"rotate",label:"Rotate",sub:turnMenu(d)},
-      own?{id:"edarr",label:"Arrange",sub:edArrangeMenu()}:{id:"arrange",label:"Arrange",sub:arrange},
+    /* Three levels: here what is reached for every day, in each group the rest of it, and under that the choices.
+       A line that is only for some layers sits in the group it belongs to, so the menu keeps its shape. */
+    const own=!!shLayerEdit, shape=[
       own&&/^(free|line)$/.test(b.shape||"")?{id:"ed-pts",label:"Change its points",run:()=>pvStage.penEdit(d.id)}:null,
       canArt(d)?{id:"art-colors",label:"Change its colors\u2026",title:"Click a color in the picture, then choose what it turns into",run:()=>artEdit(d,"colors",pt)}:null,
       canArt(d)&&!drawn(boxOfEl(d))?{id:"art-shape",label:d.cam?"Its edges\u2026":"Shape and edges\u2026",title:d.cam?"A bevel or an outline":"Pull, push or bend its sides, round its corners, give it a bevel or an outline",run:()=>artEdit(d,d.cam?"edges":"shape")}:null,
-      ...((it)=>it&&!shLayerEdit?[{id:"asslide",label:"Edit it as a slide\u2026",title:"The slide this picture was made from, with everything on it",run:()=>shBnEdit(it)}]:[])(d.type==="media"&&d.box?binIdx.items.find(x=>x.sl&&"/bin/"+x.file===d.box.mediaSrc):null),
       canPull(d)?{id:"pull",label:"Pull its corners\u2026",title:"Drag each corner where you want it: leaning, or as if it were seen from the side",run:()=>{ if(selectedId!==d.id) pickLayer(d.id); pvStage.pullEdit(d.id); }}:null,
-      "-",
+    ].filter(Boolean), slideOf=d.type==="media"&&d.box&&!own?binIdx.items.find(x=>x.sl&&"/bin/"+x.file===d.box.mediaSrc):null;
+    if(sidable(d)) transform.splice(5,0,{id:"side",label:"Where the plate sits",title:"On the frame\u2019s bottom, top or a side, or off the frame: anywhere, any size",sub:sideMenu(d)});
+    if(text&&parts.length) text.splice(-2,0,"-",{heading:"One line on its own"},...parts);
+    const menu=[
+      {heading:d.name||TYPE_LABELS[d.type]||d.type,title:TYPE_LABELS[d.type]||d.type},
       {id:"visible",label:d.visible===false?"Show this layer":"Hide this layer",run:set(()=>{ d.visible=d.visible===false; })},
-      {id:"shows",label:"Shows on",sub:showsOn},
-      {id:"immune",label:"When cleared",title:"What Clear slide (F2) and Clear everything (F1) do to it",sub:radio(CLEAR_WAYS,clearWay(d),(v)=>setClearWay(d,v))},
+      own?null:{id:"when",label:"When it shows",title:"On which slides it is up, and which key takes it down",sub:[{id:"shows",label:"Shows on",sub:showsOn},{id:"immune",label:"When cleared",title:"What Clear slide (F2) and Clear everything (F1) do to it",sub:radio(CLEAR_WAYS,clearWay(d),(v)=>setClearWay(d,v))}]},
       "-",
-      {id:"anim",label:"Animation",sub:anim},
-      {id:"bg",label:"Background",sub:bg},
+      {id:"transform",label:"Size and position",sub:transform},
+      {id:"rotate",label:"Rotate and flip",sub:turnMenu(d)},
+      own?{id:"edarr",label:"Arrange",title:"Line it up, group it, lock it, in front or behind",sub:edArrangeMenu()}:{id:"arrange",label:"In front or behind",sub:arrange},
+      "-",
       text?{id:"text",label:"Text",sub:text}:null,
-      ...parts,
       media?{id:"media",label:"Picture",sub:media}:null,
-      sidable(d)?{id:"side",label:"Where the plate sits",title:"On the frame\u2019s bottom, top or a side, or off the frame: anywhere, any size",sub:sideMenu(d)}:null,
-      {id:"edit",label:"Edit",sub:[
-        {label:"Content",run:()=>editTab(d,"content")},{label:"Style",run:()=>editTab(d,"style")},
-        {label:"Layout",run:()=>editTab(d,"layout")},{label:"Motion",run:()=>editTab(d,"motion")},
-        "-",{label:"All settings",run:()=>editTab(d,"all")}]},
-      here.length>1?{id:"here",label:"Layers here",sub:here.slice().reverse().map(e=>({label:layerLabel(e),check:e.id===d.id,run:()=>pickLayer(e.id)}))}:null,
+      {id:"bg",label:"Background",sub:bg},
+      shape.length?{id:"shape",label:"Colors and shape",title:"The colors in the drawing, its sides, corners and edges",sub:shape}:null,
+      {id:"anim",label:"Animation",sub:anim},
       "-",
       {id:"rename",label:"Rename\u2026",run:()=>renameEl(d)},
-      {id:"copylook",label:"Copy look",key:KEY_MAC?"\u2325\u2318C":"Ctrl+Alt+C",title:"Copies this layer's look (panel, picture, animation and text style), to paste onto other layers. Its words, place and ProPresenter label aren't copied.",
-        run:()=>{ copyLookFrom(d); renderPanels(); }},
-      {id:"pastelook",label:canPaste?"Paste look from \u201c"+styleClip.fromName+"\u201d":"Paste look",key:KEY_MAC?"\u2325\u2318V":"Ctrl+Alt+V",disabled:!canPaste,
-        run:()=>{ if(pasteLookOnto(d,styleClip,styleClipParts)){ applyPreview(); renderPanels(); } }},
-      ...shEdSameMenu(d),
       {id:"duplicate",label:"Duplicate",key:mod+"D",run:()=>duplicateEl(d)},
-      {id:"copylayer",label:"Copy layer",key:mod+"C",title:"Copies the whole layer, to paste here or on another computer's tab",run:()=>copyLayer(d)},
-      pasteLayerItem(),
-      sendToItems(d),
-      {id:"export",label:"Export this layer\u2026",run:()=>exportElement(d)},
-      "-",
-      ...undoItems(),
+      {id:"copy",label:"Copy and paste",sub:[
+        {id:"copylayer",label:"Copy layer",key:mod+"C",title:"Copies the whole layer, to paste here or on another computer's tab",run:()=>copyLayer(d)},
+        pasteLayerItem(),
+        "-",
+        {id:"copylook",label:"Copy look",key:KEY_MAC?"\u2325\u2318C":"Ctrl+Alt+C",title:"Copies this layer's look (panel, picture, animation and text style), to paste onto other layers. Its words, place and ProPresenter label aren't copied.",
+          run:()=>{ copyLookFrom(d); renderPanels(); }},
+        {id:"pastelook",label:canPaste?"Paste look from \u201c"+styleClip.fromName+"\u201d":"Paste look",key:KEY_MAC?"\u2325\u2318V":"Ctrl+Alt+V",disabled:!canPaste,
+          run:()=>{ if(pasteLookOnto(d,styleClip,styleClipParts)){ applyPreview(); renderPanels(); } }},
+        ...shEdSameMenu(d)]},
+      {id:"more",label:"More",sub:[
+        {id:"edit",label:"All its settings",title:"In the panel at the left",sub:[
+          {label:"Content",run:()=>editTab(d,"content")},{label:"Style",run:()=>editTab(d,"style")},
+          {label:"Layout",run:()=>editTab(d,"layout")},{label:"Motion",run:()=>editTab(d,"motion")},
+          "-",{label:"All settings",run:()=>editTab(d,"all")}]},
+        slideOf?{id:"asslide",label:"Edit it as a slide\u2026",title:"The slide this picture was made from, with everything on it",run:()=>shBnEdit(slideOf)}:null,
+        here.length>1?{id:"here",label:"Layers here",sub:here.slice().reverse().map(e=>({label:layerLabel(e),check:e.id===d.id,run:()=>pickLayer(e.id)}))}:null,
+        own?null:"-",
+        own?null:sendToItems(d),
+        own?null:{id:"export",label:"Export this layer\u2026",run:()=>exportElement(d)},
+        "-",
+        ...undoItems()]},
       "-",
       {id:"delete",label:"Delete",key:KEY_MAC?"\u232b":"Del",danger:true,run:()=>deleteEl(d)}
     ];
-    return own?menu.filter(x=>!x||!/^(shows|immune|sendto|export)$/.test(x.id||"")):menu;      // (those belong to a lower third)
+    return menu.filter(Boolean);
   }
   /* Every key the console answers to, in one place (press ? outside a field). The two
      global clear keys are listed only in the desktop app, which is where they work. */
@@ -18022,14 +17993,11 @@ if(!isOutput){
   function stageMenuItems(pt){
     if(shLayerEdit){ const all=preview.elements.filter(Boolean), at=(k)=>()=>{ shEdPiece(k); const d=sel(selectedId); if(d&&pt&&k!=="media"){ d.layout.x=Math.round(pt.x-d.layout.w/2); d.layout.y=Math.round(pt.y-d.layout.h/2); edFit(d.layout); applyPreview(); renderPanels(); } };
       return [{heading:"Slide"},...undoItems(),"-",{id:"ed-add",label:pt?"Add here":"Add",sub:[{label:"Words",run:at("words")},{label:"Shape",run:at("shape")},{label:"Draw a shape",run:()=>edDraw()},{label:"Picture or video",run:at("media")},{label:"QR code",run:at("qr")}]},pasteLayerItem(),{id:"ed-all",label:"Pick everything",key:shKey("A"),disabled:!all.length,run:()=>{ const l=all.filter(d=>!d.lock&&d.visible!==false).map(d=>d.id); if(l.length) pvStage.pickMany(l,l[l.length-1]); }},{id:"select",label:"Pick a layer",disabled:!all.length,sub:all.slice().reverse().map(e=>({label:layerLabel(e)+(e.lock?" (locked)":""),check:e.id===selectedId,run:()=>pickLayer(e.id)}))}].concat(shEdOn()?["-",{id:"ed-view",label:"View",sub:edViewMenu()}]:[],["-",{id:"keys",label:"Keyboard shortcuts",key:"?",run:()=>showShortcuts()}]); }
-    const add=frCan()?[{heading:"Frames"},{label:frCur()?"Another frame\u2026":"Frame\u2026",title:FR_SAY,run:()=>frPick()},{label:"Small camera\u2026",title:"The camera small, in a frame of its own",run:()=>camDlg()}]:[];
-    LAYER_GROUPS.forEach(([g,types])=>{
-      add.push({heading:g});
-      types.forEach(t=>add.push({label:TYPE_LABELS[t],run:()=>addLayer(t,pt)}));
-    });
-    add.push({heading:"Pictures"},{label:"Picture plate",title:"Your scripture plate, made for pictures and videos instead of words. Each slide you click puts its own in it",run:()=>addPicLayer(pt)},{heading:"Songs"},{label:"Scrolling lyrics",title:"The whole song, scrolling with the slides, as in a music app",run:()=>addLyrLayer()},{heading:"Motion"},
+    const add=[], kind=(t)=>({label:TYPE_LABELS[t],run:()=>addLayer(t,pt)}), of=(g)=>LAYER_GROUPS.find(x=>x[0]===g)[1].map(kind);
+    if(frCan()) add.push({label:frCur()?"Another frame\u2026":"Frame\u2026",title:FR_SAY,run:()=>frPick()},{label:"Small camera\u2026",title:"The camera small, in a frame of its own",run:()=>camDlg()},"-");
+    add.push({id:"add-text",label:"Text",sub:of("Text")},{id:"add-lists",label:"Lists",sub:of("Lists")},{id:"add-pics",label:"Pictures and graphics",sub:of("Graphics").concat("-",{label:"Picture plate",title:"Your scripture plate, made for pictures and videos instead of words. Each slide you click puts its own in it",run:()=>addPicLayer(pt)})},{id:"add-motion",label:"Motion",sub:[
       {label:"Motion background",title:"A looping video, full screen, behind everything else",run:()=>addMotionLayer("bg")},
-      {label:"Motion overlay",title:"A video in front of everything (snow, confetti)",run:()=>addMotionLayer("fg")});
+      {label:"Motion overlay",title:"A video in front of everything (snow, confetti)",run:()=>addMotionLayer("fg")}]},{label:"Scrolling lyrics",title:"The whole song, scrolling with the slides, as in a music app",run:()=>addLyrLayer()});
     { const m=frameMatch({type:"bulletList",id:""}); if(m) add.unshift({label:"Match the “"+(m.f.name||"frame")+"”",title:"A layer you add gets the design made for the frame that is up",check:addMatches(),run:()=>setAddMatches(!addMatches())},"-"); }
     const all=(preview.elements||[]).filter(Boolean);
     return [
@@ -20085,10 +20053,10 @@ if(!isOutput){
     startObsPoll();
     return box;
   }
-  // Opens a section of Builder's side panel on its tab and scrolls to it (what Shows and Settings send there).
-  function openSection(tab,key){
+  // Opens a section of Builder's side panel and scrolls to it, or the strip at one of its tabs (what Shows and Settings send there).
+  function openSection(key){
     if(viewMode==="shows") setView("builder");
-    setSideTab(tab);
+    if(SF_TAB.some(x=>x[0]===key)) return void sfGo(key);
     const d=panels.querySelector('details.sec[data-sec="'+key+'"]'); if(!d) return;
     d.open=true; setTimeout(()=>{ try{ d.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){} },30);
   }
@@ -20379,56 +20347,6 @@ if(!isOutput){
   /* ---- presets + folders ---- */
   // the folder every computer starts with has kept its old name inside (computers match folders by it); it is shown as what it holds
   function foldSay(f){ const n=String(f&&f.name||""); return n==="My Presets"?"My looks":n; }
-  function secPresets(){
-    const wrap=el("div");
-    presets.folders.forEach((f,fi)=>{
-      // the templates have their own place, the strip under Preview: once is enough
-      if(f.id===TPL_FOLD&&f.items.every(x=>x&&x.config&&tplOf(x.config))){ if(f.items.length) wrap.append(el("p",{class:"hint tp-at"},[shN(f.items.length,"template")+(f.items.length===1?" is":" are")+" in the strip under Preview. ",el("button",{type:"button",class:"lnk",text:"Show them",onclick:()=>{ shUI.shelfT=true; delete shUI.shelfX; shSaveUI(); lkShelf(); const s=$("lkShelf"); if(s&&s.scrollIntoView) s.scrollIntoView({block:"nearest"}); }})])); return; }
-      const fol=el("div",{class:"folder"});
-      const fh=el("div",{class:"fh"},[
-        el("span",{class:"fico",html:svg("folder")}),
-        // _open starts undefined and the render below treats undefined as OPEN, so
-        // `!undefined` was true and the first click "opened" an already-open folder —
-        // it took two clicks to collapse. Normalise against how it actually renders.
-        el("span",{class:"fn",html:"",onclick:()=>{f._open=(f._open===false);renderPanels();}}),
-        iconBtn("save","Save current preview into this folder",()=>savePresetTo(fi)),
-        iconBtn("pencil","Rename folder",()=>{askText("Folder name:",foldSay(f),"Rename").then(n=>{if(n&&n!==foldSay(f)){f.name=n;savePresets(presets);renderPanels();}});}),
-        iconBtn("trash","Delete folder",()=>sure("Delete the folder \""+foldSay(f)+"\"?\n\n"+(f.items.length?"The "+(f.items.length===1?"look":f.items.length+" looks")+" in it "+(f.items.length===1?"goes":"go")+" with it. "+dzSay:"It is empty."),"Delete",()=>{ const i=presets.folders.indexOf(f); if(i<0) return; f.items.forEach(it=>{ if(it) dzKeep(it.config,"look",it.name); }); presets.folders.splice(i,1);savePresets(presets);renderPanels();},true),"danger")
-      ]);
-      fh.querySelector(".fn").append(foldSay(f),el("span",{class:"hc",text:String(f.items.length)}));
-      fol.append(fh);
-      if(f._open!==false){ f.items.forEach((p,pi)=>{
-        fol.append(el("div",{class:"preset"},[
-          el("span",{class:"pn",title:"Load into Preview",text:p.name,onclick:()=>loadPreset(p)}),
-          // Destroyed the saved look with no confirmation AND no feedback — the operator
-          // could not tell whether the click had registered, so a second "did that work?"
-          // click was the natural next move.
-          iconBtn("refresh","Overwrite with current preview",(e)=>{
-            const b=e&&e.currentTarget;
-            const bare=!(preview.elements||[]).length&&((p.config&&p.config.elements)||[]).length; sure((bare?'Preview is empty. Overwrite "'+p.name+'" with nothing?\n\nIts '+shN(bare,"layer")+" "+(bare===1?"goes":"go")+". ":'Overwrite "'+p.name+'" with the current preview?\n\nThis replaces the saved look. ')+dzSay,"Overwrite",()=>{
-            dzKeep(p.config,"look",p.name); p.config=snapshotForPreset(); savePresets(presets);
-            if(b){ b.classList.add("ok"); setTimeout(()=>b.classList.remove("ok"),900); } },true); }),
-          iconBtn("pencil","Rename",()=>{askText("Look name:",p.name,"Rename").then(n=>{if(n){p.name=n;savePresets(presets);renderPanels();}});}),
-          // Deleting a FOLDER two lines up already confirms; deleting a saved look did not,
-          // so one mis-click destroyed it with no undo and no feedback.
-          iconBtn("trash","Delete",()=>{
-            const u=shLkUses(p.id); sure('Delete the saved look "'+p.name+'"?\n\n'+(u?"It is used by "+u+" in Shows. They go back to the usual design.\n\n":"")+dzSay,"Delete",()=>{ const i=f.items.indexOf(p); if(i<0) return; dzKeep(p.config,"look",p.name);
-            f.items.splice(i,1);savePresets(presets);renderPanels();},true);},"danger")
-        ]));
-      }); }
-      wrap.append(fol);
-    });
-    const actions=el("div",{class:"row lkacts"},[
-      el("button",{class:"btn sm",html:svg("plus")+" New folder",onclick:()=>{askText("New folder name:","Folder","Create").then(n=>{if(n){presets.folders.push({id:uid(),name:n,items:[]});savePresets(presets);renderPanels();}});}}),
-      el("button",{class:"btn sm",html:svg("save")+" Save Preview as a look",onclick:()=>savePresetTo(0)}),
-      el("button",{class:"btn ghost sm",html:svg("download")+" Export look",title:"Saves everything on Preview to a .json file, to load into another console",onclick:exportLook}),
-      el("button",{class:"btn ghost sm",html:svg("download")+" Export all looks",title:"Saves all your looks to one .json file",onclick:exportPresets}),
-      el("button",{class:"btn ghost sm",html:svg("upload")+" Import…",title:"Loads a look, a single layer or a library of looks from a .json file",onclick:importGraphics}),
-      dz.on?el("button",{class:"btn ghost sm",html:svg("reset")+" Earlier designs\u2026",title:"Bring back a design, or a saved look, as it was before",onclick:()=>pfOpen("designs")}):null
-    ]);
-    const note=el("p",{class:"hint",html:"<b>Export look</b> saves the design on Preview to a file, and <b>Import</b> reads one back. It asks before it replaces anything. Pictures from the Media bin aren't in the file: Cloud sync brings them to your other computers."});
-    return section("Looks & folders",[wrap,actions,note],false,"presets");
-  }
   /* ---- cloud sync (engine: createCloudSync, top of the script) ---- */
   // Every folder and look needs an id, unique across the library, before it can sync: an
   // "Import... ADD" of a file exported from this same library brings the same ids in twice,
@@ -20466,7 +20384,6 @@ if(!isOutput){
       // unrelated sync land on objects nothing saved any more.
       if(changed){ binIdx=nb; lsSet(LS_BIN,binIdx); tellNames();
         if(binWin) binWin.render(); showsBin();
-        const om=panels.querySelector('details.sec[data-sec="media"]'); if(om) om.replaceWith(secMedia());
       }
       binSyncSoon();
     }
@@ -20480,8 +20397,6 @@ if(!isOutput){
         try{ localStorage.setItem(LS_PPLIB,JSON.stringify(ppLib)); }catch(e){} }
     }finally{ cloudApplying=false; }
     if(ppChanged) _ppSelRepaint.forEach(fn=>{ try{ fn(); }catch(e){} });
-    const old=panels.querySelector('details.sec[data-sec="presets"]');
-    if(old) old.replaceWith(secPresets());
     showsLooks();
     return true;
   }
@@ -20806,7 +20721,7 @@ if(!isOutput){
     if(!a.i) blPart={k:a.k,n:0,s:""}; if(!blPart||blPart.k!==a.k||blPart.n!==a.i) return {ok:false,msg:"a piece got lost, try again"}; blPart.s+=a.s; blPart.n++; if(a.i+1<a.n) return {ok:true,bl:1};      // (bl: an older version answers a request it doesn't know with a plain yes)
     let c=null; try{ c=JSON.parse(blPart.s); }catch(e){} blPart=null; if(!c||typeof c!=="object"||!Array.isArray(c.elements)) return {ok:false,msg:"it arrived damaged, try again"}; const x=blAdd(await cloud.unpack(c),String(a.name||"").trim().slice(0,40),{slides:a.slides!==false}); if(!x) return {ok:false,msg:"it has eight builders already"}; blPaint(); shToast("\u201c"+x.name+"\u201d came from "+who+". It is a tab in Builder, Not live.",{any:true,ms:12000}); return {ok:true,bl:1}; }
   const blToMenu=(id)=>{ const l=shDoc.screens.filter(s=>s.role!=="stage"&&(id!=="main"||s.bl||s.show.lower!==false)), own=(s)=>id==="main"&&s.look&&s.id!=="main"; return [{heading:blName(id)+" goes to"}].concat(l.map(s=>{ const on=blOn(id,s); return own(s)?{label:s.name,disabled:true,title:"It shows a look of its own. All outputs, below, is where that is set"}:{label:s.name,check:on,title:on?"Take it off this output":"Show it on this output too"+(s.look&&id!=="main"?", in front of the look that is set there":""),run:()=>blTo(id,s,!on)}; }),["-",shNdCan()?{label:"New NDI output for it",title:"A picture of its own on the network, see-through, with nothing on it but this builder",run:()=>blNewOut(id,true)}:null,{label:"New OBS output for it",title:"An address of its own for a Browser source in OBS, with nothing on it but this builder",run:()=>blNewOut(id,false)},"-",{label:"All outputs\u2026",title:"Every screen and output: names, NDI, what else is on it",run:()=>shScreensDialog()}]).filter(Boolean); };
-  const blMenu=(id)=>{ const r=blRec(id), i=bl.order.indexOf(id), T=comp?compTargets().filter(t=>!t.me):[], many=blMany(); return [{heading:blName(id)},{label:r.live?"Make it Not live":"Make it Live",title:r.live?"Take it off every output. It stays here as it is":"Send it out",run:()=>blLive(id,!r.live)},{label:"Goes to",sub:blToMenu(id).slice(1)},{label:"Follows slides",check:r.slides,title:"On: its layers for scriptures, songs, names and pictures show the slide that is up. Off: those are hidden here, and only its frames, pictures and own words show",run:()=>blSlides(id,!r.slides)},"-",{label:"Rename\u2026",run:()=>blRename(id)},{label:"Duplicate",title:"A new builder with the same layers, Not live",run:()=>blNew(id)},many&&i>0?{label:"Move left",title:"Further back, where they overlap",run:()=>blMove(id,-1)}:null,many&&i<bl.order.length-1?{label:"Move right",title:"Further in front, where they overlap",run:()=>blMove(id,1)}:null].concat(T.map(t=>({label:"Copy to "+t.name,title:"It gets a builder with these layers, Not live. What is on air there stays",run:()=>blCopyTo(id,t)})),id==="main"?[]:["-",{label:"Delete\u2026",danger:true,run:()=>blDel(id)}]).filter(Boolean); };
+  const blMenu=(id)=>{ const r=blRec(id), i=bl.order.indexOf(id), T=comp?compTargets().filter(t=>!t.me):[], many=blMany(); return [{heading:blName(id)},{label:r.live?"Make it Not live":"Make it Live",title:r.live?"Take it off every output. It stays here as it is":"Send it out",run:()=>blLive(id,!r.live)},{label:"Goes to",sub:blToMenu(id).slice(1)},{label:"Follows slides",check:r.slides,title:"On: its layers for scriptures, songs, names and pictures show the slide that is up. Off: those are hidden here, and only its frames, pictures and own words show",run:()=>blSlides(id,!r.slides)},"-",{label:"Rename\u2026",run:()=>blRename(id)},{label:"Duplicate",title:"A new builder with the same layers, Not live",run:()=>blNew(id)},many&&i>0?{label:"Move left",title:"Further back, where they overlap",run:()=>blMove(id,-1)}:null,many&&i<bl.order.length-1?{label:"Move right",title:"Further in front, where they overlap",run:()=>blMove(id,1)}:null].concat(T.length?{label:"Copy to another computer",title:"It gets a builder with these layers, Not live. What is on air there stays",sub:T.map(t=>({label:t.name,run:()=>blCopyTo(id,t)}))}:[],id==="main"?[]:["-",{label:"Delete\u2026",danger:true,run:()=>blDel(id)}]).filter(Boolean); };
   // in the words of the Take key, for a builder that isn't sent
   function blDeadSay(pend){ const r=blRec(blAt()); return r.live?"It goes to no output. Choose one under Goes to":pend?"This builder isn\u2019t live. Take gets it ready, Live sends it":(program.elements||[]).length?"Ready. Press Live, beside its name, to send it":"This builder is empty, and not live"; }
   function blPgSay(){ if(remote||blPlain()) return ""; const l=blGoes(blAt()), s=pgScreen(); return blDead()?blName(blAt())+", not sent":"on "+s.name+(l.length>1?" and "+(l.length-1)+" more":""); }
@@ -21562,61 +21477,8 @@ if(!isOutput){
     refresh();
     return blk;
   }
-  const packFold=new Set();      // the open ones: the panel is drawn again after each look that is loaded
-  // one pack at a time is open: the church's own to begin with
-  let packAt="victory";
-  function packBlock(pk){
-    const shut=packAt!==pk.id, g=el("div",{class:"grp pk-blk"}), acts=[], n0=(pk.looks||[]).length?lookCards(pk,pk.looks.filter(l=>l&&typeof l.file==="string")).length:0;
-    g.append(el("button",{type:"button",class:"gh pk-h","aria-expanded":String(!shut),onclick:()=>{ packAt=shut?pk.id:""; const box=g.parentNode; packsDraw(box); const b=box.querySelector('[data-pack="'+pk.id+'"] .pk-h'); if(b){ b.focus({preventScroll:true}); if(shut&&b.scrollIntoView) b.scrollIntoView({block:"nearest"}); } }},[el("span",{class:"chev",html:"&#8250;"}),el("span",{class:"t",text:String(pk.name||pk.id)}),n0?el("span",{class:"n",text:shN(n0,"look")}):null])); g.dataset.pack=pk.id;
-    if(shut) return g;
-    if(pk.about){ const ab=el("button",{type:"button",class:"hint pk-about",title:"What is in this pack","aria-expanded":"false",text:String(pk.about),onclick:()=>ab.setAttribute("aria-expanded",ab.classList.toggle("all")?"true":"false")}); g.append(ab); }
-    const looks=(Array.isArray(pk.looks)?pk.looks:[]).filter(l=>l&&typeof l.file==="string");
-    if(looks.length){
-      g.append(el("label",{class:"fld",text:"Looks (a click loads one into Preview)"}));
-      const list=el("div",{class:"pk-looks"+(pk.folders?" pics":"")}), again=()=>{ if(!g.isConnected) return null; const n=packBlock(pk); g.replaceWith(n); return n; };
-      if(pk.folders&&pk.media&&!binPackMedia[pk.id]) binLoadPackMedia(pk).then(again,()=>{});      // (for the pictures)
-      if(fvHas(pk)) g.append(fvRow(()=>fvFocus(again()),true));
-      // a design once, its colors as dots: a click loads the color that is shown
-      const row=(c)=>{ const l=c.look, f=lookFam(pk,l), one=c.all.length<2, dots=colDots(c.all.map(y=>lookDot(pk,y)),lookDot(pk,l),(d)=>{ c.look=d.look; famCol.set(c.fam,lookFam(pk,d.look).col); b.replaceWith(row(c)); },true), tip="Load into Preview"+(one?"":": "+f.des+", "+f.col), go=()=>loadPackLook(pk,l.file);
-        const b=pk.folders?el("button",{type:"button",class:"preset pc",title:tip,onclick:go},[((t)=>el("span",{class:"th"},[t?el("img",{src:t,alt:"",loading:"lazy",draggable:"false"}):null]))(binLookThumb(pk,l.file)),el("span",{class:"pn",text:one?(rows.find(x=>x.v==="pl:"+pk.id+":"+l.file)||{t:l.name}).t:f.des}),dots]):el("div",{class:"preset"},[
-          el("span",{class:"pn",title:tip,text:one?tones.length>1?packShortName(pk,l.name).replace(/ \(Refined\)$/,"").replace(/, Refined\)$/,")"):packShortName(pk,l.name):f.des,onclick:go}),dots]); return b; };      // (its finish is the heading above it)
-      // many looks: in folders by tone (the same split as the Look lists), each opening in place
-      const at=(r)=>r.path[packOff(pk)?2:1], rows=packLookRows(pk), tones=[...new Set(rows.map(at).filter(Boolean))];
-      if(pk.folders&&tones.length>1&&!pk._fold){ pk._fold=1; packFold.add(pk.id+"|"+tones[0]); }      // its pictures are seen without opening anything
-      if(tones.length>1) tones.forEach(t=>{
-        const mine=lookCards(pk,looks.filter(l=>rows.some(r=>at(r)===t&&r.v==="pl:"+pk.id+":"+l.file)));
-        const fk=pk.id+"|"+t, fo=el("details",{class:"pk-grp","data-tone":t},[el("summary",{},[el("span",{text:t}),el("span",{class:"n",text:String(mine.length)})])].concat(pk.folders?el("div",{class:"pk-g"},mine.map(row)):mine.map(row)));
-        if(packFold.has(fk)) fo.setAttribute("open",""); fo.addEventListener("toggle",()=>{ if(fo.open) packFold.add(fk); else packFold.delete(fk); }); list.append(fo);
-      });
-      else lookCards(pk,looks).forEach(c=>list.append(row(c)));
-      g.append(list);
-      acts.push(el("button",{class:"btn sm",html:svg("plus")+" Add all to my looks",
-        title:"Put every look in this pack into a folder of looks named after it",
-        onclick:(e)=>addPackToPresets(pk,e.currentTarget)}));
-    }
-    if(pk.folders&&!shLayerEdit) acts.push(el("button",{class:"btn sm",text:"Small camera\u2026",title:"The camera small in one of these frames, with the slide full screen or beside it",onclick:()=>camDlg({pk:pk.id})}));
-    if(pk.media||looks.length) acts.push(el("button",{class:"btn sm",text:pk.media?"Pictures and videos\u2026":"Look files\u2026",
-        title:"Browse and download this pack's pictures, videos and look files in the Media bin",
-        onclick:()=>openMediaBin({view:"pack:"+pk.id})}));
-    if(acts.length) g.append(el("div",{class:"row pk-acts"},acts));
-    if((pk.scenes||[]).length){
-      g.append(el("div",{class:"gh",text:"OBS scenes"}));
-      g.append(packSceneBlock(pk));
-    }
-    return g;
-  }
-  function secPacks(){
-    const body=[];
-    if(packs===null) body.push(el("p",{class:"hint",text:"Looking for the packs that came with the app…"}));
-    else if(!packs.length) body.push(el("p",{class:"hint",text: packsErr==="file"
-        ? "Ready-made packs come with the desktop app. Open the console from the app, or from http://localhost:"+RELAY_PORT+" while node relay.js is running, to use them."
-        : packsErr ? "Couldn't reach the app's relay for the ready-made packs ("+packsErr+")."
-        : "This version of the app has no ready-made packs."}));
-    const box=el("div"); packsDraw(box); body.push(box);
-    return section("Ready-made packs",body,false,"packs");
-  }
-  // what is for another season comes last, under its own heading
-  function packsDraw(box){ box.innerHTML=""; const l=packs||[], off=l.filter(packOff); l.filter(p=>!packOff(p)).forEach(pk=>box.append(packBlock(pk))); if(off.length){ box.append(el("p",{class:"hint pk-off",text:OFF_NAME})); off.forEach(pk=>box.append(packBlock(pk))); } }
+  // its OBS scenes, in a window of their own
+  function packScenes(pk){ const d=shDialog("OBS scenes: "+(pk.name||pk.id),[packSceneBlock(pk)],[["Done",()=>d.close(),"primary"]]); return d; }
 
   /* =========================================================== MEDIA BIN (console)
      The operator's library of pictures and videos. The FILES are kept by the relay on this
@@ -21925,7 +21787,6 @@ if(!isOutput){
   }
   function binPaint(){
     try{
-      const s=document.querySelector('[data-binstat]'); if(s) s.textContent=binStatusText();
       if(binWin) binWin.paintFoot();
     }catch(e){}      // the page is going away
   }
@@ -23191,24 +23052,6 @@ if(!isOutput){
   }
   function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
-  function secMedia(){
-    const body=[];
-    if(!SERVED){
-      body.push(el("p",{class:"hint",text:"The Media bin keeps your pictures and videos with the desktop app. Open the console from the app, or from http://localhost:"+RELAY_PORT+" while node relay.js is running."}));
-      return section("Media bin",body,false,"media");
-    }
-    const n=binIdx.items.length, nv=binIdx.items.filter(x=>x.kind==="video").length;
-    const fileIn=el("input",{type:"file",multiple:"",accept:"image/*,video/*,.mov,.webm",style:"display:none"});
-    fileIn.onchange=()=>{ const fs=[...(fileIn.files||[])]; fileIn.value=""; binImport(fs,"").then(()=>{ const o=panels.querySelector('details.sec[data-sec="media"]'); if(o) o.replaceWith(secMedia()); }); };
-    body.push(el("div",{class:"row split"},[
-      el("button",{class:"btn sm primary",text:"Open Media bin",onclick:()=>openMediaBin()}),
-      el("button",{class:"btn sm",html:svg("plus")+" Import…",title:"Adds pictures and videos from this computer to the Media bin (or drop files on this window)",onclick:()=>fileIn.click()})]),fileIn);
-    body.push(el("p",{class:"hint",text:n?(n+" item"+(n===1?"":"s")+" ("+nv+" video"+(nv===1?"":"s")+") in "+binIdx.folders.length+" folder"+(binIdx.folders.length===1?"":"s")+"."):
-      "Keep logos, backgrounds, loops and slides here, full quality, in folders - then use them in any look, or download them."}));
-    body.push(el("p",{class:"hint","data-binstat":"",text:binStatusText()}));
-    return section("Media bin",body,false,"media");
-  }
-
   /* ---- the two views: Builder and Shows ---- */
   const LS_VIEW="pplt.view.v1";
   /* ONE APP: everything is run from Shows, and Builder is the editor that opens from it. "two": the two tabs
@@ -23457,7 +23300,7 @@ if(!isOutput){
   function shLkEdit(id){ const p=shLookFind(id); if(!p||p.blank){ shToast("That look has been deleted.",{warn:true}); return false; }
     if(remote){ shToast("Go back to this computer's own tab first: a look is changed on its Preview.",{warn:true}); return false; }
     if(tplOf(p.config)) return tplOpen(id);
-    if(shLayerEdit) shLayersDone(true,true); if(tplE) tplDone(true); histBreak(); loadPreset(p); histBreak(); setView("builder"); if(sideTab!=="layers") setSideTab("layers"); return true; }
+    if(shLayerEdit) shLayersDone(true,true); if(tplE) tplDone(true); histBreak(); loadPreset(p); histBreak(); setView("builder"); return true; }
   // a theme of its own, from a look
   function shLkToTheme(t){ const l=clone(lookDrawn(t.slides[0].layers||[],{text:SH_TRY})), n=normTheme(Object.assign({},t,shThemeOf(l,null,t.name)||{},{id:"",name:t.name,slides:undefined})), out=normTheme(Object.assign({},n,{slides:[{label:"Words",text:SH_TRY,bg:null,layers:l}]})); for(let i=2,b=out.name;shDoc.themes.some(x=>x.name.toLowerCase()===out.name.toLowerCase());i++) out.name=b+" "+i; return out; }
   // the other way: a slide's, a theme's or a prop's design, saved among Builder's looks
@@ -25465,7 +25308,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   // the list at the left got shorter: the playlist or the folder that is open stays in sight
   function shLibSee(){ const t=$("shTree"), n=t&&t.querySelector(".sh-row.on"); if(!n||!t.contains(n)) return; let b=n.parentNode; while(b&&b!==document.body&&!(b.scrollHeight>b.clientHeight+4&&/auto|scroll/.test(getComputedStyle(b).overflowY))) b=b.parentNode; if(!b||b===document.body) return; const r=n.getBoundingClientRect(), v=b.getBoundingClientRect(); if(r.bottom>v.bottom-2) b.scrollTop+=r.bottom-v.bottom+8; else if(r.top<v.top) b.scrollTop-=v.top-r.top+30; }
   // the bin's list changed: repainted once it settles
-  function showsBin(){ if(shBinQ.t||viewMode!=="shows"||!shBinOpen()) return; shBinQ.t=setTimeout(()=>{ shBinQ.t=null; if($("shBin")) shBinPaint(); },80); }
+  function showsBin(){ if(viewMode==="builder"){ sfSoon(); return; } if(shBinQ.t||viewMode!=="shows"||!shBinOpen()) return; shBinQ.t=setTimeout(()=>{ shBinQ.t=null; if($("shBin")) shBinPaint(); },80); }
   function shBinViews(){                     // [view, name, how deep, count]
     const mine=binMine(), out=[["all","All your media",0,mine.length],["fav","Favorites",0,mine.filter(x=>x.fav).length+binUI.pf.map(mediaOf).filter(Boolean).length],...(recents.media.length?[["recent","Recently used",0,recents.media.map(mediaOf).filter(Boolean).length]]:[]),["in","Live inputs",0,shLwMiss().length+shLws.list.length+shWebs().length+shNiList().length+shInputs.list.filter(d=>d.kind==="videoinput").length]];
     shDoc.mls.forEach(l=>out.push(["ml:"+l.id,l.name,0,l.items.length,"ml"]));
@@ -25796,11 +25639,11 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
         const p=shAddPres(shNewPres(k)); shSelect(p.groups[0].slides[0].id); shRenameAsk(p,true); }})),
       ["-",{label:"Bible passage\u2026",title:"Look up a verse or a passage",disabled:!SERVED,run:()=>shBibToggle(true)},
        {label:"Paste lyrics\u2026",title:"Paste a song's words: a blank line starts a slide, [Chorus] or Chorus: starts a group",run:()=>shLyricsDialog()},
-       {label:"Import files\u2026",title:"PowerPoint, SongSelect, ChordPro, Word and text files: one presentation for each",run:()=>shPickFiles(SH_FILES,(l)=>shImportFiles(l))},
+       {label:"Import",imp:true,title:"Files, pictures, the Media bin, Planning Center, ProPresenter",sub:[{label:"Import files\u2026",title:"PowerPoint, SongSelect, ChordPro, Word and text files: one presentation for each",run:()=>shPickFiles(SH_FILES,(l)=>shImportFiles(l))},
        {label:"Pictures as slides\u2026",title:SERVED?"One slide for each picture: slides saved as pictures from PowerPoint, Keynote or Canva":"Pictures need the app",disabled:!SERVED,run:()=>shPickFiles("image/*",(l)=>shPicSlides(l))},
        {label:"Media bin as slides\u2026",title:SERVED?"One slide for each picture or video you choose there":"The Media bin needs the app",disabled:!SERVED,run:()=>openMediaBin({many:(ms)=>shMediaSlides(shMetas(ms))})},{label:"Slideshow from the Media bin\u2026",title:SERVED?"Several pictures and videos on one slide":"The Media bin needs the app",disabled:!SERVED,run:()=>openMediaBin({many:(ms)=>shMediaOne(shMetas(ms))})},
        {label:"Planning Center\u2026",title:"Turn a service planned there into a playlist, with its songs, their order and the readings",disabled:!SERVED,run:()=>shPlanDialog()},
-       {label:"Import from ProPresenter\u2026",title:"Bring in libraries, playlists, themes and messages from ProPresenter, choosing what to bring",run:()=>shPPImportDialog()},
+       {label:"Import from ProPresenter\u2026",title:"Bring in libraries, playlists, themes and messages from ProPresenter, choosing what to bring",run:()=>shPPImportDialog()}]},
        "-",{label:"New folder\u2026",title:"A folder in the library",run:()=>shNewFolder("library")},
        {label:"Themes\u2026",title:"The looks a full-screen slide is drawn in",run:()=>shThemesDialog()},"-",shSmpItem()]);
   }
@@ -25815,7 +25658,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     {label:"Delete one",sub:T.map(t=>({label:t.name,danger:true,run:()=>{ shEdit(()=>{ shDoc.tpls=shDoc.tpls.filter(x=>x.id!==t.id); }); shToast("Deleted the template \u201c"+t.name+"\u201d.",{undo:true}); }}))}]); }
   function shNewListMenu(){
     return [{label:"New playlist\u2026",title:"A running order for a service",run:()=>shNewList()},
-      {label:"From a template",title:shDoc.tpls.length?"A playlist that starts out filled in":"Right-click a playlist and save it as a template first",...(shDoc.tpls.length?{sub:shTplMenu()}:{disabled:true})},
+      {label:"From a playlist template",title:shDoc.tpls.length?"A playlist that starts out filled in":"Right-click a playlist and choose Save as a playlist template first",...(shDoc.tpls.length?{sub:shTplMenu()}:{disabled:true})},
       {label:"From Planning Center\u2026",title:"A service planned there, as a playlist",disabled:!SERVED,run:()=>shPlanDialog()},
       {label:"New folder\u2026",title:"A folder of playlists",run:()=>shNewFolder("playlist")}];
   }
@@ -25869,7 +25712,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   }
   function shFolderMenu(f){ if(!f) return [];
     return [{label:"Rename\u2026",run:()=>askText("Folder name",f.name,"Rename").then(n=>{ if(n){ shEdit(()=>{ f.name=n.slice(0,80); }); shRenderList(); } })},
-      f.kind==="library"?{label:"Link to a template",title:"Which of Builder\u2019s templates everything in it goes up in",sub:tplManyMenu(shDoc.pres.filter(p=>p.folder===f.id))}:null,
+      f.kind==="library"?{label:"Template for its slides",title:"Which of Builder\u2019s templates everything in it goes up in",sub:tplManyMenu(shDoc.pres.filter(p=>p.folder===f.id))}:null,
       "-",{label:"Delete folder",danger:true,title:"What is in it moves out of the folder; nothing is deleted",run:()=>{ shEdit(()=>{
         shDoc.folders=shDoc.folders.filter(x=>x!==f); shDoc.pres.forEach(p=>{ if(p.folder===f.id) p.folder=""; });
         shDoc.playlists.forEach(l=>{ if(l.folder===f.id) l.folder=""; }); }); shFixUI(); shSaveUI(); shRenderList();
@@ -25916,16 +25759,14 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     if(volOn()) return [{label:"Open",run:()=>shOpen(p.id)},{label:"Rename\u2026",run:()=>shRenameAsk(p)},{label:"Add to playlist",sub:lists.length?lists:[{label:"No playlists yet",disabled:true}]}];
     return [{label:"Open",run:()=>shOpen(p.id)},
       {label:"Rename\u2026",run:()=>shRenameAsk(p)},
-      {label:"Duplicate",run:()=>shDupPres(p)},
-      {label:"Kind",sub:SH_KINDS.map(([k,t])=>({label:t,check:p.kind===k,run:()=>{ shEdit(()=>{ p.kind=k; }); shRender(); }}))},
+      {label:"Duplicate",run:()=>shDupPres(p)},"-",
+      {label:"Add to playlist",sub:lists.length?lists:[{label:"No playlists yet",disabled:true}]},
+      {label:"Move to folder",sub:fol},"-",
       p.dest==="ann"?null:{label:"Template"+tplIn(p.tp),title:"Which of Builder\u2019s templates its slides go up in",sub:tplPresMenu(p)},
-      {label:"Goes to",title:"The layer its slides are shown in",sub:shDests(p).map(([k,t,title])=>({label:t,title,check:shDestOf(p)===k,run:()=>shSetDest(p,k)}))},
-      {label:"How it runs",title:"Its transition, going on by itself, and its timeline",sub:[{label:"Transition\u2026",title:"How its slides change from one to the next, instead of the usual way",run:()=>shTxOpen(shTxAt(null),"pres",p,[],()=>shRenderRight())},
+      {label:"Transition and timing",title:"How its slides change, going on by themselves, and its timeline",sub:[{label:"Transition\u2026",title:"How its slides change from one to the next, instead of the usual way",run:()=>shTxOpen(shTxAt(null),"pres",p,[],()=>shRenderRight())},
       {label:"Slides go on",title:"By themselves after a time, or when you click",sub:shAdvMenu(p,null)},
       {label:"Timeline\u2026",title:"Slides that follow a song or a recording by themselves",run:()=>shTlOpen(p)}]},
-      {label:"Chords\u2026",title:"Over its words, for the band, in the key it is played in",run:()=>shChords(p)},
-      {label:"Move to folder",sub:fol},
-      {label:"Add to playlist",sub:lists.length?lists:[{label:"No playlists yet",disabled:true}]},
+      {label:"More settings",title:"Its kind, the layer it goes to, chords",sub:[{label:"Kind",sub:SH_KINDS.map(([k,t])=>({label:t,check:p.kind===k,run:()=>{ shEdit(()=>{ p.kind=k; }); shRender(); }}))},{label:"Goes to",title:"The layer its slides are shown in",sub:shDests(p).map(([k,t,title])=>({label:t,title,check:shDestOf(p)===k,run:()=>shSetDest(p,k)}))},"-",{label:"Chords\u2026",title:"Over its words, for the band, in the key it is played in",run:()=>shChords(p)}]},
       {label:"Save, print or share",title:"As text, on paper, as pictures, or as a file for another computer",sub:[{label:"Save as text\u2026",title:"The words as a .txt file, groups in [brackets]",run:()=>shSaveTxt(p)},shChHas(p)?{label:"Save as a chord sheet\u2026",title:"A ChordPro file, in the key it is played in",run:()=>shSaveCho(p)}:null,{label:"Print\u2026",title:"Its words, with chords if you like, or small pictures of its slides",run:()=>shPrintDialog({p})},{label:"Save slides as pictures\u2026",title:"A PNG file of each slide, as a screen shows it",run:()=>shStillDialog(p)},{label:"Share as a file\u2026",title:"With its pictures, videos, sounds and theme, for another computer or another church",run:()=>shShareSave([p])}].filter(Boolean)},
       "-",{label:"Delete presentation",danger:true,title:"Undo brings it back",run:()=>shDelPres(p)}].filter(Boolean);
   }
@@ -25936,12 +25777,12 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
         .concat(shFolders("playlist").map(f=>({label:f.name,check:l.folder===f.id,run:()=>{ shEdit(()=>{ l.folder=f.id; }); shRenderList(); }})),
           ["-",{label:"New folder\u2026",run:()=>shNewFolder("playlist",(f)=>{ l.folder=f.id; })}])},
       ...(l.pco&&SERVED?[{label:"Update from Planning Center…",title:"Bring in what changed in the plan. What you filled in or added here stays.",run:()=>shPlanDialog(l)},{label:"Follow in Planning Center Live",title:"Which item the service is on, how long it has left, and moving it along for everyone",run:()=>{ shPlUse(l.pco.t,l.pco.p,l.name); shUI.insp="plan"; shSaveUI(); shRenderRight(); }}]:[]),
-      {label:"Link to a template",title:"Which of Builder\u2019s templates everything in it goes up in",sub:tplManyMenu(l.items.filter(i=>i.kind==="pres").map(i=>shPres(i.ref)))},
+      "-",{label:"Template for its slides",title:"Which of Builder\u2019s templates everything in it goes up in",sub:tplManyMenu(l.items.filter(i=>i.kind==="pres").map(i=>shPres(i.ref)))},
       {label:"Duplicate",title:"A copy to change for the next service",run:()=>{ const c=JSON.parse(JSON.stringify(l)); c.id=shId("l"); c.name=l.name+" copy"; c.pp=null; delete c.pco; c.items.forEach(it=>{ it.id=shId("i"); shItemOwn(it); });
         shEdit(()=>{ shDoc.playlists.splice(shDoc.playlists.indexOf(l)+1,0,c); }); shShowList(c); }},
-      {label:"Save as a template\u2026",title:"To start other services from: its headers, cues and songs, in this order",run:()=>askText("Template name",l.name,"Save").then(n=>{ if(!n) return; const same=shDoc.tpls.find(t=>t.name.toLowerCase()===n.trim().toLowerCase()), t=shListCopy(l,n);
-        shEdit(()=>{ if(same) shDoc.tpls=shDoc.tpls.map(x=>x===same?Object.assign(t,{id:same.id}):x); else shDoc.tpls.push(t); }); shToast((same?"Saved over the template \u201c":"Saved the template \u201c")+t.name+"\u201d. New playlist, From a template starts one from it.",{undo:true}); })},
-      {label:"Print\u2026",title:"The order of service, all the words, or small pictures of the slides",run:()=>shPrintDialog({l})},
+      {label:"Save as a playlist template\u2026",title:"To start other playlists from: its headers, cues and songs, in this order",run:()=>askText("Name",l.name,"Save").then(n=>{ if(!n) return; const same=shDoc.tpls.find(t=>t.name.toLowerCase()===n.trim().toLowerCase()), t=shListCopy(l,n);
+        shEdit(()=>{ if(same) shDoc.tpls=shDoc.tpls.map(x=>x===same?Object.assign(t,{id:same.id}):x); else shDoc.tpls.push(t); }); shToast((same?"Saved over \u201c":"Saved \u201c")+t.name+"\u201d. New playlist, From a playlist template starts one from it.",{undo:true}); })},
+      {label:"Print\u2026",title:"The order of service, all the words, or small pictures of the slides",run:()=>shPrintDialog({l})},"-",
 {label:"Share as a file\u2026",title:"All of it with its presentations, pictures, videos and sounds, for another computer or another church",run:()=>shShareSave(l.items.map(i=>i.kind==="pres"&&shPres(i.ref)).filter((p,i,a)=>p&&a.indexOf(p)===i),l)},
       shCalItem({do:"list",id:l.id},l.name),"-",{label:"Delete playlist",danger:true,title:"Its presentations stay in the library; Undo brings it back",run:()=>{
         shEdit(()=>{ shDoc.playlists=shDoc.playlists.filter(x=>x!==l); });
@@ -26017,11 +25858,12 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   }
   function shAddItemMenu(l){
     const push=(it)=>{ const x=shItem(it); shEdit(()=>{ l.items.push(x); }); shLists(); if(shUI.mid===l.id) shSecInto(x.id); };
-    return [shBlankItem(()=>shBlank(l.id)),{label:"A name\u2026",name:true,title:"Somebody\u2019s name, title and city, as a lower third",run:()=>nmAsk("",{list:l})},{label:"From the library\u2026",title:"Pick a presentation you already have",run:()=>shPickPres("Add to "+l.name).then(p=>{ if(p) push({ref:p.id}); })},
+    return [shBlankItem(()=>shBlank(l.id)),{label:"A name\u2026",name:true,title:"Somebody\u2019s name, title and city, as a lower third",run:()=>nmAsk("",{list:l})},
       {label:"Scripture\u2026",key:shQsKey(),title:SERVED?"Type a reference and press Enter: it is in the playlist":"The Bible needs the app",disabled:!SERVED,run:()=>shQsOpen(l)},
       {label:"Look it up in the Bible\u2026",title:SERVED?"When you don\u2019t know the reference: search by words, read it, then add it to this playlist":"The Bible needs the app",disabled:!SERVED,run:()=>{ shUI.tab="playlists"; shUI.list=l.id; shBibToggle(true); shRender(); }},
-      {label:"New presentation",title:"Made here, kept in the library too",sub:SH_KINDS.map(([k,t])=>({label:t,run:()=>{ const p=shAddPres(shNewPres(k),null,l.id); shRenameAsk(p,true); }})).concat(["-",{label:"Paste lyrics\u2026",title:"Paste a song's words: a blank line starts a slide",run:()=>shLyricsDialog(null,l.id)}])},
-      {label:"Import files\u2026",title:"PowerPoint, SongSelect, ChordPro, Word and text files: kept in the library, and added here",run:()=>shPickFiles(SH_FILES,(f)=>shImportFiles(f,l.id))},"-",
+      {label:"From the library\u2026",title:"Pick a presentation you already have",run:()=>shPickPres("Add to "+l.name).then(p=>{ if(p) push({ref:p.id}); })},
+      {label:"New presentation",title:"Made here or brought in, kept in the library too",sub:SH_KINDS.map(([k,t])=>({label:t,run:()=>{ const p=shAddPres(shNewPres(k),null,l.id); shRenameAsk(p,true); }})).concat(["-",{label:"Paste lyrics\u2026",title:"Paste a song's words: a blank line starts a slide",run:()=>shLyricsDialog(null,l.id)},
+        {label:"Import files\u2026",title:"PowerPoint, SongSelect, ChordPro, Word and text files: kept in the library, and added here",run:()=>shPickFiles(SH_FILES,(f)=>shImportFiles(f,l.id))}])},"-",
       {label:"Header\u2026",title:"A colored title that marks a part of the service",run:()=>askText("Header","Worship","Add").then(n=>{ if(n) push({kind:"header",name:n.slice(0,160),color:"#2E7CF6"}); })},
       {label:"Media from the bin\u2026",title:SERVED?"Pictures and videos put up as the background when its turn comes":"The Media bin needs the app",disabled:!SERVED,run:()=>openMediaBin({many:(ms)=>shAddMedias(l,shMetas(ms))})},
       {label:"Placeholder\u2026",title:"A gap to fill in later",run:()=>askText("Placeholder","Special song","Add").then(n=>{ if(n) push({kind:"placeholder",name:n.slice(0,160)}); })}];
@@ -26134,9 +25976,9 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       out=s.l?[{label:"Remove from playlist",title:"The presentation stays in the library",run:()=>shItemMenu(s.l,s.it).find(x=>x&&x.label==="Remove from playlist").run()}]:[];
     if(volOn()) return undo.concat(out,shPresMenu(p).slice(1));
     return undo.concat(out.length?out.concat("-"):[],[
-      {label:"Add a slide",run:()=>shAddSlide(p,null)},
-      {label:"Add a group\u2026",run:()=>shAddGroup(p)},
-      {label:"Paste lyrics into it\u2026",title:"Replace its slides with pasted words",run:()=>shLyricsDialog(p)},
+      {label:"Add",sub:[{label:"Add a slide",run:()=>shAddSlide(p,null)},
+      {label:"Add a group\u2026",run:()=>shAddGroup(p)},"-",
+      {label:"Paste lyrics into it\u2026",title:"Replace its slides with pasted words",run:()=>shLyricsDialog(p)}]},
       {label:"Theme",title:"How its slides look on a screen that draws them full screen",sub:shThemeMenu(p).slice(1)},
       p.bib&&SERVED?{label:"Open in the Bible\u2026",title:"Look the passage up again: another translation, or more verses",run:()=>shBibFrom(p)}:null,
       p.tx?{label:"Use the usual transition",title:"The one at the foot of the page, instead of its own",run:()=>{ shEdit(()=>{ p.tx=null; }); shRender(); }}:null,
@@ -26463,11 +26305,18 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   const shPicksGroup=(p,l)=>[{label:"A new group",title:"Verse 2, Chorus, Bridge\u2026",sub:shGroupNew(p,l)},"-"].concat(p.groups.map(g=>({label:g.name||"Slides",run:()=>shMoveSlides(p,l.map(x=>x.s.id),g,g.slides.length)})));
   const shPicksMac=(set)=>[{label:"None",run:()=>set(s=>{ if(s.mac) s.mac=""; })}].concat(shDoc.macros.map(m=>({label:m.name,run:()=>set(s=>{ s.mac=m.id; })})));
   function shPicksMenu(p){ const l=shPickList(p), set=(fn)=>shEach(p,l,fn), all=(f)=>l.every(x=>f(x.s)), ss=l.map(x=>x.s);
-    return [{heading:shN(l.length,"slide")},{label:"Copy",key:shKey("C"),run:()=>shCopySlides(l)},{label:"Duplicate",key:shKey("D"),run:()=>shDupSlides(p,l)},"-",
-      {label:"Group",sub:shPicksGroup(p,l)},{label:"Label",sub:shLabelMenu(ss,set)},...(p.dest==="ann"?[]:[{label:"Template",title:"One of Builder\u2019s templates, or more: how they go on the stream and the screens",sub:tplSlideMenu(p,ss)}]),{label:"Theme",title:"How they are drawn on a full-screen screen",sub:shThSlides(p,ss)},{label:"Background",sub:shBgMenu((v)=>set(s=>{ if(v) s.bg=JSON.parse(JSON.stringify(v)); else shPicsPut(s,[]); }),l.some(x=>x.s.bg))},shPicsCan(l)?{label:"Put their pictures on one slide",title:"One after the other, with each press of Next, or side by side",run:()=>shPicsJoin(p,l)}:null,
-      {label:"Save to the Media bin\u2026",title:"A picture of each of them, see-through where nothing is drawn",run:()=>shBinDialog(p,ss)},{label:"Lighting cue",title:"Sent to the lighting console as each of them goes up",sub:shLxMenu(null,p,ss)},{label:"Actions and macros",title:"What else happens as each of them goes up",sub:[{label:"Look and layers",title:"Another look, or a layer shown or hidden, as they go up",sub:shDesMenu(p,ss)},{label:"Add an action",title:"Done as each of them goes up",sub:shStepMenu(null,(x)=>shActGive(p,ss,x))},{label:"Macro",sub:shPicksMac(set)}]},{label:"How they come in",title:"Their transition, their words part by part, and going on by itself",sub:[{label:"Transition\u2026",title:"How these slides come in, instead of the usual way",run:()=>shTxOpen(shTxAt(ss[0]),"slide",p,ss,()=>shRenderRight())},{label:"Words come in",sub:shBwMenu(p,ss)},{label:"Next slide",sub:shNextMenu(set)}]},"-",
-      p.dest==="ann"?null:{label:"Only the platform sees them",check:all(s=>s.stg),run:()=>{ const v=!all(s=>s.stg); set(s=>{ s.stg=v; }); }},
-      {label:all(s=>s.off)?"Use these slides again":"Skip these slides",run:()=>{ const v=!all(s=>s.off); set(s=>{ s.off=v; }); }},"-",{label:"Delete "+shN(l.length,"slide"),danger:true,title:"Undo brings them back",run:()=>shDelSlides(p,l)}].filter(Boolean); }
+    return [{heading:shN(l.length,"slide")},
+      p.dest==="ann"?null:{label:"Template",title:"One of Builder\u2019s templates, or more: how they go on the stream and the screens",sub:tplSlideMenu(p,ss)},
+      {label:"Look",title:"Their theme, their background, their pictures",sub:[{label:"Theme",title:"How they are drawn on a full-screen screen",sub:shThSlides(p,ss)},{label:"Background",sub:shBgMenu((v)=>set(s=>{ if(v) s.bg=JSON.parse(JSON.stringify(v)); else shPicsPut(s,[]); }),l.some(x=>x.s.bg))},shPicsCan(l)?{label:"Put their pictures on one slide",title:"One after the other, with each press of Next, or side by side",run:()=>shPicsJoin(p,l)}:null,
+        "-",{label:"Look and layers",title:"Another look from Builder, or a layer shown or hidden, as they go up",sub:shDesMenu(p,ss)},"-",{label:"Save to the Media bin\u2026",title:"A picture of each of them, see-through where nothing is drawn",run:()=>shBinDialog(p,ss)}]},
+      {label:"Group and label",sub:[{label:"Group",sub:shPicksGroup(p,l)},{label:"Label",title:"A word or two of their own, in a color",sub:shLabelMenu(ss,set)}]},
+      {label:"Transition and timing",title:"Their transition, their words part by part, and going on by itself",sub:[{label:"Transition\u2026",title:"How these slides come in, instead of the usual way",run:()=>shTxOpen(shTxAt(ss[0]),"slide",p,ss,()=>shRenderRight())},{label:"Words come in",sub:shBwMenu(p,ss)},{label:"Next slide",sub:shNextMenu(set)}]},
+      {label:"Lighting cue",title:"Sent to the lighting console as each of them goes up",sub:shLxMenu(null,p,ss)},
+      {label:"Actions and macros",title:"What else happens as each of them goes up",sub:[{label:"Add an action",title:"Done as each of them goes up",sub:shStepMenu(null,(x)=>shActGive(p,ss,x))},{label:"Macro",sub:shPicksMac(set)}]},"-",
+      {label:"Copy",key:shKey("C"),run:()=>shCopySlides(l)},{label:"Duplicate",key:shKey("D"),run:()=>shDupSlides(p,l)},
+      {label:all(s=>s.off)?"Use these slides again":"Skip these slides",run:()=>{ const v=!all(s=>s.off); set(s=>{ s.off=v; }); }},
+      p.dest==="ann"?null:{label:"Only the platform sees them",check:all(s=>s.stg),run:()=>{ const v=!all(s=>s.stg); set(s=>{ s.stg=v; }); }},"-",
+      {label:"Delete "+shN(l.length,"slide"),danger:true,title:"Undo brings them back",run:()=>shDelSlides(p,l)}].filter(Boolean); }
   // the Slide tab while several are picked
   function shPicksEditor(box,p,l){ const set=(fn)=>shEach(p,l,fn), ss=l.map(x=>x.s), all=(f)=>l.every(x=>f(x.s)), same=(f)=>{ const v=f(ss[0]); return ss.every(s=>f(s)===v)?v:null; };
     const row=(t,say,title,items)=>{ const b=el("button",{type:"button",class:"sh-chip",title,onclick:(e)=>shMenuAt(e.currentTarget,items())},[el("span",{text:say})]); return el("div",null,[fld(t),b]); }, g=same(s=>shFind(p,s.id).g.id), lb=same(s=>s.label), bg=same(s=>s.bg?s.bg.src:""), mc=same(s=>s.mac||""), n0=same(s=>shAdvSay(p,s));
@@ -26533,34 +26382,33 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const again=!!((buildClicks(s)||shPiMax(p,s))&&(p.dest==="ann"?shIsAnn(p,e,shOpenArr()):showsOwnsAir()&&shIsLive(p,e,shOpenArr()))), put={label:again?"Start it over":"Put it on air",title:again?"From its first part, on air":"It goes up at once",run:()=>shGo(p.id,e.i,Object.assign(shOpenCtx(),{now:true}))};
     if(volOn()) return [put,{label:"Quick edit",title:"Type its words right here",run:()=>shQuickEdit(p,s.id)},"-",
       {label:s.off?"Use this slide again":"Skip this slide",title:"A skipped slide stays here but the arrow keys pass it",run:()=>{ shEdit(()=>{ s.off=!s.off; }); shRender(); }}];
+    /* Three levels: here what is done every week, in each group the rest of it, under that the choices. A line
+       says what is set now, so nothing has to be opened to find out. */
     return [put,
       {label:"Show it on Preview",title:"Take sends it",run:()=>{ if(!shUI.clickPv) shSetClick(true); shStage(p,e.i,shOpenCtx()); }},
       "-",{label:"Edit slide\u2026",title:"Design it: words, shapes, pictures, timers",run:()=>shEdOpen(s.id)},
       {label:"Quick edit",title:"Type its words right here",run:()=>shQuickEdit(p,s.id)},
-      {label:"Words and chords",title:"Every slide\u2019s words on one page, chords, a chart for the band",sub:[{label:"Edit its words",run:()=>{ shUI.insp="slide"; shSaveUI(); shUI.sel=s.id; shUI.at=e.i; shRenderRight(); setTimeout(()=>{ const ta=$("shText"); if(ta) ta.focus(); },20); }},{label:"Edit all the words\u2026",title:"The whole presentation on one page",run:()=>shEdOpen(s.id,true)},shTmp(p)?null:{label:"Chords\u2026",title:"Over its words, for the band. Only the stage shows them.",run:()=>shChords(p,s.id)},
-      shTmp(p)?null:{label:"Chord chart"+(s.cc&&s.cc.name?": "+shCut(s.cc.name,24):""),title:"A picture for the band, on a stage layout that has a place for it",sub:shCcMenu(p,[s])}].filter(Boolean)},
-      p.dest==="ann"?null:{label:"Template"+tplIn(tplSays(p,s)),title:"One of Builder\u2019s templates, or more: how it goes on the stream and the screens",sub:tplSlideMenu(p,[s])},
-      {label:(n=>n>1?"Pictures: "+n:"Pictures")(shPicsAll(s).length),title:"Several on one slide: one after the other, with each press of Next, or side by side",sub:[{label:shPicsAll(s).length?"Add more\u2026":"Add pictures\u2026",disabled:!SERVED,title:"From the Media bin, as many as you like",run:()=>openMediaBin({many:(ms)=>{ if(shPicsAdd(p,s,shMetas(ms))){ shUI.sel=s.id; shUI.at=e.i; shUI.insp="slide"; shSaveUI(); shRenderRight(); } }})}].concat(shPicsAll(s).length>1?["-"].concat(MANY_HOW.map(([k,t])=>({label:t,check:(Object.assign({},MANY,shManySay(p,s),s.many||null)).how===k,run:()=>shEach(p,[{s}],x=>{ x.many=normMany(Object.assign({},x.many||null,{how:k})); })})),["-",{label:"One slide for each",title:"Each picture gets a slide of its own",run:()=>{ const l=shPicsAll(s); shEdit(()=>{ const f=shFind(p,s.id); shPicsPut(s,[l[0]]); f.g.slides.splice(f.i+1,0,...l.slice(1).map(m=>normSlide(Object.assign({text:"",label:m.name||"",bg:m},Array.isArray(s.tp)?{tp:s.tp}:{})))); }); shStale(p); shRender(); shLiveText(); }}]):[])},
-      "-",{label:"Group: "+(e.g.name||"Slides"),title:"Rename, color, move or delete the group this slide is in",sub:shGroupMenu(p,e.g,e.gi).concat(["-",
+      {label:"Words and pictures",title:"Its words on one page, its pictures, chords and a chart for the band",sub:[{label:"Edit its words",run:()=>{ shUI.insp="slide"; shSaveUI(); shUI.sel=s.id; shUI.at=e.i; shRenderRight(); setTimeout(()=>{ const ta=$("shText"); if(ta) ta.focus(); },20); }},{label:"Edit all the words\u2026",title:"The whole presentation on one page",run:()=>shEdOpen(s.id,true)},{label:"Split at each blank line",disabled:!/\n\s*\n/.test(s.text),run:()=>{ const parts=s.text.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+        shEdit(()=>{ const i=e.g.slides.indexOf(s), was=s.text, mk=s.mk||[], ch=normChords(s.ch||[],was); let at=0; const chs=parts.map(t=>{ const a=was.indexOf(t,at); at=a+t.length; return chordCut(ch,was,a,at); }); s.text=parts[0]; if(mk.length) s.mk=markPart(mk,was,parts[0]); if(ch.length) s.ch=chs[0]; parts.map((t,k)=>[t,chs[k]]).slice(1).reverse().forEach(([t,c])=>e.g.slides.splice(i+1,0,normSlide(Object.assign({text:t},mk.length?{mk:markPart(mk,was,t)}:{},c.length?{ch:c}:{})))); }); shRender(); shLiveText(); }},"-",shTmp(p)?null:{label:"Chords\u2026",title:"Over its words, for the band. Only the stage shows them.",run:()=>shChords(p,s.id)},
+      shTmp(p)?null:{label:"Chord chart"+(s.cc&&s.cc.name?": "+shCut(s.cc.name,24):""),title:"A picture for the band, on a stage layout that has a place for it",sub:shCcMenu(p,[s])},"-",
+      {label:(n=>n>1?"Pictures: "+n:"Pictures")(shPicsAll(s).length),title:"Several on one slide: one after the other, with each press of Next, or side by side",sub:[{label:shPicsAll(s).length?"Add more\u2026":"Add pictures\u2026",disabled:!SERVED,title:"From the Media bin, as many as you like",run:()=>openMediaBin({many:(ms)=>{ if(shPicsAdd(p,s,shMetas(ms))){ shUI.sel=s.id; shUI.at=e.i; shUI.insp="slide"; shSaveUI(); shRenderRight(); } }})}].concat(shPicsAll(s).length>1?["-"].concat(MANY_HOW.map(([k,t])=>({label:t,check:(Object.assign({},MANY,shManySay(p,s),s.many||null)).how===k,run:()=>shEach(p,[{s}],x=>{ x.many=normMany(Object.assign({},x.many||null,{how:k})); })})),["-",{label:"One slide for each",title:"Each picture gets a slide of its own",run:()=>{ const l=shPicsAll(s); shEdit(()=>{ const f=shFind(p,s.id); shPicsPut(s,[l[0]]); f.g.slides.splice(f.i+1,0,...l.slice(1).map(m=>normSlide(Object.assign({text:"",label:m.name||"",bg:m},Array.isArray(s.tp)?{tp:s.tp}:{})))); }); shStale(p); shRender(); shLiveText(); }}]):[])}].filter(Boolean)},
+      "-",p.dest==="ann"?null:{label:"Template"+tplIn(tplSays(p,s)),title:"One of Builder\u2019s templates, or more: how it goes on the stream and the screens",sub:tplSlideMenu(p,[s])},
+      {label:"Look",title:"Its theme, what changes in Builder\u2019s look with it, and saving it for later",sub:[{label:"Theme"+(s.tv?": "+shCut(s.tv,24):""),title:"How this slide is drawn on a full-screen screen: a title, a passage, another theme",sub:shThSlides(p,[s])},
+      {label:"Look and layers",title:"Another look, or a layer shown or hidden, as this slide goes up",sub:shDesMenu(p,[s])},"-"].concat(shKeepMenu(p,[s]),p.dest==="ann"||shTmp(p)?[]:["-",{label:"Only the platform sees it",check:!!s.stg,title:"The stage screens show its words; the room and the stream show none",run:()=>shEach(p,[{s}],x=>{ x.stg=!x.stg; })}])},
+      {label:"Group and label",title:"The group this slide is in, and a word or two of its own",sub:[{label:"Label"+(s.label?": "+shCut(s.label,24):""),title:"A word or two of its own, in a color",sub:shLabelMenu([s],(fn)=>shEach(p,[{s}],fn))},"-",
       shTmp(p)?null:{label:"A group of its own",title:"This slide becomes a group; the slides after it stay as they are",sub:shGroupNew(p,[e])},
       p.groups.length>1?{label:"Move to group",sub:p.groups.map(g=>({label:g.name||"Slides",check:g===e.g,disabled:g===e.g,run:()=>shMoveSlide(p,s.id,g,g.slides.length)}))}:null,
-      {label:"Split at each blank line",disabled:!/\n\s*\n/.test(s.text),run:()=>{ const parts=s.text.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
-        shEdit(()=>{ const i=e.g.slides.indexOf(s), was=s.text, mk=s.mk||[], ch=normChords(s.ch||[],was); let at=0; const chs=parts.map(t=>{ const a=was.indexOf(t,at); at=a+t.length; return chordCut(ch,was,a,at); }); s.text=parts[0]; if(mk.length) s.mk=markPart(mk,was,parts[0]); if(ch.length) s.ch=chs[0]; parts.map((t,k)=>[t,chs[k]]).slice(1).reverse().forEach(([t,c])=>e.g.slides.splice(i+1,0,normSlide(Object.assign({text:t},mk.length?{mk:markPart(mk,was,t)}:{},c.length?{ch:c}:{})))); }); shRender(); shLiveText(); }}].filter(Boolean))},
-      {label:"Label"+(s.label?": "+shCut(s.label,24):""),title:"A word or two of its own, in a color",sub:shLabelMenu([s],(fn)=>shEach(p,[{s}],fn))},
-      {label:"Theme"+(s.tv?": "+shCut(s.tv,24):""),title:"How this slide is drawn on a full-screen screen: a title, a passage, another theme",sub:shThSlides(p,[s])},"-",{label:"Lighting cue"+(q=>q.length?": "+shCut(q.join(", "),24):"")((s.acts||[]).filter(a=>a.do==="lx"&&shStepOf(a)).map(a=>deskSay(shGearOf(a.id),a.c).replace(/^Cue (?=\d)/,""))),title:"Sent to the lighting console as this slide goes up",sub:shLxMenu(null,p,[s])},
-      {label:"Actions and macros"+(shMacById(s.mac)?": "+shCut(shMacById(s.mac).name,20):""),title:"What else happens as this slide goes up",sub:[{label:"Look and layers",title:"Another look, or a layer shown or hidden, as this slide goes up",sub:shDesMenu(p,[s])},
-      {label:"Add an action",title:"Done as this slide goes up: a prop, a message, a timer, a sound\u2026",sub:shStepMenu(null,(x)=>shActGive(p,[s],x))},
-      {label:"Macro"+(shMacById(s.mac)?": "+shMacById(s.mac).name:""),title:"Runs as this slide goes up",sub:shMacChoose(p,s)}]},
-      {label:"How it comes in"+(s.tx?": "+shCut(shTxName(s.tx),20):""),title:"Its transition, its words part by part, and going on by itself",sub:[{label:"Transition"+(s.tx?": "+shTxName(s.tx):"")+"\u2026",title:"How this slide comes in, instead of the usual way",run:()=>{ shUI.sel=s.id; shUI.at=e.i; shTxOpen(shTxAt(s),"slide",p,[s],()=>shRenderRight()); }},
+      {label:"Group: "+(e.g.name||"Slides"),title:"Rename, color, move or delete the group this slide is in",sub:shGroupMenu(p,e.g,e.gi)}].filter(Boolean)},
+      {label:"Transition and timing"+(s.tx?": "+shCut(shTxName(s.tx),18):""),title:"How it comes in, its words part by part, and going on by itself",sub:[{label:"Transition"+(s.tx?": "+shTxName(s.tx):"")+"\u2026",title:"How this slide comes in, instead of the usual way",run:()=>{ shUI.sel=s.id; shUI.at=e.i; shTxOpen(shTxAt(s),"slide",p,[s],()=>shRenderRight()); }},
       {label:"Words come in",title:"All at once, or a part with each click on Next",sub:shBwMenu(p,[s])},
       {label:"Next slide",title:"Go on to the next slide by itself",sub:shAdvMenu(p,s)}]},
-      "-",{label:"Copy",key:shKey("C"),run:()=>shCopySlides([{s}])},{label:"Paste after it",title:"The slides you copied, right after this one",key:shKey("V"),disabled:!shClip.length,run:()=>shPasteSlides(p,s.id)},
-      {label:"Duplicate",key:shKey("D"),run:()=>{ const c=shTwin(s); shEdit(()=>{ e.g.slides.splice(e.g.slides.indexOf(s)+1,0,c); }); shShow(p,c.id); }},
-      shTmp(p)?{label:"Insert a slide after",run:()=>shAddSlide(p,s.id)}:{label:"Insert after it",title:"A new slide, right after this one",sub:[{label:"A slide",run:()=>shAddSlide(p,s.id)},{label:"A blank slide",title:"An empty page to design on",run:()=>shBlank(null,s.id)}]},
-      "-",{label:"Use it in Builder, or keep it",title:"As a template, as a look, or as a picture in the Media bin",sub:shKeepMenu(p,[s])},
-      "-",p.dest==="ann"||shTmp(p)?null:{label:"Only the platform sees it",check:!!s.stg,title:"The stage screens show its words; the room and the stream show none",run:()=>shEach(p,[{s}],x=>{ x.stg=!x.stg; })},
+      {label:"Lighting cue"+(q=>q.length?": "+shCut(q.join(", "),24):"")((s.acts||[]).filter(a=>a.do==="lx"&&shStepOf(a)).map(a=>deskSay(shGearOf(a.id),a.c).replace(/^Cue (?=\d)/,""))),title:"Sent to the lighting console as this slide goes up",sub:shLxMenu(null,p,[s])},
+      {label:"Actions and macros"+(shMacById(s.mac)?": "+shCut(shMacById(s.mac).name,20):""),title:"What else happens as this slide goes up",sub:[{label:"Add an action",title:"Done as this slide goes up: a prop, a message, a timer, a sound\u2026",sub:shStepMenu(null,(x)=>shActGive(p,[s],x))},
+      {label:"Macro"+(shMacById(s.mac)?": "+shMacById(s.mac).name:""),title:"Runs as this slide goes up",sub:shMacChoose(p,s)}]},
+      "-",{label:"Copy, paste, insert",sub:[{label:"Copy",key:shKey("C"),run:()=>shCopySlides([{s}])},{label:"Paste after it",title:"The slides you copied, right after this one",key:shKey("V"),disabled:!shClip.length,run:()=>shPasteSlides(p,s.id)},
+      {label:"Duplicate",key:shKey("D"),run:()=>{ const c=shTwin(s); shEdit(()=>{ e.g.slides.splice(e.g.slides.indexOf(s)+1,0,c); }); shShow(p,c.id); }},"-",{label:"New slide after it",run:()=>shAddSlide(p,s.id)},shTmp(p)?null:{label:"Blank slide after it",title:"An empty page to design on",run:()=>shBlank(null,s.id)}]},
       {label:s.off?"Use this slide again":"Skip this slide",title:"A skipped slide stays here but the arrow keys pass it",run:()=>{ shEdit(()=>{ s.off=!s.off; }); shRender(); }},
-      {label:"Delete slide",danger:true,title:"Undo brings it back",run:()=>shDelSlide(p,s)}].filter(Boolean);
+      "-",{label:"Delete slide",danger:true,title:"Undo brings it back",run:()=>shDelSlide(p,s)}].filter(Boolean);
   }
   /* the words of a slide by parts: bw on one drawn in its theme, the build of its live words on one with a
      design of its own */
@@ -27720,7 +27568,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function airState(e){ if(e.visible===false) return ["off","Off"]; const r=pgStage.getRenderer(e.id); if(airHeld(e)) return ["wait",clearWay(e)==="f1"?"Down since F1":"Cleared"]; return r&&r.isVisible()?["live","On air"]:["wait","Ready"]; }
   function airSays(e){ const b=e.box||{}, pic=picWay(e)==="only", way=clearWay(e), what=e.type==="history"?"Scriptures already shown":pic?"The live picture or video":e.type==="scripture"&&airWords(e)?"The live scripture":airWords(e)?"The live slide\u2019s words":b.mediaSrc&&!(e.content&&e.content.text)?(isVideoSrc(b.mediaSrc,b.mediaType)?"Video":"Picture"):TYPE_LABELS[e.type]||"Layer";
     return what+(e.ppMatch?", for "+String(e.ppMatch).slice(2):"")+(way==="f1"?". Stays up until F1":way==="never"?". Never comes down":""); }
-  function layBuild(id){ setView("builder"); setSideTab("layers"); if(id&&preview.elements.some(e=>e&&e.id===id)){ selectedId=id; pvStage.select(id); renderPanels(); } else if(id) takeNote("Builder has another design open. Revert there brings in the one on air"); }
+  function layBuild(id){ setView("builder"); if(id&&preview.elements.some(e=>e&&e.id===id)){ selectedId=id; pvStage.select(id); renderPanels(); } else if(id) takeNote("Builder has another design open. Revert there brings in the one on air"); }
   function layMenu(e){ const p=shPres(shUI.pres), f=p&&!shTmp(p)?shFind(p,shUI.sel):null, up=!airGoes(e), give=(on)=>()=>shDesPut(p,[f.s],airIs(e),{do:"lay",id:e.id,name:airName(e),on});
     return [{label:up?"Take it off air":"Put it on air",run:()=>layGo(e.id)},{label:"When cleared",title:"What Clear slide (F2) and Clear everything (F1) do to it",sub:CLEAR_WAYS.map(([v,t])=>({label:t,check:clearWay(e)===v,run:()=>{ const no=airNo(); if(no) shToast("Not now: "+no+".",{warn:true}); else airEdit(e.id,x=>setClearWay(x,v)); }}))},
       {label:"With the selected slide",title:f?"Done each time that slide goes up":"Select a slide first",sub:f?[{label:"Show it",run:give(true)},{label:"Hide it",run:give(false)}]:[{label:"Select a slide first",disabled:true}]},"-",{label:"Edit in Builder",run:()=>layBuild(e.id)}]; }
@@ -27765,8 +27613,8 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       const key="k:"+f.id; box.append(shFolderHead(f.name||"Presets",its.length,key,null,"",shLooksList)); if(shUI.closed[key]&&!q) return;
       box.append(el("div",{class:"lg"},its.map(it=>tile(it.id,opTileName(it.name||"Look",f.name),(it.name||"Look"),it,shLookThumb(it.config||it))))); });
     // an empty list is an invitation: say where looks come from and take the operator there
-    if(!n) box.append(el("div",{class:"sh-empty"},[el("b",{text:"No saved looks yet"}),"Looks you save in Builder show up here as tiles, one tap to put on air. Ready-made looks (everyday, Christmas and more) are in Ready-made packs.",
-      el("div",null,[el("button",{type:"button",class:"btn sm primary",text:"Open Looks & media",title:"Builder's saved looks",onclick:()=>openSection("looks","presets")}),el("button",{type:"button",class:"btn sm",text:"Ready-made packs",title:"Ready-made looks to add",onclick:()=>openSection("looks","packs")})])]));
+    if(!n) box.append(el("div",{class:"sh-empty"},[el("b",{text:"No saved looks yet"}),"Looks you save in Builder show up here as tiles, one tap to put on air. Ready-made ones (everyday, Christmas and more) are under Frames there.",
+      el("div",null,[el("button",{type:"button",class:"btn sm primary",text:"Open Builder\u2019s looks",title:"Save one there and it is here",onclick:()=>openSection("looks")}),el("button",{type:"button",class:"btn sm",text:"Ready-made frames",title:"Frames with their plates, to begin with",onclick:()=>openSection("frames")})])]));
     else if(q&&!shown) box.append(el("div",{class:"sh-empty",text:"No look matches \u201c"+shLookQ.trim()+"\u201d."}));
     shLooksFit(); shLooksMark();
   }
@@ -27784,27 +27632,108 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   let lkHit=null; const lkTwice=(e)=>!!lkHit&&viewMode==="builder"&&e.button===0&&e.timeStamp-lkHit.at<500&&Math.abs(e.clientX-lkHit.x)<7&&Math.abs(e.clientY-lkHit.y)<7;
   ["pointerdown","mousedown"].forEach(k=>window.addEventListener(k,(e)=>{ if(lkTwice(e)){ e.preventDefault(); e.stopImmediatePropagation(); } },true));
   window.addEventListener("click",(e)=>{ if(!lkTwice(e)) return; const id=lkHit.id; lkHit=null; e.preventDefault(); e.stopImmediatePropagation(); if(currentLookId===id) doTake(); },true);
-  function lkShelf(){ const box=$("lkShelf"); if(!box||viewMode!=="builder"||remote) return; const fs=lkFolders().filter(f=>(f.items||[]).length), at=fs.some(f=>f.id===shUI.shelf)?shUI.shelf:"";
-    const T=tplAll(), tp=T.length&&shUI.shelfT!==false||tplE?true:shUI.shelfT===true;
-    const K=TPL_KINDS.filter(([k])=>T.some(x=>tplOf(x.config).kind===k)), kAt=T.length>8&&K.length>1&&K.some(x=>x[0]===shUI.shelfK)?shUI.shelfK:"", nId=tplNameId(), shut=shUI.shelfX===true;
-    const now=JSON.stringify([shut,at,tp,kAt,tp?T.map(it=>[it.id,it.name,shHash(stableJSON(it.config)),tplLinks(it.id).length]):T.length,frCan(),tp?1:fs.map(f=>[f.id,f.name,f.items.map(it=>[it.id,it.name,pvLkSaved(it)])])]); if(box.firstChild&&lkShelf.was===now){ shLooksMark(); return; } lkShelf.was=now; box.parentNode.classList.toggle("lk",!shut&&(!!fs.length||tp)); box.parentNode.classList.toggle("lkx",shut); box.classList.toggle("shut",shut);      /* the same ones: a second click must land on the same picture */
-    const top=box.querySelector(".lg")?box.querySelector(".lg").scrollTop:0; box.innerHTML="";
-    const tab=(on,id,t,n,title)=>el("button",{type:"button",class:"tt"+(on?" on":""),role:"tab",id,"aria-selected":String(!!on),title,onclick:()=>{ shUI.shelfT=id==="lkTpl"; delete shUI.shelfX; shSaveUI(); lkShelf(); }},[el("b",{text:t}),n?el("i",{text:String(n)}):null].filter(Boolean));
+  /* What the strip shows: [key, the tab's id, its name, what it is]. Everything that is picked from is here and nowhere
+     else in Builder; a computer that is looked at from here has no templates (they are changed on their own computer). */
+  const SF_TAB=[["tpl","lkTpl","Templates","What slides are linked to: how a scripture, a picture or a song looks when it goes up"],["looks","lkLooks","Looks","Whole designs you saved: the frame, the snow and everything on air"],
+    ["frames","lkFr","Frames","Ready-made frames with their plates, everyday and for each season"],["media","lkMed","Media","Your pictures and videos. A click adds one to Preview"]];
+  let sfTplAt="", sfT=0;          // (the tab looked at while a template is open: that begins at the templates)
+  const sfSoon=()=>{ clearTimeout(sfT); sfT=setTimeout(()=>{ if(viewMode==="builder") lkShelf(); },80); };
+  const sfTabs=()=>SF_TAB.filter(([k])=>k==="tpl"?!remote:k==="looks"||SERVED);
+  const sfAt=()=>{ const has=(k)=>sfTabs().some(x=>x[0]===k); if(tplE) return has(sfTplAt)?sfTplAt:"tpl"; sfTplAt=""; const k=shUI.shelfAt||(shUI.shelfT===false||!tplAll().length&&shUI.shelfT!==true?"looks":"tpl"); return has(k)?k:"looks"; };
+  function sfGo(k){ if(tplE) sfTplAt=k; else shUI.shelfAt=k; delete shUI.shelfX; shSaveUI(); lkShelf(); const b=$("lkShelf"); if(b&&b.scrollIntoView) b.scrollIntoView({block:"nearest"}); }
+  const sfSay=(f)=>{ f(); shSaveUI(); lkShelf(); };
+  // a list that is chosen from: rows of [value, name, group]
+  const sfSel=(id,label,rows,at,go)=>{ const s=el("select",{id,"aria-label":label,title:label}); let g="", to=s; rows.forEach(([v,n,grp])=>{ if((grp||"")!==g){ g=grp||""; if(g){ to=el("optgroup"); to.label=g; s.append(to); } else to=s; } const o=el("option",{value:v,text:n}); if(v===at) o.selected=true; to.append(o); }); s.onchange=()=>sfSay(()=>go(s.value)); return s; };
+  const sfChips=(id,label,rows,at,go,menu)=>el("div",{class:"fs",id,role:"tablist","aria-label":label},rows.map(([k,t,title])=>{ const b=el("button",{type:"button",class:"fb"+(at===k?" on":""),role:"tab","aria-selected":String(at===k),text:t,title,onclick:()=>sfSay(()=>go(k))}); if(menu&&k) b.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,menu(k)); }; return b; }));
+  const sfBtn=(id,t,title,go,menu)=>el("button",Object.assign({type:"button",class:"btn sm",id,text:t,title,onclick:go},menu?{"aria-haspopup":"menu"}:{}));
+  const sfNone=(t,...acts)=>el("span",{class:"none"},[t,...acts]);
+
+  /* TEMPLATES */
+  function sfTpls(){ const T=tplAll(), K=TPL_KINDS.filter(([k])=>T.some(x=>tplOf(x.config).kind===k)), many=T.length>8&&K.length>1, at=many&&K.some(x=>x[0]===shUI.shelfK)?shUI.shelfK:"", name=tplNameId();
+    return {sig:[at,name,T.map(it=>[it.id,it.name,shHash(stableJSON(it.config)),tplLinks(it.id).length])],
+      pick:()=>many?[sfChips("tplKinds","What they are for",[["","All","Every template"]].concat(K.map(([k,t])=>[k,t,"Only the templates for: "+t.toLowerCase()])),at,(k)=>{ shUI.shelfK=k; })]:[],
+      acts:()=>[sfBtn("tplNew","New template","For scriptures, pictures, songs, names or points",(e)=>shMenuAt(e.currentTarget,tplNewMenu()),true)],
+      none:T.length?null:()=>sfNone("Make one for scriptures, one for pictures, one for songs. Then link slides to them in Shows."),
+      fill:(g)=>T.filter(it=>!at||tplOf(it.config).kind===at).forEach(it=>{ const n=tplLinks(it.id).length, b=el("button",{type:"button",class:"sh-look tp","data-tpl":it.id,title:(it.name||"Template")+"\n"+TPL_KIND(tplOf(it.config).kind)+", "+(n?shN(n,"slide")+" linked":"no slides linked yet")+"\nClick to change it",onclick:()=>tplOpen(it.id)},[tplThumb(it),it.id===name?el("span",{class:"ev",text:"Every name",title:"Slides with somebody\u2019s name on them go up in it by themselves"}):null,el("span",{class:"nm",text:it.name||"Template"}),el("span",{class:"st"})].filter(Boolean)); b.oncontextmenu=(ev)=>{ ev.preventDefault(); openCtx(ev.clientX,ev.clientY,tplMenuOf(it)); }; g.append(b); })}; }
+
+  /* LOOKS, in their folders */
+  const sfFold=(id)=>presets.folders.find(f=>f.id===id), sfFoldName=(f)=>foldSay(f)||"Looks";
+  function sfFoldMenu(id){ const f=sfFold(id), n=f?f.items.length:0; if(!f) return []; return [{heading:sfFoldName(f)},
+      {label:"Save Preview into it\u2026",run:()=>savePresetTo(presets.folders.indexOf(f))},
+      {label:"Rename\u2026",run:()=>askText("Folder name:",foldSay(f),"Rename").then(v=>{ const x=v&&sfFold(id); if(x&&v!==foldSay(x)){ x.name=v; savePresets(presets); renderPanels(); lkShelf(); } })},"-",
+      {label:"Delete folder",danger:true,run:()=>sure("Delete the folder \""+foldSay(f)+"\"?\n\n"+(n?"The "+(n===1?"look":n+" looks")+" in it "+(n===1?"goes":"go")+" with it. "+dzSay:"It is empty."),"Delete",()=>{ const x=sfFold(id); if(!x) return; x.items.forEach(it=>{ if(it) dzKeep(it.config,"look",it.name); }); presets.folders.splice(presets.folders.indexOf(x),1); savePresets(presets); renderPanels(); lkShelf(); },true)}]; }
+  function sfMenu(it){ it=shLookFind(it.id)||it; const own=presets.folders.find(f=>(f.items||[]).indexOf(it)>=0), to=presets.folders.filter(f=>f!==own&&f.id!==TPL_FOLD), done=()=>{ savePresets(presets); renderPanels(); lkShelf(); }, u=shLkUses(it.id), bare=!(preview.elements||[]).length&&((it.config&&it.config.elements)||[]).length;
+    return [{heading:it.name||"Look"},{label:"Put it on Preview",run:()=>{ histBreak(); loadPreset(it); histBreak(); }},
+      {label:"Save Preview over it\u2026",title:"This look becomes what is on Preview now",run:()=>sure((bare?'Preview is empty. Overwrite "'+it.name+'" with nothing?\n\nIts '+shN(bare,"layer")+" "+(bare===1?"goes":"go")+". ":'Overwrite "'+it.name+'" with the current preview?\n\nThis replaces the saved look. ')+dzSay,"Overwrite",()=>{ const x=shLookFind(it.id); if(!x) return; dzKeep(x.config,"look",x.name); x.config=snapshotForPreset(); done(); },true)},"-",
+      {label:"Rename\u2026",run:()=>askText("Look name:",it.name||"Look","Rename").then(n=>{ const x=n&&shLookFind(it.id); if(x){ x.name=n.slice(0,80); done(); } })},
+      {label:"Duplicate",run:()=>{ const f=presets.folders.find(x=>(x.items||[]).some(y=>y&&y.id===it.id)), i=f?f.items.findIndex(y=>y&&y.id===it.id):-1; if(i<0) return; f.items.splice(i+1,0,{id:uid(),name:(it.name||"Look")+" copy",config:clone(f.items[i].config)}); done(); }},
+      to.length?{label:"Move to folder",sub:to.map(f=>({label:sfFoldName(f),run:()=>{ const a=presets.folders.find(x=>(x.items||[]).some(y=>y&&y.id===it.id)), i=a?a.items.findIndex(y=>y&&y.id===it.id):-1, b=sfFold(f.id); if(i<0||!b) return; b.items.push(...a.items.splice(i,1)); done(); }}))}:null,"-"].concat(shLkTo(it),["-",
+      {label:"Delete look",danger:true,run:()=>sure('Delete the saved look "'+it.name+'"?\n\n'+(u?"It is used by "+u+" in Shows. They go back to the usual design.\n\n":"")+dzSay,"Delete",()=>{ const f=presets.folders.find(x=>(x.items||[]).some(y=>y&&y.id===it.id)), i=f?f.items.findIndex(y=>y&&y.id===it.id):-1; if(i<0) return; dzKeep(f.items[i].config,"look",f.items[i].name); f.items.splice(i,1); done(); },true)}]).filter(Boolean); }
+  function sfMore(at){ return [{label:"New folder\u2026",run:()=>askText("New folder name:","Folder","Create").then(n=>{ if(!n) return; const f={id:uid(),name:n,items:[]}; presets.folders.push(f); savePresets(presets); shUI.shelf=f.id; shSaveUI(); renderPanels(); lkShelf(); })},
+      at?{label:"This folder",sub:sfFoldMenu(at).slice(1)}:null,"-",{label:"Import\u2026",title:"A look, a single layer or a whole library of looks, from a .json file. It asks before it replaces anything",run:importGraphics},
+      {label:"Export look\u2026",title:"What is on Preview, as a .json file to load on another computer. Pictures from the Media bin aren\u2019t in it: Cloud sync brings those",run:exportLook},{label:"Export all looks\u2026",title:"Every look you saved, in one .json file",run:exportPresets},
+      dz.on?"-":null,dz.on?{label:"Earlier designs\u2026",title:"Bring back a design, or a saved look, as it was before",run:()=>pfOpen("designs")}:null].filter(Boolean); }
+  function sfLooks(){ const all=lkFolders(), fs=all.filter(f=>(f.items||[]).length||f.id===shUI.shelf), at=fs.some(f=>f.id===shUI.shelf)?shUI.shelf:"", n=fs.reduce((a,f)=>a+f.items.length,0), own=at?presets.folders.indexOf(sfFold(at)):0;
+    return {sig:[at,fs.map(f=>[f.id,f.name,f.items.map(it=>[it.id,it.name,pvLkSaved(it)])])],
+      pick:()=>fs.length>1?[sfChips("lkFolds","Folders",[["","All","Every look"]].concat(fs.map(f=>[f.id,sfFoldName(f),"Only the looks in "+sfFoldName(f)+". Right-click to rename or delete the folder"])),at,(k)=>{ shUI.shelf=k; },sfFoldMenu)]:[],
+      acts:()=>[sfBtn("lkSave","Save Preview as a look","It stays here as a picture, for Builder and for Shows",()=>savePresetTo(Math.max(0,own))),shIb("more","Folders, import and export",(e)=>shMenuAt(e.currentTarget,sfMore(at)))],
+      none:n?null:()=>sfNone("Save what is on Preview and it stays here as a picture, for Builder and for Shows.",SERVED?el("button",{type:"button",class:"btn sm",text:"Ready-made frames",title:"Frames with their plates, to begin with",onclick:()=>sfGo("frames")}):null),
+      fill:(g)=>fs.filter(f=>!at||f.id===at).forEach(f=>f.items.forEach(it=>{ const b=el("button",{type:"button",class:"sh-look","data-look":it.id,title:(it.name||"Look")+"\nClick to put it on Preview; double-click to take it to air too. Right-click for more",onclick:(e)=>{ lkHit=e.detail?{id:it.id,at:e.timeStamp,x:e.clientX,y:e.clientY}:null; if(currentLookId!==it.id||pvLkHash(preview)!==pvLkSaved(it)){ histBreak(); loadPreset(it); histBreak(); } }},[shLookThumb(it.config||it),el("span",{class:"nm",text:it.name||"Look"}),el("span",{class:"st"})]);
+        b.oncontextmenu=(ev)=>{ ev.preventDefault(); openCtx(ev.clientX,ev.clientY,sfMenu(it)); }; g.append(b); }))}; }
+
+  /* FRAMES: the ready-made looks that came with the app, a frame and its plates. A design once, its colors as dots. */
+  const sfPacks=()=>(packs||[]).filter(p=>p&&((p.looks||[]).length||(p.scenes||[]).length)), sfPkLooks=(pk)=>(Array.isArray(pk.looks)?pk.looks:[]).filter(l=>l&&typeof l.file==="string");
+  // the kinds in a pack (Classic and Refined, Simple and Advanced): [name, its looks]; one that has no kinds is one list
+  function sfPkSets(pk){ const looks=sfPkLooks(pk), at=(x)=>x.path[packOff(pk)?2:1], rows=packLookRows(pk), names=[...new Set(rows.map(at).filter(Boolean))]; return names.length>1?names.map(n=>[n,looks.filter(l=>rows.some(x=>at(x)===n&&x.v==="pl:"+pk.id+":"+l.file)),rows]):[["",looks,rows]]; }
+  function sfFrames(){ const l=sfPacks(), on=l.filter(p=>!packOff(p)), off=l.filter(packOff), row=(p,g)=>{ const s=sfPkSets(p), n=p.name||p.id; return s.length>1?s.map(([k])=>[p.id+"|"+k,n+": "+k,g]):[[p.id+"|",n,g]]; };
+    const rows=[].concat(...on.map(p=>row(p,"")),...off.map(p=>row(p,OFF_NAME))), v=rows.some(x=>x[0]===shUI.lkPk)?shUI.lkPk:(rows.find(x=>/^victory\|/.test(x[0]))||rows[0]||[""])[0], pk=l.find(p=>v.indexOf(p.id+"|")===0), set=pk&&sfPkSets(pk).find(s=>pk.id+"|"+s[0]===v), vers=!!pk&&fvHas(pk);
+    if(pk&&pk.folders&&pk.media&&!binPackMedia[pk.id]) binLoadPackMedia(pk).then(sfSoon,()=>{});      // (for the pictures)
+    const acts=pk?[{label:"Add all of them to your looks",title:"Into a folder named after them, under Looks",disabled:!sfPkLooks(pk).length,run:()=>addPackToPresets(pk,null)},{label:pk.media?"Their pictures and videos\u2026":"The look files\u2026",title:"To browse and download, in the Media bin",run:()=>openMediaBin({view:"pack:"+pk.id})},(pk.scenes||[]).length?{label:"OBS scenes\u2026",title:"Whole scenes for OBS: starting soon, a break, the end",run:()=>packScenes(pk)}:null,pk.about?"-":null,pk.about?{label:"What is in it",run:()=>tell(String(pk.name||pk.id)+"\n\n"+pk.about)}:null].filter(Boolean):[];
+    return {sig:[v,rows,packs===null,vers&&[fvNow(),!!binUI.fmv],pk&&(binPackMedia[pk.id]||[]).length,frCan(),!!shLayerEdit],vers,
+      pick:()=>rows.length?[sfSel("lkPack","Which frames",rows,v,(k)=>{ shUI.lkPk=k; })]:[],
+      acts:()=>[frCan()?sfBtn("lkFrame","Only the frame\u2026",FR_SAY,()=>frPick()):null,pk&&pk.folders?sfBtn("lkCam","Small camera\u2026","The camera small in one of these frames, with the slide full screen or beside it",()=>camDlg({pk:pk.id})):null,acts.length?shIb("more","More to do with these",(e)=>shMenuAt(e.currentTarget,acts)):null],
+      none:rows.length?null:()=>sfNone(packs===null?"Looking for the frames that came with the app\u2026":packsErr?"Couldn\u2019t reach the frames that came with the app ("+packsErr+").":"This version of the app has no ready-made frames."),
+      fill:(g)=>{ if(!pk) return; if(vers) g.append(fvRow(()=>{ lkShelf(); fvFocus($("lkShelf")); },true)); const named=(c)=>{ const x=set[2].find(x=>x.v==="pl:"+pk.id+":"+c.look.file), f=lookFam(pk,c.look); return c.all.length>1?f.des:pk.folders?(x||{t:c.look.name}).t:set[0]?packShortName(pk,c.look.name).replace(/ \(Refined\)$/,"").replace(/, Refined\)$/,")"):packShortName(pk,c.look.name); };
+        const tile=(c)=>{ const k=c.look, f=lookFam(pk,k), pic=binLookThumb(pk,k.file), n=named(c), b=el("button",{type:"button",class:"lk-t pc","data-file":k.file,title:n+(c.all.length>1?", "+f.col:"")+"\nClick to put it on Preview, with its plates"+(c.all.length>1?". The dots are its colors":""),onclick:()=>loadPackLook(pk,c.look.file)},[el("span",{class:"th"},[pic?el("img",{src:pic,alt:"",loading:"lazy",draggable:"false"}):el("i",{html:shSvg("image")})]),el("span",{class:"ft"},[el("span",{class:"pn",text:n}),colDots(c.all.map(y=>lookDot(pk,y)),lookDot(pk,k),(d)=>{ c.look=d.look; famCol.set(c.fam,lookFam(pk,d.look).col); const m=tile(c); b.replaceWith(m); m.focus({preventScroll:true}); },true)].filter(Boolean))]);
+          b.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{heading:n},{label:"Put it on Preview",run:()=>loadPackLook(pk,c.look.file)}].concat(c.all.length>1?[{label:"Color",sub:c.all.map(y=>({label:lookFam(pk,y).col||"As it is",check:y===c.look,run:()=>{ famCol.set(c.fam,lookFam(pk,y).col); loadPackLook(pk,y.file); }}))}]:[])); }; return b; };
+        lookCards(pk,set[1]).forEach(c=>g.append(tile(c))); }}; }
+
+  /* MEDIA: a click adds one to Preview. One that was only just added from here gives its place to the next. */
+  let sfMedWas="";
+  function sfMedPut(x,own){ const d=selected(), here=d&&d.type==="media"&&d.box&&d.box.mediaSrc, inPl=!!own||!!here&&here===sfMedWas, src=x.it?"/bin/"+x.it.file:"";
+    if(x.it&&x.away){ shToast("\u201c"+x.name+"\u201d isn\u2019t on this computer yet, it is still coming from the cloud. Try again in a moment.",{warn:true}); binSyncSoon(); return; }
+    const put=(s,m)=>{ histBreak(); binUse(s,m,!inPl&&!x.pm); histBreak(); sfMedWas=(selected()||{box:{}}).box.mediaSrc||""; takeNote("\u201c"+shCut(x.name,40)+"\u201d is on Preview. Take sends it"); };
+    if(x.it) put(src,x.it); else binEnsurePack(x.pk,x.pm).then(f=>put("/bin/"+f,{name:fvLayer(x.pm),kind:x.pm.kind,w:x.pm.w,h:x.pm.h,once:x.pm.once}),(e)=>tell("Couldn't use "+x.pm.name+".\n\n"+String((e&&e.message)||e))); }
+  function sfMedMenu(x){ const d=selected(), pic=d&&d.type==="media"; return [{heading:x.name},{label:"Add it to Preview",run:()=>{ sfMedWas=""; sfMedPut(x); }},pic?{label:"Put it in the chosen layer",title:"In the place of the picture in \u201c"+(d.name||"this layer")+"\u201d",run:()=>sfMedPut(x,true)}:null,"-",
+      x.it&&x.it.sl?{label:"Edit it as a slide\u2026",title:"The slide it was made from, with everything on it",run:()=>shBnEdit(x.it)}:null,{label:"Change its colors or shape\u2026",title:"Makes a version of your own. This one stays as it is",run:()=>x.pm?artPack(x.pk,x.pm):artFile("/bin/"+x.it.file,x.it.name)},"-",
+      x.it?{label:"Rename\u2026",run:()=>askText("Rename",x.it.name,"Rename").then(n=>{ if(n){ x.it.name=n.slice(0,120); saveBin(); } })}:null,
+      {label:(x.it?x.it.fav:pfHas(x.pk,x.pm))?"Take out of Favorites":"Add to Favorites",run:()=>{ if(x.it){ x.it.fav=!x.it.fav; saveBin(); } else { pfSet(x.pk,x.pm,!pfHas(x.pk,x.pm)); lkShelf(); } }},
+      {label:"Show it in the Media bin\u2026",title:"To move, download or delete it",run:()=>openMediaBin({view:x.it?x.it.folder?"folder:"+x.it.folder:"all":"pack:"+x.pk.id})}].filter(Boolean); }
+  function sfMedia(){ const rows=shBinViews().filter(v=>v[0]!=="in"&&v[4]!=="ml"&&!/^pack:[^:]+:/.test(v[0])).map(([v,n,d,c,k])=>[v,"\u00a0\u00a0".repeat(d||0)+n+(c?" ("+c+")":""),k==="list"?"Folders":k==="pack"?"Comes with the app":k==="off"?OFF_NAME:""]), v=rows.some(x=>x[0]===shUI.lkMv)?shUI.lkMv:"all", kind=shUI.lkMk||"", pk=/^pack:/.test(v)?(packs||[]).find(p=>"pack:"+p.id===v):null;
+    if(!binLocal) binRefreshLocal().then(sfSoon,()=>{});
+    let l=[], wait=false, vers=false; if(pk){ const all=binPackMedia[pk.id]; if(!all){ wait=true; binLoadPackMedia(pk).then(sfSoon,()=>{}); } else { const m=all.filter(x=>!kind||x.kind===kind); vers=m.some(x=>x.ver); l=packCards(pk,vers?fvOnly(packOrder(m,x=>x)):packOrder(m,x=>x)).map(c=>shBinCard(pk,c.pm,c)); } }
+    else { const f=/^folder:(.+)$/.exec(v), tr=f?binFolderTree(f[1]):null, of=(q)=>q.map(mediaOf).filter(Boolean).map(y=>y.it?shBinMine(y.it):shBinCard(y.pk,y.pm)); if(/^(?:fav|recent)$/.test(v)) wantPackMedia();
+      l=(v==="recent"?of(recents.media):binMine().filter(it=>v==="fav"?it.fav:!tr||tr.has(it.folder)).sort((a,b)=>(b.added||0)-(a.added||0)).map(shBinMine).concat(v==="fav"?of(binUI.pf):[])).filter(x=>!kind||x.kind===kind); }
+    const file=(x)=>x.it?x.it.file:x.pm.id, to=/^folder:/.test(v)?v.slice(7):"";
+    return {sig:[v,kind,rows,wait,vers&&[fvNow(),!!binUI.fmv,fvAll()],l.map(x=>[file(x),x.name,x.away,x.thumb,x.dur])],vers,
+      pick:()=>[sfSel("lkMedSel","Which folder",rows,v,(k)=>{ shUI.lkMv=k; }),el("div",{class:"seg",id:"lkMedKinds",role:"group","aria-label":"Which media"},[["","All","Pictures and videos"],["video","Motion","Only what moves: videos, loops, animated frames"],["image","Stills","Only pictures"]].map(([k,n,title])=>el("button",{type:"button",class:kind===k?"on":"","aria-pressed":String(kind===k),text:n,title,onclick:()=>sfSay(()=>{ shUI.lkMk=k; })})))],
+      acts:()=>{ const f=el("input",{type:"file",multiple:"",accept:"image/*,video/*,.mov,.webm",style:"display:none"}); f.onchange=()=>{ const fs=[...(f.files||[])]; f.value=""; binImport(fs,to).then(sfSoon); }; return [sfBtn("lkImport","Import\u2026","Add pictures and videos from this computer, or drop them on this window",()=>f.click()),sfBtn("lkBin","Open the Media bin","Everything in it: folders, search, renaming, downloads",()=>openMediaBin({view:v})),f]; },
+      none:l.length?null:()=>sfNone(wait?"Looking\u2026":v==="fav"?"No favorites yet. Right-click a picture or video to add it.":kind?"Nothing of that kind here.":"No pictures or videos here yet. Drop some on this window, or press Import."),
+      fill:(g)=>{ if(vers) g.append(fvRow(()=>{ lkShelf(); fvFocus($("lkShelf")); })); l.forEach(x=>{ const all=x.c&&x.c.all.length>1?x.c.all:null, b=el("button",{type:"button",class:"lk-t md","data-media":file(x),title:x.name+"\nClick to add it to Preview. Right-click for more",onclick:()=>sfMedPut(x)},[el("span",{class:"th"+(x.alpha?" fit":"")},[x.thumb?el("img",{src:x.thumb,alt:"",loading:"lazy",draggable:"false"}):el("i",{html:shSvg(x.kind==="video"?"front":"image")}),x.kind==="video"&&x.dur?el("span",{class:"du",text:binDur(x.dur)}):null,x.away?el("span",{class:"aw",text:"Coming"}):null].filter(Boolean)),el("span",{class:"ft"},[el("span",{class:"pn",text:x.name}),all?colDots(all,x.pm,(m)=>{ famCol.set(x.c.fam,famOf(m).col); lkShelf(); },true):null].filter(Boolean))]);
+          b.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,sfMedMenu(x)); }; g.append(b); }); }}; }
+
+  const SF_DRAW={tpl:sfTpls,looks:sfLooks,frames:sfFrames,media:sfMedia};
+  function lkShelf(){ const box=$("lkShelf"); if(!box||viewMode!=="builder") return; const at=sfAt(), shut=shUI.shelfX===true, v=SF_DRAW[at](), count={tpl:tplAll().length,looks:lkFolders().reduce((n,f)=>n+(f.items||[]).length,0)}, main=box.parentNode;
+    const now=JSON.stringify([shut,at,count,v.sig,!!remote]); if(box.firstChild&&lkShelf.was===now){ shLooksMark(); return; }      /* the same ones: a second click must land on the same picture */
+    const same=lkShelf.at===at+"|"+JSON.stringify(v.sig[0]), top=same&&box.querySelector(".lg")?box.querySelector(".lg").scrollTop:0; lkShelf.was=now; lkShelf.at=at+"|"+JSON.stringify(v.sig[0]);
+    const open=!shut&&!v.none; main.classList.toggle("lk",open); main.classList.toggle("lkf",open&&!!v.vers); main.classList.toggle("lkx",shut); box.classList.toggle("shut",shut); sfSize(); box.innerHTML="";
+    const bar=el("div",{class:"sz",role:"separator","aria-orientation":"horizontal",title:"Drag to give the pictures more or less room; double-click puts it back"}); shSplit(bar,"y",()=>box.getBoundingClientRect().height,(was,d)=>{ shUI.lkh=Math.round(Math.max(92,Math.min(window.innerHeight*.5,was-d))); sfSize(); },()=>{ delete shUI.lkh; sfSize(); });
     // the arrow at the end of its bar: the pictures away, and Preview has their room
-    const fold=el("button",{type:"button",class:"lkfold",id:"lkFold","aria-expanded":String(!shut),"aria-controls":"lkShelf","aria-label":shut?"Show the templates and looks":"Hide the templates and looks",title:shut?"Show the pictures again":"Hide the pictures, so Preview has more room",html:'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(shut?"M4 10l4-4 4 4":"M4 6l4 4 4-4")+'"/></svg><span>'+(shut?"Show":"Hide")+"</span>",onclick:()=>{ if(shut) delete shUI.shelfX; else shUI.shelfX=true; shSaveUI(); lkShelf(); const b=$("lkFold"); if(b) b.focus({preventScroll:true}); }});
-    const hd=el("div",{class:"lh"},[el("div",{class:"tts",role:"tablist","aria-label":"What the strip shows"},[tab(tp,"lkTpl","Templates",T.length,"What slides are linked to: how a scripture, a picture or a song looks when it goes up"),tab(!tp,"lkLooks","Looks",fs.reduce((n,f)=>n+f.items.length,0),"Whole designs: the frame, the snow and everything on air")])]);
-    if(frCan()) hd.append(el("button",{type:"button",class:"btn sm",id:"lkFrame",text:"Frames\u2026",title:FR_SAY,onclick:()=>frPick()}));
-    if(shut){ if(tp) hd.append(el("button",{type:"button",class:"btn sm",id:"tplNew",text:"New template",title:"For scriptures, pictures, songs, names or points","aria-haspopup":"menu",onclick:(e)=>shMenuAt(e.currentTarget,tplNewMenu())})); hd.append(fold); box.append(hd); return; }
-    if(tp){ const g=el("div",{class:"lg"}); hd.append(el("button",{type:"button",class:"btn sm",id:"tplNew",text:"New template",title:"For scriptures, pictures, songs, names or points","aria-haspopup":"menu",onclick:(e)=>shMenuAt(e.currentTarget,tplNewMenu())}));
-      if(!T.length) hd.append(el("span",{class:"none",text:"Make one for scriptures, one for pictures, one for songs. Then link slides to them in Shows."}));
-      if(T.length>8&&K.length>1) hd.append(el("div",{class:"fs",id:"tplKinds",role:"tablist","aria-label":"What they are for"},[["","All"]].concat(K).map(([k,t])=>el("button",{type:"button",class:"fb"+(kAt===k?" on":""),role:"tab","aria-selected":String(kAt===k),text:t,title:k?"Only the templates for: "+t.toLowerCase():"Every template",onclick:()=>{ shUI.shelfK=k; shSaveUI(); lkShelf(); }}))));
-      T.filter(it=>!kAt||tplOf(it.config).kind===kAt).forEach(it=>{ const n=tplLinks(it.id).length, b=el("button",{type:"button",class:"sh-look tp","data-tpl":it.id,title:(it.name||"Template")+"\n"+TPL_KIND(tplOf(it.config).kind)+", "+(n?shN(n,"slide")+" linked":"no slides linked yet")+"\nClick to change it",onclick:()=>tplOpen(it.id)},[tplThumb(it),it.id===nId?el("span",{class:"ev",text:"Every name",title:"Slides with somebody\u2019s name on them go up in it by themselves"}):null,el("span",{class:"nm",text:it.name||"Template"}),el("span",{class:"st"})].filter(Boolean)); b.oncontextmenu=(ev)=>{ ev.preventDefault(); openCtx(ev.clientX,ev.clientY,tplMenuOf(it)); }; g.append(b); });
-      hd.append(fold); box.append(hd,g); requestAnimationFrame(()=>{ const t=g.querySelector(".sh-look .sh-th"); if(t) box.style.setProperty("--lk",String((t.clientWidth||140)/1920)); g.scrollTop=top; }); shLooksMark(); return; }
-    if(!fs.length){ hd.append(el("span",{class:"none"},["Save what is on Preview and it stays here as a picture, for Builder and for Shows.",el("button",{type:"button",class:"btn sm",text:"Ready-made packs",title:"Ready-made looks to add",onclick:()=>openSection("looks","packs")})]),fold); box.append(hd); return; }
-    if(fs.length>1) hd.append(el("div",{class:"fs",role:"tablist","aria-label":"Folders"},[["","All"]].concat(fs.map(f=>[f.id,foldSay(f)||"Looks"])).map(([id,t])=>el("button",{type:"button",class:"fb"+(at===id?" on":""),role:"tab","aria-selected":String(at===id),text:t,title:id?"Only the looks in "+t:"Every look",onclick:()=>{ shUI.shelf=id; shSaveUI(); lkShelf(); }}))));
-    const g=el("div",{class:"lg"}); fs.filter(f=>!at||f.id===at).forEach(f=>f.items.forEach(it=>{ const b=el("button",{type:"button",class:"sh-look","data-look":it.id,title:(it.name||"Look")+"\nClick to put it on Preview; double-click to take it to air too",onclick:(e)=>{ lkHit=e.detail?{id:it.id,at:e.timeStamp,x:e.clientX,y:e.clientY}:null; if(currentLookId!==it.id||pvLkHash(preview)!==pvLkSaved(it)){ histBreak(); loadPreset(it); histBreak(); } }},[shLookThumb(it.config||it),el("span",{class:"nm",text:it.name||"Look"}),el("span",{class:"st"})]);
-      b.oncontextmenu=(ev)=>{ ev.preventDefault(); openCtx(ev.clientX,ev.clientY,shLkTile(it)); }; g.append(b); }));
-    hd.append(fold); box.append(hd,g); requestAnimationFrame(()=>{ const t=g.querySelector(".sh-look .sh-th"); if(t) box.style.setProperty("--lk",String((t.clientWidth||140)/1920)); g.scrollTop=top; }); shLooksMark(); }
+    const fold=el("button",{type:"button",class:"lkfold",id:"lkFold","aria-expanded":String(!shut),"aria-controls":"lkShelf","aria-label":shut?"Show the pictures":"Hide the pictures",title:shut?"Show the pictures again":"Hide the pictures, so Preview has more room",html:'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(shut?"M4 10l4-4 4 4":"M4 6l4 4 4-4")+'"/></svg><span>'+(shut?"Show":"Hide")+"</span>",onclick:()=>{ if(shut) delete shUI.shelfX; else shUI.shelfX=true; shSaveUI(); lkShelf(); const b=$("lkFold"); if(b) b.focus({preventScroll:true}); }});
+    const hd=el("div",{class:"lh"},[el("div",{class:"tts",role:"tablist","aria-label":"What the strip shows"},sfTabs().map(([k,id,t,title])=>el("button",{type:"button",class:"tt"+(k===at?" on":""),role:"tab",id,"aria-selected":String(k===at),title,onclick:()=>{ sfGo(k); const b=$(id); if(b) b.focus({preventScroll:true}); }},[el("b",{text:t}),count[k]?el("i",{text:String(count[k])}):null].filter(Boolean))))]);
+    if(!shut) hd.append(...v.pick().filter(Boolean)); if(!shut&&v.none) hd.append(v.none()); hd.append(el("div",{class:"la"},(shut&&at!=="tpl"?[]:v.acts().filter(Boolean)).concat(fold))); box.append(bar,hd); if(shut||v.none) return;
+    const g=el("div",{class:"lg"}); g.dataset.at=at; v.fill(g); box.append(g); requestAnimationFrame(()=>{ const t=g.querySelector(".sh-look .sh-th"); if(t) box.style.setProperty("--lk",String((t.clientWidth||140)/1920)); g.scrollTop=top; }); shLooksMark(); }
+  const sfSize=()=>{ const m=$("lkShelf").parentNode; if(shUI.lkh>0&&m.classList.contains("lk")) m.style.setProperty("--lkh",Math.min(shUI.lkh,Math.round(window.innerHeight*.5))+"px"); else m.style.removeProperty("--lkh"); };
   if(typeof ResizeObserver==="function") try{ new ResizeObserver(()=>{ const t=$("lkShelf").querySelector(".sh-look .sh-th"); if(t) $("lkShelf").style.setProperty("--lk",String((t.clientWidth||140)/1920)); }).observe($("lkShelf")); }catch(e){}
   function shLooksMark(){ [$("shLooks"),$("lkShelf")].forEach(b=>{ if(b) shLooksMark1(b); }); }
   function shLooksMark1(box){ box.querySelectorAll(".sh-look.tp").forEach(b=>{ const id=b.dataset.tpl, on=!!tplE&&tplE.id===id, up=!on&&tplUp(id); b.classList.toggle("on",on); b.classList.toggle("live",up); b.lastChild.textContent=up?"On air":""; }); const air=shLookAir(), on=tplE?"":currentLookId, mix=air==="__mix__"&&shUI.look.of||"";
@@ -28035,7 +27964,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const look=clone(preview), sel=selectedId, hist=histSave();
     // from here Preview holds the slide: its saved copy stays the look (savePreview), and it has an Undo of its own
     const L={pres:p.id,slide:s.id,prop:p.prop||"",preview:look,selected:sel,hist,from:"",conn:stableJSON(preview.conn)};
-    setView("builder",0); shLayerEdit=L; if(sideTab!=="layers") setSideTab("layers");
+    setView("builder",0); shLayerEdit=L;
     if(here&&!p.prop){ L.here=true; lsSet(LS_VIEW,"shows"); $("console-root").classList.add("sh-ed"); const vs=$("viewSwitch"); if(vs) [...vs.querySelectorAll("button")].forEach(b=>b.classList.toggle("on",b.dataset.view==="shows")); shEdBuild(); shEdPut(p,s); shScaleMons(); return; }
     shEdPut(p,s);
     const bar=el("div",{class:"sh-edbar",id:"shEdBar"},[el("span",null,[el("b",{text:p.prop?"Designing a prop":"Designing a slide"})," \u2014 "+p.name+(p.prop?".":". A layer set to Live shows the slide's words.")]),el("span",{class:"sp"}),
@@ -28215,7 +28144,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function tplOpen(id,at){ const it=tplFind(id); if(!it){ shToast("That template has been deleted.",{warn:true}); return false; }
     if(remote){ shToast("Go back to this computer's own tab first: a template is changed on its Preview.",{warn:true}); return false; }
     if(shLayerEdit) shLayersDone(true,true); if(tplE&&tplE.id===id){ if(at!=null){ tplE.at=at; tplShow(); tplBar(); } return true; }
-    if(tplE) tplDone(true); const from=viewMode, was2=bo?bo.id:""; if(was2) blGo("main"); if(from!=="builder") setView("builder",0);      // a slide goes up in it over what Builder 1 has on air if(sideTab!=="layers") setSideTab("layers");
+    if(tplE) tplDone(true); const from=viewMode, was2=bo?bo.id:""; if(was2) blGo("main"); if(from!=="builder") setView("builder",0);      // a slide goes up in it over what Builder 1 has on air
     if(!tplHeld.has(id)) tplHeld.set(id,lookSrc(id)); const E={id,preview:clone(preview),selected:selectedId,hist:histSave(),conn:stableJSON(preview.conn),at:at==null?((tplLinks(id)[0]||{s:{}}).s.id||""):at,back:[],from,bl:was2,busy:true};
     tplE=E; if(at==null&&cfgLy(it.config)){ const s=lySong(); if(lyHas({of:"all"},s)){ Object.assign(lyPv,{p:"*",s,i:s.at,fol:true}); E.at=E.lyAt=lyNow.src==="shows"&&tplLinks(id).some(x=>x.s.id===shLive.at)?shLive.at:""; } }      // (the words that are on air, so the two pictures can be compared)
     const keep=clone(preview.conn), out=clone(preview.out); preview=deepMerge(defaultConfig(),Object.assign({},clone(it.config),{conn:keep})); migrateLayout(migrateClearRule(preview)); preview.out=out; (preview.elements||[]).forEach(e=>{ if(!e.id) e.id=uid(); }); E.nm={}; (preview.elements||[]).forEach(e=>{ if(e.type==="name") E.nm[e.id]=Object.assign({},e.content); });
@@ -30882,7 +30811,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
   const pfOver=(run)=>()=>{ run(); clearInterval(pfOver.t); pfOver.t=setInterval(()=>{ if(!pf){ clearInterval(pfOver.t); return; } if(!document.querySelector(".lt-ask:not(.lt-set),.mb-back")){ clearInterval(pfOver.t); pfPaint(true); } },350); };
   const pfAway=(run)=>()=>{ pfClose(); run(); };      // for what is somewhere else in the app
   const pfShows=(tab)=>pfAway(()=>{ if(viewMode!=="shows") setView("shows"); shUI.insp=tab; shSaveUI(); shRenderRight(); shInspSee(); });
-  const pfBuilder=(tab,sec)=>pfAway(()=>openSection(tab,sec));
+  const pfBuilder=(sec)=>pfAway(()=>openSection(sec));
 
   function pfPages(){ const lib=(id,icon,name,find)=>({id,group:"Library",icon,name,lib:true,find}), G="This app", P="Pictures and sound", C="Connections";
     return [
@@ -30909,7 +30838,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
       {id:"plan",group:C,icon:"cal",name:"Planning Center",build:pfPlan,find:[["Planning Center","services plan key connect token integration",'[data-set="pco"]']]},
       {id:"remote",group:C,icon:"phone",name:"Remote and equipment",build:pfRemote,find:[["Phones, tablets and Wi-Fi screens","ipad pair qr remote tv network",'[data-set="net"]'],["Computers in step","link second backup",'[data-set="lnk"]'],["Stream Deck and MIDI","buttons pads pedal",'[data-set="btn"]'],["Equipment","lights lighting console desk stage camera projector osc dmx midi grandma onyx eos chamsys hog timecode",'[data-set="gear"]'],["ATEM switcher","blackmagic mixer",'[data-set="atem"]']]}]); }
   // what stays where the work is: the search says so and goes there
-  const pfElse=()=>[["Automation rules","show hide layer label group","Builder, Layers",pfBuilder("layers","rules")],["Live data","sheet feed placeholder","Builder, Layers",pfBuilder("layers","data")],["Brand theme","colors fonts tokens","Builder, Looks & media",pfBuilder("looks","theme")],["Ready-made packs","christmas motion","Builder, Looks & media",pfBuilder("looks","packs")],["Themes","full-screen slides look","A window of its own",pfOver(()=>shThemesDialog())],["Calendar","automatic schedule weekly","A window of its own",pfOver(()=>shCalDialog())],["Slide size","tiles larger smaller","The foot of Shows",pfShows("slide")],["Clear groups","own clear buttons","Shows, right-click a clear button",pfShows("slide")],["Timers","countdown clock stopwatch minutes","Shows, Timers",pfShows("timers")],["Stage layouts","stage display confidence monitor notes clock","Shows, Stage",pfShows("stage")],["Messages","nursery announcement crawl","Shows, Messages",pfShows("msgs")],["Props","logo bug corner","Shows, Props",pfShows("props")],["Macros","several things at once","Shows, Macros",pfShows("macros")],["Screen looks","what each screen shows","Shows, Looks",pfShows("looks")]];
+  const pfElse=()=>[["Automation rules","show hide layer label group","Builder, Layers",pfBuilder("rules")],["Live data","sheet feed placeholder","Builder, Layers",pfBuilder("data")],["Brand theme","colors fonts tokens","Builder, under the layers",pfBuilder("theme")],["Ready-made frames","christmas new year packs looks plates","Builder, the strip under Preview",pfBuilder("frames")],["Your looks","saved designs presets folders","Builder, the strip under Preview",pfBuilder("looks")],["Templates","scripture song name plates","Builder, the strip under Preview",pfBuilder("tpl")],["Themes","full-screen slides look","A window of its own",pfOver(()=>shThemesDialog())],["Calendar","automatic schedule weekly","A window of its own",pfOver(()=>shCalDialog())],["Slide size","tiles larger smaller","The foot of Shows",pfShows("slide")],["Clear groups","own clear buttons","Shows, right-click a clear button",pfShows("slide")],["Timers","countdown clock stopwatch minutes","Shows, Timers",pfShows("timers")],["Stage layouts","stage display confidence monitor notes clock","Shows, Stage",pfShows("stage")],["Messages","nursery announcement crawl","Shows, Messages",pfShows("msgs")],["Props","logo bug corner","Shows, Props",pfShows("props")],["Macros","several things at once","Shows, Macros",pfShows("macros")],["Screen looks","what each screen shows","Shows, Looks",pfShows("looks")]];
 
   /* ---- the window ---- */
   const pfPage=(id)=>pf.pages.find(p=>p.id===id);
@@ -31235,7 +31164,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
     // a right-click menu of the app, as lines
     const from=(name,list,o)=>{ const out=[], had={}; (list||[]).forEach(x=>{ if(!x||x.heading!=null) return; if(x==="-"){ out.push("-"); return; } if(out.length>=80) return; let k=name+"."+mnSlug(x.label); while(had[k]) k+="-2"; had[k]=1;
       if(Array.isArray(x.sub)) out.push(sub(k,x.label,from(k,x.sub,o),x.disabled)); else out.push(it(k,x.label,()=>{ if(o&&o.shows) toShows(); x.run(); },{off:!!x.disabled||ed,on:x.check==null?null:x.check,radio:true})); }); return out; };
-    const toShows=()=>{ if(viewMode!=="shows") setView("shows"); }, sh=(fn)=>()=>{ toShows(); fn(); }, add=shNewMenu(), at=add.indexOf("-"), kinds=add.slice(0,at).filter(x=>x.heading==null), more=add.slice(at+1).filter(x=>!/^(New folder\u2026|Add samples|Take the samples out\u2026)$/.test(x.label||"")), typing=mnTyping(), picked=String((window.getSelection&&window.getSelection())||"");
+    const toShows=()=>{ if(viewMode!=="shows") setView("shows"); }, sh=(fn)=>()=>{ toShows(); fn(); }, add=shNewMenu(), at=add.indexOf("-"), kinds=add.slice(0,at).filter(x=>x.heading==null), more=[].concat(...add.slice(at+1).filter(x=>!/^(New folder\u2026|Themes\u2026|Add samples|Take the samples out\u2026)$/.test(x.label||"")).map(x=>x.imp?["-"].concat(x.sub):[x])), typing=mnTyping(), picked=String((window.getSelection&&window.getSelection())||"");
     const pages=(pf?pf.pages:pfPages()).map(x=>it("set."+x.id,x.name,()=>pfOpen(x.id),{over:true}));
     const app=[sub("set","Settings",[it("set.open","Open Settings\u2026",()=>pfOpen(),{key:M+",",over:true}),"-"].concat(pages),gate),it("app.own","Keys of Your Own\u2026",()=>shKeyDialog()),it("app.keys","Keyboard Shortcuts",()=>showShortcuts(),{over:over&&!document.querySelector(".lt-ask:not(.lt-set)")})];
     const file=[it("file.pres","New Presentation",sh(()=>kinds.find(x=>!x.blank).run()),{key:M+"N",off:ed}),sub("file.kind","New Presentation Of",from("file.kind",kinds,{shows:true}),ed),it("file.list","New Playlist",sh(()=>shNewList()),{key:M+"Shift+N",off:ed}),shDoc.tpls.length?sub("file.tpl","New Playlist From",from("file.tpl",shTplMenu(),{shows:true}),ed):null,

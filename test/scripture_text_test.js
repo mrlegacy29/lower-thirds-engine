@@ -277,6 +277,7 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
   D.getElementById('pv-scaler').getBoundingClientRect = () => ({ left: 0, top: 0, width: 960, height: 540, right: 960, bottom: 540, x: 0, y: 0 });
   ctx(D.getElementById('pvMon'), 480, 60); await sleep(60);
   const addIt = ctxItem('add'); addIt.dispatchEvent(new W.MouseEvent('mouseover', { bubbles: true })); addIt.dispatchEvent(new W.MouseEvent('mouseenter')); await sleep(140);
+  { const g = ctxItem('add-text'); g.dispatchEvent(new W.MouseEvent('mouseover', { bubbles: true })); g.dispatchEvent(new W.MouseEvent('mouseenter')); await sleep(140); }
   const menus = [...D.querySelectorAll('.ctx-menu')];
   const scrAdd = [...menus[menus.length - 1].querySelectorAll('.ctx-it')].find(b => b.querySelector('.ctx-l').textContent === 'Scripture');
   click(W, scrAdd); await sleep(80);
@@ -284,11 +285,11 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
   ok('a second scripture layer starts with none of the options', n2.type === 'scripture' && !n2.scr && !(n2.style && n2.style.vnum));
   const pickRow = async (id) => { click(W, D.querySelector('.elrow[data-el="' + id + '"] .nm')); await sleep(60); };
   await pickRow(sc.id);
-  ctx(root()); await sleep(60); click(W, ctxItem('copylook')); await sleep(60);
+  ctx(root()); await sleep(60); click(W, ctxItem('copy')); await sleep(60); click(W, ctxItem('copylook')); await sleep(60);
   const r2 = [...D.querySelectorAll('#pv-scaler .lt-el')][pv(W).elements.findIndex(e => e.id === n2.id)];
   // pick the new layer in the list first: a right-click goes to the selected layer under the pointer
   await pickRow(n2.id);
-  ctx(r2); await sleep(60); click(W, ctxItem('pastelook')); await sleep(80);
+  ctx(r2); await sleep(60); click(W, ctxItem('copy')); await sleep(60); click(W, ctxItem('pastelook')); await sleep(80);
   const n2b = pv(W).elements.find(e => e.id === n2.id);
   ok('Paste look carries the reference place, tag, verse numbers and red letter', JSON.stringify(n2b.scr) === srcScr, JSON.stringify(n2b.scr));
   ok('...and the verse numbers\' own style', JSON.stringify((n2b.style && n2b.style.vnum) || null) === srcVn);

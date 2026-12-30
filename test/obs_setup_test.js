@@ -125,7 +125,6 @@ const gear = () => $('btnSet'), page = () => (D.querySelector('#pfNav button.on'
   setDone(W); ok('Settings closed: the row is put away, still in the page for the next time', !$('setBox') && !!$('urlMode') && !shown($('urlMode')));
 
   /* ---- the layer inspector's tabs ---- */
-  click($('sideTabs').querySelector('.stab[data-tab="layers"]')); await sleep(50);
   click(D.querySelector('.elrow .nm')); await sleep(150);
   const sec = () => D.querySelector('details.sec[data-sec="element"]');
   const tabs = () => [...sec().querySelectorAll('.itabs button')];

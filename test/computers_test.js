@@ -405,7 +405,7 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
   ok('pasted again where that id is taken: a new id, " copy" on the name', p2.id !== pasted.id && / copy$/.test(p2.name));
   // the layer's own menu has Copy layer
   { const row = WIN.D.querySelectorAll('.elrow')[0];
-    row.dispatchEvent(new WIN.W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }));
+    row.dispatchEvent(new WIN.W.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 })); ctxItem(WIN, 'copy').dispatchEvent(new WIN.W.MouseEvent('click', { bubbles: true })); await sleep(10);
     ok("a layer's right-click menu has Copy layer", !!ctxItem(WIN, 'copylayer') && !!ctxItem(WIN, 'pastelayer'));
     closeMenus(WIN); await sleep(10); }
   ok('the shortcuts sheet lists Copy and Paste', (() => { key(WIN, '?'); const t = (WIN.D.querySelector('.lt-ask:not(.lt-set)') || {}).textContent || '';
@@ -478,7 +478,8 @@ async function rounds(n, ...pcs) { for (let i = 0; i < (n || 1); i++) for (const
     const itemIn = (m, label) => [...m.querySelectorAll('.ctx-it')].find(b => b.querySelector('.ctx-l').textContent === label);
     async function sendVia(pc, nm, label) {
       ev(pc, card(pc, nm), 'contextmenu', { button: 2 }); await sleep(60);
-      const it = menus(pc)[0] && menus(pc)[0].querySelector('.ctx-it[data-ctx="sendto"]');
+      const mo = menus(pc)[0] && menus(pc)[0].querySelector('.ctx-it[data-ctx="more"]'); if (mo) { ev(pc, mo, 'mouseover'); mo.dispatchEvent(new pc.W.MouseEvent('mouseenter')); await sleep(130); }
+      const it = ctxItem(pc, 'sendto');
       if (!it) return false;
       ev(pc, it, 'mouseover'); it.dispatchEvent(new pc.W.MouseEvent('mouseenter')); await sleep(130);
       const sub = menus(pc)[menus(pc).length - 1], b = itemIn(sub, label);

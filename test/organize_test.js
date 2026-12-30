@@ -68,7 +68,7 @@ async function boot(PORT, today, away) {
     await X.open(); ok('In December they stand with the others', X.tops().map(name).filter(n => OFF.includes(n)).length === 3 && !X.tops().some(f => name(f) === 'Other seasons'), X.tops().map(name)); X.key('Escape');
     ev('openMediaBin({view:"all"})'); const side = await until(() => D.querySelector('.mb-side')), nav = () => all('.mb-nav', side).map(b => (b.querySelector('.t') || b).textContent.trim()); ok('In the window: a heading that opens them', all('*', side).some(n => n.textContent === 'Other seasons') || /Other seasons/.test(side.textContent), nav());
     const fold = all('button', side).find(b => /^\W*Other seasons/.test(b.textContent)); if (fold && !nav().includes('Christmas')) { fold.click(); await until(() => /Christmas/.test(D.querySelector('.mb-side').textContent)); } ok('...and Christmas is a click away', /Christmas/.test(D.querySelector('.mb-side').textContent)); ev('binWin.close()');
-    const heads = all('.pk-blk .pk-h .t').map(n => n.textContent), off = D.querySelector('.pk-off'); ok('In Ready-made packs too', !!off && J(heads.slice(-3).sort()) === J(OFF.slice().sort()) && heads[0] === 'Victory World Outreach', heads);
+    const strip = require('./_strip')(D), rows = strip.rows(), off = [...D.querySelectorAll('#lkPack optgroup')].pop(), nm = (o) => o.textContent.split(':')[0]; ok('In Frames, in the strip, too', !!off && off.label === 'Other seasons' && J([...new Set([...off.children].map(nm))].sort()) === J(OFF.slice().sort()) && rows[0].value.indexOf('victory|') === 0, rows.map(o => o.textContent));
   });
 
   await part('C', async () => {

@@ -88,13 +88,14 @@ function bootConsole(port, opts) {
   });
   return { dom, W: dom.window, D: dom.window.document, log };
 }
-// The Ready-made packs section lists every pack the app ships, one block each (.grp, headed by
-// the pack's name). This suite drives the Christmas block; packIn() reaches any other.
-const packsSection = (D) => [...D.querySelectorAll('details.sec')].find(x => /Ready-made packs/.test(x.querySelector('summary')?.textContent || ''));
-const packIn = (D, name) => { const s = packsSection(D);
-  const at = () => s && [...s.querySelectorAll('.pk-blk')].find(g => (g.querySelector('.pk-h .t') || {}).textContent === name), g = at(), h = g && g.querySelector('.pk-h[aria-expanded="false"]'); if (h) { h.click(); return at(); } return g; };      // one pack at a time is open
-const packSec = (D) => packIn(D, 'Christmas') || packsSection(D);
+// The ready-made frames are in the strip under Preview, a pack at a time; its OBS scenes open in a window
+// of their own from the three dots. This suite drives the Christmas one; scenesIn() reaches any other.
+const strip = require('./_strip'), ID = { 'Christmas': 'christmas', "New Year's Eve": 'newyear' };
+const scenesIn = (D, name) => { try { return strip(D).scenes(ID[name]); } catch (e) { return null; } };
+const packSec = (D) => scenesIn(D, 'Christmas');
 const byPk = (D, k) => packSec(D) && packSec(D).querySelector('[data-pk="' + k + '"]');
+const looksIn = (D, name) => { const s = strip(D); s.shut(); let n = 0; const names = [], dots = [], sets = s.sets(ID[name]); sets.forEach(v => { s.pack(v); n += s.count(); names.push(...s.tiles().map(s.name)); dots.push(...[...D.querySelectorAll('#lkShelf .cdots>*')].map(d => d.title)); }); return { n, names, dots, sets }; };
+const addAll = (D) => { const s = strip(D); s.shut(); s.pack('christmas'); s.more(/^Add all of them to your looks/); };
 const urlOf = (D) => { const i = packSec(D) && packSec(D).querySelector('input.pk-url'); return i ? i.value : ''; };
 function choose(W, D, k, v) { const s = byPk(D, k); s.value = v; s.dispatchEvent(new W.Event('change')); }
 function type(W, D, k, v) { const i = byPk(D, k); i.value = v; i.dispatchEvent(new W.Event('input')); return i; }
@@ -397,26 +398,22 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
   const p2 = srv2.address().port;
   {
     const { W, D, log } = bootConsole(p2);
-    await sleep(600); for (let t = Date.now(); Date.now() - t < 9000 && !(byPk(D, '__scene') && packIn(D, "New Year's Eve") && packIn(D, "New Year's Eve").querySelector('input.pk-url'));) await sleep(50);      // (a busy computer takes longer)
-    const sec = packSec(D);
-    ok('the console has a "Ready-made packs" section', !!sec);
+    await sleep(600); for (let t = Date.now(); Date.now() - t < 9000 && !strip(D).sets('newyear').length;) await sleep(50);      // (a busy computer takes longer)
+    ok('the strip under Preview has them, in Frames', strip(D).sets('christmas').length > 0 && !!D.querySelector('#lkFr[aria-selected="true"]'));
     ok('it asked the relay for /packs', log.fetched.includes('http://localhost:7777/packs'));
-    const rows = sec ? [...sec.querySelectorAll('.pk-looks .pn')] : [], count = (s) => [...s.querySelectorAll('.pk-looks .preset')].reduce((a, p) => a + Math.max(1, p.querySelectorAll('.cdots>*').length), 0);
-    ok('it lists the 36 Christmas looks (18 in each tone), each design once, without the "Christmas - " prefix', count(sec) === 36 && rows.length < 36 &&
-       rows.filter(r => r.textContent === 'Frame - Santa Suit').length === 2 && ['Classic', 'Refined'].every(t => sec.querySelector('details[data-tone="' + t + '"]')) &&
-       rows.every(r => !/^Christmas - /.test(r.textContent)));
+    const xm = looksIn(D, 'Christmas');
+    ok('it lists the 36 Christmas looks (18 in each tone), each design once, without the "Christmas - " prefix', xm.n === 36 && xm.names.length < 36 && xm.names.filter(r => r === 'Frame - Santa Suit').length === 2 && xm.sets.join() === 'christmas|Classic,christmas|Refined' && xm.names.every(r => !/^Christmas - /.test(r)), xm);
     ok('it offers the nine OBS scenes', byPk(D, '__scene') && byPk(D, '__scene').options.length === 9);
     // The New Year's Eve block, under the Christmas one: its looks and its edge frame.
     {
-      const ny = () => packIn(D, "New Year's Eve");
+      const ny = () => scenesIn(D, "New Year's Eve");
       const nyPk = (k) => ny() && ny().querySelector('[data-pk="' + k + '"]');
       const nyURL = () => { const i = ny() && ny().querySelector('input.pk-url'); return i ? i.value : ''; };
       const nyPick = (k, v) => { const x = nyPk(k); x.value = v; x.dispatchEvent(new W.Event('change')); };
-      const grps = [...packsSection(D).querySelectorAll('.pk-blk')].map(g => g.querySelector('.pk-h .t').textContent);
-      ok('the New Year\'s Eve pack is listed under Christmas', grps.indexOf('Christmas') >= 0 && grps.indexOf("New Year's Eve") > grps.indexOf('Christmas'));
-      const nyRows = ny() ? [...ny().querySelectorAll('.pk-looks .pn')].map(r => r.textContent) : [];
-      ok('it lists its 30 looks, each design once with its colors, without the "New Year\'s Eve - " prefix', count(ny()) === 30 && nyRows.length < 30 &&
-         nyRows.includes('Framed') && [...ny().querySelectorAll('.cdots>*')].some(d => d.title === 'Silver & Royal Blue') && nyRows.every(r => !/^New Year/.test(r)), nyRows);
+      const grps = strip(D).rows().map(x => x.value.split('|')[0]);
+      ok('the New Year\'s Eve pack is listed under Christmas', grps.indexOf('christmas') >= 0 && grps.indexOf('newyear') > grps.indexOf('christmas'), grps);
+      const nyL = looksIn(D, "New Year's Eve");
+      ok('it lists its 30 looks, each design once with its colors, without the "New Year\'s Eve - " prefix', nyL.n === 30 && nyL.names.length < 30 && nyL.names.includes('Framed') && nyL.dots.includes('Silver & Royal Blue') && nyL.names.every(r => !/^New Year/.test(r)), nyL);
       ok('its eleven scenes, and the frame address from its choices', !!nyPk('__scene') && nyPk('__scene').options.length === 11 &&
          nyURL() === 'http://localhost:7777/overlays/newyear/frame.html?tone=classic&style=midnight&logo=bottomleft&badge=seal&coin=black&fill=none');
       nyPick('style', 'royal');
@@ -461,7 +458,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     ok('OK loads the look into Preview', (after.elements || []).length === santa.config.elements.length &&
        JSON.stringify((after.elements || []).map(e => e.type)) === JSON.stringify(santa.config.elements.map(e => e.type)));
     ok('…keeping this PC\'s ProPresenter connection', JSON.stringify(after.conn) === keepConn);
-    ok('the packs panel survived the re-render with its choices', urlOf(D).includes('style=santa'));
+    ok('the window is still there after it, with its choices', urlOf(D).includes('style=santa'));
 
     // The Refined tone: no badge to set, the address says so, and the matching look is the
     // Refined twin. Back to Classic, everything is as it was.
@@ -482,7 +479,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
        (byPk(D, 'badge') || {}).value === 'wreath' && rMatch().textContent === 'Load the matching look: Frame - Santa Suit');
 
     // a row in the list loads too
-    [...packSec(D).querySelectorAll('.pk-looks .pn')].find(r => r.textContent === 'Candlelight (Christmas Eve)').click(); await sleep(300);
+    strip(D).shut(); { const s = strip(D), v = s.sets('christmas').find(v => { s.pack(v); return s.tile('Candlelight (Christmas Eve)'); }); s.pack(v); s.tile('Candlelight (Christmas Eve)').click(); } await sleep(300);
     const cand = JSON.parse(fs.readFileSync(path.join(LOOK_DIR, 'candlelight.json'), 'utf8'));
     ok('clicking a look in the list loads it', (lsJSON(W, 'pplt.preview.v2').elements || []).length === cand.config.elements.length);
 
@@ -527,8 +524,7 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     const presetsBefore = lsJSON(W, 'pplt.presets.v2');
     const ownFolders = presetsBefore ? presetsBefore.folders.length : 1;
     log.confirms.length = 0; log.alerts.length = 0;
-    const addBtn = () => [...packSec(D).querySelectorAll('button')].find(b => /Add all to my looks/.test(b.textContent));
-    addBtn().click(); await sleep(500); for (let t = Date.now(); Date.now() - t < 9000 && !((lsJSON(W, 'pplt.presets.v2') || { folders: [] }).folders.find(f => f.name === 'Christmas'));) await sleep(50); await until(() => log.alerts.length);
+    addAll(D); await sleep(500); for (let t = Date.now(); Date.now() - t < 9000 && !((lsJSON(W, 'pplt.presets.v2') || { folders: [] }).folders.find(f => f.name === 'Christmas'));) await sleep(50); await until(() => log.alerts.length);
     let lib = lsJSON(W, 'pplt.presets.v2');
     let xf = lib && lib.folders.find(f => f.name === 'Christmas');
     ok('"Add all" makes a Christmas folder with all 36 looks', !!xf && xf.items.length === 36 && lib.folders.length === ownFolders + 1);
@@ -541,10 +537,8 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     W.localStorage.setItem('pplt.presets.v2', JSON.stringify(lib));
     // the console holds presets in memory: start a fresh one on this storage
     const b3 = bootConsole(p2, { seed: { 'pplt.presets.v2': JSON.stringify(lib) } });
-    const find3 = () => { const x = packIn(b3.D, 'Christmas'); return x && [...x.querySelectorAll('button')].find(b => /Add all to my looks/.test(b.textContent)); };
-    await sleep(600); for (const t = Date.now(); Date.now() - t < 15000 && !find3();) await sleep(50);
-    const add3 = find3();
-    add3.click(); for (const t = Date.now(); Date.now() - t < 60000 && !b3.log.alerts.length;) await sleep(20); await sleep(100);
+    await sleep(600); for (const t = Date.now(); Date.now() - t < 15000 && !strip(b3.D).sets('christmas').length;) await sleep(50);
+    addAll(b3.D); for (const t = Date.now(); Date.now() - t < 60000 && !b3.log.alerts.length;) await sleep(20); await sleep(100);
     lib = lsJSON(b3.W, 'pplt.presets.v2');
     xf = lib.folders.find(f => f.name === 'Christmas');
     ok('a second "Add all" asks before refreshing same-named looks', b3.log.confirms.length === 1 && /36 look\(s\)/.test(b3.log.confirms[0]), [b3.log.confirms, b3.log.alerts]);
@@ -558,23 +552,22 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     ok('the looks are one-tap tiles in Shows too', tiles === 37, tiles);
     b3.D.querySelector('#viewSwitch button[data-view="builder"]').click(); await sleep(50);
     b3.log.confirms.length = 0; b3.log.confirmAnswer = false;
-    [...packSec(b3.D).querySelectorAll('button')].find(b => /Add all to my looks/.test(b.textContent)).click(); await sleep(500);
+    addAll(b3.D); await sleep(500);
     ok('Cancel on that question changes nothing', JSON.stringify(lsJSON(b3.W, 'pplt.presets.v2')) === JSON.stringify(lib));
   }
   {
     // A dead relay: the panel says so, and nothing else breaks.
     const { W, D } = bootConsole(p2, { deadRelay: true });
     await sleep(500);
-    const sec = packSec(D);
-    ok('a dead relay: the panel says it couldn\'t reach it', !!sec && /Couldn't reach the app's relay/.test(sec.textContent));
-    ok('…and the rest of the console is there', [...D.querySelectorAll('details.sec')].some(x => /Looks & folders/.test(x.textContent)));
+    const sec = strip(D).open('frames');
+    ok('a dead relay: Frames says it couldn\'t reach them', /Couldn\u2019t reach the frames that came with the app/.test(sec.textContent), sec.textContent);
+    ok('…and the rest of the console is there', !!strip(D).open('looks').querySelector('#lkSave') && !!D.querySelector('details.sec[data-sec="layers"]'));
   }
   {
     // A plain file:// copy of lt.html never asks, and points at the app.
     const { W, D, log } = bootConsole(p2, { url: 'file:///C:/Users/op/Desktop/lt.html', memoryStorage: true });
     await sleep(500);
-    const sec = packSec(D);
-    ok('file://: the panel explains packs come with the app', !!sec && /come with the desktop app/.test(sec.textContent) && /localhost:7777/.test(sec.textContent));
+    ok('file://: no Frames and no Media there, they come with the app', !D.getElementById('lkFr') && !D.getElementById('lkMed') && !!D.getElementById('lkLooks'));
     ok('file://: it never asked for /packs', !log.fetched.some(u => /\/packs$/.test(u)));
   }
   srv2.close();

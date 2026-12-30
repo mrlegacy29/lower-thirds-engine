@@ -241,18 +241,18 @@ function boot(preview) {
 
   /* ---- the right-click menu ---- */
   ev(rootOf(SC().id), 'contextmenu', { button: 2, clientX: 300, clientY: 300 }); await sleep(60);
-  ok('menu: the Scripture\'s menu has Reference and Verse', !!item('Reference', menus()[0]) && !!item('Verse', menus()[0]));
-  await pick(['Reference', 'Line up', 'Right']);
+  ev(item('Text', menus()[0]), 'mouseover'); item('Text', menus()[0]).dispatchEvent(new W.MouseEvent('mouseenter')); await sleep(130); ok('menu: the Scripture\'s menu has Reference and Verse, under Text', !!item('Reference', top()) && !!item('Verse', top()));
+  await pick(['Text', 'Reference', 'Line up', 'Right']);
   ok('menu: Reference \u203a Line up \u203a Right lines the reference up on the right', SC().style.ref.align === 'right' && pvNode('.r-ref').style.alignSelf === 'flex-end');
   closeMenus();
   ev(rootOf(SC().id), 'contextmenu', { button: 2, clientX: 300, clientY: 300 }); await sleep(60);
-  await pick(['Reference', 'Put it back']);
+  await pick(['Text', 'Reference', 'Put it back']);
   ok('menu: Reference \u203a Put it back takes its move and alignment off', !SC().style.ref.dx && !SC().style.ref.dy && !SC().style.ref.align && pvNode('.r-ref').style.transform === '');
   closeMenus();
   ev(rootOf(SC().id), 'contextmenu', { button: 2, clientX: 300, clientY: 300 }); await sleep(60);
-  ev(item('Reference', menus()[0]), 'mouseover'); item('Reference', menus()[0]).dispatchEvent(new W.MouseEvent('mouseenter')); await sleep(130);
+  for (const k of ['Text', 'Reference']) { const b = item(k, top()); ev(b, 'mouseover'); b.dispatchEvent(new W.MouseEvent('mouseenter')); await sleep(130); }
   ok('menu: Put it back is offered only when the line has moved', !item('Put it back', top()));
-  await pick(['Verse', 'Move it on its own']);
+  await pick(['Text', 'Verse', 'Move it on its own']);
   ok('menu: Verse \u203a Move it on its own picks the verse', outline() && outline().getAttribute('data-part') === 'body');
   closeMenus(); key('Escape'); await sleep(20);
 

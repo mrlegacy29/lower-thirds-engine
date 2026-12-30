@@ -94,8 +94,8 @@ const RED = (d) => { d.pres[0].theme = 'look:red'; return d; };
   { W._d = { do: 'sd', scr: 'proj', sn: 'Projector', d: 'x' }; ok('A step with nonsense in it is left out', E('normStep(_d)') === null); }
 
   /* ---- Builder: the look on Preview ---- */
-  E('0'); click(all('#viewSwitch button')[0]); await sleep(30); click(all('.stab').find(b => /Looks/.test(b.textContent))); await sleep(30); click(all('.preset .pn').find(n => n.textContent === 'Neon')); await sleep(260);
-  ok('Builder says which look is on Preview', !$('pvLook').hidden && $('pvLookName').textContent.trim() === 'Neon' && !$('pvLookSave'), $('pvLook').textContent); click(all('.stab').find(b => /Layers/.test(b.textContent))); await sleep(20);
+  E('0'); click(all('#viewSwitch button')[0]); await sleep(30); const strip = require('./_strip')(D); strip.open('looks'); await sleep(30); click(strip.tile('Neon')); await sleep(260);
+  ok('Builder says which look is on Preview', !$('pvLook').hidden && $('pvLookName').textContent.trim() === 'Neon' && !$('pvLookSave'), $('pvLook').textContent);
   const nm = all('#panels input[type=text]').find(i => i.value === 'neon'); nm.value = 'Glow'; nm.dispatchEvent(new W.Event('input', { bubbles: true })); nm.dispatchEvent(new W.Event('change', { bubbles: true })); await sleep(260); ok('...and that it was changed', /Changed/.test($('pvLook').textContent) && !!$('pvLookSave'), $('pvLook').textContent);
   const n0 = posts.length, h0 = last().lks.yo; click($('pvLookSave')); await sleep(200); ok('Save keeps it, under the same name', looks().folders[1].items[0].id === 'yo' && looks().folders[1].items[0].config.elements[0].name === 'Glow' && !$('pvLookSave')); p = last(); ok('...and the screen that has it gets the new one', posts.length > n0 && p.lks.yo !== h0 && p.lkc && p.lkc.yo && p.lkc.yo.cfg.elements[0].name === 'Glow', [h0, p.lks]);
   ok('It says where else it changed', /1 screen/.test(D.querySelector('.tb-cap').textContent), D.querySelector('.tb-cap').textContent); click($('pvLookName')); await sleep(20); ok('The name opens what can be done with it', !!item('Save as a new look') && !!item('Undo the last save') && !!item('Show it on')); click(item('Undo the last save')); await sleep(200); ok('A save can be taken back', looks().folders[1].items[0].config.elements[0].name === 'neon' && !!$('pvLookSave'));
@@ -108,7 +108,7 @@ const RED = (d) => { d.pres[0].theme = 'look:red'; return d; };
   click($('shThLkCopy')); await sleep(30); { const t = T.doc().themes.slice(-1)[0]; ok('Copied as a theme of its own', t.name === 'Neon' && !/^look:/.test(t.id) && t.slides[0].layers.length === 2 && !t.lk, t && t.name); } click(all('.sh-dlg button').filter(b => b.textContent === 'Done').pop()); await sleep(20);
 
   /* ---- deleted while in use ---- */
-  await run('m1'); click(all('#viewSwitch button')[0]); await sleep(20); click(all('.stab').find(b => /Looks/.test(b.textContent))); await sleep(30); const row = all('.preset').find(r => r.querySelector('.pn').textContent === 'Neon'); asked.length = 0; click(all('button', row).pop()); await sleep(200);
+  await run('m1'); click(all('#viewSwitch button')[0]); await sleep(20); strip.open('looks'); await sleep(30); asked.length = 0; strip.menu(strip.tile('Neon'), /^Delete look/); await sleep(200);
   ok('Deleting one says where it is used', /used by 1 screen/i.test(asked[0] || ''), asked[0]); ok('...and the screens stop asking for it', !(last().lks || {}).yo, last().lks); click(all('#viewSwitch button')[1]); await sleep(30); click($('shScrBtn')); await sleep(40); pic('proj'); await sleep(20); ok('The screen says it was deleted', /deleted/.test(sel().selectedOptions[0].textContent)); click(all('.sh-dlg button').filter(b => b.textContent === 'Done').pop());
 
   /* ---- an output page ---- */

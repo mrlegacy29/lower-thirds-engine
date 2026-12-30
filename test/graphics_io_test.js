@@ -153,12 +153,10 @@ const W = dom.window, D = dom.window.document;
 
   /* --------------------- the UI actually offers the controls -------------------- */
   {
-    const sec = [...D.querySelectorAll('details.sec')]
-      .find(x => /Looks & folders/.test(x.querySelector('summary')?.textContent || ''));
-    const t = sec ? sec.textContent : '';
-    ok('UI: "Export look" is offered', /Export look/.test(t));
-    ok('UI: "Export all looks" is offered', /Export all looks/.test(t));
-    ok('UI: "Import" is offered', /Import/.test(t));
+    const st = require('./_strip')(D); st.open('looks'); [...D.querySelectorAll('#lkShelf .la .sh-ib')].pop().click(); const t = [...D.querySelectorAll('.ctx-menu .ctx-l')].map(x => x.textContent).join(' | ');
+    ok('The three dots of Looks: "Export look" is offered', /Export look/.test(t), t);
+    ok('...and "Export all looks"', /Export all looks/.test(t));
+    ok('...and "Import"', /Import/.test(t)); D.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     const insp = D.querySelector('details.sec[data-sec="element"]');
     ok('UI: per-element export is offered in the inspector',
        !!insp && /Export this element/.test(insp.textContent));
