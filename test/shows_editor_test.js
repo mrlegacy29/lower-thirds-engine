@@ -95,7 +95,7 @@ const page = (ui) => boot({ 'pplt.shows.v1': DOC(), 'pplt.view.v1': '"shows"', '
   click($('shEdAdd')); await sleep(40); ok('New slide: after this one, with its design', slides('pa').length === 4 && slides('pa')[2].layers.length === 6 && $('shEdTa').value === '');
   const nid = slides('pa')[2].id; $('shEdStrip').querySelector('[data-slide="' + nid + '"]').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, clientX: 5, clientY: 5 })); click(menu('Delete slide')); await sleep(30);
   ok('Delete slide: gone, and the next one is open', slides('pa').length === 3 && $('shEdTa').value === 'chorus one', $('shEdTa').value);
-  $('shEdStrip').querySelector('[data-slide="a1"]').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, clientX: 5, clientY: 5 })); click(menu('Duplicate')); await sleep(30);
+  $('shEdStrip').querySelector('[data-slide="a1"]').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, clientX: 5, clientY: 5 })); click(menu('Copy, paste, insert')); await sleep(60); click(menu('Duplicate')); await sleep(30);
   ok('Duplicate: the same words, notes and design, with an id of its own', slides('pa').length === 4 && slides('pa')[1].text === 'verse one, better' && slides('pa')[1].notes === 'Slowly' && slides('pa')[1].id !== 'a1' && slides('pa')[1].layers.length === 6);
   click($('shEdDone')); await sleep(40); ok('Done goes back to the show, on the slide that was open', !editing() && T.ui().sel === slides('pa')[1].id, T.ui().sel);
 

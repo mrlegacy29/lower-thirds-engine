@@ -61,7 +61,7 @@ const CASES = [
 
   // and a WELL-FORMED library must still survive intact — the guard must not eat real data
   {
-    const good = JSON.stringify({ folders: [{ id: 'f1', name: 'Sunday', items: [{ id: 'p1', name: 'Sermon look', config: {} }] }] });
+    const good = JSON.stringify({ folders: [{ id: 'f1', name: 'Sunday', items: [{ id: 'p1', name: 'Sermon look', config: {} }] }, { id: 'f2', name: 'Easter', items: [{ id: 'p2', name: 'Easter look', config: {} }] }] });
     const { dom, errors } = bootWith(good);
     await new Promise(r => setTimeout(r, 700));
     const D = dom.window.document; require('./_strip')(D).open('looks');

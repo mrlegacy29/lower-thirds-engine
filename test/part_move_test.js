@@ -126,7 +126,7 @@ function boot(preview) {
     for (let i = 0; i < pathArr.length; i++) {
       const b = item(pathArr[i], m);
       if (!b) throw new Error('no menu item "' + pathArr[i] + '" in [' + [...m.querySelectorAll('.ctx-l')].map(x => x.textContent).join(' | ') + ']');
-      if (i < pathArr.length - 1) { ev(b, 'mouseover'); b.dispatchEvent(new W.MouseEvent('mouseenter')); await sleep(130); m = top(); }
+      if (i < pathArr.length - 1) { ev(b, 'mouseover'); b.dispatchEvent(new W.MouseEvent('mouseenter')); await sleep(130); m = menus()[i + 1]; }
       else { ev(b, 'click'); await sleep(60); }
     }
   }

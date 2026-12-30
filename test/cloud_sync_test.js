@@ -378,7 +378,7 @@ const serverDoc = (S, id) => S.lib.get(id || LIB);
 
   // ---------- a look saved on the Mac reaches the church ----------
   {
-    fold(mac, 'My Presets').click(); const btn = mac.D.getElementById('lkSave');
+    fold(mac, 'My looks').click(); const btn = mac.D.getElementById('lkSave');
     btn.click(); await sleep(10);
     const dlg = mac.D.querySelector('.lt-ask:not(.lt-set)');
     dlg.querySelector('input').value = 'Baptism Sunday';

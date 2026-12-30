@@ -104,7 +104,7 @@ const PV = (W) => JSON.parse(W.localStorage.getItem('pplt.preview.v2'));
     hi.value = '192.168.0'; fire(W, hi, 'input'); fire(W, hi, 'change');
     const note = D.getElementById('ppAddrNote');
     ok('B: a bad address says what is wrong under the box', !!note && note.style.display !== 'none' && /four numbers/.test(note.textContent), note && note.textContent);
-    const conn = [...D.querySelectorAll('button')].find(b => /Connect \/ reconnect/.test(b.textContent));
+    const conn = [...D.querySelectorAll('button')].find(b => b.textContent.trim() === 'Connect');
     click(W, conn); await sleep(60);
     ok('B: Connect refuses it and the status says check the IP', /Check the IP/.test((D.getElementById('stStatus') || {}).textContent || ''), (D.getElementById('stStatus') || {}).textContent);
     hi.value = '192.168.0.113'; fire(W, hi, 'input'); fire(W, hi, 'change');

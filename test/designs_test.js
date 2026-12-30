@@ -76,7 +76,7 @@ const done = () => { try { fs.rmSync(T, { recursive: true, force: true }); } cat
   { c.click(c.at('#btnRedo')); await sleep(80); const had = (await list()).length; c.off = true; const p = c.posts.length; c.click(c.at('#btnTrans')); await until(() => c.posts.length > p); ok('The relay is away: it is not lost', c.posts.length > p && (await list()).length === had); c.off = false; ok('...but handed in a little later', !!await until(async () => (await list()).some(x => x.why === 'air'), 12000), await list()); }
   // a folder with more looks than the queue holds of anything else: each of them stays
   { const f = JSON.parse(c.mem['pplt.presets.v2']); f.folders.push({ id: 'fbig', name: 'Big folder', items: Array.from({ length: 20 }, (_, i) => ({ id: 'big' + i, name: 'Big ' + (i + 1), config: design('Layer of ' + (i + 1)) })) }); await c.end(); c = await boot({ st: Object.assign({}, c.mem, { 'pplt.presets.v2': J(f) }) });
-    const st = require('./_strip')(c.W.document); st.open('looks'); await sleep(80); const fo = c.all('#lkFolds .fb').find(n => /Big folder/.test(n.textContent)); ok('(the folder is there)', !!fo); if (fo) st.menu(fo, /^Delete folder/); await sleep(20);
+    c.view('builder'); await sleep(60); const st = require('./_strip')(c.W.document); st.open('looks'); await sleep(80); const fo = c.all('#lkFolds .fb').find(n => /Big folder/.test(n.textContent)); ok('(the folder is there)', !!fo); if (fo) st.menu(fo, /^Delete folder/); await sleep(20);
     const kept = async () => (await list()).filter(x => /^Big \d+$/.test(x.look)).length; await until(async () => await kept() >= 20, 40000); ok('A folder of 20 looks deleted: all 20 stay under Earlier designs', await kept() === 20, await kept()); }
   await c.end();
 

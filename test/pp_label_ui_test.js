@@ -135,7 +135,7 @@ const pvText = () => { const root = D.getElementById('pv-scaler'); if (!root) re
   settings(W, 'pp'); const ip = D.querySelector('input[placeholder="192.168.1.100"]');
   ok('the ProPresenter IP field is there', !!ip);
   ip.value = '127.0.0.1'; ip.dispatchEvent(new W.Event('input', { bubbles: true }));
-  click([...D.querySelectorAll('button')].find(b => /Connect \/ reconnect/i.test(b.textContent))); setDone(W);
+  click([...D.querySelectorAll('button')].find(b => b.textContent.trim() === 'Connect')); setDone(W);
   await sleep(900);
 
   {

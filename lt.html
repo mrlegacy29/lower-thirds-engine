@@ -662,9 +662,10 @@
     grid-template-areas:"tabs tabs" "pv pg" "pv take" "feed outs" "dock dock" "shelf shelf" "msg msg" "alert alert";
     grid-template-rows:auto minmax(min-content,0px) auto auto auto minmax(var(--lkh,0px),1fr) auto auto;column-gap:20px;padding:14px 20px 0}
   /* a row of looks stays in sight however many layers there are: their tiles scroll instead */
-  .main.lk{--lkh:176px} @media(max-height:880px) and (min-width:1001px){ .main.lk{--lkh:112px} .main.lk.lkf{--lkh:150px} }
-  @media(max-height:760px) and (min-width:1001px){ .main.lk{--lkh:92px} .main.lk.lkf{--lkh:132px} .main>.logorow{margin-top:8px;padding:6px 20px 8px;gap:6px} .main .ltile{padding:6px 12px 6px} .main .logobtns{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))} .main .lkshelf{padding-top:4px} .main .lkshelf .lh{margin-bottom:2px} }
-  #console-root.sh-ed .main.lk{--lkh:0px!important}
+  .main.lk{--lkh:176px} .main.lk.lkf{--lkh:216px} @media(max-height:800px) and (min-width:1001px){ .logobtns .lofs.nt{display:none} }
+  @media(max-height:880px) and (min-width:1001px){ .main.lk{--lkh:112px} .main.lk.lkf{--lkh:150px} }
+  @media(max-height:800px) and (min-width:1001px){ .main.lk{--lkh:92px} .main.lk.lkf{--lkh:132px} .main>.logorow{margin-top:8px;padding:6px 20px 8px;gap:6px} .main .ltile{padding:6px 12px 6px} .main .logobtns{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))} .main .lkshelf{padding-top:4px} .main .lkshelf .lh{margin-bottom:2px} }
+  #console-root.sh-ed .main.lk,#console-root.sh-ed .main.lkn{--lkh:0px!important}
   /* the shelf: every saved look as a picture, under the monitors */
   .main>.sh-outs{grid-area:outs;margin:10px -2px 0;align-self:end} .main>.sh-outs .sh-out{flex:1 1 0} #console-root.remote .main>.sh-outs,#console-root.sh-ed .main>.sh-outs{display:none!important}
   /* the standalone link: on its page in Settings (pfObs), never here */
@@ -688,7 +689,7 @@
   .lkshelf:empty{padding:0} .lkshelf .lh{display:flex;align-items:center;gap:12px;flex:none;min-height:30px;margin-bottom:8px} .lkshelf .lh b{font-size:13.5px;font-weight:650} .lkshelf .lh .fs{display:flex;gap:2px;min-width:0;overflow:auto hidden;scrollbar-width:none}
   .lkshelf .fb{flex:none;height:26px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap} .lkshelf .fb:hover{color:var(--ink);background:var(--panel2)} .lkshelf .fb.on{background:var(--panel3);color:var(--ink)}
   .lkshelf .lg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));align-content:start;gap:12px;overflow:hidden auto;padding:3px 3px 14px;margin:0 -3px}
-  .lkshelf .sh-look .nm{-webkit-line-clamp:1;margin:6px 8px 7px} .lkshelf .none{color:var(--muted);font-size:13px;line-height:1.5} .lkshelf .none .btn{margin:0 0 0 10px}
+  .lkshelf .sh-look .nm{-webkit-line-clamp:1;margin:6px 8px 7px} .main.lkn{--lkh:92px} .main.lkn .lkshelf>.sz{display:none} .lkshelf .none{display:block;padding:2px 0 12px;color:var(--muted);font-size:13px;line-height:1.5} .lkshelf .none .btn{margin:0 0 0 10px}
   /* a laptop: a small picture with the name beside it, so a whole row of looks stays in sight */
   @media(max-height:880px) and (min-width:1001px){ .lkshelf .lg{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px} .lkshelf .lh{margin-bottom:5px} .lkshelf .sh-look{display:flex;align-items:center} .lkshelf .sh-look .sh-th{flex:none;width:68px;border-radius:6px 0 0 6px} .lkshelf .sh-look .nm{flex:1;min-width:0;margin:0 9px} .lkshelf .sh-look .st{position:static;flex:none;margin-right:8px} .lk-t{display:flex;align-items:center} .lk-t .th{flex:none;width:84px;border-radius:6px 0 0 6px} .lk-t .ft{flex:1;flex-wrap:wrap;padding:0 8px 0 9px;min-height:0} .lk-t .pn{flex:1 1 60%} .lk-t .cdots{margin:-2px 0 -2px -4px;max-width:none} }
   #console-root.sh-ed .lkshelf{display:none}
@@ -15056,7 +15057,7 @@ if(!isOutput){
     pending.forEach(e=>{
       fresh.push(tile("t-new",(e.name||TYPE_LABELS[e.type]||e.type),"not taken","press Take to send",
         "This layer is in Preview only. Press TAKE TO AIR to send it to OBS first.",null));
-    }); if(fresh.length) box.append(el("span",{class:"lofs"},[el("span",{class:"lofh",text:"Not taken"})].concat(fresh)));
+    }); if(fresh.length) box.append(el("span",{class:"lofs nt"},[el("span",{class:"lofh",text:"Not taken"})].concat(fresh)));
     // END THE SESSION, DETERMINISTICALLY. ProPresenter cannot always tell Clear All from
     // Clear Slide — with no background layer the two keys report identically — so the list
     // deliberately refuses to empty on a clear it cannot attribute (see isListClear). This
@@ -17073,7 +17074,7 @@ if(!isOutput){
     if(frames) add.append(frames);
     LAYER_GROUPS.forEach(([g,types])=>{
       const box=el("div",{class:"addrow"});
-      types.forEach(t=>box.append(el("button",{class:"btn tiny",text:TYPE_LABELS[t],
+      types.forEach(t=>box.append(el("button",{class:"btn tiny","data-tipk":"+ "+TYPE_LABELS[t],text:TYPE_LABELS[t],
         onclick:()=>addLayer(t)})));
       add.append(el("div",{class:"addgrp"},[el("span",{class:"addgl",text:g}),box]));
     });
@@ -17830,7 +17831,7 @@ if(!isOutput){
       own?{id:"edarr",label:"Arrange",title:"Line it up, group it, lock it, in front or behind",sub:edArrangeMenu()}:{id:"arrange",label:"In front or behind",sub:arrange},
       "-",
       text?{id:"text",label:"Text",sub:text}:null,
-      media?{id:"media",label:"Picture",sub:media}:null,
+      media?{id:"media",label:"Picture",sub:slideOf?[{id:"asslide",label:"Edit it as a slide\u2026",title:"The slide this picture was made from, with everything on it",run:()=>shBnEdit(slideOf)},"-"].concat(media):media}:null,
       {id:"bg",label:"Background",sub:bg},
       shape.length?{id:"shape",label:"Colors and shape",title:"The colors in the drawing, its sides, corners and edges",sub:shape}:null,
       {id:"anim",label:"Animation",sub:anim},
@@ -17851,7 +17852,7 @@ if(!isOutput){
           {label:"Content",run:()=>editTab(d,"content")},{label:"Style",run:()=>editTab(d,"style")},
           {label:"Layout",run:()=>editTab(d,"layout")},{label:"Motion",run:()=>editTab(d,"motion")},
           "-",{label:"All settings",run:()=>editTab(d,"all")}]},
-        slideOf?{id:"asslide",label:"Edit it as a slide\u2026",title:"The slide this picture was made from, with everything on it",run:()=>shBnEdit(slideOf)}:null,
+        slideOf&&!media?{id:"asslide",label:"Edit it as a slide\u2026",title:"The slide this picture was made from, with everything on it",run:()=>shBnEdit(slideOf)}:null,
         here.length>1?{id:"here",label:"Layers here",sub:here.slice().reverse().map(e=>({label:layerLabel(e),check:e.id===d.id,run:()=>pickLayer(e.id)}))}:null,
         own?null:"-",
         own?null:sendToItems(d),
@@ -21184,11 +21185,13 @@ if(!isOutput){
   // preset" was permanently dead with no error shown.
   function savePresetTo(fi){
     if(!presets.folders.length){ presets.folders.push({id:uid(),name:"My Presets",items:[]}); fi=0; }
-    if(!presets.folders[fi]) fi=0;
-    askText("Look name:","Preset "+(presets.folders[fi].items.length+1),"Save").then(name=>{
+    if(!presets.folders[fi]||presets.folders[fi].id===TPL_FOLD) fi=presets.folders.findIndex(f=>f&&f.id!==TPL_FOLD);      /* (never among the templates) */
+    if(fi<0) fi=presets.folders.push({id:uid(),name:"My Presets",items:[]})-1;
+    const f=presets.folders[fi];
+    askText("Look name:","Look "+(f.items.length+1),"Save").then(name=>{
       if(!name)return;
-      presets.folders[fi].items.push({id:uid(),name,config:snapshotForPreset()});
-      savePresets(presets); renderPanels();
+      f.items.push({id:uid(),name,config:snapshotForPreset()});
+      savePresets(presets); renderPanels(); showsLooks();
     });
   }
   function loadPreset(p){ if(p&&p.config&&tplOf(p.config)&&p.id) return void tplOpen(p.id); if(tplE) tplDone(true); const was=dzBefore(), keepConn=clone(preview.conn); preview=deepMerge(defaultConfig(),Object.assign({},p.config,{conn:keepConn}));
@@ -27733,12 +27736,12 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function lkShelf(){ const box=$("lkShelf"); if(!box||viewMode!=="builder") return; const at=sfAt(), shut=shUI.shelfX===true, v=SF_DRAW[at](), count={tpl:tplAll().length,looks:lkFolders().reduce((n,f)=>n+(f.items||[]).length,0)}, main=box.parentNode;
     const now=JSON.stringify([shut,at,count,v.sig,!!remote]); if(box.firstChild&&lkShelf.was===now){ shLooksMark(); return; }      /* the same ones: a second click must land on the same picture */
     const same=lkShelf.at===at+"|"+JSON.stringify(v.sig[0]), top=same&&box.querySelector(".lg")?box.querySelector(".lg").scrollTop:0; lkShelf.was=now; lkShelf.at=at+"|"+JSON.stringify(v.sig[0]);
-    const open=!shut&&!v.none; main.classList.toggle("lk",open); main.classList.toggle("lkf",open&&!!v.vers); main.classList.toggle("lkx",shut); box.classList.toggle("shut",shut); sfSize(); box.innerHTML="";
+    const open=!shut&&!v.none; main.classList.toggle("lk",open); main.classList.toggle("lkf",open&&!!v.vers); main.classList.toggle("lkx",shut); main.classList.toggle("lkn",!shut&&!!v.none); box.classList.toggle("shut",shut); sfSize(); box.innerHTML="";
     const bar=el("div",{class:"sz",role:"separator","aria-orientation":"horizontal",title:"Drag to give the pictures more or less room; double-click puts it back"}); shSplit(bar,"y",()=>box.getBoundingClientRect().height,(was,d)=>{ shUI.lkh=Math.round(Math.max(92,Math.min(window.innerHeight*.5,was-d))); sfSize(); },()=>{ delete shUI.lkh; sfSize(); });
     // the arrow at the end of its bar: the pictures away, and Preview has their room
     const fold=el("button",{type:"button",class:"lkfold",id:"lkFold","aria-expanded":String(!shut),"aria-controls":"lkShelf","aria-label":shut?"Show the pictures":"Hide the pictures",title:shut?"Show the pictures again":"Hide the pictures, so Preview has more room",html:'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(shut?"M4 10l4-4 4 4":"M4 6l4 4 4-4")+'"/></svg><span>'+(shut?"Show":"Hide")+"</span>",onclick:()=>{ if(shut) delete shUI.shelfX; else shUI.shelfX=true; shSaveUI(); lkShelf(); const b=$("lkFold"); if(b) b.focus({preventScroll:true}); }});
     const hd=el("div",{class:"lh"},[el("div",{class:"tts",role:"tablist","aria-label":"What the strip shows"},sfTabs().map(([k,id,t,title])=>el("button",{type:"button",class:"tt"+(k===at?" on":""),role:"tab",id,"aria-selected":String(k===at),title,onclick:()=>{ sfGo(k); const b=$(id); if(b) b.focus({preventScroll:true}); }},[el("b",{text:t}),count[k]?el("i",{text:String(count[k])}):null].filter(Boolean))))]);
-    if(!shut) hd.append(...v.pick().filter(Boolean)); if(!shut&&v.none) hd.append(v.none()); hd.append(el("div",{class:"la"},(shut&&at!=="tpl"?[]:v.acts().filter(Boolean)).concat(fold))); box.append(bar,hd); if(shut||v.none) return;
+    if(!shut) hd.append(...v.pick().filter(Boolean)); hd.append(el("div",{class:"la"},(shut&&at!=="tpl"?[]:v.acts().filter(Boolean)).concat(fold))); box.append(bar,hd); if(shut) return; if(v.none){ box.append(v.none()); return; }
     const g=el("div",{class:"lg"}); g.dataset.at=at; v.fill(g); box.append(g); requestAnimationFrame(()=>{ const t=g.querySelector(".sh-look .sh-th"); if(t) box.style.setProperty("--lk",String((t.clientWidth||140)/1920)); g.scrollTop=top; }); shLooksMark(); }
   const sfSize=()=>{ const m=$("lkShelf").parentNode; if(shUI.lkh>0&&m.classList.contains("lk")) m.style.setProperty("--lkh",Math.min(shUI.lkh,Math.round(window.innerHeight*.5))+"px"); else m.style.removeProperty("--lkh"); };
   if(typeof ResizeObserver==="function") try{ new ResizeObserver(()=>{ const t=$("lkShelf").querySelector(".sh-look .sh-th"); if(t) $("lkShelf").style.setProperty("--lk",String((t.clientWidth||140)/1920)); }).observe($("lkShelf")); }catch(e){}
