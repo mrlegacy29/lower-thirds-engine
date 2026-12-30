@@ -688,6 +688,9 @@ The list at the left has thirteen lines. A line with several pages shows them as
 - **ProPresenter**, **Cloud sync**, **Other connections** (Planning Center, the remote, lights, MIDI and the rest).
 - **Backups and updates**: **Updates**, **Library backups**, **Builder designs**.
 
+Under each line of the list it says how that part stands now: whether OBS and ProPresenter are connected, which Bibles there are, which
+version this is. It is amber when something needs you.
+
 An amber dot on the gear means OBS isn't listening. The pills at the top (OBS, Cloud, ProPresenter) go straight to their page.
 
 What belongs to a look stayed in Builder: **automation rules** and **live data** are at the foot of **Layers**, the **brand

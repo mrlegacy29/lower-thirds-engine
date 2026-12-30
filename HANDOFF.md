@@ -445,6 +445,8 @@ very first setup, on Windows. They are done. Don't follow them.
   puts them on as CSS variables (`dress`, `place`, `around`). `lyGroups` is the panel, `lySketch` the small picture on a tile. Save as Template
   is `lyTplSave`: a template with a copy of the layer, and the style first in the tiles; the same name asks, then changes that template in place.
   The strip under Preview folds to its bar (`#lkFold`, `shUI.shelfX`). "Slides on/off" reads "Follows slides yes/no". Test: `lyrics_style_test`.
+  **1.112.0: a status under each line of Settings.** `PF_SAY[at]()` gives `[words, needs a hand]`; `pfSays()` writes them (every 1.5 s while the
+  window is open, and after each change). OBS, ProPresenter and Cloud are read off the header (`pfHead`), so they always agree with it.
   **1.111.0: a tidy-up of everything that opens.** *Settings*: `pfPages()` items have `at` (their line in the list) and `group` (1 to 5, the gaps);
   pages with the same `at` are its tabs (`pfTops`, `pfTabs`), `data-has` on a line lists them. `PF_OLD` keeps old ids working. *Menus*: three
   levels, no more than about a dozen lines in each; a new line goes in the group it belongs to, never at the top. The find box shows when
