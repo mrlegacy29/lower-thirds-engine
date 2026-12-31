@@ -186,7 +186,7 @@ const gear = () => $('btnSet'), page = () => (D.querySelector('#pfNav button.on'
   /* ---- the ProPresenter page is tidy ---- */
   settings(W, 'pp');
   const conn = D.querySelector('#pfPage .sec[data-sec="conn"]'), heads = [...conn.querySelectorAll('.secbody>.grp>.gh:first-child')].map(x => x.textContent);
-  ok('the ProPresenter page: where it is, how it stands, and the tuning of the clear keys', heads.join() === 'Where ProPresenter is,Status,Clear keys pressed in ProPresenter');
+  ok('the ProPresenter page: where it is, how it stands, and the tuning of the clear keys', heads.join() === 'Where ProPresenter is,Right now,Clear keys pressed in ProPresenter');
   const ck = [...conn.querySelectorAll('.secbody>.grp')][2];
   ok('...the tuning starts folded', !!ck && ck.classList.contains('shut'));
   ok('...with every control still inside it (sub-headings hide with it)', !!ck && ck.querySelectorAll('.gsub').length >= 2 && !!ck.querySelector('select, .seg') && !shown(ck.querySelector('.gsub')));

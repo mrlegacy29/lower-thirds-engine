@@ -1065,9 +1065,10 @@ sound as well). Opening the
 console again in the middle of a song keeps its place.
 
 **Screens** (at the right of the toolbar) shows a live picture of each output: OBS, a projector, a
-lobby TV, a stage screen, SDI. Click one to change it. What you change is on it straight away.
+lobby TV, a stage screen, SDI. They are in a list at the left, each with where it goes now. Click one: at the right are **Where it goes**, **What it
+shows** and **Picture**. What you change is on it straight away.
 
-- **Change every screen at once** (a screen for scrolling lyrics stays as it is): *Full screen in the room, lower third on the stream* (the
+- **Every screen**, the list at the top, changes them all at once (a screen for scrolling lyrics stays as it is): *Full screen in the room, lower third on the stream* (the
   usual), *Full screen everywhere*, *Lower third everywhere*, *Announcements only in the room* and
   *Stream only*. **Save as a new one** keeps what they all show now under a name of your own. They
   are also at the top of the **Looks** tab, with a right-click on **Screens**, and as a step in a macro.
@@ -1079,7 +1080,8 @@ lobby TV, a stage screen, SDI. Click one to change it. What you change is on it 
   background never covers the cameras there. **Go black** empties that one screen until you bring it back.
 - **Its picture**: for a screen that isn't 16:9, **Fit**, **Fill** or **Stretch**; **Turned**, for a
   TV hung on its side; **Mirrored**, for a projector behind the screen.
-- **Which is which** (in the desktop app) has every open display say its name for five seconds. The
+- **Go black**, and the **…** beside it (see it in a window, duplicate it, remove it), are next to the screen's name. Click the name to change it.
+- **Tools…**, **Which display is which** (in the desktop app) has every open display say its name for five seconds. The
   stream never does.
 - A projector that loses its connection gets its picture back when it returns.
 
@@ -1087,7 +1089,7 @@ lobby TV, a stage screen, SDI. Click one to change it. What you change is on it 
 
 | You want | Press or choose |
 | --- | --- |
-| Words over the cameras in OBS, slides full screen in the room | **Change every screen at once** → *Full screen in the room, lower third on the stream* |
+| Words over the cameras in OBS, slides full screen in the room | **Every screen** → *Full screen in the room, lower third on the stream* |
 | Only projectors and TVs, no stream | *Full screen everywhere* |
 | Only OBS or a switcher, nothing in the room | *Stream only* |
 | Verses, songs, names or pictures in your own plates | Link them: right-click → **Template** |
@@ -1319,9 +1321,12 @@ off the graphics chip. NDI packs up every picture, sends it and unpacks it again
 | Syphon, 1920 × 1080 | about 40 | hardly any |
 | Syphon, 3840 × 2160 | about 60 | hardly any |
 
-1. **Screens**, choose the screen, and tick **Hand it to a program on this Mac** beside **Syphon**. There is nothing to install.
-2. In ProPresenter it is under **Settings**, **Inputs**, **Video Inputs**, **+**, as **LTE** with the screen's name; set **Alpha Type** to **Premultiplied**. In OBS, add a **Syphon Client** source.
+1. **Screens**, choose the screen, and switch **Syphon** on. There is nothing to install.
+2. In ProPresenter it is under **Settings**, **Inputs**, **Video Inputs**, **+**, as **LTE** with the screen's name, or the name you gave it; set **Alpha Type** to **Premultiplied**. In OBS, add a **Syphon Client** source.
 
+- **A name of its own.** Under **Name in other programs** you can call the Syphon output what you like, and the NDI output something else. If both are on
+  under one name, one press calls them, say, **Lyrics NDI** and **Lyrics Syphon**. With a new name, choose it once more in ProPresenter or OBS: they look for
+  the old one. The app asks first while one of them is showing it.
 - It is always see-through, and it has no sound.
 - It works on one Mac only. To another computer, or on Windows, use NDI.
 - If the hidden window that draws the picture hangs or stops, the app notices within about ten seconds and puts another in its place. The
@@ -1331,20 +1336,22 @@ off the graphics chip. NDI packs up every picture, sends it and unpacks it again
 
 ### How many pictures a second
 
-Syphon and NDI each have a list for it beside their size: 24, 25, 30, 50 or 60. It can be changed at any time: the output stays there, and
+Syphon and NDI each have a list for it beside their size: 24, 25, 30, 50 or 60, and for Syphon 100 and 120 as well. It can be changed at any time: the output stays there, and
 ProPresenter or OBS doesn't lose it.
 
-**What fits is as many as ProPresenter's screen shows, or exactly twice as many.** The app sees which display ProPresenter fills and how many
-pictures that display shows. It marks the number that fits in both lists as **(recommended)**, and says why under **Speed**. If something else is
-set, **Use 60** (or whatever fits) sets it for Syphon and NDI together.
+**What fits is as many as ProPresenter's screen shows, or exactly twice as many.** For Syphon twice as many is better: every picture
+ProPresenter shows is then a fresh one, and the words come a little sooner (30 instead of 39 thousandths of a second, on an M1 MacBook). If the computer
+can't keep up with that, the app sends half as many by itself and says so. NDI stays at the same number. The app sees which display ProPresenter fills and how many
+pictures that display shows. It marks the number that fits in both lists as **recommended**, and says why under **Speed**. If something else is
+set, **Use 120** (or whatever fits) sets it for Syphon and NDI together. What you had set before stays until you press it.
 
-| ProPresenter's screen shows | Recommended |
-|---|---|
-| 60 | 60, the same |
-| 50 | 50, the same |
-| 30 | 60, exactly double |
-| 25 | 50, exactly double |
-| 24 | 24, the same |
+| ProPresenter's screen shows | Syphon | NDI |
+|---|---|---|
+| 60 | 120, exactly double | 60, the same |
+| 50 | 100, exactly double | 50, the same |
+| 30 | 60, exactly double | 60, exactly double |
+| 25 | 50, exactly double | 50, exactly double |
+| 24 | 24, the same | 24, the same |
 
 - **Why double, and not 30 on a screen of 30?** Two programs never start their pictures at the same moment. At 30, one is shown twice or left out
   now and then, and what scrolls catches. Worked out from the lyrics as they
@@ -1360,8 +1367,8 @@ set, **Use 60** (or whatever fits) sets it for Syphon and NDI together.
 Any of the app's screens can also go out as **NDI**, for OBS, vMix, a TriCaster, a switcher or a TV box on the same network.
 
 1. NDI's own free software has to be on this computer. If it isn't, the switch says so, and **Get it…** opens its download.
-2. **Screens**, choose the screen, and tick **Send it over the network** beside **NDI**.
-3. In the other program it is in the list of NDI sources, as this computer's name and **LTE** with the screen's name.
+2. **Screens**, choose the screen, and switch **NDI** on.
+3. In the other program it is in the list of NDI sources, as this computer's name and **LTE** with the screen's name, or the name you gave it.
 
 - One of several builders can be an NDI source of its own: **Goes to**, **New NDI output for it**, in Builder.
 - **See-through** is on for the stream's own screen: a lower third lies over the camera there, with no key and no color to take out.
@@ -1381,7 +1388,7 @@ It follows **Shows** and **ProPresenter** alike, whichever has the slide on air,
   beside it. Any other screen (a projector, SDI, OBS, a Wi-Fi screen) can have it too: choose **Songs as scrolling lyrics** under what it shows.
 - **Only the words.** Such a screen starts with nothing on it but the words. Whatever else is ticked for it (lower thirds, backgrounds, props) is drawn
   again with every picture, and a frame or snow, which is a see-through video, is by far the most work. The row **On it** says what has been added, and
-  **Only the words** takes it all off. **Put it back**, beside it, undoes that. **Change every screen at once** leaves these screens alone.
+  **Only the words** takes it all off. **Put it back**, beside it, undoes that. **Every screen**, at the top, leaves these screens alone.
 - **How fast it moves.** Beside Syphon and NDI, and in the guide, it says how many pictures a second go out while something moves. Press **Show sample
   words** and wait a few seconds. Around 60: if it still catches in the room, the cause is ProPresenter or the screen. Well under 50: it is this computer.
 - **Check before the service** looks at these screens too: only the words, Syphon or NDI, how fast it moves, and a display that shows only 30 a second.
@@ -1747,10 +1754,10 @@ All of this is in **Screens** (at the top of Shows), on the screen you click.
   display has its own. Double-click a slider to put it back.
 - **Mask** hides part of a screen: rounded corners, soft edges, a round screen, or boxes and ovals of your own. A black and
   white picture works too. A saved screen look remembers which mask is on.
-- **Test patterns**: a grid with the size and name of each display, color bars, black to white, focus, plain colors, and
+- **Test patterns**, under **Tools…**: a grid with the size and name of each display, color bars, black to white, focus, plain colors, and
   a flash with a beep to see if the sound is late. They cover the screens you tick for as long as that window is open, and
   never the stream unless you tick it.
-- **All in a window** shows every screen, live, in a window you can put on another monitor. Click one to see it alone.
+- **Tools…**, **All screens in a window** shows every screen, live, in a window you can put on another monitor. Click one to see it alone.
 
 ### The calendar: things that are done by themselves
 

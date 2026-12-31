@@ -17,7 +17,7 @@ typedef struct { const char* name; const char* groups; bool clock_video, clock_a
 typedef struct { int xres, yres; uint32_t fourcc; int rate_n, rate_d; float aspect; int format; int64_t timecode; uint8_t* data; int stride; const char* meta; int64_t stamp; } video_t;
 typedef struct { int rate, channels, samples; int64_t timecode; int level; int16_t* data; } audio_t;
 typedef struct { bool program, preview; } tally_t;
-typedef struct { char name[256]; } one_t;
+typedef struct { char name[256]; video_t last; uint32_t a, b; int held; } one_t;
 /* several threads write at once (each source has its own): one at a time, a line whole, or Windows loses some */
 #ifdef _WIN32
 static SRWLOCK one_say = SRWLOCK_INIT;
@@ -37,6 +37,8 @@ OUT const char* NDIlib_version(void) { return "FAKE NDI 6.0"; }
 OUT void* NDIlib_send_create(const send_t* s) { if (!s || !s->name || strstr(s->name, "TAKEN")) return NULL; one_t* o = calloc(1, sizeof(one_t)); if (!o) return NULL; strncpy(o->name, s->name, 255); char b[400]; snprintf(b, sizeof b, "open %s|%d %d", o->name, s->clock_video, s->clock_audio); say(b); return o; }
 OUT void NDIlib_send_destroy(void* p) { one_t* o = p; if (!o) return; char b[400]; snprintf(b, sizeof b, "close %s", o->name); say(b); free(o); }
 OUT void NDIlib_send_send_video_v2(void* p, const video_t* v) { one_t* o = p; char b[500]; snprintf(b, sizeof b, "video %s|%dx%d %.4s %d/%d %d %d %d %08x %08x", o->name, v->xres, v->yres, (const char*)&v->fourcc, v->rate_n, v->rate_d, (int)(v->aspect * 100 + .5), v->format, v->timecode == INT64_MAX, at(v, 0, 0), at(v, v->xres / 2, v->yres / 2)); say(b); }
+// not waited for: the real one goes on reading the picture until the next is given, or NULL. Whoever touches it before that is told on
+OUT void NDIlib_send_send_video_async_v2(void* p, const video_t* v) { one_t* o = p; if (o->held && (at(&o->last, 0, 0) != o->a || at(&o->last, o->last.xres / 2, o->last.yres / 2) != o->b || (v && v->data == o->last.data))) say("TOUCHED while it was still being read"); o->held = v != NULL; if (!v) return; o->last = *v; o->a = at(v, 0, 0); o->b = at(v, v->xres / 2, v->yres / 2); NDIlib_send_send_video_v2(p, v); }
 OUT void NDIlib_util_send_send_audio_interleaved_16s(void* p, const audio_t* a) { one_t* o = p; int top = 0; for (int i = 0; i < a->samples * a->channels; i++) { int x = abs(a->data[i]); if (x > top) top = x; } double by = 1; for (int l = a->level; l > 0; l--) by *= 1.1220184543; top = (int)(top * by); /* louder by so many dB, as a real one makes it */ char b[400]; snprintf(b, sizeof b, "audio %s|%d %d %d %d", o->name, a->rate, a->channels, a->samples, top); say(b); }
 OUT int NDIlib_send_get_no_connections(void* p, uint32_t ms) { (void)p; (void)ms; int n, a; seen(&n, &a); return n; }
 OUT bool NDIlib_send_get_tally(void* p, tally_t* t, uint32_t ms) { (void)p; (void)ms; int n, a; seen(&n, &a); t->program = a > 0; t->preview = false; return true; }

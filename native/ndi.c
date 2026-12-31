@@ -39,12 +39,12 @@ typedef struct { int rate, channels, samples; int64_t timecode; float* data; int
 static struct {
   void* lib; bool up;
   bool (*initialize)(void); const char* (*version)(void); inst (*create)(const send_t*); void (*destroy)(inst);
-  void (*video)(inst, const video_t*); void (*audio)(inst, const audio_t*); int (*seen)(inst, uint32_t); bool (*tally)(inst, tally_t*, uint32_t);
+  void (*video)(inst, const video_t*); void (*later)(inst, const video_t*); void (*audio)(inst, const audio_t*); int (*seen)(inst, uint32_t); bool (*tally)(inst, tally_t*, uint32_t);
   inst (*find)(const find_t*); void (*unfind)(inst); const source_t* (*list)(inst, uint32_t*); inst finder;
   inst (*join)(const recv_t*); void (*leave)(inst); int (*take)(inst, video_t*, sound_t*, void*, uint32_t); void (*freev)(inst, const video_t*); void (*freea)(inst, const sound_t*); bool (*onair)(inst, const tally_t*);
 } N;
 
-typedef struct { inst p; uint8_t* buf; size_t size; } out_t;
+typedef struct { inst p; uint8_t* buf[2]; size_t size; int at; } out_t;      // (two: NDI still reads the one before)
 typedef struct { inst p; } in_t;
 
 static napi_value fail(napi_env e, const char* s) { napi_throw_error(e, NULL, s); return NULL; }
@@ -67,7 +67,7 @@ static napi_value load(napi_env e, napi_callback_info i) {
     if (N.lib) {
       *(void**)&N.initialize = SYM(N.lib, "NDIlib_initialize"); *(void**)&N.version = SYM(N.lib, "NDIlib_version");
       *(void**)&N.create = SYM(N.lib, "NDIlib_send_create"); *(void**)&N.destroy = SYM(N.lib, "NDIlib_send_destroy");
-      *(void**)&N.video = SYM(N.lib, "NDIlib_send_send_video_v2"); *(void**)&N.audio = SYM(N.lib, "NDIlib_util_send_send_audio_interleaved_16s");
+      *(void**)&N.video = SYM(N.lib, "NDIlib_send_send_video_v2"); *(void**)&N.later = SYM(N.lib, "NDIlib_send_send_video_async_v2"); *(void**)&N.audio = SYM(N.lib, "NDIlib_util_send_send_audio_interleaved_16s");
       *(void**)&N.seen = SYM(N.lib, "NDIlib_send_get_no_connections"); *(void**)&N.tally = SYM(N.lib, "NDIlib_send_get_tally");
       *(void**)&N.find = SYM(N.lib, "NDIlib_find_create_v2"); *(void**)&N.unfind = SYM(N.lib, "NDIlib_find_destroy"); *(void**)&N.list = SYM(N.lib, "NDIlib_find_get_current_sources");
       *(void**)&N.join = SYM(N.lib, "NDIlib_recv_create_v3"); *(void**)&N.leave = SYM(N.lib, "NDIlib_recv_destroy"); *(void**)&N.take = SYM(N.lib, "NDIlib_recv_capture_v2");
@@ -78,7 +78,8 @@ static napi_value load(napi_env e, napi_callback_info i) {
   const char* v = N.up ? (N.version && N.version() ? N.version() : "NDI") : ""; napi_create_string_utf8(e, v, NAPI_AUTO_LENGTH, &r); return r;
 }
 
-static void drop(out_t* o) { if (o->p) { N.destroy(o->p); o->p = NULL; } free(o->buf); o->buf = NULL; o->size = 0; }
+static void empty(out_t* o) { free(o->buf[0]); free(o->buf[1]); o->buf[0] = o->buf[1] = NULL; o->size = 0; }
+static void drop(out_t* o) { if (o->p) { if (N.later) N.later(o->p, NULL); N.destroy(o->p); o->p = NULL; } empty(o); }      // (later(NULL): waits until NDI has let go of the last picture)
 static void gone(napi_env e, void* d, void* h) { (void)e; (void)h; drop((out_t*)d); free(d); }
 static out_t* of(napi_env e, napi_value v) { void* p = NULL; if (napi_get_value_external(e, v, &p) != napi_ok || !p || !((out_t*)p)->p) { fail(e, "This NDI output is closed."); return NULL; } return (out_t*)p; }
 
@@ -90,16 +91,28 @@ static napi_value open_(napi_env e, napi_callback_info i) {
   if (napi_create_external(e, o, gone, NULL, &r) != napi_ok) { drop(o); free(o); return fail(e, "no memory"); } return r;
 }
 
-// video(out, pixels BGRA with the see-through multiplied in, w, h, pictures a second, see-through?)
+/* NDI wants the colours as they are, beside the see-through; a window's have it multiplied in. This is done for every picture, sixty times a
+   second, and used to be half of what one cost: on a Mac its own library does it, elsewhere what is wholly see-through or solid (nearly all of
+   a screen with words) goes sixteen bytes at a time, and the rest by a table instead of a division. The outcome is the same, to the last bit. */
+static void plain(const uint8_t* s, uint8_t* q, int w, int h) {
+#ifdef __APPLE__
+  vImage_Buffer a = { (void*)s, h, w, (size_t)w * 4 }, b = { q, h, w, (size_t)w * 4 }; if (vImageUnpremultiplyData_BGRA8888(&a, &b, kvImageNoFlags) == kvImageNoError) return;
+#endif
+  static uint32_t T[256]; static bool up; if (!up) { for (uint32_t x = 1; x < 256; x++) T[x] = ((255u << 23) + x - 1) / x; up = true; } const size_t n = (size_t)w * h * 4; const uint64_t A = 0xff000000ff000000ull;
+  for (size_t k = 0, m; k < n; k = m) { m = k + 16 > n ? n : k + 16; if (m - k == 16) { uint64_t x[2]; memcpy(x, s + k, 16); if (!(x[0] | x[1]) || (x[0] & x[1] & A) == A) { memcpy(q + k, x, 16); continue; } }
+    for (size_t p = k; p < m; p += 4) { const uint32_t x = s[p + 3]; for (int j = 0; j < 3; j++) { const uint32_t c = s[p + j]; q[p + j] = x ? (uint8_t)(((c < x ? c : x) * T[x] + (1u << 22)) >> 23) : 0; } q[p + 3] = (uint8_t)x; } }
+}
+
+/* video(out, pixels BGRA with the see-through multiplied in, w, h, pictures a second, see-through?)
+   NDI packs the picture up on a thread of its own (later): waiting for that took most of the time there is for one. It reads ours until the
+   next is given, so there are two places, by turns. */
 static napi_value video(napi_env e, napi_callback_info i) {
   size_t c = 6; napi_value a[6]; napi_get_cb_info(e, i, &c, a, NULL, NULL); if (c < 6) return fail(e, "video(out, pixels, w, h, fps, clear)"); out_t* o = of(e, a[0]); if (!o) return NULL;
   uint8_t* d; size_t n, off; napi_typedarray_type t; napi_value ab; if (napi_get_typedarray_info(e, a[1], &t, &n, (void**)&d, &ab, &off) != napi_ok) return fail(e, "pixels");
   int w = whole(e, a[2]), h = whole(e, a[3]), fps = whole(e, a[4]); bool clear = false; napi_get_value_bool(e, a[5], &clear); if (w < 2 || h < 2 || w > 8192 || h > 8192 || fps < 1 || n < (size_t)w * h * 4) return fail(e, "The picture's size doesn't match.");
-  size_t need = (size_t)w * h * 4; if (o->size != need) { uint8_t* b = realloc(o->buf, need); if (!b) return fail(e, "no memory"); o->buf = b; o->size = need; }
-  if (!clear) memcpy(o->buf, d, need);
-  else { // NDI wants the colours as they are, beside the see-through
-    const uint8_t* s = d; uint8_t* q = o->buf; for (size_t k = 0; k < need; k += 4) { unsigned x = s[k + 3]; if (x == 255 || x == 0) { memcpy(q + k, s + k, 4); continue; } for (int j = 0; j < 3; j++) { unsigned v = (s[k + j] * 255u + x / 2) / x; q[k + j] = (uint8_t)(v > 255 ? 255 : v); } q[k + 3] = (uint8_t)x; } }
-  video_t f = { w, h, clear ? CC('B', 'G', 'R', 'A') : CC('B', 'G', 'R', 'X'), fps * 1000, 1000, (float)w / (float)h, 1, INT64_MAX, o->buf, w * 4, NULL, 0 }; N.video(o->p, &f); return NULL;
+  size_t need = (size_t)w * h * 4; if (o->size != need) { if (N.later && o->size) N.later(o->p, NULL); empty(o); o->buf[0] = malloc(need); o->buf[1] = malloc(need); if (!o->buf[0] || !o->buf[1]) { empty(o); return fail(e, "no memory"); } o->size = need; }
+  uint8_t* q = o->buf[o->at ^= 1]; if (clear) plain(d, q, w, h); else memcpy(q, d, need);
+  video_t f = { w, h, clear ? CC('B', 'G', 'R', 'A') : CC('B', 'G', 'R', 'X'), fps * 1000, 1000, (float)w / (float)h, 1, INT64_MAX, q, w * 4, NULL, 0 }; (N.later ? N.later : N.video)(o->p, &f); return NULL;
 }
 
 // audio(out, 16-bit samples, two channels side by side, how many a second)

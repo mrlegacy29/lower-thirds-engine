@@ -306,6 +306,11 @@ const fileOf = (m) => m.sha256 + '.' + m.ext;
     click(W, nav('Edge frames')); await sleep(30);
     ok('a folder that holds only folders says its things are in the folders above, not "Nothing here yet"',
        /in the folders above/.test(D.querySelector('.mb-grid').textContent) && !/Nothing here yet/.test(D.querySelector('.mb-grid').textContent), D.querySelector('.mb-grid').textContent);
+    // a folder with stills only, while only motion graphics are being shown: it doesn't call itself empty
+    { const grid = () => D.querySelector('.mb-grid'), kind = (t) => click(W, [...D.querySelectorAll('.mb-top .seg button, .mb-win .seg button, .seg button')].find(b => b.textContent === t && b.closest('.mb, .mb-win, .mb-top, [role=dialog]')));
+      click(W, nav('Silver')); await sleep(30); const n = D.querySelectorAll('.mb-card').length; kind('Motion graphics'); await sleep(30);
+      ok('A folder whose stills the choice of Motion graphics hides: it says how many, not that nothing is here', n > 0 && !D.querySelectorAll('.mb-card').length && /still(s are| is) here, and only motion graphics are being shown/.test(grid().textContent) && !/Nothing here yet/.test(grid().textContent), [n, grid().textContent]);
+      click(W, D.querySelector('#mbAllKinds')); await sleep(30); ok('...and Show all brings them back', D.querySelectorAll('.mb-card').length === n && !D.querySelector('#mbAllKinds'), D.querySelectorAll('.mb-card').length); click(W, nav('Edge frames')); await sleep(30); }
     const zn = log.zips.length;
     click(W, [...D.querySelectorAll('.mb-bar button')].find(b => b.textContent === 'Download all (.zip)')); await sleep(60);
     const z0 = log.zips[zn];

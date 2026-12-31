@@ -15,8 +15,8 @@ const path = require("path");
 const MARK = { bgr: [0x56, 0x34, 0x12], put: "(()=>{const m=document.createElement('i');m.id='lt-mark';m.style.cssText='position:fixed;left:0;top:0;width:8px;height:8px;background:#123456;z-index:2147483647';document.documentElement.append(m);return 1})()", off: "(()=>{const m=document.getElementById('lt-mark');if(m)m.remove();return 1})()" };
 /* A page can stop without dying: it hangs, or its pictures don't come any more. Nothing says so, and on the screen it looks like
    something that just stands still. So where a picture goes out for hours (ndi.js asks for it: watch), one dot nobody can see is drawn
-   when nothing has come for a while, and its picture has to come. Counted in turns, not by the clock: a computer that slept isn't stuck. */
-const DOT = "(()=>{const i=document.createElement('i');i.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;background:rgba(0,0,0,.005);z-index:2147483647';document.documentElement.append(i);setTimeout(()=>i.remove(),120);return 1})()", STILL = 3, STUCK = 5;
+   when nothing has come for a while, and its picture has to come (so it stays until it was drawn, however seldom a window that rests draws). Counted in turns, not by the clock: a computer that slept isn't stuck. */
+const DOT = "(()=>{const i=document.createElement('i');i.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;background:rgba(0,0,0,.005);z-index:2147483647';document.documentElement.append(i);const f=requestAnimationFrame,off=()=>i.remove();f(()=>f(()=>f(off)));setTimeout(off,4000);return 1})()", STILL = 3, STUCK = 5;
 function guard(wc, turn, stuck) {
   let still = 0, asked = 0; const t = setInterval(() => { if (asked) { if (++asked > STUCK) { clearInterval(t); stuck("The hidden window that draws the picture stood still."); } return; } if (++still < STILL) return; asked = 1; try { wc.executeJavaScript(DOT, true).catch(() => {}); } catch (e) {} }, turn); if (t.unref) t.unref();
   return { came() { still = asked = 0; }, end() { clearInterval(t); } };
@@ -66,7 +66,7 @@ function createCapture(o) {
     const stop = () => { if (over) return; over = true; clearTimeout(tm); if (eye) eye.end(); const x = now; now = null; less(x); open.delete(me); try { if (!w.isDestroyed()) w.destroy(); } catch (e) {} }, fell = (why) => { if (over) return; stop(); try { gone && gone(why); } catch (e) {} };
     const NONE = "This Mac\u2019s graphics chip doesn\u2019t hand the picture over. Use NDI for this screen instead.";
     function hand() { const x = now; if (over || !up || !x || x.sent) return; let back = false, took = false; const give = () => { if (!back) { back = true; less(x); } }; x.n++; try { took = got(x.h, give) === true; } catch (e) {} if (took) { x.sent = true; if (first) first(); } else { give(); if (!tm) tm = setTimeout(() => { tm = 0; hand(); }, 6); } }
-    wc.setAudioMuted(true); wc.setFrameRate(Math.min(60, q.fps)); wc.setWindowOpenHandler(() => ({ action: "deny" })); wc.on("will-navigate", (e, u) => { if (!ours(u)) e.preventDefault(); });
+    wc.setAudioMuted(true); wc.setFrameRate(Math.min(120, q.fps)); wc.setWindowOpenHandler(() => ({ action: "deny" })); wc.on("will-navigate", (e, u) => { if (!ours(u)) e.preventDefault(); });
     wc.on("paint", (e) => { const t = e && e.texture; if (!t) return; const h = t.textureInfo && t.textureInfo.handle && t.textureInfo.handle.ioSurface; if (over || !h) { try { t.release(); } catch (x) {} return; } if (eye) eye.came(); const was = now; now = { t, h, n: 1, sent: false }; less(was); hand(); });
     wc.on("render-process-gone", () => fell("The hidden window that draws the picture stopped. Start again."));
     return new Promise((res, rej) => {
