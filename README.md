@@ -2732,6 +2732,12 @@ ready-made frame: New Year's 2027** for templates. The files download the first 
 open the ones you need once while the computer is online, before the service, or press **Add all to
 my bin**.
 
+Two more sets lie beside it, made the same way: **New Year's 2027, Set 2** (twenty designs: elegant,
+meaningful, modern and festive) and **New Year's 2027, Set 3** (thirty designs: ten simple, ten moderate
+and ten advanced, from a gold thread to a ball drop, a lighthouse and hot air balloons). Every design has
+a frame, a scripture, song, picture and lower third plate, three frames for a small camera and a plate
+for the church's name, each still and moving.
+
 A film of a ready-made pack that plays once (a countdown, the sparkler) stops on its last picture; before 1.95.0 it
 started over. **At the end**, under **Playback** in its layer, changes that. A layer you put up before the update keeps
 what it had.
