@@ -30,6 +30,11 @@ const str = (v, n) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/
 
 /* The pace of a hidden window (capture.js), by its address: it is Electron that knows it. -> whether it goes at that pace now.
    A full HD window at 60 a second keeps a good part of a processor core busy, on and on, for nobody. */
+/* A hidden window where nothing moves: whether it still draws is asked for with a dot nobody can see. The one in capture.js is gone again after 120 ms;
+   a window that rests draws every 250 ms, so now and then it was never drawn, and a healthy window was thrown away and opened again. This one stays
+   until it has been drawn, and it comes before that one is ever needed. A page that hangs draws neither, and is still noticed there. */
+const ALIVE = "(()=>{const i=document.createElement('i'),f=requestAnimationFrame,off=()=>i.remove();i.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;background:rgba(0,0,0,.005);z-index:2147483647';document.documentElement.append(i);f(()=>f(()=>f(off)));setTimeout(off,4000);return 1})()";
+function alive(me) { const now = performance.now(), v = me.view; if (!v || !v.run || now - Math.max(me.pic || 0, me.ask || 0) < 1500) return; me.ask = now; try { Promise.resolve(v.run(ALIVE)).catch(() => {}); } catch (e) {} }
 function pace(url, fps) {
   try { for (const w of require("electron").webContents.getAllWebContents()) if (!w.isDestroyed() && w.isOffscreen() && w.getURL() === url) { if (w.getFrameRate() !== fps) w.setFrameRate(fps); return w.getFrameRate() === fps; } } catch (e) {}
   return false;
@@ -88,9 +93,9 @@ function createNdi(o) {
         await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("It didn\u2019t start.")), o.upWait || 8000), no = (why) => { clearTimeout(t); wk.good = false; rej(new Error(why)); wk.me.fell(why); };
           wk.worker.on("message", (x) => { if (x.ready) { clearTimeout(t); res(); } else if (x.st) heard(wk.me, x.st); });
           wk.worker.on("error", (e) => no(/name used/i.test(String(e && e.message)) ? "NDI didn\u2019t take it. Does another program use this name?" : "NDI stopped.")); wk.worker.on("exit", () => no("NDI stopped.")); }); }
-      if (me.over) return; me.view = await o.view.frames({ url: me.url, w, h, fps: s.fps, watch: true }, (b) => { if (me.over || b.length !== size) return; wk.i = (wk.i + 1) % 3; wk.all.set(b, wk.i * size); Atomics.store(wk.m, 0, wk.i); me.pace.hit(performance.now()); }, (why) => fell(why));
+      if (me.over) return; me.view = await o.view.frames({ url: me.url, w, h, fps: s.fps, watch: true }, (b) => { if (me.over || b.length !== size) return; me.pic = performance.now(); wk.i = (wk.i + 1) % 3; wk.all.set(b, wk.i * size); Atomics.store(wk.m, 0, wk.i); me.pace.hit(performance.now()); }, (why) => fell(why));
       if (me.over) { try { me.view.close(); } catch (e) {} return; } me.up = wk.good = true; me.at = performance.now(); me.quiet = 0;
-      me.beat = setInterval(() => { if (++me.quiet > 8) { wk.good = false; return fell("NDI stopped answering."); } if (paced(me)) tell(); }, o.every || 1000); if (me.beat.unref) me.beat.unref(); tell();
+      me.beat = setInterval(() => { if (++me.quiet > 8) { wk.good = false; return fell("NDI stopped answering."); } alive(me); if (paced(me)) tell(); }, o.every || 1000); if (me.beat.unref) me.beat.unref(); tell();
     } catch (e) { fell(String(e && e.message || e)); }
   }
   function end(me, hold) { clearTimeout(me.t); clearInterval(me.beat); try { if (me.view) me.view.close(); } catch (e) {} me.view = null; if (hold && me.wk && me.wk.good) return; const w = me.wk && me.wk.worker; me.wk = null; if (w) { w.removeAllListeners("exit"); w.removeAllListeners("error"); w.on("error", () => {}); try { w.postMessage({ quit: 1 }); } catch (e) {} const t = setTimeout(() => w.terminate(), 1500); w.once("exit", () => clearTimeout(t)); } }
@@ -160,9 +165,9 @@ function createSyphon(o) {
     if (!can()) return fell("This works in the app itself, on a Mac."); if (!look()) return fell(none()); const [w, h] = SIZES[s.size];
     try {
       if (!me.out) me.out = part.open(me.name);
-      const v = await o.view.shared({ url: me.url, w, h, fps: s.fps, watch: true }, (surface, done) => { const took = !me.over && !!me.out && part.send(me.out, surface, false, done); if (took === true) me.pace.hit(performance.now()); return took; }, (why) => fell(why));
+      const v = await o.view.shared({ url: me.url, w, h, fps: s.fps, watch: true }, (surface, done) => { me.pic = performance.now(); const took = !me.over && !!me.out && part.send(me.out, surface, false, done); if (took === true) me.pace.hit(performance.now()); return took; }, (why) => fell(why));
       if (me.over) { try { v.close(); } catch (e) {} return; } me.view = v; me.up = me.good = true; me.at = performance.now();
-      me.beat = setInterval(() => { if (me.slow) quick(me); let n = false; try { n = part.seen(me.out) === true; } catch (e) {} const r = paced(me); if (n !== me.seen || r) { me.seen = n; tell(); } }, o.every || 500); if (me.beat.unref) me.beat.unref(); tell();
+      me.beat = setInterval(() => { alive(me); if (me.slow) quick(me); let n = false; try { n = part.seen(me.out) === true; } catch (e) {} const r = paced(me); if (n !== me.seen || r) { me.seen = n; tell(); } }, o.every || 500); if (me.beat.unref) me.beat.unref(); tell();
     } catch (e) { fell(String(e && e.message || e)); }
   }
   function end(me, hold) { clearTimeout(me.t); clearInterval(me.beat); try { if (me.view) me.view.close(); } catch (e) {} me.view = null; if (hold && me.good) return; try { if (me.out) part.close(me.out); } catch (e) {} me.out = null; }
