@@ -7,22 +7,25 @@
 //
 // Like the other packs: the files are not in the repository, they lie with the release FROM names, and the app fetches
 // each one the first time it is used. A file that is drawn again gets another name: put it with a NEW release and change FROM.
+// tools/build-newyear30.js makes "New Year's 2027, Set 3" the same way, of its own designs (make, below).
 'use strict';
-const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFile } = require('child_process'), K = require('./newyear20/kit.js'), { LIST, LEVELS } = require('./newyear20/designs.js');
-const ROOT = path.join(__dirname, '..'), ID = 'new-year-2027-b', NAME = 'New Year\'s 2027, Set 2', PACK = path.join(ROOT, 'overlays', ID), LOOKS = path.join(ROOT, 'looks', ID);
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFile } = require('child_process'), K = require('./newyear20/kit.js');
+const ROOT = path.join(__dirname, '..');
 const arg = (k, d) => { const a = process.argv.find((x) => x === '--' + k || x.startsWith('--' + k + '=')); return a ? (a.includes('=') ? a.slice(a.indexOf('=') + 1) : true) : d; };
 const FF = process.env.LT_FFMPEG || path.join(ROOT, 'vendor', 'ffmpeg', process.platform === 'win32' ? 'win' : 'mac', process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg');
-const FROM = 'https://github.com/mrlegacy29/lower-thirds-engine/releases/download/newyear20-1/';
 const PLATES = { plate: ['Scripture plates', 'scripture plate'], song: ['Song plates', 'song plate'], picture: ['Picture plates', 'picture plate'], lower: ['Lower third plates', 'lower third plate'] }, SHAPE = { wide: 'wide (16:9)', standard: 'standard (4:3)', ultra: 'extra wide (21:9)' };
+// S: ID, NAME, FROM (where its files lie), SET (the folder of its designs and of what was drawn), COMES (how each frame comes in), ABOUT
+function make(S) {
+const { ID, NAME, FROM, SET, COMES, ABOUT } = S, { LIST, LEVELS } = require('./' + SET + '/designs.js'), PACK = path.join(ROOT, 'overlays', ID), LOOKS = path.join(ROOT, 'looks', ID);
 const GROUPS = [...LEVELS.map((l) => l + ' frames'), ...Object.values(PLATES).map((p) => p[0]), 'Camera frames', 'Name plates'];
 // how each frame comes in, and how its plates come out of it: from behind what stands at the bottom left, or up out of its line
-const COMES = { flip: 'sides', loading: 'trace', planes: 'trace', terrazzo: 'sides', city: 'dissolve', fans: 'corners', bursts: 'corners', stars: 'dissolve', bow: 'runround', leaf: 'trace', hourglass: 'trace', door: 'trace', road: 'runround', morning: 'trace', bell: 'sides', page: 'sides', streamers: 'corners', confetti: 'dissolve', balloons: 'corners', party: 'corners' }, LONG = { dissolve: 700, corners: 900, sides: 900, trace: 1300, runround: 1300 };
+const LONG = { dissolve: 700, corners: 900, sides: 900, trace: 1300, runround: 1300 };
 const tin = (d) => ({ type: COMES[d.id], dur: LONG[COMES[d.id]], ease: 'smooth' }), ptx = (d) => d.out ? { type: 'wipe', dir: 'right', dur: 760, ease: 'smooth' } : { type: 'drawer', dir: 'auto', dur: 760, ease: 'smooth' };
 const all = LEVELS.flatMap((l) => LIST.filter((d) => d.level === l)).map((d) => ({ id: d.id, name: d.name, d })), write = (p, o) => fs.writeFileSync(p, JSON.stringify(o, null, 1) + '\n');
 const run = (a) => new Promise((ok, no) => execFile(FF, a, (e, o, err) => e ? no(new Error(err || e)) : ok()));
 
 async function media() {
-  const src = path.resolve(String(arg('in', path.join(ROOT, 'media-out', 'newyear20')))), out = arg('files', ''), items = [], thumbs = []; fs.rmSync(path.join(PACK, 'thumbs'), { recursive: true, force: true }); fs.mkdirSync(path.join(PACK, 'thumbs'), { recursive: true }); if (out) fs.mkdirSync(out, { recursive: true });
+  const src = path.resolve(String(arg('in', path.join(ROOT, 'media-out', SET)))), out = arg('files', ''), items = [], thumbs = []; fs.rmSync(path.join(PACK, 'thumbs'), { recursive: true, force: true }); fs.mkdirSync(path.join(PACK, 'thumbs'), { recursive: true }); if (out) fs.mkdirSync(out, { recursive: true });
   const two = ([w, h], m) => [(w + 2 * m) * 2, (h + 2 * m) * 2], film = (w, h) => [w, h].map((v) => Math.ceil(v / 2 / 2) * 2);
   // the still, and the film of the same thing: half as large, with the still's little picture
   const add = (item, name, group, [w, h], more, half) => { for (const vid of [false, true]) { const ext = vid ? 'webm' : 'png', file = path.join(src, item + '.' + ext), buf = fs.readFileSync(file), sha = crypto.createHash('sha256').update(buf).digest('hex'), [W, H] = vid ? item.startsWith('frame-') ? [1920, 1080] : film(w, h) : [w, h];
@@ -39,7 +42,7 @@ async function media() {
   write(path.join(PACK, 'media.json'), { format: 'lt-pack-media', version: 1, pack: ID, from: FROM, items }); return items;
 }
 
-const letters = (d) => "'LTE " + d.font + "','" + d.font + "'," + (/Lora|Alegreya|Garamond|Cardo/.test(d.font) ? 'serif' : 'sans-serif');
+const letters = (d) => "'LTE " + d.font + "','" + d.font + "'," + (/Lora|Alegreya|Garamond|Cardo|Playfair|Caslon|Baskerville|Crimson|Spectral|Domine|Bitter|Zilla/.test(d.font) ? 'serif' : 'sans-serif');
 const NONE = { style: 'minimal', opacity: 0, useGrad: false, radius: 0, padX: 0, padY: 0, shadow: false, border: false, accent: false };
 const EASE = { easing: 'cubic-bezier(.22,.61,.36,1)', dist: 40, delay: 0 }, FADE = { in: 'fade', out: 'fade', durIn: 650, durOut: 420, ...EASE }, RISE = { ...FADE, in: 'slide-up' };
 // where the plates stand: they begin at LEFT and end at the frame's foot
@@ -71,7 +74,13 @@ const RULES = [{ id: 'rSongOffForVerse', enabled: true, on: 'ref', match: 'regex
 function look(a, items) { const P = parts(a, items), d = a.d; return { format: 'lower-thirds-engine', version: 1, kind: 'look', name: NAME + ' - ' + d.level + ' - ' + a.name, config: { out: { bg: 'transparent', safe: false }, theme: { accent: d.acc, ink: d.ink, muted: d.ink2, panel: d.bar, display: letters(d), body: letters(d) }, rules: RULES, data: { sources: [] }, elements: JSON.parse(JSON.stringify([{ ...P.frame, attach: lend(P, a) }, ...P.top, ...P.plates])) } }; }
 function build(items) {
   fs.mkdirSync(LOOKS, { recursive: true }); const want = new Set(all.map((a) => a.id + '.json')); for (const n of fs.readdirSync(LOOKS)) if (!want.has(n)) fs.unlinkSync(path.join(LOOKS, n)); for (const a of all) write(path.join(LOOKS, a.id + '.json'), look(a, items));
-  write(path.join(PACK, 'pack.json'), { name: NAME, season: ['12-01', '01-15'], about: 'Twenty more frames for the turn of the year: elegant, meaningful, modern and festive. A station board that turns to 2027, an open door, an hourglass, balloons, a road sign and more. Each still and moving, with its own scripture, song, picture and lower third plates that come out of it, three frames for a small camera and a plate for the church\u2019s name.', folders: LEVELS, scenes: [] });
+  write(path.join(PACK, 'pack.json'), { name: NAME, season: ['12-01', '01-15'], about: ABOUT, folders: LEVELS, scenes: [] });
 }
-module.exports = { all, look, build, FROM, ID, NAME, GROUPS, PLATES, SHAPE, LEFT, FOOT, tin, ptx };
-if (require.main === module) (async () => { const items = arg('looks', false) ? JSON.parse(fs.readFileSync(path.join(PACK, 'media.json'), 'utf8')).items : await media(); build(items); console.log(items.length + ' files, ' + (items.reduce((n, i) => n + i.bytes, 0) / 1e6).toFixed(1) + ' MB; ' + all.length + ' looks'); })().catch((e) => { console.error(e); process.exit(1); });
+const main = async () => { const items = arg('looks', false) ? JSON.parse(fs.readFileSync(path.join(PACK, 'media.json'), 'utf8')).items : await media(); build(items); console.log(items.length + ' files, ' + (items.reduce((n, i) => n + i.bytes, 0) / 1e6).toFixed(1) + ' MB; ' + all.length + ' looks'); };
+return { all, look, build, main, FROM, ID, NAME, GROUPS, PLATES, SHAPE, LEFT, FOOT, tin, ptx };
+}
+const SET2 = { ID: 'new-year-2027-b', NAME: 'New Year\'s 2027, Set 2', FROM: 'https://github.com/mrlegacy29/lower-thirds-engine/releases/download/newyear20-1/', SET: 'newyear20',
+  COMES: { flip: 'sides', loading: 'trace', planes: 'trace', terrazzo: 'sides', city: 'dissolve', fans: 'corners', bursts: 'corners', stars: 'dissolve', bow: 'runround', leaf: 'trace', hourglass: 'trace', door: 'trace', road: 'runround', morning: 'trace', bell: 'sides', page: 'sides', streamers: 'corners', confetti: 'dissolve', balloons: 'corners', party: 'corners' },
+  ABOUT: 'Twenty more frames for the turn of the year: elegant, meaningful, modern and festive. A station board that turns to 2027, an open door, an hourglass, balloons, a road sign and more. Each still and moving, with its own scripture, song, picture and lower third plates that come out of it, three frames for a small camera and a plate for the church\u2019s name.' };
+module.exports = { make, ...make(SET2) };
+if (require.main === module) module.exports.main().catch((e) => { console.error(e); process.exit(1); });

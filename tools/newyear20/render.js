@@ -4,17 +4,18 @@
 //                                                              each frame with its scripture plate, small and quick, to look at
 //   node_modules/.bin/electron tools/newyear20/render.js --out=media-out/newyear20 [--part=stills|films] [--share=1/3] [--only=...] [--pieces=picture]   the real files
 // A file that is there already is left alone (--again makes it once more), so this can be stopped and started again.
+// --set=newyear30: the designs of tools/newyear30 instead ("New Year's 2027, Set 3"), into media-out/newyear30
 'use strict';
 const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..', '..');
 const FF = process.env.LT_FFMPEG || path.join(ROOT, 'vendor', 'ffmpeg', process.platform === 'win32' ? 'win' : 'mac', process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg');
 const argv = process.type === 'renderer' ? JSON.parse(decodeURIComponent(location.hash.slice(1) || '%5B%5D')) : process.argv;
 const arg = (k, d) => { const a = argv.find((x) => x === '--' + k || x.startsWith('--' + k + '=')); return a ? (a.includes('=') ? a.slice(a.indexOf('=') + 1) : true) : d; };
-const OUT = path.resolve(String(arg('out', path.join(ROOT, 'media-out', 'newyear20'))));
+const SET = String(arg('set', 'newyear20')), OUT = path.resolve(String(arg('out', path.join(ROOT, 'media-out', SET))));
 
 if (process.type === 'renderer') (async () => {
   const { ipcRenderer } = require('electron'), { spawn } = require('child_process'), say = (m) => ipcRenderer.send('say', String(m));
   try {
-    const K = require('./kit.js'), { LIST, stillOf, fonts } = require('./designs.js'), look = !!arg('look', false), only = String(arg('only', '')).split(',').filter(Boolean), part = String(arg('part', '')), [mine, of] = String(arg('share', '1/1')).split('/').map(Number), again = !!arg('again', false); fs.mkdirSync(OUT, { recursive: true });
+    const K = require('./kit.js'), { LIST, stillOf, fonts } = require('../' + SET + '/designs.js'), look = !!arg('look', false), only = String(arg('only', '')).split(',').filter(Boolean), part = String(arg('part', '')), [mine, of] = String(arg('share', '1/1')).split('/').map(Number), again = !!arg('again', false); fs.mkdirSync(OUT, { recursive: true });
     // the letters on them are the app's own
     const b = fs.readFileSync(path.join(ROOT, 'looks', 'fonts', 'fonts.bin')), n = 4 + b.readUInt32LE(0), idx = JSON.parse(b.toString('utf8', 4, n));
     for (const f of fonts) { const slug = f.toLowerCase().replace(/ /g, '-'), l = Object.keys(idx).filter((q) => q.startsWith(slug + '.') && !/i\.woff2$/.test(q)); if (!l.length) throw new Error('no letters ' + f); for (const q of l) { const w = q.split('.')[1], F = new FontFace('LTE ' + f, b.subarray(n + idx[q][0], n + idx[q][0] + idx[q][1]), { weight: w.replace('-', ' ') }); await F.load(); document.fonts.add(F); } }
@@ -31,7 +32,7 @@ if (process.type === 'renderer') (async () => {
     const even = (c) => { const w = c.width + c.width % 2, h = c.height + c.height % 2; if (w === c.width && h === c.height) return c; const q = K.canvas(w, h); q.x = q.getContext('2d', { willReadFrequently: true }); q.x.drawImage(c, 0, 0); return q; };
     for (const [i, [D, what]] of jobs.entries()) { if (i % of !== mine - 1) continue; const id = D.id;
       if (what === 'stills') { if (!pieces.length && !has('frame-' + id + '.png')) await png(draw(screen(2), D, 2, stillOf(D)), 'frame-' + id); for (const p of small) if (!has(p + '-' + id + '.png')) await png(K.plate(2, D, p), p + '-' + id); if (pieces.length) continue; const wins = {}; for (const [s, [w, h]] of Object.entries(K.SHAPES)) { const o = K.camera(2, D, w, h), key = 'camera-' + s + '-' + id; wins[key] = { w: o.c.width, h: o.c.height, win: o.win }; if (!has(key + '.png')) await png(o.c, key); } fs.writeFileSync(path.join(OUT, 'wins-' + id + '.json'), JSON.stringify(wins) + '\n'); if (!has('name-' + id + '.png')) await png(K.nameplate(2, D), 'name-' + id); }
-      if (what === 'frame') { const c = screen(1); await film('frame-' + id, 1920, 1080, 26, (t) => draw(c, D, 1, t)); }
+      if (what === 'frame') { const c = screen(1); await film('frame-' + id, 1920, 1080, D.crf || 26, (t) => draw(c, D, 1, t)); }
       if (what === 'small') { for (const p of small) { const [w, h] = K.SIZE[p], e = p === 'picture' ? K.M : K.LOW; await film(p + '-' + id, w + 2 * e + (w % 2), h + 2 * e + (h % 2), 22, (t) => even(K.plate(1, D, p, t))); } if (!pieces.length) for (const [s, [w, h]] of Object.entries(K.SHAPES)) await film('camera-' + s + '-' + id, w + 2 * 13 + 2 * K.M, h + 2 * 13 + 2 * K.M, 24, (t) => K.camera(1, D, w, h, t).c); const q = K.nameplate(1, D, 0); await film('name-' + id, q.width + q.width % 2, q.height + q.height % 2, 22, (t) => even(K.nameplate(1, D, t))); }
       say(mine + ': ' + id + ' ' + what + ', ' + Math.round((Date.now() - t0) / 1000) + ' s'); }
     say(mine + ': over'); ipcRenderer.send('over', 0);
