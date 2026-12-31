@@ -1,0 +1,32 @@
+// What the thirty designs of "New Year's 2027, Set 3" share on top of tools/newyear20/kit.js: ways along the edge of the picture,
+// a light that runs along a line, figures drawn with one stroke, tubes and sparks that glow.
+'use strict';
+const K = require('../newyear20/kit.js'), { font, word, full, curve, E, R, B } = require('../newyear20/designs-a.js'), { TAU, LOOP, dice, clamp, mix, ease, see, disc, rad, glow, round, once, canvas } = K, H = Math.PI / 2;
+// a way with round corners through some points, as many small steps
+const bend = (p, r, closed) => { const o = [], n = p.length, put = (a, b) => { const m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 5)); for (let i = 0; i < m; i++) o.push([mix(a[0], b[0], i / m), mix(a[1], b[1], i / m)]); }, to = (b, a, d) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [b[0] + (a[0] - b[0]) / l * d, b[1] + (a[1] - b[1]) / l * d]; }, C = .5523, turns = [];
+  for (let i = closed ? 0 : 1; i < (closed ? n : n - 1); i++) { const a = p[(i + n - 1) % n], b = p[i], c = p[(i + 1) % n]; turns.push([to(b, a, r), b, to(b, c, r)]); }
+  let last = closed ? turns[0][2] : p[0]; const round1 = ([a, b, c]) => { const q = [mix(a[0], b[0], C), mix(a[1], b[1], C)], s = [mix(c[0], b[0], C), mix(c[1], b[1], C)], m = Math.max(4, Math.ceil(r * H / 5)); for (let i = 0; i < m; i++) { const f = i / m, g = 1 - f; o.push([0, 1].map((j) => g * g * g * a[j] + 3 * g * g * f * q[j] + 3 * g * f * f * s[j] + f * f * f * c[j])); } last = c; };
+  for (const t of closed ? turns.slice(1) : turns) { put(last, t[0]); round1(t); } if (closed) { put(last, turns[0][0]); round1(turns[0]); } else { put(last, p[n - 1]); o.push(p[n - 1]); } return o; };
+// asked by the length gone: where, and which way
+const way = (p, closed) => { const n = p.length, m = closed ? n : n - 1, d = [0]; for (let i = 0; i < m; i++) { const a = p[i], b = p[(i + 1) % n]; d.push(d[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); } const L = d[m]; return { p, L, at: (s) => { s = closed ? ((s % L) + L) % L : clamp(s, 0, L - 1e-6); let lo = 0, hi = m; while (hi - lo > 1) { const c = (lo + hi) >> 1; d[c] <= s ? lo = c : hi = c; } const a = p[lo], b = p[(lo + 1) % n], f = (s - d[lo]) / (d[lo + 1] - d[lo] || 1); return [mix(a[0], b[0], f), mix(a[1], b[1], f), Math.atan2(b[1] - a[1], b[0] - a[0])]; } }; };
+const kept = new Map(), memo = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
+// the edge of the picture, i in, round by r, as the clock goes; 0 is where the line along the top begins
+const edge = (i, r) => memo('e' + i + ',' + r, () => way(bend([[i, i], [1920 - i, i], [1920 - i, 1080 - i], [i, 1080 - i]], r, true), true));
+// a line along a way from a to b, o(s) to the side (in from the edge)
+const along = (x, w, a, b, o, step) => { x.beginPath(); for (let s = a; ; s += step || 6) { s = Math.min(s, b); const [X, Y, q] = w.at(s), v = o ? o(s) : 0; x.lineTo(X + Math.cos(q + H) * v, Y + Math.sin(q + H) * v); if (s >= b) break; } };
+// a light (or n of them) that runs round along what path() draws
+const runs = (x, t, c, lw, path, o) => { o = o || {}; for (let i = 0; i < (o.n || 2); i++) { const [X, Y] = round(E, E, R - E, B - E, t / LOOP * (o.turns || 1) + i / (o.n || 2)), r = o.r || 240; x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = lw; x.strokeStyle = rad(x, X, Y, r, see(c, 1), see(c, .5), see(c, 0)); path(); x.stroke(); x.restore(); } };
+// a picture made by once(), its middle at 0: as large as it is, so that it does not stagger when it turns
+const set = (x, k, c, X, Y, f) => { const w = c.width / k * (f || 1), h = c.height / k * (f || 1); x.drawImage(c, X, Y, w, h); };
+const trace = (x, p, r) => { x.beginPath(); x.moveTo(...p[0]); for (let i = 1; i < p.length - 1; i++) x.arcTo(...p[i], ...p[i + 1], r || 0); x.lineTo(...p[p.length - 1]); };
+// 2, 0 and 7 with one stroke, in a box of w by h
+const FIG = { 2: () => { const p = []; for (let i = 0; i <= 30; i++) { const a = mix(-2.95, .62, i / 30); p.push([.5 + .5 * Math.cos(a), .3 + .3 * Math.sin(a)]); } return [...p, [0, 1], [1, 1]]; }, 0: () => Array.from({ length: 49 }, (v, i) => [.5 + .5 * Math.sin(i / 48 * TAU), .5 - .5 * Math.cos(i / 48 * TAU)]), 7: () => [[0, 0], [1, 0], [.36, 1]] };
+const figure = (c, X, Y, w, h) => memo(['f', c, X, Y, w, h].join(), () => way(FIG[c]().map(([a, b]) => [X + a * w, Y + b * h]))), year = (X, Y, w, h, gap) => '2027'.split('').map((c, i) => figure(c, X + i * (w + gap), Y, w, h));
+// a tube of light: path() draws it, on: how bright
+const tube = (x, c, w, on, path) => { if (on <= .01) return; x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; for (const [m, a] of [[7, .07], [4.4, .13], [2.6, .28], [1.5, .75]]) { x.strokeStyle = see(c, a * on); x.lineWidth = w * m; path(); x.stroke(); } x.strokeStyle = see(K.tint(c, '#ffffff', .82), on); x.lineWidth = w * .72; path(); x.stroke(); x.restore(); };
+// a sparkler's head
+const sparks = (x, X, Y, r, t, seed, n, c) => { c = c || ['#fff6d8', '#ffd27a', '#ff9d3f']; const l = .8 + .2 * Math.sin(t * TAU * 3) * Math.sin(t * TAU * 5); glow(x, X, Y, r * 1.15, c[1], .55 * l); glow(x, X, Y, r * .36, '#ffffff', l); x.save(); x.lineCap = 'round';
+  for (let i = 0; i < n; i++) { const s = dice(seed + i * 131), cyc = 14 + Math.floor(s() * 18), v = t / LOOP * cyc + s(), m = Math.floor(v) % cyc, u = v - Math.floor(v), q = dice(seed + i * 977 + m * 61 + 11); q(); const a = q() * TAU, far = r * (.35 + .65 * q()), o = 1 - (1 - u) ** 2, p = far * o, z = far * Math.max(0, o - .42), dy = 14 * u * u * r / 100, al = (1 - u) ** .8; x.strokeStyle = see(c[Math.floor(q() * 3)], al); x.lineWidth = Math.max(.8, r * .02 * (1 - u * .5)); x.beginPath(); x.moveTo(X + Math.cos(a) * z, Y + Math.sin(a) * z + dy * .4); x.lineTo(X + Math.cos(a) * p, Y + Math.sin(a) * p + dy); x.stroke(); if (q() < .34 && u > .3) { const e = X + Math.cos(a) * p, f = Y + Math.sin(a) * p + dy, w = r * .10 * (1 - u); for (let j = 0; j < 5; j++) { const b = a + j / 5 * TAU; x.beginPath(); x.moveTo(e, f); x.lineTo(e + Math.cos(b) * w, f + Math.sin(b) * w); x.stroke(); } } } x.restore(); };
+// a rope between two points that hangs through by sag: f of the way along it
+const hang = (a, b, sag, f) => [mix(a[0], b[0], f), mix(a[1], b[1], f) + sag * 4 * f * (1 - f)];
+module.exports = { ...K, H, font, word, full, curve, E, R, B, bend, way, memo, edge, along, runs, set, trace, figure, year, tube, sparks, hang };
