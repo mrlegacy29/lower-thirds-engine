@@ -58,11 +58,13 @@ function work() {
   if (d.ndi) return asNdi();
   // one screen as NDI (ndi.js): NDI makes its own stream of the pictures, so no ffmpeg. When nobody looks, two a second are enough.
   function asNdi() {
-    const N = require(d.ndi.node); if (!N.load(d.ndi.lib)) throw new Error("NDI didn\u2019t start"); const out = N.open(d.ndi.name), S16 = (b) => new Int16Array(b.buffer, b.byteOffset, b.length >> 1); let n = 0, sent = 0, seen = 0, air = 0, asked = -1, skip = 0;
+    const N = require(d.ndi.node); if (!N.load(d.ndi.lib)) throw new Error("NDI didn\u2019t start"); const out = N.open(d.ndi.name), S16 = (b) => new Int16Array(b.buffer, b.byteOffset, b.length >> 1); let n = 0, sent = 0, seen = 0, air = 0, asked = -1, skip = 0, had = -1, came = 0, gone = 0; const P = 1 / d.fps;
     const go = setInterval(() => {
-      const now = hr(), want = Math.floor((now - t0) * d.fps); if (now - asked > .1) { asked = now; const s = N.state(out), other = s[0] !== seen || s[1] !== air; seen = s[0]; air = s[1]; if (other) tell(); } if (want <= n) return; n = want;
-      const k = Math.floor((now - t0) * RATE) - made; if (k > 0) { const b = sound(Math.min(k, RATE), now); made += k; if (d.ndi.sound && seen) N.audio(out, S16(b), RATE); }
-      const f = Atomics.load(meta, 0); if (f < 0 || (!seen && now - skip < .5)) return; skip = now; N.video(out, shared.subarray(f * size, (f + 1) * size), d.w, d.h, d.fps, d.ndi.clear); sent++;
+      const now = hr(), want = Math.floor((now - t0) * d.fps); if (now - asked > .1) { asked = now; const s = N.state(out), other = s[0] !== seen || s[1] !== air; seen = s[0]; air = s[1]; if (other) tell(); }
+      // a new picture goes as soon as it is there; at a beat of our own it lay waiting, up to a whole picture's time. What stands still goes at that beat
+      const f = Atomics.load(meta, 0), fresh = f !== had, beat = want > n; if (fresh) came = now; if (!beat && !(fresh && seen)) return; n = want;
+      const k = beat ? Math.floor((now - t0) * RATE) - made : 0; if (k > 0) { const b = sound(Math.min(k, RATE), now); made += k; if (d.ndi.sound && seen) N.audio(out, S16(b), RATE); }
+      if (f < 0 || (seen ? now - gone < P * (fresh ? .6 : now - came < .15 ? 1.5 : .5) : !beat || now - skip < .5)) return; skip = gone = now; had = f; N.video(out, shared.subarray(f * size, (f + 1) * size), d.w, d.h, d.fps, d.ndi.clear); sent++;
     }, 4), tell = () => parentPort.postMessage({ st: { sent, seen, air } }), told = setInterval(tell, 500);
     parentPort.on("message", (m) => { if (m.pcm) hear(m.pcm, m.at); else if (m.quit) { clearInterval(go); clearInterval(told); N.close(out); parentPort.postMessage({ shut: 1 }); process.exit(0); } }); parentPort.postMessage({ ready: 1 });
   }

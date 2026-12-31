@@ -19,6 +19,10 @@ const { work, RATE, SIZES, FPS } = require("./cast");
 
 const LAG = 0.08;                         // sound: as little behind the picture as goes without holes
 const AGAIN = [1, 2, 5, 10, 20];          // seconds before the next try
+const LONG = 10000, AT_ONCE = 0.1;        // what went well for so long (ms) and then stops is started again at once
+/* A program that shows an output holds on to it. If only the hidden window stops, the output itself stays there, with the last picture,
+   while another window takes its place: for this many tries. Otherwise the input is empty over there until somebody chooses it again. */
+const HOLD = 4;
 const REST = 4;                           // pictures a second while no program shows it
 const LIBS = { win32: /^Processing\.NDI\.Lib\.x64\.dll$/i, darwin: /^libndi(\.\d+)*\.dylib$/, linux: /^libndi\.so(\.\d+)*$/ };
 const GET = { win32: "http://ndi.link/NDIRedistV6", darwin: "http://ndi.link/NDIRedistV6Apple", linux: "https://ndi.video" };
@@ -66,24 +70,28 @@ function createNdi(o) {
   const nameOf = (k) => { const base = "LTE " + (S.outs[k].name.replace(/[()]/g, "").replace(/\s+/g, " ").trim() || "Screen"), used = new Set([...run.entries()].filter(([x]) => x !== k).map(([, r]) => r.name)); let n = base; for (let i = 2; used.has(n); i++) n = base + " " + i; return n; };
   // nobody has shown it for a while: its window rests. Somebody does: at once as fast as it was set (asked for each time, so it can't stay behind)
   function easy(me) { if (!me.up || me.over) return; const now = performance.now(); if (me.seen) me.none = 0; else if (!me.none) me.none = now; const rest = !me.seen && now - me.none >= (o.rest || 5000); if (!rest && !me.slow) return; me.slow = true; const done = (o.pace || pace)(me.url, rest ? REST : me.s.fps); me.rest = rest && done; if (!rest && done) me.slow = false; }
+  // what the worker says: who looks at it
+  function heard(me, st) { me.quiet = 0; if (me.over) { me.seen = st.seen; me.air = st.air; return; } const as = () => [me.seen, me.air, me.rest].join(), was = as(); me.seen = st.seen; me.air = st.air; easy(me); if (was !== as()) tell(); }
   async function start(k, tries) {
-    const s = S.outs[k]; stop(k); if (closing || !s || !s.on || s.gone) return; const me = { s: Object.assign({}, s), name: "", up: false, err: "", seen: 0, air: 0, over: false, quiet: 0, none: 0, slow: false, rest: false, pace: pacer(), rate: 0, url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(k) + "&via=cast&to=ndi" }; me.name = nameOf(k); run.set(k, me);
+    const s = S.outs[k], old = run.get(k), go = !closing && !!s && s.on && !s.gone; let wk = null; if (go && old && old.wk && old.wk.good && old.wk.key === JSON.stringify([nameOf(k), s])) { wk = old.wk; old.wk = null; }
+    stop(k); if (!go) return; const me = { s: Object.assign({}, s), name: "", up: false, at: 0, err: "", seen: wk ? old.seen : 0, air: wk ? old.air : 0, over: false, quiet: 0, none: 0, slow: false, rest: false, pace: pacer(), rate: 0, wk, url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(k) + "&via=cast&to=ndi" }; me.name = nameOf(k); run.set(k, me); if (wk) wk.me = me;
     // it stopped or didn't start: said, and tried again by itself, later each time
-    const fell = (why) => { if (me.over) return; end(me); me.over = true; me.up = false; me.err = why; tell(); const n = me.lasted ? 0 : tries || 0; me.t = setTimeout(() => { if (run.get(k) === me) start(k, n + 1); }, again[Math.min(n, again.length - 1)] * 1000); if (me.t.unref) me.t.unref(); };
+    const fell = me.fell = (why) => { if (me.over) return; const long = !!me.at && performance.now() - me.at > (o.long || LONG), n = long ? 0 : tries || 0; end(me, n < HOLD); me.over = true; me.up = false; me.err = why; tell(); me.t = setTimeout(() => { if (run.get(k) === me) start(k, long ? 0 : n + 1); }, (long ? AT_ONCE : again[Math.min(n, again.length - 1)]) * 1000); if (me.t.unref) me.t.unref(); };
     if (!can()) return fell("This works in the app itself, not in a browser."); if (!look()) return fell("NDI\u2019s own software isn\u2019t on this computer yet.");
-    const [w, h] = SIZES[s.size], size = w * h * 4, buf = new SharedArrayBuffer(size * 3), meta = new SharedArrayBuffer(8), m = new Int32Array(meta), all = new Uint8Array(buf); m[0] = -1; let i = 0; const { Worker } = require("worker_threads");
+    const [w, h] = SIZES[s.size], size = w * h * 4;
     try {
-      me.worker = new Worker("(" + work.toString() + ")()", { eval: true, workerData: { buf, meta, w, h, fps: s.fps, rate: RATE, lag: LAG, delay: 0, part: o.node, ndi: { node: o.node, lib, name: me.name, clear: s.clear, sound: s.sound } } });
-      await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("It didn\u2019t start.")), o.upWait || 8000), no = (why) => { clearTimeout(t); rej(new Error(why)); fell(why); };
-        me.worker.on("message", (x) => { if (x.ready) { clearTimeout(t); res(); } else if (x.st) { me.quiet = 0; if (x.st.sent > 60) me.lasted = true; const as = () => [me.seen, me.air, me.rest].join(), was = as(); me.seen = x.st.seen; me.air = x.st.air; easy(me); if (was !== as()) tell(); } });
-        me.worker.on("error", (e) => no(/name used/i.test(String(e && e.message)) ? "NDI didn\u2019t take it. Does another program use this name?" : "NDI stopped.")); me.worker.on("exit", () => no("NDI stopped.")); });
-      if (me.over) return; me.view = await o.view.frames({ url: me.url, w, h, fps: s.fps }, (b) => { if (b.length !== size) return; i = (i + 1) % 3; all.set(b, i * size); Atomics.store(m, 0, i); me.pace.hit(performance.now()); }, (why) => fell(why));
-      if (me.over) { try { me.view.close(); } catch (e) {} return; } me.up = true;
-      me.beat = setInterval(() => { if (++me.quiet > 8) return fell("NDI stopped answering."); if (paced(me)) tell(); }, o.every || 1000); if (me.beat.unref) me.beat.unref(); tell();
+      if (!wk) { const buf = new SharedArrayBuffer(size * 3), meta = new SharedArrayBuffer(8), { Worker } = require("worker_threads"); wk = me.wk = { me, i: 0, m: new Int32Array(meta), all: new Uint8Array(buf), good: false, key: JSON.stringify([me.name, s]), worker: null }; wk.m[0] = -1;
+        wk.worker = new Worker("(" + work.toString() + ")()", { eval: true, workerData: { buf, meta, w, h, fps: s.fps, rate: RATE, lag: LAG, delay: 0, part: o.node, ndi: { node: o.node, lib, name: me.name, clear: s.clear, sound: s.sound } } });
+        await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("It didn\u2019t start.")), o.upWait || 8000), no = (why) => { clearTimeout(t); wk.good = false; rej(new Error(why)); wk.me.fell(why); };
+          wk.worker.on("message", (x) => { if (x.ready) { clearTimeout(t); res(); } else if (x.st) heard(wk.me, x.st); });
+          wk.worker.on("error", (e) => no(/name used/i.test(String(e && e.message)) ? "NDI didn\u2019t take it. Does another program use this name?" : "NDI stopped.")); wk.worker.on("exit", () => no("NDI stopped.")); }); }
+      if (me.over) return; me.view = await o.view.frames({ url: me.url, w, h, fps: s.fps, watch: true }, (b) => { if (me.over || b.length !== size) return; wk.i = (wk.i + 1) % 3; wk.all.set(b, wk.i * size); Atomics.store(wk.m, 0, wk.i); me.pace.hit(performance.now()); }, (why) => fell(why));
+      if (me.over) { try { me.view.close(); } catch (e) {} return; } me.up = wk.good = true; me.at = performance.now(); me.quiet = 0;
+      me.beat = setInterval(() => { if (++me.quiet > 8) { wk.good = false; return fell("NDI stopped answering."); } if (paced(me)) tell(); }, o.every || 1000); if (me.beat.unref) me.beat.unref(); tell();
     } catch (e) { fell(String(e && e.message || e)); }
   }
-  function end(me) { clearTimeout(me.t); clearInterval(me.beat); try { if (me.view) me.view.close(); } catch (e) {} const w = me.worker; if (w) { me.worker = null; w.removeAllListeners("exit"); w.removeAllListeners("error"); w.on("error", () => {}); try { w.postMessage({ quit: 1 }); } catch (e) {} const t = setTimeout(() => w.terminate(), 1500); w.once("exit", () => clearTimeout(t)); } }
-  function stop(k) { const me = run.get(k); if (!me) return; run.delete(k); if (!me.over) { me.over = true; end(me); } else clearTimeout(me.t); }
+  function end(me, hold) { clearTimeout(me.t); clearInterval(me.beat); try { if (me.view) me.view.close(); } catch (e) {} me.view = null; if (hold && me.wk && me.wk.good) return; const w = me.wk && me.wk.worker; me.wk = null; if (w) { w.removeAllListeners("exit"); w.removeAllListeners("error"); w.on("error", () => {}); try { w.postMessage({ quit: 1 }); } catch (e) {} const t = setTimeout(() => w.terminate(), 1500); w.once("exit", () => clearTimeout(t)); } }
+  function stop(k) { const me = run.get(k); if (!me) return; run.delete(k); me.over = true; end(me); }
 
   async function control(q) {
     q = q || {};
@@ -98,7 +106,7 @@ function createNdi(o) {
   }
   function begin() { if (begun) return; begun = true; const l = Object.keys(S.outs).filter((k) => S.outs[k].on && !S.outs[k].gone); if (l.length && can()) l.reduce((p, k) => p.then(() => start(k)), Promise.resolve()); }
   // sound from the console: a copy for each that sends it
-  function pcm(b) { if (!b || !b.byteLength || b.byteLength % 4 || b.byteLength > 768000) return; for (const r of run.values()) if (r.up && r.s.sound && r.worker) { const c = b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b.slice(0); r.worker.postMessage({ pcm: c, at: Number(process.hrtime.bigint()) / 1e9 }, [c]); } }
+  function pcm(b) { if (!b || !b.byteLength || b.byteLength % 4 || b.byteLength > 768000) return; for (const r of run.values()) if (r.up && r.s.sound && r.wk) { const c = b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b.slice(0); r.wk.worker.postMessage({ pcm: c, at: Number(process.hrtime.bigint()) / 1e9 }, [c]); } }
   function close() { if (closing) return; closing = true; for (const k of [...run.keys()]) stop(k); }
   // for the inputs: NDI's software, once it is there, and what this app sends itself (a screen shown inside itself would be a hall of mirrors)
   const use = () => (look() ? { node: o.node, part, lib } : null), ours = () => { const h = os.hostname().replace(/\.local$/i, "").toUpperCase(); return new Set([...run.values()].map((r) => (h + " (" + r.name + ")").toLowerCase())); };
@@ -140,18 +148,20 @@ function createSyphon(o) {
   const tell = (always) => { if (closing) return; const i = info(), t = JSON.stringify(i); if (!always && t === shown) return; shown = t; say(i); };
   const nameOf = (k) => { const base = "LTE " + (S.outs[k].name.replace(/\s+/g, " ").trim() || "Screen"), used = new Set([...run.entries()].filter(([x]) => x !== k).map(([, r]) => r.name)); let n = base; for (let i = 2; used.has(n); i++) n = base + " " + i; return n; };
   async function start(k, tries) {
-    const s = S.outs[k]; stop(k); if (closing || !s || !s.on || s.gone) return; const me = { s: Object.assign({}, s), name: "", up: false, err: "", seen: false, over: false, out: null, pace: pacer(), rate: 0 }; me.name = nameOf(k); run.set(k, me);
-    const fell = (why) => { if (me.over) return; end(me); me.over = true; me.up = false; me.seen = false; me.err = why; tell(); me.t = setTimeout(() => { if (run.get(k) === me) start(k, (tries || 0) + 1); }, again[Math.min(tries || 0, again.length - 1)] * 1000); if (me.t.unref) me.t.unref(); };
+    // the same name: the output stays there for whoever shows it, also when only its size is another one
+    const s = S.outs[k], old = run.get(k), go = !closing && !!s && s.on && !s.gone; let out = null; if (go && old && old.good && old.out && old.name === nameOf(k)) { out = old.out; old.out = null; }
+    stop(k); if (!go) return; const me = { s: Object.assign({}, s), name: "", up: false, at: 0, err: "", seen: !!out && old.seen, over: false, out, good: !!out, pace: pacer(), rate: 0 }; me.name = nameOf(k); run.set(k, me);
+    const fell = (why) => { if (me.over) return; const long = !!me.at && performance.now() - me.at > (o.long || LONG), n = long ? 0 : tries || 0; end(me, n < HOLD); me.over = true; me.up = false; me.err = why; tell(); me.t = setTimeout(() => { if (run.get(k) === me) start(k, long ? 0 : n + 1); }, (long ? AT_ONCE : again[Math.min(n, again.length - 1)]) * 1000); if (me.t.unref) me.t.unref(); };
     if (!can()) return fell("This works in the app itself, on a Mac."); if (!look()) return fell(none()); const [w, h] = SIZES[s.size];
     try {
-      me.out = part.open(me.name);
-      const v = await o.view.shared({ url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(k) + "&via=cast&to=syphon", w, h, fps: 60 }, (surface, done) => { const took = !me.over && !!me.out && part.send(me.out, surface, false, done); if (took === true) me.pace.hit(performance.now()); return took; }, (why) => fell(why));
-      if (me.over) { try { v.close(); } catch (e) {} return; } me.view = v; me.up = true; tries = 0;
+      if (!me.out) me.out = part.open(me.name);
+      const v = await o.view.shared({ url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(k) + "&via=cast&to=syphon", w, h, fps: 60, watch: true }, (surface, done) => { const took = !me.over && !!me.out && part.send(me.out, surface, false, done); if (took === true) me.pace.hit(performance.now()); return took; }, (why) => fell(why));
+      if (me.over) { try { v.close(); } catch (e) {} return; } me.view = v; me.up = me.good = true; me.at = performance.now();
       me.beat = setInterval(() => { let n = false; try { n = part.seen(me.out) === true; } catch (e) {} const r = paced(me); if (n !== me.seen || r) { me.seen = n; tell(); } }, o.every || 500); if (me.beat.unref) me.beat.unref(); tell();
     } catch (e) { fell(String(e && e.message || e)); }
   }
-  function end(me) { clearTimeout(me.t); clearInterval(me.beat); try { if (me.view) me.view.close(); } catch (e) {} me.view = null; try { if (me.out) part.close(me.out); } catch (e) {} me.out = null; }
-  function stop(k) { const me = run.get(k); if (!me) return; run.delete(k); if (!me.over) { me.over = true; end(me); } else clearTimeout(me.t); }
+  function end(me, hold) { clearTimeout(me.t); clearInterval(me.beat); try { if (me.view) me.view.close(); } catch (e) {} me.view = null; if (hold && me.good) return; try { if (me.out) part.close(me.out); } catch (e) {} me.out = null; }
+  function stop(k) { const me = run.get(k); if (!me) return; run.delete(k); me.over = true; end(me); }
   async function control(q) {
     q = q || {};
     if (q.do === "look") seek();

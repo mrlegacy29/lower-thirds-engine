@@ -1314,7 +1314,7 @@ off the graphics chip. NDI packs up every picture, sends it and unpacks it again
 
 | Scrolling lyrics, measured on an M1 MacBook | How late | Pictures that drop out |
 |---|---|---|
-| NDI, 1920 × 1080 | about 55 thousandths of a second | now and then |
+| NDI, 1920 × 1080 | about 55 thousandths of a second | hardly any |
 | NDI, 3840 × 2160 | half a second and more | a third of them or more |
 | Syphon, 1920 × 1080 | about 40 | hardly any |
 | Syphon, 3840 × 2160 | about 60 | hardly any |
@@ -1324,6 +1324,8 @@ off the graphics chip. NDI packs up every picture, sends it and unpacks it again
 
 - It is always see-through, 60 pictures a second, and it has no sound.
 - It works on one Mac only. To another computer, or on Windows, use NDI.
+- If the hidden window that draws the picture hangs or stops, the app notices within about ten seconds and puts another in its place. The
+  output itself stays there meanwhile, with the last picture, so ProPresenter or OBS doesn't lose it. NDI does the same.
 - One of several builders can have one of its own: **Goes to**, **New Syphon output for it**, in Builder.
 - **Smooth scrolling needs a screen that shows 60 pictures a second.** Many 4K screens run at 30, and then what scrolls moves in steps, however it gets there. 1920 × 1080 at 60 looks smoother than 4K at 30.
 
