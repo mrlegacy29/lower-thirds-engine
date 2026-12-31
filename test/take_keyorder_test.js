@@ -77,6 +77,8 @@ function makeEventSource() {
       w.fetch = (u, o) => {
         const url = new URL(String(u), 'http://localhost:' + PORT);
         if (url.port !== String(PORT)) return Promise.reject(new Error('offline'));
+        // a ProPresenter that happens to be open on this computer would decide what shows: not asked here
+        if (url.pathname === '/pp' || url.pathname.startsWith('/pp/')) return Promise.reject(new Error('offline'));
         const opt = Object.assign({}, o || {});
         opt.headers = Object.assign({}, opt.headers || {}, { Origin: 'http://localhost:' + PORT });
         return fetch('http://127.0.0.1:' + PORT + url.pathname + url.search, opt);

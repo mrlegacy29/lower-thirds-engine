@@ -250,8 +250,8 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
 
     // the add menu: grouped, folded away until asked for
     const addWrap = D.querySelector('.addwrap');
-    // twelve layer kinds, plus Motion background / overlay (1.21), a picture lower third (1.85), a small camera (1.96), scrolling lyrics (1.107) and, with the packs, Frames of their own at the top (1.106)
-    ok('the add buttons sit in a folded "Add a layer" menu', !!addWrap && !addWrap.classList.contains('open') && D.querySelectorAll('.addmenu button').length === (D.querySelector('#addFrame') ? 18 : 17), [...D.querySelectorAll('.addmenu button')].map(b => b.textContent).join(', '));
+    // twelve layer kinds, plus Motion background / overlay (1.21), a picture lower third (1.85), a small camera (1.96), scrolling lyrics (1.107), horizontal ones (1.121) and, with the packs, Frames of their own at the top (1.106)
+    ok('the add buttons sit in a folded "Add a layer" menu', !!addWrap && !addWrap.classList.contains('open') && D.querySelectorAll('.addmenu button').length === (D.querySelector('#addFrame') ? 19 : 18), [...D.querySelectorAll('.addmenu button')].map(b => b.textContent).join(', '));
     click(W, D.querySelector('.addtog'));
     ok('...that opens on click, grouped by kind, with Motion last', D.querySelector('.addwrap').classList.contains('open') && D.querySelectorAll('.addgrp').length === (D.querySelector('#addFrame') ? 6 : 5)
       && /^Motion/.test([...D.querySelectorAll('.addgrp')].pop().textContent));

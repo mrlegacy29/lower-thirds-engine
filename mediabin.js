@@ -162,6 +162,24 @@ function runTool(bin, args, onOut, low, cwd) {
   });
 }
 
+/* HOW FAST A VIDEO MOVES, for the speed of scrolling lyrics (relay.js, /pp/pace): percent of its width a second, or null when that can't be told.
+   Its first 8 seconds, 128 by 72 and 12 a second, in grey: what changed from one picture to the next, over how much there was to see at that place
+   (only edges tell movement). The quickest tenth and the slowest quarter don't count: a cut, a pause. Everything else on this computer goes first. */
+const FLOW = { w: 128, h: 72, fps: 12, secs: 8 };
+function flowOf(ffmpeg, file) {
+  const { w: W, h: H, fps } = FLOW, N = W * H, turn = () => new Promise((r) => setImmediate(r));
+  return new Promise((ok) => { if (!ffmpeg) return ok(null); let child, n = 0; const b = [];
+    try { child = spawn(ffmpeg, ["-v", "error", "-nostdin", "-threads", "2", "-i", file, "-t", String(FLOW.secs), "-an", "-vf", "fps=" + fps + ",scale=" + W + ":" + H + ":flags=area,format=gray", "-f", "rawvideo", "pipe:1"], { windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }); } catch (e) { return ok(null); }
+    if (child.pid) try { os.setPriority(child.pid, os.constants.priority.PRIORITY_LOW); } catch (e) {}
+    const T = setTimeout(() => { try { child.kill(); } catch (e) {} }, 40000);
+    child.stdout.on("data", (d) => { n += d.length; if (n <= N * fps * (FLOW.secs + 1)) b.push(d); }); child.on("error", () => { clearTimeout(T); ok(null); }); child.on("close", () => { clearTimeout(T); ok(Buffer.concat(b)); });
+  }).then(async (b) => { const n = b ? Math.floor(b.length / N) : 0, v = []; if (n < 6) return null;
+    for (let k = 1; k < n; k++) { const p = b.subarray((k - 1) * N, k * N), c = b.subarray(k * N, (k + 1) * N); let num = 0, den = 200; if (!(k % 8)) await turn();
+      for (let y = 1; y < H - 1; y++) for (let i = y * W + 1, e = i + W - 2; i < e; i++) { const gx = (c[i + 1] - c[i - 1] + p[i + 1] - p[i - 1]) / 4, gy = (c[i + W] - c[i - W] + p[i + W] - p[i - W]) / 4, g = gx * gx + gy * gy; num += Math.abs(c[i] - p[i]) * Math.sqrt(g); den += g; }
+      v.push(num / den * fps / W * 100); }
+    v.sort((x, y) => x - y); const l = v.slice(Math.floor(v.length * .25), Math.max(1, Math.ceil(v.length * .9))); return Math.round(l.reduce((x, y) => x + y, 0) / l.length * 10) / 10; });
+}
+
 function defaultDir() {
   if (process.env.LT_MEDIA_DIR) return process.env.LT_MEDIA_DIR;
   return path.join(os.homedir(), ".lower-thirds-engine", "media-bin");
@@ -1339,7 +1357,7 @@ function createMediaBin(opts) {
     return true;
   }
 
-  return { handle, dir, list, intake, ownGet, pull, push, makeZip, ppStart, ppCheck, smAsk, webStart, webCheck, watchList, watchPost, dirsAt, textAt, streamsPost, streamSays, close, PART, ffmpeg };
+  return { handle, dir, list, intake, ownGet, pull, push, makeZip, ppStart, ppCheck, smAsk, webStart, webCheck, watchList, watchPost, dirsAt, textAt, streamsPost, streamSays, close, PART, ffmpeg, flow: (file) => flowOf(ffmpeg, file) };
 }
 
 module.exports = { createMediaBin, defaultDir, partsFor, safeName, findFfmpeg, pourFile, readJson, PART, TYPES, PP_KEEP };

@@ -1946,7 +1946,9 @@ function createServer(htmlFile, opts) {
   // every file in ProPresenter's media folder, by name (looked at again after a while: one may have been added)
   async function ppAssets(pres) {
     const m = /^(.*)[\\/]Libraries[\\/]/i.exec(String(pres || "")); if (!m || pres.indexOf("\0") >= 0 || !path.isAbsolute(m[1]) || !/propresenter/i.test(m[1])) return null;
-    const root = path.join(m[1], "Media"), had = ppDirs.get(root); if (had && Date.now() - had.t < 15000) return had.l;
+    return ppAssetsIn(path.join(m[1], "Media")); }
+  function ppAssetsIn(root) {
+    const had = ppDirs.get(root); if (had && Date.now() - had.t < 15000) return had.l;
     const out = new Map(), l = (async () => { const go = async (dir, deep) => { let es = []; try { es = await fs.promises.readdir(dir, { withFileTypes: true }); } catch (e) { return; }
       for (const e of es) { if (out.size > 20000) return; const f = path.join(dir, e.name); if (e.isDirectory()) { if (deep < 4 && !e.name.startsWith(".")) await go(f, deep + 1); continue; }
         const x = path.extname(e.name).toLowerCase(), n = PP_KIND[x] && ppNorm(e.name), was = n && out.get(n); if (n && (!was || PP_BEST.indexOf(x) < was.b)) out.set(n, { f, kind: PP_KIND[x], b: PP_BEST.indexOf(x) }); } };
@@ -1957,6 +1959,20 @@ function createServer(htmlFile, opts) {
     const b = ppNamesGet().get(n); if (b && fs.existsSync(path.join(bin.dir, b.src.slice(5)))) return b;
     const a = await ppAssets(pres), x = a && a.get(n); if (!x) return {};
     if (ppFound.size > 5000) ppFound.clear(); ppFound.add(x.f); return { src: "/media?src=" + encodeURIComponent(x.f), kind: x.kind }; }
+  /* HOW FAST A BACKGROUND MOVES, so that scrolling lyrics can go as fast as it does. ProPresenter says the name of the video that plays, and nothing
+     about its speed; its file is found by that name as above, and measured once (mediabin.js, flowOf). One at a time.
+       GET /pp/pace?n=<name>&path=<a presentation's file>, or ?src=/bin/<file>     {ok, v} percent of the width a second; {ok: false, why: "nofile" | "still" | "cant"} */
+  const ppPaces = new Map(); let ppPaceLine = Promise.resolve();
+  // newer versions keep their presentations in a store of their own, so a presentation's place says nothing: the media of each workspace on this computer
+  async function ppRooms() { const l = [], at = process.platform === "win32" ? [path.join(process.env.APPDATA || "", "RenewedVision", "ProPresenter", "Workspaces"), path.join(process.env.PROGRAMDATA || "", "RenewedVision", "ProPresenter", "Workspaces")] : [path.join(process.env.LT_PP_SUPPORT || path.join(os.homedir(), "Library", "Application Support"), "RenewedVision", "ProPresenter", "Workspaces")];
+    for (const w of at) { try { (await fs.promises.readdir(w)).slice(0, 20).forEach((x) => { if (!x.startsWith(".")) l.push(path.join(w, x, "Media")); }); } catch (e) {} } return l; }
+  // ?list=1: the name of every video ProPresenter has on this computer, to measure them before a service
+  async function ppFilms(pres) { const m = new Map(); for (const a of [await ppAssets(pres)].concat(await Promise.all((await ppRooms()).map(ppAssetsIn)))) if (a) a.forEach((x, n) => { if (x.kind === "video" && !m.has(n)) m.set(n, path.basename(x.f, path.extname(x.f))); }); return { ok: true, l: [...m.values()].sort((a, b) => a.localeCompare(b)).slice(0, 2000) }; }
+  async function ppPace(q) { let f = "", kind = "video"; const m = /^\/bin\/([0-9a-f]{64}\.[a-z0-9]{2,5})$/.exec(String(q.src || "")), local = (x) => { const s = String((x && x.src) || ""); kind = x && x.kind; return s.startsWith("/bin/") ? path.join(bin.dir, s.slice(5)) : s.startsWith("/media?src=") ? decodeURIComponent(s.slice(11)) : ""; };
+    if (m) { f = path.join(bin.dir, m[1]); kind = PP_KIND[path.extname(f)]; } else { const n = String(q.n || "").slice(0, 300); f = local(await ppFind(n, q.path)); if (!f && ppNorm(n)) for (const d of await ppRooms()) { const x = (await ppAssetsIn(d)).get(ppNorm(n)); if (x) { f = x.f; kind = x.kind; break; } } }
+    if (!f || !fs.existsSync(f)) return { ok: false, why: "nofile" }; if (kind !== "video") return { ok: false, why: "still" };
+    const had = ppPaces.get(f); if (had) return had; if (ppPaces.size > 500) ppPaces.clear();
+    const p = (ppPaceLine = ppPaceLine.catch(() => {}).then(() => bin.flow(f)).then((v) => v === null ? { ok: false, why: "cant" } : { ok: true, v })); ppPaces.set(f, p); p.then((r) => { if (!r.ok) ppPaces.delete(f); }, () => ppPaces.delete(f)); return p; }
   // one at a time: drawing them takes ProPresenter a moment, and it may be on air
   const ppShots = new Map(); let ppLine = Promise.resolve();
   function ppShot(at, uid, i) { const key = at + "|" + uid + "|" + i, had = ppShots.get(key); if (had && Date.now() - had.t < 300000) return had.p;
@@ -2338,12 +2354,13 @@ function createServer(htmlFile, opts) {
       if (!proxyAllowed(req)) return deny(res, "cross-origin use of the ProPresenter proxy");
       cors(res, req); res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); return res.end(JSON.stringify(ppFeed.watch(u.query)));
     }
-    if (p === "/pp/find" || p === "/pp/thumb" || p === "/pp/names") {
+    if (p === "/pp/find" || p === "/pp/thumb" || p === "/pp/names" || p === "/pp/pace") {
       const say = (c, o) => { cors(res, req); res.writeHead(c, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(o)); };
       if (!proxyAllowed(req)) return deny(res, "cross-origin use of the ProPresenter pictures");
       if (p === "/pp/names" && req.method === "POST") { return readJson(req, 4e6).then((l) => { ppNamesSet(l); return fs.promises.mkdir(path.dirname(ppNamesFile), { recursive: true }).then(() => fs.promises.writeFile(ppNamesFile, JSON.stringify(l))).then(() => say(200, { ok: true, n: ppNames.size })); }).catch((e) => say(400, { ok: false, error: String((e && e.message) || e) })); }
       if (req.method !== "GET") { res.writeHead(405); return res.end(); }
       if (p === "/pp/find") return ppFind(u.query.n, u.query.path).then((o) => say(200, o), () => say(200, {}));
+      if (p === "/pp/pace") return (u.query.list ? ppFilms(u.query.path) : ppPace(u.query)).then((o) => say(200, o), () => say(200, { ok: false, why: "cant" }));
       let at = null; try { at = new url.URL(String(u.query.at || "")); } catch (e) {} const i = Number(u.query.i);
       if (!at || at.protocol !== "http:" || !/^[0-9A-Fa-f-]{8,64}$/.test(String(u.query.uid || "")) || !Number.isInteger(i) || i < 0 || i > 5000) return say(400, { ok: false, error: "bad request" });
       return ppShot(at.origin, String(u.query.uid), i).then((o) => { if (res.destroyed) return; cors(res, req); res.writeHead(200, { "Content-Type": o.type, "Content-Length": o.d.length, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" }); res.end(o.d); }, (e) => say(404, { ok: false, error: String((e && e.message) || e) }));
