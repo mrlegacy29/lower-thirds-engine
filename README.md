@@ -2761,6 +2761,21 @@ A film of a ready-made pack that plays once (a countdown, the sparkler) stops on
 started over. **At the end**, under **Playback** in its layer, changes that. A layer you put up before the update keeps
 what it had.
 
+### 2027 Stream pack
+
+Ten frames for the livestream all through 2027. The church's name and the medallion are part of every one.
+
+| | Designs |
+|---|---|
+| **Modern** | Clean Line, Black & Gold Bar, Burgundy Angles, Halftone |
+| **Elegant** | Gold Waves, Black Marble |
+| **Meaningful** | Mountain Sunrise, World Outreach, Four Seasons, Olive Branch |
+
+Each has a frame, a scripture, song, picture and lower third plate, three frames for a small camera and a plate for the
+church's name, still and moving. It works like the packs above: **Frames** (under Preview) **→ 2027 Stream** for a whole look,
+**Media bin → 2027 Stream** for one frame or plate. The files download the first time you use them, so open the ones you need
+once while the computer is online, before the service, or press **Download these…**, then **Have them ready on this computer**.
+
 ### Victory World Outreach graphics pack
 
 Twelve designs, thirty frames with their colors, made for this church: the name **VICTORY WORLD OUTREACH** and the
