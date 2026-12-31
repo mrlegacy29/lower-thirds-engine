@@ -315,6 +315,11 @@ async function partB() {
   const nye = new Date(2026, 11, 31, 23, 55, 0);
   ok('"24:00" counts down to midnight tonight (5 minutes at 11:55 PM)', W.secsUntilClock('24:00', nye) === 300, W.secsUntilClock('24:00', nye));
   ok('...and an ordinary time is unchanged', W.secsUntilClock('23:59', nye) === 240 && W.secsUntilClock('25:00', nye) === null && W.secsUntilClock('24:01', nye) === null);
+  { const at = (h, m, s, ms) => new Date(2026, 11, 31, h, m, s || 0, ms || 0), S = (t, d) => W.secsUntilClock(t, d);      // 1.124.0: as it is often typed
+    ok('a time typed with AM or PM counts too', S('9:30 PM', at(21, 0)) === 1800 && S('9:30pm', at(21, 0)) === 1800 && S('9 PM', at(20, 0)) === 3600 && S(' 10:15 a.m. ', at(10, 0)) === 900 && S('12:30 PM', at(12, 0)) === 1800, [S('9:30 PM', at(21, 0)), S('9 PM', at(20, 0))].join());
+    ok('...and 12:00 AM is tonight\u2019s midnight, all day long', S('12:00 AM', at(23, 55)) === 300 && S('12:00 am', at(14, 0)) === 36000 && S('12:30 AM', at(23, 0)) === 5400, [S('12:00 AM', at(14, 0)), S('12:30 AM', at(23, 0))].join());
+    ok('...what is no time is still none', ['13:00 PM', '0:30 AM', '24:01', '99:99', '9', '', 'PM'].every(t => S(t, at(9, 0)) === null));
+    ok('each second lasts to its end: zero comes at midnight, not before', S('24:00', at(23, 59, 59, 700)) === 1 && S('24:00', new Date(2027, 0, 1, 0, 0, 0)) === 0); }
   // 1.124.0: a service that goes on past midnight
   const at = (d, h, m, s) => new Date(2026, 11, d, h, m, s || 0), S = W.secsUntilClock;
   ok('...at midnight it is at zero, and stays there: no 24:00:00', S('24:00', at(31, 23, 59, 59)) === 1 && S('24:00', at(32, 0, 0)) === 0 && S('24:00', at(32, 0, 0, 5)) === -5 && S('24:00', at(32, 3, 0)) === -10800, [S('24:00', at(32, 0, 0)), S('24:00', at(32, 0, 0, 5))].join());

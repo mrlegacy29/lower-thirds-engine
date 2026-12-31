@@ -350,8 +350,10 @@
   .btn.take:hover{background:#ff5a52}
   .btn.ghost{background:transparent;border-color:transparent}
   .btn.ghost:hover{background:var(--panel3)}
+  .btn[hidden]{display:none}
   .btn.danger{color:#ff8a82;border-color:#4d2b2b;background:transparent}
   .btn.danger:hover{background:rgba(240,68,58,.1)}
+  .btn.live{background:#4F1916;border-color:#6B2621;color:#fff}
   .btn.sm{min-height:30px;padding:4px 11px;font-size:12.5px}
   .btn.tiny{min-height:26px;padding:3px 9px;font-size:12px;border-radius:6px}
   /* svg() icons carry only a viewBox: without a size, one in a full-width button (Export this
@@ -1770,7 +1772,7 @@
   /* a darker band of plain words, so a tab is never taken for the button above it that clears (Props, Messages and Audio are in both) */
   .sh-insp > .seg{position:sticky;top:0;z-index:3;flex-wrap:wrap;gap:2px 4px;margin:0 -14px 10px;padding:7px 14px;border-radius:0;border:0;border-top:1px solid var(--seam);border-bottom:1px solid var(--seam);background:var(--field)}
   .sh-insp > .seg button{flex:1 1 0;min-width:0;height:28px;min-height:28px;padding:0 1px;border-radius:6px;background:none;color:#C9C6BF;font-size:12.5px;font-stretch:80%;white-space:nowrap}
-  .sh-insp > .seg button:hover{background:var(--panel2);color:var(--ink)} .sh-insp > .seg button.on,.sh-insp > .seg button.on:hover{background:var(--lamp);color:var(--on-accent)} .sh-insp > .seg .br{flex:0 0 100%;height:0;margin-top:-2px} .sh-insp > .seg:not(.icos){display:grid;grid-template-columns:repeat(5,minmax(0,1fr))} .sh-insp > .seg:not(.icos) .br{display:none} .sh-insp > .seg button.msg{position:relative} .sh-insp > .seg button.msg::after{content:"";position:absolute;right:4px;top:4px;width:7px;height:7px;border-radius:50%;background:var(--live)}
+  .sh-insp > .seg button:hover{background:var(--panel2);color:var(--ink)} .sh-insp > .seg button.on,.sh-insp > .seg button.on:hover{background:var(--lamp);color:var(--on-accent)} .sh-insp > .seg .br{flex:0 0 100%;height:0;margin-top:-2px} .sh-insp > .seg:not(.icos){display:grid;grid-template-columns:repeat(5,minmax(max-content,1fr))} .sh-insp > .seg:not(.icos) .br{display:none} .sh-insp > .seg button.msg{position:relative} .sh-insp > .seg button.msg::after{content:"";position:absolute;right:4px;top:4px;width:7px;height:7px;border-radius:50%;background:var(--live)}
   @container (max-width:362px){ .sh-insp > .seg button{font-size:12px;font-stretch:72%} }
   /* the looks: tiles two or more to a row, under their folder's name */
   .sh-looks{margin-top:10px}
@@ -1810,7 +1812,7 @@
   .sh-tmall{display:flex;gap:6px;margin:10px 0 0} .sh-tmall .btn svg{width:12px;height:12px} .sh-low .lw{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:12.5px;color:var(--muted)} .sh-low .lw input[type=color]{margin:0} .sh-low .lw input[type=text]{width:72px;flex:none} .sh-low .lw > span:last-of-type{flex:1}
   .sh-cal{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:20px;height:min(600px,66vh)} .sh-cal .sp{flex:1} .sh-cal .cl{display:flex;flex-direction:column;min-width:0;min-height:0} .sh-cal .cr{overflow:hidden auto;min-width:0;padding:0 4px 4px 20px;border-left:1px solid var(--line)}
   .lt-ask .sh-dlg.wide:has(.sh-cal){width:min(1200px,96vw)} .sh-cal .acts{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px} .sh-cal .sh-sw{margin:0} .sh-cal .cr > input,.sh-cal .row2 input{width:100%} .sh-cal .sec{display:block;margin:6px 0 0 auto}
-  .sh-cal input[type=time],.sh-cal input[type=date]{height:32px;padding:0 8px;border:1px solid var(--line2);border-radius:7px;background:var(--field);color:var(--ink);font:inherit;font-size:13px;color-scheme:dark}
+  .sh-cal input[type=time],.sh-cal input[type=date],.sh-insp input[type=time]{height:32px;padding:0 8px;border:1px solid var(--line2);border-radius:7px;background:var(--field);color:var(--ink);font:inherit;font-size:13px;color-scheme:dark}
   .sh-cal .nxt svg{transform:scaleX(-1)} #shCalBtn .n{font-variant-numeric:tabular-nums}
   .sh-cal .hd{display:flex;align-items:center;gap:6px;margin-bottom:8px} .sh-cal .hd b{font-size:16px;font-weight:650} .sh-cal .gd{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(0,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
   .sh-cal .wd{padding:5px 8px;background:var(--panel);color:var(--muted);font-size:11px;font-weight:650} .sh-cal .dy{display:flex;flex-direction:column;gap:2px;min-height:0;overflow:hidden;padding:3px;background:var(--panel2);cursor:pointer} .sh-cal .dy:hover{background:var(--panel3)} .sh-cal .dy.out{background:var(--panel)} .sh-cal .dy.out .dn{color:var(--faint)}
@@ -3345,11 +3347,11 @@ function fmtClock(d,fmt){
 // counting down a whole day. Passed is passed — the caller shows the zero text or
 // hides. (Rolling also can't be done correctly across a DST change.)
 function secsUntilClock(target,now){
-  const mm=String(target||"").match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/); if(!mm)return null;
-  const h=Number(mm[1]), m=Number(mm[2]), s=Number(mm[3]||0);
+  const mm=String(target||"").trim().match(/^(\d{1,2})(?::(\d{2})(?::(\d{2}))?)?\s*(?:([ap])\.?m\.?)?$/i); if(!mm||(mm[4]?!(+mm[1]>0&&+mm[1]<13):!mm[2]))return null;
+  const m=Number(mm[2]||0), s=Number(mm[3]||0), h=mm[4]?mm[1]%12+(/p/i.test(mm[4])?12:mm[1]==="12"&&!m&&!s?24:0):Number(mm[1]);      // (as it is often typed: 9:30 PM, and 12:00 AM is tonight's midnight)
   // 24:00 is the midnight at the END of today (New Year's watch night), not the one behind us
   if((h>23&&!(h===24&&m===0&&s===0))||m>59||s>59)return null;
-  const t=new Date(now.getTime()), left=()=>Math.round((t.getTime()-now.getTime())/1000); t.setHours(h,m,s,0);
+  const t=new Date(now.getTime()), left=()=>Math.ceil((t.getTime()-now.getTime())/1000); t.setHours(h,m,s,0);
   // A service that goes on past midnight: more than 18 hours off is the night before's or the next morning's, so
   // a countdown to midnight stays at zero after it (no 24:00:00), and one to 12:30 AM counts at 11 PM
   if(Math.abs(left())>64800) t.setDate(t.getDate()+(left()>0?-1:1)); return left();
@@ -7831,6 +7833,8 @@ function makeElRenderer(){
       lab.textContent=lv; lab.style.display=lv?"block":"none"; typeCss(lab,st.label);
       const tv=(data&&data.clockText)||"";
       tm.textContent=tv; tm.style.display=tv?"block":"none"; typeCss(tm,data&&data.ink?Object.assign({},st.time,{color:data.ink}):st.time);
+      // the words at zero, where its box cuts them off: on one line, as large as fits, without the label
+      tm.style.whiteSpace=""; if(data&&data.zero&&content.scrollHeight>content.clientHeight+1){ lab.style.display="none"; tm.style.whiteSpace="nowrap"; const cs=getComputedStyle(content), w=content.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight), n=Math.max(tm.offsetWidth,tm.scrollWidth); if(n>w&&w>0) tm.style.fontSize=Math.max(12,Math.floor(parseFloat(getComputedStyle(tm).fontSize)*w/n))+"px"; }
     } else if(t==="media"){
       const hint=content.querySelector(".media-hint");
       if(hint){ const empty=!(d.box&&d.box.mediaSrc);
@@ -8522,7 +8526,7 @@ function createStage(scaler,opts){
       // subVars so a clock label can carry a bound {{placeholder}} like every other
       // operator-typed field.
       const c=subVars(d.content||{}), now=new Date(), fmt=c.fmt||"h:mm";
-      let text="", label=c.label||"", ink="";
+      let text="", label=c.label||"", ink="", zero=false;
       if(c.mode==="countdown"||c.mode==="pptimer"){
         let secs=null;
         if(c.mode==="countdown"){ secs=secsUntilClock(c.target,now); }
@@ -8543,11 +8547,11 @@ function createStage(scaler,opts){
         // keep the placeholder in the builder so it can still be positioned.
         if(secs==null){ if(!interactive) return null; text="--:--"; }
         else if(secs<=0&&c.hideAtZero) return null;      // "hide when it hits zero" -> element goes off air
-        else text=(secs<=0)?(c.zeroText||fmtDur(0,fmt)):fmtDur(secs,fmt);
+        else { text=(secs<=0)?(c.zeroText||fmtDur(0,fmt)):fmtDur(secs,fmt); zero=secs<=0&&/\p{L}/u.test(text); }
       } else {
         text=fmtClock(now,fmt);
       }
-      return {clockText:text,clockLabel:label,ink};
+      return {clockText:text,clockLabel:label,ink,zero};
     }
     if(picFixed(d)) return {pic:picFix(d,d.source.pi!=null?d.source.pi:showPi)};
     const T=!isLive(d)?null:d._tp==="s"?showTp:tryTp&&!d._bk?tryTp:null; if(T){ const w=picWay(d); if(w&&T.pic&&(w==="only"||!T.L)&&picNth(d,T.pic)) return {pic:T.pic}; if(w==="only") return T.ex?{pic:PIC_EXD(d)}:null; }
@@ -8591,7 +8595,7 @@ function createStage(scaler,opts){
      list), and in what a live one keeps of its own (the role under a name). A text layer has its
      own way above; a clock is one already; a QR code's link is a link. */
   // words that are only a timer take the color it has for the time that is left. over: the color of one that has run out, where nobody gave it colors of its own (a stage screen)
-  function inkOf(raw,over){ const m=/^\s*\{\s*timer\s*(?::\s*([^{}]*?)\s*)?\}\s*$/i.exec(String(raw||"")), t=m&&(m[1]?timerNamed(showTimers,m[1]):showTimers[0]); if(!t) return ""; const s=timerSecs(t,t,showNow()); return timerInk(t,s)||(over&&(s<0||s===0&&t.kind==="down")?over:""); }
+  function inkOf(raw,over){ const m=/^\s*\{\s*timer\s*(?::\s*([^{}]*?)\s*)?\}\s*$/i.exec(String(raw||"")), t=m&&(m[1]?timerNamed(showTimers,m[1]):showTimers[0]); if(!t) return ""; const s=timerSecs(t,t,showNow()); return timerInk(t,s)||(over&&(s<0||s===0&&t.kind!=="up")?over:""); }
   const TOK_IN=["name","title","sub","heading","bullets","items","label","ref","body"];
   const tokIn=(d)=>d&&d.content&&d.type!=="text"&&d.type!=="clock"?TOK_IN.filter(k=>typeof d.content[k]==="string"&&hasShowTok(d.content[k])):[];
   function withWords(d){ const ks=tokIn(d); if(!ks.length) return d; const c=Object.assign({},d.content), n=showNow(); const ln=lnNow(), ex=edOn(); ks.forEach(k=>{ c[k]=showTokens(c[k],showTimers,n,ln,ex); }); return Object.assign({},d,{content:c}); }
@@ -8805,7 +8809,7 @@ function createStage(scaler,opts){
       if(s.active){
         const wasVisible=r.isVisible();
         const ms=(d.anim&&d.anim.durIn)||450, ease=(d.anim&&d.anim.easing)||"ease";
-        r.setLayout(s.layout, wasVisible, ms, ease);   // animate the move only if already on screen
+        r.setLayout(s.layout, wasVisible&&!/^sh:s:/.test(d.id), ms, ease);   // animate the move only if already on screen
         r.showContent(s.hug?s.hug.d:withWords(withAttach(d)), s.hug?s.hug.c:contentFor(withWords(d)), curTx);
       } else { r.hide(); }
       if(interactive) { r.root.classList.toggle("lt-ex",exShown.has(d.id)); r.root.classList.toggle("lt-exp",exShown.has(d.id)&&picWay(d)==="only"); }
@@ -9106,7 +9110,7 @@ function createStage(scaler,opts){
   function edPress(t,e){ if(t.area){ if(e.button===0&&!(e.ctrlKey&&e.pointerType!==undefined&&/Mac/.test(navigator.platform||""))) edArea(e,t.hit); return; }
     const r=t.r, h=t.h, d=defOf(r); if(!d) return; const mac=/Mac/.test(navigator.platform||""), had=picked().includes(d.id);
     if(e.button===2||(e.ctrlKey&&mac)){ if(!had) pickMany(mates(d),d.id); e.stopPropagation(); return; } if(e.button) return;
-    e.preventDefault(); e.stopPropagation(); const add=!h&&(e.shiftKey||e.metaKey||e.ctrlKey), words=!h&&!add&&selectedId===d.id&&!also.size&&!selTb&&!d.rot&&!(d.type==="text"&&!((d.source||{}).kind==="live")&&!String((d.content||{}).text||"").trim())&&tbHit(r,e)!=null;
+    e.preventDefault(); e.stopPropagation(); const add=!h&&(e.shiftKey||e.metaKey||e.ctrlKey), words=!h&&!add&&selectedId===d.id&&!also.size&&!selTb&&!d.rot&&!!(d.box&&(d.box.mediaSrc||d.box.tbox))&&!(d.type==="text"&&!((d.source||{}).kind==="live")&&!String((d.content||{}).text||"").trim())&&tbHit(r,e)!=null;
     if(!h){ if(add){ if(!had) pickMany(picked().concat(mates(d)),d.id); } else if(!had) pickMany(mates(d),d.id); else if(!also.size&&onSelect) onSelect(d.id); }
     const l=picked().map(defById).filter(x=>!x.lock), O=new Map(l.map(x=>[x.id,clone(x.layout)])), B=l.length?unionOf(l):null; let moved=false; if(!B) return;
     const one=l.length===1?l[0]:null, put=(x,L)=>{ Object.assign(x.layout,{x:Math.round(L.x),y:Math.round(L.y),w:Math.round(L.w),h:Math.round(L.h)}); const q=renderers.get(x.id); if(!q) return; if(h&&h!=="rot"&&hugCut(x,h)){ q.unhug(); hugOff=true; } else if(!h) hugMoved(x); if(h&&x.box&&shapeNew(x.box.shape)) q.update(x); q.applyLayout(x); };
@@ -12271,7 +12275,7 @@ function stageLayers(state,screen,feed){
     const all=parts.reduce((n,p)=>n+p[1],0), room=H-M-foot-y-18*parts.length;
     parts.forEach(([id,w,size,color,cap,text,ch,pic])=>{ const h=Math.round(room*w/all), song=id==="next"&&!!next&&!!next.pres;      // (another song comes next: its name has to be read from the platform)
       if(parts.length>1) put(id+"c",20,song?{x:M,y,w:W-2*M,h:70}:{x:M,y:y+4,w:400,h:36},song?{size:56,color:"#E4E8EE",weight:"700"}:{size:26,color:"#6C7687",letter:2,weight:"600"},pic||String(text||"").trim()?(song?"Next:  "+next.pres:cap):"",20);
-      const c=parts.length>1?(song?78:42):0; if(pic){ const ph=h-c-8, pw=Math.min(W-2*M,Math.round(ph*16/9)), e=mediaElement("sh:s:"+id+"p",{src:"slide:"+id,type:"image",fit:"contain"},20,cut,{x:parts.length===1?Math.round((W-pw)/2):M,y:y+c+4,w:pw,h:ph}); e.name="Stage"; out.push(e); } else put(id,20,{x:M,y:y+c,w:W-2*M,h:h-c},{size:size*k,color,valign:parts.length===1?"center":"top"},text,0,ch); y+=h+18; }); }
+      const c=parts.length>1?(song?78:42):0; if(pic){ const ph=h-c-8, pw=Math.min(W-2*M,Math.round(ph*16/9)), e=mediaElement("sh:s:"+id+"p",{src:"slide:"+id,type:"image",fit:"contain"},20,cut,{x:parts.length===1?Math.round((W-pw)/2):M,y:y+c+4,w:pw,h:ph}); e.name="Stage"; out.push(e); } else put(id,20,{x:M,y:y+c,w:W-2*M,h:h-c},{size:Math.min(size*k,3*(h-c)/1.18/String(text||"").split("\n").length),color,valign:parts.length===1?"center":"top"},text,0,ch); y+=h+18; }); }
   if(msg){ const b=themeElement({size:88,weight:"700",color:"#FFFFFF",padX:48,padY:14,shadow:false,plate:true,plateColor:"#C62828",plateOpacity:1,lh:1.1},msg,cut); b.id="sh:s:msg"; b.name="Stage message"; b.layer=60; b.box.radius=0; b.fit={on:true,min:36}; b.layout={x:0,y:H-foot,w:W,h:foot}; out.push(b); }
   return out;
 }
@@ -15721,10 +15725,7 @@ if(!isOutput){
     panels.append(secLayers());
     const s=selected();
     if(s){ selectedId=s.id; pvStage.select(s.id); panels.append(secInspector(s)); }
-    panels.append(el("div",{class:"pcapt",text:"For the whole design"}));
-    panels.append(secRules());
-    panels.append(secData());
-    panels.append(secTheme());
+    if(!shLayerEdit) panels.append(el("div",{class:"pcapt",text:"For the whole design"}),secRules(),secData(),secTheme());
     if(pf) pfAgain();
     foldGroups(panels);
     // Adding, renaming or deleting a logo has to reach the operator row immediately — it
@@ -15816,7 +15817,7 @@ if(!isOutput){
     if(!ps||!fromStage) return;
     const g=document.querySelector(`.tgrp[data-part="${ps.key}"]`), sec=g&&g.closest("details.sec");
     if(sec&&!/^(style|all)$/.test(sec.getAttribute("data-itab")||"")){ const t=sec.querySelector('.itabs [data-itab="style"]'); if(t) t.click(); }
-    for(let x=g;x;x=x.parentElement&&x.parentElement.closest(".grp.shut")) x.classList.remove("shut");      // (picked on Preview: its part is open)
+    for(let x=g;x;x=x.parentElement&&x.parentElement.closest(".grp.shut")){ x.classList.remove("shut"); const h=x.querySelector(":scope>.gh"); if(h) grpSeen.add(selectedId+"|"+(x._key||h.textContent.trim())); }      // (picked on Preview: its part is open)
     try{ g&&g.scrollIntoView&&g.scrollIntoView({block:"nearest"}); }catch(e){}
   }
   function partRows(d,key,s,onCh){
@@ -16190,15 +16191,16 @@ if(!isOutput){
   const GRP_LESS=/^(Text size|Background shape|Background image)/, GRP_MAIN={scripture:"Verse body style",name:"Name style",sermonTitle:"Title style",logo:"Logo text style"};
   let grpShut=(function(){ try{ const o=JSON.parse(localStorage.getItem(LS_GRPSHUT)||"{}"); return (o&&typeof o==="object"&&!Array.isArray(o))?o:{}; }catch(e){ return {}; } })();
   // g._key: a line that is the main one on one kind of layer and not on another (Title style) is remembered for each kind
-  function grpIsShut(t,g){ const k=g&&g._key, has=(x)=>Object.prototype.hasOwnProperty.call(grpShut,x); if(g&&g.classList.contains("psel")) return false; if(k&&has(k)) return !!grpShut[k]; if(has(t)) return !!grpShut[t];
-    return !!k||GRP_SHUT_DEFAULT.test(t)||(GRP_LESS.test(t)&&!!panels.querySelector(".tgrp")); }
+  const grpSeen=new Set();      // what picking a line on Preview has opened, on that layer: open while this page is, and never kept
+  function grpIsShut(t,g){ const k=g&&g._key, has=(x)=>Object.prototype.hasOwnProperty.call(grpShut,x); if(g&&(g.classList.contains("psel")||grpSeen.has(selectedId+"|"+(k||t)))) return false; if(k&&has(k)) return !!grpShut[k]; if(has(t)) return !!grpShut[t];
+    return !!k||GRP_SHUT_DEFAULT.test(t)||(GRP_LESS.test(t)&&g!==panels.querySelector('[data-sec="element"] .secbody>.grp')&&!!panels.querySelector(".tgrp")); }
   function foldGroups(root,only){
     (root||panels).querySelectorAll(".grp>.gh:first-child").forEach(h=>{
       const g=h.parentNode, t=h.textContent.trim(); if(!t||h._fold||g.classList.contains("solo")||(only&&!only.test(t))) return;
       h._fold=true; h.classList.add("fold"); h.setAttribute("role","button"); h.title="Click to fold or unfold";
       g.classList.toggle("shut",grpIsShut(t,g));
       h.addEventListener("click",()=>{ const sh=!g.classList.contains("shut"); g.classList.toggle("shut",sh);
-        grpShut[g._key||t]=sh; try{ localStorage.setItem(LS_GRPSHUT,JSON.stringify(grpShut)); }catch(e){} });
+        grpSeen.delete(selectedId+"|"+(g._key||t)); grpShut[g._key||t]=sh; try{ localStorage.setItem(LS_GRPSHUT,JSON.stringify(grpShut)); }catch(e){} });
     });
   }
 
@@ -17871,7 +17873,7 @@ if(!isOutput){
       {id:"bg-accent-side",label:"Accent side",sub:radio([["left","Left"],["right","Right"],["both","Both sides"],["top","Top"],["bottom","Bottom"]],b.accent?(b.accentSide||"left"):"",(v)=>{ b.accent=true; b.accentSide=v; })},
       {id:"bg-bevel",label:"Bevel (3D edge)",check:!!b.bevel,run:set(()=>{ b.bevel=!b.bevel; })},
       "-",
-      {label:"More style settings\u2026",run:()=>editTab(d,"style")}
+      {label:"More style settings\u2026",run:()=>{ grpSeen.add(d.id+"|Background shape"); editTab(d,"style"); const h=[...panels.querySelectorAll(".grp>.gh")].find(n=>n.textContent.trim()==="Background shape"); if(h&&h.scrollIntoView){ h.style.scrollMarginTop="60px"; h.scrollIntoView({block:"start"}); } }}
     ];
     const ts=textStyles(dv);
     const text=ts.length?[
@@ -18051,7 +18053,7 @@ if(!isOutput){
       if(window.ltDesktop.clearAllKey&&a.on) rows.push(["Clear everything: the screen and the verse list",k(a.key.replace("CommandOrControl",M))]);
       if(window.ltDesktop.clearKey&&c.on) rows.push(["Clear the scripture list",k(c.key.replace("CommandOrControl",M))]);
     }
-    rows.unshift(...rows.splice(first));      // the ones that matter most come first
+    rows.unshift(...rows.splice(first)); if(viewMode==="shows"){ const a=rows.findIndex(r=>r[0]==="Shows: the slides"), b=rows.findIndex((r,i)=>i>a&&r.length===1), at=rows.findIndex(r=>r[0]==="Preview and Take"); rows.splice(at,0,...rows.splice(a,b-a)); }      // the ones that matter most come first
     { const own=Object.keys(shKeys.map).map(x=>[shBtnName(shKeys.map[x]),k(shKeySay(x))]).filter(r=>r[0]); if(own.length) rows.push(["Your own keys"],...own); }
     rows.push(["This list"],["Show these shortcuts",k("?")]);
     const dl=el("dl",{class:"kbd-list"});
@@ -19072,7 +19074,7 @@ if(!isOutput){
     ]));
 
     // BACKGROUND IMAGE / VIDEO
-    if(!LY) nodes.push(mediaGroup(b,onCh,d));
+    if(!LY){ const g=mediaGroup(b,onCh,d); if(d.type==="media") nodes.splice(nodes.length-1,0,g); else nodes.push(g); }
 
     // ANIMATION (entrance / exit)
     const a=d.anim;
@@ -19485,7 +19487,7 @@ if(!isOutput){
         el("button",{class:"btn ghost sm full",text:"Use where it is now",onclick:()=>{dk.x=d.layout.x;dk.y=d.layout.y;dk.w=d.layout.w;dk.h=d.layout.h;onCh();renderPanels();}})
       ]));
     }
-    return [group("When it shows",rows),group("In front or behind",front),group("Make room for another layer",room)];
+    return shLayerEdit?[group("In front or behind",front)]:[group("When it shows",rows),group("In front or behind",front),group("Make room for another layer",room)];
   }
 
   function motionGroup(d,onCh){
@@ -22000,7 +22002,7 @@ if(!isOutput){
     return list.map((x,i)=>({x,i,r:rank(of(x))})).sort((a,b)=>{ for(let i=0;i<3;i++){ const d=(a.r[i]||0)-(b.r[i]||0); if(d) return d; } return a.i-b.i; }).map(y=>y.x); }
   const packSub=(m,cat)=>packPath(m).slice(cat?(m.ver&&!fvAll())||cat==="Plates"?2:1:0,cat?9:2).join(" \u203a ");      // (one version of the frames, one kind of plate: the row above says which)
   // its name under those headings: what they say already is left out
-  const packShort=(m)=>m.ver?fvName(m):String(m.name||"").replace(/ \(moving\)$/,"").replace(/,? (?:frame|(?:scripture|song|picture|lower third|name) plate)$/,"").replace(/ camera frame(?=, )/,"").replace(/^Medallion, (?=.)/,"").replace(/^./,c=>c.toUpperCase());
+  const packShort=(m)=>m.ver?fvName(m):String(m.name||"").replace(/ \(moving\)$/,"").replace(/,? (?:frame|(?:scripture|song|picture|lower third|name) plate)$/,"").replace(/ camera frame(?=, )/,"").replace(/^Medallion, (?=.)/,"").replace(/ \u2014 /g,", ").replace(/^./,c=>c.toUpperCase());
   /* One kind of thing out of a pack: Frames, Plates, Camera frames... box: {c, at}: the chosen one ("": all) and the view it was chosen in. A pack of
      frames in versions opens at its frames: they are what it is for, and all of it at once is some thousands of pictures. */
   function packCat(box,view,media){ const all=packAllOk(media), l=packOrder(media,m=>m); if(box.at!==view){ box.at=view; box.c=all||!l.length?"":packPath(l[0])[0]; } return media.some(m=>packPath(m)[0]===box.c)?box.c:all||!l.length?"":packPath(l[0])[0]; }
@@ -22916,7 +22918,7 @@ if(!isOutput){
         size:(a,b)=>b.bytes-a.bytes,kind:(a,b)=>(a.kind===b.kind?a.name.localeCompare(b.name,undefined,{numeric:true}):a.kind==="image"?1:-1)}[binUI.sort];
       const mine=apart(list.sort(by).map(it=>({key:it.id,mine:it}))), k=binUI.kind, ok=(x)=>k==="all"||x.pm.kind===k;
       if(v==="fav") return mine.concat(favs().map(oneCard).filter(x=>x.pm&&ok(x)));
-      if(v!=="find") return mine; const f=packsFound(); return /^pack:/.test(binUI.view)?f.concat(mine):mine.concat(f);
+      if(v!=="find") return mine; const f=packsFound(), at=(/^pack:([^:]+)/.exec(binUI.view)||[])[1], here=(x)=>x.pk&&x.pk.id===at; return f.filter(here).concat(mine,f.filter(x=>!here(x)));
     }
     // motion graphics first, then stills, then looks: each under its own heading
     const kindOf=(x)=>x.look?"look":(x.mine||x.pm).kind==="video"?"video":"image";
@@ -23102,10 +23104,10 @@ if(!isOutput){
         if(m.alpha) th.classList.add("alpha");
         if(!pick){ const y=pfHas(pk,m); th.append(el("button",{class:"mb-star"+(y?" on":""),title:y?"Remove from Favorites":"Add to Favorites","aria-pressed":String(y),html:shSvg("star"),onclick:(e)=>{ e.stopPropagation(); pfSet(pk,m,!y); if(view()==="fav") render(); else { renderSide(); const n=card(x,pk); c.replaceWith(n); } }})); }
         if(m.thumb) th.append(el("img",{src:relayBase()+"/overlays/"+pk.id+"/thumbs/"+m.thumb,alt:"",loading:"lazy",draggable:"false"}));
-        if(m.kind==="video"&&m.dur) th.append(el("span",{class:"mb-badge",text:binDur(m.dur)+(m.loop?" loop":"")}));
+        if(m.kind==="video"&&m.dur&&!(m.alpha&&m.loop)) th.append(el("span",{class:"mb-badge",text:binDur(m.dur)+(m.loop?" loop":"")}));
         if(m.kind==="video") hoverPlay(c,th,()=>binPackPlayUrl(pk,m));
         const f=famOf(m); dots=colDots(x.all,m,recolor(x,pk,c),false,artDot(pk,m));
-        sub=[dots?f.col:"",packOf()?"":packWhat(m),m.kind==="video"?"Motion":"Still",packOf()||view()==="find"?"":pk.name,m.alpha&&!m.ver&&packOf()?"transparent":"",binSize(m.bytes)].filter(Boolean).join(", ");
+        sub=[dots?f.col:"",packOf()?"":packWhat(m),m.kind==="video"?"Motion"+(m.alpha&&m.loop&&m.dur?" "+binDur(m.dur):""):"Still",packOf()||view()==="find"?"":pk.name,m.alpha&&!m.ver&&packOf()?"transparent":"",binSize(m.bytes)].filter(Boolean).join(", ");
       } else {
         const l=x.look, f=lookFam(pk,l); dots=colDots(x.all.map(y=>lookDot(pk,y)),lookDot(pk,l),(d)=>recolor(x,pk,c)(d.look)); name=x.all.length>1?f.des:f.des+(f.col?", "+f.col:"");
         const t=binLookThumb(pk,l.file);
@@ -24677,7 +24679,7 @@ if(s.do==="lx") return x?shCut((shDesks().length>1?x.g.name+": ":"Lights: ")+des
     const tidy=(k)=>{ const e=shDoc.cals.filter(x=>x.id!==k&&!x.name.trim()&&!x.steps.length); if(e.length) shEdit(()=>{ shDoc.cals=shDoc.cals.filter(x=>e.indexOf(x)<0); }); };
     const pick=(k,d)=>{ if(draft){ if(k!==draft.id) shToast("Put this one on the calendar first, or cancel.",{warn:true}); return; } tidy(k); sel=k||""; day=d||""; paint(); }, seen=(x)=>{ if(x===draft) return; shCalSeen([x]); shCalPaint(); }, set=(fn,m)=>{ const x=cur(); if(!x) return; if(x===draft) fn(x); else shEdit(()=>fn(x),m); seen(x); };
     // a day that is clicked: something new on it, or the day of what is being put on
-    const add=(d)=>{ if(draft){ set(o=>{ if(o.w){ const [y,m,n]=d.split("-").map(Number); o.w=[new Date(y,m-1,n).getDay()]; } else o.d=d; }); paint(); return; } tidy(""); const x=shCalNew({d}); sel=x.id; day=""; paint(); const n=$("shCalName"); if(n) n.focus(); };
+    const add=(d)=>{ if(draft){ set(o=>{ if(o.w){ const [y,m,n]=d.split("-").map(Number); o.w=[new Date(y,m-1,n).getDay()]; } else o.d=d; }); paint(); return; } tidy(""); const x=shCalNew(d===calDay(Date.now())?{}:{d}); sel=x.id; day=""; paint(); const n=$("shCalName"); if(n) n.focus(); };
     function month(){ left.innerHTML=""; const y=mon.getFullYear(), m=mon.getMonth(), first=new Date(y,m,1-new Date(y,m,1).getDay(),12).getTime(), today=calDay(Date.now()), go=(n)=>{ mon=new Date(y,m+n,1); month(); };
       left.append(el("div",{class:"hd"},[el("b",{id:"shCalMon",text:mon.toLocaleDateString([],{month:"long",year:"numeric"})}),el("span",{class:"sp"}),el("button",{type:"button",class:"btn tiny ghost",text:"Today",title:"This month",onclick:()=>{ const n=new Date(); mon=new Date(n.getFullYear(),n.getMonth(),1); month(); }}),shIb("prev","The month before",()=>go(-1)),shIb("prev","The next month",()=>go(1),"nxt")]));
       const g=el("div",{class:"gd",role:"grid","aria-label":mon.toLocaleDateString([],{month:"long",year:"numeric"})}); WD.forEach(w=>g.append(el("div",{class:"wd",text:w.slice(0,3)})));
@@ -24694,7 +24696,7 @@ if(s.do==="lx") return x?shCut((shDesks().length>1?x.g.name+": ":"Lights: ")+des
       if(!l.length) right.append(el("div",{class:"sh-empty"},[el("b",{text:shDoc.cals.length?"Nothing coming up":"Nothing on the calendar yet"}),"Click a day to have something done by itself: the countdown before the service, the slides in the lobby, the lights in the hall."]));
       else { const u=el("div",{class:"up",id:"shCalUp"}); l.forEach(({x,at})=>{ const b=el("button",{type:"button",class:"ur",title:"Open it",onclick:()=>{ const d=new Date(at); mon=new Date(d.getFullYear(),d.getMonth(),1); pick(x.id,calDay(at)); }},[el("i"),el("span",{class:"w"},[el("b",{text:shCalName(x)}),el("span",{text:shCalWhen(at)+(x.w?", every week":"")})])]); b.style.setProperty("--c",x.color); u.append(b); }); right.append(u); }
       right.append(el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm primary",id:"shCalAdd",html:svg("plus")+" New",title:"Something to be done by itself",onclick:()=>add(calDay(Date.now()))})])); }
-    function next(x){ const p=$("shCalNext"); if(!p) return; const a=x.on?calNext(x,Date.now()):0; p.textContent=!x.on?"Turned off: it isn\u2019t done":!a?"That time has passed":"Next: "+shCalWhen(a); p.classList.toggle("warn",x.on&&!a); }
+    function next(x){ const p=$("shCalNext"); if(!p) return; const a=x.on?calNext(x,Date.now()):0; p.textContent=!x.on?"Turned off: it isn\u2019t done":!a?"That time has passed"+(!x.w&&x.t==="00:00"&&x.d===calDay(Date.now())?". For midnight tonight, choose "+shCalLong(calPlus(Date.now(),1)):""):"Next: "+shCalWhen(a); p.classList.toggle("warn",x.on&&!a); }
     function edit(x){ const nm=el("input",{type:"text",id:"shCalName",value:x.name,placeholder:"Before the service","aria-label":"Name",autocomplete:"off"}); nm.oninput=()=>{ set(o=>{ o.name=nm.value.slice(0,80); },"cn:"+x.id); month(); };
       const seg=el("div",{class:"seg",role:"group","aria-label":"How often"},[[0,"Once"],[1,"Every week"]].map(([k,t])=>el("button",{type:"button",class:!!x.w===!!k?"on":"","aria-pressed":String(!!x.w===!!k),text:t,onclick:()=>{ if(!!x.w===!!k) return; const base=day||x.d||calDay(calNext(x,Date.now())||Date.now()), [y,m,d]=base.split("-").map(Number); set(o=>{ if(k){ o.w=[new Date(y,m-1,d).getDay()]; delete o.d; } else { o.d=base; delete o.w; delete o.to; delete o.skip; } }); paint(); }})));
       const tm=el("input",{type:"time",id:"shCalTime",value:x.t,"aria-label":"Time",title:"When it is done"}); tm.onchange=()=>{ if(!tm.value) return; const s=+tm.value.slice(6,8)||0; set(o=>{ o.t=tm.value.slice(0,5); if(s) o.s=s; else delete o.s; },"ct:"+x.id); month(); next(cur()); };
@@ -24724,7 +24726,7 @@ if(s.do==="lx") return x?shCut((shDesks().length>1?x.g.name+": ":"Lights: ")+des
     const iv=setInterval(()=>{ const s=signs(); if(s===sig) return; const a=document.activeElement; if(a&&right.contains(a)&&/^(input|select)$/i.test(a.tagName)&&cur()) return; paint(); },700);
     const put=()=>{ const x=draft, a=calNext(x,Date.now()); if(!x.steps.length){ shToast("There is nothing to do at that time yet: add something first.",{warn:true}); return; } if(!a){ shToast("That time has passed. Choose another one.",{warn:true}); return; }
       draft=null; shCalPut(x); dlg.close(); shToast("\u201c"+shCalName(x)+"\u201d is on the calendar: "+shCalWhen(a)+(x.w?", every week":"")+"."+(shUI.cal?"":" This computer doesn\u2019t go by the calendar."),{undo:true,acts:[["Calendar\u2026","Open it",()=>shCalDialog(x.id)]]}); };
-    dlg=shDialog(draft?"Put it on the calendar":"Calendar",[box],draft?[["Cancel",()=>dlg.close(),"","Nothing is put on the calendar"],["Put it on the calendar",put,"primary","It is done by itself at that time"]]:[["Done",()=>dlg.close(),"primary"]],{wide:true,gone:()=>{ clearInterval(iv); tidy(""); shCalPaint(); }}); }
+    dlg=shDialog(draft?"Put it on the calendar":"Calendar",[box],draft?[["Cancel",()=>dlg.close(),"","Nothing is put on the calendar"],["Put it on the calendar",put,"primary","It is done by itself at that time"]]:[["Done",()=>dlg.close(),"primary"]],{wide:true,gone:()=>{ clearInterval(iv); tidy(""); shCalPaint(); }}); if(cur()) next(cur()); }
   // a macro that runs when the app opens, on this computer
   function shMacFirst(m){ const c=el("input",{type:"checkbox",id:"shMacBoot"}); c.checked=shUI.boot===m.id; c.onchange=()=>{ if(c.checked) shUI.boot=m.id; else delete shUI.boot; shSaveUI(); shRenderRight(); }; const o=shUI.boot&&shUI.boot!==m.id&&shMacById(shUI.boot);
     return el("label",{class:"sw",title:"Not when the app starts again by itself after an update, or is opened again within ten minutes"},[c,el("span",{class:"tk"}),"Run it when the app opens on this computer"+(o?" (instead of \u201c"+shCut(o.name,24)+"\u201d)":"")]); }
@@ -25008,7 +25010,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     const n=el("div",{class:"sh-tl"});
     Object.assign(n.style,{left:L.x+"px",top:L.y+"px",width:L.w+"px",height:L.h+"px",borderRadius:(b.radius||0)+"px"});
     // lite (the look tiles, dozens at a time): a picture stored inside the look itself is left out
-    if(b.mediaSrc&&!(lite&&b.mediaSrc.length>300000)&&!/^(input|slide):/.test(b.mediaSrc)&&!isVideoSrc(b.mediaSrc,b.mediaType)) n.style.background=shCssUrl(b.mediaSrc)+" center/cover";
+    if(b.mediaSrc&&!(lite&&b.mediaSrc.length>300000)&&!/^(input|slide):/.test(b.mediaSrc)&&!isVideoSrc(b.mediaSrc,b.mediaType)) n.style.background=shCssUrl(b.mediaSrc)+" center/"+(b.mediaFit==="contain"?"contain no-repeat":b.mediaFit==="stretch"?"100% 100%":"cover");
     else if(slideOf(b.mediaSrc)) Object.assign(n.style,{background:"#1B2230",color:"#8A93A3",display:"grid",placeItems:"center"});
     else if(winOf(b.mediaSrc)||webOf(b.mediaSrc)||ndiOf(b.mediaSrc)){ const s=ndiOf(b.mediaSrc)?shNiStill(ndiOf(b.mediaSrc)):shLwStill(winOf(b.mediaSrc)); n.style.background=(s?shCssUrl(s)+" center/contain no-repeat ":"")+"#0B0B0D"; }
     else if(b.style&&b.style!=="minimal") n.style.background=hexA(b.fill1||"#000",b.opacity==null?1:b.opacity);
@@ -27326,7 +27328,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       el("button",{type:"button",class:"btn tiny danger",text:"Delete",title:"Undo brings it back",onclick:()=>shDelTop("props",p,"Prop")})]));
   }
   // what a message says in the lists here: blanks as filled, or as a gap
-  const shMsgSay=(m)=>msgFill(m.text,shFill(m.id),"____").trim()||"(no words yet)";
+  const shMsgSay=(m)=>msgFill(m.text,shFill(m.id),"____").replace(SHOW_TOK,(x,k,n)=>/^timer$/i.test(k)?"["+(n||"timer")+"]":/^time$/i.test(k)?"[time]":x).trim()||"(no words yet)";
   const shMsgGap=(m)=>msgBlanks(m.text).find(n=>!String(shFill(m.id)[n.toLowerCase()]||"").trim());
   // puts it up; with a blank still empty, goes to that blank instead
   function shMsgGo(m,on){
@@ -27343,7 +27345,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       g.append(el("label",null,[el("span",{text:n}),t])); });
     box.append(el("h4",{class:"sh-h",text:"Fill in"}),g,el("div",{class:"acts"},[
       el("button",{type:"button",class:"btn sm",id:"shFillGo",onclick:(e)=>{ if(e.currentTarget.dataset.up==="1"){ if(shLive.msgs.indexOf(m.id)>=0) shToggleTop("msgs",m.id,false); shRenderRight(); } else if(shMsgGo(m,true)) shRenderRight(); }}),
-      el("button",{type:"button",class:"btn tiny",text:"Empty the blanks",onclick:()=>{ delete shUI.fill[m.id]; shSaveUI(); shTopSoon(); shRenderRight(); const n=$("shFill0"); if(n) n.focus(); }})])); }
+      el("button",{type:"button",class:"btn tiny",text:"Empty the blanks",onclick:()=>{ if(shLive.msgs.indexOf(m.id)>=0) shToggleTop("msgs",m.id,false); delete shUI.fill[m.id]; shSaveUI(); shTopSoon(); shRenderRight(); const n=$("shFill0"); if(n) n.focus(); }})])); }
   function shMsgsTab(box){
     const g=shColList("msgs","msg",(a)=>el("div",{class:"sh-mlist",...(a?{id:"shMsgsList"}:{})}),(m,i)=>{
       const b=el("button",{type:"button",class:"sh-msgr",title:"Click to show it, click again to take it down. Right-click for more."},[el("i",{class:"bar",style:"background:"+m.color}),el("span",{class:"nm",text:shMsgSay(m)}),el("span",{class:"st"})]);
@@ -27417,12 +27419,12 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const len=t.kind==="down"?inp("shTmLen",timerText(t.secs),"How long","Minutes, or 5:00, or 1:30:00",(v,n)=>{ const s=shTmParse(v); if(!(s>0)){ n.value=timerText(t.secs); shToast("Type how long as minutes (5), or as 5:00 or 1:30:00.",{warn:true}); return; } shEdit(()=>{ t.secs=Math.min(s,359999); }); send(); },"5:00"):null;
     let at=null; if(t.kind==="to"){ at=el("input",{type:"time",id:"shTmAt",value:t.at==="24:00"?"00:00":t.at,title:"The time of day it counts down to","aria-label":"Count down to"}); at.dataset.draft="1"; at.onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); at.blur(); } };
       at.onblur=()=>{ if(shDrawing) return; const v=at.value.slice(0,5)==="00:00"?"24:00":at.value.slice(0,5); if(!/^\d\d:\d\d$/.test(v)||v===t.at) return; shEdit(()=>{ t.at=v; }); send(); }; }
-    box.append(el("h4",{class:"sh-h",text:"Edit timer"}),fld("Name"),nm,fld("Kind"),kind);
+    box.append(el("h4",{class:"sh-h",style:"display:flex;align-items:center;justify-content:space-between"},[el("span",{text:"Edit timer"}),el("button",{type:"button",class:"btn sm",id:"shTmShow",onclick:(e)=>shTmShow(t,e.currentTarget.dataset.up!=="1")})]),fld("Name"),nm,fld("Kind"),el("div",null,[kind]));
     if(len) box.append(fld("How long"),len); if(at) box.append(fld("Until"),at);
     if(t.kind!=="to") box.append(el("div",{class:"acts sh-tmby",role:"group","aria-label":"More or less time"},[[-60,"\u22121 min"],[60,"+1 min"],[300,"+5 min"]].map(([n,l])=>el("button",{type:"button",class:"btn tiny","data-by":String(n),text:l,title:t.kind==="up"?"Changes what it says now":"Changes what is left now, also while it runs. How long it is stays as it is",onclick:()=>shTmMore(t,n)}))));
     shTmColors(box,t,send);
     if(t.kind!=="up"){ const c=el("input",{type:"checkbox",id:"shTmOver"}); c.checked=t.over; c.onchange=()=>{ shEdit(()=>{ t.over=c.checked; }); send(); }; box.append(el("label",{class:"sh-ck",title:"Off, it stops at 0:00"},[c,el("span",{text:"Keep counting past zero"})])); }
-    box.append(el("div",{class:"acts"},[el("button",{type:"button",class:"btn sm",id:"shTmShow",onclick:(e)=>shTmShow(t,e.currentTarget.dataset.up!=="1")}),
+    box.append(el("div",{class:"acts"},[
       el("button",{type:"button",class:"btn tiny danger",text:"Delete",title:"Undo brings it back",onclick:()=>shTmDel(t)})]),
       el("p",{class:"hint",text:"To put it in any message, prop or slide, type {timer: "+t.name+"} in the words. {time} is the time of day."}));
     shTopPaint(); shTmPaint(); }
@@ -27576,7 +27578,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const end=el("div",{class:"seg",role:"group","aria-label":"When it ends"},ends.map(([v,t,title])=>el("button",{type:"button",class:endAt===v?"on":"","aria-pressed":String(endAt===v),text:t,title,onclick:()=>{ if(endAt===v) return; shEdit(()=>{ x.end=v; }); shAuLevels(); shAuPlans(); shRenderRight(); }})));
     const fx=el("input",{type:"checkbox",id:"shAuFx"}); fx.checked=!!x.fx; fx.onchange=()=>{ shEdit(()=>{ if(fx.checked){ x.fx=true; if(x.end==="next") x.end=""; } else delete x.fx; }); shRenderRight(); };
     const has=x.file?shAuSay(medLook(x.file)):"";
-    box.append(...[el("h4",{class:"sh-h",text:"Edit sound"}),fld("Name"),nm,fld("Its own volume"),own].concat(x.url?[]:[fld("When it ends"),end],x.file?[fld("Its start, its end and what happens on the way"),el("button",{type:"button",class:"sh-chip",id:"shAuTrim",title:"Where it starts and ends, how it comes and goes, and what happens on the way",text:has?has.charAt(0).toUpperCase()+has.slice(1)+"\u2026":"Trim, fades and markers\u2026",onclick:()=>shAuDlg(x)})]:[],x.url||l?[]:[el("label",{class:"sh-ck",title:"A bell or a sting: the music goes on under it"},[fx,el("span",{text:"Play over the music (a sound effect)"})])],
+    box.append(...[el("h4",{class:"sh-h",text:"Edit sound"}),fld("Name"),nm,fld("Its own volume"),own].concat(x.url?[]:[fld("When it ends"),el("div",null,[end])],x.file?[fld("Its start, its end and what happens on the way"),el("button",{type:"button",class:"sh-chip",id:"shAuTrim",title:"Where it starts and ends, how it comes and goes, and what happens on the way",text:has?has.charAt(0).toUpperCase()+has.slice(1)+"\u2026":"Trim, fades and markers\u2026",onclick:()=>shAuDlg(x)})]:[],x.url||l?[]:[el("label",{class:"sh-ck",title:"A bell or a sting: the music goes on under it"},[fx,el("span",{text:"Play over the music (a sound effect)"})])],
       [el("div",{class:"acts"},[x.url?el("button",{type:"button",class:"btn tiny",text:"Its address\u2026",title:"Where it comes from",onclick:()=>shWebDlg({id:x.id})}):null,l?el("button",{type:"button",class:"btn tiny",text:"Take it out",title:"Of this playlist. It stays under All sounds",onclick:()=>shAulEdit(l,(l)=>{ l.items=l.items.filter(i=>i!==x.id); })}):el("button",{type:"button",class:"btn tiny danger",text:"Delete",title:"Undo brings it back",onclick:()=>shAuDel(x)})].filter(Boolean))]));
     shAuPaint(); }
 
@@ -27880,12 +27882,12 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     box.append(inner); return box;
   }
   function shLooksTab(box){
-    box.append(blShowsRow(),el("section",{class:"sh-lay",id:"shLay","aria-label":"On air now"}),el("b",{class:"sh-layh",text:"Your looks"})); shLayPaint();
+    box.append(blShowsRow(),el("section",{class:"sh-lay",id:"shLay","aria-label":"On air now"})); shLayPaint();
     const q=el("input",{type:"text",id:"shLookQ",value:shLookQ,placeholder:"Search your looks",title:"Show the looks whose name, or folder, has these letters","aria-label":"Search your looks"});
     q.oninput=()=>{ shLookQ=q.value; shLooksList(); };
     if(shDoc.screens.filter(s=>s.role!=="stage").length>1){ const all=shSlooks(), on=all.find(shSlookOn), n=el("select",{id:"shLkScr",title:"What the stream and every room screen show, all at once. Your own go in the list from the Screens window.","aria-label":"Every screen"});
-      (on?[]:[["","A mix of your own"]]).concat(all.map(l=>[l.id,l.name])).forEach(([v,t])=>n.append(el("option",{value:v,text:t}))); n.value=on?on.id:""; n.onchange=()=>{ const l=shSlookFind(n.value); if(l) shSlookUse(l); shRenderRight(); }; box.append(fld("Every screen"),n,fld("Your looks")); }
-    box.append(q,el("div",{class:"sh-looks",id:"shLooks"})); shLooksList();
+      (on?[]:[["","A mix of your own"]]).concat(all.map(l=>[l.id,l.name])).forEach(([v,t])=>n.append(el("option",{value:v,text:t}))); n.value=on?on.id:""; n.onchange=()=>{ const l=shSlookFind(n.value); if(l) shSlookUse(l); shRenderRight(); }; box.append(fld("Every screen"),n); }
+    box.append(el("b",{class:"sh-layh",style:"margin-top:16px",text:"Your looks"}),q,el("div",{class:"sh-looks",id:"shLooks"})); shLooksList();
   }
   function shLooksList(){
     const box=$("shLooks"); if(!box) return; box.innerHTML=""; const q=shLookQ.trim().toLowerCase(), act=shUI.clickPv?"Click to load it onto Preview; Take sends it":"Click to put it on air";
@@ -28686,6 +28688,10 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function shEdPlain(){ const f=shEdFind(); if(!f) return; clearTimeout(shEdT); shEdit(()=>{ f.s.layers=null; }); shEdPut(f.p,f.s); shLiveText(); shToast("The slide is drawn in the theme again.",{undo:true}); }
   function shEdNew(){ const f=shEdFind(); if(!f) return; shEdKeep(); if(f.p.look){ shMenuAt($("shEdAdd"),(f.p.look.stg?shStgNew:shThNew)(f.p.look,(s)=>shEdGo(s.id),f.s)); return; } const s=shNewSlide(""), live=(f.s.layers||[]).some(d=>d.source&&d.source.kind==="live"); if(live) s.layers=clone(f.s.layers);
     shEdit(()=>{ const g=shFind(f.p,f.s.id); g.g.slides.splice(g.i+1,0,s); }); shEdGo(s.id); setTimeout(()=>{ const t=$("shEdTa"); if(t) t.focus(); },20); }
+  // the cursor into the words that are picked
+  function shEdType(){ const d=sel(selectedId); if(!shEdOn()||shEdWordsOn()||!d||d.type!=="text"||d.lock||pvStage.picked().length>1) return; let t=$("shEdTa"); if((d.source||{}).kind!=="live"){ const s=panels.querySelector('[data-sec="element"]'), b=s&&s.querySelector('.itabs [data-itab="content"]'); if(b) b.click(); t=s&&s.querySelector("textarea"); }
+    if(t){ t.focus(); if(t.value==="Type here") t.select(); else t.setSelectionRange(t.value.length,t.value.length); } }
+  pvMon.addEventListener("dblclick",(e)=>{ const r=pvStage.getRenderer(selectedId); if(r&&r.root.contains(e.target)) shEdType(); });
   // something new on the slide, in the middle, picked and ready to move
   /* ---- linked text: the menu of what there is to say. put(token, its name) ---- */
   function shLinkMenu(put){ const one=(k,x,label)=>({label:label||x[1],run:()=>put("{"+k+": "+x[0]+"}",linkName(k,x[0]))}), sub=(k)=>{ const g=LINKS.find(x=>x[0]===k); return {id:"ln-"+k,label:g[1],sub:g[2].map(x=>one(k,x))}; };
@@ -28723,9 +28729,9 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
       el("button",{type:"button",class:"btn tiny",id:"whAdd",text:"+ A condition",title:"A timer, the video, the music, some words, a camera",onclick:add}),W?el("p",{class:"hint",text:"Here it is always drawn, to work on. The screens follow the conditions."}):null]); }
   function shEdPiece(kind,t,own){
     const put=(d)=>{ edTop(d); preview.elements.push(d); selectedId=d.id; applyPreview(); renderPanels(); pvStage.select(d.id); };
-    const words=(name,text,L,o)=>{ const d=themeElement(Object.assign({size:80,weight:"700",padX:20,padY:10,shadow:true},o),text,null); d.id=shId("e"); d.name=name; d.clearImmune=false; d.layout=L; d.anim=animDefaults({in:"fade",out:"fade",durIn:400,durOut:400}); return d; }, mid=(w,h)=>({x:Math.round((1920-w)/2),y:Math.round((1080-h)/2),w,h});
+    const lw=preview.elements.find(e=>e&&e.type==="text"&&(e.source||{}).kind==="live"), f0=shEdFind(), T=lw&&lw.style&&lw.style.text||(f0&&!(f0.p.look&&f0.p.look.stg)?shThOf(f0.p,f0.s):{}), words=(name,text,L,o)=>{ const d=themeElement(Object.assign({font:T.font,color:T.color,size:80,weight:"700",padX:20,padY:10,shadow:true},o),text,null); d.id=shId("e"); d.name=name; d.clearImmune=false; d.layout=L; d.anim=animDefaults({in:"fade",out:"fade",durIn:400,durOut:400}); return d; }, mid=(w,h)=>({x:Math.round((1920-w)/2),y:Math.round((1080-h)/2),w,h});
     if(kind==="words"){ try{ localStorage.setItem(LS_ITAB,"content"); }catch(x){} }
-    if(kind==="words") put(words("Words","Type here",mid(900,160)));
+    if(kind==="words"){ put(words("Words","Type here",mid(900,160))); shEdType(); }
     else if(kind==="stage"){ const [k,n1,tx,L,o]=t, nm={pnow:"This slide",pnext:"The next slide",chart:"Chord chart",msg:"Your message"}[k]||n1; if(/^slide:/.test(tx)){ const d=createElement("media"); d.name=nm; d.layout=Object.assign({},L); Object.assign(d.box,{radius:0,mediaSrc:tx,mediaType:"image",mediaLocal:"",mediaFit:"contain",...(slideOf(tx)==="lyrics"?{ly:normLy({k:"stack",size:110,width:96,of:"all"})}:{border:true,borderW:3,borderColor:"#3A4250"})}); put(d); } else put(words(nm,tx,Object.assign({},L),Object.assign({shadow:false,padX:0,padY:0,lh:1.18,align:"left",valign:"top"},o))); }
     else if(kind==="timer"||kind==="clock") put(words(t?t.name:"Time of day",t?"{timer: "+t.name+"}":"{time}",mid(700,200),{size:130}));
     else if(kind==="link"){ const time=/left|gone|length|auto|time|timer|number|count/.test(t.t)&&!/marker\}/.test(t.t), long=/words|notes|copyright|message|file|feed/.test(t.t); const w=time?600:1300, h=time?200:long?220:140; put(words(String(t.name||"Linked").slice(0,60),t.t,{x:Math.round((1920-w)/2),y:1080-h-50,w,h},{size:time?130:long?52:64})); }

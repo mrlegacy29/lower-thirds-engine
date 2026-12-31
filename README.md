@@ -382,7 +382,7 @@ layer onto it. A 30-second 1080p clip takes under a minute. It needs the desktop
 (which brings ffmpeg); in a plain browser the button says so.
 
 **Counting down to midnight.** A countdown's *Count down to* takes **24:00** for midnight
-at the end of today, for a watch night service.
+at the end of today, for a watch night service. **12:00 AM** and **9:30 PM** can be typed too. After midnight it stays at zero, or at the words you chose for it.
 
 ### Your own colors and shapes
 
@@ -1418,6 +1418,10 @@ press **Done** without it, the next song has the changes.
 - **Place and line up** has nine places to stand, left, center or right, and sliders to move, narrow and lower it. Under **Style**: font, size, size of the other
   words, room between letters and lines, colors, outline, shadow, glow, a plate behind the words, one or two colors behind it all, how many slides show before and
   after, and the fade at the top and bottom. Under **Motion**: scroll or fade over, how fast, and the feel of it. **Back to normal** undoes one group.
+- **Slow, medium and fast songs.** Under **Motion**, **Speed** gives a song one of three times: 1100, 650 and 300 milliseconds to start with, and a slider for each. **How it knows a song's
+  speed** says where it comes from: how fast the moving background behind it in ProPresenter goes, how quickly its slides follow each other, or only what you choose. **Slow**, **Medium** and
+  **Fast** beside the song's name choose it by hand: that counts first, and is on air at once. The line under them says why it goes at the speed it does. A background is measured from its file,
+  so ProPresenter has to be on the same computer. The app does that by itself while nothing is up; one it sees for the first time in the middle of a song takes a few seconds, at the medium speed.
 - **Save as Template…** makes a template of it for any song or screen, and puts it first among the ready-made styles.
 - **With**, above Preview, is the song you see it with: the one that is on air, one of your songs, or made-up words. The arrows go through the words as if you clicked the next slide,
   and **Play through** does it by itself. Only Preview shows this.

@@ -200,7 +200,7 @@
     findT=setTimeout(function(){ ask({a:"find",q:q}).then(function(j){ if(!j||n!==findN) return; var b=$("found"), c=el("div",{class:"card"}); b.innerHTML=""; $("lists").hidden=true; j.data.forEach(function(x){ c.append(row("pres",x.name,false,function(){ openPres({pres:x.id}); })); }); b.append(j.data.length?c:el("div",{class:"empty",text:"Nothing found for “"+q+"”."})); }); },220); };
 
   /* ---- tools ---- */
-  function secs(t){ var r=(live.tr||{})[t.id]||{r:0,f:0,b:0}, now=Date.now()-skew; if(t.kind==="to"){ var h=t.at.split(":"), e=new Date(now); e.setHours(+h[0],+h[1],0,0); var v=Math.round((e-now)/1000); return t.over?v:Math.max(0,v); }
+  function secs(t){ var r=(live.tr||{})[t.id]||{r:0,f:0,b:0}, now=Date.now()-skew; if(t.kind==="to"){ var h=t.at.split(":"), e=new Date(now); e.setHours(+h[0],+h[1],0,0); if(Math.abs(e-now)>648e5) e.setDate(e.getDate()+(e>now?-1:1)); var v=Math.ceil((e-now)/1000); return t.over?v:Math.max(0,v); }
     var gone=(+r.b||0)+(r.r?Math.max(0,(now-r.f)/1000):0); if(t.kind==="up") return Math.floor(gone); var left=Math.ceil(t.secs-gone-.001); return t.over?left:Math.max(0,left); }
   function clock(s){ var m=s<0, z=function(n){ return n<10?"0"+n:""+n; }; s=Math.abs(s); var h=Math.floor(s/3600); return (m?"-":"")+(h?h+":"+z(Math.floor(s/60)%60):Math.floor(s/60))+":"+z(s%60); }
   function tick(){ if(!live||$("tTools").hidden) return; document.querySelectorAll("[data-tm]").forEach(function(n){ var t=doc.timers.find(function(x){ return x.id===n.dataset.tm; }); if(!t) return; var s=secs(t); n.textContent=clock(s); n.classList.toggle("over",s<0||(t.kind!=="up"&&s===0)); }); }
