@@ -315,6 +315,11 @@ async function partB() {
   const nye = new Date(2026, 11, 31, 23, 55, 0);
   ok('"24:00" counts down to midnight tonight (5 minutes at 11:55 PM)', W.secsUntilClock('24:00', nye) === 300, W.secsUntilClock('24:00', nye));
   ok('...and an ordinary time is unchanged', W.secsUntilClock('23:59', nye) === 240 && W.secsUntilClock('25:00', nye) === null && W.secsUntilClock('24:01', nye) === null);
+  // 1.124.0: a service that goes on past midnight
+  const at = (d, h, m, s) => new Date(2026, 11, d, h, m, s || 0), S = W.secsUntilClock;
+  ok('...at midnight it is at zero, and stays there: no 24:00:00', S('24:00', at(31, 23, 59, 59)) === 1 && S('24:00', at(32, 0, 0)) === 0 && S('24:00', at(32, 0, 0, 5)) === -5 && S('24:00', at(32, 3, 0)) === -10800, [S('24:00', at(32, 0, 0)), S('24:00', at(32, 0, 0, 5))].join());
+  ok('...so is one to 11:45 PM', S('23:45', at(32, 0, 0)) === -900, S('23:45', at(32, 0, 0))); ok('Midnight typed as 0:00, and 12:30 AM, count the evening before', S('0:00', at(31, 23, 0)) === 3600 && S('00:30', at(31, 23, 0)) === 5400 && S('00:30', at(32, 0, 10)) === 1200, [S('0:00', at(31, 23, 0)), S('00:30', at(31, 23, 0))].join());
+  ok('...in the daytime a time is today\'s, as before', S('24:00', at(32, 8, 0)) === 57600 && S('11:00', at(32, 0, 0)) === 39600 && S('11:00', at(32, 14, 0)) === -10800 && S('19:00', at(32, 8, 0)) === 39600 && S('11:00', at(31, 23, 59)) === -46740);
   ok('B: no errors on the output page', errors.length === 0, errors.join(' | ').slice(0, 300));
   W.close();
 }

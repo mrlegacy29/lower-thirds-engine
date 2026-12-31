@@ -163,9 +163,18 @@ function runTool(bin, args, onOut, low, cwd) {
 }
 
 /* HOW FAST A VIDEO MOVES, for the speed of scrolling lyrics (relay.js, /pp/pace): percent of its width a second, or null when that can't be told.
-   Its first 8 seconds, 128 by 72 and 12 a second, in grey: what changed from one picture to the next, over how much there was to see at that place
-   (only edges tell movement). The quickest tenth and the slowest quarter don't count: a cut, a pause. Everything else on this computer goes first. */
-const FLOW = { w: 128, h: 72, fps: 12, secs: 8 };
+   Its first 8 seconds, 128 by 72 and 24 a second, in grey: what changed from one picture to the next, over how much there was to see at that place
+   (only edges tell movement), and without what the whole of it got lighter or darker. That holds for less than half a dot between the two. So it starts with
+   pictures a sixth of a second apart, where grain counts little; what goes further by then is looked at closer together, and then half as fine and once more:
+   sparks, snow and stars would seem to slow down the faster they are. The quickest tenth and the slowest quarter don't count: a cut, a pause. Everything else
+   on this computer goes first. */
+const FLOW = { w: 128, h: 72, fps: 24, secs: 8, far: .45 };
+function flowStep(p, c, W, H, reg) { let num = 0, den = reg, all = 0; for (let i = 0; i < W * H; i++) all += c[i] - p[i]; all /= W * H;
+  for (let y = 1; y < H - 1; y++) for (let i = y * W + 1, e = i + W - 2; i < e; i++) { const gx = (c[i + 1] - c[i - 1] + p[i + 1] - p[i - 1]) / 4, gy = (c[i + W] - c[i - W] + p[i + W] - p[i - W]) / 4, g = gx * gx + gy * gy; num += Math.abs(c[i] - p[i] - all) * Math.sqrt(g); den += g; }
+  return num / den; }
+function flowHalf(a, W, H) { const w = W >> 1, h = H >> 1, o = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * 2 * W + x * 2; o[y * w + x] = (a[i] + a[i + 1] + a[i + W] + a[i + W + 1]) / 4; } return o; }
+// what one picture after the other says, without the ends
+function flowMid(v) { v.sort((x, y) => x - y); const l = v.slice(Math.floor(v.length * .25), Math.max(1, Math.ceil(v.length * .9))); return l.reduce((x, y) => x + y, 0) / l.length; }
 function flowOf(ffmpeg, file) {
   const { w: W, h: H, fps } = FLOW, N = W * H, turn = () => new Promise((r) => setImmediate(r));
   return new Promise((ok) => { if (!ffmpeg) return ok(null); let child, n = 0; const b = [];
@@ -173,11 +182,11 @@ function flowOf(ffmpeg, file) {
     if (child.pid) try { os.setPriority(child.pid, os.constants.priority.PRIORITY_LOW); } catch (e) {}
     const T = setTimeout(() => { try { child.kill(); } catch (e) {} }, 40000);
     child.stdout.on("data", (d) => { n += d.length; if (n <= N * fps * (FLOW.secs + 1)) b.push(d); }); child.on("error", () => { clearTimeout(T); ok(null); }); child.on("close", () => { clearTimeout(T); ok(Buffer.concat(b)); });
-  }).then(async (b) => { const n = b ? Math.floor(b.length / N) : 0, v = []; if (n < 6) return null;
-    for (let k = 1; k < n; k++) { const p = b.subarray((k - 1) * N, k * N), c = b.subarray(k * N, (k + 1) * N); let num = 0, den = 200; if (!(k % 8)) await turn();
-      for (let y = 1; y < H - 1; y++) for (let i = y * W + 1, e = i + W - 2; i < e; i++) { const gx = (c[i + 1] - c[i - 1] + p[i + 1] - p[i - 1]) / 4, gy = (c[i + W] - c[i - W] + p[i + W] - p[i - W]) / 4, g = gx * gx + gy * gy; num += Math.abs(c[i] - p[i]) * Math.sqrt(g); den += g; }
-      v.push(num / den * fps / W * 100); }
-    v.sort((x, y) => x - y); const l = v.slice(Math.floor(v.length * .25), Math.max(1, Math.ceil(v.length * .9))); return Math.round(l.reduce((x, y) => x + y, 0) / l.length * 10) / 10; });
+  }).then(async (b) => { const n = b ? Math.floor(b.length / N) : 0; if (n < 12) return null; let l = [], out = 0; for (let k = 0; k < n; k++) l.push(b.subarray(k * N, (k + 1) * N));
+    for (let w = W, h = H, gap = 4; ;) { const v = [], reg = 200 * w * w / W / W; for (let k = gap; k < n; k++) { if (!(k % 12)) await turn(); v.push(flowStep(l[k - gap], l[k], w, h, reg)); }
+      const px = flowMid(v), is = px * fps / gap / w * 100; if (px < FLOW.far) { out = is; break; } out = Math.max(out, is); if (gap > 1) { gap /= 2; continue; } if (w <= W / 4) break;
+      for (let k = 0; k < n; k++) { if (!(k % 24)) await turn(); l[k] = flowHalf(l[k], w, h); } w >>= 1; h >>= 1; }
+    return Math.round(out * 10) / 10; });
 }
 
 function defaultDir() {
