@@ -115,7 +115,7 @@ function ndiPart() {
   try { return NDI_PART && fs.statSync(f).isFile() ? f : undefined; } catch (e) { return undefined; }
 }
 // The same for Syphon, on a Mac (native/syphon.m): it lies beside NDI's (test/syphon_test.js).
-const SYPHON_PART = "aab703a98ec9";
+const SYPHON_PART = "879a8db6c230";
 function syphonPart() {
   if (process.platform !== "darwin" || !SYPHON_PART) return undefined; const f = path.join(app.isPackaged ? path.join(process.resourcesPath, "ndi") : path.join(__dirname, "vendor", "ndi", "mac"), "syphon.node");
   try { return fs.statSync(f).isFile() ? f : undefined; } catch (e) { return undefined; }
@@ -165,7 +165,9 @@ function boot() {
     if (booted) return; booted = true;
     if (displays && !displaysApi) {
       try {
-        displaysApi = displays.install(require("electron"), { port: PORT, log: (t) => { try { if (log) log.warn(t); } catch (e) {} },
+        // which display ProPresenter fills: the Mac says so (native/syphon.m)
+        const part = syphonPart(), fills = () => { const n = part && require(part); return n && n.covers ? n.covers("ProPresenter") : []; };
+        displaysApi = displays.install(require("electron"), { port: PORT, fills, log: (t) => { try { if (log) log.warn(t); } catch (e) {} },
           notify: (list) => { if (win && !win.isDestroyed()) win.webContents.send("displays:changed", list); } });
       } catch (e) { displaysApi = null; }
     }

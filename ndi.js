@@ -35,6 +35,9 @@ function pace(url, fps) {
   return false;
 }
 
+// the same but for how many pictures a second: that is changed as it runs, so whoever shows the output doesn't lose it
+const sameBut = (a, b) => JSON.stringify(Object.assign({}, a, { fps: 0 })) === JSON.stringify(Object.assign({}, b, { fps: 0 }));
+
 // Where NDI's own software is: the folder it names itself, then where its installers put it. env, plat and roots: for the tests.
 function places(env, plat) {
   const l = []; for (const k of Object.keys(env).filter((k) => /^NDI_RUNTIME_DIR_V\d+$/i.test(k)).sort((a, b) => +b.replace(/\D+/g, "") - +a.replace(/\D+/g, ""))) if (env[k]) l.push([env[k], 0]);
@@ -93,12 +96,14 @@ function createNdi(o) {
   function end(me, hold) { clearTimeout(me.t); clearInterval(me.beat); try { if (me.view) me.view.close(); } catch (e) {} me.view = null; if (hold && me.wk && me.wk.good) return; const w = me.wk && me.wk.worker; me.wk = null; if (w) { w.removeAllListeners("exit"); w.removeAllListeners("error"); w.on("error", () => {}); try { w.postMessage({ quit: 1 }); } catch (e) {} const t = setTimeout(() => w.terminate(), 1500); w.once("exit", () => clearTimeout(t)); } }
   function stop(k) { const me = run.get(k); if (!me) return; run.delete(k); me.over = true; end(me); }
 
+  // another number of pictures a second, as it runs
+  function quick(k, me) { me.s = Object.assign({}, S.outs[k]); me.wk.key = JSON.stringify([me.name, S.outs[k]]); me.wk.worker.postMessage({ fps: me.s.fps }); me.pace = pacer(); me.rate = 0; me.slow = true; easy(me); }
   async function control(q) {
     q = q || {};
     if (q.do === "look") look();
     else if (q.do === "set") { if (!okId(q.screen)) return { ok: false, error: "no such screen" }; const was = S.outs[q.screen], s = clean(Object.assign({}, was, q.set && typeof q.set === "object" ? q.set : {}, { gone: false })); if (!was && Object.keys(S.outs).length >= 40) return { ok: false, error: "Too many screens." };
       if (s.on && !(was && was.on)) { if (!can()) return Object.assign(info(), { ok: false, error: "This works in the app itself, not in a browser." }); if (!look()) return Object.assign(info(), { ok: false, error: "NDI\u2019s own software isn\u2019t on this computer yet." }); }
-      S.outs[q.screen] = s; save(); const r = run.get(q.screen); if (!s.on) stop(q.screen); else if (!r || r.err || JSON.stringify(r.s) !== JSON.stringify(s)) await start(q.screen); }
+      S.outs[q.screen] = s; save(); const r = run.get(q.screen); if (!s.on) stop(q.screen); else if (r && r.up && r.wk && r.s.fps !== s.fps && sameBut(r.s, s)) quick(q.screen, r); else if (!r || r.err || JSON.stringify(r.s) !== JSON.stringify(s)) await start(q.screen); }
     // the screens there are, and their names: one that was removed isn't sent any more, one that is back goes on
     else if (q.do === "names") { const n = q.names && typeof q.names === "object" ? q.names : null; if (!n || !Object.keys(n).length) return info(); let dirty = false; for (const k of Object.keys(S.outs)) { const s = S.outs[k], gone = !Object.prototype.hasOwnProperty.call(n, k), name = gone ? s.name : str(n[k], 80); if (gone === s.gone && name === s.name) continue; s.gone = gone; s.name = name; dirty = true; if (gone) stop(k); else if (s.on) await start(k); } if (dirty) save(); }
     else return { ok: false, error: "?" };
@@ -136,7 +141,7 @@ const paced = (me) => { const r = me.pace.rate(performance.now()); if (Math.abs(
 function createSyphon(o) {
   // o: node (native/syphon.m, or nothing), view (capture.js), port, file (syphon.json), say(state), find (for the tests)
   const say = o.say || (() => {}), again = o.again || AGAIN, find = o.find || findSyphon, run = new Map(); let part = null, there = false, have = false, closing = false, begun = false, shown = "";
-  const okId = (k) => typeof k === "string" && /^[\w-]{1,60}$/.test(k) && k !== "__proto__" && k !== "constructor", clean = (s) => { s = s && typeof s === "object" ? s : {}; return { on: s.on === true, name: str(s.name, 80), size: SIZES[s.size] ? String(s.size) : "1080", gone: s.gone === true }; };
+  const okId = (k) => typeof k === "string" && /^[\w-]{1,60}$/.test(k) && k !== "__proto__" && k !== "constructor", clean = (s) => { s = s && typeof s === "object" ? s : {}; return { on: s.on === true, name: str(s.name, 80), size: SIZES[s.size] ? String(s.size) : "1080", fps: FPS.includes(+s.fps) ? +s.fps : 60, gone: s.gone === true }; };
   let S = { v: 1, outs: {} }; try { const j = JSON.parse(fs.readFileSync(o.file, "utf8")); if (j && j.outs && typeof j.outs === "object") for (const k of Object.keys(j.outs).slice(0, 40)) if (okId(k)) S.outs[k] = clean(j.outs[k]); } catch (e) {}
   const save = () => { try { fs.mkdirSync(path.dirname(o.file), { recursive: true }); const t = o.file + ".tmp"; fs.writeFileSync(t, JSON.stringify(S)); fs.renameSync(t, o.file); } catch (e) {} };
   const can = () => !!(o.view && o.view.shared && o.node && fs.existsSync(o.node));
@@ -150,24 +155,26 @@ function createSyphon(o) {
   async function start(k, tries) {
     // the same name: the output stays there for whoever shows it, also when only its size is another one
     const s = S.outs[k], old = run.get(k), go = !closing && !!s && s.on && !s.gone; let out = null; if (go && old && old.good && old.out && old.name === nameOf(k)) { out = old.out; old.out = null; }
-    stop(k); if (!go) return; const me = { s: Object.assign({}, s), name: "", up: false, at: 0, err: "", seen: !!out && old.seen, over: false, out, good: !!out, pace: pacer(), rate: 0 }; me.name = nameOf(k); run.set(k, me);
+    stop(k); if (!go) return; const me = { s: Object.assign({}, s), name: "", up: false, at: 0, err: "", seen: !!out && old.seen, over: false, out, good: !!out, slow: false, pace: pacer(), rate: 0, url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(k) + "&via=cast&to=syphon" }; me.name = nameOf(k); run.set(k, me);
     const fell = (why) => { if (me.over) return; const long = !!me.at && performance.now() - me.at > (o.long || LONG), n = long ? 0 : tries || 0; end(me, n < HOLD); me.over = true; me.up = false; me.err = why; tell(); me.t = setTimeout(() => { if (run.get(k) === me) start(k, long ? 0 : n + 1); }, (long ? AT_ONCE : again[Math.min(n, again.length - 1)]) * 1000); if (me.t.unref) me.t.unref(); };
     if (!can()) return fell("This works in the app itself, on a Mac."); if (!look()) return fell(none()); const [w, h] = SIZES[s.size];
     try {
       if (!me.out) me.out = part.open(me.name);
-      const v = await o.view.shared({ url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(k) + "&via=cast&to=syphon", w, h, fps: 60, watch: true }, (surface, done) => { const took = !me.over && !!me.out && part.send(me.out, surface, false, done); if (took === true) me.pace.hit(performance.now()); return took; }, (why) => fell(why));
+      const v = await o.view.shared({ url: me.url, w, h, fps: s.fps, watch: true }, (surface, done) => { const took = !me.over && !!me.out && part.send(me.out, surface, false, done); if (took === true) me.pace.hit(performance.now()); return took; }, (why) => fell(why));
       if (me.over) { try { v.close(); } catch (e) {} return; } me.view = v; me.up = me.good = true; me.at = performance.now();
-      me.beat = setInterval(() => { let n = false; try { n = part.seen(me.out) === true; } catch (e) {} const r = paced(me); if (n !== me.seen || r) { me.seen = n; tell(); } }, o.every || 500); if (me.beat.unref) me.beat.unref(); tell();
+      me.beat = setInterval(() => { if (me.slow) quick(me); let n = false; try { n = part.seen(me.out) === true; } catch (e) {} const r = paced(me); if (n !== me.seen || r) { me.seen = n; tell(); } }, o.every || 500); if (me.beat.unref) me.beat.unref(); tell();
     } catch (e) { fell(String(e && e.message || e)); }
   }
   function end(me, hold) { clearTimeout(me.t); clearInterval(me.beat); try { if (me.view) me.view.close(); } catch (e) {} me.view = null; if (hold && me.good) return; try { if (me.out) part.close(me.out); } catch (e) {} me.out = null; }
   function stop(k) { const me = run.get(k); if (!me) return; run.delete(k); me.over = true; end(me); }
+  // another number of pictures a second, as it runs (asked for again until the window has it)
+  function quick(me) { if (me.over || !me.up) return; me.slow = !(o.pace || pace)(me.url, me.s.fps); }
   async function control(q) {
     q = q || {};
     if (q.do === "look") seek();
     else if (q.do === "set") { if (!okId(q.screen)) return { ok: false, error: "no such screen" }; const was = S.outs[q.screen], s = clean(Object.assign({}, was, q.set && typeof q.set === "object" ? q.set : {}, { gone: false })); if (!was && Object.keys(S.outs).length >= 40) return { ok: false, error: "Too many screens." };
       if (s.on && !(was && was.on)) { if (!can()) return Object.assign(info(), { ok: false, error: "This works in the app itself, on a Mac." }); if (!look()) return Object.assign(info(), { ok: false, error: none() }); }
-      S.outs[q.screen] = s; save(); const r = run.get(q.screen); if (!s.on) stop(q.screen); else if (!r || r.err || JSON.stringify(r.s) !== JSON.stringify(s)) await start(q.screen); }
+      S.outs[q.screen] = s; save(); const r = run.get(q.screen); if (!s.on) stop(q.screen); else if (r && r.up && r.s.fps !== s.fps && sameBut(r.s, s)) { r.s = Object.assign({}, s); r.pace = pacer(); r.rate = 0; quick(r); } else if (!r || r.err || JSON.stringify(r.s) !== JSON.stringify(s)) await start(q.screen); }
     else if (q.do === "names") { const n = q.names && typeof q.names === "object" ? q.names : null; if (!n || !Object.keys(n).length) return info(); let dirty = false; for (const k of Object.keys(S.outs)) { const s = S.outs[k], gone = !Object.prototype.hasOwnProperty.call(n, k), name = gone ? s.name : str(n[k], 80); if (gone === s.gone && name === s.name) continue; s.gone = gone; s.name = name; dirty = true; if (gone) stop(k); else if (s.on) await start(k); } if (dirty) save(); }
     else return { ok: false, error: "?" };
     tell(true); return info();

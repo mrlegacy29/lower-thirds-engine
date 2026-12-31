@@ -866,6 +866,10 @@ const LYRICS = 'Amazing Grace\nJohn Newton\n\n[Verse 1]\nAmazing grace how sweet
     d.open({ screen: 'a', display: '2' }); d.open({ screen: 'b', display: '2' }); await sleep(5);
     d.closeAll();
     ok('displays: all closed with the console', d.count() === 0 && made.slice(2).every(x => x.dead));
+    { let wins = []; monitors = [{ id: 1, label: 'iMac', bounds: { x: 0, y: 0, width: 2560, height: 1440 }, internal: true, displayFrequency: 60 }, { id: 2, label: 'Main', bounds: { x: 2560, y: 0, width: 3840, height: 2160 }, displayFrequency: 29.97 }, { id: 3, label: 'Stage', bounds: { x: 0, y: 1440, width: 1920, height: 1080 }, displayFrequency: 60 }];
+      const f = createDisplays({ BrowserWindow: FakeWin, screen: scr, fills: () => { if (wins === null) throw new Error('no'); return wins; } }), on = () => f.list().filter(x => x.pp).map(x => x.label).join();
+      ok('displays: ProPresenter shows nowhere: none', on() === '' && f.list()[1].hz === 30); wins = [[100, 60, 1800, 1100, 0], [2560, 0, 3840, 2160, 25]]; ok('...its window lies over a whole display: that one', on() === 'Main'); wins = [[0, 0, 2560, 1440, 0], [2560, 0, 3840, 2160, 0]]; ok('...its own window fills the display with the menu bar: not that one', on() === 'Main'); wins = [[0, 0, 2560, 1440, 25], [0, 1440, 1920, 1080, 25], [2560, 0, 3840, 2160, 0]]; ok('...what lies above everything is an output, there too', on() === 'iMac,Stage'); wins = [[2560, 0, 3840, 1080, 25]]; ok('...half of one: no', on() === ''); wins = null; ok('...the Mac doesn\'t say: none', on() === ''); monitors = [monitors[1]]; }
+    monitors = [{ id: 2, label: 'Projector', bounds: { x: 1512, y: 0, width: 1920, height: 1080 } }];
     const mac = createDisplays({ BrowserWindow: FakeWin, screen: scr, platform: 'darwin' });
     mac.open({ screen: 'm', display: '2' }); await sleep(5);
     ok('displays: on a Mac it covers the menu bar without a Space of its own (simple full screen)', made[made.length - 1].full === true);

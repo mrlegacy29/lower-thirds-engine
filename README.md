@@ -1322,12 +1322,38 @@ off the graphics chip. NDI packs up every picture, sends it and unpacks it again
 1. **Screens**, choose the screen, and tick **Hand it to a program on this Mac** beside **Syphon**. There is nothing to install.
 2. In ProPresenter it is under **Settings**, **Inputs**, **Video Inputs**, **+**, as **LTE** with the screen's name; set **Alpha Type** to **Premultiplied**. In OBS, add a **Syphon Client** source.
 
-- It is always see-through, 60 pictures a second, and it has no sound.
+- It is always see-through, and it has no sound.
 - It works on one Mac only. To another computer, or on Windows, use NDI.
 - If the hidden window that draws the picture hangs or stops, the app notices within about ten seconds and puts another in its place. The
   output itself stays there meanwhile, with the last picture, so ProPresenter or OBS doesn't lose it. NDI does the same.
 - One of several builders can have one of its own: **Goes to**, **New Syphon output for it**, in Builder.
 - **Smooth scrolling needs a screen that shows 60 pictures a second.** Many 4K screens run at 30, and then what scrolls moves in steps, however it gets there. 1920 × 1080 at 60 looks smoother than 4K at 30.
+
+### How many pictures a second
+
+Syphon and NDI each have a list for it beside their size: 24, 25, 30, 50 or 60. It can be changed at any time: the output stays there, and
+ProPresenter or OBS doesn't lose it.
+
+**What fits is as many as ProPresenter's screen shows, or exactly twice as many.** The app sees which display ProPresenter fills and how many
+pictures that display shows. It marks the number that fits in both lists as **(recommended)**, and says why under **Speed**. If something else is
+set, **Use 60** (or whatever fits) sets it for Syphon and NDI together.
+
+| ProPresenter's screen shows | Recommended |
+|---|---|
+| 60 | 60, the same |
+| 50 | 50, the same |
+| 30 | 60, exactly double |
+| 25 | 50, exactly double |
+| 24 | 24, the same |
+
+- **Why double, and not 30 on a screen of 30?** Two programs never start their pictures at the same moment. At 30, one is shown twice or left out
+  now and then, and what scrolls catches. Worked out from the lyrics as they
+  really went out, that was 3 to 40 of 100 pictures, different each time; at 60, no more than 1 of 100.
+- Set the screen itself to 60 if it can do that: at 30 everything on it moves in larger steps, however it gets there.
+- With several screens of ProPresenter's that differ, the largest counts. Choose another in the list beside it.
+- While ProPresenter shows on no screen, it goes by the display that is connected, and says so. If ProPresenter runs on another computer, this app can't
+  see its screen: 60 fits, unless that screen shows 50.
+- For the stream's own screen, choose what OBS itself runs at: in OBS under **Settings**, **Video**.
 
 ### NDI: a screen over the network, without a cable
 
@@ -1399,7 +1425,7 @@ opens these steps, and ticks off the ones it can see:
 5. In **Looks**, add one named **Scrolling lyrics**: on the main screen **Slide** off, **Props** on.
 6. Two macros. **Lyrics on**: that look, and that prop. **Lyrics off**: the usual look, and Clear Props. The first goes on a song's first slide,
    the second on its last.
-7. The screen itself has to show 60 pictures a second. The guide says when one shows only 30, as many 4K screens do.
+7. The screen itself should show 60 pictures a second. The guide says when one shows only 30, as many 4K screens do, and which speed to send.
 8. **Leave them to ProPresenter**: F1 and F2 on that computer stay ProPresenter's own. Clearing there takes the lyrics off as well.
 
 The operator then clicks slides as always. If anything goes wrong, **Lyrics off** brings the usual slides back.

@@ -9,6 +9,7 @@
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
 #import <IOSurface/IOSurface.h>
+#import <CoreGraphics/CoreGraphics.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
 #include <node_api.h>
@@ -71,8 +72,17 @@ static napi_value send_(napi_env e, napi_callback_info i) { @autoreleasepool {
 static napi_value seen(napi_env e, napi_callback_info i) { @autoreleasepool { size_t c = 1; napi_value a[1]; napi_get_cb_info(e, i, &c, a, NULL, NULL); LTOut* o = c ? of(e, a[0]) : nil; return o ? yes(e, [o->server hasClients]) : NULL; } }
 static napi_value close_(napi_env e, napi_callback_info i) { @autoreleasepool { size_t c = 1; napi_value a[1]; void* p = NULL; napi_get_cb_info(e, i, &c, a, NULL, NULL); if (c && napi_get_value_external(e, a[0], &p) == napi_ok && p) end((__bridge LTOut*)p); return NULL; } }
 
+/* covers(the start of a program's name) -> [x, y, width, height, layer] of each of its windows that is on a screen now: displays.js sees by that
+   which display ProPresenter shows on. Only whose window it is and where it lies: a Mac tells that without any permission, and nothing in it is read */
+static napi_value covers(napi_env e, napi_callback_info i) { @autoreleasepool {
+  size_t c = 1; napi_value a[1], r; napi_get_cb_info(e, i, &c, a, NULL, NULL); NSString* n = c ? text(e, a[0]) : nil; napi_create_array(e, &r); if (!n.length) return r;
+  NSArray* l = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID)); uint32_t k = 0;
+  for (NSDictionary* w in l) { NSString* o = w[(id)kCGWindowOwnerName]; CGRect b; if (![o isKindOfClass:NSString.class] || ![o hasPrefix:n] || !CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)w[(id)kCGWindowBounds], &b)) continue;
+    const double v[5] = { b.origin.x, b.origin.y, b.size.width, b.size.height, [w[(id)kCGWindowLayer] doubleValue] }; napi_value q; napi_create_array_with_length(e, 5, &q); for (uint32_t j = 0; j < 5; j++) { napi_value d; napi_create_double(e, v[j], &d); napi_set_element(e, q, j, d); } napi_set_element(e, r, k++, q); if (k >= 200) break; }
+  return r; } }
+
 static napi_value init(napi_env e, napi_value x) {
-  const napi_property_descriptor d[] = { { "load", 0, load, 0, 0, 0, napi_enumerable, 0 }, { "open", 0, open_, 0, 0, 0, napi_enumerable, 0 }, { "send", 0, send_, 0, 0, 0, napi_enumerable, 0 }, { "seen", 0, seen, 0, 0, 0, napi_enumerable, 0 }, { "close", 0, close_, 0, 0, 0, napi_enumerable, 0 } };
+  const napi_property_descriptor d[] = { { "load", 0, load, 0, 0, 0, napi_enumerable, 0 }, { "covers", 0, covers, 0, 0, 0, napi_enumerable, 0 }, { "open", 0, open_, 0, 0, 0, napi_enumerable, 0 }, { "send", 0, send_, 0, 0, 0, napi_enumerable, 0 }, { "seen", 0, seen, 0, 0, 0, napi_enumerable, 0 }, { "close", 0, close_, 0, 0, 0, napi_enumerable, 0 } };
   napi_define_properties(e, x, sizeof d / sizeof *d, d); return x;
 }
 NAPI_MODULE(syphon, init)

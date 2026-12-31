@@ -19,13 +19,21 @@ function createDisplays(o) {
   const wins = new Map();          // screen id -> { win, display }
 
   function all() { try { return screen.getAllDisplays() || []; } catch (e) { return []; } }
+  /* Which displays ProPresenter fills now: one of its windows lies exactly over the whole display. Its outputs lie above everything else, so
+     when there are such windows only they count; otherwise not the display with the menu bar, where its own window can be as large. */
+  function filled(l, prim) {
+    let w; try { w = o.fills ? o.fills() : []; } catch (e) { w = []; } if (!Array.isArray(w) || !w.length) return new Set();
+    const near = (a, b) => Math.abs(a - b) <= 2, on = []; for (const d of l) { const b = d.bounds || {}; for (const v of w) if (near(v[0], b.x) && near(v[1], b.y) && near(v[2], b.width) && near(v[3], b.height)) on.push([d.id, v[4] > 0]); }
+    const top = on.some((x) => x[1]); return new Set(on.filter((x) => (top ? x[1] : l.length > 1 && !(prim && prim.id === x[0]))).map((x) => x[0]));
+  }
   function find(id) { return all().find((d) => String(d.id) === String(id)) || null; }
   function list() {
     let prim = null; try { prim = screen.getPrimaryDisplay(); } catch (e) {}
-    return all().map((d, i) => {
+    const l = all(), pp = filled(l, prim);
+    return l.map((d, i) => {
       const b = d.bounds || { x: 0, y: 0, width: 0, height: 0 };
       return { id: String(d.id), label: String(d.label || ("Display " + (i + 1))), primary: !!(prim && prim.id === d.id),
-               internal: !!d.internal, width: b.width, height: b.height, x: b.x, y: b.y, scale: d.scaleFactor || 1, hz: Math.round(+d.displayFrequency || 0) };
+               internal: !!d.internal, width: b.width, height: b.height, x: b.x, y: b.y, scale: d.scaleFactor || 1, hz: Math.round(+d.displayFrequency || 0), pp: pp.has(d.id) };
     });
   }
   function open() { return [...wins].map(([screenId, w]) => ({ screen: screenId, display: w.display })); }
