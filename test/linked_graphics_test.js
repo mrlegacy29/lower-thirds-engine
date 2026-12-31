@@ -356,7 +356,7 @@ async function until(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms
     choose(W, frameRow().querySelector('.lopts select.lsel'), 'pk:christmas:frame-tinsel');
     await until(() => fEl().box.mediaSrc === '/bin/' + SHA2 + '.png', 3000); await sleep(100);
     ok('changing it in Preview marks the chip "edited"', /edited/i.test(frameRow().querySelector('.lhead .lchip').textContent));
-    ok('...and the tile says "edited: Take to send"', /edited: Take to send/.test(tile().textContent));
+    ok('...and the tile says that a Take updates it', /changed: Take updates it/.test(tile().textContent));
     click(W, addBtn('Name/title')); await sleep(50);
     const pend = [...D.querySelectorAll('#logoBtns button.ltile.t-new')];
     ok('a layer added but not taken gets a NOT TAKEN tile: "press Take"', pend.length >= 1 && /press Take/.test(pend[pend.length - 1].textContent) && pend[pend.length - 1].disabled);

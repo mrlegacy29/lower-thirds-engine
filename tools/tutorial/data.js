@@ -40,7 +40,7 @@ const DONTS=[
   ["Don\u2019t press F1 to take a verse down","F1 is Clear everything. The frame, the snow and the list of verses go with it.","Press F2","It takes only the slide. The frame stays, and you are back on the camera."],
   ["Don\u2019t clear first when the wrong slide is up","People see the empty moment, and then the change.","Click the right slide","It takes the place of the wrong one straight away."],
   ["Don\u2019t click a slide just to see what it is","A click is live, on the stream and in the room.","Right-click it, Show it on Preview","Only you see it there. Press Take when it is right."],
-  ["Don\u2019t press Restart now during a service","The app closes and opens again, and the graphics are gone until it is back.","Leave the banner alone until after","If you forget, the new version is there the next time the app opens."],
+  ["Don\u2019t press Restart now during a service","A projector, NDI and Syphon go dark until the app is back. What OBS shows stays up, but you can\u2019t change it.","Leave the banner alone until after","If you forget, the new version is there the next time the app opens."],
   ["Don\u2019t close the app","OBS gets its graphics from it. No app, no graphics.","Leave it open until you have left the air","Other windows can be in front of it. On a Mac you may close the window, as long as you don\u2019t quit the app."]]],
  ["Builder and Preview",[
   ["Don\u2019t wonder why the stream didn\u2019t change","A change in Builder stays on Preview, however good it looks there.","Press Take to air","It lights up red when something is waiting. Ctrl+Enter does the same."],
@@ -78,7 +78,7 @@ const MORE=[
 ];
 const CHECKS=[
  ["The day before",["Put the songs, scriptures and names in one playlist, in order","Link photos and videos to your picture plate, unless they should fill the stream","Open every frame and film you will use once, while you are online","If you use the ESV or another online Bible, look the passages up now"]],
- ["Half an hour before",["Open ProPresenter, then Lower Thirds Engine, then OBS","Press Check at the top of Shows and see to what it lists","See that the OBS light is green","If an update is ready, restart now or leave it until after","Click one slide, look at it in OBS, then press F1"]],
+ ["Half an hour before",["Open ProPresenter, then Lower Thirds Engine, then OBS if you use it","Press Check at the top of Shows and see to what it lists","If you stream with OBS: see that its light is green","If an update is ready, restart now or leave it until after","Click one slide, see it arrive where people will see it (OBS, ProPresenter or the projector), then press F1"]],
  ["During the service",["Click slides, or press the right arrow","F2 to go back to the camera, frame still up","Wrong slide: click the right one","After a change in Builder: Take to air"]],
  ["Afterwards",["F1, so nothing is left on a screen","End the stream and the recording","Save the look if you changed it","Press Restart now if an update is waiting"]]
 ];
