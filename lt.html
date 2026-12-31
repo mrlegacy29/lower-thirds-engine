@@ -1139,7 +1139,7 @@
   .cdots{display:flex;flex:none;gap:0;margin:-3px -4px -3px 0} .cdots>*{width:20px;height:22px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;border-radius:6px}
   .cdot{display:block;width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)} .cdot.no{background:var(--panel3)} .cdots>:hover .cdot{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 0 0 2px var(--panel),0 0 0 3px var(--faint)} .cdots>.on .cdot,.cdots>:focus-visible .cdot{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 0 0 2px var(--panel),0 0 0 3.5px var(--lamp)}
   .mb-nm{display:flex;align-items:center;gap:8px} .mb-nm>.mb-name{flex:1;min-width:0} .mb-nm>.cdots{max-width:62%;flex-wrap:wrap;justify-content:flex-end}
-  .po-row{align-items:center} .po-row .seg button{padding:4px 12px} .po-row .seg+.fv-l{margin-left:10px}
+  .po-row{align-items:center} .po-row .seg button{flex:0 0 auto;padding:4px 12px;white-space:nowrap} .po-row .seg+.fv-l{margin-left:10px}
   .mb-main{display:flex;flex-direction:column;min-height:0;min-width:0}
   .mb-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:11px 18px;border-bottom:1px solid var(--line)}
   .mb-path{font-weight:700;font-size:15px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -6899,9 +6899,9 @@ function shadeWork(p,w,h){ const N=w*h, T=new Uint8Array(N), Q=new Int32Array(N)
   const c=(n,k)=>p[n*4+k]*p[n*4+3]/255, near=(a,b,t)=>Math.abs(p[a*4+3]-p[b*4+3])<=t&&Math.abs(c(a,0)-c(b,0))<=t&&Math.abs(c(a,1)-c(b,1))<=t&&Math.abs(c(a,2)-c(b,2))<=t;
   for(let y=8;y<h-8;y+=2) for(let x=8;x<w-8;x+=2){ const n=y*w+x, a=p[n*4+3]; if(a<4||a>236) continue; const U=n-8*w, D=n+8*w, d=Math.max(Math.abs(p[U*4+3]-p[D*4+3]),Math.abs(p[n*4-29]-p[n*4+35])); if(d<2||d>36||!near(U,n,20)||!near(n,D,20)||!near(n-8,n,20)||!near(n,n+8,20)) continue; T[n]=1; Q[e++]=n; }
   for(let i=0;i<e;i++){ const n=Q[i], x=n%w; for(const q of [x?n-1:-1,x<w-1?n+1:-1,n-w,n+w]){ if(q<0||q>=N||T[q]||p[q*4+3]>250||!near(n,q,5)) continue; T[q]=1; Q[e++]=q; } }
-  // the shade, closed up behind the solid parts: from one side of a line to the other, up and down or along the row, whichever is nearer; under a wide bar only just past its edge
+  // the shade, closed up behind the solid parts: from one side of a line to the other, up and down or along the row, whichever is nearer; under a wide bar only just past its edge, and nowhere more than the picture itself covers there (beside a vine there is nothing)
   const l=new Uint8ClampedArray(N*4); for(let n=0;n<N;n++) if(T[n]){ const q=n*4; l[q]=p[q]; l[q+1]=p[q+1]; l[q+2]=p[q+2]; l[q+3]=p[q+3]; }
-  const G=new Uint16Array(N), run=(a0,step,len,past)=>{ let was=-1; for(let i=0;i<=len;i++){ if(i<len&&!T[a0+i*step]) continue; const r=i-was-1, a=was, A=a>=0?(a0+a*step)*4:-1, B=i<len?(a0+i*step)*4:-1; was=i; if(!r||(A<0&&B<0)) continue; for(let j=1;j<=r;j++){ const n=a0+(a+j)*step, q=n*4, z=r<=past?(A<0?B:B<0?A:-2):j<4&&A>=0?A:r-j<3&&B>=0?B:-1; if(z===-1||(G[n]&&G[n]<=r)) continue; G[n]=Math.min(65535,r); const u=j/(r+1); for(let k=0;k<4;k++) l[q+k]=z===-2?p[A+k]+(p[B+k]-p[A+k])*u:p[z+k]; } } };
+  const G=new Uint16Array(N), run=(a0,step,len,past)=>{ let was=-1; for(let i=0;i<=len;i++){ if(i<len&&!T[a0+i*step]) continue; const r=i-was-1, a=was, A=a>=0?(a0+a*step)*4:-1, B=i<len?(a0+i*step)*4:-1; was=i; if(!r||(A<0&&B<0)) continue; for(let j=1;j<=r;j++){ const n=a0+(a+j)*step, q=n*4, z=r<=past?(A<0?B:B<0?A:-2):j<4&&A>=0?A:r-j<3&&B>=0?B:-1; if(z===-1||(G[n]&&G[n]<=r)) continue; G[n]=Math.min(65535,r); const u=j/(r+1); for(let k=0;k<4;k++) l[q+k]=z===-2?p[A+k]+(p[B+k]-p[A+k])*u:p[z+k]; if(l[q+3]>p[q+3]) l[q+3]=p[q+3]; } } };
   for(let x=0;x<w;x++) run(x,w,h,40); for(let y=0;y<h;y++) run(y*w,1,w,420);
   // what is left in the eye of a letter is shade too
   for(let n=0;n<N;n++){ if(T[n]||!G[n]) continue; const q=n*4, a=p[q+3], b=l[q+3]; if(Math.abs(a-b)<=9&&Math.abs(c(n,0)-l[q]*b/255)<=9&&Math.abs(c(n,1)-l[q+1]*b/255)<=9&&Math.abs(c(n,2)-l[q+2]*b/255)<=9) T[n]=1; }
@@ -8725,7 +8725,8 @@ function createStage(scaler,opts){
      unless one was given its own way (anim.own). A plate that comes up together with its frame waits until the frame is there. */
   let cameNow=new Set();
   const OUT_OF={type:"drawer",dir:"auto",dur:700,ease:"smooth"};      // (a shape that stands on the frame comes out of it, whatever the frame says)
-  function plateAnim(d,a){ const o=byId(a.owner), t=o&&(o.ptx||(shpOf(a.look&&a.look.box)?normTx(OUT_OF):null)); if(!t||!d.anim||d.anim.own||(d.type==="bulletList"&&d.anim.by)) return null; const n=Object.assign({},d.anim,{tin:t,tout:Object.assign({},t,{dur:Math.round(t.dur*.8)}),delay:0}); delete n.by;
+  const WIPE_BACK={left:"right",right:"left",up:"down",down:"up"};
+  function plateAnim(d,a){ const o=byId(a.owner), t=o&&(o.ptx||(shpOf(a.look&&a.look.box)?normTx(OUT_OF):null)); if(!t||!d.anim||d.anim.own||(d.type==="bulletList"&&d.anim.by)) return null; const n=Object.assign({},d.anim,{tin:t,tout:Object.assign({},t,{dur:Math.round(t.dur*.8)},t.type==="wipe"&&WIPE_BACK[t.dir]?{dir:WIPE_BACK[t.dir]}:null),delay:0}); delete n.by;
     if(cameNow.has(o.id)&&o.anim) n.delay=Math.round((+o.anim.delay||0)+(o.anim.tin?(+o.anim.tin.dur||0)*(TX_FIELD[o.anim.tin.type]?.78:.6):(+o.anim.durIn||0)*.6)); return {anim:n,_wa:true}; }
   function withAttach(d){
     const a=attachNow.get(d.id); if(!a) return d; const mv=plateAnim(d,a);
@@ -15412,7 +15413,7 @@ if(!isOutput){
   function frPick(){ if(!frCan()) return; const d=frCur(), p=d&&packBase(d.box.mediaSrc), l=packs.filter(x=>x&&x.folders), own=/^pack:([^:]+)/.exec(binUI.view||""), at=p&&(p.pk.folders||/^frame-/.test(p.m.id))?p.pk:own&&l.find(x=>x.id===own[1])||l.find(x=>x.id==="victory")||l[0];
     openMediaBin({title:d?"Choose another frame":"Choose a frame",view:"pack:"+at.id,cat:"Frames",pick:(src,meta)=>{ frUse(src,meta||{}).catch(e=>tell("Couldn\u2019t get that frame.\n\n"+String((e&&e.message)||e))); }}); }
   async function frUse(src,meta){ const p=packBase(src), w=+meta.w||0, h=+meta.h||0;
-    if(p&&/^(plate|song|picture|name|camera)-/.test(p.m.id)||!p&&w&&h&&Math.abs(w/h-16/9)>.02){ tell("That picture isn\u2019t a frame.\n\nA frame goes all the way around the screen and is see-through in the middle. In a pack they are under Frames."); return; }
+    if(p&&/^(plate|song|picture|lower|name|camera)-/.test(p.m.id)||!p&&w&&h&&Math.abs(w/h-16/9)>.02){ tell("That picture isn\u2019t a frame.\n\nA frame goes all the way around the screen and is see-through in the middle. In a pack they are under Frames."); return; }
     histBreak(); const had=frCur(), d=had||createElement("media");
     if(!had){ d.layout={x:0,y:0,w:STAGE_W,h:STAGE_H}; d.box.radius=0; d.clearImmune=true; const i=preview.elements.findIndex(e=>!(e&&e.type==="media"&&wholePic(e))); d.name=TYPE_LABELS.media; preview.elements.splice(i<0?preview.elements.length:i,0,d); }
     selectedId=d.id; addOpen=false; await setGraphic(d,src,meta); histBreak(); takeNote("\u201c"+shCut(d.name||"The frame",40)+"\u201d is on Preview. Take sends it"); }
@@ -16377,7 +16378,7 @@ if(!isOutput){
   function pairedLook(pk,m){
     let id=String(m&&m.id||"").replace(/-video$/,"").replace(/--[a-z]+$/,"");      // (--gold: one of the versions of a frame)
     const refined=/-refined$/.test(id); id=id.replace(/-refined$/,"");
-    const mt=/^(?:frame|plate|song|picture)-(.+)$/.exec(id); if(!mt) return "";
+    const mt=/^(?:frame|plate|song|picture|lower)-(.+)$/.exec(id); if(!mt) return "";
     if(pk.own) return (pk.looks||[]).some(l=>l&&l.file===mt[1]+".json")?mt[1]+".json":"";
     for(const sc of (pk.scenes||[])){
       const lk=sc&&sc.look; if(!lk||!lk.files||typeof lk.files[mt[1]]!=="string") continue;
@@ -16532,16 +16533,16 @@ if(!isOutput){
     await Promise.all((packs||[]).filter(pk=>pk&&pk.folders&&pk.media&&!binPackMedia[pk.id]).map(pk=>binLoadPackMedia(pk).catch(()=>{})));
     const pi=packBase(src), file=pi&&pi.pk.own&&/^frame-/.test(pi.m.id)&&pairedLook(pi.pk,pi.m); if(!file) return no();
     try{ const c=(await fetchPackLook(pi.pk,file)).config, f=(c.elements||[]).find(e=>e&&e.type==="media"&&(e.attach||[]).length); packFiles(pi.pk,c).catch(()=>{}); if(d.box.mediaSrc!==src) return;
-      d.kit=cleanAttach(f&&f.attach).map(a=>Object.assign({},a,picWay((c.elements||[]).find(e=>e&&e.id===a.to))?{pic:true}:{})); if(pi.m.ver&&pi.m.kind==="video") mvSet([],d,"video",true);
+      d.kit=cleanAttach(f&&f.attach).map(a=>Object.assign({},a,picWay((c.elements||[]).find(e=>e&&e.id===a.to))?{pic:true}:{})); mvSet([],d,pi.m.kind,true);
       if(rcOf(src)&&d.kit.length){ const k=await Promise.all(d.kit.map(async a=>a.look?Object.assign({},a,{look:await rcLook(a.look,src,null,!!a.pic,d)}):a)); if(d.box.mediaSrc===src) d.kit=k; } }catch(e){ no(); } }
-  /* HOW A FRAME OF OURS MOVES when it is put in: as its file says (tin: then its plates come in each in its own way), else by its kind, with its plates out of it. Only a frame that is new here: what was
+  /* HOW A FRAME OF OURS MOVES when it is put in: as its file says (tin: then its plates come in each in its own way, or all as its ptx says), else by its kind, with its plates out of it. Only a frame that is new here: what was
      saved before moves the way it did. m: its picture in the pack. */
   const frameOf=(src)=>{ const p=packBase(src); return p&&p.pk.folders&&/^frame-/.test(p.m.id)?p:null; };
   function moveFor(p){ const m=p.m, g=m.group, n=[...String(m.name||"").split(",")[0]].reduce((a,c)=>a+c.charCodeAt(0),0)%2, k=(m.keep||[]).length;
     return m.front&&!/^Corners/.test(g)&&m.set!=="Earlier frames"?"sides":/^Large name/.test(g)?k?"grow":"sides":/^Solid/.test(g)?n?"runround":"sides":/^Bars/.test(g)?"sides":/^Corners/.test(g)?"corners":n?"chase":"trace"; }
   const moveTx=(ty,x)=>normTx({type:ty,dir:txEdged(ty)?"auto":txDir({type:ty}),dur:Math.round(shTxLong(ty)*(x||1)),ease:"smooth"}), moveBack=(t)=>Object.assign({},t,{dur:Math.round(t.dur*.7)});
   function frameDress(d,fresh){ const p=d&&d.type==="media"&&d.box&&!d.cam&&!d.brand&&frameOf(d.box.mediaSrc); if(!p) return false; const mk=cleanMarks((rcOf(d.box.mediaSrc)||{}).mk||p.m.keep); if(mk) d.marks=mk; else delete d.marks;
-    if(fresh&&!d.ptx&&(!d.anim||(!d.anim.tin&&!d.anim.tout&&!d.anim.own))){ d.anim=d.anim||animDefaults({}); d.anim.tin=p.m.tin?normTx(p.m.tin):moveTx(moveFor(p)); d.anim.tout=moveBack(d.anim.tin); if(!p.m.tin) d.ptx=moveTx("drawer"); if(p.m.front) d.front=p.m.front; else delete d.front; } return true; }
+    if(fresh&&!d.ptx&&(!d.anim||(!d.anim.tin&&!d.anim.tout&&!d.anim.own))){ d.anim=d.anim||animDefaults({}); d.anim.tin=p.m.tin?normTx(p.m.tin):moveTx(moveFor(p)); d.anim.tout=moveBack(d.anim.tin); if(p.m.ptx) d.ptx=clone(p.m.ptx); else if(!p.m.tin) d.ptx=moveTx("drawer"); if(p.m.front) d.front=p.m.front; else delete d.front; } return true; }
   // the frame a plate goes with, when that says how it moves
   function movedBy(d){ if(!d||shLayerEdit||tplE) return null; const f=preview.elements.find(g=>g&&g!==d&&wholePic(g)&&cleanAttach(g.attach).some(a=>a.to===d.id&&(g.ptx||shpOf(a.look&&a.look.box)))); return f||null; }
   // a plate with a shape that stands on the frame: made again for the frame's new picture
@@ -16769,7 +16770,7 @@ if(!isOutput){
       const o={to,name:r.name,from:v,look:pic&&!own?await picLook(r.part,e):pic?r.part:await fitKind(r.part,type,dt,e,Object.assign({fmt},fo))}, sd=e?sideOf(e):"";
       if((/^[tlr]$/.test(sd)||SHP[sd])&&o.look.box.mediaSrc&&!o.look.box.side) try{ const M=await sideMake(o.look.box,o.look.layout,sd,pic,0); o.look.box=M.box; o.look.layout=SHP[sd]?M.layout:clone(layoutOf(e)); }catch(x){}
       const own4=/^auto:/.test(v)&&preview.elements.find(f=>f&&f.type==="media"&&f.box&&rcOf(f.box.mediaSrc)&&(pairFor(f)||{}).v===v);
-      if(/^auto:/.test(v)&&!pic&&preview.elements.some(f=>{ const q=f&&f.type==="media"&&f.box&&packBase(f.box.mediaSrc); return q&&q.m.ver&&q.m.kind==="video"&&(pairFor(f)||{}).v===v; })&&artTo(o.look.box,"video")){ const q=packItemOf(o.look.box.mediaSrc); if(q) binEnsurePack(q.pk,q.m).catch(()=>{}); }
+      if(/^auto:/.test(v)&&!pic){ const f=preview.elements.find(f=>f&&f.type==="media"&&f.box&&packBase(f.box.mediaSrc)&&(pairFor(f)||{}).v===v), q=f&&artTo(o.look.box,packBase(f.box.mediaSrc).m.kind)&&packItemOf(o.look.box.mediaSrc); if(q) binEnsurePack(q.pk,q.m).catch(()=>{}); }
       if(own4) o.look=await rcLook(o.look,own4.box.mediaSrc,e,pic,own4);      // the frame has other colors: so has its plate
       if(dt&&dt!==type&&!/^el:/.test(v)) o.dt=dt;
       if(fmt) o.fmt=fmt;
@@ -21923,12 +21924,12 @@ if(!isOutput){
     if(g==="Midnight") return [m.kind==="video"?"Countdowns":"Slates"]; const k=PACK_KIND[g]; return !k||k===g?[g]:k==="Frames"||k==="Backgrounds"||g==="Snow"?[k]:[k,g]; }
   const packPath=(m)=>m.path||(m.path=packPathOf(m));
   // once, as a pack's list comes in
-  function packPaths(l){ const one=!l.some(m=>PACK_CATS.indexOf(packPathOf(m)[0])>=0&&m.group!=="Snow"), by=new Map(); l.forEach(m=>{ if(/^frame-/.test(m.id)) by.set((m.set||"")+"|"+desOf(m),m.ver?m.group:frG(m.group||"")); }); l.forEach(m=>{ const g=/^(?:plate|song|picture|name|camera)-/.test(m.id)&&by.get((m.set||"")+"|"+desOf(m)); if(g) m.fg=g; m.path=packPathOf(m,one); }); return l; }
+  function packPaths(l){ const one=!l.some(m=>PACK_CATS.indexOf(packPathOf(m)[0])>=0&&m.group!=="Snow"), by=new Map(); l.forEach(m=>{ if(/^frame-/.test(m.id)) by.set((m.set||"")+"|"+desOf(m),m.ver?m.group:frG(m.group||"")); }); l.forEach(m=>{ const g=/^(?:plate|song|picture|lower|name|camera)-/.test(m.id)&&by.get((m.set||"")+"|"+desOf(m)); if(g) m.fg=g; m.path=packPathOf(m,one); }); return l; }
   function packOrder(list,of){ const seen=new Map(), rank=(m)=>m?packPath(m).map((x,i,p)=>{ const k=p.slice(0,i+1).join("\u0000"), c=i?-1:PACK_CATS.indexOf(x); if(!seen.has(k)) seen.set(k,seen.size+10); return c>=0?c:i===1&&m.ver?fvRank(m):seen.get(k); }):[];
     return list.map((x,i)=>({x,i,r:rank(of(x))})).sort((a,b)=>{ for(let i=0;i<3;i++){ const d=(a.r[i]||0)-(b.r[i]||0); if(d) return d; } return a.i-b.i; }).map(y=>y.x); }
   const packSub=(m,cat)=>packPath(m).slice(cat?(m.ver&&!fvAll())||cat==="Plates"?2:1:0,cat?9:2).join(" \u203a ");      // (one version of the frames, one kind of plate: the row above says which)
   // its name under those headings: what they say already is left out
-  const packShort=(m)=>m.ver?fvName(m):String(m.name||"").replace(/ \(moving\)$/,"").replace(/,? (?:frame|(?:scripture|song|picture|name) plate)$/,"").replace(/ camera frame(?=, )/,"").replace(/^Medallion, (?=.)/,"").replace(/^./,c=>c.toUpperCase());
+  const packShort=(m)=>m.ver?fvName(m):String(m.name||"").replace(/ \(moving\)$/,"").replace(/,? (?:frame|(?:scripture|song|picture|lower third|name) plate)$/,"").replace(/ camera frame(?=, )/,"").replace(/^Medallion, (?=.)/,"").replace(/^./,c=>c.toUpperCase());
   /* One kind of thing out of a pack: Frames, Plates, Camera frames... box: {c, at}: the chosen one ("": all) and the view it was chosen in. A pack of
      frames in versions opens at its frames: they are what it is for, and all of it at once is some thousands of pictures. */
   function packCat(box,view,media){ const all=packAllOk(media), l=packOrder(media,m=>m); if(box.at!==view){ box.at=view; box.c=all||!l.length?"":packPath(l[0])[0]; } return media.some(m=>packPath(m)[0]===box.c)?box.c:all||!l.length?"":packPath(l[0])[0]; }
@@ -21945,8 +21946,8 @@ if(!isOutput){
   // "Black & Gold" is two colors; null: not the name of a color
   function colHex(n){ n=String(n||"").toLowerCase().replace(/ \((?:turning|moving)\)$/,"").trim(); if(n==="all colors") return ["#c9403a","#e2b23c","#3a76c9"]; if(!n) return null; const own=(x)=>Object.prototype.hasOwnProperty.call(COL,x)?COL[x]:""; if(own(n)) return [own(n)]; const l=n.split(/ (?:&|and|on) /).map(own); return l.every(Boolean)?l:null; }
   const colDot=(n,cls)=>{ const c=colHex(n), s=el("span",{class:cls||"cdot"}); if(c) s.style.background=c.length<2?c[0]:"linear-gradient(135deg,"+c.map((x,i)=>x+" "+Math.round(100*i/c.length)+"% "+Math.round(100*(i+1)/c.length)+"%").join(",")+")"; else s.classList.add("no"); return s; };
-  function famOf(m){ if(m._fam) return m._fam; const raw=m.ver?fvName(m):String(m.name||"").replace(/ \((?:moving|turning)\)/,""), tone=/ \(Refined\)$/.test(raw)?"Refined":"", own=/^(?:frame|plate|song|picture|name|camera)-/.test(m.id); let n=raw.replace(/ \(Refined\)$/,""), shape="", des="", col="", x;
-    if((x=/ camera frame, (.+)$/.exec(n))){ shape=x[1]; n=n.slice(0,x.index); } n=n.replace(/ (?:frame|(?:scripture|song|picture|name) plate)$/,""); const i=n.lastIndexOf(" \u00b7 "), j=n.indexOf(", ");
+  function famOf(m){ if(m._fam) return m._fam; const raw=m.ver?fvName(m):String(m.name||"").replace(/ \((?:moving|turning)\)/,""), tone=/ \(Refined\)$/.test(raw)?"Refined":"", own=/^(?:frame|plate|song|picture|lower|name|camera)-/.test(m.id); let n=raw.replace(/ \(Refined\)$/,""), shape="", des="", col="", x;
+    if((x=/ camera frame, (.+)$/.exec(n))){ shape=x[1]; n=n.slice(0,x.index); } n=n.replace(/ (?:frame|(?:scripture|song|picture|lower third|name) plate)$/,""); const i=n.lastIndexOf(" \u00b7 "), j=n.indexOf(", ");
     if((x=/^Medallion, (?:(outline) in |(solid) )?(.+)$/.exec(n))){ des=x[1]?"Outline":x[2]?"Solid":"Metal"; col=x[3].replace(/^./,c=>c.toUpperCase()); } else if(i>0&&colHex(n.slice(i+3))){ des=n.slice(0,i); col=n.slice(i+3); } else if(own&&j>0){ des=n.slice(0,j); col=n.slice(j+2); } else if(own&&colHex(n)){ des=String(m.group||"Frame").replace(/s$/,""); col=n; } else des=n;
     return m._fam={des,col,shape,tone,only:!!col&&des===String(m.group||"Frame").replace(/s$/,"")}; }
   // (only: it is called after its color and nothing else, "Midnight & Gold")
@@ -21965,7 +21966,7 @@ if(!isOutput){
   function colDots(all,on,go,plain,wheel){ if(all.length<2&&!wheel) return null; const box=el(plain?"span":"div",{class:"cdots",role:"group","aria-label":"Color"}); all.forEach(m=>{ const n=famOf(m).col, b=el(plain?"span":"button",{...(plain?{role:"button"}:{type:"button"}),title:n,"aria-label":n,"aria-pressed":String(m===on),class:m===on?"on":"",onclick:(e)=>{ e.stopPropagation(); go(m); }},[colDot(n)]); b.addEventListener("dblclick",(e)=>e.stopPropagation()); box.append(b); }); if(all.length<2) box.innerHTML="";
     if(wheel) box.append(el(plain?"span":"button",{...(plain?{role:"button"}:{type:"button"}),"data-wheel":"1",title:"Color wheel: "+wheel[1],"aria-label":"Color wheel",onclick:(e)=>{ e.stopPropagation(); wheel[0](); }},[el("span",{class:"cdot cring"})])); return box; }
   /* WHICH ONES: the row above the cards. In Plates which plate, in Camera frames which shape, and the finish where a pack has two. */
-  const PLATES=["Scripture plates","Song plates","Picture plates","Name plates"], SHAPES=[["wide (16:9)","Wide 16:9"],["standard (4:3)","Standard 4:3"],["extra wide (21:9)","Extra wide 21:9"]];
+  const PLATES=["Scripture plates","Song plates","Picture plates","Lower third plates","Name plates"], SHAPES=[["wide (16:9)","Wide 16:9"],["standard (4:3)","Standard 4:3"],["extra wide (21:9)","Extra wide 21:9"]];
   const oneOf=(l,v)=>l.indexOf(v)>=0?v:l[0], toneNow=()=>binUI.ft==="Refined"?"Refined":"";
   function packHas(list,c){ const s=(f)=>[...new Set(list.map(f).filter(Boolean))]; return {plate:c==="Plates"?PLATES.filter(p=>s(m=>packPath(m)[1]).indexOf(p)>=0):[],shape:c==="Camera frames"?SHAPES.map(x=>x[0]).filter(x=>s(m=>famOf(m).shape).indexOf(x)>=0):[],tone:s(m=>famOf(m).tone).length>0}; }
   function packOnly(list,c){ const h=packHas(list,c), p=h.plate.length&&oneOf(h.plate,binUI.fp), s=h.shape.length&&oneOf(h.shape,binUI.fs), t=toneNow(); let l=fvOnly(list).filter(m=>(!p||packPath(m)[1]===p)&&(!s||famOf(m).shape===s)); if(!h.tone) return l;
@@ -21990,7 +21991,7 @@ if(!isOutput){
   // moving or still: the one that is chosen, where there is any of it
   const packKindNow=(list,k)=>{ const has=(x)=>list.some(m=>m.kind===x); return has(k)?k:has("video")?"video":"image"; };
   /* STILL OR MOVING. A film and its still are two files of one thing (item): the same frame, plate or medallion. */
-  const mateOf=(p)=>{ if(!p||!/^(frame|plate|song|picture|name|camera|coin)-/.test(p.m.id)) return null; const k=p.m.kind==="video"?"image":"video"; return (binPackMedia[p.pk.id]||[]).find(x=>x.kind===k&&x.item===p.m.item&&!x.once)||null; };
+  const mateOf=(p)=>{ if(!p||!/^(frame|plate|song|picture|lower|name|camera|coin)-/.test(p.m.id)) return null; const k=p.m.kind==="video"?"image":"video"; return (binPackMedia[p.pk.id]||[]).find(x=>x.kind===k&&x.item===p.m.item&&!x.once)||null; };
   const mvSeg=(now,fn)=>el("div",{class:"seg mvs",role:"group","aria-label":"Still or moving"},[["image","Still","It stands still"],["video","Moving","A calm motion, round and round. A frame\u2019s plates move with it"]].map(([k,t,tip])=>el("button",{type:"button","data-mvk":k,text:t,title:tip,class:k===now?"on":"","aria-pressed":String(k===now),onclick:(e)=>{ e.stopPropagation(); if(k!==now) fn(k); }})));
   // another picture in a layer's box: a film is half as large as its still, so its border is counted twice (edgeK)
   function artPut(b,m,src){ const p=packItemOf(b.mediaSrc); if(p&&b.mediaFit==="edges"&&p.m.kind!==m.kind&&p.m.w>0&&m.w>0) b.edgeK=Math.round((+b.edgeK||1)*p.m.w/m.w*1e4)/1e4; b.mediaSrc=src; b.mediaLocal=""; b.mediaType=m.kind==="video"?"video":"image"; }
@@ -22132,7 +22133,7 @@ if(!isOutput){
           ext:m.ext,sha256:m.sha256,file:String(m.file||(m.id+"."+m.ext)),bytes:Number(m.bytes)||0,w:Number(m.w)||0,h:Number(m.h)||0,
           dur:Number(m.dur)||0,alpha:!!m.alpha,loop:!!m.loop,once:m.kind==="video"&&m.loop===false,...(Array.isArray(m.win)&&m.win.length===5&&m.win.every(x=>typeof x==="number"&&x>=0&&x<4000)?{win:m.win}:{}),
           ...(FV_ALL.indexOf(m.ver)>=0&&/^[a-z0-9-]{1,60}$/.test(m.of||"")?{ver:m.ver,of:m.of}:{}),...(Array.isArray(m.tint)&&m.tint.length===2&&m.tint.every(c=>/^#[0-9a-f]{6}$/i.test(c))?{tint:m.tint}:{}),
-          ...(Array.isArray(m.keep)&&m.keep.length<9&&m.keep.every(b=>Array.isArray(b)&&b.length===4&&b.every(x=>typeof x==="number"&&x>=0&&x<=1920))?{keep:m.keep}:{}), ...(m.front===1||m.front===2?{front:m.front}:{}), ...(m.tin&&TX_BY.has(m.tin.type)?{tin:normTx(m.tin)}:{}),
+          ...(Array.isArray(m.keep)&&m.keep.length<9&&m.keep.every(b=>Array.isArray(b)&&b.length===4&&b.every(x=>typeof x==="number"&&x>=0&&x<=1920))?{keep:m.keep}:{}), ...(m.front===1||m.front===2?{front:m.front}:{}), ...(m.tin&&TX_BY.has(m.tin.type)?{tin:normTx(m.tin)}:{}),...(m.ptx&&TX_BY.has(m.ptx.type)?{ptx:normTx(m.ptx)}:{}),
           ...(Array.isArray(m.safe)&&m.safe.length===4&&m.safe.every(x=>typeof x==="number"&&x>=0&&x<900)?{safe:m.safe}:{}),...(packBrand(m.brand)?{brand:packBrand(m.brand)}:{}),
           thumb:(t=>/^[a-z0-9][a-z0-9._-]{0,80}\.jpg$/.test(t)?t:"")(String(m.thumb||"").replace(/^thumbs\//,""))}));   // media.json says "thumbs/<id>.jpg"
         packPaths(binPackMedia[pk.id]); return binPackMedia[pk.id];
@@ -22479,7 +22480,7 @@ if(!isOutput){
 
   // What a file of a pack is: "Use" puts a frame where a frame was and a plate where a plate was. Anything else (a countdown, snow,
   // gold dust with the frame still chosen) is a layer of its own, or it would take the frame down. "": not from a pack.
-  const packSort=(src)=>{ const p=packBase(src), m=p&&p.m; return !m?"":/^frame-/.test(m.id)?"frame":/^(plate|song|picture)-/.test(m.id)?"plate":m.win?"camera":/^(name|coin)-/.test(m.id)?m.id.slice(0,4):!m.alpha?"full":m.once?"once":"over "+m.group; };
+  const packSort=(src)=>{ const p=packBase(src), m=p&&p.m; return !m?"":/^frame-/.test(m.id)?"frame":/^(plate|song|picture|lower)-/.test(m.id)?"plate":m.win?"camera":/^(name|coin)-/.test(m.id)?m.id.slice(0,4):!m.alpha?"full":m.once?"once":"over "+m.group; };
   // a layer that hides all that is under it: a film put up "at the back" goes over it, not behind it
   const coversAll=(e)=>{ if(!e||e.type!=="media"||e.visible===false||!e.box||!e.box.mediaSrc||!e.layout||e.layout.w<1900||e.layout.h<1060) return false; const p=packBase(e.box.mediaSrc); return p?!p.m.alpha:/\.(mp4|m4v|mov|jpe?g)$/i.test(e.box.mediaSrc); };
   // Into Preview: onto the selected Image / Media element, or as a new one. A full-frame
@@ -26971,7 +26972,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   async function artPack(pk,pm){ try{ await binEnsurePack(pk,pm); artFile(packSrc(pm),fvLayer(pm)); }catch(e){ tell("Couldn\u2019t get that one.\n\n"+String((e&&e.message)||e)); } }
   // the colors of a file of the Media bin changed, without putting it on a layer: a new one is made
   function artFile(src,name,tab){ const b={mediaSrc:src,mediaType:isVideoSrc(src,"")?"video":"image",mediaFit:"contain"}, base=rcBase(src), l={x:0,y:0,w:1920,h:1080}; if(!SERVED||/\.(svg|gif)$/i.test(src)) return null; const p=packItemOf(base), it=binIdx.items.find(x=>x.file===rcFileOf(src)), w=(p&&p.m.w)||(it&&it.w)||1920, h=(p&&p.m.h)||(it&&it.h)||1080;
-    const art=artKit({d:null,box:()=>b,lay:()=>l,base,info:rcInfo(base,!!p&&/^(plate|song|picture|name)-/.test(p.m.id)),plates:0,name:name||rcNameOf(base),done:(x)=>{ if(x){ takeNote("\u201c"+x.name+"\u201d is in the Media bin, in My versions"); if(binWin) binWin.render(); } }}); return shMedDlg({src,type:b.mediaType,fit:"contain",name:name||rcNameOf(base)},{only:true,art,artOnly:true,tab:tab||"colors",w,h,fit:"",done:()=>{},get:()=>null,set:()=>{}}); }
+    const art=artKit({d:null,box:()=>b,lay:()=>l,base,info:rcInfo(base,!!p&&/^(plate|song|picture|lower|name)-/.test(p.m.id)),plates:0,name:name||rcNameOf(base),done:(x)=>{ if(x){ takeNote("\u201c"+x.name+"\u201d is in the Media bin, in My versions"); if(binWin) binWin.render(); } }}); return shMedDlg({src,type:b.mediaType,fit:"contain",name:name||rcNameOf(base)},{only:true,art,artOnly:true,tab:tab||"colors",w,h,fit:"",done:()=>{},get:()=>null,set:()=>{}}); }
   // the picture or video of a layer in Builder (or what a picture lower third shows), as ProPresenter's inspector: effects, crop, place
   // beside Preview where there is room for it: over Program, or over the list of layers, so what is changed is seen where it will be
   function besidePv(){ const m=pvMon&&pvMon.getBoundingClientRect(), W=window.innerWidth||0; if(!m||m.width<200||W<900) return null; const R=W-m.right-20, L=m.left-20; return R>=340?{at:"r",w:Math.min(500,R)}:L>=340?{at:"l",w:Math.min(500,L)}:null; }
