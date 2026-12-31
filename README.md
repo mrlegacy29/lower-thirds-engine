@@ -182,8 +182,8 @@ stream and the Windows PC is at the back of the room: either one can work the ot
   Undo there puts its Preview back.
 - **Copy settings to …** hands over the clear keys, the clear rules and the seasonal
   pack choices.
-- With [more than one builder](#more-than-one-builder), the other computer's tab is its Builder 1. **Copy to …**, at the right of
-  the builders, gives it one of yours.
+- With [more than one builder](#more-than-one-builder), the other computer's tab is its Builder 1. **Copy to another
+  computer…**, under the monitors' **Where it goes**, gives it one of yours, or several.
 - A grey tab is a computer that hasn't been seen for half a minute: its Preview can still
   be edited (it picks the change up when it's back), but it can't take. Right-click a tab
   to **Rename** or **Hide** it; **Settings → Cloud sync → Computers** shows them all, with
@@ -594,7 +594,26 @@ scripture and names, another for the frame and the snow, a third for a lobby TV,
 - **F1** and **F2** always count for all of them, on every output.
 - Right-click a tab to rename, duplicate, move or delete it. A layer can be dragged onto another tab, or sent there from its
   right-click menu.
-- **Copy to …** puts a builder on your other computer, where it arrives as **Not live**. Otherwise each computer has its own set.
+- **Copy to another computer…**, under **Where it goes** and in a tab's right-click menu, puts a builder on your other computers.
+  Otherwise each computer has its own set.
+
+#### Copy a builder to another computer
+
+Tick the builders, tick the computers, press **Copy**. The computers are the ones on the same [Cloud sync](#cloud-sync) code.
+
+- **It is open there:** the builder is there within seconds, as one more tab.
+- **It is switched off, or the app is closed there:** the copy waits in Cloud sync and arrives by itself when the app there is opened. Your
+  own computer doesn't have to be on for that, and without a connection here it goes out when that is back. **On its way**, in the same window, lists what is still waiting, and **Take it back** stops it.
+  A builder that is copied again before it arrived takes the place of the one that waits.
+- **It always arrives Not live.** Nothing that is on air there changes.
+- **If it has a builder of that name already:** **Keep both** adds it as a new one. **Replace its layers** puts yours on that builder's
+  Preview: what is on air there stays until somebody presses **Take**, and **Undo** there brings the old layers back. The window
+  remembers which of the two you used last.
+- It goes to the output of the same name there, if there is one, and otherwise to the main output. **Goes to** changes that.
+- Pictures and videos from the Media bin follow with Cloud sync. A file that is only on this computer, or a camera, has to be chosen
+  there again: the window says so before you copy.
+- An older version there gets it once it is updated. Up to eight builders fit on a computer: with eight there already it waits until
+  one is deleted, or says so.
 
 Looks, templates and macros in **Shows** work with **Builder 1**. The other builders have their switches there too, at the top of
 **Looks**, and every output's card in **Screens** says which builders are on it.
