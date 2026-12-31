@@ -15,6 +15,8 @@ const FF = process.env.LT_FFMPEG || path.join(ROOT, 'vendor', 'ffmpeg', process.
 const FROM = 'https://github.com/mrlegacy29/lower-thirds-engine/releases/download/bakeoff-1/', FOLDERS = ['Festive', 'Winners'];
 const GROUPS = ['Festive frames', 'Scripture plates', 'Song plates', 'Picture plates', 'Camera frames', 'Name plates'];
 const SHAPE = { wide: 'wide (16:9)', standard: 'standard (4:3)', ultra: 'extra wide (21:9)' }, PLACE = { gold: '1st Place', silver: '2nd Place', bronze: '3rd Place' }, KEY = 'bites-navy', TITLE = 'Bites, Navy', FONT = "'LTE Montserrat','Montserrat',sans-serif", INK = '#fff7db';
+// how the frame comes in. With a way of its own, the app leaves its plates theirs (OUTOF)
+const MOVES = { tin: { type: 'dissolve', dur: 650, ease: 'smooth' } };
 const write = (p, o) => fs.writeFileSync(p, JSON.stringify(o, null, 1) + '\n');
 
 async function media() {
@@ -27,7 +29,7 @@ async function media() {
     if (out) fs.copyFileSync(file, path.join(out, sha + '.' + ext));
     items.push({ id: key, item, name, group, kind: vid ? 'video' : 'image', ext, mime: vid ? 'video/webm' : 'image/png', file: ID + '-' + item + '.' + ext, bytes: buf.length, sha256: sha, w, h, alpha: true, thumb: 'thumbs/' + key + '.jpg', ...more });
   };
-  add('frame-' + KEY, 'png', TITLE + ' frame', 'Festive frames', [3840, 2160], { safe: await require('./build-pieces.js').safeOf(path.join(src, 'frame-' + KEY + '.png')) }); add('frame-' + KEY, 'webm', TITLE + ' frame (moving)', 'Festive frames', [1920, 1080], { dur: A.LOOP, loop: true });
+  add('frame-' + KEY, 'png', TITLE + ' frame', 'Festive frames', [3840, 2160], { safe: await require('./build-pieces.js').safeOf(path.join(src, 'frame-' + KEY + '.png')), ...MOVES }); add('frame-' + KEY, 'webm', TITLE + ' frame (moving)', 'Festive frames', [1920, 1080], { dur: A.LOOP, loop: true, ...MOVES });
   for (const [k, w] of [['plate', 'scripture'], ['song', 'song'], ['picture', 'picture']]) add(k + '-' + KEY, 'png', TITLE + ' ' + w + ' plate', w[0].toUpperCase() + w.slice(1) + ' plates', two(A.SIZE[k], k === 'picture' ? A.M : A.LOW));
   for (const s of Object.keys(SHAPE)) { const q = wins['camera-' + s + '-' + KEY]; add('camera-' + s + '-' + KEY, 'png', TITLE + ' camera frame, ' + SHAPE[s], 'Camera frames', [q.w, q.h], { win: q.win }); }
   const N = A.NAME; add('name-' + KEY, 'png', TITLE + ' name plate', 'Name plates', [(N.w + 2 * N.m) * 2, (2 * N.r + 16 + 2 * N.m) * 2], { brand: { coin: 'gold', ink: INK, accent: A.GOLD, panel: A.NAVY, font: FONT, bold: true } });
@@ -49,7 +51,7 @@ function parts(items) {
   const words = (id, name, more, y, h, style, text) => ({ id, type: 'text', ...more, name, source: { kind: 'manual' }, content: { text }, style: { text: { ...style, ...shade, maxLines: 1 } }, layout: { x: 162, y, w: 700, h }, box: { ...NONE, align: 'left', valign: 'center' }, fit: { on: true, min: 45 }, ...link });
   const k = .85, [pw, ph] = A.SIZE.picture.map((v) => Math.round(v * k)), m = Math.round(A.M * k);
   return { plate, song: 'song-' + KEY,
-    frame: { id: 'xFrame', type: 'media', name: 'Bites frame', layout: { x: 0, y: 0, w: 1920, h: 1080 }, source: { kind: 'manual' }, box: { style: 'minimal', opacity: 0, radius: 0, padX: 0, padY: 0, shadow: false, border: false, accent: false, mediaSrc: bin('frame-' + KEY + '-video'), mediaType: 'video', mediaFit: 'contain' }, anim: FADE, clearImmune: true },
+    frame: { id: 'xFrame', type: 'media', name: 'Bites frame', layout: { x: 0, y: 0, w: 1920, h: 1080 }, source: { kind: 'manual' }, box: { style: 'minimal', opacity: 0, radius: 0, padX: 0, padY: 0, shadow: false, border: false, accent: false, mediaSrc: bin('frame-' + KEY + '-video'), mediaType: 'video', mediaFit: 'contain' }, anim: { ...FADE, tin: MOVES.tin, tout: { ...MOVES.tin, dur: 460 } }, clearImmune: true },
     top: [words('xEvent', 'Event', {}, 62, 50, st(35, 800, INK), 'New Year\u2019s Eve Bake Off'), words('xChurch', 'Church name', { brand: 'name' }, 113, 34, st(19, 700, INK, { letter: 2 }), 'VICTORY WORLD OUTREACH'),
       { id: 'xCoin', type: 'media', brand: 'coin', name: 'Medallion', source: { kind: 'manual' }, layout: { x: 62, y: 62, w: 86, h: 86 }, box: { ...NONE, mediaSrc: coin('coin-gold-video'), mediaType: 'video', mediaFit: 'contain' }, ...link }],
     plates: [

@@ -8540,7 +8540,7 @@ function createStage(scaler,opts){
       if(d.type==="reference"){ if(!L.ref) return null; return {ref:L.ref,translation:L.translation}; }
       if(d.type==="text"&&d.source.part){ const w=wordsPart(L.rawText,d.source.part,d.source.n); return w?{text:w,tick:!!L.tick,...(L.mk?{mk:markPart(L.mk,L.rawText,w)}:{})}:null; }
       if(d.type==="text"){ return L.tick?{text:L.rawText||" ",tick:true,ink:inkOf((T?T.L||L:live).rawText)}:{text:L.rawText,...(L.mk?{mk:L.mk}:{})}; }
-      if(nameWide(d)) return nameOf(d,L.rawText);
+      if(nameWide(d)||(d.type==="name"&&(T||d._tp)&&/\|/.test(L.rawText||""))) return nameOf(d,L.rawText);      // ("First Last | Title" in a template with the title under the name)
       if(d.type==="name"){ const ls=(L.rawText||"").split("\n").map(s=>s.trim()).filter(Boolean);
         return {name:ls[0]||"",title:ls.slice(1).join("  \u00b7  ")}; }
       if(LINES_KIND(d)) return L.ref?null:linesOf(d,L.rawText);      // (a verse isn’t a list of points)
@@ -12181,7 +12181,7 @@ function ownLayers(out,layers,text,id,z,tx,how){ const bld=how&&how.bld||null;
       else if(e.type==="reference"){ const sc=parseScripture(t)||{}; if(!sc.ref) return; c.ref=sc.ref; c.translation=sc.translation||""; }
       else if(e.type==="scripture"){ const sc=parseScripture(t)||{}; c.ref=sc.ref||""; c.body=sc.body||t; c.translation=sc.translation||""; }
       else if(LINES_KIND(e)){ const q=!(parseScripture(t)||{}).ref&&linesOf(d,t); if(!q) return; if(!q.heading) delete q.heading; Object.assign(c,q); }
-      else if(nameWide(e)){ const q=nameOf(e,t); c.name=q.name; c.title=q.title; if(e.style.place) c.place=q.place; }
+      else if(nameWide(e)||(e.type==="name"&&d._tp&&/\|/.test(t))){ const q=nameOf(e,t); c.name=q.name; c.title=q.title; if(e.style.place) c.place=q.place; }
       else if(e.type==="name"){ const ls=t.split("\n"); c.name=ls[0]||""; c.title=ls.slice(1).join("  \u00b7  "); } }
     out.push(e); });
 }
@@ -16534,14 +16534,14 @@ if(!isOutput){
     try{ const c=(await fetchPackLook(pi.pk,file)).config, f=(c.elements||[]).find(e=>e&&e.type==="media"&&(e.attach||[]).length); packFiles(pi.pk,c).catch(()=>{}); if(d.box.mediaSrc!==src) return;
       d.kit=cleanAttach(f&&f.attach).map(a=>Object.assign({},a,picWay((c.elements||[]).find(e=>e&&e.id===a.to))?{pic:true}:{})); if(pi.m.ver&&pi.m.kind==="video") mvSet([],d,"video",true);
       if(rcOf(src)&&d.kit.length){ const k=await Promise.all(d.kit.map(async a=>a.look?Object.assign({},a,{look:await rcLook(a.look,src,null,!!a.pic,d)}):a)); if(d.box.mediaSrc===src) d.kit=k; } }catch(e){ no(); } }
-  /* HOW A FRAME OF OURS MOVES when it is put in: by its kind, with its plates out of it. Only a frame that is new here: what was
+  /* HOW A FRAME OF OURS MOVES when it is put in: as its file says (tin: then its plates come in each in its own way), else by its kind, with its plates out of it. Only a frame that is new here: what was
      saved before moves the way it did. m: its picture in the pack. */
   const frameOf=(src)=>{ const p=packBase(src); return p&&p.pk.folders&&/^frame-/.test(p.m.id)?p:null; };
   function moveFor(p){ const m=p.m, g=m.group, n=[...String(m.name||"").split(",")[0]].reduce((a,c)=>a+c.charCodeAt(0),0)%2, k=(m.keep||[]).length;
     return m.front&&!/^Corners/.test(g)&&m.set!=="Earlier frames"?"sides":/^Large name/.test(g)?k?"grow":"sides":/^Solid/.test(g)?n?"runround":"sides":/^Bars/.test(g)?"sides":/^Corners/.test(g)?"corners":n?"chase":"trace"; }
   const moveTx=(ty,x)=>normTx({type:ty,dir:txEdged(ty)?"auto":txDir({type:ty}),dur:Math.round(shTxLong(ty)*(x||1)),ease:"smooth"}), moveBack=(t)=>Object.assign({},t,{dur:Math.round(t.dur*.7)});
   function frameDress(d,fresh){ const p=d&&d.type==="media"&&d.box&&!d.cam&&!d.brand&&frameOf(d.box.mediaSrc); if(!p) return false; const mk=cleanMarks((rcOf(d.box.mediaSrc)||{}).mk||p.m.keep); if(mk) d.marks=mk; else delete d.marks;
-    if(fresh&&!d.ptx&&(!d.anim||(!d.anim.tin&&!d.anim.tout&&!d.anim.own))){ d.anim=d.anim||animDefaults({}); d.anim.tin=moveTx(moveFor(p)); d.anim.tout=moveBack(d.anim.tin); d.ptx=moveTx("drawer"); if(p.m.front) d.front=p.m.front; else delete d.front; } return true; }
+    if(fresh&&!d.ptx&&(!d.anim||(!d.anim.tin&&!d.anim.tout&&!d.anim.own))){ d.anim=d.anim||animDefaults({}); d.anim.tin=p.m.tin?normTx(p.m.tin):moveTx(moveFor(p)); d.anim.tout=moveBack(d.anim.tin); if(!p.m.tin) d.ptx=moveTx("drawer"); if(p.m.front) d.front=p.m.front; else delete d.front; } return true; }
   // the frame a plate goes with, when that says how it moves
   function movedBy(d){ if(!d||shLayerEdit||tplE) return null; const f=preview.elements.find(g=>g&&g!==d&&wholePic(g)&&cleanAttach(g.attach).some(a=>a.to===d.id&&(g.ptx||shpOf(a.look&&a.look.box)))); return f||null; }
   // a plate with a shape that stands on the frame: made again for the frame's new picture
@@ -22132,7 +22132,7 @@ if(!isOutput){
           ext:m.ext,sha256:m.sha256,file:String(m.file||(m.id+"."+m.ext)),bytes:Number(m.bytes)||0,w:Number(m.w)||0,h:Number(m.h)||0,
           dur:Number(m.dur)||0,alpha:!!m.alpha,loop:!!m.loop,once:m.kind==="video"&&m.loop===false,...(Array.isArray(m.win)&&m.win.length===5&&m.win.every(x=>typeof x==="number"&&x>=0&&x<4000)?{win:m.win}:{}),
           ...(FV_ALL.indexOf(m.ver)>=0&&/^[a-z0-9-]{1,60}$/.test(m.of||"")?{ver:m.ver,of:m.of}:{}),...(Array.isArray(m.tint)&&m.tint.length===2&&m.tint.every(c=>/^#[0-9a-f]{6}$/i.test(c))?{tint:m.tint}:{}),
-          ...(Array.isArray(m.keep)&&m.keep.length<9&&m.keep.every(b=>Array.isArray(b)&&b.length===4&&b.every(x=>typeof x==="number"&&x>=0&&x<=1920))?{keep:m.keep}:{}), ...(m.front===1||m.front===2?{front:m.front}:{}),
+          ...(Array.isArray(m.keep)&&m.keep.length<9&&m.keep.every(b=>Array.isArray(b)&&b.length===4&&b.every(x=>typeof x==="number"&&x>=0&&x<=1920))?{keep:m.keep}:{}), ...(m.front===1||m.front===2?{front:m.front}:{}), ...(m.tin&&TX_BY.has(m.tin.type)?{tin:normTx(m.tin)}:{}),
           ...(Array.isArray(m.safe)&&m.safe.length===4&&m.safe.every(x=>typeof x==="number"&&x>=0&&x<900)?{safe:m.safe}:{}),...(packBrand(m.brand)?{brand:packBrand(m.brand)}:{}),
           thumb:(t=>/^[a-z0-9][a-z0-9._-]{0,80}\.jpg$/.test(t)?t:"")(String(m.thumb||"").replace(/^thumbs\//,""))}));   // media.json says "thumbs/<id>.jpg"
         packPaths(binPackMedia[pk.id]); return binPackMedia[pk.id];
@@ -28267,7 +28267,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   async function tplPackAdd(pk,row){ const file=row.v.split(":").slice(2).join(":"), lk=await fetchPackLook(pk,file); if(pk.folders) await binLoadPackMedia(pk).catch(()=>{}); if(pk.own) await packFiles(pk,lk.config);
     const l=(lk.config.elements||[]).filter(d=>d&&!d.brand&&!isFrameLayer(d)&&!wholePic(d)&&/^(scripture|text|name)$/.test(d.type)&&d.box&&d.box.mediaSrc), k=(d)=>picWay(d)?"pictures":d.type==="scripture"?"scripture":d.type==="name"?"name":"lyrics";
     if(!l.length) throw new Error("That look has no plates of its own."); const had=new Set(tplAll().map(x=>x.name)), base=row.t+": ", W={scripture:"scripture",pictures:"picture or video",name:"name",lyrics:"song"}, L=l.filter(d=>!had.has(base+W[k(d)]));
-    L.forEach(d=>{ const e=tplCopy(d,false); if(e.type==="name") e.source={kind:"live"}; tplNew(base+W[k(d)],k(d),[Object.assign(e,{style:lookBake(d,lk.config.theme).style})],{quiet:true}); });
+    L.forEach(d=>{ const e=tplCopy(d,false); if(e.type==="name"){ e.source={kind:"live"}; e.content={name:"",title:""}; } tplNew(base+W[k(d)],k(d),[Object.assign(e,{style:lookBake(d,lk.config.theme).style})],{quiet:true}); });
     savePresets(presets); renderPanels(); lkShelf(); shToast(L.length?shN(L.length,"template")+" added, each called \u201c"+row.t+"\u201d. Right-click a slide in Shows, then Template, to use one.":"The templates of \u201c"+row.t+"\u201d are here already.",{ms:9000}); }
   // which frame's: chosen by its picture, in the Media bin window
   const tplPackMenu=()=>!SERVED||!(packs||[]).some(pk=>pk&&pk.folders&&(pk.looks||[]).length)?[]:[{label:"The plates of a ready-made frame\u2026",title:"A scripture, a song, a picture and a name plate that match, as templates",run:()=>openMediaBin({title:"Whose plates?",look:(pk,file)=>{ const r=packLookRows(pk).find(x=>x.v==="pl:"+pk.id+":"+file); if(r) tplPackAdd(pk,r).catch(e=>shToast(String(e&&e.message||e),{warn:true})); }})}];
