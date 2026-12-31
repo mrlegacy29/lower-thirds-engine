@@ -782,7 +782,7 @@ is fine is at the foot. It keeps looking while it is open, so a line goes away a
 such as the ATEM: **Not today** leaves it out until tomorrow. It only looks. It never changes what is on air by itself.
 
 - With scrolling lyrics it also says when that screen doesn't follow ProPresenter, and when a song is on there but no prop is up.
-- **Clear everything** is offered for this app's own slide only, and asks first when it would clear ProPresenter too.
+- Something this app still has up from trying things: **Clear it** takes that down. What ProPresenter shows stays as it is.
 
 ### One app: Shows, with Builder inside it
 
@@ -896,7 +896,7 @@ a slide. In another look, the layer with the same name is used.
 **Several slides at once.** Hold Ctrl/⌘ and click slides, or Shift for all of them in between: nothing goes
 on air. Then copy (Ctrl/⌘+C), paste (V), duplicate (D), delete, drag them somewhere else, or set their label,
 background, transition or group together on the right. Ctrl/⌘+A picks them all; **Esc** lets them go.
-A slide or an item that was dragged says where it went, with **Undo**. A click that slips a little is still a click.
+A slide or an item that was dragged says where it went, with **Undo**. A click that slips a little is still a click; taken away and brought back, it is nothing.
 
 **On one slide**, right-click it:
 

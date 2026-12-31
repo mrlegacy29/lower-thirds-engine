@@ -939,7 +939,8 @@
   .ltile .ts .d{width:8px;height:8px;border-radius:50%;flex:none}
   .ltile .tsub{order:2;flex:1 1 0;min-width:0;font-size:12.5px;font-weight:500;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .ltile .lsw{order:5} .ltile .lsw{position:relative;flex:none;width:36px;height:21px;border-radius:11px;background:var(--panel3);transition:background .12s} .ltile .lsw::after{content:"";position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#A3A19B;transition:transform .12s} .ltile .lsw.on{background:var(--lamp)} .ltile .lsw.on::after{transform:translateX(15px);background:var(--on-accent)} .ltile:hover{background:var(--panel3)} .ltile:hover .lsw:not(.on){background:#4A4A4E}
-  .ltile.t-live .ts .d{background:var(--live)} .ltile.t-live:not(.held) .tw{position:absolute;opacity:0}
+  .ltile.t-live .ts .d{background:var(--live)} .ltile.t-live:not(.held) .tw{color:#FF6B61} .ltile.pend .tw{display:none} #logoBtns .ltile.t-live{order:-1}
+  @media(max-width:1600px){ .main:has(#pvLook:not([hidden])) .bl-add span{display:none} }
   .ltile.t-ready .tw{color:var(--standby)} .ltile.t-ready .ts .d{background:var(--standby)}
   .ltile.t-off .tw{color:var(--faint)} .ltile.t-off .ts .d{border:1.5px solid var(--faint);width:6px;height:6px} .ltile.t-off .tn{color:var(--muted)}
   .ltile.t-new{border-style:dashed;border-color:var(--pvline);background:transparent;cursor:default}
@@ -12265,7 +12266,7 @@ function stageLayers(state,screen,feed){
     const head=(st.clock||tok||st.group)?Math.round(118*Math.max(1,k)):0; let y=head?M-14+head:M;
     if(st.clock) put("clock",20,{x:M,y:M-14,w:430,h:head},{size:78*k,color:"#B9C0CC",valign:"center"},"{time}");
     if(tok) put("timer",20,{x:W-M-560,y:M-14,w:560,h:head},{size:96*k,color:"#7CE38B",align:"right",valign:"center"},tok);
-    if(st.group) put("group",20,{x:M+(st.clock?450:0),y:M-14,w:W-2*M-(st.clock?450:0)-(tok?580:0),h:head},{size:54*k,color:"#8A93A3",align:st.clock?"center":"left",valign:"center"},now?[now.pres,now.group||now.label,st.ch&&now.ck?"Key of "+now.ck:""].filter(Boolean).join("  \u00b7  "):"");
+    if(st.group) put("group",20,{x:M+(st.clock?450:0),y:M-14,w:W-2*M-(st.clock?450:0)-(tok?580:0),h:head},{size:54*k,color:"#8A93A3",align:st.clock?"center":"left",valign:"center"},now?[now.pres,now.group||now.label,st.ch&&now.ck?"Key\u00a0of\u00a0"+now.ck:""].filter(Boolean).join("  \u00b7  "):"");
     const all=parts.reduce((n,p)=>n+p[1],0), room=H-M-foot-y-18*parts.length;
     parts.forEach(([id,w,size,color,cap,text,ch,pic])=>{ const h=Math.round(room*w/all); if(parts.length>1) put(id+"c",20,{x:M,y:y+4,w:400,h:36},{size:26,color:"#6C7687",letter:2,weight:"600"},pic||String(text||"").trim()?cap+(id==="next"&&next&&next.pres?":  "+next.pres:""):"",20);
       const c=parts.length>1?42:0; if(pic){ const ph=h-c-8, pw=Math.min(W-2*M,Math.round(ph*16/9)), e=mediaElement("sh:s:"+id+"p",{src:"slide:"+id,type:"image",fit:"contain"},20,cut,{x:parts.length===1?Math.round((W-pw)/2):M,y:y+c+4,w:pw,h:ph}); e.name="Stage"; out.push(e); } else put(id,20,{x:M,y:y+c,w:W-2*M,h:h-c},{size:size*k,color,valign:parts.length===1?"center":"top"},text,0,ch); y+=h+18; }); }
@@ -13143,8 +13144,8 @@ const TIP_RAW={
   "Then treat the clear as = Clear Slide — keep the list":"When F1 and F2 can't be told apart, keeps the verse list up.",
   "Then treat the clear as = Clear All — empty the list":"When F1 and F2 can't be told apart, empties the verse list.",
   "Allow in macOS\u2026":"Asks macOS to let this app press F1 and F2 in ProPresenter for you, so one press clears both even while ProPresenter isn't answering.",
-  "The app handles Clear Slide":"Gives Clear Slide a key of its own in this app: the lower third comes down at once, the verse list stays, and ProPresenter clears its slide.",
-  "The app handles Clear All":"Gives Clear All a key of its own in this app: it clears ProPresenter and empties the verse list together.",
+  "The app handles Clear slide":"Gives Clear slide a key of its own in this app: the lower third comes down at once, the verse list stays, and ProPresenter clears its slide.",
+  "The app handles Clear everything":"Gives Clear everything a key of its own in this app: it clears ProPresenter and empties the verse list together.",
   "The app handles this key":"Gives emptying the verse list a key of its own, so F1 and F2 never have to decide it.",
   "Key":"The key to press for it.",
   "Show safe-area guides in preview":"Shows the title-safe and action-safe lines on Preview. They never go on air.",
@@ -13695,8 +13696,9 @@ if(!isOutput){
   /* And while somebody works in another program (ProPresenter, on the same computer) and that program shows our scrolling lyrics:
      what moves without an end (snow, a frame) rests on both monitors, so the computer has its hands free for what is on the screens. */
   let monAway=false, monAt=Date.now();
-  const upGo=(go)=>{ if(monFed()) sure("Another program is showing your lyrics now. They go dark there while the app restarts, a few seconds. Restart now?","Restart",go,true); else go(); };
-  let upYes=false; document.addEventListener("click",(e)=>{ const b=e.target&&e.target.closest&&e.target.closest("#lt-upd .btn"); if(!b||upYes||!monFed()) return; e.preventDefault(); e.stopImmediatePropagation(); upGo(()=>{ upYes=true; try{ b.click(); }finally{ upYes=false; } }); },true);
+  const upFed=()=>[shSy.st,shNd.st].some(st=>st&&st.outs&&Object.values(st.outs).some(o=>o&&o.on&&!!(o.seen||o.air)));
+  const upGo=(go)=>{ if(upFed()) sure("Another program is showing this app\u2019s picture now. It stops there while the app restarts, a few seconds. Restart now?","Restart",go,true); else go(); };
+  let upYes=false; document.addEventListener("click",(e)=>{ const b=e.target&&e.target.closest&&e.target.closest("#lt-upd .btn"); if(!b||upYes||!upFed()) return; e.preventDefault(); e.stopImmediatePropagation(); upGo(()=>{ upYes=true; try{ b.click(); }finally{ upYes=false; } }); },true);
   const monFed=()=>[shSy.st,shNd.st].some(st=>st&&st.outs&&Object.keys(st.outs).some(id=>{ const o=st.outs[id]; return o.on&&!!(o.seen||o.air)&&lyScreen(shDoc.screens.find(s=>s.id===id)||{}); }));
   function monLook(){ const f=document.hasFocus(); if(f) monAt=Date.now(); const a=!f&&Date.now()-monAt>15000&&monFed(); if(a===monAway) return; monAway=a; document.body.classList.toggle("monrest",a); monRest(); }
   if(window.ltDesktop){ setInterval(monLook,2000); window.addEventListener("focus",monLook); }
@@ -14363,7 +14365,7 @@ if(!isOutput){
     const stat=el("b",{id:"clearAllKeyStat",style:"font-family:var(--mono);font-size:11px"});
     setTimeout(()=>{ try{ paintClearAllKeyStat(stat); }catch(e){} },0);
     return el("div",null,[
-      rowToggle("The app handles Clear All",c.on,(v)=>{ lsSet(LS_CLEARALLKEY,{key:clearAllKeyCfg().key,on:v}); applyClearAllKey(); renderPanels(); }),
+      rowToggle("The app handles Clear everything",c.on,(v)=>{ lsSet(LS_CLEARALLKEY,{key:clearAllKeyCfg().key,on:v}); applyClearAllKey(); renderPanels(); }),
       c.on?rowSelect("Key",c.key,KEYS.map(k=>[k,k.replace("CommandOrControl",KEY_MAC?"Cmd":"Ctrl")]),(v)=>{ lsSet(LS_CLEARALLKEY,{key:v,on:true}); applyClearAllKey(); renderPanels(); }):null,
       el("div",{class:"row",style:"justify-content:space-between"},[el("span",{class:"fld",text:"Status"}),stat])
     ]);
@@ -14401,7 +14403,7 @@ if(!isOutput){
     const stat=el("b",{id:"clearSlideKeyStat",style:"font-family:var(--mono);font-size:11px"});
     setTimeout(()=>{ try{ paintClearSlideKeyStat(stat); }catch(e){} },0);
     return el("div",null,[
-      rowToggle("The app handles Clear Slide",c.on,(v)=>{ lsSet(LS_CLEARSLIDEKEY,{key:clearSlideKeyCfg().key,on:v}); applyClearSlideKey(); renderPanels(); }),
+      rowToggle("The app handles Clear slide",c.on,(v)=>{ lsSet(LS_CLEARSLIDEKEY,{key:clearSlideKeyCfg().key,on:v}); applyClearSlideKey(); renderPanels(); }),
       c.on?rowSelect("Key",c.key,KEYS.map(k=>[k,k.replace("CommandOrControl",KEY_MAC?"Cmd":"Ctrl")]),(v)=>{ lsSet(LS_CLEARSLIDEKEY,{key:v,on:true}); applyClearSlideKey(); renderPanels(); }):null,
       el("div",{class:"row",style:"justify-content:space-between"},[el("span",{class:"fld",text:"Status"}),stat])
     ]);
@@ -15673,7 +15675,7 @@ if(!isOutput){
     const cap=document.querySelector(".tb-cap"); if(cap){ cap.classList.remove("note");
       cap.textContent=dead?blDeadSay(pending):pending?takeSay()
         :failed?"OBS didn't get the last Take \u2014 press to send it again"
-        :cfgBare(program)&&!pgAnyUp()?"Program is empty, like Preview":"Program matches Preview"; }
+        :cfgBare(program)&&!pgAnyUp()?"Program is empty, like Preview":"Nothing is waiting for Take"; }
     const pgt=$("pgMon"); if(pgt)pgt.classList.toggle("pending-diff",pending);
   }
 
@@ -16721,7 +16723,7 @@ if(!isOutput){
   function lookSelect(d){
     const s=el("select",{class:"lsel",title:"Restyle this layer: a look from a pack or one of your looks (position, box and text style), or a background picture. Its content and ProPresenter label stay as they are."});
     const bg=graphicName(d);
-    optAdder(s,"",d.lookFrom?d.lookFrom:(bg?"Background: "+bg:"As designed"));
+    const nm=d.type==="name"&&NM_LOOKS.find(x=>x.id===nmNow(d)); optAdder(s,"",nm?nm.name:d.lookFrom?d.lookFrom:(bg?"Background: "+bg:"As designed"));
     const M=frameMatch(d); if(M){ const og=el("optgroup"); og.label="The frame that is up"; optAdder(og," match","Match: "+M.say); s.append(og); }
     { const peers=preview.elements.filter(e=>e&&e.id!==d.id&&ATTACH_TARGETS.indexOf(e.type)>=0&&!isPicLt(e)&&canWear(e,d.type)); if(peers.length&&!isPicLt(d)){ const og=el("optgroup"); og.label="Same as a layer in Preview"; peers.forEach(e=>optAdder(og,"el:"+e.id,"Same as: "+(e.name||TYPE_LABELS[e.type]))); s.append(og); } }
     lookRows(s,d.type);
@@ -19699,7 +19701,7 @@ if(!isOutput){
       return group("Content",[
         rowSeg("Source",d.source.kind,srcNames([["manual","Manual"],["live","Live (current slide lines)"]]),(v)=>{d.source.kind=v;onCh();renderPanels();}),
         feedRow(d,onCh), ...picRows(d,onCh),
-        (()=>{ const n=rowSelect("Look",nmNow(d),[["",nameWide(d)?"Its own":"Pick one\u2026"]].concat(NM_LOOKS.map(x=>[x.id,x.name])),(v)=>{ if(v&&nmWear(d,v)){ onCh(); renderPanels(); } }); n.title="Another design for the same words"; return n; })(),
+        (()=>{ const n=rowSelect("Name style",nmNow(d),[["",nameWide(d)?"Its own":"Pick one\u2026"]].concat(NM_LOOKS.map(x=>[x.id,x.name])),(v)=>{ if(v&&nmWear(d,v)){ onCh(); renderPanels(); } }); n.title="Another design for the same words"; return n; })(),
         d.source.kind==="manual"?rowText("Name",c.name,(v)=>{c.name=v;onCh();}):null,
         rowText("Title / role",c.title,(v)=>{c.title=v;onCh();}),
         st.place?rowText("City",c.place||"",(v)=>{c.place=v;onCh();}):null,
@@ -19876,11 +19878,11 @@ if(!isOutput){
   /* Settings, Keys: the clear keys this app takes for itself, wherever they are pressed. */
   function secKeys(){
     return section("Clear keys",[
-      group("Clear All (F1)",[
+      group("Clear everything (F1)",[
         clearAllKeyRow(),
         el("p",{class:"hint",html:"Takes everything down here, in OBS and in ProPresenter, and empties the verse list. Off gives the key back to ProPresenter."})
       ]),
-      group("Clear Slide (F2)",[
+      group("Clear slide (F2)",[
         clearSlideKeyRow(),
         passKeyRow(),
         el("p",{class:"hint",html:"Takes the lower third down here, in OBS and in ProPresenter. The scripture list stays up. Off gives the key back to ProPresenter."})
@@ -21355,7 +21357,7 @@ if(!isOutput){
     // Track the selection HERE, not only in the Looks tab's own handler: a look loaded from
     // the Builder tree has to be the one marked in Shows too.
     currentLookId=(p&&p.id)||null;
-    applyPreview(); renderPanels(); showsLooks(); if(p&&p.config&&p.id) pvLkH.set(p.config,pvLkHash(preview)); dzTold(was,"\u201c"+shCut(p&&p.name||"a look",40)+"\u201d"); }
+    applyPreview(); renderPanels(); showsLooks(); if(p&&p.config&&p.id) pvLkH.set(p.config,pvLkHash(preview)); dzTold(was,"\u201c"+shCut(p&&p.name||"a look",24)+"\u201d"); }
   function flashName(n){ /* no-op visual */ }
   /* ================= GRAPHICS IMPORT / EXPORT =================================
      Portable .json files for moving designs between machines (home <-> stream PC),
@@ -22701,7 +22703,7 @@ if(!isOutput){
       if(!overTop(back)) return;
       if(e.key==="Escape"){ e.preventDefault(); e.stopImmediatePropagation(); if(menu) closeMenu(); else if(sel.size){ sel.clear(); renderGrid(); } else close(); }
       else if((e.key==="a"||e.key==="A")&&(e.ctrlKey||e.metaKey)&&!e.altKey&&multi&&!menu){ const s=document.activeElement===search; if(s&&search.value&&!(search.selectionStart===0&&search.selectionEnd===search.value.length)) return;      // the letters in the search box first; once more: everything it found
-        e.preventDefault(); e.stopPropagation(); shown.forEach(x=>sel.add(x.key)); search.blur(); grid.tabIndex=-1; grid.focus({preventScroll:true}); paintSel(); }
+        e.preventDefault(); e.stopPropagation(); (search.value.trim()?shown.slice(0,BIN_MOST):shown).forEach(x=>sel.add(x.key)); search.blur(); grid.tabIndex=-1; grid.focus({preventScroll:true}); paintSel(); }
       else if(e.key==="Enter"&&multi&&!menu&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ const a=document.activeElement; if(a&&/^(BUTTON|SELECT|TEXTAREA)$/.test(a.tagName)&&back.contains(a)) return; const c=a&&a.closest&&a.closest(".mb-card");
         if(sel.size){ e.preventDefault(); e.stopPropagation(); const b=selbar.querySelector(".btn.primary"); if(b) b.click(); } else if(c&&grid.contains(c)){ e.preventDefault(); e.stopPropagation(); if(c.ondblclick) c.ondblclick(); } }
       else if(e.key===" "&&multi&&!menu){ const c=document.activeElement; if(c&&c.classList.contains("mb-card")&&grid.contains(c)){ e.preventDefault(); e.stopPropagation(); toggle(c.dataset.k); } }
@@ -25930,10 +25932,13 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     n.addEventListener("drop",(e)=>{ n.classList.remove(cls); if(!shDrag||!takes(shDrag)) return; e.preventDefault(); e.stopPropagation(); const d=shDrag; shDrag=null; if(n.classList.contains("dragging")){ shSlip=n; return; } drop(d); });
   }
   function shDragFrom(n,d,text){
-    n.draggable=true; let at=null; n.addEventListener("pointerdown",(e)=>{ const b=e.target&&e.target.closest?e.target.closest("button,a,input,select,textarea,label,[role=button]"):null; at=e.button===0?[e.clientX,e.clientY,b&&b!==n&&n.contains(b)?b:n]:null; });
+    n.draggable=true; let at=null; const far=(e)=>!at||Math.hypot(e.clientX-at.clientX,e.clientY-at.clientY)>=12;
+    n.addEventListener("pointerdown",(e)=>{ at=e.button===0?e:null; });
     n.addEventListener("dragstart",(e)=>{ e.stopPropagation(); shSlip=null; shDrag=d(); n.classList.add("dragging"); try{ e.dataTransfer.setData("text/plain",text); e.dataTransfer.effectAllowed="copyMove"; }catch(x){} });
-    // the browser makes a drag of a press that moves three pixels: let go about where it began and taken by nothing, it was a click
-    n.addEventListener("dragend",(e)=>{ const slip=at&&Math.hypot(e.clientX-at[0],e.clientY-at[1])<12&&((e.dataTransfer||{}).dropEffect==="none"||shSlip===n)?at[2]:null; at=shSlip=null; shDrag=null; n.classList.remove("dragging"); const h=n.closest(".sh-hold"); if(h) h.remove(); if(slip&&slip.isConnected) slip.click(); });
+    n.addEventListener("drag",(e)=>{ if((e.clientX||e.clientY)&&far(e)) at=null; });      // taken away and brought back: somebody thought better of it, that is no click
+    // the browser makes a drag of a press that moves three pixels: let go about where it began and taken by nothing, it was a click, with the keys that were held
+    n.addEventListener("dragend",(e)=>{ const c=!far(e)&&((e.dataTransfer||{}).dropEffect==="none"||shSlip===n)?at:null; at=shSlip=null; shDrag=null; n.classList.remove("dragging"); const h=n.closest(".sh-hold"); if(h) h.remove();
+      if(c&&n.isConnected) (n.contains(c.target)?c.target:n).dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,detail:1,shiftKey:c.shiftKey,metaKey:c.metaKey,ctrlKey:c.ctrlKey})); });
   }
   function shRenderItems(){
     const box=$("shList"); if(!box) return;
@@ -29527,7 +29532,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
   function shWays(s){ const l=[], main=s.id==="main", R=((_obsState&&_obsState.screens)||{})[s.id]||{}, put=(k,t,st,says,on,go,s)=>l.push({k,t,st,says,on:!!on,go,s:s||says});      // (s: in a word, where there is little room)
     if(main||s.kind==="obs"){ const n=(R.obs|0)+(R.other|0), out=(R.obs|0)>0&&(R.obsOff|0)===n; put("obs","OBS",n?(out?"warn":"ok"):"",!n?"Not in OBS now":out?"In OBS, not in the live scene":(R.obsLive|0)?"In OBS, on air":"In OBS",n>0); }
     if(s.kind==="display"){ const ids=shDispIds(s), n=ids.length, lost=s.on?shDispLost(s):[], away=lost.length>0||(s.on&&shHasDisplays()&&!ids.some(Boolean)), d=shDispOf(ids[0]); put("display",keyOf(s)?"Fill and key":n>1?n+" displays":(d&&d.label)||"Display",s.on?(away?"warn":"ok"):"",away?"Waiting for its display":s.on?"Open":"Closed",s.on,(v)=>(v?shOpenDisplay(s):shCloseDisplay(s)).then(r=>{ const ok=!(v&&r&&r.ok===false); if(ok) shEdit(()=>{ s.on=v; }); else shToast(s.name+" didn\u2019t open"+(r.msg?": "+r.msg:"")+".",{warn:true}); shRepubScreens(); return ok; })); }
-    if(s.kind==="net"){ const n=R.net|0; put("net","Wi-Fi",n?"ok":"",n?shN(n,"screen is","screens are")+" showing it":"Not connected yet",n>0); }
+    if(s.kind==="net"){ const n=R.net|0; put("net","Wi-Fi",n?"ok":"",n?shN(n,"screen is","screens are")+" showing it":"Nothing is showing it",n>0,undefined,n?n+" connected":"Not connected"); }
     { const o=shSdiOf(s.id); if(s.kind==="sdi"||(main&&o&&(o.on||o.error))) put("sdi",{key:"SDI fill and key",over:"SDI over its input",fill:"SDI"}[(o&&o.how)||shSdiCfg(s).how],o&&o.on?(o.health&&o.health.level!=="green"?"warn":"ok"):o&&o.error?"bad":"",o&&o.on?(o.health&&o.health.level!=="green"&&o.health.summary)||"Sending":o&&o.error?String(o.error).split("\n")[0]:!shSdiHas()?"Needs the app":"Stopped",o&&o.on,shSdiHas()?(v)=>shSdiGo(s,v):null); }
     if(shNdCan()){ const o=shNd.st.outs[s.id]; if(o) put("ndi","NDI",!o.on?"":o.st==="err"?"bad":o.st==="on"?"ok":"warn",o.on?shNdSays(o)[1]:"Off",o.on,(v)=>shNdAsk({do:"set",screen:s.id,set:{name:s.name,on:v}}).then(r=>r.ok!==false),shWayWord(o)); }
     if(shSyCan()){ const o=shSy.st.outs[s.id]; if(o) put("syphon","Syphon",!o.on?"":o.st==="err"?"bad":o.st==="on"?"ok":"warn",o.on?shSySays(o)[1]:"Off",o.on,(v)=>shSyAsk({do:"set",screen:s.id,set:{name:s.name,on:v}}).then(r=>r.ok!==false),shWayWord(o)); }
@@ -30664,7 +30669,7 @@ const keep=setInterval(()=>{ pair(); paint(); },25000); shLk.paint=paint; paint(
   const shBtnRuns=(t)=>{ const r=shTmRun(t.id); return !!r.r&&!shTmDone(t); };
   function shBtnList(){ const cut=(s)=>shCut(String(s||"").replace(/\s+/g," "),60), g=(name,items)=>items.length?[{name,items}]:[], x=(a,name,hint)=>({a,name,hint:hint||""});
     return [{name:"Slides",items:[x("next","Next slide"),x("back","Previous slide"),x("take","Take","What is on Preview goes on air"),x("hold","Hold the slides","Slides that go on by themselves: hold them, and press again to let them go on"),x("timeline","Play or pause the timeline","The one that is running, or the open presentation\u2019s")]},
-      {name:"Clear",items:[x("clear/all","Clear all"),x("clear/slide","Clear the slide"),x("clear/bg","Clear the background"),x("clear/props","Clear the props"),x("clear/msgs","Clear the messages"),x("clear/ann","Clear the announcements"),x("clear/audio","Stop the sound"),...shDoc.clears.map(c=>x("clear/c:"+c.id,c.name,shClrSay(c)))]},
+      {name:"Clear",items:[x("clear/all","Clear everything"),x("clear/slide","Clear slide"),x("clear/bg","Clear the background"),x("clear/props","Clear the props"),x("clear/msgs","Clear the messages"),x("clear/ann","Clear the announcements"),x("clear/audio","Stop the sound"),...shDoc.clears.map(c=>x("clear/c:"+c.id,c.name,shClrSay(c)))]},
         {name:"Video and music",items:[x("play/bg","Play or pause the video","The one that is up"),x("play/audio","Play or pause the music"),x("song/next","Music: the next song","In a music playlist"),x("song/prev","Music: the song before"),x("back15/bg","Video: back 15 seconds"),x("on15/bg","Video: on 15 seconds")]}]
       .concat(g("Equipment",shGearEach((e,c)=>x("gear/"+e.id+":"+c.id,shGearName(e,c)))),g("Macros",shDoc.macros.map(m=>x("macro/"+m.id,m.name))), g("Props",shDoc.props.map(p=>x("prop/"+p.id,p.name||cut(p.text)||"Prop","Up, and down again with the next press"))),
         g("Messages",shDoc.msgs.filter(m=>m.text.trim()).map(m=>x("msg/"+m.id,cut(m.text),"Up, and down again with the next press"))), g("Timers",[].concat(...shDoc.timers.filter(t=>t.kind!=="to").map(t=>[x("timer/"+t.id,t.name+": start or pause"),x("timer-reset/"+t.id,t.name+": back to the start")]))),
@@ -30991,7 +30996,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
       else { midi.append(devs.length?el("div",{class:"dvs"},devs.map(d=>el("span",{class:"dv"+(shMidi.busy.has(d.id)?" warn":""),title:shMidi.busy.has(d.id)?"Another program has it, and Windows lets only one use it at a time":"Connected"},[el("i"),el("span",{text:(d.name||"MIDI device")+(shMidi.busy.has(d.id)?": another program is using it":"")})]))):el("p",{class:"warn",text:"No MIDI device found. Plug one in: it shows up here by itself."}));
         if(devs.length) midi.append(el("p",{id:"shMidiHeard",text:shMidi.heard?"Last pressed: "+shMidiName(shMidi.heard)+(M.map[shMidi.heard]?"":", not used yet"):"Press Learn below, then the pad, key or pedal."})); }
       cards.append(deck,midi);
-      const none=!shStrm.on&&!M.on&&!shDeskUI().on; find.parentNode.hidden=none; list.innerHTML=""; if(none){ list.append(el("div",{class:"sh-empty"},[el("b",{text:"Tick Stream Deck or MIDI"}),"Everything a button can do is listed here then."])); return; }
+      const none=!shStrm.on&&!M.on&&!shDeskUI().on; find.style.display=none?"none":""; list.innerHTML=""; if(none){ list.append(el("div",{class:"sh-empty"},[el("b",{text:"Tick Stream Deck or MIDI"}),"Everything a button can do is listed here then."])); return; }
       const desk=shDeskUI().on, learn=(M.on&&shMidi.own&&!shMidi.err)||desk, hit=(i,g)=>!q||(i.name+" "+g).toLowerCase().includes(q); let n=0;
       const chip=(k)=>el("span",{class:"mk","data-k":k},[el("span",{text:shMidiName(k)}),shIb("x","Take "+shMidiName(k)+" off",()=>{ delete M.map[k]; shPadsSave(); paint(); })]);
       const row=(i)=>{ const on=shMidi.learn===i.a, ks=used.filter(k=>M.map[k]===i.a), r=el("div",{class:"br"+(on?" learn":""),"data-a":i.a},[el("span",{class:"nm",title:i.hint},[el("b",{text:i.name}),i.hint?el("span",{text:i.hint}):null])].concat(M.on||desk?ks.map(chip):[]));
@@ -31261,7 +31266,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
     return [
       one(1,"general","General",{live:true,build:pfGeneral,find:[["Clicking a slide","click on air preview live take tap",'[data-set="click"]'],["Transition","usual dissolve cut default fade",'[data-set="tx"]'],["Volunteer view","simple helper only what is needed",'[data-set="vol"]'],["This computer\u2019s name","device rename cloud",'[data-set="name"]'],["Open the app in","start builder shows last",'[data-set="start"]']].concat(pfLogin()?[["Open at startup","login boot automatically when this computer starts",'[data-set="login"]']]:[],SERVED?[["Samples","sample library example demo test songs delete remove",'[data-set="smp"]']]:[])}),
       one(1,"bar","Toolbar and layout",{live:true,build:pfBars,find:[["Buttons at the top of Shows","customize toolbar header hide show move order",'[data-set="cz-top"]'],["Names under the icons","toolbar labels text",'[data-set="names"]'],["Tabs at the right of Shows","customize hide show move order inspector",'[data-set="cz-tabs"]'],["Icons only","tabs names small",'[data-set="icons"]'],["Clear buttons","customize hide show move order",'[data-set="cz-clr"]'],["Status at the top","header lamps pills clock obs cloud propresenter slide",'[data-set="cz-head"]'],["Column widths","layout panels reset size",'[data-set="cols"]'],["Safe-area guides","preview margins title safe",'[data-set="safe"]'],["Toolbar back to standard","reset default",'[data-set="std"]']]}),
-      one(1,"keys","Keys and buttons",{live:true,build:pfKeys,find:[["Clear All (F1)","hotkey own key empty","Clear All (F1)"],["Clear Slide (F2)","hotkey verse lower third","Clear Slide (F2)"],["Clear scripture list (F5)","hotkey verses event list","Clear scripture list (F5)"],["Your own keys","shortcut hotkey macro key mapping",'[data-set="own"]'],["Stream Deck and MIDI","buttons pads pedal",'[data-set="btn"]'],["Every shortcut","keyboard list help",'[data-set="list"]']]}),
+      one(1,"keys","Keys and buttons",{live:true,build:pfKeys,find:[["Clear everything (F1)","clear all hotkey own key empty","Clear everything (F1)"],["Clear slide (F2)","hotkey verse lower third","Clear slide (F2)"],["Clear scripture list (F5)","hotkey verses event list","Clear scripture list (F5)"],["Your own keys","shortcut hotkey macro key mapping",'[data-set="own"]'],["Stream Deck and MIDI","buttons pads pedal",'[data-set="btn"]'],["Every shortcut","keyboard list help",'[data-set="list"]']]}),
       P(2,SC,"screens","Screens",{build:pfScreens,find:[["Set up screens","configure display projector tv ndi output stage room monitor",'[data-set="scr"]'],["Live pictures of the other screens","strip under program tally",'[data-set="pics"]'],["All screens in one window","multiview",'[data-set="win"]'],["Test patterns","bars grid align",'[data-set="pat"]'],["Record and stream","youtube facebook file rtmp live capture",'[data-set="cast"]']]}),
       P(2,SC,"obs","OBS",{live:true,build:pfObs,find:[["Address for OBS","browser source url link","Address for OBS"],["How to add it to OBS","setup steps browser source","How to add it to OBS"],["Standalone link","computer without this app file baked",()=>{ pfOpen("obs"); showOwnLink(); }],["Output background","transparent green screen chroma key black","Output background"],["Switch OBS scenes from Shows","websocket link obs control",'[data-set="obstab"]'],["Works with OBS","not used here no obs reminder warning off hide banner",'[data-set="useobs"]']].concat(hasSdi()?[["SDI fill and key","decklink blackmagic card keyer","SDI fill and key"]]:[])}),
       one(2,"in","Cameras and inputs",{build:pfInputs,find:[["Cameras and capture cards","input webcam usb hdmi sdi blackmagic atem microphone sound video in",'[data-set="cams"]'],["Windows of other programs","input screen capture share zoom teams facetime call phone mirror iphone",'[data-set="wins"]'],["Videos from the web","input web page stream rtsp rtmp srt m3u8 network ip camera address",'[data-set="webs"]'],["NDI video coming in","input network camera obs vmix receive",'[data-set="ndi"]'],["Put an input on a screen","live inputs media drawer background slide playlist",'[data-set="put"]']]}),
@@ -31374,7 +31379,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
   try{ const d=window.ltDesktop; if(d&&d.onUpdate) d.onUpdate((s)=>{ pfUp=s; if(pf&&pf.cur==="updates") pfPaint(true); else pfSays(); }); }catch(e){}
   function pfUpdates(b){ const d=window.ltDesktop, s=pfUp||{}, st=s.status||"", v=_appVer||s.version||"";
     if(!d||!d.checkForUpdates){ b.append(pfCard("",[pfRow("This page is open in a browser","Updates come with the app. It looks for them by itself, and says so when one is ready.",null,"ver")])); return; }
-    const nv=s.newVersion?"Version "+s.newVersion:"A new version", say={checking:"Looking for a new version\u2026",available:nv+" is out. It is on its way.",downloading:nv+" is on its way"+(s.percent?", "+Math.round(s.percent)+"%":"")+".",ready:nv+" is ready. Restarting takes a few seconds. What OBS shows stays up; a projector, NDI and Syphon go dark until the app is back.",current:"This is the newest version.",error:s.message||"The last look for updates didn\u2019t work."}[st]||"The app looks for a new version by itself every few minutes, and says so at the top when one is ready.";
+    const nv=s.newVersion?"Version "+s.newVersion:"A new version", say={checking:"Looking for a new version\u2026",available:nv+" is out. It is on its way.",downloading:nv+" is on its way"+(s.percent?", "+Math.round(s.percent)+"%":"")+".",ready:nv+" is ready. Restarting takes a few seconds. What OBS shows stays up; a projector, NDI and Syphon stop until the app is back.",current:"This is the newest version.",error:s.message||"The last look for updates didn\u2019t work."}[st]||"The app looks for a new version by itself every few minutes, and says so at the top when one is ready.";
     b.append(pfCard("",[pfRow(v?"Version "+v:"Lower Thirds Engine",say,[st==="ready"?pfBtn(s.manual?"Install\u2026":"Restart now",s.manual?"Opens the installer and closes the app":"Closes the app and opens the new version",()=>upGo(()=>d.installUpdate()),"primary"):null,Object.assign(pfBtn("Check now","Looks for a new version",()=>{ pfUp=Object.assign({},s,{status:"checking"}); pfPaint(true); d.checkForUpdates(); }),{disabled:/^(checking|downloading|ready)$/.test(st)})],"ver")])); }
   function pfScreens(b){ const NAME={ok:"Showing",warn:"Look at it",bad:"Not working","":"Not showing"}, i=shCa.info, live=i&&i.live&&i.live.on, rec=i&&i.rec&&i.rec.on;
     b.append(pfCard("Your screens",shDoc.screens.map(s=>{ const st=shOutSt(s), w=shWays(s).filter(x=>x.st).map(x=>x.t), r=pfRow(s.name,(s.id==="main"?"The stream":s.role==="stage"?"For the stage":shIsStream(s)?"Over the cameras":"For the room")+(w.length?", on "+w.join(" and "):""),[pfDot(s.dark?"warn":st==="bad"?"err":st,s.dark?"Black":NAME[st]),pfBtn("Change\u2026","What it shows and where it goes",pfOver(()=>{ shScrAt=s.id; shScreensDialog(); }))]); r.dataset.scrow=s.id; r.classList.add("scr"); return r; }).concat([
@@ -31512,7 +31517,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
       const slow=goes&&lyHere()?(p=>p.length?p:shDisplays)(shDisplays.filter(d=>d.pp)).filter(d=>d.hz>0&&d.hz<50):[]; if(slow.length) add("ly-hz","warn",slow.map(d=>q(d.label||"Display")+" shows only "+Math.round(d.hz)+" pictures a second").join(", "),"Words that scroll move in steps on it. Choose 60 Hz in the display settings. 1080p at 60 looks smoother than 4K at 30."); }
     // what is up already
     { const up=shClrUp(); if(!showsOwnsAir()) up.slide=false;      // (ProPresenter\u2019s slide is seen to there)
-      const on=Object.keys(up).filter(k=>up[k]).map(k=>({slide:"the slide",bg:"the background",props:"a prop",audio:"the sound",msgs:"a message",ann:"announcements"})[k]).filter(Boolean); if(on.length) add("air","note","On air now: "+ckSome(on,4),"Left over from trying things? Clear it before people come in.",["Clear everything","Takes everything down (F1)",()=>{ const go=()=>{ doClearAll(); setTimeout(ckPaint,60); }; if(ppIsOff()||!(_ppReach&&_ppReach.ok)) go(); else sure("This clears ProPresenter too: its slide, its background, its props and its sound.","Clear everything",go,true); }]);
+      const on=Object.keys(up).filter(k=>up[k]).map(k=>({slide:"the slide",bg:"the background",props:"a prop",audio:"the sound",msgs:"a message",ann:"announcements"})[k]).filter(Boolean); if(on.length) add("air","note","On air now: "+ckSome(on,4),"Left over from trying things? Clear it before people come in.",["Clear it","Takes down what this app has up. ProPresenter stays as it is",()=>{ if(remote) doClearAll(); else { clearAllHere(); framesNote(); } setTimeout(ckPaint,60); }]);
       const tm=shDoc.timers.filter(t=>t.kind!=="to"&&shTmOn(t)&&!shTmDone(t)); if(tm.length) add("tm","note",tm.length===1?q(tm[0].name)+" is running":tm.length+" timers are running",tm.length===1?"At "+timerText(shTmSecs(tm[0]))+" now.":ckSome(tm.map(t=>t.name),3)+".",["Timers","",ckShows(()=>barTab("timers"))]);
       if(!tplE&&cfgSansMeta(preview)!==cfgSansMeta(program)&&!shLayerEdit) add("take","note","Builder\u2019s Preview isn\u2019t on air yet","The design there differs from what goes out now. Take sends it.",["Open Builder","Look at it before you take it",ckAway(()=>setView("builder"))]); }
     // what it is linked to

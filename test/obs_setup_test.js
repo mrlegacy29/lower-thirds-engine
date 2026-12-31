@@ -191,7 +191,7 @@ const gear = () => $('btnSet'), page = () => (D.querySelector('#pfNav button.on'
   ok('...the tuning starts folded', !!ck && ck.classList.contains('shut'));
   ok('...with every control still inside it (sub-headings hide with it)', !!ck && ck.querySelectorAll('.gsub').length >= 2 && !!ck.querySelector('select, .seg') && !shown(ck.querySelector('.gsub')));
   settings(W, 'keys');
-  ok('the keys the app takes for itself are on a page of their own', [...D.querySelectorAll('#pfPage .grp>.gh')].map(x => x.textContent).join() === 'Clear All (F1),Clear Slide (F2),Clear scripture list (F5)');
+  ok('the keys the app takes for itself are on a page of their own', [...D.querySelectorAll('#pfPage .grp>.gh')].map(x => x.textContent).join() === 'Clear everything (F1),Clear slide (F2),Clear scripture list (F5)');
   setDone(W);
 
   ok('no console errors', errors.length === 0);

@@ -40,7 +40,7 @@ const DONTS=[
   ["Don\u2019t press F1 to take a verse down","F1 is Clear everything. The frame, the snow and the list of verses go with it.","Press F2","It takes only the slide. The frame stays, and you are back on the camera."],
   ["Don\u2019t clear first when the wrong slide is up","People see the empty moment, and then the change.","Click the right slide","It takes the place of the wrong one straight away."],
   ["Don\u2019t click a slide just to see what it is","A click is live, on the stream and in the room.","Right-click it, Show it on Preview","Only you see it there. Press Take when it is right."],
-  ["Don\u2019t press Restart now during a service","A projector, NDI and Syphon go dark until the app is back. What OBS shows stays up, but you can\u2019t change it.","Leave the banner alone until after","If you forget, the new version is there the next time the app opens."],
+  ["Don\u2019t press Restart now during a service","A projector, NDI and Syphon stop until the app is back. What OBS shows stays up, but you can\u2019t change it.","Leave the banner alone until after","If you forget, the new version is there the next time the app opens."],
   ["Don\u2019t close the app","OBS gets its graphics from it. No app, no graphics.","Leave it open until you have left the air","Other windows can be in front of it. On a Mac you may close the window, as long as you don\u2019t quit the app."]]],
  ["Builder and Preview",[
   ["Don\u2019t wonder why the stream didn\u2019t change","A change in Builder stays on Preview, however good it looks there.","Press Take to air","It lights up red when something is waiting. Ctrl+Enter does the same."],

@@ -207,7 +207,7 @@ const ROMANS = 'Romans 8:28\nAnd we know that all things work together.';
     settings(W, 'keys'); await sleep(20);
     const st = D.getElementById('clearSlideKeyStat');
     ok('Settings, Keys: Clear Slide (F2) row says it is armed', !!st && /F2 armed/.test(st.textContent), st && st.textContent);
-    ok('Settings, Keys: Clear Slide (F2) has a heading of its own', [...D.querySelectorAll('#pfPage .grp>.gh')].some(h => h.textContent === 'Clear Slide (F2)'));
+    ok('Settings, Keys: Clear Slide (F2) has a heading of its own', [...D.querySelectorAll('#pfPage .grp>.gh')].some(h => h.textContent === 'Clear slide (F2)'));
 
     settings(W, 'pp');
     const ip = D.querySelector('input[placeholder="192.168.1.100"]'); ip.value = '127.0.0.1'; ip.dispatchEvent(new W.Event('input', { bubbles: true }));
