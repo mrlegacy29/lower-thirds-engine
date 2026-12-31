@@ -4983,6 +4983,8 @@ const showsHas=(s)=>SHOWS_LATER.filter(k=>s&&Array.isArray(s[k]));
 function showsIndex(d){ if(!d) return null; const o={};
   SHOWS_SYNCED.forEach(k=>{ const m={}; (d[k]||[]).forEach(x=>{ if(x&&x.id) m[x.id]=cloudHash(cloudCanon(binBody(x))); }); o[k]=m; });
   return o; }
+// song speeds changed on both: what either one measured, and the choices of the one that chose last
+function lpBoth(l,r){ const a=(+r.at||0)>(+l.at||0)?r:l, b=a===l?r:l, o=Object.assign({},a,{bgs:Object.assign({},b.bgs,a.bgs)}); return JSON.stringify(o).length<54000?o:a; }
 function showsMerge(B,L,R){
   B=B||{}; L=L||showsEmpty(); R=R||showsEmpty();
   const has=(o,k)=>!!o&&Object.prototype.hasOwnProperty.call(o,k), out={v:1};
@@ -4994,7 +4996,7 @@ function showsMerge(B,L,R){
       const l=lm.get(id), r=rm.get(id), inB=has(bh,id);
       const lch=!!l&&(!inB||hash(l)!==bh[id]), rch=!!r&&(!inB||hash(r)!==bh[id]);
       const x=(l&&r)?((rch&&!lch)?r:l):l?((inB&&!lch)?null:l):((inB&&!rch)?null:r);
-      if(x) list.push(x);
+      if(x) list.push(l&&r&&lch&&rch&&id==="lypace"?lpBoth(l,r):x);
     });
     out[key]=list;
   });
@@ -23856,10 +23858,10 @@ if(!isOutput){
      the video behind it moves (ProPresenter tells its name, the relay measures its file once: /pp/pace), and how quickly its slides follow each other, in words a second.
      Choices and what was measured belong to the library (its options), so another computer has them too; what the clicks said is this computer's. */
   const LS_LPTAP="pplt.lypace.v1", LP_NAME={s:"Slow",m:"Medium",f:"Fast"}, lp={k:"",id:"",title:"",path:"",on:false,at:-1,t:0,was:"",tap:[],tp:"",bk:"",bn:"",out:null,busy:false,tried:new Set(),T:0};
-  const lpDoc=()=>{ const o=shDoc.opts.find(x=>x.id==="lypace")||{}, m=(v)=>v&&typeof v==="object"&&!Array.isArray(v)?v:{}; return {songs:m(o.songs),bgs:m(o.bgs)}; }, lpKept=()=>{ const o=lsGet(LS_LPTAP,{}); return o&&typeof o==="object"&&!Array.isArray(o)?o:{}; };
+  const lpDoc=()=>{ const o=shDoc.opts.find(x=>x.id==="lypace")||{}, m=(v)=>v&&typeof v==="object"&&!Array.isArray(v)?v:{}; return {songs:m(o.songs),bgs:m(o.bgs),at:+o.at||0}; }, lpKept=()=>{ const o=lsGet(LS_LPTAP,{}); return o&&typeof o==="object"&&!Array.isArray(o)?o:{}; };
   const lpUsed=()=>{ const l=[], add=(c)=>((c&&c.elements)||[]).forEach(e=>{ if(isLy(e)) l.push(lyFull(normLy(e.box.ly))); }); add(preview); airCfgs().forEach(add); lyTpls().forEach(x=>add(x.config)); shDoc.screens.forEach(s=>{ if(lyScreen(s)) l.push(lyFull(normLy(s.ly))); }); return l.filter(X=>X.sp==="song"); };
   // no step of Undo, and what is being said with its Undo stays: it can come in the middle of their work
-  function lpPut(f){ const o=lpDoc(), n={id:"lypace",songs:Object.assign({},o.songs),bgs:Object.assign({},o.bgs)}, cut=(m,x)=>{ const k=Object.keys(m); k.slice(0,Math.max(0,k.length-x)).forEach(q=>delete m[q]); }; f(n); cut(n.songs,300); for(let x=800;x>20&&(cut(n.bgs,x),JSON.stringify(n).length>54000);x-=40);      // (the longest an option may be: normOpt)
+  function lpPut(f){ const o=lpDoc(), n={id:"lypace",at:o.at,songs:Object.assign({},o.songs),bgs:Object.assign({},o.bgs)}, cut=(m,x)=>{ const k=Object.keys(m).sort((a,b)=>!!(m[a]&&m[a].p)-!!(m[b]&&m[b].p)); k.slice(0,Math.max(0,k.length-x)).forEach(q=>delete m[q]); }; f(n); cut(n.songs,300); for(let x=800;x>20&&(cut(n.bgs,x),JSON.stringify(n).length>54000);x-=40);      // (the longest an option may be: normOpt)
     const i=shDoc.opts.findIndex(x=>x.id==="lypace"); if(i<0) shDoc.opts.push(n); else shDoc.opts[i]=n; shSnapOne("opts"); shSave(); shAutoSync(); }
   const lpKey=(n)=>String(n||"").toLowerCase().replace(/\.(mp4|m4v|mov|webm|avi|mkv|wmv)$/,"").replace(/\s+/g," ").trim().slice(0,80), lpBgOf=(k)=>{ const b=lpDoc().bgs[k]||{}; return /^[smf]$/.test(b.p||"")?b.p:/^[smf]$/.test(b.m||"")?b.m:""; }, lpBgLow=(k)=>{ const b=lpDoc().bgs[k]||{}; return !b.p&&b.m==="-"; };      // (it hardly moves)
   function lpHear(s){ const now=Date.now(), k=s?lyPk(s):""; if(!s||!s.on){ lp.on=false; lp.t=0; return; }
@@ -23885,14 +23887,14 @@ if(!isOutput){
     catch(e){} finally{ lp.busy=false; } }
   /* Before a service, by itself: once ProPresenter answers, and while no words are up and none of its videos plays, the backgrounds that aren't measured
      yet, one after the other. So the first song goes right from its first slide. Whatever comes up stops it, and it goes on later. */
-  let lpAhT=0; const lpAh={l:null,n:0,done:false}; async function lpAhead(){ clearTimeout(lpAhT); let next=30000; try{ const ask=(q)=>fetch(relayBase()+"/pp/pace?"+q,{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+  let lpAhT=0; const lpAh={l:null,n:0,done:false,got:[]}; async function lpAhead(){ clearTimeout(lpAhT); let next=30000; try{ const ask=(q)=>fetch(relayBase()+"/pp/pace?"+q,{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
       const free=async()=>{ if(remote||lp.on||lp.busy||lpAll||shLive.last&&shLive.last.slide||!_ppReach||!_ppReach.ok||!preview.conn.host||!lpUsed().some(X=>!X.sf||X.sf==="bg")) return false; const c=new AbortController(), T=setTimeout(()=>c.abort(),4000); try{ const r=await fetch(ppUrl(preview.conn.host,preview.conn.port,"/v1/transport/presentation/current"),{cache:"no-store",signal:c.signal}), t=r.ok&&r.status!==204?(await r.text()).trim():"", j=t?JSON.parse(t):null; return !(j&&j.name&&j.is_playing); }catch(e){ return false; } finally{ clearTimeout(T); } };
-      if(!lpAh.done&&await free()){ if(!lpAh.l){ const a=await ask("list=1&path="+encodeURIComponent(lp.path)); if(a&&a.ok) lpAh.l=(a.l||[]).slice(0,400); }
+      const go=!lpAh.done&&await free(); if(go){ if(!lpAh.l){ const a=await ask("list=1&path="+encodeURIComponent(lp.path)); if(a&&a.ok) lpAh.l=(a.l||[]).slice(0,400); }
         const n=(lpAh.l||[]).find(x=>{ const b=lpDoc().bgs[lpKey(x)]; return !(b&&(b.m||b.x))&&!lp.tried.has(lpKey(x)); });
-        if(n){ next=2500; lp.tried.add(lpKey(n)); const a=await ask("n="+encodeURIComponent(n)+"&path="+encodeURIComponent(lp.path)); if(a) lpPut(o=>lpBgPut(o,lpKey(n),n,lpV(a))); lpAh.n++; lpSay(); } else if(lpAh.l) lpAh.done=true; } }catch(e){} if(!lpAh.done) lpAhT=setTimeout(lpAhead,next); }
+        if(n){ next=2500; lp.tried.add(lpKey(n)); const a=await ask("n="+encodeURIComponent(n)+"&path="+encodeURIComponent(lp.path)); if(a) lpAh.got.push([lpKey(n),n,lpV(a)]); lpAh.n++; } else if(lpAh.l) lpAh.done=true; } if(lpAh.got.length>19||lpAh.got.length&&(lpAh.done||!go&&!lp.on)){ const l=lpAh.got; lpAh.got=[]; lpPut(o=>l.forEach(x=>lpBgPut(o,...x))); lpSay(); } }catch(e){} if(!lpAh.done) lpAhT=setTimeout(lpAhead,next); }
   if(!remote) lpAhT=setTimeout(lpAhead,45000);
-  function lpChoose(k,p){ if(!k) return; lpPut(o=>{ delete o.songs[k]; if(p) o.songs[k]=p; }); lpSay(); lpPaint(); }
-  function lpBgChoose(k,p){ lpPut(o=>{ const w=Object.assign({n:k},o.bgs[k]); delete o.bgs[k]; if(p) w.p=p; else delete w.p; o.bgs[k]=w; }); lpSay(); lpPaint(); }
+  function lpChoose(k,p){ if(!k) return; lpPut(o=>{ o.at=Date.now(); delete o.songs[k]; if(p) o.songs[k]=p; }); lpSay(); lpPaint(); }
+  function lpBgChoose(k,p){ lpPut(o=>{ o.at=Date.now(); const w=Object.assign({n:k},o.bgs[k]); delete o.bgs[k]; if(p) w.p=p; else delete w.p; o.bgs[k]=w; }); lpSay(); lpPaint(); }
   // what it goes by in a look (sf), and how that is known, in words
   const lpNow=(sf)=>lp.k?lySpeed({title:lp.k},sf):"m", lpWhy=(sf)=>{ const a=lp.out||{}, bg=(sf===""||sf==="bg")&&a.bg, tap=(sf===""||sf==="tap")&&a.tap, by=sf===""||sf==="bg", w=lp.bk&&lpDoc().bgs[lp.bk], its="Its background \u201c"+shCut(lp.bn,40)+"\u201d ";
     return a.me?"You chose it.":bg?its+"moves "+({s:"slowly",m:"at a medium pace",f:"fast"})[bg]+".":tap?"From how quickly its slides follow each other.":sf==="me"?"Nothing is chosen for it yet.":by&&a.low?its+"hardly moves, so it goes slowly.":by&&w&&w.x?its+"is a picture that stands still, so it goes at the medium speed.":by&&w?its+"wasn\u2019t found on this computer, so it goes at the medium speed. Its speed can be chosen in the list.":by&&lp.bk?its+"is being measured. Till then it goes at the medium speed.":by&&lp.on?"No moving background is behind it, so it goes at the medium speed.":"Not known yet, so it goes at the medium speed."; };
@@ -24679,7 +24681,8 @@ if(s.do==="lx") return x?shCut((shDesks().length>1?x.g.name+": ":"Lights: ")+des
     const tidy=(k)=>{ const e=shDoc.cals.filter(x=>x.id!==k&&!x.name.trim()&&!x.steps.length); if(e.length) shEdit(()=>{ shDoc.cals=shDoc.cals.filter(x=>e.indexOf(x)<0); }); };
     const pick=(k,d)=>{ if(draft){ if(k!==draft.id) shToast("Put this one on the calendar first, or cancel.",{warn:true}); return; } tidy(k); sel=k||""; day=d||""; paint(); }, seen=(x)=>{ if(x===draft) return; shCalSeen([x]); shCalPaint(); }, set=(fn,m)=>{ const x=cur(); if(!x) return; if(x===draft) fn(x); else shEdit(()=>fn(x),m); seen(x); };
     // a day that is clicked: something new on it, or the day of what is being put on
-    const add=(d)=>{ if(draft){ set(o=>{ if(o.w){ const [y,m,n]=d.split("-").map(Number); o.w=[new Date(y,m-1,n).getDay()]; } else o.d=d; }); paint(); return; } tidy(""); const x=shCalNew(d===calDay(Date.now())?{}:{d}); sel=x.id; day=""; paint(); const n=$("shCalName"); if(n) n.focus(); };
+    const add=(d)=>{ if(draft){ set(o=>{ if(o.w){ const [y,m,n]=d.split("-").map(Number); o.w=[new Date(y,m-1,n).getDay()]; } else o.d=d; }); paint(); return; } tidy(""); const x=shCalNew(d===calDay(Date.now())&&new Date().getHours()===23?{d,t:"23:59"}:{d});      // (in the last hour the next full one is tomorrow's)
+      sel=x.id; day=""; paint(); const n=$("shCalName"); if(n) n.focus(); };
     function month(){ left.innerHTML=""; const y=mon.getFullYear(), m=mon.getMonth(), first=new Date(y,m,1-new Date(y,m,1).getDay(),12).getTime(), today=calDay(Date.now()), go=(n)=>{ mon=new Date(y,m+n,1); month(); };
       left.append(el("div",{class:"hd"},[el("b",{id:"shCalMon",text:mon.toLocaleDateString([],{month:"long",year:"numeric"})}),el("span",{class:"sp"}),el("button",{type:"button",class:"btn tiny ghost",text:"Today",title:"This month",onclick:()=>{ const n=new Date(); mon=new Date(n.getFullYear(),n.getMonth(),1); month(); }}),shIb("prev","The month before",()=>go(-1)),shIb("prev","The next month",()=>go(1),"nxt")]));
       const g=el("div",{class:"gd",role:"grid","aria-label":mon.toLocaleDateString([],{month:"long",year:"numeric"})}); WD.forEach(w=>g.append(el("div",{class:"wd",text:w.slice(0,3)})));

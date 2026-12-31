@@ -85,6 +85,12 @@ const SEED = (o, ui) => ({ 'pplt.shows.v1': DOC(o), 'pplt.view.v1': '"shows"', '
   /* ---- a macro when the app opens ---- */
   for (const [name, at, want] of [['opened after a day', T0 - 864e5, true], ['started again after an update', T0 - 60000, false], ['opened for the first time', 0, true]]) { clock = T0; const { W } = boot(Object.assign(SEED({}, { boot: 'x1' }), at ? { 'pplt.cal.v1': { done: {}, at } } : {}), '', fake); const T = W.ltShows; await sleep(350); T.cal.tick(); await sleep(1650); ok('A macro for when the app opens, ' + name + ': ' + (want ? 'it runs' : 'it doesn\'t'), (T.live().props.length > 0) === want); W.close(); }
 
+  // in the last hour of a day the next full one is tomorrow's: a click on today still means today (New Year's Eve, the last ten seconds)
+  { const n = new Date(), late = new Date(n.getFullYear(), n.getMonth(), n.getDate(), 23, 20).getTime(), { W, D } = boot(SEED(), '', (w) => { const Real = w.Date; w.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(late); } static now() { return late; } }; }), T = W.ltShows; await sleep(400);
+    const hit = (x) => x.dispatchEvent(new W.MouseEvent('click', { bubbles: true, detail: 1 })), set = (x, v) => { x.value = v; x.dispatchEvent(new W.Event('input', { bubbles: true })); x.dispatchEvent(new W.Event('change', { bubbles: true })); }; hit(D.getElementById('shCalBtn')); await sleep(30);
+    hit([...D.querySelectorAll('.sh-cal .dy')].find(d => d.dataset.d === day(0)).querySelector('.dn')); await sleep(30); let c = T.doc().cals[0]; ok('At twenty past eleven at night, a click on today: today, and still to come', !!c && c.d === day(0) && c.t === '23:59', c);
+    hit(D.getElementById('shCalSec')); await sleep(20); set(D.getElementById('shCalTime'), '23:59:50'); await sleep(20); c = T.doc().cals[0]; ok('...and ten seconds before midnight is tonight\'s', c.d === day(0) && c.t === '23:59' && c.s === 50, c); W.close(); }
+
   /* ---- the window ---- */
   const { W, D, posts } = boot(SEED()), T = W.ltShows; await sleep(400);
   const $ = (id) => D.getElementById(id), all = (s, r) => [...(r || D).querySelectorAll(s)], click = (n) => n.dispatchEvent(new W.MouseEvent('click', { bubbles: true, detail: 1 })), json = (x) => JSON.stringify(x), E = (s) => W.eval(s);
