@@ -1901,6 +1901,12 @@ the lights don't.
 Wherever a font is chosen, the list has every font of this computer, each in its own letters; type to find one. Paler ones aren't on
 this computer. **Another font by name...** is for one that only another computer has.
 
+**Popular with churches** comes first in every list of fonts: the ones churches use most, by what they are for (**Song lyrics**, **Scripture**,
+**Names and lower thirds**, **Tall and bold**, **Sermon titles**, **Famous fonts**, **On every computer**), the most used first. Most of them come with the app, so they
+look the same everywhere. The famous ones can't: Helvetica Neue, Avenir, Futura and Gill Sans come with a Mac, and Gotham, Proxima Nova,
+Myriad Pro and Century Gothic are bought (some come with other programs). They can be chosen all the same. A computer that doesn't have one shows the closest font in the app
+in its place, on the screens and in OBS too, and the list says which: **Gotham, shows Montserrat**. Install the font and it is used by itself.
+
 ### What the app has said
 
 Once a warning has come up, a bell appears at the end of the toolbar, with the number of warnings that went by before anyone closed them.
