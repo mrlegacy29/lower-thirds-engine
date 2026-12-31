@@ -1353,7 +1353,12 @@ It follows **Shows** and **ProPresenter** alike, whichever has the slide on air,
   beside it. Any other screen (a projector, SDI, OBS, a Wi-Fi screen) can have it too: choose **Songs as scrolling lyrics** under what it shows.
 - **Only the words.** Such a screen starts with nothing on it but the words. Whatever else is ticked for it (lower thirds, backgrounds, props) is drawn
   again with every picture, and a frame or snow, which is a see-through video, is by far the most work. The row **On it** says what has been added, and
-  **Only the words** takes it all off, with **Undo**. **Change every screen at once** leaves these screens alone.
+  **Only the words** takes it all off. **Put it back**, beside it, undoes that. **Change every screen at once** leaves these screens alone.
+- **How fast it moves.** Beside Syphon and NDI, and in the guide, it says how many pictures a second go out while something moves. Press **Show sample
+  words** and wait a few seconds. Around 60: if it still catches in the room, the cause is ProPresenter or the screen. Well under 50: it is this computer.
+- **Check before the service** looks at these screens too: only the words, Syphon or NDI, how fast it moves, and a display that shows only 30 a second.
+- While you work in ProPresenter and it shows the lyrics, moving frames and snow rest on this app's own two monitors, to keep the computer free. On air
+  they go on.
 - **A template.** In Builder, **New template**, **Scrolling lyrics**. Link songs to it in Shows (right-click the song, **Link to a template**), and they scroll in it on the stream
   and wherever else the template goes. Its title slide goes up as it looks.
 - **A layer in Builder.** **+**, **Scrolling lyrics**. Pull it to the size and place you want. **Turn this layer into a template** makes a template of it.

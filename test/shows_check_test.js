@@ -6,6 +6,7 @@
 //   - "Not today" leaves a connection out until tomorrow; Esc closes it and nothing goes on looking;
 //   - Builder with nothing in it: "Nothing showing", TAKEN, and other words before an empty Preview overwrites a look;
 //   - Builder's videos rest while Shows is open, go on where they would have been, and one that starts meanwhile rests too;
+//   - they rest too while somebody works in another program that shows our scrolling lyrics;
 //   - a transition in pieces takes each piece's own part of a video, on whole pixels;
 //   - what pulses does so in steps; the number at Screens; names of clear buttons; the verse box.
 const fs = require('fs'), path = require('path'), { JSDOM } = require('jsdom'), ROOT = path.join(__dirname, '..');
@@ -35,6 +36,11 @@ setTimeout(() => { ok('in time', false); process.exit(1); }, 90000).unref();
     ok('Check is in the toolbar of Shows', !!at('#shCkBtn')); click(at('#shCkBtn')); await until(() => at('#shCk')); ok('...and opens the window', !!at('#shCk') && /Check before the service/.test(at('.lt-ask').textContent)); await until(() => !at('#shCkAgain').disabled);
     ok('It says when it looked, and that it goes on', /^Looked at .*It keeps looking/.test(at('#shCkAt').textContent), at('#shCkAt').textContent); click(at('#shCkBtn')); await sleep(30); ok('A second press opens no second window', all('#shCk').length === 1);
     key('Escape'); await sleep(40); ok('Esc closes it, and nothing goes on looking', !at('#shCk') && ev('ck') === null); ok('It is a line in the File menu', /file\.check/.test(src) && ev('JSON.stringify(mnTree()).includes("Check Before the Service")')); });
+
+  await part('Another program has our lyrics', async () => {
+    ev('(()=>{ setView("builder"); window.__f=true; document.hasFocus=()=>window.__f; [["snow",true],["film",false]].forEach(([id,l])=>{ const v=document.createElement("video"); v.id=id; v.autoplay=true; v.loop=l; Object.defineProperty(v,"duration",{value:30}); let t=5; Object.defineProperty(v,"currentTime",{get:()=>t,set:(x)=>{ t=x; }}); $("pg-scaler").appendChild(v); v.play(); }); shDoc.screens.push(normScreen({id:"lyr",name:"Lyrics",kind:"placeholder",show:{lower:false,slides:"lyrics",media:false,ann:false,props:false,msgs:false}},9)); })()'); await sleep(30); const s = at('#snow'), f = at('#film'), sy = (seen) => ev('shSy.st={ok:true,can:true,there:true,outs:{lyr:{on:true,st:"on",err:"",name:"Lyrics",size:"1080",as:"LTE Lyrics",seen:' + seen + '}}}'), look = (back) => ev('monAt=Date.now()-' + back + '; monLook()');
+    W.__f = false; look(60000); ok('In another program, and nobody shows our lyrics: they play on', !s.paused && !D.body.classList.contains('monrest')); sy(true); look(3000); ok('A program shows them, but only a moment away: the same', !s.paused); look(60000); ok('Longer: the snow rests on Builder\u2019s monitors, and that is said there', s.paused && D.body.classList.contains('monrest')); ok('...a film that comes to an end doesn\u2019t: something may wait for it', !f.paused); s.play(); await sleep(10); ok('...one that starts meanwhile rests too', s.paused); s._rest = Date.now() - 28000;
+    W.__f = true; ev('monLook()'); await sleep(20); ok('Back in this app: at once they go on, where they would have been', !s.paused && Math.abs(s.currentTime - 3) < 1 && !D.body.classList.contains('monrest'), s.currentTime); s.remove(); f.remove(); ev('shSy.st=null; shDoc.screens=shDoc.screens.filter(x=>x.id!=="lyr"); setView("shows")'); await sleep(60); });
 
   await part('All is well', async () => {
     await open(); const r = row('list'); ok('A playlist with nothing wrong is complete', !!r && r.classList.contains('ok') && /\u201cChristmas Eve\u201d is complete/.test(r.textContent) && /2 presentations, 3 slides/.test(r.textContent), r && r.textContent); await shut(); });

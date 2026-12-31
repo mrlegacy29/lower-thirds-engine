@@ -59,7 +59,7 @@ function createNdi(o) {
   const has = () => !!(o.node && fs.existsSync(o.node));
   function look() { if (ver || !has()) return !!ver; try { part = part || require(o.node); } catch (e) { return false; } for (const f of find()) { let v = ""; try { v = part.load(f); } catch (e) {} if (v) { ver = v; lib = f; break; } } return !!ver; }
 
-  function info() { const outs = {}; for (const k of Object.keys(S.outs)) { const s = S.outs[k], r = run.get(k); outs[k] = Object.assign({}, s, { st: !s.on || s.gone ? "off" : r && r.up ? "on" : r && r.err ? "err" : "try", err: r ? r.err : "", as: r ? r.name : "", seen: r && r.up ? r.seen : 0, air: !!(r && r.up && r.air), rest: !!(r && r.up && r.rest) }); }
+  function info() { const outs = {}; for (const k of Object.keys(S.outs)) { const s = S.outs[k], r = run.get(k); outs[k] = Object.assign({}, s, { st: !s.on || s.gone ? "off" : r && r.up ? "on" : r && r.err ? "err" : "try", err: r ? r.err : "", as: r ? r.name : "", seen: r && r.up ? r.seen : 0, air: !!(r && r.up && r.air), rest: !!(r && r.up && r.rest), pace: r && r.up ? r.rate : 0 }); }
     return { ok: true, can: can(), there: !!ver, ver, get: GET[process.platform] || GET.linux, host: os.hostname().replace(/\.local$/i, "").toUpperCase(), sound: [...run.values()].some((r) => r.up && r.s.sound && r.seen > 0), outs }; }
   const tell = (always) => { if (closing) return; const i = info(), t = JSON.stringify(i); if (!always && t === shown) return; shown = t; say(i); };
 
@@ -67,7 +67,7 @@ function createNdi(o) {
   // nobody has shown it for a while: its window rests. Somebody does: at once as fast as it was set (asked for each time, so it can't stay behind)
   function easy(me) { if (!me.up || me.over) return; const now = performance.now(); if (me.seen) me.none = 0; else if (!me.none) me.none = now; const rest = !me.seen && now - me.none >= (o.rest || 5000); if (!rest && !me.slow) return; me.slow = true; const done = (o.pace || pace)(me.url, rest ? REST : me.s.fps); me.rest = rest && done; if (!rest && done) me.slow = false; }
   async function start(k, tries) {
-    const s = S.outs[k]; stop(k); if (closing || !s || !s.on || s.gone) return; const me = { s: Object.assign({}, s), name: "", up: false, err: "", seen: 0, air: 0, over: false, quiet: 0, none: 0, slow: false, rest: false, url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(k) + "&via=cast&to=ndi" }; me.name = nameOf(k); run.set(k, me);
+    const s = S.outs[k]; stop(k); if (closing || !s || !s.on || s.gone) return; const me = { s: Object.assign({}, s), name: "", up: false, err: "", seen: 0, air: 0, over: false, quiet: 0, none: 0, slow: false, rest: false, pace: pacer(), rate: 0, url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(k) + "&via=cast&to=ndi" }; me.name = nameOf(k); run.set(k, me);
     // it stopped or didn't start: said, and tried again by itself, later each time
     const fell = (why) => { if (me.over) return; end(me); me.over = true; me.up = false; me.err = why; tell(); const n = me.lasted ? 0 : tries || 0; me.t = setTimeout(() => { if (run.get(k) === me) start(k, n + 1); }, again[Math.min(n, again.length - 1)] * 1000); if (me.t.unref) me.t.unref(); };
     if (!can()) return fell("This works in the app itself, not in a browser."); if (!look()) return fell("NDI\u2019s own software isn\u2019t on this computer yet.");
@@ -77,9 +77,9 @@ function createNdi(o) {
       await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("It didn\u2019t start.")), o.upWait || 8000), no = (why) => { clearTimeout(t); rej(new Error(why)); fell(why); };
         me.worker.on("message", (x) => { if (x.ready) { clearTimeout(t); res(); } else if (x.st) { me.quiet = 0; if (x.st.sent > 60) me.lasted = true; const as = () => [me.seen, me.air, me.rest].join(), was = as(); me.seen = x.st.seen; me.air = x.st.air; easy(me); if (was !== as()) tell(); } });
         me.worker.on("error", (e) => no(/name used/i.test(String(e && e.message)) ? "NDI didn\u2019t take it. Does another program use this name?" : "NDI stopped.")); me.worker.on("exit", () => no("NDI stopped.")); });
-      if (me.over) return; me.view = await o.view.frames({ url: me.url, w, h, fps: s.fps }, (b) => { if (b.length !== size) return; i = (i + 1) % 3; all.set(b, i * size); Atomics.store(m, 0, i); }, (why) => fell(why));
+      if (me.over) return; me.view = await o.view.frames({ url: me.url, w, h, fps: s.fps }, (b) => { if (b.length !== size) return; i = (i + 1) % 3; all.set(b, i * size); Atomics.store(m, 0, i); me.pace.hit(performance.now()); }, (why) => fell(why));
       if (me.over) { try { me.view.close(); } catch (e) {} return; } me.up = true;
-      me.beat = setInterval(() => { if (++me.quiet > 8) fell("NDI stopped answering."); }, o.every || 1000); if (me.beat.unref) me.beat.unref(); tell();
+      me.beat = setInterval(() => { if (++me.quiet > 8) return fell("NDI stopped answering."); if (paced(me)) tell(); }, o.every || 1000); if (me.beat.unref) me.beat.unref(); tell();
     } catch (e) { fell(String(e && e.message || e)); }
   }
   function end(me) { clearTimeout(me.t); clearInterval(me.beat); try { if (me.view) me.view.close(); } catch (e) {} const w = me.worker; if (w) { me.worker = null; w.removeAllListeners("exit"); w.removeAllListeners("error"); w.on("error", () => {}); try { w.postMessage({ quit: 1 }); } catch (e) {} const t = setTimeout(() => w.terminate(), 1500); w.once("exit", () => clearTimeout(t)); } }
@@ -116,6 +116,15 @@ function findSyphon(dirs) {
   for (const d of dirs || ["/Applications", path.join(os.homedir(), "Applications")]) { let l; try { l = fs.readdirSync(d).filter((n) => /\.app$/i.test(n)); } catch (e) { continue; } for (const n of l) { const f = path.join(d, n, ...SY_PART); if (fs.existsSync(f)) out.push([rank(n), f]); } }
   return out.sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 }
+/* How many pictures a second went on while something moved. What stands still isn't drawn again, so only pictures that follow each other
+   without a break count: the last few stretches of them. 0: nothing has moved long enough yet. */
+function pacer() {
+  let last = 0, from = 0, n = 0; const runs = [], shut = () => { if (n >= 5 && last - from >= 300) { runs.push([n, last - from]); if (runs.length > 4) runs.shift(); } n = 0; from = last; };
+  return { hit(now) { if (now - last > 200) { shut(); from = now; } else n++; last = now; if (now - from >= 2000) shut(); }, rate(now) { if (now - last > 200) shut(); const t = runs.reduce((a, r) => [a[0] + r[0], a[1] + r[1]], [0, 0]); return t[1] ? Math.round(t[0] / t[1] * 1000) : 0; } };
+}
+// a new number is only told when it is really another one
+const paced = (me) => { const r = me.pace.rate(performance.now()); if (Math.abs(r - me.rate) < 3) return false; me.rate = r; return true; };
+
 function createSyphon(o) {
   // o: node (native/syphon.m, or nothing), view (capture.js), port, file (syphon.json), say(state), find (for the tests)
   const say = o.say || (() => {}), again = o.again || AGAIN, find = o.find || findSyphon, run = new Map(); let part = null, there = false, have = false, closing = false, begun = false, shown = "";
@@ -127,18 +136,18 @@ function createSyphon(o) {
   function seek() { if (!have && can()) try { have = find().length > 0; } catch (e) {} return have; }
   function look() { if (there) return true; if (!seek()) return false; try { part = part || require(o.node); } catch (e) { return false; } for (const f of find()) { try { if (part.load(f) === true) { there = true; break; } } catch (e) {} } return there; }
   const none = () => (have ? SY_NOT : SY_NONE);
-  function info() { const outs = {}; for (const k of Object.keys(S.outs)) { const s = S.outs[k], r = run.get(k); outs[k] = Object.assign({}, s, { st: !s.on || s.gone ? "off" : r && r.up ? "on" : r && r.err ? "err" : "try", err: r ? r.err : "", as: r ? r.name : "", seen: !!(r && r.up && r.seen) }); } return { ok: true, can: can(), there: have, outs }; }
+  function info() { const outs = {}; for (const k of Object.keys(S.outs)) { const s = S.outs[k], r = run.get(k); outs[k] = Object.assign({}, s, { st: !s.on || s.gone ? "off" : r && r.up ? "on" : r && r.err ? "err" : "try", err: r ? r.err : "", as: r ? r.name : "", seen: !!(r && r.up && r.seen), pace: r && r.up ? r.rate : 0 }); } return { ok: true, can: can(), there: have, outs }; }
   const tell = (always) => { if (closing) return; const i = info(), t = JSON.stringify(i); if (!always && t === shown) return; shown = t; say(i); };
   const nameOf = (k) => { const base = "LTE " + (S.outs[k].name.replace(/\s+/g, " ").trim() || "Screen"), used = new Set([...run.entries()].filter(([x]) => x !== k).map(([, r]) => r.name)); let n = base; for (let i = 2; used.has(n); i++) n = base + " " + i; return n; };
   async function start(k, tries) {
-    const s = S.outs[k]; stop(k); if (closing || !s || !s.on || s.gone) return; const me = { s: Object.assign({}, s), name: "", up: false, err: "", seen: false, over: false, out: null }; me.name = nameOf(k); run.set(k, me);
+    const s = S.outs[k]; stop(k); if (closing || !s || !s.on || s.gone) return; const me = { s: Object.assign({}, s), name: "", up: false, err: "", seen: false, over: false, out: null, pace: pacer(), rate: 0 }; me.name = nameOf(k); run.set(k, me);
     const fell = (why) => { if (me.over) return; end(me); me.over = true; me.up = false; me.seen = false; me.err = why; tell(); me.t = setTimeout(() => { if (run.get(k) === me) start(k, (tries || 0) + 1); }, again[Math.min(tries || 0, again.length - 1)] * 1000); if (me.t.unref) me.t.unref(); };
     if (!can()) return fell("This works in the app itself, on a Mac."); if (!look()) return fell(none()); const [w, h] = SIZES[s.size];
     try {
       me.out = part.open(me.name);
-      const v = await o.view.shared({ url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(k) + "&via=cast&to=syphon", w, h, fps: 60 }, (surface, done) => !me.over && !!me.out && part.send(me.out, surface, false, done), (why) => fell(why));
+      const v = await o.view.shared({ url: "http://127.0.0.1:" + o.port() + "/output?screen=" + encodeURIComponent(k) + "&via=cast&to=syphon", w, h, fps: 60 }, (surface, done) => { const took = !me.over && !!me.out && part.send(me.out, surface, false, done); if (took === true) me.pace.hit(performance.now()); return took; }, (why) => fell(why));
       if (me.over) { try { v.close(); } catch (e) {} return; } me.view = v; me.up = true; tries = 0;
-      me.beat = setInterval(() => { let n = false; try { n = part.seen(me.out) === true; } catch (e) {} if (n !== me.seen) { me.seen = n; tell(); } }, o.every || 500); if (me.beat.unref) me.beat.unref(); tell();
+      me.beat = setInterval(() => { let n = false; try { n = part.seen(me.out) === true; } catch (e) {} const r = paced(me); if (n !== me.seen || r) { me.seen = n; tell(); } }, o.every || 500); if (me.beat.unref) me.beat.unref(); tell();
     } catch (e) { fell(String(e && e.message || e)); }
   }
   function end(me) { clearTimeout(me.t); clearInterval(me.beat); try { if (me.view) me.view.close(); } catch (e) {} me.view = null; try { if (me.out) part.close(me.out); } catch (e) {} me.out = null; }
@@ -236,4 +245,4 @@ function createNdiIn(o) {
   }
   return { handle, info, close() { if (shut) return; [...run.keys()].forEach(end); shut = true; clearInterval(tMind); clearTimeout(tFind); try { const u = found.length && o.ndi.use(); if (u) u.part.sources(false); } catch (e) {} } };
 }
-module.exports = { createNdi, createNdiIn, createSyphon, findNdi, findSyphon, places, inId, inName };
+module.exports = { createNdi, createNdiIn, createSyphon, pacer, findNdi, findSyphon, places, inId, inName };
