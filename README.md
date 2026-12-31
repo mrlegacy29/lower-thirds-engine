@@ -1326,7 +1326,8 @@ off the graphics chip. NDI packs up every picture, sends it and unpacks it again
 
 - **A name of its own.** Under **Name in other programs** you can call the Syphon output what you like, and the NDI output something else. If both are on
   under one name, one press calls them, say, **Lyrics NDI** and **Lyrics Syphon**. With a new name, choose it once more in ProPresenter or OBS: they look for
-  the old one. The app asks first while one of them is showing it.
+  the old one. The app asks first while one of them is showing it. Giving the *screen* another name while a program shows it changes nothing there: the output
+  keeps the name it had.
 - It is always see-through, and it has no sound.
 - It works on one Mac only. To another computer, or on Windows, use NDI.
 - If the hidden window that draws the picture hangs or stops, the app notices within about ten seconds and puts another in its place. The
@@ -1341,7 +1342,7 @@ ProPresenter or OBS doesn't lose it.
 
 **What fits is as many as ProPresenter's screen shows, or exactly twice as many.** For Syphon twice as many is better: every picture
 ProPresenter shows is then a fresh one, and the words come a little sooner (30 instead of 39 thousandths of a second, on an M1 MacBook). If the computer
-can't keep up with that, the app sends half as many by itself and says so. NDI stays at the same number. The app sees which display ProPresenter fills and how many
+can't keep up with that, the app sends half as many by itself and says so; when nothing moves for a while, it tries again. NDI stays at the same number. The app sees which display ProPresenter fills and how many
 pictures that display shows. It marks the number that fits in both lists as **recommended**, and says why under **Speed**. If something else is
 set, **Use 120** (or whatever fits) sets it for Syphon and NDI together. What you had set before stays until you press it.
 
