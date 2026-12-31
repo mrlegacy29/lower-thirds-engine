@@ -19701,7 +19701,7 @@ if(!isOutput){
       return group("Content",[
         rowSeg("Source",d.source.kind,srcNames([["manual","Manual"],["live","Live (current slide lines)"]]),(v)=>{d.source.kind=v;onCh();renderPanels();}),
         feedRow(d,onCh), ...picRows(d,onCh),
-        (()=>{ const n=rowSelect("Name style",nmNow(d),[["",nameWide(d)?"Its own":"Pick one\u2026"]].concat(NM_LOOKS.map(x=>[x.id,x.name])),(v)=>{ if(v&&nmWear(d,v)){ onCh(); renderPanels(); } }); n.title="Another design for the same words"; return n; })(),
+        (()=>{ const n=rowSelect("Design",nmNow(d),[["",nameWide(d)?"Its own":"Pick one\u2026"]].concat(NM_LOOKS.map(x=>[x.id,x.name])),(v)=>{ if(v&&nmWear(d,v)){ onCh(); renderPanels(); } }); n.title="Another design for the same words"; return n; })(),
         d.source.kind==="manual"?rowText("Name",c.name,(v)=>{c.name=v;onCh();}):null,
         rowText("Title / role",c.title,(v)=>{c.title=v;onCh();}),
         st.place?rowText("City",c.place||"",(v)=>{c.place=v;onCh();}):null,
@@ -19804,8 +19804,8 @@ if(!isOutput){
         hi.oninput=()=>{ const a=normPPAddr(hi.value); cn.host=a.host; if(a.port){ cn.port=a.port; pi.value=a.port; } savePreview(); };
         // On leaving the box, show the address the app will really use ("192,.168.0.113"
         // becomes "192.168.0.113"), so a slip is visible instead of silently failing.
-        // left with a good address in it: connected, as with Connect. While another address answers, that one is kept until Connect is pressed.
-        const use=()=>{ if(remote||!cn.host||ppAddrProblem(cn.host)||stableJSON(cn)===_ppConnSig) return; if(_ppReach&&_ppReach.ok){ note.textContent="Press Connect to use this address."; note.style.display=""; return; } connAir(); startConsolePP(); };
+        // left with a good address in it: connected, as with Connect. While another address answers, that one is kept until Connect is pressed: said a moment later, so the line doesn't push Connect away from under the mouse.
+        const use=()=>{ if(remote||!cn.host||ppAddrProblem(cn.host)||stableJSON(cn)===_ppConnSig) return; if(_ppReach&&_ppReach.ok){ setTimeout(()=>{ if(stableJSON(cn)===_ppConnSig) return; note.textContent="Press Connect to use this address."; note.style.display=""; },400); return; } connAir(); startConsolePP(); };
         hi.onchange=()=>{ hi.value=cn.host||""; showNote(); use(); };
         pi.oninput=()=>{ cn.port=parseInt(String(pi.value).replace(/\D+/g,""),10)||1025; savePreview(); };
         pi.onchange=()=>{ pi.value=cn.port; use(); };
@@ -19821,7 +19821,7 @@ if(!isOutput){
       el("div",{class:"row"},[el("button",{class:"btn primary full",text:"Connect",onclick:(e)=>{
         if(!(cn.host||"").trim()){ flash(e.currentTarget,"Enter the ProPresenter IP first"); return; }
         const bad=ppAddrProblem(cn.host); if(bad) flash(e.currentTarget,bad); else connAir();
-        startConsolePP(); }})])]),          // with a bad address this stops polling and says why
+        startConsolePP(); if(!bad&&$("ppAddrNote")) $("ppAddrNote").style.display="none"; }})])]),          // with a bad address this stops polling and says why
       el("div",{class:"grp"},[el("div",{class:"gh",text:"Right now"}),
         statLine("Connection","stStatus","Not connected"),
         statLine("Slide","stSlide","\u2014"),
@@ -20243,7 +20243,7 @@ if(!isOutput){
      guessing between ProPresenter, the app and OBS. It only appears when something is
      wrong, so it costs nothing on a normal Sunday. */
   const OBSPUT="pplt.obsput.v1", LS_NOOBS="pplt.noobs.v1";      // (the second: this computer has nothing to do with OBS. Kept here only)
-  var obsNone=lsGet(LS_NOOBS,0)===1;                              // (var: the OBS card can be painted before this line has run)
+  var obsNone=lsRaw(LS_NOOBS)===1;                                // (var: the OBS card can be painted before this line has run)
   function obsNoneSet(on){ obsNone=!!on; try{ if(on) lsSet(LS_NOOBS,1); else localStorage.removeItem(LS_NOOBS); }catch(e){} const n=$("obsStat"); if(n) n._key=""; paintObsStatus(_obsState); pfAgain(); }
   // nothing to remind of then. OBS that does pick up the output is told as always, and from then on it counts again
   const obsNo=(s)=>obsNone&&!!s&&/^(none|browser)$/.test(obsView(s).st);
@@ -25925,19 +25925,20 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     return b;
   }
   // makes a row take what is being dragged: marks it while over, then hands it on. shSlip: what was dropped on itself
-  let shSlip=null;
+  // shPress: what was pressed since. On a Mac the browser tells of a drag let go some tenths of a second late: by then somebody may have done something else
+  let shSlip=null, shPress=0; ["pointerdown","keydown"].forEach(t=>document.addEventListener(t,(e)=>{ if(!/^(Shift|Meta|Control|Alt)$/.test(e.key||"")) shPress++; },true)); const shSince=()=>shPress+"|"+shSeqN;
   function shDropOn(n,cls,takes,drop){
     n.addEventListener("dragover",(e)=>{ if(shDrag&&takes(shDrag)){ e.preventDefault(); n.classList.add(cls); } });
     n.addEventListener("dragleave",()=>n.classList.remove(cls));
     n.addEventListener("drop",(e)=>{ n.classList.remove(cls); if(!shDrag||!takes(shDrag)) return; e.preventDefault(); e.stopPropagation(); const d=shDrag; shDrag=null; if(n.classList.contains("dragging")){ shSlip=n; return; } drop(d); });
   }
   function shDragFrom(n,d,text){
-    n.draggable=true; let at=null; const far=(e)=>!at||Math.hypot(e.clientX-at.clientX,e.clientY-at.clientY)>=12;
-    n.addEventListener("pointerdown",(e)=>{ at=e.button===0?e:null; });
-    n.addEventListener("dragstart",(e)=>{ e.stopPropagation(); shSlip=null; shDrag=d(); n.classList.add("dragging"); try{ e.dataTransfer.setData("text/plain",text); e.dataTransfer.effectAllowed="copyMove"; }catch(x){} });
+    n.draggable=true; let at=null, since=""; const far=(e)=>!at||Math.hypot(e.clientX-at.clientX,e.clientY-at.clientY)>=12;
+    n.addEventListener("pointerdown",(e)=>{ at=e.button===0&&e.pointerType!=="touch"?e:null; });      // (a finger held down opens the menu: never a click)
+    n.addEventListener("dragstart",(e)=>{ e.stopPropagation(); shSlip=null; since=shSince(); shDrag=d(); n.classList.add("dragging"); try{ e.dataTransfer.setData("text/plain",text); e.dataTransfer.effectAllowed="copyMove"; }catch(x){} });
     n.addEventListener("drag",(e)=>{ if((e.clientX||e.clientY)&&far(e)) at=null; });      // taken away and brought back: somebody thought better of it, that is no click
     // the browser makes a drag of a press that moves three pixels: let go about where it began and taken by nothing, it was a click, with the keys that were held
-    n.addEventListener("dragend",(e)=>{ const c=!far(e)&&((e.dataTransfer||{}).dropEffect==="none"||shSlip===n)?at:null; at=shSlip=null; shDrag=null; n.classList.remove("dragging"); const h=n.closest(".sh-hold"); if(h) h.remove();
+    n.addEventListener("dragend",(e)=>{ const c=since===shSince()&&!far(e)&&((e.dataTransfer||{}).dropEffect==="none"||shSlip===n)?at:null; at=shSlip=null; shDrag=null; n.classList.remove("dragging"); const h=n.closest(".sh-hold"); if(h) h.remove();
       if(c&&n.isConnected) (n.contains(c.target)?c.target:n).dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,detail:1,shiftKey:c.shiftKey,metaKey:c.metaKey,ctrlKey:c.ctrlKey})); });
   }
   function shRenderItems(){
@@ -29715,10 +29716,10 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
     const lay=(l)=>{ const now=l.findIndex(x=>!x.ok), n=l.filter(x=>x.ok).length; sum.innerHTML=""; sum.append(el("b",{text:n===l.length?"All done":n+" of "+l.length+" done"}),el("span",{text:n===l.length?"The song scrolls in ProPresenter as soon as its look is on.":"A step gets its tick by itself where this app can see it. The others you tick."}));
       return l.map((x,i)=>{ const open=seen[x.title]==null?i===now:seen[x.title], k="lyS"+i; return el("div",{class:"gs"+(x.ok?" ok":"")+(open?"":" shut")},[el("div",null,[el("button",{type:"button",class:"gt",id:k,"aria-expanded":String(open),onclick:()=>{ seen[x.title]=!open; paint(true); }},[el("b",{text:x.title}),x.say&&!open?el("span",{text:x.say}):null,el("i",{html:svg("down")})].filter(Boolean)),el("div",{class:"gk"},x.kids)])]); }); };
     const st=()=>{ const s=S(); if(!s) return null; const pp=!!(_ppReach&&_ppReach.ok), can=shNdCan(), o=can?shNdOf(s):null, sc=here()&&shSyCan()&&shSy.st.there, y=sc?shSyOf(s):null; return {pp,can,sc,more:lyMoreSay(s),part:lyPart(s).map(p=>p[1]),was:lyCan(id),pace:lyPace(s),n4:!!(o&&o.on&&o.size==="2160"),y4:!!(y&&y.on&&y.size==="2160"),sy:!!(y&&y.on),sst:y?shSySays(y)[1]:"",sseen:!!(y&&y.on&&y.seen),sas:y&&y.on?y.as:"",serr:shSy.at===id?shSy.err:"",fps:o&&o.on?o.fps:0,yf:y&&y.on?y.fps||60:0,low:lyLow(s),rec:fpRec(),yrec:fpSyRec(fpRec()),nok:!!(o&&o.on&&fpOk(o.fps)),yok:!lySyBad(y),hz:here()?(p=>p.length?p:shDisplays)(shDisplays.filter(d=>d.pp)).map(d=>[d.label||"Display",d.hz|0]):[],big:y&&y.on&&y.size!=="2160"?(shDisplays.find(d=>!d.internal&&d.width*(d.scale||1)>=3800)||{}).label||"":"",on:!!(o&&o.on),st:o?shNdSays(o)[1]:"",seen:!!(o&&o.on&&(o.seen||o.air)),as:o&&o.on&&o.as?shNd.st.host+" ("+o.as+")":"",...(l=>({other:l.join(", "),others:l.length}))(can?shDoc.screens.filter(q=>q.id!==s.id).map(q=>shNdOf(q)).filter(q=>q&&q.on&&q.as).map(q=>q.as):[]),miss:can&&!shNd.st.there,keys:lyKeys(),err:shNd.at===id?shNd.err:"",tr:lyTryAt===id,here:here(),name:s.name}; };
-    const paint=(force)=>{ const x=st(); if(!x){ dlg.close(); return; } const k=JSON.stringify(x); if(!force&&(k===sig||box.contains(document.activeElement)&&/^INPUT$/.test(document.activeElement.tagName))) return; const f=document.activeElement&&box.contains(document.activeElement)?document.activeElement.id:""; sig=k; box.innerHTML=""; one.innerHTML=""; one.hidden=!x.part.length&&!x.was; const cn=preview.conn||{};
+    const paint=(force)=>{ const x=st(); if(!x){ dlg.close(); return; } const k=JSON.stringify(x); if(!force&&(k===sig||box.contains(document.activeElement)&&/^INPUT$/.test(document.activeElement.tagName))) return; const f=document.activeElement&&box.contains(document.activeElement)?document.activeElement.id:""; sig=k; const ty=(id)=>{ const n=$(id); return n&&n._w!=null&&n.value!==n._w?n.value:null; }, th=ty("lyHost"), tp=ty("lyPort"); box.innerHTML=""; one.innerHTML=""; one.hidden=!x.part.length&&!x.was; const cn=preview.conn||{};
       if(!one.hidden) one.append(pr(...(x.part.length?[["This app\u2019s part in one press"],": "+x.part.join(", ")+"."]:[["This app\u2019s part is done."]," What is left is in ProPresenter."])),el("div",{class:"ga"},[x.part.length?b("Do it for me","Everything on this app\u2019s side. What is set in ProPresenter stays as it is",()=>lyDo(S(),()=>paint(true)),{main:true,id:"lyDoB"}):null,x.was?b("Put it back","This screen as it was before",()=>lyUndo(id,()=>paint(true)),{id:"lyBackG"}):null].filter(Boolean)));
-      const hi=el("input",{type:"text",id:"lyHost",value:cn.host||"localhost",title:"localhost when ProPresenter is on this computer; else its IP address","aria-label":"ProPresenter\u2019s address",spellcheck:"false",autocomplete:"off"}), pi=el("input",{type:"text",class:"pt",id:"lyPort",value:cn.port||"",title:"The port ProPresenter shows under Network","aria-label":"Port",inputmode:"numeric",autocomplete:"off"});
-      box.append(...lay([stp(x.pp,"This app hears which slide is up","Connected",x.pp?pr("Connected. The lyrics follow every click in ProPresenter."):pr("In ProPresenter: ",["Settings"],", ",["Network"],", switch on ",["Enable Network"],". Type the port it shows here. On this computer the address is ",["localhost"],"."),x.pp?null:el("div",{class:"ga"},[hi,pi,b("Connect","Connect to ProPresenter",()=>{ const a=normPPAddr(hi.value), bad=ppAddrProblem(a.host); if(bad){ shToast(bad,{warn:true}); return; } cn.host=a.host; cn.port=a.port||parseInt(String(pi.value).replace(/\D+/g,""),10)||1025; savePreview(); connAir(); startConsolePP(); shToast("Asking ProPresenter\u2026"); },{main:true,id:"lyConn"})])),
+      const hi=el("input",{type:"text",id:"lyHost",value:th!=null?th:cn.host||"localhost",title:"localhost when ProPresenter is on this computer; else its IP address","aria-label":"ProPresenter\u2019s address",spellcheck:"false",autocomplete:"off"}), pi=el("input",{type:"text",class:"pt",id:"lyPort",value:tp!=null?tp:cn.port||"",title:"The port ProPresenter shows under Network","aria-label":"Port",inputmode:"numeric",autocomplete:"off"}); hi._w=cn.host||"localhost"; pi._w=String(cn.port||"");      // (typed and not connected yet: kept when another step is opened)
+      box.append(...lay([stp(x.pp,"This app hears which slide is up","Connected",x.pp?pr("Connected. The lyrics follow every click in ProPresenter."):pr("In ProPresenter: ",["Settings"],", ",["Network"],", switch on ",["Enable Network"],". Type the port it shows here. On this computer the address is ",["localhost"],"."),x.pp?null:el("div",{class:"ga"},[hi,pi,b("Connect","Connect to ProPresenter",()=>{ const a=normPPAddr(hi.value), bad=ppAddrProblem(a.host); if(bad){ shToast(bad,{warn:true}); return; } cn.host=a.host; cn.port=a.port||parseInt(String(pi.value).replace(/\D+/g,""),10)||1025; hi._w=hi.value; pi._w=pi.value; savePreview(); connAir(); startConsolePP(); shToast("Asking ProPresenter\u2026"); },{main:true,id:"lyConn"})])),
         stp(!x.more,"Only the words are on this screen","",x.more?pr(x.more+" All of that is drawn again with every picture that goes out. A frame or snow is by far the most work, and makes the scrolling catch."):pr("Nothing else is drawn or sent."),x.more?el("div",{class:"ga"},[b("Only the words","Take everything else off this screen",()=>lyOnly(S(),()=>paint(true)),{main:true,id:"lyOnlyG"})]):null),
         x.sc?stp(x.sy&&x.yok&&!/tried again/.test(x.sst),"The lyrics are handed to ProPresenter inside this Mac","Syphon, "+x.yf+" a second",x.sy?pr(x.sst+"."):pr("That is done with ",["Syphon"],", which ProPresenter has built in: see-through, with no network and no waiting, so it scrolls smoothly, in 4K too. NDI packs up every picture, sends it and unpacks it again, and that is what makes it late and catch."),
           !x.sy?el("div",{class:"ga"},[b("Switch it on","Hand this screen to programs on this Mac, see-through",()=>lySy(S(),true).then(()=>paint(true)),{main:true,id:"lySyOn"})]):null,x.serr&&!x.sy?pr(x.serr):null,
@@ -30478,7 +30479,7 @@ const keep=setInterval(()=>{ pair(); paint(); },25000); shLk.paint=paint; paint(
   const shWaySel=(id,label,title,list,v,fn)=>{ const n=el("select",{id,title,"aria-label":label}); list.forEach(([k,t])=>n.append(el("option",{value:String(k),text:t}))); n.value=String(v); n.onchange=()=>fn(n.value); return el("label",{class:"f"},[el("span",{text:label}),n]); }, SH_WAYSZ=[["2160","3840 \u00d7 2160"],["1080","1920 \u00d7 1080"],["720","1280 \u00d7 720"]];
   function shNdRow(s){ if(!shNdCan()) return null; const st=shNd.st, o=shNdOf(s);
     const set=(x)=>{ shNd.err=""; shNdAsk({do:"set",screen:s.id,set:Object.assign(shNd.st.outs[s.id]?{name:s.name}:{name:s.name,size:o.size,fps:o.fps,clear:o.clear,sound:o.sound},x)}).then(r=>{ if(r.ok===false){ shNd.err=r.error||""; shNd.at=s.id; shNdPaint(true); } }); };
-    const tick=(id,label,on,title,fn)=>{ const c=el("input",{type:"checkbox",id}); c.checked=!!on; c.onchange=()=>fn(c.checked); return el("label",{title},[c,label]); }, i=el("input",{type:"checkbox",id:"shNdOn","aria-label":"Send it as NDI"}); i.checked=!!o.on; i.onchange=()=>shWayOff(i,o,"NDI",shSyCan()&&shSyOf(s),(on)=>set({on}));
+    const tick=(id,label,on,title,fn)=>{ const c=el("input",{type:"checkbox",id}); c.checked=!!on; c.onchange=()=>fn(c.checked); return el("label",{title},[c,label]); }, i=el("input",{type:"checkbox",id:"shNdOn","aria-label":"Send it as NDI"}); i.checked=!!o.on; i.onchange=()=>shWayOff(i,shNdOf(s),"NDI",shSyCan()&&shSyOf(s),(on)=>set({on}));
     const row=shWayTile("nd",s,"NDI","To any computer on this network","For OBS, vMix, a switcher or any other program on this network that takes NDI. It goes on by itself when the app starts. NDI\u00ae is a registered trademark of Vizrt NDI AB",i,o.on);
     if(o.on) row.append(shNdSt(o),...shWayField("nd",s,o).filter(Boolean),el("div",{class:"sz"},[shWaySel("shNdSize","Size","How large the picture is",SH_WAYSZ,o.size,(v)=>set({size:v})),shWaySel("shNdFps","Speed","How many pictures a second",fpList(s),o.fps,(v)=>set({fps:+v}))]),
       el("div",{class:"tks"},[tick("shNdClear","See-through",o.clear,"Where nothing is, what is under it in the other program shows. Off: black",(v)=>set({clear:v})),tick("shNdSound","With sound",o.sound,"The songs and videos that Shows plays, as they are set under Sound in the Record window",(v)=>set({sound:v}))]));
@@ -30503,7 +30504,7 @@ const keep=setInterval(()=>{ pair(); paint(); },25000); shLk.paint=paint; paint(
   const shSySt=(o)=>{ const [c,t]=shSySays(o); return el("span",{class:"st"+(c?" "+c:""),title:"Whether a program on this Mac takes it"},[el("i"),t]); };
   function shSyRow(s){ if(!shSyCan()) return null; const o=shSyOf(s);
     const set=(x)=>{ shSy.err=""; shSyAsk({do:"set",screen:s.id,set:Object.assign(shSy.st.outs[s.id]?{name:s.name}:{name:s.name,size:o.size,fps:o.fps},x)}).then(r=>{ if(r.ok===false){ shSy.err=r.error||""; shSy.at=s.id; shSyPaint(true); } }); };
-    const i=el("input",{type:"checkbox",id:"shSyOn","aria-label":"Send it as Syphon"}); i.checked=!!o.on; i.onchange=()=>shWayOff(i,o,"Syphon",shNdCan()&&shNdOf(s),(on)=>set({on}));
+    const i=el("input",{type:"checkbox",id:"shSyOn","aria-label":"Send it as Syphon"}); i.checked=!!o.on; i.onchange=()=>shWayOff(i,shSyOf(s),"Syphon",shNdCan()&&shNdOf(s),(on)=>set({on}));
     const row=shWayTile("sy",s,"Syphon","To a program on this same Mac, the fastest way","For ProPresenter or OBS on this Mac, see-through; both have it built in. It never goes over a network, so it moves more smoothly than NDI and isn\u2019t late, in 4K too. It goes on by itself when the app starts",i,o.on);
     if(o.on) row.append(shSySt(o),...shWayField("sy",s,o).filter(Boolean),el("div",{class:"sz"},[shWaySel("shSySize","Size","How large the picture is",SH_WAYSZ,o.size,(v)=>set({size:v})),shWaySel("shSyFps","Speed","How many pictures a second",fpList(s,true),o.fps||60,(v)=>set({fps:+v}))]));
     else if(shSy.at===s.id&&shSy.err) row.append(el("span",{class:"hint",id:"shSyMiss",text:shSy.err}));
@@ -31517,7 +31518,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
       const slow=goes&&lyHere()?(p=>p.length?p:shDisplays)(shDisplays.filter(d=>d.pp)).filter(d=>d.hz>0&&d.hz<50):[]; if(slow.length) add("ly-hz","warn",slow.map(d=>q(d.label||"Display")+" shows only "+Math.round(d.hz)+" pictures a second").join(", "),"Words that scroll move in steps on it. Choose 60 Hz in the display settings. 1080p at 60 looks smoother than 4K at 30."); }
     // what is up already
     { const up=shClrUp(); if(!showsOwnsAir()) up.slide=false;      // (ProPresenter\u2019s slide is seen to there)
-      const on=Object.keys(up).filter(k=>up[k]).map(k=>({slide:"the slide",bg:"the background",props:"a prop",audio:"the sound",msgs:"a message",ann:"announcements"})[k]).filter(Boolean); if(on.length) add("air","note","On air now: "+ckSome(on,4),"Left over from trying things? Clear it before people come in.",["Clear it","Takes down what this app has up. ProPresenter stays as it is",()=>{ if(remote) doClearAll(); else { clearAllHere(); framesNote(); } setTimeout(ckPaint,60); }]);
+      const on=Object.keys(up).filter(k=>up[k]).map(k=>({slide:"the slide",bg:"the background",props:"a prop",audio:"the sound",msgs:"a message",ann:"announcements"})[k]).filter(Boolean); if(on.length) add("air","note","On air now: "+ckSome(on,4),"Left over from trying things? Clear it before people come in.",remote?null:["Clear it","Takes down what this app has up. ProPresenter stays as it is",()=>{ if(showsOwnsAir()){ clearAllHere(); framesNote(); } else { if(shTl) shTlEnd(true); shAuStop(); shClear("rest"); } setTimeout(ckPaint,60); }]);
       const tm=shDoc.timers.filter(t=>t.kind!=="to"&&shTmOn(t)&&!shTmDone(t)); if(tm.length) add("tm","note",tm.length===1?q(tm[0].name)+" is running":tm.length+" timers are running",tm.length===1?"At "+timerText(shTmSecs(tm[0]))+" now.":ckSome(tm.map(t=>t.name),3)+".",["Timers","",ckShows(()=>barTab("timers"))]);
       if(!tplE&&cfgSansMeta(preview)!==cfgSansMeta(program)&&!shLayerEdit) add("take","note","Builder\u2019s Preview isn\u2019t on air yet","The design there differs from what goes out now. Take sends it.",["Open Builder","Look at it before you take it",ckAway(()=>setView("builder"))]); }
     // what it is linked to

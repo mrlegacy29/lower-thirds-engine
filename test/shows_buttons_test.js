@@ -52,9 +52,9 @@ const set = (b, h) => get('/buttons', { method: 'POST', body: JSON.stringify(b),
 
   /* ---- off, and on ---- */
   ok('Off to begin with, and nothing is written', JSON.parse((await get('/buttons')).text).on === false && !fs.existsSync(file)); { const r = await get('/do/' + 'x'.repeat(20) + '/next'); ok('Off: an address does nothing, and says where to switch it on', r.code === 403 && /switched off/.test(r.text) && live() === '', r); }
-  T.btn.box(); await until(() => $('shBtnBox')); ok('Nothing to press them with: it says what to tick, and lists nothing that can\u2019t be used', !row('next') && /Tick Stream Deck or MIDI/.test($('shBtnBox').textContent) && $('shBtnFind').parentNode.hidden);
+  T.btn.box(); await until(() => $('shBtnBox')); ok('Nothing to press them with: it says what to tick, and lists nothing that can\u2019t be used', !row('next') && /Tick Stream Deck or MIDI/.test($('shBtnBox').textContent) && $('shBtnFind').style.display === 'none');
   tick($('shDeckOn')); await until(() => row('next')); ok('The box: a tab beside phones and screens, with every action', D.querySelector('.sh-remt .on').textContent === 'Stream Deck and MIDI' && !!row('next') && !!row('clear/all') && !!row('macro/m1') && !!row('timer/t1') && !!row('timer-reset/t1') && !!row('sound/au1') && !row('timer/t2'), [...D.querySelectorAll('#shBtnBox .br')].map(r => r.dataset.a));
-  ok('Without MIDI there is no Learn in the list', !btn(row('next'), 'Learn') && !$('shBtnFind').parentNode.hidden); await until(() => btn(row('next'), 'Copy address')); const on = JSON.parse((await get('/buttons')).text);
+  ok('Without MIDI there is no Learn in the list', !btn(row('next'), 'Learn') && $('shBtnFind').style.display !== 'none'); await until(() => btn(row('next'), 'Copy address')); const on = JSON.parse((await get('/buttons')).text);
   ok('On: a random key, kept in a file only this user can read', /^[\w-]{20}$/.test(on.key) && JSON.parse(fs.readFileSync(file, 'utf8')).key === on.key && (process.platform === 'win32' || (fs.statSync(file).mode & 0o77) === 0), on);
   click(btn(row('next'), 'Copy address')); await until(() => W._copied); const U = (a) => '/do/' + on.key + '/' + a; ok('Copy address gives the whole address', W._copied === 'http://127.0.0.1:' + PORT + U('next'), W._copied);
 

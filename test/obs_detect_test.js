@@ -167,7 +167,7 @@ async function consolePart() {
     kinds: Object.assign({ obs: 0, sdi: 0, browser: 0, other: 0, obsLive: 0, obsOff: 0 }, k),
     clients: (k.obs || 0) + (k.sdi || 0) + (k.browser || 0) + (k.other || 0) });
   const errors = [];
-  const dom = new JSDOM(html, {
+  const opts = {
     url: 'http://localhost:7777/', runScripts: 'dangerously', pretendToBeVisual: true,
     beforeParse(w) {
       w.ResizeObserver = class { observe() {} };
@@ -181,7 +181,7 @@ async function consolePart() {
       w.console.error = (...a) => errors.push(a.join(' '));
       w.onerror = (m) => errors.push(String(m));
     }
-  });
+  }, dom = new JSDOM(html, opts);
   const W = dom.window, D = W.document, $ = (id) => D.getElementById(id);
   const shown = (n) => { for (let x = n; x && x !== D.body; x = x.parentElement) if (W.getComputedStyle(x).display === 'none') return false; return !!n; };
   const pill = () => $('relayTxt').textContent, pk = () => $('relayPill').className;
@@ -252,6 +252,9 @@ async function consolePart() {
   await go(K({ obs: 1, obsLive: 1 }), 'OBS: connected');
   ok('OBS picks the picture up after all: it counts again by itself', pk() === 'relaypill on' && W.localStorage.getItem(key) === null);
   await go(K({}), 'OBS: not connected'); ok('...so when it goes away, that is said', shown(bar()) && dot());
+
+  st = K({}); const next = new JSDOM(html, Object.assign({}, opts, { beforeParse(w) { w.localStorage.setItem(key, '1'); opts.beforeParse(w); } })), ND = next.window.document, np = () => ND.getElementById('relayTxt').textContent;
+  await until(() => np() === 'OBS: not used here', 6000); ok('...and the app started again: still not used here', np() === 'OBS: not used here' && next.window.localStorage.getItem(key) === '1', np()); await sleep(100); next.window.close();
 
   ok('console: no errors', errors.length === 0);
   if (errors.length) console.log(errors.slice(0, 5).join('\n'));
