@@ -1101,7 +1101,7 @@
   .mb-title{font-weight:700;font-size:15px;margin-right:6px;white-space:nowrap}
   .mb-head input.mb-search{max-width:280px}
   .mb-gh,.sh-gh{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;font-weight:650;font-size:14px;color:var(--ink);padding:2px 0 6px;border-bottom:1px solid var(--line)} .mb-gh .n,.sh-gh .n{color:var(--faint);font-weight:500;font-size:12px;font-variant-numeric:tabular-nums}
-  .mb-gh:not(:first-child){margin-top:10px} .mb-gh.sub,.sh-gh.sub{border:0;padding:0;margin:0;font-size:12.5px;font-weight:600;color:var(--muted)} .mb-gh.sub:not(:nth-child(2)){margin-top:6px} .sh-gh{font-size:12.5px;padding-bottom:4px}
+  .mb-gh:not(:first-child){margin-top:10px} .mb-gh.sub,.sh-gh.sub{border:0;padding:0;margin:0;font-size:12.5px;font-weight:600;color:var(--muted)} .mb-gh.sub:not(:nth-child(2)){margin-top:6px} .sh-gh{font-size:12.5px;padding-bottom:4px} .mb-gh.more{border:0;font-size:13px;font-weight:500;color:var(--muted)}
   /* the drawer is low: a heading and the first one under it share a line */
   .sh-gh:not(.sub):has(+.sh-gh.sub){border:0;padding:0;margin-bottom:-18px;pointer-events:none} .sh-gh:not(.sub)+.sh-gh.sub{padding-left:150px;margin-top:-10px}
   .mb-head .mb-seg{flex:0 0 auto}
@@ -1611,7 +1611,7 @@
   .sh-bing{flex:1;min-width:0;overflow:hidden auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));align-content:start;gap:10px;padding:10px 12px 14px;background:var(--bg)}
   .sh-bing .sh-empty{grid-column:1/-1}
   /* low, as it starts: one row of pictures that runs on to the right. Dragged taller, the folders come beside them */
-  @container (max-height:262px){ .sh-bins{display:none} .sh-binh select{display:block} .sh-bing{background:none;padding:4px 16px 8px} .sh-bing:not(.fv,.ml){display:flex;gap:14px;overflow:auto hidden;scrollbar-width:thin} .sh-bing:not(.fv,.ml)>.sh-gh{display:none} .sh-bing:not(.fv,.ml)>.sh-m{flex:none;width:calc((100cqh - 84px)*16/9)} .sh-bing:not(.fv,.ml)>.sh-empty{padding:18px 4px} }
+  @container (max-height:262px){ .sh-bins{display:none} .sh-binh select{display:block} .sh-bing{background:none;padding:4px 16px 8px} .sh-bing:not(.fv,.ml){display:flex;gap:14px;overflow:auto hidden;scrollbar-width:thin} .sh-bing:not(.fv,.ml)>.sh-gh{display:none} .sh-bing:not(.fv,.ml)>.sh-m{flex:none;width:calc((100cqh - 84px)*16/9)} .sh-bing:not(.fv,.ml)>.sh-empty{padding:18px 4px} .sh-bing:not(.fv,.ml)>.sh-empty.more{flex:none;width:170px} }
   /* a picture with its name under it; the rim is the picture's */
   .sh-m{display:block;min-width:0;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);text-align:left} .sh-m:hover{color:var(--ink)}
   .sh-m:hover .th{box-shadow:0 0 0 2px #77756F} .sh-m.dragging{opacity:.5}
@@ -21881,6 +21881,7 @@ if(!isOutput){
   async function binSyncFiles(){
     if(!SERVED) return;
     if(binXfer.busy){ binXfer.again=true; return; }
+    const held=()=>(binLocal?binLocal.size:-1)+"|"+!!binXfer.cloud+"|"+binIdx.items.length, was=held();
     binXfer.busy=true; binXfer.err="";
     try{
       do{
@@ -21927,7 +21928,7 @@ if(!isOutput){
         :String((e&&e.message)||e);
     }finally{
       binXfer.busy=false; binXfer.cur=""; binPaint();
-      if(binWin) binWin.render(); showsBin();
+      if(binWin&&held()!==was) binWin.render(); showsBin();
     }
   }
   function binLabel(file){
@@ -22975,7 +22976,7 @@ if(!isOutput){
           if(!shown.length) return;
           binZip(title,shown.filter(x=>x.mine).map(x=>({name:(v==="all"&&x.mine.folder?binFolderPath(x.mine.folder).join("/")+"/":"")+binFileName(x.mine),file:x.mine.file}))); }}));
       }
-      const kn=kindNow(); if(pk&&kn!=="look"&&!q){ const all=packAll(pk), c=catNow(pk), w=packCatRow(all.filter(m=>m.kind===kn||!all.some(x=>x.kind===kn&&packPath(x)[0]===packPath(m)[0])),c,(k)=>{ cat.c=k; sel.clear(); render(); grid.scrollTop=0; const b=bar.querySelector('[data-cat="'+k+'"]'); if(b) b.focus({preventScroll:true}); }); if(w) bar.append(w);
+      const kn=kindNow(); if(pk&&kn!=="look"&&!q){ const all=packAll(pk), has=new Set(all.filter(x=>x.kind===kn).map(x=>packPath(x)[0])), c=catNow(pk), w=packCatRow(all.filter(m=>m.kind===kn||!has.has(packPath(m)[0])),c,(k)=>{ cat.c=k; sel.clear(); render(); grid.scrollTop=0; const b=bar.querySelector('[data-cat="'+k+'"]'); if(b) b.focus({preventScroll:true}); }); if(w) bar.append(w);
         const o=packOptRow(packMedia(pk,kn).filter(m=>!c||packPath(m)[0]===c),c,(k)=>{ sel.clear(); render(); grid.scrollTop=0; const b=bar.querySelector('[data-opt="'+k+'"]'); if(b) b.focus({preventScroll:true}); }); if(o){ o.classList.add("mb-fv"); bar.append(o); }
         const kin=c==="Frames"&&!setOf()&&packKinRow(pk,kn,go); if(kin) bar.append(kin); }
       if(pk&&!q&&(kn==="look"?!setOf():/^(Frames)?$/.test(catNow(pk)))&&fvHas(pk,setOf()?collName(pk):"")){ const w=fvRow(()=>{ sel.clear(); const y=grid.scrollTop; render(); grid.scrollTop=y; fvFocus(bar); },kn==="look"); w.classList.add("mb-fv"); bar.append(w); }
@@ -23170,10 +23171,11 @@ if(!isOutput){
       }
       // a heading where the kind changes; in a pack, one for each group of it as well
       let kind="", grp=""; const c=pk&&!q?catNow(pk):"", sub=(x)=>x.pm?packSub(x.pm,c):x.grp||"", plain=view()==="recent", found=view()==="find", top=(x)=>plain?"":!pk&&(x.pm||x.look)?(x.pk.name||x.pk.id)+(x.look?" looks":""):found?"Yours":KIND_NAME[kindOf(x)]||"", many=new Set(shown.map(top)).size>1, grps=!!pk&&binUI.sort!=="name"&&binUI.sort!=="size"&&new Set(shown.map(sub)).size>1;
-      shown.forEach(x=>{ const k=top(x), g=grps?sub(x):"";
+      shown.forEach((x,i)=>{ if(q&&i>=BIN_MOST) return; const k=top(x), g=grps?sub(x):"";
         if(k!==kind){ kind=k; grp=""; if(many) grid.append(el("div",{class:"mb-gh",role:"heading","aria-level":"3"},[k,el("span",{class:"n",text:String(shown.filter(y=>top(y)===k).length)})])); }
         if(g!==grp){ grp=g; if(g) grid.append(el("div",{class:"mb-gh sub",role:"heading","aria-level":"4"},[g])); }
         grid.append(card(x,pk)); });
+      if(q&&shown.length>BIN_MOST) grid.append(el("div",{class:"mb-gh more"},[binMore(shown.length)]));
 
       renderSelbar();
     }
@@ -25719,6 +25721,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   // what another computer, or Undo, changed about them is drawn too
   let shMlWas=""; const shMlNow=()=>JSON.stringify([shDoc.mls,shDoc.webs]);
   const shMlFresh=()=>{ if($("shBinSide")&&shMlNow()!==shMlWas){ shBinPaint(); shMedPlan(); } };
+  const BIN_MOST=200, binMore=(n)=>shN(n-BIN_MOST,"more","more")+". Type more letters to find "+(n-BIN_MOST===1?"it.":"them.");
   function shBinGrid(){
     const g=$("shBinGrid"); if(!g) return; const q=shBinQ.q.trim().toLowerCase(), pack=shBinPack(), v=shUI.binView, live=v==="in", kind0=live?"":shUI.binKind||"", ks=$("shBinKinds"); let kind=kind0; if(ks) ks.style.visibility=live?"hidden":""; shBinKindsOn(); const ml=shMlOpen(); g.classList.toggle("ml",!!ml); if(ml){ shBinPk.s.clear(); { const b=$("shBinPicks"); if(b) b.hidden=true; } shMlGrid(g,ml,q,kind); return; } let list, media=[], at1="", n=0;
     // finding goes through everything: yours, then each design of the packs once, the pack that is open first
@@ -25738,11 +25741,12 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     let at=g.firstChild; const put=(b)=>{ if(b===at) at=at.nextSibling; else g.insertBefore(b,at); };
     const inPk=!!pack&&!found, vs=inPk&&list.some(x=>x.pm.ver), top=(x)=>found?x.pk?x.pk.name||x.pk.id:"Yours":KIND_NAME[x.kind]||"", both=!live&&v!=="recent"&&new Set(list.map(top)).size>1, sub=(x)=>packSub(x.pm,at1), grps=inPk&&new Set(list.map(sub)).size>1; let kindAt="", grpAt="";
     const head=(t,n,sub)=>{ const s="h:"+kindAt+":"+t+":"+n; let h=old.get(s); if(h) old.delete(s); else { h=el("div",{class:"sh-gh"+(sub?" sub":""),role:"heading","aria-level":sub?"4":"3"},[t,n?el("span",{class:"n",text:String(n)}):null]); h._sig=s; } put(h); };
-    g.classList.toggle("fv",vs||inPk); if(inPk){ const l=media.filter(m=>m.kind===kind||!media.some(y=>y.kind===kind&&packPath(y)[0]===packPath(m)[0])), kin=at1==="Frames"&&!pack.set?packKin(pack.pk):[], s="cat:"+v+":"+kind+":"+at1+":"+l.length+[binUI.fp,binUI.fs,binUI.ft]+kin.map(p=>(binPackMedia[p.id]||[]).length); let w=old.get(s); if(w) old.delete(s); else { w=packCatRow(l,at1,(k)=>{ shBinCat.c=k; shBinPkOff(); shBinGrid(); g.scrollTop=0; const b=g.querySelector('[data-cat="'+k+'"]'); if(b) b.focus({preventScroll:true}); }); const k=w&&kin.length&&packKinRow(pack.pk,kind,shBinOpenAt); if(k) w.append(...k.children); if(w) w._sig=s; } if(w) put(w);
+    g.classList.toggle("fv",vs||inPk); if(inPk){ const has=new Set(media.filter(y=>y.kind===kind).map(y=>packPath(y)[0])), l=media.filter(m=>m.kind===kind||!has.has(packPath(m)[0])), kin=at1==="Frames"&&!pack.set?packKin(pack.pk):[], s="cat:"+v+":"+kind+":"+at1+":"+l.length+[binUI.fp,binUI.fs,binUI.ft]+kin.map(p=>(binPackMedia[p.id]||[]).length); let w=old.get(s); if(w) old.delete(s); else { w=packCatRow(l,at1,(k)=>{ shBinCat.c=k; shBinPkOff(); shBinGrid(); g.scrollTop=0; const b=g.querySelector('[data-cat="'+k+'"]'); if(b) b.focus({preventScroll:true}); }); const k=w&&kin.length&&packKinRow(pack.pk,kind,shBinOpenAt); if(k) w.append(...k.children); if(w) w._sig=s; } if(w) put(w);
       { const l=media.filter(m=>m.kind===kind&&(!at1||packPath(m)[0]===at1)), s="opt:"+at1+[binUI.fp,binUI.fs,binUI.ft]; let w=old.get(s); if(w) old.delete(s); else { w=packOptRow(l,at1,(k)=>{ shBinPkOff(); shBinGrid(); g.scrollTop=0; const b=g.querySelector('[data-opt="'+k+'"]'); if(b) b.focus({preventScroll:true}); }); if(w) w._sig=s; } if(w) put(w); } }
     if(vs){ const s="fv:"+(fvAll()?"all:"+fmNow():fvVer(binUI.fw)); let w=old.get(s); if(w) old.delete(s); else { w=fvRow(()=>{ const y=g.scrollTop; shBinPkOff(); shBinGrid(); g.scrollTop=y; fvFocus(g); }); w._sig=s; } put(w); }
+    const every=list; if(found&&list.length>BIN_MOST) list=list.slice(0,BIN_MOST);
     list.forEach(x=>{
-      if(both&&top(x)!==kindAt){ kindAt=top(x); grpAt=""; head(kindAt,list.filter(y=>top(y)===kindAt).length); } if(grps&&sub(x)!==grpAt){ grpAt=sub(x); if(grpAt) head(grpAt,0,true); }
+      if(both&&top(x)!==kindAt){ kindAt=top(x); grpAt=""; head(kindAt,every.filter(y=>top(y)===kindAt).length); } if(grps&&sub(x)!==grpAt){ grpAt=sub(x); if(grpAt) head(grpAt,0,true); }
       const file=x.m?x.m.src:x.it?"/bin/"+x.it.file:"/bin/"+x.pm.sha256+"."+x.pm.ext, all=x.c&&x.c.all.length>1?x.c.all:null, sig=JSON.stringify([file,x.name,x.kind,x.dur,x.thumb,x.away,x.off,x.alpha,!!shUI.clickPv,all?all.length:0,found]), same=old.get(sig);
       if(same){ old.delete(sig); same._x=x; put(same); return; }
       const th=el("span",{class:"th"+(x.alpha?" alpha":"")},[x.thumb?el("img",{src:x.thumb,alt:"",loading:"lazy",draggable:"false"}):el("i",{html:shSvg(x.kind==="video"||x.kind==="web"?"front":x.kind==="window"?"screen":x.kind==="cam"||x.kind==="ndi"?"cam":"image")}),x.kind==="ndi"?el("span",{class:"du",text:"NDI"}):null,x.off?el("span",{class:"aw",text:x.off}):null,x.kind==="video"&&x.dur?el("span",{class:"du",text:binDur(x.dur)}):null,x.away?el("span",{class:"aw",text:"Coming from the cloud"}):null]);
@@ -25754,6 +25758,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       if(x.kind==="video"){ let t=null; const stop=()=>{ clearTimeout(t); const k=th.querySelector("video"); if(k){ k.pause(); k.removeAttribute("src"); k.remove(); } };
         b.addEventListener("pointerenter",()=>{ const src=x.pm?binPackPlayUrl(x.pk,x.pm):x.away?"":binUrl(x.it.file); if(src) t=setTimeout(()=>{ const k=el("video",{playsinline:"",loop:""}); k.muted=true; k.src=src; th.append(k); Promise.resolve(k.play()).catch(()=>{}); },350); }); b.addEventListener("pointerleave",stop); b.addEventListener("dragstart",stop); }
       put(b); });
+    if(every.length>list.length) put(el("div",{class:"sh-empty more",text:binMore(every.length)}));
     if(live&&!q) [["win","plus","Add a window\u2026","A call in Zoom, Teams or FaceTime, or a phone shown on this computer",()=>shLwPick({})],["web","front","Add from the web\u2026","A live stream, a camera on the network, or a video by its web address",()=>shWebDlg({})],["ndi","cam","NDI video\u2026","From a camera, OBS, vMix or another computer on this network",()=>shNiDlg()],["cam","cam","Find cameras\u2026","Lists the cameras and capture cards this computer has",shInFind]].forEach(([k,ic,t,title,run])=>{ if(k==="ndi"&&(shNiList().length||(shNi.st&&!shNi.st.can))) return; if(k!=="cam"?!SERVED||remote:shInputs.list.some(d=>d.kind==="videoinput")) return; const s="add:"+k; let b=old.get(s); if(!b){ b=el("button",{type:"button",class:"sh-m add",id:"shAdd-"+k,title,onclick:run},[el("span",{class:"th"},[el("i",{html:shSvg(ic)})]),el("span",{class:"nm",text:t})]); b._sig=s; } put(b); });
     while(at){ const k=at.nextSibling; at.remove(); at=k; }
     shBinMark(); shBinDots(); shBinPkDraw(); }
@@ -25814,7 +25819,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   let shDrag=null;
   const shLeftList=()=>shUI.tab==="playlists"?shList(shUI.list):null;
   const shMidList=()=>shUI.mid?shList(shUI.mid):null;
-  const shByName=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"});
+  const shColl=new Intl.Collator(undefined,{numeric:true,sensitivity:"base"}), shByName=(a,b)=>shColl.compare(a.name,b.name);
   function shRenderLib(){
     const box=$("shLib"); if(!box) return;
     if(!$("shTree")){
@@ -25906,8 +25911,9 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   // fresh: it has just been made. Cancel takes it back, or an empty "New song" stayed behind
   function shRenameAsk(p,fresh){ const top=()=>shHist.back[shHist.back.length-1], st=fresh?top():null; setTimeout(()=>askText("Name",p.name,fresh?"Create":"Rename",fresh?{empty:true}:null).then(n=>{ if(n===null&&st&&top()===st){ shUndo(false); shHist.fwd.pop(); return; } if(!n||n===p.name) return; shEdit(()=>{ p.name=n.slice(0,160); }); shRender(); }),30); }
   // commas, apostrophes, accents and where a line breaks don't count
+  const shPln=new WeakMap(), shWords=(o,t)=>{ const c=shPln.get(o); if(c&&c[0]===t) return c[1]; const v=bibPlain(t); shPln.set(o,[t,v]); return v; };      // (kept: a library of a thousand songs is read once, not with every letter)
   function shMatch(p,q){ const w=bibPlain(q); if(!w){ q=String(q||"").trim().toLowerCase(); return !q||p.name.toLowerCase().includes(q); }
-    return bibPlain(p.name).includes(w)||p.groups.some(g=>g.slides.some(s=>bibPlain(s.text).includes(w))); }
+    return shWords(p,p.name).includes(w)||p.groups.some(g=>g.slides.some(s=>shWords(s,s.text).includes(w))); }
   function shFolderHead(f,count,key,onDrop,takes,redraw){
     const shut=!!shUI.closed[key];
     const b=el("button",{type:"button",class:"sh-fh"+(shut?" shut":""),"aria-expanded":String(!shut),title:shut?"Show what is in "+f:"Fold "+f+" away"},
@@ -25924,10 +25930,10 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     n.addEventListener("drop",(e)=>{ n.classList.remove(cls); if(!shDrag||!takes(shDrag)) return; e.preventDefault(); e.stopPropagation(); const d=shDrag; shDrag=null; if(n.classList.contains("dragging")){ shSlip=n; return; } drop(d); });
   }
   function shDragFrom(n,d,text){
-    n.draggable=true; let at=null; n.addEventListener("pointerdown",(e)=>{ at=e.button===0?[e.clientX,e.clientY]:null; });
+    n.draggable=true; let at=null; n.addEventListener("pointerdown",(e)=>{ const b=e.target&&e.target.closest?e.target.closest("button,a,input,select,textarea,label,[role=button]"):null; at=e.button===0?[e.clientX,e.clientY,b&&b!==n&&n.contains(b)?b:n]:null; });
     n.addEventListener("dragstart",(e)=>{ e.stopPropagation(); shSlip=null; shDrag=d(); n.classList.add("dragging"); try{ e.dataTransfer.setData("text/plain",text); e.dataTransfer.effectAllowed="copyMove"; }catch(x){} });
     // the browser makes a drag of a press that moves three pixels: let go about where it began and taken by nothing, it was a click
-    n.addEventListener("dragend",(e)=>{ const slip=at&&Math.hypot(e.clientX-at[0],e.clientY-at[1])<12&&((e.dataTransfer||{}).dropEffect==="none"||shSlip===n); at=shSlip=null; shDrag=null; n.classList.remove("dragging"); const h=n.closest(".sh-hold"); if(h) h.remove(); if(slip&&n.isConnected) n.click(); });
+    n.addEventListener("dragend",(e)=>{ const slip=at&&Math.hypot(e.clientX-at[0],e.clientY-at[1])<12&&((e.dataTransfer||{}).dropEffect==="none"||shSlip===n)?at[2]:null; at=shSlip=null; shDrag=null; n.classList.remove("dragging"); const h=n.closest(".sh-hold"); if(h) h.remove(); if(slip&&slip.isConnected) slip.click(); });
   }
   function shRenderItems(){
     const box=$("shList"); if(!box) return;
@@ -26142,7 +26148,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       const q=el("input",{type:"text",placeholder:"Search the library",title:"Search by name, or by words in the slides. Enter picks the first."}), list=el("div",{class:"sh-list",style:"max-height:50vh;padding:6px 0"});
       const fin=(v)=>{ if(done) return; done=true; dlg.close(); resolve(v); };
       const paint=()=>{ list.innerHTML=""; const qq=q.value.trim();
-        shown=shDoc.pres.filter(p=>shMatch(p,qq)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"}));
+        shown=shDoc.pres.filter(p=>shMatch(p,qq)).sort(shByName);
         shown.forEach(p=>{ const r=el("button",{type:"button",class:"sh-row",title:shKindName(p.kind)+", "+shN(shSlideCount(p),"slide"),onclick:()=>fin(p)},[el("i",{class:"kd",style:"background:"+(SH_KIND_COL[p.kind]||"#6E7B8B")}),el("span",{class:"nm",text:p.name}),el("span",{class:"sub",text:shKindName(p.kind)})]); list.append(r); });
         if(!shown.length) list.append(el("div",{class:"sh-empty",text:shDoc.pres.length?"Nothing matches.":"The library is empty: make or import a presentation first."})); };
       q.oninput=paint; q.onkeydown=(e)=>{ if(e.key==="Enter"&&shown.length&&q.value.trim()){ e.preventDefault(); fin(shown[0]); } };
@@ -30214,7 +30220,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
       if(i<0) return SH_NETGONE; const on=shTapOn(p,seq[i],{list:at.list||"",item:at.item||"",arr:at.arr||""},{now:true,quick:true}); return on==="end"?"All of that slide is up.":on?true:shStep(1,{p,i,e:seq[i],list:at.list,item:at.item,arr:at.arr}); },
     cue:(c)=>{ const l=shList(c.list), it=l&&l.items.find(x=>x.id===c.item&&x.kind==="media"&&x.media); return it?shCue(l,it,{now:true}):SH_NETGONE; },
     open:(c)=>{ const p=shPres(c.pres); return p?shNetPres(p,shNetAt(c,p)):SH_NETGONE; },
-    find:(c)=>{ const q=String(c.q||"").trim().slice(0,80); return q?shDoc.pres.filter(p=>shMatch(p,q)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"})).slice(0,40).map(p=>({id:p.id,name:p.name})):[]; },
+    find:(c)=>{ const q=String(c.q||"").trim().slice(0,80); return q?shDoc.pres.filter(p=>shMatch(p,q)).sort(shByName).slice(0,40).map(p=>({id:p.id,name:p.name})):[]; },
     clear:(c)=>{ if(c.what==="all") doClearAll(true); else if(c.what==="slide") doClearSlide(true); else if(/^(bg|props|msgs|ann|audio)$/.test(c.what)) shClear(c.what); else if(/^c:/.test(c.what)){ const g=shClrFind(c.what.slice(2)); if(!g) return SH_NETGONE; shClrRun(g,{step:true}); } else return false; return true; },
     timer:(c)=>{ const t=shTmById(c.id); if(!t) return SH_NETGONE; if(c.act==="start") shTmStart(t); else if(c.act==="pause") shTmPause(t); else if(c.act==="reset") shTmReset(t); else return false; return true; },
     msg:(c)=>{ const m=shDoc.msgs.find(x=>x.id===c.id); if(!m) return SH_NETGONE; if(c.fill&&typeof c.fill==="object"){ const f=shUI.fill[m.id]||(shUI.fill[m.id]={v:{}}); msgBlanks(m.text).forEach(n=>{ if(c.fill[n]!=null) f.v[n.toLowerCase()]=String(c.fill[n]).slice(0,200); }); f.at=Date.now(); shSaveUI(); }

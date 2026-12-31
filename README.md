@@ -779,7 +779,10 @@ everything a service needs and says what isn't right:
 
 What needs a hand is at the top, with a button that sees to it or takes you there. Things that are only good to know come next, and what
 is fine is at the foot. It keeps looking while it is open, so a line goes away as soon as it is put right. Something you aren't using this time,
-such as the ATEM: **Not today** leaves it out until tomorrow. It only looks. It never changes what is on air.
+such as the ATEM: **Not today** leaves it out until tomorrow. It only looks. It never changes what is on air by itself.
+
+- With scrolling lyrics it also says when that screen doesn't follow ProPresenter, and when a song is on there but no prop is up.
+- **Clear everything** is offered for this app's own slide only, and asks first when it would clear ProPresenter too.
 
 ### One app: Shows, with Builder inside it
 
@@ -811,7 +814,7 @@ a slide. In another look, the layer with the same name is used.
   presentation looks full screen, **Media** opens all your pictures and videos in their folders, **Screens** says what each output shows. A timer
   is at the right: click it to start or pause it, or to pick another. **Search**, **Text**, **Looks**, **Room** and **Stage** (open or close
   all projectors or stage screens at once) can be there too: **Settings, Toolbar and layout**.
-- **Search, playlists and library** (left): a search box on top (Ctrl/⌘+F finds a song by its name or its words), under it what is in the
+- **Search, playlists and library** (left): a search box on top (Ctrl/⌘+F finds a song by its name or its words; commas, accents and line breaks don't matter), under it what is in the
   chosen playlist or folder, then your playlists and your library. **+** makes a new presentation, turns pasted
   lyrics into slides, imports PowerPoint and song files (below), or brings presentations, playlists and themes over from ProPresenter
   (you tick what comes; importing again updates them in place). A service from **Planning Center** (below) becomes a playlist. Drop a presentation on a
@@ -893,6 +896,7 @@ a slide. In another look, the layer with the same name is used.
 **Several slides at once.** Hold Ctrl/⌘ and click slides, or Shift for all of them in between: nothing goes
 on air. Then copy (Ctrl/⌘+C), paste (V), duplicate (D), delete, drag them somewhere else, or set their label,
 background, transition or group together on the right. Ctrl/⌘+A picks them all; **Esc** lets them go.
+A slide or an item that was dragged says where it went, with **Undo**. A click that slips a little is still a click.
 
 **On one slide**, right-click it:
 
@@ -1128,6 +1132,9 @@ The pictures, films and sounds were made for the app. The hymns are in the publi
 
 ### OBS, both ways
 
+**No OBS on this computer?** Press **Not used here** in the red bar, or untick it under **Settings → Screens and OBS**. The reminders about the
+Browser source stop on this computer only. The address stays the same, and everything works as before if OBS is used here later.
+
 The graphics reach OBS through the Browser source, as ever. This is the other half: running OBS from
 here. In Shows, open the **OBS** tab (at the right). Once, in OBS: **Tools** → **WebSocket Server
 Settings**, tick **Enable WebSocket server**, press **Show Connect Info** and copy the password. Put it
@@ -1328,6 +1335,7 @@ off the graphics chip. NDI packs up every picture, sends it and unpacks it again
   under one name, one press calls them, say, **Lyrics NDI** and **Lyrics Syphon**. With a new name, choose it once more in ProPresenter or OBS: they look for
   the old one. The app asks first while one of them is showing it. Giving the *screen* another name while a program shows it changes nothing there: the output
   keeps the name it had.
+- Switching an output off, or restarting the app for an update, asks first while another program is showing it.
 - It is always see-through, and it has no sound.
 - It works on one Mac only. To another computer, or on Windows, use NDI.
 - If the hidden window that draws the picture hangs or stops, the app notices within about ten seconds and puts another in its place. The
@@ -1424,7 +1432,7 @@ press **Done** without it, the next song has the changes.
 
 ProPresenter can't scroll lyrics itself, but it can show this app's as a video input, over its own backgrounds. It works best when this app
 runs **on the same computer as ProPresenter**: then the picture never touches the network. **Put it in ProPresenter…** in the Screens window
-opens these steps, and ticks off the ones it can see:
+opens these steps, one at a time, and ticks off the ones it can see. The others you tick yourself, and the guide remembers them:
 
 1. In ProPresenter: **Settings**, **Network**, **Enable Network**. Type the port into the guide here; on the same computer the address is `localhost`.
 2. The lyrics are handed over inside the Mac (Syphon, above), see-through. The guide switches it on. On Windows, or from another computer, they go out as NDI.
@@ -1434,7 +1442,8 @@ opens these steps, and ticks off the ones it can see:
 6. Two macros. **Lyrics on**: that look, and that prop. **Lyrics off**: the usual look, and Clear Props. The first goes on a song's first slide,
    the second on its last.
 7. The screen itself should show 60 pictures a second. The guide says when one shows only 30, as many 4K screens do, and which speed to send.
-8. **Leave them to ProPresenter**: F1 and F2 on that computer stay ProPresenter's own. Clearing there takes the lyrics off as well.
+8. Coming from NDI: once ProPresenter shows the Syphon one, **Switch NDI off** for that screen. The guide offers it only then.
+9. **Leave them to ProPresenter**: F1 and F2 on that computer stay ProPresenter's own. Clearing there takes the lyrics off as well.
 
 The operator then clicks slides as always. If anything goes wrong, **Lyrics off** brings the usual slides back.
 
