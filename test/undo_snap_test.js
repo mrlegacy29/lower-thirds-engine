@@ -212,7 +212,7 @@ const L = (t) => { const l = byType(t).layout; return [l.x, l.y, l.w, l.h].join(
   if (tbk) { ev(tbk, 'click'); await sleep(20); ok('...and the link opens it', !!sheet()); key('Escape', { target: D.activeElement || D.body }); await sleep(20); }
 
   /* ---- Preview only ---- */
-  ok('nothing reached Program without a Take', PG() === program0);
+  { const bare = (t) => { const o = JSON.parse(t); delete o.conn; return JSON.stringify(o); }; ok('nothing reached Program without a Take (but where ProPresenter is: that belongs to the room)', bare(PG()) === bare(program0)); }
   ok('no console errors', errors.length === 0, errors.slice(0, 3).join(' / '));
   console.log('\nUNDO-SNAP RESULT  pass=' + pass + '  fail=' + fail);
   process.exit(fail ? 1 : 0);

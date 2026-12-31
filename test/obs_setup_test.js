@@ -66,7 +66,7 @@ const gear = () => $('btnSet'), page = () => (D.querySelector('#pfNav button.on'
   const bar = $('obsAlert');
   ok('the alert bar shows, red', shown(bar) && /\berr\b/.test(bar.className));
   ok('...in sentence case, naming the address OBS needs', /OBS isn't connected\./.test(bar.textContent) && /localhost:7777\/output/.test(bar.textContent) && !/NOTHING IS LISTENING/.test(bar.textContent));
-  ok('...with a Copy OBS address button and a How to set up OBS button', [...bar.querySelectorAll('button:not(.oa-x)')].map(b => b.textContent).join('|') === 'Copy OBS address|How to set up OBS');
+  ok('...with a Copy OBS address button, a How to set up OBS button, and one for a computer without OBS', [...bar.querySelectorAll('button:not(.oa-x)')].map(b => b.textContent).join('|') === 'Copy OBS address|How to set up OBS|Not used here');
   ok('the gear of Settings carries an attention dot', gear().classList.contains('attn'));
   ok('nothing of it is in Builder', !$('obsGrp') && !$('setBox') && !shown($('urlMode')));
   click($('relayPill')); await sleep(80);
