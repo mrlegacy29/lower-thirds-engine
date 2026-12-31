@@ -196,7 +196,7 @@ async function consolePart() {
   ok('...its tooltip names the browser tab', /open in 1 browser tab/.test($('relayPill').title));
   ok('...the alert bar explains it (amber) with the Copy and setup buttons',
      shown(bar()) && /\bwarn\b/.test(bar().className) && /Only a browser tab is showing the output\./.test(bar().textContent)
-     && [...bar().querySelectorAll('button:not(.oa-x)')].map(b => b.textContent).join('|') === 'Copy OBS address|How to set up OBS');
+     && [...bar().querySelectorAll('button:not(.oa-x)')].map(b => b.textContent).join('|') === 'Copy OBS address|How to set up OBS|Not used here');
   ok('...the gear of Settings carries the attention dot, and so does its OBS page', dot() && !!D.querySelector('#pfNav [data-has~="obs"] .at'));
   ok('...and the OBS card says only a browser tab is listening', /\bwarn\b/.test(card().className) && /Only a browser tab is listening/.test(card().textContent));
   const how = () => D.querySelector('#obsGrp .obshow');
@@ -236,6 +236,22 @@ async function consolePart() {
 
   await go(K({}), 'OBS: not connected');
   ok('console, nothing listening: red alert and the dot, as before', shown(bar()) && /\berr\b/.test(bar().className) && dot());
+
+  // a computer that has nothing to do with OBS (since 1.123.0): one press, and it isn't reminded any more
+  const key = 'pplt.noobs.v1', sw = () => D.querySelector('[data-set="useobs"] input');
+  ok('Settings, OBS: "Works with OBS" is on until it is said otherwise', !!sw() && sw().checked && W.localStorage.getItem(key) === null);
+  bar().querySelector('.oa-none').click();
+  ok('"Not used here" on the bar: no bar, no amber dot, a quiet lamp', !shown(bar()) && !dot() && pill() === 'OBS: not used here' && pk() === 'relaypill');
+  ok('...the card says so, with its steps folded, and the switch is off', /isn\u2019t used on this computer/.test(card().textContent) && !how().open && sw() && !sw().checked && W.localStorage.getItem(key) === '1');
+  ok('...the list of Settings has no warning either', !D.querySelector('#pfNav .at') && /OBS not used here/.test(D.querySelector('#pfNav button[data-at="Screens and OBS"] small').textContent));
+  await sleep(2300); ok('...and it stays so as the seconds go by', !shown(bar()) && pill() === 'OBS: not used here');
+  sw().click(); ok('...the switch brings it all back', shown(bar()) && dot() && pill() === 'OBS: not connected' && W.localStorage.getItem(key) === null);
+  sw().click(); ok('...and puts it away again', !shown(bar()) && pill() === 'OBS: not used here');
+  st = null; await until(() => shown(bar()), 3500); ok("...an app whose own server doesn't answer is still told", /server isn't answering/.test(bar().textContent) && dot());
+  await go(K({}), 'OBS: not used here'); ok('...and once it answers, quiet again', !shown(bar()));
+  await go(K({ obs: 1, obsLive: 1 }), 'OBS: connected');
+  ok('OBS picks the picture up after all: it counts again by itself', pk() === 'relaypill on' && W.localStorage.getItem(key) === null);
+  await go(K({}), 'OBS: not connected'); ok('...so when it goes away, that is said', shown(bar()) && dot());
 
   ok('console: no errors', errors.length === 0);
   if (errors.length) console.log(errors.slice(0, 5).join('\n'));
