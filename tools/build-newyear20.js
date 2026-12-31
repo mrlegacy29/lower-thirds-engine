@@ -35,6 +35,7 @@ async function media() {
   for (const { id, name, d } of all) add('name-' + id, name + ' name plate', 'Name plates', [(N.w + 2 * N.m) * 2, (2 * N.r + 16 + 2 * N.m) * 2], { brand: { coin: 'gold', ink: d.ink, accent: d.ink2, panel: d.bar, font: letters(d), bold: true } });
   // a plate is shown whole, on the dark of the bin
   for (let i = 0; i < thumbs.length; i += 6) await Promise.all(thumbs.slice(i, i + 6).map(([file, item, fit]) => run(['-y', '-loglevel', 'error', '-i', file, '-f', 'lavfi', '-i', 'color=c=0x39404f:s=640x360', '-filter_complex', '[0]scale=' + fit + ':flags=lanczos[a];[1][a]overlay=(W-w)/2:(H-h)/2:shortest=1', '-frames:v', '1', '-q:v', '5', '-bitexact', '-map_metadata', '-1', path.join(PACK, 'thumbs', item + '.jpg')])));
+  require('./thumbs.js').pack(PACK);      // all in one file: an update writes each of its files on its own
   write(path.join(PACK, 'media.json'), { format: 'lt-pack-media', version: 1, pack: ID, from: FROM, items }); return items;
 }
 
