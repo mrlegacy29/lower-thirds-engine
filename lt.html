@@ -8584,14 +8584,14 @@ function createStage(scaler,opts){
       return null;
     }
     // ("{show: name}  \u00b7  {slide: group}" with no group: the dot that would have joined them goes too)
-    if(d.type==="text"&&d.content&&hasShowTok(d.content.text)){ const raw=subVars(d.content).text; let t=showTokens(raw,showTimers,showNow(),lnNow(),edOn()); if(/^\s*\{/.test(raw)) t=t.replace(/^\s*[\u00b7\u2022|]\s+/,""); if(/\}\s*$/.test(raw)) t=t.replace(/\s+[\u00b7\u2022|]\s*$/,""); if(/Key of \{\s*show\s*:\s*key\s*\}\s*$/i.test(raw)) t=t.replace(/(?:^|\s+[\u00b7\u2022|]\s+)Key of\s*$/i,""); const how=((d.style||{}).text||{}).ch, ch=how?chordsOver(raw,t,lnNow(),how):null; if(!t.trim()&&linkBare(raw)&&!ch) return null; return {text:t||" ",tick:true,ink:inkOf(raw),...(d.content.mk?{mk:d.content.mk}:{}),...(ch?{ch}:{})}; }
+    if(d.type==="text"&&d.content&&hasShowTok(d.content.text)){ const raw=subVars(d.content).text; let t=showTokens(raw,showTimers,showNow(),lnNow(),edOn()); if(/^\s*\{/.test(raw)) t=t.replace(/^\s*[\u00b7\u2022|]\s+/,""); if(/\}\s*$/.test(raw)) t=t.replace(/\s+[\u00b7\u2022|]\s*$/,""); if(/Key of \{\s*show\s*:\s*key\s*\}\s*$/i.test(raw)) t=t.replace(/(?:^|\s+[\u00b7\u2022|]\s+)Key of\s*$/i,""); const how=((d.style||{}).text||{}).ch, ch=how?chordsOver(raw,t,lnNow(),how):null; if(!t.trim()&&linkBare(raw)&&!ch) return null; return {text:t||" ",tick:true,ink:inkOf(raw,d.content.over),...(d.content.mk?{mk:d.content.mk}:{}),...(ch?{ch}:{})}; }
     return {}; // manual: content comes from def
   }
   /* {time} and {timer: Name} in the words of any other layer typed by hand (a name, a title, a
      list), and in what a live one keeps of its own (the role under a name). A text layer has its
      own way above; a clock is one already; a QR code's link is a link. */
-  // words that are only a timer take the color it has for the time that is left
-  function inkOf(raw){ const m=/^\s*\{\s*timer\s*(?::\s*([^{}]*?)\s*)?\}\s*$/i.exec(String(raw||"")), t=m&&(m[1]?timerNamed(showTimers,m[1]):showTimers[0]); return t?timerInk(t,timerSecs(t,t,showNow())):""; }
+  // words that are only a timer take the color it has for the time that is left. over: the color of one that has run out, where nobody gave it colors of its own (a stage screen)
+  function inkOf(raw,over){ const m=/^\s*\{\s*timer\s*(?::\s*([^{}]*?)\s*)?\}\s*$/i.exec(String(raw||"")), t=m&&(m[1]?timerNamed(showTimers,m[1]):showTimers[0]); if(!t) return ""; const s=timerSecs(t,t,showNow()); return timerInk(t,s)||(over&&(s<0||s===0&&t.kind==="down")?over:""); }
   const TOK_IN=["name","title","sub","heading","bullets","items","label","ref","body"];
   const tokIn=(d)=>d&&d.content&&d.type!=="text"&&d.type!=="clock"?TOK_IN.filter(k=>typeof d.content[k]==="string"&&hasShowTok(d.content[k])):[];
   function withWords(d){ const ks=tokIn(d); if(!ks.length) return d; const c=Object.assign({},d.content), n=showNow(); const ln=lnNow(), ex=edOn(); ks.forEach(k=>{ c[k]=showTokens(c[k],showTimers,n,ln,ex); }); return Object.assign({},d,{content:c}); }
@@ -12251,25 +12251,27 @@ function msgLayers(out,list){ const at={top:0,bottom:0};
    ProPresenter is on air. Nothing fades: the platform reads ahead of the room. */
 function stageFill(){ const fill=createElement("text"); fill.id="sh:s:fill"; fill.name="Stage"; fill.layout={x:0,y:0,w:1920,h:1080}; fill.vis="always"; fill.clearImmune=true; fill.layer=-950; fill.content={text:""}; fill.style={text:styleDefaults()};
   fill.box=boxDefaults({style:"solid",useGrad:false,fill1:"#000000",opacity:1,radius:0,shadow:false,blur:0,accent:false,padX:0,padY:0}); fill.anim=animDefaults({in:"none",out:"none",durIn:0,durOut:0}); return fill; }
+const STG_OUT="#FF7A70";      // a countdown that has run out
 function stageLayers(state,screen,feed){
   const mine=stageLay(state,screen); if(mine){ const out=[stageFill()], cut={type:"cut",dur:0}; if(mine.bg&&mine.bg.src) out.push(mediaElement("sh:s:bg",mine.bg,-900,cut)); ownLayers(out,mine.layers||[],feed&&feed.now?feed.now.text:"","sh:s:",100,cut); return out; }
   const st=normStage(screen.stage), out=[], stg=(state&&state.stg)||{}, F=feed||{}, now=F.now||null, next=F.next||null, W=1920, H=1080, M=48, k=st.size/100, cut={type:"cut",dur:0};
-  const put=(id,z,box,th,text,min,ch)=>{ if(!String(text||"").trim()&&!ch) return; const x=themeElement(Object.assign({shadow:false,padX:0,padY:0,lh:1.18,weight:"700",align:"left",valign:"top"},th),text||" ",cut); x.id="sh:s:"+id; x.name="Stage"; x.layer=z; x.layout=box; x.fit={on:true,min:min||28}; if(ch) x.content.ch=ch; if(st.ch&&(id==="now"||id==="next")) x.style.text.ch=st.ch; out.push(x); }, chs=(f)=>st.ch&&f&&f.ch&&f.ch.length?f.ch.map(c=>({a:c.a,c:chordSay(c.c,f.ck,st.ch)})):null;
+  const put=(id,z,box,th,text,min,ch,over)=>{ if(!String(text||"").trim()&&!ch) return; const x=themeElement(Object.assign({shadow:false,padX:0,padY:0,lh:1.18,weight:"700",align:"left",valign:"top"},th),text||" ",cut); x.id="sh:s:"+id; x.name="Stage"; x.layer=z; x.layout=box; x.fit={on:true,min:min||28}; if(over) x.content.over=over; if(ch) x.content.ch=ch; if(st.ch&&(id==="now"||id==="next")) x.style.text.ch=st.ch; out.push(x); }, chs=(f)=>st.ch&&f&&f.ch&&f.ch.length?f.ch.map(c=>({a:c.a,c:chordSay(c.c,f.ck,st.ch)})):null;
   out.push(stageFill());
   const tl=(state&&state.timers)||[], tm=!st.timer?null:st.timer==="*"?tl.find(t=>t.id===stg.timer)||tl[0]:tl.find(t=>t.id===st.timer), tok=tm?"{timer: "+tm.name+"}":"";
   const parts=[["now",3.4,120,"#FFFFFF","NOW",now&&now.text,chs(now),now&&now.pic],["next",2.2,84,"#F5C451","NEXT",next&&(next.text||next.label),next&&next.text?chs(next):null,next&&next.pic],["notes",1.7,58,"#8FD0FF","NOTES",F.notes]].filter(p=>st[p[0]]);
   const msg=String(stg.msg||"").trim(), foot=msg?190:0;
   if(!parts.length){      // only a timer, or only the clock: as big as the screen
-    if(tok){ if(st.clock) put("clock",20,{x:M,y:M,w:W-2*M,h:130},{size:92*k,color:"#B9C0CC",align:"center"},"{time}"); put("timer",20,{x:M,y:st.clock?190:M,w:W-2*M,h:H-(st.clock?190:M)-M-foot-90},{size:430*k,color:"#FFFFFF",align:"center",valign:"center",lh:1},tok); put("tname",20,{x:M,y:H-M-foot-76,w:W-2*M,h:76},{size:52*k,color:"#8A93A3",align:"center",valign:"center"},tm.name); }
+    if(tok){ if(st.clock) put("clock",20,{x:M,y:M,w:W-2*M,h:130},{size:92*k,color:"#B9C0CC",align:"center"},"{time}"); put("timer",20,{x:M,y:st.clock?190:M,w:W-2*M,h:H-(st.clock?190:M)-M-foot-90},{size:430*k,color:"#FFFFFF",align:"center",valign:"center",lh:1},tok,0,0,STG_OUT); put("tname",20,{x:M,y:H-M-foot-76,w:W-2*M,h:76},{size:52*k,color:"#8A93A3",align:"center",valign:"center"},tm.name); }
     else if(st.clock) put("clock",20,{x:M,y:M,w:W-2*M,h:H-2*M-foot},{size:380*k,color:"#FFFFFF",align:"center",valign:"center",lh:1},"{time}");
   } else {
     const head=(st.clock||tok||st.group)?Math.round(118*Math.max(1,k)):0; let y=head?M-14+head:M;
     if(st.clock) put("clock",20,{x:M,y:M-14,w:430,h:head},{size:78*k,color:"#B9C0CC",valign:"center"},"{time}");
-    if(tok) put("timer",20,{x:W-M-560,y:M-14,w:560,h:head},{size:96*k,color:"#7CE38B",align:"right",valign:"center"},tok);
+    if(tok) put("timer",20,{x:W-M-560,y:M-14,w:560,h:head},{size:96*k,color:"#7CE38B",align:"right",valign:"center"},tok,0,0,STG_OUT);
     if(st.group) put("group",20,{x:M+(st.clock?450:0),y:M-14,w:W-2*M-(st.clock?450:0)-(tok?580:0),h:head},{size:54*k,color:"#8A93A3",align:st.clock?"center":"left",valign:"center"},now?[now.pres,now.group||now.label,st.ch&&now.ck?"Key\u00a0of\u00a0"+now.ck:""].filter(Boolean).join("  \u00b7  "):"");
     const all=parts.reduce((n,p)=>n+p[1],0), room=H-M-foot-y-18*parts.length;
-    parts.forEach(([id,w,size,color,cap,text,ch,pic])=>{ const h=Math.round(room*w/all); if(parts.length>1) put(id+"c",20,{x:M,y:y+4,w:400,h:36},{size:26,color:"#6C7687",letter:2,weight:"600"},pic||String(text||"").trim()?cap+(id==="next"&&next&&next.pres?":  "+next.pres:""):"",20);
-      const c=parts.length>1?42:0; if(pic){ const ph=h-c-8, pw=Math.min(W-2*M,Math.round(ph*16/9)), e=mediaElement("sh:s:"+id+"p",{src:"slide:"+id,type:"image",fit:"contain"},20,cut,{x:parts.length===1?Math.round((W-pw)/2):M,y:y+c+4,w:pw,h:ph}); e.name="Stage"; out.push(e); } else put(id,20,{x:M,y:y+c,w:W-2*M,h:h-c},{size:size*k,color,valign:parts.length===1?"center":"top"},text,0,ch); y+=h+18; }); }
+    parts.forEach(([id,w,size,color,cap,text,ch,pic])=>{ const h=Math.round(room*w/all), song=id==="next"&&!!next&&!!next.pres;      // (another song comes next: its name has to be read from the platform)
+      if(parts.length>1) put(id+"c",20,song?{x:M,y,w:W-2*M,h:70}:{x:M,y:y+4,w:400,h:36},song?{size:56,color:"#E4E8EE",weight:"700"}:{size:26,color:"#6C7687",letter:2,weight:"600"},pic||String(text||"").trim()?(song?"Next:  "+next.pres:cap):"",20);
+      const c=parts.length>1?(song?78:42):0; if(pic){ const ph=h-c-8, pw=Math.min(W-2*M,Math.round(ph*16/9)), e=mediaElement("sh:s:"+id+"p",{src:"slide:"+id,type:"image",fit:"contain"},20,cut,{x:parts.length===1?Math.round((W-pw)/2):M,y:y+c+4,w:pw,h:ph}); e.name="Stage"; out.push(e); } else put(id,20,{x:M,y:y+c,w:W-2*M,h:h-c},{size:size*k,color,valign:parts.length===1?"center":"top"},text,0,ch); y+=h+18; }); }
   if(msg){ const b=themeElement({size:88,weight:"700",color:"#FFFFFF",padX:48,padY:14,shadow:false,plate:true,plateColor:"#C62828",plateOpacity:1,lh:1.1},msg,cut); b.id="sh:s:msg"; b.name="Stage message"; b.layer=60; b.box.radius=0; b.fit={on:true,min:36}; b.layout={x:0,y:H-foot,w:W,h:foot}; out.push(b); }
   return out;
 }
@@ -15814,6 +15816,7 @@ if(!isOutput){
     if(!ps||!fromStage) return;
     const g=document.querySelector(`.tgrp[data-part="${ps.key}"]`), sec=g&&g.closest("details.sec");
     if(sec&&!/^(style|all)$/.test(sec.getAttribute("data-itab")||"")){ const t=sec.querySelector('.itabs [data-itab="style"]'); if(t) t.click(); }
+    for(let x=g;x;x=x.parentElement&&x.parentElement.closest(".grp.shut")) x.classList.remove("shut");      // (picked on Preview: its part is open)
     try{ g&&g.scrollIntoView&&g.scrollIntoView({block:"nearest"}); }catch(e){}
   }
   function partRows(d,key,s,onCh){
@@ -16182,16 +16185,20 @@ if(!isOutput){
   /* Groups fold: click a group's heading. "Match other layers" starts
      folded, and so does the tuning of the clear keys in Settings, the rest open (the inspector's tabs keep it short now, so Animation and Motion no
      longer need to start shut); each heading remembers what it was left as. */
-  const LS_GRPSHUT="pplt.grpshut.v1", GRP_SHUT_DEFAULT=/^(Match other layers|Clear keys pressed)/;
+  const LS_GRPSHUT="pplt.grpshut.v1", GRP_SHUT_DEFAULT=/^(Match other layers|Clear keys pressed|Heading style|Label style)/;
+  // the Style tab starts with the letters of the layer's main line: its other lines, and what is changed less often, are one click away (where there are letters at all)
+  const GRP_LESS=/^(Text size|Background shape|Background image)/, GRP_MAIN={scripture:"Verse body style",name:"Name style",sermonTitle:"Title style",logo:"Logo text style"};
   let grpShut=(function(){ try{ const o=JSON.parse(localStorage.getItem(LS_GRPSHUT)||"{}"); return (o&&typeof o==="object"&&!Array.isArray(o))?o:{}; }catch(e){ return {}; } })();
-  function grpIsShut(t){ return Object.prototype.hasOwnProperty.call(grpShut,t)?!!grpShut[t]:GRP_SHUT_DEFAULT.test(t); }
+  // g._key: a line that is the main one on one kind of layer and not on another (Title style) is remembered for each kind
+  function grpIsShut(t,g){ const k=g&&g._key, has=(x)=>Object.prototype.hasOwnProperty.call(grpShut,x); if(g&&g.classList.contains("psel")) return false; if(k&&has(k)) return !!grpShut[k]; if(has(t)) return !!grpShut[t];
+    return !!k||GRP_SHUT_DEFAULT.test(t)||(GRP_LESS.test(t)&&!!panels.querySelector(".tgrp")); }
   function foldGroups(root,only){
     (root||panels).querySelectorAll(".grp>.gh:first-child").forEach(h=>{
       const g=h.parentNode, t=h.textContent.trim(); if(!t||h._fold||g.classList.contains("solo")||(only&&!only.test(t))) return;
       h._fold=true; h.classList.add("fold"); h.setAttribute("role","button"); h.title="Click to fold or unfold";
-      g.classList.toggle("shut",grpIsShut(t));
+      g.classList.toggle("shut",grpIsShut(t,g));
       h.addEventListener("click",()=>{ const sh=!g.classList.contains("shut"); g.classList.toggle("shut",sh);
-        grpShut[t]=sh; try{ localStorage.setItem(LS_GRPSHUT,JSON.stringify(grpShut)); }catch(e){} });
+        grpShut[g._key||t]=sh; try{ localStorage.setItem(LS_GRPSHUT,JSON.stringify(grpShut)); }catch(e){} });
     });
   }
 
@@ -18617,7 +18624,6 @@ if(!isOutput){
       ["'Helvetica Neue',Arial,sans-serif","Helvetica / Arial"],["'Libre Franklin',sans-serif","Libre Franklin"],
       ["'Trebuchet MS',sans-serif","Trebuchet"],["Impact,sans-serif","Impact"],["Verdana,sans-serif","Verdana"]];
     const g=group(title,[
-      part?partRows(part,partKeyFor(part.type,title),styleObj,onCh):null,
       fontRow("Font",styleObj.font,fonts,(v)=>{styleObj.font=v;onCh();}),
       split(rowRange("Size",styleObj.size,10,160,1,"",(v)=>{styleObj.size=v;onCh();}),
             rowSelect("Weight",styleObj.weight,["300","400","500","600","700","800","900"],(v)=>{styleObj.weight=v;onCh();})),
@@ -18625,6 +18631,7 @@ if(!isOutput){
       (part&&FIT_TYPES.indexOf(part.type)>=0&&partKeyFor(part.type,title))?fitModeRow(part,partKeyFor(part.type,title),"Size changes",onCh,
         ()=>{ const g=document.querySelector(".grp.fitgrp"); if(g&&g._vis) g._vis(); }):null,
       rowColor("Color",styleObj.color,(v)=>{styleObj.color=v;onCh();}),
+      part?partRows(part,partKeyFor(part.type,title),styleObj,onCh):null,
       ...(shLayerEdit&&fillOf?edTextFill(fillOf,styleObj,onCh):[]),
       split(rowSelect("Underline",styleObj.ul||"",UL_KINDS,(v)=>{ if(v) styleObj.ul=v; else { delete styleObj.ul; delete styleObj.ulColor; } onCh(); renderPanels(); }),
             rowToggle("Struck through",styleObj.strike,(v)=>{ if(v) styleObj.strike=true; else delete styleObj.strike; onCh(); })),
@@ -18641,7 +18648,7 @@ if(!isOutput){
             rowRange("Space above (0 = as designed)",+styleObj.space||0,-40,120,1,"",(v)=>{ if(v) styleObj.space=v; else delete styleObj.space; onCh();})),
       textFxRows(styleObj,onCh)
     ]);
-    g.classList.add("tgrp");
+    g.classList.add("tgrp"); if(part&&GRP_MAIN[part.type]&&GRP_MAIN[part.type]!==title) g._key=title+" @"+part.type;
     if(part){ const k=partKeyFor(part.type,title); if(k){ g.setAttribute("data-part",k);
       const ps=pvStage.partSel&&pvStage.partSel(); if(ps&&ps.id===part.id&&ps.key===k) g.classList.add("psel"); } }
     return g;

@@ -1106,7 +1106,8 @@ screen**, then choose its display. It has the words now and the words coming nex
 them the slide's notes, the song and its group, the time of day and a timer. **Singers**, **Speaker**
 and **Timer only** set it up in one click, and the size of the words is yours. It follows
 ProPresenter's slides too. *Next* is whatever goes up at your next press: the slide waiting on Preview,
-or the one after the slide on air. A slide that is a picture shows small, now and next. An announcement over a song doesn't change it: the platform keeps the
+or the one after the slide on air. When another song comes next, its name stands large over its first words. A timer that has
+run out turns red (one with colors of its own keeps those). A slide that is a picture shows small, now and next. An announcement over a song doesn't change it: the platform keeps the
 song's words and what follows. In the **Stage** tab, **Message to the platform** puts a line in red at its foot
 ("Two minutes left") that nobody else sees. F1 leaves it there: take it down with the same button.
 
@@ -2078,7 +2079,9 @@ Control-click or a two-finger click) for the edits you reach for most:
   shrink to fit the graphic, outline, drop shadow, glow, **Words of Jesus in red** (a
   scripture layer) and **Center the text** (when the text has been moved inside the graphic).
 - **Picture** (a layer with an image or video): **Edit…**, **Crop…**, how it fills the box, **Turn this layer into a template**.
-- **Edit**: opens the layer's settings on the Content, Style, Layout, Motion or All tab.
+- **Edit**: opens the layer's settings on the Content, Style, Layout, Motion or All tab. **Style** starts with the letters of the layer's main line (font, size, color).
+  Its other lines, *Text size*, *Background shape* and *Background image / video* are folded: click a heading to open it, and it stays as you leave it.
+  Click a line on Preview, and its part opens by itself.
 - **Layers here**: when several layers sit under the pointer, pick the one underneath.
 - **Rename…**, **Copy look** / **Paste look** (Ctrl+Alt+C and Ctrl+Alt+V; on a Mac, Option+Command+C and V), **Duplicate**,
   **Export this layer…** and **Delete**.

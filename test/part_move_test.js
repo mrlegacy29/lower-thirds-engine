@@ -143,7 +143,7 @@ function boot(preview) {
     ['Auto', 'Left', 'Center', 'Right'].every(l => !!seg(gR, l)) && seg(gR, 'Auto').classList.contains('on') &&
     !!slider('p-ref-dx') && !!slider('p-ref-dy') && !!slider('p-body-dx') &&
     gR.querySelector('[data-pick]').textContent === 'Pick on Preview' && gR.querySelector('[data-pback]').disabled);
-  ok('inspector: the Position rows come first in the group', gR.children[1] && gR.children[1].classList.contains('partpos'));
+  { const k = [...gR.children], i = k.findIndex(n => n.classList.contains('partpos')), c = k.findIndex(n => /^Color/.test(n.textContent.trim())); ok('inspector: the Position rows come right after Color', c > 0 && i === c + 1, [c, i].join()); }
   setSlider('p-ref-dx', 120); setSlider('p-ref-dy', -36);
   await sleep(40);
   ok('inspector: Move \u2194 / \u2195 move the reference on Preview', SC().style.ref.dx === 120 && SC().style.ref.dy === -36 &&
