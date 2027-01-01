@@ -15,9 +15,9 @@ const arg = (k, d) => { const a = process.argv.find((x) => x === '--' + k || x.s
 const FF = process.env.LT_FFMPEG || path.join(ROOT, 'vendor', 'ffmpeg', process.platform === 'win32' ? 'win' : 'mac', process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg');
 const PLATES = { plate: ['Scripture plates', 'scripture plate'], song: ['Song plates', 'song plate'], picture: ['Picture plates', 'picture plate'], lower: ['Lower third plates', 'lower third plate'] }, SHAPE = { wide: 'wide (16:9)', standard: 'standard (4:3)', ultra: 'extra wide (21:9)' };
 // S: ID, NAME, FROM (where its files lie), SET (the folder of its designs and of what was drawn), COMES (how each frame comes in), ABOUT,
-// SEASON (the time of the year it is for; null: all of it). A design may say where its medallion and the church's name stand (brand) and where its plates end (foot), and that its letters have only one weight (thin)
+// SEASON (the time of the year it is for; null: all of it), SMALL (how hard the small pictures are pressed, ffmpeg's -q:v; they travel with every update). A design may say where its medallion and the church's name stand (brand) and where its plates end (foot), and that its letters have only one weight (thin)
 function make(S) {
-const { ID, NAME, FROM, SET, COMES, ABOUT, SEASON = ['12-01', '01-15'] } = S, { LIST, LEVELS } = require('./' + SET + '/designs.js'), PACK = path.join(ROOT, 'overlays', ID), LOOKS = path.join(ROOT, 'looks', ID);
+const { ID, NAME, FROM, SET, COMES, ABOUT, SEASON = ['12-01', '01-15'], SMALL = 5 } = S, { LIST, LEVELS } = require('./' + SET + '/designs.js'), PACK = path.join(ROOT, 'overlays', ID), LOOKS = path.join(ROOT, 'looks', ID);
 const GROUPS = [...LEVELS.map((l) => l + ' frames'), ...Object.values(PLATES).map((p) => p[0]), 'Camera frames', 'Name plates'];
 // how each frame comes in, and how its plates come out of it: from behind what stands at the bottom left, or up out of its line
 const LONG = { dissolve: 700, corners: 900, sides: 900, trace: 1300, runround: 1300 };
@@ -38,12 +38,12 @@ async function media() {
   for (const s of Object.keys(SHAPE)) for (const { id, name } of all) { const key = 'camera-' + s + '-' + id, q = JSON.parse(fs.readFileSync(path.join(src, 'wins-' + id + '.json'), 'utf8'))[key]; add(key, name + ' camera frame, ' + SHAPE[s], 'Camera frames', [q.w, q.h], { win: q.win }, { win: q.win.map((v) => v / 2) }); }
   for (const { id, name, d } of all) add('name-' + id, name + ' name plate', 'Name plates', [(N.w + 2 * N.m) * 2, (2 * N.r + 16 + 2 * N.m) * 2], { brand: { coin: 'gold', ink: d.ink, accent: d.ink2, panel: d.bar, font: letters(d), bold: !d.thin } });
   // a plate is shown whole, on the dark of the bin
-  for (let i = 0; i < thumbs.length; i += 6) await Promise.all(thumbs.slice(i, i + 6).map(([file, item, fit]) => run(['-y', '-loglevel', 'error', '-i', file, '-f', 'lavfi', '-i', 'color=c=0x39404f:s=640x360', '-filter_complex', '[0]scale=' + fit + ':flags=lanczos[a];[1][a]overlay=(W-w)/2:(H-h)/2:shortest=1', '-frames:v', '1', '-q:v', '5', '-bitexact', '-map_metadata', '-1', path.join(PACK, 'thumbs', item + '.jpg')])));
+  for (let i = 0; i < thumbs.length; i += 6) await Promise.all(thumbs.slice(i, i + 6).map(([file, item, fit]) => run(['-y', '-loglevel', 'error', '-i', file, '-f', 'lavfi', '-i', 'color=c=0x39404f:s=640x360', '-filter_complex', '[0]scale=' + fit + ':flags=lanczos[a];[1][a]overlay=(W-w)/2:(H-h)/2:shortest=1', '-frames:v', '1', '-q:v', String(SMALL), '-bitexact', '-map_metadata', '-1', path.join(PACK, 'thumbs', item + '.jpg')])));
   require('./thumbs.js').pack(PACK);      // all in one file: an update writes each of its files on its own
   write(path.join(PACK, 'media.json'), { format: 'lt-pack-media', version: 1, pack: ID, from: FROM, items }); return items;
 }
 
-const letters = (d) => "'LTE " + d.font + "','" + d.font + "'," + (/Lora|Alegreya|Garamond|Cardo|Cinzel|Marcellus|Playfair|Caslon|Baskerville|Crimson|Spectral|Domine|Bitter|Zilla|Serif|Merriweather|Fraunces|Literata|Aleo|Gelasio|STIX|Ruhl|Kreon/.test(d.font) ? 'serif' : 'sans-serif');
+const letters = (d) => "'LTE " + d.font + "','" + d.font + "'," + (/Lora|Alegreya|Garamond|Cardo|Cinzel|Marcellus|Playfair|Caslon|Baskerville|Crimson|Spectral|Domine|Bitter|Zilla|Serif|Merriweather|Fraunces|Literata|Aleo|Gelasio|STIX|Ruhl|Kreon|Slab/.test(d.font) ? 'serif' : 'sans-serif');
 const NONE = { style: 'minimal', opacity: 0, useGrad: false, radius: 0, padX: 0, padY: 0, shadow: false, border: false, accent: false };
 const EASE = { easing: 'cubic-bezier(.22,.61,.36,1)', dist: 40, delay: 0 }, FADE = { in: 'fade', out: 'fade', durIn: 650, durOut: 420, ...EASE }, RISE = { ...FADE, in: 'slide-up' };
 // where the plates stand: they begin at LEFT and end at the frame's foot

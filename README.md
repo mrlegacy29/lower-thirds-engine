@@ -2806,6 +2806,21 @@ Each has a frame, a scripture, song, picture and lower third plate, three frames
 church's name, still and moving. It works like 2027 Stream above: **Frames** (under Preview) **→ 2027 Stream, Quiet** for a
 whole look, **Media bin → 2027 Stream, Quiet** for one frame or plate.
 
+### 2027 Stream, Mix pack
+
+Thirty frames of every kind, a notch richer than the quiet ones. Each is made of something: guitar strings, rope, wood,
+woven cloth, gold tiles, paper, leaves, water, light. The church's name and the medallion are part of every one.
+
+| | Designs |
+|---|---|
+| **Modern** | Six Strings, Garment of Light, Golden Hour, Gathered Together, Every Mountain, Stage Lights, Run the Race, Kaleidoscope, New Song, Clear as Crystal, Into All the World |
+| **Crafted** | Gold Mosaic, Threefold Cord, The Carpenter, Coat of Many Colours, Crown of Life, Southwest, Paper Hills, Lantern Light, One Body, Armour of God, The Potter's Hand |
+| **Creation** | Aspen Gold, Hosanna, Almond Blossom, Showers of Blessing, Wonders in the Deep, New Creature, Rivers in the Desert, Sweet Incense |
+
+Each has a frame, a scripture, song, picture and lower third plate, three frames for a small camera and a plate for the
+church's name, still and moving. It works like 2027 Stream above: **Frames** (under Preview) **→ 2027 Stream, Mix** for a
+whole look, **Media bin → 2027 Stream, Mix** for one frame or plate.
+
 ### Victory World Outreach graphics pack
 
 Twelve designs, thirty frames with their colors, made for this church: the name **VICTORY WORLD OUTREACH** and the
