@@ -43,7 +43,7 @@ async function media() {
   write(path.join(PACK, 'media.json'), { format: 'lt-pack-media', version: 1, pack: ID, from: FROM, items }); return items;
 }
 
-const letters = (d) => "'LTE " + d.font + "','" + d.font + "'," + (/Lora|Alegreya|Garamond|Cardo|Cinzel|Marcellus|Playfair|Caslon|Baskerville|Crimson|Spectral|Domine|Bitter|Zilla/.test(d.font) ? 'serif' : 'sans-serif');
+const letters = (d) => "'LTE " + d.font + "','" + d.font + "'," + (/Lora|Alegreya|Garamond|Cardo|Cinzel|Marcellus|Playfair|Caslon|Baskerville|Crimson|Spectral|Domine|Bitter|Zilla|Serif|Merriweather|Fraunces|Literata|Aleo|Gelasio|STIX|Ruhl|Kreon/.test(d.font) ? 'serif' : 'sans-serif');
 const NONE = { style: 'minimal', opacity: 0, useGrad: false, radius: 0, padX: 0, padY: 0, shadow: false, border: false, accent: false };
 const EASE = { easing: 'cubic-bezier(.22,.61,.36,1)', dist: 40, delay: 0 }, FADE = { in: 'fade', out: 'fade', durIn: 650, durOut: 420, ...EASE }, RISE = { ...FADE, in: 'slide-up' };
 // where the plates stand: they begin at LEFT and end at the frame's foot
