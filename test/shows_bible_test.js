@@ -41,6 +41,8 @@ const TINY = { id: 'web', short: 'WEB', name: 'World English Bible', lang: 'en',
     '1\u00aa corintios 13': '1 Corinthians 13', '1\u00ba samuel 16': '1 Samuel 16', '1a corintios 13': '1 Corinthians 13', '2da timoteo 3:16': '2 Timothy 3:16', '1ro de samuel 3': '1 Samuel 3', '1. corintios 13': '1 Corinthians 13', 'primera a los corintios 13': '1 Corinthians 13', 'primer samuel 3': '1 Samuel 3', 'segundo reyes 2': '2 Kings 2',
     'jude 1; john 3:16': 'Jude 1; John 3:16', 'jude 1-4': 'Jude 1:1-4', 'john 3 16, 4 2': 'John 3:16, 4:2', 'john 3 16, 18 20': 'John 3:16, 18-20' }, off = Object.keys(more).filter(q => read(q) !== more[q]).map(q => q + ' => ' + read(q));
   ok('...and the other ways, Spanish ones too (' + Object.keys(more).length + ')', !off.length, off.join(' | '));
+  const shift = { 'john 3;17': 'John 3:17', 'john 3;17-18': 'John 3:17-18', 'ps 23;1': 'Psalm 23:1', 'hosea 6;6': 'Hosea 6:6', 'juan 3;16 rv1909': 'John 3:16 RV1909', 'john 3; 17': 'John 3, 17', 'john 3:16;4:2': 'John 3:16, 4:2', 'john 3;4:2': 'John 3; John 4:2' }, miss = Object.keys(shift).filter(q => read(q) !== shift[q]).map(q => q + ' => ' + read(q));
+  ok('the colon without Shift: john 3;17, and no other ;', !miss.length, miss.join(' | '));
   const not = ['so loved the world', '1 a day', 'ver', 'v16', 'i am the way', 'god is love', 'acts 2:00', '3:16', '1', 'john 3:16 hello', 'peter 3', 'love', 'mark 6:30 pm', '', '   ', 'the lord is my shepherd', ';', '-'];
   const took = not.filter(q => read(q) !== null).map(q => q + ' => ' + read(q)); ok('words, times and half a book name are not references', !took.length, took.join(' | '));
   const S = (q, b, o) => X.bibSlides(KJV, b, X.bibParse(q, tags).items, o), P = X.parseScripture;
