@@ -648,7 +648,7 @@ Any of them can be copied from any computer to any other, this one or two others
 - The same is in the right-click menus of the builders and of the computers' tabs.
 
 It is always added as a new one, **Not live**, so nothing on air changes anywhere. For a computer that is off it waits, and arrives when the
-app there is opened. A computer shows its builders once the app there has 1.132 and has been open: before that only its Builder 1 is known.
+app there is opened. A computer shows its builders once the app there has 1.134 and has been open: before that only its Builder 1 is known.
 
 #### Copy a builder to another computer
 
@@ -2906,6 +2906,21 @@ are part of every one.
 Each has a frame, a scripture, song, picture and lower third plate, three frames for a small camera and a plate for the
 church's name, still and moving. It works like 2027 Stream above: **Frames** (under Preview) **→ 2027 Stream, Quiet** for a
 whole look, **Media bin → 2027 Stream, Quiet** for one frame or plate.
+
+### 2027 Stream, Mix pack
+
+Thirty frames of every kind, a notch richer than the quiet ones. Each is made of something: guitar strings, rope, wood,
+woven cloth, gold tiles, paper, leaves, water, light. The church's name and the medallion are part of every one.
+
+| | Designs |
+|---|---|
+| **Modern** | Six Strings, Garment of Light, Golden Hour, Gathered Together, Every Mountain, Stage Lights, Run the Race, Kaleidoscope, New Song, Clear as Crystal, Into All the World |
+| **Crafted** | Gold Mosaic, Threefold Cord, The Carpenter, Coat of Many Colours, Crown of Life, Southwest, Paper Hills, Lantern Light, One Body, Armour of God, The Potter's Hand |
+| **Creation** | Aspen Gold, Hosanna, Almond Blossom, Showers of Blessing, Wonders in the Deep, New Creature, Rivers in the Desert, Sweet Incense |
+
+Each has a frame, a scripture, song, picture and lower third plate, three frames for a small camera and a plate for the
+church's name, still and moving. It works like 2027 Stream above: **Frames** (under Preview) **→ 2027 Stream, Mix** for a
+whole look, **Media bin → 2027 Stream, Mix** for one frame or plate.
 
 ### Victory World Outreach graphics pack
 

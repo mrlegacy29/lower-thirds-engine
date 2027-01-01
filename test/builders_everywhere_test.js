@@ -1,4 +1,4 @@
-// The builders of every computer (1.132): each computer on the same Cloud sync says which builders it has, live or not, and any of
+// The builders of every computer (1.134): each computer on the same Cloud sync says which builders it has, live or not, and any of
 // them can be copied from any computer to any other, by the one it is asked on.
 // Pinned here: what the others see, also of one that is off; the row on another computer's tab; the window "All builders" with Copy,
 // Paste, Duplicate and Copy to; between two others, to this one, from one that is off and to one that is off; it always arrives Not
