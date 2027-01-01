@@ -1428,6 +1428,7 @@
   .sh-qs .qs{display:flex;align-items:center;gap:8px;padding:6px 10px 0 14px;font-size:12px;line-height:1.4;color:var(--muted)} .sh-qs .qs span{flex:1;min-width:0} .sh-qs .qs.bad{color:#FFC48A} .sh-qs .qs .btn{flex:none}
   .sh-row.just{animation:shJust 1.6s ease-out} @keyframes shJust{0%,35%{background:var(--selbg);color:#fff}} @media (prefers-reduced-motion:reduce){ .sh-row.just{animation:none;background:var(--selbg)} }
   .sh-bib .hr{display:flex;align-items:flex-start;border-radius:7px} .sh-bib .hr:hover{background:var(--panel2)} .sh-bib .hr .hit{flex:1;min-width:0} .sh-bib .hr .hit:hover{background:none} .sh-bib .hr .ha{flex:none;margin:6px 8px 0 4px;opacity:.55} .sh-bib .hr:hover .ha,.sh-bib .hr .ha:focus-visible{opacity:1}
+  .sh-bib .hr.on,.sh-bib .hr.on:hover{background:var(--selbg)} .sh-bib .hr.on .ha{opacity:1}
   .sh-ib{flex:none;width:32px;height:32px;display:grid;place-items:center;padding:0;border-radius:8px;
     border:1px solid var(--line2);background:var(--panel2);color:var(--ink)}
   .sh-ib:hover{background:var(--panel3)}
@@ -1533,7 +1534,7 @@
   /* narrow: one of the two at a time */
   @container (max-width:620px){ .sh-bib .bp{grid-template-columns:minmax(0,1fr)} .sh-bib .bp.pass>.b3{display:none} .sh-bib .bp:not(.pass)>.bq{display:none} .sh-bib .bq{padding-left:14px} }
   /* the middle: one part under another */
-  .sh-grid{flex:1;min-height:0;overflow:hidden auto;scrollbar-gutter:stable;padding:0 0 40px;background:var(--bg);position:relative}
+  .sh-grid{flex:1;min-height:0;overflow:hidden auto;scrollbar-gutter:stable;padding:0 0 54px;background:var(--bg);position:relative}
   .sh-sec{content-visibility:auto;contain-intrinsic-size:auto 220px}
   .sh-sec.header,.sh-sec.media,.sh-sec.placeholder{content-visibility:visible;contain-intrinsic-size:none}
   .sh-sh{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 14px 6px 18px;background:var(--panel);border-bottom:1px solid var(--seam)}
@@ -1829,6 +1830,8 @@
   .sh-cols{display:flex;gap:8px}
   .sh-mlist{display:flex;flex-direction:column;gap:6px;margin:10px 0}
   .sh-tmr{display:flex;align-items:center;gap:4px;min-height:46px;padding:4px 6px 4px 0;border-radius:6px;background:var(--panel2);box-shadow:0 0 0 1px var(--line)}
+  #shBwS[hidden]{display:none}
+  .sh-until input{flex:1 1 110px;width:auto;min-width:0} .sh-until .btn{flex:none} #shTmFar{margin:5px 0 0;font-variant-numeric:tabular-nums} #shTmFar:empty{display:none} #shTmFar.warn{color:#f6d690}
   .sh-tmr:hover{background:var(--panel3)} .sh-tmr.sel{box-shadow:0 0 0 2px var(--line2)} .sh-tmr.drag-over{outline:2px solid var(--accent);outline-offset:2px}
   .sh-tmr .pk{flex:1;min-width:0;align-self:stretch;padding:4px 4px 4px 11px;border:0;background:none;color:var(--ink);text-align:left}
   .sh-tmr .nm{display:block;font-size:13px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sh-tmr .kd{display:block;margin-top:1px;font-size:11px;color:var(--muted);line-height:1.3}
@@ -4055,11 +4058,15 @@ function bibBook(s){ const k=bibFold(s).replace(/[^a-z0-9]/g,""); if(!k||/^\d+$/
   if(BIB_KEYS.exact.has(k)) return BIB_KEYS.exact.get(k); const f=BIB_KEYS.names.find(n=>n[0].indexOf(k)===0); return f?f[1]:""; }
 function bibName(b,lang){ const i=BIB_CODES.indexOf(b); return i<0?String(b||""):(lang==="es"?BOOKS_ES:BIB_EN)[i]; }
 const BIB_ONE=new Set(["OBA","PHM","2JN","3JN","JUD"]);      // one chapter: "Jude 3" is verse 3
+/* "john 3;17" is the colon without Shift: right after a book's name, two numbers with a ; and no space between
+   them are a chapter and a verse. "john 3; 17", "john 3:16;4:2" and "john 3;4;5" are read as they always were. */
+function bibColon(q){ q=String(q||""); return !/\d;\d/.test(q)?q:q.replace(/([^;\n\r]*?)(\d{1,3});(\d{1,3})(?!\d|\s*[:.]\s*\d|;\d)/g,(m,a,c,v)=>{ const r=bibParse(a), l=r&&r.items[r.items.length-1];
+  return r&&(!l||l.b!==r.book)&&(!BIB_ONE.has(r.book)||+c===1)?a+c+":"+v:m; }); }
 /* What somebody types or says: "jn 3 16-18", "john 3:16, 18", "Psalm 23", "first john 4 8 to 10",
    "john 3:16; romans 5:8 kjv", "juan 3.16 a 18". tags: the names a translation can be asked for by.
    {items, tag, book}: book alone when only that has been typed yet; null: this isn't a reference. */
 function bibParse(q,tags){
-  let s=bibFold(q).replace(/[\u2010-\u2015\u2212]/g,"-").replace(/[()\[\]"\u201c\u201d]/g," ");
+  let s=bibFold(bibColon(q)).replace(/[\u2010-\u2015\u2212]/g,"-").replace(/[()\[\]"\u201c\u201d]/g," ");
   s=s.replace(/(\d)\s*[\u00aa\u00ba\u00b0]/g,"$1 ").replace(/\b(\d+)\s*(?:st|nd|rd)\b/g,"$1 ").replace(/(^|[;,]\s*)([123])\s*(?:\.|ra|ro|er|da|do|a|o)\s*(?=[a-z]{2})(?<=[\s.])/g,"$1$2 ")
     .replace(/\b(?:first|primer[ao]?)\b/g,"1 ").replace(/\b(?:second|segund[ao])\b/g,"2 ").replace(/\b(?:third|tercer[ao]?)\b/g,"3 ").replace(/(^|[;,]\s*)([123])\s+(?:de|a|to)\s+(?:los\s+|the\s+)?(?=[a-z]{2})/g,"$1$2 ")      // "primera a los corintios"
     .replace(/\biii\b/g,"3 ").replace(/\bii\b/g,"2 ").replace(/(^|[;,]\s*)i(?=\s+[a-z])/g,"$11 ")
@@ -4108,13 +4115,23 @@ function bibParse(q,tags){
    named after the last one is meant for all of them. bad: the parts that aren't a reference. */
 function bibMany(q,tags){
   const out={list:[],bad:[],book:""}; let was="", last=null;
-  String(q||"").split(/[;\n\r]+/).forEach(part=>{ const t=part.trim(); if(!t) return; let r=bibParse(t,tags);
+  bibColon(q).split(/[;\n\r]+/).forEach(part=>{ const t=part.trim(); if(!t) return; let r=bibParse(t,tags);
     if((!r||!r.items.length)&&was&&/^\d/.test(t)){ const c=bibParse(was+" "+t,tags); if(c&&c.items.length) r=c; }
     if(!r){ out.bad.push(t); return; } if(!r.items.length){ out.book=r.book; return; }
     let g=null; r.items.forEach(it=>{ if(!g||g.items[g.items.length-1].b!==it.b){ g={items:[],tag:r.tag||"",tag2:r.tag2||""}; out.list.push(g); } g.items.push(it); });
     last=r; was=bibName(r.book,""); });
   if(last&&last.tag) out.list.forEach(g=>{ if(!g.tag){ g.tag=last.tag; g.tag2=last.tag2||""; } });
   return out; }
+// how many letters two words are apart; two that changed places count as one
+function lettersOff(a,b){ const d=[]; for(let i=0;i<=a.length;i++){ d.push([i]); for(let j=1;j<=b.length;j++){ if(!i){ d[0][j]=j; continue; } d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1); } } return d[a.length][b.length]; }
+/* "jhon 3:17", "pslam 23": a word that is no book, then numbers. The reference it was most likely meant to be, to
+   ask about, never to go by unasked; "" when no book is one or two letters away, or two are as near. Only what is
+   in this Bible counts, so "jonh 3:16" is John: Jonah 3 has ten verses. */
+function bibNear(q,tags,bible){ const m=/^\s*([123]?)\s*(\p{L}[\p{L}\s.'\u2019]*?)[\s.]*(\d.*)$/u.exec(String(q||"")), w=m?bibFold(m[2]).replace(/[^a-z]/g,""):""; if(w.length<3||bibParse(q,tags)) return "";
+  const most=w.length>4?2:1, far=new Map(); BIB_KEYS.names.forEach(([k,b])=>{ const n=/^\d?/.exec(k)[0], x=k.slice(n.length); if(n!==m[1]||Math.abs(x.length-w.length)>most) return; const d=lettersOff(w,x); if(d<=most&&!(far.get(b)<=d)) far.set(b,d); });
+  const best=Math.min(...far.values()), l=[...far.keys()].filter(b=>far.get(b)===best).map(b=>bibParse(bibName(b,"")+" "+m[3],tags)).filter(r=>r&&r.items.length&&r.items.every(x=>!bibWhy(bible,x)));
+  return l.length===1?bibTitle(l[0].items,bible.lang)+(l[0].tag?" "+(l[0].tag2?l[0].tag+"/"+l[0].tag2:l[0].tag):""):""; }
 /* The references in somebody's notes, an email or an order of service, in their order, each once.
    A line that is nothing but a reference is read as it would be when typed; in a sentence one is a
    book with a chapter and verse after it, so "at 10:30" and "Mark 5 chairs" are not. */
@@ -5016,7 +5033,7 @@ function showsHeal(M,L,R,g,B){
   { const ll=byId(L.playlists), rl=byId(R.playlists); out.playlists=(out.playlists||[]).map(p=>{ const a=ll.get(p.id), b=rl.get(p.id), la=byId(a&&a.items), lb=byId(b&&b.items); let ch=false;
       const items=(p.items||[]).map(i=>{ const x=fill(i,"hid",[la.get(i.id),lb.get(i.id)]); if(x!==i) ch=true; return x; }); return ch?Object.assign({},p,{items}):p; }); }
   if(out.themes){ const lm=byId(L.themes), rm=byId(R.themes); out.themes=out.themes.map(t=>fill(t,"slides",[lm.get(t.id),rm.get(t.id)])); }
-  [["msgs",["secs","col","tx","th","tv"]],["props",["secs","col","tx"]],["macros",["col"]],["timers",["low"]],["med",["tp"]]].forEach(([k,f])=>{ if(!out[k]) return; const lm=byId(L[k]), rm=byId(R[k]); out[k]=out[k].map(m=>f.reduce((x,y)=>fill(x,y,[lm.get(m.id),rm.get(m.id)]),m)); });
+  [["msgs",["secs","col","tx","th","tv","end"]],["props",["secs","col","tx"]],["macros",["col"]],["timers",["low"]],["med",["tp"]]].forEach(([k,f])=>{ if(!out[k]) return; const lm=byId(L[k]), rm=byId(R[k]); out[k]=out[k].map(m=>f.reduce((x,y)=>fill(x,y,[lm.get(m.id),rm.get(m.id)]),m)); });
   if(old){ const ll=byId(L.playlists); out.playlists=(out.playlists||[]).map(p=>{ const q=ll.get(p.id); if(!q) return p; const li=byId(q.items); return Object.assign({},p,{items:(p.items||[]).map(i=>{ const a=li.get(i.id), m=a?front(i.media,a.media):i.media; return m===i.media?i:Object.assign({},i,{media:m}); })}); }); }
   return out;
 }
@@ -11272,8 +11289,8 @@ const isFilm=(m)=>!!m&&m.type==="video"&&(m.loop===false||!!(m.mx&&m.mx.snd==="o
 function skewIn(now){ SHOW_SKEW=Date.now()-now; if(FILM_HERE) return; if(filmSkews.length&&SHOW_SKEW-Math.min(...filmSkews)>1500) filmSkews.length=0; filmSkews.push(SHOW_SKEW); if(filmSkews.length>16) filmSkews.shift(); FILM_SKEW=Math.min(...filmSkews); }
 function normMsg(m){ m=(m&&typeof m==="object")?m:{};
   return {id:shStr(m.id,40)||shId("m"),name:shStr(m.name,80),text:shStr(m.text,2000),pos:m.pos==="top"?"top":"bottom",
-    color:shHex(m.color,"#B3261E"),ink:shHex(m.ink,"#FFFFFF"),...topMore(m),
-    ...("th" in m?{th:shStr(m.th,80),tv:shStr(m.tv,60)}:{}),...(Array.isArray(m.lay)?{lay:m.lay}:{}),...(m.lk&&typeof m.lk==="object"?{lk:m.lk}:{})}; }     // th: in a theme (and which of its slides, tv) in place of the bar. lay, lk: that theme's layers or looks, sent along with one that is up
+    color:shHex(m.color,"#B3261E"),ink:shHex(m.ink,"#FFFFFF"),...topMore(m),...("end" in m?{end:m.end==="timer"?"timer":""}:{}),
+    ...("th" in m?{th:shStr(m.th,80),tv:shStr(m.tv,60)}:{}),...(Array.isArray(m.lay)?{lay:m.lay}:{}),...(m.lk&&typeof m.lk==="object"?{lk:m.lk}:{})}; }     // end: "timer", it comes down as its countdown gets to zero. th: in a theme (and which of its slides, tv) in place of the bar. lay, lk: that theme's layers or looks, sent along with one that is up
 /* A SOUND: the file is kept with the Media bin's (by its content, like a picture), and this is
    its entry in the list. fx: an effect, heard over the music instead of in its place. end: what
    happens at its end: nothing, the same again (loop), or the next one in the list (next). */
@@ -23861,7 +23878,7 @@ if(!isOutput){
      Undo stays (it came in the middle of their work on a slow computer, and Undo took back the note). */
   function shNoted(id){ if(shDoc.opts.some(o=>o.id===id)) return; shDoc.opts.push(normOpt({id,at:1})); shSnapOne("opts"); shSave(); shAutoSync(); }
   // a slide's macro and a message's time that this takes away say so (see showsHeal)
-  function shTaken(k,cur,want){ let n=0; if(k==="msgs"&&"secs" in cur&&!("secs" in want)){ want.secs=0; n++; }
+  function shTaken(k,cur,want){ let n=0; if(k==="msgs"&&"secs" in cur&&!("secs" in want)){ want.secs=0; n++; } if(k==="msgs"&&"end" in cur&&!("end" in want)){ want.end=""; n++; }
     if(k==="themes"&&"slides" in cur&&!("slides" in want)){ want.slides=[]; n++; }
     if(k==="playlists"){ const was=new Map((cur.items||[]).map(i=>[i.id,i])); (want.items||[]).forEach(i=>{ const o=was.get(i.id); if(o&&"hid" in o&&!("hid" in i)){ i.hid=false; n++; } }); }
     if(k==="pres"){ const was=new Map(); cur.groups.forEach(g=>g.slides.forEach(s=>was.set(s.id,s))); (want.groups||[]).forEach(g=>(g.slides||[]).forEach(s=>{ const o=was.get(s.id); if(!o) return; SLIDE_LATER.forEach(f=>{ if(f in o&&!(f in s)){ s[f]=slideNone(f); n++; } }); })); ["adv","tl","ck","pk","tc"].forEach(f=>{ if(f in cur&&!(f in want)){ want[f]=""; n++; } }); if("tp" in cur&&!("tp" in want)){ want.tp=[]; n++; } }
@@ -24018,11 +24035,17 @@ if(!isOutput){
   const shFill=(id)=>{ const f=shUI.fill[id]; if(f&&!(+f.at>Date.now()-SH_FILLFOR)&&shLive.msgs.indexOf(id)<0) delete shUI.fill[id]; return (shUI.fill[id]&&shUI.fill[id].v)||{}; };
   // up when each message went up (ms), for the ones that take themselves down
   const shMsgAt={}; let shMsgKept="";      // when each message and prop that is up went up. Kept for when the page is loaded again
+  // the countdowns in a message's words that stop at zero: it can come down with the last of them (end). One that counts up, or on past zero, never ends
+  function shMsgTms(m){ const l=[]; String(m&&m.text||"").replace(SHOW_TOK,(x,k,n)=>{ const t=k.toLowerCase()!=="timer"?null:n?timerNamed(shDoc.timers,n):shDoc.timers[0]; if(t&&t.kind!=="up"&&!t.over&&l.indexOf(t)<0) l.push(t); return x; }); return l; }
+  const shMsgEnds=(m)=>m.end==="timer"&&!m.secs?shMsgTms(m):[], shMsgRan={};      // shMsgRan: seen above zero since it went up (by shMsgAt). One put up at 0:00 is wanted there, and stays
   function shMsgTick(){ if(!shLive.msgs.length&&!shLive.props.length) return; const now=Date.now();
     ["msgs","props"].forEach(k=>shLive[k].slice().forEach(id=>{ const m=shDoc[k].find(x=>x.id===id); if(!m||!m.secs) return; if(!shMsgAt[id]) shMsgAt[id]=now;
       if(now-shMsgAt[id]>=m.secs*1000&&!shAside()){ shToggleTop(k,id,false); shTopPaint(); } }));
+    shLive.msgs.slice().forEach(id=>{ const m=shDoc.msgs.find(x=>x.id===id), l=m?shMsgEnds(m):[]; if(!l.length) return; if(!shMsgAt[id]) shMsgAt[id]=now;
+      if(l.some(t=>shTmSecs(t)>0)) shMsgRan[id]=shMsgAt[id]; else if(shMsgRan[id]===shMsgAt[id]&&!shAside()){ shToggleTop("msgs",id,false); shTopPaint(); } });
     const s=JSON.stringify(shMsgAt); if(s!==shMsgKept){ shMsgKept=s; try{ sessionStorage.setItem("lt-msgat",s); }catch(e){} }
-    const n=$("shMsgLeft"), k=n&&n.dataset.k||"msgs", m=n&&shDoc[k].find(x=>x.id===n.dataset.of); if(m) n.textContent=shLive[k].indexOf(m.id)>=0&&m.secs&&shMsgAt[m.id]?"Comes down in "+timerText(Math.max(0,Math.ceil(m.secs-(now-shMsgAt[m.id])/1000))):""; }
+    const n=$("shMsgLeft"), k=n&&n.dataset.k||"msgs", m=n&&shDoc[k].find(x=>x.id===n.dataset.of), e=m&&k==="msgs"?shMsgEnds(m):[]; if(e.length) n.textContent=shMsgEndSay(m,e); else if(m) n.textContent=shLive[k].indexOf(m.id)>=0&&m.secs&&shMsgAt[m.id]?"Comes down in "+timerText(Math.max(0,Math.ceil(m.secs-(now-shMsgAt[m.id])/1000))):""; }
+  function shMsgEndSay(m,l){ if(shLive.msgs.indexOf(m.id)<0) return ""; const on=l.filter(t=>shTmSecs(t)>0); return !on.length?"Its timer is at 0:00 already, so it stays up":on.every(shTmOn)?"Comes down in "+timerText(Math.max(...on.map(shTmSecs))):"Comes down once its timer has run out"; }
   setInterval(shMsgTick,250);
   const shTop=()=>({ann:shAnnUp(),props:shPropsUp(),msgs:shMsgsUp()});
   let shSeqN=Date.now(); const shSeqMine=new Set(), shSeqNext=()=>{ shSeqN=Math.max(shSeqN+1,Date.now()); shSeqMine.add(shSeqN); if(shSeqMine.size>400) shSeqMine.delete(shSeqMine.values().next().value); return shSeqN; };      // (by the clock, so that every window of this app counts on from the others: shAutoGo)
@@ -25585,7 +25608,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
      and press Enter to find them. What was looked up is a presentation of its own, not in the
      library (shDoc.bibs, ids bib:...), until it is put in a playlist or saved. view is what the
      panel shows: "" the passage's slides, or the books, the chapters of nav.b, or what was found. */
-  const shBV={view:"",nav:null,done:"",hint:"",bad:false,link:false,found:null,scope:"",tok:0,t:null,pick:false,busy:false,entered:"",packs:new Map(),list:null,wait:null,shown:""};
+  const shBV={view:"",nav:null,done:"",hint:"",bad:false,link:false,found:null,scope:"",tok:0,t:null,pick:false,busy:false,entered:"",packs:new Map(),list:null,wait:null,shown:"",at:-1,near:null};      // at: the verse found that the arrow keys are on (-1: none). near: what the words typed (q) were most likely meant to be (ref)
   const SH_BIBPAID={NIV:"New International Version",NLT:"New Living Translation",ESV:"English Standard Version",NKJV:"New King James Version",KJ21:"21st Century King James Version",NASB:"New American Standard Bible",CSB:"Christian Standard Bible",AMP:"Amplified Bible",MSG:"The Message",NVI:"Nueva Versi\u00f3n Internacional",NTV:"Nueva Traducci\u00f3n Viviente",LBLA:"La Biblia de las Am\u00e9ricas",RVR1960:"Reina-Valera 1960"};
   const shBibCur=()=>{ const p=shPres(shUI.pres); return p&&shTmp(p)&&!shUI.mid?p:null; };
   const shBibInfo=(id)=>(shBV.list||[]).find(x=>x.id===id)||null;
@@ -25725,10 +25748,11 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     q=String(q||"").trim(); clearTimeout(shBV.t); shBV.typed=false; if(!q){ shBibStop(); shBibSay(""); return Promise.resolve(null); }
     const all=shBV.list||[], names=all.map(x=>x.short).concat(Object.keys(SH_BIBPAID)), r=bibParse(q,names);
     if(!r){ if(enter) return shBibSearch(q); shBibSay(q.replace(/[^\p{L}]/gu,"").length>2?"Press Enter to find these words.":""); return Promise.resolve(null); }
-    let note="", more=false;
+    let note="", more=false; const was={a:shUI.bib.a,b:shUI.bib.b};
     [["a",r.tag],["b",r.tag2]].forEach(([k,t])=>{ if(!t) return; const x=all.find(y=>y.short===t);
       if(x&&x.have){ shUI.bib[k]=x.id; if(shUI.bib.b===shUI.bib.a) shUI.bib.b=""; }
       else if(x){ note="The "+t+" isn\u2019t on this computer yet."; more=true; } else { note="The "+t+" isn\u2019t set up on this computer. This is the "+shBibShort(shUI.bib.a)+"."; more=true; } });
+    if(!shUI.bib.was&&(was.a!==shUI.bib.a||was.b!==shUI.bib.b)) shUI.bib.was=was; shBibWas();
     shSaveUI();
     if(!r.items.length){ shBibStop(); if(enter){ shBV.nav={b:r.book,c:0}; shBV.view="chapters"; shBibSay(""); shRenderBib(); } else shBibSay(bibName(r.book,"")+": now the chapter and verse, or press Enter to pick them."); return Promise.resolve(null); }
     return shBibOpen(r.items,true).then(p=>{ if(!p) return null; shBV.done=q; shBV.pick=false; if(note) shBibSay(note,true,more); if(enter){ shBibUsed(p); shBibPrune(); } shBibGo(); return p; }); }
@@ -25739,8 +25763,20 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     if(a.got){ let r; try{ r=await shBibAsk("/search?id="+encodeURIComponent(a.id)+"&q="+encodeURIComponent(q)+(s?"&in="+s:"")); }catch(err){ if(tk===shBV.tok) shBibSay("Couldn\u2019t look in the "+a.short+": "+String(err&&err.message||err)+".",true,err.key?true:shBibUse(()=>shBibSearch(q))); return null; }
       if(tk!==shBV.tok||!B.on) return null; const inn=(b)=>!s||(s==="ot"?BIB_CODES.indexOf(b)<BIB_NT:s==="nt"?BIB_CODES.indexOf(b)>=BIB_NT:b===s);
       const hits=r.hits.map(h=>{ if(h.b) return h; const p=bibParse(h.ref), x=p&&p.items[0]; return x&&x.v1?{b:x.b,c:x.c1,v:x.v1,t:h.t}:null; }).filter(h=>h&&inn(h.b));
-      shBV.found={cut:r.part&&!r.all?{read:r.hits.length,of:r.n}:null,hits:hits.slice(0,200),n:r.all?Math.max(r.n,hits.length):hits.length,exact:0,some:false,words:[...new Set(bibPlain(q).split(" ").filter(Boolean))],q,a:a.id,scope:s}; shBV.view="find"; shBV.done=""; shBibSay(""); shRenderBib(); return shBV.found; }
-    shBV.found=Object.assign(bibFind(a,q,s==="ot"?BIB_CODES.slice(0,BIB_NT):s==="nt"?BIB_CODES.slice(BIB_NT):i>=0?[s]:null),{q,a:a.id,scope:s}); shBV.view="find"; shBV.done=""; shBibSay(""); shRenderBib(); return shBV.found; }
+      shBV.found={cut:r.part&&!r.all?{read:r.hits.length,of:r.n}:null,hits:hits.slice(0,200),n:r.all?Math.max(r.n,hits.length):hits.length,exact:0,some:false,words:[...new Set(bibPlain(q).split(" ").filter(Boolean))],q,a:a.id,scope:s}; shBV.view="find"; shBV.done=""; shBibFoundSay(q,a); shRenderBib(); return shBV.found; }
+    shBV.found=Object.assign(bibFind(a,q,s==="ot"?BIB_CODES.slice(0,BIB_NT):s==="nt"?BIB_CODES.slice(BIB_NT):i>=0?[s]:null),{q,a:a.id,scope:s}); shBV.view="find"; shBV.done=""; shBibFoundSay(q,a); shRenderBib(); return shBV.found; }
+  /* A Bible typed with a verse ("romans 8:28 rv1909") is the one for the verses after it too. That is said under the
+     box, with a way back to the one before (was, kept over a restart) until one is picked from the lists. */
+  function shBibWas(){ const h=$("shBibWas"), B=shUI.bib, w=B.was, here=(id)=>!!(shBibInfo(id)||{}).have, on=!!w&&here(w.a)&&(!w.b||here(w.b))&&(w.a!==B.a||w.b!==B.b), nm=(x)=>shBibShort(x.a)+(x.b?" and "+shBibShort(x.b):""); if(!h) return; h.hidden=!on; h.innerHTML=""; if(!on) return;
+    const b=el("button",{type:"button",class:"btn tiny",id:"shBibWasB",text:"Back to "+nm(w),title:"This passage and the ones you type next are in the "+nm(w)+" again",onclick:()=>{ const p=shBibCur(), r=!shBV.view&&!shBV.typed&&p&&p.bib?bibParse(p.bib.ref):null; B.a=w.a; B.b=w.b; B.was=null; B.mine=true;
+      if(r&&r.items.length){ shSaveUI(); shQsAgain(); shBibPick(r.items).then(()=>shBibFocus()); } else { shBibAgain(); shBibFocus(); } }}); h.append(el("span",{text:"Now in "+nm(B)+"."}),b); }
+  // under the box, once words were looked for: how to pick a verse without the mouse, or what they were most likely meant to be
+  function shBibFoundSay(q,a){ const f=shBV.found, ref=f.n?"":bibNear(q,shQsNames(),Object.assign({},a,{got:null})); shBV.at=-1; shBV.near=ref?{q,ref}:null;
+    shBibSay(ref?"Did you mean "+ref+"? Press Enter again to open it.":f.hits.length?"\u2191 \u2193 to choose, Enter to open it.":"",false,ref?{text:"Open "+ref,title:"It opens here. Nothing goes on air",run:()=>shBibNear()}:false); }
+  function shBibNear(){ const n=shBV.near, q=$("shBibQ"); if(!n||!q) return; shBV.near=null; q.value=n.ref; q.focus({preventScroll:true}); shBibEnter(); }
+  // the arrow keys, from the box: down through the verses that were found, and back up to the box (-1)
+  function shBibAim(i){ const q=$("shBibQ"), l=[...document.querySelectorAll("#shBibBody .hr")]; i=shBV.at=Math.max(-1,Math.min(l.length-1,i)); l.forEach((n,k)=>n.classList.toggle("on",k===i)); if(!q) return;
+    if(i<0){ q.removeAttribute("aria-activedescendant"); const b=$("shBibBody"); if(b&&l.length) b.scrollTop=0; } else { q.setAttribute("aria-activedescendant",l[i].firstChild.id); shInto(l[i]); } }
   // the same again, after the translation or how the slides are made has changed
   function shBibAgain(){ const p=shBibCur(), v=shBV.view, w=shBV.want, q=$("shBibQ"), said=q?q.value.trim():""; shSaveUI(); shQsAgain();
     // what is on its way, didn't come, or is typed and not looked up yet comes before what is open
@@ -25753,7 +25789,10 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   function shBibUp(){ const p=shBibCur(); if(!p) return; const seq=showSeq(p); let i=shSelAt(seq); if(i<0||(seq[i]&&seq[i].s.off)) i=seq.findIndex(e=>!e.s.off); if(i<0) return;
     const q=$("shBibQ"); if(q) q.blur(); shBV.entered=""; shBibSay(""); shSelect(seq[i].s.id,true,i); shGo(p.id,i,{list:"",item:"",arr:""}); }
   function shBibEnter(){ const q=$("shBibQ"), v=q.value.trim(); if(v&&v===shBV.done&&v===shBV.entered&&!shBV.view&&!shBV.busy&&shBibCur()){ shBibUp(); return; }
-    shBV.entered=v; shBibLook(v,true).then(p=>{ if(p&&p.bib&&document.activeElement===q&&q.value.trim()===v){ q.select(); if(!shBV.hint) shBibSay("Press Enter again to put it "+(shUI.clickPv?"on Preview":"up")+", or "+shKey("Enter")+" to add it to "+(shLeftList()?shLeftList().name:"a playlist")+"."); } }); }
+    const f=shBV.view==="find"&&shBV.found, h=f&&f.hits[shBV.at], then=(p)=>{ if(p&&p.bib&&document.activeElement===q&&q.value.trim()===shBV.entered){ q.select(); if(!shBV.hint) shBibSay("Press Enter again to put it "+(shUI.clickPv?"on Preview":"up")+", or "+shKey("Enter")+" to add it to "+(shLeftList()?shLeftList().name:"a playlist")+"."); } };
+    if(h){ shBV.pick=true; shBibPick([{b:h.b,c1:h.c,v1:h.v,c2:h.c,v2:h.v}]).then(p=>{ if(p) shBV.entered=q.value.trim(); then(p); }); return; }      // (it only opens: the next Enter puts it up)
+    if(f&&shBV.near&&shBV.near.q===v){ shBibNear(); return; }
+    shBV.entered=v; shBibLook(v,true).then(then); }
   // Ctrl+Enter: what is typed goes in the playlist, and the box is ready for the next one
   function shBibPut(){ const q=$("shBibQ"), v=q.value.trim(), cur=shBibCur(); if(!v) return;
     (v===shBV.done&&!shBV.view&&!shBV.busy&&cur?Promise.resolve(cur):shBibLook(v,true)).then(p=>{ if(!p||!p.bib) return; const l=shLeftList(); if(!l){ shMenuAt(q,shBibLists(p)); return; } shAddToList(l,p.id); shBibUsed(p); shBV.entered=""; q.focus({preventScroll:true}); q.select(); shBibSay("Added to "+l.name+". Type the next one."); }); }
@@ -25804,7 +25843,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
   function shQsChip(){ const b=$("shQsV"), B=shUI.bib; if(!b) return; const t=shBibShort(B.a)+(B.b?" +":""); if(b.textContent!==t) b.textContent=t; b.title="The Bible: "+shBibShort(B.a)+(B.b?", with the "+shBibShort(B.b)+" under it":"")+". Click for another, and for how the slides are made"; }
   // the Bible or the way its slides are made has changed
   function shQsAgain(){ shQsChip(); const q=$("shQsQ"); if(q&&q.value.trim()) shQsTyped(); }
-  function shQsMenu(){ const B=shUI.bib, H=shBibHere(), nm=(x)=>x.short+" \u2013 "+x.name, set=(k,v)=>()=>{ B[k]=v; if(B.b===B.a) B.b=""; shBibSels(); shBibAgain(); };
+  function shQsMenu(){ const B=shUI.bib, H=shBibHere(), nm=(x)=>x.short+" \u2013 "+x.name, set=(k,v)=>()=>{ B[k]=v; if(B.b===B.a) B.b=""; B.was=null; shBibSels(); shBibAgain(); };
     return [{heading:"Bible"},...H.map(x=>({label:nm(x),check:B.a===x.id,run:set("a",x.id)})),{label:"A second one under it",title:"Two Bibles on the same slide",sub:[{label:"One Bible",check:!B.b,run:set("b","")}].concat(H.filter(x=>x.id!==B.a).map(x=>({label:nm(x),check:B.b===x.id,run:set("b",x.id)})))},"-",...shBibOptions(),
       {label:"Look in the Bible\u2026",key:shKey("B"),title:"Books and chapters to pick from, and to put a verse up at once",run:()=>shBibToggle(true)}]; }
   function shQsTyped(){ const q=$("shQsQ"), v=q.value.trim(); clearTimeout(shQs.t); shQs.tok++; if(!v){ Object.assign(shQs,{rows:[],of:"",kind:"",sel:0,say:"",bad:false}); shQsPaint(); return; } shQs.t=setTimeout(()=>shQsLook(v),130); }
@@ -25822,7 +25861,9 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     if(v.replace(/[^\p{L}]/gu,"").length<3){ put({}); return; }
     const B=shUI.bib; let a; try{ a=await shBibGet(B.a); }catch(err){ put({say:"Couldn\u2019t open the "+shBibShort(B.a)+": "+String(err&&err.message||err)+".",bad:true}); return; }
     if(a.got){ put({kind:"far",say:"Press Enter to look for these words in the "+a.short+"."}); return; }
-    const f=bibFind(a,v,null,8,true); put(f.n?{kind:"words",rows:f.hits.map(h=>shQsHit(h,a,f.words)),say:f.some?"No verse has all of those words. These have most of them.":""}:{say:"Nothing in the "+a.short+" has those words.",bad:true}); }
+    const f=bibFind(a,v,null,8,true), near=f.n?"":bibNear(v,shQsNames(),a);
+    if(near){ const g=bibMany(near,shQsNames()).list[0]; put({rows:[await shQsRow(g)],kind:"near",say:"Did you mean "+near+"? Enter adds it"}); return; }
+    put(f.n?{kind:"words",rows:f.hits.map(h=>shQsHit(h,a,f.words)),say:f.some?"No verse has all of those words. These have most of them.":""}:{say:"Nothing in the "+a.short+" has those words.",bad:true}); }
   const shQsHit=(h,a,words)=>{ const it={b:h.b,c1:h.c,v1:h.v,c2:h.c,v2:h.v}; return {items:[it],a:a.id,b:shUI.bib.b!==a.id?shUI.bib.b:"",ref:bibTitle([it],a.lang),q:bibTitle([it],""),words:h.t,marks:words,n:0,why:"",note:""}; };
   // words, in a Bible that is read over the internet: only when they are asked for
   async function shQsFar(v){ const tk=++shQs.tok, B=shUI.bib; shQs.busy=true; shQs.say="Looking\u2026"; shQsPaint(); let o; try{ const a=await shBibGet(B.a), r=await shBibAsk("/search?id="+encodeURIComponent(a.id)+"&q="+encodeURIComponent(v)), w=[...new Set(bibPlain(v).split(" ").filter(Boolean))];
@@ -25841,7 +25882,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     if(good.length&&!S.busy){ const b=el("button",{type:"button",class:"btn tiny primary",id:"shQsAdd",text:!w&&good.length>1?"Add all "+good.length:"Add",title:"Put "+(!w&&good.length>1?"them":"it")+" in "+l.name+" (Enter)",onclick:()=>shQsGo()}); b.onmousedown=(e)=>e.preventDefault(); h.append(b); } }
   // Enter, or a click on one of the rows (only)
   async function shQsGo(only){ const S=shQs, l=shLeftList(), q=$("shQsQ"); if(!l||!q||S.busy) return; const v=q.value.trim(); if(!v) return; clearTimeout(S.t);
-    if(S.of!==v||(!S.rows.length&&!S.kind)){ await shQsLook(v); if(S.of!==v||S.kind==="words") return; }      // (words: what was found is seen before any of it is added)
+    if(S.of!==v||(!S.rows.length&&!S.kind)){ await shQsLook(v); if(S.of!==v||S.kind==="words"||S.kind==="near") return; }      // (words, or a guess: what was found is seen before any of it is added)
     if(S.kind==="far"){ shQsFar(v); return; }
     const take=only?[only]:S.kind==="words"?S.rows.slice(S.sel,S.sel+1):S.rows.filter(r=>!r.why); if(!take.length) return;
     S.busy=true; if(take.some(r=>r.far)) shQsPaint(); const made=[], done=new Set(), B=shUI.bib; let late="";
@@ -25879,22 +25920,23 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     if(!V.wait) shBibList();
     if(!$("shBibQ")){
       const q=el("input",{type:"text",id:"shBibQ",placeholder:"John 3:16, or words","aria-label":"Bible reference, or words to find",autocomplete:"off",spellcheck:"false"});
-      q.oninput=()=>{ shBibStop(); V.typed=true; V.entered=""; shBibGo(); V.t=setTimeout(()=>shBibLook(q.value,false),[B.a,B.b].some(id=>id&&(shBibInfo(id)||{}).have==="online")?480:220); };
-      q.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); e.stopPropagation(); if(!e.repeat){ if(e.ctrlKey||e.metaKey) shBibPut(); else shBibEnter(); } } };
+      q.oninput=()=>{ shBibStop(); V.typed=true; V.entered=""; if(V.at>=0) shBibAim(-1); shBibGo(); V.t=setTimeout(()=>shBibLook(q.value,false),[B.a,B.b].some(id=>id&&(shBibInfo(id)||{}).have==="online")?480:220); };
+      q.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); e.stopPropagation(); if(!e.repeat){ if(e.ctrlKey||e.metaKey) shBibPut(); else shBibEnter(); } }
+        else if((e.key==="ArrowDown"||(e.key==="ArrowUp"&&V.at>=0))&&V.view==="find"&&V.found&&V.found.hits.length&&!(e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)){ e.preventDefault(); e.stopPropagation(); shBibAim(V.at+(e.key==="ArrowDown"?1:-1)); } };
       const go=el("button",{type:"button",class:"btn sm primary",id:"shBibGo",text:"Look up",title:"Look it up (Enter)",onclick:()=>shBibPress()});
       const sel=(id,title,fn)=>{ const s=el("select",{id,title,"aria-label":title}); s.onchange=()=>{ const v=s.value; s.blur(); if(v==="+"){ shBibSels(); shBibMore(); return; } fn(v); shBibAgain(); }; return s; };
       box.append(el("div",{class:"b1"},[q,go,
-          sel("shBibA","The translation",(v)=>{ B.a=v; if(B.b===v) B.b=""; B.mine=true; }),sel("shBibB","A second translation, under the first on the same slide",(v)=>{ B.b=v; B.mine=true; }),el("span",{id:"shBibT",class:"bt"}),
+          sel("shBibA","The translation",(v)=>{ B.a=v; if(B.b===v) B.b=""; B.was=null; B.mine=true; }),sel("shBibB","A second translation, under the first on the same slide",(v)=>{ B.b=v; B.was=null; B.mine=true; }),el("span",{id:"shBibT",class:"bt"}),
           el("button",{type:"button",class:"btn sm bo",id:"shBibOpt",title:"How the slides are made: verses on a slide, verse numbers, the reference, the theme",html:shSvg("tune")+"<span>Options</span>",onclick:(e)=>shMenuAt(e.currentTarget,shBibOptions())}),
           shIb("x","Close the Bible and go back to what was open",()=>shBibToggle(false),"ghost")]),
-        el("div",{class:"bs",id:"shBibHint",role:"status"}),el("div",{class:"bp",id:"shBibPanes"},[el("div",{class:"b3",id:"shBibBody"}),el("div",{class:"bq"},[el("div",{class:"b2",id:"shBibNav"}),el("div",{class:"bn",id:"shBibNote",hidden:""})])]));
+        el("div",{class:"bs",id:"shBibHint",role:"status"}),el("div",{class:"bs",id:"shBibWas",role:"status",hidden:""}),el("div",{class:"bp",id:"shBibPanes"},[el("div",{class:"b3",id:"shBibBody"}),el("div",{class:"bq"},[el("div",{class:"b2",id:"shBibNav"}),el("div",{class:"bn",id:"shBibNote",hidden:""})])]));
       const p=shBibCur(); if(p&&p.bib) q.value=V.done=p.bib.ref;
     }
     $("shBibPanes").classList.toggle("pass",!V.view||V.view==="chapters"); shBibSels(); shBibHint(); shBibNav(); shBibBody(); shBibGo(); shBibNote(); }
   // which template the verses go up in: it stays on what was picked
   function shBibTpl(){ const h=$("shBibT"), B=shUI.bib; if(!h) return; const l=tplHere(B.tp), sig=l.join()+tplNames(l)+tplAll().length; if(h._s===sig) return; h._s=sig; h.innerHTML=""; if(!tplAll().length) return;
     h.append(el("button",{type:"button",class:"sh-chip tpc"+(l.length?"":" dim"),id:"shBibTb",title:l.length?"The verses go up in "+tplNames(l)+". Click to change it":"The verses go out as they look, full screen. Click to pick one of Builder\u2019s templates for them","aria-haspopup":"menu",onclick:(e)=>shMenuAt(e.currentTarget,tplChoose([{get:()=>B.tp,own:()=>B.tp,set:(v)=>{ B.tp=v.filter(x=>x!=="-"); }}],(fn)=>{ fn(); shBibTpl(); shBibAgain(); }))},[el("i",{html:shSvg("tpl")}),el("span",{text:l.length?shCut(l.map(x=>tplFind(x).name||"Template").join(", "),20):"No template"})])); }
-  function shBibSels(){ shBibTpl(); const B=shUI.bib, here=shBibHere(), fill=(s,opts,cur)=>{ const sig=JSON.stringify([opts,cur]); if(!s) return; if(s._sig===sig){ if(s.value!==cur) s.value=cur; return; } s._sig=sig; s.innerHTML=""; let og=null; const many=new Set(opts.map(o=>o[2]).filter(Boolean)).size>1; opts.forEach(([v,t,g])=>{ const o=el("option",{value:v,text:t}); if(v===cur) o.selected=true; if(!many||!g){ s.append(o); return; } if(!og||og.label!==g){ og=[...s.querySelectorAll("optgroup")].find(x=>x.label===g)||null; if(!og){ og=optFolder([g]); s.append(og); } } og.append(o); }); };
+  function shBibSels(){ shBibTpl(); shBibWas(); const B=shUI.bib, here=shBibHere(), fill=(s,opts,cur)=>{ const sig=JSON.stringify([opts,cur]); if(!s) return; if(s._sig===sig){ if(s.value!==cur) s.value=cur; return; } s._sig=sig; s.innerHTML=""; let og=null; const many=new Set(opts.map(o=>o[2]).filter(Boolean)).size>1; opts.forEach(([v,t,g])=>{ const o=el("option",{value:v,text:t}); if(v===cur) o.selected=true; if(!many||!g){ s.append(o); return; } if(!og||og.label!==g){ og=[...s.querySelectorAll("optgroup")].find(x=>x.label===g)||null; if(!og){ og=optFolder([g]); s.append(og); } } og.append(o); }); };
     const name=(x)=>[x.id,x.short+" \u2013 "+x.name+(x.lang==="en"||String(x.name).toLowerCase().includes("("+String(x.language).toLowerCase()+")")?"":" ("+x.language+")")+(x.have==="online"?", online":""),x.language||"English"], list=here.length?here.map(name):[[B.a,shBibShort(B.a)]];
     fill($("shBibA"),list.concat([["+","Get more Bibles\u2026"]]),B.a); fill($("shBibB"),[["","One translation"]].concat(list.filter(x=>x[0]!==B.a).map(([v,t,g])=>[v,"+ "+t,g]),[["+","Get more Bibles\u2026"]]),B.b); }
   // on the right: the book and chapter, what to do with the verses that are picked, and the chapter's verses to pick from
@@ -25946,8 +25988,8 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     { let at=0; [["The Law",5],["History",12],["Poetry",5],["Prophets",17],["Gospels and Acts",5],["Letters and Revelation",22]].forEach(([t,n])=>{ const g=optFolder([t]); BIB_CODES.slice(at,at+=n).forEach(b=>g.append(el("option",{value:b,text:bibName(b,lang)}))); s.append(g); }); } s.value=shBV.scope; s.onchange=()=>{ shBV.scope=s.value; shBibSearch(f.q); };
     box.append(el("div",{class:"fh"},[el("b",{text:f.n?(f.some?"No verse"+(part?" in "+part:"")+" has all of those words. "+shN(f.n,"verse")+" with most of them":shN(f.n,"verse")+(part?" in "+part:"")+" with \u201c"+f.q+"\u201d")+(f.n>f.hits.length?"; the first "+f.hits.length+" are here":""):(f.cut?"Nothing in "+part+" so far":part?"Nothing in "+part+" ("+shBibShort(f.a)+")":"Nothing in the "+shBibShort(f.a))+" has \u201c"+f.q+"\u201d."}),f.cut?el("small",{class:"cut",text:shN(f.cut.of,"verse")+" in the whole "+shBibShort(f.a)+" have it, and only the first "+f.cut.read+" were looked through. Add a word to find the others."}):null,el("span",{class:"sp"}),s,el("button",{type:"button",class:"btn tiny",text:"Books",title:"Pick a book and chapter instead",onclick:()=>{ shBibStop(); shBV.view="books"; shRenderBib(); }}),cur?el("button",{type:"button",class:"btn tiny",text:"Back to "+cur.bib.ref,title:"The passage that was open",onclick:()=>{ shBibStop(); shBibShow(cur,true); }}):null]));
     if(!f.n) box.append(el("div",{class:"sh-empty"},[el("div",{text:"Try fewer words, or the way another translation says it."}),part?el("button",{type:"button",class:"btn sm",id:"shBibAll",text:"Look in the whole Bible",onclick:()=>{ shBV.scope=""; shBibSearch(f.q); }}):null]));
-    const to=shLeftList(); f.hits.forEach(h=>{ const w=el("span",{class:"tx"}); shBibMark(w,h.t,f.words);
-      box.append(el("div",{class:"hr"},[el("button",{type:"button",class:"hit",title:"Open this verse",onclick:()=>{ shBV.pick=true; shBibPick([{b:h.b,c1:h.c,v1:h.v,c2:h.c,v2:h.v}]); }},[el("b",{text:bibName(h.b,lang)+" "+h.c+":"+h.v}),w]),
+    const to=shLeftList(); f.hits.forEach((h,i)=>{ const w=el("span",{class:"tx"}); shBibMark(w,h.t,f.words);
+      box.append(el("div",{class:"hr"+(i===shBV.at?" on":"")},[el("button",{type:"button",class:"hit",id:"shBibH"+i,title:"Open this verse",onclick:()=>{ shBV.pick=true; shBibPick([{b:h.b,c1:h.c,v1:h.v,c2:h.c,v2:h.v}]); }},[el("b",{text:bibName(h.b,lang)+" "+h.c+":"+h.v}),w]),
         el("button",{type:"button",class:"btn tiny ha",text:"Add",title:to?"Add it to "+to.name:"Add it to a playlist",onclick:(e)=>shBibHitPut(h,e.currentTarget)})])); }); }
   // a verse's words, with the ones looked for picked out
   function shBibMark(w,t,words){ const bits=String(t).split(/([\p{L}\p{N}\p{M}'\u2019]+)/u), said=new Set(bits.filter((x,i)=>i%2).map(bibPlain));
@@ -27145,6 +27187,8 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   const shBwPart=(by)=>by?{n:0,on:by==="ul"?"click":"with",by,rest:"click"}:null;
   function shBwOf(s){ if(!(s.layers&&s.layers.length)) return s.bw||""; const d=shBwLayer(s), i=d&&d.build&&d.build.i; return i?i.by||"*":""; }
   function shBwSet(s,by){ if(!(s.layers&&s.layers.length)){ if(by||"bw" in s) s.bw=by; return; } const d=shBwLayer(s); if(!d) return; const b=Object.assign({},d.build); if(by) b.i=shBwPart(by); else delete b.i; if(b.i||b.o) d.build=b; else delete d.build; }
+  const shBwSay=(s)=>{ const v=shBwOf(s); return !v?"Words all at once":v==="line"?"Words line by line":v==="ul"?"Underlined words one by one":"Words in parts"; };
+  const shBwHas=(s)=>!!s.text.trim()&&(!(s.layers&&s.layers.length)||!!shBwLayer(s));      // has it words that can
   function shBwMenu(p,l){ const some=l.some(s=>!(s.layers&&s.layers.length)||shBwLayer(s)), ul=l.some(s=>blanksIn(s.text,s.mk||[])), is=(v)=>l.every(s=>shBwOf(s)===v), go=(v)=>()=>shEach(p,l.map(s=>({s})),s=>shBwSet(s,v));
     return [{label:"All at once",check:is(""),disabled:!some,run:go("")},{label:"One line at a time",check:is("line"),disabled:!some,title:"The first line comes with the slide, each click on Next brings the next one",run:go("line")},
       {label:"The underlined words, one at a time",check:is("ul"),disabled:!some||!ul,title:ul?"Blanks to fill in: each click on Next fills in the next one":"Underline some of its words first",run:go("ul")},
@@ -27653,7 +27697,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const tm=$("shTimer"), t=shTmMain();
     if(tm){ const s=t?shTmSecs(t):0; tm.lastChild.textContent=timerText(s); tm.lastChild.style.color=t&&shTmOn(t)?timerInk(t,s):""; tm.classList.toggle("run",!!t&&shTmOn(t)&&!shTmDone(t)); tm.classList.toggle("over",!!t&&(s<0||(shTmDone(t)&&shTmOn(t))));
       tm.title=(t?t.name+(t.kind==="to"?"":": click to "+(shTmOn(t)&&!shTmDone(t)?"pause":"start")):"Timer: click to start counting up")+". Right-click for the others."; }
-    const box=$("shTmList"); if(!box) return;
+    const box=$("shTmList"); if(!box) return; shTmSay();
     shDoc.timers.forEach(x=>{ const r=box.querySelector('[data-tm="'+x.id+'"]'); if(!r) return; const s=shTmSecs(x), on=shTmOn(x)&&!shTmDone(x);
       r.querySelector(".tm").textContent=timerText(s); r.querySelector(".tm").style.color=shTmOn(x)?timerInk(x,s):""; r.classList.toggle("run",on); r.classList.toggle("over",s<0||(shTmDone(x)&&shTmOn(x)));
       const b=r.querySelector(".go"); if(b&&b.dataset.on!==String(on)){ b.dataset.on=String(on); b.innerHTML=shSvg(on?"hold":"go"); b.title=(on?"Pause ":"Start ")+x.name; b.setAttribute("aria-label",b.title); } });
@@ -27758,7 +27802,9 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const p=shPropSel(); if(p) shPropEditor(box,p); shTopPaint(); shLooksFit(); }
   const SH_STAY=[[0,"When I take it down"],[10,"After 10 seconds"],[15,"After 15 seconds"],[30,"After 30 seconds"],[60,"After 1 minute"],[120,"After 2 minutes"],[300,"After 5 minutes"]];
   function shStayRow(k,m,set,id){ const off=el("select",{id,"aria-label":"Take it down",title:"How long it stays up"}); SH_STAY.concat(m.secs&&!SH_STAY.some(x=>x[0]===m.secs)?[[m.secs,"After "+timerText(m.secs)]]:[]).forEach(([v,t])=>off.append(el("option",{value:String(v),text:t})));
-    off.value=String(m.secs||0); off.onchange=()=>{ set(()=>{ if(+off.value) m.secs=+off.value; else if(m.secs) m.secs=0; }); if(shLive[k].indexOf(m.id)>=0) shMsgAt[m.id]=Date.now(); shMsgTick(); };
+    // with its countdown: there to choose only while the words have one that stops at zero (fit: they were changed)
+    const tm=el("option",{value:"timer",text:"When its timer ends"}); off._fit=()=>{ const has=k==="msgs"&&shMsgTms(m).length>0; if(!has) tm.remove(); else if(!tm.parentNode) off.insertBefore(tm,off.options[1]||null); off.value=has&&m.end==="timer"&&!m.secs?"timer":String(m.secs||0); }; off._fit();
+    off.onchange=()=>{ const v=off.value; set(()=>{ if(v==="timer") m.end=v; else if(m.end) m.end=""; if(+v) m.secs=+v; else if(m.secs) m.secs=0; }); if(shLive[k].indexOf(m.id)>=0) shMsgAt[m.id]=Date.now(); shMsgTick(); };
     const left=el("span",{class:"hint",id:"shMsgLeft"}); left.dataset.of=m.id; left.dataset.k=k; return [fld("Comes down"),off,left]; }
   function shTopTx(k,m,set){ const b=el("button",{type:"button",class:"btn sm",id:"shTopTx",title:"How it comes in and goes out",text:m.tx?shTxName(m.tx):"A quick fade"}); b.onclick=()=>shTxPop(b,m.tx||{type:"dissolve",dur:400},(v)=>{ set(()=>{ m.tx=normTx(v); },"ttx:"+m.id); b.textContent=shTxName(m.tx); usual.style.display=""; },{title:"In and out",how:{solo:"in"},media:true});
     const usual=el("button",{type:"button",class:"btn tiny ghost",text:"As usual",title:"A quick fade",onclick:()=>{ set(()=>{ m.tx=null; }); b.textContent="A quick fade"; usual.style.display="none"; }}); if(!m.tx) usual.style.display="none"; return [fld("Transition"),el("div",{class:"acts"},[b,usual])]; }
@@ -27810,7 +27856,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const m=shMsgSel(); if(!m){ shTopPaint(); return; }
     shMsgBlanks(box,m);
     const set=(fn,key)=>{ shEdit(fn,key); const r=box.querySelector('[data-top="'+m.id+'"]'); if(r){ r.querySelector(".nm").textContent=shMsgSay(m); r.querySelector(".bar").style.background=m.color; } };
-    const ta=el("textarea",{class:"notes",id:"shMsgText",placeholder:"What it says","aria-label":"Message words",title:"What it says. Enter shows it; Shift+Enter starts a new line."}); ta.value=m.text; ta.oninput=()=>set(()=>{ m.text=ta.value; },"mt:"+m.id);
+    const ta=el("textarea",{class:"notes",id:"shMsgText",placeholder:"What it says","aria-label":"Message words",title:"What it says. Enter shows it; Shift+Enter starts a new line."}); ta.value=m.text; ta.oninput=()=>{ set(()=>{ m.text=ta.value; },"mt:"+m.id); const off=$("shMsgOff"); if(off&&off._fit) off._fit(); };
     ta.onchange=()=>{ if(msgBlanks(m.text).join("|")!==was) setTimeout(()=>{ if(box.isConnected&&shUI.insp==="msgs"&&shUI.msg===m.id) shRenderRight(); },0); }; const was=msgBlanks(m.text).join("|");     // a blank was added or taken out: the boxes for them follow
     ta.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); if(m.text.trim()&&shMsgGo(m,true)){ ta.blur(); shTopPaint(); } } };
     const put=(s,a,z)=>{ const ta=$("shMsgText"); if(!ta||shUI.msg!==m.id) return; const i=ta.selectionStart==null?ta.value.length:ta.selectionStart, j=ta.selectionEnd==null?i:ta.selectionEnd; ta.value=ta.value.slice(0,i)+s+ta.value.slice(j); ta.oninput(); ta.focus(); ta.setSelectionRange(i+(a==null?s.length:a),i+(z==null?s.length:z)); };
@@ -27840,11 +27886,17 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     shEdit(()=>{ t.aka=(t.aka||[]).filter(a=>a.toLowerCase()!==was&&a.toLowerCase()!==name.toLowerCase()).concat(t.name).slice(-8); t.name=name; all(shDoc.msgs); all(shDoc.props); shDoc.pres.forEach(p=>p.groups.forEach(g=>all(g.slides))); shDoc.themes.forEach(x=>all(x.slides||[])); all(shDoc.stgs); }); shLiveText(); shTopSend(); }
   // does a line name this timer, however it was typed ({timer:Service} too)
   const shTmIn=(s,t)=>{ let y=false; String(s||"").replace(SHOW_TOK,(m,k,n)=>{ if(k.toLowerCase()==="timer"&&String(n||"").toLowerCase()===t.name.toLowerCase()) y=true; return m; }); return y; };
+  // how far off the time of day is that it counts down to, or that it is behind us (past): 7:30 typed for 7:30 PM stands at 0:00 and would say nothing about it
+  function shTmWhen(t,at){ const now=new Date(), s=t.kind==="to"?secsUntilClock(at,now):null; if(s==null) return {text:""}; const h=Math.floor(s/3600), n=Math.floor(s/60)%60;
+    if(s<=0){ const past="That time has passed"+(new Date(now.getTime()+s*1000).toDateString()===now.toDateString()?" today":""); return {past,text:past}; }
+    return {text:s<60?"In less than a minute":"In "+[h?h+" h":"",n?n+" min":""].filter(Boolean).join(" ")}; }
+  // the line under Until: of the time in the box, also while it is being typed
+  function shTmSay(){ const n=$("shTmFar"), a=$("shTmAt"), t=shTmById(shUI.tm); if(!n||!a||!t) return; const v=a.value.slice(0,5), w=shTmWhen(t,v==="00:00"?"24:00":v); if(n.textContent!==w.text) n.textContent=w.text; n.classList.toggle("warn",!!w.past&&!t.over); }
   // on the screens: the message that has it (one with nothing left to fill in), or a new one
   function shTmShow(t,on){ const live=shTmMsg(t);
     if(on&&!live){ let m=shDoc.msgs.find(x=>shTmIn(x.text,t)&&!shMsgGap(x));
-      if(!m){ m=normMsg({text:(t.kind==="up"?"":"Starting in ")+"{timer: "+t.name+"}",color:"#1F2937"}); shEdit(()=>{ shDoc.msgs.push(m); }); }
-      shToggleTop("msgs",m.id,true); }
+      if(!m){ m=normMsg({text:(t.kind==="up"?"":"Starting in ")+"{timer: "+t.name+"}",color:"#1F2937",...(t.kind!=="up"&&!t.over?{end:"timer"}:{})}); shEdit(()=>{ shDoc.msgs.push(m); }); }
+      shToggleTop("msgs",m.id,true); const w=shTmWhen(t,t.at); if(w.past&&!t.over&&shWatched("msgs")) { shToast(w.past+", so it says 0:00.",{warn:true}); const n=$("shToast"); if(n) n._tm=true; } }
     else if(!on&&live) shToggleTop("msgs",live.id,false);
     shRenderRight(); }
   const shTmMsg=(t)=>shDoc.msgs.find(m=>shLive.msgs.indexOf(m.id)>=0&&shTmIn(m.text,t));
@@ -27864,14 +27916,15 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     box.append(g,el("button",{type:"button",class:"btn sm"+(shDoc.timers.length?"":" primary"),id:"shTmAdd",html:svg("plus")+" New timer",title:"Five minutes to begin with: change it below",onclick:()=>{ const t=shTmNew({name:"Countdown"}); shUI.tm=t.id; shSaveUI(); shRenderRight(); shSeeEd(); const n=$("shTmName"); if(n){ n.focus(); n.select(); } }}));
     const t=shTmById(shUI.tm); if(!t){ shTmPaint(); return; }
     const inp=(id,v,label,title,set,ph)=>{ const n=el("input",{type:"text",id,value:v,title,"aria-label":label,placeholder:ph||"",autocomplete:"off"}); n.dataset.draft="1"; n.onchange=()=>{ set(n.value,n); }; n.onkeydown=(e)=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); n.blur(); } }; return n; };
-    const send=()=>{ shTopSend(); shRenderRight(); };
+    const send=()=>{ const n=$("shToast"); if(n&&n._tm) n.remove(); shTopSend(); shRenderRight(); };      // (_tm: what it said of the time may not be so any more)
     const nm=inp("shTmName",t.name,"Timer name","What it is called, here and in a message's words",(v)=>{ shTmRename(t,v); shRenderRight(); });
     const kind=el("div",{class:"seg",role:"group","aria-label":"Kind of timer"},[["down","Down","Counts down for a length of time"],["to","To a time","Counts down to a time of day"],["up","Up","Counts up from zero"]].map(([v,l,title])=>el("button",{type:"button",class:t.kind===v?"on":"","aria-pressed":String(t.kind===v),text:l,title,onclick:()=>{ if(t.kind===v) return; shEdit(()=>{ t.kind=v; }); shUI.tr[t.id]={r:0,f:0,b:0}; shSaveUI(); send(); }})));
     const len=t.kind==="down"?inp("shTmLen",timerText(t.secs),"How long","Minutes, or 5:00, or 1:30:00",(v,n)=>{ const s=shTmParse(v); if(!(s>0)){ n.value=timerText(t.secs); shToast("Type how long as minutes (5), or as 5:00 or 1:30:00.",{warn:true}); return; } shEdit(()=>{ t.secs=Math.min(s,359999); }); send(); },"5:00"):null;
     let at=null; if(t.kind==="to"){ at=el("input",{type:"time",id:"shTmAt",value:t.at==="24:00"?"00:00":t.at,title:"The time of day it counts down to","aria-label":"Count down to"}); at.dataset.draft="1"; at.onkeydown=(e)=>{ if(e.key==="Enter"){ e.preventDefault(); at.blur(); } };
-      at.onblur=()=>{ if(shDrawing) return; const v=at.value.slice(0,5)==="00:00"?"24:00":at.value.slice(0,5); if(!/^\d\d:\d\d$/.test(v)||v===t.at) return; shEdit(()=>{ t.at=v; }); send(); }; }
+      at.onblur=()=>{ if(shDrawing) return; const v=at.value.slice(0,5)==="00:00"?"24:00":at.value.slice(0,5); if(!/^\d\d:\d\d$/.test(v)||v===t.at) return; shEdit(()=>{ t.at=v; }); send(); }; at.oninput=shTmSay; }
     box.append(el("h4",{class:"sh-h",style:"display:flex;align-items:center;justify-content:space-between"},[el("span",{text:"Edit timer"}),el("button",{type:"button",class:"btn sm",id:"shTmShow",onclick:(e)=>shTmShow(t,e.currentTarget.dataset.up!=="1")})]),fld("Name"),nm,fld("Kind"),el("div",null,[kind]));
-    if(len) box.append(fld("How long"),len); if(at) box.append(fld("Until"),at);
+    if(len) box.append(fld("How long"),len); if(at){ const on=t.at==="24:00", mid=el("button",{type:"button",class:"btn tiny"+(on?" primary":""),id:"shTmMid","aria-pressed":String(on),text:"Midnight tonight",title:"The midnight at the end of today, as on New Year\u2019s Eve",onclick:()=>{ at.value="00:00"; if(t.at==="24:00"){ shTmSay(); return; } shEdit(()=>{ t.at="24:00"; }); send(); }}); mid.onmousedown=(e)=>e.preventDefault();      // (the box keeps the keys, and saves nothing half typed on the way)
+      box.append(fld("Until"),el("div",{class:"acts sh-until"},[at,mid]),el("p",{class:"hint",id:"shTmFar"})); shTmSay(); }
     if(t.kind!=="to") box.append(el("div",{class:"acts sh-tmby",role:"group","aria-label":"More or less time"},[[-60,"\u22121 min"],[60,"+1 min"],[300,"+5 min"]].map(([n,l])=>el("button",{type:"button",class:"btn tiny","data-by":String(n),text:l,title:t.kind==="up"?"Changes what it says now":"Changes what is left now, also while it runs. How long it is stays as it is",onclick:()=>shTmMore(t,n)}))));
     shTmColors(box,t,send);
     if(t.kind!=="up"){ const c=el("input",{type:"checkbox",id:"shTmOver"}); c.checked=t.over; c.onchange=()=>{ shEdit(()=>{ t.over=c.checked; }); send(); }; box.append(el("label",{class:"sh-ck",title:"Off, it stops at 0:00"},[c,el("span",{text:"Keep counting past zero"})])); }
@@ -28528,7 +28581,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const s=f.s, g=f.g;
     const ta=el("textarea",{id:"shText",spellcheck:"true",title:"The slide's words. Each line stays a line; Enter adds a line. Esc goes back to the slides.","aria-label":"Slide text"});
     ta.value=s.text;
-    ta.oninput=()=>{ shEdit(()=>slideSay(s,ta.value),"text:"+s.id); shRepaintTile(p,s); shLiveSoon(); };
+    ta.oninput=()=>{ shEdit(()=>slideSay(s,ta.value),"text:"+s.id); shRepaintTile(p,s); shLiveSoon(); const b=$("shBwS"); if(b) b.hidden=!shBwHas(s); };
     box.append(fld("Words","What the slide says"),shWordBar(ta,p,()=>s,()=>shRepaintTile(p,s)),ta);
     if(p.kind==="scripture") box.append(shScriptureTools(p,g,s));
     const gs=el("select",{title:"The group this slide is in (Verse 1, Chorus\u2026)","aria-label":"Group"});
@@ -28555,7 +28608,8 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const own=!!s.tx, tx=normTx(s.tx||p.tx||shTxDef());
     const txs=el("button",{type:"button",class:"sh-chip",id:"shTxSlide",title:"How this slide comes in"},[el("span",{text:own?shTxName(tx):"Same as the presentation"})]), txx=el("button",{type:"button",class:"btn tiny ghost",text:"Same as the presentation",title:"Take its own out: it comes in the way the presentation says",onclick:()=>{ shEdit(()=>{ s.tx=null; }); shStale(p); shRenderGrid(); shRenderRight(); }}); txx.hidden=!own;
     txs.onclick=()=>shTxOpen(txs,"slide",p,[s],()=>{ txs.lastChild.textContent=s.tx?shTxName(s.tx):"Same as the presentation"; txx.hidden=!s.tx; });
-    box.append(fld("Transition","How this slide comes in: like the rest, or in a way of its own"),el("div",{class:"acts"},[txs,txx]));
+    const bws=el("button",{type:"button",class:"sh-chip",id:"shBwS",title:"How its words come in: all at once, or a part with each click on Next",onclick:()=>shMenuAt(bws,shBwMenu(p,[s]))},[el("span",{text:shBwSay(s)})]); bws.hidden=!shBwHas(s);
+    box.append(fld("Transition","How this slide comes in: like the rest, or in a way of its own"),el("div",{class:"acts"},[txs,bws,txx]));
     if(!shTmp(p)) box.append(fld("Next slide","It can come by itself after a time"),shAdvBtn(p,s));
     const hk=el("input",{type:"text",id:"shHot",class:"sh-hot",value:s.key||"",maxlength:"1",placeholder:"None",autocomplete:"off",title:"A letter or a number that jumps to this slide. It comes before a group's","aria-label":"Key"});
     hk.oninput=()=>{ const v=/[a-z0-9]/i.exec(hk.value); hk.value=v?v[0].toUpperCase():""; if(hk.value===(s.key||"")) return; shEdit(()=>{ s.key=hk.value; },"hot:"+s.id); shRepaintTile(p,s); }; hk.onfocus=()=>hk.select();
@@ -29022,9 +29076,10 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     // the playlist that is open: its Names are there already, or they go in with this one
     const l=o.list||(viewMode==="shows"?shMidList():null), had=nmPres(), inIt=!!l&&!!had&&l.items.some(x=>x.kind==="pres"&&x.ref===had.id), put=l&&!inIt?el("input",{type:"checkbox",id:"nmList"}):null; if(put) put.checked=true;
     const pick=id?null:el("div",{class:"nmg",role:"radiogroup","aria-label":"How it looks"}), draw=()=>{ if(!pick) return; const top=pick.scrollTop; pick.innerHTML=""; nmTpls().forEach(x=>{ const on=x.id===it.id, b=el("button",{type:"button",class:"sh-look tp"+(on?" on":""),role:"radio","aria-checked":String(on),"data-nm":x.id,title:x.name||"Template",onclick:()=>{ it=x; shUI.nm=x.id; shSaveUI(); draw(); }},[tplThumb(x),el("span",{class:"nm",text:x.name||"Template"})]); pick.append(b); }); pick.scrollTop=top; };
-    const add=(more)=>{ const q={name:N.value.trim(),title:T.value.trim(),place:C.value.trim()}; if(!q.name){ N.focus(); return; } const s=nmSlide(it.id,q,l,!!put&&put.checked); if(!more){ d.close(); setView("shows"); if(s) shToast("\u201c"+shCut(q.name,32)+"\u201d is in Names. Click it to put it up."); return; } takeNote("\u201c"+shCut(q.name,32)+"\u201d is in Names"); N.value=T.value=""; N.focus(); };
+    // now: what a click on its slide does, in the same press
+    const add=(more,now)=>{ const q={name:N.value.trim(),title:T.value.trim(),place:C.value.trim()}; if(!q.name){ N.focus(); return; } const s=nmSlide(it.id,q,l,!!put&&put.checked); if(!more){ d.close(); setView("shows"); const sec=shActSec(); shInto(sec&&sec.el.querySelector('.sh-tile[data-idx="'+shUI.at+'"]'),"center"); if(s&&now) shGo(nmPres().id,shUI.at); else if(s) shToast("\u201c"+shCut(q.name,32)+"\u201d is in Names. Click it to put it up."); return; } takeNote("\u201c"+shCut(q.name,32)+"\u201d is in Names"); N.value=T.value=""; N.focus(); };
     const d=shDialog(id?"A name in \u201c"+shCut(it.name||"this template",36)+"\u201d":"Add a name",el("div",{class:"nmf"+(pick?" pk":"")},[el("p",{class:"hint",text:"It becomes a slide in Shows, in \u201cNames\u201d. Click it there to put it up, and type over it there to change it."}),row("Name",N),row("Title",T),row("City",C),
-      put?el("label",{class:"nml"},[put,el("span",{text:"Put Names in the playlist \u201c"+shCut(l.name,32)+"\u201d too"})]):null,pick?el("div",{class:"nmh",text:"How it looks"}):null,pick].filter(Boolean)),[["Cancel",()=>d.close()],["Add another",()=>add(true)],["Add",()=>add(false),"primary"]]); [N,T,C].forEach(i=>i.addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); add(false); } }));
+      put?el("label",{class:"nml"},[put,el("span",{text:"Put Names in the playlist \u201c"+shCut(l.name,32)+"\u201d too"})]):null,pick?el("div",{class:"nmh",text:"How it looks"}):null,pick].filter(Boolean)),[["Cancel",()=>d.close()],["Add another",()=>add(true)],[shUI.clickPv?"Put it on Preview":"Put it up now",()=>add(false,true),"",shUI.clickPv?"Adds it and shows it on Preview":"Adds it and puts it on air, all in one"],["Add",()=>add(false),"primary"]]); [N,T,C].forEach(i=>i.addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); add(false); } }));
     if(pick){ draw(); requestAnimationFrame(()=>{ const t=pick.querySelector(".sh-th"); if(t) pick.style.setProperty("--lk",String((t.clientWidth||140)/1920)); const b=pick.querySelector(".on"); if(b&&b.scrollIntoView) b.scrollIntoView({block:"nearest"}); }); } setTimeout(()=>N.focus(),30); }
   /* A ready-made design as it came, for one that was changed: what the app made it from, with this one's name, where it goes and what is linked to it. */
   const tplFresh=(id)=>{ const a=NM_LOOKS.find(x=>x.id===id), b=TPL_SMP.find(x=>x.id===id); return a?{kind:"name",els:()=>[a.make()]}:b?{kind:b.kind,els:b.els}:null; };
