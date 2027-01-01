@@ -205,6 +205,7 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
 - **Drop files or a whole folder** on Builder, on the Media bin or on the media strip in Shows. A folder becomes a folder of the same name, in the
   order of the file names. **Undo** takes it out again. More than 100 files are asked about first. On Preview, a single picture also goes on Preview.
 - **Paste a picture** with Ctrl+V (⌘V). In Builder it is in the bin and on Preview; in Shows and in the Media bin it is only in the bin.
+  What you copied last is what is pasted: a picture from another program, or a layer or slide you copied in the app.
 - **The same file again** is not added twice: the app shows the one that is there. iPhone photos (HEIC) and PDFs can't be shown as they are; the app
   says how to save them as pictures.
 - **Choose many:** click the cards you want; **Shift** takes all in between, **Ctrl/⌘+A** takes everything
@@ -569,8 +570,8 @@ Builder. **Clear everything** is lit whenever something is up that it can take d
 scripture list still is, the foot of Shows says so ("On air: Scripture list"), as the red **ON AIR** at the top does.
 
 **Pressed Clear everything by mistake?** For ten seconds a note offers **Put it back**. It brings back the slide with the parts it had, its background,
-props, messages, the announcement and the frames. No macro or action runs again, and the sound stays off. The note goes as soon as anything new goes
-up. F2 and macros don't have it.
+props, messages, the announcement, the scripture list and the frames. No macro or action runs again, and the sound stays off. The button goes as soon
+as anything new goes up. F2 and macros don't have it.
 
 A layer that you put up over a cleared screen comes down with the next **Clear everything**, whichever way you clear: the key, the red button, a phone, a
 macro or ProPresenter's own Clear All. F2 leaves it up. **Never comes down** stays up. If a clear still holds the screen when you press Take, the line over
@@ -1497,7 +1498,8 @@ press **Done** without it, the next song has the changes.
   **Fast** beside the song's name choose it by hand: that counts first, and is on air at once. The line under them says why it goes at the speed it does. A background is measured from its file,
   so ProPresenter has to be on the same computer. The app does that by itself while nothing is up; one it sees for the first time in the middle of a song takes a few seconds, at the medium speed.
 - **Jumps go quickly** (Motion): a jump of more than two slides, back to a chorus for example, takes 400 ms at most, in a slow song too. It is on in new
-  templates and screens, and off in everything you already had.
+  templates and screens, and off in everything you already had. In **Fly through**, the slides that come back after such a jump fade in where they
+  belong, in looks you already had too: flying in from close up made the picture freeze for a moment.
 - All the words of a song have one size, the one its longest slide still fits in. When that is smaller than **Size**, a line under Size says why.
 - **Save as Template…** makes a template of it for any song or screen, and puts it first among the ready-made styles.
 - **With**, above Preview, is the song you see it with: the one that is on air, one of your songs, or made-up words. The arrows go through the words as if you clicked the next slide,

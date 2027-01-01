@@ -7,6 +7,8 @@
 //   - a Take while the clear still holds: the line over the key says which layer is held down, with the way to put it up now;
 //   - "Put it back" after Clear everything: the slide, its parts, the background, props, messages and the announcement, and no macro,
 //     action, timer or sound again; one note with what F1 took of Builder's frames; gone after ten seconds, or when anything new goes up;
+//   - the scripture list comes back with it, here, in OBS and in one opened later, and not after the next clear; the button stays its ten
+//     seconds beside whatever else is said; not with the second half of a double click; not before ProPresenter's own clear has come in;
 //   - "Put it back" after a wrong click on a look: on air again too, and nothing that a clear holds down comes up with it;
 //   - the big button before the first Take; the server away is said once; a long note stays on two lines; the box that says what comes
 //     next is as high in every state, so that Clear everything stays where it is.
@@ -16,7 +18,7 @@ const MARK = '  let presets=loadPresets();', src = fs.readFileSync(process.env.L
 let pass = 0, fail = 0; const errors = [], J = JSON.stringify, ok = (n, c, x) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n + (c || x === undefined ? '' : '   -> ' + (typeof x === 'string' ? x : J(x)).slice(0, 400))); c ? pass++ : fail++; };
 const sleep = (ms) => new Promise(r => setTimeout(r, ms)), until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < (ms || 5000);) { let x = false; try { x = f(); } catch (e) {} if (x) return x; await sleep(25); } return false; };
 const part = async (n, f) => { try { await f(); } catch (e) { ok(n + ' ran', false, String(e && e.stack || e).slice(0, 500)); } };
-setTimeout(() => { ok('in time', false); process.exit(1); }, 100000).unref();
+setTimeout(() => { ok('in time', false); process.exit(1); }, 140000).unref();
 
 /* One pretend ProPresenter, and one pretend server: what the console sends goes to the output pages that are open, as the real one does. */
 const PP = { text: '', pres: true, media: false, props: false, clears: 0 }, NET = { outs: [], show: null, prog: null, down: false };
@@ -53,6 +55,7 @@ const layer = (n, way) => '(()=>{ const e=createElement("text"); e.name=' + J(n)
 const put = async (...l) => { ev('preview.elements=[' + l.join() + ']; applyPreview(); renderPanels(); updateTakeState();'); await take(); };
 const F1 = async () => { await sleep(520); key('F1'); await sleep(200); };      // (two within half a second are one press)
 
+const key2 = (k) => C.D.body.dispatchEvent(new C.W.KeyboardEvent('keydown', { key: k, metaKey: true, ctrlKey: true, bubbles: true, cancelable: true })), now2 = () => ev('JSON.stringify([shLive.slide,shLive.idx,shMux.src()])');
 const link = async (on) => { ev('preview.conn.host=' + J(on ? '127.0.0.1' : '') + '; preview.conn.port=1025; preview.conn.pollMs=100; startConsolePP(); updateTakeState();'); await take(); await sleep(400); };
 const song = (id, name, list) => 'normPres({id:"' + id + '",name:' + J(name) + ',kind:"song",groups:[{id:"' + id + 'g",name:"Verse 1",color:"#3478F6",slides:' + J(list.map((x, i) => Object.assign({ id: id + 's' + (i + 1) }, typeof x === 'string' ? { text: x } : x))) + '}]})';
 
@@ -102,6 +105,29 @@ const song = (id, name, list) => 'normPres({id:"' + id + '",name:' + J(name) + '
     // only Builder's frames were up: as it was. With both: the frames' half stays
     await put(layer('Frame', 'f1')); ev('shGo("q1",0,{now:true})'); await sleep(100); await F1(); await sleep(10600); ok('After ten seconds only the frame\u2019s own note is left', /^F1 took Frame down too/.test(note()), note()); if (nbtn('Put it back')) click(nbtn('Put it back')); await sleep(200); ok('...which brings back the frame, and no slide', up('FRAME') === 'true,true' && ev('shLive.slide') === '', [up('FRAME'), now()]);
     ev('shGo("q1",0,{now:true}); setView("builder")'); await sleep(100); await F1(); ok('In Builder it is offered too', /^Cleared\./.test(note()) && !!nbtn('Put it back'), note()); click(nbtn('Put it back')); await sleep(200); ok('...and works', ev('shLive.slide') === 'q1s1' && up('FRAME') === 'true,true'); });
+
+  await part('The way back, whatever else is said and done', async () => {
+    const hist = (o) => { o = o || O; return [...o.D.querySelectorAll('#out-scaler .h-item, #out-scaler .hist-item')].map(n => n.textContent).join('|') || (onAirText(o.D, o.W, '#out-scaler').match(/John \d+:\d+/g) || []).join('|'); }, here = () => ev('liveLog.map(x=>x.ref).join("|")');
+    ev('setView("shows")'); await put(layer('Frame', 'f1'), '(()=>{ const e=createElement("history"); e.name="List"; return e; })()');
+    ev('shEdit(()=>{ shDoc.pres.push(normPres({id:"bb",name:"John 3",kind:"scripture",groups:[{id:"bbg",name:"",slides:[{id:"b1",text:"For God so loved the world\\nJohn 3:16 KJV"},{id:"b2",text:"For God sent not his Son\\nJohn 3:17 KJV"}]}]})); })'); const verses = async () => { ev('shGo("bb",0,{now:true})'); await sleep(120); ev('shGo("bb",1,{now:true})'); await sleep(120); ev('shGo("q1",0,{now:true})'); await sleep(150); };
+    // the scripture list
+    await verses(); const l0 = here(), o0 = hist(); ok('(two verses in the scripture list, here and in OBS)', l0 === 'John 3:16|John 3:17' && /3:16/.test(o0), [l0, o0]); await F1(); ok('F1 empties it', here() === '' && hist() === '', [here(), hist()]); click(nbtn('Put it back')); await sleep(250); ok('Put it back brings the list too, in the order it had', here() === l0, here()); ok('...and in OBS', hist() === o0, [o0, hist()]);
+    { const o = await openOut(); await sleep(100); ok('...also in an OBS that is opened after that', hist(o) === o0, [o0, hist(o)]); await shut(o); } await F1(); ok('Cleared again: gone again', here() === '' && hist() === '', [here(), hist()]); ev('shGo("q1",1,{now:true})'); await sleep(150); ok('...and the next slide brings none of it', here() === '' && hist() === '', [here(), hist()]);
+    { const o = await openOut(); await sleep(100); ok('...nor does opening OBS', hist(o) === '', hist(o)); await shut(o); } await F1();
+    // another note in those ten seconds
+    await verses(); await F1(); key2('z'); await sleep(50); const n1 = note(), b1 = all('#shToast .btn').map(b => b.textContent); ok('Undo right after F1 says what it undid, and the way back is still there', !/^Cleared/.test(n1) && b1.includes('Put it back'), [n1, b1]); click(nbtn('Put it back')); await sleep(200); ok('...and it works; what the other note says and offers stays', ev('shLive.slide') === 'q1s1' && note() === n1.replace('Put it back', '') && !nbtn('Put it back'), [now2(), note(), n1]); ev('shUndoKey(true)'); await sleep(50);
+    await F1(); ev('shToast("Something else is said")'); ok('...beside any other note', /^Something else/.test(note()) && !!nbtn('Put it back'), note()); ev('shGo("q1",2,{now:true})'); await sleep(100); ok('...until something new goes up: then only that note is left', /^Something else/.test(note()) && !nbtn('Put it back'), note());
+    await F1(); ev('shToast("First"); shToast("Second")'); ok('...beside a third one, once', /^Second/.test(note()) && all('#shToast .btn').filter(b => b.textContent === 'Put it back').length === 1, note()); await sleep(10300); ok('After ten seconds it is gone there as well', !nbtn('Put it back'), note()); ev('(x=>x&&x.remove())(document.getElementById("shToast"))');
+    // the second half of a double click
+    ev('shGo("q1",0,{now:true})'); await sleep(100); await F1(); const dbl = nbtn('Put it back'), tap = (d) => dbl.dispatchEvent(new C.W.MouseEvent('click', { bubbles: true, cancelable: true, detail: d })); tap(2); await sleep(100); ok('The second half of a double click that lands on a new note does nothing', ev('shLive.slide') === '' && !!nbtn('Put it back'), now2()); tap(1); await sleep(150); ok('...a click does', ev('shLive.slide') === 'q1s1', now2());
+    // a message whose countdown ran out meanwhile
+    ev('shEdit(()=>{ shDoc.timers.push(normTimer({id:"t9",name:"Soon",kind:"down",secs:2})); shDoc.msgs.push(normMsg({id:"m9",name:"Soon",text:"We start in {timer:Soon}",end:"timer"})); }); shTmStart(shTmById("t9"))'); ev('shToggleTop("msgs","m9",true)'); await sleep(700); const upd = ev('shLive.msgs.includes("m9")&&shMsgRan.m9===shMsgAt.m9'); await F1(); await sleep(2200); click(nbtn('Put it back')); await sleep(200); ok('A message that was to come down with its countdown, and the countdown ended since: it stays down, the slide comes back', upd && !ev('shLive.msgs.includes("m9")') && ev('shLive.slide') === 'q1s1', [upd, now2()]);
+    // the hint about the list
+    await F1(); ev('shListSay.said=false'); await verses(); const h1 = note(); ev('shGo("bb",0,{now:true})'); await sleep(60); ok('\u201cThe scripture list is still up\u201d goes when a verse is up again', /scripture/i.test(h1) && !note(), [h1, note()]); await F1(); ev('(x=>x&&x.remove())(document.getElementById("shToast"))'); await put(layer('Frame', 'f1')); });
+
+  await part('The way back, with ProPresenter', async () => {
+    ev('setView("shows")'); await link(true); PP.text = 'Its own verse'; PP.media = true; await sleep(400); ev('shGo("q1",0,{now:true})'); await sleep(200); ok('(a slide of ours over ProPresenter\u2019s)', ev('shLive.slide') === 'q1s1' && !!ev('shMux.ppSig()'), now2());
+    await sleep(520); key('F1'); const b = nbtn('Put it back'); ok('F1, and the note is there at once', !!b); click(b); await sleep(900); ok('Pressed before ProPresenter\u2019s own clear has come back: ours stays up', ev('shLive.slide') === 'q1s1' && ev('shMux.src()') === 'shows' && obs().includes('First'), [now2(), obs()]); PP.text = ''; PP.media = false; await sleep(400); await link(false); });
 
   await part('A wrong click on a look', async () => {
     ev('setView("shows"); shSetClick(false)'); await put(layer('Mine'), layer('Wide', 'f1')); ev('presets=loadPresets(); (presets.folders=presets.folders||[]).push({id:"f9",name:"Sunday",items:[{id:"lk1",name:"Speaker",config:Object.assign(clone(preview),{elements:[' + layer('Wrong') + ']})}]}); savePresets(presets); shGo("q1",0,{now:true}); shRender()'); await sleep(100); if (!at('#shLooks')) click(at('#shLooksBtn')); await until(() => at('#shLooks .sh-look[data-look="lk1"]')); const wrong = async () => { click(at('#shLooks .sh-look[data-look="lk1"]')); await sleep(200); }, pv = () => ev('preview.elements.map(e=>e.name).join()');

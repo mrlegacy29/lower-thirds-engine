@@ -5,13 +5,14 @@
 //   C. Delete with the text box on; a click on a layer's card;
 //   D. a number typed beside a slider, and the four of Position and size;
 //   E. one more layer of a kind has a name and a place of its own;
+//   G. the keys for layers do nothing in Shows; Undo knows which look was open; a live builder stays in the row;
 //   F. the bar at a picture keeps off the handle that turns it; the bar over a template; the row of builders on one line.
 const fs = require('fs'), os = require('os'), path = require('path'), { JSDOM } = require('jsdom'), relay = require('../relay');
 const ROOT = path.join(__dirname, '..'), src = fs.readFileSync(process.env.LT_HTML || path.join(ROOT, 'lt.html'), 'utf8'), MARK = '  let presets=loadPresets();', html = src.replace(MARK, () => '  window.__ev=(c)=>eval(c);\n' + MARK);
 let pass = 0, fail = 0; const errors = [], J = JSON.stringify, ok = (n, c, x) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n + (c || x === undefined ? '' : '   -> ' + (typeof x === 'string' ? x : J(x) || '').slice(0, 600))); c ? pass++ : fail++; };
 const sleep = (ms) => new Promise(r => setTimeout(r, ms)), until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < (ms || 15000);) { let x = false; try { x = await f(); } catch (e) {} if (x) return x; await sleep(20); } return false; };
 const part = async (n, f) => { try { await f(); } catch (e) { ok(n + ' ran', false, String(e && e.stack || e).slice(0, 500)); } }, listen = (s) => new Promise(r => s.listen(0, '127.0.0.1', () => r(s.address().port)));
-setTimeout(() => { ok('in time', false); process.exit(1); }, 110000).unref();
+setTimeout(() => { ok('in time', false); process.exit(1); }, 150000).unref();
 let W, D, ev, T, server; const ASKED = [], pulls = new Set(), SIZE = new Map();      // SIZE: what an element says of its width (jsdom lays nothing out)
 
 async function start() {
@@ -116,7 +117,24 @@ async function F() {
   ok('...with room for it nothing is closed up', fit(300, 260, 220) === ''); ok('...short of room, a little', fit(330, 290, 220) === 'fit1'); ok('...then more', fit(400, 350, 290) === 'fit1,fit2'); ok('...and with room again, all as before', fit(290, 290, 290) === ''); SIZE.delete(row);
 }
 
+async function G() {      // what a last look found
+  const a = ev('createElement("scripture")'), $ = (id) => D.getElementById(id);
+  // the keys for layers in Shows
+  put([a], a.id); ev('copyLayer(preview.elements[0])'); ev('setView("shows")'); await sleep(20); key('v', { metaKey: true, ctrlKey: true }); ASKED.length = 0; key('Delete'); key('ArrowLeft'); await sleep(320); ok('In Shows the keys change no layer of Builder: nothing pasted, moved or asked about', els().length === 1 && !ASKED.length && J(box(els()[0])) === J(box(a)), [names(), ASKED]); ev('setView("builder")'); await sleep(20); key('v', { metaKey: true, ctrlKey: true }); ok('...in Builder they do', els().length === 2, names());
+  // which look is on Preview, and Undo
+  put([a], a.id); ev('currentLookId=""; window.__ask=askText; askText=()=>Promise.resolve(window.__nm); window.__nm="Sunday one"; savePresetTo(0)'); await sleep(30); const one = ev('currentLookId'); ev('histBreak(); preview.elements[0].layout.x=500; applyPreview(); histBreak(); window.__nm="Sunday two"; savePresetTo(0)'); await sleep(30); ev('askText=window.__ask'); const two = ev('currentLookId'); ok('(two looks saved)', !!one && !!two && one !== two, [one, two]);
+  ev(`loadPreset(presets.folders[0].items.find(x=>x.id===${J(one)}))`); await sleep(30); const at1 = ev('currentLookId'); undo(); await sleep(20); ok('Undo after another look was opened: the design and the name of the look are both the ones from before', at1 === one && els()[0].layout.x === 500 && ev('currentLookId') === two, [at1, ev('currentLookId'), two, els()[0].layout.x]);
+  // the name and the medallion of another frame, on one that isn't full size
+  const d0 = ev('camDesigns()[0]'), x = await ev(`camCfg({lay:"corner",shape:"wide",id:${J(d0.id)},pk:${J(d0.pk)},name:true,coin:true,back:"design",frame:false,at:"br",size:50})`), nm = x.name.find(e => e.brand === 'name'); const fr = ev('Object.assign(createElement("media"),{name:"Frame",vis:"always"})'); fr.layout = { x: 960, y: 540, w: 960, h: 540 };
+  ev(`window.Q=${J([fr, { ...JSON.parse(J(nm)), layout: { x: 600, y: 1000, w: 720, h: 50 } }])}; window.Q[1].visWith=window.Q[0].id; brandKeep(window.Q[0],{x:0,y:0,w:STAGE_W,h:STAGE_H},false,[window.Q[1]])`); const q = ev('JSON.stringify(window.Q[1].layout)'), l = JSON.parse(q); ok('A name made for a full-screen frame goes along onto a smaller one', near(l.w, 360) && near(l.h, 25) && l.x >= 960 && l.y >= 540 && near(l.x, 1260, 2) && near(l.y, 1040, 2), l);
+  // the row of builders
+  while (W.ltBuilders.list().length < 4) W.ltBuilders.add('main'); const ids = W.ltBuilders.list().map(b => b.id); W.ltBuilders.open(ids[0]); const row = $('blTabs'), tabs = () => [...row.querySelectorAll('.bl-t')]; SIZE.set(row, { clientWidth: 300, scrollWidth: 800 }); const size = () => tabs().forEach(n => SIZE.set(n, { offsetWidth: 90 })); size(); const live = tabs().map(n => !!n.querySelector('.bv.live')); ev('blFit()');
+  const pins = () => tabs().map(n => n.classList.contains('pin') ? n.style.left : '-').join(); ok('More builders than fit: the one that is live stays at the left', live.some(Boolean) && pins() === live.map((v, i) => v && live.slice(0, i).filter(Boolean).length < 1 ? '0px' : '-').join(), [live, pins()]); SIZE.set(row, { clientWidth: 800, scrollWidth: 700 }); ev('blFit()'); ok('...with room for all nothing is held', pins() === '-,-,-,-', pins()); SIZE.delete(row);
+  const nmE = $('pvLookName'), main = row.closest('.main'); if (nmE) { SIZE.set(nmE, { offsetWidth: 18 }); ev('blFit()'); ok('A look\u2019s name with room for a letter only isn\u2019t shown', main.classList.contains('fit3')); SIZE.set(nmE, { offsetWidth: 140 }); ev('blFit()'); ok('...one that can be read is', !main.classList.contains('fit3')); SIZE.delete(nmE); } else ok('(the name of the look has its place)', false);
+  ok('The long list of hidden names has a place of its own, so the page can\u2019t be pushed up', /\.insnm\{position:relative/.test(src));
+}
+
 (async () => {
-  await part('Start', start); if (W) for (const [n, f] of [['A', A], ['B', B], ['C', C], ['D', DD], ['D2', D2], ['E', E], ['F', F]]) await part(n, f);
+  await part('Start', start); if (W) for (const [n, f] of [['A', A], ['B', B], ['C', C], ['D', DD], ['D2', D2], ['E', E], ['F', F], ['G', G]]) await part(n, f);
   ok('no errors in the page', !errors.length, errors.slice(0, 5)); console.log('\n' + pass + ' passed, ' + fail + ' failed'); try { server.close(); fs.rmSync(T, { recursive: true, force: true }); } catch (e) {} process.exit(fail ? 1 : 0);
 })();

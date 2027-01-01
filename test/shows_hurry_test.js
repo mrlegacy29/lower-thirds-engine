@@ -163,9 +163,10 @@ const from = { list: 'l1', item: 'i1', arr: '' };
     if (ta) k.type(ta, 'more of one, corrected'); k.click(b(1) || on.body); await sleep(60);
     ok('Next there goes on with the song', k.air() === 'chorus end' && !!bar() && bar().textContent === 'On air 4 of 10', k.air());
     ok('...the slide being edited stays open, with its words kept', k.ev('shEdOn()&&shLayerEdit.slide') === 'v2' && k.$('shEdTa').value === 'more of one, corrected' && sl('v2').text === 'more of one, corrected', [k.ev('shEdOn()&&shLayerEdit.slide'), sl('v2').text]);
+    const dot = () => k.ev('[...document.querySelectorAll("#shEdStrip .sh-et.air")].map(t=>t.dataset.slide).join()'), liveId = () => k.ev('shLive.slide'); ok('...and the red dot in the strip is on the slide that is on air', dot() === liveId() && dot() !== '', [dot(), liveId()]);
     k.ev('pvStage.pickMany([selectedId],selectedId)'); k.key('ArrowDown', {}, on.body); k.click(b(1) || on.body); await sleep(20); ok('...and a layer moved a moment ago is kept first', (sl('v2').layers || []).length > 0 && k.air() === 'verse two', [(sl('v2').layers || []).length, k.air()]);
     k.click(b(0) || on.body); await sleep(20); ok('Back goes back', k.air() === 'chorus end', k.air());
-    k.ev('shClear("slide")'); await sleep(20); ok('nothing up: it isn\'t there', !!bar() && bar().hidden);
+    k.ev('shClear("slide")'); await sleep(20); ok('nothing up: it isn\'t there', !!bar() && bar().hidden); ok('...and no slide in the strip has the dot', dot() === '', dot());
     k.ev('shLayersDone(true)'); await sleep(40); T.open('pb'); T.go('pa', 2); T.open('pb'); await sleep(20); k.ev('shEdOpen()'); await sleep(60); k.click(b(1) || on.body); await sleep(40); ok('another song open in the editor: the one on air goes on', k.air() === 'chorus end' && k.ev('shEdOn()&&shLayerEdit.pres') === 'pb', k.air());
     k.W.close(); }
 

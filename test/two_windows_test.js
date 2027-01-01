@@ -4,6 +4,7 @@
 //   - opening a second window, with a library of its own, changes nothing that is on air, by itself or while
 //     somebody works in it; a click or a change of what is up there does;
 //   - what another window puts up or takes down is what every window shows, with its sound in one of them only;
+//   - its timers and the scripture list as well, and every window keeps what is up for the next start;
 //   - the line that says so at the top and in Check, and that it waits for a second look;
 //   - the server was away and comes back with nothing: what this window had on air goes out once more, and only then;
 //   - the app closed with a slide up: one button puts it back, and nothing comes back by itself;
@@ -160,10 +161,10 @@ const F8 = async () => {      // All on
 
 const I1look = async () => {      // what is plugged in, by its name
   const C = { opened: [] }, p = boot(hub(), { doc: DOC({ screens: SCR.slice(0, 1).concat([{ id: 'tv', name: 'Foyer', kind: 'display', dest: { display: '3' } }]) }), desk: desk(C) }); await p.ready; p.ev(show('main')); await until(() => p.$('shScrAdd')); await sleep(100); p.click(p.$('shScrAdd')); await sleep(50); const it = () => p.menu().map(x => x.textContent.trim());
-  ok('Add screen: the projector stands first, by name and size', /^EPSON PJ, 1920 \u00d7 1080/.test(it()[0]), it()); ok('Under a heading of its own', /Plugged in now/.test(p.D.body.textContent)); ok('Without the display this window is on and the one that is in use', !it().some(x => /Built-in|LG TV/.test(x)), it());
+  ok('Add screen: the projector stands first, by name and size', /^EPSON PJ, 1920 \u00d7 1080/.test(it()[0]), it()); ok('Under a heading of its own', /Plugged in now/.test(p.menu()[0].parentElement.textContent)); ok('Without the display this window is on and the one that is in use', !it().some(x => /Built-in|LG TV/.test(x)), it());
   const pp = p.menu().find(x => /Front wall/.test(x.textContent)); ok('The one ProPresenter uses is marked and can\u2019t be picked', !!pp && /ProPresenter/.test(pp.textContent) && (pp.disabled || pp.getAttribute('aria-disabled') === 'true'), pp && pp.outerHTML.slice(0, 200)); ok('Room screen is still there', it().some(x => /^Room screen/.test(x)), it());
   p.click(p.menu()[0]); await sleep(60); const s = p.T().doc().screens[2]; ok('One click: a screen with its name and its display', !!s && s.name === 'EPSON PJ' && s.dest.display === '2' && s.kind === 'display', s); ok('Nothing opens by itself', !C.opened.length && !s.on, C.opened); p.click(p.$('shScrAdd')); await sleep(50); ok('It isn\u2019t offered twice', !it().some(x => /EPSON/.test(x)), it()); p.close();
-  const C2 = { opened: [], mon: MON.slice(0, 1) }, q = boot(hub(), { desk: desk(C2) }); await q.ready; q.ev(show('main')); await until(() => q.$('shScrAdd')); await sleep(100); q.click(q.$('shScrAdd')); await sleep(50); ok('Nothing plugged in: the menu is as it was', /^Room screen/.test(q.menu()[0].textContent) && !/Plugged in now/.test(q.D.body.textContent), q.menu().map(x => x.textContent)); q.close(); };
+  const C2 = { opened: [], mon: MON.slice(0, 1) }, q = boot(hub(), { desk: desk(C2) }); await q.ready; q.ev(show('main')); await until(() => q.$('shScrAdd')); await sleep(100); q.click(q.$('shScrAdd')); await sleep(50); ok('Nothing plugged in: the menu is as it was', /^Room screen/.test(q.menu()[0].textContent) && !/Plugged in now/.test(q.menu()[0].parentElement.textContent), q.menu().map(x => x.textContent)); q.close(); };
 
 const F3look = async () => {      // what a song does on the stream
   const H = hub(), p = boot(H, { doc: DOC({ screens: SCR.slice(0, 2) }) }); await p.ready; p.ev('program.elements=[]'); await p.tap('a1'); const was = JSON.stringify(H.show); p.ev(show('main')); await until(() => p.$('shScrSays')); await sleep(60);
@@ -171,8 +172,16 @@ const F3look = async () => {      // what a song does on the stream
   p.ev('shScrAt="w1"'); p.ev(show('w1')); await sleep(60); ok('Not on a screen in the room', !p.all('#shScrTpl').length || p.all('#shScrSays').pop().textContent.indexOf('fill the stream') < 0); ok('The ready choice says it too', /A song needs a template for that, or it goes up large/.test(p.ev('JSON.stringify(shSlooks().map(x=>x.title||x.say||x))')), 'not there');
   p.ev('program.elements=[Object.assign(createElement("text"),{visible:true,source:{kind:"live"}})]'); p.ev(show('main')); await sleep(60); ok('A look with a place for songs: no such line', !/fill the stream/.test(p.all('#shScrSays').pop().textContent), p.all('#shScrSays').pop().textContent); p.close(); };
 
+const F10 = async () => {      // what the second window knows when it takes over
+  const bd = song('bb', 'John 3', 1, { kind: 'scripture' }); bd.groups[0].slides = [{ id: 'bb1', text: 'For God so loved the world\nJohn 3:16 KJV' }]; const doc = DOC(); doc.pres.push(bd); const H = hub(), p = boot(H, { doc }), q = boot(H, { doc }); await p.ready; await q.ready; await p.tap('a2');
+  p.ev('shTmStart(shTmById("t1"))'); await sleep(1300); p.top('msgs', 'm1'); await sleep(200); const left = (w) => w.ev('shTmSecs(shDoc.timers[0])'), a = left(p), b = left(q); ok('A timer that runs in one window runs in the other, at the same time', a < 300 && Math.abs(a - b) < 1.2, [a, b]);
+  q.top('props', 'logo'); await sleep(200); const r = H.show.timers.find(t => t.id === 't1'); ok('...and what the other one puts up next doesn\u2019t set it back', !!r && !!r.r && Math.abs(left(p) - left(q)) < 1.2, r);
+  const kept = JSON.parse(q.W.localStorage.getItem('pplt.showlive.v1') || '{}'); await p.tap('a4'); await sleep(200); const k2 = JSON.parse(q.W.localStorage.getItem('pplt.showlive.v1') || '{}'); ok('The second window keeps what is up as well, for when it is closed last', (k2.slide || {}).id === 'a4', [(kept.slide || {}).id, (k2.slide || {}).id]);
+  // the list, put back in one window
+  p.ev('shGo("bb",0,{now:true})'); await sleep(150); p.ev('shGo("a",0,{now:true})'); await sleep(200); const ll = (w) => w.ev('liveLog.map(x=>x.ref).join()'); p.ev('liveLog.length||pushLog("John 3:16","KJV"); liveLog.length=1'); q.ev('liveLog.length=0'); await sleep(600); p.key('F1'); await sleep(300); const nb = p.btn('Put it back', p.$('shToast') || p.D.body); if (nb) p.click(nb); await sleep(300); ok('The scripture list that is put back in one window is there in the other', ll(p) === 'John 3:16' && ll(q) === 'John 3:16' && onAir(H) === 'a1', [ll(p), ll(q), onAir(H)]); q.close(); p.close(); };
+
 (async () => {
-  const all = { F1, F2, F2auto, line, F5, I1, F9, F3, I3, F4, F6, F8, I1look, F3look }, only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(all);
+  const all = { F1, F2, F2auto, line, F5, I1, F9, F3, I3, F4, F6, F8, I1look, F3look, F10 }, only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(all);
   for (const k of only) { try { await all[k](); } catch (e) { ok(k + ' ran to its end', false, String(e && e.stack || e)); } open.slice().forEach(p => p.close()); }
   ok('No errors on the pages', !errors.length, [...new Set(errors)].slice(0, 6)); console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })();
