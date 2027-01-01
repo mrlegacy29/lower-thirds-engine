@@ -887,7 +887,8 @@ a slide. In another look, the layer with the same name is used.
   its transition and a menu (**…**). A song can sit in a playlist twice, each time in its
   own order. Click a presentation in the library to see it on its own.
 - **The bar at the foot**: **+ New slide**, a blank slide, a name, back and next with where you are, three ways to
-  see the slides (**Tiles**, **Words**, **Table**) and their size. A click goes straight up. To have it wait
+  see the slides (**Tiles**, **Words**, **Table**) and their size. The slider goes from many small slides to one that fills the page;
+  Ctrl (⌘) and the wheel over the slides does the same, and so does a right-click on **Tiles**. A click goes straight up. To have it wait
   for **Take** instead, choose **Settings, General, Clicking a slide: Shows it on Preview first**; **Click: On air / Preview** is
   then in this bar too, to change it for a moment. A slide and a background picked
   one after the other wait together, and Take sends both. **Esc** lets go of them.

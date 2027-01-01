@@ -10,13 +10,13 @@
 //     cue, filling a placeholder; nothing is redrawn that didn't change;
 //   - stepping: a playlist somebody only opened starts at its first item, cue included; the page
 //     follows the live slide unless something else is open or a slide is being typed into;
-//   - the three views, the usual transition, the clear buttons, the column widths, Ctrl+F;
+//   - the three views, the size of the slides from many in a row to one alone, the usual transition, the clear buttons, the column widths, Ctrl+F;
 //   - Click: Preview: a slide and a background wait together, and → goes on from the right place;
 //   - what an outside review of the page found (12 things), each one here.
 const fs = require('fs'), path = require('path');
 const { clicks } = require('./_settings');
 const { JSDOM } = require('jsdom');
-const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
+const MARK = '  let presets=loadPresets();', html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8').replace(MARK, () => '  window.__ev=(c)=>eval(c);' + MARK);
 let pass = 0, fail = 0;
 const ok = (n, c, extra) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n + (c || extra === undefined ? '' : '   -> ' + extra)); c ? pass++ : fail++; };
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -160,6 +160,16 @@ const page = (ui, doc) => { const o = { 'pplt.shows.v1': doc || DOC(), 'pplt.vie
   ok('...a click on a row puts it up', say() === 'the chorus');
   ok('the size slider and the view are kept', !!q('#shRun .sh-size input') && JSON.parse(W.localStorage.getItem('pplt.showsui.v1')).view === 'table');
   click(q('.sh-vws [data-view="grid"]')); await sleep(20);
+
+  /* ---- how large the slides are ---- */
+  { const ev = (c) => W.__ev(c), g = $('shGrid'), z = () => q('#shSize'), n = () => ev('shRowN.n'), tw = () => parseFloat(g.style.getPropertyValue('--tw')), set = (v) => { z().value = String(v); z().dispatchEvent(new W.Event('input', { bubbles: true })); }, size = (w, h) => { Object.defineProperty(g, 'clientWidth', { configurable: true, value: w }); Object.defineProperty(g, 'clientHeight', { configurable: true, value: h }); ev('shFit()'); };
+    const was = ev('shUI.size'); size(1200, 900); ok('the slider has a step for every number of slides in a row', z().min === '1' && z().max === '8' && z().step === '1', [z().min, z().max]); const seen = []; for (let v = 1; v <= 8; v++) { set(v); seen.push(n()); } ok('...and each step is one slide fewer, down to one', seen.join() === '8,7,6,5,4,3,2,1', seen);
+    ok('at the end one slide fills the page', tw() === 1167 && z().value === '8' && /one slide at a time/i.test(z().title), [tw(), z().title]); ok('...and the size is kept', JSON.parse(W.localStorage.getItem('pplt.showsui.v1')).size === ev('shUI.size') && ev('shUI.size') > 340, ev('shUI.size'));
+    size(1200, 500); ok('a low window: the slide is as large as it is seen whole', tw() * 9 / 16 + 25 < 446 && tw() >= 700 && g.classList.contains('one'), tw()); size(1000, 900); ok('the column a little narrower: still one', n() === 1); size(1400, 900); ok('...and a little wider', n() === 1); size(1200, 900); set(7); size(1100, 900); ok('two stay two as well', n() === 2, n()); size(1300, 900); ok('...both ways', n() === 2, n());
+    const wheel = (d, o) => { const e = new W.WheelEvent('wheel', Object.assign({ deltaY: d, bubbles: true, cancelable: true }, o)); g.dispatchEvent(e); return e.defaultPrevented; }; ok('Ctrl and the wheel: larger', wheel(-100, { ctrlKey: true }) && n() === 1, n()); ok('...and smaller', wheel(100, { metaKey: true }) && n() === 2, n()); ok('the wheel alone scrolls, as always', !wheel(100) && n() === 2);
+    const m = ev('shSizes().map(x=>(x.check?"*":"")+x.label).join()'); ok('the same sizes in the menu of Tiles', /\*Two in a row,One at a time$/.test(m) && /^Small/.test(m), m); ev('shSizes().pop().run()'); ok('...one click: one at a time', n() === 1 && z().value === z().max);
+    click(q('.sh-vws [data-view="easy"]')); await sleep(20); ok('Words: the same slider makes the letters larger, further than before', z().max === '490' && z().step === '4', z().max); set(488); ok('...', parseFloat(g.style.getPropertyValue('--ez')) > 40, g.style.getPropertyValue('--ez')); click(q('.sh-vws [data-view="grid"]')); await sleep(20);
+    delete g.clientWidth; delete g.clientHeight; ev(`shUI.size=${was}; shSaveUI(); shFit()`); await sleep(20); }
 
   /* ---- the usual transition ---- */
   T.set(Object.assign(T.doc(), {})); const ui0 = T.ui();

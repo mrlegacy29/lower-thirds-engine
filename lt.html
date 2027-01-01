@@ -1498,7 +1498,7 @@
   .sh-size{display:flex;align-items:center;gap:5px;color:var(--faint)}
   .sh-size i{display:grid;place-items:center}
   .sh-size svg{width:14px;height:14px;display:block}
-  .sh-size input{width:84px}
+  .sh-size input{width:96px}
   /* the Bible, over the slides */
   .sh-bib{display:none;flex-direction:column;min-height:0;min-width:0;background:var(--bg)} .sh-bib.open{display:flex}
   /* with the Bible open, the slides of the passage are a low row under it, and beside them where the service is */
@@ -1560,6 +1560,8 @@
   .sh-tile,.sh-cue{position:relative;display:block;flex:none;width:var(--tw,188px);padding:0;border:0;text-align:left;border-radius:5px;color:var(--ink);
     background:#000;box-shadow:0 0 0 1px #000;overflow:visible}
   .sh-tile:hover,.sh-cue:hover{box-shadow:0 0 0 2px #77756F}
+  .sh-tile{scroll-margin:54px 0 8px}      /* (clear of the song's own bar, which stays at the top) */
+  .sh-grid.one .sh-tiles{justify-content:center}      /* one slide in a row, as large as it is seen whole: shFit */
   .sh-tile .sh-th,.sh-cue .sh-th{border-radius:5px 5px 0 0}
   /* the strip under a slide: its number, its group on the group's first slide, its label, its key */
   .sh-tile .ft,.sh-cue .ft{display:flex;align-items:center;gap:7px;height:25px;padding:0 7px;border-radius:0 0 5px 5px;background:color-mix(in srgb,var(--gc,#6E7B8B) 34%,#1B1B1D);box-shadow:inset 0 3px 0 var(--gc,#6E7B8B);color:var(--ink);font-size:11.5px;font-weight:600;line-height:1;padding-top:3px}
@@ -1714,7 +1716,7 @@
   .sh-run .pos.live::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--live);vertical-align:1px}
   .sh-run .seg{padding:3px;margin:0}
   .sh-run .seg button{min-height:28px;padding:3px 10px}
-  @container (max-width:1000px){ .sh-size{display:none} }
+  @container (max-width:1000px){ .sh-size input{width:72px} .sh-size i{display:none} .sh-run .e:has(.seg) .sh-size{display:none} } @container (max-width:840px){ .sh-size{display:none} }
   .sh-timer{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:4px 8px;border:1px solid transparent;border-radius:7px;background:none;font:600 13.5px/1 var(--ui);color:var(--muted);font-variant-numeric:tabular-nums}
   .sh-timer i{display:grid;place-items:center} .sh-timer svg{width:14px;height:14px}
   .sh-timer:hover{border-color:var(--line2);color:var(--ink)}
@@ -23726,7 +23728,7 @@ if(!isOutput){
   if(typeof shUI.mid!=="string") shUI.mid=(shUI.tab==="playlists"&&shUI.list)||"";
   if(!/^(grid|easy|table)$/.test(shUI.view)) shUI.view="grid";
   shUI.q="";                               // a search never outlives the session
-  shUI.size=Math.max(120,Math.min(340,+shUI.size||188));
+  shUI.size=Math.max(120,Math.min(4000,+shUI.size||188));
   // phones, tablets and Wi-Fi screens: how the server says it stands, and what was last sent for them
   const shNet={info:null,doc:"",live:"",T:0,busy:false,full:true,paint:null}, shLk={info:null,was:null,st:{},n:0,u:0,T:0,hold:false,q:Promise.resolve(),said:new Map(),here:new Set(),gone:new Map(),paint:null};
   function shSaveUI(){ lsSet(LS_SHOWSUI,shUI); shNetSoon(); }
@@ -25589,7 +25591,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       el("div",{class:"sh-bin",id:"shBin"}));
     shRenderTop(); shRenderClr(); shLayout(); shRenderBin();
     $("shLib").append(v("r","Drag to make this column wider or narrower; double-click puts it back","wl",200,480,1));
-    if(typeof ResizeObserver==="function") try{ new ResizeObserver(()=>shFit()).observe($("shGrid")); new ResizeObserver(()=>shPgSm()).observe(shRoot.querySelector(".sh-right")); new ResizeObserver(()=>shLooksFit()).observe($("shInsp")); }catch(e){}
+    if(typeof ResizeObserver==="function") try{ $("shGrid").addEventListener("wheel",shZoomWheel,{passive:false}); new ResizeObserver(()=>shFit()).observe($("shGrid")); new ResizeObserver(()=>shPgSm()).observe(shRoot.querySelector(".sh-right")); new ResizeObserver(()=>shLooksFit()).observe($("shInsp")); }catch(e){}
   }
   // the widths and the split the operator chose; nothing chosen: the stylesheet's own
   function shLayout(){ [["--shl",shUI.wl],["--shr",shUI.wr]].forEach(([k,v])=>{ const n=$("console-root"); if(v>0) n.style.setProperty(k,v+"px"); else n.style.removeProperty(k); });
@@ -26351,15 +26353,28 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     const more=el("button",{type:"button",class:"btn tiny",text:"More\u2026",title:"Other playlists",onclick:()=>shMenuAt(more,shBinPkMenu())}); bar.append(more,el("span",{class:"sp"}),el("button",{type:"button",class:"btn tiny ghost",text:"Select none",title:"Esc does the same",onclick:shBinPkOff})); }
   function shUseBg(m){ if(shUI.clickPv) shStageBg(m); else shSendBg(m); }
 
-  // the slides fill the row: as many as fit at the chosen size, stretched to share what is left
-  const SH_GAP=12;
+  // the slides fill the row: as many as fit at the chosen size, stretched to share what is left. One alone in its row is as large as it can be seen whole
+  const SH_GAP=12, SH_LINE=490, shRowN={n:4,max:6,W:803}, shInRow=(W,size)=>Math.max(1,Math.floor((W+SH_GAP)/(size+SH_GAP)));      // SH_LINE: the largest for Words and Table
+  // the size that stands for n in a row: halfway to one more, so that a column pulled a little wider doesn't change how many there are
+  const shSizeOf=(n)=>{ const w=(k)=>(shRowN.W-SH_GAP*(k-1))/k; return Math.max(120,Math.min(4000,Math.round((w(n)+w(n+1))/2))); };
   function shFit(){ const g=$("shGrid"); if(!g) return;
-    const row=!!shUI.bib.on, W=Math.max(160,(g.clientWidth||836)-33), n=Math.max(1,Math.floor((W+SH_GAP)/(shUI.size+SH_GAP))), w=row?128:Math.floor((W-SH_GAP*(n-1))/n);
+    const row=!!shUI.bib.on, W=Math.max(160,(g.clientWidth||836)-33), n=shInRow(W,shUI.size), H=g.clientHeight, one=!row&&n===1&&shUI.view==="grid", all=Math.floor((W-SH_GAP*(n-1))/n), w=row?128:one&&H?Math.min(W,Math.max(Math.round(W*.6),Math.floor((H-54-25-20)*16/9))):all;
+    shRowN.n=n; shRowN.W=W; shRowN.max=shInRow(W,120); g.classList.toggle("one",one&&w<W); shSizeBar();
     g.style.setProperty("--tw",w+"px"); g.style.setProperty("--k",String(w/1920));
-    const z=Math.max(.8,Math.min(1.9,shUI.size/188)); g.style.setProperty("--ez",(16*z).toFixed(1)+"px"); g.style.setProperty("--tz",Math.round(80*z)+"px"); g.style.setProperty("--tzn",String(Math.round(80*z)));
+    const z=Math.max(.8,Math.min(2.6,shUI.size/188)); g.style.setProperty("--ez",(16*z).toFixed(1)+"px"); g.style.setProperty("--tz",Math.round(80*z)+"px"); g.style.setProperty("--tzn",String(Math.round(80*z)));
     // how tall each part will be, so the scroll bar is right before the ones out of sight are drawn
     const h=shUI.view==="grid"?w*9/16+25+SH_GAP:shUI.view==="table"?45*z+14:44*z+14;
     shSecs.forEach(s=>{ if(s.kind!=="pres"||!s.el) return; if(row){ s.el.style.containIntrinsicSize="auto 118px"; return; } const k=s.shut?0:s.el.querySelectorAll(".sh-tile").length; s.el.style.containIntrinsicSize="auto "+Math.round(46+(shUI.view==="grid"?Math.ceil(k/n):k)*h)+"px"; }); }
+  // the slider: with pictures each step of it is one slide fewer in the row, up to one alone; in Words and Table the letters grow
+  function shSizeBar(){ const n=$("shSize"); if(!n) return; const g=shUI.view==="grid", put=(k,v)=>{ v=String(v); if(n.getAttribute(k)!==v) n.setAttribute(k,v); }, say=!g?"Size of the words":shRowN.n===1?"One slide at a time":shRowN.n+" slides in a row";
+    put("min",g?1:120); put("max",g?shRowN.max:SH_LINE); put("step",g?1:4); const v=String(g?shRowN.max+1-shRowN.n:Math.min(SH_LINE,shUI.size)); if(n.value!==v) n.value=v; put("title",(g?"Slide size: "+say.toLowerCase():say)+". Over the slides, hold "+(KEY_MAC?"\u2318":"Ctrl")+" and scroll"); put("aria-valuetext",say); }
+  // the slide that is picked, or else the one at the top, stays where it is while the size changes
+  function shZoomTo(size){ const g=$("shGrid"), G=g&&g.getBoundingClientRect(), s=shActSec(), a=s&&s.el.querySelector('.sh-tile[data-idx="'+shUI.at+'"]'), R=(n)=>n.getBoundingClientRect(), seen=(n)=>!!n&&R(n).bottom>G.top+60&&R(n).top<G.bottom-30;
+    let n=G&&seen(a)?a:null; if(G&&!n&&document.elementFromPoint){ const h=document.elementFromPoint(G.left+60,G.top+100); n=h&&h.closest?h.closest(".sh-tile"):null; } const y=n?R(n).top:0;
+    shUI.size=Math.max(120,Math.min(4000,Math.round(size))); shSaveUI(); shFit(); if(n){ g.scrollTop+=R(n).top-y; shInto(n); } }
+  const shZoomBy=(d)=>{ if(shUI.view==="grid"){ const n=Math.max(1,Math.min(shRowN.max,shRowN.n-d)); if(n!==shRowN.n) shZoomTo(shSizeOf(n)); } else shZoomTo(Math.min(SH_LINE,shUI.size*(d>0?1.12:1/1.12))); };
+  // Cmd or Ctrl and the wheel, or two fingers on the trackpad, over the slides
+  let shWhN=0, shWhT=0; function shZoomWheel(e){ if(!(e.ctrlKey||e.metaKey)||shUI.bib.on) return; e.preventDefault(); const now=Date.now(), d=-e.deltaY*(e.deltaMode===1?30:1); if(now-shWhT>400||d*shWhN<0) shWhN=0; shWhT=now; shWhN+=d; if(Math.abs(shWhN)<24) return; shZoomBy(shWhN>0?1:-1); shWhN=0; }
   // Program (and Preview with its Take key) move into the view while it is open, and back after
   function shMonitors(inView){
     const mons=document.querySelector("#console-root .mons"), trans=$("btnTrans")&&$("btnTrans").closest(".transbar"), dst=$("shMons");
@@ -27719,7 +27734,8 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     return [].concat(p?[{heading:p.name},{label:"New slide",title:"After the selected one",run:()=>shAddSlide(p,shFind(p,shUI.sel)?shUI.sel:null)},...(shTmp(p)?[]:[shBlankItem(()=>shBlank())]),{label:"A name\u2026",title:"Somebody\u2019s name, title and city, as a lower third",run:()=>nmAsk("")},{label:"New group\u2026",title:"Verse 2, Chorus, Bridge\u2026",run:()=>shAddGroup(p)}]:[],
       l?[{heading:l.name}].concat(shAddItemMenu(l).filter(x=>!(p&&(x.name||!shTmp(p)&&x.blank)))):p?["-",{label:"New presentation",sub:shNewMenu().slice(1)}]:shNewMenu()); }
   // the sizes a slide's picture can have, for the menus (the bar has a slider where there is room for it)
-  const shSizes=()=>[[132,"Small"],[188,"Medium"],[250,"Large"],[330,"Extra large"]].map(([v,t])=>({label:t,check:Math.abs(shUI.size-v)<16,run:()=>{ shUI.size=v; shSaveUI(); shFit(); shRenderRun(); shScrollTo(shUI.at); }}));
+  const shSizes=()=>{ const l=[[132,"Small"],[188,"Medium"],[250,"Large"],[330,"Extra large"]], it=(label,check,size)=>({label,check,run:()=>shZoomTo(size)}); if(shUI.view!=="grid") return l.concat([[SH_LINE,"Largest"]]).map(([v,t])=>it(t,Math.abs(shUI.size-v)<16,v));
+    const W=shRowN.W, had=new Set(); return l.filter(([v])=>{ const n=shInRow(W,v); return n>2&&!had.has(n)&&had.add(n); }).map(([v,t])=>it(t,shInRow(W,v)===shRowN.n,v)).concat(shRowN.max>1?[it("Two in a row",shRowN.n===2,shSizeOf(2))]:[],[it("One at a time",shRowN.n===1,shSizeOf(1))]); };
   function shRenderRun(){
     const bar=$("shRun"); if(!bar) return; bar.innerHTML="";
     const seg=el("div",{class:"seg",role:"group","aria-label":"What a click on a slide does"},[["live","On air"],["pv","Preview"]].map(([v,t])=>
@@ -27729,8 +27745,8 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     const vw=el("div",{class:"sh-vws",role:"group","aria-label":"How the slides are shown"},[["grid","Tiles","A picture of each slide"],["easy","Words","Just the text, easy to read"],["table","Table","Everything about each slide in a row"]].map(([v,t,title])=>
       el("button",{type:"button",class:shUI.view===v?"on":"","data-view":v,"aria-pressed":String(shUI.view===v),text:t,title:title+". Right-click for the size",onclick:()=>{ shUI.view=v; shSaveUI(); shRenderRun(); shRenderGrid(); shScrollTo(shUI.at); }})));
     vw.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{heading:"Slide size"}].concat(shSizes())); };
-    const size=el("input",{type:"range",min:"120",max:"340",step:"4",value:String(shUI.size),title:"Slide size","aria-label":"Slide size"});
-    size.oninput=()=>{ shUI.size=+size.value; shSaveUI(); shFit(); }; size.onchange=()=>size.blur();
+    const size=el("input",{type:"range",id:"shSize",min:"1",max:"6",step:"1","aria-label":"Slide size"});
+    size.oninput=()=>shZoomTo(shUI.view==="grid"?shSizeOf(shRowN.max+1-size.value):+size.value); size.onchange=()=>size.blur();
     const P=shPres(shUI.pres), own=!!P;
     bar.append(el("div",{class:"b"},[
         el("div",{class:"sh-new"},[el("button",{type:"button",class:"nw",id:"shNewBtn",title:own?"A new slide after the selected one, ready to type in":"A presentation, a slide, or something for the playlist",html:svg("plus")+"<span>"+(own?"New slide":"Add")+"</span>",onclick:(e)=>{ const p=shPres(shUI.pres); if(p) shAddSlide(p,shFind(p,shUI.sel)?shUI.sel:null); else shMenuAt(e.currentTarget,shAddMenu()); }}),
@@ -27741,7 +27757,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
         el("button",{type:"button",class:"sh-chip sh-auto",id:"shAutoBtn",title:"The slide on air goes on by itself. Click to hold it there",style:"display:none",onclick:(e)=>{ const b=e.currentTarget; shAutoHold(b.dataset.on!=="true"); b.blur(); }},[el("i"),el("span",{text:""})])]),
       el("div",{class:"e"},[el("span",{class:"sh-size",title:"Slide size"},[el("i",{html:shSvg("small")}),size,el("i",{html:shSvg("big")})]),
         shUI.clickPv?el("div",{class:"rg"},[el("span",{class:"lbl",text:"Click"}),seg]):null,vw]));      // (on air is the usual one: Settings, General)
-    shPaintRun(); shAutoPaint();      // (a new button starts hidden: the countdown goes on it at once)
+    shSizeBar(); shPaintRun(); shAutoPaint();      // (a new button starts hidden: the countdown goes on it at once)
   }
   // it is switched on, and the display it goes to isn't there (known once the displays have been listed)
   function shAway(s){ return shHasDisplays()&&!!shSeen&&!shSeen.some(d=>String(d.id)===String(s.dest.display)); }
