@@ -1537,6 +1537,7 @@ press **Done** without it, the next song has the changes.
   speed** says where it comes from: how fast the moving background behind it in ProPresenter goes, how quickly its slides follow each other, or only what you choose. **Slow**, **Medium** and
   **Fast** beside the song's name choose it by hand: that counts first, and is on air at once. The line under them says why it goes at the speed it does. A background is measured from its file,
   so ProPresenter has to be on the same computer. The app does that by itself while nothing is up; one it sees for the first time in the middle of a song takes a few seconds, at the medium speed.
+  The videos behind your own slides in Shows are measured the same way, songs first, with or without ProPresenter.
 - **A speed of its own for each song.** Under **Motion**, set **Speed** to **Worked out for each song** and there are no steps: every song gets a time
   anywhere between **Slowest** and **Quickest**, worked out from its drums, else from how fast its background moves, else from how quickly its slides are
   clicked. **How it knows a song's speed** can be set to only one of them. With drums the words can also take half a beat, one beat or two. The box in the
