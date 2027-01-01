@@ -79,7 +79,7 @@
   #sheet{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
   #sheet .s{width:min(520px,100%);background:var(--p1);border-radius:18px 18px 0 0;padding:16px 14px calc(16px + var(--sb));display:grid;grid-template-columns:1fr 1fr;gap:10px}
   #sheet h2{grid-column:1/-1;margin:0 4px 2px;font-size:16px} #sheet button{height:56px;border-radius:12px;border:1px solid var(--line);background:var(--p2);font-weight:650} #sheet button:active{background:var(--p3)}
-  #sheet button.up{border-color:var(--live);color:#FF9A93} #sheet .all{grid-column:1/-1} #sheet .all.up{background:var(--live);color:#fff} #sheet .no{grid-column:1/-1;background:none;border:0;color:var(--mut);height:44px}
+  #sheet button.up{border-color:var(--live);color:#FF9A93} #sheet .all{grid-column:1/-1} #sheet .all.up{background:#D6322A;color:#fff} #sheet .no{grid-column:1/-1;background:none;border:0;color:var(--mut);height:44px}
   #toast{position:fixed;left:50%;bottom:calc(158px + var(--sb));transform:translateX(-50%);background:#EFEDE8;color:#1C1B18;font-weight:600;padding:11px 16px;border-radius:12px;max-width:min(420px,calc(100vw - 32px));z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.45)}
 
   /* a tablet: what to pick on the left, the slides on the right */
@@ -121,7 +121,7 @@
   function icon(d){ var s=document.createElementNS("http://www.w3.org/2000/svg","svg"), p=document.createElementNS("http://www.w3.org/2000/svg","path"); s.setAttribute("viewBox","0 0 24 24"); p.setAttribute("d",d); s.append(p); return s; }
   var IC={pres:"M4 5h16v11H4zM9 20h6",media:"M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4",play:"M8 5l11 7-11 7z",pause:"M8 5v14M16 5v14",reset:"M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5",go:"M9 5l7 7-7 7",tick:"M5 12.5l4.5 4.5L19 7.5"};
   // black or white words, whichever can be read on that color
-  function ink(c){ var m=/^#([0-9a-f]{6})$/i.exec(c||""); if(!m) return "#fff"; var v=parseInt(m[1],16); return (((v>>16)&255)*.299+((v>>8)&255)*.587+(v&255)*.114)>150?"#101012":"#fff"; }
+  function ink(c){ var m=/^#([0-9a-f]{6})$/i.exec(c||""); if(!m) return "#fff"; var v=parseInt(m[1],16), l=[16,8,0].map(function(s){ var x=((v>>s)&255)/255; return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4); }); return .2126*l[0]+.7152*l[1]+.0722*l[2]>.18?"#000":"#fff"; }      // (the one of the two that reads better)
   function toast(t){ var n=$("toast"); n.textContent=t; n.hidden=false; clearTimeout(toastT); toastT=setTimeout(function(){ n.hidden=true; },4200); }
 
   /* ---- asking the computer ---- */
