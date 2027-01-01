@@ -91,8 +91,8 @@ function makeEventSource() {
   const btn = () => D.getElementById('btnTrans');
   const btnText = () => ((btn() && btn().querySelector('span')) || {}).textContent || '';
 
-  await until(() => /ON AIR|TAKEN/.test(btnText()), 4000);
-  ok('boots with Program matching Preview (TAKEN while nothing shows, 1.88.0)', /ON AIR|TAKEN/.test(btnText()) && btn().classList.contains('synced'));
+  await until(() => /^(ON AIR|TAKE)$/.test(btnText()), 4000);
+  ok('boots with Program matching Preview (TAKE while nothing was taken)', /^(ON AIR|TAKE)$/.test(btnText()) && btn().classList.contains('synced'));
 
   // Frames in the strip under Preview → the first Christmas look
   const strip = require('./_strip')(D);
