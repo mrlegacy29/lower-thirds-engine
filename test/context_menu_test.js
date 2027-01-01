@@ -45,7 +45,7 @@ const PV = () => JSON.parse(W.localStorage.getItem('pplt.preview.v2'));
 const PG = () => W.localStorage.getItem('pplt.program.v2');
 const els = () => PV().elements;
 const byName = (n) => els().find(e => e.name === n);
-const roots = () => [...D.querySelectorAll('#pv-scaler > *')];
+const roots = () => [...D.querySelectorAll('#pv-scaler > .lt-el')];      // (the layers; the line round the picked one is there too)
 const rootOf = (id) => roots()[els().findIndex(e => e.id === id)];
 const menus = () => [...D.querySelectorAll('.ctx-menu')];
 const top = () => menus()[menus().length - 1];
