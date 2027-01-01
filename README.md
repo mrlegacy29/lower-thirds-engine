@@ -2447,11 +2447,13 @@ belongs together, and what isn't doesn't.
 
 The layer you are editing is **blue**, in the same way everywhere:
 
-- its block in the list has a blue edge and the word **Editing** (a frame something of which is being edited has
-  a thin blue edge, without the word);
+- its block in the list has a blue edge and the word **Editing**. When it is linked to a frame, the frame's block has
+  a thin blue edge, and folded to one line it says which one in it is being edited. Linked to several frames, it is
+  marked in the one where you clicked it;
 - the heading of the settings under the list says **Editing** and its name, which frame it is linked to, and
-  whether it is hidden in Preview. It stays in sight while you scroll through the settings;
-- on Preview its name stands on its box. A layer whose slide isn't live says so there: *Scripture: example words,
+  whether it is hidden in Preview, by itself or together with the layer it shows with. It stays in sight while you scroll through the settings;
+- on Preview there is a line round it and its name stands on it, over everything else, also when another layer is in
+  front of it. A layer whose slide isn't live says so there: *Scripture: example words,
   not on air*;
 - under **On air now** its tile has a blue ring.
 

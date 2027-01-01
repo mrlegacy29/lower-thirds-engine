@@ -180,16 +180,15 @@
 
   /* selection + handles (preview only) */
   .lt-el.interactive{cursor:move}
-  .lt-el.selected{outline:calc(2px*var(--pk,1)) solid var(--pick);outline-offset:calc(1px*var(--pk,1))}
-  .lt-el.pt:not(.selected){outline:calc(2px*var(--pk,1)) dashed var(--pick);outline-offset:calc(1px*var(--pk,1))} .lt-el.full:is(.selected,.pt){outline-offset:calc(-3px*var(--pk,1))!important}
-  .lt-el.selected[data-pick]::after{content:attr(data-pick);position:absolute;left:var(--pkx,0);top:var(--pky,0);max-width:calc(250px*var(--pk,1));overflow:hidden;text-overflow:ellipsis;
-    padding:0 calc(7px*var(--pk,1));border-radius:calc(5px*var(--pk,1));background:var(--pick);color:#0B1828;font:700 calc(12px*var(--pk,1))/calc(19px*var(--pk,1)) var(--ui);letter-spacing:0;text-align:left;text-shadow:none;text-transform:none;white-space:nowrap;pointer-events:none;z-index:60}
-  .scaler.many .lt-el.selected[data-pick]::after,.scaler.pen .lt-el.selected[data-pick]::after{display:none}
+  /* the picked one's line and its name (.lt-pick), and the line of the one that is pointed at in the list (.pt): over every layer,
+     so that a frame in front of it doesn't cover them, and the same size on the screen however large Preview is */
+  .lt-pick{position:absolute;pointer-events:none;z-index:99975} .lt-pick>*{position:absolute;transition:inherit} .lt-pick>i{inset:0;outline:calc(2px*var(--pk,1)) solid var(--pick);outline-offset:calc(1px*var(--pk,1))} .lt-pick:is(.pt,.ex)>i{outline-style:dashed}
+  .scaler.ed .lt-pick>i{outline-width:var(--ol,2px);outline-offset:var(--ol,2px)} .scaler .lt-pick.full>i{outline-offset:calc(-3px*var(--pk,1))}
+  .lt-pick>b{max-width:calc(250px*var(--pk,1));overflow:hidden;text-overflow:ellipsis;padding:0 calc(7px*var(--pk,1));border-radius:calc(5px*var(--pk,1));background:var(--pick);color:#0B1828;font:700 calc(12px*var(--pk,1))/calc(19px*var(--pk,1)) var(--ui);white-space:nowrap} .lt-pick.ex>b{max-width:none}
+  .scaler:is(.many,.pen) .lt-pick>b{display:none}
   /* Preview only: a live-fed layer whose slide isn't live, shown because it is the one being
      edited (its example words). It is off on Program and OBS; the dashes and the tag say so. */
-  .lt-el.lt-ex{outline:calc(2px*var(--pk,1)) dashed var(--pick);outline-offset:calc(2px*var(--pk,1))}
-  .lt-el.selected.lt-ex[data-pick]::after{content:attr(data-pick) ": example words, not on air";max-width:none}
-  .lt-el.selected.lt-ex.lt-exp[data-pick]::after{content:attr(data-pick) ": example picture, not on air"}
+  .lt-el.lt-ex:not(.selected){outline:calc(2px*var(--pk,1)) dashed var(--pick);outline-offset:calc(2px*var(--pk,1))}
   .lt-handle{position:absolute;width:26px;height:26px;border-radius:50%;
     background:var(--pv);border:3px solid #0a0e14;display:none;z-index:50;
     transform:translate(-50%,-50%)}
@@ -204,8 +203,6 @@
   .lt-view .gl.v{top:0;bottom:0;width:calc(9px*var(--k,1));margin-left:calc(-4.5px*var(--k,1));cursor:ew-resize;background:linear-gradient(to right,transparent 40%,#19d3c5 40%,#19d3c5 60%,transparent 60%)} .lt-view .gl.h{left:0;right:0;height:calc(9px*var(--k,1));margin-top:calc(-4.5px*var(--k,1));cursor:ns-resize;background:linear-gradient(to bottom,transparent 40%,#19d3c5 40%,#19d3c5 60%,transparent 60%)}
   .lt-pen{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:99995;cursor:crosshair} .lt-pen .pp{cursor:move}
   .lt-frame{position:absolute;inset:0;pointer-events:none;z-index:50} .lt-frame .lt-handle{pointer-events:auto}
-  .scaler.ed .lt-el.selected,.scaler.ed .lt-el.selected.turned>.lt-frame{outline-width:var(--ol,2px);outline-offset:var(--ol,2px)}
-  .lt-el.selected.turned{outline-color:transparent} .lt-el.selected.turned>.lt-frame{outline:calc(2px*var(--pk,1)) solid var(--pick);outline-offset:calc(1px*var(--pk,1))}
   .lt-el.interactive .lt-handle.h-n,.lt-el.interactive .lt-handle.h-e,.lt-el.interactive .lt-handle.h-s,.lt-el.interactive .lt-handle.h-w,.lt-el.interactive .lt-handle.h-rot{display:none}
   .h-nw{left:0;top:0;cursor:nwse-resize}
   .h-ne{left:100%;top:0;cursor:nesw-resize}
@@ -328,8 +325,10 @@
   .insnm{position:relative;display:block;margin:0 0 8px} .secbody>.insnm>.fld:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} .secbody>.insnm>input[type=text]{width:calc(100% + 18px);max-width:none;height:34px;margin:0 -9px;padding:0 9px;border-color:transparent;background:none;font-size:15px;font-weight:650} .secbody>.insnm>input[type=text]:hover{background:var(--panel2)} .secbody>.insnm>input[type=text]:focus{border-color:var(--line2);background:var(--field)}
   /* it stays in sight while the settings under it are scrolled */
   details.sec[data-sec="element"]>.secbody{padding-top:0!important} details.sec[data-sec="element"]>.secbody>.insnm{position:sticky;top:0;z-index:4;display:flex;flex-direction:column;margin:0 -18px 10px;padding:8px 18px 5px;background:var(--pickbg);box-shadow:inset 3px 0 0 var(--pick),inset 0 1px 0 var(--pickln),0 8px 10px -8px rgba(0,0,0,.6)}
-  .inw{order:-1;min-width:0;font-size:12.5px;line-height:1.35;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .inw b{color:var(--pickink);font-weight:650} .secbody>.insnm>input[type=text]:hover{background:rgba(255,255,255,.07)}
-  details.sec[data-sec="element"]>.secbody>.itabs{top:66px;box-shadow:0 0 0 7px var(--panel),0 14px 12px -6px rgba(0,0,0,.45)}
+  .inw{order:-1;min-width:0;font-size:12.5px;line-height:1.35;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .inw b{color:var(--pickink);font-weight:650} .secbody>.insnm>input[type=text]:hover:not(:focus){background:rgba(255,255,255,.07)}
+  details.sec[data-sec="element"]>.secbody>.itabs{top:66px;margin-top:10px;box-shadow:0 0 0 7px var(--panel),0 14px 12px -6px rgba(0,0,0,.45)}
+  /* what is scrolled to, or reached with the Tab key, stops under the two of them */
+  details.sec[data-sec="element"]>.secbody>:not(.insnm,.itabs),details.sec[data-sec="element"]>.secbody>:not(.insnm,.itabs) :is(.grp,.tgrp,.gh,input,select,textarea,button){scroll-margin-top:116px}
   details.sec[data-itab]:not([data-itab="all"]) .inspfoot{display:none}
   .inspfoot{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
   .grp>.gh.gsub{margin:18px 0 4px;font-size:12.5px;color:var(--muted);font-weight:650}
@@ -467,8 +466,10 @@
   .elrow:hover{background:#2E2E31;border-color:#57575C}
   .elrow.insel{border-color:var(--pickln)}
   .elrow.sel,.attrow.lnk.sel{border-color:var(--pick);background:var(--pickbg);box-shadow:0 0 0 1px var(--pick)}
-  .elrow.sel{padding-bottom:10px} .elrow.sel.shut{padding-bottom:6px} :is(.elrow,.attrow.lnk).sel :is(.lfl,.aw,.lwear){color:var(--muted)}
-  .edtag{position:absolute;left:10px;top:-10px;z-index:2;height:17px;padding:0 7px;border-radius:5px;background:var(--pick);color:#0B1828;font-size:11.5px;line-height:17px;font-weight:700;pointer-events:none} .lhead>.edtag{left:-6px;top:-16px}
+  .elrow.sel{padding-bottom:10px} .elrow.sel.shut{padding-bottom:6px} .elrow :is(.lfl,.aw,.lwear,.lcnt,.lcam .hint){color:var(--muted)}
+  /* a frame that is folded says which one in it is being edited */
+  .elrow:not(.mini)>.lhead>.edin{display:none} .elrow.mini:has(>.lhead>.edin){border-color:var(--pick);box-shadow:0 0 0 1px var(--pick)} .edin{max-width:calc(100% - 6px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .edtag,.edin{position:absolute;left:10px;top:-10px;z-index:2;height:17px;padding:0 7px;border-radius:5px;background:var(--pick);color:#0B1828;font-size:11.5px;line-height:17px;font-weight:700;pointer-events:none} .lhead>:is(.edtag,.edin){left:-6px;top:-16px}
   .lhead{position:relative;display:flex;align-items:center;gap:5px;min-width:0;min-height:28px}
   /* the whole name, wrapped if it must: truncating it to "Scriptur..." hid which layer was which */
   /* one line per name: a long one ends in an ellipsis and the full name is in the tooltip */
@@ -536,7 +537,7 @@
   .elrow .ic.q.mvup:hover,.elrow .ic.q.mvdn:hover{opacity:1;color:var(--pvink);background:rgba(241,235,221,.09)}
   /* a row at rest shows its eye, its name and where it stands; the pencil, the cross, the arrows and the bin come up when it is pointed at */
   @media(hover:hover){ .elrow .ic.q,.elrow .aline>:is(.aedit,.axe){transition:opacity .12s} .elrow:not(:hover):not(.sel):not(:focus-within) .ic.q{opacity:0!important}
-    .elrow .attrow.fold .aline>:is(.aedit,.axe){position:absolute;top:50%;margin:-13px 0 0;right:4px} .elrow .attrow.fold .aline>.aedit{right:32px} .elrow .attrow.fold:not(:hover):not(:has(:focus-visible)) .aline>:is(.aedit,.axe){opacity:0} .elrow .attrow.fold:is(:hover,:has(:focus-visible)) .aline>.lchip{opacity:0} }
+    .elrow .attrow.fold .aline>:is(.aedit,.axe){position:absolute;top:50%;margin:-13px 0 0;right:4px} .elrow .attrow.fold .aline>.aedit{right:32px} .elrow .attrow.fold:not(:hover):not(:has(:focus-visible)) .aline>:is(.aedit,.axe){opacity:0} .elrow:not(.shut) .attrow.fold:is(:hover,:has(:focus-visible)) .aline>.lchip{opacity:0} .elrow:not(.shut) .attrow.fold:is(:hover,:has(:focus-visible)) .aline:has(>.lchip.off)>.atgt,#console-root.tpl-on .elrow:not(.shut) .attrow.fold:is(:hover,:has(:focus-visible)) .aline>.atgt{margin-right:54px} }
   .elrow .lchip.off,.attrow.lnk .ahint:not(.warn){display:none} .attrow.lnk .ahint:not(.warn)+*{margin-left:auto}
   .elrow .lhead .nm{flex:1 1 auto} .elrow .lhead .lchip{margin-left:auto}
   /* the arrows and the bin stand where the word is, while the card is pointed at (or reached with the keyboard) */
@@ -587,7 +588,7 @@
   .latt{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
   .attrow{display:flex;flex-direction:column;gap:4px}
   .attrow.lnk{position:relative;padding:7px 8px 8px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:default;transition:border-color .12s,background .12s}
-  .attrow.lnk:hover{border-color:var(--line2)}
+  .attrow.lnk:not(.sel):not(.sel2):hover{border-color:var(--line2)}
   .latt>.attrow.lnk{margin-left:13px} .elrow:not(.opn)>.latt{border-top:0;padding-top:0} .attrow.lnk.sel .aedit{display:none}
   .latt>.attrow.lnk::before{content:"";position:absolute;left:-13px;top:-9px;width:10px;height:29px;border:solid var(--rail);border-width:0 0 2px 2px;border-bottom-left-radius:7px;pointer-events:none}
   .latt>.attrow.lnk:has(~.attrow.lnk)::after{content:"";position:absolute;left:-13px;top:-9px;bottom:-9px;width:2px;background:var(--rail);pointer-events:none}
@@ -2223,7 +2224,7 @@
   .ed-ns.n4{grid-template-columns:repeat(4,minmax(0,1fr))!important}
   .ed-ns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px} .ed-ns input{width:100%;min-width:0;padding-left:7px;padding-right:2px}
   .ed-blend{margin:8px 0;padding:10px;border-radius:9px;background:var(--panel2)} .ed-bl{height:16px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line2);margin-bottom:8px} .ed-st{display:grid;grid-template-columns:30px minmax(0,1fr) 14px minmax(0,1fr) 14px 28px;gap:6px;align-items:center;margin:4px 0;font-size:11.5px;color:var(--muted)}  .ed-st input{min-width:0;margin:0} .ed-st.hd{margin:0;font-size:11px}
-  .elrow.sel2{border-color:var(--pick);background:var(--pickbg)} .elrow .lk{opacity:0} .elrow:hover .lk,.elrow .lk.on,.elrow .lk:focus-visible{opacity:1} .elrow .lk.on{color:#F0B429}
+  .elrow.sel2,.attrow.lnk.sel2{border-color:var(--pick);background:var(--pickbg)} .elrow.shut .attrow.lnk.sel2{box-shadow:0 0 0 1px var(--pick)} .elrow .lk{opacity:0} .elrow:hover .lk,.elrow .lk.on,.elrow .lk:focus-visible{opacity:1} .elrow .lk.on{color:#F0B429}
   .monitor.zoomed .scaler{box-shadow:0 0 0 9999px rgba(8,8,10,.62)} .monitor.zoomed .scaler::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:99960;box-shadow:0 0 0 calc(1.5px*var(--k,1)) rgba(255,255,255,.7),0 0 0 9999px rgba(8,8,10,.4)}
   .scaler.step{transition:transform .17s cubic-bezier(.2,.7,.2,1)} @media (prefers-reduced-motion:reduce){ .scaler.step{transition:none} } .mt-btn.on{color:var(--ink);background:var(--selbg);border-color:var(--pvline)} .mt-btn[hidden]{display:none} .monitor.pan,.monitor.pan *{cursor:grab!important}
   .ed-rul{position:absolute;left:0;top:0;z-index:30;touch-action:none} .ed-rul.h{width:100%;height:20px;cursor:ns-resize} .ed-rul.v{width:20px;height:100%;cursor:ew-resize;clip-path:inset(20px 0 0 0)}
@@ -8996,6 +8997,7 @@ function createStage(scaler,opts){
     if(cfgSlides(cfg)) slideDraw(); else slWas=null;
     if(selPart) drawPart();
     if(selTb) drawTb();
+    if(interactive){ turnDraw(); if(ptEl&&ptEl.parentNode) pointAt(ptEl._id); }      // (where everything is now)
   }
 
   function setConfig(next){ if(FNB_ON&&next) fontsUse(fontsOf(next));
@@ -9245,20 +9247,25 @@ function createStage(scaler,opts){
     againT=setTimeout(()=>{ if(f.isVisible()) f.hide(); againT=setTimeout(()=>renderAll(),Math.min(4000,f.outMs())+260); },l.length?Math.min(4000,ms)+40:0); }
   // where the handle that turns a layer is: above it, or below it where there is no room, or inside. On a slide always above
   const turnSpot=(b)=>edOn()||b.y>=TURN_UP+8?-TURN_UP:b.y+b.h+TURN_UP<=STAGE_H-8?b.h+TURN_UP:Math.min(60,b.h/2);
-  /* The picked one's name, on its box: over it, under it, or farther out past the handle that turns it, whichever is on the canvas and
-     clear of that handle; inside where there is no room. A box that hangs over the edge has it on the part that is seen. */
-  function nameDraw(r,b){ const d=r&&b&&defById(selectedId); if(!d) return; const k=1/(scale||1), s=String(d.name||TYPE_LABELS[d.type]||"Layer"), n=s.length>40?s.slice(0,39)+"\u2026":s, full=fillsFrame(b), ex=r.root.classList.contains("lt-ex"), O=outerBox(b,+d.rot||0), H=19*k, far=TURN_UP+7*k;
-    const w=(ex?27:0)*6.3*k+Math.min(250*k,(n.length*6.3+15)*k), x=Math.max(0,Math.min(O.x,STAGE_W-w)), a=(+d.rot||0)*Math.PI/180, on=edOn()||scaler.classList.contains("tn"), up=turnSpot(b)-b.h/2, hx=b.x+b.w/2-up*Math.sin(a), hy=b.y+b.h/2+up*Math.cos(a);
-    const ok=(y)=>y>=0&&y+H<=STAGE_H&&!(on&&hx>x-14*k&&hx<x+w+14*k&&hy>y-12*k&&hy<y+H+12*k), y=full?undefined:[O.y-H-7*k,O.y+O.h+7*k,O.y-H-7*k-far,O.y+O.h+7*k+far].find(ok), st=r.root.style, put=(v,px)=>{ px=Math.round(px)+"px"; if(st.getPropertyValue(v)!==px){ st.setProperty(v,px); if(opts.onTag) opts.onTag(); } };
-    if(r.root.getAttribute("data-pick")!==n) r.root.setAttribute("data-pick",n); r.root.classList.toggle("full",full); put("--pkx",(y==null?Math.max(x,b.x+8*k):x)-b.x); put("--pky",y==null?Math.max(0,-b.y)+8*k:y-b.y); }
-  function pointAt(id){ if(interactive) renderers.forEach((r,k)=>{ const on=k===id&&k!==selectedId; if(r.root.classList.contains("pt")!==on) r.root.classList.toggle("pt",on); if(on) r.root.classList.toggle("full",fillsFrame(boxOf(r))); }); }
-  function turnDraw(){ if(!interactive) return; const r=selectedId!=null&&renderers.get(selectedId), b=r&&boxOf(r), h=r&&r.root.querySelector(".h-rot"), on=!edOn()&&!!b&&!fillsFrame(b); scaler.classList.toggle("tn",on); if(h){ const t=on?turnSpot(b):null; h.style.top=t==null?"":t+"px"; h.classList.toggle("dn",on&&t>0); } nameDraw(r,b); }
-  function select(id,more){ const was=selectedId; selectedId=id; setTimeout(turnDraw,0); if(!more&&also.size&&id!==was){ also.clear(); drawMany(); if(opts.onMany) opts.onMany(); } renderers.forEach((r,eid)=>{ r.setSelected(interactive&&eid===id); r.root.classList.toggle("also",also.has(eid)); r.root.classList.remove("pt"); });
+  /* THE PICKED LAYER on Preview: a line round it and its name, over everything else. The name is over the box, under it, or farther out
+     past the handle that turns it, whichever is on the canvas and clear of that handle; inside where there is no room. A box that hangs
+     over the edge has it on the part that is seen. */
+  let pickEl=null, ptEl=null; const markEl=(c)=>{ const n=document.createElement("div"); n.className="lt-pick"+c; n.setAttribute("aria-hidden","true"); n.append(document.createElement("i")); return n; };
+  function markPut(n,r,b,rot){ const s=n.style, g=r.root.style.transition||""; s.transition=/left/.test(g)?g:""; s.left=b.x+"px"; s.top=b.y+"px"; s.width=b.w+"px"; s.height=b.h+"px"; n.firstChild.style.transform=rot?"rotate("+rot+"deg)":""; n.classList.toggle("full",fillsFrame(b)); if(n.parentNode!==scaler) scaler.appendChild(n); }
+  function pickDraw(r,b){ const d=r&&b&&defById(selectedId); if(!d||!r.isVisible()){ if(pickEl) pickEl.remove(); return; } const rot=+d.rot||0, k=1/(scale||1), ex=r.root.classList.contains("lt-ex"), s=String(d.name||TYPE_LABELS[d.type]||"Layer"), text=(s.length>40?s.slice(0,39)+"\u2026":s)+(ex?r.root.classList.contains("lt-exp")?": example picture, not on air":": example words, not on air":"");
+    if(!pickEl){ pickEl=markEl(""); pickEl.append(document.createElement("b")); } const n=pickEl.lastChild; if(n.textContent!==text) n.textContent=text; pickEl.classList.toggle("ex",ex); markPut(pickEl,r,b,rot);
+    const wk=text+"|"+k; if(n._k!==wk){ n._w=n.offsetWidth; n._k=n._w?wk:""; } const w=n._w||Math.min(ex?1e9:250*k,(text.length*6.9+15)*k), O=outerBox(b,rot), H=19*k, far=TURN_UP+7*k, x=Math.max(0,Math.min(O.x,STAGE_W-w)), a=rot*Math.PI/180, on=edOn()||scaler.classList.contains("tn"), up=turnSpot(b)-b.h/2, hx=b.x+b.w/2-up*Math.sin(a), hy=b.y+b.h/2+up*Math.cos(a);
+    const ok=(y)=>y>=0&&y+H<=STAGE_H&&!(on&&hx>x-14*k&&hx<x+w+14*k&&hy>y-12*k&&hy<y+H+12*k), y=fillsFrame(b)?undefined:[O.y-H-7*k,O.y+O.h+7*k,O.y-H-7*k-far,O.y+O.h+7*k+far].find(ok), L=Math.round((y==null?Math.max(x,b.x+8*k):x)-b.x)+"px", T=Math.round(y==null?Math.max(0,-b.y)+8*k:y-b.y)+"px";
+    if(n.style.left!==L||n.style.top!==T){ n.style.left=L; n.style.top=T; if(opts.onTag) opts.onTag(); } }
+  // the one a block in the list stands for, while the block is pointed at
+  function pointAt(id){ if(!interactive) return; const r=id!=null&&id!==selectedId&&renderers.get(id), b=r&&r.isVisible()&&boxOf(r), d=b&&defById(id); if(!d){ if(ptEl) ptEl.remove(); return; } if(!ptEl) ptEl=markEl(" pt"); ptEl._id=id; markPut(ptEl,r,b,+d.rot||0); }
+  function turnDraw(){ if(!interactive) return; const r=selectedId!=null&&renderers.get(selectedId), b=r&&boxOf(r), h=r&&r.root.querySelector(".h-rot"), on=!edOn()&&!!b&&!fillsFrame(b); scaler.classList.toggle("tn",on); if(h){ const t=on?turnSpot(b):null; h.style.top=t==null?"":t+"px"; h.classList.toggle("dn",on&&t>0); } pickDraw(r,b); }
+  function select(id,more){ const was=selectedId; selectedId=id; setTimeout(turnDraw,0); if(!more&&also.size&&id!==was){ also.clear(); drawMany(); if(opts.onMany) opts.onMany(); } renderers.forEach((r,eid)=>{ r.setSelected(interactive&&eid===id); r.root.classList.toggle("also",also.has(eid)); }); if(ptEl) ptEl.remove();
     if(selPart&&selPart.id!==id) selectPart(null);
     if(selTb&&selTb!==id) selectTb(null);
     // following ProPresenter, a layer whose slide isn't live shows only while it is selected
-    if(interactive&&exampleOn&&was!==id) renderAll(); }
-  function setScale(s){ scale=s; if(interactive) scaler.style.setProperty("--pk",(1/(s||1)).toFixed(3)); if(interactive) scaler.style.setProperty("--ol",(Math.max(.7,Math.min(1.4,2*s))/(s||1)).toFixed(3)+"px"); if(selPart) drawPart(); if(selTb) drawTb(); if(interactive&&cfg&&edOn()){ edDraw(); if(pen) penPaint(); } }
+    if(interactive&&exampleOn&&was!==id) renderAll(); else if(cfg) turnDraw(); }
+  function setScale(s){ scale=s; if(interactive) scaler.style.setProperty("--pk",(1/(s||1)).toFixed(3)); if(interactive) scaler.style.setProperty("--ol",(Math.max(.7,Math.min(1.4,2*s))/(s||1)).toFixed(3)+"px"); if(selPart) drawPart(); if(selTb) drawTb(); if(interactive&&cfg){ if(edOn()){ edDraw(); if(pen) penPaint(); } else turnDraw(); } }
   function defById(id){ return cfg.elements.find(e=>e.id===id); }
 
   /* ================= the slide editor's hands =================
@@ -15388,12 +15395,12 @@ if(!isOutput){
       if(pend){ sub=!pv?"Take removes it":pend+": Take to send"; title+="\n"+pend.charAt(0).toUpperCase()+pend.slice(1)+": press TAKE TO AIR to send it."; }
       else if(edited){ sub=(sub?sub+", ":"")+"changed: Take updates it"; title+="\nChanged in Preview: press TAKE TO AIR to send the change."; }
       const act=!pv?null:(pvOn&&held&&!pvOver)?()=>layerOverClear(e.id):()=>layerSetVisible(e.id,!pvOn);
-      const pk=e.id===selectedId; if(pk) title+="\nThis is the layer you are editing.";
+      const pk=!tplE&&!shLayerEdit&&e.id===selectedId; if(pk) title+="\nThis is the layer you are editing.";
       box.append(tile(cls+(pk?" pk":"")+((pend||edited)?" edited":"")+(pend?" pend":"")+(over?" held":""),nm,state,sub,title,act,pv?pvOn&&!(held&&!pvOver):null));
     });
     [...box.children].filter(b=>b.classList.contains("t-off")).forEach(b=>box.append(b)); const fresh=[];
     pending.forEach(e=>{
-      fresh.push(tile("t-new"+(e.id===selectedId?" pk":""),(e.name||TYPE_LABELS[e.type]||e.type),"not taken","press Take to send",
+      fresh.push(tile("t-new"+(!tplE&&!shLayerEdit&&e.id===selectedId?" pk":""),(e.name||TYPE_LABELS[e.type]||e.type),"not taken","press Take to send",
         "This layer is in Preview only. Press TAKE TO AIR to send it to OBS first.",null));
     }); if(fresh.length) box.append(el("span",{class:"lofs nt"},[el("span",{class:"lofh",text:"Not taken"})].concat(fresh)));
     // END THE SESSION, DETERMINISTICALLY. ProPresenter cannot always tell Clear All from
@@ -15957,9 +15964,9 @@ if(!isOutput){
   function renderPanels(){
     if(_pvMute) return;                 // a hover preview runs a choice's own code; nothing redraws for it
     picBarSoon(); pvRoomSoon(); panels.innerHTML="";
+    const s=selected(); if(s) selectedId=s.id;      // (the list marks the one the settings are of, also when the one that was picked is gone)
     panels.append(secLayers());
-    const s=selected();
-    if(s){ selectedId=s.id; pickNote(s.id); pvStage.select(s.id); panels.append(secInspector(s)); }
+    if(s){ pickNote(s.id); pvStage.select(s.id); panels.append(secInspector(s)); }
     if(!shLayerEdit) panels.append(el("div",{class:"pcapt",text:"For the whole design"}),secRules(),secData(),secTheme());
     if(pf) pfAgain();
     foldGroups(panels);
@@ -16123,7 +16130,7 @@ if(!isOutput){
     else { const i=n.querySelector(".zm input"); if(i&&document.activeElement!==i) i.value=z; }
     n.hidden=false; const m=pvMon.getBoundingClientRect(), R=r.root.getBoundingClientRect(), w=n.offsetWidth, h=n.offsetHeight, x=Math.max(6,Math.min(m.width-w-6,(R.left+R.right)/2-m.left-w/2)), t=R.top-m.top, b=R.bottom-m.top;
     // under the picture, or over it, or inside; and never on the handle that turns it
-    const q=r.root.querySelector(".h-rot"), H=q&&q.getBoundingClientRect(), on=!!H&&H.width>0&&x<H.right-m.left+6&&x+w>H.left-m.left-6, ht=on?H.top-m.top:0, hb=on?H.bottom-m.top:0, nt=t+(parseFloat(r.root.style.getPropertyValue("--pky"))||0)*R.height/(r.root.offsetHeight||1), ok=(y)=>y>=6&&y+h<=m.height-6&&!(on&&y<hb+6&&y+h>ht-6)&&!(y<nt+23&&y+h>nt-4), y=[b+12,...(on&&hb>b?[hb+8]:[]),nt+26,t-h-12,nt-h-8,...(on&&ht<t?[ht-h-8]:[]),Math.max(6,t+14),...(on?[hb+8]:[]),b-h-14].find(ok);
+    const q=r.root.querySelector(".h-rot"), H=q&&q.getBoundingClientRect(), on=!!H&&H.width>0&&x<H.right-m.left+6&&x+w>H.left-m.left-6, ht=on?H.top-m.top:0, hb=on?H.bottom-m.top:0, T=pvScaler.querySelector(".lt-pick:not(.pt)>b"), N=T&&T.getBoundingClientRect(), nt=N&&N.height?N.top-m.top:null, nb=nt==null?0:N.bottom-m.top, ok=(y)=>y>=6&&y+h<=m.height-6&&!(on&&y<hb+6&&y+h>ht-6)&&!(nt!=null&&y<nb+4&&y+h>nt-4), y=[b+12,...(on&&hb>b?[hb+8]:[]),...(nt!=null&&nt>=t?[nb+7]:[]),t-h-12,...(nt!=null?[nt-h-8]:[]),...(on&&ht<t?[ht-h-8]:[]),Math.max(6,t+14),...(on?[hb+8]:[]),b-h-14].find(ok);
     n.style.left=Math.round(x)+"px"; n.style.top=Math.round(y!=null?y:Math.max(6,Math.min(m.height-h-6,t+14)))+"px";
     if(/left/.test(r.root.style.transition)){ clearTimeout(PB.u); PB.u=setTimeout(picBarSoon,200); } }      // (on its way to another place: again when it is there)
   { const n=$("pvPicBar"); if(n){ ["pointerdown","dblclick","contextmenu"].forEach(k=>n.addEventListener(k,(e)=>e.stopPropagation()));
@@ -17094,6 +17101,7 @@ if(!isOutput){
       return s;
     };
     const rowOf=(t,tsel,lsel,onX,more,linked)=>{
+      const isSel=!!(linked&&t&&t.id===selectedId&&d.id===pickOwner());
       const x=el("button",{class:"axe",title:linked?"Unlink: it goes back to its own look and gets its own card in the list again":"Detach: it goes back to its own look",text:"✕",onclick:(e)=>{e.stopPropagation();onX();}});
       /* WHEN it pops up, right here. The frame is the overlay that stays up; the lower third
          attached to it should pop up only on a ProPresenter group or label. That rule lives
@@ -17142,25 +17150,25 @@ if(!isOutput){
           (e)=>{e.stopPropagation(); t.visible=!shown; applyPreview(); renderPanels();},(shown?"on ":"")+"aeye");
         const chip=el("span",{class:"lchip"});
         const edit=iconBtn("pencil","Edit this lower third: selects it, so its words, look and place can be changed in the panel below and on Preview",
-          (e)=>{e.stopPropagation(); pickLinked(t);},"aedit");
-        head=el("div",{class:"aline"},[foldBtn(t),eye,tsel,chip,edit,x,t.id===selectedId?edTag():null].filter(Boolean));
+          (e)=>{e.stopPropagation(); pickLinked(t,d.id);},"aedit");
+        head=el("div",{class:"aline"},[foldBtn(t),eye,tsel,chip,edit,x,isSel?edTag():null].filter(Boolean));
         chip._paint=()=>paintChip(chip,t);
       } else head=el("div",{class:"aline"},[el("span",{class:"arr",text:"↳"}),tsel,x]);
-      const row=el("div",{class:"attrow"+(linked&&t?" lnk"+(t.id===selectedId?" sel":""):"")},[head,
+      const row=el("div",{class:"attrow"+(linked&&t?" lnk"+(isSel?" sel":shLayerEdit&&pvStage.picked().length>1&&pvStage.picked().includes(t.id)?" sel2":""):"")},[head,
         shows?el("div",{class:"aline a2"},[el("span",{class:"aw",text:"shows on"}),shows]):null,
         el("div",{class:"aline a2"},[el("span",{class:"aw",text:"wears"}),lsel]),
         linked&&t&&sidable(t)?el("div",{class:"aline a2"},[el("span",{class:"aw",text:"sits on"}),sideSelect(t)]):null,
         el("div",{class:"afoot"},foot),box]);
       if(linked&&t){
-        row.setAttribute("data-link-el",t.id); if(t.id===selectedId) row.setAttribute("aria-current","true");
+        row.setAttribute("data-link-el",t.id); if(isSel) row.setAttribute("aria-current","true");
         const c=head.querySelector(".lchip"); if(c) paintChip(c,t);
         // a click on the row (not on one of its controls) selects the lower third, like a card's name
         row.addEventListener("click",(e)=>{ if(e.target.closest&&e.target.closest("button,select,input,label,textarea,.amore")) return;
-          e.stopPropagation(); pickLinked(t); });
+          e.stopPropagation(); pickLinked(t,d.id); });
         row.addEventListener("contextmenu",(e)=>{
           const tn=String(e.target&&e.target.tagName||"").toLowerCase();
           if(tn==="select"||tn==="option"||tn==="input"||tn==="textarea") return;
-          e.preventDefault(); e.stopPropagation(); openLayerMenu(t,e.clientX,e.clientY,null);
+          e.preventDefault(); e.stopPropagation(); const was=pickOwner(); _pickIn=d.id; if(t.id===selectedId&&was!==d.id) renderPanels(); openLayerMenu(t,e.clientX,e.clientY,null);
         });
       }
       return row;
@@ -17301,8 +17309,9 @@ if(!isOutput){
     const card=lnk||(c.closest&&c.closest(".elrow")); if(card) card.setAttribute("data-state",s.k+(s.edited?" edited":""));
   }
   // select a lower third that lives in its frame's card (its Edit button, or a click on its row)
-  function pickLinked(t){ foldFree(t.id); edHand(); selectedId=t.id; pvStage.select(t.id); pvStage.selectTb(null); renderPanels();
-    const r=document.querySelector('.attrow.lnk[data-link-el="'+t.id+'"]');
+  let _pickIn=""; const pickOwner=()=>{ const o=linkOwners(selectedId).filter(x=>!_linkedIn.has(x.id)); return (o.find(x=>x.id===_pickIn)||o[0]||{}).id; };      // (linked to several frames: the one whose row was clicked)
+  function pickLinked(t,owner){ _pickIn=owner||""; foldFree(t.id); edHand(); selectedId=t.id; pvStage.select(t.id); pvStage.selectTb(null); renderPanels();
+    const r=document.querySelector('.ellist .attrow.lnk.sel');
     if(r){ try{ r.scrollIntoView({block:"nearest"}); }catch(e){} } }
   /* FOLD AND OPEN. The arrow on a card, or on a lower third in a frame's card, folds it or opens it, whichever is picked. Without that:
      the picked one is open, the others are closed. "Collapse all" and "Expand all" are remembered. */
@@ -17314,7 +17323,7 @@ if(!isOutput){
   function foldBtn(d){ const nm=d.name||TYPE_LABELS[d.type]||"layer", b=el("button",{type:"button",class:"lfoldb",html:svg("down"),title:"Collapse or expand this layer\u2019s settings. With "+(U_MAC?"Option":"Alt")+" held: all of them","aria-label":"Settings of "+nm}); b._id=d.id;
     b.onclick=(e)=>{ e.stopPropagation(); const on=b.getAttribute("aria-expanded")==="true"; if(e.altKey){ foldAll(on?"shut":"open"); return; } _fold.set(d.id,on?"shut":"open"); foldPaint(); }; return b; }
   function foldAll(m){ _foldMode=m; _fold.clear(); if(m==="shut"&&selectedId){ _fold.set(selectedId,"shut"); linkOwners(selectedId).forEach(o=>_fold.set(o.id,"shut")); } try{ localStorage.setItem(LFOLD,m); }catch(e){} foldPaint(); }
-  function foldPaint(root){ (root||document).querySelectorAll(".elrow[data-el]").forEach(row=>{ const id=row.getAttribute("data-el"), on=foldOpen(id), inSel=!!row.querySelector('.attrow.lnk[data-link-el="'+selectedId+'"]'), mini=!on&&(_fold.get(id)==="shut"||(_foldMode==="shut"&&!inSel&&!row.classList.contains("sel2")));
+  function foldPaint(root){ (root||document).querySelectorAll(".elrow[data-el]").forEach(row=>{ const id=row.getAttribute("data-el"), on=foldOpen(id), inSel=!!row.querySelector('.attrow.lnk[data-link-el="'+selectedId+'"],.attrow.lnk.sel2'), mini=!on&&(_fold.get(id)==="shut"||(_foldMode==="shut"&&!inSel&&!row.classList.contains("sel2")));
       row.classList.toggle("opn",on); row.classList.toggle("insel",inSel); row.classList.toggle("mini",mini); row.classList.toggle("shut",mini||!on&&!inSel&&!row.classList.contains("sel2")); const b=row.querySelector(".lhead .lfoldb"); if(b) b.setAttribute("aria-expanded",String(on)); });
     (root||document).querySelectorAll(".attrow.lnk[data-link-el]").forEach(row=>{ const on=foldOpen(row.getAttribute("data-link-el")); row.classList.toggle("fold",!on); const b=row.querySelector(".lfoldb"); if(b) b.setAttribute("aria-expanded",String(on)); }); }
   // the word on the block that is being edited
@@ -17324,7 +17333,7 @@ if(!isOutput){
   let _seenSel=selectedId;
   function pickSee(){ if(_seenSel===selectedId) return; _seenSel=selectedId; const l=panels.querySelector(".ellist"), n=l&&(l.querySelector(".attrow.lnk.sel")||l.querySelector(".elrow.sel")); if(!n) return;
     const v=panels.getBoundingClientRect(), L=l.getBoundingClientRect(), a=n.getBoundingClientRect(), h=(n.querySelector(".lhead,.aline")||n).getBoundingClientRect(), pad=16; if(!v.height||L.bottom<v.top+60) return;
-    if(h.top<v.top) panels.scrollTop-=v.top+pad-a.top; else if(h.bottom>v.bottom) panels.scrollTop+=Math.min(a.top-v.top-pad,a.bottom-v.bottom+pad); }
+    if(h.top<v.top){ const y=panels.scrollTop-v.top-pad+a.top; panels.scrollTop=y<90?0:y; } else if(h.bottom>v.bottom) panels.scrollTop+=Math.min(a.top-v.top-pad,a.bottom-v.bottom+pad); }
   /* Which layers live inside a frame's card instead of a card of their own: a lower third
      linked to a layer whose own card is in the list. Kept for the list's arrows and drag,
      which step over them. */
@@ -17419,7 +17428,7 @@ if(!isOutput){
       const lock=shLayerEdit?shIb(d.lock?"lock":"unlock",d.lock?"Locked: a click on the slide goes through it. Click to unlock":"Lock it where it is",(e)=>{ e.stopPropagation(); histBreak(); if(d.lock) delete d.lock; else d.lock=true; applyPreview(); renderPanels(); },"lk"+(d.lock?" on":"")):null;
       if(shLayerEdit&&d.id!==selectedId&&pvStage.picked().length>1&&pvStage.picked().includes(d.id)) row.classList.add("sel2");
       { const k=d.attach?cleanAttach(d.attach).filter(a=>_linkedIn.has(a.to)).length:0; if(k) nm.append(el("span",{class:"lcnt",text:"+"+k,title:k+(k===1?" lower third is":" lower thirds are")+" linked to it"})); }
-      row.append(el("div",{class:"lhead"},[grip,foldBtn(d),eye,nm,chip,lock,el("div",{class:"lmv"},[up,dn]),del,d.id===selectedId?edTag(row):null].filter(Boolean)));
+      row.append(el("div",{class:"lhead"},[grip,foldBtn(d),eye,nm,chip,lock,el("div",{class:"lmv"},[up,dn]),del,d.id===selectedId?edTag(row):pickOwner()===d.id?el("span",{class:"edin",text:"Editing \u201c"+((sel(selectedId)||{}).name||"a linked one")+"\u201d"}):null].filter(Boolean)));
       wireReorder(row,d,grip,nm);
       if(d.id===_movedId) row.classList.add("justmoved");
       paintChip(chip,d);              // again, now that the chip is in its card: the card's tally edge
@@ -17873,7 +17882,7 @@ if(!isOutput){
       ks.forEach(k=>{ if(JSON.stringify(a[k])===JSON.stringify(b[k])) return; if(plain(a[k])&&plain(b[k])&&!whole.test(k)){ if(plain(to[k])) go(a[k],b[k],to[k]); return; } if(k==="sh"&&to.shape!==b.shape) return; if(top&&!(k in to)&&plain(b[k])&&k!=="fit") return; if(b[k]===undefined) delete to[k]; else to[k]=plain(b[k])||Array.isArray(b[k])?clone(b[k]):b[k]; }); };
     l.forEach(x=>go(was,d,x,true)); }
   // what is picked, in the list
-  function edPicks(){ const l=pvStage.picked(); document.querySelectorAll(".elrow[data-el]").forEach(r=>r.classList.toggle("sel2",l.length>1&&l.includes(r.dataset.el)&&r.dataset.el!==selectedId)); if(l.length<2) rebuildInspectorLayoutOnly(); const w=panels.querySelector(".insnm>.inw"), d=preview.elements.find(e=>e&&e.id===selectedId); if(w&&d) w.replaceWith(edWhat(d)); }
+  function edPicks(){ const l=pvStage.picked(); document.querySelectorAll(".elrow[data-el],.attrow.lnk[data-link-el]").forEach(r=>{ const id=r.dataset.el||r.dataset.linkEl; r.classList.toggle("sel2",l.length>1&&l.includes(id)&&id!==selectedId); }); foldPaint(); if(l.length<2) rebuildInspectorLayoutOnly(); const w=panels.querySelector(".insnm>.inw"), d=preview.elements.find(e=>e&&e.id===selectedId); if(w&&d) w.replaceWith(edWhat(d)); }
   function edArrangeMenu(){ const l=edAll(), n=l.length, us=edUnits(l).length, it=(id,label,run,o)=>Object.assign({id:"ed-"+id,label,run},o), lk=l.length>0&&l.every(d=>d.lock), gr=l.some(d=>d.grp), to=us>1?"":" of the slide";
     return [{heading:us>1?"Line them up":"Line it up with the slide"},it("left","Left edges".replace(" edges",us>1?" edges":" edge"),()=>edAlign("left")),it("center","Centers".replace("Centers",us>1?"Centers":"Center"),()=>edAlign("center")),it("right",us>1?"Right edges":"Right edge",()=>edAlign("right")),"-",it("top",us>1?"Top edges":"Top edge",()=>edAlign("top")),it("middle",us>1?"Middles":"Middle",()=>edAlign("middle")),it("bottom",us>1?"Bottom edges":"Bottom edge",()=>edAlign("bottom")),"-",
       it("spaceh","Space evenly across",()=>edSpace("h"),{disabled:us<3,title:us<3?"Pick three or more first":"The same gap between each, side to side"}),it("spacev","Space evenly down",()=>edSpace("v"),{disabled:us<3,title:us<3?"Pick three or more first":"The same gap between each, top to bottom"}),{id:"ed-same",label:"Make the same size",disabled:n<2,sub:n<2?null:[it("samew","Same width",()=>edSame("w"),{title:"As wide as the last one you picked"}),it("sameh","Same height",()=>edSame("h"),{title:"As tall as the last one you picked"}),it("sames","Same width and height",()=>edSame("s"),{title:"The size of the last one you picked"})]},"-",
@@ -17972,7 +17981,7 @@ if(!isOutput){
     const L=layoutOf(d);
     if(shLayerEdit){ edAll().forEach(x=>{ if(x.lock) return; x.layout.x=Math.round(x.layout.x+dx); x.layout.y=Math.round(x.layout.y+dy); edFit(x.layout); const r=pvStage.getRenderer(x.id); if(r) r.applyLayout(x); }); pvStage.edDraw(); savePreview(); rebuildInspectorLayoutOnly(); return; }
     const was=clone(L); L.x+=dx; L.y+=dy; keepIn(L,8,8); brandKeep(d,was,true);
-    const r=pvStage.getRenderer(d.id); if(r) r.applyLayout({layout:L});
+    const r=pvStage.getRenderer(d.id); if(r){ r.applyLayout({layout:L}); pvStage.edDraw(); }
     savePreview(); rebuildInspectorLayoutOnly();
   }
   // Front / back: the end of the list draws on top. A stacking layer the others outrank
@@ -18130,7 +18139,7 @@ if(!isOutput){
       {id:"bg-accent-side",label:"Accent side",sub:radio([["left","Left"],["right","Right"],["both","Both sides"],["top","Top"],["bottom","Bottom"]],b.accent?(b.accentSide||"left"):"",(v)=>{ b.accent=true; b.accentSide=v; })},
       {id:"bg-bevel",label:"Bevel (3D edge)",check:!!b.bevel,run:set(()=>{ b.bevel=!b.bevel; })},
       "-",
-      {label:"More style settings\u2026",run:()=>{ grpSeen.add(d.id+"|Background shape"); editTab(d,"style"); const h=[...panels.querySelectorAll(".grp>.gh")].find(n=>n.textContent.trim()==="Background shape"); if(h&&h.scrollIntoView){ h.style.scrollMarginTop="60px"; h.scrollIntoView({block:"start"}); } }}
+      {label:"More style settings\u2026",run:()=>{ grpSeen.add(d.id+"|Background shape"); editTab(d,"style"); const h=[...panels.querySelectorAll(".grp>.gh")].find(n=>n.textContent.trim()==="Background shape"); if(h&&h.scrollIntoView){ h.scrollIntoView({block:"start"}); } }}
     ];
     const ts=textStyles(dv);
     const text=ts.length?[
@@ -19194,7 +19203,7 @@ if(!isOutput){
     if(window.ResizeObserver){ if(lyRO) lyRO.disconnect(); lyRO=new ResizeObserver(()=>lyTilesDraw(box)); lyRO.observe(box); } else setTimeout(()=>lyTilesDraw(box),0); return box; }
   function lyTilesDraw(box){ if(!box.isConnected) return; const f=document.fonts, ok=!f||f.status!=="loading"; [...box.children].forEach(b=>{ const w=b._p.clientWidth; if(!w||(b._w===w&&b._ok)) return; b._p.size(); if(!b._w||b._ok===false){ b._p.ly.set(Object.assign({},lyDemo(b._d),{at:2}),normLy(b._d)); b._p.ly.again(); } b._w=w; b._ok=ok; }); if(!ok) f.ready.then(()=>setTimeout(()=>lyTilesDraw(box),60)); }
   // over the name: that this is the one being edited, and which frame it belongs to
-  function edWhat(d){ const many=shLayerEdit?pvStage.picked().length:1, o=linkOwners(d.id), nm=(x)=>"\u201c"+(x.name||TYPE_LABELS[x.type]||"Layer")+"\u201d", t=many>1?many+" layers together":o.length>1?"linked to "+o.length+" frames":o.length?"linked to "+nm(o[0]):"", h=d.visible===false?"hidden in Preview":"";
+  function edWhat(d){ const many=shLayerEdit?pvStage.picked().length:1, o=linkOwners(d.id), nm=(x)=>"\u201c"+(x.name||TYPE_LABELS[x.type]||"Layer")+"\u201d", t=many>1?many+" layers together":o.length>1?"linked to "+o.length+" frames":o.length?"linked to "+nm(o[0]):"", w=d.vis==="linked"?sel(d.visWith):null, h=d.visible===false?"hidden in Preview":w&&w.visible===false?"hidden with "+nm(w):"";
     return el("div",{class:"inw",title:o.length?"Linked to "+o.map(nm).join(", "):""},[el("b",{text:many>1?"Editing "+t:"Editing"}),many>1||!(t||h)?null:el("span",{text:", "+[h,t].filter(Boolean).join(", ")})]); }
   function secInspector(d){
     let edWas=shLayerEdit?clone(d):null; const edD=d;
@@ -19823,7 +19832,7 @@ if(!isOutput){
   function layType(d,k,v){ const L=d.layout, was=clone(L); histBreak(); L[k]=v; keepIn(L,8,8); if(/[wh]/.test(k)) padWith(d,L.w/was.w,L.h/was.h); brandKeep(d,was,true); layoutLive(d); rebuildInspectorLayoutOnly(); }
   // the Layout tab, with the first of them ready to type in
   function layTypeAt(d){ editTab(d,"layout"); const i=panels.querySelector('input[data-lay="x"]'), g=i&&i.closest(".grp"); if(!i) return; if(g&&g.classList.contains("shut")) g.querySelector(".gh").click(); i.focus({preventScroll:true}); i.select(); try{ i.scrollIntoView({block:"center"}); }catch(e){} }
-  function layoutLive(d){ pvRoomSoon(); const r=pvStage.getRenderer(d.id); if(r){ if(d.box&&shapeNew(d.box.shape)) r.update(d); r.applyLayout(d); } savePreview(); }
+  function layoutLive(d){ pvRoomSoon(); const r=pvStage.getRenderer(d.id); if(r){ if(d.box&&shapeNew(d.box.shape)) r.update(d); r.applyLayout(d); pvStage.edDraw(); } savePreview(); }
   // how far each slider goes: some way past the edges, and as far as the layer already is
   function layLim(k,v){ const lo={x:-STAGE_W/4,y:-STAGE_H/4,w:80,h:50}[k], hi={x:STAGE_W,y:STAGE_H,w:STAGE_W*1.5,h:STAGE_H*1.5}[k]; return [Math.min(lo,Math.floor(+v||0)),Math.max(hi,Math.ceil(+v||0))]; }
   const fillScreen=(L)=>{ L.x=0; L.y=0; L.w=STAGE_W; L.h=STAGE_H; };
