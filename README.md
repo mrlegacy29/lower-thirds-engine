@@ -2791,6 +2791,21 @@ Each has a frame, a scripture, song, picture and lower third plate, three frames
 church's name, still and moving. It works like 2027 Stream above: **Frames** (under Preview) **→ 2027 Stream, Slim** for a whole
 look, **Media bin → 2027 Stream, Slim** for one frame or plate.
 
+### 2027 Stream, Quiet pack
+
+Twenty thin, calm frames, each with one small sign of the church and slow, soft light. The church's name and the medallion
+are part of every one.
+
+| | Designs |
+|---|---|
+| **Simple** | Quiet Cross, Chapel Window, Peace, Morning Star, Sanctuary, Let There Be Light, "Holy, Holy, Holy", The Heavens Declare, Breath of Life |
+| **Warm** | Candlelight, The Word, Harvest, Lifted Hands, In Remembrance, Fervent, House of the Lord |
+| **Fresh** | Living Water, The True Vine, Fishers of Men, The Good Shepherd |
+
+Each has a frame, a scripture, song, picture and lower third plate, three frames for a small camera and a plate for the
+church's name, still and moving. It works like 2027 Stream above: **Frames** (under Preview) **→ 2027 Stream, Quiet** for a
+whole look, **Media bin → 2027 Stream, Quiet** for one frame or plate.
+
 ### Victory World Outreach graphics pack
 
 Twelve designs, thirty frames with their colors, made for this church: the name **VICTORY WORLD OUTREACH** and the
