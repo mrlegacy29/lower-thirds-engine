@@ -627,7 +627,32 @@ scripture and names, another for the frame and the snow, a third for a lobby TV,
 - **Copy to another computer…**, under **Where it goes** and in a tab's right-click menu, puts a builder on your other computers.
   Otherwise each computer has its own set.
 
+#### The builders of every computer
+
+Every computer on the same [Cloud sync](#cloud-sync) code shows which builders the others have, live or not, also while they are
+switched off.
+
+- **On the tabs over the monitors:** each computer says how many of its builders are live ("2 of 3 live"). Hold the mouse over it for
+  their names.
+- **On another computer's tab:** the row under it shows *its* builders with **Live** or **Not live**. They are switched on that computer.
+  The monitors show its Builder 1.
+- **All builders**, beside the tabs, opens a window with every computer and a small picture of each builder, where it goes and how many
+  layers it has.
+
+Any of them can be copied from any computer to any other, this one or two others:
+
+- **Copy**, then **Paste** at the computer it should go to, as often as you like. What is pasted is the builder as it was when you pressed
+  Copy. **Ctrl/⌘+C**, **Ctrl/⌘+V** and **Ctrl/⌘+D** do the same for the one that is picked in the window.
+- **Duplicate** makes one more like it on the same computer.
+- **Copy to…** sends it straight to a computer. Pulling it onto another computer in the window does that too.
+- The same is in the right-click menus of the builders and of the computers' tabs.
+
+It is always added as a new one, **Not live**, so nothing on air changes anywhere. For a computer that is off it waits, and arrives when the
+app there is opened. A computer shows its builders once the app there has 1.132 and has been open: before that only its Builder 1 is known.
+
 #### Copy a builder to another computer
+
+For several at once, or to put new layers in a builder that is there already. **From**, at the top, says which computer they come from.
 
 Tick the builders, tick the computers, press **Copy**. The computers are the ones on the same [Cloud sync](#cloud-sync) code.
 
