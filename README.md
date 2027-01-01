@@ -2776,6 +2776,21 @@ church's name, still and moving. It works like the packs above: **Frames** (unde
 **Media bin → 2027 Stream** for one frame or plate. The files download the first time you use them, so open the ones you need
 once while the computer is online, before the service, or press **Download these…**, then **Have them ready on this computer**.
 
+### 2027 Stream, Slim pack
+
+Ten frames that stay at the edge of the picture, so the camera has all the room. The church's name and the medallion are part
+of every one.
+
+| | Designs |
+|---|---|
+| **Bold** | Broken Chains, Lightning, Tongues of Fire |
+| **Elegant** | Liquid Chrome, Grand Piano, Anchor of the Soul, Under His Wings |
+| **Colorful** | Prism, City Paint, Cubes |
+
+Each has a frame, a scripture, song, picture and lower third plate, three frames for a small camera and a plate for the
+church's name, still and moving. It works like 2027 Stream above: **Frames** (under Preview) **→ 2027 Stream, Slim** for a whole
+look, **Media bin → 2027 Stream, Slim** for one frame or plate.
+
 ### Victory World Outreach graphics pack
 
 Twelve designs, thirty frames with their colors, made for this church: the name **VICTORY WORLD OUTREACH** and the
