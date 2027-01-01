@@ -35,7 +35,8 @@ const round = (X, Y, w, h, f) => { const L = 2 * (w + h); let d = ((f % 1) + 1) 
 
 /* ---- the plates ----
    A plate is a panel with a line round it, and a light that runs along the line in the film. s: how it is made (D.plate):
-     r: how round, kind: line | double | step | tab | under | top | soft, lw */
+     r: how round, kind: line | double | step | tab | under | top | soft, lw
+   D.dress(g, w, h, hole): a pattern on the panel, if the design has one. The app stretches a plate between its ends: what has a shape belongs within 56 dots of one */
 const BARE = ['soft', 'tab', 'under', 'top'];
 function shape(x, w, h, r, kind, i) { i = i || 0; const X = i, Y = i, W = w - 2 * i, H = h - 2 * i; if (kind === 'step') { const n = Math.max(2, 13 - i * .4); poly(x, [[X + n, Y], [X + W - n, Y], [X + W - n, Y + n], [X + W, Y + n], [X + W, Y + H - n], [X + W - n, Y + H - n], [X + W - n, Y + H], [X + n, Y + H], [X + n, Y + H - n], [X, Y + H - n], [X, Y + n], [X + n, Y + n]]); } else rr(x, X, Y, W, H, Math.max(0, r - i)); }
 function body(k, D, w, h, E, t, o) {
@@ -43,6 +44,7 @@ function body(k, D, w, h, E, t, o) {
   const base = once(key + ':base', k, W, H, (g) => { const a = canvas(W * k, H * k), b = a.getContext('2d'); b.scale(k, k); b.translate(E, E); const lw = s.lw == null ? 3 : s.lw, bare = BARE.includes(kind);
     if (!bare) { shape(b, w, h, r, kind); b.fillStyle = Array.isArray(D.line) ? lin(b, 0, 0, w, h, ...D.line) : D.line; b.fill(); }
     shape(b, w, h, r, kind, bare ? 0 : lw); b.fillStyle = lin(b, 0, 0, 0, h, D.bar2, [.72, D.bar], [1, D.bar]); b.fill();
+    if (D.dress) { b.save(); shape(b, w, h, r, kind, bare ? 0 : lw); b.clip(); D.dress(b, w, h, !!(o && o.hole), k); b.restore(); }
     if (kind === 'double' || kind === 'step') { shape(b, w, h, r, kind, lw + 6); b.strokeStyle = see(Array.isArray(D.line) ? D.line[0] : D.line, .75); b.lineWidth = 1.3; b.stroke(); }
     if (kind === 'tab') { b.save(); shape(b, w, h, r, kind); b.clip(); b.fillStyle = D.acc; b.fillRect(w - 10, 0, 10, h); b.restore(); }
     if (kind === 'top') { b.save(); shape(b, w, h, r, kind); b.clip(); b.fillStyle = D.acc; b.fillRect(0, 0, w, 12); b.restore(); }
