@@ -854,6 +854,10 @@
   kbd{display:inline-block;min-width:18px;padding:1px 5px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;
     background:var(--panel2);color:var(--muted);font:600 10.5px/1.5 var(--ui);text-align:center}
   .tb-cap::first-letter{text-transform:uppercase}
+  /* what a clear holds down, with the way to put it up (takeHeldSay) */
+  .bside .transbar .tb-cap:has(.tk-up){grid-column:1/-1;color:var(--ink)} .tb-cap:has(.tk-up)~.tb-kbd{display:none} .tb-cap .tk-up{flex:none;margin-left:auto}
+  /* a note has two lines at the most (the rest of it is in its tip): Revert, Take and the clear buttons under it stay where they are */
+  .sh-mons .transbar .tb-cap{min-height:34px} :is(.bside,.sh-mons) .tb-cap.note{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;align-content:center;overflow:hidden}
 
   /* test the preview without ProPresenter */
   .simrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -1707,13 +1711,15 @@
 
   .sh-right{overflow:hidden auto}
   .sh-prog{flex:none;display:flex;flex-direction:column;gap:9px;padding:12px 14px 0}
-  .sh-prog .sh-mons{flex:1;min-width:0} .sh-prog #shNext:empty{display:none}
+  .sh-prog .sh-mons{flex:1;min-width:0}
+  /* as high with nothing in it, at the end of a list and with a slide that comes by parts: what is under it, the clear buttons first of all, never moves */
+  .sh-prog #shNext{flex:none;height:41px;overflow:hidden}
   /* On air has no title of its own here: a red rim, and what its title had comes with the mouse */
   .shows:not(.pv) .sh-mons .pgcol{position:relative} .shows:not(.pv) .sh-mons #pgTitle{position:absolute;right:7px;top:7px;z-index:4;margin:0;padding:0;opacity:0;transition:opacity .12s} .shows:not(.pv) .sh-mons .pgcol:is(:hover,:focus-within) #pgTitle{opacity:1}
   .shows:not(.pv) .sh-mons #pgTitle>*:not(#shPgSm){display:none} .shows:not(.pv) .sh-mons #shPgSm{width:28px;height:28px;margin:0;background:rgba(0,0,0,.72);color:#fff}
   #shPgSm{width:24px;height:24px;margin:0 -4px 0 0;color:var(--faint)} #shPgSm:hover{color:var(--ink)} #shPgSm svg{width:13px;height:13px} #console-root:not(.shows-v) #shPgSm,#console-root.sh-ed #shPgSm,.shows.pv #shPgSm{display:none}
   /* a short window: what comes next stands beside what is on air, and the video that plays is one line, so the list under the tabs keeps its room */
-  .shows:not(.pv) .sh-right.sm .sh-prog{display:grid;grid-template-columns:minmax(0,60%) minmax(0,1fr);gap:9px 10px;align-items:start} .shows:not(.pv) .sh-right.sm .sh-prog>*{grid-column:1/-1} .shows:not(.pv) .sh-right.sm .sh-prog>.sh-mons{grid-column:1} .shows:not(.pv) .sh-right.sm .sh-prog>.sh-mons:has(+#shNext:empty){grid-column:1/-1;width:60%} .shows:not(.pv) .sh-right.sm .sh-prog>#shNext{grid-column:2}
+  .shows:not(.pv) .sh-right.sm .sh-prog{display:grid;grid-template-columns:minmax(0,60%) minmax(0,1fr);gap:9px 10px;align-items:start} .shows:not(.pv) .sh-right.sm .sh-prog>*{grid-column:1/-1} .shows:not(.pv) .sh-right.sm .sh-prog>.sh-mons{grid-column:1} .shows:not(.pv) .sh-right.sm .sh-prog>#shNext{grid-column:2;height:108px}
   .shows:not(.pv) .sh-right.sm .sh-nx{grid-template-columns:minmax(0,1fr);gap:4px;align-items:start} .shows:not(.pv) .sh-right.sm .sh-nx .sh-th{max-width:104px} .shows:not(.pv) .sh-right.sm .sh-nx .nt{font-size:12px;line-height:1.25;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
   :is(.shows:not(.pv) .sh-right.sm,.shows.pv .sh-right.lo2) .sh-mtr{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 10px} :is(.shows:not(.pv) .sh-right.sm,.shows.pv .sh-right.lo2) .sh-mtr .l1{flex:0 1 46%} :is(.shows:not(.pv) .sh-right.sm,.shows.pv .sh-right.lo2) .sh-mtr .l2{flex:1 1 54%;margin:0} :is(.shows:not(.pv) .sh-right.sm,.shows.pv .sh-right.lo2) .sh-mtr :is(.l1 i,.gone,.sh-mtb){display:none}
   @container (max-width:320px){ :is(.sh-right,.bside) .sh-clr .sh-cl{font-size:11.5px;font-stretch:66%;padding:0 1px} :is(.sh-right,.bside) .sh-clr .sh-cl:is(#shClrAll,#shClrSlide){padding:0 8px;gap:3px;font-size:13px;font-stretch:78%} }
@@ -1769,6 +1775,9 @@
   .sh-nx .nw{min-width:0;display:block}
   .sh-nx .nh{display:block;font-size:12px;font-weight:650;color:var(--standby);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sh-nx .nt{display:block;margin-top:1px;font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sh-nx .np{display:flex;align-items:center;gap:6px;margin-top:1px;font-size:13px;font-weight:600;line-height:1.35;color:var(--ink)} .sh-nx .np i{flex:none;display:grid;place-items:center} .sh-nx .np svg{width:14px;height:14px} .sh-nx .np span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sh-nx.end{grid-template-columns:minmax(0,1fr);min-height:41px} .sh-nx.end .nh{color:var(--muted)}
+  .shows:not(.pv) .sh-right.sm .sh-nx .np{font-size:12px;line-height:1.25} .shows:not(.pv) .sh-right.sm .sh-nx .np i{display:none} .shows:not(.pv) .sh-right.sm .sh-nx .np span{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
   .sh-next.none{padding:2px 0;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sh-insp{padding:0 14px 22px;margin-top:6px}
   /* a darker band of plain words, so a tab is never taken for the button above it that clears (Props, Messages and Audio are in both) */
@@ -1856,7 +1865,7 @@
   .sh-chip.tpc{display:inline-flex;align-items:center;gap:6px} .sh-chip.tpc i{display:grid} .sh-chip.tpc svg{width:14px;height:14px}
   .sh-tile .txm{flex:none;display:inline-grid;place-items:center} .sh-tile .txm svg{width:14px;height:14px;display:block}
   .sh-tile .bd::before{content:"";display:inline-block;width:5px;height:5px;margin-right:5px;background:currentColor;border-radius:1px;box-shadow:0 -4px 0 -1px currentColor,4px 0 0 -1px currentColor;vertical-align:0}
-  .sh-nb{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:0;border-bottom:1px solid var(--line);background:none;color:#fff;font-size:12.5px;font-weight:600;text-align:left} .sh-nb i{display:grid;place-items:center} .sh-nb svg{width:16px;height:16px} .sh-nb:hover{background:rgba(255,255,255,.07)}
+
   .sh-wb{display:flex;align-items:center;gap:2px;margin:0 0 5px;position:relative} .sh-wb button{min-width:28px;height:26px;padding:0 6px;border:0;border-radius:5px;background:none;color:var(--ink);font-size:13px;line-height:1} .sh-wb button:hover{background:var(--panel2)} .sh-wb button.on{background:var(--accent);color:var(--on-accent)}
   .sh-tx{height:62px;overflow:auto;white-space:pre-wrap;border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:var(--panel2);font-size:13px;margin:0 0 10px} .wh{display:flex;align-items:flex-start;gap:4px;border:1px solid var(--line);border-radius:8px;padding:8px 4px 2px 10px;margin:0 0 8px} .wh .whr{flex:1;min-width:0} .sh-wb .wb-l{display:inline-grid;place-items:center} .sh-wb .wb-l svg{width:15px;height:15px}
   .sh-wb .wb-w{font-weight:800} .sh-wb .wb-i{font-style:italic;font-family:Georgia,serif} .sh-wb .wb-u{text-decoration:underline;text-underline-offset:2px} .sh-wb .wb-s{text-decoration:line-through} .sh-wb .wb-c,.sh-wb .wb-h{font-weight:700;position:relative} .sh-wb .wb-c{box-shadow:inset 0 -3px 0 -0px var(--wc,transparent)} .sh-wb .wb-h{background:linear-gradient(var(--wc,transparent),var(--wc,transparent)) center/16px 16px no-repeat;text-decoration:none;outline:1px dashed var(--line2);outline-offset:-5px} .sh-wb .wb-z{font-size:11.5px;font-variant-numeric:tabular-nums} .sh-wb .vr{width:1px;height:16px;background:var(--line2);margin:0 4px} 
@@ -6130,6 +6139,14 @@ function isClear(active){ return active!==true; }
 function dropClearOver(cfg){
   ((cfg&&cfg.elements)||[]).forEach(e=>{ if(e&&e._clearOver) delete e._clearOver; });
 }
+const hasClearOver=(cfg)=>((cfg&&cfg.elements)||[]).some(e=>e&&e._clearOver);
+/* ProPresenter's own Clear All, at the moment it happens. It takes down what was put up over an earlier clear too. Not one that
+   is only found there (the page has just loaded, ProPresenter answers again, one of its readings failed): what is held up then
+   was put up after it. had: there was still something of ProPresenter's to clear. */
+function createClearSeen(){ let had=false;
+  return (text,active,signals,cn)=>{ const s=signals||{}; if(text||!isClear(active)){ had=true; return false; }
+    if(!isListClear(cn.clearRule||"all",cn.clearLayer||"media",s,cn.ambigList)){ had=allLayersClear(s.layers)===false||s.presPopulated===true; return false; }
+    const now=had; had=false; return now; }; }
 /* Is this media source a video? ONE definition, used by the renderer AND by the URL field,
    which had two copies of the same regex that could drift.
    b.mediaType is the operator's explicit answer and always wins — the extension sniff cannot
@@ -9657,6 +9674,8 @@ function createStage(scaler,opts){
     // "cleared by F1/F2" apart from "waiting for its slide" / "nothing to show" — the same
     // rule the renderer applies, exported instead of duplicated so the two cannot drift.
     clearGateOk:(d)=>clearGateOk(d),
+    // Is the clear all that keeps it off: would it show, with something of its own, if it were put up over it?
+    f1Down:()=>f1, heldByClear:(d)=>!!d&&!clearGateOk(d)&&activeBase(Object.assign({},d,{_clearOver:true}))===true,
     // Is an automation rule currently holding this element? null = no rule has an opinion.
     // The Layers panel needs this to stop claiming "Visible" for something a rule is
     // holding off air, and to explain why its eye toggle appears to do nothing.
@@ -12399,7 +12418,7 @@ function createDeck(scaler,opts){
     scaler.classList.toggle("solo",!!(K&&K.ghost)); holesSoon(); };
   D.of=(id)=>id?(here(id)||{}).s||null:base; D.many=()=>more.size>0;
   D.lift=()=>front().lift(); D.liftAll=()=>each(s=>s.lift()); D.replayVisible=(l)=>front().replayVisible(l); D.played=(id)=>{ const x=here(id); if(x&&x.was) x.s.replayVisible(takeChanged(x.was,x.s.cfg)); };
-  ["getRenderer","attachedTo","clearGateOk","contentFor","ruleOwns","lookIds","wears"].forEach(k=>{ D[k]=(a)=>front()[k](a); });
+  ["getRenderer","attachedTo","clearGateOk","heldByClear","f1Down","contentFor","ruleOwns","lookIds","wears"].forEach(k=>{ D[k]=(a)=>front()[k](a); });
   D.framesDown=()=>[base].concat([...more.values()].filter(x=>!x.T&&!x.ghost).map(x=>x.s)).some(s=>s.framesDown());
   // the layers that are to be seen, of every builder that is sent; and is nothing up but what is always up (ok)
   D.upList=()=>[].concat(...[base].concat([...more.values()].filter(x=>!x.T&&!x.ghost).map(x=>x.s)).map(s=>((s.cfg&&s.cfg.elements)||[]).filter(e=>{ if(!e||e.visible===false) return false; const r=s.getRenderer(e.id); return !!r&&r.isVisible(); })));
@@ -12577,8 +12596,10 @@ if(isOutput){
     feedText=text||"";
     if(text) slideClearAt=0;
     else if(slideClearAt&&Date.now()-slideClearAt<CLEAR_ECHO_MS){ clearAll=false; signals=slideClearEcho(signals); }
+    if(ppCleared(text,active,signals,(program&&program.conn)||{})&&[program].concat(program.bld?program.bld.l.map(x=>x.cfg):[]).filter(hasClearOver).map(dropClearOver).length) stage.setConfig(outCfg());
     mux.pp(text,active,clearAll,signals);
   }
+  const ppCleared=createClearSeen();
   /* F1 / F2 hold the graphics down until ProPresenter's next slide. With no ProPresenter to
      give one, a Take ends it, here as in the console (startConsolePP): it said ON AIR there
      while this page stayed empty. */
@@ -12592,7 +12613,7 @@ if(isOutput){
     slideClearAt=kind==="slide"?Date.now():0;
     // as if ProPresenter had cleared: through the mux, so a later switch back from Shows
     // can't bring the slide that was taken down back up
-    mux.pp("",false,kind==="all",localClearSignals(kind));
+    ppCleared("",false,localClearSignals(kind),{}); mux.pp("",false,kind==="all",localClearSignals(kind));
     // a slide from Shows is still up here though the console, which put up nothing since, has
     // none on air: F1 / F2 always clear
     const sh=mux.src()==="shows"&&mux.state(); if(kind==="all") stage.setCleared("all",true);
@@ -13751,8 +13772,8 @@ if(!isOutput){
       // Opened as a plain file there is no relay to reach, and the No-relay URL carries the
       // look to OBS, so "not responding" there is not news.
       if(ok||!SERVED){ cell.style.display="none"; cell.textContent=""; }
-      else { cell.textContent=msg||"Relay not responding \u2014 OBS may be showing the previous look";
-             cell.style.display=""; }
+      // no msg: the app's server is simply away, and the bar at the top says so, with what to do (paintObsAlert)
+      else if(msg){ cell.textContent=msg; cell.style.display=""; }
     }
     // Only a TAKE gets the green flash, and only once we know it landed. It used to fire
     // unconditionally the moment the button was pressed, so a refused publish still read
@@ -14191,7 +14212,8 @@ if(!isOutput){
       if(b||redo.length>4) dzKeep(uParse(redo[0].s),"gone"); if(a>1||(a&&t-dz.gone>12e4)){ if(a===1) dz.gone=t; dzKeep(uParse(was.s),"gone"); } }catch(e){} }
   // before something takes the design's place: hands back what is needed to put it there again, if it isn't saved as a look
   function dzBefore(){ try{ if(remote||shLayerEdit||tplE||!pvUnsaved()) return null; }catch(e){ return null; } dzKeep(preview,"gone"); return {c:clone(preview),look:currentLookId}; }
-  function dzTold(was,by){ if(!was) return; const t="Your design in Builder made way for "+by+"."; if(viewMode==="shows") shToast(t+(dz.on?" It is kept.":""),{act:["Put it back","Your design goes back on Preview. What is on air stays.",()=>dzPut(was.c,was.look)]}); else takeNote(t+" Undo puts it back."); }
+  let dzAir=null;      // the click that loads a look takes it too (shUseLook): what was on air before it goes back with the design
+  function dzTold(was,by){ if(!was) return; const air=dzAir, t="Your design in Builder made way for "+by+"."; if(viewMode==="shows") shToast(t+(dz.on?" It is kept.":""),{ms:air?10000:0,act:["Put it back",air?"Your design goes back on Preview, and what was on air before goes back on air.":"Your design goes back on Preview. What is on air stays.",()=>blMain(()=>{ if(dzPut(was.c,was.look)&&air) shAirBack(air); })]}); else takeNote(t+" Undo puts it back."); }
   function dzPut(c,look){ if(tplE) tplDone(true); if(remote){ shToast("You're on another computer's tab. Go back to this computer's own tab first.",{warn:true}); return false; } if(shLayerEdit){ shToast("Save the slide you're designing, or cancel, first.",{warn:true}); return false; }
     dzBefore(); histBreak(); const conn=clone(preview.conn); preview=migrateLayout(migrateClearRule(deepMerge(defaultConfig(),Object.assign({},clone(c),{conn})))); delete preview._take; preview.elements=(preview.elements||[]).filter(Boolean); preview.elements.forEach(e=>{ if(!e.id) e.id=uid(); });
     selectedId=preview.elements[0]?preview.elements[0].id:null; currentLookId=look||null; applyPreview(); renderPanels(); histBreak(); showsLooks(); return true; }
@@ -14602,16 +14624,28 @@ if(!isOutput){
      next: a macro's, with another slide about to go up: the one that is up is left for it to
      replace, so the change has its transition and nothing flashes. */
   function clearAllHere(next){
+    if(!next) overGone();                // (with a slide about to go up, that slide sees to it)
+    takeHeldEnd();
     const shAir=showsOwnsAir(); if(shTl) shTlEnd(true); shAuStop();
     if(shAir&&!next) shClear("all");     // a Shows slide on air: it and its background go too
     else if(shAir||shLive.bg||showsTop()) shClear("rest");   // ... or what is left up around ProPresenter's slide
     manualClearList(true,shAir||next?undefined:"all");
   }
+  /* What was put up over an earlier clear comes down with the next one too: with the mark that held it up there (_clearOver)
+     off, here and in what is saved, so that a reload doesn't bring it back. "Never comes down" has no mark, and stays. */
+  function overDrop(){ const V=blPv("main"), M=mainProg(), l=[V,M].concat(remote?[]:[preview,program],...bl.list.map(x=>[x.preview,x.program])).filter(hasClearOver); if(!l.length) return false;
+    l.forEach(dropClearOver); lsOwn(LS_PREVIEW,V); lsOwn(LS_PROGRAM,M); if(blMany()) blSave(); return true; }
+  function overGone(){ if(!overDrop()) return false; overOld=false; if(!remote){ pgSet(); renderLogoRow(); updateTakeState(); } return true; }
   // F1 takes the frames and the snow down too: said, with the way to have them back at once
   const framesDownNow=()=>pgStage.framesDown()?[].concat(...airCfgs().map(c=>c.elements||[])).filter(d=>d&&d.visible!==false&&clearWay(d)==="f1"&&!d._clearOver):[];
-  function framesNote(){ const l=framesDownNow(); if(!l.length) return; const n=l.map(d=>d.name||"the frame"), t=n.length>2?n.length+" frames and overlays":n.join(" and ");
+  // was (shUpCopy): what of Shows' came down with them: one note, and one click for all of it
+  function framesNote(was){ const l=framesDownNow(); if(!l.length&&!was) return; const n=l.map(d=>d.name||"the frame"), t=n.length>2?n.length+" frames and overlays":n.join(" and ");
+    if(was) return void shUpNote(was,"Cleared."+(l.length?" F1 took "+t+" down too.":""),l.length>0);
+    { const e=$("shToast"); if(e&&e._was) return; }      // pressed twice: the first time's is still there to put back
     if(viewMode==="shows"){ shToast("F1 took "+t+" down too.",{stay:true,act:["Put "+(l.length>1?"them":"it")+" back","On air again now, over the camera. The next slide brings "+(l.length>1?"them":"it")+" back too.",framesBack]}); const e=$("shToast"); if(e) e._frames=true; }
     else takeNote("Cleared (F1), with "+t+". Take, or the next slide, brings "+(l.length>1?"them":"it")+" back"); }
+  // something new goes up: the way back to what was there is gone
+  function clearNoteOff(){ const t=$("shToast"); if(t&&t._frames){ t._was=null; t.remove(); } }
   function framesBack(){ if(remote) return; _takeNonce=Math.max(Date.now(),_takeNonce+1); const M=mainProg(); M._lift=_takeNonce; bl.list.forEach(x=>{ if(x.live) x.n=_takeNonce; }); if(blMany()) blSave(); lsOwn(LS_PROGRAM,M); if(blMany()) pgSet(); pgStage.liftAll(); publishOwn(M); renderPanels(); renderLogoRow(); }
   // key: the app's own system-wide key was pressed (ProPresenter never heard it)
   function doClearAll(here,key){
@@ -14623,7 +14657,7 @@ if(!isOutput){
     // The layer clears then bring ProPresenter itself into line. With a Shows slide up,
     // nothing of ProPresenter's is on air to take down, and passing its clear through the
     // source mux would hand air back to ProPresenter's last slide for a moment.
-    clearAllHere(); framesNote();
+    const was=shUpCopy(); clearAllHere(); framesNote(was);
     (key?clearPPForKey("F1",ppClearAll):ppClearAll()).then(ok=>{
       if(ok==="key") takeNote("Cleared on air, and F1 handed on to ProPresenter (it isn't answering the app)");
       else if(ok==="again") takeNote("Cleared on air \u2014 ProPresenter isn't answering: press F1 again now to clear its own screen too");
@@ -14664,9 +14698,9 @@ if(!isOutput){
     takeNote(ppIsOff()?"Clear slide (F2): taken down on air":"Clear Slide (F2): taken down on air and sent to ProPresenter");
     return (key?clearPPForKey("F2",ppClearSlide):ppClearSlide()).then(ok=>{
       if(ok==="key"){ takeNote("Clear Slide (F2): taken down on air, and F2 handed on to ProPresenter (it isn't answering the app)"); return true; }
-      if(ok==="again"){ takeNote("F2: taken down on air \u2014 ProPresenter isn't answering: press F2 again now to clear its own screen too"); return false; }
+      if(ok==="again"){ takeNote("Cleared (F2) \u2014 ProPresenter isn't answering: press F2 again now to clear its own screen too"); return false; }
       if(ok===null&&!ppIsOff()) takeNote("F2: taken down on air \u2014 no ProPresenter address yet, add it in Settings");
-      else if(!ok&&!ppIsOff()) takeNote("F2: taken down on air \u2014 ProPresenter did not answer, so its own screen may still show the slide");
+      else if(!ok&&!ppIsOff()) takeNote("F2: taken down on air \u2014 ProPresenter did not answer. Its own screen may still show the slide");
       return ok; });
   }
   try{ window.ltClearSlide=doClearSlide; }catch(e){}
@@ -14730,8 +14764,8 @@ if(!isOutput){
   let _tpAir="", _upAir="";
   function paintPgNil(){ const m=$("pgMon"); if(m) try{ const no=!pgAnyUp(), was=m.classList.contains("nil"); airSign(!no); if(no!==was){ m.classList.toggle("nil",no); if(cfgBare(program)) updateTakeState(); else if(!remote) takeWord(!no); } const up=pgStage.showIds().filter(i=>i.indexOf("sh:tp:")===0).map(i=>i.split(":")[2]).join(); if(up!==_tpAir){ _tpAir=up; shLooksMark(); }
       const n=pgUpNames().join("\n"); if(n!==_upAir){ _upAir=n; shPaintRun(); shPaintClr(); } }catch(e){} }      // (and the mark on the template that is up)
-  // the big button when Preview and Program match: ON AIR while something shows, TAKEN while nothing does (after F1, or before the first slide). Only its word: comparing both designs again at every clear would cost time just then
-  function takeWord(up){ const b=$("btnTrans"), s=b&&b.classList.contains("synced")&&b.querySelector("span"); if(blDead()) up=false; if(s) s.textContent=up?"ON AIR":blDead()?"READY":"TAKEN"; if(b) b.classList.toggle("nilup",!!s&&!up); }
+  // the big button when Preview and Program match: ON AIR while something shows, TAKEN while nothing of what was taken does (after F1, or before the first slide), TAKE while nothing was taken or nothing is in it. Only its word: comparing both designs again at every clear would cost time just then
+  function takeWord(up){ const b=$("btnTrans"), s=b&&b.classList.contains("synced")&&b.querySelector("span"); if(blDead()) up=false; if(s) s.textContent=up?"ON AIR":blDead()?"READY":program._take&&!cfgBare(program)?"TAKEN":"TAKE"; if(b) b.classList.toggle("nilup",!!s&&!up); }
   // a design with nothing switched on in it: a Take of it puts nothing up
   const cfgBare=(c)=>!((c&&c.elements)||[]).some(e=>e&&e.visible!==false);
   // the header's sign and the light beside "Program" say what Program itself says: a frame or snow that stays up is on air too, slide or no slide
@@ -14785,7 +14819,8 @@ if(!isOutput){
   /* The twin of the output page's feedSlide / onClearLive (see localClearSignals): this
      console takes its own clear at once, and holds that slide down until ProPresenter
      shows something else. */
-  let _feedText="", _heldDown=null, _slideClearAt=0;
+  let _feedText="", _heldDown=null, _slideClearAt=0, overOld=false;      // overOld: a slide took _clearOver off here, and what was sent out still has it
+  const ppCleared=createClearSeen();
   function feedSlide(text,active,clearAll,signals){
     if(_heldDown!==null){ if(text&&text===_heldDown) return; _heldDown=null; }
     _feedText=text||"";
@@ -14794,7 +14829,7 @@ if(!isOutput){
     showsPP(text,active,clearAll,signals);
     paintPPAlert();
   }
-  function takeDownHere(kind){
+  function takeDownHere(kind){ takeHeldEnd();
     _heldDown=_feedText||null; songIn(_ppSong);
     _slideClearAt=kind==="slide"?Date.now():0;
     showsPP("",false,kind==="all",localClearSignals(kind)); if(kind==="all") pgStage.setCleared("all",true);
@@ -14891,6 +14926,7 @@ if(!isOutput){
     {
       const _pgcn0=mainProg().conn||{}, _pvcn0=(preview&&preview.conn)||{};
       if(!text && isClear(active)){
+        if(overOld){ overOld=false; publishOwn(mainProg()); }      // a slide ended it here: an output that is loaded again must not hold it up
         // isListClear, matching the output page: clearKind is what decides whether the
         // running lists stay ON AIR, so an ambiguous clear must land on "slide" or the list
         // disappears from the monitors while its contents are still there.
@@ -14899,7 +14935,7 @@ if(!isOutput){
       } else {
         // A live slide retires the Logo row's manual "show it anyway" override on BOTH
         // configs, so it cannot survive into the next Clear All.
-        dropClearOver(preview); dropClearOver(program); if(blMany()) [mainProg()].concat(bl.list.map(x=>x.program)).forEach(dropClearOver); { const t=$("shToast"); if(t&&t._frames) t.remove(); }
+        if(overDrop()) overOld=true; takeHeldEnd(); clearNoteOff();
         pgStage.setCleared("none"); pvStage.setCleared("none");
       }
     }
@@ -15543,13 +15579,13 @@ if(!isOutput){
     const E=preview.elements, i=was?E.indexOf(was):from?E.indexOf(from):-1; if(was&&i>=0){ E.splice(i,1,d); picSwapIds(was.id,d.id); const f=big&&from?E.indexOf(from):-1; if(f>=0&&f<i){ E.splice(i,1); E.splice(f+1,0,d); } }      // (at the foot, the frame's own border is in front of it, as it is of the scriptures)
  else if(i>=0) E.splice(i+1,0,d); else E.push(d);
     selectedId=d.id; addOpen=false; if(viewMode==="shows") setView("builder"); if(o.quiet) return d; applyPreview(); renderPanels(); updateTakeState();
-    takeNote("Drag its corners on Preview for the size, then Take. A slide that is a picture or a video goes inside it, from Shows or ProPresenter"); return d; }
+    takeNote("Drag its corners for the size, then Take. A slide\u2019s picture or video goes inside it"); return d; }
   // the same, right where it is and as large as it is, with no plate round it
   const PIC_KEEP=["layout","anim","layer","ppMatch","visible","clr","rot","flip","pull","grp","lock","dock","vis","visWith","yieldTo","clearImmune"];
   function picStay(was){ const d=createElement("text"), b=was.box||{}, nm=graphicName(was); PIC_KEEP.forEach(k=>{ if(was[k]!==undefined) d[k]=clone(was[k]); });
     d.name=!was.name||was.name===nm||was.name===TYPE_LABELS[was.type]||binPics().some(it=>it.name===was.name)?"Picture or video":was.name; d.source=picSrcNew(); if(b.mediaSrc&&layFitOf(b)&&/^(cover|stretch|blur|smart)$/.test(layFitOf(b))) d.source.picFit=layFitOf(b); d.content={text:""}; if(d.anim) d.anim.by="";
     d.box=boxDefaults({style:"minimal",useGrad:false,opacity:0,radius:+b.radius||0,padX:0,padY:0,shadow:false,blur:0,accent:false}); const E=preview.elements, i=E.indexOf(was); if(i<0) return; E.splice(i,1,d); picSwapIds(was.id,d.id); selectedId=d.id; applyPreview(); renderPanels(); updateTakeState(); picTold(was,d); }
-  const picTold=(was,d)=>takeNote("\u201c"+(was.name||"The picture")+"\u201d is a template now: each picture or video you click shows in it"+(d.ppMatch?", from "+ppOptText(d.ppMatch)+" in ProPresenter and from Shows":", in Shows or ProPresenter")+". Then Take");
+  const picTold=(was,d)=>takeNote("\u201c"+(was.name||"The picture")+"\u201d is a template now: each picture or video you click shows in it"+(d.ppMatch?", from "+ppOptText(d.ppMatch)+" in ProPresenter and from Shows":"")+". Then Take");
   // a picture layer that can be one (not a frame, snow or a background), and a template with nothing round it yet
   const livable=(e)=>!!e&&e.type==="media"&&!shLayerEdit&&!(isFrameLayer(e)&&(!e.ppMatch||pairFor(e)))&&!cleanAttach(e.attach).length;
   const barePic=(e)=>isPicLt(e)&&!!e.box&&!e.box.mediaSrc&&e.box.style==="minimal"&&!(+e.box.opacity>.04)&&!preview.elements.some(o=>o&&o!==e&&cleanAttach(o.attach).some(a=>a.to===e.id));
@@ -15599,6 +15635,7 @@ if(!isOutput){
     if(air&&bo) return blMainTake(air,id);
     if(tplE&&!air) return tplTake();
     if(shLayerEdit){ shToast("Save the slide, or cancel, first: Preview has a slide's own design on it, not the look.",{warn:true}); return Promise.resolve({ok:false,msg:"a slide is being designed on its Preview"}); }
+    clearNoteOff();
     _takeNonce=Math.max(Date.now(),_takeNonce+1);   // strictly increasing: a same-ms double-take still counts as a Take on Output
     // Preview's player goes to air with everything else (the same _play, so a clip Preview
     // left alone keeps running where it is). A clip Preview has no player state for (a config
@@ -15613,8 +15650,8 @@ if(!isOutput){
         _takeFail=(SERVED&&r&&r.ok===false)?(r.msg||"Take failed"):""; updateTakeState(); if(r&&r.held&&_takePending){ _takePending=false; flashTrans(); } return r; }); }
     if(blMany()&&!bo&&before._clearHist) program._clearHist=before._clearHist;      // the others that F1 took down stay down on an output that starts later
     if(stableJSON(program.conn)!==_ppConnSig) startConsolePP(true);   // keep the console poller on the host we just published
-    applyBg(pgMon,program.out.bg); pgSet(); pgStage.setHistory(liveLog); pgStage.lift();
-    pgStage.replayVisible(takeChanged(before,program));   // re-play the entrances of the layers this Take changed (the output page does the same)
+    applyBg(pgMon,program.out.bg); pgSet(); pgStage.setHistory(liveLog); pgStage.lift(); const changed=takeChanged(before,program); changed.forEach(id=>takeHeld.add(id));
+    pgStage.replayVisible(changed);   // re-play the entrances of the layers this Take changed (the output page does the same)
     if(!remote) showsRefresh();
     // flashTrans() used to run here, unconditionally — the operator saw success before the
     // publish had even resolved. The onStatus handler now flashes green on a confirmed send
@@ -15671,6 +15708,16 @@ if(!isOutput){
   // how many layers a Take would change: new, gone, switched, or edited
   function takeCount(){ const G=new Map((program.elements||[]).filter(Boolean).map(e=>[e.id,e])); let n=0; (preview.elements||[]).filter(Boolean).forEach(e=>{ const g=G.get(e.id); if(!g||elSig(g)!==elSig(e)||!!g._clearOver!==!!e._clearOver) n++; G.delete(e.id); }); return n+G.size; }
   const takeSay=()=>{ const n=takeCount(); return n===1?"1 change is not on air yet":n?n+" changes are not on air yet":"Preview has changes that are not on air yet"; };
+  /* What a Take put on while an earlier clear holds the screen: it says TAKEN, and nothing comes up. So the line over the key says
+     what holds it, with the way to put it up. Only what has something of its own to show: the scripture, and whatever else waits
+     for a slide, goes on waiting. Over with the next slide, or the next clear. */
+  const takeHeld=new Set();
+  const takeHeldNow=()=>!takeHeld.size||_clearKind==="none"||remote||tplE||shLayerEdit||blDead()?[]:(program.elements||[]).filter(e=>e&&takeHeld.has(e.id)&&e.visible!==false&&!airWords(e)&&pgStage.heldByClear(e));
+  function takeHeldEnd(){ if(!takeHeld.size) return; takeHeld.clear(); const b=document.querySelector(".tb-cap .tk-up"); if(b) updateTakeState(); }
+  function takeHeldUp(){ const l=takeHeldNow(); if(!l.length) return updateTakeState(); l.forEach(e=>layerOverClear(e.id)); return doTake(); }
+  function takeHeldSay(cap,l){ const one=l.length===1, t=(one?shCut(airName(l[0]),28)+" is":l.length+" layers are")+" held down by "+(_clearKind==="all"?"F1":"F2"), was=cap.querySelector(".tk-up");
+    if(was&&cap.firstChild.textContent===t) return;      // (the button stays the one it is: it may just be pressed)
+    cap.replaceChildren(el("span",{text:t}),el("button",{type:"button",class:"btn tiny tk-up",text:"Put "+(one?"it":"them")+" up now",title:"On air at once, over the cleared screen, until the next slide. Without this "+(one?"it waits":"they wait")+" for that slide",onclick:takeHeldUp})); }
   function updateTakeState(){
     if(remote) return compTakeState();
     { const b=$("btnTrans"); if(b&&b.disabled) b.disabled=false; }
@@ -15682,8 +15729,9 @@ if(!isOutput){
     const b=$("btnTrans"); if(b){ b.classList.toggle("pending",pending||failed); b.classList.toggle("synced",!pending&&!failed);
       b.classList.toggle("notsent",failed);
       const span=b.querySelector("span"); if(span)span.textContent=pending?(dead?"TAKE":"TAKE TO AIR"):failed?"NOT SENT":"ON AIR"; takeWord(pgAnyUp()); }
-    const cap=document.querySelector(".tb-cap"); if(cap){ cap.classList.remove("note");
-      cap.textContent=dead?blDeadSay(pending):pending?takeSay()
+    const held=dead||pending||failed?[]:takeHeldNow();
+    const cap=document.querySelector(".tb-cap"); if(cap){ cap.classList.remove("note"); if(held.length) takeHeldSay(cap,held);
+      else cap.textContent=dead?blDeadSay(pending):pending?takeSay()
         :failed?"OBS didn't get the last Take \u2014 press to send it again"
         :cfgBare(program)&&!pgAnyUp()?"Program is empty, like Preview":"Nothing is waiting for Take"; }
     const pgt=$("pgMon"); if(pgt)pgt.classList.toggle("pending-diff",pending);
@@ -15691,8 +15739,8 @@ if(!isOutput){
 
   // A short message in the Take key's caption; the next state change, or 4 seconds, puts it back.
   function takeNote(msg){ const cap=document.querySelector(".tb-cap"); if(!cap) return;
-    cap.textContent=msg; cap.classList.add("note"); clearTimeout(takeNote._t);
-    takeNote._t=setTimeout(()=>{ if(cap.classList.contains("note")){ cap.classList.remove("note"); updateTakeState(); } },4000); }
+    cap.textContent=msg; cap.title=msg; cap.classList.add("note"); clearTimeout(takeNote._t);
+    takeNote._t=setTimeout(()=>{ cap.title=""; if(cap.classList.contains("note")){ cap.classList.remove("note"); updateTakeState(); } },4000); }
 
   /* ---- output URL: two modes ---- */
   let urlMode = SERVED ? "relay" : "baked";
@@ -15854,7 +15902,7 @@ if(!isOutput){
     applyPreview();
     // a box made or removed changes the inspector's rows; a box moved only their numbers
     if(had!==!!t) renderPanels(); else rebuildInspectorLayoutOnly();
-    if(t&&!had) setTimeout(()=>takeNote("The words have their own box now: Text size fits them to it. Text \u203a Text box \u203a Remove it puts the padding back in charge."),0);
+    if(t&&!had) setTimeout(()=>takeNote("The words have their own box now. To undo it: Text \u203a Text box \u203a Remove it"),0);
   }
   // the arrow keys while the text box is picked: one stage pixel (Shift: ten)
   function nudgeTextBox(d,dx,dy){
@@ -16095,7 +16143,7 @@ if(!isOutput){
       const L=d.layout, iw=Math.max(150,Math.min(L.w,L.h*k)), ih=iw/k; let box=b, lay; if(b.mediaSrc){ const M=await sideMake(w.box,w.layout,"free",true,k,m.f,{w:iw,h:ih}); box=M.box; lay=M.layout; } else { picPads(b,ins); lay={w:iw+ins.l+ins.r,h:ih+ins.t+ins.b}; }
       const E=preview.elements, i=E.indexOf(d); if(i<0) return; const P=await placeMap(m.f,d.id); lay.x=Math.round(L.x+L.w/2-lay.w/2); lay.y=Math.round(L.y+L.h/2-lay.h/2); if(P.frame&&!P.free(lay.x,lay.y,lay.w,lay.h)) Object.assign(lay,(({x,y})=>({x,y}))(clearSpot(P,lay.w,lay.h,L.x+L.w/2<960?["tl","tr","bl","br"]:["tr","tl","br","bl"])));
       const n=createElement("text"); PIC_KEEP.forEach(x=>{ if(d[x]!==undefined) n[x]=clone(d[x]); }); n.name=d.name; n.source=picSrcNew(); n.content={text:""}; picOwnPut(n,[normMedia({src:d.box.mediaSrc,type:vid?"video":"image",name:d.name,fit:"contain"})]); n.box=box; n.layout={x:lay.x,y:lay.y,w:Math.round(lay.w),h:Math.round(lay.h)}; n.lookFrom=r.name.slice(0,80); n.layer=Math.max(+d.layer||0,+m.f.layer||0);
-      histBreak(); E.splice(i,1); E.splice(Math.max(i,E.indexOf(m.f)+1),0,n); picSwapIds(d.id,n.id); selectedId=n.id; applyPreview(); renderPanels(); updateTakeState(); takeNote("\u201c"+(n.name||"The picture")+"\u201d is in a plate that matches the frame. Drag it anywhere, pull a corner for its size. Then Take");
+      histBreak(); E.splice(i,1); E.splice(Math.max(i,E.indexOf(m.f)+1),0,n); picSwapIds(d.id,n.id); selectedId=n.id; applyPreview(); renderPanels(); updateTakeState(); takeNote("\u201c"+(n.name||"The picture")+"\u201d is in a plate now. Drag it, pull a corner for its size, then Take");
     }catch(x){ tell("That didn\u2019t work.\n\n"+String((x&&x.message)||x)); } }
   /* box B at layout L, on that side: {box, layout}. pic: a template of pictures (its paddings are the border itself), else words, which keep their distance from it */
   async function sideMake(B,L,side,pic,ratio,onto,want){ if(B.side&&side&&B.side!==side&&(shpOf(B)||SHP[side])&&B.sideWas&&B.sideWas.w>0){ const o=await sideMake(B,L,"",pic,ratio,onto); return sideMake(o.box,o.layout,side,pic,ratio,onto,want); }
@@ -16129,7 +16177,7 @@ if(!isOutput){
         if(f&&S.from){ let ne={to:d.id,name:S.name||"",from:S.from,look:{layout:clone(N.layout),box:clone(N.box),style:clone(d.style),ttype:d.type}}; if(S.dt) ne.dt=S.dt; if(S.fmt) ne.fmt=S.fmt; if(pr&&/^auto:/.test(S.from)&&pr.v!==S.from) try{ ne=await attachEntryBest(d.id,d.type,pr.v); }catch(e){} f.attach=cleanAttach(f.attach).filter(a=>a.to!==d.id).concat([ne]); }
         if(f){ d.layer=0; const i=E.indexOf(d), j=E.indexOf(f); if(i>j){ E.splice(i,1); const s=E.findIndex(e=>e&&e!==d&&e.type==="scripture"); E.splice(s>=0&&s<j?s+1:E.indexOf(f),0,d); } } }
       else if(wn){ wn.entry.look.box=N.box; wn.entry.look.layout=N.layout; } else { d.box=N.box; d.layout=N.layout; }
-      selectedId=d.id; applyPreview(); renderPanels(); updateTakeState(); takeNote(side==="free"?"The plate is off the frame: drag it anywhere, pull a corner for its size (Shift: any shape). Then Take":SHP[side]?SHP[side].t+". It comes out of the frame, and goes back into it. Then Take":side?"The plate sits on "+SIDES.find(s=>s[0]===side)[1].replace(/^The/,"the")+". It slides along it when you drag it. Then Take":"The plate is back on the frame\u2019s bottom. Then Take");
+      selectedId=d.id; applyPreview(); renderPanels(); updateTakeState(); takeNote(side==="free"?"The plate is off the frame. Drag it, pull a corner for its size, then Take":SHP[side]?SHP[side].t+". It comes out of the frame, and goes back into it. Then Take":side?"The plate sits on "+SIDES.find(s=>s[0]===side)[1].replace(/^The/,"the")+". It slides along it when you drag it. Then Take":"The plate is back on the frame\u2019s bottom. Then Take");
     }catch(e){ tell("That didn\u2019t work.\n\n"+String((e&&e.message)||e)); } finally{ sideBusy=false; } }
   // a small picture in a corner
   function pipAt(d0,c){ const d=realOf(d0), L=layoutOf(d), b=boxOfEl(d), n=picIns(b), a=isPicLt(d)?Math.max(.4,Math.min(6,(L.w-n.l-n.r)/Math.max(1,L.h-n.t-n.b))):0, w=c==="big"?1200:620, iw=w-n.l-n.r; let W=a?w:Math.min(L.w,w), H=a?Math.round(iw/a+n.t+n.b):L.h; if(H>880){ W=Math.round((880-n.t-n.b)*a+n.l+n.r); H=880; } const g=96; L.w=Math.round(W); L.h=Math.round(H); L.x=/l$/.test(c)?g:/r$/.test(c)?1920-g-L.w:Math.round((1920-L.w)/2); L.y=/^t/.test(c)?g:/^b[lr]/.test(c)?1080-g-L.h:Math.round((1080-L.h)/2); applyPreview(); renderPanels(); }
@@ -16787,7 +16835,7 @@ if(!isOutput){
   // a lower third for pictures and videos, made here and wearing frame d's plate (or that of the frame that is up). was: a picture layer that becomes it
   async function addPicTo(d,was,fail){ if(addPicTo.busy) return; addPicTo.busy=true; try{ if(d) delete _attachDraft[d.id]; const n=await addPicLayer(null,{was,quiet:true}), f=d&&d!==was&&pairFor(d)?d:preview.elements.find(g=>isFrameLayer(g)&&g.visible!==false&&pairFor(g)), pair=f&&pairFor(f); let ne=null; if(pair) try{ ne=await attachEntryBest(n.id,n.type,pair.v); }catch(e){}
       if(ne) f.attach=cleanAttach(f.attach).concat([ne]); applyPreview(); renderPanels(); updateTakeState();      // (with no frame it keeps the plate it was made with)
-      if(was) picTold(was,n); else takeNote("Each picture or video you click shows in this template, from Shows or ProPresenter. Then Take"); }catch(e){ if(fail) fail(e); else tell("That didn\u2019t work.\n\n"+String((e&&e.message)||e)); } finally{ addPicTo.busy=false; } }
+      if(was) picTold(was,n); else takeNote("Each picture or video you click shows in this template. Then Take"); }catch(e){ if(fail) fail(e); else tell("That didn\u2019t work.\n\n"+String((e&&e.message)||e)); } finally{ addPicTo.busy=false; } }
   function attachTargets(d){ return preview.elements.filter(e=>e&&e.id!==d.id&&ATTACH_TARGETS.indexOf(e.type)>=0); }
   // the look list an attachment picks from, for a target of type `type`
   function attachLookSelect(d,type,cur,curName,onPick,to){
@@ -19271,7 +19319,7 @@ if(!isOutput){
     const fileInput=el("input",{type:"file",accept:"image/*,video/*",style:"display:none",...(SERVED?{multiple:""}:{})});
     fileInput.onchange=()=>{ const f=fileInput.files&&fileInput.files[0]; if(!f)return;
       // several: all of them go in the Media bin, and this layer shows the first
-      if(fileInput.files.length>1){ const fs=[...fileInput.files].sort((x,y)=>x.name.localeCompare(y.name,undefined,{numeric:true})); fileInput.value=""; takeNote("Adding "+fs.length+" files to the Media bin\u2026"); binImport(fs,"").then(got=>{ if(!got||!got.length) return; const x=got[0]; b.mediaSrc="/bin/"+x.file; b.mediaType=x.kind==="video"?"video":"image"; b.mediaLocal=""; onCh(); renderPanels(); takeNote("Added "+got.length+" to the Media bin. This layer shows the first. To show whichever is live, use \u201cPut it in a plate\u201d"); }); return; }
+      if(fileInput.files.length>1){ const fs=[...fileInput.files].sort((x,y)=>x.name.localeCompare(y.name,undefined,{numeric:true})); fileInput.value=""; takeNote("Adding "+fs.length+" files to the Media bin\u2026"); binImport(fs,"").then(got=>{ if(!got||!got.length) return; const x=got[0]; b.mediaSrc="/bin/"+x.file; b.mediaType=x.kind==="video"?"video":"image"; b.mediaLocal=""; onCh(); renderPanels(); takeNote("Added "+got.length+" to the Media bin; this layer has the first. \u201cPut it in a plate\u201d shows whichever is live"); }); return; }
       // Guard EVERY media type, not just video. Media is inlined as a base64 data URI into
       // the config, and that config is stored three times over in localStorage and POSTed to
       // the relay (5 MB cap). An unguarded large image silently blew the quota, so saves
@@ -20841,7 +20889,7 @@ if(!isOutput){
   // something that is meant for Builder 1, whichever is open
   function blMain(fn){ if(!bo) return fn(); shLayersDone(true,true); if(tplE) tplDone(true); const id=bo.id; blGo("main"); try{ return fn(); }finally{ if(blBy(id)&&!bo&&!remote) blGo(id); } }
   // a Take of Builder 1 that brings its own design (a layer switched by a macro, a look), while another builder is open
-  function blMainTake(air,id){ _takeNonce=Math.max(Date.now(),_takeNonce+1); const S=bo.stash, before=S.program; S.program=tookOver(before,air); lsOwn(LS_PROGRAM,S.program); const sent=Promise.resolve(publishOwn(S.program)); pgSet(); const m=pgStage.of(""); m.lift(); m.replayVisible(takeChanged(before,S.program)); showsRefresh(); showsOnTake(id); refreshURL(); renderLogoRow(); if(comp) comp.poke(); return sent; }
+  function blMainTake(air,id){ clearNoteOff(); _takeNonce=Math.max(Date.now(),_takeNonce+1); const S=bo.stash, before=S.program; S.program=tookOver(before,air); lsOwn(LS_PROGRAM,S.program); const sent=Promise.resolve(publishOwn(S.program)); pgSet(); const m=pgStage.of(""); m.lift(); m.replayVisible(takeChanged(before,S.program)); showsRefresh(); showsOnTake(id); refreshURL(); renderLogoRow(); if(comp) comp.poke(); return sent; }
 
   /* What the strip above the monitors does. */
   function blLive(id,on){ const r=blRec(id), nm=blName(id); if(!!r.live===on) return; r.live=on; blHold(); const P=id==="main"?mainProg():r.program, V=id==="main"?(bo?bo.stash.preview:tplE?tplE.preview:preview):r.preview;
@@ -24031,7 +24079,7 @@ if(!isOutput){
   function shTextData(t,mk){ t=String(t||"").trim(); if(!t) return null;
     const d=parseScripture(t)||{ref:"",body:t,translation:"",rawText:t}; return mk&&mk.length?Object.assign({},d,{mk}):d; }
   // the console's monitors, from the mux: Program always, Preview while it follows the live feed
-  function shOnShow(st,src){ const song=st&&st.slide&&st.ly||null; if(src==="shows") lpHear(song); lyPvLive(song,!!st&&st.ev==="slide"); lyTell({st:song,src});
+  function shOnShow(st,src){ if(shUpIn(st)) shUpNoteOff(); const song=st&&st.slide&&st.ly||null; if(src==="shows") lpHear(song); lyPvLive(song,!!st&&st.ev==="slide"); lyTell({st:song,src});
     const main=shMain(), tx=st&&st.tx;
     pgShow(st,src,tx);
     paintAir();
@@ -24056,7 +24104,8 @@ if(!isOutput){
   // createPP's slides come here first (see the console's createPP)
   // (with ProPresenter on air already there is no switch to act on, only its next slide or its clear)
   function showsPP(t,a,c,s){
-    const had=shMux.src()==="pp", was=shMux.ppSig(), L=shLive; shMux.pp(t,a,c,s);
+    if(ppCleared(t,a,s,mainProg().conn||{})&&overGone()) publishOwn(mainProg());      // ProPresenter's own Clear All
+    shUpNotePP(s); const had=shMux.src()==="pp", was=shMux.ppSig(), L=shLive; shMux.pp(t,a,c,s);
     if(!had||!was||!ppMoved(was,shMux.ppSig())) return;
     if(shPPAllClear([t,a,c,s])){ if(L.bg||showsTop()) shClear("rest"); }
     else if(t&&L.bg&&L.bg.fg) shClear("bg"); }
@@ -24290,6 +24339,33 @@ if(!isOutput){
     else shPublish(shState("top",{src:shMux.src(),tx:shTxFor(p,null)}));
     shPaintLive();
   }
+  /* F1 pressed by mistake: a copy of what it is about to take down of Shows', and of the place in the list, to have it back
+     with one click (framesNote). Only that: no macro, action, timeline or sound runs again. */
+  const SH_UPKEYS=["pres","arr","idx","at","near","gap","slide","tp","bg","list","item","itemAt","order","orderAt","of","cue","run","ann","props","msgs"];
+  const shUpIn=(st)=>!!st&&!!((st.src==="shows"&&st.slide)||st.bg||st.ann||(st.props||[]).length||(st.msgs||[]).length);
+  function shUpCopy(){ const L=shLive, own=showsOwnsAir()&&!!L.slide; if(remote||!(own||L.bg||showsTop())) return null;
+    const c={own,L:{},at:{},last:own&&L.last?{slide:L.last.slide,themes:L.last.themes}:null}; SH_UPKEYS.forEach(k=>{ c.L[k]=L[k]; });
+    L.props.concat(L.msgs).forEach(id=>{ c.at[id]=shMsgAt[id]; }); return clone(c); }
+  function shUpBack(c,frames){ const L=shLive; if(remote||_slideOnAir||shUpIn(L.last)) return;
+    SH_UPKEYS.forEach(k=>{ L[k]=c.L[k]; });
+    // (one that would have come down by itself by now stays down)
+    ["props","msgs"].forEach(k=>{ L[k]=L[k].filter(id=>{ const m=shDoc[k].find(x=>x.id===id), t=c.at[id]; if(!m||(m.secs&&t&&Date.now()-t>=m.secs*1000)) return false; if(t) shMsgAt[id]=t; return true; }); });
+    if(L.ann&&L.ann.up&&L.ann.out&&shBl.a&&shBl.a.sid===L.ann.at) L.ann.out.bld=Object.assign({},shBl.a.m);
+    shPosSync();
+    if(c.own){ const p=shPres(L.pres), e=p&&showSeq(p,L.arr)[L.idx], f=e&&e.s.id===L.slide?e:p&&shFind(p,L.slide); let out=c.last&&c.last.slide, th=c.last&&c.last.themes;
+      if(f){ out=shBlKeep("s",p,f.s,shSlideOut(p,f),null); if(shBl.s&&shBl.s.sid===f.s.id) out.bld=Object.assign({},shBl.s.m); shPiKeep("s",p,f.s); th=shThemesFor(p,out); }      // with as many of its parts as were there
+      shPublish(shState("slide",{slide:out,tx:shTxFor(p,f&&f.s),themes:th})); }
+    else { shPublish(shState("bg",{src:shMux.src()})); if(frames) framesBack(); }      // (a slide brings the frames with it)
+    shPaintLive(); }
+  // ten seconds, or until anything new goes up. After that only the frames' own note is left, as long as they are down
+  const SH_UPMS=10000;
+  function shUpNote(was,msg,frames){ let e=null;
+    shToast(msg,{stay:true,any:true,act:["Put it back","On air again as it was: the slide, its background, props, messages and the announcement"+(frames?", and what F1 took with them":"")+". No macro or action runs again, and the sound stays off.",()=>{ if(e&&e._was) shUpBack(was,frames); }]});
+    e=$("shToast"); if(!e) return; e._frames=true; e._was={frames,pp:ppLayersUp((shMux.lastPP()||[])[3])}; setTimeout(()=>{ if($("shToast")===e) shUpNoteOff(); },SH_UPMS); }
+  function shUpNoteOff(){ const t=$("shToast"), w=t&&t._was; if(!w) return; t._was=null; t.remove(); if(w.frames&&viewMode==="shows") framesNote(); }
+  const ppLayersUp=(s)=>!!s&&allLayersClear(s.layers)===false;
+  // ProPresenter put up something that isn't a slide (for a slide: onSlide). pp: it still has up what it had at the clear
+  function shUpNotePP(s){ const t=$("shToast"); if(!t||!t._was) return; if(!ppLayersUp(s)) t._was.pp=false; else if(!t._was.pp) shUpNoteOff(); }
   /* A background from a playlist cue, the media drawer or the editor, straight to air. One that
      plays in front (fg: a welcome video, a bumper) takes the words down, and goes when the next
      slide comes. */
@@ -26832,16 +26908,18 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   function shRenderNext(n){
     shStageSync();
     const box=$("shNext"); if(!box) return; if(n===undefined) n=shNextFrom(1);
-    const bk=shBlNow(1), bw=bk&&shBlMore(bk)?shBlSay(bk):null, pk=bw?null:shBlNow(1,undefined,shPi), pq=pk&&shPiSay(pk), pw=pq&&pq[0]<pq[1]?pq:null, part=bw?el("button",{type:"button",class:"sh-nb",title:"The right arrow brings in the next part of the slide that is up. Click to do it now.",onclick:()=>shStep(1)},[el("i",{html:shSvg("build")}),el("span",{text:bw[1]-bw[0]===1?"First: the "+(bw[1]>1?"last part":"rest")+" of this slide":"First: part "+(bw[0]+1)+" of "+bw[1]+" of this slide"})]):pw?el("button",{type:"button",class:"sh-nb",title:"The right arrow brings the next picture of the slide that is up. Click to do it now.",onclick:()=>shStep(1)},[el("i",{html:shSvg("image")}),el("span",{text:"First: picture "+(pw[0]+1)+" of "+pw[1]+" of this slide"})]):null;
+    const bk=shBlNow(1), bw=bk&&shBlMore(bk)?shBlSay(bk):null, pk=bw?null:shBlNow(1,undefined,shPi), pq=pk&&shPiSay(pk), pw=pq&&pq[0]<pq[1]?pq:null;
+    // what the slide that is up still has to come, before that: in the place of the next slide's words
+    const part=bw||pw?el("span",{class:"np"},[el("i",{html:shSvg(bw?"build":"image")}),el("span",{text:pw?"First: picture "+(pw[0]+1)+" of "+pw[1]+" of this slide":bw[1]-bw[0]===1?"First: the "+(bw[1]>1?"last part":"rest")+" of this slide":"First: part "+(bw[0]+1)+" of "+bw[1]+" of this slide"})]):null;
+    const go=el("button",{type:"button",class:"sh-nx",title:bw?"The right arrow brings in the next part of the slide that is up. Click to do it now.":pw?"The right arrow brings the next picture of the slide that is up. Click to do it now.":"What the right arrow puts up. Click to do it now.",onclick:()=>shStep(1)});
     const L=shLive, th=n&&!n.cue?shThOf(n.p,n.e.s):null, other=n&&!n.cue&&n.p.id!==(L.pres||shUI.pres);
     // the same card as before is left alone (a video in it would load again)
     const sig=(bw?bw.join("/")+"|":"")+(pw?"p"+pw.join("/")+"|":"")+(!n?"end|"+(L.list||L.pres)+"|"+!!shUI.pres:n.cue?JSON.stringify(["cue",n.it.id,n.it.name,n.it.media]):JSON.stringify([n.p.id,n.i,n.e.s.id,n.e.s.text,n.e.s.label,n.e.s.bg,n.e.g.name,n.p.name,other,(n.e.s.layers||[]).length,th]));
-    if(box._sig===sig&&box.firstChild) return; box._sig=sig; box.innerHTML=""; if(part) box.append(part);
-    if(!n){ const l=shList(L.list), p=shPres(L.pres||shUI.pres); box.className="sh-next none"; if(p||l) box.append(el("span",{text:"End of "+(l?l.name:p.name)})); else box.className=""; return; }
+    if(box._sig===sig&&box.firstChild) return; box._sig=sig; box.innerHTML="";
+    if(!n){ const l=shList(L.list), p=shPres(L.pres||shUI.pres), end="End of "+(l?l.name:p?p.name:""); box.className=part?"sh-next":p||l?"sh-next none":""; if(part){ go.classList.add("end"); go.append(el("span",{class:"nw"},[el("span",{class:"nh",text:end}),part])); box.append(go); } else if(p||l) box.append(el("span",{text:end})); return; }
     box.className="sh-next";
-    const go=el("button",{type:"button",class:"sh-nx",title:"What the right arrow puts up. Click to do it now.",onclick:()=>shStep(1)});
-    if(n.cue) go.append(shThumb({text:"",bg:n.it.media},{},72),el("span",{class:"nw"},[el("span",{class:"nh",text:"Next"}),el("span",{class:"nt",text:n.it.name||"Media"})]));
-    else go.append(shThumb(n.e.s,th,72,n.p.kind),el("span",{class:"nw"},[el("span",{class:"nh",text:"Next"+(n.p.bib&&n.e.g.name&&n.e.s.label?": "+n.e.g.name+":"+n.e.s.label:other?": "+n.p.name:n.e.g.name&&n.e.si===0?": "+n.e.g.name:"")}),el("span",{class:"nt",text:n.e.s.text.replace(/\s*\n\s*/g," ").trim()||(shTag(n.e.s)?"("+shTag(n.e.s).toLowerCase()+")":"(blank)")})]));
+    if(n.cue) go.append(shThumb({text:"",bg:n.it.media},{},72),el("span",{class:"nw"},[el("span",{class:"nh",text:"Next"}),part||el("span",{class:"nt",text:n.it.name||"Media"})]));
+    else go.append(shThumb(n.e.s,th,72,n.p.kind),el("span",{class:"nw"},[el("span",{class:"nh",text:"Next"+(n.p.bib&&n.e.g.name&&n.e.s.label?": "+n.e.g.name+":"+n.e.s.label:other?": "+n.p.name:n.e.g.name&&n.e.si===0?": "+n.e.g.name:"")}),part||el("span",{class:"nt",text:n.e.s.text.replace(/\s*\n\s*/g," ").trim()||(shTag(n.e.s)?"("+shTag(n.e.s).toLowerCase()+")":"(blank)")})]));
     box.append(go);
   }
 
@@ -27924,9 +28002,18 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
     if(shLayerEdit){ shToast("Save the slide you're designing, or cancel, first.",{warn:true}); return; } if(tplE) tplDone(true); if(bo) return void blMain(()=>shUseLook(it));
     if(it&&it.pv){ if(!shUI.clickPv) doTake(); }
     else if(!it&&!shUI.clickPv) shAirBlank();
-    else { shLoadLook(it); if(!shUI.clickPv) doTake(); else shRestage(); }
+    else { const a=shUI.clickPv?null:{c:clone(mainProg()),look:Object.assign({},shUI.look),down:clearHolds(),now:""}; dzAir=a; try{ shLoadLook(it); }finally{ dzAir=null; }
+      if(!shUI.clickPv) doTake(); else shRestage(); if(a) a.now=cfgSansMeta(mainProg()); }
     shLooksMark();
   }
+  /* What was on air before a wrong click on a look goes back on air, and its tile is the one that says so again (as in airEdit).
+     Not when something else went on air since: that stays. What a clear held down then, or holds down now, stays down. */
+  function shAirBack(a){ if(!a.now||cfgSansMeta(mainProg())!==a.now) return; const pd=shLive.pend, k=clearHolds()||a.down; shLive.pend=null; doTake(a.c,a.look.id||"");
+    if(shUI.look) Object.assign(shUI.look,{id:a.look.id||""},a.look.of?{of:a.look.of,oh:a.look.oh||""}:null);
+    if(k==="all"||(k&&_clearKind==="none")){ const own=showsOwnsAir(); if(own) shPublish(shState("clear",{clear:k})); if(k==="all") manualClearList(true,own?undefined:"all"); else if(!own) takeDownLive(k); }
+    if(pd){ shLive.pend=pd; shRestage(); } shLooksMark(); }
+  // the clear that is holding now: "all" (F1, and nothing was put up since), "slide" or ""
+  const clearHolds=()=>_clearKind==="none"?"":pgStage.f1Down()?"all":"slide";
   /* ---- THE LAYERS ON AIR, each by itself: the Looks tab, a slide's action, a macro ----
      What goes out gets the change and nothing else. Preview gets the same one for that layer, so what is being
      made in Builder doesn't go out with it, and the next Take doesn't undo it. */

@@ -4,7 +4,7 @@
 //   - the window opens from the toolbar, the File menu and Builder; it names a line that leads nowhere, a placeholder, a file
 //     that isn't here (by its own name), a macro that is gone and a black screen, and its buttons see to them;
 //   - "Not today" leaves a connection out until tomorrow; Esc closes it and nothing goes on looking;
-//   - Builder with nothing in it: "Nothing showing", TAKEN, and other words before an empty Preview overwrites a look;
+//   - Builder with nothing in it: "Nothing showing", TAKE, and other words before an empty Preview overwrites a look;
 //   - Builder's videos rest while Shows is open, go on where they would have been, and one that starts meanwhile rests too;
 //   - they rest too while somebody works in another program that shows our scrolling lyrics;
 //   - a transition in pieces takes each piece's own part of a video, on whole pixels;
@@ -138,7 +138,7 @@ setTimeout(() => { ok('in time', false); process.exit(1); }, 90000).unref();
 
   await part('Builder, empty', async () => {
     ev('setView("builder")'); await sleep(40); ev('preview.elements=[]; applyPreview(); renderPanels();'); click(at('#btnTrans')); await sleep(250);
-    ok('Program says that nothing is showing', at('#pgMon').classList.contains('nil')); ok('The big button says TAKEN, not ON AIR', /TAKEN/.test(at('#btnTrans').textContent) && !/ON AIR/.test(at('#btnTrans').textContent), at('#btnTrans').textContent); });
+    ok('Program says that nothing is showing', at('#pgMon').classList.contains('nil')); ok('The big button says TAKE, not ON AIR', at('#btnTrans').textContent.trim() === 'TAKE', at('#btnTrans').textContent); });
 
   await part('Resting', async () => {
     ev('(()=>{ const v=document.createElement("video"); v.id="rv"; v.autoplay=true; v.loop=true; Object.defineProperty(v,"duration",{value:30}); let t=5; Object.defineProperty(v,"currentTime",{get:()=>t,set:(x)=>{ t=x; }}); $("pv-scaler").appendChild(v); v.play(); })()'); const v = at('#rv'); ok('In Builder a video in Preview plays', !v.paused);
@@ -149,9 +149,9 @@ setTimeout(() => { ok('in time', false); process.exit(1); }, 90000).unref();
   await part('What a second look found', async () => {
     // an empty design, but a slide of Shows is up: that is on air
     ev('_slideOnAir=true; paintPgNil(); updateTakeState();'); ok('An empty design with a slide up is ON AIR', /ON AIR/.test(at('#btnTrans').textContent) && !at('#pgMon').classList.contains('nil') && !/empty/.test(at('.tb-cap').textContent), at('#btnTrans').textContent + at('.tb-cap').textContent);
-    ev('_slideOnAir=false; paintPgNil();'); ok('...and TAKEN again by itself once it is down', /TAKEN/.test(at('#btnTrans').textContent) && at('#pgMon').classList.contains('nil'));
-    { const was = ev('JSON.stringify([preview,program])'); ev('(()=>{ const t=createElement("text"); t.id="tk1"; t.source={kind:"live"}; t.ppMatch="G:Images/Videos"; preview.elements=[t]; program=JSON.parse(JSON.stringify(preview)); pgStage.setConfig(program); updateTakeState(); return 1; })()');
-      const b = at('#btnTrans'); ok('A design with layers, none of them up: TAKEN too, with a grey dot, like STANDBY above', b.classList.contains('synced') && /TAKEN/.test(b.textContent) && b.classList.contains('nilup'), b.className + ' ' + b.textContent); ev('_slideOnAir=true; paintPgNil();'); ok('...ON AIR as soon as something shows', /ON AIR/.test(b.textContent) && !b.classList.contains('nilup'), b.textContent);
+    ev('_slideOnAir=false; paintPgNil();'); ok('...and TAKE again by itself once it is down', at('#btnTrans').textContent.trim() === 'TAKE' && at('#pgMon').classList.contains('nil'));
+    { const was = ev('JSON.stringify([preview,program])'); ev('(()=>{ const t=createElement("text"); t.id="tk1"; t.source={kind:"live"}; t.ppMatch="G:Images/Videos"; preview.elements=[t]; program=JSON.parse(JSON.stringify(preview)); program._take=1; pgStage.setConfig(program); updateTakeState(); return 1; })()');
+      const b = at('#btnTrans'); ok('A design with layers that was taken, none of them up: TAKEN, with a grey dot, like STANDBY above', b.classList.contains('synced') && /TAKEN/.test(b.textContent) && b.classList.contains('nilup'), b.className + ' ' + b.textContent); ev('_slideOnAir=true; paintPgNil();'); ok('...ON AIR as soon as something shows', /ON AIR/.test(b.textContent) && !b.classList.contains('nilup'), b.textContent);
       ev('_slideOnAir=false; paintPgNil();'); const sign = () => at('#opAirTxt').textContent + (at('#pgTitle').classList.contains('on') ? ' lit' : ''); ok('The sign in the header: STANDBY while nothing shows', sign() === 'STANDBY', sign());
       ev('window.__ul=pgStage.upList; pgStage.upList=()=>program.elements.slice(); paintPgNil();'); ok('...and ON AIR with only a frame up, without a slide', sign() === 'ON AIR lit' && /ON AIR/.test(b.textContent), sign() + ' ' + b.textContent); ev('pgStage.upList=window.__ul; _slideOnAir=true; paintPgNil();');
       ev('preview.elements[0].visible=false; updateTakeState();'); ok('...and TAKE TO AIR when Preview has a change, up or not', /TAKE TO AIR/.test(b.textContent) && !b.classList.contains('nilup')); ev('_slideOnAir=false; paintPgNil();'); ok('...which a clear doesn’t take away', /TAKE TO AIR/.test(b.textContent) && b.classList.contains('pending'), b.textContent);
