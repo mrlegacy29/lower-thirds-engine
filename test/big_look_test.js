@@ -178,10 +178,15 @@ function bigLook(mb) {
     try { ret = W.lsSet('pplt.probe', { a: 1 }); } catch (e) { lsThrew = true; }
     ok('lsSet does not throw when storage is full', !lsThrew);
     ok('...returns false so callers can tell', ret === false);
-    ok('...and warns the operator', alerted > a0);
-    const a1 = alerted;
+    // (in a line, never a box: that stood between the operator and the next slide)
+    const said = () => { const n = D.getElementById('shToast'); return n ? n.textContent : ''; };
+    await new Promise(r => setTimeout(r, 50));
+    ok('...and warns the operator', /couldn't save your last change/.test(said()), said());
+    ok('...without a box to click away', alerted === a0);
+    if (D.getElementById('shToast')) D.getElementById('shToast').remove();
     W.lsSet('pplt.probe2', { b: 2 });
-    ok('...but only once, not on every keystroke', alerted === a1);
+    await new Promise(r => setTimeout(r, 50));
+    ok('...but only once, not on every keystroke', !said() && alerted === a0);
 
     const before = posted;
     let threw = false;

@@ -188,7 +188,7 @@ const page = (ui, doc, o) => boot(Object.assign({ 'pplt.shows.v1': doc || DOC(),
   T.go('pa', 0); await sleep(20); click(tile('Blue sky'));
   ok('a click puts it up at once, behind the slide', T.state().bg.src === '/bin/' + F.sky && T.state().bg.name === 'Blue sky' && !!T.state().slide);
   ok('...and it is marked', tile('Blue sky').classList.contains('live') && !tile('Snow loop').classList.contains('live'));
-  click(tile('Far away')); await sleep(20); ok('one still in the cloud says so, and what is up stays', T.state().bg.src === '/bin/' + F.sky && /isn.t on this computer yet/.test(D.body.textContent));
+  click(tile('Far away')); await sleep(20); ok('one whose file isn\'t here says so, and what is up stays', T.state().bg.src === '/bin/' + F.sky && /isn.t on this computer any more/.test(D.body.textContent));
   clicks(W, true); await sleep(20); click(tile('Snow loop')); await sleep(30);
   ok('Click: Preview: it waits there instead', T.state().bg.src === '/bin/' + F.sky && tile('Snow loop').classList.contains('pend')); key('Escape'); click(all('#shRun .seg button')[0]); await sleep(20);
   tile('Snow loop').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await sleep(10); click(item('Play it in front')); await sleep(30);
