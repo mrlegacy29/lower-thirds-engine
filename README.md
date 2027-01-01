@@ -1092,6 +1092,7 @@ files on the tab (MP3, M4A, WAV, AAC, OGG, FLAC).
 **Scriptures into a playlist, fast.** At the foot of every playlist is a box: type `John 3:16` and press **Enter**. It is
 in the playlist, and the box is ready for the next one. Nothing goes on air.
 
+- It looks like the other readings in that playlist: the theme and the transition of the last one before it. Choose a theme in the **Bible** window and that one is used instead.
 - Several at once: `jn 3 16; ps 23; rom 5:8`. One that can't be read stays in the box, and it says why.
 - You don't know the reference? Type some of the words (`so loved the world`), choose with ↑ and ↓, and press Enter.
 - Paste somebody's notes: every reference in them is found. One Enter adds them all.
@@ -1192,7 +1193,7 @@ shows** and **Picture**. What you change is on it straight away.
   *Stream only*. **Save as a new one** keeps what they all show now under a name of your own. They
   are also at the top of the **Looks** tab, with a right-click on **Screens**, and as a step in a macro.
   SDI and a second OBS source count as the stream. If a ready-made one replaced a mix you had set by
-  hand, **Put my mix back** undoes it.
+  hand, **Put my mix back** undoes it. Only one is marked as on. When two would fit, it is the one that says something about the most screens.
 - **For one screen**: lower thirds, slides (in the look's own lower third, or full screen in a
   theme), pictures and videos, the backgrounds behind words, announcements, props and messages, each on or off. So a
   logo can be on the stream and not in the room, and the stream can have your pictures while a song's
@@ -1634,7 +1635,10 @@ it on the Shows page of the other computer (or **+**, **Import files…**). One 
 
 - What is there already isn't added twice. A presentation that was changed on that computer is left alone; the shared one comes beside it.
 - A macro, prop, message or timer of the same name: that computer's own is used.
-- Equipment, screens and passwords are never in the file.
+- If a macro in it changes what the screens show, those screen looks come along. Where the other computer has screens of the same names, they are used
+  for those at once. Otherwise it asks **Which screen is which?**: choose one of its screens for each, add a new one, or leave it out. Nothing changes on a screen until a macro or you ask for it.
+- Equipment and passwords are never in the file, and of a screen only its name.
+- A playlist can also come in with **+** beside **Playlists**, then **From a file...**.
 
 ### PowerPoint, song files and pictures
 
@@ -1790,7 +1794,7 @@ something to design with.
 A layer of a slide or a prop can be **Shown only when** something is so. Pick the layer, and under **Layout** or **All**
 choose **+ A condition**: a timer (running, has run out), the video or the music (playing, nearly over), some words (say
 something, are empty), a slide being up, a camera. With more than one, choose whether all, any or none of them have to be so.
-In the editor the layer is always drawn, to work on; the screens follow the conditions.
+In the editor the layer is always drawn, to work on; the screens follow the conditions. Slides in the grid show the layers that would be up now.
 
 ### One set of designs: Builder's looks in Shows, and back
 
@@ -2348,6 +2352,8 @@ nothing to run, nothing to drag:
    or carry on: the next time the app opens, it's on the new version.
 4. While one is ready it keeps looking. If a newer version comes out before you restart,
    that one takes its place, so one restart is enough.
+5. While something is on air the banner stays away. A small green **Update ready** beside **Cloud** says it
+   instead. Click it for **Restart now** or **Later**.
 
 Closed the banner? **Help → Check for Updates…** brings it back. On a Mac it also says when a
 version is out but its Mac app is still being made.
