@@ -1537,6 +1537,15 @@ press **Done** without it, the next song has the changes.
   speed** says where it comes from: how fast the moving background behind it in ProPresenter goes, how quickly its slides follow each other, or only what you choose. **Slow**, **Medium** and
   **Fast** beside the song's name choose it by hand: that counts first, and is on air at once. The line under them says why it goes at the speed it does. A background is measured from its file,
   so ProPresenter has to be on the same computer. The app does that by itself while nothing is up; one it sees for the first time in the middle of a song takes a few seconds, at the medium speed.
+- **A speed of its own for each song.** Under **Motion**, set **Speed** to **Worked out for each song** and there are no steps: every song gets a time
+  anywhere between **Slowest** and **Quickest**, worked out from its drums, else from how fast its background moves, else from how quickly its slides are
+  clicked. **How it knows a song's speed** can be set to only one of them. With drums the words can also take half a beat, one beat or two. The box in the
+  panel says the time, where it lies between the two and why. If you know a song's tempo, type it there (**bpm**) or press **Tap it** along with the song:
+  that counts first, and it is kept with the song on every computer.
+- **Listening to the drums.** **Remote**, **Equipment**, **Drums**: turn on **This computer listens to the drums** and pick the sound input. Best is a feed
+  of only the drums from the sound desk; the whole band works too, or a microphone near them. It needs about six seconds of drums. The tempo stays when the
+  drums rest, and the song has it from its first slide the next time. If it hears half or twice the tempo, press **Half as fast** or **Twice as fast** once.
+  Only the tempo is kept, never the sound. It is off until you turn it on, and is set for each computer.
 - **Jumps go quickly** (Motion): a jump of more than two slides, back to a chorus for example, takes 400 ms at most, in a slow song too. It is on in new
   templates and screens, and off in everything you already had. In **Fly through**, the slides that come back after such a jump fade in where they
   belong, in looks you already had too: flying in from close up made the picture freeze for a moment.
