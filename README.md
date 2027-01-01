@@ -182,8 +182,8 @@ stream and the Windows PC is at the back of the room: either one can work the ot
   Undo there puts its Preview back.
 - **Copy settings to …** hands over the clear keys, the clear rules and the seasonal
   pack choices.
-- With [more than one builder](#more-than-one-builder), the other computer's tab is its Builder 1. **Copy to another
-  computer…**, under the monitors' **Where it goes**, gives it one of yours, or several.
+- With [more than one builder](#more-than-one-builder), the monitors on another computer's tab show its Builder 1, and the
+  row over them shows [all its builders](#the-builders-of-every-computer), live or not. Any of them can be copied from there.
 - A grey tab is a computer that hasn't been seen for half a minute: its Preview can still
   be edited (it picks the change up when it's back), but it can't take. Right-click a tab
   to **Rename** or **Hide** it; **Settings → Cloud sync → Computers** shows them all, with
