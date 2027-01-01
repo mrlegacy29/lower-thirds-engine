@@ -772,7 +772,7 @@
   .bl-t .bn:focus-visible,.bl-t .bv:focus-visible{outline:2px solid var(--accent);outline-offset:-1px;border-radius:7px}
   .bl-add{display:flex;align-items:center;gap:6px;height:34px;border-color:transparent;background:none;padding:0 11px 0 9px} .bl-add svg{width:15px;height:15px}
   /* the builders of another computer. What says Live is a button there too, but a word while that computer is off: then it is how it was */
-  .bl-t.far.on{box-shadow:inset 0 0 0 1.5px var(--remote)} .bl-t.far span.bv,.bl-t .bv:disabled{cursor:default} .bl-t.far span.bv:not(.live):hover{color:var(--muted)} .bl-t .bv:disabled{opacity:.7} .bl-t.far.off .bv.live{background:none;color:var(--muted);box-shadow:inset 0 0 0 1px var(--livet)}
+  .bl-t.far.on{box-shadow:inset 0 0 0 1.5px var(--remote)} .bl-t.far span.bv,.bl-t .bv[aria-disabled]{cursor:default} .bl-t.far span.bv:not(.live):hover{color:var(--muted)} .bl-t .bv[aria-disabled]{opacity:.7} .bl-t.far.off .bv.live{background:none;color:var(--muted);box-shadow:inset 0 0 0 1px var(--livet)}
   .bltabs .bl-old{flex:0 1 auto;min-width:0;max-height:33px;padding:0 6px;font-size:12.5px;line-height:1.3;color:var(--muted);overflow:hidden;text-wrap:balance} .main.fit1 .bl-t.far .bn{max-width:130px} .main.fit2 .bl-t.far .bn{max-width:98px} .main.fit4 .bl-t.far:not(.on) .bn{max-width:78px} .main.fit5 .smpb{display:none}      /* Live or Not live is what is looked for here: a long name gives way, then Samples */
   /* a window so narrow that no more than one of them would show: the builders get a line of their own */
   @media(min-width:1001px){ #console-root:not(.shows-v):not(.sh-ed) .main.bown{grid-template-areas:"comps comps comps side" "tabs tabs tabs side" "acts acts feed side" "pv pv pv side" "dock dock dock side";grid-template-rows:auto auto auto auto minmax(0,1fr)} #console-root:not(.shows-v):not(.sh-ed) .main.bown #pvMon{width:min(100%,calc((100vh - var(--lkh) - 260px)*16/9))} }
@@ -5506,7 +5506,7 @@ function createComputers(o){
   let list=[], watched=false, near=false, lastErr="", lastOk=0, timer=null, dueAt=0, stopped=true;      // near: the list of every computer is open
   let ownBase=null, ownDirty=true, stateSig="", progObj=null, progPack=null;
   let view=null;                     // the computer open here: {dev,name,rev,base,hash,progRev,dirty}
-  const ran=new Set(), waiting=new Map();
+  const ran=new Set(), waiting=new Map(), leaving=new Set();      // leaving: changes for a computer whose tab was closed, until they are there
   let chain=Promise.resolve();
   function serial(fn){ const p=chain.then(fn); chain=p.catch(()=>{}); return p; }
   const hashOf=(v)=>cloudHash(cloudCanon(v));
@@ -5521,7 +5521,7 @@ function createComputers(o){
     if(timer&&dueAt<=at) return;
     T.clear(timer); dueAt=at; timer=T.set(()=>{ timer=null; tick(); },ms);
   }
-  function tick(){ return serial(round).catch(()=>{}).then(()=>schedule(view||watched||near||waiting.size?COMP_FAST_MS:COMP_SLOW_MS)); }
+  function tick(){ return serial(round).catch(()=>{}).then(()=>schedule(view||watched||near||waiting.size||leaving.size?COMP_FAST_MS:COMP_SLOW_MS)); }
   function packProgram(p){ if(p!==progObj){ progObj=p; progPack=p?o.cloud.pack(compStrip(p)):null; } return progPack; }
   async function round(){
     if(!o.ready()){
@@ -5560,6 +5560,7 @@ function createComputers(o){
         if(w&&s.done){ waiting.delete(Number(s.id)); w(s.result&&typeof s.result==="object"?s.result:{}); }
       }
       if(view) await syncView(view);
+      for(const L of [...leaving]) if(L.late&&(!list.some(d=>d.dev===L.dev)||await pushLate(L))) leaving.delete(L);
     }catch(e){ lastErr=errText(e); }
     emit();
   }
@@ -5633,33 +5634,64 @@ function createComputers(o){
     v.name=upd.name; v.settings=upd.settings; v.status=upd.status; v.progRev=pRev;
     if(merged&&ok){ v.rev=merged.rev; v.base=merged.base; v.hash=hashOf(merged.base); if(merged.dirty) v.dirty=true; }
   }
-  async function pushView(v,cfg){
+  async function pushView(v){
     for(let i=0;i<3;i++){
+      if(i&&v.hold){ v.dirty=true; return; }      // Take was pressed meanwhile: its own push goes first
       v.dirty=false;
-      const shown=cfg||(view===v?o.shown(v.dev):null); if(!shown) return;
+      const shown=view===v?o.shown(v.dev):null; if(!shown) return;
       const P=o.cloud.pack(compStrip(shown)), h=hashOf(P);
       if(h===v.hash) return;
-      await o.cloud.upload(P);
-      const res=await o.cloud.call("lt_dev_put",{p_dev:v.dev,p_rev:v.rev,p_preview:P,p_by:st.dev})||{};
-      if(res.ok===true){ v.rev=Number(res.rev)||v.rev+1; v.base=P; v.hash=h; return; }
+      let res; v.going=P;
+      try{ await o.cloud.upload(P);
+        res=await o.cloud.call("lt_dev_put",{p_dev:v.dev,p_rev:v.rev,p_preview:P,p_by:st.dev})||{};
+      }catch(e){ v.dirty=true; throw e; }finally{ v.going=null; }
+      if(res.ok===true){ v.rev=Number(res.rev)||v.rev+1; v.base=P; v.hash=h; if(v.hold) v.hold.b=P; return; }
       v.dirty=true;
-      if(cfg){
-        // closing: what was on screen goes over what it changed meanwhile, merged layer by layer
-        const row=await o.cloud.call("lt_dev_get",{p_dev:v.dev})||{};
-        if(!isCfg(row.preview)) return;
-        cfg=await o.cloud.unpack(compMerge(v.base,P,row.preview));
-        v.rev=Number(row.preview_rev)||0; v.base=row.preview; v.hash=hashOf(row.preview);
-        continue;
-      }
       const was=v.rev; await pullView(v);
       if(view!==v||v.rev===was) return;
     }
   }
+  // A design as it was at one moment (p, worked from b) goes to v's computer, with what has changed there since. Resolves with the number it got and its
+  // fingerprint, or null when it kept changing there. What v knows stays as it was when something had changed there: the next round merges that in here.
+  async function pushAt(v,b,p){
+    let rev=v.rev, base=v.base;
+    for(let i=0;i<4;i++){
+      const P=b===base?p:compMerge(b,p,base), h=hashOf(P);
+      if(h===(i?hashOf(base):v.hash)) return {rev,h};
+      await o.cloud.upload(P);
+      const res=await o.cloud.call("lt_dev_put",{p_dev:v.dev,p_rev:rev,p_preview:P,p_by:st.dev})||{};
+      if(res.ok===true){ rev=Number(res.rev)||rev+1; if(!i){ v.rev=rev; v.base=P; v.hash=h; } return {rev,h}; }
+      const row=await o.cloud.call("lt_dev_get",{p_dev:v.dev})||{};
+      if(!isCfg(row.preview)) return null;
+      rev=Number(row.preview_rev)||0; base=row.preview;
+    }
+    return null;
+  }
+  // What couldn't go when its tab, or the app here, was closed (L.h: a part of it that may be there already). What was changed there since stays.
+  async function pushLate(L){
+    for(let i=0;i<4;i++){
+      const row=await o.cloud.call("lt_dev_get",{p_dev:L.dev})||{};
+      if(!isCfg(row.preview)) return true;
+      const P=L.h?compMerge(L.h,compMerge(L.b,row.preview,L.h),L.p):compMerge(L.b,row.preview,L.p);
+      if(hashOf(P)===hashOf(row.preview)) return true;
+      await o.cloud.upload(P);
+      const res=await o.cloud.call("lt_dev_put",{p_dev:L.dev,p_rev:Number(row.preview_rev)||0,p_preview:P,p_by:st.dev})||{};
+      if(res.ok===true) return true;
+    }
+    return false;
+  }
+  // what isn't there yet, for when the app here is closed this moment; back() takes it up again at the next start
+  function left(){
+    const l=[...leaving].map(L=>({dev:L.dev,b:L.late?L.b:L.v.base,h:L.late?L.h:L.v.hold?L.v.hold.p:null,p:L.p})), s=view&&(view.dirty||view.hold||view.going)?o.shown(view.dev):null;
+    if(s) l.push({dev:view.dev,b:view.hold?view.hold.b:view.base,h:view.hold?view.hold.p:view.going||null,p:o.cloud.pack(compStrip(s))});
+    return l.filter(L=>cloudCanon(L.h||L.b)!==cloudCanon(L.p));
+  }
+  function back(l){ l.forEach(L=>{ if(L&&L.dev&&isCfg(L.b)&&isCfg(L.p)) leaving.add({dev:String(L.dev),b:L.b,h:isCfg(L.h)?L.h:null,p:L.p,late:true}); }); schedule(0); }
   async function syncView(v){
     const d=list.find(x=>x.dev===v.dev);
     if(!d||d.previewRev!==v.rev||d.programRev!==v.progRev) await pullView(v);
     else try{ o.applyView({dev:v.dev,status:d.status,name:d.name}); }catch(e){}
-    if(view===v&&v.dirty) await pushView(v);
+    if(view===v&&v.dirty&&!v.hold) await pushView(v);
   }
   // Opens another computer here: resolves with its Preview, Program, settings and status.
   function open(dev){
@@ -5683,24 +5715,32 @@ function createComputers(o){
   function close(cfg){
     const v=view; view=null; emit();
     if(!v) return Promise.resolve();
-    return serial(()=>pushView(v,cfg)).catch(e=>{ lastErr=errText(e); emit(); }).then(()=>schedule(0));
+    if(!cfg){ schedule(0); return Promise.resolve(); }
+    const L={dev:v.dev,v,b:v.base,h:null,p:o.cloud.pack(compStrip(cfg)),late:false}; leaving.add(L);
+    const go=()=>serial(async()=>{ if(!await pushAt(v,v.base,L.p)) throw new Error("It kept changing there."); leaving.delete(L); });
+    // (a Take that isn't answered yet comes first: what was changed after it was pressed isn't what it takes)
+    return (v.hold?v.hold.off.then(go):go()).catch(e=>{ L.b=v.base; L.late=true; lastErr=errText(e); emit(); }).then(()=>schedule(0));
   }
   function ownChanged(){ ownDirty=true; schedule(1200); }
   function viewChanged(){ if(view){ view.dirty=true; schedule(500); } }
   // Take / Clear / settings on another computer. Resolves with its answer ({ok,msg}), or
   // {ok:false,timeout:true} when none came.
   function send(dev,kind,arg){
+    // A Take takes the Preview it was pressed on (hold: b what that was worked from, p the design). What is changed here after that goes once it is answered.
+    // h, the design's fingerprint, tells the other side whether that is still what it has.
+    const v=kind==="take"&&view&&view.dev===dev?view:null, s=v?o.shown(dev):null, H=s?{b:v.base,p:o.cloud.pack(compStrip(s))}:null; let free=()=>{};
+    if(H){ H.off=new Promise(r=>{ free=()=>{ if(v.hold===H) v.hold=null; v.dirty=true; r(); schedule(0); }; }); v.hold=H; }
     return serial(async()=>{
       let a=arg||null;
-      if(kind==="take"&&view&&view.dev===dev){ await pushView(view); a=Object.assign({},a,{rev:view.rev}); }
+      if(v){ const r=H?await pushAt(v,H.b,H.p):{rev:v.rev}; if(!r) throw new Error("its Preview kept changing there. Try again"); a=Object.assign({},a,r); }
       const r=await o.cloud.call("lt_dev_cmd",{p_dev:dev,p_kind:kind,p_arg:a,p_by:st.dev})||{};
       return Number(r.id)||0;
-    }).then(id=>{
-      if(!id) return {ok:false,msg:"it wasn't sent"};
+    }).catch(e=>{ free(); throw e; }).then(id=>{
+      if(!id){ free(); return {ok:false,msg:"it wasn't sent"}; }
       schedule(300);
       return new Promise(res=>{
-        const t=T.set(()=>{ if(waiting.has(id)){ waiting.delete(id); res({ok:false,timeout:true}); } },COMP_CMD_WAIT_MS);
-        waiting.set(id,(x)=>{ T.clear(t); res(x); });
+        const t=T.set(()=>{ if(waiting.has(id)){ waiting.delete(id); free(); res({ok:false,timeout:true}); } },COMP_CMD_WAIT_MS);
+        waiting.set(id,(x)=>{ T.clear(t); free(); res(x); });
       });
     });
   }
@@ -5740,7 +5780,7 @@ function createComputers(o){
   function forget(dev){ return serial(()=>o.cloud.call("lt_dev_forget",{p_dev:dev})).then(()=>schedule(0)); }
   function start(){ if(!stopped) return; stopped=false; schedule(0); }
   function stop(){ stopped=true; T.clear(timer); timer=null; }
-  return {start,stop,open,close,ownChanged,viewChanged,send,copyTo,editPreview,setDevice,forget,
+  return {start,stop,open,close,ownChanged,viewChanged,send,copyTo,editPreview,setDevice,forget,left,back,cut:()=>!!lastErr&&now()-lastOk>4000,      // cut: the library can't be reached from here
     status:pub,syncNow:()=>tick(),poke:()=>schedule(300),id:()=>st.dev,
     peek:(dev)=>o.cloud.call("lt_dev_get",{p_dev:dev}),near:(on)=>{ near=!!on; if(near) schedule(300); }};
 }
@@ -15767,7 +15807,7 @@ if(!isOutput){
   // Preview (or a look) as it goes on air, with the players of the clips that were running there
   function tookOver(was,c){ const running=new Map(); ((was&&was.elements)||[]).forEach(e=>{ if(e&&motionOn(e)) running.set(e.id,{p:e._play,src:(e.box||{}).mediaSrc}); });
     const n=clone(c); n._take=_takeNonce; (n.elements||[]).forEach(e=>{ const r=e&&running.get(e.id); if(r&&!e._play&&e.visible!==false&&(e.box||{}).mediaSrc===r.src) e._play=r.p; }); return n; }
-  $("btnRevert").onclick=()=>{ if(tplE) tplDone(true);
+  $("btnRevert").onclick=()=>{ if(remote&&remote.bo&&remote.bo.noPg) return takeNote("What \u201c"+remote.bo.E.name+"\u201d has on air can\u2019t be shown here, so Preview can\u2019t go back to it"); if(tplE) tplDone(true);
     if(shLayerEdit){ shToast("Save the slide, or cancel, first: Preview has a slide's own design on it, not the look.",{warn:true}); return; }
     // Revert copies PROGRAM back over Preview, so whatever look tile was highlighted is no
     // longer what is loaded. Clear it rather than leave the grid pointing at a look the
@@ -21047,7 +21087,7 @@ if(!isOutput){
     if(on){ _takeNonce=Math.max(Date.now(),_takeNonce+1); if(id==="main") P._lift=_takeNonce; else r.n=_takeNonce;
       // nothing was taken in it yet: what is on its Preview goes out, or Live would show nothing
       if(id!=="main"&&!(P.elements||[]).length&&(V.elements||[]).length){ const c=tookOver(P,V); if(bo&&bo.id===id) program=c; r.program=c; } }
-    blPush(); if(on&&id==="main") pgStage.of("").lift(); const to=blGoes(id), dif=on&&bo&&bo.id===id&&cfgSansMeta(preview)!==cfgSansMeta(program);
+    blPush(); if(on&&id==="main"&&!remote) pgStage.of("").lift(); const to=blGoes(id), dif=on&&bo&&bo.id===id&&cfgSansMeta(preview)!==cfgSansMeta(program);
     takeNote(!on?nm+" is off every output":!to.length?nm+" is live, but goes to no output yet: choose one under Goes to":nm+" is live on "+blList(to)+(dif?". Preview has changes that aren\u2019t taken yet":"")); }
   // the layers of a builder that go by the slide, by name: what "Follows slides" is about
   const blFollowing=(id)=>((id===blAt()?preview:blRec(id).program||{}).elements||[]).filter(d=>d&&d.visible!==false&&blFollows(d)).map(d=>d.name||TYPE_LABELS[d.type]||"a layer");
@@ -21155,8 +21195,8 @@ if(!isOutput){
   async function blGot(a,who){ if(!a||typeof a.s!=="string") return {ok:false,msg:"nothing arrived"}; if(!a.i&&bl.list.length>=BL_MAX-1&&!(a.rep&&bl.order.some(x=>blName(x)===String(a.name||"").trim().slice(0,40)))) return {ok:false,msg:"it has eight builders already"};
     if(!a.i) blPart={k:a.k,n:0,s:""}; if(!blPart||blPart.k!==a.k||blPart.n!==a.i) return {ok:false,msg:"a piece got lost, try again"}; blPart.s+=a.s; blPart.n++; if(a.i+1<a.n) return {ok:true,bl:2}; const s=blPart.s; blPart=null; return blTakeIn(a,s,who); }
   // with the library: what waits for this computer. Not before the first sync: the one from the last time may hold something that was taken back since, or that a newer copy took the place of
-  async function blMailIn(){ if(blMailBusy||!comp||!cloud||remote||!cloud.status().fresh) return; const me=comp.status().dev, L=blMails().filter(x=>x.to===me); if(!L.length) return; blMailBusy=true;
-    try{ for(const k of new Set(L.map(x=>x.k))){ const l=L.filter(x=>x.k===k).sort((a,b)=>a.i-b.i), a=l[0], who=a.bn||"Another computer"; if(l.length<a.n||(blMailLater.get(k)||0)>Date.now()) continue; let r; try{ r=await (a.ed?blEditIn(a,l.map(x=>x.s).join(""),who):blTakeIn(a,l.map(x=>x.s).join(""),who,true)); }catch(e){ r={ok:false}; }
+  async function blMailIn(){ if(blMailBusy||!comp||!cloud||!cloud.status().fresh) return; const me=comp.status().dev, L=blMails().filter(x=>x.to===me&&(x.ed||!remote)); if(!L.length) return; blMailBusy=true;
+    try{ for(const k of new Set(L.map(x=>x.k))){ const l=L.filter(x=>x.k===k).sort((a,b)=>a.i-b.i), a=l[0], who=a.bn||"Another computer"; if(l.length<a.n||(remote&&!a.ed)||(blMailLater.get(k)||0)>Date.now()) continue; let r; try{ r=await (a.ed?blEditIn(a,l.map(x=>x.s).join(""),who):blTakeIn(a,l.map(x=>x.s).join(""),who,true)); }catch(e){ r={ok:false}; }
         if(a.ed&&r.gone){ blUnpost(k); shToast(who+" changed \u201c"+a.name+"\u201d, which was deleted here since. Those changes are gone.",{any:true,warn:true}); } else if(r.ok||r.bad){ blUnpost(k); if(r.bad) shToast((a.ed?"The changes to \u201c"+a.name+"\u201d from "+who+" arrived damaged. Make them once more.":"\u201c"+a.name+"\u201d from "+who+" arrived damaged. Copy it once more there."),{warn:true,any:true}); } else if(r.room){ blMailLater.set(k,Date.now()+60000); if(!blMailSaid.has(k)){ blMailSaid.add(k); shToast((a.ed?"Changes to ":"")+"\u201c"+a.name+"\u201d from "+who+(a.ed?" are":" is")+" waiting: the app\u2019s storage on this computer is full. Delete a look with a large picture in it, or a builder, and it comes in.",{warn:true,any:true,ms:14000}); } } else if(r.full&&!blMailSaid.has(k)){ blMailSaid.add(k); shToast("\u201c"+a.name+"\u201d from "+who+" is waiting: there are eight builders here, the most there can be. Delete one and it comes in.",{warn:true,any:true,ms:14000}); } } }finally{ blMailBusy=false; } }
   /* ---- the window. What doesn't come along with a design is said before it goes */
   function blStays(V){ const f=[], o=[]; ((V&&V.elements)||[]).forEach(e=>{ if(!e) return; const t=JSON.stringify(e), n="\u201c"+shCut(e.name||TYPE_LABELS[e.type]||"A layer",30)+"\u201d"; if(/"\/media\?src=/.test(t)||[...binRefs(e)].some(x=>!packItemOf("/bin/"+x)&&!binIdx.items.some(i=>i.file===x||i.thumb===x))) f.push(n); if(/"input:/.test(t)) o.push(n); }); return {f,o}; }
@@ -21179,8 +21219,8 @@ if(!isOutput){
   // (their pictures can take a while to go out: that runs beside the round, which also brings a Take or a Clear asked for from another computer)
   let fbBusy=false; function fbShare(){ if(!bl.list.length){ fbStale=false; return fbBox=null; } const now=Date.now(); const w=fbSeen(); if(!fbBusy&&fbStale&&!(fbBox&&now-fbAt<(w?900:3000)&&now-fbLast<(w?4000:20000))){ fbStale=false; fbLast=now; fbBusy=true; fbPack().finally(()=>{ fbBusy=false; }); } return fbBox?{bl:fbBox.bl}:undefined; }      // (undefined: nothing packed yet since the start. What the others have of them stays there until it is)
   async function fbPack(){
-    // (each: id, design, what it has on air (1: the same, 0: no room for it), how often it was changed from elsewhere. 1.134 reads the first two)
-    try{ blHold(); const L=bl.list.map(x=>[x.id,fbPk(x.preview),cfgSansMeta(blBare(x.preview))===cfgSansMeta(blBare(x.program))?1:fbPk(x.program),x.ec||0]), ok=[]; for(const x of L) try{ await cloud.upload(x[1]); ok.push(x); if(x[2]!==1) await cloud.upload(x[2]); }catch(e){ if(!e||e.offline||e.status>=500) throw e; x[2]=0; }
+    // (each: id, design, what it has on air (1: the same, 0: no room for it), how often it was changed from elsewhere, and by which requests. 1.134 reads the first two)
+    try{ blHold(); const L=bl.list.map(x=>[x.id,fbPk(x.preview),cfgSansMeta(blBare(x.preview))===cfgSansMeta(blBare(x.program))?1:fbPk(x.program),x.ec||0,blHad(x.id)]), ok=[]; for(const x of L) try{ await cloud.upload(x[1]); ok.push(x); if(x[2]!==1) await cloud.upload(x[2]); }catch(e){ if(!e||e.offline||e.status>=500) throw e; x[2]=0; }
       const size=(v)=>new Blob([JSON.stringify(v)]).size, room=62000-Math.ceil(size(compSettingsNow())*1.3); ok.sort((a,b)=>size(a[1])-size(b[1])); const no=new Set(L.map(x=>x[0])); let t, d; for(;;){ t=JSON.stringify(ok); d=await fbZip(t); if(!ok.length||size(d)<room) break; const g=ok.filter(x=>x[2]&&x[2]!==1).pop(); if(g) g[2]=0; else ok.pop(); }
       ok.forEach(x=>no.delete(x[0])); const id=cloudHash(t).slice(0,14); if(!fbBox||fbBox.bl.id!==id||[...no].join()!==[...fbBox.no].join()){ fbBox={no,bl:{v:1,id,d}}; if(comp) comp.poke(); } }catch(e){ fbStale=true; } }
   // what computer dev has ("": this one). n null: an older version, which doesn't say
@@ -21192,11 +21232,11 @@ if(!isOutput){
   // the designs of another computer, as it sent them last
   const fbC=new Map(), fbNow=(dev)=>{ const d=compDev(dev), c=(fbC.get(dev)||{}).is; return !!d&&!!c&&c.rev===d.previewRev&&c.bs===String((d.status||{}).bs||""); };
   function fbGet(dev,now){ const c=fbC.get(dev)||{}; if(c.busy) return c.busy; if(fbNow(dev)&&(!now||Date.now()-c.at<1500)) return Promise.resolve(c.is); const done=(is)=>{ fbC.set(dev,{is:is||c.is,at:Date.now()}); return is; };
-    const p=(async()=>{ const row=await comp.peek(dev)||{}, B=row.settings&&row.settings.bl, m=new Map(), g=new Map(), ec=new Map(), put=(i,x)=>{ if(x&&typeof x==="object"&&Array.isArray(x.elements)) m.set(String(i),x); }; put("main",row.preview); if(B&&typeof B.d==="string") try{ JSON.parse(await fbUnzip(B.d)).forEach(x=>{ put(x[0],x[1]); if(x[2]) g.set(String(x[0]),x[2]); ec.set(String(x[0]),+x[3]||0); }); }catch(e){} return {rev:+row.preview_rev||0,bs:String((B&&B.id)||""),m,g,ec}; })().then(done,e=>{ done(null); throw e; });
+    const p=(async()=>{ const row=await comp.peek(dev)||{}, B=row.settings&&row.settings.bl, m=new Map(), g=new Map(), ec=new Map(), hd=new Map(), put=(i,x)=>{ if(x&&typeof x==="object"&&Array.isArray(x.elements)) m.set(String(i),x); }; put("main",row.preview); if(B&&typeof B.d==="string") try{ JSON.parse(await fbUnzip(B.d)).forEach(x=>{ put(x[0],x[1]); if(x[2]) g.set(String(x[0]),x[2]); ec.set(String(x[0]),+x[3]||0); hd.set(String(x[0]),Array.isArray(x[4])?x[4]:[]); }); }catch(e){} return {rev:+row.preview_rev||0,bs:String((B&&B.id)||""),m,g,ec,hd}; })().then(done,e=>{ done(null); throw e; });
     fbC.set(dev,{is:c.is,at:Date.now(),busy:p}); return p; }
-  async function fbWrap(F,at,q){ const nm=fbPc(F.dev), it=()=>fbList(F.dev).find(y=>y.id===F.id), x=it(); if(!x) throw new Error("it isn\u2019t on "+nm+" any more"); if(x.big) throw new Error("it is too large to be fetched from here. On "+nm+", right-click it and choose Copy to another computer"); let P=(await fbGet(F.dev,true)).m.get(F.id); const late=()=>!P||(P.elements||[]).filter(Boolean).length!==(it()||x).n;
+  async function fbWrap(F,at,q){ const nm=fbPc(F.dev), it=()=>fbList(F.dev).find(y=>y.id===F.id), x=it(); if(!x) throw new Error("it isn\u2019t on "+nm+" any more"); if(x.big) throw new Error("it is too large to be fetched from here. On "+nm+", right-click it and choose Copy to another computer"); const G=await fbGet(F.dev,true), E=fbEs.get(F.dev+"~"+F.id), cur=remote&&remote.dev===F.dev&&fbCur()===F.id?preview:E&&E.last&&(E.dirty||E.T||E.busy||E.wait||fbDue(E,G)||(G.ec.get(F.id)||0)<E.ec)?E.last:null; let P=G.m.get(F.id); if(cur){ P=fbPk(cur); await cloud.upload(P); } const late=()=>!cur&&(!P||(P.elements||[]).filter(Boolean).length!==(it()||x).n);
     for(let i=0;i<8&&late()&&F.id!=="main"&&compOnline(F.dev)&&it()&&!it().big;i++){ comp.poke(); await new Promise(ok=>setTimeout(ok,2500)); P=(await fbGet(F.dev,true)).m.get(F.id); }      // made or changed there a moment ago: its layers follow within seconds, within twenty while somebody goes on working in it
-    if(!P||(F.id!=="main"&&x.n&&!(P.elements||[]).some(Boolean))) throw new Error(F.id==="main"?nm+" hasn\u2019t sent its layers yet. Open the app there once":"its layers haven\u2019t come from "+nm+" yet. Try again in a moment, with the app open there");
+    if(!P||(!cur&&F.id!=="main"&&x.n&&!(P.elements||[]).some(Boolean))) throw new Error(F.id==="main"?nm+" hasn\u2019t sent its layers yet. Open the app there once":"its layers haven\u2019t come from "+nm+" yet. Try again in a moment, with the app open there");
     return {f:F.dev+"~"+F.id,at,q,name:x.name,slides:x.slides,o:x.o,fr:nm,s:blAscii(blBare(P))}; }
   // Copy keeps it as it is now. Paste puts it on any computer, as often as it is pressed
   let fbBad=""; function fbCopy(dev,id){ const k=fbKey(dev,id), me=!fbCut(k).dev, w=blWrap(k,0,0); fbClip={name:fbName(k),from:fbPc(dev),me,w}; fbBad=""; w.catch(e=>{ if(!fbClip||fbClip.w!==w) return; fbClip=null; const t="Not copied: "+String((e&&e.message)||e)+"."; fbBad=t; takeNote(t); shToast(t,{any:true,warn:true}); }); takeNote("Copied \u201c"+fbClip.name+"\u201d. To paste it: right-click a computer\u2019s tab, or open All builders"); return w; }
@@ -21220,18 +21260,21 @@ if(!isOutput){
   const fbUse=(c,from)=>{ const x=compUse(c,from); x.out=clone(from.out); return x; };
   async function fbFull(P){ const c=await cloud.unpack(P); if([...binRefs(c)].some(f=>!(binLocal&&binLocal.has(f)))) await blFiles(c); return c; }
   const fbMail=(dev,id)=>{ const me=fbMe(), l=blMails().filter(x=>x.ed&&x.to===dev&&x.by===me&&x.f==="ed:"+id).sort((a,b)=>a.i-b.i); return l.length&&l.length>=l[0].n?{k:l[0].k,s:l.map(x=>x.s).join("")}:null; };
+  // what waited isn't in the library any more: it has gone in there (E.due: what is shared from there says so a moment later), or somebody took it back (E.was: then it is still as before)
+  const fbGone=(E)=>{ E.was=E.base; if(E.sent) E.base=E.sent; E.due=E.wait; E.dueT=Date.now()+60000; E.sent=null; E.wait=E.posted=""; E.ks=[]; if(fbIn(E)) remote.bo.bs=""; }, fbDue=(E,c)=>!!E.due&&Date.now()<E.dueT&&(c.hd.get(E.id)||[]).indexOf(E.due)<0;
+  const fbCame=(E,c)=>{ const k=E.wait; if(k&&(c.hd.get(E.id)||[]).indexOf(k)>=0){ fbGone(E); if(blMails().some(x=>x.k===k)) blUnpost(k); fbTell(E,""); } if(E.due&&!fbDue(E,c)) E.due=""; };
   const fbNo=(t)=>{ takeNote(t); shToast(t,{any:true,warn:true}); return false; };
-  function fbOpen(id){ const r=remote, n=++fbSeq; if(!r||!comp||id===fbCur()) return Promise.resolve(false); if(id==="main"){ fbGo("main"); return Promise.resolve(true); }
+  function fbOpen(id){ const r=remote, n=++fbSeq; if(!r||!comp) return Promise.resolve(false); if(id===fbCur()){ if(r.way){ r.way=false; updateTakeState(); } return Promise.resolve(false); } r.way=false; if(id==="main"){ fbGo("main"); return Promise.resolve(true); }
     const x=fbList(r.dev).find(y=>y.id===id), nm=r.name; if(!x) return Promise.resolve(fbNo("That builder isn\u2019t on "+nm+" any more")); const q="\u201c"+x.name+"\u201d";
     if(!fbCan(r.dev)){ fbDlg(x.key); return Promise.resolve(false); } if(x.big) return Promise.resolve(fbNo(q+" is too large to be opened from here. Open it on "+nm));
-    takeNote("Opening "+q+"\u2026"); return fbLoad(r,x).then(o=>{ if(remote!==r||n!==fbSeq) return false; fbGo(id,o); takeNote(compOnline(r.dev)?q+" of "+nm+". What you change here changes there":nm+" is off. What you change in "+q+" goes in when the app there is opened"); return true; },e=>remote===r&&n===fbSeq&&fbNo("Couldn\u2019t open "+q+": "+String((e&&e.message)||e))); }
-  async function fbLoad(r,x){ const key=r.dev+"~"+x.id, get=()=>fbGet(r.dev,true).catch(e=>{ const is=(fbC.get(r.dev)||{}).is; if(is&&is.m.has(x.id)) return is; throw e; }); let c=await get(), E=fbEs.get(key);
+    takeNote("Opening "+q+"\u2026"); r.way=true; return fbLoad(r,x).then(o=>{ if(remote!==r||n!==fbSeq) return false; r.way=false; fbGo(id,o); takeNote(compOnline(r.dev)?q+" of "+nm+". What you change here changes there":nm+" is off. What you change in "+q+" goes in when the app there is opened"); return true; },e=>remote===r&&n===fbSeq&&fbNo("Couldn\u2019t open "+q+": "+String((e&&e.message)||e))); }
+  async function fbLoad(r,x){ if(fbLeftP) await fbLeftP; const key=r.dev+"~"+x.id, get=()=>fbGet(r.dev,true).catch(e=>{ const is=(fbC.get(r.dev)||{}).is; if(is&&is.m.has(x.id)) return is; throw e; }); let c=await get(), E=fbEs.get(key);
     // changed here a moment ago and not through yet, or what is shared is from before that: as it was left here
-    if(E&&E.last&&(E.dirty||E.busy||E.wait||(c.ec.get(x.id)||0)<E.ec)) return {E,cfg:E.last,prog:E.prog,bs:""};
+    if(E&&!E.busy) fbCame(E,c); if(E&&E.last&&(E.line||E.dirty||E.busy||E.wait||fbDue(E,c)||(c.ec.get(x.id)||0)<E.ec)) return {E,cfg:E.last,prog:E.prog,bs:""};
     for(let i=0;i<5&&!c.m.get(x.id)&&compOnline(r.dev);i++){ comp.poke(); await fbWait(1500); c=await get(); }
     const P=c.m.get(x.id), g=c.g.get(x.id), w=fbMail(r.dev,x.id); if(!P) throw new Error("its layers haven\u2019t come from "+r.name+" yet. Try again in a moment, with the app open there");
-    let cfg=await fbFull(P); const prog=g===1?cfg:g?await fbFull(g):null; E=Object.assign(E||{dev:r.dev,id:x.id,key,T:0,busy:null},{name:x.name,ec:c.ec.get(x.id)||0,base:fbPk(compUse(cfg,preview)),ks:[],wait:"",posted:"",dirty:false,last:null,prog:null,say:""}); fbEs.set(key,E);
-    if(w) try{ const d=JSON.parse(await fbUnzip(w.s)); cfg=await fbFull(compMerge(d[0],d[1],E.base)); E.wait=w.k; E.ks=[w.k]; E.say="wait"; }catch(e){}      // changes made here before, which still wait for that computer
+    let cfg=await fbFull(P); const prog=g===1?cfg:g?await fbFull(g):null; E=Object.assign(E||{dev:r.dev,id:x.id,key,T:0,busy:null},{name:x.name,ec:c.ec.get(x.id)||0,base:fbPk(compUse(cfg,preview)),ks:[],wait:"",posted:"",sent:null,due:"",was:null,hold:null,dirty:false,last:null,prog:null,say:""}); fbEs.set(key,E);
+    if(w&&(c.hd.get(x.id)||[]).indexOf(w.k)>=0) blUnpost(w.k); else if(w) try{ const d=JSON.parse(await fbUnzip(w.s)); cfg=await fbFull(compMerge(d[0],d[1],E.base)); E.sent=fbPk(compUse(cfg,preview)); E.wait=w.k; E.ks=[w.k]; E.say="wait"; }catch(e){}      // changes made here before, which still wait for that computer
     return {E,cfg,prog,bs:c.bs}; }
   // another one of its builders takes the two monitors, each with its own Undo (blGo, for another computer)
   function fbGo(id,o){ shLayersDone(true,true); if(tplE) tplDone(true); const r=remote, was=r.bo, h0=histSave(), S=was?was.stash:{preview,program,hist:h0,sel:selectedId}, has=(l,i)=>(l||[]).some(e=>e&&e.id===i); let h;
@@ -21243,70 +21286,83 @@ if(!isOutput){
     try{ showsLooks(); }catch(e){} compPaint(); updateTakeState(); renderLogoRow(); }
   /* What is changed here goes there. One request at a time; what is changed meanwhile goes with the next. ks: those that got no answer, which may be in all the same:
      the one after them says so, and is the newer one there */
-  const fbOf=(E)=>remote&&remote.bo&&remote.bo.E===E?preview:E.last;
-  function fbEdited(){ const b=remote.bo, S=b.stash.preview; if(stableJSON(preview.out)!==stableJSON(S.out)){ S.out=clone(preview.out); comp.viewChanged(); } const E=b.E; remote.fail=""; E.dirty=true; clearTimeout(E.T); E.T=setTimeout(()=>fbOut(E),compOnline(E.dev)?500:1500); }
+  const fbOf=(E)=>E.hold?E.hold:remote&&remote.bo&&remote.bo.E===E?preview:E.last;
+  function fbEdited(){ const b=remote.bo, S=b.stash.preview; S.conn=clone(preview.conn); if(stableJSON(preview.out)!==stableJSON(S.out)){ S.out=clone(preview.out); comp.viewChanged(); } const E=b.E; remote.fail=""; E.dirty=true; clearTimeout(E.T); E.T=setTimeout(()=>fbOut(E),compOnline(E.dev)?500:1500); }
   function fbOut(E){ clearTimeout(E.T); E.T=0; if(!E.busy) E.busy=fbRun(E).catch(e=>{ E.say="bad"; E.why=String((e&&e.message)||e); }).finally(()=>{ E.busy=null; if(remote) updateTakeState(); }); return E.busy; }
-  const fbTell=(E,say)=>{ if(E.say===say) return; E.say=say; if(!fbIn(E)) return; updateTakeState(); const nm=remote.name; if(say==="wait") takeNote((compOnline(E.dev)?nm+" doesn\u2019t answer":nm+" is off")+". Your changes wait, and go in when the app there "+(compOnline(E.dev)?"does":"is opened")); }, fbIn=(E)=>!!remote&&!!remote.bo&&remote.bo.E===E;
-  async function fbRun(E){ let late=0, work=0; while(E.dirty){ E.dirty=false; const c=fbOf(E), nm=fbPc(E.dev); if(!c||!cloud.status().signedIn) return; const P=fbPk(c), can=cloudCanon(P), box=E.wait&&blMails().some(x=>x.k===E.wait);
-      if(E.wait&&!box) E.wait=E.posted=""; if(box&&E.posted===can&&(!compOnline(E.dev)||!E.now)) return; E.now=false;
+  const fbNoLine=()=>navigator.onLine===false||!!(comp&&comp.cut());      // it is this computer that has no line
+  const fbTell=(E,say)=>{ if(!say&&fbIn(E)&&remote.fail){ remote.fail=""; updateTakeState(); } if(E.say===say) return; E.say=say; if(!fbIn(E)) return; updateTakeState(); const nm=remote.name; if(say==="wait") takeNote(fbNoLine()?"No connection. Your changes wait here, and go out when it is back":(compOnline(E.dev)?nm+" doesn\u2019t answer":nm+" is off")+". Your changes wait, and go in when the app there "+(compOnline(E.dev)?"does":"is opened")); }, fbIn=(E)=>!!remote&&!!remote.bo&&remote.bo.E===E;
+  async function fbRun(E){ let late=0, work=0; while(E.dirty){ if(E.gone) return; E.dirty=false; const c=fbOf(E), nm=fbPc(E.dev); if(!c||!cloud.status().signedIn) return; const P=fbPk(c), can=cloudCanon(P), box=E.wait&&blMails().some(x=>x.k===E.wait);
+      if(E.wait&&!box) fbGone(E); if(box&&E.posted===can&&(!compOnline(E.dev)||!E.now)) return; E.now=false;
       if(fbIs(P,E.base)&&!E.ks.some(k=>k!==E.wait)){ if(box) blUnpost(E.wait); E.wait=E.posted=""; E.ks=[]; fbTell(E,""); return; }      // as it is there, or changed back before it went anywhere
       try{ await cloud.upload(P); }catch(e){ if(!(e&&(e.offline||e.status>=500))) throw e; E.dirty=true; fbTell(E,"off"); await fbWait(3000); continue; }
-      const k=blKey(), w={ed:1,k,ks:E.ks.slice(-6),f:"ed:"+E.id,name:fbWhole(E.name,40),at:Date.now(),q:blSeq(),s:await fbZip(blAscii([E.base,P]))}; let res=null;
-      if(compOnline(E.dev)&&navigator.onLine!==false&&late<3&&work<40){ try{ res=await fbPieces(E,w); }catch(e){ res={ok:false,lost:true}; }
-        if(res&&res.ok!==false){ E.base=P; E.ec=Math.max(E.ec,+res.ec||0); E.ks=[]; if(box) blUnpost(E.wait); E.wait=E.posted=""; late=work=0; fbTell(E,""); continue; }
-        if(res.gone){ fbEs.delete(E.key); if(fbIn(E)) fbLost(E); else fbNo("\u201c"+E.name+"\u201d was deleted on "+nm+". Your last change to it is gone"); return; }
-        E.dirty=true; if(res.busy){ work++; fbTell(E,"busy"); await fbWait(2500); continue; } if(!res.timeout&&!res.lost){ if(res.room||res.bad){ E.dirty=false; throw new Error(res.msg); } }
+      const k=E.kn=blKey(), w={ed:1,k,ks:E.ks.slice(-6),f:"ed:"+E.id,name:fbWhole(E.name,40),at:Date.now(),q:blSeq(),s:await fbZip(blAscii([E.base,P]))}; let res=null;
+      if(compOnline(E.dev)&&navigator.onLine!==false&&late<3){ try{ res=await fbPieces(E,w); }catch(e){ res={ok:false,lost:true}; }
+        if(res&&res.ok!==false){ E.base=P; E.ec=Math.max(E.ec,+res.ec||0); E.ks=[]; if(box) blUnpost(E.wait); E.wait=E.posted=E.due=""; E.sent=E.was=null; late=work=0; fbTell(E,""); continue; }
+        if(res.gone){ if(E.gone) return; E.gone=true; fbEs.delete(E.key); if(fbIn(E)) fbLost(E); else fbNo("\u201c"+E.name+"\u201d was deleted on "+nm+". Your last change to it is gone"); return; }
+        if(box&&!E.wait) continue;      // taken back while it was asked
+        // somebody is at work there: it is asked again, and waits in the library too, for when the app here is closed (as far as there is room)
+        E.dirty=true; if(res.busy){ work++; if(E.posted!==can&&!(E.wait&&Date.now()-E.at<10000)){ E.at=Date.now(); let is=false; try{ is=blPost(w,{dev:E.dev,name:nm},false); }catch(e){} if(is){ E.wait=k; E.ks=E.ks.concat(k).slice(-6); E.posted=can; E.sent=P; } }
+          fbTell(E,"busy"); if(work>40&&E.wait&&E.posted===can){ E.dirty=false; return; } E.now=true; await fbWait(work>40?10000:2500); continue; } if(!res.timeout&&!res.lost){ if(res.room||res.bad){ E.dirty=false; throw new Error(res.msg); } }
         E.ks.push(k); late++; await fbWait(1500); continue; }
-      blPost(w,{dev:E.dev,name:nm},false); E.wait=k; E.ks=E.ks.concat(k).slice(-6); E.posted=can; fbTell(E,"wait"); cloud.syncNow().catch(()=>{}); return; } }
+      blPost(w,{dev:E.dev,name:nm},false); E.wait=k; E.ks=E.ks.concat(k).slice(-6); E.posted=can; E.sent=P; fbTell(E,"wait"); cloud.syncNow().catch(()=>{}); return; } }
   async function fbPieces(E,w){ const n=Math.ceil(w.s.length/BL_PIECE); let r=null; for(let i=0;i<n;i++){ r=await comp.send(E.dev,"settings",{builder:{ed:1,k:w.k,ks:w.ks,i,n,f:w.f,name:w.name,by:fbMe(),q:w.q,s:w.s.slice(i*BL_PIECE,(i+1)*BL_PIECE)}}); if(r&&r.ok!==false&&!r.bl) r={ok:false,bad:true,msg:"the version there is too old"}; if(!r||r.ok===false) break; } return r||{ok:false,lost:true}; }
   // it isn't there any more
-  function fbLost(E){ const nm=remote.name, un=E.dirty||E.busy||E.wait; if(E.wait) blUnpost(E.wait); clearTimeout(E.T); E.dirty=false; E.wait=""; fbEs.delete(E.key); remote.held.delete(E.id); fbGo("main"); shToast("\u201c"+E.name+"\u201d was deleted on "+nm+". This is its "+(fbX()||{name:"Builder 1"}).name+"."+(un?" Your last change to the other one is gone.":""),{any:true,warn:true}); }
+  function fbLost(E){ E.gone=true; const nm=remote.name, un=E.dirty||E.busy||E.wait; if(E.wait) blUnpost(E.wait); clearTimeout(E.T); E.dirty=false; E.wait=""; fbEs.delete(E.key); remote.held.delete(E.id); fbGo("main"); shToast("\u201c"+E.name+"\u201d was deleted on "+nm+". This is its "+(fbX()||{name:"Builder 1"}).name+"."+(un?" Your last change to the other one is gone.":""),{any:true,warn:true}); }
   // changes that wait are taken back: what is there shows again
   async function fbBack(k){ const E=[...fbEs.values()].find(x=>x.wait===k); blUnpost(k); if(!E) return; clearTimeout(E.T); E.T=0; E.dirty=false; E.wait=E.posted=""; E.ks=[]; E.last=null; E.say=""; if(!fbIn(E)) return; const c=await fbFull(E.base); if(!fbIn(E)||E.dirty) return; histBreak(); compShowPreview(fbUse(c,preview)); histBreak(); }
   // what was changed there, on the monitors here
   async function fbSee(){ const r=remote, b=r&&r.bo; if(!b||b.see) return; const E=b.E, L=fbList(r.dev), x=L.find(y=>y.id===b.id); if(!x){ if(L[0]&&L[0].n!==null) fbLost(E); return; } E.name=x.name;
-    if(E.wait&&compOnline(r.dev)&&!E.busy&&!E.T&&Date.now()-(E.seen||0)>8000){ E.seen=Date.now(); if(!blMails().some(y=>y.k===E.wait)){ E.wait=E.posted=""; fbTell(E,""); } }
-    if(E.busy) return; const want=String(((compDev(r.dev)||{}).status||{}).bs||""); if(!want||b.bs===want) return; const ok=()=>remote===r&&r.bo===b&&!E.busy; b.see=true;
-    try{ let c=(fbC.get(r.dev)||{}).is; if(!c||c.bs!==want) c=await fbGet(r.dev,true); if(!ok()||(c.ec.get(b.id)||0)<E.ec) return; const P=c.m.get(b.id), g=c.g.get(b.id); if(!P){ b.bs=c.bs; return; }
+    if(E.wait&&compOnline(r.dev)&&!E.busy&&!E.T&&Date.now()-(E.seen||0)>8000){ E.seen=Date.now(); if(!blMails().some(y=>y.k===E.wait)){ fbGone(E); fbTell(E,""); } }
+    if(E.busy||E.line) return; const want=String(((compDev(r.dev)||{}).status||{}).bs||""); if(!want||b.bs===want) return; const ok=()=>remote===r&&r.bo===b&&!E.busy&&!E.line; b.see=true; let told="";
+    try{ let c=(fbC.get(r.dev)||{}).is; if(!c||c.bs!==want) c=await fbGet(r.dev,true); if(!ok()) return; const not=!!E.due&&Date.now()>=E.dueT&&(c.hd.get(E.id)||[]).indexOf(E.due)<0; fbCame(E,c); if(fbDue(E,c)||(c.ec.get(b.id)||0)<E.ec) return; const P=c.m.get(b.id), g=c.g.get(b.id); if(!P){ b.bs=c.bs; return; }
       const full=await fbFull(P), pf=g===1?full:g?await fbFull(g):null; if(!ok()) return; const R=fbPk(compUse(full,preview)), cur=fbPk(preview), M=compMerge(E.base,cur,R);
-      if(!fbIs(M,cur)){ if(compBusy()) return; const n=await fbFull(M); if(!ok()||compBusy()||!fbIs(fbPk(preview),cur)) return; histBreak(); compShowPreview(fbUse(n,b.stash.preview)); histBreak(); }
-      E.base=R; E.ec=c.ec.get(b.id)||0; b.bs=c.bs; clearTimeout(E.T); E.T=0; E.dirty=false; if(!fbIs(M,R)) fbEdited(); else if(E.wait){ E.wait=E.posted=""; fbTell(E,""); }
-      const np=fbUse(pf||{elements:[]},b.stash.program); b.noPg=!pf; if(stableJSON(np)!==stableJSON(program)) compShowProgram(np,true); updateTakeState();
+      if(!fbIs(M,cur)){ if(compBusy()) return; const n=await fbFull(M); if(!ok()||compBusy()||!fbIs(fbPk(preview),cur)) return; histBreak(); compShowPreview(fbUse(n,b.stash.preview)); histBreak(); r.failOld=true; if(not) told="Your last change to \u201c"+E.name+"\u201d isn\u2019t on "+r.name+". This is how it is there"; }
+      E.base=R; E.was=null; E.ec=c.ec.get(b.id)||0; b.bs=c.bs; clearTimeout(E.T); E.T=0; E.dirty=false; if(!fbIs(M,R)) fbEdited(); else if(E.wait){ blUnpost(E.wait); E.wait=E.posted=""; E.ks=[]; fbTell(E,""); }
+      const np=fbUse(pf||{elements:[]},b.stash.program); b.noPg=!pf; if(stableJSON(np)!==stableJSON(program)) compShowProgram(np,true); if(r.fail&&pf&&fbIs(fbPk(program),fbPk(preview))) r.fail=""; updateTakeState(); if(told) takeNote(told);
     }catch(e){}finally{ b.see=false; } }
   // what is asked of it: Take, and Live. What was changed here goes first
-  async function fbReady(E){ if(E.wait){ E.dirty=E.now=true; } if(E.dirty||E.T||E.busy) await Promise.race([fbOut(E),fbWait(12000)]); return E.dirty||E.busy||E.wait?{ok:false,msg:E.say==="busy"?"somebody is at work in it there":E.say==="bad"?E.why:"your last change hasn\u2019t arrived there yet"}:null; }
-  const fbAsk=(dev,a)=>comp.send(dev,"settings",{builder:a}).catch(e=>({ok:false,msg:String((e&&e.message)||e)})), fbWhy=(res)=>res&&res.timeout?"no answer (is the app open there?)":(res&&res.msg)||"it didn\u2019t work";
-  async function fbTake(){ const r=remote, b=r.bo, E=b.E, q="\u201c"+E.name+"\u201d"; r.taking=true; r.fail=""; updateTakeState(); takeNote("Asking "+r.name+" to take "+q+"\u2026"); let res=await fbReady(E).catch(e=>({ok:false,msg:String((e&&e.message)||e)})), sent=null;
-    if(!res){ if(fbIn(E)&&fbIs(fbPk(preview),E.base)) sent=clone(preview); res=await fbAsk(r.dev,{do:"take",id:b.id}); } r.taking=false;
-    if(res&&res.ok!==false){ E.ec=Math.max(E.ec,+res.ec||0); r.taken=Date.now(); takeNote(res.live===false?q+" is ready on "+r.name+". It isn\u2019t live there: press Live, beside its name, to send it":r.name+" took "+q+" to air"); if(remote===r&&r.bo===b){ if(sent){ b.noPg=false; compShowProgram(fbUse(sent,b.stash.program),true); } flashTrans(); } }
-    else { if(remote===r&&r.bo===b) r.fail=fbWhy(res); takeNote(r.name+" didn\u2019t take "+q+": "+fbWhy(res)); } if(remote===r) updateTakeState(); comp.poke(); }
+  async function fbReady(E){ const no={ok:false,msg:"it was deleted there"}; if(E.gone) return no;
+    // what waited left the library, and nobody has said yet that it went in there: it goes once more (if it did go in, that changes nothing)
+    if(E.due&&!E.busy){ const c=await fbGet(E.dev,true).catch(()=>null); if(c) fbCame(E,c); if(E.due&&E.was&&!E.busy){ E.base=E.was; E.ks=[E.due].concat(E.ks).slice(-6); E.due=""; E.was=null; E.dirty=true; } }
+    if(E.wait||E.say==="bad") E.dirty=E.now=true; if(E.dirty||E.T||E.busy) await Promise.race([fbOut(E),fbWait(12000)]); if(E.gone) return no; const c=fbOf(E); return E.busy||E.wait||E.say==="bad"||(c&&!fbIs(fbPk(c),E.base))?{ok:false,msg:E.say==="busy"?"somebody is at work in it there":E.say==="bad"?E.why:"your last change hasn\u2019t arrived there yet"}:null; }
+  // E.hold: the design as it was when the button was pressed. It goes there, then the request, and only then what was changed since. Each press has its own (E.line: how many wait)
+  async function fbHeld(E,ask){ const P=clone(preview); let p=null, sent=null; E.line=(E.line||0)+1; try{ while(E.hold) await fbWait(40); E.hold=P; const no=await fbReady(E); if(no) return [no,null]; if(fbIs(fbPk(P),E.base)) sent=P; p=ask(cloudHash(cloudCanon(fbPk(P)))); }catch(e){ return [{ok:false,msg:String((e&&e.message)||e)},null]; }finally{ E.line--; E.hold=null; const c=E.gone?null:fbOf(E); if(c&&!fbIs(fbPk(c),E.base)){ E.dirty=true; if(!E.T) E.T=setTimeout(()=>fbOut(E),300); } } return [await p,sent]; }
+  const fbAsk=(dev,a)=>comp.send(dev,"settings",{builder:a}).catch(e=>compNo(e)), fbWhy=(res)=>res&&res.timeout?"no answer (is the app open there?)":(res&&res.msg)||"it didn\u2019t work";
+  const fbFail=(r,why)=>{ r.fail=why; r.failAt=Date.now(); r.failOld=false; };      // failOld: it has changed since (then it is said for eight seconds, no longer)
+  async function fbTake(){ const r=remote, b=r.bo, E=b.E, q="\u201c"+E.name+"\u201d"; r.taking=true; r.fail=""; updateTakeState(); takeNote("Asking "+r.name+" to take "+q+"\u2026"); const [res,sent]=await fbHeld(E,(h)=>fbAsk(r.dev,{do:"take",id:b.id,h})), here=remote===r&&r.bo===b; r.taking=false; let say;
+    if(res&&res.ok!==false){ E.ec=Math.max(E.ec,+res.ec||0); E.due=""; r.taken=Date.now(); const x=fbList(r.dev).find(y=>y.id===E.id); say=res.live===false?q+" is ready on "+r.name+". It isn\u2019t live there: press Live, beside its name, to send it":x&&!x.m?q+" is ready on "+r.name+", but goes to no output there":r.name+" took "+q+" to air"; if(here){ if(sent){ b.noPg=false; compShowProgram(fbUse(sent,b.stash.program),true); } flashTrans(); } }
+    else { if(here) fbFail(r,fbWhy(res)); say=r.name+" didn\u2019t take "+q+": "+fbWhy(res); } if(remote===r) updateTakeState(); takeNote(say); comp.poke(); }
   async function fbSwitch(id,on){ const r=remote, x=r&&fbList(r.dev).find(y=>y.id===id); if(!x||r.ask.has(id)) return; const nm=r.name, q="\u201c"+x.name+"\u201d"; if(!compOnline(r.dev)) return takeNote(nm+" is off: "+q+" can\u2019t be switched now");
-    r.ask.add(id); blPaint(); takeNote("Asking "+nm+" to "+(on?"send ":"take ")+q+(on?"":" off air")+"\u2026"); const E=r.bo&&r.bo.id===id?r.bo.E:null; let res=on&&E?await fbReady(E):null; if(!res) res=await fbAsk(r.dev,{do:"live",id,on:!!on}); r.ask.delete(id);
-    if(res&&res.ok!==false) r.lv.set(id,{on:!!on,till:Date.now()+9000}); if(remote!==r) return; takeNote(res&&res.ok!==false?(on?q+" is live on "+nm+(x.m?"":", but goes to no output there"):q+" is off every output of "+nm):q+" wasn\u2019t switched on "+nm+": "+fbWhy(res)); comp.poke(); pgSet(); compPaint(); updateTakeState(); }
+    r.ask.add(id); blPaint(); takeNote("Asking "+nm+" to "+(on?"send ":"take ")+q+(on?"":" off air")+"\u2026"); const E=r.bo&&r.bo.id===id?r.bo.E:null, go=()=>fbAsk(r.dev,{do:"live",id,on:!!on}), res=on&&E?(await fbHeld(E,go))[0]:await go(); r.ask.delete(id);
+    if(res&&res.ok!==false) r.lv.set(id,{on:!!on,till:Date.now()+9000}); if(remote!==r) return; comp.poke(); pgSet(); compPaint(); updateTakeState(); takeNote(res&&res.ok!==false?(on?q+" is live on "+nm+(x.m?"":", but goes to no output there"):q+" is off every output of "+nm):"Couldn\u2019t "+(on?"put "+q+" live":"take "+q+" off air")+" on "+nm+": "+fbWhy(res)); }
   /* ---- and here, asked for by another computer. What came from each is kept (LS_BLED), so that nothing is done twice and nothing old goes over something newer */
-  const LS_BLED="pplt.bled.v1", blParts=new Map();
+  const LS_BLED="pplt.bled.v1", blParts=new Map(), blLast=new Map();      // blLast: the last design that came from each, by the same name
   async function blEdGot(a,who){ if(typeof a.s!=="string"||typeof a.f!=="string") return {ok:false,bad:true,msg:"nothing arrived"}; blParts.forEach((p,k)=>{ if(Date.now()-p.at>120000) blParts.delete(k); }); if(!a.i) blParts.set(a.k,{n:0,s:"",at:Date.now()}); const p=blParts.get(a.k); if(!p||p.n!==a.i) return {ok:false,lost:true,msg:"a piece got lost, try again"};
     p.s+=a.s; p.n++; if(a.i+1<a.n) return {ok:true,bl:3}; blParts.delete(a.k); return blEditIn(a,p.s,who); }
+  const blHad=(id)=>{ const o=lsRaw(LS_BLED); return o&&typeof o==="object"?[].concat(...Object.keys(o).filter(k=>k.slice(k.indexOf("/")+1)===id).map(k=>(o[k]||{}).k||[])).slice(-40):[]; };
   async function blEditIn(a,s,who){ const id=String(a.f).slice(3), gone={ok:false,gone:true,msg:"that builder isn\u2019t there any more"}; if(!blBy(id)) return gone; const all=()=>{ const o=lsRaw(LS_BLED); return o&&typeof o==="object"&&!Array.isArray(o)?o:{}; }, p=a.by+"/"+id, rec=()=>{ const x=all()[p]; return x&&Array.isArray(x.k)?x:{k:[],q:0}; }, had=()=>{ const x=rec(); return x.k.indexOf(a.k)>=0||x.q>+a.q; };
-    if(had()) return {ok:true,bl:3,ec:blBy(id).ec||0}; let d=null; try{ d=JSON.parse(await fbUnzip(s)); }catch(e){} if(!Array.isArray(d)||![d[0],d[1]].every(c=>c&&typeof c==="object"&&Array.isArray(c.elements))) return {ok:false,bad:true,msg:"it arrived damaged, try again"};
-    let did=false; for(let i=0;;i++){ blHold(); const x=blBy(id); if(!x) return gone; if(had()) return {ok:true,bl:3,ec:x.ec||0}; const at=!!bo&&bo.id===id, E=at&&(shLayerEdit||tplE), again=(Array.isArray(a.ks)?a.ks:[]).some(k=>rec().k.indexOf(k)>=0), own=fbPk(x.preview), M=again?compMerge(d[0],d[1],own):compMerge(d[0],own,d[1]), busy={ok:false,busy:true,msg:"somebody is at work in it there. Try again in a moment"};
+    if(had()){ const T=all(), r=rec(); if(r.k.indexOf(a.k)<0){ T[p]={k:r.k.concat(a.k).slice(-8),q:r.q}; lsSet(LS_BLED,T); fbRush(); } return {ok:true,bl:3,ec:blBy(id).ec||0}; } let d=null;      // (one that came another way already is named as well: the one who sent it looks for it)
+     try{ d=JSON.parse(await fbUnzip(s)); }catch(e){} if(!Array.isArray(d)||![d[0],d[1]].every(c=>c&&typeof c==="object"&&Array.isArray(c.elements))) return {ok:false,bad:true,msg:"it arrived damaged, try again"};
+    let did=false; for(let i=0;;i++){ blHold(); const x=blBy(id); if(!x) return gone; if(had()) return {ok:true,bl:3,ec:x.ec||0}; const at=!!bo&&bo.id===id, E=at&&(shLayerEdit||tplE), again=(Array.isArray(a.ks)?a.ks:[]).some(k=>rec().k.indexOf(k)>=0), own=fbPk(x.preview), L=again?blLast.get(p):null, M=L&&a.ks.indexOf(L.k)>=0?compMerge(L.d,own,d[1]):again?compMerge(d[0],d[1],own):compMerge(d[0],own,d[1]), busy={ok:false,busy:true,msg:"somebody is at work in it there. Try again in a moment"};
       if(!fbIs(M,own)){ if(at&&!E&&compBusy()) return busy; const c=await fbFull(M); blHold(); if(blBy(id)!==x||!fbIs(fbPk(x.preview),own)||(at!==(!!bo&&bo.id===id))){ if(i>5) return busy; continue; } if(had()) continue; if(at&&!E&&compBusy()) return busy; if(!blRoom(c,x.preview)) return {ok:false,room:true,msg:"the app\u2019s storage there is full"};
         const n=fbUse(c,x.preview); if(!at) blStale(x); if(E){ E.preview=x.preview=n; E.stale=true; } else if(at){ histBreak(); compShowPreview(n); histBreak(); } else x.preview=n; did=true; }
-      x.ec=(x.ec||0)+1; const T=all(), r=rec(); Object.keys(T).forEach(k=>{ if(!blBy(k.slice(k.indexOf("/")+1))) delete T[k]; }); T[p]={k:r.k.concat(a.k).slice(-8),q:+a.q||0}; lsSet(LS_BLED,T); blSave(); if(did){ takeNote(who+" changed \u201c"+blName(id)+"\u201d here"); blSig=""; blPaint(); } fbRush(); return {ok:true,bl:3,ec:x.ec}; } }
+      x.ec=(x.ec||0)+1; const T=all(), r=rec(); Object.keys(T).forEach(k=>{ if(!blBy(k.slice(k.indexOf("/")+1))) delete T[k]; }); T[p]={k:r.k.concat(a.k).slice(-8),q:+a.q||0}; lsSet(LS_BLED,T); blLast.set(p,{k:a.k,d:d[1]}); blSave(); if(did){ takeNote(who+" changed \u201c"+blName(id)+"\u201d here"); blSig=""; blPaint(); } fbRush(); return {ok:true,bl:3,ec:x.ec}; } }
   // Take of one that isn't open here: the monitors stay as they are
   function blTakeOf(id){ if(id==="main") return blMain(()=>doTake()); if(id===blAt()) return doTake(); const x=blBy(id); _takeNonce=Math.max(Date.now(),_takeNonce+1); const was=x.program; x.program=tookOver(was,x.preview); x.n=Math.max(x.n,_takeNonce); blSave(); const M=mainProg(), sent=x.live?Promise.resolve(publishOwn(M)):Promise.resolve({ok:true,held:true});
-    pgSet(); const s=x.live&&pgStage.of(id); if(s){ s.lift(); s.replayVisible(takeChanged(was,x.program)); } blSig=""; blPaint(); refreshURL(); renderLogoRow(); return sent; }
-  async function blDo(a,who){ const id=String(a.id||""), x=id==="main"?bl.main:blBy(id); if(!x) return {ok:false,gone:true,msg:"that builder isn\u2019t there any more"}; const nm="\u201c"+blName(id)+"\u201d";
+    if(dz.on) setTimeout(()=>{ if(dzOwn()) dzKeep(x.program,"air"); },500); pgSet(); const s=x.live&&!remote&&pgStage.of(id); if(s){ s.lift(); s.replayVisible(takeChanged(was,x.program)); } blSig=""; blPaint(); refreshURL(); renderLogoRow(); return sent; }
+  // A Take asked for from elsewhere names the design it was pressed on (h). Somebody is typing here, and it isn't that one: then it isn't taken, or half a word would go on air
+  const blHands=(cfg,h)=>!!h&&!remote&&!shLayerEdit&&!tplE&&(_compPointer||Date.now()-_compTyped<6000)&&cloudHash(cloudCanon(cfg()))!==h, blHandsNo=()=>({ok:false,msg:"somebody is at work in it there"});
+  async function blDo(a,who){ const id=String(a.id||""), x=id==="main"?bl.main:blBy(id); if(!x) return {ok:false,gone:true,msg:"that builder isn\u2019t there any more"}; const nm="\u201c"+blName(id)+"\u201d"+(remote?" of this computer":"");
     if(a.do==="live"){ blLive(id,!!a.on); blSig=""; blPaint(); takeNote(who+(a.on?" put "+nm+" live":" took "+nm+" off air")); fbRush(); return {ok:true,bl:3,live:!!x.live}; }
-    if(a.do==="take"){ const r=await blTakeOf(id); if(r&&r.ok===false) return {ok:false,msg:r.msg||""}; x.ec=(x.ec||0)+1; blSave(); takeNote(who+" took "+nm+(x.live?" to air":". It isn\u2019t live")); fbRush(); return {ok:true,bl:3,ec:x.ec,live:!!x.live}; }
+    if(a.do==="take"){ if(id===blAt()&&blHands(()=>{ blHold(); return fbPk(blPv(id)); },a.h)) return blHandsNo(); const r=await blTakeOf(id); if(r&&r.ok===false) return {ok:false,msg:r.msg||""}; x.ec=(x.ec||0)+1; blSave(); takeNote(who+" took "+nm+(x.live?" to air":". It isn\u2019t live")); fbRush(); return {ok:true,bl:3,ec:x.ec,live:!!x.live}; }
     return {ok:false,msg:"it doesn\u2019t know that request"}; }
   /* another computer's tab is open: its builders, in the place of ours, with the same two clicks: the name opens it, Live switches it there. One from before
      1.134 says nothing of them: its Builder 1 stands there, and why the others don't */
   const fbFarItems=(x)=>{ const r=remote, can=fbCan(r.dev), up=can&&compOnline(r.dev), l=[x.id!==fbCur()&&(can||x.id==="main")?{label:"Open it",title:"Its Preview and Program on the monitors here",run:()=>fbOpen(x.id)}:null,up?{label:fbLive(x)?"Make it Not live":"Make it Live",title:fbLive(x)?"Takes it off every output of "+r.name+". It stays there as it is":"Sends it out on "+r.name,run:()=>fbSwitch(x.id,!fbLive(x))}:null].filter(Boolean); return l.length?l.concat("-"):l; };
   function fbRow(box){ const r=remote, L=fbList(r.dev), nm=r.name, me=compDev(r.dev)||{dev:r.dev,name:nm}, at=fbCur(), can=fbCan(r.dev), on1=compOnline(r.dev), v=compVer({dev:r.dev}), sig="far"+JSON.stringify([r.dev,nm,at,can,on1,v,L.map(x=>[x,fbLive(x)]),[...r.ask],!!fbClip]); box.hidden=false; $("console-root").classList.add("rfar"); if(sig===blSig) return; blSig=sig; const f=document.activeElement, had=f&&box.contains(f)&&f.getAttribute("data-k"); box.textContent="";
     L.forEach(x=>{ const on=x.id===at, lv=fbLive(x), q="\u201c"+x.name+"\u201d", to=x.m?x.m>2?x.m+" outputs":x.to.join(" and "):"no output yet", ask=r.ask.has(x.id), bn=el("button",{type:"button",class:"bn","data-k":"n:"+x.key,"aria-current":String(on),text:x.name,title:(on?q+" of "+nm+" is on the monitors here.":can||x.id==="main"?"Open "+q+" of "+nm+" on the monitors here.":"See "+q+" of "+nm+", and copy it.")+" Right-click for more"}), tab=el("div",{class:"bl-t far"+(on?" on":"")+(on1?"":" off"),"data-fb":x.key},[bn]);
-      if(x.n!==null){ const b=can&&on1?el("button",{type:"button",class:"bv"+(lv?" live":""),"data-k":"v:"+x.key,"aria-pressed":String(lv),"aria-label":q+(lv?" is live on "+nm+". Press to stop sending it":" is not live on "+nm+". Press to send it"),text:ask?(lv?"Stopping\u2026":"Sending\u2026"):lv?"Live":"Not live",title:lv?"On "+nm+" it is sent to "+to+". Press to take it off there, without changing it":"It isn\u2019t sent anywhere on "+nm+". Press to send it there to "+to,onclick:()=>fbSwitch(x.id,!fbLive(x))}):el("span",{class:"bv"+(lv?" live":""),text:lv?"Live":"Not live",title:on1?fbSay(x)+", on "+nm+". It is switched there":(lv?"It was live":"It was not live")+" when "+nm+" was last on"}); if(ask) b.disabled=true; tab.append(b); }
-      tab.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{heading:x.name+", on "+nm},...fbFarItems(x),...fbMenu(r.dev,x),"-",fbClipItem(me),{label:"All builders\u2026",title:"The builders of every computer",run:()=>fbDlg(x.key)}].filter(Boolean)); }; bn.onclick=()=>{ if(!on) fbOpen(x.id); }; box.append(tab); });
+      if(x.n!==null){ const b=can&&on1?el("button",{type:"button",class:"bv"+(lv?" live":""),"data-k":"v:"+x.key,"aria-pressed":String(lv),"aria-label":q+(lv?" is live on "+nm+". Press to stop sending it":" is not live on "+nm+". Press to send it"),text:ask?(lv?"Stopping\u2026":"Sending\u2026"):lv?"Live":"Not live",title:lv?"On "+nm+" it is sent to "+to+". Press to take it off there, without changing it":"It isn\u2019t sent anywhere on "+nm+". Press to send it there to "+to,onclick:()=>fbSwitch(x.id,!fbLive(x))}):el("span",{class:"bv"+(lv?" live":""),text:lv?"Live":"Not live",title:on1?fbSay(x)+", on "+nm+". It is switched there":(lv?"It was live":"It was not live")+" when "+nm+" was last on"}); if(ask) b.setAttribute("aria-disabled","true"); tab.append(b); }
+      tab.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,[{heading:x.name+", on "+nm},...fbFarItems(x),...fbMenu(r.dev,x),"-",fbClipItem(me),{label:"All builders\u2026",title:"The builders of every computer",run:()=>fbDlg(x.key)}].filter(Boolean)); }; bn.onclick=()=>fbOpen(x.id); box.append(tab); });
     if(L[0]&&L[0].n===null) box.append(el("span",{class:"bl-old",text:"If it has others, they show here once the app there is updated",title:(v?"Version "+v+" there":"The version there")+" doesn\u2019t say which builders it has. Update the app on "+nm+", open it once, and they show here, also while it is off"}));
     if(had){ const n=[...box.querySelectorAll("[data-k]")].find(y=>y.getAttribute("data-k")===had); if(n) n.focus({preventScroll:true}); } blFit(); }
   /* The window: every computer with its builders. A picture of each, whether it is live and where; Copy, Duplicate, Copy to; Paste at every
@@ -21362,6 +21418,8 @@ if(!isOutput){
   const blMenu=(id)=>{ const r=blRec(id), i=bl.order.indexOf(id), many=blMany(); return [{heading:blName(id)},{label:r.live?"Make it Not live":"Make it Live",title:r.live?"Take it off every output. It stays here as it is":"Send it out",run:()=>blLive(id,!r.live)},{label:"Goes to",sub:blToMenu(id).slice(1)},{label:"Follows slides",check:r.slides,title:"On: its layers for scriptures, songs, names and pictures show the slide that is up. Off: those are hidden here, and only its frames, pictures and own words show",run:()=>blSlides(id,!r.slides)},"-",{label:"Rename\u2026",run:()=>blRename(id)},{label:"Duplicate",title:"A new builder with the same layers, Not live",run:()=>blNew(id)},many&&i>0?{label:"Move left",title:"Further back, where they overlap",run:()=>blMove(id,-1)}:null,many&&i<bl.order.length-1?{label:"Move right",title:"Further in front, where they overlap",run:()=>blMove(id,1)}:null].concat("-",fbAll().length>1?[{label:"Copy",disabled:!((blPv(id)||{}).elements||[]).some(Boolean),title:"Then paste it on any computer: right-click its tab, or in All builders",run:()=>fbCopy("",id)},fbClip?fbClipItem({dev:fbMe(),name:compMyName(),me:true}):null]:[],{label:"Copy to another computer\u2026",title:"It gets a builder with these layers, Not live. What is on air there stays",run:()=>blSendDlg(id)},fbAll().length>1?{label:"All builders\u2026",title:"The builders of every computer, live or not",run:()=>fbDlg(id)}:null,id==="main"?[]:["-",{label:"Delete\u2026",danger:true,run:()=>blDel(id)}]).filter(Boolean); };
   // in the words of the Take key, for a builder that isn't sent
   function blDeadSay(pend){ const r=blRec(blAt()); return r.live?"It goes to no output. Choose one under Goes to":pend?"This builder isn\u2019t live. Take gets it ready, Live sends it":(program.elements||[]).length?"Ready. Press Live, beside its name, to send it":"This builder is empty, and not live"; }
+  // one that goes nowhere: not live, or live with no output
+  function fbDeadSay(q,nm,pending){ const x=fbX(), can=fbCan(remote.dev), n=q||(x.name==="Builder 1"?x.name:"\u201c"+shCut(x.name,26)+"\u201d"); return fbLive(x)?n+" goes to no output on "+nm+". Choose one there, under Goes to":pending?n+" isn\u2019t live on "+nm+". Take gets it ready"+(can?", Live sends it":". To send it, press Live on that computer"):"Ready on "+nm+(can?". Press Live, beside its name, to send it":". To send it, press Live on that computer"); }
   function fbPgSay(){ if(!compOnline(remote.dev)) return "offline"; const x=fbX(); if(!x||x.n===null||(fbList(remote.dev).length<2&&fbLive(x))) return "live on its OBS"; return fbDead()?x.name+", not sent":x.name+", on "+x.to[0]+(x.m>1?" and "+(x.m-1)+" more":""); }
   function blPgSay(){ if(remote||blPlain()) return ""; const l=blGoes(blAt()), s=pgScreen(); return blDead()?blName(blAt())+", not sent":"on "+s.name+(l.length>1?" and "+(l.length-1)+" more":""); }
   // the switches alone, for Shows and for a screen's own card: ids, and what a press does
@@ -21510,6 +21568,17 @@ if(!isOutput){
     compPaint(); compTakeState(true); fbSee();
     return ok;
   }
+  /* The app here is closed a moment after something was changed on another computer's tab, before it is there: that is kept (LS_CLEFT) and goes at the next start.
+     i "": its Builder 1, else which of its others. b: what it was worked from, p: the design, ks: those that were asked without an answer */
+  const LS_CLEFT="pplt.cleft.v1"; let fbLeftL=lsRaw(LS_CLEFT), fbLeftP=null; if(!Array.isArray(fbLeftL)||!fbLeftL.length) fbLeftL=null;
+  function fbBye(){ try{ if(!comp) return; const l=(fbLeftL||[]).concat(comp.left().map(L=>({d:L.dev,i:"",b:L.b,h:L.h,p:L.p})));
+      fbEs.forEach(E=>{ const c=E.gone?null:fbIn(E)?preview:E.last||E.hold; if(!c||!(E.dirty||E.busy||E.T||E.line)) return; const p=fbPk(c); if(!fbIs(p,E.base)&&!(E.wait&&E.posted===cloudCanon(p))) l.push({d:E.dev,i:E.id,n:E.name,b:E.base,p,ks:E.ks.concat(E.kn||[]).slice(-6)}); });
+      if(l.length) localStorage.setItem(LS_CLEFT,JSON.stringify(l)); else localStorage.removeItem(LS_CLEFT); }catch(e){} }
+  window.addEventListener("pagehide",fbBye); window.addEventListener("pageshow",(e)=>{ if(e.persisted) try{ localStorage.removeItem(LS_CLEFT); }catch(x){} });
+  function fbLeftIn(){ if(!fbLeftL||!comp||!cloud.status().signedIn||!comp.status().list.length) return; const l=fbLeftL.filter(x=>x&&compDev(x.d)&&x.b&&x.p&&Array.isArray(x.b.elements)&&Array.isArray(x.p.elements)); fbLeftL=null; try{ localStorage.removeItem(LS_CLEFT); }catch(e){}
+    comp.back(l.filter(x=>!x.i).map(x=>({dev:x.d,b:x.b,h:x.h,p:x.p}))); const L=l.filter(x=>x.i); if(!L.length) return;
+    fbLeftP=(async()=>{ for(const x of L){ const key=x.d+"~"+x.i; if(fbEs.has(key)) continue; const E={dev:x.d,id:x.i,key,T:0,busy:null,name:String(x.n||"Builder"),ec:0,base:x.b,ks:(Array.isArray(x.ks)?x.ks:[]).slice(-6),wait:"",posted:"",sent:null,due:"",was:null,hold:null,dirty:true,last:null,prog:null,say:""};
+      try{ E.last=compUse(await fbFull(x.p),preview); }catch(e){ continue; } fbEs.set(key,E); fbOut(E); } })().catch(()=>{}).then(()=>{ fbLeftP=null; }); }
   function compEnter(d){
     shLayersDone(true,true); if(bo){ blBackTo=bo.id; blGo("main"); }
     if(!remote) remote={stash:{preview,program,hist:histSave(),sel:selectedId,look:currentLookId}};
@@ -21555,6 +21624,8 @@ if(!isOutput){
   async function compRun(c){
     const who=c.byName||"Another computer", B=c.kind==="settings"&&c.arg&&c.arg.builder;
     if(B&&B.ed) return blEdGot(B,who);      // (changes to a builder here: nobody is taken away from another computer's tab for that)
+    if(B&&B.do&&!(B.do==="take"&&B.id==="main")) return blDo(B,who);
+    if(c.kind==="take"&&!bo&&blHands(()=>cloud.pack(compStrip(preview)),c.arg&&c.arg.h)) return blHandsNo();
     if(remote) compLeave();
     if(B&&B.do) return blDo(B,who);
     if(c.kind==="take"){
@@ -21572,16 +21643,17 @@ if(!isOutput){
     if(c.kind==="settings") return {ok:compSettingsApply(c.arg,who)};
     return {ok:false,msg:"it doesn't know that request"};
   }
+  const compNo=(e)=>({ok:false,msg:e&&e.offline?"no connection":String((e&&e.message)||e)});      // it couldn't even be asked
   function compTake(){
     const r=remote; if(!r||!comp||r.taking) return;
     if(!compOnline(r.dev)){ takeNote(r.name+" is offline: it can't take now"); return; }
     if(r.bo) return fbTake();
     r.taking=true; r.fail=""; updateTakeState(); takeNote("Asking "+r.name+" to take\u2026");
-    comp.send(r.dev,"take",null).then(res=>{
-      r.taking=false; if(remote!==r) return;
-      if(res&&res.ok!==false){ r.taken=Date.now(); takeNote(r.name+" took it to air"); flashTrans(); }
-      else { r.fail=res&&res.timeout?"no answer (is the app open there?)":(res&&res.msg)||"it didn't take"; takeNote(r.name+" didn't take it: "+r.fail); }
-      updateTakeState(); comp.poke();
+    comp.send(r.dev,"take",null).catch(compNo).then(res=>{
+      r.taking=false; const on=remote===r, here=on&&!r.bo, x=fbList(r.dev)[0]||{name:"Builder 1",n:null}, it=here?"it":"its "+x.name, lv=x.n===null||(on?fbLive(x):x.live); let say;
+      if(res&&res.ok!==false){ r.taken=Date.now(); say=lv&&(x.n===null||x.m)?r.name+" took "+it+" to air":(here?"It":r.name+"\u2019s "+x.name)+" is ready"+(here?" on "+r.name:"")+(lv?", but goes to no output there":". It isn\u2019t live there: "+(!fbCan(r.dev)?"to send it, press Live on that computer":"press Live, beside its name, to send it")); if(here) flashTrans(); }
+      else { const why=res&&res.timeout?"no answer (is the app open there?)":(res&&res.msg)||"it didn't take"; if(here) fbFail(r,why); say=r.name+" didn't take "+it+": "+why; }
+      if(on) updateTakeState(); takeNote(say); comp.poke();
     });
   }
   function compAsk(kind){
@@ -21589,7 +21661,7 @@ if(!isOutput){
     const what={clear:"Clear Slide",clearall:"Clear All",clearlist:"Clear scripture list"}[kind]||kind;
     if(!compOnline(r.dev)){ takeNote(r.name+" is offline: "+what+" wasn't sent"); return Promise.resolve({ok:false,msg:"offline"}); }
     takeNote(what+" sent to "+r.name+"\u2026");
-    return comp.send(r.dev,kind,null).then(res=>{
+    return comp.send(r.dev,kind,null).catch(compNo).then(res=>{
       takeNote(res&&res.ok!==false?what+": done on "+r.name:what+" on "+r.name+": "+(res&&res.timeout?"no answer":(res&&res.msg)||"failed"));
       return res; });
   }
@@ -21597,20 +21669,22 @@ if(!isOutput){
   function compTakeState(quiet){
     const r=remote, b=$("btnTrans"), cap0=document.querySelector(".tb-cap"), cap=quiet&&cap0&&cap0.classList.contains("note")?null:cap0;
     const nm=r.name||"that computer", off=!compOnline(r.dev);
-    const b1=r.bo, E=b1&&b1.E, dead=fbDead(), q=E?"\u201c"+shCut(E.name,26)+"\u201d":"", wait=!!E&&E.say==="wait";
+    const b1=r.bo, E=b1&&b1.E, dead=fbDead(), cut=fbNoLine(), q=E?"\u201c"+shCut(E.name,26)+"\u201d":"", wait=!!E&&E.say==="wait";
     $("pgMon").classList.toggle("nopg",!!E&&b1.noPg); const pending=E?b1.noPg||cfgSansMeta(blBare(preview))!==cfgSansMeta(blBare(program)):cfgSansMeta(preview)!==cfgSansMeta(program)||(typeof overPending==="function"&&overPending());
-    const failed=!!r.fail&&(!!E||!pending);
+    const fresh=!!r.fail&&Date.now()-r.failAt<8000, failed=!!r.fail&&(fresh||(E?!r.failOld:!pending));
     if(b){ b.disabled=off||!!r.taking;
       b.classList.toggle("pending",pending||failed); b.classList.toggle("synced",!pending&&!failed); b.classList.toggle("notsent",failed&&!pending); b.classList.toggle("nilup",dead&&!pending&&!failed);
       const span=b.querySelector("span");
       if(span) span.textContent=off?"OFFLINE":r.taking?"TAKING\u2026":pending?"TAKE ON "+nm.toUpperCase().slice(0,18):failed?"NOT TAKEN":dead?"READY":"ON AIR"; }
     if(cap){ cap.classList.remove("note");
-      cap.textContent=off?nm+" is offline (seen "+compAgo(compDev(r.dev))+"): it can't take now"+(wait?". Your changes go in when it is back":"")
+      cap.textContent=cut&&(off||wait)?"No connection"+(wait?". Your changes wait here, and go out when it is back":": "+nm+" can\u2019t be reached now")
+        :off?nm+" is offline (seen "+compAgo(compDev(r.dev))+"): it can't take now"+(wait?". Your changes go in when it is back":"")
         :E&&E.say==="busy"?"Somebody is at work in "+q+" on "+nm+". Your change goes in when they pause"
         :E&&E.say==="off"?"No connection: your changes go out when it is back"
         :E&&E.say==="bad"?"Your change didn\u2019t go to "+nm+": "+E.why
-        :E&&failed?nm+" didn\u2019t take "+q+": "+r.fail
-        :dead?pending?(E?q:"Builder 1")+" isn\u2019t live on "+nm+". Take gets it ready, Live sends it":"Ready on "+nm+". Press Live, beside its name, to send it"
+        :failed&&(E||fresh)?nm+" didn\u2019t take "+(E?q:"it")+": "+r.fail
+        :wait?"Your changes to "+q+" wait for "+nm+". They go in when the app there answers"
+        :dead?fbDeadSay(E?q:"",nm,pending)
         :E?b1.noPg?"What "+q+" has on air can\u2019t be shown here. Take sends this Preview there":pending?"Sends this Preview of "+q+" to air on "+nm:q+" is on air on "+nm+" as it is here"
         :pending?"Sends this Preview to "+nm+"'s Program and its OBS"
         :failed?nm+" didn't take it: "+r.fail
@@ -28740,7 +28814,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   // the second click of the two is the one made in the same place, whatever lies there by then: with more layers the strip has moved down
   let lkHit=null; const lkTwice=(e)=>!!lkHit&&viewMode==="builder"&&e.button===0&&e.timeStamp-lkHit.at<500&&Math.abs(e.clientX-lkHit.x)<7&&Math.abs(e.clientY-lkHit.y)<7;
   ["pointerdown","mousedown"].forEach(k=>window.addEventListener(k,(e)=>{ if(lkTwice(e)){ e.preventDefault(); e.stopImmediatePropagation(); } },true));
-  window.addEventListener("click",(e)=>{ if(!lkTwice(e)) return; const id=lkHit.id; lkHit=null; e.preventDefault(); e.stopImmediatePropagation(); if(currentLookId===id) doTake(); },true);
+  window.addEventListener("click",(e)=>{ if(!lkTwice(e)) return; const id=lkHit.id; lkHit=null; e.preventDefault(); e.stopImmediatePropagation(); if(currentLookId===id){ if(remote) compTake(); else doTake(); } },true);
   /* What the strip shows: [key, the tab's id, its name, what it is]. Everything that is picked from is here and nowhere
      else in Builder; a computer that is looked at from here has no templates (they are changed on their own computer). */
   const SF_TAB=[["tpl","lkTpl","Templates","What slides are linked to: how a scripture, a picture or a song looks when it goes up"],["looks","lkLooks","Looks","Whole designs you saved: the frame, the snow and everything on air"],
@@ -32663,7 +32737,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
     own:()=>({preview:remote?remote.stash.preview:bo?bo.stash.preview:shLayerEdit?shLayerEdit.preview:tplE?tplE.preview:preview,program:mainProg(),settings:compSettingsNow()}),
     shown:(dev)=>remote&&remote.dev===dev?(remote.bo?remote.bo.stash.preview:preview):null,
     applyOwn:compApplyOwn, applyView:compApplyView, runCmd:compRun,
-    onChange:()=>{ compPaint(); compFillList(); if(remote) compTakeState(true); blMailIn(); },
+    onChange:()=>{ compPaint(); compFillList(); if(remote) compTakeState(true); blMailIn(); fbLeftIn(); },
     onLost:()=>compLeave(),
     onRename:(n)=>{ cloud.setDevice(n); rerenderCloud(); compPaint(); }});
   // for the tests and for checking on a PC from the devtools console

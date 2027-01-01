@@ -167,7 +167,12 @@ stream and the Windows PC is at the back of the room: either one can work the ot
   Preview to its own OBS, exactly as if someone pressed TAKE there. **Clear slide (F2)**,
   **Clear everything (F1)** and **Clear scripture list** are done by that computer too. Your own
   OBS is never touched from another computer's tab, and the global clear keys (pressed
-  with ProPresenter in front) always act on the computer they were pressed on.
+  with ProPresenter in front) always act on the computer they were pressed on. What is
+  on Preview when TAKE is pressed is what goes on air: what you type right after waits
+  until the other computer has answered. While somebody over there is in the middle of
+  typing in that same Preview, it isn't taken and the line under TAKE says so, so half a
+  name never goes on air: press it again when they pause. Leave the tab, or close the app,
+  a moment after a change and it still gets there (after a close, at the next start).
 - **Back to your own tab** puts your own Preview, Program and Undo back exactly as you
   left them.
 - **Both editing at once?** Each layer is merged on its own, and inside a layer each
