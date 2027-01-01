@@ -468,10 +468,10 @@ const lsJSON = (W, k) => { try { return JSON.parse(W.localStorage.getItem(k)); }
     const rMatch = () => [...packSec(D).querySelectorAll('button')].find(b => /^Load the matching look:/.test(b.textContent));
     ok('Refined: the matching look is the Refined twin', !!rMatch() && rMatch().textContent === 'Load the matching look: Frame - Santa Suit (Refined)');
     log.confirms.length = 0;
-    rMatch().click(); await sleep(300); for (let t = Date.now(); Date.now() - t < 9000 && !log.confirms.length;) await sleep(50); await sleep(60);
-    const santaR = JSON.parse(fs.readFileSync(path.join(LOOK_DIR, 'frame-santa-refined.json'), 'utf8'));
+    const santaR = JSON.parse(fs.readFileSync(path.join(LOOK_DIR, 'frame-santa-refined.json'), 'utf8')), wantR = JSON.stringify(santaR.config.theme.panel);
+    rMatch().click(); for (let t = Date.now(); Date.now() - t < 9000 && JSON.stringify(((lsJSON(W, 'pplt.preview.v2') || {}).theme || {}).panel) !== wantR;) await sleep(50); await sleep(60);
     const prevR = lsJSON(W, 'pplt.preview.v2') || {};
-    ok('Refined: it loads the Refined look into Preview', /Santa Suit \(Refined\)/.test(log.confirms[0] || '') &&
+    ok('Refined: it loads the Refined look into Preview, without a question (the one before is as it was loaded)', !log.confirms.length &&
        JSON.stringify((prevR.theme || {}).panel) === JSON.stringify(santaR.config.theme.panel) &&
        (prevR.elements || []).length === santaR.config.elements.length);
     choose(W, D, 'tone', 'classic');

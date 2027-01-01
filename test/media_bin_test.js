@@ -458,8 +458,8 @@ async function partC() {
   const n0 = pv().elements.length;
   [...mac.w.document.querySelectorAll('.mb-acts button')].find(b => b.textContent === 'Use').click();
   await waitFor(() => pv().elements.length === n0 + 1, 2000);
-  const last = pv().elements[pv().elements.length - 1];
-  ok('use: a 1920x1080 picture becomes a new full-frame layer in Preview', pv().elements.length === n0 + 1 && last.type === 'media' &&
+  const last = pv().elements[0];      // (not see-through and as large as the screen: behind the rest)
+  ok('use: a 1920x1080 picture becomes a new full-frame layer in Preview, at the back', pv().elements.length === n0 + 1 && last.type === 'media' &&
      last.layout.x === 0 && last.layout.w === 1920 && last.layout.h === 1080 && last.box.mediaSrc === '/bin/' + bound && last.box.mediaFit === 'contain', JSON.stringify(last && last.layout));
 
   // delete on the Church PC: gone on the Mac; the Mac keeps the file because a look uses it
