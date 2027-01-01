@@ -45,7 +45,7 @@ function media() {
     const [w, h] = kind === 'frame' ? (vid ? [1920, 1080] : [3840, 2160]) : SIZE[kind].map((v) => (v + 2 * m) * 2);
     // a plate is shown whole, on the dark of the bin; libvpx reads a WebM's transparency, ffmpeg's own decoder drops it
     const th = path.join(PACK, 'thumbs', key + '.jpg'), fit = kind === 'frame' ? '640:360' : '600:320:force_original_aspect_ratio=decrease';
-    execFileSync(FF, ['-y', '-loglevel', 'error', ...(vid ? ['-ss', '6', '-c:v', 'libvpx-vp9'] : []), '-i', file, '-f', 'lavfi', '-i', 'color=c=0x39404f:s=640x360', '-filter_complex', '[0]scale=' + fit + ':flags=lanczos[a];[1][a]overlay=(W-w)/2:(H-h)/2:shortest=1', '-frames:v', '1', '-q:v', '5', '-bitexact', '-map_metadata', '-1', th]); want.add(key + '.jpg');
+    execFileSync(FF, ['-y', '-loglevel', 'error', ...(vid ? ['-ss', '6', '-c:v', 'libvpx-vp9'] : []), '-i', file, '-f', 'lavfi', '-i', 'color=c=0x39404f:s=640x360', '-filter_complex', '[0]scale=' + fit + ':flags=lanczos[a];[1][a]overlay=(W-w)/2:(H-h)/2:shortest=1', '-frames:v', '1', '-q:v', '8', '-bitexact', '-map_metadata', '-1', th]); want.add(key + '.jpg');
     if (out) fs.copyFileSync(file, path.join(out, sha + '.' + ext));
     items.push({ id: key, item: kind + '-' + id, name: name + ' ' + words, group: kind === 'frame' ? f.level + ' frames' : { plate: 'Scripture plates', song: 'Song plates', picture: 'Picture plates' }[kind], kind: vid ? 'video' : 'image', ext, mime: vid ? 'video/webm' : 'image/png',
       file: 'everyday-' + key.replace(/-video$/, '') + '.' + ext, bytes: buf.length, sha256: sha, w, h, alpha: true, thumb: 'thumbs/' + key + '.jpg', ...(vid ? { dur: LOOP, loop: true } : {}) });

@@ -28,7 +28,7 @@ function media() {
     const file = path.join(src, item + '.' + ext), buf = fs.readFileSync(file), sha = crypto.createHash('sha256').update(buf).digest('hex'), vid = ext !== 'png';
     // a plate is shown whole, on the dark of the bin; libvpx reads a WebM's transparency, ffmpeg's own decoder drops it
     const th = path.join(PACK, 'thumbs', key + '.jpg'), fit = w / h === 16 / 9 ? '640:360' : '600:320:force_original_aspect_ratio=decrease';
-    execFileSync(FF, ['-y', '-loglevel', 'error', ...(vid ? ['-ss', String(at)] : []), ...(ext === 'webm' ? ['-c:v', 'libvpx-vp9'] : []), '-i', file, '-f', 'lavfi', '-i', 'color=c=0x39404f:s=640x360', '-filter_complex', '[0]scale=' + fit + ':flags=lanczos[a];[1][a]overlay=(W-w)/2:(H-h)/2:shortest=1', '-frames:v', '1', '-q:v', '5', '-bitexact', '-map_metadata', '-1', th]); want.add(key + '.jpg');
+    execFileSync(FF, ['-y', '-loglevel', 'error', ...(vid ? ['-ss', String(at)] : []), ...(ext === 'webm' ? ['-c:v', 'libvpx-vp9'] : []), '-i', file, '-f', 'lavfi', '-i', 'color=c=0x39404f:s=640x360', '-filter_complex', '[0]scale=' + fit + ':flags=lanczos[a];[1][a]overlay=(W-w)/2:(H-h)/2:shortest=1', '-frames:v', '1', '-q:v', '8', '-bitexact', '-map_metadata', '-1', th]); want.add(key + '.jpg');
     if (out) fs.copyFileSync(file, path.join(out, sha + '.' + ext));
     items.push({ id: key, item, name, group, kind: vid ? 'video' : 'image', ext, mime: ext === 'webm' ? 'video/webm' : ext === 'mp4' ? 'video/mp4' : 'image/png', file: ID + '-' + item + '.' + ext, bytes: buf.length, sha256: sha, w, h, alpha, thumb: 'thumbs/' + key + '.jpg', ...more });
   };

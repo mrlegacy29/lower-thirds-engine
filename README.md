@@ -2936,6 +2936,17 @@ Each has a frame, a scripture, song, picture and lower third plate, three frames
 church's name, still and moving. It works like 2027 Stream above: **Frames** (under Preview) **→ 2027 Stream, Mix** for a
 whole look, **Media bin → 2027 Stream, Mix** for one frame or plate.
 
+### New Year Revival pack
+
+Ten frames for the New Year Revival of January 3-6, made after its flyer. The title, the dates, the church's name and the
+medallion are part of every one: Flyer Tiles, Gold Ribbon, Rings, Revival Fire, Painted Gold, Stitched, A New Day, Colored
+Glass, Cut Paper and Four Nights.
+
+Each has a frame, a scripture, song, picture and lower third plate, three frames for a small camera and a plate for the
+church's name, still and moving. It works like 2027 Stream above: **Frames** (under Preview) **→ New Year Revival** for a
+whole look, **Media bin → New Year Revival** for one frame or plate. From January 16 to December 19 it lies under **Other
+seasons**.
+
 ### Victory World Outreach graphics pack
 
 Twelve designs, thirty frames with their colors, made for this church: the name **VICTORY WORLD OUTREACH** and the
