@@ -7,6 +7,58 @@ const { setDone, sleep, errors, waitFor, canon, URL0, KEY, fakeSupabase, boot, c
 let pass = 0, fail = 0;
 const ok = (n, c, extra) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n + (c || extra === undefined ? '' : '   -> ' + extra)); c ? pass++ : fail++; };
 
+/* What three reviewers found in it (Dec 31, 2026). Three other computers, of which two have the same name */
+async function found() {
+  const S = fakeSupabase(), made = S.makeLibrary('Second'), LIB = made.id, NOW = require('../package.json').version, e0 = errors.length;
+  const PC = boot(S, 'PC', {}, '', NOW), MAC = boot(S, 'Mac', {}, '', NOW), IM = boot(S, 'Mac', {}, '', NOW), ALL = [PC, MAC, IM]; await sleep(80);
+  const B = (pc) => pc.W.ltBuilders, L = (pc) => B(pc).list(), ev = (pc, c) => pc.W.__ev(c), id = (pc) => pc.W.ltComp.status().dev, list = (pc) => LSJ(pc, 'pplt.builders.v1').list, $ = (pc, s) => pc.D.querySelector(s), toast = (pc) => ($(pc, '#shToast') || {}).textContent || '', R = (n) => rounds(n, ...ALL);
+  const share = async (...pcs) => { for (const pc of pcs) ev(pc, 'fbStale=true; fbAt=0; fbLast=0; 1'); await rounds(2, ...pcs); }, name = (pc, i, n) => ev(pc, 'blRec(' + JSON.stringify(i) + ').name=' + JSON.stringify(n) + '; blSave(); blSig=""; blPaint(); 1');
+  const until = async (p, n) => { let r = null; p.then(x => r = x, e => r = { ok: false, say: String(e) }); for (let i = 0; i < (n || 30) && !r; i++) { await R(1); await sleep(100); } return r || { ok: false, say: 'no answer' }; }, me = (pc) => ({ dev: id(pc), name: 'here', me: true });
+  const pic = (pc, i, n) => ev(pc, '(()=>{ const e=blRec("' + i + '").preview.elements[0]; e.box=Object.assign({},e.box,{mediaSrc:"data:image/png;base64,' + Buffer.from(('pic' + n + '-').repeat(3000)).toString('base64') + '",mediaType:"image"}); blSave(); return 1; })()');
+  ALL.forEach(pc => { Object.assign(pc.W, { DecompressionStream, Response, Blob, TextDecoder }); $(pc, '#viewSwitch [data-view="builder"]').click(); });
+  const SETUP = PC.W.cloudSetupCode(URL0, KEY, made.code); await connect(PC, SETUP, 'PC'); await connect(MAC, SETUP, 'Mac'); await connect(IM, SETUP, 'Mac'); await R(2);
+  const ly = B(MAC).add('main').id; name(MAC, ly, 'Lyrics'); ev(MAC, 'blRec("' + ly + '").preview.elements[0].name="FIRST"; blSave(); 1'); B(MAC).open('main'); await sleep(20); await share(MAC); await R(2);
+
+  /* ---- two computers with the same name */
+  { const r = await until(B(PC).copy(id(MAC) + '~' + ly, { dev: id(IM), name: 'Mac' })); ok('two computers called Mac: what came from one of them isn\u2019t said to be a copy of its own', r.ok && /\u201cLyrics\u201d came from Mac\./.test(toast(IM)), toast(IM)); }
+
+  /* ---- each Paste is one of its own, at a computer that is off too */
+  { S.off.add(id(IM)); S.dev(LIB, id(IM)).seen_at = S.now() - 9e6; await rounds(2, PC, MAC); const n0 = L(IM).length; await B(MAC).take('', ly); await B(MAC).paste(id(IM)); ev(MAC, 'blRec("' + ly + '").preview.elements[0].name="SECOND"; blSave(); 1'); await B(MAC).take('', ly); await B(MAC).paste(id(IM));
+    ok('pasted twice at one that is off: two wait', B(MAC).mail().length === 2, B(MAC).mail().length); S.off.delete(id(IM)); await rounds(2, IM); await IM.W.ltCloud.syncNow(); await waitFor(() => L(IM).length === n0 + 2, 4000); ok('...and both arrive, each as it was when it was copied', list(IM).slice(-2).map(x => x.preview.elements[0].name).join() === 'FIRST,SECOND', list(IM).map(x => x.name + '=' + x.preview.elements[0].name).join()); await IM.W.ltCloud.syncNow(); await MAC.W.ltCloud.syncNow(); await R(2); }
+
+  /* ---- one that is being worked on there */
+  { const b = ev(IM, 'blAdd(null,"Names").id'); await share(IM); await R(2); B(IM).open(b); await sleep(30); for (let i = 0; i < 3; i++) { await ev(IM, 'addLayer("text")'); await sleep(20); } ev(IM, 'fbAt=Date.now(); fbLast=Date.now(); 1'); await rounds(1, IM, PC); const seen = B(PC).of(id(IM)).find(x => x.id === b); ok('(the PC knows that it has three layers now, and still holds the empty one)', seen.n === 3, JSON.stringify(seen));
+    const n0 = L(PC).length; let r = null; B(PC).copy(id(IM) + '~' + b, me(PC)).then(x => r = x, e => r = { ok: false, say: String(e) }); await sleep(600); ok('a copy waits for the layers it is said to have', !r && L(PC).length === n0, JSON.stringify(r)); await share(IM); await waitFor(() => r, 6000); ok('...and comes with them', r && r.ok && list(PC).slice(-1)[0].preview.elements.length === 3, JSON.stringify(r) + ' ' + (list(PC).slice(-1)[0] || { preview: {} }).preview.elements.length); B(IM).open('main'); await sleep(20); await share(IM); await R(1); }
+
+  /* ---- pictures on a slow line: what is asked from another computer doesn't wait for them */
+  { const f0 = S.fetch, held = []; S.fetch = async (u, o) => { if (/lt_media_put/.test(u)) await new Promise(r => held.push(r)); return f0(u, o); }; const b = B(MAC).add('main').id; pic(MAC, b, 7); B(MAC).open('main'); await sleep(20); ev(MAC, 'fbStale=true; fbAt=0; fbLast=0; 1'); await Promise.race([rounds(1, MAC), sleep(1500)]); await waitFor(() => held.length, 1000);
+    const r = await Promise.race([until(ev(PC, 'comp.send("' + id(MAC) + '","clearlist",null)'), 20), sleep(4000).then(() => null)]); ok('while a picture is being sent, a request from another computer is answered', held.length > 0 && !!r && r.ok !== false && !r.timeout, held.length + ' ' + JSON.stringify(r)); const s0 = S.dev(LIB, id(MAC)).settings.bl.id; S.fetch = f0; held.forEach(f => f()); await sleep(50); await rounds(2, MAC); await waitFor(() => S.dev(LIB, id(MAC)).settings.bl.id !== s0, 2000); ok('...and the builder follows once it is through', S.dev(LIB, id(MAC)).settings.bl.id !== s0); B(MAC).drop(b); await share(MAC); await R(1); }
+
+  /* ---- half an emoji: the database refuses everything that comes with one */
+  { const half = (x) => /(^|[^\\])(\\\\)*\\ud[89ab][0-9a-f]{2}/.test(JSON.stringify(x)), P = '\u{1F3B5}', s29 = 'Side screens in the big hall '; ok('(the emoji stands on the edge)', s29.length === 29 && half((s29 + P).slice(0, 30))); ev(MAC, 'blRec("' + ly + '").to=[shAddScreen({kind:"obs",name:' + JSON.stringify(s29 + P + ' left') + ',show:{lower:true,slides:"feed",media:false,ann:false,props:false,msgs:false}}).id]; 1'); name(MAC, ly, ('Lower thirds for the Christmas concerts ' + P).slice(0, 41).padStart(41, 'x').slice(0, 40)); ev(MAC, 'blRec("' + ly + '").name=' + JSON.stringify('x'.repeat(39) + P) + '; blSave(); 1'); await rounds(1, MAC);
+    const st = S.dev(LIB, id(MAC)).status, x = st.bl.find(y => y.i === ly); ok('a name that is cut in the middle of an emoji loses the other half too', x.n === 'x'.repeat(39) && x.o[0] === s29 && !half(st), JSON.stringify(x)); name(MAC, ly, 'Lyrics'); await share(MAC); await R(1); }
+
+  /* ---- forgotten while it runs: it comes back with everything */
+  { ev(PC, 'comp.forget("' + id(MAC) + '")'); await sleep(50); await rounds(3, MAC, PC); const d = S.dev(LIB, id(MAC)); ok('a computer that was forgotten while it ran comes back with its builders and their layers', !!d && !!d.settings && !!d.settings.bl && !!d.program, d && [!!d.settings, !!d.program].join()); const r = await until(B(PC).copy(id(MAC) + '~' + ly, me(PC))); ok('...so they can be copied', r.ok, r.say); }
+
+  /* ---- hidden while its menu is open */
+  { const n0 = [L(PC).length, L(IM).length]; ev(PC, 'window.__m=fbMenu("' + id(IM) + '",fbList("' + id(IM) + '")[0]); comp.setDevice("' + id(IM) + '",null,true); 1'); await R(3); ev(PC, 'window.__m.find(x=>x.label==="Duplicate").run(); 1'); for (let i = 0; i < 20 && L(IM).length === n0[1]; i++) { await R(1); await sleep(80); } ok('Duplicate at a computer that was hidden meanwhile is made there, not here', L(PC).length === n0[0] && L(IM).length === n0[1] + 1, [n0, L(PC).length, L(IM).length].join()); ev(PC, 'comp.setDevice("' + id(IM) + '",null,false); 1'); await R(2); }
+
+  /* ---- over this computer's Builder 1, with another tab open: the look it was goes, or Save would write the new layers over it */
+  { ev(PC, 'presets.folders[0].items.push({id:"lookx1",name:"Sunday look",config:clone(preview)}); currentLookId="lookx1"; applyPreview(); 1'); await sleep(50); tabOf(PC, 'Mac').click(); await waitFor(() => remoteOn(PC)); await sleep(30); const r = await until(B(PC).copy(id(MAC) + '~main', me(PC), true)); [...PC.D.querySelectorAll('#compTabs .ctab')][0].click(); await waitFor(() => !remoteOn(PC)); await sleep(50);
+    ok('Replace here while another computer\u2019s tab is open: Preview isn\u2019t taken for the old look any more', r.ok && ev(PC, 'currentLookId') === null, r.say + ' ' + ev(PC, 'currentLookId')); }
+
+  /* ---- no connection: a duplicate here needs none, and the window says why a copy of another's failed */
+  { B(PC).all(); await sleep(60); const sec = $(PC, '.blall .fa-c[data-dev="' + id(PC) + '"]'); ok('what became of a Paste stands right under its button, above the builders', [...sec.children].map(n => n.className).join() === 'fa-h,fa-w,fa-l', [...sec.children].map(n => n.className).join());
+    const b = L(PC)[1].id, n0 = L(PC).length; pic(PC, b, 9); S.down = true; const r = await Promise.race([B(PC).dup('', b), sleep(3000).then(() => ({ ok: false, say: 'no answer' }))]); ok('no connection: one with a new picture is duplicated here all the same', r.ok && L(PC).length === n0 + 1 && /^data:|^\/bin\//.test(list(PC).slice(-1)[0].preview.elements[0].box.mediaSrc), r.say); ok('...and it isn\u2019t said to have come from somewhere', /is a copy of/.test(toast(PC)) && !/came from/.test(toast(PC)), toast(PC));
+    const c = [...$(PC, '.blall .fa-c[data-dev="' + id(MAC) + '"]').querySelectorAll('.fa-b')].find(x => x.querySelector('.fa-t b').textContent === 'Lyrics'); ev(PC, 'fbC.clear(); 1'); c.querySelector('[data-a="c"]').click(); await waitFor(() => /^Not copied: /.test($(PC, '.fa-top').textContent), 3000); ok('a Copy that failed: the line at the top says why', /^Not copied: .+\. Copy a builder, then press Paste/.test($(PC, '.fa-top').textContent), $(PC, '.fa-top').textContent); S.down = false; await R(2);
+    c.querySelector('[data-a="c"]').click(); await sleep(50); ok('...until one goes well', /is copied\. Press Paste/.test($(PC, '.fa-top').textContent), $(PC, '.fa-top').textContent); [...PC.D.querySelectorAll('.blall .df .btn')].find(x => x.textContent === 'Done').click(); await sleep(20); }
+
+  /* ---- the window leaves nothing running */
+  { const s0 = PC.W.setInterval, c0 = PC.W.clearInterval, on = new Set(); PC.W.setInterval = (...a) => { const i = s0.apply(PC.W, a); on.add(i); return i; }; PC.W.clearInterval = (i) => { on.delete(i); return c0.call(PC.W, i); }; B(PC).all(); await sleep(50); await waitFor(() => [...PC.D.querySelectorAll('.blall .fa-p>span')].every(s => !s.textContent), 3000); const open = on.size, pics = PC.D.querySelectorAll('.blall .fa-b').length; [...PC.D.querySelectorAll('.blall .df .btn')].find(x => x.textContent === 'Done').click(); await sleep(50); ok('the window leaves no timer running when it is closed', open > 3 && on.size === 0, open + ' timers for ' + pics + ' pictures, ' + on.size + ' left'); PC.W.setInterval = s0; PC.W.clearInterval = c0; }
+  ok('nothing went wrong in any of that', errors.length === e0, errors.slice(e0, e0 + 4).join(' | ')); ALL.forEach(pc => { try { pc.W.close(); } catch (e) {} });
+}
+
 (async () => {
   const S = fakeSupabase(), made = S.makeLibrary('Lower thirds'), LIB = made.id, NOW = require('../package.json').version;
   const MAC = boot(S, 'Mac', {}, '', NOW), IM = boot(S, 'iMac', {}, '', NOW), PC = boot(S, 'PC', {}, '', NOW), ALL = [MAC, IM, PC]; await sleep(80);
@@ -55,7 +107,7 @@ const ok = (n, c, extra) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n +
   await rounds(2, PC, MAC); await waitFor(() => cards(MAC, PC).length === 2, 2500);
   ok('every computer is in the window, this one first', $$(MAC, '.blall .fa-c').length === 3 && $$(MAC, '.blall .fa-c')[0] === sec(MAC, MAC) && /This computer/.test(sec(MAC, MAC).textContent) && /On now/.test(sec(MAC, IM).textContent));
   ok('...each with its builders', cards(MAC, MAC).length === 3 && cards(MAC, IM).length === 2 && cards(MAC, PC).length === 2, $$(MAC, '.blall .fa-c').map(c => c.querySelectorAll('.fa-b').length).join());
-  ok('...live or not, where, and how many layers', /Live/.test(card(MAC, MAC, 'Lyrics').textContent) && !!card(MAC, MAC, 'Lyrics').querySelector('.bv.live') && /on .+, \d+ layers/.test(card(MAC, MAC, 'Lyrics').textContent) && !card(MAC, IM, 'Names').querySelector('.bv.live') && /Not live/.test(card(MAC, IM, 'Names').textContent), card(MAC, MAC, 'Lyrics').textContent);
+  ok('...live or not, where, and how many layers', /Live/.test(card(MAC, MAC, 'Lyrics').textContent) && !!card(MAC, MAC, 'Lyrics').querySelector('.bv.live') && /on .+, \d+\slayers/.test(card(MAC, MAC, 'Lyrics').textContent) && !card(MAC, IM, 'Names').querySelector('.bv.live') && /Not live/.test(card(MAC, IM, 'Names').textContent), card(MAC, MAC, 'Lyrics').textContent);
   ok('...with a picture of each, of another computer\u2019s too', $$(MAC, '.blall .fa-p>span').every(s => !s.textContent), $$(MAC, '.blall .fa-p>span').map(s => s.textContent).join('|'));
   ok('nothing is copied yet: Paste can\u2019t be pressed', $$(MAC, '.blall [data-a="p"]').every(b => b.disabled));
 
@@ -113,7 +165,7 @@ const ok = (n, c, extra) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n +
 
   ok('nothing on air changed on any of the three, to the end', canon(air()) === air0);
   ok('nothing went wrong on any of them', errors.length === 0, errors.slice(0, 4).join(' | '));
-  console.log('\n' + pass + ' passed, ' + fail + ' failed'); void setDone; void ownPV; void hear;
   [MAC, IM, PC, OLD].forEach(pc => { try { pc.W.close(); } catch (e) {} });
+  await found(); console.log('\n' + pass + ' passed, ' + fail + ' failed'); void setDone; void ownPV; void hear;
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
