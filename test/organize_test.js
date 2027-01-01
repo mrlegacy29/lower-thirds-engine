@@ -62,8 +62,8 @@ async function boot(PORT, today, away) {
   });
 
   await part('B', async () => {
-    const { ev, all, layer, open, tops, name, inside, menu, key, D } = Y, OFF = ['Bake Off', 'Christmas', 'New Year\'s 2027', 'New Year\'s 2027, Set 2', 'New Year\'s 2027, Set 3', 'New Year\'s Eve'];
-    const seasons = PACKS.filter(p => json(path.join(ROOT, 'overlays', p, 'pack.json')).season); ok('Six packs belong to a season', J(seasons.sort()) === J(['bake-off', 'christmas', 'new-year-2027', 'new-year-2027-b', 'new-year-2027-c', 'newyear']), seasons);
+    const { ev, all, layer, open, tops, name, inside, menu, key, D } = Y, OFF = ['Bake Off', 'Christmas', 'New Year\'s 2027', 'New Year\'s 2027, Set 2', 'New Year\'s 2027, Set 3', 'New Year\'s Eve', 'New Year Revival'];
+    const seasons = PACKS.filter(p => json(path.join(ROOT, 'overlays', p, 'pack.json')).season); ok('Seven packs belong to a season', J(seasons.sort()) === J(['bake-off', 'christmas', 'new-year-2027', 'new-year-2027-b', 'new-year-2027-c', 'newyear', 'revival-2027']), seasons);
     const at = (d, id) => { Y.W.ltToday = d; const r = ev(`packOff(packs.find(p=>p.id==="${id}"))`); Y.W.ltToday = '07-04'; return r; }; ok('Christmas: November into January', [['10-31', true], ['11-01', false], ['12-25', false], ['01-06', false], ['01-07', true]].every(([d, v]) => at(d, 'christmas') === v)); ok('...New Year\u2019s: December to the middle of January; the church\u2019s own always', !at('12-31', 'newyear') && at('01-16', 'newyear') && !at('07-04', 'victory') && !at('07-04', 'everyday'));
     await layer(); await open(); const t = tops().map(name), last = tops().find(f => name(f) === 'Other seasons'); ok('In July they are in one folder at the bottom of the list', t[t.length - 1] === 'Other seasons' && !t.some(n => OFF.includes(n)) && !!last && J(inside(last).map(name).sort()) === J(OFF.slice().sort()), [t, last && inside(last).map(name)]); key('Escape');
     await X.open(); ok('In December they stand with the others', X.tops().map(name).filter(n => OFF.includes(n)).length === OFF.length && !X.tops().some(f => name(f) === 'Other seasons'), X.tops().map(name)); X.key('Escape');
