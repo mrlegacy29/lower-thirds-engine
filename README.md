@@ -182,8 +182,9 @@ stream and the Windows PC is at the back of the room: either one can work the ot
   Undo there puts its Preview back.
 - **Copy settings to …** hands over the clear keys, the clear rules and the seasonal
   pack choices.
-- With [more than one builder](#more-than-one-builder), the monitors on another computer's tab show its Builder 1, and the
-  row over them shows [all its builders](#the-builders-of-every-computer), live or not. Any of them can be copied from there.
+- With [more than one builder](#more-than-one-builder), another computer's tab opens with its Builder 1. The row over the
+  monitors shows [all its builders](#the-builders-of-every-computer), live or not: click one and it is on the monitors, with its
+  own Undo. Edits, **TAKE** and **Live** are for that one, on that computer.
 - A grey tab is a computer that hasn't been seen for half a minute: its Preview can still
   be edited (it picks the change up when it's back), but it can't take. Right-click a tab
   to **Rename** or **Hide** it; **Settings → Cloud sync → Computers** shows them all, with
@@ -634,8 +635,16 @@ switched off.
 
 - **On the tabs over the monitors:** each computer says how many of its builders are live ("2 of 3 live"). Hold the mouse over it for
   their names.
-- **On another computer's tab:** the row under it shows *its* builders with **Live** or **Not live**. They are switched on that computer.
-  The monitors show its Builder 1.
+- **On another computer's tab:** the row under it shows *its* builders with **Live** or **Not live**, also while it is off.
+  - **Click a name** and that builder is on the monitors: its layers, what it has on air, its own Undo. What you change goes into it there
+    within a second or two. Changes made on both computers at once both stay; where both changed the same setting, the computer it is on wins.
+  - **TAKE** takes that builder there. What is open on that computer stays open. If the builder isn't live, Take gets it ready and **Live**
+    sends it.
+  - **Live / Not live** beside a name switches it on that computer. While the computer is off it only says how it was.
+  - **While that computer is off** a builder can still be opened and changed. The changes wait in your library and go in when the app there is
+    opened. **All builders** shows what waits, and **Take them back** drops it.
+  - A builder can only be opened like this once the app on **both** computers has 1.135. With 1.134 there, a click opens **All builders**, where it can
+    be copied. With an older version the row shows its Builder 1 and says why the others aren't there.
 - **All builders**, beside the tabs, opens a window with every computer and a small picture of each builder, where it goes and how many
   layers it has.
 
