@@ -95,7 +95,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   const n0 = made.length; click(tile('m1')); await sleep(80);
   ok('Run again: the music that is already playing is left alone', made.length === n0 && T.audio.list().length === 1);
   click(tile('bad')); await sleep(80);
-  ok('What can’t be done is named, and the rest is still done', /5 steps weren.t done/.test(toast()) && /“child” hasn.t been filled in/.test(toast()) && /slide has been deleted/.test(toast()) && /isn.t on this computer yet/.test(toast()) && has('props', 'o1') && !has('msgs', 'g2'), toast());
+  ok('What can’t be done is named, and the rest is still done', /5 steps weren.t done/.test(toast()) && /“child” hasn.t been filled in/.test(toast()) && /slide has been deleted/.test(toast()) && /isn.t on this computer any more/.test(toast()) && has('props', 'o1') && !has('msgs', 'g2'), toast());
   T.clear('props'); click(tile('new')); await sleep(30); ok('A step from a newer version: skipped, saying why, and the rest is done', /newer version/.test(toast()) && has('props', 'o1'), toast());
   click(tile('none')); await sleep(20); ok('One with no steps says so', /has no steps yet/.test(toast()), toast());
 
@@ -159,7 +159,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   ({ W, D, posts, asks, made } = page({ insp: 'audio' })); T = W.ltShows; await sleep(500);
   const A = T.audio, row = (i) => q('#shAuList [data-au="' + i + '"]'), go = (i) => click(row(i).querySelector('.go')), on = () => A.list().filter(u => !u.out), info = (i) => row(i).querySelector('.kd').textContent;
   ok('A row for each: what it is, how long', info('s1') === 'Music, then the next one' && info('s2') === 'Effect' && row('s1').querySelector('.tm').textContent === '3:20', info('s1') + '|' + row('s1').textContent);
-  ok('One whose file isn’t here says so', /still coming from the cloud/.test(info('s4')), info('s4'));
+  ok('One whose file isn’t here says so', /its file is missing/.test(info('s4')), info('s4'));
   { let asked = 0; $('shAuFile').click = () => { asked++; }; click($('shAuAdd')); ok('“Add sounds” can be pressed, and asks for files', !$('shAuAdd').disabled && asked === 1); }
   ok('Nothing plays by itself, and Stop is hidden', !A.list().length && row('s1').querySelector('.stop').style.visibility === 'hidden' && !$('shAuPos'));
   go('s1'); await sleep(30); const pad = on()[0];
@@ -214,7 +214,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   ({ W, D } = page({ insp: 'audio', auOut: { id: 'gone', label: 'Old speaker' } })); T = W.ltShows; await sleep(500);
   click($('shAuSet')); await sleep(20); ok('An output that has gone is still named', /Old speaker \(not connected\)/.test($('shAuOut').textContent), $('shAuOut').textContent); setDone(W); click(q('[data-au="s1"] .go')); await sleep(40); ok('... and the sound comes out of the usual one, saying so', !T.audio.list()[0].el.paused && /“Old speaker” isn.t connected/.test(toast()), toast());
   ({ W, D } = page({ insp: 'audio' }, null, { refuse: true })); T = W.ltShows; await sleep(500); click(q('[data-au="s1"] .go')); await sleep(40); ok('Held back by the browser: says what to do', !T.audio.list().length && /Click anywhere/.test(toast()), toast());
-  click(q('[data-au="s4"] .go')); await sleep(20); ok('Not here yet: says so', /isn.t on this computer yet/.test(toast()), toast());
+  click(q('[data-au="s4"] .go')); await sleep(20); ok('Not here: says so', /isn.t on this computer any more/.test(toast()), toast());
   ({ W, D } = page({ insp: 'audio' }, null, { broken: true })); T = W.ltShows; await sleep(500); got = await T.audio.add([{ name: 'bad.mp3', type: '' }]); ok('A file that can’t be read isn’t added', !got.length && T.doc().audio.length === 4 && /couldn.t be read as a sound/.test(toast()), toast());
   ({ W, D } = page({ insp: 'audio' }, null, { full: true })); T = W.ltShows; await sleep(500); got = await T.audio.add([{ name: 'big.mp3', type: '' }]); ok('Nor one that couldn’t be kept, with the reason', !got.length && /the disk is full/.test(toast()), toast());
 
