@@ -202,6 +202,11 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
   onto the window. PNG, JPG, GIF, WebP, AVIF, SVG, MP4, M4V, WebM and MOV, up to 4 GB
   each. A picture that is damaged isn't added, and the app says which one. The bin keeps its own copy, so moving or deleting the original later doesn't
   break anything. The same file added twice is stored once.
+- **Drop files or a whole folder** on Builder, on the Media bin or on the media strip in Shows. A folder becomes a folder of the same name, in the
+  order of the file names. **Undo** takes it out again. More than 100 files are asked about first. On Preview, a single picture also goes on Preview.
+- **Paste a picture** with Ctrl+V (⌘V). In Builder it is in the bin and on Preview; in Shows and in the Media bin it is only in the bin.
+- **The same file again** is not added twice: the app shows the one that is there. iPhone photos (HEIC) and PDFs can't be shown as they are; the app
+  says how to save them as pictures.
 - **Choose many:** click the cards you want; **Shift** takes all in between, **Ctrl/⌘+A** takes everything
   shown. **Enter** does the first button at the foot: **Add to Preview** (a layer for each), **Make slides** (a
   presentation with a slide for each) or, in a pack, **Keep copies in your media**. **Add to playlist…** is beside it. It is the same wherever pictures are
@@ -217,6 +222,12 @@ pictures and videos: logos, backgrounds, worship loops, sermon graphics.
   several and use **Move to…**. Right-click a folder to rename
   or delete it. A deleted folder's files move up to the top level and are not deleted.
   Star a card to mark it a favorite. **Favorites** lists them all.
+- **Move to…** and **Delete** can be undone, with **Undo** at the bottom or Ctrl+Z (⌘Z). The Delete key deletes what is chosen, after a question that
+  says which looks and presentations use it.
+- **Another file in its place** (right-click in Shows) changes the slides. If saved looks or Preview still use the old picture, it says so: **Change them
+  too** changes them, **Undo** brings all of it back.
+- **Missing** on a picture or video means its file isn't on this computer any more: import it again, or choose another. With Cloud sync on it says
+  **Coming from the cloud** while it is on its way.
 - **Yours, and what comes with the app:** the sidebar has two parts. **Yours**: all your media, **Favorites**, **Recently used** and
   your folders. **Comes with the app**: the ready-made packs, the church's own first. A pack for another season (Christmas in July) is
   under **Other seasons** at the bottom until its time comes: Christmas from November 1 to January 6, New Year's from December 1 to
@@ -337,6 +348,8 @@ idea as OBS's media sources:
   the file to OBS, so it must be running and the file must stay at that path;
   a look exported to another computer needs the same file there.
 
+A full-screen picture that is not see-through goes behind the rest. A see-through one stays in front.
+
 ### Motion graphics and motion backgrounds
 
 A video layer (a snow or confetti loop, a moving background, a countdown clip) has its own
@@ -449,6 +462,8 @@ would a look; it is kept as you go. The bar above it has:
 - **With:** the slide you see it with. The arrows go through the slides that are linked to it;
 - **Done:** the look that was on Preview comes back.
 
+In a small window, **ProPresenter** and **What it is for** are in the **…** menu.
+
 A template that is on air stays there as it was until you press **TAKE TO AIR**.
 
 **From a slide.** Draw a frame or a lower third on a slide in Shows (a **Blank slide** is the easiest start), then right-click it, **Look**, **Use it as a template in
@@ -461,6 +476,8 @@ A slide follows its presentation unless it has a choice of its own. Linked slide
 
 **A slide with no template** goes out as it looks in Shows, full screen. Looks, themes and macros work on it as before. For a screen that should take its slides through the look's own
 lower thirds instead, choose **The look on air in Builder** under **Screens**.
+On the stream a song with no template comes up large, unless the look on air has a place for it. **Screens** says so on the stream's card, and
+**Choose a template…** there links the song that is open.
 
 **The first start with templates** does this once: the scripture plate and the picture plate of your look become templates, and every slide that went in them is linked to them, so it looks the same.
 
@@ -491,8 +508,8 @@ slideshow that belongs to the template.
 ### A name, typed in
 
 **Add a name**, at the foot of Shows: the name, the title and the city, and how it looks. It becomes a slide in the presentation
-**Names** (also put in the open playlist, if you like), and goes up with a click like any other. Nothing is changed in the
-ready-made design: a name typed on the design itself, in Builder, is only an example and isn't kept in it. A ready-made design that
+**Names** (also put in the open playlist, if you like), and goes up with a click like any other. **Put it up now** adds it and puts it on air in one press (**Put it on Preview**,
+when a click goes to Preview). Nothing is changed in the ready-made design: a name typed on the design itself, in Builder, is only an example and isn't kept in it. A ready-made design that
 was changed can go back: right-click it, **Put it back as it came**.
 
 ### Frames
@@ -551,6 +568,17 @@ On screen they are **Clear everything** and **Clear slide**: the two big ones un
 Builder. **Clear everything** is lit whenever something is up that it can take down. While no slide is up but a frame or the
 scripture list still is, the foot of Shows says so ("On air: Scripture list"), as the red **ON AIR** at the top does.
 
+**Pressed Clear everything by mistake?** For ten seconds a note offers **Put it back**. It brings back the slide with the parts it had, its background,
+props, messages, the announcement and the frames. No macro or action runs again, and the sound stays off. The note goes as soon as anything new goes
+up. F2 and macros don't have it.
+
+A layer that you put up over a cleared screen comes down with the next **Clear everything**, whichever way you clear: the key, the red button, a phone, a
+macro or ProPresenter's own Clear All. F2 leaves it up. **Never comes down** stays up. If a clear still holds the screen when you press Take, the line over
+the key says which layer is held down. **Put it up now** shows it at once; otherwise it comes with the next slide.
+
+The first slide of a song after a verse says that the scripture list is still up, with **Take the list down**. It is said once for each list. Nothing
+comes down by itself.
+
 In the desktop app, **F1** and **F2** work the same wherever you press them, in ProPresenter
 or in Lower Thirds Engine: the graphics come down at once, and ProPresenter clears its own
 screen too. Normally the app asks ProPresenter to clear over its network link. While
@@ -585,6 +613,7 @@ scripture and names, another for the frame and the snow, a third for a lobby TV,
   until you say so.
 - **Live / Not live**, beside each name, is the switch. **Not live** takes that builder off every output and leaves its layers as they
   are. Take still works there: it gets the builder ready, and **Live** sends it.
+- The builders stay on one line. When there are more than fit, turn the wheel over them to see the rest.
 - **On the same output they show together.** The tab on the right is in front. Drag a tab to change that.
 - **Goes to** chooses the outputs: the stream, any of your screens, or several at once. **New NDI output for it** and **New OBS
   output for it** make an output with only that builder on it, see-through around it.
@@ -627,6 +656,7 @@ like the tally lights on a switcher, and for your own things (slides, groups, ma
   **ON AIR** sign (lit while anything shows: a slide, a frame, a motion overlay or a background).
 - **Nothing showing** on Program: a design has been taken, but none of its layers is up right now, as after F1
   or before the first slide. The big button then says **TAKEN** in place of ON AIR.
+- **TAKE** in gray: before the first Take, or with nothing in the design.
 - **Amber** is ready or waiting: READY layers, and Program's border when Preview has
   changes you haven't taken.
 - **Blue** is Preview, and the handles of what you are moving.
@@ -647,6 +677,9 @@ ten minutes while you work on it, before something else takes its place, when it
 saved over. Pick one to see it, then put it back on Preview. When something takes the place of a design you hadn't saved, the message says
 so, with **Put it back**. Each computer has its own, from 1.83.2 on.
 
+**Clicked the wrong look?** **Put it back** brings your design back on Preview, and puts what was on air before on air again. With clicks to Preview first,
+nothing on air changes.
+
 If the console's page or a projector's ever stops, it opens again by itself, and what is on air stays there.
 
 Questions and messages come up inside the app. Timers, timelines and slides that go by themselves carry on behind them.
@@ -666,7 +699,7 @@ tab, or the app's SDI output), so the light means OBS itself:
   normal. OBS only reports this when the scene changes, so after OBS starts the light
   says connected until the first switch.
 - **Output: SDI** (green): only the app's SDI output is running.
-- **OBS: app server down** (red): close the app and open it again.
+- **OBS: app server down** (red): close the app and open it again. The bar at the top says so too, and a Take that didn't get through says **NOT SENT**.
 
 An OBS source that loaded from a version older than 1.15 still counts as OBS until it is
 refreshed once. From 1.18, the OBS page reloads itself after an update. Click the light, or the ProPresenter or Cloud sync status, to open its settings. In **Builder**, Preview is the big screen in the middle, with
@@ -689,6 +722,11 @@ In a low window (the media drawer open, a small display) **Program** makes itsel
 tabs below have room. The arrow beside **Program** decides for good; **Settings → Toolbar and layout → Usual widths** gives it back to the
 app.
 
+**The app in two windows.** Every window shows what is on air, whichever one put it up, and a line at the top says that another one is open. Opening a
+second window changes nothing on air. A click in it goes on air as always. The sound of a video comes from the window that was used last.
+
+**The app closed in the middle of a song?** Open it again. For 15 minutes a line says what was on air, with **Put it back**. Nothing goes up by itself.
+
 ### Any color there is
 
 Wherever a color is chosen there are a few dots first, and the round rainbow button at their end is the **color wheel**. The wheel has the presets again, a
@@ -700,8 +738,8 @@ part of the frame has a wheel. Turning the wheel shows on Preview as you go, and
 ### Settings
 
 The **gear** at the top right, **Ctrl+,** (on a Mac **⌘,**) or the menu bar opens **Settings**: one window for what is set once.
-Everything is kept as you change it. Type a word at the top left ("crossfade", "youtube", "login") and it finds the setting,
-whichever page it is on. It opens at the page you left.
+Everything is kept as you change it. Type a word at the top left ("crossfade", "youtube", "login", "second screen", "mute") and it finds the
+setting, whichever page it is on. It opens at the page you left.
 
 The list at the left has thirteen lines. A line with several pages shows them as tabs at the top.
 
@@ -793,7 +831,8 @@ everything a service needs and says what isn't right:
   that aren't on this computer, fonts that are missing, and slides that start something that has been deleted.
 - **The screens**: which are going out, which are off, black, or have a problem.
 - **What it is connected to**: OBS, ProPresenter, the ATEM, your lighting and other equipment, Planning Center and Cloud sync.
-- **The rest**: the F1 and F2 keys, where the sound comes out, room on the disk, the battery, an update that is waiting, and what the
+- **The rest**: the F1 and F2 keys, where the sound comes out, room on the disk, the app's own storage (almost full, or a
+  change that could not be saved), whether the app is open in another window, the battery, an update that is waiting, and what the
   calendar will do today.
 
 What needs a hand is at the top, with a button that sees to it or takes you there. Things that are only good to know come next, and what
@@ -838,6 +877,9 @@ a slide. In another look, the layer with the same name is used.
   lyrics into slides, imports PowerPoint and song files (below), or brings presentations, playlists and themes over from ProPresenter
   (you tick what comes; importing again updates them in place). A service from **Planning Center** (below) becomes a playlist. Drop a presentation on a
   folder to move it, or on a playlist to add it. Hold it there to choose its place.
+  **From the library…** in a playlist's **+** stays open: pick one after another, then **Done**.
+  When you paste lyrics, **On the stream** says how the words look there: filling the screen, or in one of your templates for songs. The app remembers
+  the last choice. Close the window by mistake and the words are there again when you open it, until the app is closed.
 - **The middle**: click a playlist and the whole service is there from top to bottom, with its
   headers, media cues and placeholders. Click a slide and it is on air. The strip under it
   has its number, group and jump key. A song's title row folds it away and holds its order,
@@ -850,7 +892,8 @@ a slide. In another look, the layer with the same name is used.
   one after the other wait together, and Take sends both. **Esc** lets go of them.
 - **What is on air, what comes next, and the clear buttons** (right): **Clear everything** (F1) and **Clear slide** (F2) are the big ones, then
   **Media** (F3), **Props** (F4), **Audio**, **Messages** (F6) and **Announce** (F7). Each lights up red
-  while there is something of its own to clear. **Next** is what the right arrow puts up. In a short window it stands beside what is on air.
+  while there is something of its own to clear. **Next** is what the right arrow puts up. After a clear,
+  the song or item you click next is the one that Next, Space and the right arrow start with; if you open nothing new, the same song goes on. In a short window it stands beside what is on air.
   Right-click one to make **a clear button of your own**: tick what it takes down, or have it leave
   your logo up (**New "clear to logo" button**). Drag yours to put them in order.
 - **The play bar** (under the clear buttons, while a video or music is playing): pause, 15 seconds back
@@ -950,6 +993,8 @@ go to another slide or press **Done**: nobody sees a design half made. F1 to F7 
   twice, it starts a new slide. Backspace at the start of a slide joins it to the one above. An empty line
   that was there already, as between two translations of a verse, stays where it is.
 - **Undo** and **Redo** (Ctrl/⌘+Z) are there on both pages.
+- The arrow keys and Delete work on a layer once you have clicked it, or picked it in the list.
+- While a slide is on air, the bar has back, where the song is, and next. The song goes on, and the slide you are editing stays open.
 - Update every computer before you design verses: a version before this one shows a designed verse's
   words more than once.
 
@@ -966,7 +1011,8 @@ behind it. Each stays up until you take it down, whatever the others do.
   you every control Builder has.
 - **Announcements**: under **Presentation**, set **Goes to** to Announcements. Its slides then
   cover the slide instead of replacing it, in a lower third as well as full screen. Take them
-  down and the slide is still there, and the arrow keys go on from it.
+  down and the slide is still there, and the arrow keys go on from it. A slide that goes up under an
+  announcement says so once, with **Announcement down**.
 - **Media**: click a picture or video in the drawer and it is up behind the words. Right-click it
   for **Play it in front, once** (a welcome or a bumper video: the words and any announcement
   come down, and the next slide takes it away, ProPresenter's too), to make it a prop, or to add it to a playlist. Drag one onto a playlist or
@@ -976,6 +1022,8 @@ behind it. Each stays up until you take it down, whatever the others do.
 screens** puts one up in a message. To put one in any message, prop or slide, type
 `{timer: Its name}` in the words; `{time}` is the time of day. A timer keeps running if the
 console is closed and opened again.
+For a time of day, the line under **Until** says how far off it is, or that it has passed today. **Midnight tonight** is the midnight at the
+end of today. The message a countdown makes for itself comes down at zero.
 
 **Macros**: several things with one click. **New macro**, name it, then **Add a step** for each thing
 it does, from the top down: show a slide, put up a background, a look, a prop or a message, start or
@@ -1006,6 +1054,7 @@ in the playlist, and the box is ready for the next one. Nothing goes on air.
 - Several at once: `jn 3 16; ps 23; rom 5:8`. One that can't be read stays in the box, and it says why.
 - You don't know the reference? Type some of the words (`so loved the world`), choose with ↑ and ↓, and press Enter.
 - Paste somebody's notes: every reference in them is found. One Enter adds them all.
+- A misspelled book is asked about (*Did you mean John 3:17?*), and Enter adds it.
 - The button beside the box changes the Bible, puts a second one under it, and says how many verses go on a slide.
 - To put one after a certain item, right-click that item: **Add a scripture after it…**. A placeholder has
   **Fill with a scripture…**.
@@ -1018,13 +1067,16 @@ No internet is needed, except for the ones marked "online" (below).
 - **Type a reference** and its slides are there: `John 3:16-18`, `jn 3 16`, `psalm 23`,
   `first john 4 8 to 10`, `juan 3:16`, or several at once (`john 3:16; romans 5:8`). Press
   **Enter** to settle on it and **Enter** again to put the first verse up. The arrow keys go on
-  from there.
-- **Or type some of the words** and press Enter: `lord is my shepherd`. Click the verse you meant.
+  from there. A colon typed without Shift is fine (`john 3;17`), and a book with a letter or two wrong is asked about:
+  *Did you mean John 3:17?* Enter opens it.
+- **Or type some of the words** and press Enter: `lord is my shepherd`. Click the verse you meant, or go to it with ↓ and ↑ and
+  press Enter. Enter once more puts it up.
 - **Or pick it**: the book, the chapter, then the verse numbers. Click one, then a later one to take
   everything between. **+ Next** adds one more verse. A verse that is up stays up while you open
   more of its chapter, and the arrow keys then go on through the chapter.
 - **Two translations** on one slide: choose the second one beside the first. A translation can also
-  be typed after the reference (`john 3:16 rv1909`).
+  be typed after the reference (`john 3:16 rv1909`). That one is then used for the next verses too. A line under the box says so, and
+  **Back to KJV** goes back.
 - **Options**: one verse on each slide or as many as fit, how many words, verse numbers, where the
   reference goes and what it says, the theme.
 - **Keep it**: **Add to playlist** and **Save** put the passage in the library. Otherwise it is only
@@ -1073,13 +1125,16 @@ keys keep going through the playlist.
 | Key | What it does |
 |---|---|
 | → or Space, ← | Next slide, previous slide (on into the next item of a playlist) |
-| V, C, B, 1, 2… | Jump to that group: the key is under its first slide |
+| V, C, B, 1, 2… | Jump to that group: the key is under its first slide. The start of the chorus that is up, or the next chorus from anywhere else; none ahead, the nearest one before |
+| Page Up, Page Down | Previous and next slide, also from the search box and the verse box (clickers send these). The arrow keys do it from an empty box |
+| Enter in the search box | Opens the song it found, a name before words on a slide. With none in the playlist it looks in the library; Enter again opens it |
 | F2, F3, F1 | Take down the slide, its background, everything |
 | F4, F6, F7 | Take down the props, the messages, the announcement (a key you have given to another clear in Settings stays with that one). All of these work while you type |
 | Ctrl/⌘+F | Find a presentation |
 | Ctrl/⌘+B | The Bible: type a reference or some of the words |
 | Ctrl/⌘+Shift+B | A scripture into the playlist: type it and press Enter |
-| Ctrl/⌘+Z | Undo a change to the library (never what is on air) |
+| Ctrl/⌘+Z | Undo a change to the library (never what is on air). It says what it took back, with Redo beside it |
+| Tab, Enter in a window | **Tab** goes round in that window. **Enter** in a one-line field presses its main button |
 
 Shows and ProPresenter share the screen: whichever moved last is on air. A message, a prop
 or audio in ProPresenter doesn't count as moving; a new slide, or a clear, does. Clear All in
@@ -1441,6 +1496,9 @@ press **Done** without it, the next song has the changes.
   speed** says where it comes from: how fast the moving background behind it in ProPresenter goes, how quickly its slides follow each other, or only what you choose. **Slow**, **Medium** and
   **Fast** beside the song's name choose it by hand: that counts first, and is on air at once. The line under them says why it goes at the speed it does. A background is measured from its file,
   so ProPresenter has to be on the same computer. The app does that by itself while nothing is up; one it sees for the first time in the middle of a song takes a few seconds, at the medium speed.
+- **Jumps go quickly** (Motion): a jump of more than two slides, back to a chorus for example, takes 400 ms at most, in a slow song too. It is on in new
+  templates and screens, and off in everything you already had.
+- All the words of a song have one size, the one its longest slide still fits in. When that is smaller than **Size**, a line under Size says why.
 - **Save as Template…** makes a template of it for any song or screen, and puts it first among the ready-made styles.
 - **With**, above Preview, is the song you see it with: the one that is on air, one of your songs, or made-up words. The arrows go through the words as if you clicked the next slide,
   and **Play through** does it by itself. Only Preview shows this.
@@ -1449,6 +1507,7 @@ press **Done** without it, the next song has the changes.
 - A screen that had a style of its own from before keeps it. The first time you press **Edit in Builder** it becomes a template.
 
 - A **title slide** isn't sung, so it isn't in the list. On a **blank slide** the words go, or stay dimmed: your choice.
+  Parts named Blank, Black or Empty (with or without a number), Title, Copyright, CCLI, Credits and Logo are left out. A part named "Empty Grave" is sung.
 - What isn't a song goes up full screen as usual, or not at all. For ProPresenter it is not at all: it has its own slides.
 - **Show sample words** scrolls a made-up song on that screen only, to line things up. It ends by itself when a slide goes up.
 
@@ -1463,8 +1522,8 @@ opens these steps, one at a time, and ticks off the ones it can see. The others 
 3. In ProPresenter: **Settings**, **Inputs**, **Video Inputs**, **+**. Under **Syphon** choose **LTE Lyrics**, and set **Alpha Type** to **Premultiplied**. (For NDI: **Straight**.)
 4. In **Props**, add one named **Lyrics**, and put that video input on it as large as the slide.
 5. In **Looks**, add one named **Scrolling lyrics**: on the main screen **Slide** off, **Props** on.
-6. Two macros. **Lyrics on**: that look, and that prop. **Lyrics off**: the usual look, and Clear Props. The first goes on a song's first slide,
-   the second on its last.
+6. Two macros. **Lyrics on**: that look, and that prop. **Lyrics off**: the usual look, and Clear Props. The first goes on a song's first slide with words,
+   the second on its last. A title slide before it goes up in your usual look.
 7. The screen itself should show 60 pictures a second. The guide says when one shows only 30, as many 4K screens do, and which speed to send.
 8. Coming from NDI: once ProPresenter shows the Syphon one, **Switch NDI off** for that screen. The guide offers it only then.
 9. **Leave them to ProPresenter**: F1 and F2 on that computer stay ProPresenter's own. Clearing there takes the lyrics off as well.
@@ -1538,6 +1597,8 @@ playlist is open, they go into the playlist too.
 | Word (`.docx`), `.rtf` and `.txt` | A song or a reading: a blank line starts a slide, a line such as **Chorus** starts a group |
 | Pictures | **Pictures as slides…** makes one presentation, a slide for each picture, in the order of their names |
 
+A folder of pictures dropped on the Shows page becomes a presentation of that name, a slide for each picture.
+
 **What a PowerPoint slide shows where.** Full screen it is the whole slide, very close to how it was
 made: a box with more than one size, colour or font in it takes the look most of its letters have.
 Where a lower third carries the words, only its title and its main text are used, so the slide's
@@ -1584,11 +1645,12 @@ they keep going while you work on something else.
 A slide can come in a piece at a time: one line, then the next, with each click on the slide itself, on Next, or on the
 right arrow.
 
-- **The quick way**: right-click a slide, **Words come in**, then **One line at a time**. The first line comes with the
-  slide, each click brings the next one, and after the last one Next goes on to the next slide.
-- **Blanks to fill in**: underline some words (pick them where the slide's words are typed and press **U**), then
-  right-click, **Words come in**, **The underlined words, one at a time**. The slide comes up with the lines showing and
-  the words missing; each click fills one in.
+- **The quick way**: in the **Slide** tab, next to the transition, press **Words all at once** and choose **One line at a time**. The first
+  line comes with the slide, each click brings the next one, and after the last one Next goes on to the next slide. A right-click on the slide
+  has it too: **Transition and timing**, **Words come in**.
+- **Blanks to fill in**: underline some words (pick them where the slide's words are typed and press **U**), then press the same button
+  and choose **The underlined words, one at a time**. The slide comes up with the lines showing and the words missing; each click fills
+  one in.
 - **Anything on the slide**: in the slide editor (**Edit**), **Comes in by parts** is under the slide. **Add a part**
   picks a shape, a picture or words, and how it comes in, or goes out. Each part starts on a click, with the one before
   it, or after it, and can wait some seconds first. The arrows change the order. **Play** shows it all on the slide you
@@ -1759,7 +1821,9 @@ each screen has a look of its own. **Screens** (at the top of Shows) says under 
 is doing: *In OBS, on air*, *Open*, *Sending*, *Waiting for its display*. A screen can go more than one way, so its picture
 can be on the projector and out as NDI.
 
-- **All on** opens every screen that has a display, and starts SDI and NDI. **All off** closes and stops them, after it has
+- **Add screen** lists the displays that are plugged in, by name. Click one and the screen is made for it; **Open** puts the picture there. One that
+  ProPresenter is using is gray.
+- **All on** opens every screen that has a display, and starts SDI and NDI. It names the screens that have no display yet. **All off** closes and stops them, after it has
   asked. OBS, a recording and a live stream are never touched by either.
 - **Over the cameras, in a switcher** (**Add screen**) puts graphics on an ATEM or another switcher. Three ways:
   - **Fill and key, on two HDMI outputs**: one display output carries the picture, the next one its shape. Plug both into
@@ -1817,6 +1881,7 @@ service, the slides in the lobby at half past eight, everything off at noon.
   **Folder**. The arrow folds it away.
 - A folder of props can be **Only one at a time** (the dots beside its name): putting one up takes the last one down.
 - A prop or a message can come down by itself after some seconds, and have a transition of its own.
+- A message with a countdown in it can come down **When its timer ends** (under **Comes down**). One that is put up when the timer is already at 0:00 stays up.
 - A message can be a bar, as it was, or use one of your themes (**Look**).
 - A timer can **change color as time runs low**, for example yellow with a minute left and red at the end, on every screen
   where a line is only the timer. **Start all**, **Pause all** and **Reset all** are above the timers; **+1 min** and the others
@@ -2038,6 +2103,10 @@ It needs the internet. When Planning Center can't be reached it says so, keeps s
 - **The strip under Preview** has four tabs, each with pictures: **Templates**, **Looks** (yours, in their folders), **Frames** (the ones
   that come with the app, by pack, with their colors as dots) and **Media**. A click puts it on Preview; a right-click has the rest. Drag its
   top edge for more room, or **Hide** it.
+- The strip has one height on every tab. When there are more cards than fit, the magnifying glass finds them by name, folder or color. Esc empties it.
+- **Trying frames.** One ready-made frame after another doesn't ask each time. It asks when your own work is on Preview. **Undo** brings the last one back.
+- A look you save is the look on Preview, with its name above it. When there is no room for more looks, the app says so and doesn't keep the new one. To
+  make room, delete a folder of ready-made looks you don't use. They stay under **Frames**.
 
 **The menus have levels.** A right-click shows what is done every week; the lines with an arrow open the rest of that group.
 Start typing with a menu open to find a line, whichever group it is in.
@@ -2051,6 +2120,9 @@ layers), **Layout** (position, size, when it shows, stacking), **Motion** (entra
 and loops) and **All**. The tab you pick stays picked as you move between layers. Groups of
 settings fold: click a group's heading. "Match other layers" and the ProPresenter clear-key
 tuning start folded.
+
+**Type a number.** Click the number beside any slider and type the one you want. Enter takes it, Esc leaves it as it was. Under **Layout**, the
+position and size are boxes to type in: right-click a layer, **Transform**, **Exact position and size…** goes straight there.
 
 ### Layer cards
 
@@ -2082,6 +2154,7 @@ Under it, two lists you can change on the fly:
 same for a picture: see [A picture or video in a lower third](#a-picture-or-video-in-a-lower-third).
 
 **+ Add a layer** opens the list of layer types, grouped as Text, Lists, Graphics, Pictures and Motion.
+One more of a kind that is there already gets its own name (**Scripture 2**) and its own place, above the first one.
 
 ### Right-click menu
 
@@ -2118,7 +2191,7 @@ reaches OBS until you press **Take**.
 From the keyboard: the arrow keys move between entries, → opens a submenu, ← or Esc goes
 back, Enter picks. With a layer selected and no text field in use, **Shift+F10** (or the
 Menu key) opens the menu on it, the arrow keys nudge it (1 px, with Shift 10 px),
-**Ctrl+D** (**⌘D**) duplicates it and **Delete** deletes it (after asking).
+**Ctrl+D** (**⌘D**) duplicates it and **Delete** deletes it (after asking). With a text box you made by hand picked, **Delete** removes only that box.
 
 ### Undo, snapping and keyboard shortcuts
 
@@ -2817,7 +2890,8 @@ computer is online, before the service, or press **Download these…**, then **H
 - **Other words.** The name is an ordinary text layer, called **Church name**: change its words, letters, size or place like any other.
 - **On a picture of your own.** Press the two buttons on its card, or take a plate from **Media bin → … → Name plates** or a medallion from
   **Victory World Outreach → Medallion**.
-- They belong to their frame: they come up and go down with it, take its new metal when you change the frame, and leave when you delete it.
+- They belong to their frame: they move and change size with it, come up and go down with it, take its new metal when you change the frame, and leave
+  when you delete it. Move the name or the medallion itself and only that moves.
 - They aren't lower thirds: a verse, a song or a picture never takes the place of the name.
 
 ### A small camera in a frame, with the slide as the background
