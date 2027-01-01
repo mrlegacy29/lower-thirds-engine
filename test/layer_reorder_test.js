@@ -153,7 +153,7 @@ async function run(dom2) {
   // to the very end: below the last card
   ptr(card('B').querySelector('.lgrip'), 'pointerdown', 110);
   ptr(W, 'pointermove', 200); ptr(W, 'pointermove', 390); await sleep(40);
-  ok('dragged below the last card, the line sits under it', D.querySelector('.lt-dropline').style.top === '394px', D.querySelector('.lt-dropline').style.top);
+  ok('dragged below the last card, the line sits under it', D.querySelector('.lt-dropline').style.top === '395px', D.querySelector('.lt-dropline').style.top);
   ptr(W, 'pointerup', 390); await sleep(40);
   ok('...and it lands at the bottom', same(names(), ['A', 'C', 'D', 'B']), names().join(','));
 

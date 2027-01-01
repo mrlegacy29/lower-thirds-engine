@@ -2440,6 +2440,28 @@ any of those decks is under **Older labels** (it may still be on another deck). 
 doesn't share its Settings > Slide Labels list, so a label appears once it is on a slide in one
 of those decks; you can always type one in.
 
+### Which layer is which, and which one you are editing
+In the Layers list every layer has a **block of its own**, with an edge and some room around it. Lower thirds
+that are linked to a frame stand **inside that frame's block**, joined to it by a line: what is in one block
+belongs together, and what isn't doesn't.
+
+The layer you are editing is **blue**, in the same way everywhere:
+
+- its block in the list has a blue edge and the word **Editing** (a frame something of which is being edited has
+  a thin blue edge, without the word);
+- the heading of the settings under the list says **Editing** and its name, which frame it is linked to, and
+  whether it is hidden in Preview. It stays in sight while you scroll through the settings;
+- on Preview its name stands on its box. A layer whose slide isn't live says so there: *Scripture: example words,
+  not on air*;
+- under **On air now** its tile has a blue ring.
+
+Red and amber keep to what they say elsewhere: on air, and ready.
+
+Point at a block in the list and that layer gets a dashed line on Preview, so you can see which one it is before
+you pick it. Pick a layer on Preview and its block comes into sight in the list; if you are down in the settings,
+you stay there, and the heading changes to the layer you picked. In Shows, the layers of a slide work the same way,
+and with several picked at once the heading counts them.
+
 ### Changing the order of the layers
 
 The Layers list's order is how the layers stack on screen: the top card is drawn at the back,
