@@ -1500,6 +1500,8 @@ Any of the app's screens can also go out as **NDI**, for OBS, vMix, a TriCaster,
 - **See-through** is on for the stream's own screen: a lower third lies over the camera there, with no key and no color to take out.
 - **With sound** sends the songs and videos that Shows plays, as they are set under **Sound** in the **Record** window.
 - It says how many programs show it, and when one has it on air. It goes on by itself the next time the app starts.
+- **To a TV:** the TV, or the box on it, needs an app that shows NDI (on a Fire TV the free FeedWatch does). A small one can't keep up with a large see-through picture:
+  **Set it for a TV** makes it 1280 × 720, 60 a second, not see-through, in one press. Syphon never leaves the Mac it is on, so it can't go to a TV.
 - It is a lot for a network, about 100 Mbit a second for each screen while somebody looks: use a cable, not Wi-Fi.
 - NDI® is a registered trademark of Vizrt NDI AB. More on it: [ndi.video](https://ndi.video).
 

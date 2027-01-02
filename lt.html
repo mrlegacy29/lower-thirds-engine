@@ -30910,7 +30910,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
       btn.onclick=()=>{ const on=!s.on;
         (on?shOpenDisplay(s):shCloseDisplay(s)).then(r=>{ if(on&&r&&r.ok===false){ flash(btn,r.msg||"Couldn't open it"); return; } save(()=>{ s.on=on; }); repaint(); }); };
       dest.append(el("span",{class:"dn",text:keyOf(s)?"Picture on":"Display"}),ds,st,btn); if(!s.wide) dest.append(...wide);
-      if(!shHasDisplays()) dest.append(el("span",{class:"hint",text:"AirPlay and extended displays appear once the computer extends to them."}));
+      if(!shHasDisplays()) dest.append(el("span",{class:"hint",style:"flex:1 1 100%",text:"AirPlay and extended displays appear once the computer extends to them."}));
     } else if(s.kind==="net"){
       const n=shNetOn()?shNet.info.devices.filter(d=>d.role==="screen"&&d.screen===s.id):[], on=n.filter(d=>d.on);
       dest.append(el("span",{class:"dn",text:"Shown on"}),el("span",{class:"st"+(on.length?" ok":n.length?" warn":""),title:n.map(d=>d.name+(d.on?": connected":": not connected now")).join("\n")||"Nothing has been connected to it yet"},[el("i"),!shNetOn()?"The remote is off":on.length?(on.length===1?on[0].name+" is showing it":on.length+" are showing it"):n.length?n[0].name+" isn\u2019t connected now":"Nothing is showing it yet"]),
@@ -31619,6 +31619,8 @@ const keep=setInterval(()=>{ pair(); paint(); },25000); shLk.paint=paint; paint(
     if(o.on) row.append(shNdSt(o),...shWayField("nd",s,o).filter(Boolean),el("div",{class:"sz"},[shWaySel("shNdSize","Size","How large the picture is",SH_WAYSZ,o.size,(v)=>set({size:v})),shWaySel("shNdFps","Speed","How many pictures a second",fpList(s),o.fps,(v)=>set({fps:+v}))]),
       el("div",{class:"tks"},[tick("shNdClear","See-through",o.clear,"Where nothing is, what is under it in the other program shows. Off: black",(v)=>set({clear:v})),tick("shNdSound","With sound",o.sound,"The songs and videos that Shows plays, as they are set under Sound in the Record window",(v)=>set({sound:v}))]));
     if(o.on&&o.size==="2160"&&lyScreen(s)) row.append(el("div",{class:"act"},[el("span",{class:"hint",id:"shNd4",text:"In 4K, NDI comes late and drops pictures. For words that scroll:"}),el("button",{type:"button",class:"btn tiny primary",id:"shNdLess",text:"1080p at "+fpRec().fps,title:"1920 \u00d7 1080, "+fpRec().fps+" a second",onclick:()=>set({size:"1080",fps:fpRec().fps})})]));
+    // a TV or a TV box with an NDI app: 720p with nothing see-through is what the small ones keep up with (measured Jan 1, 2027)
+    if(o.on&&!lyScreen(s)&&!shIsStream(s)&&(o.size!=="720"||o.fps!==60||o.clear)) row.append(el("div",{class:"act"},[el("span",{class:"hint",id:"shNdTv",text:"For a TV with an NDI app, a smaller full picture runs smoothest:"}),el("button",{type:"button",class:"btn tiny",id:"shNdTvGo",text:"Set it for a TV",title:"1280 \u00d7 720, 60 a second, not see-through",onclick:()=>set({size:"720",fps:60,clear:false})})]));
     if(!o.on&&!st.there&&shNd.at===s.id&&shNd.err) row.append(el("div",{class:"act"},[el("span",{class:"hint",id:"shNdMiss",text:"It needs NDI\u2019s own free software on this computer. Install it, then switch this on again."}),el("button",{type:"button",class:"btn tiny primary",id:"shNdGet",text:"Get it\u2026",title:"Opens NDI\u2019s download in your browser",onclick:()=>window.open(st.get,"_blank")})]));
     else if(!o.on&&shNd.at===s.id&&shNd.err) row.append(el("span",{class:"hint",text:shNd.err}));
     row._k=shNdSet(o); return row; }
