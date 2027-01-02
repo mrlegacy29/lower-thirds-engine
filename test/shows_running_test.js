@@ -122,8 +122,8 @@ const page = (ui, doc) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1': 
   // ---- templates
   const ask = async (v) => { await sleep(20); const i = q('.lt-ask input'); if (!i) return false; i.value = v; const b = [...D.querySelectorAll('.lt-ask button')].filter(x => /^(Save|Create|Rename)$/.test(x.textContent)).pop(); click(b); await sleep(30); return true; };
   ok('No templates yet: it says how', find(T.newListMenu(), 'From a playlist template').disabled);
-  find(T.listMenu('l1'), 'Save as a playlist template').run(); await ask('Usual Sunday'); ok('Saved', T.doc().tpls.length === 1 && T.doc().tpls[0].name === 'Usual Sunday' && T.doc().tpls[0].items.length === 5, T.doc().tpls);
-  find(T.listMenu('l1'), 'Save as a playlist template').run(); await ask('usual sunday'); ok('The same name is saved over, not twice', T.doc().tpls.length === 1);
+  find(T.listMenu('l1'), 'Save, print or share', 'Save as a playlist template').run(); await ask('Usual Sunday'); ok('Saved', T.doc().tpls.length === 1 && T.doc().tpls[0].name === 'Usual Sunday' && T.doc().tpls[0].items.length === 5, T.doc().tpls);
+  find(T.listMenu('l1'), 'Save, print or share', 'Save as a playlist template').run(); await ask('usual sunday'); ok('The same name is saved over, not twice', T.doc().tpls.length === 1);
   find(T.newListMenu(), 'From a playlist template', 'usual sunday').run(); await ask('Christmas Eve'); { const l = T.doc().playlists.find(x => x.name === 'Christmas Eve'); ok('Started from it, with ids of its own', !!l && l.items.length === 5 && l.items[0].name === 'Worship' && !l.items.some(i => L().items.some(j => j.id === i.id)) && l.items[2].hid === true, l); }
   { const d = T.doc(); d.pres = d.pres.filter(p => p.id !== 'pc'); T.set(d); ok('A deleted song goes from the template too', T.doc().tpls[0].items.length === 3, T.doc().tpls[0].items.length); }
   find(T.newListMenu(), 'From a playlist template', 'Delete one', 'usual sunday').run(); ok('Deleted', !T.doc().tpls.length); T.undo(); ok('... and brought back', T.doc().tpls.length === 1);

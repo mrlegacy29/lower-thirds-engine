@@ -298,13 +298,13 @@ const menuFor = async (name) => { const d = byName(name); rclick(rootOf(d.id)); 
   await menuFor('Scripture'); await pick(['#text', 'All capitals']);
   ok('...and off again', byName('Scripture').style.body.upper === false && byName('Scripture').style.ref.upper === false);
   // Text size: each line of a scripture (the reference, the verse) picks how its size may change
-  await menuFor('Scripture'); await pick(['#text', 'Text size', 'Reference', 'No scaling']);
+  await menuFor('Scripture'); await pick(['#text', 'Fit its size to the graphic', 'Reference', 'No scaling']);
   ok('Text > Text size > Reference > No scaling', byName('Scripture').fit.parts.ref === 'none');
-  await menuFor('Scripture'); await pick(['#text', 'Text size', 'Verse', 'Up or down']);
+  await menuFor('Scripture'); await pick(['#text', 'Fit its size to the graphic', 'Verse', 'Up or down']);
   ok('Text > Text size > Verse > Up or down (and the old switch reads on)', byName('Scripture').fit.parts.body === 'both' && byName('Scripture').fit.on === true);
-  await menuFor('Scripture'); await pick(['#text', 'Text size', 'Verse', 'No scaling']);
+  await menuFor('Scripture'); await pick(['#text', 'Fit its size to the graphic', 'Verse', 'No scaling']);
   ok('...both lines at No scaling turn the old switch off', byName('Scripture').fit.parts.body === 'none' && byName('Scripture').fit.on === false);
-  await menuFor('Scripture'); await pick(['#text', 'Text size', 'Verse', 'Down only']);
+  await menuFor('Scripture'); await pick(['#text', 'Fit its size to the graphic', 'Verse', 'Down only']);
   ok('...and Down only (the old Shrink to fit) turns it back on', byName('Scripture').fit.parts.body === 'down' && byName('Scripture').fit.on === true);
   await menuFor('Scripture'); await pick(['#text', 'Edit the words\u2026']);
   ok('Edit the words opens the Content tab', D.querySelector('details.sec[data-sec="element"]').getAttribute('data-itab') === 'content');

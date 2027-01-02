@@ -113,7 +113,7 @@ const page = (ui, doc, o) => boot({ 'pplt.shows.v1': doc || DOC(), 'pplt.view.v1
   T.macro('m2'); await sleep(20); ok('...your own too, found by its name on another computer', !scr('proj').dark && scr('lob').dark && on().join() === 'My look', on().join());
   { let c = posts.length; T.macro('m2'); await sleep(20); ok('...and nothing is sent when they already show it', posts.length === c); } T.macro('m3'); await sleep(20); ok('...one that isn\'t on this computer is named', /Not here/.test(toast()) && /no screen look/.test(toast()), toast());
   ok('The macro says what it does', T.steps('m1')[0] === 'Every screen: \u201cStream only\u201d' && /not on this computer/.test(T.steps('m3')[0]), T.steps('m1').concat(T.steps('m3')).join(' | '));
-  ok('The step goes into the menu of a macro', (x => x && x.sub.length === 7)(T.stepMenu('m1').find(x => x.label === 'Every screen')));
+  ok('The step goes into the menu of a macro', (x => x && x.sub.filter(y => y.run).length === 7)(T.stepMenu('m1').find(x => x.label === 'Every screen')));
   click([...D.querySelectorAll('button')].filter(b => b.textContent === 'Done').pop()); click(q('#shInsp [data-tab="looks"]')); await sleep(30);
   ok('The Looks tab has them as well', $('shLkScr') && $('shLkScr').value === T.doc().slooks[0].id); $('shLkScr').value = 'r:usual'; $('shLkScr').dispatchEvent(new W.Event('change')); await sleep(20); ok('...and changes them', on()[0] === 'Full screen in the room, lower third on the stream' && !scr('lob').dark);
 

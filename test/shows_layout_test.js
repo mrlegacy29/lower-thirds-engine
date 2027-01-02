@@ -180,7 +180,7 @@ const page = (ui, doc) => { const o = { 'pplt.shows.v1': doc || DOC(), 'pplt.vie
   ok('chosen beside the title of a song, every slide without its own uses it', T.ui().tx && T.state().tx.type === T.ui().tx.type && /Cut/i.test(chip().textContent) && T.state().tx.type !== 'dissolve', JSON.stringify([T.ui().tx, T.state().tx]));
   { const d = T.doc(); d.pres[0].tx = { type: 'dissolve', dur: 900 }; T.set(d); await sleep(10); T.go('pa', 1, { list: 'l1', item: 'i2', arr: '' }); await sleep(10); }
   ok('...a presentation with its own keeps it', T.state().tx.type === 'dissolve' && T.state().tx.dur === 900);
-  click(sec('i2').querySelectorAll('.sh-sh .sh-ib')[1]); await sleep(10); await pick(/^Use the usual transition/);
+  click(sec('i2').querySelectorAll('.sh-sh .sh-ib')[1]); await sleep(10); await pick(/^Transition and timing/); await pick(/^Use the usual transition/);
   ok('...until it is told to use the usual one', !T.doc().pres[0].tx);
 
   /* ---- the clear buttons do what the keys do ---- */

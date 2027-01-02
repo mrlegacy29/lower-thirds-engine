@@ -65,8 +65,8 @@ const DOC = () => ({ v: 1, folders: [], themes: THEMES(), props: [], msgs: [], t
   T.go('pa', 0); await sleep(120); let L = last();
   ok('The first one has no design: it looks as the theme says', texts().join('|') === 'one\ntwo\nthree' && draw().find(e => e.type === 'text').style.text.color === '#112233', texts());
   ok('Only the one in use goes along', L.themes.t1.slides.map(s => s.label).join() === 'Words' && !('tv' in L.slide) && !('ln' in L), L.themes.t1.slides.map(s => s.label));
-  { const m = find(T.slideMenu('pa', 0), 'Look', 'Theme'); ok('The menu of a slide says which one it is', m[0].heading === 'Blue' && find(m, 'Words').check === true && !find(m, 'Title').check && find(m, 'Plain').run && find(m, 'Red').length === 2, m.map(x => x.label || x.heading || x)); }
-  find(T.slideMenu('pa', 0), 'Look', 'Theme', 'Title').run(); await sleep(150); L = last();
+  { const m = find(T.slideMenu('pa', 0), 'Theme'); ok('The menu of a slide says which one it is', m[0].heading === 'Blue' && find(m, 'Words').check === true && !find(m, 'Title').check && find(m, 'Plain').run && find(m, 'Red').length === 2, m.map(x => x.label || x.heading || x)); }
+  find(T.slideMenu('pa', 0), 'Theme', 'Title').run(); await sleep(150); L = last();
   ok('Another one: the slide that is up changes there and then', slide('a1').tv === 'Title' && L.slide.tv === 'Title' && L.themes.t1.slides.map(s => s.label).join() === 'Words,Title', [L.slide.tv, L.themes.t1.slides.map(s => s.label)]);
   ok('Its layers, each with its part of the words, and the next slide\u2019s', texts().sort().join('|') === 'Next: {next: words}|one|two\nthree', texts());
   ok('What its linked words need is sent', L.ln && L.ln.next && L.ln.next.words === 'four', L.ln);
@@ -83,10 +83,10 @@ const DOC = () => ({ v: 1, folders: [], themes: THEMES(), props: [], msgs: [], t
 
   // ---------- several at once, another theme, a design given up ----------
   T.clear('all'); await sleep(80); T.open('pa'); await sleep(60);
-  click(all('.sh-tile[data-slide="a2"]')[0], { metaKey: true, ctrlKey: true }); click(all('.sh-tile[data-slide="a3"]')[0], { metaKey: true, ctrlKey: true }); await sleep(20); find(T.picksMenu(), 'Look', 'Theme', 'Title').run(); await sleep(60);
+  click(all('.sh-tile[data-slide="a2"]')[0], { metaKey: true, ctrlKey: true }); click(all('.sh-tile[data-slide="a3"]')[0], { metaKey: true, ctrlKey: true }); await sleep(20); find(T.picksMenu(), 'Theme', 'Title').run(); await sleep(60);
   ok('Several slides at once; a design of its own is given up for it', slide('a2').tv === 'Title' && slide('a3').tv === 'Title' && !slide('a3').layers, [slide('a2').tv, slide('a3')]);
   T.undo(); await sleep(60); ok('Undo brings it back', (slide('a3').layers || []).length === 2 && !slide('a3').tv && !slide('a2').tv);
-  find(T.slideMenu('pa', 1), 'Look', 'Theme', 'Red', 'title').run(); await sleep(60);
+  find(T.slideMenu('pa', 1), 'Theme', 'Red', 'title').run(); await sleep(60);
   ok('A slide of another theme, for this slide only', slide('a2').th === 't3' && slide('a2').tv === 'title' && T.doc().pres[0].theme === 't1');
   T.go('pa', 1); await sleep(120); ok('...and that theme goes to the screens with it', last().slide.theme === 't3' && last().themes.t3.slides.length === 2 && texts().join() === 'four', [last().slide.theme, texts()]);
   { const n = all('.sh-tile[data-slide="a2"] .sh-th')[0]; ok('Its picture is drawn in it', !!n && /four/.test(n.textContent), n && n.textContent); }
