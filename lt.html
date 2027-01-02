@@ -11683,7 +11683,7 @@ function normScreen(s,i){ s=(s&&typeof s==="object")?s:{}; const main=s.id==="ma
   return {id:main?"main":(shStr(s.id,40).replace(/[^a-z0-9_-]/gi,"")||shId("scr")),
     name:shStr(s.name,80)||(main?"OBS (main)":"Screen "+((i||0)+1)),
     kind:main?"obs":(SCREEN_KINDS.some(k=>k[0]===s.kind)?s.kind:"placeholder"),
-    dest:(s.dest&&typeof s.dest==="object")?{display:shStr(s.dest.display,60),device:shStr(s.dest.device,120)}:{display:"",device:""},
+    dest:(s.dest&&typeof s.dest==="object")?{display:shStr(s.dest.display,60),device:shStr(s.dest.device,120),...(typeof s.dest.name==="string"&&s.dest.name?{name:shStr(s.dest.name,80)}:{})}:{display:"",device:""},      // name: the display's own
     show:{lower:sh.lower!=null?!!sh.lower:main,slides:SCREEN_SLIDES.indexOf(sh.slides)>=0?sh.slides:(main?"auto":"theme"),
       media:sh.media==="pics"?"pics":sh.media!=null?!!sh.media:main?"pics":true,ann:sh.ann!==false,props:sh.props!==false,msgs:sh.msgs!==false},
     theme:shStr(s.theme,80),on:!!s.on,...(!main&&typeof s.look==="string"&&s.look?{look:shStr(s.look,80)}:{}),      // look: one of Builder's, in place of the one on air
@@ -15015,7 +15015,7 @@ if(!isOutput){
   function updSign(){ const p=$("updPill"), U=pfUp||{}, n=$("lt-upd"); document.body.classList.toggle("onair",!!($("opAir")&&$("opAir").classList.contains("live"))); if(n) n.classList.toggle("asked",!!U.asked); if(!p) return; const on=U.status==="ready"&&(!n||!n.classList.contains("show")||(document.body.classList.contains("onair")&&!U.asked)); p.style.display=on?"":"none"; if(on) p.title=(U.newVersion?"Version "+U.newVersion:"A new version")+" is ready. Click to restart into it"; }
   { const p=$("updPill"), go=()=>{ const U=pfUp||{}; shMenuAt(p,[{heading:(U.newVersion?"Version "+U.newVersion:"A new version")+" is ready"},{label:U.manual?"Install\u2026":"Restart now",title:U.manual?"Opens the installer and closes the app":"Closes the app and opens the new version. What is on air is gone for a few seconds, and comes back by itself",run:()=>{ const f=()=>window.ltDesktop.installUpdate(); if(document.body.classList.contains("onair")&&!upFed()) sure("Something is on air. It is gone for a few seconds while the app restarts, and comes back by itself. Restart now?","Restart",f,true); else upGo(f); }},{label:"Later",title:"It is used by itself the next time the app opens",run:()=>{}}]); };
     if(p){ p.onclick=go; p.onkeydown=(e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } }; } document.addEventListener("click",(e)=>{ if(e.target&&e.target.closest&&e.target.closest("#lt-upd")) setTimeout(updSign,0); }); }
-  function airSign(on){ const air=$("opAir"), at=$("opAirTxt"), t=$("pgTitle"); if(t) t.classList.toggle("on",on&&!blDead()&&(pgLayUp()||_slideOnAir||showsBgOnAir()||showsTopOnAir())); if(air&&(air.classList.contains("live")!==on||!at.textContent)){ air.classList.toggle("live",on); at.textContent=on?"ON AIR":"STANDBY"; updSign(); } }
+  function airSign(on){ const air=$("opAir"), at=$("opAirTxt"), t=$("pgTitle"); if(t) t.classList.toggle("on",on&&!blGhost()&&(pgLayUp()||_slideOnAir||showsBgOnAir()||showsTopOnAir())); if(air&&(air.classList.contains("live")!==on||!at.textContent)){ air.classList.toggle("live",on); at.textContent=on?"ON AIR":"STANDBY"; updSign(); } }
   function paintAir(){ paintPgNil(); shPaintClr(); }
 
   // sample buttons only drive the PREVIEW main scripture (for styling) — they do NOT log
@@ -21161,6 +21161,8 @@ if(!isOutput){
   function blGoes(id){ return shDoc.screens.filter(s=>s.role!=="stage"&&blOn(id,s)); }
   // the builder that is open isn't sent: it is Not live, or goes nowhere
   function blDead(){ if(remote) return fbDead(); const id=blAt(); return !blRec(id).live||(!blPlain()&&!blGoes(id).length); }
+  // ...and that is what its picture says in Builder. Shows works with everything that is on air, so there Program shows the output as it is, without that builder
+  function blGhost(){ return blDead()&&(!!remote||(viewMode!=="shows"&&!shEdOn())); }
   function airCfgs(){ return (bl.main.live?[mainProg()]:[]).concat(bl.list.filter(x=>x.live).map(x=>x.program)); }
   // every layer that could take a slide on the main output
   function airAll(){ const M=mainProg(), l=bl.list.filter(x=>x.live&&x.slides&&x.to.indexOf("main")>=0); return l.length?Object.assign({},M,{elements:(M.elements||[]).concat(...l.map(x=>x.program.elements||[]))}):M; }
@@ -21185,10 +21187,12 @@ if(!isOutput){
   /* What the Program monitor shows: the output the open builder goes to, with everything that is on it. One that isn't sent is
      drawn by itself, dimmed. With Builder 1 alone it is Program, as it always was. */
   function pgScreen(){ if(remote||blPlain()) return shMain(); const l=blGoes(blAt()); return l.find(s=>s.id==="main")||l[0]||shMain(); }
-  function pgCfg(){ if(remote){ const x=fbX(); return x&&x.n!==null&&!x.slides?blMute(program):program; } const id=blAt(), b=blBld(), dead=blDead(); if(!b&&!dead) return lyAs(program,pgScreen());
+  function pgCfg(){ if(remote){ const x=fbX(); return x&&x.n!==null&&!x.slides?blMute(program):program; } const id=blAt(), b=blBld(), dead=blGhost(); if(!b&&!dead) return lyAs(program,pgScreen());
     const M=mainProg(), s=pgScreen(), x=s.look&&s.id!=="main"?lookSrc(s.look):null; let c=M; if(x&&x.cfg){ c=migrateLayout(migrateClearRule(deepMerge(defaultConfig(),clone(x.cfg)))); c.conn=M.conn; ["_take","_lift","_clearHist"].forEach(k=>{ if(M[k]!=null) c[k]=M[k]; else delete c[k]; }); }
     return deckCfg(screenConfig(c,s,b),b,s,{own:id==="main"?"":id,ghost:dead?{id,cfg:blRec(id).slides?program:blMute(program)}:null}); }
-  function pgSet(){ pgMon.classList.toggle("ghost",blDead()); pgStage.setConfig(pgCfg()); }
+  let pgG=null;
+  function pgSet(){ pgG=blGhost(); pgMon.classList.toggle("ghost",pgG); pgStage.setConfig(pgCfg()); }
+  function pgPage(){ if(pgG===null||pgG===blGhost()) return; pgSet(); pgShow(); blSig=""; blPaint(); paintPgNil(); }      // from Builder to Shows, or back
   function pgShow(st,src,tx){ if(src!==undefined) blShown={st,src}; if(blShown) pgStage.setShow(showFor(blShown.st,pgScreen(),blShown.src,pgCfg(),tx)); }
   // what is up of a live builder that isn't on that monitor, as far as its design tells
   function blElse(){ if(remote||blPlain()) return []; const s=pgScreen(); return [].concat(...bl.order.filter(id=>{ const l=blRec(id).live?blGoes(id):[]; return l.length&&!l.some(x=>x.id===s.id); }).map(id=>((id==="main"?mainProg():blBy(id).program).elements||[]).filter(d=>d&&d.visible!==false&&d.vis!=="linked"&&!blFollows(d)&&(_clearKind==="none"||clearWay(d)==="never"||(_clearKind==="slide"&&clearWay(d)==="f1")||(id==="main"?Math.max(+mainProg()._take||0,+mainProg()._lift||0):blBy(id).n)>_clearAt)))); }
@@ -21613,7 +21617,7 @@ if(!isOutput){
   // one that goes nowhere: not live, or live with no output
   function fbDeadSay(q,nm,pending){ const x=fbX(), can=fbCan(remote.dev), n=q||(x.name==="Builder 1"?x.name:"\u201c"+shCut(x.name,26)+"\u201d"); return fbLive(x)?n+" goes to no output on "+nm+". Choose one there, under Goes to":pending?n+" isn\u2019t live on "+nm+". Take gets it ready"+(can?", Live sends it":". To send it, press Live on that computer"):"Ready on "+nm+(can?". Press Live, beside its name, to send it":". To send it, press Live on that computer"); }
   function fbPgSay(){ if(!compOnline(remote.dev)) return "offline"; const x=fbX(); if(!x||x.n===null||(fbList(remote.dev).length<2&&fbLive(x))) return "live on its OBS"; return fbDead()?x.name+", not sent":x.name+", on "+x.to[0]+(x.m>1?" and "+(x.m-1)+" more":""); }
-  function blPgSay(){ if(remote||blPlain()) return ""; const l=blGoes(blAt()), s=pgScreen(); return blDead()?blName(blAt())+", not sent":"on "+s.name+(l.length>1?" and "+(l.length-1)+" more":""); }
+  function blPgSay(){ if(remote||blPlain()) return ""; const l=blGoes(blAt()), s=pgScreen(); return blGhost()?blName(blAt())+", not sent":"on "+s.name+(l.length>1?" and "+(l.length-1)+" more":""); }
   // the switches alone, for Shows and for a screen's own card: ids, and what a press does
   function blChips(put,on,act,title){ const w=el("span",{class:"bl-chips"}); bl.order.forEach(id=>{ const v=on(id), b=el("button",{type:"button",class:"bl-c"+(v?" on":""),"data-bl":id,"aria-pressed":String(!!v),title:title(id,v)},[el("i"),el("span",{text:blName(id)})]); b.onclick=()=>{ act(id,!v); put(); const n=[...document.querySelectorAll(".bl-c")].find(x=>x.getAttribute("data-bl")===id); if(n) n.focus({preventScroll:true}); }; w.append(b); }); return w; }
   // one builder, from Shows
@@ -24159,7 +24163,7 @@ if(!isOutput){
     const m=f?n.match(/^(.+?)\s*[-\u2013\u2014:]\s+(.+)$/):null;
     return (m&&m[1].trim().toLowerCase()===f.toLowerCase()&&m[2].trim())?m[2].trim():n; }
   // which of the two is open. The slide editor is Shows' own, though it is drawn on Builder's canvas
-  function vwMark(){ const v=shEdOn()?"shows":viewMode; $("viewSwitch").querySelectorAll("button").forEach(b=>{ const on=b.dataset.view===v; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); }); shTopTab(); }
+  function vwMark(){ const v=shEdOn()?"shows":viewMode; $("viewSwitch").querySelectorAll("button").forEach(b=>{ const on=b.dataset.view===v; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); }); shTopTab(); pgPage(); }
   $("viewSwitch").querySelectorAll("button").forEach(b=>{ b.onclick=()=>{ const from=viewMode, ed=!!shLayerEdit||!!tplE; if(b.dataset.view==="shows"&&from==="shows"){ shShowTab(); return; }      // (from the Bible: back to the slides)
     setView(b.dataset.view,true); if(from==="builder"&&!ed) shBackNote(); }; });
   // a tool of Shows, pressed in Builder: Shows opens, and it does there what it does
@@ -30694,7 +30698,12 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
   const shOwnPaint=()=>{ for(const k in shOwnWins){ const o=shOwnWins[k]; if(o.w.closed) delete shOwnWins[k]; else try{ o.paint(); }catch(e){} } };
   window.addEventListener("pagehide",()=>{ for(const k in shOwnWins) try{ shOwnWins[k].w.close(); }catch(e){} });
   // every display of a screen: open when one of them did, and the ones it no longer has are closed
-  function shOpenDisplay(s){ const ids=shDispIds(s);
+  /* A TV over AirPlay gets another number from the Mac each time it connects, so its name is kept too: when the number is gone and
+     just one display with that name is there, free and not ProPresenter's, it is that one. */
+  function shDispKeep(s){ const d=shDispOf(s.dest.display), n=d?String(d.label||""):""; if(n&&!/^Display \d+$/.test(n)&&s.dest.name!==n){ s.dest.name=n; shSave(); } }
+  function shDispFind(){ let got=false; shDoc.screens.forEach(s=>{ if(s.kind!=="display"||s.wide||!s.dest.display||!s.dest.name||shDispOf(s.dest.display)) return; const l=shDisplays.filter(d=>d.label===s.dest.name), d=l[0];
+      if(l.length!==1||d.primary||d.pp||shDoc.screens.some(x=>x!==s&&x.kind==="display"&&shDispIds(x).some(i=>String(i)===String(d.id)))) return; s.dest.display=String(d.id); got=true; }); if(got) shSave(); return got; }
+  function shOpenDisplay(s){ shDispKeep(s); const ids=shDispIds(s);
     for(let k=ids.length;k<(shParts[s.id]||0);k++) shClosePart(scrPartId(s.id,k)); shParts[s.id]=ids.length;
     return Promise.all(ids.map((d,k)=>{ const id=scrPartId(s.id,k); if(shHasDisplays()) return Promise.resolve(window.ltDesktop.displays.open({screen:id,display:d||""})).catch(()=>({ok:false}));
       const w=window.open(shScreenUrl({id},"display"),"lt-screen-"+id,"popup,width=960,height=540"); shWins[id]=w; return {ok:!!w,msg:w?"":"The browser blocked the window: allow pop-ups for this page"}; })).then(rs=>rs.find(r=>r&&r.ok)||rs[0]);
@@ -31090,7 +31099,7 @@ function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{
      disappears counts: this also fires for every window opened, closed or resized. */
   function shDisplaysChanged(l){
     if(!Array.isArray(l)) return;
-    const has=(ls,id)=>!!ls&&ls.some(d=>String(d.id)===String(id)), was=shSeen; shDisplays=l; shSeen=l.slice();
+    const has=(ls,id)=>!!ls&&ls.some(d=>String(d.id)===String(id)), was=shSeen; shDisplays=l; shSeen=l.slice(); shDispFind();
     shPaintRun(); if(!was) return;
     shDoc.screens.forEach(s=>{ const ids=shDispIds(s).filter(Boolean), id=ids.find(x=>!has(was,x)&&has(l,x)); if(s.kind!=="display"||!s.on||!ids.length) return;
       if(ids.some(x=>has(was,x)&&!has(l,x))) shToast(s.name+" lost "+(ids.length>1?"one of its displays":"its display")+". It opens again by itself when the display is back.",{warn:true});
@@ -32992,7 +33001,7 @@ else if(k==="lights") out.push(row(cell("Speaks",pick("shGearP",g.p,[["artnet","
     layersDone:(save)=>shLayersDone(save),inputs:()=>shInputs,repubScreens:()=>shRepubScreens(),sync:(d)=>cloudApply(presets,ppLib,null,d),displays:(l)=>shDisplaysChanged(l),next:()=>{ const n=shNextFrom(1); return !n?null:n.cue?{cue:n.it.id}:{pres:n.p.id,i:n.i,slide:n.e.s.id,item:n.item}; },
     onStage:(w)=>{ const S=w==="pv"?pvStage:pgStage; return {src:S.showSrc(),ids:S.showIds(),look:S.lookIds()}; }};
   // a display screen left open last time opens again with the app
-  if(shHasDisplays()) setTimeout(()=>{ Promise.resolve(window.ltDesktop.displays.list()).then(l=>{ if(Array.isArray(l)){ shDisplays=l; shSeen=l.slice(); } }).catch(()=>{})
+  if(shHasDisplays()) setTimeout(()=>{ Promise.resolve(window.ltDesktop.displays.list()).then(l=>{ if(Array.isArray(l)){ shDisplays=l; shSeen=l.slice(); shDispFind(); } }).catch(()=>{})
     .then(()=>shDoc.screens.forEach(s=>{ if(s.kind==="display"&&s.on) shOpenDisplay(s); })); },1500);
   // cards that start with the app: when it starts, not when its page is loaded again (that would take them off for a moment, or bring back one that was stopped)
   if(shSdiHas()) setTimeout(()=>{ let again=false; try{ again=sessionStorage.getItem("lt.sdi.began")==="1"; sessionStorage.setItem("lt.sdi.began","1"); }catch(e){} shSdiLook().then(()=>{ if(!again&&shSdi.st&&shSdi.st.supported) shDoc.screens.filter(s=>s.kind==="sdi"&&s.sdi&&s.sdi.auto&&!(shSdiOf(s.id)||{}).on).reduce((p,s)=>p.then(()=>shSdiGo(s,true)),Promise.resolve()); }); },2600);

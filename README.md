@@ -692,7 +692,8 @@ Tick the builders, tick the computers, press **Copy**. The computers are the one
 
 - **On and off, always at hand.** In Shows every builder has a switch under the clear keys, on every tab. A red dot means it is on. Click
   to turn it on or off; right-click for the rest: in front of the slides, where it goes, a look in it. The **...** beside them has all of
-  them on or all of them off.
+  them on or all of them off. **Program** in Shows is always what the output really shows: with Builder 1 off, the slide, the background
+  and the other builders are still on it.
 - **On a slide.** Right-click a slide, **Builders**, and pick one (or **All of them**): **Turn on**, **Turn off** or **Show a look**, done
   as that slide goes up. **Only while this slide is up** puts it back the way it was with the next slide, or with a clear. The same is
   in the **Slide** tab, and for several slides at once. A builder that you switch by hand stays as you left it.
@@ -1220,7 +1221,8 @@ shows** and **Picture**. What you change is on it straight away.
 - **Go black**, and the **…** beside it (see it in a window, duplicate it, remove it), are next to the screen's name. Click the name to change it.
 - **Tools…**, **Which display is which** (in the desktop app) has every open display say its name for five seconds. The
   stream never does.
-- A projector that loses its connection gets its picture back when it returns.
+- A projector that loses its connection gets its picture back when it returns. So does a TV over AirPlay, which the Mac sees as a new
+  display each time: it is found again by its name. If two with that name are there, the app doesn't guess, and you choose.
 
 **Which one for what:**
 
