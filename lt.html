@@ -2015,6 +2015,11 @@
   .lt-ask .sh-dlg:has(.sh-remt){height:min(720px,88vh)} .sh-dlg:has(.sh-remt) :is(#shBtnBox,#shKeyBox){display:flex;flex-direction:column;height:100%} .sh-dlg:has(.sh-remt) :is(#shBtnBox,#shKeyBox)>*{flex:none} .sh-dlg:has(.sh-remt) :is(#shBtnBox,#shKeyBox)>.bl{flex:1;min-height:120px;max-height:none} .sh-dlg:has(.sh-remt) .sh-gear{height:100%}
   .sh-dlg .sh-how>summary{list-style:none;position:relative;padding-left:16px;cursor:pointer} .sh-dlg .sh-how>summary::-webkit-details-marker{display:none} .sh-dlg .sh-how>summary::before{content:"";position:absolute;left:2px;top:.45em;width:6px;height:6px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)} .sh-dlg .sh-how[open]>summary::before{transform:rotate(45deg);top:.3em}
   .sh-busy{margin:4px 0;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums} .sh-left{max-height:44vh;overflow:auto} .sh-left p{display:grid;grid-template-columns:minmax(74px,max-content) minmax(0,1fr);gap:14px;margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.45} .sh-left p:first-child{border-top:0} .sh-left b{max-width:220px;overflow-wrap:anywhere}
+  .pdf-top{display:flex;align-items:center;gap:8px;margin-bottom:12px} .pdf-top label{font-size:13px;color:var(--muted)} .pdf-top input{flex:1;min-width:0;max-width:340px} .pdf-top .sp{flex:1} .pdf-top select{width:auto;max-width:260px}
+  .pdf-pgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;height:min(54vh,520px);align-content:start;overflow:auto;padding:2px}
+  .pdf-pg{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 8px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;user-select:none} .pdf-pg:hover{border-color:var(--line2)}
+  .pdf-pg .pc{display:flex;align-items:center;justify-content:center;width:100%;height:150px;opacity:.5} .pdf-pg .pc canvas{max-width:100%;max-height:100%;display:block;border-radius:2px} .pdf-pg .pc em{font-size:12px;color:var(--muted);font-style:normal;text-align:center}
+  .pdf-pg b{font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums} .pdf-pg input{position:absolute;left:8px;top:8px;margin:0;z-index:1} .pdf-pg:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel2))} .pdf-pg:has(input:checked) .pc{opacity:1} .pdf-pg:has(input:checked) b{color:var(--text)} .pdf-pg:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
 /* Planning Center: the services on the left, what each item becomes on the right */
 .sh-dlg .sh-plan{min-height:300px}
 .sh-plan:has(>.who){display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;height:min(62vh,560px)}
@@ -11923,6 +11928,25 @@ function parseLyrics(text,opts){
   return {groups,arrangement:plain?null:order,copyright:chordBare(cr.join("\n")),title,author,...(key?{key}:{})};
 }
 
+/* ---- PDF: its pages as pictures ----
+   Read here in the page by pdf.js, Mozilla's own reader, which comes with the app (overlays/pdf). Nothing is sent
+   anywhere. Each page is drawn as large as a 4K screen has room for, so a part of it can be cut out and still be sharp. */
+const isPdf=(f)=>/\.pdf$/i.test(String(f&&f.name||""))||/^application\/(x-)?pdf$/i.test(String(f&&f.type||""));
+let pdfLib=()=>{ const at=location.origin+"/overlays/pdf/"; return pdfLib.p=pdfLib.p||import(at+"pdf.min.mjs").then(m=>{ m.GlobalWorkerOptions.workerSrc=at+"pdf.worker.min.mjs"; return m; }).catch(e=>{ pdfLib.p=null; throw e; }); };
+// ask(again): the password, or null to leave it. Errors: "password" (none was given), "pdf" (it isn't one, or is damaged), "file" (it can't be read from the disk), "reader"
+async function pdfOpen(f,ask){
+  const at=location.origin+"/overlays/pdf/", m=await pdfLib().catch(()=>{ throw new Error("reader"); }), u8=await f.arrayBuffer().then(b=>new Uint8Array(b),()=>{ throw new Error("file"); }), t=m.getDocument({data:u8,standardFontDataUrl:at,wasmUrl:at,isEvalSupported:false,verbosity:0}); let left=false;
+  t.onPassword=(go,why)=>{ Promise.resolve(ask?ask(why===2):null).then(p=>{ if(p==null||p===""){ left=true; t.destroy(); } else go(p); }); };
+  try{ const d=await t.promise; if(!d.numPages) throw 0; return {n:d.numPages,doc:d,close:()=>{ try{ Promise.resolve(t.destroy()).catch(()=>{}); }catch(e){} }}; }catch(e){ throw new Error(left?"password":"pdf"); } }
+// one page on a canvas, as large as fits in w x h ("print": notes stuck on a page stay off, and it goes on while the window is behind another)
+async function pdfDraw(p,i,w,h){ const g=await p.doc.getPage(i), a=g.getViewport({scale:1}), v=g.getViewport({scale:Math.min(w/a.width,h/a.height)}), c=document.createElement("canvas"); c.width=Math.max(1,Math.round(v.width)); c.height=Math.max(1,Math.round(v.height));
+  await g.render({canvas:c,viewport:v,intent:"print",background:"#ffffff"}).promise; try{ g.cleanup(); }catch(e){} return c; }
+// its file: PNG keeps letters clean; a scan or a photo is far smaller as a JPEG
+async function pdfPicture(p,i){ const c=await pdfDraw(p,i,3840,2160), blob=(t,q)=>new Promise(r=>c.toBlob(r,t,q)); let b=await blob("image/png"), ext="png"; if(b&&b.size>1500000){ const j=await blob("image/jpeg",.93); if(j&&j.size<b.size*.8){ b=j; ext="jpg"; } } c.width=c.height=1; if(!b) throw new Error("pdf"); return {b,ext}; }
+// "1-4, 9" -> [1,2,3,4,9], and back
+function pdfRange(t,n){ const on=new Set(); String(t||"").replace(/\s*[-\u2013]\s*/g,"-").split(/[,;\s]+/).forEach(x=>{ const m=/^(\d+)?(-)?(\d+)?$/.exec(x); if(!m||(!m[1]&&!m[3])) return; let a=m[1]?+m[1]:1, b=m[2]?(m[3]?+m[3]:n):a; if(a>b) [a,b]=[b,a]; for(let i=Math.max(1,a);i<=Math.min(n,b);i++) on.add(i); }); return [...on].sort((a,b)=>a-b); }
+function pdfSay(l){ const out=[]; for(let i=0;i<l.length;i++){ let j=i; while(j+1<l.length&&l[j+1]===l[j]+1) j++; out.push(j>i+1?l[i]+"-"+l[j]:j>i?l[i]+", "+l[j]:String(l[i])); i=j; } return out.join(", "); }
+
 /* ============================================================= FILES BROUGHT INTO SHOWS
    PowerPoint (.pptx) and the song files other programs make, read here in the page: nothing is
    sent anywhere, and neither PowerPoint nor Word has to be on the computer.
@@ -19634,10 +19658,10 @@ if(!isOutput){
     const hasM=!!b.mediaSrc, isLocal=hasM&&/^\/media\?/.test(b.mediaSrc),
           isUrl=hasM&&/^https?:/i.test(b.mediaSrc), isBin=hasM&&/^\/bin\//.test(b.mediaSrc);
     const binItem=isBin?binIdx.items.find(it=>"/bin/"+it.file===b.mediaSrc):null;
-    const fileInput=el("input",{type:"file",accept:"image/*,video/*",style:"display:none",...(SERVED?{multiple:""}:{})});
+    const fileInput=el("input",{type:"file",accept:"image/*,video/*"+(SERVED?",.pdf":""),style:"display:none",...(SERVED?{multiple:""}:{})});
     fileInput.onchange=()=>{ const f=fileInput.files&&fileInput.files[0]; if(!f)return;
       // several: all of them go in the Media bin, and this layer shows the first
-      if(fileInput.files.length>1){ const fs=[...fileInput.files].sort((x,y)=>x.name.localeCompare(y.name,undefined,{numeric:true})); fileInput.value=""; takeNote("Adding "+fs.length+" files to the Media bin\u2026"); binImport(fs,"").then(got=>{ if(!got||!got.length) return; const x=got[0]; b.mediaSrc="/bin/"+x.file; b.mediaType=x.kind==="video"?"video":"image"; b.mediaLocal=""; onCh(); renderPanels(); takeNote("Added "+got.length+" to the Media bin; this layer has the first. \u201cPut it in a plate\u201d shows whichever is live"); }); return; }
+      if(fileInput.files.length>1||(isPdf(f)&&!shLayerEdit)){ const fs=[...fileInput.files].sort((x,y)=>x.name.localeCompare(y.name,undefined,{numeric:true})); fileInput.value=""; takeNote("Adding "+shN(fs.length,"file")+" to the Media bin\u2026"); binImport(fs,"").then(got=>{ if(!got||!got.length) return; const x=got[0]; b.mediaSrc="/bin/"+x.file; b.mediaType=x.kind==="video"?"video":"image"; b.mediaLocal=""; onCh(); renderPanels(); takeNote("Added "+got.length+" to the Media bin; this layer has the first. \u201cPut it in a plate\u201d shows whichever is live"); }); return; }
       // Guard EVERY media type, not just video. Media is inlined as a base64 data URI into
       // the config, and that config is stored three times over in localStorage and POSTed to
       // the relay (5 MB cap). An unguarded large image silently blew the quota, so saves
@@ -22732,11 +22756,12 @@ if(!isOutput){
   // where something in the bin is: "in the Media bin already, in "Slides""
   const binAgainSay=(l)=>l.length===1?"\u201c"+shCut(l[0].name,40)+"\u201d is in the Media bin already"+(l[0].folder?", in \u201c"+binFolderName(l[0].folder)+"\u201d":"")+".":l.length+" of them are in the Media bin already.";
   // what to do with a file the bin can't keep, where there is something to do
-  const binCant=(n)=>/\.pdf$/i.test(n)?"save its pages as pictures, then drop those.":(SH_CANT.find(x=>x[2]&&x[0].test(n))||[])[1]||"";
+  const binCant=(n)=>(SH_CANT.find(x=>x[2]&&x[0].test(n))||[])[1]||"";
   // quiet: the caller says what came of it. What was there already is in the answer too; .made are the new ones
   async function binImport(files,folder,quiet){
     files=[...(files||[])];
     const sounds=files.filter(f=>!binExtFor(f)&&auExtFor(f)); if(sounds.length){ files=files.filter(f=>sounds.indexOf(f)<0); shAuImport(sounds,true); }      // a song dropped here goes where the sounds are
+    const pdfs=SERVED?files.filter(isPdf):[]; if(pdfs.length){ const a=await binPdfs(pdfs,folder,quiet), rest=files.filter(f=>pdfs.indexOf(f)<0), b=rest.length?await binImport(rest,folder,quiet):null, all=a.concat(b||[]); all.made=a.made.concat(b&&b.made||[]); return all; }
     if(!files.length) return;
     if(!SERVED){ tell("The Media bin keeps its files with the desktop app. Open the console from the app (or from http://localhost:"+RELAY_PORT+" while node relay.js runs)."); return; }
     const skipped=[], failed=[], got=[], again=[];
@@ -23594,7 +23619,7 @@ if(!isOutput){
     const sel=new Set();                 // item ids (mine) or "pk:<id>" / "lk:<file>" (pack)
     const back=el("div",{class:"mb-back"});
     const win=el("div",{class:"mb-win",role:"dialog","aria-modal":"true","aria-label":"Media bin"});
-    const fileIn=el("input",{type:"file",multiple:"",accept:"image/*,video/*,.mov,.webm",style:"display:none"});
+    const fileIn=el("input",{type:"file",multiple:"",accept:"image/*,video/*,.mov,.webm,.pdf",style:"display:none"});
     fileIn.onchange=()=>{ const fs=[...(fileIn.files||[])]; fileIn.value=""; binImport(fs,curFolder()); };
     const search=el("input",{type:"text",class:"mb-search",placeholder:"Search everything\u2026"});
     search.oninput=()=>{ const was=!!q; q=search.value.trim().toLowerCase(); if(!!q!==was&&binWin){ sel.clear(); render(); } else renderGrid(); };
@@ -26791,11 +26816,11 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     if(!open){ if(box.classList.contains("fold")) box.append(el("div",{class:"sh-binh"},[el("b",{text:"Media"}),el("span",{class:"sp"}),el("button",{type:"button",class:"btn tiny",id:"shBinShow",html:shSvg("up")+"<span>Show</span>",title:"Your pictures and videos, along the foot of the page",onclick:()=>shBinToggle(true)})])); return; }
     const bar=el("div",{class:"sh-hsplit",role:"separator","aria-orientation":"horizontal",title:"Drag to give the media more or less room; double-click puts it back"});
     shSplit(bar,"y",()=>box.getBoundingClientRect().height,(was,d)=>{ const H=window.innerHeight, most=Math.min(H*.55,Math.max(120,H-460)); shUI.hb=Math.round(Math.max(120,Math.min(most||600,was-d))); shLayout(); },()=>{ shUI.hb=0; shLayout(); });
-    const file=el("input",{type:"file",multiple:"",accept:"image/*,video/*,.mov,.webm",style:"display:none",id:"shBinFile"}); file.onchange=()=>{ const fs=[...(file.files||[])]; file.value=""; shBinTake(fs); };
+    const file=el("input",{type:"file",multiple:"",accept:"image/*,video/*,.mov,.webm,.pdf",style:"display:none",id:"shBinFile"}); file.onchange=()=>{ const fs=[...(file.files||[])]; file.value=""; shBinTake(fs); };
     const q=el("input",{type:"text",id:"shBinQ",value:shBinQ.q,placeholder:"Search media",title:"Show the pictures and videos whose name, or folder, has these letters","aria-label":"Search media"}); q.oninput=()=>{ shBinQ.q=q.value; shBinGrid(); };
     const kinds=el("div",{class:"tts",id:"shBinKinds",role:"group","aria-label":"Which media"},[["","All","Pictures and videos"],["video","Motion","Only what moves: videos, loops, animated frames"],["image","Stills","Only pictures"]].map(([k,t,title])=>el("button",{type:"button",class:(shUI.binKind||"")===k?"on":"","aria-pressed":String((shUI.binKind||"")===k),text:t,title,onclick:(e)=>{ shUI.binKind=k; shSaveUI(); kinds.querySelectorAll("button").forEach(b=>{ const on=b===e.currentTarget; b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); }); shBinGrid(); }})));
     box.append(bar,el("div",{class:"sh-binh"},[el("b",{text:"Media"}),el("select",{id:"shBinSel","aria-label":"Folder",title:"Which folder to show"}),kinds,el("span",{class:"sp"}),el("span",{class:"sh-binq"},[el("i",{html:shSvg("search")}),q]),
-      el("button",{type:"button",class:"btn tiny",html:svg("plus")+"<span class='w'> Import</span>","aria-label":"Import",title:"Add pictures and videos from this computer, or drop them here",onclick:()=>file.click()}),
+      el("button",{type:"button",class:"btn tiny",html:svg("plus")+"<span class='w'> Import</span>","aria-label":"Import",title:"Add pictures, videos and PDF pages from this computer, or drop them here",onclick:()=>file.click()}),
       shIb("more","More: watch a folder, a video from the web, a media playlist, the whole Media bin",(e)=>shMenuAt(e.currentTarget,shBinMore()),"ghost"),
       shIb("down","Fold the media away",()=>shBinToggle(false),"ghost")]),
       el("div",{class:"sh-binb"},[el("div",{class:"sh-bins",id:"shBinSide",role:"group","aria-label":"Media folders"}),el("div",{class:"sh-bing",id:"shBinGrid"})]),el("div",{class:"sh-binp",id:"shBinPicks",hidden:"",role:"status"}),el("div",{class:"sh-bindrop",text:"Drop pictures or videos to add them"}),file);
@@ -27044,7 +27069,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
         const p=shAddPres(shNewPres(k)); shSelect(p.groups[0].slides[0].id); shRenameAsk(p,true); }})),
       ["-",{label:"Bible passage\u2026",title:"Look up a verse or a passage",disabled:!SERVED,run:()=>shBibToggle(true)},
        {label:"Paste lyrics\u2026",title:"Paste a song's words: a blank line starts a slide, [Chorus] or Chorus: starts a group",run:()=>shLyricsDialog()},
-       {label:"Import",imp:true,title:"Files, pictures, the Media bin, Planning Center, ProPresenter",sub:[{label:"Import files\u2026",title:"PowerPoint, SongSelect, ChordPro, Word and text files: one presentation for each",run:()=>shPickFiles(SH_FILES,(l)=>shImportFiles(l))},
+       {label:"Import",imp:true,title:"Files, pictures, the Media bin, Planning Center, ProPresenter",sub:[{label:"Import files\u2026",title:"PowerPoint, PDF, SongSelect, ChordPro, Word and text files: one presentation for each",run:()=>shPickFiles(SH_FILES,(l)=>shImportFiles(l))},
        {label:"Pictures as slides\u2026",title:SERVED?"One slide for each picture: slides saved as pictures from PowerPoint, Keynote or Canva":"Pictures need the app",disabled:!SERVED,run:()=>shPickFiles("image/*",(l)=>shPicSlides(l))},
        {label:"Media bin as slides\u2026",title:SERVED?"One slide for each picture or video you choose there":"The Media bin needs the app",disabled:!SERVED,run:()=>openMediaBin({many:(ms)=>shMediaSlides(shMetas(ms))})},{label:"Slideshow from the Media bin\u2026",title:SERVED?"Several pictures and videos on one slide":"The Media bin needs the app",disabled:!SERVED,run:()=>openMediaBin({many:(ms)=>shMediaOne(shMetas(ms))})},
        {label:"Planning Center\u2026",title:"Turn a service planned there into a playlist, with its songs, their order and the readings",disabled:!SERVED,run:()=>shPlanDialog()},
@@ -27281,7 +27306,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
       {label:"Look it up in the Bible\u2026",title:SERVED?"When you don\u2019t know the reference: search by words, read it, then add it to this playlist":"The Bible needs the app",disabled:!SERVED,run:()=>{ shUI.tab="playlists"; shUI.list=l.id; shBibToggle(true); shRender(); }},
       {label:"From the library\u2026",title:"Pick a presentation you already have",run:()=>shPickPres("Add to "+l.name,(p)=>shItemIn(l,{ref:p.id},null,true))},
       {label:"New presentation",title:"Made here or brought in, kept in the library too",sub:SH_KINDS.map(([k,t])=>({label:t,run:()=>{ const p=shAddPres(shNewPres(k),null,l.id); shRenameAsk(p,true); }})).concat(["-",{label:"Paste lyrics\u2026",title:"Paste a song's words: a blank line starts a slide",run:()=>shLyricsDialog(null,l.id)},
-        {label:"Import files\u2026",title:"PowerPoint, SongSelect, ChordPro, Word and text files: kept in the library, and added here",run:()=>shPickFiles(SH_FILES,(f)=>shImportFiles(f,l.id))}])},"-",
+        {label:"Import files\u2026",title:"PowerPoint, PDF, SongSelect, ChordPro, Word and text files: kept in the library, and added here",run:()=>shPickFiles(SH_FILES,(f)=>shImportFiles(f,l.id))}])},"-",
       {label:"Header\u2026",title:"A colored title that marks a part of the service",run:()=>askText("Header","Worship","Add").then(n=>{ if(n) push({kind:"header",name:n.slice(0,160),color:"#2E7CF6"}); })},
       {label:"Media from the bin\u2026",title:SERVED?"Pictures and videos put up as the background when its turn comes":"The Media bin needs the app",disabled:!SERVED,run:()=>openMediaBin({many:(ms)=>shAddMedias(l,shMetas(ms))})},
       {label:"Placeholder\u2026",title:"A gap to fill in later",run:()=>askText("Placeholder","Special song","Add").then(n=>{ if(n) push({kind:"placeholder",name:n.slice(0,160)}); })}];
@@ -27490,7 +27515,7 @@ plug:'<path d="M5.500 1.800v3.200M10.500 1.800v3.200M3.500 5h9v2.600a4.500 4.500
     else if(!list.length){ const any=shDoc.pres.length;
       box.append(shStart(any?"Open a presentation":"Start with a song",any?"Pick one on the left, or a playlist to see the whole service. Click a slide to put it on air, then use the arrow keys or Space to move through them.":"Paste the words and they become slides. Or bring your whole library over from ProPresenter; you choose what comes.",
         [["Paste lyrics","Paste a song's words: each stanza becomes a slide",()=>shLyricsDialog(),"primary"],["Import from ProPresenter","Choose what to bring in from ProPresenter",()=>shPPImportDialog()],
-         ["Import files","PowerPoint, SongSelect, ChordPro, Word and text files. You can also drop them here.",()=>shPickFiles(SH_FILES,(f)=>shImportFiles(f))],
+         ["Import files","PowerPoint, PDF, SongSelect, ChordPro, Word and text files. You can also drop them here.",()=>shPickFiles(SH_FILES,(f)=>shImportFiles(f))],
          ["Blank slide","An empty page: make whatever you want on it",()=>shBlank()],
          ["Blank presentation","A song, scripture, quote, announcement or custom slides, from nothing",(e)=>shMenuAt(e.currentTarget,shNewMenu().slice(0,2+SH_KINDS.length))]].concat(SERVED?[["Tutorial","Eleven short lessons on a practice copy of the app",()=>tutOpen("practice")]]:[],SERVED&&!shSmpHas()?[["Add samples","Songs, readings, slides, playlists and more, to look through and try things with. One click takes them out again",()=>shSmpAdd()]]:[]))); }
     // a right-click beside the slides: what can be added
@@ -29111,7 +29136,7 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   const sfChips=(id,label,rows,at,go,menu)=>el("div",{class:"fs",id,role:"tablist","aria-label":label},rows.map(([k,t,title])=>{ const b=el("button",{type:"button",class:"fb"+(at===k?" on":""),role:"tab","aria-selected":String(at===k),text:t,title,onclick:()=>sfSay(()=>go(k))}); if(menu&&k) b.oncontextmenu=(e)=>{ e.preventDefault(); openCtx(e.clientX,e.clientY,menu(k)); }; return b; }));
   // "+ Import", the last button of the strip: the same place whatever the strip shows
   const sfImp=(title,go)=>Object.assign(sfBtn("lkImport","",title,go),{innerHTML:svg("plus")+"<span>Import</span>"});
-  function sfImpMed(to,then){ const f=el("input",{type:"file",multiple:"",accept:"image/*,video/*,.mov,.webm"}); f.onchange=()=>{ const fs=[...(f.files||[])]; if(fs.length) binImport(fs,to).then(then||sfSoon); }; f.click(); }
+  function sfImpMed(to,then){ const f=el("input",{type:"file",multiple:"",accept:"image/*,video/*,.mov,.webm,.pdf"}); f.onchange=()=>{ const fs=[...(f.files||[])]; if(fs.length) binImport(fs,to).then(then||sfSoon); }; f.click(); }
   // a frame of your own: into the Media bin, and on Preview if it is the only one
   const sfImpFrame=()=>sfImpMed("",(got)=>{ sfSoon(); got=got||[]; if(got.length===1) sfMedPut({it:got[0],name:got[0].name}); else if(got.length) sfGo("media"); });
   const sfBtn=(id,t,title,go,menu)=>el("button",Object.assign({type:"button",class:"btn sm",id,text:t,title,onclick:go},menu?{"aria-haspopup":"menu"}:{}));
@@ -30319,27 +30344,60 @@ const shAskStm=(give)=>askText("Message to the platform","","Add").then(t=>{ if(
   /* ---- files brought in: PowerPoint, songs, Word, text ----
      Picked from a menu or dropped anywhere on Shows. Each becomes a presentation, all of them in
      one step of Undo. What couldn't be brought in is listed under the message. */
-  const SH_FILES=".ltshow,.pptx,.pptm,.ppsx,.potx,.ppt,.pps,.key,.odp,.pdf,.docx,.doc,.rtf,.txt,.usr,.cho,.crd,.chopro,.chordpro,.xml,.pro,.pro6,text/plain";
+  const SH_FILES=".ltshow,.pptx,.pptm,.ppsx,.potx,.ppt,.pps,.key,.odp,.pdf,.epub,.docx,.doc,.rtf,.txt,.usr,.cho,.crd,.chopro,.chordpro,.xml,.pro,.pro6,text/plain";
   const SH_CANT=[[/\.(ppt|pps|pot)$/i,"it is an old PowerPoint file. Open it in PowerPoint and save it as .pptx."],[/\.key$/i,"it is a Keynote file. In Keynote, export it to PowerPoint, then bring that in."],[/\.odp$/i,"save it as a PowerPoint file (.pptx) first."],[/\.doc$/i,"it is an old Word file. Save it as .docx, or paste the words."],
-    [/\.pdf$/i,"save its pages as pictures, then press + beside Library and choose Pictures as slides."],[/\.pro\d?x?$/i,"it is a ProPresenter file. Open ProPresenter, then press + beside Library and choose Import from ProPresenter."]];
+    [/\.pro\d?x?$/i,"it is a ProPresenter file. Open ProPresenter, then press + beside Library and choose Import from ProPresenter."]];
+  SH_CANT.push([/\.(epub|mobi|azw3?)$/i,"it is an e-book. Save it as a PDF first, then bring that in.",true]);
   SH_CANT.push([/\.hei[cf]$/i,KEY_MAC?"it is a photo from an iPhone. Open it in the Preview app of this Mac, choose File, Export, JPEG, and drop that.":"it is a photo from an iPhone. Open it in Photos, save a copy as JPEG, and drop that.",true]);      // (true: the Media bin says it too)
   const shIsPic=(f)=>/\.(png|jpe?g|gif|webp|avif|svg|bmp)$/i.test(String(f.name||""))||/^image\//.test(String(f.type||""));
   const shBareName=(f)=>String(f.name||"").replace(/\.[^.]+$/,"").replace(/_+/g," ").trim().slice(0,160)||"Untitled";
   function shPickFiles(accept,go){ const fi=el("input",{type:"file",multiple:"",accept,id:"shFiles",style:"display:none"}); fi.onchange=()=>{ const l=[...(fi.files||[])]; fi.remove(); if(l.length) go(l); }; const old=$("shFiles"); if(old) old.remove(); document.body.append(fi); fi.click(); }
-  // a small box that says how far it is, with a way out; it only comes up when the work takes a moment
-  function shBusy(title){ let dlg=null, last="", line=null; const o={stop:false,say:(t)=>{ last=t; if(line) line.textContent=t; },done:()=>{ clearTimeout(T); if(dlg) dlg.close(); }}, T=setTimeout(()=>{ line=el("p",{class:"sh-busy",role:"status",text:last||"Reading\u2026"}); dlg=shDialog(title,[line],[["Cancel",()=>{ o.stop=true; dlg.close(); },"","Stop: nothing is added to the library"]],{onClose:()=>{ o.stop=true; }}); },250); return o; }
+  // a small box that says how far it is, with a way out; it only comes up when the work takes a moment (hush: something is asked now, so it stays away)
+  function shBusy(title){ let dlg=null, last="", line=null; const o={stop:false,say:(t)=>{ last=t; if(line) line.textContent=t; },hush:()=>{ clearTimeout(T); if(dlg) dlg.close(); dlg=null; },done:()=>{ clearTimeout(T); if(dlg) dlg.close(); }}, T=setTimeout(()=>{ line=el("p",{class:"sh-busy",role:"status",text:last||"Reading\u2026"}); dlg=shDialog(title,[line],[["Cancel",()=>{ o.stop=true; dlg.close(); },"","Stop: nothing is added to the library"]],{onClose:()=>{ o.stop=true; }}); },250); return o; }
   const shBinShow=()=>{ saveBin(); if(binWin) binWin.render(); showsBin(); binSyncSoon(); };
   // what one import puts in the Media bin, so that stopping it takes out those and nothing else
   function shBag(){ const its=new Set(), fds=new Set(); return {
     folder:(name,parent)=>{ const n=binIdx.folders.length, f=binFolderIn(name,parent); if(binIdx.folders.length>n) fds.add(f.id); return f.id; },
     take:async(b,ext,name,fold)=>{ const was=new Set(binIdx.items.map(x=>x.id)), it=await binTake(b,ext,name,fold); if(!was.has(it.id)) its.add(it.id); return it; },
     undo:()=>{ if(!its.size&&!fds.size) return; binIdx.items=binIdx.items.filter(x=>!its.has(x.id)); for(let more=true;more;){ const n=binIdx.folders.length; binIdx.folders=binIdx.folders.filter(f=>!fds.has(f.id)||binIdx.items.some(x=>x.folder===f.id)||binIdx.folders.some(g=>g.parent===f.id)); more=binIdx.folders.length<n; } shBinShow(); } }; }
+  /* ---- a PDF's pages: asked which ones, then each is a picture in the Media bin, in a folder of the PDF's name ---- */
+  const PDF_ALL=60;      // a longer one is a book: nothing is ticked, its pages are chosen
+  const pdfWhy=(e)=>({password:"it has a password, and it wasn\u2019t given.",file:"the file couldn\u2019t be read. Copy it to this computer, then try again.",reader:"the app\u2019s PDF reader didn\u2019t start. Restart the app, then try again."})[e&&e.message]||"it couldn\u2019t be opened as a PDF. It may be damaged, or still downloading.";
+  function pdfPass(name,again){ return new Promise(r=>{ const i=el("input",{type:"password",id:"pdfPw",autocomplete:"off","aria-label":"Password",placeholder:"Password"}); let v=null; const d=shDialog("\u201c"+shCut(name,50)+"\u201d has a password",[el("p",{class:"hint",text:again?"That wasn\u2019t it. Try again, or leave this PDF out.":"Type it to open the PDF. It isn\u2019t kept."}),i],[["Leave it out",()=>d.close()],["Open",()=>{ v=i.value; d.close(); },"primary"]],{enter:true,gone:()=>r(v)}); setTimeout(()=>i.focus(),0); }); }
+  // which pages: small pictures of them, drawn as they come into sight. -> {l:[1,2,...],tp: the picture template they go in on the stream}, or null
+  function pdfPick(name,p,where,on_){ if(p.n===1) return Promise.resolve({l:[1]}); return new Promise(done=>{
+    let out=null, over=false, busy=false; const first=p.n<=PDF_ALL, want=new Set(), box=el("div",{class:"pdf-pgs",id:"pdfPgs"}), rng=el("input",{type:"text",id:"pdfRng",spellcheck:"false",autocomplete:"off",placeholder:"For example 1-4, 9","aria-label":"Pages",title:"The pages to bring in, for example 1-4, 9"});
+    const tps=on_?tplAll().filter(x=>tplOf(x.config).kind==="pictures"):[], air=tps.length?el("select",{id:"pdfOn",title:"How the pages look on the stream. Change it any time: right-click the presentation, Template"},[el("option",{value:"",text:"Fills the screen"}),...tps.map(x=>el("option",{value:x.id,text:"In a plate: "+shCut((x.name||"Template").replace(/ \(sample\)$/,""),40)}))]):null; if(air) air.value=tps.some(x=>x.id===shUI.pdfOn)?shUI.pdfOn:"";
+    const ts=[]; for(let i=1;i<=p.n;i++){ const c=el("input",{type:"checkbox","aria-label":"Page "+i}); c.checked=first; c.onchange=()=>paint(); ts.push(c); box.append(el("label",{class:"pdf-pg","data-n":String(i)},[c,el("span",{class:"pc"}),el("b",{text:String(i)})])); }
+    const on=()=>ts.map((c,i)=>c.checked?i+1:0).filter(Boolean), all=(v)=>{ ts.forEach(c=>{ c.checked=v; }); paint(); };
+    const paint=(typed)=>{ const l=on(); if(!typed) rng.value=pdfSay(l); const b=d&&d.querySelector(".df .btn.primary"); if(b){ b.disabled=!l.length; b.textContent=l.length?"Add "+shN(l.length,"page"):"Add pages"; } };
+    rng.oninput=()=>{ const s=new Set(pdfRange(rng.value,p.n)); ts.forEach((c,i)=>{ c.checked=s.has(i+1); }); paint(true); const f=box.children[Math.min(...s)-1]; if(f) box.scrollTop=f.offsetTop-box.offsetTop-8; };
+    const draw=async()=>{ if(busy) return; busy=true; while(want.size&&!over){ const i=Math.min(...want); want.delete(i); const t=box.children[i-1].querySelector(".pc"); if(t.firstChild) continue; try{ const c=await pdfDraw(p,i,420,300); if(over) break; t.append(c); }catch(e){ t.append(el("em",{text:"Can\u2019t be shown"})); } } busy=false; };
+    const see=typeof IntersectionObserver==="function"?new IntersectionObserver(l=>{ l.forEach(x=>{ const i=+x.target.getAttribute("data-n"); if(x.isIntersecting) want.add(i); else want.delete(i); }); draw(); },{root:box,rootMargin:"200px"}):null;
+    let d=null; const dlg=shDialog("Which pages of \u201c"+shCut(name,50)+"\u201d?",[el("div",{class:"pdf-top"},[el("label",{for:"pdfRng",text:"Pages"}),rng,el("button",{type:"button",class:"btn tiny",text:"All",title:"Every page",onclick:()=>all(true)}),el("button",{type:"button",class:"btn tiny",text:"None",title:"Start with none, then click the ones you want",onclick:()=>all(false)}),air?el("span",{class:"sp"}):null,air?el("label",{for:"pdfOn",text:"On the stream"}):null,air].filter(Boolean)),box],[["Cancel",()=>dlg.close()],["Add pages",()=>{ out=on(); if(air&&air.value!==(shUI.pdfOn||"")){ shUI.pdfOn=air.value; shSaveUI(); } dlg.close(); },"primary"]],{wide:true,ticks:true,note:where+" Shift-click picks all in between.",gone:()=>{ over=true; if(see) see.disconnect(); done(out&&out.length?{l:out,tp:air?air.value:""}:null); }});
+    d=box.closest(".lt-ask"); paint(); if(see) [...box.children].forEach(x=>see.observe(x)); }); }
+  // opened, and its pages chosen: {name,p,l,tp}; null when it was left. why(text): it can't be opened
+  async function pdfAsk(f,where,why,slides){ const name=shBareName(f), b=shBusy("Opening \u201c"+shCut(name,50)+"\u201d"); let p=null; try{ p=await pdfOpen(f,(again)=>{ b.hush(); return pdfPass(name,again); }); }catch(e){ b.done(); why(pdfWhy(e)); return null; } const stop=b.stop; b.done(); if(stop){ p.close(); return null; }
+    const c=await pdfPick(name,p,where,slides); if(!c){ p.close(); return null; } return Object.assign({name,p},c); }
+  // the pages into the Media bin. each(item,page) for each; the pages that couldn't be drawn are in the answer. null: it was stopped
+  async function pdfTake(a,busy,bag,fold,each){ const bad=[], w=String(a.p.n).length; try{ for(let k=0;k<a.l.length;k++){ if(busy.stop) return null; const i=a.l[k]; busy.say("Page "+(k+1)+" of "+a.l.length); try{ const x=await pdfPicture(a.p,i); each(await bag.take(x.b,x.ext,a.name.slice(0,100)+(a.p.n>1?", page "+String(i).padStart(w,"0"):""),fold),i); }catch(e){ bad.push(i); } } }finally{ a.p.close(); } return busy.stop?null:bad; }
+  async function shPdf(a,busy,bag){ const fold=bag.folder(a.name,bag.folder("PDF","")), slides=[], at=Date.now(), bad=await pdfTake(a,busy,bag,fold,(it,i)=>{ const y=binIdx.items.find(x=>x.id===it.id); if(y&&y.folder===fold) y.added=at-i; const e=mediaElement("px"+shHash(it.file+"|"+i),{src:"/bin/"+it.file,type:"image",fit:"contain"},0,null); e.name="Page "+i; e.clearImmune=false; e.full=true; slides.push({text:"",label:"Page "+i,layers:[e]}); }); if(!bad) return null; shBinShow(); if(!slides.length) throw new Error("pdf");
+    return {p:normPres({name:a.name,kind:"custom",groups:[{name:"",slides}],...(a.tp?{tp:[a.tp]}:{})}),bad}; }
+  // PDFs for the Media bin itself: pictures in a folder of their own, inside the one that is open
+  async function binPdfs(files,folder,quiet){ const got=[], made=[], no=[]; let undo=[], names=[];
+    for(const f of files){ const a=await pdfAsk(f,"Each page becomes a picture in the Media bin.",(w)=>no.push("\u201c"+shCut(f.name,60)+"\u201d: "+w)); if(!a) continue; const busy=shBusy("Adding \u201c"+shCut(a.name,50)+"\u201d"), bag=shBag(), was=new Set(binIdx.items.map(x=>x.id)), to=a.p.n===1?folder||"":bag.folder(a.name,folder||""), its=[], at=Date.now(), bad=await pdfTake(a,busy,bag,to,(it,i)=>{ const y=binIdx.items.find(x=>x.id===it.id); if(y&&!was.has(y.id)) y.added=at-i; its.push(y||it); }); busy.done();
+      if(!bad){ bag.undo(); binSayDone("The import was stopped, and nothing was added.",0); continue; } if(!its.length){ bag.undo(); no.push("\u201c"+shCut(f.name,60)+"\u201d: none of its pages could be read."); continue; } if(bad.length) no.push("\u201c"+shCut(a.name,60)+"\u201d: "+(bad.length===1?"page ":"pages ")+pdfSay(bad)+" couldn\u2019t be read. The rest came."); const fresh=its.filter(x=>!was.has(x.id)); if(!fresh.length&&to) bag.undo(); got.push(...its); made.push(...fresh); undo.push(bag); names.push(a.name); }
+    binShows(); if(no.length) tell(no.join("\n\n")); if(got.length&&!quiet) binSayDone(made.length?(names.length===1?"\u201c"+shCut(names[0],40)+"\u201d":names.length+" PDFs")+" "+(names.length===1?"is":"are")+" in the Media bin: "+shN(made.length,"page")+".":binAgainSay(got),made.length,made.length?()=>{ undo.forEach(b=>b.undo()); binShows(); }:null); got.made=made; return got; }
   async function shImportFiles(files,list){
     if(!files.length) return []; const pics=files.filter(shIsPic); if(pics.length===files.length) return shPicSlides(pics,list);
-    const made=[], no=[], left=[], bag=shBag(), busy=shBusy(files.length===1?"Importing \u201c"+shCut(shBareName(files[0]),50)+"\u201d":"Importing "+files.length+" files");
+    const no=[], pdfs=new Map(); if(SERVED) for(const f of files.filter(isPdf)) pdfs.set(f,await pdfAsk(f,"Each page becomes a slide.",(w)=>no.push([f.name,w]),true));      // which pages: asked before the work begins
+    if(pdfs.size){ files=files.filter(f=>!pdfs.has(f)||pdfs.get(f)); if(!files.length&&!no.length) return []; }
+    const made=[], left=[], bag=shBag(), busy=shBusy(files.length===1?"Importing \u201c"+shCut(shBareName(files[0]),50)+"\u201d":"Importing "+files.length+" files");
     for(const f of files){ if(busy.stop) break; const nm=String(f.name||""), cant=SH_CANT.find(c=>c[0].test(nm)), say=(why)=>no.push([nm,why]);
       if(shIsPic(f)) say("bring pictures in on their own: press + beside Library and choose Pictures as slides."); else if(cant) say(cant[1]);
       else if(/\.ltshow$/i.test(nm)){ if(!SERVED){ say("it needs the app."); continue; } try{ const r=await shShareIn(f,busy,bag); if(r){ made.push(...r.made); r.left.forEach(x=>left.push(x)); } } catch(e){ say(e&&e.message==="newer"?"it was made with a newer version of this app. Update this computer first.":"it isn\u2019t a file shared from this app, or it didn\u2019t arrive whole."); } }
+else if(isPdf(f)){ const a=pdfs.get(f); if(!a){ say("PDFs need the app."); continue; }
+        try{ const d=await shPdf(a,busy,bag); if(d){ made.push(d.p); if(d.bad.length) left.push([d.p.name,0,(d.bad.length===1?"page ":"pages ")+pdfSay(d.bad)+" couldn\u2019t be read",d.p.name]); } } catch(e){ say("none of its pages could be read."); } }
 else if(/\.(pptx|pptm|ppsx|ppsm|potx)$/i.test(nm)||/presentationml/.test(f.type||"")){
         if(!SERVED){ say("PowerPoint files need the app."); continue; }
         try{ const d=await shDeck(f,busy,bag); if(d){ made.push(d.p); d.left.forEach(x=>left.push([files.length>1?d.p.name:"",x[0],x[1]])); } }
@@ -30412,9 +30470,9 @@ if(!left().length){ const n=put(); return " "+(n===1?"The screen look its macros
 const ask=left(), pick=new Map(); ask.forEach(s=>{ const l=free().filter(h=>h.id!=="main"&&h.kind===s.kind&&![...pick.values()].some(n=>n.value===h.id)), n=el("select",{id:"shSlkS"+pick.size,title:"The screen here that stands for \u201c"+s.name+"\u201d"},[el("option",{value:"+",text:"Add it here as a new screen"}),...free().map(h=>el("option",{value:h.id,text:h.name})),el("option",{value:"",text:"Leave it out"})]); n.value=l.length===1?l[0].id:"+"; pick.set(s,n); });
 const d=shDialog("Which screen is which?",[el("p",{class:"hint",text:"The macros in \u201c"+shCut(W.name,60)+"\u201d change what your screens show. They were made for other screens: choose the one here that stands for each."}),el("div",{class:"sh-cato wide"},[].concat(...[...pick].map(([s,n])=>[el("label",{for:n.id,text:s.name}),n]))),el("p",{class:"hint",text:"Nothing changes on your screens now. A new one shows nothing until you say where it goes, in Screens."})],[["Not now",()=>{ d.close(); shToast("The macros of \u201c"+shCut(W.name,60)+"\u201d leave your screens as they are."); },"","The macros do everything else they say, and leave the screens alone"],["Use these",()=>{ let n=0;
   pick.forEach((q,s)=>{ if(q.value==="+"){ to[s.id]=shAddScreen({kind:SCREEN_KINDS.some(k=>k[0]===s.kind)?s.kind:"display",name:s.name}).id; n++; } else if(q.value&&Object.values(to).indexOf(q.value)<0) to[s.id]=q.value; }); const k=put(); d.close(); shRender(); shToast((k===1?"Its screen look is":"Its "+k+" screen looks are")+" here now"+(n?", with "+shN(n,"new screen"):"")+".",n?{screens:true}:null); },"primary"]]); return ""; }
-function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what])=>{ const k=(p?"\u201c"+p+"\u201d, ":"")+(n?(p?"slide ":"Slide ")+n:p?"all slides":"All slides"); by.set(k,(by.get(k)||[]).concat(what)); });
+function shLeftDialog(no,left){ const by=new Map(); left.forEach(([p,n,what,own])=>{ const k=own?"\u201c"+own+"\u201d":(p?"\u201c"+p+"\u201d, ":"")+(n?(p?"slide ":"Slide ")+n:p?"all slides":"All slides"); by.set(k,(by.get(k)||[]).concat(what)); });
     const up=(t)=>t[0].toUpperCase()+t.slice(1), rows=no.map(([n,why])=>[n,up(why)]).concat([...by].map(([k,w])=>[k,up(w.join("; "))+"."])), dlg=shDialog("What didn't come across",[el("div",{class:"sh-left"},rows.map(([a,b])=>el("p",null,[el("b",{text:a}),el("span",{text:b})]))),
-      left.length?el("p",{class:"hint",text:"To have one of these after all: in PowerPoint, save that slide as a picture (File, Export or Save As, PNG), then add it to the slide with Edit, Picture."}):null].filter(Boolean),[["Done",()=>dlg.close(),"primary"]]); }
+      left.some(x=>!x[3])?el("p",{class:"hint",text:"To have one of these after all: in PowerPoint, save that slide as a picture (File, Export or Save As, PNG), then add it to the slide with Edit, Picture."}):null].filter(Boolean),[["Done",()=>dlg.close(),"primary"]]); }
   const shSvgUrl=(s)=>"data:image/svg+xml,"+s.replace(/[%#<>"'\s]/g,c=>c==='"'?"'":c==="'"?"%27":/\s/.test(c)?" ":"%"+c.charCodeAt(0).toString(16).toUpperCase());
   // a PowerPoint: read, its pictures into the Media bin (a folder of its own there), then the presentation
   async function shDeck(f,busy,bag){

@@ -106,7 +106,7 @@ const MIN = [{ path: 'lt.html', data: '<html>x</html>' }, { path: 'relay.js', da
      names.includes('overlays/christmas/pack.json') && names.includes('overlays/christmas/medallion.js'));
   ok('bundle: nothing else (no shell, tests, plates or tools)', names.every(hu.hotPathOk) && !names.some(f => /plates|test|tools|main\.js/.test(f)));
   ok('bundle: small (' + (built.bundle.length / 1048576).toFixed(2) + ' MB) and quick to build (' + (Date.now() - t0) + ' ms)',
-     built.bundle.length < 44 * 1048576);      // (the sample library's pictures, films and sounds are 11 MB of it, the small pictures of the three ready-made packs 14, 2,485 of them the church's, the fonts 10, the tutorial 0.2: 1.102.0 was at 39.94; the looks and small pictures of the packs since then brought 1.128.0 to 42.1; the updater takes up to 64)
+     built.bundle.length < 46 * 1048576);      // (the sample library's pictures, films and sounds are 11 MB of it, the small pictures of the three ready-made packs 14, 2,485 of them the church's, the fonts 10, the tutorial 0.2: 1.102.0 was at 39.94; the looks and small pictures of the packs since then brought 1.128.0 to 42.1, what reads a PDF 1.143.0 to 44.3; the updater takes up to 64)
   ok('manifest: version, shell, Electron, bundle name/size/sha, a sha per file',
      built.manifest.version === '1.18.0' && built.manifest.shell === SHELL && built.manifest.electron === ELECTRON &&
      built.manifest.bundle.name === 'lt-hot-1.18.0.bin' && built.manifest.bundle.size === built.bundle.length &&

@@ -352,6 +352,7 @@ const OVERLAY_TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png",
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2",
+  ".mjs": "text/javascript; charset=utf-8", ".wasm": "application/wasm", ".pfb": "application/octet-stream",      // what reads a PDF (overlays/pdf)
   ".mp4": "video/mp4", ".mp3": "audio/mpeg", ".txt": "text/plain; charset=utf-8",      // the sample library's films, sounds and news
 };
 
