@@ -627,6 +627,10 @@ scripture and names, another for the frame and the snow, a third for a lobby TV,
 - **Follows slides yes / no** decides whether the slide that is up (from Shows or ProPresenter) shows in that builder's layers. **No** hides the
   layers that go by the slide (scriptures, songs, names, the slide's pictures) and leaves its frames, pictures, clocks and own words. The
   line under the buttons names the layers that are hidden by it.
+- **In front of slides yes / no** decides what it does with the slides of Shows. **No** keeps its layers behind a slide's words and in
+  front of its background, as always. **Yes** puts them over the whole slide, words and all: a frame, a logo, a name or a camera that
+  has to stay in sight. Announcements, props and messages are in front of both.
+- A **room screen** that shows only slides has nothing of Builder 1 until you choose it under **Goes to**. Any builder can go to one.
 - **F1** and **F2** always count for all of them, on every output.
 - Right-click a tab to rename, duplicate, move or delete it. A layer can be dragged onto another tab, or sent there from its
   right-click menu.
@@ -684,8 +688,21 @@ Tick the builders, tick the computers, press **Copy**. The computers are the one
 - An older version there gets it once it is updated. Up to eight builders fit on a computer: with eight there already it waits until
   one is deleted, or says so.
 
-Looks, templates and macros in **Shows** work with **Builder 1**. The other builders have their switches there too, at the top of
-**Looks**, and every output's card in **Screens** says which builders are on it.
+### Builders and Shows together
+
+- **On and off, always at hand.** In Shows every builder has a switch under the clear keys, on every tab. A red dot means it is on. Click
+  to turn it on or off; right-click for the rest: in front of the slides, where it goes, a look in it. The **...** beside them has all of
+  them on or all of them off.
+- **On a slide.** Right-click a slide, **Builders**, and pick one (or **All of them**): **Turn on**, **Turn off** or **Show a look**, done
+  as that slide goes up. **Only while this slide is up** puts it back the way it was with the next slide, or with a clear. The same is
+  in the **Slide** tab, and for several slides at once. A builder that you switch by hand stays as you left it.
+- **In a macro** (or the calendar): **Add a step**, **Builder**. **All of them, as they are now** writes a step for each, so one press
+  brings the whole set back.
+- **A look in a builder** is one of your saved looks. What you are making on that builder's Preview stays there.
+- On another computer a slide's builder is found by its name. One that isn't there is said once, and the slide goes up all the same.
+
+The looks in the **Looks** tab, templates and single layers in a macro work with **Builder 1**. Every output's card in **Screens** says
+which builders are on it.
 
 ### The console at a glance
 
@@ -1620,8 +1637,8 @@ Each one shows its own copy with its own looks and screens, so both need the sam
 1. On the first: **Remote**, **Computers**. Press **Switch it on** if it asks. It shows an address and six numbers.
 2. On the other: **Remote**, **Computers**, type both under **Or join another computer**, and press **Join**.
 
-- **What goes along**: slides, backgrounds, announcements, props, messages, timers and the message to the platform. Looks, sounds,
-  lights, OBS and other equipment stay with the computer they were clicked on, so nothing is done twice.
+- **What goes along**: slides, backgrounds, announcements, props, messages, timers and the message to the platform. Looks, builders, macros,
+  sounds, lights, OBS and other equipment stay with the computer they were clicked on, so nothing is done twice.
 - **Both ways**, **Only follow** or **Only lead**: set on each computer. A spare in a second room is usually **Only follow**.
 - Joining changes nothing that is on air. A computer that only follows is brought up to date at once.
 - If the line goes, both carry on by themselves, and are in step again when it is back.
