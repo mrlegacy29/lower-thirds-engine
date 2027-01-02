@@ -2995,6 +2995,21 @@ Each has a frame, a scripture, song, picture and lower third plate, three frames
 church's name, still and moving. It works like 2027 Stream above: **Frames** (under Preview) **→ 2027 Stream, Mix** for a
 whole look, **Media bin → 2027 Stream, Mix** for one frame or plate.
 
+### 2027 Stream, Stone pack
+
+Ten frames cut from stone, none of them a plain rectangle, with light that moves slowly through each. They stay at the edge of
+the picture, and the church's name and the medallion stand inside the stone along the bottom.
+
+| | Designs |
+|---|---|
+| **Marble** | Marble Arch, White Marble Wave, Honeycomb Marble, Marble Pillars, Ripple Marble |
+| **Gemstone** | Emerald Cut, Lapis Night, Amethyst Geode |
+| **Rock** | Mended Stone, Living Rock |
+
+Each has a frame, a scripture, song, picture and lower third plate, three frames for a small camera and a plate for the
+church's name, still and moving. It works like 2027 Stream above: **Frames** (under Preview) **→ 2027 Stream, Stone** for a
+whole look, **Media bin → 2027 Stream, Stone** for one frame or plate.
+
 ### New Year Revival pack
 
 Ten frames for the New Year Revival of January 3-6, made after its flyer. The title, the dates, the church's name and the
