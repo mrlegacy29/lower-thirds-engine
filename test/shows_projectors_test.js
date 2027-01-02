@@ -10,7 +10,7 @@
 //   - an output page: its part of the wide picture, backgrounds to the edges with the words whole.
 const fs = require('fs'), path = require('path');
 const { JSDOM } = require('jsdom');
-const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'lt.html'), 'utf8').replace('  let presets=loadPresets();', (m) => '  window.__ev=(c)=>eval(c);\r\n' + m);
 let pass = 0, fail = 0;
 const ok = (n, c, extra) => { console.log((c ? 'PASS' : '**FAIL**') + '  ' + n + (c || extra === undefined ? '' : '   -> ' + (typeof extra === 'string' ? extra : JSON.stringify(extra)))); c ? pass++ : fail++; };
 const sleep = (ms) => new Promise(r => setTimeout(r, ms)), errors = [], near = (a, b, d) => Math.abs(a - b) <= (d || .01);
@@ -88,6 +88,17 @@ const DOC = (screens) => ({ v: 1, folders: [], themes: [{ id: 't1', name: 'Blue'
   closed.length = 0; click(all('.sh-scrn .dest .dn')[1].parentNode.querySelector('button')); await sleep(40); ok('One taken off: the last part closes and the others move up', scr().wide.more.join() === '4' && closed.join() === 'wall__3' && opened.slice(-2).join() === 'wall>2,wall__2>4', [closed, opened]);
   closed.length = 0; click(all('.sh-scrn .dest .btn').find(b => b.textContent === 'Close')); await sleep(40); ok('Close: all of them', closed.slice().sort().join() === 'wall,wall__2' && !scr().on, closed);
   click(all('.sh-scrn .dest .dn')[1].parentNode.querySelector('button')); await sleep(30); ok('With one display left it is an ordinary screen again', !scr().wide && !!$('shScrWide'));
+
+  /* ---- a TV that comes back under another number (AirPlay) ---- */
+  { const TV = (id, o) => Object.assign({ id, label: 'Hall TV (AirPlay)', width: 1920, height: 1080 }, o), base = MON.slice(), set = async (...l) => { MON.splice(0, MON.length, ...base, ...l); cb(MON.slice()); await sleep(20); }, was = json(scr()), D0 = () => scr().dest, opens = () => until(() => opened.length, 2000);
+    await set(TV(9)); W.__ev('shEdit(()=>{ const s=shScrBy("wall"); s.dest.display="9"; s.on=true; shOpenDisplay(s); })'); await sleep(20); ok('Opened on a display: its name is kept with its number', D0().display === '9' && D0().name === 'Hall TV (AirPlay)' && normKeeps(), D0());
+    await set(); ok('It is gone: said, and it waits', /Wall lost its display/.test($('shToast').textContent) && D0().display === '9'); opened.length = 0; await set(TV(12)); await opens(); ok('Back under another number: found by its name, and open again', D0().display === '12' && opened.join() === 'wall>12', [D0(), opened]);
+    await set(); opened.length = 0; await set(TV(13), TV(14)); await sleep(700); ok('Two with that name: it never guesses', D0().display === '12' && !opened.length, [D0(), opened]);
+    await set(TV(15, { pp: true })); await sleep(700); ok('ProPresenter\u2019s picture is on it: left alone', D0().display === '12' && !opened.length, [D0(), opened]); await set(TV(16, { primary: true })); await sleep(700); ok('...and never the computer\u2019s own main display', D0().display === '12' && !opened.length, [D0(), opened]);
+    W.__ev('shDoc.screens.push(normScreen({id:"two",name:"Two",kind:"display",dest:{display:"17"}},2))'); await set(TV(17)); await sleep(700); ok('Another screen has it already: left alone', D0().display === '12' && !opened.length, [D0(), opened]); W.__ev('shDoc.screens=shDoc.screens.filter(s=>s.id!=="two")');
+    await set(); W.__ev('shScrBy("wall").on=false'); await set(TV(18)); await sleep(700); ok('Closed by hand: its display is known again, and it stays closed', D0().display === '18' && !opened.length, [D0(), opened]);
+    await set(); W.__ev('{ const s=shScrBy("wall"), w=' + was + '; s.dest=w.dest; s.on=w.on; }'); ok('A screen from before has no name, and is as it was', !('name' in N({ id: 'q', kind: 'display', dest: { display: '4' } }, 1).dest) && json(scr()) === was, scr());
+    function normKeeps() { return N(JSON.parse(json(scr())), 1).dest.name === 'Hall TV (AirPlay)'; } }
 
   /* ---- corners and color ---- */
   click($('shScrAdj')); await sleep(20); const h = (i) => D.querySelector('.sh-pin .h[data-c="' + i + '"]'); h(1).focus(); key(h(1), 'ArrowLeft'); key(h(1), 'ArrowDown', { shiftKey: true }); await sleep(20);
