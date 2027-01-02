@@ -47,6 +47,7 @@ function page(q, C) { const O = boot({ at: 'output' + (q || ''), app: false }); 
   const O = page('', X); ok('B: ...and is on the output', J(await O.feed()) === '["One"]' && !O.at('.lt-deck'), O.up());
 
   /* ---- C ---- */
+  E('setView("builder",true)'); await sleep(40);      // (the app opens in Shows, where Program is what is on air)
   X.cfgs.length = 0; X.click(X.at('.bl-add')); await sleep(40); ok('C: +: Builder 2 is open, empty and not live', X.W.ltBuilders.at() !== 'main' && J(X.names()) === '[]' && X.tab('Builder 2').querySelector('.bv').textContent === 'Not live' && X.tab('Builder 2').classList.contains('on') && !X.tab('Builder 1').classList.contains('on'), X.bl());
   ok('C: what is in front is said, and where it goes', X.at('.bl-say').textContent === 'The tab on the right is in front' && /Builder 2 goes to (Stream|OBS)/.test(X.at('.bl-acts').textContent) && /Follows slides yes/.test(X.at('.bl-acts').textContent)); const b2 = X.W.ltBuilders.at();
   X.add('Two'); await sleep(20); ok('C: its layers are its own: Builder 1\u2019s are kept as they were', J(X.names()) === '["Two"]' && J(X.j('JSON.parse(localStorage.getItem(LS_PREVIEW)).elements.map(e=>e.name)')) === '["One"]');
